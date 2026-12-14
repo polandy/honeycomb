@@ -3,9 +3,9 @@
 Many photo libraries hold old *selection folders*: folders such as `selektion-trip-asia-2009` or
 `Auswahl 2011` into which the best photos of a trip were once copied. The **Selection folders** page
 finds those copies, names the original each one came from, and shows how sure that is. It writes
-nothing while it scans. **1 · Tag photos** then writes the trip tag into the originals' sidecars;
-moving verified copies to the trash bin follows in a later release, each step only after your
-confirmation.
+nothing while it scans. **1 · Tag photos** then writes the trip tag into the originals' sidecars, and
+**2 · Trash copies** moves only the copies verified unedited to the Nextcloud trash bin, each step
+only after your confirmation. honeycomb never deletes a photo for good.
 
 ## Choose the folders
 
@@ -53,7 +53,8 @@ back to the list of folders.
 ## Step 1: tag the originals
 
 Under the list a footer shows the steps, *1 Scan · 2 Tag originals · 3 Trash copies*, and the button
-**1 · Tag 2,010 photos**. Step 2 stays locked ("Step 2 unlocks when the tags are written.").
+**1 · Tag 2,010 photos**. Step 2 stays locked until step 1 ran over every ticked folder ("Step 2
+unlocks when the tags are written.").
 The button opens a confirm that counts what gets the tag `Selektion/<trip>`:
 
 - the originals of identical and re-encoded copies;
@@ -78,3 +79,34 @@ The result line carries **Remove these tags**, and so does the page after a relo
 the last run are on. It takes off exactly the tags that run added, from exactly those files; tags a
 photo had before stay, and a tag you removed meanwhile is skipped. Until you press it, the folder's
 **Edit tag** is disabled ("Remove these tags first to change the tag").
+
+## Step 2: move the verified copies to the trash bin
+
+Once the tags are written, **2 · Trash 969 copies** counts the *Identical* and *Re-encoded* copies
+whose original got its tag in step 1; a copy whose original failed in step 1, or already had the tag
+before, is not counted and stays. The button opens a confirm, a sheet from the bottom on a phone:
+"Move 969 copies to trash?" with the identical and re-encoded counts and what stays in place (edited
+exports, copies of DNG-only originals, selection-only photos). **Cancel** has the focus; the red
+**Move 969 copies to trash** starts the step.
+
+Right before a copy moves, the server checks its original again: it must still exist outside the
+selection folders, still hold the tag in its sidecar, and its bytes (or, for a re-encoded copy, its
+pixels) are read again and must still equal the copy's. The copy itself must be unchanged since the
+scan. A copy that fails any check stays where it is. The copy goes with its sidecar, through the
+same trash code as the rest of honeycomb, and never for good: a copy the trash bin would not keep
+"could not be moved" and stays.
+
+The step runs as the job **Moving copies to trash** with **Stop**; the copies being moved are dimmed
+in the folder detail. It ends as:
+
+- "Moved 969 photos to trash · 4.1 GB freed" with **Open trash bin**; there is no Undo, the trash bin
+  restores each copy to its selection folder, where the next scan finds it again;
+- "Moved 966 photos to trash · kept 3 copies: their original changed since the scan", which stays
+  until closed, with **Details** (each kept copy and why) and **Scan again**;
+- "Stopped: moved 400 of 969 photos to trash";
+- "No answer in time: it may have run on the server" with **Reload folder**;
+- "Could not move the copies to trash. Nothing was moved. Try again."
+
+Afterwards the preview no longer counts the moved copies. When your admin has switched on *protect
+originals*, the button reads "Moving and removing is switched off by your admin" instead; the scan
+and step 1 still work.

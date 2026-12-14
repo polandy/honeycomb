@@ -9,7 +9,7 @@ Add items with `/todo`.
 
 ## Milestones
 
-- [ ] Selection folders, protected originals (ADR 0104): the step endpoints refuse a folder whose originals are protected; the gap SELFOLDERS-001.7; with phase P3 (trash) and P4 (move); spec `docs/dev/specs/selection-folders/`
+- [ ] Selection folders, protected originals (ADR 0104): the move step and *Remove empty folder* refuse while the originals are protected; the rest of the gap SELFOLDERS-001.7 (step 2 is done in P3); with phase P4 (move); spec `docs/dev/specs/selection-folders/`
 - [ ] Selection folders, a pair opens the compare (ADR 0104): the compare takes file ids so a pair's thumbnails open it instead of Files; the gap SELFOLDERS-003.6; with phase P2 (tag step)
 - [ ] Duplicates X5 checks (DUPLICATES-002 Out of scope): digiKam versions shown *Version, kept* and never offered for removal (verify `digiKam:ImageHistory` and the unique id against digiKam's source first), and copies the user cannot delete or the trash bin would not keep leave every batch; with the removal
 - [ ] Reject-first R3 rest: the empty view keeps the bar and the edges (LOUPE-002.31) once a loupe can open on one
