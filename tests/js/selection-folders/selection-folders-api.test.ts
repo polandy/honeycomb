@@ -4,7 +4,7 @@
 import axios from '@nextcloud/axios'
 import { afterEach, describe, expect, it } from 'vitest'
 import { ApiResponseError } from '../../../src/api/core.ts'
-import { folderCandidate, latestScan, latestTagRun, listCandidates, logTagRun, removedTagRun, runScan, saveFolder, savePairFlags, startScan, startTagRun, stopScan } from '../../../src/selection-folders/selection-folders-api.ts'
+import { folderCandidate, latestScan, latestTagRun, listCandidates, logTagRun, removedTagRun, runScan, saveFolder, savePairFlags, startScan, startTagRun, stopScan, trashCopies } from '../../../src/selection-folders/selection-folders-api.ts'
 import { copyFacts, scanStatus } from './selection-folders-fixtures.ts'
 
 const BASE = '//index.php/apps/honeycomb/api/v1/selection-folders'
@@ -113,5 +113,31 @@ describe('the tag run', () => {
 		])
 		await expect(latestTagRun()).rejects.toThrow(ApiResponseError)
 		await expect(startTagRun([100])).rejects.toThrow(ApiResponseError)
+	})
+})
+
+describe('the trash step', () => {
+	const pair = { copy: [{ fileId: 1, etag: 'e1' }, { fileId: 2, etag: 'e2' }], original: { fileId: 10, etag: 'e10' } }
+
+	// spec: SELFOLDERS-005.4, SELFOLDERS-005.12
+	it('posts the pairs and reads each file\'s result and the bytes freed, refusing an answer of another shape', async () => {
+		const result = { pairs: [[{ fileId: 1, result: 'trashed' }, { fileId: 2, result: 'trashed' }]], freed: 4200 }
+		const sent = answer(result, { pairs: [[{ fileId: 1 }]], freed: 1 }, { pairs: [] })
+
+		await expect(trashCopies([pair])).resolves.toEqual(result)
+		expect(sent.map(({ method, url, body }) => [method, url, body])).toEqual([['post', `${BASE}/trash`, { pairs: [pair] }]])
+		expect(Object.keys(sent[0]!.body as object)).toEqual(['pairs'])
+
+		await expect(trashCopies([pair])).rejects.toThrow(ApiResponseError)
+		await expect(trashCopies([pair])).rejects.toThrow(ApiResponseError)
+	})
+
+	// spec: SELFOLDERS-005.4
+	it('reads the sidecars of a copy from the latest scan, none when the server lists none', async () => {
+		const copy = { ...copyFacts(), sidecars: [{ fileId: 21, etag: 'e21' }] }
+		answer({ scan: scanStatus(), folders: [], copies: [copy, copyFacts({ fileId: 2 })] }, { scan: scanStatus(), folders: [], copies: [{ ...copy, sidecars: [{ fileId: 'x' }] }] })
+
+		await expect(latestScan()).resolves.toMatchObject({ copies: [{ fileId: 1, sidecars: [{ fileId: 21, etag: 'e21' }] }, { fileId: 2 }] })
+		await expect(latestScan()).rejects.toThrow(ApiResponseError)
 	})
 })
