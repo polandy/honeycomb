@@ -187,6 +187,30 @@ final class SelectionFoldersDbTest extends DbTestCase {
 		$this->assertCount(3, $mapper->files('bert'));
 	}
 
+	// spec: SELFOLDERS-006.8
+	public function testForgettingAFolderDropsItsRowPairsAndFilesOfThatUserOnly(): void {
+		$mapper = $this->mapper();
+		foreach (['anna', 'bert'] as $userId) {
+			$mapper->startScan($userId, 'scan1', [100 => '/a', 101 => '/b'], 10);
+			$mapper->replaceFiles($userId, [
+				FileRow::listed(1, FileRow::COPY, 1, 100, '/a/x.jpg', 1, 'e', FileRow::RENDERED),
+				FileRow::listed(3, FileRow::COPY, 3, 101, '/b/y.jpg', 1, 'e', FileRow::RENDERED),
+				FileRow::listed(5, FileRow::LIBRARY, 5, null, '/Lib/z.jpg', 1, 'e', FileRow::RENDERED),
+			]);
+			$mapper->savePair($userId, new PairRow(1, 100, 'scan1', null, [5], null));
+			$mapper->savePair($userId, new PairRow(3, 101, 'scan1', null, [], null));
+		}
+
+		$mapper->forgetFolder('anna', 100);
+
+		$this->assertSame([101], array_map(static fn (FolderRow $folder): int => $folder->folderId, $mapper->folders('anna')));
+		$this->assertSame([3], array_map(static fn (PairRow $pair): int => $pair->copyId, $mapper->pairs('anna')));
+		$this->assertSame([3, 5], array_map(static fn (FileRow $row): int => $row->fileId, $mapper->files('anna')));
+		$this->assertCount(2, $mapper->folders('bert'));
+		$this->assertCount(2, $mapper->pairs('bert'));
+		$this->assertCount(3, $mapper->files('bert'));
+	}
+
 	// spec: SELFOLDERS-005.6, SELFOLDERS-005.8
 	public function testTheOriginalReaderReadsTheFileAsItIsNow(): void {
 		$home = $this->files($this->uid, ['/Photos/a/IMG_1.jpg', '/Photos/a/IMG_2.jpg']);

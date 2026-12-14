@@ -19,6 +19,7 @@ final class FileMutationSitesTest extends TestCase {
 		'lib/Service/Move/CreatedFolders.php' => ['delete', 'newFolder'],
 		'lib/Service/Move/MoveService.php' => ['delete', 'move'],
 		'lib/Service/Move/StrandedMoves.php' => ['move'],
+		'lib/SelectionFolders/NodeFolderTrasher.php' => ['delete'],
 		'lib/Service/Sidecar/SidecarWriter.php' => ['newFile', 'putContent'],
 		'lib/Service/Trash/OrphanedSidecarTrash.php' => ['delete'],
 		'lib/Service/Trash/TrashService.php' => ['delete'],
@@ -28,6 +29,7 @@ final class FileMutationSitesTest extends TestCase {
 	private const NOT_AUDITED = [
 		'lib/Service/Folder/FolderCreator.php' => 'creates a folder',
 		'lib/Service/Move/CreatedFolders.php' => 'creates and removes the folders of a move',
+		'lib/SelectionFolders/NodeFolderTrasher.php' => 'moves one empty folder to the trash bin; a folder has no file id to audit',
 	];
 
 	private const AUDIT_CALL = '/->\s*audit\s*->\s*record\s*\(/';

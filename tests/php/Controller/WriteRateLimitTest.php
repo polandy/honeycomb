@@ -96,6 +96,7 @@ final class WriteRateLimitTest extends TestCase {
 			'SelectionFoldersController::startTagRun' => [['limit' => 600, 'period' => 60]],
 			'SelectionFoldersController::stop' => [['limit' => 600, 'period' => 60]],
 			'SelectionFoldersController::trash' => [['limit' => 600, 'period' => 60]],
+			'SelectionFoldersController::trashFolder' => [['limit' => 600, 'period' => 60]],
 			'SeriesController::save' => [['limit' => 600, 'period' => 60]],
 			'SettingsController::save' => [['limit' => 600, 'period' => 60]],
 			'SettingsController::saveList' => [['limit' => 600, 'period' => 60]],

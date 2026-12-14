@@ -13,6 +13,7 @@ use OCA\Honeycomb\Domain\InvalidRequestException;
 use OCA\Honeycomb\Domain\Reason;
 use OCA\Honeycomb\SelectionFolders\CandidateFolders;
 use OCA\Honeycomb\SelectionFolders\CopyTrashService;
+use OCA\Honeycomb\SelectionFolders\FolderTrashService;
 use OCA\Honeycomb\SelectionFolders\FileNow;
 use OCA\Honeycomb\SelectionFolders\ScanService;
 use OCA\Honeycomb\SelectionFolders\TagRunService;
@@ -20,6 +21,7 @@ use OCA\Honeycomb\Tests\SelectionFolders\FakeOriginalReader;
 use OCA\Honeycomb\Tests\SelectionFolders\FakePhotoReader;
 use OCA\Honeycomb\Tests\SelectionFolders\FakeScanListing;
 use OCA\Honeycomb\Tests\SelectionFolders\FakeScanStore;
+use OCA\Honeycomb\Tests\SelectionFolders\FakeFolderTrasher;
 use OCA\Honeycomb\Tests\Service\TrashServiceFixtures;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\FrontpageRoute;
@@ -39,6 +41,7 @@ final class SelectionFoldersControllerTest extends TestCase {
 	private FakeScanStore $store;
 	private FakeScanListing $listing;
 	private FakeOriginalReader $reader;
+	private FakeFolderTrasher $trasher;
 	private ?IUser $user;
 
 	#[\Override]
@@ -46,6 +49,7 @@ final class SelectionFoldersControllerTest extends TestCase {
 		$this->store = new FakeScanStore();
 		$this->listing = new FakeScanListing();
 		$this->reader = new FakeOriginalReader();
+		$this->trasher = new FakeFolderTrasher();
 		$this->listing->folders = [100 => '/selektion-trip-a-2010'];
 		$this->listing->addCopy(100, 1, '/selektion-trip-a-2010/a.jpg', 'h1');
 		$this->user = $this->userNamed('anna');
@@ -79,7 +83,7 @@ final class SelectionFoldersControllerTest extends TestCase {
 			}
 		};
 		$scans = new ScanService($this->store, $this->listing, new FakePhotoReader(), $time, $random);
-		return new SelectionFoldersController(Application::APP_ID, $this->createStub(IRequest::class), ApiResponseFixture::make($session, $this->createStub(IRequest::class)), $scans, $candidates, new TagRunService($this->store, $time, $random), new CopyTrashService($this->store, $this->reader, $this->service([]), $this->originalsGuard(), $time));
+		return new SelectionFoldersController(Application::APP_ID, $this->createStub(IRequest::class), ApiResponseFixture::make($session, $this->createStub(IRequest::class)), $scans, $candidates, new TagRunService($this->store, $time, $random), new CopyTrashService($this->store, $this->reader, $this->service([]), $this->originalsGuard(), $time), new FolderTrashService($this->store, $this->trasher, $this->originalsGuard()));
 	}
 
 	/** @return array<array-key, mixed> */
@@ -210,9 +214,11 @@ final class SelectionFoldersControllerTest extends TestCase {
 		$this->assertSame([
 			'GET /api/v1/selection-folders/candidates',
 			'GET /api/v1/selection-folders/folder',
+			'GET /api/v1/selection-folders/folders/empty',
 			'GET /api/v1/selection-folders/scans/latest',
 			'GET /api/v1/selection-folders/tag-runs/latest',
 			'GET /api/v1/selection-folders/tag-runs/{runId}',
+			'POST /api/v1/selection-folders/folders/{folderId}/trash',
 			'POST /api/v1/selection-folders/scans',
 			'POST /api/v1/selection-folders/scans/{scanId}/run',
 			'POST /api/v1/selection-folders/scans/{scanId}/stop',
@@ -337,5 +343,66 @@ final class SelectionFoldersControllerTest extends TestCase {
 		$this->assertSame(Http::STATUS_FORBIDDEN, $response->getStatus());
 		$this->assertSame('protected', self::body($response)['error']);
 		$this->assertCount(1, $this->store->pairs('anna'));
+	}
+
+	// spec: SELFOLDERS-006.7
+	public function testListsTheScannedFoldersThatAreReallyEmpty(): void {
+		$controller = $this->controller();
+		$this->scanned($controller);
+		$this->trasher->empty = [100 => true];
+		$this->store->forgetCopies('anna', [1]);
+
+		$this->assertSame(['folderIds' => [100]], self::body($controller->emptyFolders()));
+	}
+
+	// spec: SELFOLDERS-006.8
+	public function testTrashesAnEmptyFolderAndAnswersItsId(): void {
+		$controller = $this->controller();
+		$this->scanned($controller);
+		$this->store->forgetCopies('anna', [1]);
+		$this->trasher->empty = [100 => true];
+
+		$response = $controller->trashFolder(100);
+
+		$this->assertSame(Http::STATUS_OK, $response->getStatus());
+		$this->assertSame(['folderId' => 100], self::body($response));
+		$this->assertSame([100], $this->trasher->trashed);
+	}
+
+	// spec: SELFOLDERS-006.8
+	public function testAFolderThatIsNotEmptyAnswers409NotEmptyAndStays(): void {
+		$controller = $this->controller();
+		$this->scanned($controller);
+		$this->store->forgetCopies('anna', [1]);
+		$this->trasher->empty = [100 => false];
+
+		$response = $controller->trashFolder(100);
+
+		$this->assertSame(Http::STATUS_CONFLICT, $response->getStatus());
+		$this->assertSame('notEmpty', self::body($response)['error']);
+		$this->assertSame([], $this->trasher->trashed);
+	}
+
+	// spec: SELFOLDERS-006.8
+	public function testAFolderTheUserNeverScannedAnswers404(): void {
+		$controller = $this->controller();
+		$this->scanned($controller);
+
+		$this->assertSame(Http::STATUS_NOT_FOUND, $controller->trashFolder(999)->getStatus());
+		$this->assertSame([], $this->trasher->trashed);
+	}
+
+	// spec: SELFOLDERS-006.9
+	public function testTheFolderEndpointAnswers403ProtectedWhileTheOriginalsAreProtected(): void {
+		$this->protectOriginals = 'yes';
+		$controller = $this->controller();
+		$this->scanned($controller);
+		$this->trasher->empty = [100 => true];
+
+		$response = $controller->trashFolder(100);
+
+		$this->assertSame(Http::STATUS_FORBIDDEN, $response->getStatus());
+		$this->assertSame('protected', self::body($response)['error']);
+		$this->assertSame([], $this->trasher->trashed);
 	}
 }

@@ -11,6 +11,7 @@ use OCA\Honeycomb\Domain\InvalidRequestException;
 use OCA\Honeycomb\SelectionFolders\DocumentIds;
 use OCA\Honeycomb\SelectionFolders\ExifKey;
 use OCA\Honeycomb\SelectionFolders\FileRow;
+use OCA\Honeycomb\SelectionFolders\LogEntry;
 use OCA\Honeycomb\SelectionFolders\ScanNotFoundException;
 use OCA\Honeycomb\SelectionFolders\ScanService;
 use OCP\AppFramework\Utility\ITimeFactory;
@@ -118,7 +119,7 @@ final class ScanServiceTest extends TestCase {
 		$this->assertSame('equal', $copies[2]['pixels']);
 		$this->assertNull($copies[3]['rule']);
 		$this->assertSame([], $copies[3]['originals']);
-		$this->assertSame(['folderId' => 100, 'path' => '/selektion-trip-a-2010', 'name' => 'selektion-trip-a-2010', 'included' => true, 'trip' => null, 'scanned' => true], $latest['folders'][1]);
+		$this->assertSame(['folderId' => 100, 'path' => '/selektion-trip-a-2010', 'name' => 'selektion-trip-a-2010', 'included' => true, 'trip' => null, 'scanned' => true, 'originals' => []], $latest['folders'][1]);
 		$this->assertSame(1_000, $latest['scan']['scannedAt'] ?? null);
 	}
 
@@ -132,8 +133,26 @@ final class ScanServiceTest extends TestCase {
 
 		$copies = array_column($service->latest($this->user())['copies'], null, 'fileId');
 
-		$this->assertSame([['fileId' => 4, 'etag' => 'e4']], $copies[1]['sidecars']);
+		$this->assertSame([['fileId' => 4, 'etag' => 'e4', 'path' => '/selektion-trip-a-2010/016-IMG_3107.jpg.xmp']], $copies[1]['sidecars']);
 		$this->assertSame([], $copies[2]['sidecars']);
+	}
+
+	// spec: SELFOLDERS-006.3
+	public function testLatestListsThePathsOfTheOriginalsTheLatestRunTaggedPerFolder(): void {
+		$service = $this->service();
+		$service->start($this->user(), [100, 200]);
+		$this->runToEnd($service, 'scan0000000000000001');
+		$this->store->startRun('anna', 'run1', [100], 600);
+		$this->store->logTags('anna', 'run1', [
+			new LogEntry(100, 10, ['Selektion/a'], LogEntry::TAGGED, 601, null),
+			new LogEntry(100, 11, ['Selektion/a'], LogEntry::TAGGED, 601, 700),
+			new LogEntry(100, 3, ['Selektion/a'], LogEntry::TAGGED, 601, null),
+			new LogEntry(100, 10, [], LogEntry::TRASHED, 602, null),
+		]);
+
+		$folders = array_column($service->latest($this->user())['folders'], 'originals', 'folderId');
+
+		$this->assertSame([100 => ['/Photos/01-city-a/IMG_3107.jpg'], 200 => []], $folders);
 	}
 
 	// spec: SELFOLDERS-002.5, SELFOLDERS-002.6
