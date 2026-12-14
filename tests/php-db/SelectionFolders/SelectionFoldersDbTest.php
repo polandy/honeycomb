@@ -17,6 +17,7 @@ use OCA\Honeycomb\SelectionFolders\FolderRow;
 use OCA\Honeycomb\SelectionFolders\LibraryListing;
 use OCA\Honeycomb\SelectionFolders\LogEntry;
 use OCA\Honeycomb\SelectionFolders\MatchRule;
+use OCA\Honeycomb\SelectionFolders\NodeOriginalReader;
 use OCA\Honeycomb\SelectionFolders\PairRow;
 use OCA\Honeycomb\SelectionFolders\SelectionFoldersMapper;
 use OCA\Honeycomb\SelectionFolders\TagRunRow;
@@ -146,6 +147,65 @@ final class SelectionFoldersDbTest extends DbTestCase {
 		$this->assertEquals([new LogEntry(100, 1, ['Selektion/a', 'Derivative'], LogEntry::TAGGED, 11, 30), new LogEntry(100, 2, ['Selektion/a'], LogEntry::TAGGED, 11, null)], $mapper->logEntries('anna', 'run1'));
 		$this->assertSame([1], $mapper->photoFileIds('anna', [1, 2]));
 		$this->assertSame([], $mapper->photoFileIds('bert', [1]));
+	}
+
+	// spec: SELFOLDERS-005.8
+	public function testTheTaggedEntriesOfAnyRunNotRemovedAreFoundWithTheirRun(): void {
+		$mapper = $this->mapper();
+		$mapper->startRun('anna', 'run1', [100], 10);
+		$mapper->startRun('anna', 'run2', [200], 20);
+		$mapper->logTags('anna', 'run1', [new LogEntry(100, 1, ['Selektion/a'], LogEntry::TAGGED, 11, null), new LogEntry(100, 2, ['Selektion/a'], LogEntry::TAGGED, 11, null)]);
+		$mapper->logTags('anna', 'run2', [new LogEntry(200, 1, ['Selektion/b'], LogEntry::TAGGED, 21, null), new LogEntry(200, 3, [], LogEntry::TRASHED, 22, null)]);
+		$mapper->logTags('bert', 'run1', [new LogEntry(100, 1, ['Selektion/a'], LogEntry::TAGGED, 11, null)]);
+		$mapper->markRemoved('anna', 'run1', [2], 30);
+
+		$this->assertEquals([
+			new LogEntry(100, 1, ['Selektion/a'], LogEntry::TAGGED, 11, null, 'run1'),
+			new LogEntry(200, 1, ['Selektion/b'], LogEntry::TAGGED, 21, null, 'run2'),
+		], $mapper->taggedEntries('anna', [1, 2, 3]));
+		$this->assertSame([], $mapper->taggedEntries('anna', []));
+	}
+
+	// spec: SELFOLDERS-005.4
+	public function testForgettingCopiesDropsTheirPairsAndFilesOfThatUserOnly(): void {
+		$mapper = $this->mapper();
+		foreach (['anna', 'bert'] as $userId) {
+			$mapper->replaceFiles($userId, [
+				FileRow::listed(1, FileRow::COPY, 1, 100, '/a/x.jpg', 1, 'e', FileRow::RENDERED),
+				FileRow::listed(2, FileRow::COPY, 1, 100, '/a/x.jpg.xmp', 1, 'e', FileRow::SIDECAR),
+				FileRow::listed(3, FileRow::COPY, 3, 100, '/a/y.jpg', 1, 'e', FileRow::RENDERED),
+			]);
+			$mapper->savePair($userId, new PairRow(1, 100, 'scan1', null, [], null));
+			$mapper->savePair($userId, new PairRow(3, 100, 'scan1', null, [], null));
+		}
+
+		$mapper->forgetCopies('anna', [1]);
+
+		$this->assertSame([3], array_map(static fn (PairRow $pair): int => $pair->copyId, $mapper->pairs('anna')));
+		$this->assertSame([3], array_map(static fn (FileRow $row): int => $row->fileId, $mapper->files('anna')));
+		$this->assertCount(2, $mapper->pairs('bert'));
+		$this->assertCount(3, $mapper->files('bert'));
+	}
+
+	// spec: SELFOLDERS-005.6, SELFOLDERS-005.8
+	public function testTheOriginalReaderReadsTheFileAsItIsNow(): void {
+		$home = $this->files($this->uid, ['/Photos/a/IMG_1.jpg', '/Photos/a/IMG_2.jpg']);
+		$photo = $home->get('Photos/a/IMG_1.jpg');
+		assert($photo instanceof \OCP\Files\File);
+		$photo->putContent('new bytes');
+		$sidecar = '<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description xmlns:digiKam="http://www.digikam.org/ns/1.0/"><digiKam:TagsList><rdf:Seq><rdf:li>Selektion/a</rdf:li></rdf:Seq></digiKam:TagsList></rdf:Description></rdf:RDF></x:xmpmeta>';
+		$this->folderAt($home, '/Photos/a')->newFile('IMG_1.jpg.xmp', $sidecar);
+		$reader = Server::get(NodeOriginalReader::class);
+
+		$now = $reader->current($this->user(), $photo->getId());
+
+		$this->assertSame(['/Photos/a/IMG_1.jpg', $photo->getEtag()], [$now?->path, $now?->etag]);
+		$this->assertSame(hash('sha256', 'new bytes'), $reader->contentHash($this->user(), $photo->getId()));
+		$this->assertSame(['Selektion/a'], $reader->tags($this->user(), $photo->getId()));
+		$this->assertSame([], $reader->tags($this->user(), $home->get('Photos/a/IMG_2.jpg')->getId()));
+		$this->assertNull($reader->pixelHash($this->user(), $photo->getId()));
+		$this->assertNull($reader->current($this->user(), 999_999_999));
+		$this->assertNull($reader->contentHash($this->user(), 999_999_999));
 	}
 
 	// spec: SELFOLDERS-001.8

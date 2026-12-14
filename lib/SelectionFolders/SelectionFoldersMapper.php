@@ -251,6 +251,50 @@ final class SelectionFoldersMapper implements ScanStore {
 		return $found;
 	}
 
+	#[\Override]
+	public function taggedEntries(string $userId, array $fileIds): array {
+		$entries = [];
+		foreach (array_chunk(array_values(array_unique($fileIds)), self::CHUNK) as $chunk) {
+			$query = $this->db->getQueryBuilder();
+			$query->select('*')->from(self::LOG)
+				->where($query->expr()->eq('user_id', $query->createNamedParameter($userId)))
+				->andWhere($query->expr()->eq('action', $query->createNamedParameter(LogEntry::TAGGED)))
+				->andWhere($query->expr()->isNull('removed_at'))
+				->andWhere($query->expr()->in('file_id', $query->createNamedParameter($chunk, IQueryBuilder::PARAM_INT_ARRAY)))
+				->orderBy('id', 'ASC');
+			$result = $query->executeQuery();
+			foreach ($result->fetchAll() as $row) {
+				$entries[(int)$row['id']] = new LogEntry((int)$row['folder_id'], (int)$row['file_id'], self::tagList($row['tags']), LogEntry::TAGGED, (int)$row['recorded_at'], null, (string)$row['run_id']);
+			}
+			$result->closeCursor();
+		}
+		ksort($entries);
+		return array_values($entries);
+	}
+
+	#[\Override]
+	public function forgetCopies(string $userId, array $copyIds): void {
+		if ($copyIds === []) {
+			return;
+		}
+		$this->db->beginTransaction();
+		try {
+			$this->deleteWhere(self::PAIRS, $userId, 'copy_id', $copyIds);
+			foreach (array_chunk($copyIds, self::CHUNK) as $chunk) {
+				$query = $this->db->getQueryBuilder();
+				$query->delete(self::FILES)
+					->where($query->expr()->eq('user_id', $query->createNamedParameter($userId)))
+					->andWhere($query->expr()->eq('kind', $query->createNamedParameter(FileRow::COPY)))
+					->andWhere($query->expr()->in('picture_id', $query->createNamedParameter($chunk, IQueryBuilder::PARAM_INT_ARRAY)));
+				$query->executeStatement();
+			}
+			$this->db->commit();
+		} catch (\Throwable $failure) {
+			$this->db->rollBack();
+			throw $failure;
+		}
+	}
+
 	/** @return list<array<string, mixed>> the run's rows, its header first */
 	private function runRows(string $userId, string $runId): array {
 		$query = $this->db->getQueryBuilder();

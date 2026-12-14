@@ -16,9 +16,12 @@ copy moves, because the scan may be hours old.
 ## Behaviour
 
 - **Unlocking.** *2 · Trash 969 copies* is disabled with "Step 2 unlocks when the tags are written."
-  until step 1 has ended (done or partial) for the ticked folders. Its count is the *Identical* and
-  *Re-encoded* copies of the ticked folders, not excluded, whose original is in the run log of a run
-  not removed. A partial step 1 lowers the count by the copies whose original failed.
+  until step 1 has ended (done or partial) for the ticked folders: the latest run covers every
+  ticked folder and no scan or run is busy. While locked it counts the *Identical* and *Re-encoded*
+  copies of the ticked folders, not excluded. Once unlocked it counts those whose original the
+  latest run logged for that folder and did not take off again. A partial step 1 lowers the count by
+  the copies whose original failed. An original whose tag was there before step 1 is not logged, so
+  its copy is not sent and stays.
 - **Confirm.** A bottom sheet on a phone, a `ConfirmDialog` elsewhere: title "Move 969 copies to
   trash?", the counts *identical copies 701* and *re-encoded copies 268*, "Stay in place: 216 edited
   exports, 240 copies of DNG-only originals, 585 selection-only photos.", "Each original is checked
@@ -31,30 +34,42 @@ copy moves, because the scan may be hours old.
   ends after the chunk in flight.
 - **The server re-check.** `POST /apps/honeycomb/api/v1/selection-folders/trash` takes `{"pairs":
   [{"copy": [{"fileId": 4, "etag": "…"}, …], "original": {"fileId": 1, "etag": "…"}}, …]}`, the copy's
-  photo files and sidecars, lead first, at most 500 files. Per pair, right before its copy moves, the
-  server requires:
-  1. the pair is in the user's latest scan, not excluded and not marked *Not a copy*;
-  2. every copy file is at the etag sent;
-  3. the original exists, is no file of a ticked selection folder, and its run-log entry for this
-     folder's tag is not removed, and its sidecar holds the tag now;
-  4. the original's content hash, computed **now** from its bytes, equals the copy's (an *Identical*
-     pair), or the original's pixel hash, computed now, equals the copy's (a *Re-encoded* pair,
-     ADR 0106).
+  photo files and sidecars, lead first, at most 500 copy files. Per pair, right before its copy
+  moves, the server requires:
+  1. the pair is in the user's latest scan, in a ticked folder, the files sent are exactly the copy
+     picture's photo files and sidecars as the scan listed them, and it is not excluded;
+  2. every copy file is at the etag sent, which is the etag the scan read;
+  3. the pair is still *Identical* or *Re-encoded* by the rules of the scan, and the original sent is
+     the one the scan names (else `notInScan`, which also covers *Not a copy* and an ambiguous match);
+  4. the original exists and is no file of a ticked selection folder, a run-log entry of any run
+     tagged it for this folder and is not removed, and its picture's sidecars hold every tag of that
+     entry now (`digiKam:TagsList` or `lr:hierarchicalSubject`);
+  5. the original is at the etag sent, and its content hash, computed **now** from its bytes, equals
+     the copy's (an *Identical* pair; with a RAW in the copy, every copy photo equals an original
+     photo), or its pixel hash, computed now, equals the copy's (a *Re-encoded* pair, ADR 0106).
 
-  A pair that fails answers per file `originalChanged` (4), `originalMissing` (3, gone), `notTagged`
-  (3, tag missing), `copyChanged` (2) or `notInScan` (1) and is not touched. The pairs that pass go
-  through the existing trash service in one call (DELETE-001, never `permanent`), so sidecars, locks
-  and the trash-bin guard (ADR 0030) stay one code path; their results are DELETE-001's. Each copy
-  moved is added to the run log as trashed.
-- **Refusals.** A malformed body (no pairs, a pair without copy or original, the original among the
-  copies, a file sent twice, more than 500 files) answers `400`; `protect_originals` answers `403
-  protected`; both touch nothing.
+  A pair that fails answers per file `originalChanged` (5), `originalMissing` (4, gone or moved into
+  a ticked folder), `notTagged` (4, entry or tag missing), `copyChanged` (2, also a copy gone) or
+  `notInScan` (1, 3) and is not touched; the hashes are computed only for a pair that passed 1 to 4.
+  The pairs that pass go through the existing trash service in one call (DELETE-001, never
+  `permanent`), so sidecars, locks and the trash-bin guard (ADR 0030) stay one code path; their
+  results are DELETE-001's. The answer is `{"pairs": [[{"fileId", "result"}, …], …], "freed": <bytes>}`,
+  each copy file in the order sent and the bytes of the files trashed. Each copy whose photo files
+  were all trashed is added as `trashed` to the run that tagged its original and leaves the scan.
+- **Refusals.** A malformed body (no pairs, a pair without copy or original, an original among the
+  copy files of any pair, a copy file sent twice, more than 500 copy files) answers `400`;
+  `protect_originals` answers `403 protected`; both touch nothing. Two copies of one original send
+  that original twice, which is allowed. In the page, `protect_originals` shows "Moving and removing
+  is switched off by your admin" in place of the step 2 button (SELFOLDERS-001.7).
 - **Ends** (feedback concept rule 11): done: toast "Moved 969 photos to trash · 4.1 GB freed" with
   *Open trash bin* (`/apps/files/trashbin`), no *Undo* (rule 8); partial: an error toast that stays,
   "Moved 966 photos to trash · kept 3 copies: their original changed since the scan" with *Details*
   (each kept copy and why) and *Scan again*; stopped: "Stopped: moved 400 of 969 photos to trash";
   no answer: "No answer in time: it may have run on the server" with *Reload folder*; failed: "Could
-  not move the copies to trash. Nothing was moved. Try again."
+  not move the copies to trash. Nothing was moved. Try again." With mixed reasons the partial line
+  ends "kept 3 copies: see Details". A request that fails after some copies moved ends partial, the
+  copies not sent listed as "it was not sent". The page shows the same line under the run, with
+  *Details*, *Scan again* or *Reload folder*.
 - **Afterwards** the preview counts the trashed copies as gone; the folder states follow
   SELFOLDERS-006. A copy restored from the trash bin reappears in its selection folder and is a copy
   again on the next scan.
@@ -146,3 +161,4 @@ copy moves, because the scan may be hours old.
 | Date | Change |
 |---|---|
 | 2026-12-14 | Written from the approved mockup and the owner decisions of 2026-12-14 |
+| 2026-12-14 | Built in phase P3: the re-check order, the answer shape, an original shared by two pairs, the count while locked, the end with mixed reasons, the `sidecars` of the latest scan |

@@ -21,6 +21,8 @@ const props = defineProps<{
 	preview: FolderPreview
 	/** The folder's tags are written: its tag is fixed (SELFOLDERS-004.8). */
 	tagFixed?: boolean
+	/** The copies step 2 is moving now, dimmed (SELFOLDERS-005 *The run*). */
+	moving?: ReadonlySet<number>
 }>()
 
 const emit = defineEmits<{
@@ -130,6 +132,8 @@ function save() {
 					v-for="verdict in shown"
 					:key="verdict.facts.fileId"
 					:verdict="verdict"
+					:class="{ 'folder-detail__pair--moving': props.moving?.has(verdict.facts.fileId) }"
+					:aria-busy="props.moving?.has(verdict.facts.fileId) ? 'true' : undefined"
 					@flags="(flags) => emit('pairFlags', verdict.facts.fileId, flags)" />
 			</div>
 		</template>
@@ -137,6 +141,10 @@ function save() {
 </template>
 
 <style scoped>
+.folder-detail__pair--moving {
+	opacity: 0.5;
+}
+
 .folder-detail {
 	display: grid;
 	gap: 8px;

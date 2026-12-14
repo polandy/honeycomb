@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, expect, it } from 'vitest'
 import { classify } from '../../../src/selection-folders/copy-class.ts'
-import { chipText, foundText, interruptedText, legendText, noClassText, pairNamesText, pairNote, progressText, ruleCountsText, scanButtonText, totalsText, tripProblemText } from '../../../src/selection-folders/selection-folders-text.ts'
+import { chipText, foundText, interruptedText, keptReasonText, legendText, noClassText, pairNamesText, pairNote, progressText, ruleCountsText, scanButtonText, totalsText, trashConfirmTitle, trashEndText, trashLineTexts, tripProblemText } from '../../../src/selection-folders/selection-folders-text.ts'
 import { copyFacts, member } from './selection-folders-fixtures.ts'
 
 describe('the selection-folder texts', () => {
@@ -58,5 +58,27 @@ describe('the selection-folder texts', () => {
 	// spec: SELFOLDERS-003.10
 	it('says why a trip name is refused', () => {
 		expect([tripProblemText('empty'), tripProblemText('slash'), tripProblemText('bar')]).toEqual(['Enter a name.', 'A tag name cannot contain "/".', 'A tag name cannot contain "|".'])
+	})
+
+	// spec: SELFOLDERS-005.3, SELFOLDERS-005.11
+	it('names the trash confirm, every reason a copy stayed and the ends in plural forms', () => {
+		expect([trashConfirmTitle(1), trashConfirmTitle(969)]).toEqual(['Move 1 copy to trash?', 'Move 969 copies to trash?'])
+		expect(trashLineTexts({ identical: 701, reEncoded: 268, edited: 216, dngOnly: 240, noOriginal: 585 })).toEqual({
+			moves: ['identical copies 701', 're-encoded copies 268'],
+			stays: 'Stay in place: 216 edited exports, 240 copies of DNG-only originals, 585 selection-only photos.',
+		})
+		expect(['originalChanged', 'originalMissing', 'notTagged', 'copyChanged', 'notInScan', 'unsent', 'notMoved'].map(keptReasonText)).toEqual([
+			'its original changed since the scan',
+			'its original is gone or in a selection folder',
+			'its original does not hold the tag',
+			'it changed since the scan',
+			'it is no longer a copy to trash in the scan',
+			'it was not sent',
+			'could not be moved',
+		])
+		expect(trashEndText('done', 969, 969, 4.1 * 1024 ** 3, [])).toBe('Moved 969 photos to trash · 4.1 GB freed')
+		expect(trashEndText('partial', 966, 969, 0, ['originalChanged', 'originalChanged', 'originalChanged'])).toBe('Moved 966 photos to trash · kept 3 copies: their original changed since the scan')
+		expect(trashEndText('partial', 1, 3, 0, ['originalChanged', 'notTagged'])).toBe('Moved 1 photo to trash · kept 2 copies: see Details')
+		expect(trashEndText('stopped', 400, 969, 0, [])).toBe('Stopped: moved 400 of 969 photos to trash')
 	})
 })
