@@ -257,6 +257,7 @@ test('steps past the last photo of a Browse folder and back to the last photo by
 	await expect(loupe).toBeHidden()
 	await expect(grid.getByRole('gridcell').first()).toBeVisible()
 })
+
 test('opens the loupe ⋯ menu and lists its entries', async ({ page }) => {
 	const { loupe } = await openBrowseLoupe(page)
 	const more = loupe.getByRole('button', { name: 'More', exact: true })
