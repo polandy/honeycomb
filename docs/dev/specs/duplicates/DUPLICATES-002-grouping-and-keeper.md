@@ -15,8 +15,9 @@ stored and nothing is changed.
 
 ## Behaviour
 
-- `GET /apps/honeycomb/api/v1/duplicates?path=<folder>` answers the groups of the user's library
-  roots, or, with `path`, only of the copies at or below that folder. A `path` outside the library
+- `GET /apps/honeycomb/api/v1/duplicates?path=<folder>&offset=<n>&limit=<n>` answers the groups
+  of the user's library roots, or, with `path`, only of the copies at or below that folder, one
+  page at a time (ADR 0110). A `path` outside the library
   roots answers `400` with the reason `bad-path` (APP-004). Without library roots it answers no
   group. Errors follow APP-004.
 - A **copy** is one picture of LISTING-002 in a folder of a library root: its photo files (RAW and
@@ -71,7 +72,19 @@ stored and nothing is changed.
   6. `oldest`: the lowest file id of the lead, the copy Nextcloud saw first.
 - **Saved bytes:** the sizes of every file of every copy but the keeper, sidecars included; null
   without a keeper.
-- **The answer:** `{"groups": [...]}`, sorted by saved bytes, the largest first, groups without a
+- **Paging:** the answer holds the groups from `offset` (default 0) on, at most `limit` of them
+  (1 to 500, default 500), and `total`, the number of groups of the whole list. An `offset` at or
+  past `total` answers no group. An `offset` below 0 or a `limit` outside 1 to 500 answers `400`
+  with the reason `bad-value`. Every page is computed afresh from the stored hashes; nothing is
+  cached between pages, so a page always shows the current flags, folder priority and dismissals
+  (ADR 0110).
+- **Finding the pairs:** the server never compares all pairs. Exact copies meet by their content
+  hash; for the same image it keys each visual hash on every pair of its eight bands of 8 bits
+  (28 keys) and only compares two leads that share a key, each pair once. Two hashes within 6
+  bits agree in at least two whole bands, so no pair within the distance is missed. A request
+  reads the stored data in a fixed number of queries per store, whatever the library's size; at
+  50,000 hashed photos it answers in about a second (`scripts/measure-duplicates.sh`, ADR 0110).
+- **The answer:** `{"groups": [...], "total": 1}`, sorted by saved bytes, the largest first, groups without a
   keeper last, then by the lead file id of their first copy. A group:
 
   ```json
@@ -173,6 +186,24 @@ stored and nothing is changed.
 - **Then** its status is `decide` with reason `burst-frames`, no keeper and no saved bytes; it is
   never `clear`
 
+### DUPLICATES-002.13 – The index misses no pair and compares few
+
+- **Given** leads whose visual hashes differ in up to 6 bits, spread over six bands, among many
+  random hashes
+- **When** the groups are listed
+- **Then** every pair within 6 bits of each other, or of one content hash, is found, exactly as
+  comparing every pair would; 7 bits apart is no pair; and for random hashes the index compares
+  only a few pairs per lead, not all pairs
+
+### DUPLICATES-002.14 – The list comes in pages
+
+- **Given** groups, none, fewer than a page or more than a page
+- **When** the groups are listed with `offset` and `limit`
+- **Then** the answer holds the groups from `offset` on, at most `limit`, in the order of
+  DUPLICATES-002.8, and `total`; no group answers an empty page with `total` 0, the last page holds
+  the rest, an `offset` past the end holds none, and a bad `offset` or `limit` answers `400` with
+  `bad-value`
+
 ## Out of scope
 
 - digiKam versions (*Version, kept*), copies the user cannot delete and copies the trash bin
@@ -187,3 +218,4 @@ stored and nothing is changed.
 | 2026-12-13 | The folder priority is the user's setting `duplicateFolders` (slice X6) |
 | 2026-12-15 | Burst frames (sub-second or camera counter differ) are never the same image (D1) |
 | 2026-12-15 | The camera counter is found anywhere in the name, so renamed files and prefixes with a digit (`XT2A1082`) are compared |
+| 2026-12-15 | The index keys on pairs of bands (50,000 photos: 17 s to 1 s) and the answer comes in pages with `total` (D3, ADR 0110) |

@@ -139,6 +139,19 @@ final class DuplicateFinderTest extends TestCase {
 		$this->assertSame([[1, 5]], self::leads($this->finder()->groups($this->user(), '')));
 	}
 
+	// spec: DUPLICATES-002.13
+	public function testAListingReadsEachStoreOnceWhateverTheLibrarysSize(): void {
+		foreach (range(1, 400) as $index) {
+			$this->photo($index, $index % 2 === 0 ? 501 : 502, "IMG_$index.jpg", sha: $index % 4 < 2 ? hash('sha256', (string)($index % 50)) : null, visual: sprintf('%016x', $index * 7919));
+		}
+
+		$groups = $this->finder()->groups($this->user(), '');
+
+		$this->assertNotSame([], $groups);
+		$this->assertCount(2, $this->files->hashCalls);
+		$this->assertSame([1, 1, 1, 1, 1], [count($this->contentHashes->findCalls), count($this->visualHashes->findCalls), count($this->flags->findCalls), count($this->xmp->findCalls), count($this->metadataCalls)]);
+	}
+
 	// spec: DUPLICATES-002.1, DUPLICATES-002.10
 	public function testGroupsTheCopiesOfTheLibraryRootWithTheirFiles(): void {
 		$this->photo(1, 501, 'a.jpg', sha: self::SHA);

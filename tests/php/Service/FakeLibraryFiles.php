@@ -29,6 +29,8 @@ final class FakeLibraryFiles implements LibraryFiles {
 	public array $rejectedCalls = [];
 	/** @var list<list<int>> The folder ids of each `photoFiles()` call. */
 	public array $photoCalls = [];
+	/** @var list<list<int>> The folder ids of each `hashFiles()` and `sidecarFiles()` call. */
+	public array $hashCalls = [];
 
 	#[\Override]
 	public function folders(Folder $root): array {
@@ -43,11 +45,13 @@ final class FakeLibraryFiles implements LibraryFiles {
 
 	#[\Override]
 	public function hashFiles(array $folderIds): array {
+		$this->hashCalls[] = $folderIds;
 		return array_values(array_filter($this->hashable, static fn (array $file): bool => in_array($file['parent'], $folderIds, true)));
 	}
 
 	#[\Override]
 	public function sidecarFiles(array $folderIds): array {
+		$this->hashCalls[] = $folderIds;
 		return array_values(array_filter($this->sidecars, static fn (array $file): bool => in_array($file['parent'], $folderIds, true)));
 	}
 
