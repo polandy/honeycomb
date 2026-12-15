@@ -2,6 +2,7 @@
 1 115.3 tests/e2e/a11y.spec.ts
 1 40.0 tests/e2e/browse-tree.spec.ts
 1 30.0 tests/e2e/duplicates-burst.spec.ts
+1 30.0 tests/e2e/duplicates-open-row.spec.ts
 1 30.0 tests/e2e/end-card-summary.spec.ts
 1 4.0 tests/e2e/entries-failure.spec.ts
 1 6.0 tests/e2e/first-use-dialogs.spec.ts
