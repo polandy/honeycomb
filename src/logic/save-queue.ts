@@ -190,7 +190,7 @@ export function saveQueue<Row, Key>(send: (rows: readonly Row[], keepalive: bool
 	function sendAgain(all: readonly Row[]) {
 		let bytes = 0
 		const fits = all.filter((row) => (bytes += encodedBytes(row)) <= KEEPALIVE_QUOTA)
-		void Promise.allSettled(packRequests(fits, encodedBytes, { items: KEEPALIVE_ROWS, bytes: KEEPALIVE_QUOTA }).map((request) => sendWaiting(request, true)))
+		void Promise.allSettled(packRequests(fits, encodedBytes, { items: KEEPALIVE_ROWS, bytes: KEEPALIVE_QUOTA }).map((request) => sendWaiting(request, true))).catch(() => undefined)
 	}
 
 	/** One entry's result over both parts of a split flush: ok, or the first error with the entry's rows no part stored. */
