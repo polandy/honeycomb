@@ -17,6 +17,8 @@ export interface SaveQueueOptions<Row, Key> {
 	readonly wait?: (seconds: number) => Promise<void>
 	/** Hears the count of rows waiting or sent each time it may have changed. */
 	readonly onPending?: (rows: number) => void
+	/** Hears why a repeat of a save in flight, sent as the page hides, failed. */
+	readonly onResendFailed?: (error: unknown) => void
 }
 
 /** Queues rows to save; `pending()` counts the rows waiting or sent, coalesced per key; `flushNow()` sends the waiting rows at once as `keepalive` for a hiding page. */
@@ -57,7 +59,7 @@ function encodedBytes(row: unknown): number {
 }
 
 /** Sends saves one at a time, coalescing rows newest per key; failures answer newest first so putting them back restores the server (DECISIONS-001.14, .15); a flush now sends what waits beside the save in flight, in `keepalive` requests of `KEEPALIVE_ROWS` within `KEEPALIVE_QUOTA` bytes together, the rest waits (XMP-008.20). */
-export function saveQueue<Row, Key>(send: (rows: readonly Row[], keepalive: boolean) => Promise<void>, { key, wait, onPending = () => {} }: SaveQueueOptions<Row, Key>): SaveQueue<Row> {
+export function saveQueue<Row, Key>(send: (rows: readonly Row[], keepalive: boolean) => Promise<void>, { key, wait, onPending = () => {}, onResendFailed = () => {} }: SaveQueueOptions<Row, Key>): SaveQueue<Row> {
 	let inFlight = 0
 	let sent = 0
 	let waiting: Waiting<Row>[] = []
@@ -145,14 +147,13 @@ export function saveQueue<Row, Key>(send: (rows: readonly Row[], keepalive: bool
 	/** Sends what waits at once, beside the save in flight, as `keepalive` requests a hiding page still sends; rows past the quota wait for the next save. */
 	function flushNow() {
 		const again = takeFlying()
-		flushWaiting()
-		sendAgain(again)
+		sendAgain(again, KEEPALIVE_QUOTA - flushWaiting())
 	}
 
-	/** Sends what waits as `keepalive` requests. */
-	function flushWaiting() {
+	/** Sends what waits as `keepalive` requests; the bytes of the rows sent. */
+	function flushWaiting(): number {
 		if (waiting.length === 0) {
-			return
+			return 0
 		}
 		const { batch, rows } = takeWaiting()
 		const all = [...rows.values()]
@@ -175,6 +176,7 @@ export function saveQueue<Row, Key>(send: (rows: readonly Row[], keepalive: bool
 			waiting.push({ rows: leftover, answer: settle })
 		}
 		onPending(pending())
+		return Math.min(bytes, KEEPALIVE_QUOTA)
 	}
 
 	/** The rows of saves in flight with no newer row waiting, once; a leaving page cancels a plain request (XMP-008.20). */
@@ -186,11 +188,11 @@ export function saveQueue<Row, Key>(send: (rows: readonly Row[], keepalive: bool
 		return [...again.values()]
 	}
 
-	/** Sends rows again as `keepalive` within the quota; whole states, so the repeat is harmless and the original save answers. */
-	function sendAgain(all: readonly Row[]) {
+	/** Sends rows again as `keepalive` within the quota left; whole states, so the repeat is harmless and the original save answers; a failed repeat is only reported to `onResendFailed`. */
+	function sendAgain(all: readonly Row[], quota: number) {
 		let bytes = 0
-		const fits = all.filter((row) => (bytes += encodedBytes(row)) <= KEEPALIVE_QUOTA)
-		void Promise.allSettled(packRequests(fits, encodedBytes, { items: KEEPALIVE_ROWS, bytes: KEEPALIVE_QUOTA }).map((request) => sendWaiting(request, true))).catch(() => undefined)
+		const fits = all.filter((row) => (bytes += encodedBytes(row)) <= quota)
+		Promise.all(packRequests(fits, encodedBytes, { items: KEEPALIVE_ROWS, bytes: quota }).map((request) => sendWaiting(request, true))).catch(onResendFailed)
 	}
 
 	/** One entry's result over both parts of a split flush: ok, or the first error with the entry's rows no part stored. */

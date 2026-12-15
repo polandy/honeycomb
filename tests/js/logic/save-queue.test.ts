@@ -288,7 +288,7 @@ describe('saveQueue', () => {
 		void save(waiting).then(record('waiting'))
 		save.flushNow()
 
-		const keepalive = sender.sent.slice(1, -1)
+		const keepalive = sender.sent.slice(1)
 		expect(bytesOf(keepalive.flat())).toBeLessThanOrEqual(KEEPALIVE_QUOTA)
 		const left = waiting.slice(keepalive.flat().length)
 		expect(left.length).toBeGreaterThan(0)
@@ -298,7 +298,7 @@ describe('saveQueue', () => {
 		sender.finish(0)
 		keepalive.forEach((_, index) => sender.finish(index + 1))
 		await flushPromises()
-		expect(sender.sent.slice(keepalive.length + 2)).toEqual([left])
+		expect(sender.sent.slice(keepalive.length + 1)).toEqual([left])
 		expect(sender.keepalive.at(-1)).toBe(false)
 		expect(results).toEqual([['first', { ok: true }]])
 
@@ -319,12 +319,11 @@ describe('saveQueue', () => {
 		void save([{ fileId: 1, value: 'a' }]).then(record('first'))
 		void save(waiting).then(record('waiting'))
 		save.flushNow()
-		const count = sender.sent.length - 2
+		const count = sender.sent.length - 1
 		sender.finish(0)
 		for (let index = 1; index <= count; index++) {
 			sender.finish(index)
 		}
-		sender.finish(count + 1)
 		await flushPromises()
 		sender.fail(sender.sent.length - 1, error)
 		await flushPromises()
@@ -345,6 +344,25 @@ describe('saveQueue', () => {
 
 		expect(sender.sent).toEqual([[{ fileId: 1, value: 'a' }], [{ fileId: 1, value: 'a' }]])
 		expect(sender.keepalive).toEqual([false, true])
+	})
+
+	// spec: XMP-008.20
+	it('shares the keepalive quota between the waiting rows and the rows sent again, the waiting rows first', async () => {
+		const sender = fakeSender()
+		const save = saveQueue(sender.send, { key: byFileId })
+		const bytesOf = (rows: readonly Row[]) => rows.reduce((sum, row) => sum + new TextEncoder().encode(JSON.stringify(row)).length, 0)
+		const big = { fileId: 1, value: 'a'.repeat(200) }
+		const waiting = Array.from({ length: 273 }, (_, index) => ({ fileId: index + 2, value: 'w'.repeat(200) }))
+		expect(bytesOf(waiting)).toBeLessThanOrEqual(KEEPALIVE_QUOTA)
+		expect(bytesOf(waiting) + bytesOf([big])).toBeGreaterThan(KEEPALIVE_QUOTA)
+
+		void save([big])
+		void save(waiting)
+		save.flushNow()
+
+		const keepalive = sender.sent.slice(1)
+		expect(keepalive.flat()).toEqual(waiting)
+		expect(bytesOf(keepalive.flat())).toBeLessThanOrEqual(KEEPALIVE_QUOTA)
 	})
 
 	// spec: XMP-008.20
