@@ -37,7 +37,6 @@ final readonly class CopyAssetFacts {
 		if (!is_array($asset)) {
 			throw new ImmichException(ImmichError::Version);
 		}
-		/** @var array<array-key, mixed> $exif */
 		$exif = is_array($asset['exifInfo'] ?? null) ? $asset['exifInfo'] : [];
 		$id = $asset['id'] ?? null;
 		$name = $asset['originalFileName'] ?? null;
