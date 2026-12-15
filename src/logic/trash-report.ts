@@ -8,11 +8,17 @@ import type { PictureId } from './picture-id.ts'
 import { filesOf } from './delete-summary.ts'
 import { pairPictures } from './pairing.ts'
 
-/** Why the trash endpoint left a file where it was (ADR 0013). */
-export type ServerTrashFailure = 'notFound' | 'changed' | 'notPermitted' | 'noTrashBin' | 'tooLarge' | 'locked' | 'failed' | 'skipped' | 'decisionChanged'
+/** Every result the trash endpoint gives for a file it left where it was (ADR 0013), each with its own words in `failureReason`. */
+export const SERVER_FAILURES = { notFound: true, changed: true, notPermitted: true, noTrashBin: true, tooLarge: true, locked: true, failed: true, skipped: true, decisionChanged: true, keeperChanged: true, notOrphaned: true } as const
 
-/** Why a file stayed: the server's reason, or that its request did not answer in time (it may have run) or was never sent. */
-export type TrashFailure = ServerTrashFailure | 'noAnswer' | 'notSent'
+/** Why the trash endpoint left a file where it was (ADR 0013). */
+export type ServerTrashFailure = keyof typeof SERVER_FAILURES
+
+/** The reasons a delete names for a file its request left without an answer. */
+export const TRASH_STOPS = { noAnswer: 'noAnswer', notSent: 'notSent', failed: 'failed', notAccepted: 'notAccepted' } as const
+
+/** Why a file stayed: the server's reason, or that its request did not answer in time (it may have run), was never sent or was not accepted. */
+export type TrashFailure = ServerTrashFailure | typeof TRASH_STOPS[keyof typeof TRASH_STOPS]
 
 /** The state the server checks a picture's rows against before deleting it (ADR 0040). */
 export type TrashExpectation = 'rejected' | 'rawRemovable'
@@ -31,9 +37,6 @@ export const STAYED_RESULTS: ReadonlySet<string> = new Set<ServerTrashFailure>([
 
 /** The result of a file left in place because another file of its picture failed. */
 export const SIBLING_SKIPPED = 'skipped'
-
-/** The reasons a delete names for a file its request left without an answer. */
-export const TRASH_STOPS = { noAnswer: 'noAnswer', notSent: 'notSent', failed: 'failed' } as const
 
 /** One file of the trash request, with the ETag from the listing; `permanent` once the user confirmed deleting it for good. */
 export interface TrashRequestFile {
@@ -69,7 +72,7 @@ export interface TrashReport {
 	readonly bytes: number
 }
 
-const FAILURES: ReadonlySet<string> = new Set<ServerTrashFailure>(['notFound', 'changed', 'notPermitted', 'noTrashBin', 'tooLarge', 'locked', 'failed', 'skipped', 'decisionChanged'])
+const FAILURES: ReadonlySet<string> = new Set(Object.keys(SERVER_FAILURES))
 
 const UNKEPT: ReadonlySet<string> = new Set<UnkeptFailure>(['noTrashBin', 'tooLarge'])
 
