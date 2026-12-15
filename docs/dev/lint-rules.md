@@ -150,7 +150,8 @@ definition itself (a `const` that is exported, named `UPPER_SNAKE_CASE` or ends 
 definition still counts, so the same value elsewhere is reported. Vue templates are not read, so
 CSS class names there stay. The existing findings sit in `eslint-suppressions.json` (seeded once
 with a `Baseline-Seed: literals/no-magic-string` trailer) and may only shrink; `npx eslint` prints
-no warning, because every rule is an error or off.
+no warning, because every rule is an error or off. `vue/no-boolean-default` is off: a prop that is
+on by default is the API here.
 
 ## module-mocks
 
