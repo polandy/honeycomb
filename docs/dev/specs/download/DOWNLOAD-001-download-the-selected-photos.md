@@ -2,7 +2,7 @@
 
 - Status: implemented
 - Area: download
-- Origin: honeycomb-305 (owner request 2026-12-09), ADR 0094; honeycomb-431 (iPad, ADR 0108)
+- Origin: honeycomb-305 (owner request 2026-12-09), ADR 0094; honeycomb-431 (iPad, ADR 0109)
 - Depends on: GRID-003, LOUPE-001, KEYS-001, SEARCH-005, APP-004
 
 ## Purpose
@@ -24,7 +24,7 @@ the selection, without honeycomb ever changing an original.
   `POST /api/v1/download/check` counts what is readable and hands out a ticket. Right away the
   page opens `GET /api/v1/download/{ticket}` itself (a top-level navigation, no frame); the
   browser saves the attachment, the page stays, and its own download manager shows the progress.
-  This is the path iPadOS Safari and Brave take too (ADR 0108). The trigger stays busy until the
+  This is the path iPadOS Safari and Brave take too (ADR 0109). The trigger stays busy until the
   server reports that it sends the download; only then a toast says what started.
 - **The ticket** is 32 random letters and digits, kept with the checked selection in the user's
   Nextcloud session: single-use, the user's own, and able to start its download within 60 s of
@@ -215,7 +215,7 @@ Taken for honeycomb-305 (ADR 0094):
   shows the progress. A failure after the first byte is named inside the ZIP.
 - **Immich photos are not downloaded**; their originals live in Immich.
 
-Taken for honeycomb-431 (ADR 0108):
+Taken for honeycomb-431 (ADR 0109):
 
 - **A ticket the page opens as a top-level GET**, not a form posted into a hidden frame, which
   iOS WebKit drops; a failure answers 204, so the page stays; the toast waits for the server's
@@ -233,4 +233,4 @@ inside the ZIP, Immich originals.
 |---|---|
 | 2026-12-09 | Written for honeycomb-305: download one file or a streamed ZIP (ADR 0094) |
 | 2026-12-09 | The owner ruled out sidecars: one *Download* button, `D` only (.12–.16) |
-| 2026-12-15 | honeycomb-431: iPadOS saved nothing; a ticket the page opens, "started" on the server's word (.18, ADR 0108) |
+| 2026-12-15 | honeycomb-431: iPadOS saved nothing; a ticket the page opens, "started" on the server's word (.18, ADR 0109) |

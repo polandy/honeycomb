@@ -2,7 +2,7 @@
 
 - Status: accepted
 - Date: 2026-12-09
-- Amended by: [0108](0108-download-through-a-ticket-the-page-opens.md)
+- Amended by: [0109](0109-download-through-a-ticket-the-page-opens.md)
   (the browser opens a ticket, not a form in a frame)
 - Extends: [0086](0086-one-feedback-concept-for-actions-that-take-time.md), [0092](0092-browse-as-a-preset-and-a-stateless-search.md)
 

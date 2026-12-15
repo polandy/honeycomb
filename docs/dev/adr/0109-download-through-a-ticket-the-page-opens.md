@@ -3,7 +3,7 @@ SPDX-FileCopyrightText: 2026 honeycomb contributors
 SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 
-# 0108 – Download through a single-use ticket the page opens itself
+# 0109 – Download through a single-use ticket the page opens itself
 
 - Status: accepted
 - Date: 2026-12-15

@@ -50,7 +50,7 @@ const AXIOS_HTTP: DownloadHttp = {
 	get: async (path, signal) => (await axios.get<unknown>(generateUrl(`${API}${path}`), { signal })).data,
 }
 
-/** Counts what downloading `pictures` would send, without the server opening a file, and gets the ticket that starts it (ADR 0094, ADR 0108). */
+/** Counts what downloading `pictures` would send, without the server opening a file, and gets the ticket that starts it (ADR 0094, ADR 0109). */
 export async function checkDownload(pictures: readonly (readonly number[])[], http: DownloadHttp = AXIOS_HTTP, schedule: Schedule = browserSchedule): Promise<DownloadTicket> {
 	const data = await withTimeout((signal) => http.post('/download/check', { pictures }, signal), CHUNK_TIMEOUT_MS, schedule).catch((error: unknown) => {
 		throw errorCodeOf(error) === NOTHING_READABLE ? new NothingToDownloadError('None of the selected files can be read.') : error
@@ -61,7 +61,7 @@ export async function checkDownload(pictures: readonly (readonly number[])[], ht
 	return { pictures: Number(data.pictures), files: Number(data.files), skipped: Number(data.skipped), bytes: Number(data.bytes), ticket: data.ticket }
 }
 
-/** Opens the ticket's download in the page itself, which every browser, iPadOS too, saves without leaving the page (ADR 0108). */
+/** Opens the ticket's download in the page itself, which every browser, iPadOS too, saves without leaving the page (ADR 0109). */
 export function startDownload(ticket: string, open: (url: string) => void = (url) => window.location.assign(url)): void {
 	open(generateUrl(`${API}/download/${encodeURIComponent(ticket)}`))
 }

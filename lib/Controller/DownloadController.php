@@ -61,7 +61,7 @@ final class DownloadController extends Controller {
 		});
 	}
 
-	/** Sends the ticket's one readable file as itself, or several as one streamed ZIP; anything else answers 204, so the page stays (ADR 0094, ADR 0108). */
+	/** Sends the ticket's one readable file as itself, or several as one streamed ZIP; anything else answers 204, so the page stays (ADR 0094, ADR 0109). */
 	#[NoAdminRequired]
 	#[NoCSRFRequired]
 	#[UseSession]

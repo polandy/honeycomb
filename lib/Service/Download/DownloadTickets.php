@@ -11,7 +11,7 @@ use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\ISession;
 use OCP\Security\ISecureRandom;
 
-/** Single-use tickets in the user's session that let a plain GET start a checked download (DOWNLOAD-001.18, ADR 0108). */
+/** Single-use tickets in the user's session that let a plain GET start a checked download (DOWNLOAD-001.18, ADR 0109). */
 final class DownloadTickets {
 	/** How long an unused ticket can start its download. */
 	public const int LIFETIME_SECONDS = 60;
