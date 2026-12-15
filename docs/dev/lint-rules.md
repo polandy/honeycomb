@@ -169,3 +169,21 @@ The existing calls sit in `eslint-suppressions.json` (ESLint bulk suppressions, 
 against `origin/main`, except for a rule named by a `Baseline-Seed: <rule>` trailer on a branch
 commit (the PR that adds the rule seeds its existing findings once). After removing a mock run
 `npx eslint --prune-suppressions`; never run `--suppress-all` to hide a new one.
+
+## source-text-reads
+
+Why: a unit test that reads `src/` or `lib/` text (`readFileSync('src/components/X.vue')`, then a
+regex on the `<style>` block) passes whether the fix works or not. In `tests/js/**` outside
+`tests/js/conventions/` an fs read (`readFileSync`, `readFile`, `createReadStream`) of a path under
+`src/` or `lib/` is an error, also through a constant, `new URL(…, import.meta.url)` or `resolve()`.
+Assert classes, attributes and emitted events in Vitest; prove visual behaviour (colours,
+specificity, overlap) in a real-render e2e. Convention tests in `tests/js/conventions/` may read
+source, and a test may read a fixture under `tests/`.
+
+```ts
+expect(readFileSync('src/components/X.vue', 'utf8')).toMatch(/color: red/) // bad
+expect(wrapper.find('.x').classes()).toContain('is-active') // good
+```
+
+The existing reads sit in `eslint-suppressions.json` (rule `tests/no-source-read`) and may only
+shrink.

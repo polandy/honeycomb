@@ -2399,6 +2399,9 @@
   "tests/js/components/LoupeStage.test.ts": {
     "assertions/no-double-assertion": {
       "count": 4
+    },
+    "tests/no-source-read": {
+      "count": 1
     }
   },
   "tests/js/components/OrphanedSidecarsView.test.ts": {
@@ -2476,6 +2479,11 @@
       "count": 1
     }
   },
+  "tests/js/components/UndoToast.test.ts": {
+    "tests/no-source-read": {
+      "count": 1
+    }
+  },
   "tests/js/cull-flags.test.ts": {
     "no-restricted-syntax": {
       "count": 1
@@ -2488,6 +2496,11 @@
   },
   "tests/js/cull-location-flow.test.ts": {
     "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "tests/js/duplicates/row-open-overlay.test.ts": {
+    "tests/no-source-read": {
       "count": 1
     }
   },
