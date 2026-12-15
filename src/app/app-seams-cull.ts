@@ -83,6 +83,6 @@ export const CULL_SEAMS = {
 	trashPictures: apiTrashPictures,
 	sidecars: () => ({ lookupSidecars, lookupEmbeddedXmp, saveSidecars, lookupXmpCache, saveXmpCache, now: browserNow }),
 	move: () => ({ probeTargets, movePictures }),
-	download: () => ({ check: checkDownload, start: startDownload, wait: (ticket) => waitForDownload(async () => downloadState(ticket), browserSchedule) }),
+	download: () => ({ check: checkDownload, start: startDownload, wait: (ticket: string) => waitForDownload(async () => downloadState(ticket), browserSchedule) }),
 	tags: () => ({ loadTagList }),
 }
