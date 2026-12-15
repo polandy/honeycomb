@@ -23,6 +23,11 @@ and the cleanup (X5, X6) are not part of it: the page removes nothing.
   closed; the groups are listed again whenever the run's `done` or state changed.
   Without library roots the card says so and
   offers no scan.
+- **Loading the list.** The page asks for the groups in pages of 500 (DUPLICATES-002.14), shows
+  the first page at once and appends each next page as it arrives, dropping a group it already
+  shows; tabs, counts, sort, the filter and *Select all suggested* work on what has arrived. A new
+  listing (the run changed, a cleanup ended) drops the pages still coming of the older one. A
+  page that fails keeps the groups shown and says the list could not be loaded.
 - **Group list.** One row per group: the lead's thumbnail of the keeper (else the first copy), the
   tier chip (icon and word), the copy count, "saves 18.4 MB" and one line: the keeper's file name
   with the reason ("Keeps IMG_2041.jpg: has a RAW"), or *Needs a decision* or *Check this one*.
