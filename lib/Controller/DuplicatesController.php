@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Honeycomb\Controller;
 
+use OCA\Honeycomb\Domain\DuplicatePage;
 use OCA\Honeycomb\Service\Duplicates\DuplicateDismissals;
 use OCA\Honeycomb\Service\Duplicates\DuplicateFinder;
 use OCA\Honeycomb\Service\Settings\LibraryRootsGuard;
@@ -34,16 +35,17 @@ final class DuplicatesController extends Controller {
 		parent::__construct($appName, $request);
 	}
 
-	/** The duplicate groups of the library roots, or of the copies at or below `$path`, changing nothing (DUPLICATES-002). */
+	/** One page of the duplicate groups of the library roots, or of the copies at or below `$path`, changing nothing (DUPLICATES-002). */
 	#[NoAdminRequired]
 	#[UserRateLimit(limit: ReadRateLimit::LIMIT, period: ReadRateLimit::PERIOD_SECONDS)]
 	#[FrontpageRoute(verb: 'GET', url: '/api/v1/duplicates')]
-	public function groups(string $path = ''): Response {
-		return $this->api->forUser(function (IUser $user) use ($path): Response {
+	public function groups(string $path = '', int $offset = 0, int $limit = DuplicatePage::MAX_LIMIT): Response {
+		return $this->api->forUser(function (IUser $user) use ($path, $offset, $limit): Response {
+			DuplicatePage::check($offset, $limit);
 			if ($path !== '') {
 				$this->roots->ensureInside($user, $path);
 			}
-			return new JSONResponse(['groups' => $this->finder->groups($user, $path)]);
+			return new JSONResponse(DuplicatePage::of($this->finder->groups($user, $path), $offset, $limit));
 		});
 	}
 
