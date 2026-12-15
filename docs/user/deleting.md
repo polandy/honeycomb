@@ -77,7 +77,8 @@ a folder offers **Delete 96 rejected…** for that folder. Both open the same di
    the files that could not move, with the reason; each reason has its own words, and a delete the
    server did not take says so for the whole run. When a step of the run moves no file, the server
    logs a warning with the count of each result, for the administrator. **Restore N** brings the
-   moved photos back from the trash bin, rejected again; the toast after **Close** offers *Restore* too.
+   moved photos back from the trash bin, rejected again; the toast after **Close**
+   offers *Restore* too.
 
 While your admin protects the originals, the card shows a lock line instead and no menu offers
 the delete. Immich photos are not part of it.
