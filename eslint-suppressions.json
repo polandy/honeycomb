@@ -1692,7 +1692,7 @@
       "count": 2
     },
     "literals/no-magic-string": {
-      "count": 22
+      "count": 14
     }
   },
   "src/logic/tree-keys.ts": {
@@ -2273,7 +2273,7 @@
   },
   "src/trash/trash-text.ts": {
     "literals/no-magic-string": {
-      "count": 16
+      "count": 9
     }
   },
   "tests/e2e/image-budgets.spec.ts": {

@@ -194,6 +194,7 @@ final class RejectsTrashJob {
 		}
 		try {
 			$answers = $this->trash->trash($user, array_values($chunk), TrashExpectation::Rejected->value);
+			$this->logIfNothingMoved($user, $answers);
 			return [array_combine(array_keys($chunk), $answers), null];
 		} catch (OriginalsProtectedException) {
 			return [[], 'protected'];
@@ -202,6 +203,18 @@ final class RejectsTrashJob {
 		} catch (\Throwable $e) {
 			$this->logger->error('A chunk of the delete-rejected run failed; it is sent again', ['user' => $user->getUID(), 'exception' => $e]);
 			return [null, null];
+		}
+	}
+
+	/**
+	 * Warns with the count of each result when a chunk moved no file and not all were gone already, so a failing run can be told from the log.
+	 * @param list<list<array{fileId: int, result: TrashResult}>> $answers
+	 */
+	private function logIfNothingMoved(IUser $user, array $answers): void {
+		$counts = array_count_values(array_map(static fn (array $file): string => $file['result']->value, array_merge(...$answers)));
+		$moved = ($counts[TrashResult::Trashed->value] ?? 0) + ($counts[TrashResult::Deleted->value] ?? 0);
+		if ($moved === 0 && array_keys($counts) !== [TrashResult::NotFound->value]) {
+			$this->logger->warning('A chunk of the delete-rejected run moved no file', ['user' => $user->getUID(), 'pictures' => count($answers), 'results' => $counts]);
 		}
 	}
 

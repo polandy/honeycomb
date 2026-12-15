@@ -15,6 +15,7 @@ use OCA\Honeycomb\Service\Trash\RejectsTrashJob;
 use OCA\Honeycomb\Service\Trash\RejectsTrashRun;
 use OCA\Honeycomb\Service\Trash\TrashBinDisabledException;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\LoggerInterface;
 
 /** @psalm-import-type View from RejectsTrashRun */
 final class RejectsTrashJobTest extends TestCase {
@@ -95,6 +96,34 @@ final class RejectsTrashJobTest extends TestCase {
 
 		$this->assertSame([2], $this->trashed);
 		$this->assertSame([[1, ['decisionChanged']], [2, ['trashed']]], self::answers($run));
+	}
+
+	// spec: DELETE-005.51
+	public function testAChunkThatMovesNothingIsLoggedWithTheCountOfEachResult(): void {
+		$this->rejectedFiles(1, 2, 3);
+		$this->job()->start($this->user(), self::pictures(1, 2, 3));
+		foreach ([1, 2] as $fileId) {
+			$this->flags()->rows[$fileId] = new FileFlag($fileId, Flag::Picked, false, 100);
+		}
+		unset($this->nodes[3]);
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')->with('A chunk of the delete-rejected run moved no file', ['user' => 'alice', 'pictures' => 3, 'results' => ['decisionChanged' => 2, 'notFound' => 1]]);
+
+		$this->job($logger)->step($this->user(), 10);
+	}
+
+	// spec: DELETE-005.51
+	public function testAChunkThatMovesAFileOrFindsAllGoneIsNotLogged(): void {
+		$this->rejectedFiles(1, 2);
+		$this->job()->start($this->user(), self::pictures(1, 2));
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->never())->method('warning');
+		$this->job($logger)->step($this->user(), 10);
+
+		$this->rejectedFiles(3);
+		$this->job()->start($this->user(), self::pictures(3));
+		unset($this->nodes[3]);
+		$this->job($logger)->step($this->user(), 10);
 	}
 
 	// spec: DELETE-005.13

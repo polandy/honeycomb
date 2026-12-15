@@ -8,6 +8,7 @@ import { flushPromises } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import { useJobs } from '../../../src/shared/jobs.ts'
 import { useDeleteJob } from '../../../src/trash/delete-job.ts'
+import { failureReason } from '../../../src/trash/trash-text.ts'
 import { fakeRejectsRun } from './fake-rejects-run.ts'
 
 const MB = 1024 * 1024
@@ -197,6 +198,18 @@ describe('useDeleteJob', () => {
 		job.close()
 		expect([job.phase.value, server.api.dismiss]).toEqual([null, expect.anything()])
 		expect(server.api.dismiss).not.toHaveBeenCalled()
+	})
+
+	// spec: DELETE-005.50
+	it('a start the server does not accept names that as the cause, not a failed move of each file', async () => {
+		const server = fakeRejectsRun()
+		vi.mocked(server.api.start).mockRejectedValueOnce(new Error('HTTP 500'))
+		const { job } = setup(server)
+		await job.start(pictures('Rome', 2, 1), NAMES)
+
+		expect(job.phase.value).toBe('failed')
+		expect(job.progress.value.folders.map(({ reasons }) => reasons)).toEqual([[{ reason: 'notAccepted', count: 2 }]])
+		expect(failureReason('notAccepted')).toBe('The server did not take the delete, so nothing moved')
 	})
 
 	// spec: DELETE-005.33, DELETE-005.48
