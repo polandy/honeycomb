@@ -74,8 +74,11 @@ action bar: flag, rating, colour label, *Keep RAW*, **Tags**, **Series…**, **D
 several as one ZIP named after their count and the date, such as
 `honeycomb-12-photos-2026-12-09.zip`. Only the photo files go along, never their XMP sidecars.
 In the loupe the ⋯ menu has *Download this photo*; `D` downloads. While
-honeycomb counts the files the button says *Preparing the download…*, then a message says what
-started, for example *Downloading 12 photos · 240 MB*, and your browser shows the progress. A file
+honeycomb counts the files the button says *Preparing the download…*; once your browser receives
+the download, a message says what started, for example *Downloading 12 photos · 240 MB*, and your
+browser shows the progress. This works the same on an iPad, where Safari may first ask whether to
+download the file. If the browser takes nothing within about a minute, an error says nothing was
+downloaded; try again. A file
 you may not read is left out and counted in that message. Two files with the same name get a
 number in the ZIP (`IMG_0001 (2).JPG`). If a file vanishes while the ZIP is sent, the ZIP ends with
 `download-problems.txt`, which names it. Downloading only reads your files, so it stays when an

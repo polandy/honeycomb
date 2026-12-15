@@ -7,15 +7,19 @@ declare(strict_types=1);
 
 namespace OCA\Honeycomb\Controller;
 
-use OCA\Honeycomb\Domain\InvalidRequestException;
-use OCA\Honeycomb\Domain\Reason;
 use OCA\Honeycomb\Service\Download\DownloadPlanner;
+use OCA\Honeycomb\Service\Download\DownloadTickets;
 use OCA\Honeycomb\Service\Download\FileChunks;
+use OCA\Honeycomb\Service\Download\NothingToDownloadException;
+use OCA\Honeycomb\Service\Download\TicketState;
 use OCA\Honeycomb\Service\Download\ZipStream;
 use OCP\AppFramework\Controller;
+use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\FrontpageRoute;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
+use OCP\AppFramework\Http\Attribute\NoCSRFRequired;
 use OCP\AppFramework\Http\Attribute\UserRateLimit;
+use OCP\AppFramework\Http\Attribute\UseSession;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\AppFramework\Http\Response;
 use OCP\AppFramework\Http\StreamTraversableResponse;
@@ -30,6 +34,7 @@ final class DownloadController extends Controller {
 	private const string ZIP_TYPE = 'application/zip';
 	/** Anything a quoted header value cannot hold safely becomes this in the ASCII fallback name. */
 	private const string FALLBACK_CHARACTER = '_';
+	private const string TICKET_PATTERN = '[A-Za-z0-9]+';
 
 	public function __construct(
 		string $appName,
@@ -38,36 +43,73 @@ final class DownloadController extends Controller {
 		private DownloadPlanner $planner,
 		private ZipStream $zip,
 		private ITimeFactory $time,
+		private DownloadTickets $tickets,
 	) {
 		parent::__construct($appName, $request);
 	}
 
-	/** Counts what a download of `$pictures` would send and leave out, without opening a file (DOWNLOAD-001.5). */
+	/** Counts what a download of `$pictures` would send and leave out, without opening a file, and hands out its ticket (DOWNLOAD-001.5, .18). */
 	#[NoAdminRequired]
+	#[UseSession]
 	#[FrontpageRoute(verb: 'POST', url: '/api/v1/download/check')]
 	#[UserRateLimit(limit: ReadRateLimit::LIMIT, period: ReadRateLimit::PERIOD_SECONDS)]
 	public function check(mixed $pictures = null): Response {
 		return $this->api->forUser(function (IUser $user) use ($pictures): Response {
 			$plan = $this->planner->plan($user, $pictures);
-			return new JSONResponse(['pictures' => count($plan->pictures), 'files' => count($plan->files()), 'skipped' => $plan->skipped, 'bytes' => $plan->bytes()]);
+			$ticket = $this->tickets->issue($user->getUID(), $pictures);
+			return new JSONResponse(['pictures' => count($plan->pictures), 'files' => count($plan->files()), 'skipped' => $plan->skipped, 'bytes' => $plan->bytes(), 'ticket' => $ticket]);
 		});
 	}
 
-	/** Sends the one readable file of `$pictures` as itself, or several as one streamed ZIP (ADR 0094). */
+	/** Sends the ticket's one readable file as itself, or several as one streamed ZIP; anything else answers 204, so the page stays (ADR 0094, ADR 0109). */
 	#[NoAdminRequired]
-	#[FrontpageRoute(verb: 'POST', url: '/api/v1/download')]
+	#[NoCSRFRequired]
+	#[UseSession]
+	#[FrontpageRoute(verb: 'GET', url: '/api/v1/download/{ticket}', requirements: ['ticket' => self::TICKET_PATTERN])]
 	#[UserRateLimit(limit: ReadRateLimit::LIMIT, period: ReadRateLimit::PERIOD_SECONDS)]
-	public function download(string $pictures = ''): Response {
-		return $this->api->forUser(function (IUser $user) use ($pictures): Response {
-			$plan = $this->planner->plan($user, self::decoded($pictures));
-			$files = $plan->files();
-			if (count($files) === 1) {
-				return self::single($files[0]);
-			}
-			$now = $this->time->getTime();
-			$name = sprintf('honeycomb-%d-photos-%s.zip', count($plan->pictures), gmdate('Y-m-d', $now));
-			return self::attachment(new StreamTraversableResponse($this->zip->write($plan->entries(), $now)), $name, self::ZIP_TYPE);
-		});
+	public function download(string $ticket): Response {
+		$response = $this->api->forUser(fn (IUser $user): Response => $this->ticketed($user, $ticket));
+		return $response->getStatus() === Http::STATUS_OK ? $response : new Response(Http::STATUS_NO_CONTENT);
+	}
+
+	/** Where the ticket's download stands, so the page says "started" only once the server sends it (DOWNLOAD-001.18). */
+	#[NoAdminRequired]
+	#[FrontpageRoute(verb: 'GET', url: '/api/v1/download/{ticket}/state', requirements: ['ticket' => self::TICKET_PATTERN])]
+	#[UserRateLimit(limit: ReadRateLimit::LIMIT, period: ReadRateLimit::PERIOD_SECONDS)]
+	public function state(string $ticket): Response {
+		return $this->api->forUser(fn (IUser $user): Response => new JSONResponse(['state' => $this->tickets->state($user->getUID(), $ticket)->value]));
+	}
+
+	/** The download of a fresh ticket, its outcome recorded; a used or stale ticket gets nothing. */
+	private function ticketed(IUser $user, string $ticket): Response {
+		$uid = $user->getUID();
+		$pictures = $this->tickets->take($uid, $ticket);
+		if ($pictures === null) {
+			return new Response(Http::STATUS_NO_CONTENT);
+		}
+		try {
+			$response = $this->send($user, $pictures);
+		} catch (NothingToDownloadException $unreadable) {
+			$this->tickets->settle($uid, $ticket, TicketState::Unreadable);
+			throw $unreadable;
+		} catch (\Throwable $failure) {
+			$this->tickets->settle($uid, $ticket, TicketState::Failed);
+			throw $failure;
+		}
+		$this->tickets->settle($uid, $ticket, TicketState::Started);
+		return $response;
+	}
+
+	/** The one readable file of `$pictures` as itself, or several as one streamed ZIP. */
+	private function send(IUser $user, mixed $pictures): Response {
+		$plan = $this->planner->plan($user, $pictures);
+		$files = $plan->files();
+		if (count($files) === 1) {
+			return self::single($files[0]);
+		}
+		$now = $this->time->getTime();
+		$name = sprintf('honeycomb-%d-photos-%s.zip', count($plan->pictures), gmdate('Y-m-d', $now));
+		return self::attachment(new StreamTraversableResponse($this->zip->write($plan->entries(), $now)), $name, self::ZIP_TYPE);
 	}
 
 	/** The header that saves the answer as `$name`, with an ASCII fallback and the UTF-8 name (RFC 6266). */
@@ -98,14 +140,5 @@ final class DownloadController extends Controller {
 		$response->addHeader('Content-Disposition', self::disposition($name));
 		$response->addHeader('Content-Type', $type);
 		return $response;
-	}
-
-	/** The form post carries the pictures as a JSON string. */
-	private static function decoded(string $pictures): mixed {
-		try {
-			return json_decode($pictures, true, 4, JSON_THROW_ON_ERROR);
-		} catch (\JsonException $malformed) {
-			throw InvalidRequestException::because(Reason::NotAList, 'pictures must be a JSON list', $malformed);
-		}
 	}
 }

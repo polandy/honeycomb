@@ -250,6 +250,7 @@ for (const path of [ROOT, ...foldersToExpand([...props.ticked, ...effectiveExclu
 		:class="{ 'folder-tree--roots': props.rootPicker }"
 		role="tree"
 		:aria-multiselectable="!props.single"
+		:aria-busy="rows.some((row) => row.kind === 'note' && row.note === 'loading') || undefined"
 		:aria-label="t('honeycomb', 'Folders')">
 		<template v-for="row in rows" :key="row.kind === 'folder' ? row.folder.path : row.kind === 'group' ? 'outside' : `${row.parent}\0${row.note}`">
 			<li

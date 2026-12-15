@@ -1,14 +1,14 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { Ref } from 'vue'
-import type { DownloadCheck } from '../api/index.ts'
+import type { DownloadState, DownloadTicket } from '../api/index.ts'
 import type { ListingEntry } from '../logic/listing.ts'
 import type { Picture } from '../logic/pairing.ts'
 import type { PictureId } from '../logic/picture-id.ts'
 import type { LoupeSnapshot } from '../trash/delete-flow.ts'
 
 import { ref, toRaw } from 'vue'
-import { NothingToDownloadError } from '../api/index.ts'
+import { DOWNLOAD_STATE, NothingToDownloadError } from '../api/index.ts'
 import { downloadIds } from '../logic/download.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 import { logger } from '../shared/logger.ts'
@@ -22,30 +22,36 @@ export interface DownloadFlowContext {
 	readonly view: () => Pictures
 	readonly toast: (message: string) => void
 	readonly error: (message: string) => void
-	readonly check: (pictures: PictureId[][]) => Promise<DownloadCheck>
-	readonly start: (pictures: PictureId[][]) => void
+	readonly check: (pictures: PictureId[][]) => Promise<DownloadTicket>
+	readonly start: (ticket: string) => void
+	readonly wait: (ticket: string) => Promise<DownloadState>
 }
 
 /** The server calls of a download; a test passes fakes. */
-export type DownloadApi = Pick<DownloadFlowContext, 'check' | 'start'>
+export type DownloadApi = Pick<DownloadFlowContext, 'check' | 'start' | 'wait'>
 
-/** Checks the pictures, lets the browser save them and says what started or why nothing did (DOWNLOAD-001.15). */
+/** Checks the pictures, opens their ticket's download and says it started only once the server sends it, else why nothing did (DOWNLOAD-001.15, .18). */
 export function useDownloadFlow(context: DownloadFlowContext) {
 	const busy = ref(false)
 
-	/**
-	 *
-	 */
+	/** Downloads `pictures`, busy until the server sends them or nothing started. */
 	async function download(pictures: Pictures): Promise<void> {
 		if (busy.value || pictures.length === 0) {
 			return
 		}
 		busy.value = true
-		const ids = downloadIds(pictures)
 		try {
-			const check = await context.check(ids)
-			context.start(ids)
-			context.toast(downloadStartedText(check))
+			await checkAndStart(downloadIds(pictures))
+		} finally {
+			busy.value = false
+		}
+	}
+
+	/** Checks the pictures, then opens the ticket at once and waits for the server's word. */
+	async function checkAndStart(ids: PictureId[][]): Promise<void> {
+		let ticket: DownloadTicket
+		try {
+			ticket = await context.check(ids)
 		} catch (error) {
 			if (error instanceof NothingToDownloadError) {
 				context.error(nothingReadableText())
@@ -53,8 +59,21 @@ export function useDownloadFlow(context: DownloadFlowContext) {
 				logger.error('Could not check the download', { error })
 				context.error(downloadFailedText())
 			}
-		} finally {
-			busy.value = false
+			return
+		}
+		let state: DownloadState
+		try {
+			context.start(ticket.ticket)
+			state = await context.wait(ticket.ticket)
+		} catch (error) {
+			logger.error('Could not start the download', { error })
+			context.error(downloadFailedText())
+			return
+		}
+		if (state === DOWNLOAD_STATE.started) {
+			context.toast(downloadStartedText(ticket))
+		} else {
+			context.error(state === DOWNLOAD_STATE.unreadable ? nothingReadableText() : downloadFailedText())
 		}
 	}
 

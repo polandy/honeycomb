@@ -61,7 +61,7 @@ ADR moves to [`superseded/`](superseded/) and stays there for the history.
 | Delete runs in the background | [0093](0093-delete-runs-as-a-client-background-job.md), [0108](0108-delete-rejected-as-a-server-run.md) (on the server, past a closed tab) |
 | The orphaned-sidecar trash as a server job | [0099](0099-orphaned-sidecar-trash-as-a-server-job.md) |
 | Browse (viewing without a cull) and search | [0092](0092-browse-as-a-preset-and-a-stateless-search.md) |
-| Download the selected photos, one file or a streamed ZIP | [0094](0094-download-as-a-streamed-zip.md) |
+| Download the selected photos, one file or a streamed ZIP, through a ticket the page opens | [0094](0094-download-as-a-streamed-zip.md), [0109](0109-download-through-a-ticket-the-page-opens.md) |
 | Compare phase 2: focus peaking and the sharper hint, face regions for the jump | [0095](0095-focus-peaking-and-sharper-hint-in-a-worker.md), [0096](0096-face-regions-from-xmp-for-the-compare-jump.md) |
 | Duplicates: content hashes, the server visual hash, grouping thresholds and bands | [0097](0097-duplicates-content-hashes-and-server-visual-hash.md) |
 | Visual hashes computed in a server job | [0098](0098-visual-hashes-computed-in-a-server-job.md) |

@@ -15,13 +15,14 @@ enableAutoUnmount(afterEach)
 /** The app on the cull, its download check counting what it was sent and its download kept. */
 async function openApp() {
 	const checked: number[][][] = []
-	const started: number[][][] = []
+	const started: string[] = []
 	const download = {
 		check: async (pictures: number[][]) => {
 			checked.push(pictures)
-			return { pictures: pictures.length, files: pictures.flat().length, skipped: 0, bytes: 2048 }
+			return { pictures: pictures.length, files: pictures.flat().length, skipped: 0, bytes: 2048, ticket: `ticket${checked.length}` }
 		},
-		start: (pictures: number[][]) => void started.push(pictures),
+		start: (ticket: string) => void started.push(ticket),
+		wait: async () => 'started' as const,
 	}
 	const mounted = mountApp({ download })
 	await openCull(mounted.wrapper)
@@ -36,18 +37,19 @@ async function press(key: string, fields: KeyboardEventInit = {}) {
 describe('App: download', () => {
 	// spec: DOWNLOAD-001.14
 	it('downloads the focused tile by D, nothing by Shift+D, and says what started', async () => {
-		const { wrapper, started } = await openApp()
+		const { wrapper, checked, started } = await openApp()
 
 		await press('D', { shiftKey: true })
 		await press('d')
 
-		expect(started).toEqual([[[1]]])
+		expect(checked).toEqual([[[1]]])
+		expect(started).toEqual(['ticket1'])
 		expect(wrapper.findComponent(UndoToast).text()).toContain('Downloading 1 photo · 2 kB')
 	})
 
 	// spec: DOWNLOAD-001.12
 	it('downloads the selection from the selection bar', async () => {
-		const { wrapper, started } = await openApp()
+		const { wrapper, checked, started } = await openApp()
 		const toolbar = wrapper.findComponent(GridToolbar)
 		toolbar.vm.$emit('update:selecting', true)
 		toolbar.vm.$emit('selectAll')
@@ -56,18 +58,20 @@ describe('App: download', () => {
 		wrapper.findComponent(DownloadButton).vm.$emit('download')
 		await flushPromises()
 
-		expect(started).toEqual([[[1], [4], [3, 2]]])
+		expect(checked).toEqual([[[1], [4], [3, 2]]])
+		expect(started).toEqual(['ticket1'])
 	})
 
 	// spec: DOWNLOAD-001.13
 	it('downloads the loupe\'s photo from its menu', async () => {
-		const { wrapper, started } = await openApp()
+		const { wrapper, checked, started } = await openApp()
 		wrapper.findComponent(PhotoGrid).vm.$emit('open', 1)
 		await flushPromises()
 
 		wrapper.findComponent(PhotoLoupe).vm.$emit('download')
 		await flushPromises()
 
-		expect(started).toEqual([[[4]]])
+		expect(checked).toEqual([[[4]]])
+		expect(started).toEqual(['ticket1'])
 	})
 })

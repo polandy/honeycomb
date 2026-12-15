@@ -15,8 +15,9 @@ import type { WarmPreviews } from '../shared/preview-warmer.ts'
 import type { SidecarFlowApi } from '../sidecars/sidecar-flow.ts'
 import type { OrphanedSidecarApi } from '../trash/orphaned-sidecars-run.ts'
 
-import { trashPictures as apiTrashPictures, warmPreviews as apiWarmPreviews, checkDownload, dismissDuplicateGroup, dismissOrphanedTrashJob, imageUrl, listDuplicateGroups, listMissingVisualHashes, listOrphanedSidecars, loadDuplicateRun, loadTagList, lookupEmbeddedXmp, lookupSidecars, movePictures, orphanedTrashJobStatus, probeTargets, restorePictures, runOrphanedTrashJob, saveQualityValues, saveSidecars, saveVisualHashes, startDownload, startDuplicateRun, startOrphanedTrashJob, stopDuplicateRun, stopOrphanedTrashJob, trashDuplicates } from '../api/index.ts'
+import { trashPictures as apiTrashPictures, warmPreviews as apiWarmPreviews, checkDownload, dismissDuplicateGroup, dismissOrphanedTrashJob, downloadState, imageUrl, listDuplicateGroups, listMissingVisualHashes, listOrphanedSidecars, loadDuplicateRun, loadTagList, lookupEmbeddedXmp, lookupSidecars, movePictures, orphanedTrashJobStatus, probeTargets, restorePictures, runOrphanedTrashJob, saveQualityValues, saveSidecars, saveVisualHashes, startDownload, startDuplicateRun, startOrphanedTrashJob, stopDuplicateRun, stopOrphanedTrashJob, trashDuplicates } from '../api/index.ts'
 import { lookupFlags, saveFlags, saveSidecarEtags, takeOverFlags } from '../cull/flags-api.ts'
+import { waitForDownload } from '../download/download-wait.ts'
 import { browserHashWorkers } from '../hashes/hash-workers-run.ts'
 import { measureInWorkers } from '../hashes/quality-values.ts'
 import { hashInWorkers } from '../hashes/visual-hashes.ts'
@@ -82,6 +83,6 @@ export const CULL_SEAMS = {
 	trashPictures: apiTrashPictures,
 	sidecars: () => ({ lookupSidecars, lookupEmbeddedXmp, saveSidecars, lookupXmpCache, saveXmpCache, now: browserNow }),
 	move: () => ({ probeTargets, movePictures }),
-	download: () => ({ check: checkDownload, start: startDownload }),
+	download: () => ({ check: checkDownload, start: startDownload, wait: (ticket: string) => waitForDownload(async () => downloadState(ticket), browserSchedule) }),
 	tags: () => ({ loadTagList }),
 }

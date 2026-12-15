@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // @vitest-environment happy-dom
-import type { DownloadCheck } from '../../src/api/index.ts'
+import type { DownloadState, DownloadTicket } from '../../src/api/index.ts'
 import type { LoupeSnapshot } from '../../src/trash/delete-flow.ts'
 
 import { flushPromises } from '@vue/test-utils'
@@ -21,13 +21,16 @@ const [PAIR, SINGLE, SUNSET] = picturesOf([
 	listingEntry(4, '/B/IMG_2.JPG'),
 	listingEntry(5, '/B/SUNSET.JPG'),
 ])
-const COUNTS: DownloadCheck = { pictures: 2, files: 3, skipped: 0, bytes: 3 * 1024 * 1024 }
+const COUNTS: DownloadTicket = { pictures: 2, files: 3, skipped: 0, bytes: 3 * 1024 * 1024, ticket: 'Ab12' }
+const FAILED = 'Could not start the download. Nothing was downloaded. Try again.'
+const UNREADABLE = 'None of these photos can be read. Nothing was downloaded.'
 
-/** The flow over a view of three pictures, with a check that answers what the test says. */
-function downloadFlow(check: () => Promise<DownloadCheck> = async () => COUNTS) {
+/** The flow over a view of three pictures, with a check and a wait that answer what the test says; `calls` logs their order. */
+function downloadFlow(check: () => Promise<DownloadTicket> = async () => COUNTS, wait: () => Promise<DownloadState> = async () => 'started', start: () => void = () => undefined) {
 	const loupe = ref<LoupeSnapshot | null>(null)
 	const checked: number[][][] = []
-	const started: number[][][] = []
+	const started: string[] = []
+	const calls: string[] = []
 	const toasts: string[] = []
 	const errors: string[] = []
 	const flow = useDownloadFlow({
@@ -37,11 +40,20 @@ function downloadFlow(check: () => Promise<DownloadCheck> = async () => COUNTS) 
 		error: (message) => errors.push(message),
 		check: async (pictures) => {
 			checked.push(pictures)
+			calls.push('check')
 			return check()
 		},
-		start: (pictures) => started.push(pictures),
+		start: (ticket) => {
+			calls.push('start')
+			start()
+			started.push(ticket)
+		},
+		wait: async (ticket) => {
+			calls.push(`wait ${ticket}`)
+			return wait()
+		},
 	})
-	return { flow, loupe, checked, started, toasts, errors }
+	return { flow, loupe, checked, started, toasts, errors, calls }
 }
 
 describe('useDownloadFlow', () => {
@@ -54,7 +66,7 @@ describe('useDownloadFlow', () => {
 		await done
 
 		expect(flow.busy.value).toBe(false)
-		expect(started).toEqual([[[2, 1], [4]]])
+		expect(started).toEqual(['Ab12'])
 		expect(toasts).toEqual(['Downloading 2 photos · 3 MB'])
 		expect(errors).toEqual([])
 	})
@@ -70,7 +82,7 @@ describe('useDownloadFlow', () => {
 
 	// spec: DOWNLOAD-001.15
 	it('takes no second press while the check runs', async () => {
-		let answer: (counts: DownloadCheck) => void = () => undefined
+		let answer: (counts: DownloadTicket) => void = () => undefined
 		const { flow, checked, started } = downloadFlow(() => new Promise((resolve) => (answer = resolve)))
 
 		const first = flow.download([PAIR!])
@@ -79,7 +91,70 @@ describe('useDownloadFlow', () => {
 		await first
 
 		expect(checked).toEqual([[[2, 1]]])
-		expect(started).toEqual([[[2, 1]]])
+		expect(started).toEqual(['Ab12'])
+	})
+
+	// spec: DOWNLOAD-001.18
+	it('opens the ticket as soon as the check answers, then waits, and stays busy while it waits', async () => {
+		let answer: (counts: DownloadTicket) => void = () => undefined
+		let sent: (state: DownloadState) => void = () => undefined
+		const { flow, calls, toasts } = downloadFlow(() => new Promise((resolve) => (answer = resolve)), () => new Promise((resolve) => (sent = resolve)))
+
+		const done = flow.download([PAIR!])
+		await flushPromises()
+		expect(calls).toEqual(['check'])
+		answer(COUNTS)
+		await flushPromises()
+		expect(calls).toEqual(['check', 'start', 'wait Ab12'])
+		expect(toasts).toEqual([])
+		expect(flow.busy.value).toBe(true)
+
+		sent('started')
+		await done
+		expect(toasts).toEqual(['Downloading 2 photos · 3 MB'])
+		expect(flow.busy.value).toBe(false)
+	})
+
+	// spec: DOWNLOAD-001.18
+	it('never says started when the server did not send the download', async () => {
+		for (const [state, text] of [['unreadable', UNREADABLE], ['failed', FAILED], ['expired', FAILED], ['waiting', FAILED]] as const) {
+			const { flow, toasts, errors } = downloadFlow(async () => COUNTS, async () => state)
+
+			await flow.download([PAIR!])
+
+			expect(toasts).toEqual([])
+			expect(errors).toEqual([text])
+			expect(flow.busy.value).toBe(false)
+		}
+	})
+
+	// spec: DOWNLOAD-001.18
+	it('logs a page that cannot open the download, waits for nothing and says nothing was downloaded', async () => {
+		const failure = new Error('blocked')
+		const logged = vi.spyOn(logger, 'error').mockImplementation(() => undefined)
+		const { flow, calls, toasts, errors } = downloadFlow(async () => COUNTS, async () => 'started', () => {
+			throw failure
+		})
+
+		await flow.download([PAIR!])
+
+		expect(calls).toEqual(['check', 'start'])
+		expect(toasts).toEqual([])
+		expect(errors).toEqual([FAILED])
+		expect(logged).toHaveBeenCalledWith('Could not start the download', { error: failure })
+	})
+
+	// spec: DOWNLOAD-001.18
+	it('logs a failed wait and says nothing was downloaded', async () => {
+		const failure = new Error('offline')
+		const logged = vi.spyOn(logger, 'error').mockImplementation(() => undefined)
+		const { flow, toasts, errors } = downloadFlow(async () => COUNTS, async () => Promise.reject(failure))
+
+		await flow.download([PAIR!])
+
+		expect(toasts).toEqual([])
+		expect(errors).toEqual([FAILED])
+		expect(logged).toHaveBeenCalledWith('Could not start the download', { error: failure })
 	})
 
 	// spec: DOWNLOAD-001.15
@@ -103,7 +178,7 @@ describe('useDownloadFlow', () => {
 		await flow.download([PAIR!])
 
 		expect(started).toEqual([])
-		expect(errors).toEqual(['Could not start the download. Nothing was downloaded. Try again.'])
+		expect(errors).toEqual([FAILED])
 		expect(logged).toHaveBeenCalledWith('Could not check the download', { error: failure })
 		expect(flow.busy.value).toBe(false)
 	})

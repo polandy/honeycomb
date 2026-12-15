@@ -2,7 +2,7 @@
 
 - Status: implemented
 - Area: download
-- Origin: honeycomb-305 (owner request 2026-12-09), ADR 0094
+- Origin: honeycomb-305 (owner request 2026-12-09), ADR 0094; honeycomb-431 (iPad, ADR 0109)
 - Depends on: GRID-003, LOUPE-001, KEYS-001, SEARCH-005, APP-004
 
 ## Purpose
@@ -21,9 +21,22 @@ the selection, without honeycomb ever changing an original.
 - **What.** A picture's photo files (RAW and JPEG), never its XMP sidecars. The pictures go in
   the order they were chosen.
 - **Check, then download.** The trigger turns busy, "Preparing the download…", while
-  `POST /api/v1/download/check` counts what is readable. Then the browser downloads from
-  `POST /api/v1/download` (a form post into a hidden frame, with the request token) and its own
-  download manager shows the progress. A toast says what started.
+  `POST /api/v1/download/check` counts what is readable and hands out a ticket. Right away the
+  page opens `GET /api/v1/download/{ticket}` itself (a top-level navigation, no frame); the
+  browser saves the attachment, the page stays, and its own download manager shows the progress.
+  This is the path iPadOS Safari and Brave take too (ADR 0109). The trigger stays busy until the
+  server reports that it sends the download; only then a toast says what started.
+- **The ticket** is 32 random letters and digits, kept with the checked selection in the user's
+  Nextcloud session: single-use, the user's own, and able to start its download within 60 s of
+  the check. A used, expired, unknown or foreign ticket, files that became unreadable since the
+  check, or a failure before the first byte answer `204 No Content`, so the page stays as it is.
+  The server keeps each ticket's state, `waiting`, `started`, `unreadable`, `failed` or
+  `expired`, for 120 s; `GET /api/v1/download/{ticket}/state` answers `{state}`, and the page
+  asks every 500 ms until it is no longer `waiting`, for at most 70 s, after which it counts as
+  `expired`. A read that fails is logged and asked again.
+- **Leaving the page.** The navigation fires `beforeunload`: while a write is pending, a desktop
+  browser may ask once whether to leave; leaving keeps the page and the write, since an
+  attachment does not replace the page.
 - **One file or one ZIP.** Exactly one readable file is answered as itself, byte for byte, under
   its own name. Two or more are one ZIP named `honeycomb-<n>-photos-<YYYY-MM-DD>.zip` (UTC date,
   `<n>` the pictures with a file in it), streamed one file at a time: stored entries, ZIP64,
@@ -41,10 +54,12 @@ the selection, without honeycomb ever changing an original.
 - **Limits.** One request holds at most 60,000 file ids (`Limits::ENTRIES`, a listing's most); no
   size limit, since nothing is held in memory or on disk.
 
-- **The request and the check's answer.** Both endpoints take `pictures`, a list of pictures,
-  each a non-empty list of file ids, every id once (the download takes it as a JSON string, from
-  the form post). The check answers `{pictures, files, skipped, bytes}`: the pictures with a
-  readable file, the readable files, the files left out and the readable files' size.
+- **The request and the check's answer.** The check takes `pictures`, a list of pictures, each a
+  non-empty list of file ids, every id once. It answers `{pictures, files, skipped, bytes,
+  ticket}`: the pictures with a readable file, the readable files, the files left out, the
+  readable files' size and the ticket that downloads them; a refused check hands out no ticket.
+  The download plans the ticket's selection again, so a permission changed since the check
+  counts.
 
 **Words:**
 
@@ -54,7 +69,7 @@ the selection, without honeycomb ever changing an original.
 | Started | Downloading 12 photos · 240 MB |
 | Started, some left out | Downloading 12 photos · 240 MB · 2 files left out: not readable |
 | Nothing readable | None of these photos can be read. Nothing was downloaded. |
-| Check failed | Could not start the download. Nothing was downloaded. Try again. |
+| Check failed, or the server did not send it | Could not start the download. Nothing was downloaded. Try again. |
 
 ## Acceptance criteria
 
@@ -124,11 +139,12 @@ the selection, without honeycomb ever changing an original.
 - **When** it streams
 - **Then** at most one file is open at any moment, so the size of the selection costs no memory
 
-### DOWNLOAD-001.11 – Logged-in users only, with the CSRF check
+### DOWNLOAD-001.11 – Logged-in users only, with the CSRF check or the ticket
 
 - **Given** no logged-in user
-- **When** either endpoint is called
-- **Then** the answer is 401 and nothing is read; both endpoints keep Nextcloud's CSRF check
+- **When** the check, the download or the ticket's state is called
+- **Then** nothing is read: the check and the state answer 401, the download 204; the check and
+  the state keep Nextcloud's CSRF check, the download is a GET without it, guarded by its ticket
 
 ### DOWNLOAD-001.12 – The selection bar's Download
 
@@ -174,6 +190,19 @@ the selection, without honeycomb ever changing an original.
 - **Then** the browser saves the JPEG with its original bytes, and then one ZIP whose entries are
   the two photos
 
+### DOWNLOAD-001.18 – A ticket the page opens, on iPadOS too
+
+- **Given** three photos selected in the grid, or one, in Chromium, desktop WebKit or
+  WebKit on an iPad
+- **When** the user presses *Download*
+- **Then** the check's ticket is opened as a top-level `GET`, the browser fires exactly one
+  download (the ZIP, or the photo itself), the page and the selection stay, and the toast
+  "Downloading 3 photos · …" appears only after the server reported `started`; a ticket that is
+  used, expired (60 s), unknown or another user's answers 204 and sends nothing; files gone since
+  the check answer 204 and the state `unreadable`, which shows "None of these photos can be
+  read."; a failure before the first byte answers 204 and the state `failed`; `unreadable`,
+  `failed`, `expired` or no answer within 70 s shows the error toast, never "started"
+
 ## Decisions
 
 Taken for honeycomb-305 (ADR 0094):
@@ -186,6 +215,13 @@ Taken for honeycomb-305 (ADR 0094):
   shows the progress. A failure after the first byte is named inside the ZIP.
 - **Immich photos are not downloaded**; their originals live in Immich.
 
+Taken for honeycomb-431 (ADR 0109):
+
+- **A ticket the page opens as a top-level GET**, not a form posted into a hidden frame, which
+  iOS WebKit drops; a failure answers 204, so the page stays; the toast waits for the server's
+  `started`. Playwright's WebKit is the Linux port and saves downloads from frames, so the e2e
+  proves the new path in every browser but cannot show the old fault.
+
 ## Out of scope
 
 Downloading a whole folder (the Files app does that), compression, keeping the folder structure
@@ -197,3 +233,4 @@ inside the ZIP, Immich originals.
 |---|---|
 | 2026-12-09 | Written for honeycomb-305: download one file or a streamed ZIP (ADR 0094) |
 | 2026-12-09 | The owner ruled out sidecars: one *Download* button, `D` only (.12–.16) |
+| 2026-12-15 | honeycomb-431: iPadOS saved nothing; a ticket the page opens, "started" on the server's word (.18, ADR 0109) |

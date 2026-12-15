@@ -3,20 +3,21 @@
 // @vitest-environment happy-dom
 import type { DownloadHttp } from '../../src/api/index.ts'
 
-import { afterEach, describe, expect, it, vi } from 'vitest'
-import { ApiResponseError, checkDownload, NothingToDownloadError, startDownload } from '../../src/api/index.ts'
+import { describe, expect, it, vi } from 'vitest'
+import { ApiResponseError, checkDownload, downloadState, NothingToDownloadError, startDownload } from '../../src/api/index.ts'
 
 /** A fake of the check's request that answers, or throws, what the test says. */
-function http(post: () => Promise<unknown>) {
-	return { post: vi.fn<DownloadHttp['post']>(post) }
+function http(post: () => Promise<unknown>, get: () => Promise<unknown> = async () => Promise.reject(new Error('no get'))) {
+	return { post: vi.fn<DownloadHttp['post']>(post), get: vi.fn<DownloadHttp['get']>(get) }
 }
 
 describe('checkDownload', () => {
 	// spec: DOWNLOAD-001.5
-	it('sends the pictures and answers the counts', async () => {
-		const fake = http(async () => ({ pictures: 2, files: 3, skipped: 1, bytes: 30 }))
+	// spec: DOWNLOAD-001.18
+	it('sends the pictures and answers the counts and the ticket', async () => {
+		const fake = http(async () => ({ pictures: 2, files: 3, skipped: 1, bytes: 30, ticket: 'Ab12' }))
 
-		await expect(checkDownload([[1, 2], [3, 4]], fake)).resolves.toEqual({ pictures: 2, files: 3, skipped: 1, bytes: 30 })
+		await expect(checkDownload([[1, 2], [3, 4]], fake)).resolves.toEqual({ pictures: 2, files: 3, skipped: 1, bytes: 30, ticket: 'Ab12' })
 		expect(fake.post).toHaveBeenCalledWith('/download/check', { pictures: [[1, 2], [3, 4]] }, expect.any(AbortSignal))
 	})
 
@@ -28,44 +29,41 @@ describe('checkDownload', () => {
 		await expect(checkDownload([[4]], http(async () => Promise.reject(failure)))).rejects.toBe(failure)
 	})
 
-	it('refuses an answer without its four counts', async () => {
-		await expect(checkDownload([[1]], http(async () => ({ pictures: 1, files: 1, skipped: 0 })))).rejects.toBeInstanceOf(ApiResponseError)
-		await expect(checkDownload([[1]], http(async () => ({ pictures: '1', files: 1, skipped: 0, bytes: 1 })))).rejects.toBeInstanceOf(ApiResponseError)
+	it('refuses an answer without its four counts or its ticket', async () => {
+		await expect(checkDownload([[1]], http(async () => ({ pictures: 1, files: 1, skipped: 0, ticket: 'a' })))).rejects.toBeInstanceOf(ApiResponseError)
+		await expect(checkDownload([[1]], http(async () => ({ pictures: '1', files: 1, skipped: 0, bytes: 1, ticket: 'a' })))).rejects.toBeInstanceOf(ApiResponseError)
+		await expect(checkDownload([[1]], http(async () => ({ pictures: 1, files: 1, skipped: 0, bytes: 1 })))).rejects.toBeInstanceOf(ApiResponseError)
+		await expect(checkDownload([[1]], http(async () => ({ pictures: 1, files: 1, skipped: 0, bytes: 1, ticket: '' })))).rejects.toBeInstanceOf(ApiResponseError)
 		await expect(checkDownload([[1]], http(async () => null))).rejects.toBeInstanceOf(ApiResponseError)
 	})
 })
 
 describe('startDownload', () => {
-	afterEach(() => {
-		document.body.replaceChildren()
-		delete document.head.dataset.requesttoken
+	// spec: DOWNLOAD-001.18
+	it('opens the ticket\'s download in the page itself, not in a frame', () => {
+		const opened: string[] = []
+
+		startDownload('Ab12', (url) => void opened.push(url))
+
+		expect(opened).toHaveLength(1)
+		expect(opened[0]).toMatch(/\/apps\/honeycomb\/api\/v1\/download\/Ab12$/)
+		expect(document.querySelectorAll('iframe, form')).toHaveLength(0)
+	})
+})
+
+describe('downloadState', () => {
+	// spec: DOWNLOAD-001.18
+	it('reads the ticket\'s state', async () => {
+		for (const state of ['waiting', 'started', 'unreadable', 'failed', 'expired'] as const) {
+			const fake = http(async () => null, async () => ({ state }))
+
+			await expect(downloadState('Ab12', fake)).resolves.toBe(state)
+			expect(fake.get).toHaveBeenCalledWith('/download/Ab12/state', expect.any(AbortSignal))
+		}
 	})
 
-	// spec: DOWNLOAD-001.11
-	it('posts the pictures with the request token into a hidden frame, and leaves no form behind', () => {
-		document.head.dataset.requesttoken = 'token-1'
-		const submitted: { action: string, method: string, target: string, fields: Record<string, string>, frame: HTMLIFrameElement | null }[] = []
-
-		startDownload([[1, 2], [3]], (form) => {
-			const fields = Object.fromEntries([...form.querySelectorAll('input')].map((input) => [input.name, input.value]))
-			submitted.push({ action: form.action, method: form.method, target: form.target, fields, frame: document.querySelector<HTMLIFrameElement>(`iframe[name="${form.target}"]`) })
-		})
-
-		expect(submitted).toHaveLength(1)
-		expect(submitted[0]!.action).toMatch(/\/apps\/honeycomb\/api\/v1\/download$/)
-		expect(submitted[0]!.method).toBe('post')
-		expect(submitted[0]!.fields).toEqual({ pictures: '[[1,2],[3]]', requesttoken: 'token-1' })
-		expect(submitted[0]!.frame?.hidden).toBe(true)
-		expect(document.querySelectorAll('form')).toHaveLength(0)
-	})
-
-	it('keeps one frame for every download', () => {
-		const submit = vi.fn<(form: HTMLFormElement) => void>()
-
-		startDownload([[1]], submit)
-		startDownload([[2]], submit)
-
-		expect(submit).toHaveBeenCalledTimes(2)
-		expect(document.querySelectorAll('iframe')).toHaveLength(1)
+	it('refuses a state it does not know', async () => {
+		await expect(downloadState('Ab12', http(async () => null, async () => ({ state: 'done' })))).rejects.toBeInstanceOf(ApiResponseError)
+		await expect(downloadState('Ab12', http(async () => null, async () => null))).rejects.toBeInstanceOf(ApiResponseError)
 	})
 })
