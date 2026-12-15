@@ -45,9 +45,10 @@ stored and nothing is changed.
   tier is `exact` when every lead has the same content hash, else `same`.
 - **Status:** `decide` (*Needs a decision*) when one copy is picked and another rejected (reason
   `flags-disagree`), or when a `same` group, joined transitively through a third copy, holds two
-  copies of different content hashes that are burst frames (reason `burst-frames`), or in a `same` group when no rule but the oldest separates the copies (reason
-  `no-rule`); else `check` (*Check this one*) when a `same` group has a copy without capture time
-  (reason `no-capture-time`); else `clear`. A `decide` group has no keeper.
+  copies of different content hashes that are burst frames (reason `burst-frames`), or in a
+  `same` group when no rule but the oldest separates the copies (reason `no-rule`); else `check`
+  (*Check this one*) when a `same` group has a copy without capture time (reason
+  `no-capture-time`); else `clear`. A `decide` group has no keeper.
 - **Keeper rules**, in order; the first rule that leaves one copy names it (`rule`), a rule that
   leaves several hands those on:
   1. `folder`: the copy in the earliest folder of the user's folder priority list (SETTINGS-001.42,
