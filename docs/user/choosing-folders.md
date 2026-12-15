@@ -45,6 +45,11 @@ unflagged, and *Reopen* makes them undecided again.
 **Previous folder: … ‹** (`Alt+↑`) stands just before
 *Next folder*, except at the first folder.
 
+The next folder at an end, in *Mark done and open next*, *Open next folder* in the done band and
+`Alt+Shift+↓`, is the next one in the tree that is not done yet; done folders are skipped. When
+only done folders follow, the card and the row say "No open folder is left." `Alt+↓` outside the end
+still steps to the next folder of the tree, done or not.
+
 Narrower than 1000 px, the toolbar shows a folder button with the open folder's name in place of
 its path. It opens the tree as a drawer from the left, or on a phone as a sheet from the bottom.
 Choosing a folder closes it and opens that folder; Esc, a tap beside it or the hide button closes
