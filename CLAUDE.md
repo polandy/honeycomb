@@ -112,6 +112,8 @@ Binding: `docs/dev/conventions.md`. In short:
   never an assertion-free test or one that passes on an empty render.
 - **Before committing, walk the degenerate states:** empty, default values and filters, the error
   path, multi-digit numbering (`2.10` vs `2.2`), ranges. Cover each that applies with a test.
+- **A unit test never reads `src/` or `lib/` text** (`tests/js/**`, lint `tests/no-source-read`):
+  assert classes, attributes and events; prove visual behaviour in a real-render e2e.
 - **Every review suggestion is applied, or the reply says why not.** None is ignored.
 - **The first commit subject describes the whole branch**: it becomes the PR title.
 - **A review says `ready` only with no open finding.** It checks that new tests could not pass for a
