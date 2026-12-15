@@ -142,3 +142,33 @@ describe('SimilarityServerRuns', () => {
 		expect(timer.live()).toEqual([])
 	})
 })
+
+describe('SimilarityServerRuns result', () => {
+	// spec: SERIES-011.18
+	it('shows coverage, the failed photos with their reason and the link to the cull', async () => {
+		const runs = [run('/A', { status: 'done', hashed: 0, failed: 2, found: 2, listed: true, failedPaths: ['/A/x.jpg', '/A/y.jpg'] })]
+		const { wrapper } = mountCard({ list: vi.fn(async () => runs), queue: vi.fn() })
+		await flushPromises()
+
+		const row = wrapper.find('[data-server-run]')
+		expect(row.text()).toContain('Nothing new since the last run · 2 failed')
+		expect(row.find('[data-server-run-coverage]').text()).toBe('0 of 2 photos compared')
+		const failed = row.find('details')
+		expect(failed.find('summary').text()).toBe('2 photos could not be compared')
+		expect(failed.findAll('li').map((li) => li.text())).toEqual(['/A/x.jpg · no preview', '/A/y.jpg · no preview'])
+		const link = wrapper.find('[data-series-in-cull] a')
+		expect(link.text()).toBe('Series show in the cull')
+		expect(link.attributes('href')).toContain('/apps/honeycomb/')
+	})
+
+	// spec: SERIES-011.18
+	it('shows neither coverage, failures nor the link for a run that failed nothing and hashed nothing yet', async () => {
+		const runs = [run('/A', { status: 'pending' })]
+		const { wrapper } = mountCard({ list: vi.fn(async () => runs), queue: vi.fn() })
+		await flushPromises()
+
+		expect(wrapper.find('[data-server-run-coverage]').exists()).toBe(false)
+		expect(wrapper.find('details').exists()).toBe(false)
+		expect(wrapper.find('[data-series-in-cull]').exists()).toBe(false)
+	})
+})
