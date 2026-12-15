@@ -35,11 +35,19 @@ stored and nothing is changed.
   - both carry a sub-second capture time (EXIF `SubSecTimeOriginal` in Nextcloud's file metadata,
     digits only, read as a decimal fraction, so `5` equals `50`) and the two differ: one second is
     not enough when both carry sub-seconds; or
-  - both base names start with a camera counter, an optional `_`, letters and an optional `_` or
-    `-` followed by digits (`DSCF0495`, `IMG_0_BURST…`, `_DSC1234`, `P1000123`), the prefixes are
-    equal ignoring case and the numbers differ (`DSCF0495` and `DSCF0496`). A name without such a
-    start (`2024-05-01 Holiday`) or with another prefix compares no counter; a suffix after the
-    counter (`IMG_0495 (1)`, `IMG_0495-Edit`) does not count.
+  - both base names carry a camera counter with the same prefix, ignoring case, and different
+    numbers, leading zeros ignored. A counter is a word anywhere in the base name: it starts after
+    the name's start or a character that is no letter or digit, begins with a letter, goes on with
+    letters or digits and an optional `_` or `-`, and ends in digits before the name's end or a
+    character that is no letter or digit (`DSCF0495`, `XT2A1082`, `IMG_1234`, `_MG_1234` with the
+    prefix `MG_`, `DSC01234`, `P1000123`, `IMG_0_BURST…`). The prefix is the shortest that leaves
+    digits to the word's end, so `XT2A1082` is prefix `XT2A` and number `1082`. A renamed file
+    keeps its counter (`20241201-1345-33_familien-fotoshooting_dscf1530` against `DSCF1531` are
+    different frames). When a name carries several counters, each prefix found in both names is
+    compared, with its last number in each. A name without a counter (`2024-05-01 Holiday`) or
+    with only other prefixes (`Export_0496`) compares none; a suffix after the counter
+    (`IMG_0495 (1)`, `IMG_0495-Edit`) does not count, so a copy with the same counter stays the
+    same image.
   A side without a sub-second or a counter leaves that check open.
 - Linked copies form one **duplicate group**, transitively; each copy is in at most one group. Its
   tier is `exact` when every lead has the same content hash, else `same`.
@@ -154,8 +162,9 @@ stored and nothing is changed.
 - **Given** two copies that pass the gates of DUPLICATES-002.2, in the same second
 - **When** the groups are listed
 - **Then** they form none when both carry sub-seconds that differ, or when their names carry the
-  same camera prefix with different counters (`DSCF0495`, `DSCF0496`); a re-export with the same
-  sub-second and counter, or a copy without either, still forms a group
+  same camera prefix with different counters anywhere in the name (`DSCF0495`, `DSCF0496`;
+  `XT2A1082`, `XT2A1083`; `…_fotoshooting_dscf1530`, `DSCF1531`); a re-export with the same
+  sub-second and counter, renamed or not, or a copy without either, still forms a group
 
 ### DUPLICATES-002.12 – A group with burst frames needs a decision
 
@@ -177,3 +186,4 @@ stored and nothing is changed.
 | 2026-12-12 | Written with the grouping, the gates, the keeper rules and the listing endpoint (slice X2) |
 | 2026-12-13 | The folder priority is the user's setting `duplicateFolders` (slice X6) |
 | 2026-12-15 | Burst frames (sub-second or camera counter differ) are never the same image (D1) |
+| 2026-12-15 | The camera counter is found anywhere in the name, so renamed files and prefixes with a digit (`XT2A1082`) are compared |
