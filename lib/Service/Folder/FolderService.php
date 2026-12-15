@@ -64,7 +64,7 @@ final class FolderService {
 				'hasSubfolders' => $own['hasSubfolders'],
 				'pictures' => $own['pictures'],
 				'picturesBelow' => $count?->pictures,
-				'picturesBelowApproximate' => $count?->approximate ?? false,
+				'picturesBelowApproximate' => $count->approximate ?? false,
 				'orphanedSidecars' => $own['orphanedSidecars'],
 				'orphanedSidecarsBelow' => $count?->orphans,
 			];

@@ -29,11 +29,11 @@ final class ImmichWriteStats implements WriteCounter {
 		}
 		$counts = [];
 		foreach ($written as ['change' => $change, 'before' => $before, 'after' => $after]) {
-			$was = $before?->flag ?? Flag::Unflagged;
+			$was = $before->flag ?? Flag::Unflagged;
 			$counts[] = new StatsCount(StatsMetric::PicturesDecided, ($after->flag !== Flag::Unflagged ? 1 : 0) - ($was !== Flag::Unflagged ? 1 : 0));
 			$counts[] = new StatsCount(StatsMetric::PicturesPicked, ($after->flag === Flag::Picked ? 1 : 0) - ($was === Flag::Picked ? 1 : 0));
 			$counts[] = new StatsCount(StatsMetric::PicturesRejected, ($after->flag === Flag::Rejected ? 1 : 0) - ($was === Flag::Rejected ? 1 : 0));
-			$counts[] = new StatsCount(StatsMetric::RatingsSet, $change->keptUpdatedAt === null && $after->rating !== ($before?->rating ?? 0) ? 1 : 0);
+			$counts[] = new StatsCount(StatsMetric::RatingsSet, $change->keptUpdatedAt === null && $after->rating !== ($before->rating ?? 0) ? 1 : 0);
 			$trashed = $change->trash ? 1 : 0;
 			$counts[] = new StatsCount(StatsMetric::TrashPictures, $trashed);
 			$counts[] = new StatsCount(StatsMetric::TrashFiles, $trashed);
