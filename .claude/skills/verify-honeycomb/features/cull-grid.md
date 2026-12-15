@@ -50,8 +50,8 @@ Unflagged and Rejected filters (specs GRID-001, LISTING-003).
 - Download of the selection (selection bar, loupe *More* menu, `D`; one file as
   itself, several as one ZIP; DOWNLOAD-001): not part of the journey, covered by
   `tests/e2e/download.spec.ts`
-- *Remove RAWs…* in the selection bar (the last action, the first to move into *More*; takes the RAWs of exactly the selected
-  pairs, skips *Keep RAW*, rejected and RAW-less photos and counts them in the summary; hidden
+- *Remove RAWs…* in the selection bar (the last action, the first to move into *More*; takes the RAWs of exactly the
+  selected pairs, skips *Keep RAW*, rejected and RAW-less photos and counts them in the summary; hidden
   while originals are protected and on search results; DELETE-003.16–.18): not part of the
   journey, covered by `tests/e2e/remove-raws.spec.ts`
 - Rotate left and right (loupe *More* menu, `,` `.`; stored as `tiff:Orientation` in the sidecars,
