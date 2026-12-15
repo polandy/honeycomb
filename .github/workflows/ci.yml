@@ -306,6 +306,7 @@ jobs:
     env:
       HONEYCOMB_E2E_NEXTCLOUD: ${{ matrix.nextcloud }}
       HONEYCOMB_E2E_WEBKIT: '1'
+      HONEYCOMB_E2E_FIREFOX: '1'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -329,6 +330,7 @@ jobs:
           mapfile -t specs < <(scripts/e2e-shards.sh files "$SHARD")
           tests=$(npx playwright test --list "${specs[@]}")
           if grep -q '\[webkit\]' <<< "$tests"; then echo "needed=true" >> "$GITHUB_OUTPUT"; fi
+          if grep -q '\[firefox\]' <<< "$tests"; then echo "firefox=true" >> "$GITHUB_OUTPUT"; fi
           echo "os=${ImageOS}" >> "$GITHUB_OUTPUT"
           echo "key=${ImageOS}-$(npx playwright --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
       # A cache hit installs the saved .debs with dpkg and never asks an apt mirror; only a miss runs apt.
@@ -341,6 +343,9 @@ jobs:
           restore-keys: playwright-webkit-${{ steps.webkit.outputs.needed == 'true' }}-${{ steps.webkit.outputs.os }}-
       # The runner image already has Chrome's system libraries; apt mirrors answering 503 failed the job.
       - run: npx playwright install chromium
+      # The runner image ships Firefox, so its system libraries are there and no apt mirror is asked.
+      - if: steps.webkit.outputs.firefox == 'true'
+        run: npx playwright install firefox
       # WebKit's system libraries are not on the runner image; apt mirrors answered 503, stalled or lacked the packages.
       - if: steps.webkit.outputs.needed == 'true'
         run: |
