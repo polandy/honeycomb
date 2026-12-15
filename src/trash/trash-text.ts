@@ -21,7 +21,7 @@ const FAILURE_REASONS: Record<TrashFailure, () => string> = {
 	skipped: () => t('honeycomb', 'Not tried, because another file of this photo failed'),
 	noAnswer: noAnswerText,
 	notSent: () => t('honeycomb', 'Not sent: an earlier request failed'),
-	notAccepted: () => t('honeycomb', 'The server did not accept the delete, so nothing moved'),
+	notAccepted: () => t('honeycomb', 'The server did not take the delete, so nothing moved'),
 	decisionChanged: () => t('honeycomb', 'No longer rejected; it stays in its folder'),
 	keeperChanged: () => t('honeycomb', 'The photo to keep changed; it stays in its folder'),
 	notOrphaned: () => t('honeycomb', 'Its photo is back, so the sidecar stays'),

@@ -433,7 +433,7 @@ Replaced by the server run of ADR 0108: closing the tab no longer stops the run,
 - **When** the panel names the cause of a folder's photos
 - **Then** each result says its own words, no two the same; `Could not move the file to the trash
   bin` stands for `failed` alone, a result this client does not know counts as `failed`, and a
-  start the server did not accept says `The server did not accept the delete, so nothing moved`
+  start the server did not accept says `The server did not take the delete, so nothing moved`
   for every photo of the run, not that each file failed to move
 
 ### DELETE-005.51 – A chunk that moves no file is logged

@@ -209,7 +209,7 @@ describe('useDeleteJob', () => {
 
 		expect(job.phase.value).toBe('failed')
 		expect(job.progress.value.folders.map(({ reasons }) => reasons)).toEqual([[{ reason: 'notAccepted', count: 2 }]])
-		expect(failureReason('notAccepted')).toBe('The server did not accept the delete, so nothing moved')
+		expect(failureReason('notAccepted')).toBe('The server did not take the delete, so nothing moved')
 	})
 
 	// spec: DELETE-005.33, DELETE-005.48

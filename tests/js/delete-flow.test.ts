@@ -306,7 +306,7 @@ describe('failureReason', () => {
 		notOrphaned: 'Its photo is back, so the sidecar stays',
 		noAnswer: noAnswerText(),
 		notSent: 'Not sent: an earlier request failed',
-		notAccepted: 'The server did not accept the delete, so nothing moved',
+		notAccepted: 'The server did not take the delete, so nothing moved',
 	}
 
 	// spec: DELETE-005.50
