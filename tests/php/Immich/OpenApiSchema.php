@@ -94,7 +94,7 @@ final class OpenApiSchema {
 		/** @var mixed $type */
 		$type = $schema['type'] ?? null;
 		return match ($type) {
-			'object' => is_array($value) && !array_is_list($value) || $value === [] ? $this->objectViolations((array)$value, $schema, $at, $strict) : ["$at is not an object"],
+			'object' => is_array($value) && !array_is_list($value) || $value === [] ? $this->objectViolations($value, $schema, $at, $strict) : ["$at is not an object"],
 			'array' => is_array($value) && array_is_list($value) ? $this->arrayViolations($value, $schema, $at, $strict) : ["$at is not an array"],
 			'string' => is_string($value) ? $this->stringViolations($value, $schema, $at) : ["$at is not a string"],
 			'integer' => is_int($value) ? $this->numberViolations($value, $schema, $at) : ["$at is not an integer"],
