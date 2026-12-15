@@ -10,6 +10,8 @@ import { describe, expect, it } from 'vitest'
 const LOGIC_FILE = 'src/logic/example.ts'
 const COMPONENT_HELPER_FILE = 'src/components/example.ts'
 const TEST_FILE = 'tests/js/example.test.ts'
+const UNIT_TEST_FILE = 'tests/js/example.test.ts'
+const CONVENTIONS_TEST_FILE = 'tests/js/conventions/example.test.ts'
 const COMPONENT_FILE = 'src/components/ExampleView.vue'
 
 // An empty tsconfig here keeps the project service from loading the whole repository for a snippet.
@@ -283,5 +285,27 @@ describe('eslint conventions', { timeout: 30_000 }, () => {
 		const code = `import { a } from '${specifier}'\n\n/** Reads it. */\nexport const read = (): unknown => a\n`
 
 		expect(await ruleIds(code, file)).not.toContain('no-restricted-imports')
+	})
+
+	it.each([
+		['a literal path', 'readFileSync(\'src/components/X.vue\', \'utf8\')'],
+		['a URL into src', 'readFileSync(new URL(\'../../src/components/X.vue\', import.meta.url), \'utf8\')'],
+		['a template into lib', 'readFileSync(`../../lib/${name}.php`, \'utf8\')'],
+		['a constant', 'readFileSync(PATH, \'utf8\')'],
+		['an async read', 'fs.readFile(resolve(import.meta.dirname, \'../../src/a.ts\'))'],
+	])('forbids a unit test reading source text through %s', async (_name, call) => {
+		const code = `import { readFileSync } from 'node:fs'\n\ndeclare const fs: { readFile(path: string): unknown }\ndeclare const name: string\nconst PATH = 'src/components/X.vue'\nexport const text = [${call}]\n`
+
+		expect(await ruleIds(code, UNIT_TEST_FILE)).toContain('tests/no-source-read')
+	})
+
+	it.each([
+		['a fixture under tests', 'readFileSync(\'tests/fixtures/x.xmp\', \'utf8\')', UNIT_TEST_FILE],
+		['a doc', 'readFileSync(new URL(\'../../docs/user/a.md\', import.meta.url), \'utf8\')', UNIT_TEST_FILE],
+		['source in a conventions test', 'readFileSync(\'src/components/X.vue\', \'utf8\')', CONVENTIONS_TEST_FILE],
+	])('allows %s', async (_name, call, file) => {
+		const code = `import { readFileSync } from 'node:fs'\n\nexport const text = [${call}]\n`
+
+		expect(await ruleIds(code, file)).not.toContain('tests/no-source-read')
 	})
 })
