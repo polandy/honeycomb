@@ -155,3 +155,4 @@
 8 9.3 tests/e2e/tags.spec.ts
 8 20.2 tests/e2e/trash-storages.spec.ts
 2 10.0 tests/e2e/leave-flush.spec.ts
+4 10.0 tests/e2e/duplicates-similarity-intro.spec.ts
