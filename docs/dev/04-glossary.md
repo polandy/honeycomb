@@ -103,7 +103,7 @@ Binding terms. Code, UI strings and docs use these words and no synonyms.
 | **target folder** | The Nextcloud folder pictures are moved into. |
 | **favourite target** | A target folder the user starred; offered first in the move dialog. |
 | **recent target** | One of the last 5 target folders, offered after the favourite targets. |
-| **move summary** | The list of every picture's new name and its files' new paths, grouped by target subfolder, with conflicts, shown before a move. The UI calls it *New names*, never "renamings". |
+| **move summary** | The list of every picture's new name and its files' new paths, grouped by target subfolder, with conflicts, shown before a move. The UI calls it *New names*, never "renamings". Not: *renamings* → *New names*. |
 | **conflict** | A new path that already exists in the target folder; resolved by suffix, skip or replace. |
 | **name template** | The pattern that builds a moved picture's path, e.g. `{date:%Y}/{name}.{ext}` (`docs/dev/05-name-templates.md`). |
 | **job code** | A short text naming the shoot, typed in the move dialog and rendered by `{job}` (MOVE-005). |
@@ -187,6 +187,7 @@ loupe, series compare, series viewer). The controls come from the shared compone
   photos* and *Photos compared* in the strip over the grid; code and specs say *visual hash*.
 - **Avoid** *keep*, *discard*, *accept*, *unreject* and *clear flag*: they are *Pick*, *Reject*
   and *Unflag*. *Keep RAW* is the one exception: it names the RAW marker, never a flag.
+  Not: *discard*, *accept*, *unreject*, *clear flag* → *Pick, Reject or Unflag*
 - **Toasts.** One undoable change, one toast: the change in the past tense, the photo's name or
   "n photos", then *Undo* — "Rejected IMG_0001 · Undo", "Picked IMG_0001 · rejected 2 · Undo",
   "Rated 3 photos ★★★ · Undo". Undo and redo answer "Undid: …" and "Redid: …". A flag set in the
@@ -195,6 +196,7 @@ loupe, series compare, series viewer). The controls come from the shared compone
 - **Browse and search.** The UI says *Browse* and *Cull* for the two views, *Search* for the
   field, *Library* and *This folder* for its scope, *Results* for the found folders and photos,
   *Show in folder* and *Search the rest*; not *Viewer*, *Library view*, *Open folders…* or *Find*.
+  Not: *Library view*, *Durchsuchen* → *Browse*
   German docs say *Ansehen* and *Suche* (ADR 0092).
 - **Folders.** The UI says *Folders* for the start screen that lists the folders to cull,
   *Library* for the library roots together and their progress, *Suggested* for the default
@@ -205,6 +207,12 @@ loupe, series compare, series viewer). The controls come from the shared compone
 - **Series edits.** *New series from n photos*, *Add n photos to series*, *Merge n series*,
   *Merge with the next series*, *Remove from this series*, *Dissolve this series* and *Series
   done* (SERIES-005); not *group*, *split* or *ungroup*.
+  Not: *ungroup* → *Remove from this series* or *Dissolve this series*
+- **Not: lists.** An entry may end with a line `Not: *word*, *word* → *Term*`; a table row ends
+  its cell with `Not: *word* → *Term*.`. `scripts/words.sh` fails on each *word* (whole word, any
+  case) in a UI string of `src/` and in the prose of `docs/user/`, naming the file:line and the
+  *Term* to use. List only words that are never right elsewhere: not *group*, *keep* or *viewer*.
+  Code identifiers, code spans and `docs/dev/` are not checked.
 - **Dialogs.** The footer reads *Back*, then *Cancel* (or *Close* when the dialog only shows
   something), then the confirming action on the right: primary, or red for deleting. Its label
   says what happens, e.g. "Move 12 files to trash".
