@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, expect, it } from 'vitest'
 import { buildHierarchy, scopeSums } from '../../../src/logic/folder-hierarchy.ts'
-import { firstFolder, libraryTreeRows, neighbourFolder, pathsToOpen, treeMark, treeTops } from '../../../src/logic/library-tree.ts'
+import { firstFolder, libraryTreeRows, neighbourFolder, nextOpenFolder, pathsToOpen, treeMark, treeTops } from '../../../src/logic/library-tree.ts'
 import { doneRow, row } from './folder-fixtures.ts'
 
 /** /Photos without photos of its own: 2025 (done, 3 new), 2026 with A and B, then C. */
@@ -134,5 +134,63 @@ describe('neighbourFolder', () => {
 	it('is null for a folder the tree does not hold', () => {
 		expect(neighbourFolder(TREE, '/Elsewhere', false, 1)).toBeNull()
 		expect(neighbourFolder([], '/Photos/a', false, -1)).toBeNull()
+	})
+})
+
+describe('nextOpenFolder', () => {
+	const done = (fileId: number, path: string) => doneRow({ fileId, path, photos: 10, picked: 10, undecided: 0 }, 10)
+	const tree = (...rows: ReturnType<typeof row>[]) => buildHierarchy(['/Photos'], rows)
+
+	// spec: BROWSE-003.27
+	it('is the next folder in tree order when it is not done', () => {
+		expect(nextOpenFolder(TREE, '/Photos/2026/A', false)).toBe('/Photos/2026/B')
+	})
+
+	// spec: BROWSE-003.27
+	it('skips a done next folder', () => {
+		const rows = tree(row({ fileId: 1, path: '/Photos/a' }), done(2, '/Photos/b'), row({ fileId: 3, path: '/Photos/c' }))
+		expect(neighbourFolder(rows, '/Photos/a', false, 1)).toBe('/Photos/b')
+		expect(nextOpenFolder(rows, '/Photos/a', false)).toBe('/Photos/c')
+	})
+
+	// spec: BROWSE-003.27
+	it('skips several done folders in a row, also past 2.9 to 2.10', () => {
+		const rows = tree(row({ fileId: 1, path: '/Photos/2.2' }), done(2, '/Photos/2.9'), done(3, '/Photos/2.10'), done(4, '/Photos/2.11'), row({ fileId: 5, path: '/Photos/2.12' }))
+		expect(nextOpenFolder(rows, '/Photos/2.2', false)).toBe('/Photos/2.12')
+	})
+
+	// spec: BROWSE-003.27
+	it('is the last open folder when only it is left after the open one', () => {
+		const rows = tree(row({ fileId: 1, path: '/Photos/a' }), done(2, '/Photos/b'), row({ fileId: 3, path: '/Photos/c' }))
+		expect(nextOpenFolder(rows, '/Photos/b', false)).toBe('/Photos/c')
+	})
+
+	// spec: BROWSE-003.27
+	it('is null when every folder after the open one is done, though a neighbour exists', () => {
+		const rows = tree(row({ fileId: 1, path: '/Photos/a' }), done(2, '/Photos/b'), done(3, '/Photos/c'))
+		expect(nextOpenFolder(rows, '/Photos/a', false)).toBeNull()
+		expect(neighbourFolder(rows, '/Photos/a', false, 1)).toBe('/Photos/b')
+	})
+
+	// spec: BROWSE-003.27
+	it('does not look back at an open folder before the open one', () => {
+		const rows = tree(row({ fileId: 1, path: '/Photos/a' }), row({ fileId: 2, path: '/Photos/b' }))
+		expect(nextOpenFolder(rows, '/Photos/b', false)).toBeNull()
+	})
+
+	// spec: BROWSE-003.27
+	it('steps past the whole subtree when the subfolders are included, and skips a done subfolder otherwise', () => {
+		const rows = tree(row({ fileId: 1, path: '/Photos/a' }), row({ fileId: 2, path: '/Photos/a/x' }), done(3, '/Photos/b'), row({ fileId: 4, path: '/Photos/c' }))
+		expect(nextOpenFolder(rows, '/Photos/a', true)).toBe('/Photos/c')
+		expect(nextOpenFolder(rows, '/Photos/a', false)).toBe('/Photos/a/x')
+		const doneSub = tree(row({ fileId: 1, path: '/Photos/a' }), done(2, '/Photos/a/x'), row({ fileId: 3, path: '/Photos/c' }))
+		expect(nextOpenFolder(doneSub, '/Photos/a', false)).toBe('/Photos/c')
+	})
+
+	// spec: BROWSE-003.27
+	it('offers nothing while the folders are not loaded or for a folder the tree does not hold', () => {
+		expect(nextOpenFolder([], '/Photos/a', false)).toBeNull()
+		expect(nextOpenFolder(buildHierarchy(['/Photos'], []), '/Photos/a', true)).toBeNull()
+		expect(nextOpenFolder(TREE, '/Elsewhere', false)).toBeNull()
 	})
 })
