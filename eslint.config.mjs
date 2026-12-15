@@ -108,8 +108,7 @@ export default checkMessageForm([
 	{
 		files: ['src/**/*.ts', 'src/**/*.vue'],
 		plugins: { literals: noMagicString },
-		// warn until the cleanup tasks remove the findings
-		rules: { 'literals/no-magic-string': 'warn' },
+		rules: { 'literals/no-magic-string': 'error' },
 	},
 	{
 		files: TYPESCRIPT_FILES,
@@ -125,6 +124,8 @@ export default checkMessageForm([
 		files: ['**/*.vue'],
 		rules: {
 			'vue/no-v-html': 'error',
+			// A prop that is on by default is a deliberate API here; the rule only allows false.
+			'vue/no-boolean-default': 'off',
 			'vue/no-bare-strings-in-template': 'error',
 			'vue/no-restricted-syntax': ['error', ...UNTRANSLATABLE],
 		},

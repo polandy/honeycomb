@@ -292,7 +292,6 @@ function paneLabel(pane: Side): string {
 					<ComparePane
 						v-for="pane in stage.paneSides.value"
 						:key="pane"
-						:pane="pane"
 						:layers="layersOf(pane)"
 						:pair="pair"
 						:geometries="stage.geometries.value"
