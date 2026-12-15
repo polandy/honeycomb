@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.13.0](https://github.com/polandy/honeycomb/compare/v0.12.0...v0.13.0) (2026-12-15)
+
+
+### Features
+
+* **cron:** the delete-rejected cron job gives every user an equal share of its budget ([#864](https://github.com/polandy/honeycomb/issues/864)) ([afb48b5](https://github.com/polandy/honeycomb/commit/afb48b5d6a687d21b65f28c2f114033e984cfc2d))
+* **delete:** run delete rejected on the server, independent of the page ([#857](https://github.com/polandy/honeycomb/issues/857)) ([b567975](https://github.com/polandy/honeycomb/commit/b5679753dadc92aed2ae8d76685c9100b9c5e409))
+* **grid:** selection row takes the filter row's slot, one action row ([#860](https://github.com/polandy/honeycomb/issues/860)) ([37f533d](https://github.com/polandy/honeycomb/commit/37f533d9652abbd96aa09dab76955af34c7a0e20))
+
+
+### Bug Fixes
+
+* **browse:** offer the next open folder at the end of a folder, not a done one ([#861](https://github.com/polandy/honeycomb/issues/861)) ([5cfdc3c](https://github.com/polandy/honeycomb/commit/5cfdc3c345966842ebfc28c8c01258d79c12179b))
+* **download:** open a ticketed download in the page so iPadOS saves it ([#858](https://github.com/polandy/honeycomb/issues/858)) ([e2d2535](https://github.com/polandy/honeycomb/commit/e2d25350ca2d4feef74ba9799a472b8c9c0d29de))
+* **duplicates:** burst frames never form a same-image group ([#862](https://github.com/polandy/honeycomb/issues/862)) ([64ea758](https://github.com/polandy/honeycomb/commit/64ea7587caa758290c5408441db122995589c294))
+* **folders:** keep the folder header's breadcrumb, title, meta and Cull apart on a phone ([#863](https://github.com/polandy/honeycomb/issues/863)) ([5044a8c](https://github.com/polandy/honeycomb/commit/5044a8c66d5f2103ffa17d84e61e87412d1aae29))
+
 ## [0.12.0](https://github.com/polandy/honeycomb/compare/v0.11.0...v0.12.0) (2026-12-15)
 
 
