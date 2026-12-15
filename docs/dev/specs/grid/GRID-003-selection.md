@@ -22,14 +22,15 @@ touch as well as with a mouse or keyboard.
   the finger; a swipe that starts without a long-press scrolls as before.
 - In selection mode a tap, Enter or Space toggles a tile. Selected tiles are marked with a 3 px
   accent ring and a slight darkening; the selection check shows only in selection mode. The
-  toolbar counts the selection and offers *Select all* (the shown pictures) and *Select none*.
+  selection row counts the selection; its menu offers *Select all (filtered)* (the shown pictures)
+  and *None*.
 - The action bar shows rating, colour label, flag and *Keep RAW*; a control is pressed where every
   selected picture shares the value. It is disabled while nothing is selected. *Keep RAW* acts on
   pairs only and is disabled, with a reason, without one.
-- Where the action bar does not fit one row (below about 1040 px), the flags, *Move* and *Delete*
-  take the first row and rating, colour label, *Keep RAW*, *Tags* and *Series…* (SERIES-005)
-  follow below; on a phone in portrait they need two more rows, since 44 px targets leave no room
-  for all of them in one (GRID-003.20 holds the bar to three rows in all).
+- The action bar is always one row (GRID-003.22): *Pick*, *Unflag*, *Reject*, rating, colour
+  label, *Keep RAW*, *Tags*, *Download*, *Move…*, *Delete…*, *Series…*, *Compare* and *Remove
+  RAWs…*, by how often they are used. What does not fit moves into a *More* menu, the least used
+  first.
 - On a selection with read-only pictures (XMP-008) every control stays enabled; the step changes
   the rateable ones and reports the others. A selection of read-only pictures only disables the
   rating, colour label, flag, *Keep RAW* and *Tags* controls (.16).
@@ -134,13 +135,12 @@ write is reported (XMP-003.13).
 - **Then** the browser does not scroll the grid, and the pressed tile stays rendered while the
   drag lasts even when it scrolls far out of view; without a long-press the finger scrolls
 
-### GRID-003.14 – Flags, Move and Delete first when the bar wraps
+### GRID-003.14 – Flags, Move and Delete stay in the bar
 
-- **Given** selection mode on a tablet or a phone in portrait
+- **Given** selection mode at any width
 - **When** the action bar renders
-- **Then** the flags, *Move* and *Delete* share the first row; rating, colour label, *Keep RAW*
-  and *Tags* follow in the second row on a tablet, below the first on a phone; *Series…* follows
-  them, in their row where it fits, else in the next
+- **Then** *Pick*, *Reject* and *Delete…* are in the bar with one tap, never in *More*; the bar
+  never wraps (GRID-003.22)
 
 ### GRID-003.15 – One flag button order
 
@@ -162,8 +162,8 @@ write is reported (XMP-003.13).
 - **Given** the action bar's flag buttons
 - **When** they render
 - **Then** *Pick* is green, *Reject* red and *Unflag* neutral, pressed or not, besides the icon's
-  shape; each button carries its text label from a viewport of 1200 px; with a coarse pointer
-  every button is at least 44 × 44 px (GRID-001.19)
+  shape; each button carries its text label where the row has room (GRID-003.22); with a coarse
+  pointer every button is at least 44 × 44 px (GRID-001.19)
 
 ### GRID-003.18 – A selected tile carries a ring and a slight darkening
 
@@ -180,20 +180,15 @@ write is reported (XMP-003.13).
 - **When** the user opens the filter panel in selection mode and presses `Esc`
 - **Then** the panel closes and selection mode stays; the next `Esc` leaves selection mode
 
-### GRID-003.20 – Selection mode is compact on a phone
+### GRID-003.20 – The selection row takes the filter row's slot
 
-- **Given** selection mode on a phone of 412 px
-- **When** the header and the action bar render
-- **Then** the header takes two rows and at most 130 px: the selection row (count, *All*, *None*,
-  *Done*) replaces the counter, *Filters* and *Select*; the action bar takes three rows and at most
-  190 px (stars first, then the other decisions; *Label* and *Tags* show their icon only), so the
-  grid keeps more than two rows
-- **And** no control is cut off or leaves the viewport, *All* keeps the name "Select all
-  (filtered)", and every action stays reachable
-- **When** exactly two photos are selected
-- **Then** *Compare*, the only state where it is enabled, keeps its visible text "Compare" on the
-  phone, so it is the one labelled action of the bar; with one or three selected it stays an icon
-  only, and every control keeps at least 44 px
+- **Given** selection mode at any width
+- **When** it starts and when it ends
+- **Then** the selection row stands in the view row's slot (the counter, the flag filter and
+  *Filters* give way) at the same height, so the grid does not move (stable layout, ADR 0100)
+- **And** the row holds the count, whose menu offers *Select all (filtered)* and *None*, a *Filters*
+  button that opens the filter panel, and *Done*
+- **And** on a phone of 412 px the header takes two rows and at most 130 px
 
 ### GRID-003.21 – Selection over search results offers no file actions
 
@@ -201,6 +196,21 @@ write is reported (XMP-003.13).
 - **When** the user enters selection mode and selects 3 photos
 - **Then** the bar offers the flags, rating, colour label, tags and *Download* (DOWNLOAD-001),
   and no *Move* or *Delete*
+
+### GRID-003.22 – One action row, the rest in More
+
+- **Given** selection mode at any width
+- **When** the action bar renders
+- **Then** it is one row, ordered *Pick*, *Unflag*, *Reject*, rating, colour label, *Keep RAW*,
+  *Tags*, *Download*, *Move…*, *Delete…*, *Series…*, *Compare*, *Remove RAWs…*
+- **And** as the row narrows the text of the buttons drops first (icon only, the name stays for a
+  screen reader), then the six stars fold into one rating button that opens 0–5, then the rarest
+  actions move into a *More* menu, last of the order first; *Pick*, *Unflag*, *Reject*, the
+  rating and *Delete…* never move
+- **And** tap targets are 44 px with a touch pointer and 34 px with a mouse, the safe areas stay
+  clear, and the keyboard shortcuts are unchanged
+- **And** at 1180 × 820 the grid holds about two thirds of the page height with a selection
+  (owner decision 2026-12-15, mockup variant B)
 
 ## Out of scope
 
@@ -226,4 +236,5 @@ Selection keys in detail (KEYS-001), deleting a selection (DELETE-002).
 | 2026-12-06 | GRID-003.20: a compact select mode on a phone, three bar rows, a two-row header (#201) |
 | 2026-12-08 | Selection over search results has no file actions (GRID-003.21, ADR 0092) |
 | 2026-12-09 | GRID-003.21 implemented: selection over search results (#282) |
+| 2026-12-15 | The selection row takes the view row's slot at every width, one action row with a *More* menu (.14, .17, .20, .22; honeycomb-433) |
 | 2026-12-09 | The bar has *Download* after *Series…*, icon only on a phone (DOWNLOAD-001.12, honeycomb-305) |

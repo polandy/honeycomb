@@ -6,6 +6,7 @@ import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
 import { cullFolder, resetViewState, viewStateSaved } from './cull.ts'
 import { createFolder, JPEG, upload, withCaptureTime } from './files.ts'
+import { pressBarAction } from './selection-bar.ts'
 
 const PHONE = { width: 412, height: 915 }
 // Apple's and Android's guidance for the smallest touch target.
@@ -123,7 +124,7 @@ async function tapCompare(page: Page) {
 	await page.getByRole('button', { name: 'Select', exact: true }).tap()
 	await page.getByRole('gridcell', { name: /^IMG_0002/ }).tap()
 	await page.getByRole('gridcell', { name: /^IMG_0001/ }).tap()
-	await page.getByRole('button', { name: 'Compare', exact: true }).tap()
+	await pressBarAction(page, 'Compare', 'tap')
 	return page.getByRole('dialog', { name: 'Compare 2 photos' })
 }
 
@@ -191,7 +192,7 @@ test.describe('on a touch phone', () => {
 		await page.getByRole('button', { name: 'Select', exact: true }).tap()
 		await page.getByRole('gridcell', { name: /^IMG_0002/ }).tap()
 		await page.getByRole('gridcell', { name: /^IMG_0001/ }).tap()
-		await page.getByRole('button', { name: 'Compare', exact: true }).tap()
+		await pressBarAction(page, 'Compare', 'tap')
 
 		const compare = page.getByRole('dialog', { name: 'Compare 2 photos' })
 		const panes = compare.locator('.compare-two__pane')

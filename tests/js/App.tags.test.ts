@@ -5,11 +5,11 @@ import type { AppWrapper } from './app-cull.ts'
 
 import { enableAutoUnmount, flushPromises } from '@vue/test-utils'
 import { afterEach, describe, expect, it } from 'vitest'
-import ActionBar from '../../src/components/ActionBar.vue'
 import FilterBar from '../../src/components/FilterBar.vue'
 import GridToolbar from '../../src/components/GridToolbar.vue'
 import PhotoGrid from '../../src/components/PhotoGrid.vue'
 import PhotoLoupe from '../../src/components/PhotoLoupe.vue'
+import SelectionBar from '../../src/components/SelectionBar.vue'
 import TagEntry from '../../src/components/TagEntry.vue'
 import UndoToast from '../../src/components/UndoToast.vue'
 import { DEFAULT_FILTERS } from '../../src/logic/picture-filter.ts'
@@ -85,7 +85,7 @@ describe('App: tag entry', () => {
 		const { wrapper } = await openApp()
 		await select(wrapper, 2)
 
-		wrapper.findComponent(ActionBar).vm.$emit('tag')
+		wrapper.findComponent(SelectionBar).vm.$emit('tag')
 		await flushPromises()
 
 		expect(targetCount(wrapper)).toBe(1)
