@@ -25,6 +25,9 @@ function doneText(run: ServerHashRun): string {
 	if (run.found === 0) {
 		return t('honeycomb', 'Up to date')
 	}
+	if (run.hashed === 0 && run.failed > 0) {
+		return `${t('honeycomb', 'Nothing new since the last run')} · ${t('honeycomb', '{count} failed', { count: formatNumber(run.failed) })}`
+	}
 	const hashed = n('honeycomb', 'Hashed {count} photo', 'Hashed {count} photos', run.hashed, { count: formatNumber(run.hashed) })
 	return run.failed === 0 ? hashed : `${hashed} · ${t('honeycomb', '{count} failed', { count: formatNumber(run.failed) })}`
 }
@@ -39,4 +42,22 @@ function failedText(reason: string | null): string {
 		default:
 			return t('honeycomb', 'Failed: the run broke off. The next run goes on from there.')
 	}
+}
+
+/** How many photos of a finished pass are compared, only where some failed (SERIES-011.18). */
+export function serverRunCoverage(run: ServerHashRun): string | null {
+	if (run.status !== 'done' || run.failed === 0) {
+		return null
+	}
+	return n('honeycomb', '{done} of {total} photo compared', '{done} of {total} photos compared', run.found, { done: formatNumber(run.hashed), total: formatNumber(run.found) })
+}
+
+/** The headline over the failed photos of a run. */
+export function serverRunFailedTitle(count: number): string {
+	return n('honeycomb', '{count} photo could not be compared', '{count} photos could not be compared', count, { count: formatNumber(count) })
+}
+
+/** One failed photo with its reason: the server fails a photo only for want of a preview (SERIES-011.4). */
+export function serverRunFailedPath(path: string): string {
+	return `${path} · ${t('honeycomb', 'no preview')}`
 }

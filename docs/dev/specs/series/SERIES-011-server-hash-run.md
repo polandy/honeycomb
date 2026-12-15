@@ -53,10 +53,14 @@ a hash of their current version, and without touching a photo file.
 - **The Similarity view** has a card *On the server* at its foot: a row per run with its path, its
   state in words and, while it runs, a bar of the photos done of found. *Waiting*; *Hashing… 120
   done, 300 found so far* while not every page is listed, then *Hashing 130 of 300 photos…*;
-  *Hashed 300 photos*, with *· 2 failed* when photos failed, or *Up to date* when none was missing;
+  *Hashed 300 photos*, with *· 2 failed* when photos failed, *Nothing new since the last run · 2
+  failed* when none was hashed and some failed, or *Up to date* when none was missing;
   *Failed: the folder no longer exists.*, *Failed: the folder cannot be read.* or *Failed: the run
   broke off. The next run goes on from there.* Each row keeps the bar's place while not running,
-  so a row never changes its height. The button *Run on the server* (busy *Queuing…*, disabled
+  so a row never changes its height. A finished row with failed photos adds a line *8 of 10 photos
+  compared* (hashed of found in the pass) and a disclosure *2 photos could not be compared* that lists
+  each kept path with the reason *no preview*; once a run is done the card says *Series show in the
+  cull*, a link to the cull. The button *Run on the server* (busy *Queuing…*, disabled
   with no chosen folder) queues the chosen folders. While a run waits or runs the card asks for
   the runs every 10 s while the view shows. A failed request keeps the last rows and says *Could
   not load the server runs.*; a failed queue says *Could not start the run on the server. Try
@@ -183,6 +187,16 @@ a hash of their current version, and without touching a photo file.
 - **Then** the card shows the folder hashed, no photo is missing its hash, and the listing hands
   out the stored hash as method 1
 
+### SERIES-011.18 – The result and the failures
+
+- **Given** a done run that hashed 0 and failed 2 of 2 photos, one that hashed 8 and failed 2 of 10,
+  and one that failed none
+- **When** the card shows them
+- **Then** the first says *Nothing new since the last run · 2 failed* and *0 of 2 photos compared*,
+  the second *Hashed 8 photos · 2 failed* and *8 of 10 photos compared*, the third no coverage line,
+  both failing rows a disclosure listing each path with *no preview*, and the card the link *Series
+  show in the cull*; multi-digit numbers are grouped (*53,131 of 53,904 photos compared*)
+
 ## Out of scope
 
 - Sharpness on the server: measuring a full-size photo pixel by pixel in PHP is the next
@@ -196,3 +210,4 @@ a hash of their current version, and without touching a photo file.
 | Date | Change |
 |---|---|
 | 2026-12-12 | Written (owner request 2026-12-12, ADR 0098) |
+| 2026-12-15 | The result and the failures on the card (SERIES-011.18) |

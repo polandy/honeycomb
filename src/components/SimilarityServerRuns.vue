@@ -6,11 +6,12 @@
 import type { ServerRunsApi } from '../hashes/server-runs-poll.ts'
 import type { Schedule } from '../logic/long-press.ts'
 
-import { onMounted, onUnmounted } from 'vue'
+import { computed, onMounted, onUnmounted } from 'vue'
+import { generateUrl } from '@nextcloud/router'
 import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
 import BusyButton from './BusyButton.vue'
 import ProgressBar from './ProgressBar.vue'
-import { serverRunText } from '../hashes/server-hash-runs-text.ts'
+import { serverRunCoverage, serverRunFailedPath, serverRunFailedTitle, serverRunText } from '../hashes/server-hash-runs-text.ts'
 import { useServerHashRuns } from '../hashes/server-runs-poll.ts'
 import { browserSchedule } from '../shared/browser-schedule.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
@@ -27,6 +28,8 @@ const props = withDefaults(defineProps<{
 
 const server = useServerHashRuns(props.api, props.schedule)
 const runs = server.runs
+const cullUrl = generateUrl('/apps/honeycomb/')
+const anyDone = computed(() => runs.value.some((run) => run.status === 'done'))
 
 onMounted(() => fireAndLog(server.start(), 'Loading the server hash runs failed'))
 onUnmounted(() => server.stop())
@@ -60,6 +63,17 @@ function runOnServer(): Promise<void> {
 				data-server-run>
 				<span class="server-runs__path" translate="no">{{ run.path }}</span>
 				<span class="server-runs__state">{{ serverRunText(run) }}</span>
+				<p v-if="serverRunCoverage(run) !== null" class="server-runs__detail" data-server-run-coverage>
+					{{ serverRunCoverage(run) }}
+				</p>
+				<details v-if="run.failedPaths.length > 0" class="server-runs__detail">
+					<summary>{{ serverRunFailedTitle(run.failed) }}</summary>
+					<ul class="server-runs__failed">
+						<li v-for="path in run.failedPaths" :key="path" translate="no">
+							{{ serverRunFailedPath(path) }}
+						</li>
+					</ul>
+				</details>
 				<ProgressBar
 					class="server-runs__bar"
 					:class="{ 'server-runs__bar--idle': run.status !== 'running' }"
@@ -69,6 +83,9 @@ function runOnServer(): Promise<void> {
 					:indeterminate="run.status === 'running' && !run.listed" />
 			</li>
 		</ul>
+		<p v-if="anyDone" class="server-runs__intro" data-series-in-cull>
+			<a :href="cullUrl">{{ t('honeycomb', 'Series show in the cull') }}</a>
+		</p>
 		<NcNoteCard v-if="server.problem.value === 'load'" type="error">
 			{{ t('honeycomb', 'Could not load the server runs.') }}
 		</NcNoteCard>
@@ -124,6 +141,17 @@ function runOnServer(): Promise<void> {
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
+}
+
+.server-runs__detail {
+	grid-column: 1 / -1;
+	margin: 0;
+	color: var(--color-text-maxcontrast);
+}
+
+.server-runs__failed {
+	max-height: 240px;
+	overflow-y: auto;
 }
 
 .server-runs__bar--idle {
