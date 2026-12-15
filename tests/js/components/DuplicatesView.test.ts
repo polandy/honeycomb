@@ -142,6 +142,68 @@ describe('DuplicatesView', () => {
 		expect(wrapper.text()).toContain('Could not load')
 	})
 
+	// spec: DUPLICATES-004.8
+	it('says the groups are loading until the first page arrives', async () => {
+		let release = (): void => {}
+		const held = new Promise<void>((resolve) => {
+			release = resolve
+		})
+		const api = { groups: vi.fn(async () => {
+			await held
+			return pageOf(GROUPS)
+		}), run: vi.fn(async () => idle), start: vi.fn(async () => running), stop: vi.fn(async () => idle), dismiss: vi.fn(async (_id: string) => {}) }
+		const duplicates = useDuplicatesRun(api, () => () => {})
+		duplicates.open()
+		const wrapper = mount(DuplicatesView, { props: { duplicates, roots: ['/Photos'], imageUrl: () => '', previewUrl: () => '' } })
+		await flushPromises()
+
+		expect(wrapper.text()).toContain('Loading groups…')
+		expect(wrapper.text()).not.toContain('Could not load')
+		expect(wrapper.findAll('[role="tab"]')).toHaveLength(0)
+
+		release()
+		await flushPromises()
+
+		expect(wrapper.text()).not.toContain('Loading groups…')
+		expect(rows(wrapper)).toHaveLength(GROUPS.length)
+	})
+
+	// spec: DUPLICATES-004.8
+	it('shows no loading note once an empty list has loaded', async () => {
+		const { wrapper } = await mountView(idle, [])
+
+		expect(wrapper.text()).not.toContain('Loading groups…')
+		expect(wrapper.text()).toContain('No copies found')
+	})
+
+	// spec: DUPLICATES-004.8
+	it('shows the error and not the loading note when the first load failed', async () => {
+		const api = { groups: vi.fn(async () => { throw new Error('down') }), run: vi.fn(async () => idle), start: vi.fn(async () => running), stop: vi.fn(async () => idle), dismiss: vi.fn(async (_id: string) => {}) }
+		const duplicates = useDuplicatesRun(api, () => () => {})
+		duplicates.open()
+		const wrapper = mount(DuplicatesView, { props: { duplicates, roots: ['/Photos'], imageUrl: () => '', previewUrl: () => '' } })
+		await flushPromises()
+
+		expect(wrapper.text()).toContain('Could not load the groups')
+		expect(wrapper.text()).not.toContain('Loading groups…')
+	})
+
+	// spec: DUPLICATES-004.8
+	it('labels the button Scan again for a run that has hashed photos, whatever the groups', async () => {
+		const { wrapper } = await mountView(idle, [])
+
+		expect(wrapper.findAll('button').some((each) => each.text() === 'Scan again')).toBe(true)
+		expect(wrapper.findAll('button').some((each) => each.text() === 'Scan library')).toBe(false)
+	})
+
+	// spec: DUPLICATES-004.8
+	it('labels the button Scan library for a run that has hashed nothing', async () => {
+		const { wrapper } = await mountView({ ...idle, done: 0, total: 0 })
+
+		expect(wrapper.findAll('button').some((each) => each.text() === 'Scan library')).toBe(true)
+		expect(wrapper.findAll('button').some((each) => each.text() === 'Scan again')).toBe(false)
+	})
+
 	it('goes back to the cull', async () => {
 		const { wrapper } = await mountView()
 
