@@ -108,6 +108,11 @@
 				<directory name="vendor"/>
 			</errorLevel>
 		</MixedArgument>
+		<MixedArgumentTypeCoercion>
+			<errorLevel type="suppress">
+				<file name="vendor/nextcloud/ocp/OCP/AppFramework/Controller.php"/>
+			</errorLevel>
+		</MixedArgumentTypeCoercion>
 	</issueHandlers>
 	<!-- files_trashbin is not part of OCP; one adapter uses it (ADR 0091). -->
 	<stubs>
