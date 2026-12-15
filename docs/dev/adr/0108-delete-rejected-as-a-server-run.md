@@ -32,9 +32,10 @@ one. Deleting stays as slow as before (about 195 ms a picture, 70 % of it Nextcl
   again* queues the failed pictures again with the same files and ETags.
 - **Two workers, one at a time.** The open page asks `POST …/run/step`, which moves pictures for
   10 s and answers the answers that landed after the page's cursor. The `TrashRejectedPictures`
-  background job (every cron run, at most 240 s for all users) goes on with every run, so the run
-  ends with every page closed. Workers take a lease of 300 s, renewed after each saved chunk, under
-  a short per-user lock of core's locking provider (`UserJobLock`, shared with ADR 0099).
+  background job (every cron run, at most 240 s for all users, shared equally, DELETE-005.49) goes
+  on with every run, so the run ends with every page closed. Workers take a lease of 300 s,
+  renewed after each saved chunk, under a short per-user lock of core's locking provider
+  (`UserJobLock`, shared with ADR 0099).
 - **Resume from the saved position.** The run is saved after every chunk. A worker that died (a
   restart, a killed process) lets the run go when its lease runs out; the next worker sends the
   chunk in flight again. Files moved before the death answer `notFound`, so nothing is deleted
