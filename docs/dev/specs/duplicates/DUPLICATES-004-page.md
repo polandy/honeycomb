@@ -17,7 +17,7 @@ and the cleanup (X5, X6) are not part of it: the page removes nothing.
 - The navigation has an entry *Duplicates*; it opens the page inside the app. The old address
   `/apps/honeycomb/duplicates` leads to it (`#open=duplicates`).
 - **Run card.** It shows the run of DUPLICATES-003: idle with *Scan library* (*Scan again* once
-  groups exist); running as a progress line "Hashing 12,480 of 48,200 photos", a bar, the count of
+  the run has hashed photos); running as a progress line "Hashing 12,480 of 48,200 photos", a bar, the count of
   each phase and *Stop*. A running run is a background job *Duplicates* in the navigation's job
   list. The run is asked for when the page opens and every 10 s while it runs, also while the page is
   closed; the groups are listed again whenever the run's `done` or state changed.
@@ -87,3 +87,12 @@ and the cleanup (X5, X6) are not part of it: the page removes nothing.
 - **Given** a running run
 - **Then** the navigation's job list shows the job *Duplicates* with its counts and *Stop*, and the
   job ends when the run is idle
+
+### DUPLICATES-004.8 – Loading, and the scan button's label
+
+- **Given** the page is open and the first page of groups has not arrived
+- **Then** it reads "Loading groups…" in place of the tabs and rows, never "No copies found" and
+  not the load error; once the first page arrived, an empty list reads "No copies found", and a
+  failed first load reads the load error
+- **And** the scan button reads *Scan again* when the run's `done` is above 0 and *Scan library*
+  otherwise, whatever number of groups is listed
