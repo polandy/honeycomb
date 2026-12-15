@@ -25,22 +25,25 @@ afterEach(() => {
 })
 
 describe('the duplicates api', () => {
-	// spec: DUPLICATES-004.1
-	it('lists the groups', async () => {
-		const sent = answer({ groups: [group('g')] })
+	// spec: DUPLICATES-002.14
+	it('lists one page of the groups with the total', async () => {
+		const sent = answer({ groups: [group('g')], total: 3 })
 
-		await expect(listDuplicateGroups()).resolves.toEqual([group('g')])
+		await expect(listDuplicateGroups(2, 1)).resolves.toEqual({ groups: [group('g')], total: 3 })
 
-		expect(sent).toEqual([{ method: 'get', url: expect.stringMatching(/\/apps\/honeycomb\/api\/v1\/duplicates$/) }])
+		expect(sent).toEqual([{ method: 'get', url: expect.stringMatching(/\/apps\/honeycomb\/api\/v1\/duplicates\?offset=2&limit=1$/) }])
 	})
 
 	it.each([
-		['no groups array', {}],
-		['a group that is malformed', { groups: [{ id: 'x' }] }],
+		['no groups array', { total: 0 }],
+		['a group that is malformed', { groups: [{ id: 'x' }], total: 1 }],
+		['no total', { groups: [] }],
+		['a negative total', { groups: [], total: -1 }],
+		['a total that is no whole number', { groups: [], total: 1.5 }],
 	])('refuses an answer with %s', async (_name, data) => {
 		answer(data)
 
-		await expect(listDuplicateGroups()).rejects.toBeInstanceOf(ApiResponseError)
+		await expect(listDuplicateGroups(0, 1)).rejects.toBeInstanceOf(ApiResponseError)
 	})
 
 	// spec: DUPLICATES-004.2

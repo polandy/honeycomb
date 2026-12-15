@@ -11,7 +11,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import DuplicatesView from '../../../src/components/DuplicatesView.vue'
 import { useDuplicatesCleanup } from '../../../src/duplicates/cleanup-job.ts'
 import { useDuplicatesRun } from '../../../src/duplicates/duplicates-run.ts'
-import { copy, group } from '../duplicates-fixtures.ts'
+import { copy, group, pageOf } from '../duplicates-fixtures.ts'
 import { DialogStub } from './stubs.ts'
 
 const idle: DuplicateRun = { state: 'idle', done: 2, total: 2, phases: [] }
@@ -41,7 +41,7 @@ async function mountView({ originalsProtected = false, result = 'trashed' } = {}
 		},
 		restore: vi.fn(async (pictures: readonly (readonly number[])[]) => pictures.map((ids) => ids.map((fileId) => ({ fileId, result: 'restored' })))),
 	}
-	const api = { groups: vi.fn(async () => [GROUP]), run: vi.fn(async () => idle), start: vi.fn(async () => idle), stop: vi.fn(async () => idle), dismiss: vi.fn(async () => {}) }
+	const api = { groups: vi.fn(async () => pageOf([GROUP])), run: vi.fn(async () => idle), start: vi.fn(async () => idle), stop: vi.fn(async () => idle), dismiss: vi.fn(async () => {}) }
 	const duplicates = useDuplicatesRun(api, () => () => {})
 	const cleanup = useDuplicatesCleanup(cleanupApi, () => true, () => {})
 	duplicates.open()

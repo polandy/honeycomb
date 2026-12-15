@@ -7,7 +7,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import DuplicatesView from '../../../src/components/DuplicatesView.vue'
 import { useDuplicatesRun } from '../../../src/duplicates/duplicates-run.ts'
-import { copy, file, group } from '../duplicates-fixtures.ts'
+import { copy, file, group, pageOf } from '../duplicates-fixtures.ts'
 
 const PHASES = [{ phase: 'content' as const, done: 12_480, total: 20_000 }, { phase: 'rendered' as const, done: 0, total: 28_200 }, { phase: 'raw' as const, done: 0, total: 0 }]
 const running: DuplicateRun = { state: 'running', done: 12_480, total: 48_200, phases: PHASES }
@@ -20,7 +20,7 @@ const GROUPS = [
 ]
 
 async function mountView(state: DuplicateRun = idle, groups: DuplicateGroup[] = GROUPS, roots: string[] = ['/Photos']) {
-	const api = { groups: vi.fn(async () => groups), run: vi.fn(async () => state), start: vi.fn(async () => running), stop: vi.fn(async () => idle), dismiss: vi.fn(async (_id: string) => {}) }
+	const api = { groups: vi.fn(async () => pageOf(groups)), run: vi.fn(async () => state), start: vi.fn(async () => running), stop: vi.fn(async () => idle), dismiss: vi.fn(async (_id: string) => {}) }
 	const duplicates = useDuplicatesRun(api, () => () => {})
 	duplicates.open()
 	const wrapper = mount(DuplicatesView, { props: { duplicates, roots, imageUrl: (file: { fileId: number }) => `/preview/${file.fileId}`, previewUrl: (file: { fileId: number }) => `/big/${file.fileId}` } })
