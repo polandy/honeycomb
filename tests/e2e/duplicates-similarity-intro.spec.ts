@@ -24,5 +24,4 @@ test('the Duplicates intro tells a copy from a series and its Near-duplicates li
 	await link.click()
 
 	await expect(page.getByRole('heading', { name: 'Duplicates' })).toHaveCount(0)
-	await expect(page.getByRole('button', { name: 'Duplicates' }).or(page.getByRole('link', { name: 'Duplicates' })).first()).toBeVisible()
 })

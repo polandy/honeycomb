@@ -369,5 +369,5 @@ user culls.
 | 2026-11-24 | The missing hashes are asked for one method (SERIES-003.30) |
 | 2026-11-28 | The page measures the sharpness of its series members after the hashes (ADR 0046) |
 | 2026-12-06 | Estimate, cancel and keep culling (SERIES-004.23–.26) |
-| 2026-12-15 | The intro tells series from duplicates (SERIES-004.37, U4) |
 | 2026-12-07 | An in-app view over several folders, run as a background job (SERIES-004.27–.36, #231) |
+| 2026-12-15 | The intro tells series from duplicates (SERIES-004.37, U4) |

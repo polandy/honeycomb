@@ -65,7 +65,7 @@ export interface DuplicateRun {
 	readonly phases: readonly { readonly phase: RunPhase, readonly done: number, readonly total: number }[]
 }
 
-/** The tabs of the page; `near` lists nothing. */
+/** The tabs of the page: every group, or one tier. */
 export type DuplicateTab = 'all' | DuplicateTier
 
 /** How the list is ordered: the server's most saved first, or by tier. */

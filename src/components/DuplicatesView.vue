@@ -356,6 +356,7 @@ const loadFailed = computed(() => props.duplicates.problem.value === 'load' && !
 	display: inline-flex;
 	align-items: center;
 	align-self: flex-start;
+	min-height: var(--default-clickable-area);
 	color: var(--color-primary-element);
 	text-decoration: underline;
 }
