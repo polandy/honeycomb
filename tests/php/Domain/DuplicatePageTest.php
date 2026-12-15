@@ -49,6 +49,7 @@ final class DuplicatePageTest extends TestCase {
 
 	// spec: DUPLICATES-002.14
 	public function testTheAnswerNamesTheGroupsAndTheTotal(): void {
+		/** @var array{groups: list<array{id: string}>, total: int} $encoded */
 		$encoded = json_decode(json_encode(DuplicatePage::of(self::listed(3), 1, 1), JSON_THROW_ON_ERROR), true);
 
 		$this->assertSame(['groups', 'total'], array_keys($encoded));
