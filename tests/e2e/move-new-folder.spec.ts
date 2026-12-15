@@ -5,6 +5,7 @@ import { randomUUID } from 'node:crypto'
 import { cullFolder, E2E_SETTINGS, putSettings } from './cull.ts'
 import { createFolder, exists, JPEG, RAW, upload } from './files.ts'
 import { chooseTarget, toConfirm } from './move-steps.ts'
+import { pressBarAction } from './selection-bar.ts'
 
 const MIN_TOUCH_TARGET = 44
 
@@ -30,7 +31,7 @@ for (const { name, size } of VIEWPORTS) {
 			await cullFolder(page, folder)
 			await page.getByRole('button', { name: 'Select', exact: true }).click()
 			await page.getByRole('grid', { name: 'Photos' }).getByRole('gridcell', { name: 'IMG_0001' }).click()
-			await page.getByRole('button', { name: 'Move…', exact: true }).click()
+			await pressBarAction(page, 'Move…')
 			const picker = page.getByRole('dialog', { name: 'Move 1 photo' })
 			await chooseTarget(picker, out)
 

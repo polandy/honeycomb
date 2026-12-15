@@ -103,3 +103,8 @@ export function jobRowText(name: string, done: number, total: number | null, sta
 		: t('honeycomb', '{done} of {total}', { done: formatNumber(done), total: formatNumber(total) })
 	return factsText(name, count, jobStatusText(status))
 }
+
+/** The button that leaves a mode, such as selection mode. */
+export function leaveModeText(): string {
+	return t('honeycomb', 'Done')
+}

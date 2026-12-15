@@ -68,7 +68,10 @@ scroll or press `Esc` to close it. A long-press on the tile still selects it.
 
 To decide many photos at once, press **Select** (or long-press a tile), select photos and use the
 action bar: flag, rating, colour label, *Keep RAW*, **Tags**, **Series…**, **Download**,
-**Move…** and **Delete**. **Done** leaves the selection.
+**Move…** and **Delete**. The bar is one row; on a narrow screen the buttons lose their text, then
+the stars fold into one rating button, and the rarer actions move into **More**. The selection row
+above the grid shows the count (its menu has **Select all (filtered)** and **None**), **Filters**
+and **Done**, which leaves the selection.
 
 **Download** saves the selected photos to your device: one file arrives as itself, unchanged,
 several as one ZIP named after their count and the date, such as

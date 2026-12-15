@@ -1,0 +1,57 @@
+import type { BarAction } from '../../../src/logic/action-overflow.ts'
+// SPDX-FileCopyrightText: 2026 honeycomb contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// @vitest-environment happy-dom
+import type { CommonDecision } from '../../../src/logic/decision-change.ts'
+
+import { mount } from '@vue/test-utils'
+import { describe, expect, it } from 'vitest'
+import SelectionMore from '../../../src/components/SelectionMore.vue'
+
+const COMMON: CommonDecision = { rating: 1, colourLabel: 'red', flag: undefined, keepRaw: undefined, canKeepRaw: true }
+const OFFER = { selected: [], touched: [], inSeries: [], loose: [] }
+const STUBS = {
+	NcActions: { template: '<div class="more"><slot /></div>' },
+	NcActionButton: { template: '<button :disabled="disabled" @click="$emit(\'click\')"><slot /></button>', props: ['disabled', 'description', 'modelValue', 'closeAfterClick'], emits: ['click'] },
+	NcActionCaption: { template: '<p>{{ name }}</p>', props: ['name'] },
+	NcActionSeparator: { template: '<hr>' },
+}
+const ALL: BarAction[] = ['removeRaws', 'series', 'compare', 'move', 'download', 'tags', 'keepRaw', 'label']
+
+function mountMore(props: Record<string, unknown> = {}) {
+	return mount(SelectionMore, { props: { overflow: ALL, common: COMMON, selected: 2, decisionsOff: false, moveBlocked: null, deleteBlocked: null, rawRemovable: 1, downloadBusy: false, seriesOffer: OFFER, ...props }, global: { stubs: STUBS } })
+}
+const item = (wrapper: ReturnType<typeof mountMore>, text: string) => wrapper.findAll('button').find((found) => found.text() === text)!
+
+describe('SelectionMore', () => {
+	// spec: GRID-003.22
+	it('holds nothing while every action fits the bar', () => {
+		expect(mountMore({ overflow: [] }).find('.more').exists()).toBe(false)
+	})
+	// spec: GRID-003.22
+	it('runs each overflowed action', async () => {
+		const wrapper = mountMore()
+		for (const text of ['Keep RAW', 'Tags', 'Download', 'Move…', 'Compare', 'Remove RAWs…', 'No label']) {
+			await item(wrapper, text).trigger('click')
+		}
+
+		expect(Object.keys(wrapper.emitted()).filter((name) => name !== 'click').sort()).toEqual(['compare', 'download', 'keepRaw', 'label', 'move', 'removeRaws', 'tag'])
+		expect(wrapper.emitted('label')).toEqual([[null]])
+	})
+	// spec: GRID-003.22
+	it('picks a colour label and lists the series edits', async () => {
+		const wrapper = mountMore({ overflow: ['label', 'series'] })
+		await item(wrapper, 'Red').trigger('click')
+
+		expect(wrapper.emitted('label')).toEqual([['red']])
+		expect(wrapper.find('p').text()).toBe('Colour label')
+		expect(wrapper.findAll('p').length).toBe(2)
+	})
+	// spec: GRID-003.16, GRID-003.22
+	it('greys what the selection cannot take, with the reason where there is one', () => {
+		const wrapper = mountMore({ selected: 1, decisionsOff: true, moveBlocked: 'Moving is running', rawRemovable: 0, common: { ...COMMON, canKeepRaw: false } })
+		const off = (text: string) => item(wrapper, text).attributes('disabled') !== undefined
+
+		expect([off('Keep RAW'), off('Tags'), off('Move…'), off('Compare'), off('Remove RAWs…'), off('Download')]).toEqual([true, true, true, true, true, false])
+	})
+})

@@ -41,19 +41,25 @@ Unflagged and Rejected filters (specs GRID-001, LISTING-003).
   SEARCH-001, SEARCH-002, SEARCH-003): not part of the journey, covered by
   `tests/e2e/search-field.spec.ts`, `tests/e2e/search-run.spec.ts` and
   `tests/e2e/search-results.spec.ts`
+- The selection row and bar (GRID-003.20, .22): selection mode puts the selection row (count menu
+  with *Select all (filtered)* and *None*, *Filters*, *Done*) in the view row's slot at every width,
+  so the grid does not move; the action bar is one row (*Pick*, *Unflag*, *Reject*, rating, label,
+  *Keep RAW*, *Tags*, *Download*, *Move…*, *Delete…*, *Series…*, *Compare*, *Remove RAWs…*): labels
+  drop, then the stars fold into one rating button, then the rarest actions go into *More*: not
+  part of the journey, covered by `tests/e2e/selection-layout.spec.ts`
 - Download of the selection (selection bar, loupe *More* menu, `D`; one file as
   itself, several as one ZIP; DOWNLOAD-001): not part of the journey, covered by
   `tests/e2e/download.spec.ts`
-- *Remove RAWs…* in the selection bar (after *Download*; takes the RAWs of exactly the selected
-  pairs, skips *Keep RAW*, rejected and RAW-less photos and counts them in the summary; hidden
-  while originals are protected and on search results; DELETE-003.16–.18): not part of the
-  journey, covered by `tests/e2e/remove-raws.spec.ts`
+- *Remove RAWs…* in the selection bar (the last action, first into *More*; takes the RAWs of
+  exactly the selected pairs, skips *Keep RAW*, rejected and RAW-less photos and counts them in
+  the summary; hidden while originals are protected and on search results; DELETE-003.16–.18): not
+  part of the journey, covered by `tests/e2e/remove-raws.spec.ts`
 - Rotate left and right (loupe *More* menu, `,` `.`; stored as `tiff:Orientation` in the sidecars,
   shown turned on the tile, in the loupe and in the filmstrip; LOUPE-004): not part of the journey,
   covered by `tests/e2e/rotation.spec.ts`; the stand-in photos stay upright, so the journey's tiles
   and screenshots do not change
-- *Compare* in the selection bar (enabled for exactly two selected photos, and then keeps its word
-  on a phone; GRID-003.20) and *Compare 2 photos* in the grid's ⋯ menu (same rule); both open the
+- *Compare* in the selection bar (enabled for exactly two selected photos; in *More* when the row is
+  short, GRID-003.22) and *Compare 2 photos* in the grid's ⋯ menu (same rule); both open the
   two-photo compare, SERIES-010.13: not part of the journey, covered by `tests/e2e/compare-two.spec.ts`
 - *Reject the rest* in the loupe's series slot beside *Pick this, reject the rest* (LOUPE-002.33): not
   part of the journey, covered by `tests/e2e/series-loupe.spec.ts`

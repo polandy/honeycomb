@@ -5,10 +5,10 @@ import type { AppWrapper } from './app-cull.ts'
 
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import ActionBar from '../../src/components/ActionBar.vue'
 import FilterBar from '../../src/components/FilterBar.vue'
 import GridToolbar from '../../src/components/GridToolbar.vue'
 import PhotoGrid from '../../src/components/PhotoGrid.vue'
+import SelectionBar from '../../src/components/SelectionBar.vue'
 import { UNDECIDED } from '../../src/logic/decision.ts'
 import { decidedRows, mountApp, openCull, shownNames, sidecarApi, toolbarProps } from './app-cull.ts'
 import { installMarkedCatalogue, uninstallMarkedCatalogue } from './l10n/marked-catalogue.ts'
@@ -37,13 +37,13 @@ describe('App: selection mode and bulk decisions', () => {
 	it('shows the action bar in selection mode, disabled until something is selected', async () => {
 		const { wrapper } = mountApp()
 		await openCull(wrapper)
-		expect(wrapper.findComponent(ActionBar).exists()).toBe(false)
+		expect(wrapper.findComponent(SelectionBar).exists()).toBe(false)
 
 		wrapper.findComponent(GridToolbar).vm.$emit('update:selecting', true)
 		await flushPromises()
 
 		expect(wrapper.findComponent(PhotoGrid).props('selecting')).toBe(true)
-		expect(wrapper.findComponent(ActionBar).props('disabled')).toBe(true)
+		expect(wrapper.findComponent(SelectionBar).props('selected')).toBe(0)
 		expect(toolbarProps(wrapper)).toMatchObject({ selecting: true, selected: 0 })
 	})
 
@@ -53,16 +53,16 @@ describe('App: selection mode and bulk decisions', () => {
 		await openCull(wrapper)
 		await select(wrapper, [1, 2])
 		expect(toolbarProps(wrapper).selected).toBe(2)
-		expect(wrapper.findComponent(ActionBar).props('common')).toMatchObject({ rating: 0, canKeepRaw: true })
+		expect(wrapper.findComponent(SelectionBar).props('common')).toMatchObject({ rating: 0, canKeepRaw: true })
 
-		wrapper.findComponent(ActionBar).vm.$emit('decide', { kind: 'rating', rating: 3 })
+		wrapper.findComponent(SelectionBar).vm.$emit('decide', { kind: 'rating', rating: 3 })
 		await flushPromises()
 
 		expect(decidedRows(wrapper)).toEqual([1, 2, 3].map((fileId) => ({ fileId, ...UNDECIDED, rating: 3 })))
 		const decisionOf = wrapper.findComponent(PhotoGrid).props('decisionOf')!
 		const pair = wrapper.findComponent(PhotoGrid).props('pictures').find((picture) => picture.baseName === 'IMG_10')!
 		expect(decisionOf(pair)).toMatchObject({ rating: 3 })
-		expect(wrapper.findComponent(ActionBar).props('common')).toMatchObject({ rating: 3 })
+		expect(wrapper.findComponent(SelectionBar).props('common')).toMatchObject({ rating: 3 })
 	})
 
 	// spec: GRID-003.8
@@ -71,7 +71,7 @@ describe('App: selection mode and bulk decisions', () => {
 		await openCull(wrapper)
 		await select(wrapper, [2, 4])
 
-		wrapper.findComponent(ActionBar).vm.$emit('decide', { kind: 'flag', flag: 'rejected' })
+		wrapper.findComponent(SelectionBar).vm.$emit('decide', { kind: 'flag', flag: 'rejected' })
 		await flushPromises()
 
 		expect(shownNames(wrapper)).toEqual(['IMG_2', 'IMG_9', 'IMG_10'])
@@ -88,11 +88,11 @@ describe('App: selection mode and bulk decisions', () => {
 		await openCull(wrapper)
 		await select(wrapper, [1])
 
-		wrapper.findComponent(ActionBar).vm.$emit('decide', { kind: 'rating', rating: 3 })
+		wrapper.findComponent(SelectionBar).vm.$emit('decide', { kind: 'rating', rating: 3 })
 		resolveLookup([])
 		await flushPromises()
 
-		expect(wrapper.findComponent(ActionBar).props('common')).toMatchObject({ rating: 3 })
+		expect(wrapper.findComponent(SelectionBar).props('common')).toMatchObject({ rating: 3 })
 	})
 
 	// spec: GRID-003.10
@@ -101,7 +101,7 @@ describe('App: selection mode and bulk decisions', () => {
 		await openCull(wrapper)
 		await select(wrapper, [1])
 
-		wrapper.findComponent(ActionBar).vm.$emit('decide', { kind: 'rating', rating: 0 })
+		wrapper.findComponent(SelectionBar).vm.$emit('decide', { kind: 'rating', rating: 0 })
 		await flushPromises()
 
 		expect(sidecarSaves).toEqual([])
@@ -191,7 +191,7 @@ describe('App: selection mode and bulk decisions', () => {
 		toolbar.vm.$emit('update:selecting', false)
 		await flushPromises()
 
-		expect(wrapper.findComponent(ActionBar).exists()).toBe(false)
+		expect(wrapper.findComponent(SelectionBar).exists()).toBe(false)
 	})
 
 	it('leaves the keys alone outside selection mode, in a text field and without an open cull', async () => {

@@ -95,8 +95,9 @@ function toggle(levels: readonly Level[]) {
 
 .folder-breadcrumb__list {
 	display: flex;
-	flex-wrap: wrap;
+	flex-wrap: nowrap;
 	align-items: center;
+	min-width: 0;
 	margin: 0;
 	padding: 0;
 	list-style: none;
@@ -104,8 +105,17 @@ function toggle(levels: readonly Level[]) {
 
 .folder-breadcrumb__item {
 	display: flex;
+	flex: 0 1 auto;
 	align-items: center;
 	min-width: 0;
+}
+
+.folder-breadcrumb__item :deep(.button-vue) {
+	max-width: 100%;
+}
+
+.folder-breadcrumb__item + .folder-breadcrumb__item::before {
+	flex: none;
 }
 
 .folder-breadcrumb__item + .folder-breadcrumb__item::before {

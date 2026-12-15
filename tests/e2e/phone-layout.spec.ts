@@ -129,8 +129,8 @@ test('keeps select mode compact on a phone, every action reachable', async ({ pa
 	await cullFolder(page, folder)
 	await page.getByRole('button', { name: 'Select', exact: true }).click()
 	const toolbar = page.locator('.grid-toolbar')
-	const selection = page.locator('.selection-row')
-	const bar = page.locator('.action-bar')
+	const selection = page.locator('.grid-selection-row')
+	const bar = page.locator('.selection-bar')
 	await shoot(page, 'select-mode')
 	await expectOneRow(selection, 'selection row')
 	await expectNoOverflow(page, selection, 'selection row')
@@ -138,60 +138,21 @@ test('keeps select mode compact on a phone, every action reachable', async ({ pa
 	expect(await rowsOf(toolbar), 'header rows').toBeLessThanOrEqual(2)
 	expect((await toolbar.boundingBox())!.height, 'header').toBeLessThanOrEqual(SELECT_HEADER_MAX_PX)
 	expect((await bar.boundingBox())!.height, 'action bar').toBeLessThanOrEqual(SELECT_BAR_MAX_PX)
-	for (const name of ['Done', 'None']) {
+	for (const name of ['Done', 'Filters']) {
 		await expect(selection.getByRole('button', { name, exact: true })).toBeVisible()
 	}
 	await page.getByRole('gridcell').first().click()
-	for (const name of ['Download', 'Move…', 'Delete…', 'Tags']) {
-		await expect(bar.getByRole('button', { name, exact: true })).toBeVisible()
-	}
+	await expect(bar.getByRole('button', { name: 'Delete…', exact: true })).toBeVisible()
 	await expect(bar.getByRole('group', { name: 'Flag' })).toBeVisible()
-	const count = selection.locator('.selection-row__count')
-	await expect(count).toHaveText('1 selected')
-	expect(await count.evaluate((element) => element.scrollWidth - element.clientWidth), 'count is not cut').toBeLessThanOrEqual(0)
-	for (const name of ['Select all (filtered)', 'None', 'Done']) {
-		const button = selection.getByRole('button', { name, exact: true })
-		expect(await button.evaluate((element) => element.scrollWidth - element.clientWidth), `${name} is not cut`).toBeLessThanOrEqual(0)
+	const count = selection.getByRole('button', { name: '1 selected' })
+	await expect(count).toBeVisible()
+	await count.click()
+	for (const name of ['Select all (filtered)', 'None']) {
+		await expect(page.getByRole('menuitem', { name })).toBeVisible()
 	}
+	await page.keyboard.press('Escape')
 	await shoot(page, 'select-mode-selected')
 })
-
-for (const device of [{ name: 'phone-360', width: 360, height: 800 }, { name: 'phone-412', width: 412, height: 915 }, { name: 'desktop', width: 1440, height: 900 }]) {
-	// spec: SERIES-010.22, GRID-003.20
-	test(`shows the word Compare in the selection bar only while two photos are selected at ${device.name}`, async ({ page }) => {
-		await page.setViewportSize(device)
-		const folder = await culling(page)
-		await upload(page, `${folder}/IMG_0003.jpg`, JPEG)
-		await cullFolder(page, folder)
-		await expect(page.getByRole('gridcell')).toHaveCount(3)
-		await page.getByRole('button', { name: 'Select', exact: true }).click()
-		const bar = page.locator('.action-bar')
-		const compare = bar.getByRole('button', { name: 'Compare', exact: true })
-		const word = compare.locator('.button-vue__text')
-		const wordShown = async () => (await word.boundingBox())!.width > 1
-		const cells = page.getByRole('gridcell')
-		await cells.nth(0).click()
-		await expect(compare).toBeDisabled()
-		expect(await wordShown(), 'one selected: word only on a wide screen').toBe(device.width > 480)
-		await cells.nth(1).click()
-		await expect(compare).toBeEnabled()
-		expect(await wordShown(), 'two selected: the word shows').toBe(true)
-		expect(await page.evaluate(() => document.documentElement.scrollWidth), 'page').toBeLessThanOrEqual(device.width)
-		expect(await bar.evaluate((element) => element.scrollWidth - element.clientWidth), 'bar').toBeLessThanOrEqual(0)
-		expect(await bar.evaluate((element) => Math.max(...[...element.children].map((child) => child.getBoundingClientRect().right))), 'children').toBeLessThanOrEqual(device.width)
-		for (const control of await bar.getByRole('button').all()) {
-			if (await control.isVisible()) {
-				expect((await control.boundingBox())!.height, 'control height').toBeGreaterThanOrEqual(44)
-			}
-		}
-		await shoot(page, `compare-two-selected-${device.name}-light`)
-		await page.emulateMedia({ colorScheme: 'dark' })
-		await shoot(page, `compare-two-selected-${device.name}-dark`)
-		await cells.nth(2).click()
-		await expect(compare).toBeDisabled()
-		expect(await wordShown(), 'three selected: word only on a wide screen').toBe(device.width > 480)
-	})
-}
 
 // spec: SERIES-010.13
 test('offers Compare 2 photos in the ⋯ menu while two photos are selected', async ({ page }) => {

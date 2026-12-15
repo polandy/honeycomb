@@ -3,12 +3,11 @@
 import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
 import { putSettings, resetViewState } from './cull.ts'
+import { runHashing } from './duplicates.ts'
 import { createFolder, exists, JPEG, upload, withCaptureTime } from './files.ts'
 import { logIn, occ, trackRequests } from './server.ts'
 
 const PAGE = '/index.php/apps/honeycomb/duplicates'
-const JOB = 'OCA\\Honeycomb\\BackgroundJob\\HashLibraryFiles'
-const MOST_PASSES = 8
 
 test.use({ storageState: { cookies: [], origins: [] } })
 
@@ -28,18 +27,6 @@ test.afterEach(async () => {
 	await drainRequests()
 	occ(['user:delete', user.username])
 })
-
-/** Runs the queued hashing jobs now, as cron would, until none is left. */
-function runHashing(): void {
-	for (let pass = 0; pass < MOST_PASSES; pass++) {
-		const jobs = JSON.parse(occ(['background-job:list', `--class=${JOB}`, '--output=json'])) as { id: number }[]
-		if (jobs.length === 0) {
-			return
-		}
-		occ(['background-job:execute', String(jobs[0]!.id), '--force-execute'])
-	}
-	throw new Error(`the hashing job was still queued after ${MOST_PASSES} runs`)
-}
 
 // spec: DUPLICATES-007.1, DUPLICATES-007.2, DUPLICATES-007.3, DUPLICATES-007.4, DUPLICATES-007.5, DUPLICATES-007.7
 test('scans, keeps the copies of the preferred folder and moves the others to the trash bin in one batch', async ({ page }, testInfo) => {

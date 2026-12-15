@@ -6,6 +6,7 @@ import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
 import { closeByEscape, cullFolder, E2E_SETTINGS, putSettings, resetViewState } from './cull.ts'
 import { createFolder, JPEG, RAW, upload, withCaptureTime } from './files.ts'
+import { pressBarAction } from './selection-bar.ts'
 import { emulateIpad, expectTouchTargets, IPAD_MINI } from './touch-targets.ts'
 
 test.use({ hasTouch: true })
@@ -41,7 +42,7 @@ async function checkDialog(page: Page, dialog: Locator, screen: string, open: ()
 async function selectOnly(page: Page, name: RegExp): Promise<void> {
 	await page.getByRole('button', { name: 'Select', exact: true }).click()
 	await page.getByRole('gridcell', { name }).click()
-	await expect(page.getByRole('button', { name: 'Move…', exact: true })).toBeEnabled()
+	await expect(page.locator('.selection-bar').getByRole('button', { name: 'Delete…', exact: true })).toBeEnabled()
 }
 
 for (const orientation of Object.keys(IPAD_MINI) as (keyof typeof IPAD_MINI)[]) {
@@ -78,7 +79,7 @@ for (const orientation of Object.keys(IPAD_MINI) as (keyof typeof IPAD_MINI)[]) 
 
 		await selectOnly(page, /^IMG_0003/)
 		await expectTouchTargets(content, at('selection'))
-		await checkDialog(page, page.getByRole('dialog', { name: 'Move 1 photo' }), at('Move…'), () => page.getByRole('button', { name: 'Move…', exact: true }).click())
+		await checkDialog(page, page.getByRole('dialog', { name: 'Move 1 photo' }), at('Move…'), () => pressBarAction(page, 'Move…'))
 	})
 
 	// spec: GRID-001.19

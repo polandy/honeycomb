@@ -32,13 +32,20 @@ async function cullPhotos(page: Page): Promise<string> {
 	return folder
 }
 
+/** Opens the series entries: the *Series…* menu, or *More* where the row is short (GRID-003.22). */
+async function openSeries(page: Page): Promise<void> {
+	const bar = page.locator('.selection-bar')
+	const series = bar.getByRole('button', { name: 'Series…', exact: true })
+	await (await series.isVisible() ? series : bar.getByRole('button', { name: 'More', exact: true })).click()
+}
+
 /** Selects the photos in a fresh selection, opens *Series…* and checks its heading. */
 async function openMenu(page: Page, names: readonly string[], caption: string): Promise<void> {
 	await page.getByRole('button', { name: 'Select', exact: true }).click()
 	for (const name of names) {
 		await page.getByRole('gridcell', { name: new RegExp(`^${name}`) }).click()
 	}
-	await page.getByRole('button', { name: 'Series…', exact: true }).click()
+	await openSeries(page)
 	await expect(page.getByText(caption, { exact: true })).toBeVisible()
 }
 
@@ -65,7 +72,7 @@ test.describe('on a phone', () => {
 		// The 44 px controls of a touch screen leave room for four tiles; the fifth renders once scrolled to.
 		await page.getByRole('gridcell').last().scrollIntoViewIfNeeded()
 		await page.getByRole('gridcell', { name: /^IMG_0005/ }).click()
-		await page.getByRole('button', { name: 'Series…', exact: true }).click()
+		await openSeries(page)
 		await choose(page, /New series from 2 photos/, 'Made a series of 2 photos')
 
 		await page.reload()
@@ -73,7 +80,7 @@ test.describe('on a phone', () => {
 		await openMenu(page, ['IMG_0004'], '1 photo in series ⧉ 2')
 		await page.keyboard.press('Escape')
 		await page.getByRole('gridcell', { name: /^IMG_0003/ }).click()
-		await page.getByRole('button', { name: 'Series…', exact: true }).click()
+		await openSeries(page)
 		await expect(page.getByRole('menuitem', { name: /Merge 2 series · 5 photos/ })).toBeVisible()
 	})
 })

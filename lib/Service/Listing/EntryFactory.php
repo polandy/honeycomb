@@ -23,7 +23,7 @@ final class EntryFactory {
 	// Keys written by the Photos app's metadata providers.
 	public const SIZE = 'photos-size';
 	public const IFD0 = 'photos-ifd0';
-	private const EXIF = 'photos-exif';
+	public const EXIF = 'photos-exif';
 
 	public function __construct(
 		private IFilesMetadataManager $metadataManager,

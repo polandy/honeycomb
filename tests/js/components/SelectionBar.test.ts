@@ -4,7 +4,7 @@
 import type { CommonDecision } from '../../../src/logic/decision-change.ts'
 
 import { mount } from '@vue/test-utils'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import DownloadButton from '../../../src/components/DownloadButton.vue'
 import SelectionBar from '../../../src/components/SelectionBar.vue'
 
@@ -16,7 +16,7 @@ describe('SelectionBar', () => {
 		const wrapper = mount(SelectionBar, { props: { common: MIXED, selected: 2, readOnly: true, seriesOffer: { selected: [], touched: [], inSeries: [], loose: [] } }, global: { stubs: { SeriesMenu: true } } })
 		const enabled = wrapper.findAll('button').filter((found) => found.attributes('disabled') === undefined).map((found) => found.text())
 
-		expect(enabled).toEqual(['Compare', 'Download', 'Move…', 'Delete…'])
+		expect(enabled).toEqual(['Download', 'Move…', 'Delete…', 'Compare'])
 		expect(wrapper.find('.action-bar__note').exists()).toBe(true)
 	})
 	// spec: MOVE-004.41
@@ -24,7 +24,7 @@ describe('SelectionBar', () => {
 		const wrapper = mount(SelectionBar, { props: { common: MIXED, selected: 2, readOnly: false, moveBlocked: 'Moving is running', deleteBlocked: 'Moving is running', seriesOffer: { selected: [], touched: [], inSeries: [], loose: [] } }, global: { stubs: { SeriesMenu: true } } })
 		const blocked = wrapper.findAll('button').filter((found) => found.attributes('title') === 'Moving is running')
 
-		expect(blocked.map((found) => [found.text(), found.attributes('disabled') !== undefined])).toEqual([['Remove RAWs…', true], ['Move…', true], ['Delete…', true]])
+		expect(blocked.map((found) => [found.text(), found.attributes('disabled') !== undefined])).toEqual([['Move…', true], ['Delete…', true], ['Remove RAWs…', true]])
 	})
 	// spec: MOVE-004.41
 	it('keeps Delete usable when only Move waits', () => {
@@ -50,7 +50,7 @@ describe('SelectionBar: Compare', () => {
 	const mountBar = (selected: number) => mount(SelectionBar, { props: { common: MIXED, selected, readOnly: false, seriesOffer: OFFER }, global: { stubs: { SeriesMenu: true } } })
 	const compare = (wrapper: ReturnType<typeof mountBar>) => wrapper.findAll('button').find((found) => found.text() === 'Compare')!
 
-	// spec: SERIES-010.13
+	// spec: SERIES-010.13, SERIES-010.22
 	it.each([0, 1, 3])('offers Compare only for exactly two selected, not for %i', (selected) => {
 		expect(compare(mountBar(selected)).attributes('disabled')).toBeDefined()
 	})
@@ -71,10 +71,10 @@ describe('SelectionBar: Remove RAWs', () => {
 	const button = (wrapper: ReturnType<typeof mountBar>) => wrapper.findAll('button').find((found) => found.text() === 'Remove RAWs…')
 
 	// spec: DELETE-003.16
-	it('sits after Download, emits removeRaws and is held while no selected RAW can go', async () => {
+	it('comes last, emits removeRaws and is held while no selected RAW can go', async () => {
 		const wrapper = mountBar({ rawRemovable: 1 })
 		const labels = wrapper.findAll('button').map((found) => found.text())
-		expect(labels.indexOf('Remove RAWs…')).toBe(labels.indexOf('Download') + 1)
+		expect(labels.indexOf('Remove RAWs…')).toBe(labels.length - 1)
 
 		await button(wrapper)!.trigger('click')
 		expect(wrapper.emitted('removeRaws')).toHaveLength(1)
@@ -118,5 +118,79 @@ describe('SelectionBar: Download', () => {
 	// spec: DOWNLOAD-001.15
 	it('shows the busy trigger while the download is prepared', () => {
 		expect(labels(mountBar({ downloadBusy: true }))).toContain('Preparing the download…')
+	})
+})
+
+describe('SelectionBar: the one row', () => {
+	const OFFER = { selected: [], touched: [], inSeries: [], loose: [] }
+	const NARROW_PX = 380
+	const MORE = { template: '<div class="more" />', props: ['overflow'] }
+
+	// spec: GRID-003.22
+	it('moves the rarest actions into More where the row is short, and keeps Pick, Reject and Delete', async () => {
+		Object.defineProperty(HTMLElement.prototype, 'clientWidth', { configurable: true, get: () => NARROW_PX })
+		try {
+			const wrapper = mount(SelectionBar, { props: { common: MIXED, selected: 2, readOnly: false, seriesOffer: OFFER }, global: { stubs: { SeriesMenu: true, SelectionMore: MORE } } })
+			await wrapper.vm.$nextTick()
+			const labels = wrapper.findAll('button').map((found) => found.text())
+
+			expect(labels).toContain('Delete…')
+			expect(labels).not.toContain('Remove RAWs…')
+			expect(wrapper.findComponent(MORE).props('overflow')).toContain('removeRaws')
+			expect(wrapper.findAll('.flag-buttons__button')).toHaveLength(3)
+		} finally {
+			Reflect.deleteProperty(HTMLElement.prototype, 'clientWidth')
+		}
+	})
+
+	// spec: GRID-003.22
+	it('plans again when the row is resized and stops watching when it goes', async () => {
+		let width = 4000
+		let resized = (): void => undefined
+		let disconnected = false
+		vi.stubGlobal('ResizeObserver', class {
+			constructor(callback: () => void) {
+				resized = callback
+			}
+
+			observe = (): void => undefined
+			disconnect = (): void => {
+				disconnected = true
+			}
+		})
+		Object.defineProperty(HTMLElement.prototype, 'clientWidth', { configurable: true, get: () => width })
+		try {
+			const wrapper = mount(SelectionBar, { props: { common: MIXED, selected: 2, readOnly: false, seriesOffer: OFFER }, global: { stubs: { SeriesMenu: true, SelectionMore: MORE } } })
+			expect(wrapper.findAll('button').map((found) => found.text())).toContain('Remove RAWs…')
+			width = NARROW_PX
+			resized()
+			await wrapper.vm.$nextTick()
+			expect(wrapper.findAll('button').map((found) => found.text())).not.toContain('Remove RAWs…')
+			wrapper.unmount()
+			expect(disconnected).toBe(true)
+		} finally {
+			Reflect.deleteProperty(HTMLElement.prototype, 'clientWidth')
+			vi.unstubAllGlobals()
+		}
+	})
+
+	// spec: GRID-003.22
+	it('passes what More runs and what the bar runs on to its owner', async () => {
+		const more = { template: '<div class="more" />', props: ['overflow'], emits: ['label', 'keepRaw', 'tag', 'download', 'move', 'removeRaws', 'series', 'compare'] }
+		const wrapper = mount(SelectionBar, { props: { common: MIXED, selected: 2, readOnly: false, seriesOffer: OFFER }, global: { stubs: { SeriesMenu: true, SelectionMore: more } } })
+		const menu = wrapper.findComponent(more)
+		menu.vm.$emit('label', 'red')
+		menu.vm.$emit('keepRaw')
+		for (const name of ['tag', 'download', 'move', 'removeRaws', 'compare']) {
+			menu.vm.$emit(name)
+		}
+		menu.vm.$emit('series', 'new')
+		await wrapper.findAll('button').find((found) => found.text() === 'Delete…')!.trigger('click')
+
+		expect(wrapper.emitted('decide')).toEqual([[{ kind: 'colourLabel', colourLabel: 'red' }], [{ kind: 'keepRaw' }]])
+		expect(wrapper.emitted('series')).toEqual([['new']])
+		for (const name of ['tag', 'download', 'move', 'removeRaws', 'compare', 'delete']) {
+			expect(wrapper.emitted(name), name).toHaveLength(1)
+		}
 	})
 })

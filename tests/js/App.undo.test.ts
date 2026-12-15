@@ -5,10 +5,10 @@ import type { AppWrapper } from './app-cull.ts'
 
 import { enableAutoUnmount, flushPromises } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import ActionBar from '../../src/components/ActionBar.vue'
 import GridToolbar from '../../src/components/GridToolbar.vue'
 import PhotoGrid from '../../src/components/PhotoGrid.vue'
 import PhotoLoupe from '../../src/components/PhotoLoupe.vue'
+import SelectionBar from '../../src/components/SelectionBar.vue'
 import UndoToast from '../../src/components/UndoToast.vue'
 import { decidedRows, mountApp, openCull, shownNames } from './app-cull.ts'
 import { fakeScheduler } from './fake-scheduler.ts'
@@ -89,7 +89,7 @@ describe('App: the undo toast', () => {
 		wrapper.findComponent(PhotoGrid).vm.$emit('update:selection', { ids: new Set([1, 4]), anchor: 4 })
 		await flushPromises()
 
-		wrapper.findComponent(ActionBar).vm.$emit('decide', { kind: 'flag', flag: 'picked' })
+		wrapper.findComponent(SelectionBar).vm.$emit('decide', { kind: 'flag', flag: 'picked' })
 		await flushPromises()
 
 		expect(toastText(wrapper)).toBe('Picked 2 photos·Undo')

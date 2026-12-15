@@ -51,6 +51,9 @@ candidate (hash distance of at most 6 of 64 bits) is a *Same image* group only i
 - the aspect ratio agrees within 1 % (a crop is another picture; a resize is not);
 - the capture time (EXIF `DateTimeOriginal`) is **equal to the second** and the camera model is
   the same, which a resize, re-encode or export keeps;
+- two frames of one burst can share that second: when both carry a sub-second
+  (`SubSecTimeOriginal`) the sub-seconds must agree, and two camera counters in the file names
+  (`DSCF0495`, `DSCF0496`) must agree too (DUPLICATES-002);
 - a candidate with **no capture time** on one side (a messenger copy) is kept only at a
   distance of at most 2, and the group is marked *Check this one*: it is never suggested in a
   batch.

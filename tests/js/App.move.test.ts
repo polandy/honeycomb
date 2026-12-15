@@ -8,12 +8,12 @@ import type { AppWrapper } from './app-cull.ts'
 
 import { enableAutoUnmount, flushPromises } from '@vue/test-utils'
 import { afterEach, describe, expect, it } from 'vitest'
-import ActionBar from '../../src/components/ActionBar.vue'
 import FilterBar from '../../src/components/FilterBar.vue'
 import GridToolbar from '../../src/components/GridToolbar.vue'
 import MoveDialogs from '../../src/components/MoveDialogs.vue'
 import PhotoGrid from '../../src/components/PhotoGrid.vue'
 import PhotoLoupe from '../../src/components/PhotoLoupe.vue'
+import SelectionBar from '../../src/components/SelectionBar.vue'
 import UndoToast from '../../src/components/UndoToast.vue'
 import { TrashBinOffError } from '../../src/api/index.ts'
 import { DEFAULT_FILTERS } from '../../src/logic/picture-filter.ts'
@@ -71,7 +71,7 @@ describe('App: opening the move dialog', () => {
 		toolbar.vm.$emit('update:selecting', true)
 		toolbar.vm.$emit('selectAll')
 		await flushPromises()
-		await wrapper.findComponent(ActionBar).findAll('button').find((each) => each.text() === 'Move…')!.trigger('click')
+		await wrapper.findComponent(SelectionBar).findAll('button').find((each) => each.text() === 'Move…')!.trigger('click')
 		expect(opened(wrapper)).toEqual(['IMG_2', 'IMG_9', 'IMG_10'])
 		flowOf(wrapper).close()
 		await flushPromises()

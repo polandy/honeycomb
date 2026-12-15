@@ -213,8 +213,8 @@ viewer.
   the head row naming the way in, and closing returns where it came from; *Compare* is disabled
   unless exactly two are selected
 - **And** the grid's ⋯ menu offers *Compare 2 photos* next to *Compare series* while exactly two
-  are selected (disabled otherwise), and on a phone *Compare* in the selection bar keeps its
-  visible text then (GRID-003.20)
+  are selected (disabled otherwise); in the selection bar *Compare* is the third from last and
+  moves into *More* when the row is short (GRID-003.22)
 
 ### SERIES-010.14 – Narrow and phone layout
 
@@ -273,15 +273,13 @@ viewer.
 - **Then** both photos go to the left face, the right one, the one below, and to the eyes of the
   first face; with no faces in either photo the buttons are disabled
 
-### SERIES-010.22 – *Compare* keeps its word on a phone while it can run
+### SERIES-010.22 – *Compare* is reachable while it can run
 
-- **Given** the selection bar at 480 px wide or less
+- **Given** the selection bar at any width (GRID-003.22)
 - **When** exactly two pictures are selected
-- **Then** *Compare* shows its word beside the icon, so it is findable, and the bar neither
-  overflows nor shrinks a control below 44 px
+- **Then** *Compare* is enabled, in the bar or, where the row is short, in the *More* menu
 - **When** one or three pictures are selected
-- **Then** *Compare* is disabled and shows its icon only, its hidden text still naming it
-  "Compare" for assistive technology; wider than 480 px the word always shows
+- **Then** *Compare* is disabled, its name still "Compare" for assistive technology
 
 ### SERIES-010.23 – One toolbar row
 
