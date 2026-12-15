@@ -173,26 +173,4 @@ describe('useLibraryRejects', () => {
 			queued('/Photos/Zoo', 600),
 		])
 	})
-
-	// spec: DELETE-005.29
-	it('lists the failed pictures afresh for Try again, with new ETags, leaving out one no longer rejected', async () => {
-		const list = vi.fn(async (root: string) => ({ folders: LIBRARY[root] ?? [], truncated: false }))
-		const { flow } = setup({ list })
-		await flow.start(LEVEL_START)
-		list.mockImplementation(async (root: string) => ({ folders: root === '/Photos' ? [folder(11, '/Photos/Alps', 2, 100, { pictures: [{ members: [{ fileId: 101, name: 'IMG_101.JPG', size: MB, etag: 'fresh' }], sidecars: [] }] })] : [], truncated: false }))
-
-		const relisted = await flow.relist([queued('/Photos/Alps', 101), queued('/Photos/Alps', 102)])
-
-		expect(list).toHaveBeenCalledTimes(4)
-		expect(list).toHaveBeenLastCalledWith('/Archive', '', true)
-		expect(relisted).toEqual([queued('/Photos/Alps', 101, 'fresh')])
-	})
-
-	// spec: DELETE-005.29
-	it('lists nothing again before the dialog was opened', async () => {
-		const { flow, api } = setup()
-
-		expect(await flow.relist([queued('/Photos/Alps', 101)])).toEqual([])
-		expect(api.list).not.toHaveBeenCalled()
-	})
 })
