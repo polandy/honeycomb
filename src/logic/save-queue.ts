@@ -62,6 +62,7 @@ export function saveQueue<Row, Key>(send: (rows: readonly Row[], keepalive: bool
 	let sent = 0
 	let waiting: Waiting<Row>[] = []
 	let failed: Failed<Row>[] = []
+	const flying = new Set<ReadonlyMap<Key, Row>>()
 
 	/** The rows sent and the distinct keys waiting. */
 	function pending(): number {
@@ -93,6 +94,9 @@ export function saveQueue<Row, Key>(send: (rows: readonly Row[], keepalive: bool
 	function dispatch(batch: readonly Waiting<Row>[], rows: ReadonlyMap<Key, Row>, requests: readonly (readonly Row[])[], keepalive: boolean) {
 		inFlight += 1
 		sent += rows.size
+		if (!keepalive) {
+			flying.add(rows)
+		}
 		void Promise.allSettled(requests.map((request) => sendWaiting(request, keepalive))).then((results) => {
 			const left = new Set<Key>()
 			const errors: unknown[] = []
@@ -117,6 +121,7 @@ export function saveQueue<Row, Key>(send: (rows: readonly Row[], keepalive: bool
 		function release() {
 			inFlight -= 1
 			sent -= rows.size
+			flying.delete(rows)
 			next()
 			onPending(pending())
 		}
@@ -139,6 +144,13 @@ export function saveQueue<Row, Key>(send: (rows: readonly Row[], keepalive: bool
 
 	/** Sends what waits at once, beside the save in flight, as `keepalive` requests a hiding page still sends; rows past the quota wait for the next save. */
 	function flushNow() {
+		const again = takeFlying()
+		flushWaiting()
+		sendAgain(again)
+	}
+
+	/** Sends what waits as `keepalive` requests. */
+	function flushWaiting() {
 		if (waiting.length === 0) {
 			return
 		}
@@ -163,6 +175,22 @@ export function saveQueue<Row, Key>(send: (rows: readonly Row[], keepalive: bool
 			waiting.push({ rows: leftover, answer: settle })
 		}
 		onPending(pending())
+	}
+
+	/** The rows of saves in flight with no newer row waiting, once; a leaving page cancels a plain request (XMP-008.20). */
+	function takeFlying(): Row[] {
+		const newer = new Set(waiting.flatMap((entry) => entry.rows.map(key)))
+		const again = new Map<Key, Row>()
+		flying.forEach((rows) => rows.forEach((row, rowKey) => newer.has(rowKey) || again.set(rowKey, row)))
+		flying.clear()
+		return [...again.values()]
+	}
+
+	/** Sends rows again as `keepalive` within the quota; whole states, so the repeat is harmless and the original save answers. */
+	function sendAgain(all: readonly Row[]) {
+		let bytes = 0
+		const fits = all.filter((row) => (bytes += encodedBytes(row)) <= KEEPALIVE_QUOTA)
+		void Promise.allSettled(packRequests(fits, encodedBytes, { items: KEEPALIVE_ROWS, bytes: KEEPALIVE_QUOTA }).map((request) => sendWaiting(request, true)))
 	}
 
 	/** One entry's result over both parts of a split flush: ok, or the first error with the entry's rows no part stored. */
