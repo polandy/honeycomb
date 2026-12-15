@@ -2,7 +2,7 @@
 # SPDX-FileCopyrightText: 2026 honeycomb contributors
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Checks docs/dev/specs/ and its index against the tests and TODO.md (docs/dev/specs/README.md, ADR 0015).
-# One awk pass per stage, about 1 s on the full tree (a bash loop with one grep per criterion took 112 s).
+# One awk pass per stage, 0.6 s on the full tree (the old bash loop with one grep per criterion took 36 s).
 set -uo pipefail
 
 SPECS=${SPECS_DIR:-docs/dev/specs}
