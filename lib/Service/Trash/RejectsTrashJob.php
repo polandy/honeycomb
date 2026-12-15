@@ -1,0 +1,266 @@
+<?php
+
+// SPDX-FileCopyrightText: 2026 honeycomb contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+declare(strict_types=1);
+
+namespace OCA\Honeycomb\Service\Trash;
+
+use OCA\Honeycomb\Domain\InvalidRequestException;
+use OCA\Honeycomb\Domain\Reason;
+use OCA\Honeycomb\Domain\Store\RejectsTrashRuns;
+use OCA\Honeycomb\Service\Safety\OriginalsGuard;
+use OCA\Honeycomb\Service\Safety\OriginalsProtectedException;
+use OCA\Honeycomb\Service\Support\UserJobLock;
+use OCP\App\IAppManager;
+use OCP\AppFramework\Utility\ITimeFactory;
+use OCP\IUser;
+use OCP\Security\ISecureRandom;
+use Psr\Log\LoggerInterface;
+
+/**
+ * Runs a confirmed delete of rejected pictures as a server job of the user: started by the page, run a chunk at a time by the page or the cron job, one worker at a time (DELETE-005.44–.48, ADR 0108).
+ * @psalm-import-type View from RejectsTrashRun
+ */
+final class RejectsTrashJob {
+	/** Pictures one trash call carries; the run is saved after each (ADR 0093's chunk limits). */
+	public const int CHUNK_PICTURES = 10;
+	/** Files one trash call carries at most. */
+	public const int CHUNK_FILES = 500;
+	/** How long a worker holds the run after its last saved chunk; a worker that died lets it go after this (DELETE-005.47). */
+	public const int LEASE_SECONDS = 300;
+
+	public function __construct(
+		private RejectsTrashRuns $store,
+		private TrashService $trash,
+		private UserJobLock $lock,
+		private ITimeFactory $time,
+		private ISecureRandom $random,
+		private IAppManager $appManager,
+		private OriginalsGuard $originals,
+		private LoggerInterface $logger,
+	) {
+	}
+
+	/**
+	 * Stores the confirmed pictures as the user's run, or adds them to the run that is on, and answers it in full; an ended run is replaced.
+	 * @param array<array-key, mixed> $pictures
+	 * @return array{run: View}
+	 * @throws InvalidRequestException for a malformed list; nothing is stored
+	 * @throws OriginalsProtectedException while the admin protects the originals
+	 * @throws TrashBinDisabledException when deleting would not be restorable
+	 */
+	public function start(IUser $user, array $pictures): array {
+		$parsed = RejectsTrashRunForm::pictures($pictures);
+		$this->originals->refuse();
+		if (!$this->appManager->isEnabledForUser('files_trashbin', $user)) {
+			throw new TrashBinDisabledException('The trash bin is disabled for the user');
+		}
+		return $this->locked($user->getUID(), function (string $userId) use ($parsed): array {
+			$run = $this->load($userId);
+			$run = $run === null || $run->ended() ? RejectsTrashRun::of('run-' . $this->random->generate(12, ISecureRandom::CHAR_ALPHANUMERIC), $parsed) : $run->joined($parsed);
+			$this->store->save($userId, $run->toArray());
+			return ['run' => $run->view(0, true)];
+		});
+	}
+
+	/**
+	 * The user's run as the page shows it from the cursor `$after`, null when there is none; read under the lock, so a half-written save is never seen.
+	 * @return array{run: ?View}
+	 */
+	public function status(IUser $user, int $after, bool $full): array {
+		return $this->locked($user->getUID(), fn (string $userId): array => ['run' => $this->load($userId)?->view($after, $full)]);
+	}
+
+	/**
+	 * Moves the run's next pictures for at most `$seconds`, a chunk at a time, saving after each, then answers it from `$after`; a run another worker holds is left alone (DELETE-005.45).
+	 * @return array{run: ?View}
+	 */
+	public function step(IUser $user, int $seconds, int $after = 0): array {
+		$userId = $user->getUID();
+		$token = $this->random->generate(16, ISecureRandom::CHAR_ALPHANUMERIC);
+		$deadline = $this->time->getTime() + $seconds;
+		$run = $this->claim($userId, $token);
+		try {
+			while ($run !== null && !$run->ended() && $run->heldBy($token)) {
+				$chunk = $run->pending(self::CHUNK_PICTURES, self::CHUNK_FILES);
+				[$answers, $reason] = $this->trashChunk($user, $chunk);
+				$run = $this->record($userId, $token, $chunk, $answers, $reason);
+				if ($answers === null || $this->time->getTime() >= $deadline) {
+					break;
+				}
+			}
+		} finally {
+			if ($run?->heldBy($token) === true) {
+				$this->release($userId, $token);
+			}
+		}
+		return $this->status($user, $after, false);
+	}
+
+	/**
+	 * Asks the run to stop after the chunk in flight; a run no worker holds ends at once (DELETE-005.12).
+	 * @return array{run: ?View}
+	 */
+	public function stop(IUser $user, int $after): array {
+		return $this->change($user, $after, fn (RejectsTrashRun $run): RejectsTrashRun => $run->stopping($this->time->getTime()));
+	}
+
+	/**
+	 * *Try again*: queues the failed pictures again with the files and ETags of the start (DELETE-005.29).
+	 * @return array{run: ?View}
+	 */
+	public function retry(IUser $user, int $after): array {
+		return $this->change($user, $after, static fn (RejectsTrashRun $run): RejectsTrashRun => $run->retried());
+	}
+
+	/**
+	 * Queues the confirmed files the trash bin would not keep again, to be deleted for good (DELETE-005.14).
+	 * @param array<array-key, mixed> $fileIds
+	 * @return array{run: ?View}
+	 * @throws InvalidRequestException for a malformed list
+	 * @throws OriginalsProtectedException while the admin protects the originals
+	 */
+	public function permanently(IUser $user, array $fileIds, int $after): array {
+		if (!array_is_list($fileIds) || $fileIds === [] || array_filter($fileIds, static fn (mixed $id): bool => !is_int($id)) !== []) {
+			throw InvalidRequestException::because(Reason::BadValue, 'fileIds must be a non-empty list of file ids');
+		}
+		$this->originals->refuse();
+		/** @var list<int> $fileIds */
+		return $this->change($user, $after, static fn (RejectsTrashRun $run): RejectsTrashRun => $run->permanently($fileIds));
+	}
+
+	/** Forgets the user's ended run, so its end leaves the strip on every device; a running run stays. */
+	public function dismiss(IUser $user): void {
+		$this->locked($user->getUID(), function (string $userId): void {
+			if ($this->load($userId)?->ended() !== false) {
+				$this->store->delete($userId);
+			}
+		});
+	}
+
+	/** Forgets the run of a user that no longer exists. */
+	public function forget(string $userId): void {
+		$this->store->delete($userId);
+	}
+
+	/**
+	 * The users whose run may still move pictures, for the cron job.
+	 * @return list<string>
+	 */
+	public function users(): array {
+		return $this->store->users();
+	}
+
+	/**
+	 * Applies `$change` to the user's run under the lock and answers it from `$after`.
+	 * @param callable(RejectsTrashRun): RejectsTrashRun $change
+	 * @return array{run: ?View}
+	 */
+	private function change(IUser $user, int $after, callable $change): array {
+		return $this->locked($user->getUID(), function (string $userId) use ($change, $after): array {
+			$run = $this->load($userId);
+			if ($run !== null) {
+				$run = $change($run);
+				$this->store->save($userId, $run->toArray());
+			}
+			return ['run' => $run?->view($after, false)];
+		});
+	}
+
+	/** The run, now held by `$token`, or null when there is none, it ended or another worker holds it. */
+	private function claim(string $userId, string $token): ?RejectsTrashRun {
+		return $this->locked($userId, function (string $userId) use ($token): ?RejectsTrashRun {
+			$run = $this->load($userId);
+			$now = $this->time->getTime();
+			if ($run === null || $run->ended() || $run->heldByOther($token, $now)) {
+				return null;
+			}
+			$run = $run->stop ? $run->ending(RejectsTrashRun::STOPPED) : $run->leased(['token' => $token, 'until' => $now + self::LEASE_SECONDS]);
+			$this->store->save($userId, $run->toArray());
+			return $run;
+		});
+	}
+
+	/**
+	 * The answers of the chunk with `expect: rejected` and the end when the server cannot go on; null answers when the trash call threw.
+	 * @param array<int, list<array{fileId: int, etag: string, permanent?: true}>> $chunk
+	 * @return array{?array<int, list<array{fileId: int, result: TrashResult}>>, ?string}
+	 */
+	private function trashChunk(IUser $user, array $chunk): array {
+		if ($chunk === []) {
+			return [[], null];
+		}
+		try {
+			$answers = $this->trash->trash($user, array_values($chunk), TrashExpectation::Rejected->value);
+			return [array_combine(array_keys($chunk), $answers), null];
+		} catch (OriginalsProtectedException) {
+			return [[], 'protected'];
+		} catch (TrashBinDisabledException) {
+			return [[], 'trashBinDisabled'];
+		} catch (\Throwable $e) {
+			$this->logger->error('A chunk of the delete-rejected run failed; it is sent again', ['user' => $user->getUID(), 'exception' => $e]);
+			return [null, null];
+		}
+	}
+
+	/**
+	 * Saves the chunk's answers and renews the lease, ends the run with `$reason`, or counts a thrown call; a run another worker took meanwhile stays as it is.
+	 * @param array<int, list<array{fileId: int, etag: string, permanent?: true}>> $chunk
+	 * @param ?array<int, list<array{fileId: int, result: TrashResult}>> $answers
+	 */
+	private function record(string $userId, string $token, array $chunk, ?array $answers, ?string $reason): ?RejectsTrashRun {
+		return $this->locked($userId, function (string $userId) use ($token, $chunk, $answers, $reason): ?RejectsTrashRun {
+			$run = $this->load($userId);
+			if ($run === null || !$run->heldBy($token)) {
+				return $run;
+			}
+			$run = match (true) {
+				$reason !== null => $run->ending(RejectsTrashRun::FAILED, $reason),
+				$answers === null => $run->threw($chunk),
+				default => $run->answered($answers),
+			};
+			if (!$run->ended()) {
+				$run = $run->leased(['token' => $token, 'until' => $this->time->getTime() + self::LEASE_SECONDS]);
+			}
+			$this->store->save($userId, $run->toArray());
+			return $run;
+		});
+	}
+
+	/** Lets go of the run `$token` holds, so the next worker need not wait for the lease. */
+	private function release(string $userId, string $token): void {
+		$this->locked($userId, function (string $userId) use ($token): void {
+			$run = $this->load($userId);
+			if ($run !== null && $run->heldBy($token)) {
+				$this->store->save($userId, $run->leased(null)->toArray());
+			}
+		});
+	}
+
+	/** The user's stored run; one that cannot be read is logged and forgotten. Called only under the lock, so an unreadable file is not a save in flight. */
+	private function load(string $userId): ?RejectsTrashRun {
+		$stored = $this->store->load($userId);
+		if ($stored === null) {
+			return null;
+		}
+		try {
+			return RejectsTrashRun::fromArray($stored);
+		} catch (\UnexpectedValueException $e) {
+			$this->logger->error('Forgot a delete-rejected run that could not be read', ['user' => $userId, 'exception' => $e]);
+			$this->store->delete($userId);
+			return null;
+		}
+	}
+
+	/**
+	 * Runs `$action` for the user while no other read and write of their run runs.
+	 * @template T
+	 * @param callable(string): T $action
+	 * @return T
+	 */
+	private function locked(string $userId, callable $action): mixed {
+		return $this->lock->run('honeycomb/rejects-trash-run/' . $userId, fn (): mixed => $action($userId));
+	}
+}

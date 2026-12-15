@@ -8,7 +8,7 @@ import { originalsProtectedText } from '../shared/originals-protected.ts'
 import { failureReason } from './trash-text.ts'
 
 /** Where a background delete run is, as the strip and the panel show it (DELETE-005 Background run states). */
-export type DeletePhase = 'checking' | 'running' | 'waiting' | 'asking' | 'stopping' | 'done' | 'partial' | 'stopped' | 'failed' | 'restoring' | 'restored' | 'paused'
+export type DeletePhase = 'checking' | 'running' | 'asking' | 'stopping' | 'done' | 'partial' | 'stopped' | 'failed' | 'restoring' | 'restored'
 
 /** What the strip's lines need beyond the counts. */
 export interface StripFacts {
@@ -17,7 +17,6 @@ export interface StripFacts {
 	readonly protectedEnd: boolean
 	readonly restoreDone: number
 	readonly restored: number
-	readonly originalsProtected: boolean
 }
 
 const SECOND_MS = 1000
@@ -71,8 +70,6 @@ export function stripLines(phase: DeletePhase, progress: QueueProgress, facts: S
 			return [t('honeycomb', 'Checking the photos…'), rejectedInText(progress.total, progress.folders.length)]
 		case 'running':
 			return [t('honeycomb', 'Moving to trash · {done} of {total}', { done, total }), `${folderName(facts.folder)} · ${facts.timeLeft}`]
-		case 'waiting':
-			return [t('honeycomb', 'Waiting: the server asks for a pause'), t('honeycomb', '{done} of {total} answered', { done, total })]
 		case 'asking':
 			return [t('honeycomb', 'A decision waits'), t('honeycomb', 'Some files cannot go to the trash bin')]
 		case 'stopping':
@@ -89,8 +86,6 @@ export function stripLines(phase: DeletePhase, progress: QueueProgress, facts: S
 			return [t('honeycomb', 'Restoring · {done} of {total}', { done: formatNumber(facts.restoreDone), total: formatNumber(progress.moved) }), t('honeycomb', 'From the Nextcloud trash bin')]
 		case 'restored':
 			return [restoredPhotosText(facts.restored), rejectedAgainText(facts.restored)]
-		case 'paused':
-			return [n('honeycomb', 'Delete paused: {count} photo not moved yet', 'Delete paused: {count} photos not moved yet', progress.total - progress.done, { count: formatNumber(progress.total - progress.done) }), facts.originalsProtected ? originalsProtectedText() : t('honeycomb', 'Tap to resume or cancel')]
 	}
 }
 
@@ -119,8 +114,6 @@ export function panelTitle(phase: DeletePhase): string {
 			return t('honeycomb', 'Restoring from the trash bin')
 		case 'restored':
 			return t('honeycomb', 'Restored')
-		case 'paused':
-			return t('honeycomb', 'Delete paused')
 		default:
 			return t('honeycomb', 'Moving to trash')
 	}
@@ -146,15 +139,14 @@ export function partialNote(failed: number): string {
 	return n('honeycomb', '{count} photo could not be moved; it stays rejected in its folder. What moved stays in the trash bin.', '{count} photos could not be moved; they stay rejected in their folder. What moved stays in the trash bin.', failed, { count: formatNumber(failed) })
 }
 
-/** The note under a running panel, with whether a reload can resume it (DELETE-005.24, .39). */
-export function runningNote(resumable: boolean): string {
-	const reload = resumable ? t('honeycomb', 'Reloading the page pauses the run; honeycomb offers to resume it.') : t('honeycomb', 'This run cannot resume after a reload.')
-	return `${t('honeycomb', 'You can keep culling. Stop ends the run after the requests on their way; what moved stays in the trash bin.')} ${reload}`
+/** The note under a running panel: the run goes on on the server (DELETE-005.24, .45). */
+export function runningNote(): string {
+	return t('honeycomb', 'You can keep culling, leave honeycomb or close the browser: the server goes on until every photo is answered. Stop ends the run after the photos in progress; what moved stays in the trash bin.')
 }
 
-/** The note of a paused delete: the photos wait, or the admin's switch that forbids resuming (DELETE-005.33, .35). */
-export function pausedNote(originalsProtected: boolean): string {
-	return originalsProtected ? originalsProtectedText() : t('honeycomb', 'The photos stay rejected in their folders until you resume.')
+/** The note while the server cannot be reached; the run goes on there (DELETE-005.46). */
+export function unreachableNote(): string {
+	return t('honeycomb', 'Cannot reach the server. The run goes on there; honeycomb asks again.')
 }
 
 /** "2 photos stayed in place: …", the photos changed or rescued since the listing, or empty (DELETE-005.13). */
@@ -188,11 +180,6 @@ export function restoredAnnouncement(photos: number): string {
 /** "Could not restore the photos; they are still in the Nextcloud trash bin." */
 export function restoreFailedText(): string {
 	return t('honeycomb', 'Could not restore the photos; they are still in the Nextcloud trash bin.')
-}
-
-/** "Could not list the photos again; try again." */
-export function relistFailedText(): string {
-	return t('honeycomb', 'Could not list the failed photos again; try again.')
 }
 
 /** "Restore 10", the button that brings back what the run moved (DELETE-005.15). */

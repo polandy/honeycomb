@@ -1,13 +1,9 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { PictureId } from './picture-id.ts'
-import type { ChunkLimits } from './request-chunks.ts'
 import type { TrashFailure, TrashRequestFile, TrashResponseFile } from './trash-report.ts'
 
-import { isUnkeptFailure, MOVED_RESULTS, serverFailure, SIBLING_SKIPPED, STAYED_RESULTS, TRASH_STOPS } from './trash-report.ts'
-
-/** Trash requests start at 1 picture and double up to 10 and 500 files, one in flight: the trash bin locks per user (ADR 0093). */
-export const DELETE_QUEUE_LIMITS: ChunkLimits = { first: 1, pictures: 10, files: 500, inFlight: 1 }
+import { isUnkeptFailure, MOVED_RESULTS, serverFailure, SIBLING_SKIPPED, STAYED_RESULTS } from './trash-report.ts'
 
 /** One picture of a delete run: its folder, every file with its ETag, and its size. */
 export interface QueuedPicture {
@@ -17,8 +13,8 @@ export interface QueuedPicture {
 	readonly bytes: number
 }
 
-/** Where a picture is: waiting, in the request in flight, or answered. */
-export const PICTURE_STATE = { queued: 'queued', sent: 'sent', moved: 'moved', skipped: 'skipped', unkept: 'unkept', failed: 'failed' } as const
+/** Where a picture is: waiting on the server, or answered. */
+export const PICTURE_STATE = { queued: 'queued', moved: 'moved', skipped: 'skipped', unkept: 'unkept', failed: 'failed' } as const
 
 /** One of the states of `PICTURE_STATE`. */
 export type PictureState = (typeof PICTURE_STATE)[keyof typeof PICTURE_STATE]
@@ -37,11 +33,10 @@ export interface QueueEntry {
 	readonly unkept: readonly PictureId[]
 }
 
-/** Every delete run of the tab as one queue: its pictures in order, the requests sent since it (re)started, Stop, and the time its answers took. */
+/** The tab's mirror of the server's delete run (ADR 0108): its pictures in order, Stop, and the time its answers took. */
 export interface DeleteQueue {
 	readonly runId: string
 	readonly entries: readonly QueueEntry[]
-	readonly sentChunks: number
 	readonly stopping: boolean
 	readonly answeredMs: number
 	readonly answeredPictures: number
@@ -77,122 +72,61 @@ export interface QueueProgress {
 }
 
 /** The states a picture is not sent again from, whatever a later delete lists. */
-const HELD: ReadonlySet<PictureState> = new Set([PICTURE_STATE.queued, PICTURE_STATE.sent, PICTURE_STATE.moved])
-const UNANSWERED: ReadonlySet<PictureState> = new Set([PICTURE_STATE.queued, PICTURE_STATE.sent])
+const UNANSWERED: ReadonlySet<PictureState> = new Set([PICTURE_STATE.queued])
+/** A file gone before the run reached it: skipped and counted, never re-resolved (DELETE-005.13). */
+const GONE = 'notFound'
 
-/** A queue of the pictures, none sent yet. */
-export function createQueue(runId: string, pictures: readonly QueuedPicture[]): DeleteQueue {
-	return appendPictures({ runId, entries: [], sentChunks: 0, stopping: false, answeredMs: 0, answeredPictures: 0 }, pictures)
+/** One answer of the server's run: a picture and the result of each of its files. */
+export interface RunAnswer {
+	readonly id: PictureId
+	readonly files: readonly TrashResponseFile[]
 }
 
-/** The queue with a further delete's pictures; one queued, sent or moved is not added twice, a skipped or failed one is queued again with its fresh files, and Stop is lifted. */
-export function appendPictures(queue: DeleteQueue, pictures: readonly QueuedPicture[]): DeleteQueue {
-	const held = new Set(queue.entries.filter(({ state }) => HELD.has(state)).flatMap(({ picture }) => fileIds(picture)))
-	const fresh = pictures.filter((picture) => {
-		const ids = fileIds(picture)
-		if (ids.some((id) => held.has(id))) {
-			return false
-		}
-		ids.forEach((id) => held.add(id))
-		return true
-	})
-	const replaced = new Set(fresh.flatMap(fileIds))
+/** The server's delete run as its endpoints answer it: state, counts, the answers after the cursor and, in full, the pictures and those still queued (DELETE-005.46). */
+export interface ServerRun {
+	readonly id: string
+	readonly state: 'running' | 'stopping' | 'done' | 'stopped' | 'failed'
+	readonly total: number
+	readonly answered: number
+	readonly reason: string | null
+	readonly answers: readonly RunAnswer[]
+	readonly pictures?: readonly QueuedPicture[]
+	readonly queued?: readonly PictureId[]
+}
+
+/** The tab's queue of a run answered in full: every picture, its answer, and those still queued waiting again. */
+export function queueOfRun(run: ServerRun): DeleteQueue {
+	const empty: DeleteQueue = { runId: run.id, entries: (run.pictures ?? []).map(queued), stopping: run.state === 'stopping', answeredMs: 0, answeredPictures: 0 }
+	const waiting = new Set(run.queued ?? [])
+	const answered = applyAnswers(empty, run.answers, 0)
+	return { ...answered, entries: answered.entries.map((entry) => (waiting.has(entry.picture.id) ? queued(entry.picture) : entry)), answeredPictures: 0 }
+}
+
+/** The queue with the server's answers, the latest per picture winning, and the time they took for the time left. */
+export function applyAnswers(queue: DeleteQueue, answers: readonly RunAnswer[], elapsedMs: number): DeleteQueue {
+	if (answers.length === 0) {
+		return queue
+	}
+	const byId = new Map(answers.map(({ id, files }) => [id, files]))
 	return {
 		...queue,
-		stopping: false,
-		entries: [...queue.entries.filter(({ picture }) => !fileIds(picture).some((id) => replaced.has(id))), ...fresh.map(queued)],
+		entries: queue.entries.map((entry) => {
+			const files = byId.get(entry.picture.id)
+			return files === undefined ? entry : answered(entry, files)
+		}),
+		answeredMs: queue.answeredMs + elapsedMs,
+		answeredPictures: queue.answeredPictures + answers.length,
 	}
 }
 
-/** The queue without the queued pictures holding any of the files (Keep); a picture in flight stays with the server's check. */
-export function keepPictures(queue: DeleteQueue, kept: readonly PictureId[]): DeleteQueue {
-	const ids = new Set(kept)
-	return { ...queue, entries: queue.entries.filter(({ picture, state }) => state !== PICTURE_STATE.queued || !fileIds(picture).some((id) => ids.has(id))) }
-}
-
-/** The queue asked to send no further request. */
+/** The queue asked to stop after the chunk on the server. */
 export function stopQueue(queue: DeleteQueue): DeleteQueue {
 	return { ...queue, stopping: true }
 }
 
-/** The pictures of the next request within the limits; none while one is in flight, once stopping or when nothing is queued. */
-export function nextChunk(queue: DeleteQueue, limits: ChunkLimits = DELETE_QUEUE_LIMITS): QueuedPicture[] {
-	if (queue.stopping || queue.entries.some(({ state }) => state === PICTURE_STATE.sent)) {
-		return []
-	}
-	const most = Math.min(limits.pictures, (limits.first ?? limits.pictures) * 2 ** queue.sentChunks)
-	const chunk: QueuedPicture[] = []
-	let files = 0
-	for (const { picture } of queue.entries.filter(({ state }) => state === PICTURE_STATE.queued)) {
-		if (chunk.length > 0 && (chunk.length >= most || files + picture.files.length > limits.files)) {
-			break
-		}
-		chunk.push(picture)
-		files += picture.files.length
-	}
-	return chunk
-}
-
-/** The queue with the pictures in the request in flight. */
-export function markSent(queue: DeleteQueue, ids: readonly PictureId[]): DeleteQueue {
-	return { ...update(queue, ids, PICTURE_STATE.queued, (entry) => ({ ...entry, state: PICTURE_STATE.sent })), sentChunks: queue.sentChunks + 1 }
-}
-
-/** The queue with the answer of the request in flight: each picture moved, skipped, unkept or failed with its reason. */
-export function answerChunk(queue: DeleteQueue, ids: readonly PictureId[], answer: readonly (readonly TrashResponseFile[])[], elapsedMs: number): DeleteQueue {
-	const results = new Map(answer.flat().map(({ fileId, result }) => [fileId, result]))
-	return {
-		...update(queue, ids, PICTURE_STATE.sent, (entry) => answered(entry, entry.picture.files.map(({ fileId }) => ({ fileId, result: results.get(fileId) ?? TRASH_STOPS.failed })))),
-		answeredMs: queue.answeredMs + elapsedMs,
-		answeredPictures: queue.answeredPictures + ids.length,
-	}
-}
-
-/** The queue with the request in flight taken back unanswered, to be sent again after a wait. */
-export function requeueChunk(queue: DeleteQueue, ids: readonly PictureId[]): DeleteQueue {
-	return update(queue, ids, PICTURE_STATE.sent, (entry) => ({ ...entry, state: PICTURE_STATE.queued }))
-}
-
-/** The queue with the request in flight failed for `reason`. */
-export function failChunk(queue: DeleteQueue, ids: readonly PictureId[], reason: TrashFailure): DeleteQueue {
-	return update(queue, ids, PICTURE_STATE.sent, (entry) => ({ ...entry, state: PICTURE_STATE.failed, reason }))
-}
-
-/** The queue with every queued picture failed for `reason`, after the run ended early. */
+/** The queue with every queued picture failed for `reason`, after the server ended the run early. */
 export function endRest(queue: DeleteQueue, reason: TrashFailure): DeleteQueue {
 	return { ...queue, entries: queue.entries.map((entry) => (entry.state === PICTURE_STATE.queued ? { ...entry, state: PICTURE_STATE.failed, reason } : entry)) }
-}
-
-/** The queue with the unkept pictures holding any of the files queued again, only their unkept files, each marked permanent (ADR 0036). */
-export function deletePermanently(queue: DeleteQueue, confirmed: readonly PictureId[]): DeleteQueue {
-	const ids = new Set(confirmed)
-	return {
-		...queue,
-		entries: queue.entries.map((entry) => {
-			if (entry.state !== PICTURE_STATE.unkept || !entry.unkept.some((id) => ids.has(id))) {
-				return entry
-			}
-			const files = entry.picture.files.filter(({ fileId }) => entry.unkept.includes(fileId)).map((file): TrashRequestFile => ({ ...file, permanent: true }))
-			return queued({ ...entry.picture, files })
-		}),
-	}
-}
-
-/** The failed pictures, to be listed afresh for Try again. */
-export function failedPictures(queue: DeleteQueue): QueuedPicture[] {
-	return queue.entries.filter(({ state }) => state === PICTURE_STATE.failed).map(({ picture }) => picture)
-}
-
-/** The queue for Try again: the failed pictures queued with their fresh listing, a failed one no longer listed skipped, from 1 picture again. */
-export function retryFailed(queue: DeleteQueue, relisted: readonly QueuedPicture[]): DeleteQueue {
-	const listed = new Set(relisted.flatMap(fileIds))
-	const entries = queue.entries.map((entry) => (entry.state === PICTURE_STATE.failed && !fileIds(entry.picture).some((id) => listed.has(id)) ? { ...entry, state: PICTURE_STATE.skipped } : entry))
-	return { ...appendPictures({ ...queue, entries }, relisted), sentChunks: 0 }
-}
-
-/** Whether the run still has a request in flight or one to send. */
-export function isQueueRunning(queue: DeleteQueue): boolean {
-	return queue.entries.some(({ state }) => state === PICTURE_STATE.sent) || nextChunk(queue).length > 0
 }
 
 /** How a run that is no longer running ended: stopped with pictures left, partial or failed with failures, else done. */
@@ -233,18 +167,7 @@ function queued(picture: QueuedPicture): QueueEntry {
 	return { picture, state: PICTURE_STATE.queued, reason: null, unkept: [] }
 }
 
-/** The ids of a picture's files. */
-function fileIds(picture: QueuedPicture): PictureId[] {
-	return picture.files.map(({ fileId }) => fileId)
-}
-
-/** The queue with `change` applied to the entries of the ids in state `from`. */
-function update(queue: DeleteQueue, ids: readonly PictureId[], from: PictureState, change: (entry: QueueEntry) => QueueEntry): DeleteQueue {
-	const chosen = new Set(ids)
-	return { ...queue, entries: queue.entries.map((entry) => (entry.state === from && chosen.has(entry.picture.id) ? change(entry) : entry)) }
-}
-
-/** A sent picture after its files' results: skipped if one stayed, unkept if the trash bin would not keep one, moved if all left, else failed with the first real reason. */
+/** A picture after its files' results: skipped if one stayed or all vanished, unkept if the trash bin would not keep one, moved if all left, else failed with the first real reason. */
 function answered(entry: QueueEntry, files: readonly TrashResponseFile[]): QueueEntry {
 	const stayed = files.find(({ result }) => STAYED_RESULTS.has(result))
 	if (stayed !== undefined) {
@@ -255,8 +178,11 @@ function answered(entry: QueueEntry, files: readonly TrashResponseFile[]): Queue
 		return { ...entry, state: PICTURE_STATE.unkept, reason: serverFailure(unkept[0]!.result), unkept: unkept.map(({ fileId }) => fileId) }
 	}
 	const left = files.filter(({ result }) => !MOVED_RESULTS.has(result))
-	if (left.length === 0) {
+	if (left.length === 0 || (left.length < files.length && left.every(({ result }) => result === GONE))) {
 		return { ...entry, state: PICTURE_STATE.moved }
+	}
+	if (left.every(({ result }) => result === GONE)) {
+		return { ...entry, state: PICTURE_STATE.skipped, reason: GONE }
 	}
 	const cause = left.find(({ result }) => result !== SIBLING_SKIPPED) ?? left[0]!
 	return { ...entry, state: PICTURE_STATE.failed, reason: serverFailure(cause.result) }

@@ -16,7 +16,8 @@ import type { LibraryRejectsApi } from '../trash/library-rejects-flow.ts'
 import type { DeleteJobApi } from './app-delete-job.ts'
 
 import { immichCopy, immichCopyCheck, immichCopyFacts, immichRemove } from '../api/immich-copy.ts'
-import { listEntries as apiListEntries, listFolders as apiListFolders, checkLibraryRoot, immichAlbumDone, immichAlbums, immichAlbumsDoneTally, immichAlbumSummary, immichAssets, immichCounts, immichImageUrl, immichLibrarySummary, immichReopenAlbum, immichStatus, immichWrite, immichWriteCandidates, immichWriteCheck, listImmichConnections, listLibraryFolders, listRejects, loadPositions, markFolderDone, markFoldersDone, reopenFolder, reopenFolders, restorePictures, saveImmichDecisions, saveImmichPosition, savePosition, scanLibrary, trashPictures } from '../api/index.ts'
+import { listEntries as apiListEntries, listFolders as apiListFolders, checkLibraryRoot, immichAlbumDone, immichAlbums, immichAlbumsDoneTally, immichAlbumSummary, immichAssets, immichCounts, immichImageUrl, immichLibrarySummary, immichReopenAlbum, immichStatus, immichWrite, immichWriteCandidates, immichWriteCheck, listImmichConnections, listLibraryFolders, listRejects, loadPositions, markFolderDone, markFoldersDone, reopenFolder, reopenFolders, restorePictures, saveImmichDecisions, saveImmichPosition, savePosition, scanLibrary } from '../api/index.ts'
+import { rejectsRunApi } from '../api/rejects-run.ts'
 import { saveFlags } from '../cull/flags-api.ts'
 import { browserLocation } from '../shared/browser-location.ts'
 
@@ -51,7 +52,7 @@ export const SOURCE_SEAMS = {
 	listEntries: apiListEntries,
 	positions: () => ({ loadPositions, savePosition }),
 	library: () => ({ listLibraryFolders, checkLibraryRoot, scanLibrary, markFolderDone, reopenFolder, markFoldersDone, reopenFolders }),
-	rejects: (): LibraryRejectsApi & DeleteJobApi => ({ list: (root, folder, subfolders) => listRejects(root, folder, subfolders), trash: (chunk, expect) => trashPictures(chunk, expect), restore: (pictures) => restorePictures(pictures), saveFlags: (items) => saveFlags(items) }),
+	rejects: (): LibraryRejectsApi & DeleteJobApi => ({ list: (root, folder, subfolders) => listRejects(root, folder, subfolders), run: rejectsRunApi, restore: (pictures) => restorePictures(pictures), saveFlags: (items) => saveFlags(items) }),
 	location: () => browserLocation,
 	immich: () => ({ listConnections: listImmichConnections, status: immichStatus }),
 	immichCull: () => ({ assets: immichAssets, counts: immichCounts, saveDecisions: saveImmichDecisions, imageUrl: immichImageUrl }),

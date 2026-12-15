@@ -34,6 +34,7 @@
 		<job>OCA\Honeycomb\BackgroundJob\QueueHashRuns</job>
 		<job>OCA\Honeycomb\BackgroundJob\PruneStatistics</job>
 		<job>OCA\Honeycomb\BackgroundJob\TrashOrphanedSidecars</job>
+		<job>OCA\Honeycomb\BackgroundJob\TrashRejectedPictures</job>
 	</background-jobs>
 	<repair-steps>
 		<pre-migration>
