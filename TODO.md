@@ -33,6 +33,7 @@ Add items with `/todo`.
 
 ## Later
 
+- [ ] Delete runs on cron (ADR 0108): `TrashRejectedPictures` walks the users in the same order with one shared time budget, so one user's long run keeps the later users waiting; rotate the start or share the budget per user (DELETE-005.44) (2026-12-15)
 - [ ] Orphaned-sidecar re-check (XMP-009.24, ADR 0099): read the folder's child names and MIME types with one file cache query instead of `getDirectoryListing()` per sidecar (9.9 ms of 59.6 ms a sidecar at 1,500 files a folder, linear in its size), still fresh for every sidecar (2026-12-12)
 
 - [ ] Once PR #707 is merged, state the owner-confirmed delete-rejected decisions as spec text in DELETE-005 and ADR 0091: the restore goes through Nextcloud's `ITrashManager`; *shared* means folders the user shares out to others; under `protect_originals` the listing and the restore both answer 403 (link ADR 0079, 0090, 0091); the result says *Close*, not *Done* (ADR 0091 still says *Done*) (2026-12-08)
