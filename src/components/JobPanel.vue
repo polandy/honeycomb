@@ -40,10 +40,6 @@ function actionLabel(action: Exclude<DeleteJobAction, 'retry'>): string {
 			return props.job.restoreLabel.value
 		case 'close':
 			return t('honeycomb', 'Close')
-		case 'resume':
-			return t('honeycomb', 'Resume')
-		case 'cancel':
-			return t('honeycomb', 'Cancel delete')
 	}
 }
 
@@ -59,19 +55,14 @@ function act(action: Exclude<DeleteJobAction, 'retry'>) {
 		case 'restore':
 			fireAndLog(props.job.restore(), 'Could not restore the rejected photos')
 			return
-		case 'resume':
-			fireAndLog(props.job.resume(), 'Could not resume the delete')
-			return
 		case 'close':
-		case 'cancel':
 			props.job.close()
 	}
 }
 
-/** *Resume* leads, else the last action unless it is *Hide* or *Cancel delete*. */
+/** The last action leads unless it is *Hide*. */
 function primary(index: number) {
-	const action = props.job.actions.value[index]
-	return action === 'resume' || (index === props.job.actions.value.length - 1 && action !== 'hide' && action !== 'cancel')
+	return index === props.job.actions.value.length - 1 && props.job.actions.value[index] !== 'hide'
 }
 </script>
 
@@ -86,7 +77,8 @@ function primary(index: number) {
 		@keydown.esc="props.job.collapse()">
 		<header class="job-panel__head">
 			<h2>{{ panel.title }}</h2>
-			<NcButton class="job-panel__collapse"
+			<NcButton
+				class="job-panel__collapse"
 				variant="tertiary"
 				:aria-label="t('honeycomb', 'Collapse')"
 				@click="props.job.collapse()">
@@ -117,11 +109,13 @@ function primary(index: number) {
 				<AppIcon name="warn" />
 				<span>{{ problem }}</span>
 			</p>
-			<div v-if="!restoring"
+			<div
+				v-if="!restoring"
 				role="list"
 				:aria-label="t('honeycomb', 'Folders')"
 				class="job-panel__folders">
-				<div v-for="row in panel.folders"
+				<div
+					v-for="row in panel.folders"
 					:key="row.name"
 					role="listitem"
 					class="job-panel__folder"

@@ -13,11 +13,10 @@ use OCA\Honeycomb\Domain\Reason;
 use OCA\Honeycomb\Domain\Store\OrphanedTrashJobs;
 use OCA\Honeycomb\Service\Safety\OriginalsGuard;
 use OCA\Honeycomb\Service\Safety\OriginalsProtectedException;
-use OCA\Honeycomb\Service\Support\LockWait;
+use OCA\Honeycomb\Service\Support\UserJobLock;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\IUser;
-use OCP\Lock\ILockingProvider;
 use OCP\Security\ISecureRandom;
 use Psr\Log\LoggerInterface;
 
@@ -32,14 +31,11 @@ final class OrphanedSidecarJob {
 	public const int MOST = 50_000;
 	/** How long a worker holds the job after its last saved chunk; a worker that died lets it go after this (XMP-009.27). */
 	public const int LEASE_SECONDS = 300;
-	/** How long a short read and write of the job waits for another one. */
-	private const int LOCK_WAIT_SECONDS = 10;
 
 	public function __construct(
 		private OrphanedTrashJobs $store,
 		private OrphanedSidecarTrash $trash,
-		private ILockingProvider $locks,
-		private LockWait $lockWait,
+		private UserJobLock $lock,
 		private ITimeFactory $time,
 		private ISecureRandom $random,
 		private IAppManager $appManager,
@@ -224,13 +220,7 @@ final class OrphanedSidecarJob {
 	 * @return T
 	 */
 	private function locked(string $userId, callable $action): mixed {
-		$key = 'honeycomb/orphaned-trash-job/' . $userId;
-		$this->lockWait->run(self::LOCK_WAIT_SECONDS, fn () => $this->locks->acquireLock($key, ILockingProvider::LOCK_EXCLUSIVE));
-		try {
-			return $action($userId);
-		} finally {
-			$this->locks->releaseLock($key, ILockingProvider::LOCK_EXCLUSIVE);
-		}
+		return $this->lock->run('honeycomb/orphaned-trash-job/' . $userId, fn (): mixed => $action($userId));
 	}
 
 	/**
