@@ -70,4 +70,16 @@ final class TrashRejectedPicturesTest extends TestCase {
 
 		$this->assertSame([], $this->trashed);
 	}
+
+	// spec: DELETE-005.48
+	public function testEveryUserGetsAnEqualShareOfWhatIsLeft(): void {
+		$this->assertSame(80, TrashRejectedPictures::sliceSeconds(240, 3));
+		$this->assertSame(120, TrashRejectedPictures::sliceSeconds(240, 2));
+		$this->assertSame(240, TrashRejectedPictures::sliceSeconds(240, 1));
+	}
+
+	// spec: DELETE-005.48
+	public function testAShareIsNeverBelowOneSecond(): void {
+		$this->assertSame(1, TrashRejectedPictures::sliceSeconds(2, 5));
+	}
 }
