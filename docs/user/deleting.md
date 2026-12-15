@@ -74,7 +74,9 @@ a folder offers **Delete 96 rejected…** for that folder. Both open the same di
    cron only while someone uses Nextcloud). **Stop** ends the run after the photos in progress;
    what moved stays in the trash bin. A photo you rescue meanwhile stays where it is.
 5. The result names what moved, the photos that stayed because someone changed them meanwhile, and
-   the files that could not move, with the reason. **Restore N** brings the moved photos back
+   the files that could not move, with the reason; each reason has its own words, and a delete the
+   server did not take says so for the whole run. When a step of the run moves no file, the server
+   logs a warning with the count of each result, for the administrator. **Restore N** brings the moved photos back
    from the trash bin, rejected again; the toast after **Close** offers *Restore* too.
 
 While your admin protects the originals, the card shows a lock line instead and no menu offers
