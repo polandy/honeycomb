@@ -46,9 +46,11 @@ const test = base.extend<{ writes: string[], browsePosition: void }>({
 	}, { auto: true }],
 	writes: [async ({ context, baseURL }, use) => {
 		const attempted: string[] = []
-		const unroute = await routeContext(context, { baseUrl: baseURL!, target: backendTarget(smokeTarget()), isWrite: isUnlistedWrite, attempted })
+		const escaped: string[] = []
+		const unroute = await routeContext(context, { baseUrl: baseURL!, target: backendTarget(smokeTarget()), isWrite: isUnlistedWrite, attempted, escaped })
 		await use(attempted)
 		await unroute()
+		expect(escaped, 'every request of the page must pass the test route').toEqual([])
 		expect(attempted, 'the acceptance suite must not send a write off the allowed list').toEqual([])
 	}, { auto: true }],
 })

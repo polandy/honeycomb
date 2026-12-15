@@ -92,14 +92,25 @@ export function routeDecision(
 	return backend !== null && matchesHost(request.url, baseUrl) ? 'forward' : 'continue'
 }
 
-/** Applies the write guard to every request of the context and, in backend mode, sends the base host's requests to the backend; resolves with the call that removes it. */
+/** Matches every http(s) request; a glob pattern stops at a slash in the query, so a path parameter slipped past it. */
+export const EVERY_REQUEST = /^https?:\/\//
+
+/** Applies the write guard to every request of the context and, in backend mode, sends the base host's requests to the backend; resolves with the call that removes it and lists the requests no route handled in `escaped`. */
 export async function routeContext(
 	context: BrowserContext,
-	options: { baseUrl: string, target: BackendTarget | null, isWrite: (method: string, url: string, baseUrl: string) => boolean, attempted: string[] },
+	options: { baseUrl: string, target: BackendTarget | null, isWrite: (method: string, url: string, baseUrl: string) => boolean, attempted: string[], escaped?: string[] },
 ): Promise<() => Promise<void>> {
-	const { baseUrl, target, isWrite, attempted } = options
-	await context.route('**/*', async (route) => {
+	const { baseUrl, target, isWrite, attempted, escaped } = options
+	const seen = new Set<unknown>()
+	const handled = new Set<unknown>()
+	context.on('request', (request) => {
+		if (EVERY_REQUEST.test(request.url())) {
+			seen.add(request)
+		}
+	})
+	await context.route(EVERY_REQUEST, async (route) => {
 		const request = route.request()
+		handled.add(request)
 		const decision = routeDecision({ method: request.method(), url: request.url() }, baseUrl, target?.backend ?? null, isWrite)
 		if (decision === 'abort') {
 			attempted.push(`${request.method()} ${request.url()}`)
@@ -112,7 +123,14 @@ export async function routeContext(
 		return route.continue()
 	})
 	// A handler still running when the test ends would fail its teardown.
-	return () => context.unrouteAll({ behavior: 'ignoreErrors' })
+	return async () => {
+		await context.unrouteAll({ behavior: 'ignoreErrors' })
+		for (const request of seen as Set<{ method: () => string, url: () => string }>) {
+			if (!handled.has(request)) {
+				escaped?.push(`${request.method()} ${request.url()}`)
+			}
+		}
+	}
 }
 
 /** The backend target of the run, or `null` without `HONEYCOMB_SMOKE_BACKEND`. */
