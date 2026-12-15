@@ -129,6 +129,14 @@ during a task becomes an issue as above.
 
 ## 2.4 Before opening
 
+- `scripts/mirror.sh` runs every non-Docker CI step in CI order and prints one line per step
+  (`PASS <step> <seconds>s` or `FAIL <step> <seconds>s`), then the last 40 lines of the first
+  failing step only; later steps do not run and the exit code is 0 only when every step passed.
+  `--fast` runs the convention scripts, eslint on the changed files, vue-tsc and Vitest for the
+  changed test files; `--from <step>` resumes at a step (names as printed). The pull request
+  message step reads the branch's commit messages itself, with no environment from the caller.
+  It is the command for headless workers, which cannot run a long `$(...)` pipeline; it skips
+  the Playwright and container steps, so `scripts/verify.sh` stays the full run.
 - `scripts/verify.sh` is green locally (the tiered run). CI runs the same tools at the same versions
   and stays the gate. The tiered run keeps every fast check and runs only the affected tests:
   Vitest `--changed origin/main` without the coverage gate, Playwright `--only-changed=origin/main`

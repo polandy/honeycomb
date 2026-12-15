@@ -15,6 +15,10 @@ only. **Don't grow it**: move detail into `docs/` and keep a pointer here.
   size, pins, PR title and trailers), markdownlint, REUSE, php-cs-fixer, psalm, PHPUnit, eslint,
   vue-tsc, Vitest with coverage, the build and Playwright against a Nextcloud container (Docker).
   Without PHP it uses Docker.
+  `scripts/mirror.sh` is the same non-Docker steps in CI order for a headless worker: one
+  `PASS|FAIL <step> <s>s` line per step, the last 40 lines of the first failure, exit 0 only when
+  all passed; `--fast` (convention scripts, eslint and Vitest on changed files, vue-tsc) and
+  `--from <step>` to resume. It reads the commit messages itself, so no environment is needed.
   Run `scripts/pre-push-check.sh` (title, test-first order, markdownlint, docs) green before the
   first push, put a `## Screenshots` section into the PR description of a UI PR, and start
   `/pr-review` only after the local verify is green and never while CI is pending
