@@ -25,7 +25,7 @@ trap 'rm -rf "$work"' EXIT
 : >"$work/criteria"
 : >"$work/ids"
 
-# One awk pass over every spec file (a bash loop with a grep per file and criterion took two minutes).
+# One awk pass over every spec file (a bash loop with a grep per file and criterion took 36 s).
 mapfile -t spec_files < <(find "$SPECS" -mindepth 2 -name '*.md' | sort)
 if [ "${#spec_files[@]}" -gt 0 ]; then
   awk -v work="$work" -v statuses="$STATUSES" '
