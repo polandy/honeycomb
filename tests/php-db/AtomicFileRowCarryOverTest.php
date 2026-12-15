@@ -12,6 +12,7 @@ use OCA\Honeycomb\Db\ContentHashMapper;
 use OCA\Honeycomb\Db\FlagMapper;
 use OCA\Honeycomb\Db\FolderDoneMapper;
 use OCA\Honeycomb\Db\FolderSummaryMapper;
+use OCA\Honeycomb\Db\HashFailureMapper;
 use OCA\Honeycomb\Db\QualityMapper;
 use OCA\Honeycomb\Db\SeriesMapper;
 use OCA\Honeycomb\Db\VisualHashMapper;
@@ -48,7 +49,7 @@ final class AtomicFileRowCarryOverTest extends DbTestCase {
 	}
 
 	private function carryOver(?XmpCacheStore $xmpCache = null): AtomicFileRowCarryOver {
-		$stores = new FileRowStores($this->flags, new VisualHashMapper($this->db), $this->series, $xmpCache ?? $this->xmpCache, new QualityMapper($this->db), new FolderSummaryMapper($this->db, new \Psr\Log\NullLogger()), new FolderDoneMapper($this->db), new ContentHashMapper($this->db));
+		$stores = new FileRowStores($this->flags, new VisualHashMapper($this->db), $this->series, $xmpCache ?? $this->xmpCache, new QualityMapper($this->db), new FolderSummaryMapper($this->db, new \Psr\Log\NullLogger()), new FolderDoneMapper($this->db), new ContentHashMapper($this->db), new HashFailureMapper($this->db));
 		return new AtomicFileRowCarryOver($this->db, $stores);
 	}
 

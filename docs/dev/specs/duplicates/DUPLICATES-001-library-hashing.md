@@ -3,7 +3,7 @@
 - Status: implemented
 - Area: duplicates
 - Origin: owner approval of the duplicates concept 2026-12-12 (`docs/dev/plans/duplicates-concept.md`),
-  build slice X1; ADR 0097
+  build slice X1; ADR 0097; ADR 0110 (failed files, the 0.12.0 probe)
 - Depends on: FOLDERS-005, SERIES-003
 
 ## Purpose
@@ -29,7 +29,12 @@ grouping (DUPLICATES-002) compares stored values only.
 - A run takes at most 200 files or 60 s, in file id order, keeps its phase and the last file id it
   took for the user and root, and queues itself; the next run goes on after that id. After `raw`
   the kept place is removed and nothing is queued. A kept place that cannot be read starts over.
-- A file that cannot be read, rendered or decoded is skipped and logged; the run goes on.
+- A file that cannot be read, rendered or decoded is skipped and logged; the run goes on. The
+  failure is recorded in `honeycomb_hash_failures` with the file id, the kind of hash (`content`
+  for the `content` phase, `visual` for `rendered` and `raw`) and the file's etag (ADR 0110). A file
+  with a recorded failure of its current etag counts as due no more: no later run reads it again
+  for that kind. A file whose etag changed, or whose failure row is gone, is tried again; a new
+  failure replaces the row, so a file keeps at most one row per kind.
 - A job without a user and a root, or for a user that does not exist, logs a warning and does
   nothing.
 
@@ -81,7 +86,8 @@ grouping (DUPLICATES-002) compares stored values only.
 
 - **Given** a file whose bytes cannot be read or whose preview cannot be rendered or decoded
 - **When** its phase runs
-- **Then** nothing is stored for it, a warning is logged and the run goes on with the next file
+- **Then** no hash is stored for it, its failure is recorded with its etag and the kind of hash, a
+  warning is logged and the run goes on with the next file
 
 ### DUPLICATES-001.8 – A malformed job does nothing
 
@@ -89,12 +95,20 @@ grouping (DUPLICATES-002) compares stored values only.
 - **When** it runs
 - **Then** it logs a warning, stores nothing and queues nothing
 
-### DUPLICATES-001.9 – Content hash rows follow their file
+### DUPLICATES-001.9 – Content hash and hash failure rows follow their file
 
-- **Given** stored content hashes
+- **Given** stored content hashes and hash failures
 - **When** a file is deleted for good, moved to a new file id, or an admin clears the cache
 - **Then** the daily sweep removes its row, the move carries the row to the new id, and the clear
   removes every row
+
+### DUPLICATES-001.10 – A failed file is not tried again
+
+- **Given** a file whose hash failed and was recorded with its etag
+- **When** later runs go through its phase
+- **Then** they do not read it again while its etag is the recorded one; once its etag changes the
+  next run tries it again, and a failure in the `content` phase does not keep it from the visual
+  phases
 
 ## Out of scope
 
@@ -106,3 +120,4 @@ grouping (DUPLICATES-002) compares stored values only.
 | Date | Change |
 |---|---|
 | 2026-12-12 | Written with the content hash table, the job and the server visual hash (ADR 0097, slice X1) |
+| 2026-12-15 | A failed file is recorded with its etag and not read again until it changes (.7, .9, .10, ADR 0110) |

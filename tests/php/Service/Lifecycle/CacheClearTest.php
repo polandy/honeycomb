@@ -14,6 +14,7 @@ use OCA\Honeycomb\Domain\XmpCacheRow;
 use OCA\Honeycomb\Service\Lifecycle\CacheClear;
 use OCA\Honeycomb\Tests\Domain\XmpCacheRowTest;
 use OCA\Honeycomb\Tests\Service\FakeContentHashStore;
+use OCA\Honeycomb\Tests\Service\FakeHashFailureStore;
 use OCA\Honeycomb\Tests\Service\FakeQualityStore;
 use OCA\Honeycomb\Tests\Service\FakeVisualHashStore;
 use OCA\Honeycomb\Tests\Service\FakeXmpCacheStore;
@@ -24,6 +25,7 @@ final class CacheClearTest extends TestCase {
 	private FakeVisualHashStore $visualHashes;
 	private FakeQualityStore $quality;
 	private FakeContentHashStore $contentHashes;
+	private FakeHashFailureStore $failures;
 
 	#[\Override]
 	protected function setUp(): void {
@@ -36,10 +38,12 @@ final class CacheClearTest extends TestCase {
 		$this->quality->rows = [7 => new QualityValue(7, 'etag-7', 1, 3.0, 0), 8 => new QualityValue(8, 'etag-8', 1, 4.0, 1)];
 		$this->contentHashes = new FakeContentHashStore();
 		$this->contentHashes->rows = [7 => new ContentHash(7, 'etag-7', 10, str_repeat('ab', 32))];
+		$this->failures = new FakeHashFailureStore();
+		$this->failures->rows = [9 => ['visual' => 'etag-9']];
 	}
 
 	private function clear(): CacheClear {
-		return new CacheClear($this->xmpCache, $this->visualHashes, $this->quality, $this->contentHashes);
+		return new CacheClear($this->xmpCache, $this->visualHashes, $this->quality, $this->contentHashes, $this->failures);
 	}
 
 	// spec: XMP-006.5, SERIES-006.20
@@ -51,16 +55,18 @@ final class CacheClearTest extends TestCase {
 		$this->assertSame([7], array_keys($this->visualHashes->rows));
 		$this->assertSame([7, 8], array_keys($this->quality->rows));
 		$this->assertSame([7], array_keys($this->contentHashes->rows));
+		$this->assertSame([9], array_keys($this->failures->rows));
 	}
 
 	// spec: XMP-006.6, SERIES-006.20, DUPLICATES-001.9
 	public function testClearsEveryUserWithTheHashesAndQualityValues(): void {
 		$removed = $this->clear()->clear(null);
 
-		$this->assertSame(7, $removed);
+		$this->assertSame(8, $removed);
 		$this->assertSame([], $this->xmpCache->rows);
 		$this->assertSame([], $this->visualHashes->rows);
 		$this->assertSame([], $this->quality->rows);
 		$this->assertSame([], $this->contentHashes->rows);
+		$this->assertSame([], $this->failures->rows);
 	}
 }

@@ -98,6 +98,18 @@
             "primary": "primary(id)"
         }
     },
+    "honeycomb_hash_failures": {
+        "columns": {
+            "etag": "string(40) notnull",
+            "file_id": "bigint notnull",
+            "id": "bigint notnull autoincrement",
+            "kind": "string(16) notnull"
+        },
+        "indexes": {
+            "honeycomb_hash_failures_file_id_kind": "unique(file_id, kind)",
+            "primary": "primary(id)"
+        }
+    },
     "honeycomb_hashes": {
         "columns": {
             "etag": "string(40) notnull",
