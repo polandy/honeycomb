@@ -19,7 +19,9 @@ Each row is one group of copies: a thumbnail, **Exact copy** (the same bytes) or
 (the same picture in another file), the number of copies, how much the other copies would free, and
 the copy honeycomb would keep with the reason, for example "Keeps IMG_2041.jpg: has a RAW". A
 group the rules cannot decide reads **Needs a decision**; one with a copy that lacks a capture
-time reads **Check this one**.
+time reads **Check this one**. Two frames of a burst taken in the same second are never the same
+image: their sub-second capture time or the number in their file names (`DSCF0495`, `DSCF0496`)
+tells them apart, and they stay a series in the cull.
 
 Use the tabs to show one kind, **Sort** by most saved or by tier, and **Needs a decision** to list
 only the groups that need you. **Near-duplicates and bursts** is a tab that explains why those are
