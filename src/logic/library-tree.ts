@@ -78,14 +78,24 @@ function treeOrder(tree: readonly FolderNode[]): FolderNode[] {
 	return treeTops(tree).flatMap(walk)
 }
 
-/** The next (`1`) or previous (`-1`) folder with photos of its own in tree order, past the open folder's subtree when it includes its subfolders; null at an end or for a folder the tree does not hold (BROWSE-003). */
-export function neighbourFolder(tree: readonly FolderNode[], path: string, subfolders: boolean, direction: 1 | -1): string | null {
+/** The folders with photos of their own after (`1`) or before (`-1`) the open one, nearest first; the open subtree is passed when it includes its subfolders. */
+function folderCandidates(tree: readonly FolderNode[], path: string, subfolders: boolean, direction: 1 | -1): FolderNode[] {
 	const order = treeOrder(tree)
 	const at = order.findIndex((node) => node.path === path)
 	if (at < 0) {
-		return null
+		return []
 	}
 	const after = subfolders ? order.findIndex((node, index) => index > at && !node.path.startsWith(`${path}/`)) : at + 1
 	const candidates = direction === 1 ? order.slice(after < 0 ? order.length : after) : order.slice(0, at).reverse()
-	return candidates.find((node) => node.row !== null)?.path ?? null
+	return candidates.filter((node) => node.row !== null)
+}
+
+/** The next (`1`) or previous (`-1`) folder with photos of its own in tree order, past the open folder's subtree when it includes its subfolders; null at an end or for a folder the tree does not hold (BROWSE-003). */
+export function neighbourFolder(tree: readonly FolderNode[], path: string, subfolders: boolean, direction: 1 | -1): string | null {
+	return folderCandidates(tree, path, subfolders, direction)[0]?.path ?? null
+}
+
+/** The first folder after the open one in tree order that is not done, as the end card, the end row, the done band and Alt+Shift+Down offer it; null when none is left (BROWSE-003.27). */
+export function nextOpenFolder(tree: readonly FolderNode[], path: string, subfolders: boolean): string | null {
+	return folderCandidates(tree, path, subfolders, 1).find((node) => node.row!.done === null)?.path ?? null
 }

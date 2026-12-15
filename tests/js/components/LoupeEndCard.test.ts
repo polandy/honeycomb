@@ -116,6 +116,14 @@ describe('LoupeEndCard', () => {
 		expect(names(wrapper)).toEqual(['Mark done', 'Back to the grid', 'Back to the last photo', 'Previous folder 2026-10-11 Lake'])
 	})
 
+	// spec: BROWSE-003.27
+	it('names the folder and says no open folder is left when only done folders follow, not the end of the library', () => {
+		const wrapper = mountCard({ next: null, restDone: true, offer: OPEN_OFFER })
+
+		expect(wrapper.find('.loupe-end-card__title').text()).toBe('End of 2026-10-12 Dolomites.')
+		expect(wrapper.text()).toContain('No open folder is left.')
+	})
+
 	// spec: BROWSE-003.6
 	it('makes Back to the grid the primary at the end of the library without Mark done, its slot kept', async () => {
 		const wrapper = mountCard({ next: null })

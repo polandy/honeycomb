@@ -119,6 +119,16 @@ export async function upload(page: Page, path: string, content: Buffer, owner?: 
 	return Number(fileId)
 }
 
+/** The file id of the folder at `path` in the files of `owner`. */
+export async function folderIdOf(page: Page, path: string, owner?: string): Promise<number> {
+	const propfind = await page.request.fetch(davUrl(path, owner), {
+		method: 'PROPFIND',
+		headers: { ...await apiHeaders(page), Depth: '0' },
+		data: '<d:propfind xmlns:d="DAV:" xmlns:oc="http://owncloud.org/ns"><d:prop><oc:fileid/></d:prop></d:propfind>',
+	})
+	return Number(/<oc:fileid>(\d+)<\/oc:fileid>/.exec(await propfind.text())?.[1])
+}
+
 /** The ETag of the admin's file at `path`, as the listing reports it. */
 export async function etagOf(page: Page, path: string): Promise<string> {
 	const response = await page.request.fetch(davUrl(path), {

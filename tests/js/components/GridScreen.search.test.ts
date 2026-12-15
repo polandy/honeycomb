@@ -38,7 +38,7 @@ async function mountWithSearch(page?: SearchPage) {
 		schedule: () => () => undefined,
 		fetchPage: () => (page === undefined ? new Promise(() => undefined) : Promise.resolve(page)),
 	})
-	const folderTree = { shown: ref(false), toggle: () => undefined, openDrawer: () => undefined, select: () => undefined, end: ref(null), step: () => undefined, focus: () => undefined, search }
+	const folderTree = { shown: ref(false), toggle: () => undefined, openDrawer: () => undefined, select: () => undefined, end: ref(null), step: () => undefined, stepOpen: () => undefined, focus: () => undefined, search }
 	const grid = gridStub()
 	grid.calls.place = BEFORE
 	const wrapper = mountInCullContext(GridScreen, { ...fake.context, folderTree }, { PhotoGrid: grid.component, GridToolbar: true, FilterBar: true, GridNotices: true, SelectionBar: true, CullEmptyState: true })

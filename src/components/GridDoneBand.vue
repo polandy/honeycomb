@@ -57,7 +57,7 @@ const emit = defineEmits<{
 		</div>
 		<template v-if="props.offer.next !== null">
 			<div class="grid-done__next">
-				<span class="grid-done__note">{{ t('honeycomb', 'Next suggested') }}</span>
+				<span class="grid-done__note">{{ t('honeycomb', 'Next open folder') }}</span>
 				<strong>{{ nextFolderText(props.offer.next) }}</strong>
 			</div>
 			<NcButton

@@ -11,7 +11,7 @@ import { flushPromises } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import { nextTick, ref, shallowRef } from 'vue'
 import { useBrowseTree } from '../../src/browse/browse-tree-flow.ts'
-import { row } from './logic/folder-fixtures.ts'
+import { doneRow, row } from './logic/folder-fixtures.ts'
 
 const ROWS = [
 	row({ fileId: 1, path: '/Photos/2025/A', photos: 30 }),
@@ -332,15 +332,15 @@ describe('useBrowseTree folder stepping', () => {
 
 		tree.select('/Photos/2026/A')
 		await nextTick()
-		expect(tree.end.value).toEqual({ folder: 'A', path: '/Photos/2026/A', previous: 'A', next: 'B' })
+		expect(tree.end.value).toEqual({ folder: 'A', path: '/Photos/2026/A', previous: 'A', next: 'B', restDone: false })
 
 		tree.select('/Photos/2025/A')
 		await nextTick()
-		expect(tree.end.value).toEqual({ folder: 'A', path: '/Photos/2025/A', previous: null, next: 'A' })
+		expect(tree.end.value).toEqual({ folder: 'A', path: '/Photos/2025/A', previous: null, next: 'A', restDone: false })
 
 		tree.select('/Photos/2026/B')
 		await nextTick()
-		expect(tree.end.value).toEqual({ folder: 'B', path: '/Photos/2026/B', previous: 'A', next: null })
+		expect(tree.end.value).toEqual({ folder: 'B', path: '/Photos/2026/B', previous: 'A', next: null, restDone: false })
 	})
 
 	// spec: BROWSE-003.5
@@ -381,5 +381,47 @@ describe('useBrowseTree folder stepping', () => {
 		expect(tree.end.value).toBeNull()
 		expect(await tree.step(-1)).toBe(false)
 		expect(opened).toHaveLength(1)
+	})
+})
+
+describe('useBrowseTree next open folder', () => {
+	const A = row({ fileId: 1, path: '/Photos/A' })
+	const B = doneRow({ fileId: 2, path: '/Photos/B' })
+	const C = row({ fileId: 3, path: '/Photos/C' })
+
+	// spec: BROWSE-003.27
+	it('names the first folder after the open one that is not done, and opens it by stepOpen while step still opens the neighbour', async () => {
+		const { tree, opened } = flow([A, B, C])
+		tree.select('/Photos/A')
+		await nextTick()
+
+		expect(tree.end.value).toEqual({ folder: 'A', path: '/Photos/A', previous: null, next: 'C', restDone: false })
+		expect(await tree.stepOpen()).toBe(true)
+		await nextTick()
+		expect(opened.at(-1)).toEqual({ paths: ['/Photos/C'], subfolders: false })
+		tree.select('/Photos/A')
+		await nextTick()
+		expect(await tree.step(1)).toBe(true)
+		expect(opened.at(-1)).toEqual({ paths: ['/Photos/B'], subfolders: false })
+	})
+
+	// spec: BROWSE-003.27
+	it('offers no next and says so when every later folder is done, and opens nothing', async () => {
+		const { tree, opened } = flow([A, B, doneRow({ fileId: 3, path: '/Photos/C' })])
+		tree.select('/Photos/A')
+		await nextTick()
+
+		expect(tree.end.value).toEqual({ folder: 'A', path: '/Photos/A', previous: null, next: null, restDone: true })
+		expect(await tree.stepOpen()).toBe(false)
+		expect(opened).toHaveLength(1)
+	})
+
+	// spec: BROWSE-003.27
+	it('has no rest for the last folder of the library', async () => {
+		const { tree } = flow([A, B, C])
+		tree.select('/Photos/C')
+		await nextTick()
+
+		expect(tree.end.value).toMatchObject({ next: null, restDone: false })
 	})
 })

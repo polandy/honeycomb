@@ -13,7 +13,7 @@ const PHONE = { width: 390, height: 844 }
 const PAUSE_AHEAD_MS = 1000
 const API = '/index.php/apps/honeycomb/api/v1'
 
-/** Culls `Trip` of a new root that also holds `Next`, from *Folders*; returns the root. */
+/** Culls `Trip` of a new root that also holds `Zulu`, after it in tree order, from *Folders*; returns the root. */
 async function cullTrip(page: Page) {
 	await page.clock.install()
 	await page.goto('/index.php/apps/honeycomb/')
@@ -21,10 +21,10 @@ async function cullTrip(page: Page) {
 	const root = `Grid done ${randomUUID().slice(0, 8)}`
 	await createFolder(page, root)
 	await createFolder(page, `${root}/Trip`)
-	await createFolder(page, `${root}/Next`)
+	await createFolder(page, `${root}/Zulu`)
 	await upload(page, `${root}/Trip/IMG_0001.jpg`, JPEG)
 	await upload(page, `${root}/Trip/IMG_0002.jpg`, JPEG)
-	await upload(page, `${root}/Next/IMG_0003.jpg`, JPEG)
+	await upload(page, `${root}/Zulu/IMG_0003.jpg`, JPEG)
 	await putSettings(page, { libraryRoots: [`/${root}`] })
 	await page.reload()
 	await page.locator('.folders-screen').getByRole('button', { name: 'Cull Trip' }).click()
@@ -66,7 +66,7 @@ async function markTripDone(page: Page, name: string, testInfo: { outputPath(fil
 	await expect(prompt).toBeHidden()
 	await expect(page.locator('[data-done-badge]')).toHaveText(/^Done · \d{4}-\d{2}-\d{2}$/)
 	const band = page.locator('[data-done-band]')
-	await expect(band).toContainText('Next · 1 undecided')
+	await expect(band).toContainText('Zulu · 1 undecided')
 	await page.screenshot({ path: testInfo.outputPath(`grid-done-band-${name}.png`), animations: 'disabled' })
 	await toast.getByRole('button', { name: 'Undo' }).click()
 	await expect(band).toBeHidden()
@@ -121,7 +121,7 @@ test('counts the unflagged photos of a folder marked done as decided, and as und
 })
 
 // spec: FOLDERS-008.21
-test('opens the next suggested folder from the done band', async ({ page }) => {
+test('opens the next open folder from the done band', async ({ page }) => {
 	await cullTrip(page)
 	await page.locator('[data-mark-done]').click()
 	await expect(page.getByRole('status').filter({ hasText: 'Marked Trip done with 2 photos undecided' })).toBeVisible()
@@ -165,7 +165,7 @@ test.describe('on a phone', () => {
 
 		await prompt.getByRole('button', { name: 'Mark done' }).click()
 		const band = page.locator('[data-done-band]')
-		await expect(band).toContainText('Next · 1 undecided')
+		await expect(band).toContainText('Zulu · 1 undecided')
 		await expectTouchTargets(band, 'done band on a phone')
 		for (const scheme of SCHEMES) {
 			await page.emulateMedia({ colorScheme: scheme })

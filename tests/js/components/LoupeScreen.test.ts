@@ -31,7 +31,7 @@ async function mountOverResults(index: number) {
 	const fake = await fakeCullContext()
 	const pictures = fake.context.cull.view.value
 	const search = useSearch({ tree: () => buildHierarchy([], []), selected: () => null, openFolder: () => undefined, roots: () => [], scanning: () => false, announce: () => undefined, now: () => 0, schedule: () => () => undefined, fetchPage: () => new Promise(() => undefined) })
-	const folderTree = { shown: ref(false), toggle: () => undefined, openDrawer: () => undefined, select: () => undefined, end: ref(null), step: () => undefined, focus: () => undefined, search }
+	const folderTree = { shown: ref(false), toggle: () => undefined, openDrawer: () => undefined, select: () => undefined, end: ref(null), step: () => undefined, stepOpen: () => undefined, focus: () => undefined, search }
 	fake.opening.openResults(index, () => pictures)
 	const wrapper = mountInCullContext(LoupeScreen, { ...fake.context, folderTree }, { PhotoLoupe: true })
 	return { ...fake, pictures, loupe: () => wrapper.findComponent(PhotoLoupe) }
@@ -59,7 +59,7 @@ describe('LoupeScreen', () => {
 		const fake = await fakeCullContext()
 		const all = fake.context.cull.pictures.value
 		const decisionOf = (picture: Parameters<typeof fake.context.cull.decisionOf>[0]) => ({ ...fake.context.cull.decisionOf(picture), flag: picture === all[0] ? 'rejected' as const : picture === all[1] ? 'picked' as const : 'unflagged' as const })
-		const folderTree = { shown: ref(false), toggle: () => undefined, openDrawer: () => undefined, select: () => undefined, end: ref({ folder: 'Trip', previous: null, next: 'Zoo' }), step: () => undefined, focus: () => undefined }
+		const folderTree = { shown: ref(false), toggle: () => undefined, openDrawer: () => undefined, select: () => undefined, end: ref({ folder: 'Trip', previous: null, next: 'Zoo' }), step: () => undefined, stepOpen: () => undefined, focus: () => undefined }
 		fake.opening.loupe.value = { pictures: all, index: 0 }
 		const wrapper = mountInCullContext(LoupeScreen, { ...fake.context, cull: { ...fake.context.cull, decisionOf }, folderTree }, { PhotoLoupe: true })
 
@@ -76,7 +76,7 @@ describe('LoupeScreen', () => {
 		const decisionOf = (picture: Parameters<typeof fake.context.cull.decisionOf>[0]) => ({ ...fake.context.cull.decisionOf(picture), flag: picture === all[0] ? 'rejected' as const : 'unflagged' as const })
 		const folder = all[0]!.folder
 		const deleting = { ...fake.context.deleting, queueFolders: () => [{ folder, done: 1, total: 4 }] }
-		const folderTree = { shown: ref(false), toggle: () => undefined, openDrawer: () => undefined, select: () => undefined, end: ref({ folder: 'Trip', previous: null, next: 'Zoo' }), step: () => undefined, focus: () => undefined }
+		const folderTree = { shown: ref(false), toggle: () => undefined, openDrawer: () => undefined, select: () => undefined, end: ref({ folder: 'Trip', previous: null, next: 'Zoo' }), step: () => undefined, stepOpen: () => undefined, focus: () => undefined }
 		const paths = ref(['/Trip'])
 		const folderSet = computed(() => ({ paths: paths.value, subfolders: false }))
 		fake.opening.loupe.value = { pictures: all, index: 1 }
@@ -105,7 +105,7 @@ describe('LoupeScreen', () => {
 		const all = fake.context.cull.pictures.value
 		const paths = ref(['/Trip', '/Zoo', '/Lake'])
 		const folderSet = computed(() => ({ paths: paths.value, subfolders: false }))
-		const folderTree = { shown: ref(false), toggle: () => undefined, openDrawer: () => undefined, select: () => undefined, end: ref(null), step: () => undefined, focus: () => undefined }
+		const folderTree = { shown: ref(false), toggle: () => undefined, openDrawer: () => undefined, select: () => undefined, end: ref(null), step: () => undefined, stepOpen: () => undefined, focus: () => undefined }
 		fake.opening.loupe.value = { pictures: all, index: 0 }
 		const wrapper = mountInCullContext(LoupeScreen, { ...fake.context, cull: { ...fake.context.cull, folderSet }, folderTree }, { PhotoLoupe: true })
 
@@ -157,7 +157,7 @@ describe('LoupeScreen', () => {
 		const fake = await fakeCullContext()
 		fake.opening.loupe.value = { pictures: fake.context.cull.view.value, index: 0 }
 		const selected: string[] = []
-		const folderTree = { shown: ref(false), toggle: () => undefined, openDrawer: () => undefined, select: (path: string) => selected.push(path), end: ref(null), step: () => undefined, focus: () => undefined }
+		const folderTree = { shown: ref(false), toggle: () => undefined, openDrawer: () => undefined, select: (path: string) => selected.push(path), end: ref(null), step: () => undefined, stepOpen: () => undefined, focus: () => undefined }
 		const wrapper = mountInCullContext(LoupeScreen, { ...fake.context, folderTree }, { PhotoLoupe: true })
 		const open = async (to: object) => {
 			fake.opening.loupe.value = { pictures: fake.context.cull.view.value, index: 0 }

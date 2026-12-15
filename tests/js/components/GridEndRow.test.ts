@@ -27,6 +27,14 @@ function button(wrapper: Row, text: string) {
 const variant = (wrapper: Row, text: string) => wrapper.findAllComponents({ name: 'NcButton' }).find((each) => each.text().startsWith(text))!.props('variant')
 
 describe('GridEndRow', () => {
+	// spec: BROWSE-003.27
+	it('says no open folder is left when only done folders follow, offering no next button', () => {
+		const wrapper = mount(GridEndRow, { props: { folder: FOLDER, next: null, restDone: true } })
+
+		expect(wrapper.text()).toContain('No open folder is left.')
+		expect(buttons(wrapper)).toEqual([])
+	})
+
 	// spec: BROWSE-003.4, GRID-001.36
 	it('reads End of the folder with Next folder and its key, asking for the next folder on a press', async () => {
 		const wrapper = mountRow(NEXT)

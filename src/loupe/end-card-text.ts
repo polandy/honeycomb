@@ -9,6 +9,11 @@ const SEPARATOR = ' · '
 /** The marks before a line: done or clear, a failure, a warning. */
 export const MARK = { clear: '✓', error: '!', warning: '▲', previous: '‹', next: '›' } as const
 
+/** What the end says when folders follow but every one is done (BROWSE-003.27). */
+export function noOpenFolderText(): string {
+	return t('honeycomb', 'No open folder is left.')
+}
+
 /** The mark of the attention line's first point, the check without one. */
 export function attentionMark(point: Attention | null): string {
 	return point === null ? MARK.clear : point.kind === 'notSaved' ? MARK.error : MARK.warning

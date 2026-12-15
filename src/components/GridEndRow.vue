@@ -7,6 +7,7 @@ import type { EndDoneOffer } from '../logic/grid-done.ts'
 
 import NcButton from '@nextcloud/vue/components/NcButton'
 import FolderEndDone from './FolderEndDone.vue'
+import { noOpenFolderText } from '../loupe/end-card-text.ts'
 import { keyCap } from '../shared/hotkeys-flow.ts'
 import { t } from '../shared/l10n.ts'
 
@@ -16,11 +17,13 @@ const props = withDefaults(defineProps<{
 	previous?: string | null
 	/** The next folder's name; null after the last folder of the library. */
 	next: string | null
+	/** Whether folders follow but all are done. */
+	restDone?: boolean
 	/** The grid's offer for the folder; null where it may not be marked done (FOLDERS-008.19). */
 	offer?: EndDoneOffer | null
 	/** Whether the folder's *Mark done* write runs. */
 	busy?: boolean
-}>(), { previous: null, offer: null, busy: false })
+}>(), { previous: null, restDone: false, offer: null, busy: false })
 
 const emit = defineEmits<{
 	previous: []
@@ -50,6 +53,7 @@ const emit = defineEmits<{
 				{{ t('honeycomb', 'Previous folder: {folder} ‹', { folder: props.previous }) }}
 				<kbd>{{ keyCap('previous-folder') }}</kbd>
 			</NcButton>
+			<span v-if="props.restDone">{{ noOpenFolderText() }}</span>
 			<NcButton
 				v-if="props.next !== null"
 				:variant="props.offer?.state === 'done' ? 'primary' : 'secondary'"

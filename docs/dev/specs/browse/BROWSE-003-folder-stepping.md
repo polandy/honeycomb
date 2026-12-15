@@ -298,6 +298,20 @@ tap away, in the loupe and in the grid, without going back to the tree.
 - **Then** it lists every warning of the attention line, "5 · 3 RAW+JPEG · 1 RAW only · 1 JPEG
   only" and the capture range, in the same region, without the size
 
+### BROWSE-003.27 – The next folder at an end is the next one that is not done
+
+- **Given** the end card, the grid's end row or the done band of `2026-10-12 Dolomites`, whose next
+  folders in tree order are `2026-10-13 Seiser Alm` (done), `2026-10-14 Ortler` (done) and
+  `2026-10-15 Skitag` (open)
+- **When** the user presses *Next folder*, *Open next folder*, *Mark done and open next ›* or
+  Alt+Shift+Down
+- **Then** each names and opens `2026-10-15 Skitag`, the first folder after the open one (past its
+  subfolders when they are included) with photos of its own that is not done; a folder marked done
+  in this session counts at once. When every later folder is done the card and the row name no
+  next folder and say "No open folder is left." in place of "End of the library."; while the
+  folders are not read no folder is offered. Alt+Down outside the end still steps to the next
+  folder of the tree, done or not.
+
 ## Out of scope
 
 - A "previous folder" card at the top of a folder: later.
@@ -315,4 +329,5 @@ tap away, in the loupe and in the grid, without going back to the tree.
 | 2026-12-10 | The end card stays until a button or Esc; arrow keys and key repeat do nothing on it (BROWSE-003.2). |
 | 2026-12-12 | Reject-first: the three counts on the end card in *Cull*, and the end card for a folder set (BROWSE-003.18, .19, gaps; `docs/dev/plans/reject-first-concept.md`). |
 | 2026-12-13 | Built: the bar of the three counts on the end card in *Cull*, the end card for a folder set of several folders (BROWSE-003.18, .19, reject-first R6). |
+| 2026-12-15 | The next folder at an end skips done folders, one rule for the end card, the end row, the done band and Alt+Shift+Down; Alt+Down keeps stepping through every folder (BROWSE-003.27, honeycomb-430). |
 | 2026-12-13 | The end card summary (owner-approved concept and mockup): summary region with *Summary* and *Details*, the facts line with RAW that stay and folder size, the attention line, the five buttons in a fixed grid, *Back to the last photo* and Esc, long names (BROWSE-003.20 to .26, honeycomb-388). |

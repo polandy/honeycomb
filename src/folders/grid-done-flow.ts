@@ -7,8 +7,8 @@ import type { EndDoneOffer, GridDoneOffer } from '../logic/grid-done.ts'
 
 import { computed, ref, watch } from 'vue'
 import { findLevel, scopeSums, subtreeState } from '../logic/folder-hierarchy.ts'
-import { nextSuggested } from '../logic/folder-list.ts'
 import { gridDoneRow, gridDoneState } from '../logic/grid-done.ts'
+import { nextOpenFolder } from '../logic/library-tree.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 import { doneText, subtreeDoneText } from './folders-text.ts'
 
@@ -43,6 +43,12 @@ export function useGridDone(options: GridDoneOptions) {
 		dismissed.value = false
 	})
 
+	/** The next folder of the tree that is not done, the one the end card offers too (BROWSE-003.27). */
+	function nextOpenRow(row: FolderRow): FolderRow | null {
+		const path = nextOpenFolder(options.tree(), row.path, options.folderSet()?.subfolders ?? false)
+		return path === null ? null : findLevel(options.tree(), path)!.row
+	}
+
 	const offer = computed<GridDoneOffer | null>(() => {
 		const { decided, total } = options.progress()
 		const rows = options.rows()
@@ -51,7 +57,7 @@ export function useGridDone(options: GridDoneOptions) {
 			return null
 		}
 		const undecided = total - decided
-		return { row, state: gridDoneState(row, undecided), undecided, total, next: nextSuggested(rows, row.fileId) }
+		return { row, state: gridDoneState(row, undecided), undecided, total, next: nextOpenRow(row) }
 	})
 
 	/** The one folder with its subfolders the end card and end row may mark done as a whole (BROWSE-003.16); null elsewhere. */
@@ -150,7 +156,7 @@ export function useGridDone(options: GridDoneOptions) {
 		dismissed.value = true
 	}
 
-	/** Culls the next suggested folder. */
+	/** Culls the next folder that is not done. */
 	function openNext() {
 		const next = offer.value?.next ?? null
 		if (next !== null) {
