@@ -78,6 +78,7 @@ export default checkMessageForm([
 				projectService: {
 					// Lets tests/js/conventions lint snippets under paths that do not exist yet.
 					allowDefaultProject: ['src/*/example.ts', 'src/*/ExampleView.vue', 'tests/js/example.test.ts', 'tests/js/conventions/example.test.ts'],
+					maximumDefaultProjectFileMatchCount_THIS_WILL_SLOW_DOWN_LINTING: 16,
 				},
 				tsconfigRootDir: import.meta.dirname,
 				extraFileExtensions: ['.vue'],
