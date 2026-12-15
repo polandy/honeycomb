@@ -5,7 +5,7 @@
 set -uo pipefail
 
 # Buttons that leave a mode, the filter sheet and a job's status word keep "Done"; every display-only dialog says "Close".
-DONE_OK='/((SelectionRow|GridSelectionRow|TagEntry|FilterSheet)\.vue|feedback-text\.ts)$'
+DONE_OK='/((SelectionRow|TagEntry|FilterSheet)\.vue|feedback-text\.ts)$'
 
 PICTURE='(^|[^[:alnum:]])[Pp]ictures?([^[:alnum:]]|$)'
 RETRY='(^|[^[:alnum:]])[Rr]etry([^[:alnum:]]|$)'

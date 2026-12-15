@@ -7,6 +7,7 @@ import NcActionButton from '@nextcloud/vue/components/NcActionButton'
 import NcActions from '@nextcloud/vue/components/NcActions'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import AppIcon from './AppIcon.vue'
+import { leaveModeText } from '../shared/feedback-text.ts'
 import { formatNumber, n, t } from '../shared/l10n.ts'
 
 const props = defineProps<{
@@ -54,7 +55,7 @@ const filtersLabel = () => props.activeFilters > 0 ? t('honeycomb', 'Filter: {co
 			<span v-if="props.activeFilters > 0" class="grid-selection-row__badge" aria-hidden="true">{{ formatNumber(props.activeFilters) }}</span>
 		</NcButton>
 		<NcButton variant="primary" @click="emit('done')">
-			{{ t('honeycomb', 'Done') }}
+			{{ leaveModeText() }}
 		</NcButton>
 	</div>
 </template>
