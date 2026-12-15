@@ -4,7 +4,7 @@
 import type { CommonDecision } from '../../../src/logic/decision-change.ts'
 
 import { mount } from '@vue/test-utils'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import DownloadButton from '../../../src/components/DownloadButton.vue'
 import SelectionBar from '../../../src/components/SelectionBar.vue'
 
@@ -118,5 +118,79 @@ describe('SelectionBar: Download', () => {
 	// spec: DOWNLOAD-001.15
 	it('shows the busy trigger while the download is prepared', () => {
 		expect(labels(mountBar({ downloadBusy: true }))).toContain('Preparing the download…')
+	})
+})
+
+describe('SelectionBar: the one row', () => {
+	const OFFER = { selected: [], touched: [], inSeries: [], loose: [] }
+	const NARROW_PX = 380
+	const MORE = { template: '<div class="more" />', props: ['overflow'] }
+
+	// spec: GRID-003.22
+	it('moves the rarest actions into More where the row is short, and keeps Pick, Reject and Delete', async () => {
+		Object.defineProperty(HTMLElement.prototype, 'clientWidth', { configurable: true, get: () => NARROW_PX })
+		try {
+			const wrapper = mount(SelectionBar, { props: { common: MIXED, selected: 2, readOnly: false, seriesOffer: OFFER }, global: { stubs: { SeriesMenu: true, SelectionMore: MORE } } })
+			await wrapper.vm.$nextTick()
+			const labels = wrapper.findAll('button').map((found) => found.text())
+
+			expect(labels).toContain('Delete…')
+			expect(labels).not.toContain('Remove RAWs…')
+			expect(wrapper.findComponent(MORE).props('overflow')).toContain('removeRaws')
+			expect(wrapper.findAll('.flag-buttons__button')).toHaveLength(3)
+		} finally {
+			Reflect.deleteProperty(HTMLElement.prototype, 'clientWidth')
+		}
+	})
+
+	// spec: GRID-003.22
+	it('plans again when the row is resized and stops watching when it goes', async () => {
+		let width = 4000
+		let resized = (): void => undefined
+		let disconnected = false
+		vi.stubGlobal('ResizeObserver', class {
+			constructor(callback: () => void) {
+				resized = callback
+			}
+
+			observe = (): void => undefined
+			disconnect = (): void => {
+				disconnected = true
+			}
+		})
+		Object.defineProperty(HTMLElement.prototype, 'clientWidth', { configurable: true, get: () => width })
+		try {
+			const wrapper = mount(SelectionBar, { props: { common: MIXED, selected: 2, readOnly: false, seriesOffer: OFFER }, global: { stubs: { SeriesMenu: true, SelectionMore: MORE } } })
+			expect(wrapper.findAll('button').map((found) => found.text())).toContain('Remove RAWs…')
+			width = NARROW_PX
+			resized()
+			await wrapper.vm.$nextTick()
+			expect(wrapper.findAll('button').map((found) => found.text())).not.toContain('Remove RAWs…')
+			wrapper.unmount()
+			expect(disconnected).toBe(true)
+		} finally {
+			Reflect.deleteProperty(HTMLElement.prototype, 'clientWidth')
+			vi.unstubAllGlobals()
+		}
+	})
+
+	// spec: GRID-003.22
+	it('passes what More runs and what the bar runs on to its owner', async () => {
+		const more = { template: '<div class="more" />', props: ['overflow'], emits: ['label', 'keepRaw', 'tag', 'download', 'move', 'removeRaws', 'series', 'compare'] }
+		const wrapper = mount(SelectionBar, { props: { common: MIXED, selected: 2, readOnly: false, seriesOffer: OFFER }, global: { stubs: { SeriesMenu: true, SelectionMore: more } } })
+		const menu = wrapper.findComponent(more)
+		menu.vm.$emit('label', 'red')
+		menu.vm.$emit('keepRaw')
+		for (const name of ['tag', 'download', 'move', 'removeRaws', 'compare']) {
+			menu.vm.$emit(name)
+		}
+		menu.vm.$emit('series', 'new')
+		await wrapper.findAll('button').find((found) => found.text() === 'Delete…')!.trigger('click')
+
+		expect(wrapper.emitted('decide')).toEqual([[{ kind: 'colourLabel', colourLabel: 'red' }], [{ kind: 'keepRaw' }]])
+		expect(wrapper.emitted('series')).toEqual([['new']])
+		for (const name of ['tag', 'download', 'move', 'removeRaws', 'compare', 'delete']) {
+			expect(wrapper.emitted(name), name).toHaveLength(1)
+		}
 	})
 })
