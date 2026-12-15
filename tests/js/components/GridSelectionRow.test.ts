@@ -32,7 +32,7 @@ describe('GridSelectionRow', () => {
 		const open = mountRow({ filtersOpen: true, activeFilters: 2 })
 		const filters = open.find('.grid-selection-row__filters')
 
-		expect(filters.attributes('aria-pressed')).toBe('true')
+		expect(filters.attributes('aria-expanded')).toBe('true')
 		expect(filters.attributes('aria-label')).toBe('Filter: 2 active')
 		expect(filters.text()).toContain('2')
 		await filters.trigger('click')

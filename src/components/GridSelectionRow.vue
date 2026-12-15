@@ -45,7 +45,6 @@ const filtersLabel = () => props.activeFilters > 0 ? t('honeycomb', 'Filter: {co
 			class="grid-selection-row__filters"
 			variant="tertiary"
 			:ariaLabel="filtersLabel()"
-			:aria-pressed="props.filtersOpen"
 			:aria-expanded="props.filtersOpen"
 			@click="emit('update:filtersOpen', !props.filtersOpen)">
 			<template #icon>
@@ -79,10 +78,10 @@ const filtersLabel = () => props.activeFilters > 0 ? t('honeycomb', 'Filter: {co
 
 .grid-selection-row__badge {
 	margin-inline-start: var(--default-grid-baseline);
-	padding: 0 6px;
+	padding: 0 calc(1.5 * var(--default-grid-baseline));
 	border-radius: var(--border-radius-pill);
 	background: var(--color-primary-element);
 	color: var(--color-primary-element-text);
-	font-size: 12px;
+	font-size: 0.85em;
 }
 </style>

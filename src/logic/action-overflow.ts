@@ -50,18 +50,14 @@ export function barActions(originalsProtected: boolean): BarAction[] {
 	return ['flags', 'rating', 'label', 'keepRaw', 'tags', 'download', ...file, 'series', 'compare', ...(originalsProtected ? [] : ['removeRaws' as const])]
 }
 
-/**
- *
- */
+/** The estimated width of one action in the given state. */
 function widthOf(action: BarAction, labels: boolean, folded: boolean, target: number): number {
 	const count = folded && FOLDABLE.has(action) ? 1 : (COUNT[action] ?? 1)
 	const chars = TEXT_CHARS[action] ?? 0
 	return count * (target + SLACK) + (labels && chars > 0 ? chars * CHAR_PX + count * TEXT_PADDING : 0)
 }
 
-/**
- *
- */
+/** The estimated width of the row for the shown actions, with the More button where one is needed. */
 function usedBy(actions: readonly BarAction[], labels: boolean, folded: boolean, target: number, more: boolean): number {
 	const widths = actions.map((action) => widthOf(action, labels, folded, target))
 	if (more) {
