@@ -13,19 +13,19 @@ const FACTS: StripFacts = { folder: '/Photos/Alps', timeLeft: 'counting…', pro
 
 describe('the delete job phases', () => {
 	// spec: DELETE-005.23
-	it.each<[DeletePhase | null, string]>([
+	it.each([
 		['done', 'ok'],
 		['restored', 'ok'],
 		['partial', 'warn'],
 		['failed', 'error'],
 		['running', 'neutral'],
 		[null, 'neutral'],
-	])('tones the strip of %s %s', (phase, tone) => {
+	] satisfies [DeletePhase | null, string][])('tones the strip of %s %s', (phase, tone) => {
 		expect(phaseTone(phase)).toBe(tone)
 	})
 
 	// spec: DELETE-005.24
-	it.each<[DeletePhase | null, number, string[]]>([
+	it.each([
 		['checking', 0, ['stop', 'hide']],
 		['running', 0, ['stop', 'hide']],
 		['asking', 0, ['stop', 'hide']],
@@ -36,23 +36,23 @@ describe('the delete job phases', () => {
 		['restored', 0, ['close']],
 		['stopping', 0, []],
 		[null, 0, []],
-	])('offers in %s with %i moved the actions %j', (phase, moved, actions) => {
+	] satisfies [DeletePhase | null, number, string[]][])('offers in %s with %i moved the actions %j', (phase, moved, actions) => {
 		expect(phaseActions(phase, moved)).toEqual(actions)
 	})
 
 	// spec: DELETE-005.29
-	it.each<[number, number, number, boolean, string]>([
+	it.each([
 		[3, 3, 3, false, 'failed'],
 		[3, 1, 3, false, 'partial'],
 		[3, 0, 3, false, 'done'],
 		[1, 0, 3, true, 'current'],
 		[1, 1, 3, false, 'queued'],
-	])('names a folder with %i of %i done, %i failed, current %s %s', (done, failed, total, current, state) => {
+	] satisfies [number, number, number, boolean, string][])('names a folder with %i of %i done, %i failed, current %s %s', (done, failed, total, current, state) => {
 		expect(folderState(done, failed, total, current)).toBe(state)
 	})
 
 	// spec: DELETE-005.25
-	it.each<[DeletePhase, string]>([
+	it.each([
 		['done', 'done'],
 		['restored', 'done'],
 		['partial', 'partial'],
@@ -60,14 +60,14 @@ describe('the delete job phases', () => {
 		['failed', 'failed'],
 		['stopping', 'stopping'],
 		['asking', 'running'],
-	])('lists %s under Background jobs as %s', (phase, status) => {
+	] satisfies [DeletePhase, string][])('lists %s under Background jobs as %s', (phase, status) => {
 		expect(jobStatus(phase)).toBe(status)
 	})
 })
 
 describe('the delete job texts', () => {
 	// spec: DELETE-005.23, DELETE-005.24
-	it.each<[DeletePhase, [string, string]]>([
+	it.each([
 		['checking', ['Checking the photos…', '6 rejected photos in 0 folders']],
 		['running', ['Moving to trash · 4 of 6', 'Alps · counting…']],
 		['asking', ['A decision waits', 'Some files cannot go to the trash bin']],
@@ -77,12 +77,12 @@ describe('the delete job texts', () => {
 		['failed', ['Not moved', '1 photo failed']],
 		['restoring', ['Restoring · 1 of 3', 'From the Nextcloud trash bin']],
 		['restored', ['Restored 2 photos', 'They are rejected again']],
-	])('words the strip in %s', (phase, lines) => {
+	] satisfies [DeletePhase, [string, string]][])('words the strip in %s', (phase, lines) => {
 		expect(stripLines(phase, PROGRESS, FACTS)).toEqual(lines)
 	})
 
 	// spec: DELETE-005.24
-	it.each<[DeletePhase, string]>([
+	it.each([
 		['stopping', 'Stopping…'],
 		['partial', 'Moved to trash, with problems'],
 		['failed', 'Moved to trash, with problems'],
@@ -91,7 +91,7 @@ describe('the delete job texts', () => {
 		['restoring', 'Restoring from the trash bin'],
 		['restored', 'Restored'],
 		['running', 'Moving to trash'],
-	])('titles the panel in %s %s', (phase, title) => {
+	] satisfies [DeletePhase, string][])('titles the panel in %s %s', (phase, title) => {
 		expect(panelTitle(phase)).toBe(title)
 	})
 
