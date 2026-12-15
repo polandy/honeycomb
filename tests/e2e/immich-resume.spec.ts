@@ -5,7 +5,7 @@ import type { Page } from '@playwright/test'
 import { expect, test } from '@playwright/test'
 import { resetViewState } from './cull.ts'
 import { STUB_TODAY } from './immich-grid.ts'
-import { logIn, occ } from './server.ts'
+import { leavePage, logIn, occ } from './server.ts'
 
 /** The user the e2e connections file gives two connections to the stub Immich (`tests/fixtures/immich/e2e/`). */
 const ALICE = { username: 'alice', password: 'honeycomb-e2e-alice-password' }
@@ -30,6 +30,10 @@ test.describe('resuming an Immich connection', () => {
 
 	test.beforeAll(() => {
 		occ(['user:add', '--password-from-env', ALICE.username], { OC_PASS: ALICE.password })
+	})
+
+	test.afterEach(async ({ page }) => {
+		await leavePage(page)
 	})
 
 	test.afterAll(() => {
