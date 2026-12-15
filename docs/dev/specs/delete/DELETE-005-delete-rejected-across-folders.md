@@ -388,6 +388,9 @@ Replaced by the server run of ADR 0108: closing the tab no longer stops the run,
 - **Then** the server moves chunks for at most 10 s, saving after each, and answers the run with
   the answers landed after the cursor; while another worker holds the run it moves nothing and the
   page asks again after 2 s
+- The cursor counts every answer landed, so a picture sent again counts again; each picture
+  answers once, with its latest answer, and one a later delete replaced (DELETE-005.27) answers
+  only once it is answered again, under the id that delete gave it
 
 ### DELETE-005.46 – The page takes up the run from any device
 

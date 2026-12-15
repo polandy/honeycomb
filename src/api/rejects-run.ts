@@ -54,17 +54,13 @@ function isServerRun(run: unknown): run is ServerRun {
 		&& (run.queued === undefined || (Array.isArray(run.queued) && run.queued.every((id) => typeof id === 'number')))
 }
 
-/**
- *
- */
+/** Whether a value is one picture's answer: its id and each file's result. */
 function isAnswer(value: unknown): value is RunAnswer {
 	return isRecord(value) && typeof value.id === 'number' && Array.isArray(value.files)
 		&& value.files.every((file) => isRecord(file) && typeof file.fileId === 'number' && typeof file.result === 'string')
 }
 
-/**
- *
- */
+/** Whether a value is a run's picture: id, folder, bytes and each file with its ETag. */
 function isPicture(value: unknown): value is QueuedPicture {
 	return isRecord(value) && typeof value.id === 'number' && typeof value.folder === 'string' && typeof value.bytes === 'number'
 		&& Array.isArray(value.files) && value.files.every((file) => isRecord(file) && typeof file.fileId === 'number' && typeof file.etag === 'string')

@@ -218,10 +218,17 @@ final class RejectsTrashRun {
 
 	/**
 	 * What the page shows: the counts, the answers landed after the cursor `$after`, and with `$full` the pictures and those still queued.
+	 * Each picture answers once, at its latest log entry; one a join replaced answers again only after it is answered again (DELETE-005.45).
 	 * @return View
 	 */
 	public function view(int $after, bool $full): array {
-		$answers = array_map(fn (int $id): array => ['id' => $id, 'files' => $this->answerOf($id)], array_slice($this->log, max(0, $after)));
+		$latest = array_flip($this->log);
+		$answers = [];
+		foreach (array_slice($this->log, max(0, $after), preserve_keys: true) as $at => $id) {
+			if ($latest[$id] === $at && isset($this->results[$id])) {
+				$answers[] = ['id' => $id, 'files' => $this->answerOf($id)];
+			}
+		}
 		$state = $this->end ?? ($this->stop ? 'stopping' : 'running');
 		$view = ['id' => $this->id, 'state' => $state, 'total' => count($this->pictures), 'answered' => count($this->log), 'reason' => $this->reason, 'answers' => $answers];
 		return $full ? $view + ['pictures' => $this->pictures, 'queued' => $this->queued] : $view;
