@@ -94,6 +94,7 @@ test('says no open folder is left when every later folder is done', async ({ pag
 	const endRow = page.locator('.grid-end-row')
 	await expect(endRow).toContainText('No open folder is left.')
 	await expect(endRow.getByRole('button', { name: /^Next folder/ })).toBeHidden()
+	await endRow.screenshot({ path: testInfo.outputPath('end-row-none-open.png') })
 
 	await page.getByRole('grid', { name: 'Photos' }).getByRole('gridcell', { name: /^IMG_0002/ }).click()
 	const loupe = page.getByRole('dialog', { name: 'Loupe' })
