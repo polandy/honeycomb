@@ -190,7 +190,10 @@ during a task becomes an issue as above.
 - The e2e shards are balanced by measured duration, not by file count: `tests/e2e/shards.txt`
   lists `<shard> <seconds> <spec file>` and CI runs `npx playwright test` on the files of its
   shard (`scripts/e2e-shards.sh files <n>`). `scripts/e2e-shards.sh check` fails when a spec
-  file is in no shard, in two, or listed but gone, so a new spec needs the list regenerated:
+  file is in no shard, in two, or listed but gone, so a new spec is added with
+  `scripts/e2e-shards.sh assign <spec> [seconds]` (it appends the spec to the shard with the
+  lowest summed seconds, the lowest number on a tie, with the median of the list as default
+  seconds; a listed spec is left alone; `check` names the command):
   `scripts/e2e-shards.sh rebalance` deals the listed seconds again after a change of the shard count;
   `scripts/e2e-shards.sh generate <CI job log>...` reads Playwright's list-reporter durations
   from the logs of green e2e jobs (`gh api repos/<owner>/<repo>/actions/jobs/<id>/logs

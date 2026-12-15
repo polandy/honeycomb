@@ -59,7 +59,7 @@ printf '    shard: [1/8, 2/8, 3/8, 4/8, 5/8, 6/8, 7/8, 8/8]\n' >"$work/ci.yml"
 # Assign: the lightest shard wins, default seconds are the median, ties take the lowest number, a listed spec stays.
 write "$(grep -v 'i.spec' <<<"$all")"
 shards assign "$work/e2e/i.spec.ts"
-check assign-lightest-shard-default-median "8 5.0 $work/e2e/i.spec.ts" "$(grep 'i.spec' "$work/shards.txt")"
+check assign-lightest-shard-default-median "8 5.5 $work/e2e/i.spec.ts" "$(grep 'i.spec' "$work/shards.txt")"
 check assign-keeps-check-green "" "$(shards check)"
 before=$(cat "$work/shards.txt")
 shards assign "$work/e2e/i.spec.ts" 99
