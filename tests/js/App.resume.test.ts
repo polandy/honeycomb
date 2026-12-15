@@ -5,10 +5,10 @@ import type { ResumePosition } from '../../src/logic/resume-position.ts'
 
 import { flushPromises } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
-import ActionBar from '../../src/components/ActionBar.vue'
 import GridToolbar from '../../src/components/GridToolbar.vue'
 import PhotoGrid from '../../src/components/PhotoGrid.vue'
 import PhotoLoupe from '../../src/components/PhotoLoupe.vue'
+import SelectionBar from '../../src/components/SelectionBar.vue'
 import UndoToast from '../../src/components/UndoToast.vue'
 import { mountApp, openCull, SET, shownNames, toolbarProps } from './app-cull.ts'
 
@@ -71,7 +71,7 @@ describe('App: the resume position', () => {
 		deciding.findComponent(GridToolbar).vm.$emit('update:selecting', true)
 		deciding.findComponent(PhotoGrid).vm.$emit('update:selection', { ids: new Set([1]), anchor: 1 })
 		await flushPromises()
-		deciding.findComponent(ActionBar).vm.$emit('decide', { kind: 'flag', flag: 'picked' })
+		deciding.findComponent(SelectionBar).vm.$emit('decide', { kind: 'flag', flag: 'picked' })
 		await flushPromises()
 		expect(offered(deciding)).toBe(false)
 

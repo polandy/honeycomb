@@ -11,7 +11,7 @@ const plan = (available: number, present: readonly BarAction[] = ALL, target = 4
 describe('planActionBar', () => {
 	// spec: GRID-003.22
 	it('keeps every action, with labels and the star row, where the bar is wide', () => {
-		expect(plan(1600)).toEqual({ labels: true, ratingFolded: false, overflow: [] })
+		expect(plan(1900)).toEqual({ labels: true, ratingFolded: false, overflow: [] })
 	})
 	// spec: GRID-003.22
 	it('shows every action inline whilst the width is unknown', () => {
@@ -19,7 +19,7 @@ describe('planActionBar', () => {
 	})
 	// spec: GRID-003.22
 	it('drops the labels first, then folds the rating, then fills More lowest first', () => {
-		const steps = [1600, 1366, 1100, 700, 600, 500, 420, 390, 300].map((width) => plan(width))
+		const steps = [1900, 1366, 1100, 900, 800, 760, 720, 680, 640, 600, 500, 420, 390, 300].map((width) => plan(width))
 		const seen = steps.map((step) => (step.overflow.length > 0 ? 3 : step.ratingFolded ? 2 : step.labels ? 0 : 1))
 
 		expect(seen).toEqual([...seen].sort((a, b) => a - b))
@@ -52,7 +52,7 @@ describe('planActionBar', () => {
 		const present = ALL.filter((action) => action !== 'move' && action !== 'delete')
 
 		expect(plan(390, present).overflow).not.toContain('move')
-		expect(plan(1600, present)).toEqual({ labels: true, ratingFolded: false, overflow: [] })
+		expect(plan(1900, present)).toEqual({ labels: true, ratingFolded: false, overflow: [] })
 	})
 	// spec: GRID-003.22
 	it('fits one row at 390 px: the bar holds the flags, the rating button and Delete, More holds the rest', () => {

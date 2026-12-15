@@ -156,13 +156,18 @@
 	color: var(--color-primary-element-text);
 }
 
-/* Selection mode swaps the whole view row for the selection row, at the same height, so the grid keeps its place (GRID-003.20). */
-.grid-toolbar--selecting .grid-toolbar__row--view > :not(.grid-selection-row) {
-	display: none;
+/* Selection mode lays the selection row over the view row, which keeps its height, so the grid keeps its place (GRID-003.20). */
+.grid-toolbar__row--view {
+	position: relative;
 }
 
-.grid-toolbar__row--view {
-	min-height: var(--default-clickable-area);
+.grid-toolbar--selecting .grid-toolbar__row--view > :not(.grid-selection-row) {
+	visibility: hidden;
+}
+
+.grid-toolbar--selecting .grid-toolbar__row--view > .grid-selection-row {
+	position: absolute;
+	inset: 0;
 }
 
 /* On a phone the view switch, Mark done and Reopen move into the More menu (GridMoreMenu); the folder row keeps to one line, its folder button giving way (BROWSE-001.13). */

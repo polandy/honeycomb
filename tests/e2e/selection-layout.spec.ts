@@ -26,7 +26,7 @@ const DEVICES: Device[] = [
 	{ name: 'desktop-1440', width: 1440, height: 900, touch: false, minGridShare: 0.7 },
 ]
 /** The actions of the bar that reach the user inline or through More, by their accessible names. */
-const REACHABLE = [/^Pick$/, /^Unflag$/, /^Reject$/, /^Rat/, /^Download$/, /^Tags$/, /^Move…$/, /^Delete…$/, /^Series…$/, /^Compare$/, /^Remove RAWs…$/, /^Keep RAW/, /^(Colour label|No label)/]
+const REACHABLE = [/^Pick$/, /^Unflag$/, /^Reject$/, /^Rat/, /^Download$/, /^Tags$/, /^Move…$/, /^Delete…$/, /series/i, /^Compare$/, /^Remove RAWs…$/, /^Keep RAW/, /^(Colour label|No label)/]
 
 /** Culls a new folder of one JPEG; returns the folder's name. */
 async function culling(page: Page): Promise<void> {
@@ -60,7 +60,7 @@ for (const device of DEVICES) {
 	test.describe(device.name, () => {
 		test.use({ hasTouch: device.touch, viewport: { width: device.width, height: device.height } })
 
-		// spec: GRID-003.20, GRID-003.22
+		// spec: GRID-003.14, GRID-003.20, GRID-003.22
 		test('keeps the grid in place and the bar to one row, every action reachable', async ({ page }) => {
 			await culling(page)
 			const before = await gridTop(page)
@@ -70,7 +70,7 @@ for (const device of DEVICES) {
 			expect(Math.abs(await gridTop(page) - before), 'grid top when the selection starts').toBeLessThanOrEqual(SHIFT_TOLERANCE_PX)
 
 			await page.getByRole('gridcell').first().click()
-			await expect(page.getByRole('button', { name: '1 selected' })).toBeVisible()
+			await expect(page.locator('.grid-selection-row').getByRole('button', { name: '1 selected' })).toBeVisible()
 			expect(Math.abs(await gridTop(page) - before), 'grid top with a photo selected').toBeLessThanOrEqual(SHIFT_TOLERANCE_PX)
 
 			const centres = await bar.evaluate((element) => [...element.children]
@@ -92,6 +92,7 @@ for (const device of DEVICES) {
 			let reachable = inline
 			if (await more.count() > 0) {
 				await more.click()
+				await page.getByRole('menuitem').first().waitFor()
 				reachable = [...inline, ...await page.getByRole('menuitem').allTextContents()]
 				await shoot(page, `selection-more-${device.name}`)
 				await page.keyboard.press('Escape')

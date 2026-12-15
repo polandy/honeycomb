@@ -7,7 +7,6 @@ import type { AppWrapper } from './app-cull.ts'
 
 import { enableAutoUnmount, flushPromises } from '@vue/test-utils'
 import { afterEach, describe, expect, it } from 'vitest'
-import ActionBar from '../../src/components/ActionBar.vue'
 import ConfirmDialog from '../../src/components/ConfirmDialog.vue'
 import DeleteSummary from '../../src/components/DeleteSummary.vue'
 import GridToolbar from '../../src/components/GridToolbar.vue'
@@ -15,6 +14,7 @@ import PhotoGrid from '../../src/components/PhotoGrid.vue'
 import PhotoLoupe from '../../src/components/PhotoLoupe.vue'
 import RawRemovalSummary from '../../src/components/RawRemovalSummary.vue'
 import RejectReview from '../../src/components/RejectReview.vue'
+import SelectionBar from '../../src/components/SelectionBar.vue'
 import UndoToast from '../../src/components/UndoToast.vue'
 import { ENTRIES, mountApp, openCull, shownNames, stored, toolbarProps } from './app-cull.ts'
 import { DialogStub } from './components/stubs.ts'
@@ -150,7 +150,7 @@ describe('App: the Delete key and Delete…', () => {
 		toolbar.vm.$emit('update:selecting', true)
 		toolbar.vm.$emit('selectAll')
 		await flushPromises()
-		await wrapper.findComponent(ActionBar).findAll('button').find((each) => each.text() === 'Delete…')!.trigger('click')
+		await wrapper.findComponent(SelectionBar).findAll('button').find((each) => each.text() === 'Delete…')!.trigger('click')
 		expect(names(summaryOf(wrapper).props('pictures'))).toEqual(['IMG_2', 'IMG_9', 'IMG_10'])
 		summaryOf(wrapper).vm.$emit('cancel')
 		await flushPromises()

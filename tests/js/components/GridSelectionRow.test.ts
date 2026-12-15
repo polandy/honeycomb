@@ -5,10 +5,12 @@ import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import GridSelectionRow from '../../../src/components/GridSelectionRow.vue'
 
-const mountRow = (props: Partial<{ selected: number, filtersOpen: boolean, activeFilters: number }> = {}) => mount(GridSelectionRow, {
-	props: { selected: 3, filtersOpen: false, activeFilters: 0, ...props },
-	global: { stubs: { NcActions: { template: '<div class="stub-actions"><slot /></div>', props: ['menuName'] }, NcActionButton: { template: '<button @click="$emit(\'click\')"><slot /></button>', emits: ['click'] } } },
-})
+function mountRow(props: Partial<{ selected: number, filtersOpen: boolean, activeFilters: number }> = {}) {
+	return mount(GridSelectionRow, {
+		props: { selected: 3, filtersOpen: false, activeFilters: 0, ...props },
+		global: { stubs: { NcActions: { template: '<div class="stub-actions"><slot /></div>', props: ['menuName'] }, NcActionButton: { template: '<button @click="$emit(\'click\')"><slot /></button>', emits: ['click'] } } },
+	})
+}
 
 describe('GridSelectionRow', () => {
 	// spec: GRID-003.20

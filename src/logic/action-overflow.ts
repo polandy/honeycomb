@@ -20,9 +20,11 @@ export const ALWAYS_IN_BAR: readonly BarAction[] = ['flags', 'rating', 'delete']
 /** The order in which actions move into More, the rarest first. */
 const OVERFLOW_ORDER: readonly BarAction[] = ['removeRaws', 'series', 'compare', 'move', 'download', 'tags', 'keepRaw', 'label']
 
-const GAP = 6
+const GAP = 8
 const CHAR_PX = 7
 const TEXT_PADDING = 8
+/** What a button's border and padding add to its tap target. */
+const SLACK = 6
 /** The tap target with a touch pointer and with a mouse (GRID-001.19). */
 const TOUCH_TARGET = 44
 const MOUSE_TARGET = 34
@@ -54,7 +56,7 @@ export function barActions(originalsProtected: boolean): BarAction[] {
 function widthOf(action: BarAction, labels: boolean, folded: boolean, target: number): number {
 	const count = folded && FOLDABLE.has(action) ? 1 : (COUNT[action] ?? 1)
 	const chars = TEXT_CHARS[action] ?? 0
-	return count * target + (labels && chars > 0 ? chars * CHAR_PX + count * TEXT_PADDING : 0)
+	return count * (target + SLACK) + (labels && chars > 0 ? chars * CHAR_PX + count * TEXT_PADDING : 0)
 }
 
 /**

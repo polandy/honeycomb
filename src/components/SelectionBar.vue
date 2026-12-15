@@ -58,7 +58,7 @@ function measure() {
 		return
 	}
 	const style = getComputedStyle(element)
-	available.value = element.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)
+	available.value = Math.max(0, element.clientWidth - (parseFloat(style.paddingLeft) || 0) - (parseFloat(style.paddingRight) || 0))
 	target.value = targetFor(window.matchMedia(COARSE_POINTER).matches)
 }
 

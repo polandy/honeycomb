@@ -50,7 +50,7 @@ describe('SelectionBar: Compare', () => {
 	const mountBar = (selected: number) => mount(SelectionBar, { props: { common: MIXED, selected, readOnly: false, seriesOffer: OFFER }, global: { stubs: { SeriesMenu: true } } })
 	const compare = (wrapper: ReturnType<typeof mountBar>) => wrapper.findAll('button').find((found) => found.text() === 'Compare')!
 
-	// spec: SERIES-010.13
+	// spec: SERIES-010.13, SERIES-010.22
 	it.each([0, 1, 3])('offers Compare only for exactly two selected, not for %i', (selected) => {
 		expect(compare(mountBar(selected)).attributes('disabled')).toBeDefined()
 	})
