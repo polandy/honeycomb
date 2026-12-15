@@ -1,7 +1,6 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { expect, test } from '@playwright/test'
-import { putSettings } from './cull.ts'
 
 const APP = '/index.php/apps/honeycomb'
 
@@ -14,7 +13,6 @@ test('the Similarity intro tells a series from a copy', async ({ page }) => {
 
 // spec: DUPLICATES-004.8, DUPLICATES-004.5
 test('the Duplicates intro tells a copy from a series and its Near-duplicates link opens the cull', async ({ page }) => {
-	await putSettings(page, { libraryRoots: ['/Photos'] })
 	await page.goto(`${APP}/duplicates`)
 
 	await expect(page.getByText('Shots of one scene to choose among are series, in the cull.')).toBeVisible()
