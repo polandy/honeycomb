@@ -100,6 +100,7 @@
 6 3.9 tests/e2e/error-toast.spec.ts
 6 17.1 tests/e2e/folder-picker.spec.ts
 6 73.6 tests/e2e/folders-layout.spec.ts
+6 10.0 tests/e2e/folders-header-layout.spec.ts
 6 30.0 tests/e2e/grid-done.spec.ts
 6 60.0 tests/e2e/immich-filters.spec.ts
 6 7.9 tests/e2e/immich-only.spec.ts

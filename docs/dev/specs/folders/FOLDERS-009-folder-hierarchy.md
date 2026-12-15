@@ -298,6 +298,15 @@ folders; a parent's state is derived.
   *Mark done* · *Cull* · ⋯; a press marks the subtree as the menu's *Mark all done* does. With the
   switch off, or once every folder is done, the row shows no *Mark all done*
 
+### FOLDERS-009.30 – The header on a narrow screen
+
+- **Given** a nested level with long folder names, on a 320 px and a 390 px phone and a desktop
+- **When** the header shows
+- **Then** the breadcrumb stays on one line beside *Up* (the last crumb ends in "…" when it does
+  not fit); on a phone the name, the meta line (folders, size) and a full-width *Cull this folder*
+  of at least 44 px stack in that order; nothing overlaps or is cut off, and the desktop keeps its
+  row
+
 ## Out of scope
 
 The folder summaries and the list's data: FOLDERS-005. The single-folder done endpoints:
@@ -318,3 +327,4 @@ folders: phase 2.
 | 2026-12-07 | The breadcrumb and the title row as the sticky header with *Up*; the level card is gone; the phone breadcrumb shortens from 4 levels (.25–.27, #225) |
 | 2026-12-08 | The folder tree of *Browse* uses the hierarchy (FOLDERS-009.28, ADR 0092) |
 | 2026-12-09 | A quiet *Mark all done* left of *Cull* in an open row with subfolders, as the 0.8.0 release note says of every open row (FOLDERS-009.29, #293) |
+| 2026-12-15 | The header keeps the breadcrumb on one line and stacks name, meta and *Cull this folder* on a phone (FOLDERS-009.30, #429) |

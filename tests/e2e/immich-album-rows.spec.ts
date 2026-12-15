@@ -72,6 +72,8 @@ test.describe('the albums of an Immich connection in Folders', () => {
 			expect((await rows.nth(1).boundingBox())!.x).toBeCloseTo(body.left + body.padding, 0)
 			await expect(rows.nth(2)).toContainText(SHARED_ALBUM)
 			await expect(rows.nth(2)).toContainText('Shared')
+			// A row counts when it comes into view; on a phone it stands at the fold.
+			await rows.nth(2).scrollIntoViewIfNeeded()
 			await expect(rows.nth(2)).toContainText('Empty')
 			expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
 			await roots.screenshot({ path: testInfo.outputPath(`album-rows-${name}.png`), animations: 'disabled' })
