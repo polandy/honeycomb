@@ -66,7 +66,7 @@ export interface DuplicateRun {
 }
 
 /** The tabs of the page; `near` lists nothing. */
-export type DuplicateTab = 'all' | DuplicateTier | 'near'
+export type DuplicateTab = 'all' | DuplicateTier
 
 /** How the list is ordered: the server's most saved first, or by tier. */
 export type DuplicateSort = 'saved' | 'tier'
@@ -135,9 +135,6 @@ export function needsDecision(group: DuplicateGroup): boolean {
 
 /** The groups the view lists, in the server's order or exact before same image (stable inside a tier). */
 export function visibleGroups(groups: readonly DuplicateGroup[], view: DuplicateView): DuplicateGroup[] {
-	if (view.tab === 'near') {
-		return []
-	}
 	const shown = groups.filter((group) => (view.tab === 'all' || group.tier === view.tab) && (!view.needsDecision || needsDecision(group)))
 	return view.sort === 'tier' ? [...shown].sort((a, b) => TIERS.indexOf(a.tier) - TIERS.indexOf(b.tier)) : shown
 }
