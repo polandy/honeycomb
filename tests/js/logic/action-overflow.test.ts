@@ -1,0 +1,66 @@
+// SPDX-FileCopyrightText: 2026 honeycomb contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import type { BarAction } from '../../../src/logic/action-overflow.ts'
+
+import { describe, expect, it } from 'vitest'
+import { ALWAYS_IN_BAR, planActionBar } from '../../../src/logic/action-overflow.ts'
+
+const ALL: readonly BarAction[] = ['flags', 'rating', 'label', 'keepRaw', 'tags', 'download', 'move', 'delete', 'series', 'compare', 'removeRaws']
+const plan = (available: number, present: readonly BarAction[] = ALL, target = 44) => planActionBar({ available, present, target })
+
+describe('planActionBar', () => {
+	// spec: GRID-003.22
+	it('keeps every action, with labels and the star row, where the bar is wide', () => {
+		expect(plan(1366)).toEqual({ labels: true, ratingFolded: false, overflow: [] })
+	})
+	// spec: GRID-003.22
+	it('shows every action inline whilst the width is unknown', () => {
+		expect(plan(0)).toEqual({ labels: true, ratingFolded: false, overflow: [] })
+	})
+	// spec: GRID-003.22
+	it('drops the labels first, then folds the rating, then fills More lowest first', () => {
+		const steps = [1366, 1100, 900, 800, 700, 600, 500, 420, 390, 300].map((width) => plan(width))
+		const seen = steps.map((step) => (step.overflow.length > 0 ? 3 : step.ratingFolded ? 2 : step.labels ? 0 : 1))
+
+		expect(seen).toEqual([...seen].sort((a, b) => a - b))
+		expect(new Set(seen)).toEqual(new Set([0, 1, 2, 3]))
+	})
+	// spec: GRID-003.22
+	it('moves the rarest action first and never the always-visible ones', () => {
+		const sizes = [] as BarAction[][]
+		for (let width = 1400; width >= 200; width -= 10) {
+			const { overflow } = plan(width)
+			sizes.push([...overflow])
+			for (const kept of ALWAYS_IN_BAR) {
+				expect(overflow).not.toContain(kept)
+			}
+		}
+		const order = ['removeRaws', 'series', 'compare', 'move', 'download', 'tags', 'keepRaw', 'label']
+		for (const overflow of sizes) {
+			expect(overflow).toEqual(order.slice(0, overflow.length))
+		}
+		expect(sizes.at(-1)).toEqual(order)
+	})
+	// spec: GRID-003.22
+	it('needs less width with a mouse than with a finger', () => {
+		const width = (target: number) => [...Array(1400).keys()].find((available) => plan(available, ALL, target).overflow.length === 0)!
+
+		expect(width(34)).toBeLessThan(width(44))
+	})
+	// spec: GRID-003.22
+	it('plans only the actions that are offered, as protected originals leave out Move and Delete', () => {
+		const present = ALL.filter((action) => action !== 'move' && action !== 'delete')
+
+		expect(plan(390, present).overflow).not.toContain('move')
+		expect(plan(1366, present)).toEqual({ labels: true, ratingFolded: false, overflow: [] })
+	})
+	// spec: GRID-003.22
+	it('fits one row at 390 px: the bar holds the flags, the rating button and Delete, More holds the rest', () => {
+		const phone = plan(390 - 16)
+
+		expect(phone.ratingFolded).toBe(true)
+		expect(phone.labels).toBe(false)
+		expect(phone.overflow.length).toBeGreaterThan(0)
+		expect(phone.overflow).not.toContain('delete')
+	})
+})
