@@ -2,6 +2,8 @@
 
 - Status: accepted
 - Date: 2026-12-09
+- Superseded in part by: [0108](0108-delete-rejected-as-a-server-run.md) (the run moves to the server;
+  the client requests, the `localStorage` resume, the Web Lock and the leave guard go)
 - Amends: [0029](0029-move-and-trash-requests-in-chunks.md) (requests in flight),
   [0086](0086-one-feedback-concept-for-actions-that-take-time.md) (trash run, rule 8, leaving honeycomb)
 - Extends: [0037](0037-trash-files-of-one-name-in-different-seconds.md), [0091](0091-restore-after-delete-rejected.md)

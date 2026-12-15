@@ -4,7 +4,8 @@
 - Area: delete
 - Origin: Owner approval 2026-12-08 of the design study *Delete rejected photos globally*, variant A
   (mockup `docs/dev/mockup/delete-rejected/`), ADR 0091, ADR 0090; owner approval 2026-12-08 of the
-  background run (mockup `docs/dev/mockup/background-delete.html`), ADR 0093
+  background run (mockup `docs/dev/mockup/background-delete.html`), ADR 0093; owner request
+  2026-12-15: the run goes on on the server, ADR 0108
 - Depends on: DELETE-001, DELETE-002, FOLDERS-007, APP-005
 
 ## Purpose
@@ -16,50 +17,53 @@ pictures are rescued, and with a way back through the Nextcloud trash bin.
 ## Behaviour
 
 The progress card of the *Library* screen names the rejected photos of the shown level and offers
-*Delete rejected…*; every folder row's ⋯ menu offers *Delete N rejected…* for that folder. Both
-open the same flow: **scope** (*Only <folder>*, *<level> and subfolders*, *Whole library*, plus the
+*Delete rejected…*; every folder row's ⋯ menu offers *Delete N rejected…* for that folder. Both open
+the same flow: **scope** (*Only <folder>*, *<level> and subfolders*, *Whole library*, plus the
 *Include folders shared by you* and *Only folders marked done* switches, both off) → **reject
 review** (every rejected picture grouped by folder; a tap rescues one, which saves it unflagged,
-database only) → **summary** (photos, files, *freed later*, pairs, singles, XMP sidecars, the
-folder list, *Not touched*, trash retention and a backup note; *Cancel* has the focus; the whole
-library or more than 1,000 photos needs the word *delete* typed, and one line says the run goes on
-in the background) → **background run** (the dialog closes at once; chunks of the trash endpoint
-with `expect: rejected` run as a job in the job strip, below) → **end** in the strip's panel
-(*Close*, *Restore N*, *Try again*, the skipped and failed photos). The rejects come from `GET /api/v1/library/rejects`
-(ADR 0090); a run is undone by `POST /api/v1/trash/restore` (ADR 0091). With `protect_originals`
-on, a lock line replaces the entries and both endpoints answer 403 `protected`. Rejects that exist
-only in an XMP sidecar are not part of it, and the scope step says so. Immich is not part of it.
+database only) → **summary** (photos, files, *freed later*, pairs, singles, XMP sidecars, the folder
+list, *Not touched*, trash retention and a backup note; *Cancel* has the focus; the whole library or
+more than 1,000 photos needs the word *delete* typed, and one line says the run goes on in the
+background) → **background run** (the dialog closes at once; the server moves the pictures with
+`expect: rejected` in a run of its own, shown in the job strip, below) → **end** in the strip's
+panel (*Close*, *Restore N*, *Try again*, the skipped and failed photos). The rejects come from `GET
+/api/v1/library/rejects` (ADR 0090); a run is undone by `POST /api/v1/trash/restore` (ADR 0091).
+With `protect_originals` on, a lock line replaces the entries and both endpoints answer 403
+`protected`. Rejects that exist only in an XMP sidecar are not part of it, and the scope step says
+so. Immich is not part of it.
 
-**Background run** (ADR 0093).
+**Background run** (ADR 0093, ADR 0108).
 
-A confirmed delete is one job of `useJobs()` (ADR 0086), kind *trash*, owned by the app shell. It
-shows in the **job strip**: on desktop a floating card at the bottom right of the app content, on
-a phone a full-width bar above the thumb zone. The strip shows a ring, the first line (*Moving to
-trash · X of N*), a bar and the second line (the current folder and the time left). Tapping it
-opens the **panel** (a popover above the strip on desktop, a bottom sheet on a phone): *X of N
-photos*, a bar, files and space moved, the time left, one row per folder with its own count and
-bar, a note that culling can go on and that a reload pauses the run, and *Stop* and *Hide*.
-*Hide* hides the strip; the run then shows only under *Background jobs* (APP-001.32, .33), from
-where it opens again. The grid delete of DELETE-002 runs in the same strip and queue
-(DELETE-002.49).
+A confirmed delete starts the user's **server run** (`POST /api/v1/library/rejects/run`): the
+server keeps the pictures, fixed at that moment, and moves them chunk by chunk, driven by the open
+page and, with every page closed, by the cron job, until each has an answer. The run goes on when
+the user leaves the view, reloads, closes the tab or the browser; the app takes it up when it opens
+again, on any device. In the tab it is one job of `useJobs()` (ADR 0086), kind *trash*, owned by
+the app shell, that mirrors the server's run. It shows in the **job strip**: on desktop a floating
+card at the bottom right of the app content, on a phone a full-width bar above the thumb zone. The
+strip shows a ring, the first line (*Moving to trash · X of N*), a bar and the second line (the
+current folder and the time left). Tapping it opens the **panel** (a popover above the strip on
+desktop, a bottom sheet on a phone): *X of N photos*, a bar, files and space moved, the time left,
+one row per folder with its own count and bar, a note that culling can go on and that the server
+goes on without the page, and *Stop* and *Hide*. *Hide* hides the strip; the run then shows only
+under *Background jobs* (APP-001.32, .33), from where it opens again. The grid delete of DELETE-002
+keeps its own run in the same strip (DELETE-002.49).
 
 | State | Strip, first line | Panel actions | Leaves by |
 |---|---|---|---|
-| checking | *Checking the photos…*, ring spinning | *Stop*, *Hide* | the first chunk sent → running |
-| running | *Moving to trash · X of N* | *Stop*, *Hide* | queue empty → done, partial or failed (nothing moved); *Stop* → stopping; 429 → waiting; the warning of DELETE-005.14 → asking |
-| waiting | *Waiting: the server asks for a pause* | *Stop*, *Hide* | 60 s passed → running (the same chunk again) |
-| asking | *A decision waits* | the warning dialog | *Cancel* or *Delete permanently* → running |
-| stopping | *Stopping…* | none | the request in flight answered → stopped |
+| checking | *Checking the photos…*, ring spinning | *Stop*, *Hide* | the first answer → running |
+| running | *Moving to trash · X of N* | *Stop*, *Hide* | the server ends the run → done, partial or failed (nothing moved); *Stop* → stopping; a file the trash bin would not keep → asking |
+| asking | *A decision waits* | the warning dialog | *Cancel* or *Delete permanently* → back, the server went on meanwhile |
+| stopping | *Stopping…* | none | the chunk in flight answered → stopped |
 | done | *Moved N photos to trash*, green | *Restore N*, *Close* | *Close* → gone; *Restore* → restoring |
 | partial | *Moved X of N · F failed*, amber | *Restore X*, *Try again*, *Close* | *Try again* → running; *Close* → gone |
 | stopped | *Stopped: moved X of N* | *Restore X*, *Close* | *Close* → gone |
 | failed | *Not moved*, the reason, red | *Close* | *Close* → gone |
 | restoring | *Restoring · X of N* | none | answered → restored |
 | restored | *Restored N photos*, green | *Close* | *Close* → gone |
-| paused | *Delete paused: R photos not moved yet* | *Resume*, *Cancel delete* | *Resume* → running; *Cancel delete* → gone |
 
-*paused* is the state after a reload or a closed tab, from the queue kept in `localStorage`
-(`docs/dev/state-matrix.md`); every other state lives in the tab only.
+The run's state lives on the server (`docs/dev/state-matrix.md`); *Close* of an end forgets it on
+every device. Restore and the strip's states after the end live in the tab only.
 
 ## Acceptance criteria
 
@@ -142,36 +146,39 @@ where it opens again. The grid delete of DELETE-002 runs in the same strip and q
 - **Then** Enter moves nothing, *Move N files to trash* stays disabled until the field says
   `delete`, and a smaller delete of one folder needs no typing
 
-### DELETE-005.11 – The run moves whole pictures in chunks with `expect: rejected`
+### DELETE-005.11 – The server moves whole pictures in chunks with `expect: rejected`
 
 - **Given** a confirmed delete of 2 folders
 - **When** the run starts
-- **Then** every trash request carries `expect: rejected` and whole pictures, the first 1 picture
-  and each next twice as many up to 10 pictures and 500 files, one request in flight at a time
-  (ADR 0093), and the strip shows `Moving to trash · N of M`
+- **Then** the page posts the pictures once, the server sends them to the trash endpoint's service
+  with `expect: rejected` and the ETags of the listing, whole pictures in chunks of 10 pictures and
+  at most 500 files, one chunk at a time, saved after each (ADR 0108), and the strip shows `Moving
+  to trash · N of M`
 
 ### DELETE-005.12 – Stop ends after the running chunk
 
 - **Given** a running delete with chunks left
 - **When** the user presses *Stop* in the panel
-- **Then** the strip says `Stopping…` at once, no further chunk is sent, the chunk in flight is
-  answered, what moved stays in the trash bin, the stored queue is removed, and the strip ends
-  `Stopped: moved X of N` with the count of rejected photos not moved and *Restore X*
+- **Then** the strip says `Stopping…` at once, the server sends no further chunk, the chunk in
+  flight is answered (a run no worker holds ends at once), what moved stays in the trash bin, and
+  the strip ends `Stopped: moved X of N` with the count of rejected photos not moved and *Restore X*
 
-### DELETE-005.13 – Rescued or changed meanwhile is skipped and counted
+### DELETE-005.13 – Rescued, changed or vanished meanwhile is skipped and counted
 
-- **Given** a picture rescued on another device after the listing, and a file changed since
+- **Given** a picture rescued on another device after the listing, a file changed since and a file
+  deleted since
 - **When** the run reaches them
-- **Then** they stay in place and the result says how many photos stayed
+- **Then** they answer `decisionChanged`, `changed` and `notFound`, nothing else is moved in their
+  place, and the result says how many photos stayed
 
 ### DELETE-005.14 – No trash bin or too large asks before deleting for good
 
 - **Given** a background run, and a file the trash bin would not keep
-- **When** the run reports it
-- **Then** the run sends no further chunk, the strip says `A decision waits` and comes back if it
-  was hidden, the permanent warning of DELETE-002 names the file with *Cancel* focused, only a
-  confirm deletes it for good, and either answer lets the run go on; nothing is deleted for good
-  without that confirm
+- **When** the server answers it `noTrashBin` or `tooLarge`
+- **Then** the server leaves the file in place and goes on with the run; the page that sees the
+  answer says `A decision waits`, comes back if it was hidden, and opens the permanent warning of
+  DELETE-002 naming the file with *Cancel* focused; only a confirm queues that file again to be
+  deleted for good (`POST …/run/permanent`), and nothing is deleted for good without it
 
 ### DELETE-005.15 – The end stays in the strip and offers Restore
 
@@ -238,9 +245,8 @@ where it opens again. The grid delete of DELETE-002 runs in the same strip and q
 - **Given** the summary of a delete of 214 photos in 4 folders
 - **When** the user presses *Move N files to trash*
 - **Then** the dialog closes in the same frame, focus returns to the element that opened it, the
-  strip appears with `Checking the photos…` until the first request is answered and then `Moving
-  to trash · X of 214`, and the
-  summary said before that the run goes on in the background
+  strip appears with `Checking the photos…` until the server's first answer and then `Moving to
+  trash · X of 214`, and the summary said before that the run goes on in the background
 
 ### DELETE-005.24 – The strip opens its panel
 
@@ -263,26 +269,25 @@ where it opens again. The grid delete of DELETE-002 runs in the same strip and q
 - **Given** a running delete started on the *Library* screen
 - **When** the user opens another screen and a folder of the run
 - **Then** the run goes on, the *Library* rows count their rejects down as chunks are answered, the
-  folder's queued photos show dimmed with a *queued* badge (*moving* while in flight) and leave the
-  grid as their answer lands, and flags still save; no sidecar is written for a photo the run
-  holds, so a move under way never reports its sidecar as gone
+  folder's photos not answered yet show dimmed with a *queued* badge and leave the grid as their
+  answer lands, and flags still save; no sidecar is written for a photo the run holds, so a move
+  under way never reports its sidecar as gone
 
-### DELETE-005.27 – A second delete joins the running queue (gap)
+### DELETE-005.27 – A second delete joins the running run
 
 - **Given** a running delete of 214 photos, and a second delete of 20 photos confirmed meanwhile,
-  3 of them already queued
+  3 of them already in the run
 - **When** the second summary is confirmed
-- **Then** there is still one job and one strip, the total becomes 231, the second run's folders
-  are added to the panel, and the 3 photos are not sent twice; a delete confirmed while the strip
-  shows an end joins the same way and the job runs again
+- **Then** the server adds the 17 others to the same run, there is still one job and one strip, the
+  total becomes 231, the second run's folders are added to the panel, and the 3 photos are not
+  sent twice; a delete confirmed after the run ended starts a new run
 
-### DELETE-005.28 – Rescuing a queued photo takes it out of the queue
+### DELETE-005.28 – Rescuing a photo of the run keeps it in place
 
-- **Given** a running delete with a photo still queued
+- **Given** a running delete with a photo not answered yet
 - **When** the user opens it and presses *Rescue* (or unflags it in the cull)
-- **Then** its flag is saved unflagged, it leaves the queue and the stored queue, its *queued*
-  badge goes, and the total drops by one; a photo already in a request in flight stays with the
-  server's check (`decisionChanged`, DELETE-005.13)
+- **Then** its flag is saved unflagged, and when the run reaches it the server's check answers
+  `decisionChanged`: it stays in its folder and counts as stayed (DELETE-005.13)
 
 ### DELETE-005.29 – Failures show per folder and only they are tried again
 
@@ -290,96 +295,57 @@ where it opens again. The grid delete of DELETE-002 runs in the same strip and q
 - **When** the run ends
 - **Then** the strip turns amber with `Moved X of N · 3 failed` and comes back if it was hidden,
   the folder's row names the cause (`3 photos: File is locked (another process is writing to it).
-  Nothing of them moved.`), the panel says they stay rejected in their folder, and *Try again*
-  sends only those 3 photos, whose files are listed afresh
+  Nothing of them moved.`), the panel says they stay rejected in their folder, and *Try again* has
+  the server send only those 3 photos again, with the files and ETags of the start
 
-### DELETE-005.30 – One request in flight, the first with one picture
+### DELETE-005.30 – One request in flight, the first with one picture (removed)
 
-- **Given** a delete of 500 pictures
-- **When** it runs
-- **Then** never more than one trash request is in flight, the first carries 1 picture, and every
-  picture is sent exactly once
+Replaced by the server run of ADR 0108: the server sends the chunks (DELETE-005.11, ADR 0108).
 
-### DELETE-005.31 – Too many requests waits and sends again
+### DELETE-005.31 – Too many requests waits and sends again (removed)
 
-- **Given** a running delete
-- **When** a trash request answers `429`
-- **Then** nothing of the chunk counts as moved or failed, the strip says `Waiting: the server asks
-  for a pause`, and after 60 s (an injected scheduler) the same chunk is sent again; the third
-  `429` in a row for one chunk fails it like DELETE-005.32
+Replaced by the server run of ADR 0108: the page sends no trash request; a step that fails is
+asked again (DELETE-005.46).
 
-### DELETE-005.32 – A failed or unanswered request fails its chunk
+### DELETE-005.32 – A failed or unanswered request fails its chunk (removed)
 
-- **Given** a running delete with chunks left
-- **When** a trash request fails (network error, `5xx`) or does not answer within 90 s
-- **Then** its photos count as failed (`No answer in time: it may have run on the server` after a
-  timeout), the next chunk is sent, and after 3 failed requests in a row no further chunk is sent:
-  the rest count as *Not sent*, the run ends *partial* and *Try again* sends the failed and not
-  sent photos with fresh listings
+Replaced by the server run of ADR 0108: the server answers each chunk; a thrown call is sent again (DELETE-005.48).
 
 ### DELETE-005.33 – Protected originals are refused before the start
 
-- **Given** `protect_originals` on, a page loaded before the admin turned it on, and a stored queue
-- **When** the page loads, the user confirms a delete, and a chunk answers `403 protected`
-- **Then** no delete is offered (DELETE-005.3) and the stored queue offers only *Cancel delete*
-  with the switch named; a run whose request answers `403 protected` sends nothing more, removes
-  the stored queue and ends *failed* with `Deleting and moving is turned off by the
-  administrator.`
+- **Given** `protect_originals` on, a page loaded before the admin turned it on, and a run going on
+- **When** the page loads, the user confirms a delete, and the server reaches its next chunk
+- **Then** no delete is offered (DELETE-005.3), a start answers `403 protected` and the strip ends
+  *failed* with `Deleting and moving is turned off by the administrator.`, and the server ends the
+  running run *failed* with the reason `protected`, the rest counted as not sent
 
-### DELETE-005.34 – The queue is stored after each answer
+### DELETE-005.34 – The queue is stored after each answer (removed)
 
-- **Given** a running delete of user `alice`
-- **When** the run starts and each chunk is answered
-- **Then** `localStorage` holds, under a key naming `alice`, the run id, the folders and, per
-  picture not yet answered, its files' ids and ETags and `expect: rejected`, no file names; an
-  answered, rescued or stopped picture is gone from it, and an end removes the entry
+Replaced by the server run of ADR 0108: the run is saved on the server (DELETE-005.44).
 
-### DELETE-005.35 – After a reload the run is offered to resume
+### DELETE-005.35 – After a reload the run is offered to resume (removed)
 
-- **Given** a stored queue of 120 photos and no tab running it
-- **When** honeycomb opens
-- **Then** the strip shows `Delete paused: 120 photos not moved yet` and `Tap to resume or cancel`,
-  the panel *Delete paused* with its folders at 0 and `The photos stay rejected in their folders
-  until you resume.`, with *Resume* and *Cancel delete*; *Resume* sends the stored pictures with
-  their stored ETags and `expect: rejected`, and pictures changed or rescued meanwhile answer
-  `decisionChanged` or `changed`, stay in place and are counted as stayed (DELETE-005.13), and the
-  result panel says `2 photos stayed in place: they changed or were rescued since the listing.`
+Replaced by the server run of ADR 0108: the app takes the server's run up (DELETE-005.46).
 
-### DELETE-005.36 – Cancel delete forgets the stored queue
+### DELETE-005.36 – Cancel delete forgets the stored queue (removed)
 
-- **Given** the offer to resume a stored queue
-- **When** the user presses *Cancel delete*
-- **Then** the entry is removed, no request is sent, the photos stay rejected in their folders,
-  and the strip goes
+Replaced by the server run of ADR 0108: there is no stored queue; *Stop* ends the run (DELETE-005.12).
 
-### DELETE-005.37 – A second tab never resumes a live run
+### DELETE-005.37 – A second tab never resumes a live run (removed)
 
-- **Given** a run in one tab, and honeycomb opened in a second tab of the same browser
-- **When** the second tab starts
-- **Then** it offers no resume while the first tab holds the run's Web Lock, and offers it once
-  the first tab is closed
+Replaced by the server run of ADR 0108: the server lets one worker hold the run (DELETE-005.47).
 
-### DELETE-005.38 – A stored queue it cannot read is dropped
+### DELETE-005.38 – A stored queue it cannot read is dropped (removed)
 
-- **Given** a stored entry that is not valid JSON, has an unknown version, or belongs to another
-  user's key
-- **When** honeycomb opens
-- **Then** an invalid entry of this user is removed and logged with no offer, and another user's
-  entry is neither offered nor removed
+Replaced by the server run of ADR 0108: a stored run the server cannot read is forgotten (DELETE-005.44).
 
-### DELETE-005.39 – Without storage the run goes on without resume
+### DELETE-005.39 – Without storage the run goes on without resume (removed)
 
-- **Given** a browser where `localStorage` cannot be written
-- **When** a delete runs
-- **Then** the run goes on, and the panel says `This run cannot resume after a reload`; a run
-  that is stored says `Reloading the page pauses the run; honeycomb offers to resume it.`
+Replaced by the server run of ADR 0108: the run needs no browser storage.
 
-### DELETE-005.40 – Closing the tab mid-request asks first
+### DELETE-005.40 – Closing the tab mid-request asks first (removed)
 
-- **Given** a background run with a request in flight
-- **When** the user reloads or closes the tab
-- **Then** the browser asks before it leaves; with no request in flight (waiting, paused, an end)
-  it does not ask
+Replaced by the server run of ADR 0108: closing the tab no longer stops the run, so nothing asks.
 
 ### DELETE-005.41 – One status region tells the run
 
@@ -405,6 +371,52 @@ where it opens again. The grid delete of DELETE-002 runs in the same strip and q
   run: the folders are not read during the run, and once it ends they are read once more without
   showing the scan, so the figures change in place when the new rows land
 
+### DELETE-005.44 – The run lives on the server and ends with every page closed
+
+- **Given** a confirmed delete of 12 photos, `files_trashbin` on and the originals not protected
+- **When** the page posts it, then is closed, and cron runs
+- **Then** the server stores the run with the pictures fixed at that moment and moves nothing yet,
+  the cron job (`TrashRejectedPictures`) moves them to the trash bin until the run ends `done`; a
+  malformed start (no list, a picture without files, a file id twice) stores nothing and answers
+  400, a trash bin turned off answers 409 `trash-bin-disabled`, a run of a user that no longer
+  exists is forgotten, and a stored run that cannot be read is logged and forgotten
+
+### DELETE-005.45 – The open page steps the run
+
+- **Given** a running run and the page open
+- **When** the page asks `POST …/run/step` with its cursor
+- **Then** the server moves chunks for at most 10 s, saving after each, and answers the run with
+  the answers landed after the cursor; while another worker holds the run it moves nothing and the
+  page asks again after 2 s
+- The cursor counts every answer landed, so a picture sent again counts again; each picture
+  answers once, with its latest answer, and one a later delete replaced (DELETE-005.27) answers
+  only once it is answered again, under the id that delete gave it
+
+### DELETE-005.46 – The page takes up the run from any device
+
+- **Given** a run started on another device or before a reload, running or ended
+- **When** honeycomb opens, or the server cannot be reached for a while
+- **Then** the app reads the run in full (`GET …/run?after=0&full=1`), shows a running one in the
+  strip and steps it to its end, shows an ended one with its end without announcing it, and shows
+  nothing without a run; a step that fails says `Cannot reach the server. The run goes on there;
+  honeycomb asks again.` and asks again after 10 s; *Close* of an end forgets the run on the
+  server, and a run the server no longer knows leaves the strip
+
+### DELETE-005.47 – A run interrupted resumes from its saved position
+
+- **Given** a worker that died after its trash call but before it saved the answers, its lease
+  still held
+- **When** another worker runs before and after the lease of 300 s ran out
+- **Then** it leaves the run alone before, and after it sends the chunk again: the files moved
+  before answer `notFound`, so no file is deleted twice, and the run ends `done`
+
+### DELETE-005.48 – A trash call that throws is sent again, then fails
+
+- **Given** a running run whose trash call throws (the database cannot be read)
+- **When** the run is stepped
+- **Then** the chunk is sent again on the next step, and after 3 throws in a row its pictures
+  answer `failed` and the run goes on; *Try again* sends them once more
+
 ## History
 
 - 2026-12-08: written for the owner's approval of the design study, variant A.
@@ -423,3 +435,8 @@ where it opens again. The grid delete of DELETE-002 runs in the same strip and q
   leave guard while a request is in flight are built (D3): .33 to .40 close; a delete confirmed
   while one is paused takes the paused pictures along, and without Web Locks (an insecure
   context) the lock is granted at once.
+- 2026-12-15: the run moves to the server (owner request, ADR 0108): .11 to .14, .23, .26 to .29
+  and .33 rewritten, .30 to .32 and .34 to .40 removed (no client requests, stored queue, Web Lock
+  or leave guard), .44 to .48 added; the *waiting* and *paused* states go; a rescued photo stays in
+  the run and the server's check skips it; *Try again* sends the start's files again; a file the
+  trash bin would not keep no longer pauses the run.

@@ -11,6 +11,7 @@ use OCA\Honeycomb\Service\Files\UserFolderResolver;
 use OCA\Honeycomb\Service\Files\UserPhotos;
 use OCA\Honeycomb\Service\Safety\OriginalsGuard;
 use OCA\Honeycomb\Service\Support\LockWait;
+use OCA\Honeycomb\Service\Support\UserJobLock;
 use OCA\Honeycomb\Service\Trash\OrphanedSidecarJob;
 use OCA\Honeycomb\Service\Trash\OrphanedSidecarTrash;
 use OCA\Honeycomb\Service\Trash\TrashBinGuard;
@@ -64,7 +65,7 @@ trait OrphanedJobFixture {
 		$trash = new OrphanedSidecarTrash(new UserPhotos(new UserFolderResolver($this->treeRoot())), $apps, new TrashBinGuard($userConfig, $appConfig), $spacing, $logger, $lockWait, $this->fileAudit(), $originals);
 		$random = $this->createStub(ISecureRandom::class);
 		$random->method('generate')->willReturnCallback(fn (): string => 'token-' . ++$this->tokens);
-		return new OrphanedSidecarJob($this->jobStore, $trash, $this->jobLocks, $lockWait, $time, $random, $apps, $originals, $logger);
+		return new OrphanedSidecarJob($this->jobStore, $trash, new UserJobLock($this->jobLocks, $lockWait), $time, $random, $apps, $originals, $logger);
 	}
 
 	/**

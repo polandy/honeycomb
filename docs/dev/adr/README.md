@@ -58,7 +58,7 @@ ADR moves to [`superseded/`](superseded/) and stays there for the history.
 | Feedback for actions that take time | [0086](0086-one-feedback-concept-for-actions-that-take-time.md) |
 | Browser errors in the server log | [0087](0087-report-browser-errors-to-the-server-log.md) |
 | Delete rejected across folders: rejects listing, restore from the trash bin | [0090](0090-rejects-listing-across-library-folders.md), [0091](0091-restore-after-delete-rejected.md) |
-| Delete runs in the background, resume after a reload | [0093](0093-delete-runs-as-a-client-background-job.md) |
+| Delete runs in the background | [0093](0093-delete-runs-as-a-client-background-job.md), [0108](0108-delete-rejected-as-a-server-run.md) (on the server, past a closed tab) |
 | The orphaned-sidecar trash as a server job | [0099](0099-orphaned-sidecar-trash-as-a-server-job.md) |
 | Browse (viewing without a cull) and search | [0092](0092-browse-as-a-preset-and-a-stateless-search.md) |
 | Download the selected photos, one file or a streamed ZIP, through a ticket the page opens | [0094](0094-download-as-a-streamed-zip.md), [0109](0109-download-through-a-ticket-the-page-opens.md) |

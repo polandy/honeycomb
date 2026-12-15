@@ -4,7 +4,7 @@ import type { JobRow } from '../shared/jobs.ts'
 import type { DeletePhase } from './delete-job-text.ts'
 
 /** The strip's buttons and the panel's footer actions. */
-export type DeleteJobAction = 'stop' | 'hide' | 'restore' | 'retry' | 'close' | 'resume' | 'cancel'
+export type DeleteJobAction = 'stop' | 'hide' | 'restore' | 'retry' | 'close'
 
 /** The colour of the strip in a phase. */
 export type DeleteTone = 'ok' | 'warn' | 'error' | 'neutral'
@@ -27,12 +27,11 @@ export function phaseTone(phase: DeletePhase | null): DeleteTone {
 	}
 }
 
-/** The panel's actions in a phase; a paused delete under protected originals can only be cancelled (DELETE-005.33). */
-export function phaseActions(phase: DeletePhase | null, moved: number, originalsProtected: boolean): DeleteJobAction[] {
+/** The panel's actions in a phase. */
+export function phaseActions(phase: DeletePhase | null, moved: number): DeleteJobAction[] {
 	switch (phase) {
 		case 'checking':
 		case 'running':
-		case 'waiting':
 		case 'asking':
 			return ['stop', 'hide']
 		case 'done':
@@ -43,8 +42,6 @@ export function phaseActions(phase: DeletePhase | null, moved: number, originals
 		case 'failed':
 		case 'restored':
 			return ['close']
-		case 'paused':
-			return originalsProtected ? ['cancel'] : ['resume', 'cancel']
 		default:
 			return []
 	}
@@ -70,7 +67,6 @@ export function jobStatus(phase: DeletePhase): JobRow['status'] {
 		case 'partial':
 		case 'stopped':
 		case 'failed':
-		case 'paused':
 		case 'stopping':
 			return phase
 		default:

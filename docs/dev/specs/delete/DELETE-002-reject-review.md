@@ -303,8 +303,8 @@ Withdrawn by ADR 0040 (M8 PR 8); there is no question before an unchecked delete
 - **Given** a delete with a trash request in flight
 - **When** the user closes or reloads the window
 - **Then** the browser asks before it leaves; with no request in flight (waiting, paused, an end)
-  it does not ask, and the panel says that a reload pauses the run and honeycomb offers to resume
-  it (DELETE-005.40, DELETE-005.35); a move keeps its own guard (MOVE-004.29)
+  it does not ask; the *Library* delete runs on the server and needs no guard (DELETE-005.44); a
+  move keeps its own guard (MOVE-004.29)
 
 ### DELETE-002.35 – A tile says why and names its files once
 
@@ -422,9 +422,9 @@ Withdrawn by ADR 0040 (M8 PR 8); there is no question before an unchecked delete
 - **Given** a delete from the grid, from *Review rejects*, *Delete…* or the `Delete` key, and
   perhaps a run of DELETE-005 in the strip
 - **When** the user confirms the summary
-- **Then** its pictures join the one queue of DELETE-005.27 with their listing ETags, are stored
-  for resume (DELETE-005.34), can be rescued while queued (DELETE-005.28), and the grid dims them
-  with a *queued* badge until each answer removes them (DELETE-002.42)
+- **Then** its pictures join the server run of DELETE-005.27 with their listing ETags, go on with
+  every page closed (DELETE-005.44), stay in place when rescued (DELETE-005.28), and the grid dims
+  them with a *queued* badge until each answer removes them (DELETE-002.42)
 
 ### DELETE-002.50 – A reject without a preview still shows and can be rescued
 

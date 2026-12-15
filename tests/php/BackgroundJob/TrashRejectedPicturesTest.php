@@ -1,0 +1,73 @@
+<?php
+
+// SPDX-FileCopyrightText: 2026 honeycomb contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+declare(strict_types=1);
+
+namespace OCA\Honeycomb\Tests\BackgroundJob;
+
+use OCA\Honeycomb\BackgroundJob\TrashRejectedPictures;
+use OCA\Honeycomb\Tests\Service\Trash\RejectsRunFixture;
+use OCP\IUser;
+use OCP\IUserManager;
+use PHPUnit\Framework\TestCase;
+use Psr\Log\LoggerInterface;
+
+final class TrashRejectedPicturesTest extends TestCase {
+	use RejectsRunFixture;
+
+	#[\Override]
+	protected function setUp(): void {
+		$this->setUpRun();
+	}
+
+	private function cron(?LoggerInterface $logger = null): TrashRejectedPictures {
+		$users = $this->createStub(IUserManager::class);
+		$users->method('get')->willReturnCallback(fn (string $uid): ?IUser => $uid === 'alice' ? $this->user() : null);
+		return new TrashRejectedPictures($this->runTime(), $this->job(), $users, $logger ?? $this->createStub(LoggerInterface::class));
+	}
+
+	private function runCron(TrashRejectedPictures $cron): void {
+		(new \ReflectionMethod($cron, 'run'))->invoke($cron, null);
+	}
+
+	// spec: DELETE-005.44
+	public function testACronRunFinishesARunWithNoPageOpen(): void {
+		$this->rejectedFiles(...range(1, 12));
+		$this->job()->start($this->user(), self::pictures(...range(1, 12)));
+
+		$this->runCron($this->cron());
+
+		$this->assertSame(range(1, 12), $this->trashed);
+		$this->assertSame('done', $this->job()->status($this->user(), 0, false)['run']['state'] ?? null);
+	}
+
+	// spec: DELETE-005.44
+	public function testTheRunOfAUserThatNoLongerExistsIsForgotten(): void {
+		$this->rejectedFiles(1);
+		$this->job()->start($this->user(), self::pictures(1));
+		$this->runs->stored['bob'] = $this->runs->stored['alice'];
+		unset($this->runs->stored['alice']);
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')->with('Forgot the delete-rejected run of a user that does not exist', ['user' => 'bob']);
+
+		$this->runCron($this->cron($logger));
+
+		$this->assertSame([], $this->runs->stored);
+		$this->assertSame([], $this->trashed);
+	}
+
+	// spec: DELETE-005.47
+	public function testARunThatCannotGoOnIsLoggedAndTheCronRunEnds(): void {
+		$this->rejectedFiles(1);
+		$this->job()->start($this->user(), self::pictures(1));
+		$this->runLocks->held['honeycomb/rejects-trash-run/alice'] = true;
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('error')->with('A delete-rejected run could not go on', $this->callback(static fn (array $context): bool => $context['user'] === 'alice'));
+
+		$this->runCron($this->cron($logger));
+
+		$this->assertSame([], $this->trashed);
+	}
+}

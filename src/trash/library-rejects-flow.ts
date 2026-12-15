@@ -141,14 +141,6 @@ export function useLibraryRejects(api: LibraryRejectsApi, options: LibraryReject
 		close()
 	}
 
-	/** The failed pictures listed afresh for *Try again*; one no longer rejected is left out (DELETE-005.29). */
-	async function relist(failed: readonly QueuedPicture[]): Promise<QueuedPicture[]> {
-		const roots = opened.value?.roots ?? []
-		const wanted = new Set(failed.flatMap((picture) => picture.files.map(({ fileId }) => fileId)))
-		const listings = await Promise.all(roots.map((root) => api.list(root, '', true)))
-		return queuedPictures(listings.flatMap((listing) => listing.folders), new Set()).filter((picture) => picture.files.some(({ fileId }) => wanted.has(fileId)))
-	}
-
 	/** Closes the dialog. */
 	function close(): void {
 		step.value = 'closed'
@@ -198,7 +190,6 @@ export function useLibraryRejects(api: LibraryRejectsApi, options: LibraryReject
 			step.value = step.value === 'summary' ? 'review' : 'scope'
 		},
 		move,
-		relist,
 		close,
 	}
 }

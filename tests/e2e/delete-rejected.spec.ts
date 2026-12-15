@@ -10,7 +10,7 @@ import { logIn, occ, trackRequests } from './server.ts'
 
 const API = '/index.php/apps/honeycomb/api/v1'
 const ROOT = '/Library'
-/** 5 rejects in one folder and 4 in another: with one rescued, 8 go in the trash chunks 1, 2, 4 and 1 (ADR 0029). */
+/** 5 rejects in one folder and 4 in another: with one rescued, 8 go to the trash bin in the server run (ADR 0108). */
 const REJECTS: Record<string, number> = { Alps: 5, Beach: 4 }
 /** Pixel 9 Pro portrait, a reference device (docs/dev/plan.md). */
 const PHONE = { width: 427, height: 952 }
@@ -60,25 +60,21 @@ async function openLibrary(page: Page) {
 	return list
 }
 
-/** Holds the first trash request until `release`, then answers it with every file locked; later requests reach the server. */
-async function failFirstRequest(page: Page) {
+/** Holds the page's first step of the server run until `release`; it then reaches the server, as do the later steps. */
+async function holdFirstStep(page: Page) {
 	let release = (): void => {}
 	const released = new Promise<void>((resolve) => (release = resolve))
 	let held = (): void => {}
 	const firstHeld = new Promise<void>((resolve) => (held = resolve))
-	const bodies: { expect?: string, pictures: { fileId: number }[][] }[] = []
-	await page.route('**/apps/honeycomb/api/v1/trash', async (route) => {
-		const body = route.request().postDataJSON() as (typeof bodies)[number]
-		bodies.push(body)
-		if (bodies.length > 1) {
-			await route.continue()
-			return
+	let steps = 0
+	await page.route('**/apps/honeycomb/api/v1/library/rejects/run/step', async (route) => {
+		if (++steps === 1) {
+			held()
+			await released
 		}
-		held()
-		await released
-		await route.fulfill({ json: { pictures: body.pictures.map((files) => files.map(({ fileId }) => ({ fileId, result: 'locked' }))) } })
+		await route.continue()
 	})
-	return { bodies, firstHeld, release }
+	return { firstHeld, release }
 }
 
 /** Starts the delete of the library's rejects with IMG_0001 of Alps rescued: 8 photos. */
@@ -105,18 +101,12 @@ async function visitGrid(page: Page, list: ReturnType<Page['locator']>, shot: st
 	await expect(list.getByRole('article', { name: 'Beach' })).toBeVisible()
 }
 
-/** Ends amber with one photo failed, retries it, then restores all 8 and checks they are back. */
-async function retryAndRestore(page: Page, shot: (name: string) => string) {
-	const strip = page.getByRole('button', { name: /^Moved 7 of 8 · 1 failed\./ })
+/** Waits for the green end of all 8 photos, then restores them and checks they are back. */
+async function finishAndRestore(page: Page, shot: (name: string) => string) {
+	const strip = page.getByRole('button', { name: /^Moved 8 photos to trash\./ })
 	await expect(strip).toBeVisible()
-	await page.screenshot({ path: shot('job-strip-partial'), animations: 'disabled' })
+	await page.screenshot({ path: shot('job-strip-done'), animations: 'disabled' })
 	await strip.click()
-	const panel = page.getByRole('dialog', { name: 'Moved to trash, with problems' })
-	await expect(panel.getByText(/^1 photo could not be moved/)).toBeVisible()
-	await page.screenshot({ path: shot('job-panel-partial'), animations: 'disabled' })
-	await page.unrouteAll({ behavior: 'wait' })
-	await panel.getByRole('button', { name: 'Try again' }).click()
-
 	const done = page.getByRole('dialog', { name: 'Moved to trash' })
 	await expect(done.getByRole('button', { name: 'Restore 8' })).toBeVisible()
 	expect(await exists(page, 'Library/Alps/IMG_0002.jpg', user.username)).toBe(false)
@@ -131,8 +121,8 @@ async function retryAndRestore(page: Page, shot: (name: string) => string) {
 	await expect(page.locator('.folders-screen').getByText(/^8 rejected photos · about .+ in 2 folders$/)).toBeVisible()
 }
 
-// spec: DELETE-005.1, DELETE-005.7, DELETE-005.8, DELETE-005.9, DELETE-005.11, DELETE-005.12, DELETE-005.23, DELETE-005.26, DELETE-005.29, DELETE-005.19
-test('deletes the rejects in the background past a visit to a folder, retries the one that failed and restores all', async ({ page }, testInfo) => {
+// spec: DELETE-005.1, DELETE-005.7, DELETE-005.8, DELETE-005.9, DELETE-005.11, DELETE-005.23, DELETE-005.26, DELETE-005.19
+test('deletes the rejects on the server past a visit to a folder and restores all', async ({ page }, testInfo) => {
 	const list = await openLibrary(page)
 	await expect(list.getByText(/^9 rejected photos · about .+ in 2 folders$/)).toBeVisible()
 	await list.getByRole('button', { name: 'Delete rejected…' }).click()
@@ -142,14 +132,13 @@ test('deletes the rejects in the background past a visit to a folder, retries th
 	await expect(dialog.getByText('Rejects saved only in XMP sidecars are not included.')).toBeVisible()
 	await dialog.getByRole('button', { name: 'Cancel' }).click()
 
-	const run = await failFirstRequest(page)
+	const run = await holdFirstStep(page)
 	await startDelete(page, list)
 	await run.firstHeld
 	await visitGrid(page, list, testInfo.outputPath('job-strip-desktop.png'))
 	run.release()
 
-	await retryAndRestore(page, (name) => testInfo.outputPath(`${name}-desktop.png`))
-	expect(run.bodies.every((body) => body.expect === 'rejected')).toBe(true)
+	await finishAndRestore(page, (name) => testInfo.outputPath(`${name}-desktop.png`))
 })
 
 // spec: DELETE-005.43
@@ -179,13 +168,13 @@ test('the progress card never shows Counting… nor changes its height while the
 	expect(seen.heights).toEqual([Math.round(before!.height)])
 })
 
-// spec: DELETE-005.34, DELETE-005.35, DELETE-005.40, DELETE-005.13
-test('a reload mid-run asks first, offers the paused delete, and Resume moves all but the photo changed meanwhile', async ({ page }, testInfo) => {
+// spec: DELETE-005.44, DELETE-005.46, DELETE-005.13
+test('a reload mid-run neither asks nor stops it: the app takes the run up and it ends with the photo changed meanwhile left in place', async ({ page }, testInfo) => {
 	const list = await openLibrary(page)
 	let held = (): void => {}
 	const firstHeld = new Promise<void>((resolve) => (held = resolve))
-	// The first request never answers: the reload cuts it off before it reaches the server.
-	await page.route('**/apps/honeycomb/api/v1/trash', () => held())
+	// The first step never answers: the reload cuts it off before it reaches the server.
+	await page.route('**/apps/honeycomb/api/v1/library/rejects/run/step', () => held())
 	await startDelete(page, list)
 	await firstHeld
 	await upload(page, 'Library/Beach/IMG_0001.jpg', Buffer.concat([JPEG, Buffer.from([0])]), user.username)
@@ -195,28 +184,26 @@ test('a reload mid-run asks first, offers the paused delete, and Resume moves al
 		asked.push(dialog.type())
 		await dialog.accept()
 	})
-	await page.reload()
 	await page.unrouteAll({ behavior: 'ignoreErrors' })
-	expect(asked).toEqual(['beforeunload'])
+	await page.reload()
 
-	const strip = page.getByRole('button', { name: /^Delete paused: 8 photos not moved yet\./ })
+	const strip = page.getByRole('button', { name: /^Moved 7 photos to trash\./ })
 	await expect(strip).toBeVisible()
-	await page.screenshot({ path: testInfo.outputPath('job-strip-paused-desktop.png'), animations: 'disabled' })
+	expect(asked).toEqual([])
+	await page.screenshot({ path: testInfo.outputPath('job-strip-taken-up-desktop.png'), animations: 'disabled' })
 	await strip.click()
-	const paused = page.getByRole('dialog', { name: 'Delete paused' })
-	await page.screenshot({ path: testInfo.outputPath('job-panel-paused-desktop.png'), animations: 'disabled' })
-	await paused.getByRole('button', { name: 'Resume' }).click()
-
 	const done = page.getByRole('dialog', { name: 'Moved to trash' })
 	await expect(done.getByText('1 photo stayed in place: it changed or was rescued since the listing.')).toBeVisible()
 	await expect(done.getByRole('button', { name: 'Restore 7' })).toBeVisible()
-	await page.screenshot({ path: testInfo.outputPath('job-panel-resumed-desktop.png'), animations: 'disabled' })
+	await page.screenshot({ path: testInfo.outputPath('job-panel-taken-up-desktop.png'), animations: 'disabled' })
 	expect(await exists(page, 'Library/Beach/IMG_0001.jpg', user.username)).toBe(true)
 	expect(await exists(page, 'Library/Beach/IMG_0002.jpg', user.username)).toBe(false)
 	expect(await exists(page, 'Library/Alps/IMG_0002.jpg', user.username)).toBe(false)
-	expect(await page.evaluate((key) => localStorage.getItem(key), `honeycomb.deleteQueue.${user.username}`)).toBeNull()
 	await done.getByRole('button', { name: 'Close' }).click()
 	await expect(done).toBeHidden()
+	await page.reload()
+	await expect(list.getByRole('article', { name: 'Beach' })).toBeVisible()
+	await expect(page.locator('.job-strip')).toHaveCount(0)
 })
 
 // spec: DELETE-005.20
@@ -243,11 +230,11 @@ test('the reject review on a phone loads the thumbnail of every tile in both fol
 	await expect(dialog).toBeHidden()
 })
 
-// spec: DELETE-005.2, DELETE-005.24, DELETE-005.29
-test('on a phone the run is a bar and its panel a bottom sheet, through a failure, a retry and a restore', async ({ page }, testInfo) => {
+// spec: DELETE-005.2, DELETE-005.24
+test('on a phone the run is a bar and its panel a bottom sheet, through the end and a restore', async ({ page }, testInfo) => {
 	await page.setViewportSize(PHONE)
 	const list = await openLibrary(page)
-	const run = await failFirstRequest(page)
+	const run = await holdFirstStep(page)
 	await startDelete(page, list)
 	await run.firstHeld
 	await visitGrid(page, list, testInfo.outputPath('job-strip-phone.png'))
@@ -258,7 +245,7 @@ test('on a phone the run is a bar and its panel a bottom sheet, through a failur
 	await sheet.getByRole('button', { name: 'Collapse' }).click()
 	run.release()
 
-	await retryAndRestore(page, (name) => testInfo.outputPath(`${name}-phone.png`))
+	await finishAndRestore(page, (name) => testInfo.outputPath(`${name}-phone.png`))
 })
 
 /** What moves inside the strip or the panel, leaving out the buttons' own colour fades. */
@@ -275,7 +262,7 @@ async function motion(page: Page) {
 test('under reduced motion the strip and its panel neither spin nor slide', async ({ page }) => {
 	await page.emulateMedia({ reducedMotion: 'reduce' })
 	const list = await openLibrary(page)
-	const run = await failFirstRequest(page)
+	const run = await holdFirstStep(page)
 	await startDelete(page, list)
 	await run.firstHeld
 	try {
@@ -288,7 +275,7 @@ test('under reduced motion the strip and its panel neither spin nor slide', asyn
 	} finally {
 		run.release()
 	}
-	await expect(page.getByRole('button', { name: /^Moved 7 of 8 · 1 failed\./ }).or(page.getByRole('dialog', { name: 'Moved to trash, with problems' }))).toBeVisible()
+	await expect(page.getByRole('button', { name: /^Moved 8 photos to trash\./ }).or(page.getByRole('dialog', { name: 'Moved to trash' }))).toBeVisible()
 })
 
 // spec: DELETE-005.21

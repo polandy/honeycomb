@@ -1,0 +1,343 @@
+<?php
+
+// SPDX-FileCopyrightText: 2026 honeycomb contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+declare(strict_types=1);
+
+namespace OCA\Honeycomb\Tests\Service\Trash;
+
+use OCA\Honeycomb\Domain\FileFlag;
+use OCA\Honeycomb\Domain\Flag;
+use OCA\Honeycomb\Domain\InvalidRequestException;
+use OCA\Honeycomb\Service\Safety\OriginalsProtectedException;
+use OCA\Honeycomb\Service\Trash\RejectsTrashJob;
+use OCA\Honeycomb\Service\Trash\RejectsTrashRun;
+use OCA\Honeycomb\Service\Trash\TrashBinDisabledException;
+use PHPUnit\Framework\TestCase;
+
+/** @psalm-import-type View from RejectsTrashRun */
+final class RejectsTrashJobTest extends TestCase {
+	use RejectsRunFixture;
+
+	#[\Override]
+	protected function setUp(): void {
+		$this->setUpRun();
+	}
+
+	/**
+	 * The run of an answer, failing without one.
+	 * @param array{run: ?View} $status
+	 * @return View
+	 */
+	private static function runOf(array $status): array {
+		self::assertNotNull($status['run']);
+		return $status['run'];
+	}
+
+	/**
+	 * Each answer as picture id and the results of its files.
+	 * @param View $run
+	 * @return list<array{int, list<string>}>
+	 */
+	private static function answers(array $run): array {
+		return array_map(static fn (array $answer): array => [$answer['id'], array_column($answer['files'], 'result')], $run['answers']);
+	}
+
+	/** @return View */
+	private function current(int $after = 0, bool $full = false): array {
+		return self::runOf($this->job()->status($this->user(), $after, $full));
+	}
+
+	// spec: DELETE-005.44
+	public function testStartFixesThePicturesAndMovesNothingYet(): void {
+		$this->rejectedFiles(1, 2);
+
+		$run = self::runOf($this->job()->start($this->user(), self::pictures(1, 2)));
+
+		$this->assertSame(['id' => 'run-token-1', 'state' => 'running', 'total' => 2, 'answered' => 0, 'reason' => null, 'answers' => [], 'pictures' => self::pictures(1, 2), 'queued' => [1, 2]], $run);
+		$this->assertSame([], $this->trashed);
+	}
+
+	// spec: DELETE-005.44
+	public function testAMalformedStartStoresNothing(): void {
+		foreach ([[], [['id' => 1, 'folder' => 'P', 'files' => [], 'bytes' => 1]], [...self::pictures(1), ...self::pictures(1)]] as $pictures) {
+			try {
+				$this->job()->start($this->user(), $pictures);
+				$this->fail('A malformed start was stored');
+			} catch (InvalidRequestException) {
+				$this->assertSame([], $this->runs->stored);
+			}
+		}
+	}
+
+	// spec: DELETE-005.11, DELETE-005.45
+	public function testAStepMovesChunkByChunkAndSavesAfterEach(): void {
+		$this->rejectedFiles(...range(1, 12));
+		$this->job()->start($this->user(), self::pictures(...range(1, 12)));
+
+		$first = self::runOf($this->job()->step($this->user(), 0));
+
+		$this->assertSame(range(1, RejectsTrashJob::CHUNK_PICTURES), $this->trashed);
+		$this->assertSame(['running', 10], [$first['state'], $first['answered']]);
+		$second = self::runOf($this->job()->step($this->user(), 0, 10));
+		$this->assertSame(range(1, 12), $this->trashed);
+		$this->assertSame(['done', 12, [[11, ['trashed']], [12, ['trashed']]]], [$second['state'], $second['answered'], self::answers($second)]);
+	}
+
+	// spec: DELETE-005.13, DELETE-005.28
+	public function testAPictureNoLongerRejectedIsSkippedAndNotDeleted(): void {
+		$this->rejectedFiles(1, 2);
+		$this->job()->start($this->user(), self::pictures(1, 2));
+		$this->flags()->rows[1] = new FileFlag(1, Flag::Picked, false, 100);
+
+		$run = self::runOf($this->job()->step($this->user(), 10));
+
+		$this->assertSame([2], $this->trashed);
+		$this->assertSame([[1, ['decisionChanged']], [2, ['trashed']]], self::answers($run));
+	}
+
+	// spec: DELETE-005.13
+	public function testAFileThatVanishedOrChangedIsSkippedAndNeverResolvedToAnother(): void {
+		$this->rejectedFiles(1, 2, 3);
+		$pictures = self::pictures(1, 2, 3);
+		$pictures[2]['files'][0]['etag'] = 'stale';
+		$this->job()->start($this->user(), $pictures);
+		unset($this->nodes[1]);
+
+		$run = self::runOf($this->job()->step($this->user(), 10));
+
+		$this->assertSame([2], $this->trashed);
+		$this->assertSame([[1, ['notFound']], [2, ['trashed']], [3, ['changed']]], self::answers($run));
+	}
+
+	// spec: DELETE-005.47
+	public function testARunWhoseWorkerDiedBeforeItsSaveResumesWithoutDeletingTwice(): void {
+		$this->rejectedFiles(1, 2, 3);
+		$this->job()->start($this->user(), self::pictures(1, 2, 3));
+		$this->runs->savesLeft = 1;
+		try {
+			$this->job()->step($this->user(), 10);
+			$this->fail('The worker did not die');
+		} catch (\RuntimeException) {
+			$this->assertSame([1, 2, 3], $this->trashed);
+		}
+		$this->runs->savesLeft = null;
+		$this->nodes = [];
+
+		$this->assertSame(['running', 0], [$this->current()['state'], self::runOf($this->job()->step($this->user(), 10))['answered']]);
+		$this->clock()->now += RejectsTrashJob::LEASE_SECONDS;
+		$run = self::runOf($this->job()->step($this->user(), 10));
+
+		$this->assertSame([1, 2, 3], $this->trashed);
+		$this->assertSame(['done', [[1, ['notFound']], [2, ['notFound']], [3, ['notFound']]]], [$run['state'], self::answers($run)]);
+	}
+
+	// spec: DELETE-005.47
+	public function testAWorkerLeavesARunAnotherWorkerHoldsUntilItsLeaseRunsOut(): void {
+		$this->rejectedFiles(1);
+		$this->job()->start($this->user(), self::pictures(1));
+		$stored = (array)json_decode($this->runs->stored['alice'], true);
+		$stored['lease'] = ['token' => 'dead', 'until' => $this->clock()->now + 60];
+		$this->runs->stored['alice'] = json_encode($stored, JSON_THROW_ON_ERROR);
+
+		$this->job()->step($this->user(), 10);
+		$this->assertSame([], $this->trashed);
+		$this->clock()->now += 60;
+		$this->job()->step($this->user(), 10);
+
+		$this->assertSame([1], $this->trashed);
+	}
+
+	// spec: DELETE-005.48
+	public function testATrashCallThatThrowsIsSentAgainAndFailsAfterThreeTries(): void {
+		$this->rejectedFiles(1, 2);
+		$this->job()->start($this->user(), self::pictures(1, 2));
+		$this->flags()->readFails = true;
+
+		$this->job()->step($this->user(), 10);
+		$this->job()->step($this->user(), 10);
+		$this->assertSame(['running', 0], [$this->current()['state'], $this->current()['answered']]);
+		$run = self::runOf($this->job()->step($this->user(), 10));
+
+		$this->assertSame([], $this->trashed);
+		$this->assertSame(['done', [[1, ['failed']], [2, ['failed']]]], [$run['state'], self::answers($run)]);
+		$this->flags()->readFails = false;
+		$retried = self::runOf($this->job()->retry($this->user(), 2));
+		$this->assertSame('running', $retried['state']);
+		$this->job()->step($this->user(), 10);
+		$this->assertSame([1, 2], $this->trashed);
+	}
+
+	// spec: DELETE-005.48
+	public function testATrashCallThatThrowsOnceGoesOnWithTheSameChunk(): void {
+		$this->rejectedFiles(1);
+		$this->job()->start($this->user(), self::pictures(1));
+		$this->flags()->readFails = true;
+		$this->job()->step($this->user(), 10);
+		$this->flags()->readFails = false;
+
+		$run = self::runOf($this->job()->step($this->user(), 10));
+
+		$this->assertSame([1], $this->trashed);
+		$this->assertSame(['done', [[1, ['trashed']]]], [$run['state'], self::answers($run)]);
+	}
+
+	// spec: DELETE-005.12
+	public function testStopEndsARunNoWorkerHoldsAtOnceAndMovesNothingMore(): void {
+		$this->rejectedFiles(1, 2);
+		$this->job()->start($this->user(), self::pictures(1, 2));
+
+		$this->assertSame('stopped', self::runOf($this->job()->stop($this->user(), 0))['state']);
+		$this->job()->step($this->user(), 10);
+
+		$this->assertSame([], $this->trashed);
+	}
+
+	// spec: DELETE-005.12
+	public function testStopWhileAWorkerHoldsTheRunEndsItAfterTheChunkInFlight(): void {
+		$this->rejectedFiles(...range(1, 12));
+		$this->job()->start($this->user(), self::pictures(...range(1, 12)));
+		$this->job()->step($this->user(), 0);
+		$stored = (array)json_decode($this->runs->stored['alice'], true);
+		$stored['lease'] = ['token' => 'other', 'until' => $this->clock()->now + 60];
+		$this->runs->stored['alice'] = json_encode($stored, JSON_THROW_ON_ERROR);
+
+		$this->assertSame('stopping', self::runOf($this->job()->stop($this->user(), 0))['state']);
+		$this->clock()->now += 60;
+		$this->job()->step($this->user(), 10);
+
+		$this->assertSame(range(1, 10), $this->trashed);
+		$this->assertSame(['stopped', 10], [$this->current()['state'], $this->current()['answered']]);
+	}
+
+	// spec: DELETE-005.33
+	public function testProtectedOriginalsRefuseTheStartAndEndARunningRunFailed(): void {
+		$this->rejectedFiles(1);
+		$this->protectOriginals = 'yes';
+		try {
+			$this->job()->start($this->user(), self::pictures(1));
+			$this->fail('A run started while the originals are protected');
+		} catch (OriginalsProtectedException) {
+			$this->assertSame([], $this->runs->stored);
+		}
+		$this->protectOriginals = null;
+		$this->job()->start($this->user(), self::pictures(1));
+		$this->protectOriginals = 'yes';
+
+		$run = self::runOf($this->job()->step($this->user(), 10));
+
+		$this->assertSame([], $this->trashed);
+		$this->assertSame(['failed', 'protected'], [$run['state'], $run['reason']]);
+	}
+
+	// spec: DELETE-005.44
+	public function testATrashBinTurnedOffRefusesTheStart(): void {
+		$this->rejectedFiles(1);
+		$this->trashBinOn = false;
+
+		$this->expectException(TrashBinDisabledException::class);
+		$this->job()->start($this->user(), self::pictures(1));
+	}
+
+	// spec: DELETE-005.27
+	public function testASecondDeleteJoinsTheRunningRunWithoutSendingAPictureTwice(): void {
+		$this->rejectedFiles(1, 2, 3);
+		$this->job()->start($this->user(), self::pictures(1, 2));
+
+		$run = self::runOf($this->job()->start($this->user(), self::pictures(2, 3)));
+		$this->job()->step($this->user(), 10);
+
+		$this->assertSame(['run-token-1', 3, [1, 2, 3]], [$run['id'], $run['total'], $run['queued'] ?? null]);
+		$this->assertSame([1, 2, 3], $this->trashed);
+	}
+
+	// spec: DELETE-005.27, DELETE-005.45
+	public function testAStayedPictureSentAgainUnderAnotherIdAnswersOnlyAsTheNewPicture(): void {
+		$this->stayedFirstOfEleven();
+		$again = self::pictures(1);
+		$again[0]['id'] = 99;
+
+		$joined = self::runOf($this->job()->start($this->user(), $again));
+		$this->assertSame(range(2, 10), array_column(self::answers($this->current()), 0));
+		$run = self::runOf($this->job()->step($this->user(), 10, $joined['answered']));
+
+		$this->assertSame([...range(2, 11), 1], $this->trashed);
+		$this->assertSame([11, 'done', [[11, ['trashed']], [99, ['trashed']]]], [$run['total'], $run['state'], self::answers($run)]);
+		$this->assertSame([...range(2, 11), 99], array_column(self::answers($this->current()), 0));
+	}
+
+	// spec: DELETE-005.27, DELETE-005.45
+	public function testAStayedPictureSentAgainUnderItsIdAnswersOnceWithItsLatestAnswer(): void {
+		$this->stayedFirstOfEleven();
+
+		$this->job()->start($this->user(), self::pictures(1));
+		$this->assertSame(range(2, 10), array_column(self::answers($this->current()), 0));
+		$this->job()->step($this->user(), 10);
+
+		$this->assertSame([...range(2, 11), 1], array_column(self::answers($this->current()), 0));
+		$this->assertSame([[11, ['trashed']], [1, ['trashed']]], self::answers($this->current(10)));
+		$this->assertSame([11, 12], [$this->current()['total'], $this->current()['answered']]);
+	}
+
+	/** A run of eleven pictures after its first chunk: picture 1 stayed (no longer rejected, then rejected again), 2–10 moved, 11 queued. */
+	private function stayedFirstOfEleven(): void {
+		$this->rejectedFiles(...range(1, 11));
+		$this->job()->start($this->user(), self::pictures(...range(1, 11)));
+		$this->flags()->rows[1] = new FileFlag(1, Flag::Picked, false, 100);
+		$this->job()->step($this->user(), 0);
+		$this->flags()->rows[1] = new FileFlag(1, Flag::Rejected, false, 100);
+	}
+
+	// spec: DELETE-005.46
+	public function testAStartAfterAnEndedRunReplacesItAndDismissForgetsOnlyAnEndedRun(): void {
+		$this->rejectedFiles(1, 2);
+		$this->job()->start($this->user(), self::pictures(1));
+		$this->job()->step($this->user(), 10);
+
+		$run = self::runOf($this->job()->start($this->user(), self::pictures(2)));
+		$this->job()->dismiss($this->user());
+
+		$this->assertSame(['run-token-3', 1], [$run['id'], $run['total']]);
+		$this->assertSame('running', $this->current()['state']);
+		$this->job()->step($this->user(), 10);
+		$this->job()->dismiss($this->user());
+		$this->assertNull($this->job()->status($this->user(), 0, false)['run']);
+	}
+
+	// spec: DELETE-005.46
+	public function testTheStatusAnswersFromTheCursorAndInFullOnRequest(): void {
+		$this->rejectedFiles(1, 2);
+		$this->job()->start($this->user(), self::pictures(1, 2));
+		$this->job()->step($this->user(), 10);
+
+		$this->assertSame([[2, ['trashed']]], self::answers($this->current(1)));
+		$this->assertArrayNotHasKey('pictures', $this->current());
+		$this->assertSame([self::pictures(1, 2), []], [$this->current(2, true)['pictures'] ?? null, $this->current(2, true)['queued'] ?? null]);
+	}
+
+	// spec: DELETE-005.14
+	public function testAFileTheTrashBinWouldNotKeepWaitsForTheConfirmAndOnlyThenGoesForGood(): void {
+		$this->nodes[1] = $this->file(1, 'IMG_1.JPG', size: 5000);
+		$this->flags()->rows[1] = new FileFlag(1, Flag::Rejected, false, 100);
+		$this->job()->start($this->user(), self::pictures(1));
+
+		$asked = self::runOf($this->job()->step($this->user(), 10));
+		$this->assertSame(['done', [[1, ['tooLarge']]]], [$asked['state'], self::answers($asked)]);
+		$this->assertSame([], $this->trashed);
+		$this->assertSame('done', self::runOf($this->job()->permanently($this->user(), [99], 1))['state']);
+		$this->assertSame('running', self::runOf($this->job()->permanently($this->user(), [1], 1))['state']);
+		$run = self::runOf($this->job()->step($this->user(), 10, 1));
+
+		$this->assertSame([1], $this->trashed);
+		$this->assertSame(['done', [[1, ['deleted']]]], [$run['state'], self::answers($run)]);
+	}
+
+	// spec: DELETE-005.44
+	public function testARunThatCannotBeReadIsLoggedAndForgotten(): void {
+		$this->runs->stored['alice'] = json_encode(['version' => 99], JSON_THROW_ON_ERROR);
+
+		$this->assertNull($this->job()->status($this->user(), 0, false)['run']);
+		$this->assertSame([], $this->runs->stored);
+	}
+}

@@ -41,8 +41,10 @@ Photos* and takes every rejected photo of the folders you cull, even the ones th
    **Stop** ends the run after the photo in progress: *Stopped after 12 of 340*,
    with *Move the remaining 328*. **Run in background** (or the ✕) closes the dialog and lets the run
    go on as the job *Moving to trash* in the navigation, where *Open* brings the dialog back;
-   keep the tab open until it ends (only the move of orphaned sidecars runs on the server and goes
-   on with the tab closed, see [Clean up orphaned sidecars](sidecars.md#clean-up-orphaned-sidecars)).
+   keep the tab open until it ends (the delete of rejected photos across folders and the move of
+   orphaned sidecars run on the server and go on with the tab closed, see
+   [below](#delete-rejected-photos-across-folders) and
+   [Clean up orphaned sidecars](sidecars.md#clean-up-orphaned-sidecars)).
    At the end a toast offers **Open trash bin** or **Show
    report**. There is no undo: restore photos from the trash bin.
    Each file takes the server a moment, so a large delete takes a while; the toast says how many
@@ -64,8 +66,13 @@ a folder offers **Delete 96 rejected…** for that folder. Both open the same di
    emptied, how many pairs, singles and XMP sidecars, from which folders, and what is not touched.
    *Cancel* has the focus, so Enter deletes nothing. The whole library, or more than 1,000 photos,
    needs the word `delete` typed before **Move N files to trash** works.
-4. The photos move in small requests, each photo as a whole and only while it is still rejected.
-   **Stop** ends the run after the requests on their way; what moved stays in the trash bin.
+4. The dialog closes and the server moves the photos, each photo as a whole and only while it is
+   still rejected; the job strip at the bottom shows the progress. The run goes on on the server
+   when you leave the view, reload, close the tab or the browser; when honeycomb opens again, on
+   this or another device, the strip shows the run or how it ended. With every honeycomb page closed
+   it goes on at the next background job run (within five minutes with system cron; with *AJAX*
+   cron only while someone uses Nextcloud). **Stop** ends the run after the photos in progress;
+   what moved stays in the trash bin. A photo you rescue meanwhile stays where it is.
 5. The result names what moved, the photos that stayed because someone changed them meanwhile, and
    the files that could not move, with the reason. **Restore N** brings the moved photos back
    from the trash bin, rejected again; the toast after **Close** offers *Restore* too.
