@@ -32,3 +32,5 @@ tests/e2e/pick-rest-key.spec.ts: the grid tiles' flag marks after a Shift+P outs
 tests/e2e/raw-header-backfill.spec.ts: the browser decodes the RAW's preview after the job ran; no DOM event marks a decode
 tests/e2e/raw-only-series.spec.ts: the browser decodes the RAW's preview; no DOM event marks a decode
 tests/e2e/grid-jump-loads.spec.ts: a render round ends once the browser refilled its request slots or the visible tiles decoded; no event marks a decode
+tests/e2e/leave-flush.spec.ts: the keepalive request of the left page lands after the page is gone; only the server state shows it
+tests/e2e/leave-flush.spec.ts: the sidecar is written by the next visit's sync after the cull opened; the page has no event for the WebDAV write

@@ -91,7 +91,7 @@ export function useCullFlags(api: FlagApi, schedule: Schedule = browserSchedule)
 		if (skipped.length > 0) {
 			logger.warn('The server did not save some flags; they are taken back', { skipped })
 		}
-	}, { key: byFileId, wait: waitSeconds(schedule), onPending: (rows) => (queued.value = rows) })
+	}, { key: byFileId, wait: waitSeconds(schedule), onPending: (rows) => (queued.value = rows), onResendFailed: (error) => logger.warn('Could not send a save again as the page hides; the first save still answers', { error }) })
 
 	/** Saves the rows' flags, each with its counts by file id, one save at a time with the saves queued meanwhile coalesced; answers the file ids not saved, those no later save stored when the save fails, each with the state the server holds when known (XMP-008.17, DECISIONS-001.44, STATS-001). */
 	function save(rows: readonly StoredDecision[], counts: ReadonlyMap<PictureId, StatsCounts> = new Map()): Promise<ReadonlyMap<PictureId, FlagState | null>> {

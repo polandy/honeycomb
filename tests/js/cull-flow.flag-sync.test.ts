@@ -118,6 +118,18 @@ describe('useCull: syncing the flags with the sidecars on a visit', () => {
 		expect(writes.map((write) => write.map(({ name, decision, fields }) => [name, decision.flag, fields]))).toEqual([[['IMG_2', 'picked', ['flag', 'keepRaw']]]])
 	})
 
+	// spec: XMP-008.21
+	it('writes the held sidecar of a picked picture that has none on the next visit', async () => {
+		const { cull, writes, flags, open, picture } = cullWith({ writeFlags: true, stored: [stored(1, 'picked')] })
+
+		open(SET, ENTRIES)
+		await flushPromises()
+
+		expect(cull.decisionOf(picture('IMG_2')).flag).toBe('picked')
+		expect(flags.saves).toEqual([])
+		expect(writes.map((write) => write.map(({ name, decision, fields }) => [name, decision.flag, fields]))).toEqual([[['IMG_2', 'picked', ['flag', 'keepRaw']]]])
+	})
+
 	// spec: XMP-003.35, XMP-003.49
 	it('takes over a flag changed in digiKam with the setting off, and writes no sidecar', async () => {
 		const { cull, writes, flags, open, picture } = cullWith({ writeFlags: false, stored: [stored(1, 'rejected')], etags: { 1: 'e1' }, takenOver: Promise.resolve(new Map([['IMG_2', PICKED]])), rows: [sidecarRow('e2', 'picked')] })

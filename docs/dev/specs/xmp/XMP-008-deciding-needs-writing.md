@@ -167,15 +167,19 @@ Withdrawn by ADR 0040 (M8 PR 3); .12 and .14 replace it.
 
 ### XMP-008.20 – Hiding the page sends the waiting flags at once
 
-- **Given** flag saves waiting in the save queue behind a save that is sent
+- **Given** flag saves waiting in the save queue behind a save that is sent, or a save that is
+  sent alone, which the leaving page would cancel
 - **When** the page turns hidden or is left
-- **Then** the waiting rows are sent at once, newest per file, as `keepalive` requests of at most
-  `KEEPALIVE_ROWS` (400) rows each, so 1,000 rows go in three, and together they carry at most
-  `KEEPALIVE_QUOTA` (60 KiB) of body, the browsers' shared keepalive budget; rows past it wait
-  in the queue and go out with the next save; the hiding runs once until the page is shown
-  again, a row sent is never sent twice, and saves queued after it wait until its requests
-  answer; a failed request takes back its rows like XMP-008.17 when the page is shown again, and
-  is lost with the page otherwise, so the next visit shows those photos undecided
+- **Then** the rows of a save that is sent, unless a newer row waits for the same file, are sent
+  again as `keepalive`, after the waiting rows and within what is left of the quota (whole states,
+  so the repeat is harmless and the first save still answers; a failed repeat is only logged); the
+  waiting rows are sent at once, newest per file, as `keepalive` requests of at most
+  `KEEPALIVE_ROWS` (400) rows each, so 1,000 rows go in three, and together with the repeats they
+  carry at most `KEEPALIVE_QUOTA` (60 KiB) of body, the browsers' shared keepalive budget; rows past
+  it wait in the queue and go out with the next save; the hiding runs once until the page is shown
+  again, a row waiting is never sent twice, and saves queued after it wait until its requests
+  answer; a failed request takes back its rows like XMP-008.17 when the page is shown again, and is
+  lost with the page otherwise, so the next visit shows those photos undecided
 
 ### XMP-008.21 – Hiding the page starts no read
 
@@ -184,7 +188,8 @@ Withdrawn by ADR 0040 (M8 PR 3); .12 and .14 replace it.
 - **Then** the write is sent at once when honeycomb holds the current bytes of each of its
   sidecars; otherwise nothing is looked up or written, the write stays held and runs once the
   picture is left or idle as before, and when the page is gone its flag row, saved by
-  XMP-008.20, lets the next visit's take-over write the sidecar
+  XMP-008.20, lets the next visit write the sidecar: a picked or rejected picture without a
+  sidecar gets one on the visit, with the setting on (XMP-003.48)
 
 ### XMP-008.22 – The cull shows whether everything is saved
 

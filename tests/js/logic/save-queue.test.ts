@@ -257,20 +257,21 @@ describe('saveQueue', () => {
 		save.flushNow()
 		save.flushNow()
 
-		expect(sender.sent.map((rows) => rows.length)).toEqual([1, KEEPALIVE_ROWS, KEEPALIVE_ROWS, 1000 - 2 * KEEPALIVE_ROWS])
-		expect(sender.keepalive).toEqual([false, true, true, true])
-		expect(sender.sent.slice(1).flat()).toEqual(waiting)
+		expect(sender.sent.map((rows) => rows.length)).toEqual([1, KEEPALIVE_ROWS, KEEPALIVE_ROWS, 1000 - 2 * KEEPALIVE_ROWS, 1])
+		expect(sender.keepalive).toEqual([false, true, true, true, true])
+		expect(sender.sent.slice(1, 4).flat()).toEqual(waiting)
+		expect(sender.sent[4]).toEqual([{ fileId: 1, value: 'a' }])
 		expect(save.pending()).toBe(1001)
 
 		sender.finish(0)
 		await flushPromises()
-		expect(sender.sent).toHaveLength(4)
+		expect(sender.sent).toHaveLength(5)
 		expect(results).toEqual([['first', { ok: true }]])
 
 		;[1, 2, 3].forEach((index) => sender.finish(index))
 		await flushPromises()
 		expect(results).toEqual([['first', { ok: true }], ['waiting', { ok: true }]])
-		expect(sender.sent).toHaveLength(4)
+		expect(sender.sent).toHaveLength(5)
 		expect(save.pending()).toBe(0)
 	})
 
@@ -332,7 +333,7 @@ describe('saveQueue', () => {
 	})
 
 	// spec: XMP-008.20
-	it('sends nothing on a flush now with no rows waiting, and leaves the rows in flight alone', async () => {
+	it('sends nothing on a flush now with no rows at all, and sends the rows in flight again as keepalive', async () => {
 		const sender = fakeSender()
 		const save = saveQueue(sender.send, { key: byFileId })
 
@@ -341,8 +342,27 @@ describe('saveQueue', () => {
 		void save([{ fileId: 1, value: 'a' }])
 		save.flushNow()
 
-		expect(sender.sent).toEqual([[{ fileId: 1, value: 'a' }]])
-		expect(sender.keepalive).toEqual([false])
+		expect(sender.sent).toEqual([[{ fileId: 1, value: 'a' }], [{ fileId: 1, value: 'a' }]])
+		expect(sender.keepalive).toEqual([false, true])
+	})
+
+	// spec: XMP-008.20
+	it('shares the keepalive quota between the waiting rows and the rows sent again, the waiting rows first', async () => {
+		const sender = fakeSender()
+		const save = saveQueue(sender.send, { key: byFileId })
+		const bytesOf = (rows: readonly Row[]) => rows.reduce((sum, row) => sum + new TextEncoder().encode(JSON.stringify(row)).length, 0)
+		const big = { fileId: 1, value: 'a'.repeat(200) }
+		const waiting = Array.from({ length: 273 }, (_, index) => ({ fileId: index + 2, value: 'w'.repeat(200) }))
+		expect(bytesOf(waiting)).toBeLessThanOrEqual(KEEPALIVE_QUOTA)
+		expect(bytesOf(waiting) + bytesOf([big])).toBeGreaterThan(KEEPALIVE_QUOTA)
+
+		void save([big])
+		void save(waiting)
+		save.flushNow()
+
+		const keepalive = sender.sent.slice(1)
+		expect(keepalive.flat()).toEqual(waiting)
+		expect(bytesOf(keepalive.flat())).toBeLessThanOrEqual(KEEPALIVE_QUOTA)
 	})
 
 	// spec: XMP-008.20

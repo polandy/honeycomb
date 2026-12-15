@@ -17,6 +17,8 @@ export interface SaveQueueOptions<Row, Key> {
 	readonly wait?: (seconds: number) => Promise<void>
 	/** Hears the count of rows waiting or sent each time it may have changed. */
 	readonly onPending?: (rows: number) => void
+	/** Hears why a repeat of a save in flight, sent as the page hides, failed. */
+	readonly onResendFailed?: (error: unknown) => void
 }
 
 /** Queues rows to save; `pending()` counts the rows waiting or sent, coalesced per key; `flushNow()` sends the waiting rows at once as `keepalive` for a hiding page. */
@@ -57,11 +59,12 @@ function encodedBytes(row: unknown): number {
 }
 
 /** Sends saves one at a time, coalescing rows newest per key; failures answer newest first so putting them back restores the server (DECISIONS-001.14, .15); a flush now sends what waits beside the save in flight, in `keepalive` requests of `KEEPALIVE_ROWS` within `KEEPALIVE_QUOTA` bytes together, the rest waits (XMP-008.20). */
-export function saveQueue<Row, Key>(send: (rows: readonly Row[], keepalive: boolean) => Promise<void>, { key, wait, onPending = () => {} }: SaveQueueOptions<Row, Key>): SaveQueue<Row> {
+export function saveQueue<Row, Key>(send: (rows: readonly Row[], keepalive: boolean) => Promise<void>, { key, wait, onPending = () => {}, onResendFailed = () => {} }: SaveQueueOptions<Row, Key>): SaveQueue<Row> {
 	let inFlight = 0
 	let sent = 0
 	let waiting: Waiting<Row>[] = []
 	let failed: Failed<Row>[] = []
+	const flying = new Set<ReadonlyMap<Key, Row>>()
 
 	/** The rows sent and the distinct keys waiting. */
 	function pending(): number {
@@ -93,6 +96,9 @@ export function saveQueue<Row, Key>(send: (rows: readonly Row[], keepalive: bool
 	function dispatch(batch: readonly Waiting<Row>[], rows: ReadonlyMap<Key, Row>, requests: readonly (readonly Row[])[], keepalive: boolean) {
 		inFlight += 1
 		sent += rows.size
+		if (!keepalive) {
+			flying.add(rows)
+		}
 		void Promise.allSettled(requests.map((request) => sendWaiting(request, keepalive))).then((results) => {
 			const left = new Set<Key>()
 			const errors: unknown[] = []
@@ -117,6 +123,7 @@ export function saveQueue<Row, Key>(send: (rows: readonly Row[], keepalive: bool
 		function release() {
 			inFlight -= 1
 			sent -= rows.size
+			flying.delete(rows)
 			next()
 			onPending(pending())
 		}
@@ -139,8 +146,14 @@ export function saveQueue<Row, Key>(send: (rows: readonly Row[], keepalive: bool
 
 	/** Sends what waits at once, beside the save in flight, as `keepalive` requests a hiding page still sends; rows past the quota wait for the next save. */
 	function flushNow() {
+		const again = takeFlying()
+		sendAgain(again, KEEPALIVE_QUOTA - flushWaiting())
+	}
+
+	/** Sends what waits as `keepalive` requests; the bytes of the rows sent. */
+	function flushWaiting(): number {
 		if (waiting.length === 0) {
-			return
+			return 0
 		}
 		const { batch, rows } = takeWaiting()
 		const all = [...rows.values()]
@@ -163,6 +176,23 @@ export function saveQueue<Row, Key>(send: (rows: readonly Row[], keepalive: bool
 			waiting.push({ rows: leftover, answer: settle })
 		}
 		onPending(pending())
+		return Math.min(bytes, KEEPALIVE_QUOTA)
+	}
+
+	/** The rows of saves in flight with no newer row waiting, once; a leaving page cancels a plain request (XMP-008.20). */
+	function takeFlying(): Row[] {
+		const newer = new Set(waiting.flatMap((entry) => entry.rows.map(key)))
+		const again = new Map<Key, Row>()
+		flying.forEach((rows) => rows.forEach((row, rowKey) => newer.has(rowKey) || again.set(rowKey, row)))
+		flying.clear()
+		return [...again.values()]
+	}
+
+	/** Sends rows again as `keepalive` within the quota left; whole states, so the repeat is harmless and the original save answers; a failed repeat is only reported to `onResendFailed`. */
+	function sendAgain(all: readonly Row[], quota: number) {
+		let bytes = 0
+		const fits = all.filter((row) => (bytes += encodedBytes(row)) <= quota)
+		Promise.all(packRequests(fits, encodedBytes, { items: KEEPALIVE_ROWS, bytes: quota }).map((request) => sendWaiting(request, true))).catch(onResendFailed)
 	}
 
 	/** One entry's result over both parts of a split flush: ok, or the first error with the entry's rows no part stored. */
