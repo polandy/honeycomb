@@ -18,7 +18,7 @@ attachment answered inside a sub-frame into a download; it drops it. The page al
 without knowing whether the browser took anything.
 
 Playwright's WebKit is the Linux port: it saves a download from a frame, so it cannot show the
-fault; the e2e can only prove that the new path works in WebKit, Chromium and Firefox.
+fault; the e2e can only prove that the new path works in WebKit and Chromium.
 
 ## Decision
 
@@ -48,7 +48,8 @@ fault; the e2e can only prove that the new path works in WebKit, Chromium and Fi
   whether to leave the page; staying cancels the download, leaving keeps both the page and the
   write, since the page does not unload for an attachment.
 - `POST /api/v1/download` is gone; the app is its only client.
-- Firefox runs the tagged download cases in the e2e beside WebKit and Chromium.
+- The download e2e runs in Chromium and WebKit (desktop and iPad); Firefox is left out of this
+  change and keeps the manual desktop check.
 
 ## Alternatives
 

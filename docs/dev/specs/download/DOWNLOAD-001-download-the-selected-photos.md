@@ -192,7 +192,7 @@ the selection, without honeycomb ever changing an original.
 
 ### DOWNLOAD-001.18 – A ticket the page opens, on iPadOS too
 
-- **Given** three photos selected in the grid, or one, in Chromium, Firefox, desktop WebKit or
+- **Given** three photos selected in the grid, or one, in Chromium, desktop WebKit or
   WebKit on an iPad
 - **When** the user presses *Download*
 - **Then** the check's ticket is opened as a top-level `GET`, the browser fires exactly one

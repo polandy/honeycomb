@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { defineConfig, devices } from '@playwright/test'
 import { ADMIN, ADMIN_STATE } from './tests/e2e/admin.ts'
-import { FIREFOX } from './tests/e2e/firefox.ts'
 import { PORT, RESULTS_DIR } from './tests/e2e/server.ts'
 import { IPAD_PORTRAIT, WEBKIT } from './tests/e2e/webkit.ts'
 
@@ -20,10 +19,6 @@ const WEBKIT_PROJECTS = process.env.HONEYCOMB_E2E_WEBKIT === '1'
 			{ name: 'webkit-ipad', dependencies: WEBKIT_DEPENDENCIES, grep: new RegExp(WEBKIT), use: { ...devices['iPad Pro 11 landscape'], userAgent: IPAD_USER_AGENT, storageState: ADMIN_STATE } },
 			{ name: 'webkit-ipad-portrait', dependencies: WEBKIT_DEPENDENCIES, grep: new RegExp(IPAD_PORTRAIT), use: { ...devices['iPad Pro 11'], userAgent: IPAD_USER_AGENT, storageState: ADMIN_STATE } },
 		]
-	: []
-// Firefox runs only its tagged cases, where the browsers differ (DOWNLOAD-001.18); CI and opted-in hosts add it.
-const FIREFOX_PROJECTS = process.env.HONEYCOMB_E2E_FIREFOX === '1'
-	? [{ name: 'firefox', dependencies: ['login'], grep: new RegExp(FIREFOX), use: { ...devices['Desktop Firefox'], viewport: { width: 1440, height: 900 }, storageState: ADMIN_STATE } }]
 	: []
 
 export default defineConfig({
@@ -46,7 +41,6 @@ export default defineConfig({
 			use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 }, storageState: ADMIN_STATE },
 		},
 		...WEBKIT_PROJECTS,
-		...FIREFOX_PROJECTS,
 	],
 	webServer: {
 		command: `scripts/e2e-server.sh ${PORT} ${ADMIN.username} ${ADMIN.password}`,

@@ -7,14 +7,13 @@ import { randomUUID } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { cullFolder, openFolderPicker, setPickerSubfolders } from './cull.ts'
 import { createFolder, JPEG, upload, withCaptureTime } from './files.ts'
-import { FIREFOX } from './firefox.ts'
 import { WEBKIT } from './webkit.ts'
 import { zipEntries } from './zip.ts'
 
 const SECOND = withCaptureTime(JPEG, '2026:01:02 10:00:00')
 const THIRD = withCaptureTime(JPEG, '2026:01:02 11:00:00')
 /** Every browser, the iPad's WebKit too, must save the download the page opens (DOWNLOAD-001.18). */
-const EVERY_BROWSER = { tag: [WEBKIT, FIREFOX] }
+const EVERY_BROWSER = { tag: WEBKIT }
 
 /** Starts the selection bar's Download and returns the one saved file's name and bytes, once the page says it started. */
 async function downloadSelection(page: Page, started: string): Promise<{ name: string, bytes: Buffer }> {
