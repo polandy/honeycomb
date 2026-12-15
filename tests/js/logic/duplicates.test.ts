@@ -58,10 +58,9 @@ describe('the tier tabs and the list', () => {
 	})
 
 	// spec: DUPLICATES-004.5
-	it('lists the groups of the tab in the server order, and none under the near-duplicates tab', () => {
+	it('lists the groups of the tab in the server order', () => {
 		expect(ids(visibleGroups(groups, { tab: 'all', sort: 'saved', needsDecision: false }))).toEqual(['a', 'b', 'c', 'd'])
 		expect(ids(visibleGroups(groups, { tab: 'same', sort: 'saved', needsDecision: false }))).toEqual(['a', 'c'])
-		expect(ids(visibleGroups(groups, { tab: 'near', sort: 'saved', needsDecision: false }))).toEqual([])
 	})
 
 	// spec: DUPLICATES-004.6

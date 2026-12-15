@@ -1,7 +1,8 @@
 # Duplicates
 
-The **Duplicates** page finds copies of the same photo in your library roots and moves the copies
-you do not keep to the Nextcloud trash bin. Nothing is removed without your confirmation.
+The **Duplicates** page finds copies of the same shot saved more than once in your library roots
+and moves the copies you do not keep to the Nextcloud trash bin. Nothing is removed without your
+confirmation.
 
 ## Scan the library
 
@@ -22,8 +23,10 @@ group the rules cannot decide reads **Needs a decision**; one with a copy that l
 time reads **Check this one**.
 
 Use the tabs to show one kind, **Sort** by most saved or by tier, and **Needs a decision** to list
-only the groups that need you. **Near-duplicates and bursts** is a tab that explains why those are
-not copies: *Series* groups them.
+only the groups that need you. Shots of one scene are not copies. Next to the tabs, the link
+**Near-duplicates and bursts: see the series in the cull** takes you back to the cull, where a
+*series* (shots of one scene to choose among, see [similarity](similarity.md)) is compared and
+never cleaned up here.
 
 ## Choose the folders you keep first
 
