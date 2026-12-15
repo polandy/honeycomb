@@ -284,4 +284,10 @@ describe('eslint conventions', { timeout: 30_000 }, () => {
 
 		expect(await ruleIds(code, file)).not.toContain('no-restricted-imports')
 	})
+
+	it('sets no-magic-string to error in a source file', async () => {
+		const resolved = await eslint.calculateConfigForFile(resolve(SNIPPET_ROOT, LOGIC_FILE))
+
+		expect(resolved?.rules?.['literals/no-magic-string']).toEqual([2])
+	})
 })
