@@ -193,7 +193,7 @@ describe('GridToolbar', () => {
 
 		expect(row.text()).toContain('1,234 selected')
 		expect(wrapper.find(`[aria-label="${MARK}Select: 1,234 selected"]`).attributes('aria-pressed')).toBe('true')
-		await named('Filter').trigger('click')
+		await named('Filters').trigger('click')
 		await named('Done').trigger('click')
 
 		expect(wrapper.emitted('update:filtersOpen')).toEqual([[true]])

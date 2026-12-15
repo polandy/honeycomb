@@ -33,7 +33,7 @@ describe('GridSelectionRow', () => {
 		const filters = open.find('.grid-selection-row__filters')
 
 		expect(filters.attributes('aria-expanded')).toBe('true')
-		expect(filters.attributes('aria-label')).toBe('Filter: 2 active')
+		expect(filters.attributes('aria-label')).toBe('Filters (2)')
 		expect(filters.text()).toContain('2')
 		await filters.trigger('click')
 		expect(open.emitted('update:filtersOpen')).toEqual([[false]])

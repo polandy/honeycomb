@@ -138,7 +138,7 @@ test('keeps select mode compact on a phone, every action reachable', async ({ pa
 	expect(await rowsOf(toolbar), 'header rows').toBeLessThanOrEqual(2)
 	expect((await toolbar.boundingBox())!.height, 'header').toBeLessThanOrEqual(SELECT_HEADER_MAX_PX)
 	expect((await bar.boundingBox())!.height, 'action bar').toBeLessThanOrEqual(SELECT_BAR_MAX_PX)
-	for (const name of ['Done', 'Filter']) {
+	for (const name of ['Done', 'Filters']) {
 		await expect(selection.getByRole('button', { name, exact: true })).toBeVisible()
 	}
 	await page.getByRole('gridcell').first().click()

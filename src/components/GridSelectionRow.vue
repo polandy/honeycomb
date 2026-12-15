@@ -22,7 +22,7 @@ const props = defineProps<{
 const emit = defineEmits<{ selectAll: [], selectNone: [], done: [], 'update:filtersOpen': [open: boolean] }>()
 
 const countText = () => n('honeycomb', '{count} selected', '{count} selected', props.selected, { count: formatNumber(props.selected) })
-const filtersLabel = () => props.activeFilters > 0 ? t('honeycomb', 'Filter: {count} active', { count: formatNumber(props.activeFilters) }) : t('honeycomb', 'Filter')
+const filtersLabel = () => props.activeFilters > 0 ? t('honeycomb', 'Filters ({count})', { count: formatNumber(props.activeFilters) }) : t('honeycomb', 'Filters')
 </script>
 
 <template>
