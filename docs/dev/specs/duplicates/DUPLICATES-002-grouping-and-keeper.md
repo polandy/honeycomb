@@ -30,10 +30,22 @@ stored and nothing is changed.
   the link needs a distance of at most 2 bits instead, still with the aspect gate. An unknown
   width or height leaves the aspect gate open. Any other pair, a near-duplicate of a burst
   included, is no link.
+- **Burst frames** are never a same-image link, whatever the gates above say. Two leads are
+  different frames when:
+  - both carry a sub-second capture time (EXIF `SubSecTimeOriginal` in Nextcloud's file metadata,
+    digits only, read as a decimal fraction, so `5` equals `50`) and the two differ: one second is
+    not enough when both carry sub-seconds; or
+  - both base names start with a camera counter, an optional `_`, letters and an optional `_` or
+    `-` followed by digits (`DSCF0495`, `IMG_0_BURST…`, `_DSC1234`, `P1000123`), the prefixes are
+    equal ignoring case and the numbers differ (`DSCF0495` and `DSCF0496`). A name without such a
+    start (`2024-05-01 Holiday`) or with another prefix compares no counter; a suffix after the
+    counter (`IMG_0495 (1)`, `IMG_0495-Edit`) does not count.
+  A side without a sub-second or a counter leaves that check open.
 - Linked copies form one **duplicate group**, transitively; each copy is in at most one group. Its
   tier is `exact` when every lead has the same content hash, else `same`.
 - **Status:** `decide` (*Needs a decision*) when one copy is picked and another rejected (reason
-  `flags-disagree`), or in a `same` group when no rule but the oldest separates the copies (reason
+  `flags-disagree`), or when a `same` group, joined transitively through a third copy, holds two
+  copies of different content hashes that are burst frames (reason `burst-frames`), or in a `same` group when no rule but the oldest separates the copies (reason
   `no-rule`); else `check` (*Check this one*) when a `same` group has a copy without capture time
   (reason `no-capture-time`); else `clear`. A `decide` group has no keeper.
 - **Keeper rules**, in order; the first rule that leaves one copy names it (`rule`), a rule that
@@ -80,7 +92,7 @@ stored and nothing is changed.
   camera and aspect ratio
 - **When** the groups are listed
 - **Then** they form one group of tier `same`; a difference of 7 bits, another capture time
-  (a burst frame a second later), another camera or an aspect ratio more than 1 % off forms none
+  (to the second), another camera or an aspect ratio more than 1 % off forms none
 
 ### DUPLICATES-002.3 – A copy without capture time
 
@@ -136,6 +148,21 @@ stored and nothing is changed.
 - **When** the copy is listed in a group
 - **Then** it is one copy with the lead `a.jpg`, the RAW and both sidecars as its files
 
+### DUPLICATES-002.11 – Burst frames in one second are no duplicates
+
+- **Given** two copies that pass the gates of DUPLICATES-002.2, in the same second
+- **When** the groups are listed
+- **Then** they form none when both carry sub-seconds that differ, or when their names carry the
+  same camera prefix with different counters (`DSCF0495`, `DSCF0496`); a re-export with the same
+  sub-second and counter, or a copy without either, still forms a group
+
+### DUPLICATES-002.12 – A group with burst frames needs a decision
+
+- **Given** two burst frames that a third copy joins into one `same` group
+- **When** the groups are listed
+- **Then** its status is `decide` with reason `burst-frames`, no keeper and no saved bytes; it is
+  never `clear`
+
 ## Out of scope
 
 - digiKam versions (*Version, kept*), copies the user cannot delete and copies the trash bin
@@ -148,3 +175,4 @@ stored and nothing is changed.
 |---|---|
 | 2026-12-12 | Written with the grouping, the gates, the keeper rules and the listing endpoint (slice X2) |
 | 2026-12-13 | The folder priority is the user's setting `duplicateFolders` (slice X6) |
+| 2026-12-15 | Burst frames (sub-second or camera counter differ) are never the same image (D1) |

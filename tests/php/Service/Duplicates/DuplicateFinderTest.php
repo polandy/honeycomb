@@ -222,6 +222,30 @@ final class DuplicateFinderTest extends TestCase {
 		$this->assertNotContains(9, array_merge(...$this->metadataCalls));
 	}
 
+	// spec: DUPLICATES-002.11
+	public function testTheSubSecondOfTheMetadataSeparatesBurstFrames(): void {
+		$this->photo(1, 501, 'a.jpg', visual: self::HASH);
+		$this->photo(5, 501, 'b.jpg', visual: self::HASH);
+		$this->photo(7, 502, 'a.jpg', visual: self::HASH);
+		foreach ([1 => '12', 5 => '64', 7 => '120'] as $fileId => $subSec) {
+			$this->metadata[$fileId] = $this->metadata([CaptureTimes::KEY => 1_700_000_000, 'photos-exif' => ['SubSecTimeOriginal' => $subSec]]);
+		}
+
+		$this->assertSame([[1, 7]], self::leads($this->finder()->groups($this->user(), '')));
+	}
+
+	// spec: DUPLICATES-002.11
+	public function testAnIntegerSubSecondCountsAndAnotherTypeLeavesTheCheckOpen(): void {
+		$this->photo(1, 501, 'a.jpg', visual: self::HASH);
+		$this->photo(5, 501, 'b.jpg', visual: self::HASH);
+		$this->metadata[1] = $this->metadata([CaptureTimes::KEY => 1_700_000_000, 'photos-exif' => ['SubSecTimeOriginal' => 12]]);
+		$this->metadata[5] = $this->metadata([CaptureTimes::KEY => 1_700_000_000, 'photos-exif' => ['SubSecTimeOriginal' => '64']]);
+		$this->assertSame([], $this->finder()->groups($this->user(), ''));
+
+		$this->metadata[5] = $this->metadata([CaptureTimes::KEY => 1_700_000_000, 'photos-exif' => ['SubSecTimeOriginal' => ['64']]]);
+		$this->assertSame([[1, 5]], self::leads($this->finder()->groups($this->user(), '')));
+	}
+
 	// spec: DUPLICATES-002.9
 	public function testOnlyCopiesAtOrBelowThePathAreGrouped(): void {
 		$this->photo(1, 501, 'a.jpg', sha: self::SHA);

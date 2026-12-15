@@ -49,6 +49,69 @@ final class DuplicateGroupsTest extends TestCase {
 		$this->assertSame([], DuplicateGroups::of([self::copy(10, 'A', visual: self::HASH), self::copy(20, 'B', visual: self::HASH, facts: self::facts(width: 6000, height: 3940))], []));
 	}
 
+	// spec: DUPLICATES-002.11
+	public function testTwoFramesOfOneSecondWithAnotherCounterAreNoDuplicates(): void {
+		$this->assertSame([], DuplicateGroups::of([self::copy(10, 'A', visual: self::HASH, name: 'DSCF0495'), self::copy(20, 'A', visual: self::HASH, name: 'DSCF0496')], []));
+		$this->assertSame([], DuplicateGroups::of([self::copy(10, 'A', visual: self::HASH, name: 'IMG_0_BURST20261110100000'), self::copy(20, 'A', visual: self::HASH, name: 'img_2_BURST20261110100000')], []));
+		$this->assertSame([], DuplicateGroups::of([self::copy(10, 'A', visual: self::HASH, name: '_DSC1234'), self::copy(20, 'B', visual: self::flip(2), facts: self::facts(time: null), name: '_DSC1235')], []));
+	}
+
+	// spec: DUPLICATES-002.11
+	public function testTwoFramesOfOneSecondWithAnotherSubSecondAreNoDuplicates(): void {
+		$this->assertSame([], DuplicateGroups::of([self::copy(10, 'A', visual: self::HASH, facts: self::facts(subSec: '12')), self::copy(20, 'B', visual: self::HASH, facts: self::facts(subSec: '64'))], []));
+		$this->assertSame([], DuplicateGroups::of([self::copy(10, 'A', visual: self::HASH, facts: self::facts(subSec: '5')), self::copy(20, 'B', visual: self::HASH, facts: self::facts(subSec: '51'))], []));
+	}
+
+	// spec: DUPLICATES-002.11
+	public function testAReExportWithTheSameCounterAndSubSecondIsStillTheSameImage(): void {
+		$cases = [
+			['DSCF0495', '12', 'DSCF0495', '12'],
+			['DSCF0495', '5', 'dscf0495 (1)', '500'],
+			['IMG_0495', '12', 'IMG_0495-Edit', null],
+			['DSCF0495', null, '2026-11-10 Holiday', '12'],
+			['DSCF0495', '12', 'Export_0496', '12'],
+			['DSCF0495', '12', 'DSCF0495', ' 12 '],
+		];
+		foreach ($cases as [$first, $firstSub, $second, $secondSub]) {
+			$groups = DuplicateGroups::of([
+				self::copy(10, 'A', visual: self::HASH, facts: self::facts(subSec: $firstSub), name: $first),
+				self::copy(20, 'Exports', visual: self::flip(1), facts: self::facts(subSec: $secondSub), name: $second),
+			], []);
+			$this->assertCount(1, $groups, "$first/$second");
+			$this->assertSame(DuplicateStatus::Clear, $groups[0]->status, "$first/$second");
+		}
+	}
+
+	// spec: DUPLICATES-002.11
+	public function testASubSecondThatIsNoNumberLeavesTheCheckOpen(): void {
+		$this->assertCount(1, DuplicateGroups::of([self::copy(10, 'A', visual: self::HASH, facts: self::facts(subSec: '12')), self::copy(20, 'B', visual: self::HASH, facts: self::facts(subSec: 'ab'))], []));
+		$this->assertCount(1, DuplicateGroups::of([self::copy(10, 'A', visual: self::HASH, facts: self::facts(subSec: '12')), self::copy(20, 'B', visual: self::HASH, facts: self::facts(subSec: ''))], []));
+	}
+
+	// spec: DUPLICATES-002.12
+	public function testAGroupThatJoinsBurstFramesNeedsADecision(): void {
+		$groups = DuplicateGroups::of([
+			self::copy(10, 'A', visual: self::HASH, facts: self::facts(subSec: '12'), name: 'DSCF0495'),
+			self::copy(20, 'A', visual: self::HASH, facts: self::facts(subSec: '64'), name: 'DSCF0496'),
+			self::copy(30, 'Messenger', visual: self::flip(1), facts: self::facts(time: null, camera: null)),
+		], []);
+
+		$this->assertCount(1, $groups);
+		$this->assertSame([10, 20, 30], self::leads($groups[0]));
+		$this->assertSame(DuplicateStatus::Decide, $groups[0]->status);
+		$this->assertSame('burst-frames', $groups[0]->reason);
+		$this->assertNull($groups[0]->keeper);
+		$this->assertNull($groups[0]->savedBytes);
+	}
+
+	// spec: DUPLICATES-002.12
+	public function testExactCopiesUnderAnotherCounterNeedNoDecision(): void {
+		$groups = DuplicateGroups::of([self::copy(10, 'A', sha: self::SHA, name: 'DSCF0495'), self::copy(20, 'B', sha: self::SHA, name: 'DSCF0496')], []);
+
+		$this->assertSame(DuplicateTier::Exact, $groups[0]->tier);
+		$this->assertSame(DuplicateStatus::Clear, $groups[0]->status);
+	}
+
 	public function testTheAspectGateIgnoresTheOrientationAndAcceptsOnePercent(): void {
 		$this->assertCount(1, DuplicateGroups::of([self::copy(10, 'A', visual: self::HASH), self::copy(20, 'B', visual: self::HASH, facts: self::facts(width: 2000, height: 3000))], []));
 		$this->assertCount(1, DuplicateGroups::of([self::copy(10, 'A', visual: self::HASH), self::copy(20, 'B', visual: self::HASH, facts: self::facts(width: 6000, height: 3961))], []));
@@ -189,8 +252,8 @@ final class DuplicateGroupsTest extends TestCase {
 					'lead' => 10,
 					'folder' => 'A',
 					'files' => [
-						['fileId' => 10, 'name' => 'f10.jpg', 'size' => 100, 'etag' => 'e10', 'role' => 'rendered'],
-						['fileId' => 11, 'name' => 'f10.cr3', 'size' => 100, 'etag' => 'e11', 'role' => 'raw'],
+						['fileId' => 10, 'name' => 'photo.jpg', 'size' => 100, 'etag' => 'e10', 'role' => 'rendered'],
+						['fileId' => 11, 'name' => 'photo.cr3', 'size' => 100, 'etag' => 'e11', 'role' => 'raw'],
 					],
 					'width' => 6000,
 					'height' => 4000,
@@ -206,7 +269,7 @@ final class DuplicateGroupsTest extends TestCase {
 				[
 					'lead' => 20,
 					'folder' => 'B',
-					'files' => [['fileId' => 20, 'name' => 'f20.jpg', 'size' => 100, 'etag' => 'e20', 'role' => 'rendered']],
+					'files' => [['fileId' => 20, 'name' => 'photo.jpg', 'size' => 100, 'etag' => 'e20', 'role' => 'rendered']],
 					'width' => 6000,
 					'height' => 4000,
 					'captureTime' => self::TIME,
@@ -228,21 +291,21 @@ final class DuplicateGroupsTest extends TestCase {
 		$this->assertSame([], DuplicateGroups::of([self::copy(10, 'A'), self::copy(20, 'B')], []));
 	}
 
-	/** A copy of a rendered file `f<lead>.jpg`, with its RAW and its sidecar as the next file ids. */
-	private static function copy(int $lead, string $folder, ?string $sha = null, ?string $visual = null, ?CopyFacts $facts = null, int $size = 100, bool $raw = false, bool $sidecar = false): DuplicateCopy {
-		$files = [['fileId' => $lead, 'name' => "f$lead.jpg", 'size' => $size, 'etag' => "e$lead", 'role' => 'rendered']];
+	/** A copy of a rendered file `<name>.jpg`, with its RAW and its sidecar as the next file ids. */
+	private static function copy(int $lead, string $folder, ?string $sha = null, ?string $visual = null, ?CopyFacts $facts = null, int $size = 100, bool $raw = false, bool $sidecar = false, string $name = 'photo'): DuplicateCopy {
+		$files = [['fileId' => $lead, 'name' => "$name.jpg", 'size' => $size, 'etag' => "e$lead", 'role' => 'rendered']];
 		if ($raw) {
-			$files[] = ['fileId' => $lead + 1, 'name' => "f$lead.cr3", 'size' => $size, 'etag' => 'e' . ($lead + 1), 'role' => 'raw'];
+			$files[] = ['fileId' => $lead + 1, 'name' => "$name.cr3", 'size' => $size, 'etag' => 'e' . ($lead + 1), 'role' => 'raw'];
 		}
 		if ($sidecar) {
-			$files[] = ['fileId' => $lead + 2, 'name' => "f$lead.xmp", 'size' => 7, 'etag' => 'e' . ($lead + 2), 'role' => 'sidecar'];
+			$files[] = ['fileId' => $lead + 2, 'name' => "$name.xmp", 'size' => 7, 'etag' => 'e' . ($lead + 2), 'role' => 'sidecar'];
 		}
 		return new DuplicateCopy($lead, $folder, $files, $sha, $visual, $facts ?? self::facts());
 	}
 
 	/** @param list<string> $tags */
-	private static function facts(?int $time = self::TIME, ?string $camera = 'Canon EOS R5', ?int $width = 6000, ?int $height = 4000, ?string $software = null, ?Flag $flag = null, bool $keepRaw = false, ?int $rating = null, ?ColourLabel $label = null, array $tags = []): CopyFacts {
-		return new CopyFacts($time, $camera, $width, $height, $software, $flag, $keepRaw, $rating, $label, $tags);
+	private static function facts(?int $time = self::TIME, ?string $camera = 'Canon EOS R5', ?int $width = 6000, ?int $height = 4000, ?string $software = null, ?Flag $flag = null, bool $keepRaw = false, ?int $rating = null, ?ColourLabel $label = null, array $tags = [], ?string $subSec = null): CopyFacts {
+		return new CopyFacts($time, $camera, $width, $height, $software, $flag, $keepRaw, $rating, $label, $tags, $subSec);
 	}
 
 	/** The base hash with its lowest `$bits` bits flipped. */
