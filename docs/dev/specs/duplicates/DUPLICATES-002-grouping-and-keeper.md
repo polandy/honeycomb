@@ -84,8 +84,8 @@ stored and nothing is changed.
   bits agree in at least two whole bands, so no pair within the distance is missed. A request
   reads the stored data in a fixed number of queries per store, whatever the library's size; at
   50,000 hashed photos it answers in about a second (`scripts/measure-duplicates.sh`, ADR 0110).
-- **The answer:** `{"groups": [...], "total": 1}`, sorted by saved bytes, the largest first, groups without a
-  keeper last, then by the lead file id of their first copy. A group:
+- **The answer:** `{"groups": [...], "total": 1}`, sorted by saved bytes, the largest first,
+  groups without a keeper last, then by the lead file id of their first copy. A group:
 
   ```json
   {"id": "<SHA-256 of the sorted fileId:etag list, comma-separated>", "tier": "exact",

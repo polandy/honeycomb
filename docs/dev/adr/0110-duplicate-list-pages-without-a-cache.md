@@ -7,7 +7,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 - Status: accepted
 - Date: 2026-12-15
-- Amends: [0097](0097-duplicates-content-hashes-and-server-visual-hash.md) (how the pairs are found, the answer's shape)
+- Amends: [0097](0097-duplicates-content-hashes-and-server-visual-hash.md) (finding pairs, the answer)
 
 ## Context
 
