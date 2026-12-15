@@ -15,7 +15,7 @@ final class MemorySession implements ISession {
 	public array $values = [];
 
 	#[\Override]
-	public function set(string $key, $value) {
+	public function set(string $key, $value): void {
 		$this->values[$key] = $value;
 	}
 
@@ -30,12 +30,12 @@ final class MemorySession implements ISession {
 	}
 
 	#[\Override]
-	public function remove(string $key) {
+	public function remove(string $key): void {
 		unset($this->values[$key]);
 	}
 
 	#[\Override]
-	public function clear() {
+	public function clear(): void {
 		$this->values = [];
 	}
 
@@ -45,7 +45,7 @@ final class MemorySession implements ISession {
 	}
 
 	#[\Override]
-	public function close() {
+	public function close(): void {
 	}
 
 	#[\Override]

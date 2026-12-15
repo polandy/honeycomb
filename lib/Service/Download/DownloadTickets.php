@@ -36,16 +36,19 @@ final class DownloadTickets {
 		return $ticket;
 	}
 
-	/** The ticket's pictures, once, while it is fresh; null for a used, expired, unknown or foreign ticket. */
-	public function take(string $uid, string $ticket): mixed {
+	/**
+	 * The ticket's pictures, once, while it is fresh; null for a used, expired, unknown or foreign ticket.
+	 * @return ?array<array-key, mixed>
+	 */
+	public function take(string $uid, string $ticket): ?array {
 		$tickets = $this->tickets();
 		$record = $tickets[$ticket] ?? null;
-		if ($record === null || $record['uid'] !== $uid || $record['pictures'] === null || $this->expired($record)) {
+		if ($record === null || $record['uid'] !== $uid || $record['pictures'] === null || $this->expired($record['issued'])) {
 			return null;
 		}
 		$tickets[$ticket]['pictures'] = null;
 		$this->save($tickets);
-		return json_decode($record['pictures'], true, 512, JSON_THROW_ON_ERROR);
+		return (array)json_decode($record['pictures'], true, 512, JSON_THROW_ON_ERROR);
 	}
 
 	/** Records how the ticket's download went; a foreign or unknown ticket stays as it is. */
@@ -61,15 +64,14 @@ final class DownloadTickets {
 	/** Where the ticket stands; an unused ticket past its lifetime, an unknown or a foreign one is expired. */
 	public function state(string $uid, string $ticket): TicketState {
 		$record = $this->tickets()[$ticket] ?? null;
-		if ($record === null || $record['uid'] !== $uid || ($record['pictures'] !== null && $this->expired($record))) {
+		if ($record === null || $record['uid'] !== $uid || ($record['pictures'] !== null && $this->expired($record['issued']))) {
 			return TicketState::Expired;
 		}
 		return TicketState::from($record['state']);
 	}
 
-	/** @param array{issued: int} $record */
-	private function expired(array $record): bool {
-		return $this->time->getTime() >= $record['issued'] + self::LIFETIME_SECONDS;
+	private function expired(int $issued): bool {
+		return $this->time->getTime() >= $issued + self::LIFETIME_SECONDS;
 	}
 
 	/** @return array<string, array{uid: string, issued: int, pictures: ?string, state: string}> */
