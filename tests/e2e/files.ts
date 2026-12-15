@@ -15,22 +15,28 @@ export const RAW = Buffer.concat([Buffer.from('II*\0'), Buffer.alloc(512, 0x11),
 export const pickLabel = (label: number) => Buffer.from(`<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description rdf:about="" xmlns:digiKam="http://www.digikam.org/ns/1.0/" digiKam:PickLabel="${label}"/></rdf:RDF></x:xmpmeta>`)
 
 const EXIF_DATE_TIME_LENGTH = 20
+// An ASCII value of up to four bytes, its NUL included, sits in the entry itself.
+const MAX_INLINE_SUB_SEC = 3
 
 /** `jpeg` with an EXIF block whose DateTimeOriginal is `dateTime` (`YYYY:MM:DD HH:MM:SS`), so the photo gets a capture time, and with `orientation` as its IFD0 Orientation. */
-export function withCaptureTime(jpeg: Buffer, dateTime: string, orientation: number | null = null): Buffer {
-	return withExif(jpeg, captureTimeTiff(dateTime, orientation))
+export function withCaptureTime(jpeg: Buffer, dateTime: string, orientation: number | null = null, subSec: string | null = null): Buffer {
+	return withExif(jpeg, captureTimeTiff(dateTime, orientation, subSec))
 }
 
 /** A stand-in RAW like `RAW` whose TIFF header holds `dateTime` as its DateTimeOriginal, which honeycomb reads (ADR 0061). */
 export function rawWithCaptureTime(dateTime: string): Buffer {
-	return Buffer.concat([captureTimeTiff(dateTime, null), Buffer.alloc(512, 0x11), JPEG, Buffer.alloc(512, 0x22)])
+	return Buffer.concat([captureTimeTiff(dateTime, null, null), Buffer.alloc(512, 0x11), JPEG, Buffer.alloc(512, 0x22)])
 }
 
-/** A TIFF whose IFD0 holds `orientation`, if given, and points to an Exif IFD with `dateTime` as DateTimeOriginal. */
-function captureTimeTiff(dateTime: string, orientation: number | null): Buffer {
+/** A TIFF whose IFD0 holds `orientation`, if given, and points to an Exif IFD with `dateTime` as DateTimeOriginal and `subSec`, if given, as SubSecTimeOriginal. */
+function captureTimeTiff(dateTime: string, orientation: number | null, subSec: string | null): Buffer {
+	if (subSec !== null && subSec.length > MAX_INLINE_SUB_SEC) {
+		throw new Error(`a sub-second of at most ${MAX_INLINE_SUB_SEC} digits fits in its entry: ${subSec}`)
+	}
 	const ifd0Entries = orientation === null ? 1 : 2
 	const exifIfd = 10 + ifd0Entries * 12 + 4
-	const text = exifIfd + 18
+	const exifEntries = subSec === null ? 1 : 2
+	const text = exifIfd + 2 + exifEntries * 12 + 4
 	const tiff = Buffer.alloc(text + EXIF_DATE_TIME_LENGTH)
 	tiff.write('II', 0, 'latin1')
 	tiff.writeUInt16LE(42, 2)
@@ -49,12 +55,18 @@ function captureTimeTiff(dateTime: string, orientation: number | null): Buffer {
 	tiff.writeUInt16LE(4, entry + 2)
 	tiff.writeUInt32LE(1, entry + 4)
 	tiff.writeUInt32LE(exifIfd, entry + 8)
-	// Exif IFD: one entry, DateTimeOriginal as ASCII after it.
-	tiff.writeUInt16LE(1, exifIfd)
+	// Exif IFD: DateTimeOriginal as ASCII after it, then SubSecTimeOriginal as ASCII in its entry if given.
+	tiff.writeUInt16LE(exifEntries, exifIfd)
 	tiff.writeUInt16LE(0x9003, exifIfd + 2)
 	tiff.writeUInt16LE(2, exifIfd + 4)
 	tiff.writeUInt32LE(EXIF_DATE_TIME_LENGTH, exifIfd + 6)
 	tiff.writeUInt32LE(text, exifIfd + 10)
+	if (subSec !== null) {
+		tiff.writeUInt16LE(0x9291, exifIfd + 14)
+		tiff.writeUInt16LE(2, exifIfd + 16)
+		tiff.writeUInt32LE(subSec.length + 1, exifIfd + 18)
+		tiff.write(subSec, exifIfd + 22, 'latin1')
+	}
 	tiff.write(dateTime, text, 'latin1')
 	return tiff
 }
