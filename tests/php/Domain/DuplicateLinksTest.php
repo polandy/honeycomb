@@ -13,10 +13,9 @@ use PHPUnit\Framework\TestCase;
 
 final class DuplicateLinksTest extends TestCase {
 	private const string HASH = '0123456789abcdef';
-	private const int SEED = 441;
 	/** The library of the performance guard: random visual hashes, each with a near copy. */
 	private const int LIBRARY = 2000;
-	/** The pairs the index may compare: about 2.8 per copy here, where an index of single bands compares about 27. */
+	/** The pairs the index may compare: about 2.7 per copy here, where an index of single bands compares about 27. */
 	private const int MOST_COMPARED = 4 * self::LIBRARY;
 
 	// spec: DUPLICATES-002.13
@@ -29,10 +28,9 @@ final class DuplicateLinksTest extends TestCase {
 
 	// spec: DUPLICATES-002.13
 	public function testTheShortlistIsTheOneOfComparingEveryPair(): void {
-		mt_srand(self::SEED);
 		$copies = [];
 		for ($index = 0; $index < 300; $index++) {
-			$hash = $index % 3 === 0 || $copies === [] ? self::random() : self::flipped($copies[mt_rand(0, count($copies) - 1)]->visualHash ?? self::HASH, self::bits(mt_rand(0, 9)));
+			$hash = $index % 3 === 0 || $copies === [] ? self::random("a$index") : self::flipped($copies[self::number("b$index", count($copies))]->visualHash ?? self::HASH, self::bits("c$index", self::number("d$index", 10)));
 			$copies[] = self::copy($index + 1, $hash, $index % 7 === 0 ? 'sha' . ($index % 5) : null);
 		}
 
@@ -43,12 +41,11 @@ final class DuplicateLinksTest extends TestCase {
 
 	// spec: DUPLICATES-002.13
 	public function testTheIndexComparesAFewPairsPerCopy(): void {
-		mt_srand(self::SEED);
 		$copies = [];
 		for ($index = 0; $index < self::LIBRARY; $index += 2) {
-			$hash = self::random();
+			$hash = self::random("e$index");
 			$copies[] = self::copy($index + 1, $hash);
-			$copies[] = self::copy($index + 2, self::flipped($hash, self::bits(6)));
+			$copies[] = self::copy($index + 2, self::flipped($hash, self::bits("f$index", 6)));
 		}
 
 		$this->assertCount(self::LIBRARY, DuplicateLinks::shortlist($copies));
@@ -90,17 +87,23 @@ final class DuplicateLinksTest extends TestCase {
 		return $bits;
 	}
 
-	private static function random(): string {
-		return sprintf('%08x%08x', mt_rand(0, 0xffffffff), mt_rand(0, 0xffffffff));
+	/** A hash that looks random and is the same on every run: the 64-bit xxHash of `$seed`. */
+	private static function random(string $seed): string {
+		return hash('xxh64', $seed);
+	}
+
+	/** A number from 0 below `$below`, the same on every run for `$seed`. */
+	private static function number(string $seed, int $below): int {
+		return (int)hexdec(substr(self::random($seed), 0, 7)) % $below;
 	}
 
 	/**
-	 * `$count` distinct random bit positions.
+	 * `$count` distinct bit positions, the same on every run for `$seed`.
 	 * @return list<int>
 	 */
-	private static function bits(int $count): array {
+	private static function bits(string $seed, int $count): array {
 		$positions = range(0, 63);
-		shuffle($positions);
+		usort($positions, static fn (int $a, int $b): int => self::random("$seed:$a") <=> self::random("$seed:$b"));
 		return array_slice($positions, 0, $count);
 	}
 

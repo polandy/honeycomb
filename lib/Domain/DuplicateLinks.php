@@ -107,13 +107,14 @@ final class DuplicateLinks {
 	private static function runs(array $keys, callable $each): int {
 		asort($keys);
 		$runs = [];
+		$run = -1;
 		$previous = null;
 		foreach ($keys as $index => $key) {
 			if ($key !== $previous) {
-				$runs[] = [];
+				$run++;
 				$previous = $key;
 			}
-			$runs[array_key_last($runs)][] = $index;
+			$runs[$run][] = $index;
 		}
 		$pairs = 0;
 		foreach ($runs as $run) {
