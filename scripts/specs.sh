@@ -2,6 +2,7 @@
 # SPDX-FileCopyrightText: 2026 honeycomb contributors
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Checks docs/dev/specs/ and its index against the tests and TODO.md (docs/dev/specs/README.md, ADR 0015).
+# One awk pass per stage, about 1 s on the full tree (a bash loop with one grep per criterion took 112 s).
 set -uo pipefail
 
 SPECS=${SPECS_DIR:-docs/dev/specs}
@@ -24,38 +25,55 @@ trap 'rm -rf "$work"' EXIT
 : >"$work/criteria"
 : >"$work/ids"
 
-for file in $(find "$SPECS" -mindepth 2 -name '*.md' | sort); do
-  name=$(basename "$file" .md)
-  id=$(grep -oE "^$ID" <<<"$name")
-  if [ -z "$id" ]; then
-    fail "$file: the file name must start with an ID such as GRID-001"
-    continue
-  fi
-  echo "$id" >>"$work/ids"
-  grep -qE "^# $id – .+" "$file" || fail "$file: the first heading must be '# $id – <title>'"
-  status=$(sed -nE "s/^- Status: ($STATUSES)$/\1/p" "$file" | head -n 1)
-  [ -n "$status" ] || fail "$file: needs '- Status: <$STATUSES>'"
-  for field in Area Origin 'Depends on'; do
-    grep -qE "^- $field: .+" "$file" || fail "$file: needs '- $field: …'"
-  done
-  grep -E '^### ' "$file" | while IFS= read -r heading; do
-    criterion=$(grep -oE "^### $id\.[0-9]+ – " <<<"$heading" | grep -oE "$ID\.[0-9]+")
-    if [ -z "$criterion" ]; then
-      echo "$file: criterion heading must be '### $id.<n> – <title>': $heading" >>"$work/errors"
-      continue
-    fi
-    kind=open
-    [[ $heading == *' (gap)' ]] && kind=gap
-    [[ $heading == *' (removed)' ]] && kind=removed
-    echo "$criterion ${status:-none} $kind $file" >>"$work/criteria"
-  done
-done
+# One awk pass over every spec file (a bash loop with a grep per file and criterion took two minutes).
+mapfile -t spec_files < <(find "$SPECS" -mindepth 2 -name '*.md' | sort)
+if [ "${#spec_files[@]}" -gt 0 ]; then
+  awk -v work="$work" -v statuses="$STATUSES" '
+    function finish(   i) {
+      if (file == "") return
+      if (id == "") { print file ": the file name must start with an ID such as GRID-001"; bad = 1; file = ""; return }
+      print id >> (work "/ids")
+      if (!title) { print file ": the first heading must be \047# " id " – <title>\047"; bad = 1 }
+      if (status == "") { print file ": needs \047- Status: <" statuses ">\047"; bad = 1 }
+      if (!area) { print file ": needs \047- Area: …\047"; bad = 1 }
+      if (!origin) { print file ": needs \047- Origin: …\047"; bad = 1 }
+      if (!depends) { print file ": needs \047- Depends on: …\047"; bad = 1 }
+      for (i = 1; i <= n; i++) {
+        if (kind[i] == "error") print file ": criterion heading must be \047### " id ".<n> – <title>\047: " crit[i] >> (work "/errors")
+        else print crit[i], (status == "" ? "none" : status), kind[i], file >> (work "/criteria")
+      }
+      file = ""
+    }
+    FNR == 1 {
+      finish()
+      file = FILENAME; n = 0; title = area = origin = depends = 0; status = ""; id = ""
+      name = file; sub(/.*\//, "", name); sub(/\.md$/, "", name)
+      if (match(name, /^[A-Z]+-[0-9][0-9][0-9]/)) id = substr(name, 1, RLENGTH)
+    }
+    id == "" { next }
+    $0 ~ ("^# " id " – .+") { title = 1 }
+    status == "" && $0 ~ ("^- Status: (" statuses ")$") { status = $0; sub(/^- Status: /, "", status) }
+    /^- Area: ./ { area = 1 }
+    /^- Origin: ./ { origin = 1 }
+    /^- Depends on: ./ { depends = 1 }
+    /^### / {
+      n++
+      if (match($0, "^### " id "\\.[0-9]+ – ")) {
+        crit[n] = substr($0, 5, RLENGTH - 7); kind[n] = "open"
+        if ($0 ~ / \(gap\)$/) kind[n] = "gap"
+        if ($0 ~ / \(removed\)$/) kind[n] = "removed"
+      } else { crit[n] = $0; kind[n] = "error" }
+    }
+    END { finish(); exit bad }
+  ' "${spec_files[@]}" || failed=1
+fi
 
 # The index lists every spec file, and names no file that is missing.
 INDEX="$SPECS/README.md"
 if [ -f "$INDEX" ]; then
-  for file in $(find "$SPECS" -mindepth 2 -name '*.md' | sort); do
-    grep -qF "](${file#"$SPECS"/})" "$INDEX" || fail "$file: not listed in $INDEX"
+  index_text=$(<"$INDEX")
+  for file in "${spec_files[@]}"; do
+    [[ $index_text == *"](${file#"$SPECS"/})"* ]] || fail "$file: not listed in $INDEX"
   done
   for link in $(grep -oE '\]\([a-z0-9-]+/[A-Za-z0-9-]+\.md\)' "$INDEX" | sed -E 's/^\]\((.*)\)$/\1/'); do
     [ -f "$SPECS/$link" ] || fail "$INDEX: names $link, which does not exist"
@@ -70,30 +88,39 @@ for id in $(cut -d' ' -f1 "$work/criteria" | sort | uniq -d); do fail "$id: crit
 
 # Markers: a line '// spec: GRID-001.3' (or '# spec:', '* spec:'), several IDs comma-separated.
 grep -rnE "^[[:space:]]*(//|#|\*) spec: " "$TESTS" 2>/dev/null |
-  while IFS= read -r line; do
-    where=$(cut -d: -f1,2 <<<"$line")
-    for criterion in $(grep -oE "$ID\.[0-9]+" <<<"${line#*spec: }"); do echo "$criterion $where"; done
-  done >"$work/markers"
+  awk -F: '{
+    where = $1 ":" $2
+    rest = substr($0, index($0, "spec: ") + 6)
+    while (match(rest, /[A-Z]+-[0-9][0-9][0-9]\.[0-9]+/)) {
+      print substr(rest, RSTART, RLENGTH), where
+      rest = substr(rest, RSTART + RLENGTH)
+    }
+  }' >"$work/markers"
 
-while read -r criterion where; do
-  entry=$(awk -v c="$criterion" '$1 == c' "$work/criteria")
-  if [ -z "$entry" ]; then
-    fail "$where: spec: $criterion names no criterion"
-    continue
+awk '
+  FILENAME == ARGV[1] { if (!($1 in status)) { status[$1] = $2; kind[$1] = $3 } next }
+  {
+    c = $1; where = $2
+    if (!(c in status)) { print where ": spec: " c " names no criterion"; next }
+    if (status[c] == "draft" || status[c] == "removed") print where ": spec: " c " belongs to a " status[c] " spec"
+    if (kind[c] == "removed") print where ": spec: " c " is a removed criterion"
+  }' "$work/criteria" "$work/markers" >"$work/marker-errors"
+[ -s "$work/marker-errors" ] && { cat "$work/marker-errors"; failed=1; }
+
+# An untested criterion prints its message; a (gap) prints GAP and is checked against TODO.md.
+while IFS= read -r line; do
+  if [[ $line == "GAP "* ]]; then
+    read -r _ criterion file <<<"$line"
+    grep -qwF "$criterion" "$TODO" || fail "$file: $criterion is a (gap) with no $TODO item naming it"
+  else
+    fail "$line"
   fi
-  read -r _ status kind _ <<<"$entry"
-  case $status in draft | removed) fail "$where: spec: $criterion belongs to a $status spec" ;; esac
-  [ "$kind" = removed ] && fail "$where: spec: $criterion is a removed criterion"
-done <"$work/markers"
-
-while read -r criterion status kind file; do
-  [ "$status" = implemented ] || continue
-  case $kind in
-    open) awk -v c="$criterion" '$1 == c { found = 1 } END { exit !found }' "$work/markers" ||
-      fail "$file: $criterion has no test; mark one with '// spec: $criterion' or mark the criterion (gap)" ;;
-    gap) grep -qwF "$criterion" "$TODO" || fail "$file: $criterion is a (gap) with no $TODO item naming it" ;;
-  esac
-done <"$work/criteria"
+done < <(awk '
+  FILENAME == ARGV[1] { tested[$1] = 1; next }
+  $2 == "implemented" {
+    if ($3 == "open" && !($1 in tested)) print $4 ": " $1 " has no test; mark one with \047// spec: " $1 "\047 or mark the criterion (gap)"
+    else if ($3 == "gap") print "GAP " $1 " " $4
+  }' "$work/markers" "$work/criteria")
 
 # A marker counts only in a test that runs and asserts; the allow-list never grows past the base branch's.
 base_allowed=

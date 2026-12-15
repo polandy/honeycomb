@@ -103,4 +103,21 @@ expect index-names-missing-file fail
 spec implemented ''; markers '// spec: GRID-001.1'; todo; rm "$work/case/docs/dev/specs/README.md"
 expect index-file-missing fail
 
+# Timing guard: the scan is one pass per stage; a per-criterion loop would blow this on the real tree.
+for n in $(seq 1 60); do
+	mkdir -p "$work/case/docs/dev/specs/area$n"
+done
+spec implemented ''; markers '// spec: GRID-001.1'; todo
+for n in $(seq 2 40); do
+	sed "s/GRID-001/AREA-$(printf %03d "$n")/g" "$work/case/docs/dev/specs/grid/GRID-001-grid.md" >"$work/case/docs/dev/specs/area$n/AREA-$(printf %03d "$n")-a.md"
+	printf '| `a%d/` | [AREA-%03d](area%d/AREA-%03d-a.md) |\n' "$n" "$n" "$n" "$n" >>"$work/case/docs/dev/specs/README.md"
+	printf '// spec: AREA-%03d.1\nit("r", () => { expect(1).toBe(1) })\n' "$n" >>"$work/case/tests/grid.test.ts"
+done
+start=$SECONDS
+(cd "$work/case" && "$OLDPWD/specs.sh") >/dev/null 2>&1
+if [ $((SECONDS - start)) -gt 10 ]; then
+	echo "FAIL timing: specs.sh took $((SECONDS - start)) s on the fixture tree, limit 10 s"
+	failed=1
+fi
+
 exit $failed
