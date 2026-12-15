@@ -5,6 +5,7 @@ import tseslint from 'typescript-eslint'
 import { checkMessageForm } from './scripts/eslint-rules/message-form.mjs'
 import noMagicString, { COMPARED_MESSAGE, REPEATED_MESSAGE } from './scripts/eslint-rules/no-magic-string.mjs'
 import noRawErrorText, { MESSAGE as RAW_ERROR_TEXT } from './scripts/eslint-rules/no-raw-error-text.mjs'
+import noSourceRead, { MESSAGE as SOURCE_READ } from './scripts/eslint-rules/no-source-read.mjs'
 import noTypeAssertion, { DOUBLE_MESSAGE, PLAIN_MESSAGE } from './scripts/eslint-rules/no-type-assertion.mjs'
 
 const DOC = 'docs/dev/lint-rules.md'
@@ -76,7 +77,8 @@ export default checkMessageForm([
 			parserOptions: {
 				projectService: {
 					// Lets tests/js/conventions lint snippets under paths that do not exist yet.
-					allowDefaultProject: ['src/*/example.ts', 'src/*/ExampleView.vue', 'tests/js/example.test.ts'],
+					allowDefaultProject: ['src/*/example.ts', 'src/*/ExampleView.vue', 'tests/js/example.test.ts', 'tests/js/conventions/example.test.ts'],
+					maximumDefaultProjectFileMatchCount_THIS_WILL_SLOW_DOWN_LINTING: 16,
 				},
 				tsconfigRootDir: import.meta.dirname,
 				extraFileExtensions: ['.vue'],
@@ -152,7 +154,13 @@ export default checkMessageForm([
 		},
 	},
 	{
+		files: ['tests/js/**/*.ts'],
+		ignores: ['tests/js/conventions/**'],
+		plugins: { tests: { rules: { 'no-source-read': noSourceRead } } },
+		rules: { 'tests/no-source-read': 'error' },
+	},
+	{
 		files: ['**/*.js', '**/*.mjs'],
 		...tseslint.configs.disableTypeChecked,
 	},
-], [RAW_ERROR_TEXT, DOUBLE_MESSAGE, PLAIN_MESSAGE, COMPARED_MESSAGE, REPEATED_MESSAGE], new URL('./docs/dev/lint-rules.md', import.meta.url).pathname)
+], [RAW_ERROR_TEXT, SOURCE_READ, DOUBLE_MESSAGE, PLAIN_MESSAGE, COMPARED_MESSAGE, REPEATED_MESSAGE], new URL('./docs/dev/lint-rules.md', import.meta.url).pathname)
