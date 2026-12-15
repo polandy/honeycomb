@@ -14,5 +14,4 @@ tests/e2e/statistics-periods.spec.ts: STATS-001.58
 tests/js/App.folders-done.test.ts: FOLDERS-008.9
 tests/js/cull-flow.take-back.test.ts: XMP-008.15, XMP-008.16
 tests/js/delete-flow-fresh.test.ts: DELETE-002.16
-tests/js/delete-flow.test.ts: DELETE-002.9, DELETE-002.22
 tests/js/orphaned-sidecars-text.test.ts: XMP-009.12

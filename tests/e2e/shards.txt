@@ -156,3 +156,4 @@
 8 20.2 tests/e2e/trash-storages.spec.ts
 2 10.0 tests/e2e/leave-flush.spec.ts
 4 10.0 tests/e2e/duplicates-similarity-intro.spec.ts
+8 15.0 tests/e2e/delete-rejected-tree.spec.ts
