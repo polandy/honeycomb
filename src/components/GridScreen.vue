@@ -109,7 +109,6 @@ watch(searching, (showing) => {
 const common = computed(() => cull.common(selected.value))
 const offer = computed(() => seriesOffer(selected.value, cull.seriesOf.value))
 const movable = computed(() => (activeFilters.value > 0 ? view.value : pictures.value.filter((picture) => isPicked(cull.decisionOf(picture)))))
-
 const subtree = useGridSubtree({ sections, sectioned: cull.sectioned, filters, listed: () => ({ flags: flagCounts(pictures.value, cull.decisionOf), ...progress.value, shown: view.value.length }) })
 
 const toolbarFolders = computed<ToolbarFolders | null>(() => folderSet.value && { set: folderSet.value, count: folders.value, back: home.fromList.value, ...(folderTree === undefined ? {} : { tree: folderTree.shown.value }) })
@@ -358,10 +357,11 @@ defineExpose({ grid })
 					:folder="folderTree.end.value.folder"
 					:previous="folderTree.end.value.previous"
 					:next="folderTree.end.value.next"
+					:restDone="folderTree.end.value.restDone ?? false"
 					:offer="home.done.endOffer.value"
 					:busy="home.done.busy.value"
 					@previous="folderTree.step(-1)"
-					@next="folderTree.step(1)"
+					@next="folderTree.stepOpen()"
 					@markDone="home.done.markDone"
 					@markDoneNext="home.done.markDoneAndStep"
 					@reopen="home.done.reopen" />

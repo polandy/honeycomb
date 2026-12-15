@@ -12,7 +12,7 @@ import type { PictureId } from '../logic/picture-id.ts'
 import { computed, nextTick, ref, watch } from 'vue'
 import { buildHierarchy, findLevel, scopeSums } from '../logic/folder-hierarchy.ts'
 import { folderSetKey } from '../logic/folder-set.ts'
-import { firstFolder, neighbourFolder } from '../logic/library-tree.ts'
+import { firstFolder, neighbourFolder, nextOpenFolder } from '../logic/library-tree.ts'
 import { positionFileId } from '../logic/resume-position.ts'
 import { isSectioned } from '../logic/subtree-sections.ts'
 import { useSearch } from '../search/search-flow.ts'
@@ -28,7 +28,10 @@ export interface FolderEnd {
 	/** The open folder's path, whose parent the end card shows above the title. */
 	readonly path?: string
 	readonly previous: string | null
+	/** The next folder in tree order that is not done; null when none is left (BROWSE-003.27). */
 	readonly next: string | null
+	/** Whether folders follow but every one is done, so the end says no open folder is left. */
+	readonly restDone?: boolean
 }
 
 /** What the Browse folder tree reads from the app and asks of it. */
@@ -108,12 +111,15 @@ export function useBrowseTree(options: BrowseTreeOptions) {
 	/** The next (`1`) or previous (`-1`) folder of the selected one, null without either. */
 	const neighbour = (direction: 1 | -1) => (selected.value === null ? null : neighbourFolder(tree.value, selected.value, includeSubfolders.value, direction))
 
+	/** The next folder in tree order that is not done, null when none is left. */
+	const nextOpen = computed(() => (selected.value === null ? null : nextOpenFolder(tree.value, selected.value, includeSubfolders.value)))
+
 	const end = computed<FolderEnd | null>(() => {
 		if (selected.value === null) {
 			return null
 		}
 		const nameOf = (path: string | null) => (path === null ? null : findLevel(tree.value, path)!.name)
-		return { folder: findLevel(tree.value, selected.value)!.name, path: selected.value, previous: nameOf(neighbour(-1)), next: nameOf(neighbour(1)) }
+		return { folder: findLevel(tree.value, selected.value)!.name, path: selected.value, previous: nameOf(neighbour(-1)), next: nameOf(nextOpen.value), restDone: nextOpen.value === null && neighbour(1) !== null }
 	})
 
 	// The open resets the view; the one the page was in goes back on once the folder shows.
@@ -235,6 +241,11 @@ export function useBrowseTree(options: BrowseTreeOptions) {
 		/** Opens the next or previous folder in the view the page is in; false when there is none (BROWSE-003.5). */
 		async step(direction: 1 | -1): Promise<boolean> {
 			const path = neighbour(direction)
+			return path !== null && open(path, includeSubfolders.value, options.pageView())
+		},
+		/** Opens the next folder that is not done in the view the page is in; false when none is left (BROWSE-003.27). */
+		async stepOpen(): Promise<boolean> {
+			const path = nextOpen.value
 			return path !== null && open(path, includeSubfolders.value, options.pageView())
 		},
 		/** Opens the selected folder again with or without its subfolders. */

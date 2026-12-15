@@ -12,7 +12,7 @@ import { buildHierarchy } from '../../src/logic/folder-hierarchy.ts'
 import { doneRow, row } from './logic/folder-fixtures.ts'
 
 const TRIP = row({ fileId: 7, path: '/Photos/Trip', photos: 400 })
-const SKITAG = row({ fileId: 8, path: '/Photos/Skitag', undecided: 19 })
+const SKITAG = row({ fileId: 8, path: '/Photos/Zermatt', undecided: 19 })
 const ONE: FolderSet = { paths: ['/Photos/Trip'], subfolders: false }
 
 /** The flow over a cull of `set` with 412 photos, `undecided` of them undecided, recording each call. */
@@ -111,7 +111,7 @@ describe('useGridDone', () => {
 	})
 
 	// spec: FOLDERS-008.21
-	it('opens the next suggested folder by itself, and none when there is none', () => {
+	it('opens the next open folder by itself, and none when there is none', () => {
 		const { done, rows, calls } = flow()
 
 		done.openNext()
@@ -119,7 +119,29 @@ describe('useGridDone', () => {
 		expect(done.offer.value?.next).toBeNull()
 		done.openNext()
 
-		expect(calls).toEqual(['cull /Photos/Skitag false'])
+		expect(calls).toEqual(['cull /Photos/Zermatt false'])
+	})
+
+	// spec: BROWSE-003.27
+	it('offers the first folder after the open one that is not done, and none once every later folder is done', () => {
+		const { done, rows } = flow()
+		const later = row({ fileId: 9, path: '/Photos/Zurich' })
+
+		rows.value = [TRIP, doneRow({ fileId: 8, path: '/Photos/Zermatt' }), later]
+		expect(done.offer.value?.next).toBe(later)
+		rows.value = [TRIP, doneRow({ fileId: 8, path: '/Photos/Zermatt' }), doneRow({ fileId: 9, path: '/Photos/Zurich' })]
+		expect(done.offer.value?.next).toBeNull()
+	})
+
+	// spec: BROWSE-003.27
+	it('sees a folder marked done in this session at once, and offers none while the folders are not loaded', () => {
+		const { done, rows } = flow()
+
+		expect(done.offer.value?.next).toBe(SKITAG)
+		rows.value = [TRIP, doneRow({ fileId: 8, path: '/Photos/Zermatt' })]
+		expect(done.offer.value?.next).toBeNull()
+		rows.value = []
+		expect(done.offer.value).toBeNull()
 	})
 
 	// spec: BROWSE-003.9, BROWSE-003.14
@@ -146,8 +168,8 @@ describe('useGridDone', () => {
 	it('stays when another folder opened while the write ran', async () => {
 		const { done, set, rows, calls } = flow()
 		const write = done.markDoneAndStep()
-		set.value = { paths: ['/Photos/Skitag'], subfolders: false }
-		rows.value = [doneRow({ fileId: 7, path: '/Photos/Trip' }), doneRow({ fileId: 8, path: '/Photos/Skitag' })]
+		set.value = { paths: ['/Photos/Zermatt'], subfolders: false }
+		rows.value = [doneRow({ fileId: 7, path: '/Photos/Trip' }), doneRow({ fileId: 8, path: '/Photos/Zermatt' })]
 
 		await write
 
@@ -238,7 +260,7 @@ describe('useGridDone', () => {
 			cut.value = true
 			expect(done.endOffer.value).toBeNull()
 			cut.value = false
-			set.value = { paths: ['/Photos/03_March', '/Photos/Skitag'], subfolders: true }
+			set.value = { paths: ['/Photos/03_March', '/Photos/Zermatt'], subfolders: true }
 			expect(done.endOffer.value).toBeNull()
 			set.value = { paths: ['/Photos/03_March'], subfolders: true }
 			rows.value = [row({ ...MARCH, permissions: 0 }), row({ ...DAY, permissions: 0 })]

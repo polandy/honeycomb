@@ -64,7 +64,7 @@ export interface CullContext {
 	/** Whether the cull was opened from *Folders*, going back to it (FOLDERS-007.14) and marking its folder done (FOLDERS-008.15). */
 	readonly home: { readonly fromList: Readonly<Ref<boolean>>, back(): void, readonly done: GridDone }
 	/** The folder tree beside the grid with the open folder's end and the step to its neighbour, absent where the page has none (BROWSE-001.1, BROWSE-003), where the grid's focus is noted (BROWSE-004), and its search. */
-	readonly folderTree?: { readonly shown: Readonly<Ref<boolean>>, toggle(): void, openDrawer(): void, select(path: string): void, readonly end: Readonly<Ref<FolderEnd | null>>, step(direction: 1 | -1): void, focus(fileId: PictureId): void, readonly search?: SearchFlow }
+	readonly folderTree?: { readonly shown: Readonly<Ref<boolean>>, toggle(): void, openDrawer(): void, select(path: string): void, readonly end: Readonly<Ref<FolderEnd | null>>, step(direction: 1 | -1): void, stepOpen(): void, focus(fileId: PictureId): void, readonly search?: SearchFlow }
 	/** The sections of a large subtree, each folder listed near the viewport; absent where the page has no tree (BROWSE-005). */
 	readonly sections?: SubtreeSectionsFlow
 	openLoupe(index: number): void

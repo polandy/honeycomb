@@ -118,14 +118,6 @@ place of the empty list. *Show* and *Show done folders* turn the toggle off. A d
 - **When** its badge is built
 - **Then** it reads `12 new`; a folder without new photos has none
 
-### FOLDERS-002.10 – The next suggested folder
-
-- **Given** rows: the open folder, now done, a complete one, one with undecided photos and a
-  read-only one
-- **When** the grid asks for the folder after the open one
-- **Then** it is the complete one, the first of *Suggested* other than the open folder; with no
-  other suggested folder there is none
-
 ### FOLDERS-002.11 – Direction
 
 - **Given** rows with different names, bytes and decided shares, two of them tied
@@ -195,5 +187,6 @@ specs. Rendering: the *Folders* screen.
 |---|---|
 | 2026-11-22 | Written with M12 PR 4 |
 | 2026-12-07 | FOLDERS-002.10: the next suggested folder of the grid (#224) |
+| 2026-12-15 | FOLDERS-002.10 removed: the grid's next folder is the next folder that is not done, in tree order (BROWSE-003.27, honeycomb-430). |
 | 2026-12-07 | *Largest* became *Size*; *Progress*; a direction for *Name*, *Size*, *Progress*; size share and totals (.11–.13, #222) |
 | 2026-12-07 | *Hide done* on *All*, its hidden line and the setting `foldersHideDone` (.14–.18, #225) |

@@ -9,7 +9,7 @@ import { computed, onMounted, useId, useTemplateRef } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import EndCardActions from './EndCardActions.vue'
 import EndCardSummary from './EndCardSummary.vue'
-import { MARK, parentPath } from '../loupe/end-card-text.ts'
+import { MARK, noOpenFolderText, parentPath } from '../loupe/end-card-text.ts'
 import { formatNumber, n, t } from '../shared/l10n.ts'
 
 const props = withDefaults(defineProps<{
@@ -39,7 +39,7 @@ const title = computed(() => {
 	if (end.folders) {
 		return n('honeycomb', 'End of %n folder.', 'End of %n folders.', end.folders)
 	}
-	return end.next === null ? t('honeycomb', 'End of the library.') : t('honeycomb', 'End of {folder}.', { folder: end.folder })
+	return end.next === null && !end.restDone ? t('honeycomb', 'End of the library.') : t('honeycomb', 'End of {folder}.', { folder: end.folder })
 })
 const path = computed(() => parentPath(props.end?.path ?? ''))
 const doneLine = computed(() => (props.end?.offer?.state === 'done' ? props.end.offer.doneLine : null))
@@ -83,7 +83,7 @@ onMounted(() => card.value!.focus())
 						{{ title }}
 					</h3>
 					<p v-if="props.end.next === null && !props.end.folders" class="loupe-end-card__path">
-						{{ props.end.folder }}
+						{{ props.end.restDone ? noOpenFolderText() : props.end.folder }}
 					</p>
 					<p v-if="doneLine !== null" class="loupe-end-card__done">
 						{{ `${MARK.clear} ${doneLine}` }}

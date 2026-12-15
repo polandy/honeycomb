@@ -213,11 +213,11 @@ cull just those.
 
 ### FOLDERS-008.21 – Open next folder
 
-- **Given** a done folder in the grid and the list's *Suggested* order, whose first folder other
-  than this one is *Skitag* with 19 undecided photos
+- **Given** a done folder in the grid, whose next folder that is not done, in tree order
+  (BROWSE-003.27), is *Skitag* with 19 undecided photos
 - **When** the band shows and the user presses *Open next folder*
-- **Then** the band names *Skitag · 19 undecided* and the grid opens *Skitag*; without such a folder
-  the band names none and offers no *Open next folder*
+- **Then** the band reads *Next open folder*, names *Skitag · 19 undecided* and the grid opens
+  *Skitag*; without such a folder the band names none and offers no *Open next folder*
 
 ### FOLDERS-008.22 – The grid's done controls on a phone
 

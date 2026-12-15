@@ -35,14 +35,14 @@ describe('GridDoneBand', () => {
 	})
 
 	// spec: FOLDERS-008.17, FOLDERS-008.21
-	it('shows a done folder\'s done line, its undecided photos and the next suggested folder to open', async () => {
+	it('shows a done folder\'s done line, its undecided photos and the next open folder to open', async () => {
 		const wrapper = mount(GridDoneBand, { props: { offer: offer({ row: DONE, state: 'done', undecided: 98 }), prompt: false } })
 		const band = wrapper.find('[data-done-band]')
 
 		expect(wrapper.find('[data-done-prompt]').exists()).toBe(false)
 		expect(band.text()).toContain('Done 2026-12-06 · by andy')
 		expect(band.text()).toContain('98 photos are still undecided. They stay in the grid and can be decided later.')
-		expect(band.text()).toContain('Next suggested')
+		expect(band.text()).toContain('Next open folder')
 		expect(band.text()).toContain('2026-01-12 Skitag · 19 undecided')
 		await band.find('[aria-label="Open next folder"]').trigger('click')
 		expect(wrapper.emitted('openNext')).toHaveLength(1)
@@ -53,7 +53,7 @@ describe('GridDoneBand', () => {
 		const band = mount(GridDoneBand, { props: { offer: offer({ row: DONE, state: 'done', next: null }), prompt: false } }).find('[data-done-band]')
 
 		expect(band.text()).toContain('All 412 photos decided.')
-		expect(band.text()).not.toContain('Next suggested')
+		expect(band.text()).not.toContain('Next open folder')
 		expect(band.find('[aria-label="Open next folder"]').exists()).toBe(false)
 	})
 })

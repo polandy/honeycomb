@@ -184,7 +184,7 @@ defineExpose({ loupe: photoLoupe })
 		@retry="status.tryAgain"
 		@update:index="loupe.page"
 		@previousFolder="folderTree?.step(-1)"
-		@nextFolder="folderTree?.step(1)"
+		@nextFolder="folderTree?.stepOpen()"
 		@markDone="home.done.markDone"
 		@markDoneNext="home.done.markDoneAndStep"
 		@reopen="home.done.reopen"
