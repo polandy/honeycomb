@@ -9,7 +9,7 @@ import { filesOf } from './delete-summary.ts'
 import { pairPictures } from './pairing.ts'
 
 /** Every result the trash endpoint gives for a file it left where it was (ADR 0013), each with its own words in `failureReason`. */
-export const SERVER_FAILURES = { notFound: true, changed: true, notPermitted: true, noTrashBin: true, tooLarge: true, locked: true, failed: true, skipped: true, decisionChanged: true, keeperChanged: true, notOrphaned: true } as const
+const SERVER_FAILURES = { notFound: true, changed: true, notPermitted: true, noTrashBin: true, tooLarge: true, locked: true, failed: true, skipped: true, decisionChanged: true, keeperChanged: true, notOrphaned: true } as const
 
 /** Why the trash endpoint left a file where it was (ADR 0013). */
 export type ServerTrashFailure = keyof typeof SERVER_FAILURES
