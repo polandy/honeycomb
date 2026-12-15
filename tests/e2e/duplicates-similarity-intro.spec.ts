@@ -17,7 +17,7 @@ test('the Duplicates intro tells a copy from a series and its Near-duplicates li
 
 	await expect(page.getByText('Shots of one scene to choose among are series, in the cull.')).toBeVisible()
 	const link = page.getByRole('link', { name: 'Near-duplicates and bursts: see the series in the cull' })
-	await expect(link).toHaveAttribute('href', `${APP}/`)
+	await expect(link).toHaveAttribute('href', /\/apps\/honeycomb\/$/)
 	await expect(page.getByRole('tab', { name: /Near-duplicates/ })).toHaveCount(0)
 	await link.click()
 
