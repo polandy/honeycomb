@@ -35,9 +35,10 @@ final class FakeHashFailureStore implements HashFailureStore {
 	}
 
 	/**
-	 * The rows moved to another file id stay as they are.
+	 * The rows moved to another file id stay as they are; the row holds no file id.
 	 * @param array<string, string> $row
 	 * @return array<string, string>
+	 * @psalm-suppress UnusedParam
 	 */
 	private static function movedTo(array $row, int $fileId): array {
 		return $row;

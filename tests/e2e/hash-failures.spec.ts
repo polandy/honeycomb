@@ -9,6 +9,8 @@ import { logIn, occ, trackRequests } from './server.ts'
 
 const API = '/index.php/apps/honeycomb/api/v1'
 const PAGE = '/index.php/apps/honeycomb/duplicates'
+/** A root of its own: the skeleton's Photos folder would add its photos to the counts. */
+const ROOT = 'Unreadable'
 const SERVER_RUN_JOB = 'OCA\\Honeycomb\\BackgroundJob\\ComputeVisualHashes'
 /** Bytes no preview provider can render, in a file named like a JPEG. */
 const NO_PREVIEW = Buffer.from('not a picture, only a name that says so')
@@ -48,10 +50,10 @@ function runServerRunOf(path: string): void {
 
 // spec: DUPLICATES-003.8, SERIES-011.4
 test('a file without a preview ends the Duplicates run at its total and is listed as failed', async ({ page }) => {
-	await createFolder(page, 'Photos', user.username)
-	await upload(page, 'Photos/IMG_0001.jpg', withCaptureTime(JPEG, '2026:11:10 10:00:00'), user.username)
-	await upload(page, 'Photos/broken.jpg', NO_PREVIEW, user.username)
-	await putSettings(page, { libraryRoots: ['/Photos'] })
+	await createFolder(page, ROOT, user.username)
+	await upload(page, `${ROOT}/IMG_0001.jpg`, withCaptureTime(JPEG, '2026:11:10 10:00:00'), user.username)
+	await upload(page, `${ROOT}/broken.jpg`, NO_PREVIEW, user.username)
+	await putSettings(page, { libraryRoots: [`/${ROOT}`] })
 	const headers = await apiHeaders(page)
 
 	await page.goto(PAGE)
@@ -59,17 +61,17 @@ test('a file without a preview ends the Duplicates run at its total and is liste
 	runHashing()
 
 	const first = (await (await page.request.get(`${API}/duplicates/run`, { headers })).json() as { run: DuplicateRun }).run
-	expect(first).toMatchObject({ done: 2, total: 2, failed: 1, failedPaths: ['/Photos/broken.jpg'] })
+	expect(first).toMatchObject({ done: 2, total: 2, failed: 1, failedPaths: [`/${ROOT}/broken.jpg`] })
 
 	await page.goto(PAGE)
 	await page.getByRole('button', { name: 'Scan library' }).click()
 	runHashing()
 	const second = (await (await page.request.get(`${API}/duplicates/run`, { headers })).json() as { run: DuplicateRun }).run
-	expect(second).toMatchObject({ done: 2, total: 2, failed: 1, failedPaths: ['/Photos/broken.jpg'] })
+	expect(second).toMatchObject({ done: 2, total: 2, failed: 1, failedPaths: [`/${ROOT}/broken.jpg`] })
 
-	const queued = await page.request.post(`${API}/visual-hashes/runs`, { data: { paths: ['/Photos'] }, headers })
+	const queued = await page.request.post(`${API}/visual-hashes/runs`, { data: { paths: [`/${ROOT}`] }, headers })
 	expect(queued.status(), await queued.text()).toBe(200)
-	runServerRunOf('/Photos')
+	runServerRunOf(`/${ROOT}`)
 	const runs = (await (await page.request.get(`${API}/visual-hashes/runs`, { headers })).json() as { runs: ServerRun[] }).runs
-	expect(runs).toEqual([expect.objectContaining({ path: '/Photos', status: 'done', found: 1, hashed: 0, failed: 1, failedPaths: ['/Photos/broken.jpg'] })])
+	expect(runs).toEqual([expect.objectContaining({ path: `/${ROOT}`, status: 'done', found: 1, hashed: 0, failed: 1, failedPaths: [`/${ROOT}/broken.jpg`] })])
 })

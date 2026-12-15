@@ -33,7 +33,7 @@ final class HashFailureMapperTest extends DbTestCase {
 
 		$this->assertSame([7 => 'etag-b', 8 => 'etag-8'], $this->failures->find(HashKind::Visual, [7, 8, 9]));
 		$this->assertSame([7 => 'etag-a'], $this->failures->find(HashKind::Content, [7, 8, 9]));
-		$this->assertSame(3, count($this->failures->fileIdsAfter(0, 10)));
+		$this->assertCount(3, $this->failures->fileIdsAfter(0, 10));
 	}
 
 	public function testFindsMoreFileIdsThanOneInListTakes(): void {

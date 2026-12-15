@@ -22,7 +22,8 @@ same whichever browser asks and after a restart.
   it (DUPLICATES-001.10), `failed` how many of the done ones failed; `done`, `total` and `failed` of
   the run are the sums, so a run whose only open files failed reaches `done` = `total`.
   `failedPaths` are the paths below the user's files of the failed files, each once, the first 20
-  by phase and file id. The page shows the counts as before; it does not list the failed files.
+  root by root in the order of the settings, then by phase and file id. The page shows the counts
+  as before; it does not list the failed files.
   `running` while `HashLibraryFiles` is queued for any root. Without library roots every count is 0.
 - `POST` of the same URL queues `HashLibraryFiles` for each library root that has no queued job and
   answers the run. It starts where the kept place of the root says, so a stopped run goes on.
