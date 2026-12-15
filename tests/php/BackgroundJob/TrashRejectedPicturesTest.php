@@ -8,9 +8,9 @@ declare(strict_types=1);
 namespace OCA\Honeycomb\Tests\BackgroundJob;
 
 use OCA\Honeycomb\BackgroundJob\TrashRejectedPictures;
-use OCA\Honeycomb\Tests\Service\Trash\RejectsRunFixture;
 use OCA\Honeycomb\Domain\FileFlag;
 use OCA\Honeycomb\Domain\Flag;
+use OCA\Honeycomb\Tests\Service\Trash\RejectsRunFixture;
 use OCP\IUser;
 use OCP\IUserManager;
 use PHPUnit\Framework\TestCase;
