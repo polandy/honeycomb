@@ -1,5 +1,36 @@
 # Changelog
 
+## [0.12.0](https://github.com/polandy/honeycomb/compare/v0.11.0...v0.12.0) (2026-12-15)
+
+
+### Features
+
+* **compare:** compact compare header, one toolbar row (variant B) ([#833](https://github.com/polandy/honeycomb/issues/833)) ([2693a4f](https://github.com/polandy/honeycomb/commit/2693a4fea40043cc55814df3be75fd320b45c69e))
+* **loupe:** a compact header: the source in the title row, the status floats over the photo ([#830](https://github.com/polandy/honeycomb/issues/830)) ([646bc0e](https://github.com/polandy/honeycomb/commit/646bc0e6e83f8456bb2e76f396e7798547df901a))
+* **selection-folders:** phase P1, scan, match and a read-only preview ([#835](https://github.com/polandy/honeycomb/issues/835)) ([3c9c39b](https://github.com/polandy/honeycomb/commit/3c9c39b36a36ecdcf39212e8c7fc2ea21bea70df))
+* **selection-folders:** phase P2 – Tag step and tag removal ([#840](https://github.com/polandy/honeycomb/issues/840)) ([23b474d](https://github.com/polandy/honeycomb/commit/23b474d2f088d38fda4559ca3c510aba70d488cd))
+* **selection-folders:** phase P3 – Trash step with re-check ([#851](https://github.com/polandy/honeycomb/issues/851)) ([3d7ed5c](https://github.com/polandy/honeycomb/commit/3d7ed5c733889ef94456cc419132f17d5e4a40b1))
+* **selection-folders:** phase P4 – Move step and folder states ([#854](https://github.com/polandy/honeycomb/issues/854)) ([95cf321](https://github.com/polandy/honeycomb/commit/95cf3217791c14aedf8d7f431e7744e5e02020b9))
+
+
+### Bug Fixes
+
+* `serviceWorkers: 'block'` in `playwright.acceptance.config.ts` and `playwright.smoke.config.ts` (both use `routeContext`). `tests/js/playwright-real-instance-config.test.ts` requires it for every project of both suites (red first). The write guard is unchanged. ([228c649](https://github.com/polandy/honeycomb/commit/228c6497a9499abec9b56850631d0f64cddbf07a))
+* **ci:** keep the e2e WebKit system-deps cache warm across lockfile changes ([#853](https://github.com/polandy/honeycomb/issues/853)) ([87b0c97](https://github.com/polandy/honeycomb/commit/87b0c97a950df42d6829984159261aedcbf64197))
+* **ci:** shard the nightly TypeScript mutation report and merge the shards ([#837](https://github.com/polandy/honeycomb/issues/837)) ([4f0f7a6](https://github.com/polandy/honeycomb/commit/4f0f7a680327706bb7f2ac74077c4d01e6018738))
+* **grid:** the Compare action is findable on a phone ([#834](https://github.com/polandy/honeycomb/issues/834)) ([23b27c7](https://github.com/polandy/honeycomb/commit/23b27c71e8c0268f91a2646509a79699d6027766))
+* **loupe:** a tap on Pick or Reject in an idle loupe decides, the overlays show only after it ([#821](https://github.com/polandy/honeycomb/issues/821)) ([76bf29b](https://github.com/polandy/honeycomb/commit/76bf29b3dddcbd41f0e14a0e5917fb698d661d1f))
+* **release:** add the rows fixture of release 0.12.0 so the release PR stays green ([#839](https://github.com/polandy/honeycomb/issues/839)) ([cf7bfe8](https://github.com/polandy/honeycomb/commit/cf7bfe8af73a701bf7705ce1fe38b7a2eb56ac84))
+* **series:** a menu reports each open state once, so the compare stays locked while it is open ([#838](https://github.com/polandy/honeycomb/issues/838)) ([1fe4f1d](https://github.com/polandy/honeycomb/commit/1fe4f1dc426262baec45ed9c3ab5b040e9bbc167))
+* **smoke:** the write guard lets the read-only Immich counts and assets POSTs through ([#826](https://github.com/polandy/honeycomb/issues/826)) ([32a26a2](https://github.com/polandy/honeycomb/commit/32a26a2fc1a9c6e3f85a11b6e16ae1ab2f958f44))
+* **toast:** a toast keeps clear of a bottom sheet on a phone ([#852](https://github.com/polandy/honeycomb/issues/852)) ([c5bb4a0](https://github.com/polandy/honeycomb/commit/c5bb4a00a64af3a6dc50e592858914ff3631b303))
+* **verify:** the cull-grid journey opens Folders by its exact name ([#836](https://github.com/polandy/honeycomb/issues/836)) ([aa93c1c](https://github.com/polandy/honeycomb/commit/aa93c1cb8e744d28f8427c6fa49ffde2706e5eaf))
+
+
+### Performance Improvements
+
+* **grid:** measure deep-scroll tile loading on a phone and an iPad, with and without the comparison ([#832](https://github.com/polandy/honeycomb/issues/832)) ([1524e8e](https://github.com/polandy/honeycomb/commit/1524e8ea908037fb2c798a5e68e74ecc3b5d2446))
+
 ## [0.11.0](https://github.com/polandy/honeycomb/compare/v0.10.0...v0.11.0) (2026-12-13)
 
 
