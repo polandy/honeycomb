@@ -23,14 +23,21 @@ and the cleanup (X5, X6) are not part of it: the page removes nothing.
   closed; the groups are listed again whenever the run's `done` or state changed.
   Without library roots the card says so and
   offers no scan.
+- **Loading the list.** The page asks for the groups in pages of 500 (DUPLICATES-002.14), shows
+  the first page at once and appends each next page as it arrives, dropping a group it already
+  shows; tabs, counts, sort, the filter and *Select all suggested* work on what has arrived. A new
+  listing (the run changed, a cleanup ended) drops the pages still coming of the older one. A
+  page that fails keeps the groups shown and says the list could not be loaded.
 - **Group list.** One row per group: the lead's thumbnail of the keeper (else the first copy), the
   tier chip (icon and word), the copy count, "saves 18.4 MB" and one line: the keeper's file name
   with the reason ("Keeps IMG_2041.jpg: has a RAW"), or *Needs a decision* or *Check this one*.
   Reason words by rule: `folder` is in your preferred folder, `pair` has a RAW, `original` is the
   original, `pixels` has the most pixels, `metadata` has the most metadata, `oldest` is the oldest.
 - **Tier tabs:** *All*, *Exact copies*, *Same image*, each with its count, and a fourth, disabled
-  tab *Near-duplicates and bursts* whose press shows "These are shots of one scene, not copies" and
-  a note that *Series* groups them; no group is listed under it.
+  link *Near-duplicates and bursts: see the series in the cull* beside them, not a tab: it is a real
+  link to the cull and closes the page to it, where the series are (owner task U4, 2026-12-15).
+- **Intro.** The sentence under the title says that Duplicates finds copies of the same shot saved
+  more than once, and that shots of one scene to choose among are series, in the cull.
 - **Sort** *Most saved* (the server's order, the default) or *Tier*; the filter *Needs a decision*
   keeps the groups that have no keeper or are marked *Check this one*.
 - Desktop: the list below the run card; phone: the same in one column with 44 px targets.
@@ -67,8 +74,8 @@ and the cleanup (X5, X6) are not part of it: the page removes nothing.
 
 - **Given** two exact groups and one same-image group
 - **When** the user presses *Same image*
-- **Then** only that group is listed, the tabs carry the counts 3, 2 and 1, and the disabled
-  *Near-duplicates and bursts* tab lists nothing and shows its note
+- **Then** only that group is listed, the tabs carry the counts 3, 2 and 1, and *Near-duplicates and
+  bursts: see the series in the cull* is a link, not a tab; pressing it closes the page to the cull
 
 ### DUPLICATES-004.6 – Sort and filter
 
@@ -82,3 +89,9 @@ and the cleanup (X5, X6) are not part of it: the page removes nothing.
 - **Given** a running run
 - **Then** the navigation's job list shows the job *Duplicates* with its counts and *Stop*, and the
   job ends when the run is idle
+
+### DUPLICATES-004.8 – The intro tells copies from series
+
+- **Given** the Duplicates page
+- **Then** its intro says it finds copies of the same shot and that shots of one scene to choose
+  among are series, in the cull

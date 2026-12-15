@@ -89,3 +89,9 @@ removes nothing: moving copies to the trash bin, the merge and the batch are X5 
 - **Given** an open group of three copies on a phone
 - **Then** the pager reads "Copy 1 of 3", *Next copy* and *Previous copy* move it inside the group
   and the shown copy is marked current
+
+### DUPLICATES-005.9 – The open row stays readable
+
+- **Given** a group row that is open, on a tablet in the dark theme
+- **Then** the row's overlay button keeps a transparent background in every state (hover, focus,
+  pressed, expanded), so the thumbnail and the "Keeps …" line stay visible

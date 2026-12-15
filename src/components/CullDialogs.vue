@@ -31,7 +31,7 @@ const props = withDefaults(defineProps<{
 	held?: boolean
 	/** Whether an admin allows deleting for good; off hides *Delete permanently* and *Replace permanently* (DELETE-002.39). */
 	permanentDelete?: boolean
-}>(), { permanentDelete: true })
+}>(), { permanentDelete: true, container: undefined })
 
 const deleting = props.deleting
 const ratingOnlyRejects = computed(() => (deleting.dialog.value?.kind === 'summary' ? deleting.dialog.value.pictures.filter((picture) => pictureState(picture, props.sidecars.sync.rows.value).ratingOnlyReject) : []))

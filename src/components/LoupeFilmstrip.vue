@@ -38,10 +38,10 @@ const props = withDefaults(defineProps<{
 	pinned: boolean
 	observeSize?: ObserveSize
 	/** Opens the compare on the series of the photo at that index, the frame's first; the frame's tab shows only with it (LOUPE-001.19). */
-	onCompareSeries?: (index: number) => void
+	onCompareSeries?: ((index: number) => void) | undefined
 	/** Whether each thumbnail carries the file kind's two squares (LOUPE-001.36). */
 	fileKinds?: boolean
-}>(), { observeSize: observeElementSize, sharpest: () => new Set(), fileKinds: false })
+}>(), { observeSize: observeElementSize, sharpest: () => new Set(), fileKinds: false, onCompareSeries: undefined })
 
 const emit = defineEmits<{ select: [index: number], 'update:pinned': [pinned: boolean] }>()
 

@@ -14,6 +14,9 @@ user culls.
 
 ## Behaviour
 
+- **Intro.** The sentence under the title says what the page does and that a series is a few shots
+  of one scene compared in the cull to choose among, while copies of the same shot are found by
+  Duplicates (SERIES-004.37).
 - The view *Similarity* opens from the navigation inside the app, without a page load, and also by
   `#open=similarity` (APP-001.26); the old address `/apps/honeycomb/similarity` redirects there.
   *Back to the cull* in its title row closes it; the cull underneath kept its state.
@@ -349,6 +352,12 @@ user culls.
 - Telling a pair's RAW from a RAW-only picture: the server knows no pairing, so every photo
   is hashed (ADR 0025).
 
+### SERIES-004.37 – The intro tells series from duplicates
+
+- **Given** the Similarity view
+- **Then** its intro says a series is a few shots of one scene compared in the cull to choose among,
+  and that copies of the same shot are found by Duplicates
+
 ## History
 
 | Date | Change |
@@ -361,3 +370,4 @@ user culls.
 | 2026-11-28 | The page measures the sharpness of its series members after the hashes (ADR 0046) |
 | 2026-12-06 | Estimate, cancel and keep culling (SERIES-004.23–.26) |
 | 2026-12-07 | An in-app view over several folders, run as a background job (SERIES-004.27–.36, #231) |
+| 2026-12-15 | The intro tells series from duplicates (SERIES-004.37, U4) |

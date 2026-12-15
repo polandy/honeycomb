@@ -133,7 +133,7 @@ once, see Module mocks). After removing a cast run `npx eslint --prune-suppressi
 
 Why: a string that is compared, switched on or repeated across files has no single owner; a typo
 or a rename breaks it silently (conventions §2, "No magic strings or numbers").
-`scripts/eslint-rules/no-magic-string.mjs` warns in `src/` on a string literal that is compared
+`scripts/eslint-rules/no-magic-string.mjs` reports an error in `src/` on a string literal that is compared
 with `===`, `!==`, `==`, `!=` or used as a `case` label, or whose value (three characters or more)
 appears in another file under `src/`. The fix is a named exported `UPPER_SNAKE_CASE` constant in
 the module that owns the concept, never a `constants` grab-bag.
@@ -148,8 +148,10 @@ Not reported: tests, the arguments of `t()` and `n()`, import paths, object keys
 and `'key' in obj`), literal types, directives, an empty string, a `typeof` check, and a constant
 definition itself (a `const` that is exported, named `UPPER_SNAKE_CASE` or ends in `as const`). A
 definition still counts, so the same value elsewhere is reported. Vue templates are not read, so
-CSS class names there stay. The rule warns until the cleanup tasks remove the findings; then it
-becomes an error.
+CSS class names there stay. The existing findings sit in `eslint-suppressions.json` (seeded once
+with a `Baseline-Seed: literals/no-magic-string` trailer) and may only shrink; `npx eslint` prints
+no warning, because every rule is an error or off. `vue/no-boolean-default` is off: a prop that is
+on by default is the API here.
 
 ## module-mocks
 
@@ -167,3 +169,21 @@ The existing calls sit in `eslint-suppressions.json` (ESLint bulk suppressions, 
 against `origin/main`, except for a rule named by a `Baseline-Seed: <rule>` trailer on a branch
 commit (the PR that adds the rule seeds its existing findings once). After removing a mock run
 `npx eslint --prune-suppressions`; never run `--suppress-all` to hide a new one.
+
+## source-text-reads
+
+Why: a unit test that reads `src/` or `lib/` text (`readFileSync('src/components/X.vue')`, then a
+regex on the `<style>` block) passes whether the fix works or not. In `tests/js/**` outside
+`tests/js/conventions/` an fs read (`readFileSync`, `readFile`, `createReadStream`) of a path under
+`src/` or `lib/` is an error, also through a constant, `new URL(…, import.meta.url)` or `resolve()`.
+Assert classes, attributes and emitted events in Vitest; prove visual behaviour (colours,
+specificity, overlap) in a real-render e2e. Convention tests in `tests/js/conventions/` may read
+source, and a test may read a fixture under `tests/`.
+
+```ts
+expect(readFileSync('src/components/X.vue', 'utf8')).toMatch(/color: red/) // bad
+expect(wrapper.find('.x').classes()).toContain('is-active') // good
+```
+
+The existing reads sit in `eslint-suppressions.json` (rule `tests/no-source-read`) and may only
+shrink.

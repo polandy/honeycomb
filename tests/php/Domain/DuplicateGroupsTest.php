@@ -57,6 +57,50 @@ final class DuplicateGroupsTest extends TestCase {
 	}
 
 	// spec: DUPLICATES-002.11
+	public function testACounterAnywhereInTheNameTellsFramesApart(): void {
+		$renamed = '20241201-1345-33_familien-fotoshooting_dscf';
+		$pairs = [
+			[$renamed . '1530', $renamed . '1531'],
+			['DSCF1530', $renamed . '1531'],
+			['XT2A1082', 'XT2A1083'],
+			['DSCF1530', 'DSCF1531'],
+			['DSC01234', 'DSC01235'],
+			['_MG_1234', '_MG_1235'],
+			['Holiday IMG_1234 (1)', 'Holiday IMG_1235'],
+		];
+		foreach ($pairs as [$first, $second]) {
+			$this->assertSame([], DuplicateGroups::of([self::copy(10, 'A', visual: self::HASH, name: $first), self::copy(20, 'B', visual: self::flip(1), name: $second)], []), "$first/$second");
+		}
+	}
+
+	// spec: DUPLICATES-002.11
+	public function testACopyWithTheSameCounterAnywhereInTheNameIsStillTheSameImage(): void {
+		$pairs = [
+			['DSCF1530', '20241201-1345-33_familien-fotoshooting_dscf1530'],
+			['XT2A1082', 'xt2a1082 (1)'],
+			['IMG_0495', 'Holiday_IMG_0495-Edit'],
+		];
+		foreach ($pairs as [$first, $second]) {
+			$groups = DuplicateGroups::of([self::copy(10, 'A', visual: self::HASH, name: $first), self::copy(20, 'Exports', visual: self::flip(1), name: $second)], []);
+			$this->assertCount(1, $groups, "$first/$second");
+			$this->assertSame(DuplicateStatus::Clear, $groups[0]->status, "$first/$second");
+		}
+	}
+
+	// spec: DUPLICATES-002.12
+	public function testRenamedBurstFramesJoinedByAThirdCopyNeedADecision(): void {
+		$groups = DuplicateGroups::of([
+			self::copy(10, 'A', visual: self::HASH, name: '20241201-1345-33_shooting_xt2a1082'),
+			self::copy(20, 'A', visual: self::HASH, name: '20241201-1345-33_shooting_xt2a1083'),
+			self::copy(30, 'Messenger', visual: self::flip(1), facts: self::facts(time: null, camera: null)),
+		], []);
+
+		$this->assertCount(1, $groups);
+		$this->assertSame(DuplicateStatus::Decide, $groups[0]->status);
+		$this->assertSame('burst-frames', $groups[0]->reason);
+	}
+
+	// spec: DUPLICATES-002.11
 	public function testTwoFramesOfOneSecondWithAnotherSubSecondAreNoDuplicates(): void {
 		$this->assertSame([], DuplicateGroups::of([self::copy(10, 'A', visual: self::HASH, facts: self::facts(subSec: '12')), self::copy(20, 'B', visual: self::HASH, facts: self::facts(subSec: '64'))], []));
 		$this->assertSame([], DuplicateGroups::of([self::copy(10, 'A', visual: self::HASH, facts: self::facts(subSec: '5')), self::copy(20, 'B', visual: self::HASH, facts: self::facts(subSec: '51'))], []));

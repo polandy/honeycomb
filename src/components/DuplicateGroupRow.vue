@@ -124,6 +124,16 @@ const lead = computed(() => leadFile(shownCopy(props.group)))
 	cursor: pointer;
 }
 
+/* The global button states would paint a solid layer over the row's content. */
+.duplicate-row .duplicate-row__open,
+.duplicate-row .duplicate-row__open:hover,
+.duplicate-row .duplicate-row__open:focus,
+.duplicate-row .duplicate-row__open:focus-visible,
+.duplicate-row .duplicate-row__open:active,
+.duplicate-row .duplicate-row__open[aria-expanded='true'] {
+	background: transparent !important;
+}
+
 .duplicate-row__text {
 	min-width: 0;
 }
