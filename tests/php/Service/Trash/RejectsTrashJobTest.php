@@ -252,6 +252,43 @@ final class RejectsTrashJobTest extends TestCase {
 		$this->assertSame([1, 2, 3], $this->trashed);
 	}
 
+	// spec: DELETE-005.27, DELETE-005.45
+	public function testAStayedPictureSentAgainUnderAnotherIdAnswersOnlyAsTheNewPicture(): void {
+		$this->stayedFirstOfEleven();
+		$again = self::pictures(1);
+		$again[0]['id'] = 99;
+
+		$joined = self::runOf($this->job()->start($this->user(), $again));
+		$this->assertSame(range(2, 10), array_column(self::answers($this->current()), 0));
+		$run = self::runOf($this->job()->step($this->user(), 10, $joined['answered']));
+
+		$this->assertSame([...range(2, 11), 1], $this->trashed);
+		$this->assertSame([11, 'done', [[11, ['trashed']], [99, ['trashed']]]], [$run['total'], $run['state'], self::answers($run)]);
+		$this->assertSame([...range(2, 11), 99], array_column(self::answers($this->current()), 0));
+	}
+
+	// spec: DELETE-005.27, DELETE-005.45
+	public function testAStayedPictureSentAgainUnderItsIdAnswersOnceWithItsLatestAnswer(): void {
+		$this->stayedFirstOfEleven();
+
+		$this->job()->start($this->user(), self::pictures(1));
+		$this->assertSame(range(2, 10), array_column(self::answers($this->current()), 0));
+		$this->job()->step($this->user(), 10);
+
+		$this->assertSame([...range(2, 11), 1], array_column(self::answers($this->current()), 0));
+		$this->assertSame([[11, ['trashed']], [1, ['trashed']]], self::answers($this->current(10)));
+		$this->assertSame([11, 12], [$this->current()['total'], $this->current()['answered']]);
+	}
+
+	/** A run of eleven pictures after its first chunk: picture 1 stayed (no longer rejected, then rejected again), 2–10 moved, 11 queued. */
+	private function stayedFirstOfEleven(): void {
+		$this->rejectedFiles(...range(1, 11));
+		$this->job()->start($this->user(), self::pictures(...range(1, 11)));
+		$this->flags()->rows[1] = new FileFlag(1, Flag::Picked, false, 100);
+		$this->job()->step($this->user(), 0);
+		$this->flags()->rows[1] = new FileFlag(1, Flag::Rejected, false, 100);
+	}
+
 	// spec: DELETE-005.46
 	public function testAStartAfterAnEndedRunReplacesItAndDismissForgetsOnlyAnEndedRun(): void {
 		$this->rejectedFiles(1, 2);
