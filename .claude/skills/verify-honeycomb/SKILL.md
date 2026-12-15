@@ -110,6 +110,6 @@ its files are still there afterwards.
 `helpers/journeys/lib.mjs` holds the shared steps (new user, login, WebDAV, `result.json`);
 `cull-grid.mjs` and `immich-albums.mjs` are the journeys.
 
-Not covered: series and similarity, search, move, Immich writes, statistics, settings and orphaned
-sidecars have no feature file yet; the repo's own Playwright suite (`tests/e2e/`,
-`scripts/verify.sh`) covers them.
+Not covered: series and similarity, duplicates (`src/components/DuplicatesView.vue`), search,
+move, Immich writes, statistics, settings and orphaned sidecars have no feature file yet; the
+repo's own Playwright suite (`tests/e2e/`, `scripts/verify.sh`) covers them.
