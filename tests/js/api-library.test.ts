@@ -3,6 +3,7 @@
 import axios from '@nextcloud/axios'
 import { describe, expect, it, vi } from 'vitest'
 import { ApiResponseError, checkLibraryRoot, listAllLibraryFolders, listLibraryFolders, markFolderDone, markFoldersDone, reopenFolder, reopenFolders, scanLibrary } from '../../src/api/index.ts'
+import { rejectsRunApi } from '../../src/api/rejects-run.ts'
 import { row } from './logic/folder-fixtures.ts'
 
 vi.mock('@nextcloud/axios', () => ({ default: { get: vi.fn(), post: vi.fn(), put: vi.fn(), delete: vi.fn() } }))
@@ -167,5 +168,21 @@ describe('reopenFolders', () => {
 
 		expect(axios.delete).toHaveBeenNthCalledWith(1, '/index.php/apps/honeycomb/api/v1/library/done', { data: { fileIds: [7, 8] } })
 		expect(vi.mocked(axios.delete).mock.calls.slice(1).map((call) => (call[1] as { data: { fileIds: number[] } }).data.fileIds.length)).toEqual([500, 1])
+	})
+})
+
+describe('rejectsRunApi', () => {
+	// spec: DELETE-005.46
+	it('reaches the run\'s route through Nextcloud\'s axios', async () => {
+		vi.mocked(axios.get).mockResolvedValue({ data: { run: null } })
+		vi.mocked(axios.post).mockResolvedValue({ data: { run: null } })
+
+		await expect(rejectsRunApi.status(2, false)).resolves.toBeNull()
+		await expect(rejectsRunApi.step(2)).resolves.toBeNull()
+		await rejectsRunApi.dismiss()
+
+		expect(axios.get).toHaveBeenLastCalledWith('/index.php/apps/honeycomb/api/v1/library/rejects/run', { params: { after: 2, full: 0 } })
+		expect(axios.post).toHaveBeenLastCalledWith('/index.php/apps/honeycomb/api/v1/library/rejects/run/step', { after: 2 })
+		expect(axios.delete).toHaveBeenLastCalledWith('/index.php/apps/honeycomb/api/v1/library/rejects/run')
 	})
 })

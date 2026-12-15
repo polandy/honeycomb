@@ -20,18 +20,34 @@ export interface RejectsRunApi {
 	readonly dismiss: () => Promise<void>
 }
 
-/** The run's endpoints through Nextcloud's axios. */
-export const rejectsRunApi: RejectsRunApi = {
-	start: async (pictures) => runOf((await axios.post<unknown>(generateUrl(RUN), { pictures: pictures.map(({ id, folder, files, bytes }) => ({ id, folder, bytes, files: files.map(({ fileId, etag }) => ({ fileId, etag })) })) })).data),
-	status: async (after, full) => runOf((await axios.get<unknown>(generateUrl(RUN), { params: { after, full: full ? 1 : 0 } })).data),
-	step: async (after) => runOf((await axios.post<unknown>(generateUrl(`${RUN}/step`), { after })).data),
-	stop: async (after) => runOf((await axios.post<unknown>(generateUrl(`${RUN}/stop`), { after })).data),
-	retry: async (after) => runOf((await axios.post<unknown>(generateUrl(`${RUN}/retry`), { after })).data),
-	permanent: async (fileIds, after) => runOf((await axios.post<unknown>(generateUrl(`${RUN}/permanent`), { fileIds, after })).data),
-	dismiss: async () => {
-		await axios.delete(generateUrl(RUN))
-	},
+/** The HTTP calls the run's endpoints go through, each `url` below the app's route; they answer the response body. */
+export interface RunHttp {
+	readonly get: (url: string, params: Readonly<Record<string, number>>) => Promise<unknown>
+	readonly post: (url: string, body: object) => Promise<unknown>
+	readonly delete: (url: string) => Promise<void>
 }
+
+/** The run's endpoints over `http`. */
+export function rejectsRunApiOver(http: RunHttp): RejectsRunApi {
+	return {
+		start: async (pictures) => runOf(await http.post(RUN, { pictures: pictures.map(({ id, folder, files, bytes }) => ({ id, folder, bytes, files: files.map(({ fileId, etag }) => ({ fileId, etag })) })) })),
+		status: async (after, full) => runOf(await http.get(RUN, { after, full: full ? 1 : 0 })),
+		step: async (after) => runOf(await http.post(`${RUN}/step`, { after })),
+		stop: async (after) => runOf(await http.post(`${RUN}/stop`, { after })),
+		retry: async (after) => runOf(await http.post(`${RUN}/retry`, { after })),
+		permanent: async (fileIds, after) => runOf(await http.post(`${RUN}/permanent`, { fileIds, after })),
+		dismiss: () => http.delete(RUN),
+	}
+}
+
+/** The run's endpoints through Nextcloud's axios. */
+export const rejectsRunApi: RejectsRunApi = rejectsRunApiOver({
+	get: async (url, params) => (await axios.get<unknown>(generateUrl(url), { params })).data,
+	post: async (url, body) => (await axios.post<unknown>(generateUrl(url), body)).data,
+	delete: async (url) => {
+		await axios.delete(generateUrl(url))
+	},
+})
 
 /** The run of an answer `{"run": …}`; anything else is no answer of this server. */
 function runOf(data: unknown): ServerRun | null {
