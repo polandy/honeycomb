@@ -9,7 +9,10 @@ namespace OCA\Honeycomb\Domain;
 
 /** What the gates and the keeper rules know of one copy of a duplicate group; null where nothing says (DUPLICATES-002). */
 final readonly class CopyFacts {
-	/** @param list<string> $tags sorted */
+	/**
+	 * @param list<string> $tags sorted
+	 * @param ?string $subSec the EXIF `SubSecTimeOriginal` of the lead, as stored
+	 */
 	public function __construct(
 		public ?int $captureTime = null,
 		public ?string $camera = null,
@@ -21,12 +24,13 @@ final readonly class CopyFacts {
 		public ?int $rating = null,
 		public ?ColourLabel $colourLabel = null,
 		public array $tags = [],
+		public ?string $subSec = null,
 	) {
 	}
 
 	/**
 	 * The facts of a copy from its lead's metadata, the flags of its photo files and the current XMP cache rows of its files.
-	 * @param array{captureTime: ?int, camera: ?string, width: ?int, height: ?int, software: ?string} $photo
+	 * @param array{captureTime: ?int, camera: ?string, width: ?int, height: ?int, software: ?string, subSec: ?string} $photo
 	 * @param list<FileFlag> $flags
 	 * @param list<XmpCacheRow> $rows
 	 */
@@ -50,6 +54,7 @@ final readonly class CopyFacts {
 			$ratings === [] ? null : max($ratings),
 			$labels[0] ?? null,
 			$tags,
+			$photo['subSec'],
 		);
 	}
 

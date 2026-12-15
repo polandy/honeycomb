@@ -12,6 +12,7 @@ final class DuplicateGroups {
 	public const string FLAGS_DISAGREE = 'flags-disagree';
 	public const string NO_RULE = 'no-rule';
 	public const string NO_CAPTURE_TIME = 'no-capture-time';
+	public const string BURST_FRAMES = 'burst-frames';
 
 	/**
 	 * The groups among `$copies`, the most saved bytes first, those without a keeper last.
@@ -54,6 +55,8 @@ final class DuplicateGroups {
 		$reason = null;
 		if (in_array(Flag::Picked, $flags, true) && in_array(Flag::Rejected, $flags, true)) {
 			[$status, $reason] = [DuplicateStatus::Decide, self::FLAGS_DISAGREE];
+		} elseif ($tier === DuplicateTier::Same && self::holdsBurstFrames($copies)) {
+			[$status, $reason] = [DuplicateStatus::Decide, self::BURST_FRAMES];
 		} elseif ($tier === DuplicateTier::Same && $rule === KeeperRule::Oldest) {
 			[$status, $reason] = [DuplicateStatus::Decide, self::NO_RULE];
 		} elseif ($tier === DuplicateTier::Same && in_array(null, array_map(static fn (DuplicateCopy $copy): ?int => $copy->facts->captureTime, $copies), true)) {
@@ -64,6 +67,21 @@ final class DuplicateGroups {
 		}
 		$saved = $keeper === null ? null : array_sum(array_map(static fn (DuplicateCopy $copy): int => $copy->bytes(), $copies)) - $copies[$keeper]->bytes();
 		return new DuplicateGroup(self::fingerprint($copies), $tier, $status, $reason, $copies, $keeper, $rule, $saved);
+	}
+
+	/**
+	 * Whether two copies of other content hashes are burst frames, joined through a third copy.
+	 * @param list<DuplicateCopy> $copies
+	 */
+	private static function holdsBurstFrames(array $copies): bool {
+		foreach ($copies as $i => $a) {
+			foreach (array_slice($copies, $i + 1) as $b) {
+				if (($a->sha256 === null || $a->sha256 !== $b->sha256) && BurstFrames::apart($a, $b)) {
+					return true;
+				}
+			}
+		}
+		return false;
 	}
 
 	/** @param list<DuplicateCopy> $copies */

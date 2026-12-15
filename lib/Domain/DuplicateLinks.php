@@ -90,9 +90,9 @@ final class DuplicateLinks {
 		return array_values($pairs);
 	}
 
-	/** The gates: a close hash, the same capture time and camera and aspect ratio; without a capture time a closer hash. */
+	/** The gates: no burst frames, a close hash, the same capture time and camera and aspect ratio; without a capture time a closer hash. */
 	private static function sameImage(DuplicateCopy $a, DuplicateCopy $b): bool {
-		if (!self::aspectAgrees($a->facts, $b->facts)) {
+		if (!self::aspectAgrees($a->facts, $b->facts) || BurstFrames::apart($a, $b)) {
 			return false;
 		}
 		$distance = self::distance($a, $b);
