@@ -17,9 +17,12 @@ final class FakeContentHashStore implements ContentHashStore {
 
 	/** @var array<int, ContentHash> */
 	public array $rows = [];
+	/** @var list<list<int>> The file ids of each `find()` call. */
+	public array $findCalls = [];
 
 	#[\Override]
 	public function find(array $fileIds): array {
+		$this->findCalls[] = $fileIds;
 		return array_intersect_key($this->rows, array_flip($fileIds));
 	}
 

@@ -80,11 +80,32 @@ final class DuplicatesControllerTest extends TestCase {
 		$response = $this->controller()->groups();
 
 		$this->assertSame(Http::STATUS_OK, $response->getStatus());
-		/** @var array{groups: list<array{tier: string, keeper: ?int, rule: ?string, copies: list<array{lead: int, folder: string}>}>} $body */
+		/** @var array{groups: list<array{tier: string, keeper: ?int, rule: ?string, copies: list<array{lead: int, folder: string}>}>, total: int} $body */
 		$body = json_decode($response->render(), true);
 		$this->assertCount(1, $body['groups']);
+		$this->assertSame(1, $body['total']);
 		$this->assertSame(['exact', 0, 'oldest'], [$body['groups'][0]['tier'], $body['groups'][0]['keeper'], $body['groups'][0]['rule']]);
 		$this->assertSame(['Photos/A', 'Photos/B'], array_column($body['groups'][0]['copies'], 'folder'));
+	}
+
+	// spec: DUPLICATES-002.14
+	public function testAnswersThePageAskedForWithTheTotal(): void {
+		/** @var array{groups: list<array{id: string}>, total: int} $first */
+		$first = json_decode($this->controller()->groups('', 0, 1)->render(), true);
+		/** @var array{groups: list<array{id: string}>, total: int} $past */
+		$past = json_decode($this->controller()->groups('', 1, 1)->render(), true);
+
+		$this->assertCount(1, $first['groups']);
+		$this->assertSame(1, $first['total']);
+		$this->assertSame(['groups' => [], 'total' => 1], $past);
+	}
+
+	// spec: DUPLICATES-002.14
+	public function testALimitOverTheMostIsABadRequest(): void {
+		$response = $this->controller()->groups('', 0, 501);
+
+		$this->assertSame(Http::STATUS_BAD_REQUEST, $response->getStatus());
+		$this->assertSame(['error' => 'request', 'reason' => 'bad-value'], json_decode($response->render(), true));
 	}
 
 	// spec: DUPLICATES-002.9

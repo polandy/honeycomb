@@ -48,6 +48,12 @@ export interface DuplicateGroup {
 	readonly copies: readonly DuplicateCopy[]
 }
 
+/** One page of the duplicate groups with the number of all of them (DUPLICATES-002.14). */
+export interface DuplicateGroupPage {
+	readonly groups: DuplicateGroup[]
+	readonly total: number
+}
+
 /** The phases of the library hashing. */
 export type RunPhase = 'content' | 'rendered' | 'raw'
 

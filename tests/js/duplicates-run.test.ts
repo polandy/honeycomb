@@ -3,8 +3,8 @@
 // @vitest-environment happy-dom
 import { flushPromises } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
-import { useDuplicatesRun } from '../../src/duplicates/duplicates-run.ts'
-import { group } from './duplicates-fixtures.ts'
+import { DUPLICATES_PAGE, useDuplicatesRun } from '../../src/duplicates/duplicates-run.ts'
+import { group, pageOf } from './duplicates-fixtures.ts'
 
 const run = (state: 'idle' | 'running', done: number, total = 100) => ({ state, done, total, phases: [{ phase: 'content' as const, done, total }] })
 
@@ -28,7 +28,7 @@ function setup(answers: ReturnType<typeof run>[]) {
 	const queue = [...answers]
 	const next = async () => queue.length > 1 ? queue.shift()! : queue[0]!
 	const api = {
-		groups: vi.fn(async () => [group('g')]),
+		groups: vi.fn(async (_offset: number, _limit: number) => pageOf([group('g')])),
 		run: vi.fn(next),
 		start: vi.fn(async () => run('running', 0)),
 		stop: vi.fn(async () => run('idle', 5)),
@@ -49,6 +49,71 @@ describe('useDuplicatesRun', () => {
 		expect(duplicates.run.value).toEqual(run('idle', 100))
 		expect(duplicates.groups.value).toEqual([group('g')])
 		expect(api.groups).toHaveBeenCalledTimes(1)
+	})
+
+	// spec: DUPLICATES-002.14
+	it('shows the first page at once and adds the next pages in order', async () => {
+		const { duplicates, api } = setup([run('idle', 100)])
+		let second: (page: ReturnType<typeof pageOf>) => void = () => {}
+		api.groups.mockResolvedValueOnce({ groups: [group('g'), group('h')], total: 3 })
+		api.groups.mockReturnValueOnce(new Promise((resolve) => {
+			second = resolve
+		}))
+
+		duplicates.open()
+		await flushPromises()
+		expect(duplicates.groups.value.map(({ id }) => id)).toEqual(['g', 'h'])
+		expect(duplicates.groupsLoaded.value).toBe(true)
+		second({ groups: [group('h'), group('i')], total: 3 })
+		await flushPromises()
+
+		expect(duplicates.groups.value.map(({ id }) => id)).toEqual(['g', 'h', 'i'])
+		expect(api.groups.mock.calls).toEqual([[0, DUPLICATES_PAGE], [2, DUPLICATES_PAGE]])
+	})
+
+	// spec: DUPLICATES-002.14
+	it('asks for no further page when a page comes empty before the total', async () => {
+		const { duplicates, api } = setup([run('idle', 100)])
+		api.groups.mockResolvedValueOnce({ groups: [group('g')], total: 5 })
+		api.groups.mockResolvedValueOnce({ groups: [], total: 5 })
+
+		duplicates.open()
+		await flushPromises()
+
+		expect(duplicates.groups.value.map(({ id }) => id)).toEqual(['g'])
+		expect(api.groups).toHaveBeenCalledTimes(2)
+	})
+
+	// spec: DUPLICATES-002.14
+	it('drops the pages of an older listing once the list is asked for again', async () => {
+		const { duplicates, api } = setup([run('idle', 100)])
+		let stale: (page: ReturnType<typeof pageOf>) => void = () => {}
+		api.groups.mockResolvedValueOnce({ groups: [group('g')], total: 2 })
+		api.groups.mockReturnValueOnce(new Promise((resolve) => {
+			stale = resolve
+		}))
+		api.groups.mockResolvedValueOnce(pageOf([group('x')]))
+		duplicates.open()
+		await flushPromises()
+
+		await duplicates.reload()
+		stale({ groups: [group('old')], total: 2 })
+		await flushPromises()
+
+		expect(duplicates.groups.value.map(({ id }) => id)).toEqual(['x'])
+	})
+
+	// spec: DUPLICATES-002.14
+	it('keeps the pages it has and says so when a later page fails', async () => {
+		const { duplicates, api } = setup([run('idle', 100)])
+		api.groups.mockResolvedValueOnce({ groups: [group('g')], total: 2 })
+		api.groups.mockRejectedValueOnce(new Error('down'))
+
+		duplicates.open()
+		await flushPromises()
+
+		expect(duplicates.groups.value.map(({ id }) => id)).toEqual(['g'])
+		expect(duplicates.problem.value).toBe('load')
 	})
 
 	// spec: DUPLICATES-004.2
@@ -169,7 +234,7 @@ describe('useDuplicatesRun', () => {
 	// spec: DUPLICATES-005.6
 	it('dismisses a group at the server and drops it and its choice from the list', async () => {
 		const { duplicates, api } = setup([run('idle', 100)])
-		api.groups.mockResolvedValue([group('g'), group('h')])
+		api.groups.mockResolvedValue(pageOf([group('g'), group('h')]))
 		duplicates.open()
 		await flushPromises()
 		duplicates.keepAll(group('g'))

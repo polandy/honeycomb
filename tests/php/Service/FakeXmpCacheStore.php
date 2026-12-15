@@ -18,9 +18,12 @@ final class FakeXmpCacheStore implements XmpCacheStore {
 
 	/** @var array<string, array<int, XmpCacheRow>> */
 	public array $rows = [];
+	/** @var list<list<int>> The file ids of each `find()` call. */
+	public array $findCalls = [];
 
 	#[\Override]
 	public function find(string $userId, array $fileIds): array {
+		$this->findCalls[] = $fileIds;
 		return array_intersect_key($this->rows[$userId] ?? [], array_flip($fileIds));
 	}
 
