@@ -3,17 +3,24 @@
   - SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 <script setup lang="ts">
+import type { BarAction } from '../logic/action-overflow.ts'
 import type { CommonDecision, DecisionIntent } from '../logic/decision-change.ts'
 import type { ListingEntry } from '../logic/listing.ts'
 import type { Picture } from '../logic/pairing.ts'
 import type { SelectionEdit, SeriesOffer } from '../logic/series-menu.ts'
 
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
-import ActionBar from './ActionBar.vue'
 import AppIcon from './AppIcon.vue'
+import ColourLabels from './ColourLabels.vue'
 import DownloadButton from './DownloadButton.vue'
+import FlagButtons from './FlagButtons.vue'
+import RatingButton from './RatingButton.vue'
+import SelectionMore from './SelectionMore.vue'
 import SeriesMenu from './SeriesMenu.vue'
+import StarRating from './StarRating.vue'
 import { COMPARED } from '../grid/grid-toolbar.ts'
+import { barActions, COARSE_POINTER, planActionBar, targetFor } from '../logic/action-overflow.ts'
 import { t } from '../shared/l10n.ts'
 
 const props = defineProps<{
@@ -39,78 +46,246 @@ const props = defineProps<{
 
 const emit = defineEmits<{ decide: [intent: DecisionIntent], tag: [], move: [], delete: [], removeRaws: [], series: [edit: SelectionEdit], download: [], compare: [] }>()
 
+const bar = ref<HTMLElement | null>(null)
+const available = ref(0)
+const target = ref(targetFor(false))
+let observer: ResizeObserver | undefined
+
+/** Reads the room the row has and the pointer it is used with. */
+function measure() {
+	const element = bar.value
+	if (element === null) {
+		return
+	}
+	const style = getComputedStyle(element)
+	available.value = element.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)
+	target.value = targetFor(window.matchMedia(COARSE_POINTER).matches)
+}
+
+onMounted(() => {
+	measure()
+	if (bar.value !== null && typeof ResizeObserver !== 'undefined') {
+		observer = new ResizeObserver(measure)
+		observer.observe(bar.value)
+	}
+})
+onBeforeUnmount(() => observer?.disconnect())
+
+const off = computed(() => props.selected === 0 || props.readOnly)
+const moveOff = computed(() => props.selected === 0 || (props.moveBlocked ?? null) !== null)
+const deleteOff = computed(() => props.selected === 0 || (props.deleteBlocked ?? null) !== null)
+const present = computed(() => barActions(props.originalsProtected === true))
+const plan = computed(() => planActionBar({ available: available.value, present: present.value, target: target.value }))
+const shown = (action: BarAction) => !plan.value.overflow.includes(action)
 </script>
 
 <template>
-	<ActionBar
-		:common="props.common"
-		:disabled="props.selected === 0"
-		:readOnly="props.readOnly"
-		@decide="emit('decide', $event)"
-		@tag="emit('tag')">
-		<template #tools>
-			<NcButton
-				class="selection-bar__compare"
-				:disabled="props.selected !== COMPARED"
-				:title="t('honeycomb', 'Compare the 2 selected photos side by side')"
-				@click="emit('compare')">
-				<template #icon>
-					<AppIcon name="compare" />
-				</template>
-				{{ t('honeycomb', 'Compare') }}
-			</NcButton>
-			<SeriesMenu :offer="props.seriesOffer" @edit="emit('series', $event)" />
-			<DownloadButton :disabled="props.selected === 0" :busy="props.downloadBusy ?? false" @download="emit('download')" />
-			<NcButton
-				v-if="!props.originalsProtected"
-				class="selection-bar__remove-raws"
-				variant="secondary"
-				:disabled="props.selected === 0 || (props.rawRemovable ?? 0) === 0 || (props.deleteBlocked ?? null) !== null"
-				:title="props.deleteBlocked ?? undefined"
-				@click="emit('removeRaws')">
-				<template #icon>
-					<AppIcon name="imageBroken" />
-				</template>
-				{{ t('honeycomb', 'Remove RAWs…') }}
-			</NcButton>
-		</template>
-		<template #end>
-			<NcButton
-				v-if="!props.originalsProtected"
-				:disabled="props.selected === 0 || (props.moveBlocked ?? null) !== null"
-				:title="props.moveBlocked ?? undefined"
-				@click="emit('move')">
-				{{ t('honeycomb', 'Move…') }}
-			</NcButton>
-			<NcButton
-				v-if="!props.originalsProtected"
-				variant="error"
-				:disabled="props.selected === 0 || (props.deleteBlocked ?? null) !== null"
-				:title="props.deleteBlocked ?? undefined"
-				@click="emit('delete')">
-				{{ t('honeycomb', 'Delete…') }}
-			</NcButton>
-		</template>
-	</ActionBar>
+	<div
+		ref="bar"
+		class="selection-bar action-bar"
+		:class="{ 'selection-bar--labels': plan.labels }">
+		<FlagButtons
+			:flag="props.common.flag"
+			:disabled="off"
+			@flag="emit('decide', { kind: 'flag', flag: $event })" />
+		<RatingButton
+			v-if="plan.ratingFolded"
+			:rating="props.common.rating"
+			:disabled="off"
+			@rate="emit('decide', { kind: 'rating', rating: $event })" />
+		<StarRating
+			v-else
+			:rating="props.common.rating"
+			:disabled="off"
+			@rate="emit('decide', { kind: 'rating', rating: $event })" />
+		<ColourLabels
+			v-if="shown('label')"
+			:colourLabel="props.common.colourLabel"
+			:disabled="off"
+			@choose="emit('decide', { kind: 'colourLabel', colourLabel: $event })" />
+		<button
+			v-if="shown('keepRaw')"
+			type="button"
+			class="selection-bar__button"
+			:disabled="off || !props.common.canKeepRaw"
+			:aria-pressed="props.common.keepRaw === true"
+			:aria-label="props.common.canKeepRaw ? t('honeycomb', 'Keep RAW') : t('honeycomb', 'Keep RAW: only for pairs')"
+			@click="emit('decide', { kind: 'keepRaw' })">
+			<AppIcon name="lock" />
+			<span class="selection-bar__text">{{ t('honeycomb', 'Keep RAW') }}</span>
+		</button>
+		<button
+			v-if="shown('tags')"
+			type="button"
+			class="selection-bar__button"
+			:disabled="off"
+			:aria-label="t('honeycomb', 'Tags')"
+			@click="emit('tag')">
+			<AppIcon name="tag" />
+			<span class="selection-bar__text">{{ t('honeycomb', 'Tags') }}</span>
+		</button>
+		<DownloadButton
+			v-if="shown('download')"
+			:disabled="props.selected === 0"
+			:busy="props.downloadBusy ?? false"
+			@download="emit('download')" />
+		<NcButton
+			v-if="props.originalsProtected !== true && shown('move')"
+			:disabled="moveOff"
+			:title="props.moveBlocked ?? undefined"
+			@click="emit('move')">
+			<template #icon>
+				<AppIcon name="move" />
+			</template>
+			{{ t('honeycomb', 'Move…') }}
+		</NcButton>
+		<NcButton
+			v-if="props.originalsProtected !== true"
+			variant="error"
+			:disabled="deleteOff"
+			:title="props.deleteBlocked ?? undefined"
+			@click="emit('delete')">
+			<template #icon>
+				<AppIcon name="trash" />
+			</template>
+			{{ t('honeycomb', 'Delete…') }}
+		</NcButton>
+		<SeriesMenu v-if="shown('series')" :offer="props.seriesOffer" @edit="emit('series', $event)" />
+		<NcButton
+			v-if="shown('compare')"
+			:disabled="props.selected !== COMPARED"
+			:title="t('honeycomb', 'Compare the 2 selected photos side by side')"
+			@click="emit('compare')">
+			<template #icon>
+				<AppIcon name="compare" />
+			</template>
+			{{ t('honeycomb', 'Compare') }}
+		</NcButton>
+		<NcButton
+			v-if="props.originalsProtected !== true && shown('removeRaws')"
+			variant="secondary"
+			:disabled="props.selected === 0 || (props.rawRemovable ?? 0) === 0 || (props.deleteBlocked ?? null) !== null"
+			:title="props.deleteBlocked ?? undefined"
+			@click="emit('removeRaws')">
+			<template #icon>
+				<AppIcon name="imageBroken" />
+			</template>
+			{{ t('honeycomb', 'Remove RAWs…') }}
+		</NcButton>
+		<SelectionMore
+			:overflow="plan.overflow"
+			:common="props.common"
+			:selected="props.selected"
+			:decisionsOff="off"
+			:moveBlocked="props.moveBlocked ?? null"
+			:deleteBlocked="props.deleteBlocked ?? null"
+			:rawRemovable="props.rawRemovable ?? 0"
+			:downloadBusy="props.downloadBusy ?? false"
+			:seriesOffer="props.seriesOffer"
+			@label="emit('decide', { kind: 'colourLabel', colourLabel: $event })"
+			@keepRaw="emit('decide', { kind: 'keepRaw' })"
+			@tag="emit('tag')"
+			@download="emit('download')"
+			@move="emit('move')"
+			@removeRaws="emit('removeRaws')"
+			@series="emit('series', $event)"
+			@compare="emit('compare')" />
+		<span v-if="props.readOnly" class="action-bar__note">{{ t('honeycomb', 'Read only') }}</span>
+	</div>
 </template>
 
 <style scoped>
-/* A phone keeps the icon only, as Download does, and the hidden text names the button (GRID-003.20). */
-@container action-bar (max-width: 480px) {
-	.selection-bar__compare:disabled,
-	.selection-bar__remove-raws {
-		padding-inline: 0;
-		min-width: 44px;
-	}
+.selection-bar {
+	display: flex;
+	flex-wrap: nowrap;
+	align-items: center;
+	gap: 6px;
+	padding: calc(2 * var(--default-grid-baseline));
+	padding-inline: max(calc(2 * var(--default-grid-baseline)), env(safe-area-inset-left)) max(calc(2 * var(--default-grid-baseline)), env(safe-area-inset-right));
+	padding-bottom: max(calc(2 * var(--default-grid-baseline)), env(safe-area-inset-bottom));
+	border-top: 1px solid var(--color-border);
+	background: var(--color-main-background);
+}
 
-	.selection-bar__compare:disabled :deep(.button-vue__text),
-	.selection-bar__remove-raws :deep(.button-vue__text) {
-		position: absolute;
-		width: 1px;
-		height: 1px;
-		overflow: hidden;
-		clip-path: inset(50%);
-		white-space: nowrap;
+.selection-bar > * {
+	flex: none;
+}
+
+.action-bar__note {
+	flex: 0 1 auto;
+	min-width: 0;
+	overflow: hidden;
+	color: var(--color-text-maxcontrast);
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.selection-bar__button {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--default-grid-baseline);
+	min-width: 34px;
+	min-height: 34px;
+	padding: 0 8px;
+	border: 1px solid var(--color-border);
+	border-radius: var(--border-radius-element);
+	background: var(--color-main-background);
+	color: var(--color-main-text);
+	cursor: pointer;
+}
+
+.selection-bar__button:hover:not(:disabled, [aria-pressed='true']) {
+	background: var(--color-background-hover);
+}
+
+.selection-bar__button[aria-pressed='true'] {
+	border-color: var(--color-primary-element);
+	background: var(--color-primary-element);
+	color: var(--color-primary-element-text);
+}
+
+.selection-bar__button:disabled {
+	cursor: default;
+	opacity: .5;
+}
+
+@media (pointer: coarse) {
+	.selection-bar__button {
+		min-width: 44px;
+		min-height: 44px;
 	}
+}
+
+/* Text shows only where the row has room for it; the hidden text still names the button (GRID-003.22). */
+.selection-bar:not(.selection-bar--labels) .selection-bar__text,
+.selection-bar:not(.selection-bar--labels) :deep(.colour-labels__text),
+.selection-bar:not(.selection-bar--labels) :deep(.flag-buttons__label),
+.selection-bar:not(.selection-bar--labels) :deep(.button-vue__text) {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+
+.selection-bar:not(.selection-bar--labels) > :deep(.button-vue),
+.selection-bar:not(.selection-bar--labels) > :deep(.button-vue--vue-secondary),
+.selection-bar:not(.selection-bar--labels) :deep(.action-item > .button-vue) {
+	padding-inline: 0;
+	min-width: var(--default-clickable-area, 44px);
+}
+
+.selection-bar:not(.selection-bar--labels) .selection-bar__button {
+	padding-inline: 0;
+	justify-content: center;
+}
+
+.selection-bar--labels :deep(.flag-buttons__label--wide) {
+	display: inline;
+}
+
+.selection-bar--labels :deep(.flag-buttons__button) {
+	padding: 0 10px;
 }
 </style>

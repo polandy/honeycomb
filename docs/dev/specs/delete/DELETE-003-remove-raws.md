@@ -145,9 +145,9 @@ Withdrawn by ADR 0040 (M8 PR 8); the server reads *Keep RAW* from the rows (.11)
 
 - **Given** the grid in selection mode with photos selected, on a desktop, a tablet or a phone
 - **When** the user looks at the selection bar
-- **Then** *Remove RAWs…* sits after *Download*, held while nothing selected would lose a RAW or
-  while a selected photo is in flight (as *Delete…*), and opens the summary of DELETE-003.3; a
-  phone shows it and *Series…* as icons only, so the bar keeps its three rows (GRID-003.20)
+- **Then** *Remove RAWs…* is last in the bar, held while nothing selected would lose a RAW or
+  while a selected photo is in flight (as *Delete…*), and opens the summary of DELETE-003.3; it
+  is the last of the bar and the first to move into *More* when the row is short (GRID-003.22)
 
 ### DELETE-003.17 – Only the selected photos
 

@@ -185,20 +185,18 @@ describe('GridToolbar', () => {
 		expect(wrapper.emitted('update:selecting')).toEqual([[true], [false]])
 	})
 
-	// spec: GRID-003.4
-	it('counts the selection and selects all, none or is done', async () => {
+	// spec: GRID-003.20
+	it('puts the selection row in the view row, which holds nothing else, at every width', async () => {
 		const wrapper = mountToolbar({ paths: ['/Photos/Trip'], subfolders: false }, 1, { selecting: true, selected: 1234 })
-		const row = wrapper.find('.selection-row')
-		const named = (label: string) => row.findAll('button').find((found) => found.attributes('aria-label') === `${MARK}${label}` || found.text() === `${MARK}${label}`)!
+		const row = wrapper.find('.grid-toolbar__row--view .grid-selection-row')
+		const named = (label: string) => row.findAll('button').find((found) => found.attributes('aria-label')?.includes(label) || found.text().includes(label))!
 
 		expect(row.text()).toContain('1,234 selected')
 		expect(wrapper.find(`[aria-label="${MARK}Select: 1,234 selected"]`).attributes('aria-pressed')).toBe('true')
-		await named('Select all (filtered)').trigger('click')
-		await named('None').trigger('click')
+		await named('Filter').trigger('click')
 		await named('Done').trigger('click')
 
-		expect(wrapper.emitted('selectAll')).toEqual([[]])
-		expect(wrapper.emitted('selectNone')).toEqual([[]])
+		expect(wrapper.emitted('update:filtersOpen')).toEqual([[true]])
 		expect(wrapper.emitted('update:selecting')).toEqual([[false]])
 		expect(untranslatedText(row.element)).toEqual([])
 	})

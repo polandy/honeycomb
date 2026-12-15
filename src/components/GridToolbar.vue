@@ -15,7 +15,7 @@ import AppIcon from './AppIcon.vue'
 import CullProgress from './CullProgress.vue'
 import FlagFilter from './FlagFilter.vue'
 import GridMoreMenu from './GridMoreMenu.vue'
-import SelectionRow from './SelectionRow.vue'
+import GridSelectionRow from './GridSelectionRow.vue'
 import ViewSwitch from './ViewSwitch.vue'
 import { countLineText } from '../browse/view-text.ts'
 import { doneBadgeText, markDoneTip } from '../folders/grid-done-text.ts'
@@ -326,12 +326,14 @@ const setName = computed(() => {
 				@click="emit('reopen')">
 				{{ t('honeycomb', 'Reopen') }}
 			</NcButton>
-			<SelectionRow
+			<GridSelectionRow
 				v-if="props.selection.selecting"
 				:selected="props.selection.selected"
-				:allLabel="t('honeycomb', 'Select all (filtered)')"
+				:filtersOpen="props.view.filtersOpen"
+				:activeFilters="props.view.activeFilters"
 				@selectAll="emit('selectAll')"
 				@selectNone="emit('selectNone')"
+				@update:filtersOpen="emit('update:filtersOpen', $event)"
 				@done="emit('update:selecting', false)" />
 		</div>
 	</div>
