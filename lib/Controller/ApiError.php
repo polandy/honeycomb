@@ -25,20 +25,23 @@ enum ApiError: string {
 	case TooLarge = 'too-large';
 	case Protected = 'protected';
 	case JobRunning = 'job-running';
+	case JobNotFound = 'job-not-found';
+	case Quota = 'quota';
 	case Internal = 'internal';
 
 	/**
 	 * The HTTP status the route answers with.
-	 * @return 400|401|403|404|409|413|500
+	 * @return 400|401|403|404|409|413|500|507
 	 */
 	public function status(): int {
 		return match ($this) {
 			self::Unauthorized => Http::STATUS_UNAUTHORIZED,
 			self::Request => Http::STATUS_BAD_REQUEST,
-			self::FolderNotFound, self::ImageNotFound => Http::STATUS_NOT_FOUND,
+			self::FolderNotFound, self::ImageNotFound, self::JobNotFound => Http::STATUS_NOT_FOUND,
 			self::FolderNotReadable, self::ImageNotReadable, self::FolderNotWritable, self::Protected => Http::STATUS_FORBIDDEN,
 			self::TrashBinDisabled, self::FolderExists, self::JobRunning => Http::STATUS_CONFLICT,
 			self::TooLarge => Http::STATUS_REQUEST_ENTITY_TOO_LARGE,
+			self::Quota => Http::STATUS_INSUFFICIENT_STORAGE,
 			self::Storage, self::Internal => Http::STATUS_INTERNAL_SERVER_ERROR,
 		};
 	}

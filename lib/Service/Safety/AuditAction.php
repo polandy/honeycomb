@@ -17,4 +17,5 @@ enum AuditAction: string {
 	case SidecarReplace = 'sidecar-replace';
 	case SidecarTrash = 'sidecar-trash';
 	case ImmichCopy = 'immich-copy';
+	case Copy = 'copy';
 }
