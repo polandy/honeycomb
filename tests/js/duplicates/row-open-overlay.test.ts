@@ -11,8 +11,8 @@ function blockOf(selector: string): string {
 	return match?.[1] ?? ''
 }
 
-// spec: DUPLICATES-005.9
 describe('the open overlay of a duplicate row', () => {
+	// spec: DUPLICATES-005.9
 	it('keeps a transparent background in every state the global button styles recolour', () => {
 		for (const state of ['', ':hover', ':focus', ':focus-visible', ':active', "[aria-expanded='true']"]) {
 			const block = blockOf(`.duplicate-row .duplicate-row__open${state}`)
