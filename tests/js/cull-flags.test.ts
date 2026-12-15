@@ -55,16 +55,48 @@ describe('useCullFlags', () => {
 		flags.hide()
 		flags.hide()
 		await flushPromises()
-		expect(sent).toEqual([[{ fileId: 1, flag: 'picked', keepRaw: false }], [{ fileId: 2, flag: 'picked', keepRaw: false }]])
-		expect(keepalive).toEqual([false, true])
+		expect(sent).toEqual([[{ fileId: 1, flag: 'picked', keepRaw: false }], [{ fileId: 2, flag: 'picked', keepRaw: false }], [{ fileId: 1, flag: 'picked', keepRaw: false }]])
+		expect(keepalive).toEqual([false, true, true])
 		expect(flags.pending.value).toBe(2)
 
 		answers[0]!(SAVED)
 		answers[1]!(SAVED)
+		answers[2]!(SAVED)
 		await expect(first).resolves.toEqual(new Map())
 		await expect(waiting).resolves.toEqual(new Map())
-		expect(sent).toHaveLength(2)
+		expect(sent).toHaveLength(3)
 		expect(flags.pending.value).toBe(0)
+	})
+
+	// spec: XMP-008.20
+	it('sends a save already in flight again as keepalive when the page hides, so leaving at once loses no decision', async () => {
+		const { api, sent, keepalive, answers } = pendingApi()
+		const flags = useCullFlags(api)
+
+		const only = flags.save([row(1)])
+		flags.hide()
+		flags.hide()
+		await flushPromises()
+		expect(sent).toEqual([[{ fileId: 1, flag: 'picked', keepRaw: false }], [{ fileId: 1, flag: 'picked', keepRaw: false }]])
+		expect(keepalive).toEqual([false, true])
+
+		answers[0]!(SAVED)
+		answers[1]!(SAVED)
+		await expect(only).resolves.toEqual(new Map())
+		expect(flags.pending.value).toBe(0)
+	})
+
+	// spec: XMP-008.20
+	it('sends a waiting row instead of the older in-flight row of the same file when the page hides', async () => {
+		const { api, sent, keepalive } = pendingApi()
+		const flags = useCullFlags(api)
+
+		void flags.save([row(1)])
+		void flags.save([{ ...row(1), flag: 'rejected' }])
+		flags.hide()
+		await flushPromises()
+		expect(sent.map((items) => items.map(({ flag }) => flag))).toEqual([['picked'], ['rejected']])
+		expect(keepalive).toEqual([false, true])
 	})
 
 	// spec: XMP-003.38

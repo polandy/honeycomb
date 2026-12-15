@@ -257,20 +257,21 @@ describe('saveQueue', () => {
 		save.flushNow()
 		save.flushNow()
 
-		expect(sender.sent.map((rows) => rows.length)).toEqual([1, KEEPALIVE_ROWS, KEEPALIVE_ROWS, 1000 - 2 * KEEPALIVE_ROWS])
-		expect(sender.keepalive).toEqual([false, true, true, true])
-		expect(sender.sent.slice(1).flat()).toEqual(waiting)
+		expect(sender.sent.map((rows) => rows.length)).toEqual([1, KEEPALIVE_ROWS, KEEPALIVE_ROWS, 1000 - 2 * KEEPALIVE_ROWS, 1])
+		expect(sender.keepalive).toEqual([false, true, true, true, true])
+		expect(sender.sent.slice(1, 4).flat()).toEqual(waiting)
+		expect(sender.sent[4]).toEqual([{ fileId: 1, value: 'a' }])
 		expect(save.pending()).toBe(1001)
 
 		sender.finish(0)
 		await flushPromises()
-		expect(sender.sent).toHaveLength(4)
+		expect(sender.sent).toHaveLength(5)
 		expect(results).toEqual([['first', { ok: true }]])
 
 		;[1, 2, 3].forEach((index) => sender.finish(index))
 		await flushPromises()
 		expect(results).toEqual([['first', { ok: true }], ['waiting', { ok: true }]])
-		expect(sender.sent).toHaveLength(4)
+		expect(sender.sent).toHaveLength(5)
 		expect(save.pending()).toBe(0)
 	})
 
@@ -287,7 +288,7 @@ describe('saveQueue', () => {
 		void save(waiting).then(record('waiting'))
 		save.flushNow()
 
-		const keepalive = sender.sent.slice(1)
+		const keepalive = sender.sent.slice(1, -1)
 		expect(bytesOf(keepalive.flat())).toBeLessThanOrEqual(KEEPALIVE_QUOTA)
 		const left = waiting.slice(keepalive.flat().length)
 		expect(left.length).toBeGreaterThan(0)
@@ -297,7 +298,7 @@ describe('saveQueue', () => {
 		sender.finish(0)
 		keepalive.forEach((_, index) => sender.finish(index + 1))
 		await flushPromises()
-		expect(sender.sent.slice(keepalive.length + 1)).toEqual([left])
+		expect(sender.sent.slice(keepalive.length + 2)).toEqual([left])
 		expect(sender.keepalive.at(-1)).toBe(false)
 		expect(results).toEqual([['first', { ok: true }]])
 
@@ -318,11 +319,12 @@ describe('saveQueue', () => {
 		void save([{ fileId: 1, value: 'a' }]).then(record('first'))
 		void save(waiting).then(record('waiting'))
 		save.flushNow()
-		const count = sender.sent.length - 1
+		const count = sender.sent.length - 2
 		sender.finish(0)
 		for (let index = 1; index <= count; index++) {
 			sender.finish(index)
 		}
+		sender.finish(count + 1)
 		await flushPromises()
 		sender.fail(sender.sent.length - 1, error)
 		await flushPromises()
@@ -332,7 +334,7 @@ describe('saveQueue', () => {
 	})
 
 	// spec: XMP-008.20
-	it('sends nothing on a flush now with no rows waiting, and leaves the rows in flight alone', async () => {
+	it('sends nothing on a flush now with no rows at all, and sends the rows in flight again as keepalive', async () => {
 		const sender = fakeSender()
 		const save = saveQueue(sender.send, { key: byFileId })
 
@@ -341,8 +343,8 @@ describe('saveQueue', () => {
 		void save([{ fileId: 1, value: 'a' }])
 		save.flushNow()
 
-		expect(sender.sent).toEqual([[{ fileId: 1, value: 'a' }]])
-		expect(sender.keepalive).toEqual([false])
+		expect(sender.sent).toEqual([[{ fileId: 1, value: 'a' }], [{ fileId: 1, value: 'a' }]])
+		expect(sender.keepalive).toEqual([false, true])
 	})
 
 	// spec: XMP-008.20
