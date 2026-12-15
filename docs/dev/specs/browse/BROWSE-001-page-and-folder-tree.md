@@ -161,6 +161,14 @@ folder's photos on the same page, with the same grid and loupe, as the cull.
 - **Then** *Include subfolders* is disabled, so it never shows a state the open folder set does
   not have, and it enables once the folder opens with that set's state
 
+### BROWSE-001.16 – The panel names an open folder set the tree does not hold
+
+- **Given** a folder set is open that the tree does not hold, such as a folder culled from the
+  picker while no library root is set
+- **When** the Library panel shows
+- **Then** it says *Open: * and the set's name (such as *2025 + subfolders*) in place of *No
+  folders here.*, and *Include subfolders* shows the set's state while it stays disabled
+
 ## Out of scope
 
 - Which preset each view uses: BROWSE-002. Large subtrees: BROWSE-005.
@@ -174,3 +182,4 @@ folder's photos on the same page, with the same grid and loupe, as the cull.
 | 2026-12-08 | The tree's top rows, the switch and the view a selection keeps (Browse B2, #271). |
 | 2026-12-08 | The drawer and bottom sheet below 1,000 px and the two-row phone toolbar: focus, scroll lock, touch rows, *Home* or *Back* before the folder button, *Select* and *Reopen*; the rows' pixel heights dropped (B2 rest, #273). |
 | 2026-12-12 | The switch is disabled until a folder is open, so it never shows a stale state (BROWSE-001.15). |
+| 2026-12-15 | The panel names an open folder set the tree does not hold (BROWSE-001.16, 0.12.0 acceptance). |

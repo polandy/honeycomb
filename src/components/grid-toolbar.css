@@ -62,7 +62,8 @@
 
 .grid-toolbar__crumbs {
 	display: flex;
-	flex: 1 1 160px;
+	/* It takes free room before the search field does (GRID-001.34). */
+	flex: 100 1 160px;
 	align-items: center;
 	gap: var(--default-grid-baseline);
 	min-width: 0;
@@ -95,6 +96,13 @@
 	overflow: hidden;
 	min-width: 0;
 	font-weight: normal;
+}
+
+/* Too little room to show the parents whole enough to read: the folder's name alone, never a clipped sliver of them. */
+@container grid-toolbar (max-width: 760px) {
+	.grid-toolbar__parents {
+		display: none;
+	}
 }
 
 .grid-toolbar__segment,

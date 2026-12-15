@@ -13,6 +13,7 @@ import { computed, nextTick, ref, watch } from 'vue'
 import { buildHierarchy, findLevel, scopeSums } from '../logic/folder-hierarchy.ts'
 import { folderSetKey } from '../logic/folder-set.ts'
 import { firstFolder, neighbourFolder, nextOpenFolder } from '../logic/library-tree.ts'
+import { folderSetName } from '../folders/recent-text.ts'
 import { positionFileId } from '../logic/resume-position.ts'
 import { isSectioned } from '../logic/subtree-sections.ts'
 import { useSearch } from '../search/search-flow.ts'
@@ -93,6 +94,11 @@ export function useBrowseTree(options: BrowseTreeOptions) {
 		return path !== null && findLevel(tree.value, path) !== null ? path : null
 	})
 	const includeSubfolders = computed(() => options.folderSet()?.subfolders ?? false)
+	/** The open folder set's name, for the panel while the tree does not hold the set. */
+	const openName = computed(() => {
+		const set = options.folderSet()
+		return set === null ? null : folderSetName(set)
+	})
 
 	/** Opens the folder at `path` in `view`, with or without its subfolders; false when the tree does not hold it or the switch asked instead. */
 	async function open(path: string, subfolders: boolean, view: PageView, photo: PendingPhoto | null = null): Promise<boolean> {
@@ -225,6 +231,7 @@ export function useBrowseTree(options: BrowseTreeOptions) {
 		shown,
 		selected,
 		includeSubfolders,
+		openName,
 		/** Shows or hides the tree beside the grid. */
 		toggle: () => (shown.value = !shown.value),
 		drawerOpen,
