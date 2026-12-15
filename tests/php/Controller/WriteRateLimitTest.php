@@ -16,6 +16,7 @@ use ReflectionMethod;
 final class WriteRateLimitTest extends TestCase {
 	/** The routes that are not `GET` but only read, each `Controller::method`. */
 	private const array READING = [
+		'CopyController::plan',
 		'DownloadController::check',
 		'DownloadController::download',
 		'EmbeddedXmpController::lookup',
@@ -60,6 +61,9 @@ final class WriteRateLimitTest extends TestCase {
 		$this->assertSame([
 			'CleanupController::cleanup' => [['limit' => 600, 'period' => 60]],
 			'ClientErrorController::report' => [['limit' => 10, 'period' => 60]],
+			'CopyController::start' => [['limit' => 600, 'period' => 60]],
+			'CopyController::stop' => [['limit' => 600, 'period' => 60]],
+			'CopyController::undo' => [['limit' => 600, 'period' => 60]],
 			'DuplicateRunController::start' => [['limit' => 600, 'period' => 60]],
 			'DuplicateRunController::stop' => [['limit' => 600, 'period' => 60]],
 			'DuplicatesController::dismiss' => [['limit' => 600, 'period' => 60]],

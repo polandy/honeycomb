@@ -64,6 +64,16 @@ trait FakeTree {
 	private array $folderChanges = [];
 	/** @var array<int, \Closure(): void> file id → what happens in the folder right after its delete */
 	private array $afterDelete = [];
+	/** @var array<int, string> file id → its bytes where they are not `content-<id>` */
+	private array $contents = [];
+	/** @var array<int, \Throwable> file id → what its next copy throws */
+	private array $copyFailures = [];
+	/** @var array<int, int> file id → how often it changed, which its ETag carries */
+	private array $fileChanges = [];
+	/** The free bytes every folder's storage reports. */
+	private int|float $freeSpace = FileInfo::SPACE_UNLIMITED;
+	/** The id the next copy or new file gets. */
+	private int $nextFileId = 5000;
 
 	private function treeUser(): IUser {
 		$user = $this->createStub(IUser::class);
@@ -132,7 +142,7 @@ trait FakeTree {
 		$folder = $this->createStub(Folder::class);
 		$folder->method('getId')->willReturn($this->folders[$path]);
 		$folder->method('getName')->willReturn(basename($path));
-		$folder->method('getFreeSpace')->willReturn(FileInfo::SPACE_UNLIMITED);
+		$folder->method('getFreeSpace')->willReturnCallback(fn (): int|float => $this->freeSpace);
 		$folder->method('getPath')->willReturn(rtrim(self::TREE_ROOT . $path, '/'));
 		$folder->method('getEtag')->willReturnCallback(fn (): string => 'etag-folder' . $path . (isset($this->folderChanges[$path]) ? '-' . $this->folderChanges[$path] : ''));
 		$folder->method('getMountPoint')->willReturnCallback(fn (): IMountPoint => $this->treeMount($path));
@@ -165,6 +175,17 @@ trait FakeTree {
 			$this->log[] = "mkdir $new";
 			return $this->treeFolder($new);
 		});
+		$folder->method('newFile')->willReturnCallback(function (string $name, mixed $content = null) use ($path): File {
+			$new = rtrim($path, '/') . '/' . $name;
+			if ($this->treeNode($new) !== null) {
+				throw new NotPermittedException("$new exists");
+			}
+			$id = $this->nextFileId++;
+			$this->files[$id] = $new;
+			$this->contents[$id] = is_string($content) ? $content : '';
+			$this->log[] = "new $id $new";
+			return $this->treeFile($id);
+		});
 		$folder->method('delete')->willReturnCallback(function () use ($path): void {
 			unset($this->folders[$path]);
 			$this->log[] = "rmdir $path";
@@ -178,7 +199,29 @@ trait FakeTree {
 		$file->method('getId')->willReturn($id);
 		$file->method('getName')->willReturn(basename($path));
 		$file->method('getPath')->willReturn(self::TREE_ROOT . $path);
-		$file->method('getEtag')->willReturnCallback(fn (): string => isset($this->etagFailures[$id]) ? throw $this->etagFailures[$id] : "etag-$id");
+		$file->method('getEtag')->willReturnCallback(fn (): string => isset($this->etagFailures[$id]) ? throw $this->etagFailures[$id] : "etag-$id" . (isset($this->fileChanges[$id]) ? '-' . $this->fileChanges[$id] : ''));
+		$file->method('getContent')->willReturnCallback(fn (): string => $this->contents[$id] ?? "content-$id");
+		$file->method('putContent')->willReturnCallback(function (mixed $data) use ($id): void {
+			$this->contents[$id] = is_string($data) ? $data : '';
+			$this->fileChanges[$id] = ($this->fileChanges[$id] ?? 0) + 1;
+		});
+		$file->method('copy')->willReturnCallback(function (string $target) use ($id): Node {
+			$this->treeLock($id);
+			if (isset($this->copyFailures[$id])) {
+				$failure = $this->copyFailures[$id];
+				unset($this->copyFailures[$id]);
+				throw $failure;
+			}
+			$path = substr($target, strlen(self::TREE_ROOT));
+			if (!isset($this->folders[dirname($path)]) || $this->treeNode($path) !== null) {
+				throw new NotPermittedException("cannot copy $id to $path");
+			}
+			$newId = $this->nextFileId++;
+			$this->files[$newId] = $path;
+			$this->contents[$newId] = $this->contents[$id] ?? "content-$id";
+			$this->log[] = "copy $id $path";
+			return $this->treeFile($newId);
+		});
 		$file->method('getMountPoint')->willReturnCallback(fn (): IMountPoint => $this->treeMount($path));
 		$file->method('getMimetype')->willReturn($this->mimes[$id] ?? match (strtolower(pathinfo($path, PATHINFO_EXTENSION))) {
 			'jpg' => 'image/jpeg',
