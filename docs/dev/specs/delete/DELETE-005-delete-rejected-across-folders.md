@@ -417,6 +417,14 @@ Replaced by the server run of ADR 0108: closing the tab no longer stops the run,
 - **Then** the chunk is sent again on the next step, and after 3 throws in a row its pictures
   answer `failed` and the run goes on; *Try again* sends them once more
 
+### DELETE-005.49 – The cron job gives every user a turn
+
+- **Given** several users with a running run and a cron run of at most 240 s for all of them
+- **When** the cron job goes on with the runs
+- **Then** each user in turn moves pictures for an equal share of the seconds left (at least 1 s),
+  so a long run of an earlier user cannot use the whole budget and later users get a turn at
+  every cron run; seconds an earlier user leaves unused go to the later ones
+
 ## History
 
 - 2026-12-08: written for the owner's approval of the design study, variant A.
@@ -440,3 +448,4 @@ Replaced by the server run of ADR 0108: closing the tab no longer stops the run,
   or leave guard), .44 to .48 added; the *waiting* and *paused* states go; a rescued photo stays in
   the run and the server's check skips it; *Try again* sends the start's files again; a file the
   trash bin would not keep no longer pauses the run.
+- 2026-12-15: .49 added: the cron job shares its budget between users (follow-up of PR #857).

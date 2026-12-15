@@ -31,11 +31,17 @@ final class TrashRejectedPictures extends TimedJob {
 		$this->setInterval(self::INTERVAL_SECONDS);
 	}
 
+	/** An equal share of the `$left` seconds for each of the `$usersLeft` users still to go, so an early run cannot use the whole budget (DELETE-005.49). */
+	public static function sliceSeconds(int $left, int $usersLeft): int {
+		return max(1, intdiv($left, max(1, $usersLeft)));
+	}
+
 	/** @param mixed $argument none, the job is registered by `info.xml` */
 	#[\Override]
 	protected function run($argument): void {
 		$deadline = $this->clock->getTime() + self::BUDGET_SECONDS;
-		foreach ($this->jobs->users() as $userId) {
+		$userIds = $this->jobs->users();
+		foreach ($userIds as $index => $userId) {
 			$left = $deadline - $this->clock->getTime();
 			if ($left <= 0) {
 				return;
@@ -47,7 +53,7 @@ final class TrashRejectedPictures extends TimedJob {
 				continue;
 			}
 			try {
-				$this->jobs->step($user, $left);
+				$this->jobs->step($user, self::sliceSeconds($left, count($userIds) - $index));
 			} catch (\Throwable $e) {
 				// One user's run must not hold up the others'; the next run tries again.
 				$this->logger->error('A delete-rejected run could not go on', ['user' => $userId, 'exception' => $e]);

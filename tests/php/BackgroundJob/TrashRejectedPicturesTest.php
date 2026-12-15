@@ -8,6 +8,8 @@ declare(strict_types=1);
 namespace OCA\Honeycomb\Tests\BackgroundJob;
 
 use OCA\Honeycomb\BackgroundJob\TrashRejectedPictures;
+use OCA\Honeycomb\Domain\FileFlag;
+use OCA\Honeycomb\Domain\Flag;
 use OCA\Honeycomb\Tests\Service\Trash\RejectsRunFixture;
 use OCP\IUser;
 use OCP\IUserManager;
@@ -69,5 +71,37 @@ final class TrashRejectedPicturesTest extends TestCase {
 		$this->runCron($this->cron($logger));
 
 		$this->assertSame([], $this->trashed);
+	}
+
+	// spec: DELETE-005.49
+	public function testALongRunLeavesTheSecondHalfOfTheBudgetToTheNextUser(): void {
+		foreach (range(1, 12) as $id) {
+			$this->nodes[$id] = $this->file($id, "IMG_$id.JPG", seconds: 13);
+			$this->flags()->rows[$id] = new FileFlag($id, Flag::Rejected, false, 100);
+		}
+		$this->job()->start($this->user(), self::pictures(...range(1, 12)));
+		$this->runs->stored['bob'] = $this->runs->stored['alice'];
+		$bob = $this->createStub(IUser::class);
+		$bob->method('getUID')->willReturn('bob');
+		$users = $this->createStub(IUserManager::class);
+		$users->method('get')->willReturnCallback(fn (string $uid): IUser => $uid === 'alice' ? $this->user() : $bob);
+		$cron = new TrashRejectedPictures($this->runTime(), $this->job(), $users, $this->createStub(LoggerInterface::class));
+
+		$this->runCron($cron);
+
+		// Alice's chunk of 10 takes 130 s, past her 120 s share of 240 s for two users; alone she would go on to the last two.
+		$this->assertSame(range(1, 10), $this->trashed);
+	}
+
+	// spec: DELETE-005.49
+	public function testEveryUserGetsAnEqualShareOfWhatIsLeft(): void {
+		$this->assertSame(80, TrashRejectedPictures::sliceSeconds(240, 3));
+		$this->assertSame(120, TrashRejectedPictures::sliceSeconds(240, 2));
+		$this->assertSame(240, TrashRejectedPictures::sliceSeconds(240, 1));
+	}
+
+	// spec: DELETE-005.49
+	public function testAShareIsNeverBelowOneSecond(): void {
+		$this->assertSame(1, TrashRejectedPictures::sliceSeconds(2, 5));
 	}
 }
