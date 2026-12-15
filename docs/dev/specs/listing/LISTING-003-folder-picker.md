@@ -144,7 +144,8 @@ that folder set and *Cancel* returns to it.
 - **When** the user expands and ticks folders
 - **Then** folders are sorted with digits by value, ticked ones are selected, a click, Enter or
   Space toggles one, and the arrow expands a folder in place, loading its child folders once,
-  without ticking it, and collapses it again
+  without ticking it, and collapses it again; while a branch loads, the tree reports itself busy
+  (`aria-busy`), so assistive technology and the accessibility scan wait for its folders
 
 ### LISTING-003.5 – Hidden folders cannot be ticked
 
