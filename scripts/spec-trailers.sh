@@ -38,4 +38,42 @@ if $implemented_spec && ! $code_or_tests && ! trailer Spec-Only; then
   echo "Change the code and tests with it, or add 'Spec-Only: <reason>' to the description."
   failed=1
 fi
+
+# A marker added in tests must name a criterion this change adds or changes (docs/dev/specs/README.md rule 4).
+base=${SPEC_BASE:-origin/main}
+if ! trailer Spec-Unchanged && git rev-parse --verify -q "$base^{commit}" >/dev/null 2>&1 &&
+  git merge-base "$base" HEAD >/dev/null 2>&1; then
+  # Lines of each spec file this change touches; a pure deletion touches the lines around it.
+  touched=$(git diff -U0 "$base...HEAD" -- "$SPECS" | awk '
+    /^\+\+\+ b\// { file = substr($0, 7); next }
+    /^@@/ { split($3, p, ","); start = substr(p[1], 2); count = (p[2] == "" ? 1 : p[2])
+      if (count == 0) { print file ":" start; print file ":" start + 1 }
+      else for (i = 0; i < count; i++) print file ":" start + i }')
+  changed_ids=$(
+    for file in $(cut -d: -f1 <<<"$touched" | sort -u); do
+      [ -f "$file" ] || continue
+      lines=$(grep -F "$file:" <<<"$touched" | cut -d: -f2)
+      awk -v lines="$lines" 'BEGIN { n = split(lines, a, "\n"); for (i = 1; i <= n; i++) hit[a[i]] = 1 }
+        /^#+ / { id = ""; if (match($0, /^#+ [A-Z]+-[0-9]+\.[0-9]+ /)) { id = $2 } }
+        (NR in hit) && id != "" && $0 ~ /[^ \t]/ { print id }' "$file"
+    done | sort -u)
+  markers=$(git diff -U0 "$base...HEAD" -- tests | awk '
+    function emit(kind, rest,   n, ids, i) {
+      n = split(rest, ids, /[ ,]+/)
+      for (i = 1; i <= n; i++) if (ids[i] != "") print kind "\t" file "\t" line "\t" ids[i] }
+    /^\+\+\+ b\// { file = substr($0, 7); next }
+    /^@@/ { split($3, p, ","); line = substr(p[1], 2) - 1; next }
+    /^-[ \t]*(\/\/|#|\*) spec: / { rest = $0; sub(/^-[ \t]*(\/\/|#|\*) spec: /, "", rest); emit("-", rest); next }
+    /^\+/ { line++
+      if ($0 ~ /^\+[ \t]*(\/\/|#|\*) spec: /) { rest = $0; sub(/^\+[ \t]*(\/\/|#|\*) spec: /, "", rest); emit("+", rest) } }')
+  while IFS=$'\t' read -r kind file line id; do
+    [ "$kind" = "+" ] || continue
+    # A marker removed from the same file counts as moved, not new.
+    awk -F'\t' -v f="$file" -v i="$id" '$1 == "-" && $2 == f && $4 == i { found = 1 } END { exit !found }' <<<"$markers" && continue
+    grep -qxF -- "$id" <<<"$changed_ids" && continue
+    echo "$file:$line: marker $id names a criterion this change does not add or change."
+    echo "Mark the test with the criterion it proves, change $id in $SPECS/ in this pull request, or add 'Spec-Unchanged: <reason>' to the description."
+    failed=1
+  done <<<"$markers"
+fi
 exit $failed
