@@ -27,7 +27,6 @@ function mountPane(pair: PairState = FITTED, layers: readonly Side[] = [0], extr
 	return mount(ComparePane, {
 		attachTo: document.body,
 		props: {
-			pane: 0,
 			layers,
 			pair,
 			geometries: GEOMETRIES,

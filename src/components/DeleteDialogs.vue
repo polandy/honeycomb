@@ -42,7 +42,7 @@ const props = withDefaults(defineProps<{
 	container?: string | undefined
 	/** Whether the delete for good may be offered; true unless an admin turned it off. */
 	permanentDelete?: boolean
-}>(), { permanentDelete: true, run: null, runVisible: false, stalled: false })
+}>(), { permanentDelete: true, run: null, runVisible: false, stalled: false, ratingOnlyRejects: undefined, progress: undefined, container: undefined })
 
 const emit = defineEmits<{
 	rescue: [picture: Picture<ListingEntry>]

@@ -25,7 +25,7 @@ changed_files() {
 eslint_changed() {
   local files
   mapfile -t files < <(changed_files '\.(ts|js|mjs|cjs|vue)$')
-  [ "${#files[@]}" -eq 0 ] || npx eslint "${files[@]}"
+  [ "${#files[@]}" -eq 0 ] || npx eslint --cache --cache-location node_modules/.cache/eslint "${files[@]}"
 }
 
 # Runs the test files the branch touches; none changed is a pass.
@@ -60,7 +60,7 @@ full|psalm|scripts/php.sh vendor/bin/psalm --no-cache --threads=$PSALM_THREADS -
 full|phpunit|scripts/php.sh vendor/bin/phpunit
 full|npm-ci|npm ci
 full|unused-exports|scripts/unused-exports.sh
-full|eslint|npx eslint
+full|eslint|npx eslint --cache --cache-location node_modules/.cache/eslint
 fast|eslint|eslint_changed
 both|vue-tsc|npx vue-tsc
 full|vitest|npx vitest run --coverage --exclude tests/js/conventions/eslint.test.ts
