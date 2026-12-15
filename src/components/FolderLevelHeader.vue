@@ -110,10 +110,10 @@ function SubfoldersSwitch() {
 
 .folder-level-header__nav {
 	justify-content: flex-start;
-	flex-wrap: wrap;
+	flex-wrap: nowrap;
 }
 
-/* A zero basis lets the breadcrumb wrap inside its own box instead of pushing itself below Up. */
+/* A zero basis keeps the breadcrumb in its own box on one line beside Up. */
 .folder-level-header__crumbs {
 	flex: 1 1 0;
 	min-width: 0;
@@ -135,9 +135,31 @@ function SubfoldersSwitch() {
 	box-sizing: border-box;
 }
 
+.folder-level-header__title :deep(.page-title-row__meta) {
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+
+/* A phone stacks name, meta and a full-width *Cull this folder* in the page's column. */
 @media (max-width: 520px) {
 	.folder-level-header__up {
 		min-width: 44px;
+		min-height: 44px;
+	}
+
+	.folder-level-header__title {
+		padding-block: calc(2 * var(--default-grid-baseline));
+		row-gap: var(--default-grid-baseline);
+	}
+
+	.folder-level-header__title :deep(.page-title-row__title),
+	.folder-level-header__title :deep(.page-title-row__meta),
+	.folder-level-header__title :deep(.page-title-row__actions) {
+		flex: 1 1 100%;
+	}
+
+	.folder-level-header__title :deep(.page-title-row__actions .button-vue) {
+		flex: 1;
 		min-height: 44px;
 	}
 }
