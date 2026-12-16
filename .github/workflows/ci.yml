@@ -240,6 +240,29 @@ jobs:
         with:
           path: ~/database-image
           key: ${{ steps.database-cache.outputs.cache-primary-key }}
+      # A Docker Hub rate limit turned this job red; the run uses the newest and the oldest Nextcloud image, loaded from the e2e cache.
+      - id: new-image-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/nextcloud-image
+          key: nextcloud-image-newest-${{ hashFiles('scripts/nextcloud-images.sh') }}
+      - run: HONEYCOMB_E2E_NEXTCLOUD=newest scripts/e2e-image.sh ~/nextcloud-image/image.tar
+      - if: steps.new-image-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/nextcloud-image
+          key: ${{ steps.new-image-cache.outputs.cache-primary-key }}
+      - id: old-image-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/nextcloud-image
+          key: nextcloud-image-oldest-${{ hashFiles('scripts/nextcloud-images.sh') }}
+      - run: HONEYCOMB_E2E_NEXTCLOUD=oldest scripts/e2e-image.sh ~/nextcloud-image/image.tar
+      - if: steps.old-image-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/nextcloud-image
+          key: ${{ steps.old-image-cache.outputs.cache-primary-key }}
       - run: scripts/php-db-tests.sh
         env:
           HONEYCOMB_DB: ${{ matrix.db }}
@@ -292,7 +315,18 @@ jobs:
           key: node-modules-node24-${{ hashFiles('package-lock.json') }}
       - if: steps.modules.outputs.cache-hit != 'true'
         run: npm ci
-      - run: scripts/xmp-interop.sh
+      # A Docker Hub outage failed the image build; the cache holds the built image.
+      - id: xmp-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/xmp-image
+          key: xmp-image-${{ hashFiles('scripts/xmp-interop.sh', 'tests/interop/Dockerfile') }}
+      - run: scripts/xmp-interop.sh ~/xmp-image/image.tar
+      - if: steps.xmp-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/xmp-image
+          key: ${{ steps.xmp-cache.outputs.cache-primary-key }}
 
   e2e:
     name: Build and e2e on the ${{ matrix.nextcloud }} Nextcloud, shard ${{ matrix.shard }}

@@ -8,7 +8,17 @@ cd "$(dirname "$0")/.." || exit 1
 XMP_INTEROP_IMAGE=node:24.22.3-trixie-slim@sha256:af02d57b57719b9657a45199a79264a9437940cd55b3c7b3fc99615654f124a0
 TAG=honeycomb-xmp-interop
 
-docker build --quiet --tag "$TAG" --build-arg "BASE=$XMP_INTEROP_IMAGE" tests/interop > /dev/null
+# An optional archive (CI cache) holds the built image, so a registry outage cannot fail the run.
+ARCHIVE=${1:-}
+if [ -n "$ARCHIVE" ] && [ -f "$ARCHIVE" ]; then
+  docker load --input "$ARCHIVE" >&2
+else
+  docker build --quiet --tag "$TAG" --build-arg "BASE=$XMP_INTEROP_IMAGE" tests/interop > /dev/null
+  if [ -n "$ARCHIVE" ]; then
+    mkdir -p "$(dirname "$ARCHIVE")"
+    docker save --output "$ARCHIVE.part" "$TAG" && mv "$ARCHIVE.part" "$ARCHIVE"
+  fi
+fi
 run() {
   docker run --rm --network none --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD:$PWD" -w "$PWD" "$TAG" "$@"
 }
