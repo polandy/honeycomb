@@ -5,7 +5,7 @@ import type { APIRequestContext, Page } from '@playwright/test'
 import { expect, request, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
 import { ADMIN } from './admin.ts'
-import { chooseCopyTarget, copyStarted, openCopy, runCopyJobs } from './copy.ts'
+import { chooseCopyTarget, clearCopyJobs, copyStarted, openCopy, runCopyJobs } from './copy.ts'
 import { cullFolder, putSettings } from './cull.ts'
 import { apiHeaders, createFolder, entryCount, exists, JPEG, RAW, trashLocations, upload } from './files.ts'
 import { pressBarAction } from './selection-bar.ts'
@@ -13,9 +13,9 @@ import { occ, PORT } from './server.ts'
 
 const MANY = 40
 
-// A job left queued by a failed test would hold Copy… for the next one.
+// A job left queued would hold Copy… for the next test, and an ended one shows its strip in every later spec.
 test.afterEach(() => {
-	runCopyJobs()
+	clearCopyJobs()
 })
 
 /** Uploads `count` JPEGs `IMG_0001.jpg` … to the folder. */

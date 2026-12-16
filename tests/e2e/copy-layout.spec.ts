@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
-import { chooseCopyTarget, copyStarted, openCopy, runCopyJobs } from './copy.ts'
+import { chooseCopyTarget, clearCopyJobs, copyStarted, openCopy } from './copy.ts'
 import { cullFolder } from './cull.ts'
 import { createFolder, JPEG, upload } from './files.ts'
 import { pressBarAction } from './selection-bar.ts'
@@ -13,9 +13,9 @@ const BIG = 20
 const SETUP_TIMEOUT_MS = 120_000
 const TOUCH_TARGET = 44
 
-// A job left queued by a failed test would hold Copy… for the next one.
+// A job left queued would hold Copy… for the next test; an ended one shows its strip in later specs.
 test.afterEach(() => {
-	runCopyJobs()
+	clearCopyJobs()
 })
 
 for (const [device, viewport] of Object.entries(VIEWPORTS)) {

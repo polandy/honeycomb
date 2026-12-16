@@ -3,7 +3,7 @@
 import type { Locator, Page } from '@playwright/test'
 
 import { expect } from '@playwright/test'
-import { occ } from './server.ts'
+import { occ, sql } from './server.ts'
 
 const JOB = 'OCA\\Honeycomb\\BackgroundJob\\CopyPhotos'
 const MOST_PASSES = 8
@@ -18,6 +18,13 @@ export function runCopyJobs(): void {
 		occ(['background-job:execute', String(jobs[0]!.id), '--force-execute'])
 	}
 	throw new Error(`the copy job was still queued after ${MOST_PASSES} runs`)
+}
+
+/** Runs what is queued, then forgets every copy job, so no later spec finds an ended strip. */
+export function clearCopyJobs(): void {
+	runCopyJobs()
+	sql('DELETE FROM *PREFIX*honeycomb_copy_items')
+	sql('DELETE FROM *PREFIX*honeycomb_copy_jobs')
 }
 
 /** The response of the request that starts a copy job. */
