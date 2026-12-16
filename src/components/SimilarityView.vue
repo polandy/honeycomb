@@ -109,7 +109,7 @@ function stateText(row: SimilarityFolderRow): string {
 			</template>
 		</PageTitleRow>
 		<div class="similarity-view page-column">
-			<p>{{ t('honeycomb', 'Compares every photo in the chosen folders and their subfolders ahead of the cull, so series show at once on any device.') }}</p>
+			<p>{{ t('honeycomb', 'Compares every photo in the chosen folders and their subfolders ahead of the cull, so series show at once on any device. A series is a few shots of one scene that you compare in the cull to choose among; copies of the same shot are found by Duplicates.') }}</p>
 			<NcNoteCard v-if="run.interrupted.value !== null" type="info" data-interrupted-run>
 				<p>{{ interruptedText }}</p>
 				<NcButton variant="primary" @click="run.resumeInterrupted()">

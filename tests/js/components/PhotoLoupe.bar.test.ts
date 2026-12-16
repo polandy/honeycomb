@@ -197,9 +197,8 @@ describe('PhotoLoupe: the bar Undo, Reject, Next', () => {
 	})
 
 	// spec: LOUPE-002.28
-	it('ignores Reject and X until a preview tier of the photo painted, Next works either way', async () => {
+	it('ignores X until a preview tier of the photo painted, Next works either way', async () => {
 		const { wrapper, root, decided } = await mountBar(4, {}, {}, false)
-		await button(wrapper, 'Reject').trigger('click')
 		await root.trigger('keydown', { key: 'x' })
 		expect(decided).toEqual([])
 
@@ -212,6 +211,25 @@ describe('PhotoLoupe: the bar Undo, Reject, Next', () => {
 		expect(decided).toHaveLength(1)
 		await button(wrapper, 'Next').trigger('click')
 		expect(indices(wrapper)).toEqual([5, 6, 7])
+	})
+
+	// spec: LOUPE-002.35
+	it('rejects the photo once it paints when Reject was clicked before, and only once', async () => {
+		const { wrapper, decided } = await mountBar(4, {}, {}, false)
+		await button(wrapper, 'Reject').trigger('click')
+		expect(decided).toEqual([])
+
+		await paint(wrapper)
+		expect(decided).toEqual([[{ kind: 'flag', flag: 'rejected' }, 'IMG_5']])
+	})
+
+	// spec: LOUPE-002.35
+	it('drops a waiting Reject when the loupe goes on to another photo first', async () => {
+		const { wrapper, decided } = await mountBar(4, {}, {}, false)
+		await button(wrapper, 'Reject').trigger('click')
+		await button(wrapper, 'Next').trigger('click')
+		await paint(wrapper)
+		expect(decided).toEqual([])
 	})
 
 	// spec: LOUPE-002.18

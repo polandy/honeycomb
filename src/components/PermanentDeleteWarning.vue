@@ -25,7 +25,7 @@ const props = withDefaults(defineProps<{
 	container?: string | undefined
 	/** Whether the delete for good may be offered; false lists the files and says an admin turned it off. */
 	permanentDelete?: boolean
-}>(), { permanentDelete: true })
+}>(), { permanentDelete: true, progress: undefined, container: undefined })
 
 const emit = defineEmits<{
 	cancel: []

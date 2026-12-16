@@ -5,6 +5,7 @@ import { randomUUID } from 'node:crypto'
 import { cullFolder, E2E_SETTINGS, putSettings } from './cull.ts'
 import { createFolder, exists, JPEG, pickLabel, RAW, upload } from './files.ts'
 import { chooseTarget, toConfirm } from './move-steps.ts'
+import { pressBarAction } from './selection-bar.ts'
 import { WEBKIT } from './webkit.ts'
 
 // spec: MOVE-004.1, MOVE-004.3, MOVE-004.9, MOVE-004.11
@@ -24,7 +25,7 @@ test('moves the selection to a folder chosen in the tree and brings it back by U
 	await expect(grid.getByRole('gridcell')).toHaveCount(2)
 	await page.getByRole('button', { name: 'Select', exact: true }).click()
 	await grid.getByRole('gridcell', { name: 'IMG_0001' }).click()
-	await page.getByRole('button', { name: 'Move…', exact: true }).click()
+	await pressBarAction(page, 'Move…')
 
 	const dialog = page.getByRole('dialog', { name: 'Move 1 photo' })
 	await dialog.getByRole('textbox', { name: 'Job code' }).fill('Trip')
@@ -64,7 +65,7 @@ test('moves the digiKam and darktable sidecars under the names those programs re
 		const grid = page.getByRole('grid', { name: 'Photos' })
 		await page.getByRole('button', { name: 'Select', exact: true }).click()
 		await grid.getByRole('gridcell', { name: 'IMG_0001' }).click()
-		await page.getByRole('button', { name: 'Move…', exact: true }).click()
+		await pressBarAction(page, 'Move…')
 
 		const dialog = page.getByRole('dialog', { name: 'Move 1 photo' })
 		await chooseTarget(dialog, target)

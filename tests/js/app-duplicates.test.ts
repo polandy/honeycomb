@@ -12,7 +12,7 @@ const idle = { state: 'idle' as const, done: 0, total: 0, phases: [] }
 
 function setup(cleanup?: CleanupApi) {
 	const api = {
-		groups: vi.fn(async () => []),
+		groups: vi.fn(async () => ({ groups: [], total: 0 })),
 		run: vi.fn(async () => idle),
 		start: vi.fn(async () => idle),
 		stop: vi.fn(async () => idle),

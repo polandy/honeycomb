@@ -61,6 +61,7 @@
 }
 
 .browse-tree__empty,
+.browse-tree__open,
 .browse-tree__foot {
 	margin: 0;
 	padding: calc(2 * var(--default-grid-baseline));

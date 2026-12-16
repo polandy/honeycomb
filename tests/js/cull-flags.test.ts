@@ -489,4 +489,21 @@ describe('useCullFlags', () => {
 
 		expect(flags.pending.value).toBe(0)
 	})
+
+	// spec: XMP-008.22
+	it('counts only the flag rows waiting or sent as decisions saving, not the ETags a visit records', async () => {
+		const { api, answers } = pendingApi()
+		const flags = useCullFlags(api)
+		api.saveSidecarEtags.mockReturnValueOnce(new Promise(() => undefined))
+
+		flags.record([{ fileId: 1, sidecarEtag: 'e2' }])
+		expect(flags.saving.value).toBe(0)
+		expect(flags.pending.value).toBe(1)
+
+		void flags.save([row(2)])
+		expect(flags.saving.value).toBe(1)
+		answers[0]!(SAVED)
+		await flushPromises()
+		expect(flags.saving.value).toBe(0)
+	})
 })

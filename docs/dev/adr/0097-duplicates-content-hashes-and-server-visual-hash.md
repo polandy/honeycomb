@@ -1,6 +1,7 @@
 # 0097 – Duplicates: content hashes, the server visual hash and the grouping thresholds
 
 - Status: accepted
+- Amended by: [0110](0110-duplicate-list-pages-without-a-cache.md) (pairs of bands, a paged list)
 - Date: 2026-12-12
 - Extends: [0024](0024-visual-hashes-stored-on-the-server.md), the server fills the same table;
   [0072](0072-library-scan-as-a-background-job.md), the library scan queues the hashing

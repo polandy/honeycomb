@@ -7,12 +7,12 @@ import AppNavigation from '../../src/components/AppNavigation.vue'
 import DuplicatesView from '../../src/components/DuplicatesView.vue'
 import { targetHash } from '../../src/logic/cull-location.ts'
 import { mountApp } from './app-cull.ts'
-import { group } from './duplicates-fixtures.ts'
+import { group, pageOf } from './duplicates-fixtures.ts'
 
 const RUN = { state: 'running' as const, done: 10, total: 100, phases: [{ phase: 'content' as const, done: 10, total: 100 }] }
 
 function seams() {
-	return { groups: vi.fn(async () => [group('g')]), run: vi.fn(async () => RUN), start: vi.fn(async () => RUN), stop: vi.fn(async () => ({ ...RUN, state: 'idle' as const })), dismiss: vi.fn(async (_id: string) => {}) }
+	return { groups: vi.fn(async () => pageOf([group('g')])), run: vi.fn(async () => RUN), start: vi.fn(async () => RUN), stop: vi.fn(async () => ({ ...RUN, state: 'idle' as const })), dismiss: vi.fn(async (_id: string) => {}) }
 }
 
 async function openApp(hash = '') {

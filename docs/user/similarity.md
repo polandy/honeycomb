@@ -1,6 +1,8 @@
 # Similarity
 
-honeycomb groups photos taken one after another into **series** when they look alike. To tell, it
+honeycomb groups photos taken one after another into **series** when they look alike: a few shots
+of one scene that you compare in the cull to choose among. Copies of the same shot are a different
+thing, found by [Duplicates](duplicates.md). To tell, it
 needs the similarity of every photo, which the grid computes while you cull. For a large folder you
 can compute it ahead of the cull, once, so series show at once on every device.
 

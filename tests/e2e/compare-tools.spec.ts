@@ -7,6 +7,7 @@ import { randomUUID } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { cullFolder, resetViewState } from './cull.ts'
 import { createFolder, JPEG, rawWithCaptureTime, upload, withCaptureTime } from './files.ts'
+import { pressBarAction } from './selection-bar.ts'
 
 const DESKTOP = { width: 1440, height: 900 }
 // One scene twice: a grain patch in the top left corner, blurred in the soft photo.
@@ -37,7 +38,7 @@ async function compare(page: Page, files: Record<string, Buffer>): Promise<Retur
 	await page.getByRole('button', { name: 'Select', exact: true }).click()
 	await page.getByRole('gridcell', { name: /^IMG_0001/ }).click()
 	await page.getByRole('gridcell', { name: /^IMG_0002/ }).click()
-	await page.getByRole('button', { name: 'Compare', exact: true }).click()
+	await pressBarAction(page, 'Compare')
 	const dialog = page.getByRole('dialog', { name: 'Compare 2 photos' })
 	await expect(dialog.locator('.compare-two__name')).toHaveText(['A · IMG_0001', 'B · IMG_0002'])
 	return dialog

@@ -7,7 +7,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import DuplicatesView from '../../../src/components/DuplicatesView.vue'
 import { useDuplicatesRun } from '../../../src/duplicates/duplicates-run.ts'
-import { copy, file, group } from '../duplicates-fixtures.ts'
+import { copy, file, group, pageOf } from '../duplicates-fixtures.ts'
 
 const PHASES = [{ phase: 'content' as const, done: 12_480, total: 20_000 }, { phase: 'rendered' as const, done: 0, total: 28_200 }, { phase: 'raw' as const, done: 0, total: 0 }]
 const running: DuplicateRun = { state: 'running', done: 12_480, total: 48_200, phases: PHASES }
@@ -20,7 +20,7 @@ const GROUPS = [
 ]
 
 async function mountView(state: DuplicateRun = idle, groups: DuplicateGroup[] = GROUPS, roots: string[] = ['/Photos']) {
-	const api = { groups: vi.fn(async () => groups), run: vi.fn(async () => state), start: vi.fn(async () => running), stop: vi.fn(async () => idle), dismiss: vi.fn(async (_id: string) => {}) }
+	const api = { groups: vi.fn(async () => pageOf(groups)), run: vi.fn(async () => state), start: vi.fn(async () => running), stop: vi.fn(async () => idle), dismiss: vi.fn(async (_id: string) => {}) }
 	const duplicates = useDuplicatesRun(api, () => () => {})
 	duplicates.open()
 	const wrapper = mount(DuplicatesView, { props: { duplicates, roots, imageUrl: (file: { fileId: number }) => `/preview/${file.fileId}`, previewUrl: (file: { fileId: number }) => `/big/${file.fileId}` } })
@@ -102,16 +102,24 @@ describe('DuplicatesView', () => {
 	})
 
 	// spec: DUPLICATES-004.5
-	it('has a disabled near-duplicates tab that lists nothing and explains', async () => {
+	it('offers the near-duplicates as a link to the series in the cull, not as a tab', async () => {
 		const { wrapper } = await mountView()
-		const near = tab(wrapper, 'Near-duplicates and bursts')
+		const link = wrapper.find('a.duplicates__link')
 
-		expect(near.attributes('aria-disabled')).toBe('true')
-		await near.trigger('click')
+		expect(link.text()).toBe('Near-duplicates and bursts: see the series in the cull')
+		expect(link.attributes('href')).toMatch(/\/apps\/honeycomb\/$/)
+		expect(wrapper.findAll('[role="tab"]')).toHaveLength(3)
+		expect(rows(wrapper)).toHaveLength(4)
+		await link.trigger('click')
 
-		expect(rows(wrapper)).toHaveLength(0)
-		expect(wrapper.text()).toContain('These are shots of one scene, not copies')
-		expect(wrapper.text()).toContain('Series')
+		expect(wrapper.emitted('back')).toHaveLength(1)
+	})
+
+	// spec: DUPLICATES-004.8
+	it('says in its intro that copies of one shot are meant and series live in the cull', async () => {
+		const { wrapper } = await mountView()
+
+		expect(wrapper.find('.duplicates__intro').text()).toContain('Shots of one scene to choose among are series, in the cull.')
 	})
 
 	// spec: DUPLICATES-004.6

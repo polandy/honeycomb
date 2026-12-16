@@ -319,7 +319,9 @@ a glance, at any size, without waiting for a sharp image of every tile.
   desktop with the navigation open the name shows whole and the toolbar keeps one row, since
   the progress bar hides and *Mark done* and the save state keep their icons while the toolbar
   is narrower than 1280 px; below 900 px only the name shows; a cull of several folders shows
-  their count
+  their count; the breadcrumb takes free room before the search field, which shrinks to 120 px
+  first, and while the toolbar is 760 px wide or less the parents hide, so the name shows whole
+  at 1280 to 1920 px, with `+ subfolders` too, never as a clipped sliver of the parents
 
 ## Out of scope
 
@@ -466,3 +468,4 @@ sort (GRID-002), selection (GRID-003), the image endpoint (IMAGES-001), keyboard
 | 2026-12-08 | GRID-001.30: the phone counter reads "4 of 24 decided", so the one-line view row keeps it on one line whatever the font (#292) |
 | 2026-12-08 | GRID-001.35 implemented: a subtree over 20,000 photos lists its sections near the viewport (BROWSE-005) |
 | 2026-12-08 | GRID-001.36 shipped (B3) |
+| 2026-12-15 | The breadcrumb's name shows whole at 1280 to 1920 px; the search field gives way, narrow parents hide (GRID-001.34, 0.12.0 acceptance) |

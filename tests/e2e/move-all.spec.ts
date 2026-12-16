@@ -24,7 +24,7 @@ test('moves every picture of the folder by Move all, the hidden rejects too, and
 	const flagged = await page.request.put(`${API}/flags`, { data: { flags: [{ fileId: rejected, flag: 'rejected', keepRaw: false }] }, headers: await apiHeaders(page) })
 	expect(flagged.status(), await flagged.text()).toBe(200)
 
-	await putSettings(page, { moveTemplate: '{name}.{ext}' })
+	await putSettings(page, { moveTemplate: '{name}.{ext}', writeFlagsToXmp: false })
 	try {
 		await cullFolder(page, folder)
 		const grid = page.getByRole('grid', { name: 'Photos' })
