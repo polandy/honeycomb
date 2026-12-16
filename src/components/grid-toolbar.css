@@ -285,7 +285,7 @@
 		flex-wrap: nowrap;
 	}
 
-	.grid-toolbar:not(.grid-toolbar--selecting) > .grid-toolbar__row > :not(.grid-toolbar__crumbs, .grid-toolbar__spacer, .grid-toolbar__count) {
+	.grid-toolbar:not(.grid-toolbar--selecting) > .grid-toolbar__row > :not(.grid-toolbar__crumbs, .search-field, .grid-toolbar__spacer, .grid-toolbar__count) {
 		flex-shrink: 0;
 	}
 
