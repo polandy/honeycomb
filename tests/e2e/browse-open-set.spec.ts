@@ -6,6 +6,8 @@ import { cullFolder, E2E_SETTINGS, putSettings, resetViewState } from './cull.ts
 import { createFolder, JPEG, upload } from './files.ts'
 
 const WIDTHS = [1280, 1440, 1920]
+// scrollWidth rounds up and clientWidth rounds down, so whole text can differ by one pixel.
+const SUBPIXEL = 1
 const NAVIGATION_TOGGLE = '.app-navigation-toggle'
 
 test.afterEach(async ({ page }) => {
@@ -41,13 +43,15 @@ for (const width of WIDTHS) {
 			await page.evaluate(() => document.fonts.ready)
 			const leaf = page.locator('.grid-toolbar__leaf')
 			await expect(leaf).toHaveText('2025 + subfolders')
-			expect(await leaf.evaluate((element) => element.clientWidth > 0 && element.scrollWidth <= element.clientWidth)).toBe(true)
+			const leafWidths = await leaf.evaluate((element) => ({ client: element.clientWidth, scroll: element.scrollWidth }))
+			expect(leafWidths.client).toBeGreaterThan(0)
+			expect(leafWidths.scroll - leafWidths.client, JSON.stringify(leafWidths)).toBeLessThanOrEqual(SUBPIXEL)
 			const set = page.locator('.grid-toolbar__set')
-			expect(await set.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true)
+			expect(await set.evaluate((element, slack) => element.scrollWidth - element.clientWidth <= slack, SUBPIXEL)).toBe(true)
 			// The parents show whole enough, or not at all, never as a clipped sliver.
 			const parents = page.locator('.grid-toolbar__parents')
 			if (await parents.isVisible()) {
-				expect(await parents.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true)
+				expect(await parents.evaluate((element, slack) => element.scrollWidth - element.clientWidth <= slack, SUBPIXEL)).toBe(true)
 			}
 		})
 	})
