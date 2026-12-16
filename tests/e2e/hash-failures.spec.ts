@@ -64,7 +64,7 @@ test('a file without a preview ends the Duplicates run at its total and is liste
 	expect(first).toMatchObject({ done: 2, total: 2, failed: 1, failedPaths: [`/${ROOT}/broken.jpg`] })
 
 	await page.goto(PAGE)
-	await page.getByRole('button', { name: 'Scan library' }).click()
+	await page.getByRole('button', { name: 'Scan again' }).click()
 	runHashing()
 	const second = (await (await page.request.get(`${API}/duplicates/run`, { headers })).json() as { run: DuplicateRun }).run
 	expect(second).toMatchObject({ done: 2, total: 2, failed: 1, failedPaths: [`/${ROOT}/broken.jpg`] })
