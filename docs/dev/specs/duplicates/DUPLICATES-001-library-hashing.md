@@ -34,7 +34,9 @@ grouping (DUPLICATES-002) compares stored values only.
   for the `content` phase, `visual` for `rendered` and `raw`) and the file's etag (ADR 0111). A file
   with a recorded failure of its current etag counts as due no more: no later run reads it again
   for that kind. A file whose etag changed, or whose failure row is gone, is tried again; a new
-  failure replaces the row, so a file keeps at most one row per kind.
+  failure replaces the row, so a file keeps at most one row per kind. Only a failure of the file
+  itself (`HashFailedException`) is recorded; any other error, such as a database error, records
+  nothing, and the next run tries the file again.
 - A job without a user and a root, or for a user that does not exist, logs a warning and does
   nothing.
 
