@@ -18,7 +18,7 @@ export interface BarPlan {
 export const ALWAYS_IN_BAR: readonly BarAction[] = ['flags', 'rating', 'delete']
 
 /** The copy action, which stays in the bar where the originals are protected (MOVE-006.26). */
-export const BAR_COPY: BarAction = 'copy'
+const BAR_COPY: BarAction = 'copy'
 
 /** The order in which actions move into More, the rarest first. */
 const OVERFLOW_ORDER: readonly BarAction[] = ['removeRaws', 'series', 'compare', BAR_COPY, 'move', 'download', 'tags', 'keepRaw', 'label']

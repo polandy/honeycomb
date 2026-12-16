@@ -8,7 +8,7 @@ export const COPY_WHAT = { WHOLE: 'whole', RAW: 'raw', JPEG: 'jpeg' } as const
 export type CopyWhat = (typeof COPY_WHAT)[keyof typeof COPY_WHAT]
 
 /** The role of a file in its photo, as the server's request names it. */
-export const COPY_KIND = { RAW: 'raw', RENDERED: 'rendered', SIDECAR: 'sidecar' } as const
+const COPY_KIND = { RAW: 'raw', RENDERED: 'rendered', SIDECAR: 'sidecar' } as const
 export type CopyKind = (typeof COPY_KIND)[keyof typeof COPY_KIND]
 
 /** What happens to a photo whose names are taken in the target. */

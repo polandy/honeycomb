@@ -14,7 +14,7 @@ import { logger } from '../shared/logger.ts'
 import { copiedText, copyCountText, copyDetail, copyReason, copyTitle, copyUndoneText } from './copy-text.ts'
 
 /** The seconds between two questions to the server about a running job. */
-export const COPY_POLL_SECONDS = 2
+const COPY_POLL_SECONDS = 2
 
 /** What the log says when following a copy job fails. */
 export const COPY_FOLLOW_FAILED = 'Could not follow the copy job'
@@ -23,7 +23,7 @@ export const COPY_FOLLOW_FAILED = 'Could not follow the copy job'
 export const COPY_RETRY_FAILED = 'Could not copy the failed photos again'
 
 /** Where the strip is: the run's phases, with the undo's. */
-export const COPY_PHASE = { RUNNING: 'running', STOPPING: 'stopping', DONE: 'done', PARTIAL: 'partial', STOPPED: 'stopped', FAILED: 'failed', UNDOING: 'undoing', UNDONE: 'undone' } as const
+const COPY_PHASE = { RUNNING: 'running', STOPPING: 'stopping', DONE: 'done', PARTIAL: 'partial', STOPPED: 'stopped', FAILED: 'failed', UNDOING: 'undoing', UNDONE: 'undone' } as const
 export type CopyPhase = Extract<RunState | 'undoing' | 'undone', (typeof COPY_PHASE)[keyof typeof COPY_PHASE]>
 
 /** The buttons the panel offers for a phase. */
@@ -60,7 +60,7 @@ const ENDS: ReadonlySet<string> = new Set([COPY_STATE.DONE, COPY_STATE.STOPPED, 
 const ACTIVE: ReadonlySet<string> = new Set([COPY_STATE.RUNNING, COPY_STATE.STOPPING, COPY_STATE.UNDOING])
 
 /** Whether the job state is an end. */
-export function copyEnded(job: CopyJob): boolean {
+function copyEnded(job: CopyJob): boolean {
 	return ENDS.has(job.state)
 }
 
