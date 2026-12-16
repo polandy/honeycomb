@@ -424,6 +424,20 @@ the failed ones in a new job.
   bar at the foot of the screen, over the grid; at every width, while the selection bar shows, the
   job bar stands above its row and covers none of its buttons
 
+## UI decisions
+
+- **Conflict names** follow the server's rule (*IMG_1 (2).JPG*, *IMG_1 (3).JPG*), so the preview
+  shows what the job writes.
+- **Badges** on the chosen folder are *Library*, *Outside the library* and *Read only*; *Shared* is
+  left out, because the folder listing carries no such field and the probe already refuses a folder
+  the user may not write to.
+- **Big or small:** fewer than 20 files keep the dialog busy and end in a toast; 20 files or more
+  show the job strip.
+- **Closing** a finished job is remembered per user in the browser, because the server has no
+  dismiss call; a reloaded page does not show it again.
+- **One job at a time:** *Copy…* waits while a job runs. It stays where the originals are
+  protected, as it leaves them alone, and the dialog sends no *Write decisions*.
+
 ## Out of scope
 
 - *Write decisions* in the dialog: the server takes it, the dialog sends it off.
