@@ -322,9 +322,11 @@ Delete from the loupe: DELETE-002.
 
 ### LOUPE-002.35 – A click on Reject before the photo painted waits for it
 
-- **Given** the loupe has just opened, or gone on, to a photo none of whose preview tiers has painted yet
+- **Given** the loupe has just opened, or gone on, to a photo none of whose preview tiers has
+  painted yet
 - **When** the user clicks or taps *Reject*
-- **Then** the click is kept, not dropped: once a tier has painted, the photo is rejected once; going on to another photo first drops it; `X` is still ignored until then (LOUPE-002.28)
+- **Then** the click is kept, not dropped: once a tier has painted, the photo is rejected once;
+  going on to another photo first drops it; `X` is still ignored until then (LOUPE-002.28)
 
 ## History
 
