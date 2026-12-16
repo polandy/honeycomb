@@ -121,6 +121,25 @@ describe('LoupeTitleRow: the source', () => {
 	})
 
 	// spec: LOUPE-001.41
+	it('opens and closes the sheet once per tap on the name, in a touch tap\'s event order, while the same path comes again in between', async () => {
+		const wrapper = mountRow(DEEP, true)
+		const name = wrapper.find('.loupe-title-row__name button')
+		const tap = async () => {
+			for (const event of ['pointerdown', 'touchstart', 'pointerup', 'touchend', 'mousedown', 'mouseup', 'click']) {
+				await name.trigger(event)
+			}
+		}
+
+		await tap()
+		expect(name.attributes('aria-expanded')).toBe('true')
+		await wrapper.setProps({ context: { segments: folderSegments(`/Photos/2026/Sommer/${LONG}/Auswahl`), state: 'open' } })
+		expect(wrapper.find('.loupe-context__sheet').exists()).toBe(true)
+		await tap()
+		expect(name.attributes('aria-expanded')).toBe('false')
+		expect(wrapper.find('.loupe-context__sheet').exists()).toBe(false)
+	})
+
+	// spec: LOUPE-001.41
 	it('keeps the name plain text without a source, also on a phone', () => {
 		const wide = mountRow(null)
 		expect(wide.find('.loupe-title-row__dot').exists()).toBe(false)

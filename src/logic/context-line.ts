@@ -77,6 +77,21 @@ export function contextSegments(levels: readonly ContextSegment[], filter: Conte
 	return filter === null ? path : [...path, filter]
 }
 
+/** Whether two lists name the same path: equal labels leading to equal levels, whatever the lists' identity. */
+export function sameSegments(a: readonly ContextSegment[], b: readonly ContextSegment[]): boolean {
+	return a.length === b.length && a.every((segment, index) => segment.label === b[index]!.label && sameTarget(segment.to, b[index]!.to))
+}
+
+/** Whether two targets lead to the same level; a target is a flat record of its kind and place. */
+function sameTarget(a: ContextTarget | null, b: ContextTarget | null): boolean {
+	if (a === null || b === null) {
+		return a === b
+	}
+	const fields = Object.entries(a)
+	const theirs = new Map<string, unknown>(Object.entries(b))
+	return fields.length === theirs.size && fields.every(([field, value]) => theirs.get(field) === value)
+}
+
 /** The name cut in the middle: the tail, its last 14 characters or the longer half, always shows. */
 export function cutMiddle(label: string): MiddleCut {
 	const characters = Array.from(label)

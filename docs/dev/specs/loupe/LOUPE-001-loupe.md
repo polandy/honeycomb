@@ -228,6 +228,7 @@ IMAGES-001.
 | 2026-12-12 | LOUPE-001.41 proposed (pending owner approval): a context line under the title row (`docs/dev/plans/loupe-context-concept.md`) |
 | 2026-12-13 | LOUPE-001.41 shipped: the owner approved option A; the context line under the title row, the state pill, the phone fold |
 | 2026-12-14 | LOUPE-001.41: the source moves into the title row (owner approved variant A of the compact header, 2026-12-13); .42 the header is one row of 44 px on touch, 42 px with a mouse; .43 nothing covers *Close* or the name |
+| 2026-12-16 | LOUPE-001.41: one tap on the name or the "…" toggles the sheet exactly once; the same path handed again keeps it open |
 | 2026-12-12 | LOUPE-001.40 shipped: the title row shows the position and "n rejected · n picked" (`docs/dev/plans/reject-first-concept.md`) |
 
 ### LOUPE-001.18 – One photo in view
@@ -471,6 +472,10 @@ IMAGES-001.
 - **And** at 520 px or less the row shows no path and no state: the name is a button that opens
   a sheet with every level, each tappable as above, and the state; nothing of the path needs a
   hover (design concept §5.4)
+- **And** one tap on the name or the "…" opens or closes the sheet exactly once, and the opener
+  reads its state as expanded or collapsed; the sheet closes by itself only when the photo's path
+  changes, by a label or a level it leads to, not when the loupe hands the same path again on an
+  unrelated update, which neither closes the sheet nor lets the "…" leave the row
 
 ### LOUPE-001.42 – The header is one row of the toolbar height
 
