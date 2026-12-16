@@ -420,7 +420,24 @@ jobs:
         run: npm ci
       - run: npm run build
       - run: scripts/package.sh
+      # A Docker Hub rate limit turned this job red; the cache holds the pinned image, shared with the e2e jobs.
+      - id: image-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/nextcloud-image
+          key: nextcloud-image-newest-${{ hashFiles('scripts/nextcloud-images.sh') }}
+      - id: image
+        run: |
+          tag=$(scripts/e2e-image.sh ~/nextcloud-image/image.tar)
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+      - if: steps.image-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/nextcloud-image
+          key: ${{ steps.image-cache.outputs.cache-primary-key }}
       - run: scripts/package-install.sh build/artifacts/*.tar.gz
+        env:
+          HONEYCOMB_E2E_IMAGE: ${{ steps.image.outputs.tag }}
 
   mutation-safety-php:
     name: Mutation floor, file-safety PHP code
