@@ -256,6 +256,9 @@ every device. Restore and the strip's states after the end live in the tab only.
   photos`, the files and space moved, the time left after 30 photos (*counting…* before), one row
   per folder with its count, and *Stop* and *Hide*; the strip is a button with `aria-expanded`, and
   its touch target is at least 44 px
+- The panel's title says the phase: *Moving to trash* while it runs, *Moved to trash* at a green or
+  stopped end, *Moved to trash, with problems* at a partial end, and *Not moved* at a failed end,
+  as the strip does, so a run that moved nothing never reads as moved
 
 ### DELETE-005.25 – Hide leaves the run under Background jobs
 
@@ -492,4 +495,5 @@ Replaced by the server run of ADR 0108: closing the tab no longer stops the run,
   file to the trash bin` for all photos with nothing in the log).
 - 2026-12-16: .52 added and .50 extended: a start without an answer is sent once more, and a start
   that never reached the server or was never sent says so (prod 0.13.0 on Safari showed `Could not
-  move the file to the trash bin` for 663 photos while the server never saw the start).
+  move the file to the trash bin` for 663 photos while the server never saw the start); .24: a
+  failed end titles its panel *Not moved*.

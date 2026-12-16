@@ -117,7 +117,7 @@ test('a start without an answer is sent once more and moves every rejected file 
 	}
 })
 
-// spec: DELETE-005.50, DELETE-005.52
+// spec: DELETE-005.24, DELETE-005.50, DELETE-005.52
 test('a start that never reaches the server names that for every folder and leaves every file in place', async ({ page }, testInfo) => {
 	await rejectedLibrary(page)
 	const lost = await loseStarts(page, 2)
@@ -128,7 +128,7 @@ test('a start that never reaches the server names that for every folder and leav
 	await expect(strip).toBeVisible()
 	expect(lost()).toBe(2)
 	await strip.click()
-	const panel = page.locator('.job-panel')
+	const panel = page.getByRole('dialog', { name: 'Not moved' })
 	await expect(panel.locator('.job-panel__cause')).toHaveText(FOLDERS.map(() => `${PAIRS_PER_FOLDER} photos: Could not reach the server, so the delete did not start. Nothing of them moved.`))
 	await expect(panel.locator('.job-panel__sub')).toContainText('0 files ·')
 	await page.screenshot({ path: testInfo.outputPath('job-panel-start-unreachable.png'), animations: 'disabled' })

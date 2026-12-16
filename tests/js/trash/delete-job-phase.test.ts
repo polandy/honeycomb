@@ -85,7 +85,7 @@ describe('the delete job texts', () => {
 	it.each([
 		['stopping', 'Stopping…'],
 		['partial', 'Moved to trash, with problems'],
-		['failed', 'Moved to trash, with problems'],
+		['failed', 'Not moved'],
 		['done', 'Moved to trash'],
 		['stopped', 'Moved to trash'],
 		['restoring', 'Restoring from the trash bin'],
