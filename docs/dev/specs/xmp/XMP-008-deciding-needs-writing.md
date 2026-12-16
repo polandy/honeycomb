@@ -189,7 +189,9 @@ Withdrawn by ADR 0040 (M8 PR 3); .12 and .14 replace it.
   sidecars; otherwise nothing is looked up or written, the write stays held and runs once the
   picture is left or idle as before, and when the page is gone its flag row, saved by
   XMP-008.20, lets the next visit write the sidecar: a picked or rejected picture without a
-  sidecar gets one on the visit, with the setting on (XMP-003.48)
+  sidecar gets one on the visit, with the setting on (XMP-003.48); that write of the next visit
+  starts at once and is not held for the idle time, so leaving again right away loses nothing and
+  the picture shows no *Not saved yet* ring for it
 
 ### XMP-008.22 – The cull shows whether everything is saved
 
@@ -262,3 +264,4 @@ Withdrawn by ADR 0040 (M8 PR 3); .12 and .14 replace it.
 | 2026-12-08 | #259: the save state keeps its icon alone in a grid toolbar narrower than 1280 px (.22) |
 | 2026-12-08 | A folder switch and the search write waiting sidecars, asking only on failure (XMP-008.24–.26, ADR 0092) |
 | 2026-12-08 | #276: the folder tree writes waiting sidecars on a switch and asks only on failure (.24, .26 implemented) |
+| 2026-12-16 | #462: the next visit writes the sidecar of a taken-over flag at once, not after the idle time (.21) |

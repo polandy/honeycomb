@@ -16,5 +16,7 @@ type Paths = ReadonlyMap<Picture<ListingEntry>, ReadonlySet<string>>
 export interface SidecarWrites {
 	readonly read: (pictures: readonly Picture<ListingEntry>[]) => Promise<{ decided: { picture: Picture<ListingEntry>, decision: Decision }[], tagged: { picture: Picture<ListingEntry>, tags: Tag[] }[], rows: ReadonlyMap<number, XmpCacheRow> }>
 	readonly write: (pictures: readonly Picture<ListingEntry>[], decisionOf: (picture: Picture<ListingEntry>) => Decision, fields: readonly DecisionField[], paths?: Paths, counts?: CountsOf) => Written
+	/** Like `write`, but starts at once: the next visit's write of a flag no step is still adding to (XMP-008.21). */
+	readonly writeNow?: SidecarWrites['write']
 	readonly writeTags: (pictures: readonly Picture<ListingEntry>[], change: TagChange, paths?: Paths, counts?: CountsOf) => Written
 }
