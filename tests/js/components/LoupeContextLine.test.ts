@@ -88,7 +88,7 @@ describe('LoupeContextLine', () => {
 	it('keeps the sheet open when the same path arrives again as a new list', async () => {
 		const wrapper = mountLine(PATH, null, true, true)
 
-		await wrapper.setProps({ segments: PATH.map(segment => ({ ...segment })) })
+		await wrapper.setProps({ segments: PATH.map((segment) => ({ ...segment })) })
 		expect(wrapper.emitted('update:sheetOpen')).toBeUndefined()
 	})
 

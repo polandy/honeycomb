@@ -83,7 +83,7 @@ onBeforeUnmount(() => stopObserving?.())
 
 /** Tells one path from another by its levels, as the parent builds a new list on any change of its inputs. */
 const SEGMENT_KEY_SEPARATOR = '\u0000'
-watch(() => props.segments.map(segment => segment.label).join(SEGMENT_KEY_SEPARATOR), () => {
+watch(() => props.segments.map((segment) => segment.label).join(SEGMENT_KEY_SEPARATOR), () => {
 	if (props.sheetOpen) {
 		emit('update:sheetOpen', false)
 	}
