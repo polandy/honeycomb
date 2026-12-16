@@ -75,7 +75,9 @@ start with `not-xmp`.
 
 **Rows.** A copy inside the library gets the decision row (flag and *Keep RAW*, DECISIONS-001) of
 its source file under its new file id, stamped by the user; its rating and colour label are in its
-copied sidecar. A copy outside the library writes nothing to honeycomb's tables.
+copied sidecar. Hash, quality and series rows are not copied: they are keyed by ETag or belong to
+the source's series, and the scans make them anew. A copy outside the library writes nothing to
+honeycomb's tables.
 
 **The job.** `{"id": 3, "state": "running", "reason": null, "target": "/Sorted", "what": "whole",
 "conflict": "suffix", "writeDecisions": false, "total": 120, "counts": {"pending": 80, "copied":
