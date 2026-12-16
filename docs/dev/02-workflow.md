@@ -105,6 +105,10 @@ during a task becomes an issue as above.
 - Tests are deterministic: no sleep, no timing waits, no wall clock (inject a clock), no
   network, no shared state between tests. Playwright waits on a visible state, never on a
   timeout. Never skip, ignore or retry a failing test; fix the cause.
+- A case that waits for server work (a delete-rejected run, a move of several requests) first
+  awaits the answer that ends it (`tests/e2e/run-ends.ts`), then asserts the end on the default
+  expect timeout; never a longer `timeout` or `test.slow()` for it. Seed many files in parallel
+  batches, so the setup fits the default budget.
 - The e2e Nextcloud prints into the Playwright output (`tests/e2e/nextcloud/apache/`): each
   honeycomb API request on arrival as `[request-start] <time> <id> <method> <path>` and at its end as
   `[request] <start> <ms> ms <status> <connection> <id> <method> <path>`, and any request of 1 s or

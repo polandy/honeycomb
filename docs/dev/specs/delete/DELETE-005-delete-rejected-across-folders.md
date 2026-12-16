@@ -391,6 +391,9 @@ Replaced by the server run of ADR 0108: closing the tab no longer stops the run,
 - The cursor counts every answer landed, so a picture sent again counts again; each picture
   answers once, with its latest answer, and one a later delete replaced (DELETE-005.27) answers
   only once it is answered again, under the id that delete gave it
+- A step does no work per file beyond the checks and the move itself: core's move into the trash
+  bin takes most of its time (35–39 ms a file on SQLite, measured 2026-12-16), the waits that keep
+  files of one name in different seconds (ADR 0037) the rest, so a step is not batched further
 
 ### DELETE-005.46 – The page takes up the run from any device
 

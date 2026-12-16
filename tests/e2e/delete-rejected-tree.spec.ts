@@ -4,6 +4,7 @@ import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
 import { putSettings, resetViewState } from './cull.ts'
 import { apiHeaders, createFolder, exists, JPEG, RAW, upload } from './files.ts'
+import { rejectsRunEnded } from './run-ends.ts'
 import { logIn, occ, trackRequests } from './server.ts'
 
 const API = '/index.php/apps/honeycomb/api/v1'
@@ -11,8 +12,7 @@ const ROOT = '/Library'
 /** Pairs per folder: RAW + JPEG + XMP sidecar each, in a tree two levels deep; the last folder holds a lone JPEG. */
 const PAIRS: Record<string, number> = { Trip: 0, 'Trip/Day 1': 6, 'Trip/Day 2/Morning': 6, 'Trip/Day 3': 6 }
 const SINGLE = 'Library/Top.jpg'
-// 55 uploads and the server's chunked run took 15 to 30 s on a loaded CI runner, so the test runs on the slow timeout.
-const RUN_DONE_TIMEOUT_MS = 60_000
+const UPLOADS_AT_ONCE = 10
 
 test.use({ storageState: { cookies: [], origins: [] } })
 
@@ -35,26 +35,24 @@ test.afterEach(async () => {
 
 // spec: DELETE-005.11, DELETE-005.44
 test('a delete of rejected RAW+JPEG pairs in nested folders moves every file to the trash bin', async ({ page }) => {
-	test.slow()
 	await createFolder(page, 'Library', user.username)
 	await createFolder(page, 'Library/Trip', user.username)
 	await createFolder(page, 'Library/Trip/Day 1', user.username)
 	await createFolder(page, 'Library/Trip/Day 2', user.username)
 	await createFolder(page, 'Library/Trip/Day 2/Morning', user.username)
 	await createFolder(page, 'Library/Trip/Day 3', user.username)
-	const ids: number[] = []
-	const paths: string[] = []
+	const files: [string, Buffer][] = [[SINGLE, JPEG]]
 	for (const [folder, pairs] of Object.entries(PAIRS)) {
 		for (let index = 1; index <= pairs; index++) {
 			const base = `Library/${folder}/IMG_${String(index).padStart(4, '0')}`
-			for (const [suffix, content] of [['.cr3', RAW], ['.jpg', JPEG], ['.cr3.xmp', Buffer.from('<x:xmpmeta xmlns:x="adobe:ns:meta/"/>')]] as const) {
-				ids.push(await upload(page, base + suffix, content, user.username))
-				paths.push(base + suffix)
-			}
+			files.push([`${base}.cr3`, RAW], [`${base}.jpg`, JPEG], [`${base}.cr3.xmp`, Buffer.from('<x:xmpmeta xmlns:x="adobe:ns:meta/"/>')])
 		}
 	}
-	ids.push(await upload(page, SINGLE, JPEG, user.username))
-	paths.push(SINGLE)
+	const paths = files.map(([path]) => path)
+	const ids: number[] = []
+	for (let start = 0; start < files.length; start += UPLOADS_AT_ONCE) {
+		ids.push(...await Promise.all(files.slice(start, start + UPLOADS_AT_ONCE).map(([path, content]) => upload(page, path, content, user.username))))
+	}
 	const rejected = ids.filter((_, index) => !paths[index]!.endsWith('.xmp'))
 	const saved = await page.request.put(`${API}/flags`, { data: { flags: rejected.map((fileId) => ({ fileId, flag: 'rejected', keepRaw: false })) }, headers: await apiHeaders(page) })
 	expect(saved.status()).toBe(200)
@@ -66,9 +64,11 @@ test('a delete of rejected RAW+JPEG pairs in nested folders moves every file to 
 	const dialog = page.getByRole('dialog', { name: 'Delete rejected photos' })
 	await dialog.getByRole('button', { name: 'Continue' }).click()
 	await dialog.getByRole('button', { name: 'Continue: delete 19' }).click()
+	const ended = rejectsRunEnded(page)
 	await dialog.getByRole('button', { name: 'Move 55 files to trash' }).click()
 
-	await expect(page.getByRole('button', { name: /^Moved 19 photos to trash\./ })).toBeVisible({ timeout: RUN_DONE_TIMEOUT_MS })
+	await ended
+	await expect(page.getByRole('button', { name: /^Moved 19 photos to trash\./ })).toBeVisible()
 	for (const path of paths) {
 		expect(await exists(page, path, user.username), path).toBe(false)
 	}
