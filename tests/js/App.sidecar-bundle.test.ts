@@ -8,7 +8,7 @@ import { enableAutoUnmount, flushPromises } from '@vue/test-utils'
 import { afterEach, describe, expect, it } from 'vitest'
 import PhotoGrid from '../../src/components/PhotoGrid.vue'
 import { serializeXmp } from '../../src/logic/xmp/serialize.ts'
-import { ENTRIES, mountApp, openCull, SET } from './app-cull.ts'
+import { ENTRIES, mountApp, openCull, SET, stored } from './app-cull.ts'
 import { DialogStub } from './components/stubs.ts'
 import { fakeScheduler } from './fake-scheduler.ts'
 import { listingEntry } from './logic/listing-entries.ts'
@@ -126,5 +126,28 @@ describe('App: sidecar writes bundled per picture', () => {
 		expect(saves).toEqual([])
 		expect(flagSaves).toHaveLength(1)
 		expect(unsaved(wrapper)).toBe('IMG_9')
+	})
+
+	// spec: XMP-008.21
+	it.each([['has none', [], '/Trip/A/IMG_9.JPG.xmp'], ['has one', ['/Trip/A/IMG_9.JPG.xmp'], 5]])('writes the sidecar of a flag saved on leave at once when the next visit shows a picture that %s', async (_case, sidecarPaths, expected) => {
+		const saves: SidecarSaveItem[][] = []
+		const scheduler = fakeScheduler()
+		const sidecars = {
+			lookupSidecars: async (fileIds: readonly number[]) => fileIds.map(() => ({ result: 'read' as const, bytes: BYTES, etag: 'e', size: BYTES.length, mtime: 1 })),
+			lookupXmpCache: async () => [],
+			saveXmpCache: async () => undefined,
+			lookupEmbeddedXmp: async (fileIds: readonly number[]) => fileIds.map(() => ({ result: 'none' as const })),
+			saveSidecars: async (items: readonly SidecarSaveItem[]) => {
+				saves.push([...items])
+				return items.map(() => ({ result: 'saved' as const, fileId: 50, etag: 's', size: 1, mtime: 2 }))
+			},
+			now: () => CANONICAL_TIME,
+		}
+		const { wrapper } = mountApp({ sidecars, schedule: scheduler.schedule }, [stored(4, 'rejected')], { NcDialog: DialogStub, PhotoLoupe: false })
+		await flushPromises()
+		await openCull(wrapper, SET, [...ENTRIES, ...sidecarPaths.map((path) => listingEntry(5, path, { etag: 'e' }))])
+
+		expect(saves.map((items) => items.map((item) => ('path' in item ? item.path : item.fileId)))).toEqual([[expected]])
+		expect(unsaved(wrapper)).toBeNull()
 	})
 })

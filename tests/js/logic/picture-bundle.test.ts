@@ -33,6 +33,21 @@ describe('pictureBundle', () => {
 		expect(await Promise.all(answers)).toEqual(['rate', 'flag'])
 	})
 
+	// spec: XMP-008.21
+	it('starts a write added now at once, after the waiting one, and holds nothing', async () => {
+		const { written, waiting, bundle, write } = bundled()
+
+		void write(['A'], 'rate')
+		const answer = bundle.addNow(['A'], async () => {
+			written.push('now')
+			return 'now'
+		})
+
+		expect(written).toEqual(['rate', 'now'])
+		expect(waiting).toEqual(['A', null])
+		expect(await answer).toBe('now')
+	})
+
 	// spec: XMP-003.26
 	it('writes after the idle time, which each further write starts again', () => {
 		const { scheduler, written, write } = bundled()
