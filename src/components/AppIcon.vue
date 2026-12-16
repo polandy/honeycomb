@@ -44,6 +44,7 @@ const PATHS = {
 	plus: 'M12 5v14M5 12h14',
 	open: 'M14 4h6v6M20 4l-9 9M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5',
 	move: 'M3 12h14M13 7l5 5-5 5M21 5v14',
+	copy: 'M9 9h11v11H9zM5 15V5h10',
 	select: 'M4 4h16v16H4zM8 12l3 3 5-6',
 	series: 'M3 7h11v11H3zM7 3h11v11',
 	shake: 'M2 12l3-5 3 10 3-10 3 10 3-10 3 5',

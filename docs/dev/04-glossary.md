@@ -100,6 +100,8 @@ Binding terms. Code, UI strings and docs use these words and no synonyms.
 | **selection** | The set of pictures marked in selection mode for a bulk action. |
 | **bulk action** | Rate, label, flag, move or delete applied to the whole selection at once. |
 | **move** | Moving whole pictures (all members and sidecars) into a target folder, renamed by the name template. The files leave the source folder. |
+| **copy** | Copying whole pictures, or only their JPEG or RAW files, into any folder of the user's Nextcloud, as a server job (MOVE-006). The files stay where they are. The UI calls the action *Copy…*. Not: *duplicate*, *export*. |
+| **outside the library** | A folder that is neither a library root nor below one. A copy there is not shown in honeycomb; with no root set every folder is inside. |
 | **target folder** | The Nextcloud folder pictures are moved into. |
 | **favourite target** | A target folder the user starred; offered first in the move dialog. |
 | **recent target** | One of the last 5 target folders, offered after the favourite targets. |

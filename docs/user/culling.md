@@ -67,8 +67,8 @@ touch screen, tap the ⓘ button at the end of the name bar instead; tap it agai
 scroll or press `Esc` to close it. A long-press on the tile still selects it.
 
 To decide many photos at once, press **Select** (or long-press a tile), select photos and use the
-action bar: flag, rating, colour label, *Keep RAW*, **Tags**, **Series…**, **Download**,
-**Move…** and **Delete**. The bar is one row; on a narrow screen the buttons lose their text, then
+action bar: flag, rating, colour label, *Keep RAW*, **Tags**, **Series…**, **Download**, **Move…**,
+**Copy…** and **Delete**. The bar is one row; on a narrow screen the buttons lose their text, then
 the stars fold into one rating button, and the rarer actions move into **More**. The selection row
 above the grid shows the count (its menu has **Select all (filtered)** and **None**), **Filters**
 and **Done**, which leaves the selection.
@@ -262,6 +262,28 @@ it says *A move was interrupted: n moved, m failed, k not started*. **Show repor
 that did not move, by name while they are still in the open folders, else as *file no longer
 listed*; **Dismiss** hides the message. Nothing continues the move: reload the folder and move the
 rest again. The message is gone after a day.
+
+### Copy the photos to any folder
+
+**Copy…** in the action bar (or `C`) puts the selected photos, else the focused one, into any folder
+of your Nextcloud files, also outside your library. The originals stay where they are. The dialog
+has two steps. **Destination:** your recent and favourite folders from *Move…* stand above the tree
+as buttons with keys `1`–`9`; the tree shows the folders of your *Library* or *All files*, *New
+folder* creates one, and the folder you choose says *Library* or *Outside the library*; honeycomb
+does not show copies outside the library, so open the folder in *Files*. A folder you may not create
+files in says *Read only* and cannot be copied to. **What to copy:** *Whole photos*, *RAW only* or
+*JPEG only*, with the number of files and their size, the photos that have no file of your choice,
+and, when the folder holds a name already, *Add suffix* (`IMG_0412 (2).JPG`), *Skip* or *Replace*
+(the old file goes to the trash bin). Press *Copy N files*.
+
+Nextcloud does the copying on the server, so you may close or reload the page; a photo is copied
+whole or not at all. Fewer than 20 files finish while the dialog waits and a message follows; more
+show a bar at the foot of the screen with the count (tap it for **Stop** and **Hide**). A message or
+the panel at the end offers **Open folder** (in *Files*) and **Undo**, which moves the copies to the
+trash bin. Photos that failed are listed with the reason; **Try again** copies only those. When you
+open honeycomb again the running or finished copy is still there until you press **Close**. Only one
+copy runs at a time. If your administrator protects the originals, **Copy…** stays, because it
+leaves them alone.
 
 When an admin has turned moving off
 ([protect the originals](admin/apps-and-commands.md#protect-the-originals)), honeycomb shows none

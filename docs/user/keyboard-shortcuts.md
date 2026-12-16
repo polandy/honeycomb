@@ -151,6 +151,7 @@ where you zoom with `Z`, page through the series with `←` `→` and decide. *B
 | `Delete` | Show the delete summary for the selection, else the focused photo; in the loupe, for the photo shown. |
 | `Ctrl+Backspace` | Review the rejected photos before deleting them; closes the loupe first. The ⋯ menu has it too, as *Review rejects*. |
 | `M` | Move the selection, else the focused photo, to another folder; in the loupe, the photo shown. In that dialog, `1`–`9` choose a favourite or recent folder and `Enter` moves. |
+| `C` | Copy the selection, else the focused photo, to any folder of your files; in the loupe, the photo shown. In that dialog, `1`–`9` choose a favourite or recent folder and `Enter` goes on. |
 | `D` | Download the selection, else the focused photo; in the loupe, the photo shown. One photo arrives as itself, several as one ZIP. |
 | `Ctrl+/` | Show the shortcut help. `?` does the same. |
 

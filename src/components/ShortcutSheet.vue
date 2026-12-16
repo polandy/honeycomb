@@ -78,6 +78,7 @@ const LABELS: Readonly<Record<string, string>> = {
 	delete: t('honeycomb', 'Delete summary for the selection or focused tile'),
 	'review-rejects': t('honeycomb', 'Review rejects'),
 	move: t('honeycomb', 'Move dialog for the selection or focused tile'),
+	copy: t('honeycomb', 'Copy dialog for the selection or focused tile: copy to any folder of your files'),
 	download: t('honeycomb', 'Download the photo, the selection or the focused tile'),
 	shortcuts: t('honeycomb', 'This sheet'),
 	'vi-sideways': t('honeycomb', 'Previous photo, next photo'),

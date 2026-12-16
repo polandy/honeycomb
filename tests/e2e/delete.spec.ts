@@ -7,6 +7,7 @@ import { randomUUID } from 'node:crypto'
 import { ADMIN } from './admin.ts'
 import { cullFolder, E2E_SETTINGS, putSettings } from './cull.ts'
 import { apiHeaders, createFolder, etagOf, JPEG, pickLabel, RAW, trashEntry, upload } from './files.ts'
+import { rateSelection } from './selection-bar.ts'
 import { IPAD_PORTRAIT, WEBKIT } from './webkit.ts'
 
 // These describe honeycomb with the flags kept out of the sidecars (ADR 0040).
@@ -264,7 +265,7 @@ async function rateBoth(page: Page): Promise<{ folder: string, saved: Promise<un
 		await grid.getByRole('gridcell', { name }).click()
 	}
 	const saved = page.waitForResponse((response) => response.url().endsWith('/api/v1/sidecars') && response.request().method() === 'PUT')
-	await page.getByRole('button', { name: 'Rate 3 stars' }).click()
+	await rateSelection(page, 3)
 	return { folder, saved }
 }
 

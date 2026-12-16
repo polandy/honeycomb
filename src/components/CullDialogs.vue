@@ -4,6 +4,7 @@
 -->
 <script setup lang="ts">
 import type { Folder } from '../api/index.ts'
+import type { CopyFlow } from '../copy/copy-flow.ts'
 import type { FolderSet } from '../logic/folder-set.ts'
 import type { ImageUrlFor } from '../logic/image-tiers.ts'
 import type { MoveFlow } from '../move/move-flow.ts'
@@ -11,6 +12,7 @@ import type { SidecarFlow } from '../sidecars/sidecar-flow.ts'
 import type { DeleteFlow } from '../trash/delete-flow.ts'
 
 import { computed } from 'vue'
+import CopyDialogs from './CopyDialogs.vue'
 import DeleteDialogs from './DeleteDialogs.vue'
 import MoveDialogs from './MoveDialogs.vue'
 import SidecarDialogs from './SidecarDialogs.vue'
@@ -19,6 +21,9 @@ import { pictureState } from '../logic/xmp-cache.ts'
 const props = withDefaults(defineProps<{
 	deleting: DeleteFlow
 	moving: MoveFlow
+	copying: CopyFlow
+	/** The library roots, which the copy dialog's scope *Library* lists. */
+	roots: readonly string[]
 	sidecars: SidecarFlow
 	folderSet: FolderSet
 	/** How many folders the cull shows. */
@@ -67,6 +72,11 @@ const ratingOnlyRejects = computed(() => (deleting.dialog.value?.kind === 'summa
 		:folderSet="props.folderSet"
 		:container="props.container"
 		:held="props.held" />
+	<CopyDialogs
+		:flow="props.copying"
+		:roots="props.roots"
+		:listFolders="props.listFolders"
+		:container="props.container" />
 	<MoveDialogs
 		:flow="props.moving"
 		:folderSet="props.folderSet"

@@ -34,13 +34,14 @@ const props = defineProps<{
 	/** Whether the decisions are greyed (read only, GRID-003.16). */
 	decisionsOff: boolean
 	moveBlocked: string | null
+	copyBlocked: string | null
 	deleteBlocked: string | null
 	rawRemovable: number
 	downloadBusy: boolean
 	seriesOffer: SeriesOffer<Picture<ListingEntry>>
 }>()
 
-const emit = defineEmits<{ label: [label: ColourLabel | null], keepRaw: [], tag: [], download: [], move: [], removeRaws: [], series: [edit: SelectionEdit], compare: [] }>()
+const emit = defineEmits<{ label: [label: ColourLabel | null], keepRaw: [], tag: [], download: [], move: [], copy: [], removeRaws: [], series: [edit: SelectionEdit], compare: [] }>()
 
 const ICONS: { readonly [E in SelectionEdit]: IconName } = { new: 'plus', add: 'merge', merge: 'merge', remove: 'minus', done: 'check' }
 const has = (action: BarAction) => props.overflow.includes(action)
@@ -102,6 +103,14 @@ const entries = computed(() => menuEntries(props.seriesOffer).map((entry) => ({ 
 			:description="props.moveBlocked ?? ''"
 			@click="emit('move')">
 			{{ t('honeycomb', 'Move…') }}
+		</NcActionButton>
+		<NcActionButton
+			v-if="has('copy')"
+			closeAfterClick
+			:disabled="none || props.copyBlocked !== null"
+			:description="props.copyBlocked ?? ''"
+			@click="emit('copy')">
+			{{ t('honeycomb', 'Copy…') }}
 		</NcActionButton>
 		<NcActionButton
 			v-if="has('compare')"

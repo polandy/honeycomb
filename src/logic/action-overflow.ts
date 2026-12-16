@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 /** An action of the selection bar, in the order of its frequency (GRID-003.22). */
-export type BarAction = 'flags' | 'rating' | 'label' | 'keepRaw' | 'tags' | 'download' | 'move' | 'delete' | 'series' | 'compare' | 'removeRaws'
+export type BarAction = 'flags' | 'rating' | 'label' | 'keepRaw' | 'tags' | 'download' | 'move' | 'copy' | 'delete' | 'series' | 'compare' | 'removeRaws'
 
 /** What the bar shows at one width. */
 export interface BarPlan {
@@ -17,8 +17,11 @@ export interface BarPlan {
 /** The actions that stay in the bar with one tap at every width. */
 export const ALWAYS_IN_BAR: readonly BarAction[] = ['flags', 'rating', 'delete']
 
+/** The copy action, which stays in the bar where the originals are protected (MOVE-006.26). */
+const BAR_COPY: BarAction = 'copy'
+
 /** The order in which actions move into More, the rarest first. */
-const OVERFLOW_ORDER: readonly BarAction[] = ['removeRaws', 'series', 'compare', 'move', 'download', 'tags', 'keepRaw', 'label']
+const OVERFLOW_ORDER: readonly BarAction[] = ['removeRaws', 'series', 'compare', BAR_COPY, 'move', 'download', 'tags', 'keepRaw', 'label']
 
 const GAP = 8
 const CHAR_PX = 7
@@ -35,7 +38,7 @@ export const COARSE_POINTER = '(pointer: coarse)'
 /** How many buttons each action is: the flags are three, the stars six. */
 const COUNT: Partial<Record<BarAction, number>> = { flags: 3, rating: 6 }
 /** What the visible text of each action holds, in characters. */
-const TEXT_CHARS: Partial<Record<BarAction, number>> = { flags: 14, label: 5, keepRaw: 8, tags: 4, download: 8, move: 5, delete: 7, series: 9, compare: 7, removeRaws: 12 }
+const TEXT_CHARS: Partial<Record<BarAction, number>> = { flags: 14, label: 5, keepRaw: 8, tags: 4, download: 8, move: 5, copy: 5, delete: 7, series: 9, compare: 7, removeRaws: 12 }
 /** The actions that fold into one button. */
 const FOLDABLE: ReadonlySet<BarAction> = new Set<BarAction>(['rating'])
 
@@ -46,7 +49,7 @@ export function targetFor(coarse: boolean): number {
 
 /** The actions the bar offers, without the file actions where an admin protects the originals (ADR 0079). */
 export function barActions(originalsProtected: boolean): BarAction[] {
-	const file: BarAction[] = originalsProtected ? [] : ['move', 'delete']
+	const file: BarAction[] = originalsProtected ? [BAR_COPY] : ['move', BAR_COPY, 'delete']
 	return ['flags', 'rating', 'label', 'keepRaw', 'tags', 'download', ...file, 'series', 'compare', ...(originalsProtected ? [] : ['removeRaws' as const])]
 }
 

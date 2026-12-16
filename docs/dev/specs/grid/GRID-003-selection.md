@@ -28,7 +28,7 @@ touch as well as with a mouse or keyboard.
   selected picture shares the value. It is disabled while nothing is selected. *Keep RAW* acts on
   pairs only and is disabled, with a reason, without one.
 - The action bar is always one row (GRID-003.22): *Pick*, *Unflag*, *Reject*, rating, colour
-  label, *Keep RAW*, *Tags*, *Download*, *Move…*, *Delete…*, *Series…*, *Compare* and *Remove
+  label, *Keep RAW*, *Tags*, *Download*, *Move…*, *Copy…*, *Delete…*, *Series…*, *Compare* and *Remove
   RAWs…*, by how often they are used. What does not fit moves into a *More* menu, the least used
   first.
 - On a selection with read-only pictures (XMP-008) every control stays enabled; the step changes

@@ -25,6 +25,8 @@ The words honeycomb uses, in brief: the ones a cull needs.
 | **grid** | The thumbnail view of a folder set. |
 | **loupe** | The full-screen view of one photo, with swipe, zoom and the decision buttons. |
 | **folder set** | The folders one cull covers: the ticked ones and, if you include them, their subfolders. |
+| **copy** | **Copy…** puts photos, whole or only their JPEG or RAW files, into any folder of your files; the originals stay. Nextcloud does the copying, so you may close the page. |
+| **outside the library** | A folder that is not one of your library roots or below one. honeycomb does not list photos you copy there; open the folder in *Files*. |
 | **library root** | A folder of your own files that *Folders* lists and counts; together they are the *Library*. |
 | **done** | A folder you marked as gone through; new photos leave it done and show as *n new*. |
 | **undecided** | A photo with no flag, not in a series you marked done and not in a folder you marked done; a photo added to a done folder later is undecided. |

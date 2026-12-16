@@ -24,6 +24,7 @@ on the loupe's picture, the grid's focused picture, or the selection in selectio
 | `6`–`9` | red, yellow, green, blue label |
 | `R` | Keep RAW |
 | `T` | tag entry (TAGS-003) |
+| `C` | *Copy…* the loupe's photo, the selection or the focused tile (MOVE-006.26) |
 | `Shift` + a decision key but `P`, or `Caps Lock` on | decide and go to the next picture |
 | `Shift+P` | *Pick this, reject the rest* of the picture's series (KEYS-001.13) |
 | `Ctrl+Z`, `Ctrl+Shift+Z` | undo, redo |
@@ -224,3 +225,4 @@ What each decision does to the loupe: LOUPE-002. Delete keys: DELETE-002. Select
 | 2026-12-09 | One press is one decision, whatever its length (KEYS-001.19, APP-002.10, honeycomb-317) |
 | 2026-12-12 | Reject-first: `Space` is *Next* and `Shift+Space` goes back in the loupe; fit and 100 % stay on `Z` (KEYS-001.20; owner 2026-12-12) |
 | 2026-12-12 | `,` `.` rotate the shown photo left and right (LOUPE-004, honeycomb-353) |
+| 2026-12-16 | `C` opens *Copy…* on the loupe's photo, the selection or the focused tile (MOVE-006.26) |

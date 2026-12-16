@@ -21,6 +21,7 @@ import TrashFileList from './TrashFileList.vue'
 import { createFolder as apiCreateFolder, listFolders as apiListFolders } from '../api/index.ts'
 import { imageUrl as apiImageUrl } from '../api/listing.ts'
 import { moveFailureReason } from '../move/move-text.ts'
+import { keyOrigin } from '../shared/dialog-keys.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 import { formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
 import { unkeptReason } from '../trash/trash-text.ts'
@@ -92,9 +93,7 @@ function onConfirm() {
 
 /** `1`–`9` choose a recent folder and `Enter` goes on while the dialog has the focus; a field or button keeps its own keys (MOVE-005.4). */
 function onKey(event: KeyboardEvent) {
-	const element = event.target instanceof HTMLElement ? event.target : null
-	const typing = element !== null && element.closest('input, textarea, select, [contenteditable]') !== null
-	const pressing = element !== null && element.closest('button, a, summary') !== null
+	const { typing, pressing } = keyOrigin(event)
 	if (flow.busy.value || event.defaultPrevented || typing || event.ctrlKey || event.metaKey || event.altKey) {
 		return
 	}

@@ -13,3 +13,13 @@ export async function pressBarAction(page: Page, name: string, how: 'tap' | 'cli
 	await bar.getByRole('button', { name: 'More', exact: true })[how]()
 	await page.getByRole('menuitem', { name, exact: true })[how]()
 }
+
+/** Rates the selection with the bar's stars, or through its one rating button where the row folded them (GRID-003.22). */
+export async function rateSelection(page: Page, stars: number): Promise<void> {
+	const bar = page.locator('.selection-bar')
+	const star = page.getByRole('button', { name: stars === 1 ? 'Rate 1 star' : `Rate ${stars} stars`, exact: true })
+	if (!await star.isVisible()) {
+		await bar.getByRole('button', { name: /^Rating/ }).click()
+	}
+	await star.click()
+}

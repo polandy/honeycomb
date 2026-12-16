@@ -416,6 +416,7 @@ touch and keyboard cannot reach: what hover shows, focus and a tap show too.
 |---|---|
 | Changes a decision or metadata (flag, rating, label, tag, series, *Mark done*) | Runs at once; the toast says what happened and offers *Undo*; `Ctrl+Z` undoes it (last 50 steps). **No dialog.** |
 | Moves files inside the library | A dialog with a confirm step that names the count and the target; afterwards the toast offers *Undo*. |
+| Copies files to any folder of the user's files | *Copy…*: a two-step dialog (*Destination*, *What to copy*) whose confirm names the count ("Copy 12 files"); the originals stay, so no confirm warning but *Replace*. A server job: under 20 files the confirm button is busy and a toast follows, from 20 files the job strip and panel with *Stop*, *Hide*; the toast and panel offer *Open folder* and *Undo* (MOVE-006). |
 | Moves files to the trash bin | `ConfirmDialog` after a review; the confirm is red and names the count ("Move 12 files to trash"); afterwards *Restore*. |
 | Cannot be taken back (delete or replace permanently) | A warning that names the files, focus on *Cancel*, a red confirm that says "permanently" (ADR 0036, 0048). Never in the background. |
 | Leaves unsaved work or a running job | A dialog that names what is lost. |

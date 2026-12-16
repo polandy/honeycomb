@@ -8,6 +8,7 @@ paths:
   - "src/shared/**"
   - "src/browse/**"
   - "src/components/**"
+  - "src/copy/**"
   - "src/api/**"
   - "src/app/**"
   - "lib/Controller/**"
@@ -44,9 +45,15 @@ Unflagged and Rejected filters (specs GRID-001, LISTING-003).
 - The selection row and bar (GRID-003.20, .22): selection mode puts the selection row (count menu
   with *Select all (filtered)* and *None*, *Filters*, *Done*) in the view row's slot at every width,
   so the grid does not move; the action bar is one row (*Pick*, *Unflag*, *Reject*, rating, label,
-  *Keep RAW*, *Tags*, *Download*, *Move…*, *Delete…*, *Series…*, *Compare*, *Remove RAWs…*): labels
-  drop, then the stars fold into one rating button, then the rarest actions go into *More*: not
-  part of the journey, covered by `tests/e2e/selection-layout.spec.ts`
+  *Keep RAW*, *Tags*, *Download*, *Move…*, *Copy…*, *Delete…*,
+  *Series…*, *Compare*, *Remove RAWs…*): labels drop, then the stars fold into one rating button,
+  then the rarest actions go into *More*: not part of the journey, covered by `tests/e2e/selection-layout.spec.ts`
+- *Copy…* in the selection bar (after *Move…*, in *More* when the row is short, key `C`; a two-step
+  dialog *Destination* / *What to copy*; under 20 files a busy button and a toast, from 20 files
+  the copy job strip and panel with counts, *Stop* and *Hide*; ends done, partial, stopped or
+  failed with *Open folder*, *Undo*, the per-photo report and *Try again*; a reloaded page finds
+  the job; the strip stands above the selection bar; MOVE-006.26–.36): not part of the journey,
+  covered by `tests/e2e/copy.spec.ts` and `tests/e2e/copy-layout.spec.ts`
 - Download of the selection (selection bar, loupe *More* menu, `D`; one file as
   itself, several as one ZIP; DOWNLOAD-001): not part of the journey, covered by
   `tests/e2e/download.spec.ts`

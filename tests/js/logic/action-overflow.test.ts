@@ -3,9 +3,9 @@
 import type { BarAction } from '../../../src/logic/action-overflow.ts'
 
 import { describe, expect, it } from 'vitest'
-import { ALWAYS_IN_BAR, planActionBar } from '../../../src/logic/action-overflow.ts'
+import { ALWAYS_IN_BAR, barActions, planActionBar } from '../../../src/logic/action-overflow.ts'
 
-const ALL: readonly BarAction[] = ['flags', 'rating', 'label', 'keepRaw', 'tags', 'download', 'move', 'delete', 'series', 'compare', 'removeRaws']
+const ALL: readonly BarAction[] = ['flags', 'rating', 'label', 'keepRaw', 'tags', 'download', 'move', 'copy', 'delete', 'series', 'compare', 'removeRaws']
 const plan = (available: number, present: readonly BarAction[] = ALL, target = 44) => planActionBar({ available, present, target })
 
 describe('planActionBar', () => {
@@ -35,11 +35,26 @@ describe('planActionBar', () => {
 				expect(overflow).not.toContain(kept)
 			}
 		}
-		const order = ['removeRaws', 'series', 'compare', 'move', 'download', 'tags', 'keepRaw', 'label']
+		const order = ['removeRaws', 'series', 'compare', 'copy', 'move', 'download', 'tags', 'keepRaw', 'label']
 		for (const overflow of sizes) {
 			expect(overflow).toEqual(order.slice(0, overflow.length))
 		}
 		expect(sizes.at(-1)).toEqual(order)
+	})
+	// spec: MOVE-006.26
+	it('keeps Copy in the plan where the originals are protected, as it leaves them as they are', () => {
+		expect(barActions(true)).toContain('copy')
+		expect(barActions(true)).not.toContain('move')
+		expect(barActions(false).indexOf('copy')).toBe(barActions(false).indexOf('move') + 1)
+	})
+	// spec: MOVE-006.26
+	it('moves Copy into More right before Move', () => {
+		const widths = [...Array(1400).keys()].map((index) => plan(1400 - index).overflow)
+		const withCopy = widths.find((overflow) => overflow.includes('copy'))!
+
+		expect(withCopy.at(-1)).toBe('copy')
+		expect(withCopy).not.toContain('move')
+		expect(widths.find((overflow) => overflow.includes('move'))).toContain('copy')
 	})
 	// spec: GRID-003.22
 	it('needs less width with a mouse than with a finger', () => {
