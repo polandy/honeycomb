@@ -127,6 +127,7 @@ describe('sameSegments', () => {
 		expect(sameSegments([{ label: 'A', to: { kind: 'grid' } }], [{ label: 'A', to: null }])).toBe(false)
 		expect(sameSegments([{ label: 'A', to: null }], [{ label: 'A', to: { kind: 'grid' } }])).toBe(false)
 		expect(sameSegments([{ label: 'A', to: { kind: 'grid' } }], [{ label: 'A', to: { kind: 'library' } }])).toBe(false)
+		expect(sameSegments([{ label: 'A', to: { kind: 'folder', path: '/A' } }], [{ label: 'A', to: { kind: 'grid' } }])).toBe(false)
 		expect(sameSegments([{ label: '2014', to: { kind: 'year', year: 2014 } }], [{ label: '2014', to: { kind: 'year', year: 2015 } }])).toBe(false)
 	})
 })
