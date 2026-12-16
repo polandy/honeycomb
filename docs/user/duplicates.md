@@ -21,7 +21,8 @@ Without a library root in the settings there is nothing to scan.
 
 ## The groups
 
-While the groups load the page reads "Loading groups…". The scan button reads **Scan again** once a scan has hashed photos, also when it found no copies.
+While the groups load the page reads "Loading groups…". The scan button reads **Scan again**
+once a scan has hashed photos, also when it found no copies.
 
 Each row is one group of copies: a thumbnail, **Exact copy** (the same bytes) or **Same image**
 (the same picture in another file), the number of copies, how much the other copies would free, and
