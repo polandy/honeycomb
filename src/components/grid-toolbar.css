@@ -62,8 +62,7 @@
 
 .grid-toolbar__crumbs {
 	display: flex;
-	/* It takes free room before the search field does (GRID-001.34). */
-	flex: 100 1 340px;
+	flex: 1 1 160px;
 	align-items: center;
 	gap: var(--default-grid-baseline);
 	min-width: 0;
@@ -287,6 +286,12 @@
 
 	.grid-toolbar:not(.grid-toolbar--selecting) > .grid-toolbar__row > :not(.grid-toolbar__crumbs, .search-field, .grid-toolbar__spacer, .grid-toolbar__count) {
 		flex-shrink: 0;
+	}
+
+	.grid-toolbar:not(.grid-toolbar--selecting) > .grid-toolbar__row > .grid-toolbar__crumbs {
+		/* It takes free room before the search field does (GRID-001.34). */
+		flex: 100 1 340px;
+		overflow: hidden;
 	}
 
 	.grid-toolbar__crumbs {
