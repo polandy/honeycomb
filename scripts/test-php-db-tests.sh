@@ -23,6 +23,9 @@ cat >"$work/bin/docker" <<'STUB'
 #!/bin/sh
 printf '%s|' "$@" >>"$DOCKER_LOG" && echo >>"$DOCKER_LOG"
 [ "$1" = inspect ] && echo healthy
+# A cached image is present only when the test says so.
+[ "$1" = image ] && [ "$2" = inspect ] && [ "$3" = "${DOCKER_CACHED_TAG:-none}" ] && exit 0
+[ "$1" = image ] && [ "$2" = inspect ] && exit 1
 [ "$1" = run ] && [ -n "${DOCKER_FAIL_RUN:-}" ] && exit 3
 exit 0
 STUB
@@ -97,5 +100,12 @@ env HONEYCOMB_DB_GROUP=scale PATH="$work/bin:$PATH" DOCKER_LOG="$work/docker.log
   HONEYCOMB_DB_NEXTCLOUD=newest scripts/php-db-tests.sh >/dev/null 2>&1
 check group-one-run 1 "$(runs)"
 check group-only 1 "$(arg "|PHPUNIT_ARGS=--group scale|" "$(line_for "$NEWEST_NEXTCLOUD_IMAGE")")"
+
+# An image CI loaded from its cache is used instead of the registry image.
+cached=$(e2e_cached_image_tag newest)
+: >"$work/docker.log"
+env HONEYCOMB_DB_GROUP=scale DOCKER_CACHED_TAG="$cached" PATH="$work/bin:$PATH" DOCKER_LOG="$work/docker.log" HONEYCOMB_E2E_OWNER="7@test-host" \
+  HONEYCOMB_DB_NEXTCLOUD=newest scripts/php-db-tests.sh >/dev/null 2>&1
+check cached-image-used 1 "$(arg "|PHPUNIT_ARGS=--group scale|" "$(line_for "$cached")")"
 
 exit $failed
