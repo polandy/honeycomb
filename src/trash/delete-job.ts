@@ -5,6 +5,7 @@ import type { RejectsRunApi } from '../api/rejects-run.ts'
 import type { RestoreResponseFile } from '../api/rejects.ts'
 import type { DeleteQueue, QueuedPicture, QueueEnd, QueueProgress, ServerRun } from '../logic/delete-queue.ts'
 import type { SendProgress } from '../logic/request-chunks.ts'
+import type { TrashFailure } from '../logic/trash-report.ts'
 import type { Job, JobRow } from '../shared/jobs.ts'
 import type { UnkeptName } from './delete-job-panel.ts'
 import type { DeleteJobAction } from './delete-job-phase.ts'
@@ -21,6 +22,7 @@ import { deletePanel } from './delete-job-panel.ts'
 import { jobStatus, phaseActions, phaseTone } from './delete-job-phase.ts'
 import { endAnnouncement, progressAnnouncement, restoredAnnouncement, restoreFailedText, restoreLabelText, startAnnouncement, stripLines, timeLeftText, unreachableNote } from './delete-job-text.ts'
 import { restoreReason } from './rejects-text.ts'
+import { sendAgainIfUnanswered, startFailure } from './start-failure.ts'
 import { unkeptReason } from './trash-text.ts'
 
 /** The photos answered before the time left is told (DELETE-005.24). */
@@ -234,10 +236,10 @@ export function useDeleteJob(hooks: DeleteJobHooks) {
 		}
 		let run: ServerRun | null
 		try {
-			run = await hooks.run.start(pictures)
+			run = await sendAgainIfUnanswered(() => hooks.run.start(pictures), (error) => logger.warn('The start of the delete run got no answer; sending it again', { error }))
 		} catch (error) {
 			logger.error('Could not start the delete run', { error })
-			refused(pictures, fresh, hooks.protectedError(error))
+			refused(pictures, fresh, hooks.protectedError(error), startFailure(error))
 			return
 		}
 		if (run === null) {
@@ -255,13 +257,13 @@ export function useDeleteJob(hooks: DeleteJobHooks) {
 		}
 	}
 
-	/** Shows a start the server refused as a failed run of the confirmed pictures; a run already shown only names the problem. */
-	function refused(pictures: readonly QueuedPicture[], fresh: boolean, protectedEnd: boolean) {
+	/** Shows a start that failed as a failed run of the confirmed pictures, each for `reason`; a run already shown only names the problem. */
+	function refused(pictures: readonly QueuedPicture[], fresh: boolean, protectedEnd: boolean, reason: TrashFailure) {
 		if (!fresh) {
 			problems.value = [unreachableNote()]
 			return
 		}
-		queue.value = endRest(queueOfRun(localRun(pictures, 'failed')), TRASH_STOPS.notAccepted)
+		queue.value = endRest(queueOfRun(localRun(pictures, 'failed')), reason)
 		outcome.value = { end: QUEUE_END.failed, protectedEnd }
 		hidden.value = false
 		hooks.announce(endAnnouncement(QUEUE_END.failed, progress.value, facts.value))

@@ -105,8 +105,9 @@ export function panelTitle(phase: DeletePhase): string {
 		case 'stopping':
 			return t('honeycomb', 'Stopping…')
 		case 'partial':
-		case 'failed':
 			return t('honeycomb', 'Moved to trash, with problems')
+		case 'failed':
+			return t('honeycomb', 'Not moved')
 		case 'done':
 		case 'stopped':
 			return t('honeycomb', 'Moved to trash')

@@ -307,6 +307,8 @@ describe('failureReason', () => {
 		noAnswer: noAnswerText(),
 		notSent: 'Not sent: an earlier request failed',
 		notAccepted: 'The server did not take the delete, so nothing moved',
+		unreachable: 'Could not reach the server, so the delete did not start',
+		notStarted: 'honeycomb could not send the delete, so nothing moved',
 	}
 
 	// spec: DELETE-005.50
