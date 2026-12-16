@@ -10,29 +10,27 @@ import { noAnswerText, stoppedText } from '../shared/feedback-text.ts'
 import { formatFileSize, formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
 import { originalsProtectedText } from '../shared/originals-protected.ts'
 
+/** The user's words for each result a file can stay with; a record, so a result without words does not compile. */
+const FAILURE_REASONS: Record<TrashFailure, () => string> = {
+	notFound: () => t('honeycomb', 'File is gone or no longer a photo; reload the folder'),
+	changed: () => t('honeycomb', 'File changed since the folder was listed; reload the folder, then delete again'),
+	notPermitted: () => t('honeycomb', 'You may not delete this file'),
+	noTrashBin: () => unkeptReason('noTrashBin'),
+	tooLarge: () => unkeptReason('tooLarge'),
+	locked: () => t('honeycomb', 'File is locked (another process is writing to it)'),
+	skipped: () => t('honeycomb', 'Not tried, because another file of this photo failed'),
+	noAnswer: noAnswerText,
+	notSent: () => t('honeycomb', 'Not sent: an earlier request failed'),
+	notAccepted: () => t('honeycomb', 'The server did not take the delete, so nothing moved'),
+	decisionChanged: () => t('honeycomb', 'No longer rejected; it stays in its folder'),
+	keeperChanged: () => t('honeycomb', 'The photo to keep changed; it stays in its folder'),
+	notOrphaned: () => t('honeycomb', 'Its photo is back, so the sidecar stays'),
+	failed: () => t('honeycomb', 'Could not move the file to the trash bin'),
+}
+
 /** Why a file stayed, in the user's words. */
 export function failureReason(result: TrashFailure): string {
-	switch (result) {
-		case 'notFound':
-			return t('honeycomb', 'File is gone or no longer a photo; reload the folder')
-		case 'changed':
-			return t('honeycomb', 'File changed since the folder was listed; reload the folder, then delete again')
-		case 'notPermitted':
-			return t('honeycomb', 'You may not delete this file')
-		case 'noTrashBin':
-		case 'tooLarge':
-			return unkeptReason(result)
-		case 'locked':
-			return t('honeycomb', 'File is locked (another process is writing to it)')
-		case 'skipped':
-			return t('honeycomb', 'Not tried, because another file of this photo failed')
-		case 'noAnswer':
-			return noAnswerText()
-		case 'notSent':
-			return t('honeycomb', 'Not sent: an earlier request failed')
-		default:
-			return t('honeycomb', 'Could not move the file to the trash bin')
-	}
+	return FAILURE_REASONS[result]()
 }
 
 /** Why the trash bin would not keep a file, as the warning before deleting for good lists it. */

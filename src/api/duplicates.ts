@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { DuplicateTrashAnswer, DuplicateTrashGroup } from '../logic/duplicates-cleanup.ts'
-import type { DuplicateGroup, DuplicateRun } from '../logic/duplicates.ts'
+import type { DuplicateGroupPage, DuplicateRun } from '../logic/duplicates.ts'
 
 import axios from '@nextcloud/axios'
 import { generateUrl } from '@nextcloud/router'
@@ -11,13 +11,16 @@ import { API, ApiResponseError, isRecord } from './core.ts'
 const GROUPS = `${API}/duplicates`
 const RUN = `${GROUPS}/run`
 
-/** Every duplicate group of the user's library (DUPLICATES-002). */
-export async function listDuplicateGroups(): Promise<DuplicateGroup[]> {
-	const { data } = await axios.get<unknown>(generateUrl(GROUPS))
+/** The page of the duplicate groups of the user's library from `offset` on, at most `limit`, with the total (DUPLICATES-002.14). */
+export async function listDuplicateGroups(offset: number, limit: number): Promise<DuplicateGroupPage> {
+	const { data } = await axios.get<unknown>(generateUrl(`${GROUPS}?offset=${offset}&limit=${limit}`))
 	if (!isRecord(data) || !Array.isArray(data.groups) || !data.groups.every(isDuplicateGroup)) {
 		throw new ApiResponseError('The duplicate groups came without a groups array; check the server\'s version.')
 	}
-	return data.groups
+	if (typeof data.total !== 'number' || !Number.isInteger(data.total) || data.total < 0) {
+		throw new ApiResponseError('The duplicate groups came without their total; check the server\'s version.')
+	}
+	return { groups: data.groups, total: data.total }
 }
 
 /** Marks a group *Not duplicates*: the server leaves it out of the list until one of its files changes (DUPLICATES-005.7). */

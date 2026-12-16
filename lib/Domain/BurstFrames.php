@@ -9,19 +9,23 @@ namespace OCA\Honeycomb\Domain;
 
 /** Tells two frames of a burst apart by their sub-second capture time or their camera counter (DUPLICATES-002). */
 final class BurstFrames {
-	/** A camera counter at the start of a base name: an optional `_`, letters and an optional `_` or `-`, then digits. */
-	private const string COUNTER = '/^(_?[A-Za-z]+[_-]?)(\d+)/';
+	/** A camera counter anywhere in a base name: a word of a letter, then letters or digits and an optional `_` or `-`, ending in digits. */
+	private const string COUNTER = '/(?<![A-Za-z0-9])([A-Za-z][A-Za-z0-9]*?[_-]?)(\d+)(?![A-Za-z0-9])/';
 
-	/** Whether the leads of `$a` and `$b` are different frames: both sub-seconds or both counters known and different. */
+	/** Whether the leads of `$a` and `$b` are different frames: both sub-seconds known and different, or a counter prefix in both names with different numbers. */
 	public static function apart(DuplicateCopy $a, DuplicateCopy $b): bool {
 		$first = self::fraction($a->facts->subSec);
 		$second = self::fraction($b->facts->subSec);
 		if ($first !== null && $second !== null && $first !== $second) {
 			return true;
 		}
-		$firstCounter = self::counter($a->files[0]['name']);
-		$secondCounter = self::counter($b->files[0]['name']);
-		return $firstCounter !== null && $secondCounter !== null && $firstCounter[0] === $secondCounter[0] && $firstCounter[1] !== $secondCounter[1];
+		$secondCounters = self::counters($b->files[0]['name']);
+		foreach (self::counters($a->files[0]['name']) as $prefix => $number) {
+			if (isset($secondCounters[$prefix]) && $secondCounters[$prefix] !== $number) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/** The sub-second as the digits of a decimal fraction without trailing zeros, null when it is no number. */
@@ -31,13 +35,15 @@ final class BurstFrames {
 	}
 
 	/**
-	 * The lower-case prefix and the number of the counter that starts the base name of `$name`, null without one.
-	 * @return ?array{string, string}
+	 * The number of the last counter per lower-case prefix in the base name of `$name`, without leading zeros.
+	 * @return array<string, string>
 	 */
-	private static function counter(string $name): ?array {
-		if (preg_match(self::COUNTER, pathinfo($name, PATHINFO_FILENAME), $match) !== 1) {
-			return null;
+	private static function counters(string $name): array {
+		preg_match_all(self::COUNTER, pathinfo($name, PATHINFO_FILENAME), $matches, PREG_SET_ORDER);
+		$counters = [];
+		foreach ($matches as $match) {
+			$counters[strtolower($match[1])] = ltrim($match[2], '0');
 		}
-		return [strtolower($match[1]), ltrim($match[2], '0')];
+		return $counters;
 	}
 }

@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import type { Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 
 import { test as base, expect } from '@playwright/test'
 import { DEFAULT_PAIRING_SETTINGS, pairPictures } from '../../src/logic/pairing.ts'
@@ -46,9 +46,11 @@ const test = base.extend<{ writes: string[], browsePosition: void }>({
 	}, { auto: true }],
 	writes: [async ({ context, baseURL }, use) => {
 		const attempted: string[] = []
-		const unroute = await routeContext(context, { baseUrl: baseURL!, target: backendTarget(smokeTarget()), isWrite: isUnlistedWrite, attempted })
+		const escaped: string[] = []
+		const unroute = await routeContext(context, { baseUrl: baseURL!, target: backendTarget(smokeTarget()), isWrite: isUnlistedWrite, attempted, escaped })
 		await use(attempted)
 		await unroute()
+		expect(escaped, 'every request of the page must pass the test route').toEqual([])
 		expect(attempted, 'the acceptance suite must not send a write off the allowed list').toEqual([])
 	}, { auto: true }],
 })
@@ -236,11 +238,22 @@ async function openBrowseLoupe(page: Page) {
 	return { grid, loupe }
 }
 
-test('steps past the last photo of a Browse folder and back to the grid by the end card', async ({ page }) => {
-	const { grid, loupe } = await openBrowseLoupe(page)
+/** Steps past the last photo and returns the end card, the dialog titled by its "End of …" line. */
+async function openEndCard(page: Page, loupe: Locator) {
 	await page.keyboard.press('End')
 	await page.keyboard.press('ArrowRight')
-	await loupe.getByRole('status').getByRole('button', { name: 'Back to the grid' }).click()
+	const card = loupe.getByRole('dialog', { name: /^End of / })
+	await expect(card).toBeVisible()
+	return card
+}
+
+test('steps past the last photo of a Browse folder and back to the last photo by the end card', async ({ page }) => {
+	const { grid, loupe } = await openBrowseLoupe(page)
+	const card = await openEndCard(page, loupe)
+	await card.getByRole('button', { name: 'Back to the last photo' }).click()
+	await expect(card).toBeHidden()
+	await expect(loupe).toBeVisible()
+	await page.keyboard.press('Escape')
 	await expect(loupe).toBeHidden()
 	await expect(grid.getByRole('gridcell').first()).toBeVisible()
 })
@@ -257,18 +270,14 @@ test('opens the loupe ⋯ menu and lists its entries', async ({ page }) => {
 	await expect(loupe).toBeVisible()
 })
 
-test('offers Mark done and open next on the end card of a folder with subfolders', async ({ page }) => {
+test('offers Mark done on the end card of a folder with subfolders', async ({ page }) => {
 	const { loupe } = await openBrowseLoupe(page)
-	await page.keyboard.press('End')
-	await page.keyboard.press('ArrowRight')
-	const card = loupe.getByRole('status')
-	// The card is settled once its always-present button shows; the offer is absent on the last folder and on a done one.
-	await expect(card.getByRole('button', { name: 'Back to the grid' })).toBeVisible()
-	const offer = card.getByRole('button', { name: /^Mark done and open next/ })
-	test.skip(await offer.count() === 0, 'the acceptance folder has no next folder or is already done, so no open-next offer')
-	await expect(card.getByRole('button', { name: /^Mark done and open next/ })).toBeVisible()
-	await expect(card.getByRole('button', { name: 'Mark done', exact: true })).toBeVisible()
-	await expect(card.getByRole('button', { name: 'Back to the grid' })).toBeVisible()
+	const card = await openEndCard(page, loupe)
+	// The primary is Mark done, or Mark done and open next when a next folder follows; a done folder offers neither.
+	const offer = card.getByRole('button', { name: /^Mark done/ })
+	test.skip(await offer.count() === 0, 'the acceptance folder is already done, so no Mark done offer')
+	await expect(offer.first()).toBeVisible()
+	await expect(card.getByRole('button', { name: 'Back to the last photo' })).toBeVisible()
 })
 
 test('switches the acceptance folder from Cull to Browse and back', async ({ page }) => {
@@ -291,8 +300,8 @@ test('switches the acceptance folder from Cull to Browse and back', async ({ pag
 
 test('switches the Browse view to Cull', async ({ page }) => {
 	await openBrowse(page)
-	await expect(page.getByText('Browse view: every photo, stays on the photo')).toBeVisible({ timeout: LISTING_TIMEOUT_MS })
+	await expect(page.getByRole('grid', { name: 'Photos' }).getByRole('gridcell').first()).toBeVisible({ timeout: LISTING_TIMEOUT_MS })
+	await expect(page.locator('#app-content-vue .cull-progress')).toHaveCount(0)
 	await switchTo(page, 'Cull')
 	await expect(page.locator('#app-content-vue .cull-progress')).toBeVisible()
-	await expect(page.getByText('Browse view: every photo, stays on the photo')).toHaveCount(0)
 })

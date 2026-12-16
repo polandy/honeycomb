@@ -4,7 +4,7 @@ import type { ApiOptions, BackendRequest, BackendResponse } from '../smoke/backe
 
 import { describe, expect, it } from 'vitest'
 import { isUnlistedWrite } from '../acceptance/write-guard.ts'
-import { apiClient, BackendRequestError, matchesHost, routeDecision, sendToBackend, smokeBackend, toBackend } from '../smoke/backend.ts'
+import { apiClient, BackendRequestError, matchesHost, routeContext, routeDecision, sendToBackend, smokeBackend, toBackend } from '../smoke/backend.ts'
 import { isBlockedWrite } from '../smoke/write-guard.ts'
 
 const BASE = 'https://cloud.example.org'
@@ -163,5 +163,56 @@ describe('routeDecision', () => {
 
 	it('sends everything as it is without a backend', () => {
 		expect(routeDecision({ method: 'GET', url: `${api}/stats` }, BASE, null, isBlockedWrite)).toBe('continue')
+	})
+})
+
+describe('routeContext', () => {
+	type Handler = (route: { request: () => unknown, abort: () => Promise<void>, fulfill: () => Promise<void>, continue: () => Promise<void> }) => Promise<void>
+
+	/** A context that keeps the matcher and handler of `route` and the listeners of `on`. */
+	function fakeContext() {
+		const seen: { matcher?: unknown, handler?: Handler, listeners: Array<(request: unknown) => void> } = { listeners: [] }
+		const context = {
+			route: async (matcher: unknown, handler: Handler) => {
+				seen.matcher = matcher
+				seen.handler = handler
+			},
+			on: (_event: string, listener: (request: unknown) => void) => {
+				seen.listeners.push(listener)
+			},
+			unrouteAll: async () => undefined,
+		}
+		return { context, seen }
+	}
+
+	const never = () => false
+
+	it('matches every request of the page, also one with slashes in its query (a glob would stop at the first slash)', async () => {
+		const { context, seen } = fakeContext()
+		await routeContext(context as never, { baseUrl: BASE, target: TARGET, isWrite: never, attempted: [] })
+		const matcher = seen.matcher
+		expect(matcher).toBeInstanceOf(RegExp)
+		for (const url of [
+			`${BASE}/index.php/apps/honeycomb/api/v1/entries?path=/Photos/2024&subfolders=true`,
+			`${BASE}/index.php/apps/honeycomb/api/v1/entries?path=%2FPhotos%2F2024&subfolders=1`,
+			`${BASE}/apps/honeycomb/api/v1/entries?subfolders=true&path=/a/b#x/y`,
+			'https://cdn.example.org/a.js',
+		]) {
+			expect((matcher as RegExp).test(url), url).toBe(true)
+		}
+	})
+
+	it('reports a request of the page that no route handled, and none that it handled', async () => {
+		const { context, seen } = fakeContext()
+		const escaped: string[] = []
+		const unroute = await routeContext(context as never, { baseUrl: BASE, target: null, isWrite: never, attempted: [], escaped })
+		const handled = { url: () => `${BASE}/a`, method: () => 'GET', postDataBuffer: () => null, allHeaders: async () => ({}) }
+		const missed = { url: () => `${BASE}/b?path=/x`, method: () => 'GET' }
+		for (const request of [handled, missed]) {
+			seen.listeners.forEach((listener) => listener(request))
+		}
+		await seen.handler!({ request: () => handled, abort: async () => undefined, fulfill: async () => undefined, continue: async () => undefined })
+		await unroute()
+		expect(escaped).toEqual([`GET ${BASE}/b?path=/x`])
 	})
 })

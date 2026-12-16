@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import type { DuplicateGroup, DuplicateRun } from '../logic/duplicates.ts'
+import type { DuplicateGroup, DuplicateGroupPage, DuplicateRun } from '../logic/duplicates.ts'
 import type { Schedule } from '../logic/long-press.ts'
 import type { Job } from '../shared/jobs.ts'
 import type { CleanupApi } from './cleanup-job.ts'
@@ -14,10 +14,12 @@ import { logger } from '../shared/logger.ts'
 
 /** How often the run is asked for while it runs (DUPLICATES-004). */
 const DUPLICATES_POLL_MS = 10_000
+/** The groups asked for per request: the server's most, so most libraries need one (DUPLICATES-002.14). */
+export const DUPLICATES_PAGE = 500
 
 /** The server calls of the Duplicates page. */
 export interface DuplicatesApi {
-	readonly groups: () => Promise<DuplicateGroup[]>
+	readonly groups: (offset: number, limit: number) => Promise<DuplicateGroupPage>
 	readonly run: () => Promise<DuplicateRun>
 	readonly start: () => Promise<DuplicateRun>
 	readonly stop: () => Promise<DuplicateRun>
@@ -39,6 +41,8 @@ export function useDuplicatesRun(api: DuplicatesApi, schedule: Schedule) {
 	const choices = shallowRef<ReadonlyMap<string, readonly number[]>>(new Map())
 	const ended = ref<'done' | 'stopped' | null>(null)
 	let cancel: (() => void) | null = null
+	/** Counts the listings, so the pages of an older one are dropped. */
+	let listing = 0
 
 	/** Takes the run and asks again later while it runs. */
 	function take(next: DuplicateRun): boolean {
@@ -54,14 +58,31 @@ export function useDuplicatesRun(api: DuplicatesApi, schedule: Schedule) {
 		return previous === null || previous.done !== next.done || previous.state !== next.state
 	}
 
-	/** Lists the groups again; a failure keeps the list. */
+	/** Lists the groups again, showing the first page at once and adding the next ones; a failure keeps what is listed. */
 	async function loadGroups(): Promise<void> {
+		const own = ++listing
 		try {
-			groups.value = await api.groups()
+			const first = await api.groups(0, DUPLICATES_PAGE)
+			if (own !== listing) {
+				return
+			}
+			groups.value = first.groups
 			groupsLoaded.value = true
+			let loaded = first.groups.length
+			while (loaded < first.total) {
+				const next = await api.groups(loaded, DUPLICATES_PAGE)
+				if (own !== listing || next.groups.length === 0) {
+					return
+				}
+				const listed = new Set(groups.value.map(({ id }) => id))
+				groups.value = [...groups.value, ...next.groups.filter(({ id }) => !listed.has(id))]
+				loaded += next.groups.length
+			}
 		} catch (error) {
 			logger.warn('Listing the duplicate groups failed', { error })
-			problem.value = 'load'
+			if (own === listing) {
+				problem.value = 'load'
+			}
 		}
 	}
 
