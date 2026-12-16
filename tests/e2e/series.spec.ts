@@ -34,6 +34,32 @@ for (const [held, viewport] of [['upright', PHONE], ['sideways', PHONE_SIDEWAYS]
 	})
 }
 
+test.describe('on a 390 px touch phone', () => {
+	test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } })
+
+	// spec: SERIES-001.13
+	test('shows the whole labels of Compare 2 photos, Skip and Pick this, reject the rest in the bar', async ({ page }, testInfo) => {
+		await page.goto('/index.php/apps/honeycomb/')
+		const folder = `Series ${randomUUID().slice(0, 8)}`
+		await createFolder(page, folder)
+		for (const [name, time] of [['IMG_0001', '10:00:00'], ['IMG_0002', '10:00:01'], ['IMG_0003', '12:00:00'], ['IMG_0004', '12:00:01']]) {
+			await upload(page, `${folder}/${name}.jpg`, withCaptureTime(JPEG, `2026:11:10 ${time}`))
+		}
+		await cullFolder(page, folder)
+		await expect(page.getByRole('gridcell')).toHaveCount(4)
+		await page.getByRole('button', { name: 'More', exact: true }).tap()
+		await page.getByRole('button', { name: 'Compare series: 2' }).tap()
+
+		const dialog = page.getByRole('dialog', { name: /^Compare series 1 of 2/ })
+		await page.screenshot({ path: testInfo.outputPath('series-bar-390.png'), animations: 'disabled' })
+		for (const name of ['Compare 2 photos', 'Skip', 'Pick this, reject the rest']) {
+			const button = dialog.getByRole('button', { name })
+			await expect(button).toBeInViewport({ ratio: 1 })
+			expect(await button.locator('.button-vue__text').evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true)
+		}
+	})
+})
+
 for (const [device, viewport] of [['phone', ACCEPTANCE_PHONE], ['tablet in portrait', ACCEPTANCE_TABLET]] as const) {
 	test.describe(`on a touch ${device}`, () => {
 		test.use({ hasTouch: true, isMobile: true, viewport })

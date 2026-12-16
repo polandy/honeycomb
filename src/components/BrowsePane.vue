@@ -101,6 +101,7 @@ function onDrawerKey(event: KeyboardEvent) {
 			:tree="props.flow.tree.value"
 			:selected="props.flow.selected.value"
 			:includeSubfolders="props.flow.includeSubfolders.value"
+			:openName="props.flow.openName.value"
 			@select="props.flow.select"
 			@update:includeSubfolders="props.flow.setIncludeSubfolders"
 			@hide="props.flow.toggle" />
@@ -123,6 +124,7 @@ function onDrawerKey(event: KeyboardEvent) {
 					:tree="props.flow.tree.value"
 					:selected="props.flow.selected.value"
 					:includeSubfolders="props.flow.includeSubfolders.value"
+					:openName="props.flow.openName.value"
 					@select="props.flow.select"
 					@update:includeSubfolders="props.flow.setIncludeSubfolders"
 					@hide="props.flow.closeDrawer" />

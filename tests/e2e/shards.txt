@@ -157,3 +157,4 @@
 2 10.0 tests/e2e/leave-flush.spec.ts
 4 10.0 tests/e2e/duplicates-similarity-intro.spec.ts
 8 15.0 tests/e2e/delete-rejected-tree.spec.ts
+5 15.0 tests/e2e/browse-open-set.spec.ts

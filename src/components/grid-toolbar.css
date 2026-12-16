@@ -97,6 +97,13 @@
 	font-weight: normal;
 }
 
+/* Too little room to show the parents whole enough to read: the folder's name alone, never a clipped sliver of them. */
+@container grid-toolbar (max-width: 760px) {
+	.grid-toolbar__parents {
+		display: none;
+	}
+}
+
 .grid-toolbar__segment,
 .grid-toolbar__leaf {
 	overflow: hidden;
@@ -277,8 +284,14 @@
 		flex-wrap: nowrap;
 	}
 
-	.grid-toolbar:not(.grid-toolbar--selecting) > .grid-toolbar__row > :not(.grid-toolbar__crumbs, .grid-toolbar__spacer, .grid-toolbar__count) {
+	.grid-toolbar:not(.grid-toolbar--selecting) > .grid-toolbar__row > :not(.grid-toolbar__crumbs, .search-field, .grid-toolbar__spacer, .grid-toolbar__count) {
 		flex-shrink: 0;
+	}
+
+	.grid-toolbar:not(.grid-toolbar--selecting) > .grid-toolbar__row > .grid-toolbar__crumbs {
+		/* It takes free room before the search field does (GRID-001.34). */
+		flex: 100 1 340px;
+		overflow: hidden;
 	}
 
 	.grid-toolbar__crumbs {
