@@ -85,11 +85,21 @@ describe('LoupeContextLine', () => {
 	})
 
 	// spec: LOUPE-001.41
-	it('keeps the sheet open when the same path arrives again as a new list', async () => {
-		const wrapper = mountLine(PATH, null, true, true)
+	it('keeps the sheet open and the "…" in place when the same path comes again as a new list, so the next tap closes it', async () => {
+		const box = stubWidths(250)
+		const wrapper = mountWide(box)
+		await flushPromises()
+		await wrapper.find('.loupe-context__more').trigger('click')
+		await wrapper.setProps({ sheetOpen: true })
 
-		await wrapper.setProps({ segments: PATH.map((segment) => ({ ...segment })) })
-		expect(wrapper.emitted('update:sheetOpen')).toBeUndefined()
+		await wrapper.setProps({ segments: folderSegments(`/Photos/2026/${LONG}`) })
+		await flushPromises()
+		expect(wrapper.emitted('update:sheetOpen')).toEqual([[true]])
+		const more = wrapper.find('.loupe-context__more')
+		expect(more.attributes('aria-expanded')).toBe('true')
+		expect(shown(wrapper)).toEqual([LONG])
+		await more.trigger('click')
+		expect(wrapper.emitted('update:sheetOpen')).toEqual([[true], [false]])
 	})
 
 	// spec: LOUPE-001.41

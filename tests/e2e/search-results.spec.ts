@@ -35,8 +35,10 @@ async function expectSourceEnd(loupe: Locator, folder: string): Promise<void> {
 		return
 	}
 	await opener.click()
+	await expect(opener).toHaveAttribute('aria-expanded', 'true')
 	await expect(loupe.locator('.loupe-context__level').last()).toHaveText(folder)
 	await opener.click()
+	await expect(opener).toHaveAttribute('aria-expanded', 'false')
 	await expect(loupe.locator('.loupe-context__sheet')).toHaveCount(0)
 }
 

@@ -7,7 +7,7 @@ import type { ContextSegment, ContextTarget } from '../logic/context-line.ts'
 import type { ObserveSize } from '../shared/observe-size.ts'
 
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
-import { cutMiddle } from '../logic/context-line.ts'
+import { cutMiddle, sameSegments } from '../logic/context-line.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 import { t } from '../shared/l10n.ts'
 import { useMediaQuery } from '../shared/media-query.ts'
@@ -81,9 +81,11 @@ onMounted(() => {
 })
 onBeforeUnmount(() => stopObserving?.())
 
-/** Tells one path from another by its levels, as the parent builds a new list on any change of its inputs. */
-const SEGMENT_KEY_SEPARATOR = '\u0000'
-watch(() => props.segments.map((segment) => segment.label).join(SEGMENT_KEY_SEPARATOR), () => {
+// The loupe hands a new list on unrelated updates; only a different path closes the sheet and refits.
+watch(() => props.segments, (now, before) => {
+	if (sameSegments(now, before)) {
+		return
+	}
 	if (props.sheetOpen) {
 		emit('update:sheetOpen', false)
 	}
