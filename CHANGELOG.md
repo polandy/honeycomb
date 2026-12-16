@@ -1,5 +1,37 @@
 # Changelog
 
+## [0.14.0](https://github.com/polandy/honeycomb/compare/v0.13.0...v0.14.0) (2026-12-16)
+
+
+### Features
+
+* **ci:** one local mirror command for workers (scripts/mirror.sh) ([#872](https://github.com/polandy/honeycomb/issues/872)) ([8eca424](https://github.com/polandy/honeycomb/commit/8eca424b03f5864ed870f3abdbfcf437c95c570f))
+* **duplicates:** tell copies from series and link near-duplicates to the cull ([#870](https://github.com/polandy/honeycomb/issues/870)) ([1df0553](https://github.com/polandy/honeycomb/commit/1df0553e976f55373e4c8da0459048990a08af46))
+* **hash:** record files that cannot be hashed instead of retrying them forever ([#890](https://github.com/polandy/honeycomb/issues/890)) ([2e81649](https://github.com/polandy/honeycomb/commit/2e816491455d88b0b8376cedad2f6478d598a8dd))
+
+
+### Bug Fixes
+
+* **acceptance:** Browse tests follow the end card dialog and the Browse open without a switch toast ([#879](https://github.com/polandy/honeycomb/issues/879)) ([17da5c4](https://github.com/polandy/honeycomb/commit/17da5c46d674c642ac604045425a4a7efe767dc4))
+* **browse:** one decided count for a subfolder set ([#882](https://github.com/polandy/honeycomb/issues/882)) ([2605271](https://github.com/polandy/honeycomb/commit/2605271f2d22ee44b188b549ea8828dbb28650eb))
+* **cull:** a decision pressed right before leaving the page reaches the server (XMP-008.20) ([#865](https://github.com/polandy/honeycomb/issues/865)) ([29752ab](https://github.com/polandy/honeycomb/commit/29752ab10c58134fa7f95a0f1b6e5ff02259f048))
+* **cull:** the next visit writes the sidecar of a flag saved on leave at once (XMP-008.21) ([#886](https://github.com/polandy/honeycomb/issues/886)) ([d7b783f](https://github.com/polandy/honeycomb/commit/d7b783f853b0fde8d0d11b58bc44495006516fbe))
+* **cull:** the save state says Saving… only while a decision is saving ([#888](https://github.com/polandy/honeycomb/issues/888)) ([f3fc365](https://github.com/polandy/honeycomb/commit/f3fc3655ffd1a7d04865dbfba0031c302902c1ad))
+* **delete:** a rejected delete names every result and logs a chunk that moves nothing ([#881](https://github.com/polandy/honeycomb/issues/881)) ([48892c7](https://github.com/polandy/honeycomb/commit/48892c702d6609198039c54c561fc851182f5687))
+* **duplicates:** burst frames never form a clear group, also for renamed names and letter-digit prefixes ([#867](https://github.com/polandy/honeycomb/issues/867)) ([49d58ff](https://github.com/polandy/honeycomb/commit/49d58ffd221aa51bb631de18618a04f57942f167))
+* **duplicates:** the open duplicate row stays readable in every state of its overlay button ([#868](https://github.com/polandy/honeycomb/issues/868)) ([de7c4c6](https://github.com/polandy/honeycomb/commit/de7c4c61079df73886ef18d5d381741587575607))
+* **e2e:** the Immich specs leave the page before deleting their user ([#880](https://github.com/polandy/honeycomb/issues/880)) ([9bd7186](https://github.com/polandy/honeycomb/commit/9bd71866f3bdb16a9b9b156040f8170f0a3cb367))
+* **loupe:** the first click on Reject right after the loupe opens counts ([#885](https://github.com/polandy/honeycomb/issues/885)) ([7f84b26](https://github.com/polandy/honeycomb/commit/7f84b26dfa308ece5e5f9ab7d7b210dc92f64f8d))
+* **release:** add the 0.14.0 schema fixture rows the release workflow cannot derive ([#891](https://github.com/polandy/honeycomb/issues/891)) ([2993b2a](https://github.com/polandy/honeycomb/commit/2993b2ac7293a7972fd88a8618d3c708a70f6b69))
+* **selection:** selection-bar actions are 44 px tall on touch devices ([#887](https://github.com/polandy/honeycomb/issues/887)) ([c061c82](https://github.com/polandy/honeycomb/commit/c061c82cb2ab6b0d8a91d256d92fd2bc683d83be))
+* **ui:** polish from the 0.12.0 acceptance: library context, compare footer, breadcrumb, preview fallback ([#884](https://github.com/polandy/honeycomb/issues/884)) ([db4b5e9](https://github.com/polandy/honeycomb/commit/db4b5e9114192b9f2056a796ac26413f025f7a2a))
+
+
+### Performance Improvements
+
+* **duplicates:** the duplicates list loads in about a second at 50,000 photos and comes in pages ([#869](https://github.com/polandy/honeycomb/issues/869)) ([fb186cc](https://github.com/polandy/honeycomb/commit/fb186cc9eba632e1b90545bd61771aec44cd8260))
+* **specs:** scripts/specs.sh runs in 0.6 s instead of 36 s ([#873](https://github.com/polandy/honeycomb/issues/873)) ([8472863](https://github.com/polandy/honeycomb/commit/847286360516efc11fbe530a87695a7c75d230d5))
+
 ## [0.13.0](https://github.com/polandy/honeycomb/compare/v0.12.0...v0.13.0) (2026-12-15)
 
 
