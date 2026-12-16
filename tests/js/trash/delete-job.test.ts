@@ -18,6 +18,16 @@ function pictures(folder: string, count: number, first: number): QueuedPicture[]
 	return Array.from({ length: count }, (_, index) => ({ id: first + index, folder, files: [{ fileId: first + index, etag: `e${first + index}` }], bytes: MB }))
 }
 
+/** An axios error the browser raised without an answer, as for a request that never reached the server. */
+function unansweredError() {
+	return Object.assign(new Error('Network Error'), { isAxiosError: true, response: undefined })
+}
+
+/** An axios error of a request the server answered with `status`. */
+function answeredError(status: number) {
+	return Object.assign(new Error(`Request failed with status code ${status}`), { isAxiosError: true, response: { status, data: {} } })
+}
+
 const NAMES = new Map(Array.from({ length: 600 }, (_, index) => [index, `IMG_${index}.JPG`]))
 
 function setup(server = fakeRejectsRun(), overrides: Partial<DeleteJobHooks> = {}) {
@@ -200,16 +210,61 @@ describe('useDeleteJob', () => {
 		expect(server.api.dismiss).not.toHaveBeenCalled()
 	})
 
-	// spec: DELETE-005.50
-	it('a start the server does not accept names that as the cause, not a failed move of each file', async () => {
+	// spec: DELETE-005.50, DELETE-005.52
+	it('a start the server does not accept names that as the cause, not a failed move of each file, and is not sent again', async () => {
 		const server = fakeRejectsRun()
-		vi.mocked(server.api.start).mockRejectedValueOnce(new Error('HTTP 500'))
+		vi.mocked(server.api.start).mockRejectedValueOnce(answeredError(500))
 		const { job } = setup(server)
 		await job.start(pictures('Rome', 2, 1), NAMES)
 
 		expect(job.phase.value).toBe('failed')
 		expect(job.progress.value.folders.map(({ reasons }) => reasons)).toEqual([[{ reason: 'notAccepted', count: 2 }]])
 		expect(failureReason('notAccepted')).toBe('The server did not take the delete, so nothing moved')
+		expect(server.api.start).toHaveBeenCalledTimes(1)
+	})
+
+	// spec: DELETE-005.52
+	it('a start without an answer is sent once more and the run goes on to its end', async () => {
+		const server = fakeRejectsRun()
+		vi.mocked(server.api.start).mockRejectedValueOnce(unansweredError())
+		const { job } = setup(server)
+		await job.start(pictures('Rome', 3, 1), NAMES)
+
+		expect(server.api.start).toHaveBeenCalledTimes(2)
+		expect(vi.mocked(server.api.start).mock.calls[1]).toEqual([pictures('Rome', 3, 1)])
+		expect([job.phase.value, job.progress.value.moved, job.progress.value.failed]).toEqual(['done', 3, 0])
+		expect(server.state.log).toEqual([1, 2, 3])
+	})
+
+	// spec: DELETE-005.50, DELETE-005.52
+	it('a start without an answer twice ends failed as not reaching the server, every photo left in place', async () => {
+		const server = fakeRejectsRun()
+		vi.mocked(server.api.start).mockRejectedValueOnce(unansweredError()).mockRejectedValueOnce(unansweredError())
+		const { job } = setup(server)
+		await job.start([...pictures('Rome', 2, 1), ...pictures('Paris', 1, 3)], NAMES)
+
+		expect(server.api.start).toHaveBeenCalledTimes(2)
+		expect(server.api.step).not.toHaveBeenCalled()
+		expect(job.phase.value).toBe('failed')
+		expect([job.progress.value.moved, job.progress.value.files, job.progress.value.failed]).toEqual([0, 0, 3])
+		expect(job.progress.value.folders.map(({ reasons }) => reasons)).toEqual([[{ reason: 'unreachable', count: 2 }], [{ reason: 'unreachable', count: 1 }]])
+		expect(job.panel.value.folders.map(({ cause }) => cause)).toEqual([
+			'2 photos: Could not reach the server, so the delete did not start. Nothing of them moved.',
+			'1 photo: Could not reach the server, so the delete did not start. It did not move.',
+		])
+	})
+
+	// spec: DELETE-005.50, DELETE-005.52
+	it('a start the app fails to send names that as the cause and is not sent again', async () => {
+		const server = fakeRejectsRun()
+		vi.mocked(server.api.start).mockRejectedValueOnce(new TypeError('files is undefined'))
+		const { job } = setup(server)
+		await job.start(pictures('Rome', 2, 1), NAMES)
+
+		expect(server.api.start).toHaveBeenCalledTimes(1)
+		expect(job.phase.value).toBe('failed')
+		expect(job.progress.value.folders.map(({ reasons }) => reasons)).toEqual([[{ reason: 'notStarted', count: 2 }]])
+		expect(failureReason('notStarted')).toBe('honeycomb could not send the delete, so nothing moved')
 	})
 
 	// spec: DELETE-005.33, DELETE-005.48
