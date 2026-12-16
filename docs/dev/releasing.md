@@ -86,8 +86,17 @@ A rows file that already exists (landed on `main` before the release) is kept; t
 writes only the schema file and passes.
 To run the script by hand, run `scripts/release-fixture-write.sh` on the pull request branch.
 
-A fixture is never edited afterwards. Run `scripts/php-db-tests.sh --filter SchemaUpgradeTest` (with
-`HONEYCOMB_DB=mariadb` or `postgres` for the others) before pushing.
+A pull request that adds or changes a migration writes that fixture itself, in the same pull
+request: `scripts/release-fixture-pr.sh` (the `Convention gates` job, pull requests only) fails
+with "write tests/fixtures/schema/release-<next>.php by hand" while no release after the manifest's
+version has a `release-<version>.php`, and while a migration of the pull request is missing from
+those files. `<next>` is the manifest's minor version plus one; a second schema pull request in the
+same release adds its migration and rows to the same file (any pending version counts, so a
+`fix` release may use a patch version). The release workflow's check above stays as the backstop.
+
+A fixture is never edited afterwards once its release is tagged. Run
+`scripts/php-db-tests.sh --filter SchemaUpgradeTest` (with `HONEYCOMB_DB=mariadb` or `postgres` for
+the others) before pushing.
 
 ## After the install
 

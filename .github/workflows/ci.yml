@@ -126,6 +126,10 @@ jobs:
       - run: scripts/nextcloud-versions.sh
       - run: scripts/release-version.sh
       - run: scripts/release-fixture.sh
+      - if: github.event_name == 'pull_request'
+        run: scripts/release-fixture-pr.sh
+        env:
+          BASE_REF: origin/${{ github.base_ref }}
       - run: scripts/audit.sh
 
   php:
