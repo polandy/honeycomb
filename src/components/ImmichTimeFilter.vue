@@ -29,12 +29,12 @@ const years = useTemplateRef<HTMLElement>('years')
 const months = computed(() => {
 	const { year, months: counted } = props.choices
 	if (year === null) {
-		return [{ key: 'whole', label: t('honeycomb', 'Pick a year'), count: null, pressed: false, disabled: true, option: null }, ...MONTHS.map((month) => ({ key: String(month), label: monthLabel(month), count: null, pressed: false, disabled: true, option: null }))]
+		return [{ key: 'allYear', label: t('honeycomb', 'Pick a year'), count: null, pressed: false, disabled: true, option: null }, ...MONTHS.map((month) => ({ key: String(month), label: monthLabel(month), count: null, pressed: false, disabled: true, option: null }))]
 	}
 	return counted.map(({ option, count }, index) => {
 		const pressed = sameTimeOption(option, props.time)
 		return {
-			key: index === 0 ? 'whole' : String(index),
+			key: index === 0 ? 'allYear' : String(index),
 			label: index === 0 ? t('honeycomb', 'All of {year}', { year: String(year) }) : monthLabel(index),
 			count,
 			pressed,
@@ -113,7 +113,7 @@ watch(() => props.choices.year, revealChosen)
 				:key="month.key"
 				type="button"
 				class="filter-bar__chip"
-				:class="{ 'immich-time__whole': month.key === 'whole' }"
+				:class="{ 'immich-time__whole': month.key === 'allYear' }"
 				:aria-pressed="month.pressed"
 				:disabled="month.disabled"
 				@click="month.option !== null && emit('choose', month.option)">
