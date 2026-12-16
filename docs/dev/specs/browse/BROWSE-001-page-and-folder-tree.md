@@ -166,7 +166,7 @@ folder's photos on the same page, with the same grid and loupe, as the cull.
 - **Given** a folder set is open that the tree does not hold, such as a folder culled from the
   picker while no library root is set
 - **When** the Library panel shows
-- **Then** it says *Open: * and the set's name (such as *2025 + subfolders*) in place of *No
+- **Then** it says *Open:* and the set's name (such as *2025 + subfolders*) in place of *No
   folders here.*, and *Include subfolders* shows the set's state while it stays disabled
 
 ## Out of scope
