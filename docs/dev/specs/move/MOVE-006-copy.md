@@ -317,19 +317,20 @@ the focused tile or, in the loupe, on the photo shown (KEYS-001). It is disabled
 selected and while a copy runs, with the reason. Where the admin protects the originals (ADR
 0079) it stays, because a copy leaves the originals as they are; the Immich screen has no *Copy…*.
 
-**The dialog** has two steps, *Destination* and *What to copy*, and the confirm button *Copy N files*.
-*Destination* shares the recent and favourite folders with *Move…* (keys `1`–`9`) and shows the
-folder tree in a scope, *Library* (the library roots) or *All files* (every folder of the user's
+**The dialog** has two steps, *Destination* and *What to copy*, and the confirm button *Copy N
+files*. *Destination* shares the recent and favourite folders with *Move…* (keys `1`–`9`) and shows
+the folder tree in a scope, *Library* (the library roots) or *All files* (every folder of the user's
 files), with *New folder…*. A folder carries the badge *Library* or *Outside the library*; a target
 the probe says is not writable carries *Read only* and cannot be copied to. Under the tree a note
-says that a copy outside the library is not shown in honeycomb. *What to copy* offers *Whole photos*,
-*RAW only* and *JPEG only* with the counts of photos, files and bytes each gives, the photos with no
-file of the choice named, the free space of the target, and, when the probe lists taken names, the
-photos in conflict with the rule *Add suffix* (`suffix`, the default, as in *Move…*), *Skip* or
-*Replace*, and the new names of the first photo in conflict. A taken name is the probe's
-`existing`; the new names follow the server's rule of *Conflicts* (` (2)`, ` (3)` …). *Replace* sends the file there to the trash bin; a checkbox, off, lets a file the trash bin cannot
-keep be deleted for good (`permanent`, ADR 0048). The dialog sends no *Write decisions*:
-a sidecar is copied as it is.
+says that a copy outside the library is not shown in honeycomb. *What to copy* offers *Whole
+photos*, *RAW only* and *JPEG only* with the counts of photos, files and bytes each gives, the
+photos with no file of the choice named, the free space of the target, and, when the probe lists
+taken names, the photos in conflict with the rule *Add suffix* (`suffix`, the default, as in
+*Move…*), *Skip* or *Replace*, and the new names of the first photo in conflict. A taken name is the
+probe's `existing`; the new names follow the server's rule of *Conflicts* (a space and the number in
+brackets: *IMG_1 (2).JPG*, *IMG_1 (3).JPG*). *Replace* sends the file there to the trash bin; a
+checkbox, off, lets a file the trash bin cannot keep be deleted for good (`permanent`, ADR 0048).
+The dialog sends no *Write decisions*: a sidecar is copied as it is.
 
 **The run.** A copy of fewer than 20 files keeps the confirm button busy until the job ends (the
 dialog says that the copy goes on in Nextcloud if the page closes), then closes it and shows a
@@ -339,7 +340,8 @@ seconds. A reopened page finds the newest job of the user, a running one or an e
 has not closed (*Close* keeps the job's id in the browser's storage), and shows it again with no
 toast. One job at a time: while one runs, *Copy…* is disabled with the reason; *Stop* ends it. A
 copy into a folder of the open set lists that set again when the job ends. The job ends *done*,
-*partial*, *stopped* or *failed*; the toast and the panel offer *Open folder* (Nextcloud *Files*, at the
+*partial*, *stopped* or *failed*; the toast and the panel offer *Open folder* (Nextcloud *Files*,
+at the
 target) and *Undo*; the panel lists the failed photos with a reason each and *Try again* copies only
 the failed ones in a new job.
 
