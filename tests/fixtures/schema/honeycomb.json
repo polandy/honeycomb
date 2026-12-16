@@ -27,6 +27,46 @@
             "primary": "primary(id)"
         }
     },
+    "honeycomb_copy_items": {
+        "columns": {
+            "created": "string(4000) null",
+            "files": "string(4000) notnull",
+            "id": "bigint notnull autoincrement",
+            "job_id": "bigint notnull",
+            "outcomes": "text null",
+            "position": "integer notnull",
+            "result": "string(16) notnull",
+            "user_id": "string(64) notnull",
+            "xmp": "text null"
+        },
+        "indexes": {
+            "honeycomb_copy_items_job_id": "index(job_id)",
+            "honeycomb_copy_items_user_id": "index(user_id)",
+            "primary": "primary(id)"
+        }
+    },
+    "honeycomb_copy_jobs": {
+        "columns": {
+            "conflict": "string(16) notnull",
+            "created_at": "bigint notnull",
+            "id": "bigint notnull autoincrement",
+            "lease_until": "bigint null",
+            "mode": "string(16) notnull",
+            "permanent": "boolean null default false",
+            "reason": "string(32) null",
+            "state": "string(16) notnull",
+            "target": "string(4000) notnull",
+            "target_id": "bigint notnull",
+            "total": "integer notnull",
+            "updated_at": "bigint notnull",
+            "user_id": "string(64) notnull",
+            "write_decisions": "boolean null default false"
+        },
+        "indexes": {
+            "honeycomb_copy_jobs_user_id": "index(user_id)",
+            "primary": "primary(id)"
+        }
+    },
     "honeycomb_decisions": {
         "columns": {
             "asset_id": "string(255) null",

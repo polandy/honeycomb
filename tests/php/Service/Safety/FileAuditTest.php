@@ -30,7 +30,7 @@ final class FileAuditTest extends TestCase {
 
 	public function testEveryActionHasItsWireName(): void {
 		$this->assertSame(
-			['trash', 'delete', 'move', 'replace', 'sidecar-create', 'sidecar-replace', 'sidecar-trash', 'immich-copy'],
+			['trash', 'delete', 'move', 'replace', 'sidecar-create', 'sidecar-replace', 'sidecar-trash', 'immich-copy', 'copy'],
 			array_map(static fn (AuditAction $action): string => $action->value, AuditAction::cases()),
 		);
 	}

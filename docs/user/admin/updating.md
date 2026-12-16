@@ -52,6 +52,10 @@ could not hash (no preview, a preview that does not decode, a file that cannot b
 version that failed, so no run reads them again until they change. It starts empty: each such file
 is tried once more after the update. Nothing else changes and no data moves.
 
+The update after 0.14.0 adds the tables `honeycomb_copy_jobs` and `honeycomb_copy_items`, which keep
+each user's *Copy…* jobs and their photos, so a copy goes on in the background job runner after
+the page is closed. Nothing else changes and no data moves.
+
 ## Installed before 0.2.0: install again
 
 0.2.0 replaces the migrations of 0.1.0 and of every Git checkout before 2026-11-23 with one

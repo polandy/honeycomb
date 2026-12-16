@@ -58,7 +58,7 @@ ids, never a path or a file name:
 
 | Field | Value |
 |---|---|
-| `action` | `trash`, `delete` (for good, after the user's warning), `move`, `replace` (the file a move replaced, trashed or deleted for good), `sidecar-create`, `sidecar-replace`, `sidecar-trash` or `immich-copy` (a file *Move to Nextcloud* copied from Immich and verified) |
+| `action` | `trash`, `delete` (for good, after the user's warning), `move`, `replace` (the file a move replaced, trashed or deleted for good), `sidecar-create`, `sidecar-replace`, `sidecar-trash` `immich-copy` (a file *Move to Nextcloud* copied from Immich and verified) or `copy` (a copy *Copy…* made; its half copies and *Undo* log `trash`) |
 | `user` | The user who asked; for `occ honeycomb:move:recover` the owner of the file |
 | `fileId` | The file; `0` for a sidecar that failed to be created, as no file exists. A move that fails halfway logs a `move` line with `result` `movedBack` for each file it brought back |
 | `result` | The wire result of the file, for example `trashed`, `deleted`, `moved`, `saved`, `copied`, `notPermitted`, `locked`, `failed` |

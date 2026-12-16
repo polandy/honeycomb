@@ -9,6 +9,9 @@ namespace OCA\Honeycomb\Controller;
 
 use OCA\Honeycomb\Domain\InvalidRequestException;
 use OCA\Honeycomb\Immich\ImmichException;
+use OCA\Honeycomb\Service\Copy\CopyJobNotFoundException;
+use OCA\Honeycomb\Service\Copy\CopyJobRunningException;
+use OCA\Honeycomb\Service\Copy\QuotaExceededException;
 use OCA\Honeycomb\Service\Download\NothingToDownloadException;
 use OCA\Honeycomb\Service\Files\FolderExistsException;
 use OCA\Honeycomb\Service\Files\FolderNotFoundException;
@@ -49,6 +52,9 @@ final class ApiResponse {
 		TrashBinDisabledException::class => ApiError::TrashBinDisabled,
 		OriginalsProtectedException::class => ApiError::Protected,
 		OrphanedTrashJobRunningException::class => ApiError::JobRunning,
+		CopyJobRunningException::class => ApiError::JobRunning,
+		CopyJobNotFoundException::class => ApiError::JobNotFound,
+		QuotaExceededException::class => ApiError::Quota,
 		FolderNotWritableException::class => ApiError::FolderNotWritable,
 		FolderExistsException::class => ApiError::FolderExists,
 		GenericFileException::class => ApiError::Storage,
