@@ -17,7 +17,7 @@ function runJobOf(path: string): void {
 	occ(['background-job:execute', String(job?.id), '--force-execute'])
 }
 
-// spec: SERIES-011.17, SERIES-011.13, SERIES-011.14
+// spec: SERIES-011.17, SERIES-011.13, SERIES-011.14, SERIES-011.19
 test('runs the similarity of a folder on the server and shows it done on the Similarity view', async ({ page }, testInfo) => {
 	await page.goto('/index.php/apps/honeycomb/similarity')
 	const folder = `Server hashes ${randomUUID().slice(0, 8)}`
@@ -37,6 +37,7 @@ test('runs the similarity of a folder on the server and shows it done on the Sim
 	runJobOf(`/${folder}`)
 	await page.goto('/index.php/apps/honeycomb/similarity')
 	await expect(row).toContainText('Hashed 2 photos')
+	await expect(card.getByRole('link', { name: 'Series show in the cull' })).toBeVisible()
 	await row.scrollIntoViewIfNeeded()
 	await page.screenshot({ path: testInfo.outputPath('similarity-server-runs.png'), animations: 'disabled' })
 	await page.setViewportSize({ width: 834, height: 1194 })
@@ -48,4 +49,32 @@ test('runs the similarity of a folder on the server and shows it done on the Sim
 	const listing = await page.request.get(`${API}/entries`, { params: { path: `/${folder}/2026` }, headers: await apiHeaders(page) })
 	const entries = (await listing.json() as { entries: { visualHash: { method: number, hash: string } | null }[] }).entries
 	expect(entries[0]!.visualHash).toEqual({ method: 1, hash: expect.stringMatching(HASH) })
+})
+
+// spec: SERIES-011.19
+test('lists a photo without a preview as failed, with its coverage, on both viewports', async ({ page }, testInfo) => {
+	await page.goto('/index.php/apps/honeycomb/similarity')
+	const folder = `Server failures ${randomUUID().slice(0, 8)}`
+	await createFolder(page, folder)
+	await upload(page, `${folder}/IMG_0001.jpg`, withCaptureTime(JPEG, '2026:11:10 10:00:00'))
+	await upload(page, `${folder}/IMG_0002.jpg`, Buffer.from('not an image'))
+	await page.goto('/index.php/apps/honeycomb/similarity')
+	const card = page.locator('[data-server-runs]')
+	await page.getByRole('treeitem', { name: folder }).click()
+	await card.getByRole('button', { name: 'Run on the server' }).click()
+	const row = card.locator('[data-server-run]', { hasText: `/${folder}` })
+	await expect(row).toContainText('Waiting')
+	runJobOf(`/${folder}`)
+	await page.goto('/index.php/apps/honeycomb/similarity')
+
+	await expect(row).toContainText('Hashed 1 photo · 1 failed')
+	await expect(row.locator('[data-server-run-coverage]')).toHaveText('1 of 2 photos compared')
+	await row.getByText('1 photo could not be compared').click()
+	await expect(row).toContainText(`/${folder}/IMG_0002.jpg`)
+	await expect(card.getByRole('link', { name: 'Series show in the cull' })).toBeVisible()
+	await row.scrollIntoViewIfNeeded()
+	await page.screenshot({ path: testInfo.outputPath('similarity-server-failures.png'), animations: 'disabled' })
+	await page.setViewportSize({ width: 834, height: 1194 })
+	await expect(row).toContainText(`/${folder}/IMG_0002.jpg`)
+	await page.screenshot({ path: testInfo.outputPath('similarity-server-failures-portrait.png'), animations: 'disabled' })
 })

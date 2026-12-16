@@ -11,11 +11,11 @@ const props = withDefaults(defineProps<{
 	value?: number
 	max?: number
 	/** The counts in words, e.g. "12 of 340 photos" (APP-005.3). */
-	valueText?: string
+	valueText?: string | undefined
 	/** No total yet: no value, a moving stripe. */
 	indeterminate?: boolean
 	size?: 'small' | 'full'
-}>(), { value: 0, max: 0, indeterminate: false, size: 'small' })
+}>(), { value: 0, max: 0, indeterminate: false, size: 'small', valueText: undefined })
 
 const percent = computed(() => (props.max > 0 ? Math.round(100 * props.value / props.max) : 0))
 </script>

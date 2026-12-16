@@ -92,6 +92,14 @@ async function startIn(wrapper: ReturnType<typeof mountPage>) {
 }
 
 describe('SimilarityView', () => {
+	// spec: SERIES-004.37
+	it('says in its intro what a series is and that Duplicates finds copies', () => {
+		const text = mountPage().find('.similarity-view > p').text()
+
+		expect(text).toContain('A series is a few shots of one scene that you compare in the cull to choose among')
+		expect(text).toContain('copies of the same shot are found by Duplicates')
+	})
+
 	// spec: SERIES-004.13
 	it('starts once a folder is chosen', async () => {
 		const { fake } = seams()

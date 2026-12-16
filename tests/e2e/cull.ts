@@ -74,8 +74,8 @@ export async function dismissXmpSetup(page: Page): Promise<void> {
 	expect(stored.status(), await stored.text()).toBe(200)
 }
 
-/** Opens the app and culls `folder` from the folder picker, a nested one (levels joined by "/") by opening each level above it; the navigation is left as the app started it. */
-export async function cullFolder(page: Page, folder: string): Promise<void> {
+/** Opens the app and culls `folder` from the folder picker (with its subfolders on or off when given), a nested one (levels joined by "/") by opening each level above it; the navigation is left as the app started it. */
+export async function cullFolder(page: Page, folder: string, subfolders?: boolean): Promise<void> {
 	await page.goto('/index.php/apps/honeycomb/')
 	const { picker, opened } = await pickFromNavigation(page)
 	const levels = folder.split('/')
@@ -84,6 +84,9 @@ export async function cullFolder(page: Page, folder: string): Promise<void> {
 		await level(name).locator('.folder-tree__twisty').click()
 	}
 	await (levels.length === 1 ? picker.getByRole('treeitem', { name: folder }) : level(levels.at(-1)!)).click()
+	if (subfolders !== undefined) {
+		await setPickerSubfolders(picker, subfolders)
+	}
 	await picker.getByRole('button', { name: /^Cull \S+ photos?$/ }).click()
 	await expect(picker).toBeHidden()
 	const toggle = page.locator('.app-navigation-toggle')

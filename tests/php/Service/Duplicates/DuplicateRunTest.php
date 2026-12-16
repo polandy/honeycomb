@@ -24,12 +24,49 @@ final class DuplicateRunTest extends DuplicateRunTestCase {
 			'state' => 'idle',
 			'done' => 1,
 			'total' => 5,
+			'failed' => 0,
+			'failedPaths' => [],
 			'phases' => [
-				['phase' => 'content', 'done' => 1, 'total' => 2],
-				['phase' => 'rendered', 'done' => 0, 'total' => 3],
-				['phase' => 'raw', 'done' => 0, 'total' => 0],
+				['phase' => 'content', 'done' => 1, 'total' => 2, 'failed' => 0],
+				['phase' => 'rendered', 'done' => 0, 'total' => 3, 'failed' => 0],
+				['phase' => 'raw', 'done' => 0, 'total' => 0, 'failed' => 0],
 			],
 		], $this->duplicateRun()->status($this->alice()));
+	}
+
+	// spec: DUPLICATES-003.7
+	public function testAFailedFileCountsAsDoneAndFailedWithItsPath(): void {
+		$this->hashable(1, 'a.jpg', 100);
+		$this->hashable(2, 'b.jpg', 200);
+		$this->hashable(3, 'c.jpg', 300);
+		$this->hashable(4, 'd.nef', 400);
+		$this->failures->rows = [2 => ['visual' => 'e2'], 3 => ['visual' => 'old'], 4 => ['content' => 'e4', 'visual' => 'e4']];
+
+		$this->assertSame([
+			'state' => 'idle',
+			'done' => 2,
+			'total' => 4,
+			'failed' => 2,
+			'failedPaths' => ['/Photos/2026/b.jpg', '/Photos/2026/d.nef'],
+			'phases' => [
+				['phase' => 'content', 'done' => 0, 'total' => 0, 'failed' => 0],
+				['phase' => 'rendered', 'done' => 1, 'total' => 3, 'failed' => 1],
+				['phase' => 'raw', 'done' => 1, 'total' => 1, 'failed' => 1],
+			],
+		], $this->duplicateRun()->status($this->alice()));
+	}
+
+	// spec: DUPLICATES-003.7
+	public function testListsAFileFailedInTwoPhasesOnceAndAtMostTwentyPaths(): void {
+		foreach (range(1, 30) as $fileId) {
+			$this->hashable($fileId, sprintf('p%02d.jpg', $fileId), 100);
+			$this->failures->rows[$fileId] = ['content' => "e$fileId", 'visual' => "e$fileId"];
+		}
+
+		$status = $this->duplicateRun()->status($this->alice());
+
+		$this->assertSame([60, 60, 60], [$status['done'], $status['total'], $status['failed']]);
+		$this->assertSame(array_map(static fn (int $id): string => sprintf('/Photos/2026/p%02d.jpg', $id), range(1, 20)), $status['failedPaths']);
 	}
 
 	// spec: DUPLICATES-003.2

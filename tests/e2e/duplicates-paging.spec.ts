@@ -82,7 +82,7 @@ test('shows the first page of groups before the next page arrives, then the rest
 	expect(asked).toEqual(['0/2', '2/2'])
 })
 
-// spec: DUPLICATES-004.8
+// spec: DUPLICATES-004.9
 test('reads Loading groups until the first page arrives', async ({ page }) => {
 	await putSettings(page, { libraryRoots: ['/Photos'] })
 	let release = (): void => {}

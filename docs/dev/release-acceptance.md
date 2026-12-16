@@ -29,6 +29,8 @@ viewport width, not by what happens to be visible.
   the original `Host`, `x-forwarded-proto: https` and the app password as Basic auth, and skips the
   login form; the write rules apply in both modes (see
   [smoke test](../user/admin/smoke-test.md#behind-an-sso-proxy)).
+  The route matches every http(s) request of the page, also one with a slash in its query, and a
+  request that no route handled fails the test that sent it.
 
 ## Test data
 

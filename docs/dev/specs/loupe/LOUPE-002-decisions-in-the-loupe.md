@@ -264,8 +264,9 @@ Delete from the loupe: DELETE-002.
 ### LOUPE-002.28 – Reject waits for the photo
 
 - **Given** the loupe has gone on to a photo none of whose preview tiers has painted yet
-- **When** the user presses *Reject* or `X`
+- **When** the user presses `X`
 - **Then** nothing is rejected; once a tier has painted the press works; *Next* works either way
+  (a click on *Reject* waits instead, LOUPE-002.35)
 
 ### LOUPE-002.29 – A flag that is not saved stays on the photo
 
@@ -319,6 +320,14 @@ Delete from the loupe: DELETE-002.
   only then the overlays show; a finger going down on a control never shows them, as iPad Safari
   takes a tap that shows hidden content as a hover and drops its click
 
+### LOUPE-002.35 – A click on Reject before the photo painted waits for it
+
+- **Given** the loupe has just opened, or gone on, to a photo none of whose preview tiers has
+  painted yet
+- **When** the user clicks or taps *Reject*
+- **Then** the click is kept, not dropped: once a tier has painted, the photo is rejected once;
+  going on to another photo first drops it; `X` is still ignored until then (LOUPE-002.28)
+
 ## History
 
 | Date | Change |
@@ -344,3 +353,4 @@ Delete from the loupe: DELETE-002.
 | 2026-12-12 | R7: *Reject the rest* without a pick in the series slot (.33 implemented) |
 | 2026-12-14 | .26 the status line floats as a pill over the photo's top edge and reserves no height; the grey band under the title row goes (compact loupe header, LOUPE-001.42) |
 | 2026-12-13 | .34 a tap on an idle loupe decides, the overlays show only after it (owner, iPad fullscreen) |
+| 2026-12-16 | .35 a click on *Reject* before the photo painted waits for the paint instead of being dropped (0.13.0 acceptance) |

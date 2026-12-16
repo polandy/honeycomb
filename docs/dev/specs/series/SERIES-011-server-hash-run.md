@@ -4,7 +4,7 @@
 - Area: series
 - Origin: owner request 2026-12-12 (similarity must finish on large libraries without an open
   tab); ADR 0098
-- Depends on: SERIES-003, SERIES-004, FOLDERS-004, APP-003
+- Depends on: SERIES-003, SERIES-004, FOLDERS-004, APP-003, DUPLICATES-001
 
 ## Purpose
 
@@ -27,7 +27,12 @@ a hash of their current version, and without touching a photo file.
   starting pages after 60 s and is queued again. Only photos without a hash of their current etag
   are loaded: a photo moved or renamed keeps its file id and its hash (ADR 0024).
 - **A failed photo** (no preview, a preview that does not decode) is logged with its file id,
-  counted and its path kept (the first 20); the run goes on. It is tried again in the next pass.
+  counted and its path kept (the first 20); the run goes on. Its failure is recorded with its etag
+  as a `visual` hash failure, the same record the library hashing keeps (DUPLICATES-001, ADR 0111).
+  A later pass does not load a photo whose failure of its current etag is recorded: it counts it
+  as failed with its path again, so `found` = `hashed` + `failed` still holds when the pass is
+  done. A photo whose etag changed is tried again. Another error while hashing a photo (not a
+  failed preview) counts it as failed for this pass only and records nothing.
 - **One run per user at a time:** a run takes the user's run lock in core's locking; a second
   run of the same user that finds it held does nothing and is queued again. The lock ends with
   the run, or with core's lock timeout after a crash.
@@ -53,14 +58,19 @@ a hash of their current version, and without touching a photo file.
 - **The Similarity view** has a card *On the server* at its foot: a row per run with its path, its
   state in words and, while it runs, a bar of the photos done of found. *Waiting*; *Hashing… 120
   done, 300 found so far* while not every page is listed, then *Hashing 130 of 300 photos…*;
-  *Hashed 300 photos*, with *· 2 failed* when photos failed, or *Up to date* when none was missing;
-  *Failed: the folder no longer exists.*, *Failed: the folder cannot be read.* or *Failed: the run
-  broke off. The next run goes on from there.* Each row keeps the bar's place while not running,
-  so a row never changes its height. The button *Run on the server* (busy *Queuing…*, disabled
-  with no chosen folder) queues the chosen folders. While a run waits or runs the card asks for
-  the runs every 10 s while the view shows. A failed request keeps the last rows and says *Could
-  not load the server runs.*; a failed queue says *Could not start the run on the server. Try
-  again.* There is no Stop: the run only fills a cache and the hourly queue starts it anyway.
+  *Hashed 300 photos*, with *· 2 failed* when photos failed, *Nothing new since the last run · 2
+  failed* when none was hashed and some failed, or *Up to date* when none was missing; *Failed:
+  the folder no longer exists.*, *Failed: the folder cannot be read.* or *Failed: the run broke
+  off. The next run goes on from there.* Each row keeps the bar's place while not running, so a
+  row never changes its height. A finished row with failed photos adds a line *8 of 10 photos
+  compared* (hashed of found in the pass) and a disclosure *2 photos could not be compared* that
+  lists each failed path, with no reason, as the server fails a photo for any error; once a run is
+  done the card says *Series show in the cull*, a link to the cull. The button *Run on the server*
+  (busy *Queuing…*, disabled with no chosen folder) queues the chosen folders. While a run waits
+  or runs the card asks for the runs every 10 s while the view shows. A failed request keeps the
+  last rows and says *Could not load the server runs.*; a failed queue says *Could not start the
+  run on the server. Try again.* There is no Stop: the run only fills a cache and the hourly queue
+  starts it anyway.
 - **occ:** `occ honeycomb:hashes <user> <path>` runs a pass in the foreground until it is done,
   under the same lock, and prints the counts; it exits with `1` when another run holds the lock
   or the folder cannot be walked.
@@ -93,8 +103,8 @@ a hash of their current version, and without touching a photo file.
 
 - **Given** a folder in which one photo has no preview
 - **When** a run goes through it
-- **Then** that photo is logged and counted as failed with its path, and every other photo is
-  hashed
+- **Then** that photo is logged, counted as failed with its path and its failure recorded with its
+  etag, and every other photo is hashed
 
 ### SERIES-011.5 – Two runs never overlap
 
@@ -183,6 +193,24 @@ a hash of their current version, and without touching a photo file.
 - **Then** the card shows the folder hashed, no photo is missing its hash, and the listing hands
   out the stored hash as method 1
 
+### SERIES-011.18 – A failed photo is not loaded again
+
+- **Given** a photo whose preview failed in an earlier pass and whose etag is unchanged, and one
+  whose etag changed since its failure
+- **When** a new pass goes through the folder
+- **Then** the first is not loaded and is counted as failed with its path, and the second is loaded
+  and hashed
+
+### SERIES-011.19 – The result and the failures
+
+- **Given** a done run that hashed 0 and failed 2 of 2 photos, one that hashed 8 and failed 2 of 10,
+  and one that failed none
+- **When** the card shows them
+- **Then** the first says *Nothing new since the last run · 2 failed* and *0 of 2 photos compared*,
+  the second *Hashed 8 photos · 2 failed* and *8 of 10 photos compared*, the third no coverage line,
+  both failing rows a disclosure listing each path alone, and the card the link *Series
+  show in the cull*; multi-digit numbers are grouped (*53,131 of 53,904 photos compared*)
+
 ## Out of scope
 
 - Sharpness on the server: measuring a full-size photo pixel by pixel in PHP is the next
@@ -196,3 +224,5 @@ a hash of their current version, and without touching a photo file.
 | Date | Change |
 |---|---|
 | 2026-12-12 | Written (owner request 2026-12-12, ADR 0098) |
+| 2026-12-15 | A failed photo is recorded and not loaded again until its etag changes (.4, .18, ADR 0111) |
+| 2026-12-15 | The result and the failures on the card (SERIES-011.19) |

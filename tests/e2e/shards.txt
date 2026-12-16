@@ -36,6 +36,7 @@
 2 60.0 tests/e2e/search-run.spec.ts
 2 6.0 tests/e2e/selection-bar.spec.ts
 2 30.0 tests/e2e/selection-layout.spec.ts
+2 10.0 tests/e2e/selection-touch-height.spec.ts
 2 11.3 tests/e2e/series-brackets.spec.ts
 2 10.0 tests/e2e/similarity-server.spec.ts
 3 40.0 tests/e2e/browse-large-subtree.spec.ts
@@ -155,3 +156,7 @@
 8 9.3 tests/e2e/tags.spec.ts
 8 20.2 tests/e2e/trash-storages.spec.ts
 2 10.0 tests/e2e/leave-flush.spec.ts
+4 10.0 tests/e2e/duplicates-similarity-intro.spec.ts
+8 15.0 tests/e2e/delete-rejected-tree.spec.ts
+5 15.0 tests/e2e/browse-open-set.spec.ts
+4 30.0 tests/e2e/hash-failures.spec.ts

@@ -102,16 +102,24 @@ describe('DuplicatesView', () => {
 	})
 
 	// spec: DUPLICATES-004.5
-	it('has a disabled near-duplicates tab that lists nothing and explains', async () => {
+	it('offers the near-duplicates as a link to the series in the cull, not as a tab', async () => {
 		const { wrapper } = await mountView()
-		const near = tab(wrapper, 'Near-duplicates and bursts')
+		const link = wrapper.find('a.duplicates__link')
 
-		expect(near.attributes('aria-disabled')).toBe('true')
-		await near.trigger('click')
+		expect(link.text()).toBe('Near-duplicates and bursts: see the series in the cull')
+		expect(link.attributes('href')).toMatch(/\/apps\/honeycomb\/$/)
+		expect(wrapper.findAll('[role="tab"]')).toHaveLength(3)
+		expect(rows(wrapper)).toHaveLength(4)
+		await link.trigger('click')
 
-		expect(rows(wrapper)).toHaveLength(0)
-		expect(wrapper.text()).toContain('These are shots of one scene, not copies')
-		expect(wrapper.text()).toContain('Series')
+		expect(wrapper.emitted('back')).toHaveLength(1)
+	})
+
+	// spec: DUPLICATES-004.9
+	it('says in its intro that copies of one shot are meant and series live in the cull', async () => {
+		const { wrapper } = await mountView()
+
+		expect(wrapper.find('.duplicates__intro').text()).toContain('Shots of one scene to choose among are series, in the cull.')
 	})
 
 	// spec: DUPLICATES-004.6
@@ -142,7 +150,7 @@ describe('DuplicatesView', () => {
 		expect(wrapper.text()).toContain('Could not load')
 	})
 
-	// spec: DUPLICATES-004.8
+	// spec: DUPLICATES-004.9
 	it('says the groups are loading until the first page arrives', async () => {
 		let release = (): void => {}
 		const held = new Promise<void>((resolve) => {
@@ -168,7 +176,7 @@ describe('DuplicatesView', () => {
 		expect(rows(wrapper)).toHaveLength(GROUPS.length)
 	})
 
-	// spec: DUPLICATES-004.8
+	// spec: DUPLICATES-004.9
 	it('shows no loading note once an empty list has loaded', async () => {
 		const { wrapper } = await mountView(idle, [])
 
@@ -176,7 +184,7 @@ describe('DuplicatesView', () => {
 		expect(wrapper.text()).toContain('No copies found')
 	})
 
-	// spec: DUPLICATES-004.8
+	// spec: DUPLICATES-004.9
 	it('shows the error and not the loading note when the first load failed', async () => {
 		const api = { groups: vi.fn(async () => { throw new Error('down') }), run: vi.fn(async () => idle), start: vi.fn(async () => running), stop: vi.fn(async () => idle), dismiss: vi.fn(async (_id: string) => {}) }
 		const duplicates = useDuplicatesRun(api, () => () => {})
@@ -188,7 +196,7 @@ describe('DuplicatesView', () => {
 		expect(wrapper.text()).not.toContain('Loading groups…')
 	})
 
-	// spec: DUPLICATES-004.8
+	// spec: DUPLICATES-004.9
 	it('labels the button Scan again for a run that has hashed photos, whatever the groups', async () => {
 		const { wrapper } = await mountView(idle, [])
 
@@ -196,7 +204,7 @@ describe('DuplicatesView', () => {
 		expect(wrapper.findAll('button').some((each) => each.text() === 'Scan library')).toBe(false)
 	})
 
-	// spec: DUPLICATES-004.8
+	// spec: DUPLICATES-004.9
 	it('labels the button Scan library for a run that has hashed nothing', async () => {
 		const { wrapper } = await mountView({ ...idle, done: 0, total: 0 })
 

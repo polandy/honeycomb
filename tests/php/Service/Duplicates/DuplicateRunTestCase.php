@@ -17,6 +17,7 @@ use OCA\Honeycomb\Service\Hash\LibraryHashing;
 use OCA\Honeycomb\Service\Settings\SettingsService;
 use OCA\Honeycomb\Tests\Service\FakeContentHashStore;
 use OCA\Honeycomb\Tests\Service\FakeFiles;
+use OCA\Honeycomb\Tests\Service\FakeHashFailureStore;
 use OCA\Honeycomb\Tests\Service\FakeLibraryFiles;
 use OCA\Honeycomb\Tests\Service\FakeVisualHashStore;
 use OCA\Honeycomb\Tests\Service\Hash\FakeHashSource;
@@ -35,6 +36,7 @@ abstract class DuplicateRunTestCase extends TestCase {
 	protected FakeLibraryFiles $files;
 	protected FakeContentHashStore $contentHashes;
 	protected FakeVisualHashStore $visualHashes;
+	protected FakeHashFailureStore $failures;
 	/** @var array<string, string> alice's user config of the app, by key */
 	protected array $config = [];
 	/** @var list<array{string, mixed}> the jobs of the list */
@@ -46,6 +48,7 @@ abstract class DuplicateRunTestCase extends TestCase {
 		$this->files->folders = [new LibraryFolder(500, '', 'r', Constants::PERMISSION_ALL), new LibraryFolder(501, '/2026', 'f', Constants::PERMISSION_ALL)];
 		$this->contentHashes = new FakeContentHashStore();
 		$this->visualHashes = new FakeVisualHashStore();
+		$this->failures = new FakeHashFailureStore();
 		$this->config['library_roots'] = '["/Photos"]';
 	}
 
@@ -74,7 +77,7 @@ abstract class DuplicateRunTestCase extends TestCase {
 		$time->method('getTime')->willReturn(1_000);
 		$root = $this->rootWith(['/Photos' => $this->folder('/Photos', fileId: 500), '/Archive' => $this->folder('/Archive', fileId: 600)]);
 		$settings = new SettingsService($config);
-		$hashing = new LibraryHashing(new LibraryRoot(new UserFolderResolver($root)), $this->files, $this->contentHashes, $this->visualHashes, new FakeHashSource(), $settings, new HashCursors($config), $time, $this->createStub(LoggerInterface::class));
+		$hashing = new LibraryHashing(new LibraryRoot(new UserFolderResolver($root)), $this->files, $this->contentHashes, $this->visualHashes, $this->failures, new FakeHashSource(), $settings, new HashCursors($config), $time, $this->createStub(LoggerInterface::class));
 		$jobs = $this->createStub(IJobList::class);
 		$jobs->method('add')->willReturnCallback(function (string $class, mixed $argument = null): void {
 			$this->jobs[] = [$class, $argument];

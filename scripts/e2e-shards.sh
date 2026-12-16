@@ -2,7 +2,7 @@
 # SPDX-FileCopyrightText: 2026 honeycomb contributors
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # The e2e shard list: which spec files a CI shard runs, balanced by measured duration (docs/dev/02-workflow.md §2.4).
-# Usage: e2e-shards.sh files <n or n/8> | check | rebalance | generate <CI job log>...
+# Usage: e2e-shards.sh files <n or n/8> | check | assign <spec> [seconds] | rebalance | generate <CI job log>...
 set -uo pipefail
 cd "$(dirname "$0")/.." || exit 1
 
@@ -27,7 +27,7 @@ check() {
   listed=$(entries | awk '{ print $3 }' | sort)
   while IFS= read -r file; do
     case $(grep -cFx -- "$file" <<<"$listed") in
-      0) echo "$file is in no shard; run scripts/e2e-shards.sh generate"; failed=1 ;;
+      0) echo "$file is in no shard; run scripts/e2e-shards.sh assign $file"; failed=1 ;;
       1) ;;
       *) echo "$file is in more than one shard"; failed=1 ;;
     esac
@@ -100,11 +100,25 @@ rebalance() {
   rm -rf "${work:?}"
 }
 
+# Appends a spec to the shard with the lowest summed seconds (ties: lowest number); default seconds: the median of the list.
+assign() {
+  local spec=${1:-} secs=${2:-}
+  [ -n "$spec" ] || { echo "usage: e2e-shards.sh assign <spec> [seconds]" >&2; return 2; }
+  [ -z "$(entries | awk -v f="$spec" '$3 == f')" ] || return 0
+  [ -n "$secs" ] || secs=$(entries | awk '{ print $2 }' | sort -n | awk '{ v[NR] = $1 } END { printf "%.1f", NR ? (v[int((NR + 1) / 2)] + v[int(NR / 2) + 1]) / 2 : 1 }')
+  entries | awk -v shards="$SHARD_COUNT" -v spec="$spec" -v secs="$secs" '
+    { load[$1] += $2 }
+    END { best = 1
+      for (i = 2; i <= shards; i++) if (load[i] < load[best]) best = i
+      printf "%d %.1f %s\n", best, secs, spec }' >>"$SHARDS_FILE"
+}
+
 case "${1:-}" in
+  assign) shift; assign "$@" ;;
   rebalance) rebalance ;;
   timings) shift; timings "$@" ;;
   files) files "${2:?shard number}" ;;
   check) check ;;
   generate) shift; generate "$@" ;;
-  *) echo "usage: e2e-shards.sh files <n or n/8> | check | rebalance | generate <CI job log>..." >&2; exit 2 ;;
+  *) echo "usage: e2e-shards.sh files <n or n/8> | check | assign <spec> [seconds] | rebalance | generate <CI job log>..." >&2; exit 2 ;;
 esac

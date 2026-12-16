@@ -92,9 +92,16 @@ defineExpose({
 <style scoped>
 .search-field {
 	display: flex;
-	flex: 1 1 200px;
+	/* The field gives way before the breadcrumb does (GRID-001.34). */
+	flex: 1 100 200px;
 	min-width: 0;
 	max-width: 360px;
+}
+
+@media (min-width: 600px) {
+	.search-field {
+		min-width: 120px;
+	}
 }
 
 .search-field__open {

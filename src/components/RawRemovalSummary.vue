@@ -28,7 +28,7 @@ const props = withDefaults(defineProps<{
 	/** How many photos the running delete has sent. */
 	progress?: SendProgress | null | undefined
 	imageUrl?: ImageUrlFor
-}>(), { imageUrl: apiImageUrl })
+}>(), { imageUrl: apiImageUrl, progress: undefined })
 
 const emit = defineEmits<{
 	toggle: [picture: Picture<ListingEntry>]

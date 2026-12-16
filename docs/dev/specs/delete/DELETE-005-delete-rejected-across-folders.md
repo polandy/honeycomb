@@ -391,6 +391,9 @@ Replaced by the server run of ADR 0108: closing the tab no longer stops the run,
 - The cursor counts every answer landed, so a picture sent again counts again; each picture
   answers once, with its latest answer, and one a later delete replaced (DELETE-005.27) answers
   only once it is answered again, under the id that delete gave it
+- A step does no work per file beyond the checks and the move itself: core's move into the trash
+  bin takes most of its time (35–39 ms a file on SQLite, measured 2026-12-16), the waits that keep
+  files of one name in different seconds (ADR 0037) the rest, so a step is not batched further
 
 ### DELETE-005.46 – The page takes up the run from any device
 
@@ -425,6 +428,25 @@ Replaced by the server run of ADR 0108: closing the tab no longer stops the run,
   so a long run of an earlier user cannot use the whole budget and later users get a turn at
   every cron run; seconds an earlier user leaves unused go to the later ones
 
+### DELETE-005.50 – Every result of a file has its own words
+
+- **Given** a run whose photos stayed with each result the server can give: `notFound`, `changed`,
+  `notPermitted`, `noTrashBin`, `tooLarge`, `locked`, `failed`, `skipped`, `decisionChanged`,
+  `keeperChanged` and `notOrphaned`, or whose start the server did not accept
+- **When** the panel names the cause of a folder's photos
+- **Then** each result says its own words, no two the same; `Could not move the file to the trash
+  bin` stands for `failed` alone, a result this client does not know counts as `failed`, and a
+  start the server did not accept says `The server did not take the delete, so nothing moved`
+  for every photo of the run, not that each file failed to move
+
+### DELETE-005.51 – A chunk that moves no file is logged
+
+- **Given** a chunk of the run in which no file went to the trash bin
+- **When** the server has the answers and not every file was already gone
+- **Then** it logs one warning, `A chunk of the delete-rejected run moved no file`, with the user,
+  the number of pictures and the count of each result, so a run that fails is told from the log; a
+  chunk that moved a file, or whose files were all gone before, logs nothing
+
 ## History
 
 - 2026-12-08: written for the owner's approval of the design study, variant A.
@@ -449,3 +471,6 @@ Replaced by the server run of ADR 0108: closing the tab no longer stops the run,
   the run and the server's check skips it; *Try again* sends the start's files again; a file the
   trash bin would not keep no longer pauses the run.
 - 2026-12-15: .49 added: the cron job shares its budget between users (follow-up of PR #857).
+- 2026-12-15: .50 and .51 added: every result has its own words, a start the server did not accept
+  says so, and a chunk that moves no file is logged (prod run of 0.13.0 showed `Could not move the
+  file to the trash bin` for all photos with nothing in the log).

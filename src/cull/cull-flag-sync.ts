@@ -33,7 +33,7 @@ export function syncFlags(read: readonly Picture<ListingEntry>[], fromSidecars: 
 	}
 	flags.record(sync.etags)
 	if (sync.plan.pictures.length > 0) {
-		sidecars.write(sync.plan.pictures, (picture) => pictureDecision(picture, state.decisions.decided.value), FLAG_FIELDS, sync.plan.paths)
+		(sidecars.writeNow ?? sidecars.write)(sync.plan.pictures, (picture) => pictureDecision(picture, state.decisions.decided.value), FLAG_FIELDS, sync.plan.paths)
 			.catch((error: unknown) => logger.error('Could not write the flags to the sidecars; the next visit writes them again', { error }))
 	}
 }

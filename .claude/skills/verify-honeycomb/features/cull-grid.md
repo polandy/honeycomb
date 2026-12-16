@@ -108,7 +108,9 @@ Preconditions: as `library-setup`; the journey continues from its step 3.
   embedded preview, not a real RAW decode.
 - Thumbnails may still be loading in the screenshot; the assertion is on the tiles, not the pixels.
 - Expected console noise: `502` on `GET /api/v1/immich/anna/albums/done`, the stub refuses the key of
-  the *Anna's phone* connection on purpose. Any other `console error` step in `result.json` is a finding.
+  the *Anna's phone* connection on purpose. Also expected, from Nextcloud's own Recommendations
+  dashboard widget after login: a `404` on `/core/preview?fileId=…` and `could not load
+  recommendation preview Event`. Any other `console error` step in `result.json` is a finding.
 - The first XMP sidecar write of a user opens the digiKam note once; the journey's user is new, so
   it always shows.
 - Both photos are the same JPEG, so they form a similarity series ("Comparing photos 1/2" under the

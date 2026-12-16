@@ -12,6 +12,7 @@ use OCA\Honeycomb\Tests\Service\FakeContentHashStore;
 use OCA\Honeycomb\Tests\Service\FakeFlagStore;
 use OCA\Honeycomb\Tests\Service\FakeFolderDoneStore;
 use OCA\Honeycomb\Tests\Service\FakeFolderSummaryStore;
+use OCA\Honeycomb\Tests\Service\FakeHashFailureStore;
 use OCA\Honeycomb\Tests\Service\FakeQualityStore;
 use OCA\Honeycomb\Tests\Service\FakeSeriesStore;
 use OCA\Honeycomb\Tests\Service\FakeVisualHashStore;
@@ -29,12 +30,13 @@ final class FileRowStoresTest extends TestCase {
 		$summaries = new FakeFolderSummaryStore();
 		$done = new FakeFolderDoneStore();
 		$contentHashes = new FakeContentHashStore();
+		$failures = new FakeHashFailureStore();
 
-		$entries = (new FileRowStores($flags, $hashes, $series, $xmpCache, $quality, $summaries, $done, $contentHashes))->all();
+		$entries = (new FileRowStores($flags, $hashes, $series, $xmpCache, $quality, $summaries, $done, $contentHashes, $failures))->all();
 
-		$this->assertSame(['flag', 'visual hash', 'series member', 'xmp cache', 'quality value', 'folder summary', 'folder done', 'content hash'], array_map(static fn ($entry): string => $entry->kind, $entries));
-		$this->assertSame(['vanished_after_flags', 'vanished_after_hashes', 'vanished_after_series_files', 'vanished_after_xmp_cache', 'vanished_after_quality', 'vanished_after_folder_summaries', 'vanished_after_folders_done', 'vanished_after_content_hashes'], array_map(static fn ($entry): string => $entry->cursorKey, $entries));
-		$this->assertSame([$flags, $hashes, $series, $xmpCache, $quality, $summaries, $done, $contentHashes], array_map(static fn ($entry) => $entry->store, $entries));
+		$this->assertSame(['flag', 'visual hash', 'series member', 'xmp cache', 'quality value', 'folder summary', 'folder done', 'content hash', 'hash failure'], array_map(static fn ($entry): string => $entry->kind, $entries));
+		$this->assertSame(['vanished_after_flags', 'vanished_after_hashes', 'vanished_after_series_files', 'vanished_after_xmp_cache', 'vanished_after_quality', 'vanished_after_folder_summaries', 'vanished_after_folders_done', 'vanished_after_content_hashes', 'vanished_after_hash_failures'], array_map(static fn ($entry): string => $entry->cursorKey, $entries));
+		$this->assertSame([$flags, $hashes, $series, $xmpCache, $quality, $summaries, $done, $contentHashes, $failures], array_map(static fn ($entry) => $entry->store, $entries));
 	}
 
 	public function testListsTheStoresAlone(): void {
@@ -46,7 +48,8 @@ final class FileRowStoresTest extends TestCase {
 		$summaries = new FakeFolderSummaryStore();
 		$done = new FakeFolderDoneStore();
 		$contentHashes = new FakeContentHashStore();
+		$failures = new FakeHashFailureStore();
 
-		$this->assertSame([$flags, $hashes, $series, $xmpCache, $quality, $summaries, $done, $contentHashes], (new FileRowStores($flags, $hashes, $series, $xmpCache, $quality, $summaries, $done, $contentHashes))->stores());
+		$this->assertSame([$flags, $hashes, $series, $xmpCache, $quality, $summaries, $done, $contentHashes, $failures], (new FileRowStores($flags, $hashes, $series, $xmpCache, $quality, $summaries, $done, $contentHashes, $failures))->stores());
 	}
 }
