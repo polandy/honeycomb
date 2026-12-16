@@ -1,0 +1,11 @@
+# SPDX-FileCopyrightText: 2026 honeycomb contributors
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# name|migration added by the pull request|fixture files (name=migration, space-separated)|pass or fail|message fragment
+# The base has release 0.14.0 as the manifest version and migration 000200Date1.
+no-schema-change|||pass|no release fixture needed
+change-without-fixture|000300Date1||fail|write tests/fixtures/schema/release-0.15.0.php by hand
+change-with-fixture|000300Date1|release-0.15.0.php=000300Date1|pass|
+fixture-lacks-the-migration|000300Date1|release-0.15.0.php=000299Date1|fail|Migration 000300Date1 is not listed in a pending release fixture: add it
+second-pr-extends-fixture|000300Date1|release-0.15.0.php=000299Date1 release-0.16.0.php=000300Date1|pass|
+released-fixture-is-no-pending-one|000300Date1|release-0.13.0.php=000300Date1|fail|write tests/fixtures/schema/release-0.15.0.php by hand
+pending-patch-fixture|000300Date1|release-0.14.1.php=000300Date1|pass|

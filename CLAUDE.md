@@ -86,7 +86,8 @@ Every tool result is re-read, and paid for, on each later turn.
 11. **Migrations are append-only:** never change or delete a published one (the 2026-12-03 squash was
     the last, ADR 0055); each change is a new migration (the release PR bumps `info.xml`) and a
     frozen schema fixture proved by `SchemaUpgradeTest`, idempotent, data through the
-    `QueryBuilder`, with the database limits of ADR 0055.
+    `QueryBuilder`, with the database limits of ADR 0055; the same PR writes the
+    release fixture `tests/fixtures/schema/release-<next>.php` (`docs/dev/releasing.md`).
 12. **Feedback follows the concept:** every UI change that runs an action follows
     `docs/dev/ux/feedback-concept.md` (levels, ends, Stop, words) with its shared pieces; a
     deviation needs an ADR (ADR 0086).
