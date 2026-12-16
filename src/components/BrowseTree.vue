@@ -23,7 +23,7 @@ const props = defineProps<{
 	selected: string | null
 	includeSubfolders: boolean
 	/** The open folder set's name, shown while the tree does not hold it (BROWSE-001.16). */
-	openName: string | null
+	openName?: string | null
 }>()
 
 const emit = defineEmits<{
@@ -130,10 +130,10 @@ function split(row: LibraryTreeRow) {
 			@update:modelValue="(on: boolean) => emit('update:includeSubfolders', on)">
 			{{ t('honeycomb', 'Include subfolders') }}
 		</NcCheckboxRadioSwitch>
-		<p v-if="props.selected === null && props.openName !== null" class="browse-tree__open">
+		<p v-if="props.selected === null && props.openName != null" class="browse-tree__open">
 			{{ t('honeycomb', 'Open: {name}', { name: props.openName }) }}
 		</p>
-		<p v-if="rows.length === 0 && props.openName === null" class="browse-tree__empty">
+		<p v-if="rows.length === 0 && props.openName == null" class="browse-tree__empty">
 			{{ t('honeycomb', 'No folders here.') }}
 		</p>
 		<ul
