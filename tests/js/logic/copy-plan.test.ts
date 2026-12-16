@@ -4,7 +4,7 @@ import type { ListingEntry } from '../../../src/logic/listing.ts'
 import type { Picture } from '../../../src/logic/pairing.ts'
 
 import { describe, expect, it } from 'vitest'
-import { copyConflicts, COPY_BIG_JOB, copyIsBig, copyRequest, planCopy, suffixedNames } from '../../../src/logic/copy-plan.ts'
+import { COPY_BIG_JOB, copyConflicts, copyIsBig, copyRequest, planCopy, retryPictures, suffixedNames } from '../../../src/logic/copy-plan.ts'
 import { listingEntry, picturesOf } from './listing-entries.ts'
 
 const [FULL, JPEG_ONLY, RAW_ONLY] = picturesOf([
@@ -98,5 +98,16 @@ describe('copyIsBig', () => {
 		expect(COPY_BIG_JOB).toBe(20)
 		expect(copyIsBig(19)).toBe(false)
 		expect(copyIsBig(20)).toBe(true)
+	})
+})
+
+describe('retryPictures', () => {
+	// spec: MOVE-006.34
+	it('finds the photos of the view that hold a failed file, whichever file it was', () => {
+		expect(retryPictures(ALL, new Set([3, 5]))).toEqual([FULL, RAW_ONLY])
+	})
+	// spec: MOVE-006.34
+	it('finds nothing for a photo that is not in the view', () => {
+		expect(retryPictures(ALL, new Set([99]))).toEqual([])
 	})
 })

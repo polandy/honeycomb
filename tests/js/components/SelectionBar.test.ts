@@ -16,7 +16,7 @@ describe('SelectionBar', () => {
 		const wrapper = mount(SelectionBar, { props: { common: MIXED, selected: 2, readOnly: true, seriesOffer: { selected: [], touched: [], inSeries: [], loose: [] } }, global: { stubs: { SeriesMenu: true } } })
 		const enabled = wrapper.findAll('button').filter((found) => found.attributes('disabled') === undefined).map((found) => found.text())
 
-		expect(enabled).toEqual(['Download', 'Move…', 'Delete…', 'Compare'])
+		expect(enabled).toEqual(['Download', 'Move…', 'Copy…', 'Delete…', 'Compare'])
 		expect(wrapper.find('.action-bar__note').exists()).toBe(true)
 	})
 	// spec: MOVE-004.41
@@ -33,6 +33,28 @@ describe('SelectionBar', () => {
 
 		expect(enabled).toContain('Delete…')
 		expect(enabled).not.toContain('Move…')
+	})
+	// spec: MOVE-006.26
+	it('puts Copy… right after Move…, emits copy, and waits with its reason while a copy runs', async () => {
+		const offer = { selected: [], touched: [], inSeries: [], loose: [] }
+		const wrapper = mount(SelectionBar, { props: { common: MIXED, selected: 2, readOnly: false, seriesOffer: offer }, global: { stubs: { SeriesMenu: true } } })
+		const labels = wrapper.findAll('button').map((found) => found.text())
+		expect(labels.indexOf('Copy…')).toBe(labels.indexOf('Move…') + 1)
+
+		await wrapper.findAll('button').find((found) => found.text() === 'Copy…')!.trigger('click')
+		expect(wrapper.emitted('copy')).toHaveLength(1)
+
+		const busy = mount(SelectionBar, { props: { common: MIXED, selected: 2, readOnly: false, copyBlocked: 'A copy is running', seriesOffer: offer }, global: { stubs: { SeriesMenu: true } } })
+		const copy = busy.findAll('button').find((found) => found.text() === 'Copy…')!
+		expect([copy.attributes('disabled') !== undefined, copy.attributes('title')]).toEqual([true, 'A copy is running'])
+		const none = mount(SelectionBar, { props: { common: MIXED, selected: 0, readOnly: false, seriesOffer: offer }, global: { stubs: { SeriesMenu: true } } })
+		expect(none.findAll('button').find((found) => found.text() === 'Copy…')!.attributes('disabled')).toBeDefined()
+	})
+	// spec: MOVE-006.26
+	it('keeps Copy… while originals are protected, as a copy leaves them as they are', () => {
+		const wrapper = mount(SelectionBar, { props: { common: MIXED, selected: 2, readOnly: false, originalsProtected: true, seriesOffer: { selected: [], touched: [], inSeries: [], loose: [] } }, global: { stubs: { SeriesMenu: true } } })
+
+		expect(wrapper.findAll('button').map((found) => found.text())).toContain('Copy…')
 	})
 	// spec: DELETE-002.37, MOVE-004.31
 	it('shows no Move or Delete while originals are protected', () => {

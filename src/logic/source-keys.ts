@@ -17,6 +17,8 @@ const KEYS_OF: Readonly<Partial<Record<keyof SourceCapabilities, readonly string
 
 /** The keys of the folder grid's toolbar, filter bar and search, which the Immich screen does not have (IMMICH-003.25). */
 const TOOLBAR_KEYS = ['header', 'filter-bar', 'filters-off', 'search']
+/** The keys of actions on a folder's files that an Immich asset has no counterpart of: *Copy…* copies files to a Nextcloud folder (MOVE-006). */
+const FOLDER_ONLY_KEYS = ['copy']
 /** The folder steps of the folder tree, which the Immich screen does not have (BROWSE-003). */
 const FOLDER_KEYS = ['previous-folder', 'next-folder', 'done-next-folder']
 
@@ -27,7 +29,7 @@ export function unofferedKeys(capabilities: SourceCapabilities): ReadonlySet<str
 
 /** The key map's entries the shortcut sheet leaves out on an Immich connection. */
 export function immichHiddenKeys(): ReadonlySet<string> {
-	return new Set([...unofferedKeys(DECISIONS_ONLY), ...TOOLBAR_KEYS, ...FOLDER_KEYS])
+	return new Set([...unofferedKeys(DECISIONS_ONLY), ...TOOLBAR_KEYS, ...FOLDER_KEYS, ...FOLDER_ONLY_KEYS])
 }
 
 /** The key map's entries the shortcut sheet leaves out while the originals are protected (DELETE-002.37, MOVE-004.31). */

@@ -198,6 +198,16 @@ export const SILENT_IMMICH_CULL: ImmichCullApi = { assets: () => new Promise(() 
 export const NO_LIBRARY: LibraryApi & FolderDoneApi = { listLibraryFolders: async () => ({ folders: [], nextCursor: null, withoutPhotos: 0, scanning: null }), checkLibraryRoot: async () => undefined, scanLibrary: async () => ({ done: 0, total: 0 }), markFolderDone: async () => ({ by: '', at: 0, photos: 0 }), reopenFolder: async () => undefined, markFoldersDone: async () => ({ done: [], skipped: [] }), reopenFolders: async () => undefined }
 
 /** Orphaned-sidecar seams with no scan and no server job, so the app shell takes up nothing. */
+/** The copy api of a server with no job; a test of Copy… passes its own. */
+export const NO_COPY = {
+	probe: async () => { throw new Error('No probe in this test') },
+	start: async () => { throw new Error('No copy in this test') },
+	list: async () => [],
+	get: async () => { throw new Error('No job in this test') },
+	stop: async () => { throw new Error('No job in this test') },
+	undo: async () => { throw new Error('No job in this test') },
+}
+
 /** The rejects seam with no delete run on the server, so the app takes none up when it opens. */
 export const NO_REJECTS_RUN = {
 	list: async () => ({ folders: [], truncated: false }),
@@ -248,6 +258,7 @@ export function mountApp(props: Record<string, unknown> = {}, decisions: StoredD
 			sidecars: sidecarApi(sidecarSaves),
 			immich: NO_IMMICH_API,
 			orphanedSidecars: NO_ORPHANED_JOB,
+			copy: NO_COPY,
 			rejects: NO_REJECTS_RUN,
 			duplicates: { groups: async () => ({ groups: [], total: 0 }), run: async () => ({ state: 'idle', done: 0, total: 0, phases: [] }), start: async () => ({ state: 'idle', done: 0, total: 0, phases: [] }), stop: async () => ({ state: 'idle', done: 0, total: 0, phases: [] }), dismiss: async () => {} },
 			immichCull: SILENT_IMMICH_CULL,

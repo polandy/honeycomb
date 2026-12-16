@@ -4,6 +4,7 @@
 -->
 <script setup lang="ts">
 import type { Folder } from '../api/index.ts'
+import type { CopyFlow } from '../copy/copy-flow.ts'
 import type { FolderSet } from '../logic/folder-set.ts'
 import type { ImageUrlFor } from '../logic/image-tiers.ts'
 import type { MoveFlow } from '../move/move-flow.ts'
@@ -11,6 +12,7 @@ import type { SidecarFlow } from '../sidecars/sidecar-flow.ts'
 import type { DeleteFlow } from '../trash/delete-flow.ts'
 
 import { computed } from 'vue'
+import CopyDialogs from './CopyDialogs.vue'
 import DeleteDialogs from './DeleteDialogs.vue'
 import MoveDialogs from './MoveDialogs.vue'
 import SidecarDialogs from './SidecarDialogs.vue'
@@ -19,6 +21,10 @@ import { pictureState } from '../logic/xmp-cache.ts'
 const props = withDefaults(defineProps<{
 	deleting: DeleteFlow
 	moving: MoveFlow
+	/** The copy dialog's flow; the dialog is left out without it. */
+	copying?: CopyFlow | undefined
+	/** The library roots, which the copy dialog's scope *Library* lists. */
+	roots?: readonly string[]
 	sidecars: SidecarFlow
 	folderSet: FolderSet
 	/** How many folders the cull shows. */
@@ -31,7 +37,7 @@ const props = withDefaults(defineProps<{
 	held?: boolean
 	/** Whether an admin allows deleting for good; off hides *Delete permanently* and *Replace permanently* (DELETE-002.39). */
 	permanentDelete?: boolean
-}>(), { permanentDelete: true, container: undefined })
+}>(), { permanentDelete: true, container: undefined, copying: undefined, roots: () => [] })
 
 const deleting = props.deleting
 const ratingOnlyRejects = computed(() => (deleting.dialog.value?.kind === 'summary' ? deleting.dialog.value.pictures.filter((picture) => pictureState(picture, props.sidecars.sync.rows.value).ratingOnlyReject) : []))
@@ -67,6 +73,12 @@ const ratingOnlyRejects = computed(() => (deleting.dialog.value?.kind === 'summa
 		:folderSet="props.folderSet"
 		:container="props.container"
 		:held="props.held" />
+	<CopyDialogs
+		v-if="props.copying !== undefined"
+		:flow="props.copying"
+		:roots="props.roots ?? []"
+		:listFolders="props.listFolders"
+		:container="props.container" />
 	<MoveDialogs
 		:flow="props.moving"
 		:folderSet="props.folderSet"

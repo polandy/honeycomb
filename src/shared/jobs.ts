@@ -6,7 +6,10 @@ import { computed, shallowRef } from 'vue'
 import { isRunEnd } from './feedback.ts'
 
 /** The kinds of background job; at most one job of each kind runs (APP-001.34). */
-export type JobKind = 'similarity' | 'orphaned-sidecars' | 'duplicates' | 'duplicates-cleanup' | 'move' | 'trash' | 'immich-copy' | 'selection-folders-scan' | 'selection-folders-tag' | 'selection-folders-trash' | 'selection-folders-move'
+export type JobKind = 'similarity' | 'orphaned-sidecars' | 'duplicates' | 'duplicates-cleanup' | 'move' | 'trash' | 'immich-copy' | 'selection-folders-scan' | 'selection-folders-tag' | 'selection-folders-trash' | 'selection-folders-move' | 'copy'
+
+/** The kind of the copy job (MOVE-006). */
+export const COPY_JOB_KIND = 'copy' satisfies JobKind
 
 /** What the navigation shows of a job: its title, where it is, items done of total and a detail. */
 export interface JobRow {

@@ -16,10 +16,10 @@ const STUBS = {
 	NcActionCaption: { template: '<p>{{ name }}</p>', props: ['name'] },
 	NcActionSeparator: { template: '<hr>' },
 }
-const ALL: BarAction[] = ['removeRaws', 'series', 'compare', 'move', 'download', 'tags', 'keepRaw', 'label']
+const ALL: BarAction[] = ['removeRaws', 'series', 'compare', 'copy', 'move', 'download', 'tags', 'keepRaw', 'label']
 
 function mountMore(props: Record<string, unknown> = {}) {
-	return mount(SelectionMore, { props: { overflow: ALL, common: COMMON, selected: 2, decisionsOff: false, moveBlocked: null, deleteBlocked: null, rawRemovable: 1, downloadBusy: false, seriesOffer: OFFER, ...props }, global: { stubs: STUBS } })
+	return mount(SelectionMore, { props: { overflow: ALL, common: COMMON, selected: 2, decisionsOff: false, moveBlocked: null, copyBlocked: null, deleteBlocked: null, rawRemovable: 1, downloadBusy: false, seriesOffer: OFFER, ...props }, global: { stubs: STUBS } })
 }
 const item = (wrapper: ReturnType<typeof mountMore>, text: string) => wrapper.findAll('button').find((found) => found.text() === text)!
 
@@ -31,12 +31,21 @@ describe('SelectionMore', () => {
 	// spec: GRID-003.22
 	it('runs each overflowed action', async () => {
 		const wrapper = mountMore()
-		for (const text of ['Keep RAW', 'Tags', 'Download', 'Move…', 'Compare', 'Remove RAWs…', 'No label']) {
+		for (const text of ['Keep RAW', 'Tags', 'Download', 'Move…', 'Copy…', 'Compare', 'Remove RAWs…', 'No label']) {
 			await item(wrapper, text).trigger('click')
 		}
 
-		expect(Object.keys(wrapper.emitted()).filter((name) => name !== 'click').sort()).toEqual(['compare', 'download', 'keepRaw', 'label', 'move', 'removeRaws', 'tag'])
+		expect(Object.keys(wrapper.emitted()).filter((name) => name !== 'click').sort()).toEqual(['compare', 'copy', 'download', 'keepRaw', 'label', 'move', 'removeRaws', 'tag'])
 		expect(wrapper.emitted('label')).toEqual([[null]])
+	})
+	// spec: MOVE-006.26
+	it('greys Copy… while a copy runs and names the reason, and with no photo selected', () => {
+		const running = mountMore({ copyBlocked: 'A copy is running' })
+		const none = mountMore({ selected: 0 })
+
+		expect(item(running, 'Copy…').attributes('disabled')).toBeDefined()
+		expect(item(none, 'Copy…').attributes('disabled')).toBeDefined()
+		expect(item(mountMore(), 'Copy…').attributes('disabled')).toBeUndefined()
 	})
 	// spec: GRID-003.22
 	it('picks a colour label and lists the series edits', async () => {

@@ -312,9 +312,10 @@ reason (APP-004). A refused start stores nothing.
 ## The dialog and the job in the UI
 
 **The action.** *Copy…* stands in the grid's selection bar right after *Move…* and falls into *More*
-with it by the bar's rule (GRID-003.22); the key `C` opens it on the selection (KEYS-001). It is
-disabled with no photo selected and where the admin protects the originals (ADR 0079) it stays,
-because a copy leaves the originals as they are.
+right before it, by the bar's rule (GRID-003.22); the key `C` opens it on the selection, else on
+the focused tile or, in the loupe, on the photo shown (KEYS-001). It is disabled with no photo
+selected and while a copy runs, with the reason. Where the admin protects the originals (ADR
+0079) it stays, because a copy leaves the originals as they are; the Immich screen has no *Copy…*.
 
 **The dialog** has two steps, *Destination* and *What to copy*, and the confirm button *Copy N files*.
 *Destination* shares the recent and favourite folders with *Move…* (keys `1`–`9`) and shows the
@@ -324,14 +325,20 @@ the probe says is not writable carries *Read only* and cannot be copied to. Unde
 says that a copy outside the library is not shown in honeycomb. *What to copy* offers *Whole photos*,
 *RAW only* and *JPEG only* with the counts of photos, files and bytes each gives, the photos with no
 file of the choice named, the free space of the target, and, when the probe lists taken names, the
-photos in conflict with the rule *Keep both* (`suffix`), *Skip* or *Replace*, and one example of the
-new names. *Replace* is warned about as in *Move…* (ADR 0048). The dialog sends no *Write decisions*:
+photos in conflict with the rule *Add suffix* (`suffix`, the default, as in *Move…*), *Skip* or
+*Replace*, and the new names of the first photo in conflict. A taken name is the probe's
+`existing`; the new names follow the server's rule of *Conflicts* (` (2)`, ` (3)` …). *Replace* sends the file there to the trash bin; a checkbox, off, lets a file the trash bin cannot
+keep be deleted for good (`permanent`, ADR 0048). The dialog sends no *Write decisions*:
 a sidecar is copied as it is.
 
-**The run.** One photo is copied with the confirm button busy and a toast. Twenty photos or more
-(and a retry) show the job strip with the counts, *Stop* and *Hide* in its panel; the dialog closes
-at once, because the server runs the job. The strip follows the job by asking the server, and a
-reopened page finds a running or ended job of the user and shows it again. The job ends *done*,
+**The run.** A copy of fewer than 20 files keeps the confirm button busy until the job ends (the
+dialog says that the copy goes on in Nextcloud if the page closes), then closes it and shows a
+toast. Twenty files or more, and a *Try again*, close the dialog at once and show the job strip
+with the counts, and *Stop* and *Hide* in its panel. The page asks the server for the job every two
+seconds. A reopened page finds the newest job of the user, a running one or an ended one the user
+has not closed (*Close* keeps the job's id in the browser's storage), and shows it again with no
+toast. One job at a time: while one runs, *Copy…* is disabled with the reason; *Stop* ends it. A
+copy into a folder of the open set lists that set again when the job ends. The job ends *done*,
 *partial*, *stopped* or *failed*; the toast and the panel offer *Open folder* (Nextcloud *Files*, at the
 target) and *Undo*; the panel lists the failed photos with a reason each and *Try again* copies only
 the failed ones in a new job.
@@ -341,7 +348,8 @@ the failed ones in a new job.
 - **Given** the grid's selection bar
 - **When** it shows its actions, and at a width where *Move…* falls into *More*
 - **Then** *Copy…* stands right after *Move…* and falls into *More* right before it; `C` opens the
-  dialog on the selection, and with nothing selected *Copy…* is disabled
+  dialog on the selection, and with nothing selected *Copy…* is disabled; the Immich screen's key
+  sheet has no `C`
 
 ### MOVE-006.27 – The plan counts the files of the choice
 
@@ -375,12 +383,12 @@ the failed ones in a new job.
 
 - **Given** one selected photo and a target
 - **When** the user confirms
-- **Then** the button is busy until the job ends, the dialog closes, no strip shows, and a toast
-  says the photo is copied, with *Open folder* and *Undo*
+- **Then** the button is busy until the job ends, then the dialog closes, no strip shows, and a
+  toast says the photo is copied, with *Open folder* and *Undo*
 
 ### MOVE-006.32 – A larger copy shows the strip and ends done
 
-- **Given** twenty or more selected photos
+- **Given** a copy of twenty files or more
 - **When** the user confirms
 - **Then** the dialog closes at once, the job strip shows the counts and the panel *Stop* and *Hide*,
   and the strip ends *done* with the toast of MOVE-006.31; the files exist in the target and the
@@ -397,7 +405,7 @@ the failed ones in a new job.
 - **Given** a job in which some photos failed
 - **When** it ends
 - **Then** the strip says *partial*, the panel lists each failed photo with its reason, and *Try again*
-  starts a new job of the failed photos only
+  (offered while the failed photos are in the open listing) starts a new job of those photos only
 
 ### MOVE-006.35 – Undo moves the copies to the trash bin
 
@@ -410,7 +418,8 @@ the failed ones in a new job.
 
 - **Given** a phone width (390 px)
 - **When** the dialog opens, and a job runs
-- **Then** the dialog is a full-height sheet and the job bar stands above the action row
+- **Then** the dialog is a full-height sheet with 44 px buttons, and the job bar is a full-width
+  bar at the foot of the screen, over the grid
 
 ## Out of scope
 

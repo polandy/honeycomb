@@ -37,6 +37,8 @@ export interface BrowserSeams {
 	toggleFullscreen?: (element: HTMLElement) => void
 	/** Opens the Nextcloud trash bin, where a trash run's files can be restored (DELETE-002.12). */
 	openTrashBin?: () => void
+	/** Opens a folder of the user's files in Nextcloud's Files app, in a new tab (MOVE-006.31). */
+	openFilesFolder?: (path: string) => void
 	/** A monotonic clock in ms, which active time is measured by (STATS-001.35). */
 	clock?: () => number
 	/** The browser's local day as YYYY-MM-DD, which the year-in-review hint shows by (STATS-001.26). */
@@ -56,6 +58,7 @@ export const BROWSER_SEAMS = {
 	onHashChange: onBrowserHashChange,
 	toggleFullscreen: toggleBrowserFullscreen,
 	openTrashBin: () => window.location.assign(generateUrl('/apps/files/trashbin')),
+	openFilesFolder: (path: string) => window.open(`${generateUrl('/apps/files/files')}?dir=${encodeURIComponent(path)}`, '_blank', 'noopener'),
 	clock: () => performance.now(),
 	today: browserDay,
 	now: () => Date.now() / MS_PER_SECOND,

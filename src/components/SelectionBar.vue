@@ -30,6 +30,8 @@ const props = defineProps<{
 	selected: number
 	/** Why *Move* waits: a move runs; null when it may start. */
 	moveBlocked?: string | null
+	/** Why *Copy* waits: a copy runs; null when it may start. */
+	copyBlocked?: string | null
 	/** Why *Delete* waits: a selected photo is in flight; null when it may start. */
 	deleteBlocked?: string | null
 	/** Whether every selected picture is read only (GRID-003.16). */
@@ -44,7 +46,7 @@ const props = defineProps<{
 	downloadBusy?: boolean
 }>()
 
-const emit = defineEmits<{ decide: [intent: DecisionIntent], tag: [], move: [], delete: [], removeRaws: [], series: [edit: SelectionEdit], download: [], compare: [] }>()
+const emit = defineEmits<{ decide: [intent: DecisionIntent], tag: [], move: [], copy: [], delete: [], removeRaws: [], series: [edit: SelectionEdit], download: [], compare: [] }>()
 
 const bar = ref<HTMLElement | null>(null)
 const available = ref(0)
@@ -73,6 +75,7 @@ onBeforeUnmount(() => observer?.disconnect())
 
 const off = computed(() => props.selected === 0 || props.readOnly)
 const moveOff = computed(() => props.selected === 0 || (props.moveBlocked ?? null) !== null)
+const copyOff = computed(() => props.selected === 0 || (props.copyBlocked ?? null) !== null)
 const deleteOff = computed(() => props.selected === 0 || (props.deleteBlocked ?? null) !== null)
 const present = computed(() => barActions(props.originalsProtected === true))
 const plan = computed(() => planActionBar({ available: available.value, present: present.value, target: target.value }))
@@ -140,6 +143,16 @@ const shown = (action: BarAction) => !plan.value.overflow.includes(action)
 			{{ t('honeycomb', 'Move…') }}
 		</NcButton>
 		<NcButton
+			v-if="shown('copy')"
+			:disabled="copyOff"
+			:title="props.copyBlocked ?? undefined"
+			@click="emit('copy')">
+			<template #icon>
+				<AppIcon name="copy" />
+			</template>
+			{{ t('honeycomb', 'Copy…') }}
+		</NcButton>
+		<NcButton
 			v-if="props.originalsProtected !== true"
 			variant="error"
 			:disabled="deleteOff"
@@ -178,6 +191,7 @@ const shown = (action: BarAction) => !plan.value.overflow.includes(action)
 			:selected="props.selected"
 			:decisionsOff="off"
 			:moveBlocked="props.moveBlocked ?? null"
+			:copyBlocked="props.copyBlocked ?? null"
 			:deleteBlocked="props.deleteBlocked ?? null"
 			:rawRemovable="props.rawRemovable ?? 0"
 			:downloadBusy="props.downloadBusy ?? false"
@@ -187,6 +201,7 @@ const shown = (action: BarAction) => !plan.value.overflow.includes(action)
 			@tag="emit('tag')"
 			@download="emit('download')"
 			@move="emit('move')"
+			@copy="emit('copy')"
 			@removeRaws="emit('removeRaws')"
 			@series="emit('series', $event)"
 			@compare="emit('compare')" />

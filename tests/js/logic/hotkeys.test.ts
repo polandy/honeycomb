@@ -139,6 +139,7 @@ describe('hotkey', () => {
 		['Delete', 'delete'],
 		['n', 'compare'],
 		['m', 'move'],
+		['c', 'copy'],
 		['d', 'download'],
 		['t', 'tag'],
 		['/', 'search'],

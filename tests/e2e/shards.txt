@@ -160,3 +160,5 @@
 8 15.0 tests/e2e/delete-rejected-tree.spec.ts
 5 15.0 tests/e2e/browse-open-set.spec.ts
 4 30.0 tests/e2e/hash-failures.spec.ts
+8 90.0 tests/e2e/copy.spec.ts
+6 120.0 tests/e2e/copy-layout.spec.ts
