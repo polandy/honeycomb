@@ -4,7 +4,7 @@
 - Area: series
 - Origin: owner request 2026-12-12 (similarity must finish on large libraries without an open
   tab); ADR 0098
-- Depends on: SERIES-003, SERIES-004, FOLDERS-004, APP-003
+- Depends on: SERIES-003, SERIES-004, FOLDERS-004, APP-003, DUPLICATES-001
 
 ## Purpose
 
@@ -27,7 +27,12 @@ a hash of their current version, and without touching a photo file.
   starting pages after 60 s and is queued again. Only photos without a hash of their current etag
   are loaded: a photo moved or renamed keeps its file id and its hash (ADR 0024).
 - **A failed photo** (no preview, a preview that does not decode) is logged with its file id,
-  counted and its path kept (the first 20); the run goes on. It is tried again in the next pass.
+  counted and its path kept (the first 20); the run goes on. Its failure is recorded with its etag
+  as a `visual` hash failure, the same record the library hashing keeps (DUPLICATES-001, ADR 0111).
+  A later pass does not load a photo whose failure of its current etag is recorded: it counts it
+  as failed with its path again, so `found` = `hashed` + `failed` still holds when the pass is
+  done. A photo whose etag changed is tried again. Another error while hashing a photo (not a
+  failed preview) counts it as failed for this pass only and records nothing.
 - **One run per user at a time:** a run takes the user's run lock in core's locking; a second
   run of the same user that finds it held does nothing and is queued again. The lock ends with
   the run, or with core's lock timeout after a crash.
@@ -93,8 +98,8 @@ a hash of their current version, and without touching a photo file.
 
 - **Given** a folder in which one photo has no preview
 - **When** a run goes through it
-- **Then** that photo is logged and counted as failed with its path, and every other photo is
-  hashed
+- **Then** that photo is logged, counted as failed with its path and its failure recorded with its
+  etag, and every other photo is hashed
 
 ### SERIES-011.5 – Two runs never overlap
 
@@ -183,6 +188,14 @@ a hash of their current version, and without touching a photo file.
 - **Then** the card shows the folder hashed, no photo is missing its hash, and the listing hands
   out the stored hash as method 1
 
+### SERIES-011.18 – A failed photo is not loaded again
+
+- **Given** a photo whose preview failed in an earlier pass and whose etag is unchanged, and one
+  whose etag changed since its failure
+- **When** a new pass goes through the folder
+- **Then** the first is not loaded and is counted as failed with its path, and the second is loaded
+  and hashed
+
 ## Out of scope
 
 - Sharpness on the server: measuring a full-size photo pixel by pixel in PHP is the next
@@ -196,3 +209,4 @@ a hash of their current version, and without touching a photo file.
 | Date | Change |
 |---|---|
 | 2026-12-12 | Written (owner request 2026-12-12, ADR 0098) |
+| 2026-12-15 | A failed photo is recorded and not loaded again until its etag changes (.4, .18, ADR 0111) |

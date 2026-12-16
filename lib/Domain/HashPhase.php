@@ -16,6 +16,11 @@ enum HashPhase: string {
 	/** The visual hash of RAWs without a rendered file beside them. */
 	case Raw = 'raw';
 
+	/** The kind of hash the phase takes. */
+	public function kind(): HashKind {
+		return $this === self::Content ? HashKind::Content : HashKind::Visual;
+	}
+
 	/** The phase after this one, null after the last. */
 	public function next(): ?self {
 		return match ($this) {

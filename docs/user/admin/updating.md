@@ -47,6 +47,11 @@ The update after 0.11.0 adds four tables named `honeycomb_selfolders_…`, which
 user's choices, and a log for the later steps. Nothing else changes and no data moves; a later
 release removes them together with the tool.
 
+The update after 0.13.0 adds the table `honeycomb_hash_failures`, which keeps the photos a hash run
+could not hash (no preview, a preview that does not decode, a file that cannot be read) with the
+version that failed, so no run reads them again until they change. It starts empty: each such file
+is tried once more after the update. Nothing else changes and no data moves.
+
 ## Installed before 0.2.0: install again
 
 0.2.0 replaces the migrations of 0.1.0 and of every Git checkout before 2026-11-23 with one

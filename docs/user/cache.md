@@ -8,7 +8,9 @@ honeycomb keeps, per user, what it read from the XMP sidecars and the JPEGs' emb
 `oc_honeycomb_hashes`) and its sharpness (table `oc_honeycomb_quality`). All are read or measured
 again from the files when they are gone, so clearing them loses no decision, tag or sidecar; the
 next visit of a folder is only slower. Clearing one user's cache leaves the visual hashes and
-sharpness values, which other users share; clearing every user's cache removes them too.
+sharpness values, which other users share; clearing every user's cache removes them too, with the
+content hashes of the duplicate search and the list of files that could not be hashed (table
+`oc_honeycomb_hash_failures`), so the next hash run tries those files again.
 
 ```sh
 # One user's cache

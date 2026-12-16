@@ -16,6 +16,7 @@ use OCA\Honeycomb\Service\Hash\LibraryHashing;
 use OCA\Honeycomb\Service\Settings\SettingsService;
 use OCA\Honeycomb\Tests\Service\FakeContentHashStore;
 use OCA\Honeycomb\Tests\Service\FakeFiles;
+use OCA\Honeycomb\Tests\Service\FakeHashFailureStore;
 use OCA\Honeycomb\Tests\Service\FakeLibraryFiles;
 use OCA\Honeycomb\Tests\Service\FakeVisualHashStore;
 use OCA\Honeycomb\Tests\Service\Hash\FakeHashSource;
@@ -54,7 +55,7 @@ final class HashLibraryFilesTest extends TestCase {
 			$this->warnings[] = $message;
 		});
 		$root = $this->rootWith(['/Photos' => $this->folder('/Photos', fileId: 500)]);
-		$hashing = new LibraryHashing(new LibraryRoot(new UserFolderResolver($root)), $this->files, new FakeContentHashStore(), new FakeVisualHashStore(), $this->source, new SettingsService($config), new HashCursors($config), $time, $logger);
+		$hashing = new LibraryHashing(new LibraryRoot(new UserFolderResolver($root)), $this->files, new FakeContentHashStore(), new FakeVisualHashStore(), new FakeHashFailureStore(), $this->source, new SettingsService($config), new HashCursors($config), $time, $logger);
 		$users = $this->createStub(IUserManager::class);
 		$users->method('get')->willReturnCallback(fn (string $userId): ?\OCP\IUser => $userId === 'alice' ? $this->user() : null);
 		$jobs = $this->createStub(IJobList::class);

@@ -49,7 +49,9 @@ photo file. The card *On the server* at the foot of the Similarity view shows a 
 - *Waiting*: queued, the server starts it with its next background run.
 - *Hashing… 1,200 done, 1,500 found so far*, then *Hashing 1,300 of 1,500 photos…* once it found
   every photo that needs it. The server works in steps of about a minute, so the row moves in steps.
-- *Hashed 1,500 photos*, with how many failed, or *Up to date* when nothing was missing.
+- *Hashed 1,500 photos*, with how many failed, or *Up to date* when nothing was missing. A photo
+  that failed because it has no preview is not loaded again until the file changes; it still
+  counts as failed in each later run.
 - *Failed* with the reason: the folder no longer exists, cannot be read, or the run broke off (the
   next run goes on from there).
 

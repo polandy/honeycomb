@@ -18,6 +18,7 @@ use OCA\Honeycomb\Service\Hash\LibraryHashing;
 use OCA\Honeycomb\Service\Settings\SettingsService;
 use OCA\Honeycomb\Tests\Service\FakeContentHashStore;
 use OCA\Honeycomb\Tests\Service\FakeFiles;
+use OCA\Honeycomb\Tests\Service\FakeHashFailureStore;
 use OCA\Honeycomb\Tests\Service\FakeLibraryFiles;
 use OCA\Honeycomb\Tests\Service\FakeVisualHashStore;
 use OCP\AppFramework\Utility\ITimeFactory;
@@ -32,6 +33,7 @@ final class LibraryHashingTest extends TestCase {
 	private FakeLibraryFiles $files;
 	private FakeContentHashStore $contentHashes;
 	private FakeVisualHashStore $visualHashes;
+	private FakeHashFailureStore $failures;
 	private FakeHashSource $source;
 	/** @var array<string, string> alice's user config of the app */
 	private array $config = [];
@@ -46,6 +48,7 @@ final class LibraryHashingTest extends TestCase {
 		$this->files->folders = [new LibraryFolder(500, '', 'r', Constants::PERMISSION_ALL), new LibraryFolder(501, '/2026', 'f', Constants::PERMISSION_ALL)];
 		$this->contentHashes = new FakeContentHashStore();
 		$this->visualHashes = new FakeVisualHashStore();
+		$this->failures = new FakeHashFailureStore();
 		$this->source = new FakeHashSource();
 	}
 
@@ -66,7 +69,7 @@ final class LibraryHashingTest extends TestCase {
 			$this->warnings[] = [$message, $context];
 		});
 		$root = $this->rootWith(['/Photos' => $this->folder('/Photos', fileId: 500)]);
-		return new LibraryHashing(new LibraryRoot(new UserFolderResolver($root)), $this->files, $this->contentHashes, $this->visualHashes, $this->source, new SettingsService($config), new HashCursors($config), $time, $logger);
+		return new LibraryHashing(new LibraryRoot(new UserFolderResolver($root)), $this->files, $this->contentHashes, $this->visualHashes, $this->failures, $this->source, new SettingsService($config), new HashCursors($config), $time, $logger);
 	}
 
 	private function hashable(int $fileId, string $name, int $size = 100, int $parent = 501): void {
@@ -168,6 +171,53 @@ final class LibraryHashingTest extends TestCase {
 		$this->assertSame([2], array_keys($this->visualHashes->rows));
 		$this->assertSame(['Could not hash a library file', 'Could not hash a library file'], array_column($this->warnings, 0));
 		$this->assertSame([1, 'content'], [$this->warnings[0][1]['fileId'], $this->warnings[0][1]['phase']]);
+	}
+
+	// spec: DUPLICATES-001.7, DUPLICATES-001.10
+	public function testRecordsAFailureWithItsEtagAndKindAndDoesNotReadTheFileAgain(): void {
+		$this->hashable(1, 'a.jpg', 100);
+		$this->hashable(2, 'b.jpg', 100);
+		$this->source->failing = [1];
+
+		$this->hashOnce();
+		$this->assertSame([1 => ['content' => 'e1', 'visual' => 'e1']], $this->failures->rows);
+
+		$this->source->calls = [];
+		$this->contentHashes->rows = [];
+		$this->assertFalse($this->hashOnce());
+		$this->assertSame(['content 2'], $this->source->calls);
+	}
+
+	// spec: DUPLICATES-001.10
+	public function testAFileWhoseEtagChangedSinceItsFailureIsTriedAgain(): void {
+		$this->hashable(1, 'a.jpg');
+		$this->failures->rows = [1 => ['visual' => 'old']];
+
+		$this->hashOnce();
+
+		$this->assertSame(['visual 1'], $this->source->calls);
+		$this->assertSame([1], array_keys($this->visualHashes->rows));
+	}
+
+	// spec: DUPLICATES-001.10
+	public function testAContentFailureDoesNotKeepTheFileFromTheVisualPhase(): void {
+		$this->hashable(1, 'a.jpg', 100);
+		$this->hashable(2, 'b.jpg', 100);
+		$this->failures->rows = [1 => ['content' => 'e1']];
+
+		$this->hashOnce();
+
+		$this->assertSame(['content 2', 'visual 1', 'visual 2'], $this->source->calls);
+	}
+
+	// spec: DUPLICATES-001.10
+	public function testAFailedRawOnlyUnitIsNotReadAgainInTheRawPhase(): void {
+		$this->hashable(5, 'B.nef', 900);
+		$this->failures->rows = [5 => ['visual' => 'e5']];
+
+		$this->assertFalse($this->hashOnce());
+
+		$this->assertSame([], $this->source->calls);
 	}
 
 	public function testAnEmptyLibraryHashesNothing(): void {

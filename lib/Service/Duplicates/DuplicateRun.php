@@ -17,6 +17,9 @@ use OCP\IUser;
 
 /** The library hashing of a user as the Duplicates page shows it: counts per phase, start and stop (DUPLICATES-003). */
 final class DuplicateRun {
+	/** The failed paths the status lists at most. */
+	public const int FAILED_PATHS = 20;
+
 	public function __construct(
 		private SettingsService $settings,
 		private LibraryHashing $hashing,
@@ -25,12 +28,13 @@ final class DuplicateRun {
 	}
 
 	/**
-	 * Where the hashing of the user's library roots stands; a root that cannot be read counts nothing.
-	 * @return array{state: string, done: int, total: int, phases: list<array{phase: string, done: int, total: int}>}
+	 * Where the hashing of the user's library roots stands, with the files that failed; a root that cannot be read counts nothing.
+	 * @return array{state: string, done: int, total: int, failed: int, failedPaths: list<string>, phases: list<array{phase: string, done: int, total: int, failed: int}>}
 	 * @throws \OCP\DB\Exception
 	 */
 	public function status(IUser $user): array {
 		$totals = [];
+		$paths = [];
 		$running = false;
 		foreach ($this->roots($user) as $root) {
 			$running = $running || $this->jobs->has(HashLibraryFiles::class, self::job($user, $root));
@@ -40,24 +44,27 @@ final class DuplicateRun {
 				continue;
 			}
 			foreach ($progress as $phase => $counts) {
-				$totals[$phase] = [($totals[$phase][0] ?? 0) + $counts['done'], ($totals[$phase][1] ?? 0) + $counts['total']];
+				$totals[$phase] = [($totals[$phase][0] ?? 0) + $counts['done'], ($totals[$phase][1] ?? 0) + $counts['total'], ($totals[$phase][2] ?? 0) + count($counts['failedPaths'])];
+				array_push($paths, ...$counts['failedPaths']);
 			}
 		}
 		$phases = [];
-		foreach ($totals as $phase => [$done, $total]) {
-			$phases[] = ['phase' => $phase, 'done' => $done, 'total' => $total];
+		foreach ($totals as $phase => [$done, $total, $failed]) {
+			$phases[] = ['phase' => $phase, 'done' => $done, 'total' => $total, 'failed' => $failed];
 		}
 		return [
 			'state' => $running ? 'running' : 'idle',
 			'done' => array_sum(array_column($phases, 'done')),
 			'total' => array_sum(array_column($phases, 'total')),
+			'failed' => array_sum(array_column($phases, 'failed')),
+			'failedPaths' => array_slice(array_values(array_unique($paths)), 0, self::FAILED_PATHS),
 			'phases' => $phases,
 		];
 	}
 
 	/**
 	 * Queues the hashing of each root that has none queued and answers the run.
-	 * @return array{state: string, done: int, total: int, phases: list<array{phase: string, done: int, total: int}>}
+	 * @return array{state: string, done: int, total: int, failed: int, failedPaths: list<string>, phases: list<array{phase: string, done: int, total: int, failed: int}>}
 	 * @throws \OCP\DB\Exception
 	 */
 	public function start(IUser $user): array {
@@ -72,7 +79,7 @@ final class DuplicateRun {
 
 	/**
 	 * Removes the queued hashing of the roots, keeping where each stopped, and answers the run.
-	 * @return array{state: string, done: int, total: int, phases: list<array{phase: string, done: int, total: int}>}
+	 * @return array{state: string, done: int, total: int, failed: int, failedPaths: list<string>, phases: list<array{phase: string, done: int, total: int, failed: int}>}
 	 * @throws \OCP\DB\Exception
 	 */
 	public function stop(IUser $user): array {

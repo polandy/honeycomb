@@ -13,6 +13,7 @@ use OCA\Honeycomb\Domain\XmpCacheRow;
 use OCA\Honeycomb\Service\Lifecycle\CacheClear;
 use OCA\Honeycomb\Tests\Domain\XmpCacheRowTest;
 use OCA\Honeycomb\Tests\Service\FakeContentHashStore;
+use OCA\Honeycomb\Tests\Service\FakeHashFailureStore;
 use OCA\Honeycomb\Tests\Service\FakeQualityStore;
 use OCA\Honeycomb\Tests\Service\FakeVisualHashStore;
 use OCA\Honeycomb\Tests\Service\FakeXmpCacheStore;
@@ -38,7 +39,7 @@ final class ClearCacheTest extends TestCase {
 	private function command(): ClearCache {
 		$users = $this->createStub(IUserManager::class);
 		$users->method('userExists')->willReturnCallback(static fn (string $uid): bool => in_array($uid, ['alice', 'bob'], true));
-		return new ClearCache(new CacheClear($this->xmpCache, $this->visualHashes, new FakeQualityStore(), new FakeContentHashStore()), $users);
+		return new ClearCache(new CacheClear($this->xmpCache, $this->visualHashes, new FakeQualityStore(), new FakeContentHashStore(), new FakeHashFailureStore()), $users);
 	}
 
 	private function tester(): CommandTester {

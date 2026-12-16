@@ -12,6 +12,7 @@ use OCA\Honeycomb\Service\Files\UserFolderResolver;
 use OCA\Honeycomb\Service\Hash\HashRunStates;
 use OCA\Honeycomb\Service\Hash\ServerHashRun;
 use OCA\Honeycomb\Tests\Service\FakeFiles;
+use OCA\Honeycomb\Tests\Service\FakeHashFailureStore;
 use OCA\Honeycomb\Tests\Service\FakeLockingProvider;
 use OCA\Honeycomb\Tests\Service\FakeUserConfigValues;
 use OCA\Honeycomb\Tests\Service\FakeVisualHashStore;
@@ -47,7 +48,7 @@ final class HashesTest extends TestCase {
 			$this->now += 20;
 		});
 		$tree = $this->treeOf(array_map(fn (int $id): File => $this->file($id, sprintf('/Photos/IMG_%04d.JPG', $id)), range(1, $photos)));
-		$service = new ServerHashRun(new UserFolderResolver($this->rootWith(['/Photos' => $tree])), $this->store, $pixels, new HashRunStates($this->userConfig()), $this->locks, $time, new NullLogger(), 2);
+		$service = new ServerHashRun(new UserFolderResolver($this->rootWith(['/Photos' => $tree])), $this->store, new FakeHashFailureStore(), $pixels, new HashRunStates($this->userConfig()), $this->locks, $time, new NullLogger(), 2);
 		$users = $this->createStub(IUserManager::class);
 		$users->method('get')->willReturnCallback(fn (string $userId): ?\OCP\IUser => $userId === 'alice' ? $this->user() : null);
 		return new CommandTester(new Hashes($users, $service));
