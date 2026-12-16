@@ -32,6 +32,7 @@ Add items with `/todo`.
 
 ## Later
 
+- [ ] User job lock left held (ADR 0099): on SQLite a job-status read at app start (`GET …/sidecars/orphaned/job` beside the copy-jobs and rejects-run reads) can fail `database is locked`, after which `honeycomb/orphaned-trash-job/<user>` stays locked and every start and status answers 500 `LockedException`; found in the e2e of PR for task 502, make `UserJobLock` release (or core's lock expire) after a failed query (2026-12-16)
 - [ ] Delete runs on cron (ADR 0108): `TrashRejectedPictures` walks the users in the same order with one shared time budget, so one user's long run keeps the later users waiting; rotate the start or share the budget per user (DELETE-005.44) (2026-12-15)
 - [ ] Orphaned-sidecar re-check (XMP-009.24, ADR 0099): read the folder's child names and MIME types with one file cache query instead of `getDirectoryListing()` per sidecar (9.9 ms of 59.6 ms a sidecar at 1,500 files a folder, linear in its size), still fresh for every sidecar (2026-12-12)
 

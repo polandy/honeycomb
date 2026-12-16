@@ -117,3 +117,31 @@ test('a reload takes up the running job, moves it to its end and shows the repor
 	await trashEntry(page, `${folder}/IMG_0002.CR2.xmp`)
 	await trashEntry(page, `${folder}/IMG_0003.xmp`)
 })
+
+// spec: XMP-009.25
+test('a start without an answer is sent once more and moves the orphaned sidecars to the trash bin', async ({ page }) => {
+	await page.goto('/index.php/apps/honeycomb/')
+	await resetViewState(page)
+	const folder = await orphansIn(page)
+	await cullFolder(page, folder)
+	let lost = 0
+	await page.route('**/api/v1/sidecars/orphaned/job', async (route) => {
+		if (route.request().method() === 'POST' && lost === 0) {
+			lost++
+			await route.abort('connectionreset')
+			return
+		}
+		await route.fallback()
+	})
+
+	await page.getByRole('navigation', { name: 'honeycomb navigation' }).getByRole('link', { name: 'Orphaned sidecars' }).click()
+	await page.getByRole('treeitem', { name: folder }).click()
+	await page.getByRole('button', { name: 'Find orphaned sidecars' }).click()
+	await page.getByRole('button', { name: 'Move 2 sidecars to trash' }).click()
+
+	await expect(page.locator('#app-content-vue').getByText(/^Moved 2 sidecars to trash · .* freed$/)).toBeVisible()
+	expect(lost).toBe(1)
+	await trashEntry(page, `${folder}/IMG_0002.CR2.xmp`)
+	await trashEntry(page, `${folder}/IMG_0003.xmp`)
+	await etagOf(page, `${folder}/IMG_0001.xmp`)
+})

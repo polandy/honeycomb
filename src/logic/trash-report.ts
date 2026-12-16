@@ -15,9 +15,9 @@ const SERVER_FAILURES = { notFound: true, changed: true, notPermitted: true, noT
 export type ServerTrashFailure = keyof typeof SERVER_FAILURES
 
 /** The reasons a delete names for a file its request left without an answer. */
-export const TRASH_STOPS = { noAnswer: 'noAnswer', notSent: 'notSent', failed: 'failed', notAccepted: 'notAccepted' } as const
+export const TRASH_STOPS = { noAnswer: 'noAnswer', notSent: 'notSent', failed: 'failed', notAccepted: 'notAccepted', unreachable: 'unreachable', notStarted: 'notStarted' } as const
 
-/** Why a file stayed: the server's reason, or that its request did not answer in time (it may have run), was never sent or was not accepted. */
+/** Why a file stayed: the server's reason, or that its request did not answer in time (it may have run), was never sent, was not accepted or never reached the server. */
 export type TrashFailure = ServerTrashFailure | typeof TRASH_STOPS[keyof typeof TRASH_STOPS]
 
 /** The state the server checks a picture's rows against before deleting it (ADR 0040). */
