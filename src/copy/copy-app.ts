@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import type { CopyApi, CopyJob } from '../api/index.ts'
+import type { CopyApi } from '../api/index.ts'
+import type { FolderSet } from '../logic/folder-set.ts'
 import type { ListingEntry } from '../logic/listing.ts'
 import type { Picture } from '../logic/pairing.ts'
 import type { Settings } from '../logic/settings.ts'
@@ -25,14 +26,22 @@ export interface AppCopyDeps {
 	readonly toast: (message: string, action?: ToastAction | null, offer?: ToastAction) => void
 	readonly error: (message: string) => void
 	readonly openFolder: (path: string) => void
-	/** A job ended with copies: the open folders may list them now. */
-	readonly copied: (job: CopyJob) => void
+	readonly folderSet: () => FolderSet | null
+	/** Lists the open folders again, as a copy into them ended. */
+	readonly reload: () => void
 }
 
 /** The copy of the app: its dialog, the job it follows, and the job's row in the navigation; takes up a job the page finds on opening (MOVE-006.33). */
 export function useAppCopy(deps: AppCopyDeps, jobs: Pick<Jobs, 'register'>) {
 	const store = loggedStorage(deps.storage)
 	const key = `honeycomb.copy.seen.${deps.user ?? ''}`
+	/** Lists the open folders again when a copy went into one of them or below an included one. */
+	const copiedInto = (target: string) => {
+		const set = deps.folderSet()
+		if (set !== null && set.paths.some((path) => target === path || (set.subfolders && target.startsWith(`${path}/`)))) {
+			deps.reload()
+		}
+	}
 	const state: { flow?: ReturnType<typeof useCopyFlow> } = {}
 	const job = useCopyJob({
 		...deps.api,
@@ -43,7 +52,7 @@ export function useAppCopy(deps: AppCopyDeps, jobs: Pick<Jobs, 'register'>) {
 		openFolder: deps.openFolder,
 		retry: (ended) => state.flow!.retry(ended),
 		retryable: (ended) => state.flow!.retryable(ended),
-		copied: deps.copied,
+		copied: (ended) => copiedInto(ended.target),
 		nameOf: (fileId) => deps.view().flatMap((picture) => [picture.raw, picture.rendered, ...picture.sidecars]).find((entry) => entry?.fileId === fileId)?.path.split('/').pop() ?? null,
 	})
 	state.flow = useCopyFlow({ view: deps.view, settings: deps.settings, updateSettings: deps.updateSettings, probe: deps.api.probe, start: deps.api.start, job, toast: deps.toast, error: deps.error })

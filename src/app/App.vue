@@ -102,6 +102,7 @@ import { useLibraryRejects } from '../trash/library-rejects-flow.ts'
 import { useAppDeleteJob } from './app-delete-job.ts'
 import { useAppDialogs } from './app-dialogs.ts'
 import { useAppDuplicates } from './app-duplicates.ts'
+import { fileKeys } from './app-file-keys.ts'
 import { useAppOrphanedSidecars } from './app-orphaned-sidecars.ts'
 import { IN_APP_PAGES, useAppPages } from './app-pages.ts'
 import { APP_SEAMS } from './app-seams.ts'
@@ -189,7 +190,7 @@ const resume = useResume(recent.positions, { folderSet: () => folderSet.value, p
 const rotation = useAppRotation(sidecarFlow.sync)
 const pendingWrites = computed(() => cull.pendingFlags.value + sidecars.held.value + rotation.pending.value)
 jobs.register(moving.job)
-const copy = useAppCopy({ api: props.copy, view: () => view.value, settings: () => settings.value, updateSettings, wait: waitSeconds(props.schedule), storage: props.storage, user: props.user(), toast: toast.show, error: toast.showError, openFolder: props.openFilesFolder, copied: (job) => copiedInto(job.target) }, jobs)
+const copy = useAppCopy({ api: props.copy, view: () => view.value, settings: () => settings.value, updateSettings, wait: waitSeconds(props.schedule), storage: props.storage, user: props.user(), toast: toast.show, error: toast.showError, openFolder: props.openFilesFolder, folderSet: () => folderSet.value, reload: () => reloadFolder() }, jobs)
 useLeaveGuard(() => deleting.busy.value || moving.busy.value || pendingWrites.value > 0)
 const leavePrompt = useLeavePrompt(() => pendingWrites.value, { flush: flushWrites, failures: () => cull.writesFailed.value })
 const home = useFoldersHome(props.library, { roots: () => (settingsSettled.value ? settings.value.libraryRoots : null), flush: flushWrites, toastError: toast.showError, folderSet: () => folderSet.value, listing: () => recent.listing.value, positionOf: recent.positionOf, positions: () => recent.stored.value, openPosition: openRecent, openSet: openFolderSetAnew, saveRoots: (libraryRoots) => updateSettings({ libraryRoots }), includeSubfolders: () => settings.value.foldersIncludeSubfolders, setIncludeSubfolders: (on) => updateSettings({ foldersIncludeSubfolders: on }), hideDone: () => settings.value.foldersHideDone, setHideDone: (on) => updateSettings({ foldersHideDone: on }), now: props.now, toast: toast.show, setFlags: cull.setFlags, shareRows: cull.takeFolderRows, setPageView: cull.setPageView, moveAll: () => moving.open(pictures.value), openFirstUndecided })
@@ -227,13 +228,6 @@ useCullBack({ listen: props.onHashChange, hash: () => props.location.read(), cur
 function reloadFolder() {
 	source.reload()
 }
-/** Lists the open folders again when a copy went into one of them or below an included one. */
-function copiedInto(target: string) {
-	const set = folderSet.value
-	if (set !== null && set.paths.some((path) => target === path || (set.subfolders && target.startsWith(`${path}/`)))) {
-		reloadFolder()
-	}
-}
 /** Opens the loupe at the first undecided photo of the view, if there is one. */
 function openFirstUndecided() {
 	const index = view.value.findIndex((picture) => !cull.decidedOf(picture))
@@ -248,7 +242,7 @@ function leaveToFolders() {
 }
 /** Opens a folder set under *Recent* at its resume position. */
 function openRecent(position: ResumePosition) {
-	source.openRecent(position)
+	return source.openRecent(position)
 }
 /** Lists the folder set and opens it with its resume offer. */
 function openFolderSetAnew(set: FolderSet) {
@@ -260,15 +254,6 @@ function switchFolderSet(set: FolderSet) {
 }
 /** Shows or hides the file names above the grid's tiles (GRID-004.3). */
 const toggleFileNames = () => updateSettings({ showFileNames: !settings.value.showFileNames })
-/** Opens the delete dialog unless a photo of the selection is in flight of a move. */
-function deleteShown() {
-	const reason = moving.conflict(selected.value)
-	if (reason === null) {
-		deleting.summariseShown(selected.value, () => grid.value?.focusedIndex() ?? 0)
-	} else {
-		toast.show(reason)
-	}
-}
 useHotkeys(() => {
 	if (pickerOpen.value || dialogs.holdsKeys() || tagEntry.targets.value !== null || deleteDialog.value !== null || cullFinished.numbers.value !== null || sidecarFlow.open.value || moving.pictures.value !== null || moving.report.value !== null || copy.flow.pictures.value !== null) {
 		return null
@@ -282,8 +267,7 @@ useHotkeys(() => {
 	if (seriesCompare.open.value) {
 		return { undo, redo, shortcuts: toggleShortcuts, ...(seriesScreen.value?.hotkeys() ?? seriesCompare.hotkeys) }
 	}
-	const copying = { copy: () => copy.flow.openShown(selected.value, () => grid.value?.focusedIndex() ?? 0, loupe.value === null ? null : toRaw(loupe.value.pictures[loupe.value.index]) ?? null) }
-	const files = originalsProtected ? copying : { 'review-rejects': deleting.review, delete: () => deleteShown(), move: () => moving.openShown(selected.value, () => grid.value?.focusedIndex() ?? 0), ...copying }
+	const files = fileKeys({ originalsProtected, deleting, moving, copying: copy.flow, selected: () => selected.value, focused: () => grid.value?.focusedIndex() ?? 0, shown: () => (loupe.value === null ? null : toRaw(loupe.value.pictures[loupe.value.index]) ?? null), toast: toast.show })
 	return resultKeys() ?? { undo, redo, shortcuts: toggleShortcuts, ...files, download: () => downloading.downloadShown(selected.value, () => grid.value?.focusedIndex() ?? 0), 'previous-folder': () => stepFolder(-1), 'next-folder': () => stepFolder(1), 'done-next-folder': gridDone.markDoneAndStep, ...(loupe.value === null ? { ...gridKeys, compare: seriesCompare.start, 'file-names': toggleFileNames, search: browseTree.search.openField } : loupeScreen.value?.loupe?.hotkeys) }
 }, () => settings.value.viKeys)
 </script>

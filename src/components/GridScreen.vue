@@ -134,10 +134,8 @@ const toolbarTasks = computed<ToolbarTasks>(() => ({
 	originalsProtected,
 	filesOff: searching.value ? filesOffText() : null,
 }))
-
 /** The plan the reduction dialog reviews, fixed when it opens; null while it is closed (SERIES-008.3). */
 const reduction = shallowRef<ReductionPlan<Picture<ListingEntry>> | null>(null)
-
 /** Takes the reviewed plan and closes the dialog (SERIES-008.5). */
 function onReduce(plan: ReductionPlan<Picture<ListingEntry>>) {
 	reduction.value = null
