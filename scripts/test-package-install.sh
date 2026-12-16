@@ -54,6 +54,8 @@ case "$method $path" in
       echo '{"flags":[]}' >"$out"
     fi ;;
   "GET /index.php/apps/honeycomb/")
+    # A persistent local cache keeps the app state from before occ app:enable for 3 s.
+    [ -n "${FAKE_LOCAL_CACHE-}" ] && { printf '404'; exit 0; }
     printf '<script nonce="n" defer src="/apps/honeycomb/js/honeycomb-main.mjs?v=1"></script>\n<link rel="stylesheet" href="/core/css/server.css?v=2">\n' >"$out" ;;
   "GET /apps/honeycomb/js/honeycomb-main.mjs?v=1") status=${FAKE_ASSET_STATUS:-200}; echo js >"$out" ;;
   "GET /core/css/server.css?v=2") echo css >"$out" ;;
@@ -80,6 +82,9 @@ case $* in
   upgrade) exit "${FAKE_UPGRADE_EXIT:-0}" ;;
   app:list) [ -n "${FAKE_NOT_ENABLED-}" ] || echo '  - honeycomb: 0.6.0' ;;
   "list honeycomb --raw") echo 'honeycomb:repair   Repairs' ;;
+  "config:system:get memcache.local") echo "${FAKE_LOCAL_CACHE:-\\OC\\Memcache\\ArrayCache}" ;;
+  "config:app:get honeycomb enabled") echo yes ;;
+  "config:app:get honeycomb installed_version") echo 0.6.0 ;;
 esac
 EOF
 printf '#!/bin/sh\necho "unpack-app $*" >>"$FAKE_LOG"\n' >"$work/bin/unpack-app"
@@ -100,9 +105,9 @@ check() {
     grep -qE "$pattern" "$work/out" || { echo "FAIL $name: output lacks '$pattern': $(cat "$work/out")"; failed=1; }
   done
 }
-# last <name> <pattern>: the run ends on the line that matches.
+# last <name> <pattern>: the run's last step line matches.
 last() {
-  tail -n 1 "$work/out" | grep -qE "$2" || { echo "FAIL $1: last line is not '$2': $(cat "$work/out")"; failed=1; }
+  grep -E '^(ok|skip|FAIL) ' "$work/out" | tail -n 1 | grep -qE "$2" || { echo "FAIL $1: last line is not '$2': $(cat "$work/out")"; failed=1; }
 }
 logged() {
   grep -qE "$2" "$work/log" || { echo "FAIL $1: log lacks '$2': $(cat "$work/log")"; failed=1; }
@@ -113,7 +118,7 @@ version=$(sed -n 's/^ *"\.": *"\([^"]*\)".*/\1/p' .release-please-manifest.json)
 base=$(sed -n "s#^\#\# \[$version\](.*/compare/v\([^.]*\.[^.]*\.[^.]*\)\.\.\.v$version).*#\1#p" CHANGELOG.md)
 [ -n "$version" ] && [ -n "$base" ] || { echo "FAIL versions: manifest '$version', CHANGELOG.md base '$base'"; failed=1; }
 
-check all-steps 0 "^ok +previous release: ${version//./\\.}\$" '^ok +install previous$' '^ok +create decision$' '^ok +install new$' \
+check all-steps 0 '^ok +web cache: per request$' "^ok +previous release: ${version//./\\.}\$" '^ok +install previous$' '^ok +create decision$' '^ok +install new$' \
   '^ok +upgrade$' '^ok +enable$' '^ok +app page: 2 assets$' '^ok +upload photo$' '^ok +entries$' '^ok +save sidecar$' \
   '^ok +read sidecar$' '^ok +decision kept$'
 logged previous-from-manifest "^curl .*releases/download/v$version/honeycomb-$version\\.tar\\.gz\$"
@@ -132,6 +137,9 @@ FAKE_NO_RELEASE=1 check no-previous-release 0 '^skip +previous release' '^skip +
 ! grep -qE 'install previous|create decision' "$work/out" || { echo "FAIL no-previous-release: ran a step 1 part: $(cat "$work/out")"; failed=1; }
 FAKE_OFFLINE=1 check offline 0 '^skip +previous release' '^skip +decision kept'
 
+FAKE_LOCAL_CACHE='\OC\Memcache\APCu' FAKE_NO_RELEASE=1 check local-cache 1 '^honeycomb: enabled yes, installed_version 0\.6\.0$'
+last local-cache '^FAIL +web cache: memcache\.local is \\OC\\Memcache\\APCu'
+! grep -q 'app page' "$work/out" || { echo "FAIL local-cache: reached the app page: $(cat "$work/out")"; failed=1; }
 FAKE_UPGRADE_EXIT=1 check upgrade-fails 1; last upgrade-fails '^FAIL +upgrade'
 FAKE_NOT_ENABLED=1 check not-enabled 1; last not-enabled '^FAIL +enable: '
 FAKE_ASSET_STATUS=404 check asset-missing 1; last asset-missing '^FAIL +app page: .*honeycomb-main\.mjs.* 404'
