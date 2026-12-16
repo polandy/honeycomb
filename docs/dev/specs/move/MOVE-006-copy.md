@@ -55,6 +55,9 @@ one after the other, with no further request of the client, while the page is op
 | `replace` | The file at that name goes to the trash bin just before its copy takes its place (MOVE-002.15). When the trash bin would not keep it, the photo fails `noTrashBin` or `tooLarge`, unless the start carried `permanent: true` (the warning of ADR 0048 confirmed) and the admin allows deleting for good, then it is deleted for good |
 
 A taken name that is a folder fails the photo with `exists` under every rule but `suffix`.
+`replace` never sends a file of the job's own photos to the trash bin: a taken name that is any
+photo's source file, such as a copy into the source's own folder or a name a later photo still
+needs, fails the photo with `source` on that file, and nothing of the photo is copied.
 
 **Per photo all or nothing.** Each file is copied with `OCP\Files` (`File::copy`), the members
 before the sidecars. Before its copy each file is looked up again by id in the user's files; it
@@ -93,7 +96,7 @@ one `reason`.
 | `stopping` | *Stop* was asked; ends after the photo in flight |
 | `stopped` | Stopped; the waiting photos stay `pending` |
 | `done` | Every photo has its result |
-| `failed` | The target vanished or lost its create permission; `reason` is `targetGone` |
+| `failed` | The target vanished or lost its create permission (`reason` `targetGone`), or the user's account is gone (`userGone`) |
 | `undoing` | *Undo* is moving the job's copies to the trash bin |
 | `undone` | *Undo* has ended |
 
@@ -102,6 +105,7 @@ one `reason`.
 | `notFound` | Vanished, foreign, a folder or not a type the listing lists |
 | `changed` | Another ETag than at the start |
 | `exists` | Its name is taken (`skip`, or a folder under `replace`) |
+| `source` | Under `replace`, its name is taken by a source file of the job, which is never replaced |
 | `notPermitted` | The user may not create in the target or delete the file to replace |
 | `locked` | Locked by another request for the whole wait of MOVE-002.14 |
 | `noTrashBin`, `tooLarge` | The file to replace would not be kept by the trash bin, see *Conflicts* |
@@ -122,6 +126,9 @@ file the job created to the trash bin, photo by photo, in the job runner; a copi
 renews it after each photo. A runner stopped mid-job (a restart, a killed process) leaves its lease
 to run out; the next run goes on from the job's rows. A photo that was being copied loses the
 copies saved for it to the trash bin and is copied once more; a copied photo is never copied again.
+The one window left: a runner killed between a file's copy and the save of its id leaves that copy
+unknown to the job, so the resumed photo finds its name taken and the rule applies to it (`suffix`
+copies it beside it, `skip` skips the photo); *Undo* does not see that copy.
 
 **Errors.** A missing target answers `404` `folder-not-found`, an unreadable one `403`
 `folder-not-readable`, a target the user may not create in `403` `folder-not-writable`, bytes over
@@ -289,6 +296,20 @@ reason (APP-004). A refused start stores nothing.
 - **When** the client starts a copy with `replace`, or asks for *Undo* with the trash bin off
 - **Then** the answers are `409` `trash-bin-disabled` and `403` `protected`, and nothing is stored
 
+### MOVE-006.24 – `replace` never trashes a source of the job
+
+- **Given** a copy with `replace` into the source's own folder, and a job whose first photo's name
+  is taken by the second photo's source
+- **When** the job runner runs the job
+- **Then** no file is in the trash bin, every source stays where it was, and each such photo is
+  `failed` with `source` on its taken names
+
+### MOVE-006.25 – A job whose user is gone ends
+
+- **Given** a job whose user was deleted before the job runner ran it
+- **When** the job runner runs
+- **Then** the job is `failed` with `userGone`, nothing is copied, and the job leaves the queue
+
 ## Out of scope
 
 - The *Copy…* action, the dialog with its *Library | All files* scope and the job in the UI: the
@@ -300,3 +321,4 @@ reason (APP-004). A refused start stores nothing.
 | Date | Change |
 |---|---|
 | 2026-12-15 | Server part: endpoints, the job table and the job runner (ADR 0112) |
+| 2026-12-16 | `replace` never trashes a source of the job (`source`); a job whose user is gone fails (`userGone`); the resume's crash window |

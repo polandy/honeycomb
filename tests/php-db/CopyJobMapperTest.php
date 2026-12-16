@@ -58,6 +58,16 @@ final class CopyJobMapperTest extends DbTestCase {
 		$this->assertSame(['pending' => 2], $this->mapper->counts($id));
 	}
 
+	// spec: MOVE-006.24
+	public function testTheSourceIdsAreEveryFileOfTheJobsPhotosAndNoOtherJobs(): void {
+		$id = $this->mapper->create(self::job(), self::items());
+		$this->mapper->create(self::job(), [new CopyItem(0, 0, 0, [new CopySource(9, 'e9', CopyFileKind::Raw)], null)]);
+		$empty = $this->mapper->create(self::job('bob'), []);
+
+		$this->assertSame([1, 3, 4], $this->mapper->sourceIds($id));
+		$this->assertSame([], $this->mapper->sourceIds($empty));
+	}
+
 	// spec: MOVE-006.18
 	public function testAPhotoSavedFileByFileReadsBackWithItsCopiesAndOutcomes(): void {
 		$id = $this->mapper->create(self::job(), self::items());

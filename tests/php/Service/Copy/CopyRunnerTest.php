@@ -341,6 +341,48 @@ final class CopyRunnerTest extends TestCase {
 		$this->assertCount(1, $this->queue);
 	}
 
+	// spec: MOVE-006.24
+	public function testReplaceIntoTheSourcesOwnFolderNeverTrashesTheSource(): void {
+		$this->pair();
+		$this->start([self::pairPicture()], target: '/In', conflict: 'replace');
+
+		$this->runQueued();
+
+		$this->assertSame([], $this->trashed);
+		$this->assertSame(['/In/A.JPG' => 2, '/In/A.RAF' => 1, '/In/A.RAF.xmp' => 3, '/In/B.JPG' => 4], $this->filesIn('/In'));
+		$job = $this->service()->status($this->treeUser(), 1);
+		$this->assertSame(['source', 'source', 'source'], array_column($job['photos'][0]['files'], 'reason'));
+		$this->assertSame('failed', $job['photos'][0]['result']);
+	}
+
+	// spec: MOVE-006.24
+	public function testReplaceNeverTrashesASourceALaterPhotoOfTheJobNeeds(): void {
+		$this->pair();
+		$this->addFiles([20 => '/Other/B.JPG']);
+		$this->start([self::picture([[20, 'rendered']]), self::picture([[4, 'rendered']])], target: '/In', conflict: 'replace');
+
+		$this->runQueued();
+
+		$this->assertSame([], $this->trashed);
+		$this->assertSame(4, $this->filesIn('/In')['/In/B.JPG']);
+		$job = $this->service()->status($this->treeUser(), 1);
+		$this->assertSame(['source', 'source'], [$job['photos'][0]['files'][0]['reason'], $job['photos'][1]['files'][0]['reason']]);
+		$this->assertSame(['pending' => 0, 'copied' => 0, 'skipped' => 0, 'failed' => 2, 'undone' => 0], $job['counts']);
+	}
+
+	// spec: MOVE-006.25
+	public function testAJobWhoseUserIsGoneFailsAndLeavesTheQueue(): void {
+		$this->pair();
+		$this->start([self::pairPicture()]);
+		$this->aliceGone = true;
+
+		$this->runQueued();
+
+		$this->assertSame([CopyJobState::Failed, 'userGone'], [$this->store()->jobs[1]->state, $this->store()->jobs[1]->reason]);
+		$this->assertSame([], $this->filesIn('/Out'));
+		$this->assertSame([], $this->queue);
+	}
+
 	// spec: MOVE-006.22
 	public function testAVanishedTargetFailsTheJob(): void {
 		$this->pair();
