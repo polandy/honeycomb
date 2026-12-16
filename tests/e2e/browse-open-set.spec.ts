@@ -38,15 +38,16 @@ for (const width of WIDTHS) {
 			await expect(panel.getByRole('switch', { name: 'Include subfolders' })).toBeChecked()
 
 			await page.screenshot({ path: testInfo.outputPath(`open-set-${width}.png`), animations: 'disabled' })
+			await page.evaluate(() => document.fonts.ready)
 			const leaf = page.locator('.grid-toolbar__leaf')
 			await expect(leaf).toHaveText('2025 + subfolders')
-			await expect.poll(() => leaf.evaluate((element) => element.clientWidth > 0 && element.scrollWidth <= element.clientWidth)).toBe(true)
+			expect(await leaf.evaluate((element) => element.clientWidth > 0 && element.scrollWidth <= element.clientWidth)).toBe(true)
 			const set = page.locator('.grid-toolbar__set')
-			await expect.poll(() => set.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true)
+			expect(await set.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true)
 			// The parents show whole enough, or not at all, never as a clipped sliver.
 			const parents = page.locator('.grid-toolbar__parents')
 			if (await parents.isVisible()) {
-				await expect.poll(() => parents.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true)
+				expect(await parents.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true)
 			}
 		})
 	})
