@@ -65,8 +65,8 @@ a hash of their current version, and without touching a photo file.
   so a row never changes its height. A finished row with failed photos adds a line *8 of 10 photos
   compared* (hashed of found in the pass) and a disclosure *2 photos could not be compared* that lists
   each failed path, with no reason, as the server fails a photo for any error; once a run is done
-  the card says *Series show in the cull*, a link to the cull. The button *Run on the server* (busy *Queuing…*, disabled
-  with no chosen folder) queues the chosen folders. While a run waits or runs the card asks for
+  the card says *Series show in the cull*, a link to the cull. The button *Run on the server*
+  (busy *Queuing…*, disabled with no chosen folder) queues the chosen folders. While a run waits or runs the card asks for
   the runs every 10 s while the view shows. A failed request keeps the last rows and says *Could
   not load the server runs.*; a failed queue says *Could not start the run on the server. Try
   again.* There is no Stop: the run only fills a cache and the hourly queue starts it anyway.
