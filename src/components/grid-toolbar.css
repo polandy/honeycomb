@@ -63,7 +63,7 @@
 .grid-toolbar__crumbs {
 	display: flex;
 	/* It takes free room before the search field does (GRID-001.34). */
-	flex: 100 1 200px;
+	flex: 100 1 240px;
 	align-items: center;
 	gap: var(--default-grid-baseline);
 	min-width: 0;
