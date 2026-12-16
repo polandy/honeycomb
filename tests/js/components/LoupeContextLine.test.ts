@@ -85,6 +85,14 @@ describe('LoupeContextLine', () => {
 	})
 
 	// spec: LOUPE-001.41
+	it('keeps the sheet open when the same path arrives as a new array', async () => {
+		const wrapper = mountLine(PATH, 'open', true, true)
+
+		await wrapper.setProps({ segments: folderSegments(`/Photos/2026/${LONG}`), state: 'done' })
+		expect(wrapper.emitted('update:sheetOpen')).toBeUndefined()
+	})
+
+	// spec: LOUPE-001.41
 	it('lets the earliest levels leave whole until the rest fits, a "…" opening the sheet in their place', async () => {
 		const box = stubWidths(250)
 		const wrapper = mountWide(box)
