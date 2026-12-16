@@ -17,6 +17,7 @@ enum CopyFileReason: string {
 	case NotFound = 'notFound';
 	case Changed = 'changed';
 	case Exists = 'exists';
+	case Source = 'source';
 	case NotPermitted = 'notPermitted';
 	case Locked = 'locked';
 	case NoTrashBin = 'noTrashBin';

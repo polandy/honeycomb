@@ -163,6 +163,22 @@ final class CopyJobMapper implements CopyJobStore {
 	}
 
 	#[\Override]
+	public function sourceIds(int $jobId): array {
+		$query = $this->db->getQueryBuilder();
+		$query->select('files')->from(self::ITEMS)
+			->where($query->expr()->eq('job_id', $query->createNamedParameter($jobId, IQueryBuilder::PARAM_INT)));
+		$result = $query->executeQuery();
+		$ids = [];
+		foreach ($result->fetchAll() as $row) {
+			array_push($ids, ...array_map(static fn (mixed $file): int => CopySource::fromArray($file)->fileId, self::decoded($row['files'])));
+		}
+		$result->closeCursor();
+		$ids = array_values(array_unique($ids));
+		sort($ids);
+		return $ids;
+	}
+
+	#[\Override]
 	public function saveItem(CopyItem $item): void {
 		$query = $this->db->getQueryBuilder();
 		$query->update(self::ITEMS)

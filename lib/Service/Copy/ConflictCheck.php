@@ -11,6 +11,7 @@ use OCA\Honeycomb\Domain\Copy\CopyConflict;
 use OCA\Honeycomb\Domain\Copy\CopyFileReason;
 use OCA\Honeycomb\Domain\Copy\CopyJob;
 use OCA\Honeycomb\Domain\Copy\CopyNames;
+use OCA\Honeycomb\Domain\Store\CopyJobStore;
 use OCA\Honeycomb\Service\Safety\OriginalsGuard;
 use OCA\Honeycomb\Service\Trash\TrashBinGuard;
 use OCA\Honeycomb\Service\Trash\TrashResult;
@@ -23,11 +24,14 @@ final class ConflictCheck {
 	/** The highest ` (n)` tried before the photo fails `exists`. */
 	private const int MAX_SUFFIX = 999;
 	private const int FIRST_SUFFIX = 2;
+	/** @var array<int, array<int, true>> the source file ids by job, read once per job */
+	private array $sources = [];
 
 	/** @psalm-suppress PossiblyUnusedMethod Nextcloud constructs it. */
 	public function __construct(
 		private TrashBinGuard $trashBin,
 		private OriginalsGuard $originals,
+		private CopyJobStore $store,
 	) {
 	}
 
@@ -73,6 +77,10 @@ final class ConflictCheck {
 				$refusals[$key] = CopyFileReason::Exists;
 				continue;
 			}
+			if (isset($this->sourcesOf($job->id)[$node->getId()])) {
+				$refusals[$key] = CopyFileReason::Source;
+				continue;
+			}
 			if (!$node->isDeletable()) {
 				$refusals[$key] = CopyFileReason::NotPermitted;
 				continue;
@@ -86,5 +94,10 @@ final class ConflictCheck {
 			$forGood[$key] = $refusal !== null;
 		}
 		return new NamePlan($wanted, $replace, $forGood, $refusals);
+	}
+
+	/** @return array<int, true> the job's source file ids, which a replace never trashes (MOVE-006.24) */
+	private function sourcesOf(int $jobId): array {
+		return $this->sources[$jobId] ??= array_fill_keys($this->store->sourceIds($jobId), true);
 	}
 }

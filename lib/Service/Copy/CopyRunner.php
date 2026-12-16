@@ -22,6 +22,8 @@ final class CopyRunner {
 	public const int LEASE_SECONDS = 300;
 	/** Why a job failed when its target vanished or lost its create permission. */
 	public const string TARGET_GONE = 'targetGone';
+	/** The job's reason when its user's account is gone. */
+	public const string USER_GONE = 'userGone';
 
 	/** @psalm-suppress PossiblyUnusedMethod Nextcloud constructs it. */
 	public function __construct(
@@ -51,6 +53,7 @@ final class CopyRunner {
 		try {
 			$user = $this->users->get($job->userId);
 			if ($user === null) {
+				$this->end($job, CopyJobState::Failed, self::USER_GONE);
 				return;
 			}
 			while ($this->step($user, $id) && $this->clock->getTime() < $deadline) {

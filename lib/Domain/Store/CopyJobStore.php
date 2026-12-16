@@ -68,6 +68,13 @@ interface CopyJobStore extends UserRowStore {
 	public function items(int $jobId, array $results = [], ?int $limit = null): array;
 
 	/**
+	 * The file ids of every file of the job's photos, ascending.
+	 * @return list<int>
+	 * @throws \OCP\DB\Exception
+	 */
+	public function sourceIds(int $jobId): array;
+
+	/**
 	 * Saves the photo's result, outcomes and created files.
 	 * @throws \OCP\DB\Exception
 	 */

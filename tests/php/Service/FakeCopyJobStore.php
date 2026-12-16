@@ -86,6 +86,19 @@ final class FakeCopyJobStore implements CopyJobStore {
 	}
 
 	#[\Override]
+	public function sourceIds(int $jobId): array {
+		$ids = [];
+		foreach ($this->items($jobId) as $item) {
+			foreach ($item->files as $file) {
+				$ids[] = $file->fileId;
+			}
+		}
+		$ids = array_values(array_unique($ids));
+		sort($ids);
+		return $ids;
+	}
+
+	#[\Override]
 	public function saveItem(CopyItem $item): void {
 		$this->items[$item->id] = $item;
 		if ($this->afterSave !== null) {

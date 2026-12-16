@@ -103,7 +103,7 @@ trait CopyFixture {
 		$users = $this->createStub(IUserManager::class);
 		$users->method('get')->willReturnCallback(fn (string $userId): ?IUser => $userId === 'alice' && !$this->aliceGone ? $this->treeUser() : null);
 		$lockWait = new LockWait(new FakeClock());
-		$copier = new PhotoCopier($this->photos(), $this->store(), new ConflictCheck($this->treeTrashBin(), $this->originalsGuard()), new CopiedDecisions($this->flags()), $lockWait, $this->fileAudit(), $this->clock(), new NullLogger());
+		$copier = new PhotoCopier($this->photos(), $this->store(), new ConflictCheck($this->treeTrashBin(), $this->originalsGuard(), $this->store()), new CopiedDecisions($this->flags()), $lockWait, $this->fileAudit(), $this->clock(), new NullLogger());
 		$undo = new CopyUndo($this->store(), $this->treeTrashBin(), $lockWait, $this->fileAudit(), new NullLogger());
 		return new CopyRunner($this->store(), $users, $this->photos(), $copier, $undo, $this->library(), $this->clock());
 	}
