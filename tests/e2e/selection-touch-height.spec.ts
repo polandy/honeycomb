@@ -6,6 +6,8 @@ import { cullFolder } from './cull.ts'
 import { createFolder, JPEG, RAW, upload, withCaptureTime } from './files.ts'
 
 const TOUCH_TARGET_PX = 44
+/** Where a run keeps screenshots for the PR, when asked. */
+const SHOTS_DIR = process.env.HONEYCOMB_PHONE_SHOTS
 /** A pixel of rounding is no shortfall. */
 const ROUNDING_PX = 0.5
 const VIEWPORTS = [
@@ -16,7 +18,7 @@ const VIEWPORTS = [
 
 for (const viewport of VIEWPORTS) {
 	test.describe(viewport.name, () => {
-		test.use({ hasTouch: true, viewport: { width: viewport.width, height: viewport.height } })
+		test.use({ hasTouch: true, isMobile: true, viewport: { width: viewport.width, height: viewport.height } })
 
 		// spec: GRID-003.22
 		test('every shown selection-bar action is at least 44 px tall on touch', async ({ page }) => {
@@ -39,6 +41,9 @@ for (const viewport of VIEWPORTS) {
 			const heights = await bar.evaluate((element) => [...element.querySelectorAll('button')]
 				.filter((button) => button.getBoundingClientRect().width > 1)
 				.map((button) => ({ name: button.getAttribute('aria-label') ?? button.textContent?.trim() ?? '', height: button.getBoundingClientRect().height })))
+			if (SHOTS_DIR !== undefined) {
+				await page.screenshot({ path: `${SHOTS_DIR}/selection-touch-${viewport.width}x${viewport.height}.png`, animations: 'disabled' })
+			}
 			expect(heights.length).toBeGreaterThan(0)
 			for (const { name, height } of heights) {
 				expect(height, `${name} height`).toBeGreaterThanOrEqual(TOUCH_TARGET_PX - ROUNDING_PX)
