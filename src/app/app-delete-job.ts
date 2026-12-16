@@ -105,6 +105,7 @@ export function useAppDeleteJob(context: AppDeleteJobContext, jobs: Pick<Jobs, '
 		return {
 			...sidecars,
 			write: (pictures, ...rest) => sidecars.write(free(pictures), ...rest),
+			writeNow: sidecars.writeNow === undefined ? undefined : (pictures, ...rest) => sidecars.writeNow!(free(pictures), ...rest),
 			writeTags: (pictures, ...rest) => sidecars.writeTags(free(pictures), ...rest),
 		}
 	}
