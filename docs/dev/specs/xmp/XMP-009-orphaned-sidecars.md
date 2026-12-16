@@ -258,6 +258,10 @@ without changing anything, and moves them to the trash bin only after the user c
 - **Then** a valid list is stored and answered as `running` with its total and nothing moved; a
   second start while one runs answers `409 job-running` and keeps the first; a malformed list
   answers `400` and stores nothing; a start after an ended job replaces it
+- A start that gets no answer (the browser gave up before the server answered, as Safari does
+  for a POST on a kept-alive connection the server already closed) is sent once more at once, as
+  the delete-rejected start is (DELETE-005.52); a start the server answered with an error is not
+  sent again, and a second start without an answer ends the run failed with nothing moved
 
 ### XMP-009.26 – The job runs a slice at a time, saved after each chunk, and the page follows it
 
@@ -314,3 +318,4 @@ without changing anything, and moves them to the trash bin only after the user c
 | 2026-12-07 | The trash endpoint and page obey protect-originals (XMP-009.17, XMP-009.18, issue 215) |
 | 2026-12-07 | Orphaned sidecars becomes an in-app view; scan and move are background jobs with feedback by the concept, the old address redirects (XMP-009.13, .19–.23; owner task 232). The mockup has no frame of this view, so it stays unchanged. |
 | 2026-12-12 | The move runs as a server job that survives a closed tab and a restart; the trash endpoint and the request sizing go; XMP-009.15 and .16 removed (XMP-009.24–.30; owner task 360, ADR 0099) |
+| 2026-12-16 | A start without an answer is sent once more (XMP-009.25; prod 0.13.0 on Safari: the start never reached the server) |
