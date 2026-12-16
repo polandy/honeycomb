@@ -256,6 +256,9 @@ every device. Restore and the strip's states after the end live in the tab only.
   photos`, the files and space moved, the time left after 30 photos (*counting…* before), one row
   per folder with its count, and *Stop* and *Hide*; the strip is a button with `aria-expanded`, and
   its touch target is at least 44 px
+- The panel's title says the phase: *Moving to trash* while it runs, *Moved to trash* at a green or
+  stopped end, *Moved to trash, with problems* at a partial end, and *Not moved* at a failed end,
+  as the strip does, so a run that moved nothing never reads as moved
 
 ### DELETE-005.25 – Hide leaves the run under Background jobs
 
@@ -437,7 +440,9 @@ Replaced by the server run of ADR 0108: closing the tab no longer stops the run,
 - **Then** each result says its own words, no two the same; `Could not move the file to the trash
   bin` stands for `failed` alone, a result this client does not know counts as `failed`, and a
   start the server did not accept says `The server did not take the delete, so nothing moved`
-  for every photo of the run, not that each file failed to move
+  for every photo of the run, not that each file failed to move; a start that never reached the
+  server (DELETE-005.52) says `Could not reach the server, so the delete did not start`, and one
+  the app could not send says `honeycomb could not send the delete, so nothing moved`
 
 ### DELETE-005.51 – A chunk that moves no file is logged
 
@@ -446,6 +451,20 @@ Replaced by the server run of ADR 0108: closing the tab no longer stops the run,
 - **Then** it logs one warning, `A chunk of the delete-rejected run moved no file`, with the user,
   the number of pictures and the count of each result, so a run that fails is told from the log; a
   chunk that moved a file, or whose files were all gone before, logs nothing
+
+### DELETE-005.52 – A start that gets no answer is sent once more
+
+- **Given** a confirmed delete whose start request gets no answer: the browser gave up before the
+  server answered (Safari fails a POST on a kept-alive connection the server already closed, and
+  the request never reaches the server)
+- **When** the app starts the run
+- **Then** it sends the start once more at once; the server joins a second start into the run it
+  holds (DELETE-005.27), so a start that did arrive is not doubled. A second start without an
+  answer ends the run failed with `Could not reach the server, so the delete did not start` for
+  every photo; an error before the request went out (the app's own) ends it with `honeycomb could
+  not send the delete, so nothing moved`; a start the server answered with an error is not sent
+  again (DELETE-005.50). In each case no file moved, the photos stay rejected in their folders,
+  and the error is logged in the browser
 
 ## History
 
@@ -474,3 +493,7 @@ Replaced by the server run of ADR 0108: closing the tab no longer stops the run,
 - 2026-12-15: .50 and .51 added: every result has its own words, a start the server did not accept
   says so, and a chunk that moves no file is logged (prod run of 0.13.0 showed `Could not move the
   file to the trash bin` for all photos with nothing in the log).
+- 2026-12-16: .52 added and .50 extended: a start without an answer is sent once more, and a start
+  that never reached the server or was never sent says so (prod 0.13.0 on Safari showed `Could not
+  move the file to the trash bin` for 663 photos while the server never saw the start); .24: a
+  failed end titles its panel *Not moved*.

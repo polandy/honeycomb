@@ -13,6 +13,9 @@ vi.mock('../../src/shared/logger.ts', () => ({ logger: { error: vi.fn(), warn: v
 
 const sidecar = (fileId: number, folder = '/P'): OrphanedSidecar => ({ fileId, etag: `etag-${fileId}`, path: `${folder}/s${fileId}.xmp`, size: 10 })
 
+/** An axios error the browser raised without an answer, as for a request that never reached the server. */
+const unansweredError = () => Object.assign(new Error('Network Error'), { isAxiosError: true, response: undefined })
+
 /** A promise settled by hand, so a test holds a request in flight. */
 function gate<T>() {
 	let settle!: (value: T) => void
@@ -392,6 +395,33 @@ describe('useOrphanedSidecars: the trash as a server job', () => {
 		expect(fake.runJob).not.toHaveBeenCalled()
 		expect(run.status.value).toBe('failed')
 		expect(run.noAnswer.value).toBe(true)
+		expect(fake.startJob).toHaveBeenCalledTimes(1)
+	})
+
+	// spec: XMP-009.25
+	it('sends a start without an answer once more and runs the job to its end', async () => {
+		const fake = seams()
+		const run = await found(fake, 3)
+		fake.startJob.mockRejectedValueOnce(unansweredError())
+
+		await run.move()
+
+		expect(fake.startJob.mock.calls).toEqual([['/P', [sidecar(1), sidecar(2), sidecar(3)]], ['/P', [sidecar(1), sidecar(2), sidecar(3)]]])
+		expect(run.status.value).toBe('done')
+		expect(run.report.value).toEqual(expect.objectContaining({ trashed: 3, notSent: 0 }))
+	})
+
+	// spec: XMP-009.25
+	it('ends failed with nothing moved after a second start without an answer', async () => {
+		const fake = seams()
+		const run = await found(fake, 3)
+		fake.startJob.mockRejectedValueOnce(unansweredError()).mockRejectedValueOnce(unansweredError())
+
+		await run.move()
+
+		expect(fake.startJob).toHaveBeenCalledTimes(2)
+		expect(fake.runJob).not.toHaveBeenCalled()
+		expect([run.status.value, run.report.value]).toEqual(['failed', { trashed: 0, skipped: [], notSent: 3 }])
 	})
 
 	// spec: XMP-009.23

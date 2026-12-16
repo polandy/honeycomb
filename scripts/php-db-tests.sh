@@ -19,6 +19,13 @@ case "$SELECTED" in
   *) echo "HONEYCOMB_DB_NEXTCLOUD must be oldest or newest" >&2 && exit 1 ;;
 esac
 
+# Prints the image CI loaded from its cache when there is one, else the pinned registry image.
+image_for() {
+  local tag
+  tag=$(e2e_cached_image_tag "$1")
+  if docker image inspect "$tag" >/dev/null 2>&1; then echo "$tag"; else e2e_nextcloud_image "$1"; fi
+}
+
 run_id=$$
 trap 'database_stop "$run_id"' EXIT
 # Runs PHPUnit in a fresh container of IMAGE on a fresh database, which a second Nextcloud version could not share.
@@ -40,14 +47,14 @@ if [ -n "$override" ]; then
 fi
 
 if [ -n "$group" ]; then
-  run_phpunit "$(e2e_nextcloud_image "$SELECTED")" --group "$group" "$@"
+  run_phpunit "$(image_for "$SELECTED")" --group "$group" "$@"
   exit $?
 fi
 
-run_phpunit "$(e2e_nextcloud_image "$SELECTED")" "$@"
+run_phpunit "$(image_for "$SELECTED")" "$@"
 
 # The full suite already ran the canary in the selected image; the other one covers the rest (ADR 0049).
 for version in oldest newest; do
   [ "$version" = "$SELECTED" ] && continue
-  run_phpunit "$(e2e_nextcloud_image "$version")" --group canary
+  run_phpunit "$(image_for "$version")" --group canary
 done

@@ -10,6 +10,7 @@ import { groupByFolder, jobEnded, jobOutcome, parseInterruptedScan } from '../lo
 import { readStored, removeStored, writeStored } from '../shared/browser-storage.ts'
 import { t } from '../shared/l10n.ts'
 import { logger } from '../shared/logger.ts'
+import { sendAgainIfUnanswered } from './start-failure.ts'
 
 /** The storage key of the record of a going scan (XMP-009.22). */
 export const ORPHANED_SCAN_KEY = 'honeycomb.orphaned-sidecars.scan'
@@ -216,7 +217,7 @@ export function useOrphanedSidecars(seams: OrphanedSidecarSeams) {
 		detached.value = false
 		let job: OrphanedTrashJob | null
 		try {
-			job = await seams.startJob(path, sidecars)
+			job = await sendAgainIfUnanswered(() => seams.startJob(path, sidecars), (error) => logger.warn('The start of the orphaned-sidecar trash job got no answer; sending it again', { error }))
 		} catch (error) {
 			logger.error('Could not start moving orphaned sidecars to the trash bin.', { error })
 			found.value = []
