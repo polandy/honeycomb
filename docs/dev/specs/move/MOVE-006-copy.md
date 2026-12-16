@@ -11,8 +11,7 @@
 Copies the selected photos of the grid, whole or only their JPEG or RAW files, into any folder of
 the user's Nextcloud, also outside the library. The copy runs on the server as a background job:
 the page may be closed or reloaded while it runs, and the UI finds the job again when it opens.
-This spec holds the server part; the dialog and the job's progress in the UI follow in their own
-pull request.
+The server part comes first, the UI part (*The dialog and the job in the UI*) after it.
 
 ## Behaviour
 
@@ -310,10 +309,112 @@ reason (APP-004). A refused start stores nothing.
 - **When** the job runner runs
 - **Then** the job is `failed` with `userGone`, nothing is copied, and the job leaves the queue
 
+## The dialog and the job in the UI
+
+**The action.** *Copy…* stands in the grid's selection bar right after *Move…* and falls into *More*
+with it by the bar's rule (GRID-003.22); the key `C` opens it on the selection (KEYS-001). It is
+disabled with no photo selected and where the admin protects the originals (ADR 0079) it stays,
+because a copy leaves the originals as they are.
+
+**The dialog** has two steps, *Destination* and *What to copy*, and the confirm button *Copy N files*.
+*Destination* shares the recent and favourite folders with *Move…* (keys `1`–`9`) and shows the
+folder tree in a scope, *Library* (the library roots) or *All files* (every folder of the user's
+files), with *New folder…*. A folder carries the badge *Library* or *Outside the library*; a target
+the probe says is not writable carries *Read only* and cannot be copied to. Under the tree a note
+says that a copy outside the library is not shown in honeycomb. *What to copy* offers *Whole photos*,
+*RAW only* and *JPEG only* with the counts of photos, files and bytes each gives, the photos with no
+file of the choice named, the free space of the target, and, when the probe lists taken names, the
+photos in conflict with the rule *Keep both* (`suffix`), *Skip* or *Replace*, and one example of the
+new names. *Replace* is warned about as in *Move…* (ADR 0048). The dialog sends no *Write decisions*:
+a sidecar is copied as it is.
+
+**The run.** One photo is copied with the confirm button busy and a toast. Twenty photos or more
+(and a retry) show the job strip with the counts, *Stop* and *Hide* in its panel; the dialog closes
+at once, because the server runs the job. The strip follows the job by asking the server, and a
+reopened page finds a running or ended job of the user and shows it again. The job ends *done*,
+*partial*, *stopped* or *failed*; the toast and the panel offer *Open folder* (Nextcloud *Files*, at the
+target) and *Undo*; the panel lists the failed photos with a reason each and *Try again* copies only
+the failed ones in a new job.
+
+### MOVE-006.26 – *Copy…* follows *Move…* in the bar and has the key `C`
+
+- **Given** the grid's selection bar
+- **When** it shows its actions, and at a width where *Move…* falls into *More*
+- **Then** *Copy…* stands right after *Move…* and falls into *More* right before it; `C` opens the
+  dialog on the selection, and with nothing selected *Copy…* is disabled
+
+### MOVE-006.27 – The plan counts the files of the choice
+
+- **Given** photos with RAW, JPEG and sidecar files, and one with a JPEG only
+- **When** the choice is *Whole photos*, *RAW only* or *JPEG only*
+- **Then** the files, photos and bytes follow the mode of MOVE-006.6 and the photo with no file of
+  the choice is counted as having nothing to copy and not sent
+
+### MOVE-006.28 – A taken name shows the new names
+
+- **Given** a target that holds `A.JPG` and `A (2).RAF`
+- **When** the photo `A.RAF`, `A.JPG` is in the dialog with *Keep both*
+- **Then** the dialog counts it as in conflict and shows `A (3).RAF` and `A (3).JPG`; with *Skip* it
+  says the photo is skipped, with *Replace* the file that is replaced
+
+### MOVE-006.29 – The dialog chooses a folder in a scope
+
+- **Given** the dialog's *Destination* step
+- **When** the user switches between *Library* and *All files*, and chooses a folder
+- **Then** *Library* shows the library roots' folders only and *All files* every folder; the chosen
+  folder says *Library* or *Outside the library*, the outside note shows for the latter, and the
+  recent and favourite folders of *Move…* stand as chips with the keys `1`–`9`
+
+### MOVE-006.30 – A read-only target cannot be copied to
+
+- **Given** a target folder the probe says is not writable
+- **When** it is chosen
+- **Then** it says *Read only*, the confirm button is disabled and no job is started
+
+### MOVE-006.31 – One photo copies with a busy button and a toast
+
+- **Given** one selected photo and a target
+- **When** the user confirms
+- **Then** the button is busy until the job ends, the dialog closes, no strip shows, and a toast
+  says the photo is copied, with *Open folder* and *Undo*
+
+### MOVE-006.32 – A larger copy shows the strip and ends done
+
+- **Given** twenty or more selected photos
+- **When** the user confirms
+- **Then** the dialog closes at once, the job strip shows the counts and the panel *Stop* and *Hide*,
+  and the strip ends *done* with the toast of MOVE-006.31; the files exist in the target and the
+  sources are unchanged
+
+### MOVE-006.33 – A reloaded page finds the job
+
+- **Given** a running job and a reload of the page
+- **When** the page opens
+- **Then** the strip shows the same job with its counts and ends *done*
+
+### MOVE-006.34 – A partial end reports each failed photo
+
+- **Given** a job in which some photos failed
+- **When** it ends
+- **Then** the strip says *partial*, the panel lists each failed photo with its reason, and *Try again*
+  starts a new job of the failed photos only
+
+### MOVE-006.35 – Undo moves the copies to the trash bin
+
+- **Given** an ended job that copied photos
+- **When** the user taps *Undo* in the toast or the panel
+- **Then** the copies are in the trash bin, the job ends *undone* and the toast says how many
+  photos were taken back
+
+### MOVE-006.36 – A phone shows a sheet and the bar above the action row
+
+- **Given** a phone width (390 px)
+- **When** the dialog opens, and a job runs
+- **Then** the dialog is a full-height sheet and the job bar stands above the action row
+
 ## Out of scope
 
-- The *Copy…* action, the dialog with its *Library | All files* scope and the job in the UI: the
-  next task, built on the selection bar (GRID-003).
+- *Write decisions* in the dialog: the server takes it, the dialog sends it off.
 - Sweeping old jobs: a job stays until the user is deleted.
 
 ## History
@@ -322,3 +423,4 @@ reason (APP-004). A refused start stores nothing.
 |---|---|
 | 2026-12-15 | Server part: endpoints, the job table and the job runner (ADR 0112) |
 | 2026-12-16 | `replace` never trashes a source of the job (`source`); a job whose user is gone fails (`userGone`); the resume's crash window |
+| 2026-12-16 | The UI: *Copy…* in the bar, the two-step dialog, the job strip and panel, *Undo* and *Try again* (MOVE-006.26–.36) |
