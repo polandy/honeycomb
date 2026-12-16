@@ -82,6 +82,23 @@ describe('App: the save state', () => {
 	})
 
 	// spec: XMP-008.22
+	it('says All saved while only the ETag record of a written sidecar is open', async () => {
+		const scheduler = fakeScheduler()
+		const flags = { save: async () => ({ saved: [], skipped: [] }), takeOver: async () => ({ saved: [], skipped: [] }), saveSidecarEtags: () => new Promise<never>(() => undefined) }
+		const { wrapper } = mountApp({ sidecars: sidecarApi(), schedule: scheduler.schedule, flags }, [], { GridToolbar: ToolbarSlot })
+		await openCull(wrapper)
+
+		await press('ArrowRight')
+		await press('p')
+		scheduler.fire()
+		await flushPromises()
+
+		expect(wrapper.find('[data-writes-pending]').exists()).toBe(true)
+		expect(state(wrapper).text()).toContain('All saved')
+		expect(state(wrapper).attributes('data-settled')).toBe('true')
+	})
+
+	// spec: XMP-008.22
 	it('shows the save state in the loupe top bar too', async () => {
 		const { wrapper } = mountApp({ sidecars: sidecarApi() }, [], { PhotoLoupe: false })
 		await openCull(wrapper)
