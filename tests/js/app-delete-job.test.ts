@@ -4,6 +4,7 @@
 import type { QueuedPicture } from '../../src/logic/delete-queue.ts'
 import type { ListingEntry } from '../../src/logic/listing.ts'
 import type { Picture } from '../../src/logic/pairing.ts'
+import type { SidecarWrites } from '../../src/logic/sidecar-writes.ts'
 import type { Job } from '../../src/shared/jobs.ts'
 
 import { flushPromises } from '@vue/test-utils'
@@ -94,17 +95,25 @@ describe('useAppDeleteJob', () => {
 		vi.mocked(server.api.step).mockImplementation(() => new Promise(() => {}))
 		const { deleteJob } = setup(server)
 		const written = (pictures: readonly Picture<ListingEntry>[], ..._rest: unknown[]) => Promise.resolve({ written: pictures.length, failed: [] })
-		const base = { read: vi.fn(), write: vi.fn(written), writeTags: vi.fn(written) }
+		const base = { read: vi.fn(), write: vi.fn(written), writeNow: vi.fn(written), writeTags: vi.fn(written) }
 		const sidecars = deleteJob.sparing(base)
 		const held = pictureOf(listingEntry(0, '/Alps/IMG_0.JPG'))
 		const free = pictureOf(listingEntry(5, '/Alps/IMG_5.JPG'))
 		void deleteJob.start(PICTURES, NAMES)
 		await flushPromises()
 		await sidecars.write([held, free], () => UNDECIDED, FLAG_FIELDS)
+		await sidecars.writeNow!([held, free], () => UNDECIDED, FLAG_FIELDS)
 		await sidecars.writeTags([held, free], { added: [], removed: [] })
 		expect(base.write.mock.calls[0]![0]).toEqual([free])
+		expect(base.writeNow.mock.calls[0]![0]).toEqual([free])
 		expect(base.writeTags.mock.calls[0]![0]).toEqual([free])
 		expect(sidecars.read).toBe(base.read)
+	})
+
+	it('adds no immediate write where the sidecar writes have none', () => { // spec: DELETE-005.26
+		const { deleteJob } = setup()
+		const written = () => Promise.resolve({ written: 0, failed: [] })
+		expect(deleteJob.sparing<SidecarWrites>({ read: vi.fn(), write: written, writeTags: written }).writeNow).toBeUndefined()
 	})
 
 	it('refuses a second grid run job, as there is one trash row', () => {
