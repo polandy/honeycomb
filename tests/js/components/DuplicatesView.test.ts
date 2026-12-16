@@ -45,7 +45,7 @@ describe('DuplicatesView', () => {
 
 	// spec: DUPLICATES-004.3
 	it('offers Scan library while idle and starts the run', async () => {
-		const { wrapper, api } = await mountView(idle, [])
+		const { wrapper, api } = await mountView({ ...idle, done: 0 }, [])
 		const scan = wrapper.findAll('button').find((each) => each.text() === 'Scan library')!
 
 		await scan.trigger('click')
