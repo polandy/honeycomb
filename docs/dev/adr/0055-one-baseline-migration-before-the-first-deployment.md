@@ -201,7 +201,7 @@ frozen fixtures stay. The module's removal adds a migration that drops them (SEL
 
 `Version000211Date20261215120000` creates `honeycomb_hash_failures` (`file_id`, `kind`
 `string(16)`, `etag` `string(40)`, unique on `file_id, kind`): the file versions a hash run could
-not hash, so no run reads them again until they change (ADR 0110). The table name has 26
+not hash, so no run reads them again until they change (ADR 0111). The table name has 26
 characters with the `oc_` prefix; the `createTable` is guarded by `hasTable`, the fixture
 `honeycomb.json` gains the table and the frozen fixtures stay.
 

@@ -10,7 +10,7 @@ namespace OCA\Honeycomb\DbTests;
 use OCA\Honeycomb\Db\HashFailureMapper;
 use OCA\Honeycomb\Domain\HashKind;
 
-/** The hash failures table, one row per file and kind of hash for every user (ADR 0110). */
+/** The hash failures table, one row per file and kind of hash for every user (ADR 0111). */
 final class HashFailureMapperTest extends DbTestCase {
 	/** More file ids than one `IN` list takes. */
 	private const int BEYOND_CHUNK = 2_500;

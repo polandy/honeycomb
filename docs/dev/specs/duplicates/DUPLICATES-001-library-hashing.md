@@ -3,7 +3,7 @@
 - Status: implemented
 - Area: duplicates
 - Origin: owner approval of the duplicates concept 2026-12-12 (`docs/dev/plans/duplicates-concept.md`),
-  build slice X1; ADR 0097; ADR 0110 (failed files, the 0.12.0 probe)
+  build slice X1; ADR 0097; ADR 0111 (failed files, the 0.12.0 probe)
 - Depends on: FOLDERS-005, SERIES-003
 
 ## Purpose
@@ -31,7 +31,7 @@ grouping (DUPLICATES-002) compares stored values only.
   the kept place is removed and nothing is queued. A kept place that cannot be read starts over.
 - A file that cannot be read, rendered or decoded is skipped and logged; the run goes on. The
   failure is recorded in `honeycomb_hash_failures` with the file id, the kind of hash (`content`
-  for the `content` phase, `visual` for `rendered` and `raw`) and the file's etag (ADR 0110). A file
+  for the `content` phase, `visual` for `rendered` and `raw`) and the file's etag (ADR 0111). A file
   with a recorded failure of its current etag counts as due no more: no later run reads it again
   for that kind. A file whose etag changed, or whose failure row is gone, is tried again; a new
   failure replaces the row, so a file keeps at most one row per kind.
@@ -120,4 +120,4 @@ grouping (DUPLICATES-002) compares stored values only.
 | Date | Change |
 |---|---|
 | 2026-12-12 | Written with the content hash table, the job and the server visual hash (ADR 0097, slice X1) |
-| 2026-12-15 | A failed file is recorded with its etag and not read again until it changes (.7, .9, .10, ADR 0110) |
+| 2026-12-15 | A failed file is recorded with its etag and not read again until it changes (.7, .9, .10, ADR 0111) |

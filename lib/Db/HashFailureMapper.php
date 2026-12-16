@@ -12,7 +12,7 @@ use OCA\Honeycomb\Domain\Store\HashFailureStore;
 use OCP\DB\QueryBuilder\IQueryBuilder;
 use OCP\IDBConnection;
 
-/** Keeps the failed etag of each file and kind of hash in `honeycomb_hash_failures`, without a user (ADR 0110). */
+/** Keeps the failed etag of each file and kind of hash in `honeycomb_hash_failures`, without a user (ADR 0111). */
 final class HashFailureMapper implements HashFailureStore {
 	use FileRowQueries;
 

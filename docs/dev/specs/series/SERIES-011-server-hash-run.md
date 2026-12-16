@@ -28,7 +28,7 @@ a hash of their current version, and without touching a photo file.
   are loaded: a photo moved or renamed keeps its file id and its hash (ADR 0024).
 - **A failed photo** (no preview, a preview that does not decode) is logged with its file id,
   counted and its path kept (the first 20); the run goes on. Its failure is recorded with its etag
-  as a `visual` hash failure, the same record the library hashing keeps (DUPLICATES-001, ADR 0110).
+  as a `visual` hash failure, the same record the library hashing keeps (DUPLICATES-001, ADR 0111).
   A later pass does not load a photo whose failure of its current etag is recorded: it counts it
   as failed with its path again, so `found` = `hashed` + `failed` still holds when the pass is
   done. A photo whose etag changed is tried again. Another error while hashing a photo (not a
@@ -209,4 +209,4 @@ a hash of their current version, and without touching a photo file.
 | Date | Change |
 |---|---|
 | 2026-12-12 | Written (owner request 2026-12-12, ADR 0098) |
-| 2026-12-15 | A failed photo is recorded and not loaded again until its etag changes (.4, .18, ADR 0110) |
+| 2026-12-15 | A failed photo is recorded and not loaded again until its etag changes (.4, .18, ADR 0111) |

@@ -7,7 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Honeycomb\Domain;
 
-/** The kind of hash a run takes of a file, which a failure is recorded for (ADR 0110). */
+/** The kind of hash a run takes of a file, which a failure is recorded for (ADR 0111). */
 enum HashKind: string {
 	/** The SHA-256 of the file's bytes. */
 	case Content = 'content';

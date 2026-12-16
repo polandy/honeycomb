@@ -1,4 +1,4 @@
-# 0110 – Record files that cannot be hashed
+# 0111 – Record files that cannot be hashed
 
 - Status: accepted
 - Date: 2026-12-15

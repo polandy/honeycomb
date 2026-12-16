@@ -13,7 +13,7 @@ use OCP\Migration\IOutput;
 use OCP\Migration\SimpleMigrationStep;
 
 /**
- * The file versions a hash run could not hash, one row per file and kind of hash (DUPLICATES-001, ADR 0110).
+ * The file versions a hash run could not hash, one row per file and kind of hash (DUPLICATES-001, ADR 0111).
  * @psalm-suppress UnusedClass Nextcloud runs it by its name.
  */
 final class Version000211Date20261215120000 extends SimpleMigrationStep {

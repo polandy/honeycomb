@@ -9,7 +9,7 @@ namespace OCA\Honeycomb\Domain\Store;
 
 use OCA\Honeycomb\Domain\HashKind;
 
-/** Where the files a hash run could not hash are recorded, one etag per file id and kind, for every user (ADR 0110). */
+/** Where the files a hash run could not hash are recorded, one etag per file id and kind, for every user (ADR 0111). */
 interface HashFailureStore extends FileRowStore, SharedCacheRows {
 	/**
 	 * The etag each of `$fileIds` failed at for `$kind`, by file id; a file without a failure is left out.

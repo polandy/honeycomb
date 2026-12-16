@@ -25,7 +25,7 @@ use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\IUser;
 use Psr\Log\LoggerInterface;
 
-/** Hashes the photo files of one library root a bounded run at a time: content hashes of size collisions, then visual hashes; a failed file version is recorded and not taken again (DUPLICATES-001, ADR 0097, ADR 0110). */
+/** Hashes the photo files of one library root a bounded run at a time: content hashes of size collisions, then visual hashes; a failed file version is recorded and not taken again (DUPLICATES-001, ADR 0097, ADR 0111). */
 final class LibraryHashing {
 	/** Files one run takes at most. */
 	public const int SLICE = 200;

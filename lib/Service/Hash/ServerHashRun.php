@@ -23,7 +23,7 @@ use OCP\Lock\ILockingProvider;
 use OCP\Lock\LockedException;
 use Psr\Log\LoggerInterface;
 
-/** Hashes the photos of a folder without a current visual hash on the server, a bounded run at a time, resumable; a photo that failed at its etag is counted, not loaded (SERIES-011, ADR 0098, ADR 0110). */
+/** Hashes the photos of a folder without a current visual hash on the server, a bounded run at a time, resumable; a photo that failed at its etag is counted, not loaded (SERIES-011, ADR 0098, ADR 0111). */
 final class ServerHashRun {
 	/** Photos one page looks at; the cursor is saved after each page. */
 	public const int PAGE_SIZE = 100;
