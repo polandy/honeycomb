@@ -21,10 +21,9 @@ import { pictureState } from '../logic/xmp-cache.ts'
 const props = withDefaults(defineProps<{
 	deleting: DeleteFlow
 	moving: MoveFlow
-	/** The copy dialog's flow; the dialog is left out without it. */
-	copying?: CopyFlow | undefined
+	copying: CopyFlow
 	/** The library roots, which the copy dialog's scope *Library* lists. */
-	roots?: readonly string[]
+	roots: readonly string[]
 	sidecars: SidecarFlow
 	folderSet: FolderSet
 	/** How many folders the cull shows. */
@@ -37,7 +36,7 @@ const props = withDefaults(defineProps<{
 	held?: boolean
 	/** Whether an admin allows deleting for good; off hides *Delete permanently* and *Replace permanently* (DELETE-002.39). */
 	permanentDelete?: boolean
-}>(), { permanentDelete: true, container: undefined, copying: undefined, roots: () => [] })
+}>(), { permanentDelete: true, container: undefined })
 
 const deleting = props.deleting
 const ratingOnlyRejects = computed(() => (deleting.dialog.value?.kind === 'summary' ? deleting.dialog.value.pictures.filter((picture) => pictureState(picture, props.sidecars.sync.rows.value).ratingOnlyReject) : []))
@@ -74,9 +73,8 @@ const ratingOnlyRejects = computed(() => (deleting.dialog.value?.kind === 'summa
 		:container="props.container"
 		:held="props.held" />
 	<CopyDialogs
-		v-if="props.copying !== undefined"
 		:flow="props.copying"
-		:roots="props.roots ?? []"
+		:roots="props.roots"
 		:listFolders="props.listFolders"
 		:container="props.container" />
 	<MoveDialogs

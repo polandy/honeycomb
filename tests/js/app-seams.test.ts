@@ -17,6 +17,7 @@ describe('APP_SEAMS', () => {
 		expect(Object.keys(APP_SEAMS.library())).toEqual(['listLibraryFolders', 'checkLibraryRoot', 'scanLibrary', 'markFolderDone', 'reopenFolder', 'markFoldersDone', 'reopenFolders'])
 		expect(Object.keys(APP_SEAMS.sidecars())).toEqual(['lookupSidecars', 'lookupEmbeddedXmp', 'saveSidecars', 'lookupXmpCache', 'saveXmpCache', 'now'])
 		expect(Object.keys(APP_SEAMS.move())).toEqual(['probeTargets', 'movePictures'])
+		expect(Object.keys(APP_SEAMS.copy())).toEqual(['probe', 'start', 'list', 'get', 'stop', 'undo'])
 		expect(Object.keys(APP_SEAMS.tags())).toEqual(['loadTagList'])
 		expect(Object.keys(APP_SEAMS.immich())).toEqual(['listConnections', 'status'])
 		expect(Object.keys(APP_SEAMS.immichCull())).toEqual(['assets', 'counts', 'saveDecisions', 'imageUrl'])
