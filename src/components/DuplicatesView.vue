@@ -24,7 +24,6 @@ import { batchRemovals, batchTotals, isBatchable, suggestedIds } from '../logic/
 import { removalOf } from '../logic/duplicates-cleanup.ts'
 import { keeperMerge, mergeIsEmpty } from '../logic/duplicates-merge.ts'
 import { tierCounts, visibleGroups } from '../logic/duplicates.ts'
-import { CULL_PATH } from '../shared/cull-path.ts'
 import { t } from '../shared/l10n.ts'
 
 const props = withDefaults(defineProps<{
@@ -141,7 +140,7 @@ function confirmRemove(): void {
 }
 
 /** Where the cull and its series are; the link also works as a plain address. */
-const cullUrl = generateUrl(CULL_PATH)
+const cullUrl = generateUrl('/apps/honeycomb/')
 
 const loadFailed = computed(() => props.duplicates.problem.value === 'load' && !props.duplicates.groupsLoaded.value)
 </script>

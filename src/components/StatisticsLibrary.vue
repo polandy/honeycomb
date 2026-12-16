@@ -8,7 +8,6 @@ import type { LibraryCard } from '../logic/stats-library.ts'
 import { generateUrl } from '@nextcloud/router'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import ProgressBar from './ProgressBar.vue'
-import { CULL_PATH } from '../shared/cull-path.ts'
 import { formatFileSize, formatNumber, formatPercent, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
 import { forecastNote, forecastText } from '../statistics/library-words.ts'
 
@@ -20,7 +19,7 @@ const props = defineProps<{
 }>()
 
 const PERCENT = 100
-const foldersUrl = generateUrl(CULL_PATH)
+const foldersUrl = generateUrl('/apps/honeycomb/')
 </script>
 
 <template>

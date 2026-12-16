@@ -39,7 +39,6 @@ import { periodOverview } from '../logic/stats-overview.ts'
 import { periodAt, periodNumbers, periodRun } from '../logic/stats-period.ts'
 import { cleanUp, workDone } from '../logic/stats-work.ts'
 import { decidedIn, MIN_DECIDED_FOR_REVIEW, reviewYear, yearReview } from '../logic/year-review.ts'
-import { CULL_PATH } from '../shared/cull-path.ts'
 import { formatDay, formatDayRange, formatDuration, formatFileSize, formatNumber, formatPercent, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
 import { logger } from '../shared/logger.ts'
 
@@ -90,7 +89,7 @@ const chartBars = computed(() => withAdded(numbers.value!.bars, added.value))
 const intake = computed(() => periodIntake(answer.value!.counters, added.value, period.value.range))
 /** The library card as of the user's today, its forecast at the net pace of the last 90 days (STATS-001.42, STATS-001.84). */
 const library = computed(() => answer.value === null ? null : libraryCard(libraryRows.value, roots.value, answer.value, added.value))
-const cullUrl = generateUrl(CULL_PATH)
+const cullUrl = generateUrl('/apps/honeycomb/')
 const stats = computed(() => {
 	const sums = overview.value
 	const run = periodRun(answer.value!.counters, period.value, bounds.value.today)

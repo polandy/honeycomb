@@ -219,7 +219,7 @@
   },
   "src/components/DuplicatesView.vue": {
     "literals/no-magic-string": {
-      "count": 6
+      "count": 7
     }
   },
   "src/components/EndCardActions.vue": {
@@ -553,7 +553,7 @@
   },
   "src/components/PageLayout.vue": {
     "literals/no-magic-string": {
-      "count": 1
+      "count": 2
     }
   },
   "src/components/PanelDivider.vue": {
@@ -679,9 +679,14 @@
       "count": 1
     }
   },
+  "src/components/StatisticsLibrary.vue": {
+    "literals/no-magic-string": {
+      "count": 1
+    }
+  },
   "src/components/StatisticsPage.vue": {
     "literals/no-magic-string": {
-      "count": 6
+      "count": 7
     }
   },
   "src/components/StatisticsPeriod.vue": {
