@@ -115,7 +115,7 @@ describe('DuplicatesView', () => {
 		expect(wrapper.emitted('back')).toHaveLength(1)
 	})
 
-	// spec: DUPLICATES-004.9
+	// spec: DUPLICATES-004.8
 	it('says in its intro that copies of one shot are meant and series live in the cull', async () => {
 		const { wrapper } = await mountView()
 
