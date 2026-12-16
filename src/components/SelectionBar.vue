@@ -21,6 +21,7 @@ import SeriesMenu from './SeriesMenu.vue'
 import StarRating from './StarRating.vue'
 import { COMPARED } from '../grid/grid-toolbar.ts'
 import { barActions, COARSE_POINTER, planActionBar, targetFor } from '../logic/action-overflow.ts'
+import { clearBottomInset, setBottomInset } from '../shared/bottom-inset.ts'
 import { t } from '../shared/l10n.ts'
 
 const props = defineProps<{
@@ -62,6 +63,7 @@ function measure() {
 	const style = getComputedStyle(element)
 	available.value = Math.max(0, element.clientWidth - (parseFloat(style.paddingLeft) || 0) - (parseFloat(style.paddingRight) || 0))
 	target.value = targetFor(window.matchMedia(COARSE_POINTER).matches)
+	setBottomInset(element.offsetHeight)
 }
 
 onMounted(() => {
@@ -71,7 +73,10 @@ onMounted(() => {
 		observer.observe(bar.value)
 	}
 })
-onBeforeUnmount(() => observer?.disconnect())
+onBeforeUnmount(() => {
+	observer?.disconnect()
+	clearBottomInset()
+})
 
 const off = computed(() => props.selected === 0 || props.readOnly)
 const moveOff = computed(() => props.selected === 0 || (props.moveBlocked ?? null) !== null)

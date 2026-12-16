@@ -421,7 +421,8 @@ the failed ones in a new job.
 - **Given** a phone width (390 px)
 - **When** the dialog opens, and a job runs
 - **Then** the dialog is a full-height sheet with 44 px buttons, and the job bar is a full-width
-  bar at the foot of the screen, over the grid
+  bar at the foot of the screen, over the grid; at every width, while the selection bar shows, the
+  job bar stands above its row and covers none of its buttons
 
 ## Out of scope
 

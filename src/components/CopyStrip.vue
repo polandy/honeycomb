@@ -160,4 +160,13 @@ const primary = (index: number) => index === props.job.actions.value.length - 1 
 	padding: 0;
 	list-style: none;
 }
+
+/* The strip stands above the bar at the foot of the page, and covers none of its buttons (MOVE-006.36). */
+.copy-strip.job-strip {
+	bottom: calc(16px + var(--honeycomb-bottom-inset, 0px));
+}
+
+.copy-strip.job-strip--phone {
+	bottom: calc(8px + var(--honeycomb-bottom-inset, 0px));
+}
 </style>

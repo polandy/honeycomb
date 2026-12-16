@@ -61,6 +61,8 @@ for (const [device, viewport] of Object.entries(VIEWPORTS)) {
 				await expect(strip).toBeVisible()
 				const bar = (await strip.boundingBox())!
 				expect(bar.y + bar.height).toBeLessThanOrEqual(viewport.height)
+				const selectionBar = (await page.locator('.selection-bar').boundingBox())!
+				expect(bar.y + bar.height).toBeLessThanOrEqual(selectionBar.y)
 				if (phone) {
 					expect(bar.width).toBeGreaterThan(viewport.width - 24)
 				}
