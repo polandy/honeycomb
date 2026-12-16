@@ -6,6 +6,7 @@ import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
 import { openFolderPicker, setPickerSubfolders } from './cull.ts'
 import { createFolder, JPEG, pickLabel, RAW, upload } from './files.ts'
+import { rateSelection } from './selection-bar.ts'
 import { WEBKIT } from './webkit.ts'
 
 /** A folder name no earlier run left behind. */
@@ -160,7 +161,7 @@ test('rates and rejects selected photos and keeps the decisions over a reload', 
 	await grid.getByRole('gridcell', { name: 'IMG_0001' }).click()
 	await grid.getByRole('gridcell', { name: 'IMG_0002, JPG only' }).click()
 	await expect(page.getByText('2 selected')).toBeVisible()
-	await page.getByRole('button', { name: 'Rate 3 stars' }).click()
+	await rateSelection(page, 3)
 	await page.getByRole('button', { name: 'Keep RAW', exact: true }).click()
 	await grid.getByRole('gridcell', { name: /^IMG_0001/ }).click()
 	await expect(page.getByText('1 selected')).toBeVisible()
