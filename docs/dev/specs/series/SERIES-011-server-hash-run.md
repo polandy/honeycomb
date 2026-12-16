@@ -59,17 +59,18 @@ a hash of their current version, and without touching a photo file.
   state in words and, while it runs, a bar of the photos done of found. *Waiting*; *Hashing… 120
   done, 300 found so far* while not every page is listed, then *Hashing 130 of 300 photos…*;
   *Hashed 300 photos*, with *· 2 failed* when photos failed, *Nothing new since the last run · 2
-  failed* when none was hashed and some failed, or *Up to date* when none was missing;
-  *Failed: the folder no longer exists.*, *Failed: the folder cannot be read.* or *Failed: the run
-  broke off. The next run goes on from there.* Each row keeps the bar's place while not running,
-  so a row never changes its height. A finished row with failed photos adds a line *8 of 10 photos
-  compared* (hashed of found in the pass) and a disclosure *2 photos could not be compared* that lists
-  each failed path, with no reason, as the server fails a photo for any error; once a run is done
-  the card says *Series show in the cull*, a link to the cull. The button *Run on the server*
+  failed* when none was hashed and some failed, or *Up to date* when none was missing; *Failed:
+  the folder no longer exists.*, *Failed: the folder cannot be read.* or *Failed: the run broke
+  off. The next run goes on from there.* Each row keeps the bar's place while not running, so a
+  row never changes its height. A finished row with failed photos adds a line *8 of 10 photos
+  compared* (hashed of found in the pass) and a disclosure *2 photos could not be compared* that
+  lists each failed path, with no reason, as the server fails a photo for any error; once a run is
+  done the card says *Series show in the cull*, a link to the cull. The button *Run on the server*
   (busy *Queuing…*, disabled with no chosen folder) queues the chosen folders. While a run waits
-  or runs the card asks for the runs every 10 s while the view shows. A failed request keeps the last rows and says *Could
-  not load the server runs.*; a failed queue says *Could not start the run on the server. Try
-  again.* There is no Stop: the run only fills a cache and the hourly queue starts it anyway.
+  or runs the card asks for the runs every 10 s while the view shows. A failed request keeps the
+  last rows and says *Could not load the server runs.*; a failed queue says *Could not start the
+  run on the server. Try again.* There is no Stop: the run only fills a cache and the hourly queue
+  starts it anyway.
 - **occ:** `occ honeycomb:hashes <user> <path>` runs a pass in the foreground until it is done,
   under the same lock, and prints the counts; it exits with `1` when another run holds the lock
   or the folder cannot be walked.
