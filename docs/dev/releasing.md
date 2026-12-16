@@ -94,8 +94,9 @@ those files. `<next>` is the manifest's minor version plus one; a second schema 
 same release adds its migration and rows to the same file (any pending version counts, so a
 `fix` release may use a patch version). The release workflow's check above stays as the backstop.
 
-A fixture is never edited afterwards once its release is tagged. Run `scripts/php-db-tests.sh --filter SchemaUpgradeTest` (with
-`HONEYCOMB_DB=mariadb` or `postgres` for the others) before pushing.
+A fixture is never edited afterwards once its release is tagged. Run
+`scripts/php-db-tests.sh --filter SchemaUpgradeTest` (with `HONEYCOMB_DB=mariadb` or `postgres` for
+the others) before pushing.
 
 ## After the install
 
