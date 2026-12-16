@@ -11,9 +11,10 @@ import { computed, onMounted, onUnmounted } from 'vue'
 import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
 import BusyButton from './BusyButton.vue'
 import ProgressBar from './ProgressBar.vue'
-import { CULL_PATH, RUN_DONE, serverRunCoverage, serverRunFailedPath, serverRunFailedTitle, serverRunText } from '../hashes/server-hash-runs-text.ts'
+import { RUN_DONE, serverRunCoverage, serverRunFailedTitle, serverRunText } from '../hashes/server-hash-runs-text.ts'
 import { useServerHashRuns } from '../hashes/server-runs-poll.ts'
 import { browserSchedule } from '../shared/browser-schedule.ts'
+import { CULL_PATH } from '../shared/cull-path.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 import { t } from '../shared/l10n.ts'
 
@@ -70,7 +71,7 @@ function runOnServer(): Promise<void> {
 					<summary>{{ serverRunFailedTitle(run.failed) }}</summary>
 					<ul class="server-runs__failed">
 						<li v-for="path in run.failedPaths" :key="path" translate="no">
-							{{ serverRunFailedPath(path) }}
+							{{ path }}
 						</li>
 					</ul>
 				</details>
@@ -150,7 +151,7 @@ function runOnServer(): Promise<void> {
 }
 
 .server-runs__failed {
-	max-height: 240px;
+	max-height: 15rem;
 	overflow-y: auto;
 }
 

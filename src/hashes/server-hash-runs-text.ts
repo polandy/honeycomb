@@ -4,9 +4,6 @@ import type { ServerHashRun } from '../logic/server-hash-runs.ts'
 
 import { formatNumber, n, t } from '../shared/l10n.ts'
 
-/** Where the cull and its series are. */
-export const CULL_PATH = '/apps/honeycomb/'
-
 /** The status of a finished pass. */
 export const RUN_DONE = 'done'
 
@@ -61,9 +58,4 @@ export function serverRunCoverage(run: ServerHashRun): string | null {
 /** The headline over the failed photos of a run. */
 export function serverRunFailedTitle(count: number): string {
 	return n('honeycomb', '{count} photo could not be compared', '{count} photos could not be compared', count, { count: formatNumber(count) })
-}
-
-/** One failed photo with its reason: the server fails a photo only for want of a preview (SERIES-011.4). */
-export function serverRunFailedPath(path: string): string {
-	return `${path} · ${t('honeycomb', 'no preview')}`
 }

@@ -16,6 +16,7 @@ import { useNavigationItems } from '../folders/navigation-items.ts'
 import { locationHash, targetHash } from '../logic/cull-location.ts'
 import { recentFolderSets } from '../logic/recent.ts'
 import { parsePositions } from '../logic/resume-position.ts'
+import { CULL_PATH } from '../shared/cull-path.ts'
 import { logger } from '../shared/logger.ts'
 
 /** What a page of its own needs for its navigation (APP-001.25). */
@@ -34,7 +35,7 @@ const props = defineProps<{
 }>()
 
 const NO_PROGRESS = { decided: 0, total: 0 }
-const cullUrl = generateUrl('/apps/honeycomb/')
+const cullUrl = generateUrl(CULL_PATH)
 const positions = ref<ResumePosition[]>([])
 const items = computed(() => recentFolderSets(positions.value, null, NO_PROGRESS))
 const title = computed(() => useNavigationItems().find((item) => item.page === props.page)?.name ?? '')

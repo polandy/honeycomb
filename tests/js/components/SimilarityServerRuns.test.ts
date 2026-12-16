@@ -155,7 +155,7 @@ describe('SimilarityServerRuns result', () => {
 		expect(row.find('[data-server-run-coverage]').text()).toBe('0 of 2 photos compared')
 		const failed = row.find('details')
 		expect(failed.find('summary').text()).toBe('2 photos could not be compared')
-		expect(failed.findAll('li').map((li) => li.text())).toEqual(['/A/x.jpg · no preview', '/A/y.jpg · no preview'])
+		expect(failed.findAll('li').map((li) => li.text())).toEqual(['/A/x.jpg', '/A/y.jpg'])
 		const link = wrapper.find('[data-series-in-cull] a')
 		expect(link.text()).toBe('Series show in the cull')
 		expect(link.attributes('href')).toContain('/apps/honeycomb/')
