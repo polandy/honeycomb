@@ -207,7 +207,8 @@ write is reported (XMP-003.13).
   screen reader), then the six stars fold into one rating button that opens 0–5, then the rarest
   actions move into a *More* menu, last of the order first; *Pick*, *Unflag*, *Reject*, the
   rating and *Delete…* never move
-- **And** tap targets are 44 px with a touch pointer and 34 px with a mouse, the safe areas stay
+- **And** tap targets are 44 px with a touch pointer and 34 px with a mouse (every button of the
+  bar, the *Nextcloud* ones too, at 412 × 915, 820 × 1180 and 1180 × 820), the safe areas stay
   clear, and the keyboard shortcuts are unchanged
 - **And** at 1180 × 820 the grid holds about two thirds of the page height with a selection
   (owner decision 2026-12-15, mockup variant B)

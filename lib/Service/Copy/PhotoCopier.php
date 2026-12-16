@@ -28,7 +28,7 @@ use OCP\Files\Folder;
 use OCP\Files\Node;
 use Psr\Log\LoggerInterface;
 
-/** Copies one photo into the target all or nothing, saving each copy before the next, so a stopped runner leaves nothing it cannot find (MOVE-006.7, ADR 0111). */
+/** Copies one photo into the target all or nothing, saving each copy before the next, so a stopped runner leaves nothing it cannot find (MOVE-006.7, ADR 0112). */
 final class PhotoCopier {
 	private const int LOCK_WAIT_SECONDS = 10;
 	/** The key of a sidecar the job creates, beside the source files' indexes. */

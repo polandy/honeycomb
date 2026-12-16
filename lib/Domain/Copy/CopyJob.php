@@ -7,7 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Honeycomb\Domain\Copy;
 
-/** One stored copy job: what the start fixed, where it stands and a worker's lease (ADR 0111). */
+/** One stored copy job: what the start fixed, where it stands and a worker's lease (ADR 0112). */
 final readonly class CopyJob {
 	public function __construct(
 		public int $id,

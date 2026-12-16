@@ -131,7 +131,7 @@ for *Remove these tags*, bottom sheets and steps in the footer on a phone.
 - **Then** it shows the preview of that scan with "Scanned <date> · 23 folders" and *Scan again*,
   without scanning
 
-### SELFOLDERS-001.7 – Protected originals (gap)
+### SELFOLDERS-001.7 – Protected originals
 
 - **Given** `protect_originals` on
 - **Then** the scan, the preview and step 1 work, steps 2 and 3 and *Remove empty folder* show
@@ -147,13 +147,21 @@ for *Remove these tags*, bottom sheets and steps in the footer on a phone.
   functions and endpoints without changing them, and every touch point outside these folders is one
   of the lines listed under *Removal*
 
+### SELFOLDERS-001.9 – The whole stepper on an iPad in landscape
+
+- **Given** an iPad in landscape (1180 × 820, touch) and a scanned selection folder
+- **When** the user opens the folder, tags its originals and trashes its copies from the footer
+- **Then** the folder list stands left at 38 % with the pairs right in three columns, the rows are
+  at least 44 px tall, nothing scrolls sideways, and step 1 and step 2 end as on a desktop
+
 ## Build plan
 
 One pull request per phase, in this order; each phase merges green on its own and leaves the app
 usable. Every phase writes its tests first (CLAUDE.md rule 4), marks them `// spec: SELFOLDERS-…`,
 and proves its UI with real-render e2e at phone width (Pixel 9 Pro, 427 × 952) and desktop width
-(1440 × 900), light and dark screenshots in the PR. Every phase that writes files proves the
-written XMP or the trash bin state in an e2e against the Nextcloud container.
+(1440 × 900), light and dark screenshots in the PR. The full stepper (scan, step 1, step 2) is also
+proven on an iPad in landscape (1180 × 820, touch, SELFOLDERS-001.9). Every phase that writes
+files proves the written XMP or the trash bin state in an e2e against the Nextcloud container.
 
 | Phase | Scope | Tests | Model | Why that model |
 |---|---|---|---|---|
@@ -200,3 +208,4 @@ request. The spec then moves to status `removed` with a *History* line; criteria
 | 2026-12-14 | P1 merged: the module, the scope screen, the scan and the preview; SELFOLDERS-001.7 comes with the step endpoints of P3 and P4, SELFOLDERS-003.6 with a later phase; the Removal table lists every touch point P1 added |
 | 2026-12-14 | P3: SELFOLDERS-001.7 for step 2 (the trash endpoint and the footer); the fifth service alias `OriginalReader` |
 | 2026-12-14 | P4: SELFOLDERS-001.7 for *Remove empty folder…* and the move; the sixth service alias `FolderTrasher`; the move calls `movePictures` of `src/api/files.ts` as it is, which is no touch point |
+| 2026-12-16 | SELFOLDERS-001.7 is no gap: P3 and P4 proved it. SELFOLDERS-001.9 added: the owner's task of 2026-12-15 asks the tool proven on desktop, phone and iPad, so the full stepper runs on an iPad in landscape too |

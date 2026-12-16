@@ -254,6 +254,10 @@ const shown = (action: BarAction) => !plan.value.overflow.includes(action)
 		min-width: 44px;
 		min-height: 44px;
 	}
+
+	.selection-bar :deep(.button-vue) {
+		min-height: 44px;
+	}
 }
 
 /* Text shows only where the row has room for it; the hidden text still names the button (GRID-003.22). */

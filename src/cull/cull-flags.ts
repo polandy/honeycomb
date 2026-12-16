@@ -165,5 +165,8 @@ export function useCullFlags(api: FlagApi, schedule: Schedule = browserSchedule)
 	/** The flag rows waiting or sent and the sidecar ETags not yet recorded (XMP-008.19). */
 	const pending = computed(() => queued.value + recording.value)
 
-	return { save, takeOver, record, knownEtags, flush, hide, pending }
+	/** The flag rows waiting or sent: the decisions still saving (XMP-008.22). */
+	const saving = computed(() => queued.value)
+
+	return { save, takeOver, record, knownEtags, flush, hide, pending, saving }
 }

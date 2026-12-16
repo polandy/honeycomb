@@ -12,9 +12,17 @@ under **Background jobs** and goes on. The card reads "Hashing 12,480 of 48,200 
 count of each phase. The first run on a library with many RAW-only photos can take hours; later
 runs read only what changed. **Stop** takes the job away; **Scan library** goes on where it stopped.
 
+A file the server cannot read or render a preview of, for example a damaged JPEG, is skipped and
+remembered, so the scan still reaches its total and later scans do not try it again until the file
+changes. An admin can make every such file be tried again by clearing the cache
+([Clearing the cache](cache.md)).
+
 Without a library root in the settings there is nothing to scan.
 
 ## The groups
+
+While the groups load the page reads "Loading groups…". The scan button reads **Scan again**
+once a scan has hashed photos, also when it found no copies.
 
 Each row is one group of copies: a thumbnail, **Exact copy** (the same bytes) or **Same image**
 (the same picture in another file), the number of copies, how much the other copies would free, and

@@ -12,7 +12,7 @@ use OCA\Honeycomb\Domain\Copy\CopyJob;
 use OCA\Honeycomb\Domain\Copy\CopyJobState;
 use OCA\Honeycomb\Domain\Copy\CopyPhotoResult;
 
-/** Where copy jobs and their photos are kept (ADR 0111). */
+/** Where copy jobs and their photos are kept (ADR 0112). */
 interface CopyJobStore extends UserRowStore {
 	/**
 	 * Stores the job and its photos in one transaction and returns the job's id.

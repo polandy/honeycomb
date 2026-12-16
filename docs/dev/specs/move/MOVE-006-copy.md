@@ -3,7 +3,7 @@
 - Status: implemented
 - Area: move
 - Origin: owner request of 2026-12-15 (mockup variant A: an own *Copy…* action, honeycomb's dialog
-  with a *Library | All files* scope), ADR 0111
+  with a *Library | All files* scope), ADR 0112
 - Depends on: MOVE-002, GRID-003, XMP-001, DECISIONS-001, FOLDERS-004
 
 ## Purpose
@@ -297,4 +297,4 @@ reason (APP-004). A refused start stores nothing.
 
 | Date | Change |
 |---|---|
-| 2026-12-15 | Server part: endpoints, the job table and the job runner (ADR 0111) |
+| 2026-12-15 | Server part: endpoints, the job table and the job runner (ADR 0112) |

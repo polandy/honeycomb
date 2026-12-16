@@ -16,6 +16,7 @@ const SELECTION = 'Library/selektion-trip-a-2010'
 const COPY = `${SELECTION}/016-IMG_3107.jpg`
 const KEPT = `${SELECTION}/022-IMG_3190.jpg`
 const PHONE = { width: 427, height: 952 }
+const IPAD_LANDSCAPE = { width: 1180, height: 820 }
 const TAG = 'Selektion/trip-a-2010'
 
 /** An original with an identical copy and its sidecar, and a second original whose identical copy must stay once it changes. */
@@ -80,10 +81,11 @@ async function textOf(page: Page, path: string): Promise<string | null> {
 	return response.ok() ? response.text() : null
 }
 
-async function scannedAndTagged(page: Page, step2: 'locked' | 'protected' = 'locked'): Promise<void> {
+async function scannedAndTagged(page: Page, step2: 'locked' | 'protected' = 'locked', afterScan?: (page: Page) => Promise<void>): Promise<void> {
 	await page.goto('/index.php/apps/honeycomb/selection-folders')
 	await page.getByRole('button', { name: 'Scan 1 folder' }).click()
 	await expect(page.getByRole('button', { name: 'Scan again' })).toBeVisible()
+	await afterScan?.(page)
 	if (step2 === 'locked') {
 		await expect(page.locator('[data-step-trash]')).toBeDisabled()
 	}
@@ -93,8 +95,8 @@ async function scannedAndTagged(page: Page, step2: 'locked' | 'protected' = 'loc
 	expect(await textOf(page, `${ORIGINAL}.xmp`)).toContain(TAG)
 }
 
-async function trashStep(page: Page, testInfo: TestInfo, size: string): Promise<void> {
-	await scannedAndTagged(page)
+async function trashStep(page: Page, testInfo: TestInfo, size: string, afterScan?: (page: Page) => Promise<void>): Promise<void> {
+	await scannedAndTagged(page, 'locked', afterScan)
 	// The second original changes after the scan: its copy must stay.
 	await upload(page, CHANGED, withCaptureTime(JPEG, '2011:01:01 10:00:00'), user.username)
 	await expect(page.locator('[data-step-trash]')).toBeEnabled()
@@ -143,6 +145,34 @@ test.describe('on a phone', () => {
 	test('confirms in a bottom sheet and moves the verified copy only', async ({ page }, testInfo) => {
 		await page.setViewportSize(PHONE)
 		await trashStep(page, testInfo, 'phone')
+		expect(await page.evaluate(() => document.scrollingElement!.scrollWidth <= window.innerWidth)).toBe(true)
+	})
+})
+
+/** The iPad landscape split: the folder list left at 38 %, the open folder's pairs right in three columns, touch-sized rows. */
+async function tabletSplit(page: Page): Promise<void> {
+	await page.locator('.folder-list__open').filter({ hasText: 'selektion-trip-a-2010' }).tap()
+	const open = page.locator('.folder-list__open[aria-current="true"]')
+	await expect(open).toContainText('selektion-trip-a-2010')
+	await expect(page.locator('.folder-detail [data-copy]')).toHaveCount(2)
+	const split = (await page.locator('.selection-folders__split').boundingBox())!
+	const list = (await page.locator('.selection-folders__list').boundingBox())!
+	const detail = (await page.locator('.selection-folders__detail').boundingBox())!
+	expect(list.width / split.width).toBeCloseTo(0.38, 2)
+	expect(detail.x).toBeGreaterThanOrEqual(list.x + list.width)
+	expect(Math.abs(detail.y - list.y)).toBeLessThan(1)
+	expect((await open.boundingBox())!.height).toBeGreaterThanOrEqual(44)
+	expect(await page.locator('.folder-detail__pairs').evaluate((grid) => getComputedStyle(grid).gridTemplateColumns.split(' ').length)).toBe(3)
+	await expect(page.locator('[data-step-tag]')).toBeVisible()
+}
+
+test.describe('on an iPad in landscape', () => {
+	test.use({ hasTouch: true })
+
+	// spec: SELFOLDERS-001.9
+	test('shows the folder list beside the pairs and runs Scan, Tag originals and Trash copies', async ({ page }, testInfo) => {
+		await page.setViewportSize(IPAD_LANDSCAPE)
+		await trashStep(page, testInfo, 'ipad', tabletSplit)
 		expect(await page.evaluate(() => document.scrollingElement!.scrollWidth <= window.innerWidth)).toBe(true)
 	})
 })

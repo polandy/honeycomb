@@ -225,6 +225,13 @@ core's own previews do.
   has the same file name and a crawl rule that counts distinct names counts one; the legacy path
   `/api/v1/images/{fileId}` answers the same way
 
+### IMAGES-001.25 – A tier that cannot be rendered falls back to the next larger one
+
+- **Given** an image whose 256 preview cannot be rendered but whose 1024 preview can
+- **When** the 256 tier is asked for
+- **Then** the answer is the 1024 preview, not `404`; the largest tier has no fallback, and an
+  image that no tier can render answers `404` as in IMAGES-001.7
+
 ## Out of scope
 
 - Which tier a tile or the loupe loads, and prefetch: GRID-001, LOUPE-001.
@@ -248,3 +255,4 @@ core's own previews do.
 | 2026-12-06 | An embedded JPEG above 120 megapixels or with an unreadable frame header is not decoded (IMAGES-001.23, arch review H21) |
 | 2026-11-14 | A new folder set stops the warm-up; warmed files are skipped by `fileId` and `mtime` (ADR 0010, amended 2026-11-14) |
 | 2026-12-06 | Every image is served on one fixed path with the file id as a query parameter (IMAGES-001.24, ADR 0084) |
+| 2026-12-15 | A tier that cannot be rendered answers the next larger one (IMAGES-001.25, 0.12.0 acceptance) |

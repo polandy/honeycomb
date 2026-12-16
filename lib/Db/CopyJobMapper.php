@@ -21,7 +21,7 @@ use OCP\AppFramework\Db\TTransactional;
 use OCP\DB\QueryBuilder\IQueryBuilder;
 use OCP\IDBConnection;
 
-/** Copy jobs in `honeycomb_copy_jobs` and their photos in `honeycomb_copy_items` (MOVE-006, ADR 0111). */
+/** Copy jobs in `honeycomb_copy_jobs` and their photos in `honeycomb_copy_items` (MOVE-006, ADR 0112). */
 final class CopyJobMapper implements CopyJobStore {
 	use TTransactional;
 	use UserRowQueries;

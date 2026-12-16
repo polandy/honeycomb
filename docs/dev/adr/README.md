@@ -1,7 +1,7 @@
 # Architecture decision records
 
 One line per topic with the ADR that governs it today; read that one first, it names the ADRs it
-extends or amends. Numbers are never reused (the next free one is 0111). An accepted ADR is not
+extends or amends. Numbers are never reused (the next free one is 0113). An accepted ADR is not
 rewritten (ADR 0001): a later ADR amends or supersedes it, and the header of both says so.
 
 **Numbers are unique**, `superseded/` included; `scripts/adr-numbers.sh` fails CI on a clash and
@@ -59,13 +59,14 @@ ADR moves to [`superseded/`](superseded/) and stays there for the history.
 | Browser errors in the server log | [0087](0087-report-browser-errors-to-the-server-log.md) |
 | Delete rejected across folders: rejects listing, restore from the trash bin | [0090](0090-rejects-listing-across-library-folders.md), [0091](0091-restore-after-delete-rejected.md) |
 | Delete runs in the background | [0093](0093-delete-runs-as-a-client-background-job.md), [0108](0108-delete-rejected-as-a-server-run.md) (on the server, past a closed tab) |
-| Copy the selection to any folder, as a server job with a job table | [0111](0111-copy-runs-as-a-server-job-with-a-table.md) |
+| Copy the selection to any folder, as a server job with a job table | [0112](0112-copy-runs-as-a-server-job-with-a-table.md) |
 | The orphaned-sidecar trash as a server job | [0099](0099-orphaned-sidecar-trash-as-a-server-job.md) |
 | Browse (viewing without a cull) and search | [0092](0092-browse-as-a-preset-and-a-stateless-search.md) |
 | Download the selected photos, one file or a streamed ZIP, through a ticket the page opens | [0094](0094-download-as-a-streamed-zip.md), [0109](0109-download-through-a-ticket-the-page-opens.md) |
 | Compare phase 2: focus peaking and the sharper hint, face regions for the jump | [0095](0095-focus-peaking-and-sharper-hint-in-a-worker.md), [0096](0096-face-regions-from-xmp-for-the-compare-jump.md) |
 | Duplicates: content hashes, the server visual hash, grouping thresholds and bands, the paged list | [0097](0097-duplicates-content-hashes-and-server-visual-hash.md), [0110](0110-duplicate-list-pages-without-a-cache.md) |
 | Visual hashes computed in a server job | [0098](0098-visual-hashes-computed-in-a-server-job.md) |
+| Files that cannot be hashed are recorded per file version | [0111](0111-record-files-that-cannot-be-hashed.md) |
 | The UI: one binding design concept | [0100](0100-one-binding-design-concept.md) |
 | The duplicates cleanup: keeper re-check endpoint and client job | [0101](0101-duplicates-cleanup-keeper-recheck-and-client-job.md) |
 | Move to Nextcloud: copy endpoint and verified hidden parts; copy record and the rechecked removal from Immich | [0102](0102-immich-copy-endpoint-and-part-verify.md), [0103](0103-immich-copy-record-and-removal.md) |

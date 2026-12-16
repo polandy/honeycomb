@@ -8,17 +8,19 @@ declare(strict_types=1);
 namespace OCA\Honeycomb\Service\Lifecycle;
 
 use OCA\Honeycomb\Domain\Store\ContentHashStore;
+use OCA\Honeycomb\Domain\Store\HashFailureStore;
 use OCA\Honeycomb\Domain\Store\QualityStore;
 use OCA\Honeycomb\Domain\Store\VisualHashStore;
 use OCA\Honeycomb\Domain\Store\XmpCacheStore;
 
-/** Clears what honeycomb remembers of the files it read: the XMP cache, and for every user the visual hashes, quality values and content hashes (ADR 0032, ADR 0046, ADR 0097). */
+/** Clears what honeycomb remembers of the files it read: the XMP cache, and for every user the visual hashes, quality values, content hashes and hash failures (ADR 0032, ADR 0046, ADR 0097, ADR 0111). */
 final class CacheClear {
 	public function __construct(
 		private XmpCacheStore $xmpCache,
 		private VisualHashStore $visualHashes,
 		private QualityStore $quality,
 		private ContentHashStore $contentHashes,
+		private HashFailureStore $hashFailures,
 	) {
 	}
 
@@ -29,7 +31,7 @@ final class CacheClear {
 	public function clear(?string $userId): int {
 		$removed = $this->xmpCache->clear($userId);
 		if ($userId === null) {
-			$removed += $this->visualHashes->clearAll() + $this->quality->clearAll() + $this->contentHashes->clearAll();
+			$removed += $this->visualHashes->clearAll() + $this->quality->clearAll() + $this->contentHashes->clearAll() + $this->hashFailures->clearAll();
 		}
 		return $removed;
 	}

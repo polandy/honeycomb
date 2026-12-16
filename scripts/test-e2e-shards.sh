@@ -38,7 +38,7 @@ $work/e2e/i.spec.ts" "$(shards files 1)"
 check files-accepts-matrix-value "$work/e2e/b.spec.ts" "$(shards files 2/8)"
 
 write "$(grep -v 'i.spec' <<<"$all")"
-check missing-spec "$work/e2e/i.spec.ts is in no shard; run scripts/e2e-shards.sh generate" "$(shards check)"
+check missing-spec "$work/e2e/i.spec.ts is in no shard; run scripts/e2e-shards.sh assign $work/e2e/i.spec.ts" "$(shards check)"
 
 write "$all
 2 1 $work/e2e/i.spec.ts"
@@ -55,6 +55,29 @@ write "$all"
 printf '    shard: [1/5, 2/5]\n' >"$work/ci.yml"
 check matrix-mismatch "$work/ci.yml lists shards '1/5, 2/5', want '1/8, 2/8, 3/8, 4/8, 5/8, 6/8, 7/8, 8/8'" "$(shards check)"
 printf '    shard: [1/8, 2/8, 3/8, 4/8, 5/8, 6/8, 7/8, 8/8]\n' >"$work/ci.yml"
+
+# Assign: the lightest shard wins, default seconds are the median, ties take the lowest number, a listed spec stays.
+write "$(grep -v 'i.spec' <<<"$all")"
+shards assign "$work/e2e/i.spec.ts"
+check assign-lightest-shard-default-median "8 5.5 $work/e2e/i.spec.ts" "$(grep 'i.spec' "$work/shards.txt")"
+check assign-keeps-check-green "" "$(shards check)"
+before=$(cat "$work/shards.txt")
+shards assign "$work/e2e/i.spec.ts" 99
+check assign-listed-spec-left-alone "$before" "$(cat "$work/shards.txt")"
+write "1 5 $work/e2e/a.spec.ts
+2 5 $work/e2e/b.spec.ts
+3 1 $work/e2e/c.spec.ts
+4 5 $work/e2e/d.spec.ts
+5 1 $work/e2e/e.spec.ts
+6 5 $work/e2e/f.spec.ts
+7 5 $work/e2e/g.spec.ts
+8 5 $work/e2e/h.spec.ts"
+shards assign "$work/e2e/i.spec.ts" 7
+check assign-tie-takes-lowest-shard "3 7.0 $work/e2e/i.spec.ts" "$(grep 'i.spec' "$work/shards.txt")"
+write "$(grep -v 'i.spec' <<<"$all" | head -4)"
+shards assign "$work/e2e/i.spec.ts" 2
+check assign-empty-shard-is-lightest "5 2.0 $work/e2e/i.spec.ts" "$(grep 'i.spec' "$work/shards.txt")"
+check assign-needs-spec "usage: e2e-shards.sh assign <spec> [seconds]" "$(shards assign)"
 
 # Rebalance: the same files and seconds over eight level shards, each file once.
 write "1 50 $work/e2e/a.spec.ts

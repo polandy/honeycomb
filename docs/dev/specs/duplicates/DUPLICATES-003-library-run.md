@@ -15,10 +15,15 @@ same whichever browser asks and after a restart.
 ## Behaviour
 
 - `GET /apps/honeycomb/api/v1/duplicates/run` answers `{"run": {...}}`:
-  `{"state": "idle"|"running", "done": n, "total": m, "phases": [...]}` with a phase
-  `{"phase": "content"|"rendered"|"raw", "done": n, "total": m}` in this order.
-  `total` is what the phase plans for all library roots of the user (HashPlan), `done` how many of
-  those already have a hash of the file's current etag; `done` and `total` of the run are the sums.
+  `{"state": "idle"|"running", "done": n, "total": m, "failed": f, "failedPaths": [...], "phases":
+  [...]}` with a phase `{"phase": "content"|"rendered"|"raw", "done": n, "total": m, "failed": f}`
+  in this order. `total` is what the phase plans for all library roots of the user (HashPlan),
+  `done` how many of those already have a hash of the file's current etag or a recorded failure of
+  it (DUPLICATES-001.10), `failed` how many of the done ones failed; `done`, `total` and `failed` of
+  the run are the sums, so a run whose only open files failed reaches `done` = `total`.
+  `failedPaths` are the paths below the user's files of the failed files, each once, the first 20
+  root by root in the order of the settings, then by phase and file id. The page shows the counts
+  as before; it does not list the failed files.
   `running` while `HashLibraryFiles` is queued for any root. Without library roots every count is 0.
 - `POST` of the same URL queues `HashLibraryFiles` for each library root that has no queued job and
   answers the run. It starts where the kept place of the root says, so a stopped run goes on.
@@ -67,3 +72,17 @@ same whichever browser asks and after a restart.
 - **Given** a library root that is gone or not the user's own
 - **When** the run is asked
 - **Then** that root counts nothing and the others are counted; the answer is not an error
+
+### DUPLICATES-003.7 – A failed file counts as done with its path
+
+- **Given** a library root with a file whose visual hash failed at its current etag, and one whose
+  failure was recorded at another etag
+- **When** the run is asked
+- **Then** the first counts as done and failed in its phase and its path is in `failedPaths`; the
+  second counts as neither done nor failed
+
+### DUPLICATES-003.8 – A file without a preview in a real run
+
+- **Given** a library root in a real Nextcloud with a photo and a `.jpg` file that has no preview
+- **When** the user scans the library and the background jobs run
+- **Then** the run reaches `done` = `total` with `failed` 1 and the file's path in `failedPaths`

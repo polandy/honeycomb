@@ -56,6 +56,10 @@ merged code does. Spec, tests and code change in the same pull request.
    PHP a `public function test…` or a `#[Test]` method that calls an `assert…`/`expect…` and is
    not marked skipped or incomplete. A marker above a `describe`, a helper or a data provider
    counts for nothing.
+   A marker a pull request adds names a criterion that the same pull request adds or changes
+   (its heading or body), or the description says `Spec-Unchanged: <reason>`; a marker moved
+   within its file does not count as added. `scripts/spec-trailers.sh` prints the marker, its
+   `file:line` and the fix, and skips the check where `origin/main` is not fetched.
 5. A pull request that changes behaviour under `lib/`, `src/`, `appinfo/`, `templates/` or `css/`
    changes the spec too, or says `Spec-Unchanged: <reason>` on a line of its description (a
    refactor, a fix that makes the code do what the spec already says). A pull request that changes

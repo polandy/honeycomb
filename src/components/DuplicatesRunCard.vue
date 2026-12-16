@@ -71,7 +71,7 @@ const problemText = computed(() => {
 			variant="primary"
 			:busyLabel="t('honeycomb', 'Starting…')"
 			:action="props.duplicates.start">
-			{{ props.duplicates.groups.value.length > 0 ? t('honeycomb', 'Scan again') : t('honeycomb', 'Scan library') }}
+			{{ run.done > 0 ? t('honeycomb', 'Scan again') : t('honeycomb', 'Scan library') }}
 		</BusyButton>
 	</section>
 </template>

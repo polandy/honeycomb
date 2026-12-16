@@ -25,7 +25,7 @@ use OCP\BackgroundJob\IJobList;
 use OCP\IUser;
 
 /**
- * Starts, lists, stops and undoes the user's copy jobs; the job runner does the copying (MOVE-006, ADR 0111).
+ * Starts, lists, stops and undoes the user's copy jobs; the job runner does the copying (MOVE-006, ADR 0112).
  * @psalm-type JobAnswer = array{id: int, state: string, reason: ?string, target: string, what: string, conflict: string, writeDecisions: bool, total: int, counts: array<string, int>, photos: list<array{pictureId: int, result: string, files: list<array<string, mixed>>}>, createdAt: int, updatedAt: int}
  */
 final class CopyJobService {

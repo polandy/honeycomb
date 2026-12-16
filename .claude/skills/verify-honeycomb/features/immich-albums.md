@@ -71,10 +71,13 @@ stub port with 3,660 uploads. The journey creates `alice` and fixes the browser 
 
 ## Gotchas
 
+- Expected console noise: eight `502` console errors in `result.json`, one per load of *Anna's phone*,
+  whose key the stub refuses on purpose. Any other `console error` step is a finding.
 - Only `alice` has connections; any other user sees no *Immich* button.
 - Without the fixed clock the default time filter may not hold the stub's uploads.
-- The loupe over an album shows the context line `Immich › Albums › Favourites 2026`
-  (LOUPE-001.41, `tests/e2e/loupe-context.spec.ts`); the journey opens no loupe, so its steps stay
-  true. The album's name reaches the loupe through `immich-app.ts`, which the album list reads.
+- The loupe over an album shows the source in its title row after the name
+  (`Immich › Albums › Favourites 2026`, LOUPE-001.41, `tests/e2e/loupe-context.spec.ts`); the journey
+  opens no loupe, so its steps stay true. The album's name reaches the loupe through `immich-app.ts`,
+  which the album list reads.
 - The stub keeps its state for the container's life; steps 1 to 4 only read, so a second run sees the
   same albums. Steps 5 and 6 write the user's Done state: end with *Reopen* so a rerun starts clean.

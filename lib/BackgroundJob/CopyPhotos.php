@@ -13,7 +13,7 @@ use OCP\BackgroundJob\IJobList;
 use OCP\BackgroundJob\QueuedJob;
 use Psr\Log\LoggerInterface;
 
-/** Runs one copy job for a time budget; queues itself again first, so a runner that dies leaves it queued (MOVE-006.5, .18, ADR 0111). */
+/** Runs one copy job for a time budget; queues itself again first, so a runner that dies leaves it queued (MOVE-006.5, .18, ADR 0112). */
 final class CopyPhotos extends QueuedJob {
 	/** The seconds one run copies, so other jobs get their turn. */
 	public const int BUDGET_SECONDS = 240;

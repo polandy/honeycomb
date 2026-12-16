@@ -18,7 +18,7 @@ final class AppDataMapper implements AppData {
 
 	private const string APP = 'honeycomb';
 	private const string PREFERENCES = 'preferences';
-	public const array TABLES = ['honeycomb_decisions', 'honeycomb_tag_list', 'honeycomb_series', 'honeycomb_series_files', 'honeycomb_xmp_cache', 'honeycomb_hashes', 'honeycomb_positions', 'honeycomb_stats', 'honeycomb_immich_assets', 'honeycomb_quality', 'honeycomb_folder_summary', 'honeycomb_folder_done', 'honeycomb_immich_retired', 'honeycomb_album_done', 'honeycomb_content_hashes', 'honeycomb_duplicate_dismissals', 'honeycomb_immich_copies', 'honeycomb_selfolders_folders', 'honeycomb_selfolders_files', 'honeycomb_selfolders_pairs', 'honeycomb_selfolders_log', 'honeycomb_copy_jobs', 'honeycomb_copy_items'];
+	public const array TABLES = ['honeycomb_decisions', 'honeycomb_tag_list', 'honeycomb_series', 'honeycomb_series_files', 'honeycomb_xmp_cache', 'honeycomb_hashes', 'honeycomb_positions', 'honeycomb_stats', 'honeycomb_immich_assets', 'honeycomb_quality', 'honeycomb_folder_summary', 'honeycomb_folder_done', 'honeycomb_immich_retired', 'honeycomb_album_done', 'honeycomb_content_hashes', 'honeycomb_hash_failures', 'honeycomb_duplicate_dismissals', 'honeycomb_immich_copies', 'honeycomb_selfolders_folders', 'honeycomb_selfolders_files', 'honeycomb_selfolders_pairs', 'honeycomb_selfolders_log', 'honeycomb_copy_jobs', 'honeycomb_copy_items'];
 
 	/** @psalm-suppress PossiblyUnusedMethod Nextcloud constructs it. */
 	public function __construct(

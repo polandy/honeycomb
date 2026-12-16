@@ -1,4 +1,4 @@
-# 0111 – *Copy…* runs as a server job with a job table
+# 0112 – *Copy…* runs as a server job with a job table
 
 - Status: accepted
 - Date: 2026-12-15
@@ -23,7 +23,7 @@ gets tables.
   *Write decisions*, the confirmed permanent replace, the state, its reason, a worker's lease and
   the times. `honeycomb_copy_items` holds one row per photo: its files with the ETags of the start,
   the XMP packet to write, its result and the files the job created for it, saved after each file.
-  Migration `Version000211Date20261215120000`; the rows go with the user.
+  Migration `Version000212Date20261216120000`; the rows go with the user.
 - **Started by the request, run by Nextcloud's job runner.** `POST copy/jobs` checks the target and
   the quota, stores the job and queues a `CopyPhotos` `QueuedJob` with the job id. No client request
   drives the copy. The job runs for at most 240 s per cron run and queues itself again until the

@@ -16,7 +16,7 @@ use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\IUser;
 use OCP\IUserManager;
 
-/** Works on one copy job for a time budget under its lease: copies or undoes photo after photo, and ends, stops or fails the job (MOVE-006, ADR 0111). */
+/** Works on one copy job for a time budget under its lease: copies or undoes photo after photo, and ends, stops or fails the job (MOVE-006, ADR 0112). */
 final class CopyRunner {
 	/** How long a worker holds a job without renewing; a dead worker's job goes on after it. */
 	public const int LEASE_SECONDS = 300;

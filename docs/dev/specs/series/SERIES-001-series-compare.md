@@ -166,7 +166,9 @@ phone *Pick this, reject the rest* wraps its label to two balanced lines instead
   sideways
 - **When** the bottom bar shows *Pick this, reject the rest*
 - **Then** the button lies inside the screen and shows its whole label, and the line of
-  instructions is hidden rather than cut off
+  instructions is hidden rather than cut off; on a 390 px wide phone *Compare 2 photos*, *Skip*
+  and *Pick this, reject the rest* each show their whole label too, the bar taking a second line
+  where they do not fit side by side
 
 ### SERIES-001.14 – Shots that look alike form a series up to 30 seconds apart
 
@@ -293,3 +295,4 @@ camera come from LISTING-001.
 | 2026-11-26 | *Pick this, reject the rest* is `Shift+P` instead of `Shift+K`, its toast "Picked 1, rejected N" (owner, KEYS-001.13) |
 | 2026-12-05 | Photo frames stretch to the row's height and a coupled *100 % crop* shows the same spot in all photos (review 2026-12-02 D7, SERIES-001.25, .26). |
 | 2026-12-10 | *Compare 2 photos* opens the two-photo compare, which replaces the *100 % crop* (owner decision, SERIES-010, SERIES-001.26). |
+| 2026-12-15 | The bar's buttons show whole on a 390 px phone, the bar taking two lines (SERIES-001.13, 0.12.0 acceptance). |

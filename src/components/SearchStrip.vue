@@ -96,27 +96,31 @@ function choose(scope: SearchScope) {
 			<span class="search-strip__second">{{ props.status.second }}</span>
 		</div>
 		<template v-if="!hint">
-			<NcButton v-if="state === 'running'"
+			<NcButton
+				v-if="state === 'running'"
 				class="search-strip__action"
 				size="small"
 				:title="t('honeycomb', 'Stop the search (Esc)')"
 				@click="emit('stop')">
 				{{ t('honeycomb', 'Stop') }}
 			</NcButton>
-			<NcButton v-if="state === 'stopped'"
+			<NcButton
+				v-if="state === 'stopped'"
 				class="search-strip__action"
 				size="small"
 				@click="emit('rest')">
 				{{ t('honeycomb', 'Search the rest') }}
 			</NcButton>
-			<NcButton v-if="state === 'partial'"
+			<NcButton
+				v-if="state === 'partial'"
 				class="search-strip__action"
 				size="small"
 				:aria-expanded="String(detailsOpen)"
 				@click="detailsOpen = !detailsOpen">
 				{{ t('honeycomb', 'Details') }}
 			</NcButton>
-			<NcButton v-if="state === 'partial' || state === 'failed'"
+			<NcButton
+				v-if="state === 'partial' || state === 'failed'"
 				class="search-strip__action"
 				size="small"
 				@click="emit('retry')">
@@ -126,13 +130,14 @@ function choose(scope: SearchScope) {
 		<section v-if="detailsOpen && state === 'partial'" class="search-strip__details" :aria-label="detailsTitle">
 			<h3>{{ detailsTitle }}</h3>
 			<ul>
-				<li v-for="folder in props.unreadable" :key="folder.path">
-					{{ folder.path }} <span class="search-strip__reason">{{ reasonText(folder.reason) }}</span>
+				<li v-for="entry in props.unreadable" :key="entry.path">
+					{{ entry.path }} <span class="search-strip__reason">{{ reasonText(entry.reason) }}</span>
 				</li>
 			</ul>
 			<p>{{ n('honeycomb', 'Every other folder was searched. Try again searches only this one.', 'Every other folder was searched. Try again searches only these {count}.', props.unreadable.length, { count: formatNumber(props.unreadable.length) }) }}</p>
 			<div class="search-strip__details-actions">
-				<NcButton class="search-strip__retry"
+				<NcButton
+					class="search-strip__retry"
 					size="small"
 					variant="primary"
 					@click="retryFromDetails">

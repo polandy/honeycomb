@@ -19,7 +19,7 @@ use OCP\IRequest;
 use OCP\IUser;
 
 /**
- * *Copy…*: the probe, and the user's copy jobs the job runner works on: start, list, status, Stop and Undo (MOVE-006, ADR 0111).
+ * *Copy…*: the probe, and the user's copy jobs the job runner works on: start, list, status, Stop and Undo (MOVE-006, ADR 0112).
  * @psalm-suppress UnusedClass Routed by its attributes.
  */
 final class CopyController extends Controller {

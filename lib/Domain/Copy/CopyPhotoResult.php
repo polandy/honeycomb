@@ -7,7 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Honeycomb\Domain\Copy;
 
-/** Where one photo of a copy job stands; `copying` marks a photo whose copies are saved file by file (ADR 0111). */
+/** Where one photo of a copy job stands; `copying` marks a photo whose copies are saved file by file (ADR 0112). */
 enum CopyPhotoResult: string {
 	case Pending = 'pending';
 	case Copying = 'copying';

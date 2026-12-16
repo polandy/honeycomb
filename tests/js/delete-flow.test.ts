@@ -3,7 +3,7 @@
 // @vitest-environment happy-dom
 import type { ListingEntry } from '../../src/logic/listing.ts'
 import type { Picture } from '../../src/logic/pairing.ts'
-import type { TrashResponseFile } from '../../src/logic/trash-report.ts'
+import type { TrashFailure, TrashResponseFile } from '../../src/logic/trash-report.ts'
 
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -12,7 +12,8 @@ import { RequestTimeoutError, TrashBinOffError } from '../../src/api/index.ts'
 import { UNDECIDED } from '../../src/logic/decision.ts'
 import { DEFAULT_PAIRING_SETTINGS } from '../../src/logic/pairing.ts'
 import { FlagsStillSavingError } from '../../src/logic/timed-request.ts'
-import { withoutFiles } from '../../src/logic/trash-report.ts'
+import { serverFailure, withoutFiles } from '../../src/logic/trash-report.ts'
+import { noAnswerText } from '../../src/shared/feedback-text.ts'
 import { logger } from '../../src/shared/logger.ts'
 import { useDeleteFlow } from '../../src/trash/delete-flow.ts'
 import { failureReason } from '../../src/trash/trash-text.ts'
@@ -289,17 +290,38 @@ describe('useDeleteFlow: Remove RAWs', () => {
 	})
 })
 
-// spec: DELETE-002.9, DELETE-002.22
 describe('failureReason', () => {
-	it.each([
-		['notFound', 'File is gone or no longer a photo; reload the folder'],
-		['changed', 'File changed since the folder was listed; reload the folder, then delete again'],
-		['notPermitted', 'You may not delete this file'],
-		['noTrashBin', 'No trash bin on this storage'],
-		['tooLarge', 'Larger than the trash bin allows'],
-		['skipped', 'Not tried, because another file of this photo failed'],
-		['failed', 'Could not move the file to the trash bin'],
-	] as const)('words %s', (result, reason) => {
+	/** One text per result value the run can show; the record fails to compile for a value left out. */
+	const WORDS: Record<TrashFailure, string> = {
+		notFound: 'File is gone or no longer a photo; reload the folder',
+		changed: 'File changed since the folder was listed; reload the folder, then delete again',
+		notPermitted: 'You may not delete this file',
+		noTrashBin: 'No trash bin on this storage',
+		tooLarge: 'Larger than the trash bin allows',
+		locked: 'File is locked (another process is writing to it)',
+		skipped: 'Not tried, because another file of this photo failed',
+		failed: 'Could not move the file to the trash bin',
+		decisionChanged: 'No longer rejected; it stays in its folder',
+		keeperChanged: 'The photo to keep changed; it stays in its folder',
+		notOrphaned: 'Its photo is back, so the sidecar stays',
+		noAnswer: noAnswerText(),
+		notSent: 'Not sent: an earlier request failed',
+		notAccepted: 'The server did not take the delete, so nothing moved',
+	}
+
+	// spec: DELETE-005.50
+	it.each(Object.entries(WORDS) as [TrashFailure, string][])('words %s', (result, reason) => {
 		expect(failureReason(result)).toBe(reason)
+	})
+
+	// spec: DELETE-005.50
+	it('gives no two results the same words, so the generic text stands for `failed` alone', () => {
+		expect(new Set(Object.values(WORDS)).size).toBe(Object.keys(WORDS).length)
+	})
+
+	// spec: DELETE-005.50
+	it('answers a result this client does not know as failed', () => {
+		expect(serverFailure('somethingNew')).toBe('failed')
+		expect(serverFailure('keeperChanged')).toBe('keeperChanged')
 	})
 })

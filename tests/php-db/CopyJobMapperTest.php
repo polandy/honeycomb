@@ -19,7 +19,7 @@ use OCA\Honeycomb\Domain\Copy\CopyMode;
 use OCA\Honeycomb\Domain\Copy\CopyPhotoResult;
 use OCA\Honeycomb\Domain\Copy\CopySource;
 
-/** Copy jobs and their photos against a real database: the conditional state, the lease and resuming from the rows (MOVE-006, ADR 0111). */
+/** Copy jobs and their photos against a real database: the conditional state, the lease and resuming from the rows (MOVE-006, ADR 0112). */
 final class CopyJobMapperTest extends DbTestCase {
 	private CopyJobMapper $mapper;
 

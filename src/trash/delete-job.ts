@@ -261,7 +261,7 @@ export function useDeleteJob(hooks: DeleteJobHooks) {
 			problems.value = [unreachableNote()]
 			return
 		}
-		queue.value = endRest(queueOfRun(localRun(pictures, 'failed')), TRASH_STOPS.failed)
+		queue.value = endRest(queueOfRun(localRun(pictures, 'failed')), TRASH_STOPS.notAccepted)
 		outcome.value = { end: QUEUE_END.failed, protectedEnd }
 		hidden.value = false
 		hooks.announce(endAnnouncement(QUEUE_END.failed, progress.value, facts.value))

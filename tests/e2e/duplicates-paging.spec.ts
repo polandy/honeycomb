@@ -81,3 +81,30 @@ test('shows the first page of groups before the next page arrives, then the rest
 	await expect(page.getByRole('tab', { name: /All/ })).toContainText('3')
 	expect(asked).toEqual(['0/2', '2/2'])
 })
+
+// spec: DUPLICATES-004.9
+test('reads Loading groups until the first page arrives', async ({ page }) => {
+	await putSettings(page, { libraryRoots: ['/Photos'] })
+	let release = (): void => {}
+	const held = new Promise<void>((resolve) => {
+		release = resolve
+	})
+	let asked = (): void => {}
+	const firstAsked = new Promise<void>((resolve) => {
+		asked = resolve
+	})
+	await page.route(LIST, async (route: Route) => {
+		asked()
+		await held
+		await route.continue()
+	})
+	await page.goto(PAGE)
+
+	await firstAsked
+	await expect(page.getByText('Loading groups…')).toBeVisible()
+	await expect(page.getByText('No copies found.')).toHaveCount(0)
+	release()
+
+	await expect(page.getByText('Loading groups…')).toHaveCount(0)
+	await expect(page.getByText('No copies found.')).toBeVisible()
+})

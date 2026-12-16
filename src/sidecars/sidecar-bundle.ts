@@ -23,7 +23,8 @@ export function useBundledSidecars(sidecars: ReadAwareWrites, schedule: Schedule
 	}
 
 	const write: SidecarWrites['write'] = (pictures, decisionOf, fields, paths, counts) => bundle.add(pictures, () => sidecars.write(pictures, decisionOf, fields, paths, counts))
+	const writeNow: SidecarWrites['write'] = (pictures, decisionOf, fields, paths, counts) => bundle.addNow(pictures, () => sidecars.write(pictures, decisionOf, fields, paths, counts))
 	const writeTags: SidecarWrites['writeTags'] = (pictures, change, paths, counts) => bundle.add(pictures, () => sidecars.writeTags(pictures, change, paths, counts))
 
-	return { read: sidecars.read, write, writeTags, waiting, held: readonly(held), leave: bundle.leave, flush: bundle.flush }
+	return { read: sidecars.read, write, writeNow, writeTags, waiting, held: readonly(held), leave: bundle.leave, flush: bundle.flush }
 }

@@ -47,7 +47,7 @@ test('shows two burst frames of one second as a series in the cull and only thei
 
 	await putSettings(page, { libraryRoots: ['/Photos'] })
 	await page.goto(PAGE)
-	await page.getByRole('button', { name: 'Scan library' }).click()
+	await page.getByRole('button', { name: 'Scan again' }).click()
 	runHashing()
 	await page.goto(PAGE)
 

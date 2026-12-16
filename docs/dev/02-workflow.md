@@ -105,6 +105,10 @@ during a task becomes an issue as above.
 - Tests are deterministic: no sleep, no timing waits, no wall clock (inject a clock), no
   network, no shared state between tests. Playwright waits on a visible state, never on a
   timeout. Never skip, ignore or retry a failing test; fix the cause.
+- A case that waits for server work (a delete-rejected run, a move of several requests) first
+  awaits the answer that ends it (`tests/e2e/run-ends.ts`), then asserts the end on the default
+  expect timeout; never a longer `timeout` or `test.slow()` for it. Seed many files in parallel
+  batches, so the setup fits the default budget.
 - The e2e Nextcloud prints into the Playwright output (`tests/e2e/nextcloud/apache/`): each
   honeycomb API request on arrival as `[request-start] <time> <id> <method> <path>` and at its end as
   `[request] <start> <ms> ms <status> <connection> <id> <method> <path>`, and any request of 1 s or
@@ -129,6 +133,14 @@ during a task becomes an issue as above.
 
 ## 2.4 Before opening
 
+- `scripts/mirror.sh` runs every non-Docker CI step in CI order and prints one line per step
+  (`PASS <step> <seconds>s` or `FAIL <step> <seconds>s`), then the last 40 lines of the first
+  failing step only; later steps do not run and the exit code is 0 only when every step passed.
+  `--fast` runs the convention scripts, eslint on the changed files, vue-tsc and Vitest for the
+  changed test files; `--from <step>` resumes at a step (names as printed). The pull request
+  message step reads the branch's commit messages itself, with no environment from the caller.
+  It is the command for headless workers, which cannot run a long `$(...)` pipeline; it skips
+  the Playwright and container steps, so `scripts/verify.sh` stays the full run.
 - `scripts/verify.sh` is green locally (the tiered run). CI runs the same tools at the same versions
   and stays the gate. The tiered run keeps every fast check and runs only the affected tests:
   Vitest `--changed origin/main` without the coverage gate, Playwright `--only-changed=origin/main`
@@ -182,7 +194,10 @@ during a task becomes an issue as above.
 - The e2e shards are balanced by measured duration, not by file count: `tests/e2e/shards.txt`
   lists `<shard> <seconds> <spec file>` and CI runs `npx playwright test` on the files of its
   shard (`scripts/e2e-shards.sh files <n>`). `scripts/e2e-shards.sh check` fails when a spec
-  file is in no shard, in two, or listed but gone, so a new spec needs the list regenerated:
+  file is in no shard, in two, or listed but gone, so a new spec is added with
+  `scripts/e2e-shards.sh assign <spec> [seconds]` (it appends the spec to the shard with the
+  lowest summed seconds, the lowest number on a tie, with the median of the list as default
+  seconds; a listed spec is left alone; `check` names the command):
   `scripts/e2e-shards.sh rebalance` deals the listed seconds again after a change of the shard count;
   `scripts/e2e-shards.sh generate <CI job log>...` reads Playwright's list-reporter durations
   from the logs of green e2e jobs (`gh api repos/<owner>/<repo>/actions/jobs/<id>/logs

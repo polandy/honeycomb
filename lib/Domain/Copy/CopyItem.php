@@ -7,7 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Honeycomb\Domain\Copy;
 
-/** One photo of a stored copy job: its files, the XMP to write, its result and the files the job created for it (ADR 0111). */
+/** One photo of a stored copy job: its files, the XMP to write, its result and the files the job created for it (ADR 0112). */
 final readonly class CopyItem {
 	/**
 	 * @param non-empty-list<CopySource> $files
