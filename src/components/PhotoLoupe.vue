@@ -168,12 +168,25 @@ const edgesShown = computed(() => controls.value.edges && props.settings.flagBut
 /** Whether the large flag buttons of today's layout show. */
 const flagButtonsShown = computed(() => props.settings.flagButtonsShown && !controls.value.rejectFirst)
 
-/** Rejects the shown photo, or unflags a rejected one, once a preview tier painted (LOUPE-002.23, .28). */
+/** The photo a *Reject* press waits on until its first tier paints, or null (LOUPE-002.28). */
+const rejectWaiting = ref<typeof picture.value | null>(null)
+
+/** Rejects the shown photo, or unflags a rejected one; a press before the photo painted waits for it (LOUPE-002.23, .28). */
 function reject() {
 	if (controls.value.rejectActs) {
 		decisions.decide({ kind: 'flag', flag: 'rejected' })
+	} else if (controls.value.reject) {
+		rejectWaiting.value = picture.value
 	}
 }
+watch([painted, picture], () => {
+	if (rejectWaiting.value !== picture.value) {
+		rejectWaiting.value = null
+	} else if (painted.value) {
+		rejectWaiting.value = null
+		reject()
+	}
+})
 
 /** Takes back the latest step; the screen shows its photo (LOUPE-002.25). */
 function undo() {
