@@ -127,6 +127,44 @@ test.describe('the loupe bar by keyboard', () => {
 	})
 })
 
+test.describe('the loupe bar by mouse right after the loupe opens', () => {
+	test.use({ viewport: DESKTOP })
+
+	// spec: LOUPE-002.35
+	test('counts the first click on Reject before the photo painted and rejects it once it paints', async ({ page }) => {
+		await page.goto('/index.php/apps/honeycomb/')
+		await resetViewState(page)
+		const folder = `Bar ${randomUUID().slice(0, 8)}`
+		await createFolder(page, folder)
+		for (const name of NAMES) {
+			await upload(page, `${folder}/${name}.jpg`, JPEG)
+		}
+		await cullFolder(page, folder)
+		let release = () => undefined as void
+		const held = new Promise<void>((resolve) => {
+			release = resolve
+		})
+		await page.route('**/api/v1/image?*', async (route) => {
+			await held
+			await route.continue()
+		})
+		await page.getByRole('gridcell', { name: 'IMG_0001, JPG only' }).click()
+		const loupe = page.getByRole('dialog', { name: 'Loupe' })
+		const saved = viewStateSaved(page)
+		await loupe.getByRole('dialog', { name: 'How to cull' }).getByRole('button', { name: 'Got it' }).click()
+		await saved
+		await expect(loupe.locator('[data-painted]')).toHaveCount(0)
+
+		const flagged = page.waitForRequest((request) => request.method() === 'PUT' && request.url().endsWith('/api/v1/flags'))
+		await loupe.locator('.loupe-bar').getByRole('button', { name: 'Reject' }).click()
+		release()
+
+		expect((await flagged).postDataJSON()).toMatchObject({ flags: [{ flag: 'rejected' }] })
+		await expect(loupe.locator('.loupe-status-line')).toHaveText('Rejected IMG_0001')
+		await writesSettled(page)
+	})
+})
+
 for (const [size, viewport] of [['tablet', TABLET_LANDSCAPE], ['phone', PHONE_LANDSCAPE]] as const) {
 	test.describe(`the loupe controls at the edges on a ${size} in landscape`, () => {
 		test.use({ viewport, hasTouch: true })
