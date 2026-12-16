@@ -81,10 +81,7 @@ onMounted(() => {
 })
 onBeforeUnmount(() => stopObserving?.())
 
-/** The levels as text, so a new array with the same levels is no new path. */
-const pathKey = computed(() => JSON.stringify(props.segments))
-
-watch(pathKey, () => {
+watch(() => props.segments, () => {
 	if (props.sheetOpen) {
 		emit('update:sheetOpen', false)
 	}
