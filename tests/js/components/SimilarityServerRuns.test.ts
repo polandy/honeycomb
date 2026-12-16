@@ -144,7 +144,7 @@ describe('SimilarityServerRuns', () => {
 })
 
 describe('SimilarityServerRuns result', () => {
-	// spec: SERIES-011.18
+	// spec: SERIES-011.19
 	it('shows coverage, the failed photos with their reason and the link to the cull', async () => {
 		const runs = [run('/A', { status: 'done', hashed: 0, failed: 2, found: 2, listed: true, failedPaths: ['/A/x.jpg', '/A/y.jpg'] })]
 		const { wrapper } = mountCard({ list: vi.fn(async () => runs), queue: vi.fn() })
@@ -161,7 +161,7 @@ describe('SimilarityServerRuns result', () => {
 		expect(link.attributes('href')).toContain('/apps/honeycomb/')
 	})
 
-	// spec: SERIES-011.18
+	// spec: SERIES-011.19
 	it('shows neither coverage, failures nor the link for a run that failed nothing and hashed nothing yet', async () => {
 		const runs = [run('/A', { status: 'pending' })]
 		const { wrapper } = mountCard({ list: vi.fn(async () => runs), queue: vi.fn() })

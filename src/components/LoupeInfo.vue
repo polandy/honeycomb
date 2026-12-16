@@ -49,6 +49,7 @@ const props = withDefaults(defineProps<{
 	staleSidecar: false,
 	sharpness: null,
 	writeState: null,
+	folderSet: undefined,
 })
 
 /** Shown for a fact the picture lacks. */

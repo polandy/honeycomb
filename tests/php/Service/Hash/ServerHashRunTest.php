@@ -13,11 +13,13 @@ use OCA\Honeycomb\Domain\HashRunState;
 use OCA\Honeycomb\Domain\HashRunStatus;
 use OCA\Honeycomb\Domain\VisualHash;
 use OCA\Honeycomb\Service\Files\UserFolderResolver;
+use OCA\Honeycomb\Service\Hash\HashFailedException;
 use OCA\Honeycomb\Service\Hash\HashRunStates;
 use OCA\Honeycomb\Service\Hash\HashSource;
 use OCA\Honeycomb\Service\Hash\ServerHashRun;
 use OCA\Honeycomb\Service\Image\ImageNotFoundException;
 use OCA\Honeycomb\Tests\Service\FakeFiles;
+use OCA\Honeycomb\Tests\Service\FakeHashFailureStore;
 use OCA\Honeycomb\Tests\Service\FakeLockingProvider;
 use OCA\Honeycomb\Tests\Service\FakeUserConfigValues;
 use OCA\Honeycomb\Tests\Service\FakeVisualHashStore;
@@ -38,6 +40,7 @@ final class ServerHashRunTest extends TestCase {
 	private const string LOCK = 'honeycomb/hash-run/alice';
 
 	private FakeVisualHashStore $store;
+	private FakeHashFailureStore $failures;
 	private FakeLockingProvider $locks;
 	private HashRunStates $states;
 	private int $now = 1_000;
@@ -53,6 +56,7 @@ final class ServerHashRunTest extends TestCase {
 	#[\Override]
 	protected function setUp(): void {
 		$this->store = new FakeVisualHashStore();
+		$this->failures = new FakeHashFailureStore();
 		$this->locks = new FakeLockingProvider();
 		$this->states = new HashRunStates($this->userConfig());
 	}
@@ -87,7 +91,7 @@ final class ServerHashRunTest extends TestCase {
 		$logger->method('warning')->willReturnCallback(function (string $message, array $context = []): void {
 			$this->warnings[] = [$message, $context];
 		});
-		$service = new ServerHashRun(new UserFolderResolver($this->rootWith($nodes)), $this->store, $source, $this->states, $this->locks, $time, $logger, $pageSize);
+		$service = new ServerHashRun(new UserFolderResolver($this->rootWith($nodes)), $this->store, $this->failures, $source, $this->states, $this->locks, $time, $logger, $pageSize);
 		return $service->run($this->user(), '/Photos', $budget);
 	}
 
@@ -174,7 +178,7 @@ final class ServerHashRunTest extends TestCase {
 
 	// spec: SERIES-011.4
 	public function testAFailedPhotoIsLoggedCountedAndTheRunGoesOn(): void {
-		$this->failing[2] = new ImageNotFoundException('No preview of file 2');
+		$this->failing[2] = new HashFailedException('No preview of file 2');
 
 		$state = $this->hashRun(['/Photos' => $this->photos(3)]);
 
@@ -185,6 +189,31 @@ final class ServerHashRunTest extends TestCase {
 		$this->assertSame(['/Photos/IMG_0002.JPG'], $state->failedPaths);
 		$this->assertSame('A photo could not be hashed on the server', $this->warnings[0][0]);
 		$this->assertSame(2, $this->warnings[0][1]['fileId']);
+		$this->assertSame([2 => ['visual' => 'etag-2']], $this->failures->rows);
+	}
+
+	// spec: SERIES-011.4
+	public function testAnotherErrorCountsThePhotoAsFailedButRecordsNothing(): void {
+		$this->failing[2] = new ImageNotFoundException('The preview store is gone');
+
+		$state = $this->hashRun(['/Photos' => $this->photos(3)]);
+
+		$this->assertNotNull($state);
+		$this->assertSame([3, 2, 1, ['/Photos/IMG_0002.JPG']], [$state->found, $state->hashed, $state->failed, $state->failedPaths]);
+		$this->assertSame([], $this->failures->rows);
+	}
+
+	// spec: SERIES-011.18
+	public function testANewPassDoesNotLoadAPhotoThatFailedAtItsCurrentEtagButCountsIt(): void {
+		$this->failures->rows = [1 => ['visual' => 'etag-1'], 2 => ['visual' => 'etag-old', 'content' => 'etag-2'], 3 => ['content' => 'etag-3']];
+
+		$state = $this->hashRun(['/Photos' => $this->photos(3)]);
+
+		$this->assertSame([2, 3], $this->loaded);
+		$this->assertSame([2, 3], array_keys($this->store->rows));
+		$this->assertNotNull($state);
+		$this->assertSame([HashRunStatus::Done, 3, 2, 1, ['/Photos/IMG_0001.JPG']], [$state->status, $state->found, $state->hashed, $state->failed, $state->failedPaths]);
+		$this->assertSame([], $this->warnings);
 	}
 
 	// spec: SERIES-011.4

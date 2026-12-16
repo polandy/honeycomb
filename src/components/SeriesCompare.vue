@@ -266,6 +266,10 @@ function pickActive() {
 	gap: 8px;
 }
 
+.series-compare__bar :deep(.button-vue:not(.pick-rest-button)) {
+	flex: none;
+}
+
 .series-compare__hint {
 	flex: 1;
 	margin: 0;
@@ -288,6 +292,15 @@ function pickActive() {
 @media (max-width: 520px), (max-height: 520px) {
 	.series-compare__hint {
 		display: none;
+	}
+
+	/* The bar takes two lines where its buttons do not fit side by side, none cut off. */
+	.series-compare__bar {
+		flex-wrap: wrap;
+	}
+
+	.series-compare__bar :deep(.pick-rest-button) {
+		flex: 1 1 auto;
 	}
 }
 </style>

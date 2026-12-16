@@ -16,6 +16,7 @@ use OCA\Honeycomb\Service\Lifecycle\BackgroundJobName;
 use OCA\Honeycomb\Service\Lifecycle\JobRuns;
 use OCA\Honeycomb\Tests\Service\AppConfigStub;
 use OCA\Honeycomb\Tests\Service\FakeFiles;
+use OCA\Honeycomb\Tests\Service\FakeHashFailureStore;
 use OCA\Honeycomb\Tests\Service\FakeLockingProvider;
 use OCA\Honeycomb\Tests\Service\FakeUserConfigValues;
 use OCA\Honeycomb\Tests\Service\FakeVisualHashStore;
@@ -62,7 +63,7 @@ final class ComputeVisualHashesTest extends TestCase {
 		$logger->method('warning')->willReturnCallback(function (string $message): void {
 			$this->warnings[] = $message;
 		});
-		$service = new ServerHashRun(new UserFolderResolver($this->rootWith(['/Photos' => $tree])), new FakeVisualHashStore(), $pixels, $this->states, $this->locks, $time, $logger, 2);
+		$service = new ServerHashRun(new UserFolderResolver($this->rootWith(['/Photos' => $tree])), new FakeVisualHashStore(), new FakeHashFailureStore(), $pixels, $this->states, $this->locks, $time, $logger, 2);
 		$users = $this->createStub(IUserManager::class);
 		$users->method('get')->willReturnCallback(fn (string $userId): ?\OCP\IUser => $userId === 'alice' ? $this->user() : null);
 		$jobs = $this->createStub(IJobList::class);

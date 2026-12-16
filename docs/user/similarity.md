@@ -1,6 +1,8 @@
 # Similarity
 
-honeycomb groups photos taken one after another into **series** when they look alike. To tell, it
+honeycomb groups photos taken one after another into **series** when they look alike: a few shots
+of one scene that you compare in the cull to choose among. Copies of the same shot are a different
+thing, found by [Duplicates](duplicates.md). To tell, it
 needs the similarity of every photo, which the grid computes while you cull. For a large folder you
 can compute it ahead of the cull, once, so series show at once on every device.
 
@@ -50,7 +52,8 @@ photo file. The card *On the server* at the foot of the Similarity view shows a 
 - *Hashed 1,500 photos*, with how many failed, *Nothing new since the last run* when only failures
   remain, or *Up to date* when nothing was missing. Where photos failed, the row also says how many
   of the found photos are compared, and a list names each failed photo with the reason *no preview*.
-  Once a run is done, *Series show in the cull* opens the cull.
+  A photo that failed because it has no preview is not loaded again until the file changes; it still
+  counts as failed in each later run. Once a run is done, *Series show in the cull* opens the cull.
 - *Failed* with the reason: the folder no longer exists, cannot be read, or the run broke off (the
   next run goes on from there).
 

@@ -110,6 +110,14 @@ numbers still while it does.
 - **When** the user selects `A`, turns *Include subfolders* on, then selects `Photos`
 - **Then** `A` opens whole both times, `Photos` opens by section, and the view stays *Browse*
 
+### BROWSE-005.11 – The decided count is the folder row's
+
+- **Given** a section not listed with 10 photos, 1 picked, 1 rejected, 5 undecided, and 3 unflagged
+  in a done series
+- **When** the count line renders
+- **Then** the section adds 5 decided, the photos less its `undecided` as *Folders* and *Recent*
+  count them, never only its picked and rejected
+
 ## Out of scope
 
 - The folder tree itself: BROWSE-001.
@@ -121,3 +129,4 @@ numbers still while it does.
 |---|---|
 | 2026-12-08 | Created from the approved Browse and Search concept (ADR 0092). |
 | 2026-12-08 | Implemented: sections only above 20,000 photos, a folder's cap notice above the grid, counts of listed sections from their photos, arrows and loupe into unlisted sections left open. |
+| 2026-12-16 | The decided count of a section not listed is its photos less its undecided, so pictures in done series count as in *Folders* (BROWSE-005.11). |

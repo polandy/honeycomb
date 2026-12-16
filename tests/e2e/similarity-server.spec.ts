@@ -17,7 +17,7 @@ function runJobOf(path: string): void {
 	occ(['background-job:execute', String(job?.id), '--force-execute'])
 }
 
-// spec: SERIES-011.17, SERIES-011.13, SERIES-011.14, SERIES-011.18
+// spec: SERIES-011.17, SERIES-011.13, SERIES-011.14, SERIES-011.19
 test('runs the similarity of a folder on the server and shows it done on the Similarity view', async ({ page }, testInfo) => {
 	await page.goto('/index.php/apps/honeycomb/similarity')
 	const folder = `Server hashes ${randomUUID().slice(0, 8)}`
@@ -51,7 +51,7 @@ test('runs the similarity of a folder on the server and shows it done on the Sim
 	expect(entries[0]!.visualHash).toEqual({ method: 1, hash: expect.stringMatching(HASH) })
 })
 
-// spec: SERIES-011.18
+// spec: SERIES-011.19
 test('lists a photo without a preview as failed, with its coverage, on both viewports', async ({ page }, testInfo) => {
 	await page.goto('/index.php/apps/honeycomb/similarity')
 	const folder = `Server failures ${randomUUID().slice(0, 8)}`

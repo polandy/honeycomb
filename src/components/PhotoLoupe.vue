@@ -47,6 +47,7 @@ import { LOUPE_IDLE_MS, useIdle } from '../shared/idle.ts'
 import { t } from '../shared/l10n.ts'
 import { useMediaQuery } from '../shared/media-query.ts'
 import { observeElementSize } from '../shared/observe-size.ts'
+import { useWaitingPress } from '../shared/waiting-press.ts'
 
 const props = withDefaults(defineProps<PhotoLoupeProps>(), {
 	seriesOf: () => new Map(),
@@ -167,11 +168,11 @@ const barShown = computed(() => controls.value.bar && props.settings.flagButtons
 const edgesShown = computed(() => controls.value.edges && props.settings.flagButtonsShown && !chromeFree.value)
 /** Whether the large flag buttons of today's layout show. */
 const flagButtonsShown = computed(() => props.settings.flagButtonsShown && !controls.value.rejectFirst)
-
-/** Rejects the shown photo, or unflags a rejected one, once a preview tier painted (LOUPE-002.23, .28). */
+const rejectWhenPainted = useWaitingPress(picture, painted, () => controls.value.rejectActs && decisions.decide({ kind: 'flag', flag: 'rejected' }))
+/** Rejects the shown photo, or unflags a rejected one; a press before it painted waits for the paint (LOUPE-002.23, .28). */
 function reject() {
-	if (controls.value.rejectActs) {
-		decisions.decide({ kind: 'flag', flag: 'rejected' })
+	if (controls.value.reject) {
+		rejectWhenPainted.press()
 	}
 }
 

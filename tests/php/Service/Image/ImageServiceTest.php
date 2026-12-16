@@ -155,6 +155,38 @@ final class ImageServiceTest extends TestCase {
 		$this->service([], $preview)->preview($this->image(7), 256);
 	}
 
+	// spec: IMAGES-001.25
+	public function testATierThatCannotBeRenderedFallsBackToTheNextLargerTier(): void {
+		$file = $this->image(7);
+		$rendered = $this->createStub(ISimpleFile::class);
+		$asked = [];
+		$preview = $this->createStub(IPreview::class);
+		$preview->method('getPreview')->willReturnCallback(static function (File $f, int $width) use ($rendered, &$asked): ISimpleFile {
+			$asked[] = $width;
+			return $width === 256 ? throw new NotFoundException() : $rendered;
+		});
+
+		$this->assertSame($rendered, $this->service([], $preview)->preview($file, 256));
+		$this->assertSame([256, 1024], $asked);
+	}
+
+	// spec: IMAGES-001.25
+	public function testTheLargestTierHasNoFallback(): void {
+		$asked = [];
+		$preview = $this->createStub(IPreview::class);
+		$preview->method('getPreview')->willReturnCallback(static function (File $f, int $width) use (&$asked): never {
+			$asked[] = $width;
+			throw new NotFoundException();
+		});
+
+		try {
+			$this->service([], $preview)->preview($this->image(7), 4096);
+			$this->fail('Expected ImageNotFoundException');
+		} catch (ImageNotFoundException) {
+			$this->assertSame([4096], $asked);
+		}
+	}
+
 	// spec: IMAGES-001.4
 	public function testTheFullImageOfAFileTheBrowserShowsIsTheFileItself(): void {
 		$file = $this->image(7);

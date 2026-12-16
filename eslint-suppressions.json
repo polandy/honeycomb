@@ -1,12 +1,30 @@
 {
+  "src/api/client-errors.ts": {
+    "literals/no-magic-string": {
+      "count": 2
+    }
+  },
   "src/api/core.ts": {
     "assertions/no-plain-assertion": {
       "count": 1
+    },
+    "literals/no-magic-string": {
+      "count": 1
+    }
+  },
+  "src/api/download.ts": {
+    "literals/no-magic-string": {
+      "count": 4
     }
   },
   "src/api/files.ts": {
     "assertions/no-plain-assertion": {
       "count": 4
+    }
+  },
+  "src/api/immich-copy.ts": {
+    "literals/no-magic-string": {
+      "count": 2
     }
   },
   "src/api/immich.ts": {
@@ -15,16 +33,35 @@
     },
     "assertions/no-plain-assertion": {
       "count": 8
+    },
+    "literals/no-magic-string": {
+      "count": 7
+    }
+  },
+  "src/api/library.ts": {
+    "literals/no-magic-string": {
+      "count": 2
     }
   },
   "src/api/listing.ts": {
     "assertions/no-plain-assertion": {
+      "count": 2
+    },
+    "literals/no-magic-string": {
+      "count": 3
+    }
+  },
+  "src/api/orphaned-sidecars.ts": {
+    "literals/no-magic-string": {
       "count": 2
     }
   },
   "src/api/sidecars.ts": {
     "assertions/no-plain-assertion": {
       "count": 7
+    },
+    "literals/no-magic-string": {
+      "count": 12
     }
   },
   "src/api/user-data.ts": {
@@ -32,48 +69,490 @@
       "count": 1
     }
   },
+  "src/app/App.vue": {
+    "literals/no-magic-string": {
+      "count": 11
+    }
+  },
+  "src/app/app-delete-job.ts": {
+    "literals/no-magic-string": {
+      "count": 1
+    }
+  },
+  "src/app/app-seams-browser.ts": {
+    "literals/no-magic-string": {
+      "count": 1
+    }
+  },
+  "src/app/app-seams-dialogs.ts": {
+    "literals/no-magic-string": {
+      "count": 3
+    }
+  },
+  "src/browse/browse-position-flow.ts": {
+    "literals/no-magic-string": {
+      "count": 1
+    }
+  },
+  "src/browse/browse-tree-flow.ts": {
+    "literals/no-magic-string": {
+      "count": 3
+    }
+  },
+  "src/browse/subtree-sections-flow.ts": {
+    "literals/no-magic-string": {
+      "count": 4
+    }
+  },
+  "src/browse/view-text.ts": {
+    "literals/no-magic-string": {
+      "count": 3
+    }
+  },
+  "src/components/ActionBar.vue": {
+    "literals/no-magic-string": {
+      "count": 2
+    }
+  },
+  "src/components/AppIcon.vue": {
+    "literals/no-magic-string": {
+      "count": 2
+    }
+  },
+  "src/components/AppNavigation.vue": {
+    "literals/no-magic-string": {
+      "count": 3
+    }
+  },
+  "src/components/AppTooltip.vue": {
+    "literals/no-magic-string": {
+      "count": 3
+    }
+  },
+  "src/components/BrowsePane.vue": {
+    "literals/no-magic-string": {
+      "count": 2
+    }
+  },
+  "src/components/BrowseTree.vue": {
+    "literals/no-magic-string": {
+      "count": 6
+    }
+  },
+  "src/components/BusyButton.vue": {
+    "literals/no-magic-string": {
+      "count": 1
+    }
+  },
+  "src/components/CompareClipping.vue": {
+    "literals/no-magic-string": {
+      "count": 1
+    }
+  },
+  "src/components/CompareHelp.vue": {
+    "literals/no-magic-string": {
+      "count": 5
+    }
+  },
+  "src/components/CompareNavigator.vue": {
+    "literals/no-magic-string": {
+      "count": 1
+    }
+  },
+  "src/components/ComparePane.vue": {
+    "literals/no-magic-string": {
+      "count": 12
+    }
+  },
+  "src/components/ComparePeaking.vue": {
+    "literals/no-magic-string": {
+      "count": 2
+    }
+  },
+  "src/components/CompareTwo.vue": {
+    "literals/no-magic-string": {
+      "count": 31
+    }
+  },
   "src/components/ConfirmDialog.vue": {
     "assertions/no-plain-assertion": {
       "count": 1
+    },
+    "literals/no-magic-string": {
+      "count": 1
+    }
+  },
+  "src/components/CullDialogs.vue": {
+    "literals/no-magic-string": {
+      "count": 1
+    }
+  },
+  "src/components/CullFinished.vue": {
+    "literals/no-magic-string": {
+      "count": 3
+    }
+  },
+  "src/components/DeleteReport.vue": {
+    "literals/no-magic-string": {
+      "count": 1
+    }
+  },
+  "src/components/DuplicateFolders.vue": {
+    "literals/no-magic-string": {
+      "count": 1
+    }
+  },
+  "src/components/DuplicateGroupDetail.vue": {
+    "literals/no-magic-string": {
+      "count": 4
+    }
+  },
+  "src/components/DuplicatesCleanupCard.vue": {
+    "literals/no-magic-string": {
+      "count": 8
+    }
+  },
+  "src/components/DuplicatesRunCard.vue": {
+    "literals/no-magic-string": {
+      "count": 4
+    }
+  },
+  "src/components/DuplicatesView.vue": {
+    "literals/no-magic-string": {
+      "count": 7
+    }
+  },
+  "src/components/EndCardActions.vue": {
+    "literals/no-magic-string": {
+      "count": 14
+    }
+  },
+  "src/components/EndCardSummary.vue": {
+    "literals/no-magic-string": {
+      "count": 4
     }
   },
   "src/components/FilterBar.vue": {
     "assertions/no-plain-assertion": {
+      "count": 2
+    },
+    "literals/no-magic-string": {
+      "count": 9
+    }
+  },
+  "src/components/FilterSheet.vue": {
+    "literals/no-magic-string": {
+      "count": 1
+    }
+  },
+  "src/components/FlagButtons.vue": {
+    "literals/no-magic-string": {
+      "count": 1
+    }
+  },
+  "src/components/FolderEndDone.vue": {
+    "literals/no-magic-string": {
+      "count": 3
+    }
+  },
+  "src/components/FolderLevelHeader.vue": {
+    "literals/no-magic-string": {
       "count": 2
     }
   },
   "src/components/FolderLevelList.vue": {
     "assertions/no-plain-assertion": {
       "count": 2
+    },
+    "literals/no-magic-string": {
+      "count": 5
+    }
+  },
+  "src/components/FolderListFilters.vue": {
+    "literals/no-magic-string": {
+      "count": 4
     }
   },
   "src/components/FolderListRow.vue": {
     "assertions/no-plain-assertion": {
       "count": 2
+    },
+    "literals/no-magic-string": {
+      "count": 9
+    }
+  },
+  "src/components/FolderMenu.vue": {
+    "literals/no-magic-string": {
+      "count": 1
+    }
+  },
+  "src/components/FolderPicker.vue": {
+    "literals/no-magic-string": {
+      "count": 4
+    }
+  },
+  "src/components/FolderSortHeader.vue": {
+    "literals/no-magic-string": {
+      "count": 3
+    }
+  },
+  "src/components/FolderSubtreeMenu.vue": {
+    "literals/no-magic-string": {
+      "count": 2
+    }
+  },
+  "src/components/FolderSubtreeRow.vue": {
+    "literals/no-magic-string": {
+      "count": 6
+    }
+  },
+  "src/components/FolderTree.vue": {
+    "literals/no-magic-string": {
+      "count": 21
+    }
+  },
+  "src/components/FoldersProgress.vue": {
+    "literals/no-magic-string": {
+      "count": 1
     }
   },
   "src/components/FoldersScreen.vue": {
     "assertions/no-plain-assertion": {
       "count": 1
+    },
+    "literals/no-magic-string": {
+      "count": 22
     }
   },
   "src/components/GestureGuide.vue": {
     "assertions/no-plain-assertion": {
+      "count": 1
+    },
+    "literals/no-magic-string": {
+      "count": 7
+    }
+  },
+  "src/components/GridMoreMenu.vue": {
+    "literals/no-magic-string": {
+      "count": 1
+    }
+  },
+  "src/components/GridScreen.vue": {
+    "literals/no-magic-string": {
+      "count": 4
+    }
+  },
+  "src/components/GridViewOptions.vue": {
+    "literals/no-magic-string": {
+      "count": 1
+    }
+  },
+  "src/components/ImmichAlbumRow.vue": {
+    "literals/no-magic-string": {
+      "count": 11
+    }
+  },
+  "src/components/ImmichAlbums.vue": {
+    "literals/no-magic-string": {
+      "count": 3
+    }
+  },
+  "src/components/ImmichConnectionDialog.vue": {
+    "literals/no-magic-string": {
+      "count": 1
+    }
+  },
+  "src/components/ImmichConnections.vue": {
+    "literals/no-magic-string": {
+      "count": 3
+    }
+  },
+  "src/components/ImmichCopyDialog.vue": {
+    "literals/no-magic-string": {
+      "count": 7
+    }
+  },
+  "src/components/ImmichCopyNames.vue": {
+    "literals/no-magic-string": {
+      "count": 3
+    }
+  },
+  "src/components/ImmichCopyPanel.vue": {
+    "literals/no-magic-string": {
+      "count": 8
+    }
+  },
+  "src/components/ImmichFilterBar.vue": {
+    "literals/no-magic-string": {
+      "count": 1
+    }
+  },
+  "src/components/ImmichFolderRoots.vue": {
+    "literals/no-magic-string": {
+      "count": 1
+    }
+  },
+  "src/components/ImmichLibraryRow.vue": {
+    "literals/no-magic-string": {
+      "count": 4
+    }
+  },
+  "src/components/ImmichScreen.vue": {
+    "literals/no-magic-string": {
+      "count": 10
+    }
+  },
+  "src/components/ImmichState.vue": {
+    "literals/no-magic-string": {
+      "count": 3
+    }
+  },
+  "src/components/ImmichSummaryRow.vue": {
+    "literals/no-magic-string": {
+      "count": 1
+    }
+  },
+  "src/components/ImmichTimeFilter.vue": {
+    "literals/no-magic-string": {
+      "count": 2
+    }
+  },
+  "src/components/ImmichToolbar.vue": {
+    "literals/no-magic-string": {
+      "count": 1
+    }
+  },
+  "src/components/ImmichWriteDialog.vue": {
+    "literals/no-magic-string": {
+      "count": 2
+    }
+  },
+  "src/components/JobList.vue": {
+    "literals/no-magic-string": {
+      "count": 1
+    }
+  },
+  "src/components/JobPanel.vue": {
+    "literals/no-magic-string": {
+      "count": 13
+    }
+  },
+  "src/components/JobStrip.vue": {
+    "literals/no-magic-string": {
+      "count": 5
+    }
+  },
+  "src/components/JobsIndicator.vue": {
+    "literals/no-magic-string": {
+      "count": 1
+    }
+  },
+  "src/components/LibraryRejectsDialog.vue": {
+    "literals/no-magic-string": {
+      "count": 4
+    }
+  },
+  "src/components/LibraryRoots.vue": {
+    "literals/no-magic-string": {
       "count": 1
     }
   },
   "src/components/LibrarySetup.vue": {
     "assertions/no-plain-assertion": {
       "count": 1
+    },
+    "literals/no-magic-string": {
+      "count": 1
+    }
+  },
+  "src/components/LoupeBar.vue": {
+    "literals/no-magic-string": {
+      "count": 7
+    }
+  },
+  "src/components/LoupeContextLine.vue": {
+    "literals/no-magic-string": {
+      "count": 3
+    }
+  },
+  "src/components/LoupeEdges.vue": {
+    "literals/no-magic-string": {
+      "count": 4
+    }
+  },
+  "src/components/LoupeEndCard.vue": {
+    "literals/no-magic-string": {
+      "count": 2
+    }
+  },
+  "src/components/LoupeFilmstrip.vue": {
+    "literals/no-magic-string": {
+      "count": 1
     }
   },
   "src/components/LoupeGestureSettings.vue": {
     "assertions/no-plain-assertion": {
       "count": 1
+    },
+    "literals/no-magic-string": {
+      "count": 1
+    }
+  },
+  "src/components/LoupeInfo.vue": {
+    "literals/no-magic-string": {
+      "count": 3
+    }
+  },
+  "src/components/LoupeNavButtons.vue": {
+    "literals/no-magic-string": {
+      "count": 2
+    }
+  },
+  "src/components/LoupeScreen.vue": {
+    "literals/no-magic-string": {
+      "count": 8
     }
   },
   "src/components/LoupeStage.vue": {
     "assertions/no-plain-assertion": {
+      "count": 2
+    },
+    "literals/no-magic-string": {
+      "count": 19
+    }
+  },
+  "src/components/ModalPanel.vue": {
+    "literals/no-magic-string": {
+      "count": 5
+    }
+  },
+  "src/components/MoveDialogs.vue": {
+    "literals/no-magic-string": {
+      "count": 1
+    }
+  },
+  "src/components/MoveFolderPattern.vue": {
+    "literals/no-magic-string": {
+      "count": 2
+    }
+  },
+  "src/components/MoveSettings.vue": {
+    "literals/no-magic-string": {
+      "count": 2
+    }
+  },
+  "src/components/NewNameRow.vue": {
+    "literals/no-magic-string": {
+      "count": 4
+    }
+  },
+  "src/components/OrphanedSidecarsView.vue": {
+    "literals/no-magic-string": {
+      "count": 15
+    }
+  },
+  "src/components/PageLayout.vue": {
+    "literals/no-magic-string": {
       "count": 2
     }
   },
@@ -85,6 +564,84 @@
   "src/components/PhotoGrid.vue": {
     "assertions/no-plain-assertion": {
       "count": 2
+    },
+    "literals/no-magic-string": {
+      "count": 17
+    }
+  },
+  "src/components/PhotoLoupe.vue": {
+    "literals/no-magic-string": {
+      "count": 21
+    }
+  },
+  "src/components/PhotoTile.vue": {
+    "literals/no-magic-string": {
+      "count": 3
+    }
+  },
+  "src/components/ProgressBar.vue": {
+    "literals/no-magic-string": {
+      "count": 1
+    }
+  },
+  "src/components/RatingFilter.vue": {
+    "literals/no-magic-string": {
+      "count": 1
+    }
+  },
+  "src/components/RawRemovalSummary.vue": {
+    "literals/no-magic-string": {
+      "count": 2
+    }
+  },
+  "src/components/RejectsScopeStep.vue": {
+    "literals/no-magic-string": {
+      "count": 3
+    }
+  },
+  "src/components/SearchField.vue": {
+    "literals/no-magic-string": {
+      "count": 1
+    }
+  },
+  "src/components/SearchStrip.vue": {
+    "literals/no-magic-string": {
+      "count": 3
+    }
+  },
+  "src/components/SeriesCompare.vue": {
+    "literals/no-magic-string": {
+      "count": 9
+    }
+  },
+  "src/components/SeriesCompareCard.vue": {
+    "literals/no-magic-string": {
+      "count": 1
+    }
+  },
+  "src/components/SeriesCompareMenu.vue": {
+    "literals/no-magic-string": {
+      "count": 4
+    }
+  },
+  "src/components/SeriesCompareScreen.vue": {
+    "literals/no-magic-string": {
+      "count": 4
+    }
+  },
+  "src/components/SeriesHint.vue": {
+    "literals/no-magic-string": {
+      "count": 2
+    }
+  },
+  "src/components/SeriesViewer.vue": {
+    "literals/no-magic-string": {
+      "count": 11
+    }
+  },
+  "src/components/SettingsDialog.vue": {
+    "literals/no-magic-string": {
+      "count": 5
     }
   },
   "src/components/ShortcutSheet.vue": {
@@ -92,49 +649,471 @@
       "count": 1
     }
   },
+  "src/components/SimilarityStrip.vue": {
+    "literals/no-magic-string": {
+      "count": 5
+    }
+  },
+  "src/components/SimilarityView.vue": {
+    "literals/no-magic-string": {
+      "count": 7
+    }
+  },
+  "src/components/StatisticsBarPlot.vue": {
+    "literals/no-magic-string": {
+      "count": 2
+    }
+  },
+  "src/components/StatisticsBars.vue": {
+    "literals/no-magic-string": {
+      "count": 3
+    }
+  },
+  "src/components/StatisticsCalendar.vue": {
+    "literals/no-magic-string": {
+      "count": 2
+    }
+  },
+  "src/components/StatisticsHero.vue": {
+    "literals/no-magic-string": {
+      "count": 1
+    }
+  },
+  "src/components/StatisticsLibrary.vue": {
+    "literals/no-magic-string": {
+      "count": 1
+    }
+  },
+  "src/components/StatisticsPage.vue": {
+    "literals/no-magic-string": {
+      "count": 7
+    }
+  },
+  "src/components/StatisticsPeriod.vue": {
+    "literals/no-magic-string": {
+      "count": 5
+    }
+  },
+  "src/components/StatisticsRead.vue": {
+    "literals/no-magic-string": {
+      "count": 1
+    }
+  },
+  "src/components/TagEntry.vue": {
+    "literals/no-magic-string": {
+      "count": 5
+    }
+  },
+  "src/components/TagFilter.vue": {
+    "literals/no-magic-string": {
+      "count": 1
+    }
+  },
+  "src/components/TileInfo.vue": {
+    "literals/no-magic-string": {
+      "count": 3
+    }
+  },
+  "src/components/TrashRunDialog.vue": {
+    "literals/no-magic-string": {
+      "count": 1
+    }
+  },
   "src/components/UndoToast.vue": {
     "assertions/no-plain-assertion": {
       "count": 1
+    },
+    "literals/no-magic-string": {
+      "count": 10
+    }
+  },
+  "src/components/YearReview.vue": {
+    "literals/no-magic-string": {
+      "count": 1
+    }
+  },
+  "src/components/file-kind-words.ts": {
+    "literals/no-magic-string": {
+      "count": 1
+    }
+  },
+  "src/cull/cull-back.ts": {
+    "literals/no-magic-string": {
+      "count": 2
+    }
+  },
+  "src/cull/cull-core.ts": {
+    "literals/no-magic-string": {
+      "count": 3
     }
   },
   "src/cull/cull-finished.ts": {
     "assertions/no-plain-assertion": {
       "count": 1
+    },
+    "literals/no-magic-string": {
+      "count": 3
     }
   },
   "src/cull/cull-flags.ts": {
     "assertions/no-plain-assertion": {
+      "count": 1
+    },
+    "literals/no-magic-string": {
       "count": 1
     }
   },
   "src/cull/cull-flow.ts": {
     "assertions/no-plain-assertion": {
       "count": 1
+    },
+    "literals/no-magic-string": {
+      "count": 5
+    }
+  },
+  "src/cull/cull-gone.ts": {
+    "literals/no-magic-string": {
+      "count": 1
+    }
+  },
+  "src/cull/cull-location-flow.ts": {
+    "literals/no-magic-string": {
+      "count": 3
+    }
+  },
+  "src/cull/cull-view.ts": {
+    "literals/no-magic-string": {
+      "count": 1
+    }
+  },
+  "src/cull/cull-writes.ts": {
+    "literals/no-magic-string": {
+      "count": 1
+    }
+  },
+  "src/cull/decision-text.ts": {
+    "literals/no-magic-string": {
+      "count": 2
     }
   },
   "src/cull/flags-api.ts": {
     "assertions/no-plain-assertion": {
       "count": 5
+    },
+    "literals/no-magic-string": {
+      "count": 1
+    }
+  },
+  "src/cull/image-requests.ts": {
+    "literals/no-magic-string": {
+      "count": 1
+    }
+  },
+  "src/cull/toasted-decisions.ts": {
+    "literals/no-magic-string": {
+      "count": 4
+    }
+  },
+  "src/duplicates/cleanup-job.ts": {
+    "literals/no-magic-string": {
+      "count": 22
+    }
+  },
+  "src/duplicates/cleanup-text.ts": {
+    "literals/no-magic-string": {
+      "count": 9
+    }
+  },
+  "src/duplicates/duplicates-run.ts": {
+    "literals/no-magic-string": {
+      "count": 11
+    }
+  },
+  "src/duplicates/duplicates-text.ts": {
+    "literals/no-magic-string": {
+      "count": 15
+    }
+  },
+  "src/duplicates/keeper-merge.ts": {
+    "literals/no-magic-string": {
+      "count": 11
+    }
+  },
+  "src/folders/folder-done.ts": {
+    "literals/no-magic-string": {
+      "count": 3
+    }
+  },
+  "src/folders/folders-home.ts": {
+    "literals/no-magic-string": {
+      "count": 14
+    }
+  },
+  "src/folders/folders-text.ts": {
+    "literals/no-magic-string": {
+      "count": 22
     }
   },
   "src/folders/folders.ts": {
     "assertions/no-plain-assertion": {
       "count": 1
+    },
+    "literals/no-magic-string": {
+      "count": 5
+    }
+  },
+  "src/folders/grid-done-flow.ts": {
+    "literals/no-magic-string": {
+      "count": 16
+    }
+  },
+  "src/folders/navigation-choice.ts": {
+    "literals/no-magic-string": {
+      "count": 1
+    }
+  },
+  "src/folders/navigation-items.ts": {
+    "literals/no-magic-string": {
+      "count": 15
+    }
+  },
+  "src/folders/recent-flow.ts": {
+    "literals/no-magic-string": {
+      "count": 1
+    }
+  },
+  "src/grid/bar-on-scroll.ts": {
+    "literals/no-magic-string": {
+      "count": 1
+    }
+  },
+  "src/grid/grid-hotkeys.ts": {
+    "literals/no-magic-string": {
+      "count": 10
+    }
+  },
+  "src/grid/grid-pinch.ts": {
+    "literals/no-magic-string": {
+      "count": 1
+    }
+  },
+  "src/grid/grid-sections.ts": {
+    "literals/no-magic-string": {
+      "count": 3
     }
   },
   "src/grid/tile-info-flow.ts": {
     "assertions/no-plain-assertion": {
       "count": 3
+    },
+    "literals/no-magic-string": {
+      "count": 7
+    }
+  },
+  "src/grid/tile-selection.ts": {
+    "literals/no-magic-string": {
+      "count": 2
+    }
+  },
+  "src/grid/tile-series.ts": {
+    "literals/no-magic-string": {
+      "count": 5
+    }
+  },
+  "src/hashes/hash-run.ts": {
+    "literals/no-magic-string": {
+      "count": 34
     }
   },
   "src/hashes/hash-worker.ts": {
     "assertions/no-double-assertion": {
       "count": 1
+    },
+    "literals/no-magic-string": {
+      "count": 1
+    }
+  },
+  "src/hashes/hash-workers-run.ts": {
+    "literals/no-magic-string": {
+      "count": 2
+    }
+  },
+  "src/hashes/quality-values.ts": {
+    "literals/no-magic-string": {
+      "count": 1
+    }
+  },
+  "src/hashes/server-hash-runs-text.ts": {
+    "literals/no-magic-string": {
+      "count": 6
+    }
+  },
+  "src/hashes/server-runs-poll.ts": {
+    "literals/no-magic-string": {
+      "count": 2
+    }
+  },
+  "src/hashes/sharpness-run.ts": {
+    "literals/no-magic-string": {
+      "count": 16
+    }
+  },
+  "src/hashes/similarity-run.ts": {
+    "literals/no-magic-string": {
+      "count": 35
+    }
+  },
+  "src/hashes/visual-hashes.ts": {
+    "literals/no-magic-string": {
+      "count": 5
+    }
+  },
+  "src/hashes/worker-job.ts": {
+    "literals/no-magic-string": {
+      "count": 1
+    }
+  },
+  "src/immich/immich-album-list.ts": {
+    "literals/no-magic-string": {
+      "count": 4
+    }
+  },
+  "src/immich/immich-album-text.ts": {
+    "literals/no-magic-string": {
+      "count": 6
+    }
+  },
+  "src/immich/immich-app.ts": {
+    "literals/no-magic-string": {
+      "count": 6
+    }
+  },
+  "src/immich/immich-context-line.ts": {
+    "literals/no-magic-string": {
+      "count": 7
+    }
+  },
+  "src/immich/immich-copy-flow.ts": {
+    "literals/no-magic-string": {
+      "count": 25
+    }
+  },
+  "src/immich/immich-copy-job.ts": {
+    "literals/no-magic-string": {
+      "count": 17
+    }
+  },
+  "src/immich/immich-copy-text.ts": {
+    "literals/no-magic-string": {
+      "count": 25
+    }
+  },
+  "src/immich/immich-copy.ts": {
+    "literals/no-magic-string": {
+      "count": 1
+    }
+  },
+  "src/immich/immich-cull.ts": {
+    "literals/no-magic-string": {
+      "count": 15
+    }
+  },
+  "src/immich/immich-filter-text.ts": {
+    "literals/no-magic-string": {
+      "count": 8
+    }
+  },
+  "src/immich/immich-folders.ts": {
+    "literals/no-magic-string": {
+      "count": 5
+    }
+  },
+  "src/immich/immich-only-flow.ts": {
+    "literals/no-magic-string": {
+      "count": 3
+    }
+  },
+  "src/immich/immich-picture-source.ts": {
+    "literals/no-magic-string": {
+      "count": 2
     }
   },
   "src/immich/immich-pills-flow.ts": {
     "assertions/no-plain-assertion": {
       "count": 1
+    },
+    "literals/no-magic-string": {
+      "count": 11
+    }
+  },
+  "src/immich/immich-remove-run.ts": {
+    "literals/no-magic-string": {
+      "count": 9
+    }
+  },
+  "src/immich/immich-remove-text.ts": {
+    "literals/no-magic-string": {
+      "count": 17
+    }
+  },
+  "src/immich/immich-roots.ts": {
+    "literals/no-magic-string": {
+      "count": 1
+    }
+  },
+  "src/immich/immich-source.ts": {
+    "literals/no-magic-string": {
+      "count": 7
+    }
+  },
+  "src/immich/immich-text.ts": {
+    "literals/no-magic-string": {
+      "count": 20
+    }
+  },
+  "src/immich/immich-trash-undo.ts": {
+    "literals/no-magic-string": {
+      "count": 2
+    }
+  },
+  "src/immich/immich-write-text.ts": {
+    "literals/no-magic-string": {
+      "count": 22
+    }
+  },
+  "src/immich/immich-write.ts": {
+    "literals/no-magic-string": {
+      "count": 18
+    }
+  },
+  "src/logic/action-overflow.ts": {
+    "literals/no-magic-string": {
+      "count": 11
+    }
+  },
+  "src/logic/browse-address.ts": {
+    "literals/no-magic-string": {
+      "count": 4
+    }
+  },
+  "src/logic/compare-keys.ts": {
+    "literals/no-magic-string": {
+      "count": 6
+    }
+  },
+  "src/logic/compare-pair.ts": {
+    "literals/no-magic-string": {
+      "count": 11
+    }
+  },
+  "src/logic/compare-winner.ts": {
+    "literals/no-magic-string": {
+      "count": 2
+    }
+  },
+  "src/logic/context-line.ts": {
+    "literals/no-magic-string": {
+      "count": 4
     }
   },
   "src/logic/cull-location.ts": {
@@ -142,48 +1121,395 @@
       "count": 1
     }
   },
+  "src/logic/cull-session.ts": {
+    "literals/no-magic-string": {
+      "count": 7
+    }
+  },
+  "src/logic/days.ts": {
+    "literals/no-magic-string": {
+      "count": 2
+    }
+  },
   "src/logic/decision-change.ts": {
     "assertions/no-plain-assertion": {
       "count": 1
+    },
+    "literals/no-magic-string": {
+      "count": 9
     }
   },
   "src/logic/decision.ts": {
     "assertions/no-plain-assertion": {
       "count": 1
+    },
+    "literals/no-magic-string": {
+      "count": 4
+    }
+  },
+  "src/logic/delete-queue.ts": {
+    "literals/no-magic-string": {
+      "count": 1
+    }
+  },
+  "src/logic/delete-summary.ts": {
+    "literals/no-magic-string": {
+      "count": 4
+    }
+  },
+  "src/logic/duplicates-batch.ts": {
+    "literals/no-magic-string": {
+      "count": 2
+    }
+  },
+  "src/logic/duplicates-choice.ts": {
+    "literals/no-magic-string": {
+      "count": 3
+    }
+  },
+  "src/logic/duplicates-cleanup.ts": {
+    "literals/no-magic-string": {
+      "count": 6
+    }
+  },
+  "src/logic/duplicates-merge.ts": {
+    "literals/no-magic-string": {
+      "count": 4
+    }
+  },
+  "src/logic/duplicates.ts": {
+    "literals/no-magic-string": {
+      "count": 10
+    }
+  },
+  "src/logic/embedded-xmp.ts": {
+    "literals/no-magic-string": {
+      "count": 3
+    }
+  },
+  "src/logic/end-summary.ts": {
+    "literals/no-magic-string": {
+      "count": 3
+    }
+  },
+  "src/logic/face-jump.ts": {
+    "literals/no-magic-string": {
+      "count": 1
+    }
+  },
+  "src/logic/face-regions.ts": {
+    "literals/no-magic-string": {
+      "count": 4
+    }
+  },
+  "src/logic/file-marker.ts": {
+    "literals/no-magic-string": {
+      "count": 6
+    }
+  },
+  "src/logic/focus-peaking.ts": {
+    "literals/no-magic-string": {
+      "count": 2
+    }
+  },
+  "src/logic/folder-hierarchy.ts": {
+    "literals/no-magic-string": {
+      "count": 8
+    }
+  },
+  "src/logic/folder-level.ts": {
+    "literals/no-magic-string": {
+      "count": 1
+    }
+  },
+  "src/logic/folder-list.ts": {
+    "literals/no-magic-string": {
+      "count": 15
+    }
+  },
+  "src/logic/folder-name.ts": {
+    "literals/no-magic-string": {
+      "count": 2
+    }
+  },
+  "src/logic/folder-score.ts": {
+    "literals/no-magic-string": {
+      "count": 1
+    }
+  },
+  "src/logic/folder-texts.ts": {
+    "literals/no-magic-string": {
+      "count": 7
+    }
+  },
+  "src/logic/folder-tree.ts": {
+    "literals/no-magic-string": {
+      "count": 13
+    }
+  },
+  "src/logic/fresh-check.ts": {
+    "literals/no-magic-string": {
+      "count": 1
+    }
+  },
+  "src/logic/grid-done.ts": {
+    "literals/no-magic-string": {
+      "count": 3
+    }
+  },
+  "src/logic/grid-layout.ts": {
+    "literals/no-magic-string": {
+      "count": 17
+    }
+  },
+  "src/logic/hash-progress.ts": {
+    "literals/no-magic-string": {
+      "count": 5
+    }
+  },
+  "src/logic/hotkeys.ts": {
+    "literals/no-magic-string": {
+      "count": 21
+    }
+  },
+  "src/logic/immich-albums.ts": {
+    "literals/no-magic-string": {
+      "count": 9
+    }
+  },
+  "src/logic/immich-connections.ts": {
+    "literals/no-magic-string": {
+      "count": 2
+    }
+  },
+  "src/logic/immich-copy-pictures.ts": {
+    "literals/no-magic-string": {
+      "count": 3
+    }
+  },
+  "src/logic/immich-copy-plan.ts": {
+    "literals/no-magic-string": {
+      "count": 16
+    }
+  },
+  "src/logic/immich-copy-queue.ts": {
+    "literals/no-magic-string": {
+      "count": 28
+    }
+  },
+  "src/logic/immich-copy-storage.ts": {
+    "literals/no-magic-string": {
+      "count": 9
+    }
+  },
+  "src/logic/immich-filter-choices.ts": {
+    "literals/no-magic-string": {
+      "count": 6
     }
   },
   "src/logic/immich-filter-storage.ts": {
     "assertions/no-plain-assertion": {
       "count": 5
+    },
+    "literals/no-magic-string": {
+      "count": 11
+    }
+  },
+  "src/logic/immich-filters.ts": {
+    "literals/no-magic-string": {
+      "count": 15
+    }
+  },
+  "src/logic/immich-only.ts": {
+    "literals/no-magic-string": {
+      "count": 10
+    }
+  },
+  "src/logic/immich-paging.ts": {
+    "literals/no-magic-string": {
+      "count": 7
+    }
+  },
+  "src/logic/immich-pills.ts": {
+    "literals/no-magic-string": {
+      "count": 5
+    }
+  },
+  "src/logic/immich-remove-queue.ts": {
+    "literals/no-magic-string": {
+      "count": 27
+    }
+  },
+  "src/logic/immich-write-plan.ts": {
+    "literals/no-magic-string": {
+      "count": 30
+    }
+  },
+  "src/logic/immich-write-run.ts": {
+    "literals/no-magic-string": {
+      "count": 7
+    }
+  },
+  "src/logic/job-codes.ts": {
+    "literals/no-magic-string": {
+      "count": 1
+    }
+  },
+  "src/logic/jpeg-seed.ts": {
+    "literals/no-magic-string": {
+      "count": 2
+    }
+  },
+  "src/logic/library-rejects.ts": {
+    "literals/no-magic-string": {
+      "count": 5
+    }
+  },
+  "src/logic/library-roots.ts": {
+    "literals/no-magic-string": {
+      "count": 6
+    }
+  },
+  "src/logic/library-tree.ts": {
+    "literals/no-magic-string": {
+      "count": 3
+    }
+  },
+  "src/logic/loupe-bar.ts": {
+    "literals/no-magic-string": {
+      "count": 3
     }
   },
   "src/logic/loupe-gesture.ts": {
     "assertions/no-plain-assertion": {
       "count": 1
+    },
+    "literals/no-magic-string": {
+      "count": 42
+    }
+  },
+  "src/logic/loupe-pictures.ts": {
+    "literals/no-magic-string": {
+      "count": 1
+    }
+  },
+  "src/logic/move-landing.ts": {
+    "literals/no-magic-string": {
+      "count": 4
     }
   },
   "src/logic/move-permanent.ts": {
     "assertions/no-plain-assertion": {
       "count": 1
+    },
+    "literals/no-magic-string": {
+      "count": 2
+    }
+  },
+  "src/logic/move-plan.ts": {
+    "literals/no-magic-string": {
+      "count": 7
     }
   },
   "src/logic/move-record.ts": {
     "assertions/no-plain-assertion": {
       "count": 2
+    },
+    "literals/no-magic-string": {
+      "count": 5
     }
   },
   "src/logic/move-report.ts": {
     "assertions/no-plain-assertion": {
       "count": 1
+    },
+    "literals/no-magic-string": {
+      "count": 15
     }
   },
   "src/logic/name-template/parse.ts": {
     "assertions/no-plain-assertion": {
       "count": 2
+    },
+    "literals/no-magic-string": {
+      "count": 40
+    }
+  },
+  "src/logic/name-template/patterns.ts": {
+    "literals/no-magic-string": {
+      "count": 3
+    }
+  },
+  "src/logic/name-template/preview.ts": {
+    "literals/no-magic-string": {
+      "count": 7
+    }
+  },
+  "src/logic/name-template/render.ts": {
+    "literals/no-magic-string": {
+      "count": 16
+    }
+  },
+  "src/logic/navigation.ts": {
+    "literals/no-magic-string": {
+      "count": 5
+    }
+  },
+  "src/logic/opened-source.ts": {
+    "literals/no-magic-string": {
+      "count": 3
+    }
+  },
+  "src/logic/orientation.ts": {
+    "literals/no-magic-string": {
+      "count": 1
     }
   },
   "src/logic/orphaned-sidecars.ts": {
     "assertions/no-plain-assertion": {
+      "count": 2
+    },
+    "literals/no-magic-string": {
+      "count": 8
+    }
+  },
+  "src/logic/own-saves.ts": {
+    "literals/no-magic-string": {
+      "count": 1
+    }
+  },
+  "src/logic/pair-badge.ts": {
+    "literals/no-magic-string": {
+      "count": 4
+    }
+  },
+  "src/logic/pairing.ts": {
+    "literals/no-magic-string": {
+      "count": 7
+    }
+  },
+  "src/logic/pane-gesture.ts": {
+    "literals/no-magic-string": {
+      "count": 4
+    }
+  },
+  "src/logic/panel-width.ts": {
+    "literals/no-magic-string": {
+      "count": 4
+    }
+  },
+  "src/logic/picture-filter.ts": {
+    "literals/no-magic-string": {
+      "count": 10
+    }
+  },
+  "src/logic/picture-order.ts": {
+    "literals/no-magic-string": {
+      "count": 3
+    }
+  },
+  "src/logic/raw-removal.ts": {
+    "literals/no-magic-string": {
       "count": 2
     }
   },
@@ -195,20 +1521,67 @@
   "src/logic/retry-after.ts": {
     "assertions/no-plain-assertion": {
       "count": 1
+    },
+    "literals/no-magic-string": {
+      "count": 1
+    }
+  },
+  "src/logic/roving-keys.ts": {
+    "literals/no-magic-string": {
+      "count": 2
     }
   },
   "src/logic/save-queue.ts": {
     "assertions/no-plain-assertion": {
       "count": 2
+    },
+    "literals/no-magic-string": {
+      "count": 1
+    }
+  },
+  "src/logic/search-order.ts": {
+    "literals/no-magic-string": {
+      "count": 1
+    }
+  },
+  "src/logic/series-edit.ts": {
+    "literals/no-magic-string": {
+      "count": 9
+    }
+  },
+  "src/logic/series-menu.ts": {
+    "literals/no-magic-string": {
+      "count": 13
+    }
+  },
+  "src/logic/series-runs.ts": {
+    "literals/no-magic-string": {
+      "count": 1
+    }
+  },
+  "src/logic/series.ts": {
+    "literals/no-magic-string": {
+      "count": 1
+    }
+  },
+  "src/logic/server-hash-runs.ts": {
+    "literals/no-magic-string": {
+      "count": 4
     }
   },
   "src/logic/settings.ts": {
     "assertions/no-plain-assertion": {
       "count": 3
+    },
+    "literals/no-magic-string": {
+      "count": 17
     }
   },
   "src/logic/shake-risk.ts": {
     "assertions/no-plain-assertion": {
+      "count": 1
+    },
+    "literals/no-magic-string": {
       "count": 1
     }
   },
@@ -217,14 +1590,25 @@
       "count": 1
     }
   },
+  "src/logic/sidecar-etags.ts": {
+    "literals/no-magic-string": {
+      "count": 1
+    }
+  },
   "src/logic/sidecar-sync.ts": {
     "assertions/no-plain-assertion": {
       "count": 3
+    },
+    "literals/no-magic-string": {
+      "count": 10
     }
   },
   "src/logic/similarity-folders.ts": {
     "assertions/no-plain-assertion": {
       "count": 1
+    },
+    "literals/no-magic-string": {
+      "count": 5
     }
   },
   "src/logic/source-keys.ts": {
@@ -235,11 +1619,62 @@
   "src/logic/statistics.ts": {
     "assertions/no-plain-assertion": {
       "count": 3
+    },
+    "literals/no-magic-string": {
+      "count": 3
+    }
+  },
+  "src/logic/stats-calendar.ts": {
+    "literals/no-magic-string": {
+      "count": 10
+    }
+  },
+  "src/logic/stats-chart.ts": {
+    "literals/no-magic-string": {
+      "count": 8
     }
   },
   "src/logic/stats-counts.ts": {
     "assertions/no-plain-assertion": {
       "count": 1
+    },
+    "literals/no-magic-string": {
+      "count": 5
+    }
+  },
+  "src/logic/stats-library.ts": {
+    "literals/no-magic-string": {
+      "count": 4
+    }
+  },
+  "src/logic/stats-location.ts": {
+    "literals/no-magic-string": {
+      "count": 4
+    }
+  },
+  "src/logic/stats-overview.ts": {
+    "literals/no-magic-string": {
+      "count": 2
+    }
+  },
+  "src/logic/stats-period.ts": {
+    "literals/no-magic-string": {
+      "count": 10
+    }
+  },
+  "src/logic/stats-work.ts": {
+    "literals/no-magic-string": {
+      "count": 4
+    }
+  },
+  "src/logic/stored-series.ts": {
+    "literals/no-magic-string": {
+      "count": 1
+    }
+  },
+  "src/logic/subtree-sections.ts": {
+    "literals/no-magic-string": {
+      "count": 6
     }
   },
   "src/logic/tile-info.ts": {
@@ -247,29 +1682,109 @@
       "count": 1
     }
   },
+  "src/logic/tooltip.ts": {
+    "literals/no-magic-string": {
+      "count": 6
+    }
+  },
   "src/logic/trash-report.ts": {
     "assertions/no-plain-assertion": {
       "count": 2
+    },
+    "literals/no-magic-string": {
+      "count": 14
+    }
+  },
+  "src/logic/tree-keys.ts": {
+    "literals/no-magic-string": {
+      "count": 6
+    }
+  },
+  "src/logic/undo.ts": {
+    "literals/no-magic-string": {
+      "count": 11
     }
   },
   "src/logic/view-state.ts": {
     "assertions/no-plain-assertion": {
       "count": 1
+    },
+    "literals/no-magic-string": {
+      "count": 3
     }
   },
   "src/logic/writability.ts": {
     "assertions/no-plain-assertion": {
       "count": 1
+    },
+    "literals/no-magic-string": {
+      "count": 4
+    }
+  },
+  "src/logic/xmp-cache.ts": {
+    "literals/no-magic-string": {
+      "count": 15
+    }
+  },
+  "src/logic/xmp-export.ts": {
+    "literals/no-magic-string": {
+      "count": 5
+    }
+  },
+  "src/logic/xmp/decision.ts": {
+    "literals/no-magic-string": {
+      "count": 14
+    }
+  },
+  "src/logic/xmp/fields.ts": {
+    "literals/no-magic-string": {
+      "count": 2
+    }
+  },
+  "src/logic/xmp/merge.ts": {
+    "literals/no-magic-string": {
+      "count": 10
+    }
+  },
+  "src/logic/xmp/model.ts": {
+    "literals/no-magic-string": {
+      "count": 7
     }
   },
   "src/logic/xmp/parse.ts": {
     "assertions/no-plain-assertion": {
       "count": 4
+    },
+    "literals/no-magic-string": {
+      "count": 6
+    }
+  },
+  "src/logic/xmp/patch.ts": {
+    "literals/no-magic-string": {
+      "count": 19
     }
   },
   "src/logic/xmp/rdf.ts": {
     "assertions/no-plain-assertion": {
       "count": 2
+    },
+    "literals/no-magic-string": {
+      "count": 23
+    }
+  },
+  "src/logic/xmp/serialize.ts": {
+    "literals/no-magic-string": {
+      "count": 20
+    }
+  },
+  "src/logic/xmp/source.ts": {
+    "literals/no-magic-string": {
+      "count": 5
+    }
+  },
+  "src/logic/xmp/tags.ts": {
+    "literals/no-magic-string": {
+      "count": 10
     }
   },
   "src/logic/xmp/targets.ts": {
@@ -280,10 +1795,236 @@
   "src/logic/year-review.ts": {
     "assertions/no-plain-assertion": {
       "count": 1
+    },
+    "literals/no-magic-string": {
+      "count": 1
+    }
+  },
+  "src/loupe/context-line-flow.ts": {
+    "literals/no-magic-string": {
+      "count": 10
+    }
+  },
+  "src/loupe/end-card-text.ts": {
+    "literals/no-magic-string": {
+      "count": 4
+    }
+  },
+  "src/loupe/loupe-decisions.ts": {
+    "literals/no-magic-string": {
+      "count": 5
+    }
+  },
+  "src/loupe/loupe-panels.ts": {
+    "literals/no-magic-string": {
+      "count": 1
+    }
+  },
+  "src/loupe/loupe-prefetch.ts": {
+    "literals/no-magic-string": {
+      "count": 1
     }
   },
   "src/move/move-flow.ts": {
     "assertions/no-plain-assertion": {
+      "count": 2
+    },
+    "literals/no-magic-string": {
+      "count": 21
+    }
+  },
+  "src/move/move-run.ts": {
+    "literals/no-magic-string": {
+      "count": 5
+    }
+  },
+  "src/move/move-template.ts": {
+    "literals/no-magic-string": {
+      "count": 2
+    }
+  },
+  "src/move/move-text.ts": {
+    "literals/no-magic-string": {
+      "count": 16
+    }
+  },
+  "src/move/name-template-text.ts": {
+    "literals/no-magic-string": {
+      "count": 22
+    }
+  },
+  "src/search/search-flow.ts": {
+    "literals/no-magic-string": {
+      "count": 12
+    }
+  },
+  "src/search/search-run.ts": {
+    "literals/no-magic-string": {
+      "count": 12
+    }
+  },
+  "src/search/search-text.ts": {
+    "literals/no-magic-string": {
+      "count": 17
+    }
+  },
+  "src/selection-folders/components/FolderDetail.vue": {
+    "literals/no-magic-string": {
+      "count": 3
+    }
+  },
+  "src/selection-folders/components/FolderList.vue": {
+    "literals/no-magic-string": {
+      "count": 1
+    }
+  },
+  "src/selection-folders/components/MoveRunPanel.vue": {
+    "literals/no-magic-string": {
+      "count": 4
+    }
+  },
+  "src/selection-folders/components/ScopeScreen.vue": {
+    "literals/no-magic-string": {
+      "count": 7
+    }
+  },
+  "src/selection-folders/components/SelectionFoldersView.vue": {
+    "literals/no-magic-string": {
+      "count": 23
+    }
+  },
+  "src/selection-folders/components/TagRunPanel.vue": {
+    "literals/no-magic-string": {
+      "count": 13
+    }
+  },
+  "src/selection-folders/components/TrashRunPanel.vue": {
+    "literals/no-magic-string": {
+      "count": 4
+    }
+  },
+  "src/selection-folders/components/TripMoveConfirm.vue": {
+    "literals/no-magic-string": {
+      "count": 1
+    }
+  },
+  "src/selection-folders/copy-class.ts": {
+    "literals/no-magic-string": {
+      "count": 22
+    }
+  },
+  "src/selection-folders/folder-state.ts": {
+    "literals/no-magic-string": {
+      "count": 3
+    }
+  },
+  "src/selection-folders/move-run.ts": {
+    "literals/no-magic-string": {
+      "count": 18
+    }
+  },
+  "src/selection-folders/preview-model.ts": {
+    "literals/no-magic-string": {
+      "count": 1
+    }
+  },
+  "src/selection-folders/register.ts": {
+    "literals/no-magic-string": {
+      "count": 29
+    }
+  },
+  "src/selection-folders/scan-run.ts": {
+    "literals/no-magic-string": {
+      "count": 27
+    }
+  },
+  "src/selection-folders/selection-folders-api.ts": {
+    "literals/no-magic-string": {
+      "count": 2
+    }
+  },
+  "src/selection-folders/selection-folders-move-text.ts": {
+    "literals/no-magic-string": {
+      "count": 4
+    }
+  },
+  "src/selection-folders/selection-folders-text.ts": {
+    "literals/no-magic-string": {
+      "count": 42
+    }
+  },
+  "src/selection-folders/tag-plan.ts": {
+    "literals/no-magic-string": {
+      "count": 7
+    }
+  },
+  "src/selection-folders/tag-run.ts": {
+    "literals/no-magic-string": {
+      "count": 32
+    }
+  },
+  "src/selection-folders/trash-plan.ts": {
+    "literals/no-magic-string": {
+      "count": 10
+    }
+  },
+  "src/selection-folders/trash-run.ts": {
+    "literals/no-magic-string": {
+      "count": 15
+    }
+  },
+  "src/selection-folders/trip-move-plan.ts": {
+    "literals/no-magic-string": {
+      "count": 1
+    }
+  },
+  "src/selection-folders/trip-tag.ts": {
+    "literals/no-magic-string": {
+      "count": 3
+    }
+  },
+  "src/series/compare-analysis.ts": {
+    "literals/no-magic-string": {
+      "count": 1
+    }
+  },
+  "src/series/compare-faces.ts": {
+    "literals/no-magic-string": {
+      "count": 4
+    }
+  },
+  "src/series/compare-peaking.ts": {
+    "literals/no-magic-string": {
+      "count": 3
+    }
+  },
+  "src/series/compare-stage.ts": {
+    "literals/no-magic-string": {
+      "count": 11
+    }
+  },
+  "src/series/compare-tools.ts": {
+    "literals/no-magic-string": {
+      "count": 4
+    }
+  },
+  "src/series/compare-two.ts": {
+    "literals/no-magic-string": {
+      "count": 8
+    }
+  },
+  "src/series/peaking-job.ts": {
+    "literals/no-magic-string": {
+      "count": 3
+    }
+  },
+  "src/series/peaking-worker.ts": {
+    "literals/no-magic-string": {
+      "count": 3
+    }
+  },
+  "src/series/rest-offer.ts": {
+    "literals/no-magic-string": {
       "count": 2
     }
   },
@@ -292,9 +2033,79 @@
       "count": 3
     }
   },
+  "src/series/series-compare.ts": {
+    "literals/no-magic-string": {
+      "count": 9
+    }
+  },
+  "src/series/series-edits.ts": {
+    "literals/no-magic-string": {
+      "count": 9
+    }
+  },
+  "src/series/series-flow.ts": {
+    "literals/no-magic-string": {
+      "count": 1
+    }
+  },
+  "src/series/series-menu-text.ts": {
+    "literals/no-magic-string": {
+      "count": 4
+    }
+  },
+  "src/series/series-subtitle.ts": {
+    "literals/no-magic-string": {
+      "count": 1
+    }
+  },
+  "src/series/series-viewer.ts": {
+    "literals/no-magic-string": {
+      "count": 1
+    }
+  },
+  "src/settings/settings-flow.ts": {
+    "literals/no-magic-string": {
+      "count": 5
+    }
+  },
+  "src/settings/settings-text.ts": {
+    "literals/no-magic-string": {
+      "count": 5
+    }
+  },
+  "src/settings/view-options.ts": {
+    "literals/no-magic-string": {
+      "count": 3
+    }
+  },
   "src/settings/view-state-flow.ts": {
     "assertions/no-plain-assertion": {
       "count": 3
+    }
+  },
+  "src/shared/background-values.ts": {
+    "literals/no-magic-string": {
+      "count": 4
+    }
+  },
+  "src/shared/edge-to-edge.ts": {
+    "literals/no-magic-string": {
+      "count": 4
+    }
+  },
+  "src/shared/feedback-text.ts": {
+    "literals/no-magic-string": {
+      "count": 13
+    }
+  },
+  "src/shared/feedback.ts": {
+    "literals/no-magic-string": {
+      "count": 7
+    }
+  },
+  "src/shared/fresh-check-run.ts": {
+    "literals/no-magic-string": {
+      "count": 2
     }
   },
   "src/shared/fullscreen.ts": {
@@ -302,19 +2113,167 @@
       "count": 4
     }
   },
+  "src/shared/hotkeys-flow.ts": {
+    "literals/no-magic-string": {
+      "count": 14
+    }
+  },
   "src/shared/idle.ts": {
     "assertions/no-plain-assertion": {
       "count": 1
     }
   },
+  "src/shared/jobs.ts": {
+    "literals/no-magic-string": {
+      "count": 2
+    }
+  },
+  "src/shared/l10n.ts": {
+    "literals/no-magic-string": {
+      "count": 14
+    }
+  },
+  "src/shared/leave-guard.ts": {
+    "literals/no-magic-string": {
+      "count": 1
+    }
+  },
+  "src/shared/logger.ts": {
+    "literals/no-magic-string": {
+      "count": 1
+    }
+  },
+  "src/shared/media-query.ts": {
+    "literals/no-magic-string": {
+      "count": 2
+    }
+  },
+  "src/shared/page-hide.ts": {
+    "literals/no-magic-string": {
+      "count": 1
+    }
+  },
+  "src/shared/scroll-lock.ts": {
+    "literals/no-magic-string": {
+      "count": 1
+    }
+  },
+  "src/shared/toast.ts": {
+    "literals/no-magic-string": {
+      "count": 2
+    }
+  },
+  "src/shared/tooltip-flow.ts": {
+    "literals/no-magic-string": {
+      "count": 13
+    }
+  },
   "src/shared/unexpected-errors.ts": {
     "assertions/no-plain-assertion": {
       "count": 2
+    },
+    "literals/no-magic-string": {
+      "count": 1
+    }
+  },
+  "src/shared/unexpected-toast.ts": {
+    "literals/no-magic-string": {
+      "count": 1
+    }
+  },
+  "src/sidecars/sidecar-sync-run.ts": {
+    "literals/no-magic-string": {
+      "count": 6
+    }
+  },
+  "src/sidecars/sidecar-text.ts": {
+    "literals/no-magic-string": {
+      "count": 14
     }
   },
   "src/sidecars/xmp-cache-api.ts": {
     "assertions/no-plain-assertion": {
       "count": 1
+    }
+  },
+  "src/statistics/calendar-words.ts": {
+    "literals/no-magic-string": {
+      "count": 5
+    }
+  },
+  "src/statistics/chart-words.ts": {
+    "literals/no-magic-string": {
+      "count": 15
+    }
+  },
+  "src/statistics/library-words.ts": {
+    "literals/no-magic-string": {
+      "count": 5
+    }
+  },
+  "src/statistics/year-review-hint.ts": {
+    "literals/no-magic-string": {
+      "count": 1
+    }
+  },
+  "src/trash/delete-flow.ts": {
+    "literals/no-magic-string": {
+      "count": 24
+    }
+  },
+  "src/trash/delete-job-panel.ts": {
+    "literals/no-magic-string": {
+      "count": 2
+    }
+  },
+  "src/trash/delete-job-phase.ts": {
+    "literals/no-magic-string": {
+      "count": 36
+    }
+  },
+  "src/trash/delete-job-text.ts": {
+    "literals/no-magic-string": {
+      "count": 19
+    }
+  },
+  "src/trash/delete-job.ts": {
+    "literals/no-magic-string": {
+      "count": 19
+    }
+  },
+  "src/trash/library-rejects-flow.ts": {
+    "literals/no-magic-string": {
+      "count": 14
+    }
+  },
+  "src/trash/orphaned-sidecars-run.ts": {
+    "literals/no-magic-string": {
+      "count": 42
+    }
+  },
+  "src/trash/orphaned-sidecars-text.ts": {
+    "literals/no-magic-string": {
+      "count": 12
+    }
+  },
+  "src/trash/rejects-text.ts": {
+    "literals/no-magic-string": {
+      "count": 5
+    }
+  },
+  "src/trash/trash-run-flow.ts": {
+    "literals/no-magic-string": {
+      "count": 13
+    }
+  },
+  "src/trash/trash-run.ts": {
+    "literals/no-magic-string": {
+      "count": 8
+    }
+  },
+  "src/trash/trash-text.ts": {
+    "literals/no-magic-string": {
+      "count": 9
     }
   },
   "tests/e2e/image-budgets.spec.ts": {
@@ -440,6 +2399,9 @@
   "tests/js/components/LoupeStage.test.ts": {
     "assertions/no-double-assertion": {
       "count": 4
+    },
+    "tests/no-source-read": {
+      "count": 1
     }
   },
   "tests/js/components/OrphanedSidecarsView.test.ts": {
@@ -517,6 +2479,11 @@
       "count": 1
     }
   },
+  "tests/js/components/UndoToast.test.ts": {
+    "tests/no-source-read": {
+      "count": 1
+    }
+  },
   "tests/js/cull-flags.test.ts": {
     "no-restricted-syntax": {
       "count": 1
@@ -529,6 +2496,11 @@
   },
   "tests/js/cull-location-flow.test.ts": {
     "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "tests/js/duplicates/row-open-overlay.test.ts": {
+    "tests/no-source-read": {
       "count": 1
     }
   },

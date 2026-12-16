@@ -102,6 +102,7 @@ export function chooseFolders(folders: readonly RejectFolder[], filters: ScopeFi
 	return { chosen, left }
 }
 
+/** Why a folder is left out of the move, null when it is chosen. */
 function leftOutReason(folder: RejectFolder, filters: ScopeFilters): LeftOutReason | null {
 	if (!folder.writable) {
 		return 'readOnly'

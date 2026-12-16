@@ -56,6 +56,12 @@ export function pictureBundle<P>(schedule: Schedule, { onWaiting = () => {}, onH
 		writes.forEach((write) => write())
 	}
 
+	/** Starts the write at once, after the waiting writes, for a write no user step is still adding to. */
+	function addNow<T>(pictures: readonly P[], write: () => Promise<T>): Promise<T> {
+		release()
+		return start(pictures, write)
+	}
+
 	/** Queues the write of the pictures; it answers once it ran. */
 	function add<T>(pictures: readonly P[], write: () => Promise<T>): Promise<T> {
 		const [only] = pictures
@@ -103,5 +109,5 @@ export function pictureBundle<P>(schedule: Schedule, { onWaiting = () => {}, onH
 		}
 	}
 
-	return { add, leave, releaseIf, flush, held }
+	return { add, addNow, leave, releaseIf, flush, held }
 }

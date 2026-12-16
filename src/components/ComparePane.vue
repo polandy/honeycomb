@@ -21,8 +21,6 @@ import { paneGesture } from '../logic/pane-gesture.ts'
 import { t } from '../shared/l10n.ts'
 
 const props = defineProps<{
-	/** Which pane this is: 0 holds A side by side and the single photo in blink and wipe. */
-	pane: Side
 	/** The sides it draws, bottom first: one, or B under A in wipe. */
 	layers: readonly Side[]
 	pair: PairState

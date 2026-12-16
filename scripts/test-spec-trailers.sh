@@ -4,9 +4,10 @@
 # Table test for scripts/spec-trailers.sh: changed paths and a message in, pass or fail out.
 set -uo pipefail
 cd "$(dirname "$0")" || exit 1
+here=$PWD
 
 work=$(mktemp -d)
-trap 'rm -rf "$work"' EXIT
+trap 'rm -rf "$work" "${repo:-}"' EXIT
 mkdir -p "$work/docs/dev/specs/grid"
 printf -- '- Status: implemented\n' >"$work/docs/dev/specs/grid/GRID-001-grid.md"
 printf -- '- Status: accepted\n' >"$work/docs/dev/specs/grid/GRID-002-later.md"
@@ -54,5 +55,50 @@ if ! (set -o pipefail; cd "$work" && seq 1 200000 | sed 's|^|docs/plan-|' |
   echo "FAIL release-pr-large-input: producer got SIGPIPE"
   failed=1
 fi
+
+# Marker rule: a new marker names a criterion the change adds or changes (needs a real git repository).
+repo=$(mktemp -d)
+mkdir -p "$repo/docs/dev/specs/grid" "$repo/tests/js"
+(
+  cd "$repo" || exit 1
+  git init -q -b main && git config user.email t@t && git config user.name t
+  printf '### GRID-001.1 – One\nGiven a\n\n### GRID-001.2 – Two\nGiven b\n' >docs/dev/specs/grid/GRID-001-grid.md
+  printf '// spec: GRID-001.1\nit(a)\n' >tests/js/a.test.ts
+  git add -A && git commit -q -m 'chore: base' && git checkout -q -b feat
+)
+# marker <name> <want> [message]: runs the script on the repo's feat branch against main.
+marker() {
+  local name=$1 want=$2 message=${3-} out got
+  out=$(cd "$repo" && printf '%s\n' tests/js/a.test.ts | SPEC_MESSAGE=$message SPEC_BASE=main "$here/spec-trailers.sh" 2>&1) && got=pass || got=fail
+  [ "$got" = "$want" ] || { echo "FAIL $name: want $want got $got"; failed=1; }
+  if [ "$want" = fail ] && ! grep -q 'tests/js/a.test.ts:3: marker GRID-001.2' <<<"$out"; then
+    echo "FAIL $name: no file:line in output: $out"; failed=1
+  fi
+}
+commit() { (cd "$repo" && git add -A && git commit -q -m 'test: x'); }
+reset() { (cd "$repo" && git reset -q --hard main); }
+spec_file=$repo/docs/dev/specs/grid/GRID-001-grid.md
+
+printf '// spec: GRID-001.1\nit(a)\n// spec: GRID-001.2\nit(b)\n' >"$repo/tests/js/a.test.ts"
+commit
+marker marker-untouched-criterion fail
+marker marker-untouched-with-trailer pass $'x\n\nSpec-Unchanged: wording'
+printf '### GRID-001.1 – One\nGiven a\n\n### GRID-001.2 – Two\nGiven b changed\n' >"$spec_file"
+commit
+marker marker-changed-criterion-body pass
+reset
+printf '// spec: GRID-001.1\nit(a)\n// spec: GRID-001.2\nit(b)\n' >"$repo/tests/js/a.test.ts"
+printf '### GRID-001.1 – One\nGiven a\n\n### GRID-001.2 – Two\nGiven b\n\n### GRID-001.3 – New\nGiven c\n' >"$spec_file"
+commit
+marker marker-other-criterion-changed fail
+reset
+printf '// spec: GRID-001.1\nit(a)\n// spec: GRID-001.3\nit(b)\n' >"$repo/tests/js/a.test.ts"
+printf '### GRID-001.1 – One\nGiven a\n\n### GRID-001.2 – Two\nGiven b\n\n### GRID-001.3 – New\nGiven c\n' >"$spec_file"
+commit
+marker marker-new-criterion pass
+reset
+printf 'it(a)\n\n// spec: GRID-001.1\nit(a2)\n' >"$repo/tests/js/a.test.ts"
+commit
+marker marker-moved pass
 
 exit $failed

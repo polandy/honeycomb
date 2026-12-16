@@ -8,8 +8,10 @@ declare(strict_types=1);
 namespace OCA\Honeycomb\Service\Hash;
 
 use OCA\Honeycomb\Domain\DifferenceHash;
+use OCA\Honeycomb\Domain\HashKind;
 use OCA\Honeycomb\Domain\HashRunState;
 use OCA\Honeycomb\Domain\HashRunStatus;
+use OCA\Honeycomb\Domain\Store\HashFailureStore;
 use OCA\Honeycomb\Domain\Store\VisualHashStore;
 use OCA\Honeycomb\Service\Files\FolderNotFoundException;
 use OCA\Honeycomb\Service\Files\FolderNotReadableException;
@@ -21,7 +23,7 @@ use OCP\Lock\ILockingProvider;
 use OCP\Lock\LockedException;
 use Psr\Log\LoggerInterface;
 
-/** Hashes the photos of a folder without a current visual hash on the server, a bounded run at a time, resumable (SERIES-011, ADR 0098). */
+/** Hashes the photos of a folder without a current visual hash on the server, a bounded run at a time, resumable; a photo that failed at its etag is counted, not loaded (SERIES-011, ADR 0098, ADR 0111). */
 final class ServerHashRun {
 	/** Photos one page looks at; the cursor is saved after each page. */
 	public const int PAGE_SIZE = 100;
@@ -40,6 +42,7 @@ final class ServerHashRun {
 	public function __construct(
 		private UserFolderResolver $folders,
 		private VisualHashStore $store,
+		private HashFailureStore $failures,
 		private HashSource $source,
 		private HashRunStates $states,
 		private ILockingProvider $locks,
@@ -100,14 +103,22 @@ final class ServerHashRun {
 	/** Hashes one page after the state's cursor and saves its hashes; the state after it. */
 	private function page(IUser $user, HashRunState $state): HashRunState {
 		$page = $this->missing->page($user, $state->path, $state->cursor, self::METHOD);
+		$recorded = $page['pictures'] === [] ? [] : $this->failures->find(HashKind::Visual, array_column($page['pictures'], 'fileId'));
 		$hashes = [];
 		$failed = [];
 		foreach ($page['pictures'] as $picture) {
+			if (($recorded[$picture['fileId']] ?? null) === $picture['etag']) {
+				$failed[] = $picture['path'];
+				continue;
+			}
 			try {
 				$hashes[] = $this->source->visual($user, $picture['fileId'])->by($user->getUID());
 			} catch (\Exception $e) {
 				$this->logger->warning('A photo could not be hashed on the server', ['fileId' => $picture['fileId'], 'exception' => $e]);
 				$failed[] = $picture['path'];
+				if ($e instanceof HashFailedException) {
+					$this->failures->record(HashKind::Visual, $picture['fileId'], $picture['etag']);
+				}
 			}
 		}
 		if ($hashes !== []) {

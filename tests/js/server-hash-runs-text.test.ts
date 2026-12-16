@@ -27,7 +27,7 @@ describe('serverRunText', () => {
 })
 
 describe('serverRunCoverage', () => {
-	// spec: SERIES-011.18
+	// spec: SERIES-011.19
 	it.each([
 		['a pass with failures', run({ status: 'done', hashed: 8, failed: 2, found: 10, listed: true }), '8 of 10 photos compared'],
 		['a pass of one photo that failed', run({ status: 'done', hashed: 0, failed: 1, found: 1, listed: true }), '0 of 1 photo compared'],

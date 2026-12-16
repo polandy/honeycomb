@@ -57,15 +57,19 @@ final class ImageService {
 	}
 
 	/**
-	 * The preview of `$file` with at least `$tier` pixels on the long edge where the image has them.
+	 * The preview of `$file` with at least `$tier` pixels on the long edge where the image has them; the next larger tier where this one cannot be rendered.
 	 * @throws ImageNotFoundException when no preview can be rendered
 	 */
 	public function preview(File $file, int $tier): ISimpleFile {
-		try {
-			return $this->lock->whileRendering($file->getId(), fn (): ISimpleFile => $this->preview->getPreview($file, $tier, $tier, false, IPreview::MODE_FILL));
-		} catch (NotFoundException|\InvalidArgumentException $e) {
-			throw new ImageNotFoundException("No preview of file {$file->getId()}", 0, $e);
+		$failure = null;
+		foreach (array_filter(self::TIERS, static fn (int $candidate): bool => $candidate >= $tier) as $size) {
+			try {
+				return $this->lock->whileRendering($file->getId(), fn (): ISimpleFile => $this->preview->getPreview($file, $size, $size, false, IPreview::MODE_FILL));
+			} catch (NotFoundException|\InvalidArgumentException $e) {
+				$failure ??= $e;
+			}
 		}
+		throw new ImageNotFoundException("No preview of file {$file->getId()}", 0, $failure);
 	}
 
 	/**

@@ -100,7 +100,7 @@ export function subtreeCounts(sections: readonly SubtreeSection[], filters: Filt
 	const partial = otherFilter(filters) && unlisted.length > 0
 	return {
 		photos: sum((row) => row.photos),
-		decided: sum((row) => row.picked + row.rejected),
+		decided: sum((row) => row.photos - row.undecided),
 		flags: { picked: sum((row) => row.picked), unflagged: sum((row) => row.undecided), rejected: sum((row) => row.rejected) },
 		shown: partial ? 0 : unlisted.reduce((total, section) => total + pendingPhotos(section, filters), 0),
 		partial,

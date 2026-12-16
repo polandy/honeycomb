@@ -370,6 +370,7 @@ export function useCull(api: CullApi, storage: BrowserStorage, settings: () => S
 		flushFlags: flags.flush,
 		flushSteps,
 		pendingFlags: flags.pending,
+		savingFlags: flags.saving,
 		writesNotSaved: writes.notSaved,
 		writesFailed: writes.failures,
 		hideFlags: flags.hide,

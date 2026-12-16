@@ -44,7 +44,7 @@ function failedText(reason: string | null): string {
 	}
 }
 
-/** How many photos of a finished pass are compared, only where some failed (SERIES-011.18). */
+/** How many photos of a finished pass are compared, only where some failed (SERIES-011.19). */
 export function serverRunCoverage(run: ServerHashRun): string | null {
 	if (run.status !== 'done' || run.failed === 0) {
 		return null

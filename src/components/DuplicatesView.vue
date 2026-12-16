@@ -8,6 +8,7 @@ import type { DuplicatesRun } from '../duplicates/duplicates-run.ts'
 import type { DuplicateRemoval } from '../logic/duplicates-cleanup.ts'
 import type { DuplicateFile, DuplicateGroup, DuplicateSort, DuplicateTab } from '../logic/duplicates.ts'
 
+import { generateUrl } from '@nextcloud/router'
 import { computed, ref, shallowRef } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
@@ -138,6 +139,9 @@ function confirmRemove(): void {
 	}
 }
 
+/** Where the cull and its series are; the link also works as a plain address. */
+const cullUrl = generateUrl('/apps/honeycomb/')
+
 const loadFailed = computed(() => props.duplicates.problem.value === 'load' && !props.duplicates.groupsLoaded.value)
 </script>
 
@@ -156,7 +160,7 @@ const loadFailed = computed(() => props.duplicates.problem.value === 'load' && !
 		</PageTitleRow>
 		<div class="page-column duplicates">
 			<p class="duplicates__intro">
-				{{ t('honeycomb', 'Finds copies of the same photo in your library. Nothing is removed without your confirmation.') }}
+				{{ t('honeycomb', 'Finds copies of the same photo in your library: the same shot saved more than once. Shots of one scene to choose among are series, in the cull. Nothing is removed without your confirmation.') }}
 			</p>
 			<DuplicatesRunCard :duplicates="props.duplicates" :hasRoots="props.roots.length > 0" />
 			<DuplicatesCleanupCard v-if="props.cleanup !== null && props.cleanup.phase.value !== null" :cleanup="props.cleanup" />
@@ -172,86 +176,72 @@ const loadFailed = computed(() => props.duplicates.problem.value === 'load' && !
 						@click="tab = each.id">
 						{{ each.name }} <span>{{ each.count }}</span>
 					</button>
-					<button
-						type="button"
-						role="tab"
-						class="duplicates__tab"
-						aria-disabled="true"
-						:aria-selected="tab === 'near'"
-						@click="tab = 'near'">
-						{{ t('honeycomb', 'Near-duplicates and bursts') }}
-					</button>
 				</div>
-				<NcNoteCard v-if="tab === 'near'" type="info">
-					<p>
-						<strong>{{ t('honeycomb', 'These are shots of one scene, not copies.') }}</strong>
+				<a class="duplicates__tab duplicates__link" :href="cullUrl" @click.prevent="emit('back')">
+					{{ t('honeycomb', 'Near-duplicates and bursts: see the series in the cull') }}
+				</a>
+				<div class="duplicates__toolbar">
+					<label class="duplicates__control">
+						<input v-model="needsDecision" type="checkbox">
+						{{ t('honeycomb', 'Needs a decision') }}
+					</label>
+					<label v-if="batching" class="duplicates__control">
+						<input
+							type="checkbox"
+							data-duplicate-select-all
+							:checked="allTicked"
+							:disabled="batchableIds.length === 0"
+							@change="tickAll(($event.target as HTMLInputElement).checked)">
+						{{ t('honeycomb', 'Select all suggested') }}
+					</label>
+					<p v-else-if="props.originalsProtected" class="duplicates__control" data-duplicate-batch-off>
+						{{ removingOffText() }}
 					</p>
-					<p>{{ t('honeycomb', 'Series groups bursts and brackets, where you pick and reject. Duplicates never cleans them up.') }}</p>
+					<label class="duplicates__control">
+						{{ t('honeycomb', 'Sort') }}
+						<select v-model="sort">
+							<option value="saved">{{ t('honeycomb', 'Most saved') }}</option>
+							<option value="tier">{{ t('honeycomb', 'Tier') }}</option>
+						</select>
+					</label>
+				</div>
+				<NcNoteCard v-if="props.duplicates.problem.value === 'dismiss'" type="error">
+					{{ t('honeycomb', 'Could not mark the group as not duplicates. Try again.') }}
 				</NcNoteCard>
-				<template v-else>
-					<div class="duplicates__toolbar">
-						<label class="duplicates__control">
-							<input v-model="needsDecision" type="checkbox">
-							{{ t('honeycomb', 'Needs a decision') }}
-						</label>
-						<label v-if="batching" class="duplicates__control">
-							<input
-								type="checkbox"
-								data-duplicate-select-all
-								:checked="allTicked"
-								:disabled="batchableIds.length === 0"
-								@change="tickAll(($event.target as HTMLInputElement).checked)">
-							{{ t('honeycomb', 'Select all suggested') }}
-						</label>
-						<p v-else-if="props.originalsProtected" class="duplicates__control" data-duplicate-batch-off>
-							{{ removingOffText() }}
+				<div class="duplicates__body" :class="{ 'duplicates__body--open': openGroup !== null }">
+					<div class="duplicates__list">
+						<ul v-if="shown.length > 0" class="duplicates__groups" :aria-label="t('honeycomb', 'Groups')">
+							<DuplicateGroupRow
+								v-for="group in shown"
+								:key="group.id"
+								:group="group"
+								:open="group.id === openId"
+								:selectable="batching"
+								:selected="ticked.has(group.id)"
+								:batchable="isBatchable(group, keptOf(group))"
+								:imageUrl="props.imageUrl"
+								@select="tick(group.id, $event)"
+								@open="openId = group.id" />
+						</ul>
+						<p v-else class="duplicates__empty">
+							{{ t('honeycomb', 'No copies found.') }}
 						</p>
-						<label class="duplicates__control">
-							{{ t('honeycomb', 'Sort') }}
-							<select v-model="sort">
-								<option value="saved">{{ t('honeycomb', 'Most saved') }}</option>
-								<option value="tier">{{ t('honeycomb', 'Tier') }}</option>
-							</select>
-						</label>
 					</div>
-					<NcNoteCard v-if="props.duplicates.problem.value === 'dismiss'" type="error">
-						{{ t('honeycomb', 'Could not mark the group as not duplicates. Try again.') }}
-					</NcNoteCard>
-					<div class="duplicates__body" :class="{ 'duplicates__body--open': openGroup !== null }">
-						<div class="duplicates__list">
-							<ul v-if="shown.length > 0" class="duplicates__groups" :aria-label="t('honeycomb', 'Groups')">
-								<DuplicateGroupRow
-									v-for="group in shown"
-									:key="group.id"
-									:group="group"
-									:open="group.id === openId"
-									:selectable="batching"
-									:selected="ticked.has(group.id)"
-									:batchable="isBatchable(group, keptOf(group))"
-									:imageUrl="props.imageUrl"
-									@select="tick(group.id, $event)"
-									@open="openId = group.id" />
-							</ul>
-							<p v-else class="duplicates__empty">
-								{{ t('honeycomb', 'No copies found.') }}
-							</p>
-						</div>
-						<DuplicateGroupDetail
-							v-if="openGroup !== null"
-							:key="openGroup.id"
-							:group="openGroup"
-							:kept="props.duplicates.kept(openGroup)"
-							:previewUrl="props.previewUrl"
-							:dismiss="() => props.duplicates.dismiss(openGroup!)"
-							:removable="props.cleanup !== null && !props.cleanup.going.value"
-							:originalsProtected="props.originalsProtected"
-							@remove="askRemove(openGroup)"
-							@back="openId = null"
-							@keepInstead="props.duplicates.keepInstead(openGroup, $event)"
-							@toggle="props.duplicates.toggle(openGroup, $event)"
-							@keepAll="props.duplicates.keepAll(openGroup)" />
-					</div>
-				</template>
+					<DuplicateGroupDetail
+						v-if="openGroup !== null"
+						:key="openGroup.id"
+						:group="openGroup"
+						:kept="props.duplicates.kept(openGroup)"
+						:previewUrl="props.previewUrl"
+						:dismiss="() => props.duplicates.dismiss(openGroup!)"
+						:removable="props.cleanup !== null && !props.cleanup.going.value"
+						:originalsProtected="props.originalsProtected"
+						@remove="askRemove(openGroup)"
+						@back="openId = null"
+						@keepInstead="props.duplicates.keepInstead(openGroup, $event)"
+						@toggle="props.duplicates.toggle(openGroup, $event)"
+						@keepAll="props.duplicates.keepAll(openGroup)" />
+				</div>
 			</template>
 			<NcNoteCard v-else-if="loadFailed" type="error">
 				{{ t('honeycomb', 'Could not load the groups. Try again.') }}
@@ -362,8 +352,13 @@ const loadFailed = computed(() => props.duplicates.problem.value === 'load' && !
 	font-weight: bold;
 }
 
-.duplicates__tab[aria-disabled="true"] {
-	color: var(--color-text-maxcontrast);
+.duplicates__link {
+	display: inline-flex;
+	align-items: center;
+	align-self: flex-start;
+	min-height: var(--default-clickable-area);
+	color: var(--color-primary-element);
+	text-decoration: underline;
 }
 
 .duplicates__toolbar {
