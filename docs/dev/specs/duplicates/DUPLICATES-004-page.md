@@ -17,12 +17,11 @@ and the cleanup (X5, X6) are not part of it: the page removes nothing.
 - The navigation has an entry *Duplicates*; it opens the page inside the app. The old address
   `/apps/honeycomb/duplicates` leads to it (`#open=duplicates`).
 - **Run card.** It shows the run of DUPLICATES-003: idle with *Scan library* (*Scan again* once
-  the run has hashed photos); running as a progress line "Hashing 12,480 of 48,200 photos", a bar, the
-  count of each phase and *Stop*. A running run is a background job *Duplicates* in the navigation's job
-  list. The run is asked for when the page opens and every 10 s while it runs, also while the page is
-  closed; the groups are listed again whenever the run's `done` or state changed.
-  Without library roots the card says so and
-  offers no scan.
+  the run has hashed photos); running as a progress line "Hashing 12,480 of 48,200 photos", a
+  bar, the count of each phase and *Stop*. A running run is a background job *Duplicates* in the
+  navigation's job list. The run is asked for when the page opens and every 10 s while it runs,
+  also while the page is closed; the groups are listed again whenever the run's `done` or state
+  changed. Without library roots the card says so and offers no scan.
 - **Loading the list.** The page asks for the groups in pages of 500 (DUPLICATES-002.14), shows
   the first page at once and appends each next page as it arrives, dropping a group it already
   shows; tabs, counts, sort, the filter and *Select all suggested* work on what has arrived. A new
