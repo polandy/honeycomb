@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, expect, it } from 'vitest'
-import { contextSegments, cullFilterName, cutMiddle, folderSegments } from '../../../src/logic/context-line.ts'
+import { contextSegments, cullFilterName, cutMiddle, folderSegments, sameSegments } from '../../../src/logic/context-line.ts'
 import { DEFAULT_FILTERS } from '../../../src/logic/picture-filter.ts'
 
 const LIBRARY = { label: 'Library', to: { kind: 'library' } } as const
@@ -107,5 +107,26 @@ describe('cutMiddle', () => {
 	// spec: LOUPE-001.41
 	it('never splits a character that takes two code units', () => {
 		expect(cutMiddle('📷📷📷')).toEqual({ head: '📷', tail: '📷📷' })
+	})
+})
+
+describe('sameSegments', () => {
+	// spec: LOUPE-001.41
+	it('takes a new list with the same labels and places as the same path', () => {
+		expect(sameSegments(folderSegments('/Photos/2026'), folderSegments('/Photos/2026'))).toBe(true)
+		expect(sameSegments([LIBRARY, { label: 'Filter: Rejected', to: null }], [{ label: 'Library', to: { kind: 'library' } }, { label: 'Filter: Rejected', to: null }])).toBe(true)
+		expect(sameSegments([{ label: '2014', to: { kind: 'year', year: 2014 } }], [{ label: '2014', to: { kind: 'year', year: 2014 } }])).toBe(true)
+		expect(sameSegments([], [])).toBe(true)
+	})
+
+	// spec: LOUPE-001.41
+	it('tells a path apart by its length, a label, or where a level leads', () => {
+		expect(sameSegments(folderSegments('/Photos/2026'), folderSegments('/Photos'))).toBe(false)
+		expect(sameSegments(folderSegments('/Photos/2026'), folderSegments('/Photos/2025'))).toBe(false)
+		expect(sameSegments([{ label: 'A', to: { kind: 'folder', path: '/A' } }], [{ label: 'A', to: { kind: 'folder', path: '/B/A' } }])).toBe(false)
+		expect(sameSegments([{ label: 'A', to: { kind: 'grid' } }], [{ label: 'A', to: null }])).toBe(false)
+		expect(sameSegments([{ label: 'A', to: null }], [{ label: 'A', to: { kind: 'grid' } }])).toBe(false)
+		expect(sameSegments([{ label: 'A', to: { kind: 'grid' } }], [{ label: 'A', to: { kind: 'library' } }])).toBe(false)
+		expect(sameSegments([{ label: '2014', to: { kind: 'year', year: 2014 } }], [{ label: '2014', to: { kind: 'year', year: 2015 } }])).toBe(false)
 	})
 })
