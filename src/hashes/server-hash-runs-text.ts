@@ -4,6 +4,12 @@ import type { ServerHashRun } from '../logic/server-hash-runs.ts'
 
 import { formatNumber, n, t } from '../shared/l10n.ts'
 
+/** Where the cull and its series are. */
+export const CULL_PATH = '/apps/honeycomb/'
+
+/** The status of a finished pass. */
+export const RUN_DONE = 'done'
+
 /** The state of a server hash run in words, as the feedback concept's patterns say (SERIES-011.13). */
 export function serverRunText(run: ServerHashRun): string {
 	switch (run.status) {
@@ -46,7 +52,7 @@ function failedText(reason: string | null): string {
 
 /** How many photos of a finished pass are compared, only where some failed (SERIES-011.19). */
 export function serverRunCoverage(run: ServerHashRun): string | null {
-	if (run.status !== 'done' || run.failed === 0) {
+	if (run.status !== RUN_DONE || run.failed === 0) {
 		return null
 	}
 	return n('honeycomb', '{done} of {total} photo compared', '{done} of {total} photos compared', run.found, { done: formatNumber(run.hashed), total: formatNumber(run.found) })

@@ -6,12 +6,12 @@
 import type { ServerRunsApi } from '../hashes/server-runs-poll.ts'
 import type { Schedule } from '../logic/long-press.ts'
 
-import { computed, onMounted, onUnmounted } from 'vue'
 import { generateUrl } from '@nextcloud/router'
+import { computed, onMounted, onUnmounted } from 'vue'
 import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
 import BusyButton from './BusyButton.vue'
 import ProgressBar from './ProgressBar.vue'
-import { serverRunCoverage, serverRunFailedPath, serverRunFailedTitle, serverRunText } from '../hashes/server-hash-runs-text.ts'
+import { CULL_PATH, RUN_DONE, serverRunCoverage, serverRunFailedPath, serverRunFailedTitle, serverRunText } from '../hashes/server-hash-runs-text.ts'
 import { useServerHashRuns } from '../hashes/server-runs-poll.ts'
 import { browserSchedule } from '../shared/browser-schedule.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
@@ -28,8 +28,8 @@ const props = withDefaults(defineProps<{
 
 const server = useServerHashRuns(props.api, props.schedule)
 const runs = server.runs
-const cullUrl = generateUrl('/apps/honeycomb/')
-const anyDone = computed(() => runs.value.some((run) => run.status === 'done'))
+const cullUrl = generateUrl(CULL_PATH)
+const anyDone = computed(() => runs.value.some((run) => run.status === RUN_DONE))
 
 onMounted(() => fireAndLog(server.start(), 'Loading the server hash runs failed'))
 onUnmounted(() => server.stop())
