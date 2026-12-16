@@ -174,7 +174,7 @@ final class ImageServiceTest extends TestCase {
 	public function testTheLargestTierHasNoFallback(): void {
 		$asked = [];
 		$preview = $this->createStub(IPreview::class);
-		$preview->method('getPreview')->willReturnCallback(static function (File $f, int $width) use (&$asked): ISimpleFile {
+		$preview->method('getPreview')->willReturnCallback(static function (File $f, int $width) use (&$asked): never {
 			$asked[] = $width;
 			throw new NotFoundException();
 		});
