@@ -116,6 +116,13 @@ describe('subtreeCounts', () => {
 		expect(counts).toEqual({ photos: 110, decided: 66, flags: { picked: 44, unflagged: 44, rejected: 22 }, shown: 110, partial: false })
 	})
 
+	// spec: BROWSE-005.11
+	it('counts the unflagged pictures of done series in a section not listed as decided, as the folder picker does', () => {
+		const inDoneSeries = { row: row({ path: '/a', photos: 10, picked: 1, rejected: 1, undecided: 5 }), state: 'waiting' as const }
+
+		expect(subtreeCounts([inDoneSeries], ALL)).toMatchObject({ photos: 10, decided: 5, flags: { picked: 1, unflagged: 5, rejected: 1 } })
+	})
+
 	it('counts nothing once every section is listed', () => {
 		expect(subtreeCounts([section('/a', 100, 'listed')], ALL)).toEqual({ photos: 0, decided: 0, flags: { picked: 0, unflagged: 0, rejected: 0 }, shown: 0, partial: false })
 	})
