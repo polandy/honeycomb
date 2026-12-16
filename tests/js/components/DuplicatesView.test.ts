@@ -186,7 +186,7 @@ describe('DuplicatesView', () => {
 
 	// spec: DUPLICATES-004.9
 	it('shows the error and not the loading note when the first load failed', async () => {
-		const api = { groups: vi.fn(async () => { throw new Error('down') }), run: vi.fn(async () => idle), start: vi.fn(async () => running), stop: vi.fn(async () => idle), dismiss: vi.fn(async (_id: string) => {}) }
+		const api = { groups: vi.fn(async () => Promise.reject(new Error('down'))), run: vi.fn(async () => idle), start: vi.fn(async () => running), stop: vi.fn(async () => idle), dismiss: vi.fn(async (_id: string) => {}) }
 		const duplicates = useDuplicatesRun(api, () => () => {})
 		duplicates.open()
 		const wrapper = mount(DuplicatesView, { props: { duplicates, roots: ['/Photos'], imageUrl: () => '', previewUrl: () => '' } })

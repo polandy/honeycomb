@@ -246,7 +246,11 @@ const loadFailed = computed(() => props.duplicates.problem.value === 'load' && !
 			<NcNoteCard v-else-if="loadFailed" type="error">
 				{{ t('honeycomb', 'Could not load the groups. Try again.') }}
 			</NcNoteCard>
-			<p v-else class="duplicates__loading" data-duplicates-loading role="status">
+			<p
+				v-else
+				class="duplicates__loading"
+				data-duplicates-loading
+				role="status">
 				{{ t('honeycomb', 'Loading groups…') }}
 			</p>
 			<div v-if="batching && removals.length > 0 && !props.cleanup?.going.value" class="duplicates__batch" data-duplicate-batch>
