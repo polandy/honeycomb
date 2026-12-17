@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.16.0](https://github.com/polandy/honeycomb/compare/v0.15.0...v0.16.0) (2026-12-17)
+
+
+### Features
+
+* **folders:** the header slides out on a scroll down on a phone and back on a scroll up ([#913](https://github.com/polandy/honeycomb/issues/913)) ([3d2055f](https://github.com/polandy/honeycomb/commit/3d2055f1d99891ba8edcfffb6483ad2cedd2c411))
+* **loupe:** a status line under the control row of the phone header (LOUPE-001.35) ([#917](https://github.com/polandy/honeycomb/issues/917)) ([6ede497](https://github.com/polandy/honeycomb/commit/6ede49740ad740f80414f47810bf4c5e2f5e3525))
+
 ## [0.15.0](https://github.com/polandy/honeycomb/compare/v0.14.0...v0.15.0) (2026-12-17)
 
 
