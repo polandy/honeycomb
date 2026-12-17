@@ -106,6 +106,7 @@ describe('useAppDeleteJob', () => {
 		await sidecars.writeTags([held, free], { added: [], removed: [] })
 		expect(base.write.mock.calls[0]![0]).toEqual([free])
 		expect(base.writeNow.mock.calls[0]![0]).toEqual([free])
+		expect(base.writeNow.mock.calls[0]!.slice(1)).toEqual([expect.any(Function), FLAG_FIELDS])
 		expect(base.writeTags.mock.calls[0]![0]).toEqual([free])
 		expect(sidecars.read).toBe(base.read)
 	})

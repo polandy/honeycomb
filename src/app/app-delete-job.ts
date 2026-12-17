@@ -102,10 +102,11 @@ export function useAppDeleteJob(context: AppDeleteJobContext, jobs: Pick<Jobs, '
 	/** Wraps the sidecar writes so a photo the run holds gets none: its files are on their way to the trash (DELETE-005.26). */
 	function sparing<Writes extends SidecarWrites>(sidecars: Writes): Writes {
 		const free = (pictures: readonly Picture<ListingEntry>[]) => pictures.filter((picture) => queue.markOf(memberIds(picture)) === null)
+		const writeNow = sidecars.writeNow
 		return {
 			...sidecars,
 			write: (pictures, ...rest) => sidecars.write(free(pictures), ...rest),
-			writeNow: sidecars.writeNow === undefined ? undefined : (pictures, ...rest) => sidecars.writeNow!(free(pictures), ...rest),
+			writeNow: writeNow === undefined ? undefined : (pictures, ...rest) => writeNow(free(pictures), ...rest),
 			writeTags: (pictures, ...rest) => sidecars.writeTags(free(pictures), ...rest),
 		}
 	}
