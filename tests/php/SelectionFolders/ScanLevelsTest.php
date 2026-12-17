@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Honeycomb\Tests\SelectionFolders;
 
+use OCA\Honeycomb\Domain\VisualHash;
 use OCA\Honeycomb\SelectionFolders\CopyMatcher;
 use OCA\Honeycomb\SelectionFolders\DocumentIds;
 use OCA\Honeycomb\SelectionFolders\ExifKey;
@@ -16,6 +17,7 @@ use OCA\Honeycomb\SelectionFolders\ScanService;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\IUser;
 use OCP\Security\ISecureRandom;
+use OCA\Honeycomb\Tests\Service\FakeVisualHashStore;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -30,6 +32,7 @@ final class ScanLevelsTest extends TestCase {
 	private FakeScanListing $listing;
 	private FakePhotoReader $reader;
 	private FakeScanStore $store;
+	private FakeVisualHashStore $visual;
 	private int $scans = 0;
 
 	#[\Override]
@@ -37,6 +40,7 @@ final class ScanLevelsTest extends TestCase {
 		$this->listing = new FakeScanListing();
 		$this->reader = new FakePhotoReader();
 		$this->store = new FakeScanStore();
+		$this->visual = new FakeVisualHashStore();
 		$this->listing->folders = [100 => self::SARDINIA . '/Selektion', 200 => self::ROME . '/Auswahl/Selektion', 300 => self::VIENNA . '/Selektion'];
 		$this->listing->addLibrary(10, self::SARDINIA . '/Day 1/IMG_10.jpg', 'h10', ids: new DocumentIds(['did:10']));
 		$this->listing->addLibrary(11, self::SARDINIA . '/Day 2/IMG_11.jpg', 'h11');
@@ -56,7 +60,7 @@ final class ScanLevelsTest extends TestCase {
 		$time->method('getTime')->willReturn(1_000);
 		$random = $this->createStub(ISecureRandom::class);
 		$random->method('generate')->willReturnCallback(fn (): string => sprintf('scan%016d', ++$this->scans));
-		return new ScanService($this->store, $this->listing, $this->reader, $time, $random, $chunk);
+		return new ScanService($this->store, $this->listing, $this->reader, $time, $random, $this->visual, $chunk);
 	}
 
 	private function user(): IUser {
@@ -125,7 +129,7 @@ final class ScanLevelsTest extends TestCase {
 
 	// spec: SELFOLDERS-002.23
 	public function testTheNearestLevelWinsOverAFartherPictureOfTheSameKey(): void {
-		$key = new ExifKey('2018:05:01 10:00:00', null, '2051234', '7');
+		$key = new ExifKey('2018:05:01 10:00:00', null, 'Maker', 'Body One');
 		$this->listing->addLibrary(31, self::VIENNA . '/IMG_31.jpg', 'h31', exif: $key);
 		$this->listing->addLibrary(51, '/Archive/IMG_51.jpg', 'h51', exif: $key);
 		$this->listing->addCopy(300, 7, self::VIENNA . '/Selektion/IMG_31.jpg', 'c7', exif: $key);
@@ -135,9 +139,25 @@ final class ScanLevelsTest extends TestCase {
 		$this->assertNotContains(51, $this->libraryReads());
 	}
 
+	// spec: SELFOLDERS-002.27
+	public function testTheVisualTieBreakDecidesBetweenTwoPicturesOfOneLevel(): void {
+		$key = new ExifKey('2018:05:01 10:00:00', null, 'Maker', 'Body One');
+		$this->listing->addLibrary(31, self::VIENNA . '/IMG_31.jpg', 'h31', exif: $key);
+		$this->listing->addLibrary(32, self::VIENNA . '/Day 2/IMG_32.jpg', 'h32', exif: $key);
+		$this->listing->addLibrary(51, '/Archive/IMG_51.jpg', 'h51', exif: $key);
+		$this->listing->addCopy(300, 7, self::VIENNA . '/Selektion/IMG_32.jpg', 'c7', exif: $key);
+		foreach ([7 => '0000000000000000', 31 => '00000000000003ff', 32 => '0000000000000001', 51 => '0000000000000000'] as $fileId => $hash) {
+			$this->visual->rows[$fileId] = new VisualHash($fileId, 'e' . $fileId, 1, $hash);
+		}
+		$this->scan();
+
+		$this->assertSame(['exif', [32]], $this->pairsFound()[7]);
+		$this->assertNotContains(51, $this->libraryReads());
+	}
+
 	// spec: SELFOLDERS-002.23
 	public function testTwoPicturesOfOneLevelStayAmbiguousAndTheFolderGoesNoHigher(): void {
-		$key = new ExifKey('2018:05:01 10:00:00', null, '2051234', '7');
+		$key = new ExifKey('2018:05:01 10:00:00', null, 'Maker', 'Body One');
 		$this->listing->addLibrary(31, self::VIENNA . '/IMG_31.jpg', 'h31', exif: $key);
 		$this->listing->addLibrary(32, self::VIENNA . '/Day 2/IMG_32.jpg', 'h32', exif: $key);
 		$this->listing->addCopy(300, 7, self::VIENNA . '/Selektion/IMG_31.jpg', 'c7', exif: $key);

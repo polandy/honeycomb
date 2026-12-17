@@ -40,7 +40,7 @@ final class PhotoHeadTest extends TestCase {
 
 		$this->assertSame(substr($jpeg, 0, self::upToScan($jpeg)), $head);
 		$this->assertSame(self::upToScan($jpeg) + 2, ftell($stream));
-		$this->assertEquals(new ExifKey('2009:05:01 10:00:00', '12', '2051234', '3107'), (new ExifReader())->read($head)->key);
+		$this->assertEquals(new ExifKey('2009:05:01 10:00:00', '12', 'Maker', 'Body One'), (new ExifReader())->read($head)->key);
 	}
 
 	// spec: SELFOLDERS-002.26
@@ -51,7 +51,8 @@ final class PhotoHeadTest extends TestCase {
 
 		$this->assertNotNull($xmp);
 		$this->assertSame((new JpegXmp())->packet(MemoryStream::of($export)), $xmp);
-		$this->assertSame(['xmp.did:0a9b8c7d-6e5f-4a3b-9c2d-1e0f9a8b7c6d', '8D5C7E1A0F3B2C4D6E7F8091A2B3C4D5'], DocumentIds::fromPacket($xmp)->own);
+		$ids = DocumentIds::fromPacket($xmp);
+		$this->assertSame([['xmp.did:0a9b8c7d-6e5f-4a3b-9c2d-1e0f9a8b7c6d'], ['8D5C7E1A0F3B2C4D6E7F8091A2B3C4D5']], [$ids->document, $ids->original]);
 	}
 
 	// spec: SELFOLDERS-002.26

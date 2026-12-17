@@ -30,27 +30,45 @@ final class HeaderReadersTest extends TestCase {
 	}
 
 	// spec: SELFOLDERS-002.3
-	public function testReadsTheThreeExifFieldsOfACameraJpeg(): void {
+	public function testReadsCaptureTimeSubsecondsMakeAndModelOfACameraJpeg(): void {
 		$facts = (new ExifReader())->read(self::fixture('camera.jpg'));
 
-		$this->assertEquals(new ExifKey('2009:05:01 10:00:00', '12', '2051234', '3107'), $facts->key);
+		$this->assertEquals(new ExifKey('2009:05:01 10:00:00', '12', 'Maker', 'Body One'), $facts->key);
 		$this->assertNull($facts->xmp);
 	}
 
 	// spec: SELFOLDERS-002.3
 	public function testAKeyWithAMissingFieldIsNoKey(): void {
-		$this->assertNull((new ExifReader())->read(self::fixture('camera-no-number.jpg'))->key);
-		$this->assertNull((new ExifReader())->read(self::fixture('digikam.jpg'))->key);
-		$this->assertNull(ExifKey::of('2009:05:01 10:00:00', null, ' ', '1'));
+		$this->assertNull((new ExifReader())->read(self::fixture('camera-no-model.jpg'))->key);
+		$this->assertNull(ExifKey::of('2009:05:01 10:00:00', null, ' ', 'Body One'));
+		$this->assertNull(ExifKey::of(null, '12', 'Maker', 'Body One'));
+		$this->assertNull(ExifKey::of('2009:05:01 10:00:00', null, 'Maker', "\0"));
+	}
+
+	// spec: SELFOLDERS-002.3
+	public function testTheSerialAndTheImageNumberTakeNoPart(): void {
+		$reader = new ExifReader();
+
+		$this->assertEquals($reader->read(self::fixture('camera.jpg'))->key, $reader->read(self::fixture('camera-zero-serial.jpg'))->key);
+		$this->assertEquals(new ExifKey('2010:07:02 08:30:15', null, 'Maker', 'Body One'), $reader->read(self::fixture('digikam.jpg'))->key);
+	}
+
+	// spec: SELFOLDERS-002.3
+	public function testMakeAndModelAreTrimmedAndCut(): void {
+		$key = ExifKey::of(' 2009:05:01 10:00:00 ', ' 12 ', " Maker\0 ", str_repeat('m', 150));
+
+		$this->assertEquals(new ExifKey('2009:05:01 10:00:00', '12', 'Maker', str_repeat('m', ExifKey::MAX_FIELD_LENGTH)), $key);
 	}
 
 	// spec: SELFOLDERS-002.3
 	public function testReadsTheKeyAndTheXmpPacketOfADng(): void {
 		$facts = (new ExifReader())->read(self::fixture('camera.dng'));
 
-		$this->assertEquals(new ExifKey('2011:03:04 05:06:07', null, '4455', '42'), $facts->key);
+		$this->assertEquals(new ExifKey('2011:03:04 05:06:07', null, 'Maker', 'Body One'), $facts->key);
 		$this->assertNotNull($facts->xmp);
-		$this->assertSame([self::LIGHTROOM_ORIGINAL, self::CAMERA_ORIGINAL], DocumentIds::fromPacket($facts->xmp)->own);
+		$ids = DocumentIds::fromPacket($facts->xmp);
+		$this->assertSame([self::LIGHTROOM_ORIGINAL], $ids->document);
+		$this->assertSame([self::CAMERA_ORIGINAL], $ids->original);
 	}
 
 	// spec: SELFOLDERS-002.18
@@ -65,12 +83,26 @@ final class HeaderReadersTest extends TestCase {
 
 	// spec: SELFOLDERS-002.3
 	public function testTheSubsecondsTakePartOnlyWhenBothHaveThem(): void {
-		$withSubsec = new ExifKey('2009:05:01 10:00:00', '12', '2051234', '3107');
+		$withSubsec = new ExifKey('2009:05:01 10:00:00', '12', 'Maker', 'Body One');
 
-		$this->assertTrue($withSubsec->matches(new ExifKey('2009:05:01 10:00:00', null, '2051234', '3107')));
-		$this->assertFalse($withSubsec->matches(new ExifKey('2009:05:01 10:00:00', '13', '2051234', '3107')));
-		$this->assertFalse($withSubsec->matches(new ExifKey('2009:05:01 10:00:00', '12', '2051234', '3108')));
-		$this->assertSame("2009:05:01 10:00:00\x1F2051234\x1F3107", $withSubsec->index());
+		$this->assertTrue($withSubsec->matches(new ExifKey('2009:05:01 10:00:00', null, 'Maker', 'Body One')));
+		$this->assertFalse($withSubsec->matches(new ExifKey('2009:05:01 10:00:00', '13', 'Maker', 'Body One')));
+		$this->assertFalse($withSubsec->matches(new ExifKey('2009:05:01 10:00:00', '12', 'Maker', 'Body Two')));
+		$this->assertFalse($withSubsec->matches(new ExifKey('2009:05:01 10:00:00', '12', 'Other', 'Body One')));
+		$this->assertFalse($withSubsec->matches(new ExifKey('2009:05:01 10:00:01', '12', 'Maker', 'Body One')));
+		$this->assertSame("2009:05:01 10:00:00\x1FMaker\x1FBody One", $withSubsec->index());
+	}
+
+	// spec: SELFOLDERS-002.3
+	public function testTheSubsecondsCompareAsDigitsWithoutTrailingZeros(): void {
+		$key = static fn (?string $subSec): ExifKey => new ExifKey('2009:05:01 10:00:00', $subSec, 'Maker', 'Body One');
+
+		$this->assertTrue($key('30')->matches($key('3')));
+		$this->assertTrue($key('3')->matches($key('300')));
+		$this->assertFalse($key('03')->matches($key('3')));
+		$this->assertFalse($key('31')->matches($key('3')));
+		$this->assertTrue($key('0')->matches($key('00')));
+		$this->assertFalse($key('0')->matches($key('1')));
 	}
 
 	// spec: SELFOLDERS-002.1
@@ -79,7 +111,8 @@ final class HeaderReadersTest extends TestCase {
 		$this->assertNotNull($packet);
 		$ids = DocumentIds::fromPacket($packet);
 
-		$this->assertSame([self::LIGHTROOM_EXPORT, self::CAMERA_ORIGINAL], $ids->own);
+		$this->assertSame([self::LIGHTROOM_EXPORT], $ids->document);
+		$this->assertSame([self::CAMERA_ORIGINAL], $ids->original);
 		$this->assertSame([self::LIGHTROOM_ORIGINAL], $ids->derived);
 	}
 
@@ -89,7 +122,8 @@ final class HeaderReadersTest extends TestCase {
 		$this->assertNotNull($packet);
 		$ids = DocumentIds::fromPacket($packet);
 
-		$this->assertSame(['uuid:3f2504e0-4f89-11d3-9a0c-0305e82c3301'], $ids->own);
+		$this->assertSame(['uuid:3f2504e0-4f89-11d3-9a0c-0305e82c3301'], $ids->document);
+		$this->assertSame([], $ids->original);
 		$this->assertSame(['uuid:derived-from-digikam'], $ids->derived);
 	}
 
@@ -97,7 +131,8 @@ final class HeaderReadersTest extends TestCase {
 	public function testReadsTheIdsOfALightroomSidecar(): void {
 		$ids = DocumentIds::fromPacket(Fixture::read(__DIR__ . '/../../fixtures/xmp/corpus/lightroom-classic.xmp'));
 
-		$this->assertSame(['xmp.did:00000000-0000-4000-8000-000000000001', '0123456789ABCDEF0123456789ABCDEF'], $ids->own);
+		$this->assertSame(['xmp.did:00000000-0000-4000-8000-000000000001'], $ids->document);
+		$this->assertSame(['0123456789ABCDEF0123456789ABCDEF'], $ids->original);
 		$this->assertSame([], $ids->derived);
 	}
 
@@ -105,16 +140,18 @@ final class HeaderReadersTest extends TestCase {
 	public function testABrokenPacketHasNoIds(): void {
 		$ids = DocumentIds::fromPacket('<x:xmpmeta><rdf:RDF');
 
-		$this->assertSame([], $ids->own);
+		$this->assertSame([], $ids->document);
+		$this->assertSame([], $ids->original);
 		$this->assertSame([], $ids->derived);
 		$this->assertNull(self::embedded(self::fixture('camera.jpg')));
 	}
 
 	public function testMergesIdsWithoutDuplicates(): void {
-		$merged = (new DocumentIds(['a', 'b'], ['c']))->with(new DocumentIds(['b', 'd'], ['c', 'e']));
+		$merged = (new DocumentIds(['a', 'b'], ['c'], ['o']))->with(new DocumentIds(['b', 'd'], ['c', 'e'], ['o', 'p']));
 
-		$this->assertSame(['a', 'b', 'd'], $merged->own);
+		$this->assertSame(['a', 'b', 'd'], $merged->document);
 		$this->assertSame(['c', 'e'], $merged->derived);
-		$this->assertSame(['a', 'b', 'd', 'c', 'e'], $merged->all());
+		$this->assertSame(['o', 'p'], $merged->original);
+		$this->assertSame(['a', 'b', 'd', 'o', 'p', 'c', 'e'], $merged->all());
 	}
 }

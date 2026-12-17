@@ -17,6 +17,7 @@ use OCA\Honeycomb\SelectionFolders\ScanService;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\IUser;
 use OCP\Security\ISecureRandom;
+use OCA\Honeycomb\Tests\Service\FakeVisualHashStore;
 use PHPUnit\Framework\TestCase;
 
 /** The scan job: passes, chunks, place, the facts per copy, Stop and Scan again (SELFOLDERS-002). */
@@ -24,6 +25,7 @@ final class ScanServiceTest extends TestCase {
 	private FakeScanListing $listing;
 	private FakePhotoReader $reader;
 	private FakeScanStore $store;
+	private FakeVisualHashStore $visual;
 	private int $now = 1_000;
 	private int $scans = 0;
 
@@ -32,8 +34,9 @@ final class ScanServiceTest extends TestCase {
 		$this->listing = new FakeScanListing();
 		$this->reader = new FakePhotoReader();
 		$this->store = new FakeScanStore();
+		$this->visual = new FakeVisualHashStore();
 		$this->listing->folders = [100 => '/selektion-trip-a-2010', 200 => '/Auswahl 2011'];
-		$key = new ExifKey('2009:05:01 10:00:00', null, '2051234', '3107');
+		$key = new ExifKey('2009:05:01 10:00:00', null, 'Maker', 'Body One');
 		$this->listing->addCopy(100, 1, '/selektion-trip-a-2010/016-IMG_3107.jpg', 'same', exif: $key);
 		$this->listing->addCopy(100, 2, '/selektion-trip-a-2010/017-IMG_3111.jpg', 'resaved', ids: new DocumentIds([], ['did:3111']), pixel: 'p3111');
 		$this->listing->addCopy(200, 3, '/Auswahl 2011/IMG_9.jpg', 'lonely');
@@ -47,7 +50,7 @@ final class ScanServiceTest extends TestCase {
 		$time->method('getTime')->willReturnCallback(fn (): int => $this->now);
 		$random = $this->createStub(ISecureRandom::class);
 		$random->method('generate')->willReturnCallback(fn (): string => sprintf('scan%016d', ++$this->scans));
-		return new ScanService($this->store, $this->listing, $this->reader, $time, $random, 2);
+		return new ScanService($this->store, $this->listing, $this->reader, $time, $random, $this->visual, 2);
 	}
 
 	private function user(): IUser {

@@ -73,7 +73,7 @@ final class SelectionFoldersDbTest extends DbTestCase {
 		$mapper = $this->mapper();
 		$mapper->startScan('anna', 'scan1', [100 => '/selektion-a', 200 => '/Auswahl'], 50);
 		$read = FileRow::listed(1, FileRow::COPY, 1, 100, '/selektion-a/a.jpg', 10, 'e1', FileRow::RENDERED)
-			->withRead(new DocumentIds(['did:a', 'did:b'], ['did:c']), new ExifKey('2009:05:01 10:00:00', '12', 'S1', '7'), str_repeat('a', 64))
+			->withRead(new DocumentIds(['did:a', 'did:b'], ['did:c'], ['did:o']), new ExifKey('2009:05:01 10:00:00', '12', 'Maker', 'Body One'), str_repeat('a', 64))
 			->withPixelHash(str_repeat('b', 64));
 		$mapper->replaceFiles('anna', [$read]);
 		$mapper->saveFiles('anna', [$read]);
@@ -100,6 +100,40 @@ final class SelectionFoldersDbTest extends DbTestCase {
 		$this->assertSame('h1', $files[0]->contentHash);
 		$this->assertFalse($files[1]->isRead());
 		$this->assertNull($files[1]->contentHash);
+	}
+
+	// spec: SELFOLDERS-002.17
+	public function testARowWithoutAKeyOrOriginalIdsSurvivesARead(): void {
+		$mapper = $this->mapper();
+		$read = FileRow::listed(1, FileRow::LIBRARY, 1, null, '/P/a.jpg', 10, 'e1', FileRow::RENDERED)->withRead(new DocumentIds([], [], ['did:o']), null, null);
+		$bare = FileRow::listed(2, FileRow::LIBRARY, 2, null, '/P/b.jpg', 10, 'e2', FileRow::SIDECAR)->withRead(new DocumentIds(), null, null);
+		$mapper->replaceFiles('anna', [$read, $bare]);
+		$mapper->saveFiles('anna', [$read, $bare]);
+
+		$this->assertEquals([$read, $bare], $mapper->files('anna'));
+	}
+
+	// spec: SELFOLDERS-002.17
+	public function testARowOfTheEarlierReadFormatIsReadAgain(): void {
+		$mapper = $this->mapper();
+		$listed = FileRow::listed(1, FileRow::LIBRARY, 1, null, '/P/a.jpg', 10, 'e1', FileRow::RENDERED);
+		$mapper->replaceFiles('anna', [$listed->withPixelHash(str_repeat('b', 64))]);
+		$update = $this->db->getQueryBuilder();
+		$update->update('honeycomb_selfolders_files')
+			->set('read_etag', $update->createNamedParameter('e1'))
+			->set('document_ids', $update->createNamedParameter("did:a\ndid:camera"))
+			->set('exif_key', $update->createNamedParameter("2009:05:01 10:00:00\x1F2051234\x1F3107"))
+			->set('content_hash', $update->createNamedParameter(str_repeat('a', 64)))
+			->where($update->expr()->eq('user_id', $update->createNamedParameter('anna')))
+			->executeStatement();
+
+		[$row] = $mapper->files('anna');
+
+		$this->assertFalse($row->isRead());
+		$this->assertEquals(new DocumentIds(), $row->documentIds);
+		$this->assertNull($row->exif);
+		$this->assertNull($row->contentHash);
+		$this->assertTrue($row->hasPixelHash());
 	}
 
 	// spec: SELFOLDERS-003.7, SELFOLDERS-003.8

@@ -4,7 +4,8 @@
 - Area: selection-folders
 - Origin: owner approval of the selection-folders mockup 2026-12-14 (screens 2 to 4, *What happens per
   confidence class*, *Errors and edge cases*); ADR 0104, 0105, 0106; the owner's task of 2026-12-16
-  (the library pass too slow on the full library, search outward from each selection folder), ADR 0113
+  (the library pass too slow on the full library, search outward from each selection folder), ADR 0113;
+  the owner's task of 2026-12-17 (find the original without the DocumentID), ADR 0117
 - Depends on: SELFOLDERS-001, DUPLICATES-001, LISTING-002, XMP-004, XMP-005, APP-003, APP-005
 
 ## Purpose
@@ -29,20 +30,32 @@ not proven unedited stays.
 A copy whose original is gone, unreadable or matched more than once is never *Identical* or
 *Re-encoded*.
 
-**The match** (ADR 0105), per copy, stops at the first rule that finds a picture:
+**The match** (ADR 0105, 0117), per copy, stops at the first rule that finds a picture:
 
-1. **DocumentID.** The copy's Lightroom document ids (`xmpMM:DocumentID`,
-   `xmpMM:OriginalDocumentID`, `xmpMM:DerivedFrom/stRef:documentID`, read from its embedded XMP and
-   its sidecars) meet a library picture's ids (`xmpMM:DocumentID`, `xmpMM:OriginalDocumentID` of any
-   member, embedded or sidecar).
+1. **DocumentID**, in four tiers. The ids are read from the copy's embedded XMP and its sidecars,
+   and from every member of a library picture, embedded or sidecar. The tiers are asked in order:
+   1. the copy's `xmpMM:DerivedFrom/stRef:documentID` equals a picture's `xmpMM:DocumentID`;
+   2. the copy's `xmpMM:DocumentID` equals a picture's `xmpMM:DocumentID`;
+   3. the copy's `xmpMM:OriginalDocumentID` equals a picture's `xmpMM:DocumentID`;
+   4. any id of the copy equals a picture's `xmpMM:OriginalDocumentID`.
+
+   A tier that finds exactly one picture decides; one that finds two or more makes the copy
+   ambiguous; one that finds none hands on to the next tier, the last to the content hash. A
+   picture's `DerivedFrom` is no key.
 2. **Content hash.** The copy's SHA-256 equals a library photo file's stored content hash
    (ADR 0097) of its current etag.
-3. **EXIF.** Capture time to the second (`DateTimeOriginal` with `SubSecTimeOriginal` when both
-   have it), camera serial (`BodySerialNumber`) and image number (`ImageNumber`) are all present in
-   both and equal. A key with a missing field matches nothing.
+3. **EXIF.** Capture time (`DateTimeOriginal`), `Make` and `Model` are present in both and equal
+   (make and model trimmed, at most 100 characters). `SubSecTimeOriginal` takes part when both have
+   it, as digits without trailing zeros: `30` equals `3`, `03` does not. A key with a missing field
+   matches nothing. Camera serial and image number take no part. One picture of the copy's key is
+   its original; several are told apart by the **visual tie-break** only: the stored visual hash
+   (ADR 0097, method 1, of the current etag; a picture's rendered member, else its RAW) of the
+   nearest candidate is at most 6 bits from the copy's and every other candidate's at least 3 bits
+   farther than that; otherwise the copy is ambiguous. A copy or a candidate without a stored visual
+   hash makes it ambiguous. The visual hash never finds an original on its own.
 
-A rule that finds two or more different pictures makes the match **ambiguous**: the copy is *No
-original* with the reason "ambiguous match", and the scan goes to no later rule. Several library
+A rule or tier that finds two or more different pictures makes the match **ambiguous**: the copy is
+*No original* with the reason "ambiguous match", and the scan goes to no later rule. Several library
 files of the same content hash count as one match (they are the same bytes); the pair shows the
 first by path and "2 originals". The members of one picture (LISTING-002) are one original.
 
@@ -78,7 +91,8 @@ run in chunks by the server:
   library pass counts the files below the folders its level searches; the status answers the
   `level` (1 beside the selection folders, 0 once done). A file whose stored values are of its
   current etag is not read again, so *Scan again* is fast while little changed: the module's `files`
-  table is that cache, kept across scans by file id and etag, and no table is added for it.
+  table is that cache, kept across scans by file id and etag, and no table is added for it. A row
+  stored with an earlier read format (before ADR 0117) counts as unread and is read again once.
 - **One read per file:** a JPEG is read up to its image data, and its EXIF and embedded XMP come
   from that read; a RAW or sidecar from its first MiB.
 - **Progress** on the page: "Reading the copies 12 of 2,010 photos…", "Searching beside the selection
@@ -112,24 +126,36 @@ run in chunks by the server:
 
 ## Acceptance criteria
 
-### SELFOLDERS-002.1 – DocumentID matches first
+### SELFOLDERS-002.1 – DocumentID matches first, tier by tier
 
 - **Given** a copy whose `xmpMM:DerivedFrom/stRef:documentID` equals the `xmpMM:DocumentID` in an
   original's sidecar, and whose EXIF key equals another picture's
 - **When** the scan matches it
 - **Then** the original is the DocumentID picture and the rule is *DocumentID*
+- **Given** a source picture and its `-edited` file, which keeps the source's
+  `xmpMM:OriginalDocumentID`, and a copy exported from the `-edited` file
+- **Then** tier 1 (`DerivedFrom` to `DocumentID`) finds the `-edited` file; the shared
+  `OriginalDocumentID` of tier 4 is not asked
+- **Given** a copy without `DerivedFrom` whose `DocumentID` equals one picture's, or whose
+  `OriginalDocumentID` equals one picture's `DocumentID`, or whose id equals one picture's
+  `OriginalDocumentID` only
+- **Then** it is matched by tier 2, 3 and 4 in that order
 
 ### SELFOLDERS-002.2 – The content hash matches second
 
 - **Given** a copy without document ids whose bytes equal a library photo's
 - **Then** it is matched by *Content hash* and its class is *Identical*
 
-### SELFOLDERS-002.3 – EXIF matches third, only with all three fields
+### SELFOLDERS-002.3 – EXIF matches third, by capture time and camera
 
-- **Given** a copy without document ids and of other bytes, with capture time, camera serial and
-  image number equal to one library picture's
-- **Then** it is matched by *EXIF*; the same copy with the image number missing on either side
-  matches nothing and is *No original*
+- **Given** a copy without document ids and of other bytes, with capture time, make and model equal
+  to one library picture's
+- **Then** it is matched by *EXIF*; the same copy with the model missing on either side, or without
+  `DateTimeOriginal`, matches nothing and is *No original*
+- **Given** subseconds `30` and `3`
+- **Then** they are equal; `03` and `3` are not
+- **Given** a camera serial `0000000000` on one side and another serial or none on the other
+- **Then** the key is the same: serial and image number take no part
 
 ### SELFOLDERS-002.4 – Identical
 
@@ -159,9 +185,10 @@ run in chunks by the server:
 
 ### SELFOLDERS-002.9 – An ambiguous match is no original
 
-- **Given** a copy whose EXIF key equals two different library pictures (a burst with one image
-  number reused), or whose document id appears in two pictures
-- **Then** its class is *No original* with "ambiguous match", and no later rule is tried
+- **Given** a copy whose EXIF key equals two different library pictures that the visual tie-break
+  does not tell apart, or whose document id of one tier appears in two pictures (the same picture
+  stored in two folders)
+- **Then** its class is *No original* with "ambiguous match", and no later rule or tier is tried
 
 ### SELFOLDERS-002.10 – Several files of one content hash are one original
 
@@ -212,6 +239,8 @@ run in chunks by the server:
 - **Given** a finished scan and one copy edited since
 - **When** the user presses *Scan again*
 - **Then** only that copy and no unchanged library file is read again
+- **Given** a file whose stored values are of an earlier read format (before ADR 0117)
+- **Then** it is read again, and its values of the current format are kept from then on
 
 ### SELFOLDERS-002.18 – An unreadable file
 
@@ -277,6 +306,31 @@ run in chunks by the server:
 - **When** the user presses *Scan again*
 - **Then** only that file is read again
 
+### SELFOLDERS-002.27 – The visual tie-break of several EXIF candidates
+
+- **Given** a burst of two pictures in the same second without subseconds and a copy of the first,
+  at a visual distance of 1 bit from the first and 9 from the second
+- **Then** it is matched by *EXIF* to the first
+- **Given** the distances 1 and 2 bits (the gap below 3), or 7 and 12 (the nearest above 6)
+- **Then** it is ambiguous, *No original*
+- **Given** a candidate or the copy without a stored visual hash of method 1 and the current etag
+- **Then** it is ambiguous
+- **Given** two bodies of the same make and model in the same second whose pictures are not clearly
+  apart, or the same picture stored in two folders
+- **Then** it is ambiguous
+- **Given** a selection folder with one copy found by the tie-break and one ambiguous copy
+- **Then** the list shows the first copy's original and "No original" for the second
+
+### SELFOLDERS-002.28 – No wrong original
+
+- **Given** an HDR result that keeps the capture time and camera of its first bracket frame, and a
+  copy of the result without a DocumentID whose visual hashes do not set the result clearly apart
+- **Then** it is *No original*, never the bracket frame
+- **Given** a panorama whose subseconds differ from those of a frame of the same second
+- **Then** that frame is not its original
+- **Given** a copy without `DateTimeOriginal` at a visual distance of 0 bits from a library picture
+- **Then** it is *No original*: the visual hash finds nothing on its own
+
 ## Out of scope
 
 - Name-based matching (`016-IMG_3107` to `IMG_3107`): a renamed copy without document id, equal
@@ -292,3 +346,4 @@ run in chunks by the server:
 | 2026-12-14 | P3: `GET …/scans/latest` lists each copy's sidecars for the trash step |
 | 2026-12-14 | P4: `GET …/scans/latest` lists each sidecar's `path` and, per folder, the `originals` the latest tag run tagged, which outlive the trashed copies |
 | 2026-12-17 | The owner's task of 2026-12-16: the search goes outward from each selection folder level by level and the nearest level wins (ADR 0113, SELFOLDERS-002.21 to 002.25); the copies are read first; one head read per JPEG (002.26); an unreadable library file (002.18); the status answers `level` |
+| 2026-12-17 | The owner's task of 2026-12-17: DocumentID in four tiers, the EXIF key of capture time, make and model, the visual tie-break of several EXIF candidates (ADR 0117, SELFOLDERS-002.1, 002.3, 002.9, 002.17, 002.27, 002.28); a file read with the earlier key is read again |
