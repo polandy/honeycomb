@@ -135,7 +135,8 @@ every device. Restore and the strip's states after the end live in the tab only.
 - **Given** 3 folders with 10 rejected pictures: 6 pairs, 4 singles and 5 XMP sidecars, of 120 MB,
   and a shared folder left out
 - **When** the user continues from the review
-- **Then** the summary shows `10` photos, `21` files and `120 MB` *freed later*, `6 pairs (JPEG +
+- **Then** the summary shows `10` photos, `21` files and `120 MB` *freed later* (for the very photos the
+  card line named, the line's figure, so both read one size; after a rescue the real file sizes), `6 pairs (JPEG +
   RAW) · 4 singles · 5 XMP sidecars`, the folder list, `Not touched:` with the shared folder, and
   the trash retention and backup note; *Cancel* has the focus
 

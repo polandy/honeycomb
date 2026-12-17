@@ -142,6 +142,11 @@ export function rejectSummary(folders: readonly RejectFolder[], rescued: Readonl
 	return { photos, files, bytes, pairs, singles: photos - pairs, sidecars, folders: kept }
 }
 
+/** The size the summary shows: the card line's, where it names the same photos, so both read one figure (DELETE-005.9). */
+export function shownBytes(summary: { photos: number, bytes: number }, estimate?: { photos: number, bytes: number }): number {
+	return estimate !== undefined && estimate.photos === summary.photos ? estimate.bytes : summary.bytes
+}
+
 /** Whether the summary asks for the typed word (DELETE-005.10). */
 export function needsTypedConfirm(scope: RejectScope, photos: number): boolean {
 	return scope === 'library' || photos > TYPED_CONFIRM_ABOVE

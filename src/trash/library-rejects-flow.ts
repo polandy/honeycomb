@@ -6,7 +6,7 @@ import type { QueuedPicture } from '../logic/delete-queue.ts'
 import type { RejectFolder, RejectPicture, RejectScope } from '../logic/library-rejects.ts'
 
 import { computed, ref, shallowRef } from 'vue'
-import { chooseFolders, confirmsTyped, foldersInScope, needsTypedConfirm, pictureKey, queuedPictures, rejectSummary } from '../logic/library-rejects.ts'
+import { chooseFolders, confirmsTyped, foldersInScope, needsTypedConfirm, pictureKey, queuedPictures, rejectSummary, shownBytes } from '../logic/library-rejects.ts'
 import { t } from '../shared/l10n.ts'
 import { logger } from '../shared/logger.ts'
 
@@ -44,6 +44,8 @@ export interface RejectsStart {
 	readonly folder: RejectsPlace | null
 	readonly level: RejectsPlace | null
 	readonly roots: readonly string[]
+	/** The photos and bytes the opening card line named, so the summary shows the same size for them. */
+	readonly estimate?: { readonly photos: number, readonly bytes: number }
 }
 
 /** The steps of the dialog (DELETE-005). */
@@ -77,6 +79,7 @@ export function useLibraryRejects(api: LibraryRejectsApi, options: LibraryReject
 	const readOnlyFolders = computed(() => inScope(scope.value).filter((folder) => !folder.writable).map((folder) => baseName(folder.path)))
 	const notDonePhotos = computed(() => photosOf(choose(scope.value, false).chosen.filter((folder) => !folder.done)))
 	const summary = computed(() => rejectSummary(choice.value.chosen, rescued.value))
+	const shownSize = computed(() => shownBytes(summary.value, opened.value?.estimate))
 	const typedNeeded = computed(() => needsTypedConfirm(scope.value, summary.value.photos))
 	const canMove = computed(() => summary.value.photos > 0 && (!typedNeeded.value || confirmsTyped(typed.value)))
 	/** Lists the rejects of every root once; the scopes filter on the client (ADR 0090). */
@@ -161,6 +164,7 @@ export function useLibraryRejects(api: LibraryRejectsApi, options: LibraryReject
 		readOnlyFolders,
 		notDonePhotos,
 		summary,
+		shownSize,
 		typedNeeded,
 		canMove,
 		scopePhotos: (which: RejectScope) => photosOf(choose(which, onlyDone.value).chosen),

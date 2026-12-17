@@ -32,6 +32,7 @@ import LibraryRawsDialog from './LibraryRawsDialog.vue'
 import LibraryRejectsDialog from './LibraryRejectsDialog.vue'
 import RawsCardLine from './RawsCardLine.vue'
 import RejectsCardLine from './RejectsCardLine.vue'
+import { rejectsInRows } from '../logic/library-rejects.ts'
 import { hiddenDoneText, listedText, unsettledText, yearHeadingText } from '../folders/folders-text.ts'
 import { useRowWindow } from '../folders/row-window-flow.ts'
 import { HIDE_HEADER_QUERY, useHeaderHide } from '../folders/use-header-hide.ts'
@@ -211,7 +212,7 @@ const levelRejectRows = computed(() => (level.value === null ? tree.value.flatMa
 function startAt(folder: RejectsPlace | null): RejectsStart {
 	const shown = level.value === null ? null : { path: level.value.path, name: level.value.name }
 	const scope = folder !== null ? 'folder' : shown !== null ? 'level' : 'library'
-	return { scope, folder, level: shown, roots: props.roots }
+	return { scope, folder, level: shown, roots: props.roots, estimate: folder === null ? rejectsInRows(levelRejectRows.value) : undefined }
 }
 
 /** Opens *Delete rejected…* for the folder, or for the shown level (DELETE-005.1, .2). */

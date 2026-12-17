@@ -19,7 +19,7 @@ const summary = computed(() => props.flow.summary.value)
 const stats = computed(() => [
 	{ value: formatNumber(summary.value.photos), label: n('honeycomb', 'photo', 'photos', summary.value.photos) },
 	{ value: formatNumber(summary.value.files), label: n('honeycomb', 'file', 'files', summary.value.files) },
-	{ value: formatFileSize(summary.value.bytes), label: t('honeycomb', 'freed later') },
+	{ value: formatFileSize(props.flow.shownSize.value), label: t('honeycomb', 'freed later') },
 ])
 const folders = computed(() => summary.value.folders.map((folder) => `${baseName(folder.path)} (${formatNumber(folder.photos)})`).join(', '))
 const left = computed(() => props.flow.choice.value.left.map((folder) => ({ name: baseName(folder.path), why: folder.why })))
