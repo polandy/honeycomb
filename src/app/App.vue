@@ -276,7 +276,6 @@ useHotkeys(() => {
 <template>
 	<AppLayout
 		:items="recent.items.value"
-		:recentConnections="immichResume.recent.value"
 		:storage="props.storage"
 		:settled="immichOnly.started.value"
 		:writesPending="pendingWrites > 0"
@@ -299,7 +298,6 @@ useHotkeys(() => {
 		@openBrowse="closePages(); browseTree.browse()"
 		@chooseFolders="pickerOpen = true"
 		@openRecent="openRecent"
-		@openRecentConnection="immich.choose('immich'); openConnection($event)"
 		@openSettings="settingsOpen = true">
 		<MoveInterrupted :record="moveRecord" :folderSet="folderSet" />
 		<JobStrip :job="deleteJob" />

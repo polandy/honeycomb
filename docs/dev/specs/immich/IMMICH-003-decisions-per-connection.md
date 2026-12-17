@@ -168,13 +168,15 @@ whole decision of each asset is kept per (connection, asset id) in the decision 
 - **And** the position saves one at a time, the newest after the one in flight, so the stored
   position is the last asset the loupe showed
 
-### IMMICH-003.15 – *Recent*
+### IMMICH-003.15 – *Recent* lists no connection
 
 - **Given** a position of a connection and one of a folder set
-- **When** *Recent* renders
-- **Then** it lists both, the connection first by its label with *Immich · x of y photos decided*,
-  where y is the library's live total, as the *Library* row shows it, not the total saved with
-  the position; tapping it opens the connection with the offer
+- **When** *Recent* renders in the Nextcloud source
+- **Then** it lists the folder set only; the Nextcloud source shows nothing of Immich, just as the
+  Immich source shows nothing of Nextcloud, so with no folder set *Recent* says *Folder sets you
+  cull show here.* even when a connection has a position
+- **And** the connection's position is offered by *Continue where you left off* when the user
+  opens that connection (IMMICH-003.14)
 
 ### IMMICH-003.16 – No statistics in Phase 1
 

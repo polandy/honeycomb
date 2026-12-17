@@ -1,6 +1,5 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import type { ImmichConnection } from './immich-connections.ts'
 import type { Calendar, ImmichFilters } from './immich-filters.ts'
 
 import { UNDECIDED } from './decision.ts'
@@ -19,14 +18,6 @@ export interface ImmichPosition {
 
 /** What a save of a connection's position sends; the server stamps the time. */
 export type ImmichPositionSave = Omit<ImmichPosition, 'updatedAt'>
-
-/** A connection under *Recent*: its label and how far its cull got (IMMICH-003.15). */
-export interface RecentConnection {
-	readonly connectionId: string
-	readonly label: string
-	readonly decided: number
-	readonly total: number
-}
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null
 
@@ -55,14 +46,6 @@ export function resumeFilters(filters: ImmichFilters, takenAt: number, now: numb
 		return filters
 	}
 	return defaultAlbumFilters(now, calendar)
-}
-
-/** The positions under *Recent* by their connection's label, in the positions' order, with the live library total where known; a connection the user no longer has is left out. */
-export function recentConnections(positions: readonly ImmichPosition[], connections: readonly ImmichConnection[], totalOf: (connectionId: string) => number | null = () => null): RecentConnection[] {
-	return positions.flatMap(({ connectionId, decided, total }) => {
-		const connection = connections.find(({ id }) => id === connectionId)
-		return connection === undefined ? [] : [{ connectionId, label: connection.label, decided, total: totalOf(connectionId) ?? total }]
-	})
 }
 
 /** The positions with the saved one first, in place of its connection's earlier one. */

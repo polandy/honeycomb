@@ -3,7 +3,9 @@
 honeycomb can cull the photos and videos your phone uploads to Immich, once your Nextcloud admin
 has connected it ([connecting Immich](admin/immich.md)). Choose **Immich** in the navigation; with
 more than one connection, switch between them there. The grid shows the
-connection's uploads newest first and loads more as you scroll.
+connection's uploads newest first and loads more as you scroll. The Nextcloud source shows
+nothing of Immich, not even under **Recent**; the Immich source shows nothing of Nextcloud.
+Open a connection again to continue where you left off.
 
 ## A pass over your uploads
 
