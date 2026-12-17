@@ -70,6 +70,7 @@
 /* On touch the row is the toolbar's height, its 44 px buttons without padding above or below (LOUPE-001.42). */
 @media (pointer: coarse) {
 	.loupe-title-row {
+		--default-clickable-area: 44px;
 		padding-block: 0;
 	}
 }
