@@ -28,9 +28,7 @@ export function useAppDialogs(actions: SettingsActions, toast: DialogToast) {
 	const shortcutsOpen = ref(false)
 	const connectionOpen = ref(false)
 
-	/**
-	 *
-	 */
+	/** Opens the settings, scrolled to the section when one is named (SETTINGS-001.45). */
 	function openSettings(section: string | null = null) {
 		settingsSection.value = section
 		settingsOpen.value = true
