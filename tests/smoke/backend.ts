@@ -150,7 +150,9 @@ export async function routeContext(
 		await Promise.all(context.pages().map((page) => page.close()))
 		await Promise.allSettled([...running])
 		if (inFlight.size > 0) {
-			await new Promise<void>((resolve) => { settled = resolve })
+			await new Promise<void>((resolve) => {
+				settled = resolve
+			})
 		}
 		await context.unrouteAll({ behavior: 'ignoreErrors' })
 		for (const request of seen as Set<{ method: () => string, url: () => string }>) {

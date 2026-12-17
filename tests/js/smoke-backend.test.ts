@@ -172,7 +172,12 @@ describe('routeContext', () => {
 	/** A context that keeps the matcher and handler of `route` and the listeners of `on`. */
 	function fakeContext() {
 		const seen: { matcher?: unknown, handler?: Handler, listeners: Array<(request: unknown) => void>, events: Record<string, Array<(request: unknown) => void>>, log: string[] } = { listeners: [], events: {}, log: [] }
-		const page = { close: async () => { seen.log.push('close'); seen.events.close?.forEach((listener) => listener(undefined)) } }
+		const page = {
+			close: async () => {
+				seen.log.push('close')
+				seen.events.close?.forEach((listener) => listener(undefined))
+			},
+		}
 		const context = {
 			pages: () => [page],
 			route: async (matcher: unknown, handler: Handler) => {
@@ -233,8 +238,14 @@ describe('routeContext', () => {
 		const request = plain('/image?size=1024')
 		seen.listeners.forEach((listener) => listener(request))
 		let release!: () => void
-		const gate = new Promise<void>((resolve) => { release = resolve })
-		const running = seen.handler!({ request: () => request, ...answer, continue: async () => { await gate; seen.log.push('handled') } })
+		const gate = new Promise<void>((resolve) => {
+			release = resolve
+		})
+		const hold = async (): Promise<void> => {
+			await gate
+			seen.log.push('handled')
+		}
+		const running = seen.handler!({ request: () => request, ...answer, continue: hold })
 		const done = unroute()
 		await Promise.resolve()
 		expect(seen.log).not.toContain('unrouteAll')
