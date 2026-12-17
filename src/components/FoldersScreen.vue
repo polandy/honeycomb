@@ -208,11 +208,17 @@ function cullLevel() {
 /** The rows of the shown level with their subfolders, for its rejects (DELETE-005.1). */
 const levelRejectRows = computed(() => (level.value === null ? tree.value.flatMap(subtreeRows) : subtreeRows(level.value)))
 
+/** The photos and bytes the card line of the shown level names. */
+function lineFigure() {
+	const { photos, bytes } = rejectsInRows(levelRejectRows.value)
+	return { photos, bytes }
+}
+
 /** Where a clean-up opens: the folder, else the shown level, else the library (DELETE-005.1, DELETE-006.1). */
 function startAt(folder: RejectsPlace | null): RejectsStart {
 	const shown = level.value === null ? null : { path: level.value.path, name: level.value.name }
 	const scope = folder !== null ? 'folder' : shown !== null ? 'level' : 'library'
-	return { scope, folder, level: shown, roots: props.roots, ...(folder === null ? { estimate: rejectsInRows(levelRejectRows.value) } : {}) }
+	return { scope, folder, level: shown, roots: props.roots, ...(folder === null ? { estimate: lineFigure() } : {}) }
 }
 
 /** Opens *Delete rejected…* for the folder, or for the shown level (DELETE-005.1, .2). */

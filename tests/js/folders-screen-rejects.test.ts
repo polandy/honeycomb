@@ -34,7 +34,7 @@ describe('FoldersScreen delete rejected', () => {
 		await flushPromises()
 
 		expect(list).toHaveBeenCalledWith('/Photos', '', true)
-		expect(flow.opened.value).toEqual({ scope: 'level', folder: null, level: { path: '/Photos', name: 'Photos' }, roots: ['/Photos'] })
+		expect(flow.opened.value).toEqual({ scope: 'level', folder: null, level: { path: '/Photos', name: 'Photos' }, roots: ['/Photos'], estimate: { photos: 27, bytes: 135 * 1024 * 1024 } })
 		expect(document.body.querySelector('[role="dialog"]')?.textContent).toContain('Delete rejected photos')
 	})
 
