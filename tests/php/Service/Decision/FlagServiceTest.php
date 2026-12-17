@@ -11,6 +11,8 @@ use OCA\Honeycomb\Domain\FileFlag;
 use OCA\Honeycomb\Domain\Flag;
 use OCA\Honeycomb\Domain\InvalidRequestException;
 use OCA\Honeycomb\Domain\Limits;
+use OCA\Honeycomb\Domain\Reason;
+use OCA\Honeycomb\Domain\SaveOrder;
 use OCA\Honeycomb\Service\Decision\FlagService;
 use OCA\Honeycomb\Service\Files\UserFolderResolver;
 use OCA\Honeycomb\Service\Files\UserPhotos;
@@ -109,6 +111,45 @@ final class FlagServiceTest extends TestCase {
 
 		$this->assertEquals([8 => new FileFlag(8, Flag::Picked, true, self::NOW, 'alice')], $this->store->rows);
 		$this->assertSame(['saved' => [7, 8], 'skipped' => []], $answer->jsonSerialize());
+	}
+
+	// spec: DECISIONS-001.51
+	public function testALateSaveOfThePageAnswersItsSupersededFileAsSavedAndKeepsTheNewerState(): void {
+		$service = $this->service([7 => ['/Photos', self::RATEABLE], 8 => ['/Photos', self::RATEABLE]]);
+		$service->save($this->user(), [self::item(7, 'picked')], ['session' => 'page-a', 'seq' => 2]);
+
+		$answer = $service->save($this->user(), [self::item(7, 'rejected'), self::item(8, 'rejected')], ['session' => 'page-a', 'seq' => 1]);
+
+		$this->assertSame(['saved' => [7, 8], 'skipped' => []], $answer->jsonSerialize());
+		$this->assertEquals([7 => new FileFlag(7, Flag::Picked, false, self::NOW, 'alice'), 8 => new FileFlag(8, Flag::Rejected, false, self::NOW, 'alice')], $this->store->rows);
+		$this->assertEquals([7 => new SaveOrder('page-a', 2, self::NOW), 8 => new SaveOrder('page-a', 1, self::NOW)], $this->store->orders);
+	}
+
+	/** @return array<string, array{mixed}> */
+	public static function badOrders(): array {
+		return [
+			'not an object' => ['page-a'],
+			'no session' => [['seq' => 1]],
+			'empty session' => [['session' => '', 'seq' => 1]],
+			'session too long' => [['session' => str_repeat('a', 33), 'seq' => 1]],
+			'session with a space' => [['session' => 'page a', 'seq' => 1]],
+			'no seq' => [['session' => 'page-a']],
+			'seq zero' => [['session' => 'page-a', 'seq' => 0]],
+			'seq as text' => [['session' => 'page-a', 'seq' => '1']],
+		];
+	}
+
+	// spec: DECISIONS-001.51
+	#[DataProvider('badOrders')]
+	public function testASaveWithABadOrderWritesNothing(mixed $order): void {
+		$service = $this->service([7 => ['/Photos', self::RATEABLE]]);
+		try {
+			$service->save($this->user(), [self::item(7)], $order);
+			$this->fail('Expected InvalidRequestException');
+		} catch (InvalidRequestException $error) {
+			$this->assertSame(Reason::BadValue, $error->reason);
+			$this->assertSame(0, $this->store->writeCalls);
+		}
 	}
 
 	// spec: DECISIONS-001.22, DECISIONS-001.37

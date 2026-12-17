@@ -35,6 +35,7 @@ viewport width, not by what happens to be visible.
   sees nor routes it, so it goes to the SSO proxy without its login and is lost there. The flush
   of S6 is such a request (XMP-008.27), so walk S6 in a browser logged in through the SSO, or
   without `HONEYCOMB_SMOKE_BACKEND`; a decision lost in the routed run is no finding.
+  The grid and the loupe leave through the same flush, so this holds for S6 in either view.
 
 ## Test data
 

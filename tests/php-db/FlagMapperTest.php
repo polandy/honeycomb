@@ -11,6 +11,7 @@ use OCA\Honeycomb\Db\FileCacheLookup;
 use OCA\Honeycomb\Db\FlagMapper;
 use OCA\Honeycomb\Domain\FileFlag;
 use OCA\Honeycomb\Domain\Flag;
+use OCA\Honeycomb\Domain\SaveOrder;
 use OCP\DB\QueryBuilder\IQueryBuilder;
 use OCP\Files\Folder;
 use OCP\Files\IMimeTypeLoader;
@@ -85,6 +86,47 @@ final class FlagMapperTest extends DbTestCase {
 		$this->flags->save([self::flag(7, Flag::Picked, false, 200)]);
 		$this->flags->save([self::flag(7, Flag::Unflagged, false, 300)]);
 		$this->assertSame([], $this->flags->find([7]));
+	}
+
+	// spec: DECISIONS-001.51
+	public function testALateSaveOfThePageKeepsTheNewerStateOfItsFilesAndWritesTheOthers(): void {
+		$this->assertSame([], $this->flags->save([self::flag(7, Flag::Picked, false, 200), self::flag(8, Flag::Rejected, false, 200)], new SaveOrder('page-a', 2, 200)));
+
+		$superseded = $this->flags->save([self::flag(7, Flag::Rejected, false, 300), self::flag(9, Flag::Rejected, false, 300)], new SaveOrder('page-a', 1, 300));
+
+		$this->assertSame([7], $superseded);
+		$this->assertEquals([7 => self::flag(7, Flag::Picked, false, 200), 8 => self::flag(8, Flag::Rejected, false, 200), 9 => self::flag(9, Flag::Rejected, false, 300)], $this->flags->find([7, 8, 9]));
+	}
+
+	// spec: DECISIONS-001.51
+	public function testALateSaveOfThePageDoesNotBringBackARowTheNewerSaveRemoved(): void {
+		$this->flags->save([self::flag(7, Flag::Unflagged, false, 200)], new SaveOrder('page-a', 2, 200));
+
+		$this->assertSame([7], $this->flags->save([self::flag(7, Flag::Rejected, false, 300)], new SaveOrder('page-a', 1, 300)));
+
+		$this->assertSame([], $this->flags->find([7]));
+	}
+
+	// spec: DECISIONS-001.51
+	public function testASaveOfAnotherPageOrWithoutOrderOrSentAgainWritesAsBefore(): void {
+		$this->flags->save([self::flag(7, Flag::Picked, false, 200)], new SaveOrder('page-a', 5, 200));
+
+		$this->assertSame([], $this->flags->save([self::flag(7, Flag::Rejected, false, 300)], new SaveOrder('page-b', 1, 300)));
+		$this->assertEquals([7 => self::flag(7, Flag::Rejected, false, 300)], $this->flags->find([7]));
+		$this->assertSame([], $this->flags->save([self::flag(7, Flag::Picked, true, 400)]));
+		$this->assertEquals([7 => self::flag(7, Flag::Picked, true, 400)], $this->flags->find([7]));
+		$this->assertSame([], $this->flags->save([self::flag(7, Flag::Rejected, false, 500)], new SaveOrder('page-b', 1, 500)));
+		$this->assertEquals([7 => self::flag(7, Flag::Rejected, false, 500)], $this->flags->find([7]));
+	}
+
+	// spec: DECISIONS-001.51
+	public function testAnOrderedSaveRemovesTheOrdersOlderThanAnHour(): void {
+		$this->flags->save([self::flag(7)], new SaveOrder('page-a', 2, 100));
+
+		$this->flags->save([self::flag(8)], new SaveOrder('page-b', 1, 100 + SaveOrder::KEPT_SECONDS + 1));
+
+		$this->assertSame([8], array_map('intval', array_column($this->orderRows(), 'file_id')));
+		$this->assertSame([], $this->flags->save([self::flag(7, Flag::Rejected, false, 300)], new SaveOrder('page-a', 1, 100 + SaveOrder::KEPT_SECONDS + 2)));
 	}
 
 	// spec: DECISIONS-001.48
@@ -226,6 +268,13 @@ final class FlagMapperTest extends DbTestCase {
 			'colour_label' => $query->createNamedParameter('red'),
 			'updated_at' => $query->createNamedParameter(100, IQueryBuilder::PARAM_INT),
 		])->executeStatement();
+	}
+
+	/** @return list<array<string, mixed>> */
+	private function orderRows(): array {
+		$query = $this->db->getQueryBuilder();
+		$query->select('*')->from('honeycomb_save_order')->orderBy('file_id');
+		return $query->executeQuery()->fetchAll();
 	}
 
 	/** @return list<array{string, ?int, ?string, string}> source, file id, asset id and flag of every row, in row id order */

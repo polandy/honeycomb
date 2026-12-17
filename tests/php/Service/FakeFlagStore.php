@@ -9,6 +9,7 @@ namespace OCA\Honeycomb\Tests\Service;
 
 use OCA\Honeycomb\Domain\FileFlag;
 use OCA\Honeycomb\Domain\Flag;
+use OCA\Honeycomb\Domain\SaveOrder;
 use OCA\Honeycomb\Domain\Store\FlagStore;
 use OCP\DB\Exception as DbException;
 
@@ -16,6 +17,8 @@ use OCP\DB\Exception as DbException;
 final class FakeFlagStore implements FlagStore {
 	/** @var array<int, FileFlag> */
 	public array $rows = [];
+	/** @var array<int, SaveOrder> The last save order that wrote each file. */
+	public array $orders = [];
 	/** @var list<list<int>> The file ids of each `find()`. */
 	public array $findCalls = [];
 	/** @var int How many writes still fail, as a concurrent save winning the insert would. */
@@ -47,15 +50,25 @@ final class FakeFlagStore implements FlagStore {
 	}
 
 	#[\Override]
-	public function save(array $flags): void {
+	public function save(array $flags, ?SaveOrder $order = null): array {
 		$this->write();
+		$superseded = [];
 		foreach ($flags as $flag) {
+			$stored = $this->orders[$flag->fileId] ?? null;
+			if ($order !== null && $stored !== null && $stored->supersedes($order)) {
+				$superseded[] = $flag->fileId;
+				continue;
+			}
+			if ($order !== null) {
+				$this->orders[$flag->fileId] = $order;
+			}
 			if ($flag->flag === Flag::Unflagged && !$flag->keepRaw) {
 				unset($this->rows[$flag->fileId]);
 				continue;
 			}
 			$this->rows[$flag->fileId] = new FileFlag($flag->fileId, $flag->flag, $flag->keepRaw, $flag->updatedAt, $flag->updatedBy, $this->rows[$flag->fileId]->sidecarEtag ?? null);
 		}
+		return $superseded;
 	}
 
 	#[\Override]

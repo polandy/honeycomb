@@ -166,6 +166,6 @@
 8 21.0 tests/e2e/phone-layout.spec.ts
 8 40.0 tests/e2e/selection-folders-trash.spec.ts
 8 12.5 tests/e2e/statistics-overview-grid.spec.ts
-6 8.0 tests/e2e/leave-flush-many.spec.ts
+6 24.0 tests/e2e/leave-flush-many.spec.ts
 7 15.0 tests/e2e/loupe-status-line.spec.ts
 3 40.0 tests/e2e/library-raws.spec.ts

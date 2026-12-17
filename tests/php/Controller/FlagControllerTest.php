@@ -124,6 +124,18 @@ final class FlagControllerTest extends TestCase {
 		$this->assertCount(0, $method->getAttributes(NoCSRFRequired::class));
 	}
 
+	// spec: DECISIONS-001.51
+	public function testASaveTakesTheSaveOrderOfThePage(): void {
+		$controller = $this->controller();
+		$controller->save([['fileId' => 7, 'flag' => 'rejected', 'keepRaw' => false]], ['session' => 'page-a', 'seq' => 2]);
+
+		$response = $controller->save([self::PICKED], ['session' => 'page-a', 'seq' => 1]);
+
+		$this->assertSame(['saved' => [7], 'skipped' => []], json_decode($response->render(), true));
+		$this->assertSame('rejected', $this->store->rows[7]->flag->value);
+		$this->assertSame(Http::STATUS_BAD_REQUEST, $controller->save([self::PICKED], ['session' => 'page-a'])->getStatus());
+	}
+
 	// spec: DECISIONS-001.25, DECISIONS-001.40
 	public function testAMalformedBodyIsABadRequest(): void {
 		$controller = $this->controller();

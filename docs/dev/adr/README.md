@@ -60,6 +60,7 @@ ADR moves to [`superseded/`](superseded/) and stays there for the history.
 | Delete rejected across folders: rejects listing, restore from the trash bin | [0090](0090-rejects-listing-across-library-folders.md), [0091](0091-restore-after-delete-rejected.md) |
 | Delete runs in the background | [0093](0093-delete-runs-as-a-client-background-job.md), [0108](0108-delete-rejected-as-a-server-run.md) (on the server, past a closed tab) |
 | RAWs of done folders: the RAW decision per done folder, the removable-RAWs listing and RAW pictures in the run | [0114](0114-raw-decision-per-done-folder.md), [0115](0115-removable-raws-listing-and-raw-run.md) |
+| A late flag save of a page never overwrites its newer one: the save order | [0116](0116-save-order-of-a-page.md) |
 | Copy the selection to any folder, as a server job with a job table | [0112](0112-copy-runs-as-a-server-job-with-a-table.md) |
 | The orphaned-sidecar trash as a server job | [0099](0099-orphaned-sidecar-trash-as-a-server-job.md) |
 | Browse (viewing without a cull) and search | [0092](0092-browse-as-a-preset-and-a-stateless-search.md) |

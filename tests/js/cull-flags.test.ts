@@ -25,10 +25,12 @@ const TIMED_OUT = new RequestTimeoutError(FLAG_SAVE_TIMEOUT_MS)
 function pendingApi() {
 	const sent: FlagItem[][] = []
 	const keepalive: boolean[] = []
+	const orders: FlagSaveOptions['order'][] = []
 	const answers: ((answer: FlagAnswer | Error) => void)[] = []
 	const save = (items: readonly FlagItem[], options: FlagSaveOptions = {}) => {
 		sent.push([...items])
 		keepalive.push(options.keepalive ?? false)
+		orders.push(options.order)
 		return new Promise<FlagAnswer>((resolve, reject) => answers.push((answer) => answer instanceof Error ? reject(answer) : resolve(answer)))
 	}
 	const looked: number[][] = []
@@ -37,7 +39,7 @@ function pendingApi() {
 		looked.push([...fileIds])
 		return new Promise<HeldFlag[]>((resolve, reject) => found.push((answer) => answer instanceof Error ? reject(answer) : resolve(answer)))
 	}
-	return { api: { save, lookup, takeOver: vi.fn(async () => SAVED), saveSidecarEtags: vi.fn(async () => SAVED) }, sent, keepalive, answers, looked, found }
+	return { api: { save, lookup, takeOver: vi.fn(async () => SAVED), saveSidecarEtags: vi.fn(async () => SAVED) }, sent, keepalive, orders, answers, looked, found }
 }
 
 beforeEach(() => {
@@ -250,6 +252,47 @@ describe('useCullFlags', () => {
 
 		await Promise.all([second, third])
 		expect(sent).toEqual([[{ fileId: 1, flag: 'picked', keepRaw: false }], [{ fileId: 2, flag: 'unflagged', keepRaw: false, counts: { pictures_picked: 1 } }]])
+	})
+
+	// spec: DECISIONS-001.51, XMP-008.27
+	it('numbers the saves of the page in the order they are sent, and the repeat of the save in flight keeps its number', async () => {
+		const { api, sent, orders } = pendingApi()
+		const flags = useCullFlags(api, undefined, 'page-a')
+
+		void flags.save([row(1)])
+		void flags.save([{ ...row(1), flag: 'rejected' }])
+		void flags.save([row(2)])
+		flags.hide()
+		await flushPromises()
+
+		expect(sent.map((items) => items.map(({ fileId, flag }) => `${fileId}:${flag}`))).toEqual([['1:picked'], ['1:rejected', '2:picked']])
+		expect(orders).toEqual([{ session: 'page-a', seq: 1 }, { session: 'page-a', seq: 2 }])
+	})
+
+	// spec: DECISIONS-001.51
+	it('sends a limited save again with its number, and gives each page its own random session', async () => {
+		const { api, orders, answers } = pendingApi()
+		const flags = useCullFlags(api, (run) => {
+			run()
+			return () => {}
+		}, 'page-a')
+		void flags.save([row(1)])
+		await flushPromises()
+		answers[0]!(new RateLimitedError(7))
+		await flushPromises()
+		answers[1]!(SAVED)
+		await flushPromises()
+		void flags.save([row(2)])
+		await flushPromises()
+
+		expect(orders).toEqual([{ session: 'page-a', seq: 1 }, { session: 'page-a', seq: 1 }, { session: 'page-a', seq: 2 }])
+		const sessions = [useCullFlags(api), useCullFlags(api)].map((other) => {
+			void other.save([row(3)])
+			return orders.at(-1)!.session
+		})
+		expect(sessions[0]).toMatch(/^[0-9a-f]{32}$/)
+		expect(sessions[1]).toMatch(/^[0-9a-f]{32}$/)
+		expect(sessions[0]).not.toBe(sessions[1])
 	})
 
 	// spec: XMP-008.17
