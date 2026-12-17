@@ -20,6 +20,7 @@ use OCA\Honeycomb\Service\Folder\LibraryFolderService;
 use OCA\Honeycomb\Service\Listing\CaptureTimes;
 use OCA\Honeycomb\Service\Stats\StatsDay;
 use OCA\Honeycomb\Tests\Service\FakeFiles;
+use OCA\Honeycomb\Tests\Service\FakeFlagStore;
 use OCA\Honeycomb\Tests\Service\FakeFolderDoneStore;
 use OCA\Honeycomb\Tests\Service\FakeFolderSummaryStore;
 use OCA\Honeycomb\Tests\Service\FakeLibraryFiles;
@@ -62,7 +63,7 @@ final class LibraryControllerTest extends TestCase {
 		$root = $this->rootWith(['/Photos' => $this->folder('/Photos', fileId: 10), '/Shared' => $this->folder('/Shared', mountType: 'shared'), '/Locked' => $this->folder('/Locked', readable: false), '/ReadOnly' => $this->folder('/ReadOnly', fileId: 11, permissions: Constants::PERMISSION_READ)]);
 		$time = $this->createStub(ITimeFactory::class);
 		$time->method('getTime')->willReturn(1_772_407_800);
-		$service = new LibraryFolderService(new LibraryRoot(new UserFolderResolver($root)), $files, $this->summaries, $this->done, new CaptureTimes($this->createStub(IFilesMetadataManager::class)), $this->noBackfill(), $time, new StatsDay($this->createStub(IUserConfig::class), $time));
+		$service = new LibraryFolderService(new LibraryRoot(new UserFolderResolver($root)), $files, $this->summaries, $this->done, new CaptureTimes($this->createStub(IFilesMetadataManager::class)), $this->noBackfill(), $time, new StatsDay($this->createStub(IUserConfig::class), $time), new FakeFlagStore());
 		$done = new FolderDoneService(new UserPhotos(new UserFolderResolver($root)), $this->done, $files, $this->summaries, $time, $this->stats());
 		return new LibraryController(Application::APP_ID, $this->createStub(IRequest::class), ApiResponseFixture::make($session, $this->createStub(IRequest::class)), $service, $this->rootsGuard($roots), $done);
 	}
@@ -88,7 +89,7 @@ final class LibraryControllerTest extends TestCase {
 		/** @var array{folders: list<array<string, mixed>>} $body */
 		$body = json_decode($this->controller()->folders('/Photos')->render(), true);
 
-		$this->assertSame(['by' => null, 'at' => 1_772_000_000, 'photos' => 3], $body['folders'][0]['done']);
+		$this->assertSame(['by' => null, 'at' => 1_772_000_000, 'photos' => 3, 'rawsKeptAt' => null], $body['folders'][0]['done']);
 	}
 
 	// spec: FOLDERS-005.13, FOLDERS-005.14
@@ -160,12 +161,28 @@ final class LibraryControllerTest extends TestCase {
 	// spec: FOLDERS-006.1, FOLDERS-006.3
 	public function testMarksAFolderDoneAndReopensIt(): void {
 		$marked = $this->controller()->markDone(10, 412);
-		$this->assertSame([Http::STATUS_OK, ['fileId' => 10, 'done' => ['by' => 'alice', 'at' => 1_772_407_800, 'photos' => 412]]], [$marked->getStatus(), json_decode($marked->render(), true)]);
+		$this->assertSame([Http::STATUS_OK, ['fileId' => 10, 'done' => ['by' => 'alice', 'at' => 1_772_407_800, 'photos' => 412, 'rawsKeptAt' => null]]], [$marked->getStatus(), json_decode($marked->render(), true)]);
 		$this->assertEquals([10 => new FolderDone(10, 'alice', 1_772_407_800, 412)], $this->done->rows);
 
 		foreach ([1, 2] as $_) {
 			$this->assertSame(Http::STATUS_NO_CONTENT, $this->controller()->reopen(10)->getStatus());
 		}
+		$this->assertSame([], $this->done->rows);
+	}
+
+	// spec: FOLDERS-006.20, FOLDERS-006.21
+	public function testMarksAFolderDoneWithItsRawsKeptOrKeepsThemLater(): void {
+		$marked = $this->controller()->markDone(10, 412, true);
+		$this->assertSame(['fileId' => 10, 'done' => ['by' => 'alice', 'at' => 1_772_407_800, 'photos' => 412, 'rawsKeptAt' => 1_772_407_800]], json_decode($marked->render(), true));
+		$this->controller()->markDone(10, 412);
+		$this->assertNull($this->done->rows[10]->rawsKeptAt);
+
+		$kept = $this->controller()->keepRaws(10);
+
+		$this->assertSame([Http::STATUS_OK, ['fileId' => 10, 'done' => ['by' => 'alice', 'at' => 1_772_407_800, 'photos' => 412, 'rawsKeptAt' => 1_772_407_800]]], [$kept->getStatus(), json_decode($kept->render(), true)]);
+		$this->controller()->reopen(10);
+		$this->assertSame([Http::STATUS_BAD_REQUEST, ['error' => 'request', 'reason' => 'conflict']], [$this->controller()->keepRaws(10)->getStatus(), json_decode($this->controller()->keepRaws(10)->render(), true)]);
+		$this->assertSame(Http::STATUS_BAD_REQUEST, $this->controller()->markDone(10, 3, 'yes')->getStatus());
 		$this->assertSame([], $this->done->rows);
 	}
 
@@ -212,7 +229,7 @@ final class LibraryControllerTest extends TestCase {
 		$marked = $this->controller()->markAllDone([['fileId' => 10, 'photos' => 412], ['fileId' => 11, 'photos' => 2]]);
 
 		$this->assertSame([Http::STATUS_OK, [
-			'done' => [['fileId' => 10, 'done' => ['by' => 'alice', 'at' => 1_772_407_800, 'photos' => 412]]],
+			'done' => [['fileId' => 10, 'done' => ['by' => 'alice', 'at' => 1_772_407_800, 'photos' => 412, 'rawsKeptAt' => null]]],
 			'skipped' => [['fileId' => 11, 'reason' => 'read-only']],
 		]], [$marked->getStatus(), json_decode($marked->render(), true)]);
 		$this->assertSame(Http::STATUS_NO_CONTENT, $this->controller()->reopenAll([10])->getStatus());

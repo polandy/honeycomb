@@ -110,6 +110,7 @@
             "file_id": "bigint notnull",
             "id": "bigint notnull autoincrement",
             "photos": "integer notnull",
+            "raws_kept_at": "bigint null",
             "user_id": "string(64) null"
         },
         "indexes": {

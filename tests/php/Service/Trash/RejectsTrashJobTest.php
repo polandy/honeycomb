@@ -99,6 +99,37 @@ final class RejectsTrashJobTest extends TestCase {
 		$this->assertSame([[1, ['decisionChanged']], [2, ['trashed']]], self::answers($run));
 	}
 
+	// spec: DELETE-006.11, DELETE-006.12
+	public function testARawPictureGoesWithoutItsJpegAndKeepRawSetAfterTheStartWins(): void {
+		foreach ([1, 4] as $raw) {
+			$this->nodes[$raw] = $this->file($raw, "IMG_$raw.CR3", 'image/x-canon-cr3');
+			$this->nodes[$raw + 1] = $this->file($raw + 1, "IMG_$raw.JPG");
+			$this->flags()->rows[$raw + 1] = new FileFlag($raw + 1, Flag::Picked, false, 100);
+		}
+		$this->rejectedFiles(9);
+		$raw = static fn (int $id): array => ['id' => $id, 'folder' => 'P', 'files' => [['fileId' => $id, 'etag' => "etag-$id"]], 'bytes' => 1, 'keep' => [$id + 1]];
+		$this->job()->start($this->user(), [$raw(1), $raw(4), ...self::pictures(9)]);
+		$this->flags()->rows[5] = new FileFlag(5, Flag::Picked, true, 100);
+
+		$run = self::runOf($this->job()->step($this->user(), 10));
+
+		$this->assertSame([9, 1], $this->trashed);
+		$this->assertSame([[1, ['trashed']], [4, ['decisionChanged']], [9, ['trashed']]], self::answers($run));
+		$this->assertArrayHasKey(2, $this->flags()->rows);
+	}
+
+	// spec: DELETE-006.11
+	public function testAStartWhoseKeepIsNoListOfFileIdsStoresNothing(): void {
+		foreach ([[], [0], ['2'], 'x', [1]] as $keep) {
+			try {
+				$this->job()->start($this->user(), [['id' => 1, 'folder' => 'P', 'files' => [['fileId' => 1, 'etag' => 'etag-1']], 'bytes' => 1, 'keep' => $keep]]);
+				$this->fail('A malformed keep was stored');
+			} catch (InvalidRequestException) {
+				$this->assertSame([], $this->runs->stored);
+			}
+		}
+	}
+
 	// spec: DELETE-005.51
 	public function testAChunkThatMovesNothingIsLoggedWithTheCountOfEachResult(): void {
 		$this->rejectedFiles(1, 2, 3);

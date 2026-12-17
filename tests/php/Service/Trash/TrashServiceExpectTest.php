@@ -124,6 +124,35 @@ final class TrashServiceExpectTest extends TestCase {
 		$this->assertSame([1, 2, 10, 11], $this->trashed);
 	}
 
+	// spec: DELETE-006.12
+	public function testKeepRawSetAfterTheRequestWasReadStillKeepsTheRaw(): void {
+		$this->flag(Flag::Picked, false, 1, 3, 4, 6);
+		$this->flags()->afterFind = function (int $reads): void {
+			if ($reads === 1) {
+				$this->flag(Flag::Picked, true, 4, 6);
+			}
+		};
+		$nodes = $this->pair(1) + $this->pair(4);
+
+		$results = $this->service($nodes)->trash($this->user(), [self::picture(1, 2), self::picture(4, 5)], 'rawRemovable');
+
+		$this->assertSame([['trashed', 'trashed'], ['decisionChanged', 'decisionChanged']], array_map(static fn (array $picture): array => array_column($picture, 'result'), self::results($results)));
+		$this->assertSame([1, 2], $this->trashed);
+	}
+
+	// spec: DELETE-006.12
+	public function testAJpegMarkedKeepRawKeepsTheRawOfItsPair(): void {
+		$this->flag(Flag::Picked, false, 1, 4);
+		$this->flag(Flag::Picked, true, 6);
+		$nodes = $this->pair(1) + $this->pair(4);
+
+		$results = $this->service($nodes)->trash($this->user(), [self::picture(1, 2), self::picture(4, 5)], 'rawRemovable', [0 => [3], 1 => [6]]);
+
+		$this->assertSame([['trashed', 'trashed'], ['decisionChanged', 'decisionChanged']], array_map(static fn (array $picture): array => array_column($picture, 'result'), self::results($results)));
+		$this->assertSame([1, 2], $this->trashed);
+		$this->assertArrayHasKey(4, $this->flags()->rows);
+	}
+
 	// spec: DELETE-001.16
 	public function testRowsThatCannotBeReadTouchNothing(): void {
 		$this->flag(Flag::Rejected, false, 1, 2, 3);

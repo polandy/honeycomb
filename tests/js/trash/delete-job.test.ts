@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // @vitest-environment happy-dom
-import type { QueuedPicture } from '../../../src/logic/delete-queue.ts'
+import type { QueuedPicture, RestoreRequest } from '../../../src/logic/delete-queue.ts'
 import type { DeleteJobHooks } from '../../../src/trash/delete-job.ts'
 
 import { flushPromises } from '@vue/test-utils'
@@ -37,7 +37,7 @@ function setup(server = fakeRejectsRun(), overrides: Partial<DeleteJobHooks> = {
 			clock += 1000
 			return server.api.step(after)
 		}) },
-		restore: vi.fn(async (request: readonly (readonly number[])[]) => request.map((picture) => picture.map((fileId) => ({ fileId, result: 'restored' })))),
+		restore: vi.fn(async (request: readonly RestoreRequest[]) => request.map((picture) => ('files' in picture ? picture.files : picture).map((fileId) => ({ fileId, result: 'restored' })))),
 		wait: vi.fn(async () => {}),
 		now: () => clock,
 		permanentDelete: () => true,
@@ -409,13 +409,22 @@ describe('useDeleteJob', () => {
 
 	// spec: DELETE-005.19
 	it('restores what moved from the panel and ends Restored, naming what could not come back', async () => {
-		const { job, hooks } = setup(fakeRejectsRun(10), { restore: vi.fn(async (request: readonly (readonly number[])[]) => request.map((picture) => picture.map((fileId) => ({ fileId, result: fileId === 2 ? 'conflict' : 'restored' })))) })
+		const { job, hooks } = setup(fakeRejectsRun(10), { restore: vi.fn(async (request: readonly RestoreRequest[]) => request.map((picture) => ('files' in picture ? picture.files : picture).map((fileId) => ({ fileId, result: fileId === 2 ? 'conflict' : 'restored' })))) })
 		await job.start(pictures('Rome', 2, 1), NAMES)
 		await job.restore()
 
 		expect(hooks.restore).toHaveBeenCalledWith([[1], [2]])
 		expect(job.phase.value).toBe('restored')
 		expect(job.panel.value.problems).toEqual([expect.stringMatching(/^IMG_2\.JPG: /)])
+	})
+
+	// spec: DELETE-006.13
+	it('restores a RAW naming the JPEG it kept, so it takes back the JPEG\'s flag', async () => {
+		const { job, hooks } = setup(fakeRejectsRun(10))
+		await job.start([{ ...pictures('Rome', 1, 1)[0]!, keep: [7] }, ...pictures('Rome', 1, 2)], NAMES)
+		await job.restore()
+
+		expect(hooks.restore).toHaveBeenCalledWith([{ files: [1], keep: [7] }, [2]])
 	})
 
 	// spec: DELETE-005.19

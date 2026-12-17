@@ -27,7 +27,7 @@ function setup(results: Record<number, string> = {}, options: { held?: boolean, 
 	}
 	const job = useDeleteJob({
 		run: server.api,
-		restore: (request) => Promise.resolve(request.map((files) => files.map((fileId) => ({ fileId, result: 'restored' as const })))),
+		restore: (request) => Promise.resolve(request.map((picture) => ('files' in picture ? picture.files : picture).map((fileId) => ({ fileId, result: 'restored' as const })))),
 		wait: () => Promise.resolve(),
 		now: () => 0,
 		permanentDelete: () => options.permanent === true,

@@ -89,3 +89,19 @@ describe('FolderListRow: Mark done', () => {
 		expect(wrapper.emitted('cull')).toEqual([[]])
 	})
 })
+
+describe('FolderListRow: RAWs to decide', () => {
+	// spec: FOLDERS-007.35
+	it('shows the RAW badge and RAWs… on a done folder whose RAWs are to decide, and nothing without', async () => {
+		const folder = doneRow({ rawRemovable: 334, rawRemovableBytes: 8 * 1024 ** 3 })
+		const wrapper = mount(FolderListRow, { props: { row: folder, largest: folder.bytes, raws: true } })
+
+		expect(wrapper.text()).toContain('RAW 334 · 8 GB')
+		await wrapper.find('.folder-row__raws').trigger('click')
+		expect(wrapper.emitted('raws')).toHaveLength(1)
+		expect(wrapper.find('.folder-row__raws').attributes('aria-label')).toContain('RAWs of')
+		const plain = mount(FolderListRow, { props: { row: folder, largest: folder.bytes } })
+		expect(plain.find('.folder-row__raws').exists()).toBe(false)
+		expect(plain.text()).not.toContain('RAW 334')
+	})
+})

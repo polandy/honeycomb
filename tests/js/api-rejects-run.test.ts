@@ -30,6 +30,15 @@ describe('rejectsRunApiOver', () => {
 		expect(calls).toEqual([[URL, { pictures: [{ id: 1, folder: '/P', bytes: 5, files: [{ fileId: 1, etag: 'e1' }] }] }]])
 	})
 
+	// spec: DELETE-006.11
+	it('sends the JPEG a RAW picture keeps', async () => {
+		const { api, calls } = httpAnswering({ run: RUN })
+
+		await api.start([{ ...PICTURE, keep: [2] }])
+
+		expect(calls).toEqual([[URL, { pictures: [{ id: 1, folder: '/P', bytes: 5, files: [{ fileId: 1, etag: 'e1' }], keep: [2] }] }]])
+	})
+
 	// spec: DELETE-005.53
 	it('adds a later part of the start to the run by its id', async () => {
 		const { api, calls } = httpAnswering({ run: RUN })

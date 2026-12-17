@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Honeycomb\Tests\Service\Trash;
 
+use OCA\Honeycomb\Domain\FileFlag;
 use OCA\Honeycomb\Domain\Flag;
 use OCA\Honeycomb\Domain\Reason;
 use OCA\Honeycomb\Domain\TrashedFile;
@@ -111,6 +112,33 @@ final class RestoreServiceTest extends TestCase {
 			[[405, 'restored']],
 		], self::plain($results));
 		$this->assertSame([401, 405], array_keys($this->flags->rows));
+	}
+
+	// spec: DELETE-006.13
+	public function testARawComesBackWithTheFlagOfItsJpegNotRejected(): void {
+		$this->trashed(101, '/Photos/Trip/IMG_1.CR2');
+		$this->trashed(103, '/Photos/Trip/IMG_1.CR2.xmp');
+		$this->trashed(104, '/Photos/Trip/IMG_2.CR2');
+		$this->flags->rows[102] = new FileFlag(102, Flag::Picked, false, 1, 'bob');
+
+		$results = $this->service()->restore($this->user(), [['files' => [101, 103], 'keep' => [102]], ['files' => [104], 'keep' => [105]]]);
+
+		$this->assertSame([[[101, 'restored'], [103, 'restored']], [[104, 'restored']]], self::plain($results));
+		$this->assertSame([102, 101], array_keys($this->flags->rows));
+		$this->assertSame([Flag::Picked, false, self::NOW, 'alice'], [$this->flags->rows[101]->flag, $this->flags->rows[101]->keepRaw, $this->flags->rows[101]->updatedAt, $this->flags->rows[101]->updatedBy]);
+	}
+
+	// spec: DELETE-006.13
+	public function testRefusesAKeepThatIsNoListOfFileIds(): void {
+		$this->trashed(101, '/Photos/Trip/IMG_1.CR2');
+		$service = $this->service();
+		$user = $this->user();
+
+		$this->assertSame(Reason::NotAList, ReasonOf::call(fn () => $service->restore($user, [['files' => [101], 'keep' => []]])));
+		$this->assertSame(Reason::NotAList, ReasonOf::call(fn () => $service->restore($user, [['files' => [101]]])));
+		$this->assertSame(Reason::NotAList, ReasonOf::call(fn () => $service->restore($user, [['keep' => [102]]])));
+		$this->assertSame(Reason::BadFileId, ReasonOf::call(fn () => $service->restore($user, [['files' => [101], 'keep' => ['102']]])));
+		$this->assertSame([], $this->trash->restored);
 	}
 
 	// spec: DELETE-005.18

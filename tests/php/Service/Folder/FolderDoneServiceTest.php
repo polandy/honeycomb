@@ -10,6 +10,7 @@ namespace OCA\Honeycomb\Tests\Service\Folder;
 use OCA\Honeycomb\Domain\FolderDone;
 use OCA\Honeycomb\Domain\FolderSummary;
 use OCA\Honeycomb\Domain\InvalidRequestException;
+use OCA\Honeycomb\Domain\Reason;
 use OCA\Honeycomb\Service\Files\FolderNotFoundException;
 use OCA\Honeycomb\Service\Files\FolderNotReadableException;
 use OCA\Honeycomb\Service\Files\UserFolderResolver;
@@ -19,6 +20,7 @@ use OCA\Honeycomb\Tests\Service\FakeFiles;
 use OCA\Honeycomb\Tests\Service\FakeFolderDoneStore;
 use OCA\Honeycomb\Tests\Service\FakeFolderSummaryStore;
 use OCA\Honeycomb\Tests\Service\FakeLibraryFiles;
+use OCA\Honeycomb\Tests\Service\ReasonOf;
 use OCA\Honeycomb\Tests\Service\StatsFixture;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\Constants;
@@ -87,6 +89,64 @@ final class FolderDoneServiceTest extends TestCase {
 		$this->service()->reopen($this->user(), 10);
 
 		$this->assertSame([], $this->store->rows);
+	}
+
+	// spec: FOLDERS-006.20
+	public function testAMarkWithRawsKeptStoresWhenAndAPlainMarkClearsIt(): void {
+		$kept = $this->service()->mark($this->user(), 10, 412, true);
+		$this->assertEquals(new FolderDone(10, 'alice', self::NOW, 412, self::NOW), $kept);
+
+		$this->service()->mark($this->user(), 10, 412);
+
+		$this->assertEquals([10 => new FolderDone(10, 'alice', self::NOW, 412)], $this->store->rows);
+	}
+
+	// spec: FOLDERS-006.20
+	public function testABatchMarkKeepsTheRawsOnlyOfTheFoldersThatSaySo(): void {
+		$root = $this->rootWith([
+			'/A' => $this->folder('/A', fileId: 20),
+			'/B' => $this->folder('/B', fileId: 21),
+		]);
+		$time = $this->createStub(ITimeFactory::class);
+		$time->method('getTime')->willReturn(self::NOW);
+		$service = new FolderDoneService(new UserPhotos(new UserFolderResolver($root)), $this->store, $this->files, $this->summaries, $time, $this->stats(''));
+
+		$service->markAll($this->user(), [['fileId' => 20, 'photos' => 3, 'rawsKept' => true], ['fileId' => 21, 'photos' => 4]]);
+
+		$this->assertEquals([20 => new FolderDone(20, 'alice', self::NOW, 3, self::NOW), 21 => new FolderDone(21, 'alice', self::NOW, 4)], $this->store->rows);
+	}
+
+	// spec: FOLDERS-006.20
+	public function testRawsKeptThatIsNoBooleanWritesNothing(): void {
+		foreach (['yes', 1, []] as $rawsKept) {
+			$this->assertSame(Reason::BadValue, ReasonOf::call(fn () => $this->service()->mark($this->user(), 10, 4, $rawsKept)));
+			$this->assertSame(Reason::BadValue, ReasonOf::call(fn () => $this->service()->markAll($this->user(), [['fileId' => 10, 'photos' => 4, 'rawsKept' => $rawsKept]])));
+		}
+
+		$this->assertSame([], $this->store->rows);
+	}
+
+	// spec: FOLDERS-006.21
+	public function testKeepingTheRawsOfADoneFolderKeepsItsMarkAndReopenClearsIt(): void {
+		$this->store->rows[10] = new FolderDone(10, 'bob', 5, 400);
+
+		$kept = $this->service()->keepRaws($this->user(), 10);
+
+		$this->assertEquals(new FolderDone(10, 'bob', 5, 400, self::NOW), $kept);
+		$this->assertEquals([10 => $kept], $this->store->rows);
+		$this->service()->reopen($this->user(), 10);
+		$this->assertSame([], $this->store->rows);
+	}
+
+	// spec: FOLDERS-006.21
+	public function testKeepingTheRawsOfAFolderNotDoneIsAConflictAndWritesNothing(): void {
+		$this->assertSame(Reason::Conflict, ReasonOf::call(fn () => $this->service()->keepRaws($this->user(), 10)));
+		$this->expectException(FolderNotReadableException::class);
+		try {
+			$this->service()->keepRaws($this->user(), 11);
+		} finally {
+			$this->assertSame([], $this->store->rows);
+		}
 	}
 
 	// spec: FOLDERS-006.4

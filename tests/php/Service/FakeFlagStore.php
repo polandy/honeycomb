@@ -30,6 +30,8 @@ final class FakeFlagStore implements FlagStore {
 	public bool $removeFails = false;
 	/** @var bool Whether every read of row ids fails, as a lost database connection would. */
 	public bool $readFails = false;
+	/** @var ?\Closure(int): void runs after each read with its count, so a test can change a row between two reads as another session would */
+	public ?\Closure $afterFind = null;
 
 	#[\Override]
 	public function find(array $fileIds): array {
@@ -37,7 +39,11 @@ final class FakeFlagStore implements FlagStore {
 		if ($this->readFails) {
 			throw new FakeDbException(0);
 		}
-		return array_intersect_key($this->rows, array_flip($fileIds));
+		$found = array_intersect_key($this->rows, array_flip($fileIds));
+		if ($this->afterFind !== null) {
+			($this->afterFind)(count($this->findCalls));
+		}
+		return $found;
 	}
 
 	#[\Override]
