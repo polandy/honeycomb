@@ -241,6 +241,18 @@ Withdrawn by ADR 0040 (M8 PR 3); .12 and .14 replace it.
   *Cancel* keeps the folder open, *Leave* opens the other one; of two switches in a row, only the
   last one opens
 
+### XMP-008.27 – Leaving the page keeps every pending decision
+
+- **Given** several decisions made in quick succession, such as *Reject* and *Pick* on one photo
+  and *Reject* on another, while the first save is still sent and the cull shows *Saving…*
+- **When** the page is left, so it hides (XMP-008.20)
+- **Then** the save in flight and every waiting row are flushed together; the next visit shows
+  each photo with its last decision, here picked and rejected; each waiting row goes out once, in
+  one `keepalive` batch with the newest row per file; when one request of the flush fails, the
+  others are still sent and the failed rows are reported as not saved when the page is shown
+  again. These `keepalive` requests leave the page as it unloads, outside any browser-test route:
+  the release walk judges S6 only on a direct login (`docs/dev/release-acceptance.md`)
+
 ## Out of scope
 
 - Moving and deleting, which check their own rights (MOVE-002, DELETE-001).
@@ -267,3 +279,4 @@ Withdrawn by ADR 0040 (M8 PR 3); .12 and .14 replace it.
 | 2026-12-08 | A folder switch and the search write waiting sidecars, asking only on failure (XMP-008.24–.26, ADR 0092) |
 | 2026-12-08 | #276: the folder tree writes waiting sidecars on a switch and asks only on failure (.24, .26 implemented) |
 | 2026-12-16 | #462: the next visit writes the sidecar of a taken-over flag at once, not after the idle time (.21) |
+| 2026-12-17 | 0.15.0 acceptance S6: leaving the page keeps every pending decision, not only the first (.27) |

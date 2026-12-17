@@ -404,4 +404,52 @@ describe('saveQueue', () => {
 		expect(results).toEqual([['first', { ok: true }], ['last', { ok: false, error, unsaved: many.slice(KEEPALIVE_ROWS) }], ['full', { ok: false, error, unsaved: [] }]])
 		expect(save.pending()).toBe(0)
 	})
+
+	// spec: XMP-008.27
+	it('flushes three decisions on two files as one keepalive batch beside the save in flight, each row once', async () => {
+		const sender = fakeSender()
+		const save = saveQueue(sender.send, { key: byFileId })
+		const { results, record } = recorder()
+
+		void save([{ fileId: 1, value: 'rejected' }]).then(record('first'))
+		void save([{ fileId: 1, value: 'picked' }]).then(record('second'))
+		void save([{ fileId: 2, value: 'rejected' }]).then(record('third'))
+		expect(save.pending()).toBe(3)
+		save.flushNow()
+		save.flushNow()
+
+		expect(sender.sent).toEqual([[{ fileId: 1, value: 'rejected' }], [{ fileId: 1, value: 'picked' }, { fileId: 2, value: 'rejected' }]])
+		expect(sender.keepalive).toEqual([false, true])
+		sender.finish(0)
+		sender.finish(1)
+		await flushPromises()
+		expect(results).toEqual([['first', { ok: true }], ['second', { ok: true }], ['third', { ok: true }]])
+		expect(sender.sent).toHaveLength(2)
+		expect(save.pending()).toBe(0)
+	})
+
+	// spec: XMP-008.27
+	it('still sends the other requests of a flush when one fails, and reports only the failed rows once they answer', async () => {
+		const sender = fakeSender()
+		const reported: unknown[] = []
+		const save = saveQueue(sender.send, { key: byFileId, onResendFailed: (error) => reported.push(error) })
+		const { results, record } = recorder()
+		const error = new Error('refused')
+
+		void save([{ fileId: 1, value: 'rejected' }]).then(record('first'))
+		void save([{ fileId: 2, value: 'rejected' }]).then(record('second'))
+		void save([{ fileId: 2, value: 'picked' }]).then(record('third'))
+		save.flushNow()
+
+		expect(sender.sent).toEqual([[{ fileId: 1, value: 'rejected' }], [{ fileId: 2, value: 'picked' }], [{ fileId: 1, value: 'rejected' }]])
+		expect(sender.keepalive).toEqual([false, true, true])
+		sender.fail(1, error)
+		sender.finish(2)
+		sender.finish(0)
+		await flushPromises()
+
+		expect(results).toEqual([['first', { ok: true }], ['third', { ok: false, error, unsaved: [{ fileId: 2, value: 'picked' }] }], ['second', { ok: false, error, unsaved: [{ fileId: 2, value: 'rejected' }] }]])
+		expect(reported).toEqual([])
+		expect(save.pending()).toBe(0)
+	})
 })
