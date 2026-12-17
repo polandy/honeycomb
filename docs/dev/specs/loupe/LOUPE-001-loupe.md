@@ -203,6 +203,7 @@ IMAGES-001.
 | 2026-12-04 | The info sheet sits above the filmstrip's series badges (.30; review 2026-12-02 U10) |
 | 2026-12-05 | The loupe is dark grey, the header holds a More menu, file names break at dots, Written to only where it differs (.31–.34; review 2026-12-02 D5) |
 | 2026-12-06 | LOUPE-001.35: a one-row header at 520 px or less, fullscreen and navigation in More (#201) |
+| 2026-12-17 | LOUPE-001.29, .35, .36, .40, .42: on a phone the header is a 44 px control row and a 28 px status line (owner, mockup variant A) |
 | 2026-12-08 | LOUPE-001.36: the file kind chip in the title row and a mini marker per filmstrip thumbnail |
 | 2026-11-12 | .20 a pinned filmstrip also keeps the title row above the photo (UX H5) |
 | 2026-11-12 | .13 the filmstrip shows what fits; .19 its Lightroom-like look, .20 pinned filmstrip and rating row |
@@ -350,9 +351,9 @@ IMAGES-001.
 
 - **Given** the loupe shows a picture on a phone (390 or 427 px wide)
 - **When** the title row shows
-- **Then** the picture's name is visible, never squeezed to no width: it keeps at least three
-  characters' width while every control stays inside the row (one line at 520 px or less,
-  LOUPE-001.35; wider, the row wraps its buttons first)
+- **Then** the picture's name is visible, never squeezed to no width: it keeps at least 9 em on a
+  phone (5 em beside a series chip at 360 px) while every control stays inside the row (the control
+  row of LOUPE-001.35 at 520 px or less; wider, the row wraps its buttons first)
 
 ### LOUPE-001.30 – The info sheet covers the series badges on a phone
 
@@ -388,20 +389,25 @@ IMAGES-001.
 - **Then** its stage, header, filmstrip and info panel use a dark neutral grey with light text
   (contrast at least 4.5:1), so a photo's colours read true
 
-### LOUPE-001.35 – The header is one row on a phone
+### LOUPE-001.35 – The header is two lines on a phone
 
 - **Given** the loupe on a window of 520 px or less, such as a 412 px phone
 - **When** the title row shows
-- **Then** it takes one row with nothing leaving the viewport: *Fullscreen* and *Nextcloud
-  navigation* move into the More menu as checkable entries and leave the row
+- **Then** it takes two lines with nothing leaving the viewport: line 1, 44 px high, holds *Close*,
+  the picture's name (middle cut, its end kept; it opens the path sheet, LOUPE-001.41), the series
+  chip, *Zoom*, *Info* and *More*; line 2, 28 px high and without a control, is the status line
+  (LOUPE-001.36, .40); *Fullscreen* and *Nextcloud navigation* move into the More menu as checkable
+  entries and leave the row
+- **And** above 520 px the title row is unchanged and has no line 2; the loupe stays dark in both
+  themes
 
 ### LOUPE-001.36 – The file kind shows in the title row and the filmstrip
 
 - **Given** a folder set with a pair, a RAW only and a JPEG only, on a desktop and on a 412 px
   phone, in the light and the dark theme
 - **When** the loupe shows each of them with the filmstrip open
-- **Then** the title row shows the file kind chip of the grid (GRID-001.4) right of the name, the
-  row stays one line on the phone (LOUPE-001.35), and each filmstrip thumbnail carries two small
+- **Then** the title row shows the file kind chip of the grid (GRID-001.4) right of the name, on a
+  phone first on line 2 (LOUPE-001.35), and each filmstrip thumbnail carries two small
   squares in the chip's pattern: dark for a RAW, white for a rendered file, a dashed outline for a
   missing member; a folder set without any RAW shows neither (GRID-001.28), and an Immich source
   neither
@@ -433,14 +439,18 @@ IMAGES-001.
 - **Given** the loupe in *Cull*
   (whatever the flag buttons' layout) on photo 37 of 120, of which 22 are rejected and 1 is picked
 - **When** it shows
-- **Then** the title row reads "37 of 120" and "22 rejected · 1 picked" on its one row, and no
-  "x of y decided" shows in the loupe
+- **Then** the title row reads "37 of 120" and "22 rejected · 1 picked", on a phone on line 2
+  (LOUPE-001.35), and no "x of y decided" shows in the loupe
 - **And** the position counts the view the loupe pages (a filtered view of 5 reads "3 of 5"), the flag
   counts the open folder set whatever the filters hide; with none rejected or picked it reads
   "0 rejected · 0 picked", and numbers are tabular and grouped ("1,234 rejected")
-- **And** at 520 px or less the flags stack under the position and the row stays one line: the
-  picture's name truncates first, the position never; *Browse*, the search results (LOUPE-001.38)
-  and a source that pages (IMMICH-002.9) show no flags
+- **And** at 520 px or less line 2 reads, left to right, the file kind chip, the position, the
+  flags, "All decided" when every photo of the folder set is flagged, and the save state at the end
+  with the word "Saved"; the position never gets cut: where line 2 has no room, the flags fall back
+  to a flag icon with its number each, and then the save state to its icon alone
+  (`src/logic/loupe-status-fit.ts`); "1,234 of 5,678" with 1,200 rejected and 1,034 picked fits
+  without a cut; *Browse*, the search results (LOUPE-001.38) and a source that pages
+  (IMMICH-002.9) show no flags
 
 ### LOUPE-001.41 – The title row shows where the photo comes from
 
@@ -477,7 +487,7 @@ IMAGES-001.
   changes, by a label or a level it leads to, not when the loupe hands the same path again on an
   unrelated update, which neither closes the sheet nor lets the "…" leave the row
 
-### LOUPE-001.42 – The header is one row of the toolbar height
+### LOUPE-001.42 – The header is one row of the toolbar height, two on a phone
 
 - **Given** the loupe in the reject-first layout with the header pinned, on an iPad in landscape
   (1180 × 820, 1133 × 744 or 1366 × 1024) or portrait (820 × 1180), a 390 × 844 phone, all with
@@ -487,8 +497,10 @@ IMAGES-001.
   (`--honeycomb-toolbar-height`, no padding above or below its 44 px buttons) and 42 px with a
   mouse (34 px buttons and 4 px padding); the photo area is 776, 700, 980, 888, 440 and 786 px
   high, 68 px more than before on touch and 60 px with a mouse
-- **And** no status line, context line or other strip takes height between the title row and
-  the photo (LOUPE-002.26)
+- **And** on a phone (520 px or less) the area above the photo is 72 px: the 44 px row and the 28 px
+  line 2 of LOUPE-001.35, so the photo area is 28 px less (748 px at 390 × 844)
+- **And** no other status line, context line or strip takes height between the header and the
+  photo (LOUPE-002.26)
 
 ### LOUPE-001.43 – Nothing covers Close or the name
 

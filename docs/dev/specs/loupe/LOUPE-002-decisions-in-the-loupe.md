@@ -249,7 +249,7 @@ Delete from the loupe: DELETE-002.
   IMG_0001"; the first reject's hint (LOUPE-003.9) shows as a toast of its own without *Undo*,
   and a rating, a label or a tag keeps its undo toast
 - **And** the status line is a pill floating over the photo's top edge, centred 8 px below the
-  title row: white 13 px text on `--honeycomb-photo-shade`, 28 px high; it reserves no height, so
+  header (on a phone below its line 2, LOUPE-001.35): white 13 px text on `--honeycomb-photo-shade`, 28 px high; it reserves no height, so
   a message never moves the photo or a control, and without a message nothing of it shows; a
   failed message is set off as an error and its *Try again* takes taps over 44 px on touch
   without growing the pill
