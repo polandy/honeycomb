@@ -83,6 +83,18 @@ async function longParentCut(page: Page, rows: string): Promise<boolean> {
 	})
 }
 
+/** Whether no part of any place is clipped without an ellipsis, and every name ends inside its row. */
+async function cutsShowEllipsis(page: Page, rows: string): Promise<boolean> {
+	return page.locator(rows).evaluateAll((found) => found.every((row) => {
+		const place = row.querySelector<HTMLElement>('.folder-place')!
+		const parent = place.querySelector<HTMLElement>('.folder-place__parent')!
+		const name = place.querySelector<HTMLElement>('.folder-place__name')!
+		const right = row.getBoundingClientRect().right
+		const clippedUnmarked = [...parent.children].some((part) => part.getBoundingClientRect().right > parent.getBoundingClientRect().right + 0.5)
+		return !clippedUnmarked && name.getBoundingClientRect().right <= right && place.getBoundingClientRect().right <= right
+	}))
+}
+
 // spec: SELFOLDERS-001.10, SELFOLDERS-001.11, SELFOLDERS-002.21
 test('tells same-named selection folders apart by their parent in the scope screen and the folder list', async ({ page }, testInfo) => {
 	await page.goto('/index.php/apps/honeycomb/selection-folders')
@@ -100,6 +112,7 @@ test('tells same-named selection folders apart by their parent in the scope scre
 	for (const { name, width, height } of WIDTHS) {
 		await page.setViewportSize({ width, height })
 		expect(await rowsFit(page, '.scope-screen__row')).toBe(true)
+		expect(await cutsShowEllipsis(page, '.scope-screen__row')).toBe(true)
 		if (width === 390) {
 			expect(await longParentCut(page, '.scope-screen__row')).toBe(true)
 		}
@@ -122,6 +135,7 @@ test('tells same-named selection folders apart by their parent in the scope scre
 	for (const { name, width, height } of WIDTHS) {
 		await page.setViewportSize({ width, height })
 		expect(await rowsFit(page, '.folder-list__row')).toBe(true)
+		expect(await cutsShowEllipsis(page, '.folder-list__row')).toBe(true)
 		await screenshots(page, testInfo, `places-list-${name}`)
 	}
 	await page.setViewportSize({ width: 1440, height: 900 })
