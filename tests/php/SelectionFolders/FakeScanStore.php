@@ -8,8 +8,8 @@ declare(strict_types=1);
 namespace OCA\Honeycomb\Tests\SelectionFolders;
 
 use OCA\Honeycomb\SelectionFolders\FileRow;
-use OCA\Honeycomb\SelectionFolders\FolderRow;
 use OCA\Honeycomb\SelectionFolders\FolderPathOrder;
+use OCA\Honeycomb\SelectionFolders\FolderRow;
 use OCA\Honeycomb\SelectionFolders\LogEntry;
 use OCA\Honeycomb\SelectionFolders\PairRow;
 use OCA\Honeycomb\SelectionFolders\ScanStore;

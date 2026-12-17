@@ -64,7 +64,9 @@ function trip(string $root, int $trip, string $body): int {
 final class CountingReader implements PhotoReader {
 	public array $reads = [FileRow::LIBRARY => 0, FileRow::COPY => 0, 'pixels' => 0];
 
-	public function __construct(private readonly PhotoReader $inner) {
+	public function __construct(
+		private readonly PhotoReader $inner,
+	) {
 	}
 
 	public function read(IUser $user, FileRow $row, bool $hash): FileRow {
