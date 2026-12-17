@@ -3,6 +3,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Test for scripts/database.sh: per-engine settings, a removable database and no container on Docker's bridge.
 set -uo pipefail
+export IMAGE_MIRRORS=
 cd "$(dirname "$0")/.." || exit 1
 
 work=$(mktemp -d)

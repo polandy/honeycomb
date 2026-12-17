@@ -15,11 +15,11 @@ echo "$*" >>"$FAKE_DOCKER_LOG"
 case "$1" in
   pull) [ -z "${FAKE_DOCKER_PULL_FAILS:-}" ] ;;
   save) echo image >"$3" ;;
-  image) [ -z "${FAKE_DOCKER_LOAD_FAILS:-}" ] ;;
+  image) case "$3" in honeycomb-*) [ -z "${FAKE_DOCKER_LOAD_FAILS:-}" ] ;; *) false ;; esac ;;
 esac
 FAKE
 chmod +x "$work/bin/docker"
-export PATH="$work/bin:$PATH" FAKE_DOCKER_LOG="$work/log"
+export IMAGE_MIRRORS= PATH="$work/bin:$PATH" FAKE_DOCKER_LOG="$work/log"
 OLDEST_TAG=honeycomb-e2e-nextcloud:${OLDEST_NEXTCLOUD_IMAGE##*sha256:}
 NEWEST_TAG=honeycomb-e2e-nextcloud:${NEWEST_NEXTCLOUD_IMAGE##*sha256:}
 
@@ -43,11 +43,11 @@ A=$work/image.tar
 expect cached-image-loads-without-pull oldest yes 0 "$OLDEST_TAG" \
   "load --input $A;image inspect $OLDEST_TAG"
 expect missing-archive-pulls-saves-and-starts-from-the-archive oldest no 0 "$OLDEST_TAG" \
-  "pull $OLDEST_NEXTCLOUD_IMAGE;tag $OLDEST_NEXTCLOUD_IMAGE $OLDEST_TAG;save --output $A.part $OLDEST_TAG;rmi $OLDEST_TAG $OLDEST_NEXTCLOUD_IMAGE;load --input $A;image inspect $OLDEST_TAG"
+  "image inspect $OLDEST_NEXTCLOUD_IMAGE;pull $OLDEST_NEXTCLOUD_IMAGE;tag $OLDEST_NEXTCLOUD_IMAGE $OLDEST_TAG;save --output $A.part $OLDEST_TAG;rmi $OLDEST_TAG $OLDEST_NEXTCLOUD_IMAGE;load --input $A;image inspect $OLDEST_TAG"
 expect newest-image-by-its-own-digest newest yes 0 "$NEWEST_TAG" \
   "load --input $A;image inspect $NEWEST_TAG"
 FAKE_DOCKER_PULL_FAILS=1 expect failed-pull-leaves-no-archive oldest no 1 "" \
-  "pull $OLDEST_NEXTCLOUD_IMAGE"
+  "image inspect $OLDEST_NEXTCLOUD_IMAGE;pull $OLDEST_NEXTCLOUD_IMAGE"
 [ -e "$A" ] && echo "FAIL failed-pull-leaves-no-archive: $A exists" && failed=1
 FAKE_DOCKER_LOAD_FAILS=1 expect archive-without-the-image-fails oldest yes 1 "" \
   "load --input $A;image inspect $OLDEST_TAG"

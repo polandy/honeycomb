@@ -3,6 +3,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Table test for scripts/database-image.sh against a fake docker that logs its calls.
 set -uo pipefail
+export IMAGE_MIRRORS=
 cd "$(dirname "$0")" || exit 1
 source ./database-images.sh
 
@@ -37,7 +38,7 @@ expect() {
 }
 
 expect sqlite-needs-no-image sqlite 0 ""
-expect missing-archive-pulls-and-saves mariadb 0 "image inspect $TAG;pull $MARIADB_IMAGE;tag $MARIADB_IMAGE $TAG;save --output $A.part $TAG"
+expect missing-archive-pulls-and-saves mariadb 0 "image inspect $TAG;image inspect $MARIADB_IMAGE;pull $MARIADB_IMAGE;tag $MARIADB_IMAGE $TAG;save --output $A.part $TAG"
 expect archive-loads-without-pull mariadb 0 "load --input $A"
 expect unknown-engine-fails oracle 1 ""
 
