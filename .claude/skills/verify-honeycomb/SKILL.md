@@ -111,5 +111,6 @@ its files are still there afterwards.
 `cull-grid.mjs` and `immich-albums.mjs` are the journeys.
 
 Not covered: series and similarity, duplicates (`src/components/DuplicatesView.vue`), search,
-move, Immich writes, statistics, settings and orphaned sidecars have no feature file yet; the
+move, selection folders (`src/selection-folders/`, `lib/SelectionFolders/`, its own page next to
+*Folders*), Immich writes, statistics, settings and orphaned sidecars have no feature file yet; the
 repo's own Playwright suite (`tests/e2e/`, `scripts/verify.sh`) covers them.
