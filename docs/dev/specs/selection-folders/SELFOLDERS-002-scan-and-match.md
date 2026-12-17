@@ -3,7 +3,8 @@
 - Status: accepted
 - Area: selection-folders
 - Origin: owner approval of the selection-folders mockup 2026-12-14 (screens 2 to 4, *What happens per
-  confidence class*, *Errors and edge cases*); ADR 0104, 0105, 0106
+  confidence class*, *Errors and edge cases*); ADR 0104, 0105, 0106; the owner's task of 2026-12-16
+  (the library pass too slow on the full library, search outward from each selection folder), ADR 0113
 - Depends on: SELFOLDERS-001, DUPLICATES-001, LISTING-002, XMP-004, XMP-005, APP-003, APP-005
 
 ## Purpose
@@ -56,15 +57,33 @@ content hash in the original picture; otherwise it is *Edited* with the reason "
 leaving out every ticked selection folder and its subfolders, hidden folders, shared folders, group
 folders and external storage, as the library hashing does (DUPLICATES-001). Videos take no part.
 
+**The search goes outward, level by level** (ADR 0113). For a selection folder, level 1 is the
+subtree of its parent folder: its sibling folders and everything below them. Each further level is
+the subtree one folder higher; the last level is the user root. At each level the three rules run in
+their order on the library photos below that level's folder only. A copy a rule finds, or finds
+ambiguous, has its match at that level, so **the nearest level wins**: a farther picture with the
+same id or key neither takes the match nor makes it ambiguous. A selection folder goes one level up
+only while a copy of it is found nowhere yet; a copy found nowhere up to the user root is *No
+original*. Each library file is read at most once per scan, whichever selection folder or level
+needs it first; a later level and another selection folder use what was read.
+
 **The scan** is the F3 job *Selection folder scan* of `useJobs()` (APP-003), driven by the page and
 run in chunks by the server:
 
-- **Passes**, in order, each with its count from the first frame: *Reading the library* (document
-  ids and EXIF keys of the library's photo files, and the content hash of every library file whose
-  size equals a copy's), *Reading the copies* (the same of every copy, and its content hash),
-  *Matching* (the rules above; the pixel hashes where a matched pair needs them). A file whose stored
-  values are of its current etag is not read again, so *Scan again* is fast while little changed.
-- **Progress** on the page: "Matching 1,240 of 2,010 photos…", a bar, the running counts per rule
+- **Passes**, in order, each with its count from the first frame: *Reading the copies* (document ids
+  and EXIF keys of every copy, and its content hash), then per level *Searching* (the same of the
+  library photos and sidecars below the folders the level searches, and the content hash of every one
+  whose size equals a copy's) and *Matching* (the rules above; the pixel hashes where a matched pair
+  needs them), until no selection folder has a copy left or every one reached the user root. The
+  library pass counts the files below the folders its level searches; the status answers the
+  `level` (1 beside the selection folders, 0 once done). A file whose stored values are of its
+  current etag is not read again, so *Scan again* is fast while little changed: the module's `files`
+  table is that cache, kept across scans by file id and etag, and no table is added for it.
+- **One read per file:** a JPEG is read up to its image data, and its EXIF and embedded XMP come
+  from that read; a RAW or sidecar from its first MiB.
+- **Progress** on the page: "Reading the copies 12 of 2,010 photos…", "Searching beside the selection
+  folders 120 of 400 photos…", "Searching 2 folder levels higher 900 of 3,000 photos…", "Matching
+  1,240 of 2,010 photos…", a bar, the running counts per rule
   (*DocumentID*, *Content hash*, *EXIF*, *Left*), *Pause*, *Stop* and *Keep culling* (which leaves
   the page while the job runs). A folder whose copies are all matched appears in the list below
   while the rest runs. The job row reads "Selection folder scan · 1,240 of 2,010 · Running".
@@ -76,8 +95,11 @@ run in chunks by the server:
 - **Chunks.** `POST /apps/honeycomb/api/v1/selection-folders/scans` with `{"folders": [<file id>,
   …]}` (1 to 200 folders) starts a scan and answers its id and the copy count; `POST
   …/scans/{id}/run` works for at most 10 s or 100 files, going on into the next pass when one ends
-  within the chunk, keeps its place on the server and answers the pass, the counts and `done`;
-  `POST …/scans/{id}/stop` stops it, and a scan id that is not the user's last answers `404`;
+  within the chunk, stores the values it read in one transaction, keeps its place (the pass with its
+  level, `library:2`, in the module's existing pass column; a scan stored before the levels, `library`
+  or `match`, resumes at the copies and reads no row twice) on the server and answers the pass, the
+  `level`, the counts and `done`; `POST …/scans/{id}/stop` stops it, and a scan id that is not the
+  user's last answers `404`;
   `GET …/scans/latest` answers the folders and every copy with its facts: the original's file
   ids, the rule that matched, equal content hash, equal pixel hash, the reason when not
   comparable, the etags read, and each copy's sidecars with their etags and paths (`sidecars`, sent
@@ -195,6 +217,8 @@ run in chunks by the server:
 
 - **Given** a copy that cannot be read
 - **Then** it is *No original* with "could not be read", it is logged, and the scan goes on
+- **Given** a library file beside a selection folder that cannot be read
+- **Then** it is no original, it is logged, and the search goes on to the next level
 
 ### SELFOLDERS-002.19 – The scan writes nothing
 
@@ -206,6 +230,52 @@ run in chunks by the server:
 - **Given** `POST …/scans` with no folder, more than 200, a file id that is no folder of the user,
   or `…/run` with a scan id of another user
 - **Then** the answer is `400` (or `404` for the other user's scan) and nothing is stored
+
+### SELFOLDERS-002.21 – Originals beside the selection folder
+
+- **Given** `2019-07 Sardinien/Selektion` whose copies all have their originals in `2019-07
+  Sardinien/Day 1` and `Day 2`, and other trips in the library
+- **When** the scan runs
+- **Then** every copy is matched, and no library file outside `2019-07 Sardinien` is read
+
+### SELFOLDERS-002.22 – One level up only while a copy is left
+
+- **Given** a selection folder in `2019-10 Rom/Auswahl/Selektion` whose original lies in `2019-10
+  Rom/Originals`, another whose second copy's original lies in a sibling trip, and a copy with no
+  original anywhere
+- **Then** the first is matched at level 2, the second at the level of the trips' common folder,
+  the third is *No original* after its folder searched up to the user root, and no library file is
+  read twice
+
+### SELFOLDERS-002.23 – The nearest level wins
+
+- **Given** a copy whose EXIF key equals a picture beside its selection folder and another picture
+  far away in the library
+- **Then** it is matched to the near picture and the far one is not read; two pictures of the same
+  key at the same level make it ambiguous, and its folder goes no higher
+
+### SELFOLDERS-002.24 – The same matches as the whole library
+
+- **Given** a library with originals beside their selection folders, some two levels up and some
+  copies with no original, and no picture whose id or key repeats farther away
+- **Then** every copy has the same rule and original as when matched against the whole library at once
+
+### SELFOLDERS-002.25 – The progress names the level
+
+- **Given** a scan whose folders need two levels
+- **Then** it starts with *Reading the copies* at level 1, then the library pass reads "Searching
+  beside the selection folders" and "Searching 1 folder level higher" with the count of the files
+  below the folders that level searches, and a run stopped at any place goes on to the same matches
+  without reading a file again
+
+### SELFOLDERS-002.26 – One head read, and Scan again reads only what changed
+
+- **Given** a JPEG of several MB
+- **Then** the scan reads it only up to its image data and takes its EXIF and XMP from that read; a
+  RAW is read up to 1 MiB
+- **Given** a finished scan and one library file changed since
+- **When** the user presses *Scan again*
+- **Then** only that file is read again
 
 ## Out of scope
 
@@ -221,3 +291,4 @@ run in chunks by the server:
 | 2026-12-14 | P1 merged: a chunk goes on into the next pass; the reason "the RAW differs"; `stop` and the `404` of another scan id |
 | 2026-12-14 | P3: `GET …/scans/latest` lists each copy's sidecars for the trash step |
 | 2026-12-14 | P4: `GET …/scans/latest` lists each sidecar's `path` and, per folder, the `originals` the latest tag run tagged, which outlive the trashed copies |
+| 2026-12-17 | The owner's task of 2026-12-16: the search goes outward from each selection folder level by level and the nearest level wins (ADR 0113, SELFOLDERS-002.21 to 002.25); the copies are read first; one head read per JPEG (002.26); an unreadable library file (002.18); the status answers `level` |

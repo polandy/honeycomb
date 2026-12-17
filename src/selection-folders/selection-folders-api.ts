@@ -35,6 +35,8 @@ export type ScanPass = typeof PASSES[number]
 export interface ScanStatus {
 	readonly scanId: string
 	readonly pass: ScanPass
+	/** The search level: 1 beside the selection folders, one folder higher per level; 0 once done (SELFOLDERS-002.25). */
+	readonly level: number
 	readonly startedAt: number
 	readonly scannedAt: number | null
 	readonly stopped: boolean
@@ -90,7 +92,7 @@ function isPlace(value: unknown): value is ScanPlace {
  *
  */
 function isStatus(value: unknown): value is ScanStatus {
-	return isRecord(value) && isText(value.scanId) && PASS_VALUES.includes(value.pass) && isInt(value.startedAt)
+	return isRecord(value) && isText(value.scanId) && PASS_VALUES.includes(value.pass) && isInt(value.level) && isInt(value.startedAt)
 		&& isNullable(value.scannedAt, isInt) && isBool(value.stopped) && isBool(value.done) && isInt(value.copies)
 		&& isRecord(value.passes) && isPlace(value.passes.library) && isPlace(value.passes.copies) && isPlace(value.passes.match)
 		&& isRecord(value.counts) && isInt(value.counts.documentId) && isInt(value.counts.contentHash) && isInt(value.counts.exif) && isInt(value.counts.left)

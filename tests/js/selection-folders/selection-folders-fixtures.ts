@@ -13,6 +13,7 @@ export function scanStatus(overrides: Partial<ScanStatus> = {}): ScanStatus {
 		stopped: false,
 		done: true,
 		copies: 3,
+		level: 1,
 		passes: { library: { done: 5, total: 5 }, copies: { done: 3, total: 3 }, match: { done: 3, total: 3 } },
 		counts: { documentId: 1, contentHash: 1, exif: 0, left: 1 },
 		finished: [100],

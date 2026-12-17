@@ -48,11 +48,11 @@ export function scanButtonText(count: number): string {
 	return n('honeycomb', 'Scan {count} folder', 'Scan {count} folders', count, { count: formatNumber(count) })
 }
 
-/** The name of a pass, as the progress line starts. */
-function passText(pass: ScanPass): string {
+/** The name of a pass, as the progress line starts; the library pass names the level it searches (SELFOLDERS-002.25). */
+function passText(pass: ScanPass, level: number): string {
 	switch (pass) {
 		case 'library':
-			return t('honeycomb', 'Reading the library')
+			return level <= 1 ? t('honeycomb', 'Searching beside the selection folders') : n('honeycomb', 'Searching {count} folder level higher', 'Searching {count} folder levels higher', level - 1, { count: formatNumber(level - 1) })
 		case 'copies':
 			return t('honeycomb', 'Reading the copies')
 		default:
@@ -61,8 +61,8 @@ function passText(pass: ScanPass): string {
 }
 
 /** "Matching 1,240 of 2,010 photos…". */
-export function progressText(pass: ScanPass, done: number, total: number): string {
-	return t('honeycomb', '{pass} {done} of {total} photos…', { pass: passText(pass), done: formatNumber(done), total: formatNumber(total) })
+export function progressText(pass: ScanPass, done: number, total: number, level: number): string {
+	return t('honeycomb', '{pass} {done} of {total} photos…', { pass: passText(pass, level), done: formatNumber(done), total: formatNumber(total) })
 }
 
 /** "DocumentID 900 · Content hash 300 · EXIF 40 · Left 0": the running counts per rule. */
@@ -248,6 +248,9 @@ export const notSavedText = () => t('honeycomb', 'Could not save the change. It 
 export const doubtfulText = () => t('honeycomb', 'not a selection?')
 export const noCandidatesText = () => t('honeycomb', 'No selection folders found by name')
 export const tickOneText = () => t('honeycomb', 'Tick at least one folder')
+export const filterFoldersText = () => t('honeycomb', 'Filter by path')
+export const noFolderMatchesText = () => t('honeycomb', 'No folder matches the filter')
+export const clearFilterText = () => t('honeycomb', 'Clear filter')
 export const tryAgainText = () => t('honeycomb', 'Try again')
 export const backText = () => t('honeycomb', 'Back to the cull')
 export const keepCullingText = () => t('honeycomb', 'Keep culling')

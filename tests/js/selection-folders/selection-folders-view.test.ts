@@ -27,7 +27,7 @@ function fakeApi(overrides: Partial<SelectionFoldersApi> = {}) {
 		latest: async () => NO_SCAN,
 		start: async (ids) => {
 			calls.push(`start ${ids.join(',')}`)
-			return scanStatus({ pass: 'library', done: false, scannedAt: null, finished: [] })
+			return scanStatus({ pass: 'copies', done: false, scannedAt: null, finished: [] })
 		},
 		run: async () => scanStatus(),
 		stop: async () => scanStatus({ stopped: true }),
@@ -62,16 +62,16 @@ const rowsOf = (wrapper: Awaited<ReturnType<typeof mountView>>['wrapper']) => wr
 const button = (wrapper: Awaited<ReturnType<typeof mountView>>['wrapper'], label: string) => wrapper.findAll('button').find((found) => found.text() === label)!
 
 describe('the scope screen', () => {
-	// spec: SELFOLDERS-001.2, SELFOLDERS-001.4
-	it('lists the candidates ticked, a best-of name unticked, and names the ticked count', async () => {
+	// spec: SELFOLDERS-001.2, SELFOLDERS-001.4, SELFOLDERS-001.11
+	it('lists the candidates by path, ticked, a best-of name unticked, and names the ticked count', async () => {
 		const { api, calls } = fakeApi()
 		const { wrapper } = await mountView(api)
 
 		expect(wrapper.text()).toContain('Found by name in your library · 3 folders')
-		expect(rowsOf(wrapper)).toEqual([['/Photos/selektion-trip-a-2010', true, '12 photos'], ['/Photos/Auswahl 2011', true, '3 photos'], ['/Photos/best-of-2014', false, '7 photos · not a selection?']])
+		expect(rowsOf(wrapper)).toEqual([['/Photos/Auswahl 2011', true, '3 photos'], ['/Photos/best-of-2014', false, '7 photos · not a selection?'], ['/Photos/selektion-trip-a-2010', true, '12 photos']])
 		expect(button(wrapper, 'Scan 2 folders').attributes('disabled')).toBeUndefined()
 
-		for (const row of wrapper.findAllComponents(NcCheckboxRadioSwitch).slice(0, 2)) {
+		for (const row of wrapper.findAllComponents(NcCheckboxRadioSwitch).filter((each) => each.props('modelValue') === true)) {
 			row.vm.$emit('update:modelValue', false)
 		}
 		await flushPromises()
@@ -88,7 +88,7 @@ describe('the scope screen', () => {
 		wrapper.findComponent(FolderTree).vm.$emit('toggle', '/Trips/favourites')
 		await flushPromises()
 
-		expect(rowsOf(wrapper).at(-1)).toEqual(['/Photos/favourites', true, '5 photos'])
+		expect(rowsOf(wrapper)[2]).toEqual(['/Photos/favourites', true, '5 photos'])
 		expect(button(wrapper, 'Scan 3 folders').exists()).toBe(true)
 		expect(wrapper.findComponent(FolderTree).exists()).toBe(false)
 	})
@@ -134,6 +134,30 @@ describe('the scope screen', () => {
 		await flushPromises()
 		expect(rowsOf(last.wrapper)).toHaveLength(3)
 	})
+
+	// spec: SELFOLDERS-001.10, SELFOLDERS-001.11
+	it('tells same-named folders apart by their parent and filters them by the full path', async () => {
+		const trips = [{ folderId: 400, path: '/2019/2019-10 Rom/Selektion', name: 'Selektion', photos: 4, kind: 'selection' as const }, { folderId: 500, path: '/2019/2019-07 Sardinien/Selektion', name: 'Selektion', photos: 9, kind: 'selection' as const }]
+		const { api, calls } = fakeApi({ candidates: async () => trips })
+		const { wrapper } = await mountView(api)
+		const places = () => wrapper.findAll('.scope-screen__row .folder-place').map((place) => [place.find('.folder-place__parent').text(), place.find('.folder-place__name').text(), place.attributes('data-tip')])
+
+		expect(places()).toEqual([['2019/2019-07 Sardinien', 'Selektion', '2019/2019-07 Sardinien/Selektion'], ['2019/2019-10 Rom', 'Selektion', '2019/2019-10 Rom/Selektion']])
+		await wrapper.find('.scope-screen__filter input').setValue('rom')
+		expect(rowsOf(wrapper).map((row) => row[0])).toEqual(['/2019/2019-10 Rom/Selektion'])
+		expect(wrapper.find('.scope-screen__no-match').exists()).toBe(false)
+
+		await wrapper.find('.scope-screen__filter input').setValue('venedig')
+		expect(rowsOf(wrapper)).toEqual([])
+		expect(wrapper.find('.scope-screen__no-match').text()).toContain('No folder matches the filter')
+		await button(wrapper, 'Clear filter').trigger('click')
+		expect(rowsOf(wrapper)).toHaveLength(2)
+
+		await wrapper.find('.scope-screen__filter input').setValue('rom')
+		await button(wrapper, 'Scan 2 folders').trigger('click')
+		await flushPromises()
+		expect(calls).toEqual(['start 500,400'])
+	})
 })
 
 describe('the scan on the page', () => {
@@ -145,8 +169,8 @@ describe('the scan on the page', () => {
 
 		await button(wrapper, 'Scan 2 folders').trigger('click')
 		await flushPromises()
-		expect(calls).toEqual(['start 100,200'])
-		expect(wrapper.findComponent(RunProgress).props()).toMatchObject({ done: 5, total: 5, text: 'Reading the library 5 of 5 photos…' })
+		expect(calls).toEqual(['start 200,100'])
+		expect(wrapper.findComponent(RunProgress).props()).toMatchObject({ done: 3, total: 3, text: 'Reading the copies 3 of 3 photos…' })
 		expect(wrapper.text()).toContain('DocumentID 1 · Content hash 1 · EXIF 0 · Left 1')
 		expect(button(wrapper, 'Keep culling').exists()).toBe(true)
 

@@ -64,7 +64,7 @@ describe('movePlan', () => {
 	it('offers the tagged selection-only photos of a resolved folder with all their files and their target paths', () => {
 		const plan = movePlan(folders(), run([5, 6]), new Set([200]))
 
-		expect(plan.lines).toEqual([{ folderId: 200, name: 'Auswahl 2011', count: 2, target: '/Trips/2009 Asia' }])
+		expect(plan.lines).toEqual([{ folderId: 200, path: SEL, count: 2, target: '/Trips/2009 Asia' }])
 		expect(plan.photos).toEqual([
 			{
 				folderId: 200,
@@ -116,7 +116,7 @@ describe('movePlan', () => {
 		const waiting = movePlan(none, run([5, 6]), new Set([200]))
 		const chosen = movePlan(none, run([5, 6]), new Set([200]), new Map([[200, '/Trips/Chosen']]))
 
-		expect(waiting.lines).toEqual([{ folderId: 200, name: 'Auswahl 2011', count: 2, target: null }])
+		expect(waiting.lines).toEqual([{ folderId: 200, path: SEL, count: 2, target: null }])
 		expect(waiting.photos).toEqual([])
 		expect(waiting.waiting).toBe(2)
 		expect(chosen.lines[0]?.target).toBe('/Trips/Chosen')

@@ -10,6 +10,7 @@ import { ref } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import ConfirmDialog from '../../components/ConfirmDialog.vue'
 import FolderTree from '../../components/FolderTree.vue'
+import FolderPlace from './FolderPlace.vue'
 import { chooseAFolderText, chooseAnotherFolderText, moveConfirmButton, moveConfirmTitle, moveLineText } from '../selection-folders-move-text.ts'
 
 const props = defineProps<{
@@ -46,7 +47,7 @@ function choose(path: string) {
 		@confirm="emit('confirm')">
 		<ul class="trip-move-confirm__lines">
 			<li v-for="line in props.plan.lines" :key="line.folderId" data-move-line>
-				<span class="trip-move-confirm__name">{{ line.name }}</span>
+				<FolderPlace class="trip-move-confirm__name" :path="line.path" />
 				<span class="trip-move-confirm__target">{{ line.target === null ? chooseAFolderText() : moveLineText(line.count, line.target) }}</span>
 				<NcButton variant="tertiary" @click="choosing = choosing === line.folderId ? null : line.folderId">
 					{{ chooseAnotherFolderText() }}

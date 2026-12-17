@@ -163,3 +163,4 @@
 8 90.0 tests/e2e/copy.spec.ts
 6 120.0 tests/e2e/copy-layout.spec.ts
 5 15.0 tests/e2e/delete-rejected-library.spec.ts
+5 20.0 tests/e2e/selection-folders-places.spec.ts

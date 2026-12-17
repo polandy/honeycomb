@@ -10,7 +10,7 @@ namespace OCA\Honeycomb\SelectionFolders;
 /**
  * The answers of the scan endpoints: a scan's status, and the last scan with the facts of every copy (SELFOLDERS-002 *Chunks*).
  * @psalm-type Place = array{done: int, total: int}
- * @psalm-type Status = array{scanId: string, pass: string, startedAt: int, scannedAt: ?int, stopped: bool, done: bool, copies: int, passes: array{library: Place, copies: Place, match: Place}, counts: array{documentId: int, contentHash: int, exif: int, left: int}, finished: list<int>}
+ * @psalm-type Status = array{scanId: string, pass: string, level: int, startedAt: int, scannedAt: ?int, stopped: bool, done: bool, copies: int, passes: array{library: Place, copies: Place, match: Place}, counts: array{documentId: int, contentHash: int, exif: int, left: int}, finished: list<int>}
  * @psalm-type Member = array{fileId: int, path: string, contentHash: ?string, raw: bool, etag: string}
  * @psalm-type Copy = array{fileId: int, folderId: int, members: list<Member>, sidecars: list<array{fileId: int, etag: string, path: string}>, unreadable: bool, rule: ?string, originals: list<array{members: list<Member>}>, pixels: ?string, excluded: bool, notACopy: bool}
  * @psalm-type Folder = array{folderId: int, path: string, name: string, included: bool, trip: ?string, scanned: bool, originals: list<string>}
@@ -123,21 +123,23 @@ final readonly class ScanReport {
 			throw new ScanNotFoundException("no scan $scanId");
 		}
 		$copies = ScanService::pictures(array_values(array_filter($files, static fn (FileRow $row): bool => $row->kind === FileRow::COPY)));
+		$at = ScanPass::parse($scan->pass);
 		$counts = ['documentId' => 0, 'contentHash' => 0, 'exif' => 0, 'left' => 0];
 		foreach ($pairs as $pair) {
 			$counts[$pair->rule === null ? 'left' : self::COUNT_NAMES[$pair->rule->value]]++;
 		}
 		return [
 			'scanId' => $scanId,
-			'pass' => $scan->pass,
+			'pass' => $at->pass,
+			'level' => $at->level,
 			'startedAt' => $scan->startedAt,
 			'scannedAt' => $scan->scannedAt,
 			'stopped' => $scan->stopped,
-			'done' => $scan->stopped || $scan->pass === FolderRow::DONE,
+			'done' => $scan->stopped || $at->pass === FolderRow::DONE,
 			'copies' => count($copies),
 			'passes' => [
-				ScanService::LIBRARY => self::place($files, FileRow::LIBRARY),
-				ScanService::COPIES => self::place($files, FileRow::COPY),
+				ScanService::LIBRARY => self::place(self::searchedRows($at, $folders, $files, $copies, $pairs)),
+				ScanService::COPIES => self::place(array_values(array_filter($files, static fn (FileRow $row): bool => $row->kind === FileRow::COPY))),
 				ScanService::MATCH => ['done' => count($pairs), 'total' => count($copies)],
 			],
 			'counts' => $counts,
@@ -146,12 +148,39 @@ final readonly class ScanReport {
 	}
 
 	/**
-	 * @param list<FileRow> $files
+	 * How many of the rows are read.
+	 * @param list<FileRow> $rows
 	 * @return array{done: int, total: int}
 	 */
-	private static function place(array $files, string $kind): array {
-		$rows = array_filter($files, static fn (FileRow $row): bool => $row->kind === $kind);
+	private static function place(array $rows): array {
 		return ['done' => count(array_filter($rows, static fn (FileRow $row): bool => $row->isRead())), 'total' => count($rows)];
+	}
+
+	/**
+	 * The library rows the current level searches; once the scan is done, those it read.
+	 * @param list<FolderRow> $folders
+	 * @param list<FileRow> $files
+	 * @param array<int, list<FileRow>> $copies
+	 * @param array<int, PairRow> $pairs
+	 * @return list<FileRow>
+	 */
+	private static function searchedRows(ScanPass $at, array $folders, array $files, array $copies, array $pairs): array {
+		if ($at->pass === FolderRow::DONE) {
+			return array_values(array_filter($files, static fn (FileRow $row): bool => $row->kind === FileRow::LIBRARY && $row->isRead()));
+		}
+		return SearchLevels::below($files, array_values(SearchLevels::searched(self::paths($folders), SearchLevels::pending($copies, $pairs), $at->level)));
+	}
+
+	/**
+	 * @param list<FolderRow> $folders
+	 * @return array<int, string> path by folder id
+	 */
+	private static function paths(array $folders): array {
+		$paths = [];
+		foreach ($folders as $folder) {
+			$paths[$folder->folderId] = $folder->path;
+		}
+		return $paths;
 	}
 
 	/**

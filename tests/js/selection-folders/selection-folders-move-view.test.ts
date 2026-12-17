@@ -163,7 +163,7 @@ describe('the move', () => {
 		expect(fixture.moved).toEqual([[[{ fileId: 5, etag: 'n5', path: '/Trips/2009 Asia/IMG_9.jpg' }]]])
 	})
 
-	// spec: SELFOLDERS-006.3, SELFOLDERS-006.4
+	// spec: SELFOLDERS-006.3, SELFOLDERS-006.4, SELFOLDERS-001.10
 	it('lists each folder with its count and trip folder, moves nothing on Cancel and the photos with Move', async () => {
 		const fixture = setup()
 		const { wrapper } = await mountView(fixture)
@@ -171,7 +171,7 @@ describe('the move', () => {
 		const dialog = document.body
 
 		expect(dialog.querySelector('[role="dialog"]')?.textContent).toContain('Move 1 photo into their trip folders?')
-		expect(dialog.querySelector('[data-move-line]')?.textContent).toContain('Auswahl 2011')
+		expect(dialog.querySelector('[data-move-line]')?.textContent).toContain('Photos / Auswahl 2011')
 		expect(dialog.querySelector('[data-move-line]')?.textContent).toContain('1 into Trips/2009 Asia')
 		expect(buttonIn(dialog, 'Choose another folder…')).toBeDefined()
 		await buttonIn(dialog, 'Cancel')!.click()
@@ -276,7 +276,7 @@ describe('Remove empty folder', () => {
 		const { wrapper } = await mountView(fixture)
 		await buttonIn(wrapper.element, 'Remove empty folder…')!.click()
 
-		expect(document.body.querySelector('[role="dialog"]')?.textContent).toContain('Move the empty folder Auswahl 2011 to trash?')
+		expect(document.body.querySelector('[role="dialog"]')?.textContent).toContain('Move the empty folder Photos/Auswahl 2011 to trash?')
 		await buttonIn(document.body, 'Cancel')!.click()
 		expect(fixture.trashed).toEqual([])
 

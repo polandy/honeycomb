@@ -4,7 +4,8 @@
 - Area: selection-folders
 - Origin: owner approval of the selection-folders mockup 2026-12-14 (variant A, the folder list,
   and every recommendation of its *Owner decisions*; `docs/dev/mockup/selection-folders/index.html`);
-  temporary feature (owner 2026-12-14); ADR 0104, 0105, 0106, 0107
+  temporary feature (owner 2026-12-14); ADR 0104, 0105, 0106, 0107; the owner's task of 2026-12-16
+  (same-named selection folders could not be told apart)
 - Depends on: APP-001, APP-003, APP-005, FOLDERS-004, LISTING-003
 
 ## Purpose
@@ -73,6 +74,20 @@ for *Remove these tags*, bottom sheets and steps in the footer on a phone.
   with "not a selection?" and unticked. *Add a folder…* opens the folder tree (LISTING-003) below
   the list and adds any folder of the user's files, ticked; `GET …/selection-folders/candidates`
   answers the candidates and `GET …/selection-folders/folder?path=` the added folder.
+- **Where a folder lies.** Wherever a selection folder is shown to choose it or as a row or header
+  (the candidate list, the folder list of the preview, the folder's detail, the move confirm), it
+  reads as its parent path from the user root, a slash, and its name: "2019/2019-07 Sardinien /
+  Selektion", the parent in the muted text colour. A parent path too long for the row is shortened in
+  the middle: its start ends in "…", its last 14 characters (or the longer half) always show, and the
+  name is never cut while the row has room for it. The full path shows as the tooltip on hover and
+  on a long-press. The empty-folder confirm names the folder by its full path ("Move the empty
+  folder 2019/2019-07 Sardinien/Selektion to trash?").
+- **Order and filter.** The candidate list and the folder list are ordered by the full path, folder
+  by folder from the top, letters alphabetically whatever their case, numbers by their value, so
+  same-named folders group under their trips; a folder added through *Add a folder…* takes its place
+  in that order. Above the candidate list, *Filter by path* keeps the rows whose full path holds every
+  word typed, ignoring case; the ticks of hidden rows stay and the scan button counts and scans
+  them. No row left reads "No folder matches the filter" with *Clear filter*.
 - **Scan button.** *Scan 23 folders* (the ticked count, plural forms) starts the scan
   (SELFOLDERS-002); with nothing ticked it is disabled with the reason "Tick at least one folder".
 - **States of the page** (design concept §4.7): loading shows the skeleton of the list; no
@@ -154,6 +169,22 @@ for *Remove these tags*, bottom sheets and steps in the footer on a phone.
 - **Then** the folder list stands left at 38 % with the pairs right in three columns, the rows are
   at least 44 px tall, nothing scrolls sideways, and step 1 and step 2 end as on a desktop
 
+### SELFOLDERS-001.10 – Same-named folders are told apart
+
+- **Given** two selection folders both named `Selektion`, in `2019/2019-07 Sardinien` and in
+  `2019/2019-10 Rom`
+- **When** the scope screen and, after the scan, the folder list show them
+- **Then** each row reads its parent path, a slash and the name, the full path is its tooltip, a long
+  parent path is shortened in the middle, and nothing scrolls sideways at 390, 820 and 1440 px wide
+
+### SELFOLDERS-001.11 – Order and filter by the full path
+
+- **Given** candidates `2019/2019-10 Rom/Selektion`, `2019/2019-07 Sardinien/Selektion`, `trip 10`
+  and `trip 2`
+- **Then** they are listed `2019-07 Sardinien` before `2019-10 Rom` and `trip 2` before `trip 10`;
+  typing `rom` keeps only the Rom folder, a word no path holds shows "No folder matches the filter"
+  with *Clear filter*, and *Scan* still scans the ticked folders the filter hides
+
 ## Build plan
 
 One pull request per phase, in this order; each phase merges green on its own and leaves the app
@@ -209,3 +240,4 @@ request. The spec then moves to status `removed` with a *History* line; criteria
 | 2026-12-14 | P3: SELFOLDERS-001.7 for step 2 (the trash endpoint and the footer); the fifth service alias `OriginalReader` |
 | 2026-12-14 | P4: SELFOLDERS-001.7 for *Remove empty folder…* and the move; the sixth service alias `FolderTrasher`; the move calls `movePictures` of `src/api/files.ts` as it is, which is no touch point |
 | 2026-12-16 | SELFOLDERS-001.7 is no gap: P3 and P4 proved it. SELFOLDERS-001.9 added: the owner's task of 2026-12-15 asks the tool proven on desktop, phone and iPad, so the full stepper runs on an iPad in landscape too |
+| 2026-12-17 | The owner's task of 2026-12-16: every selection folder shows where it lies (SELFOLDERS-001.10), the lists are ordered by the full path and the scope screen filters by it (SELFOLDERS-001.11) |

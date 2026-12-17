@@ -11,7 +11,7 @@ use OCA\Honeycomb\Domain\Store\UserRowStore;
 
 /** The module's own tables: folders, files and pairs per user (ADR 0104). */
 interface ScanStore extends UserRowStore {
-	/** @return list<FolderRow> the folders of the user's last scan, in path order */
+	/** @return list<FolderRow> the folders of the user's last scan, in the order of their full path (FolderPathOrder) */
 	public function folders(string $userId): array;
 
 	/**

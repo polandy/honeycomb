@@ -11,15 +11,12 @@ use OCA\Honeycomb\Domain\Store\ContentHashStore;
 use OCA\Honeycomb\Service\Files\UserFolderResolver;
 use OCA\Honeycomb\Service\Files\UserPhotos;
 use OCA\Honeycomb\Service\Hash\HashSource;
-use OCA\Honeycomb\Service\Xmp\JpegXmp;
 use OCP\Files\File;
 use OCP\IUser;
 use Psr\Log\LoggerInterface;
 
-/** Reads a file through `OCP\Files`: the head for the keys, the shared content hash, the whole photo for the pixel hash (ADR 0104 to 0106). */
+/** Reads a file through `OCP\Files`: the head for the keys in one read, the shared content hash, the whole photo for the pixel hash (ADR 0104 to 0106). */
 final readonly class NodePhotoReader implements PhotoReader {
-	/** The head read for EXIF and XMP; Lightroom and cameras write both near the start. */
-	private const int HEAD_BYTES = 1_048_576;
 	/** The largest photo loaded for its pixels; GD refuses more than 60 megapixels anyway. */
 	private const int MAX_DECODE_BYTES = 268_435_456;
 
@@ -30,7 +27,7 @@ final readonly class NodePhotoReader implements PhotoReader {
 		private HashSource $hashes,
 		private ContentHashStore $contentHashes,
 		private LoggerInterface $logger,
-		private JpegXmp $jpegXmp,
+		private PhotoHead $head = new PhotoHead(),
 		private ExifReader $exif = new ExifReader(),
 		private PixelHash $pixels = new PixelHash(),
 	) {
@@ -45,7 +42,7 @@ final readonly class NodePhotoReader implements PhotoReader {
 				return $row->withRead(DocumentIds::fromPacket($head), null, null);
 			}
 			$facts = $this->exif->read($head);
-			$packet = $facts->xmp ?? $this->embeddedXmp($file);
+			$packet = $facts->xmp;
 			$ids = $packet === null ? new DocumentIds() : DocumentIds::fromPacket($packet);
 			return $row->withRead($ids, $facts->key, $hash ? $this->contentHash($user, $row) : null);
 		} catch (\Throwable $failure) {
@@ -74,25 +71,17 @@ final readonly class NodePhotoReader implements PhotoReader {
 		return $file;
 	}
 
+	/** The head of the file in one read (ADR 0113). */
 	private function head(File $file): string {
 		$stream = $file->fopen('rb');
 		if ($stream === false) {
 			throw new \RuntimeException('file ' . $file->getId() . ' does not open');
 		}
-		$head = (string)stream_get_contents($stream, self::HEAD_BYTES);
-		fclose($stream);
-		return $head;
-	}
-
-	/** The standard XMP packet a JPEG embeds, through the shared XMP reader. */
-	private function embeddedXmp(File $file): ?string {
-		$stream = $file->fopen('rb');
-		if ($stream === false) {
-			throw new \RuntimeException('file ' . $file->getId() . ' does not open');
+		try {
+			return $this->head->read($stream);
+		} finally {
+			fclose($stream);
 		}
-		$packet = $this->jpegXmp->packet($stream);
-		fclose($stream);
-		return $packet;
 	}
 
 	/** The shared store's hash of the current etag, else a new one stored there (ADR 0097). */

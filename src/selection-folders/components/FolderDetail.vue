@@ -11,6 +11,7 @@ import NcEmptyContent from '@nextcloud/vue/components/NcEmptyContent'
 import NcTextField from '@nextcloud/vue/components/NcTextField'
 import AppIcon from '../../components/AppIcon.vue'
 import ClassBar from './ClassBar.vue'
+import FolderPlace from './FolderPlace.vue'
 import PairCard from './PairCard.vue'
 import { COPY_CLASSES } from '../copy-class.ts'
 import { chipVerdicts } from '../preview-model.ts'
@@ -80,6 +81,7 @@ function save() {
 		<h3 class="folder-detail__title">
 			{{ props.preview.trip }}
 		</h3>
+		<FolderPlace class="folder-detail__place" :path="props.preview.folder.path" />
 		<ClassBar :counts="props.preview.counts" />
 		<form v-if="editing" class="folder-detail__edit" @submit.prevent="save">
 			<NcTextField

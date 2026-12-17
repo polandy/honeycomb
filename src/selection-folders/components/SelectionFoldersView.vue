@@ -87,7 +87,7 @@ const progressLine = computed(() => {
 	if (scan.status.value === 'pausing' || scan.status.value === 'paused') {
 		return jobStatusText(scan.status.value)
 	}
-	return at === null ? '' : progressText(at.pass, at.done, at.total)
+	return at === null ? '' : progressText(at.pass, at.done, at.total, at.level)
 })
 const scannedLine = computed(() => {
 	const latest = scan.latest.value
@@ -353,7 +353,7 @@ function folderChange(folderId: number, changes: { included?: boolean, trip?: st
 			@target="chooseTarget" />
 		<EmptyFolderConfirm
 			v-if="removingFolder !== null"
-			:name="removingFolder.folder.name"
+			:path="removingFolder.folder.path"
 			@cancel="removing = null"
 			@confirm="confirmRemove" />
 		<TrashConfirm

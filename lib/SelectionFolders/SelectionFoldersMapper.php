@@ -44,7 +44,7 @@ final class SelectionFoldersMapper implements ScanStore {
 		foreach ($this->userRows(self::FOLDERS, $userId) as $row) {
 			$folders[] = new FolderRow((int)$row['folder_id'], (string)$row['path'], (bool)($row['included'] ?? true), self::text($row['trip']), (string)$row['scan_id'], (string)$row['scan_pass'], (int)$row['started_at'], self::integer($row['scanned_at']), (bool)$row['stopped']);
 		}
-		usort($folders, static fn (FolderRow $a, FolderRow $b): int => strcmp($a->path, $b->path));
+		usort($folders, static fn (FolderRow $a, FolderRow $b): int => FolderPathOrder::compare($a->path, $b->path));
 		return $folders;
 	}
 
@@ -58,7 +58,7 @@ final class SelectionFoldersMapper implements ScanStore {
 			}
 			$this->deleteWhere(self::FOLDERS, $userId, 'folder_id', array_values(array_diff(array_keys($kept), array_keys($folders))));
 			foreach ($folders as $folderId => $path) {
-				$values = ['path' => $path, 'scan_id' => $scanId, 'scan_pass' => ScanService::LIBRARY, 'started_at' => $now, 'scanned_at' => null, 'stopped' => false];
+				$values = ['path' => $path, 'scan_id' => $scanId, 'scan_pass' => ScanService::COPIES, 'started_at' => $now, 'scanned_at' => null, 'stopped' => false];
 				if (isset($kept[$folderId])) {
 					$this->update(self::FOLDERS, $userId, 'folder_id', $folderId, $values);
 				} else {
@@ -127,8 +127,15 @@ final class SelectionFoldersMapper implements ScanStore {
 
 	#[\Override]
 	public function saveFiles(string $userId, array $rows): void {
-		foreach ($rows as $row) {
-			$this->update(self::FILES, $userId, 'file_id', $row->fileId, self::fileValues($row));
+		$this->db->beginTransaction();
+		try {
+			foreach ($rows as $row) {
+				$this->update(self::FILES, $userId, 'file_id', $row->fileId, self::fileValues($row));
+			}
+			$this->db->commit();
+		} catch (\Throwable $failure) {
+			$this->db->rollBack();
+			throw $failure;
 		}
 	}
 
