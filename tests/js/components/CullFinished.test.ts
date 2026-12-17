@@ -111,4 +111,111 @@ describe('CullFinished', () => {
 		expect(buttons.find((each) => each.textContent?.trim() === 'Mark folder done')?.className).toContain('button-vue--primary')
 		markable.unmount()
 	})
+	describe('RAW section', () => {
+		const RAWS = { removable: [], photos: 2, files: 3, bytes: 3 * 1024 * 1024, kept: 1, rawOnly: 1, rejected: 2 }
+		const buttons = () => [...document.body.querySelectorAll('button')]
+		const primary = () => buttons().find((each) => each.className.includes('button-vue--primary'))
+		const radios = () => [...document.body.querySelectorAll<HTMLInputElement>('input[type="radio"]')]
+		const radio = (label: string) => radios().find((each) => each.closest('.checkbox-radio-switch')?.textContent?.trim() === label)
+
+		// spec: FOLDERS-008.26
+		it('counts the RAWs the run takes, what stays and the rejected photos still present', () => {
+			const wrapper = mount(CullFinished, { props: { numbers: NUMBERS, markable: true, raws: RAWS, rejects: 2 }, attachTo: document.body })
+
+			const text = document.body.textContent ?? ''
+			expect(text).toContain('2 RAWs · 3 MB')
+			expect(text).toContain('1 Keep RAW and 1 RAW only stay')
+			expect(text).toContain('2 rejected photos still present')
+			expect(buttons().map((each) => each.textContent?.trim())).toContain('Delete rejected…')
+			wrapper.unmount()
+		})
+
+		// spec: FOLDERS-008.26
+		it('offers three radios, none chosen, in the order Remove, Keep all, Decide later', () => {
+			const wrapper = mount(CullFinished, { props: { numbers: NUMBERS, markable: true, raws: RAWS }, attachTo: document.body })
+
+			expect(radios().map((each) => each.closest('.checkbox-radio-switch')?.textContent?.trim())).toEqual(['Remove RAWs', 'Keep all RAWs', 'Decide later'])
+			expect(radios().every((each) => !each.checked)).toBe(true)
+			wrapper.unmount()
+		})
+
+		// spec: FOLDERS-008.27
+		it('holds the primary button until a choice is made and sends nothing without one', async () => {
+			const wrapper = mount(CullFinished, { props: { numbers: NUMBERS, markable: true, raws: RAWS }, attachTo: document.body })
+
+			expect(primary()?.textContent?.trim()).toBe('Mark folder done')
+			expect(primary()?.hasAttribute('disabled')).toBe(true)
+			primary()!.click()
+			await wrapper.vm.$nextTick()
+
+			expect(wrapper.emitted('markDone')).toBeUndefined()
+			expect(wrapper.emitted('close')).toBeUndefined()
+			wrapper.unmount()
+		})
+
+		// spec: FOLDERS-008.27
+		it.each([
+			['Remove RAWs', 'Mark done and remove RAWs', 'remove'],
+			['Keep all RAWs', 'Mark done and keep RAWs', 'keep'],
+			['Decide later', 'Mark folder done', 'later'],
+		])('labels the primary button after the choice %s and sends it', async (choice, label, sent) => {
+			const wrapper = mount(CullFinished, { props: { numbers: NUMBERS, markable: true, raws: RAWS }, attachTo: document.body })
+
+			radio(choice)!.click()
+			await wrapper.vm.$nextTick()
+
+			expect(primary()?.textContent?.trim()).toBe(label)
+			expect(primary()?.hasAttribute('disabled')).toBe(false)
+			primary()!.click()
+			await wrapper.vm.$nextTick()
+			expect(wrapper.emitted('markDone')).toEqual([[sent]])
+			expect(wrapper.emitted('close')).toHaveLength(1)
+			wrapper.unmount()
+		})
+
+		// spec: FOLDERS-008.31
+		it('shows no section for a folder without a removable RAW, and marks without a choice', async () => {
+			const wrapper = mount(CullFinished, { props: { numbers: NUMBERS, markable: true, raws: { ...RAWS, photos: 0, files: 0, bytes: 0 } }, attachTo: document.body })
+
+			expect(radios()).toHaveLength(0)
+			expect(document.body.textContent).not.toContain('RAWs ·')
+			primary()!.click()
+			await wrapper.vm.$nextTick()
+			expect(wrapper.emitted('markDone')).toEqual([[null]])
+			wrapper.unmount()
+		})
+
+		// spec: FOLDERS-008.31
+		it('shows no section while Mark folder done is not offered', () => {
+			const wrapper = mount(CullFinished, { props: { numbers: NUMBERS, raws: RAWS }, attachTo: document.body })
+
+			expect(radios()).toHaveLength(0)
+			wrapper.unmount()
+		})
+
+		// spec: FOLDERS-008.32
+		it('shows one lock line and no choice with protected originals', async () => {
+			const wrapper = mount(CullFinished, { props: { numbers: NUMBERS, markable: true, raws: RAWS, originalsProtected: true }, attachTo: document.body })
+
+			expect(document.body.textContent).toContain('Originals are protected: RAWs stay.')
+			expect(radios()).toHaveLength(0)
+			expect(primary()?.hasAttribute('disabled')).toBe(false)
+			primary()!.click()
+			await wrapper.vm.$nextTick()
+			expect(wrapper.emitted('markDone')).toEqual([[null]])
+			wrapper.unmount()
+		})
+
+		// spec: FOLDERS-008.33
+		it('opens the review of the RAWs and keeps the card for the way back', async () => {
+			const wrapper = mount(CullFinished, { props: { numbers: NUMBERS, markable: true, raws: RAWS }, attachTo: document.body })
+
+			buttons().find((each) => each.textContent?.trim() === 'Review photos…')!.click()
+			await wrapper.vm.$nextTick()
+
+			expect(wrapper.emitted('reviewRaws')).toHaveLength(1)
+			expect(wrapper.emitted('markDone')).toBeUndefined()
+			wrapper.unmount()
+		})
+	})
 })
