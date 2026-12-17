@@ -197,7 +197,7 @@ function change(event: 'markDone' | 'reopen', row: FolderRow) {
 /** Shows the level at the path, or the *Library* for null, on *All*; it opens at its top, a level above at the scroll it was left at (FOLDERS-009.22, .32). */
 function open(path: string | null) {
 	filter.value = 'all'
-	void openLevel(path, () => void (chosen.value = path))
+	return openLevel(path, () => void (chosen.value = path))
 }
 
 /** Culls the shown level with the switch's scope (FOLDERS-009.27). */

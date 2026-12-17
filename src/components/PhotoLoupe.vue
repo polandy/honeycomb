@@ -103,11 +103,7 @@ const decisions = useLoupeDecisions({
 	swipeDecides: () => props.preset.swipeDecides,
 	toast: (toast) => emit('toast', toast),
 	allDecided: () => emit('allDecided'),
-	atEnd: (): void => {
-		if (controls.value.rejectFirst) {
-			forward()
-		}
-	},
+	atEnd: () => void (barMode() && forward()),
 })
 
 const picture = computed(() => props.pictures[props.index]!)
@@ -158,6 +154,10 @@ const controls = computed((): LoupeBarControls => loupeBarControls({
 	painted: painted.value,
 }))
 watch(() => controls.value.rejectFirst, (shown) => emit('barShown', shown), { immediate: true })
+/** Whether the loupe has the reject-first layout, bar or edges, shown or hidden. */
+function barMode(): boolean {
+	return controls.value.rejectFirst
+}
 /** Whether the bar shows: not hidden by *Flag buttons* or the chrome-free mode. */
 const barShown = computed(() => controls.value.bar && props.settings.flagButtonsShown && !chromeFree.value)
 /** Whether the edge stacks show, hidden as the bar is. */
