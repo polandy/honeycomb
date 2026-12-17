@@ -237,7 +237,8 @@ Delete from the loupe: DELETE-002.
 
 - **Given** IMG_0001 was rejected and the loupe went on to IMG_0002
 - **When** the user presses *Undo*
-- **Then** IMG_0001 is unflagged and shown again, and `Ctrl+Z` in the loupe does the same (KEYS-001.10); a further press
+- **Then** IMG_0001 is unflagged and shown again, and `Ctrl+Z` in the loupe does the same
+  (KEYS-001.10); a further press
   takes back the step before; with no step to take back *Undo* is disabled and keeps its place
 
 ### LOUPE-002.26 – The status line replaces the toast for a flag
