@@ -56,3 +56,8 @@ OCS provisioning API as the admin and puts a folder with photos into that user's
 - The preferred folders list (SETTINGS-001.42) is a new *Duplicates* section of the Settings dialog,
   beside the library roots; neither the first-use screen nor the Folders screen reads it, so this journey
   stays true.
+- *RAWs to decide* (FOLDERS-007.34, DELETE-006) adds a fourth filter chip, a row badge and
+  *RAWs…* on the Folders screen only while a done folder still holds a removable RAW; the
+  first-use screen and the new root's Folders screen have no done folder, so this journey stays
+  true. The rows now carry `rawRemovable`, `rawRemovableBytes` and `done.rawsKeptAt`, which the
+  journey does not read.
