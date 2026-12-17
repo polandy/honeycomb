@@ -342,6 +342,17 @@ describe('SimilarityView', () => {
 	})
 
 	// spec: SETTINGS-001.37
+	it.each([['/Photos'], ['/Photos/Library']])('shows no Loading line once the folders of the root %s are listed', async (root) => {
+		const folder = (path: string) => ({ name: path.split('/').pop()!, path, hasSubfolders: path !== root, pictures: null, picturesBelow: null, picturesBelowApproximate: false, orphanedSidecars: null, orphanedSidecarsBelow: null })
+		const children: Record<string, string[]> = { '/': ['/Photos'], '/Photos': ['/Photos/Library'], '/Photos/Library': ['/Photos/Library/2025'] }
+		const wrapper = mountPage(undefined, [root], undefined, {}, () => 0, async (path: string) => (children[path] ?? []).map(folder))
+		await flushPromises()
+
+		expect(wrapper.text()).not.toContain('Loading…')
+		expect(wrapper.find('[role="tree"]').attributes('aria-busy')).toBeUndefined()
+	})
+
+	// spec: SETTINGS-001.37
 	it('chooses the one library root at once, so Start works, and names it', async () => {
 		const wrapper = mountPage(undefined, ['/Photos'])
 		await flushPromises()
