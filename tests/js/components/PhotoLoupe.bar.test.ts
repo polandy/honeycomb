@@ -153,6 +153,16 @@ describe('PhotoLoupe: the bar Undo, Reject, Next', () => {
 		expect(wrapper.emitted('undo')).toHaveLength(1)
 	})
 
+	// spec: LOUPE-002.25
+	it('takes the key Ctrl+Z through the same undo as the button, and leaves it to the app with no history', async () => {
+		const { wrapper } = await mountBar(4, { undoable: true })
+		wrapper.vm.hotkeys.undo!()
+		expect(wrapper.emitted('undo')).toHaveLength(1)
+
+		const { wrapper: plain } = await mountBar(4, { undoable: null })
+		expect(plain.vm.hotkeys).not.toHaveProperty('undo')
+	})
+
 	// spec: LOUPE-002.26
 	it('shows the status it is given in a polite live region of the status line', async () => {
 		const { wrapper } = await mountBar(4, { status: { text: 'Rejected IMG_5', failed: false } })
