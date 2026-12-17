@@ -8,7 +8,8 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 - Status: accepted
 - Date: 2026-12-14
 - Amended by: [0113](0113-selection-folders-search-outward-by-level.md) (the rules search outward
-  from each selection folder, the nearest level wins)
+  from each selection folder, the nearest level wins), [0117](0117-selection-folders-match-without-the-document-id.md)
+  (DocumentID in tiers, the EXIF key of capture time and camera, a visual tie-break)
 - Extends: [0097](0097-duplicates-content-hashes-and-server-visual-hash.md) (the content hash),
   [0104](0104-selection-folders-as-a-removable-module.md) (the module and its tables)
 

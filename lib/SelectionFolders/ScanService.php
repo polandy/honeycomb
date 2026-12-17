@@ -9,6 +9,7 @@ namespace OCA\Honeycomb\SelectionFolders;
 
 use OCA\Honeycomb\Domain\InvalidRequestException;
 use OCA\Honeycomb\Domain\Reason;
+use OCA\Honeycomb\Domain\Store\VisualHashStore;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\IUser;
 use OCP\Security\ISecureRandom;
@@ -38,6 +39,7 @@ final readonly class ScanService {
 		private PhotoReader $reader,
 		private ITimeFactory $time,
 		private ISecureRandom $random,
+		private VisualHashStore $visualHashes,
 		private int $chunk = self::CHUNK,
 	) {
 	}
@@ -69,7 +71,7 @@ final readonly class ScanService {
 		$userId = $user->getUID();
 		$scan = $this->scan($userId, $scanId);
 		if (!$scan->stopped && $scan->pass !== FolderRow::DONE) {
-			(new ScanChunk($this->store, $this->reader, $user, $scanId, $this->chunk, $this->time, self::BUDGET_SECONDS))->work($scan->pass);
+			(new ScanChunk($this->store, $this->reader, new StoredVisualHashes($this->visualHashes), $user, $scanId, $this->chunk, $this->time, self::BUDGET_SECONDS))->work($scan->pass);
 		}
 		return $this->report()->status($userId, $scanId);
 	}

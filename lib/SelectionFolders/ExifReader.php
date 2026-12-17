@@ -9,7 +9,7 @@ namespace OCA\Honeycomb\SelectionFolders;
 
 use OCA\Honeycomb\Service\Xmp\JpegXmp;
 
-/** Reads the EXIF match key from a JPEG's Exif segment or a TIFF-based RAW, and the XMP packet a DNG or a JPEG embeds (ADR 0105, 0113). */
+/** Reads the EXIF match key from a JPEG's Exif segment or a TIFF-based RAW, and the XMP packet a DNG or a JPEG embeds (ADR 0105, 0113, 0117). */
 final readonly class ExifReader {
 	private const string JPEG_START = "\xFF\xD8";
 	private const string EXIF_HEADER = "Exif\x00\x00";
@@ -20,8 +20,8 @@ final readonly class ExifReader {
 	private const int XMP = 700;
 	private const int DATE_TIME_ORIGINAL = 0x9003;
 	private const int SUBSEC_TIME_ORIGINAL = 0x9291;
-	private const int BODY_SERIAL_NUMBER = 0xA431;
-	private const int IMAGE_NUMBER = 0x9211;
+	private const int MAKE = 0x010F;
+	private const int MODEL = 0x0110;
 	private const int ENTRY_SIZE = 12;
 	private const int MAX_ENTRIES = 1000;
 	/** Byte size per TIFF field type: BYTE, ASCII, SHORT, LONG, RATIONAL, SBYTE, UNDEFINED. */
@@ -37,11 +37,11 @@ final readonly class ExifReader {
 		$first = self::ifd($tiff, $order, self::long($tiff, $order, 4));
 		$exif = isset($first[self::EXIF_IFD]) ? self::ifd($tiff, $order, self::number($tiff, $order, $first[self::EXIF_IFD]) ?? -1) : [];
 		$fields = [];
-		foreach ([self::DATE_TIME_ORIGINAL, self::SUBSEC_TIME_ORIGINAL, self::BODY_SERIAL_NUMBER, self::IMAGE_NUMBER] as $tag) {
+		foreach ([self::DATE_TIME_ORIGINAL, self::SUBSEC_TIME_ORIGINAL, self::MAKE, self::MODEL] as $tag) {
 			$entry = $exif[$tag] ?? $first[$tag] ?? null;
 			$fields[$tag] = $entry === null ? null : self::text($tiff, $order, $entry);
 		}
-		$key = ExifKey::of($fields[self::DATE_TIME_ORIGINAL], $fields[self::SUBSEC_TIME_ORIGINAL], $fields[self::BODY_SERIAL_NUMBER], $fields[self::IMAGE_NUMBER]);
+		$key = ExifKey::of($fields[self::DATE_TIME_ORIGINAL], $fields[self::SUBSEC_TIME_ORIGINAL], $fields[self::MAKE], $fields[self::MODEL]);
 		$xmp = isset($first[self::XMP]) ? self::raw($tiff, $order, $first[self::XMP]) : null;
 		return new ExifFacts($key, $xmp ?? $embedded);
 	}

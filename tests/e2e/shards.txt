@@ -170,3 +170,4 @@
 8 16.8 tests/e2e/statistics-library.spec.ts
 8 0.1 tests/e2e/touch-target-faults.spec.ts
 8 60.0 tests/e2e/cull-raws.spec.ts
+2 15.0 tests/e2e/selection-folders-tie-break.spec.ts

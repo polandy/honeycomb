@@ -7,47 +7,55 @@ declare(strict_types=1);
 
 namespace OCA\Honeycomb\SelectionFolders;
 
-/** Capture time, camera serial and image number of a photo: the EXIF match key of ADR 0105. */
+/** Capture time, make and model of a photo, with its subseconds: the EXIF match key of ADR 0117. */
 final readonly class ExifKey {
+	/** The longest make or model kept, so the stored key fits its column. */
+	public const int MAX_FIELD_LENGTH = 100;
 	private const string SEPARATOR = "\x1F";
+	private const int FIELDS = 3;
 
 	public function __construct(
 		public string $time,
 		public ?string $subSec,
-		public string $serial,
-		public string $number,
+		public string $make,
+		public string $model,
 	) {
 	}
 
-	/** The key when all three fields are present; null when one is missing or blank (SELFOLDERS-002.3). */
-	public static function of(?string $time, ?string $subSec, ?string $serial, ?string $number): ?self {
+	/** The key when capture time, make and model are present; null when one is missing or blank (SELFOLDERS-002.3). */
+	public static function of(?string $time, ?string $subSec, ?string $make, ?string $model): ?self {
 		$time = self::clean($time);
-		$serial = self::clean($serial);
-		$number = self::clean($number);
-		if ($time === null || $serial === null || $number === null) {
+		$make = self::clean($make);
+		$model = self::clean($model);
+		if ($time === null || $make === null || $model === null) {
 			return null;
 		}
-		return new self($time, self::clean($subSec), $serial, $number);
+		return new self($time, self::clean($subSec), mb_strcut($make, 0, self::MAX_FIELD_LENGTH), mb_strcut($model, 0, self::MAX_FIELD_LENGTH));
 	}
 
 	/** The key without the subseconds, under which the library index files it. */
 	public function index(): string {
-		return implode(self::SEPARATOR, [$this->time, $this->serial, $this->number]);
+		return implode(self::SEPARATOR, [$this->time, $this->make, $this->model]);
 	}
 
-	/** Whether both keys are equal, the subseconds only when both have them. */
+	/** Whether both keys are equal, the subseconds only when both have them, as digits without trailing zeros. */
 	public function matches(self $other): bool {
-		return $this->index() === $other->index() && ($this->subSec === null || $other->subSec === null || $this->subSec === $other->subSec);
+		return $this->index() === $other->index() && ($this->subSec === null || $other->subSec === null || self::fraction($this->subSec) === self::fraction($other->subSec));
 	}
 
 	/** The key from its stored index and subseconds; null for a malformed index. */
 	public static function fromIndex(string $index, ?string $subSec): ?self {
 		$parts = explode(self::SEPARATOR, $index);
-		return count($parts) === 3 ? self::of($parts[0], $subSec, $parts[1], $parts[2]) : null;
+		return count($parts) === self::FIELDS ? self::of($parts[0], $subSec, $parts[1], $parts[2]) : null;
+	}
+
+	/** The subseconds as a fraction's digits: `30` and `3` are the same tenths, `03` is not. */
+	private static function fraction(string $subSec): string {
+		return rtrim($subSec, '0');
 	}
 
 	private static function clean(?string $value): ?string {
-		$value = $value === null ? '' : trim($value, " \0");
+		$value = $value === null ? '' : trim(mb_scrub($value, 'UTF-8'), " \0");
 		return $value === '' ? null : $value;
 	}
 }

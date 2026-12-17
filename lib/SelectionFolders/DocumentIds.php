@@ -7,20 +7,21 @@ declare(strict_types=1);
 
 namespace OCA\Honeycomb\SelectionFolders;
 
-/** The Lightroom document ids of a photo: its own and the one it was derived from (SELFOLDERS-002.1, ADR 0105). */
+/** The Lightroom document ids of a photo: its own, the one it was derived from and its original's (SELFOLDERS-002.1, ADR 0105, 0117). */
 final readonly class DocumentIds {
 	private const string MM = 'http://ns.adobe.com/xap/1.0/mm/';
 	private const string REF = 'http://ns.adobe.com/xap/1.0/sType/ResourceRef#';
 	private const string RDF = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#';
-	private const array OWN = ['DocumentID', 'OriginalDocumentID'];
 
 	/**
-	 * @param list<string> $own `xmpMM:DocumentID` and `xmpMM:OriginalDocumentID`
+	 * @param list<string> $document `xmpMM:DocumentID`
 	 * @param list<string> $derived `xmpMM:DerivedFrom/stRef:documentID`
+	 * @param list<string> $original `xmpMM:OriginalDocumentID`
 	 */
 	public function __construct(
-		public array $own = [],
+		public array $document = [],
 		public array $derived = [],
+		public array $original = [],
 	) {
 	}
 
@@ -34,25 +35,26 @@ final readonly class DocumentIds {
 		$xpath->registerNamespace('mm', self::MM);
 		$xpath->registerNamespace('ref', self::REF);
 		$xpath->registerNamespace('rdf', self::RDF);
-		$own = [];
-		foreach (self::OWN as $name) {
-			$own = [...$own, ...self::values($xpath, "//rdf:Description/@mm:$name | //rdf:Description/mm:$name")];
-		}
 		$derived = self::values($xpath, '//mm:DerivedFrom/@ref:documentID | //mm:DerivedFrom/ref:documentID | //mm:DerivedFrom/rdf:Description/@ref:documentID');
-		return new self(self::unique($own), self::unique($derived));
+		return new self(self::own($xpath, 'DocumentID'), self::unique($derived), self::own($xpath, 'OriginalDocumentID'));
 	}
 
 	/** Both sets of ids together, without duplicates. */
 	public function with(self $other): self {
-		return new self(self::unique([...$this->own, ...$other->own]), self::unique([...$this->derived, ...$other->derived]));
+		return new self(self::unique([...$this->document, ...$other->document]), self::unique([...$this->derived, ...$other->derived]), self::unique([...$this->original, ...$other->original]));
 	}
 
 	/**
-	 * Every id, own first.
+	 * Every id: its own, its original's, then its source's.
 	 * @return list<string>
 	 */
 	public function all(): array {
-		return self::unique([...$this->own, ...$this->derived]);
+		return self::unique([...$this->document, ...$this->original, ...$this->derived]);
+	}
+
+	/** @return list<string> the values of the description's own `xmpMM` property */
+	private static function own(\DOMXPath $xpath, string $name): array {
+		return self::unique(self::values($xpath, "//rdf:Description/@mm:$name | //rdf:Description/mm:$name"));
 	}
 
 	/** @return list<string> */

@@ -15,6 +15,8 @@ final readonly class VisualHash {
 	private const string HASH_PATTERN = '/^[0-9a-f]{16}$/';
 	/** The largest method number, the range of its column. */
 	public const int MAX_METHOD = 255;
+	/** The hash is read in two halves of 32 bits, each safe in a PHP integer. */
+	private const int HALF_DIGITS = 8;
 
 	public function __construct(
 		public int $fileId,
@@ -63,6 +65,28 @@ final readonly class VisualHash {
 	 */
 	public function listed(): array {
 		return ['method' => $this->method, 'hash' => $this->hash];
+	}
+
+	/** The bits in which two 64-bit hashes differ. */
+	public static function bitsApart(string $a, string $b): int {
+		return self::halvesApart(self::halves($a), self::halves($b));
+	}
+
+	/**
+	 * A hash as two integers of 32 bits, each safe in a PHP integer.
+	 * @return array{int, int}
+	 */
+	public static function halves(string $hash): array {
+		return [(int)hexdec(substr($hash, 0, self::HALF_DIGITS)), (int)hexdec(substr($hash, self::HALF_DIGITS, self::HALF_DIGITS))];
+	}
+
+	/**
+	 * The bits in which two hashes, each as two halves, differ.
+	 * @param array{int, int} $a
+	 * @param array{int, int} $b
+	 */
+	public static function halvesApart(array $a, array $b): int {
+		return substr_count(decbin($a[0] ^ $b[0]), '1') + substr_count(decbin($a[1] ^ $b[1]), '1');
 	}
 
 	/**
