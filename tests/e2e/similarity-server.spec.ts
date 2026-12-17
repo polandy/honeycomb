@@ -67,7 +67,7 @@ test('lists a photo without a preview as failed, with its coverage, on both view
 	runJobOf(`/${folder}`)
 	await page.goto('/index.php/apps/honeycomb/similarity')
 
-	await expect(row).toContainText('Hashed 1 photo · 1 failed')
+	await expect(row).toContainText('Hashed 1 photo · 1 cannot be compared')
 	await expect(row.locator('[data-server-run-coverage]')).toHaveText('1 of 2 photos compared')
 	await row.getByText('1 photo could not be compared').click()
 	await expect(row).toContainText(`/${folder}/IMG_0002.jpg`)

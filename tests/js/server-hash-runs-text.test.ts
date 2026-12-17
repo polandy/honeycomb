@@ -14,9 +14,10 @@ describe('serverRunText', () => {
 		['a run still listing', run({ hashed: 1_200, found: 1_500 }), 'Hashing… 1,200 done, 1,500 found so far'],
 		['a run that listed every page', run({ hashed: 4, failed: 1, found: 10, listed: true }), 'Hashing 5 of 10 photos…'],
 		['a done run', run({ status: 'done', hashed: 2_000, found: 2_000, listed: true }), 'Hashed 2,000 photos'],
-		['a done run with failures', run({ status: 'done', hashed: 8, failed: 2, found: 10, listed: true }), 'Hashed 8 photos · 2 failed'],
-		['a done run that hashed nothing and failed', run({ status: 'done', hashed: 0, failed: 773, found: 773, listed: true }), 'Nothing new since the last run · 773 failed'],
-		['a done run with one failure only', run({ status: 'done', hashed: 0, failed: 1, found: 1, listed: true }), 'Nothing new since the last run · 1 failed'],
+		['a done run with failures', run({ status: 'done', hashed: 8, failed: 2, found: 10, listed: true }), 'Hashed 8 photos · 2 cannot be compared'],
+		['a done run where every photo fails', run({ status: 'done', hashed: 0, failed: 65, found: 65, listed: true }), 'None of the 65 photos can be compared'],
+		['a done run where the one photo fails', run({ status: 'done', hashed: 0, failed: 1, found: 1, listed: true }), 'None of the 1 photo can be compared'],
+		['a done run that hashed nothing new beside failures', run({ status: 'done', hashed: 0, failed: 773, found: 1_000, listed: true }), 'Nothing new since the last run · 773 cannot be compared'],
 		['a done run with nothing missing', run({ status: 'done', listed: true }), 'Up to date'],
 		['a missing folder', run({ status: 'failed', reason: 'folder-not-found' }), 'Failed: the folder no longer exists.'],
 		['an unreadable folder', run({ status: 'failed', reason: 'folder-not-readable' }), 'Failed: the folder cannot be read.'],
@@ -30,7 +31,8 @@ describe('serverRunCoverage', () => {
 	// spec: SERIES-011.19
 	it.each([
 		['a pass with failures', run({ status: 'done', hashed: 8, failed: 2, found: 10, listed: true }), '8 of 10 photos compared'],
-		['a pass of one photo that failed', run({ status: 'done', hashed: 0, failed: 1, found: 1, listed: true }), '0 of 1 photo compared'],
+		['a pass where every photo fails', run({ status: 'done', hashed: 0, failed: 65, found: 65, listed: true }), null],
+		['a pass that hashed nothing new beside failures', run({ status: 'done', hashed: 0, failed: 2, found: 10, listed: true }), '8 of 10 photos compared'],
 		['multi-digit numbers', run({ status: 'done', hashed: 53_131, failed: 773, found: 53_904, listed: true }), '53,131 of 53,904 photos compared'],
 		['a pass without failures', run({ status: 'done', hashed: 8, found: 8, listed: true }), null],
 		['a run still going', run({ hashed: 8, failed: 2, found: 10 }), null],
