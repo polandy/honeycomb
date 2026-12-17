@@ -113,8 +113,10 @@ for (const viewport of VIEWPORTS) {
 			const screen = await openList(page, SHORT_LIST)
 			await scrollTo(screen, SCROLL_DOWN_PX)
 			await settle(screen, false)
-			// The list fits the screen, so the scroll has no room to move.
-			expect(await screen.evaluate((element) => element.scrollTop)).toBe(0)
+			// The list is not longer than the screen plus the header (FOLDERS-009.31), whatever chrome the host adds around it.
+			const overflow = await screen.evaluate((element) => element.scrollHeight - element.clientHeight)
+			const headerHeight = (await screen.locator('.folder-level-header').boundingBox())!.height
+			expect(overflow).toBeLessThanOrEqual(headerHeight)
 			expect(await headerIn(screen)).toBe(true)
 		})
 	})
