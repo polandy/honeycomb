@@ -11,7 +11,7 @@ import { AppSettingsDialogStub, AppSettingsSectionStub } from './components/stub
 describe('acceptance SETTINGS_SECTIONS', () => {
 	it('names every section the settings dialog shows without protected originals, in its order', () => {
 		const wrapper = mount(SettingsDialog, {
-			props: { open: true, settings: DEFAULT_SETTINGS, gestureGuideSeen: false, admin: false, listFolders: async () => [], check: async () => true, originalsProtected: false, clearCache: async () => {}, cleanUp: async () => {} },
+			props: { open: true, settings: DEFAULT_SETTINGS, gestureGuideSeen: false, admin: false, listFolders: async () => [], check: async () => true, originalsProtected: false, clearCache: async () => {}, cleanUp: async () => {}, copyVersion: async () => {} },
 			global: { stubs: { NcAppSettingsDialog: AppSettingsDialogStub, NcAppSettingsSection: AppSettingsSectionStub, FolderTree: true } },
 		})
 

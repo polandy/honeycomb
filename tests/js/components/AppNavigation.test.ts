@@ -314,4 +314,42 @@ describe('AppNavigation', () => {
 		await wrapper.vm.$nextTick()
 		expect(wrapper.find('.app-navigation--jobs-running').exists()).toBe(false)
 	})
+
+	/** Puts the page's root element with the given version on the page. */
+	function pageVersion(version: string | null) {
+		document.body.replaceChildren()
+		const root = document.createElement('div')
+		root.setAttribute('data-version', version ?? '')
+		document.body.append(root)
+	}
+
+	// spec: APP-001.41
+	it('shows the installed version below Settings with its accessible name', () => {
+		pageVersion('0.15.10')
+		const wrapper = mountNavigation()
+
+		const line = wrapper.find('.app-navigation__version button')
+		expect(line.text()).toBe('honeycomb 0.15.10')
+		expect(line.attributes('aria-label')).toBe(`${MARK}About honeycomb, version 0.15.10`)
+	})
+
+	// spec: APP-001.41
+	it('shows no version line while the page names no version', () => {
+		pageVersion(null)
+
+		expect(mountNavigation().find('.app-navigation__version').exists()).toBe(false)
+	})
+
+	// spec: APP-001.41
+	it('opens the settings at About and closes the navigation on a narrow screen', async () => {
+		pageVersion('0.15.0')
+		const toggles = recordToggles()
+		const wrapper = mountNavigation()
+
+		await wrapper.find('.app-navigation__version button').trigger('click')
+
+		expect(wrapper.emitted('openSettings')).toEqual([['about']])
+		expect(toggles.opens().at(-1)).toBe(false)
+		toggles.stop()
+	})
 })
