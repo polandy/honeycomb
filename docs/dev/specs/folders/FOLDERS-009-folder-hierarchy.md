@@ -322,7 +322,8 @@ folders: phase 2.
 - **Then** on the phone the whole header slides out of view on the scroll down and is back at once
   on any scroll up and at the top; the list under it does not move by the header's height, since
   the header keeps its place in the flow. With `prefers-reduced-motion` it appears and
-  disappears without a slide. While slid out the header is inert, so its controls take no focus and no tap. A list not longer than the screen plus the header never hides it,
+  disappears without a slide. While slid out the header is inert, so its controls take no
+  focus and no tap. A list not longer than the screen plus the header never hides it,
   and on a desktop it never hides
 
 ## History
