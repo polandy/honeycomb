@@ -38,6 +38,17 @@ async function scrollTo(screen: Locator, top: number) {
 	}, top)
 }
 
+/** Waits for the class the scroll sets, then for the slide to end, so the box is where it stays. */
+async function settle(screen: Locator, hidden: boolean) {
+	const header = screen.locator('.folder-level-header')
+	if (hidden) {
+		await expect(header).toHaveClass(/folder-level-header--hidden/)
+	} else {
+		await expect(header).not.toHaveClass(/folder-level-header--hidden/)
+	}
+	await header.evaluate((element) => Promise.all(element.getAnimations().map((animation) => animation.finished)))
+}
+
 /** Whether the header lies wholly above the top of the list's box. */
 async function headerOut(screen: Locator): Promise<boolean> {
 	const header = (await screen.locator('.folder-level-header').boundingBox())!
@@ -69,23 +80,28 @@ for (const viewport of VIEWPORTS) {
 		test('follows the scroll of a long list', async ({ page }, testInfo) => {
 			const screen = await openList(page, LONG_LIST)
 			const before = (await screen.locator('.folders-screen__body').boundingBox())!.y
-			await expect.poll(() => headerIn(screen)).toBe(true)
+			await settle(screen, false)
+			expect(await headerIn(screen)).toBe(true)
 
 			await scrollTo(screen, SCROLL_DOWN_PX)
 			if (viewport.hides) {
-				await expect.poll(() => headerOut(screen)).toBe(true)
+				await settle(screen, true)
+				expect(await headerOut(screen)).toBe(true)
 			} else {
-				await expect.poll(() => headerIn(screen)).toBe(true)
+				await settle(screen, false)
+				expect(await headerIn(screen)).toBe(true)
 			}
 			await page.screenshot({ path: testInfo.outputPath(`header-after-scroll-down-${viewport.width}.png`) })
 
 			await scrollTo(screen, SCROLL_DOWN_PX - 5)
-			await expect.poll(() => headerIn(screen)).toBe(true)
+			await settle(screen, false)
+			expect(await headerIn(screen)).toBe(true)
 			await page.screenshot({ path: testInfo.outputPath(`header-after-scroll-up-${viewport.width}.png`) })
 
 			await scrollTo(screen, SCROLL_DOWN_PX)
 			await scrollTo(screen, 0)
-			await expect.poll(() => headerIn(screen)).toBe(true)
+			await settle(screen, false)
+			expect(await headerIn(screen)).toBe(true)
 			// The list under the header did not move by the header's height.
 			expect((await screen.locator('.folders-screen__body').boundingBox())!.y).toBeCloseTo(before, 0)
 		})
@@ -94,7 +110,8 @@ for (const viewport of VIEWPORTS) {
 		test('stays when the list is short', async ({ page }) => {
 			const screen = await openList(page, SHORT_LIST)
 			await scrollTo(screen, SCROLL_DOWN_PX)
-			await expect.poll(() => headerIn(screen)).toBe(true)
+			await settle(screen, false)
+			expect(await headerIn(screen)).toBe(true)
 		})
 	})
 }
@@ -106,7 +123,8 @@ test.describe('with reduced motion', () => {
 	test('hides without a slide', async ({ page }) => {
 		const screen = await openList(page, LONG_LIST)
 		await scrollTo(screen, SCROLL_DOWN_PX)
-		await expect.poll(() => headerOut(screen)).toBe(true)
+		await settle(screen, true)
+		expect(await headerOut(screen)).toBe(true)
 		const duration = await screen.locator('.folder-level-header').evaluate((element) => getComputedStyle(element).transitionDuration)
 		expect(duration).toBe('0s')
 	})
