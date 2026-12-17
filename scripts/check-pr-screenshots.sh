@@ -29,7 +29,7 @@ if [ -z "${SCREENSHOT_COMMENTS+x}" ] && [ -n "${PR-}" ]; then
   }
 fi
 if [ -z "${SCREENSHOT_COMMENTS+x}" ] && [ -z "${PULL_REQUEST_BODY+x}" ]; then
-  echo "UI paths changed: put a '## Screenshots' section with an image into the PR description (§2.7)."
+  echo "UI paths changed: post a '## Screenshots' section with an image in a PR comment (§2.7)."
   exit 0
 fi
 # The URL of every image in the sections: Markdown `![alt](url)` and `<img src="url">`.
@@ -58,5 +58,5 @@ if has_image "${PULL_REQUEST_BODY-}" || has_image "${SCREENSHOT_COMMENTS-}"; the
   exit 1
 fi
 echo "UI paths changed but no '## Screenshots' section with an image in the description or a comment."
-echo "Add 2-3 PNGs cropped to the change under '## Screenshots' in the PR description (docs/dev/02-workflow.md §2.7)."
+echo "Post 2-3 PNGs cropped to the change under '## Screenshots' in a PR comment (docs/dev/02-workflow.md §2.7)."
 exit 1
