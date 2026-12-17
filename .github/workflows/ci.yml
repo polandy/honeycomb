@@ -256,13 +256,13 @@ jobs:
       - id: old-image-cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: ~/nextcloud-image
+          path: ~/nextcloud-image-oldest
           key: nextcloud-image-oldest-${{ hashFiles('scripts/nextcloud-images.sh') }}
-      - run: HONEYCOMB_E2E_NEXTCLOUD=oldest scripts/e2e-image.sh ~/nextcloud-image/image.tar
+      - run: HONEYCOMB_E2E_NEXTCLOUD=oldest scripts/e2e-image.sh ~/nextcloud-image-oldest/image.tar
       - if: steps.old-image-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: ~/nextcloud-image
+          path: ~/nextcloud-image-oldest
           key: ${{ steps.old-image-cache.outputs.cache-primary-key }}
       - run: scripts/php-db-tests.sh
         env:
