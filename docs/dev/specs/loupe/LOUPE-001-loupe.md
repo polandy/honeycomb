@@ -497,10 +497,10 @@ IMAGES-001.
 - **When** it shows a photo
 - **Then** the area above the photo is the title row alone, one line high: 44 px on touch
   (`--honeycomb-toolbar-height`, no padding above or below its 44 px buttons) and 42 px with a
-  mouse (34 px buttons and 4 px padding); the photo area is 776, 700, 980, 888, 440 and 786 px
+  mouse (34 px buttons and 4 px padding); the photo area is 776, 700, 980, 888, 412 and 786 px
   high, 68 px more than before on touch and 60 px with a mouse
 - **And** on a phone (520 px or less) the area above the photo is 72 px: the 44 px row and the 28 px
-  line 2 of LOUPE-001.35, so the photo area is 28 px less (748 px at 390 × 844)
+  line 2 of LOUPE-001.35, so the photo area is 28 px less (412 px at 390 × 844)
 - **And** no other status line, context line or strip takes height between the header and the
   photo (LOUPE-002.26)
 

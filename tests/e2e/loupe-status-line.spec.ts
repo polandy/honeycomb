@@ -110,7 +110,7 @@ for (const viewport of PHONES) {
 		})
 
 		// spec: LOUPE-001.40
-		test('falls back from the words to icons on a narrow line, never cutting the position', async ({ page }) => {
+		test('falls back from the words to icons on a narrow line, never cutting the position', async ({ page }, testInfo) => {
 			const loupe = await openFive(page, [], ['IMG_0001'])
 			const line = loupe.locator('.loupe-title-row__status')
 			const count = line.locator('.loupe-title-row__count')
@@ -121,6 +121,7 @@ for (const viewport of PHONES) {
 			// Narrowing the window by hand leaves the words for the icons, which the line follows without a cut.
 			await page.setViewportSize({ width: 300, height: viewport.height })
 			await expect(line).not.toHaveAttribute('data-fit', 'words')
+			await page.screenshot({ path: testInfo.outputPath('loupe-header-300-icons.png'), clip: { x: 0, y: 0, width: 300, height: 200 } })
 			expect(await clipped(count)).toBe(false)
 			expect(await clipped(line)).toBe(false)
 			await expect(line.locator('.save-state')).toContainText('Saved')

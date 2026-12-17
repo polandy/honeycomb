@@ -170,11 +170,12 @@ test('offers Compare 2 photos in the ⋯ menu while two photos are selected', as
 })
 
 // spec: LOUPE-001.35
-test('keeps the loupe header on one row on a phone, every action reachable', async ({ page }) => {
+test('keeps the loupe header on a control row and a status line on a phone, every action reachable', async ({ page }) => {
 	const loupe = await openLoupe(page)
 	const header = loupe.locator('.loupe-title-row')
 	await shoot(page, 'loupe-header')
-	await expectOneRow(header, 'loupe header')
+	expect(await rowsOf(header), 'loupe header').toBe(2)
+	await expectOneRow(header.locator('.loupe-title-row__status'), 'status line')
 	await expectNoOverflow(page, header, 'loupe header')
 	await expect(header.getByRole('button', { name: 'Close loupe' })).toBeVisible()
 	const more = header.getByRole('button', { name: 'More' })
