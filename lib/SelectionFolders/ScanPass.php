@@ -17,11 +17,14 @@ final readonly class ScanPass {
 	) {
 	}
 
-	/** The stored pass; the copies are read before level 1, a finished scan is at no level, and a pass stored without a level is at level 1. */
+	/** The stored pass; a finished scan is at no level, and a search pass stored before the levels resumes at the copies. */
 	public static function parse(string $stored): self {
 		[$pass, $level] = array_pad(explode(self::SEPARATOR, $stored, 2), 2, '');
 		if ($pass === FolderRow::DONE) {
 			return new self($pass, 0);
+		}
+		if ($level === '' && ($pass === ScanService::LIBRARY || $pass === ScanService::MATCH)) {
+			return new self(ScanService::COPIES, 1);
 		}
 		return new self($pass, max(1, (int)$level));
 	}

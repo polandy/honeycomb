@@ -96,7 +96,8 @@ run in chunks by the server:
   …]}` (1 to 200 folders) starts a scan and answers its id and the copy count; `POST
   …/scans/{id}/run` works for at most 10 s or 100 files, going on into the next pass when one ends
   within the chunk, stores the values it read in one transaction, keeps its place (the pass with its
-  level, `library:2`, in the module's existing pass column) on the server and answers the pass, the
+  level, `library:2`, in the module's existing pass column; a scan stored before the levels, `library`
+  or `match`, resumes at the copies and reads no row twice) on the server and answers the pass, the
   `level`, the counts and `done`; `POST …/scans/{id}/stop` stops it, and a scan id that is not the
   user's last answers `404`;
   `GET …/scans/latest` answers the folders and every copy with its facts: the original's file

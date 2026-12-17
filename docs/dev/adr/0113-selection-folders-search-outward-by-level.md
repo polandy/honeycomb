@@ -48,7 +48,8 @@ dominated, the database did not (loading all 22,500 rows takes 0.07 s):
   The level is stored with the pass in the existing pass column (`library:2`, `match:2`), so a run
   resumes at the level and place it left; the status answers `level`, and the library pass's place
   counts the files below the folders the current level searches. No table or column is added; the
-  removal plan of ADR 0104 is unchanged.
+  removal plan of ADR 0104 is unchanged. A scan stored by the previous version (`library`, `match`)
+  resumes at the copies pass; the rows it already read are not read again.
 - **One head read per file.** A JPEG is read segment by segment up to its image data, and its EXIF
   and embedded XMP come from that one read; a RAW or sidecar keeps the 1 MiB head.
 
