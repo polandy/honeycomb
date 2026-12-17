@@ -57,7 +57,7 @@ final class PreviewHashSource implements HashSource {
 	public function visual(IUser $user, int $fileId): VisualHash {
 		$file = $this->photo($user, $fileId);
 		try {
-			$bytes = $this->images->preview($file, self::TIER)->getContent();
+			$bytes = $this->images->preview($file, self::TIER, orFile: false)->getContent();
 		} catch (ImageNotFoundException|NotFoundException|NotPermittedException $e) {
 			throw new HashFailedException("No preview of file $fileId", 0, $e);
 		}
