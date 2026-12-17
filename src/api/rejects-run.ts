@@ -12,6 +12,8 @@ const RUN_STATES: readonly string[] = ['running', 'stopping', 'done', 'stopped',
 /** The server-side delete-rejected run of the user (DELETE-005.44–.48, ADR 0108); each call answers the run from the cursor `after`, or null. */
 export interface RejectsRunApi {
 	readonly start: (pictures: readonly QueuedPicture[]) => Promise<ServerRun | null>
+	/** Joins a later part of the start to the run `runId`; answers it without pictures (DELETE-005.53). */
+	readonly add: (pictures: readonly QueuedPicture[], runId: string) => Promise<ServerRun | null>
 	readonly status: (after: number, full: boolean) => Promise<ServerRun | null>
 	readonly step: (after: number) => Promise<ServerRun | null>
 	readonly stop: (after: number) => Promise<ServerRun | null>
@@ -30,7 +32,8 @@ export interface RunHttp {
 /** The run's endpoints over `http`. */
 export function rejectsRunApiOver(http: RunHttp): RejectsRunApi {
 	return {
-		start: async (pictures) => runOf(await http.post(RUN, { pictures: pictures.map(({ id, folder, files, bytes }) => ({ id, folder, bytes, files: files.map(({ fileId, etag }) => ({ fileId, etag })) })) })),
+		start: async (pictures) => runOf(await http.post(RUN, { pictures: wire(pictures) })),
+		add: async (pictures, runId) => runOf(await http.post(RUN, { pictures: wire(pictures), runId })),
 		status: async (after, full) => runOf(await http.get(RUN, { after, full: full ? 1 : 0 })),
 		step: async (after) => runOf(await http.post(`${RUN}/step`, { after })),
 		stop: async (after) => runOf(await http.post(`${RUN}/stop`, { after })),
@@ -48,6 +51,11 @@ export const rejectsRunApi: RejectsRunApi = rejectsRunApiOver({
 		await axios.delete(generateUrl(url))
 	},
 })
+
+/** The pictures as a start sends them: each file's id and ETag only. */
+function wire(pictures: readonly QueuedPicture[]) {
+	return pictures.map(({ id, folder, files, bytes }) => ({ id, folder, bytes, files: files.map(({ fileId, etag }) => ({ fileId, etag })) }))
+}
 
 /** The run of an answer `{"run": …}`; anything else is no answer of this server. */
 function runOf(data: unknown): ServerRun | null {

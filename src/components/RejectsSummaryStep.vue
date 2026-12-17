@@ -47,6 +47,8 @@ function baseName(path: string): string {
 			<input
 				type="text"
 				autocomplete="off"
+				autocapitalize="none"
+				autocorrect="off"
 				spellcheck="false"
 				:value="props.flow.typed.value"
 				@input="props.flow.setTyped(($event.target as HTMLInputElement).value)">

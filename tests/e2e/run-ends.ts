@@ -21,3 +21,14 @@ export function nthPostAnswer(page: Page, path: string, count: number): Promise<
 	let seen = 0
 	return page.waitForResponse((response) => response.url().endsWith(path) && response.request().method() === 'POST' && ++seen === count)
 }
+
+/** The run answer that reports the user's orphaned-sidecar trash job ended; the case's own budget bounds the wait. */
+export function orphanedJobEnded(page: Page): Promise<Response> {
+	return page.waitForResponse(async (response) => {
+		if (!response.url().endsWith('/api/v1/sidecars/orphaned/job/run') || response.request().method() !== 'POST' || !response.ok()) {
+			return false
+		}
+		const body = await response.json() as { job?: { state?: unknown } | null }
+		return typeof body.job?.state === 'string' && RUN_ENDS.has(body.job.state)
+	})
+}

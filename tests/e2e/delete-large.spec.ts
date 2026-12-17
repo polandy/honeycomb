@@ -6,7 +6,7 @@ import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
 import { putSettings, resetViewState } from './cull.ts'
 import { apiHeaders } from './files.ts'
-import { rejectsRunEnded } from './run-ends.ts'
+import { orphanedJobEnded, rejectsRunEnded } from './run-ends.ts'
 import { containerShell, logIn, occ, trackRequests } from './server.ts'
 
 const API = '/index.php/apps/honeycomb/api/v1'
@@ -85,13 +85,19 @@ async function trashCount(page: Page): Promise<number> {
 	return [...(await trash.text()).matchAll(/<nc:trashbin-original-location>/g)].length
 }
 
-/** How many files are left below the root. */
+/** How many files are left in the folders, as the app lists them. */
 async function filesLeft(page: Page): Promise<number> {
-	const listing = await page.request.fetch(`/remote.php/dav/files/${user.username}/${ROOT}/`, { method: 'PROPFIND', headers: await apiHeaders(page, { Depth: 'infinity' }) })
-	return ((await listing.text()).match(/<d:getcontentlength>/g) ?? []).length
+	const headers = await apiHeaders(page)
+	let left = 0
+	for (const folder of FOLDERS) {
+		const listing = await page.request.get(`${API}/entries`, { params: { path: `/${folder}` }, headers })
+		expect(listing.status()).toBe(200)
+		left += (await listing.json() as { entries: unknown[] }).entries.length
+	}
+	return left
 }
 
-// spec: DELETE-005.53, DELETE-005.44, DELETE-005.11, DELETE-005.24
+// spec: DELETE-005.53
 test('a delete of 640 rejected pictures across subfolders starts in parts, moves every file to the trash bin and ends green @webkit', async ({ page }, testInfo) => {
 	writeFiles(PER_FOLDER, ['IMG_$i.jpg', 'IMG_$i.cr3', 'IMG_$i.cr3.xmp'])
 	const headers = await apiHeaders(page)
@@ -135,11 +141,10 @@ test('a delete of 640 rejected pictures across subfolders starts in parts, moves
 	expect(await filesLeft(page)).toBe(0)
 })
 
-// spec: XMP-009.25
 test.describe('orphaned sidecars', () => {
 	test.use({ viewport: { width: 1440, height: 900 }, hasTouch: false, isMobile: false })
 
-	// spec: XMP-009.25, XMP-009.12
+	// spec: XMP-009.25
 	test('a move of 720 orphaned sidecars across subfolders starts in parts and moves every one to the trash bin @webkit', async ({ page }, testInfo) => {
 		writeFiles(ORPHANS_PER_FOLDER, ['IMG_$i.cr3.xmp'])
 		await page.goto('/index.php/apps/honeycomb/')
@@ -148,7 +153,9 @@ test.describe('orphaned sidecars', () => {
 		await page.getByRole('navigation', { name: 'honeycomb navigation' }).getByRole('link', { name: 'Orphaned sidecars' }).click()
 		await page.getByRole('treeitem', { name: ROOT }).click()
 		await page.getByRole('button', { name: 'Find orphaned sidecars' }).click()
+		const ended = orphanedJobEnded(page)
 		await page.getByRole('button', { name: `Move ${ORPHANS} sidecars to trash` }).click()
+		await ended
 
 		await expect(page.locator('#app-content-vue').getByText(new RegExp(`^Moved ${ORPHANS} sidecars to trash · .* freed$`))).toBeVisible()
 		expect(posts.length).toBeGreaterThan(2)

@@ -3,7 +3,7 @@
 import type { OrphanedSidecar, OrphanedTrashJob } from '../../../src/logic/orphaned-sidecars.ts'
 
 import { describe, expect, it } from 'vitest'
-import { groupByFolder, jobEnded, jobOutcome } from '../../../src/logic/orphaned-sidecars.ts'
+import { groupByFolder, jobEnded, jobOutcome, withUnsentSidecars } from '../../../src/logic/orphaned-sidecars.ts'
 
 const sidecar = (fileId: number, path: string, size = 100): OrphanedSidecar => ({ fileId, etag: `etag-${fileId}`, path, size })
 
@@ -75,5 +75,18 @@ describe('jobEnded', () => {
 	// spec: XMP-009.26
 	it('is false while the job runs or stops, true at every end', () => {
 		expect((['running', 'stopping', 'done', 'stopped', 'failed'] as const).map((state) => jobEnded(ended(state, 0)))).toEqual([false, false, true, true, true])
+	})
+})
+
+describe('withUnsentSidecars', () => {
+	const left = { fileId: 9, etag: 'e9', path: '/P/s9.xmp', size: 1 }
+	const outcome = (end: 'done' | 'partial' | 'stopped' | 'failed', trashed: number) => ({ end, report: { trashed, skipped: [], notSent: 1 }, retriable: [] })
+
+	// spec: XMP-009.25
+	it('counts the sidecars no part brought to the server as not sent and retries them; a done job turns partial, or failed with nothing moved', () => {
+		expect(withUnsentSidecars(outcome('done', 3), [left])).toEqual({ end: 'partial', report: { trashed: 3, skipped: [], notSent: 2 }, retriable: [left] })
+		expect(withUnsentSidecars(outcome('done', 0), [left]).end).toBe('failed')
+		expect(withUnsentSidecars(outcome('stopped', 3), [left]).end).toBe('stopped')
+		expect(withUnsentSidecars(outcome('done', 3), [])).toEqual(outcome('done', 3))
 	})
 })

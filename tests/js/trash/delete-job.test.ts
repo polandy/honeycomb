@@ -271,7 +271,7 @@ describe('useDeleteJob', () => {
 		expect([job.phase.value, job.progress.value.moved, job.progress.value.total]).toEqual(['done', 640, 640])
 	})
 
-	// spec: DELETE-005.53, DELETE-005.50
+	// spec: DELETE-005.53
 	it('a later part without an answer twice fails its photos and those after it as not reaching the server, and the run moves the rest', async () => {
 		const server = fakeRejectsRun(100)
 		vi.mocked(server.api.add).mockRejectedValueOnce(unansweredError()).mockRejectedValueOnce(unansweredError())

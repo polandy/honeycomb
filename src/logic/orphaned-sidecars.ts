@@ -56,7 +56,13 @@ export function groupByFolder(sidecars: readonly OrphanedSidecar[]): OrphanedSid
 }
 
 /** Where the server job stands: moving, stopping after its chunk, or ended (XMP-009.25). */
-export type OrphanedTrashJobState = 'running' | 'stopping' | 'done' | 'stopped' | 'failed'
+export const JOB_STATE = { running: 'running', stopping: 'stopping', done: 'done', stopped: 'stopped', failed: 'failed' } as const
+
+/** One of the states of `JOB_STATE`. */
+export type OrphanedTrashJobState = typeof JOB_STATE[keyof typeof JOB_STATE]
+
+/** How a move ends on the page (APP-005.4). */
+export const MOVE_END = { done: 'done', partial: 'partial', stopped: 'stopped', failed: 'failed' } as const
 
 /** The server job of the move as the server shows it; the ended job adds each skipped sidecar and those left without an answer (XMP-009.29). */
 export interface OrphanedTrashJob {
@@ -72,7 +78,7 @@ export interface OrphanedTrashJob {
 
 /** How an ended job reads on the page: its end, the report, and the sidecars a retry sends again. */
 export interface OrphanedTrashOutcome {
-	readonly end: 'done' | 'partial' | 'stopped' | 'failed'
+	readonly end: typeof MOVE_END[keyof typeof MOVE_END]
 	readonly report: OrphanedSidecarReport
 	readonly retriable: readonly OrphanedSidecar[]
 }
@@ -82,7 +88,7 @@ const RETRIABLE: readonly OrphanedSidecarResult[] = ['locked', 'failed']
 
 /** Whether the job will move nothing more. */
 export function jobEnded(job: OrphanedTrashJob): boolean {
-	return job.state !== 'running' && job.state !== 'stopping'
+	return job.state !== JOB_STATE.running && job.state !== JOB_STATE.stopping
 }
 
 /** The end, report and retry list of an ended job: done when every sidecar moved, failed when nothing did, partial otherwise (XMP-009.12, .23). */
@@ -91,10 +97,19 @@ export function jobOutcome(job: OrphanedTrashJob): OrphanedTrashOutcome {
 	const left = job.left ?? []
 	const report = { trashed: job.trashed, skipped: skipped.map(({ path, result }) => ({ path, reason: result })), notSent: left.length }
 	const retriable = [...skipped.filter(({ result }) => RETRIABLE.includes(result)).map(({ fileId, etag, path, size }) => ({ fileId, etag, path, size })), ...left]
-	const end = job.state === 'stopped'
-		? 'stopped'
-		: skipped.length === 0 && left.length === 0 && job.state === 'done' ? 'done' : job.trashed === 0 && skipped.length === 0 ? 'failed' : 'partial'
+	const end = job.state === JOB_STATE.stopped
+		? MOVE_END.stopped
+		: skipped.length === 0 && left.length === 0 && job.state === JOB_STATE.done ? MOVE_END.done : job.trashed === 0 && skipped.length === 0 ? MOVE_END.failed : MOVE_END.partial
 	return { end, report, retriable }
+}
+
+/** The outcome with the sidecars of a start's parts the server never got counted as not sent and retried; a job that ended done with them is partial, or failed when nothing moved (XMP-009.25). */
+export function withUnsentSidecars(outcome: OrphanedTrashOutcome, unsent: readonly OrphanedSidecar[]): OrphanedTrashOutcome {
+	if (unsent.length === 0) {
+		return outcome
+	}
+	const end = outcome.end !== MOVE_END.done ? outcome.end : outcome.report.trashed === 0 ? MOVE_END.failed : MOVE_END.partial
+	return { end, report: { ...outcome.report, notSent: outcome.report.notSent + unsent.length }, retriable: [...outcome.retriable, ...unsent] }
 }
 
 /** A scan a reload cut off: where it began, the cursor to go on from and what it found so far (XMP-009.22). */

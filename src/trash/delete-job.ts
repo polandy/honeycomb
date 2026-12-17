@@ -10,9 +10,10 @@ import type { Job, JobRow } from '../shared/jobs.ts'
 import type { UnkeptName } from './delete-job-panel.ts'
 import type { DeleteJobAction } from './delete-job-phase.ts'
 import type { DeletePhase, StripFacts } from './delete-job-text.ts'
+import type { PartedStart } from './start-in-parts.ts'
 
 import { computed, ref, shallowRef } from 'vue'
-import { applyAnswers, endRest, PICTURE_STATE, QUEUE_END, queueEnd, queueOfRun, queueProgress, remainingMs, stopQueue } from '../logic/delete-queue.ts'
+import { applyAnswers, endRest, PICTURE_STATE, QUEUE_END, queueEnd, queueOfRun, queueProgress, remainingMs, stopQueue, withUnsent } from '../logic/delete-queue.ts'
 import { restoredCount } from '../logic/library-rejects.ts'
 import { CHUNK_LIMITS, sendInChunks } from '../logic/request-chunks.ts'
 import { isUnkeptFailure, TRASH_STOPS } from '../logic/trash-report.ts'
@@ -22,7 +23,8 @@ import { deletePanel } from './delete-job-panel.ts'
 import { jobStatus, phaseActions, phaseTone } from './delete-job-phase.ts'
 import { endAnnouncement, progressAnnouncement, restoredAnnouncement, restoreFailedText, restoreLabelText, startAnnouncement, stripLines, timeLeftText, unreachableNote } from './delete-job-text.ts'
 import { restoreReason } from './rejects-text.ts'
-import { sendAgainIfUnanswered, startFailure } from './start-failure.ts'
+import { startFailure } from './start-failure.ts'
+import { startInParts } from './start-in-parts.ts'
 import { unkeptReason } from './trash-text.ts'
 
 /** The photos answered before the time left is told (DELETE-005.24). */
@@ -234,14 +236,16 @@ export function useDeleteJob(hooks: DeleteJobHooks) {
 			outcome.value = null
 			queue.value = queueOfRun(localRun(pictures, 'running'))
 		}
-		let run: ServerRun | null
+		let started: PartedStart<ServerRun, QueuedPicture>
 		try {
-			run = await sendAgainIfUnanswered(() => hooks.run.start(pictures), (error) => logger.warn('The start of the delete run got no answer; sending it again', { error }))
+			const lost = (error: unknown) => logger.warn('The start of the delete run got no answer; sending it again', { error })
+			started = await startInParts(pictures, { first: hooks.run.start, later: (part, run) => hooks.run.add(part, run.id), reread: () => hooks.run.status(0, true), lost })
 		} catch (error) {
 			logger.error('Could not start the delete run', { error })
 			refused(pictures, fresh, hooks.protectedError(error), startFailure(error))
 			return
 		}
+		const run = started.job
 		if (run === null) {
 			forget()
 			return
@@ -251,6 +255,9 @@ export function useDeleteJob(hooks: DeleteJobHooks) {
 			asked = new Set()
 		}
 		show(run)
+		if (started.unsent.length > 0) {
+			changed(withUnsent(queue.value!, started.unsent, startFailure(started.error)))
+		}
 		hooks.announce(startAnnouncement(progress.value.total - progress.value.done))
 		if (driving === null) {
 			await drive()

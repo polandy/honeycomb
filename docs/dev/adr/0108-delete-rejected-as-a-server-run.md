@@ -24,7 +24,8 @@ one. Deleting stays as slow as before (about 195 ms a picture, 70 % of it Nextcl
   SHA-256 of the user id), like ADR 0099: the pictures fixed at the start, each file's answer, the
   pictures still queued, the order answers landed in, the files confirmed for good, Stop, the end
   and a worker's lease. A start while a run is on joins it (a picture already queued or gone is not
-  added twice); a start after an ended run replaces it.
+  added twice); a start after an ended run replaces it. A start over 16 KiB goes in parts that join
+  the run by its `runId` (DELETE-005.53, 2026-12-17: a proxy's body limit dropped a 150 KB start).
 - **The set is fixed at the start.** Each chunk of 10 pictures and at most 500 files goes through
   `TrashService` with `expect: rejected` and the ETags of the start: a picture rescued or changed
   meanwhile answers `decisionChanged` or `changed`, a vanished file `notFound`; each stays where it
