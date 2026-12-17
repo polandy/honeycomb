@@ -267,7 +267,7 @@ commit body, word for word. So:
 - **`scripts/pre-push-check.sh [title]` runs green before the first push** (`scripts/verify.sh` runs
   it too): the title, the test-first commit order, markdownlint on the changed Markdown, and docs or
   `TODO.md` touched when code changed (else a `Docs-Unchanged:` line). A pull request that changes
-  the UI also has a `## Screenshots` section in its description (§2.7). Start `/pr-review` only
+  the UI also has a `## Screenshots` comment with images (§2.7). Start `/pr-review` only
   after the local verify is green and never while CI is pending.
 
 ## 2.6 CI and review
@@ -312,20 +312,21 @@ commit body, word for word. So:
 
 ## 2.7 Screenshots for UI changes
 
-A pull request that changes the UI puts a `## Screenshots` section into its description when it
+A pull request that changes the UI posts a `## Screenshots` comment when it
 is opened: 2–3 PNGs cropped to the change, at most 1200 px wide, on the
 [reference devices](plan.md#reference-devices) in landscape and portrait, light and dark when
 colours change. The images live in a separate public repository `polandy/honeycomb-assets` under
 `pr-<n>/`, never in this one. The merger hand-writes the squash commit, so the section stays out
-of it. A new revision replaces the files; a later `## Screenshots` comment still counts. When the
-images come only as a comment, the description's `## Screenshots` section points to it ("see the
-Screenshots comment") or is removed, never left saying "Not attached". The
+of it. A new revision replaces the files; a later `## Screenshots` comment still counts. The
+description carries no images; an image-bearing `## Screenshots` section there is still accepted,
+but a section that only points to the comment ("see the Screenshots comment") or is removed is
+the norm, never left saying "Not attached". The
 `Pull request message` workflow fails a pull request that changes `*.vue`, `*.css`, `*.scss`,
 `templates/` or `css/` outside `tests/` while neither the description nor a comment has a
 `## Screenshots` section with an image, or whose linked image does not answer 200 with an image
 content type (`scripts/check-pr-screenshots.sh` fetches each URL and names the broken ones).
-Its failure hint names the `## Screenshots` PR comment as the way to supply the images;
-the check still accepts the description too.
+Its failure hint names the `## Screenshots` PR comment, the primary way; the check still
+accepts the description too.
 Editing the description reruns it; creating or editing a comment reruns it too (the
 `Screenshots comment` workflow) and reports on the head commit.
 
