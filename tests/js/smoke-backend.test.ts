@@ -171,16 +171,26 @@ describe('routeContext', () => {
 
 	/** A context that keeps the matcher and handler of `route` and the listeners of `on`. */
 	function fakeContext() {
-		const seen: { matcher?: unknown, handler?: Handler, listeners: Array<(request: unknown) => void> } = { listeners: [] }
+		const seen: { matcher?: unknown, handler?: Handler, listeners: Array<(request: unknown) => void>, events: Record<string, Array<(request: unknown) => void>>, log: string[] } = { listeners: [], events: {}, log: [] }
+		const page = {
+			close: async () => {
+				seen.log.push('close')
+				seen.events.close?.forEach((listener) => listener(undefined))
+			},
+		}
 		const context = {
+			pages: () => [page],
 			route: async (matcher: unknown, handler: Handler) => {
 				seen.matcher = matcher
 				seen.handler = handler
 			},
-			on: (_event: string, listener: (request: unknown) => void) => {
-				seen.listeners.push(listener)
+			on: (event: string, listener: (request: unknown) => void) => {
+				if (event === 'request') {
+					seen.listeners.push(listener)
+				}
+				(seen.events[event] ??= []).push(listener)
 			},
-			unrouteAll: async () => undefined,
+			unrouteAll: async () => { seen.log.push('unrouteAll') },
 		}
 		return { context, seen }
 	}
@@ -212,7 +222,59 @@ describe('routeContext', () => {
 			seen.listeners.forEach((listener) => listener(request))
 		}
 		await seen.handler!({ request: () => handled, abort: async () => undefined, fulfill: async () => undefined, continue: async () => undefined })
+		for (const request of [handled, missed]) {
+			seen.events.requestfinished?.forEach((listener) => listener(request))
+		}
 		await unroute()
 		expect(escaped).toEqual([`GET ${BASE}/b?path=/x`])
+	})
+
+	const answer = { abort: async () => undefined, fulfill: async () => undefined, continue: async () => undefined }
+	const plain = (path: string) => ({ url: () => `${BASE}${path}`, method: () => 'GET', postDataBuffer: () => null, allHeaders: async () => ({}) })
+
+	it('closes the pages and waits for a handler still running before it removes the routes', async () => {
+		const { context, seen } = fakeContext()
+		const unroute = await routeContext(context as never, { baseUrl: BASE, target: null, isWrite: never, attempted: [], escaped: [] })
+		const request = plain('/image?size=1024')
+		seen.listeners.forEach((listener) => listener(request))
+		let release!: () => void
+		const gate = new Promise<void>((resolve) => {
+			release = resolve
+		})
+		const hold = async (): Promise<void> => {
+			await gate
+			seen.log.push('handled')
+		}
+		const running = seen.handler!({ request: () => request, ...answer, continue: hold })
+		const done = unroute()
+		await Promise.resolve()
+		expect(seen.log).not.toContain('unrouteAll')
+		release()
+		await running
+		seen.events.requestfinished?.forEach((listener) => listener(request))
+		await done
+		expect(seen.log).toEqual(['close', 'handled', 'unrouteAll'])
+	})
+
+	it('does not report a request that the closing page cancelled before any route handled it', async () => {
+		const { context, seen } = fakeContext()
+		const escaped: string[] = []
+		const unroute = await routeContext(context as never, { baseUrl: BASE, target: null, isWrite: never, attempted: [], escaped })
+		const cancelled = plain('/image?size=256')
+		seen.listeners.forEach((listener) => listener(cancelled))
+		seen.events.close = [() => seen.events.requestfailed?.forEach((listener) => listener(cancelled))]
+		await unroute()
+		expect(escaped).toEqual([])
+	})
+
+	it('still reports a request that no route handled when the page was not closing', async () => {
+		const { context, seen } = fakeContext()
+		const escaped: string[] = []
+		const unroute = await routeContext(context as never, { baseUrl: BASE, target: null, isWrite: never, attempted: [], escaped })
+		const bypass = plain('/bypass')
+		seen.listeners.forEach((listener) => listener(bypass))
+		seen.events.requestfinished?.forEach((listener) => listener(bypass))
+		await unroute()
+		expect(escaped).toEqual([`GET ${BASE}/bypass`])
 	})
 })

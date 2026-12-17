@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import type { BrowserContext } from '@playwright/test'
+import type { BrowserContext, Route } from '@playwright/test'
 import type { BackendRequest, BackendResponse, SendRequest } from './backend-http.ts'
 
 import { sendOverHttp } from './backend-http.ts'
@@ -103,12 +103,34 @@ export async function routeContext(
 	const { baseUrl, target, isWrite, attempted, escaped } = options
 	const seen = new Set<unknown>()
 	const handled = new Set<unknown>()
+	const inFlight = new Set<unknown>()
+	const running = new Set<Promise<unknown>>()
+	const cancelled = new Set<unknown>()
+	let closing = false
+	let settled: (() => void) | null = null
+	const settle = (request: unknown): void => {
+		inFlight.delete(request)
+		if (closing && !handled.has(request)) {
+			cancelled.add(request)
+		}
+		if (inFlight.size === 0) {
+			settled?.()
+		}
+	}
 	context.on('request', (request) => {
 		if (EVERY_REQUEST.test(request.url())) {
 			seen.add(request)
+			inFlight.add(request)
 		}
 	})
-	await context.route(EVERY_REQUEST, async (route) => {
+	context.on('requestfinished', settle)
+	context.on('requestfailed', settle)
+	await context.route(EVERY_REQUEST, (route) => {
+		const handler = handle(route)
+		running.add(handler)
+		return handler.finally(() => running.delete(handler))
+	})
+	async function handle(route: Route): Promise<void> {
 		const request = route.request()
 		handled.add(request)
 		const decision = routeDecision({ method: request.method(), url: request.url() }, baseUrl, target?.backend ?? null, isWrite)
@@ -121,12 +143,20 @@ export async function routeContext(
 			return route.fulfill(await sendToBackend({ method: request.method(), url: request.url(), headers: await request.allHeaders(), ...(body === null ? {} : { body }) }, target!))
 		}
 		return route.continue()
-	})
-	// A handler still running when the test ends would fail its teardown.
+	}
+	// Closing the pages ends every open request; waiting for those and for the running handlers leaves nothing for the teardown to fail on.
 	return async () => {
+		closing = true
+		await Promise.all(context.pages().map((page) => page.close()))
+		await Promise.allSettled([...running])
+		if (inFlight.size > 0) {
+			await new Promise<void>((resolve) => {
+				settled = resolve
+			})
+		}
 		await context.unrouteAll({ behavior: 'ignoreErrors' })
 		for (const request of seen as Set<{ method: () => string, url: () => string }>) {
-			if (!handled.has(request)) {
+			if (!handled.has(request) && !cancelled.has(request)) {
 				escaped?.push(`${request.method()} ${request.url()}`)
 			}
 		}
