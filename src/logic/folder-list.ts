@@ -4,9 +4,10 @@ import type { FolderRow } from './folder-row.ts'
 
 import { isComplete, isRateable, newCount } from './folder-row.ts'
 import { folderScore } from './folder-score.ts'
+import { rawsToDecide } from './library-raws.ts'
 
-/** The filter chips. */
-export type FolderFilter = 'suggested' | 'new' | 'all'
+/** The filter chips; *RAWs to decide* shows only while it keeps a folder (FOLDERS-007.34). */
+export type FolderFilter = 'suggested' | 'new' | 'all' | 'raws'
 
 /** The sorts of the list. */
 export type FolderSort = 'suggested' | 'name' | 'size' | 'progress' | 'undecided' | 'oldest' | 'newest'
@@ -76,6 +77,7 @@ const FILTERS: Record<FolderFilter, (row: FolderRow) => boolean> = {
 	suggested: (row) => row.done === null && isRateable(row) && (row.undecided > 0 || isComplete(row)),
 	new: (row) => newCount(row) > 0,
 	all: () => true,
+	raws: rawsToDecide,
 }
 
 /** The rows the filter keeps, in their order. */
@@ -85,7 +87,15 @@ export function filterRows(rows: readonly FolderRow[], filter: FolderFilter): Fo
 
 /** How many rows each filter keeps; *All* counts every folder, as the other filters search them. */
 export function filterCounts(rows: readonly FolderRow[]): Record<FolderFilter, number> {
-	return { suggested: filterRows(rows, 'suggested').length, new: filterRows(rows, 'new').length, all: rows.length }
+	return { suggested: filterRows(rows, 'suggested').length, new: filterRows(rows, 'new').length, all: rows.length, raws: rows.filter(FILTERS.raws).length }
+}
+
+/** The filter chips in the order of the bar; *RAWs to decide* comes last and only while offered (FOLDERS-007.34). */
+export const FOLDER_FILTERS: readonly FolderFilter[] = ['all', 'suggested', 'new', 'raws']
+
+/** The filter once *RAWs to decide* keeps no folder any more: *All* instead of an empty list (FOLDERS-007.34). */
+export function filterWhileKept(filter: FolderFilter, counts: Record<FolderFilter, number>): FolderFilter {
+	return FILTERS[filter] === FILTERS.raws && counts.raws === 0 ? FOLDER_FILTERS[0]! : filter
 }
 
 /** The badge *n new* of a done folder with new photos, else null. */
@@ -172,7 +182,7 @@ export function listTotals(bytes: readonly number[]): { folders: number, bytes: 
 	return { folders: bytes.length, bytes: bytes.reduce((sum, each) => sum + each, 0), largest: bytes.reduce((most, each) => Math.max(most, each), 0) }
 }
 
-/** The *Hide done* chip under the filter: the saved state under *All*, locked on or off under the others (FOLDERS-002.15). */
+/** The *Hide done* chip under the filter: the saved state under *All*, locked on or off under the others, off under *RAWs to decide*, which lists done folders (FOLDERS-002.15, FOLDERS-007.34). */
 export function hideDoneToggle(filter: FolderFilter, stored: boolean): { on: boolean, locked: boolean } {
 	return filter === 'all' ? { on: stored, locked: false } : { on: filter === 'suggested', locked: true }
 }

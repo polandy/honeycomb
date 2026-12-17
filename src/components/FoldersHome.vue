@@ -6,6 +6,7 @@
 import type { Folder } from '../api/index.ts'
 import type { FoldersHome } from '../folders/folders-home.ts'
 import type { ImmichFolders } from '../immich/immich-folders.ts'
+import type { LibraryRawsFlow } from '../trash/library-raws-flow.ts'
 import type { LibraryRejectsFlow } from '../trash/library-rejects-flow.ts'
 
 import FoldersScreen from './FoldersScreen.vue'
@@ -16,6 +17,8 @@ const props = defineProps<{
 	home: FoldersHome
 	/** The flow of *Delete rejected…*; none hides its entries (DELETE-005). */
 	rejects?: LibraryRejectsFlow | null
+	/** The flow of *RAWs…* and *Remove RAWs…* (DELETE-006). */
+	raws?: LibraryRawsFlow | null
 	listFolders: (path: string) => Promise<Folder[]>
 	/** Whether an admin protects the originals, which hides *Move folder…* (MOVE-004.31). */
 	originalsProtected?: boolean
@@ -46,6 +49,7 @@ const emit = defineEmits<{
 			:originalsProtected="props.originalsProtected"
 			:last="props.home.last.value"
 			:rejects="props.rejects ?? null"
+			:raws="props.raws ?? null"
 			:albumsDone="props.immich?.folders.tally.value ?? null"
 			@cull="props.home.cull"
 			@markDone="props.home.markDone"

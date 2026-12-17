@@ -8,7 +8,7 @@ import { doneRow, row } from './folder-fixtures.ts'
 describe('folder texts', () => {
 	// spec: FOLDERS-003.6
 	it('labels the filters and sorts as the mockup does', () => {
-		expect(FILTER_LABELS).toEqual({ suggested: 'Suggested', new: 'New photos', all: 'All' })
+		expect(FILTER_LABELS).toEqual({ suggested: 'Suggested', new: 'New photos', all: 'All', raws: 'RAWs to decide' })
 		expect(SORT_LABELS).toEqual({ suggested: 'Suggested', name: 'Name', size: 'Size', progress: 'Progress', undecided: 'Most undecided', oldest: 'Oldest', newest: 'Newest' })
 		expect([COMPLETE_TEXT, READ_ONLY_TEXT, EMPTY_LIST_TEXT]).toEqual(['Complete · not marked done', 'Read-only', 'No folders here.'])
 	})

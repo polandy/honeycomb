@@ -9,6 +9,8 @@ export interface FolderDone {
 	readonly by: string | null
 	readonly at: number
 	readonly photos: number
+	/** When the user kept every RAW of the folder, `null` or absent while its RAWs are still to decide (ADR 0114). */
+	readonly rawsKeptAt?: number | null
 }
 
 /** A picture that stands for a folder: its rendered file and that file's modification time (FOLDERS-005.18). */
@@ -31,6 +33,9 @@ export interface FolderRow {
 	readonly photos: number
 	readonly bytes: number
 	readonly rawBytes: number
+	/** The RAWs *Remove RAWs* may take of a done, rateable folder, and their bytes; absent from an older server (FOLDERS-005.29). */
+	readonly rawRemovable?: number
+	readonly rawRemovableBytes?: number
 	readonly picked: number
 	readonly rejected: number
 	/** The undecided photos: `unflagged`, of a done folder at most its *n new* (FOLDERS-006.19). */

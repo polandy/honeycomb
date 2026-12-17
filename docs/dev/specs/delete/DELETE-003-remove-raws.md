@@ -37,6 +37,12 @@ sidecar cannot be read, or the save fails) the pair is skipped. The JPEG keeps
 its row in `honeycomb_decisions`, the RAW's goes with it (DELETE-001.15). When a folder's fresh
 listing or the request fails, nothing of it is removed.
 
+**From the Library.** The same summary opens on one done folder from its row's *RAWs…* under
+*RAWs to decide* (DELETE-006.2): the two thumbnail groups, the toggle and the seeding are the
+same, and one more button, *Keep all RAWs*, keeps every RAW of the folder (DELETE-006.10). Its
+RAWs go in the server run of DELETE-006.11, which checks *Keep RAW* on the pair again right
+before each move.
+
 ## Acceptance criteria
 
 ### DELETE-003.1 – The action and its count
@@ -174,6 +180,7 @@ to XMP: M5.
 | Date | Change |
 |---|---|
 | 2026-11-10 | Written from the merged M4.3 (#53) |
+| 2026-12-17 | The summary opens from a done folder in the *Library* with *Keep all RAWs* (DELETE-006, ADR 0114) |
 | 2026-11-15 | The summary shows the trash-bin note of DELETE-002.6 |
 | 2026-11-15 | Checks the sidecars afresh and writes the JPEG's sidecar first (DELETE-003.8, DELETE-003.9, ADR 0032 PR 8) |
 | 2026-11-18 | A failed fresh listing or lookup removes the RAWs honeycomb knows instead of aborting (DELETE-003.10, owner) |

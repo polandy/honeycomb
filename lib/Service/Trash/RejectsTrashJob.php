@@ -107,7 +107,7 @@ final class RejectsTrashJob {
 		try {
 			while ($run !== null && !$run->ended() && $run->heldBy($token)) {
 				$chunk = $run->pending(self::CHUNK_PICTURES, self::CHUNK_FILES);
-				[$answers, $reason] = $this->trashChunk($user, $chunk);
+				[$answers, $reason] = $this->trashChunk($user, $chunk, $run->keeps(array_keys($chunk)));
 				$run = $this->record($userId, $token, $chunk, $answers, $reason);
 				if ($answers === null || $this->time->getTime() >= $deadline) {
 					break;
@@ -206,18 +206,31 @@ final class RejectsTrashJob {
 	}
 
 	/**
-	 * The answers of the chunk with `expect: rejected` and the end when the server cannot go on; null answers when the trash call threw.
+	 * The answers of the chunk, rejected pictures with `expect: rejected` and RAW pictures with `expect: rawRemovable` and their JPEG, and the end when the server cannot go on; null answers when a trash call threw (DELETE-006.12).
 	 * @param array<int, list<array{fileId: int, etag: string, permanent?: true}>> $chunk
+	 * @param array<int, list<int>> $keeps the JPEG of each RAW picture by picture id
 	 * @return array{?array<int, list<array{fileId: int, result: TrashResult}>>, ?string}
 	 */
-	private function trashChunk(IUser $user, array $chunk): array {
+	private function trashChunk(IUser $user, array $chunk, array $keeps): array {
 		if ($chunk === []) {
 			return [[], null];
 		}
 		try {
-			$answers = $this->trash->trash($user, array_values($chunk), TrashExpectation::Rejected->value);
-			$this->logIfNothingMoved($user, $answers);
-			return [array_combine(array_keys($chunk), $answers), null];
+			$answers = [];
+			$rejected = array_diff_key($chunk, $keeps);
+			if ($rejected !== []) {
+				$answers += array_combine(array_keys($rejected), $this->trash->trash($user, array_values($rejected), TrashExpectation::Rejected->value));
+			}
+			$raws = array_intersect_key($chunk, $keeps);
+			if ($raws !== []) {
+				$answers += array_combine(array_keys($raws), $this->trash->trash($user, array_values($raws), TrashExpectation::RawRemovable->value, array_map(static fn (int $id): array => $keeps[$id], array_keys($raws))));
+			}
+			$this->logIfNothingMoved($user, array_values($answers));
+			$ordered = [];
+			foreach (array_keys($chunk) as $id) {
+				$ordered[$id] = $answers[$id];
+			}
+			return [$ordered, null];
 		} catch (OriginalsProtectedException) {
 			return [[], 'protected'];
 		} catch (TrashBinDisabledException) {

@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, expect, it } from 'vitest'
-import { badgeText, buildFolderList, chooseSort, defaultDirection, filterCounts, filterRows, FOLDER_SORTS, hiddenLine, hideDone, hideDoneToggle, listTotals, sizeShare, sortRows } from '../../../src/logic/folder-list.ts'
+import { badgeText, buildFolderList, chooseSort, defaultDirection, filterCounts, filterRows, filterWhileKept, FOLDER_FILTERS, FOLDER_SORTS, hiddenLine, hideDone, hideDoneToggle, listTotals, sizeShare, sortRows } from '../../../src/logic/folder-list.ts'
 import { newCount, PERMISSION_UPDATE } from '../../../src/logic/folder-row.ts'
 import { doneRow, row } from './folder-fixtures.ts'
 
@@ -234,7 +234,20 @@ describe('filterCounts', () => {
 	// spec: FOLDERS-002.8
 	it('counts what each filter keeps', () => {
 		const rows = [row(), doneRow({ path: '/Photos/b', photos: 140 }, 138), doneRow({ path: '/Photos/c' }), row({ path: '/Photos/d', permissions: PERMISSION_UPDATE - 1 })]
-		expect(filterCounts(rows)).toEqual({ suggested: 1, new: 1, all: 4 })
+		expect(filterCounts(rows)).toEqual({ suggested: 1, new: 1, all: 4, raws: 0 })
+	})
+
+	// spec: FOLDERS-007.34
+	it('keeps under RAWs to decide the done folders with a RAW to remove, and falls back to All once none is left', () => {
+		const rows = [doneRow({ rawRemovable: 3 }), doneRow({ path: '/Photos/k', rawRemovable: 2, done: { by: 'a', at: 1, photos: 1, rawsKeptAt: 2 } }), row({ rawRemovable: 4 })]
+
+		expect(filterRows(rows, 'raws')).toEqual([rows[0]])
+		expect(filterCounts(rows).raws).toBe(1)
+		expect(FOLDER_FILTERS).toEqual(['all', 'suggested', 'new', 'raws'])
+		expect(filterWhileKept('raws', filterCounts(rows))).toBe('raws')
+		expect(filterWhileKept('raws', filterCounts([]))).toBe('all')
+		expect(filterWhileKept('new', filterCounts([]))).toBe('new')
+		expect(hideDoneToggle('raws', true)).toEqual({ on: false, locked: true })
 	})
 })
 

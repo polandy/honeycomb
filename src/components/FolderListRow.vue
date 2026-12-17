@@ -16,6 +16,7 @@ import { doneText, newBadgeText, photosText, reasonText, splitText, undecidedTex
 import { markDoneTip } from '../folders/grid-done-text.ts'
 import { folderName, isComplete, isRateable, newCount, percent } from '../logic/folder-row.ts'
 import { PLAIN_TEXT, t } from '../shared/l10n.ts'
+import { rawBadgeText } from '../trash/raws-text.ts'
 
 const props = withDefaults(defineProps<{
 	row: FolderRow
@@ -33,6 +34,8 @@ const props = withDefaults(defineProps<{
 	opensLevel?: boolean
 	/** Whether the folder's *Mark done* write runs (FOLDERS-008.23). */
 	busy?: boolean
+	/** Whether the done folder shows its RAWs to decide with *RAWs…* (FOLDERS-007.35). */
+	raws?: boolean
 }>(), { label: undefined, parent: undefined })
 
 const emit = defineEmits<{
@@ -42,6 +45,8 @@ const emit = defineEmits<{
 	markDone: []
 	/** Cull the done folder's new photos (FOLDERS-008.7). */
 	cullNew: []
+	/** Review the RAWs of the done folder (DELETE-006.8). */
+	raws: []
 }>()
 
 const name = computed(() => props.label ?? folderName(props.row))
@@ -112,6 +117,7 @@ defineExpose({ focus })
 				<template v-if="!open">
 					<span v-if="newBadgeText(props.row) !== null" class="folder-row__badge">{{ newBadgeText(props.row) }}</span>
 					<span class="folder-row__badge">{{ doneText(props.row) }}</span>
+					<span v-if="props.raws" class="folder-row__badge">{{ rawBadgeText(props.row.rawRemovable ?? 0, props.row.rawRemovableBytes ?? 0) }}</span>
 				</template>
 				<span v-else-if="rateable && isComplete(props.row)">{{ t('honeycomb', 'Complete · not marked done') }}</span>
 				<template v-else>
@@ -147,6 +153,14 @@ defineExpose({ focus })
 				:aria-label="t('honeycomb', 'Cull new in {name}', { name }, undefined, PLAIN_TEXT)"
 				@click="emit('cullNew')">
 				{{ t('honeycomb', 'Cull new') }}
+			</NcButton>
+			<NcButton
+				v-if="props.raws"
+				class="folder-row__raws"
+				variant="tertiary"
+				:aria-label="t('honeycomb', 'RAWs of {name}…', { name }, undefined, PLAIN_TEXT)"
+				@click="emit('raws')">
+				{{ t('honeycomb', 'RAWs…') }}
 			</NcButton>
 			<NcButton
 				ref="more"

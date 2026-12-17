@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import axios from '@nextcloud/axios'
 import { describe, expect, it, vi } from 'vitest'
-import { ApiResponseError, checkLibraryRoot, listAllLibraryFolders, listLibraryFolders, markFolderDone, markFoldersDone, reopenFolder, reopenFolders, scanLibrary } from '../../src/api/index.ts'
+import { ApiResponseError, checkLibraryRoot, keepFolderRaws, listAllLibraryFolders, listLibraryFolders, markFolderDone, markFoldersDone, reopenFolder, reopenFolders, scanLibrary } from '../../src/api/index.ts'
 import { rejectsRunApi } from '../../src/api/rejects-run.ts'
 import { row } from './logic/folder-fixtures.ts'
 
@@ -87,6 +87,31 @@ describe('scanLibrary', () => {
 	it('refuses an answer without its progress', async () => {
 		vi.mocked(axios.post).mockResolvedValue({ data: { scanning: null } })
 		await expect(scanLibrary('/Photos')).rejects.toThrow(ApiResponseError)
+	})
+})
+
+describe('the RAWs of a done folder', () => {
+	// spec: FOLDERS-005.29
+	it('takes a row with its removable RAWs and kept RAWs, and refuses them malformed', async () => {
+		const withRaws = { ...ROW, rawRemovable: 2, rawRemovableBytes: 40, done: { by: 'andy', at: 1, photos: 3, rawsKeptAt: null } }
+		vi.mocked(axios.get).mockResolvedValue({ data: { folders: [withRaws], nextCursor: null, withoutPhotos: 0, scanning: null } })
+		await expect(listLibraryFolders('/Photos')).resolves.toMatchObject({ folders: [withRaws] })
+
+		for (const malformed of [{ ...withRaws, rawRemovable: '2' }, { ...withRaws, done: { ...withRaws.done, rawsKeptAt: '5' } }]) {
+			vi.mocked(axios.get).mockResolvedValue({ data: { folders: [malformed], nextCursor: null, withoutPhotos: 0, scanning: null } })
+			await expect(listLibraryFolders('/Photos')).rejects.toThrow(ApiResponseError)
+		}
+	})
+
+	// spec: FOLDERS-006.21
+	it('keeps every RAW of a done folder and answers its done status, refusing an answer without it', async () => {
+		const done = { by: 'andy', at: 1_800_000_000, photos: 412, rawsKeptAt: 1_800_000_100 }
+		vi.mocked(axios.put).mockResolvedValue({ data: { fileId: 7, done } })
+
+		await expect(keepFolderRaws(7)).resolves.toEqual(done)
+		expect(axios.put).toHaveBeenCalledWith('/index.php/apps/honeycomb/api/v1/library/folders/7/done/raws-kept')
+		vi.mocked(axios.put).mockResolvedValue({ data: { fileId: 7 } })
+		await expect(keepFolderRaws(7)).rejects.toThrow(ApiResponseError)
 	})
 })
 

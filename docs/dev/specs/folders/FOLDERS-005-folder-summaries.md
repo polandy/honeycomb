@@ -21,6 +21,10 @@ done status writes, the ranking and the screen follow in their own specs.
   - `photos`: its pictures as the default pairing lists count them (LISTING-002, LISTING-003.20):
     a RAW and a rendered file of one base name are one picture, hidden files are left out.
   - `bytes`: the size of all its photo files, RAW included; `rawBytes`: the size of its RAW files.
+  - A list row also answers `rawRemovable` and `rawRemovableBytes`: for a done, rateable folder,
+    the pictures of one RAW and a rendered file that are neither rejected nor marked *Keep RAW*
+    on any member, and the bytes of those RAWs; 0 for every other row (ADR 0114). They are read
+    from the folder's files and decisions when the page is listed, not stored.
   - `bursts`: the pictures whose capture time is at most 3 s after the previous picture's, in
     capture time order (the series gap, `SERIES_GAP_SECONDS` of `src/logic/series.ts`). A
     picture's capture time is its earliest member's, from Nextcloud's file metadata; a picture
@@ -279,6 +283,16 @@ done status writes, the ranking and the screen follow in their own specs.
   run stores 500 and queues itself once; a root that is gone or unreadable is logged and queues
   nothing
 
+### FOLDERS-005.29 – A done, rateable row counts its RAWs to decide
+
+- **Given** a done folder with a pair, a pair whose JPEG is marked *Keep RAW*, a rejected pair, a
+  RAW-only picture and a JPEG-only picture; a not-done folder with a pair; and a done read-only
+  folder with a pair
+- **When** the library list answers
+- **Then** the done folder answers `rawRemovable: 1` and the bytes of that one RAW; the other two
+  answer 0 and 0, and the done status of every row carries `rawsKeptAt` (null until *Keep all
+  RAWs*)
+
 ## Out of scope
 
 - Marking a folder done and reopening it (FOLDERS-006).
@@ -298,5 +312,6 @@ done status writes, the ranking and the screen follow in their own specs.
 | 2026-11-28 | A RAW-only picture stands for its folder by its RAW (FOLDERS-005.18); RAW-only summaries are scanned again (FOLDERS-005.24). |
 | 2026-12-03 | The migrations behind FOLDERS-005.19, .23 and .24 are squashed into the baseline (ADR 0055), so those criteria are removed. |
 | 2026-12-03 | `withoutPhotos` in the list answer (FOLDERS-005.25, ADR 0068; review 2026-12-02 U2). |
+| 2026-12-17 | `rawRemovable`, `rawRemovableBytes` and `rawsKeptAt` in the row, for *RAWs to decide* (FOLDERS-005.29, ADR 0114). |
 | 2026-12-04 | The scan runs as a background job too (FOLDERS-005.26, .27; review 2026-12-02 A2). |
 | 2026-12-12 | A complete scan queues the root's hashing (FOLDERS-005.27, DUPLICATES-001.1, ADR 0097). |

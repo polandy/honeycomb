@@ -109,7 +109,8 @@ only in the file report. "Sent" is a transport word and leaves the UI ("photos s
   the page offers **Resume** with the saved position ("The scan stopped at 4,200 of 9,800. Resume").
 - The trash run is a job from its start, shown in the job strip; the *Library* delete runs on the
   server and goes on past a reload or a closed tab (ADR 0108, DELETE-005 *Background run*); its row
-  says "Moving to trash".
+  says "Moving to trash". *Remove RAWs…* from the *Library* joins the same server run and strip
+  (ADR 0115); it is no new level.
 - Hash and sharpness runs keep their own pass breakdown on their page; the job row shows the sum.
 
 ## Trash run (reference decision 1, honeycomb-228)

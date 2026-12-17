@@ -12,7 +12,8 @@ import type { FolderSet } from '../logic/folder-set.ts'
 import type { AlbumsDoneTally } from '../logic/immich-albums.ts'
 import type { ResumePosition } from '../logic/resume-position.ts'
 import type { ObserveNear } from '../shared/observe-near.ts'
-import type { LibraryRejectsFlow, RejectsPlace } from '../trash/library-rejects-flow.ts'
+import type { LibraryRawsFlow } from '../trash/library-raws-flow.ts'
+import type { LibraryRejectsFlow, RejectsPlace, RejectsStart } from '../trash/library-rejects-flow.ts'
 
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
@@ -27,16 +28,19 @@ import FolderSplitLegend from './FolderSplitLegend.vue'
 import FoldersProgress from './FoldersProgress.vue'
 import FoldersUpdating from './FoldersUpdating.vue'
 import FoldersWithoutPhotos from './FoldersWithoutPhotos.vue'
+import LibraryRawsDialog from './LibraryRawsDialog.vue'
 import LibraryRejectsDialog from './LibraryRejectsDialog.vue'
+import RawsCardLine from './RawsCardLine.vue'
 import RejectsCardLine from './RejectsCardLine.vue'
 import { hiddenDoneText, listedText, unsettledText, yearHeadingText } from '../folders/folders-text.ts'
 import { useRowWindow } from '../folders/row-window-flow.ts'
 import { HIDE_HEADER_QUERY, useHeaderHide } from '../folders/use-header-hide.ts'
 import { buildHierarchy, startLevel, subtreeRows } from '../logic/folder-hierarchy.ts'
 import { allRows, cullSet, flatRows, hideDoneRows, levelBytes, ownRow, parentBelow, shownLevel } from '../logic/folder-level.ts'
-import { buildFolderList, filterCounts, hiddenLine, hideDoneToggle, listTotals } from '../logic/folder-list.ts'
+import { buildFolderList, filterCounts, filterWhileKept, hiddenLine, hideDoneToggle, listTotals } from '../logic/folder-list.ts'
 import { folderProgress } from '../logic/folder-progress.ts'
 import { folderName, leadFolder } from '../logic/folder-row.ts'
+import { canRemoveRaws } from '../logic/library-raws.ts'
 import { listingSize, windowListing } from '../logic/row-window.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 import { formatNumber, t } from '../shared/l10n.ts'
@@ -62,11 +66,13 @@ const props = withDefaults(defineProps<{
 	hideDone?: boolean
 	/** The flow of *Delete rejected…*; none hides the entries (DELETE-005). */
 	rejects?: LibraryRejectsFlow | null
+	/** The flow of *RAWs…* and *Remove RAWs…*; none hides them (DELETE-006). */
+	raws?: LibraryRawsFlow | null
 	/** The folders whose *Mark done* write runs (FOLDERS-008.23). */
 	marking?: ReadonlySet<number>
 	/** The Immich albums done, counted outside the folder share (IMMICH-005.19). */
 	albumsDone?: AlbumsDoneTally | null
-}>(), { focusRow: null, originalsProtected: false, last: null, observeNear: observeNearEnd, hideDone: false, rejects: null, marking: () => new Set(), albumsDone: null })
+}>(), { focusRow: null, originalsProtected: false, last: null, observeNear: observeNearEnd, hideDone: false, rejects: null, raws: null, marking: () => new Set(), albumsDone: null })
 
 const emit = defineEmits<{
 	/** Cull one folder, with its subfolders or without (FOLDERS-007.13). */
@@ -201,12 +207,28 @@ function cullLevel() {
 /** The rows of the shown level with their subfolders, for its rejects (DELETE-005.1). */
 const levelRejectRows = computed(() => (level.value === null ? tree.value.flatMap(subtreeRows) : subtreeRows(level.value)))
 
+/** Where a clean-up opens: the folder, else the shown level, else the library (DELETE-005.1, DELETE-006.1). */
+function startAt(folder: RejectsPlace | null): RejectsStart {
+	const shown = level.value === null ? null : { path: level.value.path, name: level.value.name }
+	const scope = folder !== null ? 'folder' : shown !== null ? 'level' : 'library'
+	return { scope, folder, level: shown, roots: props.roots }
+}
+
 /** Opens *Delete rejected…* for the folder, or for the shown level (DELETE-005.1, .2). */
 function deleteRejects(folder: RejectsPlace | null) {
 	menuRow.value = null
-	const shown = level.value === null ? null : { path: level.value.path, name: level.value.name }
-	const scope = folder !== null ? 'folder' : shown !== null ? 'level' : 'library'
-	fireAndLog(props.rejects?.start({ scope, folder, level: shown, roots: props.roots }) ?? Promise.resolve(), 'Could not open Delete rejected')
+	fireAndLog(props.rejects?.start(startAt(folder)) ?? Promise.resolve(), 'Could not open Delete rejected')
+}
+
+/** Whether *RAWs to decide* and its actions show: a flow and no protected originals (FOLDERS-007.34, DELETE-006.3). */
+const rawsShown = computed(() => props.raws !== null && !props.originalsProtected)
+watch(counts, (now) => {
+	filter.value = filterWhileKept(filter.value, now)
+})
+
+/** Opens the review of the row's RAWs, or *Remove RAWs…* for the shown rows (DELETE-006.1, .8). */
+function removeRaws(row: FolderRow | null) {
+	fireAndLog(props.raws?.start(startAt(row === null ? null : { path: row.path, name: folderName(row) })) ?? Promise.resolve(), 'Could not open Remove RAWs')
 }
 
 /** Close the menu and open the folder in the grid. */
@@ -248,6 +270,10 @@ function cull(row: FolderRow, subfolders: boolean) {
 				:rows="levelRejectRows"
 				:originalsProtected="props.originalsProtected"
 				@delete="deleteRejects(null)" />
+			<RawsCardLine
+				v-if="rawsShown && filter === 'raws' && figures === 'final'"
+				:rows="flat"
+				@remove="removeRaws(null)" />
 			<FoldersUpdating v-if="props.folders.updating.value !== null" :updating="props.folders.updating.value" />
 			<div v-if="props.folders.updateFailed.value" class="folders-screen__notice" role="alert">
 				<span>{{ t('honeycomb', 'Could not update the folders.') }}</span>
@@ -262,6 +288,7 @@ function cull(row: FolderRow, subfolders: boolean) {
 				:counts="counts"
 				:settled="figures === 'final'"
 				:hideDone="toggle"
+				:raws="rawsShown"
 				@update:hideDone="emit('update:hideDone', $event)" />
 			<p v-if="props.folders.state.value === 'ready' && hidden !== 'none'" class="folders-screen__hidden">
 				<span>{{ hidden === 'all' ? t('honeycomb', 'Every folder here is done.') : hiddenDoneText(allShown.hidden) }}</span>
@@ -319,6 +346,8 @@ function cull(row: FolderRow, subfolders: boolean) {
 							:lead="each.fileId === lead"
 							:busy="props.marking.has(each.fileId)"
 							:parent="level === null ? undefined : parentBelow(level, each.path)"
+							:raws="rawsShown && canRemoveRaws(each)"
+							@raws="removeRaws(each)"
 							@cull="cull(each, false)"
 							@markDone="change('markDone', each)"
 							@cullNew="emit('cullNew', { paths: [each.path], subfolders: false })"
@@ -342,6 +371,7 @@ function cull(row: FolderRow, subfolders: boolean) {
 			@deleteRejects="deleteRejects({ path: menuRow.path, name: folderName(menuRow) })"
 			@close="menuRow = null" />
 		<LibraryRejectsDialog v-if="props.rejects !== null" :flow="props.rejects" />
+		<LibraryRawsDialog v-if="props.raws !== null" :flow="props.raws" />
 	</div>
 </template>
 

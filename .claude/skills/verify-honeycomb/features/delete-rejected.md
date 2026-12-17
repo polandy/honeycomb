@@ -5,12 +5,17 @@ paths:
   - "src/api/rejects.ts"
   - "src/api/rejects-run.ts"
   - "src/components/LibraryRejectsDialog.vue"
+  - "src/components/LibraryRawsDialog.vue"
+  - "src/components/Raws*.vue"
   - "src/components/Rejects*.vue"
   - "src/components/Delete*.vue"
   - "src/components/FoldersHome.vue"
   - "src/components/Job*.vue"
   - "src/app/app-delete-job.ts"
   - "lib/Controller/LibraryRejectsController.php"
+  - "lib/Controller/LibraryRawsController.php"
+  - "lib/Service/Trash/RawsListing.php"
+  - "lib/Service/Trash/RestoreService.php"
   - "lib/Controller/TrashController.php"
   - "lib/Controller/TrashRestoreController.php"
   - "lib/Controller/RejectsRunController.php"
@@ -35,6 +40,19 @@ closed (ADR 0108). The job strip and its panel mirror it (spec DELETE-005).
   grid, a listing that times out, the phone layout and a reload mid-run (the page takes the server
   run up and the strip ends at its final state): not part of the journey, covered by
   `tests/e2e/delete-rejected.spec.ts`
+
+- *RAWs to decide* (DELETE-006): the Folders chip *RAWs to decide N* lists the done folders that
+  still hold the RAW of a pair neither rejected nor marked *Keep RAW*; each row shows *RAW n · size*
+  and *RAWs…*, which opens the folder's review (*RAW will be removed* / *RAW stays (Keep RAW)*, a
+  tap toggles *Keep RAW*, *Keep all RAWs*, *Remove RAWs of N photos*); the card adds *N RAWs · size
+  in n folders* with *Remove RAWs…* (scope, folder table, summary, the word `remove` typed for the
+  whole library or more than 1,000). The RAWs go in the same server run and job strip as the
+  rejects, each RAW with its own sidecars while the JPEG stays; the server checks *Keep RAW* again
+  right before each move, and *Restore* gives the RAW its JPEG's flag back. Hidden while the
+  originals are protected. Not part of the journey (the journey marks no folder done, so the chip
+  never shows): covered by `tests/e2e/library-raws.spec.ts` (chip 1, *RAWs…*, one more *Keep RAW*,
+  exactly one RAW in the trash bin, every JPEG, RAW-only and *Keep RAW* file in place, the chip
+  gone, *Restore* brings RAW and chip back; no chip with `protect_originals`)
 
 Not part of this feature: *Remove RAWs…* in the selection bar acts on the selected photos only (not
 library-wide; hidden while originals are protected and on search results; DELETE-003.16–.18).
@@ -65,3 +83,7 @@ Preconditions: as `browse`; `IMG_0002` is rejected.
 - Two files, not one: the reject wrote an XMP sidecar next to the JPEG, and the photo goes with it.
 - Rejects saved only in XMP sidecars are not listed; the journey rejects through the app, so the flag
   is in the database.
+- The restore request may carry a picture as `{files, keep}` (a RAW of *Remove RAWs…*); a rejected
+  picture is still a plain list and comes back rejected, so step 4's *Restore* is unchanged.
+- To see *RAWs to decide* by hand: mark a folder done that holds a picked RAW+JPEG pair; the chip
+  then shows on Folders with count 1.

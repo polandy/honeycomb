@@ -4,7 +4,7 @@
 import type { RejectsHttp } from '../../src/api/index.ts'
 
 import { describe, expect, it, vi } from 'vitest'
-import { ApiResponseError, listRejects, restorePictures, TrashBinOffError } from '../../src/api/index.ts'
+import { ApiResponseError, listRaws, listRejects, restorePictures, TrashBinOffError } from '../../src/api/index.ts'
 
 /** A fake of the requests whose get and post answer, or throw, what the test says. */
 function http(answer: { get?: () => Promise<unknown>, post?: () => Promise<unknown> }) {
@@ -27,6 +27,26 @@ describe('listRejects', () => {
 		await expect(listRejects('/Photos', '/Photos', false, http({ get: async () => ({ folders: [FOLDER] }) }))).rejects.toBeInstanceOf(ApiResponseError)
 		const malformed = { ...FOLDER, pictures: [{ members: [{ fileId: 1, name: 'A.JPG' }], sidecars: [] }] }
 		await expect(listRejects('/Photos', '/Photos', false, http({ get: async () => ({ folders: [malformed], truncated: false }) }))).rejects.toBeInstanceOf(ApiResponseError)
+	})
+})
+
+const RAW_FOLDER = { fileId: 11, path: '/Photos/Trip', shared: false, writable: true, pictures: [{ raw: { fileId: 1, name: 'A.CR3', size: 9, etag: 'e1' }, rendered: { fileId: 2, name: 'A.JPG', size: 3, etag: 'e2' }, sidecars: [], keepRaw: false, flag: 'picked' }] }
+
+describe('listRaws', () => {
+	// spec: DELETE-006.4
+	it('asks the RAWs to decide of a folder of a root and answers them', async () => {
+		const fake = http({ get: async () => ({ folders: [RAW_FOLDER], truncated: false }) })
+
+		await expect(listRaws('/Photos', '', true, fake)).resolves.toEqual({ folders: [RAW_FOLDER], truncated: false })
+		expect(fake.get).toHaveBeenCalledWith('/library/raws', { root: '/Photos', folder: '', subfolders: 1 }, expect.any(AbortSignal))
+	})
+
+	// spec: DELETE-006.4
+	it('refuses an answer without truncated, with an unknown flag or without the JPEG', async () => {
+		const picture = RAW_FOLDER.pictures[0]!
+		for (const data of [{ folders: [RAW_FOLDER] }, { folders: [{ ...RAW_FOLDER, pictures: [{ ...picture, flag: 'maybe' }] }], truncated: false }, { folders: [{ ...RAW_FOLDER, pictures: [{ ...picture, rendered: null }] }], truncated: false }]) {
+			await expect(listRaws('/Photos', '', false, http({ get: async () => data }))).rejects.toBeInstanceOf(ApiResponseError)
+		}
 	})
 })
 

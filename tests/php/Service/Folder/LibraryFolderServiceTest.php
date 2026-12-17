@@ -7,6 +7,8 @@ declare(strict_types=1);
 
 namespace OCA\Honeycomb\Tests\Service\Folder;
 
+use OCA\Honeycomb\Domain\FileFlag;
+use OCA\Honeycomb\Domain\Flag;
 use OCA\Honeycomb\Domain\FolderDone;
 use OCA\Honeycomb\Domain\FolderSummary;
 use OCA\Honeycomb\Domain\InvalidRequestException;
@@ -22,6 +24,7 @@ use OCA\Honeycomb\Service\Listing\RawHeaderBackfill;
 use OCA\Honeycomb\Service\Settings\SettingsService;
 use OCA\Honeycomb\Service\Stats\StatsDay;
 use OCA\Honeycomb\Tests\Service\FakeFiles;
+use OCA\Honeycomb\Tests\Service\FakeFlagStore;
 use OCA\Honeycomb\Tests\Service\FakeFolderDoneStore;
 use OCA\Honeycomb\Tests\Service\FakeFolderSummaryStore;
 use OCA\Honeycomb\Tests\Service\FakeLibraryFiles;
@@ -42,6 +45,7 @@ final class LibraryFolderServiceTest extends TestCase {
 	private FakeLibraryFiles $files;
 	private FakeFolderSummaryStore $summaries;
 	private FakeFolderDoneStore $done;
+	private FakeFlagStore $flags;
 	/** @var array<int, int> capture times by file id */
 	private array $captureTimes = [];
 	/** @var list<int> the file ids with the RAW header key */
@@ -56,6 +60,7 @@ final class LibraryFolderServiceTest extends TestCase {
 		$this->files = new FakeLibraryFiles();
 		$this->summaries = new FakeFolderSummaryStore();
 		$this->done = new FakeFolderDoneStore();
+		$this->flags = new FakeFlagStore();
 	}
 
 	/** @param array<string, \OCP\Files\Node|\Throwable> $nodes */
@@ -74,7 +79,7 @@ final class LibraryFolderServiceTest extends TestCase {
 		$config = $this->createStub(IUserConfig::class);
 		$config->method('getValueString')->willReturn($this->zone);
 		$root = $this->rootWith($nodes + ['/Photos' => $this->folder('/Photos', fileId: 10)]);
-		return new LibraryFolderService(new LibraryRoot(new UserFolderResolver($root)), $this->files, $this->summaries, $this->done, new CaptureTimes($metadata), new RawHeaderBackfill($metadata, $jobs, new SettingsService($this->createStub(IUserConfig::class))), $time, new StatsDay($config, $time));
+		return new LibraryFolderService(new LibraryRoot(new UserFolderResolver($root)), $this->files, $this->summaries, $this->done, new CaptureTimes($metadata), new RawHeaderBackfill($metadata, $jobs, new SettingsService($this->createStub(IUserConfig::class))), $time, new StatsDay($config, $time), $this->flags);
 	}
 
 	private function libraryFolder(int $fileId, string $path, string $etag = 'e', int $permissions = Constants::PERMISSION_ALL): LibraryFolder {
@@ -219,9 +224,42 @@ final class LibraryFolderServiceTest extends TestCase {
 
 		$this->assertNull($list['scanning']);
 		$this->assertSame([
-			['fileId' => 10, 'root' => '/Photos', 'path' => '/Photos', 'photos' => 4, 'bytes' => 100, 'rawBytes' => 60, 'bursts' => 1, 'oldest' => 1_600_000_000, 'newest' => 1_600_000_100, 'lastActivity' => 1_700_000_000, 'previews' => [], 'shotDays' => [], 'picked' => 0, 'rejected' => 0, 'undecided' => 4, 'unflagged' => 4, 'permissions' => Constants::PERMISSION_ALL, 'done' => null],
-			['fileId' => 11, 'root' => '/Photos', 'path' => '/Photos/2024', 'photos' => 4, 'bytes' => 100, 'rawBytes' => 60, 'bursts' => 1, 'oldest' => 1_600_000_000, 'newest' => 1_600_000_100, 'lastActivity' => 1_700_000_000, 'previews' => [], 'shotDays' => [], 'picked' => 0, 'rejected' => 0, 'undecided' => 1, 'unflagged' => 4, 'permissions' => Constants::PERMISSION_READ, 'done' => ['by' => 'bob', 'at' => 1_750_000_000, 'photos' => 3]],
+			['fileId' => 10, 'root' => '/Photos', 'path' => '/Photos', 'photos' => 4, 'bytes' => 100, 'rawBytes' => 60, 'rawRemovable' => 0, 'rawRemovableBytes' => 0, 'bursts' => 1, 'oldest' => 1_600_000_000, 'newest' => 1_600_000_100, 'lastActivity' => 1_700_000_000, 'previews' => [], 'shotDays' => [], 'picked' => 0, 'rejected' => 0, 'undecided' => 4, 'unflagged' => 4, 'permissions' => Constants::PERMISSION_ALL, 'done' => null],
+			['fileId' => 11, 'root' => '/Photos', 'path' => '/Photos/2024', 'photos' => 4, 'bytes' => 100, 'rawBytes' => 60, 'rawRemovable' => 0, 'rawRemovableBytes' => 0, 'bursts' => 1, 'oldest' => 1_600_000_000, 'newest' => 1_600_000_100, 'lastActivity' => 1_700_000_000, 'previews' => [], 'shotDays' => [], 'picked' => 0, 'rejected' => 0, 'undecided' => 1, 'unflagged' => 4, 'permissions' => Constants::PERMISSION_READ, 'done' => ['by' => 'bob', 'at' => 1_750_000_000, 'photos' => 3, 'rawsKeptAt' => null]],
 		], $list['folders']);
+	}
+
+	// spec: FOLDERS-005.29
+	public function testADoneRateableRowCountsTheRawsOfItsPairsNeitherKeptNorRejected(): void {
+		$this->files->folders = [$this->libraryFolder(10, ''), $this->libraryFolder(11, '/Done'), $this->libraryFolder(12, '/Open'), $this->libraryFolder(13, '/ReadOnly', permissions: Constants::PERMISSION_READ)];
+		$this->summaries->rows = [10 => $this->summary(10), 11 => $this->summary(11), 12 => $this->summary(12), 13 => $this->summary(13)];
+		foreach ([11, 13] as $folder) {
+			$this->done->rows[$folder] = new FolderDone($folder, 'bob', 1_750_000_000, 4);
+		}
+		$this->files->photos = [
+			['fileId' => 1, 'parent' => 11, 'name' => 'a.jpg', 'size' => 3, 'mtime' => 1],
+			['fileId' => 2, 'parent' => 11, 'name' => 'a.nef', 'size' => 25, 'mtime' => 1],
+			['fileId' => 3, 'parent' => 11, 'name' => 'b.JPG', 'size' => 3, 'mtime' => 1],
+			['fileId' => 4, 'parent' => 11, 'name' => 'b.NEF', 'size' => 30, 'mtime' => 1],
+			['fileId' => 5, 'parent' => 11, 'name' => 'kept.jpg', 'size' => 3, 'mtime' => 1],
+			['fileId' => 6, 'parent' => 11, 'name' => 'kept.nef', 'size' => 40, 'mtime' => 1],
+			['fileId' => 7, 'parent' => 11, 'name' => 'gone.jpg', 'size' => 3, 'mtime' => 1],
+			['fileId' => 8, 'parent' => 11, 'name' => 'gone.nef', 'size' => 50, 'mtime' => 1],
+			['fileId' => 9, 'parent' => 11, 'name' => 'only.nef', 'size' => 60, 'mtime' => 1],
+			['fileId' => 20, 'parent' => 12, 'name' => 'c.jpg', 'size' => 3, 'mtime' => 1],
+			['fileId' => 21, 'parent' => 12, 'name' => 'c.nef', 'size' => 25, 'mtime' => 1],
+			['fileId' => 30, 'parent' => 13, 'name' => 'd.jpg', 'size' => 3, 'mtime' => 1],
+			['fileId' => 31, 'parent' => 13, 'name' => 'd.nef', 'size' => 25, 'mtime' => 1],
+		];
+		$this->flags->rows = [
+			1 => new FileFlag(1, Flag::Picked, false, 1),
+			5 => new FileFlag(5, Flag::Picked, true, 1),
+			8 => new FileFlag(8, Flag::Rejected, false, 1),
+		];
+
+		$rows = array_column($this->service()->list($this->user(), '/Photos', '0', '200')['folders'], null, 'fileId');
+
+		$this->assertSame([10 => [0, 0], 11 => [2, 55], 12 => [0, 0], 13 => [0, 0]], array_map(static fn (array $row): array => [$row['rawRemovable'], $row['rawRemovableBytes']], $rows));
 	}
 
 	// spec: FOLDERS-005.9

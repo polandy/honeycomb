@@ -16,6 +16,13 @@ The status is one per folder, shared like the flags, and changes no file.
   with that file id done and answers `200` with `{"fileId": <fileId>, "done": {"by": <user id>,
   "at": <Unix seconds>, "photos": n}}`. `photos` is the folder's photo count the client showed,
   from which *n new* is computed later (ADR 0049).
+- The body may carry `"rawsKept": true`: the folder's RAWs are then kept, `done.rawsKeptAt` is
+  the time of the request, and the folder leaves *RAWs to decide* (ADR 0114). Without it, or with
+  `false`, `rawsKeptAt` is null: a new mark clears an earlier *Keep all RAWs*, and so does `DELETE`
+  (*Reopen*), which removes the row. `PUT /library/done` takes `rawsKept` per folder the same way.
+- `PUT …/folders/{fileId}/done/raws-kept` keeps the RAWs of a folder already done: it sets
+  `rawsKeptAt` and keeps `by`, `at` and `photos`, answers like `PUT …/done`, and answers `400`
+  `conflict` for a folder that is not done (ADR 0114).
 - The folder is looked up in the user's own files: a folder of the home storage, not a share,
   group folder or external storage. It is **rateable** when its permissions include update and
   create, the rule of a flag (XMP-008).
@@ -180,6 +187,23 @@ The status is one per folder, shared like the flags, and changes no file.
   *complete*; no flag and no sidecar changes, and the 78 stay unflagged for every other program;
   *Reopen* makes them undecided again, and a photo added later shows as *n new* and is undecided
 
+### FOLDERS-006.20 – Mark done with the RAWs kept, and a new mark clears it
+
+- **Given** a rateable folder
+- **When** the user marks it done with `{"photos": 12, "rawsKept": true}`, then again without
+  `rawsKept`, then sends `{"rawsKept": "yes"}`, and marks a batch with `rawsKept` on one folder
+- **Then** the first answers `done.rawsKeptAt` as the request time, the second answers it null,
+  the third answers `400` `badValue` and stores nothing, and the batch keeps the RAWs of that one
+  folder only
+
+### FOLDERS-006.21 – Keep the RAWs of a folder already done
+
+- **Given** a done folder and a folder that is not done
+- **When** the user sends `PUT …/done/raws-kept` for each, then reopens the first
+- **Then** the first answers its done status with `rawsKeptAt` set and its `by`, `at` and `photos`
+  unchanged; the second answers `400` `conflict` and stores nothing; after *Reopen* and a new mark
+  `rawsKeptAt` is null again; the request takes the write rate limit
+
 ## Out of scope
 
 - The *Folders* screen, its toast, *Undo* and the row menu (FOLDERS-008, FOLDERS-009).
@@ -189,6 +213,7 @@ The status is one per folder, shared like the flags, and changes no file.
 
 | Date | Change |
 |---|---|
+| 2026-12-17 | `rawsKept` on a mark and `…/done/raws-kept` for a done folder (FOLDERS-006.20, .21, ADR 0114). |
 | 2026-12-12 | Built: a done folder's unflagged photos are decided in the row, the grid and `pictures_decided` (FOLDERS-006.19, reject-first R1). |
 | 2026-11-25 | The batch endpoints (FOLDERS-006.15 to .18, ADR 0060, PR 4). |
 | 2026-11-22 | A deleted user's statuses are removed (FOLDERS-006.13). |

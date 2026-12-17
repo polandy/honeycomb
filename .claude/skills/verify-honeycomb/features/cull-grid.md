@@ -60,7 +60,9 @@ Unflagged and Rejected filters (specs GRID-001, LISTING-003).
 - *Remove RAWs…* in the selection bar (the last action, first into *More*; takes the RAWs of
   exactly the selected pairs, skips *Keep RAW*, rejected and RAW-less photos and counts them in
   the summary; hidden while originals are protected and on search results; DELETE-003.16–.18): not
-  part of the journey, covered by `tests/e2e/remove-raws.spec.ts`
+  part of the journey, covered by `tests/e2e/remove-raws.spec.ts`; *Remove RAWs…* across done
+  folders on Folders is part of `delete-rejected` (DELETE-006), and the selection bar's entry is
+  unchanged by it
 - Rotate left and right (loupe *More* menu, `,` `.`; stored as `tiff:Orientation` in the sidecars,
   shown turned on the tile, in the loupe and in the filmstrip; LOUPE-004): not part of the journey,
   covered by `tests/e2e/rotation.spec.ts`; the stand-in photos stay upright, so the journey's tiles

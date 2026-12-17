@@ -98,11 +98,11 @@ import { useXmpExport } from '../sidecars/xmp-export-flow.ts'
 import { useActiveTime } from '../statistics/active-time-run.ts'
 import { useYearReviewHint } from '../statistics/year-review-hint.ts'
 import { useDeleteFlow } from '../trash/delete-flow.ts'
-import { useLibraryRejects } from '../trash/library-rejects-flow.ts'
 import { useAppDeleteJob } from './app-delete-job.ts'
 import { useAppDialogs } from './app-dialogs.ts'
 import { useAppDuplicates } from './app-duplicates.ts'
 import { fileKeys } from './app-file-keys.ts'
+import { useLibraryCleanup } from './app-library-cleanup.ts'
 import { useAppOrphanedSidecars } from './app-orphaned-sidecars.ts'
 import { IN_APP_PAGES, useAppPages } from './app-pages.ts'
 import { APP_SEAMS } from './app-seams.ts'
@@ -200,7 +200,7 @@ const browseTree = useBrowseTree({ roots: () => home.roots.value, rows: () => ho
 const stepFolder = useFolderStep({ step: browseTree.step, loupe, view: () => view.value })
 /** Steps to the next folder that is not done, for the end card, the end row and Alt+Shift+Down. */
 const stepOpenFolder = useFolderStep({ step: browseTree.stepOpen, loupe, view: () => view.value })
-const rejects = useLibraryRejects(props.rejects, { toastError: toast.showError, startDelete: (pictures, names) => fireAndLog(deleteJob.start(pictures, names), 'Could not delete the rejected photos') })
+const cleanup = useLibraryCleanup(props.rejects, props.raws, { toastError: toast.showError, start: deleteJob.start, refresh: home.refreshQuietly, listing: folderPictures, seed: sidecarFlow.sync.seed })
 deleteJob.connect({ removeFiles: cull.removeFiles, refresh: home.refreshQuietly, showRun: deleting.showRun })
 const finishedCard = computed(() => ({ markable: home.finishing.value !== null && cull.capped.value === null, rejects: originalsProtected ? 0 : deleting.rejected.value.length, onClose: cullFinished.close, onMarkDone: home.markFinished, onReviewRejects: deleting.review }))
 const gridDone = useGridDone({ folderSet: () => folderSet.value, rows: () => home.rows.value, progress: () => progress.value, cut: () => cull.capped.value !== null, marking: () => home.marking.value, markDone: home.markDone, reopen: home.reopen, tree: () => browseTree.tree.value, markAllDone: home.markAllDone, reopenAll: home.reopenAll, cull: home.cull, step: () => stepOpenFolder(1) })
@@ -306,7 +306,8 @@ useHotkeys(() => {
 		<FoldersHome
 			v-show="immichOnly.started.value && home.shown.value && !immichShown && !pageShown"
 			:home="home"
-			:rejects="rejects"
+			:rejects="cleanup.rejects"
+			:raws="cleanup.raws"
 			:listFolders="listFolders"
 			:originalsProtected="originalsProtected"
 			v-bind="immichRoots" />
