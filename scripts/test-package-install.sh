@@ -134,7 +134,7 @@ grep -q '"flag":"picked"' "$work/state/flags" || { echo "FAIL decision-is-picked
 FAKE_UNPUBLISHED=$version check release-pull-request 0 "^ok +previous release: ${base//./\\.}\$" '^ok +decision kept$'
 logged previous-from-changelog "^curl .*releases/download/v$base/honeycomb-$base\\.tar\\.gz\$"
 FAKE_NO_RELEASE=1 check no-previous-release 0 '^skip +previous release' '^skip +decision kept' '^ok +read sidecar$'
-! grep -qE 'install previous|create decision' "$work/out" || { echo "FAIL no-previous-release: ran a step 1 part: $(cat "$work/out")"; failed=1; }
+! grep -qE 'install previous|create decision' "$work/out" || { echo "FAIL no-previous-release: ran a step 2 part: $(cat "$work/out")"; failed=1; }
 FAKE_OFFLINE=1 check offline 0 '^skip +previous release' '^skip +decision kept'
 
 FAKE_LOCAL_CACHE='\OC\Memcache\APCu' FAKE_NO_RELEASE=1 check local-cache 1 '^honeycomb: enabled yes, installed_version 0\.6\.0$'
