@@ -217,6 +217,9 @@ describe('routeContext', () => {
 			seen.listeners.forEach((listener) => listener(request))
 		}
 		await seen.handler!({ request: () => handled, abort: async () => undefined, fulfill: async () => undefined, continue: async () => undefined })
+		for (const request of [handled, missed]) {
+			seen.events.requestfinished?.forEach((listener) => listener(request))
+		}
 		await unroute()
 		expect(escaped).toEqual([`GET ${BASE}/b?path=/x`])
 	})
