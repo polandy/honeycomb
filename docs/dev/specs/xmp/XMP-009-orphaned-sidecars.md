@@ -146,7 +146,8 @@ without changing anything, and moves them to the trash bin only after the user c
 
 - **Given** the page found orphaned sidecars
 - **When** the user does not press *Move N sidecars to trash*, scans again or chooses another
-  folder
+  folder; a click on the row of the chosen folder, such as the one library root chosen at the start,
+  keeps it chosen
 - **Then** no trash request is sent
 
 ### XMP-009.14 – A sidecar another request holds is trashed once the lock is free

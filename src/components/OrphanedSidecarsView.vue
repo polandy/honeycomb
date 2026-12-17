@@ -67,13 +67,15 @@ const moveTotal = computed(() => run.trashProgress.value.total)
 /** Every sidecar of the move, also after a Retry that sent only part of them. */
 const moveAll = computed(() => run.report.value === null ? 0 : run.report.value.trashed + run.report.value.skipped.length + run.report.value.notSent)
 
-/** Chooses a folder, or lets go of the chosen one; the list of another folder goes (XMP-009.10). */
+/** Chooses a folder, and the list of another folder goes; the chosen one stays chosen when clicked again (XMP-009.10). */
 function choose(path: string) {
 	if (run.locked.value) {
 		return
 	}
-	chosen.value = chosen.value === path ? null : path
-	run.drop()
+	if (chosen.value !== path) {
+		chosen.value = path
+		run.drop()
+	}
 }
 </script>
 
