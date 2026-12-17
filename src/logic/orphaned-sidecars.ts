@@ -56,13 +56,13 @@ export function groupByFolder(sidecars: readonly OrphanedSidecar[]): OrphanedSid
 }
 
 /** Where the server job stands: moving, stopping after its chunk, or ended (XMP-009.25). */
-export const JOB_STATE = { running: 'running', stopping: 'stopping', done: 'done', stopped: 'stopped', failed: 'failed' } as const
+const JOB_STATE = { running: 'running', stopping: 'stopping', done: 'done', stopped: 'stopped', failed: 'failed' } as const
 
 /** One of the states of `JOB_STATE`. */
 export type OrphanedTrashJobState = typeof JOB_STATE[keyof typeof JOB_STATE]
 
 /** How a move ends on the page (APP-005.4). */
-export const MOVE_END = { done: 'done', partial: 'partial', stopped: 'stopped', failed: 'failed' } as const
+const MOVE_END = { done: 'done', partial: 'partial', stopped: 'stopped', failed: 'failed' } as const
 
 /** The server job of the move as the server shows it; the ended job adds each skipped sidecar and those left without an answer (XMP-009.29). */
 export interface OrphanedTrashJob {
