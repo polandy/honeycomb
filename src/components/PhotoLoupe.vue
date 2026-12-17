@@ -103,11 +103,7 @@ const decisions = useLoupeDecisions({
 	swipeDecides: () => props.preset.swipeDecides,
 	toast: (toast) => emit('toast', toast),
 	allDecided: () => emit('allDecided'),
-	atEnd: (): void => {
-		if (barMode()) {
-			forward()
-		}
-	},
+	atEnd: () => void (barMode() && forward()),
 })
 
 const picture = computed(() => props.pictures[props.index]!)
@@ -223,6 +219,7 @@ const hotkeys: HotkeyHandlers = {
 	'zoom-out': () => stage.value!.toggleZoom(true),
 	info: () => panels.setInfoOpen(!infoOpen.value),
 	'flag-buttons': () => decisions.setFlagButtonsShown(!props.settings.flagButtonsShown, true),
+	...(props.undoable !== null && { undo }),
 	...(props.capabilities.rotate && { 'rotate-left': () => emit('rotate', picture.value, 'left'), 'rotate-right': () => emit('rotate', picture.value, 'right') }),
 	...(props.capabilities.tags && { tag: () => emit('tag', picture.value) }),
 	...(props.capabilities.series && { compare: () => loupeSeries.compareAt(props.index), 'pick-rest': loupeSeries.pickRest }),

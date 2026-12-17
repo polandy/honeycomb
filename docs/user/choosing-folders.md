@@ -28,6 +28,9 @@ On a phone the header (*Up*, the breadcrumb, the name and *Cull this folder*) sl
 you scroll the list down and comes back as soon as you scroll up or reach the top, so the folders get
 the room. It stays on a desktop and above a list that fits the screen.
 
+A folder you open shows from its top, whatever the list above was scrolled to; going back up brings
+that list back where you left it.
+
 ## Browsing your library
 
 *Browse* in the navigation, below *Folders*, opens the folder and photo you last browsed, on any

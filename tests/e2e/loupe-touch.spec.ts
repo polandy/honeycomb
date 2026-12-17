@@ -32,6 +32,23 @@ function lookOf(loupe: Locator, flag: string) {
 /** A CDP session to send touch input to the page. */
 const touchInput = (page: Page) => page.context().newCDPSession(page)
 
+for (const [name, viewport] of [['a phone', { width: 390, height: 844 }], ['a tablet', { width: 1194, height: 834 }]] as const) {
+	// spec: LOUPE-001.35, LOUPE-001.42
+	test(`gives the title row and each of its buttons 44 px on ${name}`, async ({ page }) => {
+		await page.setViewportSize(viewport)
+		const loupe = await openLoupe(page)
+		const row = loupe.locator('.loupe-title-row')
+		const heights = await row.locator('button').evaluateAll((buttons) => buttons.filter((button) => button.getBoundingClientRect().width > 0).map((button) => Math.round(button.getBoundingClientRect().height)))
+		expect(heights.length).toBeGreaterThan(2)
+		for (const height of heights) {
+			expect(height).toBeGreaterThanOrEqual(44)
+		}
+		const rowBox = (await row.boundingBox())!
+		expect(rowBox.height).toBeGreaterThanOrEqual(44)
+		expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
+	})
+}
+
 for (const [orientation, viewport] of Object.entries(IPAD)) {
 	// spec: LOUPE-002.14
 	test(`hints the flag a swipe sets while the finger lifts the photo, in iPad ${orientation}`, async ({ page }) => {

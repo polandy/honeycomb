@@ -89,9 +89,9 @@ function decideShown(intent: DecisionIntent, picture: Picture<SourceEntry>) {
 	decide(intent, [picture], () => restOffer(intent, listedPicture(picture)))
 }
 
-/** Takes back the latest step, says so in the status line and shows its photo again (LOUPE-002.25). */
+/** Takes back the latest step, says so in the status line, else a toast, and shows its photo again (LOUPE-002.25). */
 function undoShown() {
-	const step = undoSaying(status.say)
+	const step = undoSaying(status.barShown.value ? status.say : (text) => toast(text))
 	const fileId = step === null ? null : stepFileId(step)
 	const picture = fileId === null ? undefined : cull.pictureOf(fileId)
 	if (picture !== undefined) {

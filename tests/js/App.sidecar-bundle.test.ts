@@ -81,7 +81,7 @@ describe('App: sidecar writes bundled per picture', () => {
 		expect(saves).toHaveLength(1)
 
 		await press('z', { ctrlKey: true })
-		expect(toast()).toContain('Undid: Rated IMG_9 ★★★')
+		expect(document.querySelector('.loupe-status-line')?.textContent).toContain('Undid: Rated IMG_9 ★★★')
 		scheduler.fire()
 		await flushPromises()
 		expect(saves).toHaveLength(2)

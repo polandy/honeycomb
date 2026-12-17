@@ -45,6 +45,27 @@ describe('FoldersScreen levels', () => {
 		expect(wrapper.find('[aria-current="location"]').text()).toBe('Scans 1998')
 	})
 
+	// spec: FOLDERS-009.32
+	it('opens a deeper level at its top and brings the parent back at its scroll', async () => {
+		const wrapper = mountScreen(fakeList(ROWS), ['/Photos'], null, false)
+		await showAll(wrapper)
+		const scroller = wrapper.find('.folders-screen').element
+		scroller.scrollTop = 500
+
+		await open(wrapper, '2024')
+		expect(scroller.scrollTop).toBe(0)
+		scroller.scrollTop = 120
+		await open(wrapper, 'Iceland')
+		expect(scroller.scrollTop).toBe(0)
+
+		await wrapper.findAll('.folder-breadcrumb__crumb').find((crumb) => crumb.text() === '2024')!.trigger('click')
+		await nextTick()
+		expect(scroller.scrollTop).toBe(120)
+		await wrapper.findAll('.folder-breadcrumb__crumb').find((crumb) => crumb.text() === 'Photos')!.trigger('click')
+		await nextTick()
+		expect(scroller.scrollTop).toBe(500)
+	})
+
 	// spec: FOLDERS-009.1
 	it('shows a level without photos of its own with ›, without Cull when the switch is off and with its subtree when on', async () => {
 		const wrapper = mountScreen(fakeList(ROWS), ['/Photos'], null, false)

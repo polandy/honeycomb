@@ -35,6 +35,7 @@ import RejectsCardLine from './RejectsCardLine.vue'
 import { hiddenDoneText, listedText, unsettledText, yearHeadingText } from '../folders/folders-text.ts'
 import { useRowWindow } from '../folders/row-window-flow.ts'
 import { HIDE_HEADER_QUERY, useHeaderHide } from '../folders/use-header-hide.ts'
+import { useLevelScroll } from '../folders/use-level-scroll.ts'
 import { buildHierarchy, startLevel, subtreeRows } from '../logic/folder-hierarchy.ts'
 import { allRows, cullSet, flatRows, hideDoneRows, levelBytes, ownRow, parentBelow, shownLevel } from '../logic/folder-level.ts'
 import { buildFolderList, filterCounts, filterWhileKept, hiddenLine, hideDoneToggle, listTotals } from '../logic/folder-list.ts'
@@ -145,6 +146,7 @@ const rowWindow = useRowWindow(
 	scroller,
 	props.observeNear,
 )
+const openLevel = useLevelScroll(scroller, rowWindow.shown, () => level.value?.path ?? null)
 const shownListing = computed(() => windowListing(listing.value, rowWindow.shown.value))
 
 /** The list stays mounted under a cull; its scroll comes back with it (FOLDERS-007.14). */
@@ -192,10 +194,10 @@ function change(event: 'markDone' | 'reopen', row: FolderRow) {
 	}
 }
 
-/** Shows the level at the path, or the *Library* for null, on *All* (FOLDERS-009.22). */
+/** Shows the level at the path, or the *Library* for null, on *All*; it opens at its top, a level above at the scroll it was left at (FOLDERS-009.22, .32). */
 function open(path: string | null) {
-	chosen.value = path
 	filter.value = 'all'
+	return openLevel(path, () => void (chosen.value = path))
 }
 
 /** Culls the shown level with the switch's scope (FOLDERS-009.27). */
