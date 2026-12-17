@@ -102,6 +102,22 @@ test.describe('the loupe bar by keyboard', () => {
 	})
 })
 
+test.describe('Ctrl+Z in the loupe', () => {
+	test.use({ viewport: DESKTOP })
+
+	// spec: LOUPE-002.25
+	test('undoes a reject and shows its photo again, as the Undo button does', async ({ page }) => {
+		const loupe = await openFive(page)
+		await page.keyboard.press('x')
+		await shows(loupe, 'IMG_0002')
+		await page.keyboard.press('Control+z')
+		await shows(loupe, 'IMG_0001')
+		await expect(loupe.locator('.loupe-status-line')).toHaveText('Undid: Rejected IMG_0001')
+		expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
+		await writesSettled(page)
+	})
+})
+
 test.describe('the loupe bar by mouse right after the loupe opens', () => {
 	test.use({ viewport: DESKTOP })
 
