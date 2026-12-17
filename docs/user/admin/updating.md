@@ -59,6 +59,9 @@ the page is closed. Nothing else changes and no data moves.
 The update after 0.16.0 adds the column `raws_kept_at` to `honeycomb_folder_done`, which records
 that a user kept every RAW of a done folder (*Keep all RAWs*). It is empty for every folder marked
 done before; nothing else changes and no data moves.
+It also adds the table `honeycomb_save_order`, which keeps for an hour the page and number of the
+last flag save of each photo, so a slow save that reaches the server late never overwrites a newer
+decision of the same page. It starts empty; nothing else changes and no data moves.
 
 ## Installed before 0.2.0: install again
 

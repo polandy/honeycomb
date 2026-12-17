@@ -398,9 +398,9 @@ Withdrawn by ADR 0040; `honeycomb_decisions` and its endpoints are gone (M8 PR 5
 - **Then** `7` stays *picked* and `8` *rejected*; the first save answers `7` as saved, writes
   nothing of it and still counts what it carries (STATS-001); the same holds when the second save
   turned `7` back to the default and removed its row (.47). A save of another session, or one
-  without `order`, writes as before, the last to commit winning (ADR 0116). A save sent again keeps
-  its number and writes again. `session` is 1 to 32 letters, digits or `-`, `seq` a positive
-  integer; another `order` answers `400` before any write
+  without `order`, writes as before, the last to commit winning (ADR 0116). A save sent again
+  after a rate limit keeps its number and writes again. `session` is 1 to 32 letters, digits or
+  `-`, `seq` a positive integer; another `order` answers `400` before any write
 
 ### DECISIONS-001.49 – A save refuses an entry that is no photo
 

@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Honeycomb\Domain\Store;
 
 use OCA\Honeycomb\Domain\FileFlag;
+use OCA\Honeycomb\Domain\SaveOrder;
 
 /** Where the one flag of each file is kept, by file id (ADR 0040). */
 interface FlagStore extends FileRowStore, UserRowStore {
@@ -20,11 +21,12 @@ interface FlagStore extends FileRowStore, UserRowStore {
 	public function find(array $fileIds): array;
 
 	/**
-	 * Writes each flag as its file's whole state, keeping the row's sidecar ETag, in one transaction; an unflagged state without Keep RAW removes the row.
+	 * Writes each flag as its file's whole state, keeping the row's sidecar ETag, in one transaction; an unflagged state without Keep RAW removes the row; with `$order`, a file a newer save of the same page holds is left alone (ADR 0116).
 	 * @param list<FileFlag> $flags
+	 * @return list<int> the file ids left alone for a newer save of the page
 	 * @throws \OCP\DB\Exception
 	 */
-	public function save(array $flags): void;
+	public function save(array $flags, ?SaveOrder $order = null): array;
 
 	/**
 	 * Sets the sidecar ETag of each file that has a row, leaving its flag alone, in one transaction.

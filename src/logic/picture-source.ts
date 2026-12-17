@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { SourceCapabilities } from './opened-source.ts'
+import type { SaveOrder } from './save-order.ts'
 
 /** The types one kind of source works in: its listing's entry and page, what list and counts are asked by, the counts, a decision row and what a save answers. */
 export interface SourceShape {
@@ -16,6 +17,8 @@ export interface SourceShape {
 /** How a source's save is sent: `keepalive` lets it outlive a hiding page (XMP-008.20). */
 export interface DecideOptions {
 	readonly keepalive?: boolean
+	/** The page's save order, so a late save never overwrites a newer one (ADR 0116). */
+	readonly order?: SaveOrder
 }
 
 /** What a cull asks of its source (ADR 0058). */

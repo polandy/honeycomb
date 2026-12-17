@@ -68,13 +68,14 @@ async function sentInChunks<T>(items: readonly T[], send: (chunk: readonly T[]) 
 	return { saved, skipped }
 }
 
-/** Saves whole states of the files, waiting out a limited request and sending only it again; the server skips those the user may not set (DECISIONS-001.23, .24); `keepalive` sends through `fetch` so a hiding page still sends it, without a retry (XMP-008.20). */
-export async function saveFlags(items: readonly FlagItem[], schedule: Schedule = browserSchedule, { keepalive = false }: FlagSaveOptions = {}): Promise<FlagAnswer> {
+/** Saves whole states of the files, waiting out a limited request and sending only it again; the server skips those the user may not set (DECISIONS-001.23, .24); `keepalive` sends through `fetch` so a hiding page still sends it, without a retry (XMP-008.20); `order` lets the server keep the page's newest save (DECISIONS-001.51). */
+export async function saveFlags(items: readonly FlagItem[], schedule: Schedule = browserSchedule, { keepalive = false, order }: FlagSaveOptions = {}): Promise<FlagAnswer> {
+	const body = (flags: readonly FlagItem[]) => order === undefined ? { flags } : { flags, order }
 	if (keepalive) {
-		return sentInChunks(items, async (flags) => answerOf(await withTimeout((signal) => requestJson('PUT', generateUrl(`${API}/flags`), { flags }, { keepalive, signal }), FLAG_SAVE_TIMEOUT_MS, schedule)))
+		return sentInChunks(items, async (flags) => answerOf(await withTimeout((signal) => requestJson('PUT', generateUrl(`${API}/flags`), body(flags), { keepalive, signal }), FLAG_SAVE_TIMEOUT_MS, schedule)))
 	}
 	const wait = waitSeconds(schedule)
-	return sentInChunks(items, (flags) => sendLimited(async () => answerOf((await withTimeout((signal) => axios.put<unknown>(generateUrl(`${API}/flags`), { flags }, { signal }).catch((error: unknown) => {
+	return sentInChunks(items, (flags) => sendLimited(async () => answerOf((await withTimeout((signal) => axios.put<unknown>(generateUrl(`${API}/flags`), body(flags), { signal }).catch((error: unknown) => {
 		throw asRateLimited(error)
 	}), FLAG_SAVE_TIMEOUT_MS, schedule)).data), wait) as Promise<FlagAnswer>)
 }

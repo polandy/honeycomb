@@ -24,8 +24,9 @@ the save in flight, `rejected`, took 72 ms and committed after the flush, `picke
 
 - **Save order.** Each flag save of the cull carries `order: {session, seq}`: `session` is a
   random id of the page (32 hex characters, made once per page from `crypto.getRandomValues`),
-  `seq` counts the page's saves in the order they are sent, from 1. A save sent again, after a
-  rate limit or as the repeat of XMP-008.20, keeps its number.
+  `seq` counts the page's saves in the order they are sent, from 1. A save sent again after a rate
+  limit keeps its number; the repeat of a save in flight as the page hides (XMP-008.20) takes a new
+  one, harmless since it carries the same states and only files no newer row waits for.
 - **Table.** `honeycomb_save_order` (`file_id` unique, `session` `string(32)`, `seq` `bigint`,
   `seen_at` `bigint`, index on `seen_at`) holds the last order that wrote each file. It is its own
   table because a save back to the default removes the decision row (DECISIONS-001.47), and the

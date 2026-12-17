@@ -46,9 +46,9 @@ final class FolderPictureSource implements PictureSource {
 		return $picture['size'] === ImageService::FULL ? $this->images->full($picture['file']) : $this->images->preview($picture['file'], $picture['size']);
 	}
 
-	/** Writes the whole flag states of the files the user may flag (ADR 0040). */
+	/** Writes the whole flag states of the files the user may flag, in the page's save order when given (ADR 0040, 0116). */
 	#[\Override]
-	public function decide(mixed $source, mixed $rows): FlagAnswer {
-		return $this->flags->save($source, $rows);
+	public function decide(mixed $source, mixed $rows, mixed $order = null): FlagAnswer {
+		return $this->flags->save($source, $rows, $order);
 	}
 }
