@@ -23,6 +23,7 @@ import StatisticsSettings from './StatisticsSettings.vue'
 import XmpSidecarSettings from './XmpSidecarSettings.vue'
 import { addExtension, DEFAULT_SUBFOLDERS, folderMode, removeExtension } from '../logic/settings.ts'
 import { extensionRefusalText, shown } from '../settings/settings-text.ts'
+import { fireAndLog } from '../shared/fire-and-log.ts'
 import { t } from '../shared/l10n.ts'
 import { originalsProtectedText } from '../shared/originals-protected.ts'
 import { tip } from '../shared/tooltip-flow.ts'
@@ -60,19 +61,26 @@ const emit = defineEmits<{
 /** Scrolls to the asked section once the dialog shows. */
 const SCROLL_FRAMES = 120
 
-/** Scrolls to the section once it is laid out; the dialog mounts it a few frames after it opens. */
-function scrollToSection(id: string, frames = SCROLL_FRAMES) {
-	const element = document.getElementById(`settings-section_${id}`)
-	if (element !== null && element.getBoundingClientRect().height > 0) {
-		element.scrollIntoView()
-	} else if (frames > 0) {
-		requestAnimationFrame(() => scrollToSection(id, frames - 1))
+/** The next animation frame. */
+const nextFrame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
+
+/** Scrolls to the section once it is laid out and the dialog's fade has ended, which is when its focus trap moves the focus and the scroll. */
+async function scrollToSection(id: string) {
+	for (let frames = 0; frames < SCROLL_FRAMES; frames++) {
+		const element = document.getElementById(`settings-section_${id}`)
+		if (element !== null && element.getBoundingClientRect().height > 0) {
+			await Promise.allSettled(document.getAnimations().filter((animation) => Number.isFinite(animation.effect?.getComputedTiming().endTime)).map((animation) => animation.finished))
+			await nextFrame()
+			element.scrollIntoView()
+			return
+		}
+		await nextFrame()
 	}
 }
 
 watch(() => [props.open, props.section] as const, ([open, section]) => {
 	if (open && section) {
-		scrollToSection(section)
+		fireAndLog(scrollToSection(section), 'Could not scroll the settings to its section')
 	}
 })
 
