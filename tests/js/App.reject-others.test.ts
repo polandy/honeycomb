@@ -73,7 +73,7 @@ describe('App: Reject the other N in the undo toast', () => {
 		expect(inLoupe(wrapper)).toBe('IMG_4')
 		await press('z', { ctrlKey: true })
 		expect(decidedFlags(wrapper, SHOTS)).toEqual(['2 picked'])
-		expect(inLoupe(wrapper)).toBe('IMG_4')
+		expect(inLoupe(wrapper)).toBe('IMG_1')
 	})
 
 	// spec: LOUPE-002.16

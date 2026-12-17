@@ -394,8 +394,9 @@ IMAGES-001.
 
 - **Given** the loupe on a window of 520 px or less, such as a 412 px phone
 - **When** the title row shows
-- **Then** it takes two lines with nothing leaving the viewport: line 1, 44 px high, its buttons at least 44 px high on touch, holds
-  *Close*, the picture's name (middle cut, its end kept; it opens the path sheet, LOUPE-001.41), the series
+- **Then** it takes two lines with nothing leaving the viewport: line 1, 44 px high, its buttons
+  at least 44 px high on touch, holds *Close*, the picture's name (middle cut, its end kept; it
+  opens the path sheet, LOUPE-001.41), the series
   chip, *Zoom*, *Info* and *More*; line 2, 28 px high and without a control, is the status line
   (LOUPE-001.36, .40), which also holds the *Not saved yet* ring (LOUPE-001.27) and the
   *Embedded preview* note (LOUPE-001.28), the note cut with an ellipsis before it costs a fallback;
