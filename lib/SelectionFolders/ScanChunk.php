@@ -107,28 +107,28 @@ final class ScanChunk {
 	 */
 	private function read(array &$rows, array $wanted): bool {
 		$copySizes = [];
-		$indexes = [];
-		foreach ($rows as $index => $row) {
-			$indexes[$row->fileId] = $index;
+		foreach ($rows as $row) {
 			if ($row->kind === FileRow::COPY) {
 				$copySizes[$row->size] = true;
 			}
 		}
 		$read = [];
+		$finished = true;
 		foreach ($wanted as $row) {
 			if ($row->isRead()) {
 				continue;
 			}
 			if ($this->spent()) {
-				$this->store->saveFiles($this->user->getUID(), $read);
-				return false;
+				$finished = false;
+				break;
 			}
 			$hash = $row->isPhoto() && ($row->kind === FileRow::COPY || isset($copySizes[$row->size]));
-			$rows[$indexes[$row->fileId]] = $read[] = $this->reader->read($this->user, $row, $hash);
+			$read[$row->fileId] = $this->reader->read($this->user, $row, $hash);
 			$this->taken++;
 		}
-		$this->store->saveFiles($this->user->getUID(), $read);
-		return true;
+		$this->store->saveFiles($this->user->getUID(), array_values($read));
+		$rows = array_map(static fn (FileRow $row): FileRow => $read[$row->fileId] ?? $row, $rows);
+		return $finished;
 	}
 
 	/**

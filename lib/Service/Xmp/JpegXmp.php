@@ -10,7 +10,8 @@ namespace OCA\Honeycomb\Service\Xmp;
 /** Finds the standard XMP packet a JPEG embeds, walking its segment headers up to the image data (ADR 0023). */
 final class JpegXmp {
 	private const string START_OF_IMAGE = "\xFF\xD8";
-	private const string XMP_HEADER = "http://ns.adobe.com/xap/1.0/\x00";
+	/** The name that starts the APP1 segment of the standard XMP packet. */
+	public const string XMP_HEADER = "http://ns.adobe.com/xap/1.0/\x00";
 	private const int MARKER = 0xFF;
 	private const int APP1 = 0xE1;
 	private const int START_OF_SCAN = 0xDA;

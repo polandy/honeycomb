@@ -11,13 +11,17 @@ use OCA\Honeycomb\SelectionFolders\CopyMatcher;
 use OCA\Honeycomb\SelectionFolders\DocumentIds;
 use OCA\Honeycomb\SelectionFolders\ExifKey;
 use OCA\Honeycomb\SelectionFolders\FileRow;
+use OCA\Honeycomb\SelectionFolders\ScanReport;
 use OCA\Honeycomb\SelectionFolders\ScanService;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\IUser;
 use OCP\Security\ISecureRandom;
 use PHPUnit\Framework\TestCase;
 
-/** The search outward from each selection folder, level by level (SELFOLDERS-002.21 to 002.26, ADR 0113). */
+/**
+ * The search outward from each selection folder, level by level (SELFOLDERS-002.21 to 002.26, ADR 0113).
+ * @psalm-import-type Status from ScanReport
+ */
 final class ScanLevelsTest extends TestCase {
 	private const string SCAN = 'scan0000000000000001';
 	private const string SARDINIA = '/Trips/2019/2019-07 Sardinien';
@@ -61,13 +65,13 @@ final class ScanLevelsTest extends TestCase {
 		return $user;
 	}
 
-	/** @return list<array<string, mixed>> every status the runs answered */
+	/** @return non-empty-list<Status> every status the runs answered */
 	private function scan(int $chunk = 100): array {
 		$service = $this->service($chunk);
 		$statuses = [$service->start($this->user(), [100, 200, 300])];
 		do {
 			$statuses[] = $service->run($this->user(), self::SCAN);
-		} while ($statuses[array_key_last($statuses)]['done'] !== true);
+		} while ($statuses[count($statuses) - 1]['done'] !== true);
 		return $statuses;
 	}
 
@@ -175,7 +179,8 @@ final class ScanLevelsTest extends TestCase {
 			}
 		}
 		$this->assertSame([1 => 3, 2 => 3], $levels);
-		$this->assertSame(['done', 0], [$statuses[array_key_last($statuses)]['pass'], $statuses[array_key_last($statuses)]['level']]);
+		$last = $statuses[count($statuses) - 1];
+		$this->assertSame(['done', 0], [$last['pass'], $last['level']]);
 	}
 
 	// spec: SELFOLDERS-002.25
@@ -188,7 +193,7 @@ final class ScanLevelsTest extends TestCase {
 		$interrupted = $this->pairsFound();
 		$reads = $this->reader->reads;
 
-		$this->assertSame(count($reads), count(array_unique($reads)));
+		$this->assertCount(count(array_unique($reads)), $reads);
 		$this->store = new FakeScanStore();
 		$this->scans = 0;
 		$this->scan();

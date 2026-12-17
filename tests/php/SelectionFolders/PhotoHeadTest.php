@@ -36,32 +36,32 @@ final class PhotoHeadTest extends TestCase {
 		$jpeg = self::fixture('camera.jpg') . str_repeat("\x55", 2_000_000);
 		$stream = MemoryStream::of($jpeg);
 
-		$head = (new PhotoHead(new JpegXmp()))->read($stream);
+		$head = (new PhotoHead())->read($stream);
 
-		$this->assertSame(substr($jpeg, 0, self::upToScan($jpeg)), $head->bytes);
+		$this->assertSame(substr($jpeg, 0, self::upToScan($jpeg)), $head);
 		$this->assertSame(self::upToScan($jpeg) + 2, ftell($stream));
-		$this->assertEquals(new ExifKey('2009:05:01 10:00:00', '12', '2051234', '3107'), (new ExifReader())->read($head->bytes)->key);
+		$this->assertEquals(new ExifKey('2009:05:01 10:00:00', '12', '2051234', '3107'), (new ExifReader())->read($head)->key);
 	}
 
 	// spec: SELFOLDERS-002.26
 	public function testTheEmbeddedXmpComesFromTheSameRead(): void {
 		$export = self::fixture('lightroom-export.jpg');
 
-		$head = (new PhotoHead(new JpegXmp()))->read(MemoryStream::of($export));
+		$xmp = (new ExifReader())->read((new PhotoHead())->read(MemoryStream::of($export)))->xmp;
 
-		$this->assertNotNull($head->xmp);
-		$this->assertSame((new JpegXmp())->packet(MemoryStream::of($export)), $head->xmp);
-		$this->assertSame(['xmp.did:0a9b8c7d-6e5f-4a3b-9c2d-1e0f9a8b7c6d', '8D5C7E1A0F3B2C4D6E7F8091A2B3C4D5'], DocumentIds::fromPacket($head->xmp)->own);
+		$this->assertNotNull($xmp);
+		$this->assertSame((new JpegXmp())->packet(MemoryStream::of($export)), $xmp);
+		$this->assertSame(['xmp.did:0a9b8c7d-6e5f-4a3b-9c2d-1e0f9a8b7c6d', '8D5C7E1A0F3B2C4D6E7F8091A2B3C4D5'], DocumentIds::fromPacket($xmp)->own);
 	}
 
 	// spec: SELFOLDERS-002.26
 	public function testARawOrSidecarIsReadUpToTheHeadSize(): void {
 		$dng = self::fixture('camera.dng') . str_repeat("\x00", 2 * PhotoHead::MAX_BYTES);
 
-		$head = (new PhotoHead(new JpegXmp()))->read(MemoryStream::of($dng));
+		$head = (new PhotoHead())->read(MemoryStream::of($dng));
 
-		$this->assertSame(substr($dng, 0, PhotoHead::MAX_BYTES), $head->bytes);
-		$this->assertNull($head->xmp);
+		$this->assertSame(substr($dng, 0, PhotoHead::MAX_BYTES), $head);
+		$this->assertNotNull((new ExifReader())->read($head)->xmp);
 	}
 
 	// spec: SELFOLDERS-002.26
@@ -69,8 +69,8 @@ final class PhotoHeadTest extends TestCase {
 		$jpeg = self::fixture('camera.jpg');
 		$cut = substr($jpeg, 0, 40);
 
-		$this->assertSame($cut, (new PhotoHead(new JpegXmp()))->read(MemoryStream::of($cut))->bytes);
-		$this->assertSame('', (new PhotoHead(new JpegXmp()))->read(MemoryStream::of(''))->bytes);
+		$this->assertSame($cut, (new PhotoHead())->read(MemoryStream::of($cut)));
+		$this->assertSame('', (new PhotoHead())->read(MemoryStream::of('')));
 		$this->assertNull((new ExifReader())->read('')->key);
 	}
 }

@@ -7,12 +7,15 @@ declare(strict_types=1);
 
 namespace OCA\Honeycomb\SelectionFolders;
 
-/** Reads the EXIF match key from a JPEG's Exif segment or a TIFF-based RAW, and a DNG's XMP packet (ADR 0105). */
+use OCA\Honeycomb\Service\Xmp\JpegXmp;
+
+/** Reads the EXIF match key from a JPEG's Exif segment or a TIFF-based RAW, and the XMP packet a DNG or a JPEG embeds (ADR 0105, 0113). */
 final readonly class ExifReader {
 	private const string JPEG_START = "\xFF\xD8";
 	private const string EXIF_HEADER = "Exif\x00\x00";
 	private const int APP1 = 0xE1;
 	private const int START_OF_SCAN = 0xDA;
+	private const int FILL = 0xFF;
 	private const int EXIF_IFD = 0x8769;
 	private const int XMP = 700;
 	private const int DATE_TIME_ORIGINAL = 0x9003;
@@ -24,12 +27,12 @@ final readonly class ExifReader {
 	/** Byte size per TIFF field type: BYTE, ASCII, SHORT, LONG, RATIONAL, SBYTE, UNDEFINED. */
 	private const array TYPE_SIZES = [1 => 1, 2 => 1, 3 => 2, 4 => 4, 5 => 8, 6 => 1, 7 => 1];
 
-	/** The key and the XMP packet of the photo's TIFF header; both null where the bytes hold none. */
+	/** The key and the XMP packet of the photo's TIFF header, for a JPEG else of its XMP segment; both null where the bytes hold none. */
 	public function read(string $bytes): ExifFacts {
-		$tiff = str_starts_with($bytes, self::JPEG_START) ? $this->jpegTiff($bytes) : $bytes;
+		[$tiff, $embedded] = str_starts_with($bytes, self::JPEG_START) ? self::jpegSegments($bytes) : [$bytes, null];
 		$order = $tiff === null ? null : self::byteOrder($tiff);
 		if ($tiff === null || $order === null) {
-			return new ExifFacts(null, null);
+			return new ExifFacts(null, $embedded);
 		}
 		$first = self::ifd($tiff, $order, self::long($tiff, $order, 4));
 		$exif = isset($first[self::EXIF_IFD]) ? self::ifd($tiff, $order, self::number($tiff, $order, $first[self::EXIF_IFD]) ?? -1) : [];
@@ -40,26 +43,36 @@ final readonly class ExifReader {
 		}
 		$key = ExifKey::of($fields[self::DATE_TIME_ORIGINAL], $fields[self::SUBSEC_TIME_ORIGINAL], $fields[self::BODY_SERIAL_NUMBER], $fields[self::IMAGE_NUMBER]);
 		$xmp = isset($first[self::XMP]) ? self::raw($tiff, $order, $first[self::XMP]) : null;
-		return new ExifFacts($key, $xmp);
+		return new ExifFacts($key, $xmp ?? $embedded);
 	}
 
-	/** The TIFF bytes of a JPEG's Exif segment; null without one. */
-	private function jpegTiff(string $bytes): ?string {
+	/**
+	 * The TIFF bytes of a JPEG's first Exif segment and the packet of its first standard XMP segment, before the image data; null where there is none.
+	 * @return array{?string, ?string}
+	 */
+	private static function jpegSegments(string $bytes): array {
+		[$tiff, $xmp] = [null, null];
 		$at = strlen(self::JPEG_START);
 		$length = strlen($bytes);
 		while ($at + 4 <= $length && $bytes[$at] === "\xFF") {
 			$marker = ord($bytes[$at + 1]);
+			if ($marker === self::FILL) {
+				$at++;
+				continue;
+			}
 			if ($marker === self::START_OF_SCAN) {
-				return null;
+				break;
 			}
 			$size = (ord($bytes[$at + 2]) << 8) | ord($bytes[$at + 3]);
 			$payload = substr($bytes, $at + 4, max(0, $size - 2));
 			if ($marker === self::APP1 && str_starts_with($payload, self::EXIF_HEADER)) {
-				return substr($payload, strlen(self::EXIF_HEADER));
+				$tiff ??= substr($payload, strlen(self::EXIF_HEADER));
+			} elseif ($marker === self::APP1 && str_starts_with($payload, JpegXmp::XMP_HEADER)) {
+				$xmp ??= substr($payload, strlen(JpegXmp::XMP_HEADER));
 			}
 			$at += 2 + $size;
 		}
-		return null;
+		return [$tiff, $xmp];
 	}
 
 	/** 'v' for little-endian, 'n' for big-endian TIFF; null for none. */

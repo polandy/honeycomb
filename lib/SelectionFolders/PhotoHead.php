@@ -7,10 +7,8 @@ declare(strict_types=1);
 
 namespace OCA\Honeycomb\SelectionFolders;
 
-use OCA\Honeycomb\Service\Xmp\JpegXmp;
-
 /** Reads the head of a photo in one pass: a JPEG's segments up to its image data, any other file's first bytes (ADR 0113). */
-final readonly class PhotoHead {
+final class PhotoHead {
 	/** The head read of a RAW or sidecar; Lightroom and cameras write EXIF and XMP near the start. */
 	public const int MAX_BYTES = 1_048_576;
 	private const string START_OF_IMAGE = "\xFF\xD8";
@@ -21,29 +19,23 @@ final readonly class PhotoHead {
 	private const int FIRST_RESTART = 0xD0;
 	private const int LAST_RESTART = 0xD7;
 
-	public function __construct(
-		private JpegXmp $jpegXmp,
-	) {
-	}
-
 	/**
-	 * The head bytes and, for a JPEG, its embedded XMP packet.
+	 * The head bytes of the photo.
 	 * @param resource $stream
 	 */
-	public function read($stream): PhotoHeadBytes {
+	public function read($stream): string {
 		$start = (string)stream_get_contents($stream, strlen(self::START_OF_IMAGE));
 		if ($start !== self::START_OF_IMAGE) {
-			return new PhotoHeadBytes($start . (string)stream_get_contents($stream, self::MAX_BYTES - strlen($start)), null);
+			return $start . (string)stream_get_contents($stream, self::MAX_BYTES - strlen($start));
 		}
-		$head = $start . $this->segments($stream);
-		return new PhotoHeadBytes($head, $this->jpegXmp->packet(self::memory($head)));
+		return $start . self::segments($stream);
 	}
 
 	/**
 	 * The segments after the start of image, up to the start of scan or wherever the bytes end.
 	 * @param resource $stream
 	 */
-	private function segments($stream): string {
+	private static function segments($stream): string {
 		$bytes = '';
 		while (true) {
 			$marker = (string)stream_get_contents($stream, 1);
@@ -73,20 +65,5 @@ final readonly class PhotoHead {
 				return $bytes;
 			}
 		}
-	}
-
-	/**
-	 * The bytes already read as a stream, for the shared XMP reader.
-	 * @return resource
-	 * @psalm-suppress ForbiddenCode An in-memory stream of bytes read through OCP\Files, not a user file.
-	 */
-	private static function memory(string $bytes) {
-		$stream = fopen('php://memory', 'r+');
-		if ($stream === false) {
-			throw new \RuntimeException('no in-memory stream');
-		}
-		fwrite($stream, $bytes);
-		rewind($stream);
-		return $stream;
 	}
 }

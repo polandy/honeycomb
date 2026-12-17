@@ -27,7 +27,7 @@ final readonly class NodePhotoReader implements PhotoReader {
 		private HashSource $hashes,
 		private ContentHashStore $contentHashes,
 		private LoggerInterface $logger,
-		private PhotoHead $head,
+		private PhotoHead $head = new PhotoHead(),
 		private ExifReader $exif = new ExifReader(),
 		private PixelHash $pixels = new PixelHash(),
 	) {
@@ -39,10 +39,10 @@ final readonly class NodePhotoReader implements PhotoReader {
 			$file = $this->file($user, $row);
 			$head = $this->head($file);
 			if ($row->role === FileRow::SIDECAR) {
-				return $row->withRead(DocumentIds::fromPacket($head->bytes), null, null);
+				return $row->withRead(DocumentIds::fromPacket($head), null, null);
 			}
-			$facts = $this->exif->read($head->bytes);
-			$packet = $facts->xmp ?? $head->xmp;
+			$facts = $this->exif->read($head);
+			$packet = $facts->xmp;
 			$ids = $packet === null ? new DocumentIds() : DocumentIds::fromPacket($packet);
 			return $row->withRead($ids, $facts->key, $hash ? $this->contentHash($user, $row) : null);
 		} catch (\Throwable $failure) {
@@ -72,7 +72,7 @@ final readonly class NodePhotoReader implements PhotoReader {
 	}
 
 	/** The head of the file in one read (ADR 0113). */
-	private function head(File $file): PhotoHeadBytes {
+	private function head(File $file): string {
 		$stream = $file->fopen('rb');
 		if ($stream === false) {
 			throw new \RuntimeException('file ' . $file->getId() . ' does not open');
