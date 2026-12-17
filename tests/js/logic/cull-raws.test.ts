@@ -7,17 +7,14 @@ import type { Picture } from '../../../src/logic/pairing.ts'
 import { describe, expect, it } from 'vitest'
 import { cullRaws, offersRaws, RAW_CHOICE, rawsChoiceMissing } from '../../../src/logic/cull-raws.ts'
 import { UNDECIDED } from '../../../src/logic/decision.ts'
-
-function entry(fileId: number, name: string, size: number): ListingEntry {
-	return { fileId, name, path: `/Trip/${name}`, size, etag: `e${fileId}` } as ListingEntry
-}
+import { listingEntry, pictureOf } from './listing-entries.ts'
 
 function pair(id: number, rawSize = 1000): Picture<ListingEntry> {
-	return { raw: entry(id, `P${id}.NEF`, rawSize), rendered: entry(id + 100, `P${id}.jpg`, 10), sidecars: [], folder: '/Trip' } as unknown as Picture<ListingEntry>
+	return pictureOf(listingEntry(id, `/Trip/P${id}.NEF`, { size: rawSize }), listingEntry(id + 100, `/Trip/P${id}.jpg`, { size: 10 }))
 }
 
 function single(id: number, member: 'raw' | 'rendered'): Picture<ListingEntry> {
-	return { raw: member === 'raw' ? entry(id, `S${id}.NEF`, 500) : null, rendered: member === 'rendered' ? entry(id, `S${id}.jpg`, 10) : null, sidecars: [], folder: '/Trip' } as unknown as Picture<ListingEntry>
+	return pictureOf(listingEntry(id, member === 'raw' ? `/Trip/S${id}.NEF` : `/Trip/S${id}.jpg`, { size: 500 }))
 }
 
 const MARKS = (marked: ReadonlySet<Picture<ListingEntry>>, rejected: ReadonlySet<Picture<ListingEntry>> = new Set()) => (picture: Picture<ListingEntry>): Decision => ({ ...UNDECIDED, keepRaw: marked.has(picture), flag: rejected.has(picture) ? 'rejected' : 'unflagged' })

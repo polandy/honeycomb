@@ -29,6 +29,8 @@ export interface CullFinishedContext {
 /** The *Cull finished* card: the session's numbers, opened once the user decides the last picture or a review delete ends (STATS-001). */
 export function useCullFinished(context: CullFinishedContext) {
 	const numbers = shallowRef<SessionNumbers | null>(null)
+	/** The numbers of a card set aside while the RAW summary is open (FOLDERS-008.33). */
+	let aside: SessionNumbers | null = null
 	let session: CullSession | null = null
 	let pending = false
 	let blocked = () => false
@@ -107,9 +109,24 @@ export function useCullFinished(context: CullFinishedContext) {
 		numbers.value = null
 	}
 
+	/** Sets the card aside for a review that returns to it. */
+	function leave() {
+		aside = numbers.value
+		numbers.value = null
+	}
+
+	/** Shows the card set aside, if the review left it. */
+	function back() {
+		if (aside !== null && numbers.value === null) {
+			numbers.value = aside
+		}
+		aside = null
+	}
+
 	watch(context.folderSet, () => {
 		session = null
 		pending = false
+		aside = null
 		numbers.value = null
 	}, { flush: 'sync' })
 	watch(context.pictures, current)
@@ -119,5 +136,5 @@ export function useCullFinished(context: CullFinishedContext) {
 	})
 	onBeforeUnmount(() => ACTIVE_INPUTS.forEach((type) => window.removeEventListener(type, input, { capture: true })))
 
-	return { numbers, watching, deleted, saved, waitWhile, close }
+	return { numbers, watching, deleted, saved, waitWhile, close, leave, back }
 }

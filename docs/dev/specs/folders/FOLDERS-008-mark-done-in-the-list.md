@@ -49,7 +49,16 @@ cull just those.
 - **Cull finished.** The card offers *Mark folder done* when the open folder set is exactly one
   folder without subfolders, that folder is a row of the list (below a library root), rateable and
   not done. It marks the folder as *Mark done* does, closes the card, shows the toast and, for a
-  cull opened from *Folders*, shows the list again.
+  cull opened from *Folders*, shows the list again. Where the open folder holds RAWs to remove and
+  the originals are not protected, the card first asks what to do with them: a **RAW section**
+  under the numbers with the count and size of the RAWs, what stays (pairs marked *Keep RAW*, RAW
+  only photos), the rejected photos still present with *Delete rejected…* (the reject review), three
+  radios without a preset, *Remove RAWs*, *Keep all RAWs* and *Decide later*, and *Review
+  photos…*, which opens the summary of DELETE-003 and returns to the card. The primary button is
+  disabled until a radio is chosen and reads *Mark done and remove RAWs*, *Mark done and keep RAWs*
+  or *Mark folder done* after the choice. The counts come from the open cull (the removable pairs
+  of its folder set), not from a request. With protected originals the section is one line,
+  *Originals are protected: RAWs stay.*, and the button needs no choice.
 - **In the grid.** The grid of a folder set that is exactly one folder without subfolders, whose
   folder is a rateable row of the list, not cut by the picture cap (GRID-001.11) and with photos,
   offers *Mark done* in the toolbar right of the cull progress, or *Reopen* once the folder is done.
@@ -246,6 +255,76 @@ cull just those.
 - **When** the user presses *Mark done* in the second toolbar row
 - **Then** the folder is done as from the list, and on a 390 px phone the same entry is in the ⋯ menu
 
+### FOLDERS-008.26 – The card's RAW section counts what the removal takes
+
+- **Given** *Cull finished* of a rateable open folder of 3 pairs, one marked *Keep RAW*, one RAW-only
+  photo and 2 rejected pairs, the originals not protected
+- **When** the card shows
+- **Then** a section says *2 RAWs · ⟨size⟩* with *1 Keep RAW and 1 RAW only stay*, *2 rejected photos
+  still present* with *Delete rejected…*, and three radios in the order *Remove RAWs*, *Keep all
+  RAWs*, *Decide later*, none chosen
+
+### FOLDERS-008.27 – The primary button waits for a choice
+
+- **Given** the RAW section is shown
+- **When** no radio is chosen, and when one is
+- **Then** the primary button is disabled and sends nothing while none is chosen; afterwards it reads
+  *Mark done and remove RAWs*, *Mark done and keep RAWs* or *Mark folder done* for *Decide later* and
+  marks the folder done with that choice
+
+### FOLDERS-008.28 – Remove: mark done and queue the run
+
+- **Given** the user chose *Remove RAWs* on the card
+- **When** the folder is marked done (toast with *Undo* as in .8)
+- **Then** the RAW of every pair of the folder set that is neither marked *Keep RAW* nor rejected, with
+  its own sidecars, is appended to the background delete job (DELETE-005, DELETE-006.11), the pending
+  decisions written and the JPEGs checked afresh first; photos that changed meanwhile keep their RAW
+  and a toast counts them; the JPEGs, the decisions and every other file stay
+
+### FOLDERS-008.29 – Keep: mark done with the RAWs kept
+
+- **Given** the user chose *Keep all RAWs*
+- **When** the folder is marked done
+- **Then** the done mark keeps its RAWs (FOLDERS-006.21, DELETE-006.10) and the folder is not under
+  *RAWs to decide*; a failed keep leaves the folder under *RAWs to decide* and says so in a toast
+
+### FOLDERS-008.30 – Decide later marks as before
+
+- **Given** the user chose *Decide later*
+- **When** the folder is marked done
+- **Then** nothing else is sent and the folder shows under *RAWs to decide* (FOLDERS-007.34)
+
+### FOLDERS-008.31 – No section without a RAW to remove
+
+- **Given** a JPEG-only folder, a folder whose pairs are all marked *Keep RAW*, a RAW-only folder, or
+  a card where *Mark folder done* is not offered
+- **When** the card shows
+- **Then** it has no RAW section and no lock line; *Mark folder done* marks as before, without a choice
+
+### FOLDERS-008.32 – Protected originals
+
+- **Given** protected originals and a folder with removable RAWs
+- **When** the card shows
+- **Then** one line says *Originals are protected: RAWs stay.*, there are no radios and *Mark folder
+  done* is enabled and queues nothing
+
+### FOLDERS-008.33 – Review photos returns to the card
+
+- **Given** the RAW section is shown
+- **When** the user presses *Review photos…*, looks and closes the summary
+- **Then** the summary of DELETE-003 shows the pairs that lose their RAW (it counts as the summary,
+  so the run needs none of its own), and the card is shown again, with counts that follow what the
+  summary changed
+
+### FOLDERS-008.34 – A picture marked Keep RAW never loses its RAW
+
+- **Given** *Remove RAWs* chosen on the card, from the per-folder summary or the bulk run
+- **When** the selection is made, listed and run
+- **Then** the client selection excludes every pair marked *Keep RAW*, the server listing excludes it,
+  and the server checks *Keep RAW* on each file right before it moves it to the trash bin
+  (DELETE-003.11, ADR 0115): a *Keep RAW* set after the listing or the review, by this or another
+  session, still wins and the photo is skipped and reported as kept
+
 ## Out of scope
 
 The done endpoints: FOLDERS-006. The list, its filters and texts: FOLDERS-002, FOLDERS-003,
@@ -255,6 +334,7 @@ FOLDERS-007. The toast's timing, close button and swipe: APP-001.
 
 | Date | Change |
 |---|---|
+| 2026-12-17 | The card asks about the RAWs before a folder counts as done (FOLDERS-008.26 to .34, honeycomb-504) |
 | 2026-12-08 | The grid's banner counts the cull's progress total; the primary button takes Nextcloud's colour (#664) |
 | 2026-12-08 | A quiet *Mark done* left of *Cull* in every open row, busy while it writes, the toast names the folder and the undecided photos (FOLDERS-008.1, .2, .15, .23, .24) |
 | 2026-12-07 | *Mark done* and *Reopen* in the grid, its banner, badge and band (FOLDERS-008.15 to .22, #224) |

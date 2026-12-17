@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// @vitest-environment happy-dom
 import type { Decision } from '../../../src/logic/decision.ts'
 import type { FolderRow } from '../../../src/logic/folder-row.ts'
 import type { ListingEntry } from '../../../src/logic/listing.ts'
@@ -8,28 +9,25 @@ import type { Picture } from '../../../src/logic/pairing.ts'
 import { describe, expect, it, vi } from 'vitest'
 import { useCullRaws } from '../../../src/cull/cull-raws-flow.ts'
 import { UNDECIDED } from '../../../src/logic/decision.ts'
-
-function entry(fileId: number, name: string): ListingEntry {
-	return { fileId, name, path: `/Trip/${name}`, size: 1000, etag: `e${fileId}` } as ListingEntry
-}
+import { listingEntry, pictureOf } from '../logic/listing-entries.ts'
 
 function pair(id: number): Picture<ListingEntry> {
-	return { raw: entry(id, `P${id}.NEF`), rendered: entry(id + 100, `P${id}.jpg`), sidecars: [], folder: '/Trip', baseName: `P${id}`, ambiguous: false }
+	return pictureOf(listingEntry(id, `/Trip/P${id}.NEF`, { size: 1000 }), listingEntry(id + 100, `/Trip/P${id}.jpg`))
 }
 
 const ROW = { fileId: 7, path: '/Trip' } as FolderRow
 const DONE = { by: 'admin', at: 1, photos: 3, rawsKeptAt: 2 }
 
-function setup(options: { marked?: ReadonlySet<Picture<ListingEntry>>, pictures?: Picture<ListingEntry>[], afterCheck?: (all: readonly Picture<ListingEntry>[]) => void, keepFails?: boolean } = {}) {
+function setup(options: { pictures?: Picture<ListingEntry>[], afterCheck?: (all: readonly Picture<ListingEntry>[]) => void, keepFails?: boolean } = {}) {
 	const pictures = options.pictures ?? [pair(1), pair(2), pair(3)]
-	const marked = options.marked ?? new Set<Picture<ListingEntry>>()
+	const marked = new Set<Picture<ListingEntry>>()
 	const calls: string[] = []
 	const start = vi.fn((_queued: unknown, _names: ReadonlyMap<number, string>) => {
 		calls.push('start')
 		return Promise.resolve()
 	})
 	const keepRaws = vi.fn(() => (options.keepFails === true ? Promise.reject(new Error('down')) : Promise.resolve(DONE)))
-	const setDone = vi.fn()
+	const refresh = vi.fn(() => Promise.resolve())
 	const toastError = vi.fn()
 	const check = vi.fn((all: readonly Picture<ListingEntry>[]) => {
 		options.afterCheck?.(all)
@@ -45,10 +43,10 @@ function setup(options: { marked?: ReadonlySet<Picture<ListingEntry>>, pictures?
 		check,
 		start,
 		keepRaws,
-		setDone,
+		refresh,
 		toastError,
 	})
-	return { flow, pictures, marked, start, keepRaws, setDone, toastError, check, calls }
+	return { flow, pictures, marked, start, keepRaws, refresh, toastError, check, calls }
 }
 
 describe('useCullRaws', () => {
@@ -92,22 +90,22 @@ describe('useCullRaws', () => {
 
 	// spec: FOLDERS-008.29
 	it('keeps every RAW on the done mark and shows the answer', async () => {
-		const { flow, keepRaws, setDone, start } = setup()
+		const { flow, keepRaws, refresh, start } = setup()
 
 		await flow.apply('keep', ROW)
 
 		expect(keepRaws).toHaveBeenCalledWith(7)
-		expect(setDone).toHaveBeenCalledWith(7, DONE)
+		expect(refresh).toHaveBeenCalledOnce()
 		expect(start).not.toHaveBeenCalled()
 	})
 
 	// spec: FOLDERS-008.29
 	it('says so when the keep did not save, and leaves the folder under RAWs to decide', async () => {
-		const { flow, setDone, toastError } = setup({ keepFails: true })
+		const { flow, refresh, toastError } = setup({ keepFails: true })
 
 		await flow.apply('keep', ROW)
 
-		expect(setDone).not.toHaveBeenCalled()
+		expect(refresh).not.toHaveBeenCalled()
 		expect(toastError).toHaveBeenCalledWith('Could not keep the RAWs; the folder stays under RAWs to decide.')
 	})
 
@@ -125,7 +123,7 @@ describe('useCullRaws', () => {
 	// spec: FOLDERS-008.28
 	it('says how many photos kept their RAW when the check skipped some', async () => {
 		const { toastError, pictures } = setup()
-		const skipping = useCullRaws({ pictures: () => pictures, decisionOf: () => UNDECIDED, flush: () => Promise.resolve(), check: (all) => Promise.resolve({ passed: [all[0]!], skipped: [{ picture: all[1]!, reason: 'changed' }, { picture: all[2]!, reason: 'changed' }] }), start: () => Promise.resolve(), keepRaws: vi.fn(), setDone: vi.fn(), toastError })
+		const skipping = useCullRaws({ pictures: () => pictures, decisionOf: () => UNDECIDED, flush: () => Promise.resolve(), check: (all) => Promise.resolve({ passed: [all[0]!], skipped: [{ picture: all[1]!, reason: 'changed' }, { picture: all[2]!, reason: 'changed' }] }), start: () => Promise.resolve(), keepRaws: vi.fn(), refresh: vi.fn(), toastError })
 
 		await skipping.apply('remove', ROW)
 

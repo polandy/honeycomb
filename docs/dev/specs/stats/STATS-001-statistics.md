@@ -66,6 +66,8 @@ of the folder set when the session started and now); active time and, from one a
 pictures a minute. A session starts when a folder set opens with pictures. Active time adds the time
 between two inputs (a pointer press, a key, a wheel turn), at most 2 minutes each. *Statistics*
 opens the statistics page and comes with it (metrics PR 6); *Close* closes the card.
+Where the folder may be marked done and holds RAWs to remove, the card also shows the RAW section
+of FOLDERS-008.26 above its buttons (STATS-001.100).
 
 **The statistics page** is a navigation entry *Statistics* beside *Similarity*. Its title row and
 its content share one centred column of 1040 px, so the title starts at the content's left edge.
@@ -951,10 +953,19 @@ Replaced by STATS-001.97: the keep rate counts what stays among the decided (rej
 - **Then** the day's `pictures_decided` grows by 78, and the day of the *Reopen* loses 78;
   `pictures_picked` and `pictures_rejected` do not change
 
+### STATS-001.100 – The card's RAW section
+
+- **Given** *Cull finished* on a folder that may be marked done, with a RAW to remove and the
+  originals not protected
+- **When** it opens with every photo decided
+- **Then** the RAW section of FOLDERS-008.26 stands under the numbers and *Mark folder done* is
+  disabled until a choice is made (FOLDERS-008.27); with a photo undecided the card shows neither
+
 ## History
 
 | Date | Change |
 |---|---|
+| 2026-12-17 | The card's RAW section (STATS-001.100, honeycomb-504) |
 | 2026-11-19 | Written from the signed-off concept *Nutzen-Metriken* (metrics PR 1 of 8) |
 | 2026-11-19 | Storage and API, the settings section (metrics PR 2 of 8) |
 | 2026-11-19 | Server counts: trash, deleted for good, Remove RAWs, sidecars, series done, moves (.29–.31; metrics PR 3 of 8) |

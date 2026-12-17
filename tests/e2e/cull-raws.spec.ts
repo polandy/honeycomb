@@ -77,8 +77,11 @@ async function cullToTheEnd(page: Page, name: string, photos: number): Promise<L
 	return card
 }
 
-/** The RAW radio of the card. */
-const choice = (card: Locator, name: string) => card.getByRole('radio', { name })
+/** Chooses the RAW radio of the card by its label, which covers the input. */
+async function choose(card: Locator, name: string): Promise<void> {
+	await card.getByText(name, { exact: true }).click()
+	await expect(card.getByRole('radio', { name })).toBeChecked()
+}
 
 // spec: FOLDERS-008.26, FOLDERS-008.27, FOLDERS-008.28, FOLDERS-008.34
 test('removes the RAWs of the pairs not marked Keep RAW when the folder is marked done, and leaves the Keep RAW pair and the JPEGs', async ({ page }) => {
@@ -89,13 +92,14 @@ test('removes the RAWs of the pairs not marked Keep RAW when the folder is marke
 	await expect(card).toContainText('1 Keep RAW')
 	const primary = card.getByRole('button', { name: 'Mark folder done' })
 	await expect(primary).toBeDisabled()
-	await choice(card, 'Remove RAWs').check()
+	await choose(card, 'Remove RAWs')
 	const ended = rejectsRunEnded(page)
 	await card.getByRole('button', { name: 'Mark done and remove RAWs' }).click()
 	await expect(card).toBeHidden()
 	await ended
 
-	expect(await trashed(page)).toEqual([`${TRIP}/IMG_1.cr3`, `${TRIP}/IMG_3.cr3`])
+	// A RAW goes with its own sidecar, which the cull wrote for the decision.
+	expect(await trashed(page)).toEqual([`${TRIP}/IMG_1.cr3`, `${TRIP}/IMG_1.cr3.xmp`, `${TRIP}/IMG_3.cr3`, `${TRIP}/IMG_3.cr3.xmp`])
 	expect(await exists(page, `${TRIP}/IMG_2.cr3`, user.username)).toBe(true)
 	for (const jpeg of ['IMG_1', 'IMG_2', 'IMG_3', 'IMG_4']) {
 		expect(await exists(page, `${TRIP}/${jpeg}.jpg`, user.username), jpeg).toBe(true)
@@ -108,7 +112,7 @@ test('keeps every RAW when Keep all RAWs is chosen, and the folder is not under 
 	await library(page)
 	const card = await cullToTheEnd(page, 'Beach', 1)
 
-	await choice(card, 'Keep all RAWs').check()
+	await choose(card, 'Keep all RAWs')
 	await card.getByRole('button', { name: 'Mark done and keep RAWs' }).click()
 	await expect(card).toBeHidden()
 
@@ -124,7 +128,7 @@ test('marks the folder done as before on Decide later, and it shows under RAWs t
 	await library(page)
 	const card = await cullToTheEnd(page, 'Beach', 1)
 
-	await choice(card, 'Decide later').check()
+	await choose(card, 'Decide later')
 	await card.getByRole('button', { name: 'Mark folder done' }).click()
 	await expect(card).toBeHidden()
 
@@ -179,6 +183,6 @@ test('screenshots of the card with the RAW section', async ({ page }, testInfo) 
 			await page.screenshot({ path: testInfo.outputPath(`cull-raws-${viewport.width}-${scheme}.png`), animations: 'disabled' })
 		}
 	}
-	await choice(card, 'Remove RAWs').check()
+	await choose(card, 'Remove RAWs')
 	await page.screenshot({ path: testInfo.outputPath('cull-raws-chosen-1440-dark.png'), animations: 'disabled' })
 })

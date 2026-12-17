@@ -3,15 +3,19 @@
   - SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 <script setup lang="ts">
+import type { CullRaws, RawChoice } from '../logic/cull-raws.ts'
 import type { SessionNumbers } from '../logic/cull-session.ts'
 
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
+import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwitch'
 import ConfirmDialog from './ConfirmDialog.vue'
 import DeleteStats from './DeleteStats.vue'
 import FlagSplitBar from './FlagSplitBar.vue'
 import { pageUrl } from '../folders/navigation-items.ts'
+import { offersRaws, RAW_CHOICE, rawsChoiceMissing } from '../logic/cull-raws.ts'
 import { formatDuration, formatFileSize, formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
+import { cardMarkDoneText, cardRawsRejectedText, cardRawsStayText, cardRawsText } from '../trash/raws-text.ts'
 
 const props = defineProps<{
 	numbers: SessionNumbers
@@ -19,21 +23,21 @@ const props = defineProps<{
 	markable?: boolean
 	/** The rejected photos of the folder set that *Review n rejects* leads to; none offers no review. */
 	rejects?: number
+	/** What *Remove RAWs* would take of the open folder; the card asks about it where it offers *Mark folder done* (FOLDERS-008.26). */
+	raws?: CullRaws
+	/** Whether the originals are protected: the card then names it and removes no RAW (FOLDERS-008.32). */
+	originalsProtected?: boolean
 }>()
 
 const emit = defineEmits<{
 	close: []
-	/** Mark the folder done; the card closes as by *Done*. */
-	markDone: []
+	/** Mark the folder done with the RAW choice, null where the card asked none; the card closes as by *Done*. */
+	markDone: [choice: RawChoice | null]
+	/** Open the summary of the RAWs; the card comes back after it (FOLDERS-008.33). */
+	reviewRaws: []
 	/** Open the reject review; the card closes. */
 	reviewRejects: []
 }>()
-
-/** Asks for the mark, then closes. */
-function markDone() {
-	emit('markDone')
-	emit('close')
-}
 
 /** Opens the reject review, then closes. */
 function reviewRejects() {
@@ -50,6 +54,28 @@ const RATE_STEPS = 10
 const decided = computed(() => n('honeycomb', '%n photo decided', '%n photos decided', props.numbers.decided, undefined, PLAIN_TEXT))
 const counts = computed(() => ({ rejected: props.numbers.rejected, unflagged: props.numbers.unflagged, picked: props.numbers.picked }))
 const rejects = computed(() => props.rejects ?? 0)
+
+const choice = ref<RawChoice | null>(null)
+const hasRaws = computed(() => markable.value && props.raws !== undefined && offersRaws(props.raws))
+/** Whether the RAW section asks for a choice: unprotected originals with a RAW to remove. */
+const offered = computed(() => hasRaws.value && props.originalsProtected !== true)
+const locked = computed(() => hasRaws.value && props.originalsProtected === true)
+const waiting = computed(() => rawsChoiceMissing(offered.value, choice.value))
+const primaryLabel = computed(() => cardMarkDoneText(offered.value ? choice.value : null))
+const rawsText = computed(() => (props.raws === undefined ? '' : cardRawsText(props.raws.photos, props.raws.bytes)))
+const staysText = computed(() => (props.raws === undefined ? null : cardRawsStayText(props.raws.kept, props.raws.rawOnly)))
+const rejectedText = computed(() => (props.raws !== undefined && props.raws.rejected > 0 && rejects.value > 0 ? cardRawsRejectedText(props.raws.rejected) : null))
+const CHOICES: readonly { choice: RawChoice, label: string }[] = [
+	{ choice: RAW_CHOICE.remove, label: t('honeycomb', 'Remove RAWs') },
+	{ choice: RAW_CHOICE.keep, label: t('honeycomb', 'Keep all RAWs') },
+	{ choice: RAW_CHOICE.later, label: t('honeycomb', 'Decide later') },
+]
+
+/** Asks for the mark, then closes. */
+function markDone() {
+	emit('markDone', offered.value ? choice.value : null)
+	emit('close')
+}
 const stats = computed(() => [
 	{ value: formatNumber(props.numbers.trashed), label: t('honeycomb', 'Moved to the trash bin') },
 	{ value: formatNumber(props.numbers.deleted), label: t('honeycomb', 'Deleted for good') },
@@ -94,6 +120,40 @@ const activeTime = computed(() => {
 		<p class="cull-finished__line">
 			{{ activeTime }}
 		</p>
+		<section v-if="offered" class="cull-finished__raws" :aria-label="t('honeycomb', 'RAWs of this folder')">
+			<p class="cull-finished__raws-line">
+				<strong>{{ rawsText }}</strong>
+				<span v-if="staysText"> · {{ staysText }}</span>
+			</p>
+			<p v-if="rejectedText" class="cull-finished__line">
+				{{ rejectedText }}
+				<NcButton
+					variant="tertiary"
+					@click="reviewRejects">
+					{{ t('honeycomb', 'Delete rejected…') }}
+				</NcButton>
+			</p>
+			<fieldset class="cull-finished__choices">
+				<legend class="hidden-visually">
+					{{ t('honeycomb', 'What to do with the RAWs') }}
+				</legend>
+				<NcCheckboxRadioSwitch
+					v-for="each in CHOICES"
+					:key="each.choice"
+					v-model="choice"
+					type="radio"
+					name="cull-finished-raws"
+					:value="each.choice">
+					{{ each.label }}
+				</NcCheckboxRadioSwitch>
+			</fieldset>
+			<NcButton variant="tertiary" @click="emit('reviewRaws')">
+				{{ t('honeycomb', 'Review photos…') }}
+			</NcButton>
+		</section>
+		<p v-else-if="locked" class="cull-finished__line cull-finished__lock">
+			{{ t('honeycomb', 'Originals are protected: RAWs stay.') }}
+		</p>
 		<template #actions>
 			<NcButton variant="tertiary" :href="pageUrl('statistics')">
 				{{ t('honeycomb', 'Statistics') }}
@@ -101,8 +161,12 @@ const activeTime = computed(() => {
 			<NcButton v-if="rejects > 0" :variant="markable ? 'secondary' : 'primary'" @click="reviewRejects">
 				{{ n('honeycomb', 'Review %n reject', 'Review %n rejects', rejects) }}
 			</NcButton>
-			<NcButton v-if="markable" variant="primary" @click="markDone">
-				{{ t('honeycomb', 'Mark folder done') }}
+			<NcButton
+				v-if="markable"
+				variant="primary"
+				:disabled="waiting"
+				@click="markDone">
+				{{ primaryLabel }}
 			</NcButton>
 		</template>
 	</ConfirmDialog>
@@ -117,5 +181,20 @@ const activeTime = computed(() => {
 .cull-finished__line {
 	margin-block-end: var(--default-grid-baseline);
 	color: var(--color-text-maxcontrast);
+}
+.cull-finished__raws {
+	margin-block: calc(2 * var(--default-grid-baseline));
+	padding-block-start: calc(2 * var(--default-grid-baseline));
+	border-block-start: 1px solid var(--color-border);
+}
+
+.cull-finished__raws-line {
+	margin-block-end: var(--default-grid-baseline);
+}
+
+.cull-finished__choices {
+	margin: 0;
+	padding: 0;
+	border: 0;
 }
 </style>
