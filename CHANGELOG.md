@@ -1,5 +1,31 @@
 # Changelog
 
+## [0.15.0](https://github.com/polandy/honeycomb/compare/v0.14.0...v0.15.0) (2026-12-17)
+
+
+### Features
+
+* **duplicates:** the page reads Loading groups and the scan button follows the run ([#898](https://github.com/polandy/honeycomb/issues/898)) ([9a6bdef](https://github.com/polandy/honeycomb/commit/9a6bdefdfdf294bd131f587f69958a748769a5db))
+* **move:** copy the grid selection to any folder as a server job (Copy…, server part) ([#899](https://github.com/polandy/honeycomb/issues/899)) ([ff4fa02](https://github.com/polandy/honeycomb/commit/ff4fa023c4254e0cdadfe937787c028a3dfe4392))
+* **move:** Copy… copies the grid selection to any Nextcloud folder as a server job (UI) ([#901](https://github.com/polandy/honeycomb/issues/901)) ([8dcc433](https://github.com/polandy/honeycomb/commit/8dcc43355a381e04a0601ea427d79e7664574ffe))
+* **similarity:** the server runs card shows its result, coverage and failed photos ([#893](https://github.com/polandy/honeycomb/issues/893)) ([6527a1a](https://github.com/polandy/honeycomb/commit/6527a1ae5e263acd4f35c82dc727d5c44c35ff72))
+
+
+### Bug Fixes
+
+* `test.slow()` and a 60 s timeout on the run-end wait, as `move-big.spec.ts` does for its server runs. ([7e48756](https://github.com/polandy/honeycomb/commit/7e48756f250dcef19c09c270f429b3a0486f412c))
+* **delete:** send a large delete-rejected or orphaned-sidecar start in parts of at most 16 KiB ([#911](https://github.com/polandy/honeycomb/issues/911)) ([2471514](https://github.com/polandy/honeycomb/commit/2471514287a818a2117759ef6ce90f2d36750d34))
+* **delete:** send a trash start without an answer once more and name why it did not start ([#906](https://github.com/polandy/honeycomb/issues/906)) ([4deacba](https://github.com/polandy/honeycomb/commit/4deacba8d09af59577dc255555a191984a311a23))
+* **e2e:** the nested-folder rejected delete test waits for the server run on the slow timeout ([#894](https://github.com/polandy/honeycomb/issues/894)) ([7e48756](https://github.com/polandy/honeycomb/commit/7e48756f250dcef19c09c270f429b3a0486f412c))
+* **loupe:** one tap on the path opener toggles the context sheet exactly once ([#903](https://github.com/polandy/honeycomb/issues/903)) ([1676811](https://github.com/polandy/honeycomb/commit/16768111d3ee47c44fc2e3161f063322cf9f8e11))
+* **release:** add the 0.15.0 schema fixture rows the release workflow cannot derive ([#900](https://github.com/polandy/honeycomb/issues/900)) ([3cb8ddd](https://github.com/polandy/honeycomb/commit/3cb8ddd1c7fe7cecab21d0f232e47c526b020871))
+* **release:** serve the app page right after occ app:enable in the package smoke ([#907](https://github.com/polandy/honeycomb/issues/907)) ([52855c5](https://github.com/polandy/honeycomb/commit/52855c565800536113b94cc449210d910d11c645))
+
+
+### Performance Improvements
+
+* **selection-folders:** search originals outward from each selection folder and show where folders lie ([#909](https://github.com/polandy/honeycomb/issues/909)) ([e3f842e](https://github.com/polandy/honeycomb/commit/e3f842eb948bc3324022b07108bdc4e4402539bd))
+
 ## [0.14.0](https://github.com/polandy/honeycomb/compare/v0.13.0...v0.14.0) (2026-12-16)
 
 
