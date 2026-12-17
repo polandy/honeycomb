@@ -10,7 +10,6 @@ import type { FolderFilter, FolderSort, SortDirection } from '../logic/folder-li
 import type { FolderRow } from '../logic/folder-row.ts'
 import type { FolderSet } from '../logic/folder-set.ts'
 import type { AlbumsDoneTally } from '../logic/immich-albums.ts'
-import type { LevelScrolls } from '../logic/level-scroll.ts'
 import type { ResumePosition } from '../logic/resume-position.ts'
 import type { ObserveNear } from '../shared/observe-near.ts'
 import type { LibraryRawsFlow } from '../trash/library-raws-flow.ts'
@@ -36,12 +35,12 @@ import RejectsCardLine from './RejectsCardLine.vue'
 import { hiddenDoneText, listedText, unsettledText, yearHeadingText } from '../folders/folders-text.ts'
 import { useRowWindow } from '../folders/row-window-flow.ts'
 import { HIDE_HEADER_QUERY, useHeaderHide } from '../folders/use-header-hide.ts'
+import { useLevelScroll } from '../folders/use-level-scroll.ts'
 import { buildHierarchy, startLevel, subtreeRows } from '../logic/folder-hierarchy.ts'
 import { allRows, cullSet, flatRows, hideDoneRows, levelBytes, ownRow, parentBelow, shownLevel } from '../logic/folder-level.ts'
 import { buildFolderList, filterCounts, filterWhileKept, hiddenLine, hideDoneToggle, listTotals } from '../logic/folder-list.ts'
 import { folderProgress } from '../logic/folder-progress.ts'
 import { folderName, leadFolder } from '../logic/folder-row.ts'
-import { openLevelScroll } from '../logic/level-scroll.ts'
 import { canRemoveRaws } from '../logic/library-raws.ts'
 import { rejectsInRows } from '../logic/library-rejects.ts'
 import { listingSize, windowListing } from '../logic/row-window.ts'
@@ -147,6 +146,7 @@ const rowWindow = useRowWindow(
 	scroller,
 	props.observeNear,
 )
+const openLevel = useLevelScroll(scroller, rowWindow.shown, () => level.value?.path ?? null)
 const shownListing = computed(() => windowListing(listing.value, rowWindow.shown.value))
 
 /** The list stays mounted under a cull; its scroll comes back with it (FOLDERS-007.14). */
@@ -194,21 +194,10 @@ function change(event: 'markDone' | 'reopen', row: FolderRow) {
 	}
 }
 
-/** The levels left on the way down, for the way back (FOLDERS-009.32). */
-let levelScrolls: LevelScrolls = new Map()
-
 /** Shows the level at the path, or the *Library* for null, on *All*; it opens at its top, a level above at the scroll it was left at (FOLDERS-009.22, .32). */
-async function open(path: string | null) {
-	const opened = openLevelScroll(levelScrolls, level.value?.path ?? null, { top: scroller.value?.scrollTop ?? 0, shown: rowWindow.shown.value }, path)
-	levelScrolls = opened.saved
-	chosen.value = path
+function open(path: string | null) {
 	filter.value = 'all'
-	await nextTick()
-	rowWindow.shown.value = Math.max(rowWindow.shown.value, opened.restore?.shown ?? 0)
-	await nextTick()
-	if (scroller.value !== null) {
-		scroller.value.scrollTop = opened.restore?.top ?? 0
-	}
+	void openLevel(path, () => void (chosen.value = path))
 }
 
 /** Culls the shown level with the switch's scope (FOLDERS-009.27). */
