@@ -74,7 +74,14 @@ for (const viewport of VIEWPORTS) {
 
 			await list.evaluate((element) => element.scrollTo(0, element.scrollHeight))
 			expect(await list.evaluate((element) => element.scrollTop)).toBeGreaterThan(0)
-			await expect(header.getByRole('navigation', { name: 'Level' })).toBeInViewport()
+			const level = header.getByRole('navigation', { name: 'Level' })
+			if (viewport.phone) {
+				await expect(header).toHaveClass(/folder-level-header--hidden/)
+				await expect(level).not.toBeInViewport()
+				await list.evaluate((element) => element.scrollTo(0, element.scrollTop - 1))
+				await expect(header).not.toHaveClass(/folder-level-header--hidden/)
+			}
+			await expect(level).toBeInViewport()
 			expect((await header.boundingBox())!.y - (await list.boundingBox())!.y).toBeLessThan(STUCK_SLACK)
 			await page.screenshot({ path: testInfo.outputPath(`folders-header-scrolled-${viewport.phone ? 'phone' : 'desktop'}.png`) })
 
@@ -84,6 +91,7 @@ for (const viewport of VIEWPORTS) {
 			await expect(list.getByRole('article', { name: 'Done 1' })).toBeVisible()
 			await expect(hideDone).toHaveAttribute('aria-pressed', 'false')
 
+			await list.evaluate((element) => element.scrollTo(0, 0))
 			const up = header.getByRole('button', { name: 'Up' })
 			await expect(up).toBeDisabled()
 			await list.getByRole('button', { name: 'Open Year' }).click()
