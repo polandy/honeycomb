@@ -41,6 +41,13 @@ thumbnail size and the sort order (*File name* or *Capture time*). For a single 
 library the toolbar also offers **Mark done**
 ([Cleaning up the library](cleaning-up-the-library.md#mark-done-and-reopen)).
 
+When you decide the last photo of such a folder and it holds RAWs you could remove, the *Cull
+finished* card asks what to do with them before it marks the folder done: **Remove RAWs**, **Keep
+all RAWs** or **Decide later**, none preselected, and the button waits for your choice. It shows how
+many RAWs go and how much space they take, and what stays: photos marked *Keep RAW* and RAW-only
+photos never lose their RAW. **Review photos…** opens the list of the RAWs that would go and comes
+back to the card. With protected originals the card only says that the RAWs stay.
+
 An empty grid says why and offers a way out: *Change folders* when the folders hold no photos,
 with a pointer to the *File types* setting, *Clear filters* when a filter hides every photo, and
 *Show all* when only the flag filter does.

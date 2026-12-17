@@ -78,7 +78,8 @@ before each move.
 - **Given** a group without pictures, nothing to move, or a removal running
 - **When** the summary shows
 - **Then** the empty group says *None* and the confirm button is held; nothing is sent without the
-  summary open
+  summary open; the RAW section of the *Cull finished* card counts as the summary for the run it
+  starts, and its *Review photos…* opens this one (FOLDERS-008.33)
 
 ### DELETE-003.6 – Only the RAW and its own sidecars
 
@@ -179,6 +180,7 @@ to XMP: M5.
 
 | Date | Change |
 |---|---|
+| 2026-12-17 | The *Cull finished* card's RAW section counts as the summary (.5, FOLDERS-008.26 to .34) |
 | 2026-11-10 | Written from the merged M4.3 (#53) |
 | 2026-12-17 | The summary opens from a done folder in the *Library* with *Keep all RAWs* (DELETE-006, ADR 0114) |
 | 2026-11-15 | The summary shows the trash-bin note of DELETE-002.6 |

@@ -154,13 +154,16 @@ export function useFoldersHome(api: LibraryApi & FolderDoneApi, options: Folders
 		return row !== undefined && isRateable(row) && row.done === null ? row : null
 	})
 
-	/** Marks the finished cull's folder done; a cull from the list goes back to it. */
-	async function markFinished(): Promise<void> {
+	/** Marks the finished cull's folder done, then runs `after` on it if it is done; a cull from the list goes back to it. */
+	async function markFinished(after?: (row: FolderRow) => Promise<void>): Promise<void> {
 		const row = finishing.value
 		if (row === null) {
 			return
 		}
 		await done.markDone(row)
+		if (after !== undefined && folders.rows.value.some((each) => each.fileId === row.fileId && each.done !== null)) {
+			await after(row)
+		}
 		if (folders.fromList.value) {
 			await folders.show()
 		}

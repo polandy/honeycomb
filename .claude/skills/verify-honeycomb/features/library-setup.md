@@ -61,3 +61,6 @@ OCS provisioning API as the admin and puts a folder with photos into that user's
   first-use screen and the new root's Folders screen have no done folder, so this journey stays
   true. The rows now carry `rawRemovable`, `rawRemovableBytes` and `done.rawsKeptAt`, which the
   journey does not read.
+- The *Cull finished* card's RAW section (FOLDERS-008.26 to .34) shows only after a cull and only for
+  a folder with a removable RAW; the first-use screen and the Folders screen do not show it, so this
+  journey stays true.

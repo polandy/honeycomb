@@ -126,3 +126,7 @@ Preconditions: as `library-setup`; the journey continues from its step 3.
   it always shows.
 - Both photos are the same JPEG, so they form a similarity series ("Comparing photos 1/2" under the
   toolbar); that is expected.
+- The *Cull finished* card (FOLDERS-008.26 to .34) gets a RAW section where the open folder holds a
+  removable RAW pair: three radios with no preset, and the primary *Mark folder done* is disabled
+  until one is chosen. The journey's photos are JPEG-only or have no folder row to mark done, so the
+  card shows no section and this journey stays true.

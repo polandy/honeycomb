@@ -49,6 +49,7 @@ import { provideCullContext } from '../cull/cull-context.ts'
 import { useCullFinished } from '../cull/cull-finished.ts'
 import { useCull } from '../cull/cull-flow.ts'
 import { flagsNotSavedText, flagsTryAgain } from '../cull/decision-text.ts'
+import { useFinishedCard } from '../cull/finished-card.ts'
 import { folderImageUrl, folderPictureSource } from '../cull/folder-picture-source.ts'
 import { imageRequests } from '../cull/image-requests.ts'
 import { useLeavePrompt } from '../cull/leave-prompt.ts'
@@ -202,7 +203,7 @@ const stepFolder = useFolderStep({ step: browseTree.step, loupe, view: () => vie
 const stepOpenFolder = useFolderStep({ step: browseTree.stepOpen, loupe, view: () => view.value })
 const cleanup = useLibraryCleanup(props.rejects, props.raws, { toastError: toast.showError, start: deleteJob.start, refresh: home.refreshQuietly, listing: folderPictures, seed: sidecarFlow.sync.seed })
 deleteJob.connect({ removeFiles: cull.removeFiles, refresh: home.refreshQuietly, showRun: deleting.showRun })
-const finishedCard = computed(() => ({ markable: home.finishing.value !== null && cull.capped.value === null, rejects: originalsProtected ? 0 : deleting.rejected.value.length, onClose: cullFinished.close, onMarkDone: home.markFinished, onReviewRejects: deleting.review }))
+const finishedCard = useFinishedCard({ pictures: () => pictures.value, decisionOf: cull.decisionOf, flush: flushWrites, check, start: deleteJob.start, keepRaws: props.raws.keepRaws, toastError: toast.showError, home, capped: () => cull.capped.value !== null, rejected: () => deleting.rejected.value.length, originalsProtected, session: cullFinished, deleting })
 const gridDone = useGridDone({ folderSet: () => folderSet.value, rows: () => home.rows.value, progress: () => progress.value, cut: () => cull.capped.value !== null, marking: () => home.marking.value, markDone: home.markDone, reopen: home.reopen, tree: () => browseTree.tree.value, markAllDone: home.markAllDone, reopenAll: home.reopenAll, cull: home.cull, step: () => stepOpenFolder(1) })
 recent.refresh()
 watch(pickerOpen, (open) => open && recent.refresh())

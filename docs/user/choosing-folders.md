@@ -19,7 +19,10 @@ on a library of thousands of folders. Every folder is reached by scrolling, and 
 filters and headings always count every folder.
 
 Next to *All*, *Suggested* and *New photos*, the chip **RAWs to decide** shows while a done folder
-still holds RAWs you could remove; see [Cleaning up the library](cleaning-up-the-library.md#raws-to-decide).
+still holds RAWs you could remove; see
+[Cleaning up the library](cleaning-up-the-library.md#raws-to-decide). A folder you finish culling and
+mark done from the *Cull finished* card asks about its RAWs first, so it only shows there if you
+chose *Decide later*.
 
 On a phone the header (*Up*, the breadcrumb, the name and *Cull this folder*) slides out of view while
 you scroll the list down and comes back as soon as you scroll up or reach the top, so the folders get
