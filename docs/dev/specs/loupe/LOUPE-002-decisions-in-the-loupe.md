@@ -237,7 +237,7 @@ Delete from the loupe: DELETE-002.
 
 - **Given** IMG_0001 was rejected and the loupe went on to IMG_0002
 - **When** the user presses *Undo*
-- **Then** IMG_0001 is unflagged and shown again, as `Ctrl+Z` does (KEYS-001.10); a further press
+- **Then** IMG_0001 is unflagged and shown again, and `Ctrl+Z` in the loupe does the same (KEYS-001.10); a further press
   takes back the step before; with no step to take back *Undo* is disabled and keeps its place
 
 ### LOUPE-002.26 – The status line replaces the toast for a flag
@@ -354,3 +354,4 @@ Delete from the loupe: DELETE-002.
 | 2026-12-14 | .26 the status line floats as a pill over the photo's top edge and reserves no height; the grey band under the title row goes (compact loupe header, LOUPE-001.42) |
 | 2026-12-13 | .34 a tap on an idle loupe decides, the overlays show only after it (owner, iPad fullscreen) |
 | 2026-12-16 | .35 a click on *Reject* before the photo painted waits for the paint instead of being dropped (0.13.0 acceptance) |
+| 2026-12-17 | .25 `Ctrl+Z` in the loupe returns to the undone photo as *Undo* does |

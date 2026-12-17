@@ -231,6 +231,7 @@ IMAGES-001.
 | 2026-12-14 | LOUPE-001.41: the source moves into the title row (owner approved variant A of the compact header, 2026-12-13); .42 the header is one row of 44 px on touch, 42 px with a mouse; .43 nothing covers *Close* or the name |
 | 2026-12-16 | LOUPE-001.41: one tap on the name or the "…" toggles the sheet exactly once; the same path handed again keeps it open |
 | 2026-12-12 | LOUPE-001.40 shipped: the title row shows the position and "n rejected · n picked" (`docs/dev/plans/reject-first-concept.md`) |
+| 2026-12-17 | LOUPE-001.35, .42: every button of the title row is 44 px high on touch |
 
 ### LOUPE-001.18 – One photo in view
 
@@ -496,7 +497,8 @@ IMAGES-001.
   touch, or a 1440 × 900 desktop with a mouse
 - **When** it shows a photo
 - **Then** the area above the photo is the title row alone, one line high: 44 px on touch
-  (`--honeycomb-toolbar-height`, no padding above or below its 44 px buttons) and 42 px with a
+  (`--honeycomb-toolbar-height`, no padding above or below its 44 px buttons, each of *Close*,
+  the name, *Zoom*, *Info*, *More* and the series chip at least 44 px high) and 42 px with a
   mouse (34 px buttons and 4 px padding); the photo area is 776, 700, 980, 888, 412 and 786 px
   high, 68 px more than before on touch and 60 px with a mouse
 - **And** on a phone (520 px or less) the area above the photo is 72 px: the 44 px row and the 28 px

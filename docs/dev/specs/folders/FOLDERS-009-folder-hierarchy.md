@@ -326,6 +326,15 @@ folders: phase 2.
   focus and no tap. A list not longer than the screen plus the header never hides it,
   and on a desktop it never hides
 
+### FOLDERS-009.32 – A level opens at its top, back restores the parent
+
+- **Given** a long list of levels, scrolled down, on a phone, a tablet and a desktop
+- **When** the user opens a level below it
+- **Then** the new level shows at the top of its list, not at the scroll the parent had; going
+  back to a level above, by *Up* or a crumb, shows that level at the scroll and with the rows it
+  had when it was left; a level reached again by going down opens at its top, and the page does
+  not scroll sideways
+
 ## History
 
 | Date | Change |
@@ -343,3 +352,4 @@ folders: phase 2.
 | 2026-12-15 | The header keeps the breadcrumb on one line and stacks name, meta and *Cull this folder* on a phone (FOLDERS-009.30, #429) |
 | 2026-12-17 | On a phone the header slides out on a scroll down and back on a scroll up (FOLDERS-009.31) |
 | 2026-12-17 | The slid-out header is inert (FOLDERS-009.31, #518) |
+| 2026-12-17 | A level opens at its top and back restores the parent's scroll (FOLDERS-009.32) |
