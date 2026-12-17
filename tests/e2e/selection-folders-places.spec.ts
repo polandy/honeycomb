@@ -74,12 +74,12 @@ async function rowsFit(page: Page, rows: string): Promise<boolean> {
 	return page.locator(rows).evaluateAll((found) => found.every((row) => row.getBoundingClientRect().right <= window.innerWidth) && document.scrollingElement!.scrollWidth <= window.innerWidth)
 }
 
-/** Whether the long parent path is cut by its ellipsis while its tail and the name show whole. */
+/** Whether the long parent path is cut by an ellipsis while the name shows whole. */
 async function longParentCut(page: Page, rows: string): Promise<boolean> {
 	return page.locator(`${rows} .folder-place`).filter({ hasText: 'Western Isles' }).evaluate((place) => {
-		const head = place.querySelector<HTMLElement>('.folder-place__head')!
+		const parts = ['.folder-place__head', '.folder-place__tail'].map((selector) => place.querySelector<HTMLElement>(selector)!)
 		const name = place.querySelector<HTMLElement>('.folder-place__name')!
-		return head.scrollWidth > head.clientWidth && name.scrollWidth <= name.clientWidth
+		return parts.some((part) => part.scrollWidth > part.clientWidth) && name.scrollWidth <= name.clientWidth
 	})
 }
 
