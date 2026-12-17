@@ -9,6 +9,7 @@ namespace OCA\Honeycomb\Tests\SelectionFolders;
 
 use OCA\Honeycomb\SelectionFolders\FileRow;
 use OCA\Honeycomb\SelectionFolders\FolderRow;
+use OCA\Honeycomb\SelectionFolders\FolderPathOrder;
 use OCA\Honeycomb\SelectionFolders\LogEntry;
 use OCA\Honeycomb\SelectionFolders\PairRow;
 use OCA\Honeycomb\SelectionFolders\ScanStore;
@@ -35,7 +36,7 @@ final class FakeScanStore implements ScanStore {
 	#[\Override]
 	public function folders(string $userId): array {
 		$folders = array_values($this->folders[$userId] ?? []);
-		usort($folders, static fn (FolderRow $a, FolderRow $b): int => $a->path <=> $b->path);
+		usort($folders, static fn (FolderRow $a, FolderRow $b): int => FolderPathOrder::compare($a->path, $b->path));
 		return $folders;
 	}
 
@@ -44,7 +45,7 @@ final class FakeScanStore implements ScanStore {
 		$kept = [];
 		foreach ($folders as $folderId => $path) {
 			$old = $this->folders[$userId][$folderId] ?? null;
-			$kept[$folderId] = new FolderRow($folderId, $path, $old->included ?? true, $old?->trip, $scanId, 'library', $now, null, false);
+			$kept[$folderId] = new FolderRow($folderId, $path, $old->included ?? true, $old?->trip, $scanId, 'copies', $now, null, false);
 		}
 		$this->folders[$userId] = $kept;
 	}

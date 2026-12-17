@@ -11,14 +11,24 @@ only after your confirmation. honeycomb never deletes a photo for good.
 
 Open **Selection folders** in the navigation. The page lists the folders below your library roots
 whose name contains `selekt`, `auswahl`, `selection` or `best of`, with their photo counts, ticked.
+Each folder shows where it lies: "2019/2019-07 Sardinien / Selektion", so several folders named
+*Selektion* are told apart. A long path is shortened in the middle; hover over it, or press and hold,
+for the whole path. The list is in the order of the paths, and **Filter by path** keeps the folders
+whose path holds the words you type; ticked folders the filter hides are still scanned.
 A folder whose name says only *best of* reads "not a selection?" and starts unticked. **Add a
 folder…** opens the folder tree and adds any other folder, ticked. **Scan 3 folders** starts the
 scan; with nothing ticked it is off and says "Tick at least one folder".
 
 ## The scan
 
-The scan reads the library, then the copies, then matches them, and shows "Matching 1,240 of 2,010
-photos…" with the counts per rule. **Pause** waits and **Resume** goes on; **Stop** ends the scan,
+The scan reads the copies first. Then it looks for their originals beside each selection folder:
+in the folder that holds it, and all folders below that one ("Searching beside the selection folders
+120 of 400 photos…"). Only while copies of a selection folder are still unmatched does it go one
+folder higher ("Searching 1 folder level higher…"), up to your home folder. A folder whose originals
+lie next to it is done after reading only its trip; one copy that has no original anywhere makes the
+scan read the whole library once. Where a copy matches a photo nearby and another one farther away,
+the nearby one is its original. The page shows "Matching 1,240 of 2,010 photos…" with the counts
+per rule. **Pause** waits and **Resume** goes on; **Stop** ends the scan,
 and the folders it did not finish read **Not scanned**. **Keep culling** goes back to the cull while
 the scan goes on; it shows under **Background jobs**. Leaving honeycomb stops the scan; the next
 visit reads "The scan stopped at … photos." with **Resume**.

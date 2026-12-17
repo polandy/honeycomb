@@ -24,11 +24,12 @@ const chips = (wrapper: ReturnType<typeof mountDetail>) => wrapper.findAll('[dat
 const pairs = (wrapper: ReturnType<typeof mountDetail>) => wrapper.findAll('[data-copy]').map((pair) => [pair.attributes('data-copy'), pair.attributes('data-class')])
 
 describe('FolderDetail', () => {
-	// spec: SELFOLDERS-003.4
-	it('shows the trip, the tag, the trip folder and filters the pairs by one chip', async () => {
+	// spec: SELFOLDERS-003.4, SELFOLDERS-001.10
+	it('shows the trip, where the folder lies, the tag, the trip folder and filters the pairs by one chip', async () => {
 		const wrapper = mountDetail()
 
 		expect(wrapper.find('.folder-detail__title').text()).toBe('trip-a-2010')
+		expect([wrapper.find('.folder-detail__place .folder-place__parent').text(), wrapper.find('.folder-detail__place .folder-place__name').text(), wrapper.find('.folder-detail__place').attributes('data-tip')]).toEqual(['Photos', 'selektion-trip-a-2010', 'Photos/selektion-trip-a-2010'])
 		expect(wrapper.find('[data-tag]').text()).toBe('Tag: Selektion/trip-a-2010')
 		expect(wrapper.find('.folder-detail__trip-folder').text()).toBe('Trip folder: 01-city-a … 03-city-c')
 		expect(chips(wrapper)).toEqual(['All 4', 'Identical 1', 'Re-encoded 1', 'Edited 1', 'DNG only 1'])

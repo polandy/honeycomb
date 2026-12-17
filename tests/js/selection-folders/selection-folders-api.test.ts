@@ -60,9 +60,11 @@ describe('the scan', () => {
 		expect(sent.map(({ method, url, body }) => [method, url, body])).toEqual([['post', `${BASE}/scans`, { folders: [100, 200] }], ['post', `${BASE}/scans/scan%201/run`, undefined], ['post', `${BASE}/scans/scan1/stop`, undefined]])
 	})
 
-	// spec: SELFOLDERS-002.14
-	it('refuses a status without its places or with an unknown pass', async () => {
-		answer({ ...scanStatus(), pass: 'other' }, { ...scanStatus(), passes: { library: { done: 1 } } })
+	// spec: SELFOLDERS-002.14, SELFOLDERS-002.25
+	it('refuses a status without its places or level, or with an unknown pass', async () => {
+		const { level: _level, ...noLevel } = scanStatus()
+		answer({ ...scanStatus(), pass: 'other' }, { ...scanStatus(), passes: { library: { done: 1 } } }, noLevel)
+		await expect(runScan('s')).rejects.toThrow(ApiResponseError)
 		await expect(runScan('s')).rejects.toThrow(ApiResponseError)
 		await expect(runScan('s')).rejects.toThrow(ApiResponseError)
 	})

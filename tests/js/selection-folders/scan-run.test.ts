@@ -80,7 +80,7 @@ describe('useSelectionFolderScan', () => {
 		const sent = calls.length
 		await flushPromises()
 		expect(calls).toHaveLength(sent)
-		expect(scan.place.value).toEqual({ pass: 'match', done: 1, total: 4 })
+		expect(scan.place.value).toEqual({ pass: 'match', level: 1, done: 1, total: 4 })
 
 		scan.job.resume!()
 		await running

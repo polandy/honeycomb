@@ -70,7 +70,7 @@ final class ScanServiceTest extends TestCase {
 
 		$this->assertSame('scan0000000000000001', $status['scanId']);
 		$this->assertSame(3, $status['copies']);
-		$this->assertSame('library', $status['pass']);
+		$this->assertSame(['copies', 1], [$status['pass'], $status['level']]);
 		$this->assertSame(['library' => ['done' => 0, 'total' => 3], 'copies' => ['done' => 0, 'total' => 3], 'match' => ['done' => 0, 'total' => 3]], $status['passes']);
 		$this->assertSame([], $this->reader->reads);
 	}
@@ -81,7 +81,7 @@ final class ScanServiceTest extends TestCase {
 		$service->start($this->user(), [100, 200]);
 
 		$first = $service->run($this->user(), 'scan0000000000000001');
-		$this->assertSame(['done' => 2, 'total' => 3], $first['passes']['library']);
+		$this->assertSame(['done' => 2, 'total' => 3], $first['passes']['copies']);
 		$this->assertFalse($first['done']);
 		$status = $this->runToEnd($service, 'scan0000000000000001');
 
@@ -219,7 +219,7 @@ final class ScanServiceTest extends TestCase {
 
 		$this->assertTrue($status['stopped']);
 		$this->assertTrue($after['done']);
-		$this->assertSame(['done' => 2, 'total' => 3], $after['passes']['library']);
+		$this->assertSame(['done' => 2, 'total' => 3], $after['passes']['copies']);
 		$this->assertSame([false, false], array_column($service->latest($this->user())['folders'], 'scanned'));
 	}
 

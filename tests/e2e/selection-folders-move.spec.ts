@@ -157,7 +157,7 @@ test('removes the emptied folder to the trash bin after a confirm, on a desktop'
 	await screenshots(page, testInfo, 'desktop-empty')
 
 	await page.getByRole('button', { name: 'Remove empty folder…' }).click()
-	const dialog = page.getByRole('dialog', { name: 'Move the empty folder selektion-trip-a-2010 to trash?' })
+	const dialog = page.getByRole('dialog', { name: 'Move the empty folder Library/selektion-trip-a-2010 to trash?' })
 	await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused()
 	await dialog.getByRole('button', { name: 'Cancel' }).click()
 	expect(await exists(page, SELECTION, user.username)).toBe(true)

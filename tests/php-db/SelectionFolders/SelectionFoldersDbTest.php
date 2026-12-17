@@ -127,7 +127,15 @@ final class SelectionFoldersDbTest extends DbTestCase {
 
 		$mapper->startScan('anna', 'scan2', [100 => '/a'], 70);
 
-		$this->assertEquals([new FolderRow(100, '/a', false, 'Asia 2009', 'scan2', 'library', 70, null, false)], $mapper->folders('anna'));
+		$this->assertEquals([new FolderRow(100, '/a', false, 'Asia 2009', 'scan2', 'copies', 70, null, false)], $mapper->folders('anna'));
+	}
+
+	// spec: SELFOLDERS-001.11
+	public function testTheFoldersComeInTheOrderOfTheirFullPath(): void {
+		$mapper = $this->mapper();
+		$mapper->startScan('anna', 'scan1', [1 => '/trip 10/Selektion', 2 => '/2019 extra/Selektion', 3 => '/2019/2019-10 Rom/Selektion', 4 => '/trip 2/Selektion', 5 => '/2019/2019-07 Sardinien/Selektion'], 50);
+
+		$this->assertSame([5, 3, 2, 4, 1], array_map(static fn (FolderRow $folder): int => $folder->folderId, $mapper->folders('anna')));
 	}
 
 	// spec: SELFOLDERS-004.6, SELFOLDERS-004.7

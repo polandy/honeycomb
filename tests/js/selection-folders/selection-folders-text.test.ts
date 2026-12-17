@@ -12,9 +12,9 @@ describe('the selection-folder texts', () => {
 		expect([scanButtonText(1), scanButtonText(23)]).toEqual(['Scan 1 folder', 'Scan 23 folders'])
 	})
 
-	// spec: SELFOLDERS-002.14, SELFOLDERS-002.16
-	it('names the pass, the counts per rule and a scan a reload stopped', () => {
-		expect([progressText('library', 0, 9), progressText('copies', 1, 9), progressText('match', 1240, 2010)]).toEqual(['Reading the library 0 of 9 photos…', 'Reading the copies 1 of 9 photos…', 'Matching 1,240 of 2,010 photos…'])
+	// spec: SELFOLDERS-002.14, SELFOLDERS-002.16, SELFOLDERS-002.25
+	it('names the pass with the level it searches, the counts per rule and a scan a reload stopped', () => {
+		expect([progressText('copies', 1, 9, 1), progressText('library', 0, 9, 1), progressText('library', 4, 12, 2), progressText('library', 0, 20_509, 4), progressText('match', 1240, 2010, 3)]).toEqual(['Reading the copies 1 of 9 photos…', 'Searching beside the selection folders 0 of 9 photos…', 'Searching 1 folder level higher 4 of 12 photos…', 'Searching 3 folder levels higher 0 of 20,509 photos…', 'Matching 1,240 of 2,010 photos…'])
 		expect(ruleCountsText({ documentId: 900, contentHash: 300, exif: 40, left: 0 })).toBe('DocumentID 900 · Content hash 300 · EXIF 40 · Left 0')
 		expect(interruptedText(1240, 2010)).toBe('The scan stopped at 1,240 of 2,010 photos.')
 	})
