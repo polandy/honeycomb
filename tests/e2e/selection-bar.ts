@@ -18,8 +18,10 @@ export async function pressBarAction(page: Page, name: string, how: 'tap' | 'cli
 export async function rateSelection(page: Page, stars: number): Promise<void> {
 	const bar = page.locator('.selection-bar')
 	const star = page.getByRole('button', { name: stars === 1 ? 'Rate 1 star' : `Rate ${stars} stars`, exact: true })
+	const folded = bar.getByRole('button', { name: /^Rating/ })
+	await star.or(folded).first().waitFor()
 	if (!await star.isVisible()) {
-		await bar.getByRole('button', { name: /^Rating/ }).click()
+		await folded.click()
 	}
 	await star.click()
 }
