@@ -31,6 +31,8 @@ const props = defineProps<{
 	includeSubfolders: boolean
 	/** True until the folders are read. */
 	loading: boolean
+	/** True while a scroll down slides the header out of view (FOLDERS-009.31). */
+	hidden?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -63,7 +65,7 @@ function SubfoldersSwitch() {
 </script>
 
 <template>
-	<div class="folder-level-header">
+	<div class="folder-level-header" :class="{ 'folder-level-header--hidden': props.hidden }">
 		<div class="page-title-row folder-level-header__nav">
 			<NcButton
 				class="folder-level-header__up"
@@ -106,6 +108,18 @@ function SubfoldersSwitch() {
 	top: 0;
 	border-bottom: 1px solid var(--color-border);
 	background: var(--color-main-background);
+	transition: transform var(--animation-quick) ease;
+}
+
+/* The header keeps its place in the flow, so the list under it does not move. */
+.folder-level-header--hidden {
+	transform: translateY(-100%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.folder-level-header {
+		transition: none;
+	}
 }
 
 .folder-level-header__nav {

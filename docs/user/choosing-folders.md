@@ -18,6 +18,10 @@ The *Folders* screen shows the first 40 folders of a filter, a sort or a level a
 on a library of thousands of folders. Every folder is reached by scrolling, and the counts on the
 filters and headings always count every folder.
 
+On a phone the header (*Up*, the breadcrumb, the name and *Cull this folder*) slides out of view while
+you scroll the list down and comes back as soon as you scroll up or reach the top, so the folders get
+the room. It stays on a desktop and above a list that fits the screen.
+
 ## Browsing your library
 
 *Browse* in the navigation, below *Folders*, opens the folder and photo you last browsed, on any

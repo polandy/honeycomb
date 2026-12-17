@@ -273,8 +273,9 @@ folders; a parent's state is derived.
 
 - **Given** a level with more rows than fit, on a desktop and on a phone
 - **When** the user scrolls the list to its end
-- **Then** *Up*, the breadcrumb and the title row with the level's name stay at the top; *Up*
-  opens the level above with *All*, and at the top level it is disabled
+- **Then** on a desktop *Up*, the breadcrumb and the title row with the level's name stay at the
+  top (on a phone see FOLDERS-009.31); *Up* opens the level above with *All*, and at the top
+  level it is disabled
 
 ### FOLDERS-009.27 – The title row replaces the level card
 
@@ -313,6 +314,17 @@ The folder summaries and the list's data: FOLDERS-005. The single-folder done en
 FOLDERS-006. Shares and group
 folders: phase 2.
 
+### FOLDERS-009.31 – On a phone the header hides while the list scrolls down
+
+- **Given** a phone (up to 520 px wide, or a touch screen at most 520 px high) with more rows than
+  fit, and a desktop
+- **When** the user scrolls the list down, then up by any amount, then to its top
+- **Then** on the phone the whole header slides out of view on the scroll down and is back at once
+  on any scroll up and at the top; the list under it does not move by the header's height, since
+  the header keeps its place in the flow. With `prefers-reduced-motion` it appears and
+  disappears without a slide. A list not longer than the screen plus the header never hides it,
+  and on a desktop it never hides
+
 ## History
 
 | Date | Change |
@@ -328,3 +340,4 @@ folders: phase 2.
 | 2026-12-08 | The folder tree of *Browse* uses the hierarchy (FOLDERS-009.28, ADR 0092) |
 | 2026-12-09 | A quiet *Mark all done* left of *Cull* in an open row with subfolders, as the 0.8.0 release note says of every open row (FOLDERS-009.29, #293) |
 | 2026-12-15 | The header keeps the breadcrumb on one line and stacks name, meta and *Cull this folder* on a phone (FOLDERS-009.30, #429) |
+| 2026-12-17 | On a phone the header slides out on a scroll down and back on a scroll up (FOLDERS-009.31) |
