@@ -145,7 +145,7 @@ describe('SimilarityServerRuns', () => {
 
 describe('SimilarityServerRuns result', () => {
 	// spec: SERIES-011.19
-	it('shows coverage, the failed photos with their reason and the link to the cull', async () => {
+	it('shows coverage, the failed photo paths and the link to the cull', async () => {
 		const runs = [run('/A', { status: 'done', hashed: 0, failed: 2, found: 2, listed: true, failedPaths: ['/A/x.jpg', '/A/y.jpg'] })]
 		const { wrapper } = mountCard({ list: vi.fn(async () => runs), queue: vi.fn() })
 		await flushPromises()
