@@ -17,7 +17,8 @@ check() {
 
 mkdir "$work/bin"
 printf '#!/bin/sh\nprintf 403\nexit 22\n' >"$work/bin/curl"
-chmod +x "$work/bin/curl"
+printf '#!/bin/sh\nexit 0\n' >"$work/bin/docker"
+chmod +x "$work/bin/curl" "$work/bin/docker"
 url=https://github.com/nextcloud-releases/groupfolders/releases/download/v23.0.1/groupfolders-v23.0.1.tar.gz
 out=$(PATH="$work/bin:$PATH" XDG_CACHE_HOME="$work/cache" scripts/e2e-server.sh 8999 admin secret 2>&1)
 check refused-download-exits-non-zero 1 "$?"

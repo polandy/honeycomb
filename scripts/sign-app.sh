@@ -13,7 +13,7 @@ set -euo pipefail
 
 # occ needs an installed instance; SQLite in /tmp is enough to sign. It runs as the caller, so the app dir never gets a root-owned file.
 docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$(realpath "$1"):/app" -v "$(realpath "$2"):/keys/app.key:ro" \
-  -v "$(realpath "$3"):/keys/app.crt:ro" --entrypoint sh "$NEWEST_NEXTCLOUD_IMAGE" -c '
+  -v "$(realpath "$3"):/keys/app.crt:ro" --entrypoint sh "$(image_resolve "$NEWEST_NEXTCLOUD_IMAGE")" -c '
   set -e
   cp -a /usr/src/nextcloud /tmp/nc
   cd /tmp/nc

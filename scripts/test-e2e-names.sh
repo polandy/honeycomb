@@ -30,7 +30,9 @@ mkdir "$work/bin" "$work/cache"
 cat >"$work/bin/docker" <<'STUB'
 #!/bin/sh
 echo "$*" >>"$DOCKER_LOG"
+[ -n "${DOCKER_NO_IMAGE:-}" ] && { [ "$1" = pull ] || [ "$1 $2" = "image inspect" ]; } && exit 1
 [ "$1" = inspect ] && echo "${DOCKER_OWNER:-}"
+exit 0
 STUB
 cat >"$work/bin/curl" <<'STUB'
 #!/bin/sh
@@ -68,6 +70,11 @@ own_pid=$(sed -n 's/^pid //p' "$work/docker-own.log")
 check labels-own-process 1 "$(grep -c -- "--label honeycomb.e2e.owner=$own_pid@$(uname -n)" "$work/docker-own.log")"
 
 # A container whose owner still runs on this host keeps its port: the server refuses instead of removing it.
+noimage_got=$(PATH="$work/bin:$PATH" DOCKER_LOG="$work/docker-noimage.log" XDG_CACHE_HOME="$work/cache" DOCKER_NO_IMAGE=1 \
+  HONEYCOMB_E2E_OWNER="7@test-host" scripts/e2e-server.sh 8180 admin secret 2>&1)
+check no-image-fails no "$([ $? -eq 0 ] && echo yes || echo no)"
+check no-image-names-registries yes "$(echo "$noimage_got" | grep -q 'did not serve' && echo yes || echo no)"
+check no-image-starts-nothing 0 "$(grep -c '^run ' "$work/docker-noimage.log")"
 dead=$(bash -c 'echo $$')
 while ps -p "$dead" >/dev/null 2>&1; do dead=$(bash -c 'echo $$'); done
 host=$(uname -n)

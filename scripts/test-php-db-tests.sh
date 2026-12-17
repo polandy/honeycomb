@@ -3,6 +3,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Test for scripts/php-db-tests.sh: the full suite in the selected image, the canary in the other, an unknown image fails early, a named group alone.
 set -uo pipefail
+export IMAGE_MIRRORS=
 cd "$(dirname "$0")/.." || exit 1
 
 work=$(mktemp -d)

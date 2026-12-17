@@ -3,6 +3,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Sourced by scripts/php-db-tests.sh: the database of one Nextcloud container, by HONEYCOMB_DB.
 source "$(dirname "${BASH_SOURCE[0]}")/database-images.sh"
+source "$(dirname "${BASH_SOURCE[0]}")/image-registry.sh"
 DATABASE_NAME=nextcloud
 DATABASE_PASSWORD=nextcloud
 DATABASE_START_SECONDS=120
@@ -16,12 +17,12 @@ database_container() { echo "honeycomb-db-$1"; }
 # Makes the pinned <image> available as its cache tag: a cached tag is used as is, else a bounded pull.
 # Not a test retry: no test runs before the image is present. Returns DATABASE_PULL_FAILED when the registry stays silent.
 database_ensure_image() {
-  local image=$1 tag attempt
+  local image=$1 tag attempt pulled
   tag=$(database_cache_tag "$image")
   docker image inspect "$tag" >/dev/null 2>&1 && return 0
   for ((attempt = 1; attempt <= DATABASE_PULL_ATTEMPTS; attempt++)); do
-    if timeout "$DATABASE_PULL_SECONDS" docker pull "$image" >&2; then
-      docker tag "$image" "$tag"
+    if pulled=$(IMAGE_PULL_SECONDS=$DATABASE_PULL_SECONDS image_resolve "$image"); then
+      docker tag "$pulled" "$tag"
       return 0
     fi
   done

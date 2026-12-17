@@ -38,6 +38,7 @@ full|gate-tests|scripts/gate-tests.sh
 both|source-sizes|scripts/source-sizes.sh
 both|pins|scripts/pins.sh
 both|docker-user|scripts/docker-user.sh
+both|image-mirrors|scripts/image-mirrors.sh
 both|e2e-shards|scripts/e2e-shards.sh check
 both|e2e-waits|scripts/e2e-waits.sh
 both|words|scripts/words.sh

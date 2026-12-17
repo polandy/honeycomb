@@ -5,6 +5,8 @@
 OLDEST_NEXTCLOUD_IMAGE=nextcloud:35.0.0-apache@sha256:23c101539e295aaf83888c9c1cae7df3fb6ce80b9ea9310248dad46af8c89936
 NEWEST_NEXTCLOUD_IMAGE=nextcloud:35.0.3-apache@sha256:8a7a65b8bae82a79568fec2ed9cf3e374a1944eda2a22ebe130d79463336fee3
 
+source "$(dirname "${BASH_SOURCE[0]}")/image-registry.sh"
+
 # Prints the pinned image for oldest or newest.
 e2e_nextcloud_image() {
   case "$1" in
@@ -26,6 +28,8 @@ e2e_server_image() {
   if [ -n "${HONEYCOMB_E2E_IMAGE:-}" ]; then
     echo "--pull never $HONEYCOMB_E2E_IMAGE"
   else
-    e2e_nextcloud_image "$1"
+    local image
+    image=$(e2e_nextcloud_image "$1") || return 1
+    image_resolve "$image"
   fi
 }

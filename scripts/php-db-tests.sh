@@ -23,7 +23,7 @@ esac
 image_for() {
   local tag
   tag=$(e2e_cached_image_tag "$1")
-  if docker image inspect "$tag" >/dev/null 2>&1; then echo "$tag"; else e2e_nextcloud_image "$1"; fi
+  if docker image inspect "$tag" >/dev/null 2>&1; then echo "$tag"; else image_resolve "$(e2e_nextcloud_image "$1")"; fi
 }
 
 run_id=$$

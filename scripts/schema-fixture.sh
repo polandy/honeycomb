@@ -29,7 +29,7 @@ docker run --rm --label "$(e2e_owner_label)" --network none -e SQLITE_DATABASE=n
   -v "$work/out:/out" \
   -v "$PWD/tests/php-db/SchemaSnapshot.php:/snapshot/SchemaSnapshot.php:ro" \
   -v "$PWD/scripts/schema-fixture.php:/snapshot/schema-fixture.php:ro" \
-  "$(e2e_nextcloud_image newest)" \
+  "$(image_resolve "$(e2e_nextcloud_image newest)")" \
   sh -c '/entrypoint.sh true >&2 && su -s /bin/sh www-data -c "cd /var/www/html && php occ app:enable honeycomb >&2 && php /snapshot/schema-fixture.php /snapshot/SchemaSnapshot.php /out/fixture.json"' >&2
 mv "$work/out/fixture.json" "$out"
 echo "$out"
