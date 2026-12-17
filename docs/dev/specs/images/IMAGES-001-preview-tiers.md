@@ -232,6 +232,13 @@ core's own previews do.
 - **Then** the answer is the 1024 preview, not `404`; the largest tier has no fallback, and an
   image that no tier can render answers `404` as in IMAGES-001.7
 
+### IMAGES-001.26 – A browser image no tier can render is served as itself
+
+- **Given** a JPEG, PNG, WebP or GIF whose previews cannot be rendered at any tier
+- **When** a tier is asked for
+- **Then** the answer is the file itself, not `404`, so a grid tile shows it; a RAW or other type with
+  no preview still answers `404` as in IMAGES-001.7
+
 ## Out of scope
 
 - Which tier a tile or the loupe loads, and prefetch: GRID-001, LOUPE-001.
@@ -256,3 +263,4 @@ core's own previews do.
 | 2026-11-14 | A new folder set stops the warm-up; warmed files are skipped by `fileId` and `mtime` (ADR 0010, amended 2026-11-14) |
 | 2026-12-06 | Every image is served on one fixed path with the file id as a query parameter (IMAGES-001.24, ADR 0084) |
 | 2026-12-15 | A tier that cannot be rendered answers the next larger one (IMAGES-001.25, 0.12.0 acceptance) |
+| 2026-12-17 | A browser image no tier can render is served as itself (IMAGES-001.26, 0.15.0 acceptance) |

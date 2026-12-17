@@ -23,6 +23,15 @@ describe('recentFolderSets', () => {
 		])
 	})
 
+	// spec: DECISIONS-002.8
+	it.each([
+		['still reading the sidecars: not below the stored count', true, { decided: 0, total: 3 }, 1],
+		['still reading: the live count when it is higher', true, { decided: 2, total: 3 }, 2],
+		['done reading: the live count, however low', false, { decided: 0, total: 3 }, 0],
+	])('shows the open set while %s', (_name, reading, live, decided) => {
+		expect(recentFolderSets([trip], trip.folderSet, live, reading)[0]).toMatchObject({ current: true, decided })
+	})
+
 	it('marks nothing for the same paths with another subfolders switch', () => {
 		expect(recentFolderSets([trip], { paths: ['/Trip', '/Day'], subfolders: true }, { decided: 3, total: 3 })[0]!.current).toBe(false)
 	})

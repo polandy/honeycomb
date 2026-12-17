@@ -62,11 +62,11 @@ final class ImageControllerTest extends TestCase {
 		return new ImageController(Application::APP_ID, $request, ApiResponseFixture::make($session, $this->createStub(IRequest::class)), $images, $this->folderSource(images: $images));
 	}
 
-	private function image(bool $readable = true): File {
+	private function image(bool $readable = true, string $mime = 'image/jpeg'): File {
 		$file = $this->createStub(File::class);
 		$file->method('getId')->willReturn(7);
 		$file->method('getName')->willReturn('IMG_0001.JPG');
-		$file->method('getMimetype')->willReturn('image/jpeg');
+		$file->method('getMimetype')->willReturn($mime);
 		$file->method('getMTime')->willReturn(self::MTIME);
 		$file->method('isReadable')->willReturn($readable);
 		return $file;
@@ -174,7 +174,18 @@ final class ImageControllerTest extends TestCase {
 		$preview = $this->createStub(IPreview::class);
 		$preview->method('getPreview')->willThrowException(new NotFoundException());
 
-		$this->assertSame(Http::STATUS_NOT_FOUND, $this->controller([7 => $this->image()], $preview)->show(7, 1024, self::MTIME)->getStatus());
+		$this->assertSame(Http::STATUS_NOT_FOUND, $this->controller([7 => $this->image(mime: 'image/x-dcraw')], $preview)->show(7, 1024, self::MTIME)->getStatus());
+	}
+
+	// spec: IMAGES-001.26
+	public function testAJpegWithoutAPreviewIsServedAsItself(): void {
+		$preview = $this->createStub(IPreview::class);
+		$preview->method('getPreview')->willThrowException(new NotFoundException());
+
+		$response = $this->controller([7 => $this->image()], $preview)->show(7, 256, self::MTIME);
+
+		$this->assertSame(Http::STATUS_OK, $response->getStatus());
+		$this->assertSame('image/jpeg', $this->headersOf($response)['Content-Type']);
 	}
 
 	// spec: IMAGES-001.8

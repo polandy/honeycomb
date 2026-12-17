@@ -4,7 +4,7 @@ import type { RejectFile, RejectFolder, RejectPicture } from '../../../src/logic
 
 import { describe, expect, it } from 'vitest'
 import { PERMISSION_UPDATE } from '../../../src/logic/folder-row.ts'
-import { canDeleteRejects, chooseFolders, confirmsTyped, foldersInScope, needsTypedConfirm, PERMISSION_DELETE, pictureKey, queuedPictures, rejectsInRows, rejectSummary, restoredCount } from '../../../src/logic/library-rejects.ts'
+import { canDeleteRejects, chooseFolders, confirmsTyped, foldersInScope, needsTypedConfirm, PERMISSION_DELETE, pictureKey, queuedPictures, rejectsInRows, rejectSummary, restoredCount, shownBytes } from '../../../src/logic/library-rejects.ts'
 import { row } from './folder-fixtures.ts'
 
 const MB = 1024 * 1024
@@ -174,5 +174,16 @@ describe('restoredCount', () => {
 			[{ fileId: 5, result: 'conflict' }],
 		])).toBe(1)
 		expect(restoredCount([])).toBe(0)
+	})
+})
+
+describe('shownBytes', () => {
+	// spec: DELETE-005.9
+	it.each([
+		['the same photos as the line', { photos: 609, bytes: 6_300 }, { photos: 609, bytes: 6_200 }, 6_200],
+		['fewer photos after a rescue', { photos: 608, bytes: 6_290 }, { photos: 609, bytes: 6_200 }, 6_290],
+		['no line figure', { photos: 609, bytes: 6_300 }, undefined, 6_300],
+	])('shows the size of %s', (_name, summary, estimate, bytes) => {
+		expect(shownBytes(summary, estimate)).toBe(bytes)
 	})
 })

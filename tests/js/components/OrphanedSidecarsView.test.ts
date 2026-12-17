@@ -335,6 +335,16 @@ describe('OrphanedSidecarsView', () => {
 		expect(button(mountView(undefined, ['/Photos', '/Archive']).wrapper, 'Find orphaned sidecars')!.attributes('disabled')).toBe('')
 	})
 
+	// spec: XMP-009.10
+	it('keeps the chosen folder when its row is clicked again, so Find stays enabled', async () => {
+		const { wrapper } = mountView(undefined, ['/Photos'])
+
+		await wrapper.findComponent(FolderTree).vm.$emit('toggle', '/Photos')
+
+		expect(wrapper.findComponent(FolderTree).props('ticked')).toEqual(['/Photos'])
+		expect(button(wrapper, 'Find orphaned sidecars')!.attributes('disabled')).toBeUndefined()
+	})
+
 	// spec: APP-001.34
 	it('goes back to the cull and keeps the job going', async () => {
 		const { wrapper } = mountView()

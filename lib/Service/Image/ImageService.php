@@ -58,9 +58,10 @@ final class ImageService {
 
 	/**
 	 * The preview of `$file` with at least `$tier` pixels on the long edge where the image has them; the next larger tier where this one cannot be rendered.
-	 * @throws ImageNotFoundException when no preview can be rendered
+	 * @param bool $orFile whether a browser image no tier can render is answered as itself
+	 * @throws ImageNotFoundException when no preview can be rendered and none is answered as itself
 	 */
-	public function preview(File $file, int $tier): ISimpleFile {
+	public function preview(File $file, int $tier, bool $orFile = true): File|ISimpleFile {
 		$failure = null;
 		foreach (array_filter(self::TIERS, static fn (int $candidate): bool => $candidate >= $tier) as $size) {
 			try {
@@ -68,6 +69,9 @@ final class ImageService {
 			} catch (NotFoundException|\InvalidArgumentException $e) {
 				$failure ??= $e;
 			}
+		}
+		if ($orFile && in_array($file->getMimetype(), self::BROWSER_TYPES, true)) {
+			return $file;
 		}
 		throw new ImageNotFoundException("No preview of file {$file->getId()}", 0, $failure);
 	}

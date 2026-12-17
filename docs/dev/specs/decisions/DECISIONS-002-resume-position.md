@@ -103,7 +103,9 @@ continues on another, and *Recent* can list the last folder sets with their prog
 
 - **Given** saved positions
 - **When** the user opens the navigation
-- **Then** *Recent* lists the last folder sets with their progress and opens one at its position
+- **Then** *Recent* lists the last folder sets with their progress and opens one at its position; the
+  open set's decided count is never below its stored count while the sidecars are still being read,
+  and no position is saved in that time, so the picker and Recent read one count
 
 ### DECISIONS-002.9 – A picture hidden by the filters
 

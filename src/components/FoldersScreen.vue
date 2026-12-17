@@ -41,6 +41,7 @@ import { buildFolderList, filterCounts, filterWhileKept, hiddenLine, hideDoneTog
 import { folderProgress } from '../logic/folder-progress.ts'
 import { folderName, leadFolder } from '../logic/folder-row.ts'
 import { canRemoveRaws } from '../logic/library-raws.ts'
+import { rejectsInRows } from '../logic/library-rejects.ts'
 import { listingSize, windowListing } from '../logic/row-window.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 import { formatNumber, t } from '../shared/l10n.ts'
@@ -211,7 +212,7 @@ const levelRejectRows = computed(() => (level.value === null ? tree.value.flatMa
 function startAt(folder: RejectsPlace | null): RejectsStart {
 	const shown = level.value === null ? null : { path: level.value.path, name: level.value.name }
 	const scope = folder !== null ? 'folder' : shown !== null ? 'level' : 'library'
-	return { scope, folder, level: shown, roots: props.roots }
+	return { scope, folder, level: shown, roots: props.roots, ...(folder === null ? { estimate: rejectsInRows(levelRejectRows.value) } : {}) }
 }
 
 /** Opens *Delete rejected…* for the folder, or for the shown level (DELETE-005.1, .2). */

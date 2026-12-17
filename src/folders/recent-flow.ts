@@ -25,6 +25,8 @@ export interface RecentCull {
 	readonly folderSet: () => FolderSet | null
 	readonly progress: () => { decided: number, total: number }
 	readonly pairing: () => PairingSettings
+	/** Whether the sidecars are still being read, so the decided count is not final. */
+	readonly sidecarsLoading?: () => boolean
 }
 
 /** How a folder set under *Recent* opens; apart from `RecentCull`, since it needs the resume flow. */
@@ -131,7 +133,7 @@ export function useRecent(api: ResumeApi, source: FolderListing, cull: RecentCul
 	}
 
 	return {
-		items: computed(() => recentFolderSets(positions.value, cull.folderSet(), cull.progress())),
+		items: computed(() => recentFolderSets(positions.value, cull.folderSet(), cull.progress(), cull.sidecarsLoading?.() ?? false)),
 		refresh,
 		open,
 		openSet,

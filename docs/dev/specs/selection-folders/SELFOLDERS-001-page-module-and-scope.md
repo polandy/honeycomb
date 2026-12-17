@@ -175,7 +175,8 @@ for *Remove these tags*, bottom sheets and steps in the footer on a phone.
   `2019/2019-10 Rom`
 - **When** the scope screen and, after the scan, the folder list show them
 - **Then** each row reads its parent path, a slash and the name, the full path is its tooltip, a long
-  parent path is shortened in the middle, and nothing scrolls sideways at 390, 820 and 1440 px wide
+  parent path is shortened in the middle and shows an ellipsis where it is cut, a long name ends in
+  an ellipsis inside its row, and nothing scrolls sideways at 390, 820 and 1440 px wide
 
 ### SELFOLDERS-001.11 – Order and filter by the full path
 

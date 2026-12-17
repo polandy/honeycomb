@@ -32,6 +32,7 @@ const parentCut = computed(() => cutMiddle(place.value.parent))
 	display: inline-flex;
 	min-width: 0;
 	max-width: 100%;
+	overflow: hidden;
 	white-space: nowrap;
 }
 
@@ -39,28 +40,28 @@ const parentCut = computed(() => cutMiddle(place.value.parent))
 .folder-place .folder-place__parent {
 	display: inline-flex;
 	flex-shrink: 1;
-	min-width: 3em;
+	min-width: 0;
 	overflow: hidden;
 	color: var(--color-text-maxcontrast);
 }
 
-.folder-place .folder-place__head {
-	flex-shrink: 1;
+.folder-place .folder-place__head,
+.folder-place .folder-place__tail {
+	flex: 0 1 auto;
 	min-width: 0;
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: pre;
 }
 
-.folder-place__tail,
 .folder-place__separator {
 	flex: none;
 	white-space: pre;
 	color: var(--color-text-maxcontrast);
 }
 
-.folder-place__name {
-	flex: none;
+.folder-place .folder-place__name {
+	flex: 0 0 auto;
 	max-width: 100%;
 	overflow: hidden;
 	text-overflow: ellipsis;

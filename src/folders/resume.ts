@@ -23,6 +23,8 @@ export interface ResumeCull {
 	readonly pictures: () => readonly Picture<ListingEntry>[]
 	readonly view: () => readonly Picture<ListingEntry>[]
 	readonly progress: () => { decided: number, total: number }
+	/** Whether the sidecars are still being read, so the decided count is not final. */
+	readonly sidecarsLoading?: () => boolean
 	/** Whether the picture counts as decided (SERIES-005.14). */
 	readonly decidedOf: (picture: Picture<ListingEntry>) => boolean
 	/** The picture the loupe shows, null while it is closed. */
@@ -68,8 +70,8 @@ export function useResume(api: ResumeApi, cull: ResumeCull) {
 
 	watch(() => {
 		const shown = cull.shown()
-		return [shown === null ? null : positionFileId(shown), cull.folderSet(), cull.progress().decided, cull.progress().total] as const
-	}, ([shownId, folderSet, decided, total], previous) => {
+		return [shown === null ? null : positionFileId(shown), cull.folderSet(), cull.progress().decided, cull.progress().total, cull.sidecarsLoading?.() ?? false] as const
+	}, ([shownId, folderSet, decided, total, reading], previous) => {
 		if (shownId !== null) {
 			fileId.value = shownId
 			tracking = true
@@ -77,7 +79,7 @@ export function useResume(api: ResumeApi, cull: ResumeCull) {
 		if (shownId !== null || (previous !== undefined && decided !== previous[2])) {
 			dismiss()
 		}
-		const position = tracking && folderSet !== null && fileId.value !== null ? { folderSet, fileId: fileId.value, decided, total } : null
+		const position = tracking && !reading && folderSet !== null && fileId.value !== null ? { folderSet, fileId: fileId.value, decided, total } : null
 		if (position !== null && JSON.stringify(position) !== sent) {
 			sent = JSON.stringify(position)
 			save(position)

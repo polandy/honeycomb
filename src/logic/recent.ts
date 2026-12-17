@@ -17,11 +17,11 @@ export interface RecentFolderSet {
 	readonly total: number
 }
 
-/** The positions in their order, the open folder set marked and with the progress of its cull. */
-export function recentFolderSets(positions: readonly ResumePosition[], current: FolderSet | null, progress: { decided: number, total: number }): RecentFolderSet[] {
+/** The positions in their order, the open folder set marked and with the progress of its cull, which while `reading` the sidecars is not below the stored count. */
+export function recentFolderSets(positions: readonly ResumePosition[], current: FolderSet | null, progress: { decided: number, total: number }, reading = false): RecentFolderSet[] {
 	const key = current === null ? null : folderSetKey(current)
 	return positions.map((position) => folderSetKey(position.folderSet) === key
-		? { position, current: true, ...progress }
+		? { position, current: true, decided: reading ? Math.max(progress.decided, position.decided) : progress.decided, total: progress.total }
 		: { position, current: false, decided: position.decided, total: position.total })
 }
 

@@ -54,7 +54,7 @@ describe('SimilarityServerRuns', () => {
 		expect(rows(wrapper)).toEqual([
 			'/A Waiting',
 			'/B Hashing 5 of 10 photos…',
-			'/C Hashed 8 photos · 2 failed',
+			'/C Hashed 8 photos · 2 cannot be compared',
 			'/D Failed: the folder no longer exists.',
 		])
 		expect(wrapper.findAll('[data-server-run] progress, [data-server-run] [role="progressbar"]').length).toBeGreaterThan(0)
@@ -151,8 +151,9 @@ describe('SimilarityServerRuns result', () => {
 		await flushPromises()
 
 		const row = wrapper.find('[data-server-run]')
-		expect(row.text()).toContain('Nothing new since the last run · 2 failed')
-		expect(row.find('[data-server-run-coverage]').text()).toBe('0 of 2 photos compared')
+		expect(row.text()).toContain('None of the 2 photos can be compared')
+		expect(row.text()).not.toContain('Nothing new')
+		expect(row.find('[data-server-run-coverage]').exists()).toBe(false)
 		const failed = row.find('details')
 		expect(failed.find('summary').text()).toBe('2 photos could not be compared')
 		expect(failed.findAll('li').map((li) => li.text())).toEqual(['/A/x.jpg', '/A/y.jpg'])
