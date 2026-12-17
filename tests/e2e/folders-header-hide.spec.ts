@@ -89,6 +89,7 @@ for (const viewport of VIEWPORTS) {
 			if (viewport.hides) {
 				await settle(screen, true)
 				expect(await headerOut(screen)).toBe(true)
+				await expect(screen.locator('.folder-level-header')).toHaveAttribute('inert', '')
 			} else {
 				await settle(screen, false)
 				expect(await headerIn(screen)).toBe(true)
@@ -98,6 +99,7 @@ for (const viewport of VIEWPORTS) {
 			await scrollTo(screen, SCROLL_DOWN_PX - 5)
 			await settle(screen, false)
 			expect(await headerIn(screen)).toBe(true)
+			await expect(screen.locator('.folder-level-header')).not.toHaveAttribute('inert')
 			await page.screenshot({ path: testInfo.outputPath(`header-after-scroll-up-${viewport.width}.png`) })
 
 			await scrollTo(screen, SCROLL_DOWN_PX)
