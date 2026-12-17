@@ -206,10 +206,13 @@ a hash of their current version, and without touching a photo file.
 - **Given** a done run that hashed 0 and failed 2 of 2 photos, one that hashed 8 and failed 2 of 10,
   and one that failed none
 - **When** the card shows them
-- **Then** the first says *Nothing new since the last run · 2 failed* and *0 of 2 photos compared*,
-  the second *Hashed 8 photos · 2 failed* and *8 of 10 photos compared*, the third no coverage line,
-  both failing rows a disclosure listing each path alone, and the card the link *Series
-  show in the cull*; multi-digit numbers are grouped (*53,131 of 53,904 photos compared*)
+- **Then** the first says *None of the 2 photos can be compared* and no coverage line, the second
+  *Hashed 8 photos · 2 cannot be compared* and *8 of 10 photos compared*, the third no coverage line,
+  both failing rows a disclosure listing each path alone, and the card the link *Series show in the
+  cull*; a pass that hashed 0 new photos beside 2 failed of 10 says *Nothing new since the last run ·
+  2 cannot be compared* and *8 of 10 photos compared*, since a photo that failed before stays failed
+  and counts only as not comparable; multi-digit numbers are grouped (*53,131 of 53,904 photos
+  compared*)
 
 ## Out of scope
 
