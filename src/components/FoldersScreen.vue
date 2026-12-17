@@ -212,7 +212,7 @@ const levelRejectRows = computed(() => (level.value === null ? tree.value.flatMa
 function startAt(folder: RejectsPlace | null): RejectsStart {
 	const shown = level.value === null ? null : { path: level.value.path, name: level.value.name }
 	const scope = folder !== null ? 'folder' : shown !== null ? 'level' : 'library'
-	return { scope, folder, level: shown, roots: props.roots, estimate: folder === null ? rejectsInRows(levelRejectRows.value) : undefined }
+	return { scope, folder, level: shown, roots: props.roots, ...(folder === null ? { estimate: rejectsInRows(levelRejectRows.value) } : {}) }
 }
 
 /** Opens *Delete rejected…* for the folder, or for the shown level (DELETE-005.1, .2). */
