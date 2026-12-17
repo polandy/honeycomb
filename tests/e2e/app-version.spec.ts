@@ -44,7 +44,7 @@ for (const viewport of VIEWPORTS) {
 				await page.locator('.app-navigation-toggle').click()
 			}
 
-			const line = page.getByRole('button', { name: `About honeycomb, version ${INSTALLED}` })
+			const line = page.getByRole('button', { name: `About honeycomb ${INSTALLED}` })
 			await expect(line).toHaveText(`honeycomb ${INSTALLED}`)
 			const clickable = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--default-clickable-area')))
 			expect((await line.boundingBox())!.height).toBeGreaterThanOrEqual(clickable)

@@ -7,11 +7,12 @@ import type { Folder } from '../api/index.ts'
 import type { FolderMode } from '../logic/pairing.ts'
 import type { ExtensionList, Settings } from '../logic/settings.ts'
 
-import { reactive } from 'vue'
+import { nextTick, reactive, watch } from 'vue'
 import NcAppSettingsDialog from '@nextcloud/vue/components/NcAppSettingsDialog'
 import NcAppSettingsSection from '@nextcloud/vue/components/NcAppSettingsSection'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwitch'
+import AboutSettings from './AboutSettings.vue'
 import AppIcon from './AppIcon.vue'
 import CacheSettings from './CacheSettings.vue'
 import DuplicateFolders from './DuplicateFolders.vue'
@@ -41,6 +42,10 @@ const props = defineProps<{
 	clearCache: () => Promise<void>
 	/** Removes the flags of deleted and trashed files, for an admin; busy until it answered. */
 	cleanUp: () => Promise<void>
+	/** Copies the versions for a bug report and tells how it went (SETTINGS-001.43). */
+	copyVersion: () => Promise<void>
+	/** The section to scroll to when the dialog opens; null for the top (SETTINGS-001.45). */
+	section?: string | null
 }>()
 
 const emit = defineEmits<{
@@ -51,6 +56,14 @@ const emit = defineEmits<{
 	showGestureGuide: []
 	/** The user confirmed that their statistics go. */
 }>()
+
+/** Scrolls to the asked section once the dialog shows. */
+watch(() => [props.open, props.section] as const, async ([open, section]) => {
+	if (open && section) {
+		await nextTick()
+		document.getElementById(`settings-section_${section}`)?.scrollIntoView()
+	}
+})
 
 const LISTS = [
 	{ list: 'rawExtensions', label: t('honeycomb', 'RAW extensions') },
@@ -250,6 +263,9 @@ function rename(field: 'rawSubfolder' | 'renderedSubfolder', name: string) {
 		</NcAppSettingsSection>
 		<NcAppSettingsSection id="cache" :name="t('honeycomb', 'Cache')">
 			<CacheSettings :admin="admin" :clearCache="props.clearCache" :cleanUp="props.cleanUp" />
+		</NcAppSettingsSection>
+		<NcAppSettingsSection id="about" :name="t('honeycomb', 'About')">
+			<AboutSettings :copyVersion="props.copyVersion" />
 		</NcAppSettingsSection>
 	</NcAppSettingsDialog>
 </template>

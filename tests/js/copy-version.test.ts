@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, expect, it, vi } from 'vitest'
+// @vitest-environment happy-dom
 import { copyVersionWithToast } from '../../src/settings/copy-version.ts'
 
 const VERSION = { honeycomb: '0.15.0', nextcloud: '32.0.3' }

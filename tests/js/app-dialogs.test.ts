@@ -67,7 +67,7 @@ describe('useAppDialogs', () => {
 		expect(calls).toEqual(['clear', 'error'])
 	})
 
-	// spec: SETTINGS-001.42
+	// spec: SETTINGS-001.45
 	it('opens the settings at a section, and at the top when none is named', () => {
 		const { shown } = dialogs()
 

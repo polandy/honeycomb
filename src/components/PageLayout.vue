@@ -13,9 +13,10 @@ import { computed, onMounted, ref } from 'vue'
 import AppLayout from './AppLayout.vue'
 import PageTitleRow from './PageTitleRow.vue'
 import { useNavigationItems } from '../folders/navigation-items.ts'
-import { locationHash, targetHash } from '../logic/cull-location.ts'
+import { locationHash, SETTINGS_ABOUT_TARGET, targetHash } from '../logic/cull-location.ts'
 import { recentFolderSets } from '../logic/recent.ts'
 import { parsePositions } from '../logic/resume-position.ts'
+import { ABOUT_SECTION } from '../settings/sections.ts'
 import { logger } from '../shared/logger.ts'
 
 /** What a page of its own needs for its navigation (APP-001.25). */
@@ -66,7 +67,7 @@ function openTarget(target: NavigationTarget) {
 		@openFolders="openCull('')"
 		@chooseFolders="openTarget('folder-picker')"
 		@openRecent="(position: ResumePosition) => openCull(locationHash(position.folderSet, position.fileId))"
-		@openSettings="openTarget('settings')">
+		@openSettings="openTarget($event === ABOUT_SECTION ? SETTINGS_ABOUT_TARGET : 'settings')">
 		<PageTitleRow :class="{ 'page-title-row--page-width': props.wide }">
 			{{ title }}
 			<template v-if="$slots.actions" #actions>

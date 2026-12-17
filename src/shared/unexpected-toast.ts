@@ -4,6 +4,7 @@ import type { ILogger } from '@nextcloud/logger'
 import type { App as VueApp } from 'vue'
 import type { SendClientError } from './client-errors.ts'
 
+import { readAppVersion } from './app-version.ts'
 import { browserSchedule } from './browser-schedule.ts'
 import { createClientErrorReporter } from './client-errors.ts'
 import { t } from './l10n.ts'
@@ -17,7 +18,7 @@ export const unexpectedToast = useToast(browserSchedule)
 /** The page data of the root element: whether to report errors to the server and the app's version (APP-001.37). */
 function reportingData(): { enabled: boolean, version: string } {
 	const root = document.querySelector<HTMLElement>('[data-client-error-log]')
-	return { enabled: root?.dataset.clientErrorLog === 'true', version: root?.dataset.version ?? '' }
+	return { enabled: root?.dataset.clientErrorLog === 'true', version: readAppVersion()?.honeycomb ?? '' }
 }
 
 /** Installs the unexpected-error handlers of the page: the log, `unexpectedToast` and the report to the server log through `send`. */

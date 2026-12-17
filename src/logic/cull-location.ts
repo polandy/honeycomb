@@ -46,10 +46,13 @@ export function parseLocation(hash: string): CullLocation | null {
 }
 
 /** What a page of its own asks the cull page to open (APP-001.26). */
-export type NavigationTarget = 'folder-picker' | 'settings' | 'similarity' | 'orphaned-sidecars' | 'duplicates' | 'selection-folders'
+export type NavigationTarget = 'folder-picker' | 'settings' | 'settings-about' | 'similarity' | 'orphaned-sidecars' | 'duplicates' | 'selection-folders'
+
+/** The target that opens the settings at *About* (SETTINGS-001.45). */
+export const SETTINGS_ABOUT_TARGET = 'settings-about'
 
 const TARGET_PARAMETER = '#open='
-const TARGETS: readonly NavigationTarget[] = ['folder-picker', 'settings', 'similarity', 'orphaned-sidecars', 'duplicates', 'selection-folders']
+const TARGETS: readonly NavigationTarget[] = ['folder-picker', 'settings', 'settings-about', 'similarity', 'orphaned-sidecars', 'duplicates', 'selection-folders']
 
 /** The address hash that asks the cull page to open the target. */
 export function targetHash(target: NavigationTarget): string {

@@ -330,7 +330,7 @@ describe('AppNavigation', () => {
 
 		const line = wrapper.find('.app-navigation__version button')
 		expect(line.text()).toBe('honeycomb 0.15.10')
-		expect(line.attributes('aria-label')).toBe(`${MARK}About honeycomb, version 0.15.10`)
+		expect(line.attributes('aria-label')).toBe(`${MARK}About honeycomb 0.15.10`)
 	})
 
 	// spec: APP-001.41

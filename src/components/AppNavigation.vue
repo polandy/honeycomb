@@ -26,6 +26,8 @@ import RecentFolderSets from './RecentFolderSets.vue'
 import SourceSwitcher from './SourceSwitcher.vue'
 import { useNavigationChoice } from '../folders/navigation-choice.ts'
 import { useNavigationItems } from '../folders/navigation-items.ts'
+import { ABOUT_SECTION } from '../settings/sections.ts'
+import { readAppVersion, versionLabel } from '../shared/app-version.ts'
 import { t } from '../shared/l10n.ts'
 
 const props = withDefaults(defineProps<{
@@ -78,7 +80,8 @@ const emit = defineEmits<{
 	openBrowse: []
 	chooseFolders: []
 	openRecent: [position: ResumePosition]
-	openSettings: []
+	/** The user opens the settings, at the section when one is named. */
+	openSettings: [section?: string]
 	closeHint: []
 	chooseSource: [source: SourceKind]
 	openConnection: [connectionId: string]
@@ -95,6 +98,8 @@ const statisticsHref = pageItems.find((item) => item.page === 'statistics')!.hre
 // Nextcloud names the logged-in user on the page's head, as @nextcloud/auth reads it.
 useNavigationChoice(props.storage, props.viewportWidth, props.user === undefined ? (document.head.dataset.user ?? null) : props.user)
 
+const version = readAppVersion()
+
 /** NcAppNavigation closes only through this event, as NcAppNavigationItem does for router links. */
 function closeOnNarrowScreen() {
 	if (isMobile.value) {
@@ -106,6 +111,12 @@ function closeOnNarrowScreen() {
 function choose(event: Event) {
 	event.preventDefault()
 	closeOnNarrowScreen()
+}
+
+/** Opens the settings at *About* and closes the navigation on a narrow screen (APP-001.41). */
+function openAbout() {
+	closeOnNarrowScreen()
+	emit('openSettings', ABOUT_SECTION)
 }
 
 /** The page of a job that has one; a move has none. */
@@ -215,12 +226,32 @@ function openInApp(page: Page) {
 						<AppIcon name="settings" />
 					</template>
 				</NcAppNavigationItem>
+				<li v-if="version !== null" class="app-navigation__version">
+					<button type="button" :aria-label="t('honeycomb', 'About honeycomb {version}', { version: version.honeycomb })" @click="openAbout()">
+						{{ versionLabel(version) }}
+					</button>
+				</li>
 			</ul>
 		</template>
 	</NcAppNavigation>
 </template>
 
 <style scoped>
+.app-navigation__version button {
+	display: flex;
+	align-items: center;
+	width: 100%;
+	min-height: var(--default-clickable-area);
+	padding-block: 0;
+	padding-inline: calc(3 * var(--default-grid-baseline));
+	border: 0;
+	background: none;
+	color: var(--color-text-maxcontrast);
+	font-size: 13px;
+	text-align: start;
+	cursor: pointer;
+}
+
 .app-navigation__recent,
 .app-navigation__footer {
 	list-style: none;
