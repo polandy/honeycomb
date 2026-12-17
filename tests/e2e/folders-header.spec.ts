@@ -74,7 +74,7 @@ for (const viewport of VIEWPORTS) {
 
 			await list.evaluate((element) => element.scrollTo(0, element.scrollHeight))
 			expect(await list.evaluate((element) => element.scrollTop)).toBeGreaterThan(0)
-			const level = header.getByRole('navigation', { name: 'Level' })
+			const level = header.locator('.folder-breadcrumb')
 			if (viewport.phone) {
 				await expect(header).toHaveClass(/folder-level-header--hidden/)
 				await expect(level).not.toBeInViewport()
@@ -112,10 +112,15 @@ for (const viewport of VIEWPORTS) {
 			expect(lines).toBe(1)
 			await page.screenshot({ path: testInfo.outputPath(`folders-header-deep-${viewport.phone ? 'phone' : 'desktop'}.png`) })
 
-			await up.click()
+			// A header slid out of view is inert, so the user scrolls up before every tap on Up.
+			const tapUp = async () => {
+				await list.evaluate((element) => element.scrollTo(0, 0))
+				await up.click()
+			}
+			await tapUp()
 			await expect(header.locator('.page-title-row__title')).toHaveText('Summer')
-			await up.click()
-			await up.click()
+			await tapUp()
+			await tapUp()
 			await expect(crumbs).toHaveText(['Library'])
 			await expect(up).toBeDisabled()
 		})
