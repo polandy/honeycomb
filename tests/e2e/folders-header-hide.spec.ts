@@ -66,7 +66,7 @@ for (const viewport of VIEWPORTS) {
 		test.use({ viewport: { width: viewport.width, height: viewport.height }, hasTouch: viewport.touch, isMobile: viewport.touch })
 
 		// spec: FOLDERS-009.31
-		test(viewport.hides ? 'slides out on a scroll down and back on a scroll up' : 'stays while the list scrolls', async ({ page }, testInfo) => {
+		test('follows the scroll of a long list', async ({ page }, testInfo) => {
 			const screen = await openList(page, LONG_LIST)
 			const before = (await screen.locator('.folders-screen__body').boundingBox())!.y
 			await expect.poll(() => headerIn(screen)).toBe(true)
