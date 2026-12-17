@@ -388,6 +388,30 @@ Pairing itself: LISTING-002.
   that is no list reads as empty, and an entry that is no string, is empty or repeats is dropped;
   the server reads the list when it suggests a keeper (DUPLICATES-002.5)
 
+### SETTINGS-001.43 – About shows the version and copies it
+
+- **Given** the *About* section, the last of the dialog, and a page that names honeycomb's version
+- **When** the user opens it
+- **Then** it shows the version as the figure and, when the page names it, "Nextcloud <version>";
+  *Copy version* puts "honeycomb <version>, Nextcloud <version>" (without the server part when
+  unknown) on the clipboard and toasts "Copied the version", and a refused clipboard toasts the
+  error "Could not copy the version."; *What's new in <version>* opens the release notes of the tag
+  `v<version>` and *Report a problem* the issues of the project, each in a new tab
+
+### SETTINGS-001.44 – About without a version
+
+- **Given** the page names no honeycomb version
+- **When** the user opens *About*
+- **Then** it says "Version unknown. Reload the page; if it stays, tell your admin." and offers
+  *Report a problem* only
+
+### SETTINGS-001.45 – The dialog opens at a section
+
+- **Given** a caller that names a section id, such as the version line of the navigation (`about`)
+- **When** the settings dialog opens
+- **Then** it is scrolled to that section; without an id it opens at the top; a page of its own
+  asks the same through the address `#open=settings-about`
+
 ## History
 
 | Date | Change |
@@ -423,3 +447,4 @@ Pairing itself: LISTING-002.
 | 2026-12-12 | R2: *Flag buttons* chooses the loupe's controls (.40 implemented) |
 | 2026-12-12 | R3: *Mirror the loupe controls* (.41 implemented) |
 | 2026-12-13 | .42 the folder priority of the duplicates, the list `duplicateFolders` (DUPLICATES-007) |
+| 2026-12-17 | .43–.45 the *About* section with *Copy version*, and opening the dialog at a section |

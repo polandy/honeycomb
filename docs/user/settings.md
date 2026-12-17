@@ -113,3 +113,10 @@ Changing a list pairs the open folders again at once; your decisions stay.
 - **Clean up orphaned data** (admins only): removes the picks and rejects of files that were
   deleted or lie in a trash bin, for every user, and says how many entries went. While it works
   the button says *Cleaning up…*.
+
+## About
+
+Shows which honeycomb version is installed and which Nextcloud it runs on. The same version stands
+as a small line under *Settings* in the navigation; press it to open this section. *Copy version*
+copies "honeycomb 0.15.0, Nextcloud 32.0.3" for a bug report, *What's new* opens the release notes
+and *Report a problem* the issue tracker. If it says the version is unknown, reload the page.

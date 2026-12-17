@@ -19,13 +19,15 @@ const MARK = TRANSLATED_MARK
 interface CacheActions {
 	clearCache: () => Promise<void>
 	cleanUp: () => Promise<void>
+	copyVersion?: () => Promise<void>
+	section?: string | null
 }
 
 const IDLE_CACHE: CacheActions = { clearCache: async () => {}, cleanUp: async () => {} }
 
 function mountDialog(settings: Partial<Settings> = {}, gestureGuideSeen = false, admin = false, check: (root: string) => Promise<boolean> = async () => true, originalsProtected = false, cache: CacheActions = IDLE_CACHE) {
 	return mount(SettingsDialog, {
-		props: { open: true, settings: { ...DEFAULT_SETTINGS, ...settings }, gestureGuideSeen, admin, listFolders: async () => [], check, originalsProtected, ...cache },
+		props: { open: true, settings: { ...DEFAULT_SETTINGS, ...settings }, gestureGuideSeen, admin, listFolders: async () => [], check, originalsProtected, copyVersion: async () => {}, ...cache },
 		global: { stubs: { NcAppSettingsDialog: AppSettingsDialogStub, NcAppSettingsSection: AppSettingsSectionStub, FolderTree: true } },
 	})
 }
@@ -52,7 +54,7 @@ describe('SettingsDialog', () => {
 		const wrapper = mountDialog()
 
 		expect(wrapper.find('[role="dialog"]').attributes('name')).toBe(`${MARK}Settings`)
-		expect(wrapper.findAll('h3').map((heading) => plain(heading.text()))).toEqual(['File types', 'Folder layout', 'Library', 'Duplicates', 'Loupe gestures', 'Keyboard', 'Moving photos', 'XMP sidecars', 'Statistics', 'Cache'])
+		expect(wrapper.findAll('h3').map((heading) => plain(heading.text()))).toEqual(['File types', 'Folder layout', 'Library', 'Duplicates', 'Loupe gestures', 'Keyboard', 'Moving photos', 'XMP sidecars', 'Statistics', 'Cache', 'About'])
 		expect(wrapper.find('section#xmp-sidecars').findAll('.checkbox-radio-switch')).toHaveLength(1)
 		expect(untranslatedText(wrapper.element as Element)).toEqual([...DEFAULT_SETTINGS.rawExtensions, ...DEFAULT_SETTINGS.renderedExtensions].map((extension) => `.${extension.toUpperCase()}`))
 	})
@@ -399,5 +401,53 @@ describe('SettingsDialog', () => {
 		await wrapper.find(`button[aria-label="${MARK}Remove favourite /Photos/Best"]`).trigger('click')
 
 		expect(wrapper.emitted('update')).toEqual([[{ moveFavourites: [] }]])
+	})
+
+	/** Puts the page's root element with the given versions on the page. */
+	function pageVersion(version: string, nextcloud?: string) {
+		document.body.replaceChildren()
+		const root = document.createElement('div')
+		root.setAttribute('data-version', version)
+		if (nextcloud !== undefined) {
+			root.setAttribute('data-nextcloud-version', nextcloud)
+		}
+		document.body.append(root)
+	}
+
+	const aboutOf = (wrapper: Wrapper) => wrapper.findAll('section').find((section) => plain(section.find('h3').text()) === 'About')!
+
+	// spec: SETTINGS-001.43
+	it('shows the version, the Nextcloud version and the links in About', () => {
+		pageVersion('0.15.10', '32.0.3')
+
+		const about = aboutOf(mountDialog())
+
+		expect(plain(about.text())).toContain('0.15.10')
+		expect(plain(about.text())).toContain('Nextcloud 32.0.3')
+		expect(about.findAll('a').map((link) => [plain(link.text()), link.attributes('href')])).toEqual([
+			["What's new in 0.15.10", 'https://github.com/polandy/honeycomb/releases/tag/v0.15.10'],
+			['Report a problem', 'https://github.com/polandy/honeycomb/issues'],
+		])
+	})
+
+	// spec: SETTINGS-001.44
+	it('says the version is unknown when the page names none', () => {
+		pageVersion('')
+
+		const about = aboutOf(mountDialog())
+
+		expect(plain(about.text())).toContain('Version unknown. Reload the page; if it stays, tell your admin.')
+		expect(about.findAll('button')).toHaveLength(0)
+	})
+
+	// spec: SETTINGS-001.43
+	it('copies the version when Copy version is pressed', async () => {
+		pageVersion('0.15.0', '32.0.3')
+		const copyVersion = vi.fn(async () => {})
+		const about = aboutOf(mountDialog({}, false, false, undefined, false, { ...IDLE_CACHE, copyVersion }))
+
+		await about.findAll('button').find((button) => plain(button.text()) === 'Copy version')!.trigger('click')
+
+		expect(copyVersion).toHaveBeenCalledOnce()
 	})
 })

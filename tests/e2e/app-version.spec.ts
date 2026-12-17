@@ -1,0 +1,63 @@
+// SPDX-FileCopyrightText: 2026 honeycomb contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import { expect, test } from '@playwright/test'
+import { randomUUID } from 'node:crypto'
+import { readFileSync } from 'node:fs'
+import { expectAccessible, SCHEMES } from './a11y.ts'
+import { logIn, occ, trackRequests } from './server.ts'
+
+const VIEWPORTS = [
+	{ name: 'desktop', width: 1440, height: 900 },
+	{ name: 'iPad', width: 1194, height: 834 },
+	{ name: 'phone', width: 390, height: 844 },
+]
+/** A day outside December and January, so the navigation shows no year-review hint on any date. */
+const NO_YEAR_REVIEW = new Date(2026, 5, 15, 12)
+const INSTALLED = /<version>([^<]+)<\/version>/.exec(readFileSync(new URL('../../appinfo/info.xml', import.meta.url), 'utf8'))![1]!
+
+test.use({ storageState: { cookies: [], origins: [] } })
+
+let user = { username: '', password: '' }
+let drainRequests = async (): Promise<void> => {}
+
+test.beforeEach(async ({ page }) => {
+	drainRequests = trackRequests(page)
+	user = { username: `ver-${randomUUID().slice(0, 8)}`, password: `e2e-${randomUUID()}` }
+	occ(['user:add', '--password-from-env', user.username], { OC_PASS: user.password })
+	await logIn(page, user)
+	await page.clock.setFixedTime(NO_YEAR_REVIEW)
+})
+
+test.afterEach(async () => {
+	await drainRequests()
+	occ(['user:delete', user.username])
+})
+
+for (const viewport of VIEWPORTS) {
+	for (const scheme of SCHEMES) {
+		// spec: APP-001.41, SETTINGS-001.43
+		test(`the footer shows the installed version and opens Settings at About, ${viewport.name}, ${scheme}`, async ({ page }) => {
+			await page.setViewportSize(viewport)
+			await page.emulateMedia({ colorScheme: scheme })
+			await page.goto('/index.php/apps/honeycomb/')
+			const toggle = page.locator('.app-navigation-toggle')
+			if ((await toggle.getAttribute('aria-expanded')) === 'false') {
+				await toggle.click()
+			}
+
+			const line = page.getByRole('button', { name: `About honeycomb ${INSTALLED}` })
+			await expect(line).toHaveText(`honeycomb ${INSTALLED}`)
+			const clickable = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--default-clickable-area')))
+			expect((await line.boundingBox())!.height).toBeGreaterThanOrEqual(clickable)
+			await expectAccessible(page, `navigation footer, ${viewport.name}, ${scheme}`)
+
+			await line.click()
+			const dialog = page.getByRole('dialog', { name: 'Settings' })
+			await expect(dialog.getByRole('heading', { name: 'About' })).toBeInViewport()
+			await expect(dialog.getByText(INSTALLED, { exact: true })).toBeVisible()
+			await expect(dialog.getByRole('link', { name: `What's new in ${INSTALLED}` })).toBeVisible()
+			await expectAccessible(page, `About, ${viewport.name}, ${scheme}`)
+			expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+		})
+	}
+}

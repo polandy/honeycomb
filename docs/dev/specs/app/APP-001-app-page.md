@@ -381,6 +381,19 @@ stays the same.
 - **When** a toast shows, such as the result of a tag step
 - **Then** the toast sits at the top of the screen, so it covers none of the sheet's buttons
 
+### APP-001.41 – The navigation footer shows the installed version
+
+- **Given** any page of the app, and a root element whose `data-version` names honeycomb's version
+  and whose `data-nextcloud-version` names the server's (the page data of `PageController`, read
+  through `src/shared/app-version.ts`)
+- **When** the navigation shows
+- **Then** below *Settings* a line "honeycomb <version>" (13 px, `--color-text-maxcontrast`, at
+  least `--default-clickable-area` high, accessible name "About honeycomb <version>", which holds
+  the visible text, WCAG 2.5.3) opens the settings at *About* and closes the navigation on a
+  narrow screen; a pre-release or a multi-digit version such as `0.15.10` shows verbatim; while
+  the attribute is missing, empty or blank the line is not rendered, and the error report names
+  no version (APP-001.37)
+
 ## Out of scope
 
 - The folder picker itself: LISTING-003.
@@ -422,3 +435,4 @@ stays the same.
 | 2026-12-08 | Going to *Statistics* ends a running job; the folder choice lives in browser storage (#665) |
 | 2026-12-08 | Navigation *Folders*, *Browse*, *Folder*; protected originals in *Browse* (APP-001.38–.39, ADR 0092) |
 | 2026-12-14 | A toast keeps clear of a bottom sheet on a phone (APP-001.40) |
+| 2026-12-17 | The navigation footer shows the installed version (APP-001.41) |

@@ -24,6 +24,7 @@ use OCP\IGroupManager;
 use OCP\IRequest;
 use OCP\IURLGenerator;
 use OCP\IUserSession;
+use OCP\ServerVersion;
 
 /** @psalm-suppress UnusedClass Routed by its attributes. */
 final class PageController extends Controller {
@@ -38,6 +39,7 @@ final class PageController extends Controller {
 		private IURLGenerator $urls,
 		private ClientErrorLog $clientErrors,
 		private IAppManager $apps,
+		private ServerVersion $server,
 	) {
 		parent::__construct($appName, $request);
 	}
@@ -103,9 +105,9 @@ final class PageController extends Controller {
 		return new RedirectResponse($this->urls->linkToRoute('honeycomb.page.index') . '#open=selection-folders');
 	}
 
-	/** @return array{clientErrorLog: bool, version: string} what the browser needs to report its errors (ADR 0087) */
+	/** @return array{clientErrorLog: bool, version: string, nextcloudVersion: string} what the browser needs to report its errors (ADR 0087) */
 	private function clientErrorData(): array {
-		return ['clientErrorLog' => $this->clientErrors->isOn(), 'version' => $this->apps->getAppVersion(Application::APP_ID)];
+		return ['clientErrorLog' => $this->clientErrors->isOn(), 'version' => $this->apps->getAppVersion(Application::APP_ID), 'nextcloudVersion' => $this->server->getVersionString()];
 	}
 
 	private function isAdmin(): bool {

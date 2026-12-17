@@ -25,6 +25,7 @@ use OCP\IRequest;
 use OCP\IURLGenerator;
 use OCP\IUser;
 use OCP\IUserSession;
+use OCP\ServerVersion;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use ReflectionMethod;
@@ -132,11 +133,11 @@ final class PageControllerTest extends TestCase {
 		$this->assertFalse($this->controller()->index()->getParams()['permanentDelete']);
 	}
 
-	// spec: APP-001.37, APP-004.15
-	public function testEveryPageTellsTheBrowserWhetherToReportErrorsAndItsVersion(): void {
+	// spec: APP-001.37, APP-001.41, APP-004.15
+	public function testEveryPageTellsTheBrowserWhetherToReportErrorsAndItsVersions(): void {
 		foreach (['index', 'statistics'] as $page) {
 			$this->clientErrorLog = null;
-			$this->assertSame(['clientErrorLog' => true, 'version' => '0.6.0'], array_intersect_key($this->controller()->$page()->getParams(), ['clientErrorLog' => 0, 'version' => 0]), $page);
+			$this->assertSame(['clientErrorLog' => true, 'version' => '0.6.0', 'nextcloudVersion' => '32.0.3'], array_intersect_key($this->controller()->$page()->getParams(), ['clientErrorLog' => 0, 'version' => 0, 'nextcloudVersion' => 0]), $page);
 			$this->clientErrorLog = 'no';
 			$this->assertFalse($this->controller()->$page()->getParams()['clientErrorLog'], $page);
 		}
@@ -149,6 +150,8 @@ final class PageControllerTest extends TestCase {
 		$apps->method('getAppVersion')->willReturn('0.6.0');
 		$clientErrorConfig = $this->createStub(IAppConfig::class);
 		$clientErrorConfig->method('getValueString')->willReturnCallback(fn (string $app, string $key, string $default = ''): string => $this->clientErrorLog ?? $default);
+		$server = $this->createStub(ServerVersion::class);
+		$server->method('getVersionString')->willReturn('32.0.3');
 		$user = $this->createStub(IUser::class);
 		$user->method('getUID')->willReturn('alice');
 		$session = $this->createStub(IUserSession::class);
@@ -162,7 +165,7 @@ final class PageControllerTest extends TestCase {
 		});
 		$urls = $this->createStub(IURLGenerator::class);
 		$urls->method('linkToRoute')->willReturnMap([['honeycomb.page.index', [], '/index.php/apps/honeycomb/']]);
-		return new PageController(Application::APP_ID, $this->createStub(IRequest::class), new ScriptManifest($apps), $session, $groups, new AppVisits($config), $this->originalsGuard(), $urls, new ClientErrorLog($clientErrorConfig, new NullLogger()), $apps);
+		return new PageController(Application::APP_ID, $this->createStub(IRequest::class), new ScriptManifest($apps), $session, $groups, new AppVisits($config), $this->originalsGuard(), $urls, new ClientErrorLog($clientErrorConfig, new NullLogger()), $apps, $server);
 	}
 
 	// spec: APP-001.1

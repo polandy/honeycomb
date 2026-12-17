@@ -7,11 +7,12 @@ import type { Folder } from '../api/index.ts'
 import type { FolderMode } from '../logic/pairing.ts'
 import type { ExtensionList, Settings } from '../logic/settings.ts'
 
-import { reactive } from 'vue'
+import { reactive, watch } from 'vue'
 import NcAppSettingsDialog from '@nextcloud/vue/components/NcAppSettingsDialog'
 import NcAppSettingsSection from '@nextcloud/vue/components/NcAppSettingsSection'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwitch'
+import AboutSettings from './AboutSettings.vue'
 import AppIcon from './AppIcon.vue'
 import CacheSettings from './CacheSettings.vue'
 import DuplicateFolders from './DuplicateFolders.vue'
@@ -22,6 +23,7 @@ import StatisticsSettings from './StatisticsSettings.vue'
 import XmpSidecarSettings from './XmpSidecarSettings.vue'
 import { addExtension, DEFAULT_SUBFOLDERS, folderMode, removeExtension } from '../logic/settings.ts'
 import { extensionRefusalText, shown } from '../settings/settings-text.ts'
+import { fireAndLog } from '../shared/fire-and-log.ts'
 import { t } from '../shared/l10n.ts'
 import { originalsProtectedText } from '../shared/originals-protected.ts'
 import { tip } from '../shared/tooltip-flow.ts'
@@ -41,6 +43,10 @@ const props = defineProps<{
 	clearCache: () => Promise<void>
 	/** Removes the flags of deleted and trashed files, for an admin; busy until it answered. */
 	cleanUp: () => Promise<void>
+	/** Copies the versions for a bug report and tells how it went (SETTINGS-001.43). */
+	copyVersion: () => Promise<void>
+	/** The section to scroll to when the dialog opens; null for the top (SETTINGS-001.45). */
+	section?: string | null
 }>()
 
 const emit = defineEmits<{
@@ -51,6 +57,32 @@ const emit = defineEmits<{
 	showGestureGuide: []
 	/** The user confirmed that their statistics go. */
 }>()
+
+/** Scrolls to the asked section once the dialog shows. */
+const SCROLL_FRAMES = 120
+
+/** The next animation frame. */
+const nextFrame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
+
+/** Scrolls to the section once it is laid out and the dialog's fade has ended, which is when its focus trap moves the focus and the scroll. */
+async function scrollToSection(id: string) {
+	for (let frames = 0; frames < SCROLL_FRAMES; frames++) {
+		const element = document.getElementById(`settings-section_${id}`)
+		if (element !== null && element.getBoundingClientRect().height > 0) {
+			await Promise.allSettled(document.getAnimations().filter((animation) => Number.isFinite(animation.effect?.getComputedTiming().endTime)).map((animation) => animation.finished))
+			await nextFrame()
+			element.scrollIntoView()
+			return
+		}
+		await nextFrame()
+	}
+}
+
+watch(() => [props.open, props.section] as const, ([open, section]) => {
+	if (open && section) {
+		fireAndLog(scrollToSection(section), 'Could not scroll the settings to its section')
+	}
+})
 
 const LISTS = [
 	{ list: 'rawExtensions', label: t('honeycomb', 'RAW extensions') },
@@ -250,6 +282,9 @@ function rename(field: 'rawSubfolder' | 'renderedSubfolder', name: string) {
 		</NcAppSettingsSection>
 		<NcAppSettingsSection id="cache" :name="t('honeycomb', 'Cache')">
 			<CacheSettings :admin="admin" :clearCache="props.clearCache" :cleanUp="props.cleanUp" />
+		</NcAppSettingsSection>
+		<NcAppSettingsSection id="about" :name="t('honeycomb', 'About')">
+			<AboutSettings :copyVersion="props.copyVersion" />
 		</NcAppSettingsSection>
 	</NcAppSettingsDialog>
 </template>

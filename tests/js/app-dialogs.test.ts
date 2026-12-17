@@ -66,4 +66,14 @@ describe('useAppDialogs', () => {
 
 		expect(calls).toEqual(['clear', 'error'])
 	})
+
+	// spec: SETTINGS-001.45
+	it('opens the settings at a section, and at the top when none is named', () => {
+		const { shown } = dialogs()
+
+		shown.openSettings('about')
+		expect([shown.settingsOpen.value, shown.settingsSection.value]).toEqual([true, 'about'])
+		shown.openSettings()
+		expect([shown.settingsOpen.value, shown.settingsSection.value]).toEqual([true, null])
+	})
 })
