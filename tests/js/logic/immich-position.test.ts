@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, expect, it } from 'vitest'
 import { defaultImmichFilters } from '../../../src/logic/immich-filters.ts'
-import { parseImmichPositions, recentConnections, resumeFilters, withImmichPosition } from '../../../src/logic/immich-position.ts'
+import { parseImmichPositions, resumeFilters, withImmichPosition } from '../../../src/logic/immich-position.ts'
 import { NOW, UTC_CALENDAR } from './immich-fixtures.ts'
 
 const ASSET = '00000000-0000-4000-8000-000000000600'
@@ -57,21 +57,6 @@ describe('resumeFilters', () => {
 
 		expect(resumeFilters(defaults, november, NOW, UTC_CALENDAR)).toBe(defaults)
 		expect(resumeFilters(defaults, december, NOW, UTC_CALENDAR).time).toEqual({ kind: 'all' })
-	})
-})
-
-describe('recentConnections', () => {
-	const connections = [{ id: 'andy-phone', label: 'Andy’s phone', url: 'https://immich.example.org', picksAsFavorites: false }, { id: 'andy-camera', label: 'Camera', url: 'https://immich.example.org', picksAsFavorites: false }]
-
-	// spec: IMMICH-003.15
-	it('lists each position by its connection\'s label, newest first, and leaves out a connection the user no longer has', () => {
-		const positions = parseImmichPositions([{ ...position, immich: 'andy-camera', decided: 2, total: 9 }, { ...position, immich: 'gone' }, position])
-
-		expect(recentConnections(positions, connections)).toEqual([
-			{ connectionId: 'andy-camera', label: 'Camera', decided: 2, total: 9 },
-			{ connectionId: 'andy-phone', label: 'Andy’s phone', decided: 599, total: 1000 },
-		])
-		expect(recentConnections([], connections)).toEqual([])
 	})
 })
 

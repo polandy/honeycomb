@@ -1,12 +1,11 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import type { ImmichConnection } from '../logic/immich-connections.ts'
 import type { ImmichPosition, ImmichPositionSave } from '../logic/immich-position.ts'
 import type { ToastAction } from '../shared/toast.ts'
 import type { useImmichCull } from './immich-cull.ts'
 
-import { computed, ref, shallowRef, watch } from 'vue'
-import { parseImmichPositions, recentConnections, withImmichPosition } from '../logic/immich-position.ts'
+import { ref, shallowRef, watch } from 'vue'
+import { parseImmichPositions, withImmichPosition } from '../logic/immich-position.ts'
 import { saveQueue } from '../logic/save-queue.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 import { t } from '../shared/l10n.ts'
@@ -24,17 +23,13 @@ export interface ImmichResumeContext {
 	readonly cull: Pick<ReturnType<typeof useImmichCull>, 'connectionId' | 'list' | 'counts' | 'resumeFrom'>
 	/** Shows the offer's toast and answers how to close it. */
 	readonly toast: (message: string, action: ToastAction) => () => void
-	readonly connections: () => readonly ImmichConnection[]
-	/** The connection's live library total, if known; the Library row's number. */
-	readonly totalOf: (connectionId: string) => number | null
 	readonly now: () => number
 }
 
-/** The connections' positions: saved as the loupe moves, offered on open, listed under *Recent* (IMMICH-003.14, IMMICH-003.15). */
+/** The connections' positions: saved as the loupe moves, offered on open (IMMICH-003.14). */
 export function useImmichResume(context: ImmichResumeContext) {
 	const { api, cull } = context
 	const positions = shallowRef<readonly ImmichPosition[]>([])
-	const recent = computed(() => recentConnections(positions.value, context.connections(), context.totalOf))
 	// The loupe's index once a resume's first page arrived, until the screen takes it.
 	const loupeAt = ref<number | null>(null)
 	let shown: { assetId: string, takenAt: number } | null = null
@@ -126,12 +121,5 @@ export function useImmichResume(context: ImmichResumeContext) {
 		return index
 	}
 
-	/** Reads the positions again for *Recent* (IMMICH-003.15). */
-	function refresh() {
-		api.loadPositions().then((answer) => {
-			positions.value = parseImmichPositions(answer)
-		}).catch((error: unknown) => logger.error('Could not read the Immich positions.', { error }))
-	}
-
-	return { recent, loupeAt, offer, track, takeLoupeAt, refresh }
+	return { loupeAt, offer, track, takeLoupeAt }
 }

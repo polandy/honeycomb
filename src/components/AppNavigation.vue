@@ -7,7 +7,6 @@ import type { Page } from '../folders/navigation-items.ts'
 import type { ImmichAlbums as AlbumsShown } from '../immich/immich-album-list.ts'
 import type { SourceKind } from '../immich/immich-source.ts'
 import type { ConnectionLine } from '../immich/immich-text.ts'
-import type { RecentConnection } from '../logic/immich-position.ts'
 import type { RecentFolderSet } from '../logic/recent.ts'
 import type { ResumePosition } from '../logic/resume-position.ts'
 import type { BrowserStorage } from '../shared/browser-storage.ts'
@@ -31,8 +30,6 @@ import { t } from '../shared/l10n.ts'
 
 const props = withDefaults(defineProps<{
 	items: readonly RecentFolderSet[]
-	/** The Immich connections under *Recent* (IMMICH-003.15). */
-	recentConnections?: readonly RecentConnection[]
 	/** Where the user's choice to open or close the navigation stays. */
 	storage: BrowserStorage
 	/** The viewport's width in CSS pixels when the page opens. */
@@ -60,7 +57,6 @@ const props = withDefaults(defineProps<{
 	/** The background jobs of the app shell, none on a page of its own (APP-001.32). */
 	jobs?: Jobs | null
 }>(), {
-	recentConnections: () => [],
 	viewportWidth: () => window.innerWidth,
 	hintYear: null,
 	source: 'nextcloud',
@@ -82,7 +78,6 @@ const emit = defineEmits<{
 	openBrowse: []
 	chooseFolders: []
 	openRecent: [position: ResumePosition]
-	openRecentConnection: [connectionId: string]
 	openSettings: []
 	closeHint: []
 	chooseSource: [source: SourceKind]
@@ -187,12 +182,10 @@ function openInApp(page: Page) {
 			</NcAppNavigationItem>
 			<template v-if="props.source === 'nextcloud'">
 				<NcAppNavigationCaption :name="t('honeycomb', 'Recent')" />
-				<li v-if="props.items.length > 0 || props.recentConnections.length > 0" class="app-navigation__recent">
+				<li v-if="props.items.length > 0" class="app-navigation__recent">
 					<RecentFolderSets
 						:items="props.items"
-						:connections="props.recentConnections"
-						@open="closeOnNarrowScreen(); emit('openRecent', $event)"
-						@openConnection="closeOnNarrowScreen(); emit('openRecentConnection', $event)" />
+						@open="closeOnNarrowScreen(); emit('openRecent', $event)" />
 				</li>
 				<li v-else class="app-navigation__empty">
 					{{ t('honeycomb', 'Folder sets you cull show here.') }}

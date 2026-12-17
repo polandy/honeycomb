@@ -97,14 +97,13 @@ describe('AppNavigation: the sources', () => {
 	})
 
 	// spec: IMMICH-003.15
-	it('lists a connection under Recent without a folder set, and opens it on a tap', async () => {
-		const wrapper = mountNavigation({ recentConnections: [{ connectionId: 'kids', label: 'Kids', decided: 2, total: 9 }] })
+	it('shows no Immich connection in the Nextcloud source and counts none for the empty Recent', async () => {
+		const wrapper = mountNavigation({ offersImmich: false, connections: LINES })
 		await nextTick()
 
-		expect(wrapper.text()).not.toContain('Folder sets you cull show here.')
-		await button(wrapper, 'Kids').trigger('click')
-
-		expect(wrapper.emitted('openRecentConnection')).toEqual([['kids']])
+		expect(wrapper.text()).not.toContain('Kids')
+		expect(wrapper.text()).not.toContain('Immich')
+		expect(wrapper.text()).toContain('Folder sets you cull show here.')
 	})
 
 	// spec: IMMICH-005.4, IMMICH-005.21

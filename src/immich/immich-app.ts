@@ -62,7 +62,7 @@ export function useImmichApp(context: ImmichAppContext) {
 	const albums = useImmichAlbums(context.albums)
 	watch(() => (shown.value ? opened.value?.id ?? null : null), (id) => (id === null ? albums.close() : albums.show(id)), { immediate: true })
 	const cull = useImmichCull({ api: context.cull, now: context.now, calendar: browserCalendar, dayLabel: formatCaptureDay, toast: context.toast, saveFilters })
-	const resume = useImmichResume({ api: context.positions, cull, toast: (message, action) => context.toast.show(message, action), connections: () => immich.connections.value, totalOf: (id) => immich.statusOf(id)?.total ?? null, now: context.now })
+	const resume = useImmichResume({ api: context.positions, cull, toast: (message, action) => context.toast.show(message, action), now: context.now })
 	// The pictures show once the shown connection answers ok, and start over whenever it opens again.
 	watch(() => (shown.value && openedStatus.value?.state === 'ok' ? opened.value!.id : null), (id) => {
 		opening += 1
@@ -128,7 +128,6 @@ export function useImmichApp(context: ImmichAppContext) {
 		if (!await immich.restore()) {
 			checkOpened()
 		}
-		resume.refresh()
 	}), 'Could not load the Immich connections')
 
 	const undo = useTrashUndo({ write: context.write.write, toast: context.toast, restored: showRestored })

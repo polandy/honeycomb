@@ -24,7 +24,8 @@ navigation's *Folder* opens the folder picker: tick one or more folders,
 with or without their subfolders ([choosing folders](choosing-folders.md)).
 The folder set's name in the toolbar opens it again (*Change folders*), the house icon *Home*
 shows *Folders*, and **Recent** in the navigation lists your last folder sets with how many photos
-are decided.
+are decided. It never lists Immich; in the Immich source you resume a connection where you left off
+([Immich](immich.md)).
 
 The navigation is on every honeycomb page. The button at its top left opens and closes it, and
 honeycomb remembers your choice in this browser; on a phone it slides in over the page.
