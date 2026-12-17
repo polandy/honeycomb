@@ -55,15 +55,15 @@ whole decision of each asset is kept per (connection, asset id) in the decision 
   is deleted when a decision filter asks for it; a row whose asset Immich no longer holds at all
   goes in the daily sweep after a week of being missing, and an implausible answer removes nothing
   (IMMICH-003.30, .31). A connection's position goes with its rows in the sweep (IMMICH-003.18).
-- **Position and *Recent*:** the cull saves the loupe's asset as the connection's position through
+- **Position:** the cull saves the loupe's asset as the connection's position through
   the positions endpoint (`{"immich": "<connectionId>"}`, `assetId`, `takenAt`, `decided`,
   `total`), once per change and once the counts are known; a connection has one position, which
   neither counts against the folder sets' limit nor adds active time. Opening the connection
   offers *Continue where you left off* until the loupe shows an asset, and *Resume* opens the
   loupe at that asset through the listing's `from` (IMMICH-002.34), under the open filters unless
   they leave the asset's capture time out or admit no undecided picture; then every filter goes
-  back to its default over the whole time. *Recent* lists each connection by its label with
-  *Immich · x of y photos decided* before the folder sets, newest first, and opens it on a tap.
+  back to its default over the whole time. *Recent* lists no connection: the Nextcloud
+  source shows nothing of Immich (IMMICH-003.15).
 - **Statistics:** Phase 1 decisions count nothing (ADR 0043); `honeycomb_stats` is unchanged.
 
 ## Acceptance criteria

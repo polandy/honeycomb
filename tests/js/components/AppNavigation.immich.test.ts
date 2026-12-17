@@ -98,7 +98,7 @@ describe('AppNavigation: the sources', () => {
 
 	// spec: IMMICH-003.15
 	it('shows no Immich connection in the Nextcloud source and counts none for the empty Recent', async () => {
-		const wrapper = mountNavigation({ offersImmich: false, connections: LINES, recentConnections: [{ connectionId: 'kids', label: 'Kids', decided: 2, total: 9 }] })
+		const wrapper = mountNavigation({ offersImmich: false, connections: LINES })
 		await nextTick()
 
 		expect(wrapper.text()).not.toContain('Kids')
