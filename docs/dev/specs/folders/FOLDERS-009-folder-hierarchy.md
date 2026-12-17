@@ -322,7 +322,7 @@ folders: phase 2.
 - **Then** on the phone the whole header slides out of view on the scroll down and is back at once
   on any scroll up and at the top; the list under it does not move by the header's height, since
   the header keeps its place in the flow. With `prefers-reduced-motion` it appears and
-  disappears without a slide. A list not longer than the screen plus the header never hides it,
+  disappears without a slide. While slid out the header is inert, so its controls take no focus and no tap. A list not longer than the screen plus the header never hides it,
   and on a desktop it never hides
 
 ## History
@@ -341,3 +341,4 @@ folders: phase 2.
 | 2026-12-09 | A quiet *Mark all done* left of *Cull* in an open row with subfolders, as the 0.8.0 release note says of every open row (FOLDERS-009.29, #293) |
 | 2026-12-15 | The header keeps the breadcrumb on one line and stacks name, meta and *Cull this folder* on a phone (FOLDERS-009.30, #429) |
 | 2026-12-17 | On a phone the header slides out on a scroll down and back on a scroll up (FOLDERS-009.31) |
+| 2026-12-17 | The slid-out header is inert (FOLDERS-009.31, #518) |

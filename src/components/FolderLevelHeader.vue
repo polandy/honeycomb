@@ -65,7 +65,7 @@ function SubfoldersSwitch() {
 </script>
 
 <template>
-	<div class="folder-level-header" :class="{ 'folder-level-header--hidden': props.hidden }">
+	<div class="folder-level-header" :class="{ 'folder-level-header--hidden': props.hidden }" :inert="props.hidden ? '' : undefined">
 		<div class="page-title-row folder-level-header__nav">
 			<NcButton
 				class="folder-level-header__up"
