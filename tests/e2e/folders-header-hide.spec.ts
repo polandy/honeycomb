@@ -28,6 +28,8 @@ async function openList(page: Page, count: number): Promise<Locator> {
 	await page.reload()
 	const screen = page.locator('.folders-screen')
 	await expect(screen.locator('.page-title-row__title')).toBeVisible()
+	// The list is settled once its last row shows; before that the placeholders have another height.
+	await expect(screen.getByText(`Trip ${String(count - 1).padStart(2, '0')}`).first()).toBeVisible()
 	return screen
 }
 
