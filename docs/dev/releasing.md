@@ -41,15 +41,22 @@ Until the secrets exist, releases are unsigned tarballs on GitHub only.
 
 Every pull request that touches the app also runs `scripts/package-install.sh` in CI, against the
 packaged tarball only: it starts a clean Nextcloud and runs `scripts/package-smoke.sh`, which
-prints one line per step and ends on the first that fails, with its name:
+prints one line per step and ends on the first that fails, with its name and the app's `enabled`
+and `installed_version` values; `scripts/package-install.sh` then prints the end of the Nextcloud
+log, or says it is empty.
+
+The smoke server has no persistent local cache: `scripts/package-install.sh` adds
+`config/zz-package-install.config.php`, merged after the image's `apcu.config.php`, which sets
+`memcache.local` to `\OC\Memcache\ArrayCache`. With APCu the web server keeps the app config for
+3 seconds, so a request right after `occ app:enable` or `occ upgrade` routes without honeycomb and
+the app page answers 404. Its first step, `web cache`, refuses any other `memcache.local`.
 
 1. installs the previous release (the version in `.release-please-manifest.json`, downloaded from
    its GitHub release; on the release pull request, where the manifest names the unpublished
    version, the version its `CHANGELOG.md` entry compares against), saves one decision through the
    API, unpacks the new tarball over it (the old app folder is removed first) and runs
-   `occ upgrade`; offline or without that release it says `skip` and goes on. Skipped, the app
-   page can answer 404: Nextcloud's web server keeps the enabled apps for 3 seconds in its local
-   cache, so a request right after `occ app:enable` builds routes without honeycomb;
+   `occ upgrade`; offline or without that release it says `skip`, unpacks the new tarball into
+   the clean server and goes on;
 2. requests the app page and every script and stylesheet it references, each must answer 200;
 3. uploads a JPEG through WebDAV, finds it in the entries API, saves the sidecar
    `tests/fixtures/package-smoke/rating.xmp` through `PUT /api/v1/sidecars` and reads it back

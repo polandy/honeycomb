@@ -41,6 +41,10 @@ grep -q 'installed: true' <<<"$status" || {
   exit 1
 }
 
+# Merged after the image's apcu.config.php: a per-request cache, so the web server sees what occ changed at once.
+printf '<?php\n$CONFIG = [\x27memcache.local\x27 => \x27\\OC\\Memcache\\ArrayCache\x27];\n' >"$bin/zz-package-install.config.php"
+docker cp "$bin/zz-package-install.config.php" "$container:/var/www/html/config/"
+
 # The smoke steps reach the container through these; unpack-app first removes the old app, so its files cannot stand in for missing ones.
 printf '#!/bin/sh\nexec docker exec -u www-data %s php /var/www/html/occ "$@"\n' "$container" >"$bin/occ"
 printf '#!/bin/sh\ndocker exec -u www-data %s rm -rf /var/www/html/custom_apps/honeycomb &&\n  exec docker exec -i -u www-data %s tar -xzf - -C /var/www/html/custom_apps <"$1"\n' \
@@ -48,7 +52,8 @@ printf '#!/bin/sh\ndocker exec -u www-data %s rm -rf /var/www/html/custom_apps/h
 chmod +x "$bin/occ" "$bin/unpack-app"
 PATH="$bin:$PATH" HONEYCOMB_SMOKE_URL="$url" scripts/package-smoke.sh "$tarball" || {
   echo "The end of the Nextcloud log:" >&2
-  docker exec "$container" tail -n "$LOG_LINES" /var/www/html/data/nextcloud.log >&2 || true
+  log=$(docker exec "$container" tail -n "$LOG_LINES" /var/www/html/data/nextcloud.log 2>&1 || true)
+  echo "${log:-(empty: Nextcloud logged no warning or error)}" >&2
   exit 1
 }
 echo "$tarball installs, upgrades and serves on $(sed -n 's/^  - version: //p' <<<"$status")."

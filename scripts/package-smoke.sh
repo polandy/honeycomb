@@ -2,7 +2,7 @@
 # SPDX-FileCopyrightText: 2026 honeycomb contributors
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Smoke test of the packaged app (docs/dev/releasing.md): upgrades over the previous release, then the page, WebDAV and the API answer.
-# Usage: scripts/package-smoke.sh <tarball>; needs occ, curl and `unpack-app <tarball>` on PATH and HONEYCOMB_SMOKE_URL, the server's base URL.
+# Usage: scripts/package-smoke.sh <tarball>; needs occ, curl and `unpack-app <tarball>` on PATH and HONEYCOMB_SMOKE_URL, the base URL of a server without a persistent local cache.
 set -uo pipefail
 cd "$(dirname "$0")/.." || exit 1
 
@@ -15,6 +15,7 @@ PHOTO=tests/fixtures/images/landscape-600x400.jpg
 SIDECAR=tests/fixtures/package-smoke/rating.xmp
 RATING='xmp:Rating="4"'
 DECISION=picked
+PER_REQUEST_CACHE='\OC\Memcache\ArrayCache'
 
 tarball=${1-}
 [ -f "$tarball" ] || {
@@ -37,8 +38,16 @@ step() {
     printf 'ok   %s%s\n' "$name" "${detail:+: $detail}"
   else
     printf 'FAIL %s: %s\n' "$name" "${detail:-failed}"
+    app_state
     exit 1
   fi
+}
+
+# app_state: prints whether Nextcloud has honeycomb enabled and which version it installed.
+app_state() {
+  printf 'honeycomb: enabled %s, installed_version %s\n' \
+    "$(occ config:app:get honeycomb enabled 2>/dev/null || echo unset)" \
+    "$(occ config:app:get honeycomb installed_version 2>/dev/null || echo unset)"
 }
 
 # quiet <command>...: runs it and shows its last lines only when it fails.
@@ -75,6 +84,20 @@ upload() {
     return 1
   }
   request PUT "$DAV$FOLDER/$1" "$PHOTO" image/jpeg
+}
+
+# The web server keeps a persistent local cache's app state for 3 s, so a request right after occ app:enable would miss the app.
+web_cache() {
+  local cache
+  cache=$(occ config:system:get memcache.local) || cache=
+  case $cache in
+    '') echo none ;;
+    "$PER_REQUEST_CACHE") echo per request ;;
+    *)
+      echo "memcache.local is $cache: the web server would answer with the app state from before occ; set it to $PER_REQUEST_CACHE"
+      return 1
+      ;;
+  esac
 }
 
 install_previous() {
@@ -163,6 +186,7 @@ decision_kept() {
 version=$(sed -n 's/^ *"\.": *"\([^"]*\)".*/\1/p' .release-please-manifest.json)
 # On the release pull request the manifest names the unpublished version; its CHANGELOG.md entry compares against the previous one.
 predecessor=$(sed -n "s#^\#\# \[$version\](.*/compare/v\([^.]*\.[^.]*\.[^.]*\)\.\.\.v$version).*#\1#p" CHANGELOG.md)
+step "web cache" web_cache
 previous=
 for candidate in $version $predecessor; do
   curl -fsSL -o "$work/previous.tar.gz" "$RELEASES/v$candidate/honeycomb-$candidate.tar.gz" 2>/dev/null || continue
