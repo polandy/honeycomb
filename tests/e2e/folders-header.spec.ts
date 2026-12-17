@@ -112,10 +112,15 @@ for (const viewport of VIEWPORTS) {
 			expect(lines).toBe(1)
 			await page.screenshot({ path: testInfo.outputPath(`folders-header-deep-${viewport.phone ? 'phone' : 'desktop'}.png`) })
 
-			await up.click()
+			// A header slid out of view is inert, so the user scrolls up before every tap on Up.
+			const tapUp = async () => {
+				await list.evaluate((element) => element.scrollTo(0, 0))
+				await up.click()
+			}
+			await tapUp()
 			await expect(header.locator('.page-title-row__title')).toHaveText('Summer')
-			await up.click()
-			await up.click()
+			await tapUp()
+			await tapUp()
 			await expect(crumbs).toHaveText(['Library'])
 			await expect(up).toBeDisabled()
 		})
