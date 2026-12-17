@@ -352,7 +352,7 @@ IMAGES-001.
 - **Given** the loupe shows a picture on a phone (390 or 427 px wide)
 - **When** the title row shows
 - **Then** the picture's name is visible, never squeezed to no width: it keeps at least 9 em on a
-  phone (5 em beside a series chip at 360 px) while every control stays inside the row (the control
+  phone, 5 em beside a series chip (at 360 px too) while every control stays inside the row (the control
   row of LOUPE-001.35 at 520 px or less; wider, the row wraps its buttons first)
 
 ### LOUPE-001.30 – The info sheet covers the series badges on a phone

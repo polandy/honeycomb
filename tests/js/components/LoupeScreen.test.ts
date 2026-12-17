@@ -129,7 +129,19 @@ describe('LoupeScreen', () => {
 		const wrapper = mountInCullContext(LoupeScreen, { ...fake.context, cull: { ...fake.context.cull, decisionOf } }, { PhotoLoupe: true })
 
 		expect(all.length).toBeGreaterThan(2)
-		expect(wrapper.findComponent(PhotoLoupe).props('flagCounts')).toEqual({ rejected: 1, picked: 1 })
+		expect(wrapper.findComponent(PhotoLoupe).props('flagCounts')).toEqual({ rejected: 1, picked: 1, allDecided: false })
+	})
+
+	// spec: LOUPE-001.40
+	it('tells that every photo of the open folder set is flagged, and not before', async () => {
+		const fake = await fakeCullContext()
+		const all = fake.context.cull.pictures.value
+		const flagged = new Set<unknown>(all)
+		const decisionOf = (picture: Parameters<typeof fake.context.cull.decisionOf>[0]) => ({ ...fake.context.cull.decisionOf(picture), flag: flagged.has(picture) ? 'picked' as const : 'unflagged' as const })
+		fake.opening.loupe.value = { pictures: all, index: 0 }
+		const wrapper = mountInCullContext(LoupeScreen, { ...fake.context, cull: { ...fake.context.cull, decisionOf } }, { PhotoLoupe: true })
+
+		expect(wrapper.findComponent(PhotoLoupe).props('flagCounts')).toEqual({ rejected: 0, picked: all.length, allDecided: true })
 	})
 
 	// spec: LOUPE-001.41

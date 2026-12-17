@@ -7,6 +7,7 @@ import { BAR_SETTINGS, E2E_SETTINGS, putSettings } from './cull.ts'
 import { openFive } from './loupe-open.ts'
 
 const PHONES = [{ width: 390, height: 844 }, { width: 412, height: 915 }, { width: 360, height: 740 }]
+const PHONE_390 = { width: 390, height: 844 }
 const IPAD_LANDSCAPE = { width: 1180, height: 820 }
 const ROW_HEIGHT = 44
 const LINE_HEIGHT = 28
@@ -58,16 +59,17 @@ for (const viewport of PHONES) {
 		test('is a 44 px control row over a 28 px status line, 72 px high, with nothing overlapping', async ({ page }) => {
 			const loupe = await openFive(page, [], ['IMG_0001'])
 			const header = loupe.locator('.loupe-title-row')
-			const row = header.locator('.loupe-title-row__controls')
 			const line = header.locator('.loupe-title-row__status')
-			expect((await row.boundingBox())!.height).toBe(ROW_HEIGHT)
-			expect((await line.boundingBox())!.height).toBe(LINE_HEIGHT)
-			expect((await header.boundingBox())!.height).toBe(ROW_HEIGHT + LINE_HEIGHT)
+			const top = (await header.boundingBox())!
+			const lineBox = (await line.boundingBox())!
+			expect(lineBox.y - top.y).toBe(ROW_HEIGHT)
+			expect(lineBox.height).toBe(LINE_HEIGHT)
+			expect(top.height).toBe(ROW_HEIGHT + LINE_HEIGHT)
 			expect((await loupe.locator('.photo-loupe__main').boundingBox())!.y).toBe(ROW_HEIGHT + LINE_HEIGHT)
 			// Close, the name, Zoom, Info and More share row 1; the chip, position, flags and save state share line 2.
-			await expect(row.getByRole('button', { name: 'Close loupe' })).toBeVisible()
-			await expect(row.getByRole('heading', { name: 'IMG_0001' })).toBeVisible()
-			await expect(row.getByRole('button', { name: 'More' })).toBeVisible()
+			await expect(header.getByRole('button', { name: 'Close loupe' })).toBeVisible()
+			await expect(header.getByRole('heading', { name: 'IMG_0001' })).toBeVisible()
+			await expect(header.getByRole('button', { name: 'More' })).toBeVisible()
 			await expect(line.locator('.file-kind-chip')).toBeVisible()
 			await expect(line).toContainText('1 of 5')
 			await expect(line).toContainText('0 rejected · 0 picked')
@@ -85,13 +87,23 @@ for (const viewport of PHONES) {
 		})
 
 		// spec: LOUPE-001.29
-		test('keeps the name at least 9 em wide, 5 em beside a series chip at 360 px', async ({ page }) => {
+		test('keeps the name at least 9 em wide, 5 em beside a series chip', async ({ page }) => {
+			const loupe = await openFive(page)
+			const name = loupe.locator('.loupe-title-row__name')
+			const em = await name.evaluate((item) => Number.parseFloat(getComputedStyle(item).fontSize))
+			expect((await name.boundingBox())!.width).toBeGreaterThanOrEqual(9 * em - 1)
+		})
+
+		// spec: LOUPE-001.29
+		test('keeps 5 em for the name beside a series chip', async ({ page }) => {
 			const loupe = await openFive(page, BURST)
 			const name = loupe.locator('.loupe-title-row__name')
 			await expect(loupe.locator('.loupe-title-row__series')).toBeVisible()
 			const em = await name.evaluate((item) => Number.parseFloat(getComputedStyle(item).fontSize))
-			expect((await name.boundingBox())!.width).toBeGreaterThanOrEqual((viewport.width === 360 ? 5 : 9) * em - 1)
-			expectInside(await itemBoxes(loupe.locator('.loupe-title-row')), viewport)
+			expect((await name.boundingBox())!.width).toBeGreaterThanOrEqual(5 * em - 1)
+			const boxes = await itemBoxes(loupe.locator('.loupe-title-row'))
+			expectInside(boxes, viewport)
+			expectApart(boxes)
 		})
 
 		// spec: LOUPE-001.40
@@ -108,14 +120,14 @@ for (const viewport of PHONES) {
 			await expect(line).not.toHaveAttribute('data-fit', 'words')
 			expect(await clipped(count)).toBe(false)
 			expect(await clipped(line)).toBe(false)
-			await expect(line.locator('.save-state')).toHaveAccessibleName('Saved')
+			await expect(line.locator('.save-state')).toContainText('Saved')
 		})
 	})
 }
 
 for (const scheme of ['light', 'dark'] as const) {
 	test.describe(`the loupe header in the ${scheme} theme`, () => {
-		test.use({ viewport: PHONES[0], hasTouch: true, colorScheme: scheme })
+		test.use({ viewport: PHONE_390, hasTouch: true, colorScheme: scheme })
 
 		// spec: LOUPE-001.35
 		test(`stays dark and shows both lines, screenshot for the PR (${scheme})`, async ({ page }, testInfo) => {

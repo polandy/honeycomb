@@ -305,8 +305,8 @@ onMounted(() => {
 				@update:filmstripOpen="filmstripOpen = $event"
 				@update:navigationShown="panels.setNavigationShown"
 				@update:flagButtonsShown="decisions.setFlagButtonsShown">
-				<template #saveState>
-					<slot name="saveState" />
+				<template #saveState="slotProps">
+					<slot name="saveState" v-bind="slotProps" />
 				</template>
 			</LoupeTitleRow>
 		</div>

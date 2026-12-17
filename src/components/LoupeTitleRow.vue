@@ -5,10 +5,11 @@
 <script setup lang="ts">
 import type { ContextTarget, LoupeContext } from '../logic/context-line.ts'
 import type { LoupeCounter } from '../logic/immich-paging.ts'
+import type { StatusFit } from '../logic/loupe-status-fit.ts'
 import type { TurnDirection } from '../logic/orientation.ts'
 import type { FileKind } from '../logic/pair-badge.ts'
 
-import { computed, ref, useTemplateRef } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import AppIcon from './AppIcon.vue'
 import FileKindChip from './FileKindChip.vue'
@@ -16,6 +17,8 @@ import LoupeContextLine from './LoupeContextLine.vue'
 import LoupeMoreMenu from './LoupeMoreMenu.vue'
 import SeriesHint from './SeriesHint.vue'
 import { cutMiddle } from '../logic/context-line.ts'
+import { FIT_SAVE_ICON, FIT_WORDS, settleStatusFit } from '../logic/loupe-status-fit.ts'
+import { fireAndLog } from '../shared/fire-and-log.ts'
 import { useFullscreenState } from '../shared/fullscreen.ts'
 import { keyCap } from '../shared/hotkeys-flow.ts'
 import { formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
@@ -58,8 +61,8 @@ const props = withDefaults(defineProps<{
 	kind?: FileKind | null
 	/** Over the search results: whether the run still finds more (SEARCH-003.6); null elsewhere. */
 	results?: { running: boolean } | null
-	/** How many photos of the open folder set are rejected and picked, shown after the position in Cull; null elsewhere (LOUPE-001.40). */
-	flags?: { rejected: number, picked: number } | null
+	/** How many photos of the open folder set are rejected and picked, and whether none is left undecided, shown after the position in Cull; null elsewhere (LOUPE-001.40). */
+	flags?: { rejected: number, picked: number, allDecided?: boolean } | null
 	/** The names of the series' other photos, for *Compare with* in More (SERIES-010.13). */
 	compareWith?: readonly string[]
 }>(), { context: null, compareWith: () => [], counter: null, movable: true, downloadable: true, rotatable: false, downloadBusy: false, series: null, seriesHint: false, unsaved: false, embeddedPreview: false, kind: null, results: null, flags: null })
@@ -107,6 +110,45 @@ const countText = computed(() => {
 const flagsText = computed(() => props.flags === null || props.results !== null || props.counter !== null
 	? null
 	: t('honeycomb', '{rejected} rejected · {picked} picked', { rejected: formatNumber(props.flags.rejected), picked: formatNumber(props.flags.picked) }, undefined, PLAIN_TEXT))
+/** The status line of a phone, whose content gives way to its width in the order of LOUPE-001.40. */
+const statusLine = useTemplateRef<HTMLElement>('statusLine')
+const fit = ref<StatusFit>(FIT_WORDS)
+let fitting = false
+const refitLogged = () => fireAndLog(refit(), 'fit the loupe status line')
+const overflowing = () => statusLine.value !== null && statusLine.value.scrollWidth > statusLine.value.clientWidth
+/** Fits the line again from the roomiest wording; a desktop row has no such line. */
+async function refit() {
+	if (!folded.value || statusLine.value === null || fitting) {
+		return
+	}
+	fitting = true
+	fit.value = await settleStatusFit(async (candidate) => {
+		fit.value = candidate
+		await nextTick()
+		return overflowing()
+	})
+	fitting = false
+}
+/** The line grows at the save state's own text change; it then only moves on to the next tighter fit. */
+const growth = new MutationObserver(() => {
+	if (!fitting && fit.value !== FIT_SAVE_ICON && overflowing()) {
+		refitLogged()
+	}
+})
+/** A test window has no ResizeObserver. */
+const resize = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => refitLogged())
+onMounted(() => {
+	if (statusLine.value !== null) {
+		resize?.observe(statusLine.value)
+		growth.observe(statusLine.value, { childList: true, subtree: true, characterData: true })
+	}
+})
+onBeforeUnmount(() => {
+	resize?.disconnect()
+	growth.disconnect()
+})
+watch([() => countText.value, () => flagsText.value, () => props.kind, () => props.unsaved, () => props.flags?.allDecided, folded], () => refitLogged())
+const iconFlags = computed(() => folded.value && fit.value !== FIT_WORDS)
 const nameCut = computed(() => cutMiddle(props.name))
 /** Where the row has no room for the path, the name opens the sheet with every level (LOUPE-001.41). */
 const sheetOpen = ref(false)
@@ -159,22 +201,35 @@ const NAME_SEPARATOR = '·'
 				@crowded="crowded = $event"
 				@open="emit('openContext', $event)" />
 		</div>
-		<FileKindChip
-			v-if="props.kind !== null"
-			class="loupe-title-row__kind"
-			labelled
-			:kind="props.kind" />
-		<span
-			v-if="props.unsaved"
-			class="loupe-title-row__unsaved"
-			role="img"
-			:aria-label="t('honeycomb', 'Not saved yet')" />
-		<span v-if="props.embeddedPreview && props.zoom !== null" class="loupe-title-row__embedded">{{ t('honeycomb', 'Embedded preview') }}</span>
-		<span class="loupe-title-row__place">
-			<span class="loupe-title-row__count">{{ countText }}</span>
-			<span v-if="flagsText !== null" class="loupe-title-row__flags">{{ flagsText }}</span>
-		</span>
-		<slot name="saveState" />
+		<div ref="statusLine" class="loupe-title-row__status" :data-fit="folded ? fit : undefined">
+			<FileKindChip
+				v-if="props.kind !== null"
+				class="loupe-title-row__kind"
+				labelled
+				:kind="props.kind" />
+			<span
+				v-if="props.unsaved"
+				class="loupe-title-row__unsaved"
+				role="img"
+				:aria-label="t('honeycomb', 'Not saved yet')" />
+			<span v-if="props.embeddedPreview && props.zoom !== null" class="loupe-title-row__embedded">{{ t('honeycomb', 'Embedded preview') }}</span>
+			<span class="loupe-title-row__place">
+				<span class="loupe-title-row__count">{{ countText }}</span>
+				<span
+					v-if="flagsText !== null"
+					class="loupe-title-row__flags"
+					:role="iconFlags ? 'img' : undefined"
+					:aria-label="iconFlags ? flagsText : undefined">
+					<template v-if="iconFlags && props.flags !== null">
+						<span class="loupe-title-row__flag"><AppIcon name="flagX" />{{ formatNumber(props.flags.rejected) }}</span>
+						<span class="loupe-title-row__flag"><AppIcon name="flagPick" />{{ formatNumber(props.flags.picked) }}</span>
+					</template>
+					<template v-else>{{ flagsText }}</template>
+				</span>
+			</span>
+			<span v-if="folded && props.flags?.allDecided === true" class="loupe-title-row__decided">{{ t('honeycomb', 'All decided') }}</span>
+			<slot name="saveState" :word="folded && fit !== FIT_SAVE_ICON" />
+		</div>
 		<NcButton v-if="props.results !== null" variant="secondary" @click="emit('showInFolder')">
 			{{ t('honeycomb', 'Show in folder') }}
 		</NcButton>
