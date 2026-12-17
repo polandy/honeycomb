@@ -31,6 +31,7 @@ import LibraryRejectsDialog from './LibraryRejectsDialog.vue'
 import RejectsCardLine from './RejectsCardLine.vue'
 import { hiddenDoneText, listedText, unsettledText, yearHeadingText } from '../folders/folders-text.ts'
 import { useRowWindow } from '../folders/row-window-flow.ts'
+import { HIDE_HEADER_QUERY, useHeaderHide } from '../folders/use-header-hide.ts'
 import { buildHierarchy, startLevel, subtreeRows } from '../logic/folder-hierarchy.ts'
 import { allRows, cullSet, flatRows, hideDoneRows, levelBytes, ownRow, parentBelow, shownLevel } from '../logic/folder-level.ts'
 import { buildFolderList, filterCounts, hiddenLine, hideDoneToggle, listTotals } from '../logic/folder-list.ts'
@@ -39,6 +40,7 @@ import { folderName, leadFolder } from '../logic/folder-row.ts'
 import { listingSize, windowListing } from '../logic/row-window.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 import { formatNumber, t } from '../shared/l10n.ts'
+import { useMediaQuery } from '../shared/media-query.ts'
 import { observeNearEnd } from '../shared/observe-near.ts'
 
 const props = withDefaults(defineProps<{
@@ -93,6 +95,7 @@ const sort = ref<FolderSort>('suggested')
 const direction = ref<SortDirection>('ascending')
 const menuRow = ref<FolderRow | null>(null)
 const scroller = useTemplateRef<HTMLElement>('scroller')
+const headerHidden = useHeaderHide(scroller, useMediaQuery(HIDE_HEADER_QUERY), '.folder-level-header')
 
 const rows = computed(() => props.folders.rows.value)
 const tree = computed(() => buildHierarchy(props.roots, rows.value))
@@ -216,6 +219,7 @@ function cull(row: FolderRow, subfolders: boolean) {
 <template>
 	<div ref="scroller" class="folders-screen" tabindex="-1">
 		<FolderLevelHeader
+			:hidden="headerHidden"
 			:tree="tree"
 			:level="level"
 			:root="root"
