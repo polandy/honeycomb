@@ -16,11 +16,8 @@ export function useHeaderHide(scroller: Readonly<ShallowRef<HTMLElement | null>>
 	let previousTop = 0
 
 	/** Follows one scroll step of the list. */
-	function onScroll() {
-		const element = scroller.value
-		if (element === null) {
-			return
-		}
+	function onScroll(event: Event) {
+		const element = event.currentTarget as HTMLElement // cast: the listener sits on the scroller
 		const header = element.querySelector<HTMLElement>(headerSelector)
 		const top = element.scrollTop
 		hidden.value = enabled.value && headerHiddenAfter({
