@@ -7,7 +7,7 @@ import { E2E_SETTINGS, putSettings } from './cull.ts'
 
 const ROOT = '/Photos'
 const LONG_LIST = 40
-const SHORT_LIST = 2
+const SHORT_LIST = 1
 // Sub-pixel rounding between boxes.
 const TOLERANCE_PX = 1
 const SCROLL_DOWN_PX = 600
@@ -113,6 +113,8 @@ for (const viewport of VIEWPORTS) {
 			const screen = await openList(page, SHORT_LIST)
 			await scrollTo(screen, SCROLL_DOWN_PX)
 			await settle(screen, false)
+			// The list fits the screen, so the scroll has no room to move.
+			expect(await screen.evaluate((element) => element.scrollTop)).toBe(0)
 			expect(await headerIn(screen)).toBe(true)
 		})
 	})
