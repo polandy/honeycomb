@@ -87,6 +87,33 @@ a folder offers **Delete 96 rejected…** for that folder. Both open the same di
 While your admin protects the originals, the card shows a lock line instead and no menu offers
 the delete. Immich photos are not part of it.
 
+## Remove RAWs across folders
+
+On *Folders*, under the chip **RAWs to decide** ([Cleaning up the library](cleaning-up-the-library.md#raws-to-decide)),
+the card offers **Remove RAWs…** for the shown level, and each folder's **RAWs…** for that folder.
+Only folders marked done take part, and only the RAWs of pairs that are neither rejected nor marked
+*Keep RAW*; a RAW without a JPEG is never taken, and rejected photos go only through *Delete
+rejected…*.
+
+1. **Which RAWs?** *<level> and subfolders* or *Whole library*, each with its count. **Include
+   folders shared by you** is off.
+2. **Choose the folders**: each with its RAWs, their size and its photos marked *Keep RAW*;
+   uncheck one to leave it out, or **Review…** it to move single photos between *RAW will be
+   removed* and *RAW stays (Keep RAW)*. A folder you may not delete in is shown and left out.
+3. The summary says how many RAWs and files go, how much space is freed once the trash bin is
+   emptied, and what is not touched. The whole library, or more than 1,000 RAWs, needs the word
+   `remove` typed first, in any case.
+4. The dialog closes and the server moves each RAW with its own sidecar, as *Delete rejected…*
+   does, in the job strip. The JPEG, its sidecar and its decisions stay. A JPEG without a sidecar
+   of its own first gets one from the RAW's, so no values are lost; a photo where that fails keeps
+   its RAW, and a message says how many.
+5. A photo marked *Keep RAW* never loses its RAW: the server checks *Keep RAW* again on each photo
+   right before it moves its RAW, so marking it during the run, here or on another device, still
+   keeps it. The result counts it among the photos that stayed in place. **Restore N** brings the
+   RAWs back with the decision of their JPEG.
+
+While your admin protects the originals, none of this shows.
+
 ## Files the trash bin would not keep
 
 A storage without a trash bin (for example some external storages), or a file larger than the

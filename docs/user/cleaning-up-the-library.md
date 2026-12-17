@@ -100,6 +100,18 @@ Marking a folder done decides its unflagged photos: the folder counts as complet
 progress and your statistics count them as decided. Nothing is written for them; they stay
 unflagged for every other program. *Reopen* makes them undecided again.
 
+## RAWs to decide
+
+A folder marked done may still hold the RAW files of the photos you keep. The chip **RAWs to
+decide N** in the *Filter* group lists the done folders with such RAWs: pairs of a RAW and a JPEG
+that are neither rejected nor marked *Keep RAW*. It shows only while there is one, and never while
+your admin protects the originals. Each row shows *RAW 334 · 8.2 GB* and **RAWs…**, which opens
+the photos of that folder in two groups, *RAW will be removed* and *RAW stays (Keep RAW)*. Tap a
+photo to move it to the other group; this saves *Keep RAW* at once. **Keep all RAWs** takes the
+folder off the list until you mark it done again; **Remove RAWs of N photos** moves those RAWs to
+the trash bin. For many folders at once use **Remove RAWs…** on the card
+([Deleting photos](deleting.md#remove-raws-across-folders)).
+
 ## New photos
 
 A done folder remembers how many photos it held when you marked it done. When photos arrive later

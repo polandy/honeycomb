@@ -56,6 +56,10 @@ The update after 0.14.0 adds the tables `honeycomb_copy_jobs` and `honeycomb_cop
 each user's *Copy…* jobs and their photos, so a copy goes on in the background job runner after
 the page is closed. Nothing else changes and no data moves.
 
+The update after 0.16.0 adds the column `raws_kept_at` to `honeycomb_folder_done`, which records
+that a user kept every RAW of a done folder (*Keep all RAWs*). It is empty for every folder marked
+done before; nothing else changes and no data moves.
+
 ## Installed before 0.2.0: install again
 
 0.2.0 replaces the migrations of 0.1.0 and of every Git checkout before 2026-11-23 with one

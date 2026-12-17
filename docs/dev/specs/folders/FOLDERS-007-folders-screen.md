@@ -44,6 +44,12 @@ roots worth culling and the library's progress, and opens a folder's cull and re
   screens have no header row. The sort, its direction and the header row apply to the flat filters
   *Suggested* and *New photos*; the size column and the title row totals show on every filter.
   Year and root headings as FOLDERS-002; *All* lists a level (FOLDERS-009).
+- **RAWs to decide.** A fourth chip *RAWs to decide N* counts the done, rateable folders with a RAW
+  to remove whose RAWs are not kept (FOLDERS-005.29); it is hidden at 0 and while the admin
+  protects the originals, and once it keeps no folder any more the list falls back to *All*. Under
+  it each row shows a badge *RAW n · size* and, where its files may be deleted, a *RAWs…* button
+  that opens the folder's review (DELETE-006.2); the card adds the line *N RAWs · size in n
+  folders* with *Remove RAWs…* (DELETE-006.1). *Hide done* is off and locked under it.
 - **A row's cover:** left of the name, the folder's `previews` (FOLDERS-005) as thumbnails, one
   square for one, a large and a small one side by side for two, a large one and two stacked for
   three, each the small preview tier loaded lazily; a done folder keeps a check mark over the
@@ -335,6 +341,23 @@ the statistics headline: M12 PR 7. Filters, sorts and texts: FOLDERS-002, FOLDER
 - **When** the user presses `/`
 - **Then** *Browse* opens with the search field focused
 
+### FOLDERS-007.34 – *RAWs to decide* keeps the done folders with RAWs to remove
+
+- **Given** a done folder with 2 RAWs to remove, a done folder whose RAWs are kept and a folder
+  that is not done
+- **When** *Folders* shows, the user chooses *RAWs to decide*, and later the last RAW goes
+- **Then** the chip reads *RAWs to decide 1* and lists the first folder only; when no folder is
+  left it is hidden and the list shows *All*; with `protect_originals` on, or without a folder to
+  decide, there is no chip
+
+### FOLDERS-007.35 – A row under *RAWs to decide* shows its RAWs and *RAWs…*
+
+- **Given** a done folder with 334 RAWs to remove of 8 GB
+- **When** it is listed under *RAWs to decide*
+- **Then** its row shows the badge `RAW 334 · 8 GB` and a *RAWs…* button labelled `RAWs of
+  <folder>…`, which opens its review; a row whose files may not be deleted has no button, and
+  under every other filter neither shows
+
 ## History
 
 | Date | Change |
@@ -357,3 +380,4 @@ the statistics headline: M12 PR 7. Filters, sorts and texts: FOLDERS-002, FOLDER
 | 2026-12-07 | The title row names the shown level and holds *Cull this folder* in place of the level card (.21 the sticky header stays, .25, #225) |
 | 2026-12-08 | Sort, direction and header row apply to the flat filters; size column and totals on every filter (#663) |
 | 2026-12-08 | Navigation *Folders*, *Browse*, *Folder*; *Browse* in the row menu; `/` (FOLDERS-007.32–.33, ADR 0092) |
+| 2026-12-17 | *RAWs to decide*, the RAW badge and *RAWs…* (FOLDERS-007.34, .35, ADR 0114) |

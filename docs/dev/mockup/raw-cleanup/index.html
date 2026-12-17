@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>honeycomb – RAW clean-up for done folders (concept + mockup)</title>
+<style>
+:root{--bg:#171717;--surface:#1e1e1e;--surface-2:#2a2a2a;--surface-3:#333;--text:#ececec;--muted:#a8a8a8;--line:#3a3a3a;
+--primary:#2f6fc9;--primary-text:#fff;--primary-soft:#172336;--done:#7ee2a8;--done-soft:#14301f;--warn:#f0b35a;--warn-soft:#3a2a12;--err:#ff8a80;--err-soft:#3a1714;
+--sans:system-ui,-apple-system,'Segoe UI',Roboto,'Noto Sans',sans-serif}
+[data-theme=light]{--bg:#f6f5f1;--surface:#fff;--surface-2:#efede7;--surface-3:#e4e1d8;--text:#1d1c19;--muted:#5f5b53;--line:#d6d2c7;
+--primary:#2f6fc9;--primary-text:#fff;--primary-soft:#e4eefb;--done:#1f7a3f;--done-soft:#e2f2e5;--warn:#8a5a00;--warn-soft:#fbefd9;--err:#b3261e;--err-soft:#fbe4e2}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 var(--sans)}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:var(--primary)}
+.top{position:sticky;top:0;z-index:20;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding:10px 16px;background:var(--surface);border-bottom:1px solid var(--line)}
+.top h1{font-size:15px;margin:0 12px 0 0}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{min-height:36px;padding:0 12px;border:0;background:none;border-right:1px solid var(--line)}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed=true]{background:var(--primary);color:var(--primary-text);font-weight:700}
+.lbl{color:var(--muted);font-size:12px;margin-right:4px}
+.wrap{padding:16px;max-width:1500px;margin:0 auto}
+.subbar{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin-bottom:12px}
+.rec{display:inline-block;margin-left:6px;padding:0 6px;border-radius:6px;background:var(--done-soft);color:var(--done);font-size:11px;font-weight:700}
+.explain{max-width:1100px;color:var(--muted);margin:0 0 12px}
+.stagebox{overflow:hidden}
+.frame{position:relative;border:1px solid var(--line);border-radius:14px;background:var(--bg);overflow:hidden;transform-origin:top left}
+.app{display:flex;flex-direction:column;height:100%}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 16px;background:var(--surface);border-bottom:1px solid var(--line);min-height:52px}
+.bar .name{font-weight:700}
+.grow{flex:1}
+.muted{color:var(--muted)}
+.small{font-size:12px}
+.num{font-variant-numeric:tabular-nums;font-weight:700}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:none;font-weight:600}
+.btn.primary{border:0;background:var(--primary);color:var(--primary-text);font-weight:700}
+.btn.primary[disabled]{opacity:.45;cursor:not-allowed}
+.btn.tert{border-color:transparent;color:var(--primary)}
+.btn.danger{border-color:var(--err);color:var(--err)}
+.chip{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:22px;background:none}
+.chip[aria-pressed=true]{background:var(--primary-soft);border-color:var(--primary);font-weight:700}
+.chip.new{border-style:dashed}
+.badge{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:11px;font-size:12px;font-weight:600;white-space:nowrap}
+.badge.done{background:var(--done-soft);color:var(--done)}
+.badge.raw{background:var(--warn-soft);color:var(--warn)}
+.badge.kept{background:var(--surface-3);color:var(--muted)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px;padding:12px 16px;align-content:start}
+.tile{position:relative;aspect-ratio:3/2;border-radius:6px;border:0;background:linear-gradient(135deg,var(--surface-3),var(--surface-2))}
+.tile .k{position:absolute;left:4px;bottom:4px;display:flex;gap:2px}
+.tile .k span{font-size:9px;font-weight:700;padding:0 3px;border-radius:3px;background:rgba(0,0,0,.55);color:#fff}
+.tile .k span.x{text-decoration:line-through;opacity:.6}
+.tile.dim{opacity:.35}
+.tile .mark{position:absolute;right:4px;top:4px;font-size:10px;font-weight:700;padding:0 4px;border-radius:4px;background:var(--done-soft);color:var(--done)}
+.scrim{position:absolute;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;z-index:5}
+.dlg{width:min(560px,calc(100% - 32px));max-height:calc(100% - 48px);overflow:auto;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 40px rgba(0,0,0,.4)}
+.dlg.wide{width:min(760px,calc(100% - 32px))}
+.phone .scrim{align-items:flex-end}
+.phone .dlg{width:100%;max-height:92%;border-radius:16px 16px 0 0}
+.dlg h2{font-size:18px;margin:0}
+.dh{padding:16px 20px 4px}
+.db{padding:4px 20px 12px}
+.df{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;padding:12px 20px 16px;border-top:1px solid var(--line);position:sticky;bottom:0;background:var(--surface)}
+.phone .df{flex-direction:column-reverse}
+.phone .df .btn{width:100%}
+.statgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:8px 0}
+.phone .statgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.stat{border:1px solid var(--line);border-radius:8px;padding:6px 8px}
+.stat b{display:block;font-size:16px}
+.stat span{font-size:11px;color:var(--muted)}
+.rawbox{margin:12px 0 4px;padding:12px;border:1px solid var(--warn);border-radius:12px;background:var(--warn-soft)}
+.rawbox h3{margin:0 0 2px;font-size:15px}
+.opt{display:flex;gap:10px;align-items:flex-start;min-height:44px;padding:10px;margin-top:6px;border:1px solid var(--line);border-radius:10px;background:var(--surface);cursor:pointer}
+.opt input{width:20px;height:20px;margin:2px 0 0;flex:none}
+.opt[data-on=true]{border-color:var(--primary);box-shadow:0 0 0 1px var(--primary)}
+.opt b{display:block}
+.hint{font-size:12px;color:var(--muted);margin-top:6px}
+.rows{padding:8px 16px;display:flex;flex-direction:column;gap:6px;overflow:auto}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+.row .thumbs{display:flex;gap:3px}
+.row .thumbs i{display:block;width:44px;height:30px;border-radius:4px;background:linear-gradient(135deg,var(--surface-3),var(--surface-2))}
+.phone .row .thumbs{display:none}
+.row .meta{flex:1;min-width:160px}
+.row .meta b{display:block}
+.card{margin:12px 16px 0;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--surface);display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}
+.card.raw{border-color:var(--warn);background:var(--warn-soft)}
+.toast{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);z-index:6;display:flex;align-items:center;gap:12px;padding:6px 8px 6px 14px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2);box-shadow:0 6px 20px rgba(0,0,0,.35);max-width:calc(100% - 24px)}
+.strip{position:absolute;right:16px;bottom:16px;z-index:4;width:340px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface);box-shadow:0 6px 24px rgba(0,0,0,.35)}
+.phone .strip{left:0;right:0;bottom:56px;width:auto;border-radius:0;border-left:0;border-right:0}
+.strip.withtoast{bottom:76px}
+.phone .strip.withtoast{bottom:120px}
+.pbar{height:6px;border-radius:3px;background:var(--surface-3);overflow:hidden;margin:6px 0}
+.pbar i{display:block;height:100%;background:var(--primary)}
+.pbar.ok i{background:var(--done)}
+.grpt{display:flex;align-items:center;gap:8px;margin:12px 0 4px;font-weight:700}
+.typed{width:100%;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.tbl{width:100%;border-collapse:collapse;font-size:13px}
+.tbl td,.tbl th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.tbl td.r,.tbl th.r{text-align:right}
+.chk{width:22px;height:22px}
+.lock{display:flex;gap:8px;align-items:center;padding:10px 12px;border:1px dashed var(--line);border-radius:10px;color:var(--muted)}
+.doc{max-width:1100px}
+.doc h2{font-size:20px;margin:24px 0 8px}
+.doc h3{font-size:16px;margin:18px 0 6px}
+.doc p,.doc li{color:var(--text)}
+.doc code{background:var(--surface-2);padding:0 4px;border-radius:4px;font-size:12.5px}
+.doc .box{border:1px solid var(--line);border-radius:12px;padding:12px 16px;background:var(--surface);margin:10px 0}
+.doc table{border-collapse:collapse;width:100%;font-size:13px}
+.doc td,.doc th{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+.vgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px}
+.task{white-space:pre-wrap;font:12.5px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px}
+.focusring:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+.ctrls{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}
+</style>
+</head>
+<body>
+<div class="top">
+  <h1>honeycomb · RAW clean-up for done folders</h1>
+  <span class="ctrls"><span class="lbl">View</span><span class="seg" id="tabs"></span></span>
+  <span class="ctrls"><span class="lbl">Device</span><span class="seg" id="devs"></span></span>
+  <span class="ctrls"><span class="lbl">Theme</span><span class="seg" id="themes"></span></span>
+</div>
+<div class="wrap" id="main"></div>
+<template id="concept">
+<h2>Concept: catch up on RAWs of done folders, and decide them when the cull finishes</h2>
+<p class="muted">Design study, 2026-12-16. Mockup only; no code changed. Placeholder folders and photos.</p>
+
+<div class="box"><b>The owner's problem.</b> Folders were marked done, but nobody asked whether the RAWs of the photos that stay should go too. They need (1) a catch-up for done folders that still hold such RAWs, and (2) a step in the regular flow, in the cull's finish dialog.</div>
+
+<h3>What the code does today (what this builds on)</h3>
+<table>
+<tr><th>Piece</th><th>Today</th><th>Source</th></tr>
+<tr><td>Remove RAWs</td><td>Grid ⋯ menu, acts on the current view: every <b>pair</b> neither <i>Keep RAW</i> nor rejected. RAW + its own sidecars go to the trash bin, RAW first; the JPEG, its sidecar, a shared sidecar and the decisions stay; JPEG sidecar seeded from the RAW sidecar first. The server re-checks with <code>expect: rawRemovable</code>. Hidden with protect_originals.</td><td>DELETE-003 (.1–.15), ADR 0040, <code>src/trash/delete-flow.ts</code>, <code>GridMoreMenu.vue</code></td></tr>
+<tr><td>Cull finished card</td><td>Opens when the last photo is decided or a review delete ends. Shows the session numbers; offers <i>Mark folder done</i> only for one folder without subfolders, rateable, all decided. A RAW removal does not open it.</td><td><code>src/cull/cull-finished.ts</code>, <code>src/components/CullFinished.vue</code>, STATS-001, FOLDERS-008.8</td></tr>
+<tr><td>Done status</td><td>One row per folder: by, at, photos. Marking again replaces it; reopen deletes it. No dialog in the list, the grid band and the loupe end card; toast with Undo.</td><td>FOLDERS-006, FOLDERS-008, ADR 0049, ADR 0060</td></tr>
+<tr><td>Folder list</td><td>Each row already has <code>rawBytes</code> (all RAW files), <code>picked</code>, <code>rejected</code>, <code>undecided</code>, <code>done</code>. Filter chips All, Suggested, New photos.</td><td>FOLDERS-005.2, FOLDERS-007.10, <code>src/logic/folder-row.ts</code></td></tr>
+<tr><td>Delete across folders</td><td>Library: scope → review → summary (typed word over 1,000) → background job → Restore.</td><td>DELETE-005, ADR 0090, ADR 0091, ADR 0093</td></tr>
+<tr><td>Safety</td><td><code>protect_originals</code> refuses trash on the server (403 protected) and hides the actions; files the trash bin would not keep stop at the explicit warning.</td><td>ADR 0079, ADR 0030, ADR 0036</td></tr>
+</table>
+
+<h3>What "delete the RAWs" means here</h3>
+<ul>
+<li><b>RAWs of picked and unflagged pairs not marked Keep RAW</b>: that is the existing <i>Remove RAWs</i>. This is the decision both parts ask for.</li>
+<li><b>RAWs of rejected photos</b>: never on their own. A rejected photo goes whole, JPEG and RAW, through <i>Delete rejected</i>; removing only its RAW would leave a rejected JPEG nobody wants. The RAW step names rejected photos still present and links to <i>Delete rejected…</i>, but does not act on them.</li>
+<li><b>RAW-only pictures</b> (no JPEG partner) are never taken: their RAW is the photo.</li>
+<li><b>Default: no preset.</b> The owner must choose; a preset "remove" for irreplaceable originals is too risky (even with the trash bin), a preset "keep" brings back the forgetting. "Decide later" is one of the choices and keeps the folder in the catch-up list.</li>
+<li>Everything goes through the existing trash path, as one background job with Restore. Nothing is deleted for good without the ADR 0036 warning.</li>
+</ul>
+
+<h3>Part 2: the RAW step in the Cull finished card (variant A, recommended)</h3>
+<ul>
+<li><b>When:</b> the card offers <i>Mark folder done</i> (FOLDERS-008.8 rules) <b>and</b> the folder has at least one removable RAW (pair, not Keep RAW, not rejected, rateable) <b>and</b> protect_originals is off. Otherwise the card is exactly as today; with protect_originals and removable RAWs one lock line says RAW removal is off.</li>
+<li><b>What:</b> a "RAW files" section: count, size, what stays (Keep RAW, RAW only). Three radio choices, none preset: <i>Remove RAWs</i> · <i>Keep all RAWs</i> · <i>Decide later</i>. <i>Review photos…</i> opens the DELETE-003 summary (thumbnails, tap to toggle Keep RAW) and comes back to the card.</li>
+<li><b>Primary button</b> stays disabled until a choice is made and then says what it does: <i>Remove RAWs and mark done</i> / <i>Keep RAWs and mark done</i> / <i>Mark done, decide later</i>. <i>Close</i> marks nothing (as today).</li>
+<li><b>Remove:</b> marks done (toast with Undo as today) and appends a <i>Remove RAWs</i> run to the job queue (ADR 0093). Undoing the done mark does not stop the run; the strip has Stop and, at the end, Restore.</li>
+<li><b>Keep:</b> marks done and stores <code>rawsKept</code> on the done row, so the folder leaves the catch-up list until it is marked done again.</li>
+<li><b>Later:</b> marks done as today; the folder shows under <i>RAWs to decide</i>.</li>
+</ul>
+
+<h3>Part 1: catch-up in Library (variant A, recommended)</h3>
+<ul>
+<li>A filter chip <b>RAWs to decide N</b>, shown only when N &gt; 0: done folders with removable RAWs and no <code>rawsKept</code>, rateable, own (not shared) folders.</li>
+<li>Each such row: badge <i>RAW 334 · 8.2 GB</i> and a quiet <i>RAWs…</i> button opening the per-folder summary (DELETE-003 summary on that folder: numbers, skipped reasons, two thumbnail groups, tap to toggle Keep RAW) with <i>Keep all RAWs</i>, <i>Cancel</i>, <i>Remove RAWs of N photos</i>.</li>
+<li>The progress card, while the chip is chosen, offers the bulk <b>Remove RAWs…</b>: scope (folder / level / whole library; "Only folders marked done" fixed on) → folder table with checkboxes, counts, sizes, Keep RAW, <i>Review…</i> per folder → typed word <i>remove</i> above 1,000 RAWs or the whole library → background job → Restore.</li>
+<li>Counts come from the folder list (server), so thousands of folders cost nothing on the client.</li>
+</ul>
+
+<h3>Data and API needed</h3>
+<ul>
+<li><b>Folder list</b> (FOLDERS-005): two new fields per row, <code>rawRemovable</code> (pairs neither Keep RAW nor rejected) and <code>rawRemovableBytes</code>, computed where <code>picked</code>/<code>rejected</code> are computed. <code>rawBytes</code> stays.</li>
+<li><b>Done row</b> (FOLDERS-006): a nullable <code>raws_kept_at</code>; <code>PUT …/done</code> takes <code>{"photos": n, "rawsKept": true}</code>, the batch the same per folder; a separate <code>PUT …/done/raws-kept</code> for <i>Keep all RAWs</i> on a folder already done. New migration (append-only, rule 11) and a frozen schema fixture.</li>
+<li><b>Rejects-style listing for RAWs</b>: <code>GET /api/v1/library/raws?scope=…</code> returning removable RAW pictures by folder (file ids, ETags, sizes), the twin of ADR 0090's rejects listing, so the bulk run does not list every folder in the browser.</li>
+<li><b>Job</b>: a <i>raw</i> kind in the ADR 0093 queue (same strip, same resume), <code>expect: rawRemovable</code>; Restore through ADR 0091's endpoint.</li>
+</ul>
+
+<h3>Concept, spec and ADR changes</h3>
+<table>
+<tr><th>Doc</th><th>Change</th></tr>
+<tr><td>New ADR</td><td>"RAW decision per done folder": <code>raws_kept_at</code> on the done row, cleared by reopen and replaced by a new mark; why not a bulk Keep RAW per picture (thousands of sidecar writes, mixes a folder statement with a picture marker).</td></tr>
+<tr><td>New ADR (or amend 0090)</td><td>The removable-RAWs listing endpoint across folders.</td></tr>
+<tr><td>ADR 0093, ADR 0091</td><td>Amend: the queue carries RAW runs; Restore covers them.</td></tr>
+<tr><td>DELETE-003</td><td>Criteria for the summary opened from Library and from the card (.5 "nothing sent without the summary open": the card's RAW section counts as the summary).</td></tr>
+<tr><td>New DELETE-006</td><td>Remove RAWs across folders (scope, table, typed word, run, end).</td></tr>
+<tr><td>FOLDERS-005, -006, -007, -008</td><td>New list fields; <code>rawsKept</code>; the chip, badge and row action; the RAW step on Cull finished (FOLDERS-008.8 grows).</td></tr>
+<tr><td>STATS-001</td><td>The card's RAW section; the run counts into <i>space freed</i> (STATS-001.61 already counts RAW removal).</td></tr>
+<tr><td>Glossary</td><td><i>RAWs to decide</i>, <i>Keep all RAWs</i>, <i>removable RAW</i>.</td></tr>
+<tr><td><code>docs/dev/ux/feedback-concept.md</code></td><td>The RAW run as a trash job (no new level).</td></tr>
+<tr><td>User docs</td><td><code>docs/user/deleting.md</code>, <code>docs/user/cleaning-up-the-library.md</code>, <code>docs/user/culling.md</code>.</td></tr>
+</table>
+<p class="muted">The repo has no <code>docs/dev/design-concept.md</code>; the binding design references used here are the approved mockups under <code>docs/dev/mockup/</code> (folders/grid-done, delete-rejected, background-delete) and <code>docs/dev/ux/feedback-concept.md</code>.</p>
+</template><template id="decisions">
+<h2>Decisions (self)</h2>
+<ol>
+<li>What "delete the RAWs" means → RAWs of picked and unflagged pairs not marked Keep RAW (existing Remove RAWs); rejected photos go whole through Delete rejected (a lone rejected JPEG has no use; alternatives: RAW of rejected only, both as two checkboxes).</li>
+<li>Default in the finish dialog → no preset, explicit choice required (originals are irreplaceable, "keep" preset brings back the forgetting; alternatives: preset Remove, preset Keep).</li>
+<li>Finish-dialog form → variant A, a RAW section with three radios inside Cull finished (one dialog, one extra tap; alternatives: B second dialog, C default-on checkbox).</li>
+<li>"Decide later" → a real choice that marks done and leaves the folder in RAWs to decide (owner asked for a catch-up list; alternatives: Close only, no done).</li>
+<li>Where "Keep all RAWs" is stored → <code>raws_kept_at</code> on the done row, cleared by reopen, replaced by a new mark (one row, no sidecar writes; alternatives: bulk Keep RAW per picture, a new table).</li>
+<li>Catch-up place → variant A, filter chip RAWs to decide + row action + bulk in the progress card (same pattern as Delete rejected; alternatives: B own Free space screen, C banner only).</li>
+<li>Which folders are listed → done, rateable, own, with at least one removable RAW and no rawsKept (owner: "nur dort wo es auch raw dateien drin gibt"; alternatives: any done folder with rawBytes &gt; 0, which would list Keep-RAW-only folders forever).</li>
+<li>Other done paths (list row, grid band, loupe end) → unchanged, no dialog; their folders land in the catch-up list (keeps FOLDERS-008's no-dialog rule; alternatives: a RAW prompt on every mark).</li>
+<li>Bulk confirmation → typed word <i>remove</i> above 1,000 RAWs or the whole library (parity with Delete rejected; alternatives: none, always).</li>
+<li>Undo → Restore at the end of the job, the trash bin later; no Ctrl+Z (DELETE-003 rule; alternatives: keep the RAW in a honeycomb holding folder).</li>
+<li>Bulk data source → a server listing of removable RAWs across folders, twin of ADR 0090 (avoids listing thousands of folders in the browser; alternatives: list each folder client-side).</li>
+<li>protect_originals → hide chip, badge action, bulk and the card's choices; one lock line in the card (the server refuses anyway; alternatives: hide silently).</li>
+<li>Read-only and shared folders → excluded, like Delete rejected's default (the trash would fail or touch someone else's files; alternatives: a switch).</li>
+</ol>
+
+<h2>Draft task 1: catch-up for done folders with RAWs</h2>
+<div class="task">Title: feat(library): RAWs to decide — catch up on removing RAWs in done folders
+
+Scope
+- Server: folder list rows gain rawRemovable and rawRemovableBytes (pairs neither Keep RAW nor
+  rejected, rateable). Done row gains nullable raws_kept_at (new migration + frozen schema
+  fixture, SchemaUpgradeTest); PUT …/done and PUT /library/done accept "rawsKept"; new
+  PUT …/folders/{fileId}/done/raws-kept for a folder already done. Reopen and a new mark clear it.
+- Server: GET /api/v1/library/raws (scope like /library/rejects, ADR 0090 shape and cursor):
+  removable RAW pictures per folder with file ids, ETags and sizes; 403 protected with
+  protect_originals.
+- Client: Library chip "RAWs to decide N" (hidden at 0), RAW badge and "RAWs…" on rows,
+  per-folder summary = DELETE-003 summary on that folder with "Keep all RAWs"; bulk
+  "Remove RAWs…" (scope → folder table → typed "remove" above 1,000 / whole library) →
+  ADR 0093 job kind raw with expect: rawRemovable → end with Restore (ADR 0091).
+- Hidden with protect_originals; shared and read-only folders excluded.
+- ADRs first: RAW decision per done folder; removable-RAWs listing (or amend 0090);
+  amend 0091, 0093. Mockup: this study, variant A.
+
+Specs: FOLDERS-005 (new fields), FOLDERS-006 (rawsKept), FOLDERS-007 (chip, badge),
+DELETE-003 (summary from Library), new DELETE-006 (Remove RAWs across folders), glossary,
+feedback-concept, docs/user/deleting.md + cleaning-up-the-library.md.
+
+Tests: PHPUnit for fields, migration, endpoint (scope, protected, failure paths: a pair
+marked Keep RAW by another user is kept and reported); Vitest for the pure selection and
+texts (95/90 gate); real-render e2e against the Nextcloud container: seed a done folder
+with 3 pairs (1 Keep RAW), 1 RAW-only and a JPEG-only done folder → chip shows 1, open
+RAWs…, toggle one Keep RAW, run, assert 1 RAW in the trash bin, JPEGs and the Keep RAW
+pair untouched, chip gone; Restore brings the RAW back and the chip back; with
+protect_originals the chip is absent. Screenshots 390 / 820 / 1440, dark and light.
+
+Model: Opus — a migration, a new endpoint and a bulk delete path on originals are
+safety-critical and cross PHP, TypeScript and the job queue.</div>
+
+<h2>Draft task 2: the RAW step in Cull finished</h2>
+<div class="task">Title: feat(cull): decide the RAWs before a folder counts as done
+
+Depends on task 1 (rawsKept on the done row, job kind raw).
+
+Scope
+- CullFinished.vue: when Mark folder done is offered (FOLDERS-008.8) and the open folder
+  has removable RAWs and protect_originals is off, show the RAW section: count, size, what
+  stays (Keep RAW, RAW only), rejected still present with a link to Delete rejected…,
+  three radios without preset (Remove RAWs / Keep all RAWs / Decide later), "Review
+  photos…" opening the DELETE-003 summary and returning to the card. Primary disabled
+  until chosen; label follows the choice. With protect_originals: one lock line.
+- Remove → mark done (toast + Undo as today) and append the Remove RAWs run to the job
+  queue; Keep → mark done with rawsKept; Later → mark done as today.
+- No RAW section for JPEG-only, all-Keep-RAW or RAW-only folders; card unchanged then.
+- Counts from the open cull (pure TS module: removable pairs of the folder set), not a
+  new request.
+
+Specs: FOLDERS-008 (.8 grows; new criteria for the three choices, disabled state, protect
+line), STATS-001 (card), DELETE-003.5 (the card's section counts as the summary),
+docs/user/culling.md.
+
+Tests: Vitest for the pure selection, the button label and the disabled state
+(degenerate: 0 removable, only Keep RAW, only RAW-only, protect on); component test
+that no choice sends nothing. Real-render e2e: cull a folder of 2 pairs + 1 JPEG to the
+end → card shows the RAW section, primary disabled; choose Remove → folder done, 2 RAWs
+in the trash bin, JPEGs and decisions stay; second run choose Keep → folder done and not
+under RAWs to decide; JPEG-only folder → card without the section. Screenshots 390 / 820 /
+1440, dark and light.
+
+Model: Sonnet — UI on pieces task 1 builds and the existing Remove RAWs path; the
+safety-critical server side is already in place and re-checks every request.</div>
+</template>
+<script>
+const S={tab:'finish',dev:'desk',theme:'dark',fv:'A',fcase:'pairs',fchoice:null,fstage:'card',cv:'A',cfilter:'raw',cstage:'list',reviewKeep:new Set([2,5,9]),showAll:false,bulkSel:new Set(['a','b','c','d','e']),typed:'',bulkStep:'scope',scope:'level',job:'running',edge:'nopartner'};
+const DEV={phone:{w:390,h:844,l:'Phone 390'},ipad:{w:820,h:1180,l:'iPad portrait 820'},desk:{w:1440,h:900,l:'Desktop 1440'}};
+const TABS=[['concept','Concept'],['finish','Part 2 · Finish dialog'],['catch','Part 1 · Catch-up'],['run','Background run'],['edge','Edge cases'],['dec','Decisions & tasks']];
+const fmt=n=>n.toLocaleString('en-US');
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function seg(id,items,cur,key){document.getElementById(id).innerHTML=items.map(([v,l])=>'<button aria-pressed="'+(cur===v)+'" data-set="'+key+'" data-val="'+v+'">'+l+'</button>').join('')}
+function chooser(label,items,cur,key){return '<span class="ctrls"><span class="lbl">'+label+'</span><span class="seg">'+items.map(([v,l,r])=>'<button aria-pressed="'+(cur===v)+'" data-set="'+key+'" data-val="'+v+'">'+l+(r?'<span class="rec">rec.</span>':'')+'</button>').join('')+'</span></span>'}
+function tiles(n,opt={}){let h='';for(let i=0;i<n;i++){const keep=opt.keep&&opt.keep.has(i);const rawOnly=opt.rawOnly&&i>=n-opt.rawOnly;h+='<button class="tile'+(opt.dimFn&&opt.dimFn(i)?' dim':'')+'" '+(opt.toggle?'data-toggle="'+i+'" aria-pressed="'+keep+'" aria-label="Photo '+(i+1)+(keep?', Keep RAW':'')+'"':'tabindex="-1" aria-hidden="true"')+'><span class="k">'+(rawOnly?'<span>RAW</span><span class="x">JPG</span>':opt.jpegOnly?'<span class="x">RAW</span><span>JPG</span>':'<span>RAW</span><span>JPG</span>')+'</span>'+(keep?'<span class="mark">Keep RAW</span>':'')+'</button>'}return '<div class="tiles">'+h+'</div>'}
+function frame(inner){const d=DEV[S.dev];return '<div class="stagebox" id="sb"><div class="frame '+S.dev+'" id="fr" style="width:'+d.w+'px;height:'+d.h+'px">'+inner+'</div></div>'}
+function gridBar(title){const p=S.dev==='phone';return '<div class="bar"><button class="btn" aria-label="Back to Library">‹'+(p?'':' Library')+'</button><span class="name">'+title+'</span><span class="badge done">Done · 2026-12-16</span><span class="grow"></span>'+(p?'':'<span class="muted small">412 photos · 96 picked · 238 unflagged · 78 rejected</span>')+'<button class="btn" aria-label="More">⋯</button></div>'}
+
+/* ---------------- Part 2: finish dialog ---------------- */
+const FC={pairs:{pairs:380,keep:12,rawOnly:4,removable:334,gb:'8.2 GB',files:341},jpeg:{pairs:0,keep:0,rawOnly:0,removable:0},kept:{pairs:24,keep:24,rawOnly:3,removable:0},prot:{pairs:380,keep:12,rawOnly:4,removable:334,gb:'8.2 GB'}};
+function finishCard(){const c=FC[S.fcase];const v=S.fv;const ch=S.fchoice;
+ let raw='';const showRaw=c.removable>0&&S.fcase!=='prot';
+ if(S.fcase==='prot'&&c.removable>0)raw='<div class="lock">🔒 RAW removal is turned off on this server. The RAWs stay.</div>';
+ else if(!showRaw&&c.pairs>0)raw='<p class="muted small">RAWs: every pair is marked Keep RAW'+(c.rawOnly?' · '+c.rawOnly+' RAW only photos stay (no JPEG)':'')+'. Nothing to decide.</p>';
+ if(showRaw&&v==='A'){const o=(val,t,d)=>'<label class="opt" data-on="'+(ch===val)+'"><input type="radio" name="rawc" value="'+val+'" '+(ch===val?'checked':'')+' data-fchoice="'+val+'"><span><b>'+t+'</b><span class="muted small">'+d+'</span></span></label>';
+  raw='<div class="rawbox" role="group" aria-labelledby="rawh"><h3 id="rawh">RAW files: '+fmt(c.removable)+' photos still have their RAW · '+c.gb+'</h3><div class="muted small">Decide before the folder counts as done. '+c.keep+' marked Keep RAW and '+c.rawOnly+' RAW only photos stay in any case.</div>'
+  +o('remove','Remove RAWs','The RAWs of '+fmt(c.removable)+' photos go to the Nextcloud trash bin. JPEGs and every decision stay. Frees '+c.gb+'.')
+  +o('keep','Keep all RAWs','Nothing changes. The folder leaves RAWs to decide.')
+  +o('later','Decide later','The folder is marked done and stays in RAWs to decide in Library.')
+  +'<div class="hint"><button class="btn tert" data-act="openReview">Review photos…</button> to mark single photos Keep RAW first.</div></div>'}
+ if(showRaw&&v==='C'){raw='<label class="opt" data-on="'+(ch!=='keep')+'" style="margin-top:12px"><input type="checkbox" data-fchk '+(ch!=='keep'?'checked':'')+'><span><b>Also remove the RAWs of '+fmt(c.removable)+' photos · '+c.gb+'</b><span class="muted small">To the Nextcloud trash bin; '+c.keep+' Keep RAW and '+c.rawOnly+' RAW only stay.</span></span></label>'}
+ if(showRaw&&v==='B'){raw='<p class="muted small">'+fmt(c.removable)+' photos still have their RAW · '+c.gb+'. You decide on the next step.</p>'}
+ let primary='Mark folder done',dis=false;
+ if(showRaw&&v==='A'){primary=ch==='remove'?'Remove RAWs and mark done':ch==='keep'?'Keep RAWs and mark done':ch==='later'?'Mark done, decide later':'Mark folder done';dis=!ch}
+ if(showRaw&&v==='C'&&ch!=='keep')primary='Mark done and remove RAWs';
+ if(showRaw&&v==='B')primary='Mark folder done…';
+ return '<div class="scrim"><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="cfh"><div class="dh"><h2 id="cfh">Cull finished</h2></div><div class="db"><div style="font-size:20px;font-weight:700">412 photos decided</div><div class="muted">96 picked · 238 unflagged · 78 rejected</div><div class="statgrid"><div class="stat"><b>78</b><span>Moved to the trash bin</span></div><div class="stat"><b>0</b><span>Deleted for good</span></div><div class="stat"><b>0</b><span>Sidecars created</span></div><div class="stat"><b>334</b><span>Sidecars updated</span></div></div><div class="muted small">1.9 GB freed · Active time 42 min · 9.8 photos a minute</div>'+raw+(dis?'<div class="hint" id="needc">Choose what happens to the RAWs to mark the folder done.</div>':'')+'</div><div class="df"><button class="btn tert">Statistics</button><button class="btn" data-act="fclose">Close</button><button class="btn primary" data-act="fdone" '+(dis?'disabled aria-describedby="needc"':'')+'>'+primary+'</button></div></div></div>'}
+function stepB(){const c=FC.pairs;return '<div class="scrim"><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="bh"><div class="dh"><h2 id="bh">RAWs of this folder</h2></div><div class="db"><p>'+fmt(c.removable)+' photos still have their RAW · '+c.gb+'. '+c.keep+' Keep RAW and '+c.rawOnly+' RAW only stay.</p><p class="muted small">The folder is already marked done. Remove RAWs moves the RAWs to the Nextcloud trash bin; JPEGs and decisions stay.</p></div><div class="df"><button class="btn" data-act="blater">Later</button><button class="btn" data-act="bkeep">Keep RAWs</button><button class="btn primary" data-act="bremove">Remove RAWs</button></div></div></div>'}
+function strip(state,withToast){const p={running:['Removing RAWs · 112 of 334','2026-05 Coast trip · about 1 min left',34,''],done:['Removed the RAWs of 334 photos · 8.2 GB','Moved to the Nextcloud trash bin',100,'ok'],partial:['Removed 330 of 334 · 4 failed','2 GB … see the files',99,''],paused:['RAW removal paused: 222 photos not moved yet','Reload interrupted the run',34,'']}[state];
+ const acts={running:'<button class="btn">Stop</button><button class="btn">Hide</button>',done:'<button class="btn">Restore 334</button><button class="btn primary">Close</button>',partial:'<button class="btn">Restore 330</button><button class="btn">Try again</button><button class="btn primary">Close</button>',paused:'<button class="btn">Cancel</button><button class="btn primary">Resume</button>'}[state];
+ return '<div class="strip'+(withToast?' withtoast':'')+'" role="status"><div style="display:flex;gap:8px;align-items:center"><b class="grow">'+p[0]+'</b></div><div class="pbar '+p[3]+'"><i style="width:'+p[2]+'%"></i></div><div class="muted small">'+p[1]+'</div><div style="display:flex;gap:6px;justify-content:flex-end;margin-top:6px;flex-wrap:wrap">'+acts+'</div></div>'}
+function viewFinish(){const v=S.fv;let over='';
+ if(S.fstage==='card')over=finishCard();
+ else if(S.fstage==='stepB')over=stepB();
+ else if(S.fstage==='review')over=reviewDlg('2026-05 Coast trip','finish');
+ let after='';
+ if(S.fstage==='afterRemove')after='<div class="toast" role="status">Marked 2026-05 Coast trip done <button class="btn tert">Undo</button></div>'+strip('running',true);
+ if(S.fstage==='afterKeep')after='<div class="toast" role="status">Marked 2026-05 Coast trip done · RAWs kept <button class="btn tert">Undo</button></div>';
+ if(S.fstage==='afterLater')after='<div class="toast" role="status">Marked 2026-05 Coast trip done · RAWs to decide in Library <button class="btn tert">Undo</button></div>';
+ if(S.fstage==='afterPlain')after='<div class="toast" role="status">Marked 2026-05 Coast trip done <button class="btn tert">Undo</button></div>';
+ const c=FC[S.fcase];
+ const app='<div class="app">'+gridBar('2026-05 Coast trip')+tiles(S.dev==='phone'?18:S.dev==='ipad'?40:60,{jpegOnly:S.fcase==='jpeg'})+'</div>'+over+after;
+ return '<div class="subbar">'+chooser('Variant',[['A','A · choice in the card',1],['B','B · second step'],['C','C · checkbox, on by default']],v,'fv')+chooser('Folder',[['pairs','Pairs with RAWs'],['jpeg','JPEG only'],['kept','All Keep RAW'],['prot','protect_originals on']],S.fcase,'fcase')+'<button class="btn" data-act="freset">Reset</button></div>'
+ +'<p class="explain">'+({A:'<b>A (recommended)</b>: the <i>Cull finished</i> card gets a RAW section with three explicit choices and no preset. <i>Mark folder done</i> stays disabled until one is chosen and its label says what will happen. One tap more than today, and the decision can no longer be forgotten. Pick a choice, then the primary button.',B:'<b>B</b>: the card stays as it is; <i>Mark folder done…</i> opens a second dialog for the RAWs. Same information, but a second modal right after a long cull, and easy to wave away.',C:'<b>C</b>: one checkbox under the stats, checked by default. Fastest, but a preset destructive choice of irreplaceable originals; rejected for that reason.'})[v]+'</p>'
+ +frame(app)}
+
+/* ---------------- Part 1: catch-up ---------------- */
+const FOLD=[{id:'a',n:'2026-05 Coast trip',ph:412,raw:334,gb:8.2,keep:12,ro:4,done:'2026-12-16'},{id:'b',n:'2026-04 Spring garden',ph:188,raw:160,gb:3.9,keep:0,ro:0,done:'2026-12-10'},{id:'c',n:'2026-03 Snow weekend',ph:1260,raw:1104,gb:27.1,keep:40,ro:8,done:'2026-12-02'},{id:'d',n:'2026-02 Birthday',ph:96,raw:61,gb:1.5,keep:3,ro:0,done:'2026-11-29'},{id:'e',n:'2026-01 City walk',ph:2400,raw:2210,gb:54.3,keep:0,ro:12,done:'2026-11-20'}];
+const OTHER=[{n:'2025-12 Market',ph:140,done:'2026-11-18',note:'JPEG only'},{n:'2025-11 Harbour',ph:301,done:'2026-11-15',note:'RAWs kept · 2026-11-15'},{n:'2026-06 Lake',ph:520,done:null,note:'Not done · 211 undecided'}];
+function libRow(f){const p=S.dev==='phone';return '<div class="row"><span class="thumbs"><i></i><i></i><i></i></span><span class="meta"><b>'+f.n+'</b><span class="muted small">'+fmt(f.ph)+' photos · <span class="badge done">Done · '+f.done+'</span></span></span><span class="badge raw" title="RAWs of pairs neither Keep RAW nor rejected">RAW '+fmt(f.raw)+' · '+f.gb.toFixed(1)+' GB</span><button class="btn" data-act="openRow" data-id="'+f.id+'">RAWs…</button><button class="btn" aria-label="More for '+f.n+'">⋯</button></div>'}
+function viewCatch(){const v=S.cv;const p=S.dev==='phone';const tot=FOLD.reduce((s,f)=>s+f.gb,0);const totRaw=FOLD.reduce((s,f)=>s+f.raw,0);let body='';
+ if(v==='A'){const chips='<div style="display:flex;gap:8px;flex-wrap:wrap;padding:10px 16px 0"><button class="chip" aria-pressed="'+(S.cfilter==='all')+'" data-set="cfilter" data-val="all">All 64</button><button class="chip" aria-pressed="false">Suggested 9</button><button class="chip" aria-pressed="false">New photos 2</button><button class="chip" aria-pressed="'+(S.cfilter==='raw')+'" data-set="cfilter" data-val="raw">RAWs to decide 5</button></div>';
+  const card='<div class="card raw"><span class="grow"><b>'+FOLD.length+' done folders still hold RAWs · '+fmt(totRaw)+' photos · '+tot.toFixed(1)+' GB</b><br><span class="muted small">RAWs of picked and unflagged pairs, not marked Keep RAW. Rejected photos are under Delete rejected.</span></span><button class="btn primary" data-act="openBulk">Remove RAWs…</button></div>';
+  const rows=S.cfilter==='raw'?FOLD.map(libRow).join(''):FOLD.slice(0,2).map(libRow).join('')+OTHER.map(o=>'<div class="row"><span class="thumbs"><i></i><i></i><i></i></span><span class="meta"><b>'+o.n+'</b><span class="muted small">'+fmt(o.ph)+' photos · '+(o.done?'<span class="badge done">Done · '+o.done+'</span> ':'')+o.note+'</span></span><button class="btn">'+(o.done?'Open':'Cull')+'</button><button class="btn" aria-label="More">⋯</button></div>').join('');
+  body='<div class="bar"><span class="name">Library</span><span class="grow"></span><button class="btn" aria-label="Search">⌕'+(p?'':' Search')+'</button></div>'+card+chips+'<div class="rows">'+rows+'</div>'}
+ if(v==='B'){body='<div class="bar"><span class="name">Free space</span><span class="muted small">new screen in the navigation</span><span class="grow"></span></div><div class="card"><span class="grow"><b>RAWs in done folders · '+tot.toFixed(1)+' GB</b><br><span class="muted small">Sorted by size</span></span><button class="btn primary" data-act="openBulk">Remove RAWs…</button></div><div class="rows">'+[...FOLD].sort((a,b)=>b.gb-a.gb).map(libRow).join('')+'</div>'}
+ if(v==='C'){body='<div class="bar"><span class="name">Library</span><span class="grow"></span></div><div class="card raw"><span class="grow"><b>'+FOLD.length+' done folders still hold '+tot.toFixed(1)+' GB of RAWs.</b></span><button class="btn">Not now</button><button class="btn primary" data-act="openBulk">Review…</button></div><div class="rows">'+OTHER.map(o=>'<div class="row"><span class="meta"><b>'+o.n+'</b><span class="muted small">'+o.note+'</span></span></div>').join('')+'</div>'}
+ let over='';if(S.cstage==='review')over=reviewDlg(FOLD.find(f=>f.id===S.rowId)?.n||FOLD[0].n,'catch');if(S.cstage==='bulk')over=bulkDlg();
+ let after='';if(S.cstage==='running')after=strip('running');if(S.cstage==='kept')after='<div class="toast" role="status">Kept the RAWs of 2026-05 Coast trip <button class="btn tert">Undo</button></div>';
+ return '<div class="subbar">'+chooser('Variant',[['A','A · chip + row + bulk in Library',1],['B','B · own Free space screen'],['C','C · banner only']],v,'cv')+'<button class="btn" data-act="creset">Reset</button></div>'
+ +'<p class="explain">'+({A:'<b>A (recommended)</b>: a fourth filter chip <i>RAWs to decide</i> (shown only when its count is above 0) lists the done folders whose pairs still have removable RAWs; each row shows the RAW badge and <i>RAWs…</i>, the progress card offers the bulk <i>Remove RAWs…</i>. Same place and pattern as <i>Delete rejected…</i> (DELETE-005). Try a row\'s <i>RAWs…</i> or the bulk button.',B:'<b>B</b>: a separate <i>Free space</i> screen sorted by size. Clear, but a new navigation entry for a job that is done once per folder.',C:'<b>C</b>: only a dismissible banner that opens the bulk flow. Least UI, but no way to find a single folder again after <i>Not now</i>.'})[v]+'</p>'+frame('<div class="app">'+body+'</div>'+over+after)}
+
+function reviewDlg(name,from){const f=FOLD.find(x=>x.n===name)||FOLD[0];const n=S.showAll?48:24;const keep=S.reviewKeep;const go=f.raw-keep.size+3;const stay=f.keep+keep.size-3;
+ return '<div class="scrim"><div class="dlg wide" role="dialog" aria-modal="true" aria-labelledby="rvh"><div class="dh"><h2 id="rvh">RAWs of '+esc(name)+'</h2><div class="muted small">Tap a photo to mark it Keep RAW or take the mark away (undoable).</div></div><div class="db"><div class="statgrid"><div class="stat"><b>'+fmt(go)+'</b><span>RAWs to remove</span></div><div class="stat"><b>'+fmt(go+4)+'</b><span>files (RAW + its sidecars)</span></div><div class="stat"><b>'+f.gb.toFixed(1)+' GB</b><span>freed later</span></div><div class="stat"><b>'+fmt(stay)+'</b><span>stay: Keep RAW</span></div></div><div class="muted small">Skipped: '+f.ro+' RAW only (no JPEG) · 0 rejected (use Delete rejected) · 0 read only.</div><div class="grpt">RAW will be removed <span class="badge raw">'+fmt(go)+'</span></div>'+tiles(n,{toggle:true,keep,dimFn:i=>keep.has(i)})+(S.showAll?'':'<button class="btn tert" data-act="showAll">Show all '+fmt(go)+'</button>')+'<div class="grpt">RAW stays (Keep RAW) <span class="badge kept">'+fmt(stay)+'</span></div><p class="muted small">'+fmt(stay)+' photos, shown in the same grid when opened.</p><details><summary>Files ('+fmt(go+4)+')</summary><p class="muted small">IMG_0001.NEF · IMG_0001.NEF.xmp · IMG_0002.NEF …</p></details><p class="muted small">The RAWs go to the Nextcloud trash bin (kept 30 days on this server). The run ends with Restore. JPEG sidecars are seeded from the RAW sidecar first (DELETE-003.9).</p></div><div class="df"><button class="btn" data-act="'+(from==='finish'?'backCard':'cclose')+'">'+(from==='finish'?'Back':'Cancel')+'</button>'+(from==='catch'?'<button class="btn" data-act="keepAll">Keep all RAWs</button>':'')+'<button class="btn primary" data-act="'+(from==='finish'?'backCard':'crun')+'">'+(from==='finish'?'Done':'Remove RAWs of '+fmt(go)+' photos')+'</button></div></div></div>'}
+
+function bulkDlg(){const st=S.bulkStep;const sel=FOLD.filter(f=>S.bulkSel.has(f.id));const photos=sel.reduce((s,f)=>s+f.raw,0);const gb=sel.reduce((s,f)=>s+f.gb,0);const needTyped=photos>1000||S.scope==='lib';
+ if(st==='scope')return '<div class="scrim"><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="bsh"><div class="dh"><h2 id="bsh">Remove RAWs · where</h2></div><div class="db">'+[['one','Only 2026-05 Coast trip'],['level','Library and subfolders',1],['lib','Whole library']].map(([v,l])=>'<label class="opt" data-on="'+(S.scope===v)+'"><input type="radio" name="sc" data-set="scope" data-val="'+v+'" '+(S.scope===v?'checked':'')+'><span><b>'+l+'</b></span></label>').join('')+'<label class="opt"><input type="checkbox" disabled checked><span><b>Only folders marked done</b><span class="muted small">Always on here: RAWs of folders still culled are not touched.</span></span></label><label class="opt"><input type="checkbox"><span><b>Include folders shared by you</b></span></label></div><div class="df"><button class="btn" data-act="cclose">Cancel</button><button class="btn primary" data-act="bnext">Next</button></div></div></div>';
+ return '<div class="scrim"><div class="dlg wide" role="dialog" aria-modal="true" aria-labelledby="bfh"><div class="dh"><h2 id="bfh">Remove RAWs of '+fmt(photos)+' photos in '+sel.length+' folders</h2><div class="muted small">JPEGs and decisions stay. '+gb.toFixed(1)+' GB freed later.</div></div><div class="db"><table class="tbl"><thead><tr><th></th><th>Folder</th><th class="r">RAWs</th><th class="r">Size</th><th class="r">Keep RAW</th><th></th></tr></thead><tbody>'+FOLD.map(f=>'<tr><td><input type="checkbox" class="chk" data-bsel="'+f.id+'" '+(S.bulkSel.has(f.id)?'checked':'')+' aria-label="Include '+f.n+'"></td><td>'+f.n+'</td><td class="r num">'+fmt(f.raw)+'</td><td class="r">'+f.gb.toFixed(1)+' GB</td><td class="r">'+f.keep+'</td><td><button class="btn tert" data-act="openRow" data-id="'+f.id+'">Review…</button></td></tr>').join('')+'</tbody></table><p class="muted small">Not touched: '+FOLD.reduce((s,f)=>s+f.keep,0)+' Keep RAW · '+FOLD.reduce((s,f)=>s+f.ro,0)+' RAW only · rejected photos · folders not done · read-only and shared folders.</p><p class="muted small">Moves to the Nextcloud trash bin (kept 30 days on this server); the run goes on in the background and ends with Restore. Have a backup of originals you may still need.</p>'+(needTyped?'<label for="typed"><b>Type remove to confirm</b> (more than 1,000 RAWs)</label><input id="typed" class="typed" data-typed value="'+esc(S.typed)+'" autocomplete="off">':'')+'</div><div class="df"><button class="btn" data-act="cclose" autofocus>Cancel</button><button class="btn primary" data-act="crun" '+((needTyped&&S.typed!=='remove')||!sel.length?'disabled':'')+'>Remove RAWs of '+fmt(photos)+' photos</button></div></div></div>'}
+
+/* ---------------- background run ---------------- */
+function viewRun(){return '<div class="subbar">'+chooser('State',[['running','Running'],['done','Done'],['partial','Partial'],['paused','Paused after reload']],S.job,'job')+'</div><p class="explain">The RAW run is the <i>trash</i> job of ADR 0093: same strip, same queue, one request at a time, resume from localStorage, Web Lock. It sends <code>expect: rawRemovable</code>, so the server keeps every pair another user marked Keep RAW meanwhile (DELETE-003.11). Its end offers <i>Restore</i> through ADR 0091\'s endpoint (the RAW and its own sidecars come back; the seeded JPEG sidecar stays, harmless).</p>'+frame('<div class="app"><div class="bar"><span class="name">Library</span><span class="grow"></span></div><div class="rows">'+FOLD.slice(0,4).map(libRow).join('')+'</div></div>'+strip(S.job))}
+
+/* ---------------- edge cases ---------------- */
+const EDGES={nopartner:['RAW without a JPEG','A RAW-only picture is a single: removing its RAW would delete the photo. It is never taken, the counts say "4 RAW only stay (no JPEG)", and a folder of only RAW-only pictures never enters RAWs to decide.'],
+jpeg:['JPEG-only folder','No removable RAW: the finish card has no RAW section (exactly as today), the row has no badge, the chip does not count it.'],
+reopen:['Reopened after RAWs were removed','The pictures are JPEG-only singles with their decisions. Reopen clears the done row and with it a stored "RAWs kept". Marking done again shows no RAW step, because nothing is removable. Restored RAWs (ADR 0091) make the pairs removable again, so the folder shows up again, which is correct.'],
+large:['Thousands of files','Counts and sizes come from the folder list, not the grid. The review shows the first 24 thumbnails and "Show all" (virtualised grid). The run is a background job in chunks (1 in flight, up to 10 pictures / 500 files). More than 1,000 RAWs or the whole library needs the word remove typed, like Delete rejected.'],
+undo:['Undo after the dialog closed','Not Ctrl+Z (DELETE-003, DELETE-002.12). The job strip end offers Restore N; later, the Nextcloud trash bin. The done mark keeps its own 8-second Undo toast, which does not stop the RAW run.'],
+prot:['protect_originals on','No RAW section, no chip, no badge action, no bulk button; one lock line in the card says RAW removal is off on this server. The server refuses with 403 protected anyway (ADR 0079).'],
+trash:['Trash bin would not keep a file','Like every delete: the run pauses on the warning of ADR 0036 that names the files; nothing is deleted for good in the background (ADR 0093).'],
+newp:['New photos after done','Marking done again replaces the done row (FOLDERS-006.2) and with it a stored "RAWs kept", so new pairs are asked about again on the next done.'],
+other:['Done by another path','The list row, the grid band and the loupe end card keep marking done without a dialog (FOLDERS-008). Those folders land in RAWs to decide by themselves, so nothing is forgotten silently.']};
+function viewEdge(){const e=EDGES[S.edge];let inner='';
+ if(S.edge==='nopartner')inner='<div class="app">'+gridBar('2026-07 Night sky')+tiles(18,{rawOnly:6})+'<div class="card"><span class="grow"><b>RAW files</b><br><span class="muted small">12 photos still have their RAW · 0.3 GB · 6 RAW only photos stay (no JPEG)</span></span></div></div>';
+ else if(S.edge==='prot'){S.fcase='prot';inner='<div class="app">'+gridBar('2026-05 Coast trip')+tiles(24)+'</div>'+finishCard();S.fcase='pairs'}
+ else if(S.edge==='large')inner='<div class="app"><div class="bar"><span class="name">Library</span></div>'+libRow(FOLD[4])+'</div>'+reviewDlg(FOLD[4].n,'catch');
+ else if(S.edge==='jpeg'){const k=S.fcase;S.fcase='jpeg';inner='<div class="app">'+gridBar('2025-12 Market')+tiles(24,{jpegOnly:true})+'</div>'+finishCard();S.fcase=k}
+ else inner='<div class="app"><div class="bar"><span class="name">Library</span></div><div class="card"><span class="grow"><b>'+e[0]+'</b><br><span class="muted">'+e[1]+'</span></span></div></div>';
+ return '<div class="subbar">'+chooser('Case',Object.entries(EDGES).map(([k,v])=>[k,v[0]]),S.edge,'edge')+'</div><p class="explain"><b>'+e[0]+'.</b> '+e[1]+'</p>'+frame(inner)}
+
+/* ---------------- concept ---------------- */
+function viewConcept(){return '<div class="doc">'+document.getElementById('concept').innerHTML+'</div>'}
+function viewDec(){return '<div class="doc">'+document.getElementById('decisions').innerHTML+'</div>'}
+
+function render(){document.documentElement.dataset.theme=S.theme;seg('tabs',TABS,S.tab,'tab');seg('devs',Object.entries(DEV).map(([k,v])=>[k,v.l]),S.dev,'dev');seg('themes',[['dark','Dark'],['light','Light']],S.theme,'theme');
+ const m=document.getElementById('main');m.innerHTML={concept:viewConcept,finish:viewFinish,catch:viewCatch,run:viewRun,edge:viewEdge,dec:viewDec}[S.tab]();fit()}
+function fit(){const sb=document.getElementById('sb'),fr=document.getElementById('fr');if(!sb)return;const d=DEV[S.dev];const avail=document.getElementById('main').clientWidth;const s=Math.min(1,avail/d.w);fr.style.transform='scale('+s+')';sb.style.height=(d.h*s)+'px'}
+window.addEventListener('resize',fit);
+document.addEventListener('click',ev=>{const b=ev.target.closest('[data-set],[data-act],[data-toggle],[data-fchoice],[data-bsel],[data-fchk]');if(!b)return;
+ if(b.dataset.set){const k=b.dataset.set;S[k]=b.dataset.val;if(k==='fv'||k==='fcase'){S.fchoice=null;S.fstage='card'}if(k==='cv'){S.cstage='list'}render();return}
+ if(b.dataset.fchoice){S.fchoice=b.dataset.fchoice;render();return}
+ if(b.dataset.fchk!==undefined){S.fchoice=b.checked?null:'keep';render();return}
+ if(b.dataset.bsel){const id=b.dataset.bsel;S.bulkSel.has(id)?S.bulkSel.delete(id):S.bulkSel.add(id);render();return}
+ if(b.dataset.toggle){const i=+b.dataset.toggle;S.reviewKeep.has(i)?S.reviewKeep.delete(i):S.reviewKeep.add(i);render();return}
+ const a=b.dataset.act;const c=FC[S.fcase];const showRaw=c.removable>0&&S.fcase!=='prot';
+ if(a==='fdone'){if(!showRaw)S.fstage='afterPlain';else if(S.fv==='A')S.fstage={remove:'afterRemove',keep:'afterKeep',later:'afterLater'}[S.fchoice];else if(S.fv==='B')S.fstage='stepB';else S.fstage=S.fchoice==='keep'?'afterKeep':'afterRemove'}
+ if(a==='fclose')S.fstage='closed';
+ if(a==='freset'){S.fstage='card';S.fchoice=null}
+ if(a==='openReview')S.fstage='review';
+ if(a==='backCard')S.fstage='card';
+ if(a==='bremove')S.fstage='afterRemove';if(a==='bkeep')S.fstage='afterKeep';if(a==='blater')S.fstage='afterLater';
+ if(a==='openRow'){S.rowId=b.dataset.id;S.cstage='review';S.showAll=false}
+ if(a==='openBulk'){S.cstage='bulk';S.bulkStep='scope';S.typed=''}
+ if(a==='bnext')S.bulkStep='folders';
+ if(a==='cclose'||a==='creset')S.cstage='list';
+ if(a==='crun')S.cstage='running';
+ if(a==='keepAll')S.cstage='kept';
+ if(a==='showAll')S.showAll=true;
+ render()});
+document.addEventListener('input',ev=>{if(ev.target.dataset.typed!==undefined){S.typed=ev.target.value;const pos=ev.target.selectionStart;render();const t=document.getElementById('typed');if(t){t.focus();t.setSelectionRange(pos,pos)}}});
+</script>
+
+<script>render();</script>
+</body>
+</html>

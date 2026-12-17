@@ -2,6 +2,8 @@
 
 - Status: accepted
 - Date: 2026-12-09
+- Amended by: [0115](0115-removable-raws-listing-and-raw-run.md) (the strip shows RAW removals,
+  run by ADR 0108; no client job kind *raw*)
 - Superseded in part by: [0108](0108-delete-rejected-as-a-server-run.md) (the run moves to the server;
   the client requests, the `localStorage` resume, the Web Lock and the leave guard go)
 - Amends: [0029](0029-move-and-trash-requests-in-chunks.md) (requests in flight),

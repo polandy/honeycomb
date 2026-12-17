@@ -2,6 +2,7 @@
 
 - Status: accepted
 - Date: 2026-12-08
+- Amended by: [0115](0115-removable-raws-listing-and-raw-run.md) (a restored RAW takes its JPEG's flag)
 - Amends: [0086](0086-one-feedback-concept-for-actions-that-take-time.md) (rule 8)
 - Extends: [0076](0076-internal-api-statistics-retention-and-trash-bin-dependency.md), [0079](0079-protect-originals-switch.md)
 

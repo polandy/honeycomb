@@ -18,6 +18,9 @@ The *Folders* screen shows the first 40 folders of a filter, a sort or a level a
 on a library of thousands of folders. Every folder is reached by scrolling, and the counts on the
 filters and headings always count every folder.
 
+Next to *All*, *Suggested* and *New photos*, the chip **RAWs to decide** shows while a done folder
+still holds RAWs you could remove; see [Cleaning up the library](cleaning-up-the-library.md#raws-to-decide).
+
 On a phone the header (*Up*, the breadcrumb, the name and *Cull this folder*) slides out of view while
 you scroll the list down and comes back as soon as you scroll up or reach the top, so the folders get
 the room. It stays on a desktop and above a list that fits the screen.

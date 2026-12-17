@@ -111,6 +111,9 @@ Binding terms. Code, UI strings and docs use these words and no synonyms.
 | **job code** | A short text naming the shoot, typed in the move dialog and rendered by `{job}` (MOVE-005). |
 | **sequence** | A picture's position among the pictures of one move, from 1, in view order; rendered by `{seq}` and never stored (MOVE-001.18). |
 | **delete summary** | The dialog that lists pictures, files, bytes freed and the trash-bin note before deleting. |
+| **removable RAW** | The RAW of a pair of one RAW and a rendered file, neither rejected nor marked *Keep RAW* on any member; what *Remove RAWs* takes (ADR 0114). |
+| **RAWs to decide** | The *Library* filter chip of the done folders that hold a removable RAW and whose RAWs were not kept; its rows offer **RAWs…** and the card **Remove RAWs…** (DELETE-006). |
+| **Keep all RAWs** | The choice that keeps every RAW of a done folder, stored on its done mark, so it leaves *RAWs to decide* until it is marked done again (ADR 0114). |
 | **remove RAWs summary** | The same dialog before *Remove RAWs*, which also says how many pictures were skipped and why. |
 | **skipped photo** | A photo a delete by decision leaves alone because its sidecars changed, cannot be read or do not agree, or, from M8 PR 8, because its members changed or the server finds its flag changed; listed in the delete report (ADR 0032, ADR 0040). |
 | **permanent delete warning** | The dialog *N files will be deleted permanently* that lists the files the trash bin would not keep, with *Cancel* focused and a destructive *Delete permanently* (ADR 0036). |
