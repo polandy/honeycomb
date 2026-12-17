@@ -38,6 +38,19 @@ describe('saveFlags with keepalive', () => {
 		expect(init.headers).toEqual({ 'Content-Type': 'application/json', requesttoken: 'token-1' })
 	})
 
+	// spec: DECISIONS-001.51
+	it('sends the save order beside the flags, through fetch and through axios alike', async () => {
+		const order = { session: 'page-a', seq: 4 }
+		fetchMock.mockResolvedValue(Response.json(ANSWER))
+		vi.mocked(axios.put).mockResolvedValue({ data: ANSWER })
+
+		await saveFlags(ITEMS, schedule, { keepalive: true, order })
+		await saveFlags(ITEMS, schedule, { order })
+
+		expect(fetchMock).toHaveBeenCalledExactlyOnceWith('/index.php/apps/honeycomb/api/v1/flags', expect.objectContaining({ body: JSON.stringify({ flags: ITEMS, order }) }))
+		expect(axios.put).toHaveBeenCalledExactlyOnceWith('/index.php/apps/honeycomb/api/v1/flags', { flags: ITEMS, order }, expect.objectContaining({ signal: expect.any(AbortSignal) }))
+	})
+
 	// spec: XMP-008.20
 	it('fails a refused keepalive save with its status and sends it once', async () => {
 		fetchMock.mockResolvedValue(new Response(null, { status: 429 }))

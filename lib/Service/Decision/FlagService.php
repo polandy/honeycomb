@@ -11,6 +11,7 @@ use OCA\Honeycomb\Domain\FileFlag;
 use OCA\Honeycomb\Domain\FileIds;
 use OCA\Honeycomb\Domain\InvalidRequestException;
 use OCA\Honeycomb\Domain\Limits;
+use OCA\Honeycomb\Domain\SaveOrder;
 use OCA\Honeycomb\Domain\SidecarEtag;
 use OCA\Honeycomb\Domain\StatsMetric;
 use OCA\Honeycomb\Domain\Store\FlagStore;
@@ -36,12 +37,13 @@ final class FlagService {
 	}
 
 	/**
-	 * Writes the whole states in `$items` of the photos in folders the user may write to, and counts what the saved items carry.
+	 * Writes the whole states in `$items` of the photos in folders the user may write to, and counts what the saved items carry; with the page's `$order`, a file a newer save of that page holds keeps its state and counts as saved (ADR 0116).
 	 * @param array<array-key, mixed> $items
-	 * @throws InvalidRequestException for a malformed item, a file id given twice or a file that is no photo, before any write
+	 * @throws InvalidRequestException for a malformed item or order, a file id given twice or a file that is no photo, before any write
 	 * @throws \OCP\DB\Exception
 	 */
-	public function save(IUser $user, array $items): FlagAnswer {
+	public function save(IUser $user, array $items, mixed $order = null): FlagAnswer {
+		$saveOrder = SaveOrder::fromRequest($order, $this->time->getTime());
 		$flags = $this->parse($user, $items);
 		$reach = $this->photos->reach($user, array_keys($flags));
 		if ($reach->nonPhotos !== []) {
@@ -51,7 +53,7 @@ final class FlagService {
 		$rateable = $reach->rateable;
 		$allowed = array_values(array_filter($flags, static fn (FileFlag $flag): bool => $rateable[$flag->fileId] ?? false));
 		if ($allowed !== []) {
-			RetryOnConflict::run(fn () => $this->store->save($allowed));
+			RetryOnConflict::run(fn (): array => $this->store->save($allowed, $saveOrder));
 		}
 		$saved = array_map(static fn (FileFlag $flag): int => $flag->fileId, $allowed);
 		$this->stats->count($user, ...array_merge(...array_map(static fn (int $fileId): array => $counts[$fileId], $saved)));

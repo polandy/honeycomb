@@ -205,6 +205,13 @@ not hash, so no run reads them again until they change (ADR 0111). The table nam
 characters with the `oc_` prefix; the `createTable` is guarded by `hasTable`, the fixture
 `honeycomb.json` gains the table and the frozen fixtures stay.
 
+## Amendment 2026-12-17: the save order
+
+`Version000214Date20261217140000` creates `honeycomb_save_order` (`file_id` unique, `session`
+`string(32)`, `seq` and `seen_at` `bigint`, an index on `seen_at`): the last save order that wrote
+each file (ADR 0116). The table name has 23 characters with the `oc_` prefix; the `createTable` is
+guarded by `hasTable`, the fixture `honeycomb.json` gains the table and the frozen fixtures stay.
+
 ## Amendment 2026-12-07: a fixture for every release
 
 `tests/fixtures/schema/honeycomb-<version>.json` is frozen for every release since 0.2.0, made by

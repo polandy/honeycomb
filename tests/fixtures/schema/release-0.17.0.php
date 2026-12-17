@@ -7,11 +7,12 @@ declare(strict_types=1);
 
 $previous = require __DIR__ . '/release-0.16.0.php';
 
-/** Release 0.17.0 added `raws_kept_at` to `honeycomb_folder_done` by migration 000213: the rows of its predecessor, the done row with the new column. */
+/** Release 0.17.0 added `raws_kept_at` to `honeycomb_folder_done` by migration 000213 and the `honeycomb_save_order` table by migration 000214: the rows of its predecessor, the done row with the new column, and one save order row. */
 return [
-	'migrations' => [...$previous['migrations'], '000213Date20261217120000'],
+	'migrations' => [...$previous['migrations'], '000213Date20261217120000', '000214Date20261217140000'],
 	'rows' => [
 		...$previous['rows'],
 		'honeycomb_folder_done' => [...$previous['rows']['honeycomb_folder_done'], 'raws_kept_at' => 300],
+		'honeycomb_save_order' => ['file_id' => 4244, 'session' => '0123456789abcdef0123456789abcdef', 'seq' => 3, 'seen_at' => 1765972800],
 	],
 ];

@@ -19,16 +19,20 @@ import { FLAG_FLUSH_TIMEOUT_MS, FlagsStillSavingError } from '../logic/timed-req
 import { browserSchedule } from '../shared/browser-schedule.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 import { logger } from '../shared/logger.ts'
+import { pageSession } from '../shared/page-session.ts'
 
 /** The flag fields of a row, as the endpoints take them. */
 const itemOf = ({ fileId, flag, keepRaw }: StoredDecision): FlagItem => ({ fileId, flag, keepRaw })
 
-/** The cull's flag saves and sidecar ETag records, and the take-over of pictures seen for the first time (XMP-003.34, .38, .45). */
-export function useCullFlags(api: FlagApi, schedule: Schedule = browserSchedule) {
+/** The cull's flag saves, numbered in the page's save order, and sidecar ETag records, and the take-over of pictures seen for the first time (XMP-003.34, .38, .45, DECISIONS-001.51). */
+export function useCullFlags(api: FlagApi, schedule: Schedule = browserSchedule, session: string = pageSession()) {
 	const etags = new Map<PictureId, string | null>()
 	// What the saves not yet sent count, summed per file so a coalesced save loses none.
 	const counted = new Map<PictureId, StatsCounts>()
 	const sentItems = new WeakMap<readonly FlagItem[], FlagItem[]>()
+	// The number of each save, kept when a limited save is sent again.
+	const numbers = new WeakMap<readonly FlagItem[], number>()
+	let lastNumber = 0
 	const skippedIds = new Set<PictureId>()
 	// The state the server holds of each row a save without an answer did not store (DECISIONS-001.44).
 	const heldStates = new Map<PictureId, FlagState>()
@@ -82,10 +86,17 @@ export function useCullFlags(api: FlagApi, schedule: Schedule = browserSchedule)
 		return { saved: [...answer.saved, ...settlement.saved.map(({ fileId }) => fileId)], skipped: answer.skipped }
 	}
 
+	/** The save order of the rows: their number from the first send on. */
+	function orderOf(rows: readonly FlagItem[]) {
+		const seq = numbers.get(rows) ?? ++lastNumber
+		numbers.set(rows, seq)
+		return { session, seq }
+	}
+
 	const queue = saveQueue<FlagItem, PictureId>(async (rows, keepalive) => {
 		const items = itemsOf(rows)
 		rows.forEach(({ fileId }) => heldStates.delete(fileId))
-		const { skipped } = await api.save(items, { keepalive }).catch((error: unknown) => settled(items, error))
+		const { skipped } = await api.save(items, { keepalive, order: orderOf(rows) }).catch((error: unknown) => settled(items, error))
 		rows.forEach(({ fileId }) => skippedIds.delete(fileId))
 		skipped.forEach(({ fileId }) => skippedIds.add(fileId))
 		if (skipped.length > 0) {

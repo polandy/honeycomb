@@ -53,6 +53,16 @@ final class FlagServiceStatsTest extends TestCase {
 		$this->assertSame(['pictures_decided' => 1], $this->counted());
 	}
 
+	// spec: DECISIONS-001.51
+	public function testASupersededItemStillCountsWhatItCarries(): void {
+		$service = $this->service();
+		$service->save($this->user(), [self::item(7)], ['session' => 'page-a', 'seq' => 2]);
+
+		$service->save($this->user(), [self::item(7, ['pictures_decided' => 1, 'pictures_rejected' => 1])], ['session' => 'page-a', 'seq' => 1]);
+
+		$this->assertSame(['pictures_decided' => 1, 'pictures_rejected' => 1], $this->counted());
+	}
+
 	// spec: STATS-001.16
 	public function testAValueBeyondOneIsCappedAtOne(): void {
 		$this->service()->save($this->user(), [self::item(7, ['pictures_decided' => 50, 'pictures_picked' => 3])]);

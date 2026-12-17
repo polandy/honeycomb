@@ -243,15 +243,22 @@ Withdrawn by ADR 0040 (M8 PR 3); .12 and .14 replace it.
 
 ### XMP-008.27 – Leaving the page keeps every pending decision
 
-- **Given** several decisions made in quick succession, such as *Reject* and *Pick* on one photo
-  and *Reject* on another, while the first save is still sent and the cull shows *Saving…*
-- **When** the page is left, so it hides (XMP-008.20)
-- **Then** the save in flight and every waiting row are flushed together; the next visit shows
-  each photo with its last decision, here picked and rejected; each waiting row goes out once, in
-  one `keepalive` batch with the newest row per file; when one request of the flush fails, the
-  others are still sent and the failed rows are reported as not saved when the page is shown
-  again. These `keepalive` requests leave the page as it unloads, outside any browser-test route:
-  the release walk judges S6 only on a direct login (`docs/dev/release-acceptance.md`)
+- **Given** several decisions made in quick succession in the grid or in the loupe, such as
+  *Reject* and *Pick* on one photo and *Reject* on another, while the first save is still sent and
+  the cull shows *Saving…*
+- **When** the page is left, so it hides (XMP-008.20), or the cull is left for the folders inside
+  the app and *Leave* is pressed (XMP-008.23)
+- **Then** the grid and the loupe hand every decision to the one flag save queue of the cull, so
+  both leave through the same flush and the next visit shows each photo with its last decision,
+  here picked and rejected, also when the save in flight reaches the database after the flush:
+  each save carries the page's save order and the server keeps the newest one per file
+  (DECISIONS-001.51, ADR 0116). On hiding, the save in flight and every waiting row are flushed
+  together; each waiting row goes out once, in one `keepalive` batch with the newest row per file;
+  when one request of the flush fails, the others are still sent and the failed rows are reported
+  as not saved when the page is shown again. On *Leave*, the folders open once the saves answered.
+  The `keepalive` requests leave the page as it unloads, outside any browser-test route: the
+  release walk judges S6 only on a direct login (`docs/dev/release-acceptance.md`), and the
+  browser test proves the grid both with and without a route
 
 ## Out of scope
 
@@ -278,5 +285,6 @@ Withdrawn by ADR 0040 (M8 PR 3); .12 and .14 replace it.
 | 2026-12-08 | #259: the save state keeps its icon alone in a grid toolbar narrower than 1280 px (.22) |
 | 2026-12-08 | A folder switch and the search write waiting sidecars, asking only on failure (XMP-008.24–.26, ADR 0092) |
 | 2026-12-08 | #276: the folder tree writes waiting sidecars on a switch and asks only on failure (.24, .26 implemented) |
+| 2026-12-17 | Release acceptance 0.16.0 S6: the grid and the loupe share the one flush, proved without a browser-test route; a save in flight that lands after the flush no longer overwrites it (DECISIONS-001.51); leaving inside the app keeps every decision too (.27) |
 | 2026-12-16 | #462: the next visit writes the sidecar of a taken-over flag at once, not after the idle time (.21) |
 | 2026-12-17 | 0.15.0 acceptance S6: leaving the page keeps every pending decision, not only the first (.27) |

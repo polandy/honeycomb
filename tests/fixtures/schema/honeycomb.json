@@ -255,6 +255,20 @@
             "primary": "primary(id)"
         }
     },
+    "honeycomb_save_order": {
+        "columns": {
+            "file_id": "bigint notnull",
+            "id": "bigint notnull autoincrement",
+            "seen_at": "bigint notnull",
+            "seq": "bigint notnull",
+            "session": "string(32) notnull"
+        },
+        "indexes": {
+            "honeycomb_save_order_file_id": "unique(file_id)",
+            "honeycomb_save_order_seen_at": "index(seen_at)",
+            "primary": "primary(id)"
+        }
+    },
     "honeycomb_selfolders_files": {
         "columns": {
             "content_hash": "string(64) null",

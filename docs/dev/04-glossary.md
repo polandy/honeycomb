@@ -24,6 +24,7 @@ Binding terms. Code, UI strings and docs use these words and no synonyms.
 | **flag** | *Picked*, *rejected* or *unflagged*; digiKam calls it a pick label (Q4). Kept per picture in the database, the same for every user (ADR 0040). |
 | **rateable** | A picture whose every member's folder grants the user UPDATE and CREATE, so it can be flagged, rated, labelled, marked *Keep RAW* and tagged (ADR 0040). |
 | **read only** | A picture that is not rateable: it is shown with a lock, and nothing of it can be changed (ADR 0040). |
+| **save order** | The page's random session id and the number of each flag save it sends, so the server never lets a late save of a page overwrite a newer one of the same page (ADR 0116). |
 | **take-over** | Recording, once, the flag and *Keep RAW* a picture's sidecars state when honeycomb first sees it; from then on the database holds them (ADR 0040). |
 | **Write picks/rejects to XMP** | The ⋯ entry that writes the flag and *Keep RAW* of every rateable picture of the open folder set into its sidecars that differ (ADR 0040); with the setting on they are written with each step too (ADR 0056). |
 | **Clear picks/rejects** | The ⋯ entry that sets every rateable picture of the open folder set to *unflagged* without *Keep RAW*, as one undo step; the sidecars stay as they are (ADR 0040). |

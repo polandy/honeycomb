@@ -32,12 +32,12 @@ final class FlagController extends Controller {
 		parent::__construct($appName, $request);
 	}
 
-	/** Writes the whole states given of the files the user may flag (ADR 0040). */
+	/** Writes the whole states given of the files the user may flag, in the page's save order when given (ADR 0040, 0116). */
 	#[NoAdminRequired]
 	#[FrontpageRoute(verb: 'PUT', url: '/api/v1/flags')]
 	#[UserRateLimit(limit: WriteRateLimit::LIMIT, period: WriteRateLimit::PERIOD_SECONDS)]
-	public function save(array $flags = []): Response {
-		return $this->api->forUser(fn (IUser $user): Response => new JSONResponse($this->source->decide($user, $flags)));
+	public function save(array $flags = [], ?array $order = null): Response {
+		return $this->api->forUser(fn (IUser $user): Response => new JSONResponse($this->source->decide($user, $flags, $order)));
 	}
 
 	/** Answers the flags of the photos given the user reaches (DECISIONS-001.45). */

@@ -132,7 +132,7 @@
 7 3.3 tests/e2e/image.spec.ts
 7 111.1 tests/e2e/immich-toolbar.spec.ts
 7 68.6 tests/e2e/immich-write.spec.ts
-7 9.2 tests/e2e/leave-flush-many.spec.ts
+7 24.0 tests/e2e/leave-flush-many.spec.ts
 7 11.9 tests/e2e/leave-guard.spec.ts
 7 39.3 tests/e2e/loupe-stage.spec.ts
 7 18.4 tests/e2e/move-big.spec.ts

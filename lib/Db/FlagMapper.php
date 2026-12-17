@@ -9,6 +9,7 @@ namespace OCA\Honeycomb\Db;
 
 use OCA\Honeycomb\Domain\FileFlag;
 use OCA\Honeycomb\Domain\Flag;
+use OCA\Honeycomb\Domain\SaveOrder;
 use OCA\Honeycomb\Domain\Store\FlagStore;
 use OCP\AppFramework\Db\TTransactional;
 use OCP\DB\QueryBuilder\IQueryBuilder;
@@ -31,10 +32,13 @@ final class FlagMapper implements FlagStore {
 		'sidecar_etag' => IQueryBuilder::PARAM_STR,
 	];
 
+	private SaveOrderMapper $orders;
+
 	/** @psalm-suppress PossiblyUnusedMethod Nextcloud constructs it. */
 	public function __construct(
 		private IDBConnection $db,
 	) {
+		$this->orders = new SaveOrderMapper($db);
 	}
 
 	/** The table, without the instance's prefix. */
@@ -54,15 +58,18 @@ final class FlagMapper implements FlagStore {
 	}
 
 	#[\Override]
-	public function save(array $flags): void {
-		$cleared = array_values(array_filter($flags, self::isDefault(...)));
-		$flags = array_values(array_filter($flags, static fn (FileFlag $flag): bool => !self::isDefault($flag)));
+	public function save(array $flags, ?SaveOrder $order = null): array {
 		// Write first, so SQLite takes the write lock at once; the updated rows keep their sidecar ETag.
-		$this->atomic(function () use ($flags, $cleared): void {
+		return $this->atomic(function () use ($flags, $order): array {
+			$superseded = $order === null ? [] : $this->orders->claim($order, array_map(static fn (FileFlag $flag): int => $flag->fileId, $flags));
+			$flags = array_values(array_filter($flags, static fn (FileFlag $flag): bool => !in_array($flag->fileId, $superseded, true)));
+			$cleared = array_values(array_filter($flags, self::isDefault(...)));
+			$flags = array_values(array_filter($flags, static fn (FileFlag $flag): bool => !self::isDefault($flag)));
 			$this->deleteFileRows(null, array_map(static fn (FileFlag $flag): int => $flag->fileId, $cleared));
 			$this->updateFlags($flags);
 			$existing = $this->find(array_map(static fn (FileFlag $flag): int => $flag->fileId, $flags));
 			$this->insert(array_values(array_filter($flags, static fn (FileFlag $flag): bool => !isset($existing[$flag->fileId]))));
+			return $superseded;
 		}, $this->db);
 	}
 

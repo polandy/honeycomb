@@ -389,6 +389,19 @@ Withdrawn by ADR 0040; `honeycomb_decisions` and its endpoints are gone (M8 PR 5
   the given order, and nothing of the others; more than 60,000 ids, a file id given twice or one
   that is not a positive integer answers `400`
 
+### DECISIONS-001.51 – A late save of a page never overwrites its newer one
+
+- **Given** a page that sent a save of file `7` as *rejected* with `order` `{session: s, seq: 1}`
+  and then one of `7` as *picked* and `8` as *rejected* with `{session: s, seq: 2}`
+- **When** the second save commits first, then the first one (as when the page hides while the
+  first is in flight, XMP-008.27)
+- **Then** `7` stays *picked* and `8` *rejected*; the first save answers `7` as saved, writes
+  nothing of it and still counts what it carries (STATS-001); the same holds when the second save
+  turned `7` back to the default and removed its row (.47). A save of another session, or one
+  without `order`, writes as before, the last to commit winning (ADR 0116). A save sent again
+  after a rate limit keeps its number and writes again. `session` is 1 to 32 letters, digits or
+  `-`, `seq` a positive integer; another `order` answers `400` before any write
+
 ### DECISIONS-001.49 – A save refuses an entry that is no photo
 
 - **Given** a save through `PUT /api/v1/flags` with a photo and an entry the user reaches that is
@@ -479,3 +492,4 @@ Bulk changes (GRID-003), decisions in the loupe (LOUPE-002), undo (KEYS-001), XM
 | 2026-12-06 | `cleanup --all` and `--drop` ask first and need `--force` without a terminal (.46, arch review H20) |
 | 2026-12-06 | A save refuses an entry that is no photo whole with `not-a-photo`; `cleanup --non-photos` removes such rows (.49, .50) |
 | 2026-12-06 | A save of *unflagged* removes the row; `cleanup --unflagged` removes the stored ones (.47, .48) |
+| 2026-12-17 | Release acceptance 0.16.0 S6: a flag save carries the page's save order, so a late save never overwrites a newer one of the same page (.51, ADR 0116) |
