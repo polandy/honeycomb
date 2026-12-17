@@ -11,6 +11,8 @@ const PHONE_390 = { width: 390, height: 844 }
 const IPAD_LANDSCAPE = { width: 1180, height: 820 }
 const ROW_HEIGHT = 44
 const LINE_HEIGHT = 28
+/** Photos hours apart, which the loupe leaves out of any series. */
+const APART = ['09:00:00', '11:00:00', '13:00:00', '15:00:00', '17:00:00']
 /** Photos of one burst, which the loupe groups into a series. */
 const BURST = ['10:05:00', '10:05:01', '10:05:02', '10:05:03', '10:05:04']
 
@@ -81,14 +83,15 @@ for (const viewport of PHONES) {
 
 		// spec: LOUPE-001.36
 		test('shows no file kind chip in a set without a RAW', async ({ page }) => {
-			const loupe = await openFive(page)
+			const loupe = await openFive(page, APART)
 			await expect(loupe.locator('.loupe-title-row__status')).toBeVisible()
 			await expect(loupe.locator('.loupe-title-row .file-kind-chip')).toHaveCount(0)
 		})
 
 		// spec: LOUPE-001.29
-		test('keeps the name at least 9 em wide, 5 em beside a series chip', async ({ page }) => {
-			const loupe = await openFive(page)
+		test('keeps the name at least 9 em wide', async ({ page }) => {
+			const loupe = await openFive(page, APART)
+			await expect(loupe.locator('.loupe-title-row__series')).toHaveCount(0)
 			const name = loupe.locator('.loupe-title-row__name')
 			const em = await name.evaluate((item) => Number.parseFloat(getComputedStyle(item).fontSize))
 			expect((await name.boundingBox())!.width).toBeGreaterThanOrEqual(9 * em - 1)
@@ -146,10 +149,10 @@ test.describe('the loupe header on an iPad in landscape', () => {
 	test.use({ viewport: IPAD_LANDSCAPE, hasTouch: true })
 
 	// spec: LOUPE-001.35, LOUPE-001.42
-	test('has no status line and stays one 44 px row', async ({ page }, testInfo) => {
+	test('has no line 2, its status items in the one 44 px row', async ({ page }, testInfo) => {
 		const loupe = await openFive(page, [], ['IMG_0001'])
 		const header = loupe.locator('.loupe-title-row')
-		await expect(header.locator('.loupe-title-row__status')).toHaveCount(0)
+		await expect(header.locator('.loupe-title-row__status')).toHaveCSS('display', 'contents')
 		expect((await header.boundingBox())!.height).toBe(ROW_HEIGHT)
 		await expect(header.getByRole('button', { name: 'Close loupe' })).toBeVisible()
 		await expect(header).toContainText('1 of 5')

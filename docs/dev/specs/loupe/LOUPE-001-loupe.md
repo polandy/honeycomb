@@ -396,7 +396,9 @@ IMAGES-001.
 - **Then** it takes two lines with nothing leaving the viewport: line 1, 44 px high, holds *Close*,
   the picture's name (middle cut, its end kept; it opens the path sheet, LOUPE-001.41), the series
   chip, *Zoom*, *Info* and *More*; line 2, 28 px high and without a control, is the status line
-  (LOUPE-001.36, .40); *Fullscreen* and *Nextcloud navigation* move into the More menu as checkable
+  (LOUPE-001.36, .40), which also holds the *Not saved yet* ring (LOUPE-001.27) and the
+  *Embedded preview* note (LOUPE-001.28), the note cut with an ellipsis before it costs a fallback;
+  *Fullscreen* and *Nextcloud navigation* move into the More menu as checkable
   entries and leave the row
 - **And** above 520 px the title row is unchanged and has no line 2; the loupe stays dark in both
   themes
