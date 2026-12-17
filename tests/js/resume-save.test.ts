@@ -25,6 +25,23 @@ describe('useResume saving', () => {
 		expect(flow.saved).toHaveLength(1)
 	})
 
+	// spec: DECISIONS-002.8
+	it('sends no position while the sidecars are read, then the final count', async () => {
+		const flow = resumeOn(async () => [])
+		flow.offer()
+		await flushPromises()
+
+		flow.reading.value = true
+		flow.shown.value = first
+		await flushPromises()
+		expect(flow.saved).toEqual([])
+
+		flow.progress.value = { decided: 101, total: 3 }
+		flow.reading.value = false
+		await flushPromises()
+		expect(flow.saved.map((position) => position.decided)).toEqual([101])
+	})
+
 	it('sends one save at a time, then only the latest of those that waited', async () => {
 		const saves = [pending(), pending()]
 		const queue = [...saves]
