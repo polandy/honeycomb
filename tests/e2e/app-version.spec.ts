@@ -40,8 +40,9 @@ for (const viewport of VIEWPORTS) {
 			await page.setViewportSize(viewport)
 			await page.emulateMedia({ colorScheme: scheme })
 			await page.goto('/index.php/apps/honeycomb/')
-			if (viewport.width < 1024) {
-				await page.locator('.app-navigation-toggle').click()
+			const toggle = page.locator('.app-navigation-toggle')
+			if ((await toggle.getAttribute('aria-expanded')) === 'false') {
+				await toggle.click()
 			}
 
 			const line = page.getByRole('button', { name: `About honeycomb ${INSTALLED}` })

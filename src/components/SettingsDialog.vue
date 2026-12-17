@@ -7,7 +7,7 @@ import type { Folder } from '../api/index.ts'
 import type { FolderMode } from '../logic/pairing.ts'
 import type { ExtensionList, Settings } from '../logic/settings.ts'
 
-import { nextTick, reactive, watch } from 'vue'
+import { reactive, watch } from 'vue'
 import NcAppSettingsDialog from '@nextcloud/vue/components/NcAppSettingsDialog'
 import NcAppSettingsSection from '@nextcloud/vue/components/NcAppSettingsSection'
 import NcButton from '@nextcloud/vue/components/NcButton'
@@ -58,10 +58,21 @@ const emit = defineEmits<{
 }>()
 
 /** Scrolls to the asked section once the dialog shows. */
-watch(() => [props.open, props.section] as const, async ([open, section]) => {
+const SCROLL_FRAMES = 120
+
+/** Scrolls to the section once it is laid out; the dialog mounts it a few frames after it opens. */
+function scrollToSection(id: string, frames = SCROLL_FRAMES) {
+	const element = document.getElementById(`settings-section_${id}`)
+	if (element !== null && element.getBoundingClientRect().height > 0) {
+		element.scrollIntoView()
+	} else if (frames > 0) {
+		requestAnimationFrame(() => scrollToSection(id, frames - 1))
+	}
+}
+
+watch(() => [props.open, props.section] as const, ([open, section]) => {
 	if (open && section) {
-		await nextTick()
-		document.getElementById(`settings-section_${section}`)?.scrollIntoView()
+		scrollToSection(section)
 	}
 })
 
