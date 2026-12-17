@@ -9,22 +9,24 @@ import AppIcon from './AppIcon.vue'
 import { t } from '../shared/l10n.ts'
 import { tip } from '../shared/tooltip-flow.ts'
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
 	/** The count of flag saves and sidecar writes still open. */
 	pending: number
 	/** Whether the last write that answered was taken back. */
 	notSaved: boolean
-}>()
+	/** Shows the word, "Saved" once settled, where the icon alone would stand (LOUPE-001.40). */
+	word?: boolean
+}>(), { word: false })
 
 const settled = computed(() => props.pending === 0)
 const failed = computed(() => settled.value && props.notSaved)
-const text = computed(() => (!settled.value ? t('honeycomb', 'Saving…') : failed.value ? t('honeycomb', 'Not saved') : t('honeycomb', 'All saved')))
+const text = computed(() => (!settled.value ? t('honeycomb', 'Saving…') : failed.value ? t('honeycomb', 'Not saved') : (props.word ? t('honeycomb', 'Saved') : t('honeycomb', 'All saved'))))
 </script>
 
 <template>
 	<span
 		class="save-state"
-		:class="{ 'save-state--failed': failed }"
+		:class="{ 'save-state--failed': failed, 'save-state--word': props.word }"
 		role="status"
 		aria-live="polite"
 		:data-settled="settled ? 'true' : undefined"
@@ -58,5 +60,13 @@ const text = computed(() => (!settled.value ? t('honeycomb', 'Saving…') : fail
 		overflow: hidden;
 		clip-path: inset(50%);
 	}
+}
+
+.save-state--word .save-state__text {
+	position: static;
+	width: auto;
+	height: auto;
+	overflow: visible;
+	clip-path: none;
 }
 </style>

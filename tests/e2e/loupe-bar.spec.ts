@@ -1,17 +1,17 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import type { Locator, Page } from '@playwright/test'
+import type { Locator } from '@playwright/test'
 
 import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
 import { BAR_SETTINGS, cullFolder, E2E_SETTINGS, putSettings, resetViewState, viewStateSaved, writesSettled } from './cull.ts'
-import { createFolder, JPEG, upload, withCaptureTime } from './files.ts'
+import { createFolder, JPEG, upload } from './files.ts'
+import { NAMES, openFive, shows } from './loupe-open.ts'
 
 const PHONE = { width: 412, height: 915 }
 const DESKTOP = { width: 1440, height: 900 }
 const TABLET_LANDSCAPE = { width: 1024, height: 768 }
 const PHONE_LANDSCAPE = { width: 915, height: 412 }
-const NAMES = ['IMG_0001', 'IMG_0002', 'IMG_0003', 'IMG_0004', 'IMG_0005']
 
 test.beforeEach(async ({ page }) => {
 	await page.goto('/index.php/apps/honeycomb/')
@@ -21,31 +21,6 @@ test.beforeEach(async ({ page }) => {
 test.afterEach(async ({ page }) => {
 	await putSettings(page, E2E_SETTINGS)
 })
-
-/** Culls a new folder of five photos and opens the loupe on the first, its guide dismissed. */
-async function openFive(page: Page, times: readonly string[] = []): Promise<Locator> {
-	await page.goto('/index.php/apps/honeycomb/')
-	await resetViewState(page)
-	const folder = `Bar ${randomUUID().slice(0, 8)}`
-	await createFolder(page, folder)
-	for (const [at, name] of NAMES.entries()) {
-		await upload(page, `${folder}/${name}.jpg`, times[at] === undefined ? JPEG : withCaptureTime(JPEG, `2026:11:10 ${times[at]}`))
-	}
-	await cullFolder(page, folder)
-	await page.getByRole('gridcell', { name: 'IMG_0001, JPG only' }).click()
-	const loupe = page.getByRole('dialog', { name: 'Loupe' })
-	const saved = viewStateSaved(page)
-	await loupe.getByRole('dialog', { name: 'How to cull' }).getByRole('button', { name: 'Got it' }).click()
-	await saved
-	await shows(loupe, 'IMG_0001')
-	return loupe
-}
-
-/** Waits until the loupe shows the photo, painted, so Reject acts on it (LOUPE-002.28). */
-async function shows(loupe: Locator, name: string) {
-	await expect(loupe.getByRole('heading', { name })).toBeAttached()
-	await expect(loupe.locator('[data-painted]')).toBeAttached()
-}
 
 /** The boxes of Undo, Reject, Next and Pick, which no action may move or resize. */
 async function boxes(loupe: Locator) {

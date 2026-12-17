@@ -136,21 +136,65 @@
 	box-shadow: 0 0 0 1px var(--file-kind-paper);
 }
 
-/* A phone: the name takes what the buttons leave, so the row stays one line (LOUPE-001.35). */
+/* The status items sit in the row on a desktop, so their wrapper takes no box. */
+.loupe-title-row__status {
+	display: contents;
+}
+
+/* A phone: line 1 is the controls, the name takes what they leave; the status line under it is 28 px (LOUPE-001.35). */
 @media (max-width: 520px) {
 	.loupe-title-row {
-		flex-wrap: nowrap;
-		gap: calc(var(--default-grid-baseline) / 2);
+		flex-wrap: wrap;
+		align-content: flex-start;
+		gap: 0 calc(var(--default-grid-baseline) / 2);
 	}
 
 	.loupe-title-row .loupe-title-row__source {
 		flex-basis: 0;
-		min-width: 3em;
+		min-width: 9em;
 	}
 
 	.loupe-title-row__name {
 		flex: 0 1 auto;
-		min-width: 3em;
+		min-width: 9em;
+	}
+
+	/* Beside a series chip the name keeps 5 em (LOUPE-001.29). */
+	.loupe-title-row:has(.loupe-title-row__series-anchor) .loupe-title-row__source,
+	.loupe-title-row:has(.loupe-title-row__series-anchor) .loupe-title-row__name {
+		min-width: 5em;
+	}
+
+	.loupe-title-row .loupe-title-row__status {
+		display: flex;
+		flex: 0 0 100%;
+		gap: calc(1.5 * var(--default-grid-baseline));
+		align-items: center;
+		order: 1;
+		height: 28px;
+		overflow: hidden;
+		color: var(--color-text-maxcontrast);
+		font-size: var(--font-size-small, 0.875em);
+		white-space: nowrap;
+	}
+
+	.loupe-title-row .loupe-title-row__status .save-state {
+		margin-inline-start: auto;
+	}
+
+	.loupe-title-row__decided {
+		flex-shrink: 0;
+	}
+
+	.loupe-title-row__flag {
+		display: inline-flex;
+		gap: 2px;
+		align-items: center;
+	}
+
+	.loupe-title-row__flags {
+		display: inline-flex;
+		gap: calc(1.5 * var(--default-grid-baseline));
 	}
 
 	.loupe-title-row .loupe-title-row__embedded {
@@ -186,28 +230,14 @@
 	white-space: nowrap;
 }
 
-/* A phone stacks the flags under the position, so the name keeps its room (LOUPE-001.40). */
+/* The position is never cut: the status line gives the flags and the save state way first (LOUPE-001.40). */
 @media (max-width: 520px) {
 	.loupe-title-row__place {
-		flex-direction: column;
-		flex-shrink: 4;
 		flex-wrap: nowrap;
-		align-items: flex-end;
-		min-width: 3.5em;
-		overflow: hidden;
-		line-height: 1.2;
+		gap: 0 calc(1.5 * var(--default-grid-baseline));
 	}
 
 	.loupe-title-row__count {
-		max-width: 100%;
-		overflow: hidden;
-		text-overflow: ellipsis;
-	}
-
-	.loupe-title-row__flags {
-		max-width: 100%;
-		overflow: hidden;
-		font-size: var(--font-size-small, 0.875em);
-		text-overflow: ellipsis;
+		flex-shrink: 0;
 	}
 }

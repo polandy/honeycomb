@@ -52,8 +52,8 @@ const folderEnd = computed<LoupeFolderEnd | null>(() => {
 })
 /** The open folder set's rejected and picked photos, whatever the view hides (LOUPE-001.40). */
 const flagCounts = computed(() => {
-	const { rejected, picked } = flagTally(cull.pictures.value, cull.decisionOf)
-	return { rejected, picked }
+	const { rejected, picked, unflagged } = flagTally(cull.pictures.value, cull.decisionOf)
+	return { rejected, picked, allDecided: unflagged === 0 && rejected + picked > 0 }
 })
 /** Where the shown photo comes from, for the line under the title row (LOUPE-001.41). */
 const context = computed(() => {
@@ -202,8 +202,8 @@ defineExpose({ loupe: photoLoupe })
 		@rejectRest="rejectRest"
 		@showInFolder="fireAndLog(showInFolder(shown.pictures[shown.index]!), 'show the result in its folder')"
 		@close="loupe.close">
-		<template #saveState>
-			<SaveState :pending="saves.pending.value" :notSaved="saves.notSaved.value" />
+		<template #saveState="{ word }">
+			<SaveState :pending="saves.pending.value" :notSaved="saves.notSaved.value" :word="word" />
 		</template>
 	</PhotoLoupe>
 </template>

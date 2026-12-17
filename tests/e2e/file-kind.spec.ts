@@ -89,9 +89,13 @@ for (const scheme of SCHEMES) {
 				expect(await slotsOf(chip)).toEqual([['RAW', 'raw'], ['JPG', 'missing']])
 				const name = (await row.getByRole('heading', { name: 'IMG_0002' }).boundingBox())!
 				const box = (await chip.boundingBox())!
-				expect(box.x).toBeGreaterThanOrEqual(name.x + name.width)
-				// One line: the chip sits beside the name, inside the row (LOUPE-001.35).
-				expect(Math.abs((box.y + box.height / 2) - (name.y + name.height / 2))).toBeLessThanOrEqual(2)
+				if (phone) {
+					// The chip opens the status line under the name's row (LOUPE-001.35).
+					expect(box.y).toBeGreaterThanOrEqual(name.y + name.height)
+				} else {
+					expect(box.x).toBeGreaterThanOrEqual(name.x + name.width)
+					expect(Math.abs((box.y + box.height / 2) - (name.y + name.height / 2))).toBeLessThanOrEqual(2)
+				}
 				const frame = (await row.boundingBox())!
 				const edges = await row.evaluate((header) => [...header.children].map((child) => child.getBoundingClientRect().right))
 				for (const right of edges) {

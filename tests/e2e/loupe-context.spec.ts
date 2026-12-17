@@ -188,7 +188,7 @@ const DEEP_LEVELS = ['2026', '2026-07-18_Dolomiten-Hochtour-Tag-3-Rifugio-Lavare
 const HEADER_DEVICES = [
 	{ name: 'ipad-landscape', width: 1180, height: 820, touch: true, header: 44, photo: 776 },
 	{ name: 'ipad-portrait', width: 820, height: 1180, touch: true, header: 44, photo: 888 },
-	{ name: 'phone', width: 390, height: 844, touch: true, header: 44, photo: 440 },
+	{ name: 'phone', width: 390, height: 844, touch: true, header: 72, photo: 412 },
 	{ name: 'desktop', width: 1440, height: 900, touch: false, header: 42, photo: 786 },
 ]
 /** Half a pixel of subpixel layout between two boxes that touch. */
@@ -265,7 +265,7 @@ test.describe('the compact loupe header', () => {
 			test.use({ viewport: { width: device.width, height: device.height }, hasTouch: device.touch, isMobile: device.touch && device.width <= 520 })
 
 			// spec: LOUPE-001.41, LOUPE-001.42, LOUPE-001.43, LOUPE-002.26
-			test('is one row of the toolbar height with the source in it, nothing overlaps, and a status moves nothing', async ({ page }, testInfo) => {
+			test('is one row of the toolbar height, two lines on a phone, with the source in it, nothing overlaps, and a status moves nothing', async ({ page }, testInfo) => {
 				const { loupe, folder } = await openDeep(page)
 				expect(await page.evaluate(() => matchMedia('(pointer: coarse)').matches)).toBe(device.touch)
 				const phone = device.width <= 520
@@ -324,7 +324,7 @@ test.describe('the compact loupe header', () => {
 				// The name keeps its minimum and never sits under Close.
 				const nameBox = await boxOf(name)
 				const em = await name.evaluate((element) => Number.parseFloat(getComputedStyle(element).fontSize))
-				expect(nameBox.width).toBeGreaterThanOrEqual((phone ? 3 : 6) * em - EDGE)
+				expect(nameBox.width).toBeGreaterThanOrEqual((phone ? 5 : 6) * em - EDGE)
 				const closeBox = await boxOf(close)
 				expect(nameBox.x).toBeGreaterThanOrEqual(closeBox.x + closeBox.width - EDGE)
 				await page.screenshot({ path: testInfo.outputPath(`loupe-header-${device.name}.png`), animations: 'disabled' })
