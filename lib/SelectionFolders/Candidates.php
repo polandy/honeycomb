@@ -55,7 +55,7 @@ final readonly class Candidates implements CandidateFolders {
 			}
 		}
 		$found = array_values($found);
-		usort($found, static fn (array $a, array $b): int => strcmp($a['path'], $b['path']));
+		usort($found, static fn (array $a, array $b): int => FolderPathOrder::compare($a['path'], $b['path']));
 		return $found;
 	}
 

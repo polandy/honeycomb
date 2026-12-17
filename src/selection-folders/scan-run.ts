@@ -37,7 +37,7 @@ export function useSelectionFolderScan(api: ScanApi, onError: (error: unknown) =
 			return null
 		}
 		const pass = current.pass === 'done' ? 'match' : current.pass
-		return { pass, ...current.passes[pass] }
+		return { pass, level: current.level, ...current.passes[pass] }
 	})
 
 	/**

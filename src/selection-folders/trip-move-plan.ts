@@ -20,7 +20,8 @@ export interface MovePhoto {
 /** One line of the confirm: a selection folder, its photos and where they go; null target waits for a choice. */
 export interface MoveLine {
 	readonly folderId: number
-	readonly name: string
+	/** The selection folder's path, which the line shows with its parent (SELFOLDERS-001.10). */
+	readonly path: string
 	readonly count: number
 	readonly target: string | null
 }
@@ -114,7 +115,7 @@ export function movePlan(folders: readonly FolderPreview[], run: TagRun | null, 
 		const target = targets.get(preview.folder.folderId) ?? tripFolderOf(originals)
 		const sendable = selectionOnly(preview, logged).flatMap((verdict) => photoOf(preview, verdict, target ?? ROOT) ?? [])
 		if (sendable.length > 0) {
-			lines.push({ folderId: preview.folder.folderId, name: preview.folder.name, count: sendable.length, target })
+			lines.push({ folderId: preview.folder.folderId, path: preview.folder.path, count: sendable.length, target })
 			photos.push(...(target === null ? [] : sendable))
 		}
 	}

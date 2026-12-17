@@ -10,6 +10,8 @@ import { computed } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwitch'
 import ClassBar from './ClassBar.vue'
+import FolderPlace from './FolderPlace.vue'
+import { folderPlace } from '../folder-place.ts'
 import { removeEmptyFolderText, resolvedStateText } from '../selection-folders-move-text.ts'
 import { includeFolderText, notScannedText, photosText, totalsText } from '../selection-folders-text.ts'
 
@@ -61,7 +63,7 @@ function resolved(folderId: number) {
 				:data-folder="row.folder.path">
 				<NcCheckboxRadioSwitch
 					:modelValue="row.folder.included"
-					:aria-label="includeFolderText(row.folder.name)"
+					:aria-label="includeFolderText(folderPlace(row.folder.path).full)"
 					@update:modelValue="(value: boolean) => emit('included', row.folder.folderId, value)" />
 				<button
 					type="button"
@@ -69,7 +71,7 @@ function resolved(folderId: number) {
 					:aria-current="row.folder.folderId === props.openFolderId ? 'true' : undefined"
 					:disabled="!row.folder.scanned"
 					@click="emit('open', row.folder.folderId)">
-					<span class="folder-list__name">{{ row.folder.name }}</span>
+					<FolderPlace class="folder-list__name" :path="row.folder.path" />
 					<span class="folder-list__count">{{ row.folder.scanned ? photosText(row.verdicts.length) : notScannedText() }}</span>
 					<ClassBar v-if="row.folder.scanned && row.verdicts.length > 0" :counts="row.counts" />
 				</button>
@@ -147,7 +149,6 @@ function resolved(folderId: number) {
 }
 
 .folder-list__name {
-	overflow-wrap: anywhere;
 	font-weight: 600;
 }
 

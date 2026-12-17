@@ -4,11 +4,12 @@
 -->
 <script setup lang="ts">
 import ConfirmDialog from '../../components/ConfirmDialog.vue'
+import { folderPlace } from '../folder-place.ts'
 import { emptyConfirmButton, emptyConfirmTitle } from '../selection-folders-move-text.ts'
 
 const props = defineProps<{
-	/** The empty folder's name. */
-	name: string
+	/** The empty folder's path, which the title names from the user root (SELFOLDERS-001.10). */
+	path: string
 }>()
 
 const emit = defineEmits<{
@@ -19,7 +20,7 @@ const emit = defineEmits<{
 
 <template>
 	<ConfirmDialog
-		:title="emptyConfirmTitle(props.name)"
+		:title="emptyConfirmTitle(folderPlace(props.path).full)"
 		:confirmLabel="emptyConfirmButton()"
 		cancel
 		danger

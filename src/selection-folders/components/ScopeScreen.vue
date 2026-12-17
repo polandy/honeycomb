@@ -12,9 +12,12 @@ import NcButton from '@nextcloud/vue/components/NcButton'
 import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwitch'
 import NcEmptyContent from '@nextcloud/vue/components/NcEmptyContent'
 import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
+import NcTextField from '@nextcloud/vue/components/NcTextField'
 import FolderTree from '../../components/FolderTree.vue'
+import FolderPlace from './FolderPlace.vue'
 import { logger } from '../../shared/logger.ts'
-import { addFailedText, addFolderText, candidatesFailedText, doubtfulText, foundText, noCandidatesText, photosText, scanButtonText, tickOneText, tryAgainText } from '../selection-folders-text.ts'
+import { compareFolderPaths, matchesFolderQuery } from '../folder-place.ts'
+import { addFailedText, addFolderText, candidatesFailedText, clearFilterText, doubtfulText, filterFoldersText, foundText, noCandidatesText, noFolderMatchesText, photosText, scanButtonText, tickOneText, tryAgainText } from '../selection-folders-text.ts'
 
 const props = defineProps<{
 	api: Pick<SelectionFoldersApi, 'candidates' | 'folder'>
@@ -33,13 +36,15 @@ const candidates = ref<Candidate[]>([])
 const ticked = ref(new Set<number>())
 const picking = ref(false)
 const addFailed = ref(false)
+const query = ref('')
+const shown = computed(() => candidates.value.filter((candidate) => matchesFolderQuery(candidate.path, query.value)))
 const tickedCount = computed(() => candidates.value.filter((candidate) => ticked.value.has(candidate.folderId)).length)
 
 /** Loads the candidates; a *best of* name alone starts unticked (SELFOLDERS-001.2). */
 async function load() {
 	state.value = 'loading'
 	try {
-		const found = await props.api.candidates()
+		const found = [...await props.api.candidates()].sort((a, b) => compareFolderPaths(a.path, b.path))
 		candidates.value = found
 		ticked.value = new Set(found.filter((candidate) => candidate.kind === 'selection' || props.scanned.includes(candidate.folderId)).map((candidate) => candidate.folderId))
 		state.value = 'ready'
@@ -49,9 +54,7 @@ async function load() {
 	}
 }
 
-/**
- *
- */
+/** Ticks or unticks a folder. */
 function toggle(folderId: number) {
 	const next = new Set(ticked.value)
 	if (!next.delete(folderId)) {
@@ -67,7 +70,7 @@ async function add(path: string) {
 	try {
 		const folder = await props.api.folder(path)
 		if (!candidates.value.some((candidate) => candidate.folderId === folder.folderId)) {
-			candidates.value = [...candidates.value, folder]
+			candidates.value = [...candidates.value, folder].sort((a, b) => compareFolderPaths(a.path, b.path))
 		}
 		ticked.value = new Set([...ticked.value, folder.folderId])
 		state.value = 'ready'
@@ -77,9 +80,7 @@ async function add(path: string) {
 	}
 }
 
-/**
- *
- */
+/** Scans the ticked folders, the filtered-out ones too. */
 function scan() {
 	emit('scan', candidates.value.filter((candidate) => ticked.value.has(candidate.folderId)).map((candidate) => candidate.folderId))
 }
@@ -109,14 +110,26 @@ onMounted(load)
 				<p class="scope-screen__found">
 					{{ foundText(candidates.length) }}
 				</p>
+				<NcTextField
+					v-model="query"
+					class="scope-screen__filter"
+					:label="filterFoldersText()"
+					:showTrailingButton="query !== ''"
+					@trailingButtonClick="query = ''" />
+				<p v-if="shown.length === 0" class="scope-screen__no-match">
+					{{ noFolderMatchesText() }}
+					<NcButton variant="tertiary" @click="query = ''">
+						{{ clearFilterText() }}
+					</NcButton>
+				</p>
 				<ul class="scope-screen__list">
 					<li
-						v-for="candidate in candidates"
+						v-for="candidate in shown"
 						:key="candidate.folderId"
 						class="scope-screen__row"
 						:data-folder="candidate.path">
 						<NcCheckboxRadioSwitch :modelValue="ticked.has(candidate.folderId)" @update:modelValue="toggle(candidate.folderId)">
-							{{ candidate.name }}
+							<FolderPlace :path="candidate.path" />
 						</NcCheckboxRadioSwitch>
 						<span class="scope-screen__facts">
 							{{ photosText(candidate.photos) }}<template v-if="candidate.kind === 'doubtful'"> · {{ doubtfulText() }}</template>
@@ -156,6 +169,10 @@ onMounted(load)
 </template>
 
 <style scoped>
+.scope-screen {
+	min-width: 0;
+}
+
 .scope-screen__list,
 .scope-screen__skeleton {
 	list-style: none;
@@ -172,7 +189,23 @@ onMounted(load)
 	border-bottom: 1px solid var(--color-border);
 }
 
+.scope-screen__row :deep(.checkbox-radio-switch) {
+	min-width: 0;
+	max-width: 100%;
+}
+
+/* The label sets flex-shrink 0 on all it holds; its text must still fit the row. */
+.scope-screen__row :deep(.checkbox-content__wrapper) {
+	flex-shrink: 1;
+	min-width: 0;
+}
+
+.scope-screen__filter {
+	margin-bottom: 8px;
+}
+
 .scope-screen__facts,
+.scope-screen__no-match,
 .scope-screen__found,
 .scope-screen__reason {
 	color: var(--color-text-maxcontrast);

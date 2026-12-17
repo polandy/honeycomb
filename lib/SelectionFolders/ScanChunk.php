@@ -10,7 +10,7 @@ namespace OCA\Honeycomb\SelectionFolders;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\IUser;
 
-/** One run of a scan: reads the library, then the copies, then matches, until the chunk or the time budget is spent (SELFOLDERS-002). */
+/** One run of a scan: reads the copies, then searches outward level by level, reading and matching, until the chunk or the time budget is spent (SELFOLDERS-002, ADR 0113). */
 final class ScanChunk {
 	private int $taken = 0;
 	private int $started;
@@ -27,19 +27,73 @@ final class ScanChunk {
 		$this->started = $time->getTime();
 	}
 
-	/** Works from `$pass` on and moves the scan to the pass it reached. */
-	public function work(string $pass): void {
+	/** Works from the stored pass on and moves the scan to the pass and level it reached. */
+	public function work(string $stored): void {
 		$userId = $this->user->getUID();
 		$rows = $this->store->files($userId);
-		$passes = [ScanService::LIBRARY, ScanService::COPIES, ScanService::MATCH];
-		for ($at = (int)array_search($pass, $passes, true); $at < count($passes); $at++) {
-			$finished = $passes[$at] === ScanService::MATCH ? $this->match($rows) : $this->read($rows, $passes[$at] === ScanService::LIBRARY ? FileRow::LIBRARY : FileRow::COPY);
+		$at = ScanPass::parse($stored);
+		while ($at->pass !== FolderRow::DONE) {
+			$finished = match ($at->pass) {
+				ScanService::COPIES => $this->read($rows, array_values(array_filter($rows, static fn (FileRow $row): bool => $row->kind === FileRow::COPY))),
+				ScanService::LIBRARY => $this->read($rows, SearchLevels::below($rows, array_values($this->searched($rows, $at->level)))),
+				default => $this->match($rows, $at->level),
+			};
 			if (!$finished) {
-				$this->store->setPass($userId, $this->scanId, $passes[$at], null);
+				$this->store->setPass($userId, $this->scanId, $at->stored(), null);
 				return;
 			}
+			$at = $this->next($rows, $at);
 		}
 		$this->store->setPass($userId, $this->scanId, FolderRow::DONE, $this->time->getTime());
+	}
+
+	/**
+	 * The pass after a finished one: the copies lead to level 1, a level's reading to its match, its match to the next level while a folder has a copy left.
+	 * @param list<FileRow> $rows
+	 */
+	private function next(array $rows, ScanPass $at): ScanPass {
+		return match ($at->pass) {
+			ScanService::COPIES => new ScanPass(ScanService::LIBRARY, 1),
+			ScanService::LIBRARY => new ScanPass(ScanService::MATCH, $at->level),
+			default => $this->searched($rows, $at->level + 1) === [] ? new ScanPass(FolderRow::DONE, 0) : new ScanPass(ScanService::LIBRARY, $at->level + 1),
+		};
+	}
+
+	/**
+	 * The folder each selection folder with a copy left searches at the level.
+	 * @param list<FileRow> $rows
+	 * @return array<int, string>
+	 */
+	private function searched(array $rows, int $level): array {
+		return SearchLevels::searched($this->folderPaths(), SearchLevels::pending(self::copies($rows), $this->paired()), $level);
+	}
+
+	/** @return array<int, string> the scan's folders by id, in folder order */
+	private function folderPaths(): array {
+		$paths = [];
+		foreach ($this->store->folders($this->user->getUID()) as $folder) {
+			$paths[$folder->folderId] = $folder->path;
+		}
+		return $paths;
+	}
+
+	/** @return array<int, true> the copies with a pair of this scan */
+	private function paired(): array {
+		$paired = [];
+		foreach ($this->store->pairs($this->user->getUID()) as $pair) {
+			if ($pair->scanId === $this->scanId) {
+				$paired[$pair->copyId] = true;
+			}
+		}
+		return $paired;
+	}
+
+	/**
+	 * @param list<FileRow> $rows
+	 * @return array<int, list<FileRow>> the copy rows by picture
+	 */
+	private static function copies(array $rows): array {
+		return ScanService::pictures(array_values(array_filter($rows, static fn (FileRow $row): bool => $row->kind === FileRow::COPY)));
 	}
 
 	private function spent(): bool {
@@ -47,27 +101,30 @@ final class ScanChunk {
 	}
 
 	/**
-	 * Reads the unread rows of a kind; a library photo is hashed only when a copy has its size. Answers whether none is left.
-	 * @param list<FileRow> $rows
+	 * Reads the unread rows of those given; a library photo is hashed only when a copy has its size. Answers whether none is left.
+	 * @param list<FileRow> $rows every row, updated with what is read
+	 * @param list<FileRow> $wanted
 	 */
-	private function read(array &$rows, string $kind): bool {
+	private function read(array &$rows, array $wanted): bool {
 		$copySizes = [];
-		foreach ($rows as $row) {
+		$indexes = [];
+		foreach ($rows as $index => $row) {
+			$indexes[$row->fileId] = $index;
 			if ($row->kind === FileRow::COPY) {
 				$copySizes[$row->size] = true;
 			}
 		}
 		$read = [];
-		foreach ($rows as $index => $row) {
-			if ($row->kind !== $kind || $row->isRead()) {
+		foreach ($wanted as $row) {
+			if ($row->isRead()) {
 				continue;
 			}
 			if ($this->spent()) {
 				$this->store->saveFiles($this->user->getUID(), $read);
 				return false;
 			}
-			$hash = $row->isPhoto() && ($kind === FileRow::COPY || isset($copySizes[$row->size]));
-			$rows[$index] = $read[] = $this->reader->read($this->user, $row, $hash);
+			$hash = $row->isPhoto() && ($row->kind === FileRow::COPY || isset($copySizes[$row->size]));
+			$rows[$indexes[$row->fileId]] = $read[] = $this->reader->read($this->user, $row, $hash);
 			$this->taken++;
 		}
 		$this->store->saveFiles($this->user->getUID(), $read);
@@ -75,46 +132,55 @@ final class ScanChunk {
 	}
 
 	/**
-	 * Matches the copy pictures without a pair of this scan, folder by folder. Answers whether none is left.
+	 * Matches the copies left of each folder this level searches against the library below its searched folder, folder by folder.
+	 * A copy found, or ambiguous, gets its pair; one found nowhere gets *No original* at its folder's last level. Answers whether none is left.
 	 * @param list<FileRow> $rows
 	 */
-	private function match(array $rows): bool {
+	private function match(array $rows, int $level): bool {
 		$userId = $this->user->getUID();
-		$matched = [];
-		foreach ($this->store->pairs($userId) as $pair) {
-			if ($pair->scanId === $this->scanId) {
-				$matched[$pair->copyId] = true;
-			}
-		}
-		$library = array_values(array_filter($rows, static fn (FileRow $row): bool => $row->kind === FileRow::LIBRARY));
-		$copies = ScanService::pictures(array_values(array_filter($rows, static fn (FileRow $row): bool => $row->kind === FileRow::COPY)));
-		$originals = ScanService::pictures($library);
-		$matcher = new CopyMatcher($library);
-		$order = array_map(static fn (FolderRow $folder): int => $folder->folderId, $this->store->folders($userId));
-		uksort($copies, static fn (int $a, int $b): int => [array_search($copies[$a][0]->folderId, $order, true), $a] <=> [array_search($copies[$b][0]->folderId, $order, true), $b]);
+		$paired = $this->paired();
+		$copies = self::copies($rows);
+		$folders = $this->folderPaths();
+		$searched = SearchLevels::searched($folders, SearchLevels::pending($copies, $paired), $level);
+		$order = array_flip(array_keys($folders));
+		uksort($copies, static fn (int $a, int $b): int => [$order[$copies[$a][0]->folderId ?? 0] ?? PHP_INT_MAX, $a] <=> [$order[$copies[$b][0]->folderId ?? 0] ?? PHP_INT_MAX, $b]);
+		$below = SearchLevels::grouped($rows, array_values(array_unique($searched)));
+		$matchers = [];
 		foreach ($copies as $copyId => $copy) {
-			if (isset($matched[$copyId])) {
+			$folderId = $copy[0]->folderId ?? 0;
+			if (isset($paired[$copyId]) || !isset($searched[$folderId])) {
 				continue;
 			}
 			if ($this->spent()) {
 				return false;
 			}
+			$ancestor = $searched[$folderId];
+			$matchers[$ancestor] ??= [new CopyMatcher($below[$ancestor]), ScanService::pictures($below[$ancestor])];
+			[$matcher, $originals] = $matchers[$ancestor];
+			$pair = $this->pair($copyId, $copy, $matcher, $originals, $level >= SearchLevels::top($folders[$folderId]));
+			if ($pair === null) {
+				continue;
+			}
 			$this->taken++;
-			$this->store->savePair($userId, $this->pair($copyId, $copy, $matcher, $originals));
+			$this->store->savePair($userId, $pair);
 		}
 		return true;
 	}
 
 	/**
+	 * The copy's pair at this level; null while it is found nowhere yet and a higher level is left.
 	 * @param list<FileRow> $copy
 	 * @param array<int, list<FileRow>> $originals
 	 */
-	private function pair(int $copyId, array $copy, CopyMatcher $matcher, array $originals): PairRow {
+	private function pair(int $copyId, array $copy, CopyMatcher $matcher, array $originals, bool $last): ?PairRow {
 		$folderId = $copy[0]->folderId ?? 0;
 		if (array_filter($copy, static fn (FileRow $row): bool => $row->unreadable) !== []) {
 			return new PairRow($copyId, $folderId, $this->scanId, null, [], null);
 		}
 		$match = $matcher->match($copy);
+		if ($match->rule === null && !$last) {
+			return null;
+		}
 		$pixels = $match->rule !== null && count($match->pictures) === 1 ? $this->pixels($copy, $originals[$match->pictures[0]] ?? []) : null;
 		return new PairRow($copyId, $folderId, $this->scanId, $match->rule, $match->pictures, $pixels);
 	}
