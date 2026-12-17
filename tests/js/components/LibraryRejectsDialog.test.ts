@@ -125,7 +125,9 @@ describe('LibraryRejectsDialog', () => {
 		await flushPromises()
 
 		expect(wrapper.findComponent(ConfirmDialog).props('confirmDisabled')).toBe(true)
-		await wrapper.find('input[type="text"]').setValue('delete')
+		const field = wrapper.find('input[type="text"]')
+		expect([field.attributes('autocapitalize'), field.attributes('autocorrect')]).toEqual(['none', 'off'])
+		await field.setValue('Delete')
 		expect(wrapper.findComponent(ConfirmDialog).props('confirmDisabled')).toBe(false)
 	})
 

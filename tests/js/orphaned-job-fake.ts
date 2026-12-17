@@ -30,6 +30,13 @@ export function fakeOrphanedJob(answer: (fileId: number) => OrphanedSidecarResul
 			Object.assign(server, { list: [...sidecars], answers: new Map(), stop: false, path, gone: false })
 			return view()
 		}),
+		addJob: vi.fn(async (path: string, sidecars: readonly OrphanedSidecar[]) => {
+			if (server.gone || server.path !== path) {
+				throw Object.assign(new Error('Request failed with status code 404'), { isAxiosError: true, response: { status: 404, data: { error: 'job-not-found' } } })
+			}
+			server.list.push(...sidecars.filter(({ fileId }) => !server.list.some((each) => each.fileId === fileId)))
+			return view()
+		}),
 		runJob: vi.fn(async () => {
 			if (!server.stop) {
 				server.list.filter(({ fileId }) => !server.answers.has(fileId)).slice(0, server.perRun).forEach(({ fileId }) => server.answers.set(fileId, answer(fileId)))

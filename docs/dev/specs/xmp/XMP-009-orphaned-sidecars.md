@@ -262,6 +262,13 @@ without changing anything, and moves them to the trash bin only after the user c
   for a POST on a kept-alive connection the server already closed) is sent once more at once, as
   the delete-rejected start is (DELETE-005.52); a start the server answered with an error is not
   sent again, and a second start without an answer ends the run failed with nothing moved
+- A start of more than 16 KiB of JSON (about 140 sidecars) goes in parts of at most 16 KiB, as the
+  delete-rejected start does (DELETE-005.53): the first part starts the job, each later part posts
+  `part: true` and adds its sidecars to the user's job of the same path (a sidecar already in it is
+  not added again; a Stop stays; a job that ended `done` meanwhile goes on); a part without such a
+  job answers 404 `job-not-found` and stores nothing. A part that fails after the job started
+  counts its sidecars and those of the later parts as not sent: the report says so and *Retry*
+  sends them again, while the job moves what reached it
 
 ### XMP-009.26 – The job runs a slice at a time, saved after each chunk, and the page follows it
 
@@ -319,3 +326,4 @@ without changing anything, and moves them to the trash bin only after the user c
 | 2026-12-07 | Orphaned sidecars becomes an in-app view; scan and move are background jobs with feedback by the concept, the old address redirects (XMP-009.13, .19–.23; owner task 232). The mockup has no frame of this view, so it stays unchanged. |
 | 2026-12-12 | The move runs as a server job that survives a closed tab and a restart; the trash endpoint and the request sizing go; XMP-009.15 and .16 removed (XMP-009.24–.30; owner task 360, ADR 0099) |
 | 2026-12-16 | A start without an answer is sent once more (XMP-009.25; prod 0.13.0 on Safari: the start never reached the server) |
+| 2026-12-17 | A large start goes in parts of at most 16 KiB (XMP-009.25; prod 0.13.0: a large start never reached Nextcloud, DELETE-005.53) |

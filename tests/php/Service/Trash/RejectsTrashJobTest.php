@@ -11,6 +11,7 @@ use OCA\Honeycomb\Domain\FileFlag;
 use OCA\Honeycomb\Domain\Flag;
 use OCA\Honeycomb\Domain\InvalidRequestException;
 use OCA\Honeycomb\Service\Safety\OriginalsProtectedException;
+use OCA\Honeycomb\Service\Trash\RejectsRunGoneException;
 use OCA\Honeycomb\Service\Trash\RejectsTrashJob;
 use OCA\Honeycomb\Service\Trash\RejectsTrashRun;
 use OCA\Honeycomb\Service\Trash\TrashBinDisabledException;
@@ -307,6 +308,68 @@ final class RejectsTrashJobTest extends TestCase {
 		$this->assertSame([...range(2, 11), 1], array_column(self::answers($this->current()), 0));
 		$this->assertSame([[11, ['trashed']], [1, ['trashed']]], self::answers($this->current(10)));
 		$this->assertSame([11, 12], [$this->current()['total'], $this->current()['answered']]);
+	}
+
+	// spec: DELETE-005.53
+	public function testALaterPartJoinsTheRunByItsIdAndAnswersItWithoutPictures(): void {
+		$this->rejectedFiles(1, 2, 3);
+		$this->job()->start($this->user(), self::pictures(1, 2));
+
+		$run = self::runOf($this->job()->add($this->user(), 'run-token-1', self::pictures(2, 3)));
+		$this->job()->step($this->user(), 10);
+
+		$this->assertSame(['id' => 'run-token-1', 'state' => 'running', 'total' => 3, 'answered' => 0, 'reason' => null, 'answers' => []], $run);
+		$this->assertSame([1, 2, 3], $this->trashed);
+		$this->assertSame(['done', 3], [$this->current()['state'], $this->current()['total']]);
+	}
+
+	// spec: DELETE-005.53
+	public function testALaterPartOpensARunThatEndedDoneAgainInTheSameRun(): void {
+		$this->rejectedFiles(1, 2);
+		$this->job()->start($this->user(), self::pictures(1));
+		$this->job()->step($this->user(), 10);
+
+		$run = self::runOf($this->job()->add($this->user(), 'run-token-1', self::pictures(2)));
+		$this->job()->step($this->user(), 10);
+
+		$this->assertSame(['run-token-1', 'running', 2], [$run['id'], $run['state'], $run['total']]);
+		$this->assertSame([1, 2], $this->trashed);
+		$this->assertSame(['run-token-1', 'done', 2], [$this->current()['id'], $this->current()['state'], $this->current()['answered']]);
+	}
+
+	// spec: DELETE-005.53
+	public function testALaterPartKeepsAStop(): void {
+		$this->rejectedFiles(...range(1, 12));
+		$this->job()->start($this->user(), self::pictures(...range(1, 11)));
+		$this->job()->step($this->user(), 0);
+		$stored = (array)json_decode($this->runs->stored['alice'], true);
+		$stored['lease'] = ['token' => 'other', 'until' => $this->clock()->now + 60];
+		$this->runs->stored['alice'] = json_encode($stored, JSON_THROW_ON_ERROR);
+		$this->job()->stop($this->user(), 0);
+
+		$run = self::runOf($this->job()->add($this->user(), 'run-token-1', self::pictures(12)));
+
+		$this->assertSame(['stopping', 12], [$run['state'], $run['total']]);
+	}
+
+	// spec: DELETE-005.53
+	public function testAPartWhoseRunIsGoneStoresNothing(): void {
+		$this->rejectedFiles(1, 2);
+		try {
+			$this->job()->add($this->user(), 'run-token-1', self::pictures(1));
+			$this->fail('A part without its run was stored');
+		} catch (RejectsRunGoneException) {
+			$this->assertSame([], $this->runs->stored);
+		}
+		$this->job()->start($this->user(), self::pictures(1));
+		$before = $this->runs->stored;
+
+		$this->expectException(RejectsRunGoneException::class);
+		try {
+			$this->job()->add($this->user(), 'run-other', self::pictures(2));
+		} finally {
+			$this->assertSame($before, $this->runs->stored);
+		}
 	}
 
 	/** A run of eleven pictures after its first chunk: picture 1 stayed (no longer rejected, then rejected again), 2–10 moved, 11 queued. */

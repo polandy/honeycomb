@@ -424,6 +424,35 @@ describe('useOrphanedSidecars: the trash as a server job', () => {
 		expect([run.status.value, run.report.value]).toEqual(['failed', { trashed: 0, skipped: [], notSent: 3 }])
 	})
 
+	// spec: XMP-009.25
+	it('sends a start of more than 16 KiB in parts that add to the job, and moves every sidecar', async () => {
+		const fake = seams()
+		const run = await found(fake, 700)
+
+		await run.move()
+
+		const parts = [...fake.startJob.mock.calls, ...fake.addJob.mock.calls]
+		expect(fake.startJob).toHaveBeenCalledTimes(1)
+		expect(fake.addJob.mock.calls.length).toBeGreaterThan(1)
+		expect(parts.every(([path]) => path === '/P')).toBe(true)
+		expect(parts.flatMap(([, part]) => part).map(({ fileId }) => fileId)).toEqual(Array.from({ length: 700 }, (_, index) => index + 1))
+		expect([run.status.value, run.report.value]).toEqual(['done', { trashed: 700, skipped: [], notSent: 0 }])
+	})
+
+	// spec: XMP-009.25
+	it('counts the sidecars of a later part without an answer twice, and of the parts after it, as not sent and retries them', async () => {
+		const fake = seams()
+		const run = await found(fake, 700)
+		fake.addJob.mockRejectedValueOnce(unansweredError()).mockRejectedValueOnce(unansweredError())
+
+		await run.move()
+
+		const sent = fake.startJob.mock.calls[0]![1].length
+		expect(fake.addJob).toHaveBeenCalledTimes(2)
+		expect([run.status.value, run.report.value]).toEqual(['partial', { trashed: sent, skipped: [], notSent: 700 - sent }])
+		expect(run.retriable.value.map(({ fileId }) => fileId)).toEqual(Array.from({ length: 700 - sent }, (_, index) => sent + index + 1))
+	})
+
 	// spec: XMP-009.23
 	it('retries exactly the sidecars that did not move and may move now, as a new job of the same folder', async () => {
 		const fake = seams()

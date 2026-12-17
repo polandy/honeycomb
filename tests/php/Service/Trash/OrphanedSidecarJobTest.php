@@ -11,6 +11,7 @@ use OCA\Honeycomb\Domain\InvalidRequestException;
 use OCA\Honeycomb\Service\Safety\OriginalsProtectedException;
 use OCA\Honeycomb\Service\Trash\OrphanedSidecarJob;
 use OCA\Honeycomb\Service\Trash\OrphanedTrashJob;
+use OCA\Honeycomb\Service\Trash\OrphanedTrashJobGoneException;
 use OCA\Honeycomb\Service\Trash\OrphanedTrashJobRunningException;
 use OCA\Honeycomb\Service\Trash\TrashBinDisabledException;
 use OCA\Honeycomb\Tests\Service\FakeTree;
@@ -83,6 +84,51 @@ final class OrphanedSidecarJobTest extends TestCase {
 		$status = $this->job()->start($this->treeUser(), '/Q', $this->confirmed(2));
 
 		$this->assertSame(['path' => '/Q', 'state' => 'running', 'total' => 1, 'answered' => 0, 'trashed' => 0, 'freed' => 0], $status['job']);
+	}
+
+	// spec: XMP-009.25
+	public function testALaterPartAddsItsSidecarsToTheJobOfThePathOnce(): void {
+		$this->addFiles([1 => '/P/a.xmp', 2 => '/P/b.xmp', 3 => '/P/c.xmp']);
+		$this->job()->start($this->treeUser(), '/P', $this->confirmed(1, 2));
+
+		$status = $this->job()->add($this->treeUser(), '/P', $this->confirmed(2, 3));
+		$job = self::jobOf($this->job()->step($this->treeUser(), 10));
+
+		$this->assertSame(['path' => '/P', 'state' => 'running', 'total' => 3, 'answered' => 0, 'trashed' => 0, 'freed' => 0], $status['job']);
+		$this->assertSame(['done', 3, 3], [$job['state'], $job['trashed'], count($this->trashed)]);
+	}
+
+	// spec: XMP-009.25
+	public function testALaterPartOpensAJobThatEndedDoneAgainAndKeepsAStop(): void {
+		$this->addFiles([1 => '/P/a.xmp', 2 => '/P/b.xmp', 3 => '/P/c.xmp', 4 => '/P/d.xmp']);
+		$this->job()->start($this->treeUser(), '/P', $this->confirmed(1));
+		$this->job()->step($this->treeUser(), 10);
+
+		$opened = self::jobOf($this->job()->add($this->treeUser(), '/P', $this->confirmed(2)));
+		$this->job()->stop($this->treeUser());
+		$stopped = self::jobOf($this->job()->add($this->treeUser(), '/P', $this->confirmed(3)));
+
+		$this->assertSame(['running', 2, 1], [$opened['state'], $opened['total'], $opened['trashed']]);
+		$this->assertSame(['stopped', 3], [$stopped['state'], $stopped['total']]);
+	}
+
+	// spec: XMP-009.25
+	public function testAPartWithoutAJobOfItsPathStoresNothing(): void {
+		$this->addFiles([1 => '/P/a.xmp', 2 => '/P/b.xmp']);
+		try {
+			$this->job()->add($this->treeUser(), '/P', $this->confirmed(1));
+			$this->fail('A part without its job was stored');
+		} catch (OrphanedTrashJobGoneException) {
+			$this->assertNull($this->job()->status($this->treeUser())['job']);
+		}
+		$this->job()->start($this->treeUser(), '/P', $this->confirmed(1));
+
+		$this->expectException(OrphanedTrashJobGoneException::class);
+		try {
+			$this->job()->add($this->treeUser(), '/Q', $this->confirmed(2));
+		} finally {
+			$this->assertSame(1, self::jobOf($this->job()->status($this->treeUser()))['total']);
+		}
 	}
 
 	/** @return array<string, array{mixed}> */

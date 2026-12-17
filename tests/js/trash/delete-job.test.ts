@@ -254,6 +254,47 @@ describe('useDeleteJob', () => {
 		])
 	})
 
+	// spec: DELETE-005.53
+	it('a start of more than 16 KiB goes in parts that join one run, read in full once, and every photo moves', async () => {
+		const { job, server } = setup(fakeRejectsRun(100))
+		const confirmed = [...pictures('2024/Rome', 300, 1), ...pictures('2025/Paris', 340, 301)]
+		await job.start(confirmed, NAMES)
+
+		const first = vi.mocked(server.api.start).mock.calls
+		const parts = vi.mocked(server.api.add).mock.calls
+		expect(first).toHaveLength(1)
+		expect(parts.length).toBeGreaterThan(1)
+		expect(parts.every(([, runId]) => runId === 'run-1')).toBe(true)
+		expect([...first[0]![0], ...parts.flatMap(([part]) => part)]).toEqual(confirmed)
+		expect(vi.mocked(server.api.status).mock.calls).toEqual([[0, true]])
+		expect(server.state.log).toEqual(confirmed.map(({ id }) => id))
+		expect([job.phase.value, job.progress.value.moved, job.progress.value.total]).toEqual(['done', 640, 640])
+	})
+
+	// spec: DELETE-005.53, DELETE-005.50
+	it('a later part without an answer twice fails its photos and those after it as not reaching the server, and the run moves the rest', async () => {
+		const server = fakeRejectsRun(100)
+		vi.mocked(server.api.add).mockRejectedValueOnce(unansweredError()).mockRejectedValueOnce(unansweredError())
+		const { job } = setup(server)
+		const confirmed = [...pictures('2024/Rome', 300, 1), ...pictures('2025/Paris', 340, 301)]
+		await job.start(confirmed, NAMES)
+
+		const sent = vi.mocked(server.api.start).mock.calls[0]![0].length
+		expect(server.api.add).toHaveBeenCalledTimes(2)
+		expect(server.state.log).toEqual(confirmed.slice(0, sent).map(({ id }) => id))
+		expect([job.phase.value, job.progress.value.moved, job.progress.value.failed]).toEqual(['partial', sent, 640 - sent])
+		expect(job.progress.value.folders.map(({ reasons }) => reasons)).toEqual([[{ reason: 'unreachable', count: 300 - sent }], [{ reason: 'unreachable', count: 340 }]])
+	})
+
+	// spec: DELETE-005.53
+	it('a start that fits 16 KiB is one request whose answer is shown without reading the run again', async () => {
+		const { job, server } = setup(fakeRejectsRun(100))
+		await job.start(pictures('Rome', 20, 1), NAMES)
+
+		expect([vi.mocked(server.api.start).mock.calls.length, vi.mocked(server.api.add).mock.calls.length, vi.mocked(server.api.status).mock.calls.length]).toEqual([1, 0, 0])
+		expect(job.phase.value).toBe('done')
+	})
+
 	// spec: DELETE-005.50, DELETE-005.52
 	it('a start the app fails to send names that as the cause and is not sent again', async () => {
 		const server = fakeRejectsRun()

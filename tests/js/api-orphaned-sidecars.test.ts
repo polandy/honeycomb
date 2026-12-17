@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import axios from '@nextcloud/axios'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { ApiResponseError, dismissOrphanedTrashJob, listOrphanedSidecars, orphanedTrashJobStatus, runOrphanedTrashJob, startOrphanedTrashJob, stopOrphanedTrashJob } from '../../src/api/index.ts'
+import { addToOrphanedTrashJob, ApiResponseError, dismissOrphanedTrashJob, listOrphanedSidecars, orphanedTrashJobStatus, runOrphanedTrashJob, startOrphanedTrashJob, stopOrphanedTrashJob } from '../../src/api/index.ts'
 
 vi.mock('@nextcloud/axios', () => ({ default: { get: vi.fn(), post: vi.fn(), delete: vi.fn() } }))
 vi.mock('@nextcloud/router', () => ({ generateUrl: (url: string) => `/index.php${url}` }))
@@ -42,6 +42,15 @@ describe('the orphaned-sidecar trash job', () => {
 		await expect(startOrphanedTrashJob('/Photos', [{ ...SIDECAR, extra: true } as typeof SIDECAR])).resolves.toEqual(RUNNING)
 
 		expect(axios.post).toHaveBeenCalledWith(JOB_URL, { path: '/Photos', sidecars: [SIDECAR] })
+	})
+
+	// spec: XMP-009.25
+	it('adds a later part of the start to the job of its folder', async () => {
+		vi.mocked(axios.post).mockResolvedValue({ data: { job: RUNNING } })
+
+		await expect(addToOrphanedTrashJob('/Photos', [SIDECAR])).resolves.toEqual(RUNNING)
+
+		expect(axios.post).toHaveBeenCalledWith(JOB_URL, { path: '/Photos', sidecars: [SIDECAR], part: true })
 	})
 
 	// spec: XMP-009.26, XMP-009.28, XMP-009.29

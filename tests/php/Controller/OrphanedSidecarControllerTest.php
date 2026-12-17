@@ -118,6 +118,18 @@ final class OrphanedSidecarControllerTest extends TestCase {
 		$this->assertSame([Http::STATUS_CONFLICT, 'job-running'], [$response->getStatus(), self::body($response)['error'] ?? null]);
 	}
 
+	// spec: XMP-009.25
+	public function testALaterPartAddsToTheJobAndAPartWithoutItIsNotFound(): void {
+		$this->addFiles([1 => '/P/a.xmp', 2 => '/P/b.xmp']);
+
+		$lost = $this->controller()->start('/P', $this->confirmed(2), true);
+		$this->controller()->start('/P', $this->confirmed(1));
+		$added = $this->controller()->start('/P', $this->confirmed(2), true);
+
+		$this->assertSame([Http::STATUS_NOT_FOUND, 'job-not-found'], [$lost->getStatus(), self::body($lost)['error'] ?? null]);
+		$this->assertSame([Http::STATUS_OK, 2], [$added->getStatus(), self::jobIn($added)['total'] ?? null]);
+	}
+
 	// spec: XMP-009.28
 	public function testStopEndsAJobNoWorkerRuns(): void {
 		$this->addFiles([1 => '/P/a.xmp']);
