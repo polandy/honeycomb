@@ -152,7 +152,17 @@ final class ImageServiceTest extends TestCase {
 
 		$this->expectException(ImageNotFoundException::class);
 
-		$this->service([], $preview)->preview($this->image(7), 256);
+		$this->service([], $preview)->preview($this->image(7, 'image/x-dcraw'), 256);
+	}
+
+	// spec: IMAGES-001.26
+	#[DataProvider('previewFailures')]
+	public function testABrowserImageWithoutAnyPreviewIsServedAsItself(\Throwable $failure): void {
+		$file = $this->image(7);
+		$preview = $this->createStub(IPreview::class);
+		$preview->method('getPreview')->willThrowException($failure);
+
+		$this->assertSame($file, $this->service([], $preview)->preview($file, 256));
 	}
 
 	// spec: IMAGES-001.25
@@ -180,7 +190,7 @@ final class ImageServiceTest extends TestCase {
 		});
 
 		try {
-			$this->service([], $preview)->preview($this->image(7), 4096);
+			$this->service([], $preview)->preview($this->image(7, 'image/x-dcraw'), 4096);
 			$this->fail('Expected ImageNotFoundException');
 		} catch (ImageNotFoundException) {
 			$this->assertSame([4096], $asked);
