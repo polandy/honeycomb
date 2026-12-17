@@ -7,8 +7,15 @@ declare(strict_types=1);
 
 namespace OCA\Honeycomb\SelectionFolders;
 
-/** A file row to and from the columns of `honeycomb_selfolders_files`. */
+/** A file row to and from the columns of `honeycomb_selfolders_files`; a row read in another format counts as unread (ADR 0117). */
 trait FileRowColumns {
+	/** The read format the stored `exif_key` of a read row starts with; a row of another one is read again. */
+	private const string READ_FORMAT = '2';
+	private const string FIELD = "\x1F";
+	private const string LINE = "\n";
+	/** Between the `DocumentID`s and the `OriginalDocumentID`s in `document_ids`. */
+	private const string ORIGINALS = "\x1E";
+
 	/** @return array<string, mixed> the columns of the row, its user aside */
 	private static function fileValues(FileRow $row): array {
 		return [
@@ -22,9 +29,9 @@ trait FileRowColumns {
 			'role' => $row->role,
 			'read_etag' => $row->readEtag,
 			'unreadable' => $row->unreadable,
-			'document_ids' => self::joined($row->documentIds->own),
+			'document_ids' => self::documents($row->documentIds),
 			'derived_ids' => self::joined($row->documentIds->derived),
-			'exif_key' => $row->exif?->index(),
+			'exif_key' => $row->readEtag === null ? null : self::READ_FORMAT . self::FIELD . ($row->exif?->index() ?? ''),
 			'exif_subsec' => $row->exif?->subSec,
 			'content_hash' => $row->contentHash,
 			'pixel_hash' => $row->pixelHash,
@@ -34,7 +41,9 @@ trait FileRowColumns {
 
 	/** @param array<string, mixed> $row */
 	private static function fileRow(array $row): FileRow {
-		$index = self::text($row['exif_key']);
+		[$format, $index] = explode(self::FIELD, self::text($row['exif_key']) ?? '', 2) + ['', ''];
+		$current = $format === self::READ_FORMAT;
+		[$documents, $originals] = explode(self::ORIGINALS, self::text($row['document_ids']) ?? '', 2) + ['', ''];
 		return new FileRow(
 			(int)$row['file_id'],
 			(string)$row['kind'],
@@ -44,25 +53,30 @@ trait FileRowColumns {
 			(int)$row['size'],
 			(string)$row['etag'],
 			(string)$row['role'],
-			self::text($row['read_etag']),
-			(bool)$row['unreadable'],
-			new DocumentIds(self::split($row['document_ids']), self::split($row['derived_ids'])),
-			$index === null ? null : ExifKey::fromIndex($index, self::text($row['exif_subsec'])),
-			self::text($row['content_hash']),
+			$current ? self::text($row['read_etag']) : null,
+			$current && (bool)$row['unreadable'],
+			$current ? new DocumentIds(self::split($documents), self::split($row['derived_ids']), self::split($originals)) : new DocumentIds(),
+			$current && $index !== '' ? ExifKey::fromIndex($index, self::text($row['exif_subsec'])) : null,
+			$current ? self::text($row['content_hash']) : null,
 			self::text($row['pixel_hash']),
 			self::text($row['pixel_etag']),
 		);
 	}
 
+	/** The `DocumentID`s, then the `OriginalDocumentID`s after their separator; null for none. */
+	private static function documents(DocumentIds $ids): ?string {
+		return $ids->original === [] ? self::joined($ids->document) : implode(self::LINE, $ids->document) . self::ORIGINALS . implode(self::LINE, $ids->original);
+	}
+
 	/** @param list<string> $ids */
 	private static function joined(array $ids): ?string {
-		return $ids === [] ? null : implode("\n", $ids);
+		return $ids === [] ? null : implode(self::LINE, $ids);
 	}
 
 	/** @return list<string> */
 	private static function split(mixed $value): array {
 		$text = self::text($value);
-		return $text === null ? [] : explode("\n", $text);
+		return $text === null ? [] : explode(self::LINE, $text);
 	}
 
 	private static function text(mixed $value): ?string {

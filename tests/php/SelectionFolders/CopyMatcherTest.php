@@ -48,7 +48,10 @@ final class CopyMatcherTest extends TestCase {
 		return sprintf('%016x', $bits === 0 ? 0 : (1 << $bits) - 1);
 	}
 
-	/** Stores the method-1 visual hash of each file's current etag. */
+	/**
+	 * Stores the method-1 visual hash of each file's current etag.
+	 * @param array<int, string> $byFile
+	 */
 	private function hashes(array $byFile): void {
 		foreach ($byFile as $fileId => $hash) {
 			$this->visual->rows[$fileId] = new VisualHash($fileId, 'e' . $fileId, VisualTieBreak::METHOD, $hash);

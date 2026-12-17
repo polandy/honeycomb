@@ -21,8 +21,6 @@ final class DuplicateLinks {
 	private const int BAND_MASK = 0xff;
 	/** The bits of a visual hash. */
 	private const int BITS = 64;
-	/** The hash is read in two halves of 32 bits, each safe in a PHP integer. */
-	private const int HALF_DIGITS = 8;
 
 	/**
 	 * The leads of the copies that share a content hash with another or lie within the same-image distance of another: those whose facts the gates need.
@@ -82,13 +80,13 @@ final class DuplicateLinks {
 		$compared += self::runs($shas, static function (int $a, int $b) use (&$candidates): void {
 			$candidates[] = [$a, $b, true];
 		});
-		$halves = array_map(self::halves(...), array_filter(array_map(static fn (DuplicateCopy $copy): ?string => $copy->visualHash, $copies), is_string(...)));
+		$halves = array_map(VisualHash::halves(...), array_filter(array_map(static fn (DuplicateCopy $copy): ?string => $copy->visualHash, $copies), is_string(...)));
 		for ($first = 0; $first < self::BANDS; $first++) {
 			for ($second = $first + 1; $second < self::BANDS; $second++) {
 				$keys = array_map(static fn (array $hash): int => self::band($hash, $first) << self::BAND_BITS | self::band($hash, $second), $halves);
 				$compared += self::runs($keys, static function (int $a, int $b) use (&$candidates, $copies, $halves, $first, $second): void {
 					// A pair within the distance shares several pairs of bands: it counts in the first, and an exact pair only as exact.
-					if (self::bitsApart($halves[$a], $halves[$b]) <= self::SAME_IMAGE_BITS
+					if (VisualHash::halvesApart($halves[$a], $halves[$b]) <= self::SAME_IMAGE_BITS
 						&& ($copies[$a]->sha256 === null || $copies[$a]->sha256 !== $copies[$b]->sha256)
 						&& self::firstSharedBands($halves[$a], $halves[$b]) === [$first, $second]) {
 						$candidates[] = [$a, $b, false];
@@ -155,14 +153,6 @@ final class DuplicateLinks {
 		return $shared;
 	}
 
-	/**
-	 * A visual hash as two integers of 32 bits, each safe in a PHP integer.
-	 * @return array{int, int}
-	 */
-	private static function halves(string $hash): array {
-		return [(int)hexdec(substr($hash, 0, self::HALF_DIGITS)), (int)hexdec(substr($hash, self::HALF_DIGITS, self::HALF_DIGITS))];
-	}
-
 	/** The gates: no burst frames, a close hash, the same capture time and camera and aspect ratio; without a capture time a closer hash. */
 	private static function sameImage(DuplicateCopy $a, DuplicateCopy $b): bool {
 		if (!self::aspectAgrees($a->facts, $b->facts) || BurstFrames::apart($a, $b)) {
@@ -187,15 +177,6 @@ final class DuplicateLinks {
 		if ($a->visualHash === null || $b->visualHash === null) {
 			return self::BITS;
 		}
-		return self::bitsApart(self::halves($a->visualHash), self::halves($b->visualHash));
-	}
-
-	/**
-	 * The bits in which two hashes, each as two halves, differ.
-	 * @param array{int, int} $a
-	 * @param array{int, int} $b
-	 */
-	private static function bitsApart(array $a, array $b): int {
-		return substr_count(decbin($a[0] ^ $b[0]), '1') + substr_count(decbin($a[1] ^ $b[1]), '1');
+		return VisualHash::bitsApart($a->visualHash, $b->visualHash);
 	}
 }

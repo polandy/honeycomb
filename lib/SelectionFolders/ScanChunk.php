@@ -18,6 +18,7 @@ final class ScanChunk {
 	public function __construct(
 		private readonly ScanStore $store,
 		private readonly PhotoReader $reader,
+		private readonly StoredVisualHashes $visual,
 		private readonly IUser $user,
 		private readonly string $scanId,
 		private readonly int $chunk,
@@ -155,7 +156,7 @@ final class ScanChunk {
 				return false;
 			}
 			$ancestor = $searched[$folderId];
-			$matchers[$ancestor] ??= [new CopyMatcher($below[$ancestor]), ScanService::pictures($below[$ancestor])];
+			$matchers[$ancestor] ??= [new CopyMatcher($below[$ancestor], $this->visual), ScanService::pictures($below[$ancestor])];
 			[$matcher, $originals] = $matchers[$ancestor];
 			$pair = $this->pair($copyId, $copy, $matcher, $originals, $level >= SearchLevels::top($folders[$folderId]));
 			if ($pair === null) {

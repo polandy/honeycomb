@@ -14,10 +14,10 @@ use OCA\Honeycomb\SelectionFolders\FileRow;
 use OCA\Honeycomb\SelectionFolders\LogEntry;
 use OCA\Honeycomb\SelectionFolders\ScanNotFoundException;
 use OCA\Honeycomb\SelectionFolders\ScanService;
+use OCA\Honeycomb\Tests\Service\FakeVisualHashStore;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\IUser;
 use OCP\Security\ISecureRandom;
-use OCA\Honeycomb\Tests\Service\FakeVisualHashStore;
 use PHPUnit\Framework\TestCase;
 
 /** The scan job: passes, chunks, place, the facts per copy, Stop and Scan again (SELFOLDERS-002). */

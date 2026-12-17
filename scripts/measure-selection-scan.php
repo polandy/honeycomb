@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 // Usage (in the e2e container): php measure-selection-scan.php <user> photos <data dir> <fixture> <trips> | <user> scan <fixture> <folders> [fresh]
 
+use OCA\Honeycomb\Domain\Store\VisualHashStore;
 use OCA\Honeycomb\SelectionFolders\FileRow;
 use OCA\Honeycomb\SelectionFolders\NodePhotoReader;
 use OCA\Honeycomb\SelectionFolders\PhotoReader;
@@ -108,7 +109,7 @@ $result = match ($action) {
 			Server::get(ScanStore::class)->forgetUser($user->getUID());
 		}
 		$reader = new CountingReader(Server::get(NodePhotoReader::class));
-		$service = new ScanService(Server::get(ScanStore::class), Server::get(ScanListing::class), $reader, Server::get(ITimeFactory::class), Server::get(ISecureRandom::class));
+		$service = new ScanService(Server::get(ScanStore::class), Server::get(ScanListing::class), $reader, Server::get(ITimeFactory::class), Server::get(ISecureRandom::class), Server::get(VisualHashStore::class));
 		$at = hrtime(true);
 		$status = $service->start($user, array_slice(array_values($folders), 0, $count));
 		$lines = [sprintf('start: %d copies, %.1f s', $status['copies'], (hrtime(true) - $at) / 1e9)];

@@ -127,8 +127,9 @@ final class SelectionFoldersDbTest extends DbTestCase {
 			->where($update->expr()->eq('user_id', $update->createNamedParameter('anna')))
 			->executeStatement();
 
-		[$row] = $mapper->files('anna');
+		$row = $mapper->files('anna')[0] ?? null;
 
+		$this->assertNotNull($row);
 		$this->assertFalse($row->isRead());
 		$this->assertEquals(new DocumentIds(), $row->documentIds);
 		$this->assertNull($row->exif);
