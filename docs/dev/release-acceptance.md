@@ -31,6 +31,10 @@ viewport width, not by what happens to be visible.
   [smoke test](../user/admin/smoke-test.md#behind-an-sso-proxy)).
   The route matches every http(s) request of the page, also one with a slash in its query, and a
   request that no route handled fails the test that sent it.
+  A request the page sends as `keepalive` while it unloads bypasses the route: Playwright neither
+  sees nor routes it, so it goes to the SSO proxy without its login and is lost there. The flush
+  of S6 is such a request (XMP-008.27), so walk S6 in a browser logged in through the SSO, or
+  without `HONEYCOMB_SMOKE_BACKEND`; a decision lost in the routed run is no finding.
 
 ## Test data
 
