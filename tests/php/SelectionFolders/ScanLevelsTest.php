@@ -178,7 +178,7 @@ final class ScanLevelsTest extends TestCase {
 		$this->assertSame(['done', 0], [$statuses[array_key_last($statuses)]['pass'], $statuses[array_key_last($statuses)]['level']]);
 	}
 
-	// spec: SELFOLDERS-002.16, SELFOLDERS-002.25
+	// spec: SELFOLDERS-002.25
 	public function testARunInterruptedAtAnyPlaceGoesOnToTheSameMatchesReadingEachFileOnce(): void {
 		$this->listing->addCopy(100, 6, self::SARDINIA . '/Selektion/renamed.jpg', 'c6');
 		$this->service(1)->start($this->user(), [100, 200, 300]);
@@ -195,7 +195,7 @@ final class ScanLevelsTest extends TestCase {
 		$this->assertSame($this->pairsFound(), $interrupted);
 	}
 
-	// spec: SELFOLDERS-002.18, SELFOLDERS-002.26
+	// spec: SELFOLDERS-002.18
 	public function testAnUnreadableLibraryFileIsNoOriginalAndTheSearchGoesOn(): void {
 		$this->reader->unreadable = [10];
 		$this->scan();
@@ -205,7 +205,7 @@ final class ScanLevelsTest extends TestCase {
 		$this->assertContains(50, $this->libraryReads());
 	}
 
-	// spec: SELFOLDERS-002.17, SELFOLDERS-002.26
+	// spec: SELFOLDERS-002.26
 	public function testScanAgainReadsOnlyTheChangedLibraryFile(): void {
 		$this->scan();
 		$this->reader->reads = [];

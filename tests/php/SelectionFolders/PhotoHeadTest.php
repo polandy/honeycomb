@@ -64,7 +64,7 @@ final class PhotoHeadTest extends TestCase {
 		$this->assertNull($head->xmp);
 	}
 
-	// spec: SELFOLDERS-002.18
+	// spec: SELFOLDERS-002.26
 	public function testACutOffJpegAndAnEmptyFileGiveWhatThereIs(): void {
 		$jpeg = self::fixture('camera.jpg');
 		$cut = substr($jpeg, 0, 40);

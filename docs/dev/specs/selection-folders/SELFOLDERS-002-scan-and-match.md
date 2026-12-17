@@ -216,6 +216,8 @@ run in chunks by the server:
 
 - **Given** a copy that cannot be read
 - **Then** it is *No original* with "could not be read", it is logged, and the scan goes on
+- **Given** a library file beside a selection folder that cannot be read
+- **Then** it is no original, it is logged, and the search goes on to the next level
 
 ### SELFOLDERS-002.19 – The scan writes nothing
 
@@ -288,4 +290,4 @@ run in chunks by the server:
 | 2026-12-14 | P1 merged: a chunk goes on into the next pass; the reason "the RAW differs"; `stop` and the `404` of another scan id |
 | 2026-12-14 | P3: `GET …/scans/latest` lists each copy's sidecars for the trash step |
 | 2026-12-14 | P4: `GET …/scans/latest` lists each sidecar's `path` and, per folder, the `originals` the latest tag run tagged, which outlive the trashed copies |
-| 2026-12-17 | The owner's task of 2026-12-16: the search goes outward from each selection folder level by level and the nearest level wins (ADR 0113, SELFOLDERS-002.21 to 002.25); the copies are read first; one head read per JPEG (002.26); the status answers `level` |
+| 2026-12-17 | The owner's task of 2026-12-16: the search goes outward from each selection folder level by level and the nearest level wins (ADR 0113, SELFOLDERS-002.21 to 002.25); the copies are read first; one head read per JPEG (002.26); an unreadable library file (002.18); the status answers `level` |
