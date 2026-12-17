@@ -3,7 +3,7 @@
 
 import type { RejectsRunApi } from '../api/rejects-run.ts'
 import type { RestoreResponseFile } from '../api/rejects.ts'
-import type { DeleteQueue, QueuedPicture, QueueEnd, QueueProgress, ServerRun } from '../logic/delete-queue.ts'
+import type { DeleteQueue, QueuedPicture, QueueEnd, QueueProgress, RestoreRequest, ServerRun } from '../logic/delete-queue.ts'
 import type { SendProgress } from '../logic/request-chunks.ts'
 import type { TrashFailure } from '../logic/trash-report.ts'
 import type { Job, JobRow } from '../shared/jobs.ts'
@@ -13,7 +13,7 @@ import type { DeletePhase, StripFacts } from './delete-job-text.ts'
 import type { PartedStart } from './start-in-parts.ts'
 
 import { computed, ref, shallowRef } from 'vue'
-import { applyAnswers, endRest, PICTURE_STATE, QUEUE_END, queueEnd, queueOfRun, queueProgress, remainingMs, stopQueue, withUnsent } from '../logic/delete-queue.ts'
+import { applyAnswers, endRest, PICTURE_STATE, QUEUE_END, queueEnd, queueOfRun, queueProgress, remainingMs, restorePicture, stopQueue, withUnsent } from '../logic/delete-queue.ts'
 import { restoredCount } from '../logic/library-rejects.ts'
 import { CHUNK_LIMITS, sendInChunks } from '../logic/request-chunks.ts'
 import { isUnkeptFailure, TRASH_STOPS } from '../logic/trash-report.ts'
@@ -47,7 +47,7 @@ function localRun(pictures: readonly QueuedPicture[], state: ServerRun['state'])
 /** What the job calls: the server's run, restore, the clock and where it reports. */
 export interface DeleteJobHooks {
 	readonly run: RejectsRunApi
-	readonly restore: (request: readonly (readonly number[])[]) => Promise<RestoreResponseFile[][]>
+	readonly restore: (request: readonly RestoreRequest[]) => Promise<RestoreResponseFile[][]>
 	readonly wait: (seconds: number) => Promise<void>
 	readonly now: () => number
 	readonly permanentDelete: () => boolean
@@ -329,13 +329,14 @@ export function useDeleteJob(hooks: DeleteJobHooks) {
 		}
 	}
 
-	/** *Restore N*: brings back every photo the run moved, as it was before, rejected (DELETE-005.19). */
+	/** *Restore N*: brings back every photo the run moved as it was: rejected, or a RAW with its JPEG's flag (DELETE-005.19, DELETE-006.13). */
 	async function restore(): Promise<void> {
 		const entries = queue.value?.entries.filter(({ state }) => state === PICTURE_STATE.moved) ?? []
 		const request = entries.map(({ picture }) => picture.files.map(({ fileId }) => fileId))
+		const keeps = new Map<readonly number[], readonly number[] | undefined>(entries.map(({ picture }, index) => [request[index]!, picture.keep]))
 		problems.value = []
 		restoring.value = { done: 0, total: request.length }
-		const sent = await sendInChunks(request, hooks.restore, (step) => {
+		const sent = await sendInChunks(request, (chunk) => hooks.restore(chunk.map((files) => restorePicture(files, keeps.get(files)))), (step) => {
 			restoring.value = { done: step, total: request.length }
 		}, CHUNK_LIMITS)
 		restoring.value = null

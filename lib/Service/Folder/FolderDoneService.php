@@ -11,6 +11,7 @@ use OCA\Honeycomb\Domain\DoneSkip;
 use OCA\Honeycomb\Domain\FolderDone;
 use OCA\Honeycomb\Domain\FolderDoneBatch;
 use OCA\Honeycomb\Domain\InvalidRequestException;
+use OCA\Honeycomb\Domain\Reason;
 use OCA\Honeycomb\Domain\StatsMetric;
 use OCA\Honeycomb\Domain\Store\FolderDoneStore;
 use OCA\Honeycomb\Domain\Store\FolderSummaryStore;
@@ -41,25 +42,47 @@ final class FolderDoneService {
 	}
 
 	/**
-	 * Marks the folder done by the user, replacing an earlier status, and counts it.
-	 * @throws InvalidRequestException for a `$photos` that is no whole number from 0
+	 * Marks the folder done by the user, replacing an earlier status and its kept RAWs unless `$rawsKept`, and counts it.
+	 * @throws InvalidRequestException for a `$photos` that is no whole number from 0 or a `$rawsKept` that is no boolean
 	 * @throws FolderNotFoundException when `$fileId` is no folder of the user's own files
 	 * @throws FolderNotReadableException when the user may not read or rate the folder
 	 * @throws \OCP\DB\Exception
 	 */
-	public function mark(IUser $user, int $fileId, mixed $photos): FolderDone {
+	public function mark(IUser $user, int $fileId, mixed $photos, mixed $rawsKept = null): FolderDone {
 		$photos = FolderDoneRequest::photos($photos);
+		$rawsKept = FolderDoneRequest::rawsKept($rawsKept);
 		if (!$this->rateable($this->photos->userFolder($user), $fileId)) {
 			throw new FolderNotReadableException((string)$fileId);
 		}
 		$known = $this->store->find([$fileId]);
-		$done = new FolderDone($fileId, $user->getUID(), $this->time->getTime(), $photos);
+		$now = $this->time->getTime();
+		$done = new FolderDone($fileId, $user->getUID(), $now, $photos, $rawsKept ? $now : null);
 		RetryOnConflict::run(fn () => $this->store->put($done));
 		$this->stats->countLazily($user, fn (): array => [
 			new StatsCount(StatsMetric::FoldersDone, 1),
 			new StatsCount(StatsMetric::PicturesDecided, $this->decided($user, [$fileId => $photos], $known, [$fileId => $done])),
 		]);
 		return $done;
+	}
+
+	/**
+	 * Keeps every RAW of a folder already done, on its done row, so it leaves *RAWs to decide* until it is marked again (FOLDERS-006.23, ADR 0114).
+	 * @throws InvalidRequestException with `conflict` when the folder is not done
+	 * @throws FolderNotFoundException when `$fileId` is no folder of the user's own files
+	 * @throws FolderNotReadableException when the user may not read or rate the folder
+	 * @throws \OCP\DB\Exception
+	 */
+	public function keepRaws(IUser $user, int $fileId): FolderDone {
+		if (!$this->rateable($this->photos->userFolder($user), $fileId)) {
+			throw new FolderNotReadableException((string)$fileId);
+		}
+		$known = $this->store->find([$fileId])[$fileId] ?? null;
+		if ($known === null) {
+			throw InvalidRequestException::because(Reason::Conflict, 'The folder is not done');
+		}
+		$kept = new FolderDone($known->fileId, $known->userId, $known->doneAt, $known->photos, $this->time->getTime());
+		RetryOnConflict::run(fn () => $this->store->put($kept));
+		return $kept;
 	}
 
 	/**
@@ -86,13 +109,13 @@ final class FolderDoneService {
 		$now = $this->time->getTime();
 		$done = [];
 		$skipped = [];
-		foreach ($marks as $fileId => $photos) {
+		foreach ($marks as $fileId => [$photos, $rawsKept]) {
 			if (!$this->rateable($userFolder, $fileId)) {
 				$skipped[$fileId] = DoneSkip::ReadOnly;
 			} elseif (isset($known[$fileId])) {
 				$skipped[$fileId] = DoneSkip::Done;
 			} else {
-				$done[] = new FolderDone($fileId, $user->getUID(), $now, $photos);
+				$done[] = new FolderDone($fileId, $user->getUID(), $now, $photos, $rawsKept ? $now : null);
 			}
 		}
 		if ($done !== []) {

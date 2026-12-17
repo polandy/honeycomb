@@ -33,6 +33,8 @@ const REQUEST_FOLDERS = 500
 
 const ROW_NUMBERS = ['fileId', 'photos', 'bytes', 'rawBytes', 'picked', 'rejected', 'undecided', 'unflagged', 'bursts', 'permissions'] as const
 const ROW_TIMES = ['oldest', 'newest', 'lastActivity'] as const
+/** The RAW counts of a row, absent from a server before them (FOLDERS-005.29). */
+const ROW_OPTIONAL_NUMBERS = ['rawRemovable', 'rawRemovableBytes'] as const
 
 /** The page of the folders below `root` after the folder `cursor` names, `limit` folders at most when given. */
 export async function listLibraryFolders(root: string, cursor = 0, limit?: number): Promise<LibraryPage> {
@@ -72,6 +74,15 @@ export async function scanLibrary(root: string): Promise<LibraryScanning> {
 /** Marks the folder done by the user as of `photos` photos and answers the stored status (FOLDERS-006.1). */
 export async function markFolderDone(fileId: number, photos: number): Promise<FolderDone> {
 	const { data } = await axios.put<unknown>(generateUrl(`${API}/library/folders/${fileId}/done`), { photos })
+	if (!isRecord(data) || !isFolderDone(data.done)) {
+		throw new ApiResponseError('The done status came without its user, time and photos; check the server\'s version.')
+	}
+	return data.done
+}
+
+/** Keeps every RAW of a folder already done and answers the stored status (FOLDERS-006.21). */
+export async function keepFolderRaws(fileId: number): Promise<FolderDone> {
+	const { data } = await axios.put<unknown>(generateUrl(`${API}/library/folders/${fileId}/done/raws-kept`))
 	if (!isRecord(data) || !isFolderDone(data.done)) {
 		throw new ApiResponseError('The done status came without its user, time and photos; check the server\'s version.')
 	}
@@ -133,6 +144,7 @@ function isFolderRow(value: unknown): value is FolderRow {
 		&& Array.isArray(value.shotDays) && value.shotDays.every(isShotDay)
 		&& typeof value.root === 'string' && typeof value.path === 'string'
 		&& (value.done === null || isFolderDone(value.done))
+		&& ROW_OPTIONAL_NUMBERS.every((key) => value[key] === undefined || typeof value[key] === 'number')
 }
 
 /** Whether a value is one of a folder's preview pictures. */
@@ -148,4 +160,5 @@ function isShotDay(value: unknown): value is ShotDay {
 /** Whether a value is a folder's done status. */
 function isFolderDone(value: unknown): value is FolderDone {
 	return isRecord(value) && (value.by === null || typeof value.by === 'string') && typeof value.at === 'number' && typeof value.photos === 'number'
+		&& (value.rawsKeptAt === undefined || value.rawsKeptAt === null || typeof value.rawsKeptAt === 'number')
 }

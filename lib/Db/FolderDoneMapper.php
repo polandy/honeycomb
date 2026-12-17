@@ -24,6 +24,7 @@ final class FolderDoneMapper implements FolderDoneStore {
 		'user_id' => IQueryBuilder::PARAM_STR,
 		'done_at' => IQueryBuilder::PARAM_INT,
 		'photos' => IQueryBuilder::PARAM_INT,
+		'raws_kept_at' => IQueryBuilder::PARAM_INT,
 	];
 
 	/** @psalm-suppress PossiblyUnusedMethod Nextcloud constructs it. */
@@ -42,7 +43,7 @@ final class FolderDoneMapper implements FolderDoneStore {
 	public function find(array $fileIds): array {
 		$done = [];
 		foreach ($this->findFileRows(null, $fileIds) as $row) {
-			$status = new FolderDone((int)$row['file_id'], $row['user_id'] === null ? null : (string)$row['user_id'], (int)$row['done_at'], (int)$row['photos']);
+			$status = new FolderDone((int)$row['file_id'], $row['user_id'] === null ? null : (string)$row['user_id'], (int)$row['done_at'], (int)$row['photos'], $row['raws_kept_at'] === null ? null : (int)$row['raws_kept_at']);
 			$done[$status->fileId] = $status;
 		}
 		return $done;
@@ -58,6 +59,7 @@ final class FolderDoneMapper implements FolderDoneStore {
 				'user_id' => $row->userId,
 				'done_at' => $row->doneAt,
 				'photos' => $row->photos,
+				'raws_kept_at' => $row->rawsKeptAt,
 			], $done));
 		}, $this->db);
 	}

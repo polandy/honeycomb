@@ -2,6 +2,7 @@ import type { RejectsRunApi } from '../api/rejects-run.ts'
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { RestoreResponseFile } from '../api/rejects.ts'
+import type { RestoreRequest } from '../logic/delete-queue.ts'
 import type { ListingEntry } from '../logic/listing.ts'
 import type { Picture } from '../logic/pairing.ts'
 import type { SidecarWrites } from '../logic/sidecar-writes.ts'
@@ -15,7 +16,7 @@ import { useDeleteJob } from '../trash/delete-job.ts'
 /** The requests of the background delete: the server's run, and restore. */
 export interface DeleteJobApi {
 	readonly run: RejectsRunApi
-	readonly restore: (pictures: readonly (readonly number[])[]) => Promise<RestoreResponseFile[][]>
+	readonly restore: (pictures: readonly RestoreRequest[]) => Promise<RestoreResponseFile[][]>
 }
 
 /** What the app hands the background delete. */

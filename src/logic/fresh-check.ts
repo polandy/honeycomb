@@ -12,6 +12,9 @@ import { sidecarTargets } from './xmp/targets.ts'
 /** The flow that deletes by decision: Delete rejected, or Remove RAWs (ADR 0032 Deleting by decision). */
 export type DecisionFlow = 'rejects' | 'raws'
 
+/** The flow of *Remove RAWs*, which seeds a JPEG sidecar before its RAW goes (DELETE-003.12). */
+export const RAWS_FLOW: DecisionFlow = 'raws'
+
 /** Why a picture is skipped instead of deleted (DELETE-002.16). */
 export type SkipReason = 'changed' | 'unlisted' | 'notRejected' | 'notRemovable' | 'jpegSidecar'
 

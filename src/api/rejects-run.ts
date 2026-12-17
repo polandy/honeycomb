@@ -52,9 +52,9 @@ export const rejectsRunApi: RejectsRunApi = rejectsRunApiOver({
 	},
 })
 
-/** The pictures as a start sends them: each file's id and ETag only. */
+/** The pictures as a start sends them: each file's id and ETag only, and a RAW's JPEG to keep. */
 function wire(pictures: readonly QueuedPicture[]) {
-	return pictures.map(({ id, folder, files, bytes }) => ({ id, folder, bytes, files: files.map(({ fileId, etag }) => ({ fileId, etag })) }))
+	return pictures.map(({ id, folder, files, bytes, keep }) => ({ id, folder, bytes, files: files.map(({ fileId, etag }) => ({ fileId, etag })), ...(keep === undefined ? {} : { keep }) }))
 }
 
 /** The run of an answer `{"run": …}`; anything else is no answer of this server. */

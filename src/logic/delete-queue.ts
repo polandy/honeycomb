@@ -11,6 +11,8 @@ export interface QueuedPicture {
 	readonly folder: string
 	readonly files: readonly TrashRequestFile[]
 	readonly bytes: number
+	/** The files that stay and whose rows the server checks too: a RAW's JPEG; absent for a rejected picture (DELETE-006.11). */
+	readonly keep?: readonly PictureId[]
 }
 
 /** Where a picture is: waiting on the server, or answered. */
@@ -205,4 +207,12 @@ function folderProgress(folder: string, entries: readonly QueueEntry[]): FolderP
 	entries.filter(({ state }) => state === PICTURE_STATE.failed).forEach(({ reason }) => reasons.set(reason!, (reasons.get(reason!) ?? 0) + 1))
 	const { total, done, moved, failed } = counts(entries)
 	return { folder, total, done, moved, failed, reasons: [...reasons].map(([reason, count]) => ({ reason, count })) }
+}
+
+/** One picture to restore: its file ids, or a RAW's files with the JPEG that stayed, whose flag it takes back (DELETE-006.13). */
+export type RestoreRequest = readonly number[] | { readonly files: readonly number[], readonly keep: readonly number[] }
+
+/** The picture as restore takes it: a RAW names the JPEG it kept (DELETE-006.13). */
+export function restorePicture(files: readonly number[], keep: readonly number[] | undefined): RestoreRequest {
+	return keep === undefined ? files : { files, keep }
 }

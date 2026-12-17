@@ -16,7 +16,7 @@ const DATE_LENGTH = 'YYYY-MM-DD'.length
 
 /** The chip labels of the filters (FOLDERS-002). */
 export function filterLabel(filter: FolderFilter): string {
-	return { suggested: t('honeycomb', 'Suggested'), new: t('honeycomb', 'New photos'), all: t('honeycomb', 'All') }[filter]
+	return { suggested: t('honeycomb', 'Suggested'), new: t('honeycomb', 'New photos'), all: t('honeycomb', 'All'), raws: t('honeycomb', 'RAWs to decide') }[filter]
 }
 
 /** The labels of the sorts (FOLDERS-002). */

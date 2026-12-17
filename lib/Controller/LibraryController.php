@@ -70,9 +70,19 @@ final class LibraryController extends Controller {
 	#[NoAdminRequired]
 	#[UserRateLimit(limit: WriteRateLimit::LIMIT, period: WriteRateLimit::PERIOD_SECONDS)]
 	#[FrontpageRoute(verb: 'PUT', url: '/api/v1/library/folders/{fileId}/done')]
-	public function markDone(int $fileId, mixed $photos = null): Response {
-		return $this->api->forUser(function (IUser $user) use ($fileId, $photos): Response {
-			return new JSONResponse(self::doneRow($this->done->mark($user, $fileId, $photos)));
+	public function markDone(int $fileId, mixed $photos = null, mixed $rawsKept = null): Response {
+		return $this->api->forUser(function (IUser $user) use ($fileId, $photos, $rawsKept): Response {
+			return new JSONResponse(self::doneRow($this->done->mark($user, $fileId, $photos, $rawsKept)));
+		});
+	}
+
+	/** Keeps every RAW of a folder already done (FOLDERS-006.23, ADR 0114). */
+	#[NoAdminRequired]
+	#[UserRateLimit(limit: WriteRateLimit::LIMIT, period: WriteRateLimit::PERIOD_SECONDS)]
+	#[FrontpageRoute(verb: 'PUT', url: '/api/v1/library/folders/{fileId}/done/raws-kept')]
+	public function keepRaws(int $fileId): Response {
+		return $this->api->forUser(function (IUser $user) use ($fileId): Response {
+			return new JSONResponse(self::doneRow($this->done->keepRaws($user, $fileId)));
 		});
 	}
 
@@ -114,9 +124,9 @@ final class LibraryController extends Controller {
 
 	/**
 	 * The folder's done row as the list shows it (FOLDERS-006.1).
-	 * @return array{fileId: int, done: array{by: ?string, at: int, photos: int}}
+	 * @return array{fileId: int, done: array{by: ?string, at: int, photos: int, rawsKeptAt: ?int}}
 	 */
 	private static function doneRow(FolderDone $done): array {
-		return ['fileId' => $done->fileId, 'done' => ['by' => $done->userId, 'at' => $done->doneAt, 'photos' => $done->photos]];
+		return ['fileId' => $done->fileId, 'done' => ['by' => $done->userId, 'at' => $done->doneAt, 'photos' => $done->photos, 'rawsKeptAt' => $done->rawsKeptAt]];
 	}
 }

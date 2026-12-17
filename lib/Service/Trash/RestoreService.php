@@ -27,7 +27,7 @@ use OCP\Files\NotPermittedException;
 use OCP\IUser;
 use Psr\Log\LoggerInterface;
 
-/** Brings whole pictures back from the user's trash bin, each checked whole first, and rejects their members again (DELETE-005.16–18; ADR 0091). */
+/** Brings whole pictures back from the user's trash bin, each checked whole first, and gives their members their decision again (DELETE-005.16–18, DELETE-006.13; ADR 0091). */
 final class RestoreService {
 	private const string SIDECAR = 'xmp';
 
@@ -44,7 +44,7 @@ final class RestoreService {
 
 	/**
 	 * Restores each picture whose files all pass the checks, in the order sent, and reports each file.
-	 * @param array<array-key, mixed> $pictures lists of file ids
+	 * @param array<array-key, mixed> $pictures lists of file ids, or `{files, keep}` for a RAW whose JPEG stayed
 	 * @return list<list<array{fileId: int, result: RestoreResult}>>
 	 * @throws InvalidRequestException for a malformed request; nothing is touched
 	 * @throws OriginalsProtectedException while the admin protects the originals; nothing is touched
@@ -54,15 +54,16 @@ final class RestoreService {
 	public function restore(IUser $user, array $pictures): array {
 		$this->originals->refuse();
 		$pictures = self::parse($pictures);
-		$items = self::newest($this->trash->find($user, array_merge(...$pictures)));
+		$items = self::newest($this->trash->find($user, array_merge(...array_column($pictures, 'files'))));
+		$partners = $this->partnerFlags(array_merge(...array_column($pictures, 'keep')));
 		$userFolder = $this->folders->userFolder($user);
 		$results = [];
 		$flags = [];
-		foreach ($pictures as $picture) {
+		foreach ($pictures as ['files' => $picture, 'keep' => $keep]) {
 			$checked = array_map(fn (int $fileId): ?RestoreResult => $this->check($userFolder, $items[$fileId] ?? null), $picture);
 			$results[] = array_filter($checked) !== []
 				? self::answer($picture, array_map(static fn (?RestoreResult $result): RestoreResult => $result ?? RestoreResult::Skipped, $checked))
-				: $this->restorePicture($user, $picture, $items, $flags);
+				: $this->restorePicture($user, $picture, $items, self::decisionOf($keep, $partners), $flags);
 		}
 		if ($flags !== []) {
 			$this->flags->save($flags);
@@ -74,10 +75,11 @@ final class RestoreService {
 	 * Restores the files of a picture in order until one fails.
 	 * @param non-empty-list<int> $picture
 	 * @param array<int, TrashedFile> $items
-	 * @param list<FileFlag> $flags the rejected rows of the restored members, added to
+	 * @param ?Flag $decision the flag the members get back, null for none
+	 * @param list<FileFlag> $flags the rows of the restored members, added to
 	 * @return list<array{fileId: int, result: RestoreResult}>
 	 */
-	private function restorePicture(IUser $user, array $picture, array $items, array &$flags): array {
+	private function restorePicture(IUser $user, array $picture, array $items, ?Flag $decision, array &$flags): array {
 		$results = array_fill(0, count($picture), RestoreResult::Skipped);
 		foreach ($picture as $index => $fileId) {
 			$item = $items[$fileId];
@@ -92,11 +94,41 @@ final class RestoreService {
 				break;
 			}
 			$results[$index] = RestoreResult::Restored;
-			if (strtolower(pathinfo($item->originalPath, PATHINFO_EXTENSION)) !== self::SIDECAR) {
-				$flags[] = new FileFlag($fileId, Flag::Rejected, false, $this->time->getTime(), $user->getUID());
+			if ($decision !== null && strtolower(pathinfo($item->originalPath, PATHINFO_EXTENSION)) !== self::SIDECAR) {
+				$flags[] = new FileFlag($fileId, $decision, false, $this->time->getTime(), $user->getUID());
 			}
 		}
 		return self::answer($picture, array_values($results));
+	}
+
+	/**
+	 * The rows of the files that stayed beside a restored RAW, by file id.
+	 * @param list<int> $fileIds
+	 * @return array<int, FileFlag>
+	 */
+	private function partnerFlags(array $fileIds): array {
+		$byId = [];
+		foreach ($fileIds === [] ? [] : $this->flags->find($fileIds) as $flag) {
+			$byId[$flag->fileId] = $flag;
+		}
+		return $byId;
+	}
+
+	/**
+	 * A rejected picture comes back rejected; a RAW takes the flag of the JPEG that stayed, none without its row (DELETE-006.13).
+	 * @param list<int> $keep
+	 * @param array<int, FileFlag> $partners
+	 */
+	private static function decisionOf(array $keep, array $partners): ?Flag {
+		if ($keep === []) {
+			return Flag::Rejected;
+		}
+		foreach ($keep as $fileId) {
+			if (isset($partners[$fileId])) {
+				return $partners[$fileId]->flag;
+			}
+		}
+		return null;
 	}
 
 	/** Why the item cannot come back to its original path, or null when it can. */
@@ -154,7 +186,7 @@ final class RestoreService {
 
 	/**
 	 * @param array<array-key, mixed> $pictures
-	 * @return list<non-empty-list<int>>
+	 * @return list<array{files: non-empty-list<int>, keep: list<int>}>
 	 * @throws InvalidRequestException
 	 */
 	private static function parse(array $pictures): array {
@@ -162,17 +194,22 @@ final class RestoreService {
 			throw InvalidRequestException::because(Reason::NotAList, 'pictures must be a list');
 		}
 		$parsed = [];
+		/** @var mixed $picture */
 		foreach ($pictures as $picture) {
-			if (!is_array($picture) || $picture === [] || !array_is_list($picture)) {
-				throw InvalidRequestException::because(Reason::NotAList, 'Each picture must be a non-empty list of file ids');
+			$withKeep = is_array($picture) && !array_is_list($picture);
+			$files = $withKeep ? ($picture['files'] ?? null) : $picture;
+			$keep = $withKeep ? ($picture['keep'] ?? null) : [];
+			if (!is_array($files) || $files === [] || !array_is_list($files) || !is_array($keep) || ($withKeep && $keep === []) || !array_is_list($keep)) {
+				throw InvalidRequestException::because(Reason::NotAList, 'Each picture must be a non-empty list of file ids, or {files, keep} with both lists of file ids');
 			}
-			$parsed[] = FileIds::parse($picture, Limits::REQUEST_FILES);
+			/** @var non-empty-list<int> $fileIds */
+			$fileIds = FileIds::parse($files, Limits::REQUEST_FILES);
+			$parsed[] = ['files' => $fileIds, 'keep' => FileIds::parse($keep, Limits::REQUEST_FILES)];
 		}
-		$fileIds = FileIds::eachOnce(array_merge(...$parsed));
+		$fileIds = FileIds::eachOnce(array_merge(...array_column($parsed, 'files')));
 		if (count($fileIds) > Limits::REQUEST_FILES) {
 			throw InvalidRequestException::because(Reason::TooMany, 'At most ' . Limits::REQUEST_FILES . ' files');
 		}
-		/** @var list<non-empty-list<int>> $parsed */
 		return $parsed;
 	}
 }

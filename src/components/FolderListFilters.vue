@@ -8,7 +8,7 @@ import type { FolderFilter, FolderSort, SortDirection } from '../logic/folder-li
 import { computed } from 'vue'
 import AppIcon from './AppIcon.vue'
 import { DASH, directionLabel, filterLabel, sortLabel } from '../folders/folders-text.ts'
-import { chooseSort, defaultDirection, FOLDER_SORTS } from '../logic/folder-list.ts'
+import { chooseSort, defaultDirection, FOLDER_FILTERS, FOLDER_SORTS } from '../logic/folder-list.ts'
 import { formatNumber, t } from '../shared/l10n.ts'
 
 const filter = defineModel<FolderFilter>('filter', { required: true })
@@ -24,11 +24,14 @@ const props = defineProps<{
 	settled?: boolean
 	/** The chip *Hide done*: on or off, and locked under *Suggested* and *New photos* (FOLDERS-002.15). */
 	hideDone: { on: boolean, locked: boolean }
+	/** Whether *RAWs to decide* may show: off while an admin protects the originals (FOLDERS-007.34). */
+	raws?: boolean
 }>()
 
 const emit = defineEmits<{ 'update:hideDone': [on: boolean] }>()
 
-const FILTERS: readonly FolderFilter[] = ['all', 'suggested', 'new']
+/** *RAWs to decide* shows only while it keeps a folder, and stays while chosen until the list says otherwise. */
+const filters = computed(() => FOLDER_FILTERS.filter((each) => each !== FOLDER_FILTERS.at(-1) || (props.raws === true && props.counts.raws > 0)))
 
 /** The direction button's text, a dash for a sort without a direction (FOLDERS-002.11). */
 const directionText = computed(() => directionLabel(sort.value, direction.value) ?? DASH)
@@ -52,7 +55,7 @@ function flip() {
 			<span class="filter-bar__label" aria-hidden="true">{{ t('honeycomb', 'Filter') }}</span>
 			<div class="filter-bar__chips">
 				<button
-					v-for="each in FILTERS"
+					v-for="each in filters"
 					:key="each"
 					type="button"
 					class="filter-bar__chip"

@@ -34,9 +34,9 @@ final class RejectsTrashRunForm {
 		try {
 			$parsed = array_map(self::picture(...), $pictures);
 		} catch (\UnexpectedValueException) {
-			throw InvalidRequestException::because(Reason::BadValue, 'Each picture must have a positive id, a folder, a size and a non-empty list of files with a positive fileId and an etag');
+			throw InvalidRequestException::because(Reason::BadValue, 'Each picture must have a positive id, a folder, a size, a non-empty list of files with a positive fileId and an etag, and keep, if any, a non-empty list of positive file ids');
 		}
-		FileIds::eachOnce(array_merge(...array_map(static fn (array $picture): array => array_column($picture['files'], 'fileId'), $parsed)));
+		FileIds::eachOnce(array_merge(...array_map(static fn (array $picture): array => [...array_column($picture['files'], 'fileId'), ...($picture['keep'] ?? [])], $parsed)));
 		if (count(array_unique(array_column($parsed, 'id'))) !== count($parsed)) {
 			throw InvalidRequestException::because(Reason::Duplicate, 'Each picture id may appear only once');
 		}
@@ -101,7 +101,17 @@ final class RejectsTrashRunForm {
 			}
 			$parsed[] = ['fileId' => $fileId, 'etag' => $etag];
 		}
-		return ['id' => $id, 'folder' => $folder, 'files' => $parsed, 'bytes' => $bytes];
+		$parsedPicture = ['id' => $id, 'folder' => $folder, 'files' => $parsed, 'bytes' => $bytes];
+		if (!array_key_exists('keep', $picture)) {
+			return $parsedPicture;
+		}
+		/** @var mixed $keep */
+		$keep = $picture['keep'];
+		if (!is_array($keep) || !array_is_list($keep) || $keep === [] || array_filter($keep, static fn (mixed $fileId): bool => !is_int($fileId) || $fileId < 1) !== []) {
+			throw new \UnexpectedValueException('keep must be a non-empty list of file ids');
+		}
+		/** @var list<int> $keep */
+		return $parsedPicture + ['keep' => $keep];
 	}
 
 	/**

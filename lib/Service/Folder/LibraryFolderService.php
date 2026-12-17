@@ -13,6 +13,8 @@ use OCA\Honeycomb\Domain\InvalidRequestException;
 use OCA\Honeycomb\Domain\LibraryFolder;
 use OCA\Honeycomb\Domain\PairingExtensions;
 use OCA\Honeycomb\Domain\Reason;
+use OCA\Honeycomb\Domain\RemovableRaws;
+use OCA\Honeycomb\Domain\Store\FlagStore;
 use OCA\Honeycomb\Domain\Store\FolderDoneStore;
 use OCA\Honeycomb\Domain\Store\FolderSummaryStore;
 use OCA\Honeycomb\Domain\Store\LibraryFiles;
@@ -22,6 +24,7 @@ use OCA\Honeycomb\Service\Listing\CaptureTimes;
 use OCA\Honeycomb\Service\Listing\RawHeaderBackfill;
 use OCA\Honeycomb\Service\Stats\StatsDay;
 use OCP\AppFramework\Utility\ITimeFactory;
+use OCP\Constants;
 use OCP\Files\Folder;
 use OCP\IUser;
 
@@ -43,6 +46,7 @@ final class LibraryFolderService {
 		private RawHeaderBackfill $backfill,
 		private ITimeFactory $time,
 		private StatsDay $day,
+		private FlagStore $flags,
 	) {
 	}
 
@@ -86,8 +90,9 @@ final class LibraryFolderService {
 		$ids = array_map(static fn (LibraryFolder $folder): int => $folder->fileId, $page);
 		$done = $ids === [] ? [] : $this->done->find($ids);
 		$decisions = $ids === [] ? [] : FolderDecisions::of($this->files->decisionRows($user->getUID(), $ids));
+		$raws = $this->removableRaws($page, $done);
 		return [
-			'folders' => array_map(fn (LibraryFolder $folder): array => self::row($rootPath, $folder, $summaries[$folder->fileId], $decisions[$folder->fileId] ?? null, $done[$folder->fileId] ?? null), $page),
+			'folders' => array_map(fn (LibraryFolder $folder): array => self::row($rootPath, $folder, $summaries[$folder->fileId], $decisions[$folder->fileId] ?? null, $done[$folder->fileId] ?? null, $raws[$folder->fileId] ?? [0, 0]), $page),
 			'nextCursor' => count($listed) > $pageSize ? $listed[$pageSize - 1]->fileId : null,
 			'withoutPhotos' => count(array_filter($folders, static fn (LibraryFolder $folder): bool => isset($summaries[$folder->fileId]) && $summaries[$folder->fileId]->photos === 0)),
 			'scanning' => $fresh === count($folders) ? null : ['done' => $fresh, 'total' => count($folders)],
@@ -125,10 +130,34 @@ final class LibraryFolderService {
 	}
 
 	/**
+	 * The RAWs *Remove RAWs* may take of each done, rateable folder of the page, and their bytes; other folders have none (FOLDERS-005.33).
+	 * @param list<LibraryFolder> $page
+	 * @param array<int, FolderDone> $done
+	 * @return array<int, array{int, int}>
+	 * @throws \OCP\DB\Exception
+	 */
+	private function removableRaws(array $page, array $done): array {
+		$ids = array_values(array_map(static fn (LibraryFolder $folder): int => $folder->fileId, array_filter($page, static fn (LibraryFolder $folder): bool => isset($done[$folder->fileId]) && ($folder->permissions & Constants::PERMISSION_UPDATE) !== 0)));
+		if ($ids === []) {
+			return [];
+		}
+		$paths = [];
+		$sizes = [];
+		foreach ($this->files->photoFiles($ids) as $file) {
+			$paths[$file['parent']][$file['fileId']] = $file['parent'] . '/' . $file['name'];
+			$sizes[$file['fileId']] = $file['size'];
+		}
+		$rows = $sizes === [] ? [] : $this->flags->find(array_keys($sizes));
+		$extensions = PairingExtensions::defaults();
+		return array_map(static fn (array $folder): array => RemovableRaws::count($folder, $rows, $sizes, $extensions), $paths);
+	}
+
+	/**
 	 * @param ?array{picked: int, rejected: int, doneUnflagged: int} $decisions
+	 * @param array{int, int} $raws the removable RAWs and their bytes
 	 * @return array<string, mixed>
 	 */
-	private static function row(string $rootPath, LibraryFolder $folder, FolderSummary $summary, ?array $decisions, ?FolderDone $done): array {
+	private static function row(string $rootPath, LibraryFolder $folder, FolderSummary $summary, ?array $decisions, ?FolderDone $done, array $raws): array {
 		return [
 			'fileId' => $folder->fileId,
 			'root' => $rootPath,
@@ -136,6 +165,8 @@ final class LibraryFolderService {
 			'photos' => $summary->photos,
 			'bytes' => $summary->bytes,
 			'rawBytes' => $summary->rawBytes,
+			'rawRemovable' => $raws[0],
+			'rawRemovableBytes' => $raws[1],
 			'bursts' => $summary->bursts,
 			'oldest' => $summary->oldest,
 			'newest' => $summary->newest,
@@ -147,7 +178,7 @@ final class LibraryFolderService {
 			'undecided' => FolderUndecided::of($summary->photos, $decisions, $done),
 			'unflagged' => FolderUndecided::unflagged($summary->photos, $decisions),
 			'permissions' => $folder->permissions,
-			'done' => $done === null ? null : ['by' => $done->userId, 'at' => $done->doneAt, 'photos' => $done->photos],
+			'done' => $done === null ? null : ['by' => $done->userId, 'at' => $done->doneAt, 'photos' => $done->photos, 'rawsKeptAt' => $done->rawsKeptAt],
 		];
 	}
 

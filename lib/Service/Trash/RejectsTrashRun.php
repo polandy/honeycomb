@@ -10,7 +10,7 @@ namespace OCA\Honeycomb\Service\Trash;
 /**
  * The state of one user's delete-rejected run: the pictures fixed at the start, each file's answer, the pictures still queued, Stop and the end (DELETE-005.44, ADR 0108).
  * @psalm-type RunFile = array{fileId: int, etag: string}
- * @psalm-type RunPicture = array{id: int, folder: string, files: list<RunFile>, bytes: int}
+ * @psalm-type RunPicture = array{id: int, folder: string, files: list<RunFile>, bytes: int, keep?: list<int>}
  * @psalm-type Lease = array{token: string, until: int}
  * @psalm-type Answer = array{id: int, files: list<array{fileId: int, result: string}>}
  * @psalm-type View = array{id: string, state: string, total: int, answered: int, reason: ?string, answers: list<Answer>, pictures?: list<RunPicture>, queued?: list<int>}
@@ -96,6 +96,22 @@ final class RejectsTrashRun {
 			$count += count($request);
 		}
 		return $chunk;
+	}
+
+	/**
+	 * The files that stay of each RAW picture among `$ids`, its JPEG whose rows must still allow the removal; a rejected picture has none (DELETE-006.12).
+	 * @param list<int> $ids
+	 * @return array<int, list<int>> by picture id, only the RAW pictures
+	 */
+	public function keeps(array $ids): array {
+		$byId = array_column($this->pictures, null, 'id');
+		$keeps = [];
+		foreach ($ids as $id) {
+			if (isset($byId[$id]['keep'])) {
+				$keeps[$id] = $byId[$id]['keep'];
+			}
+		}
+		return $keeps;
 	}
 
 	/**

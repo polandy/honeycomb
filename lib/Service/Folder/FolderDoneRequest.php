@@ -26,8 +26,19 @@ final class FolderDoneRequest {
 	}
 
 	/**
-	 * The photos of each folder of a *Mark all done*, by file id in the request's order.
-	 * @return array<int, int>
+	 * Whether the mark keeps every RAW of the folder; absent is false (FOLDERS-006.22).
+	 * @throws InvalidRequestException for anything but a boolean
+	 */
+	public static function rawsKept(mixed $rawsKept): bool {
+		if ($rawsKept !== null && !is_bool($rawsKept)) {
+			throw InvalidRequestException::because(Reason::BadValue, 'rawsKept must be true or false');
+		}
+		return $rawsKept === true;
+	}
+
+	/**
+	 * The photos of each folder of a *Mark all done* and whether it keeps its RAWs, by file id in the request's order.
+	 * @return array<int, array{int, bool}>
 	 * @throws InvalidRequestException for a malformed list, item or file id, or one given twice
 	 */
 	public static function marks(mixed $folders): array {
@@ -40,7 +51,7 @@ final class FolderDoneRequest {
 			if (isset($marks[$fileId])) {
 				throw InvalidRequestException::because(Reason::Duplicate, 'Each file id may appear only once');
 			}
-			$marks[$fileId] = self::photos($item['photos'] ?? null);
+			$marks[$fileId] = [self::photos($item['photos'] ?? null), self::rawsKept($item['rawsKept'] ?? null)];
 		}
 		return $marks;
 	}

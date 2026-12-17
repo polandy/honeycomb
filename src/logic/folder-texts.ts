@@ -8,7 +8,7 @@ const THOUSANDS_LOCALE = 'en-GB'
 const DATE_LENGTH = 'YYYY-MM-DD'.length
 
 /** The chip labels of the filters. */
-export const FILTER_LABELS: Record<FolderFilter, string> = { suggested: 'Suggested', new: 'New photos', all: 'All' }
+export const FILTER_LABELS: Record<FolderFilter, string> = { suggested: 'Suggested', new: 'New photos', all: 'All', raws: 'RAWs to decide' }
 
 /** The labels of the sorts. */
 export const SORT_LABELS: Record<FolderSort, string> = { suggested: 'Suggested', name: 'Name', size: 'Size', progress: 'Progress', undecided: 'Most undecided', oldest: 'Oldest', newest: 'Newest' }
