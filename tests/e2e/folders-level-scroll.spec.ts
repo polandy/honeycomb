@@ -36,6 +36,8 @@ async function openList(page: Page): Promise<Locator> {
 }
 
 const scrollTopOf = (screen: Locator) => screen.evaluate((element) => element.scrollTop)
+/** Resolves once the list stands at `top`; the screen sets it a render after the level shows. */
+const reaches = (page: Page, top: number) => page.waitForFunction((value) => document.querySelector('.folders-screen')?.scrollTop === value, top)
 
 test.afterEach(async ({ page }) => {
 	await putSettings(page, E2E_SETTINGS)
@@ -51,16 +53,16 @@ for (const viewport of VIEWPORTS) {
 			await screen.evaluate((element, top) => {
 				element.scrollTop = top
 			}, SCROLLED_TO)
-			await expect.poll(() => scrollTopOf(screen)).toBe(SCROLLED_TO)
+			expect(await scrollTopOf(screen)).toBe(SCROLLED_TO)
 
 			await screen.getByRole('button', { name: `Open ${TARGET}` }).evaluate((button) => (button as HTMLElement).click())
 			await expect(screen.getByRole('button', { name: 'Open Day 1' }).or(screen.getByText('Day 1').first())).toBeVisible()
-			expect(await scrollTopOf(screen)).toBe(0)
+			await reaches(page, 0)
 			expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
 
 			await screen.locator('.folder-breadcrumb__crumb', { hasText: 'Photos' }).click()
 			await expect(screen.getByRole('button', { name: `Open ${TARGET}` })).toBeVisible()
-			await expect.poll(() => scrollTopOf(screen)).toBe(SCROLLED_TO)
+			await reaches(page, SCROLLED_TO)
 		})
 	})
 }
