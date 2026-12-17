@@ -29,6 +29,7 @@ fi
 step source-sizes scripts/source-sizes.sh
 step pins scripts/pins.sh
 step "docker user" scripts/docker-user.sh
+step "image mirrors" scripts/image-mirrors.sh
 step "e2e shards" scripts/e2e-shards.sh check
 step "e2e waits" scripts/e2e-waits.sh
 step words scripts/words.sh

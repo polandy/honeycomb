@@ -13,7 +13,8 @@ ARCHIVE=${1:-}
 if [ -n "$ARCHIVE" ] && [ -f "$ARCHIVE" ]; then
   docker load --input "$ARCHIVE" >&2
 else
-  docker build --quiet --tag "$TAG" --build-arg "BASE=$XMP_INTEROP_IMAGE" tests/interop > /dev/null
+  source scripts/image-registry.sh
+  docker build --quiet --tag "$TAG" --build-arg "BASE=$(image_resolve "$XMP_INTEROP_IMAGE")" tests/interop > /dev/null
   if [ -n "$ARCHIVE" ]; then
     mkdir -p "$(dirname "$ARCHIVE")"
     docker save --output "$ARCHIVE.part" "$TAG" && mv "$ARCHIVE.part" "$ARCHIVE"

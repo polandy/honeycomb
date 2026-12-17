@@ -114,6 +114,7 @@ jobs:
       - run: scripts/source-sizes.sh
       - run: scripts/pins.sh
       - run: scripts/docker-user.sh
+      - run: scripts/image-mirrors.sh
       - run: scripts/e2e-shards.sh check
       - run: scripts/e2e-waits.sh
       - run: scripts/words.sh

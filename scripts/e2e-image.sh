@@ -14,12 +14,12 @@ ARCHIVE=$1
 
 if [ ! -f "$ARCHIVE" ]; then
   mkdir -p "$(dirname "$ARCHIVE")"
-  docker pull "$PINNED" >&2
+  PULLED=$(image_resolve "$PINNED")
   # A loaded archive keeps tags, not the registry digest, so the digest goes into the tag.
-  docker tag "$PINNED" "$TAG"
+  docker tag "$PULLED" "$TAG"
   docker save --output "$ARCHIVE.part" "$TAG"
   mv "$ARCHIVE.part" "$ARCHIVE"
-  docker rmi "$TAG" "$PINNED" >&2
+  docker rmi "$TAG" "$PULLED" >&2
 fi
 docker load --input "$ARCHIVE" >&2
 docker image inspect "$TAG" >/dev/null
