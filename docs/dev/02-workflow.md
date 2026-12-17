@@ -323,7 +323,8 @@ Screenshots comment") or is removed, never left saying "Not attached". The
 `Pull request message` workflow fails a pull request that changes `*.vue`, `*.css`, `*.scss`,
 `templates/` or `css/` outside `tests/` while neither the description nor a comment has a
 `## Screenshots` section with an image, or whose linked image does not answer 200 with an image
-content type (`scripts/check-pr-screenshots.sh` fetches each URL and names the broken ones). Its failure hint names the `## Screenshots` PR comment as the way to supply the images; the check still accepts the description too.
+content type (`scripts/check-pr-screenshots.sh` fetches each URL and names the broken ones).
+Its failure hint names the `## Screenshots` PR comment as the way to supply the images; the check still accepts the description too.
 Editing the description reruns it; creating or editing a comment reruns it too (the `Screenshots comment`
 workflow) and reports on the head commit.
 
