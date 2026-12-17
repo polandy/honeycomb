@@ -34,12 +34,12 @@ final class RejectsRunController extends Controller {
 		parent::__construct($appName, $request);
 	}
 
-	/** Starts the confirmed delete as the user's run, or adds it to the run that is on; answers the run in full (DELETE-005.44). */
+	/** Starts the confirmed delete as the user's run, or adds it to the run that is on, answering it in full; with `$runId` a later part joins that run, answered without pictures (DELETE-005.44, .53). */
 	#[NoAdminRequired]
 	#[FrontpageRoute(verb: 'POST', url: '/api/v1/library/rejects/run')]
 	#[UserRateLimit(limit: WriteRateLimit::LIMIT, period: WriteRateLimit::PERIOD_SECONDS)]
-	public function start(array $pictures = []): Response {
-		return $this->api->forUser(fn (IUser $user): Response => new JSONResponse($this->job->start($user, $pictures)));
+	public function start(array $pictures = [], string $runId = ''): Response {
+		return $this->api->forUser(fn (IUser $user): Response => new JSONResponse($runId === '' ? $this->job->start($user, $pictures) : $this->job->add($user, $runId, $pictures)));
 	}
 
 	/** The user's run with the answers after `$after`, in full with `$full=1`, or null (DELETE-005.46). */

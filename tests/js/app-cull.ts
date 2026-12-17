@@ -211,7 +211,7 @@ export const NO_COPY = {
 /** The rejects seam with no delete run on the server, so the app takes none up when it opens. */
 export const NO_REJECTS_RUN = {
 	list: async () => ({ folders: [], truncated: false }),
-	run: { start: async () => null, status: async () => null, step: async () => null, stop: async () => null, retry: async () => null, permanent: async () => null, dismiss: async () => undefined },
+	run: { start: async () => null, add: async () => null, status: async () => null, step: async () => null, stop: async () => null, retry: async () => null, permanent: async () => null, dismiss: async () => undefined },
 	restore: async () => [],
 	saveFlags: async () => ({ skipped: [] }),
 }
@@ -219,6 +219,7 @@ export const NO_REJECTS_RUN = {
 export const NO_ORPHANED_JOB = {
 	scan: async () => ({ sidecars: [], nextCursor: null }),
 	startJob: async () => null,
+	addJob: async () => null,
 	runJob: async () => null,
 	jobStatus: async () => null,
 	stopJob: async () => null,

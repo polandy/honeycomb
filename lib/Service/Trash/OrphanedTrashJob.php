@@ -86,6 +86,17 @@ final class OrphanedTrashJob {
 		return $job->stop ? $job->ending(self::STOPPED) : ($job->pending(1) === [] ? $job->ending(self::DONE) : $job);
 	}
 
+	/**
+	 * The job with a later part of its start added, each sidecar once, a Stop kept, and a job that ended done going on (XMP-009.25).
+	 * @param list<Sidecar> $sidecars
+	 */
+	public function extended(array $sidecars): self {
+		$held = array_flip(array_column($this->sidecars, 'fileId'));
+		$fresh = array_values(array_filter($sidecars, static fn (array $sidecar): bool => !isset($held[$sidecar['fileId']])));
+		$reopen = $this->end === self::DONE && $fresh !== [];
+		return new self($this->path, [...$this->sidecars, ...$fresh], $this->results, $this->stop, $reopen ? null : $this->end, $reopen ? null : $this->reason, $this->lease);
+	}
+
 	/** The job ended with `$end`, its lease let go. */
 	public function ending(string $end, ?string $reason = null): self {
 		return new self($this->path, $this->sidecars, $this->results, $this->stop, $end, $reason, null);

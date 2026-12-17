@@ -6,11 +6,11 @@ import type { JobStatus } from '../shared/feedback.ts'
 import type { Job, JobRow } from '../shared/jobs.ts'
 
 import { computed, ref, shallowRef } from 'vue'
-import { groupByFolder, jobEnded, jobOutcome, parseInterruptedScan } from '../logic/orphaned-sidecars.ts'
+import { groupByFolder, jobEnded, jobOutcome, parseInterruptedScan, withUnsentSidecars } from '../logic/orphaned-sidecars.ts'
 import { readStored, removeStored, writeStored } from '../shared/browser-storage.ts'
 import { t } from '../shared/l10n.ts'
 import { logger } from '../shared/logger.ts'
-import { sendAgainIfUnanswered } from './start-failure.ts'
+import { startInParts } from './start-in-parts.ts'
 
 /** The storage key of the record of a going scan (XMP-009.22). */
 export const ORPHANED_SCAN_KEY = 'honeycomb.orphaned-sidecars.scan'
@@ -22,6 +22,7 @@ export const JOB_POLL_SECONDS = 5
 export interface OrphanedSidecarApi {
 	readonly scan: (path: string, cursor: string) => Promise<OrphanedSidecarPage>
 	readonly startJob: (path: string, sidecars: readonly OrphanedSidecar[]) => Promise<OrphanedTrashJob | null>
+	readonly addJob: (path: string, sidecars: readonly OrphanedSidecar[]) => Promise<OrphanedTrashJob | null>
 	readonly runJob: () => Promise<OrphanedTrashJob | null>
 	readonly jobStatus: () => Promise<OrphanedTrashJob | null>
 	readonly stopJob: () => Promise<OrphanedTrashJob | null>
@@ -70,6 +71,8 @@ export function useOrphanedSidecars(seams: OrphanedSidecarSeams) {
 	const interrupted = shallowRef<InterruptedScan | null>(parseInterruptedScan(readStored(seams.storage, ORPHANED_SCAN_KEY)))
 	let scannedPath = ''
 	let jobPath = ''
+	/** The sidecars of the start's parts that never reached the server (XMP-009.25). */
+	let unsent: readonly OrphanedSidecar[] = []
 	const detached = ref(false)
 	let stopRequested = false
 	let pauseRequested = false
@@ -184,7 +187,7 @@ export function useOrphanedSidecars(seams: OrphanedSidecarSeams) {
 		found.value = []
 		noAnswer.value = true
 		detached.value = true
-		report.value = { trashed: job.trashed, skipped: [], notSent: job.total - job.trashed }
+		report.value = { trashed: job.trashed, skipped: [], notSent: job.total - job.trashed + unsent.length }
 		freed.value = job.freed
 		retriable.value = []
 		status.value = 'failed'
@@ -198,7 +201,7 @@ export function useOrphanedSidecars(seams: OrphanedSidecarSeams) {
 			return
 		}
 		show(job)
-		const outcome = jobOutcome(job)
+		const outcome = withUnsentSidecars(jobOutcome(job), unsent)
 		report.value = outcome.report
 		freed.value = job.freed
 		retriable.value = outcome.retriable
@@ -215,9 +218,13 @@ export function useOrphanedSidecars(seams: OrphanedSidecarSeams) {
 		report.value = null
 		noAnswer.value = false
 		detached.value = false
+		unsent = []
 		let job: OrphanedTrashJob | null
 		try {
-			job = await sendAgainIfUnanswered(() => seams.startJob(path, sidecars), (error) => logger.warn('The start of the orphaned-sidecar trash job got no answer; sending it again', { error }))
+			const lost = (error: unknown) => logger.warn('The start of the orphaned-sidecar trash job got no answer; sending it again', { error })
+			const started = await startInParts(sidecars, { first: (part) => seams.startJob(path, part), later: (part) => seams.addJob(path, part), reread: () => seams.jobStatus(), lost })
+			job = started.job
+			unsent = started.unsent
 		} catch (error) {
 			logger.error('Could not start moving orphaned sidecars to the trash bin.', { error })
 			found.value = []

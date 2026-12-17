@@ -70,6 +70,28 @@ final class OrphanedSidecarJob {
 	}
 
 	/**
+	 * Adds a later part of a start to the user's job of `$path` (XMP-009.25).
+	 * @param array<array-key, mixed> $sidecars
+	 * @return array{job: View}
+	 * @throws InvalidRequestException for a malformed list; nothing is stored
+	 * @throws OrphanedTrashJobGoneException when the user has no job of that folder
+	 * @throws OriginalsProtectedException while the admin protects the originals
+	 */
+	public function add(IUser $user, string $path, array $sidecars): array {
+		$parsed = self::parse($sidecars);
+		$this->originals->refuse();
+		return $this->locked($user->getUID(), function (string $userId) use ($path, $parsed): array {
+			$job = $this->load($userId);
+			if ($job === null || $job->path !== $path) {
+				throw new OrphanedTrashJobGoneException('The orphaned-sidecar trash job of this part is gone');
+			}
+			$job = $job->extended($parsed);
+			$this->store->save($userId, $job->toArray());
+			return ['job' => $job->view()];
+		});
+	}
+
+	/**
 	 * The user's job as the page shows it, null when there is none; read under the lock, so a worker's half-written save is never seen.
 	 * @return array{job: ?View}
 	 */

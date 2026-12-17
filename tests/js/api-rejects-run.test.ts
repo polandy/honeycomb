@@ -30,6 +30,14 @@ describe('rejectsRunApiOver', () => {
 		expect(calls).toEqual([[URL, { pictures: [{ id: 1, folder: '/P', bytes: 5, files: [{ fileId: 1, etag: 'e1' }] }] }]])
 	})
 
+	// spec: DELETE-005.53
+	it('adds a later part of the start to the run by its id', async () => {
+		const { api, calls } = httpAnswering({ run: RUN })
+
+		await expect(api.add([PICTURE], 'run-1')).resolves.toEqual(RUN)
+		expect(calls).toEqual([[URL, { pictures: [{ id: 1, folder: '/P', bytes: 5, files: [{ fileId: 1, etag: 'e1' }] }], runId: 'run-1' }]])
+	})
+
 	// spec: DELETE-005.46
 	it('reads the run from a cursor, in full on request, and answers null without one', async () => {
 		const { api, calls } = httpAnswering({ run: RUN }, { run: null })

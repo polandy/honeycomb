@@ -65,7 +65,7 @@ a folder offers **Delete 96 rejected…** for that folder. Both open the same di
 3. The summary says how many photos and files go, how much space is freed once the trash bin is
    emptied, how many pairs, singles and XMP sidecars, from which folders, and what is not touched.
    *Cancel* has the focus, so Enter deletes nothing. The whole library, or more than 1,000 photos,
-   needs the word `delete` typed before **Move N files to trash** works.
+   needs the word `delete` typed, in any case, before **Move N files to trash** works.
 4. The dialog closes and the server moves the photos, each photo as a whole and only while it is
    still rejected; the job strip at the bottom shows the progress. The run goes on on the server
    when you leave the view, reload, close the tab or the browser; when honeycomb opens again, on
@@ -79,6 +79,10 @@ a folder offers **Delete 96 rejected…** for that folder. Both open the same di
    logs a warning with the count of each result, for the administrator. **Restore N** brings the
    moved photos back from the trash bin, rejected again; the toast after **Close**
    offers *Restore* too.
+   honeycomb sends a large delete, and a large move of orphaned sidecars, in parts of at most
+   16 KiB, so a limit on the request size in a proxy in front of Nextcloud does not stop it. A part
+   that does not reach the server is named in the result (*Could not reach the server, so the
+   delete did not start*); those photos stay rejected in their folders for a next delete.
 
 While your admin protects the originals, the card shows a lock line instead and no menu offers
 the delete. Immich photos are not part of it.

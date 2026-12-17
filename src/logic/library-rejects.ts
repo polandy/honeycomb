@@ -147,9 +147,9 @@ export function needsTypedConfirm(scope: RejectScope, photos: number): boolean {
 	return scope === 'library' || photos > TYPED_CONFIRM_ABOVE
 }
 
-/** Whether the typed text is the confirmation word. */
+/** Whether the typed text is the confirmation word, in any case: a phone keyboard capitalises it (DELETE-005.10). */
 export function confirmsTyped(text: string): boolean {
-	return text.trim() === CONFIRM_WORD
+	return text.trim().toLowerCase() === CONFIRM_WORD
 }
 
 /** The pictures of the delete as the delete queue takes them: each not rescued, members then sidecars, with its folder and size (DELETE-005.11). */

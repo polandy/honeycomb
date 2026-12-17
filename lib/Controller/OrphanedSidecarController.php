@@ -45,12 +45,12 @@ final class OrphanedSidecarController extends Controller {
 		});
 	}
 
-	/** Starts the move of the confirmed sidecars to the trash bin as the user's server job; `409` while one runs (XMP-009.25). */
+	/** Starts the move of the confirmed sidecars to the trash bin as the user's server job, `409` while one runs; with `$part` adds a later part to the job of `$path` (XMP-009.25). */
 	#[NoAdminRequired]
 	#[FrontpageRoute(verb: 'POST', url: '/api/v1/sidecars/orphaned/job')]
 	#[UserRateLimit(limit: WriteRateLimit::LIMIT, period: WriteRateLimit::PERIOD_SECONDS)]
-	public function start(string $path = '', array $sidecars = []): Response {
-		return $this->api->forUser(fn (IUser $user): Response => new JSONResponse($this->job->start($user, $path, $sidecars)));
+	public function start(string $path = '', array $sidecars = [], bool $part = false): Response {
+		return $this->api->forUser(fn (IUser $user): Response => new JSONResponse($part ? $this->job->add($user, $path, $sidecars) : $this->job->start($user, $path, $sidecars)));
 	}
 
 	/** The user's job: its counts while it runs, its report once it ended, or null (XMP-009.29). */

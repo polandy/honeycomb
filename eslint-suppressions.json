@@ -1468,9 +1468,6 @@
   "src/logic/orphaned-sidecars.ts": {
     "assertions/no-plain-assertion": {
       "count": 2
-    },
-    "literals/no-magic-string": {
-      "count": 8
     }
   },
   "src/logic/own-saves.ts": {

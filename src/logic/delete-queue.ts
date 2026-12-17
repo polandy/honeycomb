@@ -129,6 +129,11 @@ export function endRest(queue: DeleteQueue, reason: TrashFailure): DeleteQueue {
 	return { ...queue, entries: queue.entries.map((entry) => (entry.state === PICTURE_STATE.queued ? { ...entry, state: PICTURE_STATE.failed, reason } : entry)) }
 }
 
+/** The queue with `pictures` the server never got added as failed for `reason` (DELETE-005.53). */
+export function withUnsent(queue: DeleteQueue, pictures: readonly QueuedPicture[], reason: TrashFailure): DeleteQueue {
+	return { ...queue, entries: [...queue.entries, ...pictures.map((picture) => ({ ...queued(picture), state: PICTURE_STATE.failed, reason }))] }
+}
+
 /** How a run that is no longer running ended: stopped with pictures left, partial or failed with failures, else done. */
 export function queueEnd(queue: DeleteQueue): QueueEnd {
 	const count = (state: PictureState) => queue.entries.filter((entry) => entry.state === state).length

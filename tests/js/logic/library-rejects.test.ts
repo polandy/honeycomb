@@ -122,10 +122,12 @@ describe('typed confirmation', () => {
 	})
 
 	// spec: DELETE-005.10
-	it('accepts only the word delete', () => {
+	it('accepts only the word delete, in any case', () => {
 		expect(confirmsTyped('delete')).toBe(true)
 		expect(confirmsTyped('  delete ')).toBe(true)
-		expect(confirmsTyped('Delete')).toBe(false)
+		expect(confirmsTyped('Delete')).toBe(true)
+		expect(confirmsTyped('DELETE')).toBe(true)
+		expect(confirmsTyped('Delet')).toBe(false)
 		expect(confirmsTyped('')).toBe(false)
 		expect(confirmsTyped('deleted')).toBe(false)
 	})

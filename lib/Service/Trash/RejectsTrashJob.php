@@ -66,6 +66,28 @@ final class RejectsTrashJob {
 	}
 
 	/**
+	 * Joins a later part of a start to the user's run `$runId` and answers the run without its pictures (DELETE-005.53).
+	 * @param array<array-key, mixed> $pictures
+	 * @return array{run: View}
+	 * @throws InvalidRequestException for a malformed list; nothing is stored
+	 * @throws RejectsRunGoneException when the user's run is another or none
+	 * @throws OriginalsProtectedException while the admin protects the originals
+	 */
+	public function add(IUser $user, string $runId, array $pictures): array {
+		$parsed = RejectsTrashRunForm::pictures($pictures);
+		$this->originals->refuse();
+		return $this->locked($user->getUID(), function (string $userId) use ($runId, $parsed): array {
+			$run = $this->load($userId);
+			if ($run === null || $run->id !== $runId) {
+				throw new RejectsRunGoneException('The delete run of this part is gone');
+			}
+			$run = $run->extended($parsed);
+			$this->store->save($userId, $run->toArray());
+			return ['run' => $run->view(0, false)];
+		});
+	}
+
+	/**
 	 * The user's run as the page shows it from the cursor `$after`, null when there is none; read under the lock, so a half-written save is never seen.
 	 * @return array{run: ?View}
 	 */

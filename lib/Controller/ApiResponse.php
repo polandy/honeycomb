@@ -22,7 +22,9 @@ use OCA\Honeycomb\Service\Image\ImageNotReadableException;
 use OCA\Honeycomb\Service\Listing\ListingTooLargeException;
 use OCA\Honeycomb\Service\Safety\OriginalsProtectedException;
 use OCA\Honeycomb\Service\Sidecar\SidecarRequestTooLargeException;
+use OCA\Honeycomb\Service\Trash\OrphanedTrashJobGoneException;
 use OCA\Honeycomb\Service\Trash\OrphanedTrashJobRunningException;
+use OCA\Honeycomb\Service\Trash\RejectsRunGoneException;
 use OCA\Honeycomb\Service\Trash\TrashBinDisabledException;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\AppFramework\Http\Response;
@@ -54,6 +56,8 @@ final class ApiResponse {
 		OrphanedTrashJobRunningException::class => ApiError::JobRunning,
 		CopyJobRunningException::class => ApiError::JobRunning,
 		CopyJobNotFoundException::class => ApiError::JobNotFound,
+		RejectsRunGoneException::class => ApiError::JobNotFound,
+		OrphanedTrashJobGoneException::class => ApiError::JobNotFound,
 		QuotaExceededException::class => ApiError::Quota,
 		FolderNotWritableException::class => ApiError::FolderNotWritable,
 		FolderExistsException::class => ApiError::FolderExists,

@@ -144,7 +144,11 @@ every device. Restore and the strip's states after the end live in the tab only.
 - **Given** the summary of the whole library, or of more than 1,000 photos
 - **When** the user presses Enter, then types `delete` into the confirmation field
 - **Then** Enter moves nothing, *Move N files to trash* stays disabled until the field says
-  `delete`, and a smaller delete of one folder needs no typing
+  `delete` in any case (`Delete` and `DELETE` count, spaces around it do not matter), and a smaller
+  delete of one folder needs no typing
+- The field turns off the keyboard's capitals and corrections (`autocapitalize="none"`,
+  `autocorrect="off"`): a phone or iPad keyboard that capitalised the first letter left the button
+  disabled without a word
 
 ### DELETE-005.11 – The server moves whole pictures in chunks with `expect: rejected`
 
@@ -466,6 +470,30 @@ Replaced by the server run of ADR 0108: closing the tab no longer stops the run,
   again (DELETE-005.50). In each case no file moved, the photos stay rejected in their folders,
   and the error is logged in the browser
 
+### DELETE-005.53 – A large start goes in parts of at most 16 KiB
+
+- **Given** a confirmed delete whose start would carry more than 16 KiB of JSON (about 70
+  pictures; 640 RAW+JPEG+XMP pictures make about 150 KB)
+- **When** the app starts the run
+- **Then** it posts the pictures in parts of whole pictures, each at most 16 KiB, one after the
+  other: the first part starts the run as a start of DELETE-005.44 (or joins the running one,
+  DELETE-005.27), each later part posts `runId` with the run's id and joins that run; the app then
+  reads the run in full once and shows it. A later part answers the run without its pictures, so
+  the parts never answer the growing run again and again
+- A later part joins like a second delete (DELETE-005.27, nothing sent twice) but keeps a Stop,
+  and opens a run that ended `done` meanwhile again, so its pictures move in the same run; a part
+  whose run is gone (dismissed, or replaced on another device) answers 404 `job-not-found` and
+  stores nothing
+- Each part is sent once more without an answer (DELETE-005.52). A part that fails after the run
+  started ends its photos and those of the parts after it failed with the reason of DELETE-005.50
+  (`Could not reach the server, so the delete did not start`, or the server's refusal), while the
+  run moves what reached it; the panel shows them per folder, they stay rejected in their
+  folders, and a new *Delete rejected…* picks them up
+- Why: the owner's prod run of 640 pictures never reached Nextcloud while one of 57 did; a
+  limit on the request body in front of Apache dropped the large start without a trace in
+  Nextcloud's logs (2026-12-17). 16 KiB is above the 57-picture start that went through; the
+  write rate limit (600 a minute) holds the largest run of 20,000 pictures in about 300 parts
+
 ## History
 
 - 2026-12-08: written for the owner's approval of the design study, variant A.
@@ -497,3 +525,7 @@ Replaced by the server run of ADR 0108: closing the tab no longer stops the run,
   that never reached the server or was never sent says so (prod 0.13.0 on Safari showed `Could not
   move the file to the trash bin` for 663 photos while the server never saw the start); .24: a
   failed end titles its panel *Not moved*.
+- 2026-12-17: .53 added: a start goes in parts of at most 16 KiB that join one run (prod 0.13.0: a
+  start of 640 pictures, about 150 KB, never reached Nextcloud on Brave for Android and Safari;
+  one of 57 pictures did); .10: the typed word counts in any case and the field turns off
+  capitals, which a phone keyboard put in.

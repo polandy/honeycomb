@@ -54,6 +54,16 @@ export function fakeRejectsRun(perStep = 10, results: Record<number, string> = {
 			}
 			return view(0, true)
 		}),
+		add: vi.fn(async (pictures: readonly QueuedPicture[], runId: string) => {
+			if (runId !== state.id) {
+				throw Object.assign(new Error('Request failed with status code 404'), { isAxiosError: true, response: { status: 404, data: { error: 'job-not-found' } } })
+			}
+			const fresh = pictures.filter(({ id }) => !state.pictures.some((each) => each.id === id))
+			state.pictures.push(...fresh)
+			state.queued.push(...fresh.map(({ id }) => id))
+			state.end = state.end === 'done' ? null : state.end
+			return view(0, false)
+		}),
 		status: vi.fn(async (after: number, full: boolean) => view(after, full)),
 		step: vi.fn(async (after: number) => {
 			if (state.end === null && state.stop) {

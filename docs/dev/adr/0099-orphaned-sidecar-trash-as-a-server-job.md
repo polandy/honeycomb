@@ -34,7 +34,8 @@ needed.
   path, size) to `POST /api/v1/sidecars/orphaned/job`. The server keeps it as one JSON file per
   user in the app's data (`IAppData`, folder `orphaned-trash-jobs`, the file named by a SHA-256 of
   the user id), with each sidecar's answer, a Stop flag and the end. One job per user: a second
-  start while one runs answers `409 job-running`; an ended job is replaced.
+  start while one runs answers `409 job-running`; an ended job is replaced. A start over 16 KiB goes
+  in parts, each later one with `part: true` (XMP-009.25, 2026-12-17).
 - **Two workers, one at a time.** The open page asks `POST …/job/run`, which moves sidecars for
   10 s and answers the job's state. The `TrashOrphanedSidecars` background job (every cron run, at
   most 240 s for all users) goes on with every job, so the move ends with every page closed. A

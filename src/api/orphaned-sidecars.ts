@@ -20,8 +20,19 @@ const JOB_STATES: readonly string[] = ['running', 'stopping', 'done', 'stopped',
 
 /** Starts moving the confirmed sidecars below `path` to the trash bin as the user's server job; `409` while one runs (XMP-009.25). */
 export async function startOrphanedTrashJob(path: string, sidecars: readonly OrphanedSidecar[]): Promise<OrphanedTrashJob | null> {
-	const { data } = await axios.post<unknown>(generateUrl(JOB), { path, sidecars: sidecars.map(({ fileId, etag, path: file, size }) => ({ fileId, etag, path: file, size })) })
+	const { data } = await axios.post<unknown>(generateUrl(JOB), { path, sidecars: wire(sidecars) })
 	return jobOf(data)
+}
+
+/** Adds a later part of the start to the user's job of `path`; `404` without one (XMP-009.25). */
+export async function addToOrphanedTrashJob(path: string, sidecars: readonly OrphanedSidecar[]): Promise<OrphanedTrashJob | null> {
+	const { data } = await axios.post<unknown>(generateUrl(JOB), { path, sidecars: wire(sidecars), part: true })
+	return jobOf(data)
+}
+
+/** The sidecars as a start sends them: id, ETag, path and size only. */
+function wire(sidecars: readonly OrphanedSidecar[]) {
+	return sidecars.map(({ fileId, etag, path, size }) => ({ fileId, etag, path, size }))
 }
 
 /** Lets the server move the job's next sidecars for a few seconds and answers where it stands (XMP-009.26). */

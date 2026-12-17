@@ -161,6 +161,14 @@ final class RejectsTrashRun {
 		]);
 	}
 
+	/**
+	 * The run with a later part of its start joined like a second delete, a Stop kept, and a run that ended done opened again (DELETE-005.53).
+	 * @param non-empty-list<RunPicture> $pictures
+	 */
+	public function extended(array $pictures): self {
+		return $this->joined($pictures)->with(['stop' => $this->stop, ...($this->end === self::DONE ? ['end' => null, 'reason' => null] : [])]);
+	}
+
 	/** The run with its failed pictures queued again, their files not gone sent with the ETags of the start (DELETE-005.29). */
 	public function retried(): self {
 		$failed = [];
