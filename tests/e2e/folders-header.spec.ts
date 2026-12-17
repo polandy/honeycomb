@@ -74,7 +74,7 @@ for (const viewport of VIEWPORTS) {
 
 			await list.evaluate((element) => element.scrollTo(0, element.scrollHeight))
 			expect(await list.evaluate((element) => element.scrollTop)).toBeGreaterThan(0)
-			const level = header.getByRole('navigation', { name: 'Level' })
+			const level = header.locator('.folder-breadcrumb')
 			if (viewport.phone) {
 				await expect(header).toHaveClass(/folder-level-header--hidden/)
 				await expect(level).not.toBeInViewport()
