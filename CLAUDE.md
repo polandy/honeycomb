@@ -20,7 +20,7 @@ only. **Don't grow it**: move detail into `docs/` and keep a pointer here.
   all passed; `--fast` (convention scripts, eslint and Vitest on changed files, vue-tsc) and
   `--from <step>` to resume. It reads the commit messages itself, so no environment is needed.
   Run `scripts/pre-push-check.sh` (title, test-first order, markdownlint, docs) green before the
-  first push, put a `## Screenshots` section into the PR description of a UI PR, and start
+  first push, post a `## Screenshots` comment on the PR of a UI PR, and start
   `/pr-review` only after the local verify is green and never while CI is pending
   (`docs/dev/02-workflow.md` §2.5).
 - Open work: `TODO.md`. `/todo` adds, `/next` plans, `/status` and `/review` check, skill

@@ -101,12 +101,12 @@ listed() {
   case $out in *"$hint"*) ;; *) echo "FAIL listed $name: output lacks '$hint': $out"; failed=1 ;; esac
 }
 listed ui-with-comment 0 '' $'## Screenshots\n![a](https://example.org/x.png)' 0 src/components/Grid.vue
-listed ui-without-comment 1 "section with an image" 'just prose' 0 src/components/Grid.vue
+listed ui-without-comment 1 "in a PR comment" 'just prose' 0 src/components/Grid.vue
 listed image-404-named 1 'https://example.org/missing.png' $'## Screenshots\n![a](https://example.org/missing.png)' 0 src/components/Grid.vue
 listed no-ui 0 '' '' 0 src/logic/cull.ts
 listed listing-fails 2 'could not list the comments' '## Screenshots' 1 src/components/Grid.vue
 
 # Without a comment list (the local run, no PR yet) the check passes and names what is owed.
 out=$(printf 'src/components/Grid.vue\n' | env -u SCREENSHOT_COMMENTS ./check-pr-screenshots.sh 2>&1) || { echo "FAIL screenshots local run failed"; failed=1; }
-case $out in *Screenshots*) ;; *) echo "FAIL screenshots local run did not name the owed comment"; failed=1 ;; esac
+case $out in *"## Screenshots"*"PR comment"*) ;; *) echo "FAIL screenshots local run did not name the owed PR comment"; failed=1 ;; esac
 exit $failed
