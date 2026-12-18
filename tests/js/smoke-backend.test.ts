@@ -171,11 +171,18 @@ describe('routeContext', () => {
 
 	/** A context that keeps the matcher and handler of `route` and the listeners of `on`. */
 	function fakeContext() {
-		const seen: { matcher?: unknown, handler?: Handler, listeners: Array<(request: unknown) => void>, events: Record<string, Array<(request: unknown) => void>>, log: string[] } = { listeners: [], events: {}, log: [] }
+		const seen: { matcher?: unknown, handler?: Handler, listeners: Array<(request: unknown) => void>, events: Record<string, Array<(request: unknown) => void>>, pageClosed: Array<() => void>, log: string[] } = { listeners: [], events: {}, pageClosed: [], log: [] }
+		// Like Playwright, closing the page emits no requestfinished or requestfailed for its open requests.
 		const page = {
 			close: async () => {
 				seen.log.push('close')
 				seen.events.close?.forEach((listener) => listener(undefined))
+				seen.pageClosed.splice(0).forEach((listener) => listener())
+			},
+			once: (event: string, listener: () => void) => {
+				if (event === 'close') {
+					seen.pageClosed.push(listener)
+				}
 			},
 		}
 		const context = {
@@ -192,7 +199,7 @@ describe('routeContext', () => {
 			},
 			unrouteAll: async () => { seen.log.push('unrouteAll') },
 		}
-		return { context, seen }
+		return { context, seen, page }
 	}
 
 	const never = () => false
@@ -276,5 +283,49 @@ describe('routeContext', () => {
 		seen.events.requestfinished?.forEach((listener) => listener(bypass))
 		await unroute()
 		expect(escaped).toEqual([`GET ${BASE}/bypass`])
+	})
+	const ofPage = (page: unknown, method: string, path: string) => ({ ...plain(path), method: () => method, frame: () => ({ page: () => page }) })
+
+	it('ends when the closed page leaves a handled request open, as Playwright emits no event for it', async () => {
+		const { context, seen, page } = fakeContext()
+		const escaped: string[] = []
+		const unsettled: string[] = []
+		const unroute = await routeContext(context as never, { baseUrl: BASE, target: null, isWrite: never, attempted: [], escaped, unsettled })
+		const image = ofPage(page, 'GET', '/image?size=1024')
+		seen.listeners.forEach((listener) => listener(image))
+		await seen.handler!({ request: () => image, ...answer })
+		await unroute()
+		expect(seen.log).toEqual(['close', 'unrouteAll'])
+		expect(escaped).toEqual([])
+		expect(unsettled).toEqual([])
+	})
+
+	it('reports a write that was still open when the test closed its page', async () => {
+		const { context, seen, page } = fakeContext()
+		const unsettled: string[] = []
+		const unroute = await routeContext(context as never, { baseUrl: BASE, target: null, isWrite: never, attempted: [], escaped: [], unsettled })
+		const undo = ofPage(page, 'PUT', '/index.php/apps/honeycomb/api/v1/decisions')
+		seen.listeners.forEach((listener) => listener(undo))
+		await seen.handler!({ request: () => undo, ...answer })
+		await page.close()
+		await unroute()
+		expect(unsettled).toEqual([`PUT ${BASE}/index.php/apps/honeycomb/api/v1/decisions`])
+	})
+
+	it('lets an open write settle before it closes the page, so the teardown never drops it', async () => {
+		const { context, seen, page } = fakeContext()
+		const unsettled: string[] = []
+		const unroute = await routeContext(context as never, { baseUrl: BASE, target: null, isWrite: never, attempted: [], escaped: [], unsettled })
+		const undo = ofPage(page, 'PUT', '/index.php/apps/honeycomb/api/v1/decisions')
+		seen.listeners.forEach((listener) => listener(undo))
+		await seen.handler!({ request: () => undo, ...answer })
+		const done = unroute()
+		await Promise.resolve()
+		expect(seen.log).toEqual([])
+		seen.log.push('settled')
+		seen.events.requestfinished?.forEach((listener) => listener(undo))
+		await done
+		expect(seen.log).toEqual(['settled', 'close', 'unrouteAll'])
+		expect(unsettled).toEqual([])
 	})
 })
