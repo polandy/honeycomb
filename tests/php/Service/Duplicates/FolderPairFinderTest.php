@@ -16,9 +16,11 @@ use OCA\Honeycomb\Domain\LibraryFolder;
 use OCA\Honeycomb\Domain\VisualHash;
 use OCA\Honeycomb\Service\Duplicates\DuplicateFinder;
 use OCA\Honeycomb\Service\Duplicates\FolderPairFinder;
+use OCA\Honeycomb\Service\Duplicates\PairRules;
 use OCA\Honeycomb\Service\Files\LibraryRoot;
 use OCA\Honeycomb\Service\Files\UserFolderResolver;
 use OCA\Honeycomb\Service\Listing\PhotoFacts;
+use OCA\Honeycomb\Service\Settings\LibraryRootsGuard;
 use OCA\Honeycomb\Service\Settings\SettingsService;
 use OCA\Honeycomb\Tests\Service\FakeContentHashStore;
 use OCA\Honeycomb\Tests\Service\FakeDuplicateDismissalStore;
@@ -26,6 +28,7 @@ use OCA\Honeycomb\Tests\Service\FakeFiles;
 use OCA\Honeycomb\Tests\Service\FakeFlagStore;
 use OCA\Honeycomb\Tests\Service\FakeFolderKindStore;
 use OCA\Honeycomb\Tests\Service\FakeLibraryFiles;
+use OCA\Honeycomb\Tests\Service\FakePairRuleStore;
 use OCA\Honeycomb\Tests\Service\FakeVisualHashStore;
 use OCA\Honeycomb\Tests\Service\FakeXmpCacheStore;
 use OCP\Config\IUserConfig;
@@ -74,8 +77,10 @@ final class FolderPairFinderTest extends TestCase {
 			return [];
 		});
 		$root = $this->rootWith(['/Photos' => $this->folder('/Photos', fileId: 500)]);
-		$duplicates = new DuplicateFinder(new SettingsService($config), new LibraryRoot(new UserFolderResolver($root)), $this->files, $this->contentHashes, $this->visualHashes, $this->flags, $this->xmp, new PhotoFacts($manager), new FakeDuplicateDismissalStore());
-		return new FolderPairFinder($duplicates, $this->kinds);
+		$settings = new SettingsService($config);
+		$folders = new UserFolderResolver($root);
+		$rules = new PairRules(new FakePairRuleStore(), $settings, $folders, new LibraryRootsGuard($settings), $this->kinds);
+		return new FolderPairFinder(new DuplicateFinder($settings, new LibraryRoot($folders), $this->files, $this->contentHashes, $this->visualHashes, $this->flags, $this->xmp, new PhotoFacts($manager), new FakeDuplicateDismissalStore(), $this->kinds, $rules));
 	}
 
 	/** @param array<int, string> $folders folder id => path below the root */

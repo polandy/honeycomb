@@ -55,16 +55,28 @@ only the groups that need you. Shots of one scene are not copies. Next to the ta
 *series* (shots of one scene to choose among, see [similarity](similarity.md)) is compared and
 never cleaned up here.
 
-## Choose the folders you keep first
+## Choose the folder you keep: a rule per folder pair
 
 By default honeycomb picks the copy to keep from its RAW, whether it looks like an export, its size
-and its age. If you keep your originals in one folder and your backups or exports in another, tell
-it: open **Settings**, section **Duplicates**, tick a folder in the tree and press **Add folder**.
-The first folder of the list wins over the later ones, and any folder wins over a copy that lies
-elsewhere; move a folder with its ↑ and ↓ buttons and remove it with its ✕. The group's line then
-reads "Keeps IMG_2041.jpg: is in your preferred folder". Two copies in the same preferred folder
-are still told apart by the other rules. The list is empty at first and the other rules decide.
-It also works for digiKam: name the album root of your digiKam library and its copy is kept.
+and its age. If you keep your trips in one folder and backups or exports in another, tell it per
+folder pair: in **By folder**, press a pair, and under **Rule for this pair** pick **Keep the copies
+in …** for one of the two folders, or **Decide per group** for no rule. The folder kinds suggest
+one side (*Suggested*), usually the trip. Arrow keys move between the three choices. The rule is
+saved at once; it writes nothing to your files and removes nothing, so you can save it even while
+your admin has switched removing off.
+
+Below the rule, a preview counts what it does: how many groups **follow the rule**, how many still
+need a **decision** (a pick and a reject, burst frames, or nothing tells the copies apart) and how
+many need a **check**, and what the merge writes into the kept copies ("37 ratings, 12 tag sets").
+A group's line then reads "Keeps IMG_2041.jpg: is in the folder your rule keeps".
+
+A rule never keeps the smaller copy: when the other copy has more pixels, or a RAW the kept one
+lacks, the group says *Check this one* and the other rules pick the keeper. A rule never removes a
+copy in a selection or slideshow folder either; those belong to *Selection folders*.
+
+If you had **Preferred folders** in the settings before, they became rules: each folder still wins
+over every other folder, the first over the later ones. To set one aside for a pair, pick a rule or
+**Decide per group** on that pair.
 
 ## Clean up a group
 

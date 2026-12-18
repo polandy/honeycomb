@@ -32,6 +32,11 @@ final class SettingsServiceTest extends TestCase {
 				return true;
 			},
 		);
+		$config->method('deleteUserConfig')->willReturnCallback(
+			function (string $userId, string $app, string $key): void {
+				unset($this->stored["$userId/$app/$key"]);
+			},
+		);
 		return new SettingsService($config);
 	}
 
@@ -119,6 +124,42 @@ final class SettingsServiceTest extends TestCase {
 		$this->service()->save($this->user(), ['viKeys' => true, 'moveRecent' => ['/A'], 'moveFavourites' => ['/B'], 'moveJobCodes' => ['Shoot'], 'libraryRoots' => ['/C']]);
 
 		$this->assertSame(['alice/honeycomb/settings' => '{"viKeys":true}'], $this->stored);
+	}
+
+	// spec: SETTINGS-001.31
+	public function testAListIsStoredUnderItsOwnKeyAndReadInTheObject(): void {
+		$service = $this->service();
+		$service->save($this->user(), ['viKeys' => true]);
+
+		$saved = $service->saveList($this->user(), 'moveRecent', ['/B', '/A']);
+		$service->saveList($this->user(), 'moveFavourites', []);
+		$service->saveList($this->user(), 'moveJobCodes', ['Hochzeit Müller']);
+		$service->saveList($this->user(), 'libraryRoots', ['/Photos']);
+
+		$this->assertSame(['/B', '/A'], $saved);
+		$this->assertSame(['/B', '/A'], $this->storedValue('move_recent'));
+		$this->assertSame(['Hochzeit Müller'], $this->storedValue('move_job_codes'));
+		$this->assertEquals((object)['viKeys' => true, 'moveRecent' => ['/B', '/A'], 'moveFavourites' => [], 'moveJobCodes' => ['Hochzeit Müller'], 'libraryRoots' => ['/Photos']], $service->get($this->user()));
+	}
+
+	// spec: DUPLICATES-007.8
+	public function testTheOldFolderPriorityIsReadForItsMigrationAndThenForgotten(): void {
+		$service = $this->service();
+		$this->assertNull($service->legacyDuplicateFolders('alice'));
+		$this->stored['alice/honeycomb/duplicate_folders'] = '["/A",1,"/B"]';
+
+		$this->assertSame(['/A', '/B'], $service->legacyDuplicateFolders('alice'));
+		$this->assertObjectNotHasProperty('duplicateFolders', $service->get($this->user()));
+		$service->forgetDuplicateFolders('alice');
+		$this->assertNull($service->legacyDuplicateFolders('alice'));
+	}
+
+	// spec: DUPLICATES-007.8
+	public function testABrokenOldFolderPriorityReadsAsEmptyAndTheListRouteIsGone(): void {
+		$this->stored['alice/honeycomb/duplicate_folders'] = '"nope"';
+
+		$this->assertSame([], $this->service()->legacyDuplicateFolders('alice'));
+		$this->assertSame(Reason::UnknownName, ReasonOf::call(fn () => $this->service()->saveList($this->user(), 'duplicateFolders', ['/A'])));
 	}
 
 	// spec: SETTINGS-001.31

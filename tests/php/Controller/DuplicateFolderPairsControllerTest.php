@@ -14,6 +14,7 @@ use OCA\Honeycomb\Domain\ContentHash;
 use OCA\Honeycomb\Domain\LibraryFolder;
 use OCA\Honeycomb\Service\Duplicates\DuplicateFinder;
 use OCA\Honeycomb\Service\Duplicates\FolderPairFinder;
+use OCA\Honeycomb\Service\Duplicates\PairRules;
 use OCA\Honeycomb\Service\Files\LibraryRoot;
 use OCA\Honeycomb\Service\Files\UserFolderResolver;
 use OCA\Honeycomb\Service\Listing\PhotoFacts;
@@ -25,6 +26,7 @@ use OCA\Honeycomb\Tests\Service\FakeFiles;
 use OCA\Honeycomb\Tests\Service\FakeFlagStore;
 use OCA\Honeycomb\Tests\Service\FakeFolderKindStore;
 use OCA\Honeycomb\Tests\Service\FakeLibraryFiles;
+use OCA\Honeycomb\Tests\Service\FakePairRuleStore;
 use OCA\Honeycomb\Tests\Service\FakeVisualHashStore;
 use OCA\Honeycomb\Tests\Service\FakeXmpCacheStore;
 use OCP\AppFramework\Http;
@@ -66,9 +68,11 @@ final class DuplicateFolderPairsControllerTest extends TestCase {
 			$hashes->rows[$fileId] = new ContentHash($fileId, "e$fileId", $size, hash('sha256', $key));
 		}
 		$root = $this->rootWith(['/Photos' => $this->folder('/Photos', fileId: 500)]);
-		$finder = new DuplicateFinder($settings, new LibraryRoot(new UserFolderResolver($root)), $this->library, $hashes, new FakeVisualHashStore(), new FakeFlagStore(), new FakeXmpCacheStore(), new PhotoFacts($this->createStub(IFilesMetadataManager::class)), new FakeDuplicateDismissalStore());
+		$folders = new UserFolderResolver($root);
+		$kinds = new FakeFolderKindStore();
+		$finder = new DuplicateFinder($settings, new LibraryRoot($folders), $this->library, $hashes, new FakeVisualHashStore(), new FakeFlagStore(), new FakeXmpCacheStore(), new PhotoFacts($this->createStub(IFilesMetadataManager::class)), new FakeDuplicateDismissalStore(), $kinds, new PairRules(new FakePairRuleStore(), $settings, $folders, new LibraryRootsGuard($settings), $kinds));
 		$request = $this->createStub(IRequest::class);
-		return new DuplicateFolderPairsController(Application::APP_ID, $request, ApiResponseFixture::make($session, $request), new FolderPairFinder($finder, new FakeFolderKindStore()), new LibraryRootsGuard($settings));
+		return new DuplicateFolderPairsController(Application::APP_ID, $request, ApiResponseFixture::make($session, $request), new FolderPairFinder($finder), new LibraryRootsGuard($settings));
 	}
 
 	// spec: DUPLICATES-008.18

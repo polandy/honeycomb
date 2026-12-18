@@ -81,7 +81,7 @@ Below it, the favourite targets the move dialog starred, each with a ✕ to remo
 - **Given** a settings object
 - **When** the client writes it
 - **Then** it is stored whole as JSON without the list fields `moveRecent`, `moveFavourites`,
-  `moveJobCodes`, `libraryRoots` and `duplicateFolders`, the answer returns it, and a later read
+  `moveJobCodes` and `libraryRoots`, the answer returns it, and a later read
   returns it; an empty object stays an object
 
 ### SETTINGS-001.3 – A broken stored value reads as empty
@@ -286,7 +286,7 @@ Withdrawn by ADR 0040 (M8 PR 3); there is no sidecar switch (.28).
 ### SETTINGS-001.31 – The lists in their own keys
 
 - **Given** a list of strings of at most 8 KB encoded, and a name `moveRecent`, `moveFavourites`,
-  `moveJobCodes`, `libraryRoots` or `duplicateFolders`
+  `moveJobCodes` or `libraryRoots`
 - **When** the client writes it to `PUT /api/v1/settings/lists/{name}` as `{"items": [...]}`
 - **Then** it is stored whole under that list's own key, the answer is `{"items": [...]}`, and a
   later read of the settings has it in the field of that name; an unknown name, a body that is not
@@ -378,15 +378,11 @@ Withdrawn by ADR 0040 (M8 PR 3); there is no sidecar switch (.28).
 What the swipes, auto-advance and flag buttons do in the loupe: LOUPE-002. The vi keys: KEYS-001.
 Pairing itself: LISTING-002.
 
-### SETTINGS-001.42 – The folder priority of the duplicates
+### SETTINGS-001.42 – The folder priority of the duplicates (removed)
 
-- **Given** the *Duplicates* section, and the list `duplicateFolders` (empty by default)
-- **When** the user adds the folder chosen in the tree, moves a folder up or down, or removes it
-- **Then** the folders are listed first to last, *Add folder* adds the chosen one at the end (never
-  twice, never the home folder), a move changes one place and is off at the ends, and each change
-  is saved as the whole list through `PUT /api/v1/settings/lists/duplicateFolders`; a stored value
-  that is no list reads as empty, and an entry that is no string, is empty or repeats is dropped;
-  the server reads the list when it suggests a keeper (DUPLICATES-002.5)
+Migrated into the pair rules of *Duplicates* (DUPLICATES-007.8, ADR 0121): the server turns a
+stored list `duplicateFolders` into rules on its first read and removes it; the *Duplicates* section
+and the list route are gone.
 
 ### SETTINGS-001.43 – About shows the version and copies it
 
@@ -447,4 +443,5 @@ Pairing itself: LISTING-002.
 | 2026-12-12 | R2: *Flag buttons* chooses the loupe's controls (.40 implemented) |
 | 2026-12-12 | R3: *Mirror the loupe controls* (.41 implemented) |
 | 2026-12-13 | .42 the folder priority of the duplicates, the list `duplicateFolders` (DUPLICATES-007) |
+| 2026-12-18 | .42 removed: the folder priority migrates into the pair rules of *Duplicates* (DUPLICATES-007.8, ADR 0121) |
 | 2026-12-17 | .43–.45 the *About* section with *Copy version*, and opening the dialog at a section |

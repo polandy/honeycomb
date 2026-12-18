@@ -61,7 +61,7 @@ and the cleanup (X5, X6) are not part of it: the page removes nothing.
 - **Group list.** One row per group: the lead's thumbnail of the keeper (else the first copy), the
   tier chip (icon and word), the copy count, "saves 18.4 MB" and one line: the keeper's file name
   with the reason ("Keeps IMG_2041.jpg: has a RAW"), or *Needs a decision* or *Check this one*.
-  Reason words by rule: `folder` is in your preferred folder, `pair` has a RAW, `original` is the
+  Reason words by rule: `folder` is in the folder your rule keeps, `pair` has a RAW, `original` is the
   original, `pixels` has the most pixels, `metadata` has the most metadata, `oldest` is the oldest.
 - **Tier tabs:** *All*, *Exact copies*, *Same image*, each with its count, and a fourth, disabled
   link *Near-duplicates and bursts: see the series in the cull* beside them, not a tab: it is a real

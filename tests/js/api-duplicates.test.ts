@@ -3,7 +3,7 @@
 // @vitest-environment happy-dom
 import axios from '@nextcloud/axios'
 import { afterEach, describe, expect, it } from 'vitest'
-import { dismissDuplicateGroup, listDuplicateGroups, listFolderPairs, loadDuplicateRun, startDuplicateRun, stopDuplicateRun, trashDuplicates } from '../../src/api/duplicates.ts'
+import { dismissDuplicateGroup, listDuplicateGroups, listFolderPairs, loadDuplicateRun, loadPairRulePreview, savePairRule, startDuplicateRun, stopDuplicateRun, trashDuplicates } from '../../src/api/duplicates.ts'
 import { ApiResponseError } from '../../src/api/index.ts'
 import { group } from './duplicates-fixtures.ts'
 import { pair } from './folder-pairs-fixtures.ts'
@@ -126,5 +126,33 @@ describe('listFolderPairs', () => {
 		await expect(listFolderPairs(0, 10)).rejects.toThrow(ApiResponseError)
 		answer({ pairs: [] })
 		await expect(listFolderPairs(0, 10)).rejects.toThrow('without their total')
+	})
+})
+
+describe('the pair rule api', () => {
+	// spec: DUPLICATES-007.9
+	it('puts a rule with both paths and the kept one', async () => {
+		const sent: { method: string | undefined, url: string | undefined, data: unknown }[] = []
+		axios.defaults.adapter = async (config) => {
+			sent.push({ method: config.method, url: config.url, data: JSON.parse(String(config.data)) })
+			return { data: {}, status: 200, statusText: 'OK', headers: {}, config }
+		}
+
+		await savePairRule('Photos/A', 'Photos/B & C', null)
+
+		expect(sent).toEqual([{ method: 'put', url: expect.stringContaining('/api/v1/duplicates/folders/rule'), data: { a: 'Photos/A', b: 'Photos/B & C', keep: null } }])
+	})
+
+	// spec: DUPLICATES-007.10
+	it('reads the preview of a rule and refuses a malformed one', async () => {
+		const preview = { groups: 2, follow: 1, decide: 1, check: 0, reasons: { 'flags-disagree': 1 }, merge: { ratings: 1, tagSets: 0, flags: 0, labels: 0, keepRaw: 0 } }
+		const sent = answer(preview)
+
+		expect(await loadPairRulePreview('Photos/A', 'Photos/B & C', 'Photos/A')).toEqual(preview)
+		expect(sent[0]!.method).toBe('get')
+		expect(sent[0]!.url).toContain('/api/v1/duplicates/folders/preview?a=Photos%2FA&b=Photos%2FB+%26+C&keep=Photos%2FA')
+
+		answer({ groups: 1 })
+		await expect(loadPairRulePreview('a', 'b', 'a')).rejects.toThrow(ApiResponseError)
 	})
 })

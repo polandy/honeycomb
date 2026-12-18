@@ -66,7 +66,7 @@ coverage and state. The pair rule and the page that shows the pairs are later st
   ```json
   {"id": "501-502", "groups": 412, "copies": 824, "bytes": 8000, "savedBytes": 3900,
    "tiers": {"exact": 400, "same": 12}, "decide": 3, "check": 1, "moreFolders": 1,
-   "state": "no-rule",
+   "state": "no-rule", "keep": null,
    "a": {"folderId": 501, "path": "Photos/2020/2020-08 Gardasee", "kind": "trip",
          "overridden": false, "pictures": 420, "copies": 412, "bytes": 4100, "coverage": 98},
    "b": {"folderId": 502, "path": "Photos/Handy-Backup 2020/DCIM/Camera", "kind": "backup",
@@ -86,8 +86,9 @@ coverage and state. The pair rule and the page that shows the pairs are later st
     groups with that status; `moreFolders` the groups that also have a copy in a third folder (the
     page names it "also in n more folders").
   - `state`: `selection` when either side is a `selection` or `slideshow` folder (*Handled in
-    Selection folders*), else `no-rule` (*No rule yet*); the pair rule adds a state of its own in
-    a later step. `decide` is shown next to the state, not instead of it.
+    Selection folders*), else `rule` (*Rule: keep {folder}*) when a folder rule keeps one side
+    (DUPLICATES-007, a pair rule or a migrated rule), else `no-rule` (*No rule yet*). `keep` is
+    that side, `"a"` or `"b"`, else null. `decide` is shown next to the state, not instead of it.
   - **Order and paging:** by `savedBytes`, the largest first, then by the paths of `a` and `b`.
     `offset` and `limit` page as the groups do (DUPLICATES-002, ADR 0110): `{"pairs": [...],
     "total": n}`, an `offset` past `total` answers no pair, an `offset` below 0 or a `limit` outside
@@ -225,7 +226,6 @@ coverage and state. The pair rule and the page that shows the pairs are later st
 
 ## Out of scope
 
-- The pair rule, its state and the migration of `duplicateFolders` (later steps of the overhaul).
 - The groups of one pair, the lock of a single copy and its release once *Selection folders* marks
   a folder *Resolved* or *Empty* (later steps).
 - The page, the badge and its menu.
@@ -236,3 +236,4 @@ coverage and state. The pair rule and the page that shows the pairs are later st
 |---|---|
 | 2026-12-18 | Written with the detector, the override table and its routes (overhaul step D2) |
 | 2026-12-18 | Folder pairs and `GET /api/v1/duplicates/folders` (overhaul step D3) |
+| 2026-12-18 | The pair's state `rule` and its `keep` side (overhaul step D5, DUPLICATES-007) |

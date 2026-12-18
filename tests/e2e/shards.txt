@@ -176,3 +176,4 @@
 3 60.0 tests/e2e/selection-folders-slideshow.spec.ts
 1 12.0 tests/e2e/folders-no-immich.spec.ts
 1 18.1 tests/e2e/duplicates-folder-pairs.spec.ts
+2 30.0 tests/e2e/duplicates-pair-rule.spec.ts

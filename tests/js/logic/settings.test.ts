@@ -41,7 +41,6 @@ describe('parseSettings', () => {
 			foldersHideDone: true,
 			compareWinnerMode: true,
 			libraryRoots: ['/Photos', '/Archive'],
-			duplicateFolders: ['/Photos/Originals', '/Backup'],
 			moveFavourites: ['/Archive'],
 			moveRecent: ['/Archive', '/Best'],
 			moveTemplate: '{name:lower}.{ext}',
@@ -201,21 +200,6 @@ describe('name template', () => {
 	})
 })
 
-describe('duplicateFolders', () => {
-	// spec: SETTINGS-001.42
-	it('is empty by default and for anything but a list of strings', () => {
-		expect(DEFAULT_SETTINGS.duplicateFolders).toEqual([])
-		for (const value of [undefined, null, 'x', 3, {}]) {
-			expect(parseSettings({ duplicateFolders: value }).duplicateFolders).toEqual([])
-		}
-	})
-
-	// spec: SETTINGS-001.42
-	it('keeps the stored folders in order, normalised, without repeats, empty or invalid entries', () => {
-		expect(parseSettings({ duplicateFolders: ['/B', 'A/', '/B', '', 4, '/'] }).duplicateFolders).toEqual(['/B', '/A'])
-	})
-})
-
 describe('libraryRoots', () => {
 	// spec: SETTINGS-001.29
 	it('defaults to none, also for anything but a list', () => {
@@ -260,14 +244,14 @@ describe('recent job codes', () => {
 describe('storedSettings', () => {
 	// spec: SETTINGS-001.11, SETTINGS-001.33
 	it('is the object to save: version 1, without the lists that have their own keys', () => {
-		const settings: Settings = { ...DEFAULT_SETTINGS, viKeys: true, moveRecent: ['/A'], moveFavourites: ['/B'], moveJobCodes: ['Shoot'], libraryRoots: ['/C'], duplicateFolders: ['/D'] }
+		const settings: Settings = { ...DEFAULT_SETTINGS, viKeys: true, moveRecent: ['/A'], moveFavourites: ['/B'], moveJobCodes: ['Shoot'], libraryRoots: ['/C'] }
 
 		const stored = storedSettings(settings)
 
 		expect(SETTINGS_VERSION).toBe(1)
 		expect(stored).toMatchObject({ version: 1, viKeys: true })
-		expect(['moveRecent', 'moveFavourites', 'moveJobCodes', 'libraryRoots', 'duplicateFolders'].filter((name) => name in stored)).toEqual([])
-		expect(parseSettings(stored)).toEqual({ ...settings, moveRecent: [], moveFavourites: [], moveJobCodes: [], libraryRoots: [], duplicateFolders: [] })
+		expect(['moveRecent', 'moveFavourites', 'moveJobCodes', 'libraryRoots'].filter((name) => name in stored)).toEqual([])
+		expect(parseSettings(stored)).toEqual({ ...settings, moveRecent: [], moveFavourites: [], moveJobCodes: [], libraryRoots: [] })
 	})
 })
 
@@ -278,7 +262,6 @@ describe('splitChange', () => {
 		expect(splitChange({ moveRecent: ['/A'], moveFavourites: [] })).toEqual({ object: false, lists: ['moveRecent', 'moveFavourites'] })
 		expect(splitChange({ libraryRoots: ['/C'], autoAdvance: false })).toEqual({ object: true, lists: ['libraryRoots'] })
 		expect(splitChange({ moveRecent: ['/A'], moveJobCodes: ['Shoot'] })).toEqual({ object: false, lists: ['moveRecent', 'moveJobCodes'] })
-		expect(splitChange({ duplicateFolders: ['/D'] })).toEqual({ object: false, lists: ['duplicateFolders'] })
 		expect(splitChange({})).toEqual({ object: false, lists: [] })
 	})
 })
