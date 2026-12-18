@@ -29,8 +29,8 @@ test.describe('the Nextcloud source\'s Folders page with an Immich connection', 
 		await putSettings(page, E2E_SETTINGS)
 	})
 
-	// spec: IMMICH-005.6, IMMICH-005.19
 	for (const [name, size] of Object.entries(SIZES)) {
+		// spec: IMMICH-005.6, IMMICH-005.19
 		test(`shows no Immich heading, album or albums-done line at ${name} width`, async ({ page }, testInfo) => {
 			await page.setViewportSize(size)
 			await page.route('**/apps/honeycomb/api/v1/library/folders?**', (route) => route.fulfill({ json: { folders: [], nextCursor: null, withoutPhotos: 0, scanning: null } }))
