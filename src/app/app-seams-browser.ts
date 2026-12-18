@@ -7,7 +7,7 @@ import type { OnPageHide } from '../shared/page-hide.ts'
 import { generateUrl } from '@nextcloud/router'
 import { browserSchedule } from '../shared/browser-schedule.ts'
 import { toggleBrowserFullscreen } from '../shared/fullscreen.ts'
-import { onBrowserPageHide } from '../shared/page-hide.ts'
+import { onBrowserPageHide, onBrowserPageShow } from '../shared/page-hide.ts'
 import { browserDay } from '../statistics/year-review-hint.ts'
 
 /** The browser's address changes: the hash, and the history entry shown. */
@@ -32,6 +32,8 @@ export interface BrowserSeams {
 	schedule?: Schedule
 	/** Writes the waiting sidecars when the page hides (XMP-003.29). */
 	onPageHide?: OnPageHide
+	/** Reads the decided counts again when the page shows again (DECISIONS-002.25). */
+	onPageShow?: OnPageHide
 	/** Runs `run` on each change of the page address, e.g. by the back button, until the returned stop is called (XMP-008.23). */
 	onHashChange?: (run: () => void) => () => void
 	toggleFullscreen?: (element: HTMLElement) => void
@@ -55,6 +57,7 @@ export const BROWSER_SEAMS = {
 	user: () => document.head.dataset.user ?? null,
 	schedule: browserSchedule,
 	onPageHide: onBrowserPageHide,
+	onPageShow: onBrowserPageShow,
 	onHashChange: onBrowserHashChange,
 	toggleFullscreen: toggleBrowserFullscreen,
 	openTrashBin: () => window.location.assign(generateUrl('/apps/files/trashbin')),

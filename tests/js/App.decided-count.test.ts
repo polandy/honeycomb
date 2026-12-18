@@ -59,7 +59,7 @@ function openApp() {
 }
 
 type Item = { decided: number, total: number }
-const counts = (items: readonly Item[]) => items.map(({ decided, total }) => `${decided} of ${total}`)
+const counts = (items: readonly Item[] = []) => items.map(({ decided, total }) => `${decided} of ${total}`)
 
 enableAutoUnmount(afterEach)
 

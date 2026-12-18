@@ -1,6 +1,9 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+/** The visibility state of a tab in the background. */
+export const HIDDEN_STATE: DocumentVisibilityState = 'hidden'
+
 /** Runs `run` each time the page turns hidden or is left, until the returned stop is called. */
 export type OnPageHide = (run: () => void) => () => void
 
@@ -14,7 +17,7 @@ export const onBrowserPageHide: OnPageHide = (run) => {
 		}
 	}
 	const changed = () => {
-		if (document.visibilityState === 'hidden') {
+		if (document.visibilityState === HIDDEN_STATE) {
 			once()
 		} else {
 			ran = false
@@ -29,4 +32,15 @@ export const onBrowserPageHide: OnPageHide = (run) => {
 		window.removeEventListener('pagehide', once)
 		window.removeEventListener('pageshow', shown)
 	}
+}
+
+/** The browser's page showing again: the tab turning visible after another tab or app was used (DECISIONS-002.25). */
+export const onBrowserPageShow: OnPageHide = (run) => {
+	const changed = () => {
+		if (document.visibilityState !== HIDDEN_STATE) {
+			run()
+		}
+	}
+	document.addEventListener('visibilitychange', changed)
+	return () => document.removeEventListener('visibilitychange', changed)
 }
