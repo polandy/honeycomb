@@ -45,28 +45,28 @@ final class FakeScanStore implements ScanStore {
 		$kept = [];
 		foreach ($folders as $folderId => $path) {
 			$old = $this->folders[$userId][$folderId] ?? null;
-			$kept[$folderId] = new FolderRow($folderId, $path, $old->included ?? true, $old?->trip, $scanId, 'copies', $now, null, false);
+			$kept[$folderId] = new FolderRow($folderId, $path, $old->included ?? true, $old?->trip, $scanId, 'copies', $now, null, false, $old?->kind);
 		}
 		$this->folders[$userId] = $kept;
 	}
 
 	#[\Override]
 	public function setPass(string $userId, string $scanId, string $pass, ?int $scannedAt): void {
-		$this->eachFolder($userId, $scanId, static fn (FolderRow $f): FolderRow => new FolderRow($f->folderId, $f->path, $f->included, $f->trip, $f->scanId, $pass, $f->startedAt, $scannedAt, $f->stopped));
+		$this->eachFolder($userId, $scanId, static fn (FolderRow $f): FolderRow => new FolderRow($f->folderId, $f->path, $f->included, $f->trip, $f->scanId, $pass, $f->startedAt, $scannedAt, $f->stopped, $f->kind));
 	}
 
 	#[\Override]
 	public function stop(string $userId, string $scanId): void {
-		$this->eachFolder($userId, $scanId, static fn (FolderRow $f): FolderRow => new FolderRow($f->folderId, $f->path, $f->included, $f->trip, $f->scanId, $f->pass, $f->startedAt, $f->scannedAt, true));
+		$this->eachFolder($userId, $scanId, static fn (FolderRow $f): FolderRow => new FolderRow($f->folderId, $f->path, $f->included, $f->trip, $f->scanId, $f->pass, $f->startedAt, $f->scannedAt, true, $f->kind));
 	}
 
 	#[\Override]
-	public function updateFolder(string $userId, int $folderId, ?bool $included, ?string $trip): bool {
+	public function updateFolder(string $userId, int $folderId, ?bool $included, ?string $trip, ?string $kind = null): bool {
 		$f = $this->folders[$userId][$folderId] ?? null;
 		if ($f === null) {
 			return false;
 		}
-		$this->folders[$userId][$folderId] = new FolderRow($f->folderId, $f->path, $included ?? $f->included, $trip ?? $f->trip, $f->scanId, $f->pass, $f->startedAt, $f->scannedAt, $f->stopped);
+		$this->folders[$userId][$folderId] = new FolderRow($f->folderId, $f->path, $included ?? $f->included, $trip ?? $f->trip, $f->scanId, $f->pass, $f->startedAt, $f->scannedAt, $f->stopped, $kind ?? $f->kind);
 		return true;
 	}
 

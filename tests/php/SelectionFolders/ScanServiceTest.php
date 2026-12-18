@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Honeycomb\Tests\SelectionFolders;
 
 use OCA\Honeycomb\Domain\InvalidRequestException;
+use OCA\Honeycomb\Domain\Reason;
 use OCA\Honeycomb\SelectionFolders\DocumentIds;
 use OCA\Honeycomb\SelectionFolders\ExifKey;
 use OCA\Honeycomb\SelectionFolders\FileRow;
@@ -122,7 +123,7 @@ final class ScanServiceTest extends TestCase {
 		$this->assertSame('equal', $copies[2]['pixels']);
 		$this->assertNull($copies[3]['rule']);
 		$this->assertSame([], $copies[3]['originals']);
-		$this->assertSame(['folderId' => 100, 'path' => '/selektion-trip-a-2010', 'name' => 'selektion-trip-a-2010', 'included' => true, 'trip' => null, 'scanned' => true, 'originals' => []], $latest['folders'][1]);
+		$this->assertSame(['folderId' => 100, 'path' => '/selektion-trip-a-2010', 'name' => 'selektion-trip-a-2010', 'included' => true, 'trip' => null, 'kind' => 'selection', 'scanned' => true, 'originals' => []], $latest['folders'][1]);
 		$this->assertSame(1_000, $latest['scan']['scannedAt'] ?? null);
 	}
 
@@ -334,5 +335,26 @@ final class ScanServiceTest extends TestCase {
 		}
 		$this->expectException(InvalidRequestException::class);
 		$service->setFolder($this->user(), 999, ['included' => true]);
+	}
+
+	// spec: SELFOLDERS-003.13
+	public function testAFolderTakesTheKindOfItsNameUntilTheUserSwitchesIt(): void {
+		$service = $this->service();
+		$service->start($this->user(), [100]);
+		$this->assertSame('selection', $service->latest($this->user())['folders'][0]['kind']);
+
+		$service->setFolder($this->user(), 100, ['kind' => 'slideshow']);
+
+		$folder = $service->latest($this->user())['folders'][0];
+		$this->assertSame(['slideshow', null], [$folder['kind'], $folder['trip']]);
+		foreach ([['kind' => 'doubtful'], ['kind' => ''], ['kind' => null], ['kind' => 1]] as $body) {
+			try {
+				$service->setFolder($this->user(), 100, $body);
+				$this->fail('accepted ' . var_export($body, true));
+			} catch (InvalidRequestException $refused) {
+				$this->assertSame(Reason::BadValue, $refused->reason);
+			}
+		}
+		$this->assertSame('slideshow', $service->latest($this->user())['folders'][0]['kind']);
 	}
 }

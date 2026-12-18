@@ -191,6 +191,15 @@ final class SelectionFoldersControllerTest extends TestCase {
 		$this->assertSame([false, 'Asia 2009'], [self::at($latest, 'folders', 0, 'included'), self::at($latest, 'folders', 0, 'trip')]);
 	}
 
+	// spec: SELFOLDERS-003.13
+	public function testSwitchesAFoldersKind(): void {
+		$this->controller()->start([100]);
+
+		$this->assertSame(Http::STATUS_OK, $this->controller()->setFolder(100, null, null, 'slideshow')->getStatus());
+		$this->assertSame(Http::STATUS_BAD_REQUEST, $this->controller()->setFolder(100, null, null, 'doubtful')->getStatus());
+		$this->assertSame('slideshow', self::at(self::body($this->controller()->latest()), 'folders', 0, 'kind'));
+	}
+
 	public function testAnswersUnauthorizedWithoutAUser(): void {
 		$this->user = null;
 

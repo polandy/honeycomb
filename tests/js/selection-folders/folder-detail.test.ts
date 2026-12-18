@@ -79,6 +79,22 @@ describe('FolderDetail', () => {
 		expect(wrapper.find('form').exists()).toBe(false)
 	})
 
+	// spec: SELFOLDERS-003.13
+	it('shows the folder\'s kind pressed, emits the other kind, and locks the switch once the tags are written', async () => {
+		const wrapper = mountDetail()
+		const kinds = () => wrapper.findAll('[data-kind]').map((kind) => [kind.attributes('data-kind'), kind.text(), kind.attributes('aria-pressed')])
+
+		expect(wrapper.find('.folder-detail__kind').attributes('aria-label')).toBe('Kind')
+		expect(kinds()).toEqual([['selection', 'Selection', 'true'], ['slideshow', 'Slideshow', 'false']])
+		await wrapper.find('[data-kind="selection"]').trigger('click')
+		expect(wrapper.emitted('kind')).toBeUndefined()
+		await wrapper.find('[data-kind="slideshow"]').trigger('click')
+		expect(wrapper.emitted('kind')).toEqual([['slideshow']])
+
+		await wrapper.setProps({ tagFixed: true })
+		expect(wrapper.findAll('[data-kind]').map((kind) => kind.attributes('disabled'))).toEqual(['', ''])
+	})
+
 	// spec: SELFOLDERS-003.10
 	it('cancels an edit, and another folder starts on All without an edit', async () => {
 		const wrapper = mountDetail()

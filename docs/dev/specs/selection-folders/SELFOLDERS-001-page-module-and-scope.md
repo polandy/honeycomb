@@ -5,7 +5,8 @@
 - Origin: owner approval of the selection-folders mockup 2026-12-14 (variant A, the folder list,
   and every recommendation of its *Owner decisions*; `docs/dev/mockup/selection-folders/index.html`);
   temporary feature (owner 2026-12-14); ADR 0104, 0105, 0106, 0107; the owner's task of 2026-12-16
-  (same-named selection folders could not be told apart)
+  (same-named selection folders could not be told apart); the owner's decision of 2026-12-18
+  (slideshow folders)
 - Depends on: APP-001, APP-003, APP-005, FOLDERS-004, LISTING-003
 
 ## Purpose
@@ -15,6 +16,9 @@ The tool records each selection as the tag `Selektion/<trip>` on the original, t
 copies that are verified unedited to the Nextcloud trash bin, after a separate confirmation. Nothing
 is lost: a photo that exists only in a selection folder is never trashed, edited exports and copies
 of RAW-only originals stay, and every trashed copy can be restored from the trash bin.
+
+The owner also copied photos into *slideshow folders* (`Diashow Rom 2015`). They are the second
+kind of selection folder: found, scanned and resolved the same way, tagged `Diashow/<trip>`.
 
 The tool is **temporary**: it is removed once the owner's selection folders are resolved. It is one
 isolated module that can be deleted cleanly (ADR 0104).
@@ -53,6 +57,7 @@ trash step SELFOLDERS-005, the move step and the folder states SELFOLDERS-006.
 | Order of the steps | Tag first, trash second, separate confirmations; trash locked until the tags are written |
 | Safety re-check | Each original is checked again right before its copy moves |
 | Deleting | The app never deletes; it moves to the trash bin, only after the user's confirm |
+| Slideshow folders (2026-12-18) | Found by name as the second kind of candidate, *Slideshow*; tag `Diashow/<trip>`; switchable between *Selection* and *Slideshow* in the preview before step 1; every step works the same for both kinds |
 
 Choices taken by recommendation in the mockup (*Decided by recommendation*) are binding too: scan
 as an F3 job with *Pause* and *Resume*, candidates by folder name with any folder addable, a run log
@@ -68,13 +73,18 @@ for *Remove these tags*, bottom sheets and steps in the footer on a phone.
   selection folders, tags the originals and moves only verified copies to the trash bin. Nothing
   moves until you confirm."
 - **Candidates.** Below the library roots (FOLDERS-004), every folder whose name contains `selekt`,
-  `auswahl`, `selection` or `best of` / `best-of` / `best_of` (case-insensitive) is a candidate. The
-  list reads "Found by name in your library · 24 folders", one row per folder with a checkbox, its
+  `auswahl`, `selection` or `best of` / `best-of` / `best_of` (case-insensitive) is a candidate.
+  A folder whose name contains `diashow` or `slideshow`, with or without one `-`, `_` or space
+  between its two parts (`dia-show`, `Slide Show`, case-insensitive), is a candidate of the kind
+  *slideshow*; a name holding both a selection word and a slideshow word is a slideshow. The rule
+  lives in `CandidateName` alone. The list reads "Found by name in your library · 24 folders", one row per folder with a checkbox, its
   name, its photo count, all unticked by default so the user goes through the folders one at a
   time; a folder of the last scan starts ticked again (*Remembered*). A candidate whose name
-  contains only `best of` is shown with "not a selection?". Above the list, *Select all* and
+  contains only `best of` is shown with "not a selection?", a slideshow candidate with "Slideshow"
+  (a selection candidate names no kind). Above the list, *Select all* and
   *Select none* tick or untick every row the filter shows. *Add a folder…* opens the folder tree
-  (LISTING-003) below the list and adds any folder of the user's files, ticked; `GET …/selection-folders/candidates`
+  (LISTING-003) below the list and adds any folder of the user's files, ticked, of the kind its name
+  gives (*selection* when its name gives none); `GET …/selection-folders/candidates`
   answers the candidates and `GET …/selection-folders/folder?path=` the added folder.
 - **Where a folder lies.** Wherever a selection folder is shown to choose it or as a row or header
   (the candidate list, the folder list of the preview, the folder's detail, the move confirm), it
@@ -98,9 +108,9 @@ for *Remove these tags*, bottom sheets and steps in the footer on a phone.
   below it shows no entry; a read-only folder shows the entry disabled with "Read-only folder";
   a folder with a candidate below it whose own name is no candidate shows *Selection folders inside
   (n)…*; any other folder with photos shows *Check as selection folder…*, with the badge "Looks
-  like one" when its own name is a candidate. *Check as selection folder…* opens the page on the
+  like one" when its own name is a candidate of either kind. *Check as selection folder…* opens the page on the
   scope screen with only this folder ticked (added as *Add a folder…* does when it is no
-  candidate), every other candidate unticked and the focus on *Scan 1 folder*. *Selection folders
+  candidate, of the kind its name gives), every other candidate unticked and the focus on *Scan 1 folder*. *Selection folders
   inside (n)…* opens it with every candidate unticked and *Filter by path* set to the folder's
   path, so the n candidates inside show.
 - **Scan button.** *Scan 23 folders* (the ticked count, plural forms) starts the scan
@@ -130,10 +140,13 @@ for *Remove these tags*, bottom sheets and steps in the footer on a phone.
 
 ### SELFOLDERS-001.2 – Candidates are found by name below the library roots
 
-- **Given** library roots holding `selektion-trip-a-2010`, `Auswahl 2011`, `best-of-2014` and `trip-c`
+- **Given** library roots holding `selektion-trip-a-2010`, `Auswahl 2011`, `best-of-2014`,
+  `Diashow Rom 2015` and `trip-c`
 - **When** the page loads
-- **Then** all three are listed unticked, `best-of-2014` with "not a selection?", `trip-c` is not
-  listed, and each row shows its photo count
+- **Then** all four are listed unticked, `best-of-2014` with "not a selection?", `Diashow Rom 2015`
+  with "Slideshow", `trip-c` is not listed, and each row shows its photo count
+- **And** `diashow-trip-a`, `Slideshow 2012`, `slide_show x` and `DIA SHOW y` are slideshow
+  candidates, `Auswahl Diashow` is a slideshow, and `dias 2012` or `show` is no candidate
 
 ### SELFOLDERS-001.3 – Any folder can be added
 
@@ -210,11 +223,12 @@ for *Remove these tags*, bottom sheets and steps in the footer on a phone.
 
 ### SELFOLDERS-001.13 – Start from the folder menu
 
-- **Given** a folder named `Selektion` with photos, a folder with two candidates below it, a
+- **Given** a folder named `Selektion` with photos, a folder named `Diashow Rom` with photos, a
+  folder with two candidates below it, a
   read-only folder with photos, a folder without photos or candidates, and the app without the
   module
-- **Then** the first offers *Check as selection folder…* with "Looks like one", the second
-  *Selection folders inside (2)…*, the third the entry disabled with "Read-only folder", the fourth
+- **Then** the first two offer *Check as selection folder…* with "Looks like one", the third
+  *Selection folders inside (2)…*, the fourth the entry disabled with "Read-only folder", the fifth
   and the app without the module no entry
 - **When** *Check as selection folder…* is pressed
 - **Then** the page shows the scope screen with only that folder ticked, every other candidate
@@ -257,8 +271,8 @@ request. The spec then moves to status `removed` with a *History* line; criteria
 | Database | A new migration that drops `honeycomb_selfolders_folders`, `honeycomb_selfolders_files`, `honeycomb_selfolders_pairs` and `honeycomb_selfolders_log` when they exist (the creating migration stays, migrations are append-only, ADR 0055); a frozen schema fixture; the four names leave `AppDataMapper::TABLES` and the user-deletion list |
 | Settings and app config | None: the module stores no setting and no app config value |
 | l10n | Every string in `src/selection-folders/selection-folders-text.ts` and `selection-folders-move-text.ts` (the module's only text files) and the navigation name *Selection folders*; no string lives elsewhere |
-| Docs | `docs/dev/specs/selection-folders/` keeps its files with status `removed`; the index row in `docs/dev/specs/README.md` says *(removed)*; the user manual section and the *Selection folders* entry of design concept §4.8 go; glossary entries *selection folder*, *copy class*, *selection-only photo* go; the *Selection folders* paragraph in `docs/user/choosing-folders.md`, the paragraph in `docs/user/admin/updating.md` and the row in `docs/dev/state-matrix.md` go; ADR 0104 to 0107 get a *Superseded* line naming the removal; the mockup stays as history |
-| Tags in users' files | Stay: `Selektion/<trip>` and `Derivative` are ordinary tags once written |
+| Docs | `docs/dev/specs/selection-folders/` keeps its files with status `removed`; the index row in `docs/dev/specs/README.md` says *(removed)*; the user manual section and the *Selection folders* entry of design concept §4.8 go; glossary entries *selection folder*, *slideshow folder*, *copy class*, *selection-only photo* go; the *Selection folders* paragraph in `docs/user/choosing-folders.md`, the paragraph in `docs/user/admin/updating.md` and the row in `docs/dev/state-matrix.md` go; ADR 0104 to 0107 get a *Superseded* line naming the removal; the mockup stays as history |
+| Tags in users' files | Stay: `Selektion/<trip>`, `Diashow/<trip>` and `Derivative` are ordinary tags once written |
 
 ## Out of scope
 
@@ -279,3 +293,4 @@ request. The spec then moves to status `removed` with a *History* line; criteria
 | 2026-12-17 | The owner's task of 2026-12-16: every selection folder shows where it lies (SELFOLDERS-001.10), the lists are ordered by the full path and the scope screen filters by it (SELFOLDERS-001.11) |
 | 2026-12-18 | Nothing is ticked by default; *Select all* / *Select none* above the list (SELFOLDERS-001.12); the preview keeps its folder ticks, its rows being the folders ticked here |
 | 2026-12-18 | Start from a folder's ⋯ menu on *Folders*: *Check as selection folder…* and *Selection folders inside (n)…* (SELFOLDERS-001.13) |
+| 2026-12-18 | Slideshow folders (owner decision 2026-12-18): candidates of the kind *slideshow* (SELFOLDERS-001.2), "Looks like one" for them too (SELFOLDERS-001.13); their tag and the switch are SELFOLDERS-003 |

@@ -37,6 +37,15 @@ describe('previewOf', () => {
 		expect(previewOf(withFolder(latest(), 100, { trip: 'Asia 2009' })).folders[0]!.tag).toBe('Selektion/Asia 2009')
 	})
 
+	// spec: SELFOLDERS-003.13
+	it('tags a slideshow folder under Diashow and switches the prefix with its kind, keeping the trip', () => {
+		const slideshow = { ...latest(), folders: latest().folders.map((folder) => (folder.folderId === 100 ? { ...folder, name: 'Diashow Rom 2015', kind: 'slideshow' as const } : folder)) }
+		expect(previewOf(slideshow).folders[0]!.tag).toBe('Diashow/Rom 2015')
+
+		const switched = previewOf(withFolder(withFolder(slideshow, 100, { trip: 'Rom' }), 100, { kind: 'selection' })).folders[0]!
+		expect([switched.tag, switched.folder.kind]).toEqual(['Selektion/Rom', 'selection'])
+	})
+
 	// spec: SELFOLDERS-003.7, SELFOLDERS-003.8
 	it('changes the counts at once for an excluded pair or one marked not a copy', () => {
 		expect(previewOf(withPairFlags(latest(), 1, { excluded: true })).steps).toEqual({ tag: 4, trash: 1 })

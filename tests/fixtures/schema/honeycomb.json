@@ -301,6 +301,7 @@
             "folder_id": "bigint notnull",
             "id": "bigint notnull autoincrement",
             "included": "boolean null default true",
+            "kind": "string(16) null",
             "path": "string(4000) notnull",
             "resolved_at": "bigint null",
             "scan_id": "string(32) notnull",

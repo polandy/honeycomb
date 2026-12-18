@@ -42,7 +42,7 @@ describe('tagPlan', () => {
 
 	// spec: SELFOLDERS-004.4
 	it('is empty without a ticked folder', () => {
-		expect(tagPlan(previewOf({ ...latest(), folders: latest().folders.map((folder) => ({ ...folder, included: false })) }).folders)).toEqual({ targets: [], lines: { originals: 0, edited: 0, dngOnly: 0, noOriginal: 0 } })
+		expect(tagPlan(previewOf({ ...latest(), folders: latest().folders.map((folder) => ({ ...folder, included: false })) }).folders)).toEqual({ targets: [], lines: { originals: 0, edited: 0, dngOnly: 0, noOriginal: 0 }, kinds: [] })
 	})
 
 	// spec: SELFOLDERS-004.1
@@ -50,6 +50,19 @@ describe('tagPlan', () => {
 		const plan = tagPlan(previewOf(withFolder(latest(), 100, { trip: 'Asia 2009' })).folders)
 
 		expect(plan.targets[0]?.tags).toEqual(['Selektion/Asia 2009'])
+	})
+
+	// spec: SELFOLDERS-004.12
+	it('tags a slideshow folder under Diashow and names the kinds it tags, selection first', () => {
+		const mixed = withFolder(latest(), 100, { kind: 'slideshow' })
+
+		const plan = tagPlan(previewOf(mixed).folders)
+
+		expect(plan.targets.map(({ fileId, tags }) => [fileId, tags[0]])).toEqual([[10, 'Diashow/trip-a-2010'], [11, 'Diashow/trip-a-2010'], [12, 'Diashow/trip-a-2010'], [3, 'Diashow/trip-a-2010'], [13, 'Diashow/trip-a-2010'], [5, 'Selektion/2011']])
+		expect(plan.targets.find((target) => target.fileId === 3)?.tags).toEqual(['Diashow/trip-a-2010', 'Derivative'])
+		expect(plan.kinds).toEqual(['selection', 'slideshow'])
+		expect(tagPlan(previewOf(withFolder(mixed, 200, { included: false })).folders).kinds).toEqual(['slideshow'])
+		expect(tagPlan(previewOf(latest()).folders).kinds).toEqual(['selection'])
 	})
 })
 

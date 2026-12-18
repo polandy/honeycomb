@@ -44,7 +44,7 @@ export function copyFacts(overrides: Partial<CopyFacts> = {}): CopyFacts {
 
 /** A scanned folder. */
 export function scannedFolder(overrides: Partial<ScannedFolder> = {}): ScannedFolder {
-	return { folderId: 100, path: '/Photos/selektion-trip-a-2010', name: 'selektion-trip-a-2010', included: true, trip: null, scanned: true, ...overrides }
+	return { folderId: 100, path: '/Photos/selektion-trip-a-2010', name: 'selektion-trip-a-2010', included: true, trip: null, kind: 'selection', scanned: true, ...overrides }
 }
 
 /** A last scan of one folder with a copy of every class. */

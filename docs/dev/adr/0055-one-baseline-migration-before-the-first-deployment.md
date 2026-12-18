@@ -212,6 +212,13 @@ characters with the `oc_` prefix; the `createTable` is guarded by `hasTable`, th
 each file (ADR 0116). The table name has 23 characters with the `oc_` prefix; the `createTable` is
 guarded by `hasTable`, the fixture `honeycomb.json` gains the table and the frozen fixtures stay.
 
+## Amendment 2026-12-18: the kind of a selection folder
+
+`Version000215Date20261218120000` adds the nullable column `kind` `string(16)` to
+`honeycomb_selfolders_folders`: the kind the user switched a selection folder to, `selection` or
+`slideshow`, null for the kind its name gives (SELFOLDERS-003.13). The `addColumn` is guarded by
+`hasColumn`, the fixture `honeycomb.json` gains the column and the frozen fixtures stay.
+
 ## Amendment 2026-12-07: a fixture for every release
 
 `tests/fixtures/schema/honeycomb-<version>.json` is frozen for every release since 0.2.0, made by
