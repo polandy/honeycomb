@@ -174,3 +174,4 @@
 4 18.1 tests/e2e/folders-level-scroll.spec.ts
 5 60.0 tests/e2e/folder-menu-delete.spec.ts
 3 60.0 tests/e2e/selection-folders-slideshow.spec.ts
+1 12.0 tests/e2e/folders-no-immich.spec.ts
