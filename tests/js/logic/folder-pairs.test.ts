@@ -5,7 +5,7 @@ import { isFolderPair, isFolderPairPage, PATH_BUDGET, shortenPath, visiblePairs 
 import { pair, side } from '../folder-pairs-fixtures.ts'
 
 const NONE = { root: '', kind: 'all', search: '', needsDecision: false } as const
-const DEEP = 'Photos/Handy-Backup 2020/DCIM/Camera/Roll 2'
+const DEEP = 'Photos/Handy-Backup 2020/DCIM/Camera/Roll 2 of the holiday'
 
 describe('shortenPath', () => {
 	// spec: DUPLICATES-004.10
@@ -17,10 +17,10 @@ describe('shortenPath', () => {
 	// spec: DUPLICATES-004.10
 	it('cuts the middle at the budget of each breakpoint and keeps the first and the last segment', () => {
 		expect(PATH_BUDGET).toEqual({ desktop: 44, tablet: 34, phone: 26 })
-		expect(shortenPath(DEEP, PATH_BUDGET.desktop)).toBe('Photos/…/Roll 2')
-		expect(shortenPath(`${DEEP}x`.slice(0, 44), PATH_BUDGET.desktop)).toBe(`${DEEP}x`.slice(0, 44))
-		expect(shortenPath(DEEP, PATH_BUDGET.tablet)).toBe('Photos/…/Roll 2')
-		expect(shortenPath(DEEP, PATH_BUDGET.phone)).toBe('Photos/…/Roll 2')
+		expect(shortenPath(DEEP, PATH_BUDGET.desktop)).toBe('Photos/…/Roll 2 of the holiday')
+		expect(shortenPath(DEEP.slice(0, 44), PATH_BUDGET.desktop)).toBe(DEEP.slice(0, 44))
+		expect(shortenPath(DEEP, PATH_BUDGET.tablet)).toBe('Photos/…/Roll 2 of the holiday')
+		expect(shortenPath(DEEP, PATH_BUDGET.phone)).toBe('Photos/…/Roll 2 of the holiday')
 	})
 
 	// spec: DUPLICATES-004.10

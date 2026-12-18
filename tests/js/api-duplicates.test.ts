@@ -125,6 +125,6 @@ describe('listFolderPairs', () => {
 		answer({ pairs: [{ id: 'x' }], total: 1 })
 		await expect(listFolderPairs(0, 10)).rejects.toThrow(ApiResponseError)
 		answer({ pairs: [] })
-		await expect(listFolderPairs(0, 10)).rejects.toThrow('the total')
+		await expect(listFolderPairs(0, 10)).rejects.toThrow('without their total')
 	})
 })

@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// @vitest-environment happy-dom
 import { describe, expect, it, vi } from 'vitest'
 import { FOLDER_PAIRS_PAGE, useFolderPairs } from '../../../src/duplicates/folder-pairs-run.ts'
 import { pair } from '../folder-pairs-fixtures.ts'

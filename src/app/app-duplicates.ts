@@ -6,9 +6,10 @@ import type { Schedule } from '../logic/long-press.ts'
 import type { Settings } from '../logic/settings.ts'
 import type { Jobs } from '../shared/jobs.ts'
 
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useDuplicatesCleanup } from '../duplicates/cleanup-job.ts'
 import { useDuplicatesRun } from '../duplicates/duplicates-run.ts'
+import { useFolderPairs } from '../duplicates/folder-pairs-run.ts'
 import { etagVersion } from '../logic/duplicates.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 
@@ -28,11 +29,17 @@ export interface DuplicatesPageContext {
 export function useAppDuplicates(api: DuplicatesApi, schedule: Schedule, jobs: Jobs, imageUrl: (fileId: number, size: number, mtime: number) => string, page: DuplicatesPageContext) {
 	const run = useDuplicatesRun(api, schedule)
 	jobs.register(run.job)
-	const cleanup = api.cleanup === undefined ? null : useDuplicatesCleanup(api.cleanup, () => page.settings().writeFlagsToXmp, () => fireAndLog(run.reload(), 'Listing the duplicate groups after a cleanup failed'))
+	const folderPairs = api.folderPairs === undefined ? null : useFolderPairs(api.folderPairs)
+	const cleanup = api.cleanup === undefined ? null : useDuplicatesCleanup(api.cleanup, () => page.settings().writeFlagsToXmp, () => {
+		fireAndLog(run.reload(), 'Listing the duplicate groups after a cleanup failed')
+		fireAndLog(folderPairs?.reload() ?? Promise.resolve(), 'Listing the folder pairs after a cleanup failed')
+	})
 	if (cleanup !== null) {
 		jobs.register(cleanup.job)
 	}
 	const shown = ref(false)
+	// A finished scan changes which folders share copies.
+	watch(run.ended, (ended) => ended !== null && fireAndLog(folderPairs?.reload() ?? Promise.resolve(), 'Listing the folder pairs after a scan failed'))
 
 	/** The thumbnail URL of a file, new with its etag. */
 	const thumbnail = (file: DuplicateFile) => imageUrl(file.fileId, THUMB_SIZE, etagVersion(file.etag))
@@ -42,6 +49,7 @@ export function useAppDuplicates(api: DuplicatesApi, schedule: Schedule, jobs: J
 	const view = computed(() => ({
 		duplicates: run,
 		cleanup,
+		folderPairs,
 		originalsProtected: page.originalsProtected,
 		writeFlagsToXmp: page.settings().writeFlagsToXmp,
 		roots: page.settings().libraryRoots,
@@ -60,6 +68,7 @@ export function useAppDuplicates(api: DuplicatesApi, schedule: Schedule, jobs: J
 		open: () => {
 			shown.value = true
 			run.open()
+			fireAndLog(folderPairs?.open() ?? Promise.resolve(), 'Listing the folder pairs failed')
 		},
 		/** Closes the view; a running run goes on. */
 		close: () => (shown.value = false),

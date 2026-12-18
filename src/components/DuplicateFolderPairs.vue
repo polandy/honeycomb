@@ -1,0 +1,230 @@
+<!--
+  - SPDX-FileCopyrightText: 2026 honeycomb contributors
+  - SPDX-License-Identifier: AGPL-3.0-or-later
+-->
+<script setup lang="ts">
+import type { FolderKind, FolderPair, PathBreakpoint } from '../logic/folder-pairs.ts'
+
+import { computed, ref } from 'vue'
+import NcEmptyContent from '@nextcloud/vue/components/NcEmptyContent'
+import DuplicateFolderPairsSkeleton from './DuplicateFolderPairsSkeleton.vue'
+import FolderKindBadge from './FolderKindBadge.vue'
+import ListFailedState from './ListFailedState.vue'
+import PathText from './PathText.vue'
+import { copiesText } from '../duplicates/duplicates-text.ts'
+import { coverageText, kindText, moreFoldersText, pairDecideText, pairName, pairStateText } from '../duplicates/folder-pairs-text.ts'
+import { FOLDER_KINDS, visiblePairs } from '../logic/folder-pairs.ts'
+import { formatFileSize, t } from '../shared/l10n.ts'
+
+const props = defineProps<{
+	pairs: readonly FolderPair[]
+	/** Whether the first page has arrived. */
+	loaded: boolean
+	/** Whether the first page could not be loaded. */
+	failed: boolean
+	/** The library roots; the root filter is offered for more than one. */
+	roots: readonly string[]
+	/** Forces the width class of the paths; the window sets it otherwise. */
+	breakpoint?: PathBreakpoint
+}>()
+
+const emit = defineEmits<{
+	retry: []
+	open: [pair: FolderPair]
+}>()
+
+const root = ref('')
+const kind = ref<FolderKind | 'all'>('all')
+const search = ref('')
+const needsDecision = ref(false)
+
+const shown = computed(() => visiblePairs(props.pairs, { root: root.value, kind: kind.value, search: search.value, needsDecision: needsDecision.value }))
+</script>
+
+<template>
+	<div class="folder-pairs">
+		<ListFailedState
+			v-if="!props.loaded && props.failed"
+			data-folder-pairs-failed
+			:text="t('honeycomb', 'Could not load the folder pairs.')"
+			:canChooseFolder="false"
+			@retry="emit('retry')" />
+		<DuplicateFolderPairsSkeleton v-else-if="!props.loaded" />
+		<NcEmptyContent
+			v-else-if="props.pairs.length === 0"
+			data-folders-empty
+			:name="t('honeycomb', 'No folders share copies')"
+			:description="t('honeycomb', 'Scan the library; folders that hold copies of the same photos show up here.')" />
+		<template v-else>
+			<div class="folder-pairs__toolbar">
+				<label v-if="props.roots.length > 1" class="folder-pairs__control">
+					{{ t('honeycomb', 'Library folder') }}
+					<select v-model="root" data-folder-root>
+						<option value="">{{ t('honeycomb', 'All library folders') }}</option>
+						<option v-for="each in props.roots" :key="each" :value="each">{{ each }}</option>
+					</select>
+				</label>
+				<label class="folder-pairs__control">
+					{{ t('honeycomb', 'Kind') }}
+					<select v-model="kind" data-folder-kind>
+						<option value="all">{{ t('honeycomb', 'All kinds') }}</option>
+						<option v-for="each in FOLDER_KINDS" :key="each" :value="each">{{ kindText(each) }}</option>
+					</select>
+				</label>
+				<input
+					v-model="search"
+					data-folder-search
+					class="folder-pairs__search"
+					type="search"
+					:aria-label="t('honeycomb', 'Search a folder')"
+					:placeholder="t('honeycomb', 'Search a folder')">
+				<label class="folder-pairs__control">
+					<input v-model="needsDecision" data-folder-needs type="checkbox">
+					{{ t('honeycomb', 'Needs a decision') }}
+				</label>
+			</div>
+			<p class="folder-pairs__order">
+				{{ t('honeycomb', 'Sorted by space to free') }}
+			</p>
+			<ul v-if="shown.length > 0" class="folder-pairs__list" data-folder-list :aria-label="t('honeycomb', 'Folder pairs')">
+				<li v-for="pair in shown" :key="pair.id">
+					<button
+						type="button"
+						class="folder-pair"
+						:data-folder-pair="pair.id"
+						:aria-label="pairName(pair)"
+						@click="emit('open', pair)">
+						<span class="folder-pair__sides">
+							<span class="folder-pair__side">
+								<PathText :path="pair.a.path" :breakpoint="props.breakpoint" />
+								<FolderKindBadge :kind="pair.a.kind" />
+							</span>
+							<span class="folder-pair__side">
+								<span aria-hidden="true">⇄</span>
+								<PathText :path="pair.b.path" :breakpoint="props.breakpoint" />
+								<FolderKindBadge :kind="pair.b.kind" />
+							</span>
+						</span>
+						<span class="folder-pair__nums">
+							<strong>{{ copiesText(pair.copies) }}</strong>
+							<span>{{ formatFileSize(pair.bytes) }}</span>
+						</span>
+						<span class="folder-pair__foot">
+							<span>{{ coverageText(Math.max(pair.a.coverage, pair.b.coverage)) }}</span>
+							<span v-if="pair.moreFolders > 0">{{ moreFoldersText(pair.moreFolders) }}</span>
+							<span class="folder-pair__chip">{{ pairStateText(pair) }}</span>
+							<span v-if="pair.decide > 0" class="folder-pair__chip folder-pair__chip--warn">{{ pairDecideText(pair) }}</span>
+						</span>
+					</button>
+				</li>
+			</ul>
+			<p v-else class="folder-pairs__none">
+				{{ t('honeycomb', 'No pair matches.') }}
+			</p>
+		</template>
+	</div>
+</template>
+
+<style scoped>
+.folder-pairs {
+	display: flex;
+	flex-direction: column;
+	gap: calc(2 * var(--default-grid-baseline));
+	min-width: 0;
+}
+
+.folder-pairs__toolbar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: calc(2 * var(--default-grid-baseline)) calc(4 * var(--default-grid-baseline));
+}
+
+.folder-pairs__control {
+	display: flex;
+	align-items: center;
+	gap: var(--default-grid-baseline);
+	min-height: var(--default-clickable-area);
+}
+
+.folder-pairs__search {
+	min-height: var(--default-clickable-area);
+	min-width: 0;
+	flex: 1 1 180px;
+}
+
+.folder-pairs__order,
+.folder-pairs__none {
+	margin: 0;
+	color: var(--color-text-maxcontrast);
+}
+
+.folder-pairs__list {
+	display: flex;
+	flex-direction: column;
+	gap: var(--default-grid-baseline);
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.folder-pair {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	gap: var(--default-grid-baseline) calc(3 * var(--default-grid-baseline));
+	width: 100%;
+	min-height: var(--default-clickable-area);
+	padding: calc(2 * var(--default-grid-baseline)) calc(3 * var(--default-grid-baseline));
+	border: 1px solid var(--color-border);
+	border-radius: var(--border-radius-large);
+	background: var(--color-main-background);
+	color: inherit;
+	text-align: start;
+	cursor: pointer;
+}
+
+.folder-pair:hover,
+.folder-pair:focus-visible {
+	background: var(--color-background-hover);
+}
+
+.folder-pair__sides {
+	display: flex;
+	flex-direction: column;
+	gap: var(--default-grid-baseline);
+	min-width: 0;
+}
+
+.folder-pair__side {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--default-grid-baseline) calc(2 * var(--default-grid-baseline));
+	min-width: 0;
+}
+
+.folder-pair__nums {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-end;
+}
+
+.folder-pair__foot {
+	display: flex;
+	flex-wrap: wrap;
+	grid-column: 1 / -1;
+	gap: var(--default-grid-baseline) calc(3 * var(--default-grid-baseline));
+	color: var(--color-text-maxcontrast);
+}
+
+.folder-pair__chip {
+	padding: 0 calc(2 * var(--default-grid-baseline));
+	border: 1px solid var(--color-border-maxcontrast);
+	border-radius: var(--border-radius-pill);
+	color: var(--color-main-text);
+}
+
+.folder-pair__chip--warn {
+	border-color: var(--color-warning);
+}
+</style>

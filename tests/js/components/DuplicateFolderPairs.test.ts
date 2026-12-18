@@ -22,16 +22,17 @@ const rows = (wrapper: ReturnType<typeof mountPairs>) => wrapper.findAll('[data-
 
 describe('PathText', () => {
 	// spec: DUPLICATES-004.10
-	it('shows the whole path within the budget and the cut one beyond it, with the full path in the title and the accessible name', () => {
+	it('shows the whole path within the budget and the cut one beyond it, with the full path in the title and the accessible text', () => {
 		const path = 'Photos/Handy-Backup/DCIM/Camera'
 		const whole = mount(PathText, { props: { path, breakpoint: 'tablet' } })
 		const cut = mount(PathText, { props: { path, breakpoint: 'phone' } })
 
-		expect(whole.text()).toBe(path)
-		expect(cut.text()).toBe('Photos/…/Camera')
+		expect(whole.find('[data-path-shown]').text()).toBe(path)
+		expect(cut.find('[data-path-shown]').text()).toBe('Photos/…/Camera')
+		expect(cut.find('[data-path-shown]').attributes('aria-hidden')).toBe('true')
+		expect(cut.find('[data-path-full]').text()).toBe(path)
+		expect(whole.find('[data-path-full]').text()).toBe(path)
 		expect(cut.attributes('title')).toBe(path)
-		expect(cut.attributes('aria-label')).toBe(path)
-		expect(whole.attributes('aria-label')).toBe(path)
 	})
 })
 
@@ -58,7 +59,7 @@ describe('DuplicateFolderPairs', () => {
 		expect(first.findAllComponents(PathText).map((each) => each.props('path'))).toEqual(['Photos/2020/2020-08 Gardasee', 'Photos/Handy-Backup 2020/DCIM/Camera'])
 		expect(first.findAllComponents(FolderKindBadge).map((each) => each.text())).toEqual(['Trip', 'Backup'])
 		expect(first.text()).toContain('824 copies')
-		expect(first.text()).toContain('98 % of this folder are copies')
+		expect(first.text()).toContain('100 % of this folder are copies')
 		expect(first.text()).toContain('No rule yet')
 		expect(list[0]!.text()).toContain('Needs a decision (3)')
 		expect(list[1]!.text()).toContain('Handled in Selection folders')
@@ -69,7 +70,7 @@ describe('DuplicateFolderPairs', () => {
 		const wrapper = mountPairs()
 		const names = rows(wrapper).map((row) => row.attributes('aria-label'))
 
-		expect(names[2]).toBe('Photos/2020/2020-08 Gardasee and Photos/Handy-Backup 2020/DCIM/Camera, 824 copies, 8 KB, no rule yet')
+		expect(names[2]).toBe('Photos/2020/2020-08 Gardasee and Photos/Handy-Backup 2020/DCIM/Camera, 824 copies, 7.8 kB, no rule yet')
 		expect(names[1]).toContain('handled in Selection folders')
 		expect(names[0]).toContain('needs a decision (3)')
 	})

@@ -1,0 +1,119 @@
+// SPDX-FileCopyrightText: 2026 honeycomb contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import type { DuplicateGroup } from './duplicates.ts'
+
+import { normalizeRoot } from './library-roots.ts'
+
+/** What a folder is for; it ranks which copy a pair keeps (DUPLICATES-008). */
+export type FolderKind = 'trip' | 'other' | 'import' | 'export' | 'backup' | 'selection' | 'slideshow'
+
+/** The kinds in the order of the kind filter. */
+export const FOLDER_KINDS: readonly FolderKind[] = ['trip', 'other', 'import', 'export', 'backup', 'selection', 'slideshow']
+
+/** Where a pair stands: nothing decided yet, or handled by *Selection folders*. */
+export type FolderPairState = 'no-rule' | 'selection'
+
+/** One folder of a pair with its counts (DUPLICATES-008). */
+export interface FolderPairSide {
+	readonly folderId: number
+	readonly path: string
+	readonly kind: FolderKind
+	readonly overridden: boolean
+	readonly pictures: number
+	readonly copies: number
+	readonly bytes: number
+	readonly coverage: number
+}
+
+/** Two folders that share duplicate groups, as `GET /api/v1/duplicates/folders` gives it. */
+export interface FolderPair {
+	readonly id: string
+	readonly groups: number
+	readonly copies: number
+	readonly bytes: number
+	readonly savedBytes: number
+	readonly tiers: { readonly exact: number, readonly same: number }
+	readonly decide: number
+	readonly check: number
+	readonly moreFolders: number
+	readonly state: FolderPairState
+	readonly a: FolderPairSide
+	readonly b: FolderPairSide
+}
+
+/** One page of the pairs with the number of all of them. */
+export interface FolderPairPage {
+	readonly pairs: FolderPair[]
+	readonly total: number
+}
+
+/** The filters of the pair list; an empty root and `all` filter nothing. */
+export interface FolderPairFilter {
+	readonly root: string
+	readonly kind: FolderKind | 'all'
+	readonly search: string
+	readonly needsDecision: boolean
+}
+
+/** The width classes a path is cut for. */
+export type PathBreakpoint = 'desktop' | 'tablet' | 'phone'
+
+/** The most characters of a whole path per breakpoint; longer paths lose their middle. */
+export const PATH_BUDGET: Readonly<Record<PathBreakpoint, number>> = { desktop: 44, tablet: 34, phone: 26 }
+
+const MIDDLE = '…'
+const MIN_SEGMENTS_TO_CUT = 3
+
+const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null
+const isCount = (value: unknown): value is number => typeof value === 'number' && Number.isInteger(value) && value >= 0
+
+/** A path cut in the middle to the budget: the first and the last segment stay whole; a short path or one of two segments stays as it is. */
+export function shortenPath(path: string, budget: number): string {
+	const segments = path.split('/')
+	if (path.length <= budget || segments.length < MIN_SEGMENTS_TO_CUT) {
+		return path
+	}
+	return `${segments[0]}/${MIDDLE}/${segments[segments.length - 1]}`
+}
+
+/** Whether a value is one side of a pair. */
+function isSide(value: unknown): value is FolderPairSide {
+	return isRecord(value) && isCount(value.folderId) && typeof value.path === 'string' && typeof value.kind === 'string' && FOLDER_KINDS.includes(value.kind as FolderKind)
+		&& typeof value.overridden === 'boolean' && isCount(value.pictures) && isCount(value.copies) && isCount(value.bytes) && isCount(value.coverage)
+}
+
+/** Whether a value is one pair as the server sends it. */
+export function isFolderPair(value: unknown): value is FolderPair {
+	return isRecord(value) && typeof value.id === 'string' && isCount(value.groups) && isCount(value.copies) && isCount(value.bytes) && isCount(value.savedBytes)
+		&& isRecord(value.tiers) && isCount(value.tiers.exact) && isCount(value.tiers.same)
+		&& isCount(value.decide) && isCount(value.check) && isCount(value.moreFolders)
+		&& (value.state === 'no-rule' || value.state === 'selection') && isSide(value.a) && isSide(value.b)
+}
+
+/** Whether a value is a page of pairs with its total. */
+export function isFolderPairPage(value: unknown): value is FolderPairPage {
+	return isRecord(value) && Array.isArray(value.pairs) && value.pairs.every(isFolderPair) && isCount(value.total)
+}
+
+/** Whether `path`, relative to the user's files, is the root or lies in it. */
+function inRoot(path: string, root: string): boolean {
+	const own = normalizeRoot(path)
+	const top = normalizeRoot(root)
+	return top === '/' || own === top || own.startsWith(`${top}/`)
+}
+
+/** The pairs that pass the filters, the largest saving first; pairs of one saving keep their order. */
+export function visiblePairs(pairs: readonly FolderPair[], filter: FolderPairFilter): FolderPair[] {
+	const search = filter.search.trim().toLowerCase()
+	return pairs
+		.filter((pair) => (filter.root === '' || inRoot(pair.a.path, filter.root) || inRoot(pair.b.path, filter.root))
+			&& (filter.kind === 'all' || pair.a.kind === filter.kind || pair.b.kind === filter.kind)
+			&& (search === '' || `${pair.a.path}\n${pair.b.path}`.toLowerCase().includes(search))
+			&& (!filter.needsDecision || pair.decide > 0))
+		.toSorted((first, second) => second.savedBytes - first.savedBytes)
+}
+
+/** The groups that have a copy in each of the pair's two folders. */
+export function pairGroups(groups: readonly DuplicateGroup[], pair: FolderPair): DuplicateGroup[] {
+	return groups.filter((group) => group.copies.some(({ folder }) => folder === pair.a.path) && group.copies.some(({ folder }) => folder === pair.b.path))
+}

@@ -7,9 +7,11 @@ import NcButton from '@nextcloud/vue/components/NcButton'
 import NcEmptyContent from '@nextcloud/vue/components/NcEmptyContent'
 import { t } from '../shared/l10n.ts'
 
-defineProps<{
+withDefaults(defineProps<{
 	text: string
-}>()
+	/** Whether to offer *Choose a folder…* beside *Try again*. */
+	canChooseFolder?: boolean
+}>(), { canChooseFolder: true })
 
 const emit = defineEmits<{
 	retry: []
@@ -23,7 +25,7 @@ const emit = defineEmits<{
 			<NcButton variant="primary" @click="emit('retry')">
 				{{ t('honeycomb', 'Try again') }}
 			</NcButton>
-			<NcButton @click="emit('chooseFolder')">
+			<NcButton v-if="canChooseFolder" @click="emit('chooseFolder')">
 				{{ t('honeycomb', 'Choose a folder…') }}
 			</NcButton>
 		</template>
