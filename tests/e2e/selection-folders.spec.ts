@@ -32,10 +32,13 @@ const FILES: readonly (readonly [string, Buffer])[] = [
 
 const scopeRows = (page: Page) => page.locator('.scope-screen__row')
 
+/** Ticks the row of the named folder by its label; the native checkbox sits under it. */
+const tickRow = (page: Page, name: string) => scopeRows(page).filter({ hasText: name }).locator('.checkbox-content').click()
+
 /** Ticks the two selection folders, not the best-of one. */
 async function tickScope(page: Page): Promise<void> {
-	await scopeRows(page).filter({ hasText: 'Auswahl 2011' }).getByRole('checkbox').check()
-	await scopeRows(page).filter({ hasText: 'selektion-trip-a-2010' }).getByRole('checkbox').check()
+	await tickRow(page, 'Auswahl 2011')
+	await tickRow(page, 'selektion-trip-a-2010')
 }
 
 test.use({ storageState: { cookies: [], origins: [] } })
@@ -100,7 +103,7 @@ test('ticks one folder to scan only it, and Select all ticks every row', async (
 	await page.getByRole('button', { name: 'Select none' }).click()
 	await expect(scopeRows(page).getByRole('checkbox', { checked: true })).toHaveCount(0)
 
-	await scopeRows(page).filter({ hasText: 'Auswahl 2011' }).getByRole('checkbox').check()
+	await tickRow(page, 'Auswahl 2011')
 	await page.getByRole('button', { name: 'Scan 1 folder' }).click()
 	await expect(page.getByRole('button', { name: 'Scan again' })).toBeVisible()
 	await expect(page.locator('.folder-list__row')).toHaveCount(1)
