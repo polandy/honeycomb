@@ -10,6 +10,7 @@ import type { ViewStatePatch } from '../../src/logic/view-state.ts'
 import { enableAutoUnmount, flushPromises } from '@vue/test-utils'
 import { afterEach, describe, expect, it } from 'vitest'
 import AppNavigation from '../../src/components/AppNavigation.vue'
+import FoldersHome from '../../src/components/FoldersHome.vue'
 import ImmichScreen from '../../src/components/ImmichScreen.vue'
 import { mountApp, SILENT_IMMICH_CULL } from './app-cull.ts'
 
@@ -41,6 +42,16 @@ async function onImmich(viewState: Record<string, unknown> = {}) {
 }
 
 describe('App: Immich albums', () => {
+	// spec: IMMICH-005.6
+	it('hands the Nextcloud source\'s Folders page nothing of Immich', async () => {
+		const { wrapper } = mountApp({ immich, immichAlbums: { albums: async () => ({ albums: [ICELAND], nextCursor: null }), summary: async () => { throw new Error('not asked') } } })
+		await flushPromises()
+		const home = wrapper.findComponent(FoldersHome)
+
+		expect(home.exists()).toBe(true)
+		expect(Object.keys({ ...home.props(), ...home.vm.$attrs }).filter((key) => /immich|album/i.test(key))).toEqual([])
+	})
+
 	// spec: IMMICH-005.4
 	it('lists the opened connection\'s albums in the navigation, again for another connection', async () => {
 		const { asked, navigation } = await onImmich()
