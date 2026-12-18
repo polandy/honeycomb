@@ -29,6 +29,16 @@ describe('RecentFolderSets', () => {
 		expect(wrapper.emitted('open')).toEqual([[pair]])
 	})
 
+	// spec: DECISIONS-002.24
+	it('shows a folder set\'s new count in place when its tally changes', async () => {
+		const wrapper = mount(RecentFolderSets, { props: { items: ITEMS } })
+		await nextTick()
+
+		await wrapper.setProps({ items: [ITEMS[0]!, { ...ITEMS[1]!, decided: 40 }] })
+
+		expect(wrapper.findAllComponents(NcListItem).map((row) => row.text())).toEqual(['Trip + subfolders2 of 3 photos decided', '2 folders40 of 40 photos decided'])
+	})
+
 	describe('translations', () => {
 		beforeEach(installMarkedCatalogue)
 		afterEach(uninstallMarkedCatalogue)

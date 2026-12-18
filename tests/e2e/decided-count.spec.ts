@@ -41,6 +41,7 @@ for (const device of DEVICES) {
 			const { counted, countedAddress, other } = await seed(page)
 
 			await page.goto(other)
+			await page.reload()
 			await expect(page.getByRole('grid', { name: 'Photos' }).getByRole('gridcell')).toHaveCount(1)
 			const toggle = page.locator('.app-navigation-toggle')
 			if (await toggle.getAttribute('aria-expanded') !== 'true') {
