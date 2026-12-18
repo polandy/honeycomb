@@ -132,35 +132,6 @@ export async function immichAlbumSummary(connectionId: string, albumId: string):
 	return { assetCount: data.assetCount, picked: count(data.picked), rejected: count(data.rejected), undecided: data.undecided, newestAt: typeof data.newestAt === 'number' ? data.newestAt : null, done: isAlbumDone(data.done) ? data.done : null }
 }
 
-/** The numbers of the connection's whole library, from the counts without filters (IMMICH-005.6, IMMICH-002.13). */
-export async function immichLibrarySummary(connectionId: string): Promise<LibrarySummary> {
-	const counts = await immichCounts(connectionId, { filters: { takenAfter: null, takenBefore: null, devices: [], kinds: [], flags: [], rating: null, colourLabels: [] }, periods: [] })
-	return { assetCount: counts.total, picked: counts.flags.picked, rejected: counts.flags.rejected, undecided: counts.undecided }
-}
-
-/** Marks the album done for the user with the `assets` they saw; Immich is not written (IMMICH-005.12, .41). */
-export async function immichAlbumDone(connectionId: string, albumId: string, assets: number): Promise<AlbumDone> {
-	const { data } = await axios.put<unknown>(generateUrl(`${API}/immich/{connectionId}/albums/{albumId}/done`, { connectionId, albumId }), { assets })
-	if (!isAlbumDone(data)) {
-		throw new ApiResponseError('The Immich album done answer came without at and assets; check the server\'s version.')
-	}
-	return { at: data.at, assets: data.assets }
-}
-
-/** Reopens the album: removes the user's Done status (IMMICH-005.14). */
-export async function immichReopenAlbum(connectionId: string, albumId: string): Promise<void> {
-	await axios.delete(generateUrl(`${API}/immich/{connectionId}/albums/{albumId}/done`, { connectionId, albumId }))
-}
-
-/** How many albums the connection holds and how many the user marked done (IMMICH-005.19). */
-export async function immichAlbumsDoneTally(connectionId: string): Promise<AlbumsDoneTally> {
-	const { data } = await axios.get<unknown>(generateUrl(`${API}/immich/{connectionId}/albums/done`, { connectionId }))
-	if (!isRecord(data) || typeof data.done !== 'number' || typeof data.albums !== 'number') {
-		throw new ApiResponseError('The Immich albums tally came without done and albums; check the server\'s version.')
-	}
-	return { done: data.done, albums: data.albums }
-}
-
 /** Immich's state of one block of at most 100 assets, for the write plan's conflicts, and whether the key may trash (IMMICH-004.18, .30). */
 export async function immichWriteCheck(connectionId: string, assetIds: readonly string[]): Promise<WriteCheck> {
 	const { data } = await axios.post<unknown>(generateUrl(`${API}/immich/{connectionId}/write/check`, { connectionId }), { assetIds })

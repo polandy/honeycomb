@@ -156,7 +156,6 @@
 8 10.4 tests/e2e/folders-done-subtree.spec.ts
 8 5.6 tests/e2e/folders-large.spec.ts
 8 75.0 tests/e2e/grid-scroll-budget.spec.ts
-8 36.7 tests/e2e/immich-album-rows.spec.ts
 8 5.2 tests/e2e/leave-flush.spec.ts
 8 31.8 tests/e2e/library-raws.spec.ts
 8 11.1 tests/e2e/loupe-budget.spec.ts

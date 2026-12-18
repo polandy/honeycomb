@@ -31,13 +31,3 @@ export function albumsFailedText(failure: AlbumsFailure): string {
 		? t('honeycomb', 'Albums can’t be listed.')
 		: t('honeycomb', 'Albums can’t be listed: {state}.', { state: stateText(failure) }, undefined, PLAIN_TEXT)
 }
-
-/** The badge of a done album: the day the user marked it (IMMICH-005.14). */
-export function albumDoneText(at: number): string {
-	return t('honeycomb', 'Done {day}', { day: formatCaptureDate(at) })
-}
-
-/** The line of the albums done count, kept apart from the folder share (IMMICH-005.19). */
-export function albumsDoneText(done: number, albums: number): string {
-	return t('honeycomb', 'Immich albums done: {done} of {albums}', { done: formatNumber(done), albums: formatNumber(albums) })
-}

@@ -24,9 +24,11 @@ built and tested, after IMMICH-004 (ADR 0077, order of work).
   *Write to Immich* take an optional `albumId` and otherwise behave as in IMMICH-002 and
   IMMICH-004. A cursor covers its album, so a changed album starts over. An album has no path;
   it allows what the Immich source allows (IMMICH-002.17) and no folder action.
-- **The source list** shows per connection *Library* first, then its albums. **In *Folders*** a
-  connection is one more root named after its label, its albums rows in the language of folder
-  rows (FOLDERS-007), ranked by the score of FOLDERS-001 without the burst term.
+- **The source list** shows per connection *Library* first, then its albums, ranked by the score of
+  FOLDERS-001 without the burst term. **The Nextcloud source's *Folders* page shows nothing of
+  Immich**, as the Immich source shows nothing of Nextcloud; the albums live in the Immich source only.
+  The *Mark done* and *Reopen* routes stay on the server; no screen offers them until the source
+  list does.
 - **The summary** of an album (`assetCount`, `picked`, `rejected`, `undecided`, `newestAt`) is
   computed per request from Immich and the user's decisions, with no stored summary. The album
   list carries no count; the source list asks `GET …/albums/{albumId}/summary` per listed album,
@@ -34,7 +36,7 @@ built and tested, after IMMICH-004 (ADR 0077, order of work).
 - **The done status** is the user's own statement about an album, stored per user and connection
   (`PUT|DELETE …/albums/{albumId}/done`). *Complete* is derived, *done* is marked; marking asks
   nothing of Immich and writes nothing to it. *n new* is `max(0, assets now − assets at Mark
-  done)`. A separate headline line *Immich albums done* counts them, outside the folder share.
+  done)`. No screen shows the done count now (IMMICH-005.19).
   As in a done folder (FOLDERS-006.19), a done album's row counts its undecided assets as decided
   but its *n new*; nothing is written to Immich and the daily counters do not change.
   The summary carries the album's `done` (`at`, `assets`, or `null`), and
@@ -46,7 +48,7 @@ built and tested, after IMMICH-004 (ADR 0077, order of work).
   the delete-in-Immich dialog of IMMICH-004.8 asks again for them. Partner shares (a partner's
   whole library) are not listed now; they are a possible later source.
 - **UI words:** *Album* is the Immich word and is new in the glossary; the strings *Shared*,
-  *Empty*, *Could not count*, *Immich albums done* and *Back to the source list* are new UI words
+  *Empty*, *Could not count* and *Back to the source list* are new UI words
   to add to `docs/dev/04-glossary.md` in the growth PR that builds the UI showing each.
   *Done*, *Reopen*, *Mark done*,
   *n new* and *complete* are the existing words of FOLDERS-006 and FOLDERS-008.
@@ -89,16 +91,12 @@ built and tested, after IMMICH-004 (ADR 0077, order of work).
 - **Then** the first page loads on open, each further page only when the last row comes within one
   screen, and every album is shown once
 
-### IMMICH-005.6 – Albums as rows in *Folders*
+### IMMICH-005.6 – *Folders* shows no Immich albums
 
-- **Given** a connection labelled *Phone* with albums
+- **Given** the Nextcloud source with an Immich connection and albums configured
 - **When** the user opens *Folders*
-- **Then** *Phone* is one more root with one heading, its label (no further *Immich* word), holding
-  the albums as rows at the width and indent of the folder rows; each row shows the album's cover
-  (its thumbnail asset, the folder icon when it has none), name, asset count, undecided count, the
-  newest asset date, the progress bar and its done status in the words of a folder row
-  (FOLDERS-007); the connection's *Library* row comes first and shows its asset count, undecided
-  count and progress bar the same way, counted from the connection's counts (IMMICH-002.13)
+- **Then** only Nextcloud folders show: no Immich heading, no *Library* row, no album row and no
+  *Immich albums done* line; the albums show in the Immich source's list (IMMICH-005.4)
 
 ### IMMICH-005.7 – An album has no folder actions
 
@@ -184,8 +182,8 @@ built and tested, after IMMICH-004 (ADR 0077, order of work).
 
 - **Given** folders done in the library and albums marked done
 - **When** the *Folders* headline is shown
-- **Then** the folder share counts folders only, and *Immich albums done* shows as a separate line,
-  so an asset in a folder and in an album is not counted twice
+- **Then** the folder share counts folders only and shows no Immich line, so an asset in a folder
+  and in an album is not counted twice
 
 ### IMMICH-005.20 – A deleted album
 
@@ -197,7 +195,7 @@ built and tested, after IMMICH-004 (ADR 0077, order of work).
 ### IMMICH-005.21 – Open an album
 
 - **Given** a connection with an album of 120 assets
-- **When** the user opens it from the source list or its row in *Folders*
+- **When** the user opens it from the source list
 - **Then** the grid shows its 120 assets as entries (IMMICH-002.4), grouped under day headers,
   newest first, with *N of M pictures · K decided* counted over the album
 
@@ -296,9 +294,8 @@ built and tested, after IMMICH-004 (ADR 0077, order of work).
 ### IMMICH-005.35 – A connection without albums
 
 - **Given** a connection with no album
-- **When** the source list and *Folders* are shown
-- **Then** the source list holds *Library* only, and *Folders* shows the connection as a root with
-  "No albums yet."
+- **When** the source list is shown
+- **Then** it holds *Library* only, with "No albums yet."
 
 ### IMMICH-005.36 – A huge album
 
@@ -311,7 +308,7 @@ built and tested, after IMMICH-004 (ADR 0077, order of work).
 ### IMMICH-005.37 – Hundreds of albums
 
 - **Given** a connection with 500 albums
-- **When** *Folders* opens
+- **When** the source list opens
 - **Then** the rows load page by page, the summaries are asked for the rows in view only, and the
   answers are kept for the session; a change of a decision refreshes its albums' counts in place
 
@@ -325,7 +322,7 @@ built and tested, after IMMICH-004 (ADR 0077, order of work).
 ### IMMICH-005.39 – A failed summary
 
 - **Given** Immich fails for one album's summary while the others succeed
-- **When** *Folders* is shown
+- **When** the source list is shown
 - **Then** that row shows its name and *Could not count*, the other rows show their counts, and *Try
   again* on the row asks again
 
@@ -354,13 +351,13 @@ built and tested, after IMMICH-004 (ADR 0077, order of work).
 - **Given** a connection whose state is not `ok` (IMMICH-001)
 - **When** its albums are asked or an album is opened
 - **Then** the answer carries the state's code, the content shows the state's line and *Try again*
-  as for the library, its albums show in *Folders* as the state, the other connections work, and a
+  as for the library, its albums show in the source list as the state, the other connections work, and a
   stored done status is neither shown nor changed
 
 ### IMMICH-005.44 – A broken connections file
 
 - **Given** a connections file that is not valid
-- **When** *Folders* and the source list are shown
+- **When** the source list is shown
 - **Then** no album is asked, the Immich source shows as unavailable because of the server
   configuration (IMMICH-001), and the folder roots are unaffected
 
@@ -419,3 +416,4 @@ built and tested, after IMMICH-004 (ADR 0077, order of work).
 | 2026-12-10 | .1 and .6: the album's cover asset, one heading per connection, the *Library* row's progress and undecided count, the folder rows' indent |
 | 2026-12-12 | The empty album shows no *Clear filters* in its empty view; the filter panel keeps its disabled one (.33, IMMICH-007) |
 | 2026-12-12 | A done album's row counts its undecided assets as decided but its *n new* (.49, reject-first R1) |
+| 2026-12-18 | .6, .19, .35, .37, .39, .43: the Nextcloud source's *Folders* shows nothing of Immich; its album rows, *Mark done* and done line are gone, the routes stay (honeycomb-545) |
