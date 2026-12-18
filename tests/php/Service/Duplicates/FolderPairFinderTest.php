@@ -33,6 +33,10 @@ use OCP\Constants;
 use OCP\FilesMetadata\IFilesMetadataManager;
 use PHPUnit\Framework\TestCase;
 
+/**
+ * @psalm-type WireSide = array{folderId: int, path: string, kind: string, overridden: bool, pictures: int, copies: int, bytes: int, coverage: int}
+ * @psalm-type WirePair = array{id: string, groups: int, copies: int, bytes: int, savedBytes: int, tiers: array{exact: int, same: int}, decide: int, check: int, moreFolders: int, state: string, a: WireSide, b: WireSide}
+ */
 final class FolderPairFinderTest extends TestCase {
 	use FakeFiles;
 
@@ -97,10 +101,10 @@ final class FolderPairFinderTest extends TestCase {
 
 	/**
 	 * @param list<FolderPair> $pairs
-	 * @return list<array<string, mixed>>
+	 * @return list<WirePair>
 	 */
 	private static function wire(array $pairs): array {
-		/** @var list<array<string, mixed>> */
+		/** @var list<WirePair> */
 		return json_decode(json_encode($pairs, JSON_THROW_ON_ERROR), true);
 	}
 

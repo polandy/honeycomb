@@ -56,7 +56,7 @@ final class FolderPairs {
 	 * Adds one group to a pair's tally.
 	 * @param Tally $tally
 	 * @param array<string, int> $copies the group's copies on each side
-	 * @param array<string, int> $bytes the group's bytes on each side
+	 * @param non-empty-array<string, int> $bytes the group's bytes on each side
 	 * @return Tally
 	 */
 	private static function count(array $tally, DuplicateGroup $group, bool $more, array $copies, array $bytes): array {

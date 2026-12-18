@@ -54,5 +54,6 @@ dismissal, and paging the answer.
 `GET /api/v1/duplicates/folders` (DUPLICATES-008, ADR 0119) follows the same decision: it derives
 the folder pairs from the same grouping on every page, caches nothing and pages with the same
 `offset`, `limit` and `total`. The pairs add one read of the user's folder-kind overrides and a pass
-over the groups, linear in their copies; `scripts/measure-duplicates.sh` measures the action
-`pairs` next to `list`.
+over the groups, linear in their copies. `scripts/measure-duplicates.sh` measures the action
+`pairs` next to `list`: at 50,000 photos 99 pairs in 976 ms and 115 queries, against 956 ms and
+114 queries for the groups.
