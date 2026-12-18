@@ -5,7 +5,7 @@ import type { Route } from '@playwright/test'
 import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
 import { putSettings, resetViewState } from './cull.ts'
-import { runHashing } from './duplicates.ts'
+import { runHashing, showGroups } from './duplicates.ts'
 import { createFolder, JPEG, upload, withCaptureTime } from './files.ts'
 import { logIn, occ, trackRequests } from './server.ts'
 
@@ -69,6 +69,7 @@ test('shows the first page of groups before the next page arrives, then the rest
 		await route.continue({ url: url.toString() })
 	})
 	await page.goto(PAGE)
+	await showGroups(page)
 
 	const rows = page.locator('[data-duplicate-group]')
 	await secondAsked
@@ -99,6 +100,7 @@ test('reads Loading groups until the first page arrives', async ({ page }) => {
 		await route.continue()
 	})
 	await page.goto(PAGE)
+	await showGroups(page)
 
 	await firstAsked
 	await expect(page.getByText('Loading groups…')).toBeVisible()

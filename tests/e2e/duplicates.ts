@@ -1,5 +1,7 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import type { Page } from '@playwright/test'
+
 import { occ } from './server.ts'
 
 const JOB = 'OCA\\Honeycomb\\BackgroundJob\\HashLibraryFiles'
@@ -15,4 +17,9 @@ export function runHashing(): void {
 		occ(['background-job:execute', String(jobs[0]!.id), '--force-execute'])
 	}
 	throw new Error(`the hashing job was still queued after ${MOST_PASSES} runs`)
+}
+
+/** Shows the group list: the page opens on the folder pairs (DUPLICATES-004.13). */
+export async function showGroups(page: Page): Promise<void> {
+	await page.getByRole('tab', { name: 'By group' }).click()
 }

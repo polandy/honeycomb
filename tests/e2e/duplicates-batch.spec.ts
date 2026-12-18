@@ -3,7 +3,7 @@
 import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
 import { putSettings, resetViewState } from './cull.ts'
-import { runHashing } from './duplicates.ts'
+import { runHashing, showGroups } from './duplicates.ts'
 import { createFolder, exists, JPEG, upload, withCaptureTime } from './files.ts'
 import { logIn, occ, trackRequests } from './server.ts'
 
@@ -44,6 +44,7 @@ test('scans, keeps the copies of the preferred folder and moves the others to th
 	await page.getByRole('button', { name: 'Scan library' }).click()
 	runHashing()
 	await page.goto(PAGE)
+	await showGroups(page)
 
 	const rows = page.locator('[data-duplicate-group]')
 	await expect(rows).toHaveCount(2)

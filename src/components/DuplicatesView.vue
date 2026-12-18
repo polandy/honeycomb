@@ -5,8 +5,10 @@
 <script setup lang="ts">
 import type { DuplicatesCleanup } from '../duplicates/cleanup-job.ts'
 import type { DuplicatesRun } from '../duplicates/duplicates-run.ts'
+import type { FolderPairsRun } from '../duplicates/folder-pairs-run.ts'
 import type { DuplicateRemoval } from '../logic/duplicates-cleanup.ts'
 import type { DuplicateFile, DuplicateGroup, DuplicateSort, DuplicateTab } from '../logic/duplicates.ts'
+import type { FolderPair } from '../logic/folder-pairs.ts'
 
 import { generateUrl } from '@nextcloud/router'
 import { computed, ref, shallowRef } from 'vue'
@@ -14,6 +16,7 @@ import NcButton from '@nextcloud/vue/components/NcButton'
 import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
 import AppIcon from './AppIcon.vue'
 import ConfirmDialog from './ConfirmDialog.vue'
+import DuplicateFolderPairs from './DuplicateFolderPairs.vue'
 import DuplicateGroupDetail from './DuplicateGroupDetail.vue'
 import DuplicateGroupRow from './DuplicateGroupRow.vue'
 import DuplicatesCleanupCard from './DuplicatesCleanupCard.vue'
@@ -24,6 +27,7 @@ import { batchRemovals, batchTotals, isBatchable, suggestedIds } from '../logic/
 import { removalOf } from '../logic/duplicates-cleanup.ts'
 import { keeperMerge, mergeIsEmpty } from '../logic/duplicates-merge.ts'
 import { tierCounts, visibleGroups } from '../logic/duplicates.ts'
+import { pairGroups } from '../logic/folder-pairs.ts'
 import { t } from '../shared/l10n.ts'
 
 const props = withDefaults(defineProps<{
@@ -40,7 +44,10 @@ const props = withDefaults(defineProps<{
 	originalsProtected?: boolean
 	/** Whether picks and rejects are written to sidecars too. */
 	writeFlagsToXmp?: boolean
+	/** The folder pairs; without them the page is the group list alone. */
+	folderPairs?: FolderPairsRun | null
 }>(), {
+	folderPairs: null,
 	roots: () => [],
 	cleanup: null,
 	originalsProtected: false,
@@ -56,14 +63,32 @@ const openId = ref<string | null>(null)
 const tab = ref<DuplicateTab>('all')
 const sort = ref<DuplicateSort>('saved')
 const needsDecision = ref(false)
+/** The first view is the folder pairs, when the page has them (DUPLICATES-004.13). */
+const byFolderTab = ref(true)
+const byFolder = computed(() => props.folderPairs !== null && byFolderTab.value)
+/** The pair whose groups the group list shows, until the user clears it. */
+const openPair = ref<FolderPair | null>(null)
 
 const counts = computed(() => tierCounts(props.duplicates.groups.value))
-const shown = computed(() => visibleGroups(props.duplicates.groups.value, { tab: tab.value, sort: sort.value, needsDecision: needsDecision.value }))
+const listed = computed(() => openPair.value === null ? props.duplicates.groups.value : pairGroups(props.duplicates.groups.value, openPair.value))
+const shown = computed(() => visibleGroups(listed.value, { tab: tab.value, sort: sort.value, needsDecision: needsDecision.value }))
 const TABS = computed(() => [
 	{ id: 'all' as const, name: t('honeycomb', 'All'), count: counts.value.all },
 	{ id: 'exact' as const, name: t('honeycomb', 'Exact copies'), count: counts.value.exact },
 	{ id: 'same' as const, name: t('honeycomb', 'Same image'), count: counts.value.same },
 ])
+/** Goes back to the folder pairs and drops the pair filter. */
+function showFolders(): void {
+	byFolderTab.value = true
+	openPair.value = null
+}
+
+/** Shows the groups that lie in both folders of a pair. */
+function showPair(pair: FolderPair): void {
+	openPair.value = pair
+	byFolderTab.value = false
+}
+
 /** The group shown in the detail; one that left the list (dismissed, or gone after a new scan) closes it. */
 const openGroup = computed(() => props.duplicates.groups.value.find((group) => group.id === openId.value) ?? null)
 /** The removals the confirmation asks about, one group or a batch; nothing goes without it (DUPLICATES-006.4, DUPLICATES-007.4). */
@@ -164,7 +189,47 @@ const loadFailed = computed(() => props.duplicates.problem.value === 'load' && !
 			</p>
 			<DuplicatesRunCard :duplicates="props.duplicates" :hasRoots="props.roots.length > 0" />
 			<DuplicatesCleanupCard v-if="props.cleanup !== null && props.cleanup.phase.value !== null" :cleanup="props.cleanup" />
-			<template v-if="props.duplicates.groupsLoaded.value">
+			<div
+				v-if="props.folderPairs !== null"
+				class="duplicates__tabs"
+				data-duplicates-view-tabs
+				role="tablist"
+				:aria-label="t('honeycomb', 'Duplicates view')">
+				<button
+					type="button"
+					role="tab"
+					class="duplicates__tab"
+					:aria-selected="byFolderTab"
+					@click="showFolders()">
+					{{ t('honeycomb', 'By folder') }}
+				</button>
+				<button
+					type="button"
+					role="tab"
+					class="duplicates__tab"
+					:aria-selected="!byFolderTab"
+					@click="byFolderTab = false">
+					{{ t('honeycomb', 'By group') }}
+				</button>
+			</div>
+			<a class="duplicates__tab duplicates__link" :href="cullUrl" @click.prevent="emit('back')">
+				{{ t('honeycomb', 'Near-duplicates and bursts: see the series in the cull') }}
+			</a>
+			<DuplicateFolderPairs
+				v-if="props.folderPairs !== null && byFolder"
+				:pairs="props.folderPairs.pairs.value"
+				:loaded="props.folderPairs.loaded.value"
+				:failed="props.folderPairs.failed.value"
+				:roots="props.roots"
+				@retry="props.folderPairs.reload()"
+				@open="showPair" />
+			<template v-else-if="props.duplicates.groupsLoaded.value">
+				<div v-if="openPair !== null" class="duplicates__pair" data-pair-filter>
+					<span>{{ t('honeycomb', 'Groups in {a} and {b}', { a: openPair.a.path, b: openPair.b.path }) }}</span>
+					<NcButton variant="tertiary" data-pair-filter-clear @click="openPair = null">
+						{{ t('honeycomb', 'Show all groups') }}
+					</NcButton>
+				</div>
 				<div class="duplicates__tabs" role="tablist" :aria-label="t('honeycomb', 'Kind of duplicate')">
 					<button
 						v-for="each in TABS"
@@ -177,9 +242,6 @@ const loadFailed = computed(() => props.duplicates.problem.value === 'load' && !
 						{{ each.name }} <span>{{ each.count }}</span>
 					</button>
 				</div>
-				<a class="duplicates__tab duplicates__link" :href="cullUrl" @click.prevent="emit('back')">
-					{{ t('honeycomb', 'Near-duplicates and bursts: see the series in the cull') }}
-				</a>
 				<div class="duplicates__toolbar">
 					<label class="duplicates__control">
 						<input v-model="needsDecision" type="checkbox">
@@ -294,117 +356,4 @@ const loadFailed = computed(() => props.duplicates.problem.value === 'load' && !
 	</div>
 </template>
 
-<style scoped>
-.duplicates__batch {
-	position: sticky;
-	bottom: 0;
-	z-index: 2;
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	gap: var(--default-grid-baseline) calc(3 * var(--default-grid-baseline));
-	padding: calc(2 * var(--default-grid-baseline)) calc(4 * var(--default-grid-baseline));
-	border-top: 1px solid var(--color-border);
-	background: var(--color-main-background);
-	box-shadow: 0 -2px 8px var(--color-box-shadow);
-}
-
-.duplicates__batch-sum {
-	display: flex;
-	flex: 1;
-	flex-direction: column;
-	min-width: 200px;
-}
-
-.duplicates__confirm p {
-	margin: 0 0 var(--default-grid-baseline);
-}
-
-.duplicates__confirm td {
-	padding: 0 calc(2 * var(--default-grid-baseline)) 0 0;
-}
-
-.duplicates {
-	display: flex;
-	flex-direction: column;
-	gap: calc(2 * var(--default-grid-baseline));
-}
-
-.duplicates__intro,
-.duplicates__empty {
-	margin: 0;
-	color: var(--color-text-maxcontrast);
-}
-
-.duplicates__tabs {
-	display: flex;
-	gap: var(--default-grid-baseline);
-	overflow-x: auto;
-	border-bottom: 1px solid var(--color-border);
-}
-
-.duplicates__tab {
-	min-height: var(--default-clickable-area);
-	padding: 0 calc(3 * var(--default-grid-baseline));
-	border: 0;
-	border-bottom: 3px solid transparent;
-	background: none;
-	color: inherit;
-	white-space: nowrap;
-	cursor: pointer;
-}
-
-.duplicates__tab[aria-selected="true"] {
-	border-bottom-color: var(--color-primary-element);
-	font-weight: bold;
-}
-
-.duplicates__link {
-	display: inline-flex;
-	align-items: center;
-	align-self: flex-start;
-	min-height: var(--default-clickable-area);
-	color: var(--color-primary-element);
-	text-decoration: underline;
-}
-
-.duplicates__toolbar {
-	display: flex;
-	flex-wrap: wrap;
-	gap: calc(2 * var(--default-grid-baseline)) calc(4 * var(--default-grid-baseline));
-}
-
-.duplicates__control {
-	display: flex;
-	align-items: center;
-	gap: var(--default-grid-baseline);
-	min-height: var(--default-clickable-area);
-}
-
-.duplicates__body {
-	display: grid;
-	grid-template-columns: minmax(0, 1fr);
-	gap: calc(4 * var(--default-grid-baseline));
-	align-items: start;
-}
-
-@media (min-width: 768px) {
-	.duplicates__body--open {
-		grid-template-columns: minmax(240px, 1fr) minmax(0, 2fr);
-	}
-}
-
-@media (max-width: 767px) {
-	.duplicates__body--open .duplicates__list {
-		display: none;
-	}
-}
-
-.duplicates__groups {
-	display: flex;
-	flex-direction: column;
-	gap: var(--default-grid-baseline);
-	margin: 0;
-	padding: 0;
-}
-</style>
+<style scoped src="./duplicates-view.css" />

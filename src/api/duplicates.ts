@@ -2,10 +2,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { DuplicateTrashAnswer, DuplicateTrashGroup } from '../logic/duplicates-cleanup.ts'
 import type { DuplicateGroupPage, DuplicateRun } from '../logic/duplicates.ts'
+import type { FolderPairPage } from '../logic/folder-pairs.ts'
 
 import axios from '@nextcloud/axios'
 import { generateUrl } from '@nextcloud/router'
 import { isDuplicateGroup, isDuplicateRun } from '../logic/duplicates.ts'
+import { isFolderPair } from '../logic/folder-pairs.ts'
 import { API, ApiResponseError, isRecord } from './core.ts'
 
 const GROUPS = `${API}/duplicates`
@@ -21,6 +23,18 @@ export async function listDuplicateGroups(offset: number, limit: number): Promis
 		throw new ApiResponseError('The duplicate groups came without their total; check the server\'s version.')
 	}
 	return { groups: data.groups, total: data.total }
+}
+
+/** The page of the folder pairs from `offset` on, at most `limit`, with the total (DUPLICATES-008). */
+export async function listFolderPairs(offset: number, limit: number): Promise<FolderPairPage> {
+	const { data } = await axios.get<unknown>(generateUrl(`${GROUPS}/folders?offset=${offset}&limit=${limit}`))
+	if (!isRecord(data) || !Array.isArray(data.pairs) || !data.pairs.every(isFolderPair)) {
+		throw new ApiResponseError('The folder pairs came without a pairs array; check the server\'s version.')
+	}
+	if (typeof data.total !== 'number' || !Number.isInteger(data.total) || data.total < 0) {
+		throw new ApiResponseError('The folder pairs came without their total; check the server\'s version.')
+	}
+	return { pairs: data.pairs, total: data.total }
 }
 
 /** Marks a group *Not duplicates*: the server leaves it out of the list until one of its files changes (DUPLICATES-005.7). */

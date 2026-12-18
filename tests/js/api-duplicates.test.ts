@@ -3,9 +3,10 @@
 // @vitest-environment happy-dom
 import axios from '@nextcloud/axios'
 import { afterEach, describe, expect, it } from 'vitest'
-import { dismissDuplicateGroup, listDuplicateGroups, loadDuplicateRun, startDuplicateRun, stopDuplicateRun, trashDuplicates } from '../../src/api/duplicates.ts'
+import { dismissDuplicateGroup, listDuplicateGroups, listFolderPairs, loadDuplicateRun, startDuplicateRun, stopDuplicateRun, trashDuplicates } from '../../src/api/duplicates.ts'
 import { ApiResponseError } from '../../src/api/index.ts'
 import { group } from './duplicates-fixtures.ts'
+import { pair } from './folder-pairs-fixtures.ts'
 
 const realAdapter = axios.defaults.adapter
 const RUN = { state: 'running', done: 1, total: 5, phases: [{ phase: 'content', done: 1, total: 2 }] }
@@ -102,5 +103,28 @@ describe('the duplicates api', () => {
 		answer(data)
 
 		await expect(trashDuplicates([{ tier: 'same', keeper: [{ fileId: 1, etag: 'e' }], copies: [[{ fileId: 2, etag: 'e' }]] }])).rejects.toThrow(ApiResponseError)
+	})
+})
+
+describe('listFolderPairs', () => {
+	// spec: DUPLICATES-004.12
+	it('asks for a page of the folder pairs and gives the pairs with their total', async () => {
+		const answered = JSON.parse(JSON.stringify({ pairs: [pair('1')], total: 7 })) as unknown
+		const sent = answer(answered)
+
+		const page = await listFolderPairs(500, 250)
+
+		expect(page).toEqual(answered)
+		expect(sent).toHaveLength(1)
+		expect(sent[0]!.method).toBe('get')
+		expect(sent[0]!.url).toContain('/api/v1/duplicates/folders?offset=500&limit=250')
+	})
+
+	// spec: DUPLICATES-004.12
+	it('refuses an answer that is no page of pairs', async () => {
+		answer({ pairs: [{ id: 'x' }], total: 1 })
+		await expect(listFolderPairs(0, 10)).rejects.toThrow(ApiResponseError)
+		answer({ pairs: [] })
+		await expect(listFolderPairs(0, 10)).rejects.toThrow('without their total')
 	})
 })

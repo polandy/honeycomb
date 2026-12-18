@@ -93,7 +93,8 @@ export function touchTargetFaults(scope: Locator): Promise<string[]> {
 	}, { targets: TARGETS, minimum: MIN_TARGET_PX })
 }
 
-/** Fails with the faults of `scope` on the screen `screen`. */
-export async function expectTouchTargets(scope: Locator, screen: string): Promise<void> {
-	await expect.soft(await touchTargetFaults(scope), screen).toEqual([])
+/** Fails with the faults of `scope` on the screen `screen`, leaving out those that match `except`. */
+export async function expectTouchTargets(scope: Locator, screen: string, options: { except?: RegExp } = {}): Promise<void> {
+	const faults = (await touchTargetFaults(scope)).filter((fault) => options.except?.test(fault) !== true)
+	await expect.soft(faults, screen).toEqual([])
 }

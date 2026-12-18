@@ -27,10 +27,11 @@ describe('APP_SEAMS', () => {
 	})
 
 	// spec: DUPLICATES-006.5
-	it('hands the Duplicates page the run calls and the cleanup calls', () => {
+	it('hands the Duplicates page the run calls, the folder pairs and the cleanup calls', () => {
 		const duplicates = APP_SEAMS.duplicates()
 
-		expect(Object.keys(duplicates)).toEqual(['groups', 'run', 'start', 'stop', 'dismiss', 'cleanup'])
+		expect(Object.keys(duplicates)).toEqual(['groups', 'run', 'start', 'stop', 'dismiss', 'folderPairs', 'cleanup'])
+		expect(Object.keys(duplicates.folderPairs!)).toEqual(['pairs'])
 		expect(Object.keys(duplicates.cleanup!)).toEqual(['merge', 'trash', 'restore'])
 		expect(Object.keys(duplicates.cleanup!.merge)).toEqual(['lookupSidecars', 'lookupEmbeddedXmp', 'saveSidecars', 'saveFlags', 'now'])
 	})

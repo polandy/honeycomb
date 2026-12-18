@@ -4,7 +4,7 @@
 - Area: duplicates
 - Origin: owner approval of the duplicates concept 2026-12-12 (`docs/dev/plans/duplicates-concept.md`,
   *Where it sits in the UX concept*; mockup `docs/dev/mockup/duplicates.html`), build slice X3
-- Depends on: DUPLICATES-002, DUPLICATES-003, APP-001, APP-005
+- Depends on: DUPLICATES-002, DUPLICATES-003, APP-001, APP-005, DUPLICATES-008
 
 ## Purpose
 
@@ -13,6 +13,37 @@ lists the duplicate groups with their suggested keeper. Opening a group is DUPLI
 and the cleanup (X5, X6) are not part of it: the page removes nothing.
 
 ## Behaviour
+
+- **Two views.** Under the run card two tabs, *By folder* and *By group*. The page opens on *By
+  folder*, the folder pairs of DUPLICATES-008; *By group* is the group list below, unchanged. *By
+  folder* shows no group list, and *By group* no pair list. Without folder pairs the page is the
+  group list alone (the view's `folderPairs` is optional). The link to the series in the cull
+  shows in both views.
+- **Folder pairs (By folder).** One row per pair, the largest saving first ("Sorted by space to
+  free"): both full paths, each with its kind as a word badge (*Trip*, *Other*, *Import*, *Export*,
+  *Backup*, *Selection folder*, *Slideshow folder*; never colour alone), "412 copies" and the size,
+  "98 % of this folder are copies" (the higher coverage of the two sides), "also in 1 more folder"
+  when a group of the pair lies in a third folder, and the state: *No rule yet*, or *Handled in
+  Selection folders* for a selection or slideshow folder, plus *Needs a decision (3)* when groups
+  need one. A row is a button named by both full paths, the copies, the size and the state. It
+  opens the pair: *By group* with only the groups that have a copy in both folders, a line "Groups
+  in A and B" and *Show all groups*; *By folder* drops that filter. The kind badge is a read-only
+  word; changing a folder's kind from the badge comes with the pair rule. The pairs load in pages
+  of 500 like the groups.
+- **Paths.** A path longer than the width's budget keeps its first and last segment and loses the
+  middle (`Photos/…/Camera`): 44 characters on a desktop (window wider than 1199 px), 34 on a
+  tablet (768 to 1199 px), 26 on a phone (up to 767 px). A path of fewer than three segments is
+  never cut. The full path is the element's tooltip and the text a screen reader reads, and a long
+  last segment wraps instead of widening the page.
+- **Pair filters.** The library root (only with more than one root; a pair passes when either folder
+  lies in the root), the kind (a pair passes when either folder has it), a folder search (both paths,
+  without case) and *Needs a decision* (pairs with groups to decide). A filter that leaves no pair
+  reads "No pair matches."; no filter is offered while there is no pair.
+- **Loading, empty, failed.** Until the first page arrives a skeleton of rows (with "Loading folder
+  pairs…" for a screen reader) stands in; a library without a pair reads "No folders share copies"
+  as an empty state; a first page that fails reads "Could not load the folder pairs." with *Try
+  again*. A later page that fails keeps the pairs shown. Pairs load again when a scan ends and after
+  a cleanup.
 
 - The navigation has an entry *Duplicates*; it opens the page inside the app. The old address
   `/apps/honeycomb/duplicates` leads to it (`#open=duplicates`).
@@ -103,3 +134,44 @@ and the cleanup (X5, X6) are not part of it: the page removes nothing.
   failed first load reads the load error
 - **And** the scan button reads *Scan again* when the run's `done` is above 0 and *Scan library*
   otherwise, whatever number of groups is listed
+
+### DUPLICATES-004.10 – A path is cut in the middle by the width's budget
+
+- **Given** the path `Photos/Handy-Backup/DCIM/Camera` (31 characters)
+- **Then** it reads whole at the desktop (44) and tablet (34) budget and as `Photos/…/Camera` at
+  the phone budget (26); a path of two segments is never cut however long; the full path is the
+  tooltip and the text a screen reader reads
+
+### DUPLICATES-004.11 – The pair filters
+
+- **Given** pairs in `/Photos` and `/Pictures`, of several kinds, one with groups to decide
+- **Then** the root, the kind, the search (without case, blanks around it ignored) and *Needs a
+  decision* each keep only the pairs they match, together they all apply, the list is ordered by
+  saving and "No pair matches." reads when none is left
+
+### DUPLICATES-004.12 – The folder pairs are asked for in pages
+
+- **When** the page asks for the pairs from offset 500, at most 250
+- **Then** it calls `GET /api/v1/duplicates/folders?offset=500&limit=250`, and an answer that is no
+  page of pairs (a missing array or total, an unknown kind or state) is refused
+
+### DUPLICATES-004.13 – By folder and By group
+
+- **Given** folder pairs and groups
+- **Then** the page opens on *By folder* with a row per pair (both paths, both kind words, copies,
+  size, coverage, state; named by both full paths); *By group* shows the groups; pressing a row
+  opens *By group* with the groups that lie in both its folders and a way to clear that filter;
+  without folder pairs there are no such tabs
+
+### DUPLICATES-004.14 – Loading, empty and failure of the pairs
+
+- **Given** the page is open
+- **Then** until the first page arrives a skeleton shows, never the empty state or the failure; an
+  empty list reads "No folders share copies"; a failed first page reads "Could not load the folder
+  pairs." with *Try again*, which loads again; a failed later page keeps the pairs shown
+
+### DUPLICATES-004.15 – The pair list at every width
+
+- **Given** the folder pairs at 1440 × 900, 1194 × 834 and 390 × 844, in light and dark
+- **Then** the page does not scroll sideways, every control is at least 44 px high and the
+  keyboard alone reaches the filters and every row in order, and Enter on a row opens the pair
