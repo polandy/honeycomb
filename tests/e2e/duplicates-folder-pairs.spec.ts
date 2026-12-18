@@ -44,6 +44,12 @@ async function openPairs(page: Page, body: unknown): Promise<void> {
 	await page.goto(PAGE)
 }
 
+/** Chooses `label` in the select with the data hook. */
+async function pick(page: Page, hook: string, label: string): Promise<void> {
+	await page.locator(`[${hook}]`).getByRole('combobox').click()
+	await page.getByRole('option', { name: label, exact: true }).click()
+}
+
 const noSidewaysScroll = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)
 
 for (const [device, viewport] of Object.entries(VIEWPORTS)) {
@@ -94,18 +100,18 @@ test('filters by kind, search and needs a decision', async ({ page }) => {
 	const rows = page.locator('[data-folder-pair]')
 	await expect(rows).toHaveCount(3)
 
-	await page.locator('[data-folder-kind]').selectOption('export')
+	await pick(page, 'data-folder-kind', 'Export')
 	await expect(rows).toHaveCount(1)
-	await page.locator('[data-folder-kind]').selectOption('all')
+	await pick(page, 'data-folder-kind', 'All kinds')
 	await page.getByRole('searchbox', { name: 'Search a folder' }).fill('rom')
 	await expect(rows).toHaveCount(1)
 	await page.getByRole('searchbox', { name: 'Search a folder' }).fill('nothing like it')
 	await expect(page.getByText('No pair matches.')).toBeVisible()
 	await page.getByRole('searchbox', { name: 'Search a folder' }).fill('')
-	await page.locator('[data-folder-needs]').check()
+	await page.getByRole('checkbox', { name: 'Needs a decision' }).check()
 	await expect(rows).toHaveCount(1)
-	await page.locator('[data-folder-needs]').uncheck()
-	await page.locator('[data-folder-root]').selectOption('/Exporte')
+	await page.getByRole('checkbox', { name: 'Needs a decision' }).uncheck()
+	await pick(page, 'data-folder-root', '/Exporte')
 	await expect(rows).toHaveCount(1)
 })
 
@@ -120,7 +126,12 @@ test('walks the page with the keyboard alone and opens a pair', async ({ page })
 		await page.keyboard.press('Tab')
 		const label = await page.evaluate(() => {
 			const element = document.activeElement!
-			return element.getAttribute('data-folder-pair') !== null ? `pair ${element.getAttribute('data-folder-pair')}` : (element.getAttribute('data-folder-kind') !== null ? 'kind' : (element.getAttribute('data-folder-search') !== null ? 'search' : (element.getAttribute('data-folder-needs') !== null ? 'needs' : (element.getAttribute('data-folder-root') !== null ? 'root' : ''))))
+			const pair = element.getAttribute('data-folder-pair')
+			if (pair !== null) {
+				return `pair ${pair}`
+			}
+			const hook = ['root', 'kind', 'search', 'needs'].find((name) => element.closest(`[data-folder-${name}]`) !== null)
+			return hook ?? ''
 		})
 		if (label !== '') {
 			visited.push(label)

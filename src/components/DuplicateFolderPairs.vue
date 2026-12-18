@@ -6,7 +6,10 @@
 import type { FolderKind, FolderPair, PathBreakpoint } from '../logic/folder-pairs.ts'
 
 import { computed, ref } from 'vue'
+import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwitch'
 import NcEmptyContent from '@nextcloud/vue/components/NcEmptyContent'
+import NcSelect from '@nextcloud/vue/components/NcSelect'
+import NcTextField from '@nextcloud/vue/components/NcTextField'
 import DuplicateFolderPairsSkeleton from './DuplicateFolderPairsSkeleton.vue'
 import FolderKindBadge from './FolderKindBadge.vue'
 import ListFailedState from './ListFailedState.vue'
@@ -33,12 +36,22 @@ const emit = defineEmits<{
 	open: [pair: FolderPair]
 }>()
 
-const root = ref('')
-const kind = ref<FolderKind | typeof ALL_KINDS>(ALL_KINDS)
+/** One choice of a select: the value the filter takes and the words the user reads. */
+interface Option<T> {
+	readonly value: T
+	readonly label: string
+}
+
+const everyRoot: Option<string> = { value: '', label: t('honeycomb', 'All library folders') }
+const everyKind: Option<FolderKind | typeof ALL_KINDS> = { value: ALL_KINDS, label: t('honeycomb', 'All kinds') }
+const rootOptions = computed(() => [everyRoot, ...props.roots.map((each) => ({ value: each, label: each }))])
+const kindOptions = [everyKind, ...FOLDER_KINDS.map((each) => ({ value: each, label: kindText(each) }))]
+const rootChoice = ref(everyRoot)
+const kindChoice = ref(everyKind)
 const search = ref('')
 const needsDecision = ref(false)
 
-const shown = computed(() => visiblePairs(props.pairs, { root: root.value, kind: kind.value, search: search.value, needsDecision: needsDecision.value }))
+const shown = computed(() => visiblePairs(props.pairs, { root: rootChoice.value.value, kind: kindChoice.value.value, search: search.value, needsDecision: needsDecision.value }))
 </script>
 
 <template>
@@ -57,31 +70,30 @@ const shown = computed(() => visiblePairs(props.pairs, { root: root.value, kind:
 			:description="t('honeycomb', 'Scan the library; folders that hold copies of the same photos show up here.')" />
 		<template v-else>
 			<div class="folder-pairs__toolbar">
-				<label v-if="props.roots.length > 1" class="folder-pairs__control">
-					{{ t('honeycomb', 'Library folder') }}
-					<select v-model="root" data-folder-root>
-						<option value="">{{ t('honeycomb', 'All library folders') }}</option>
-						<option v-for="each in props.roots" :key="each" :value="each">{{ each }}</option>
-					</select>
-				</label>
-				<label class="folder-pairs__control">
-					{{ t('honeycomb', 'Kind') }}
-					<select v-model="kind" data-folder-kind>
-						<option :value="ALL_KINDS">{{ t('honeycomb', 'All kinds') }}</option>
-						<option v-for="each in FOLDER_KINDS" :key="each" :value="each">{{ kindText(each) }}</option>
-					</select>
-				</label>
-				<input
+				<NcSelect
+					v-if="props.roots.length > 1"
+					v-model="rootChoice"
+					class="folder-pairs__select"
+					data-folder-root
+					:inputLabel="t('honeycomb', 'Library folder')"
+					:options="rootOptions"
+					:clearable="false" />
+				<NcSelect
+					v-model="kindChoice"
+					class="folder-pairs__select"
+					data-folder-kind
+					:inputLabel="t('honeycomb', 'Kind')"
+					:options="kindOptions"
+					:clearable="false" />
+				<NcTextField
 					v-model="search"
-					data-folder-search
 					class="folder-pairs__search"
+					data-folder-search
 					type="search"
-					:aria-label="t('honeycomb', 'Search a folder')"
-					:placeholder="t('honeycomb', 'Search a folder')">
-				<label class="folder-pairs__control">
-					<input v-model="needsDecision" data-folder-needs type="checkbox">
+					:label="t('honeycomb', 'Search a folder')" />
+				<NcCheckboxRadioSwitch v-model="needsDecision" data-folder-needs>
 					{{ t('honeycomb', 'Needs a decision') }}
-				</label>
+				</NcCheckboxRadioSwitch>
 			</div>
 			<p class="folder-pairs__order">
 				{{ t('honeycomb', 'Sorted by space to free') }}
@@ -144,19 +156,11 @@ const shown = computed(() => visiblePairs(props.pairs, { root: root.value, kind:
 	gap: calc(2 * var(--default-grid-baseline)) calc(4 * var(--default-grid-baseline));
 }
 
-.folder-pairs__control {
-	display: flex;
-	align-items: center;
-	gap: var(--default-grid-baseline);
-	min-height: var(--default-clickable-area);
-}
-
-.folder-pairs__control select {
-	min-height: var(--default-clickable-area);
+.folder-pairs__select {
+	min-width: 180px;
 }
 
 .folder-pairs__search {
-	min-height: var(--default-clickable-area);
 	min-width: 0;
 	flex: 1 1 180px;
 }

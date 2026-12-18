@@ -1,3 +1,4 @@
+import type NcSelect from '@nextcloud/vue/components/NcSelect'
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // @vitest-environment happy-dom
@@ -5,6 +6,8 @@ import type { FolderPair } from '../../../src/logic/folder-pairs.ts'
 
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
+import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwitch'
+import NcTextField from '@nextcloud/vue/components/NcTextField'
 import DuplicateFolderPairs from '../../../src/components/DuplicateFolderPairs.vue'
 import FolderKindBadge from '../../../src/components/FolderKindBadge.vue'
 import PathText from '../../../src/components/PathText.vue'
@@ -16,6 +19,22 @@ const PAIRS: FolderPair[] = [pair('1', { savedBytes: 100 }), NEEDS, SLIDE]
 
 function mountPairs(over: Record<string, unknown> = {}) {
 	return mount(DuplicateFolderPairs, { props: { pairs: PAIRS, loaded: true, failed: false, roots: ['/Photos', '/Pictures'], breakpoint: 'desktop', ...over } })
+}
+
+type Wrapper = ReturnType<typeof mountPairs>
+
+/** Picks the option with `label` in the select with the data hook. */
+async function pick(wrapper: Wrapper, hook: string, label: string): Promise<void> {
+	const select = wrapper.findComponent<typeof NcSelect>(`[${hook}]`)
+	const option = (select.props('options') as { value: string, label: string }[]).find((each) => each.label === label)!
+	select.vm.$emit('update:modelValue', option)
+	await wrapper.vm.$nextTick()
+}
+
+/** Types into the search field. */
+async function type(wrapper: Wrapper, text: string): Promise<void> {
+	wrapper.findAllComponents(NcTextField).find((each) => each.props('label') === 'Search a folder')!.vm.$emit('update:modelValue', text)
+	await wrapper.vm.$nextTick()
 }
 
 const rows = (wrapper: ReturnType<typeof mountPairs>) => wrapper.findAll('[data-folder-pair]')
@@ -89,13 +108,14 @@ describe('DuplicateFolderPairs', () => {
 	it('filters by kind, search and needs a decision', async () => {
 		const wrapper = mountPairs()
 
-		await wrapper.find('[data-folder-kind]').setValue('slideshow')
+		await pick(wrapper, 'data-folder-kind', 'Slideshow folder')
 		expect(rows(wrapper).map((row) => row.attributes('data-folder-pair'))).toEqual(['3'])
-		await wrapper.find('[data-folder-kind]').setValue('all')
-		await wrapper.find('[data-folder-search]').setValue('SOMMER')
+		await pick(wrapper, 'data-folder-kind', 'All kinds')
+		await type(wrapper, 'SOMMER')
 		expect(rows(wrapper).map((row) => row.attributes('data-folder-pair'))).toEqual(['2'])
-		await wrapper.find('[data-folder-search]').setValue('')
-		await wrapper.find('[data-folder-needs]').setValue(true)
+		await type(wrapper, '')
+		wrapper.findAllComponents(NcCheckboxRadioSwitch).find((each) => each.text() === 'Needs a decision')!.vm.$emit('update:modelValue', true)
+		await wrapper.vm.$nextTick()
 		expect(rows(wrapper).map((row) => row.attributes('data-folder-pair'))).toEqual(['2'])
 	})
 
@@ -103,7 +123,7 @@ describe('DuplicateFolderPairs', () => {
 	it('filters by library root and offers the root filter only with more than one root', async () => {
 		const wrapper = mountPairs()
 
-		await wrapper.find('[data-folder-root]').setValue('/Pictures')
+		await pick(wrapper, 'data-folder-root', '/Pictures')
 		expect(rows(wrapper).map((row) => row.attributes('data-folder-pair'))).toEqual(['2'])
 		expect(mountPairs({ roots: ['/Photos'] }).find('[data-folder-root]').exists()).toBe(false)
 	})
@@ -112,7 +132,7 @@ describe('DuplicateFolderPairs', () => {
 	it('says no pair matches when the filters leave none, and clears them', async () => {
 		const wrapper = mountPairs()
 
-		await wrapper.find('[data-folder-search]').setValue('nothing like it')
+		await type(wrapper, 'nothing like it')
 
 		expect(rows(wrapper)).toHaveLength(0)
 		expect(wrapper.text()).toContain('No pair matches.')
@@ -135,7 +155,7 @@ describe('DuplicateFolderPairs', () => {
 		const wrapper = mountPairs({ pairs: [] })
 
 		expect(wrapper.find('[data-folders-empty]').text()).toContain('No folders share copies')
-		expect(wrapper.find('[data-folder-search]').exists()).toBe(false)
+		expect(wrapper.findComponent(NcTextField).exists()).toBe(false)
 		expect(wrapper.find('[data-folder-pairs-skeleton]').exists()).toBe(false)
 	})
 
