@@ -37,7 +37,7 @@ built and tested, after IMMICH-004 (ADR 0077, order of work).
   (`PUT|DELETE …/albums/{albumId}/done`). *Complete* is derived, *done* is marked; marking asks
   nothing of Immich and writes nothing to it. *n new* is `max(0, assets now − assets at Mark
   done)`. No screen shows the done count now (IMMICH-005.19).
-  As in a done folder (FOLDERS-006.19), a done album's row counts its undecided assets as decided
+  As in a done folder (FOLDERS-006.19), a done album counts its undecided assets as decided
   but its *n new*; nothing is written to Immich and the daily counters do not change.
   The summary carries the album's `done` (`at`, `assets`, or `null`), and
   `GET …/albums/done` answers `{done, albums}`: the albums Immich lists and how many of them are

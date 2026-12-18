@@ -73,5 +73,5 @@ stub port with 3,660 uploads. The journey creates `alice` and fixes the browser 
   (`Immich › Albums › Favourites 2026`, LOUPE-001.41, `tests/e2e/loupe-context.spec.ts`); the journey
   opens no loupe, so its steps stay true. The album's name reaches the loupe through `immich-app.ts`,
   which the album list reads.
-- The stub keeps its state for the container's life; steps 1 to 4 only read, so a second run sees the
-  same albums. Steps 5 and 6 write the user's Done state: end with *Reopen* so a rerun starts clean.
+- The stub keeps its state for the container's life; the journey only reads, so a second run sees the
+  same albums.
