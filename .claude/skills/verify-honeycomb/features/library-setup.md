@@ -60,9 +60,10 @@ OCS provisioning API as the admin and puts a folder with photos into that user's
 - The loupe's context line (LOUPE-001.41) touches `src/app/App.vue` only to hand the open Immich
   album's name to the Immich screen; the first-use screen and the Folders screen show no loupe, so
   this journey stays true.
-- The preferred folders list (SETTINGS-001.42) is a new *Duplicates* section of the Settings dialog,
-  beside the library roots; neither the first-use screen nor the Folders screen reads it, so this journey
-  stays true.
+- The Settings dialog no longer has a *Duplicates* section (SETTINGS-001.42 removed): the preferred
+  folders list became a pair rule on the Duplicates page (DUPLICATES-007.8 to 007.13), and the old
+  setting moves into the rules on their first read. The Settings dialog keeps the library roots, and
+  neither the first-use screen nor the Folders screen reads pair rules, so this journey stays true.
 - *RAWs to decide* (FOLDERS-007.34, DELETE-006) adds a fourth filter chip, a row badge and
   *RAWs…* on the Folders screen only while a done folder still holds a removable RAW; the
   first-use screen and the new root's Folders screen have no done folder, so this journey stays
