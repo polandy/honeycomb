@@ -61,3 +61,18 @@ export function pairName(pair: FolderPair): string {
 	}
 	return parts.join(', ')
 }
+
+/** The lock note of a pair handled in *Selection folders* (DUPLICATES-006 *Hand-off*). */
+export function lockNoteText(path: string): string {
+	return t('honeycomb', 'Copies in {folder} belong to Selection folders. It tags the trip first and only then moves the verified copy to the trash bin. This page never moves them.', { folder: path })
+}
+
+/** The lock note while the *Selection folders* module is removed (ADR 0104). */
+export function lockWithoutModuleText(): string {
+	return t('honeycomb', 'Selection folder: keep or remove it in Files.')
+}
+
+/** What happens to the pair once the folder is handled. */
+export function lockAfterText(): string {
+	return t('honeycomb', 'The pair disappears after the next scan, once Selection folders has handled the folder.')
+}

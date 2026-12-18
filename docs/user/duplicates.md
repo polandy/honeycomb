@@ -74,6 +74,20 @@ A rule never keeps the smaller copy: when the other copy has more pixels, or a R
 lacks, the group says *Check this one* and the other rules pick the keeper. A rule never removes a
 copy in a selection or slideshow folder either; those belong to *Selection folders*.
 
+## Selection and slideshow folders
+
+Copies in a selection or slideshow folder are **locked** here, because *Selection folders* first tags
+the trip into the originals and only then moves a verified copy to the trash bin. Open such a pair
+and it reads "Locked: selection folder" with **Open in Selection folders**, which takes you to that
+folder there (see [Selection folders](selection-folders.md)). In a group the copy reads **Locked:
+selection folder**; the other copies can still go, so a backup copy beside a trip copy and a
+slideshow copy is removed while the slideshow copy stays. The space a group frees never counts a
+locked copy, and the server refuses to move one.
+
+Once *Selection folders* marks the folder **Resolved**, the copies left in it are not locked any
+more and are treated like any other copy. Without the *Selection folders* page in your installation
+the lock stays, and the pair reads "Selection folder: keep or remove it in Files."
+
 If you had **Preferred folders** in the settings before, they became rules: each folder still wins
 over every other folder, the first over the later ones. To set one aside for a pair, pick a rule or
 **Decide per group** on that pair.
@@ -81,8 +95,9 @@ over every other folder, the first over the later ones. To set one aside for a p
 ## Clean up a group
 
 An open group lists its copies one below the other on every screen, with no sideways scrolling: the
-full path of the copy, its verdict (**Keep** or **Remove**, with an icon and a word), why it is the
-suggested one, and its size, pixels, rating, flag and tags. A long path is shortened in the middle.
+full path of the copy, its verdict (**Keep**, **Remove** or **Locked: selection folder**, with an
+icon and a word), why it is the suggested one, and its size, pixels, rating, flag and tags. A long
+path is shortened in the middle.
 
 Open a group, choose which copies to keep (the suggested one is kept at first) and press **Move 2
 copies to trash…**. The dialog lists the copies, files and space, and what the kept copy takes over

@@ -23,7 +23,7 @@ import { movePictures } from '../api/files.ts'
 import { DEFAULT_PAIRING_SETTINGS } from '../logic/pairing.ts'
 import { CHUNK_TIMEOUT_MS, withTimeout } from '../logic/timed-request.ts'
 import { logger } from '../shared/logger.ts'
-import { useSelectionFolderMenu } from './folder-menu.ts'
+import { SCOPE_START, useSelectionFolderMenu } from './folder-menu.ts'
 import { useSelectionMove } from './move-run.ts'
 import { useSelectionFolderScan } from './scan-run.ts'
 import { emptyFolders, folderCandidate, latestScan, latestTagRun, listCandidates, logTagRun, removedTagRun, runScan, saveFolder, savePairFlags, startScan, startTagRun, stopScan, trashCopies, trashFolder } from './selection-folders-api.ts'
@@ -219,9 +219,31 @@ export function useSelectionFolders(jobs: Jobs, listFolders: (path: string) => P
 	const shown = ref(false)
 	/** How the page opens from a folder menu; null once a scan starts or the page closes (SELFOLDERS-001.13). */
 	const scopeStart = ref<ScopeStart | null>(null)
+	/** The folder the hand-off from Duplicates opens (SELFOLDERS-001.14). */
+	const focusId = ref<number | null>(null)
 	const close = () => {
 		shown.value = false
 		scopeStart.value = null
+	}
+	/** Shows the page and reads the last scan and run, unless they run; answers once the scan is read. */
+	function show(): Promise<void> {
+		shown.value = true
+		if (tagging.status.value === 'idle') {
+			readRun().catch((error: unknown) => logger.error('Could not read the last tag run.', { error }))
+		}
+		return scan.status.value === 'idle' ? reload() : Promise.resolve()
+	}
+	/** Opens the page on a folder: its detail when the latest scan lists it, else the scope screen with only it ticked (SELFOLDERS-001.14). */
+	async function focusOn(folder: { folderId: number, path: string }): Promise<void> {
+		scopeStart.value = null
+		focusId.value = null
+		await show()
+		const listed = scan.latest.value?.folders.some((each) => each.folderId === folder.folderId && each.scanned && each.included) ?? false
+		if (listed) {
+			focusId.value = folder.folderId
+		} else {
+			scopeStart.value = { path: `/${folder.path}`, mode: SCOPE_START.ONLY }
+		}
 	}
 	const module = {
 		api,
@@ -274,14 +296,16 @@ export function useSelectionFolders(jobs: Jobs, listFolders: (path: string) => P
 		},
 		/** Shows the page and reads the last scan, unless a scan runs. */
 		open() {
-			shown.value = true
-			if (scan.status.value === 'idle') {
-				reload().catch(logReadError)
-			}
-			if (tagging.status.value === 'idle') {
-				readRun().catch((error: unknown) => logger.error('Could not read the last tag run.', { error }))
-			}
+			show().catch(logReadError)
 		},
+		/** *Open in Selection folders* from Duplicates: the folder's detail when the latest scan lists it, else the scope screen with only it ticked (SELFOLDERS-001.14). */
+		openFolder(folder: { folderId: number, path: string }): void {
+			focusOn(folder).catch(logReadError)
+		},
+		/** The folder whose detail the page opens once, read-only for the page. */
+		focusId: readonly(focusId),
+		/** Forgets the folder to open once the page opened it. */
+		clearFocus: () => void (focusId.value = null),
 		/** Closes the page; a running scan goes on. */
 		close,
 		/** How the page opens from a folder menu, read-only for the page. */

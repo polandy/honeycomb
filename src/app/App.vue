@@ -128,7 +128,6 @@ const sidecars = deleteJob.sparing(useBundledSidecars(sidecarFlow.sync, props.sc
 const folderPictures = folderPictureSource({ listEntries: props.listEntries, imageUrl: props.imageUrl, saveFlags: (items, options) => props.flags.save(items, options) })
 const similarity = useAppSimilarity({ hashes: props.similarityHashes, listEntries: props.listEntries, pairing: () => pairingSettings(settings.value), measureImage: props.measureImage, saveQualityValues: props.saveQualityValues, schedule: props.schedule, storage: props.storage, clock: props.clock }, jobs)
 const orphaned = useAppOrphanedSidecars(props.orphanedSidecars, props.storage, jobs)
-const duplicates = useAppDuplicates(props.duplicates, props.schedule, jobs, props.imageUrl, { settings: () => settings.value, originalsProtected })
 const images = imageRequests({ hashImage: props.hashImage, measureImage: props.measureImage, warmPreviews: props.warmPreviews })
 const cull = useCull({ hashImage: images.hashImage, saveVisualHashes: props.saveVisualHashes, measureImage: images.measureImage, saveQualityValues: props.saveQualityValues, paused: () => similarity.run.hashing.value, wait: waitSeconds(props.schedule), warmPreviews: images.warmPreviews, flags: { ...props.flags, save: folderPictures.decide }, lookupSeries: props.lookupSeries, saveSeries: props.saveSeries, tags: props.tags }, props.storage, () => settings.value, sidecars, flagsNotSaved)
 const { folderSet, pictures, folders, view, progress, filtersOpen, pickerOpen, tileSize } = cull
@@ -138,6 +137,7 @@ const grid = computed(() => gridScreen.value?.grid ?? null)
 // The picker and the move dialog count pictures with the user's extension lists (LISTING-003.24).
 const listFolders = (path: string) => props.listFolders(path, { rawExtensions: cull.pairing.value.rawExtensions, renderedExtensions: cull.pairing.value.renderedExtensions })
 const selectionFolders = useSelectionFolders(jobs, listFolders, undefined, { sidecars: sidecarFlow.sync, list: async (path, pairing) => (await props.listEntries(path, false, [], { pairing })).entries, pairing: () => cull.pairing.value, writable: (picture) => cull.writabilityOf(picture) === 'writable', toast })
+const duplicates = useAppDuplicates(props.duplicates, props.schedule, jobs, props.imageUrl, { settings: () => settings.value, originalsProtected, openSelectionFolder: selectionFolders.openFolder })
 const { openPage, closePages, pageShown } = useAppPages({ similarity, 'orphaned-sidecars': orphaned, duplicates, 'selection-folders': selectionFolders })
 const loupeOpening = useLoupeOpening((index) => grid.value?.reveal(index), cull.passes)
 const { loupe, picture: shownInLoupe, land: landInLoupe } = loupeOpening

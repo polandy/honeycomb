@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, expect, it } from 'vitest'
-import { isFolderPair, isFolderPairPage, PATH_BUDGET, shortenPath, visiblePairs } from '../../../src/logic/folder-pairs.ts'
+import { isFolderPair, isFolderPairPage, lockedSide, PATH_BUDGET, shortenPath, visiblePairs } from '../../../src/logic/folder-pairs.ts'
 import { pair, side } from '../folder-pairs-fixtures.ts'
 
 const NONE = { root: '', kind: 'all', search: '', needsDecision: false } as const
@@ -109,5 +109,16 @@ describe('the server answer', () => {
 		expect(isFolderPairPage({ pairs: [{}], total: 1 })).toBe(false)
 		expect(isFolderPairPage({ pairs: [], total: -1 })).toBe(false)
 		expect(isFolderPairPage({ pairs: [], total: 1.5 })).toBe(false)
+	})
+})
+
+describe('lockedSide', () => {
+	// spec: DUPLICATES-006.15
+	it('is the selection or slideshow side of a pair handled in Selection folders, else none', () => {
+		const slideshow = side(503, 'Photos/Diashow Rom 2015', 'slideshow')
+		expect(lockedSide(pair('1', { state: 'selection', b: slideshow }))).toBe(slideshow)
+		expect(lockedSide(pair('1', { state: 'selection', a: slideshow }))).toBe(slideshow)
+		expect(lockedSide(pair('1', { b: slideshow }))).toBeNull()
+		expect(lockedSide(pair('1', { state: 'selection' }))).toBeNull()
 	})
 })

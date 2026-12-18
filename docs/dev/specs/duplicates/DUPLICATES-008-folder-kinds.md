@@ -86,9 +86,10 @@ coverage and state. The pair rule and the page that shows the pairs are later st
     groups with that status; `moreFolders` the groups that also have a copy in a third folder (the
     page names it "also in n more folders").
   - `state`: `selection` when either side is a `selection` or `slideshow` folder that *Selection
-    folders* has not resolved (*Handled in Selection folders*, the lock of DUPLICATES-006), else `rule` (*Rule: keep {folder}*) when a folder rule keeps one side
-    (DUPLICATES-007, a pair rule or a migrated rule), else `no-rule` (*No rule yet*). `keep` is
-    that side, `"a"` or `"b"`, else null. `decide` is shown next to the state, not instead of it.
+    folders* has not resolved (*Handled in Selection folders*, the lock of DUPLICATES-006), else
+    `rule` (*Rule: keep {folder}*) when a folder rule keeps one side (DUPLICATES-007, a pair rule
+    or a migrated rule), else `no-rule` (*No rule yet*). `keep` is that side, `"a"` or `"b"`, else
+    null. `decide` is shown next to the state, not instead of it.
   - **Order and paging:** by `savedBytes`, the largest first, then by the paths of `a` and `b`.
     `offset` and `limit` page as the groups do (DUPLICATES-002, ADR 0110): `{"pairs": [...],
     "total": n}`, an `offset` past `total` answers no pair, an `offset` below 0 or a `limit` outside

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { DuplicateCopy, DuplicateGroup, DuplicateTier } from './duplicates.ts'
 
+import { goes } from './duplicates-choice.ts'
 import { leadFile } from './duplicates.ts'
 
 /** A group to clean up: the copy that takes the merge and the copies that go to the trash bin (DUPLICATES-006.4). */
@@ -56,7 +57,7 @@ const KEEPER_CHANGED = 'keeperChanged'
 
 /** The removal of the group for the kept copies: the suggested keeper takes the merge while kept, else the first kept copy; null when nothing would go or nothing stays. */
 export function removalOf(group: DuplicateGroup, kept: readonly number[]): DuplicateRemoval | null {
-	const removed = group.copies.map((_, index) => index).filter((index) => !kept.includes(index))
+	const removed = group.copies.map((_, index) => index).filter((index) => goes(group, kept, index))
 	if (kept.length === 0 || removed.length === 0) {
 		return null
 	}

@@ -368,9 +368,8 @@ describe('the hand-off from Duplicates', () => {
 	/** The module opened by *Open in Selection folders* on the folder, its page mounted as the shell does once it is shown. */
 	async function handOff(api: SelectionFoldersApi, folder: { folderId: number, path: string }) {
 		const module = useSelectionFolders(useJobs(), async () => [], api)
-		const opened = module.openFolder(folder)
+		module.openFolder(folder)
 		const wrapper = mount(SelectionFoldersView, { props: { module, listFolders: async () => [] }, attachTo: document.body })
-		await opened
 		await flushPromises()
 		return { module, wrapper }
 	}

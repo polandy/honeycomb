@@ -141,3 +141,11 @@ export function visiblePairs(pairs: readonly FolderPair[], filter: FolderPairFil
 export function pairGroups(groups: readonly DuplicateGroup[], pair: FolderPair): DuplicateGroup[] {
 	return groups.filter((group) => group.copies.some(({ folder }) => folder === pair.a.path) && group.copies.some(({ folder }) => folder === pair.b.path))
 }
+
+/** The kinds whose copies belong to *Selection folders* (DUPLICATES-006). */
+const SELECTION_KINDS: readonly FolderKind[] = ['selection', 'slideshow']
+
+/** The side a pair handled in *Selection folders* hands off, the first of a selection or slideshow kind; null for any other pair. */
+export function lockedSide(pair: FolderPair): FolderPairSide | null {
+	return pair.state === PAIR_STATE.SELECTION ? [pair.a, pair.b].find((each) => SELECTION_KINDS.includes(each.kind)) ?? null : null
+}

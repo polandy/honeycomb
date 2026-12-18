@@ -14,6 +14,8 @@ use OCA\Honeycomb\Domain\InvalidRequestException;
 use OCA\Honeycomb\Domain\Limits;
 use OCA\Honeycomb\Domain\Reason;
 use OCA\Honeycomb\Domain\Store\ContentHashStore;
+use OCA\Honeycomb\Domain\Store\FolderKindStore;
+use OCA\Honeycomb\Service\Duplicates\FolderLocks;
 use OCA\Honeycomb\Service\Files\UserPhotos;
 use OCA\Honeycomb\Service\Safety\OriginalsGuard;
 use OCP\Files\Folder;
@@ -30,6 +32,8 @@ final class DuplicateTrash {
 		private UserPhotos $photos,
 		private ContentHashStore $hashes,
 		private OriginalsGuard $originals,
+		private FolderKindStore $kinds,
+		private FolderLocks $locks,
 	) {
 	}
 
@@ -37,7 +41,7 @@ final class DuplicateTrash {
 	 * Trashes each group's copies while its keeper is as listed, and reports every file by group, copy and file in the order sent.
 	 * @param array<array-key, mixed> $groups
 	 * @return list<list<list<array{fileId: int, result: TrashResult}>>>
-	 * @throws InvalidRequestException for a malformed request; nothing is touched
+	 * @throws InvalidRequestException for a malformed request, or `locked` for a copy in a selection or slideshow folder; nothing is touched
 	 * @throws \OCA\Honeycomb\Service\Safety\OriginalsProtectedException while the admin protects the originals; nothing is touched
 	 * @throws TrashBinDisabledException when deleting would not be restorable; nothing is touched
 	 * @throws \OCP\DB\Exception when the hashes cannot be read; nothing is touched
@@ -46,6 +50,7 @@ final class DuplicateTrash {
 		$groups = self::parse($groups);
 		$this->originals->refuse();
 		$userFolder = $this->photos->userFolder($user);
+		$this->refuseLocked($user, $userFolder, $groups);
 		$hashes = $this->hashes->find(array_merge(...array_map(self::leads(...), $groups)));
 		$pictures = [];
 		$kept = [];
@@ -63,6 +68,28 @@ final class DuplicateTrash {
 				: array_map(static fn (array $copy): array => array_map(static fn (array $file): array => ['fileId' => $file['fileId'], 'result' => TrashResult::KeeperChanged], $copy), $group['copies']);
 		}
 		return $answer;
+	}
+
+	/**
+	 * Refuses the request when a removed copy lies in a folder whose copies belong to *Selection folders* (DUPLICATES-006.12).
+	 * @param list<DuplicateRemoval> $groups
+	 * @throws InvalidRequestException with `locked`
+	 * @throws \OCP\DB\Exception
+	 */
+	private function refuseLocked(IUser $user, Folder $userFolder, array $groups): void {
+		$folders = [];
+		foreach ($groups as $group) {
+			foreach ($group['copies'] as $copy) {
+				$parent = $this->photos->photo($userFolder, $copy[0]['fileId'])?->getParent();
+				$path = $parent === null ? null : $userFolder->getRelativePath($parent->getPath());
+				if ($parent !== null && $path !== null) {
+					$folders[ltrim($path, '/')] = $parent->getId();
+				}
+			}
+		}
+		if ($folders !== [] && $this->locks->locked($user->getUID(), $folders, $this->kinds->overrides($user->getUID())) !== []) {
+			throw InvalidRequestException::because(Reason::Locked, 'the copies of a selection or slideshow folder belong to Selection folders');
+		}
 	}
 
 	/**

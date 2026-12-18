@@ -59,7 +59,7 @@ final class DuplicateTrashTest extends TestCase {
 		$nodes = $this->nodes;
 		$userFolder = $this->createStub(Folder::class);
 		$userFolder->method('getFirstNodeById')->willReturnCallback(static fn (int $id): ?Node => $nodes[$id] ?? null);
-		$userFolder->method('getRelativePath')->willReturnCallback(static fn (string $path): ?string => str_starts_with($path, '/alice/files/') ? substr($path, strlen('/alice/files')) : null);
+		$userFolder->method('getRelativePath')->willReturnCallback(static fn (?string $path): ?string => $path !== null && str_starts_with($path, '/alice/files/') ? substr($path, strlen('/alice/files')) : null);
 		$root = $this->createStub(IRootFolder::class);
 		$root->method('getUserFolder')->willReturnMap([['alice', $userFolder]]);
 		return new DuplicateTrash($this->service($nodes), new UserPhotos(new UserFolderResolver($root)), $this->hashes, $this->originalsGuard(), $this->kinds, new FolderLocks($this->released));

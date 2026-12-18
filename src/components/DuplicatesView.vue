@@ -20,6 +20,7 @@ import ConfirmDialog from './ConfirmDialog.vue'
 import DuplicateFolderPairs from './DuplicateFolderPairs.vue'
 import DuplicateGroupDetail from './DuplicateGroupDetail.vue'
 import DuplicateGroupRow from './DuplicateGroupRow.vue'
+import DuplicatePairLock from './DuplicatePairLock.vue'
 import DuplicatePairRule from './DuplicatePairRule.vue'
 import DuplicatesCleanupCard from './DuplicatesCleanupCard.vue'
 import DuplicatesRunCard from './DuplicatesRunCard.vue'
@@ -29,7 +30,7 @@ import { batchRemovals, batchTotals, isBatchable, suggestedIds } from '../logic/
 import { removalOf } from '../logic/duplicates-cleanup.ts'
 import { keeperMerge, mergeIsEmpty } from '../logic/duplicates-merge.ts'
 import { tierCounts, visibleGroups } from '../logic/duplicates.ts'
-import { PAIR_STATE, pairGroups } from '../logic/folder-pairs.ts'
+import { lockedSide, PAIR_STATE, pairGroups } from '../logic/folder-pairs.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 import { t } from '../shared/l10n.ts'
 
@@ -51,8 +52,11 @@ const props = withDefaults(defineProps<{
 	folderPairs?: FolderPairsRun | null
 	/** The calls of the pair rule; without them an opened pair shows no rule (DUPLICATES-007). */
 	pairRule?: PairRuleApi | null
+	/** Opens *Selection folders* on a locked folder; null while the module is removed (DUPLICATES-006, ADR 0104). */
+	openSelectionFolder?: ((folder: { folderId: number, path: string }) => void) | null
 }>(), {
 	folderPairs: null,
+	openSelectionFolder: null,
 	pairRule: null,
 	roots: () => [],
 	cleanup: null,
@@ -75,6 +79,12 @@ const byFolder = computed(() => props.folderPairs !== null && byFolderTab.value)
 /** The pair whose groups the group list shows, until the user clears it; it follows the pair list as it loads again. */
 const pickedPair = ref<FolderPair | null>(null)
 const openPair = computed(() => pickedPair.value === null ? null : props.folderPairs?.pairs.value.find(({ id }) => id === pickedPair.value?.id) ?? pickedPair.value)
+const lockedFolder = computed(() => (openPair.value === null ? null : lockedSide(openPair.value)))
+/** *Open in Selection folders*: opens the module on the folder, then closes this page so it shows (DUPLICATES-006.15). */
+function handOff(folder: { folderId: number, path: string }): void {
+	props.openSelectionFolder?.(folder)
+	emit('back')
+}
 
 /** Lists the pairs and the groups again once a rule changed their keepers. */
 function ruleSaved(): void {
@@ -243,6 +253,7 @@ const loadFailed = computed(() => props.duplicates.problem.value === 'load' && !
 						{{ t('honeycomb', 'Show all groups') }}
 					</NcButton>
 				</div>
+				<DuplicatePairLock v-if="lockedFolder !== null" :side="lockedFolder" :open="props.openSelectionFolder === null ? null : handOff" />
 				<DuplicatePairRule
 					v-if="openPair !== null && props.pairRule !== null && openPair.state !== PAIR_STATE.SELECTION"
 					:key="openPair.id"

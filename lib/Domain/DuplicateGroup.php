@@ -17,7 +17,8 @@ final readonly class DuplicateGroup implements \JsonSerializable {
 	 * @param non-empty-list<DuplicateCopy> $copies in lead file id order
 	 * @param ?int $keeper the index of the suggested copy, null without one
 	 * @param ?string $reason why the group is not clear: `flags-disagree`, `burst-frames`, `no-rule` or `no-capture-time`
-	 * @param ?int $savedBytes the bytes of every copy but the keeper, null without a keeper
+	 * @param ?int $savedBytes the bytes of every copy but the keeper and the locked ones, null without a keeper
+	 * @param list<int> $locked the indices of the copies in a locked folder (DUPLICATES-006)
 	 */
 	public function __construct(
 		public string $id,
@@ -28,6 +29,7 @@ final readonly class DuplicateGroup implements \JsonSerializable {
 		public ?int $keeper,
 		public ?KeeperRule $rule,
 		public ?int $savedBytes,
+		public array $locked = [],
 	) {
 	}
 
@@ -42,7 +44,7 @@ final readonly class DuplicateGroup implements \JsonSerializable {
 			'keeper' => $this->keeper,
 			'rule' => $this->rule?->value,
 			'savedBytes' => $this->savedBytes,
-			'copies' => array_map(fn (DuplicateCopy $copy): array => $copy->listed(KeeperRules::isExport($copy, $this->copies)), $this->copies),
+			'copies' => array_map(fn (DuplicateCopy $copy, int $index): array => $copy->listed(KeeperRules::isExport($copy, $this->copies), in_array($index, $this->locked, true)), $this->copies, array_keys($this->copies)),
 		];
 	}
 }

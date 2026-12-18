@@ -80,8 +80,9 @@ trait TrashServiceFixtures {
 		$storage->method('getCache')->willReturn($cache);
 		$storage->method('getScanner')->willReturn($this->createStub(IScanner::class));
 		$storage->method('instanceOfStorage')->willReturnCallback(static fn (string $class): bool => $trashBin && $class === 'OCA\Files_Trashbin\Storage');
-		$parent = $folder ?? $this->createStub(Folder::class);
-		if ($folder === null) {
+		$parent = $folder;
+		if ($parent === null) {
+			$parent = $this->createStub(Folder::class);
 			$parent->method('getFreeSpace')->willReturn(FileInfo::SPACE_UNLIMITED);
 		}
 		$file = $this->createStub(File::class);

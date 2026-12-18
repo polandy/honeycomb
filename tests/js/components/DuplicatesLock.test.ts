@@ -13,6 +13,7 @@ import { copy, file, group, lockedCopy, pageOf } from '../duplicates-fixtures.ts
 import { pair, side } from '../folder-pairs-fixtures.ts'
 
 const PHASES = [{ phase: 'content' as const, done: 1, total: 1 }, { phase: 'rendered' as const, done: 0, total: 0 }, { phase: 'raw' as const, done: 0, total: 0 }]
+const PREVIEW = { groups: 1, follow: 1, decide: 0, check: 0, reasons: {}, merge: { ratings: 0, tagSets: 0, flags: 0, labels: 0, keepRaw: 0 } }
 const SLIDESHOW = side(503, 'Photos/Diashow Rom 2015', 'slideshow')
 const LOCKED_PAIR = pair('1', { state: 'selection', b: SLIDESHOW })
 
@@ -21,7 +22,7 @@ async function openPair(first: FolderPair, openSelectionFolder: ((folder: { fold
 	duplicates.open()
 	const folderPairs = useFolderPairs({ pairs: vi.fn(async () => ({ pairs: [first], total: 1 })) })
 	await folderPairs.open()
-	const pairRule = { save: vi.fn(async () => {}), preview: vi.fn(async () => null) }
+	const pairRule = { save: vi.fn(async () => {}), preview: vi.fn(async () => PREVIEW) }
 	const wrapper = mount(DuplicatesView, { props: { duplicates, roots: ['/Photos'], folderPairs, pairRule, openSelectionFolder, imageUrl: () => '', previewUrl: () => '' } })
 	await flushPromises()
 	await wrapper.find('[data-folder-pair]').trigger('click')
@@ -42,6 +43,7 @@ describe('a pair handled in Selection folders', () => {
 		await note.find('[data-open-selection-folder]').trigger('click')
 
 		expect(open).toHaveBeenCalledWith({ folderId: 503, path: 'Photos/Diashow Rom 2015' })
+		expect(wrapper.emitted('back')).toHaveLength(1)
 	})
 
 	// spec: DUPLICATES-006.15
@@ -65,7 +67,7 @@ describe('a pair handled in Selection folders', () => {
 describe('a locked copy in the group detail', () => {
 	// spec: DUPLICATES-006.13
 	it('reads Locked: selection folder, offers no removal of it and frees only the backup copy', () => {
-		const withLock = group('g', { keeper: 0, copies: [copy(1, file('a.jpg')), lockedCopy(2, 'Photos/Diashow Rom 2015', file('b.jpg')), copy(3, file('c.jpg'))] })
+		const withLock = group('g', { keeper: 0, copies: [copy(1, file('a.jpg')), lockedCopy(2, 'Photos/Diashow Rom 2015', { ...file('b.jpg'), size: 5_000_000 }), copy(3, { ...file('c.jpg'), size: 2_000_000 })] })
 		const wrapper = mount(DuplicateGroupDetail, { props: { group: withLock, kept: [0], previewUrl: () => '', dismiss: vi.fn(async () => {}), removable: true } })
 		const rows = wrapper.findAll('[data-duplicate-copy]')
 
@@ -73,6 +75,6 @@ describe('a locked copy in the group detail', () => {
 		expect(rows[1]!.find('.duplicate-copy__verdict').text()).toBe('Locked: selection folder')
 		expect(rows[1]!.findAll('button').map((button) => button.text())).toEqual(['Keep this one instead', 'Keep this one too'])
 		expect(wrapper.find('[data-duplicate-remove]').text()).toBe('Move 1 copy to trash…')
-		expect(wrapper.find('.duplicate-detail__line').text()).toContain('10 B')
+		expect(wrapper.find('.duplicate-detail__line').text()).toBe('3 copies · saves 1.9 MB')
 	})
 })

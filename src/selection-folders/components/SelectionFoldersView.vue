@@ -8,7 +8,7 @@ import type { RunState } from '../../shared/feedback.ts'
 import type { SelectionFolders } from '../register.ts'
 import type { FolderChanges } from '../selection-folders-api.ts'
 
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcEmptyContent from '@nextcloud/vue/components/NcEmptyContent'
 import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
@@ -54,6 +54,12 @@ const api = props.module.api
 /** The user chose the scope screen over the last scan's preview. */
 const choosing = ref(false)
 const openFolderId = ref<number | null>(null)
+watch(() => props.module.focusId.value, (id) => {
+	if (id !== null) {
+		openFolderId.value = id
+		props.module.clearFocus()
+	}
+}, { immediate: true })
 const notSaved = ref(false)
 const confirming = ref(false)
 const confirmingTrash = ref(false)

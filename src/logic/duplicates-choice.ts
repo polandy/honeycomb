@@ -2,20 +2,31 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { DuplicateCopy, DuplicateGroup } from './duplicates.ts'
 
-/** What the group detail says about a copy: kept, to be removed, or not yet chosen. */
-export type Verdict = 'keep' | 'remove' | 'undecided'
+/** What the group detail says about a copy: kept, to be removed, not yet chosen, or locked in a selection folder. */
+export const VERDICT = { KEEP: 'keep', REMOVE: 'remove', UNDECIDED: 'undecided', LOCKED: 'locked' } as const
+
+/** One of the verdicts. */
+export type Verdict = typeof VERDICT[keyof typeof VERDICT]
 
 /** The copies of a group to keep: the user's override, else the suggested keeper, else none. */
 export function keptCopies(group: DuplicateGroup, override: readonly number[] | undefined): readonly number[] {
 	return override ?? (group.keeper === null ? [] : [group.keeper])
 }
 
-/** The verdict on copy `index` when `kept` stays; nothing is removed while nothing is kept. */
-export function verdictOf(kept: readonly number[], index: number): Verdict {
+/** The verdict on copy `index` when `kept` stays; nothing is removed while nothing is kept, a locked copy never (DUPLICATES-006). */
+export function verdictOf(kept: readonly number[], index: number, locked = false): Verdict {
 	if (kept.includes(index)) {
-		return 'keep'
+		return VERDICT.KEEP
 	}
-	return kept.length === 0 ? 'undecided' : 'remove'
+	if (locked) {
+		return VERDICT.LOCKED
+	}
+	return kept.length === 0 ? VERDICT.UNDECIDED : VERDICT.REMOVE
+}
+
+/** Whether copy `index` goes when `kept` stays: not kept and not locked. */
+export function goes(group: DuplicateGroup, kept: readonly number[], index: number): boolean {
+	return !kept.includes(index) && !group.copies[index]!.locked
 }
 
 /** Keeping exactly one copy, the swap of *Keep this one instead*. */
@@ -46,5 +57,5 @@ export function removedBytes(group: DuplicateGroup, kept: readonly number[]): nu
 	if (kept.length === 0) {
 		return null
 	}
-	return group.copies.reduce((sum, copy, index) => sum + (kept.includes(index) ? 0 : copyBytes(copy)), 0)
+	return group.copies.reduce((sum, copy, index) => sum + (goes(group, kept, index) ? copyBytes(copy) : 0), 0)
 }
