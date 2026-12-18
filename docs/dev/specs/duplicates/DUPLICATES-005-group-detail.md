@@ -18,12 +18,14 @@ removes nothing: moving copies to the trash bin, the merge and the batch are X5 
 - **Open.** Choosing a row shows the group's detail. On a wide screen the list stays on the left
   and the detail is on the right; on a phone the detail takes the page and *‹ Duplicates* leads
   back to the list.
-- **Copies.** One column per copy (a row that scrolls sideways when it is wide): a preview of its
-  lead file, the lead's name, the verdict (*Keep*, *Remove* or *Not chosen yet*, with icon and word,
-  never colour alone), the chip *Suggested* on the suggested keeper of a clear group, and the facts
-  Folder, Pixels, Size (all files of the copy, sidecars included), Files, Rating, Flag and Tags. The
-  group's one line (the reason, *Needs a decision* or *Check this one*) and what keeping the marked
-  copies saves stand above them.
+- **Copies.** One row per copy, stacked on every viewport and never scrolling sideways: a preview of
+  its lead file, the path (folder and lead name, shortened in the middle by `PathText`, the whole
+  path for a screen reader), the verdict (*Keep*, *Remove* or *Not chosen yet*, with icon and word,
+  never colour alone), the chip *Suggested* and the line *Suggested: <reason>* on the suggested
+  keeper of a clear group, and the facts Pixels, Size (all files of the copy, sidecars included),
+  Files, Rating, Flag and Tags. The row's name for a screen reader is "Copy 2 of 3: path, verdict".
+  The group's one line (the reason, *Needs a decision* or *Check this one*) and what keeping the
+  marked copies saves stand above them. The folder kind is not shown: a copy carries none.
 - **Override.** A kept copy has *Remove this copy*, except the last kept one: the last copy is never
   removed. A removed copy has *Keep this one instead* (keeps only it) and *Keep this one too*. In a
   group without a suggested keeper nothing is removed or kept at first and each copy has *Keep this
@@ -33,8 +35,7 @@ removes nothing: moving copies to the trash bin, the merge and the batch are X5 
   The mark is the group's fingerprint (ADR 0097), so the group returns when one of its files changes.
   The button is busy ("Marking…") until the server answered and cannot be pressed twice.
   A failure says "Could not mark the group as not duplicates. Try again." and keeps the group.
-- **Phone.** One copy at a time with a pager (*Previous copy*, "Copy 2 of 3", *Next copy*); the
-  other copies are hidden by the layout. Targets are 44 px.
+- **Phone.** The same rows, one below the other; targets are 44 px.
 - Nothing is removed, moved or written to a file without the confirmation of DUPLICATES-006.
 
 ## Acceptance criteria
@@ -84,11 +85,12 @@ removes nothing: moving copies to the trash bin, the merge and the batch are X5 
   `400 bad-value` and stores nothing; one user's dismissal never hides a group of another; the rows
   go when the user is deleted
 
-### DUPLICATES-005.8 – The phone pager
+### DUPLICATES-005.8 – Stacked copy rows
 
-- **Given** an open group of three copies on a phone
-- **Then** the pager reads "Copy 1 of 3", *Next copy* and *Previous copy* move it inside the group
-  and the shown copy is marked current
+- **Given** an open group of three copies on any viewport
+- **Then** the copies are rows one below the other without a pager, each named "Copy n of 3: path,
+  verdict"; the last kept copy has no *Remove this copy*; a changed verdict changes the row's name;
+  with 4 copies and 120-character paths nothing scrolls sideways at phone, tablet and desktop width
 
 ### DUPLICATES-005.9 – The open row stays readable
 

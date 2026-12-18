@@ -177,3 +177,4 @@
 1 12.0 tests/e2e/folders-no-immich.spec.ts
 1 18.1 tests/e2e/duplicates-folder-pairs.spec.ts
 2 30.0 tests/e2e/duplicates-pair-rule.spec.ts
+7 18.1 tests/e2e/duplicates-copy-rows.spec.ts

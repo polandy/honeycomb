@@ -41,6 +41,16 @@ function ruleText(rule: KeeperRule | null): string {
 	}
 }
 
+/** Why a copy is the suggested keeper, or an empty text for any other copy. */
+export function copyWhyText(group: DuplicateGroup, suggested: boolean): string {
+	return suggested ? t('honeycomb', 'Suggested: {reason}', { reason: ruleText(group.rule) }) : ''
+}
+
+/** The screen-reader name of a copy row: "Copy 2 of 3: Photos/b.jpg, Remove". */
+export function copyRowName(position: number, total: number, path: string, verdict: string): string {
+	return t('honeycomb', '{position}: {path}, {verdict}', { position: copyPositionText(position, total), path, verdict })
+}
+
 /** The one line of a group: the keeper with its reason, or why there is none. */
 export function groupLine(group: DuplicateGroup): string {
 	if (group.status === 'decide') {
@@ -88,7 +98,7 @@ export function pixelsText(width: number | null, height: number | null): string 
 }
 
 /** "Copy 2 of 3". */
-export function copyPositionText(position: number, total: number): string {
+function copyPositionText(position: number, total: number): string {
 	return t('honeycomb', 'Copy {position} of {total}', { position: formatNumber(position), total: formatNumber(total) })
 }
 

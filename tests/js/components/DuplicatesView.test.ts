@@ -369,19 +369,30 @@ describe('DuplicatesView', () => {
 		})
 
 		// spec: DUPLICATES-005.8
-		it('shows one copy at a time on a phone with a pager, and moves it', async () => {
+		it('stacks every copy as a row with a screen-reader name and no pager', async () => {
 			const { wrapper } = await open([THREE])
-			const pos = () => wrapper.find('[data-duplicate-pos]').text()
 
-			expect(pos()).toBe('Copy 1 of 3')
-			await wrapper.find('[data-duplicate-next]').trigger('click')
-			expect(pos()).toBe('Copy 2 of 3')
-			expect(copies(wrapper).map((each) => each.attributes('data-current'))).toEqual(['false', 'true', 'false'])
-			await wrapper.find('[data-duplicate-next]').trigger('click')
-			await wrapper.find('[data-duplicate-next]').trigger('click')
-			expect(pos()).toBe('Copy 3 of 3')
-			await wrapper.find('[data-duplicate-prev]').trigger('click')
-			expect(pos()).toBe('Copy 2 of 3')
+			expect(wrapper.find('[data-duplicate-next]').exists()).toBe(false)
+			expect(wrapper.find('[data-duplicate-pos]').exists()).toBe(false)
+			expect(copies(wrapper).map((each) => each.attributes('aria-label'))).toEqual([
+				'Copy 1 of 3: Photos/a.jpg, Keep',
+				'Copy 2 of 3: Photos/b.jpg, Remove',
+				'Copy 3 of 3: Photos/c.jpg, Remove',
+			])
+			expect(copies(wrapper)[0]!.find('[data-copy-why]').text()).toContain('is the oldest')
+			expect(copies(wrapper)[1]!.find('[data-copy-why]').exists()).toBe(false)
+		})
+
+		// spec: DUPLICATES-005.8
+		it('gives the last kept copy no Remove and a changed verdict its new name', async () => {
+			const { wrapper } = await open([PAIR])
+
+			expect(copies(wrapper)[1]!.text()).not.toContain('Remove this copy')
+			await press(copies(wrapper)[1]! as never, 'Keep this one instead')
+
+			expect(copies(wrapper)[1]!.attributes('aria-label')).toMatch(/, Keep$/)
+			expect(copies(wrapper)[0]!.attributes('aria-label')).toMatch(/, Remove$/)
+			expect(copies(wrapper)[1]!.text()).not.toContain('Remove this copy')
 		})
 	})
 })
