@@ -54,7 +54,8 @@ continues on another, and *Recent* can list the last folder sets with their prog
   rule; until its sidecars and the first read of the folder rows are in, that count is not final:
   it is shown no lower than the tally (else the stored count), and no position is saved, so a
   stored count never misses the done folders. The open set's total is its listed pictures, which
-  with another pairing than the default may differ from the rows' photos.
+  with another pairing than the default may differ from the rows' photos. A count that changes
+  shows at once in every list that names it, without the list opening again.
 - The positions and the folder rows are read again, the cull's decisions written first, when the
   picker opens and when the page shows again after another tab or device was used, so a count
   decided elsewhere reaches *Recent*.
@@ -244,7 +245,7 @@ continues on another, and *Recent* can list the last folder sets with their prog
 - **Then** each says 2 of 3 photos decided; the opened cull saves no position until the rows are
   in, then saves 2 of 3, and its toolbar and *Recent* say 2 of 3
 - **And** a folder set outside every library root, or with no row holding a photo, shows its
-  stored count
+  stored count; when a tally changes while *Recent* shows, the new count shows in place
 
 ### DECISIONS-002.25 – The counts are read again when they may have changed elsewhere
 

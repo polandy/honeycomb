@@ -21,9 +21,10 @@ const emit = defineEmits<{
 
 <template>
 	<ul class="recent-folder-sets">
+		<!-- The key holds the count: NcListItem keeps the subname it rendered first (DECISIONS-002.24). -->
 		<NcListItem
 			v-for="item in props.items"
-			:key="item.position.folderSet.paths.join('\n') + item.position.folderSet.subfolders"
+			:key="`${item.position.folderSet.paths.join('\n')}${item.position.folderSet.subfolders}:${item.decided}/${item.total}`"
 			:name="folderSetName(item.position.folderSet)"
 			:active="item.current"
 			compact
