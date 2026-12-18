@@ -23,8 +23,8 @@ export interface ResumeCull {
 	readonly pictures: () => readonly Picture<ListingEntry>[]
 	readonly view: () => readonly Picture<ListingEntry>[]
 	readonly progress: () => { decided: number, total: number }
-	/** Whether the sidecars are still being read, so the decided count is not final. */
-	readonly sidecarsLoading?: () => boolean
+	/** Whether the decided count is not final: the sidecars or the first folder rows are still being read (DECISIONS-002.24). */
+	readonly countSettling?: () => boolean
 	/** Whether the picture counts as decided (SERIES-005.14). */
 	readonly decidedOf: (picture: Picture<ListingEntry>) => boolean
 	/** The picture the loupe shows, null while it is closed. */
@@ -70,7 +70,7 @@ export function useResume(api: ResumeApi, cull: ResumeCull) {
 
 	watch(() => {
 		const shown = cull.shown()
-		return [shown === null ? null : positionFileId(shown), cull.folderSet(), cull.progress().decided, cull.progress().total, cull.sidecarsLoading?.() ?? false] as const
+		return [shown === null ? null : positionFileId(shown), cull.folderSet(), cull.progress().decided, cull.progress().total, cull.countSettling?.() ?? false] as const
 	}, ([shownId, folderSet, decided, total, reading], previous) => {
 		if (shownId !== null) {
 			fileId.value = shownId

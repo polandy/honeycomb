@@ -286,7 +286,8 @@ roots worth culling and the library's progress, and opens a folder's cull and re
 ### FOLDERS-007.26 – The Continue card
 
 - **Given** *Folders* at its start level and a stored position whose folder set has undecided photos
-  (`decided` below `total`), and one with none, and no position
+  (`decided` below `total`, counted as *Recent* counts them, DECISIONS-002.24), and one with none,
+  and no position
 - **When** the screen shows
 - **Then** a card *Continue* above the progress names the folder set of the most recent position
   and its progress ("12 of 40 photos decided") and has one filled button *Continue*; with no
@@ -393,3 +394,4 @@ the statistics headline: M12 PR 7. Filters, sorts and texts: FOLDERS-002, FOLDER
 | 2026-12-08 | Navigation *Folders*, *Browse*, *Folder*; *Browse* in the row menu; `/` (FOLDERS-007.32–.33, ADR 0092) |
 | 2026-12-17 | *RAWs to decide*, the RAW badge and *RAWs…* (FOLDERS-007.34, .35, ADR 0114) |
 | 2026-12-18 | The ⋯ menus in the groups *Cull*, *Look*, *Organise*, a separator and *Delete folder…* (FOLDERS-007.12, DELETE-007, SELFOLDERS-001.13) |
+| 2026-12-18 | *Continue* counts the folder set as *Recent* does (FOLDERS-007.26, DECISIONS-002.24) |

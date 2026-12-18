@@ -18,6 +18,7 @@ function fakeHome(roots: readonly string[]) {
 	return {
 		rows: shallowRef([row({ path: '/Photos/Trip' })]),
 		state: ref('ready' as const),
+		settled: ref(true),
 		updating: ref(null),
 		updateFailed: ref(false),
 		withoutPhotos: ref({}),
@@ -35,6 +36,7 @@ function fakeHome(roots: readonly string[]) {
 		browse: vi.fn(),
 		last: computed(() => LAST),
 		continueLast: vi.fn(),
+		refreshCounts: vi.fn(),
 		hide: vi.fn(),
 		markDone: vi.fn(async () => undefined),
 		reopen: vi.fn(async () => undefined),

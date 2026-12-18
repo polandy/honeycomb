@@ -49,7 +49,7 @@ export function resumeOn(positions: () => Promise<unknown>, save: () => Promise<
 		view: () => view.value,
 		progress: () => progress.value,
 		decidedOf: () => false,
-		sidecarsLoading: () => reading.value,
+		countSettling: () => reading.value,
 		shown: () => shown.value,
 		openLoupe: (index) => opened.push(index),
 		takeActiveSeconds: () => {

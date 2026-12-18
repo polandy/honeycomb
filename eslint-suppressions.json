@@ -197,11 +197,6 @@
       "count": 1
     }
   },
-  "src/components/DuplicateFolders.vue": {
-    "literals/no-magic-string": {
-      "count": 1
-    }
-  },
   "src/components/DuplicateGroupDetail.vue": {
     "literals/no-magic-string": {
       "count": 4
@@ -2108,11 +2103,6 @@
   "src/shared/media-query.ts": {
     "literals/no-magic-string": {
       "count": 2
-    }
-  },
-  "src/shared/page-hide.ts": {
-    "literals/no-magic-string": {
-      "count": 1
     }
   },
   "src/shared/scroll-lock.ts": {

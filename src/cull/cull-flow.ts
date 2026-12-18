@@ -117,12 +117,12 @@ export function useCull(api: CullApi, storage: BrowserStorage, settings: () => S
 	const passes = (picture: Picture<SourceEntry>) => matchesFilters(picture, decisionOf(picture), tags.tagsOf(picture), filters.value)
 	const view = useCullView({ pictures: () => pictures.value, filters: () => filters.value, sortOrder: () => sortOrder.value, grouped: () => grouped.value, compareNames, decisionOf, tagsOf: tags.tagsOf, isStepped: steps.isStepped })
 	/** The rows of *Folders*, from which the cull takes the done folders (FOLDERS-006.19). */
-	const folderRows = shallowRef<() => readonly FolderRow[]>(() => [])
+	const folderRows = shallowRef<{ rows: () => readonly FolderRow[], settled: () => boolean }>({ rows: () => [], settled: () => true })
 	const decidedByFlagOrSeries = (picture: Picture<SourceEntry>) => countsAsDecided(decisionOf(picture), inDoneSeries(picture, storedSeries.rows.value))
 	/** The open pictures of a folder set's done folders that count as decided (FOLDERS-006.19). */
 	const doneFolders = computed(() => (folderSet.value === null
 		? new Set<PictureId>()
-		: doneFolderDecided(pictures.value, folderRows.value(), {
+		: doneFolderDecided(pictures.value, folderRows.value.rows(), {
 				key: positionFileId,
 				folder: (picture) => picture.folder,
 				open: (picture) => !decidedByFlagOrSeries(picture),
@@ -359,9 +359,9 @@ export function useCull(api: CullApi, storage: BrowserStorage, settings: () => S
 		restoreFiles(listed)
 	}
 
-	/** Takes the rows of *Folders* to read the done folders from (FOLDERS-006.19). */
-	function takeFolderRows(rows: () => readonly FolderRow[]) {
-		folderRows.value = rows
+	/** Takes the rows of *Folders* to read the done folders from, and whether their first read is in (FOLDERS-006.19). */
+	function takeFolderRows(rows: () => readonly FolderRow[], settled: () => boolean = () => true) {
+		folderRows.value = { rows, settled }
 	}
 
 	return {
@@ -404,6 +404,9 @@ export function useCull(api: CullApi, storage: BrowserStorage, settings: () => S
 		decisionOf,
 		isUnread,
 		sidecarsLoading: computed(() => unread.value.size > 0),
+		/** Whether the decided count is not final: sidecars or the first folder rows are still read (DECISIONS-002.24). */
+		countSettling: computed(() => unread.value.size > 0 || !folderRows.value.settled()),
+		folderRows: () => folderRows.value.rows(),
 		readFirst,
 		adopt,
 		decidedOf,

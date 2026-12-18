@@ -6,14 +6,16 @@ import type { FolderRow } from '../logic/folder-row.ts'
 import type { FolderSet } from '../logic/folder-set.ts'
 import type { Filters } from '../logic/picture-filter.ts'
 import type { ResumePosition } from '../logic/resume-position.ts'
+import type { OnPageHide } from '../shared/page-hide.ts'
 import type { FolderDoneApi, FolderDoneOptions } from './folder-done.ts'
 import type { FoldersOptions, LibraryApi } from './folders.ts'
 
-import { computed, watch } from 'vue'
+import { computed, onScopeDispose, watch } from 'vue'
 import { isRateable } from '../logic/folder-row.ts'
 import { folderSetKey } from '../logic/folder-set.ts'
 import { continuePosition } from '../logic/recent.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
+import { logger } from '../shared/logger.ts'
 import { useFolderDone } from './folder-done.ts'
 import { useFolders } from './folders.ts'
 
@@ -28,7 +30,7 @@ export interface FoldersHomeOptions extends FoldersOptions {
 	/** Whether a folder set is being listed to open. */
 	listing(): boolean
 	positionOf(set: FolderSet): ResumePosition | null
-	/** The stored positions, the most recent first. */
+	/** The stored positions, the most recent first, with the counts *Recent* shows (DECISIONS-002.24). */
 	positions(): readonly ResumePosition[]
 	/** Opens a folder set at its stored position, as *Recent* does. */
 	openPosition(position: ResumePosition): void
@@ -54,7 +56,11 @@ export interface FoldersHomeOptions extends FoldersOptions {
 	/** Opens the loupe of the open cull at its first undecided photo (FOLDERS-007.26). */
 	openFirstUndecided(): void
 	/** Hands the list's rows to the open cull, which takes the done folders from them (FOLDERS-006.19). */
-	shareRows(rows: () => readonly FolderRow[]): void
+	shareRows(rows: () => readonly FolderRow[], settled: () => boolean): void
+	/** Reads the stored positions again. */
+	refreshPositions(): void
+	/** Runs `run` each time the page shows again, which reads the counts again (DECISIONS-002.25). */
+	onPageShow?: OnPageHide
 }
 
 /** What the list does once the cull it opened shows: nothing, the new photos' filter, the move dialog, the loupe or the Browse view. */
@@ -63,7 +69,7 @@ type Then = 'none' | 'new' | 'move' | 'undecided' | 'browse'
 /** The list as the start screen: culls opened from it offer *Back to folders* (FOLDERS-007.13 to .16). */
 export function useFoldersHome(api: LibraryApi & FolderDoneApi, options: FoldersHomeOptions) {
 	const folders = useFolders(api, options)
-	options.shareRows(() => folders.rows.value)
+	options.shareRows(() => folders.rows.value, () => folders.settled.value)
 	const done = useFolderDone(api, { setDone: folders.setDone, toast: options.toast, toastError: options.toastError })
 	/** The key of the folder set the list opened, null for one opened elsewhere. */
 	let culled: string | null = null
@@ -72,6 +78,16 @@ export function useFoldersHome(api: LibraryApi & FolderDoneApi, options: Folders
 
 	/** The folder set culled last that has undecided photos. */
 	const last = computed(() => continuePosition(options.positions()))
+
+	/** Reads the positions and, once the cull's decisions are written, the rows again, so a count decided elsewhere shows (DECISIONS-002.25). */
+	function refreshCounts() {
+		options.refreshPositions()
+		fireAndLog(options.flush().catch((error: unknown) => logger.error('Could not write the decisions before the counts were read again', { error })).then(folders.refreshQuietly), 'Could not read the counts again')
+	}
+	const stopShow = options.onPageShow?.(refreshCounts)
+	if (stopShow !== undefined) {
+		onScopeDispose(stopShow, true)
+	}
 
 	/** Culls one folder from the list, at its stored position when it has one. */
 	function cull(set: FolderSet) {
@@ -179,6 +195,7 @@ export function useFoldersHome(api: LibraryApi & FolderDoneApi, options: Folders
 		browse,
 		last,
 		continueLast,
+		refreshCounts,
 		hide,
 		/** Marks a folder of the list done; the toast names its undecided photos (FOLDERS-008.2). */
 		markDone: (row: FolderRow) => done.markDone(row, row.photos, row.undecided),

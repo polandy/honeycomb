@@ -117,6 +117,20 @@ describe('useFolders', () => {
 		expect(folders.rows.value[0]!.undecided).toBe(78)
 	})
 
+	// spec: DECISIONS-002.24
+	it('is settled once the settings are read and the first read of the rows ended, failed or found no root', async () => {
+		const unread = mountFolders(fakeLibrary({}).api, null)
+		expect(unread.folders.settled.value).toBe(false)
+		const reading = mountFolders(fakeLibrary({ '/Photos': { 0: page([A]) } }).api)
+		expect(reading.folders.settled.value).toBe(false)
+		await flushPromises()
+		expect(reading.folders.settled.value).toBe(true)
+		const failing = mountFolders(fakeLibrary({}).api)
+		await flushPromises()
+		expect([failing.folders.state.value, failing.folders.settled.value]).toEqual(['failed', true])
+		expect(mountFolders(fakeLibrary({}).api, []).folders.settled.value).toBe(true)
+	})
+
 	// spec: FOLDERS-007.5
 	it('reads the list again when the roots change', async () => {
 		const { api, calls } = fakeLibrary({ '/Photos': { 0: page([A]) }, '/Phone': { 0: page([C]) } })

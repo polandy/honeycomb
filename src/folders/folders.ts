@@ -51,6 +51,8 @@ export function useFolders(api: LibraryApi, options: FoldersOptions) {
 	const updateFailed = ref(false)
 	const withoutPhotos = ref<Readonly<Record<string, number>>>({})
 	const shown = ref(true)
+	/** Whether the settings and a first read of the rows are in, so the done folders count (DECISIONS-002.24). */
+	const settled = ref(false)
 	const fromList = ref(false)
 	let reads = 0
 
@@ -73,6 +75,7 @@ export function useFolders(api: LibraryApi, options: FoldersOptions) {
 		updating.value = null
 		updateFailed.value = false
 		if (roots.length === 0) {
+			settled.value = options.roots() !== null
 			rows.value = []
 			withoutPhotos.value = {}
 			state.value = 'idle'
@@ -88,12 +91,14 @@ export function useFolders(api: LibraryApi, options: FoldersOptions) {
 			if (generation === reads) {
 				logger.error('Could not read the library folders', { error })
 				state.value = 'failed'
+				settled.value = true
 			}
 			return
 		}
 		if (generation !== reads) {
 			return
 		}
+		settled.value = true
 		const byRoot = new Map(roots.map((root, index) => [root, read[index]!.rows]))
 		const empty = new Map(roots.map((root, index) => [root, read[index]!.withoutPhotos]))
 		const show = () => {
@@ -190,5 +195,5 @@ export function useFolders(api: LibraryApi, options: FoldersOptions) {
 
 	watch(() => JSON.stringify(options.roots()), () => fireAndLog(refresh(), 'Could not refresh the folders'), { immediate: true })
 
-	return { rows, state, updating, updateFailed, withoutPhotos, shown, fromList, refresh, refreshQuietly, show, leave, check, setDone }
+	return { rows, state, settled, updating, updateFailed, withoutPhotos, shown, fromList, refresh, refreshQuietly, show, leave, check, setDone }
 }

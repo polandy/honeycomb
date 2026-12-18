@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import type { FolderRow } from '../logic/folder-row.ts'
 import type { FolderSet } from '../logic/folder-set.ts'
 import type { ListingEntry } from '../logic/listing.ts'
 import type { PairingSettings } from '../logic/pairing.ts'
@@ -12,6 +13,7 @@ import type { FolderListing } from './folder-count.ts'
 import type { ResumeApi } from './resume.ts'
 
 import { computed, ref, shallowRef } from 'vue'
+import { folderSetTally } from '../logic/folder-set-tally.ts'
 import { folderListings, folderSetKey } from '../logic/folder-set.ts'
 import { recentFolderSets, withPosition } from '../logic/recent.ts'
 import { parsePositions, positionOf } from '../logic/resume-position.ts'
@@ -25,8 +27,10 @@ export interface RecentCull {
 	readonly folderSet: () => FolderSet | null
 	readonly progress: () => { decided: number, total: number }
 	readonly pairing: () => PairingSettings
-	/** Whether the sidecars are still being read, so the decided count is not final. */
-	readonly sidecarsLoading?: () => boolean
+	/** Whether the decided count is not final: the sidecars or the first folder rows are still being read (DECISIONS-002.24). */
+	readonly countSettling?: () => boolean
+	/** The rows of *Folders*, whose tally every folder set they cover shows (DECISIONS-002.24). */
+	readonly rows?: () => readonly FolderRow[]
 }
 
 /** How a folder set under *Recent* opens; apart from `RecentCull`, since it needs the resume flow. */
@@ -132,8 +136,12 @@ export function useRecent(api: ResumeApi, source: FolderListing, cull: RecentCul
 		end()
 	}
 
+	const items = computed(() => recentFolderSets(positions.value, cull.folderSet(), cull.progress(), cull.countSettling?.() ?? false, (set) => folderSetTally(set, cull.rows?.() ?? [])))
+
 	return {
-		items: computed(() => recentFolderSets(positions.value, cull.folderSet(), cull.progress(), cull.sidecarsLoading?.() ?? false)),
+		items,
+		/** The positions with the counts *Recent* shows, which *Continue* offers (FOLDERS-007.26). */
+		counted: computed(() => items.value.map(({ position, decided, total }) => ({ ...position, decided, total }))),
 		refresh,
 		open,
 		openSet,

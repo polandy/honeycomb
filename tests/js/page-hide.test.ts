@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { onBrowserPageHide } from '../../src/shared/page-hide.ts'
+import { onBrowserPageHide, onBrowserPageShow } from '../../src/shared/page-hide.ts'
 
 afterEach(() => vi.restoreAllMocks())
 
@@ -44,5 +44,24 @@ describe('onBrowserPageHide', () => {
 		document.dispatchEvent(new Event('visibilitychange'))
 		expect(run).toHaveBeenCalledTimes(3)
 		stop()
+	})
+})
+
+describe('onBrowserPageShow', () => {
+	// spec: DECISIONS-002.25
+	it('runs when the page turns visible, not when it turns hidden nor once stopped', () => {
+		const run = vi.fn()
+		const state = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden')
+		const stop = onBrowserPageShow(run)
+
+		document.dispatchEvent(new Event('visibilitychange'))
+		expect(run).not.toHaveBeenCalled()
+		state.mockReturnValue('visible')
+		document.dispatchEvent(new Event('visibilitychange'))
+		expect(run).toHaveBeenCalledTimes(1)
+
+		stop()
+		document.dispatchEvent(new Event('visibilitychange'))
+		expect(run).toHaveBeenCalledTimes(1)
 	})
 })
