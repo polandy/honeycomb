@@ -82,9 +82,12 @@ runs its checks on all three sizes.
   `flags/take-over`). It lets the POSTs through that only read (`READ_POSTS`): `immich/<connection>/assets`
   and `immich/<connection>/counts`, so the Immich screen fills under the guard, and
   `download/check` and `download`, so a walk can download the selection.
-  At the end of a test the harness closes the page and waits for every open request and running
-  route handler before it removes the routes, so a request still in flight is not mistaken for one
-  that bypassed the route; a request that finished without passing the route still fails the test.
+  At the end of a test the harness first lets every open write of the page settle, then closes the
+  page and waits for every running route handler before it removes the routes, so a request still
+  in flight is not mistaken for one that bypassed the route; a request that finished without
+  passing the route still fails the test. Playwright reports nothing more for the open requests of
+  a closed page, so the close settles them; a write a closed page left open fails the test as
+  unsettled instead of being lost. The smoke suite tears down the same way.
   A hand run follows the same rule.
 - To try the harness on a production-like instance, start the e2e Nextcloud with pretty URLs
   (`HONEYCOMB_E2E_PRETTY_URLS=1 scripts/e2e-server.sh <port> admin <password>`) and point the

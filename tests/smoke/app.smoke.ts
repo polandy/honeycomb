@@ -23,9 +23,11 @@ const COUNT_LINE = /^\d[\d,.'\u2019\s\u00a0\u202f]* photos? in \d[\d,.'\u2019\s\
 const test = base.extend<{ writes: string[] }>({
 	writes: [async ({ context, baseURL }, use) => {
 		const attempted: string[] = []
-		const unroute = await routeContext(context, { baseUrl: baseURL!, target: backendTarget(smokeTarget()), isWrite: isBlockedWrite, attempted })
+		const unsettled: string[] = []
+		const unroute = await routeContext(context, { baseUrl: baseURL!, target: backendTarget(smokeTarget()), isWrite: isBlockedWrite, attempted, unsettled })
 		await use(attempted)
 		await unroute()
+		expect(unsettled, 'every write the test started must settle').toEqual([])
 		expect(attempted, 'the smoke suite must not write').toEqual([])
 	}, { auto: true }],
 })
