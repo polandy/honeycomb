@@ -5,12 +5,13 @@
 <script setup lang="ts">
 import type { DuplicateFile, DuplicateGroup } from '../logic/duplicates.ts'
 
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import AppIcon from './AppIcon.vue'
 import BusyButton from './BusyButton.vue'
+import PathText from './PathText.vue'
 import { removeLabel, removingOffText } from '../duplicates/cleanup-text.ts'
-import { copiesText, copyPositionText, detailSavesText, groupLine, pixelsText, tierText, verdictText } from '../duplicates/duplicates-text.ts'
+import { copiesText, copyRowName, copyWhyText, detailSavesText, groupLine, pixelsText, tierText, verdictText } from '../duplicates/duplicates-text.ts'
 import { copyBytes, removedBytes, verdictOf } from '../logic/duplicates-choice.ts'
 import { leadFile } from '../logic/duplicates.ts'
 import { formatFileSize, t } from '../shared/l10n.ts'
@@ -39,8 +40,6 @@ const emit = defineEmits<{
 	remove: []
 }>()
 
-/** The copy the phone's pager shows. */
-const current = ref(0)
 const total = computed(() => props.group.copies.length)
 const saved = computed(() => removedBytes(props.group, props.kept))
 const removedCount = computed(() => (props.kept.length === 0 ? 0 : total.value - props.kept.length))
@@ -53,16 +52,15 @@ const copies = computed(() => props.group.copies.map((copy, index) => ({
 	onlyKept: props.kept.length === 1 && props.kept[0] === index,
 })))
 
-/** Moves the pager by `step` copies, inside the group. */
-function move(step: number): void {
-	current.value = Math.min(total.value - 1, Math.max(0, current.value + step))
+/** The path of a copy's lead file. */
+function pathOf(folder: string, name: string): string {
+	return folder === '' ? name : `${folder}/${name}`
 }
 
-/** The folder, pixels, size, files, rating, flag and tags of a copy, as label and value pairs. */
+/** The pixels, size, files, rating, flag and tags of a copy, as label and value pairs. */
 function facts(index: number): { label: string, value: string }[] {
 	const copy = props.group.copies[index]!
 	return [
-		{ label: t('honeycomb', 'Folder'), value: copy.folder },
 		{ label: t('honeycomb', 'Pixels'), value: pixelsText(copy.width, copy.height) },
 		{ label: t('honeycomb', 'Size'), value: formatFileSize(copyBytes(copy)) },
 		{ label: t('honeycomb', 'Files'), value: copy.files.map((file) => file.name).join(' + ') },
@@ -94,29 +92,6 @@ function facts(index: number): { label: string, value: string }[] {
 		<p class="duplicate-detail__line">
 			{{ t('honeycomb', 'Nothing is removed without your confirmation.') }}
 		</p>
-		<div class="duplicate-detail__pager">
-			<NcButton
-				variant="tertiary"
-				data-duplicate-prev
-				:disabled="current === 0"
-				:aria-label="t('honeycomb', 'Previous copy')"
-				@click="move(-1)">
-				<template #icon>
-					<AppIcon name="back" />
-				</template>
-			</NcButton>
-			<span data-duplicate-pos aria-live="polite">{{ copyPositionText(current + 1, total) }}</span>
-			<NcButton
-				variant="tertiary"
-				data-duplicate-next
-				:disabled="current === total - 1"
-				:aria-label="t('honeycomb', 'Next copy')"
-				@click="move(1)">
-				<template #icon>
-					<AppIcon class="duplicate-detail__next" name="back" />
-				</template>
-			</NcButton>
-		</div>
 		<div class="duplicate-detail__copies">
 			<article
 				v-for="each in copies"
@@ -125,7 +100,7 @@ function facts(index: number): { label: string, value: string }[] {
 				:class="`duplicate-copy--${each.verdict}`"
 				:data-duplicate-copy="each.index"
 				:data-verdict="each.verdict"
-				:data-current="each.index === current">
+				:aria-label="copyRowName(each.index + 1, total, each.path, verdictText(each.verdict))">
 				<img
 					v-if="each.lead !== null"
 					class="duplicate-copy__pic"
@@ -211,31 +186,25 @@ function facts(index: number): { label: string, value: string }[] {
 	font-weight: bold;
 }
 
-.duplicate-detail__pager {
-	display: none;
-	align-items: center;
-	justify-content: center;
-	gap: calc(2 * var(--default-grid-baseline));
-}
-
-.duplicate-detail__next {
-	transform: scaleX(-1);
-}
-
 .duplicate-detail__copies {
 	display: flex;
+	flex-direction: column;
 	gap: calc(2 * var(--default-grid-baseline));
-	overflow-x: auto;
 }
 
 .duplicate-copy {
-	flex: 1 0 240px;
-	display: flex;
-	flex-direction: column;
-	gap: var(--default-grid-baseline);
+	display: grid;
+	grid-template-columns: 96px minmax(0, 1fr);
+	min-width: 0;
+	gap: var(--default-grid-baseline) calc(2 * var(--default-grid-baseline));
 	padding: calc(2 * var(--default-grid-baseline));
 	border: 2px solid var(--color-border);
 	border-radius: var(--border-radius-large);
+}
+
+.duplicate-copy > :not(.duplicate-copy__pic) {
+	grid-column: 2;
+	min-width: 0;
 }
 
 .duplicate-copy--keep {
@@ -247,6 +216,7 @@ function facts(index: number): { label: string, value: string }[] {
 }
 
 .duplicate-copy__pic {
+	grid-row: 1 / span 5;
 	width: 100%;
 	aspect-ratio: 4 / 3;
 	object-fit: contain;
@@ -290,20 +260,14 @@ function facts(index: number): { label: string, value: string }[] {
 	overflow-wrap: anywhere;
 }
 
+.duplicate-copy__why {
+	margin: 0;
+}
+
 .duplicate-copy__actions,
 .duplicate-detail__actions {
 	display: flex;
 	flex-wrap: wrap;
 	gap: var(--default-grid-baseline);
-}
-
-@media (max-width: 767px) {
-	.duplicate-detail__pager {
-		display: flex;
-	}
-
-	.duplicate-copy[data-current="false"] {
-		display: none;
-	}
 }
 </style>
