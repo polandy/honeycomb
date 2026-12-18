@@ -17,7 +17,7 @@ import FolderTree from '../../components/FolderTree.vue'
 import FolderPlace from './FolderPlace.vue'
 import { logger } from '../../shared/logger.ts'
 import { compareFolderPaths, matchesFolderQuery } from '../folder-place.ts'
-import { addFailedText, addFolderText, candidatesFailedText, clearFilterText, doubtfulText, filterFoldersText, foundText, noCandidatesText, noFolderMatchesText, photosText, scanButtonText, tickOneText, tryAgainText } from '../selection-folders-text.ts'
+import { addFailedText, addFolderText, candidatesFailedText, clearFilterText, doubtfulText, filterFoldersText, foundText, noCandidatesText, noFolderMatchesText, photosText, scanButtonText, selectAllText, selectNoneText, tickOneText, tryAgainText } from '../selection-folders-text.ts'
 
 const props = defineProps<{
 	api: Pick<SelectionFoldersApi, 'candidates' | 'folder'>
@@ -40,13 +40,13 @@ const query = ref('')
 const shown = computed(() => candidates.value.filter((candidate) => matchesFolderQuery(candidate.path, query.value)))
 const tickedCount = computed(() => candidates.value.filter((candidate) => ticked.value.has(candidate.folderId)).length)
 
-/** Loads the candidates; a *best of* name alone starts unticked (SELFOLDERS-001.2). */
+/** Loads the candidates; only the folders of the last scan start ticked (SELFOLDERS-001.2). */
 async function load() {
 	state.value = 'loading'
 	try {
 		const found = [...await props.api.candidates()].sort((a, b) => compareFolderPaths(a.path, b.path))
 		candidates.value = found
-		ticked.value = new Set(found.filter((candidate) => candidate.kind === 'selection' || props.scanned.includes(candidate.folderId)).map((candidate) => candidate.folderId))
+		ticked.value = new Set(found.filter((candidate) => props.scanned.includes(candidate.folderId)).map((candidate) => candidate.folderId))
 		state.value = 'ready'
 	} catch (error) {
 		logger.error('Could not load the selection-folder candidates.', { error })
@@ -59,6 +59,19 @@ function toggle(folderId: number) {
 	const next = new Set(ticked.value)
 	if (!next.delete(folderId)) {
 		next.add(folderId)
+	}
+	ticked.value = next
+}
+
+/** Ticks or unticks every row the filter shows (SELFOLDERS-001.12). */
+function tickShown(on: boolean) {
+	const next = new Set(ticked.value)
+	for (const candidate of shown.value) {
+		if (on) {
+			next.add(candidate.folderId)
+		} else {
+			next.delete(candidate.folderId)
+		}
 	}
 	ticked.value = next
 }
@@ -122,6 +135,14 @@ onMounted(load)
 						{{ clearFilterText() }}
 					</NcButton>
 				</p>
+				<div class="scope-screen__bulk">
+					<NcButton variant="tertiary" :disabled="shown.length === 0" @click="tickShown(true)">
+						{{ selectAllText() }}
+					</NcButton>
+					<NcButton variant="tertiary" :disabled="shown.length === 0" @click="tickShown(false)">
+						{{ selectNoneText() }}
+					</NcButton>
+				</div>
 				<ul class="scope-screen__list">
 					<li
 						v-for="candidate in shown"
@@ -198,6 +219,13 @@ onMounted(load)
 .scope-screen__row :deep(.checkbox-content__wrapper) {
 	flex-shrink: 1;
 	min-width: 0;
+}
+
+.scope-screen__bulk {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin-bottom: 4px;
 }
 
 .scope-screen__filter {

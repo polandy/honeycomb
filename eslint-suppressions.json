@@ -1882,7 +1882,7 @@
   },
   "src/selection-folders/components/ScopeScreen.vue": {
     "literals/no-magic-string": {
-      "count": 7
+      "count": 6
     }
   },
   "src/selection-folders/components/SelectionFoldersView.vue": {
