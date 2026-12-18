@@ -309,8 +309,7 @@ useHotkeys(() => {
 			:raws="cleanup.raws"
 			:listFolders="listFolders"
 			:originalsProtected="originalsProtected"
-			:folderDelete="cleanup.folderDelete"
-			:organise="selectionFolders.folderMenu" />
+			:folderDelete="cleanup.folderDelete" :organise="selectionFolders.folderMenu" />
 		<SimilarityView
 			v-if="similarity.shown.value"
 			:run="similarity.run"
