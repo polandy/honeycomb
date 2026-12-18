@@ -351,8 +351,8 @@ built and tested, after IMMICH-004 (ADR 0077, order of work).
 - **Given** a connection whose state is not `ok` (IMMICH-001)
 - **When** its albums are asked or an album is opened
 - **Then** the answer carries the state's code, the content shows the state's line and *Try again*
-  as for the library, its albums show in the source list as the state, the other connections work, and a
-  stored done status is neither shown nor changed
+  as for the library, its albums show in the source list as the state, the other connections
+  work, and a stored done status is neither shown nor changed
 
 ### IMMICH-005.44 – A broken connections file
 
