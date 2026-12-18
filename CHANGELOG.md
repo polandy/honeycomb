@@ -1,5 +1,29 @@
 # Changelog
 
+## [0.17.0](https://github.com/polandy/honeycomb/compare/v0.16.0...v0.17.0) (2026-12-18)
+
+
+### Features
+
+* **app:** show the installed honeycomb version in the navigation footer and in Settings › About ([#927](https://github.com/polandy/honeycomb/issues/927)) ([173ab19](https://github.com/polandy/honeycomb/commit/173ab195eb05a241733136a08bd7e821e886dd8a))
+* **cull:** decide the RAWs before a folder counts as done ([#923](https://github.com/polandy/honeycomb/issues/923)) ([85e9cc2](https://github.com/polandy/honeycomb/commit/85e9cc22c5d24f9293070e297652b19c37b45b0e))
+* **folders:** Delete folder… and Check as selection folder… in the grouped folder menu ([#935](https://github.com/polandy/honeycomb/issues/935)) ([a3a0267](https://github.com/polandy/honeycomb/commit/a3a0267ab81d9fd6f615428ff251934eb6e54e0b))
+* **library:** RAWs to decide — catch up on removing RAWs in done folders ([#919](https://github.com/polandy/honeycomb/issues/919)) ([5d8f8e0](https://github.com/polandy/honeycomb/commit/5d8f8e0fca8818bf5f932434718daba840898ca0))
+* **selection-folders:** find a copy's original without the DocumentID ([#926](https://github.com/polandy/honeycomb/issues/926)) ([835fc19](https://github.com/polandy/honeycomb/commit/835fc1918ed22ba6ad5f062e78b12ef19135d944))
+* **selection-folders:** nothing ticked by default, with Select all and Select none ([#932](https://github.com/polandy/honeycomb/issues/932)) ([9235da8](https://github.com/polandy/honeycomb/commit/9235da80885f53ec477940ccbf3c02f2a612fd78))
+* **selection-folders:** slideshow folders as a second kind of selection folder, tagged Diashow/&lt;trip&gt; ([#936](https://github.com/polandy/honeycomb/issues/936)) ([9a848b0](https://github.com/polandy/honeycomb/commit/9a848b0a946499cd659928d38826dea7393720e9))
+
+
+### Bug Fixes
+
+* **ci:** screenshots gate hint names the PR comment that §2.7 asks for ([#925](https://github.com/polandy/honeycomb/issues/925)) ([00cd6b0](https://github.com/polandy/honeycomb/commit/00cd6b0c699325e73fc484dc32b793d74522763c))
+* **decisions:** a late flag save of a page no longer overwrites the decisions flushed on leaving ([#922](https://github.com/polandy/honeycomb/issues/922)) ([383f5a8](https://github.com/polandy/honeycomb/commit/383f5a89e538946a32bcf616f1ea9a653e3da97f))
+* **e2e:** wait for the header to slide out before the phone scrolls back up ([#934](https://github.com/polandy/honeycomb/issues/934)) ([ae60c3c](https://github.com/polandy/honeycomb/commit/ae60c3c4a5e766046e00278f6d1554f0022b8338))
+* **folders:** the header slid out of view is inert ([#930](https://github.com/polandy/honeycomb/issues/930)) ([2d74090](https://github.com/polandy/honeycomb/commit/2d74090205e850262e08d5b0138012f353ba64da))
+* **nav:** the Nextcloud source shows nothing of Immich ([#924](https://github.com/polandy/honeycomb/issues/924)) ([30a4961](https://github.com/polandy/honeycomb/commit/30a4961fe62b57112f887da7f02ec3a2591b0308))
+* **ui:** low findings of the 0.15.0 acceptance ([#929](https://github.com/polandy/honeycomb/issues/929)) ([676bd65](https://github.com/polandy/honeycomb/commit/676bd65488e181dc339097fe00e42ad55c8a9ed7))
+* **ui:** phone/touch findings of the 0.16.0 acceptance ([#931](https://github.com/polandy/honeycomb/issues/931)) ([e68eb92](https://github.com/polandy/honeycomb/commit/e68eb923b074068a89888dc1c5ba9ae6bc76e966))
+
 ## [0.16.0](https://github.com/polandy/honeycomb/compare/v0.15.0...v0.16.0) (2026-12-17)
 
 
