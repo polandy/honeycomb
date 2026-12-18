@@ -26,9 +26,9 @@ and the cleanup (X5, X6) are not part of it: the page removes nothing.
   Selection folders* for a selection or slideshow folder, plus *Needs a decision (3)* when groups
   need one. A row is a button named by both full paths, the copies, the size and the state. It
   opens the pair: *By group* with only the groups that have a copy in both folders, a line "Groups
-  in A and B" and *Show all groups*; *By folder* drops that filter. The kind badge is a read-only word; changing a folder's kind from the
-  badge comes with the pair rule. The pairs load in pages of 500
-  like the groups.
+  in A and B" and *Show all groups*; *By folder* drops that filter. The kind badge is a read-only
+  word; changing a folder's kind from the badge comes with the pair rule. The pairs load in pages
+  of 500 like the groups.
 - **Paths.** A path longer than the width's budget keeps its first and last segment and loses the
   middle (`Photos/…/Camera`): 44 characters on a desktop (window wider than 1199 px), 34 on a
   tablet (768 to 1199 px), 26 on a phone (up to 767 px). A path of fewer than three segments is
