@@ -35,6 +35,8 @@ final class SchemaUpgradeTest extends TestCase {
 	private IDBConnection $db;
 	private IAppConfig $config;
 	private IJobList $jobs;
+	/** @var array<string, array{columns: array<string, string>, indexes: array<string, string>}>|null */
+	private static ?array $fresh = null;
 
 	#[\Override]
 	protected function setUp(): void {
@@ -64,9 +66,7 @@ final class SchemaUpgradeTest extends TestCase {
 
 	#[DataProvider('releases')]
 	public function testTheUpgradeFromAReleaseEndsInTheSchemaOfAFreshInstallAndKeepsItsRows(string $version): void {
-		$this->removal()->dropTables();
-		$this->migrate();
-		$fresh = SchemaSnapshot::live();
+		$fresh = $this->freshSchema();
 
 		['migrations' => $migrations, 'rows' => $rows] = $this->release($version);
 		$this->installRelease($version, $migrations);
@@ -79,6 +79,19 @@ final class SchemaUpgradeTest extends TestCase {
 		foreach ($rows as $table => $row) {
 			$this->assertSame([$this->expectedRow($table, $row, $fresh[$table]['columns'])], $this->rows($table, $fresh[$table]['columns']), $table);
 		}
+	}
+
+	/**
+	 * The schema of a fresh install, built once per class: it is the same for every release, and each full migration run costs seconds.
+	 * @return array<string, array{columns: array<string, string>, indexes: array<string, string>}>
+	 */
+	private function freshSchema(): array {
+		if (self::$fresh === null) {
+			$this->removal()->dropTables();
+			$this->migrate();
+			self::$fresh = SchemaSnapshot::live();
+		}
+		return self::$fresh;
 	}
 
 	private function removal(): AppRemovalMapper {
