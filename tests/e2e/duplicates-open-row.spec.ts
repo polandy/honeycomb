@@ -3,7 +3,7 @@
 import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
 import { putSettings, resetViewState } from './cull.ts'
-import { runHashing } from './duplicates.ts'
+import { runHashing, showGroups } from './duplicates.ts'
 import { createFolder, JPEG, upload } from './files.ts'
 import { logIn, occ, trackRequests } from './server.ts'
 
@@ -44,6 +44,7 @@ test('keeps the thumbnail and the keeper line of an opened duplicate row visible
 	await page.getByRole('button', { name: 'Scan library' }).click()
 	runHashing()
 	await page.goto(PAGE)
+	await showGroups(page)
 
 	const row = page.locator('[data-duplicate-group]')
 	await expect(row).toHaveCount(1)

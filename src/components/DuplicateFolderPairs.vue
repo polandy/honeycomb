@@ -147,6 +147,10 @@ const shown = computed(() => visiblePairs(props.pairs, { root: root.value, kind:
 	min-height: var(--default-clickable-area);
 }
 
+.folder-pairs__control select {
+	min-height: var(--default-clickable-area);
+}
+
 .folder-pairs__search {
 	min-height: var(--default-clickable-area);
 	min-width: 0;

@@ -19,6 +19,25 @@ changes. An admin can make every such file be tried again by clearing the cache
 
 Without a library root in the settings there is nothing to scan.
 
+## Where your copies are
+
+The page opens on **By folder**: one row for every two folders that hold copies of the same
+photos, the pair that frees the most space first. A row shows both folders with their whole path
+(a long path loses its middle, `Photos/…/Camera`; hold the pointer over it for the rest), what each
+folder is, how many copies and how much space they take, and "98 % of this folder are copies".
+
+Each folder is labelled with a **kind**, found from its name: **Trip** (`2020-08 Gardasee` in the
+folder `2020`), **Backup**, **Export**, **Import**, **Selection folder**, **Slideshow folder** or
+**Other**. The label is a word, not only a colour. A pair that has a selection or slideshow folder
+reads **Handled in Selection folders**: those copies are dealt with there. **Needs a decision (3)**
+counts the groups in the pair that honeycomb cannot settle alone, and "also in 1 more folder" says a
+copy lies in a third folder as well.
+
+Narrow the list with **Kind**, the folder search, **Needs a decision** and, with more than one
+library root, **Library folder**. Press a row to see only the groups of that pair under **By
+group**; **Show all groups** brings the rest back. **By group** is the list of groups described
+below. Nothing on **By folder** removes a file.
+
 ## The groups
 
 While the groups load the page reads "Loading groups…". The scan button reads **Scan again**

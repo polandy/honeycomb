@@ -3,7 +3,7 @@
 import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
 import { cullFolder, putSettings, resetViewState } from './cull.ts'
-import { runHashing } from './duplicates.ts'
+import { runHashing, showGroups } from './duplicates.ts'
 import { apiHeaders, createFolder, JPEG, upload, withCaptureTime } from './files.ts'
 import { logIn, occ, trackRequests } from './server.ts'
 
@@ -50,6 +50,7 @@ test('shows two burst frames of one second as a series in the cull and only thei
 	await page.getByRole('button', { name: 'Scan again' }).click()
 	runHashing()
 	await page.goto(PAGE)
+	await showGroups(page)
 
 	const rows = page.locator('[data-duplicate-group]')
 	await expect(rows).toHaveCount(1)
