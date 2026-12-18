@@ -15,7 +15,7 @@ interface ScanStore extends UserRowStore {
 	public function folders(string $userId): array;
 
 	/**
-	 * Makes the folders those of a new scan, keeping the tick and the trip tag of a folder scanned before; drops the others.
+	 * Makes the folders those of a new scan, keeping the tick, the trip tag and the kind of a folder scanned before; drops the others.
 	 * @param array<int, string> $folders path by folder id
 	 */
 	public function startScan(string $userId, string $scanId, array $folders, int $now): void;
@@ -26,8 +26,8 @@ interface ScanStore extends UserRowStore {
 	/** Marks the scan stopped. */
 	public function stop(string $userId, string $scanId): void;
 
-	/** Changes a folder's tick or trip tag; false when the user has no such folder. */
-	public function updateFolder(string $userId, int $folderId, ?bool $included, ?string $trip): bool;
+	/** Changes a folder's tick, trip tag or kind; false when the user has no such folder. */
+	public function updateFolder(string $userId, int $folderId, ?bool $included, ?string $trip, ?string $kind = null): bool;
 
 	/** @return list<FileRow> every file row of the user */
 	public function files(string $userId): array;

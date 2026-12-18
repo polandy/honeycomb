@@ -3,6 +3,9 @@
 import type { CopyVerdict } from './copy-class.ts'
 import type { FolderPreview } from './preview-model.ts'
 import type { LatestScan, TagLogEntry } from './selection-folders-api.ts'
+import type { FolderKind } from './trip-tag.ts'
+
+import { FOLDER_KINDS } from './trip-tag.ts'
 
 /** The tag of an edited export besides the trip tag (SELFOLDERS-004). */
 const DERIVATIVE_TAG = 'Derivative'
@@ -28,6 +31,8 @@ export interface TagLines {
 export interface TagPlan {
 	readonly targets: readonly TagTarget[]
 	readonly lines: TagLines
+	/** The kinds of the folders with a target, selection first (SELFOLDERS-004.12). */
+	readonly kinds: readonly FolderKind[]
 }
 
 type Line = keyof TagLines
@@ -50,6 +55,7 @@ function lineOf(verdict: CopyVerdict): { line: Line, copy: readonly string[] | n
 export function tagPlan(folders: readonly FolderPreview[]): TagPlan {
 	const targets: TagTarget[] = []
 	const seen = new Set<string>()
+	const kinds = new Set<FolderKind>()
 	const counted: Record<Line, Set<number>> = { originals: new Set(), edited: new Set(), dngOnly: new Set(), noOriginal: new Set() }
 	for (const preview of folders.filter((one) => one.folder.included)) {
 		const add = (fileId: number, path: string, tags: readonly string[], line: Line) => {
@@ -57,6 +63,7 @@ export function tagPlan(folders: readonly FolderPreview[]): TagPlan {
 			const key = `${preview.folder.folderId}:${fileId}`
 			if (!seen.has(key)) {
 				seen.add(key)
+				kinds.add(preview.folder.kind)
 				targets.push({ folderId: preview.folder.folderId, fileId, path, tags: [preview.tag, ...tags] })
 			}
 		}
@@ -71,7 +78,7 @@ export function tagPlan(folders: readonly FolderPreview[]): TagPlan {
 			}
 		}
 	}
-	return { targets, lines: { originals: counted.originals.size, edited: counted.edited.size, dngOnly: counted.dngOnly.size, noOriginal: counted.noOriginal.size } }
+	return { targets, lines: { originals: counted.originals.size, edited: counted.edited.size, dngOnly: counted.dngOnly.size, noOriginal: counted.noOriginal.size }, kinds: FOLDER_KINDS.filter((kind) => kinds.has(kind)) }
 }
 
 /** The path of every photo file the scan knows, by file id. */

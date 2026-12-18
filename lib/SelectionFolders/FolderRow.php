@@ -21,6 +21,8 @@ final readonly class FolderRow {
 		public int $startedAt,
 		public ?int $scannedAt,
 		public bool $stopped,
+		/** The kind the user switched the folder to; null for the kind of its name. */
+		public ?string $kind = null,
 	) {
 	}
 }

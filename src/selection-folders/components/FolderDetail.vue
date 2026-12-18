@@ -4,6 +4,7 @@
 -->
 <script setup lang="ts">
 import type { ClassChip, FolderPreview } from '../preview-model.ts'
+import type { FolderKind } from '../trip-tag.ts'
 
 import { computed, ref, watch } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
@@ -15,8 +16,9 @@ import FolderPlace from './FolderPlace.vue'
 import PairCard from './PairCard.vue'
 import { COPY_CLASSES } from '../copy-class.ts'
 import { chipVerdicts } from '../preview-model.ts'
+import { kindGroupText, kindText } from '../selection-folders-kind-text.ts'
 import { backToListText, cancelText, chipText, editTagLockedText, editTagText, noClassText, noPhotosText, saveText, showAllText, tagText, tripFolderLine, tripLabelText, tripProblemText } from '../selection-folders-text.ts'
-import { tripNameProblem } from '../trip-tag.ts'
+import { FOLDER_KINDS, tripNameProblem } from '../trip-tag.ts'
 
 const props = defineProps<{
 	preview: FolderPreview
@@ -33,6 +35,8 @@ const emit = defineEmits<{
 	pairFlags: [copyId: number, flags: { excluded?: boolean, notACopy?: boolean }]
 	/** Saves the folder's trip (SELFOLDERS-003.10). */
 	trip: [trip: string]
+	/** Switches the folder's kind (SELFOLDERS-003.13). */
+	kind: [kind: FolderKind]
 }>()
 
 const chip = ref<ClassChip>('all')
@@ -59,6 +63,13 @@ function edit() {
 	editing.value = true
 }
 
+/** Emits the other kind; the pressed one changes nothing. */
+function switchKind(kind: FolderKind) {
+	if (kind !== props.preview.folder.kind) {
+		emit('kind', kind)
+	}
+}
+
 /**
  *
  */
@@ -83,6 +94,19 @@ function save() {
 		</h3>
 		<FolderPlace class="folder-detail__place" :path="props.preview.folder.path" />
 		<ClassBar :counts="props.preview.counts" />
+		<div class="folder-detail__kind" role="group" :aria-label="kindGroupText()">
+			<span class="folder-detail__kind-label" aria-hidden="true">{{ kindGroupText() }}</span>
+			<NcButton
+				v-for="kind in FOLDER_KINDS"
+				:key="kind"
+				:pressed="props.preview.folder.kind === kind"
+				:disabled="props.tagFixed"
+				:title="props.tagFixed ? editTagLockedText() : undefined"
+				:data-kind="kind"
+				@click="switchKind(kind)">
+				{{ kindText(kind) }}
+			</NcButton>
+		</div>
 		<form v-if="editing" class="folder-detail__edit" @submit.prevent="save">
 			<NcTextField
 				v-model="draft"
@@ -158,6 +182,7 @@ function save() {
 	overflow-wrap: anywhere;
 }
 
+.folder-detail__kind,
 .folder-detail__tag,
 .folder-detail__edit,
 .folder-detail__chips {
@@ -168,6 +193,7 @@ function save() {
 	margin: 0;
 }
 
+.folder-detail__kind-label,
 .folder-detail__fixed {
 	color: var(--color-text-maxcontrast);
 }

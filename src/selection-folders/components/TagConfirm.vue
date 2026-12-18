@@ -6,7 +6,8 @@
 import type { TagPlan } from '../tag-plan.ts'
 
 import ConfirmDialog from '../../components/ConfirmDialog.vue'
-import { noFileMovesText, tagConfirmButton, tagConfirmTitle, tagIntoText, tagLineTexts } from '../selection-folders-text.ts'
+import { tagIntoText } from '../selection-folders-kind-text.ts'
+import { noFileMovesText, tagConfirmButton, tagConfirmTitle, tagLineTexts } from '../selection-folders-text.ts'
 
 const props = defineProps<{
 	plan: TagPlan
@@ -25,7 +26,7 @@ const emit = defineEmits<{
 		cancel
 		@cancel="emit('cancel')"
 		@confirm="emit('confirm')">
-		<p>{{ tagIntoText() }}</p>
+		<p>{{ tagIntoText(props.plan.kinds) }}</p>
 		<ul data-tag-lines>
 			<li v-for="line in tagLineTexts(props.plan.lines)" :key="line">
 				{{ line }}

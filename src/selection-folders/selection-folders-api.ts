@@ -1,16 +1,20 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { CopyFacts, MemberFacts, PictureFacts } from './copy-class.ts'
+import type { FolderKind } from './trip-tag.ts'
 
 import axios from '@nextcloud/axios'
 import { generateUrl } from '@nextcloud/router'
 import { API, ApiResponseError, isRecord } from '../api/core.ts'
+import { FOLDER_KINDS } from './trip-tag.ts'
 
 const BASE = `${API}/selection-folders`
 const PASSES = ['library', 'copies', 'match', 'done'] as const
 const PASS_VALUES: readonly unknown[] = PASSES
 const RULES: readonly unknown[] = ['document-id', 'content-hash', 'exif']
 const PIXELS: readonly unknown[] = ['equal', 'differ', 'not-comparable']
+const KIND_VALUES: readonly unknown[] = FOLDER_KINDS
+const DOUBTFUL = 'doubtful'
 
 /** A folder the scope screen offers: found by name, or added (SELFOLDERS-001.2, 001.3). */
 export interface Candidate {
@@ -19,7 +23,7 @@ export interface Candidate {
 	readonly name: string
 	readonly photos: number
 	/** `doubtful` for a best-of name only, null for an added folder that is no candidate by name. */
-	readonly kind: 'selection' | 'doubtful' | null
+	readonly kind: FolderKind | typeof DOUBTFUL | null
 }
 
 /** Where one pass of a scan stands. */
@@ -56,6 +60,8 @@ export interface ScannedFolder {
 	readonly name: string
 	readonly included: boolean
 	readonly trip: string | null
+	/** The user's switch, or the kind of its name (SELFOLDERS-003.13). */
+	readonly kind: FolderKind
 	readonly scanned: boolean
 	/** The paths of the originals the latest tag run tagged for this folder (SELFOLDERS-006.3). */
 	readonly originals?: readonly string[]
@@ -78,7 +84,7 @@ const isNullable = <T>(value: unknown, check: (v: unknown) => v is T): value is 
  */
 function isCandidate(value: unknown): value is Candidate {
 	return isRecord(value) && isInt(value.folderId) && isText(value.path) && isText(value.name) && isInt(value.photos)
-		&& (value.kind === null || value.kind === 'selection' || value.kind === 'doubtful')
+		&& (value.kind === null || value.kind === DOUBTFUL || KIND_VALUES.includes(value.kind))
 }
 
 /**
@@ -137,7 +143,7 @@ function isCopy(value: unknown): value is CopyFacts {
  */
 function isFolder(value: unknown): value is ScannedFolder {
 	return isRecord(value) && isInt(value.folderId) && isText(value.path) && isText(value.name) && isBool(value.included)
-		&& isNullable(value.trip, isText) && isBool(value.scanned) && (value.originals === undefined || (Array.isArray(value.originals) && value.originals.every(isText)))
+		&& isNullable(value.trip, isText) && KIND_VALUES.includes(value.kind) && isBool(value.scanned) && (value.originals === undefined || (Array.isArray(value.originals) && value.originals.every(isText)))
 }
 
 /**
@@ -201,8 +207,15 @@ export async function savePairFlags(copyId: number, flags: { excluded?: boolean,
 	await axios.put(generateUrl(`${BASE}/pairs/${copyId}`), flags)
 }
 
-/** Sets a folder's tick or its trip (SELFOLDERS-003.3, 003.10). */
-export async function saveFolder(folderId: number, changes: { included?: boolean, trip?: string }): Promise<void> {
+/** What the user can change of a scanned folder: its tick, its trip and its kind. */
+export interface FolderChanges {
+	readonly included?: boolean
+	readonly trip?: string
+	readonly kind?: FolderKind
+}
+
+/** Sets a folder's tick, its trip or its kind (SELFOLDERS-003.3, 003.10, 003.13). */
+export async function saveFolder(folderId: number, changes: FolderChanges): Promise<void> {
 	await axios.put(generateUrl(`${BASE}/folders/${folderId}`), changes)
 }
 

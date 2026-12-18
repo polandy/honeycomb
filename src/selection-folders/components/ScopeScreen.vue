@@ -19,7 +19,9 @@ import FolderPlace from './FolderPlace.vue'
 import { logger } from '../../shared/logger.ts'
 import { SCOPE_START } from '../folder-menu.ts'
 import { compareFolderPaths, matchesFolderQuery } from '../folder-place.ts'
+import { kindText } from '../selection-folders-kind-text.ts'
 import { addFailedText, addFolderText, candidatesFailedText, clearFilterText, doubtfulText, filterFoldersText, foundText, noCandidatesText, noFolderMatchesText, photosText, scanButtonText, selectAllText, selectNoneText, tickOneText, tryAgainText } from '../selection-folders-text.ts'
+import { FOLDER_KIND } from '../trip-tag.ts'
 
 const props = defineProps<{
 	api: Pick<SelectionFoldersApi, 'candidates' | 'folder'>
@@ -175,7 +177,7 @@ onMounted(load)
 							<FolderPlace :path="candidate.path" />
 						</NcCheckboxRadioSwitch>
 						<span class="scope-screen__facts">
-							{{ photosText(candidate.photos) }}<template v-if="candidate.kind === 'doubtful'"> · {{ doubtfulText() }}</template>
+							{{ photosText(candidate.photos) }}<template v-if="candidate.kind === 'doubtful'"> · {{ doubtfulText() }}</template><template v-else-if="candidate.kind === FOLDER_KIND.SLIDESHOW"> · {{ kindText(candidate.kind) }}</template>
 						</span>
 					</li>
 				</ul>

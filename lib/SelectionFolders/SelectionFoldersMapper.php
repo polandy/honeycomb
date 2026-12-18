@@ -42,7 +42,7 @@ final class SelectionFoldersMapper implements ScanStore {
 	public function folders(string $userId): array {
 		$folders = [];
 		foreach ($this->userRows(self::FOLDERS, $userId) as $row) {
-			$folders[] = new FolderRow((int)$row['folder_id'], (string)$row['path'], (bool)($row['included'] ?? true), self::text($row['trip']), (string)$row['scan_id'], (string)$row['scan_pass'], (int)$row['started_at'], self::integer($row['scanned_at']), (bool)$row['stopped']);
+			$folders[] = new FolderRow((int)$row['folder_id'], (string)$row['path'], (bool)($row['included'] ?? true), self::text($row['trip']), (string)$row['scan_id'], (string)$row['scan_pass'], (int)$row['started_at'], self::integer($row['scanned_at']), (bool)$row['stopped'], self::text($row['kind']));
 		}
 		usort($folders, static fn (FolderRow $a, FolderRow $b): int => FolderPathOrder::compare($a->path, $b->path));
 		return $folders;
@@ -83,8 +83,8 @@ final class SelectionFoldersMapper implements ScanStore {
 	}
 
 	#[\Override]
-	public function updateFolder(string $userId, int $folderId, ?bool $included, ?string $trip): bool {
-		$values = array_filter(['included' => $included, 'trip' => $trip], static fn (mixed $value): bool => $value !== null);
+	public function updateFolder(string $userId, int $folderId, ?bool $included, ?string $trip, ?string $kind = null): bool {
+		$values = array_filter(['included' => $included, 'trip' => $trip, 'kind' => $kind], static fn (mixed $value): bool => $value !== null);
 		if ($values === [] || !$this->exists(self::FOLDERS, $userId, 'folder_id', $folderId)) {
 			return false;
 		}

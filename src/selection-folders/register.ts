@@ -9,7 +9,7 @@ import type { MoveRunDeps } from './move-run.ts'
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { ScanApi } from './scan-run.ts'
-import type { Candidate, TagRun, TrashAnswer, TrashRequestPair } from './selection-folders-api.ts'
+import type { Candidate, FolderChanges, TagRun, TrashAnswer, TrashRequestPair } from './selection-folders-api.ts'
 import type { ListFolderEntries } from './tag-pictures.ts'
 import type { TagTarget } from './tag-plan.ts'
 import type { TagRunApi } from './tag-run.ts'
@@ -42,7 +42,7 @@ export interface SelectionFoldersApi extends ScanApi {
 	readonly candidates: () => Promise<Candidate[]>
 	readonly folder: (path: string) => Promise<Candidate>
 	readonly savePair: (copyId: number, flags: { excluded?: boolean, notACopy?: boolean }) => Promise<void>
-	readonly saveFolder: (folderId: number, changes: { included?: boolean, trip?: string }) => Promise<void>
+	readonly saveFolder: (folderId: number, changes: FolderChanges) => Promise<void>
 	readonly startTagRun: TagRunApi['start']
 	readonly logTagRun: TagRunApi['log']
 	readonly removedTagRun: TagRunApi['removed']

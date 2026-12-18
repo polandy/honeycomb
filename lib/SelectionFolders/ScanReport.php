@@ -13,7 +13,7 @@ namespace OCA\Honeycomb\SelectionFolders;
  * @psalm-type Status = array{scanId: string, pass: string, level: int, startedAt: int, scannedAt: ?int, stopped: bool, done: bool, copies: int, passes: array{library: Place, copies: Place, match: Place}, counts: array{documentId: int, contentHash: int, exif: int, left: int}, finished: list<int>}
  * @psalm-type Member = array{fileId: int, path: string, contentHash: ?string, raw: bool, etag: string}
  * @psalm-type Copy = array{fileId: int, folderId: int, members: list<Member>, sidecars: list<array{fileId: int, etag: string, path: string}>, unreadable: bool, rule: ?string, originals: list<array{members: list<Member>}>, pixels: ?string, excluded: bool, notACopy: bool}
- * @psalm-type Folder = array{folderId: int, path: string, name: string, included: bool, trip: ?string, scanned: bool, originals: list<string>}
+ * @psalm-type Folder = array{folderId: int, path: string, name: string, included: bool, trip: ?string, kind: string, scanned: bool, originals: list<string>}
  * @psalm-type Latest = array{scan: ?Status, folders: list<Folder>, copies: list<Copy>}
  */
 final readonly class ScanReport {
@@ -52,6 +52,7 @@ final readonly class ScanReport {
 				'name' => basename($folder->path),
 				'included' => $folder->included,
 				'trip' => $folder->trip,
+				'kind' => $folder->kind ?? CandidateName::folderKind(basename($folder->path)),
 				'scanned' => in_array($folder->folderId, $status['finished'], true),
 				'originals' => $originals[$folder->folderId] ?? [],
 			], $folders),

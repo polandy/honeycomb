@@ -293,7 +293,6 @@ export const editTagLockedText = () => t('honeycomb', 'Remove these tags first t
 export const tagFailedText = () => t('honeycomb', 'Could not tag the photos. Nothing was tagged. Try again.')
 export const untagFailedText = () => t('honeycomb', 'Could not remove the tags. Nothing was removed. Try again.')
 export const noFileMovesText = () => t('honeycomb', 'No file moves in this step. Remove these tags on the result takes them off again.')
-export const tagIntoText = () => t('honeycomb', 'Adds Selektion/<trip> to the XMP of')
 
 /** "1 · Tag 2,010 photos", the button of step 1. */
 export function tagButtonText(count: number): string {
