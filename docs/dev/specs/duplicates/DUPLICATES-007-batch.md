@@ -202,6 +202,14 @@ A **pair rule** says which of two folders keeps its copies, with a preview of wh
 - **Then** the dialog shows the source folder with its copies, *Cancel* has focus, and after
   *Move … to trash* the job shows a progress bar with *Stop*, then the report
 
+### DUPLICATES-007.16 – A pair run ends like every cleanup
+
+- **Given** a pair run whose second keeper changed after the list was read, or whose first merge
+  fails, or during which the admin switches on *protect originals*
+- **Then** the changed group is skipped as *changed since the scan* and the other moves, the failed
+  merge keeps its group with *Try again*, and protected originals end the run with nothing more
+  moved (DUPLICATES-006.3, .7, .9)
+
 ## Out of scope
 
 - A batch that removes a group the rules could not decide, or one with a copy to check.
@@ -213,4 +221,4 @@ A **pair rule** says which of two folders keeps its copies, with a preview of wh
 |---|---|
 | 2026-12-13 | Written with the batch, *Select all suggested* and the folder priority (slice X6) |
 | 2026-12-18 | The folder priority becomes the pair rule with its preview; the list migrates into rules (overhaul step D5, ADR 0121) |
-| 2026-12-19 | *Review and move…* on a pair for the groups that follow its rule (overhaul step D8) |
+| 2026-12-19 | *Review and move…* on a pair for the groups that follow its rule and how a pair run ends (overhaul step D8) |

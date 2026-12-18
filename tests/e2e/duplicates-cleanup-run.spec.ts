@@ -85,7 +85,7 @@ for (const [device, viewport] of Object.entries(VIEWPORTS)) {
 	test.describe(device, () => {
 		test.use({ viewport, hasTouch: true })
 
-		// spec: DUPLICATES-007.15, DUPLICATES-006.16, DUPLICATES-006.7, DUPLICATES-006.10
+		// spec: DUPLICATES-007.15, DUPLICATES-006.16, DUPLICATES-007.16
 		test('reviews a pair by folder with Cancel in focus, runs the job with Stop and reports the group that changed', async ({ page }, testInfo) => {
 			await review(page)
 			const dialog = page.getByRole('dialog')
@@ -164,7 +164,7 @@ test('offers the emptied source folder and moves it to the trash bin only on con
 	expect(await exists(page, TRIP, user.username)).toBe(true)
 })
 
-// spec: DUPLICATES-006.3
+// spec: DUPLICATES-007.16
 test('skips a group whose merge fails and trashes nothing of it', async ({ page }) => {
 	// The listing gives the first group's removed copy a rating, so its merge writes a sidecar, which fails.
 	await page.route(GROUPS, async (route) => {
@@ -186,7 +186,7 @@ test('skips a group whose merge fails and trashes nothing of it', async ({ page 
 	await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible()
 })
 
-// spec: DUPLICATES-006.9
+// spec: DUPLICATES-007.16
 test('ends at once when the admin protects the originals during the run', async ({ page }) => {
 	const release = await holdFirstTrash(page)
 	await review(page)
