@@ -34,12 +34,6 @@ Changing a list pairs the open folders again at once; your decisions stay.
   repeated, and shares, group folders and external storage cannot be roots
   ([cleaning up the library](cleaning-up-the-library.md)).
 
-## Duplicates
-
-- **Preferred folders:** the folders whose copies the [Duplicates](duplicates.md) page keeps first,
-  the first folder before the later ones. Tick a folder in the tree and press *Add folder*; move it
-  with ↑ and ↓ and remove it with ✕. With none, other rules decide, such as a RAW or the larger file.
-
 ## Loupe gestures
 
 - **Swipe up** and **Swipe down:** each picks, rejects or does nothing. By default up picks and

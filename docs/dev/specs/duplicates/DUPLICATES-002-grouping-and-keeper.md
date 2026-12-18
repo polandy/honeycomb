@@ -56,12 +56,22 @@ stored and nothing is changed.
   `flags-disagree`), or when a `same` group, joined transitively through a third copy, holds two
   copies of different content hashes that are burst frames (reason `burst-frames`), or in a
   `same` group when no rule but the oldest separates the copies (reason `no-rule`); else `check`
-  (*Check this one*) when a `same` group has a copy without capture time (reason
-  `no-capture-time`); else `clear`. A `decide` group has no keeper.
+  (*Check this one*) when the folder rules would keep a copy with fewer pixels than another copy,
+  or without a RAW while another copy has one (reason `other-larger`): the rules never override
+  that, so the keeper is the one the other rules pick, as if no folder rule existed; else `check`
+  when a `same` group has a copy without capture time (reason `no-capture-time`); else `clear`. A
+  `decide` group has no keeper, whatever the folder rules say.
 - **Keeper rules**, in order; the first rule that leaves one copy names it (`rule`), a rule that
   leaves several hands those on:
-  1. `folder`: the copy in the earliest folder of the user's folder priority list (SETTINGS-001.42,
-     empty by default), at or below it.
+  1. `folder`: the user's **folder rules** (DUPLICATES-007, ADR 0121). A copy loses to another
+     copy in a different folder when the rule between their two folders keeps the other folder:
+     first the **pair rule** of exactly those two folders (*Keep the copies in A*, *in B*, or
+     *Decide per group*, which keeps neither and stops the search), else the first **migrated
+     rule** in list order that names a folder at or above either copy's folder (one at or above
+     both keeps neither). The copies that lose to none go on. A rule never beats a **locked** copy,
+     one in a folder of kind `selection` or `slideshow` (DUPLICATES-008), and a rule whose folder
+     is gone takes no part. In a group in three or more folders a pair rule decides only between
+     its two folders.
   2. `pair`: the copy that holds a RAW, then the one with the most files.
   3. `original`: not an export. An export is a copy whose EXIF `Software` names an editor, whose
      file or folder name has the word `export`, `exports` or `web`, or that has fewer pixels than
@@ -133,8 +143,8 @@ stored and nothing is changed.
 
 - **Given** a group whose copies differ in folder priority, RAW, export, pixels, metadata or file id
 - **When** the keeper is suggested
-- **Then** the first rule that leaves one copy names it as `keeper` with its `rule`: the priority
-  folder before a pair, a pair before a non-export, a non-export before more pixels, more pixels
+- **Then** the first rule that leaves one copy names it as `keeper` with its `rule`: the folder
+  rule before a pair, a pair before a non-export, a non-export before more pixels, more pixels
   before richer metadata, richer metadata before the lowest file id
 
 ### DUPLICATES-002.6 – Only the oldest separates
@@ -204,6 +214,42 @@ stored and nothing is changed.
   the rest, an `offset` past the end holds none, and a bad `offset` or `limit` answers `400` with
   `bad-value`
 
+### DUPLICATES-002.15 – A pair rule comes before every other keeper rule
+
+- **Given** a pair rule *Keep the copies in A* between the folders A and B, and a group of a copy in
+  A and a copy in B that the rules `pair`, `original`, `metadata` or `oldest` would each decide
+  for B (B holds a RAW only when A does too, and has no more pixels)
+- **When** the keeper is suggested
+- **Then** the copy in A is the keeper with the rule `folder`; *Decide per group* on the same pair
+  leaves the other rules to decide, even when a migrated rule names B
+
+### DUPLICATES-002.16 – A pair rule before a migrated rule, in list order
+
+- **Given** migrated rules for `Photos/Originals` then `Backup`, and a pair rule *Keep the copies
+  in Backup* between `Backup` and `Photos/Originals/2024`
+- **When** the keeper of a group in those two folders is suggested
+- **Then** the pair rule wins and keeps `Backup`; a group in `Photos/Originals/2024` and `Other`
+  keeps `Photos/Originals/2024` by the migrated rule; two copies at or below the same migrated
+  folder are left to the other rules
+
+### DUPLICATES-002.17 – A rule never keeps the smaller copy
+
+- **Given** a rule that keeps folder A, and a group whose copy in B has more pixels, or a RAW while
+  the copy in A has none
+- **When** the keeper is suggested
+- **Then** the group's status is `check` with reason `other-larger` and the keeper is the copy in B
+  by the rule the other rules name; with a pick and a reject, or burst frames, the group stays
+  `decide`
+
+### DUPLICATES-002.18 – A rule never beats a locked copy, nor names a folder that is gone
+
+- **Given** a migrated rule for `Trips` and a group of a copy in `Trips` and one in `Auswahl 2011`
+  (kind `selection`)
+- **When** the keeper is suggested
+- **Then** the folder rule leaves both copies, and the other rules decide
+- **Given** a rule whose folder was deleted
+- **Then** it takes no part and the other rules decide
+
 ## Out of scope
 
 - digiKam versions (*Version, kept*), copies the user cannot delete and copies the trash bin
@@ -219,3 +265,4 @@ stored and nothing is changed.
 | 2026-12-15 | Burst frames (sub-second or camera counter differ) are never the same image (D1) |
 | 2026-12-15 | The camera counter is found anywhere in the name, so renamed files and prefixes with a digit (`XT2A1082`) are compared |
 | 2026-12-15 | The index keys on pairs of bands (50,000 photos: 17 s to 1 s) and the answer comes in pages with `total` (D3, ADR 0110) |
+| 2026-12-18 | Keeper rule `folder` reads the pair rules first, then the migrated `duplicateFolders`; it never keeps the smaller copy (`check`, `other-larger`) nor beats a locked copy (overhaul step D5, ADR 0121) |

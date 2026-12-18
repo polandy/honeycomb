@@ -20,16 +20,15 @@ final class KeeperRules {
 	/**
 	 * The index of the suggested copy and the rule that left it alone; `Oldest` always leaves one.
 	 * @param non-empty-list<DuplicateCopy> $copies
-	 * @param list<string> $priority folders below the user's files, the first kept first
 	 * @return array{int, KeeperRule}
 	 */
-	public static function suggest(array $copies, array $priority): array {
+	public static function suggest(array $copies, FolderRules $rules): array {
 		$left = array_keys($copies);
 		foreach (KeeperRule::cases() as $rule) {
 			/** @var non-empty-array<int, list<int>> $scores */
 			$scores = [];
 			foreach ($left as $index) {
-				$scores[$index] = self::score($rule, $copies[$index], $copies, $priority);
+				$scores[$index] = self::score($rule, $copies[$index], $copies, $rules);
 			}
 			$best = max($scores);
 			$left = array_keys(array_filter($scores, static fn (array $score): bool => $score === $best));
@@ -58,33 +57,33 @@ final class KeeperRules {
 	}
 
 	/**
+	 * Whether another copy has more pixels than `$keeper`, or a RAW where `$keeper` has none.
+	 * @param list<DuplicateCopy> $copies the group
+	 */
+	public static function isSmaller(DuplicateCopy $keeper, array $copies): bool {
+		$pixels = $keeper->facts->pixels();
+		foreach ($copies as $other) {
+			$more = $pixels !== null && ($other->facts->pixels() ?? 0) > $pixels;
+			if ($other !== $keeper && ($more || ($other->hasRaw() && !$keeper->hasRaw()))) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
 	 * A copy's score under one rule, the higher kept.
 	 * @param list<DuplicateCopy> $copies
-	 * @param list<string> $priority
 	 * @return list<int>
 	 */
-	private static function score(KeeperRule $rule, DuplicateCopy $copy, array $copies, array $priority): array {
+	private static function score(KeeperRule $rule, DuplicateCopy $copy, array $copies, FolderRules $rules): array {
 		return match ($rule) {
-			KeeperRule::Folder => [-self::priorityOf($copy->folder, $priority)],
+			KeeperRule::Folder => [(int)(array_filter($copies, static fn (DuplicateCopy $other): bool => $rules->loses($copy->folder, $other->folder)) === [])],
 			KeeperRule::Pair => [(int)$copy->hasRaw(), count($copy->files)],
 			KeeperRule::Original => [(int)!self::isExport($copy, $copies)],
 			KeeperRule::Pixels => [$copy->facts->pixels() ?? 0],
 			KeeperRule::Metadata => [$copy->facts->richness()],
 			KeeperRule::Oldest => [-$copy->lead],
 		};
-	}
-
-	/**
-	 * The place of the first priority folder at or above `$folder`, after the last when none is.
-	 * @param list<string> $priority
-	 */
-	private static function priorityOf(string $folder, array $priority): int {
-		foreach ($priority as $place => $first) {
-			$first = trim($first, '/');
-			if ($folder === $first || str_starts_with($folder, $first . '/')) {
-				return $place;
-			}
-		}
-		return count($priority);
 	}
 }

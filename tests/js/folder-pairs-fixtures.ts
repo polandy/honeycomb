@@ -20,6 +20,7 @@ export function pair(id: string, over: Partial<FolderPair> = {}): FolderPair {
 		check: 0,
 		moreFolders: 0,
 		state: 'no-rule',
+		keep: null,
 		a: side(501, 'Photos/2020/2020-08 Gardasee', 'trip'),
 		b: side(502, 'Photos/Handy-Backup 2020/DCIM/Camera', 'backup', { coverage: 100 }),
 		...over,

@@ -15,6 +15,7 @@ use OCA\Honeycomb\Domain\ContentHash;
 use OCA\Honeycomb\Domain\LibraryFolder;
 use OCA\Honeycomb\Service\Duplicates\DuplicateDismissals;
 use OCA\Honeycomb\Service\Duplicates\DuplicateFinder;
+use OCA\Honeycomb\Service\Duplicates\PairRules;
 use OCA\Honeycomb\Service\Files\LibraryRoot;
 use OCA\Honeycomb\Service\Files\UserFolderResolver;
 use OCA\Honeycomb\Service\Listing\PhotoFacts;
@@ -25,7 +26,9 @@ use OCA\Honeycomb\Tests\Service\FakeContentHashStore;
 use OCA\Honeycomb\Tests\Service\FakeDuplicateDismissalStore;
 use OCA\Honeycomb\Tests\Service\FakeFiles;
 use OCA\Honeycomb\Tests\Service\FakeFlagStore;
+use OCA\Honeycomb\Tests\Service\FakeFolderKindStore;
 use OCA\Honeycomb\Tests\Service\FakeLibraryFiles;
+use OCA\Honeycomb\Tests\Service\FakePairRuleStore;
 use OCA\Honeycomb\Tests\Service\FakeVisualHashStore;
 use OCA\Honeycomb\Tests\Service\FakeXmpCacheStore;
 use OCP\AppFramework\Http;
@@ -70,7 +73,9 @@ final class DuplicatesControllerTest extends TestCase {
 		$hashes = new FakeContentHashStore();
 		$hashes->rows = [1 => new ContentHash(1, 'e1', 100, self::SHA), 2 => new ContentHash(2, 'e2', 100, self::SHA)];
 		$root = $this->rootWith(['/Photos' => $this->folder('/Photos', fileId: 500)]);
-		$finder = new DuplicateFinder($settings, new LibraryRoot(new UserFolderResolver($root)), $library, $hashes, new FakeVisualHashStore(), new FakeFlagStore(), new FakeXmpCacheStore(), new PhotoFacts($this->createStub(IFilesMetadataManager::class)), $this->dismissals);
+		$folders = new UserFolderResolver($root);
+		$kinds = new FakeFolderKindStore();
+		$finder = new DuplicateFinder($settings, new LibraryRoot($folders), $library, $hashes, new FakeVisualHashStore(), new FakeFlagStore(), new FakeXmpCacheStore(), new PhotoFacts($this->createStub(IFilesMetadataManager::class)), $this->dismissals, $kinds, new PairRules(new FakePairRuleStore(), $settings, $folders, new LibraryRootsGuard($settings), $kinds));
 		$request = $this->createStub(IRequest::class);
 		return new DuplicatesController(Application::APP_ID, $request, ApiResponseFixture::make($session, $request), $finder, new LibraryRootsGuard($settings), new DuplicateDismissals($this->dismissals, $this->createStub(ITimeFactory::class)), (new \ReflectionClass(DuplicateTrash::class))->newInstanceWithoutConstructor());
 	}

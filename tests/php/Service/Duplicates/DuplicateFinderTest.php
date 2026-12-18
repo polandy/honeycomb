@@ -19,16 +19,20 @@ use OCA\Honeycomb\Domain\XmpCacheRow;
 use OCA\Honeycomb\Domain\XmpReadState;
 use OCA\Honeycomb\Domain\XmpSource;
 use OCA\Honeycomb\Service\Duplicates\DuplicateFinder;
+use OCA\Honeycomb\Service\Duplicates\PairRules;
 use OCA\Honeycomb\Service\Files\LibraryRoot;
 use OCA\Honeycomb\Service\Files\UserFolderResolver;
 use OCA\Honeycomb\Service\Listing\CaptureTimes;
 use OCA\Honeycomb\Service\Listing\PhotoFacts;
+use OCA\Honeycomb\Service\Settings\LibraryRootsGuard;
 use OCA\Honeycomb\Service\Settings\SettingsService;
 use OCA\Honeycomb\Tests\Service\FakeContentHashStore;
 use OCA\Honeycomb\Tests\Service\FakeDuplicateDismissalStore;
 use OCA\Honeycomb\Tests\Service\FakeFiles;
 use OCA\Honeycomb\Tests\Service\FakeFlagStore;
+use OCA\Honeycomb\Tests\Service\FakeFolderKindStore;
 use OCA\Honeycomb\Tests\Service\FakeLibraryFiles;
+use OCA\Honeycomb\Tests\Service\FakePairRuleStore;
 use OCA\Honeycomb\Tests\Service\FakeVisualHashStore;
 use OCA\Honeycomb\Tests\Service\FakeXmpCacheStore;
 use OCP\Config\IUserConfig;
@@ -55,6 +59,7 @@ final class DuplicateFinderTest extends TestCase {
 	private array $roots = ['/Photos'];
 	/** @var list<string> */
 	private array $priority = [];
+	private FakePairRuleStore $rules;
 	/** @var list<list<int>> The file ids of each metadata request. */
 	private array $metadataCalls = [];
 
@@ -71,6 +76,7 @@ final class DuplicateFinderTest extends TestCase {
 		$this->flags = new FakeFlagStore();
 		$this->xmp = new FakeXmpCacheStore();
 		$this->dismissals = new FakeDuplicateDismissalStore();
+		$this->rules = new FakePairRuleStore();
 	}
 
 	private function finder(): DuplicateFinder {
@@ -87,8 +93,15 @@ final class DuplicateFinderTest extends TestCase {
 			$this->metadataCalls[] = $fileIds;
 			return array_intersect_key($this->metadata, array_flip($fileIds));
 		});
-		$root = $this->rootWith(['/Photos' => $this->folder('/Photos', fileId: 500)]);
-		return new DuplicateFinder(new SettingsService($config), new LibraryRoot(new UserFolderResolver($root)), $this->files, $this->contentHashes, $this->visualHashes, $this->flags, $this->xmp, new PhotoFacts($manager), $this->dismissals);
+		$config->method('deleteUserConfig')->willReturnCallback(function (): void {
+			$this->priority = [];
+		});
+		$root = $this->rootWith(['/Photos' => $this->folder('/Photos', fileId: 500), '/Photos/Backup' => $this->folder('/Photos/Backup', fileId: 502)]);
+		$settings = new SettingsService($config);
+		$folders = new UserFolderResolver($root);
+		$kinds = new FakeFolderKindStore();
+		$rules = new PairRules($this->rules, $settings, $folders, new LibraryRootsGuard($settings), $kinds);
+		return new DuplicateFinder($settings, new LibraryRoot($folders), $this->files, $this->contentHashes, $this->visualHashes, $this->flags, $this->xmp, new PhotoFacts($manager), $this->dismissals, $kinds, $rules);
 	}
 
 	private function photo(int $fileId, int $parent, string $name, int $size = 100, ?string $sha = null, ?string $visual = null): void {
@@ -176,8 +189,8 @@ final class DuplicateFinderTest extends TestCase {
 		$this->assertSame(0, $groups[0]->keeper);
 	}
 
-	// spec: DUPLICATES-002.5, DUPLICATES-007.7
-	public function testTheFolderPriorityOfTheUserPicksTheKeeper(): void {
+	// spec: DUPLICATES-002.5, DUPLICATES-007.8
+	public function testTheMigratedFolderPriorityOfTheUserPicksTheKeeper(): void {
 		$this->photo(1, 501, 'a.jpg', sha: self::SHA);
 		$this->photo(5, 502, 'a.jpg', sha: self::SHA);
 		$this->assertSame([0, 'oldest'], $this->keeperAndRule());
@@ -185,6 +198,8 @@ final class DuplicateFinderTest extends TestCase {
 		$this->priority = ['/Photos/Backup'];
 
 		$this->assertSame([1, 'folder'], $this->keeperAndRule());
+		$this->assertSame([], $this->priority);
+		$this->assertCount(1, $this->rules->rules('alice'));
 	}
 
 	/** @return array{int|null, string|null} */

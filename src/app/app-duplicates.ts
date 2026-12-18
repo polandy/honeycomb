@@ -52,6 +52,7 @@ export function useAppDuplicates(api: DuplicatesApi, schedule: Schedule, jobs: J
 		duplicates: run,
 		cleanup,
 		folderPairs,
+		pairRule: api.pairRule ?? null,
 		originalsProtected: page.originalsProtected,
 		writeFlagsToXmp: page.settings().writeFlagsToXmp,
 		roots: page.settings().libraryRoots,

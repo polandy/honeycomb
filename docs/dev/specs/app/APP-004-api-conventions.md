@@ -25,7 +25,7 @@ and one paging loop.
 - A `400` also names what was malformed: `{"error": "request", "reason": "<reason>"}`, the reason
   one of `not-an-object`, `not-a-list`, `too-many`, `bad-file-id`, `bad-etag`, `duplicate`,
   `conflict`, `bad-value`, `bad-path`, `bad-cursor`, `too-large`, `unknown-name`, `not-xmp`,
-  `not-a-photo` (ADR 0057).
+  `not-a-photo` (ADR 0057), `locked` (a pair with a selection or slideshow folder, ADR 0121).
 - The browser tells the trash bin is off by the code `trash-bin-disabled`, not by the status alone.
 - The search route (SEARCH-004) pages by the same cursor and adds `unreadable` to each page.
 
@@ -174,3 +174,4 @@ and one paging loop.
 | 2026-12-07 | An unexpected error answers `{"error": "internal", "ref"}` (APP-004.11, .12, arch review H22) |
 | 2026-12-07 | Browser errors reach the server log through `/api/v1/client-errors` (APP-004.13–.16, ADR 0087, arch review H42) |
 | 2026-12-08 | The search route pages by the same cursor (APP-004.17, ADR 0092) |
+| 2026-12-18 | The reason `locked` for a folder pair handled in *Selection folders* (ADR 0121) |

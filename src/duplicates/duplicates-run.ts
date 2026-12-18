@@ -5,6 +5,7 @@ import type { Schedule } from '../logic/long-press.ts'
 import type { Job } from '../shared/jobs.ts'
 import type { CleanupApi } from './cleanup-job.ts'
 import type { FolderPairsApi } from './folder-pairs-run.ts'
+import type { PairRuleApi } from './pair-rule-run.ts'
 
 import { ref, shallowRef } from 'vue'
 import { keepAll, keepInstead, keptCopies, toggleCopy } from '../logic/duplicates-choice.ts'
@@ -27,6 +28,8 @@ export interface DuplicatesApi {
 	readonly dismiss: (id: string) => Promise<void>
 	/** The folder pairs of the first view (DUPLICATES-004.13); without them the page lists groups only. */
 	readonly folderPairs?: FolderPairsApi
+	/** The calls of the pair rule (DUPLICATES-007); without them an opened pair shows no rule. */
+	readonly pairRule?: PairRuleApi
 	/** The calls of the cleanup; without them nothing can be removed (DUPLICATES-006). */
 	readonly cleanup?: CleanupApi
 }

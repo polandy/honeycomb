@@ -16,7 +16,7 @@ import type { WarmPreviews } from '../shared/preview-warmer.ts'
 import type { SidecarFlowApi } from '../sidecars/sidecar-flow.ts'
 import type { OrphanedSidecarApi } from '../trash/orphaned-sidecars-run.ts'
 
-import { addToOrphanedTrashJob, trashPictures as apiTrashPictures, warmPreviews as apiWarmPreviews, checkDownload, copyApi, dismissDuplicateGroup, dismissOrphanedTrashJob, downloadState, imageUrl, listDuplicateGroups, listFolderPairs, listMissingVisualHashes, listOrphanedSidecars, loadDuplicateRun, loadTagList, lookupEmbeddedXmp, lookupSidecars, movePictures, orphanedTrashJobStatus, probeTargets, restorePictures, runOrphanedTrashJob, saveQualityValues, saveSidecars, saveVisualHashes, startDownload, startDuplicateRun, startOrphanedTrashJob, stopDuplicateRun, stopOrphanedTrashJob, trashDuplicates } from '../api/index.ts'
+import { addToOrphanedTrashJob, trashPictures as apiTrashPictures, warmPreviews as apiWarmPreviews, checkDownload, copyApi, dismissDuplicateGroup, dismissOrphanedTrashJob, downloadState, imageUrl, listDuplicateGroups, listFolderPairs, listMissingVisualHashes, listOrphanedSidecars, loadDuplicateRun, loadPairRulePreview, loadTagList, lookupEmbeddedXmp, lookupSidecars, movePictures, orphanedTrashJobStatus, probeTargets, restorePictures, runOrphanedTrashJob, savePairRule, saveQualityValues, saveSidecars, saveVisualHashes, startDownload, startDuplicateRun, startOrphanedTrashJob, stopDuplicateRun, stopOrphanedTrashJob, trashDuplicates } from '../api/index.ts'
 import { lookupFlags, saveFlags, saveSidecarEtags, takeOverFlags } from '../cull/flags-api.ts'
 import { waitForDownload } from '../download/download-wait.ts'
 import { browserHashWorkers } from '../hashes/hash-workers-run.ts'
@@ -75,6 +75,7 @@ export const CULL_SEAMS = {
 		stop: stopDuplicateRun,
 		dismiss: dismissDuplicateGroup,
 		folderPairs: { pairs: listFolderPairs },
+		pairRule: { save: savePairRule, preview: loadPairRulePreview },
 		cleanup: {
 			merge: { lookupSidecars: (ids) => lookupSidecars(ids), lookupEmbeddedXmp: (ids) => lookupEmbeddedXmp(ids), saveSidecars: (items) => saveSidecars(items), saveFlags: (items) => saveFlags(items, browserSchedule), now: browserNow },
 			trash: trashDuplicates,

@@ -9,7 +9,6 @@ namespace OCA\Honeycomb\Service\Duplicates;
 
 use OCA\Honeycomb\Domain\FolderPair;
 use OCA\Honeycomb\Domain\FolderPairs;
-use OCA\Honeycomb\Domain\Store\FolderKindStore;
 use OCP\IUser;
 
 /** The folder pairs of the user's duplicate groups, with the user's folder kinds (DUPLICATES-008, ADR 0119). */
@@ -17,7 +16,6 @@ final class FolderPairFinder {
 	/** @psalm-suppress PossiblyUnusedMethod Nextcloud constructs it. */
 	public function __construct(
 		private DuplicateFinder $duplicates,
-		private FolderKindStore $kinds,
 	) {
 	}
 
@@ -28,6 +26,6 @@ final class FolderPairFinder {
 	 */
 	public function pairs(IUser $user, string $path): array {
 		$library = $this->duplicates->library($user, $path);
-		return $library->groups === [] ? [] : FolderPairs::of($library, $this->kinds->overrides($user->getUID()));
+		return $library->groups === [] ? [] : FolderPairs::of($library, $library->overrides);
 	}
 }

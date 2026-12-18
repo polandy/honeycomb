@@ -233,6 +233,20 @@
             "primary": "primary(id)"
         }
     },
+    "honeycomb_pair_rules": {
+        "columns": {
+            "folder_id": "bigint notnull",
+            "id": "bigint notnull autoincrement",
+            "keep_id": "bigint null",
+            "partner_id": "bigint notnull",
+            "position": "integer notnull",
+            "user_id": "string(64) notnull"
+        },
+        "indexes": {
+            "honeycomb_pair_rules_user_id_folder_id_partner_id": "unique(user_id, folder_id, partner_id)",
+            "primary": "primary(id)"
+        }
+    },
     "honeycomb_positions": {
         "columns": {
             "asset_id": "string(255) null",
