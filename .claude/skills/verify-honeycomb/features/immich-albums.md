@@ -25,8 +25,8 @@ the navigation and culls one album (spec IMMICH-005).
 - The album list: *Library* first, each album with its count, undecided count and newest day, a
   shared one marked *Shared*, an empty one *Empty*
 - An album opens as a cull over its whole time; an empty album has its own line
-- The same albums as rows in *Folders* under *Family phones*: *Mark done* with *Undo*, *Reopen*, the
-  *Done* badge and the *Immich albums done* line of the progress card
+- *Folders* of the Nextcloud source shows nothing of Immich: no connection heading, no album rows, no
+  *Immich albums done* line
 - *Move to Nextcloud…* in the selection's action bar (spec IMMICH-008, phase 1): choose a target
   folder with the preset *By month and event* and the switch *Keep the event in one folder*, check
   the new names, copy; each original is verified by size and SHA-1, a pair lands all or nothing,
@@ -59,15 +59,9 @@ stub port with 3,660 uploads. The journey creates `alice` and fixes the browser 
 4. Click *Family summer*; observable: "This album has no photos yet.". Click *Library*; observable:
    "3,660 of 3,660 photos" (`03-back-to-library.png`).
 5. Press *Nextcloud* (the page reopens on the source last chosen, so press it before any
-   reload), open *Folders* of a library root; observable: below the folders the one
-   heading *Family phones* (no extra "Immich" word), at the folder rows' indent, with the rows *Library*
-   "3,660 photos" with its undecided count and split bar, *Favourites 2026* with its cover
-   thumbnail, "12 photos · 12 undecided" with *Mark done*, *Family summer* "Shared" "Empty"; the card
-   shows "Immich albums done: 0 of 2" (`04-folders-album-rows.png`).
-6. Click *Mark done: Favourites 2026*; observable: toast "Marked Favourites 2026 done" with *Undo*,
-   the row shows the *Done* badge and *Reopen*, the line reads "Immich albums done: 1 of 2"
-   (`05-album-done.png`). Reload; the row is still done. Click *Reopen Favourites 2026*; observable:
-   *Mark done* is back and the line reads 0 of 2.
+   reload), open *Folders* of a library root; observable: only the folders show, no *Family phones*
+   heading, no album row, no *Mark done* for an album and no *Immich albums done* line
+   (`04-folders-no-immich.png`).
 
 ## Gotchas
 
@@ -79,5 +73,5 @@ stub port with 3,660 uploads. The journey creates `alice` and fixes the browser 
   (`Immich › Albums › Favourites 2026`, LOUPE-001.41, `tests/e2e/loupe-context.spec.ts`); the journey
   opens no loupe, so its steps stay true. The album's name reaches the loupe through `immich-app.ts`,
   which the album list reads.
-- The stub keeps its state for the container's life; steps 1 to 4 only read, so a second run sees the
-  same albums. Steps 5 and 6 write the user's Done state: end with *Reopen* so a rerun starts clean.
+- The stub keeps its state for the container's life; the journey only reads, so a second run sees the
+  same albums.

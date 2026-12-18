@@ -5,9 +5,9 @@ import type { StoredImmichFilters } from '../logic/immich-filter-storage.ts'
 import type { WrittenState } from '../logic/immich-write-plan.ts'
 import type { ViewStateApi } from '../settings/view-state-flow.ts'
 import type { BrowserStorage } from '../shared/browser-storage.ts'
+import type { ImmichAlbumsApi } from './immich-album-list.ts'
 import type { ImmichCopyContext } from './immich-copy.ts'
 import type { ImmichCullContext } from './immich-cull.ts'
-import type { ImmichFoldersApi } from './immich-folders.ts'
 import type { ImmichCullApi } from './immich-picture-source.ts'
 import type { ImmichPositionApi } from './immich-resume.ts'
 import type { ImmichApi } from './immich-source.ts'
@@ -24,7 +24,6 @@ import { useImmichAlbums } from './immich-album-list.ts'
 import { useImmichCopy } from './immich-copy.ts'
 import { useImmichCull } from './immich-cull.ts'
 import { useImmichResume } from './immich-resume.ts'
-import { useImmichRoots } from './immich-roots.ts'
 import { useImmichSource } from './immich-source.ts'
 import { useTrashUndo } from './immich-trash-undo.ts'
 import { useImmichWrite } from './immich-write.ts'
@@ -33,7 +32,7 @@ import { useImmichWrite } from './immich-write.ts'
 export interface ImmichAppContext {
 	readonly source: ImmichApi
 	readonly cull: ImmichCullApi
-	readonly albums: ImmichFoldersApi
+	readonly albums: ImmichAlbumsApi
 	readonly positions: ImmichPositionApi
 	readonly write: ImmichWriteApi
 	readonly storage: BrowserStorage
@@ -148,18 +147,10 @@ export function useImmichApp(context: ImmichAppContext) {
 		}
 	}
 
-	const roots = useImmichRoots({ api: context.albums, toast: context.toast.show, toastError: context.toast.showError, connections: () => immich.connections.value, statusOf: immich.statusOf, open: (connectionId, albumId) => {
-		immich.choose('immich')
-		openConnection(connectionId)
-		if (albumId !== null) {
-			openAlbum(albumId)
-		}
-	} })
-
 	/** The open album's name, for the loupe's context line; null for the library or while the list has not named it (LOUPE-001.41). */
 	const albumName = computed(() => (album.value === null ? null : albums.list.value.albums.find((each) => each.albumId === album.value)?.name ?? null))
 
 	const copy = context.copy === undefined ? undefined : useImmichCopy({ ...context.copy, originalsProtected: context.originalsProtected === true })
 
-	return { copy, roots, immich, shown, opened, openedStatus, onlyOffer, cull, resume, write, albums, album, albumName, openAlbum, openConnection, checkOpened }
+	return { copy, immich, shown, opened, openedStatus, onlyOffer, cull, resume, write, albums, album, albumName, openAlbum, openConnection, checkOpened }
 }

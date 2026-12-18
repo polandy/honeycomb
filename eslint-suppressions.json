@@ -278,7 +278,7 @@
       "count": 2
     },
     "literals/no-magic-string": {
-      "count": 9
+      "count": 7
     }
   },
   "src/components/FolderPicker.vue": {
@@ -342,11 +342,6 @@
       "count": 1
     }
   },
-  "src/components/ImmichAlbumRow.vue": {
-    "literals/no-magic-string": {
-      "count": 11
-    }
-  },
   "src/components/ImmichAlbums.vue": {
     "literals/no-magic-string": {
       "count": 3
@@ -380,16 +375,6 @@
   "src/components/ImmichFilterBar.vue": {
     "literals/no-magic-string": {
       "count": 1
-    }
-  },
-  "src/components/ImmichFolderRoots.vue": {
-    "literals/no-magic-string": {
-      "count": 1
-    }
-  },
-  "src/components/ImmichLibraryRow.vue": {
-    "literals/no-magic-string": {
-      "count": 4
     }
   },
   "src/components/ImmichScreen.vue": {
@@ -561,7 +546,7 @@
       "count": 2
     },
     "literals/no-magic-string": {
-      "count": 17
+      "count": 16
     }
   },
   "src/components/PhotoLoupe.vue": {
@@ -980,7 +965,7 @@
   },
   "src/immich/immich-app.ts": {
     "literals/no-magic-string": {
-      "count": 6
+      "count": 5
     }
   },
   "src/immich/immich-context-line.ts": {
@@ -1018,11 +1003,6 @@
       "count": 8
     }
   },
-  "src/immich/immich-folders.ts": {
-    "literals/no-magic-string": {
-      "count": 5
-    }
-  },
   "src/immich/immich-only-flow.ts": {
     "literals/no-magic-string": {
       "count": 3
@@ -1049,11 +1029,6 @@
   "src/immich/immich-remove-text.ts": {
     "literals/no-magic-string": {
       "count": 17
-    }
-  },
-  "src/immich/immich-roots.ts": {
-    "literals/no-magic-string": {
-      "count": 1
     }
   },
   "src/immich/immich-source.ts": {

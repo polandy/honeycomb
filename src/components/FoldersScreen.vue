@@ -11,7 +11,6 @@ import type { FolderNode } from '../logic/folder-hierarchy.ts'
 import type { FolderFilter, FolderSort, SortDirection } from '../logic/folder-list.ts'
 import type { FolderRow } from '../logic/folder-row.ts'
 import type { FolderSet } from '../logic/folder-set.ts'
-import type { AlbumsDoneTally } from '../logic/immich-albums.ts'
 import type { ResumePosition } from '../logic/resume-position.ts'
 import type { ObserveNear } from '../shared/observe-near.ts'
 import type { LibraryRawsFlow } from '../trash/library-raws-flow.ts'
@@ -75,13 +74,11 @@ const props = withDefaults(defineProps<{
 	raws?: LibraryRawsFlow | null
 	/** The folders whose *Mark done* write runs (FOLDERS-008.23). */
 	marking?: ReadonlySet<number>
-	/** The Immich albums done, counted outside the folder share (IMMICH-005.19). */
-	albumsDone?: AlbumsDoneTally | null
 	/** The flow of *Delete folder…*; none hides the confirm (DELETE-007). */
 	folderDelete?: FolderDeleteFlow | null
 	/** A module's entry under *Organise* of a folder's ⋯ menu, none for none (SELFOLDERS-001.13). */
 	organise?: FolderMenuExtension | null
-}>(), { focusRow: null, originalsProtected: false, last: null, observeNear: observeNearEnd, hideDone: false, rejects: null, raws: null, marking: () => new Set(), albumsDone: null, folderDelete: null, organise: null })
+}>(), { focusRow: null, originalsProtected: false, last: null, observeNear: observeNearEnd, hideDone: false, rejects: null, raws: null, marking: () => new Set(), folderDelete: null, organise: null })
 
 const emit = defineEmits<{
 	/** Cull one folder, with its subfolders or without (FOLDERS-007.13). */
@@ -293,8 +290,7 @@ function cull(row: FolderRow, subfolders: boolean) {
 				:roots="props.roots.length"
 				:progress="progress"
 				:perRoot="perRoot"
-				:figures="figures"
-				:albumsDone="props.albumsDone ?? null" />
+				:figures="figures" />
 			<RejectsCardLine
 				v-if="props.rejects !== null && figures === 'final'"
 				:rows="levelRejectRows"
@@ -391,7 +387,6 @@ function cull(row: FolderRow, subfolders: boolean) {
 			</template>
 			<div v-if="props.folders.state.value === 'ready' && !empty && rowWindow.more.value" ref="sentinel" aria-hidden="true" />
 			<FoldersWithoutPhotos :count="progress.withoutPhotos" />
-			<slot />
 		</div>
 		<FolderMenu
 			v-if="menuRow !== null"

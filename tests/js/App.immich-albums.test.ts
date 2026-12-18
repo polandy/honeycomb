@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // @vitest-environment happy-dom
-import type { ImmichFoldersApi } from '../../src/immich/immich-folders.ts'
+import type { ImmichAlbumsApi } from '../../src/immich/immich-album-list.ts'
 import type { ImmichCullApi } from '../../src/immich/immich-picture-source.ts'
 import type { ImmichApi } from '../../src/immich/immich-source.ts'
 import type { AssetsRequest } from '../../src/logic/immich-paging.ts'
@@ -10,6 +10,7 @@ import type { ViewStatePatch } from '../../src/logic/view-state.ts'
 import { enableAutoUnmount, flushPromises } from '@vue/test-utils'
 import { afterEach, describe, expect, it } from 'vitest'
 import AppNavigation from '../../src/components/AppNavigation.vue'
+import FoldersHome from '../../src/components/FoldersHome.vue'
 import ImmichScreen from '../../src/components/ImmichScreen.vue'
 import { mountApp, SILENT_IMMICH_CULL } from './app-cull.ts'
 
@@ -26,7 +27,7 @@ async function onImmich(viewState: Record<string, unknown> = {}) {
 	const asked: string[] = []
 	const requests: [string, AssetsRequest][] = []
 	const writes: ViewStatePatch[] = []
-	const immichAlbums: ImmichFoldersApi = { albums: async (id) => (asked.push(id), { albums: [ICELAND], nextCursor: null }), summary: () => new Promise(() => undefined), done: async (_c, _a, assets) => ({ at: 0, assets }), reopen: async () => undefined, tally: async () => ({ done: 0, albums: 0 }), library: async () => ({ assetCount: 0, picked: 0, rejected: 0, undecided: 0 }) }
+	const immichAlbums: ImmichAlbumsApi = { albums: async (id) => (asked.push(id), { albums: [ICELAND], nextCursor: null }), summary: () => new Promise(() => undefined) }
 	const immichCull: ImmichCullApi = { ...SILENT_IMMICH_CULL, assets: (id, request) => (requests.push([id, request]), new Promise(() => undefined)) }
 	const { wrapper } = mountApp({
 		immich,
@@ -41,6 +42,16 @@ async function onImmich(viewState: Record<string, unknown> = {}) {
 }
 
 describe('App: Immich albums', () => {
+	// spec: IMMICH-005.6
+	it('hands the Nextcloud source\'s Folders page nothing of Immich', async () => {
+		const { wrapper } = mountApp({ immich, immichAlbums: { albums: async () => ({ albums: [ICELAND], nextCursor: null }), summary: () => new Promise(() => undefined) } })
+		await flushPromises()
+		const home = wrapper.findComponent(FoldersHome)
+
+		expect(home.exists()).toBe(true)
+		expect(Object.keys({ ...home.props(), ...home.vm.$attrs }).filter((key) => /immich|album/i.test(key))).toEqual([])
+	})
+
 	// spec: IMMICH-005.4
 	it('lists the opened connection\'s albums in the navigation, again for another connection', async () => {
 		const { asked, navigation } = await onImmich()

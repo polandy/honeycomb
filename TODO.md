@@ -46,3 +46,4 @@ Add items with `/todo`.
 - [ ] Folders phase 2 (M12, ADR 0049): shares, group folders and external storage as library roots, with a done status that survives the owner's permissions; the walker of ADR 0025 and the roots check of FOLDERS-005 list only the home storage today (2026-11-22)
 - [ ] Add a `main` ruleset (pull requests only, CI required), with a bypass for `nextcloud-bot` if issue #17 says so, and the `RELEASE_PLEASE_TOKEN` secret; Dependabot auto-merge stays off until then — owner (2026-11-09)
 - [ ] Publish to the Nextcloud App Store: request the certificate, register the app and add the secrets `APP_SIGNING_KEY`, `APP_SIGNING_CERT` and `APPSTORE_TOKEN` ([`docs/dev/releasing.md`](docs/dev/releasing.md)) — owner (2026-11-09)
+- [ ] Immich albums: *Mark done* / *Reopen* and the albums-done count in the Immich source list (IMMICH-005.12, .14, .19); the Folders rows that offered them are gone (#941).

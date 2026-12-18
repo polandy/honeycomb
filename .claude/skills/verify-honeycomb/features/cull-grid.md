@@ -118,8 +118,7 @@ Preconditions: as `library-setup`; the journey continues from its step 3.
 - The stand-in RAW is a TIFF header around the JPEG, as in `tests/e2e/files.ts`: its tile shows the
   embedded preview, not a real RAW decode.
 - Thumbnails may still be loading in the screenshot; the assertion is on the tiles, not the pixels.
-- Expected console noise: `502` on `GET /api/v1/immich/anna/albums/done`, the stub refuses the key of
-  the *Anna's phone* connection on purpose. Also expected, from Nextcloud's own Recommendations
+- Expected console noise: none from Immich. Expected, from Nextcloud's own Recommendations
   dashboard widget after login: a `404` on `/core/preview?fileId=…` and `could not load
   recommendation preview Event`. Any other `console error` step in `result.json` is a finding.
 - The first XMP sidecar write of a user opens the digiKam note once; the journey's user is new, so

@@ -5,8 +5,8 @@ import type { ListEntries } from '../folders/folder-count.ts'
 import type { FolderDoneApi } from '../folders/folder-done.ts'
 import type { LibraryApi } from '../folders/folders.ts'
 import type { ResumeApi } from '../folders/resume.ts'
+import type { ImmichAlbumsApi } from '../immich/immich-album-list.ts'
 import type { ImmichCopyApi } from '../immich/immich-copy.ts'
-import type { ImmichFoldersApi } from '../immich/immich-folders.ts'
 import type { ImmichCullApi } from '../immich/immich-picture-source.ts'
 import type { ImmichPositionApi } from '../immich/immich-resume.ts'
 import type { ImmichApi } from '../immich/immich-source.ts'
@@ -17,7 +17,7 @@ import type { LibraryRejectsApi } from '../trash/library-rejects-flow.ts'
 import type { DeleteJobApi } from './app-delete-job.ts'
 
 import { immichCopy, immichCopyCheck, immichCopyFacts, immichRemove } from '../api/immich-copy.ts'
-import { listEntries as apiListEntries, listFolders as apiListFolders, checkLibraryRoot, immichAlbumDone, immichAlbums, immichAlbumsDoneTally, immichAlbumSummary, immichAssets, immichCounts, immichImageUrl, immichLibrarySummary, immichReopenAlbum, immichStatus, immichWrite, immichWriteCandidates, immichWriteCheck, keepFolderRaws, listImmichConnections, listLibraryFolders, listRaws, listRejects, loadPositions, markFolderDone, markFoldersDone, reopenFolder, reopenFolders, restorePictures, saveImmichDecisions, saveImmichPosition, savePosition, scanLibrary } from '../api/index.ts'
+import { listEntries as apiListEntries, listFolders as apiListFolders, checkLibraryRoot, immichAlbums, immichAlbumSummary, immichAssets, immichCounts, immichImageUrl, immichStatus, immichWrite, immichWriteCandidates, immichWriteCheck, keepFolderRaws, listImmichConnections, listLibraryFolders, listRaws, listRejects, loadPositions, markFolderDone, markFoldersDone, reopenFolder, reopenFolders, restorePictures, saveImmichDecisions, saveImmichPosition, savePosition, scanLibrary } from '../api/index.ts'
 import { rejectsRunApi } from '../api/rejects-run.ts'
 import { saveFlags } from '../cull/flags-api.ts'
 import { browserLocation } from '../shared/browser-location.ts'
@@ -40,7 +40,7 @@ export interface SourceSeams {
 	/** An Immich connection's pages, counts, decisions and images (IMMICH-002, IMMICH-003). */
 	immichCull?: ImmichCullApi
 	/** An Immich connection's albums and their numbers (IMMICH-005). */
-	immichAlbums?: ImmichFoldersApi
+	immichAlbums?: ImmichAlbumsApi
 	/** Where the connections' positions are read and saved (IMMICH-003.14). */
 	immichPositions?: ImmichPositionApi
 	/** What *Write to Immich* checks and writes (IMMICH-004). */
@@ -60,7 +60,7 @@ export const SOURCE_SEAMS = {
 	location: () => browserLocation,
 	immich: () => ({ listConnections: listImmichConnections, status: immichStatus }),
 	immichCull: () => ({ assets: immichAssets, counts: immichCounts, saveDecisions: saveImmichDecisions, imageUrl: immichImageUrl }),
-	immichAlbums: () => ({ albums: immichAlbums, summary: immichAlbumSummary, done: immichAlbumDone, reopen: immichReopenAlbum, tally: immichAlbumsDoneTally, library: immichLibrarySummary }),
+	immichAlbums: () => ({ albums: immichAlbums, summary: immichAlbumSummary }),
 	immichPositions: () => ({ loadPositions, savePosition: saveImmichPosition }),
 	immichWrite: () => ({ candidates: immichWriteCandidates, check: immichWriteCheck, write: immichWrite, imageUrl: immichImageUrl }),
 	immichCopy: (): ImmichCopyApi => ({ facts: immichCopyFacts, check: immichCopyCheck, copy: immichCopy, writeCheck: immichWriteCheck, remove: immichRemove }),
