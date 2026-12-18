@@ -3,9 +3,10 @@
 import type { Page } from '@playwright/test'
 
 import { expect, test } from '@playwright/test'
-import { putSettings } from './cull.ts'
+import { E2E_SETTINGS, putSettings } from './cull.ts'
 import { expectTouchTargets } from './touch-targets.ts'
 
+const APP = '/index.php/apps/honeycomb/'
 const PAGE = '/index.php/apps/honeycomb/duplicates'
 const PAIRS = /\/apps\/honeycomb\/api\/v1\/duplicates\/folders\?/
 const VIEWPORTS = { 'desktop-1440x900': { width: 1440, height: 900 }, 'tablet-1194x834': { width: 1194, height: 834 }, 'phone-390x844': { width: 390, height: 844 } }
@@ -24,10 +25,20 @@ const ANSWER = {
 	total: 3,
 }
 
-/** Answers the folder pairs with `body`, or with a failure, and opens the page. */
-async function openPairs(page: Page, body: unknown, status = 200): Promise<void> {
-	await page.route(PAIRS, (route) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) }))
-	await putSettings(page, { libraryRoots: ['/Photos', '/Exporte'] })
+test.afterEach(async ({ page }) => {
+	await putSettings(page, E2E_SETTINGS)
+})
+
+/** Sets the library roots; the page must have loaded once for its request token. */
+async function setRoots(page: Page, roots: string[]): Promise<void> {
+	await page.goto(APP)
+	await putSettings(page, { libraryRoots: roots })
+}
+
+/** Answers the folder pairs with `body` and opens the page. */
+async function openPairs(page: Page, body: unknown): Promise<void> {
+	await page.route(PAIRS, (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) }))
+	await setRoots(page, ['/Photos', '/Exporte'])
 	await page.goto(PAGE)
 }
 
@@ -121,7 +132,7 @@ test('walks the page with the keyboard alone and opens a pair', async ({ page })
 // spec: DUPLICATES-004.14
 test('says a failed load and loads again with Try again', async ({ page }) => {
 	await page.route(PAIRS, (route) => route.fulfill({ status: 500, contentType: 'application/json', body: '{}' }))
-	await putSettings(page, { libraryRoots: ['/Photos'] })
+	await setRoots(page, ['/Photos'])
 	await page.goto(PAGE)
 
 	await expect(page.getByText('Could not load the folder pairs.')).toBeVisible()
@@ -142,7 +153,7 @@ test('shows a skeleton while the pairs load and an empty state for an empty libr
 		await held
 		await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ pairs: [], total: 0 }) })
 	})
-	await putSettings(page, { libraryRoots: ['/Photos'] })
+	await setRoots(page, ['/Photos'])
 	await page.goto(PAGE)
 
 	await expect(page.locator('[data-folder-pairs-skeleton]')).toBeVisible()
