@@ -66,6 +66,10 @@ It also adds the column `kind` to `honeycomb_selfolders_folders`, which keeps wh
 switched a scanned selection folder to a slideshow folder or back. It is empty for every folder
 scanned before; nothing else changes and no data moves.
 
+The update after 0.17.0 adds the table `honeycomb_folder_kinds`, which keeps for each user the
+folder kinds (trip, backup, export …) they set by hand on a folder for *Duplicates*. It starts
+empty, so every folder keeps the kind its name gives; nothing else changes and no data moves.
+
 ## Installed before 0.2.0: install again
 
 0.2.0 replaces the migrations of 0.1.0 and of every Git checkout before 2026-11-23 with one

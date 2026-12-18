@@ -12,6 +12,7 @@ use OCA\Honeycomb\Domain\Store\CopyRecordStore;
 use OCA\Honeycomb\Domain\Store\DuplicateDismissalStore;
 use OCA\Honeycomb\Domain\Store\FlagStore;
 use OCA\Honeycomb\Domain\Store\FolderDoneStore;
+use OCA\Honeycomb\Domain\Store\FolderKindStore;
 use OCA\Honeycomb\Domain\Store\PositionStore;
 use OCA\Honeycomb\Domain\Store\QualityStore;
 use OCA\Honeycomb\Domain\Store\SeriesStore;
@@ -45,11 +46,12 @@ final readonly class UserRowStores {
 		private CopyRecordStore $copies,
 		private ScanStore $selectionFolders,
 		private CopyJobStore $copyJobs,
+		private FolderKindStore $folderKinds,
 	) {
 	}
 
 	/** @return list<UserRowStore> */
 	public function all(): array {
-		return [$this->series, $this->xmpCache, $this->tags, $this->positions, $this->stats, $this->immichDecisions, $this->folderDone, $this->flags, $this->hashes, $this->quality, $this->retired, $this->albumDone, $this->dismissals, $this->copies, $this->selectionFolders, $this->copyJobs];
+		return [$this->series, $this->xmpCache, $this->tags, $this->positions, $this->stats, $this->immichDecisions, $this->folderDone, $this->flags, $this->hashes, $this->quality, $this->retired, $this->albumDone, $this->dismissals, $this->copies, $this->selectionFolders, $this->copyJobs, $this->folderKinds];
 	}
 }

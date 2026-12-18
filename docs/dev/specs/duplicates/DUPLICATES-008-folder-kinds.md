@@ -122,6 +122,12 @@ The pairs, the rule and the page that show the kinds are later steps of the over
 - **When** the user puts a kind for a path below the roots where no folder is
 - **Then** the answer is `404 folder-not-found` and nothing is stored
 
+### DUPLICATES-008.12 – A deleted user's overrides go with them
+
+- **Given** alice and bob each set a kind on a folder
+- **When** alice is deleted
+- **Then** alice's overrides are gone and bob's stay
+
 ## Out of scope
 
 - The folder pairs, the pair rule and the migration of `duplicateFolders` (later steps of the

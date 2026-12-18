@@ -118,6 +118,18 @@
             "primary": "primary(id)"
         }
     },
+    "honeycomb_folder_kinds": {
+        "columns": {
+            "folder_id": "bigint notnull",
+            "id": "bigint notnull autoincrement",
+            "kind": "string(16) notnull",
+            "user_id": "string(64) notnull"
+        },
+        "indexes": {
+            "honeycomb_folder_kinds_user_id_folder_id": "unique(user_id, folder_id)",
+            "primary": "primary(id)"
+        }
+    },
     "honeycomb_folder_summary": {
         "columns": {
             "bursts": "integer notnull",
