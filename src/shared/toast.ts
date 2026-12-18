@@ -22,6 +22,8 @@ export function dismissesToast(dx: number, dy: number): boolean {
 export interface ToastAction {
 	readonly label: string
 	readonly run: () => void
+	/** Whether an offer's tip names the key of *Pick this, reject the rest* (LOUPE-002.16). */
+	readonly pickRestKey?: boolean
 }
 
 /** One message at the bottom of the screen, with an optional action, an optional offer before it and details for a dialog; an error stays until closed (APP-001.13). */

@@ -4,6 +4,7 @@ import type { PairingSettings, Picture } from '../logic/pairing.ts'
 import type { SidecarWrites } from '../logic/sidecar-writes.ts'
 import type { Jobs } from '../shared/jobs.ts'
 import type { ToastAction } from '../shared/toast.ts'
+import type { ScopeStart } from './folder-menu.ts'
 import type { MoveRunDeps } from './move-run.ts'
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
@@ -16,12 +17,13 @@ import type { TrashPair } from './trash-plan.ts'
 import type { MovePhoto } from './trip-move-plan.ts'
 
 import { generateUrl } from '@nextcloud/router'
-import { ref, watch } from 'vue'
+import { readonly, ref, watch } from 'vue'
 import { errorCodeOf } from '../api/core.ts'
 import { movePictures } from '../api/files.ts'
 import { DEFAULT_PAIRING_SETTINGS } from '../logic/pairing.ts'
 import { CHUNK_TIMEOUT_MS, withTimeout } from '../logic/timed-request.ts'
 import { logger } from '../shared/logger.ts'
+import { useSelectionFolderMenu } from './folder-menu.ts'
 import { useSelectionMove } from './move-run.ts'
 import { useSelectionFolderScan } from './scan-run.ts'
 import { emptyFolders, folderCandidate, latestScan, latestTagRun, listCandidates, logTagRun, removedTagRun, runScan, saveFolder, savePairFlags, startScan, startTagRun, stopScan, trashCopies, trashFolder } from './selection-folders-api.ts'
@@ -215,7 +217,12 @@ export function useSelectionFolders(jobs: Jobs, listFolders: (path: string) => P
 		}
 	}
 	const shown = ref(false)
-	const close = () => (shown.value = false)
+	/** How the page opens from a folder menu; null once a scan starts or the page closes (SELFOLDERS-001.13). */
+	const scopeStart = ref<ScopeStart | null>(null)
+	const close = () => {
+		shown.value = false
+		scopeStart.value = null
+	}
 	const module = {
 		api,
 		scan,
@@ -277,10 +284,19 @@ export function useSelectionFolders(jobs: Jobs, listFolders: (path: string) => P
 		},
 		/** Closes the page; a running scan goes on. */
 		close,
+		/** How the page opens from a folder menu, read-only for the page. */
+		scopeStart: readonly(scopeStart),
+		/** Forgets the folder menu's start once a scan starts. */
+		clearStart: () => void (scopeStart.value = null),
 	}
+	/** The *Organise* entry of a folder's ⋯ menu on *Folders*: opens the page on the scope screen for that folder (SELFOLDERS-001.13). */
+	const folderMenu = useSelectionFolderMenu(api.candidates, (start) => {
+		scopeStart.value = start
+		module.open()
+	})
 	/** The props and the back handler of `SelectionFoldersView`, bound in one `v-bind`. */
-	return { ...module, view: { module, listFolders, onBack: close } }
+	return { ...module, folderMenu, view: { module, listFolders, onBack: close } }
 }
 
 /** The module as the app shell holds it. */
-export type SelectionFolders = Omit<ReturnType<typeof useSelectionFolders>, 'view'>
+export type SelectionFolders = Omit<ReturnType<typeof useSelectionFolders>, 'view' | 'folderMenu'>

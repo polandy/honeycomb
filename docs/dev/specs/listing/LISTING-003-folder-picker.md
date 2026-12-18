@@ -13,7 +13,7 @@ The picker shows how many photos the set holds before it opens.
 ## Behaviour
 
 **Folder endpoint.** `GET /apps/honeycomb/api/v1/folders?path=<folder>`, logged in, with the
-CSRF token, answers `{"folders": [...]}`: one item per direct child folder with `name`, `path`
+CSRF token, answers `{"folders": [...]}`: one item per direct child folder with `fileId`, `name`, `path`
 (from the user's files, leading `/`), `hasSubfolders`, `pictures`, `picturesBelow`,
 `orphanedSidecars` and `orphanedSidecarsBelow`. Optional `rawExtensions[]` and
 `renderedExtensions[]` carry the user's extension lists of the pairing settings (LISTING-002);
@@ -122,7 +122,7 @@ that folder set and *Cancel* returns to it.
 
 - **Given** a folder with child folders, hidden ones and files
 - **When** the user asks for its folders
-- **Then** each child folder comes with name, path and `hasSubfolders`, hidden ones included,
+- **Then** each child folder comes with its file id, name, path and `hasSubfolders`, hidden ones included,
   files left out
 
 ### LISTING-003.2 – `hasSubfolders` only when there are some
@@ -391,3 +391,4 @@ that folder set and *Cancel* returns to it.
 | 2026-12-04 | .25 the footer shows counting, the count and a retry; a replaced count is aborted (owner, production 0.3.0) |
 | 2026-12-06 | .26 *Cull n photos* and *Turn on Include subfolders*, .27 library roots first, .28 *Include subfolders* remembered like the library page (owner, #120) |
 | 2026-12-07 | .29 opening can be stopped, .30 opening shows its step (arch review H38) |
+| 2026-12-18 | Each child folder carries its `fileId`, so *Delete folder…* finds the id of a level without photos (ADR 0118) |

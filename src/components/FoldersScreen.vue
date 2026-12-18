@@ -3,6 +3,8 @@
   - SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 <script setup lang="ts">
+import type { FolderDeleteFlow } from '../folders/folder-delete-flow.ts'
+import type { FolderMenuExtension } from '../folders/folder-menu-entry.ts'
 import type { Figures } from '../folders/folders-text.ts'
 import type { FolderList } from '../folders/folders.ts'
 import type { FolderNode } from '../logic/folder-hierarchy.ts'
@@ -18,6 +20,7 @@ import type { LibraryRejectsFlow, RejectsPlace, RejectsStart } from '../trash/li
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import ContinueCard from './ContinueCard.vue'
+import FolderDeleteDialog from './FolderDeleteDialog.vue'
 import FolderLevelHeader from './FolderLevelHeader.vue'
 import FolderLevelList from './FolderLevelList.vue'
 import FolderListFilters from './FolderListFilters.vue'
@@ -40,7 +43,7 @@ import { buildHierarchy, startLevel, subtreeRows } from '../logic/folder-hierarc
 import { allRows, cullSet, flatRows, hideDoneRows, levelBytes, ownRow, parentBelow, shownLevel } from '../logic/folder-level.ts'
 import { buildFolderList, filterCounts, filterWhileKept, hiddenLine, hideDoneToggle, listTotals } from '../logic/folder-list.ts'
 import { folderProgress } from '../logic/folder-progress.ts'
-import { folderName, leadFolder } from '../logic/folder-row.ts'
+import { folderName, isRateable, leadFolder } from '../logic/folder-row.ts'
 import { canRemoveRaws } from '../logic/library-raws.ts'
 import { rejectsInRows } from '../logic/library-rejects.ts'
 import { listingSize, windowListing } from '../logic/row-window.ts'
@@ -74,7 +77,11 @@ const props = withDefaults(defineProps<{
 	marking?: ReadonlySet<number>
 	/** The Immich albums done, counted outside the folder share (IMMICH-005.19). */
 	albumsDone?: AlbumsDoneTally | null
-}>(), { focusRow: null, originalsProtected: false, last: null, observeNear: observeNearEnd, hideDone: false, rejects: null, raws: null, marking: () => new Set(), albumsDone: null })
+	/** The flow of *Delete folder…*; none hides the confirm (DELETE-007). */
+	folderDelete?: FolderDeleteFlow | null
+	/** A module's entry under *Organise* of a folder's ⋯ menu, none for none (SELFOLDERS-001.13). */
+	organise?: FolderMenuExtension | null
+}>(), { focusRow: null, originalsProtected: false, last: null, observeNear: observeNearEnd, hideDone: false, rejects: null, raws: null, marking: () => new Set(), albumsDone: null, folderDelete: null, organise: null })
 
 const emit = defineEmits<{
 	/** Cull one folder, with its subfolders or without (FOLDERS-007.13). */
@@ -181,6 +188,26 @@ watch(() => props.focusRow, async (target) => {
 		shown.focus()
 	} else if (levelList.value?.focus(target.fileId) !== true) {
 		scroller.value?.focus()
+	}
+})
+
+/** Opens a row's ⋯ menu; a module reads what its entry needs. */
+function openMenu(row: FolderRow) {
+	props.organise?.prepare()
+	menuRow.value = row
+}
+
+/** Closes the menu and asks to move the folder to the trash bin (DELETE-007). */
+function askDelete(target: { fileId: number | null, path: string, name: string }) {
+	menuRow.value = null
+	fireAndLog(props.folderDelete?.ask(target) ?? Promise.resolve(), 'Could not open the confirm of Delete folder')
+}
+
+/** A level that was the trashed folder or below it shows its parent (DELETE-007.4). */
+watch(() => props.folderDelete?.trashed.value ?? null, (trashed) => {
+	const shown = level.value?.path ?? null
+	if (trashed !== null && shown !== null && (shown === trashed || shown.startsWith(`${trashed}/`))) {
+		fireAndLog(open(trashed.slice(0, trashed.lastIndexOf('/')) || null), 'Could not show the parent of the trashed folder')
 	}
 })
 
@@ -322,11 +349,15 @@ function cull(row: FolderRow, subfolders: boolean) {
 				:includeSubfolders="props.includeSubfolders"
 				:largest="totals.largest"
 				:marking="props.marking"
+				:roots="props.roots"
+				:originalsProtected="props.originalsProtected"
+				:organise="props.organise"
+				@deleteFolder="askDelete"
 				@cull="emit('cull', $event)"
 				@open="open"
 				@markDone="change('markDone', $event)"
 				@cullNew="emit('cullNew', $event)"
-				@menu="menuRow = $event"
+				@menu="openMenu($event)"
 				@markAllDone="emit('markAllDone', $event)"
 				@reopenAll="emit('reopenAll', $event)" />
 			<template v-else-if="filter !== 'all'">
@@ -354,7 +385,7 @@ function cull(row: FolderRow, subfolders: boolean) {
 							@cull="cull(each, false)"
 							@markDone="change('markDone', each)"
 							@cullNew="emit('cullNew', { paths: [each.path], subfolders: false })"
-							@menu="menuRow = each" />
+							@menu="openMenu(each)" />
 					</template>
 				</section>
 			</template>
@@ -366,6 +397,9 @@ function cull(row: FolderRow, subfolders: boolean) {
 			v-if="menuRow !== null"
 			:row="menuRow"
 			:originalsProtected="props.originalsProtected"
+			:roots="props.roots"
+			:organise="props.organise?.entry({ path: menuRow.path, photos: menuRow.photos, rateable: isRateable(menuRow) }) ?? null"
+			@deleteFolder="askDelete({ fileId: menuRow.fileId, path: menuRow.path, name: folderName(menuRow) })"
 			@cull="cull(menuRow, $event)"
 			@markDone="change('markDone', menuRow)"
 			@reopen="change('reopen', menuRow)"
@@ -375,76 +409,8 @@ function cull(row: FolderRow, subfolders: boolean) {
 			@close="menuRow = null" />
 		<LibraryRejectsDialog v-if="props.rejects !== null" :flow="props.rejects" />
 		<LibraryRawsDialog v-if="props.raws !== null" :flow="props.raws" />
+		<FolderDeleteDialog v-if="props.folderDelete !== null" :flow="props.folderDelete" />
 	</div>
 </template>
 
-<style scoped>
-.folders-screen {
-	overflow: auto;
-	box-sizing: border-box;
-	height: 100%;
-}
-
-.folders-screen__body {
-	display: flex;
-	flex-direction: column;
-	gap: calc(3 * var(--default-grid-baseline));
-	box-sizing: border-box;
-	width: min(960px, 100%);
-	margin: 0 auto;
-	padding: 0 calc(4 * var(--default-grid-baseline)) calc(4 * var(--default-grid-baseline));
-}
-
-.folders-screen__hidden {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	gap: var(--default-grid-baseline);
-	margin: 0;
-	color: var(--color-text-maxcontrast);
-}
-
-.folders-screen__state {
-	display: flex;
-	flex-direction: column;
-	align-items: flex-start;
-	gap: calc(2 * var(--default-grid-baseline));
-	color: var(--color-text-maxcontrast);
-}
-
-.folders-screen__notice {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	justify-content: space-between;
-	gap: calc(2 * var(--default-grid-baseline));
-	padding: calc(2 * var(--default-grid-baseline)) calc(3 * var(--default-grid-baseline));
-	border: 1px solid var(--color-error);
-	border-radius: var(--border-radius-container);
-}
-
-.folders-screen__section {
-	display: flex;
-	flex-direction: column;
-	gap: calc(2 * var(--default-grid-baseline));
-}
-
-.folders-screen__root-heading {
-	display: flex;
-	align-items: baseline;
-	gap: calc(2 * var(--default-grid-baseline));
-	margin: calc(2 * var(--default-grid-baseline)) 0 0;
-	font-size: 15px;
-}
-
-.folders-screen__root-count,
-.folders-screen__year {
-	color: var(--color-text-maxcontrast);
-	font-size: 13px;
-	font-variant-numeric: tabular-nums;
-}
-
-.folders-screen__year {
-	margin: var(--default-grid-baseline) 0 0;
-}
-</style>
+<style scoped src="./folders-screen.css" />

@@ -90,6 +90,19 @@ for *Remove these tags*, bottom sheets and steps in the footer on a phone.
   in that order. Above the candidate list, *Filter by path* keeps the rows whose full path holds every
   word typed, ignoring case; the ticks of hidden rows stay and the scan button counts and scans
   them. No row left reads "No folder matches the filter" with *Clear filter*.
+- **Start from the folder menu.** The module adds one entry to the *Organise* group of a folder's
+  ⋯ menu on *Folders* (FOLDERS-007.12) through `folderMenu` of `register.ts`; without the module
+  the entry is gone. Its state comes from the pure module `src/selection-folders/folder-menu-state.ts`
+  and the candidates, read once from `GET …/selection-folders/candidates` when a folder menu first
+  opens (the entry shows once they are read): a folder without photos and without a candidate
+  below it shows no entry; a read-only folder shows the entry disabled with "Read-only folder";
+  a folder with a candidate below it whose own name is no candidate shows *Selection folders inside
+  (n)…*; any other folder with photos shows *Check as selection folder…*, with the badge "Looks
+  like one" when its own name is a candidate. *Check as selection folder…* opens the page on the
+  scope screen with only this folder ticked (added as *Add a folder…* does when it is no
+  candidate), every other candidate unticked and the focus on *Scan 1 folder*. *Selection folders
+  inside (n)…* opens it with every candidate unticked and *Filter by path* set to the folder's
+  path, so the n candidates inside show.
 - **Scan button.** *Scan 23 folders* (the ticked count, plural forms) starts the scan
   (SELFOLDERS-002); with nothing ticked it is disabled with the reason "Tick at least one folder".
 - **States of the page** (design concept §4.7): loading shows the skeleton of the list; no
@@ -195,6 +208,19 @@ for *Remove these tags*, bottom sheets and steps in the footer on a phone.
 - **Then** every listed row is ticked and the scan button counts them; *Select none* unticks them
   again, and with a filter set both act on the shown rows only
 
+### SELFOLDERS-001.13 – Start from the folder menu
+
+- **Given** a folder named `Selektion` with photos, a folder with two candidates below it, a
+  read-only folder with photos, a folder without photos or candidates, and the app without the
+  module
+- **Then** the first offers *Check as selection folder…* with "Looks like one", the second
+  *Selection folders inside (2)…*, the third the entry disabled with "Read-only folder", the fourth
+  and the app without the module no entry
+- **When** *Check as selection folder…* is pressed
+- **Then** the page shows the scope screen with only that folder ticked, every other candidate
+  unticked and the focus on *Scan 1 folder*; *Selection folders inside (2)…* shows it with nothing
+  ticked and the filter set to the folder's path
+
 ## Build plan
 
 One pull request per phase, in this order; each phase merges green on its own and leaves the app
@@ -224,7 +250,7 @@ request. The spec then moves to status `removed` with a *History* line; criteria
 |---|---|
 | Frontend folder | `src/selection-folders/` whole: views, components, the pure match and class module, the jobs, `selection-folders-text.ts`, `selection-folders-move-text.ts`, `register.ts` |
 | Frontend tests | `tests/js/selection-folders/`, `tests/e2e/selection-folders*.spec.ts`, their entries in `tests/e2e/shards.txt` |
-| Frontend touch points | The `'selection-folders'` member of `Page` and its item in `src/folders/navigation-items.ts`; the member in `IN_APP_PAGES` (`src/app/app-pages.ts`); the `'selection-folders'` member of `NavigationTarget` and `TARGETS` (`src/logic/cull-location.ts`); the one import and use of `register.ts` in `src/app/App.vue` (view, `useAppPages`, `choose`); the job kinds `selection-folders-scan`, `selection-folders-tag`, `selection-folders-trash`, `selection-folders-move` in `JobKind` (`src/shared/jobs.ts`) and `JOB_PAGES` (`src/components/AppNavigation.vue`); the two `src/selection-folders/` lines of `vitest.config.ts`; the *Selection folders* expectations in `tests/js/navigation-items.test.ts`, `tests/js/components/AppNavigation.test.ts` and `tests/js/App.similarity.test.ts`; no icon was added (*folders*) |
+| Frontend touch points | The `'selection-folders'` member of `Page` and its item in `src/folders/navigation-items.ts`; the member in `IN_APP_PAGES` (`src/app/app-pages.ts`); the `'selection-folders'` member of `NavigationTarget` and `TARGETS` (`src/logic/cull-location.ts`); the one import and use of `register.ts` in `src/app/App.vue` (view, `useAppPages`, `choose`, `folderMenu` passed to `FoldersHome`); the `organise` prop of `FoldersHome.vue`, `FoldersScreen.vue` and `FolderLevelList.vue` stays, empty, as a slot for any module; the job kinds `selection-folders-scan`, `selection-folders-tag`, `selection-folders-trash`, `selection-folders-move` in `JobKind` (`src/shared/jobs.ts`) and `JOB_PAGES` (`src/components/AppNavigation.vue`); the two `src/selection-folders/` lines of `vitest.config.ts`; the *Selection folders* expectations in `tests/js/navigation-items.test.ts`, `tests/js/components/AppNavigation.test.ts` and `tests/js/App.similarity.test.ts`; no icon was added (*folders*) |
 | Backend | `lib/SelectionFolders/` whole (services, readers, mappers, value classes) and `lib/Controller/SelectionFoldersController.php`; the `selectionFolders()` redirect route in `lib/Controller/PageController.php`; the six service aliases in `lib/AppInfo/Application.php`; the `ScanStore` parameter of `lib/Service/Lifecycle/UserRowStores.php` |
 | Backend tests | `tests/php/SelectionFolders/`, `tests/php-db/SelectionFolders/`, the controller test, fixtures under `tests/fixtures/selection-folders/`; the module's lines in `ApplicationTest`, `PageControllerTest`, `UserRowStoresTest`, `ForgetDeletedUserTest`, `WriteRateLimitTest`, `PackageDependencyTest`, `FileMutationSitesTest`, `AppDataMapperTest` (table count) and the `TABLES` of `tests/php-db/DbTestCase.php` |
 | Routes | `GET /selection-folders` (page redirect) and every `/api/v1/selection-folders/…` route (SELFOLDERS-002 to 006) |
@@ -252,3 +278,4 @@ request. The spec then moves to status `removed` with a *History* line; criteria
 | 2026-12-16 | SELFOLDERS-001.7 is no gap: P3 and P4 proved it. SELFOLDERS-001.9 added: the owner's task of 2026-12-15 asks the tool proven on desktop, phone and iPad, so the full stepper runs on an iPad in landscape too |
 | 2026-12-17 | The owner's task of 2026-12-16: every selection folder shows where it lies (SELFOLDERS-001.10), the lists are ordered by the full path and the scope screen filters by it (SELFOLDERS-001.11) |
 | 2026-12-18 | Nothing is ticked by default; *Select all* / *Select none* above the list (SELFOLDERS-001.12); the preview keeps its folder ticks, its rows being the folders ticked here |
+| 2026-12-18 | Start from a folder's ⋯ menu on *Folders*: *Check as selection folder…* and *Selection folders inside (n)…* (SELFOLDERS-001.13) |

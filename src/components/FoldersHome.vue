@@ -4,6 +4,8 @@
 -->
 <script setup lang="ts">
 import type { Folder } from '../api/index.ts'
+import type { FolderDeleteFlow } from '../folders/folder-delete-flow.ts'
+import type { FolderMenuExtension } from '../folders/folder-menu-entry.ts'
 import type { FoldersHome } from '../folders/folders-home.ts'
 import type { ImmichFolders } from '../immich/immich-folders.ts'
 import type { LibraryRawsFlow } from '../trash/library-raws-flow.ts'
@@ -24,6 +26,10 @@ const props = defineProps<{
 	originalsProtected?: boolean
 	/** The albums of the Immich connections as rows below the folders; none hides them (IMMICH-005.6). */
 	immich?: { readonly folders: ImmichFolders, readonly connections: readonly { readonly id: string, readonly label: string, readonly total: number | null }[] } | null
+	/** The flow of *Delete folder…* (DELETE-007). */
+	folderDelete?: FolderDeleteFlow | null
+	/** A module's entry under *Organise* of a folder's ⋯ menu (SELFOLDERS-001.13). */
+	organise?: FolderMenuExtension | null
 }>()
 const emit = defineEmits<{
 	cullAlbum: [connectionId: string, albumId: string | null]
@@ -50,6 +56,8 @@ const emit = defineEmits<{
 			:last="props.home.last.value"
 			:rejects="props.rejects ?? null"
 			:raws="props.raws ?? null"
+			:folderDelete="props.folderDelete ?? null"
+			:organise="props.organise ?? null"
 			:albumsDone="props.immich?.folders.tally.value ?? null"
 			@cull="props.home.cull"
 			@markDone="props.home.markDone"

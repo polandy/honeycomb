@@ -62,9 +62,16 @@ roots worth culling and the library's progress, and opens a folder's cull and re
   and one state line: the reason (FOLDERS-001), *Complete ·
   not marked done*, the done line with the badge *n new*, or *Read-only* before the reason. An open
   rateable folder with undecided photos offers *Cull*; every row has *More for ⟨name⟩*, a dialog
-  (a bottom sheet on a phone) with *Cull*, *Cull with subfolders*, *Move folder…* (MOVE-005.12)
-  and *Open in Files*; *Cull*, *Cull with subfolders* and *Move folder…* are disabled for a
-  read-only folder.
+  (a bottom sheet on a phone) with *Cull* as its button and its entries in groups: **Cull** (*Cull
+  with subfolders*, *Mark done* or *Reopen*), **Look** (*Browse*, *Open in Files*), **Organise**
+  (*Move folder…* (MOVE-005.12) and the entry the selection-folders module adds, SELFOLDERS-001.13),
+  a separator, then *Delete n rejected…* (DELETE-005.2) and *Delete folder…* (DELETE-007) in red
+  text. Each group has a small heading. *Cull*, *Cull with subfolders* and *Move folder…* are
+  disabled for a read-only folder; a disabled entry keeps its focus (`aria-disabled`) and shows its
+  reason on a line below it ("Read-only folder"). The menu of a row with subfolders has the same
+  groups: **Cull** (*Mark all done*, *Reopen all*, disabled with "No folder here is marked done"
+  while none is), **Look** (*Open in Files*), **Organise** (the selection-folders entry), the
+  separator and *Delete folder…*.
 - **Cull and Back.** *Cull* opens the folder set `{paths: [path], subfolders: false}`, *Cull with
   subfolders* the same with subfolders, at its stored resume position as *Recent* does
   (DECISIONS-002.8), else at its start. The grid's toolbar then shows *Back to folders* in place of
@@ -168,9 +175,13 @@ roots worth culling and the library's progress, and opens a folder's cull and re
 
 - **Given** a row
 - **When** *More for ⟨name⟩* is pressed
-- **Then** a dialog named after the folder offers *Cull*, *Cull with subfolders* and *Open in
-  Files* and closes by *Cancel*; on a phone it is a bottom sheet; for a read-only folder both
-  *Cull* entries are disabled
+- **Then** a dialog named after the folder offers *Cull* and its entries in the order *Cull with
+  subfolders*, *Mark done*, *Browse*, *Open in Files*, *Move folder…*, the selection-folders entry,
+  a separator, *Delete n rejected…*, *Delete folder…* (red), under the headings *Cull*, *Look*,
+  *Organise*, and closes by *Cancel*; on a phone it is a bottom sheet; for a read-only folder both
+  *Cull* entries and *Move folder…* are disabled, keep their focus and show "Read-only folder";
+  on a coarse pointer every entry is at least 44 px high, and a 120-character folder name
+  scrolls nothing sideways
 
 ### FOLDERS-007.13 – Cull opens at the resume position
 
@@ -381,3 +392,4 @@ the statistics headline: M12 PR 7. Filters, sorts and texts: FOLDERS-002, FOLDER
 | 2026-12-08 | Sort, direction and header row apply to the flat filters; size column and totals on every filter (#663) |
 | 2026-12-08 | Navigation *Folders*, *Browse*, *Folder*; *Browse* in the row menu; `/` (FOLDERS-007.32–.33, ADR 0092) |
 | 2026-12-17 | *RAWs to decide*, the RAW badge and *RAWs…* (FOLDERS-007.34, .35, ADR 0114) |
+| 2026-12-18 | The ⋯ menus in the groups *Cull*, *Look*, *Organise*, a separator and *Delete folder…* (FOLDERS-007.12, DELETE-007, SELFOLDERS-001.13) |

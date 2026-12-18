@@ -86,7 +86,7 @@ describe('FoldersScreen: Mark all done and Reopen all', () => {
 		await openMenu(wrapper, 'Fresh')
 
 		expect(dialogButton('Mark all done')!.disabled).toBe(false)
-		expect(dialogButton('Reopen all')!.disabled).toBe(true)
+		expect(dialogButton('Reopen all')!.getAttribute('aria-disabled')).toBe('true')
 	})
 
 	it('culls the subtree in the switch\'s scope from its menu', async () => {

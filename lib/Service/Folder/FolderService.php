@@ -34,7 +34,7 @@ final class FolderService {
 
 	/**
 	 * The child folders of `$path`, hidden ones included, unsorted, with their own and below counts paired by `$extensions` (null for a hidden or unlistable child).
-	 * @return list<array{name: string, path: string, hasSubfolders: bool, pictures: ?int, picturesBelow: ?int, picturesBelowApproximate: bool, orphanedSidecars: ?int, orphanedSidecarsBelow: ?int}>
+	 * @return list<array{fileId: int, name: string, path: string, hasSubfolders: bool, pictures: ?int, picturesBelow: ?int, picturesBelowApproximate: bool, orphanedSidecars: ?int, orphanedSidecarsBelow: ?int}>
 	 * @throws FolderNotFoundException for a foreign, vanished or non-folder path
 	 * @throws FolderNotReadableException when the user may not read the folder
 	 */
@@ -59,6 +59,7 @@ final class FolderService {
 			[$node, $relative, $own] = $entry;
 			$count = $below[$node->getId()] ?? null;
 			return [
+				'fileId' => $node->getId(),
 				'name' => $node->getName(),
 				'path' => $relative,
 				'hasSubfolders' => $own['hasSubfolders'],

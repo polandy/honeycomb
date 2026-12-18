@@ -20,9 +20,6 @@ use OCA\Honeycomb\Service\Files\UserFolderResolver;
 use OCA\Honeycomb\Service\Safety\OriginalsGuard;
 use OCA\Honeycomb\Service\Safety\OriginalsProtectedException;
 use OCP\AppFramework\Utility\ITimeFactory;
-use OCP\Constants;
-use OCP\Files\Folder;
-use OCP\Files\NotFoundException;
 use OCP\Files\NotPermittedException;
 use OCP\IUser;
 use Psr\Log\LoggerInterface;
@@ -60,7 +57,7 @@ final class RestoreService {
 		$results = [];
 		$flags = [];
 		foreach ($pictures as ['files' => $picture, 'keep' => $keep]) {
-			$checked = array_map(fn (int $fileId): ?RestoreResult => $this->check($userFolder, $items[$fileId] ?? null), $picture);
+			$checked = array_map(fn (int $fileId): ?RestoreResult => RestorePlace::check($userFolder, $items[$fileId] ?? null), $picture);
 			$results[] = array_filter($checked) !== []
 				? self::answer($picture, array_map(static fn (?RestoreResult $result): RestoreResult => $result ?? RestoreResult::Skipped, $checked))
 				: $this->restorePicture($user, $picture, $items, self::decisionOf($keep, $partners), $flags);
@@ -129,35 +126,6 @@ final class RestoreService {
 			}
 		}
 		return null;
-	}
-
-	/** Why the item cannot come back to its original path, or null when it can. */
-	private function check(Folder $userFolder, ?TrashedFile $item): ?RestoreResult {
-		if ($item === null) {
-			return RestoreResult::NotInTrash;
-		}
-		if (self::exists($userFolder, $item->originalPath)) {
-			return RestoreResult::Conflict;
-		}
-		$parentPath = dirname($item->originalPath);
-		try {
-			$parent = $parentPath === '/' ? $userFolder : $userFolder->get($parentPath);
-		} catch (NotFoundException) {
-			return RestoreResult::FolderGone;
-		}
-		if (!$parent instanceof Folder) {
-			return RestoreResult::FolderGone;
-		}
-		return ($parent->getPermissions() & Constants::PERMISSION_CREATE) === 0 ? RestoreResult::NotPermitted : null;
-	}
-
-	private static function exists(Folder $userFolder, string $path): bool {
-		try {
-			$userFolder->get($path);
-			return true;
-		} catch (NotFoundException) {
-			return false;
-		}
 	}
 
 	/**

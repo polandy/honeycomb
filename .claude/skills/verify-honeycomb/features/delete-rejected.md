@@ -90,3 +90,7 @@ Preconditions: as `browse`; `IMG_0002` is rejected.
   first (FOLDERS-008.26): choose *Decide later*, since the primary button stays disabled until a
   choice is made and only *Decide later* leaves the RAWs to decide. Marking done from the folder's
   row asks nothing.
+- *Delete folder…* (DELETE-007) moved the check of where a trashed item can go back into
+  `lib/Service/Trash/RestorePlace.php`, which `RestoreService` and the folder restore share. The
+  answers are unchanged, and `FoldersHome.vue` only passes the folder delete through, so steps 6-7
+  and their *Restore* stay true.

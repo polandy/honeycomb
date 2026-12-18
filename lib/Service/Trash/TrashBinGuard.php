@@ -8,7 +8,7 @@ declare(strict_types=1);
 namespace OCA\Honeycomb\Service\Trash;
 
 use OCP\Config\IUserConfig;
-use OCP\Files\File;
+use OCP\Files\Node;
 use OCP\Files\Storage\IStorage;
 use OCP\IAppConfig;
 
@@ -28,10 +28,10 @@ final class TrashBinGuard {
 	}
 
 	/**
-	 * Why deleting `$file` for `$userId` would not land in a trash bin, by the rules of `files_trashbin` and Team folders; null when it would.
+	 * Why deleting the file or folder `$file` for `$userId` would not land in a trash bin, by the rules of `files_trashbin` and Team folders; null when it would.
 	 * @psalm-suppress ArgumentTypeCoercion The storage classes belong to other apps, which psalm does not load.
 	 */
-	public function refusal(string $userId, File $file): ?TrashResult {
+	public function refusal(string $userId, Node $file): ?TrashResult {
 		$storage = $file->getStorage();
 		if (!$this->isStorage($storage, self::TRASH_BIN_STORAGE)) {
 			return TrashResult::NoTrashBin;
@@ -59,7 +59,7 @@ final class TrashBinGuard {
 	}
 
 	/** The quota the owner has left where `$file` lies; null when unlimited or unknown. */
-	private function freeQuota(File $file): ?float {
+	private function freeQuota(Node $file): ?float {
 		$free = $file->getParent()->getFreeSpace();
 		return $free >= 0 ? (float)$free : null;
 	}

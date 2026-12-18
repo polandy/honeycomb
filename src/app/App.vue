@@ -201,7 +201,7 @@ const browseTree = useBrowseTree({ roots: () => home.roots.value, rows: () => ho
 const stepFolder = useFolderStep({ step: browseTree.step, loupe, view: () => view.value })
 /** Steps to the next folder that is not done, for the end card, the end row and Alt+Shift+Down. */
 const stepOpenFolder = useFolderStep({ step: browseTree.stepOpen, loupe, view: () => view.value })
-const cleanup = useLibraryCleanup(props.rejects, props.raws, { toastError: toast.showError, start: deleteJob.start, refresh: home.refreshQuietly, listing: folderPictures, seed: sidecarFlow.sync.seed })
+const cleanup = useLibraryCleanup(props.rejects, props.raws, { toastError: toast.showError, start: deleteJob.start, refresh: home.refreshQuietly, listing: folderPictures, seed: sidecarFlow.sync.seed, toast, openTrashBin: props.openTrashBin })
 deleteJob.connect({ removeFiles: cull.removeFiles, refresh: home.refreshQuietly, showRun: deleting.showRun })
 const finishedCard = useFinishedCard({ pictures: () => pictures.value, decisionOf: cull.decisionOf, flush: flushWrites, check, start: deleteJob.start, keepRaws: props.raws.keepRaws, toastError: toast.showError, home, capped: () => cull.capped.value !== null, rejected: () => deleting.rejected.value.length, originalsProtected, session: cullFinished, deleting })
 const gridDone = useGridDone({ folderSet: () => folderSet.value, rows: () => home.rows.value, progress: () => progress.value, cut: () => cull.capped.value !== null, marking: () => home.marking.value, markDone: home.markDone, reopen: home.reopen, tree: () => browseTree.tree.value, markAllDone: home.markAllDone, reopenAll: home.reopenAll, cull: home.cull, step: () => stepOpenFolder(1) })
@@ -309,7 +309,7 @@ useHotkeys(() => {
 			:raws="cleanup.raws"
 			:listFolders="listFolders"
 			:originalsProtected="originalsProtected"
-			v-bind="immichRoots" />
+			v-bind="{ ...immichRoots, folderDelete: cleanup.folderDelete, organise: selectionFolders.folderMenu }" />
 		<SimilarityView
 			v-if="similarity.shown.value"
 			:run="similarity.run"

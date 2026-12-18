@@ -92,7 +92,7 @@ onBeforeUnmount(() => {
 				v-if="props.toast.offer"
 				type="button"
 				class="undo-toast__action undo-toast__offer"
-				v-bind="tip(props.toast.offer.label, keyCap('pick-rest'), true)"
+				v-bind="tip(props.toast.offer.label, props.toast.offer.pickRestKey ? keyCap('pick-rest') : undefined, true)"
 				@mousedown.prevent
 				@click="emit('offer')">
 				{{ props.toast.offer.label }}

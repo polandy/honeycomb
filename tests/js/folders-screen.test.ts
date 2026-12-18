@@ -126,7 +126,7 @@ describe('FoldersScreen', () => {
 		await flushPromises()
 
 		expect(dialogButton('Cull')!.disabled).toBe(true)
-		expect(dialogButton('Cull with subfolders')!.disabled).toBe(true)
+		expect(dialogButton('Cull with subfolders')!.getAttribute('aria-disabled')).toBe('true')
 	})
 
 	// spec: MOVE-005.12
@@ -145,7 +145,7 @@ describe('FoldersScreen', () => {
 		await chip(wrapper, 'Filter', 'All').trigger('click')
 		await row_(wrapper, 'Shared copy').find(`[aria-label="${MARK}More for Shared copy"]`).trigger('click')
 		await flushPromises()
-		expect(dialogButton('Move folder…')!.disabled).toBe(true)
+		expect(dialogButton('Move folder…')!.getAttribute('aria-disabled')).toBe('true')
 		dialogButton('Cancel')!.click()
 		await flushPromises()
 		expect(document.body.querySelector('[role="dialog"]')).toBeNull()

@@ -3,6 +3,8 @@
   - SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 <script setup lang="ts">
+import type { FolderDeleteTarget } from '../folders/folder-delete-flow.ts'
+import type { FolderMenuExtension } from '../folders/folder-menu-entry.ts'
 import type { FolderNode, LevelRow } from '../logic/folder-hierarchy.ts'
 import type { FolderRow } from '../logic/folder-row.ts'
 import type { FolderSet } from '../logic/folder-set.ts'
@@ -13,8 +15,9 @@ import AppIcon from './AppIcon.vue'
 import FolderListRow from './FolderListRow.vue'
 import FolderSubtreeMenu from './FolderSubtreeMenu.vue'
 import FolderSubtreeRow from './FolderSubtreeRow.vue'
+import { scopeSums } from '../logic/folder-hierarchy.ts'
 import { cullSet, opensLevel, singleRow } from '../logic/folder-level.ts'
-import { leadFolder } from '../logic/folder-row.ts'
+import { isRateable, leadFolder } from '../logic/folder-row.ts'
 import { PLAIN_TEXT, t } from '../shared/l10n.ts'
 
 /** The rows of *All* on a level: *Photos directly in* first, then each subfolder or chain (FOLDERS-009). */
@@ -29,6 +32,10 @@ const props = defineProps<{
 	largest: number
 	/** The folders whose *Mark done* write runs (FOLDERS-008.23). */
 	marking: ReadonlySet<number>
+	roots?: readonly string[]
+	originalsProtected?: boolean
+	/** A module's entry under *Organise*, none for none (SELFOLDERS-001.13). */
+	organise?: FolderMenuExtension | null
 }>()
 
 const emit = defineEmits<{
@@ -41,6 +48,8 @@ const emit = defineEmits<{
 	/** Mark done every rateable open folder of the subtree, or reopen every done one (FOLDERS-009.11, .13). */
 	markAllDone: [node: FolderNode]
 	reopenAll: [node: FolderNode]
+	/** Move the folder of a row with subfolders to the trash bin (DELETE-007). */
+	deleteFolder: [target: FolderDeleteTarget]
 }>()
 
 /** The row with subfolders whose ⋯ menu is open. */
@@ -71,6 +80,17 @@ function tap(event: MouseEvent, entry: LevelRow) {
 	if (opensLevel(entry) && !(event.target as Element).closest('button, a, input')) {
 		emit('open', entry.node.path)
 	}
+}
+
+/** Opens the ⋯ menu of a row with subfolders; a module reads what its entry needs. */
+function openMenu(entry: LevelRow) {
+	props.organise?.prepare()
+	subtreeMenu.value = entry
+}
+
+/** The module's entry for the row's folder and everything below it. */
+function organiseOf(node: FolderNode) {
+	return props.organise?.entry({ path: node.path, photos: scopeSums(node, true).photos, rateable: node.row === null || isRateable(node.row) }) ?? null
 }
 
 /** Closes the subtree menu and passes its choice on. */
@@ -151,7 +171,7 @@ defineExpose({ focus })
 				@cull="emit('cull', cullSet(entry.node, props.includeSubfolders))"
 				@cullNew="emit('cullNew', cullSet(entry.node, props.includeSubfolders))"
 				@markAllDone="emit('markAllDone', entry.node)"
-				@menu="subtreeMenu = entry">
+				@menu="openMenu(entry)">
 				<NcButton
 					variant="tertiary"
 					:aria-label="t('honeycomb', 'Open {name}', { name: entry.label }, undefined, PLAIN_TEXT)"
@@ -167,6 +187,10 @@ defineExpose({ focus })
 			:node="subtreeMenu.node"
 			:label="subtreeMenu.label"
 			:includeSubfolders="props.includeSubfolders"
+			:roots="props.roots ?? []"
+			:originalsProtected="props.originalsProtected"
+			:organise="organiseOf(subtreeMenu.node)"
+			@deleteFolder="emit('deleteFolder', { fileId: subtreeMenu.node.row?.fileId ?? null, path: subtreeMenu.node.path, name: subtreeMenu.label }); subtreeMenu = null"
 			@cull="choose('cull', subtreeMenu)"
 			@markAllDone="choose('markAllDone', subtreeMenu)"
 			@reopenAll="choose('reopenAll', subtreeMenu)"
