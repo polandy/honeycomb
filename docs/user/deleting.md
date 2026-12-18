@@ -17,6 +17,11 @@ files states a pick, reject or *Keep RAW*, honeycomb takes it over again the nex
 photo, so it comes back; only when no sidecar of its files states one (it was never written, or is
 not readable) does it come back without its pick, reject or *Keep RAW*.
 
+A whole folder goes to the trash bin with **Delete folder…** in its ⋯ menu on *Folders* (see
+[Browsing your library](choosing-folders.md#browsing-your-library)). **Restore** in its toast
+puts it back where it was. When a folder of that name is in its place again, or its parent folder
+is gone, it stays in the trash bin and the toast says so: restore it there.
+
 ## Delete every rejected photo
 
 Reject the photos you do not want (`X`), then open the ⋯ menu and choose **Review rejects**, or
