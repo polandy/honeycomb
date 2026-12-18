@@ -98,7 +98,7 @@ export function pixelsText(width: number | null, height: number | null): string 
 }
 
 /** "Copy 2 of 3". */
-export function copyPositionText(position: number, total: number): string {
+function copyPositionText(position: number, total: number): string {
 	return t('honeycomb', 'Copy {position} of {total}', { position: formatNumber(position), total: formatNumber(total) })
 }
 
