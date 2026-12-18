@@ -85,8 +85,8 @@ coverage and state. The pair rule and the page that shows the pairs are later st
     keeps one whole side; `tiers` the groups of tier `exact` and `same`; `decide` and `check` the
     groups with that status; `moreFolders` the groups that also have a copy in a third folder (the
     page names it "also in n more folders").
-  - `state`: `selection` when either side is a `selection` or `slideshow` folder (*Handled in
-    Selection folders*), else `rule` (*Rule: keep {folder}*) when a folder rule keeps one side
+  - `state`: `selection` when either side is a `selection` or `slideshow` folder that *Selection
+    folders* has not resolved (*Handled in Selection folders*, the lock of DUPLICATES-006), else `rule` (*Rule: keep {folder}*) when a folder rule keeps one side
     (DUPLICATES-007, a pair rule or a migrated rule), else `no-rule` (*No rule yet*). `keep` is
     that side, `"a"` or `"b"`, else null. `decide` is shown next to the state, not instead of it.
   - **Order and paging:** by `savedBytes`, the largest first, then by the paths of `a` and `b`.
@@ -226,8 +226,8 @@ coverage and state. The pair rule and the page that shows the pairs are later st
 
 ## Out of scope
 
-- The groups of one pair, the lock of a single copy and its release once *Selection folders* marks
-  a folder *Resolved* or *Empty* (later steps).
+- The lock of a single copy and its release once *Selection folders* marks a folder *Resolved*:
+  DUPLICATES-006.
 - The page, the badge and its menu.
 
 ## History
@@ -237,3 +237,4 @@ coverage and state. The pair rule and the page that shows the pairs are later st
 | 2026-12-18 | Written with the detector, the override table and its routes (overhaul step D2) |
 | 2026-12-18 | Folder pairs and `GET /api/v1/duplicates/folders` (overhaul step D3) |
 | 2026-12-18 | The pair's state `rule` and its `keep` side (overhaul step D5, DUPLICATES-007) |
+| 2026-12-18 | The state `selection` ends once *Selection folders* resolved the folder (overhaul step D7, DUPLICATES-006.14) |

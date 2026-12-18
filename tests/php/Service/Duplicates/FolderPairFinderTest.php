@@ -15,6 +15,7 @@ use OCA\Honeycomb\Domain\FolderPair;
 use OCA\Honeycomb\Domain\LibraryFolder;
 use OCA\Honeycomb\Domain\VisualHash;
 use OCA\Honeycomb\Service\Duplicates\DuplicateFinder;
+use OCA\Honeycomb\Service\Duplicates\FolderLocks;
 use OCA\Honeycomb\Service\Duplicates\FolderPairFinder;
 use OCA\Honeycomb\Service\Duplicates\PairRules;
 use OCA\Honeycomb\Service\Files\LibraryRoot;
@@ -29,6 +30,7 @@ use OCA\Honeycomb\Tests\Service\FakeFlagStore;
 use OCA\Honeycomb\Tests\Service\FakeFolderKindStore;
 use OCA\Honeycomb\Tests\Service\FakeLibraryFiles;
 use OCA\Honeycomb\Tests\Service\FakePairRuleStore;
+use OCA\Honeycomb\Tests\Service\FakeReleasedFolders;
 use OCA\Honeycomb\Tests\Service\FakeVisualHashStore;
 use OCA\Honeycomb\Tests\Service\FakeXmpCacheStore;
 use OCP\Config\IUserConfig;
@@ -51,6 +53,7 @@ final class FolderPairFinderTest extends TestCase {
 	private FakeFlagStore $flags;
 	private FakeXmpCacheStore $xmp;
 	private FakeFolderKindStore $kinds;
+	private FakeReleasedFolders $released;
 	/** @var list<string> */
 	private array $roots = ['/Photos'];
 	/** @var list<list<int>> The file ids of each metadata request. */
@@ -64,6 +67,7 @@ final class FolderPairFinderTest extends TestCase {
 		$this->flags = new FakeFlagStore();
 		$this->xmp = new FakeXmpCacheStore();
 		$this->kinds = new FakeFolderKindStore();
+		$this->released = new FakeReleasedFolders();
 	}
 
 	private function finder(): FolderPairFinder {
@@ -79,7 +83,7 @@ final class FolderPairFinderTest extends TestCase {
 		$root = $this->rootWith(['/Photos' => $this->folder('/Photos', fileId: 500)]);
 		$settings = new SettingsService($config);
 		$folders = new UserFolderResolver($root);
-		$rules = new PairRules(new FakePairRuleStore(), $settings, $folders, new LibraryRootsGuard($settings), $this->kinds);
+		$rules = new PairRules(new FakePairRuleStore(), $settings, $folders, new LibraryRootsGuard($settings), $this->kinds, new FolderLocks($this->released));
 		return new FolderPairFinder(new DuplicateFinder($settings, new LibraryRoot($folders), $this->files, $this->contentHashes, $this->visualHashes, $this->flags, $this->xmp, new PhotoFacts($manager), new FakeDuplicateDismissalStore(), $this->kinds, $rules));
 	}
 
@@ -184,6 +188,18 @@ final class FolderPairFinderTest extends TestCase {
 		$this->assertSame(['502-501', 'selection'], [$pair['id'], $pair['state']]);
 		$this->assertSame([502, 'trip', true], [$pair['a']['folderId'], $pair['a']['kind'], $pair['a']['overridden']]);
 		$this->assertSame([501, 'selection', false], [$pair['b']['folderId'], $pair['b']['kind'], $pair['b']['overridden']]);
+	}
+
+	// spec: DUPLICATES-006.14
+	public function testAResolvedSelectionFolderNoLongerLocksThePairNorItsCopy(): void {
+		$this->folders([501 => '/Auswahl 2011', 502 => '/Export']);
+		$this->photo(1, 501, 'x.jpg', sha: self::sha(1));
+		$this->photo(2, 502, 'x.jpg', sha: self::sha(1));
+		$this->released->ids['alice'] = [501];
+
+		$pair = self::wire($this->finder()->pairs($this->user(), ''))[0];
+
+		$this->assertSame('no-rule', $pair['state']);
 	}
 
 	// spec: DUPLICATES-008.17

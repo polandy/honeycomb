@@ -363,3 +363,34 @@ describe('useSelectionFolders', () => {
 		expect(module.view.module.scan).toBe(module.scan)
 	})
 })
+
+describe('the hand-off from Duplicates', () => {
+	/** The module opened by *Open in Selection folders* on the folder, its page mounted as the shell does once it is shown. */
+	async function handOff(api: SelectionFoldersApi, folder: { folderId: number, path: string }) {
+		const module = useSelectionFolders(useJobs(), async () => [], api)
+		const opened = module.openFolder(folder)
+		const wrapper = mount(SelectionFoldersView, { props: { module, listFolders: async () => [] }, attachTo: document.body })
+		await opened
+		await flushPromises()
+		return { module, wrapper }
+	}
+
+	// spec: SELFOLDERS-001.14, DUPLICATES-006.15
+	it('opens the detail of a folder the latest scan lists', async () => {
+		const { module, wrapper } = await handOff(fakeApi({ latest: async () => latest() }).api, { folderId: 200, path: 'Photos/Auswahl 2011' })
+
+		expect(module.shown.value).toBe(true)
+		expect(module.scopeStart.value).toBeNull()
+		expect(wrapper.findComponent(FolderDetail).props('preview').folder.folderId).toBe(200)
+	})
+
+	// spec: SELFOLDERS-001.14
+	it('opens the scope screen with only a folder the scan does not list ticked', async () => {
+		const { api } = fakeApi({ latest: async () => latest(), candidates: async () => [...CANDIDATES, candidate(600, 'Diashow Rom 2015', 4, 'slideshow')] })
+		const { module, wrapper } = await handOff(api, { folderId: 600, path: 'Photos/Diashow Rom 2015' })
+
+		expect(module.scopeStart.value).toEqual({ path: '/Photos/Diashow Rom 2015', mode: 'only' })
+		expect(wrapper.findComponent(FolderDetail).exists()).toBe(false)
+		expect(rowsOf(wrapper).filter((row) => row[1] === true).map((row) => row[0])).toEqual(['/Photos/Diashow Rom 2015'])
+	})
+})
