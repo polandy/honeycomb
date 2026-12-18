@@ -43,14 +43,20 @@ const emit = defineEmits<{
 const total = computed(() => props.group.copies.length)
 const saved = computed(() => removedBytes(props.group, props.kept))
 const removedCount = computed(() => (props.kept.length === 0 ? 0 : total.value - props.kept.length))
-const copies = computed(() => props.group.copies.map((copy, index) => ({
-	copy,
-	index,
-	lead: leadFile(copy),
-	verdict: verdictOf(props.kept, index),
-	suggested: props.group.keeper === index && props.group.status === 'clear',
-	onlyKept: props.kept.length === 1 && props.kept[0] === index,
-})))
+const copies = computed(() => props.group.copies.map((copy, index) => {
+	const suggested = props.group.keeper === index && props.group.status === 'clear'
+	const lead = leadFile(copy)
+	return {
+		copy,
+		index,
+		lead,
+		verdict: verdictOf(props.kept, index),
+		suggested,
+		onlyKept: props.kept.length === 1 && props.kept[0] === index,
+		path: pathOf(copy.folder, lead?.name ?? ''),
+		why: copyWhyText(props.group, suggested),
+	}
+}))
 
 /** The path of a copy's lead file. */
 function pathOf(folder: string, name: string): string {
@@ -108,12 +114,15 @@ function facts(index: number): { label: string, value: string }[] {
 					alt=""
 					loading="lazy">
 				<h3 class="duplicate-copy__name">
-					{{ each.lead?.name }}
+					<PathText :path="each.path" />
 				</h3>
 				<p class="duplicate-copy__verdict">
 					<AppIcon :name="each.verdict === 'keep' ? 'check' : each.verdict === 'remove' ? 'close' : 'info'" />
 					{{ verdictText(each.verdict) }}
 					<span v-if="each.suggested" class="duplicate-copy__chip">{{ t('honeycomb', 'Suggested') }}</span>
+				</p>
+				<p v-if="each.why !== ''" class="duplicate-copy__why" data-copy-why>
+					{{ each.why }}
 				</p>
 				<dl class="duplicate-copy__facts">
 					<template v-for="fact in facts(each.index)" :key="fact.label">

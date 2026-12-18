@@ -42,8 +42,8 @@ function ruleText(rule: KeeperRule | null): string {
 }
 
 /** Why a copy is the suggested keeper, or an empty text for any other copy. */
-export function copyWhyText(group: DuplicateGroup, index: number): string {
-	return group.status === 'clear' && group.keeper === index ? t('honeycomb', 'Suggested: {reason}', { reason: ruleText(group.rule) }) : ''
+export function copyWhyText(group: DuplicateGroup, suggested: boolean): string {
+	return suggested ? t('honeycomb', 'Suggested: {reason}', { reason: ruleText(group.rule) }) : ''
 }
 
 /** The screen-reader name of a copy row: "Copy 2 of 3: Photos/b.jpg, Remove". */
