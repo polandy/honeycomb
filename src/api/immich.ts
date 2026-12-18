@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import type { AlbumDone, AlbumPage, AlbumsDoneTally, AlbumsFailure, AlbumSummary, ImmichAlbum, LibrarySummary } from '../logic/immich-albums.ts'
+import type { AlbumDone, AlbumPage, AlbumsFailure, AlbumSummary, ImmichAlbum } from '../logic/immich-albums.ts'
 import type { DecisionRow, ImmichImageSize } from '../logic/immich-asset.ts'
 import type { ConnectionState, ConnectionStatus, FailedState, ImmichAvailability, ImmichConnection } from '../logic/immich-connections.ts'
 import type { CountsRequest, ImmichCounts } from '../logic/immich-counts.ts'

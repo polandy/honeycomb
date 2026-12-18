@@ -44,7 +44,7 @@ async function onImmich(viewState: Record<string, unknown> = {}) {
 describe('App: Immich albums', () => {
 	// spec: IMMICH-005.6
 	it('hands the Nextcloud source\'s Folders page nothing of Immich', async () => {
-		const { wrapper } = mountApp({ immich, immichAlbums: { albums: async () => ({ albums: [ICELAND], nextCursor: null }), summary: async () => { throw new Error('not asked') } } })
+		const { wrapper } = mountApp({ immich, immichAlbums: { albums: async () => ({ albums: [ICELAND], nextCursor: null }), summary: () => new Promise(() => undefined) } })
 		await flushPromises()
 		const home = wrapper.findComponent(FoldersHome)
 

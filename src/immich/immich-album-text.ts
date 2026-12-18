@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { AlbumRow, AlbumsFailure } from '../logic/immich-albums.ts'
 
-import { formatCaptureDate, formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
+import { formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
 import { stateText } from './immich-text.ts'
 
 /** The sub-line of an album in the source list: its photos, the undecided ones and its newest day (IMMICH-005.8, .10, .11). */
