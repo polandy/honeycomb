@@ -34,6 +34,8 @@ export interface DuplicateCopy {
 	readonly rating: number | null
 	readonly colourLabel: string | null
 	readonly tags: readonly string[]
+	/** Its folder belongs to *Selection folders*: never removed here (DUPLICATES-006). */
+	readonly locked: boolean
 }
 
 /** One duplicate group as `GET /api/v1/duplicates` gives it (DUPLICATES-002). */
@@ -98,7 +100,7 @@ function isCopy(value: unknown): value is DuplicateCopy {
 	return isRecord(value) && typeof value.lead === 'number' && typeof value.folder === 'string' && Array.isArray(value.files) && value.files.every(isFile)
 		&& isNumberOrNull(value.width) && isNumberOrNull(value.height) && isNumberOrNull(value.captureTime) && isNumberOrNull(value.rating)
 		&& isStringOrNull(value.camera) && isStringOrNull(value.flag) && isStringOrNull(value.colourLabel)
-		&& typeof value.export === 'boolean' && typeof value.keepRaw === 'boolean'
+		&& typeof value.export === 'boolean' && typeof value.keepRaw === 'boolean' && typeof value.locked === 'boolean'
 		&& Array.isArray(value.tags) && value.tags.every((tag) => typeof tag === 'string')
 }
 

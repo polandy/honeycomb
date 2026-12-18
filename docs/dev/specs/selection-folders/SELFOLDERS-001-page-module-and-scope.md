@@ -69,6 +69,13 @@ for *Remove these tags*, bottom sheets and steps in the footer on a phone.
   page in the app shell (`PageLayout`, `PageTitleRow` *Selection folders*); `GET
   /apps/honeycomb/selection-folders` redirects to it. The entry and the page exist only while the
   module is registered (ADR 0104).
+- **Hand-off from Duplicates.** *Duplicates* locks the copies of selection and slideshow folders
+  and offers *Open in Selection folders* on such a pair (DUPLICATES-006 *Locked copies*). It opens
+  this page on that folder: the folder's detail when the latest scan lists it as scanned and
+  ticked, else the scope screen with only that folder ticked, as *Check as selection folder…* does
+  (SELFOLDERS-001.13). A folder this tool marks *Resolved* (SELFOLDERS-006) releases the lock: the
+  module answers the core interface `ReleasedFolders` through one service alias, so *Duplicates*
+  never reads the module's tables.
 - **Intro.** The page starts with one sentence: "Finds copies of photos you once collected in
   selection folders, tags the originals and moves only verified copies to the trash bin. Nothing
   moves until you confirm."
@@ -237,6 +244,15 @@ for *Remove these tags*, bottom sheets and steps in the footer on a phone.
   unticked and the focus on *Scan 1 folder*; *Selection folders inside (2)…* shows it with nothing
   ticked and the filter set to the folder's path
 
+### SELFOLDERS-001.14 – The hand-off from Duplicates
+
+- **Given** a selection folder the latest scan lists, and another one it does not list
+- **When** *Open in Selection folders* is pressed on a Duplicates pair with the first
+- **Then** the page shows the first folder's detail; for the second it shows the scope screen with
+  only that folder ticked
+- **Given** a tag run that logged a `trashed` copy for a folder
+- **Then** `ReleasedFolders` answers that folder's id, and no other
+
 ## Build plan
 
 One pull request per phase, in this order; each phase merges green on its own and leaves the app
@@ -266,8 +282,8 @@ request. The spec then moves to status `removed` with a *History* line; criteria
 |---|---|
 | Frontend folder | `src/selection-folders/` whole: views, components, the pure match and class module, the jobs, `selection-folders-text.ts`, `selection-folders-move-text.ts`, `selection-folders-kind-text.ts`, `register.ts` |
 | Frontend tests | `tests/js/selection-folders/`, `tests/e2e/selection-folders*.spec.ts`, their entries in `tests/e2e/shards.txt` |
-| Frontend touch points | The `'selection-folders'` member of `Page` and its item in `src/folders/navigation-items.ts`; the member in `IN_APP_PAGES` (`src/app/app-pages.ts`); the `'selection-folders'` member of `NavigationTarget` and `TARGETS` (`src/logic/cull-location.ts`); the one import and use of `register.ts` in `src/app/App.vue` (view, `useAppPages`, `choose`, `folderMenu` passed to `FoldersHome`); the `organise` prop of `FoldersHome.vue`, `FoldersScreen.vue` and `FolderLevelList.vue` stays, empty, as a slot for any module; the job kinds `selection-folders-scan`, `selection-folders-tag`, `selection-folders-trash`, `selection-folders-move` in `JobKind` (`src/shared/jobs.ts`) and `JOB_PAGES` (`src/components/AppNavigation.vue`); the two `src/selection-folders/` lines of `vitest.config.ts`; the *Selection folders* expectations in `tests/js/navigation-items.test.ts`, `tests/js/components/AppNavigation.test.ts` and `tests/js/App.similarity.test.ts`; no icon was added (*folders*) |
-| Backend | `lib/SelectionFolders/` whole (services, readers, mappers, value classes) and `lib/Controller/SelectionFoldersController.php`; the `selectionFolders()` redirect route in `lib/Controller/PageController.php`; the six service aliases in `lib/AppInfo/Application.php`; the `ScanStore` parameter of `lib/Service/Lifecycle/UserRowStores.php` |
+| Frontend touch points | The `'selection-folders'` member of `Page` and its item in `src/folders/navigation-items.ts`; the member in `IN_APP_PAGES` (`src/app/app-pages.ts`); the `'selection-folders'` member of `NavigationTarget` and `TARGETS` (`src/logic/cull-location.ts`); the one import and use of `register.ts` in `src/app/App.vue` (view, `useAppPages`, `choose`, `folderMenu` passed to `FoldersHome`, `openSelectionFolder` in the context of `useAppDuplicates`, which then stays absent so Duplicates reads "keep or remove it in Files"); the `organise` prop of `FoldersHome.vue`, `FoldersScreen.vue` and `FolderLevelList.vue` stays, empty, as a slot for any module; the job kinds `selection-folders-scan`, `selection-folders-tag`, `selection-folders-trash`, `selection-folders-move` in `JobKind` (`src/shared/jobs.ts`) and `JOB_PAGES` (`src/components/AppNavigation.vue`); the two `src/selection-folders/` lines of `vitest.config.ts`; the *Selection folders* expectations in `tests/js/navigation-items.test.ts`, `tests/js/components/AppNavigation.test.ts` and `tests/js/App.similarity.test.ts`; no icon was added (*folders*) |
+| Backend | `lib/SelectionFolders/` whole (services, readers, mappers, value classes) and `lib/Controller/SelectionFoldersController.php`; the `selectionFolders()` redirect route in `lib/Controller/PageController.php`; the six service aliases in `lib/AppInfo/Application.php`, and the seventh, `ReleasedFolders`, which then points at `NoReleasedFolders` so the duplicates lock holds (DUPLICATES-006); the `ScanStore` parameter of `lib/Service/Lifecycle/UserRowStores.php` |
 | Backend tests | `tests/php/SelectionFolders/`, `tests/php-db/SelectionFolders/`, the controller test, fixtures under `tests/fixtures/selection-folders/`; the module's lines in `ApplicationTest`, `PageControllerTest`, `UserRowStoresTest`, `ForgetDeletedUserTest`, `WriteRateLimitTest`, `PackageDependencyTest`, `FileMutationSitesTest`, `AppDataMapperTest` (table count) and the `TABLES` of `tests/php-db/DbTestCase.php` |
 | Routes | `GET /selection-folders` (page redirect) and every `/api/v1/selection-folders/…` route (SELFOLDERS-002 to 006) |
 | Database | A new migration that drops `honeycomb_selfolders_folders`, `honeycomb_selfolders_files`, `honeycomb_selfolders_pairs` and `honeycomb_selfolders_log` when they exist (the creating migration stays, migrations are append-only, ADR 0055); a frozen schema fixture; the four names leave `AppDataMapper::TABLES` and the user-deletion list |
@@ -297,3 +313,4 @@ request. The spec then moves to status `removed` with a *History* line; criteria
 | 2026-12-18 | Start from a folder's ⋯ menu on *Folders*: *Check as selection folder…* and *Selection folders inside (n)…* (SELFOLDERS-001.13) |
 | 2026-12-18 | Slideshow folders (owner decision 2026-12-18): candidates of the kind *slideshow* (SELFOLDERS-001.2), "Looks like one" for them too (SELFOLDERS-001.13); their tag and the switch are SELFOLDERS-003 |
 | 2026-12-18 | The selection and slideshow words move to `SelectionFolderWords`, shared with the folder kinds of DUPLICATES-008; it stays when this tool is removed |
+| 2026-12-18 | The hand-off from Duplicates and the lock release through `ReleasedFolders` (SELFOLDERS-001.14, duplicates overhaul step D7) |

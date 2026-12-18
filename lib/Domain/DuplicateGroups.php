@@ -72,8 +72,10 @@ final class DuplicateGroups {
 		if ($status === DuplicateStatus::Decide) {
 			[$keeper, $rule] = [null, null];
 		}
-		$saved = $keeper === null ? null : array_sum(array_map(static fn (DuplicateCopy $copy): int => $copy->bytes(), $copies)) - $copies[$keeper]->bytes();
-		return new DuplicateGroup(self::fingerprint($copies), $tier, $status, $reason, $copies, $keeper, $rule, $saved);
+		$locked = array_keys(array_filter($copies, static fn (DuplicateCopy $copy): bool => $rules->isLocked($copy->folder)));
+		$freed = array_filter($copies, static fn (DuplicateCopy $copy, int $index): bool => $index !== $keeper && !in_array($index, $locked, true), ARRAY_FILTER_USE_BOTH);
+		$saved = $keeper === null ? null : array_sum(array_map(static fn (DuplicateCopy $copy): int => $copy->bytes(), $freed));
+		return new DuplicateGroup(self::fingerprint($copies), $tier, $status, $reason, $copies, $keeper, $rule, $saved, $locked);
 	}
 
 	/**

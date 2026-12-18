@@ -285,6 +285,17 @@ final class DuplicateGroupsTest extends TestCase {
 		$this->assertSame([1, KeeperRule::Pair, DuplicateStatus::Clear], [$groups[0]->keeper, $groups[0]->rule, $groups[0]->status]);
 	}
 
+	// spec: DUPLICATES-006.13
+	public function testALockedCopyIsMarkedAndLeftOutOfTheSpaceFreed(): void {
+		$rules = new FolderRules(locked: ['Diashow Rom 2015' => true]);
+
+		$groups = DuplicateGroups::of([self::copy(10, '2015/2015-05 Rom', sha: self::SHA, raw: true), self::copy(20, 'Diashow Rom 2015', sha: self::SHA), self::copy(30, 'Backup', sha: self::SHA)], $rules);
+
+		$copies = $groups[0]->jsonSerialize()['copies'];
+		$this->assertSame([0, 100], [$groups[0]->keeper, $groups[0]->savedBytes]);
+		$this->assertSame([false, true, false], array_column($copies, 'locked'));
+	}
+
 	public function testAPairRuleDecidesOnlyBetweenItsTwoFolders(): void {
 		$rules = new FolderRules(pairs: [FolderRules::key('A', 'B') => 'A']);
 
@@ -389,6 +400,7 @@ final class DuplicateGroupsTest extends TestCase {
 					'rating' => 3,
 					'colourLabel' => 'blue',
 					'tags' => ['Alps'],
+					'locked' => false,
 				],
 				[
 					'lead' => 20,
@@ -404,6 +416,7 @@ final class DuplicateGroupsTest extends TestCase {
 					'rating' => null,
 					'colourLabel' => null,
 					'tags' => [],
+					'locked' => false,
 				],
 			],
 		], $groups[0]->jsonSerialize());

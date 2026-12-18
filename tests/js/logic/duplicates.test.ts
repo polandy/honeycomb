@@ -26,6 +26,7 @@ describe('isDuplicateGroup', () => {
 		['a copy without its size facts', { ...(RAW as object), copies: [{ lead: 1, folder: 'P', files: [file('a.jpg')] }] }],
 		['a file without a size', { ...(RAW as object), copies: [{ ...group('g').copies[0], files: [{ fileId: 1, name: 'a.jpg', etag: 'e', role: 'rendered' }] }] }],
 		['a copy without files', { ...(RAW as object), copies: [{ lead: 1, folder: 'P' }] }],
+		['a copy without its lock', { ...(RAW as object), copies: [{ ...copy(1, file('a.jpg')), locked: undefined }] }],
 	])('refuses %s', (_name, value) => {
 		expect(isDuplicateGroup(value)).toBe(false)
 	})

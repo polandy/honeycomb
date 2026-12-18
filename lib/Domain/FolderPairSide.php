@@ -9,6 +9,7 @@ namespace OCA\Honeycomb\Domain;
 
 /** One folder of a folder pair with its share of the pair's copies (DUPLICATES-008). */
 final readonly class FolderPairSide implements \JsonSerializable {
+	/** @param bool $locked whether its copies belong to *Selection folders* (DUPLICATES-006) */
 	public function __construct(
 		public int $folderId,
 		public string $path,
@@ -17,6 +18,7 @@ final readonly class FolderPairSide implements \JsonSerializable {
 		public int $pictures,
 		public int $copies,
 		public int $bytes,
+		public bool $locked = false,
 	) {
 	}
 

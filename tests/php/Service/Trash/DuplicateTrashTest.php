@@ -8,6 +8,8 @@ declare(strict_types=1);
 namespace OCA\Honeycomb\Tests\Service\Trash;
 
 use OCA\Honeycomb\Domain\ContentHash;
+use OCA\Honeycomb\Domain\FolderKind;
+use OCA\Honeycomb\Domain\FolderLocks;
 use OCA\Honeycomb\Domain\InvalidRequestException;
 use OCA\Honeycomb\Domain\Reason;
 use OCA\Honeycomb\Service\Files\UserFolderResolver;
@@ -15,7 +17,10 @@ use OCA\Honeycomb\Service\Files\UserPhotos;
 use OCA\Honeycomb\Service\Safety\OriginalsProtectedException;
 use OCA\Honeycomb\Service\Trash\DuplicateTrash;
 use OCA\Honeycomb\Tests\Service\FakeContentHashStore;
+use OCA\Honeycomb\Tests\Service\FakeFolderKindStore;
+use OCA\Honeycomb\Tests\Service\FakeReleasedFolders;
 use OCA\Honeycomb\Tests\Service\TrashServiceFixtures;
+use OCP\Files\FileInfo;
 use OCP\Files\Folder;
 use OCP\Files\IRootFolder;
 use OCP\Files\Node;
@@ -28,6 +33,8 @@ final class DuplicateTrashTest extends TestCase {
 	private const string SHA = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
 
 	private FakeContentHashStore $hashes;
+	private FakeFolderKindStore $kinds;
+	private FakeReleasedFolders $released;
 
 	/** @var array<int, Node> */
 	private array $nodes = [];
@@ -35,6 +42,8 @@ final class DuplicateTrashTest extends TestCase {
 	#[\Override]
 	protected function setUp(): void {
 		$this->hashes = new FakeContentHashStore();
+		$this->kinds = new FakeFolderKindStore();
+		$this->released = new FakeReleasedFolders();
 		// Group A: keeper 1 (a RAW 2 with it), copy 3 with its sidecar 4. Group B: keeper 5, copy 6.
 		$this->nodes = [
 			1 => $this->file(1, 'IMG_1.jpg'), 2 => $this->file(2, 'IMG_1.cr3', 'image/x-canon-cr3'),
@@ -50,9 +59,10 @@ final class DuplicateTrashTest extends TestCase {
 		$nodes = $this->nodes;
 		$userFolder = $this->createStub(Folder::class);
 		$userFolder->method('getFirstNodeById')->willReturnCallback(static fn (int $id): ?Node => $nodes[$id] ?? null);
+		$userFolder->method('getRelativePath')->willReturnCallback(static fn (?string $path): ?string => $path !== null && str_starts_with($path, '/alice/files/') ? substr($path, strlen('/alice/files')) : null);
 		$root = $this->createStub(IRootFolder::class);
 		$root->method('getUserFolder')->willReturnMap([['alice', $userFolder]]);
-		return new DuplicateTrash($this->service($nodes), new UserPhotos(new UserFolderResolver($root)), $this->hashes, $this->originalsGuard());
+		return new DuplicateTrash($this->service($nodes), new UserPhotos(new UserFolderResolver($root)), $this->hashes, $this->originalsGuard(), $this->kinds, new FolderLocks($this->released));
 	}
 
 	/** @return array{tier: string, keeper: list<array{fileId: int, etag: string}>, copies: list<list<array{fileId: int, etag: string}>>} */
@@ -186,5 +196,60 @@ final class DuplicateTrashTest extends TestCase {
 		} catch (OriginalsProtectedException) {
 			$this->assertSame([], $this->trashed);
 		}
+	}
+
+	/** Puts copy 6 of group B into the folder `$id` at `$path`. */
+	private function copyIn(int $id, string $path): void {
+		$folder = $this->createStub(Folder::class);
+		$folder->method('getId')->willReturn($id);
+		$folder->method('getPath')->willReturn("/alice/files/$path");
+		$folder->method('getFreeSpace')->willReturn(FileInfo::SPACE_UNLIMITED);
+		$this->nodes[6] = $this->file(6, 'IMG_5 copy.jpg', folder: $folder);
+	}
+
+	/** @return array<string, array{string, ?FolderKind}> */
+	public static function lockedFolders(): array {
+		return [
+			'a slideshow folder by name' => ['Photos/Diashow Rom 2015', null],
+			'a selection folder by name' => ['Photos/Auswahl 2011', null],
+			'a folder the user marked selection' => ['Photos/Misc', FolderKind::Selection],
+		];
+	}
+
+	// spec: DUPLICATES-006.12
+	#[DataProvider('lockedFolders')]
+	public function testALockedCopyInTheBodyRefusesTheWholeRequestAndTouchesNothing(string $path, ?FolderKind $override): void {
+		$this->copyIn(60, $path);
+		if ($override !== null) {
+			$this->kinds->rows['alice'][60] = $override;
+		}
+
+		try {
+			$this->trash()->trash($this->user(), [self::groupA(), self::groupB()]);
+			$this->fail('The locked copy was accepted');
+		} catch (InvalidRequestException $refused) {
+			$this->assertSame(Reason::Locked, $refused->reason);
+			$this->assertSame([], $this->trashed);
+		}
+	}
+
+	// spec: DUPLICATES-006.12
+	public function testAnOverrideToAnotherKindUnlocksASelectionName(): void {
+		$this->copyIn(60, 'Photos/Auswahl 2011');
+		$this->kinds->rows['alice'][60] = FolderKind::Backup;
+
+		$this->trash()->trash($this->user(), [self::groupB()]);
+
+		$this->assertSame([6], $this->trashed);
+	}
+
+	// spec: DUPLICATES-006.14
+	public function testAResolvedSelectionFolderLetsItsCopyGo(): void {
+		$this->copyIn(60, 'Photos/Diashow Rom 2015');
+		$this->released->ids['alice'] = [60];
+
+		$this->trash()->trash($this->user(), [self::groupA(), self::groupB()]);
+
+		$this->assertSame([3, 4, 6], $this->trashed);
 	}
 }

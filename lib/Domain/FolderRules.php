@@ -60,7 +60,12 @@ final readonly class FolderRules {
 
 	/** Whether a copy in `$folder` loses to one in `$other`; a locked copy never does. */
 	public function loses(string $folder, string $other): bool {
-		return !isset($this->locked[$folder]) && $this->kept($folder, $other) === $other;
+		return !$this->isLocked($folder) && $this->kept($folder, $other) === $other;
+	}
+
+	/** Whether the copies in `$folder` belong to *Selection folders* (DUPLICATES-006). */
+	public function isLocked(string $folder): bool {
+		return isset($this->locked[$folder]);
 	}
 
 	private static function within(string $path, string $folder): bool {

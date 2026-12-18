@@ -12,7 +12,7 @@ import BusyButton from './BusyButton.vue'
 import PathText from './PathText.vue'
 import { removeLabel, removingOffText } from '../duplicates/cleanup-text.ts'
 import { copiesText, copyRowName, copyWhyText, detailSavesText, groupLine, pixelsText, tierText, verdictText } from '../duplicates/duplicates-text.ts'
-import { copyBytes, removedBytes, verdictOf } from '../logic/duplicates-choice.ts'
+import { copyBytes, goes, removedBytes, verdictOf } from '../logic/duplicates-choice.ts'
 import { leadFile } from '../logic/duplicates.ts'
 import { formatFileSize, t } from '../shared/l10n.ts'
 
@@ -40,9 +40,10 @@ const emit = defineEmits<{
 	remove: []
 }>()
 
+const VERDICT_ICONS = { keep: 'check', remove: 'close', undecided: 'info', locked: 'lock' } as const
 const total = computed(() => props.group.copies.length)
 const saved = computed(() => removedBytes(props.group, props.kept))
-const removedCount = computed(() => (props.kept.length === 0 ? 0 : total.value - props.kept.length))
+const removedCount = computed(() => (props.kept.length === 0 ? 0 : props.group.copies.filter((_copy, index) => goes(props.group, props.kept, index)).length))
 const copies = computed(() => props.group.copies.map((copy, index) => {
 	const suggested = props.group.keeper === index && props.group.status === 'clear'
 	const lead = leadFile(copy)
@@ -50,7 +51,7 @@ const copies = computed(() => props.group.copies.map((copy, index) => {
 		copy,
 		index,
 		lead,
-		verdict: verdictOf(props.kept, index),
+		verdict: verdictOf(props.kept, index, copy.locked),
 		suggested,
 		onlyKept: props.kept.length === 1 && props.kept[0] === index,
 		path: pathOf(copy.folder, lead?.name ?? ''),
@@ -117,7 +118,7 @@ function facts(index: number): { label: string, value: string }[] {
 					<PathText :path="each.path" />
 				</h3>
 				<p class="duplicate-copy__verdict">
-					<AppIcon :name="each.verdict === 'keep' ? 'check' : each.verdict === 'remove' ? 'close' : 'info'" />
+					<AppIcon :name="VERDICT_ICONS[each.verdict]" />
 					{{ verdictText(each.verdict) }}
 					<span v-if="each.suggested" class="duplicate-copy__chip">{{ t('honeycomb', 'Suggested') }}</span>
 				</p>
@@ -137,7 +138,7 @@ function facts(index: number): { label: string, value: string }[] {
 					<NcButton v-else-if="each.verdict === 'undecided'" variant="primary" @click="emit('keepInstead', each.index)">
 						{{ t('honeycomb', 'Keep this one') }}
 					</NcButton>
-					<template v-else-if="each.verdict === 'remove'">
+					<template v-else-if="each.verdict === 'remove' || each.verdict === 'locked'">
 						<NcButton variant="primary" @click="emit('keepInstead', each.index)">
 							{{ t('honeycomb', 'Keep this one instead') }}
 						</NcButton>
@@ -222,6 +223,10 @@ function facts(index: number): { label: string, value: string }[] {
 
 .duplicate-copy--remove {
 	border-style: dashed;
+}
+
+.duplicate-copy--locked {
+	border-color: var(--color-warning);
 }
 
 .duplicate-copy__pic {

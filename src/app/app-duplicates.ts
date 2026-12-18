@@ -23,6 +23,8 @@ const DETAIL_SIZE = 1024
 export interface DuplicatesPageContext {
 	readonly settings: () => Pick<Settings, 'libraryRoots' | 'writeFlagsToXmp'>
 	readonly originalsProtected: boolean
+	/** Opens *Selection folders* on a locked folder; absent while the module is removed (DUPLICATES-006, ADR 0104). */
+	readonly openSelectionFolder?: (folder: { folderId: number, path: string }) => void
 }
 
 /** The Duplicates run and cleanup of the app shell, their background jobs and whether the view is shown (DUPLICATES-004, DUPLICATES-006). */
@@ -53,6 +55,7 @@ export function useAppDuplicates(api: DuplicatesApi, schedule: Schedule, jobs: J
 		cleanup,
 		folderPairs,
 		pairRule: api.pairRule ?? null,
+		openSelectionFolder: page.openSelectionFolder ?? null,
 		originalsProtected: page.originalsProtected,
 		writeFlagsToXmp: page.settings().writeFlagsToXmp,
 		roots: page.settings().libraryRoots,

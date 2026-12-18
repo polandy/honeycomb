@@ -83,7 +83,7 @@ final class FolderPairs {
 		[$x, $y] = array_map(static function (string $path) use ($library, $overrides, $tally): FolderPairSide {
 			$folderId = $library->folders[$path] ?? 0;
 			$override = $overrides[$folderId] ?? null;
-			return new FolderPairSide($folderId, $path, $override ?? FolderKindDetector::detect($path), $override !== null, $library->pictures[$path] ?? 0, $tally['copies'][$path] ?? 0, $tally['bytes'][$path] ?? 0);
+			return new FolderPairSide($folderId, $path, $override ?? FolderKindDetector::detect($path), $override !== null, $library->pictures[$path] ?? 0, $tally['copies'][$path] ?? 0, $tally['bytes'][$path] ?? 0, $library->rules->isLocked($path));
 		}, $paths);
 		[$a, $b] = $y->precedes($x) ? [$y, $x] : [$x, $y];
 		$kept = $library->rules->kept($a->path, $b->path);

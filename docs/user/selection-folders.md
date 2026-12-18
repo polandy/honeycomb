@@ -172,5 +172,13 @@ red **Move folder to trash**. The server checks again right before: if anything 
 page loaded, the folder stays and the page says so. The folder goes to the trash bin, never for good;
 the toast offers **Open trash bin**. Nothing removes a folder on its own.
 
+## Coming from Duplicates
+
+The *Duplicates* page never removes a copy in a selection or slideshow folder: it shows such a copy
+as **Locked: selection folder**, and a folder pair with such a folder offers **Open in Selection
+folders**. That button opens this page on the folder: its detail when the last scan covered it,
+otherwise the folder list with only that folder ticked and **Scan 1 folder** ready. Once a folder
+reads *Resolved*, the copies still in it are no longer locked on *Duplicates*.
+
 With *protect originals* switched on by your admin, neither the move nor **Remove empty folder…**
 is offered.

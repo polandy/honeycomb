@@ -13,7 +13,7 @@ final readonly class FolderPair implements \JsonSerializable {
 	public const string NO_RULE = 'no-rule';
 	/** A folder rule keeps one side (DUPLICATES-007). */
 	public const string RULE = 'rule';
-	/** A side is a selection or slideshow folder, whose copies *Selection folders* handles. */
+	/** A side is a locked selection or slideshow folder, whose copies *Selection folders* handles (DUPLICATES-006). */
 	public const string SELECTION = 'selection';
 
 	/**
@@ -35,8 +35,7 @@ final readonly class FolderPair implements \JsonSerializable {
 
 	/** The pair's state for the overview. */
 	public function state(): string {
-		$locked = [FolderKind::Selection, FolderKind::Slideshow];
-		if (in_array($this->a->kind, $locked, true) || in_array($this->b->kind, $locked, true)) {
+		if ($this->a->locked || $this->b->locked) {
 			return self::SELECTION;
 		}
 		return $this->keep === null ? self::NO_RULE : self::RULE;

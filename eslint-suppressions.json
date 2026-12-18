@@ -806,7 +806,7 @@
   },
   "src/duplicates/duplicates-text.ts": {
     "literals/no-magic-string": {
-      "count": 15
+      "count": 12
     }
   },
   "src/duplicates/keeper-merge.ts": {
@@ -1125,11 +1125,6 @@
   "src/logic/duplicates-batch.ts": {
     "literals/no-magic-string": {
       "count": 2
-    }
-  },
-  "src/logic/duplicates-choice.ts": {
-    "literals/no-magic-string": {
-      "count": 3
     }
   },
   "src/logic/duplicates-cleanup.ts": {

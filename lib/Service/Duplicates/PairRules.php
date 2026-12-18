@@ -8,7 +8,7 @@ declare(strict_types=1);
 namespace OCA\Honeycomb\Service\Duplicates;
 
 use OCA\Honeycomb\Domain\FolderKind;
-use OCA\Honeycomb\Domain\FolderKindDetector;
+use OCA\Honeycomb\Domain\FolderLocks;
 use OCA\Honeycomb\Domain\FolderRules;
 use OCA\Honeycomb\Domain\InvalidRequestException;
 use OCA\Honeycomb\Domain\PairRule;
@@ -30,8 +30,6 @@ use OCP\IUser;
  * @psalm-type Target = array{a: string, b: string, keep: ?string, rule: PairRule}
  */
 final class PairRules {
-	private const array LOCKED = [FolderKind::Selection, FolderKind::Slideshow];
-
 	/** @psalm-suppress PossiblyUnusedMethod Nextcloud constructs it. */
 	public function __construct(
 		private PairRuleStore $store,
@@ -39,6 +37,7 @@ final class PairRules {
 		private UserFolderResolver $folders,
 		private LibraryRootsGuard $roots,
 		private FolderKindStore $kinds,
+		private FolderLocks $locks = new FolderLocks(),
 	) {
 	}
 
@@ -63,13 +62,7 @@ final class PairRules {
 				$pairs[FolderRules::key($paths[$rule->folderId], $paths[$rule->partnerId])] = $rule->keepId === null ? null : ($paths[$rule->keepId] ?? null);
 			}
 		}
-		$locked = [];
-		foreach ($folders as $path => $folderId) {
-			if (in_array($overrides[$folderId] ?? FolderKindDetector::detect((string)$path), self::LOCKED, true)) {
-				$locked[(string)$path] = true;
-			}
-		}
-		$rules = new FolderRules($pairs, $migrated, $locked);
+		$rules = new FolderRules($pairs, $migrated, $this->locks->locked($user->getUID(), $folders, $overrides));
 		if ($draft !== null && isset($paths[$draft->folderId], $paths[$draft->partnerId])) {
 			$rules = $rules->withPair($paths[$draft->folderId], $paths[$draft->partnerId], $draft->keepId === null ? null : ($paths[$draft->keepId] ?? null));
 		}
@@ -107,11 +100,8 @@ final class PairRules {
 			throw InvalidRequestException::because(Reason::BadValue, 'a rule needs two folders and keeps one of them or none');
 		}
 		[$first, $second] = [$this->folders->folder($user, $one->absolute()), $this->folders->folder($user, $other->absolute())];
-		$overrides = $this->kinds->overrides($user->getUID());
-		foreach ([[$first, $one], [$second, $other]] as [$folder, $path]) {
-			if (in_array($overrides[$folder->getId()] ?? FolderKindDetector::detect($path->value), self::LOCKED, true)) {
-				throw InvalidRequestException::because(Reason::Locked, 'the copies of a selection or slideshow folder belong to Selection folders');
-			}
+		if ($this->locks->locked($user->getUID(), [$one->value => $first->getId(), $other->value => $second->getId()], $this->kinds->overrides($user->getUID())) !== []) {
+			throw InvalidRequestException::because(Reason::Locked, 'the copies of a selection or slideshow folder belong to Selection folders');
 		}
 		$keepId = $kept === null ? null : ($kept === $one->value ? $first->getId() : $second->getId());
 		return ['a' => $one->value, 'b' => $other->value, 'keep' => $kept, 'rule' => PairRule::pair($first->getId(), $second->getId(), $keepId)];

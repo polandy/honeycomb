@@ -60,6 +60,27 @@ just before, the last copy is never removed and everything can be restored.
 - **`protect_originals`** (ADR 0079): the page shows "Removing is switched off by your admin" in place
   of the button; the endpoint answers `403 protected` and touches nothing, and a run that meets it ends
   at once. The scan and the list stay.
+- **Locked copies** (ADR 0119, owner 2026-12-18). A copy whose folder is of kind `selection` or
+  `slideshow` (DUPLICATES-008, the user's override first) belongs to *Selection folders*
+  (SELFOLDERS-001): it is **locked** here. `GET /api/v1/duplicates` marks each copy `locked: true`
+  or `false`. The group detail shows its verdict *Locked: selection folder* in place of *Remove*,
+  with no remove button; the removal, the batch and `savedBytes` leave it out, so a group of trip,
+  slideshow and backup still loses its backup copy and the locked copy stays. A kept locked copy
+  stays kept. `POST /api/v1/duplicates/trash` refuses a request in which any removed copy's lead lies
+  in a locked folder with `400 locked` and touches nothing of any group, as for a malformed body.
+- **Release.** Once *Selection folders* marks a folder *Resolved* (its latest tag run logged a
+  `trashed` copy for it, SELFOLDERS-006) its remaining copies are not locked any more: they read
+  *Remove* or *Keep* as any copy, and the endpoint lets them go. An *Empty* folder is a resolved one
+  with nothing left, so it holds no copy to lock. A folder that is *done* in the cull and receives
+  photos stays done (FOLDERS-006); nothing here reopens it.
+- **Hand-off.** An opened pair whose state is `selection` (DUPLICATES-008) shows, in place of its
+  rule, the note "Locked: selection folder. Copies in {folder} belong to Selection folders. It tags
+  the trip first and only then moves the verified copy to the trash bin. This page never moves
+  them." with the primary *Open in Selection folders*, and "The pair disappears after the next scan,
+  once Selection folders has handled the folder." The button closes Duplicates and opens *Selection
+  folders* on that folder: its detail when the latest scan lists the folder, else the scope screen
+  with only that folder ticked (SELFOLDERS-001.14). While the module is removed (ADR 0104) the lock
+  still holds, and the note reads "Selection folder: keep or remove it in Files." without a button.
 - **Report.** At the end the card reads "Moved 41 copies to the trash bin. Cleaned 38 groups, 41
   copies, 612 MB; 2 groups skipped: changed since the scan", lists each skipped group by its keeper's
   name with why (*changed since the scan*, *its metadata could not be merged*, *a file could not be
@@ -145,6 +166,35 @@ just before, the last copy is never removed and everything can be restored.
 - **Then** every file the run moved is restored and the card says how many copies came back; a
   failed restore says so
 
+### DUPLICATES-006.12 – A locked copy refuses the request
+
+- **Given** `POST /api/v1/duplicates/trash` with two groups, one of whose removed copies lies in a
+  folder of kind `selection` or `slideshow` (by name or by the user's override) that *Selection
+  folders* has not resolved
+- **Then** the answer is `400 locked` and no file of either group is touched
+
+### DUPLICATES-006.13 – A locked copy is never suggested for removal
+
+- **Given** a group of a trip copy, a slideshow copy and a backup copy, the trip copy kept
+- **Then** the listing marks the slideshow copy `locked`, the detail reads *Locked: selection
+  folder* for it and *Remove* for the backup copy, the removal sends only the backup copy and the
+  space freed counts only it
+
+### DUPLICATES-006.14 – A resolved selection folder releases the lock
+
+- **Given** a selection folder for which the latest tag run of *Selection folders* logged a
+  `trashed` copy (*Resolved*, SELFOLDERS-006.6), with one copy left in it
+- **Then** the listing marks that copy `locked: false`, and the trash endpoint moves it to the trash
+  bin; without the module (ADR 0104) no folder is released
+
+### DUPLICATES-006.15 – *Open in Selection folders*
+
+- **Given** an opened pair of a trip folder and a selection folder that the latest selection-folder
+  scan lists
+- **When** the user presses *Open in Selection folders*
+- **Then** *Selection folders* shows that folder's detail, on a phone, a tablet and a desktop; with
+  no module the note reads "Selection folder: keep or remove it in Files." and offers no button
+
 ## Out of scope
 
 - The batch *Keep suggested* and *Select all suggested* (DUPLICATES-007).
@@ -157,3 +207,4 @@ just before, the last copy is never removed and everything can be restored.
 | Date | Change |
 |---|---|
 | 2026-12-13 | Written with the merge, the confirmation, the job, the server re-check, the report and *Restore* (slice X5) |
+| 2026-12-18 | Locked copies in selection and slideshow folders, `400 locked`, the release by a *Resolved* folder and *Open in Selection folders* (overhaul step D7) |

@@ -80,16 +80,17 @@ export function phaseText(phase: RunPhase, done: number, total: number): string 
 	}
 }
 
+/** The word of each verdict. */
+const VERDICT_WORDS: Readonly<Record<Verdict, () => string>> = {
+	keep: () => t('honeycomb', 'Keep'),
+	remove: () => t('honeycomb', 'Remove'),
+	undecided: () => t('honeycomb', 'Not chosen yet'),
+	locked: () => t('honeycomb', 'Locked: selection folder'),
+}
+
 /** The verdict line of a copy in the group detail. */
 export function verdictText(verdict: Verdict): string {
-	switch (verdict) {
-		case 'keep':
-			return t('honeycomb', 'Keep')
-		case 'remove':
-			return t('honeycomb', 'Remove')
-		case 'undecided':
-			return t('honeycomb', 'Not chosen yet')
-	}
+	return VERDICT_WORDS[verdict]()
 }
 
 /** "6000 × 4000", or a dash for a copy without a known size. */

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, expect, it } from 'vitest'
 import { copyBytes, keepAll, keepInstead, keptCopies, removedBytes, toggleCopy, verdictOf } from '../../../src/logic/duplicates-choice.ts'
-import { copy, file, group } from '../duplicates-fixtures.ts'
+import { copy, file, group, lockedCopy } from '../duplicates-fixtures.ts'
 
 const THREE = group('g', { keeper: 1, copies: [copy(1, file('a.jpg')), copy(2, file('b.jpg')), copy(3, file('c.jpg'))] })
 const OPEN = group('o', { keeper: null, rule: null, status: 'decide', savedBytes: null, copies: [copy(1, file('a.jpg')), copy(2, file('b.jpg'))] })
@@ -26,6 +26,21 @@ describe('verdictOf', () => {
 		expect(verdictOf([1], 1)).toBe('keep')
 		expect(verdictOf([1], 0)).toBe('remove')
 		expect(verdictOf([], 0)).toBe('undecided')
+	})
+
+	// spec: DUPLICATES-006.13
+	it('names a locked copy that is not kept locked, never remove, and a kept one keep', () => {
+		expect(verdictOf([0], 1, true)).toBe('locked')
+		expect(verdictOf([], 1, true)).toBe('locked')
+		expect(verdictOf([1], 1, true)).toBe('keep')
+	})
+})
+
+describe('removedBytes with a locked copy', () => {
+	// spec: DUPLICATES-006.13
+	it('frees only the copies that may go', () => {
+		const locked = group('l', { keeper: 0, copies: [copy(1, file('a.jpg')), lockedCopy(2, 'Diashow Rom', file('b.jpg')), copy(3, file('c.jpg'))] })
+		expect(removedBytes(locked, [0])).toBe(10)
 	})
 })
 

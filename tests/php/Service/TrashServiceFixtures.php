@@ -70,8 +70,8 @@ trait TrashServiceFixtures {
 		return $user;
 	}
 
-	/** A file of alice's that records its delete, or throws `$failure` instead, and has no id once deleted, as in Nextcloud; `$size` bytes against a trash bin size of 1000, unreadable after `$sizeReads` reads; its delete takes `$seconds`; another request holds it for the first `$heldTries` deletes; `$freshEtag` is the ETag a rescan finds. */
-	private function file(int $id, string $name, string $mime = 'image/jpeg', bool $deletable = true, ?\Throwable $failure = null, int $size = 1, bool $trashBin = true, int $seconds = 0, int $sizeReads = PHP_INT_MAX, int $heldTries = 0, ?string $freshEtag = null): File {
+	/** A file of alice's that records its delete, or throws `$failure` instead, and has no id once deleted, as in Nextcloud; `$size` bytes against a trash bin size of 1000, unreadable after `$sizeReads` reads; its delete takes `$seconds`; another request holds it for the first `$heldTries` deletes; `$freshEtag` is the ETag a rescan finds; `$folder` its parent. */
+	private function file(int $id, string $name, string $mime = 'image/jpeg', bool $deletable = true, ?\Throwable $failure = null, int $size = 1, bool $trashBin = true, int $seconds = 0, int $sizeReads = PHP_INT_MAX, int $heldTries = 0, ?string $freshEtag = null, ?Folder $folder = null): File {
 		$storage = $this->createStub(IStorage::class);
 		$cache = $this->createStub(ICache::class);
 		$entry = $this->createStub(ICacheEntry::class);
@@ -80,8 +80,11 @@ trait TrashServiceFixtures {
 		$storage->method('getCache')->willReturn($cache);
 		$storage->method('getScanner')->willReturn($this->createStub(IScanner::class));
 		$storage->method('instanceOfStorage')->willReturnCallback(static fn (string $class): bool => $trashBin && $class === 'OCA\Files_Trashbin\Storage');
-		$parent = $this->createStub(Folder::class);
-		$parent->method('getFreeSpace')->willReturn(FileInfo::SPACE_UNLIMITED);
+		$parent = $folder;
+		if ($parent === null) {
+			$parent = $this->createStub(Folder::class);
+			$parent->method('getFreeSpace')->willReturn(FileInfo::SPACE_UNLIMITED);
+		}
 		$file = $this->createStub(File::class);
 		$file->method('getParent')->willReturn($parent);
 		$file->method('getStorage')->willReturn($storage);

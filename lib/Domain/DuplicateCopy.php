@@ -10,7 +10,7 @@ namespace OCA\Honeycomb\Domain;
 /**
  * One copy of a duplicate group: a picture's photo files and sidecars in one folder, with its lead's hashes (DUPLICATES-002).
  * @psalm-type CopyFile = array{fileId: int, name: string, size: int, etag: string, role: string}
- * @psalm-type ListedCopy = array{lead: int, folder: string, files: non-empty-list<CopyFile>, width: ?int, height: ?int, captureTime: ?int, camera: ?string, export: bool, flag: ?string, keepRaw: bool, rating: ?int, colourLabel: ?string, tags: list<string>}
+ * @psalm-type ListedCopy = array{lead: int, folder: string, files: non-empty-list<CopyFile>, width: ?int, height: ?int, captureTime: ?int, camera: ?string, export: bool, flag: ?string, keepRaw: bool, rating: ?int, colourLabel: ?string, tags: list<string>, locked: bool}
  */
 final readonly class DuplicateCopy {
 	public const string RAW = 'raw';
@@ -58,10 +58,10 @@ final readonly class DuplicateCopy {
 	}
 
 	/**
-	 * The copy as the listing answers it.
+	 * The copy as the listing answers it; `$locked` when its folder belongs to *Selection folders*.
 	 * @return ListedCopy
 	 */
-	public function listed(bool $export): array {
+	public function listed(bool $export, bool $locked = false): array {
 		return [
 			'lead' => $this->lead,
 			'folder' => $this->folder,
@@ -76,6 +76,7 @@ final readonly class DuplicateCopy {
 			'rating' => $this->facts->rating,
 			'colourLabel' => $this->facts->colourLabel?->value,
 			'tags' => $this->facts->tags,
+			'locked' => $locked,
 		];
 	}
 }

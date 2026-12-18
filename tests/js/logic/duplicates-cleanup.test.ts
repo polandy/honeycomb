@@ -4,7 +4,7 @@ import type { DuplicateGroup } from '../../../src/logic/duplicates.ts'
 
 import { describe, expect, it } from 'vitest'
 import { cleanupReport, groupResultOf, removalOf, trashRequestOf } from '../../../src/logic/duplicates-cleanup.ts'
-import { copy, group } from '../duplicates-fixtures.ts'
+import { copy, group, lockedCopy } from '../duplicates-fixtures.ts'
 
 const f = (fileId: number, name: string, role: 'raw' | 'rendered' | 'sidecar', size = 10) => ({ fileId, name, size, etag: `e${fileId}`, role })
 
@@ -15,6 +15,13 @@ const three: DuplicateGroup = group('g', {
 })
 
 describe('removalOf', () => {
+	// spec: DUPLICATES-006.13
+	it('never sends a locked copy, and nothing when only locked copies are left out', () => {
+		const withLock = group('l', { keeper: 0, copies: [copy(1, f(1, 'a.jpg', 'rendered')), lockedCopy(2, 'Diashow Rom', f(2, 'b.jpg', 'rendered')), copy(3, f(3, 'c.jpg', 'rendered'))] })
+		expect(removalOf(withLock, [0])).toEqual({ group: withLock, keeper: 0, removed: [2] })
+		expect(removalOf(withLock, [0, 2])).toBeNull()
+	})
+
 	// spec: DUPLICATES-006.4
 	it('keeps the suggested keeper and removes the copies not kept', () => {
 		expect(removalOf(three, [0])).toEqual({ group: three, keeper: 0, removed: [1, 2] })
