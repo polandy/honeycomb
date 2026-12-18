@@ -32,6 +32,23 @@ describe('recentFolderSets', () => {
 		expect(recentFolderSets([trip], trip.folderSet, live, reading)[0]).toMatchObject({ current: true, decided })
 	})
 
+	// spec: DECISIONS-002.24
+	it('shows a folder set the folder rows tally with their count, not its stored one, and the stored one without a tally', () => {
+		const tally = (set: { paths: readonly string[] }) => (set.paths.includes('/Trip') ? { decided: 3, total: 3 } : null)
+		expect(recentFolderSets([trip, home], null, { decided: 0, total: 0 }, false, tally)).toEqual([
+			{ position: trip, current: false, decided: 3, total: 3 },
+			{ position: home, current: false, decided: 0, total: 40 },
+		])
+	})
+
+	// spec: DECISIONS-002.24
+	it.each([
+		['still settling: not below the tally', true, { decided: 1, total: 3 }, 3],
+		['settled: the live count of the cull', false, { decided: 2, total: 3 }, 2],
+	])('shows the open set while %s', (_name, settling, live, decided) => {
+		expect(recentFolderSets([trip], trip.folderSet, live, settling, () => ({ decided: 3, total: 3 }))[0]).toMatchObject({ current: true, decided, total: 3 })
+	})
+
 	it('marks nothing for the same paths with another subfolders switch', () => {
 		expect(recentFolderSets([trip], { paths: ['/Trip', '/Day'], subfolders: true }, { decided: 3, total: 3 })[0]!.current).toBe(false)
 	})
