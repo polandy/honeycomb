@@ -30,6 +30,14 @@ const FILES: readonly (readonly [string, Buffer])[] = [
 	['Library/best-of-2014/IMG_1.jpg', fixture('not-a-photo.jpg')],
 ]
 
+const scopeRows = (page: Page) => page.locator('.scope-screen__row')
+
+/** Ticks the two selection folders, not the best-of one. */
+async function tickScope(page: Page): Promise<void> {
+	await scopeRows(page).filter({ hasText: 'Auswahl 2011' }).getByRole('checkbox').check()
+	await scopeRows(page).filter({ hasText: 'selektion-trip-a-2010' }).getByRole('checkbox').check()
+}
+
 test.use({ storageState: { cookies: [], origins: [] } })
 
 let user = { username: '', password: '' }
@@ -72,8 +80,6 @@ async function screenshots(page: Page, testInfo: TestInfo, name: string): Promis
 	await page.emulateMedia({ colorScheme: 'light' })
 }
 
-const scopeRows = (page: Page) => page.locator('.scope-screen__row')
-
 /** The ETag of the user's file at `path`. */
 async function etagOf(page: Page, path: string): Promise<string> {
 	const response = await page.request.fetch(`/remote.php/dav/files/${user.username}/${path}`, { method: 'PROPFIND', headers: await apiHeaders(page, { Depth: '0' }), data: '<d:propfind xmlns:d="DAV:"><d:prop><d:getetag/></d:prop></d:propfind>' })
@@ -81,6 +87,25 @@ async function etagOf(page: Page, path: string): Promise<string> {
 	expect(etag).toBeDefined()
 	return etag!
 }
+
+// spec: SELFOLDERS-001.12
+test('ticks one folder to scan only it, and Select all ticks every row', async ({ page }) => {
+	await page.goto('/index.php/apps/honeycomb/selection-folders')
+	await expect(scopeRows(page)).toHaveCount(3)
+	await expect(scopeRows(page).getByRole('checkbox', { checked: true })).toHaveCount(0)
+
+	await page.getByRole('button', { name: 'Select all' }).click()
+	await expect(scopeRows(page).getByRole('checkbox', { checked: true })).toHaveCount(3)
+	await expect(page.getByRole('button', { name: 'Scan 3 folders' })).toBeEnabled()
+	await page.getByRole('button', { name: 'Select none' }).click()
+	await expect(scopeRows(page).getByRole('checkbox', { checked: true })).toHaveCount(0)
+
+	await scopeRows(page).filter({ hasText: 'Auswahl 2011' }).getByRole('checkbox').check()
+	await page.getByRole('button', { name: 'Scan 1 folder' }).click()
+	await expect(page.getByRole('button', { name: 'Scan again' })).toBeVisible()
+	await expect(page.locator('.folder-list__row')).toHaveCount(1)
+	await expect(page.locator('.folder-list__row')).toContainText('Auswahl 2011')
+})
 
 // spec: SELFOLDERS-001.1, SELFOLDERS-001.2, SELFOLDERS-001.4, SELFOLDERS-002.14, SELFOLDERS-002.15, SELFOLDERS-002.19, SELFOLDERS-003.1, SELFOLDERS-003.2, SELFOLDERS-003.4, SELFOLDERS-003.5, SELFOLDERS-003.7, SELFOLDERS-003.12
 test('scans the ticked folders with Pause and Resume and shows the preview beside the open folder on a desktop', async ({ page }, testInfo) => {
@@ -93,7 +118,10 @@ test('scans the ticked folders with Pause and Resume and shows the preview besid
 	await expect(scopeRows(page)).toHaveCount(3)
 	await expect(page.getByText('Found by name in your library · 3 folders')).toBeVisible()
 	await expect(scopeRows(page).filter({ hasText: 'best-of-2014' })).toContainText('not a selection?')
-	await expect(scopeRows(page).filter({ hasText: 'best-of-2014' }).getByRole('checkbox')).not.toBeChecked()
+	await expect(scopeRows(page).getByRole('checkbox', { checked: true })).toHaveCount(0)
+	await expect(page.getByRole('button', { name: 'Scan 0 folders' })).toBeDisabled()
+	await expect(page.getByText('Tick at least one folder')).toBeVisible()
+	await tickScope(page)
 	await screenshots(page, testInfo, 'scope-desktop')
 
 	let runs = 0
@@ -156,6 +184,7 @@ test.describe('on a phone', () => {
 		await page.setViewportSize(PHONE)
 		await page.goto('/index.php/apps/honeycomb/selection-folders')
 		await expect(scopeRows(page)).toHaveCount(3)
+		await tickScope(page)
 		await screenshots(page, testInfo, 'scope-phone')
 
 		await page.getByRole('button', { name: 'Scan 2 folders' }).click()

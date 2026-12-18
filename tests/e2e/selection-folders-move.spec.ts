@@ -74,6 +74,7 @@ async function trashedLocations(page: Page): Promise<string[]> {
 /** Scans, tags and trashes the verified copies, so the folder is resolved. */
 async function resolved(page: Page): Promise<void> {
 	await page.goto('/index.php/apps/honeycomb/selection-folders')
+	await page.getByRole('button', { name: 'Select all' }).click()
 	await page.getByRole('button', { name: 'Scan 1 folder' }).click()
 	await expect(page.getByRole('button', { name: 'Scan again' })).toBeVisible()
 	await page.locator('[data-step-tag]').click()

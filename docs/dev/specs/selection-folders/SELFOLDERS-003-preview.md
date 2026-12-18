@@ -20,11 +20,11 @@ folder opens its pairs.
   re-encoded, 216 edited, 240 DNG only, 585 no original"). The bar's segments take colours from
   Nextcloud variables, each with 3:1 against its neighbours; the legend names every class with its
   count, so colour is never the only carrier.
-- **Folder row.** Per scanned folder: a checkbox (ticked by default; unticked leaves the folder out
-  of every step), the folder name, its photo count, its own stacked bar and legend, and the folder
-  state of SELFOLDERS-006. A folder with *No original* photos says so in its legend; the bar shows it
-  in the same segment order as the totals. Pressing the row (not the checkbox) opens the folder
-  detail.
+- **Folder row.** Per scanned folder: a checkbox (ticked, as the scan covers only the
+  folders ticked in SELFOLDERS-001; unticked leaves the folder out of every step), the folder name,
+  its photo count, its own stacked bar and legend, and the folder state of SELFOLDERS-006. A folder
+  with *No original* photos says so in its legend; the bar shows it in the same segment order as
+  the totals. Pressing the row (not the checkbox) opens the folder detail.
 - **Folder detail.** Title: the trip (`trip-asia-2009`); then the folder's bar, the trip tag and the
   trip folder ("Trip folder: 01-city-a … 06-city-f": the folders holding its originals, by path,
   the first and the last when there are more than two), class chips *All 367*, *Identical 148*, … to
