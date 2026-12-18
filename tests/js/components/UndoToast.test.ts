@@ -193,3 +193,13 @@ describe('UndoToast above a bottom sheet', () => {
 		expect(style).toMatch(/@media only screen and \(max-width: 520px\)\s*\{\s*:global\(html\[data-scroll-locks\]\) \.undo-toast \{[^}]*top: calc\(70px/)
 	})
 })
+
+describe('UndoToast: the offer\'s key', () => {
+	// spec: DELETE-007.4
+	it('shows a key in the offer\'s tip only when the offer names one', () => {
+		const offer = (key?: string) => mount(UndoToast, { props: { toast: { message: 'Moved Trip to trash', action: { label: 'Restore', run: () => undefined }, offer: { label: 'Open trash bin', run: () => undefined, ...(key === undefined ? {} : { key }) } } } })
+
+		expect(offer().find('.undo-toast__offer').attributes('data-tip-key')).toBeUndefined()
+		expect(offer('pick-rest').find('.undo-toast__offer').attributes('data-tip-key')).toBe('Shift+P')
+	})
+})

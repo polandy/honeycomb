@@ -21,6 +21,12 @@ A folder whose name says only *best of* reads "not a selection?". **Add a
 folder…** opens the folder tree and adds any other folder, ticked. **Scan 3 folders** starts the
 scan; with nothing ticked it is off and says "Tick at least one folder".
 
+You can also start from *Folders*: a folder's ⋯ menu has **Check as selection folder…** (with
+"Looks like one" when its name looks like a selection folder), which opens this page with only that
+folder ticked and **Scan 1 folder** ready. A folder that holds selection folders further down shows
+**Selection folders inside (2)…** instead, which opens the page filtered to that folder with
+nothing ticked.
+
 ## The scan
 
 The scan reads the copies first. Then it looks for their originals beside each selection folder:

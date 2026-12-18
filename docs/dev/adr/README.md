@@ -37,6 +37,7 @@ ADR moves to [`superseded/`](superseded/) and stays there for the history.
 | Series and visual hashes | [0024](0024-visual-hashes-stored-on-the-server.md), [0025](0025-missing-visual-hashes-by-path-cursor.md), [0026](0026-rate-limit-of-the-visual-hash-saves.md), [0027](0027-series-stored-on-the-server.md) |
 | Sidecar endpoints | [0017](0017-sidecar-endpoints.md) |
 | Trash, delete for good | [0013](0013-trash-endpoint-and-pair-atomicity.md), [0030](0030-trash-only-where-the-trash-bin-keeps-the-file.md), [0036](0036-delete-for-good-after-an-explicit-warning.md), [0037](0037-trash-files-of-one-name-in-different-seconds.md) |
+| Delete a whole folder: one trash endpoint, its counts and restore | [0118](0118-delete-a-folder-through-one-trash-endpoint.md) |
 | Move | [0018](0018-move-endpoint-and-pair-atomicity.md), [0048](0048-replace-for-good-on-a-move-after-an-explicit-warning.md), [0063](0063-folder-move-and-job-code.md), [0065](0065-create-folder-in-the-target-picker.md), [0081](0081-stranded-replacing-move-restored-by-admin.md) (stranded replace) |
 | Chunked move and trash requests | [0029](0029-move-and-trash-requests-in-chunks.md), [0093](0093-delete-runs-as-a-client-background-job.md) (one trash request at a time) |
 | Orphaned sidecars | [0047](0047-orphaned-sidecars-found-and-rechecked-on-the-server.md) |

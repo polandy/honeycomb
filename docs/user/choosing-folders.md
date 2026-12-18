@@ -41,6 +41,20 @@ that folder and keeps the view; **Include subfolders** adds the photos below it,
 tree** in the toolbar hides and shows the tree. With the keyboard, ↑ ↓ move, → ← open and close,
 and Enter shows the folder.
 
+### A folder's ⋯ menu
+
+The ⋯ menu of a folder on *Folders* groups its actions: **Cull** (*Cull with subfolders*, *Mark
+done*), **Look** (*Browse*, *Open in Files*), **Organise** (*Move folder…*, *Check as selection
+folder…*), and below a line *Delete n rejected…* and **Delete folder…**. An action that does not
+apply stays in the menu, greyed, with the reason below it.
+
+**Delete folder…** moves the whole folder to the Nextcloud trash bin: its photos, sidecars, other
+files and subfolders. The confirm names what is in it, how many photos you picked, and the shares
+that end; a shared folder needs a tick first. The toast offers **Restore** and **Open trash bin**.
+honeycomb never deletes a folder for good: a library root, a folder shared with you, a folder you
+may not delete and one the trash bin would not keep stay where they are, and the toast says why.
+While your admin protects the originals the entry is not shown.
+
 **Selection folders** in the navigation finds the folders of copies you made for others and
 matches them to their originals; see [Selection folders](selection-folders.md).
 

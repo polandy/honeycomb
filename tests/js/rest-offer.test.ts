@@ -55,6 +55,7 @@ describe('useRestOffer', () => {
 
 		const action = offer(PICK, shot('B'))!
 		expect(action.label).toBe('Reject the other 2')
+		expect(action.key).toBe('pick-rest')
 		action.run()
 		expect(calls).toEqual(['pick B, reject A C', 'land after B'])
 	})

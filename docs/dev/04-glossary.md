@@ -57,6 +57,7 @@ Binding terms. Code, UI strings and docs use these words and no synonyms.
 | **reject review** | The grid of all rejected pictures, where single ones can be rescued before the delete summary. |
 | **rescue** | In a reject review: tap a rejected picture so it is unflagged again and stays out of the delete (DELETE-002, DELETE-005). |
 | **Delete rejected…** | The action of the *Library* screen that moves the rejected photos of a folder, the shown level or the whole library to the trash bin after a reject review; its result offers **Restore** (DELETE-005, ADR 0091). |
+| **Delete folder…** | The last entry of a folder's ⋯ menu on *Folders*, in red: it moves the whole folder with everything in it to the trash bin after a confirm that names what is in it, never for good; its toast offers **Restore** (DELETE-007, ADR 0118). |
 | **job strip** | The small card (bottom right on a desktop, a full-width bar above the thumb zone on a phone) that shows a running delete and its end; it opens the **panel** (ADR 0093, ADR 0108, DELETE-005). |
 | **panel** | The view a **job strip** opens (a bottom sheet on a phone): progress per folder, time left, *Stop*, *Hide*, and at the end *Try again*, *Restore* and *Close* (ADR 0093). |
 | **Hide** | Hides the **job strip** while its run goes on; the run then shows only under *Background jobs* (DELETE-005.25). |
