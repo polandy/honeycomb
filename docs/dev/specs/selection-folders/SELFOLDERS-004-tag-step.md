@@ -121,8 +121,9 @@ offers that log's way back.
 
 - **Given** a finished step 1 and an original that held the tag `Italy` before
 - **When** the user presses *Remove these tags*
-- **Then** every logged `Selektion/<trip>`, `Diashow/<trip>` and `Derivative` is removed from the logged files, `Italy`
-  stays, files not in the log are untouched, and step 2 is locked again for those copies
+- **Then** every logged `Selektion/<trip>`, `Diashow/<trip>` and `Derivative` is removed from the
+  logged files, `Italy` stays, files not in the log are untouched, and step 2 is locked again for
+  those copies
 
 ### SELFOLDERS-004.8 – The tag is fixed once written
 

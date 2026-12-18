@@ -42,8 +42,8 @@ Options for the state:
   (`TrashService`), move and folder-picker code, the content hash store and the XMP reader only
   through their existing public functions, services and endpoints, and changes none of them.
 - **Own tables,** prefix `honeycomb_selfolders_`, each with `user_id` (ADR 0055 limits):
-  - `folders`: per user and folder file id, the path at the scan, ticked, the trip tag, the kind the user
-    switched it to (selection or slideshow, migration 000215), the scan id,
+  - `folders`: per user and folder file id, the path at the scan, ticked, the trip tag, the kind
+    the user switched it to (selection or slideshow, migration 000215), the scan id,
     the scan's pass and place, scanned at, resolved at;
   - `files`: per user and file id, the etag read, size, document ids, EXIF key, content hash and
     pixel hash of that etag, whether it is a copy or a library file;

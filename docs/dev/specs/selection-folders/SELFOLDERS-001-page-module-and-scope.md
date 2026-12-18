@@ -77,15 +77,16 @@ for *Remove these tags*, bottom sheets and steps in the footer on a phone.
   A folder whose name contains `diashow` or `slideshow`, with or without one `-`, `_` or space
   between its two parts (`dia-show`, `Slide Show`, case-insensitive), is a candidate of the kind
   *slideshow*; a name holding both a selection word and a slideshow word is a slideshow. The rule
-  lives in `CandidateName` alone. The list reads "Found by name in your library · 24 folders", one row per folder with a checkbox, its
-  name, its photo count, all unticked by default so the user goes through the folders one at a
-  time; a folder of the last scan starts ticked again (*Remembered*). A candidate whose name
-  contains only `best of` is shown with "not a selection?", a slideshow candidate with "Slideshow"
-  (a selection candidate names no kind). Above the list, *Select all* and
-  *Select none* tick or untick every row the filter shows. *Add a folder…* opens the folder tree
-  (LISTING-003) below the list and adds any folder of the user's files, ticked, of the kind its name
-  gives (*selection* when its name gives none); `GET …/selection-folders/candidates`
-  answers the candidates and `GET …/selection-folders/folder?path=` the added folder.
+  lives in `CandidateName` alone. The list reads "Found by name in your library · 24 folders", one
+  row per folder with a checkbox, its name, its photo count, all unticked by default so the user
+  goes through the folders one at a time; a folder of the last scan starts ticked again
+  (*Remembered*). A candidate whose name contains only `best of` is shown with "not a selection?", a
+  slideshow candidate with "Slideshow" (a selection candidate names no kind). Above the list,
+  *Select all* and *Select none* tick or untick every row the filter shows. *Add a folder…* opens
+  the folder tree (LISTING-003) below the list and adds any folder of the user's files, ticked, of
+  the kind its name gives (*selection* when its name gives none); `GET
+  …/selection-folders/candidates` answers the candidates and `GET …/selection-folders/folder?path=`
+  the added folder.
 - **Where a folder lies.** Wherever a selection folder is shown to choose it or as a row or header
   (the candidate list, the folder list of the preview, the folder's detail, the move confirm), it
   reads as its parent path from the user root, a slash, and its name: "2019/2019-07 Sardinien /
@@ -108,11 +109,11 @@ for *Remove these tags*, bottom sheets and steps in the footer on a phone.
   below it shows no entry; a read-only folder shows the entry disabled with "Read-only folder";
   a folder with a candidate below it whose own name is no candidate shows *Selection folders inside
   (n)…*; any other folder with photos shows *Check as selection folder…*, with the badge "Looks
-  like one" when its own name is a candidate of either kind. *Check as selection folder…* opens the page on the
-  scope screen with only this folder ticked (added as *Add a folder…* does when it is no
-  candidate, of the kind its name gives), every other candidate unticked and the focus on *Scan 1 folder*. *Selection folders
-  inside (n)…* opens it with every candidate unticked and *Filter by path* set to the folder's
-  path, so the n candidates inside show.
+  like one" when its own name is a candidate of either kind. *Check as selection folder…* opens the
+  page on the scope screen with only this folder ticked (added as *Add a folder…* does when it is no
+  candidate, of the kind its name gives), every other candidate unticked and the focus on *Scan 1
+  folder*. *Selection folders inside (n)…* opens it with every candidate unticked and *Filter by
+  path* set to the folder's path, so the n candidates inside show.
 - **Scan button.** *Scan 23 folders* (the ticked count, plural forms) starts the scan
   (SELFOLDERS-002); with nothing ticked it is disabled with the reason "Tick at least one folder".
 - **States of the page** (design concept §4.7): loading shows the skeleton of the list; no

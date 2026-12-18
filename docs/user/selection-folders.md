@@ -21,8 +21,8 @@ for the whole path. The list is in the order of the paths, and **Filter by path*
 whose path holds the words you type; ticked folders the filter hides are still scanned.
 A folder whose name says only *best of* reads "not a selection?", a slideshow folder reads
 "Slideshow". **Add a folder…** opens the folder tree and adds any other folder, ticked; it counts as
-a slideshow folder when its name says so, otherwise as a selection folder. **Scan 3 folders** starts the
-scan; with nothing ticked it is off and says "Tick at least one folder".
+a slideshow folder when its name says so, otherwise as a selection folder. **Scan 3 folders**
+starts the scan; with nothing ticked it is off and says "Tick at least one folder".
 
 You can also start from *Folders*: a folder's ⋯ menu has **Check as selection folder…** (with
 "Looks like one" when its name looks like a selection folder), which opens this page with only that

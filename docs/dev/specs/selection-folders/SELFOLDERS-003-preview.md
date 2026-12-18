@@ -27,9 +27,9 @@ folder opens its pairs.
   with *No original* photos says so in its legend; the bar shows it in the same segment order as
   the totals. Pressing the row (not the checkbox) opens the folder detail.
 - **Folder detail.** Title: the trip (`trip-asia-2009`); then the folder's bar, the kind switch, the
-  trip tag and the trip folder ("Trip folder: 01-city-a … 06-city-f": the folders holding its originals, by path,
-  the first and the last when there are more than two), class chips *All 367*, *Identical 148*, … to
-  filter the pairs (one chip at a time; *All* by default), then the pairs.
+  trip tag and the trip folder ("Trip folder: 01-city-a … 06-city-f": the folders holding its
+  originals, by path, the first and the last when there are more than two), class chips *All 367*,
+  *Identical 148*, … to filter the pairs (one chip at a time; *All* by default), then the pairs.
 - **A pair** shows the copy's thumbnail, an arrow, the original's thumbnail (or "none" for *No
   original*), the class chip, both names (`016-IMG_3107 ↔ 01-city-a/IMG_3107`) and a note: the rule
   that matched (*DocumentID*, *hash*, *EXIF*), *resaved* for *Re-encoded*, the reason for *Edited* or
@@ -52,9 +52,9 @@ folder opens its pairs.
   `Diashow/<trip>`. `<trip>` is the folder name without a leading `selektion`, `selection`,
   `auswahl`, `diashow` or `slideshow` (any case; `dia-show`, `slide_show` and `slide show` too)
   and the separators after it (`-`, `_`, space), then without a leading running number and its
-  separator (`01-`). The detail shows "Tag: Selektion/trip-asia-2009" with *Edit tag*; the edit takes text that is a valid single tag name
-  (XMP-004: no `/`, no `|`, not empty after trimming) and says why otherwise. The edit is possible
-  until the folder's tags are written (SELFOLDERS-004).
+  separator (`01-`). The detail shows "Tag: Selektion/trip-asia-2009" with *Edit tag*; the edit
+  takes text that is a valid single tag name (XMP-004: no `/`, no `|`, not empty after trimming) and
+  says why otherwise. The edit is possible until the folder's tags are written (SELFOLDERS-004).
 - **Layouts.** Phone (below 520 px): the list, and the detail as its own view with *Back to
   Selection folders*; the step footer stays at the bottom of both (SELFOLDERS-004). Tablet landscape
   and desktop (from 900 px): the list left (38 %), the open folder's detail right, the open row
