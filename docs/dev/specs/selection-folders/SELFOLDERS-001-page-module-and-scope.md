@@ -76,8 +76,9 @@ for *Remove these tags*, bottom sheets and steps in the footer on a phone.
   `auswahl`, `selection` or `best of` / `best-of` / `best_of` (case-insensitive) is a candidate.
   A folder whose name contains `diashow` or `slideshow`, with or without one `-`, `_` or space
   between its two parts (`dia-show`, `Slide Show`, case-insensitive), is a candidate of the kind
-  *slideshow*; a name holding both a selection word and a slideshow word is a slideshow. The rule
-  lives in `CandidateName` alone. The list reads "Found by name in your library · 24 folders", one
+  *slideshow*; a name holding both a selection word and a slideshow word is a slideshow. The words
+  live in `SelectionFolderWords` alone, shared with the folder kinds of DUPLICATES-008; `CandidateName`
+  applies them. The list reads "Found by name in your library · 24 folders", one
   row per folder with a checkbox, its name, its photo count, all unticked by default so the user
   goes through the folders one at a time; a folder of the last scan starts ticked again
   (*Remembered*). A candidate whose name contains only `best of` is shown with "not a selection?", a
@@ -295,3 +296,4 @@ request. The spec then moves to status `removed` with a *History* line; criteria
 | 2026-12-18 | Nothing is ticked by default; *Select all* / *Select none* above the list (SELFOLDERS-001.12); the preview keeps its folder ticks, its rows being the folders ticked here |
 | 2026-12-18 | Start from a folder's ⋯ menu on *Folders*: *Check as selection folder…* and *Selection folders inside (n)…* (SELFOLDERS-001.13) |
 | 2026-12-18 | Slideshow folders (owner decision 2026-12-18): candidates of the kind *slideshow* (SELFOLDERS-001.2), "Looks like one" for them too (SELFOLDERS-001.13); their tag and the switch are SELFOLDERS-003 |
+| 2026-12-18 | The selection and slideshow words move to `SelectionFolderWords`, shared with the folder kinds of DUPLICATES-008; it stays when this tool is removed |
