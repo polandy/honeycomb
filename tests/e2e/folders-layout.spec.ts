@@ -11,6 +11,9 @@ import { JPEG } from './files.ts'
 const ROOT = '/Photos'
 const LEVEL = 'honeycomb-testset'
 const DONE = { by: 'e2e', at: 1_800_000_000, photos: 3 }
+/** The widest viewport whose header hides on a scroll down (HIDE_HEADER_QUERY). */
+const HIDE_HEADER_MAX_WIDTH_PX = 520
+
 const VIEWPORTS = [
 	{ name: 'a phone', width: 412, height: 915, touch: true },
 	{ name: 'a tablet', width: 820, height: 1180, touch: true },
@@ -148,6 +151,10 @@ for (const viewport of VIEWPORTS) {
 				await screen.evaluate((element, top) => element.scrollTo({ top }), SCROLL_PX)
 				await expect.poll(() => screen.evaluate((element) => element.scrollTop)).toBe(SCROLL_PX)
 				// A phone slides the header out on a scroll down and back on any scroll up (FOLDERS-009.31).
+				// The scroll down is settled once the header is out; a scroll event per frame would otherwise merge both steps into one.
+				if (viewport.width <= HIDE_HEADER_MAX_WIDTH_PX) {
+					await expect(screen.locator('.folder-level-header')).toHaveClass(/folder-level-header--hidden/)
+				}
 				await screen.evaluate((element, top) => element.scrollTo({ top }), SCROLL_PX - 1)
 				await expect(screen.locator('.folder-level-header')).not.toHaveClass(/folder-level-header--hidden/)
 				await page.screenshot({ path: testInfo.outputPath('folders-scrolled.png') })
