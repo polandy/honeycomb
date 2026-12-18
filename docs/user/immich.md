@@ -142,7 +142,8 @@ takes you to the library.
 
 The **Folders** view of the Nextcloud source shows only your Nextcloud folders, nothing of Immich:
 albums are listed and opened in the Immich source. A connection that cannot be reached shows its
-state with **Retry** there, and an album whose photos could not be counted shows **Retry** on its row.
+state with **Retry** in the source list, and an album whose photos could not be counted shows
+**Retry** on its row.
 
 ## Kept per connection
 

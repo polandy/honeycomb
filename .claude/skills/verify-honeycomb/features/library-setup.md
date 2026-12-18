@@ -22,8 +22,8 @@ library root and see the Folders screen for it (specs FOLDERS-004, FOLDERS-007).
 
 - First-use screen "Where is your library?" listing the top-level folders with photo counts
 - Choosing and adding a library root
-- Folders screen of the root with its progress summary; for a user with an Immich connection it also
-  shows that connection's album rows and an *Immich albums done* line (journey `immich-albums`)
+- Folders screen of the root with its progress summary; it shows nothing of Immich, even with a
+  connection (journey `immich-albums`)
 - A row's ⋯ menu, grouped under *Cull*, *Look* and *Organise*, with *Delete folder…* in red
   last, after a separator (FOLDERS-007.12)
 - *Delete folder…*: a confirm that names what is in the folder ("Move folder and n photos to

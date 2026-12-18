@@ -8,8 +8,8 @@
 ## Purpose
 
 An Immich album is a scope of one connection: the user culls it like a folder, from the source
-list and from *Folders*, with its own summary and a done status. Decisions stay one per asset, so
-an asset in two albums never disagrees with itself.
+list, with its own summary and a done status the server keeps (no screen shows it until the source
+list does). Decisions stay one per asset, so an asset in two albums never disagrees with itself.
 
 Accepted by the owner on 2026-12-07 (ADR 0077); its criteria are marked `(gap)` until each is
 built and tested, after IMMICH-004 (ADR 0077, order of work).
@@ -50,8 +50,8 @@ built and tested, after IMMICH-004 (ADR 0077, order of work).
 - **UI words:** *Album* is the Immich word and is new in the glossary; the strings *Shared*,
   *Empty*, *Could not count* and *Back to the source list* are new UI words
   to add to `docs/dev/04-glossary.md` in the growth PR that builds the UI showing each.
-  *Done*, *Reopen*, *Mark done*,
-  *n new* and *complete* are the existing words of FOLDERS-006 and FOLDERS-008.
+  *Done*, *Reopen*, *Mark done* and *n new* (the words of FOLDERS-006 and FOLDERS-008) show on no
+  screen until the source list offers the done status again.
 
 ## Acceptance criteria
 
@@ -130,7 +130,7 @@ built and tested, after IMMICH-004 (ADR 0077, order of work).
 ### IMMICH-005.11 – Complete is derived
 
 - **Given** an album whose assets are all decided
-- **When** its row is shown
+- **When** its entry in the source list is shown
 - **Then** it counts as complete and shows no undecided count, and an album of one undecided asset
   does not
 
@@ -156,8 +156,8 @@ built and tested, after IMMICH-004 (ADR 0077, order of work).
 ### IMMICH-005.15 – New assets after done
 
 - **Given** an album marked done at 40 assets that now holds 43
-- **When** its row is shown
-- **Then** it shows *3 new*; with 38 assets now it shows no *new* count, never a negative one
+- **When** the album's summary is asked
+- **Then** it carries *3 new*; with 38 assets now it shows no *new* count, never a negative one
 
 ### IMMICH-005.16 – Done is per user
 
