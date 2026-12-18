@@ -10,6 +10,7 @@ import { computed, ref, watch } from 'vue'
 import { useDuplicatesCleanup } from '../duplicates/cleanup-job.ts'
 import { useDuplicatesRun } from '../duplicates/duplicates-run.ts'
 import { useFolderPairs } from '../duplicates/folder-pairs-run.ts'
+import { useRecentCleanups } from '../duplicates/recent-cleanups.ts'
 import { etagVersion } from '../logic/duplicates.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 
@@ -32,11 +33,13 @@ export function useAppDuplicates(api: DuplicatesApi, schedule: Schedule, jobs: J
 	const run = useDuplicatesRun(api, schedule)
 	jobs.register(run.job)
 	const folderPairs = api.folderPairs === undefined ? null : useFolderPairs(api.folderPairs)
+	const recentCleanups = api.recentCleanups === undefined ? null : useRecentCleanups(api.recentCleanups)
 	const cleanup = api.cleanup === undefined
 		? null
 		: useDuplicatesCleanup(api.cleanup, () => page.settings().writeFlagsToXmp, () => {
 				fireAndLog(run.reload(), 'Listing the duplicate groups after a cleanup failed')
 				fireAndLog(folderPairs?.reload() ?? Promise.resolve(), 'Listing the folder pairs after a cleanup failed')
+				fireAndLog(recentCleanups?.reload() ?? Promise.resolve(), 'Listing the recent cleanups after a cleanup failed')
 			})
 	if (cleanup !== null) {
 		jobs.register(cleanup.job)
@@ -54,6 +57,7 @@ export function useAppDuplicates(api: DuplicatesApi, schedule: Schedule, jobs: J
 		duplicates: run,
 		cleanup,
 		folderPairs,
+		recentCleanups,
 		pairRule: api.pairRule ?? null,
 		openSelectionFolder: page.openSelectionFolder ?? null,
 		originalsProtected: page.originalsProtected,
@@ -75,6 +79,7 @@ export function useAppDuplicates(api: DuplicatesApi, schedule: Schedule, jobs: J
 			shown.value = true
 			run.open()
 			fireAndLog(folderPairs?.open() ?? Promise.resolve(), 'Opening the folder pairs failed')
+			fireAndLog(recentCleanups?.reload() ?? Promise.resolve(), 'Listing the recent cleanups on opening the page failed')
 		},
 		/** Closes the view; a running run goes on. */
 		close: () => (shown.value = false),

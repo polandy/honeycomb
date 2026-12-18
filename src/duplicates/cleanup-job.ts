@@ -1,9 +1,11 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import type { RestoreResponseFile } from '../api/rejects.ts'
-import type { DuplicateRemoval, DuplicateTrashAnswer, DuplicateTrashGroup, GroupResult } from '../logic/duplicates-cleanup.ts'
+import type { DuplicateTrashPage } from '../api/duplicates.ts'
+import type { RunRestore } from '../logic/cleanup-runs.ts'
+import type { DuplicateRemoval, DuplicateTrashGroup, GroupResult } from '../logic/duplicates-cleanup.ts'
 import type { RunState } from '../shared/feedback.ts'
 import type { Job } from '../shared/jobs.ts'
+import type { EmptyFoldersApi } from './empty-folders.ts'
 import type { KeeperMergeApi } from './keeper-merge.ts'
 
 import { computed, ref, shallowRef } from 'vue'
@@ -14,13 +16,14 @@ import { keeperMerge, mergeIsEmpty } from '../logic/duplicates-merge.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 import { t } from '../shared/l10n.ts'
 import { logger } from '../shared/logger.ts'
+import { useEmptyFolders } from './empty-folders.ts'
 import { writeKeeperMerge } from './keeper-merge.ts'
 
-/** The server calls of a cleanup: the merge writes, the trash with the keeper check, the restore. */
-export interface CleanupApi {
+/** The server calls of a cleanup: the merge writes, the trash with the keeper check and the run log, the run's restore and its empty folders. */
+export interface CleanupApi extends EmptyFoldersApi {
 	readonly merge: KeeperMergeApi
-	readonly trash: (groups: readonly DuplicateTrashGroup[]) => Promise<DuplicateTrashAnswer[][][]>
-	readonly restore: (pictures: readonly (readonly number[])[]) => Promise<RestoreResponseFile[][]>
+	readonly trash: (groups: readonly DuplicateTrashGroup[], run: string | null) => Promise<DuplicateTrashPage>
+	readonly restore: (run: string) => Promise<RunRestore>
 }
 
 /** Where a cleanup is: going, asked to stop, ended, or putting its copies back. */
@@ -29,15 +32,16 @@ export type CleanupPhase = RunState | 'restoring' | 'restored'
 /** Why a run ended early or a restore failed. */
 export type CleanupProblem = 'protected' | 'trashBinOff' | 'unreachable' | 'restore'
 
-const RESTORED = 'restored'
-
 /** The cleanup of duplicate groups as a background job: per group the merge into the keeper, then its copies to the trash bin; a report, *Restore* and *Try again* at the end (DUPLICATES-006). */
 export function useDuplicatesCleanup(api: CleanupApi, writeFlagsToXmp: () => boolean, ended: () => void) {
 	const phase = ref<CleanupPhase | null>(null)
 	const total = ref(0)
 	const results = shallowRef<readonly GroupResult[]>([])
 	const problem = ref<CleanupProblem | null>(null)
-	const restored = ref(0)
+	const restored = shallowRef<RunRestore | null>(null)
+	/** The key of the run log, from the first group the trash bin got (ADR 0122). */
+	const runKey = ref<string | null>(null)
+	const emptyFolders = useEmptyFolders(api)
 	let stopAsked = false
 
 	const report = computed(() => cleanupReport(results.value))
@@ -54,8 +58,9 @@ export function useDuplicatesCleanup(api: CleanupApi, writeFlagsToXmp: () => boo
 				return { removal, outcome: 'mergeFailed', copies: 0, bytes: 0, trashed: [] }
 			}
 		}
-		const [answer] = await api.trash([trashRequestOf(removal)])
-		return groupResultOf(removal, answer!)
+		const page = await api.trash([trashRequestOf(removal)], runKey.value)
+		runKey.value = page.run ?? runKey.value
+		return groupResultOf(removal, page.groups[0]!)
 	}
 
 	/** Why the trash request failed, as the run's problem. */
@@ -66,8 +71,8 @@ export function useDuplicatesCleanup(api: CleanupApi, writeFlagsToXmp: () => boo
 		return errorCodeOf(error) === TRASH_BIN_DISABLED ? 'trashBinOff' : 'unreachable'
 	}
 
-	/** Cleans the groups one after the other; Stop ends it between groups, never inside one. */
-	async function start(removals: readonly DuplicateRemoval[]): Promise<void> {
+	/** Cleans the groups one after the other under the run key `run`, a new one when null; Stop ends it between groups, never inside one. */
+	async function start(removals: readonly DuplicateRemoval[], run: string | null = null): Promise<void> {
 		if (going.value || removals.length === 0) {
 			return
 		}
@@ -75,8 +80,10 @@ export function useDuplicatesCleanup(api: CleanupApi, writeFlagsToXmp: () => boo
 		total.value = removals.length
 		results.value = []
 		problem.value = null
-		restored.value = 0
+		restored.value = null
+		runKey.value = run
 		stopAsked = false
+		emptyFolders.clear()
 		for (const removal of removals) {
 			if (stopAsked) {
 				break
@@ -91,21 +98,22 @@ export function useDuplicatesCleanup(api: CleanupApi, writeFlagsToXmp: () => boo
 		}
 		const skipped = report.value.skipped.length > 0
 		phase.value = problem.value !== null ? 'failed' : stopAsked ? 'stopped' : skipped ? 'partial' : 'done'
+		await emptyFolders.load(runKey.value)
 		ended()
 	}
 
-	/** Puts every copy the run moved back from the trash bin. */
+	/** Puts back every copy of the run still in the trash bin, through the run log. */
 	async function restore(): Promise<void> {
-		const pictures = report.value.restorable
-		if (going.value || pictures.length === 0) {
+		const run = runKey.value
+		if (going.value || run === null) {
 			return
 		}
 		phase.value = 'restoring'
 		try {
-			const answer = await api.restore(pictures)
-			restored.value = answer.filter((files) => files.every((file) => file.result === RESTORED)).length
+			restored.value = await api.restore(run)
 			problem.value = null
 			phase.value = 'restored'
+			emptyFolders.clear()
 		} catch (error) {
 			logger.warn('Restoring the duplicate copies failed', { error })
 			problem.value = 'restore'
@@ -116,7 +124,7 @@ export function useDuplicatesCleanup(api: CleanupApi, writeFlagsToXmp: () => boo
 
 	/** Runs the groups again whose merge or move failed; a changed group needs a new scan. */
 	async function retry(): Promise<void> {
-		await start(report.value.skipped.filter((result) => result.outcome === 'mergeFailed' || result.outcome === 'failed').map((result) => result.removal))
+		await start(report.value.skipped.filter((result) => result.outcome === 'mergeFailed' || result.outcome === 'failed').map((result) => result.removal), runKey.value)
 	}
 
 	/** Asks the run to stop after the group in hand. */
@@ -133,6 +141,7 @@ export function useDuplicatesCleanup(api: CleanupApi, writeFlagsToXmp: () => boo
 			phase.value = null
 			results.value = []
 			problem.value = null
+			emptyFolders.clear()
 		}
 	}
 
@@ -156,6 +165,8 @@ export function useDuplicatesCleanup(api: CleanupApi, writeFlagsToXmp: () => boo
 		report,
 		problem,
 		restored,
+		runKey,
+		emptyFolders,
 		going,
 		job,
 		start: (removals: readonly DuplicateRemoval[]) => fireAndLog(start(removals), 'The duplicates cleanup failed'),

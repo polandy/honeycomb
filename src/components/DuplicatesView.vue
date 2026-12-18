@@ -7,6 +7,7 @@ import type { DuplicatesCleanup } from '../duplicates/cleanup-job.ts'
 import type { DuplicatesRun } from '../duplicates/duplicates-run.ts'
 import type { FolderPairsRun } from '../duplicates/folder-pairs-run.ts'
 import type { PairRuleApi } from '../duplicates/pair-rule-run.ts'
+import type { RecentCleanups } from '../duplicates/recent-cleanups.ts'
 import type { DuplicateRemoval } from '../logic/duplicates-cleanup.ts'
 import type { DuplicateFile, DuplicateGroup, DuplicateSort, DuplicateTab } from '../logic/duplicates.ts'
 import type { FolderPair } from '../logic/folder-pairs.ts'
@@ -16,19 +17,21 @@ import { computed, ref, shallowRef } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
 import AppIcon from './AppIcon.vue'
-import ConfirmDialog from './ConfirmDialog.vue'
 import DuplicateFolderPairs from './DuplicateFolderPairs.vue'
 import DuplicateGroupDetail from './DuplicateGroupDetail.vue'
 import DuplicateGroupRow from './DuplicateGroupRow.vue'
 import DuplicatePairLock from './DuplicatePairLock.vue'
 import DuplicatePairRule from './DuplicatePairRule.vue'
 import DuplicatesCleanupCard from './DuplicatesCleanupCard.vue'
+import DuplicatesConfirm from './DuplicatesConfirm.vue'
+import DuplicatesRecent from './DuplicatesRecent.vue'
 import DuplicatesRunCard from './DuplicatesRunCard.vue'
 import PageTitleRow from './PageTitleRow.vue'
-import { batchHeadText, batchMergeText, batchTotalsText, confirmFacts, confirmLabel, confirmTitle, mergeText, notInSidecarsText, removingOffText } from '../duplicates/cleanup-text.ts'
+import { pairFollowText, pairTotalsText } from '../duplicates/cleanup-run-text.ts'
+import { batchHeadText, batchTotalsText, removingOffText } from '../duplicates/cleanup-text.ts'
 import { batchRemovals, batchTotals, isBatchable, suggestedIds } from '../logic/duplicates-batch.ts'
 import { removalOf } from '../logic/duplicates-cleanup.ts'
-import { keeperMerge, mergeIsEmpty } from '../logic/duplicates-merge.ts'
+import { pairReview } from '../logic/duplicates-review.ts'
 import { tierCounts, visibleGroups } from '../logic/duplicates.ts'
 import { lockedSide, PAIR_STATE, pairGroups } from '../logic/folder-pairs.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
@@ -54,7 +57,10 @@ const props = withDefaults(defineProps<{
 	pairRule?: PairRuleApi | null
 	/** Opens *Selection folders* on a locked folder; null while the module is removed (DUPLICATES-006, ADR 0104). */
 	openSelectionFolder?: ((folder: { folderId: number, path: string }) => void) | null
+	/** *Recent cleanups* of the run log; null shows none (DUPLICATES-006.18). */
+	recentCleanups?: RecentCleanups | null
 }>(), {
+	recentCleanups: null,
 	folderPairs: null,
 	openSelectionFolder: null,
 	pairRule: null,
@@ -116,20 +122,8 @@ function showPair(pair: FolderPair): void {
 const openGroup = computed(() => props.duplicates.groups.value.find((group) => group.id === openId.value) ?? null)
 /** The removals the confirmation asks about, one group or a batch; nothing goes without it (DUPLICATES-006.4, DUPLICATES-007.4). */
 const confirming = shallowRef<readonly DuplicateRemoval[]>([])
-const confirmation = computed(() => {
-	const removals = confirming.value
-	if (removals.length === 0) {
-		return null
-	}
-	const totals = batchTotals(removals)
-	const merges = removals.map((removal) => keeperMerge(removal.group, removal.keeper))
-	return {
-		copies: totals.copies,
-		facts: confirmFacts(totals.copies, totals.files, totals.bytes, totals.groups),
-		merge: removals.length === 1 ? mergeText(merges[0]!) : batchMergeText(merges.filter((merge) => !mergeIsEmpty(merge)).length, removals.length),
-		flagsOnlyHere: !props.writeFlagsToXmp && merges.some((merge) => merge.decision.flag !== undefined || merge.decision.keepRaw !== undefined),
-	}
-})
+/** The groups of a pair's review that stay, shown in its confirmation; null for a group or a batch. */
+const confirmStay = ref<number | null>(null)
 
 /** Whether the list can tick groups: something can remove, and the admin allows it. */
 const batching = computed(() => props.cleanup !== null && !props.originalsProtected)
@@ -139,6 +133,10 @@ const keptOf = (group: DuplicateGroup) => props.duplicates.kept(group)
 const batchableIds = computed(() => suggestedIds(shown.value, keptOf))
 const removals = computed(() => batchRemovals(shown.value, ticked.value, keptOf))
 const totals = computed(() => batchTotals(removals.value))
+/** *Review and move…* of the opened pair: the groups that follow its rule (DUPLICATES-007.14). */
+const review = computed(() => (openPair.value === null ? null : pairReview(props.duplicates.groups.value, openPair.value, keptOf)))
+const reviewTotals = computed(() => batchTotals(review.value?.removals ?? []))
+const reviewing = computed(() => batching.value && review.value !== null && review.value.removals.length > 0 && removals.value.length === 0 && !props.cleanup?.going.value)
 const allTicked = computed(() => batchableIds.value.length > 0 && batchableIds.value.every((id) => ticked.value.has(id)))
 
 /** Ticks or unticks one group. */
@@ -168,12 +166,20 @@ function tickAll(on: boolean): void {
 /** Opens the confirmation for the kept choice of the group. */
 function askRemove(group: DuplicateGroup): void {
 	const removal = removalOf(group, props.duplicates.kept(group))
+	confirmStay.value = null
 	confirming.value = removal === null ? [] : [removal]
 }
 
 /** Opens the confirmation for the ticked groups. */
 function askBatch(): void {
+	confirmStay.value = null
 	confirming.value = removals.value
+}
+
+/** Opens the confirmation for the groups that follow the opened pair's rule. */
+function askReview(): void {
+	confirmStay.value = review.value?.stay ?? null
+	confirming.value = review.value?.removals ?? []
 }
 
 /** Starts the cleanup the user confirmed and closes the group. */
@@ -345,6 +351,10 @@ const loadFailed = computed(() => props.duplicates.problem.value === 'load' && !
 				role="status">
 				{{ t('honeycomb', 'Loading groups…') }}
 			</p>
+			<DuplicatesRecent
+				v-if="props.recentCleanups !== null && byFolder"
+				:recent="props.recentCleanups"
+				:originalsProtected="props.originalsProtected" />
 			<div v-if="batching && removals.length > 0 && !props.cleanup?.going.value" class="duplicates__batch" data-duplicate-batch>
 				<div class="duplicates__batch-sum">
 					<strong>{{ batchHeadText(totals.groups) }}</strong>
@@ -354,34 +364,22 @@ const loadFailed = computed(() => props.duplicates.problem.value === 'load' && !
 					{{ t('honeycomb', 'Review and move to trash…') }}
 				</NcButton>
 			</div>
-			<ConfirmDialog
-				v-if="confirmation !== null"
-				:title="confirmTitle(confirmation.copies)"
-				:confirmLabel="confirmLabel(confirmation.copies)"
-				cancel
-				danger
-				focusCancel
-				@cancel="confirming = []"
-				@confirm="confirmRemove()">
-				<div class="duplicates__confirm" data-duplicate-confirm>
-					<p>{{ t('honeycomb', 'Only the copies marked Remove go; the kept copy stays where it is.') }}</p>
-					<table>
-						<tbody>
-							<tr v-for="fact in confirmation.facts" :key="fact.label">
-								<td>{{ fact.label }}</td>
-								<td>{{ fact.value }}</td>
-							</tr>
-						</tbody>
-					</table>
-					<p data-duplicate-merge>
-						{{ confirmation.merge }}
-					</p>
-					<p v-if="confirmation.flagsOnlyHere">
-						{{ notInSidecarsText() }}
-					</p>
-					<p>{{ t('honeycomb', 'Everything goes to the Nextcloud trash bin; nothing is deleted for good. You can restore all of it afterwards. Sidecars leave with their photo.') }}</p>
+			<div v-else-if="reviewing && review !== null" class="duplicates__batch" data-pair-review>
+				<div class="duplicates__batch-sum">
+					<strong>{{ pairFollowText(review.removals.length) }}</strong>
+					<span>{{ pairTotalsText(reviewTotals, review.stay) }}</span>
 				</div>
-			</ConfirmDialog>
+				<NcButton variant="primary" data-pair-review-go @click="askReview()">
+					{{ t('honeycomb', 'Review and move…') }}
+				</NcButton>
+			</div>
+			<DuplicatesConfirm
+				v-if="confirming.length > 0"
+				:removals="confirming"
+				:writeFlagsToXmp="props.writeFlagsToXmp"
+				:stay="confirmStay"
+				@cancel="confirming = []"
+				@confirm="confirmRemove()" />
 		</div>
 	</div>
 </template>

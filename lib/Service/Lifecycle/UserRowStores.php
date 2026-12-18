@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Honeycomb\Service\Lifecycle;
 
+use OCA\Honeycomb\Domain\Store\CleanupLogStore;
 use OCA\Honeycomb\Domain\Store\CopyJobStore;
 use OCA\Honeycomb\Domain\Store\CopyRecordStore;
 use OCA\Honeycomb\Domain\Store\DuplicateDismissalStore;
@@ -49,11 +50,12 @@ final readonly class UserRowStores {
 		private CopyJobStore $copyJobs,
 		private FolderKindStore $folderKinds,
 		private PairRuleStore $pairRules,
+		private CleanupLogStore $cleanupLog,
 	) {
 	}
 
 	/** @return list<UserRowStore> */
 	public function all(): array {
-		return [$this->series, $this->xmpCache, $this->tags, $this->positions, $this->stats, $this->immichDecisions, $this->folderDone, $this->flags, $this->hashes, $this->quality, $this->retired, $this->albumDone, $this->dismissals, $this->copies, $this->selectionFolders, $this->copyJobs, $this->folderKinds, $this->pairRules];
+		return [$this->series, $this->xmpCache, $this->tags, $this->positions, $this->stats, $this->immichDecisions, $this->folderDone, $this->flags, $this->hashes, $this->quality, $this->retired, $this->albumDone, $this->dismissals, $this->copies, $this->selectionFolders, $this->copyJobs, $this->folderKinds, $this->pairRules, $this->cleanupLog];
 	}
 }

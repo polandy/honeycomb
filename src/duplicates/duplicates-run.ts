@@ -6,6 +6,7 @@ import type { Job } from '../shared/jobs.ts'
 import type { CleanupApi } from './cleanup-job.ts'
 import type { FolderPairsApi } from './folder-pairs-run.ts'
 import type { PairRuleApi } from './pair-rule-run.ts'
+import type { RecentCleanupsApi } from './recent-cleanups.ts'
 
 import { ref, shallowRef } from 'vue'
 import { keepAll, keepInstead, keptCopies, toggleCopy } from '../logic/duplicates-choice.ts'
@@ -32,6 +33,8 @@ export interface DuplicatesApi {
 	readonly pairRule?: PairRuleApi
 	/** The calls of the cleanup; without them nothing can be removed (DUPLICATES-006). */
 	readonly cleanup?: CleanupApi
+	/** *Recent cleanups* of the run log (DUPLICATES-006.18); without it the page lists none. */
+	readonly recentCleanups?: RecentCleanupsApi
 }
 
 /** What failed last: loading the run or the groups, starting, stopping. */
