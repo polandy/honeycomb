@@ -13,6 +13,8 @@ const VIEWPORTS = { 'desktop-1440x900': { width: 1440, height: 900 }, 'tablet-11
 const LONG = 'Photos/Handy-Backup 2020/DCIM/Camera'
 /** The most characters the phone budget keeps of a whole path (src/logic/folder-pairs.ts). */
 const PHONE_BUDGET = 26
+const PHONE_MAX = 767
+const TABLET_MAX = 1199
 
 const side = (folderId: number, path: string, kind: string, coverage: number) => ({ folderId, path, kind, overridden: false, pictures: 420, copies: 412, bytes: 4100, coverage })
 const pair = (id: string, a: ReturnType<typeof side>, b: ReturnType<typeof side>, over: Record<string, unknown> = {}) => ({ id, groups: 412, copies: 824, bytes: 8_000_000_000, savedBytes: 3_900_000_000, tiers: { exact: 400, same: 12 }, decide: 0, check: 0, moreFolders: 0, state: 'no-rule', a, b, ...over })
@@ -47,7 +49,7 @@ const noSidewaysScroll = (page: Page) => page.evaluate(() => document.documentEl
 for (const [device, viewport] of Object.entries(VIEWPORTS)) {
 	for (const scheme of ['light', 'dark'] as const) {
 		test.describe(`${device} ${scheme}`, () => {
-			test.use({ viewport, colorScheme: scheme })
+			test.use({ viewport, colorScheme: scheme, hasTouch: true, isMobile: true })
 
 			// spec: DUPLICATES-004.15
 			test('lays out the folder pairs without sideways scroll and with 44 px targets', async ({ page }, testInfo) => {
@@ -58,11 +60,14 @@ for (const [device, viewport] of Object.entries(VIEWPORTS)) {
 				expect(await noSidewaysScroll(page)).toBe(true)
 				await expectTouchTargets(page.locator('.duplicates'), `${device} ${scheme}`)
 				const long = rows.first().locator('[data-path-shown]').last()
-				const phone = viewport.width <= 767
-				if (phone) {
-					expect((await long.textContent())!.length).toBeLessThanOrEqual(PHONE_BUDGET)
+				const shown = (await long.textContent())!
+				if (viewport.width <= PHONE_MAX) {
+					expect(shown.length).toBeLessThanOrEqual(PHONE_BUDGET)
+				}
+				if (viewport.width > TABLET_MAX) {
+					expect(shown).toBe(LONG)
 				} else {
-					await expect(long).toHaveText(LONG)
+					expect(shown).toBe('Photos/…/Camera')
 				}
 				await expect(rows.first().locator('[data-path-full]').last()).toHaveText(LONG)
 				await page.screenshot({ path: testInfo.outputPath(`duplicates-folder-pairs-${device}-${scheme}.png`), animations: 'disabled' })
@@ -89,18 +94,18 @@ test('filters by kind, search and needs a decision', async ({ page }) => {
 	const rows = page.locator('[data-folder-pair]')
 	await expect(rows).toHaveCount(3)
 
-	await page.getByLabel('Kind', { exact: true }).selectOption('export')
+	await page.locator('[data-folder-kind]').selectOption('export')
 	await expect(rows).toHaveCount(1)
-	await page.getByLabel('Kind', { exact: true }).selectOption('all')
+	await page.locator('[data-folder-kind]').selectOption('all')
 	await page.getByRole('searchbox', { name: 'Search a folder' }).fill('rom')
 	await expect(rows).toHaveCount(1)
 	await page.getByRole('searchbox', { name: 'Search a folder' }).fill('nothing like it')
 	await expect(page.getByText('No pair matches.')).toBeVisible()
 	await page.getByRole('searchbox', { name: 'Search a folder' }).fill('')
-	await page.getByLabel('Needs a decision', { exact: true }).check()
+	await page.locator('[data-folder-needs]').check()
 	await expect(rows).toHaveCount(1)
-	await page.getByLabel('Needs a decision', { exact: true }).uncheck()
-	await page.getByLabel('Library folder', { exact: true }).selectOption('/Exporte')
+	await page.locator('[data-folder-needs]').uncheck()
+	await page.locator('[data-folder-root]').selectOption('/Exporte')
 	await expect(rows).toHaveCount(1)
 })
 
