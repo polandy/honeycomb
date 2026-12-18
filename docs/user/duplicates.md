@@ -84,7 +84,6 @@ An open group lists its copies one below the other on every screen, with no side
 full path of the copy, its verdict (**Keep** or **Remove**, with an icon and a word), why it is the
 suggested one, and its size, pixels, rating, flag and tags. A long path is shortened in the middle.
 
-
 Open a group, choose which copies to keep (the suggested one is kept at first) and press **Move 2
 copies to trash…**. The dialog lists the copies, files and space, and what the kept copy takes over
 from the others: the pick or reject they agree on, *Keep RAW*, the highest rating, a colour label
