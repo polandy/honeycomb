@@ -37,4 +37,5 @@ with both is a slideshow, as SELFOLDERS-001 already decides; both lock the copy 
 
 - One small per-user table; no change to an existing one.
 - The pair data of the next step carries each folder's kind from the same detector and table.
-- A folder moved outside the library roots keeps its row but no route shows it.
+- A folder moved outside the library roots keeps its row, and `GET` still lists it: the roots guard
+  only the write; the folder pairs read kinds only for folders inside the roots.

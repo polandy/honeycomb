@@ -45,8 +45,9 @@ The pairs, the rule and the page that show the kinds are later steps of the over
   Another user, even one who sees the same shared folder, never sees it. Deleting a user removes
   their overrides (ADR 0040).
 - **`GET /api/v1/duplicates/folder-kinds`** answers `{"overrides": [{"folderId", "path", "kind",
-  "detected"}]}`, one entry per override of the user whose folder still exists, ordered by path;
-  `path` is relative to the user's files, without a leading slash.
+  "detected"}]}`, one entry per override of the user whose folder still exists, wherever it lies
+  now (also outside the library roots, which guard only `PUT`), ordered by path; `path` is
+  relative to the user's files, without a leading slash.
 - **`PUT /api/v1/duplicates/folder-kinds`** with `{"path": "Fotos/2020/x", "kind": "backup"}` (or
   `"kind": null`) answers `{"folderId", "path", "kind", "detected", "overridden"}`: `kind` the kind
   now in force, `detected` the kind of the name, `overridden` whether an override is stored.

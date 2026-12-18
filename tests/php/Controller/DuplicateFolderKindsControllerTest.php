@@ -91,14 +91,16 @@ final class DuplicateFolderKindsControllerTest extends TestCase {
 	}
 
 	// spec: DUPLICATES-008.7
-	public function testTheListIsOrderedByPathAndSkipsVanishedFolders(): void {
+	public function testTheListIsOrderedByPathKeepsFoldersOutsideTheRootsAndSkipsVanishedOnes(): void {
 		$this->store->set('alice', self::TRIP_ID, FolderKind::Other);
 		$this->store->set('alice', self::CAMERA_ID, FolderKind::Trip);
 		$this->store->set('alice', 999, FolderKind::Backup);
+		$this->store->set('alice', 602, FolderKind::Import);
 
 		$body = $this->body($this->controller()->kinds());
 
 		$this->assertSame([
+			['folderId' => 602, 'path' => 'Archive/x', 'kind' => 'import', 'detected' => 'other'],
 			['folderId' => self::TRIP_ID, 'path' => 'Photos/2020/2020-08 Gardasee', 'kind' => 'other', 'detected' => 'trip'],
 			['folderId' => self::CAMERA_ID, 'path' => 'Photos/Handy/Camera', 'kind' => 'trip', 'detected' => 'backup'],
 		], $body['overrides']);
