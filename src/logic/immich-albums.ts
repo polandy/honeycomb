@@ -26,12 +26,6 @@ export interface AlbumDone {
 	readonly assets: number
 }
 
-/** How many albums a connection holds and how many the user marked done (IMMICH-005.19). */
-export interface AlbumsDoneTally {
-	readonly done: number
-	readonly albums: number
-}
-
 /** An album's numbers, counted per request (IMMICH-005.8). */
 export interface AlbumSummary {
 	readonly assetCount: number
@@ -42,14 +36,6 @@ export interface AlbumSummary {
 	readonly newestAt: number | null
 	/** The user's Done status, null when the album is open. */
 	readonly done?: AlbumDone | null
-}
-
-/** The numbers of a connection's whole library, as its *Library* row shows them (IMMICH-005.6). */
-export interface LibrarySummary {
-	readonly assetCount: number
-	readonly picked: number
-	readonly rejected: number
-	readonly undecided: number
 }
 
 /** Why the album list failed: a connection state, a key without `album.read`, or null for any other failure. */
