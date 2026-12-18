@@ -7,7 +7,7 @@ import { chipText, foundText, interruptedText, keptReasonText, legendText, noCla
 import { copyFacts, member } from './selection-folders-fixtures.ts'
 
 describe('the selection-folder texts', () => {
-	// spec: SELFOLDERS-004.4, SELFOLDERS-004.12
+	// spec: SELFOLDERS-004.12
 	it('names the tag prefixes of the kinds the confirm tags', () => {
 		expect(tagIntoText(['selection'])).toBe('Adds Selektion/<trip> to the XMP of')
 		expect(tagIntoText(['slideshow'])).toBe('Adds Diashow/<trip> to the XMP of')

@@ -6,7 +6,7 @@ import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { resetViewState } from './cull.ts'
-import { apiHeaders, createFolder, upload } from './files.ts'
+import { apiHeaders, createFolder, JPEG, upload } from './files.ts'
 import { logIn, occ, trackRequests } from './server.ts'
 
 const FIXTURES = 'tests/fixtures/selection-folders'
@@ -23,7 +23,7 @@ const FILES: readonly (readonly [string, Buffer])[] = [
 	[OSLO, fixture('digikam.jpg')],
 	[`Library/${SLIDESHOW}/016-IMG_3107.jpg`, fixture('lightroom-original.jpg')],
 	[`Library/${SELECTION}/IMG_3200.jpg`, fixture('digikam.jpg')],
-	['Library/trip-c/IMG_3200.jpg', fixture('digikam.jpg')],
+	['Library/trip-c/IMG_1.jpg', JPEG],
 ]
 
 test.use({ storageState: { cookies: [], origins: [] } })
@@ -111,7 +111,7 @@ for (const size of SIZES) {
 			await expect(detail.getByText('Tag: Selektion/Rom 2015')).toBeVisible()
 			await expect(kind.getByRole('button', { name: 'Selection' })).toHaveAttribute('aria-pressed', 'true')
 
-			await page.reload()
+			await page.goto('/index.php/apps/honeycomb/selection-folders')
 			await page.locator('.folder-list__open').filter({ hasText: SLIDESHOW }).click()
 			await expect(page.locator('.folder-detail').getByText('Tag: Selektion/Rom 2015')).toBeVisible()
 			await page.locator('.folder-list__open').filter({ hasText: SELECTION }).click()
