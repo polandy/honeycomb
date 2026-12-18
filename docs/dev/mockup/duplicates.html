@@ -27,465 +27,363 @@ button:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:2px so
 #mock{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;padding:6px 12px;background:var(--card);border-bottom:2px dashed #b8860b;font-size:12px}
 #mock b{color:var(--honey-text)}
 #mock button{padding:2px 10px;border-radius:8px;border:1px solid var(--border);background:none;min-height:32px}
+#mock button[aria-pressed=true]{background:var(--honey-soft);border-color:var(--honey)}
+#frame{margin:0 auto;width:100%;position:relative}
+body.w-tablet #frame{max-width:820px}
+body.w-phone #frame{max-width:390px;border-inline:1px dashed var(--border)}
 
 /* app shell */
-#app{display:grid;grid-template-columns:220px 1fr;min-height:calc(100vh - 46px)}
+#app{display:grid;grid-template-columns:200px minmax(0,1fr);min-height:calc(100vh - 46px)}
 nav.side{background:var(--card);border-right:1px solid var(--border);padding:12px 8px}
-nav.side a{display:flex;align-items:center;gap:10px;min-height:var(--hit);padding:0 12px;border-radius:10px;color:var(--text);text-decoration:none}
+nav.side a{display:flex;align-items:center;min-height:var(--hit);padding:0 12px;border-radius:10px;color:var(--text);text-decoration:none}
 nav.side a[aria-current=page]{background:var(--honey-soft);color:var(--honey-text);font-weight:700}
-nav.side .jobs{margin:12px 12px 0;font-size:12px;color:var(--muted)}
-main{min-width:0;display:flex;flex-direction:column}
-.top{display:flex;align-items:center;gap:10px;padding:8px 16px;background:var(--card);border-bottom:1px solid var(--border);min-height:56px}
+body.w-phone #app,body.w-tablet #app{grid-template-columns:minmax(0,1fr)}
+body.w-phone nav.side,body.w-tablet nav.side{display:flex;overflow-x:auto;border-right:0;border-bottom:1px solid var(--border);padding:4px 8px;gap:2px}
+body.w-phone nav.side a,body.w-tablet nav.side a{white-space:nowrap}
+main{min-width:0}
+.top{display:flex;align-items:center;gap:10px;padding:8px 16px;background:var(--card);border-bottom:1px solid var(--border);min-height:56px;flex-wrap:wrap}
 .top h1{font-size:18px;margin:0;flex:1}
-#menu{display:none}
-.tabs{display:flex;gap:4px;padding:8px 16px 0;border-bottom:1px solid var(--border);background:var(--card);overflow-x:auto}
-.tabs button{border:0;border-bottom:3px solid transparent;background:none;min-height:var(--hit);padding:0 14px;white-space:nowrap}
+.tabs{display:flex;gap:4px;padding:8px 16px 0;border-bottom:1px solid var(--border);background:var(--card)}
+.tabs button{border:0;border-bottom:3px solid transparent;background:none;min-height:var(--hit);padding:0 14px}
 .tabs button[aria-selected=true]{border-color:var(--honey);font-weight:700}
-.tabs button[aria-disabled=true]{color:var(--muted)}
-.panel{padding:16px;max-width:900px;width:100%}
-.card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px}
+.panel{padding:16px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px}
+.muted{color:var(--muted)}
+.note{font-size:13px;color:var(--muted);margin:6px 0 0}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.toolbar label{display:flex;align-items:center;gap:6px;min-height:var(--hit)}
+select,input[type=search]{min-height:var(--hit);border-radius:8px;border:1px solid var(--border);background:var(--card);color:var(--text);padding:0 10px;font:inherit;min-width:0;max-width:100%}
+input[type=checkbox],input[type=radio]{width:22px;height:22px;margin:0}
+.chip{display:inline-flex;align-items:center;gap:4px;border-radius:99px;padding:2px 10px;font-size:12px;font-weight:600;background:var(--card-2);border:1px solid var(--border);white-space:nowrap}
+.chip.ok{background:var(--ok-soft);color:var(--ok);border-color:var(--ok)}
+.chip.honey{background:var(--honey-soft);color:var(--honey-text);border-color:var(--honey)}
+.chip.warn{background:var(--danger-soft);color:var(--danger);border-color:var(--danger)}
+.kind{font-weight:600}
+.kind.backup{color:var(--danger)}.kind.trip{color:var(--ok)}.kind.selection,.kind.slideshow{color:var(--honey-text)}
+.kindbtn{min-height:var(--hit);padding:0 8px;border:0;background:none;display:inline-flex;align-items:center;gap:4px}
+.path{overflow-wrap:anywhere;font-weight:600}
+
+/* pair list */
+ul.list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+button.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;width:100%;text-align:left;min-height:var(--hit);padding:12px;border:1px solid var(--border);border-radius:12px;background:var(--card)}
+button.row:hover{border-color:var(--honey)}
+button.row .sides{display:grid;gap:4px;min-width:0}
+button.row .side{display:flex;flex-wrap:wrap;gap:2px 8px;align-items:center;min-width:0}
+button.row .nums{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+button.row .foot{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-size:13px;color:var(--muted)}
+body.w-phone button.row{grid-template-columns:minmax(0,1fr)}
+body.w-phone button.row .nums{text-align:left}
+.cov{display:inline-block;width:90px;height:8px;border-radius:99px;background:var(--card-2);overflow:hidden;vertical-align:middle}
+.cov i{display:block;height:100%;background:var(--honey)}
+
+/* pair detail */
+.crumb{min-height:var(--hit);display:inline-flex;align-items:center}
+.ends{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0}
+body.w-phone .ends{grid-template-columns:1fr}
+fieldset{border:0;margin:12px 0;padding:0}
+legend{font-weight:700;margin-bottom:6px}
+.opt{display:flex;align-items:center;gap:10px;min-height:var(--hit);padding:6px 12px;border:1px solid var(--border);border-radius:10px;background:var(--card);margin-bottom:6px;cursor:pointer}
+.opt:has(input:checked){border-color:var(--honey);background:var(--honey-soft);color:var(--honey-text)}
+.preview{background:var(--card-2);border-radius:10px;padding:10px 12px;margin:8px 0}
+.preview .figs{display:flex;flex-wrap:wrap;gap:6px 14px;font-weight:700}
+.lock{background:var(--honey-soft);color:var(--honey-text);border-radius:10px;padding:10px 12px;margin:8px 0}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+
+/* group detail: copy rows */
+.copies{display:flex;flex-direction:column;gap:8px;margin:12px 0}
+.copy{background:var(--card);border:2px solid var(--border);border-radius:12px;padding:10px 12px;display:grid;gap:4px;min-width:0}
+.copy.keep{border-color:var(--ok)}.copy.remove{border-color:var(--danger)}.copy.locked{border-color:var(--honey)}
+.verdict{font-weight:700;display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.keep .verdict{color:var(--ok)}.remove .verdict{color:var(--danger)}.locked .verdict{color:var(--honey-text)}
+.facts{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+.why{font-size:13px}
+.reason{background:var(--honey-soft);color:var(--honey-text);border-radius:10px;padding:8px 12px;font-size:14px}
+.merge{font-size:13px;background:var(--card-2);border-radius:10px;padding:8px 12px}
 .bar{height:12px;border-radius:99px;background:var(--card-2);overflow:hidden;margin:10px 0}
 .bar i{display:block;height:100%;background:var(--honey);width:0}
-.muted{color:var(--muted)}
-.stats{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
-.stats div{background:var(--card-2);border-radius:10px;padding:6px 12px;min-width:110px;font-size:12px;color:var(--muted)}
-.stats b{display:block;font-size:18px;color:var(--text);font-variant-numeric:tabular-nums}
-.note{font-size:13px;color:var(--muted);margin:8px 0 0}
 
-/* list + detail */
-#split{display:grid;grid-template-columns:minmax(300px,380px) 1fr;flex:1;min-height:0}
-#listcol{border-right:1px solid var(--border);display:flex;flex-direction:column;min-width:0}
-.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 16px}
-.toolbar label{display:flex;align-items:center;gap:6px;min-height:var(--hit)}
-select{min-height:36px;border-radius:8px;border:1px solid var(--border);background:var(--card);color:var(--text);padding:0 8px;font:inherit}
-ul.groups{list-style:none;margin:0;padding:0 8px 90px;overflow:auto}
-ul.groups li{display:grid;grid-template-columns:var(--hit) 56px 1fr;align-items:center;gap:8px;padding:6px 8px;border-radius:12px;border:2px solid transparent;cursor:pointer}
-ul.groups li[aria-selected=true]{border-color:var(--honey);background:var(--card)}
-ul.groups li.gone{opacity:.5}
-ul.groups input{width:22px;height:22px;margin:auto}
-.thumb{width:56px;height:56px;border-radius:8px;overflow:hidden;background:var(--card-2)}
-.thumb svg,.pic svg{display:block;width:100%;height:100%}
-.gtitle{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.gmeta{font-size:12px;color:var(--muted);display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}
-.chip{display:inline-flex;align-items:center;gap:4px;border-radius:99px;padding:1px 8px;font-size:12px;font-weight:600;background:var(--card-2);border:1px solid var(--border)}
-.chip.exact{background:var(--ok-soft);color:var(--ok);border-color:var(--ok)}
-.chip.same{background:var(--honey-soft);color:var(--honey-text);border-color:var(--honey)}
-.chip.warn{background:var(--danger-soft);color:var(--danger);border-color:var(--danger)}
-#detail{padding:16px;overflow:auto;min-width:0;padding-bottom:100px}
-#detail h2{margin:0 0 4px;font-size:18px}
-.back{display:none}
-.copies{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(220px,1fr);gap:12px;margin:12px 0;overflow-x:auto}
-.copy{background:var(--card);border:2px solid var(--border);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:6px}
-.copy.keep{border-color:var(--ok)}
-.copy.remove{border-color:var(--danger);}
-.pic{aspect-ratio:3/2;border-radius:10px;overflow:hidden;background:var(--card-2)}
-.copy.remove .pic{opacity:.55}
-.copy h3{margin:0;font-size:14px;word-break:break-all}
-.facts{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:13px;margin:0}
-.facts dt{color:var(--muted)}.facts dd{margin:0;font-variant-numeric:tabular-nums}
-.verdict{font-weight:700;display:flex;align-items:center;gap:6px}
-.keep .verdict{color:var(--ok)}.remove .verdict{color:var(--danger)}
-.copy .actions{margin-top:auto;display:flex;gap:6px;flex-wrap:wrap}
-.pager{display:none;align-items:center;justify-content:center;gap:12px}
-.reason{background:var(--honey-soft);color:var(--honey-text);border-radius:10px;padding:8px 12px;font-size:14px}
-.merge{font-size:13px;background:var(--card-2);border-radius:10px;padding:8px 12px;margin-top:8px}
-.empty{padding:40px 16px;color:var(--muted);text-align:center}
-
-/* batch bar */
-#batch{position:fixed;left:220px;right:0;bottom:0;z-index:5;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:10px 16px;background:var(--card);border-top:1px solid var(--border);box-shadow:0 -2px 8px rgba(0,0,0,.12)}
-#batch .sum{flex:1;min-width:200px}
-/* job strip */
-#strip{position:fixed;right:16px;bottom:84px;z-index:6;width:340px;background:#222;color:#fff;border-radius:12px;padding:10px 14px;box-shadow:0 4px 16px rgba(0,0,0,.4)}
-#strip .bar{background:#444;margin:6px 0}
-#strip button{color:#fff;border-color:#666;background:none}
-#strip .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-/* dialog */
+/* action bar, job strip, dialog */
+#bar{position:sticky;bottom:0;z-index:5;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:10px 16px;background:var(--card);border-top:1px solid var(--border);box-shadow:0 -2px 8px rgba(0,0,0,.12)}
+#bar .sum{flex:1;min-width:180px}
 #scrim{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:10;display:flex;align-items:center;justify-content:center;padding:12px}
-#dlg{background:var(--card);border-radius:14px;max-width:520px;width:100%;max-height:92vh;overflow:auto;padding:20px}
+body.w-phone #scrim{align-items:flex-end;padding:0}
+#dlg{background:var(--card);border-radius:14px;max-width:560px;width:100%;max-height:92vh;overflow:auto;padding:18px}
+body.w-phone #dlg{border-radius:14px 14px 0 0}
 #dlg h2{margin:0 0 8px;font-size:18px}
 #dlg table{border-collapse:collapse;width:100%;margin:10px 0;font-size:14px}
-#dlg td{padding:5px 0;border-bottom:1px solid var(--border)}
-#dlg td:last-child{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+#dlg td{padding:6px 0;border-bottom:1px solid var(--border);vertical-align:top;overflow-wrap:anywhere}
+#dlg td:last-child{text-align:right;font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap;padding-left:10px}
 #dlg .btns{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:14px}
-
-/* phone */
-@media (max-width:820px){
-  #app{grid-template-columns:1fr}
-  nav.side{position:fixed;left:0;top:46px;bottom:0;width:240px;z-index:9;transform:translateX(-100%);transition:transform .15s}
-  body.nav nav.side{transform:none;box-shadow:4px 0 16px rgba(0,0,0,.3)}
-  #menu{display:inline-flex}
-  #split{grid-template-columns:1fr}
-  #listcol{border-right:0}
-  #detail{display:none}
-  body.open #listcol{display:none}
-  body.open #detail{display:block}
-  .back{display:inline-flex}
-  #batch{left:0}
-  body.open #batch{display:none}
-  #strip{left:8px;right:8px;width:auto;bottom:84px}
-  .copies{display:block;overflow:visible}
-  .copy{display:none}
-  .copy.cur{display:flex}
-  .pager{display:flex}
-  .tabs{padding:4px 8px 0}
-  .panel{padding:12px}
-}
+.empty{padding:32px 16px;color:var(--muted);text-align:center}
 </style>
 </head>
-<body>
+<body class="w-desktop">
 <div id="mock">
   <b>Mockup, fake data</b>
-  <span>Duplicates: scan, groups, detail, batch, confirm, background cleanup. Nothing is written.</span>
+  <span>Duplicates by folder: pairs, rule, preview, group rows, selection-folder lock, review dialog. Nothing is written.</span>
+  <span role="group" aria-label="Width">
+    <button type="button" data-w="desktop" aria-pressed="true">Desktop</button>
+    <button type="button" data-w="tablet" aria-pressed="false">iPad</button>
+    <button type="button" data-w="phone" aria-pressed="false">Phone</button>
+  </span>
   <button id="theme" type="button">Theme</button>
+  <button id="prot" type="button" aria-pressed="false">protect_originals</button>
   <button id="reset" type="button">Start over</button>
 </div>
-
+<div id="frame">
 <div id="app">
   <nav class="side" aria-label="honeycomb">
     <a href="#" data-noop>Folders</a>
     <a href="#" data-noop>Cull</a>
     <a href="#" data-noop>Similarity</a>
-    <a href="#" aria-current="page" id="navdup">Duplicates</a>
-    <a href="#" data-noop>Orphaned sidecars</a>
-    <div class="jobs" id="navjobs" hidden>Background jobs: <b id="navjobsn">1</b> running</div>
+    <a href="#" aria-current="page">Duplicates</a>
+    <a href="#" data-noop>Selection folders</a>
   </nav>
   <main>
-    <header class="top">
-      <button id="menu" class="btn sm" type="button" aria-label="Menu">☰</button>
-      <h1 id="title">Duplicates</h1>
-      <button id="rescan" class="btn sm" type="button" hidden>Scan again</button>
-    </header>
-
-    <!-- scan -->
-    <section id="scan" class="panel">
-      <div class="card">
-        <h2 style="margin:0 0 4px;font-size:17px">Find copies of the same photo</h2>
-        <p class="muted" style="margin:0">Looks at your own library (48,200 photos in 3,412 folders). Only photos that changed since the last run are read again. Nothing is removed without your confirmation.</p>
-        <div id="scanrun" hidden>
-          <p id="scanphase" style="margin:12px 0 0;font-weight:600"></p>
-          <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" id="scanbar"><i id="scanfill"></i></div>
-          <div class="stats" aria-live="polite">
-            <div>Photos checked<b id="sdone">0</b></div>
-            <div>Left<b id="sleft">48,200</b></div>
-            <div>Groups so far<b id="sgroups">0</b></div>
-          </div>
-          <p class="note">First run: RAW previews are the slow part. You can leave this page; the job goes on and shows under Background jobs.</p>
-        </div>
-        <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">
-          <button id="start" class="btn primary" type="button">Scan library</button>
-          <button id="pause" class="btn" type="button" hidden>Pause</button>
-          <button id="stop" class="btn" type="button" hidden>Stop</button>
-          <button id="ff" class="btn link" type="button" hidden>Skip ahead (mockup)</button>
-        </div>
-      </div>
-    </section>
-
-    <!-- results -->
-    <section id="results" hidden style="display:flex;flex-direction:column;flex:1;min-height:0">
-      <div class="tabs" role="tablist" aria-label="Kind of duplicate">
-        <button role="tab" id="tabAll" aria-selected="true" data-tab="all">All <span id="cAll"></span></button>
-        <button role="tab" aria-selected="false" data-tab="exact">Exact copies <span id="cExact"></span></button>
-        <button role="tab" aria-selected="false" data-tab="same">Same image <span id="cSame"></span></button>
-        <button role="tab" aria-selected="false" aria-disabled="true" data-tab="near" title="Shots of one scene are not copies">Near-duplicates and bursts</button>
-      </div>
-      <div id="neartext" class="panel" hidden>
-        <div class="card"><b>These are shots of one scene, not copies.</b>
-          <p class="muted" style="margin:6px 0 0">Bursts and brackets are grouped by <u>Series</u>, where you pick and reject. Duplicates never cleans them up.</p></div>
-      </div>
-      <div id="split">
-        <div id="listcol">
-          <div class="toolbar">
-            <label><input type="checkbox" id="selall"> Select all suggested</label>
-            <label>Sort <select id="sort"><option value="saved">Most saved</option><option value="tier">Tier</option></select></label>
-          </div>
-          <ul class="groups" id="groups" aria-label="Groups"></ul>
-        </div>
-        <div id="detail" aria-live="polite"></div>
-      </div>
-    </section>
+    <header class="top"><h1 id="title">Duplicates</h1><span id="scaninfo" class="muted">Last scan: 48,200 photos, 3,412 folders</span></header>
+    <div id="view"></div>
+    <div id="bar" hidden></div>
   </main>
 </div>
-
-<div id="batch" hidden>
-  <div class="sum" id="bsum"></div>
-  <button id="bgo" class="btn primary" type="button">Review and move to trash…</button>
 </div>
-
-<div id="strip" hidden role="status"></div>
 <div id="scrim" hidden><div id="dlg" role="dialog" aria-modal="true" aria-labelledby="dtitle"></div></div>
 
 <script>
 "use strict";
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
-const fmt = n => n.toLocaleString("en-US");
-const MB = n => n >= 1000 ? (n / 1000).toFixed(1) + " GB" : n.toFixed(1) + " MB";
+const GB = mb => mb >= 1000 ? (mb / 1000).toFixed(1) + " GB" : mb.toFixed(0) + " MB";
+const esc = t => String(t).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
 
-// placeholder pictures: gradients from a seed, no files
-let picN = 0;
-function pic(seed, label) {
-  const id = "g" + (picN++);
-  const h = (seed * 47) % 360;
-  return `<svg viewBox="0 0 30 20" preserveAspectRatio="xMidYMid slice" role="img" aria-label="${label}"><defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="hsl(${h},55%,62%)"/><stop offset="1" stop-color="hsl(${(h + 60) % 360},50%,35%)"/></linearGradient></defs><rect width="30" height="20" fill="url(#${id})"/><circle cx="${8 + seed % 14}" cy="7" r="3.2" fill="rgba(255,255,255,.75)"/><path d="M0 20 L9 11 L15 16 L21 9 L30 18 V20Z" fill="rgba(0,0,0,.35)"/></svg>`;
+const KINDS = {trip: "Trip", other: "Other", import: "Import", export: "Export", backup: "Backup", selection: "Selection folder", slideshow: "Slideshow folder"};
+const BUDGET = {desktop: 44, tablet: 34, phone: 26};
+function width() { return document.body.className.replace("w-", "") || "desktop"; }
+// middle shortening by a width budget: first and last segment stay whole
+function shorten(path) {
+  const max = BUDGET[width()], seg = path.split("/");
+  if (path.length <= max || seg.length < 3) return path;
+  return seg[0] + "/…/" + seg[seg.length - 1];
 }
+function pathText(path) { return `<span class="path" title="${esc(path)}">${esc(shorten(path))}</span>`; }
+function kindBadge(f) { return `<button class="kindbtn" type="button" data-kind="${esc(f.path)}" aria-label="${esc(f.path)} is a ${KINDS[f.kind]}. Change kind"><span class="kind ${f.kind}">${KINDS[f.kind]}</span> ▾</button>`; }
 
-// fake data: copies = units (JPEG, RAW, sidecar); c.suggested decided by the rules
-const GROUPS = [
-  {id: 1, seed: 3, tier: "exact", name: "IMG_2041", clear: true, reason: "Keeps Originals/2024/IMG_2041.jpg: the folder you ranked first (Photos/Originals).",
-   copies: [
-    {n: "IMG_2041.jpg", f: "Photos/Originals/2024", px: "6000 × 4000", mb: 11.2, m: ["JPG", "RAW", "XMP"], rating: 4, flag: "Pick", tags: ["Alps", "2024"], keep: true},
-    {n: "IMG_2041.jpg", f: "Backup/phone-import", px: "6000 × 4000", mb: 11.2, m: ["JPG"], rating: 0, flag: "none", tags: [], keep: false},
-    {n: "IMG_2041 (1).jpg", f: "Downloads", px: "6000 × 4000", mb: 11.2, m: ["JPG"], rating: 0, flag: "none", tags: [], keep: false}]},
-  {id: 2, seed: 8, tier: "same", name: "DSC_0187", clear: true, reason: "Keeps the pair in Photos/2023/Summer: it holds the RAW and has the most pixels; the web export is the smaller one.",
-   copies: [
-    {n: "DSC_0187.jpg", f: "Photos/2023/Summer", px: "6048 × 4024", mb: 9.8, m: ["JPG", "RAW", "XMP"], rating: 3, flag: "none", tags: ["Beach"], keep: true},
-    {n: "DSC_0187-web.jpg", f: "Exports/web", px: "2048 × 1363", mb: 0.9, m: ["JPG"], rating: 0, flag: "none", tags: ["Beach", "Blog"], keep: false}]},
-  {id: 3, seed: 12, tier: "exact", name: "P1090233", clear: true, reason: "Keeps Camera uploads/P1090233.jpg: same bytes everywhere, the oldest path.",
-   copies: [
-    {n: "P1090233.jpg", f: "Camera uploads", px: "4608 × 3456", mb: 6.1, m: ["JPG"], rating: 0, flag: "none", tags: [], keep: true},
-    {n: "P1090233.jpg", f: "Old laptop/Pictures", px: "4608 × 3456", mb: 6.1, m: ["JPG"], rating: 0, flag: "none", tags: [], keep: false}]},
-  {id: 4, seed: 21, tier: "same", name: "IMG_5520", clear: true, reason: "Keeps IMG_5520.jpg: more pixels; the re-encode is a smaller copy of the same picture.",
-   copies: [
-    {n: "IMG_5520.jpg", f: "Photos/2022/Trip", px: "5472 × 3648", mb: 7.4, m: ["JPG", "XMP"], rating: 2, flag: "none", tags: ["Trip"], keep: true},
-    {n: "IMG_5520_edit.jpg", f: "Photos/2022/Trip", px: "5472 × 3648", mb: 4.0, m: ["JPG"], rating: 5, flag: "none", tags: ["Best of"], keep: false}]},
-  {id: 5, seed: 30, tier: "same", name: "IMG_7001", clear: false, check: "Check this one", reason: "One copy has no capture time, so the match rests on the picture alone. Look before you remove.",
-   copies: [
-    {n: "IMG_7001.jpg", f: "Photos/2021", px: "4032 × 3024", mb: 3.2, m: ["JPG"], rating: 0, flag: "none", tags: [], keep: true},
-    {n: "IMG-20210611-WA0004.jpg", f: "Messenger", px: "1600 × 1200", mb: 0.3, m: ["JPG"], rating: 0, flag: "none", tags: [], keep: false}]},
-  {id: 6, seed: 44, tier: "same", name: "IMG_3310", clear: false, check: "Needs a decision", reason: "One copy is rejected, the other picked. honeycomb does not guess; choose what stays.",
-   copies: [
-    {n: "IMG_3310.jpg", f: "Photos/2020/A", px: "5184 × 3456", mb: 8.0, m: ["JPG", "XMP"], rating: 0, flag: "Reject", tags: [], keep: null},
-    {n: "IMG_3310.jpg", f: "Photos/2020/B", px: "5184 × 3456", mb: 8.0, m: ["JPG", "XMP"], rating: 4, flag: "Pick", tags: ["Family"], keep: null}]},
-  {id: 7, seed: 55, tier: "exact", name: "IMG_0915", clear: true, reason: "Keeps IMG_0915.jpg: same bytes, the oldest path.",
-   copies: [
-    {n: "IMG_0915.jpg", f: "Photos/2019", px: "4000 × 3000", mb: 5.5, m: ["JPG", "RAW", "XMP"], rating: 1, flag: "none", tags: [], keep: true},
-    {n: "IMG_0915.jpg", f: "Photos/2019 copy", px: "4000 × 3000", mb: 5.5, m: ["JPG", "RAW", "XMP"], rating: 0, flag: "none", tags: ["Kids"], keep: false}]}
+// fake data: folders, pairs, groups
+const F = {
+  gar: {path: "Fotos/2020/2020-08 Gardasee", kind: "trip", short: "Gardasee"},
+  hb: {path: "Handy-Backup 2020/DCIM/Camera", kind: "backup", short: "Handy-Backup"},
+  rom: {path: "Fotos/2015/2015-04 Rom", kind: "trip", short: "Rom"},
+  dia: {path: "Fotos/Diashow Rom 2015", kind: "slideshow", short: "Diashow Rom 2015"},
+  som: {path: "Fotos/2023/2023-07 Sommer", kind: "trip", short: "Sommer"},
+  web: {path: "Exporte/web", kind: "export", short: "Exporte/web"},
+  uns: {path: "Fotos/Import/unsortiert", kind: "import", short: "unsortiert"},
+  wien: {path: "Fotos/2022/2022-10 Wien", kind: "trip", short: "Wien"}
+};
+const C = (f, n, px, files, mb, o = {}) => Object.assign({f, n, px, files, mb, rating: 0, flag: "none", tags: [], time: "2020-08-14 16:02"}, o);
+const PAIRS = [
+  {id: "p1", a: "gar", b: "hb", groups: 412, copies: 412, mb: 3100, cov: 98, rule: "a", follow: 398, decide: 10, check: 4, merge: "37 ratings, 12 tag sets, 5 picks", sample: [
+    {id: "g1", name: "IMG_2041", why: "Keeps the copy in 2020-08 Gardasee: your rule for this pair.", copies: [C("gar", "IMG_2041.jpg", "6000 × 4000", "JPEG + RAW + XMP", 11.2, {rating: 4, flag: "Pick", tags: ["Gardasee"], keep: true}), C("hb", "IMG_2041.jpg", "6000 × 4000", "JPEG", 11.2, {keep: false})]},
+    {id: "g2", name: "IMG_2077", why: "Keeps the copy in 2020-08 Gardasee: your rule for this pair.", also: "also in 1 more folder", copies: [C("gar", "IMG_2077.jpg", "6000 × 4000", "JPEG + XMP", 10.4, {keep: true}), C("hb", "IMG_2077.jpg", "6000 × 4000", "JPEG", 10.4, {keep: false, rating: 2})]},
+    {id: "g3", name: "IMG_2190", state: "check", why: "Check: the backup copy is larger. It has the RAW and more pixels, so the rule does not apply.", copies: [C("gar", "IMG_2190.jpg", "4000 × 3000", "JPEG", 3.1, {keep: null}), C("hb", "IMG_2190.jpg", "6000 × 4000", "JPEG + RAW", 14.8, {keep: null})]},
+    {id: "g4", name: "IMG_2204", state: "decide", why: "Needs a decision: one copy is rejected, the other picked. honeycomb does not guess.", copies: [C("gar", "IMG_2204.jpg", "6000 × 4000", "JPEG + XMP", 9.9, {flag: "Reject", keep: null}), C("hb", "IMG_2204.jpg", "6000 × 4000", "JPEG + XMP", 9.9, {flag: "Pick", rating: 4, keep: null})]}]},
+  {id: "p2", a: "rom", b: "dia", groups: 86, copies: 86, mb: 640, cov: 71, rule: "locked"},
+  {id: "p3", a: "som", b: "web", groups: 120, copies: 120, mb: 210, cov: 64, rule: null, follow: 120, decide: 0, check: 0, merge: "9 ratings, 4 tag sets", sample: [
+    {id: "g5", name: "DSC_0187", why: "Keeps the copy in 2023-07 Sommer: it holds the RAW and has the most pixels.", copies: [C("som", "DSC_0187.jpg", "6048 × 4024", "JPEG + RAW + XMP", 9.8, {rating: 3, keep: true}), C("web", "DSC_0187-web.jpg", "2048 × 1363", "JPEG", 0.9, {keep: false, tags: ["Blog"]})]}]},
+  {id: "p4", a: "uns", b: "wien", groups: 14, copies: 14, mb: 96, cov: 38, rule: null, follow: 0, decide: 3, check: 0, merge: "", sample: [
+    {id: "g6", name: "P1090233", state: "decide", why: "Needs a decision: the same picture in two folders with nothing to tell them apart.", copies: [C("uns", "P1090233.jpg", "4608 × 3456", "JPEG", 6.1, {keep: null}), C("wien", "P1090233.jpg", "4608 × 3456", "JPEG", 6.1, {keep: null})]}]}
 ];
-// the whole library has more groups than the mockup lists; totals are for the story
-const LIB = {groups: 214, copies: 391, mb: 6240};
+const pairById = id => PAIRS.find(p => p.id === id);
+const state = {tab: "folder", pair: null, group: null, run: null, recent: [], prot: false, q: "", kind: "all", needs: false};
+const fresh = JSON.stringify(PAIRS);
 
-const S = {phase: "idle", done: 0, tab: "all", sort: "saved", sel: new Set(), open: null, cur: 0, job: null, jobTimer: null, removed: new Set(), paused: false};
-const TOTAL = 48200;
+function stateOf(p) {
+  if (p.rule === "locked") return `<span class="chip honey">Handled in Selection folders</span>`;
+  const l = [];
+  if (p.rule) l.push(`<span class="chip ok">Rule: keep ${esc(F[p.rule === "a" ? p.a : p.b].short)}</span>`); else l.push(`<span class="chip">No rule yet</span>`);
+  if (p.decide) l.push(`<span class="chip warn">Needs a decision (${p.decide})</span>`);
+  return l.join(" ");
+}
+function pairName(p) { return `${F[p.a].short} and ${F[p.b].path}, ${p.copies} copies, ${GB(p.mb)}, ` + (p.rule === "locked" ? "handled in Selection folders" : p.rule ? "rule: keep " + F[p.rule === "a" ? p.a : p.b].short : "no rule yet"); }
 
-function saved(g) { return g.copies.filter(c => c.keep === false).reduce((s, c) => s + c.mb, 0); }
-function removable(g) { return g.copies.filter(c => c.keep === false).length; }
-function fileCount(g) { return g.copies.filter(c => c.keep === false).reduce((s, c) => s + c.m.length, 0); }
-function tierLabel(g) { return g.tier === "exact" ? "Exact copy" : "Same image"; }
-function chip(g) { return `<span class="chip ${g.tier}">${g.tier === "exact" ? "＝" : "≈"} ${tierLabel(g)}</span>`; }
-function batchable(g) { return g.clear && !S.removed.has(g.id) && removable(g) > 0 && g.copies.some(c => c.keep); }
-
-/* scan */
-function setScan() {
-  $("#scanrun").hidden = S.phase === "idle";
-  $("#start").hidden = S.phase !== "idle";
-  $("#pause").hidden = $("#stop").hidden = $("#ff").hidden = S.phase !== "scanning";
-  const p = Math.min(100, Math.round(S.done / TOTAL * 100));
-  $("#scanfill").style.width = p + "%";
-  $("#scanbar").setAttribute("aria-valuenow", p);
-  $("#sdone").textContent = fmt(S.done);
-  $("#sleft").textContent = fmt(TOTAL - S.done);
-  $("#sgroups").textContent = Math.round(LIB.groups * S.done / TOTAL);
-  const phase = S.done < 9000 ? "Reading file sizes and hashing equal-size files" : "Hashing previews";
-  $("#scanphase").textContent = (S.paused ? "Paused. " : "") + phase + ": " + fmt(S.done) + " of " + fmt(TOTAL) + " photos";
-  $("#navjobs").hidden = S.phase !== "scanning" && !(S.job && S.job.running);
-  $("#navjobsn").textContent = (S.phase === "scanning" ? 1 : 0) + (S.job && S.job.running ? 1 : 0);
+/* overview */
+function pairsView() {
+  const l = PAIRS.filter(p => p.cov !== undefined && (state.kind === "all" || [F[p.a].kind, F[p.b].kind].includes(state.kind)) &&
+    (!state.q || (F[p.a].path + F[p.b].path).toLowerCase().includes(state.q.toLowerCase())) && (!state.needs || p.decide)).sort((x, y) => y.mb - x.mb);
+  return `<div class="panel"><div class="toolbar">
+    <label>Kind <select id="fkind"><option value="all">All kinds</option>${Object.keys(KINDS).map(k => `<option value="${k}" ${state.kind === k ? "selected" : ""}>${KINDS[k]}</option>`).join("")}</select></label>
+    <input type="search" id="fq" placeholder="Search a folder" aria-label="Search a folder" value="${esc(state.q)}">
+    <label><input type="checkbox" id="fneeds" ${state.needs ? "checked" : ""}> Needs a decision</label>
+    <span class="muted">Sorted by space to free</span></div>
+    <ul class="list" aria-label="Folder pairs">${l.map(p => `<li><button class="row" type="button" data-pair="${p.id}" aria-label="${esc(pairName(p))}">
+      <span class="sides"><span class="side">${pathText(F[p.a].path)} <span class="kind ${F[p.a].kind}">${KINDS[F[p.a].kind]}</span></span>
+      <span class="side"><span aria-hidden="true">⇄</span> ${pathText(F[p.b].path)} <span class="kind ${F[p.b].kind}">${KINDS[F[p.b].kind]}</span></span></span>
+      <span class="nums"><b>${p.copies} copies</b><br>${GB(p.mb)}</span>
+      <span class="foot"><span><i class="cov"><i style="width:${p.cov}%"></i></i> ${p.cov} % of this folder are copies</span>${stateOf(p)}</span></button></li>`).join("") || `<li class="empty">No pair matches.</li>`}</ul></div>`;
 }
-let scanTimer = null;
-function tickScan(step) {
-  if (S.paused) return;
-  S.done = Math.min(TOTAL, S.done + step);
-  setScan();
-  if (S.done >= TOTAL) finishScan();
+function groupsView() {
+  const all = PAIRS.flatMap(p => p.sample ? p.sample.map(g => ({g, p})) : []);
+  return `<div class="panel"><p class="muted" style="margin:0 0 10px">Groups in the order of space to free. Every row lists each copy's folder and kind.</p><ul class="list" aria-label="Groups">${all.map(({g, p}) => `<li><button class="row" type="button" data-grp="${g.id}" data-pair="${p.id}">
+    <span class="sides"><b>${esc(g.name)}</b>${g.copies.map(c => `<span class="side">${pathText(F[c.f].path)} <span class="kind ${F[c.f].kind}">${KINDS[F[c.f].kind]}</span></span>`).join("")}</span>
+    <span class="nums">${g.copies.length} copies</span></button></li>`).join("")}</ul></div>`;
 }
-function startScan() {
-  S.phase = "scanning"; S.done = 0; S.paused = false; setScan();
-  clearInterval(scanTimer);
-  scanTimer = setInterval(() => tickScan(1800), 150);
+function overview() {
+  return `<div class="tabs" role="tablist" aria-label="Duplicates view"><button role="tab" aria-selected="${state.tab === "folder"}" data-tab="folder">By folder</button><button role="tab" aria-selected="${state.tab === "group"}" data-tab="group">By group</button></div>` +
+    (state.tab === "folder" ? pairsView() : groupsView()) + recentView();
 }
-function finishScan() { clearInterval(scanTimer); S.phase = "done"; showResults(); }
-
-/* results */
-function visible() {
-  let l = GROUPS.filter(g => S.tab === "all" || g.tier === S.tab);
-  l = l.slice().sort((a, b) => S.sort === "saved" ? saved(b) - saved(a) : a.tier.localeCompare(b.tier) || saved(b) - saved(a));
-  return l;
-}
-function showResults() {
-  $("#scan").hidden = true; $("#results").hidden = false; $("#rescan").hidden = false;
-  $("#cAll").textContent = "(" + LIB.groups + ")";
-  $("#cExact").textContent = "(" + GROUPS.filter(g => g.tier === "exact").length * 28 + ")";
-  $("#cSame").textContent = "(" + (LIB.groups - GROUPS.filter(g => g.tier === "exact").length * 28) + ")";
-  S.open = null; renderList(); renderDetail(); renderBatch(); setScan();
-}
-function renderList() {
-  const ul = $("#groups");
-  ul.innerHTML = "";
-  for (const g of visible()) {
-    const li = document.createElement("li");
-    li.dataset.id = g.id; li.tabIndex = 0; li.setAttribute("role", "option");
-    li.setAttribute("aria-selected", S.open === g.id ? "true" : "false");
-    if (S.removed.has(g.id)) li.classList.add("gone");
-    const ok = batchable(g);
-    li.innerHTML = `<input type="checkbox" aria-label="Select group ${g.name}" ${S.sel.has(g.id) ? "checked" : ""} ${ok ? "" : "disabled"}>
-      <div class="thumb">${pic(g.seed, "Preview of " + g.name)}</div>
-      <div><div class="gtitle">${g.name}</div>
-      <div class="gmeta">${chip(g)}<span>${g.copies.length} copies</span><span><b>${S.removed.has(g.id) ? "Moved to trash" : "saves " + MB(saved(g))}</b></span>
-      ${g.check ? `<span class="chip warn">${g.check}</span>` : ""}</div></div>`;
-    ul.append(li);
-  }
-  $("#selall").checked = GROUPS.filter(batchable).length > 0 && GROUPS.filter(batchable).every(g => S.sel.has(g.id));
-}
-function openGroup(id) { S.open = id; S.cur = 0; document.body.classList.add("open"); renderList(); renderDetail(); renderBatch(); }
-function closeGroup() { S.open = null; document.body.classList.remove("open"); renderList(); renderDetail(); renderBatch(); }
-function mergeText(g) {
-  const k = g.copies.find(c => c.keep); if (!k) return "";
-  const rm = g.copies.filter(c => c.keep === false);
-  const tags = new Set(g.copies.filter(c => c.keep !== false).concat(rm).flatMap(c => c.tags));
-  const rating = Math.max(...g.copies.map(c => c.rating));
-  const add = [...tags].filter(t => !k.tags.includes(t));
-  const parts = [];
-  if (rating > k.rating) parts.push("rating " + rating + " ★ (highest)");
-  if (add.length) parts.push("tags " + add.join(", "));
-  return parts.length ? "Written to the keeper's sidecar before anything is trashed: " + parts.join("; ") + "." : "Nothing to merge: the keeper already has every rating, flag and tag.";
-}
-function renderDetail() {
-  const d = $("#detail");
-  const g = GROUPS.find(x => x.id === S.open);
-  if (!g) { d.innerHTML = `<div class="empty">Choose a group to compare its copies.</div>`; return; }
-  const gone = S.removed.has(g.id);
-  d.innerHTML = `<button class="btn link back" id="back" type="button">‹ Duplicates</button>
-    <h2>${g.name} ${chip(g)} ${g.check ? `<span class="chip warn">${g.check}</span>` : ""}</h2>
-    <p class="muted" style="margin:0">${g.copies.length} copies · ${gone ? "moved to the Nextcloud trash bin" : "saves " + MB(saved(g)) + " when the others go to the trash bin"}</p>
-    <p class="reason" role="note"><b>Suggestion.</b> ${g.reason}</p>
-    <div class="pager"><button class="btn sm" id="prev" type="button" aria-label="Previous copy">‹</button><span id="pos">Copy ${S.cur + 1} of ${g.copies.length}</span><button class="btn sm" id="next" type="button" aria-label="Next copy">›</button></div>
-    <div class="copies">${g.copies.map((c, i) => copyHtml(g, c, i)).join("")}</div>
-    <p class="merge" ${g.copies.some(c => c.keep) && removable(g) ? "" : "hidden"}>${mergeText(g)}</p>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
-      <button class="btn" id="notdup" type="button">Not duplicates</button>
-      <button class="btn" id="keepall" type="button">Keep all</button>
-      ${gone ? "" : `<button class="btn primary" id="removeone" type="button" ${removable(g) && g.copies.some(c => c.keep) ? "" : "disabled"}>Move ${removable(g)} to trash…</button>`}
-    </div>`;
-}
-function copyHtml(g, c, i) {
-  const state = c.keep === true ? "keep" : c.keep === false ? "remove" : "";
-  const verdict = c.keep === true ? "✓ Keep" : c.keep === false ? "✕ To Nextcloud trash" : "Undecided";
-  const flag = c.flag === "Pick" ? "⚑ Picked" : c.flag === "Reject" ? "✕ Rejected" : "no flag";
-  return `<article class="copy ${state} ${i === S.cur ? "cur" : ""}" data-i="${i}">
-    <div class="pic">${pic(g.seed, "Copy " + (i + 1) + " of " + g.name)}</div>
-    <h3>${c.n}</h3>
-    <div class="verdict">${verdict}${i === 0 && c.keep && g.clear ? ' <span class="chip same">Suggested</span>' : ""}</div>
-    <dl class="facts"><dt>Folder</dt><dd>${c.f}</dd><dt>Pixels</dt><dd>${c.px}</dd><dt>Size</dt><dd>${c.mb} MB</dd><dt>Files</dt><dd>${c.m.join(" + ")}</dd><dt>Rating</dt><dd>${c.rating ? "★".repeat(c.rating) : "none"}</dd><dt>Flag</dt><dd>${flag}</dd><dt>Tags</dt><dd>${c.tags.join(", ") || "none"}</dd></dl>
-    <div class="actions">${c.keep === true ? `<button class="btn sm" data-act="remove" type="button">Remove this copy</button>` : `<button class="btn sm primary" data-act="keep" type="button">Keep this one instead</button>`}</div>
-  </article>`;
-}
-function keepOnly(g, i) { g.copies.forEach((c, j) => { c.keep = j === i; }); g.clear = g.clear || g.check === "Needs a decision"; if (g.check === "Needs a decision") { g.check = null; g.reason = "You chose the copy to keep."; } }
-
-/* batch */
-function selected() { return GROUPS.filter(g => S.sel.has(g.id) && batchable(g)); }
-function totals(list) { return {g: list.length, c: list.reduce((s, g) => s + removable(g), 0), f: list.reduce((s, g) => s + fileCount(g), 0), mb: list.reduce((s, g) => s + saved(g), 0)}; }
-function renderBatch() {
-  const t = totals(selected());
-  const b = $("#batch");
-  b.hidden = !(t.g > 0) || (S.job && S.job.running);
-  $("#bsum").innerHTML = `<b>Keep suggested in ${t.g} group${t.g === 1 ? "" : "s"}</b><br><span class="muted">${t.c} copies (${t.f} files) to the Nextcloud trash bin · saves ${MB(t.mb)}</span>`;
+function recentView() {
+  if (!state.recent.length) return "";
+  return `<div class="panel" style="padding-top:0"><div class="card"><b>Recent cleanups</b><ul class="list" style="margin-top:8px">${state.recent.map((r, i) => `<li style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;min-height:var(--hit)"><span style="flex:1;min-width:180px">${esc(r.text)}</span>${r.restored ? `<span class="chip">Restored</span>` : `<button class="btn sm" data-restore="${i}" type="button" ${state.prot ? "disabled" : ""}>Restore</button>`}</li>`).join("")}</ul></div></div>`;
 }
 
-/* confirm */
+/* pair detail */
+function pairView(p) {
+  const A = F[p.a], B = F[p.b], locked = p.rule === "locked";
+  const head = `<div class="panel"><button class="btn link crumb" data-back type="button">‹ Duplicates</button>
+    <h2 style="margin:4px 0;font-size:18px">${esc(A.short)} ⇄ ${esc(B.short)}</h2>
+    <p class="muted" style="margin:0">${p.copies} copies · ${GB(p.mb)} · ${p.cov} % of the smaller folder are copies</p>
+    <div class="ends"><div class="card">${pathText(A.path)}<br>${kindBadge(A)}</div><div class="card">${pathText(B.path)}<br>${kindBadge(B)}</div></div>`;
+  if (locked) return head + `<div class="lock" role="note"><b>Locked: selection folder.</b> Copies in <i>${esc(B.path)}</i> belong to Selection folders. It tags the trip (<code>Diashow/Rom 2015</code>) first and only then moves the verified copy to the trash bin. This page never moves them.
+    <div class="actions"><button class="btn primary" type="button" data-noop>Open in Selection folders</button></div></div>
+    <p class="note">The pair disappears after the next scan, once Selection folders has handled the folder.</p></div>`;
+  const r = p.rule;
+  const opt = (v, label) => `<label class="opt"><input type="radio" name="rule" value="${v}" ${String(r) === v || (v === "decide" && !r) ? "checked" : ""}> ${label}</label>`;
+  const prev = r ? `<div class="preview" aria-live="polite"><div class="figs"><span>${p.follow} follow the rule</span><span>${p.decide} decide</span><span>${p.check} check</span></div>
+    <div class="note">${p.decide ? "Needs a decision: flags disagree or the same picture sits in two folders with nothing to tell them apart. " : ""}${p.check ? "Check: the other copy is larger or has a RAW, so the rule does not apply. " : ""}</div>
+    <div class="note">The merge writes into the keepers: ${esc(p.merge) || "nothing"}.</div></div>` : `<p class="note">Pick a rule to see what it would do. Nothing changes until you review.</p>`;
+  return head + `<fieldset><legend>Rule for this pair</legend>
+    ${opt("a", "Keep the copies in " + esc(A.short) + (A.kind === "trip" && B.kind !== "trip" ? ' <span class="chip honey">Suggested</span>' : ""))}
+    ${opt("b", "Keep the copies in " + esc(B.short) + (B.kind === "trip" && A.kind !== "trip" ? ' <span class="chip honey">Suggested</span>' : ""))}
+    ${opt("decide", "Decide per group")}</fieldset>${prev}
+    <h3 style="margin:14px 0 6px;font-size:15px">Groups in this pair (${p.sample.length} of ${p.groups} shown)</h3>
+    <ul class="list">${p.sample.map(g => `<li><button class="row" type="button" data-grp="${g.id}" data-pair="${p.id}"><span class="sides"><b>${esc(g.name)}</b><span class="muted">${g.copies.map(c => esc(F[c.f].short)).join(" · ")}${g.also ? " · " + g.also : ""}</span></span><span class="nums">${g.state === "decide" ? '<span class="chip warn">Needs a decision</span>' : g.state === "check" ? '<span class="chip warn">Check</span>' : '<span class="chip ok">Follows the rule</span>'}</span></button></li>`).join("")}</ul></div>`;
+}
+function pairBar(p) {
+  if (p.rule === "locked") return null;
+  if (state.prot) return `<div class="sum"><b>Removing is switched off by your admin.</b><br><span class="muted">You can still save a rule: it writes nothing to files.</span></div>`;
+  if (!p.rule || !p.follow) return null;
+  return `<div class="sum"><b>${p.follow} copies follow the rule</b><br><span class="muted">${GB(p.mb * 0.97)} to the Nextcloud trash bin · ${p.decide + p.check} stay</span></div><button class="btn primary" type="button" data-review>Review…</button>`;
+}
+
+/* group detail */
+function groupView(p, g) {
+  const keeper = g.copies.some(c => c.keep);
+  return `<div class="panel"><button class="btn link crumb" data-back type="button">‹ ${esc(F[p.a].short)} ⇄ ${esc(F[p.b].short)}</button>
+    <h2 style="margin:4px 0;font-size:18px">${esc(g.name)} ${g.state === "decide" ? '<span class="chip warn">Needs a decision</span>' : g.state === "check" ? '<span class="chip warn">Check</span>' : ""}</h2>
+    <p class="reason" role="note">${esc(g.why)}${g.also ? " This group is " + g.also + "." : ""}</p>
+    <div class="copies">${g.copies.map((c, i) => {
+      const cls = c.keep === true ? "keep" : c.keep === false ? "remove" : "";
+      const verdict = c.keep === true ? "✓ Keep" : c.keep === false ? "✕ Remove (to the trash bin)" : "Undecided";
+      return `<article class="copy ${cls}" aria-label="Copy ${i + 1}: ${esc(F[c.f].path)}, ${verdict}">
+        <div>${pathText(F[c.f].path + "/" + c.n)} <span class="kind ${F[c.f].kind}">${KINDS[F[c.f].kind]}</span></div>
+        <div class="verdict">${verdict}</div>
+        <div class="facts">${c.px} · ${c.files} · ${c.mb} MB · ${c.time} · ${c.rating ? "★".repeat(c.rating) : "no rating"} · ${c.flag === "none" ? "no flag" : c.flag} · ${c.tags.length ? c.tags.join(", ") : "no tags"}</div>
+        <div class="actions" style="margin:4px 0 0">${c.keep === true ? `<button class="btn sm" type="button" data-keepboth="${i}">Keep this one too</button>` : `<button class="btn sm" type="button" data-keepthis="${i}">Keep this one instead</button>`}</div></article>`;
+    }).join("")}</div>
+    ${keeper ? `<p class="merge">The merge writes into the keeper's sidecar first: highest rating, union of tags, the picks the copies agree on.</p>` : ""}
+    <div class="actions"><button class="btn" type="button" data-noop>Keep all</button><button class="btn" type="button" data-noop>Not duplicates</button>
+    ${state.prot ? "" : `<button class="btn primary" type="button" data-one ${keeper ? "" : "disabled"}>Move ${g.copies.filter(c => c.keep === false).length} copy to trash…</button>`}</div></div>`;
+}
+
+/* dialog */
 let lastFocus = null;
-function openDialog(html, focusSel) {
+function openDialog(html, first) {
   lastFocus = document.activeElement;
-  $("#dlg").innerHTML = html; $("#scrim").hidden = false; $(focusSel).focus();
+  $("#dlg").innerHTML = html; $("#scrim").hidden = false; $(first).focus();
 }
-function closeDialog() { $("#scrim").hidden = true; if (lastFocus) lastFocus.focus(); }
-function confirmDialog(list) {
-  const t = totals(list);
-  const check = list.filter(g => g.check).length;
-  openDialog(`<h2 id="dtitle">Move ${t.c} copies to the trash bin?</h2>
-    <p class="muted" style="margin:0">Only the copies shown as <b>To Nextcloud trash</b> go. In each group the kept photo stays where it is.</p>
-    <table><tbody><tr><td>Groups</td><td>${t.g}</td></tr><tr><td>Copies removed</td><td>${t.c}</td></tr><tr><td>Files moved to the trash bin (photos, RAWs, sidecars)</td><td>${t.f}</td></tr><tr><td>Space freed</td><td>${MB(t.mb)}</td></tr><tr><td>Ratings and tags merged into the kept photos</td><td>${list.filter(g => !mergeText(g).startsWith("Nothing")).length} groups</td></tr></tbody></table>
-    <p class="note">Everything goes to the <b>Nextcloud trash bin</b>, nothing is deleted for good. You can restore all of it afterwards, and from Nextcloud's own trash bin. Sidecars (.xmp) leave with their photo, so digiKam finds nothing half-removed.</p>
-    <div class="btns"><button class="btn" id="dcancel" type="button">Cancel</button><button class="btn danger" id="dgo" type="button">Move ${t.c} copies to trash</button></div>`, "#dcancel");
+function closeDialog() { $("#scrim").hidden = true; if (lastFocus && lastFocus.isConnected) lastFocus.focus(); }
+function reviewDialog(p) {
+  const A = F[p.a], B = F[p.b], keep = F[p.rule === "a" ? p.a : p.b], gone = F[p.rule === "a" ? p.b : p.a];
+  openDialog(`<h2 id="dtitle">Move ${p.follow} copies to the trash bin?</h2>
+    <p class="muted" style="margin:0">Per source folder. Nothing is deleted for good; <b>Restore</b> works after a reload.</p>
+    <table><tr><td>From ${esc(gone.path)}<br><span class="muted">${p.follow} copies, ${p.follow + 14} files</span></td><td>${GB(p.mb * 0.6)}</td></tr>
+    <tr><td>Kept in ${esc(keep.path)}</td><td>${p.follow} photos</td></tr>
+    <tr><td>Merged into the keepers first<br><span class="muted">${esc(p.merge)}</span></td><td></td></tr>
+    <tr><td>Stay for you to decide</td><td>${p.decide + p.check}</td></tr></table>
+    <div class="btns"><button class="btn" type="button" id="dcancel">Cancel</button><button class="btn danger" type="button" id="dgo">Move ${p.follow} copies to trash</button></div>`, "#dcancel");
   $("#dcancel").onclick = closeDialog;
-  $("#dgo").onclick = () => { closeDialog(); startJob(list); };
+  $("#dgo").onclick = () => { closeDialog(); runJob(p); };
 }
-
-/* background cleanup */
-function startJob(list) {
-  const t = totals(list);
-  S.job = {list, total: t.c, done: 0, running: true, ended: false, stopped: false, t};
-  list.forEach(g => S.sel.delete(g.id));
-  renderBatch(); renderStrip(); setScan();
-  clearInterval(S.jobTimer);
-  S.jobTimer = setInterval(() => stepJob(1), 700);
-}
-function stepJob(n) {
-  const j = S.job; if (!j || !j.running) return;
-  j.done = Math.min(j.total, j.done + n);
-  // groups complete in order; a group is never half removed
-  let acc = 0;
-  for (const g of j.list) { acc += removable(g); if (acc <= j.done) S.removed.add(g.id); }
-  if (j.done >= j.total) { j.running = false; j.ended = true; clearInterval(S.jobTimer); }
-  renderStrip(); renderList(); renderDetail(); renderBatch(); setScan();
-}
-function renderStrip() {
-  const j = S.job, s = $("#strip");
-  if (!j || j.hidden) { s.hidden = true; return; }
-  s.hidden = false;
-  const p = Math.round(j.done / j.total * 100);
-  if (j.running) {
-    s.innerHTML = `<div class="row"><b style="flex:1">Moving to trash: ${j.done} of ${j.total} copies</b><button class="btn sm" id="jstop" type="button">Stop</button><button class="btn sm" id="jhide" type="button">Hide</button></div>
-      <div class="bar" role="progressbar" aria-valuenow="${p}" aria-valuemin="0" aria-valuemax="100"><i style="width:${p}%;background:var(--honey)"></i></div>
-      <div style="font-size:12px;color:#ccc">${j.list.filter(g => S.removed.has(g.id)).length} of ${j.list.length} groups done · you can keep working</div>`;
-  } else {
-    const doneG = j.list.filter(g => S.removed.has(g.id)).length;
-    s.innerHTML = `<div class="row"><b style="flex:1">${j.restored ? "Restored from the trash bin." : j.stopped ? "Stopped." : "Done."}</b><button class="btn sm" id="jclose" type="button">Close</button></div>
-      <div>${j.restored ? j.done + " copies are back where they were." : `Moved ${j.done} copies (${j.t.f} files, ${MB(j.t.mb)}) to the Nextcloud trash bin. ${doneG} of ${j.list.length} groups cleaned.`}</div>
-      <div class="row" style="margin-top:8px">${j.restored ? "" : `<button class="btn sm" id="jrestore" type="button">Restore all</button>`}</div>`;
-  }
-}
-
-/* events */
-document.addEventListener("click", e => {
-  const t = e.target;
-  if (t.closest("#start")) return startScan();
-  if (t.closest("#ff")) return tickScan(TOTAL);
-  if (t.closest("#pause")) { S.paused = !S.paused; $("#pause").textContent = S.paused ? "Resume" : "Pause"; return setScan(); }
-  if (t.closest("#stop")) { clearInterval(scanTimer); S.phase = "idle"; S.done = 0; return setScan(); }
-  if (t.closest("#rescan")) { $("#results").hidden = true; $("#scan").hidden = false; $("#rescan").hidden = true; S.phase = "idle"; return setScan(); }
-  if (t.closest("#menu")) return document.body.classList.toggle("nav");
-  const tab = t.closest("[data-tab]");
-  if (tab) {
-    if (tab.dataset.tab === "near") { $("#neartext").hidden = !$("#neartext").hidden; return; }
-    $("#neartext").hidden = true;
-    S.tab = tab.dataset.tab; $$("[data-tab]").forEach(b => b.setAttribute("aria-selected", String(b === tab))); return renderList();
-  }
-  if (t.closest("#back")) return closeGroup();
-  const li = t.closest("#groups li");
-  if (li && t.type === "checkbox") { const id = +li.dataset.id; t.checked ? S.sel.add(id) : S.sel.delete(id); renderList(); return renderBatch(); }
-  if (li) return openGroup(+li.dataset.id);
-  const g = GROUPS.find(x => x.id === S.open);
-  const copy = t.closest(".copy");
-  if (g && copy && t.dataset.act) { const i = +copy.dataset.i; if (t.dataset.act === "keep") keepOnly(g, i); else { copy.querySelector("[data-act]"); g.copies[i].keep = false; if (!g.copies.some(c => c.keep)) g.copies.find((c, j) => j !== i).keep = true; } renderDetail(); renderList(); return renderBatch(); }
-  if (g && t.closest("#keepall")) { g.copies.forEach(c => { c.keep = true; }); S.sel.delete(g.id); renderDetail(); renderList(); return renderBatch(); }
-  if (g && t.closest("#notdup")) { S.removed.add(g.id); S.sel.delete(g.id); closeGroup(); return; }
-  if (g && t.closest("#removeone")) return confirmDialog([g]);
-  if (t.closest("#prev")) { S.cur = (S.cur + g.copies.length - 1) % g.copies.length; return renderDetail(); }
-  if (t.closest("#next")) { S.cur = (S.cur + 1) % g.copies.length; return renderDetail(); }
-  if (t.closest("#bgo")) return confirmDialog(selected());
-  if (t.closest("#jstop")) { S.job.running = false; S.job.stopped = true; clearInterval(S.jobTimer); renderStrip(); renderBatch(); return setScan(); }
-  if (t.closest("#jhide")) { S.job.hidden = true; return renderStrip(); }
-  if (t.closest("#jclose")) { S.job = null; renderStrip(); return renderBatch(); }
-  if (t.closest("#jrestore")) { S.job.list.forEach(g => S.removed.delete(g.id)); S.job.restored = true; renderStrip(); renderList(); renderDetail(); return; }
-});
-$("#selall").addEventListener("change", e => { GROUPS.filter(batchable).forEach(g => e.target.checked ? S.sel.add(g.id) : S.sel.delete(g.id)); renderList(); renderBatch(); });
-$("#sort").addEventListener("change", e => { S.sort = e.target.value; renderList(); });
 document.addEventListener("keydown", e => {
-  if (e.key === "Escape" && !$("#scrim").hidden) closeDialog();
-  if ((e.key === "Enter" || e.key === " ") && e.target.matches("#groups li")) { e.preventDefault(); openGroup(+e.target.dataset.id); }
+  if ($("#scrim").hidden) return;
+  if (e.key === "Escape") closeDialog();
+  if (e.key === "Tab") { const f = $$("button", $("#dlg")); const i = f.indexOf(document.activeElement); const n = e.shiftKey ? (i <= 0 ? f.length - 1 : i - 1) : (i + 1) % f.length; f[n].focus(); e.preventDefault(); }
 });
-$("#theme").onclick = () => { const r = document.documentElement; const dark = r.dataset.theme === "dark" || (!r.dataset.theme && matchMedia("(prefers-color-scheme:dark)").matches); r.dataset.theme = dark ? "light" : "dark"; };
-$("#reset").onclick = () => location.reload();
-setScan();
+
+/* job and report */
+let timer = null;
+function runJob(p) {
+  state.run = {p, done: 0, total: p.follow, stopped: false, report: false};
+  clearInterval(timer);
+  timer = setInterval(() => {
+    state.run.done = Math.min(state.run.total, state.run.done + Math.ceil(state.run.total / 10));
+    if (state.run.done >= state.run.total) { clearInterval(timer); finish(); }
+    render();
+  }, 250);
+  render();
+}
+function finish() {
+  const p = state.run.p;
+  state.run.report = true;
+  state.recent.unshift({text: `${p.follow} copies of ${F[p.rule === "a" ? p.b : p.a].short} moved to the trash bin`, restored: false});
+  p.copies -= p.follow; p.mb = Math.round(p.mb * 0.03); p.follow = 0; p.cov = 4;
+}
+function jobView() {
+  const r = state.run, pct = Math.round(r.done / r.total * 100);
+  if (!r.report) return `<div class="panel"><div class="card"><b>Moving copies to the trash bin</b>
+    <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-valuetext="${r.done} of ${r.total} groups"><i style="width:${pct}%"></i></div>
+    <p aria-live="polite" style="margin:0">${r.done} of ${r.total} groups</p><div class="actions"><button class="btn" type="button" data-stop>Stop after this group</button></div></div></div>`;
+  return `<div class="panel"><div class="card" role="status" aria-live="polite"><b>Done: ${r.total} copies are in the trash bin.</b>
+    <p class="muted" style="margin:6px 0 0">${state.recent[0].text}. ${r.p.decide + r.p.check} groups still need you.</p>
+    <div class="actions"><button class="btn" type="button" data-restore="0">Restore all</button><button class="btn" type="button" data-rmempty>Remove empty folder…</button><button class="btn primary" type="button" data-close>Back to Duplicates</button></div>
+    <p class="note">Removing an empty folder is never automatic.</p></div></div>`;
+}
+
+/* render */
+function render() {
+  const v = $("#view"), bar = $("#bar"); let b = null;
+  if (state.run) { v.innerHTML = jobView(); bar.hidden = true; return; }
+  const p = state.pair && pairById(state.pair);
+  if (p && state.group) { v.innerHTML = groupView(p, p.sample.find(g => g.id === state.group)); }
+  else if (p) { v.innerHTML = pairView(p); b = pairBar(p); }
+  else v.innerHTML = overview();
+  bar.hidden = !b; bar.innerHTML = b || "";
+}
+function setWidth(w) {
+  document.body.className = "w-" + w; $$("[data-w]").forEach(x => x.setAttribute("aria-pressed", x.dataset.w === w));
+  render();
+}
+document.addEventListener("click", e => {
+  const t = e.target.closest("button, a"); if (!t) return;
+  if (t.matches("[data-noop]")) { e.preventDefault(); return; }
+  if (t.dataset.w) return setWidth(t.dataset.w);
+  if (t.id === "theme") { const d = document.documentElement; d.dataset.theme = d.dataset.theme === "dark" ? "light" : "dark"; return; }
+  if (t.id === "prot") { state.prot = !state.prot; t.setAttribute("aria-pressed", state.prot); return render(); }
+  if (t.id === "reset") { PAIRS.splice(0, PAIRS.length, ...JSON.parse(fresh)); Object.assign(state, {tab: "folder", pair: null, group: null, run: null, recent: []}); return render(); }
+  if (t.dataset.tab) { state.tab = t.dataset.tab; return render(); }
+  if (t.dataset.grp) { state.pair = t.dataset.pair; state.group = t.dataset.grp; return render(); }
+  if (t.dataset.pair) { state.pair = t.dataset.pair; state.group = null; return render(); }
+  if ("back" in t.dataset) { if (state.group) state.group = null; else state.pair = null; return render(); }
+  if ("review" in t.dataset) return reviewDialog(pairById(state.pair));
+  if ("one" in t.dataset) return reviewDialog(Object.assign({}, pairById(state.pair), {follow: 1, merge: "1 rating"}));
+  if ("stop" in t.dataset) { clearInterval(timer); state.run.total = state.run.done; finish(); return render(); }
+  if ("close" in t.dataset) { state.run = null; state.pair = null; state.group = null; return render(); }
+  if ("rmempty" in t.dataset) return openDialog(`<h2 id="dtitle">Remove the empty folder?</h2><p>${esc(F.hb.path)} holds no photos. It goes to the trash bin.</p><div class="btns"><button class="btn" type="button" id="dcancel">Cancel</button><button class="btn danger" type="button" id="dgo">Remove folder</button></div>`, "#dcancel") || ($("#dcancel").onclick = $("#dgo").onclick = closeDialog);
+  if (t.dataset.restore !== undefined) { const r = state.recent[+t.dataset.restore]; if (r) r.restored = true; return render(); }
+  if (t.dataset.keepthis !== undefined || t.dataset.keepboth !== undefined) {
+    const p = pairById(state.pair), g = p.sample.find(x => x.id === state.group), i = +(t.dataset.keepthis ?? t.dataset.keepboth);
+    if (t.dataset.keepthis !== undefined) g.copies.forEach((c, j) => { c.keep = j === i; }); else g.copies.forEach(c => { c.keep = true; });
+    g.state = null; g.why = "You chose what stays."; return render();
+  }
+  if (t.dataset.kind) return;
+});
+document.addEventListener("change", e => {
+  const t = e.target;
+  if (t.name === "rule") { const p = pairById(state.pair); p.rule = t.value === "decide" ? null : t.value; p.follow = p.rule ? (p.id === "p1" ? 398 : p.follow || 0) : p.follow; return render(); }
+  if (t.id === "fkind") { state.kind = t.value; return render(); }
+  if (t.id === "fneeds") { state.needs = t.checked; return render(); }
+});
+document.addEventListener("input", e => { if (e.target.id === "fq") { state.q = e.target.value; render(); const q = $("#fq"); q.focus(); q.setSelectionRange(q.value.length, q.value.length); } });
+window.addEventListener("resize", render);
+setWidth(innerWidth <= 480 ? "phone" : innerWidth <= 900 ? "tablet" : "desktop");
 </script>
 </body>
 </html>
