@@ -130,3 +130,6 @@ Preconditions: as `library-setup`; the journey continues from its step 3.
   removable RAW pair: three radios with no preset, and the primary *Mark folder done* is disabled
   until one is chosen. The journey's photos are JPEG-only or have no folder row to mark done, so the
   card shows no section and this journey stays true.
+- The Folders row menu is regrouped, with *Delete folder…* and *Check as selection folder…*
+  (FOLDERS-007.12, DELETE-007). The journey starts the cull with *Cull this folder* and never opens
+  that menu, so it stays true.

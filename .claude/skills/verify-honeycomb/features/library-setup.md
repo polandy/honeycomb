@@ -24,6 +24,13 @@ library root and see the Folders screen for it (specs FOLDERS-004, FOLDERS-007).
 - Choosing and adding a library root
 - Folders screen of the root with its progress summary; for a user with an Immich connection it also
   shows that connection's album rows and an *Immich albums done* line (journey `immich-albums`)
+- A row's ⋯ menu, grouped under *Cull*, *Look* and *Organise*, with *Delete folder…* in red
+  last, after a separator (FOLDERS-007.12)
+- *Delete folder…*: a confirm that names what is in the folder ("Move folder and n photos to
+  trash", with *Cancel* focused), then a toast "Moved ⟨folder⟩ to trash" with *Restore* and
+  *Open trash bin* (DELETE-007, ADR 0118)
+- *Check as selection folder…* in *Organise*, from the selection-folders module: it opens the
+  *Selection folders* scope with only that folder ticked (SELFOLDERS-001.13)
 - The app passes whether a root is still scanning to the search (SEARCH-002.2); search itself is
   not part of this journey (see `cull-grid`)
 
@@ -64,3 +71,7 @@ OCS provisioning API as the admin and puts a folder with photos into that user's
 - The *Cull finished* card's RAW section (FOLDERS-008.26 to .34) shows only after a cull and only for
   a folder with a removable RAW; the first-use screen and the Folders screen do not show it, so this
   journey stays true.
+- The grouped row menu, *Delete folder…* and *Check as selection folder…* (FOLDERS-007.12,
+  DELETE-007, SELFOLDERS-001.13) appear only after *More for ⟨folder⟩* is pressed. The journey
+  never opens that menu, so it stays true. To check them by hand, open the menu of the uploaded
+  folder, choose *Delete folder…* and then *Restore* in the toast: the row leaves and comes back.
