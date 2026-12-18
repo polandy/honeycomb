@@ -148,6 +148,8 @@ for (const viewport of VIEWPORTS) {
 				await screen.evaluate((element, top) => element.scrollTo({ top }), SCROLL_PX)
 				await expect.poll(() => screen.evaluate((element) => element.scrollTop)).toBe(SCROLL_PX)
 				// A phone slides the header out on a scroll down and back on any scroll up (FOLDERS-009.31).
+				// The scroll down is settled once the header is out; a scroll event per frame would otherwise merge both steps into one.
+				await expect(screen.locator('.folder-level-header')).toHaveClass(/folder-level-header--hidden/)
 				await screen.evaluate((element, top) => element.scrollTo({ top }), SCROLL_PX - 1)
 				await expect(screen.locator('.folder-level-header')).not.toHaveClass(/folder-level-header--hidden/)
 				await page.screenshot({ path: testInfo.outputPath('folders-scrolled.png') })
