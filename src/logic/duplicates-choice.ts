@@ -3,7 +3,7 @@
 import type { DuplicateCopy, DuplicateGroup } from './duplicates.ts'
 
 /** What the group detail says about a copy: kept, to be removed, not yet chosen, or locked in a selection folder. */
-export const VERDICT = { KEEP: 'keep', REMOVE: 'remove', UNDECIDED: 'undecided', LOCKED: 'locked' } as const
+const VERDICT = { KEEP: 'keep', REMOVE: 'remove', UNDECIDED: 'undecided', LOCKED: 'locked' } as const
 
 /** One of the verdicts. */
 export type Verdict = typeof VERDICT[keyof typeof VERDICT]

@@ -5,7 +5,7 @@
 
 declare(strict_types=1);
 
-namespace OCA\Honeycomb\Service\Duplicates;
+namespace OCA\Honeycomb\Domain;
 
 use OCA\Honeycomb\Domain\Store\ReleasedFolders;
 

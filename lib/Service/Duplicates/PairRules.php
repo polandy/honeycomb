@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Honeycomb\Service\Duplicates;
 
 use OCA\Honeycomb\Domain\FolderKind;
+use OCA\Honeycomb\Domain\FolderLocks;
 use OCA\Honeycomb\Domain\FolderRules;
 use OCA\Honeycomb\Domain\InvalidRequestException;
 use OCA\Honeycomb\Domain\PairRule;

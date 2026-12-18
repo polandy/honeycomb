@@ -5,10 +5,8 @@
 
 declare(strict_types=1);
 
-namespace OCA\Honeycomb\Service\Duplicates;
+namespace OCA\Honeycomb\Domain;
 
-use OCA\Honeycomb\Domain\FolderKind;
-use OCA\Honeycomb\Domain\FolderKindDetector;
 use OCA\Honeycomb\Domain\Store\ReleasedFolders;
 
 /** Which folders' copies belong to *Selection folders*: a selection or slideshow kind the module has not released (DUPLICATES-006). */

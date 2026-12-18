@@ -9,9 +9,9 @@ namespace OCA\Honeycomb\Tests\Service\Trash;
 
 use OCA\Honeycomb\Domain\ContentHash;
 use OCA\Honeycomb\Domain\FolderKind;
+use OCA\Honeycomb\Domain\FolderLocks;
 use OCA\Honeycomb\Domain\InvalidRequestException;
 use OCA\Honeycomb\Domain\Reason;
-use OCA\Honeycomb\Service\Duplicates\FolderLocks;
 use OCA\Honeycomb\Service\Files\UserFolderResolver;
 use OCA\Honeycomb\Service\Files\UserPhotos;
 use OCA\Honeycomb\Service\Safety\OriginalsProtectedException;
