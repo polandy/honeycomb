@@ -95,32 +95,77 @@ export function routeDecision(
 /** Matches every http(s) request; a glob pattern stops at a slash in the query, so a path parameter slipped past it. */
 export const EVERY_REQUEST = /^https?:\/\//
 
-/** Applies the write guard to every request of the context and, in backend mode, sends the base host's requests to the backend; resolves with the call that removes it and lists the requests no route handled in `escaped`. */
+/** Methods that change nothing on the server; a request with any other method is a write. */
+const READ_METHODS = new Set(['GET', 'HEAD', 'OPTIONS'])
+
+/** What the teardown needs of a request: its method, URL and, through its frame, its page. */
+interface SeenRequest { method: () => string, url: () => string, frame?: () => { page: () => unknown } }
+
+/** A page that tells when it closes. */
+interface ClosingPage { once: (event: 'close', listener: () => void) => unknown }
+
+/** The page that sent `request`, or `null` for a request without a frame (a service worker's). */
+function pageOf(request: SeenRequest): ClosingPage | null {
+	try {
+		return (request.frame?.().page() ?? null) as ClosingPage | null
+	} catch {
+		return null
+	}
+}
+
+/** Applies the write guard to every request of the context and, in backend mode, sends the base host's requests to the backend; resolves with the call that removes it, lists the requests no route handled in `escaped` and the writes a closed page left open in `unsettled`. */
 export async function routeContext(
 	context: BrowserContext,
-	options: { baseUrl: string, target: BackendTarget | null, isWrite: (method: string, url: string, baseUrl: string) => boolean, attempted: string[], escaped?: string[] },
+	options: { baseUrl: string, target: BackendTarget | null, isWrite: (method: string, url: string, baseUrl: string) => boolean, attempted: string[], escaped?: string[], unsettled?: string[] },
 ): Promise<() => Promise<void>> {
-	const { baseUrl, target, isWrite, attempted, escaped } = options
-	const seen = new Set<unknown>()
+	const { baseUrl, target, isWrite, attempted, escaped, unsettled } = options
+	const seen = new Set<SeenRequest>()
 	const handled = new Set<unknown>()
-	const inFlight = new Set<unknown>()
+	const inFlight = new Map<SeenRequest, ClosingPage | null>()
+	const watched = new Set<ClosingPage>()
 	const running = new Set<Promise<unknown>>()
 	const cancelled = new Set<unknown>()
+	const waiters = new Set<{ done: () => boolean, resolve: () => void }>()
 	let closing = false
-	let settled: (() => void) | null = null
-	const settle = (request: unknown): void => {
+	const isOpenWrite = (request: SeenRequest): boolean => !READ_METHODS.has(request.method())
+	const wake = (): void => {
+		for (const waiter of waiters) {
+			if (waiter.done()) {
+				waiters.delete(waiter)
+				waiter.resolve()
+			}
+		}
+	}
+	const until = (done: () => boolean): Promise<void> => done() ? Promise.resolve() : new Promise((resolve) => waiters.add({ done, resolve }))
+	const settle = (request: SeenRequest): void => {
 		inFlight.delete(request)
 		if (closing && !handled.has(request)) {
 			cancelled.add(request)
 		}
-		if (inFlight.size === 0) {
-			settled?.()
+		wake()
+	}
+	// Playwright emits neither requestfinished nor requestfailed for the open requests of a closed page, so its close settles them.
+	const pageClosed = (page: ClosingPage): void => {
+		for (const [request, owner] of inFlight) {
+			if (owner === page) {
+				if (isOpenWrite(request)) {
+					unsettled?.push(`${request.method()} ${request.url()}`)
+				}
+				cancelled.add(request)
+				inFlight.delete(request)
+			}
 		}
+		wake()
 	}
 	context.on('request', (request) => {
 		if (EVERY_REQUEST.test(request.url())) {
+			const page = pageOf(request)
 			seen.add(request)
-			inFlight.add(request)
+			inFlight.set(request, page)
+			if (page !== null && !watched.has(page)) {
+				watched.add(page)
+				page.once('close', () => pageClosed(page))
+			}
 		}
 	})
 	context.on('requestfinished', settle)
@@ -144,18 +189,15 @@ export async function routeContext(
 		}
 		return route.continue()
 	}
-	// Closing the pages ends every open request; waiting for those and for the running handlers leaves nothing for the teardown to fail on.
+	// An open write settles before the pages close; closing them ends every other request, and the handlers settle before the routes go.
 	return async () => {
+		await until(() => ![...inFlight.keys()].some(isOpenWrite))
 		closing = true
 		await Promise.all(context.pages().map((page) => page.close()))
 		await Promise.allSettled([...running])
-		if (inFlight.size > 0) {
-			await new Promise<void>((resolve) => {
-				settled = resolve
-			})
-		}
+		await until(() => inFlight.size === 0)
 		await context.unrouteAll({ behavior: 'ignoreErrors' })
-		for (const request of seen as Set<{ method: () => string, url: () => string }>) {
+		for (const request of seen) {
 			if (!handled.has(request) && !cancelled.has(request)) {
 				escaped?.push(`${request.method()} ${request.url()}`)
 			}
