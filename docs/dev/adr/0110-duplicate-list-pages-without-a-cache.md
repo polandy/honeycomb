@@ -48,3 +48,11 @@ dismissal, and paging the answer.
   show twice or be missed. The page drops a repeated id; the next listing shows the missed one.
 - A heavily skewed library, many leads sharing 16 bits of their hash, still compares more pairs;
   those are near each other anyway, so the work stays close to the number of real links.
+
+## Note 2026-12-18: the folder pairs
+
+`GET /api/v1/duplicates/folders` (DUPLICATES-008, ADR 0119) follows the same decision: it derives
+the folder pairs from the same grouping on every page, caches nothing and pages with the same
+`offset`, `limit` and `total`. The pairs add one read of the user's folder-kind overrides and a pass
+over the groups, linear in their copies; `scripts/measure-duplicates.sh` measures the action
+`pairs` next to `list`.

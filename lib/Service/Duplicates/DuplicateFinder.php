@@ -13,6 +13,7 @@ use OCA\Honeycomb\Domain\DifferenceHash;
 use OCA\Honeycomb\Domain\DuplicateCopy;
 use OCA\Honeycomb\Domain\DuplicateGroup;
 use OCA\Honeycomb\Domain\DuplicateGroups;
+use OCA\Honeycomb\Domain\DuplicateLibrary;
 use OCA\Honeycomb\Domain\DuplicateLinks;
 use OCA\Honeycomb\Domain\InvalidRequestException;
 use OCA\Honeycomb\Domain\PairingExtensions;
@@ -58,25 +59,34 @@ final class DuplicateFinder {
 	 * @throws \OCP\DB\Exception
 	 */
 	public function groups(IUser $user, string $path): array {
-		$copies = $this->copies($user, $path === '' ? '/' : LibraryRoot::path($path));
-		$shortlist = array_flip(DuplicateLinks::shortlist($copies));
-		$copies = array_values(array_filter($copies, static fn (DuplicateCopy $copy): bool => isset($shortlist[$copy->lead])));
-		$dismissed = array_flip($this->dismissals->fingerprints($user->getUID()));
-		return array_values(array_filter(
-			DuplicateGroups::of($this->withFacts($user->getUID(), $copies), $this->settings->duplicateFolders($user->getUID())),
-			static fn (DuplicateGroup $group): bool => !isset($dismissed[$group->id]),
-		));
+		return $this->library($user, $path)->groups;
 	}
 
 	/**
-	 * The copies in the folders of the library roots at or below `$scope` whose lead has a current hash.
-	 * @return list<DuplicateCopy>
+	 * The groups of `groups()` with the folders scanned and each folder's number of pictures (DUPLICATES-008).
+	 * @throws \OCP\DB\Exception
+	 */
+	public function library(IUser $user, string $path): DuplicateLibrary {
+		$scan = $this->copies($user, $path === '' ? '/' : LibraryRoot::path($path));
+		$shortlist = array_flip(DuplicateLinks::shortlist($scan['copies']));
+		$copies = array_values(array_filter($scan['copies'], static fn (DuplicateCopy $copy): bool => isset($shortlist[$copy->lead])));
+		$dismissed = array_flip($this->dismissals->fingerprints($user->getUID()));
+		$groups = array_values(array_filter(
+			DuplicateGroups::of($this->withFacts($user->getUID(), $copies), $this->settings->duplicateFolders($user->getUID())),
+			static fn (DuplicateGroup $group): bool => !isset($dismissed[$group->id]),
+		));
+		return new DuplicateLibrary($groups, $scan['folders'], $scan['pictures']);
+	}
+
+	/**
+	 * The copies in the folders of the library roots at or below `$scope` whose lead has a current hash, the folder ids by path and their pictures.
+	 * @return array{copies: list<DuplicateCopy>, folders: array<string, int>, pictures: array<string, int>}
 	 * @throws \OCP\DB\Exception
 	 */
 	private function copies(IUser $user, string $scope): array {
 		$folders = $this->folders($user, $scope);
 		if ($folders === []) {
-			return [];
+			return ['copies' => [], 'folders' => [], 'pictures' => []];
 		}
 		$files = [];
 		foreach ([...$this->files->hashFiles(array_keys($folders)), ...$this->files->sidecarFiles(array_keys($folders))] as $file) {
@@ -85,10 +95,13 @@ final class DuplicateFinder {
 		$extensions = $this->settings->pairing($user->getUID());
 		$pictures = PictureGroups::of(array_map(static fn (array $file): string => '/' . $file['folder'] . '/' . $file['name'], $files), $extensions, null);
 		$drafts = [];
+		$counts = [];
 		foreach ($pictures as $picture) {
 			$draft = self::draft($picture, $files, $extensions);
 			if ($draft !== []) {
 				$drafts[] = $draft;
+				$folder = $files[$draft[0]['fileId']]['folder'];
+				$counts[$folder] = ($counts[$folder] ?? 0) + 1;
 			}
 		}
 		$leads = array_map(static fn (array $draft): int => $draft[0]['fileId'], $drafts);
@@ -102,7 +115,7 @@ final class DuplicateFinder {
 				$copies[] = new DuplicateCopy($lead, $files[$lead]['folder'], $draft, ($contents[$lead] ?? null)?->sha256, ($visuals[$lead] ?? null)?->hash);
 			}
 		}
-		return $copies;
+		return ['copies' => $copies, 'folders' => array_flip($folders), 'pictures' => $counts];
 	}
 
 	/**

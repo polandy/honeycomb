@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-FileCopyrightText: 2026 honeycomb contributors
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Measures the duplicate listing (DUPLICATES-002) on a library root of 50,000 empty photos with stored hashes.
+# Measures the duplicate listing (DUPLICATES-002) and the folder pairs (DUPLICATES-008) on a library root of 50,000 empty photos with stored hashes.
 # Usage: scripts/measure-duplicates.sh <port> <admin user> [photos], against a running scripts/e2e-server.sh <port>
 set -euo pipefail
 cd "$(dirname "$0")/.." || exit 1
@@ -30,3 +30,4 @@ docker cp scripts/measure-duplicates.php "$CONTAINER:/tmp/measure-duplicates.php
 as_web php /tmp/measure-duplicates.php "$USER_ID" seed "/$FIXTURE"
 as_web php /tmp/measure-duplicates.php "$USER_ID" list "/$FIXTURE"
 as_web php /tmp/measure-duplicates.php "$USER_ID" list "/$FIXTURE"
+as_web php /tmp/measure-duplicates.php "$USER_ID" pairs "/$FIXTURE"
