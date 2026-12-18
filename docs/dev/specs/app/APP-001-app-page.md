@@ -389,10 +389,13 @@ stays the same.
 - **When** the navigation shows
 - **Then** below *Settings* a line "honeycomb <version>" (13 px, `--color-text-maxcontrast`, at
   least `--default-clickable-area` high, accessible name "About honeycomb <version>", which holds
-  the visible text, WCAG 2.5.3) opens the settings at *About* and closes the navigation on a
-  narrow screen; a pre-release or a multi-digit version such as `0.15.10` shows verbatim; while
-  the attribute is missing, empty or blank the line is not rendered, and the error report names
-  no version (APP-001.37)
+  the visible text, WCAG 2.5.3, so axe's `label-content-name-mismatch` passes; a name
+  such as "About honeycomb, version <version>" would not) opens the settings at *About* and
+  closes the navigation on a narrow screen; a pre-release or a multi-digit version such as
+  `0.15.10` shows verbatim; while the attribute is missing, empty or blank the line is not
+  rendered, and the error report names no version (APP-001.37); both page templates,
+  `templates/main.php` (the app) and `templates/statistics.php` (the statistics page), render
+  `data-version` and `data-nextcloud-version`
 
 ## Out of scope
 
