@@ -93,6 +93,25 @@ describe('the scope screen', () => {
 		expect(button(wrapper, 'Scan 0 folders').attributes('disabled')).toBeDefined()
 	})
 
+	// spec: SELFOLDERS-001.12
+	it('acts on the rows the filter shows only and keeps the ticks of hidden rows', async () => {
+		const { wrapper } = await mountView(fakeApi().api)
+		const filter = wrapper.find('.scope-screen__filter input')
+
+		await filter.setValue('')
+		await button(wrapper, 'Select all').trigger('click')
+		await filter.setValue('auswahl')
+		await button(wrapper, 'Select none').trigger('click')
+		await filter.setValue('')
+		expect(rowsOf(wrapper).map((row) => row[1])).toEqual([false, true, true])
+
+		await button(wrapper, 'Select none').trigger('click')
+		await filter.setValue('selektion')
+		await button(wrapper, 'Select all').trigger('click')
+		await filter.setValue('')
+		expect(rowsOf(wrapper).map((row) => row[1])).toEqual([false, false, true])
+	})
+
 	// spec: SELFOLDERS-001.3
 	it('adds any folder ticked through Add a folder…', async () => {
 		const { wrapper } = await mountView(fakeApi().api)
