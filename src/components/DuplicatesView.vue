@@ -5,8 +5,8 @@
 <script setup lang="ts">
 import type { DuplicatesCleanup } from '../duplicates/cleanup-job.ts'
 import type { DuplicatesRun } from '../duplicates/duplicates-run.ts'
-import type { DuplicateRemoval } from '../logic/duplicates-cleanup.ts'
 import type { FolderPairsRun } from '../duplicates/folder-pairs-run.ts'
+import type { DuplicateRemoval } from '../logic/duplicates-cleanup.ts'
 import type { DuplicateFile, DuplicateGroup, DuplicateSort, DuplicateTab } from '../logic/duplicates.ts'
 import type { FolderPair } from '../logic/folder-pairs.ts'
 
@@ -64,8 +64,8 @@ const tab = ref<DuplicateTab>('all')
 const sort = ref<DuplicateSort>('saved')
 const needsDecision = ref(false)
 /** The first view is the folder pairs, when the page has them (DUPLICATES-004.13). */
-const view = ref<'folder' | 'group'>('folder')
-const byFolder = computed(() => props.folderPairs !== null && view.value === 'folder')
+const byFolderTab = ref(true)
+const byFolder = computed(() => props.folderPairs !== null && byFolderTab.value)
 /** The pair whose groups the group list shows, until the user clears it. */
 const openPair = ref<FolderPair | null>(null)
 
@@ -77,10 +77,16 @@ const TABS = computed(() => [
 	{ id: 'exact' as const, name: t('honeycomb', 'Exact copies'), count: counts.value.exact },
 	{ id: 'same' as const, name: t('honeycomb', 'Same image'), count: counts.value.same },
 ])
+/** Goes back to the folder pairs and drops the pair filter. */
+function showFolders(): void {
+	byFolderTab.value = true
+	openPair.value = null
+}
+
 /** Shows the groups that lie in both folders of a pair. */
 function showPair(pair: FolderPair): void {
 	openPair.value = pair
-	view.value = 'group'
+	byFolderTab.value = false
 }
 
 /** The group shown in the detail; one that left the list (dismissed, or gone after a new scan) closes it. */
@@ -183,21 +189,26 @@ const loadFailed = computed(() => props.duplicates.problem.value === 'load' && !
 			</p>
 			<DuplicatesRunCard :duplicates="props.duplicates" :hasRoots="props.roots.length > 0" />
 			<DuplicatesCleanupCard v-if="props.cleanup !== null && props.cleanup.phase.value !== null" :cleanup="props.cleanup" />
-			<div v-if="props.folderPairs !== null" class="duplicates__tabs" data-duplicates-view-tabs role="tablist" :aria-label="t('honeycomb', 'Duplicates view')">
+			<div
+				v-if="props.folderPairs !== null"
+				class="duplicates__tabs"
+				data-duplicates-view-tabs
+				role="tablist"
+				:aria-label="t('honeycomb', 'Duplicates view')">
 				<button
 					type="button"
 					role="tab"
 					class="duplicates__tab"
-					:aria-selected="view === 'folder'"
-					@click="view = 'folder'; openPair = null">
+					:aria-selected="byFolderTab"
+					@click="showFolders()">
 					{{ t('honeycomb', 'By folder') }}
 				</button>
 				<button
 					type="button"
 					role="tab"
 					class="duplicates__tab"
-					:aria-selected="view === 'group'"
-					@click="view = 'group'">
+					:aria-selected="!byFolderTab"
+					@click="byFolderTab = false">
 					{{ t('honeycomb', 'By group') }}
 				</button>
 			</div>
@@ -345,125 +356,4 @@ const loadFailed = computed(() => props.duplicates.problem.value === 'load' && !
 	</div>
 </template>
 
-<style scoped>
-.duplicates__batch {
-	position: sticky;
-	bottom: 0;
-	z-index: 2;
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	gap: var(--default-grid-baseline) calc(3 * var(--default-grid-baseline));
-	padding: calc(2 * var(--default-grid-baseline)) calc(4 * var(--default-grid-baseline));
-	border-top: 1px solid var(--color-border);
-	background: var(--color-main-background);
-	box-shadow: 0 -2px 8px var(--color-box-shadow);
-}
-
-.duplicates__batch-sum {
-	display: flex;
-	flex: 1;
-	flex-direction: column;
-	min-width: 200px;
-}
-
-.duplicates__confirm p {
-	margin: 0 0 var(--default-grid-baseline);
-}
-
-.duplicates__confirm td {
-	padding: 0 calc(2 * var(--default-grid-baseline)) 0 0;
-}
-
-.duplicates {
-	display: flex;
-	flex-direction: column;
-	gap: calc(2 * var(--default-grid-baseline));
-}
-
-.duplicates__intro,
-.duplicates__empty {
-	margin: 0;
-	color: var(--color-text-maxcontrast);
-}
-
-.duplicates__tabs {
-	display: flex;
-	gap: var(--default-grid-baseline);
-	overflow-x: auto;
-	border-bottom: 1px solid var(--color-border);
-}
-
-.duplicates__tab {
-	min-height: var(--default-clickable-area);
-	padding: 0 calc(3 * var(--default-grid-baseline));
-	border: 0;
-	border-bottom: 3px solid transparent;
-	background: none;
-	color: inherit;
-	white-space: nowrap;
-	cursor: pointer;
-}
-
-.duplicates__tab[aria-selected="true"] {
-	border-bottom-color: var(--color-primary-element);
-	font-weight: bold;
-}
-
-.duplicates__pair {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	gap: var(--default-grid-baseline) calc(3 * var(--default-grid-baseline));
-	overflow-wrap: anywhere;
-}
-
-.duplicates__link {
-	display: inline-flex;
-	align-items: center;
-	align-self: flex-start;
-	min-height: var(--default-clickable-area);
-	color: var(--color-primary-element);
-	text-decoration: underline;
-}
-
-.duplicates__toolbar {
-	display: flex;
-	flex-wrap: wrap;
-	gap: calc(2 * var(--default-grid-baseline)) calc(4 * var(--default-grid-baseline));
-}
-
-.duplicates__control {
-	display: flex;
-	align-items: center;
-	gap: var(--default-grid-baseline);
-	min-height: var(--default-clickable-area);
-}
-
-.duplicates__body {
-	display: grid;
-	grid-template-columns: minmax(0, 1fr);
-	gap: calc(4 * var(--default-grid-baseline));
-	align-items: start;
-}
-
-@media (min-width: 768px) {
-	.duplicates__body--open {
-		grid-template-columns: minmax(240px, 1fr) minmax(0, 2fr);
-	}
-}
-
-@media (max-width: 767px) {
-	.duplicates__body--open .duplicates__list {
-		display: none;
-	}
-}
-
-.duplicates__groups {
-	display: flex;
-	flex-direction: column;
-	gap: var(--default-grid-baseline);
-	margin: 0;
-	padding: 0;
-}
-</style>
+<style scoped src="./duplicates-view.css" />

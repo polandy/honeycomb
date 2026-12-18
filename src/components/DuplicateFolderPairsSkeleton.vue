@@ -13,7 +13,11 @@ const ROWS = 4
 		<p class="hidden-visually" role="status">
 			{{ t('honeycomb', 'Loading folder pairs…') }}
 		</p>
-		<div v-for="row in ROWS" :key="row" class="pairs-skeleton__row skeleton-tile" aria-hidden="true" />
+		<div
+			v-for="row in ROWS"
+			:key="row"
+			class="pairs-skeleton__row skeleton-tile"
+			aria-hidden="true" />
 	</div>
 </template>
 

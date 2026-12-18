@@ -7,11 +7,25 @@ import { normalizeRoot } from './library-roots.ts'
 /** What a folder is for; it ranks which copy a pair keeps (DUPLICATES-008). */
 export type FolderKind = 'trip' | 'other' | 'import' | 'export' | 'backup' | 'selection' | 'slideshow'
 
+/** The kind names in the order of the kind filter, space separated. */
+const KIND_NAMES = 'trip other import export backup selection slideshow'
+
+/** Whether a name is a folder kind. */
+function isFolderKind(name: unknown): name is FolderKind {
+	return typeof name === 'string' && KIND_NAMES.split(' ').includes(name)
+}
+
 /** The kinds in the order of the kind filter. */
-export const FOLDER_KINDS: readonly FolderKind[] = ['trip', 'other', 'import', 'export', 'backup', 'selection', 'slideshow']
+export const FOLDER_KINDS: readonly FolderKind[] = KIND_NAMES.split(' ').filter(isFolderKind)
 
 /** Where a pair stands: nothing decided yet, or handled by *Selection folders*. */
 export type FolderPairState = 'no-rule' | 'selection'
+
+/** The states by name. */
+export const PAIR_STATE = { NO_RULE: 'no-rule', SELECTION: 'selection' } as const satisfies Record<string, FolderPairState>
+
+/** The kind filter that passes every kind. */
+export const ALL_KINDS = 'all'
 
 /** One folder of a pair with its counts (DUPLICATES-008). */
 export interface FolderPairSide {
@@ -50,7 +64,7 @@ export interface FolderPairPage {
 /** The filters of the pair list; an empty root and `all` filter nothing. */
 export interface FolderPairFilter {
 	readonly root: string
-	readonly kind: FolderKind | 'all'
+	readonly kind: FolderKind | typeof ALL_KINDS
 	readonly search: string
 	readonly needsDecision: boolean
 }
@@ -62,6 +76,7 @@ export type PathBreakpoint = 'desktop' | 'tablet' | 'phone'
 export const PATH_BUDGET: Readonly<Record<PathBreakpoint, number>> = { desktop: 44, tablet: 34, phone: 26 }
 
 const MIDDLE = '…'
+const HOME = '/'
 const MIN_SEGMENTS_TO_CUT = 3
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null
@@ -78,7 +93,7 @@ export function shortenPath(path: string, budget: number): string {
 
 /** Whether a value is one side of a pair. */
 function isSide(value: unknown): value is FolderPairSide {
-	return isRecord(value) && isCount(value.folderId) && typeof value.path === 'string' && typeof value.kind === 'string' && FOLDER_KINDS.includes(value.kind as FolderKind)
+	return isRecord(value) && isCount(value.folderId) && typeof value.path === 'string' && isFolderKind(value.kind)
 		&& typeof value.overridden === 'boolean' && isCount(value.pictures) && isCount(value.copies) && isCount(value.bytes) && isCount(value.coverage)
 }
 
@@ -87,7 +102,7 @@ export function isFolderPair(value: unknown): value is FolderPair {
 	return isRecord(value) && typeof value.id === 'string' && isCount(value.groups) && isCount(value.copies) && isCount(value.bytes) && isCount(value.savedBytes)
 		&& isRecord(value.tiers) && isCount(value.tiers.exact) && isCount(value.tiers.same)
 		&& isCount(value.decide) && isCount(value.check) && isCount(value.moreFolders)
-		&& (value.state === 'no-rule' || value.state === 'selection') && isSide(value.a) && isSide(value.b)
+		&& (value.state === PAIR_STATE.NO_RULE || value.state === PAIR_STATE.SELECTION) && isSide(value.a) && isSide(value.b)
 }
 
 /** Whether a value is a page of pairs with its total. */
@@ -99,7 +114,7 @@ export function isFolderPairPage(value: unknown): value is FolderPairPage {
 function inRoot(path: string, root: string): boolean {
 	const own = normalizeRoot(path)
 	const top = normalizeRoot(root)
-	return top === '/' || own === top || own.startsWith(`${top}/`)
+	return top === HOME || own === top || own.startsWith(`${top}/`)
 }
 
 /** The pairs that pass the filters, the largest saving first; pairs of one saving keep their order. */
@@ -107,7 +122,7 @@ export function visiblePairs(pairs: readonly FolderPair[], filter: FolderPairFil
 	const search = filter.search.trim().toLowerCase()
 	return pairs
 		.filter((pair) => (filter.root === '' || inRoot(pair.a.path, filter.root) || inRoot(pair.b.path, filter.root))
-			&& (filter.kind === 'all' || pair.a.kind === filter.kind || pair.b.kind === filter.kind)
+			&& (filter.kind === ALL_KINDS || pair.a.kind === filter.kind || pair.b.kind === filter.kind)
 			&& (search === '' || `${pair.a.path}\n${pair.b.path}`.toLowerCase().includes(search))
 			&& (!filter.needsDecision || pair.decide > 0))
 		.toSorted((first, second) => second.savedBytes - first.savedBytes)

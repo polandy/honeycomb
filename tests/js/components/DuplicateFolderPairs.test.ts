@@ -56,8 +56,8 @@ describe('DuplicateFolderPairs', () => {
 
 		expect(list.map((row) => row.attributes('data-folder-pair'))).toEqual(['2', '3', '1'])
 		const first = list[2]!
-		expect(first.findAllComponents(PathText).map((each) => each.props('path'))).toEqual(['Photos/2020/2020-08 Gardasee', 'Photos/Handy-Backup 2020/DCIM/Camera'])
-		expect(first.findAllComponents(FolderKindBadge).map((each) => each.text())).toEqual(['Trip', 'Backup'])
+		expect(first.findAll('[data-path-full]').map((each) => each.text())).toEqual(['Photos/2020/2020-08 Gardasee', 'Photos/Handy-Backup 2020/DCIM/Camera'])
+		expect(first.findAll('.folder-kind').map((each) => each.text())).toEqual(['Trip', 'Backup'])
 		expect(first.text()).toContain('824 copies')
 		expect(first.text()).toContain('100 % of this folder are copies')
 		expect(first.text()).toContain('No rule yet')

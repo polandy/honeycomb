@@ -30,16 +30,18 @@ export function useAppDuplicates(api: DuplicatesApi, schedule: Schedule, jobs: J
 	const run = useDuplicatesRun(api, schedule)
 	jobs.register(run.job)
 	const folderPairs = api.folderPairs === undefined ? null : useFolderPairs(api.folderPairs)
-	const cleanup = api.cleanup === undefined ? null : useDuplicatesCleanup(api.cleanup, () => page.settings().writeFlagsToXmp, () => {
-		fireAndLog(run.reload(), 'Listing the duplicate groups after a cleanup failed')
-		fireAndLog(folderPairs?.reload() ?? Promise.resolve(), 'Listing the folder pairs after a cleanup failed')
-	})
+	const cleanup = api.cleanup === undefined
+		? null
+		: useDuplicatesCleanup(api.cleanup, () => page.settings().writeFlagsToXmp, () => {
+				fireAndLog(run.reload(), 'Listing the duplicate groups after a cleanup failed')
+				fireAndLog(folderPairs?.reload() ?? Promise.resolve(), 'Listing the folder pairs after a cleanup failed')
+			})
 	if (cleanup !== null) {
 		jobs.register(cleanup.job)
 	}
 	const shown = ref(false)
-	// A finished scan changes which folders share copies.
-	watch(run.ended, (ended) => ended !== null && fireAndLog(folderPairs?.reload() ?? Promise.resolve(), 'Listing the folder pairs after a scan failed'))
+	// A scan that starts or ends changes which folders share copies.
+	watch(() => run.run.value?.state, (state, before) => before !== undefined && state !== before && fireAndLog(folderPairs?.reload() ?? Promise.resolve(), 'Listing the folder pairs after a scan failed'))
 
 	/** The thumbnail URL of a file, new with its etag. */
 	const thumbnail = (file: DuplicateFile) => imageUrl(file.fileId, THUMB_SIZE, etagVersion(file.etag))
@@ -68,7 +70,7 @@ export function useAppDuplicates(api: DuplicatesApi, schedule: Schedule, jobs: J
 		open: () => {
 			shown.value = true
 			run.open()
-			fireAndLog(folderPairs?.open() ?? Promise.resolve(), 'Listing the folder pairs failed')
+			fireAndLog(folderPairs?.open() ?? Promise.resolve(), 'Opening the folder pairs failed')
 		},
 		/** Closes the view; a running run goes on. */
 		close: () => (shown.value = false),

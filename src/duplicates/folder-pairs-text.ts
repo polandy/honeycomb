@@ -2,32 +2,32 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { FolderKind, FolderPair } from '../logic/folder-pairs.ts'
 
-import { copiesText } from './duplicates-text.ts'
+import { PAIR_STATE } from '../logic/folder-pairs.ts'
 import { formatFileSize, n, t } from '../shared/l10n.ts'
+import { copiesText } from './duplicates-text.ts'
 
-/** The word of a folder kind; a kind is never told by colour alone. */
+/** The arrow between the two folders of a pair; a screen reader gets the names, not the arrow. */
+export const PAIR_ARROW = '⇄'
+
+/** The word of each folder kind; a kind is never told by colour alone. */
+const KIND_WORDS: Readonly<Record<FolderKind, () => string>> = {
+	trip: () => t('honeycomb', 'Trip'),
+	other: () => t('honeycomb', 'Other'),
+	import: () => t('honeycomb', 'Import'),
+	export: () => t('honeycomb', 'Export'),
+	backup: () => t('honeycomb', 'Backup'),
+	selection: () => t('honeycomb', 'Selection folder'),
+	slideshow: () => t('honeycomb', 'Slideshow folder'),
+}
+
+/** The word of a folder kind. */
 export function kindText(kind: FolderKind): string {
-	switch (kind) {
-		case 'trip':
-			return t('honeycomb', 'Trip')
-		case 'other':
-			return t('honeycomb', 'Other')
-		case 'import':
-			return t('honeycomb', 'Import')
-		case 'export':
-			return t('honeycomb', 'Export')
-		case 'backup':
-			return t('honeycomb', 'Backup')
-		case 'selection':
-			return t('honeycomb', 'Selection folder')
-		case 'slideshow':
-			return t('honeycomb', 'Slideshow folder')
-	}
+	return KIND_WORDS[kind]()
 }
 
 /** The state of a pair, as the chip reads it. */
 export function pairStateText(pair: FolderPair): string {
-	return pair.state === 'selection' ? t('honeycomb', 'Handled in Selection folders') : t('honeycomb', 'No rule yet')
+	return pair.state === PAIR_STATE.SELECTION ? t('honeycomb', 'Handled in Selection folders') : t('honeycomb', 'No rule yet')
 }
 
 /** "Needs a decision (3)", empty when no group of the pair needs one. */

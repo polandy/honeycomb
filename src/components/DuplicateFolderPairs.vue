@@ -12,8 +12,8 @@ import FolderKindBadge from './FolderKindBadge.vue'
 import ListFailedState from './ListFailedState.vue'
 import PathText from './PathText.vue'
 import { copiesText } from '../duplicates/duplicates-text.ts'
-import { coverageText, kindText, moreFoldersText, pairDecideText, pairName, pairStateText } from '../duplicates/folder-pairs-text.ts'
-import { FOLDER_KINDS, visiblePairs } from '../logic/folder-pairs.ts'
+import { coverageText, kindText, moreFoldersText, PAIR_ARROW, pairDecideText, pairName, pairStateText } from '../duplicates/folder-pairs-text.ts'
+import { ALL_KINDS, FOLDER_KINDS, visiblePairs } from '../logic/folder-pairs.ts'
 import { formatFileSize, t } from '../shared/l10n.ts'
 
 const props = defineProps<{
@@ -25,7 +25,7 @@ const props = defineProps<{
 	/** The library roots; the root filter is offered for more than one. */
 	roots: readonly string[]
 	/** Forces the width class of the paths; the window sets it otherwise. */
-	breakpoint?: PathBreakpoint
+	breakpoint?: PathBreakpoint | undefined
 }>()
 
 const emit = defineEmits<{
@@ -34,7 +34,7 @@ const emit = defineEmits<{
 }>()
 
 const root = ref('')
-const kind = ref<FolderKind | 'all'>('all')
+const kind = ref<FolderKind | typeof ALL_KINDS>(ALL_KINDS)
 const search = ref('')
 const needsDecision = ref(false)
 
@@ -67,7 +67,7 @@ const shown = computed(() => visiblePairs(props.pairs, { root: root.value, kind:
 				<label class="folder-pairs__control">
 					{{ t('honeycomb', 'Kind') }}
 					<select v-model="kind" data-folder-kind>
-						<option value="all">{{ t('honeycomb', 'All kinds') }}</option>
+						<option :value="ALL_KINDS">{{ t('honeycomb', 'All kinds') }}</option>
 						<option v-for="each in FOLDER_KINDS" :key="each" :value="each">{{ kindText(each) }}</option>
 					</select>
 				</label>
@@ -86,7 +86,11 @@ const shown = computed(() => visiblePairs(props.pairs, { root: root.value, kind:
 			<p class="folder-pairs__order">
 				{{ t('honeycomb', 'Sorted by space to free') }}
 			</p>
-			<ul v-if="shown.length > 0" class="folder-pairs__list" data-folder-list :aria-label="t('honeycomb', 'Folder pairs')">
+			<ul
+				v-if="shown.length > 0"
+				class="folder-pairs__list"
+				data-folder-list
+				:aria-label="t('honeycomb', 'Folder pairs')">
 				<li v-for="pair in shown" :key="pair.id">
 					<button
 						type="button"
@@ -100,7 +104,7 @@ const shown = computed(() => visiblePairs(props.pairs, { root: root.value, kind:
 								<FolderKindBadge :kind="pair.a.kind" />
 							</span>
 							<span class="folder-pair__side">
-								<span aria-hidden="true">⇄</span>
+								<span aria-hidden="true">{{ PAIR_ARROW }}</span>
 								<PathText :path="pair.b.path" :breakpoint="props.breakpoint" />
 								<FolderKindBadge :kind="pair.b.kind" />
 							</span>
