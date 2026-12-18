@@ -1930,11 +1930,6 @@
       "count": 27
     }
   },
-  "src/selection-folders/selection-folders-api.ts": {
-    "literals/no-magic-string": {
-      "count": 2
-    }
-  },
   "src/selection-folders/selection-folders-move-text.ts": {
     "literals/no-magic-string": {
       "count": 4
