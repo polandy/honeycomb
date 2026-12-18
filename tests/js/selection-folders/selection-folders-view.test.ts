@@ -64,17 +64,17 @@ const button = (wrapper: Awaited<ReturnType<typeof mountView>>['wrapper'], label
 describe('the scope screen', () => {
 	// spec: SELFOLDERS-001.2, SELFOLDERS-001.4, SELFOLDERS-001.11
 	it('lists the candidates by path, all unticked, and disables Scan with the reason until one is ticked', async () => {
-		const { api, calls } = fakeApi()
+		const { api, calls } = fakeApi({ candidates: async () => [...CANDIDATES, candidate(600, 'Diashow Rom 2015', 4, 'slideshow')] })
 		const { wrapper } = await mountView(api)
 
-		expect(wrapper.text()).toContain('Found by name in your library · 3 folders')
-		expect(rowsOf(wrapper)).toEqual([['/Photos/Auswahl 2011', false, '3 photos'], ['/Photos/best-of-2014', false, '7 photos · not a selection?'], ['/Photos/selektion-trip-a-2010', false, '12 photos']])
+		expect(wrapper.text()).toContain('Found by name in your library · 4 folders')
+		expect(rowsOf(wrapper)).toEqual([['/Photos/Auswahl 2011', false, '3 photos'], ['/Photos/best-of-2014', false, '7 photos · not a selection?'], ['/Photos/Diashow Rom 2015', false, '4 photos · Slideshow'], ['/Photos/selektion-trip-a-2010', false, '12 photos']])
 		expect(button(wrapper, 'Scan 0 folders').attributes('disabled')).toBeDefined()
 		expect(wrapper.text()).toContain('Tick at least one folder')
 
 		wrapper.findAllComponents(NcCheckboxRadioSwitch)[1]!.vm.$emit('update:modelValue', true)
 		await flushPromises()
-		expect(rowsOf(wrapper).map((row) => row[1])).toEqual([false, true, false])
+		expect(rowsOf(wrapper).map((row) => row[1])).toEqual([false, true, false, false])
 		await button(wrapper, 'Scan 1 folder').trigger('click')
 		await flushPromises()
 		expect(calls).toEqual(['start 300'])
@@ -314,6 +314,19 @@ describe('the preview', () => {
 
 		expect(calls).toEqual(['pair 1 {"excluded":true}', 'folder 100 {"trip":"Asia 2009"}'])
 		expect(wrapper.find('[data-tag]').text()).toBe('Tag: Selektion/Asia 2009')
+	})
+
+	// spec: SELFOLDERS-003.13
+	it('switches a folder\'s kind on the server and its tag prefix at once', async () => {
+		const { api, calls } = fakeApi({ latest: async () => latest() })
+		const { wrapper } = await mountView(api)
+		await wrapper.find('.folder-list__open').trigger('click')
+
+		wrapper.findComponent(FolderDetail).vm.$emit('kind', 'slideshow')
+		await flushPromises()
+
+		expect(calls).toEqual(['folder 100 {"kind":"slideshow"}'])
+		expect(wrapper.find('[data-tag]').text()).toBe('Tag: Diashow/trip-a-2010')
 	})
 
 	// spec: SELFOLDERS-002.15

@@ -62,6 +62,9 @@ done before; nothing else changes and no data moves.
 It also adds the table `honeycomb_save_order`, which keeps for an hour the page and number of the
 last flag save of each photo, so a slow save that reaches the server late never overwrites a newer
 decision of the same page. It starts empty; nothing else changes and no data moves.
+It also adds the column `kind` to `honeycomb_selfolders_folders`, which keeps whether the user
+switched a scanned selection folder to a slideshow folder or back. It is empty for every folder
+scanned before; nothing else changes and no data moves.
 
 ## Installed before 0.2.0: install again
 

@@ -113,17 +113,18 @@ final readonly class ScanService {
 	}
 
 	/**
-	 * Sets a folder's tick or its trip (SELFOLDERS-003.3, 003.10).
+	 * Sets a folder's tick, its trip or its kind (SELFOLDERS-003.3, 003.10, 003.13).
 	 * @param array<array-key, mixed> $changes
-	 * @throws InvalidRequestException for no change, an invalid trip or a folder the user has not scanned
+	 * @throws InvalidRequestException for no change, an invalid trip or kind, or a folder the user has not scanned
 	 */
 	public function setFolder(IUser $user, int $folderId, array $changes): void {
-		if ($changes === [] || array_diff(array_keys($changes), ['included', 'trip']) !== []) {
-			throw InvalidRequestException::because(Reason::UnknownName, 'the changes are included and trip');
+		if ($changes === [] || array_diff(array_keys($changes), ['included', 'trip', 'kind']) !== []) {
+			throw InvalidRequestException::because(Reason::UnknownName, 'the changes are included, trip and kind');
 		}
 		$included = self::flag($changes, 'included');
 		$trip = array_key_exists('trip', $changes) ? self::trip($changes['trip']) : null;
-		if (!$this->store->updateFolder($user->getUID(), $folderId, $included, $trip)) {
+		$kind = array_key_exists('kind', $changes) ? self::kind($changes['kind']) : null;
+		if (!$this->store->updateFolder($user->getUID(), $folderId, $included, $trip, $kind)) {
 			throw InvalidRequestException::because(Reason::BadFileId, "no folder $folderId");
 		}
 	}
@@ -202,5 +203,13 @@ final readonly class ScanService {
 			throw InvalidRequestException::because(Reason::BadValue, 'the trip is a single tag name');
 		}
 		return $trip;
+	}
+
+	/** One of the folder kinds (SELFOLDERS-003.13). @throws InvalidRequestException */
+	private static function kind(mixed $kind): string {
+		if (!is_string($kind) || !in_array($kind, CandidateName::FOLDER_KINDS, true)) {
+			throw InvalidRequestException::because(Reason::BadValue, 'the kind is selection or slideshow');
+		}
+		return $kind;
 	}
 }

@@ -2,10 +2,24 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, expect, it } from 'vitest'
 import { classify } from '../../../src/selection-folders/copy-class.ts'
+import { kindText, tagIntoText } from '../../../src/selection-folders/selection-folders-kind-text.ts'
 import { chipText, foundText, interruptedText, keptReasonText, legendText, noClassText, pairNamesText, pairNote, progressText, ruleCountsText, scanButtonText, totalsText, trashConfirmTitle, trashEndText, trashLineTexts, tripProblemText } from '../../../src/selection-folders/selection-folders-text.ts'
 import { copyFacts, member } from './selection-folders-fixtures.ts'
 
 describe('the selection-folder texts', () => {
+	// spec: SELFOLDERS-004.12
+	it('names the tag prefixes of the kinds the confirm tags', () => {
+		expect(tagIntoText(['selection'])).toBe('Adds Selektion/<trip> to the XMP of')
+		expect(tagIntoText(['slideshow'])).toBe('Adds Diashow/<trip> to the XMP of')
+		expect(tagIntoText(['selection', 'slideshow'])).toBe('Adds Selektion/<trip> and Diashow/<trip> to the XMP of')
+		expect(tagIntoText([])).toBe('Adds Selektion/<trip> to the XMP of')
+	})
+
+	// spec: SELFOLDERS-001.2, SELFOLDERS-003.13
+	it('names the two kinds', () => {
+		expect([kindText('selection'), kindText('slideshow')]).toEqual(['Selection', 'Slideshow'])
+	})
+
 	// spec: SELFOLDERS-001.2, SELFOLDERS-001.4
 	it('names the found folders and the scan button in plural forms', () => {
 		expect(foundText(24)).toBe('Found by name in your library · 24 folders')

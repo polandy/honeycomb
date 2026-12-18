@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, expect, it } from 'vitest'
-import { tripFolderText, tripName, tripNameProblem, tripTag } from '../../../src/selection-folders/trip-tag.ts'
+import { FOLDER_KIND, tripFolderText, tripName, tripNameProblem, tripTag } from '../../../src/selection-folders/trip-tag.ts'
 
 describe('tripName', () => {
 	// spec: SELFOLDERS-003.9
@@ -21,8 +21,21 @@ describe('tripName', () => {
 	})
 
 	// spec: SELFOLDERS-003.9
-	it('builds the tag under Selektion', () => {
-		expect(tripTag('trip-a-2010')).toBe('Selektion/trip-a-2010')
+	it('takes the trip of a slideshow folder without its slideshow word, with or without a separator inside it', () => {
+		expect(tripName('Diashow Rom 2015')).toBe('Rom 2015')
+		expect(tripName('diashow-trip-a')).toBe('trip-a')
+		expect(tripName('Slide_Show 02 Kreta')).toBe('Kreta')
+		expect(tripName('DIA-SHOW_Sizilien')).toBe('Sizilien')
+		expect(tripName('slide show')).toBe('slide show')
+		expect(tripName('Slideshow')).toBe('Slideshow')
+		expect(tripName('Rom diashow')).toBe('Rom diashow')
+		expect(tripName('dia--show x')).toBe('dia--show x')
+	})
+
+	// spec: SELFOLDERS-003.9, SELFOLDERS-003.13
+	it('builds the tag under Selektion for a selection folder and under Diashow for a slideshow folder', () => {
+		expect(tripTag('trip-a-2010', FOLDER_KIND.SELECTION)).toBe('Selektion/trip-a-2010')
+		expect(tripTag(' Rom 2015 ', FOLDER_KIND.SLIDESHOW)).toBe('Diashow/Rom 2015')
 	})
 })
 

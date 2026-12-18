@@ -23,7 +23,9 @@ offers that log's way back.
   | *DNG only* | The original picture (its RAW's sidecar) | `Selektion/<trip>` |
   | *No original* (and *Not a copy*) | The copy itself | `Selektion/<trip>` |
 
-  An original that several copies share is tagged once per trip.
+  An original that several copies share is tagged once per trip. In a slideshow folder
+  (SELFOLDERS-003 *The folder's kind*) `Diashow/<trip>` takes the place of `Selektion/<trip>`
+  in every row; the rest is the same.
 - **How.** Through the existing tag writer of the client (`writeTags` with a change `{added}`,
   XMP-004): the same tag goes into `digiKam:TagsList`, `lr:hierarchicalSubject` and `dc:subject` of
   the picture's sidecars, a missing sidecar is created beside the member (`IMG_1.jpg.xmp` for a JPEG,
@@ -34,7 +36,9 @@ offers that log's way back.
   "Step 2 unlocks when the tags are written." while step 2 is locked (SELFOLDERS-005). The counts are
   the distinct photos step 1 tags and the copies step 2 would trash, over the ticked folders.
 - **Confirm.** *1 · Tag 2,010 photos* opens a bottom sheet on a phone, a `ConfirmDialog` elsewhere:
-  title "Tag 2,010 photos?", "Adds Selektion/<trip> to the XMP of", the four lines of the table with
+  title "Tag 2,010 photos?", "Adds Selektion/<trip> to the XMP of" ("Adds Diashow/<trip> to the
+  XMP of" when every ticked folder is a slideshow folder, "Adds Selektion/<trip> and Diashow/<trip>
+  to the XMP of" when both kinds are ticked), the four lines of the table with
   their counts, "No file moves in this step. *Remove these tags* on the result takes them off again.",
   *Cancel* and the primary *Tag 2,010 photos* (not red: no file leaves).
 - **The run.** The client job *Tagging photos* (`useJobs()`, F2 with *Stop*, shown in the job strip):
@@ -117,8 +121,9 @@ offers that log's way back.
 
 - **Given** a finished step 1 and an original that held the tag `Italy` before
 - **When** the user presses *Remove these tags*
-- **Then** every logged `Selektion/<trip>` and `Derivative` is removed from the logged files, `Italy`
-  stays, files not in the log are untouched, and step 2 is locked again for those copies
+- **Then** every logged `Selektion/<trip>`, `Diashow/<trip>` and `Derivative` is removed from the
+  logged files, `Italy` stays, files not in the log are untouched, and step 2 is locked again for
+  those copies
 
 ### SELFOLDERS-004.8 – The tag is fixed once written
 
@@ -143,6 +148,15 @@ offers that log's way back.
   photo of the user, or an empty tag list
 - **Then** the answer is `404` or `400` and nothing is recorded
 
+### SELFOLDERS-004.12 – A slideshow folder is tagged `Diashow/<trip>`
+
+- **Given** the ticked slideshow folder `Diashow Rom 2015` and the ticked selection folder
+  `Auswahl 2011`
+- **When** the user opens the confirm of step 1 and runs it
+- **Then** the confirm says "Adds Selektion/<trip> and Diashow/<trip> to the XMP of", the slideshow
+  folder's files get `Diashow/Rom 2015` (an edited copy also `Derivative`) and the other folder's
+  `Selektion/2011`; *Remove these tags* takes both off again
+
 ## Out of scope
 
 - Writing the tag into the JPEG's embedded XMP: honeycomb writes sidecars only (ADR 0032).
@@ -154,3 +168,4 @@ offers that log's way back.
 |---|---|
 | 2026-12-14 | Written from the approved mockup and the owner decisions of 2026-12-14 |
 | 2026-12-14 | Built in phase P2: the latest-run endpoint, the run header as a log row, the retry and unknown-file rules |
+| 2026-12-18 | Slideshow folders (owner decision 2026-12-18): their files take `Diashow/<trip>`, the confirm names the prefixes ticked, *Remove these tags* covers them (SELFOLDERS-004.12) |

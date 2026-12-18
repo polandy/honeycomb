@@ -165,6 +165,17 @@ final class SelectionFoldersDbTest extends DbTestCase {
 		$this->assertEquals([new FolderRow(100, '/a', false, 'Asia 2009', 'scan2', 'copies', 70, null, false)], $mapper->folders('anna'));
 	}
 
+	// spec: SELFOLDERS-003.13
+	public function testAFolderKeepsTheKindTheUserSwitchedItToAcrossAScanAgain(): void {
+		$mapper = $this->mapper();
+		$mapper->startScan('anna', 'scan1', [100 => '/a', 200 => '/b'], 50);
+		$this->assertTrue($mapper->updateFolder('anna', 100, null, null, 'slideshow'));
+
+		$mapper->startScan('anna', 'scan2', [100 => '/a', 200 => '/b'], 70);
+
+		$this->assertEquals([new FolderRow(100, '/a', true, null, 'scan2', 'copies', 70, null, false, 'slideshow'), new FolderRow(200, '/b', true, null, 'scan2', 'copies', 70, null, false)], $mapper->folders('anna'));
+	}
+
 	// spec: SELFOLDERS-001.11
 	public function testTheFoldersComeInTheOrderOfTheirFullPath(): void {
 		$mapper = $this->mapper();

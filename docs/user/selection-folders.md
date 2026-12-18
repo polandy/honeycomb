@@ -1,7 +1,8 @@
 # Selection folders
 
 Many photo libraries hold old *selection folders*: folders such as `selektion-trip-asia-2009` or
-`Auswahl 2011` into which the best photos of a trip were once copied. The **Selection folders** page
+`Auswahl 2011` into which the best photos of a trip were once copied, and *slideshow folders* such
+as `Diashow Rom 2015` into which photos were copied for a slideshow. The **Selection folders** page
 finds those copies, names the original each one came from, and shows how sure that is. It writes
 nothing while it scans. **1 · Tag photos** then writes the trip tag into the originals' sidecars, and
 **2 · Trash copies** moves only the copies verified unedited to the Nextcloud trash bin, each step
@@ -10,16 +11,18 @@ only after your confirmation. honeycomb never deletes a photo for good.
 ## Choose the folders
 
 Open **Selection folders** in the navigation. The page lists the folders below your library roots
-whose name contains `selekt`, `auswahl`, `selection` or `best of`, with their photo counts, all
+whose name contains `selekt`, `auswahl`, `selection`, `best of`, `diashow` or `slideshow` (also
+`dia-show` or `Slide Show`), with their photo counts, all
 unticked so you go through the folders one at a time. **Select all** and **Select none** above the
 list tick or untick every row.
 Each folder shows where it lies: "2019/2019-07 Sardinien / Selektion", so several folders named
 *Selektion* are told apart. A long path is shortened in the middle; hover over it, or press and hold,
 for the whole path. The list is in the order of the paths, and **Filter by path** keeps the folders
 whose path holds the words you type; ticked folders the filter hides are still scanned.
-A folder whose name says only *best of* reads "not a selection?". **Add a
-folder…** opens the folder tree and adds any other folder, ticked. **Scan 3 folders** starts the
-scan; with nothing ticked it is off and says "Tick at least one folder".
+A folder whose name says only *best of* reads "not a selection?", a slideshow folder reads
+"Slideshow". **Add a folder…** opens the folder tree and adds any other folder, ticked; it counts as
+a slideshow folder when its name says so, otherwise as a selection folder. **Scan 3 folders**
+starts the scan; with nothing ticked it is off and says "Tick at least one folder".
 
 You can also start from *Folders*: a folder's ⋯ menu has **Check as selection folder…** (with
 "Looks like one" when its name looks like a selection folder), which opens this page with only that
@@ -56,11 +59,16 @@ The top shows the ticked folders and their photos, one bar and its legend:
 - **No original**: nothing matched, more than one original matched, or the file could not be read.
 
 Each folder row has its own bar; unticking a folder leaves it out. Press a row to open its detail:
-the trip, the tag the originals will get (`Selektion/<trip>`, with **Edit tag**), the folders that
+the trip, its kind, the tag the originals will get (`Selektion/<trip>`, or `Diashow/<trip>` for a
+slideshow folder, with **Edit tag**), the folders that
 hold the originals, and the pairs, which the class chips filter. Each pair shows the copy, the
 original, the class and why; a thumbnail opens the file in Files. Under **More**, **Exclude** leaves
 a pair out of every later step and **Not a copy** treats it as having no original; both can be taken
 back and are kept with the scan.
+
+**Kind** switches a folder between **Selection** and **Slideshow**, for a folder whose name does not
+say what it is: the tag changes between `Selektion/<trip>` and `Diashow/<trip>` at once, and the
+trip stays. Once the folder's tags are written the switch is off, like **Edit tag**.
 
 On a phone the detail opens as its own view with **Back to Selection folders**; on a tablet in
 landscape and on a desktop it stands beside the list.
@@ -73,7 +81,8 @@ back to the list of folders.
 Under the list a footer shows the steps, *1 Scan · 2 Tag originals · 3 Trash copies*, and the button
 **1 · Tag 2,010 photos**. Step 2 stays locked until step 1 ran over every ticked folder ("Step 2
 unlocks when the tags are written.").
-The button opens a confirm that counts what gets the tag `Selektion/<trip>`:
+The button opens a confirm that counts what gets the folder's tag, `Selektion/<trip>` or
+`Diashow/<trip>`:
 
 - the originals of identical and re-encoded copies;
 - the originals of edited copies, and those copies too, which also get `Derivative`;

@@ -33,6 +33,9 @@ describe('the candidates', () => {
 	it('lists the candidates and refuses a list of another shape', async () => {
 		const sent = answer({ folders: [CANDIDATE] }, { folders: [{ ...CANDIDATE, kind: 'other' }] })
 		await expect(listCandidates()).resolves.toEqual([CANDIDATE])
+		answer({ folders: [{ ...CANDIDATE, kind: 'slideshow' }] })
+		await expect(listCandidates()).resolves.toEqual([{ ...CANDIDATE, kind: 'slideshow' }])
+		answer({ folders: [{ ...CANDIDATE, kind: 'other' }] })
 		expect(sent[0]).toMatchObject({ method: 'get', url: `${BASE}/candidates` })
 
 		await expect(listCandidates()).rejects.toThrow(ApiResponseError)
@@ -71,12 +74,13 @@ describe('the scan', () => {
 
 	// spec: SELFOLDERS-001.6
 	it('reads the last scan with its folders and copies', async () => {
-		const folder = { folderId: 100, path: '/s', name: 's', included: true, trip: null, scanned: true }
-		const sent = answer({ scan: scanStatus(), folders: [folder], copies: [copyFacts()] }, { scan: null, folders: [], copies: [] }, { scan: null, folders: [], copies: [{ ...copyFacts(), rule: 'name' }] })
+		const folder = { folderId: 100, path: '/s', name: 's', included: true, trip: null, kind: 'slideshow', scanned: true }
+		const sent = answer({ scan: scanStatus(), folders: [folder], copies: [copyFacts()] }, { scan: null, folders: [], copies: [] }, { scan: null, folders: [], copies: [{ ...copyFacts(), rule: 'name' }] }, { scan: null, folders: [{ ...folder, kind: 'doubtful' }], copies: [] })
 		await expect(latestScan()).resolves.toEqual({ scan: scanStatus(), folders: [folder], copies: [copyFacts()] })
 		expect(sent[0]).toMatchObject({ method: 'get', url: `${BASE}/scans/latest` })
 
 		await expect(latestScan()).resolves.toEqual({ scan: null, folders: [], copies: [] })
+		await expect(latestScan()).rejects.toThrow(ApiResponseError)
 		await expect(latestScan()).rejects.toThrow(ApiResponseError)
 	})
 })
@@ -88,8 +92,9 @@ describe('the choices', () => {
 
 		await savePairFlags(7, { excluded: true })
 		await saveFolder(100, { trip: 'Asia 2009' })
+		await saveFolder(100, { kind: 'slideshow' })
 
-		expect(sent.map(({ method, url, body }) => [method, url, body])).toEqual([['put', `${BASE}/pairs/7`, { excluded: true }], ['put', `${BASE}/folders/100`, { trip: 'Asia 2009' }]])
+		expect(sent.map(({ method, url, body }) => [method, url, body])).toEqual([['put', `${BASE}/pairs/7`, { excluded: true }], ['put', `${BASE}/folders/100`, { trip: 'Asia 2009' }], ['put', `${BASE}/folders/100`, { kind: 'slideshow' }]])
 	})
 })
 
@@ -165,7 +170,7 @@ describe('the folder states', () => {
 
 	// spec: SELFOLDERS-006.3
 	it('reads the paths of the originals a folder was tagged with and the path of each sidecar', async () => {
-		const folder = { folderId: 100, path: '/Photos/a', name: 'a', included: true, trip: null, scanned: true, originals: ['/Trips/x/IMG_1.jpg'] }
+		const folder = { folderId: 100, path: '/Photos/a', name: 'a', included: true, trip: null, kind: 'selection', scanned: true, originals: ['/Trips/x/IMG_1.jpg'] }
 		answer({ scan: null, folders: [folder], copies: [{ ...copyFacts(), sidecars: [{ fileId: 9, etag: 'e9', path: '/Photos/a/x.jpg.xmp' }] }] })
 
 		const read = await latestScan()
@@ -176,7 +181,7 @@ describe('the folder states', () => {
 
 	// spec: SELFOLDERS-006.3
 	it('refuses originals that are no list of text', async () => {
-		answer({ scan: null, folders: [{ folderId: 100, path: '/a', name: 'a', included: true, trip: null, scanned: true, originals: [4] }], copies: [] })
+		answer({ scan: null, folders: [{ folderId: 100, path: '/a', name: 'a', included: true, trip: null, kind: 'selection', scanned: true, originals: [4] }], copies: [] })
 
 		await expect(latestScan()).rejects.toBeInstanceOf(ApiResponseError)
 	})

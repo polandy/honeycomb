@@ -104,6 +104,7 @@ describe('the step footer and the tag confirm', () => {
 
 		const dialog = document.body
 		expect(dialog.textContent).toContain('Tag 6 photos?')
+		expect(dialog.textContent).toContain('Adds Selektion/<trip> to the XMP of')
 		expect([...dialog.querySelectorAll('[data-tag-lines] li')].map((line) => line.textContent.trim())).toEqual([
 			'2 originals of identical and re-encoded copies',
 			'2 originals and edited copies (the copies also get Derivative)',

@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { ClassCounts, CopyClass, CopyVerdict } from './copy-class.ts'
-import type { LatestScan, ScannedFolder } from './selection-folders-api.ts'
+import type { FolderChanges, LatestScan, ScannedFolder } from './selection-folders-api.ts'
 
 import { classTotals, folderVerdicts, stepCounts } from './copy-class.ts'
 import { tripFolderText, tripName, tripTag } from './trip-tag.ts'
@@ -35,7 +35,7 @@ export function previewOf(latest: LatestScan): Preview {
 		const verdicts = folderVerdicts(latest.copies.filter((copy) => copy.folderId === folder.folderId))
 		const trip = folder.trip ?? tripName(folder.name)
 		const originals = verdicts.flatMap((verdict) => (verdict.original === null ? [] : [verdict.original.path]))
-		return { folder, verdicts, counts: classTotals(verdicts), trip, tag: tripTag(trip), tripFolder: tripFolderText(originals) }
+		return { folder, verdicts, counts: classTotals(verdicts), trip, tag: tripTag(trip, folder.kind), tripFolder: tripFolderText(originals) }
 	})
 	const included = folders.filter((preview) => preview.folder.included)
 	const verdicts = included.flatMap((preview) => preview.verdicts)
@@ -52,7 +52,7 @@ export function withPairFlags(latest: LatestScan, copyId: number, flags: { exclu
 	return { ...latest, copies: latest.copies.map((copy) => (copy.fileId === copyId ? { ...copy, ...flags } : copy)) }
 }
 
-/** The latest scan with one folder's tick or trip changed. */
-export function withFolder(latest: LatestScan, folderId: number, changes: { included?: boolean, trip?: string }): LatestScan {
+/** The latest scan with one folder's tick, trip or kind changed. */
+export function withFolder(latest: LatestScan, folderId: number, changes: FolderChanges): LatestScan {
 	return { ...latest, folders: latest.folders.map((folder) => (folder.folderId === folderId ? { ...folder, ...changes } : folder)) }
 }

@@ -3,7 +3,8 @@
 - Status: accepted
 - Area: selection-folders
 - Origin: owner approval of the selection-folders mockup 2026-12-14 (variant A on phone, desktop and
-  iPad; screens 3 and 4; the tag-name decision); ADR 0104
+  iPad; screens 3 and 4; the tag-name decision); ADR 0104; the owner's decision of 2026-12-18
+  (slideshow folders and their tag)
 - Depends on: SELFOLDERS-001, SELFOLDERS-002, SERIES-010, TAGS-001
 
 ## Purpose
@@ -25,10 +26,10 @@ folder opens its pairs.
   its photo count, its own stacked bar and legend, and the folder state of SELFOLDERS-006. A folder
   with *No original* photos says so in its legend; the bar shows it in the same segment order as
   the totals. Pressing the row (not the checkbox) opens the folder detail.
-- **Folder detail.** Title: the trip (`trip-asia-2009`); then the folder's bar, the trip tag and the
-  trip folder ("Trip folder: 01-city-a … 06-city-f": the folders holding its originals, by path,
-  the first and the last when there are more than two), class chips *All 367*, *Identical 148*, … to
-  filter the pairs (one chip at a time; *All* by default), then the pairs.
+- **Folder detail.** Title: the trip (`trip-asia-2009`); then the folder's bar, the kind switch, the
+  trip tag and the trip folder ("Trip folder: 01-city-a … 06-city-f": the folders holding its
+  originals, by path, the first and the last when there are more than two), class chips *All 367*,
+  *Identical 148*, … to filter the pairs (one chip at a time; *All* by default), then the pairs.
 - **A pair** shows the copy's thumbnail, an arrow, the original's thumbnail (or "none" for *No
   original*), the class chip, both names (`016-IMG_3107 ↔ 01-city-a/IMG_3107`) and a note: the rule
   that matched (*DocumentID*, *hash*, *EXIF*), *resaved* for *Re-encoded*, the reason for *Edited* or
@@ -40,12 +41,20 @@ folder opens its pairs.
   with "Excluded" and *Include* takes it back. *Not a copy* turns a matched pair into *No original*
   ("marked not a copy"): it gets the tag itself and is never trashed; *Undo not a copy* takes it back.
   Both are kept on the server with the scan (ADR 0104) and change the counts at once (F0).
-- **The trip tag.** Each folder's tag is `Selektion/<trip>`. `<trip>` is the folder name without a
-  leading `selektion`, `selection` or `auswahl` (any case) and the separators after it (`-`, `_`,
-  space), then without a leading running number and its separator (`01-`). The detail shows "Tag:
-  Selektion/trip-asia-2009" with *Edit tag*; the edit takes text that is a valid single tag name
-  (XMP-004: no `/`, no `|`, not empty after trimming) and says why otherwise. The edit is possible
-  until the folder's tags are written (SELFOLDERS-004).
+- **The folder's kind.** Every scanned folder is a *selection* or a *slideshow* folder: the kind
+  its name gives as a candidate (SELFOLDERS-001), *selection* when its name gives none, until the
+  user switches it. The detail shows the group *Kind* with the two buttons *Selection* and
+  *Slideshow*, the folder's kind pressed; pressing the other switches the kind, its tag prefix at
+  once, and the server keeps it with the scan (`PUT …/folders/{folder id}` with `kind`, stored in
+  `honeycomb_selfolders_folders.kind`, null for the kind of the name). A trip the user edited
+  stays. Once the folder's tags are written the switch is disabled with the reason of *Edit tag*.
+- **The trip tag.** A selection folder's tag is `Selektion/<trip>`, a slideshow folder's
+  `Diashow/<trip>`. `<trip>` is the folder name without a leading `selektion`, `selection`,
+  `auswahl`, `diashow` or `slideshow` (any case; `dia-show`, `slide_show` and `slide show` too)
+  and the separators after it (`-`, `_`, space), then without a leading running number and its
+  separator (`01-`). The detail shows "Tag: Selektion/trip-asia-2009" with *Edit tag*; the edit
+  takes text that is a valid single tag name (XMP-004: no `/`, no `|`, not empty after trimming) and
+  says why otherwise. The edit is possible until the folder's tags are written (SELFOLDERS-004).
 - **Layouts.** Phone (below 520 px): the list, and the detail as its own view with *Back to
   Selection folders*; the step footer stays at the bottom of both (SELFOLDERS-004). Tablet landscape
   and desktop (from 900 px): the list left (38 %), the open folder's detail right, the open row
@@ -115,6 +124,8 @@ folder opens its pairs.
 
 - **Given** folders `selektion-trip-a-2010`, `Selektion_03_Rom 2015` and `Auswahl Norwegen`
 - **Then** their tags are `Selektion/trip-a-2010`, `Selektion/Rom 2015` and `Selektion/Norwegen`
+- **And** the slideshow folders `Diashow Rom 2015`, `diashow-trip-a`, `Slide_Show 02 Kreta` and
+  `Slideshow` take `Diashow/Rom 2015`, `Diashow/trip-a`, `Diashow/Kreta` and `Diashow/Slideshow`
 
 ### SELFOLDERS-003.10 – Editing the trip tag
 
@@ -122,6 +133,17 @@ folder opens its pairs.
 - **When** the user edits its tag to `Asia 2009`
 - **Then** the tag reads `Selektion/Asia 2009`; text with `/`, `|` or only spaces is refused with
   the reason; a folder whose tags are written offers no edit (SELFOLDERS-004.8)
+
+### SELFOLDERS-003.13 – Switching a folder between selection and slideshow
+
+- **Given** the scanned slideshow folder `Diashow Rom 2015` and the selection folder `Auswahl 2011`,
+  neither tagged
+- **Then** the detail of the first shows *Slideshow* pressed and "Tag: Diashow/Rom 2015", the second
+  *Selection* pressed and "Tag: Selektion/2011"
+- **When** the user presses *Selection* in the first
+- **Then** its tag reads `Selektion/Rom 2015` at once and after a reload, step 1 writes that tag,
+  and the switch fits a phone (427 px) and a desktop (1440 px) without scrolling sideways; once the
+  folder's tags are written the switch is disabled
 
 ### SELFOLDERS-003.11 – Phone layout
 
@@ -146,3 +168,4 @@ folder opens its pairs.
 |---|---|
 | 2026-12-14 | Written from the approved mockup and the owner decisions of 2026-12-14 |
 | 2026-12-14 | P1 merged without SELFOLDERS-003.6: until the compare takes file ids, each thumbnail opens its file in Files in a new tab; `PUT …/pairs/{copy id}` keeps *Exclude* and *Not a copy*, `PUT …/folders/{folder id}` the tick and the trip |
+| 2026-12-18 | Slideshow folders (owner decision 2026-12-18): the kind of a folder, its tag `Diashow/<trip>` (SELFOLDERS-003.9) and the switch (SELFOLDERS-003.13) |

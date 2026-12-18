@@ -6,6 +6,7 @@
 import type { Folder } from '../../api/index.ts'
 import type { RunState } from '../../shared/feedback.ts'
 import type { SelectionFolders } from '../register.ts'
+import type { FolderChanges } from '../selection-folders-api.ts'
 
 import { computed, ref } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
@@ -180,7 +181,7 @@ function pairFlags(copyId: number, flags: { excluded?: boolean, notACopy?: boole
 /**
  *
  */
-function folderChange(folderId: number, changes: { included?: boolean, trip?: string }) {
+function folderChange(folderId: number, changes: FolderChanges) {
 	const before = scan.latest.value
 	if (before !== null) {
 		saved(() => (scan.latest.value = withFolder(before, folderId, changes)), () => (scan.latest.value = before), () => api.saveFolder(folderId, changes)).catch(logSaveError)
@@ -326,7 +327,8 @@ function folderChange(folderId: number, changes: { included?: boolean, trip?: st
 						:moving="trashing.inFlight.value"
 						@back="openFolderId = null"
 						@pairFlags="pairFlags"
-						@trip="(trip) => folderChange(openFolder!.folder.folderId, { trip })" />
+						@trip="(trip) => folderChange(openFolder!.folder.folderId, { trip })"
+						@kind="(kind) => folderChange(openFolder!.folder.folderId, { kind })" />
 				</div>
 				<StepFooter
 					v-if="preview !== null && hasScan"

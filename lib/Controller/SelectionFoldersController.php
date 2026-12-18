@@ -106,12 +106,12 @@ final class SelectionFoldersController extends Controller {
 		});
 	}
 
-	/** A folder's tick and trip (SELFOLDERS-003.3, 003.10). */
+	/** A folder's tick, trip and kind (SELFOLDERS-003.3, 003.10, 003.13). */
 	#[NoAdminRequired]
 	#[FrontpageRoute(verb: 'PUT', url: '/api/v1/selection-folders/folders/{folderId}')]
 	#[UserRateLimit(limit: WriteRateLimit::LIMIT, period: WriteRateLimit::PERIOD_SECONDS)]
-	public function setFolder(int $folderId, mixed $included = null, mixed $trip = null): Response {
-		$changes = array_filter(['included' => $included, 'trip' => $trip], static fn (mixed $value): bool => $value !== null);
+	public function setFolder(int $folderId, mixed $included = null, mixed $trip = null, mixed $kind = null): Response {
+		$changes = array_filter(['included' => $included, 'trip' => $trip, 'kind' => $kind], static fn (mixed $value): bool => $value !== null);
 		return $this->api->forUser(function (IUser $user) use ($folderId, $changes): Response {
 			$this->scans->setFolder($user, $folderId, $changes);
 			return new JSONResponse([]);
