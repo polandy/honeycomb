@@ -14,9 +14,12 @@ use OCA\Honeycomb\Domain\Store\FolderKindStore;
 final class FakeFolderKindStore implements FolderKindStore {
 	/** @var array<string, array<int, FolderKind>> */
 	public array $rows = [];
+	/** @var int How many times the overrides were read. */
+	public int $overrideCalls = 0;
 
 	#[\Override]
 	public function overrides(string $userId): array {
+		$this->overrideCalls++;
 		return $this->rows[$userId] ?? [];
 	}
 

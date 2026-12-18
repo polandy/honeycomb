@@ -5,7 +5,7 @@
 
 declare(strict_types=1);
 
-// Usage (in the e2e container): php measure-duplicates.php <user> seed|list <library root>
+// Usage (in the e2e container): php measure-duplicates.php <user> seed|list|pairs <library root>
 
 use OCA\Honeycomb\Domain\ContentHash;
 use OCA\Honeycomb\Domain\DifferenceHash;
@@ -13,6 +13,7 @@ use OCA\Honeycomb\Domain\Store\ContentHashStore;
 use OCA\Honeycomb\Domain\Store\VisualHashStore;
 use OCA\Honeycomb\Domain\VisualHash;
 use OCA\Honeycomb\Service\Duplicates\DuplicateFinder;
+use OCA\Honeycomb\Service\Duplicates\FolderPairFinder;
 use OCA\Honeycomb\Service\Settings\SettingsService;
 use OCP\IDBConnection;
 use OCP\IUserManager;
@@ -64,6 +65,9 @@ $run = match ($action) {
 	},
 	'list' => static function () use ($user): string {
 		return count(Server::get(DuplicateFinder::class)->groups($user, '')) . ' groups';
+	},
+	'pairs' => static function () use ($user): string {
+		return count(Server::get(FolderPairFinder::class)->pairs($user, '')) . ' folder pairs';
 	},
 };
 

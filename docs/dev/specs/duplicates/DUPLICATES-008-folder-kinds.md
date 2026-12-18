@@ -1,10 +1,11 @@
-# DUPLICATES-008 – Folder kinds: detection by name, the override per user and its routes
+# DUPLICATES-008 – Folder kinds and folder pairs: detection by name, the override per user, the pairs
 
 - Status: implemented
 - Area: duplicates
 - Origin: owner approval of the duplicates overhaul 2026-12-18, variant A
   (`docs/dev/plans/duplicates-folders-concept.md`, *2 · Folder kinds*; mockup
-  `docs/dev/mockup/duplicates.html`), build step D2; ADR 0119, ADR 0120
+  `docs/dev/mockup/duplicates.html`), build steps D2 (kinds) and D3 (pairs); ADR 0119, ADR 0120,
+  ADR 0110
 - Depends on: DUPLICATES-002, FOLDERS-004, SELFOLDERS-001, APP-004
 
 ## Purpose
@@ -12,8 +13,9 @@
 The folder pairs of the overhaul say what each folder is for: a trip, an import, an export, a
 backup, a selection or a slideshow. The kind pre-selects which copy a pair keeps and locks the
 copies that belong to *Selection folders*. This spec covers how a kind is found from a folder's
-name, the override a user sets on one folder, and the two routes that read and write the overrides.
-The pairs, the rule and the page that show the kinds are later steps of the overhaul.
+name, the override a user sets on one folder, the two routes that read and write the overrides, and
+the **folder pairs**: every two folders that share a duplicate group, with their counts, sizes,
+coverage and state. The pair rule and the page that shows the pairs are later steps of the overhaul.
 
 ## Behaviour
 
@@ -55,6 +57,44 @@ The pairs, the rule and the page that show the kinds are later steps of the over
   `400 {"error": "request", "reason": "bad-path"}`; a kind that is not one of the seven and not
   `null` is `400 … "bad-value"`; a path that is no folder is `404 folder-not-found`. Nothing is
   written on any error.
+- **Folder pairs.** `GET /api/v1/duplicates/folders?path=<folder>&offset=<n>&limit=<n>` derives
+  the pairs from the groups of DUPLICATES-002 for the same `path`, so the same copies take part
+  (a hash of another etag or method none, a dismissed group none) and nothing is stored (ADR 0119).
+  Every two folders that hold copies of one group form a pair; a group in three folders counts
+  toward each of its three pairs, a group whose copies all lie in one folder toward none. A pair:
+
+  ```json
+  {"id": "501-502", "groups": 412, "copies": 824, "bytes": 8000, "savedBytes": 3900,
+   "tiers": {"exact": 400, "same": 12}, "decide": 3, "check": 1, "moreFolders": 1,
+   "state": "no-rule",
+   "a": {"folderId": 501, "path": "Photos/2020/2020-08 Gardasee", "kind": "trip",
+         "overridden": false, "pictures": 420, "copies": 412, "bytes": 4100, "coverage": 98},
+   "b": {"folderId": 502, "path": "Photos/Handy-Backup 2020/DCIM/Camera", "kind": "backup",
+         "overridden": false, "pictures": 412, "copies": 412, "bytes": 3900, "coverage": 100}}
+  ```
+
+  - `a` is the side whose kind has the lower keeper rank, a kind without rank (`selection`,
+    `slideshow`) last, then the lower path; `id` is the folder ids of `a` and `b`, joined by `-`.
+  - Per side: `kind` the kind in force (override, else detected), `overridden` whether the user set
+    it; `copies` the side's copies in the pair's groups, `bytes` the sizes of all their files,
+    sidecars included; `pictures` all pictures of the folder that the duplicate scan sees, hashed or
+    not; `coverage` the side's copies in percent of its pictures, rounded down, so only a folder
+    whose every picture has a copy in the other folder shows 100.
+  - `groups` the number of shared groups; `copies` and `bytes` the sums of both sides; `savedBytes`
+    the space to free: per group the bytes of the side with fewer bytes, summed, since a pair rule
+    keeps one whole side; `tiers` the groups of tier `exact` and `same`; `decide` and `check` the
+    groups with that status; `moreFolders` the groups that also have a copy in a third folder (the
+    page names it "also in n more folders").
+  - `state`: `selection` when either side is a `selection` or `slideshow` folder (*Handled in
+    Selection folders*), else `no-rule` (*No rule yet*); the pair rule adds a state of its own in
+    a later step. `decide` is shown next to the state, not instead of it.
+  - **Order and paging:** by `savedBytes`, the largest first, then by the paths of `a` and `b`.
+    `offset` and `limit` page as the groups do (DUPLICATES-002, ADR 0110): `{"pairs": [...],
+    "total": n}`, an `offset` past `total` answers no pair, an `offset` below 0 or a `limit` outside
+    1 to 500 answers `400 bad-value` before anything is read, a `path` outside the library roots
+    `400 bad-path`. Without library roots it answers no pair. Every page computes the grouping
+    afresh and reads the overrides once; at 50,000 hashed photos it stays within the time of the
+    group listing (`scripts/measure-duplicates.sh`, action `pairs`).
 
 ## Acceptance criteria
 
@@ -129,14 +169,70 @@ The pairs, the rule and the page that show the kinds are later steps of the over
 - **When** alice is deleted
 - **Then** alice's overrides are gone and bob's stay
 
+### DUPLICATES-008.13 – A pair counts its shared groups per side
+
+- **Given** a trip folder `Photos/2020/2020-08 Gardasee` with 4 pictures and a backup folder
+  `Photos/DCIM` with 2, sharing 2 exact groups of 100-byte copies
+- **When** the pairs are listed
+- **Then** there is one pair: `a` the trip with 2 copies, 200 bytes and coverage 50, `b` the backup
+  with 2 copies and coverage 100, 2 groups, 4 copies, `savedBytes` 200, `tiers` 2 exact, state
+  `no-rule`
+
+### DUPLICATES-008.14 – A group in three folders counts toward each pair
+
+- **Given** one group with a copy in each of the folders A, B and C, and one group in A and B only
+- **Then** the pairs are A–B with 2 groups and B–C and A–C with 1 group each, and each pair's
+  `moreFolders` is 1
+
+### DUPLICATES-008.15 – Coverage rounds down
+
+- **Given** a folder of 3 pictures, 2 of them copies in the pair
+- **Then** its coverage is 66
+
+### DUPLICATES-008.16 – Kinds, overrides and the locked state
+
+- **Given** a pair of `Photos/Auswahl 2011` and `Photos/Export`, and the user's override `trip` on
+  the export folder
+- **Then** `a` is the export folder with kind `trip`, `overridden: true`, `b` the selection folder,
+  and the state is `selection`
+
+### DUPLICATES-008.17 – Status counts and the order
+
+- **Given** a pair with a `decide` group and a `check` group, and a second pair with more bytes to
+  free
+- **Then** the second pair comes first and the first counts `decide` 1, `check` 1 and `tiers` 1
+  `exact`, 1 `same`
+
+### DUPLICATES-008.18 – Pages of pairs
+
+- **Given** three pairs
+- **When** the user asks for `offset=1&limit=1`
+- **Then** the answer holds the second pair and `total` 3; `offset=3` holds none
+
+### DUPLICATES-008.19 – Failure: no roots, a bad window, a bad path, a stale hash
+
+- **Given** no library roots, **then** the answer is `{"pairs": [], "total": 0}`
+- **When** the `offset` is below 0 or the `limit` 0 or 501, **then** it is `400 bad-value`
+- **When** the `path` lies outside the library roots, **then** it is `400 bad-path`
+- **Given** a copy whose stored hash is of another etag, **then** it forms no pair
+
+### DUPLICATES-008.20 – A large library reads each store once
+
+- **Given** 50,000 hashed photos in 100 folders
+- **When** the pairs are listed
+- **Then** every pair is counted, the hashes, the flags, the XMP cache and the overrides are each
+  read once, and the metadata in batches of 1,000 leads
+
 ## Out of scope
 
-- The folder pairs, the pair rule and the migration of `duplicateFolders` (later steps of the
-  overhaul).
-- The badge and its menu on the page.
+- The pair rule, its state and the migration of `duplicateFolders` (later steps of the overhaul).
+- The groups of one pair, the lock of a single copy and its release once *Selection folders* marks
+  a folder *Resolved* or *Empty* (later steps).
+- The page, the badge and its menu.
 
 ## History
 
 | Date | Change |
 |---|---|
 | 2026-12-18 | Written with the detector, the override table and its routes (overhaul step D2) |
+| 2026-12-18 | Folder pairs and `GET /api/v1/duplicates/folders` (overhaul step D3) |
