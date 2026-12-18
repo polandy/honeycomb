@@ -19,8 +19,10 @@ function twoCopies(id: number, merge = false): DuplicateGroup {
 
 const removal = (g: DuplicateGroup) => removalOf(g, [0])!
 
-/** A fake server: every group trashed unless its keeper is in `changed`; `fail` throws for the trash. */
-function fakeApi({ changed = [] as number[], fail = null as unknown, mergeFails = false } = {}) {
+const KEY = 'abcdefgh12345678'
+
+/** A fake server: every group trashed unless its keeper is in `changed`; `fail` throws for the trash; the first trashed group gets the run key. */
+function fakeApi({ changed = [] as number[], fail = null as unknown, mergeFails = false, empty = [] as { folderId: number, path: string }[] } = {}) {
 	const calls: string[] = []
 	const api: CleanupApi = {
 		merge: {
@@ -33,16 +35,24 @@ function fakeApi({ changed = [] as number[], fail = null as unknown, mergeFails 
 			saveFlags: async () => ({ saved: [], skipped: [] }),
 			now: () => ({ epochMs: 0, offsetMinutes: 0 }),
 		},
-		trash: async (groups: readonly DuplicateTrashGroup[]) => {
-			calls.push(`trash ${groups[0]!.keeper[0]!.fileId}`)
+		trash: async (groups: readonly DuplicateTrashGroup[], run: string | null) => {
+			calls.push(`trash ${groups[0]!.keeper[0]!.fileId}${run === null ? '' : ` ${run}`}`)
 			if (fail !== null) {
 				throw fail
 			}
-			return groups.map((each) => each.copies.map((files) => files.map(({ fileId }) => ({ fileId, result: changed.includes(each.keeper[0]!.fileId) ? 'keeperChanged' : 'trashed' }))))
+			const answer = groups.map((each) => each.copies.map((files) => files.map(({ fileId }) => ({ fileId, result: changed.includes(each.keeper[0]!.fileId) ? 'keeperChanged' : 'trashed' }))))
+			return { groups: answer, run: run ?? (answer.flat(2).some((file) => file.result === 'trashed') ? KEY : null) }
 		},
-		restore: async (pictures) => {
-			calls.push(`restore ${pictures.flat().join(',')}`)
-			return pictures.map((ids) => ids.map((fileId) => ({ fileId, result: 'restored' })))
+		restore: async (run) => {
+			calls.push(`restore ${run}`)
+			return { restored: 2, gone: 0, failed: 0 }
+		},
+		emptyFolders: async (run) => {
+			calls.push(`empty ${run}`)
+			return empty
+		},
+		trashFolder: async (run, folderId) => {
+			calls.push(`trash folder ${folderId}`)
 		},
 	}
 	return { api, calls }
@@ -57,7 +67,7 @@ describe('useDuplicatesCleanup', () => {
 
 		await cleanup.run([removal(twoCopies(1, true)), removal(twoCopies(2))])
 
-		expect(calls).toEqual(['merge', 'trash 11', 'trash 21'])
+		expect(calls).toEqual(['merge', 'trash 11', `trash 21 ${KEY}`, `empty ${KEY}`])
 		expect(cleanup.phase.value).toBe('done')
 		expect(cleanup.report.value).toMatchObject({ groups: 2, copies: 2, bytes: 200, skipped: [] })
 		expect(ends).toBe(1)
@@ -70,7 +80,7 @@ describe('useDuplicatesCleanup', () => {
 
 		await cleanup.run([removal(twoCopies(1, true)), removal(twoCopies(2))])
 
-		expect(calls).toEqual(['merge', 'trash 21'])
+		expect(calls).toEqual(['merge', 'trash 21', `empty ${KEY}`])
 		expect(cleanup.phase.value).toBe('partial')
 		expect(cleanup.report.value.skipped.map((result) => [result.removal.group.id, result.outcome])).toEqual([['g1', 'mergeFailed']])
 	})
@@ -85,7 +95,7 @@ describe('useDuplicatesCleanup', () => {
 
 		expect(cleanup.report.value.skipped.map((result) => [result.removal.group.id, result.outcome])).toEqual([['g1', 'changed']])
 		expect(cleanup.report.value.groups).toBe(1)
-		expect(calls).toEqual(['trash 11', 'trash 21'])
+		expect(calls).toEqual(['trash 11', 'trash 21', `empty ${KEY}`])
 	})
 
 	// spec: DUPLICATES-006.10
@@ -96,7 +106,8 @@ describe('useDuplicatesCleanup', () => {
 
 		await cleanup.retry()
 
-		expect(calls).toEqual(['merge', 'trash 21', 'merge'])
+		expect(calls).toEqual(['merge', 'trash 21', `empty ${KEY}`, 'merge', `empty ${KEY}`])
+		expect(cleanup.runKey.value).toBe(KEY)
 	})
 
 	// spec: DUPLICATES-006.5
@@ -108,7 +119,7 @@ describe('useDuplicatesCleanup', () => {
 		cleanup.stop()
 		await running
 
-		expect(calls).toEqual(['trash 11'])
+		expect(calls).toEqual(['trash 11', `empty ${KEY}`])
 		expect(cleanup.phase.value).toBe('stopped')
 		expect(cleanup.report.value.groups).toBe(1)
 	})
@@ -122,6 +133,7 @@ describe('useDuplicatesCleanup', () => {
 
 		expect(calls).toEqual(['trash 11'])
 		expect([cleanup.phase.value, cleanup.problem.value]).toEqual(['failed', 'protected'])
+		expect(cleanup.runKey.value).toBeNull()
 	})
 
 	// spec: DUPLICATES-006.10
@@ -133,16 +145,55 @@ describe('useDuplicatesCleanup', () => {
 		expect(cleanup.problem.value).toBe('unreachable')
 	})
 
-	// spec: DUPLICATES-006.11
-	it('restores every copy the run moved', async () => {
+	// spec: DUPLICATES-006.11, DUPLICATES-006.18
+	it('restores every copy the run moved through its run key', async () => {
 		const { api, calls } = fakeApi()
 		const cleanup = useDuplicatesCleanup(api, () => true, () => {})
 		await cleanup.run([removal(twoCopies(1)), removal(twoCopies(2))])
 
 		await cleanup.restore()
 
-		expect(calls.at(-1)).toBe('restore 12,22')
-		expect([cleanup.phase.value, cleanup.restored.value]).toEqual(['restored', 2])
+		expect(calls.at(-1)).toBe(`restore ${KEY}`)
+		expect([cleanup.phase.value, cleanup.restored.value]).toEqual(['restored', { restored: 2, gone: 0, failed: 0 }])
+	})
+
+	// spec: DUPLICATES-006.19
+	it('keeps the counts of a restore that partly failed', async () => {
+		const { api } = fakeApi()
+		const cleanup = useDuplicatesCleanup({ ...api, restore: async () => ({ restored: 1, gone: 1, failed: 1 }) }, () => true, () => {})
+		await cleanup.run([removal(twoCopies(1))])
+
+		await cleanup.restore()
+
+		expect(cleanup.restored.value).toEqual({ restored: 1, gone: 1, failed: 1 })
+	})
+
+	// spec: DUPLICATES-006.17
+	it('restores nothing for a run the trash bin got nothing of', async () => {
+		const { api, calls } = fakeApi({ changed: [11] })
+		const cleanup = useDuplicatesCleanup(api, () => true, () => {})
+		await cleanup.run([removal(twoCopies(1))])
+
+		await cleanup.restore()
+
+		expect(calls).toEqual(['trash 11'])
+		expect([cleanup.runKey.value, cleanup.phase.value]).toEqual([null, 'partial'])
+	})
+
+	// spec: DUPLICATES-006.20, DUPLICATES-006.21
+	it('offers the empty folders of the run and removes one only on a call', async () => {
+		const folder = { folderId: 7, path: 'Photos/Backup' }
+		const { api, calls } = fakeApi({ empty: [folder] })
+		const cleanup = useDuplicatesCleanup(api, () => true, () => {})
+		await cleanup.run([removal(twoCopies(1))])
+
+		expect(cleanup.emptyFolders.folders.value).toEqual([folder])
+		expect(calls).not.toContain('trash folder 7')
+		await cleanup.emptyFolders.remove(folder)
+
+		expect(calls.at(-1)).toBe('trash folder 7')
+		expect(cleanup.emptyFolders.folders.value).toEqual([])
+		expect(cleanup.emptyFolders.outcome.value).toEqual({ folder, result: 'removed' })
 	})
 
 	// spec: DUPLICATES-006.11

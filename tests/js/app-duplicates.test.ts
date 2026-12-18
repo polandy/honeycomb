@@ -34,6 +34,8 @@ function cleanupApi(): CleanupApi {
 		merge: { lookupSidecars: vi.fn(), lookupEmbeddedXmp: vi.fn(), saveSidecars: vi.fn(), saveFlags: vi.fn(), now: () => ({ epochMs: 0, offsetMinutes: 0 }) },
 		trash: vi.fn(),
 		restore: vi.fn(),
+		emptyFolders: vi.fn(),
+		trashFolder: vi.fn(),
 	}
 }
 

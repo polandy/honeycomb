@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Honeycomb\Tests\Listener;
 
+use OCA\Honeycomb\Domain\CleanupEntry;
 use OCA\Honeycomb\Domain\CopyRecord;
 use OCA\Honeycomb\Domain\FileFlag;
 use OCA\Honeycomb\Domain\Flag;
@@ -28,6 +29,7 @@ use OCA\Honeycomb\Tests\Immich\FakeAlbumDoneStore;
 use OCA\Honeycomb\Tests\Immich\FakeImmichDecisionStore;
 use OCA\Honeycomb\Tests\Immich\FakeImmichRetiredStore;
 use OCA\Honeycomb\Tests\SelectionFolders\FakeScanStore;
+use OCA\Honeycomb\Tests\Service\FakeCleanupLogStore;
 use OCA\Honeycomb\Tests\Service\FakeCopyJobStore;
 use OCA\Honeycomb\Tests\Service\FakeCopyRecordStore;
 use OCA\Honeycomb\Tests\Service\FakeDuplicateDismissalStore;
@@ -63,6 +65,7 @@ final class ForgetDeletedUserTest extends TestCase {
 	private FakeDuplicateDismissalStore $dismissals;
 	private FakeFolderKindStore $folderKinds;
 	private FakePairRuleStore $pairRules;
+	private FakeCleanupLogStore $cleanupLog;
 	private FakeCopyRecordStore $copies;
 
 	#[\Override]
@@ -86,6 +89,7 @@ final class ForgetDeletedUserTest extends TestCase {
 		$this->dismissals = new FakeDuplicateDismissalStore();
 		$this->folderKinds = new FakeFolderKindStore();
 		$this->pairRules = new FakePairRuleStore();
+		$this->cleanupLog = new FakeCleanupLogStore();
 		$this->copies = new FakeCopyRecordStore();
 		$this->copies->put('alice', 'alice-phone', [new CopyRecord('a1', 'a1', 1, 7, 3, 'c', 'e', false)], 100);
 		$this->copies->put('bob', 'bob-camera', [new CopyRecord('b1', 'b1', 1, 8, 3, 'c', 'e', false)], 100);
@@ -101,11 +105,12 @@ final class ForgetDeletedUserTest extends TestCase {
 			$this->retired->retire($userId, "$userId-camera", 100);
 			$this->folderKinds->set($userId, 11, FolderKind::Backup);
 			$this->pairRules->set($userId, new PairRule(11, 12, 12, 0));
+			$this->cleanupLog->record($userId, [new CleanupEntry('abcdefgh12345678', 7, 7, 11, 'Backup', 100, 100)]);
 		}
 	}
 
 	private function registry(): UserRowStores {
-		return new UserRowStores($this->series, $this->xmpCache, $this->tags, $this->positions, $this->stats, $this->immich, $this->done, $this->flags, $this->hashes, $this->quality, $this->retired, $this->albumDone, $this->dismissals, $this->copies, new FakeScanStore(), new FakeCopyJobStore(), $this->folderKinds, $this->pairRules);
+		return new UserRowStores($this->series, $this->xmpCache, $this->tags, $this->positions, $this->stats, $this->immich, $this->done, $this->flags, $this->hashes, $this->quality, $this->retired, $this->albumDone, $this->dismissals, $this->copies, new FakeScanStore(), new FakeCopyJobStore(), $this->folderKinds, $this->pairRules, $this->cleanupLog);
 	}
 
 	private function deleted(string $userId): UserDeletedEvent {
@@ -114,7 +119,7 @@ final class ForgetDeletedUserTest extends TestCase {
 		return new UserDeletedEvent($user);
 	}
 
-	// spec: DECISIONS-001.33, DECISIONS-001.37, DECISIONS-002.13, TAGS-001.12, SERIES-003.29, SERIES-005.25, SERIES-006.14, XMP-006.8, STATS-001.28, IMMICH-003.9, IMMICH-003.32, FOLDERS-006.13, IMMICH-009.20, DUPLICATES-008.12
+	// spec: DECISIONS-001.33, DECISIONS-001.37, DECISIONS-002.13, TAGS-001.12, SERIES-003.29, SERIES-005.25, SERIES-006.14, XMP-006.8, STATS-001.28, IMMICH-003.9, IMMICH-003.32, FOLDERS-006.13, IMMICH-009.20, DUPLICATES-008.12, DUPLICATES-006.17
 	public function testForgetsTheRowsOfTheDeletedUserOnlyAndLeavesTheFlags(): void {
 		(new ForgetDeletedUser($this->registry()))->handle($this->deleted('alice'));
 
@@ -138,6 +143,8 @@ final class ForgetDeletedUserTest extends TestCase {
 		$this->assertSame([11 => FolderKind::Backup], $this->folderKinds->overrides('bob'));
 		$this->assertSame([], $this->pairRules->rules('alice'));
 		$this->assertCount(1, $this->pairRules->rules('bob'));
+		$this->assertSame([], $this->cleanupLog->run('alice', 'abcdefgh12345678'));
+		$this->assertCount(1, $this->cleanupLog->run('bob', 'abcdefgh12345678'));
 	}
 
 	public function testIgnoresAnotherEvent(): void {

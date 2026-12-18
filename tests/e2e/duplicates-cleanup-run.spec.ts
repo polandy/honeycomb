@@ -1,0 +1,203 @@
+// SPDX-FileCopyrightText: 2026 honeycomb contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import type { Page, Route } from '@playwright/test'
+
+import { expect, test } from '@playwright/test'
+import { randomUUID } from 'node:crypto'
+import { putSettings, resetViewState } from './cull.ts'
+import { runHashing } from './duplicates.ts'
+import { apiHeaders, createFolder, exists, JPEG, upload, withCaptureTime } from './files.ts'
+import { logIn, occ, trackRequests } from './server.ts'
+import { expectTouchTargets } from './touch-targets.ts'
+
+const APP = '/index.php/apps/honeycomb/'
+const PAGE = '/index.php/apps/honeycomb/duplicates'
+const RULE = '/index.php/apps/honeycomb/api/v1/duplicates/folders/rule'
+const TRASH = /\/apps\/honeycomb\/api\/v1\/duplicates\/trash$/
+const GROUPS = /\/apps\/honeycomb\/api\/v1\/duplicates\?offset=/
+const SIDECARS = /\/apps\/honeycomb\/api\/v1\/sidecars$/
+const VIEWPORTS = { 'desktop-1280x800': { width: 1280, height: 800 }, 'tablet-768x1024': { width: 768, height: 1024 }, 'phone-390x844': { width: 390, height: 844 } }
+const TRIP = 'Photos/2020/2020-08 Gardasee'
+const BACKUP = 'Photos/Backup'
+const SHOTS = [['IMG_0001.jpg', '2026:11:10 10:00:00'], ['IMG_0002.jpg', '2026:11:11 10:00:00']] as const
+
+test.use({ storageState: { cookies: [], origins: [] } })
+
+let user = { username: '', password: '' }
+let drainRequests = async (): Promise<void> => {}
+
+test.beforeEach(async ({ page }) => {
+	drainRequests = trackRequests(page)
+	user = { username: `cleanup-${randomUUID().slice(0, 8)}`, password: `e2e-${randomUUID()}` }
+	occ(['user:add', '--password-from-env', user.username], { OC_PASS: user.password })
+	await logIn(page, user)
+	await page.goto(APP)
+	await resetViewState(page)
+	for (const folder of ['Photos/2020', TRIP, BACKUP]) {
+		await createFolder(page, folder, user.username)
+	}
+	for (const [name, time] of SHOTS) {
+		for (const folder of [TRIP, BACKUP]) {
+			await upload(page, `${folder}/${name}`, withCaptureTime(JPEG, time), user.username)
+		}
+	}
+	await putSettings(page, { libraryRoots: ['/Photos'] })
+	const rule = await page.request.put(RULE, { data: { a: TRIP, b: BACKUP, keep: TRIP }, headers: await apiHeaders(page) })
+	expect(rule.status(), await rule.text()).toBe(200)
+	await page.goto(PAGE)
+	await page.getByRole('button', { name: 'Scan library' }).click()
+	runHashing()
+})
+
+test.afterEach(async () => {
+	occ(['config:app:delete', 'honeycomb', 'protect_originals'])
+	await drainRequests()
+	occ(['user:delete', user.username])
+})
+
+/** Opens the pair and its review dialog. */
+async function review(page: Page): Promise<void> {
+	await page.goto(PAGE)
+	await page.locator('[data-folder-pair]').click()
+	const bar = page.locator('[data-pair-review]')
+	await expect(bar).toContainText('2 groups follow the rule')
+	await bar.getByRole('button', { name: 'Review and move…' }).click()
+}
+
+/** Holds the first trash request until the returned release is called. */
+async function holdFirstTrash(page: Page): Promise<() => void> {
+	let release = (): void => {}
+	const held = new Promise<void>((resolve) => {
+		release = resolve
+	})
+	let first = true
+	await page.route(TRASH, async (route: Route) => {
+		if (first) {
+			first = false
+			await held
+		}
+		await route.continue()
+	})
+	return release
+}
+
+for (const [device, viewport] of Object.entries(VIEWPORTS)) {
+	test.describe(device, () => {
+		test.use({ viewport, hasTouch: true })
+
+		// spec: DUPLICATES-007.15, DUPLICATES-006.16, DUPLICATES-006.7, DUPLICATES-006.10
+		test('reviews a pair by folder with Cancel in focus, runs the job with Stop and reports the group that changed', async ({ page }, testInfo) => {
+			await review(page)
+			const dialog = page.getByRole('dialog')
+			await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused()
+			await expect(dialog.locator('[data-confirm-from]')).toContainText(`From ${BACKUP}`)
+			await expect(dialog.locator('[data-confirm-from]')).toContainText('2 copies, 2 files')
+			await expect(dialog.locator('[data-confirm-kept]')).toContainText(`Kept in ${TRIP}`)
+			await page.screenshot({ path: testInfo.outputPath(`duplicates-review-${device}.png`), animations: 'disabled' })
+			await dialog.getByRole('button', { name: 'Cancel' }).click()
+			expect(await exists(page, `${BACKUP}/IMG_0001.jpg`, user.username)).toBe(true)
+
+			// The kept copy of the second shot changes after the list was read, so the server skips its group.
+			await upload(page, `${TRIP}/IMG_0002.jpg`, withCaptureTime(JPEG, '2026:11:12 10:00:00'), user.username)
+			const release = await holdFirstTrash(page)
+			await page.locator('[data-pair-review]').getByRole('button', { name: 'Review and move…' }).click()
+			await dialog.getByRole('button', { name: 'Move 2 copies to trash' }).click()
+			const progress = page.locator('[data-duplicates-cleanup]')
+			await expect(progress.getByRole('progressbar')).toBeVisible()
+			await expect(progress.getByRole('button', { name: /Stop/ })).toBeVisible()
+			await expectTouchTargets(progress, device)
+			await page.screenshot({ path: testInfo.outputPath(`duplicates-cleanup-running-${device}.png`), animations: 'disabled' })
+			release()
+
+			const report = page.locator('[data-cleanup-report]')
+			await expect(report).toContainText('Cleaned 1 group, 1 copy')
+			await expect(report).toContainText('1 group skipped: changed since the scan')
+			await expect(page.locator('[data-cleanup-skipped]')).toContainText('changed since the scan')
+			await expect(page.getByRole('button', { name: 'Restore all' })).toBeVisible()
+			expect(await exists(page, `${BACKUP}/IMG_0002.jpg`, user.username)).toBe(true)
+			expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
+			await page.screenshot({ path: testInfo.outputPath(`duplicates-cleanup-partial-${device}.png`), animations: 'disabled' })
+		})
+	})
+}
+
+// spec: DUPLICATES-006.18, DUPLICATES-006.17
+test('restores a cleanup from Recent cleanups after a reload', async ({ page }, testInfo) => {
+	await review(page)
+	await page.getByRole('dialog').getByRole('button', { name: 'Move 2 copies to trash' }).click()
+	await expect(page.locator('[data-cleanup-report]')).toContainText('Cleaned 2 groups, 2 copies')
+	expect(await exists(page, `${BACKUP}/IMG_0001.jpg`, user.username)).toBe(false)
+
+	await page.reload()
+	const row = page.locator('[data-recent-run]')
+	await expect(row).toHaveCount(1)
+	await expect(row).toContainText(`2 copies from ${BACKUP}`)
+	await page.locator('[data-recent-cleanups]').scrollIntoViewIfNeeded()
+	await page.screenshot({ path: testInfo.outputPath('duplicates-recent-cleanups.png'), animations: 'disabled' })
+	await row.getByRole('button', { name: 'Restore' }).click()
+
+	await expect(page.locator('[data-recent-result]')).toHaveText('Restored 2 copies from the trash bin.')
+	await expect(row.locator('[data-recent-end]')).toHaveText('Restored')
+	for (const [name] of SHOTS) {
+		expect(await exists(page, `${BACKUP}/${name}`, user.username)).toBe(true)
+	}
+})
+
+// spec: DUPLICATES-006.20, DUPLICATES-006.21
+test('offers the emptied source folder and moves it to the trash bin only on confirm', async ({ page }, testInfo) => {
+	await review(page)
+	await page.getByRole('dialog').getByRole('button', { name: 'Move 2 copies to trash' }).click()
+
+	const remove = page.getByRole('button', { name: 'Remove empty folder Backup…' })
+	await expect(remove).toBeVisible()
+	await remove.click()
+	const dialog = page.getByRole('dialog')
+	await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused()
+	await page.screenshot({ path: testInfo.outputPath('duplicates-remove-empty-folder.png'), animations: 'disabled' })
+	await dialog.getByRole('button', { name: 'Cancel' }).click()
+	expect(await exists(page, BACKUP, user.username)).toBe(true)
+
+	await remove.click()
+	await dialog.getByRole('button', { name: 'Move folder to trash' }).click()
+	await expect(page.locator('[data-cleanup-folder-outcome]')).toHaveText('Moved the folder Backup to the trash bin.')
+	expect(await exists(page, BACKUP, user.username)).toBe(false)
+	expect(await exists(page, TRIP, user.username)).toBe(true)
+})
+
+// spec: DUPLICATES-006.3
+test('skips a group whose merge fails and trashes nothing of it', async ({ page }) => {
+	// The listing gives the first group's removed copy a rating, so its merge writes a sidecar, which fails.
+	await page.route(GROUPS, async (route) => {
+		const response = await route.fetch()
+		const body = await response.json() as { groups: { keeper: number, copies: { rating: number }[] }[] }
+		const [first] = body.groups
+		first!.copies.forEach((copy, index) => {
+			copy.rating = index === first!.keeper ? 0 : 4
+		})
+		await route.fulfill({ response, json: body })
+	})
+	await page.route(SIDECARS, (route) => (route.request().method() === 'PUT' ? route.fulfill({ status: 500, json: { error: 'internal' } }) : route.continue()))
+	await review(page)
+	await page.getByRole('dialog').getByRole('button', { name: 'Move 2 copies to trash' }).click()
+
+	const report = page.locator('[data-cleanup-report]')
+	await expect(report).toContainText('Cleaned 1 group, 1 copy')
+	await expect(report).toContainText('1 group skipped: its metadata could not be merged')
+	await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible()
+})
+
+// spec: DUPLICATES-006.9
+test('ends at once when the admin protects the originals during the run', async ({ page }) => {
+	const release = await holdFirstTrash(page)
+	await review(page)
+	await page.getByRole('dialog').getByRole('button', { name: 'Move 2 copies to trash' }).click()
+	await expect(page.locator('[data-duplicates-cleanup]').getByRole('progressbar')).toBeVisible()
+
+	occ(['config:app:set', 'honeycomb', 'protect_originals', '--value=yes'])
+	release()
+
+	await expect(page.locator('[data-duplicates-cleanup]')).toContainText('Removing is switched off by your admin')
+	for (const [name] of SHOTS) {
+		expect(await exists(page, `${BACKUP}/${name}`, user.username)).toBe(true)
+	}
+})

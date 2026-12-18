@@ -39,9 +39,11 @@ async function mountView({ originalsProtected = false, groups = GROUPS, result =
 		},
 		trash: async (batch) => {
 			sent.push(...batch)
-			return batch.map((each) => each.copies.map((files) => files.map(({ fileId }) => ({ fileId, result }))))
+			return { groups: batch.map((each) => each.copies.map((files) => files.map(({ fileId }) => ({ fileId, result })))), run: result === 'trashed' ? 'abcdefgh12345678' : null }
 		},
-		restore: vi.fn(async (pictures: readonly (readonly number[])[]) => pictures.map((ids) => ids.map((fileId) => ({ fileId, result: 'restored' })))),
+		restore: vi.fn(async (_run: string) => ({ restored: 1, gone: 0, failed: 0 })),
+		emptyFolders: async () => [],
+		trashFolder: async () => {},
 	}
 	const api = { groups: vi.fn(async () => pageOf(groups)), run: vi.fn(async () => idle), start: vi.fn(async () => idle), stop: vi.fn(async () => idle), dismiss: vi.fn(async () => {}) }
 	const duplicates = useDuplicatesRun(api, () => () => {})

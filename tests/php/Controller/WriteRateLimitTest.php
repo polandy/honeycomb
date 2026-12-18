@@ -64,6 +64,8 @@ final class WriteRateLimitTest extends TestCase {
 			'CopyController::start' => [['limit' => 600, 'period' => 60]],
 			'CopyController::stop' => [['limit' => 600, 'period' => 60]],
 			'CopyController::undo' => [['limit' => 600, 'period' => 60]],
+			'DuplicateCleanupsController::restore' => [['limit' => 600, 'period' => 60]],
+			'DuplicateCleanupsController::trashFolder' => [['limit' => 600, 'period' => 60]],
 			'DuplicateFolderKindsController::put' => [['limit' => 600, 'period' => 60]],
 			'DuplicatePairRuleController::put' => [['limit' => 600, 'period' => 60]],
 			'DuplicateRunController::start' => [['limit' => 600, 'period' => 60]],

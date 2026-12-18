@@ -3,7 +3,7 @@
 // @vitest-environment happy-dom
 import axios from '@nextcloud/axios'
 import { afterEach, describe, expect, it } from 'vitest'
-import { dismissDuplicateGroup, listDuplicateGroups, listFolderPairs, loadDuplicateRun, loadPairRulePreview, savePairRule, startDuplicateRun, stopDuplicateRun, trashDuplicates } from '../../src/api/duplicates.ts'
+import { dismissDuplicateGroup, emptyCleanupFolders, listCleanups, listDuplicateGroups, listFolderPairs, loadDuplicateRun, loadPairRulePreview, restoreCleanup, savePairRule, startDuplicateRun, stopDuplicateRun, trashCleanupFolder, trashDuplicates } from '../../src/api/duplicates.ts'
 import { ApiResponseError } from '../../src/api/index.ts'
 import { group } from './duplicates-fixtures.ts'
 import { pair } from './folder-pairs-fixtures.ts'
@@ -86,19 +86,24 @@ describe('the duplicates api', () => {
 		const groups = [[[{ fileId: 4, result: 'trashed' }]]]
 		axios.defaults.adapter = async (config) => {
 			sent.push({ url: config.url, data: config.data })
-			return { data: { groups }, status: 200, statusText: 'OK', headers: {}, config }
+			return { data: { groups, run: 'abcdefgh12345678' }, status: 200, statusText: 'OK', headers: {}, config }
 		}
 		const request = { tier: 'exact' as const, keeper: [{ fileId: 1, etag: 'e1' }], copies: [[{ fileId: 4, etag: 'e4' }]] }
 
-		await expect(trashDuplicates([request])).resolves.toEqual(groups)
+		await expect(trashDuplicates([request])).resolves.toEqual({ groups, run: 'abcdefgh12345678' })
+		await trashDuplicates([request], 'abcdefgh12345678')
 
-		expect(sent).toEqual([{ url: expect.stringMatching(/\/api\/v1\/duplicates\/trash$/), data: JSON.stringify({ groups: [request] }) }])
+		expect(sent).toEqual([
+			{ url: expect.stringMatching(/\/api\/v1\/duplicates\/trash$/), data: JSON.stringify({ groups: [request] }) },
+			{ url: expect.stringMatching(/\/api\/v1\/duplicates\/trash$/), data: JSON.stringify({ groups: [request], run: 'abcdefgh12345678' }) },
+		])
 	})
 
 	it.each([
 		['no groups array', {}],
 		['a file without a result', { groups: [[[{ fileId: 4 }]]] }],
 		['fewer groups than sent', { groups: [] }],
+		['a run key that is no string', { groups: [[[{ fileId: 2, result: 'trashed' }]]], run: 7 }],
 	])('refuses a trash answer with %s', async (_name, data) => {
 		answer(data)
 
@@ -154,5 +159,39 @@ describe('the pair rule api', () => {
 
 		answer({ groups: 1 })
 		await expect(loadPairRulePreview('a', 'b', 'a')).rejects.toThrow(ApiResponseError)
+	})
+})
+
+describe('the cleanup runs api', () => {
+	const run = { run: 'abcdefgh12345678', at: 100, copies: 1, files: 1, bytes: 10, folders: [{ folderId: 7, path: 'Photos/Backup', copies: 1 }], left: 1, restored: 0, gone: 0 }
+
+	// spec: DUPLICATES-006.18
+	it('lists the runs, restores one by its key and refuses a malformed answer', async () => {
+		const sent = answer({ runs: [run] })
+		expect(await listCleanups()).toEqual([run])
+		expect(sent[0]).toEqual({ method: 'get', url: expect.stringMatching(/\/api\/v1\/duplicates\/cleanups$/) })
+
+		const restore = answer({ restored: 1, gone: 0, failed: 0 })
+		expect(await restoreCleanup('abcdefgh12345678')).toEqual({ restored: 1, gone: 0, failed: 0 })
+		expect(restore[0]).toEqual({ method: 'post', url: expect.stringMatching(/\/api\/v1\/duplicates\/cleanups\/abcdefgh12345678\/restore$/) })
+
+		answer({ runs: [{ ...run, left: 'x' }] })
+		await expect(listCleanups()).rejects.toThrow(ApiResponseError)
+		answer({ restored: 1 })
+		await expect(restoreCleanup('abcdefgh12345678')).rejects.toThrow(ApiResponseError)
+	})
+
+	// spec: DUPLICATES-006.20
+	it('reads the empty folders of a run and posts the removal of one', async () => {
+		const sent = answer({ folders: [{ folderId: 7, path: 'Photos/Backup', extra: 1 }] })
+		expect(await emptyCleanupFolders('abcdefgh12345678')).toEqual([{ folderId: 7, path: 'Photos/Backup' }])
+		await trashCleanupFolder('abcdefgh12345678', 7)
+
+		expect(sent.map(({ method, url }) => [method, url?.replace(/^.*\/api\/v1/, '')])).toEqual([
+			['get', '/duplicates/cleanups/abcdefgh12345678/empty'],
+			['post', '/duplicates/cleanups/abcdefgh12345678/folders/7/trash'],
+		])
+		answer({ folders: [{ path: 'x' }] })
+		await expect(emptyCleanupFolders('abcdefgh12345678')).rejects.toThrow(ApiResponseError)
 	})
 })

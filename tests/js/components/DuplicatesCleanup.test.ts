@@ -25,7 +25,7 @@ afterEach(() => {
 	wrapper = null
 })
 
-async function mountView({ originalsProtected = false, result = 'trashed' } = {}) {
+async function mountView({ originalsProtected = false, result = 'trashed', empty = [] as { folderId: number, path: string }[], restored = { restored: 1, gone: 0, failed: 0 }, folderFails = null as unknown } = {}) {
 	const sent: DuplicateTrashGroup[] = []
 	const cleanupApi: CleanupApi = {
 		merge: {
@@ -37,9 +37,15 @@ async function mountView({ originalsProtected = false, result = 'trashed' } = {}
 		},
 		trash: async (groups) => {
 			sent.push(...groups)
-			return groups.map((each) => each.copies.map((files) => files.map(({ fileId }) => ({ fileId, result }))))
+			return { groups: groups.map((each) => each.copies.map((files) => files.map(({ fileId }) => ({ fileId, result })))), run: result === 'trashed' ? 'abcdefgh12345678' : null }
 		},
-		restore: vi.fn(async (pictures: readonly (readonly number[])[]) => pictures.map((ids) => ids.map((fileId) => ({ fileId, result: 'restored' })))),
+		restore: vi.fn(async (_run: string) => restored),
+		emptyFolders: async () => empty,
+		trashFolder: vi.fn(async (_run: string, _folderId: number) => {
+			if (folderFails !== null) {
+				throw folderFails
+			}
+		}),
 	}
 	const api = { groups: vi.fn(async () => pageOf([GROUP])), run: vi.fn(async () => idle), start: vi.fn(async () => idle), stop: vi.fn(async () => idle), dismiss: vi.fn(async () => {}) }
 	const duplicates = useDuplicatesRun(api, () => () => {})
@@ -90,7 +96,7 @@ describe('the duplicates cleanup on the page', () => {
 		await button(wrapper, 'Restore all')!.trigger('click')
 		await flushPromises()
 
-		expect(cleanupApi.restore).toHaveBeenCalledWith([[2, 3]])
+		expect(cleanupApi.restore).toHaveBeenCalledWith('abcdefgh12345678')
 		expect(wrapper.find('[data-cleanup-report]').text()).toBe('Restored 1 copy from the trash bin.')
 	})
 
@@ -123,5 +129,69 @@ describe('the duplicates cleanup on the page', () => {
 		await button(wrapper, 'Keep all')!.trigger('click')
 
 		expect(wrapper.find('[data-duplicate-remove]').exists()).toBe(false)
+	})
+
+	// spec: DUPLICATES-006.19
+	it('names what a restore could not bring back', async () => {
+		const { wrapper } = await mountView({ restored: { restored: 38, gone: 2, failed: 1 } })
+		await button(wrapper, 'Move 1 copy to trash…')!.trigger('click')
+		await button(wrapper, 'Move 1 copy to trash')!.trigger('click')
+		await flushPromises()
+
+		await button(wrapper, 'Restore all')!.trigger('click')
+		await flushPromises()
+
+		expect(wrapper.find('[data-cleanup-report]').text()).toBe('Restored 38 of 41 copies. 2 are no longer in the trash bin. 1 could not be restored, its place is taken or not writable. Try again.')
+	})
+
+	// spec: DUPLICATES-006.20, DUPLICATES-006.21
+	it('offers an empty source folder after the run, asks with Cancel in focus and moves it only on confirm', async () => {
+		const { wrapper, cleanupApi } = await mountView({ empty: [{ folderId: 7, path: 'Photos/Handy-Backup 2020/DCIM/Camera' }] })
+		await button(wrapper, 'Move 1 copy to trash…')!.trigger('click')
+		await button(wrapper, 'Move 1 copy to trash')!.trigger('click')
+		await flushPromises()
+
+		await button(wrapper, 'Remove empty folder Camera…')!.trigger('click')
+		await flushPromises()
+		expect(wrapper.find('[data-cleanup-folder-confirm]').element.closest('[role="dialog"]')?.getAttribute('name')).toBe('Move the empty folder Photos/Handy-Backup 2020/DCIM/Camera to the trash bin?')
+		expect(document.activeElement?.textContent?.trim()).toBe('Cancel')
+		await button(wrapper, 'Cancel')!.trigger('click')
+		await flushPromises()
+		expect(cleanupApi.trashFolder).not.toHaveBeenCalled()
+
+		await button(wrapper, 'Remove empty folder Camera…')!.trigger('click')
+		await button(wrapper, 'Move folder to trash')!.trigger('click')
+		await flushPromises()
+
+		expect(cleanupApi.trashFolder).toHaveBeenCalledWith('abcdefgh12345678', 7)
+		expect(wrapper.find('[data-cleanup-folder-outcome]').text()).toBe('Moved the folder Camera to the trash bin.')
+		expect(button(wrapper, 'Remove empty folder Camera…')).toBeUndefined()
+	})
+
+	// spec: DUPLICATES-006.20
+	it('says a folder that got a file meanwhile stays, and offers it no more', async () => {
+		const { wrapper } = await mountView({ empty: [{ folderId: 7, path: 'Photos/Camera' }], folderFails: Object.assign(new Error('409'), { response: { data: { error: 'notEmpty' } } }) })
+		await button(wrapper, 'Move 1 copy to trash…')!.trigger('click')
+		await button(wrapper, 'Move 1 copy to trash')!.trigger('click')
+		await flushPromises()
+
+		await button(wrapper, 'Remove empty folder Camera…')!.trigger('click')
+		await button(wrapper, 'Move folder to trash')!.trigger('click')
+		await flushPromises()
+
+		expect(wrapper.find('[data-cleanup-folder-outcome]').text()).toBe('Could not move the folder: it is not empty any more.')
+		expect(wrapper.find('[data-cleanup-remove-folder]').exists()).toBe(false)
+	})
+
+	// spec: DUPLICATES-006.16
+	it('sums the confirmation per source folder and names the kept folder', async () => {
+		const { wrapper } = await mountView()
+
+		await button(wrapper, 'Move 1 copy to trash…')!.trigger('click')
+		await flushPromises()
+
+		expect(wrapper.findAll('[data-confirm-from]').map((row) => row.text())).toEqual(['From Photos1 copy, 2 files977.5 kB'])
+		expect(wrapper.findAll('[data-confirm-kept]').map((row) => row.text())).toEqual(['Kept in Photos1 photo'])
+		expect(wrapper.find('[data-confirm-stay]').exists()).toBe(false)
 	})
 })
