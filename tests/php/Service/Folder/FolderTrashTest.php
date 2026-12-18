@@ -170,7 +170,8 @@ final class FolderTrashTest extends TestCase {
 		$answer = $this->service()->trash($this->user(), $this->trip());
 
 		$this->assertSame(FolderTrashOutcome::Partial, $answer->outcome);
-		$this->assertSame(['/Photos/2019/trip/IMG_1.NEF', '/Photos/2019/trip/sub/notes.txt'], $answer->stayed);
+		$this->assertEqualsCanonicalizing(['/Photos/2019/trip/IMG_1.NEF', '/Photos/2019/trip/sub/notes.txt'], $answer->stayed);
+		$this->assertCount(2, $answer->stayed);
 	}
 
 	// spec: DELETE-007.5

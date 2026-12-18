@@ -1,0 +1,72 @@
+/*
+ * SPDX-FileCopyrightText: 2026 honeycomb contributors
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+.folders-screen {
+	overflow: auto;
+	box-sizing: border-box;
+	height: 100%;
+}
+
+.folders-screen__body {
+	display: flex;
+	flex-direction: column;
+	gap: calc(3 * var(--default-grid-baseline));
+	box-sizing: border-box;
+	width: min(960px, 100%);
+	margin: 0 auto;
+	padding: 0 calc(4 * var(--default-grid-baseline)) calc(4 * var(--default-grid-baseline));
+}
+
+.folders-screen__hidden {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--default-grid-baseline);
+	margin: 0;
+	color: var(--color-text-maxcontrast);
+}
+
+.folders-screen__state {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: calc(2 * var(--default-grid-baseline));
+	color: var(--color-text-maxcontrast);
+}
+
+.folders-screen__notice {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: calc(2 * var(--default-grid-baseline));
+	padding: calc(2 * var(--default-grid-baseline)) calc(3 * var(--default-grid-baseline));
+	border: 1px solid var(--color-error);
+	border-radius: var(--border-radius-container);
+}
+
+.folders-screen__section {
+	display: flex;
+	flex-direction: column;
+	gap: calc(2 * var(--default-grid-baseline));
+}
+
+.folders-screen__root-heading {
+	display: flex;
+	align-items: baseline;
+	gap: calc(2 * var(--default-grid-baseline));
+	margin: calc(2 * var(--default-grid-baseline)) 0 0;
+	font-size: 15px;
+}
+
+.folders-screen__root-count,
+.folders-screen__year {
+	color: var(--color-text-maxcontrast);
+	font-size: 13px;
+	font-variant-numeric: tabular-nums;
+}
+
+.folders-screen__year {
+	margin: var(--default-grid-baseline) 0 0;
+}

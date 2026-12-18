@@ -25,7 +25,7 @@ function ticked(wrapper: ReturnType<typeof mountScope>['wrapper']): string[] {
 }
 
 afterEach(() => {
-	document.body.innerHTML = ''
+	document.body.replaceChildren()
 })
 
 describe('the scope screen started from a folder menu', () => {
@@ -58,7 +58,7 @@ describe('the scope screen started from a folder menu', () => {
 		expect(wrapper.findAll('.scope-screen__row').map((each) => each.attributes('data-folder'))).toEqual([AUSWAHL.path, SELEKTION.path])
 	})
 
-	// spec: SELFOLDERS-001.2
+	// spec: SELFOLDERS-001.13
 	it('keeps the folders of the last scan ticked without a start', async () => {
 		const { wrapper } = mountScope(null)
 		await flushPromises()

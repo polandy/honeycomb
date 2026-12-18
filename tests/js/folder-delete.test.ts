@@ -3,7 +3,8 @@
 import type { FolderContentsCount } from '../../src/folders/folder-delete.ts'
 
 import { describe, expect, it } from 'vitest'
-import { confirmButton, contentsLines, deleteEntry, outcomeOf, outcomeText, restoreText } from '../../src/folders/folder-delete.ts'
+import { confirmButton, contentsLines, deleteEntry, outcomeOf, outcomeText, restoreCodeOf, restoreText } from '../../src/folders/folder-delete.ts'
+import { formatFileSize } from '../../src/shared/l10n.ts'
 
 const ALL = 31
 const NO_DELETE = 31 - 8
@@ -74,7 +75,7 @@ describe('the confirm\'s lines', () => {
 	// spec: DELETE-007.2
 	it('says nothing is in an empty folder and uses the singular for one', () => {
 		expect(contentsLines(EMPTY)).toEqual(['Nothing in it', 'You can restore it from the Nextcloud trash bin.'])
-		expect(contentsLines({ ...EMPTY, photos: 1, sidecars: 1, others: 1, subfolders: 1, bytes: 10, picked: 1 })[0]).toBe('1 photo · 1 XMP sidecar · 1 other file · 1 subfolder · 10 B')
+		expect(contentsLines({ ...EMPTY, photos: 1, sidecars: 1, others: 1, subfolders: 1, bytes: 3 * MIB, picked: 1 })[0]).toBe(`1 photo · 1 XMP sidecar · 1 other file · 1 subfolder · ${formatFileSize(3 * MIB)}`)
 		expect(contentsLines({ ...EMPTY, photos: 1, picked: 1, bytes: 1 })[1]).toBe('1 of them is picked.')
 	})
 
@@ -109,6 +110,13 @@ describe('the outcome', () => {
 		expect(outcomeText('locked', 'Trip', 0)).toBe('Trip is in use; try again later')
 		expect(outcomeText('notFound', 'Trip', 0)).toBe('Trip is no longer there')
 		expect(outcomeText('failed', 'Trip', 0)).toBe('Could not move Trip to trash')
+	})
+
+	// spec: DELETE-007.5
+	it('reads the restore\'s answer', () => {
+		expect(restoreCodeOf(200, { result: 'restored' })).toBe('restored')
+		expect(restoreCodeOf(409, { error: 'conflict' })).toBe('conflict')
+		expect(restoreCodeOf(500, null)).toBe('failed')
 	})
 
 	// spec: DELETE-007.5

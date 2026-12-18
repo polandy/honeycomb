@@ -14,6 +14,8 @@ export const OUTSIDE_GROUP = '\0outside'
 
 /** A folder as the tree shows it. */
 export interface TreeFolder {
+	/** The folder's file id; absent from an older server (ADR 0118). */
+	readonly fileId?: number
 	readonly name: string
 	readonly path: string
 	readonly hasSubfolders: boolean

@@ -15,7 +15,7 @@ what is in it. Nothing is ever deleted for good, and *Restore* in the toast brin
 ## Behaviour
 
 - **The entry.** *Delete folder…* is the last entry of a folder's ⋯ menu (FOLDERS-007.12) and of
-  the menu of a row with subfolders and of the level title row, below the separator, in red text.
+  the menu of a row with subfolders, below the separator, in red text.
   The pure module `src/folders/folder-delete.ts` says its state: hidden while `protect_originals`
   is on (ADR 0079); disabled for a library root ("A library root stays; remove it in the library
   setup first") and for a folder without the delete permission ("You may not delete this

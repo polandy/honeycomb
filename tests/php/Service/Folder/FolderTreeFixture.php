@@ -97,7 +97,11 @@ trait FolderTreeFixture {
 		$file->method('getPath')->willReturn(self::HOME . $path);
 		$file->method('getName')->willReturn(basename($path));
 		$file->method('getSize')->willReturn($size);
-		$file->method('getMimetype')->willReturn(str_ends_with(strtolower($path), '.jpg') ? 'image/jpeg' : 'application/octet-stream');
+		$file->method('getMimetype')->willReturn(match (strtolower(pathinfo($path, PATHINFO_EXTENSION))) {
+			'jpg' => 'image/jpeg',
+			'nef' => 'image/x-dcraw',
+			default => 'application/octet-stream',
+		});
 		return $file;
 	}
 

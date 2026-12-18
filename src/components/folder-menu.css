@@ -1,0 +1,30 @@
+/*
+ * SPDX-FileCopyrightText: 2026 honeycomb contributors
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+.folder-menu {
+	display: flex;
+	flex-direction: column;
+	gap: var(--default-grid-baseline);
+	min-width: 0;
+}
+
+.folder-menu__group {
+	display: flex;
+	flex-direction: column;
+	gap: var(--default-grid-baseline);
+}
+
+.folder-menu__heading {
+	margin: var(--default-grid-baseline) 0 0;
+	color: var(--color-text-maxcontrast);
+	font-size: 13px;
+	font-weight: bold;
+}
+
+.folder-menu__separator {
+	width: 100%;
+	margin: var(--default-grid-baseline) 0;
+	border: none;
+	border-top: 1px solid var(--color-border);
+}

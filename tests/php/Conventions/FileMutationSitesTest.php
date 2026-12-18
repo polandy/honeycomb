@@ -18,6 +18,7 @@ final class FileMutationSitesTest extends TestCase {
 		'lib/Service/Copy/CopyUndo.php' => ['delete'],
 		'lib/Service/Copy/PhotoCopier.php' => ['copy', 'delete', 'newFile', 'putContent'],
 		'lib/Service/Folder/FolderCreator.php' => ['newFolder'],
+		'lib/Service/Folder/FolderTrash.php' => ['delete'],
 		'lib/Service/ImmichCopy/PartFiles.php' => ['delete', 'move', 'newFile', 'putContent'],
 		'lib/Service/Move/CreatedFolders.php' => ['delete', 'newFolder'],
 		'lib/Service/Move/MoveService.php' => ['delete', 'move'],
@@ -30,6 +31,7 @@ final class FileMutationSitesTest extends TestCase {
 	/** Reviewed files that mutate folders, not files: no file id to audit, no action in `AuditAction`. */
 	private const NOT_AUDITED = [
 		'lib/Service/Folder/FolderCreator.php' => 'creates a folder',
+		'lib/Service/Folder/FolderTrash.php' => 'moves one folder to the trash bin in one call; a folder has no file id to audit (ADR 0118)',
 		'lib/Service/Move/CreatedFolders.php' => 'creates and removes the folders of a move',
 		'lib/SelectionFolders/NodeFolderTrasher.php' => 'moves one empty folder to the trash bin; a folder has no file id to audit',
 	];

@@ -1,6 +1,7 @@
-import type { FolderDeleteApi } from '../../src/folders/folder-delete-flow.ts'
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// @vitest-environment happy-dom
+import type { FolderDeleteApi } from '../../src/folders/folder-delete-flow.ts'
 import type { FolderContentsCount } from '../../src/folders/folder-delete.ts'
 import type { ToastAction } from '../../src/shared/toast.ts'
 

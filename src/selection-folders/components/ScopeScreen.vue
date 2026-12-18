@@ -4,10 +4,11 @@
 -->
 <script setup lang="ts">
 import type { Folder } from '../../api/index.ts'
+import type { ScopeStart } from '../folder-menu.ts'
 import type { SelectionFoldersApi } from '../register.ts'
 import type { Candidate } from '../selection-folders-api.ts'
 
-import { computed, onMounted, ref } from 'vue'
+import { computed, nextTick, onMounted, ref, useTemplateRef } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwitch'
 import NcEmptyContent from '@nextcloud/vue/components/NcEmptyContent'
@@ -16,6 +17,7 @@ import NcTextField from '@nextcloud/vue/components/NcTextField'
 import FolderTree from '../../components/FolderTree.vue'
 import FolderPlace from './FolderPlace.vue'
 import { logger } from '../../shared/logger.ts'
+import { SCOPE_START } from '../folder-menu.ts'
 import { compareFolderPaths, matchesFolderQuery } from '../folder-place.ts'
 import { addFailedText, addFolderText, candidatesFailedText, clearFilterText, doubtfulText, filterFoldersText, foundText, noCandidatesText, noFolderMatchesText, photosText, scanButtonText, selectAllText, selectNoneText, tickOneText, tryAgainText } from '../selection-folders-text.ts'
 
@@ -24,6 +26,8 @@ const props = defineProps<{
 	listFolders: (path: string) => Promise<Folder[]>
 	/** The folders of the last scan, ticked again. */
 	scanned: readonly number[]
+	/** The folder menu's start: only that folder ticked, or the candidates inside it shown (SELFOLDERS-001.13). */
+	start?: ScopeStart | null
 }>()
 
 const emit = defineEmits<{
@@ -37,6 +41,7 @@ const ticked = ref(new Set<number>())
 const picking = ref(false)
 const addFailed = ref(false)
 const query = ref('')
+const scanButton = useTemplateRef<{ $el: HTMLElement }>('scanButton')
 const shown = computed(() => candidates.value.filter((candidate) => matchesFolderQuery(candidate.path, query.value)))
 const tickedCount = computed(() => candidates.value.filter((candidate) => ticked.value.has(candidate.folderId)).length)
 
@@ -46,11 +51,28 @@ async function load() {
 	try {
 		const found = [...await props.api.candidates()].sort((a, b) => compareFolderPaths(a.path, b.path))
 		candidates.value = found
-		ticked.value = new Set(found.filter((candidate) => props.scanned.includes(candidate.folderId)).map((candidate) => candidate.folderId))
+		ticked.value = new Set(props.start ? [] : found.filter((candidate) => props.scanned.includes(candidate.folderId)).map((candidate) => candidate.folderId))
 		state.value = 'ready'
+		await startAt(props.start ?? null)
 	} catch (error) {
 		logger.error('Could not load the selection-folder candidates.', { error })
 		state.value = 'failed'
+	}
+}
+
+/** Ticks only the started folder and focuses the scan button, or filters to the candidates inside it (SELFOLDERS-001.13). */
+async function startAt(start: ScopeStart | null) {
+	if (start?.mode === SCOPE_START.INSIDE) {
+		query.value = start.path
+	} else if (start?.mode === SCOPE_START.ONLY) {
+		const listed = candidates.value.find((candidate) => candidate.path === start.path)
+		if (listed === undefined) {
+			await add(start.path)
+		} else {
+			ticked.value = new Set([listed.folderId])
+		}
+		await nextTick()
+		scanButton.value?.$el.focus()
 	}
 }
 
@@ -175,6 +197,7 @@ onMounted(load)
 				</NcButton>
 				<NcButton
 					v-if="state === 'ready'"
+					ref="scanButton"
 					variant="primary"
 					:disabled="tickedCount === 0"
 					:aria-describedby="tickedCount === 0 ? 'scope-screen-reason' : undefined"

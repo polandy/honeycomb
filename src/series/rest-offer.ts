@@ -53,6 +53,7 @@ export function useRestOffer<P extends object>(context: RestOfferContext<P>) {
 		return {
 			label: n('honeycomb', 'Reject the other {count}', 'Reject the other {count}', others.length, { count: formatNumber(others.length) }, PLAIN_TEXT),
 			run: () => rejectOthers(picked),
+			pickRestKey: true,
 		}
 	}
 }

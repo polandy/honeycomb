@@ -31,14 +31,17 @@ final class FolderContentsTest extends TestCase {
 	}
 
 	/** @return array<string, int> */
-	private function count(string $path): array {
+	private function contentsOf(string $path): array {
 		$manager = $this->createStub(IShareManager::class);
 		$manager->method('getSharesInFolder')->willReturnCallback(function (string $userId, Folder $folder, bool $reshares = false, bool $shallow = true): array {
+			if (!$shallow) {
+				throw new \Exception('non-shallow getSharesInFolder is no longer supported');
+			}
 			$below = [];
 			foreach ($this->shares as $fileId => $count) {
-				$at = (string)(array_search($fileId, $this->folderIds, true) ?: array_key_first(array_filter($this->fileSpecs, static fn (array $spec): bool => $spec[0] === $fileId)));
-				$inside = $shallow ? dirname($at) === substr($folder->getPath(), strlen(self::HOME)) : str_starts_with($at, substr($folder->getPath(), strlen(self::HOME)) . '/');
-				if ($userId === 'alice' && $inside) {
+				$folderAt = array_search($fileId, $this->folderIds, true);
+				$at = (string)($folderAt !== false ? $folderAt : array_key_first(array_filter($this->fileSpecs, static fn (array $spec): bool => $spec[0] === $fileId)));
+				if ($userId === 'alice' && dirname($at) === substr($folder->getPath(), strlen(self::HOME))) {
 					$below[$fileId] = array_fill(0, $count, $this->createStub(IShare::class));
 				}
 			}
@@ -51,7 +54,7 @@ final class FolderContentsTest extends TestCase {
 	public function testAnEmptyFolderCountsNothing(): void {
 		$this->addFolders('/Photos/empty');
 
-		$this->assertSame(['photos' => 0, 'pairs' => 0, 'sidecars' => 0, 'others' => 0, 'subfolders' => 0, 'bytes' => 0, 'picked' => 0, 'shares' => 0], $this->count('/Photos/empty'));
+		$this->assertSame(['photos' => 0, 'pairs' => 0, 'sidecars' => 0, 'others' => 0, 'subfolders' => 0, 'bytes' => 0, 'picked' => 0, 'shares' => 0], $this->contentsOf('/Photos/empty'));
 	}
 
 	// spec: DELETE-007.8
@@ -63,7 +66,7 @@ final class FolderContentsTest extends TestCase {
 		$this->shares[$this->folderIds['/Photos/trip']] = 1;
 		$this->shares[$this->fileSpecs['/Photos/trip/day2/notes.txt'][0]] = 2;
 
-		$this->assertSame(['photos' => 3, 'pairs' => 1, 'sidecars' => 1, 'others' => 1, 'subfolders' => 2, 'bytes' => 500, 'picked' => 1, 'shares' => 3], $this->count('/Photos/trip'));
+		$this->assertSame(['photos' => 3, 'pairs' => 1, 'sidecars' => 1, 'others' => 1, 'subfolders' => 2, 'bytes' => 500, 'picked' => 1, 'shares' => 3], $this->contentsOf('/Photos/trip'));
 	}
 
 	// spec: DELETE-007.8
@@ -72,7 +75,7 @@ final class FolderContentsTest extends TestCase {
 			$this->addFiles(1_000, "/Photos/big/IMG_$i.JPG", "/Photos/big/IMG_$i.NEF");
 		}
 
-		$counted = $this->count('/Photos/big');
+		$counted = $this->contentsOf('/Photos/big');
 
 		$this->assertSame(24, $counted['photos']);
 		$this->assertSame(12, $counted['pairs']);
@@ -84,6 +87,6 @@ final class FolderContentsTest extends TestCase {
 		$this->expectException(FolderNotFoundException::class);
 		$this->folderIds['/gone'] = 9_999;
 		$this->gone['/gone'] = true;
-		$this->count('/gone');
+		$this->contentsOf('/gone');
 	}
 }

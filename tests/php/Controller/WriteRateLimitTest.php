@@ -72,6 +72,8 @@ final class WriteRateLimitTest extends TestCase {
 			'FlagController::sidecarEtags' => [['limit' => 600, 'period' => 60]],
 			'FlagController::takeOver' => [['limit' => 600, 'period' => 60]],
 			'FolderController::create' => [['limit' => 600, 'period' => 60]],
+			'FolderTrashController::restore' => [['limit' => 600, 'period' => 60]],
+			'FolderTrashController::trash' => [['limit' => 600, 'period' => 60]],
 			'HashRunController::queue' => [['limit' => 600, 'period' => 60]],
 			'ImmichController::albumDone' => [['limit' => 600, 'period' => 60]],
 			'ImmichController::albumReopen' => [['limit' => 600, 'period' => 60]],

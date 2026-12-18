@@ -427,3 +427,23 @@ export function trashEndText(end: 'done' | 'partial' | 'stopped', moved: number,
 	const why = reasons.every((reason) => reason === 'originalChanged') ? t('honeycomb', 'their original changed since the scan') : t('honeycomb', 'see Details')
 	return t('honeycomb', 'Moved {photos} to trash · kept {copies}: {why}', { photos, copies: copiesText(reasons.length), why })
 }
+
+/** The folder menu's entry for a folder with photos (SELFOLDERS-001.13). */
+export function checkAsSelectionText(): string {
+	return t('honeycomb', 'Check as selection folder…')
+}
+
+/** The folder menu's entry for a folder holding candidates (SELFOLDERS-001.13). */
+export function selectionInsideText(count: number): string {
+	return t('honeycomb', 'Selection folders inside ({count})…', { count: formatNumber(count) })
+}
+
+/** The badge on a candidate's name in the folder menu (SELFOLDERS-001.13). */
+export function looksLikeOneText(): string {
+	return t('honeycomb', 'Looks like one')
+}
+
+/** Why the entry of a read-only folder is disabled (SELFOLDERS-001.13). */
+export function readOnlyFolderText(): string {
+	return t('honeycomb', 'Read-only folder')
+}

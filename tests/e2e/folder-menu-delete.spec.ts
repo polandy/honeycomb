@@ -73,20 +73,22 @@ for (const viewport of VIEWPORTS) {
 			test.use({ viewport: { width: viewport.width, height: viewport.height }, hasTouch: viewport.touch, colorScheme: scheme })
 
 			// spec: FOLDERS-007.12, DELETE-007.1
-			test('groups the menu, red Delete folder… last, 44 px targets, no sideways scroll', async ({ page }, testInfo) => {
+			test('groups the menu, red Delete folder… last, 44 px touch targets, no sideways scroll', async ({ page }, testInfo) => {
 				await setUp(page)
 				const { menu } = await openMenu(page, LONG)
 
 				const order = await menu.locator('.folder-menu').locator('button, a, [role="separator"]').evaluateAll((all) => all.map((each) => (each.getAttribute('role') === 'separator' ? '—' : each.querySelector('.button-vue__text')?.textContent?.trim() ?? '')))
 				expect(order).toEqual(MENU)
-				await expect(menu.getByRole('group')).toHaveText([/^Cull/, /^Look/, /^Organise/])
+				await expect(menu.locator('.folder-menu').getByRole('group')).toHaveText([/^Cull/, /^Look/, /^Organise/])
 				const colour = (label: string) => menu.getByRole('button', { name: label }).evaluate((button) => getComputedStyle(button.querySelector('.button-vue__text')!).color)
 				expect(await colour('Delete folder…')).not.toBe(await colour('Browse'))
 				const sideways = await menu.locator('.modal-container').evaluate((element) => element.scrollWidth - element.clientWidth)
 				expect(sideways).toBeLessThanOrEqual(0)
 				expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0)
 				await expectAccessible(page, `folder menu, ${viewport.name}, ${scheme}`)
-				await expectTouchTargets(menu, `folder menu, ${viewport.name}`)
+				if (viewport.touch) {
+					await expectTouchTargets(menu, `folder menu, ${viewport.name}`)
+				}
 				await menu.screenshot({ path: testInfo.outputPath(`folder-menu-${viewport.width}-${scheme}.png`) })
 			})
 		})

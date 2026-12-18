@@ -48,8 +48,8 @@ final class FolderServiceTest extends TestCase {
 		$folders = $this->service($this->rootWith(['/' => $root]))->children($this->user(), '', PairingExtensions::defaults());
 
 		$this->assertSame([
-			['fileId' => 0, 'name' => 'Photos', 'path' => '/Photos', 'hasSubfolders' => false, 'pictures' => 0, 'picturesBelow' => 0, 'picturesBelowApproximate' => false, 'orphanedSidecars' => 0, 'orphanedSidecarsBelow' => 0],
-			['fileId' => 0, 'name' => 'Documents', 'path' => '/Documents', 'hasSubfolders' => false, 'pictures' => 0, 'picturesBelow' => 0, 'picturesBelowApproximate' => false, 'orphanedSidecars' => 0, 'orphanedSidecarsBelow' => 0],
+			['fileId' => 2, 'name' => 'Photos', 'path' => '/Photos', 'hasSubfolders' => false, 'pictures' => 0, 'picturesBelow' => 0, 'picturesBelowApproximate' => false, 'orphanedSidecars' => 0, 'orphanedSidecarsBelow' => 0],
+			['fileId' => 3, 'name' => 'Documents', 'path' => '/Documents', 'hasSubfolders' => false, 'pictures' => 0, 'picturesBelow' => 0, 'picturesBelowApproximate' => false, 'orphanedSidecars' => 0, 'orphanedSidecarsBelow' => 0],
 		], $folders);
 	}
 
@@ -60,7 +60,7 @@ final class FolderServiceTest extends TestCase {
 
 		$folders = $this->service($this->rootWith(['/Photos/2024' => $year]))->children($this->user(), '/Photos/2024', PairingExtensions::defaults());
 
-		$this->assertSame([['fileId' => 0, 'name' => 'Trip', 'path' => '/Photos/2024/Trip', 'hasSubfolders' => false, 'pictures' => 0, 'picturesBelow' => 0, 'picturesBelowApproximate' => false, 'orphanedSidecars' => 0, 'orphanedSidecarsBelow' => 0]], $folders);
+		$this->assertSame([['fileId' => 2, 'name' => 'Trip', 'path' => '/Photos/2024/Trip', 'hasSubfolders' => false, 'pictures' => 0, 'picturesBelow' => 0, 'picturesBelowApproximate' => false, 'orphanedSidecars' => 0, 'orphanedSidecarsBelow' => 0]], $folders);
 	}
 
 	// spec: LISTING-003.1
@@ -73,7 +73,7 @@ final class FolderServiceTest extends TestCase {
 
 		$folders = $this->service($this->rootWith(['/Photos' => $photos]))->children($this->user(), 'Photos', PairingExtensions::defaults());
 
-		$this->assertSame([['fileId' => 0, 'name' => '.thumbnails', 'path' => '/Photos/.thumbnails', 'hasSubfolders' => false, 'pictures' => null, 'picturesBelow' => null, 'picturesBelowApproximate' => false, 'orphanedSidecars' => null, 'orphanedSidecarsBelow' => null]], $folders);
+		$this->assertSame([['fileId' => 2, 'name' => '.thumbnails', 'path' => '/Photos/.thumbnails', 'hasSubfolders' => false, 'pictures' => null, 'picturesBelow' => null, 'picturesBelowApproximate' => false, 'orphanedSidecars' => null, 'orphanedSidecarsBelow' => null]], $folders);
 	}
 
 	// spec: LISTING-003.2
@@ -95,7 +95,7 @@ final class FolderServiceTest extends TestCase {
 
 		$folders = $this->service($this->rootWith(['/Photos' => $photos]))->children($this->user(), 'Photos', PairingExtensions::defaults());
 
-		$this->assertSame([['fileId' => 0, 'name' => 'Locked', 'path' => '/Photos/Locked', 'hasSubfolders' => false, 'pictures' => null, 'picturesBelow' => null, 'picturesBelowApproximate' => false, 'orphanedSidecars' => null, 'orphanedSidecarsBelow' => null]], $folders);
+		$this->assertSame([['fileId' => 1, 'name' => 'Locked', 'path' => '/Photos/Locked', 'hasSubfolders' => false, 'pictures' => null, 'picturesBelow' => null, 'picturesBelowApproximate' => false, 'orphanedSidecars' => null, 'orphanedSidecarsBelow' => null]], $folders);
 	}
 
 	// spec: LISTING-003.19
@@ -210,7 +210,7 @@ final class FolderServiceTest extends TestCase {
 
 		$folders = $this->service($this->rootWith(['/Photos' => $photos]), new FakePicturesBelow(fails: true), $logger)->children($this->user(), 'Photos', PairingExtensions::defaults());
 
-		$this->assertSame([['fileId' => 0, 'name' => '2024', 'path' => '/Photos/2024', 'hasSubfolders' => false, 'pictures' => 1, 'picturesBelow' => null, 'picturesBelowApproximate' => false, 'orphanedSidecars' => 0, 'orphanedSidecarsBelow' => null]], $folders);
+		$this->assertSame([['fileId' => 2, 'name' => '2024', 'path' => '/Photos/2024', 'hasSubfolders' => false, 'pictures' => 1, 'picturesBelow' => null, 'picturesBelowApproximate' => false, 'orphanedSidecars' => 0, 'orphanedSidecarsBelow' => null]], $folders);
 	}
 
 	// spec: LISTING-003.2, LISTING-003.19
@@ -248,6 +248,6 @@ final class FolderServiceTest extends TestCase {
 
 		$folders = $this->service($this->rootWith(['/Photos' => $photos]))->children($this->user(), 'Photos', PairingExtensions::defaults());
 
-		$this->assertSame([['fileId' => 0, 'name' => 'Gone', 'path' => '/Photos/Gone', 'hasSubfolders' => false, 'pictures' => null, 'picturesBelow' => null, 'picturesBelowApproximate' => false, 'orphanedSidecars' => null, 'orphanedSidecarsBelow' => null]], $folders);
+		$this->assertSame([['fileId' => 1, 'name' => 'Gone', 'path' => '/Photos/Gone', 'hasSubfolders' => false, 'pictures' => null, 'picturesBelow' => null, 'picturesBelowApproximate' => false, 'orphanedSidecars' => null, 'orphanedSidecarsBelow' => null]], $folders);
 	}
 }

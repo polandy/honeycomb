@@ -68,9 +68,10 @@ roots worth culling and the library's progress, and opens a folder's cull and re
   a separator, then *Delete n rejected…* (DELETE-005.2) and *Delete folder…* (DELETE-007) in red
   text. Each group has a small heading. *Cull*, *Cull with subfolders* and *Move folder…* are
   disabled for a read-only folder; a disabled entry keeps its focus (`aria-disabled`) and shows its
-  reason on a line below it ("Read-only folder"). The menu of a row with subfolders and of the
-  level title row has the same groups: **Cull** (*Mark all done*, *Reopen all*), **Look** (*Open in
-  Files*), **Organise** (the selection-folders entry), the separator and *Delete folder…*.
+  reason on a line below it ("Read-only folder"). The menu of a row with subfolders has the same
+  groups: **Cull** (*Mark all done*, *Reopen all*, disabled with "No folder here is marked done"
+  while none is), **Look** (*Open in Files*), **Organise** (the selection-folders entry), the
+  separator and *Delete folder…*.
 - **Cull and Back.** *Cull* opens the folder set `{paths: [path], subfolders: false}`, *Cull with
   subfolders* the same with subfolders, at its stored resume position as *Recent* does
   (DECISIONS-002.8), else at its start. The grid's toolbar then shows *Back to folders* in place of
@@ -179,7 +180,8 @@ roots worth culling and the library's progress, and opens a folder's cull and re
   a separator, *Delete n rejected…*, *Delete folder…* (red), under the headings *Cull*, *Look*,
   *Organise*, and closes by *Cancel*; on a phone it is a bottom sheet; for a read-only folder both
   *Cull* entries and *Move folder…* are disabled, keep their focus and show "Read-only folder";
-  every entry is at least 44 px high and a 120-character folder name scrolls nothing sideways
+  on a coarse pointer every entry is at least 44 px high, and a 120-character folder name
+  scrolls nothing sideways
 
 ### FOLDERS-007.13 – Cull opens at the resume position
 

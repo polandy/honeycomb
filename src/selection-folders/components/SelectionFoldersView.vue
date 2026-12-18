@@ -66,7 +66,7 @@ const targets = ref<ReadonlyMap<number, string>>(new Map())
 const active = computed(() => ['running', 'pausing', 'paused', 'stopping'].includes(scan.status.value))
 const preview = computed(() => (scan.latest.value === null ? null : previewOf(scan.latest.value)))
 const hasScan = computed(() => (scan.latest.value?.scan ?? null) !== null)
-const showScope = computed(() => !active.value && (choosing.value || !hasScan.value))
+const showScope = computed(() => !active.value && (choosing.value || !hasScan.value || props.module.scopeStart.value !== null))
 const plan = computed(() => tagPlan(preview.value?.folders ?? []))
 const taggingBusy = computed(() => tagging.status.value === 'running' || tagging.status.value === 'stopping')
 const trashBusy = computed(() => trashing.status.value === 'running' || trashing.status.value === 'stopping')
@@ -135,6 +135,7 @@ function chooseTarget(folderId: number, path: string) {
  */
 function start(folderIds: readonly number[]) {
 	choosing.value = false
+	props.module.clearStart()
 	openFolderId.value = null
 	scan.start(folderIds).catch((error: unknown) => logger.error('The selection-folder scan failed.', { error }))
 }
@@ -226,6 +227,7 @@ function folderChange(folderId: number, changes: { included?: boolean, trip?: st
 				:api="api"
 				:listFolders="props.listFolders"
 				:scanned="scan.latest.value?.folders.map((folder) => folder.folderId) ?? []"
+				:start="props.module.scopeStart.value"
 				@scan="start" />
 			<template v-else>
 				<template v-if="active && scan.scan.value !== null">

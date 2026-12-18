@@ -32,7 +32,7 @@ function menuButton(label: string): HTMLElement {
 }
 
 afterEach(() => {
-	document.body.innerHTML = ''
+	document.body.replaceChildren()
 })
 
 describe('FolderMenu: the groups', () => {

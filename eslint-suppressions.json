@@ -281,11 +281,6 @@
       "count": 9
     }
   },
-  "src/components/FolderMenu.vue": {
-    "literals/no-magic-string": {
-      "count": 1
-    }
-  },
   "src/components/FolderPicker.vue": {
     "literals/no-magic-string": {
       "count": 4
@@ -298,7 +293,7 @@
   },
   "src/components/FolderSubtreeMenu.vue": {
     "literals/no-magic-string": {
-      "count": 2
+      "count": 1
     }
   },
   "src/components/FolderSubtreeRow.vue": {

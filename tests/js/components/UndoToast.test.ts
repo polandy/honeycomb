@@ -101,7 +101,7 @@ describe('UndoToast', () => {
 
 	// spec: LOUPE-002.16
 	it('shows its offer before the action, its tooltip naming Shift+P', async () => {
-		const wrapper = mount(UndoToast, { props: { toast: { message: 'Picked IMG_2', action: { label: 'Undo', run: () => undefined }, offer: { label: 'Reject the other 2', run: () => undefined } } } })
+		const wrapper = mount(UndoToast, { props: { toast: { message: 'Picked IMG_2', action: { label: 'Undo', run: () => undefined }, offer: { label: 'Reject the other 2', run: () => undefined, pickRestKey: true } } } })
 		const offer = wrapper.find('.undo-toast__offer')
 
 		expect(wrapper.text()).toBe('Picked IMG_2·Reject the other 2Undo')
@@ -196,10 +196,10 @@ describe('UndoToast above a bottom sheet', () => {
 
 describe('UndoToast: the offer\'s key', () => {
 	// spec: DELETE-007.4
-	it('shows a key in the offer\'s tip only when the offer names one', () => {
-		const offer = (key?: string) => mount(UndoToast, { props: { toast: { message: 'Moved Trip to trash', action: { label: 'Restore', run: () => undefined }, offer: { label: 'Open trash bin', run: () => undefined, ...(key === undefined ? {} : { key }) } } } })
+	it('names the key of Pick rest in the offer\'s tip only for that offer', () => {
+		const offer = (pickRestKey: boolean) => mount(UndoToast, { props: { toast: { message: 'Moved Trip to trash', action: { label: 'Restore', run: () => undefined }, offer: { label: 'Open trash bin', run: () => undefined, pickRestKey } } } })
 
-		expect(offer().find('.undo-toast__offer').attributes('data-tip-key')).toBeUndefined()
-		expect(offer('pick-rest').find('.undo-toast__offer').attributes('data-tip-key')).toBe('Shift+P')
+		expect(offer(false).find('.undo-toast__offer').attributes('data-tip-key')).toBeUndefined()
+		expect(offer(true).find('.undo-toast__offer').attributes('data-tip-key')).toBe('Shift+P')
 	})
 })

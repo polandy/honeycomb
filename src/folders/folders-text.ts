@@ -265,3 +265,12 @@ export function rootNote(refused: LibraryRootRefusal | null): string | null {
 			return t('honeycomb', 'Holds the root {other}', { other: refused.other }, undefined, PLAIN_TEXT)
 	}
 }
+
+/** Why an entry of a read-only folder's ⋯ menu is disabled (FOLDERS-007.12). */
+export const readOnlyFolderText = () => t('honeycomb', 'Read-only folder')
+
+/** The group headings of a folder's ⋯ menu (FOLDERS-007.12). */
+export const menuGroupTexts = () => ({ cull: t('honeycomb', 'Cull'), look: t('honeycomb', 'Look'), organise: t('honeycomb', 'Organise') })
+
+/** Why *Reopen all* is disabled (FOLDERS-008.13). */
+export const nothingToReopenText = () => t('honeycomb', 'No folder here is marked done')

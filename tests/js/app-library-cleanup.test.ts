@@ -23,7 +23,7 @@ describe('useLibraryCleanup', () => {
 		const { raws, rejects } = useLibraryCleanup(
 			{ list: vi.fn(async () => ({ folders: [], truncated: false })), saveFlags: vi.fn(async () => ({ skipped: [] })) },
 			{ list: vi.fn(async () => ({ folders: [folder], truncated: false })), saveFlags: vi.fn(async () => ({ skipped: [] })), keepRaws: vi.fn(async () => ({})) },
-			{ toastError: vi.fn(), start, refresh, listing, seed },
+			{ toastError: vi.fn(), start, refresh, listing, seed, toast: { show: vi.fn(), showError: vi.fn() }, openTrashBin: vi.fn() },
 		)
 
 		await raws.start({ scope: 'folder', folder: { path: '/Photos/Trip', name: 'Trip' }, level: null, roots: ['/Photos'] })
