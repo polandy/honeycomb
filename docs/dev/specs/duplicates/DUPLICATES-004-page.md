@@ -17,8 +17,8 @@ and the cleanup (X5, X6) are not part of it: the page removes nothing.
 - **Two views.** Under the run card two tabs, *By folder* and *By group*. The page opens on *By
   folder*, the folder pairs of DUPLICATES-008; *By group* is the group list below, unchanged. *By
   folder* shows no group list, and *By group* no pair list. Without folder pairs the page is the
-  group list alone (the view's `folderPairs` is optional). The link to the series in the cull shows in
-  both views.
+  group list alone (the view's `folderPairs` is optional). The link to the series in the cull
+  shows in both views.
 - **Folder pairs (By folder).** One row per pair, the largest saving first ("Sorted by space to
   free"): both full paths, each with its kind as a word badge (*Trip*, *Other*, *Import*, *Export*,
   *Backup*, *Selection folder*, *Slideshow folder*; never colour alone), "412 copies" and the size,

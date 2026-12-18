@@ -75,6 +75,8 @@
 }
 
 .duplicates__link {
+	max-width: 100%;
+	white-space: normal;
 	display: inline-flex;
 	align-items: center;
 	align-self: flex-start;
