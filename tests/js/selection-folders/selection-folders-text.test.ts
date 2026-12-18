@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, expect, it } from 'vitest'
 import { classify } from '../../../src/selection-folders/copy-class.ts'
-import { chipText, foundText, interruptedText, keptReasonText, kindText, legendText, noClassText, pairNamesText, pairNote, progressText, ruleCountsText, scanButtonText, tagIntoText, totalsText, trashConfirmTitle, trashEndText, trashLineTexts, tripProblemText } from '../../../src/selection-folders/selection-folders-text.ts'
+import { kindText, tagIntoText } from '../../../src/selection-folders/selection-folders-kind-text.ts'
+import { chipText, foundText, interruptedText, keptReasonText, legendText, noClassText, pairNamesText, pairNote, progressText, ruleCountsText, scanButtonText, totalsText, trashConfirmTitle, trashEndText, trashLineTexts, tripProblemText } from '../../../src/selection-folders/selection-folders-text.ts'
 import { copyFacts, member } from './selection-folders-fixtures.ts'
 
 describe('the selection-folder texts', () => {

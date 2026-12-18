@@ -170,7 +170,7 @@ describe('the folder states', () => {
 
 	// spec: SELFOLDERS-006.3
 	it('reads the paths of the originals a folder was tagged with and the path of each sidecar', async () => {
-		const folder = { folderId: 100, path: '/Photos/a', name: 'a', included: true, trip: null, scanned: true, originals: ['/Trips/x/IMG_1.jpg'] }
+		const folder = { folderId: 100, path: '/Photos/a', name: 'a', included: true, trip: null, kind: 'selection', scanned: true, originals: ['/Trips/x/IMG_1.jpg'] }
 		answer({ scan: null, folders: [folder], copies: [{ ...copyFacts(), sidecars: [{ fileId: 9, etag: 'e9', path: '/Photos/a/x.jpg.xmp' }] }] })
 
 		const read = await latestScan()
@@ -181,7 +181,7 @@ describe('the folder states', () => {
 
 	// spec: SELFOLDERS-006.3
 	it('refuses originals that are no list of text', async () => {
-		answer({ scan: null, folders: [{ folderId: 100, path: '/a', name: 'a', included: true, trip: null, scanned: true, originals: [4] }], copies: [] })
+		answer({ scan: null, folders: [{ folderId: 100, path: '/a', name: 'a', included: true, trip: null, kind: 'selection', scanned: true, originals: [4] }], copies: [] })
 
 		await expect(latestScan()).rejects.toBeInstanceOf(ApiResponseError)
 	})

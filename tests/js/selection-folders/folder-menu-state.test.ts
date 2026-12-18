@@ -8,12 +8,14 @@ const CANDIDATES = [
 	{ path: '/Photos/2019/Sardinien/Auswahl' },
 	{ path: '/Photos/2019/Alps/best of' },
 	{ path: '/Photos/2019-old/Selektion' },
+	{ path: '/Photos/2015/Diashow Rom' },
 ]
 
 describe('the selection-folders entry of a folder menu', () => {
 	// spec: SELFOLDERS-001.13
-	it('offers *Check as selection folder…* with the badge for a candidate name', () => {
+	it('offers *Check as selection folder…* with the badge for a candidate name of either kind', () => {
 		expect(selectionMenuState({ path: '/Photos/2019/Sardinien/Selektion', photos: 40, rateable: true }, CANDIDATES)).toEqual({ kind: 'check', badge: true, disabled: false })
+		expect(selectionMenuState({ path: '/Photos/2015/Diashow Rom', photos: 8, rateable: true }, CANDIDATES)).toEqual({ kind: 'check', badge: true, disabled: false })
 	})
 
 	// spec: SELFOLDERS-001.13
