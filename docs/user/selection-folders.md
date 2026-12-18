@@ -10,12 +10,14 @@ only after your confirmation. honeycomb never deletes a photo for good.
 ## Choose the folders
 
 Open **Selection folders** in the navigation. The page lists the folders below your library roots
-whose name contains `selekt`, `auswahl`, `selection` or `best of`, with their photo counts, ticked.
+whose name contains `selekt`, `auswahl`, `selection` or `best of`, with their photo counts, all
+unticked so you go through the folders one at a time. **Select all** and **Select none** above the
+list tick or untick every row.
 Each folder shows where it lies: "2019/2019-07 Sardinien / Selektion", so several folders named
 *Selektion* are told apart. A long path is shortened in the middle; hover over it, or press and hold,
 for the whole path. The list is in the order of the paths, and **Filter by path** keeps the folders
 whose path holds the words you type; ticked folders the filter hides are still scanned.
-A folder whose name says only *best of* reads "not a selection?" and starts unticked. **Add a
+A folder whose name says only *best of* reads "not a selection?". **Add a
 folder…** opens the folder tree and adds any other folder, ticked. **Scan 3 folders** starts the
 scan; with nothing ticked it is off and says "Tick at least one folder".
 

@@ -125,6 +125,7 @@ test('tells same-named selection folders apart by their parent in the scope scre
 	await page.getByRole('textbox', { name: 'Filter by path' }).fill('')
 	await expect(rows).toHaveCount(3)
 
+	await page.getByRole('button', { name: 'Select all' }).click()
 	await page.getByRole('button', { name: 'Scan 3 folders' }).click()
 	await expect(page.getByRole('button', { name: 'Scan again' })).toBeVisible()
 	expect(await places(page, '.folder-list__row')).toEqual([

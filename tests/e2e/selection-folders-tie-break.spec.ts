@@ -78,6 +78,7 @@ async function screenshots(page: Page, testInfo: TestInfo, name: string): Promis
 test('finds the original of a burst copy by its visual hash and leaves a copy between two frames without one', async ({ page }, testInfo) => {
 	await page.goto('/index.php/apps/honeycomb/selection-folders')
 	await expect(page.locator('.scope-screen__row')).toHaveCount(1)
+	await page.getByRole('button', { name: 'Select all' }).click()
 	await page.getByRole('button', { name: 'Scan 1 folder' }).click()
 	await expect(page.getByRole('button', { name: 'Scan again' })).toBeVisible()
 	await expect(page.locator('[data-totals]')).toContainText('1 re-encoded, 1 no original')

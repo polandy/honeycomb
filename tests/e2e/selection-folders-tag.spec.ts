@@ -76,6 +76,7 @@ async function textOf(page: Page, path: string): Promise<string | null> {
 
 async function scanned(page: Page): Promise<void> {
 	await page.goto('/index.php/apps/honeycomb/selection-folders')
+	await page.getByRole('button', { name: 'Select all' }).click()
 	await page.getByRole('button', { name: 'Scan 1 folder' }).click()
 	await expect(page.getByRole('button', { name: 'Scan again' })).toBeVisible()
 }

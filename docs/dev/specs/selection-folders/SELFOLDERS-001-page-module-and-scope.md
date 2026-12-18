@@ -70,9 +70,11 @@ for *Remove these tags*, bottom sheets and steps in the footer on a phone.
 - **Candidates.** Below the library roots (FOLDERS-004), every folder whose name contains `selekt`,
   `auswahl`, `selection` or `best of` / `best-of` / `best_of` (case-insensitive) is a candidate. The
   list reads "Found by name in your library · 24 folders", one row per folder with a checkbox, its
-  name, its photo count, ticked by default. A candidate whose name contains only `best of` is shown
-  with "not a selection?" and unticked. *Add a folder…* opens the folder tree (LISTING-003) below
-  the list and adds any folder of the user's files, ticked; `GET …/selection-folders/candidates`
+  name, its photo count, all unticked by default so the user goes through the folders one at a
+  time; a folder of the last scan starts ticked again (*Remembered*). A candidate whose name
+  contains only `best of` is shown with "not a selection?". Above the list, *Select all* and
+  *Select none* tick or untick every row the filter shows. *Add a folder…* opens the folder tree
+  (LISTING-003) below the list and adds any folder of the user's files, ticked; `GET …/selection-folders/candidates`
   answers the candidates and `GET …/selection-folders/folder?path=` the added folder.
 - **Where a folder lies.** Wherever a selection folder is shown to choose it or as a row or header
   (the candidate list, the folder list of the preview, the folder's detail, the move confirm), it
@@ -117,8 +119,8 @@ for *Remove these tags*, bottom sheets and steps in the footer on a phone.
 
 - **Given** library roots holding `selektion-trip-a-2010`, `Auswahl 2011`, `best-of-2014` and `trip-c`
 - **When** the page loads
-- **Then** the first two are listed ticked, `best-of-2014` is listed unticked with "not a
-  selection?", `trip-c` is not listed, and each row shows its photo count
+- **Then** all three are listed unticked, `best-of-2014` with "not a selection?", `trip-c` is not
+  listed, and each row shows its photo count
 
 ### SELFOLDERS-001.3 – Any folder can be added
 
@@ -186,6 +188,13 @@ for *Remove these tags*, bottom sheets and steps in the footer on a phone.
   typing `rom` keeps only the Rom folder, a word no path holds shows "No folder matches the filter"
   with *Clear filter*, and *Scan* still scans the ticked folders the filter hides
 
+### SELFOLDERS-001.12 – Select all and Select none
+
+- **Given** the candidate list with nothing ticked, the scan button disabled with the reason
+- **When** the user presses *Select all*
+- **Then** every listed row is ticked and the scan button counts them; *Select none* unticks them
+  again, and with a filter set both act on the shown rows only
+
 ## Build plan
 
 One pull request per phase, in this order; each phase merges green on its own and leaves the app
@@ -242,3 +251,4 @@ request. The spec then moves to status `removed` with a *History* line; criteria
 | 2026-12-14 | P4: SELFOLDERS-001.7 for *Remove empty folder…* and the move; the sixth service alias `FolderTrasher`; the move calls `movePictures` of `src/api/files.ts` as it is, which is no touch point |
 | 2026-12-16 | SELFOLDERS-001.7 is no gap: P3 and P4 proved it. SELFOLDERS-001.9 added: the owner's task of 2026-12-15 asks the tool proven on desktop, phone and iPad, so the full stepper runs on an iPad in landscape too |
 | 2026-12-17 | The owner's task of 2026-12-16: every selection folder shows where it lies (SELFOLDERS-001.10), the lists are ordered by the full path and the scope screen filters by it (SELFOLDERS-001.11) |
+| 2026-12-18 | Nothing is ticked by default; *Select all* / *Select none* above the list (SELFOLDERS-001.12); the preview keeps its folder ticks, its rows being the folders ticked here |

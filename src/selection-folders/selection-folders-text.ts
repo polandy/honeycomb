@@ -247,6 +247,8 @@ export const latestFailedText = () => t('honeycomb', 'Could not load the last sc
 export const notSavedText = () => t('honeycomb', 'Could not save the change. It was taken back.')
 export const doubtfulText = () => t('honeycomb', 'not a selection?')
 export const noCandidatesText = () => t('honeycomb', 'No selection folders found by name')
+export const selectAllText = () => t('honeycomb', 'Select all')
+export const selectNoneText = () => t('honeycomb', 'Select none')
 export const tickOneText = () => t('honeycomb', 'Tick at least one folder')
 export const filterFoldersText = () => t('honeycomb', 'Filter by path')
 export const noFolderMatchesText = () => t('honeycomb', 'No folder matches the filter')

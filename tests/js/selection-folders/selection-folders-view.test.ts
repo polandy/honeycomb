@@ -63,21 +63,53 @@ const button = (wrapper: Awaited<ReturnType<typeof mountView>>['wrapper'], label
 
 describe('the scope screen', () => {
 	// spec: SELFOLDERS-001.2, SELFOLDERS-001.4, SELFOLDERS-001.11
-	it('lists the candidates by path, ticked, a best-of name unticked, and names the ticked count', async () => {
+	it('lists the candidates by path, all unticked, and disables Scan with the reason until one is ticked', async () => {
 		const { api, calls } = fakeApi()
 		const { wrapper } = await mountView(api)
 
 		expect(wrapper.text()).toContain('Found by name in your library · 3 folders')
-		expect(rowsOf(wrapper)).toEqual([['/Photos/Auswahl 2011', true, '3 photos'], ['/Photos/best-of-2014', false, '7 photos · not a selection?'], ['/Photos/selektion-trip-a-2010', true, '12 photos']])
-		expect(button(wrapper, 'Scan 2 folders').attributes('disabled')).toBeUndefined()
-
-		for (const row of wrapper.findAllComponents(NcCheckboxRadioSwitch).filter((each) => each.props('modelValue') === true)) {
-			row.vm.$emit('update:modelValue', false)
-		}
-		await flushPromises()
+		expect(rowsOf(wrapper)).toEqual([['/Photos/Auswahl 2011', false, '3 photos'], ['/Photos/best-of-2014', false, '7 photos · not a selection?'], ['/Photos/selektion-trip-a-2010', false, '12 photos']])
 		expect(button(wrapper, 'Scan 0 folders').attributes('disabled')).toBeDefined()
 		expect(wrapper.text()).toContain('Tick at least one folder')
-		expect(calls).toEqual([])
+
+		wrapper.findAllComponents(NcCheckboxRadioSwitch)[1]!.vm.$emit('update:modelValue', true)
+		await flushPromises()
+		expect(rowsOf(wrapper).map((row) => row[1])).toEqual([false, true, false])
+		await button(wrapper, 'Scan 1 folder').trigger('click')
+		await flushPromises()
+		expect(calls).toEqual(['start 300'])
+	})
+
+	// spec: SELFOLDERS-001.12
+	it('ticks every row with Select all and none with Select none', async () => {
+		const { wrapper } = await mountView(fakeApi().api)
+
+		await button(wrapper, 'Select all').trigger('click')
+		expect(rowsOf(wrapper).map((row) => row[1])).toEqual([true, true, true])
+		expect(button(wrapper, 'Scan 3 folders').attributes('disabled')).toBeUndefined()
+
+		await button(wrapper, 'Select none').trigger('click')
+		expect(rowsOf(wrapper).map((row) => row[1])).toEqual([false, false, false])
+		expect(button(wrapper, 'Scan 0 folders').attributes('disabled')).toBeDefined()
+	})
+
+	// spec: SELFOLDERS-001.12
+	it('acts on the rows the filter shows only and keeps the ticks of hidden rows', async () => {
+		const { wrapper } = await mountView(fakeApi().api)
+		const filter = wrapper.find('.scope-screen__filter input')
+
+		await filter.setValue('')
+		await button(wrapper, 'Select all').trigger('click')
+		await filter.setValue('auswahl')
+		await button(wrapper, 'Select none').trigger('click')
+		await filter.setValue('')
+		expect(rowsOf(wrapper).map((row) => row[1])).toEqual([false, true, true])
+
+		await button(wrapper, 'Select none').trigger('click')
+		await filter.setValue('selektion')
+		await button(wrapper, 'Select all').trigger('click')
+		await filter.setValue('')
+		expect(rowsOf(wrapper).map((row) => row[1])).toEqual([false, false, true])
 	})
 
 	// spec: SELFOLDERS-001.3
@@ -89,7 +121,7 @@ describe('the scope screen', () => {
 		await flushPromises()
 
 		expect(rowsOf(wrapper)[2]).toEqual(['/Photos/favourites', true, '5 photos'])
-		expect(button(wrapper, 'Scan 3 folders').exists()).toBe(true)
+		expect(button(wrapper, 'Scan 1 folder').exists()).toBe(true)
 		expect(wrapper.findComponent(FolderTree).exists()).toBe(false)
 	})
 
@@ -105,7 +137,7 @@ describe('the scope screen', () => {
 		await button(listed.wrapper, 'Add a folder…').trigger('click')
 		listed.wrapper.findComponent(FolderTree).vm.$emit('toggle', '/Photos/best-of-2014')
 		await flushPromises()
-		expect(rowsOf(listed.wrapper).map((row) => row[1])).toEqual([true, true, true])
+		expect(rowsOf(listed.wrapper).map((row) => row[1])).toEqual([false, true, false])
 	})
 
 	// spec: SELFOLDERS-001.5
@@ -153,6 +185,7 @@ describe('the scope screen', () => {
 		await button(wrapper, 'Clear filter').trigger('click')
 		expect(rowsOf(wrapper)).toHaveLength(2)
 
+		await button(wrapper, 'Select all').trigger('click')
 		await wrapper.find('.scope-screen__filter input').setValue('rom')
 		await button(wrapper, 'Scan 2 folders').trigger('click')
 		await flushPromises()
@@ -167,6 +200,9 @@ describe('the scan on the page', () => {
 		const { api, calls } = fakeApi({ run: () => new Promise((resolve) => (release = resolve)), latest: async () => (calls.length === 0 ? NO_SCAN : latest()) })
 		const { wrapper, module } = await mountView(api)
 
+		await button(wrapper, 'Select all').trigger('click')
+		wrapper.findAllComponents(NcCheckboxRadioSwitch)[1]!.vm.$emit('update:modelValue', false)
+		await flushPromises()
 		await button(wrapper, 'Scan 2 folders').trigger('click')
 		await flushPromises()
 		expect(calls).toEqual(['start 200,100'])
