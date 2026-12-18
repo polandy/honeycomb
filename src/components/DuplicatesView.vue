@@ -212,6 +212,9 @@ const loadFailed = computed(() => props.duplicates.problem.value === 'load' && !
 					{{ t('honeycomb', 'By group') }}
 				</button>
 			</div>
+			<a class="duplicates__tab duplicates__link" :href="cullUrl" @click.prevent="emit('back')">
+				{{ t('honeycomb', 'Near-duplicates and bursts: see the series in the cull') }}
+			</a>
 			<DuplicateFolderPairs
 				v-if="props.folderPairs !== null && byFolder"
 				:pairs="props.folderPairs.pairs.value"
@@ -239,9 +242,6 @@ const loadFailed = computed(() => props.duplicates.problem.value === 'load' && !
 						{{ each.name }} <span>{{ each.count }}</span>
 					</button>
 				</div>
-				<a class="duplicates__tab duplicates__link" :href="cullUrl" @click.prevent="emit('back')">
-					{{ t('honeycomb', 'Near-duplicates and bursts: see the series in the cull') }}
-				</a>
 				<div class="duplicates__toolbar">
 					<label class="duplicates__control">
 						<input v-model="needsDecision" type="checkbox">
