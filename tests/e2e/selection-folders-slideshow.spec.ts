@@ -114,6 +114,9 @@ for (const size of SIZES) {
 			await page.goto('/index.php/apps/honeycomb/selection-folders')
 			await page.locator('.folder-list__open').filter({ hasText: SLIDESHOW }).click()
 			await expect(page.locator('.folder-detail').getByText('Tag: Selektion/Rom 2015')).toBeVisible()
+			if (size.name === 'phone') {
+				await page.locator('.folder-detail').getByRole('button', { name: 'Back to Selection folders' }).click()
+			}
 			await page.locator('.folder-list__open').filter({ hasText: SELECTION }).click()
 			await expect(page.locator('.folder-detail').getByText('Tag: Selektion/2011')).toBeVisible()
 			expect(await noSidewaysScroll(page)).toBe(true)
