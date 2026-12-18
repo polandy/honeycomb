@@ -3,11 +3,13 @@
 import type { DuplicateTrashAnswer, DuplicateTrashGroup } from '../logic/duplicates-cleanup.ts'
 import type { DuplicateGroupPage, DuplicateRun } from '../logic/duplicates.ts'
 import type { FolderPairPage } from '../logic/folder-pairs.ts'
+import type { PairRulePreview } from '../logic/pair-rule.ts'
 
 import axios from '@nextcloud/axios'
 import { generateUrl } from '@nextcloud/router'
 import { isDuplicateGroup, isDuplicateRun } from '../logic/duplicates.ts'
 import { isFolderPair } from '../logic/folder-pairs.ts'
+import { isPairRulePreview } from '../logic/pair-rule.ts'
 import { API, ApiResponseError, isRecord } from './core.ts'
 
 const GROUPS = `${API}/duplicates`
@@ -35,6 +37,20 @@ export async function listFolderPairs(offset: number, limit: number): Promise<Fo
 		throw new ApiResponseError('The folder pairs came without their total; check the server\'s version.')
 	}
 	return { pairs: data.pairs, total: data.total }
+}
+
+/** Stores the rule of the pair of folders `a` and `b`: keep the copies in `keep`, or none (DUPLICATES-007.9). */
+export async function savePairRule(a: string, b: string, keep: string | null): Promise<void> {
+	await axios.put<unknown>(generateUrl(`${GROUPS}/folders/rule`), { a, b, keep })
+}
+
+/** What keeping `keep` between the folders `a` and `b` would do, changing nothing (DUPLICATES-007.10). */
+export async function loadPairRulePreview(a: string, b: string, keep: string): Promise<PairRulePreview> {
+	const { data } = await axios.get<unknown>(generateUrl(`${GROUPS}/folders/preview?${new URLSearchParams({ a, b, keep }).toString()}`))
+	if (!isPairRulePreview(data)) {
+		throw new ApiResponseError('The rule preview came without its counts; check the server\'s version.')
+	}
+	return data
 }
 
 /** Marks a group *Not duplicates*: the server leaves it out of the list until one of its files changes (DUPLICATES-005.7). */

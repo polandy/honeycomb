@@ -12,7 +12,6 @@ use OCA\Honeycomb\Controller\DuplicatePairRuleController;
 use OCA\Honeycomb\Controller\ReadRateLimit;
 use OCA\Honeycomb\Controller\WriteRateLimit;
 use OCA\Honeycomb\Domain\ContentHash;
-use OCA\Honeycomb\Domain\DuplicateGroup;
 use OCA\Honeycomb\Domain\FolderPair;
 use OCA\Honeycomb\Domain\KeeperRule;
 use OCA\Honeycomb\Domain\LibraryFolder;
@@ -119,7 +118,6 @@ final class DuplicatePairRuleControllerTest extends TestCase {
 	private function keepers(DuplicateFinder $finder): array {
 		$kept = [];
 		foreach ($finder->groups($this->user(), '') as $group) {
-			/** @var DuplicateGroup $group */
 			$kept[$group->copies[0]->lead] = [$group->copies[$group->keeper ?? 0]->folder, $group->rule];
 		}
 		ksort($kept);

@@ -6,6 +6,7 @@
 import type { DuplicatesCleanup } from '../duplicates/cleanup-job.ts'
 import type { DuplicatesRun } from '../duplicates/duplicates-run.ts'
 import type { FolderPairsRun } from '../duplicates/folder-pairs-run.ts'
+import type { PairRuleApi } from '../duplicates/pair-rule-run.ts'
 import type { DuplicateRemoval } from '../logic/duplicates-cleanup.ts'
 import type { DuplicateFile, DuplicateGroup, DuplicateSort, DuplicateTab } from '../logic/duplicates.ts'
 import type { FolderPair } from '../logic/folder-pairs.ts'
@@ -19,6 +20,7 @@ import ConfirmDialog from './ConfirmDialog.vue'
 import DuplicateFolderPairs from './DuplicateFolderPairs.vue'
 import DuplicateGroupDetail from './DuplicateGroupDetail.vue'
 import DuplicateGroupRow from './DuplicateGroupRow.vue'
+import DuplicatePairRule from './DuplicatePairRule.vue'
 import DuplicatesCleanupCard from './DuplicatesCleanupCard.vue'
 import DuplicatesRunCard from './DuplicatesRunCard.vue'
 import PageTitleRow from './PageTitleRow.vue'
@@ -27,7 +29,8 @@ import { batchRemovals, batchTotals, isBatchable, suggestedIds } from '../logic/
 import { removalOf } from '../logic/duplicates-cleanup.ts'
 import { keeperMerge, mergeIsEmpty } from '../logic/duplicates-merge.ts'
 import { tierCounts, visibleGroups } from '../logic/duplicates.ts'
-import { pairGroups } from '../logic/folder-pairs.ts'
+import { PAIR_STATE, pairGroups } from '../logic/folder-pairs.ts'
+import { fireAndLog } from '../shared/fire-and-log.ts'
 import { t } from '../shared/l10n.ts'
 
 const props = withDefaults(defineProps<{
@@ -46,8 +49,11 @@ const props = withDefaults(defineProps<{
 	writeFlagsToXmp?: boolean
 	/** The folder pairs; without them the page is the group list alone. */
 	folderPairs?: FolderPairsRun | null
+	/** The calls of the pair rule; without them an opened pair shows no rule (DUPLICATES-007). */
+	pairRule?: PairRuleApi | null
 }>(), {
 	folderPairs: null,
+	pairRule: null,
 	roots: () => [],
 	cleanup: null,
 	originalsProtected: false,
@@ -66,8 +72,15 @@ const needsDecision = ref(false)
 /** The first view is the folder pairs, when the page has them (DUPLICATES-004.13). */
 const byFolderTab = ref(true)
 const byFolder = computed(() => props.folderPairs !== null && byFolderTab.value)
-/** The pair whose groups the group list shows, until the user clears it. */
-const openPair = ref<FolderPair | null>(null)
+/** The pair whose groups the group list shows, until the user clears it; it follows the pair list as it loads again. */
+const pickedPair = ref<FolderPair | null>(null)
+const openPair = computed(() => pickedPair.value === null ? null : props.folderPairs?.pairs.value.find(({ id }) => id === pickedPair.value?.id) ?? pickedPair.value)
+
+/** Lists the pairs and the groups again once a rule changed their keepers. */
+function ruleSaved(): void {
+	fireAndLog(props.folderPairs?.reload() ?? Promise.resolve(), 'Listing the folder pairs after a rule failed')
+	fireAndLog(props.duplicates.reload(), 'Listing the duplicate groups after a rule failed')
+}
 
 const counts = computed(() => tierCounts(props.duplicates.groups.value))
 const listed = computed(() => openPair.value === null ? props.duplicates.groups.value : pairGroups(props.duplicates.groups.value, openPair.value))
@@ -80,12 +93,12 @@ const TABS = computed(() => [
 /** Goes back to the folder pairs and drops the pair filter. */
 function showFolders(): void {
 	byFolderTab.value = true
-	openPair.value = null
+	pickedPair.value = null
 }
 
 /** Shows the groups that lie in both folders of a pair. */
 function showPair(pair: FolderPair): void {
-	openPair.value = pair
+	pickedPair.value = pair
 	byFolderTab.value = false
 }
 
@@ -226,10 +239,16 @@ const loadFailed = computed(() => props.duplicates.problem.value === 'load' && !
 			<template v-else-if="props.duplicates.groupsLoaded.value">
 				<div v-if="openPair !== null" class="duplicates__pair" data-pair-filter>
 					<span>{{ t('honeycomb', 'Groups in {a} and {b}', { a: openPair.a.path, b: openPair.b.path }) }}</span>
-					<NcButton variant="tertiary" data-pair-filter-clear @click="openPair = null">
+					<NcButton variant="tertiary" data-pair-filter-clear @click="pickedPair = null">
 						{{ t('honeycomb', 'Show all groups') }}
 					</NcButton>
 				</div>
+				<DuplicatePairRule
+					v-if="openPair !== null && props.pairRule !== null && openPair.state !== PAIR_STATE.SELECTION"
+					:key="openPair.id"
+					:pair="openPair"
+					:api="props.pairRule"
+					@ruleStored="ruleSaved" />
 				<div class="duplicates__tabs" role="tablist" :aria-label="t('honeycomb', 'Kind of duplicate')">
 					<button
 						v-for="each in TABS"

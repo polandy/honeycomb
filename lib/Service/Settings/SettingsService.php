@@ -25,10 +25,11 @@ final class SettingsService {
 
 	private const string ROOTS = 'libraryRoots';
 
-	private const string DUPLICATE_FOLDERS = 'duplicateFolders';
+	/** The key of the old folder priority, read once for its migration into pair rules (ADR 0121). */
+	private const string DUPLICATE_FOLDERS_KEY = 'duplicate_folders';
 
 	/** Each list's field in the settings object and its own key. */
-	private const array LISTS = ['moveRecent' => 'move_recent', 'moveFavourites' => 'move_favourites', 'moveJobCodes' => 'move_job_codes', self::ROOTS => 'library_roots', self::DUPLICATE_FOLDERS => 'duplicate_folders'];
+	private const array LISTS = ['moveRecent' => 'move_recent', 'moveFavourites' => 'move_favourites', 'moveJobCodes' => 'move_job_codes', self::ROOTS => 'library_roots'];
 
 	public function __construct(
 		private IUserConfig $config,
@@ -58,13 +59,22 @@ final class SettingsService {
 	}
 
 	/**
-	 * The user's folder priority for the duplicates' keeper suggestion, the first kept first (SETTINGS-001.42).
-	 * @return list<string>
+	 * The user's old folder priority, the first kept first, null when none is stored (DUPLICATES-007.8).
+	 * @return ?list<string>
 	 */
-	public function duplicateFolders(string $userId): array {
-		/** @var mixed $stored */
-		$stored = json_decode($this->config->getValueString($userId, Application::APP_ID, self::LISTS[self::DUPLICATE_FOLDERS], ''));
-		return is_array($stored) ? array_values(array_filter($stored, is_string(...))) : [];
+	public function legacyDuplicateFolders(string $userId): ?array {
+		$stored = $this->config->getValueString($userId, Application::APP_ID, self::DUPLICATE_FOLDERS_KEY, '');
+		if ($stored === '') {
+			return null;
+		}
+		/** @var mixed $list */
+		$list = json_decode($stored);
+		return is_array($list) ? array_values(array_filter($list, is_string(...))) : [];
+	}
+
+	/** Removes the old folder priority once it became pair rules. */
+	public function forgetDuplicateFolders(string $userId): void {
+		$this->config->deleteUserConfig($userId, Application::APP_ID, self::DUPLICATE_FOLDERS_KEY);
 	}
 
 	/**

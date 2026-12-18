@@ -70,6 +70,11 @@ The update after 0.17.0 adds the table `honeycomb_folder_kinds`, which keeps for
 folder kinds (trip, backup, export …) they set by hand on a folder for *Duplicates*. It starts
 empty, so every folder keeps the kind its name gives; nothing else changes and no data moves.
 
+The same update adds the table `honeycomb_pair_rules`, which keeps each user's rule per folder pair
+for *Duplicates*. A user's **Preferred folders** list from the settings moves into it the first time
+that user opens *Duplicates*: each folder still wins over every other, in the same order, and the
+list leaves the settings. A folder that no longer exists is dropped.
+
 ## Installed before 0.2.0: install again
 
 0.2.0 replaces the migrations of 0.1.0 and of every Git checkout before 2026-11-23 with one

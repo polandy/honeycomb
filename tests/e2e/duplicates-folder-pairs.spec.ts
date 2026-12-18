@@ -18,7 +18,7 @@ const PHONE_MAX = 767
 const TABLET_MAX = 1199
 
 const side = (folderId: number, path: string, kind: string, coverage: number) => ({ folderId, path, kind, overridden: false, pictures: 420, copies: 412, bytes: 4100, coverage })
-const pair = (id: string, a: ReturnType<typeof side>, b: ReturnType<typeof side>, over: Record<string, unknown> = {}) => ({ id, groups: 412, copies: 824, bytes: 8_000_000_000, savedBytes: 3_900_000_000, tiers: { exact: 400, same: 12 }, decide: 0, check: 0, moreFolders: 0, state: 'no-rule', a, b, ...over })
+const pair = (id: string, a: ReturnType<typeof side>, b: ReturnType<typeof side>, over: Record<string, unknown> = {}) => ({ id, groups: 412, copies: 824, bytes: 8_000_000_000, savedBytes: 3_900_000_000, tiers: { exact: 400, same: 12 }, decide: 0, check: 0, moreFolders: 0, state: 'no-rule', keep: null, a, b, ...over })
 const ANSWER = {
 	pairs: [
 		pair('501-502', side(501, 'Photos/2020/2020-08 Gardasee', 'trip', 98), side(502, LONG, 'backup', 100), { decide: 3 }),

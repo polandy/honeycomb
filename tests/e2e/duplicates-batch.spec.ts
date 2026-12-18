@@ -4,10 +4,11 @@ import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
 import { putSettings, resetViewState } from './cull.ts'
 import { runHashing, showGroups } from './duplicates.ts'
-import { createFolder, exists, JPEG, upload, withCaptureTime } from './files.ts'
+import { apiHeaders, createFolder, exists, JPEG, upload, withCaptureTime } from './files.ts'
 import { logIn, occ, trackRequests } from './server.ts'
 
 const PAGE = '/index.php/apps/honeycomb/duplicates'
+const RULE = '/index.php/apps/honeycomb/api/v1/duplicates/folders/rule'
 
 test.use({ storageState: { cookies: [], origins: [] } })
 
@@ -29,7 +30,7 @@ test.afterEach(async () => {
 })
 
 // spec: DUPLICATES-007.1, DUPLICATES-007.2, DUPLICATES-007.3, DUPLICATES-007.4, DUPLICATES-007.5, DUPLICATES-007.7
-test('scans, keeps the copies of the preferred folder and moves the others to the trash bin in one batch', async ({ page }, testInfo) => {
+test('scans, keeps the copies of the folder a pair rule keeps and moves the others to the trash bin in one batch', async ({ page }, testInfo) => {
 	for (const folder of ['Photos/Backup', 'Photos/Originals']) {
 		await createFolder(page, folder, user.username)
 	}
@@ -38,7 +39,9 @@ test('scans, keeps the copies of the preferred folder and moves the others to th
 			await upload(page, `Photos/${folder}/${name}`, withCaptureTime(JPEG, time), user.username)
 		}
 	}
-	await putSettings(page, { libraryRoots: ['/Photos'], duplicateFolders: ['/Photos/Originals'] })
+	await putSettings(page, { libraryRoots: ['/Photos'] })
+	const rule = await page.request.put(RULE, { data: { a: 'Photos/Originals', b: 'Photos/Backup', keep: 'Photos/Originals' }, headers: await apiHeaders(page) })
+	expect(rule.status(), await rule.text()).toBe(200)
 	await page.goto(PAGE)
 
 	await page.getByRole('button', { name: 'Scan library' }).click()
@@ -48,7 +51,7 @@ test('scans, keeps the copies of the preferred folder and moves the others to th
 
 	const rows = page.locator('[data-duplicate-group]')
 	await expect(rows).toHaveCount(2)
-	await expect(rows.filter({ hasText: 'is in your preferred folder' })).toHaveCount(2)
+	await expect(rows.filter({ hasText: 'is in the folder your rule keeps' })).toHaveCount(2)
 	await page.getByRole('checkbox', { name: 'Select all suggested' }).check()
 	const bar = page.locator('[data-duplicate-batch]')
 	await expect(bar).toContainText('Keep suggested in 2 groups')
@@ -73,11 +76,4 @@ test('scans, keeps the copies of the preferred folder and moves the others to th
 	await page.getByRole('button', { name: 'Restore all' }).click()
 	await expect(page.locator('[data-cleanup-report]')).toContainText('Restored 2 copies from the trash bin.')
 	expect(await exists(page, 'Photos/Backup/IMG_0001.jpg', user.username)).toBe(true)
-
-	await page.getByRole('link', { name: 'Settings', exact: true }).click()
-	const settings = page.getByRole('dialog', { name: 'Settings' })
-	await settings.getByRole('link', { name: 'Duplicates' }).click()
-	await expect(settings.getByRole('list', { name: 'Preferred folders' })).toContainText('/Photos/Originals')
-	await settings.getByRole('list', { name: 'Preferred folders' }).scrollIntoViewIfNeeded()
-	await page.screenshot({ path: testInfo.outputPath('duplicates-settings.png'), animations: 'disabled' })
 })

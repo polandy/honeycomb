@@ -17,10 +17,12 @@ use OCA\Honeycomb\Domain\DuplicateLibrary;
 use OCA\Honeycomb\Domain\DuplicateLinks;
 use OCA\Honeycomb\Domain\InvalidRequestException;
 use OCA\Honeycomb\Domain\PairingExtensions;
+use OCA\Honeycomb\Domain\PairRule;
 use OCA\Honeycomb\Domain\PictureGroups;
 use OCA\Honeycomb\Domain\Store\ContentHashStore;
 use OCA\Honeycomb\Domain\Store\DuplicateDismissalStore;
 use OCA\Honeycomb\Domain\Store\FlagStore;
+use OCA\Honeycomb\Domain\Store\FolderKindStore;
 use OCA\Honeycomb\Domain\Store\LibraryFiles;
 use OCA\Honeycomb\Domain\Store\VisualHashStore;
 use OCA\Honeycomb\Domain\Store\XmpCacheStore;
@@ -50,6 +52,8 @@ final class DuplicateFinder {
 		private XmpCacheStore $xmp,
 		private PhotoFacts $facts,
 		private DuplicateDismissalStore $dismissals,
+		private FolderKindStore $kinds,
+		private PairRules $rules,
 	) {
 	}
 
@@ -63,19 +67,21 @@ final class DuplicateFinder {
 	}
 
 	/**
-	 * The groups of `groups()` with the folders scanned and each folder's number of pictures (DUPLICATES-008).
+	 * The groups of `groups()` with the folders scanned and each folder's number of pictures (DUPLICATES-008), `$draft` in place of its pair's rule.
 	 * @throws \OCP\DB\Exception
 	 */
-	public function library(IUser $user, string $path): DuplicateLibrary {
+	public function library(IUser $user, string $path, ?PairRule $draft = null): DuplicateLibrary {
 		$scan = $this->copies($user, $path === '' ? '/' : LibraryRoot::path($path));
 		$shortlist = array_flip(DuplicateLinks::shortlist($scan['copies']));
 		$copies = array_values(array_filter($scan['copies'], static fn (DuplicateCopy $copy): bool => isset($shortlist[$copy->lead])));
 		$dismissed = array_flip($this->dismissals->fingerprints($user->getUID()));
+		$overrides = $this->kinds->overrides($user->getUID());
+		$rules = $this->rules->rules($user, $scan['folders'], $overrides, $draft);
 		$groups = array_values(array_filter(
-			DuplicateGroups::of($this->withFacts($user->getUID(), $copies), $this->settings->duplicateFolders($user->getUID())),
+			DuplicateGroups::of($this->withFacts($user->getUID(), $copies), $rules),
 			static fn (DuplicateGroup $group): bool => !isset($dismissed[$group->id]),
 		));
-		return new DuplicateLibrary($groups, $scan['folders'], $scan['pictures']);
+		return new DuplicateLibrary($groups, $scan['folders'], $scan['pictures'], $rules, $overrides);
 	}
 
 	/**

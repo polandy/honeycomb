@@ -56,15 +56,18 @@ describe('usePairRule', () => {
 		expect([rule.stored.value, rule.saveFailed.value]).toEqual(['a', false])
 	})
 
-	it('ignores the stored rule picked again and a pick while one saves', async () => {
+	// spec: DUPLICATES-007.11
+	it('ignores the stored rule picked again and saves the last pick made while one saves after it', async () => {
 		const { api, rule } = setUp('a')
 
 		await rule.pick('a')
 		const first = rule.pick('b')
+		await rule.pick('a')
 		await rule.pick(null)
 		await first
 
-		expect(api.save).toHaveBeenCalledExactlyOnceWith(ONE.a.path, ONE.b.path, ONE.b.path)
+		expect(api.save.mock.calls).toEqual([[ONE.a.path, ONE.b.path, ONE.b.path], [ONE.a.path, ONE.b.path, null]])
+		expect([rule.stored.value, rule.picked.value]).toEqual([null, null])
 	})
 
 	// spec: DUPLICATES-007.10

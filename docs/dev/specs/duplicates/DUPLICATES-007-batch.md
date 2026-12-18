@@ -67,11 +67,11 @@ A **pair rule** says which of two folders keeps its copies, with a preview of wh
 - **On the page.** The pair's groups in *By group* (DUPLICATES-004) open under the fieldset *Rule
   for this pair*: three radio buttons, *Keep the copies in {folder}* for each side (the folder's
   own name; *Suggested* on side `a` when its kind ranks before side `b`'s) and *Decide per group*.
-  Arrow keys move between them, as in every radio group. Picking one saves it at once; while it
-  saves the radios are disabled. On success the folder pairs and the groups load again, since the
-  keepers change. A failed save puts the pick back to the stored rule and says "Could not save the
-  rule. Try again."; the pair keeps its state. A pair with a selection or slideshow folder shows no
-  radios.
+  Arrow keys move between them, as in every radio group. Picking one saves it at once; a pick made
+  while one saves is saved after it, the last one only. On success the folder pairs and the groups
+  load again, since the keepers change. A failed save puts the pick back to the stored rule and
+  says "Could not save the rule. Try again."; the pair keeps its state. A pair with a selection or
+  slideshow folder shows no radios.
 - **The preview on the page**, a polite live region below the radios: with a rule, "{n} follow the
   rule · {n} decide · {n} check", a line per cause ("Needs a decision: flags disagree, burst frames
   or nothing tells the copies apart.", "Check: the other copy is larger or has a RAW, has no

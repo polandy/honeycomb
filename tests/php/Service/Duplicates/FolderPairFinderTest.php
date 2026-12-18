@@ -125,7 +125,7 @@ final class FolderPairFinderTest extends TestCase {
 
 		$this->assertSame([[
 			'id' => '502-501', 'groups' => 2, 'copies' => 4, 'bytes' => 400, 'savedBytes' => 200,
-			'tiers' => ['exact' => 2, 'same' => 0], 'decide' => 0, 'check' => 0, 'moreFolders' => 0, 'state' => 'no-rule',
+			'tiers' => ['exact' => 2, 'same' => 0], 'decide' => 0, 'check' => 0, 'moreFolders' => 0, 'state' => 'no-rule', 'keep' => null,
 			'a' => ['folderId' => 502, 'path' => 'Photos/2020/2020-08 Gardasee', 'kind' => 'trip', 'overridden' => false, 'pictures' => 4, 'copies' => 2, 'bytes' => 200, 'coverage' => 50],
 			'b' => ['folderId' => 501, 'path' => 'Photos/DCIM', 'kind' => 'backup', 'overridden' => false, 'pictures' => 2, 'copies' => 2, 'bytes' => 200, 'coverage' => 100],
 		]], self::wire($this->finder()->pairs($this->user(), '')));

@@ -243,7 +243,7 @@
             "user_id": "string(64) notnull"
         },
         "indexes": {
-            "honeycomb_pair_rules_user_folder_partner": "unique(user_id, folder_id, partner_id)",
+            "honeycomb_pair_rules_user_id_folder_id_partner_id": "unique(user_id, folder_id, partner_id)",
             "primary": "primary(id)"
         }
     },

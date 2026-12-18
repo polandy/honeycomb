@@ -18,11 +18,17 @@ function isFolderKind(name: unknown): name is FolderKind {
 /** The kinds in the order of the kind filter. */
 export const FOLDER_KINDS: readonly FolderKind[] = KIND_NAMES.split(' ').filter(isFolderKind)
 
-/** Where a pair stands: nothing decided yet, or handled by *Selection folders*. */
-export type FolderPairState = 'no-rule' | 'selection'
+/** Where a pair stands: nothing decided yet, a rule keeps one side, or handled by *Selection folders*. */
+export type FolderPairState = 'no-rule' | 'rule' | 'selection'
 
 /** The states by name. */
-export const PAIR_STATE = { NO_RULE: 'no-rule', SELECTION: 'selection' } as const satisfies Record<string, FolderPairState>
+export const PAIR_STATE = { NO_RULE: 'no-rule', RULE: 'rule', SELECTION: 'selection' } as const satisfies Record<string, FolderPairState>
+
+/** The sides of a pair, as a rule keeps one (DUPLICATES-007). */
+const PAIR_SIDES = ['a', 'b'] as const
+
+/** A side of a pair. */
+export type PairSide = typeof PAIR_SIDES[number]
 
 /** The kind filter that passes every kind. */
 export const ALL_KINDS = 'all'
@@ -51,6 +57,8 @@ export interface FolderPair {
 	readonly check: number
 	readonly moreFolders: number
 	readonly state: FolderPairState
+	/** The side a folder rule keeps, null without one. */
+	readonly keep: PairSide | null
 	readonly a: FolderPairSide
 	readonly b: FolderPairSide
 }
@@ -102,7 +110,8 @@ export function isFolderPair(value: unknown): value is FolderPair {
 	return isRecord(value) && typeof value.id === 'string' && isCount(value.groups) && isCount(value.copies) && isCount(value.bytes) && isCount(value.savedBytes)
 		&& isRecord(value.tiers) && isCount(value.tiers.exact) && isCount(value.tiers.same)
 		&& isCount(value.decide) && isCount(value.check) && isCount(value.moreFolders)
-		&& (value.state === PAIR_STATE.NO_RULE || value.state === PAIR_STATE.SELECTION) && isSide(value.a) && isSide(value.b)
+		&& Object.values(PAIR_STATE).some((state) => state === value.state) && (value.keep === null || PAIR_SIDES.some((side) => side === value.keep))
+		&& isSide(value.a) && isSide(value.b)
 }
 
 /** Whether a value is a page of pairs with its total. */

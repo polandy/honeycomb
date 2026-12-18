@@ -45,7 +45,7 @@ describe('DuplicatePairRule', () => {
 		expect(preview.text()).toContain('Needs a decision: flags disagree')
 		expect(preview.text()).toContain('Check: the other copy is larger')
 		expect(preview.text()).toContain('The merge writes into the keepers: 37 ratings, 12 tag sets, 5 flags.')
-		expect(wrapper.emitted('saved')).toHaveLength(1)
+		expect(wrapper.emitted('ruleStored')).toHaveLength(1)
 	})
 
 	// spec: DUPLICATES-007.12
@@ -58,7 +58,7 @@ describe('DuplicatePairRule', () => {
 
 		expect(radios(wrapper).map((radio) => (radio.element as HTMLInputElement).checked)).toEqual([false, true, false])
 		expect(wrapper.find('[data-pair-rule-failed]').text()).toBe('Could not save the rule. Try again.')
-		expect(wrapper.emitted('saved')).toBeUndefined()
+		expect(wrapper.emitted('ruleStored')).toBeUndefined()
 	})
 
 	// spec: DUPLICATES-007.10

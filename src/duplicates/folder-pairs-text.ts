@@ -5,6 +5,7 @@ import type { FolderKind, FolderPair } from '../logic/folder-pairs.ts'
 import { PAIR_STATE } from '../logic/folder-pairs.ts'
 import { formatFileSize, n, t } from '../shared/l10n.ts'
 import { copiesText } from './duplicates-text.ts'
+import { folderName } from './pair-rule-text.ts'
 
 /** The arrow between the two folders of a pair; a screen reader gets the names, not the arrow. */
 export const PAIR_ARROW = '⇄'
@@ -27,7 +28,10 @@ export function kindText(kind: FolderKind): string {
 
 /** The state of a pair, as the chip reads it. */
 export function pairStateText(pair: FolderPair): string {
-	return pair.state === PAIR_STATE.SELECTION ? t('honeycomb', 'Handled in Selection folders') : t('honeycomb', 'No rule yet')
+	if (pair.state === PAIR_STATE.SELECTION) {
+		return t('honeycomb', 'Handled in Selection folders')
+	}
+	return pair.keep === null ? t('honeycomb', 'No rule yet') : t('honeycomb', 'Rule: keep {folder}', { folder: folderName(pair[pair.keep].path) })
 }
 
 /** "Needs a decision (3)", empty when no group of the pair needs one. */

@@ -66,9 +66,10 @@ test.describe('with a mocked pair', () => {
 				await expect(preview(page)).toHaveAttribute('aria-live', 'polite')
 				expect(JSON.parse(saved[0]!)).toEqual({ a: TRIP, b: PAIR.b.path, keep: PAIR.b.path })
 
+				const second = page.waitForRequest((request) => RULE.test(request.url()) && request.method() === 'PUT')
 				await page.keyboard.press('ArrowUp')
 				await expect(fieldset(page).getByRole('radio', { name: /^Keep the copies in 2020-08 Gardasee/ })).toBeChecked()
-				await expect.poll(() => saved.length).toBe(2)
+				expect(JSON.parse((await second).postData() ?? '{}')).toEqual({ a: TRIP, b: PAIR.b.path, keep: TRIP })
 				expect(await noSidewaysScroll(page)).toBe(true)
 				await expectTouchTargets(fieldset(page), device)
 				await fieldset(page).scrollIntoViewIfNeeded()
@@ -91,6 +92,8 @@ test.describe('with a mocked pair', () => {
 })
 
 test.describe('against the server', () => {
+	test.use({ storageState: { cookies: [], origins: [] } })
+
 	let user = { username: '', password: '' }
 	let drainRequests = async (): Promise<void> => {}
 
@@ -133,7 +136,7 @@ test.describe('against the server', () => {
 		await page.getByRole('tab', { name: 'By folder' }).click()
 		await expect(page.locator('[data-folder-pair]')).toContainText('Rule: keep Backup')
 
-		await page.reload()
+		await page.goto(PAGE)
 		await page.locator('[data-folder-pair]').click()
 		await expect(fieldset(page).getByRole('radio', { name: 'Keep the copies in Backup' })).toBeChecked()
 		await fieldset(page).getByRole('radio', { name: 'Keep the copies in Backup' }).focus()

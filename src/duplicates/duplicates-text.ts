@@ -26,7 +26,7 @@ export function savesText(bytes: number | null): string {
 function ruleText(rule: KeeperRule | null): string {
 	switch (rule) {
 		case 'folder':
-			return t('honeycomb', 'is in your preferred folder')
+			return t('honeycomb', 'is in the folder your rule keeps')
 		case 'pair':
 			return t('honeycomb', 'has a RAW')
 		case 'original':

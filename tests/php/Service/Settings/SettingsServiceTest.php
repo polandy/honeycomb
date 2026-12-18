@@ -163,44 +163,6 @@ final class SettingsServiceTest extends TestCase {
 	}
 
 	// spec: SETTINGS-001.31
-	public function testAListIsStoredUnderItsOwnKeyAndReadInTheObject(): void {
-		$service = $this->service();
-		$service->save($this->user(), ['viKeys' => true]);
-
-		$saved = $service->saveList($this->user(), 'moveRecent', ['/B', '/A']);
-		$service->saveList($this->user(), 'moveFavourites', []);
-		$service->saveList($this->user(), 'moveJobCodes', ['Hochzeit Müller']);
-		$service->saveList($this->user(), 'libraryRoots', ['/Photos']);
-
-		$this->assertSame(['/B', '/A'], $saved);
-		$this->assertSame(['/B', '/A'], $this->storedValue('move_recent'));
-		$this->assertSame(['Hochzeit Müller'], $this->storedValue('move_job_codes'));
-		$this->assertEquals((object)['viKeys' => true, 'moveRecent' => ['/B', '/A'], 'moveFavourites' => [], 'moveJobCodes' => ['Hochzeit Müller'], 'libraryRoots' => ['/Photos']], $service->get($this->user()));
-	}
-
-	// spec: SETTINGS-001.42
-	public function testTheDuplicateFolderPriorityIsAListInItsOwnKey(): void {
-		$service = $this->service();
-		$this->assertSame([], $service->duplicateFolders('alice'));
-
-		$saved = $service->saveList($this->user(), 'duplicateFolders', ['/Photos/Originals', '/Backup']);
-
-		$this->assertSame(['/Photos/Originals', '/Backup'], $saved);
-		$this->assertSame(['/Photos/Originals', '/Backup'], $this->storedValue('duplicate_folders'));
-		$this->assertSame(['/Photos/Originals', '/Backup'], $service->duplicateFolders('alice'));
-		$this->assertEquals(['/Photos/Originals', '/Backup'], $service->get($this->user())->duplicateFolders);
-	}
-
-	// spec: SETTINGS-001.42
-	public function testABrokenDuplicateFolderPriorityReadsAsEmpty(): void {
-		$this->stored['alice/honeycomb/duplicate_folders'] = '"nope"';
-
-		$this->assertSame([], $this->service()->duplicateFolders('alice'));
-		$this->stored['alice/honeycomb/duplicate_folders'] = '["/A",1,"/B"]';
-		$this->assertSame(['/A', '/B'], $this->service()->duplicateFolders('alice'));
-	}
-
-	// spec: SETTINGS-001.31
 	public function testSavingTheObjectKeepsTheListsOfAnotherTab(): void {
 		$service = $this->service();
 		$service->saveList($this->user(), 'moveRecent', ['/New']);

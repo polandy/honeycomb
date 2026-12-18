@@ -86,6 +86,8 @@ final class FolderPairs {
 			return new FolderPairSide($folderId, $path, $override ?? FolderKindDetector::detect($path), $override !== null, $library->pictures[$path] ?? 0, $tally['copies'][$path] ?? 0, $tally['bytes'][$path] ?? 0);
 		}, $paths);
 		[$a, $b] = $y->precedes($x) ? [$y, $x] : [$x, $y];
-		return new FolderPair($a, $b, $tally['groups'], $tally['saved'], ['exact' => $tally['exact'], 'same' => $tally['same']], $tally['decide'], $tally['check'], $tally['more']);
+		$kept = $library->rules->kept($a->path, $b->path);
+		$keep = $kept === null ? null : ($kept === $a->path ? 'a' : 'b');
+		return new FolderPair($a, $b, $tally['groups'], $tally['saved'], ['exact' => $tally['exact'], 'same' => $tally['same']], $tally['decide'], $tally['check'], $tally['more'], $keep);
 	}
 }

@@ -13,14 +13,14 @@ final class DuplicateGroups {
 	public const string NO_RULE = 'no-rule';
 	public const string NO_CAPTURE_TIME = 'no-capture-time';
 	public const string BURST_FRAMES = 'burst-frames';
+	public const string OTHER_LARGER = 'other-larger';
 
 	/**
 	 * The groups among `$copies`, the most saved bytes first, those without a keeper last.
 	 * @param list<DuplicateCopy> $copies each of another lead
-	 * @param list<string> $priority the user's folder priority, the first kept first
 	 * @return list<DuplicateGroup>
 	 */
-	public static function of(array $copies, array $priority): array {
+	public static function of(array $copies, FolderRules $rules = new FolderRules()): array {
 		usort($copies, static fn (DuplicateCopy $a, DuplicateCopy $b): int => $a->lead <=> $b->lead);
 		$parent = array_keys($copies);
 		$find = static function (int $index) use (&$parent): int {
@@ -37,20 +37,25 @@ final class DuplicateGroups {
 		foreach (array_keys($copies) as $index) {
 			$members[$find($index)][] = $copies[$index];
 		}
-		$groups = array_map(static fn (array $group): DuplicateGroup => self::group($group, $priority), array_values(array_filter($members, static fn (array $group): bool => count($group) > 1)));
+		$groups = array_map(static fn (array $group): DuplicateGroup => self::group($group, $rules), array_values(array_filter($members, static fn (array $group): bool => count($group) > 1)));
 		usort($groups, static fn (DuplicateGroup $a, DuplicateGroup $b): int => [$a->savedBytes === null, -($a->savedBytes ?? 0), $a->copies[0]->lead] <=> [$b->savedBytes === null, -($b->savedBytes ?? 0), $b->copies[0]->lead]);
 		return $groups;
 	}
 
 	/**
 	 * @param non-empty-list<DuplicateCopy> $copies in lead order
-	 * @param list<string> $priority
 	 */
-	private static function group(array $copies, array $priority): DuplicateGroup {
+	private static function group(array $copies, FolderRules $rules): DuplicateGroup {
 		$hashes = array_unique(array_map(static fn (DuplicateCopy $copy): string => $copy->sha256 ?? '', $copies));
 		$tier = count($hashes) === 1 && $hashes[0] !== '' ? DuplicateTier::Exact : DuplicateTier::Same;
 		$flags = array_map(static fn (DuplicateCopy $copy): ?Flag => $copy->facts->flag, $copies);
-		[$keeper, $rule] = KeeperRules::suggest($copies, $priority);
+		[$keeper, $rule] = KeeperRules::suggest($copies, $rules);
+		$overridden = false;
+		if (!$rules->isEmpty()) {
+			$free = KeeperRules::suggest($copies, new FolderRules());
+			$overridden = $free[0] !== $keeper && KeeperRules::isSmaller($copies[$keeper], $copies);
+			[$keeper, $rule] = $overridden ? $free : [$keeper, $rule];
+		}
 		$status = DuplicateStatus::Clear;
 		$reason = null;
 		if (in_array(Flag::Picked, $flags, true) && in_array(Flag::Rejected, $flags, true)) {
@@ -59,6 +64,8 @@ final class DuplicateGroups {
 			[$status, $reason] = [DuplicateStatus::Decide, self::BURST_FRAMES];
 		} elseif ($tier === DuplicateTier::Same && $rule === KeeperRule::Oldest) {
 			[$status, $reason] = [DuplicateStatus::Decide, self::NO_RULE];
+		} elseif ($overridden) {
+			[$status, $reason] = [DuplicateStatus::Check, self::OTHER_LARGER];
 		} elseif ($tier === DuplicateTier::Same && in_array(null, array_map(static fn (DuplicateCopy $copy): ?int => $copy->facts->captureTime, $copies), true)) {
 			[$status, $reason] = [DuplicateStatus::Check, self::NO_CAPTURE_TIME];
 		}
