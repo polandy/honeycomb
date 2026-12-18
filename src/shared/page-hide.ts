@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 /** The visibility state of a tab in the background. */
-export const HIDDEN_STATE: DocumentVisibilityState = 'hidden'
+const HIDDEN_STATE: DocumentVisibilityState = 'hidden'
 
 /** Runs `run` each time the page turns hidden or is left, until the returned stop is called. */
 export type OnPageHide = (run: () => void) => () => void
