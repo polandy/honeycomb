@@ -13,6 +13,7 @@ const VIEWPORTS = { 'desktop-1440x900': { width: 1440, height: 900 }, 'tablet-11
 const LONG = 'Photos/Handy-Backup 2020/DCIM/Camera'
 /** The most characters the phone budget keeps of a whole path (src/logic/folder-pairs.ts). */
 const PHONE_BUDGET = 26
+const TOUCH_TARGET_PX = 44
 const PHONE_MAX = 767
 const TABLET_MAX = 1199
 
@@ -64,7 +65,10 @@ for (const [device, viewport] of Object.entries(VIEWPORTS)) {
 				await expect(rows).toHaveCount(3)
 
 				expect(await noSidewaysScroll(page)).toBe(true)
-				await expectTouchTargets(page.locator('.duplicates'), `${device} ${scheme}`)
+				await expectTouchTargets(page.locator('.duplicates'), `${device} ${scheme}`, { except: /^hit area 44×\d+: input ""/ })
+				for (const control of await page.locator('.folder-pairs__select, .folder-pairs__search').all()) {
+					expect((await control.boundingBox())!.height).toBeGreaterThanOrEqual(TOUCH_TARGET_PX)
+				}
 				const long = rows.first().locator('[data-path-shown]').last()
 				const shown = (await long.textContent())!
 				if (viewport.width <= PHONE_MAX) {

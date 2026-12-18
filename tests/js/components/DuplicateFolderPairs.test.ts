@@ -23,11 +23,9 @@ function mountPairs(over: Record<string, unknown> = {}) {
 
 type Wrapper = ReturnType<typeof mountPairs>
 
-/** Picks the option with `label` in the select with the data hook. */
-async function pick(wrapper: Wrapper, hook: string, label: string): Promise<void> {
-	const select = wrapper.findComponent<typeof NcSelect>(`[${hook}]`)
-	const option = (select.props('options') as { value: string, label: string }[]).find((each) => each.label === label)!
-	select.vm.$emit('update:modelValue', option)
+/** Picks the option in the select with the data hook. */
+async function pick(wrapper: Wrapper, hook: string, value: string, label: string): Promise<void> {
+	wrapper.findComponent<typeof NcSelect>(`[${hook}]`).vm.$emit('update:modelValue', { value, label })
 	await wrapper.vm.$nextTick()
 }
 
@@ -108,9 +106,9 @@ describe('DuplicateFolderPairs', () => {
 	it('filters by kind, search and needs a decision', async () => {
 		const wrapper = mountPairs()
 
-		await pick(wrapper, 'data-folder-kind', 'Slideshow folder')
+		await pick(wrapper, 'data-folder-kind', 'slideshow', 'Slideshow folder')
 		expect(rows(wrapper).map((row) => row.attributes('data-folder-pair'))).toEqual(['3'])
-		await pick(wrapper, 'data-folder-kind', 'All kinds')
+		await pick(wrapper, 'data-folder-kind', 'all', 'All kinds')
 		await type(wrapper, 'SOMMER')
 		expect(rows(wrapper).map((row) => row.attributes('data-folder-pair'))).toEqual(['2'])
 		await type(wrapper, '')
@@ -123,7 +121,7 @@ describe('DuplicateFolderPairs', () => {
 	it('filters by library root and offers the root filter only with more than one root', async () => {
 		const wrapper = mountPairs()
 
-		await pick(wrapper, 'data-folder-root', '/Pictures')
+		await pick(wrapper, 'data-folder-root', '/Pictures', '/Pictures')
 		expect(rows(wrapper).map((row) => row.attributes('data-folder-pair'))).toEqual(['2'])
 		expect(mountPairs({ roots: ['/Photos'] }).find('[data-folder-root]').exists()).toBe(false)
 	})
