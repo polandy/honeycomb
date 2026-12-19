@@ -45,9 +45,7 @@ export function createLookalikeLookup<T>(deps: LookalikeDeps<T>) {
 	let cancelTimer: (() => void) | null = null
 	let abort: AbortController | null = null
 
-	/**
-	 *
-	 */
+	/** Stores the state and tells every listener. */
 	function set(next: LookalikeState<T>): void {
 		state = next
 		for (const listener of listeners) {
@@ -55,9 +53,7 @@ export function createLookalikeLookup<T>(deps: LookalikeDeps<T>) {
 		}
 	}
 
-	/**
-	 *
-	 */
+	/** Cancels the dwell timer and aborts the request under way. */
 	function stop(): void {
 		cancelTimer?.()
 		cancelTimer = null
@@ -65,9 +61,7 @@ export function createLookalikeLookup<T>(deps: LookalikeDeps<T>) {
 		abort = null
 	}
 
-	/**
-	 *
-	 */
+	/** Sends the request for `key` and keeps its answer unless it was aborted meanwhile. */
 	function ask(key: LookalikeKey): void {
 		const own = new AbortController()
 		abort = own
@@ -88,9 +82,7 @@ export function createLookalikeLookup<T>(deps: LookalikeDeps<T>) {
 		})
 	}
 
-	/**
-	 *
-	 */
+	/** Starts the look-up of `key`: from the cache, or after the dwell. */
 	function begin(key: LookalikeKey): void {
 		stop()
 		current = key

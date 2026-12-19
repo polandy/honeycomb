@@ -185,6 +185,19 @@ describe('createLookalikeLookup', () => {
 		expect(t.lookup.state()).toEqual({ phase: 'ready', answer: 'two' })
 	})
 
+	// spec: LOUPE-005.5
+	it('looks the shown photo up again when only a photo its answer names changed', async () => {
+		const t = setup((answer) => (answer === 'one' ? [7] : []))
+		t.lookup.show({ fileId: 1, etag: 'a' })
+		t.advance(400)
+		t.calls[0]!.resolve('one')
+		await flush()
+		t.lookup.invalidate([7])
+		expect(t.lookup.state()).toEqual({ phase: 'waiting' })
+		t.advance(400)
+		expect(t.calls).toHaveLength(2)
+	})
+
 	it('aborts a request under way for an invalidated photo and asks again', () => {
 		const t = setup()
 		t.lookup.show({ fileId: 1, etag: 'a' })
