@@ -28,7 +28,7 @@ final class TrashTally {
 	}
 
 	/**
-	 * Adds the files of one picture that were deleted, and the picture when all of them were.
+	 * Adds the files of one picture that were deleted, and the picture when all of them were; a removed duplicate counts when its lead file moved.
 	 * @param list<array{File, TrashResult}> $files each file with its result on success
 	 * @param list<TrashResult> $results the result of each file
 	 * @param list<int> $sizes the size of each file, read before the delete
@@ -51,11 +51,12 @@ final class TrashTally {
 				}
 			}
 		}
+		$lead = array_key_first($files);
+		if ($this->duplicates && !$this->rawsOnly && $lead !== null && $files[$lead][1] === TrashResult::Trashed && $results[$lead] === TrashResult::Trashed) {
+			$this->plus(StatsMetric::DuplicatesRemovedPictures, 1);
+		}
 		if ($whole && !$this->rawsOnly) {
 			$this->plus($deleted ? StatsMetric::DeletedPictures : StatsMetric::TrashPictures, 1);
-			if ($this->duplicates && !$deleted) {
-				$this->plus(StatsMetric::DuplicatesRemovedPictures, 1);
-			}
 		}
 	}
 

@@ -39,7 +39,7 @@ describe('StatisticsCleanup', () => {
 		expect(wrapper.find('.statistics-cleanup__duplicates').exists()).toBe(false)
 	})
 
-	// spec: STATS-001.78
+	// spec: STATS-001.101
 	it('says nothing freed without rows, with no bar and no total', () => {
 		const wrapper = show({ freedBytes: 0, duplicates: null, rows: [] })
 
@@ -48,7 +48,7 @@ describe('StatisticsCleanup', () => {
 		expect(wrapper.find('.statistics-cleanup__split').exists()).toBe(false)
 	})
 
-	// spec: STATS-001.78
+	// spec: STATS-001.101
 	it('draws no bar for rows without bytes', () => {
 		const wrapper = show({ freedBytes: 0, duplicates: null, rows: [{ part: 'raws', count: 2, bytes: 0 }] })
 

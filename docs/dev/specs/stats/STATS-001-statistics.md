@@ -971,13 +971,15 @@ Replaced by STATS-001.97: the keep rate counts what stays among the decided (rej
 - **Given** a duplicates cleanup that moves 2 copies, one of a JPEG and its sidecar and one of a
   JPEG, to the trash bin, where the sidecar of the first stays behind
 - **When** it ends
-- **Then** `duplicates_removed_pictures` rises by 1 (only the copy whose files all moved),
+- **Then** `duplicates_removed_pictures` rises by 2 (a copy counts when its lead file moved, even
+  if a later file of it did not; a copy whose lead did not move counts nothing),
   `duplicates_removed_files` and `duplicates_removed_bytes` by the files that moved and their
   sizes; `trash_*` rises by the same, so *Space freed* counts the bytes once
 - **And** a trash that is no duplicates cleanup leaves the duplicates counters alone
 - **And** *Restore* of the cleanup subtracts the files and bytes of the files it brought back and
-  the copy when every file of it came back; a copy gone from the trash bin or not restored
-  subtracts nothing, and `trash_*` and *Space freed* stay as they were;
+  the copy when its lead file came back; a copy gone from the trash bin or not restored
+  subtracts nothing, and one whose lead did not come back takes no copy off,
+  and `trash_*` and *Space freed* stay as they were;
   the subtraction goes to the day the file was trashed on, whenever the restore runs
 - **And** *Clean-up* shows *Duplicates removed: n copies, size* for the period, not as a row of
   the bar, at 390, 820 and 1180 px

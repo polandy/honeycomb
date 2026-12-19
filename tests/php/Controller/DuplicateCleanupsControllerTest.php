@@ -145,6 +145,22 @@ final class DuplicateCleanupsControllerTest extends TestCase {
 		$this->assertSame(['duplicates_removed_pictures' => 9, 'duplicates_removed_files' => 9, 'duplicates_removed_bytes' => 9], $this->counted());
 	}
 
+	// spec: STATS-001.101
+	public function testARestoreTakesACopyOffOnlyWhenItsLeadComesBack(): void {
+		$backup = $this->folderIds['/Photos/2020/Trip/Backup'];
+		$later = 'zyxwvuts87654321';
+		$this->log->record('alice', [
+			new CleanupEntry($later, 601, 601, $backup, 'Photos/2020/Trip/Backup', 50, self::NOW, CleanupState::Gone),
+			new CleanupEntry($later, 601, 602, $backup, 'Photos/2020/Trip/Backup', 7, self::NOW),
+		]);
+		$this->trashItems->items['alice'][] = new TrashedFile(602, '/Photos/2020/Trip/Backup/IMG_6.JPG.xmp', 100, new \stdClass());
+		$this->statsStore()->rows['alice']['1970-04-26'] = ['duplicates_removed_pictures' => 4, 'duplicates_removed_files' => 4, 'duplicates_removed_bytes' => 100];
+
+		$this->controller()->restore($later);
+
+		$this->assertSame(['duplicates_removed_pictures' => 4, 'duplicates_removed_files' => 3, 'duplicates_removed_bytes' => 93], $this->statsStore()->rows['alice']['1970-04-26']);
+	}
+
 	// spec: DUPLICATES-006.18
 	public function testASecondRestoreTriesOnlyWhatIsLeft(): void {
 		$this->controller()->restore(self::RUN);

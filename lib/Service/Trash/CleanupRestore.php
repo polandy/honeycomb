@@ -54,7 +54,7 @@ final readonly class CleanupRestore {
 				$end = self::endOf(array_values($results), count($copy));
 				$counts[$end]++;
 				$back = array_filter($copy, static fn (CleanupEntry $entry): bool => ($results[$entry->fileId] ?? null) === RestoreResult::Restored);
-				$this->subtract($user, $back, $end === 'restored');
+				$this->subtract($user, $back);
 			}
 			foreach ($marks as $state => $ids) {
 				if ($ids !== []) {
@@ -66,18 +66,20 @@ final readonly class CleanupRestore {
 	}
 
 	/**
-	 * Takes the restored files off the removed duplicates of the day each was trashed on, and the copy off the day of its first file (STATS-001.101).
+	 * Takes the restored files off the removed duplicates of the day each was trashed on, and the copy off the day of its lead file when that came back (STATS-001.101).
 	 * @param array<CleanupEntry> $back
 	 */
-	private function subtract(IUser $user, array $back, bool $whole): void {
+	private function subtract(IUser $user, array $back): void {
 		$days = [];
 		foreach ($back as $entry) {
 			$days[$entry->recordedAt] ??= ['files' => 0, 'bytes' => 0, 'copies' => 0];
 			$days[$entry->recordedAt]['files']++;
 			$days[$entry->recordedAt]['bytes'] += $entry->bytes;
 		}
-		if ($whole && $back !== []) {
-			$days[array_values($back)[0]->recordedAt]['copies'] = 1;
+		foreach ($back as $entry) {
+			if ($entry->fileId === $entry->leadId) {
+				$days[$entry->recordedAt]['copies'] = 1;
+			}
 		}
 		foreach ($days as $at => $sums) {
 			$this->stats->countOn(
