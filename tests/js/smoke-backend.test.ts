@@ -171,10 +171,14 @@ describe('routeContext', () => {
 
 	/** A context that keeps the matcher and handler of `route` and the listeners of `on`. */
 	function fakeContext() {
-		const seen: { matcher?: unknown, handler?: Handler, listeners: Array<(request: unknown) => void>, events: Record<string, Array<(request: unknown) => void>>, pageClosed: Array<() => void>, log: string[] } = { listeners: [], events: {}, pageClosed: [], log: [] }
+		const seen: { matcher?: unknown, handler?: Handler, listeners: Array<(request: unknown) => void>, events: Record<string, Array<(request: unknown) => void>>, pageClosed: Array<() => void>, whileClosing: Array<() => Promise<void>>, log: string[] } = { listeners: [], events: {}, pageClosed: [], whileClosing: [], log: [] }
 		// Like Playwright, closing the page emits no requestfinished or requestfailed for its open requests.
 		const page = {
 			close: async () => {
+				// The app keeps running until the browser has closed the page.
+				for (const run of seen.whileClosing.splice(0)) {
+					await run()
+				}
 				seen.log.push('close')
 				seen.events.close?.forEach((listener) => listener(undefined))
 				seen.pageClosed.splice(0).forEach((listener) => listener())
@@ -326,6 +330,53 @@ describe('routeContext', () => {
 		seen.events.requestfinished?.forEach((listener) => listener(undo))
 		await done
 		expect(seen.log).toEqual(['settled', 'close', 'unrouteAll'])
+		expect(unsettled).toEqual([])
+	})
+
+	/** Route answers that record which one the handler gave. */
+	const answering = (sent: string[]) => ({
+		abort: async () => {
+			sent.push('abort')
+		},
+		fulfill: async () => {
+			sent.push('fulfill')
+		},
+		continue: async () => {
+			sent.push('continue')
+		},
+	})
+
+	it('blocks a request the app starts after the writes settled, so the close cannot leave it open (race of #943)', async () => {
+		const { context, seen, page } = fakeContext()
+		const unsettled: string[] = []
+		const escaped: string[] = []
+		const unroute = await routeContext(context as never, { baseUrl: BASE, target: null, isWrite: never, attempted: [], escaped, unsettled })
+		const lookup = ofPage(page, 'POST', '/index.php/apps/honeycomb/api/v1/xmp-cache/lookup')
+		const sent: string[] = []
+		seen.whileClosing.push(async () => {
+			seen.listeners.forEach((listener) => listener(lookup))
+			await seen.handler!({ request: () => lookup, ...answering(sent) })
+		})
+		await unroute()
+		expect(sent).toEqual(['abort'])
+		expect(unsettled).toEqual([])
+		expect(escaped).toEqual([])
+	})
+
+	it('lets a write the page sent before the teardown pass and settle, even when its route runs after the teardown began', async () => {
+		const { context, seen, page } = fakeContext()
+		const unsettled: string[] = []
+		const unroute = await routeContext(context as never, { baseUrl: BASE, target: null, isWrite: never, attempted: [], escaped: [], unsettled })
+		const undo = ofPage(page, 'PUT', '/index.php/apps/honeycomb/api/v1/decisions')
+		seen.listeners.forEach((listener) => listener(undo))
+		const done = unroute()
+		const sent: string[] = []
+		await seen.handler!({ request: () => undo, ...answering(sent) })
+		expect(seen.log).toEqual([])
+		seen.events.requestfinished?.forEach((listener) => listener(undo))
+		await done
+		expect(sent).toEqual(['continue'])
+		expect(seen.log).toEqual(['close', 'unrouteAll'])
 		expect(unsettled).toEqual([])
 	})
 })
