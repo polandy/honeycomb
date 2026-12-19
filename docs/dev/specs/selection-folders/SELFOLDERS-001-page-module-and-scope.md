@@ -242,7 +242,11 @@ for *Remove these tags*, bottom sheets and steps in the footer on a phone.
 - **When** *Check as selection folder…* is pressed
 - **Then** the page shows the scope screen with only that folder ticked, every other candidate
   unticked and the focus on *Scan 1 folder*; *Selection folders inside (2)…* shows it with nothing
-  ticked and the filter set to the folder's path
+  ticked and the filter set to the folder's path; the page takes the focus to its heading first,
+  which screen readers announce, and *Check as selection folder…* then moves it on to *Scan 1
+  folder*
+- **Then** the page's root carries `data-settled` once the last scan is read, before that it does
+  not; the browser tests wait for it, like the statistics page's own (APP-001.27)
 
 ### SELFOLDERS-001.14 – The hand-off from Duplicates
 
@@ -310,6 +314,7 @@ request. The spec then moves to status `removed` with a *History* line; criteria
 | 2026-12-16 | SELFOLDERS-001.7 is no gap: P3 and P4 proved it. SELFOLDERS-001.9 added: the owner's task of 2026-12-15 asks the tool proven on desktop, phone and iPad, so the full stepper runs on an iPad in landscape too |
 | 2026-12-17 | The owner's task of 2026-12-16: every selection folder shows where it lies (SELFOLDERS-001.10), the lists are ordered by the full path and the scope screen filters by it (SELFOLDERS-001.11) |
 | 2026-12-18 | Nothing is ticked by default; *Select all* / *Select none* above the list (SELFOLDERS-001.12); the preview keeps its folder ticks, its rows being the folders ticked here |
+| 2026-12-19 | The page focuses its heading from the folder menu and marks `data-settled` once the last scan is read (SELFOLDERS-001.13) |
 | 2026-12-18 | Start from a folder's ⋯ menu on *Folders*: *Check as selection folder…* and *Selection folders inside (n)…* (SELFOLDERS-001.13) |
 | 2026-12-18 | Slideshow folders (owner decision 2026-12-18): candidates of the kind *slideshow* (SELFOLDERS-001.2), "Looks like one" for them too (SELFOLDERS-001.13); their tag and the switch are SELFOLDERS-003 |
 | 2026-12-18 | The selection and slideshow words move to `SelectionFolderWords`, shared with the folder kinds of DUPLICATES-008; it stays when this tool is removed |

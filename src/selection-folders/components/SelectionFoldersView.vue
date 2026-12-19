@@ -8,7 +8,7 @@ import type { RunState } from '../../shared/feedback.ts'
 import type { SelectionFolders } from '../register.ts'
 import type { FolderChanges } from '../selection-folders-api.ts'
 
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcEmptyContent from '@nextcloud/vue/components/NcEmptyContent'
 import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
@@ -193,11 +193,20 @@ function folderChange(folderId: number, changes: FolderChanges) {
 		saved(() => (scan.latest.value = withFolder(before, folderId, changes)), () => (scan.latest.value = before), () => api.saveFolder(folderId, changes)).catch(logSaveError)
 	}
 }
+
+const title = useTemplateRef<{ $el: HTMLElement }>('title')
+/** Moves the focus to the heading where the folder menu opened the page; the scope screen may then focus its scan button (SELFOLDERS-001.13). */
+onMounted(async () => {
+	if (props.module.scopeStart.value !== null) {
+		await nextTick()
+		title.value?.$el.querySelector('h2')?.focus()
+	}
+})
 </script>
 
 <template>
-	<div>
-		<PageTitleRow class="page-title-row--page-width">
+	<div class="selection-folders-page" :data-settled="scan.load.value !== 'loading' || undefined">
+		<PageTitleRow ref="title" class="page-title-row--page-width" focusable>
 			{{ pageTitle() }}
 			<template #actions>
 				<NcButton variant="tertiary" @click="emit('back')">

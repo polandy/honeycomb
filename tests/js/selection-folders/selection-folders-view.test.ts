@@ -393,3 +393,36 @@ describe('the hand-off from Duplicates', () => {
 		expect(rowsOf(wrapper).filter((row) => row[1] === true).map((row) => row[0])).toEqual(['/Photos/Diashow Rom 2015'])
 	})
 })
+
+describe('the page from the folder menu', () => {
+	// spec: SELFOLDERS-001.13
+	it('focuses its heading where the scope screen starts inside a folder', async () => {
+		const module = useSelectionFolders(useJobs(), async () => [], fakeApi().api)
+		module.folderMenu.prepare()
+		await flushPromises()
+		module.folderMenu.entry({ path: '/Photos', photos: 0, rateable: true })!.run()
+		const wrapper = mount(SelectionFoldersView, { props: { module, listFolders: async () => [] }, attachTo: document.body })
+		await flushPromises()
+
+		expect(document.activeElement?.tagName).toBe('H2')
+		expect(document.activeElement?.textContent?.trim()).toBe('Selection folders')
+		wrapper.unmount()
+	})
+
+	// spec: SELFOLDERS-001.13
+	it('marks data-settled once the last scan is loaded, not before', async () => {
+		let answer: (scan: LatestScan) => void = () => undefined
+		const { api } = fakeApi({ latest: () => new Promise<LatestScan>((resolve) => (answer = resolve)) })
+		const module = useSelectionFolders(useJobs(), async () => [], api)
+		module.open()
+		const wrapper = mount(SelectionFoldersView, { props: { module, listFolders: async () => [] }, attachTo: document.body })
+		await flushPromises()
+		expect(wrapper.attributes('data-settled')).toBeUndefined()
+
+		answer(NO_SCAN)
+		await flushPromises()
+
+		expect(wrapper.attributes('data-settled')).toBeDefined()
+		wrapper.unmount()
+	})
+})
