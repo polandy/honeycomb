@@ -384,6 +384,20 @@ describe('the hand-off from Duplicates', () => {
 	})
 
 	// spec: SELFOLDERS-001.14
+	it.each([
+		['a listed folder', 200, 'Photos/Auswahl 2011', 'H2'],
+		['a folder the scan does not list', 600, 'Photos/Diashow Rom 2015', 'BUTTON'],
+	])('takes the focus into the page (not the body) and settles after the hand-off to %s', async (_name, folderId, path, focused) => {
+		const { api } = fakeApi({ latest: async () => latest(), candidates: async () => [...CANDIDATES, candidate(600, 'Diashow Rom 2015', 4, 'slideshow')] })
+		const { wrapper } = await handOff(api, { folderId, path })
+
+		expect(document.activeElement?.tagName).toBe(focused)
+		expect(wrapper.element.contains(document.activeElement)).toBe(true)
+		expect(wrapper.attributes('data-settled')).toBeDefined()
+		wrapper.unmount()
+	})
+
+	// spec: SELFOLDERS-001.14
 	it('opens the scope screen with only a folder the scan does not list ticked', async () => {
 		const { api } = fakeApi({ latest: async () => latest(), candidates: async () => [...CANDIDATES, candidate(600, 'Diashow Rom 2015', 4, 'slideshow')] })
 		const { module, wrapper } = await handOff(api, { folderId: 600, path: 'Photos/Diashow Rom 2015' })

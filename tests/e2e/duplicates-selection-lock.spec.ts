@@ -59,6 +59,9 @@ for (const [device, viewport] of Object.entries(VIEWPORTS)) {
 			await expect(detail).toBeVisible()
 			await expect(detail.locator('.folder-detail__title')).toHaveText('Rom 2015')
 			await expect(page.locator('[data-pair-lock]')).toHaveCount(0)
+			await page.locator('.selection-folders-page[data-settled]').waitFor()
+			await expect(page.locator('.selection-folders-page').getByRole('heading', { name: 'Selection folders' })).toBeFocused()
+			await page.screenshot({ path: testInfo.outputPath(`duplicates-selection-handoff-${device}.png`), animations: 'disabled' })
 		})
 	})
 }
