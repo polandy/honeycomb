@@ -262,6 +262,8 @@ test('draws the card menu\'s dots in white on its dark disc, each menu icon in t
 	const area = await page.evaluate(() => parseFloat(getComputedStyle(document.body).getPropertyValue('--default-clickable-area')))
 	for (const [menu, label] of [[toggle, /Remove from this series/], [compare.getByRole('button', { name: 'Series menu' }), /Dissolve this series/]] as const) {
 		await menu.click()
+		// The popover marks its trigger when it is shown, just before its focus trap goes in; an Escape before that leaves a stale trap on top.
+		await expect(page.locator('[data-popper-shown]')).toHaveCount(1)
 		const item = page.getByRole('menuitem', { name: label })
 		const box = (await item.boundingBox())!
 		const icon = (await item.locator('svg').boundingBox())!
