@@ -8,7 +8,7 @@ export const LOOKALIKE_DWELL_MS = 400
 export interface LookalikeKey { readonly fileId: number, readonly etag: string }
 
 /** The phases of a look-up. */
-export const LOOKALIKE_PHASE = {
+const LOOKALIKE_PHASE = {
 	IDLE: 'idle',
 	WAITING: 'waiting',
 	CHECKING: 'checking',
