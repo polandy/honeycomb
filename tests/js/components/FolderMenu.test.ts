@@ -83,6 +83,15 @@ describe('FolderMenu: the groups', () => {
 		expect(organise.run).toHaveBeenCalledOnce()
 		expect(wrapper.emitted('close')).toHaveLength(1)
 	})
+
+	// spec: SELFOLDERS-001.13
+	it('renders a pending entry as a blank, hidden placeholder with no button and no text', async () => {
+		mountMenu(TRIP, { organise: entry({ label: '', pending: true }) })
+		await flushPromises()
+
+		const placeholder = document.body.querySelector('.folder-menu-item--pending')
+		expect([placeholder?.getAttribute('aria-hidden'), placeholder?.textContent, placeholder?.querySelector('button')]).toEqual(['true', '', null])
+	})
 })
 
 describe('FolderMenu: Delete folder…', () => {
