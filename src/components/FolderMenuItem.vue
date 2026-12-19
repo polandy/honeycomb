@@ -20,7 +20,9 @@ const props = withDefaults(defineProps<{
 	/** Red text, for a delete. */
 	danger?: boolean
 	badge?: string | null
-}>(), { disabledReason: null, href: null, danger: false, badge: null })
+	/** A blank placeholder of the entry's size, while its label is still unknown. */
+	pending?: boolean
+}>(), { disabledReason: null, href: null, danger: false, badge: null, pending: false })
 
 const emit = defineEmits<{
 	select: []
@@ -31,7 +33,8 @@ const disabled = computed(() => props.disabledReason !== null)
 </script>
 
 <template>
-	<div class="folder-menu-item">
+	<div v-if="props.pending" class="folder-menu-item folder-menu-item--pending" aria-hidden="true" />
+	<div v-else class="folder-menu-item">
 		<NcButton
 			variant="tertiary"
 			alignment="start"
@@ -65,6 +68,10 @@ const disabled = computed(() => props.disabledReason !== null)
 .folder-menu-item > :first-child {
 	flex: 1 1 0;
 	min-width: 0;
+}
+
+.folder-menu-item--pending {
+	min-height: var(--default-clickable-area);
 }
 
 .folder-menu__danger :deep(.button-vue__text),

@@ -82,6 +82,7 @@ const deleting = computed(() => deleteEntry({ path: props.node.path, permissions
 					:label="props.organise.label"
 					icon="folders"
 					:badge="props.organise.badge"
+					:pending="props.organise.pending === true"
 					:disabledReason="props.organise.disabledReason"
 					@select="emit('close'); props.organise.run()" />
 			</div>

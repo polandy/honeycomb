@@ -13,6 +13,8 @@ export interface FolderMenuEntry {
 	readonly badge: string | null
 	/** Why the entry is disabled, null while it is enabled. */
 	readonly disabledReason: string | null
+	/** True while the module still reads what the entry says: a blank placeholder of the entry's size, never a label that changes. */
+	readonly pending?: boolean
 	readonly run: () => void
 }
 

@@ -239,6 +239,10 @@ for *Remove these tags*, bottom sheets and steps in the footer on a phone.
 - **Then** the first two offer *Check as selection folder…* with "Looks like one", the third
   *Selection folders inside (2)…*, the fourth the entry disabled with "Read-only folder", the fifth
   and the app without the module no entry
+- **Then** while the candidates are unread, a folder with photos shows a blank placeholder of the
+  entry's size (no text, hidden from assistive technology) and the entry text never changes once
+  shown; a folder without photos shows its entry only when candidates are inside; when the read
+  fails the entry is as if no candidates exist
 - **When** *Check as selection folder…* is pressed
 - **Then** the page shows the scope screen with only that folder ticked, every other candidate
   unticked and the focus on *Scan 1 folder*; *Selection folders inside (2)…* shows it with nothing
@@ -314,6 +318,7 @@ request. The spec then moves to status `removed` with a *History* line; criteria
 | 2026-12-16 | SELFOLDERS-001.7 is no gap: P3 and P4 proved it. SELFOLDERS-001.9 added: the owner's task of 2026-12-15 asks the tool proven on desktop, phone and iPad, so the full stepper runs on an iPad in landscape too |
 | 2026-12-17 | The owner's task of 2026-12-16: every selection folder shows where it lies (SELFOLDERS-001.10), the lists are ordered by the full path and the scope screen filters by it (SELFOLDERS-001.11) |
 | 2026-12-18 | Nothing is ticked by default; *Select all* / *Select none* above the list (SELFOLDERS-001.12); the preview keeps its folder ticks, its rows being the folders ticked here |
+| 2026-12-19 | The folder menu shows a blank placeholder until the candidates are read, so the entry never changes its text (SELFOLDERS-001.13) |
 | 2026-12-19 | The page focuses its heading from the folder menu and marks `data-settled` once the last scan is read (SELFOLDERS-001.13) |
 | 2026-12-18 | Start from a folder's ⋯ menu on *Folders*: *Check as selection folder…* and *Selection folders inside (n)…* (SELFOLDERS-001.13) |
 | 2026-12-18 | Slideshow folders (owner decision 2026-12-18): candidates of the kind *slideshow* (SELFOLDERS-001.2), "Looks like one" for them too (SELFOLDERS-001.13); their tag and the switch are SELFOLDERS-003 |
