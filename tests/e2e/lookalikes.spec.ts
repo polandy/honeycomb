@@ -30,7 +30,7 @@ test.afterEach(async () => {
 
 // spec: DUPLICATES-009.13
 test('answers the copy and the similar photo of one photo from a real Nextcloud', async ({ page }) => {
-	for (const folder of ['Photos', 'Photos/Trip', 'Photos/Backup', 'Photos/Hike']) {
+	for (const folder of ['Photos/Trip', 'Photos/Backup', 'Photos/Hike']) {
 		await createFolder(page, folder, user.username)
 	}
 	// The same pixels: the backup has the same bytes, the hike photo another capture second, so it is similar, not a copy.

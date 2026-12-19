@@ -116,6 +116,12 @@ trait LookalikesFixture {
 		return sprintf('%016x', (1 << $bits) - 1);
 	}
 
+	/** The user's photo `$fileId`, as the controller resolves it. */
+	private function photoNode(int $fileId): ?\OCP\Files\File {
+		$folders = new UserPhotos(new UserFolderResolver($this->rootWith($this->nodes())));
+		return $folders->photo($folders->userFolder($this->user()), $fileId);
+	}
+
 	private function lookalikes(): Lookalikes {
 		$config = $this->createStub(IUserConfig::class);
 		$config->method('getValueString')->willReturnCallback(
@@ -131,7 +137,7 @@ trait LookalikesFixture {
 		$facts = new PhotoFacts($manager);
 		$finder = new DuplicateFinder($settings, new LibraryRoot($folders), $this->files, $this->contentHashes, $this->visualHashes, new FakeFlagStore(), new FakeXmpCacheStore(), $facts, $this->dismissals, $this->kinds, new PairRules(new FakePairRuleStore(), $settings, $folders, new LibraryRootsGuard($settings), $this->kinds));
 		$photos = new UserPhotos($folders);
-		return new Lookalikes($photos, $finder, $this->spot(), new LookalikeFolders($photos), $this->files, $this->visualHashes, $facts, $settings, $this->kinds, new FolderLocks($this->released), $this->done);
+		return new Lookalikes($finder, $this->spot(), new LookalikeFolders($photos), $this->files, $this->visualHashes, $facts, $settings, $this->kinds, new FolderLocks($this->released), $this->done);
 	}
 
 	/**

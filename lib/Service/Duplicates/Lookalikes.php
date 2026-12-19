@@ -22,12 +22,10 @@ use OCA\Honeycomb\Domain\Store\FolderKindStore;
 use OCA\Honeycomb\Domain\Store\LibraryFiles;
 use OCA\Honeycomb\Domain\Store\VisualHashStore;
 use OCA\Honeycomb\Domain\VisualHash;
-use OCA\Honeycomb\Service\Files\UserPhotos;
 use OCA\Honeycomb\Service\Hash\HashSource;
-use OCA\Honeycomb\Service\Image\ImageNotFoundException;
-use OCA\Honeycomb\Service\Image\ImageNotReadableException;
 use OCA\Honeycomb\Service\Listing\PhotoFacts;
 use OCA\Honeycomb\Service\Settings\SettingsService;
+use OCP\Files\File;
 use OCP\IUser;
 
 /**
@@ -39,7 +37,6 @@ use OCP\IUser;
 final class Lookalikes {
 	/** @psalm-suppress PossiblyUnusedMethod Nextcloud constructs it. */
 	public function __construct(
-		private UserPhotos $photos,
 		private DuplicateFinder $finder,
 		private HashSource $spot,
 		private LookalikeFolders $folders,
@@ -54,21 +51,13 @@ final class Lookalikes {
 	}
 
 	/**
-	 * The copies of the photo `$fileId` from every library root and its similar photos in `$scope`.
+	 * The copies of `$photo` from every library root and its similar photos in `$scope`.
 	 * @return Answer
-	 * @throws ImageNotFoundException for a missing, foreign or non-photo id
-	 * @throws ImageNotReadableException when the user may not read it
 	 * @throws \OCP\Files\NotFoundException when a folder vanished while it was read
 	 * @throws \OCP\DB\Exception
 	 */
-	public function of(IUser $user, int $fileId, LookalikeScope $scope): array {
-		$photo = $this->photos->photo($this->photos->userFolder($user), $fileId);
-		if ($photo === null) {
-			throw new ImageNotFoundException("No image file $fileId in the user's files");
-		}
-		if (!$photo->isReadable()) {
-			throw new ImageNotReadableException("Image file $fileId is not readable");
-		}
+	public function of(IUser $user, File $photo, LookalikeScope $scope): array {
+		$fileId = $photo->getId();
 		$overrides = $this->kinds->overrides($user->getUID());
 		$copies = $this->finder->groupOf($user, $fileId, $this->spot, $overrides);
 		$scopeFolders = $this->folders->of($user, $photo, $scope);

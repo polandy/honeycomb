@@ -10,6 +10,8 @@ namespace OCA\Honeycomb\Tests\Controller;
 use OCA\Honeycomb\AppInfo\Application;
 use OCA\Honeycomb\Controller\LookalikesController;
 use OCA\Honeycomb\Controller\ReadRateLimit;
+use OCA\Honeycomb\Service\Files\UserFolderResolver;
+use OCA\Honeycomb\Service\Files\UserPhotos;
 use OCA\Honeycomb\Tests\Service\Duplicates\LookalikesFixture;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\FrontpageRoute;
@@ -32,7 +34,7 @@ final class LookalikesControllerTest extends TestCase {
 		$session = $this->createStub(IUserSession::class);
 		$session->method('getUser')->willReturn($loggedIn ? $this->user() : null);
 		$request = $this->createStub(IRequest::class);
-		return new LookalikesController(Application::APP_ID, $request, ApiResponseFixture::make($session, $request), $this->lookalikes());
+		return new LookalikesController(Application::APP_ID, $request, ApiResponseFixture::make($session, $request), $this->lookalikes(), new UserPhotos(new UserFolderResolver($this->rootWith($this->nodes()))));
 	}
 
 	// spec: DUPLICATES-009.1, DUPLICATES-009.4

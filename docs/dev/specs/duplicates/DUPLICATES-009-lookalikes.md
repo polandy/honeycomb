@@ -5,7 +5,8 @@
 - Origin: owner approval of the concept *Copies and similar photos, from the loupe* 2026-12-18,
   variant A (`docs/dev/plans/loupe-similar-concept.md`; mockup `docs/dev/mockup/loupe-similar.html`),
   build step L1; ADR 0123
-- Depends on: DUPLICATES-001, DUPLICATES-002, DUPLICATES-006, DUPLICATES-008, FOLDERS-006, SERIES-001, APP-004
+- Depends on: DUPLICATES-001, DUPLICATES-002, DUPLICATES-006, DUPLICATES-008, FOLDERS-006,
+  SERIES-001, APP-004
 
 ## Purpose
 
@@ -41,8 +42,9 @@ table of its own (ADR 0123). The loupe chip and the group view are later steps.
 - **Similar photos** are the pictures of the **scope** whose lead's current visual hash (method 1,
   of the lead's current etag) differs from the shown lead's in at most **10 of 64 bits**, the series
   threshold: a star around the shown photo, never chained through another photo. The shown picture
-  and the copies are left out; the client shows the photo itself first. They are sorted by distance, then by lead file id. Without a current
-  visual hash of the shown lead, no photo is similar.
+  and the copies are left out; the client shows the photo itself first. They are sorted by
+  distance, then by lead file id. Without a current visual hash of the shown lead, no photo is
+  similar.
 - **The scope**, each part only its folders' own photos, never a folder below them:
   - `own`: the folder of the shown photo; its subfolders are not in the scope (their exact copies
     still come under *Copies*).
@@ -118,8 +120,8 @@ table of its own (ADR 0123). The loupe chip and the group view are later steps.
 
 ### DUPLICATES-009.5 – The scope is not recursive
 
-- **Given** close photos in the shown photo's folder, in a subfolder of it, in a sibling folder, in a
-  subfolder of the sibling, in the parent and in a sibling of the parent
+- **Given** close photos in the shown photo's folder, in a subfolder of it, in a sibling folder, in
+  a subfolder of the sibling, in the parent and in a sibling of the parent
 - **When** the look-up runs with `scope=own,siblings,parent`, then with `scope=siblings`
 - **Then** only the photos of the own folder, the sibling and the parent are similar, then only the
   sibling's

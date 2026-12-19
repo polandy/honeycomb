@@ -9,6 +9,9 @@ namespace OCA\Honeycomb\Controller;
 
 use OCA\Honeycomb\Domain\LookalikeScope;
 use OCA\Honeycomb\Service\Duplicates\Lookalikes;
+use OCA\Honeycomb\Service\Files\UserPhotos;
+use OCA\Honeycomb\Service\Image\ImageNotFoundException;
+use OCA\Honeycomb\Service\Image\ImageNotReadableException;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http\Attribute\FrontpageRoute;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
@@ -25,6 +28,7 @@ final class LookalikesController extends Controller {
 		IRequest $request,
 		private ApiResponse $api,
 		private Lookalikes $lookalikes,
+		private UserPhotos $photos,
 	) {
 		parent::__construct($appName, $request);
 	}
@@ -34,6 +38,16 @@ final class LookalikesController extends Controller {
 	#[UserRateLimit(limit: ReadRateLimit::LIMIT, period: ReadRateLimit::PERIOD_SECONDS)]
 	#[FrontpageRoute(verb: 'GET', url: '/api/v1/photos/{fileId}/lookalikes', requirements: ['fileId' => '\d+'])]
 	public function lookalikes(int $fileId, ?string $scope = null): Response {
-		return $this->api->forUser(fn (IUser $user): Response => new JSONResponse($this->lookalikes->of($user, $fileId, LookalikeScope::fromRequest($scope))));
+		return $this->api->forUser(function (IUser $user) use ($fileId, $scope): Response {
+			$lookalikeScope = LookalikeScope::fromRequest($scope);
+			$photo = $this->photos->photo($this->photos->userFolder($user), $fileId);
+			if ($photo === null) {
+				throw new ImageNotFoundException("No image file $fileId in the user's files");
+			}
+			if (!$photo->isReadable()) {
+				throw new ImageNotReadableException("Image file $fileId is not readable");
+			}
+			return new JSONResponse($this->lookalikes->of($user, $photo, $lookalikeScope));
+		});
 	}
 }

@@ -10,7 +10,6 @@ namespace OCA\Honeycomb\Tests\Service\Duplicates;
 use OCA\Honeycomb\Domain\FolderDone;
 use OCA\Honeycomb\Domain\LookalikeScope;
 use OCA\Honeycomb\Domain\VisualHash;
-use OCA\Honeycomb\Service\Image\ImageNotFoundException;
 use OCA\Honeycomb\Service\Listing\CaptureTimes;
 use PHPUnit\Framework\TestCase;
 
@@ -36,7 +35,9 @@ final class LookalikesTest extends TestCase {
 
 	/** @return array<string, mixed> */
 	private function lookUp(int $fileId = 1, string $scope = 'own,siblings,parent'): array {
-		return $this->lookalikes()->of($this->user(), $fileId, LookalikeScope::fromRequest($scope));
+		$photo = $this->photoNode($fileId);
+		$this->assertNotNull($photo);
+		return $this->lookalikes()->of($this->user(), $photo, LookalikeScope::fromRequest($scope));
 	}
 
 	/**
@@ -290,16 +291,6 @@ final class LookalikesTest extends TestCase {
 		$similar = $this->lookUp()['similar'];
 
 		$this->assertSame([-2, false], [$similar[0]['offset'], $similar[0]['series']]);
-	}
-
-	// spec: DUPLICATES-009.10
-	public function testAFileThatIsNotTheUsersIsNotFound(): void {
-		$this->photo(1, self::TRIP, 'IMG_1.jpg', visual: self::ZERO);
-
-		$this->expectException(ImageNotFoundException::class);
-		$this->expectExceptionMessage("No image file 99 in the user's files");
-
-		$this->lookUp(99);
 	}
 
 	// spec: DUPLICATES-009.12
