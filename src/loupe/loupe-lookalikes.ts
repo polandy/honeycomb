@@ -33,7 +33,7 @@ export interface LookalikeDeps<T> {
 	/** Asks the server; rejects on failure and should stop when `signal` aborts. */
 	readonly fetch: (fileId: number, signal: AbortSignal) => Promise<T>
 	/** The file ids an answer's group names, so a change to one clears the entries that show it. */
-	readonly related?: (answer: T) => readonly number[]
+	readonly related?: ((answer: T) => readonly number[]) | undefined
 }
 
 /** Looks up the copies and similar photos of the shown photo after a dwell (LOUPE-005). */
