@@ -5,7 +5,7 @@ import type { Page } from '@playwright/test'
 import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
 import { E2E_SETTINGS, putSettings, resetViewState } from './cull.ts'
-import { runHashing } from './duplicates.ts'
+import { scanAndHash } from './duplicates.ts'
 import { createFolder, JPEG, upload, withCaptureTime } from './files.ts'
 import { logIn, occ, trackRequests } from './server.ts'
 import { expectTouchTargets } from './touch-targets.ts'
@@ -114,8 +114,7 @@ test.describe('against the server', () => {
 		}
 		await putSettings(page, { libraryRoots: ['/Photos'] })
 		await page.goto(PAGE)
-		await page.getByRole('button', { name: 'Scan library' }).click()
-		runHashing()
+		await scanAndHash(page, 'Scan library')
 	})
 
 	test.afterEach(async () => {
