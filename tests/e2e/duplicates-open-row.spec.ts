@@ -3,7 +3,7 @@
 import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
 import { putSettings, resetViewState } from './cull.ts'
-import { runHashing, showGroups } from './duplicates.ts'
+import { scanAndHash, showGroups } from './duplicates.ts'
 import { createFolder, JPEG, upload } from './files.ts'
 import { logIn, occ, trackRequests } from './server.ts'
 
@@ -41,8 +41,7 @@ test('keeps the thumbnail and the keeper line of an opened duplicate row visible
 	await upload(page, 'Photos/B/IMG_0001.jpg', JPEG, user.username)
 	await putSettings(page, { libraryRoots: ['/Photos'] })
 	await page.goto(PAGE)
-	await page.getByRole('button', { name: 'Scan library' }).click()
-	runHashing()
+	await scanAndHash(page, 'Scan library')
 	await page.goto(PAGE)
 	await showGroups(page)
 
