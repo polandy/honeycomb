@@ -730,7 +730,9 @@ Replaced by STATS-001.97: the keep rate counts what stays among the decided (rej
 - **Then** the title row and the page share one column of at most 1040 px, centred in the
   content; the title's left edge is the first card's unless the title steps aside for the
   navigation toggle (APP-001.22); *Back to the cull* stands at the right end of the title row, on
-  the title's line, its right edge the cards' right edge
+  the title's line, its right edge the cards' right edge; the title row stays at the top of the
+  content when the page scrolls, so the toggle floats over it and never over a heading or the
+  calendar
 
 ### STATS-001.74 – The control row
 

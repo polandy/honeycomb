@@ -93,6 +93,34 @@ for (const width of [820, 390]) {
 	})
 }
 
+for (const width of [820, 390]) {
+	// spec: STATS-001.73
+	test(`keeps the navigation toggle off every heading after scrolling at ${width} px ${WEBKIT}`, async ({ page }, testInfo) => {
+		await openAt(page, width)
+		const scrolled = await page.locator('.app-content').evaluate((el) => {
+			el.scrollTo(0, el.scrollHeight)
+			return el.scrollTop
+		})
+		expect(scrolled, 'the page scrolled').toBeGreaterThan(0)
+
+		const toggle = await box(page.locator('.app-navigation-toggle'))
+		const covered = await page.locator('.app-content :is(h2, h3, h4)').evaluateAll((all, t) => all.flatMap((h) => {
+			const r = h.getBoundingClientRect()
+			const x = Math.max(r.left, t.x) + 1
+			const y = Math.max(r.top, t.y) + 1
+			const inside = x < Math.min(r.right, t.x + t.width) && y < Math.min(r.bottom, t.y + t.height)
+			const top = document.elementFromPoint(x, y)
+			return inside && top && h.contains(top) ? [h.textContent] : []
+		}), toggle)
+		expect(covered, 'headings under the toggle').toEqual([])
+		const row = await box(titleRow(page))
+		const content = await box(page.locator('.app-content'))
+		expect(Math.abs(row.y - content.y), 'the title row stays at the top of the content').toBeLessThanOrEqual(TOLERANCE_PX)
+		expect(toggle.y + toggle.height / 2, 'the toggle floats within the title row').toBeLessThanOrEqual(row.y + row.height)
+		await page.screenshot({ path: testInfo.outputPath(`statistics-scrolled-${width}.png`), animations: 'disabled' })
+	})
+}
+
 /** The fixed width of the period's name between the arrows (STATS-001.74). */
 const NAME_WIDTH = 168
 const PHONE_LIMIT = 560
