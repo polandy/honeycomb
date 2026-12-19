@@ -39,7 +39,8 @@ Only successful results count. A day's net counter never goes below zero. An Imm
 counts when *Write to Immich* writes it, not when it is saved (STATS-001.89). The server counts
 trash, deletes for good, *Remove RAWs*, sidecar saves, series done and moves in the request that
 acts, one sum per metric and request, with the sizes the server reads before it moves a file.
-*Space freed* sums the trash metrics only, so the duplicates sub-count adds nothing to it and a restore leaves it unchanged. It is the bytes moved to the trash bin, deleted for good and of the RAW files removed;
+*Space freed* is the bytes moved to the trash bin, deleted for good and of the RAW files removed;
+the duplicates sub-count adds nothing to it and a restore leaves it unchanged;
 the page notes that the space is freed when the trash bin is emptied.
 
 **What only the browser knows** rides as counts on the request that saves it. A flag save carries
