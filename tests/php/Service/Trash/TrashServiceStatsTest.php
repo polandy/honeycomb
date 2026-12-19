@@ -98,7 +98,7 @@ final class TrashServiceStatsTest extends TestCase {
 
 		$this->service($nodes)->trash($this->user(), [self::picture(1, 2, 3)], duplicates: true);
 
-		$this->assertSame(['trash_files' => 2, 'trash_bytes' => 302, 'duplicates_removed_files' => 2, 'duplicates_removed_bytes' => 302], $this->counted());
+		$this->assertSame(['trash_files' => 1, 'trash_bytes' => 300, 'duplicates_removed_files' => 1, 'duplicates_removed_bytes' => 300], $this->counted());
 	}
 
 	// spec: STATS-001.7

@@ -140,7 +140,7 @@ final class DuplicateCleanupsControllerTest extends TestCase {
 
 		$this->controller()->restore(self::RUN);
 
-		$this->assertSame(['duplicates_removed_pictures' => 2, 'duplicates_removed_files' => 2, 'duplicates_removed_bytes' => 600] + $day, $this->counted());
+		$this->assertSame(['trash_pictures' => 3, 'trash_files' => 4, 'trash_bytes' => 905, 'duplicates_removed_pictures' => 2, 'duplicates_removed_files' => 2, 'duplicates_removed_bytes' => 600], $this->counted());
 	}
 
 	// spec: DUPLICATES-006.18
