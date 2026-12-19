@@ -96,9 +96,23 @@ const flagsOnlyHere = computed(() => !props.writeFlagsToXmp && merges.value.some
 	margin-bottom: var(--default-grid-baseline);
 }
 
+.duplicates-confirm table {
+	width: 100%;
+	table-layout: auto;
+}
+
+/* Nextcloud's server styles keep cells on one line; a long label must wrap so its value stays visible. */
 .duplicates-confirm td {
 	padding: 0 calc(2 * var(--default-grid-baseline)) 0 0;
 	vertical-align: top;
+	white-space: normal;
+	overflow-wrap: anywhere;
+}
+
+.duplicates-confirm td:last-child {
+	padding-inline-end: 0;
+	text-align: end;
+	white-space: nowrap;
 }
 
 .duplicates-confirm__path {
