@@ -3,7 +3,7 @@
 import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
 import { putSettings, resetViewState } from './cull.ts'
-import { runHashing, showGroups } from './duplicates.ts'
+import { scanAndHash, showGroups } from './duplicates.ts'
 import { apiHeaders, createFolder, exists, JPEG, upload, withCaptureTime } from './files.ts'
 import { logIn, occ, trackRequests } from './server.ts'
 
@@ -44,8 +44,7 @@ test('scans, keeps the copies of the folder a pair rule keeps and moves the othe
 	expect(rule.status(), await rule.text()).toBe(200)
 	await page.goto(PAGE)
 
-	await page.getByRole('button', { name: 'Scan library' }).click()
-	runHashing()
+	await scanAndHash(page, 'Scan library')
 	await page.goto(PAGE)
 	await showGroups(page)
 
