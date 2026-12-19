@@ -43,6 +43,8 @@ const ticked = ref(new Set<number>())
 const picking = ref(false)
 const addFailed = ref(false)
 const query = ref('')
+/** True while the scan button holds a focus set by the screen, which :focus-visible does not show after a click. */
+const ringed = ref(false)
 const scanButton = useTemplateRef<{ $el: HTMLElement }>('scanButton')
 const shown = computed(() => candidates.value.filter((candidate) => matchesFolderQuery(candidate.path, query.value)))
 const tickedCount = computed(() => candidates.value.filter((candidate) => ticked.value.has(candidate.folderId)).length)
@@ -73,6 +75,8 @@ async function startAt(start: ScopeStart | null) {
 		} else {
 			ticked.value = new Set([listed.folderId])
 		}
+		await nextTick()
+		ringed.value = true
 		await nextTick()
 		scanButton.value?.$el.focus()
 	}
@@ -201,8 +205,10 @@ onMounted(load)
 					v-if="state === 'ready'"
 					ref="scanButton"
 					variant="primary"
+					:class="{ 'scope-screen__scan--ringed': ringed }"
 					:disabled="tickedCount === 0"
 					:aria-describedby="tickedCount === 0 ? 'scope-screen-reason' : undefined"
+					@blur="ringed = false"
 					@click="scan">
 					{{ scanButtonText(tickedCount) }}
 				</NcButton>
@@ -215,6 +221,11 @@ onMounted(load)
 </template>
 
 <style scoped>
+.scope-screen__scan--ringed:focus {
+	outline: 2px solid var(--color-main-text);
+	outline-offset: 2px;
+}
+
 .scope-screen {
 	min-width: 0;
 }
