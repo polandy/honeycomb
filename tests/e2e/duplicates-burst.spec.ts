@@ -3,7 +3,7 @@
 import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
 import { cullFolder, putSettings, resetViewState } from './cull.ts'
-import { runHashing, showGroups } from './duplicates.ts'
+import { scanAndHash, showGroups } from './duplicates.ts'
 import { apiHeaders, createFolder, JPEG, upload, withCaptureTime } from './files.ts'
 import { logIn, occ, trackRequests } from './server.ts'
 
@@ -47,8 +47,7 @@ test('shows two burst frames of one second as a series in the cull and only thei
 
 	await putSettings(page, { libraryRoots: ['/Photos'] })
 	await page.goto(PAGE)
-	await page.getByRole('button', { name: 'Scan again' }).click()
-	runHashing()
+	await scanAndHash(page, 'Scan again')
 	await page.goto(PAGE)
 	await showGroups(page)
 
