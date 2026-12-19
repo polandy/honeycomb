@@ -34,4 +34,16 @@ describe('lockScroll', () => {
 		second()
 		expect(page.style.overflow).toBe('')
 	})
+
+	// spec: APP-001.24
+	it('keeps the page at the top while locked and restores its own offset', () => {
+		const page = document.createElement('html')
+		page.style.top = '12px'
+
+		const release = lockScroll(page)
+		expect(page.style.top).toBe('0px')
+
+		release()
+		expect(page.style.top).toBe('12px')
+	})
 })

@@ -144,3 +144,21 @@ test(`closes Choose folders by every path on the project's own device ${WEBKIT}`
 		await closeBy(page, picker, path)
 	}
 })
+
+test.describe('on a 390 px phone', () => {
+	test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
+
+	// spec: APP-001.24
+	test('keeps the Nextcloud header where it is while a bottom sheet is open', async ({ page }) => {
+		await page.goto('/index.php/apps/honeycomb/')
+		const header = page.locator('#header')
+		await expect(header).toBeVisible()
+		const before = (await header.boundingBox())!.y
+
+		const picker = await openFolderPicker(page)
+		await expectRendered(page, picker)
+
+		expect((await header.boundingBox())!.y).toBe(before)
+		expect(await page.evaluate(() => [window.scrollY, document.body.getBoundingClientRect().top])).toEqual([0, 0])
+	})
+})

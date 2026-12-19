@@ -255,7 +255,8 @@ stays the same.
 - **Given** a modal panel open
 - **When** the user presses `Tab` past its last control or scrolls over the backdrop
 - **Then** it is a `dialog` marked `aria-modal` and named by its title, the focus wraps inside it,
-  and the page behind does not scroll; once the last panel closes the page scrolls as before
+  and the page behind does not scroll and stays where it was, so on a 390 px phone the
+  Nextcloud header keeps its top offset; once the last panel closes the page scrolls as before
 
 ### APP-001.25 – Every page has the navigation
 
@@ -443,3 +444,4 @@ stays the same.
 | 2026-12-08 | Navigation *Folders*, *Browse*, *Folder*; protected originals in *Browse* (APP-001.38–.39, ADR 0092) |
 | 2026-12-14 | A toast keeps clear of a bottom sheet on a phone (APP-001.40) |
 | 2026-12-17 | The navigation footer shows the installed version (APP-001.41) |
+| 2026-12-19 | A bottom sheet no longer shifts the page behind it down on a phone (APP-001.24) |
