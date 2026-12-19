@@ -5,7 +5,7 @@ import type { Page, Route } from '@playwright/test'
 import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
 import { putSettings, resetViewState } from './cull.ts'
-import { runHashing } from './duplicates.ts'
+import { scanAndHash } from './duplicates.ts'
 import { apiHeaders, createFolder, exists, JPEG, upload, withCaptureTime } from './files.ts'
 import { logIn, occ, trackRequests } from './server.ts'
 import { expectTouchTargets } from './touch-targets.ts'
@@ -45,8 +45,7 @@ test.beforeEach(async ({ page }) => {
 	const rule = await page.request.put(RULE, { data: { a: TRIP, b: BACKUP, keep: TRIP }, headers: await apiHeaders(page) })
 	expect(rule.status(), await rule.text()).toBe(200)
 	await page.goto(PAGE)
-	await page.getByRole('button', { name: 'Scan library' }).click()
-	runHashing()
+	await scanAndHash(page, 'Scan library')
 })
 
 test.afterEach(async () => {
