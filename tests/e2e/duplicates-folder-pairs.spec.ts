@@ -76,6 +76,8 @@ for (const [device, viewport] of Object.entries(VIEWPORTS)) {
 				}
 				if (viewport.width > TABLET_MAX) {
 					expect(shown).toBe(LONG)
+				} else if (viewport.width > PHONE_MAX) {
+					expect(shown).toBe('Photos/Handy-Backup 2020/…/Camera')
 				} else {
 					expect(shown).toBe('Photos/…/Camera')
 				}
