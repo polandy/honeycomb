@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { Page } from '@playwright/test'
 
+import { expect } from '@playwright/test'
 import { occ } from './server.ts'
 
 const JOB = 'OCA\\Honeycomb\\BackgroundJob\\HashLibraryFiles'
@@ -17,6 +18,14 @@ export function runHashing(): void {
 		occ(['background-job:execute', String(jobs[0]!.id), '--force-execute'])
 	}
 	throw new Error(`the hashing job was still queued after ${MOST_PASSES} runs`)
+}
+
+/** Presses the scan button, waits until the server has queued the run, then runs its hashing jobs. */
+export async function scanAndHash(page: Page, button: 'Scan again' | 'Scan library'): Promise<void> {
+	const queued = page.waitForResponse((response) => response.url().endsWith('/api/v1/duplicates/run') && response.request().method() === 'POST')
+	await page.getByRole('button', { name: button }).click()
+	expect((await queued).ok()).toBe(true)
+	runHashing()
 }
 
 /** Shows the group list: the page opens on the folder pairs (DUPLICATES-004.13). */
