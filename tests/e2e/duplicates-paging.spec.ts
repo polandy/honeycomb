@@ -5,7 +5,7 @@ import type { Route } from '@playwright/test'
 import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
 import { putSettings, resetViewState } from './cull.ts'
-import { runHashing, showGroups } from './duplicates.ts'
+import { scanAndHash, showGroups } from './duplicates.ts'
 import { createFolder, JPEG, upload, withCaptureTime } from './files.ts'
 import { logIn, occ, trackRequests } from './server.ts'
 
@@ -45,8 +45,7 @@ test('shows the first page of groups before the next page arrives, then the rest
 	}
 	await putSettings(page, { libraryRoots: ['/Photos'] })
 	await page.goto(PAGE)
-	await page.getByRole('button', { name: 'Scan library' }).click()
-	runHashing()
+	await scanAndHash(page, 'Scan library')
 
 	// The real server answers each page; only the page size is made small, and the second page is held back.
 	const asked: string[] = []

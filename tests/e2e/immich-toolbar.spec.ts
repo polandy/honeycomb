@@ -5,7 +5,7 @@ import type { Locator, Page } from '@playwright/test'
 import { expect, test } from '@playwright/test'
 import { resetViewState } from './cull.ts'
 import { ALICE, openFamily, tile } from './immich-grid.ts'
-import { leavePage, logIn, occ } from './server.ts'
+import { logIn, occ, trackRequests } from './server.ts'
 
 const SIZES = {
 	phone: { width: 390, height: 844 },
@@ -30,15 +30,18 @@ function toolbarOf(page: Page): Locator {
 test.describe('Immich toolbar in one row', () => {
 	test.use({ storageState: { cookies: [], origins: [] } })
 
+	let drainRequests = async (): Promise<void> => {}
+
 	test.beforeEach(async ({ page }) => {
+		drainRequests = trackRequests(page)
 		occ(['user:add', '--password-from-env', ALICE.username], { OC_PASS: ALICE.password })
 		await logIn(page, ALICE)
 		await page.goto('/index.php/apps/honeycomb/')
 		await resetViewState(page)
 	})
 
-	test.afterEach(async ({ page }) => {
-		await leavePage(page)
+	test.afterEach(async () => {
+		await drainRequests()
 		occ(['user:delete', ALICE.username])
 	})
 
@@ -121,15 +124,18 @@ for (const scheme of ['dark', 'light'] as const) {
 		test.describe(`Immich toolbar at ${name}`, () => {
 			test.use({ storageState: { cookies: [], origins: [] }, hasTouch: touch, colorScheme: scheme })
 
+			let drainRequests = async (): Promise<void> => {}
+
 			test.beforeEach(async ({ page }) => {
+				drainRequests = trackRequests(page)
 				occ(['user:add', '--password-from-env', ALICE.username], { OC_PASS: ALICE.password })
 				await logIn(page, ALICE)
 				await page.goto('/index.php/apps/honeycomb/')
 				await resetViewState(page)
 			})
 
-			test.afterEach(async ({ page }) => {
-				await leavePage(page)
+			test.afterEach(async () => {
+				await drainRequests()
 				occ(['user:delete', ALICE.username])
 			})
 
@@ -179,15 +185,18 @@ for (const scheme of ['dark', 'light'] as const) {
 test.describe('Immich toolbar chips that do not fit', () => {
 	test.use({ storageState: { cookies: [], origins: [] }, hasTouch: true })
 
+	let drainRequests = async (): Promise<void> => {}
+
 	test.beforeEach(async ({ page }) => {
+		drainRequests = trackRequests(page)
 		occ(['user:add', '--password-from-env', ALICE.username], { OC_PASS: ALICE.password })
 		await logIn(page, ALICE)
 		await page.goto('/index.php/apps/honeycomb/')
 		await resetViewState(page)
 	})
 
-	test.afterEach(async ({ page }) => {
-		await leavePage(page)
+	test.afterEach(async () => {
+		await drainRequests()
 		occ(['user:delete', ALICE.username])
 	})
 
