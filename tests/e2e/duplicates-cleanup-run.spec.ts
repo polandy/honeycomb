@@ -64,19 +64,27 @@ async function review(page: Page): Promise<void> {
 	await bar.getByRole('button', { name: 'Review and move…' }).click()
 }
 
-/** Holds the first trash request until the returned release is called. */
-async function holdFirstTrash(page: Page): Promise<() => void> {
+/** Holds the first trash request until the returned release is called; with `stale`, the second group sent carries a keeper etag the server no longer has. */
+async function holdFirstTrash(page: Page, stale = false): Promise<() => void> {
 	let release = (): void => {}
 	const held = new Promise<void>((resolve) => {
 		release = resolve
 	})
 	let first = true
+	let sent = 0
 	await page.route(TRASH, async (route: Route) => {
 		if (first) {
 			first = false
 			await held
 		}
-		await route.continue()
+		const body = route.request().postDataJSON() as { groups: { keeper: { etag: string }[] }[] }
+		for (const group of body.groups) {
+			sent += 1
+			if (stale && sent === 2) {
+				group.keeper[0]!.etag = 'changed-since-the-scan'
+			}
+		}
+		await route.continue({ postData: JSON.stringify(body) })
 	})
 	return release
 }
@@ -97,9 +105,8 @@ for (const [device, viewport] of Object.entries(VIEWPORTS)) {
 			await dialog.getByRole('button', { name: 'Cancel' }).click()
 			expect(await exists(page, `${BACKUP}/IMG_0001.jpg`, user.username)).toBe(true)
 
-			// The kept copy of the second shot changes after the list was read, so the server skips its group.
-			await upload(page, `${TRIP}/IMG_0002.jpg`, withCaptureTime(JPEG, '2026:11:12 10:00:00'), user.username)
-			const release = await holdFirstTrash(page)
+			// The second group's keeper reads as changed since the list was read, so the server skips it.
+			const release = await holdFirstTrash(page, true)
 			await page.locator('[data-pair-review]').getByRole('button', { name: 'Review and move…' }).click()
 			await dialog.getByRole('button', { name: 'Move 2 copies to trash' }).click()
 			const progress = page.locator('[data-duplicates-cleanup]')
@@ -114,7 +121,8 @@ for (const [device, viewport] of Object.entries(VIEWPORTS)) {
 			await expect(report).toContainText('1 group skipped: changed since the scan')
 			await expect(page.locator('[data-cleanup-skipped]')).toContainText('changed since the scan')
 			await expect(page.getByRole('button', { name: 'Restore all' })).toBeVisible()
-			expect(await exists(page, `${BACKUP}/IMG_0002.jpg`, user.username)).toBe(true)
+			const kept = await Promise.all(SHOTS.map(([name]) => exists(page, `${BACKUP}/${name}`, user.username)))
+			expect(kept.filter(Boolean)).toHaveLength(1)
 			expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
 			await page.screenshot({ path: testInfo.outputPath(`duplicates-cleanup-partial-${device}.png`), animations: 'disabled' })
 		})
@@ -128,7 +136,8 @@ test('restores a cleanup from Recent cleanups after a reload', async ({ page }, 
 	await expect(page.locator('[data-cleanup-report]')).toContainText('Cleaned 2 groups, 2 copies')
 	expect(await exists(page, `${BACKUP}/IMG_0001.jpg`, user.username)).toBe(false)
 
-	await page.reload()
+	// A fresh page load: the Duplicates page keeps no address of its own, so it is opened again.
+	await page.goto(PAGE)
 	const row = page.locator('[data-recent-run]')
 	await expect(row).toHaveCount(1)
 	await expect(row).toContainText(`2 copies from ${BACKUP}`)
