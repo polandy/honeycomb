@@ -259,3 +259,4 @@ coverage and state. The pair rule and the page that shows the pairs are later st
 | 2026-12-18 | The pair's state `rule` and its `keep` side (overhaul step D5, DUPLICATES-007) |
 | 2026-12-18 | The state `selection` ends once *Selection folders* resolved the folder (overhaul step D7, DUPLICATES-006.14) |
 | 2026-12-19 | Trips under a month folder, `-` or `_` after the date, and camera card dumps as `backup` (DUPLICATES-008.21, .22) |
+| 2026-12-19 | The month-folder trip rule (`YYYY-MM` in a year folder) and the card-dump backup words (`dcim`, `camera`, `whatsapp`, `instantupload`) |
