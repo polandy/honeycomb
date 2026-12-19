@@ -95,7 +95,7 @@ for (const width of [820, 390]) {
 
 for (const width of [820, 390]) {
 	// spec: STATS-001.73
-	test(`keeps the navigation toggle off every heading after scrolling at ${width} px ${WEBKIT}`, async ({ page }) => {
+	test(`keeps the navigation toggle off every heading after scrolling at ${width} px ${WEBKIT}`, async ({ page }, testInfo) => {
 		await openAt(page, width)
 		const scrolled = await page.locator('.app-content').evaluate((el) => {
 			el.scrollTo(0, el.scrollHeight)
@@ -118,6 +118,7 @@ for (const width of [820, 390]) {
 			return stack.find((el) => !el.closest('.app-navigation-toggle-wrapper'))?.closest('.page-title-row') !== null
 		}, toggle)
 		expect(beneath, 'the title row, not the page content, lies under the toggle').toBe(true)
+		await page.screenshot({ path: testInfo.outputPath(`statistics-scrolled-${width}.png`), animations: 'disabled' })
 	})
 }
 
