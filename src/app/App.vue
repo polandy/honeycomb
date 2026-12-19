@@ -185,7 +185,7 @@ cullFinished.waitWhile(() => loupe.value !== null || seriesCompare.open.value ||
 const moveRecord = useMoveRecord({ store: loggedStorage(props.sessionStorage), user: props.user(), now: props.now, listed: () => pictures.value.flatMap(filesOf) })
 const moving = useMoveFlow({ view: () => view.value, settings: () => settings.value, updateSettings, probe: props.move.probeTargets, move: props.move.movePictures, flush: flushWrites, current: sidecarFlow.sync.current, removeFiles: cull.removeFiles, restoreFiles: cull.restoreFiles, listing: () => folderSet.value, blocked: () => folderSet.value?.paths ?? [], loupe, toast: toast.show, error: toast.showError, reload: reloadFolder, record: moveRecord })
 const downloading = useDownloadFlow({ ...props.download, view: () => view.value, loupe, toast: toast.show, error: toast.showError })
-const recent = useRecent(props.positions, folderPictures, { folderSet: () => folderSet.value, progress: () => progress.value, pairing: () => cull.pairing.value, countSettling: () => cull.countSettling.value, rows: cull.folderRows }, toast.showError)
+const recent = useRecent(props.positions, folderPictures, { folderSet: () => folderSet.value, progress: () => progress.value, pairing: () => cull.pairing.value }, toast.showError)
 const activeTime = useActiveTime(props.clock)
 const resume = useResume(recent.positions, { folderSet: () => folderSet.value, pictures: () => pictures.value, view: () => view.value, progress: () => progress.value, countSettling: () => cull.countSettling.value, decidedOf: cull.decidedOf, shown: shownInLoupe, openLoupe, takeActiveSeconds: activeTime.take, giveBackActiveSeconds: activeTime.giveBack })
 const rotation = useAppRotation(sidecarFlow.sync)

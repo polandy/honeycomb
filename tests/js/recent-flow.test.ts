@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // @vitest-environment happy-dom
 import type { ListEntries } from '../../src/folders/folder-count.ts'
-import type { FolderRow } from '../../src/logic/folder-row.ts'
 import type { FolderSet } from '../../src/logic/folder-set.ts'
 import type { ListingEntry } from '../../src/logic/listing.ts'
 import type { ResumePosition } from '../../src/logic/resume-position.ts'
@@ -10,13 +9,12 @@ import type { ToastAction } from '../../src/shared/toast.ts'
 
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { ref, shallowRef } from 'vue'
+import { ref } from 'vue'
 import { RequestTimeoutError } from '../../src/api/index.ts'
 import { folderListing } from '../../src/folders/folder-count.ts'
 import { useRecent } from '../../src/folders/recent-flow.ts'
 import { DEFAULT_PAIRING_SETTINGS } from '../../src/logic/pairing.ts'
 import { logger } from '../../src/shared/logger.ts'
-import { row } from './logic/folder-fixtures.ts'
 import { listingEntry } from './logic/listing-entries.ts'
 
 afterEach(() => {
@@ -40,7 +38,6 @@ function recentOn(positions: () => Promise<unknown>, listEntries: ListEntries = 
 	let resumed = 0
 	const folderSet = ref<FolderSet | null>(null)
 	const progress = ref({ decided: 0, total: 0 })
-	const rows = shallowRef<readonly FolderRow[]>([])
 	const recent = useRecent({ loadPositions: positions, savePosition: async () => undefined }, folderListing((path, subfolders, excluded = []) => {
 		listed.push(`${path}${subfolders ? ' +' : ''}${excluded.map((each) => ` -${each}`).join('')}`)
 		return listEntries(path, subfolders, excluded)
@@ -48,13 +45,12 @@ function recentOn(positions: () => Promise<unknown>, listEntries: ListEntries = 
 		folderSet: () => folderSet.value,
 		progress: () => progress.value,
 		pairing: () => DEFAULT_PAIRING_SETTINGS,
-		rows: () => rows.value,
 	}, (message, action) => {
 		toasts.push(message)
 		actions.push(action)
 	})
 	const opener = { open: (...args: unknown[]) => opened.push(args), resumeAt: (fileId: number) => opened.at(-1)!.push(fileId), resumeOpen: () => resumed++ }
-	return { ...recent, open: (position: ResumePosition) => recent.open(position, opener), openSet: (set: FolderSet) => recent.openSet(set, opener.open), opened, toasts, actions, listed, folderSet, progress, rows, resumed: () => resumed }
+	return { ...recent, open: (position: ResumePosition) => recent.open(position, opener), openSet: (set: FolderSet) => recent.openSet(set, opener.open), opened, toasts, actions, listed, folderSet, progress, resumed: () => resumed }
 }
 
 describe('useRecent', () => {
@@ -70,13 +66,18 @@ describe('useRecent', () => {
 	})
 
 	// spec: DECISIONS-002.24
-	it('shows each folder set with the tally of the cull\'s folder rows when they cover it', async () => {
+	it('shows a folder set no longer open with the count its toolbar had at the last save, and Continue offers it so', async () => {
 		const recent = recentOn(async () => [trip, home])
-		recent.rows.value = [row({ root: '/Trip', path: '/Trip', photos: 2, undecided: 0 }), row({ root: '/Day', path: '/Day', photos: 1, undecided: 0 })]
 		recent.refresh()
 		await flushPromises()
+		recent.folderSet.value = TRIP
+		recent.progress.value = { decided: 2, total: 3 }
+		await recent.positions.savePosition({ ...trip, decided: 2 }, 0)
 
-		expect(recent.items.value.map(({ decided, total }) => [decided, total])).toEqual([[3, 3], [0, 4]])
+		recent.folderSet.value = null
+
+		expect(recent.items.value.map(({ current, decided, total }) => [current, decided, total])).toEqual([[false, 2, 3], [false, 0, 4]])
+		expect(recent.counted.value.map(({ decided, total }) => [decided, total])).toEqual([[2, 3], [0, 4]])
 	})
 
 	// spec: DECISIONS-002.8, LISTING-003.13
