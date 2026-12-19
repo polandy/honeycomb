@@ -30,7 +30,7 @@ describe('RecentFolderSets', () => {
 	})
 
 	// spec: DECISIONS-002.24
-	it('shows a folder set\'s new count in place when its tally changes', async () => {
+	it('shows a folder set\'s new count in place when its count changes', async () => {
 		const wrapper = mount(RecentFolderSets, { props: { items: ITEMS } })
 		await nextTick()
 

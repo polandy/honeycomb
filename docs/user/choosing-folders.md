@@ -113,8 +113,8 @@ folder, shared folders included. A folder with subfolders has an arrow before it
 - **Continue:** at the start level of the Folders screen, a card names the folder set you culled
   last that still has undecided photos, shows how many photos are decided, and **Continue** opens
   it at its first undecided photo. It is hidden once everything in that set is decided. Its count
-  is the one *Recent*, the folder picker and the toolbar show: decisions from another device or
-  tab, and the photos of folders marked done, count as soon as you come back to the tab.
+  is the one *Recent*, the folder picker and the toolbar show: the toolbar's count from the last
+  time you culled that set, read again when you come back to the tab.
 - **Exclude a subfolder:** with **Include subfolders** on, tap an included folder to leave it
   out, with everything inside it. It shows a minus, its name struck through and "excluded"; the
   folders above it show "*n* excluded", and the photo count below the tree drops its photos. Tap
