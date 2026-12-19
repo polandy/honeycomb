@@ -121,8 +121,9 @@ for *Remove these tags*, bottom sheets and steps in the footer on a phone.
   page on the scope screen with only this folder ticked (added as *Add a folder…* does when it is no
   candidate, of the kind its name gives), every other candidate unticked and the focus on *Scan 1
   folder*, which shows a 2 px focus ring until it loses the focus (the focus is set by the
-  screen, so `:focus-visible` would not show it). *Selection folders inside (n)…* opens it with every candidate unticked and *Filter by
-  path* set to the folder's path, so the n candidates inside show.
+  screen, so `:focus-visible` would not show it). *Selection folders inside (n)…* opens it with
+  every candidate unticked and *Filter by path* set to the folder's path, so the n candidates
+  inside show.
 - **Scan button.** *Scan 23 folders* (the ticked count, plural forms) starts the scan
   (SELFOLDERS-002); with nothing ticked it is disabled with the reason "Tick at least one folder".
 - **States of the page** (design concept §4.7): loading shows the skeleton of the list; no
