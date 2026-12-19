@@ -255,6 +255,12 @@ test('steps past the last photo of a Browse folder and back to the last photo by
 	await card.getByRole('button', { name: 'Back to the last photo' }).click()
 	await expect(card).toBeHidden()
 	await expect(loupe).toBeVisible()
+	// The last photo may sit in a series whose first-series hint is unseen; Esc dismisses it before it closes the loupe (LOUPE-001.26).
+	const hint = loupe.getByRole('dialog', { name: 'Series hint' })
+	if (await hint.isVisible()) {
+		await hint.getByRole('button', { name: 'Got it' }).click()
+		await expect(hint).toBeHidden()
+	}
 	await page.keyboard.press('Escape')
 	await expect(loupe).toBeHidden()
 	await expect(grid.getByRole('gridcell').first()).toBeVisible()
