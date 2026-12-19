@@ -32,8 +32,8 @@ and the cleanup (X5, X6) are not part of it: the page removes nothing.
   of 500 like the groups.
 - **Paths.** A path longer than the width's budget keeps its last segment and as many leading
   segments as fit the budget, and loses the rest of the middle (`Photos/2023/…/Camera`), so paths
-  that differ in an early segment stay apart: 44 characters on a desktop (window wider than 1199 px), 34 on a
-  tablet (768 to 1199 px), 26 on a phone (up to 767 px). A path of fewer than three segments is
+  that differ in an early segment stay apart: 44 characters on a desktop (window wider than
+  1199 px), 34 on a tablet (768 to 1199 px), 26 on a phone (up to 767 px). A path of fewer than three segments is
   never cut. The full path is the element's tooltip and the text a screen reader reads, and a long
   last segment wraps instead of widening the page.
 - **Pair filters.** The library root (only with more than one root; a pair passes when either folder
@@ -141,8 +141,8 @@ and the cleanup (X5, X6) are not part of it: the page removes nothing.
 - **Given** the path `Photos/Handy-Backup/DCIM/Camera` (31 characters)
 - **Then** it reads whole at the desktop (44) and tablet (34) budget and as `Photos/…/Camera` at
   the phone budget (26); leading segments that fit stay (`Photos/2023/…/170_FUJI` and
-  `Photos/2024/…/170_FUJI` differ); a path of two segments is never cut however long; the full path is the
-  tooltip and the text a screen reader reads
+  `Photos/2024/…/170_FUJI` differ); a path of two segments is never cut however long; the full
+  path is the tooltip and the text a screen reader reads
 
 ### DUPLICATES-004.11 – The pair filters
 
