@@ -1,0 +1,328 @@
+<?php
+
+// SPDX-FileCopyrightText: 2026 honeycomb contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+declare(strict_types=1);
+
+namespace OCA\Honeycomb\Tests\Service\Duplicates;
+
+use OCA\Honeycomb\Domain\FolderDone;
+use OCA\Honeycomb\Domain\LookalikeScope;
+use OCA\Honeycomb\Domain\VisualHash;
+use OCA\Honeycomb\Service\Image\ImageNotFoundException;
+use OCA\Honeycomb\Service\Listing\CaptureTimes;
+use PHPUnit\Framework\TestCase;
+
+final class LookalikesTest extends TestCase {
+	use LookalikesFixture;
+
+	private const int TRIP = 511;
+	private const int PICKS = 512;
+	private const int HIKE = 513;
+	private const int DEEP = 514;
+	private const int SHARED = 515;
+	private const int LOCKED = 516;
+	private const int SLIDESHOW = 517;
+	private const int YEAR = 510;
+	private const int OTHER_YEAR = 520;
+	private const int BACKUP = 530;
+	private const int SECOND = 1_700_000_000;
+
+	#[\Override]
+	protected function setUp(): void {
+		$this->setUpLookalikes();
+	}
+
+	/** @return array<string, mixed> */
+	private function lookUp(int $fileId = 1, string $scope = 'own,siblings,parent'): array {
+		return $this->lookalikes()->of($this->user(), $fileId, LookalikeScope::fromRequest($scope));
+	}
+
+	/**
+	 * @param array<string, mixed> $answer
+	 * @return list<int>
+	 */
+	private static function similarIds(array $answer): array {
+		/** @var list<array{fileId: int}> $similar */
+		$similar = $answer['similar'];
+		return array_column($similar, 'fileId');
+	}
+
+	/** @param array<string, mixed> $values */
+	private function shotAt(int $fileId, int $time, array $values = []): void {
+		$this->metadata[$fileId] = $this->metadata([CaptureTimes::KEY => $time, 'photos-ifd0' => ['Make' => 'Canon', 'Model' => 'EOS R5']] + $values);
+	}
+
+	// spec: DUPLICATES-009.1
+	public function testExactCopiesComeFromAnywhereWithTheirFolderKindAndAreNotSimilar(): void {
+		$this->photo(1, self::TRIP, 'IMG_1.jpg', sha: self::SHA, visual: self::ZERO);
+		$this->photo(2, self::BACKUP, 'IMG_1.jpg', sha: self::SHA, visual: self::ZERO);
+		$this->photo(3, self::HIKE, 'IMG_1.jpg', sha: self::SHA, visual: self::ZERO);
+
+		$answer = $this->lookUp();
+
+		/** @var array{tier: string, copies: list<array{lead: int, folder: string, kind: string}>} $copies */
+		$copies = $answer['copies'];
+		$this->assertSame('exact', $copies['tier']);
+		$this->assertSame([1, 2, 3], array_column($copies['copies'], 'lead'));
+		$this->assertSame(['Photos/2024/Trip', 'Photos/Backup', 'Photos/2024/Hike'], array_column($copies['copies'], 'folder'));
+		$this->assertSame(['trip', 'backup', 'trip'], array_column($copies['copies'], 'kind'));
+		$this->assertSame([], $answer['similar']);
+		$this->assertSame(0, $answer['notChecked']);
+	}
+
+	// spec: DUPLICATES-009.1
+	public function testAPhotoWithoutACopyAnswersNoCopies(): void {
+		$this->photo(1, self::TRIP, 'IMG_1.jpg', sha: self::SHA, visual: self::ZERO);
+		$this->photo(2, self::BACKUP, 'IMG_2.jpg', sha: str_repeat('2', 64), visual: 'ffffffffffffffff');
+
+		$this->assertNull($this->lookUp()['copies']);
+	}
+
+	// spec: DUPLICATES-009.2
+	public function testTheSameImageIsACopyUntilItsGroupIsDismissed(): void {
+		$this->photo(1, self::TRIP, 'IMG_1.jpg', visual: self::ZERO);
+		$this->photo(2, self::BACKUP, 'IMG_1.jpg', visual: self::bitsOff(3));
+		$this->shotAt(1, self::SECOND);
+		$this->shotAt(2, self::SECOND);
+
+		/** @var array{id: string, tier: string, copies: list<array{lead: int}>} $copies */
+		$copies = $this->lookUp()['copies'];
+		$this->assertSame('same', $copies['tier']);
+		$this->assertSame([1, 2], array_column($copies['copies'], 'lead'));
+
+		$this->dismissals->dismiss('alice', $copies['id'], 1);
+
+		$this->assertNull($this->lookUp()['copies']);
+	}
+
+	// spec: DUPLICATES-009.2
+	public function testARawInTheLoupeLooksUpThePictureOfItsPair(): void {
+		$this->photo(1, self::TRIP, 'IMG_1.jpg', sha: self::SHA, visual: self::ZERO);
+		$this->photo(4, self::TRIP, 'IMG_1.cr3', 300);
+		$this->photo(2, self::BACKUP, 'IMG_1.jpg', sha: self::SHA);
+
+		$answer = $this->lookUp(4);
+
+		$this->assertSame([4, 1], [$answer['fileId'], $answer['lead']]);
+		/** @var array{copies: list<array{lead: int}>} $copies */
+		$copies = $answer['copies'];
+		$this->assertSame([1, 2], array_column($copies['copies'], 'lead'));
+	}
+
+	// spec: DUPLICATES-009.3
+	public function testHashesAtMostEightSameSizeLeadsOnTheSpotAndStoresNothing(): void {
+		$this->photo(1, self::TRIP, 'IMG_1.jpg', 500);
+		foreach (range(2, 11) as $fileId) {
+			$this->photo($fileId, self::BACKUP, "IMG_$fileId.jpg", 500);
+			$this->spotShas[$fileId] = hash('sha256', (string)$fileId);
+		}
+		$this->photo(20, self::BACKUP, 'IMG_20.jpg', 900);
+		$this->spotShas[1] = self::SHA;
+		$this->spotShas[5] = self::SHA;
+
+		$answer = $this->lookUp();
+
+		$this->assertSame([1, 2, 3, 4, 5, 6, 7, 8], $this->spotCalls);
+		/** @var array{tier: string, copies: list<array{lead: int}>} $copies */
+		$copies = $answer['copies'];
+		$this->assertSame('exact', $copies['tier']);
+		$this->assertSame([1, 5], array_column($copies['copies'], 'lead'));
+		$this->assertSame(3, $answer['notChecked']);
+		$this->assertSame([], $this->contentHashes->rows);
+		$this->assertSame(0, $this->visualHashes->replaceCalls);
+	}
+
+	// spec: DUPLICATES-009.3
+	public function testAStoredHashIsNotReadAgainAndAFailedReadCountsAsNotChecked(): void {
+		$this->photo(1, self::TRIP, 'IMG_1.jpg', 500, sha: self::SHA);
+		$this->photo(2, self::BACKUP, 'IMG_2.jpg', 500, sha: self::SHA);
+		$this->photo(3, self::BACKUP, 'IMG_3.jpg', 500);
+
+		$answer = $this->lookUp();
+
+		$this->assertSame([3], $this->spotCalls);
+		$this->assertSame(1, $answer['notChecked']);
+		/** @var array{copies: list<array{lead: int}>} $copies */
+		$copies = $answer['copies'];
+		$this->assertSame([1, 2], array_column($copies['copies'], 'lead'));
+	}
+
+	// spec: DUPLICATES-009.3
+	public function testALoneSizeIsNotHashed(): void {
+		$this->photo(1, self::TRIP, 'IMG_1.jpg', 500);
+		$this->photo(2, self::BACKUP, 'IMG_2.jpg', 600);
+
+		$answer = $this->lookUp();
+
+		$this->assertSame([], $this->spotCalls);
+		$this->assertSame([null, 0], [$answer['copies'], $answer['notChecked']]);
+	}
+
+	// spec: DUPLICATES-009.4
+	public function testSimilarMeansAtMostTenBitsAndLeavesTheShownPhotoOut(): void {
+		$this->photo(1, self::TRIP, 'IMG_1.jpg', visual: self::ZERO);
+		$this->photo(2, self::TRIP, 'IMG_2.jpg', visual: self::bitsOff(10));
+		$this->photo(3, self::TRIP, 'IMG_3.jpg', visual: self::bitsOff(11));
+		$this->photo(4, self::TRIP, 'IMG_4.jpg', visual: self::bitsOff(4));
+
+		$answer = $this->lookUp();
+
+		$this->assertSame([4, 2], self::similarIds($answer));
+		/** @var list<array{bits: int, name: string, folder: string}> $similar */
+		$similar = $answer['similar'];
+		$this->assertSame([4, 10], array_column($similar, 'bits'));
+		$this->assertSame(['IMG_4.jpg', 'Photos/2024/Trip'], [$similar[0]['name'], $similar[0]['folder']]);
+	}
+
+	// spec: DUPLICATES-009.4
+	public function testWithoutAHashOfTheShownPhotoNothingIsSimilar(): void {
+		$this->photo(1, self::TRIP, 'IMG_1.jpg');
+		$this->photo(2, self::TRIP, 'IMG_2.jpg', visual: self::ZERO);
+
+		$this->assertSame([], $this->lookUp()['similar']);
+	}
+
+	// spec: DUPLICATES-009.5
+	public function testTheScopeIsTheOwnFolderItsSiblingsAndItsParentWithoutSubfolders(): void {
+		$this->photo(1, self::TRIP, 'IMG_1.jpg', visual: self::ZERO);
+		$close = self::bitsOff(3);
+		$this->photo(2, self::TRIP, 'IMG_2.jpg', visual: $close);
+		$this->photo(3, self::PICKS, 'IMG_3.jpg', visual: $close);
+		$this->photo(4, self::HIKE, 'IMG_4.jpg', visual: $close);
+		$this->photo(5, self::DEEP, 'IMG_5.jpg', visual: $close);
+		$this->photo(6, self::YEAR, 'IMG_6.jpg', visual: $close);
+		$this->photo(7, self::OTHER_YEAR, 'IMG_7.jpg', visual: $close);
+
+		$all = $this->lookUp();
+
+		$this->assertSame([2, 4, 6], self::similarIds($all));
+		$this->assertSame([
+			'own' => ['folders' => 1, 'photos' => 2],
+			'siblings' => ['folders' => 4, 'photos' => 1],
+			'parent' => ['folders' => 1, 'photos' => 1],
+		], $all['scope']);
+		$siblings = $this->lookUp(1, 'siblings');
+		$this->assertSame([4], self::similarIds($siblings));
+		$this->assertSame(['siblings' => ['folders' => 4, 'photos' => 1]], $siblings['scope']);
+		$this->assertSame([2], self::similarIds($this->lookUp(1, 'own')));
+		$this->assertSame([6], self::similarIds($this->lookUp(1, 'parent')));
+	}
+
+	// spec: DUPLICATES-009.6
+	public function testASharedSiblingIsLeftOut(): void {
+		$this->shared = ['/Photos/2024/Shared'];
+		$this->photo(1, self::TRIP, 'IMG_1.jpg', visual: self::ZERO);
+		$this->photo(2, self::SHARED, 'IMG_2.jpg', visual: self::bitsOff(3));
+		$this->photo(3, self::HIKE, 'IMG_3.jpg', visual: self::bitsOff(3));
+
+		$answer = $this->lookUp();
+
+		$this->assertSame([3], self::similarIds($answer));
+		/** @var array{siblings: array{folders: int}} $scope */
+		$scope = $answer['scope'];
+		$this->assertSame(3, $scope['siblings']['folders']);
+		$this->assertSame(0, $answer['unreadable']);
+	}
+
+	// spec: DUPLICATES-009.7
+	public function testAnUnreadableSiblingIsCounted(): void {
+		$this->unreadable = ['/Photos/2024/Locked'];
+		$this->photo(1, self::TRIP, 'IMG_1.jpg', visual: self::ZERO);
+		$this->photo(2, self::LOCKED, 'IMG_2.jpg', visual: self::bitsOff(3));
+
+		$answer = $this->lookUp();
+
+		$this->assertSame([], $answer['similar']);
+		$this->assertSame(1, $answer['unreadable']);
+		$this->assertSame(0, $answer['notCompared']);
+	}
+
+	// spec: DUPLICATES-009.8
+	public function testCountsTheScopePhotosWithoutACurrentHash(): void {
+		$this->photo(1, self::TRIP, 'IMG_1.jpg', visual: self::ZERO);
+		$this->photo(2, self::TRIP, 'IMG_2.jpg');
+		$this->photo(3, self::HIKE, 'IMG_3.jpg', visual: self::ZERO);
+		$this->visualHashes->rows[3] = new VisualHash(3, 'old', 1, self::ZERO);
+		$this->photo(4, self::DEEP, 'IMG_4.jpg');
+
+		$this->assertSame(2, $this->lookUp()['notCompared']);
+
+		unset($this->visualHashes->rows[1]);
+
+		$this->assertSame(3, $this->lookUp()['notCompared']);
+	}
+
+	// spec: DUPLICATES-009.9
+	public function testEachSimilarPhotoCarriesKindLockDoneOffsetAndSeries(): void {
+		$this->photo(1, self::TRIP, 'IMG_1.jpg', visual: self::ZERO);
+		$this->photo(2, self::SLIDESHOW, 'IMG_2.jpg', visual: self::bitsOff(3));
+		$this->photo(3, self::HIKE, 'IMG_3.jpg', visual: self::bitsOff(4));
+		$this->photo(4, self::HIKE, 'IMG_4.jpg', visual: self::bitsOff(5));
+		$this->shotAt(1, self::SECOND);
+		$this->shotAt(3, self::SECOND + 4);
+		$this->shotAt(4, self::SECOND + 40);
+		$this->done->rows[self::HIKE] = new FolderDone(self::HIKE, 'alice', 1, 2);
+
+		/** @var list<array{fileId: int, kind: string, locked: bool, done: bool, offset: ?int, series: bool}> $similar */
+		$similar = $this->lookUp()['similar'];
+
+		$this->assertSame(['fileId' => 2, 'kind' => 'slideshow', 'locked' => true, 'done' => false, 'offset' => null, 'series' => false], array_intersect_key($similar[0], array_flip(['fileId', 'kind', 'locked', 'done', 'offset', 'series'])));
+		$this->assertSame(['fileId' => 3, 'kind' => 'trip', 'locked' => false, 'done' => true, 'offset' => 4, 'series' => true], array_intersect_key($similar[1], array_flip(['fileId', 'kind', 'locked', 'done', 'offset', 'series'])));
+		$this->assertSame([4, 40, false], [$similar[2]['fileId'], $similar[2]['offset'], $similar[2]['series']]);
+
+		$this->released->ids['alice'] = [self::SLIDESHOW];
+
+		/** @var list<array{locked: bool}> $released */
+		$released = $this->lookUp()['similar'];
+		$this->assertFalse($released[0]['locked']);
+	}
+
+	// spec: DUPLICATES-009.9
+	public function testAnotherCameraIsNoSeries(): void {
+		$this->photo(1, self::TRIP, 'IMG_1.jpg', visual: self::ZERO);
+		$this->photo(2, self::TRIP, 'IMG_2.jpg', visual: self::bitsOff(4));
+		$this->shotAt(1, self::SECOND);
+		$this->metadata[2] = $this->metadata([CaptureTimes::KEY => self::SECOND - 2, 'photos-ifd0' => ['Make' => 'Fujifilm', 'Model' => 'X-T5']]);
+
+		/** @var list<array{offset: ?int, series: bool}> $similar */
+		$similar = $this->lookUp()['similar'];
+
+		$this->assertSame([-2, false], [$similar[0]['offset'], $similar[0]['series']]);
+	}
+
+	// spec: DUPLICATES-009.10
+	public function testAFileThatIsNotTheUsersIsNotFound(): void {
+		$this->photo(1, self::TRIP, 'IMG_1.jpg', visual: self::ZERO);
+
+		$this->expectException(ImageNotFoundException::class);
+		$this->expectExceptionMessage("No image file 99 in the user's files");
+
+		$this->lookUp(99);
+	}
+
+	// spec: DUPLICATES-009.12
+	public function testTheStoresAreReadInAFixedNumberOfQueriesAtTenAndAHundredThousandRows(): void {
+		$counts = [];
+		foreach ([10_000, 100_000] as $rows) {
+			$this->setUpLookalikes();
+			$this->metadataCalls = [];
+			$this->photo(1, self::TRIP, 'IMG_1.jpg', sha: self::SHA, visual: self::ZERO);
+			$this->photo(2, self::BACKUP, 'IMG_1.jpg', sha: self::SHA);
+			foreach (range(10, $rows) as $fileId) {
+				$this->photo($fileId, $fileId <= 10_000 ? self::HIKE : self::OTHER_YEAR, "IMG_$fileId.jpg", 200 + $fileId % 7, visual: substr(hash('sha256', (string)$fileId), 0, 16));
+			}
+
+			$answer = $this->lookUp();
+
+			/** @var array{copies: list<array{lead: int}>} $copies */
+			$copies = $answer['copies'];
+			$this->assertSame([1, 2], array_column($copies['copies'], 'lead'));
+			$counts[$rows] = [count($this->files->hashCalls), count($this->contentHashes->findCalls), count($this->visualHashes->findCalls), count($this->metadataCalls), $this->kinds->overrideCalls, count($this->spotCalls)];
+		}
+
+		$this->assertSame($counts[10_000], $counts[100_000]);
+		$this->assertSame(0, $counts[100_000][5]);
+	}
+}
