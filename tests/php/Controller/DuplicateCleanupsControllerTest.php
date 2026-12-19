@@ -134,13 +134,15 @@ final class DuplicateCleanupsControllerTest extends TestCase {
 	}
 
 	// spec: STATS-001.101
-	public function testARestoreSubtractsTheRestoredCopiesFromTheRemovedDuplicatesAndLeavesSpaceFreed(): void {
-		$day = ['trash_pictures' => 3, 'trash_files' => 4, 'trash_bytes' => 905, 'duplicates_removed_pictures' => 3, 'duplicates_removed_files' => 4, 'duplicates_removed_bytes' => 905];
-		$this->statsStore()->rows['alice']['2026-03-01'] = $day;
+	public function testARestoreOnALaterDayTakesTheCopiesOffTheDayOfTheCleanupAndLeavesOtherDaysAlone(): void {
+		$cleanup = ['trash_pictures' => 3, 'trash_files' => 4, 'trash_bytes' => 905, 'duplicates_removed_pictures' => 3, 'duplicates_removed_files' => 4, 'duplicates_removed_bytes' => 905];
+		$this->statsStore()->rows['alice']['1970-04-26'] = $cleanup;
+		$this->statsStore()->rows['alice']['2026-03-01'] = ['duplicates_removed_pictures' => 9, 'duplicates_removed_files' => 9, 'duplicates_removed_bytes' => 9];
 
 		$this->controller()->restore(self::RUN);
 
-		$this->assertSame(['trash_pictures' => 3, 'trash_files' => 4, 'trash_bytes' => 905, 'duplicates_removed_pictures' => 2, 'duplicates_removed_files' => 2, 'duplicates_removed_bytes' => 600], $this->counted());
+		$this->assertSame(['trash_pictures' => 3, 'trash_files' => 4, 'trash_bytes' => 905, 'duplicates_removed_pictures' => 2, 'duplicates_removed_files' => 2, 'duplicates_removed_bytes' => 600], $this->statsStore()->rows['alice']['1970-04-26']);
+		$this->assertSame(['duplicates_removed_pictures' => 9, 'duplicates_removed_files' => 9, 'duplicates_removed_bytes' => 9], $this->counted());
 	}
 
 	// spec: DUPLICATES-006.18

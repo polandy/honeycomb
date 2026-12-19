@@ -977,7 +977,8 @@ Replaced by STATS-001.97: the keep rate counts what stays among the decided (rej
 - **And** a trash that is no duplicates cleanup leaves the duplicates counters alone
 - **And** *Restore* of the cleanup subtracts the files and bytes of the files it brought back and
   the copy when every file of it came back; a copy gone from the trash bin or not restored
-  subtracts nothing, and `trash_*` and *Space freed* stay as they were
+  subtracts nothing, and `trash_*` and *Space freed* stay as they were;
+  the subtraction goes to the day the file was trashed on, whenever the restore runs
 - **And** *Clean-up* shows *Duplicates removed: n copies, size* for the period, not as a row of
   the bar, at 390, 820 and 1180 px
 

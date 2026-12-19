@@ -54,7 +54,7 @@ final readonly class CleanupRestore {
 				$end = self::endOf(array_values($results), count($copy));
 				$counts[$end]++;
 				$back = array_filter($copy, static fn (CleanupEntry $entry): bool => ($results[$entry->fileId] ?? null) === RestoreResult::Restored);
-				$this->stats->count($user, ...self::subtracted($back, $end === 'restored'));
+				$this->subtract($user, $back, $end === 'restored');
 			}
 			foreach ($marks as $state => $ids) {
 				if ($ids !== []) {
@@ -66,19 +66,28 @@ final readonly class CleanupRestore {
 	}
 
 	/**
-	 * What the restored files take off the removed duplicates: their files and bytes, and the copy when all its files came back (STATS-001.101).
+	 * Takes the restored files off the removed duplicates of the day each was trashed on, and the copy off the day of its first file (STATS-001.101).
 	 * @param array<CleanupEntry> $back
-	 * @return list<StatsCount>
 	 */
-	private static function subtracted(array $back, bool $whole): array {
-		if ($back === []) {
-			return [];
+	private function subtract(IUser $user, array $back, bool $whole): void {
+		$days = [];
+		foreach ($back as $entry) {
+			$days[$entry->recordedAt] ??= ['files' => 0, 'bytes' => 0, 'copies' => 0];
+			$days[$entry->recordedAt]['files']++;
+			$days[$entry->recordedAt]['bytes'] += $entry->bytes;
 		}
-		return [
-			new StatsCount(StatsMetric::DuplicatesRemovedFiles, -count($back)),
-			new StatsCount(StatsMetric::DuplicatesRemovedBytes, -array_sum(array_map(static fn (CleanupEntry $entry): int => $entry->bytes, $back))),
-			new StatsCount(StatsMetric::DuplicatesRemovedPictures, $whole ? -1 : 0),
-		];
+		if ($whole && $back !== []) {
+			$days[array_values($back)[0]->recordedAt]['copies'] = 1;
+		}
+		foreach ($days as $at => $sums) {
+			$this->stats->countOn(
+				$user,
+				$at,
+				new StatsCount(StatsMetric::DuplicatesRemovedFiles, -$sums['files']),
+				new StatsCount(StatsMetric::DuplicatesRemovedBytes, -$sums['bytes']),
+				new StatsCount(StatsMetric::DuplicatesRemovedPictures, -$sums['copies']),
+			);
+		}
 	}
 
 	/**

@@ -36,6 +36,11 @@ final readonly class StatsService {
 		$this->add($user, static fn (): array => $counts);
 	}
 
+	/** Adds the counts to the day of the Unix time `$at` instead of today, as `count` does otherwise (STATS-001.101). */
+	public function countOn(IUser $user, int $at, StatsCount ...$counts): void {
+		$this->add($user, static fn (): array => $counts, $at);
+	}
+
 	/**
 	 * Adds the counts `$counts` returns, computed only while *Keep statistics* is on; a failure is logged, never thrown.
 	 * @param \Closure(): array<StatsCount> $counts
@@ -66,13 +71,16 @@ final readonly class StatsService {
 		$this->add($user, fn (): array => [new StatsCount(StatsMetric::ActiveSeconds, max(0, min($seconds, $now - ($since ?? $this->day->start($user)))))]);
 	}
 
-	/** @param \Closure(): array<StatsCount> $counts */
-	private function add(IUser $user, \Closure $counts): void {
+	/**
+	 * @param \Closure(): array<StatsCount> $counts
+	 * @param ?int $at the Unix time whose day the counts go to, today without one
+	 */
+	private function add(IUser $user, \Closure $counts, ?int $at = null): void {
 		try {
 			if (!$this->keeps($user)) {
 				return;
 			}
-			$day = $this->day->today($user);
+			$day = $at === null ? $this->day->today($user) : $this->day->of($user, $at);
 			foreach (self::summed($counts()) as $metric => $amount) {
 				if ($amount !== 0) {
 					RetryOnConflict::run(fn () => $this->store->add($user->getUID(), $day, StatsMetric::from($metric), $amount));

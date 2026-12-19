@@ -28,6 +28,11 @@ final readonly class StatsDay {
 		return $this->time->getDateTime('now', $this->zone($user))->format(self::FORMAT);
 	}
 
+	/** The day of the Unix time `$at` as `YYYY-MM-DD` for the user. */
+	public function of(IUser $user, int $at): string {
+		return (new \DateTimeImmutable('@' . $at))->setTimezone($this->zone($user))->format(self::FORMAT);
+	}
+
 	/** The Unix time today began for the user. */
 	public function start(IUser $user): int {
 		return $this->time->getDateTime('now', $this->zone($user))->setTime(0, 0)->getTimestamp();
