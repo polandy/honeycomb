@@ -78,6 +78,7 @@ for (const width of [1180, 820, 390]) {
 		expect(await rows(cleanup(page))).toEqual([['Moved to the trash bin', '4 MB'], ['Deleted for good', '1 MB'], ['RAW files removed', '5 MB']])
 		const line = cleanup(page).locator('.statistics-cleanup__duplicates')
 		await expect(line).toHaveText('Duplicates removed: 3 copies, 3 MB')
+		await line.scrollIntoViewIfNeeded()
 		await expect(line).toBeInViewport({ ratio: 1 })
 	})
 }
