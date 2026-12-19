@@ -105,6 +105,8 @@ const activeTime = computed(() => {
 		:title="t('honeycomb', 'Cull finished')"
 		:confirmLabel="t('honeycomb', 'Close')"
 		:secondary="markable || rejects > 0"
+		closable
+		@cancel="emit('close')"
 		@confirm="emit('close')">
 		<p class="cull-finished__decided">
 			{{ decided }}

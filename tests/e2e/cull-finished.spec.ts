@@ -72,3 +72,12 @@ test('opens Cull finished as a dialog on the desktop', async ({ page }, testInfo
 	await card.getByRole('button', { name: 'Close' }).click()
 	await expect(card).toBeHidden()
 })
+
+// spec: APP-001.16
+test('closes Cull finished with Escape like Close', async ({ page }) => {
+	const card = await finishCull(page)
+
+	await page.keyboard.press('Escape')
+
+	await expect(card).toBeHidden()
+})

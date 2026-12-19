@@ -185,6 +185,9 @@ stays the same.
 - **When** the user presses *Escape*
 - **Then** the dialog closes as by *Cancel*; a dialog without *Cancel* stays open, and in a text
   field *Escape* stays the field's
+- **Given** the *Cull finished* card, which has no *Cancel* but is closable
+- **When** the user presses *Escape*
+- **Then** it closes as by *Close*
 
 ### APP-001.17 – A dialog opens without motion when the browser asks for less
 
@@ -427,6 +430,7 @@ stays the same.
 | 2026-11-22 | The page starts on *Folders* or the library setup, the picker no longer opens by itself (APP-001.3, M12 PR 5) |
 | 2026-11-26 | One `ModalPanel` for every modal panel: close button, `Esc`, backdrop, focus return, scroll lock, bottom sheet on a phone (APP-001.6, .23, .24; owner request) |
 | 2026-11-28 | The gesture guide and the tag entry are `ModalPanel`s: they close by the backdrop and hold the page still too (APP-001.20, .23; d-71) |
+| 2026-12-19 | *Escape* closes the *Cull finished* card like *Close* (APP-001.16) |
 | 2026-11-27 | The cull page marks when its start is decided (APP-001.27) |
 | 2026-12-05 | A folder set that cannot be listed shows an error state, not *No folder chosen* (APP-001.28) |
 | 2026-12-05 | The page knows whether the originals are protected (APP-001.29, ADR 0079) |

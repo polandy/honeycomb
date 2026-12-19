@@ -6,12 +6,14 @@
 const props = defineProps<{
 	/** The id the page's region names itself by. */
 	titleId?: string
+	/** Whether the heading can take the focus by script, for a page that moves it there. */
+	focusable?: boolean
 }>()
 </script>
 
 <template>
 	<div class="page-title-row">
-		<h2 :id="props.titleId" class="page-title-row__title">
+		<h2 :id="props.titleId" :tabindex="props.focusable ? -1 : undefined" class="page-title-row__title">
 			<slot />
 		</h2>
 		<span v-if="$slots.meta" class="page-title-row__meta">

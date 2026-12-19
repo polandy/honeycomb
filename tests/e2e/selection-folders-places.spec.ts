@@ -98,6 +98,7 @@ async function cutsShowEllipsis(page: Page, rows: string): Promise<boolean> {
 // spec: SELFOLDERS-001.10, SELFOLDERS-001.11, SELFOLDERS-002.21
 test('tells same-named selection folders apart by their parent in the scope screen and the folder list', async ({ page }, testInfo) => {
 	await page.goto('/index.php/apps/honeycomb/selection-folders')
+	await page.locator('.selection-folders-page[data-settled]').waitFor()
 	const rows = page.locator('.scope-screen__row')
 	await expect(rows).toHaveCount(3)
 

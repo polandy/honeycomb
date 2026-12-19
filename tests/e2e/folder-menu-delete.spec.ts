@@ -179,6 +179,7 @@ test('Check as selection folder… opens the page with only that folder ticked',
 
 	await menu.getByRole('button', { name: 'Check as selection folder…' }).click()
 
+	await page.locator('.selection-folders-page[data-settled]').waitFor()
 	await expect(page.getByRole('heading', { name: 'Selection folders' })).toBeVisible()
 	const alps = page.locator('.scope-screen__row[data-folder="/Library/Alps"]')
 	await expect(alps.getByRole('checkbox')).toBeChecked()
