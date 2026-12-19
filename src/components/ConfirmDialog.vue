@@ -26,7 +26,7 @@ const props = defineProps<{
 	backLabel?: string
 	/** The *Cancel* button's label, *Cancel* by default. */
 	cancelLabel?: string
-	/** Escape and the backdrop close it as *Cancel* does, without a *Cancel* button. */
+	/** Escape closes it as *Cancel* does, with no *Cancel* button. */
 	closable?: boolean
 	/** A large dialog, for a grid or a file list. */
 	wide?: boolean
@@ -77,10 +77,11 @@ watch(() => props.focusCancel, async (focus) => {
 	<ModalPanel
 		class="confirm-dialog"
 		:title="props.title"
-		:locked="!props.cancel && !props.closable"
+		:locked="!props.cancel"
 		:container="props.container"
 		:size="props.wide ? 'large' : 'normal'"
-		@close="emit('cancel')">
+		@close="emit('cancel')"
+		@keydown.esc="props.closable && emit('cancel')">
 		<slot />
 		<template #actions>
 			<span v-if="props.progress" class="confirm-dialog__progress">
