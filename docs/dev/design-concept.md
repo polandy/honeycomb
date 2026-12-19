@@ -269,7 +269,7 @@ this section and to the mockup in the same pull request. Raw `<button>`, `<input
 |---|---|---|
 | Default | As in §3 | — |
 | Hover | Background `--color-background-hover`; on a filled control Nextcloud's hover colour | Fine pointer only; never the only sign that something can be pressed, never reveals an action. |
-| Focus | `outline: 2px solid var(--color-primary-element); outline-offset: 2px` on `:focus-visible` | The same ring everywhere. `outline-offset: -2px` where a scroller would clip it. On a photo tile 3 px, on the stage the ring is `--honeycomb-stage-text`. Never `outline: none` on a control. |
+| Focus | `outline: 2px solid var(--color-primary-element); outline-offset: 2px` on `:focus-visible` | The same ring everywhere. `outline-offset: -2px` where a scroller would clip it. On a photo tile 3 px, on the stage the ring is `--honeycomb-stage-text`. Never `outline: none` on a control. A filled primary button the screen focuses itself (no `:focus-visible` after a click) takes the ring in `--color-main-text`, as the primary colour would vanish on it. |
 | Active (while pressed) | One step darker than hover | No movement, no scale. |
 | Pressed / selected | Filled with the accent (or the flag's fill), `aria-pressed` or `aria-selected` | Also carried by an icon or a check, not by colour alone. |
 | Disabled | 50 % opacity, `aria-disabled`, still in the focus order when it has a reason | Says why (tooltip or the line beside it). Disable rather than hide when the control would come back. |
