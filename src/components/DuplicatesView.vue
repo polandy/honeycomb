@@ -98,7 +98,7 @@ function ruleSaved(): void {
 	fireAndLog(props.duplicates.reload(), 'Listing the duplicate groups after a rule failed')
 }
 
-const counts = computed(() => tierCounts(props.duplicates.groups.value))
+const counts = computed(() => openPair.value === null ? tierCounts(props.duplicates.groups.value) : { all: openPair.value.groups, exact: openPair.value.tiers.exact, same: openPair.value.tiers.same })
 const listed = computed(() => openPair.value === null ? props.duplicates.groups.value : pairGroups(props.duplicates.groups.value, openPair.value))
 const shown = computed(() => visibleGroups(listed.value, { tab: tab.value, sort: sort.value, needsDecision: needsDecision.value }))
 const TABS = computed(() => [
