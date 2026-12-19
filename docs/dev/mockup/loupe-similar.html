@@ -1,0 +1,224 @@
+<!doctype html>
+<!-- SPDX-FileCopyrightText: 2026 honeycomb contributors -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>honeycomb mockup – copies and similar photos from the loupe</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}
+:root{--honey:#F4A51C;--bg:#f7f7f7;--card:#fff;--text:#1b1b1b;--muted:#5e5e5e;--border:#dcdcdc;--honey-soft:#fdecc8;--honey-text:#7a4f00;--danger:#b3261e;--focus:#1a62d6;--outer:#d9d9d9;--clickable:44px}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#161616;--card:#222;--text:#ececec;--muted:#a8a8a8;--border:#3a3a3a;--honey-soft:#3d2e0e;--honey-text:#f7c86a;--outer:#0e0e0e;--focus:#7fb0ff;--danger:#ff8a80}}
+:root[data-theme=dark]{--bg:#161616;--card:#222;--text:#ececec;--muted:#a8a8a8;--border:#3a3a3a;--honey-soft:#3d2e0e;--honey-text:#f7c86a;--outer:#0e0e0e;--focus:#7fb0ff;--danger:#ff8a80}
+/* the stage is dark in every theme (design concept 3.2) */
+.stage{--s-bg:#101010;--s-card:#1d1d1d;--s-text:#f0f0f0;--s-muted:#b0b0b0;--s-border:#3c3c3c;--s-pick:#5fd08a;--s-rej:#ff8a80;--s-focus:#8ab8ff}
+html,body{margin:0;background:var(--outer);color:var(--text);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",Arial,sans-serif;overflow-x:hidden}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.stage button:focus-visible,.stage [tabindex]:focus-visible{outline-color:var(--s-focus)}
+[hidden]{display:none!important}
+#mock{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;padding:8px 16px;background:var(--card);border-bottom:2px dashed #b8860b;font-size:13px}
+#mock .grp{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+#mock button{padding:4px 10px;border-radius:8px;border:1px solid var(--border);background:none;min-height:36px}
+#mock button[aria-pressed=true]{background:var(--honey-soft);border-color:var(--honey);color:var(--honey-text);font-weight:600}
+#about{max-width:1100px;margin:10px auto 0;padding:0 16px;font-size:14px}
+#about p{margin:4px 0}
+#wrap{padding:12px 16px 40px;display:flex;justify-content:center}
+#frame{position:relative;width:100%;max-width:var(--fw,1100px);height:var(--fh,640px);background:#000;border-radius:12px;overflow:hidden;color:#f0f0f0;container-type:inline-size}
+.mono{font-variant-numeric:tabular-nums}
+/* loupe */
+.loupe{position:absolute;inset:0;display:flex;flex-direction:column;background:#101010}
+.title{display:flex;align-items:center;gap:8px;padding:6px 12px;min-height:52px;background:#1d1d1d;border-bottom:1px solid #3c3c3c}
+.title .name{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto}
+.title .ctx{color:#b0b0b0;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1 1 0}
+.title .pos{color:#b0b0b0;font-size:13px;white-space:nowrap}
+.chip{display:inline-flex;align-items:center;gap:6px;min-height:var(--clickable);padding:0 12px;border-radius:999px;border:1px solid #4a4a4a;background:#262626;color:#f0f0f0;white-space:nowrap;flex:none}
+.chip.slot{width:148px;justify-content:center}
+@container (max-width:520px){.chip.slot{width:var(--clickable);padding:0}.chip .lbl{display:none}}
+.chip.bad{border-color:var(--s-rej,#ff8a80)}
+.chip .spin{width:14px;height:14px;border-radius:50%;border:2px solid #777;border-top-color:#f0f0f0;animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.chip .spin{animation:none}.skel{animation:none!important}}
+.series{color:#b0b0b0;font-size:13px;white-space:nowrap}
+.photo{flex:1;display:grid;place-items:center;position:relative;background:linear-gradient(135deg,#2b3a2f,#3b4a3a 50%,#2a3340)}
+.photo .cap{color:#dcdcdc;opacity:.8;font-size:13px}
+.pill{position:absolute;top:10px;left:50%;transform:translateX(-50%);padding:6px 14px;border-radius:999px;background:#000b;border:1px solid #555}
+.flags{display:flex;gap:12px;justify-content:center;padding:10px;background:#1d1d1d}
+.flags button{min-width:64px;min-height:64px;border-radius:12px;border:1px solid #4a4a4a;background:#262626}
+.menu{position:absolute;right:12px;top:56px;background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:6px;display:none}
+.menu button{display:block;min-height:var(--clickable);background:none;border:0;padding:0 12px;width:100%;text-align:left}
+/* group view */
+.group{position:absolute;inset:0;background:var(--s-bg);color:var(--s-text);display:flex;flex-direction:column}
+.group.panel{left:auto;width:min(430px,100%);border-left:1px solid var(--s-border)}
+.ghead{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--s-border);background:var(--s-card)}
+.ghead h2{margin:0;font-size:16px;flex:1 1 160px}
+.gbody{flex:1;overflow-y:auto;overflow-x:hidden;padding:12px}
+.btn{min-height:var(--clickable);padding:0 14px;border-radius:8px;border:1px solid var(--s-border);background:var(--s-card);color:var(--s-text)}
+.btn.red{background:#b3261e;border-color:#b3261e;color:#fff}
+.btn[aria-pressed=true]{border-color:var(--honey);background:#3d2e0e;color:#f7c86a}
+.scope{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 6px}
+.note{color:var(--s-muted);font-size:13px;margin:4px 0 10px}
+h3{margin:14px 0 6px;font-size:15px}
+.row{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;padding:10px;border:1px solid var(--s-border);border-radius:8px;background:var(--s-card);margin-bottom:8px}
+.row .path{flex:1 1 220px;min-width:0;overflow-wrap:anywhere}
+.badge{display:inline-block;padding:1px 8px;border-radius:999px;border:1px solid var(--s-border);font-size:12px;color:var(--s-muted);white-space:nowrap}
+.verdict{font-weight:600}
+.verdict.keep{color:var(--s-pick)}.verdict.rm{color:var(--s-rej)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,170px),1fr));gap:10px}
+.card{border:1px solid var(--s-border);border-radius:8px;background:var(--s-card);overflow:hidden;display:flex;flex-direction:column}
+.card.focus{border-color:var(--s-focus)}
+.card .img{aspect-ratio:3/2;background:linear-gradient(135deg,#2b3a2f,#2a3340)}
+.card .meta{padding:8px;font-size:13px;display:grid;gap:2px;overflow-wrap:anywhere}
+.card .acts{display:flex;flex-wrap:wrap;gap:6px;padding:0 8px 8px}
+.card .acts button{flex:1 1 auto;min-height:var(--clickable);border-radius:8px;border:1px solid var(--s-border);background:#262626;color:var(--s-text)}
+.card.rej{opacity:.75}.card.rej .state{color:var(--s-rej)}.card.pick .state{color:var(--s-pick)}
+.skel{height:64px;border-radius:8px;background:linear-gradient(90deg,#1d1d1d,#2a2a2a,#1d1d1d);background-size:200% 100%;animation:sweep 1.6s linear infinite;margin-bottom:8px}
+@keyframes sweep{to{background-position:-200% 0}}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 12px;border-top:1px solid var(--s-border);background:var(--s-card)}
+/* dialog and toast follow the host theme */
+.scrim{position:absolute;inset:0;background:#0009;display:grid;place-items:center;padding:12px}
+.dlg{background:var(--card);color:var(--text);border-radius:12px;max-width:520px;width:100%;padding:16px;max-height:100%;overflow:auto}
+.dlg h2{margin:0 0 8px;font-size:17px}
+.dlg table{width:100%;border-collapse:collapse}
+.dlg td,.dlg th{padding:4px 6px;text-align:left;white-space:normal;overflow-wrap:anywhere;border-bottom:1px solid var(--border);vertical-align:top}
+.dlg .acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:12px}
+.dlg .btn{border-color:var(--border);background:var(--card);color:var(--text)}
+.dlg .btn.red{background:#b3261e;color:#fff;border-color:#b3261e}
+.dlg.sheet{align-self:end;border-radius:12px 12px 0 0;max-width:none}
+.toast{position:absolute;left:50%;transform:translateX(-50%);bottom:76px;background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:8px 14px;max-width:calc(100% - 24px);display:flex;gap:10px;align-items:center}
+.toast button{min-height:var(--clickable);background:none;border:0;text-decoration:underline}
+</style>
+</head>
+<body>
+<div id="mock">
+ <div class="grp"><b>Device</b><span id="g-dev"></span></div>
+ <div class="grp"><b>Host theme</b><span id="g-theme"></span></div>
+ <div class="grp"><b>View</b><span id="g-view"></span></div>
+ <div class="grp"><b>Variant: loupe signal</b><span id="g-sig"></span></div>
+ <div class="grp"><b>Variant: group view</b><span id="g-grp"></span></div>
+ <div class="grp"><b>State</b><span id="g-state"></span></div>
+</div>
+<div id="about">
+ <p><b>Copies and similar photos, from the loupe.</b> Approved by the owner on 2026-12-18 as variant A for both open questions (chip in the title row, full-stage group view). The other variants stay switchable. Every folder, file and number here is invented sample data.</p>
+ <p>Keys inside the frame: <kbd>S</kbd> opens or closes the group, <kbd>Esc</kbd> goes back, arrows move between cards, <kbd>P</kbd> / <kbd>X</kbd> pick or reject the focused card, <kbd>Shift+P</kbd> picks it and rejects the rest. The stage is dark in every theme; the dialog and the toast follow the host theme.</p>
+</div>
+<div id="wrap"><div id="frame" role="application" aria-label="Mockup frame" tabindex="0"></div></div>
+<script>
+"use strict";
+var S={dev:"desktop",theme:"auto",view:"loupe",sig:"A",grp:"A",state:"found",dlg:false,toast:"",rej:{},pick:null,focus:0,scope:{own:true,sib:true,par:true},more:false,showAll:false};
+var DEV={desktop:{w:1100,h:640,path:46},ipad:{w:834,h:640,path:34},phone:{w:390,h:780,path:22}};
+var OPT={
+ dev:[["desktop","Desktop"],["ipad","iPad"],["phone","Phone"]],
+ theme:[["auto","System"],["light","Light"],["dark","Dark"]],
+ view:[["loupe","Loupe"],["group","Group"],["dialog","Review dialog"]],
+ sig:[["A","A chip"],["B","B pill"],["C","C More only"]],
+ grp:[["A","A full stage"],["B","B side panel"]],
+ state:[["checking","Checking"],["found","3 copies · 6 similar"],["copies","1 copy"],["similar","6 similar"],["none","Nothing"],["failed","Check failed"],["locked","Locked folders"],["protected","Admin protected"]]
+};
+var COPIES=[
+ {p:"/Photos/2026/Italy/Day 3/IMG_48212.JPG",kind:"Library",v:"Keep",why:"Largest file, in a library folder"},
+ {p:"/Photos/Backup/Phone import/2026-08/IMG_48212.JPG",kind:"Library",v:"Remove",why:"Same bytes as the keeper"},
+ {p:"/Photos/Selection folders/Best of Italy/IMG_48212.JPG",kind:"Selection folder",v:"Locked: selection folder",why:"Selection folders are never trashed here"}
+];
+var SIM=[["IMG_48213.JPG","Day 3","Almost the same","+3 s","series"],["IMG_48214.JPG","Day 3","Almost the same","+6 s","series"],["IMG_48198.JPG","Day 3","Very close","-4 min",""],["IMG_47990.JPG","Day 2","Very close","other day",""],["IMG_47991.JPG","Day 2","Close","other day",""],["IMG_47100.JPG","Italy","Close","other day",""]];
+function el(t,a,c){var e=document.createElement(t);for(var k in a||{}){if(k==="text")e.textContent=a[k];else if(k.slice(0,2)==="on")e.addEventListener(k.slice(2),a[k]);else e.setAttribute(k,a[k]);}(c||[]).forEach(function(x){if(x)e.appendChild(typeof x==="string"?document.createTextNode(x):x);});return e;}
+function shortPath(p,n){if(p.length<=n)return p;var s=p.split("/").filter(Boolean);if(s.length<3)return p;var f=s[0],l=s[s.length-1],mid="…";return "/"+f+"/"+mid+"/"+l;}
+function radio(id,key,list,after){var h=document.getElementById(id);h.textContent="";list.forEach(function(o){h.appendChild(el("button",{type:"button","aria-pressed":String(S[key]===o[0]),text:o[1],onclick:function(){S[key]=o[0];if(key==="view")S.dlg=o[0]==="dialog";if(key==="view"&&o[0]==="dialog")S.view="group";S.more=false;render();}}));});}
+function counts(){var st=S.state;if(st==="found"||st==="locked"||st==="protected")return[3,6];if(st==="copies")return[1,0];if(st==="similar")return[0,6];return[0,0];}
+function chipText(){var c=counts(),st=S.state;if(st==="checking")return "Checking…";if(st==="failed")return "Check failed";if(!c[0]&&!c[1])return "";var a=[];if(c[0])a.push(c[0]+(c[0]===1?" copy":" copies"));if(c[1])a.push(c[1]+" similar");return a.join(" · ");}
+function chipName(){var c=counts();if(S.state==="checking")return "Copies and similar: checking";if(S.state==="failed")return "Copies and similar: check failed, try again";if(!c[0]&&!c[1])return "No copies or similar photos";return "Copies and similar: "+c[0]+" copies, "+c[1]+" similar photos";}
+function chip(){var st=S.state;var b=el("button",{type:"button","class":"chip slot"+(st==="failed"?" bad":""),"aria-label":chipName(),onclick:function(){if(st==="failed"){S.state="checking";render();}else{S.view="group";render();}}});if(st==="checking"){b.setAttribute("aria-busy","true");b.appendChild(el("span",{"class":"spin"}));b.appendChild(el("span",{"class":"lbl",text:"Checking…"}));}else if(!chipText()){b.appendChild(el("span",{text:"≈✓"}));}else{b.appendChild(el("span",{"aria-hidden":"true",text:st==="failed"?"⚠":"⧉"}));b.appendChild(el("span",{"class":"lbl",text:chipText()}));}return b;}
+function loupe(){
+ var f=DEV[S.dev];var root=el("div",{"class":"loupe stage"});
+ var t=el("div",{"class":"title"});
+ t.appendChild(el("span",{"class":"name",text:"IMG_48212.JPG"}));
+ if(S.dev!=="phone")t.appendChild(el("span",{"class":"ctx",text:shortPath("/Photos/2026/Italy/Day 3",f.path)}));else t.appendChild(el("span",{"class":"ctx"}));
+ t.appendChild(el("span",{"class":"series",text:"⧉ 2/5"}));
+ if(S.sig==="A")t.appendChild(chip());
+ t.appendChild(el("span",{"class":"pos mono",text:"14 of 1,208"}));
+ t.appendChild(el("button",{type:"button","class":"chip","aria-label":"More",text:"⋯",onclick:function(){S.more=!S.more;render();}}));
+ root.appendChild(t);
+ var m=el("div",{"class":"menu",style:S.more?"display:block":""});m.appendChild(el("button",{type:"button",text:"Copies and similar…",onclick:function(){S.view="group";S.more=false;render();}}));root.appendChild(m);
+ var p=el("div",{"class":"photo"},[el("span",{"class":"cap",text:"Sample photo (invented)"})]);
+ if(S.sig==="B"&&chipText()&&S.state!=="checking")p.appendChild(el("button",{type:"button","class":"pill",text:chipText(),onclick:function(){S.view="group";render();}}));
+ root.appendChild(p);
+ var fl=el("div",{"class":"flags"});["Pick","Reject","Unflag"].forEach(function(x){fl.appendChild(el("button",{type:"button",text:x}));});root.appendChild(fl);
+ return root;}
+function copyRow(c){var locked=c.kind==="Selection folder";var r=el("div",{"class":"row",tabindex:"-1"});
+ r.appendChild(el("span",{"class":"path",title:c.p,"aria-label":c.p,text:shortPath(c.p,DEV[S.dev].path)}));
+ r.appendChild(el("span",{"class":"badge",text:c.kind}));
+ r.appendChild(el("span",{"class":"verdict "+(c.v==="Keep"?"keep":c.v==="Remove"?"rm":""),text:c.v}));
+ r.appendChild(el("span",{"class":"note",style:"margin:0",text:"Why: "+c.why}));
+ if(locked)r.appendChild(el("button",{type:"button","class":"btn",text:"Open in Selection folders"}));
+ return r;}
+function card(i,s){var id=s[0];var st=S.rej[id]?"rej":S.pick===id?"pick":"";var lockedCard=S.state==="locked"&&i===5;
+ var c=el("div",{"class":"card "+st+(S.focus===i?" focus":""),tabindex:S.focus===i?"0":"-1","data-i":i});
+ c.appendChild(el("div",{"class":"img"}));
+ var m=el("div",{"class":"meta"});m.appendChild(el("b",{text:s[0]}));m.appendChild(el("span",{text:s[1]}));m.appendChild(el("span",{text:s[2]+" · "+s[3]}));
+ if(s[4])m.appendChild(el("span",{"class":"badge",text:"Series"}));
+ if(lockedCard)m.appendChild(el("span",{"class":"badge",text:"Locked: selection folder"}));
+ if(i===2)m.appendChild(el("span",{"class":"badge",text:"in a done folder"}));
+ m.appendChild(el("span",{"class":"state",text:S.rej[id]?"Rejected":S.pick===id?"Picked":""}));c.appendChild(m);
+ var a=el("div",{"class":"acts"});
+ if(!lockedCard){a.appendChild(el("button",{type:"button",text:"Pick",onclick:function(){S.pick=id;S.focus=i;render();}}));a.appendChild(el("button",{type:"button",text:"Reject",onclick:function(){S.rej[id]=true;S.focus=i;S.toast="Rejected "+id;render();}}));}
+ a.appendChild(el("button",{type:"button",text:"View"}));c.appendChild(a);return c;}
+function group(){
+ var root=el("div",{"class":"group stage"+(S.grp==="B"&&S.dev!=="phone"?" panel":"")});
+ var h=el("div",{"class":"ghead"});h.appendChild(el("button",{type:"button","class":"btn",text:"← Back to the photo",onclick:function(){S.view="loupe";render();}}));h.appendChild(el("h2",{text:"Copies and similar · IMG_48212.JPG"}));h.appendChild(el("a",{href:"#","class":"btn",style:"display:inline-flex;align-items:center;color:inherit",text:"Open this group in Duplicates"}));root.appendChild(h);
+ var b=el("div",{"class":"gbody"});
+ if(S.state==="checking"){b.appendChild(el("div",{"class":"skel",role:"progressbar","aria-label":"Checking for copies and similar photos"}));b.appendChild(el("div",{"class":"skel"}));b.appendChild(el("p",{"class":"note",text:"Checking… 12 of 37 folders"}));root.appendChild(b);return root;}
+ if(S.state==="failed"){b.appendChild(el("p",{text:"The check failed."}));b.appendChild(el("button",{type:"button","class":"btn",text:"Try again",onclick:function(){S.state="checking";render();}}));root.appendChild(b);return root;}
+ var sc=el("div",{"class":"scope",role:"group","aria-label":"Search scope for similar photos"});
+ [["own","This folder (1,208)"],["sib","Sibling folders (11 · 9,412)"],["par","Parent folder (37)"]].forEach(function(o){sc.appendChild(el("button",{type:"button","class":"btn","aria-pressed":String(S.scope[o[0]]),text:o[1],onclick:function(){S.scope[o[0]]=!S.scope[o[0]];render();}}));});
+ b.appendChild(sc);b.appendChild(el("p",{"class":"note",text:"145 not compared yet · "}));b.lastChild.appendChild(el("button",{type:"button","class":"btn",text:"Compare them"}));
+ b.appendChild(el("p",{"class":"note",text:"1 folder could not be read. The rest is shown."}));
+ var c=counts();
+ if(c[0]){b.appendChild(el("h3",{text:"Copies ("+c[0]+")"}));var cl=S.state==="copies"?[COPIES[0],COPIES[1]]:COPIES;cl.forEach(function(x){b.appendChild(copyRow(x));});
+  if(S.state==="protected")b.appendChild(el("p",{"class":"note",text:"Removing is switched off by your admin."}));
+  else b.appendChild(el("button",{type:"button","class":"btn red",text:"Move 1 copy to trash…",onclick:function(){S.dlg=true;render();}}));}
+ if(c[1]){var rejN=Object.keys(S.rej).length;b.appendChild(el("h3",{text:"Similar ("+c[1]+")"}));b.appendChild(el("p",{"class":"note",text:"Looks alike, at most 10 of 64 bits, in the chosen folders. Copies are left out. Closest first."}));
+  var g=el("div",{"class":"cards",role:"group","aria-label":"Similar photos"});SIM.forEach(function(s,i){if(S.scope.own||i>1)g.appendChild(card(i,s));});b.appendChild(g);
+  b.appendChild(el("p",{"class":"note",text:"Showing the 6 closest of 6. With more than 24, narrow the scope above or press Show more."}));}
+ if(!c[0]&&!c[1])b.appendChild(el("p",{text:"No copies or similar photos found."}));
+ root.appendChild(b);
+ var bar=el("div",{"class":"bar"});
+ if(c[1]){bar.appendChild(el("button",{type:"button","class":"btn",text:"Pick this, reject the other "+(SIM.length-1),onclick:function(){S.pick=SIM[S.focus][0];SIM.forEach(function(s,i){if(i!==S.focus&&!(S.state==="locked"&&i===5))S.rej[s[0]]=true;});S.toast="Picked 1, rejected the rest";render();}}));
+  var n=Object.keys(S.rej).length;if(n)bar.appendChild(el("button",{type:"button","class":"btn red",text:"Move "+n+" rejected to trash…",onclick:function(){S.dlg=true;render();}}));}
+ root.appendChild(bar);
+ return root;}
+function dialog(){
+ var sc=el("div",{"class":"scrim"});var d=el("div",{"class":"dlg"+(S.dev==="phone"?" sheet":""),role:"dialog","aria-modal":"true","aria-labelledby":"dt"});
+ d.appendChild(el("h2",{id:"dt",text:"Move 1 copy to the trash bin?"}));
+ var t=el("table");t.appendChild(el("tr",{},[el("th",{text:"Folder"}),el("th",{text:"Copies"}),el("th",{text:"Keeper"})]));
+ t.appendChild(el("tr",{},[el("td",{text:"…/Backup/Phone import/2026-08"}),el("td",{text:"1"}),el("td",{text:"…/Italy/Day 3/IMG_48212.JPG"})]));d.appendChild(t);
+ d.appendChild(el("p",{text:"1 rating, 2 tags go into the keeper first. You can restore the copy from the trash bin."}));
+ var a=el("div",{"class":"acts"});var cancel=el("button",{type:"button","class":"btn",text:"Cancel",onclick:function(){S.dlg=false;render();}});a.appendChild(cancel);a.appendChild(el("button",{type:"button","class":"btn red",text:"Move 1 copy to trash",onclick:function(){S.dlg=false;S.toast="1 copy moved to the trash bin";render();}}));d.appendChild(a);sc.appendChild(d);
+ setTimeout(function(){cancel.focus();},0);return sc;}
+function render(){
+ var f=DEV[S.dev];var fr=document.getElementById("frame");fr.style.setProperty("--fw",f.w+"px");fr.style.setProperty("--fh",f.h+"px");
+ if(S.theme==="auto")document.documentElement.removeAttribute("data-theme");else document.documentElement.setAttribute("data-theme",S.theme);
+ [["g-dev","dev"],["g-theme","theme"],["g-view","view"],["g-sig","sig"],["g-grp","grp"],["g-state","state"]].forEach(function(x){radio(x[0],x[1],OPT[x[1]]);});
+ fr.textContent="";fr.appendChild(loupe());
+ if(S.view==="group")fr.appendChild(group());
+ if(S.dlg)fr.appendChild(dialog());
+ if(S.toast&&!S.dlg){var t=el("div",{"class":"toast",role:"status"},[el("span",{text:S.toast}),el("button",{type:"button",text:"Undo",onclick:function(){S.rej={};S.pick=null;S.toast="";render();}})]);fr.appendChild(t);}
+}
+document.getElementById("frame").addEventListener("keydown",function(e){
+ if(e.key==="Escape"){if(S.dlg)S.dlg=false;else if(S.view==="group")S.view="loupe";render();return;}
+ if(e.target.tagName==="BUTTON"&&e.key!=="s"&&e.key!=="S"&&S.view!=="group")return;
+ if(e.key==="s"||e.key==="S"){S.view=S.view==="group"?"loupe":"group";render();return;}
+ if(S.view!=="group")return;
+ if(e.key==="ArrowRight"||e.key==="ArrowDown"){S.focus=Math.min(SIM.length-1,S.focus+1);render();var n=document.querySelector(".card.focus");if(n)n.focus();}
+ else if(e.key==="ArrowLeft"||e.key==="ArrowUp"){S.focus=Math.max(0,S.focus-1);render();var m=document.querySelector(".card.focus");if(m)m.focus();}
+ else if(e.key==="P"&&e.shiftKey){S.pick=SIM[S.focus][0];SIM.forEach(function(s,i){if(i!==S.focus)S.rej[s[0]]=true;});S.toast="Picked 1, rejected the rest";render();}
+ else if(e.key==="p"){S.pick=SIM[S.focus][0];render();}
+ else if(e.key==="x"){S.rej[SIM[S.focus][0]]=true;S.toast="Rejected "+SIM[S.focus][0];render();}
+});
+var q=new URLSearchParams(location.search);["dev","theme","view","sig","grp","state"].forEach(function(k){if(q.get(k))S[k]=q.get(k);});
+if(S.view==="dialog"){S.view="group";S.dlg=true;}
+render();
+</script>
+</body>
+</html>
