@@ -1,5 +1,26 @@
 # Changelog
 
+## [0.18.0](https://github.com/polandy/honeycomb/compare/v0.17.0...v0.18.0) (2026-12-19)
+
+
+### Features
+
+* **duplicates:** count removed duplicates in the statistics, subtracted on restore ([#950](https://github.com/polandy/honeycomb/issues/950)) ([70ee6da](https://github.com/polandy/honeycomb/commit/70ee6dac1082c5cd722c8a59d197ea631ed46596))
+* **duplicates:** folder kinds by name with a per-user override and its routes ([#938](https://github.com/polandy/honeycomb/issues/938)) ([8f18127](https://github.com/polandy/honeycomb/commit/8f18127d44bed51caf7f08dda68ad4a274e985e2))
+* **duplicates:** folder pairs endpoint with counts, coverage, state and paging ([#940](https://github.com/polandy/honeycomb/issues/940)) ([8b3e351](https://github.com/polandy/honeycomb/commit/8b3e35142e42b660bb01b914e376b5508583f927))
+* **duplicates:** folder-pair page with By folder and By group tabs ([#942](https://github.com/polandy/honeycomb/issues/942)) ([97fa222](https://github.com/polandy/honeycomb/commit/97fa222fa99ebe9961042957e9a131d456a42a85))
+* **duplicates:** group detail as vertical copy rows without the phone pager ([#945](https://github.com/polandy/honeycomb/issues/945)) ([7d4dee2](https://github.com/polandy/honeycomb/commit/7d4dee22f84f5ff77b250857aae83b703fb3becf))
+* **duplicates:** lock copies in selection and slideshow folders and hand them off to Selection folders ([#947](https://github.com/polandy/honeycomb/issues/947)) ([78be88b](https://github.com/polandy/honeycomb/commit/78be88bc876d9531ad5012868a783852ad0edc83))
+* **duplicates:** pair rule with preview replaces the folder priority ([#944](https://github.com/polandy/honeycomb/issues/944)) ([43485bc](https://github.com/polandy/honeycomb/commit/43485bc8c657b59113962ffac837691cd8db4f7f))
+* **duplicates:** review and move by pair, a cleanup run log with Restore after a reload, and Remove empty folder ([#948](https://github.com/polandy/honeycomb/issues/948)) ([b23719a](https://github.com/polandy/honeycomb/commit/b23719a0281f68816d557b345fb68106dc64a8b3))
+
+
+### Bug Fixes
+
+* **immich:** the Nextcloud source's Folders page shows no Immich section ([#941](https://github.com/polandy/honeycomb/issues/941)) ([431bb4d](https://github.com/polandy/honeycomb/commit/431bb4d365b3f64230b7208d1fa8638a7d4efc4f))
+* **recent:** one decided count for a folder set across Recent, the picker, Continue and the toolbar ([#946](https://github.com/polandy/honeycomb/issues/946)) ([2bec65c](https://github.com/polandy/honeycomb/commit/2bec65c4068ffee0ac1eb354b2ea636dd6814208))
+* **ui:** Escape closes the Cull finished card; focus and settled signal for the Selection folders screen ([#949](https://github.com/polandy/honeycomb/issues/949)) ([4e319e4](https://github.com/polandy/honeycomb/commit/4e319e4b5723839079a37104c6d7af4d45f471c6))
+
 ## [0.17.0](https://github.com/polandy/honeycomb/compare/v0.16.0...v0.17.0) (2026-12-18)
 
 
