@@ -59,7 +59,8 @@ The first three run in one request, so about 50–300 ms per photo, hidden by th
   fired after the photo has been shown for 400 ms (paging fast fires nothing) and aborted on the next
   photo. The browser caches the answer by file id and etag for the session; a trash, move or flag
   change in the group clears that entry. When a size collides but no SHA-256 exists yet, the request
-  hashes at most 8 candidates on the spot (through `OCP\Files`) and answers "not checked yet" for the rest.
+  hashes at most 8 candidates on the spot (through `OCP\Files`) and answers "not checked yet" for
+  the rest.
 - **Rejected: precomputed pairs.** Needs a new table, an invalidation on every hash, move, trash and
   rename, and competes with the duplicates engine. It saves at most ~250 ms, which the dwell hides.
 - **Rejected: in the browser.** It would list every sibling folder (12+ listings, up to 60,000
