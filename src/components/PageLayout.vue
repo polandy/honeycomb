@@ -68,7 +68,7 @@ function openTarget(target: NavigationTarget) {
 		@chooseFolders="openTarget('folder-picker')"
 		@openRecent="(position: ResumePosition) => openCull(locationHash(position.folderSet, position.fileId))"
 		@openSettings="openTarget($event === ABOUT_SECTION ? SETTINGS_ABOUT_TARGET : 'settings')">
-		<PageTitleRow :class="{ 'page-title-row--page-width': props.wide }">
+		<PageTitleRow class="page-title-row--sticky" :class="{ 'page-title-row--page-width': props.wide }">
 			{{ title }}
 			<template v-if="$slots.actions" #actions>
 				<slot name="actions" />
