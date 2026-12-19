@@ -6,7 +6,10 @@ export function lockScroll(page: HTMLElement): () => void {
 	const locks = Number(page.dataset.scrollLocks ?? 0)
 	if (locks === 0) {
 		page.dataset.scrollOverflow = page.style.overflow
+		page.dataset.scrollTop = page.style.top
 		page.style.overflow = 'hidden'
+		// Nextcloud's absolute `html` drops by the header height once its overflow is hidden.
+		page.style.top = '0'
 	}
 	page.dataset.scrollLocks = String(locks + 1)
 	let released = false
@@ -21,6 +24,8 @@ export function lockScroll(page: HTMLElement): () => void {
 			return
 		}
 		page.style.overflow = page.dataset.scrollOverflow ?? ''
+		page.style.top = page.dataset.scrollTop ?? ''
+		delete page.dataset.scrollTop
 		delete page.dataset.scrollLocks
 		delete page.dataset.scrollOverflow
 	}
