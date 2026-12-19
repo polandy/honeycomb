@@ -256,7 +256,8 @@ stays the same.
 - **When** the user presses `Tab` past its last control or scrolls over the backdrop
 - **Then** it is a `dialog` marked `aria-modal` and named by its title, the focus wraps inside it,
   and the page behind does not scroll and stays where it was, so on a 390 px phone the
-  Nextcloud header keeps its top offset; once the last panel closes the page scrolls as before
+  Nextcloud header keeps its top offset; once the last panel closes the page scrolls as before; a toast
+  shown meanwhile sits at the top on a phone, clear of the sheet's *Close* and its lines
 
 ### APP-001.25 – Every page has the navigation
 

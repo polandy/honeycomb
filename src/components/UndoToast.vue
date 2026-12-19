@@ -162,7 +162,7 @@ onBeforeUnmount(() => {
 }
 
 @media only screen and (max-width: 520px) {
-	:global(html[data-scroll-locks]) .undo-toast {
+	:global(html[data-scroll-locks] .undo-toast) {
 		top: calc(70px + env(safe-area-inset-top, 0px));
 		bottom: auto;
 	}

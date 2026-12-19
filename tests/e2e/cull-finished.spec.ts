@@ -60,6 +60,26 @@ test.describe('on a phone', () => {
 		await card.getByRole('button', { name: 'Close' }).click()
 		await expect(card).toBeHidden()
 	})
+
+	// spec: APP-001.24
+	test('keeps the Picked toast off the Close button and the Active time line of the sheet', async ({ page }) => {
+		await page.setViewportSize(PHONE)
+		const card = await finishCull(page)
+		await expect(page.getByRole('status').filter({ hasText: 'Picked 2 photos' })).toBeVisible()
+
+		const close = card.getByRole('button', { name: 'Close' })
+		const toast = (await page.getByRole('status').filter({ hasText: 'Picked 2 photos' }).boundingBox())!
+		for (const target of [close, card.getByText(/^Active time/)]) {
+			const box = (await target.boundingBox())!
+			const apart = toast.y + toast.height <= box.y || box.y + box.height <= toast.y || toast.x + toast.width <= box.x || box.x + box.width <= toast.x
+			expect(apart).toBe(true)
+		}
+		const reached = await close.evaluate((element) => {
+			const rect = element.getBoundingClientRect()
+			return element.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2))
+		})
+		expect(reached).toBe(true)
+	})
 })
 
 // spec: STATS-001.19
