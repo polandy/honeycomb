@@ -8,9 +8,7 @@ import { logger } from '../shared/logger.ts'
 /** Moves the focus to the page heading where the folder menu or the Duplicates hand-off opened the page (SELFOLDERS-001.13, .14). */
 export function useTitleFocus(title: Readonly<ShallowRef<{ $el: HTMLElement } | null>>, scopeStart: Readonly<Ref<unknown>>) {
 	let handedOff = false
-	/**
-	 *
-	 */
+	/** Focuses the heading once the page has rendered. */
 	function focusTitle(): void {
 		nextTick().then(() => title.value?.$el.querySelector('h2')?.focus()).catch((error: unknown) => logger.error('Could not focus the page heading.', { error }))
 	}
