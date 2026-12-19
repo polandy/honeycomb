@@ -101,6 +101,12 @@ for (const [device, viewport] of Object.entries(VIEWPORTS)) {
 			await expect(dialog.locator('[data-confirm-from]')).toContainText(`From ${BACKUP}`)
 			await expect(dialog.locator('[data-confirm-from]')).toContainText('2 copies, 2 files')
 			await expect(dialog.locator('[data-confirm-kept]')).toContainText(`Kept in ${TRIP}`)
+			// Every count stays on screen next to its label, also at 390 px.
+			const values = dialog.locator('[data-duplicate-confirm] > table').first().locator('td:nth-child(2)')
+			await expect(values).toHaveText(['2', '2', '2', /kB$/])
+			for (const value of await values.all()) {
+				await expect(value).toBeInViewport({ ratio: 1 })
+			}
 			await page.screenshot({ path: testInfo.outputPath(`duplicates-review-${device}.png`), animations: 'disabled' })
 			await dialog.getByRole('button', { name: 'Cancel' }).click()
 			expect(await exists(page, `${BACKUP}/IMG_0001.jpg`, user.username)).toBe(true)
