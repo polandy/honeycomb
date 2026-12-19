@@ -42,20 +42,21 @@ continues on another, and *Recent* can list the last folder sets with their prog
   The toast closes when the user opens a photo, decides or scrolls the grid; a scroll the grid
   makes itself, such as keeping the focused tile in view, leaves it.
 - A failed read or save is logged; the cull goes on without the offer.
-- **One decided count per folder set.** Every surface that names a folder set's progress (*Recent*
-  in the navigation, the folder picker, *Continue* on *Folders*, the grid toolbar of its cull and
-  so a link to it) counts one rule, the server's tally: a photo is decided when it is picked or
-  rejected, in a done series, or an unflagged photo of a done folder but its *n new*
-  (FOLDERS-006.19). A folder set that is not open takes it from the folder rows of *Folders*
-  (FOLDERS-005): the photos of its folders and those less their `undecided`, a ticked folder inside
-  another once and the excluded folders left out as the cull lists them. Its stored `decided` and
-  `total` are shown only when the rows cannot tally it: a ticked folder outside every library root,
-  or no row with a photo yet. The open folder set shows its cull's count, which counts the same
-  rule; until its sidecars and the first read of the folder rows are in, that count is not final:
-  it is shown no lower than the tally (else the stored count), and no position is saved, so a
-  stored count never misses the done folders. The open set's total is its listed pictures, which
-  with another pairing than the default may differ from the rows' photos. A count that changes
-  shows at once in every list that names it, without the list opening again.
+- **One decided count per folder set: the toolbar's.** Every surface that names a folder set's
+  progress (*Recent* in the navigation, the folder picker, *Continue* on *Folders*) shows the count
+  of the grid toolbar of its cull (GRID-002): a photo is decided when it is picked or rejected, in a
+  done series, or an unflagged photo of a done folder but its *n new* (FOLDERS-006.19), over the
+  pictures as the user's pairing pairs them. The open folder set shows its toolbar's live count,
+  also while that count is not final. A folder set that is not open shows its stored `decided` and
+  `total`, which the client saved from that toolbar. The folder rows of *Folders* are no source:
+  the server tallies them with the default pairing and per folder, so they can name another count
+  than the toolbar (0.18.0 acceptance: 101 of 864 against 0 of 864).
+- The open cull saves its count once it is final: its sidecars and the first read of the folder
+  rows are in, so a stored count never misses the done folders. It saves when the loupe has shown a
+  picture (DECISIONS-002.10), and, for a folder set with a stored position, whenever its final count
+  differs from the stored one, so a decision or undo in the grid reaches *Recent* without the loupe;
+  that save keeps the stored picture. A count that changes shows at once in every list that names
+  it, without the list opening again.
 - The positions and the folder rows are read again, the cull's decisions written first, when the
   picker opens and when the page shows again after another tab or device was used, so a count
   decided elsewhere reaches *Recent*.
@@ -121,9 +122,8 @@ continues on another, and *Recent* can list the last folder sets with their prog
 - **Given** saved positions
 - **When** the user opens the navigation
 - **Then** *Recent* lists the last folder sets with their progress and opens one at its position; the
-  open set's decided count is never below its tally, else its stored count, while the sidecars or
-  the folder rows are still being read, and no position is saved in that time, so the picker and
-  Recent read one count (DECISIONS-002.24)
+  open set shows its toolbar's count, and no position is saved while the sidecars or the folder
+  rows are still being read (DECISIONS-002.24)
 
 ### DECISIONS-002.9 – A picture hidden by the filters
 
@@ -135,7 +135,8 @@ continues on another, and *Recent* can list the last folder sets with their prog
 
 - **Given** no position for the folder set, or one whose picture is no longer in it
 - **When** the folder set opens
-- **Then** nothing is offered, and nothing is saved until the loupe shows a picture
+- **Then** nothing is offered, and nothing is saved until the loupe shows a picture; a folder set
+  with a stored position saves its changed count with the stored picture (DECISIONS-002.24)
 
 ### DECISIONS-002.11 – A failed read or save
 
@@ -238,14 +239,15 @@ continues on another, and *Recent* can list the last folder sets with their prog
 
 ### DECISIONS-002.24 – One decided count across Recent, the picker, Continue and the toolbar
 
-- **Given** a folder set `Trip` with subfolders whose folder `A` is done with its 2 photos and whose
-  folder `B` holds 1 undecided photo, and a stored position of `Trip` saying 0 of 3 decided
-- **When** *Recent*, the folder picker and *Continue* show it, and when it opens before the folder
-  rows are read
-- **Then** each says 2 of 3 photos decided; the opened cull saves no position until the rows are
-  in, then saves 2 of 3, and its toolbar and *Recent* say 2 of 3
-- **And** a folder set outside every library root, or with no row holding a photo, shows its
-  stored count; when a tally changes while *Recent* shows, the new count shows in place
+- **Given** a folder set `Trip` with a stored position saying 0 of 3 decided, and folder rows of
+  the server that tally 2 of its photos decided that its toolbar does not count
+- **When** *Recent*, the folder picker and *Continue* show it while another folder set is open
+- **Then** each says 0 of 3, the stored count, not the rows' 2
+- **And when** `Trip` is open and photos are decided in the grid and undone again, the toolbar,
+  *Recent* and *Continue* say the same count at every step, and the final count is saved with the
+  stored picture
+- **And** a stored count the open toolbar does not share, such as 0 of 2 for a folder marked done
+  since, is saved as the toolbar's once the count is final
 
 ### DECISIONS-002.25 – The counts are read again when they may have changed elsewhere
 
@@ -277,3 +279,4 @@ The progress of the open cull (GRID-002).
 | 2026-12-08 | *Browse* stores no resume position (DECISIONS-002.21–.22, ADR 0092) |
 | 2026-12-09 | Deciding in the search results stores no resume position (DECISIONS-002.23, SEARCH-005) |
 | 2026-12-18 | One decided count per folder set: the folder rows' tally on every surface, no save before the rows are read, both read again when the page shows (DECISIONS-002.24, .25, #548) |
+| 2026-12-19 | The toolbar's count on every surface: the folder rows' tally is no source; a grid decision saves the count of a stored position (DECISIONS-002.8, .10, .24, #579) |
