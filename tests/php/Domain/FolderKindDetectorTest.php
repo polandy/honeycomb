@@ -103,6 +103,7 @@ final class FolderKindDetectorTest extends TestCase {
 			'100_fuji' => FolderKind::Other,
 			'100_Gardasee' => FolderKind::Other,
 			'Urlaub/100_FUJI' => FolderKind::Backup,
+			'100__FUJI' => FolderKind::Other,
 			'1000_FUJI' => FolderKind::Other,
 			'10_FUJI' => FolderKind::Other,
 			'100_' => FolderKind::Other,

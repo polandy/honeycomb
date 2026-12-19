@@ -17,7 +17,7 @@ final class FolderKindDetector {
 	];
 	private const string TRIP_NAME = '/^\d{4}-(?:0[1-9]|1[0-2])(?:-(?:0[1-9]|[12]\d|3[01]))?(?:(?:[ _]|-(?!\d)).*)?$/su';
 	private const string MONTH_FOLDER = '/^(?:0[1-9]|1[0-2])(?:[ _-].*)?$/su';
-	private const string CARD_DUMP = '/^\d{3}_*[A-Z][A-Z0-9]+$/u';
+	private const string CARD_DUMP = '/^\d{3}_?[A-Z][A-Z0-9]+$/u';
 	private const string YEAR = '/^\d{4}$/';
 	private const string WORD_BREAK = '/[^\p{L}\p{N}]+/u';
 
