@@ -12,7 +12,7 @@ import AppNavigation from '../../src/components/AppNavigation.vue'
 import FolderPicker from '../../src/components/FolderPicker.vue'
 import FoldersHome from '../../src/components/FoldersHome.vue'
 import GridToolbar from '../../src/components/GridToolbar.vue'
-import { ENTRIES, mountApp, SET } from './app-cull.ts'
+import { ENTRIES, mountApp, openCull, SET } from './app-cull.ts'
 import { doneRow, row } from './logic/folder-fixtures.ts'
 
 /** /Trip/A is done with its 2 photos, /Trip/B holds 1 undecided: the server tallies 2 of 3 decided. */
@@ -20,11 +20,16 @@ const ROWS = [
 	doneRow({ fileId: 11, root: '/Trip', path: '/Trip/A', photos: 2, picked: 0, rejected: 0, unflagged: 2, undecided: 0 }, 2),
 	row({ fileId: 12, root: '/Trip', path: '/Trip/B', photos: 1, picked: 0, rejected: 0, undecided: 1 }),
 ]
+/** The rows of a server that counts /Trip/A's 2 unflagged photos as decided though it is not done: a tally the toolbar does not share. */
+const ASTRAY = [
+	row({ fileId: 11, root: '/Trip', path: '/Trip/A', photos: 2, picked: 0, rejected: 0, unflagged: 2, undecided: 0 }),
+	row({ fileId: 12, root: '/Trip', path: '/Trip/B', photos: 1, picked: 0, rejected: 0, undecided: 1 }),
+]
 /** A position the client saved before the folder rows were read: 0 of 3 decided. */
 const STALE = { folderSet: SET, fileId: 4, decided: 0, total: 3, updatedAt: 2 }
 
 /** The app with the library root /Trip, whose rows answer once `release` runs, and a server that stores positions. */
-function openApp() {
+function openApp(rows = ROWS) {
 	const saved: ResumePosition[] = []
 	const reads = { positions: 0, rows: 0 }
 	const waiting: (() => void)[] = []
@@ -32,7 +37,7 @@ function openApp() {
 	const library: LibraryApi & FolderDoneApi = {
 		listLibraryFolders: () => {
 			reads.rows++
-			return new Promise<LibraryPage>((resolve) => waiting.push(() => resolve({ folders: ROWS, nextCursor: null, withoutPhotos: 0, scanning: null })))
+			return new Promise<LibraryPage>((resolve) => waiting.push(() => resolve({ folders: rows, nextCursor: null, withoutPhotos: 0, scanning: null })))
 		},
 		checkLibraryRoot: async () => undefined,
 		scanLibrary: async () => ({ done: 0, total: 0 }),
@@ -58,6 +63,12 @@ function openApp() {
 	return { ...mounted, saved, reads, release }
 }
 
+/** Presses a key on the page. */
+async function press(key: string, fields: KeyboardEventInit = {}) {
+	document.body.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...fields }))
+	await flushPromises()
+}
+
 type Item = { decided: number, total: number }
 const counts = (items: readonly Item[] = []) => items.map(({ decided, total }) => `${decided} of ${total}`)
 
@@ -65,19 +76,47 @@ enableAutoUnmount(afterEach)
 
 describe('App: one decided count per folder set', () => {
 	// spec: DECISIONS-002.24
-	it('shows the server tally of the folder rows in Recent, the picker and Continue, not a stale stored count', async () => {
-		const { wrapper, release } = openApp()
+	it('shows a folder set that is not open with the count its toolbar saved in Recent, the picker and Continue, not the folder rows\' tally', async () => {
+		const { wrapper, release } = openApp(ASTRAY)
 		await flushPromises()
 		release()
 		await flushPromises()
 
-		expect(counts(wrapper.findComponent(AppNavigation).props('items'))).toEqual(['2 of 3'])
+		expect(counts(wrapper.findComponent(AppNavigation).props('items'))).toEqual(['0 of 3'])
 		wrapper.findComponent(AppNavigation).vm.$emit('chooseFolders')
 		await flushPromises()
 		release()
 		await flushPromises()
-		expect(counts(wrapper.findComponent(FolderPicker).props('recent'))).toEqual(['2 of 3'])
-		expect(wrapper.findComponent(FoldersHome).props('home').last.value).toMatchObject({ decided: 2, total: 3 })
+		expect(counts(wrapper.findComponent(FolderPicker).props('recent'))).toEqual(['0 of 3'])
+		expect(wrapper.findComponent(FoldersHome).props('home').last.value).toMatchObject({ decided: 0, total: 3 })
+	})
+
+	// spec: DECISIONS-002.24
+	it('keeps the toolbar, Recent and Continue on one count while photos are decided and undone, whatever the folder rows tally', async () => {
+		const { wrapper, grid, saved, release } = openApp(ASTRAY)
+		await flushPromises()
+		release()
+		await openCull(wrapper)
+		release()
+		await flushPromises()
+		const shown = () => {
+			const toolbar = wrapper.findComponent(GridToolbar).props('progress') as Item
+			const home = wrapper.findComponent(FoldersHome).props('home').last.value as Item
+			return [...counts([toolbar]), ...counts(wrapper.findComponent(AppNavigation).props('items')), ...counts([home])]
+		}
+		expect(shown()).toEqual(['0 of 3', '0 of 3', '0 of 3'])
+
+		grid.focused = 0
+		await press('p')
+		grid.focused = 1
+		await press('x')
+		expect(shown()).toEqual(['2 of 3', '2 of 3', '2 of 3'])
+
+		await press('z', { ctrlKey: true })
+		expect(shown()).toEqual(['1 of 3', '1 of 3', '1 of 3'])
+		await press('z', { ctrlKey: true })
+		expect(shown()).toEqual(['0 of 3', '0 of 3', '0 of 3'])
+		expect(saved.at(-1)).toMatchObject({ decided: 0, total: 3 })
 	})
 
 	// spec: DECISIONS-002.8, DECISIONS-002.24
