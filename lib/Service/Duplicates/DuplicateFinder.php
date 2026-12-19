@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Honeycomb\Service\Duplicates;
 
 use OCA\Honeycomb\Domain\ContentHash;
+use OCA\Honeycomb\Domain\CopyDrafts;
 use OCA\Honeycomb\Domain\CopyFacts;
 use OCA\Honeycomb\Domain\DifferenceHash;
 use OCA\Honeycomb\Domain\DuplicateCopy;
@@ -15,9 +16,10 @@ use OCA\Honeycomb\Domain\DuplicateGroup;
 use OCA\Honeycomb\Domain\DuplicateGroups;
 use OCA\Honeycomb\Domain\DuplicateLibrary;
 use OCA\Honeycomb\Domain\DuplicateLinks;
+use OCA\Honeycomb\Domain\FolderKind;
 use OCA\Honeycomb\Domain\InvalidRequestException;
-use OCA\Honeycomb\Domain\PairingExtensions;
 use OCA\Honeycomb\Domain\PairRule;
+use OCA\Honeycomb\Domain\PhotoCopies;
 use OCA\Honeycomb\Domain\PictureGroups;
 use OCA\Honeycomb\Domain\Store\ContentHashStore;
 use OCA\Honeycomb\Domain\Store\DuplicateDismissalStore;
@@ -31,6 +33,8 @@ use OCA\Honeycomb\Domain\XmpCacheRow;
 use OCA\Honeycomb\Domain\XmpReadState;
 use OCA\Honeycomb\Service\Files\FolderNotReadableException;
 use OCA\Honeycomb\Service\Files\LibraryRoot;
+use OCA\Honeycomb\Service\Hash\HashFailedException;
+use OCA\Honeycomb\Service\Hash\HashSource;
 use OCA\Honeycomb\Service\Listing\PhotoFacts;
 use OCA\Honeycomb\Service\Settings\SettingsService;
 use OCP\IUser;
@@ -38,9 +42,12 @@ use OCP\IUser;
 /**
  * Finds the duplicate groups of the user's library roots from the stored hashes, reading no file (DUPLICATES-002, ADR 0097).
  * @psalm-import-type CopyFile from DuplicateCopy
- * @psalm-type LibraryFile = array{fileId: int, parent: int, name: string, size: int, etag: string, folder: string}
+ * @psalm-import-type LibraryFile from CopyDrafts
  */
 final class DuplicateFinder {
+	/** The most content hashes one look-up computes on the spot (DUPLICATES-009). */
+	public const int SPOT_HASHES = 8;
+
 	/** @psalm-suppress PossiblyUnusedMethod Nextcloud constructs it. */
 	public function __construct(
 		private SettingsService $settings,
@@ -85,14 +92,61 @@ final class DuplicateFinder {
 	}
 
 	/**
+	 * The group of DUPLICATES-002 that holds the picture of `$fileId`, over every library root, without a dismissed one (DUPLICATES-009).
+	 * Same-size leads without a content hash are hashed through `$spot`, at most `SPOT_HASHES`, and the result is kept for this answer only.
+	 * @param array<int, FolderKind> $overrides the user's folder kinds by folder id
+	 * @throws \OCP\DB\Exception
+	 */
+	public function groupOf(IUser $user, int $fileId, HashSource $spot, array $overrides): PhotoCopies {
+		$scan = $this->scan($user, '/');
+		$draft = array_values(array_filter($scan['drafts'], static fn (array $draft): bool => in_array($fileId, array_column(array_filter($draft, static fn (array $file): bool => $file['role'] !== DuplicateCopy::SIDECAR), 'fileId'), true)))[0] ?? null;
+		if ($draft === null) {
+			return new PhotoCopies(null);
+		}
+		$lead = $draft[0]['fileId'];
+		[$contents, $visuals] = $this->current($scan['drafts'], $scan['files']);
+		[$contents, $notChecked] = $this->onTheSpot($user, $lead, $scan['drafts'], $scan['files'], $contents, $spot);
+		$copies = self::copiesOf($scan['drafts'], $scan['files'], $contents, $visuals);
+		$index = array_search($lead, array_map(static fn (DuplicateCopy $copy): int => $copy->lead, $copies), true);
+		if ($index === false) {
+			return new PhotoCopies(null, $notChecked);
+		}
+		$linked = array_map(static fn (int $at): DuplicateCopy => $copies[$at], DuplicateLinks::reach($copies, $index));
+		if (count($linked) < 2) {
+			return new PhotoCopies(null, $notChecked);
+		}
+		$dismissed = array_flip($this->dismissals->fingerprints($user->getUID()));
+		$rules = $this->rules->rules($user, $scan['folders'], $overrides, null);
+		foreach (DuplicateGroups::of($this->withFacts($user->getUID(), $linked), $rules) as $group) {
+			$leads = array_map(static fn (DuplicateCopy $copy): int => $copy->lead, $group->copies);
+			if (in_array($lead, $leads, true) && !isset($dismissed[$group->id])) {
+				$folders = array_map(static fn (DuplicateCopy $copy): string => $copy->folder, $group->copies);
+				return new PhotoCopies($group, $notChecked, array_intersect_key($scan['folders'], array_flip($folders)));
+			}
+		}
+		return new PhotoCopies(null, $notChecked);
+	}
+
+	/**
 	 * The copies in the folders of the library roots at or below `$scope` whose lead has a current hash, the folder ids by path and their pictures.
 	 * @return array{copies: list<DuplicateCopy>, folders: array<string, int>, pictures: array<string, int>}
 	 * @throws \OCP\DB\Exception
 	 */
 	private function copies(IUser $user, string $scope): array {
+		$scan = $this->scan($user, $scope);
+		[$contents, $visuals] = $this->current($scan['drafts'], $scan['files']);
+		return ['copies' => self::copiesOf($scan['drafts'], $scan['files'], $contents, $visuals), 'folders' => $scan['folders'], 'pictures' => $scan['pictures']];
+	}
+
+	/**
+	 * The pictures of the folders of the library roots at or below `$scope` as copy drafts, their files, the folder ids by path and each folder's pictures.
+	 * @return array{drafts: list<non-empty-list<CopyFile>>, files: array<int, LibraryFile>, folders: array<string, int>, pictures: array<string, int>}
+	 * @throws \OCP\DB\Exception
+	 */
+	private function scan(IUser $user, string $scope): array {
 		$folders = $this->folders($user, $scope);
 		if ($folders === []) {
-			return ['copies' => [], 'folders' => [], 'pictures' => []];
+			return ['drafts' => [], 'files' => [], 'folders' => [], 'pictures' => []];
 		}
 		$files = [];
 		foreach ([...$this->files->hashFiles(array_keys($folders)), ...$this->files->sidecarFiles(array_keys($folders))] as $file) {
@@ -103,17 +157,71 @@ final class DuplicateFinder {
 		$drafts = [];
 		$counts = [];
 		foreach ($pictures as $picture) {
-			$draft = self::draft($picture, $files, $extensions);
+			$draft = CopyDrafts::of($picture, $files, $extensions);
 			if ($draft !== []) {
 				$drafts[] = $draft;
 				$folder = $files[$draft[0]['fileId']]['folder'];
 				$counts[$folder] = ($counts[$folder] ?? 0) + 1;
 			}
 		}
+		return ['drafts' => $drafts, 'files' => $files, 'folders' => array_flip($folders), 'pictures' => $counts];
+	}
+
+	/**
+	 * The stored content and visual hashes (method 1) of the drafts' leads that are of each lead's current etag.
+	 * @param list<non-empty-list<CopyFile>> $drafts
+	 * @param array<int, LibraryFile> $files
+	 * @return array{array<int, ContentHash>, array<int, VisualHash>}
+	 * @throws \OCP\DB\Exception
+	 */
+	private function current(array $drafts, array $files): array {
 		$leads = array_map(static fn (array $draft): int => $draft[0]['fileId'], $drafts);
-		$etags = array_map(static fn (int $lead): string => $files[$lead]['etag'], array_combine($leads, $leads));
-		$contents = array_filter($this->contentHashes->find($leads), static fn (ContentHash $hash): bool => $hash->etag === $etags[$hash->fileId]);
-		$visuals = array_filter($this->visualHashes->find($leads), static fn (VisualHash $hash): bool => $hash->etag === $etags[$hash->fileId] && $hash->method === DifferenceHash::METHOD);
+		$contents = array_filter($this->contentHashes->find($leads), static fn (ContentHash $hash): bool => $hash->etag === $files[$hash->fileId]['etag']);
+		$visuals = array_filter($this->visualHashes->find($leads), static fn (VisualHash $hash): bool => $hash->etag === $files[$hash->fileId]['etag'] && $hash->method === DifferenceHash::METHOD);
+		return [$contents, $visuals];
+	}
+
+	/**
+	 * `$contents` with the content hashes of `$lead` and of the leads of its size that have none, hashed now, at most `SPOT_HASHES`, and how many stayed unhashed.
+	 * @param list<non-empty-list<CopyFile>> $drafts
+	 * @param array<int, LibraryFile> $files
+	 * @param array<int, ContentHash> $contents
+	 * @return array{array<int, ContentHash>, int}
+	 */
+	private function onTheSpot(IUser $user, int $lead, array $drafts, array $files, array $contents, HashSource $spot): array {
+		$size = $files[$lead]['size'];
+		$same = array_values(array_filter(array_map(static fn (array $draft): int => $draft[0]['fileId'], $drafts), static fn (int $other): bool => $other !== $lead && $files[$other]['size'] === $size));
+		if ($same === []) {
+			return [$contents, 0];
+		}
+		sort($same);
+		$missing = array_values(array_filter([$lead, ...$same], static fn (int $fileId): bool => !isset($contents[$fileId])));
+		$notChecked = max(0, count($missing) - self::SPOT_HASHES);
+		foreach (array_slice($missing, 0, self::SPOT_HASHES) as $fileId) {
+			try {
+				$hash = $spot->content($user, $fileId);
+			} catch (HashFailedException) {
+				$notChecked++;
+				continue;
+			}
+			if ($hash->etag === $files[$fileId]['etag']) {
+				$contents[$fileId] = $hash;
+			} else {
+				$notChecked++;
+			}
+		}
+		return [$contents, $notChecked];
+	}
+
+	/**
+	 * The drafts whose lead has a current content or visual hash, as copies.
+	 * @param list<non-empty-list<CopyFile>> $drafts
+	 * @param array<int, LibraryFile> $files
+	 * @param array<int, ContentHash> $contents
+	 * @param array<int, VisualHash> $visuals
+	 * @return list<DuplicateCopy>
+	 */
+	private static function copiesOf(array $drafts, array $files, array $contents, array $visuals): array {
 		$copies = [];
 		foreach ($drafts as $draft) {
 			$lead = $draft[0]['fileId'];
@@ -121,7 +229,7 @@ final class DuplicateFinder {
 				$copies[] = new DuplicateCopy($lead, $files[$lead]['folder'], $draft, ($contents[$lead] ?? null)?->sha256, ($visuals[$lead] ?? null)?->hash);
 			}
 		}
-		return ['copies' => $copies, 'folders' => array_flip($folders), 'pictures' => $counts];
+		return $copies;
 	}
 
 	/**
@@ -152,32 +260,6 @@ final class DuplicateFinder {
 			}
 		}
 		return $folders;
-	}
-
-	/**
-	 * A copy's files, the lead first: the rendered file, else the RAW; then the other photo files and the sidecars.
-	 * @param array{members: list<int>, sidecars: list<int>} $picture
-	 * @param array<int, LibraryFile> $files
-	 * @return list<CopyFile>
-	 */
-	private static function draft(array $picture, array $files, PairingExtensions $extensions): array {
-		$photos = [];
-		foreach ($picture['members'] as $fileId) {
-			$role = $extensions->roleOf(pathinfo($files[$fileId]['name'], PATHINFO_EXTENSION)) === DuplicateCopy::RAW ? DuplicateCopy::RAW : DuplicateCopy::RENDERED;
-			$photos[] = self::file($files[$fileId], $role);
-		}
-		usort($photos, static fn (array $a, array $b): int => [$a['role'] === DuplicateCopy::RAW, $a['fileId']] <=> [$b['role'] === DuplicateCopy::RAW, $b['fileId']]);
-		$sidecars = $picture['sidecars'];
-		sort($sidecars);
-		return [...$photos, ...array_map(static fn (int $fileId): array => self::file($files[$fileId], DuplicateCopy::SIDECAR), $sidecars)];
-	}
-
-	/**
-	 * @param LibraryFile $file
-	 * @return CopyFile
-	 */
-	private static function file(array $file, string $role): array {
-		return ['fileId' => $file['fileId'], 'name' => $file['name'], 'size' => $file['size'], 'etag' => $file['etag'], 'role' => $role];
 	}
 
 	/**
