@@ -32,8 +32,13 @@ coverage and state. The pair rule and the page that shows the pairs are later st
     of` / `best-of` / `best_of`, as parts of the name, the same rule as the candidates of
     *Selection folders*; a name that holds a slideshow word as well is a slideshow, as there;
   - `trip`: a name that starts with `YYYY-MM` or `YYYY-MM-DD` (a real month and day), alone or
-    followed by a space and more, in a folder whose name is a four-digit year;
-  - `backup`: one of the words `backup`, `sicherung`, `dcim`, `camera`, `whatsapp`, `instantupload`;
+    followed by a space, `_` or a `-` not
+    followed by a digit, and more, in a folder whose name is a four-digit year, or in a
+    month folder (`MM` from 01 to 12, alone or followed by a space, `-` or `_` and more, such as
+    `08_August`) that sits in a year folder;
+  - `backup`: one of the words `backup`, `sicherung`, `dcim`, `camera`, `whatsapp`, `instantupload`,
+    or a camera card dump folder: three digits, optional `_`, then an upper-case maker code
+    (`100_FUJI`, `100CANON`, `100MSDCF`); a card dump is a copy of the camera, so it ranks as a backup;
   - `export`: `export` or `web`;
   - `import`: `import`, `unsortiert` or `inbox`;
   - `other`: any other name.
@@ -118,6 +123,20 @@ coverage and state. The pair rule and the page that shows the pairs are later st
 - **Then** each is `trip`
 - **And** `Fotos/2020-08 Gardasee` (no year folder), `2020/Gardasee`, `2020/2020-13 x` (no month 13),
   `2020/2020-02-32 x` and `2020/2020-08Gardasee` are `other`
+
+### DUPLICATES-008.21 – A trip under a month folder, with any date separator
+
+- **Given** `Photos/2020/08_August/2020-08-15 Gardasee`, `Photos/2020/08/2020-08-15`,
+  `Fotos/2020/2020-08-15-Gardasee`, `Fotos/2020/2020-08-15_Gardasee`
+- **Then** each is `trip`
+- **And** a month folder without a year above it, a month `13`, `2020/August/…`, a name without a
+  separator after the date or with `.` are `other`
+
+### DUPLICATES-008.22 – A camera card dump is a backup
+
+- **Given** `DCIM/100_FUJI`, `100CANON`, `100MSDCF`
+- **Then** each is `backup`
+- **And** `1000_FUJI`, `10_FUJI`, `100_`, `100_fuji` and `100_Gardasee` are `other`
 
 ### DUPLICATES-008.4 – Selection and slideshow share the words of SELFOLDERS-001
 
@@ -239,3 +258,4 @@ coverage and state. The pair rule and the page that shows the pairs are later st
 | 2026-12-18 | Folder pairs and `GET /api/v1/duplicates/folders` (overhaul step D3) |
 | 2026-12-18 | The pair's state `rule` and its `keep` side (overhaul step D5, DUPLICATES-007) |
 | 2026-12-18 | The state `selection` ends once *Selection folders* resolved the folder (overhaul step D7, DUPLICATES-006.14) |
+| 2026-12-19 | Trips under a month folder, `-` or `_` after the date, and camera card dumps as `backup` (DUPLICATES-008.21, .22) |
