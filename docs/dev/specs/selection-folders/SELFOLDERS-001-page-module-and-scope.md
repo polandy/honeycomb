@@ -319,3 +319,4 @@ request. The spec then moves to status `removed` with a *History* line; criteria
 | 2026-12-18 | Slideshow folders (owner decision 2026-12-18): candidates of the kind *slideshow* (SELFOLDERS-001.2), "Looks like one" for them too (SELFOLDERS-001.13); their tag and the switch are SELFOLDERS-003 |
 | 2026-12-18 | The selection and slideshow words move to `SelectionFolderWords`, shared with the folder kinds of DUPLICATES-008; it stays when this tool is removed |
 | 2026-12-18 | The hand-off from Duplicates and the lock release through `ReleasedFolders` (SELFOLDERS-001.14, duplicates overhaul step D7) |
+| 2026-12-19 | *Scan 1 folder*, focused by the folder menu, shows a 2 px focus ring through a class set with the focus and removed on blur, since a programmatic focus gets no `:focus-visible` ring (SELFOLDERS-001.13) |
