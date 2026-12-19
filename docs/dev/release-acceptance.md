@@ -82,7 +82,9 @@ runs its checks on all three sizes.
   `flags/take-over`). It lets the POSTs through that only read (`READ_POSTS`): `immich/<connection>/assets`
   and `immich/<connection>/counts`, so the Immich screen fills under the guard, and
   `download/check` and `download`, so a walk can download the selection.
-  At the end of a test the harness first lets every open write of the page settle, then closes the
+  At the end of a test the harness first blocks every request the page starts from then on (the
+  route aborts it, so the app cannot start a bookkeeping write such as `xmp-cache/lookup` between
+  the settle and the close), then lets every write the page sent before settle, then closes the
   page and waits for every running route handler before it removes the routes, so a request still
   in flight is not mistaken for one that bypassed the route; a request that finished without
   passing the route still fails the test. Playwright reports nothing more for the open requests of
