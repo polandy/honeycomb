@@ -81,7 +81,7 @@ watch(() => props.focusCancel, async (focus) => {
 		:container="props.container"
 		:size="props.wide ? 'large' : 'normal'"
 		@close="emit('cancel')"
-		@keydown.esc="props.closable && emit('cancel')">
+		@keydown.esc="props.closable && !props.cancel && emit('cancel')">
 		<slot />
 		<template #actions>
 			<span v-if="props.progress" class="confirm-dialog__progress">
