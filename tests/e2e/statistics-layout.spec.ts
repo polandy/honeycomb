@@ -113,11 +113,10 @@ for (const width of [820, 390]) {
 			return inside && top && h.contains(top) ? [h.textContent] : []
 		}), toggle)
 		expect(covered, 'headings under the toggle').toEqual([])
-		const beneath = await page.evaluate((t) => {
-			const stack = document.elementsFromPoint(t.x + t.width / 2, t.y + t.height / 2)
-			return stack.find((el) => !el.closest('.app-navigation-toggle-wrapper'))?.closest('.page-title-row') !== null
-		}, toggle)
-		expect(beneath, 'the title row, not the page content, lies under the toggle').toBe(true)
+		const row = await box(titleRow(page))
+		const content = await box(page.locator('.app-content'))
+		expect(Math.abs(row.y - content.y), 'the title row stays at the top of the content').toBeLessThanOrEqual(TOLERANCE_PX)
+		expect(toggle.y + toggle.height / 2, 'the toggle floats within the title row').toBeLessThanOrEqual(row.y + row.height)
 		await page.screenshot({ path: testInfo.outputPath(`statistics-scrolled-${width}.png`), animations: 'disabled' })
 	})
 }
