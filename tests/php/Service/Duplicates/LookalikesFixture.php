@@ -40,6 +40,7 @@ use OCP\Files\Folder;
 use OCP\FilesMetadata\IFilesMetadataManager;
 use OCP\FilesMetadata\Model\IFilesMetadata;
 use OCP\IUser;
+use PHPUnit\Framework\MockObject\Stub;
 
 /** A library root `/Photos` with a trip folder, its subfolder, siblings, parent and other folders, for the look-up of DUPLICATES-009. */
 trait LookalikesFixture {
@@ -138,7 +139,7 @@ trait LookalikesFixture {
 	 * @return array<string, \OCP\Files\Node>
 	 */
 	private function nodes(): array {
-		/** @var array<string, Folder> $folders */
+		/** @var array<string, Folder&Stub> $folders */
 		$folders = [];
 		foreach (self::FOLDERS as $path => $id) {
 			$folders[$path] = $this->folder($path, !in_array($path, $this->unreadable, true), in_array($path, $this->shared, true) ? 'shared' : '', fileId: $id, parent: function () use (&$folders, $path): Folder {
@@ -153,6 +154,7 @@ trait LookalikesFixture {
 		foreach (array_filter($this->files->hashable, static fn (array $file): bool => $file['fileId'] < self::SHOWN_BELOW) as $file) {
 			$path = $paths[$file['parent']] . '/' . $file['name'];
 			$nodes[$path] = $this->file($file['fileId'], $path, parent: $folders[$paths[$file['parent']]]);
+			$nodes[$path]->method('isReadable')->willReturn(true);
 		}
 		return $nodes;
 	}

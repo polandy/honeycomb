@@ -41,7 +41,7 @@ table of its own (ADR 0123). The loupe chip and the group view are later steps.
 - **Similar photos** are the pictures of the **scope** whose lead's current visual hash (method 1,
   of the lead's current etag) differs from the shown lead's in at most **10 of 64 bits**, the series
   threshold: a star around the shown photo, never chained through another photo. The shown picture
-  and the copies are left out. They are sorted by distance, then by lead file id. Without a current
+  and the copies are left out; the client shows the photo itself first. They are sorted by distance, then by lead file id. Without a current
   visual hash of the shown lead, no photo is similar.
 - **The scope**, each part only its folders' own photos, never a folder below them:
   - `own`: the folder of the shown photo; its subfolders are not in the scope (their exact copies
@@ -50,8 +50,9 @@ table of its own (ADR 0123). The loupe chip and the group view are later steps.
   - `parent`: the parent folder of the shown photo's folder.
   A folder on another mount than the user's own storage (a share, an external storage) is left out,
   as is a hidden folder (name starting with `.`). The user folder has no parent: a photo directly in
-  it has no siblings and no parent. A sibling folder the user may not read is left out and counted
-  in `unreadable`.
+  it has no siblings and no parent. A sibling or parent folder the user may not read is left out
+  and counted in `unreadable`. The scope's folders need not lie in a library root: the loupe opens
+  any folder, while copies come only from the library roots.
 - **Not compared yet:** `notCompared` counts the pictures of the scope whose lead has no current
   visual hash, the shown picture included.
 - **Each similar photo** carries its folder's **kind** (DUPLICATES-008: the user's override, else the

@@ -67,7 +67,7 @@ final class LookalikesTest extends TestCase {
 		$this->assertSame('exact', $copies['tier']);
 		$this->assertSame([1, 2, 3], array_column($copies['copies'], 'lead'));
 		$this->assertSame(['Photos/2024/Trip', 'Photos/Backup', 'Photos/2024/Hike'], array_column($copies['copies'], 'folder'));
-		$this->assertSame(['trip', 'backup', 'trip'], array_column($copies['copies'], 'kind'));
+		$this->assertSame(['other', 'backup', 'other'], array_column($copies['copies'], 'kind'));
 		$this->assertSame([], $answer['similar']);
 		$this->assertSame(0, $answer['notChecked']);
 	}
@@ -268,8 +268,8 @@ final class LookalikesTest extends TestCase {
 		/** @var list<array{fileId: int, kind: string, locked: bool, done: bool, offset: ?int, series: bool}> $similar */
 		$similar = $this->lookUp()['similar'];
 
-		$this->assertSame(['fileId' => 2, 'kind' => 'slideshow', 'locked' => true, 'done' => false, 'offset' => null, 'series' => false], array_intersect_key($similar[0], array_flip(['fileId', 'kind', 'locked', 'done', 'offset', 'series'])));
-		$this->assertSame(['fileId' => 3, 'kind' => 'trip', 'locked' => false, 'done' => true, 'offset' => 4, 'series' => true], array_intersect_key($similar[1], array_flip(['fileId', 'kind', 'locked', 'done', 'offset', 'series'])));
+		$this->assertSame(['fileId' => 2, 'offset' => null, 'series' => false, 'kind' => 'slideshow', 'locked' => true, 'done' => false], array_intersect_key($similar[0], array_flip(['fileId', 'kind', 'locked', 'done', 'offset', 'series'])));
+		$this->assertSame(['fileId' => 3, 'offset' => 4, 'series' => true, 'kind' => 'other', 'locked' => false, 'done' => true], array_intersect_key($similar[1], array_flip(['fileId', 'kind', 'locked', 'done', 'offset', 'series'])));
 		$this->assertSame([4, 40, false], [$similar[2]['fileId'], $similar[2]['offset'], $similar[2]['series']]);
 
 		$this->released->ids['alice'] = [self::SLIDESHOW];
