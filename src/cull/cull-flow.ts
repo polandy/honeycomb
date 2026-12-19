@@ -406,7 +406,6 @@ export function useCull(api: CullApi, storage: BrowserStorage, settings: () => S
 		sidecarsLoading: computed(() => unread.value.size > 0),
 		/** Whether the decided count is not final: sidecars or the first folder rows are still read (DECISIONS-002.24). */
 		countSettling: computed(() => unread.value.size > 0 || !folderRows.value.settled()),
-		folderRows: () => folderRows.value.rows(),
 		readFirst,
 		adopt,
 		decidedOf,

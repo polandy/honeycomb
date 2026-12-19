@@ -23,30 +23,12 @@ describe('recentFolderSets', () => {
 		])
 	})
 
-	// spec: DECISIONS-002.8
+	// spec: DECISIONS-002.8, DECISIONS-002.24
 	it.each([
-		['still reading the sidecars: not below the stored count', true, { decided: 0, total: 3 }, 1],
-		['still reading: the live count when it is higher', true, { decided: 2, total: 3 }, 2],
-		['done reading: the live count, however low', false, { decided: 0, total: 3 }, 0],
-	])('shows the open set while %s', (_name, reading, live, decided) => {
-		expect(recentFolderSets([trip], trip.folderSet, live, reading)[0]).toMatchObject({ current: true, decided })
-	})
-
-	// spec: DECISIONS-002.24
-	it('shows a folder set the folder rows tally with their count, not its stored one, and the stored one without a tally', () => {
-		const tally = (set: { paths: readonly string[] }) => (set.paths.includes('/Trip') ? { decided: 3, total: 3 } : null)
-		expect(recentFolderSets([trip, home], null, { decided: 0, total: 0 }, false, tally)).toEqual([
-			{ position: trip, current: false, decided: 3, total: 3 },
-			{ position: home, current: false, decided: 0, total: 40 },
-		])
-	})
-
-	// spec: DECISIONS-002.24
-	it.each([
-		['still settling: not below the tally', true, { decided: 1, total: 3 }, 3],
-		['settled: the live count of the cull', false, { decided: 2, total: 3 }, 2],
-	])('shows the open set while %s', (_name, settling, live, decided) => {
-		expect(recentFolderSets([trip], trip.folderSet, live, settling, () => ({ decided: 3, total: 3 }))[0]).toMatchObject({ current: true, decided, total: 3 })
+		['the count is not final yet: the live count, below the stored one', { decided: 0, total: 3 }, 0],
+		['the live count above the stored one', { decided: 2, total: 3 }, 2],
+	])('shows the open set with the toolbar\'s count while %s', (_name, live, decided) => {
+		expect(recentFolderSets([trip], trip.folderSet, live)[0]).toMatchObject({ current: true, decided, total: 3 })
 	})
 
 	it('marks nothing for the same paths with another subfolders switch', () => {

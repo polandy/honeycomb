@@ -1,4 +1,3 @@
-import type { Tally } from './folder-set-tally.ts'
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { FolderSet } from './folder-set.ts'
@@ -18,15 +17,12 @@ export interface RecentFolderSet {
 	readonly total: number
 }
 
-/** The positions in their order with the server's tally, else their stored count; the open folder set marked with the progress of its cull, not below that count while `settling` (DECISIONS-002.24). */
-export function recentFolderSets(positions: readonly ResumePosition[], current: FolderSet | null, progress: Tally, settling = false, tally: (set: FolderSet) => Tally | null = () => null): RecentFolderSet[] {
+/** The positions in their order with their stored count, the count the toolbar had at the last save; the open folder set marked with the toolbar's live count (DECISIONS-002.24). */
+export function recentFolderSets(positions: readonly ResumePosition[], current: FolderSet | null, progress: { decided: number, total: number }): RecentFolderSet[] {
 	const key = current === null ? null : folderSetKey(current)
-	return positions.map((position) => {
-		const counted = tally(position.folderSet) ?? position
-		return folderSetKey(position.folderSet) === key
-			? { position, current: true, decided: settling ? Math.max(progress.decided, counted.decided) : progress.decided, total: progress.total }
-			: { position, current: false, decided: counted.decided, total: counted.total }
-	})
+	return positions.map((position) => (folderSetKey(position.folderSet) === key
+		? { position, current: true, decided: progress.decided, total: progress.total }
+		: { position, current: false, decided: position.decided, total: position.total }))
 }
 
 /** The positions with a saved one first, in place of the one of the same folder set, the most recent kept. */
