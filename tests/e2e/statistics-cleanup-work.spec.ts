@@ -68,8 +68,8 @@ test('shows what the space freed is made of, as a bar of three painted parts and
 	await expect(cleanup(page)).toContainText('Space is freed when the trash bin is emptied.')
 })
 
-// spec: STATS-001.102
 for (const width of [1180, 820, 390]) {
+	// spec: STATS-001.101
 	test(`names the removed duplicates inside Clean-up without changing the space freed at ${width} px`, async ({ page }) => {
 		await page.setViewportSize({ width, height: HEIGHT })
 		await openStatistics(page, ANSWER)

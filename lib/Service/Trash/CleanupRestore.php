@@ -10,7 +10,10 @@ namespace OCA\Honeycomb\Service\Trash;
 use OCA\Honeycomb\Domain\CleanupEntry;
 use OCA\Honeycomb\Domain\CleanupState;
 use OCA\Honeycomb\Domain\Limits;
+use OCA\Honeycomb\Domain\StatsMetric;
 use OCA\Honeycomb\Domain\Store\CleanupLogStore;
+use OCA\Honeycomb\Service\Stats\StatsCount;
+use OCA\Honeycomb\Service\Stats\StatsService;
 use OCP\IUser;
 
 /** *Restore* of a cleanup run: its copies still in the trash bin come back through the picture restore, and the log learns each copy's end (DUPLICATES-006.18, ADR 0122). */
@@ -19,6 +22,7 @@ final readonly class CleanupRestore {
 	public function __construct(
 		private CleanupLogStore $log,
 		private RestoreService $restore,
+		private StatsService $stats,
 	) {
 	}
 
@@ -47,7 +51,10 @@ final readonly class CleanupRestore {
 						$marks[$result === RestoreResult::Restored ? CleanupState::Restored->value : CleanupState::Gone->value][] = $entry->id;
 					}
 				}
-				$counts[self::endOf(array_values($results), count($copy))]++;
+				$end = self::endOf(array_values($results), count($copy));
+				$counts[$end]++;
+				$back = array_filter($copy, static fn (CleanupEntry $entry): bool => ($results[$entry->fileId] ?? null) === RestoreResult::Restored);
+				$this->stats->count($user, ...self::subtracted($back, $end === 'restored'));
 			}
 			foreach ($marks as $state => $ids) {
 				if ($ids !== []) {
@@ -56,6 +63,22 @@ final readonly class CleanupRestore {
 			}
 		}
 		return $counts;
+	}
+
+	/**
+	 * What the restored files take off the removed duplicates: their files and bytes, and the copy when all its files came back (STATS-001.101).
+	 * @param array<CleanupEntry> $back
+	 * @return list<StatsCount>
+	 */
+	private static function subtracted(array $back, bool $whole): array {
+		if ($back === []) {
+			return [];
+		}
+		return [
+			new StatsCount(StatsMetric::DuplicatesRemovedFiles, -count($back)),
+			new StatsCount(StatsMetric::DuplicatesRemovedBytes, -array_sum(array_map(static fn (CleanupEntry $entry): int => $entry->bytes, $back))),
+			new StatsCount(StatsMetric::DuplicatesRemovedPictures, $whole ? -1 : 0),
+		];
 	}
 
 	/**

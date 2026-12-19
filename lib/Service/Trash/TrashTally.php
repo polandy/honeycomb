@@ -17,9 +17,13 @@ final class TrashTally {
 	/** @var array<string, int> amounts by metric key */
 	private array $amounts = [];
 
-	/** @param bool $rawsOnly whether the request is Remove RAWs, which counts its RAWs only */
+	/**
+	 * @param bool $rawsOnly whether the request is Remove RAWs, which counts its RAWs only
+	 * @param bool $duplicates whether the request removes duplicate copies, whose trashed files also count as removed duplicates
+	 */
 	public function __construct(
 		private bool $rawsOnly,
+		private bool $duplicates = false,
 	) {
 	}
 
@@ -42,10 +46,16 @@ final class TrashTally {
 				$this->addFile($file, StatsMetric::DeletedFiles, StatsMetric::DeletedBytes, $sizes[$index]);
 			} else {
 				$this->addFile($file, StatsMetric::TrashFiles, StatsMetric::TrashBytes, $sizes[$index]);
+				if ($this->duplicates) {
+					$this->addFile($file, StatsMetric::DuplicatesRemovedFiles, StatsMetric::DuplicatesRemovedBytes, $sizes[$index]);
+				}
 			}
 		}
 		if ($whole && !$this->rawsOnly) {
 			$this->plus($deleted ? StatsMetric::DeletedPictures : StatsMetric::TrashPictures, 1);
+			if ($this->duplicates && !$deleted) {
+				$this->plus(StatsMetric::DuplicatesRemovedPictures, 1);
+			}
 		}
 	}
 

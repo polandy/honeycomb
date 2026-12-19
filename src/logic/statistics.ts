@@ -13,6 +13,8 @@ export const METRIC = {
 	trashBytes: 'trash_bytes',
 	deletedPictures: 'deleted_pictures',
 	deletedBytes: 'deleted_bytes',
+	duplicatesRemovedPictures: 'duplicates_removed_pictures',
+	duplicatesRemovedBytes: 'duplicates_removed_bytes',
 	rawsRemoved: 'raws_removed',
 	rawsRemovedBytes: 'raws_removed_bytes',
 	sidecarsCreated: 'sidecars_created',

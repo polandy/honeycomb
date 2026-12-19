@@ -32,7 +32,7 @@ describe('cleanUp', () => {
 		})
 	})
 
-	// spec: STATS-001.102
+	// spec: STATS-001.101
 	it('names the removed duplicates apart and leaves the space freed as it is', () => {
 		const duplicates = [
 			{ day: '2026-11-03', metric: METRIC.trashPictures, value: 4 },

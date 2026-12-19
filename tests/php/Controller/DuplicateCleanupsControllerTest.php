@@ -133,7 +133,7 @@ final class DuplicateCleanupsControllerTest extends TestCase {
 		$this->assertSame(['left' => 1, 'restored' => 1, 'gone' => 1], array_intersect_key($this->runs()[0] ?? [], ['left' => 0, 'restored' => 0, 'gone' => 0]));
 	}
 
-	// spec: STATS-001.102
+	// spec: STATS-001.101
 	public function testARestoreSubtractsTheRestoredCopiesFromTheRemovedDuplicatesAndLeavesSpaceFreed(): void {
 		$day = ['trash_pictures' => 3, 'trash_files' => 4, 'trash_bytes' => 905, 'duplicates_removed_pictures' => 3, 'duplicates_removed_files' => 4, 'duplicates_removed_bytes' => 905];
 		$this->statsStore()->rows['alice']['2026-03-01'] = $day;

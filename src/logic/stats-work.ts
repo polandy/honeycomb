@@ -15,9 +15,16 @@ export interface CleanUpRow {
 	readonly bytes: number
 }
 
+/** The copies and bytes of removed duplicates, a sub-count of the trash bin part (STATS-001.101). */
+export interface RemovedDuplicates {
+	readonly copies: number
+	readonly bytes: number
+}
+
 /** The space freed in a period and what it is made of. */
 export interface CleanUp {
 	readonly freedBytes: number
+	readonly duplicates: RemovedDuplicates | null
 	readonly rows: readonly CleanUpRow[]
 }
 
@@ -50,9 +57,11 @@ export function cleanUp(counters: readonly Counter[], range: DayRange): CleanUp 
 		['deleted', sums(METRIC.deletedPictures), sums(METRIC.deletedBytes)],
 		['raws', sums(METRIC.rawsRemoved), sums(METRIC.rawsRemovedBytes)],
 	]
+	const copies = sums(METRIC.duplicatesRemovedPictures)
 	const freedBytes = parts.reduce((total, [, , bytes]) => total + bytes, 0)
 	return {
 		freedBytes,
+		duplicates: copies > 0 ? { copies, bytes: sums(METRIC.duplicatesRemovedBytes) } : null,
 		rows: parts
 			.filter(([, count, bytes]) => count > 0 || bytes > 0)
 			.map(([part, count, bytes]) => ({ part, count, bytes })),

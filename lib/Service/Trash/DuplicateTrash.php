@@ -60,7 +60,7 @@ final class DuplicateTrash {
 				array_push($pictures, ...$group['copies']);
 			}
 		}
-		$results = $pictures === [] ? [] : $this->trash->trash($user, $pictures);
+		$results = $pictures === [] ? [] : $this->trash->trash($user, $pictures, duplicates: true);
 		$answer = [];
 		foreach ($groups as $index => $group) {
 			$answer[] = $kept[$index]
