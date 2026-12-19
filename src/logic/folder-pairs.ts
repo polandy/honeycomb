@@ -90,13 +90,21 @@ const MIN_SEGMENTS_TO_CUT = 3
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null
 const isCount = (value: unknown): value is number => typeof value === 'number' && Number.isInteger(value) && value >= 0
 
-/** A path cut in the middle to the budget: the first and the last segment stay whole; a short path or one of two segments stays as it is. */
+/** A path cut in the middle to the budget: the last segment stays whole and so many leading segments as fit; a short path or one of two segments stays as it is. */
 export function shortenPath(path: string, budget: number): string {
 	const segments = path.split('/')
 	if (path.length <= budget || segments.length < MIN_SEGMENTS_TO_CUT) {
 		return path
 	}
-	return `${segments[0]}/${MIDDLE}/${segments[segments.length - 1]}`
+	const tail = `/${MIDDLE}/${segments[segments.length - 1]}`
+	let head = segments.slice(0, 1).join('')
+	for (const segment of segments.slice(1, -1)) {
+		if (head.length + 1 + segment.length + tail.length > budget) {
+			break
+		}
+		head = `${head}/${segment}`
+	}
+	return `${head}${tail}`
 }
 
 /** Whether a value is one side of a pair. */
