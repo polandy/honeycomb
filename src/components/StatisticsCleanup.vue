@@ -20,6 +20,10 @@ const counts: Record<CleanUpPart, (count: number) => string> = {
 	deleted: (count) => n('honeycomb', '%n photo the trash bin would not keep', '%n photos the trash bin would not keep', count, undefined, PLAIN_TEXT),
 	raws: (count) => n('honeycomb', '%n RAW file', '%n RAW files', count, undefined, PLAIN_TEXT),
 }
+const duplicates = computed(() => {
+	const removed = props.cleanUp.duplicates
+	return removed === null ? '' : n('honeycomb', 'Duplicates removed: %n copy, {size}', 'Duplicates removed: %n copies, {size}', removed.copies, { size: formatFileSize(removed.bytes) }, PLAIN_TEXT)
+})
 const bar = computed(() => props.cleanUp.rows.filter((row) => row.bytes > 0))
 const summary = computed(() => bar.value.map((row) => `${names[row.part]()} ${formatFileSize(row.bytes)}`).join(', '))
 </script>
@@ -55,6 +59,9 @@ const summary = computed(() => bar.value.map((row) => `${names[row.part]()} ${fo
 					<span class="statistics-rows__value">{{ formatFileSize(row.bytes) }}</span>
 				</li>
 			</ul>
+			<p v-if="props.cleanUp.duplicates !== null" class="statistics-cleanup__duplicates">
+				{{ duplicates }}
+			</p>
 		</template>
 		<p class="statistics-cleanup__note">
 			{{ t('honeycomb', 'Space is freed when the trash bin is emptied.') }}
@@ -105,6 +112,11 @@ const summary = computed(() => bar.value.map((row) => `${names[row.part]()} ${fo
 	width: calc(4 * var(--default-grid-baseline));
 	height: calc(4 * var(--default-grid-baseline));
 	border-radius: var(--border-radius-small);
+}
+
+.statistics-cleanup__duplicates {
+	margin: 0;
+	overflow-wrap: anywhere;
 }
 
 .statistics-cleanup__note {

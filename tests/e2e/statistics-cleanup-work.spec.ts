@@ -17,6 +17,8 @@ const ANSWER = {
 		{ day: '2026-11-24', metric: 'trash_bytes', value: 4_194_304 },
 		{ day: '2026-11-24', metric: 'deleted_pictures', value: 1 },
 		{ day: '2026-11-24', metric: 'deleted_bytes', value: 1_048_576 },
+		{ day: '2026-11-24', metric: 'duplicates_removed_pictures', value: 3 },
+		{ day: '2026-11-24', metric: 'duplicates_removed_bytes', value: 3_145_728 },
 		{ day: '2026-11-24', metric: 'raws_removed', value: 3 },
 		{ day: '2026-11-24', metric: 'raws_removed_bytes', value: 5_242_880 },
 		{ day: '2026-11-24', metric: 'sidecars_created', value: 7 },
@@ -65,6 +67,21 @@ test('shows what the space freed is made of, as a bar of three painted parts and
 	}
 	await expect(cleanup(page)).toContainText('Space is freed when the trash bin is emptied.')
 })
+
+for (const width of [1180, 820, 390]) {
+	// spec: STATS-001.101
+	test(`names the removed duplicates inside Clean-up without changing the space freed at ${width} px`, async ({ page }) => {
+		await page.setViewportSize({ width, height: HEIGHT })
+		await openStatistics(page, ANSWER)
+
+		await expect(cleanup(page).locator('.statistics-cleanup__freed')).toHaveText('10 MB freed')
+		expect(await rows(cleanup(page))).toEqual([['Moved to the trash bin', '4 MB'], ['Deleted for good', '1 MB'], ['RAW files removed', '5 MB']])
+		const line = cleanup(page).locator('.statistics-cleanup__duplicates')
+		await expect(line).toHaveText('Duplicates removed: 3 copies, 3 MB')
+		await line.scrollIntoViewIfNeeded()
+		await expect(line).toBeInViewport({ ratio: 1 })
+	})
+}
 
 // spec: STATS-001.79
 test('lists the work done of the month, hides the rows at zero and leaves October out', async ({ page }) => {

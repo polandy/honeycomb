@@ -62,6 +62,16 @@ final class StatsServiceTest extends TestCase {
 		$this->config['alice'][Application::APP_ID]['settings'] = $json;
 	}
 
+	// spec: STATS-001.101
+	public function testCountOnBooksTheDayOfTheGivenTimeInTheUsersTimeZone(): void {
+		$this->config['alice']['core']['timezone'] = 'Europe/Berlin';
+		$this->store->add('alice', '2026-03-02', StatsMetric::DuplicatesRemovedFiles, 5);
+
+		$this->service()->countOn($this->user(), self::LATE_ON_1_MARCH, new StatsCount(StatsMetric::DuplicatesRemovedFiles, -2));
+
+		$this->assertSame(3, $this->store->rows['alice']['2026-03-02']['duplicates_removed_files']);
+	}
+
 	// spec: STATS-001.2
 	public function testCountsWhenTheSettingWasNeverChanged(): void {
 		$this->service()->count($this->user(), new StatsCount(StatsMetric::TrashPictures, 3), new StatsCount(StatsMetric::TrashFiles, 9));

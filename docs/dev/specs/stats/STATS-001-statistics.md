@@ -24,6 +24,7 @@ paths. The day is the calendar day in the user's Nextcloud time zone, UTC withou
 | Pictures picked, pictures rejected | `pictures_picked`, `pictures_rejected` | A picture becomes picked, rejected (+1), or stops being so (−1); net of undo |
 | Ratings, colour labels, tags set | `ratings_set`, `colour_labels_set`, `tags_set` | A picture's rating, colour label or tags change; net of undo |
 | Pictures, files, bytes moved to the trash bin | `trash_pictures`, `trash_files`, `trash_bytes` | A delete moves them to the trash bin; a pair is one picture, every member and sidecar a file |
+| Duplicates removed: copies, files, bytes | `duplicates_removed_pictures`, `duplicates_removed_files`, `duplicates_removed_bytes` | A duplicates cleanup moves a copy to the trash bin (DUPLICATES-006): counted in the same request as, and as a sub-count of, the trash metrics above; a restore of the cleanup subtracts it (STATS-001.101) |
 | Pictures, files, bytes deleted for good | `deleted_pictures`, `deleted_files`, `deleted_bytes` | A delete removes files the trash bin would not keep (ADR 0036); a picture with such a file counts here, not as moved to the trash bin |
 | RAW files removed, their bytes | `raws_removed`, `raws_removed_bytes` | *Remove RAWs* moves RAW files to the trash bin or deletes them for good; not counted as pictures, their sidecars not counted |
 | Sidecars created | `sidecars_created` | A sidecar save creates a new sidecar |
@@ -39,6 +40,7 @@ counts when *Write to Immich* writes it, not when it is saved (STATS-001.89). Th
 trash, deletes for good, *Remove RAWs*, sidecar saves, series done and moves in the request that
 acts, one sum per metric and request, with the sizes the server reads before it moves a file.
 *Space freed* is the bytes moved to the trash bin, deleted for good and of the RAW files removed;
+the duplicates sub-count adds nothing to it and a restore leaves it unchanged;
 the page notes that the space is freed when the trash bin is emptied.
 
 **What only the browser knows** rides as counts on the request that saves it. A flag save carries
@@ -161,6 +163,9 @@ counter holds (done series now less the counted ones, never below zero), and `re
 `{pictures, picked, rejected, rated}` of the user's XMP cache rows that were read; a malformed
 day or `from` after `to` answers 400. The URL has no `DELETE`: no route removes counters.
 Strings are English, translated per ADR 0007; the mockup lists them.
+
+**Clean-up** (STATS-001.78) adds the line *Duplicates removed: 1,204 copies, 7.9 GB* under its rows
+while the period holds a removed copy; it is no part of the bar and no row of the space freed.
 
 - **Browse (ADR 0092).** Decisions count in both views and from search results. A visit to a
   folder in *Browse* starts its session at its first decision, so time spent only looking is no
@@ -961,10 +966,29 @@ Replaced by STATS-001.97: the keep rate counts what stays among the decided (rej
 - **Then** the RAW section of FOLDERS-008.26 stands under the numbers and *Mark folder done* is
   disabled until a choice is made (FOLDERS-008.27); with a photo undecided the card shows neither
 
+### STATS-001.101 – Removed duplicates are a sub-count of the trash bin
+
+- **Given** a duplicates cleanup that moves 2 copies, one of a JPEG and its sidecar and one of a
+  JPEG, to the trash bin, where the sidecar of the first stays behind
+- **When** it ends
+- **Then** `duplicates_removed_pictures` rises by 2 (a copy counts when its lead file moved, even
+  if a later file of it did not; a copy whose lead did not move counts nothing),
+  `duplicates_removed_files` and `duplicates_removed_bytes` by the files that moved and their
+  sizes; `trash_*` rises by the same, so *Space freed* counts the bytes once
+- **And** a trash that is no duplicates cleanup leaves the duplicates counters alone
+- **And** *Restore* of the cleanup subtracts the files and bytes of the files it brought back and
+  the copy when its lead file came back; a copy gone from the trash bin or not restored
+  subtracts nothing, and one whose lead did not come back takes no copy off,
+  and `trash_*` and *Space freed* stay as they were;
+  the subtraction goes to the day the file was trashed on, whenever the restore runs
+- **And** *Clean-up* shows *Duplicates removed: n copies, size* for the period, not as a row of
+  the bar, at 390, 820 and 1180 px
+
 ## History
 
 | Date | Change |
 |---|---|
+| 2026-12-19 | Removed duplicates as a sub-count of the trash bin, subtracted on restore, shown in *Clean-up* (STATS-001.101, duplicates overhaul D9) |
 | 2026-12-17 | The card's RAW section (STATS-001.100, honeycomb-504) |
 | 2026-11-19 | Written from the signed-off concept *Nutzen-Metriken* (metrics PR 1 of 8) |
 | 2026-11-19 | Storage and API, the settings section (metrics PR 2 of 8) |

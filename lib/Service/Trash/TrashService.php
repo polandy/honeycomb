@@ -57,6 +57,7 @@ final class TrashService {
 	/**
 	 * Trashes the files of each picture whose rows, read again right before its move, still say `$expect`, removes the rows of the files deleted and reports each file, pictures and files in the order sent.
 	 * @param array<array-key, mixed> $pictures
+	 * @param bool $duplicates whether the pictures are removed duplicate copies, which the statistics also count as removed duplicates (STATS-001.101)
 	 * @param array<int, list<int>> $partners per picture index, files that stay but whose rows must say `$expect` too: a RAW's JPEG (DELETE-006.12)
 	 * @return list<list<array{fileId: int, result: TrashResult}>>
 	 * @throws InvalidRequestException for a malformed request; nothing is touched
@@ -64,7 +65,7 @@ final class TrashService {
 	 * @throws TrashBinDisabledException when deleting would not be restorable; nothing is touched
 	 * @throws \OCP\DB\Exception when the rows cannot be read; nothing is touched
 	 */
-	public function trash(IUser $user, array $pictures, mixed $expect = null, array $partners = []): array {
+	public function trash(IUser $user, array $pictures, mixed $expect = null, array $partners = [], bool $duplicates = false): array {
 		$pictures = $this->parse($pictures);
 		$expectation = self::expectation($expect);
 		$this->originals->refuse();
@@ -76,7 +77,7 @@ final class TrashService {
 		if ($expectation !== null) {
 			$this->flags->find(array_merge(...array_map(static fn (array $picture): array => array_column($picture, 'fileId'), $pictures)));
 		}
-		$tally = new TrashTally($expectation === TrashExpectation::RawRemovable);
+		$tally = new TrashTally($expectation === TrashExpectation::RawRemovable, $duplicates);
 		$results = [];
 		try {
 			while (true) {

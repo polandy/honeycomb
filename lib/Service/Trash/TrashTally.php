@@ -17,14 +17,18 @@ final class TrashTally {
 	/** @var array<string, int> amounts by metric key */
 	private array $amounts = [];
 
-	/** @param bool $rawsOnly whether the request is Remove RAWs, which counts its RAWs only */
+	/**
+	 * @param bool $rawsOnly whether the request is Remove RAWs, which counts its RAWs only
+	 * @param bool $duplicates whether the request removes duplicate copies, whose trashed files also count as removed duplicates
+	 */
 	public function __construct(
 		private bool $rawsOnly,
+		private bool $duplicates = false,
 	) {
 	}
 
 	/**
-	 * Adds the files of one picture that were deleted, and the picture when all of them were.
+	 * Adds the files of one picture that were deleted, and the picture when all of them were; a removed duplicate counts when its lead file moved.
 	 * @param list<array{File, TrashResult}> $files each file with its result on success
 	 * @param list<TrashResult> $results the result of each file
 	 * @param list<int> $sizes the size of each file, read before the delete
@@ -42,7 +46,14 @@ final class TrashTally {
 				$this->addFile($file, StatsMetric::DeletedFiles, StatsMetric::DeletedBytes, $sizes[$index]);
 			} else {
 				$this->addFile($file, StatsMetric::TrashFiles, StatsMetric::TrashBytes, $sizes[$index]);
+				if ($this->duplicates) {
+					$this->addFile($file, StatsMetric::DuplicatesRemovedFiles, StatsMetric::DuplicatesRemovedBytes, $sizes[$index]);
+				}
 			}
+		}
+		$lead = array_key_first($files);
+		if ($this->duplicates && !$this->rawsOnly && $lead !== null && $files[$lead][1] === TrashResult::Trashed && $results[$lead] === TrashResult::Trashed) {
+			$this->plus(StatsMetric::DuplicatesRemovedPictures, 1);
 		}
 		if ($whole && !$this->rawsOnly) {
 			$this->plus($deleted ? StatsMetric::DeletedPictures : StatsMetric::TrashPictures, 1);

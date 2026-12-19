@@ -24,6 +24,7 @@ use OCA\Honeycomb\Tests\Service\FakeCleanupLogStore;
 use OCA\Honeycomb\Tests\Service\FakeFlagStore;
 use OCA\Honeycomb\Tests\Service\FakeTrashBinItems;
 use OCA\Honeycomb\Tests\Service\Folder\FolderTreeFixture;
+use OCA\Honeycomb\Tests\Service\StatsFixture;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Http\Response;
 use OCP\AppFramework\Utility\ITimeFactory;
@@ -36,6 +37,7 @@ use Psr\Log\LoggerInterface;
 
 final class DuplicateCleanupsControllerTest extends TestCase {
 	use FolderTreeFixture;
+	use StatsFixture;
 
 	private const string RUN = 'abcdefgh12345678';
 	private const int NOW = 10_000_000;
@@ -84,7 +86,7 @@ final class DuplicateCleanupsControllerTest extends TestCase {
 		$guard = new OriginalsGuard($appConfig, $logger);
 		$settings = new SettingsService($userConfig);
 		$runs = new CleanupRuns($this->log, $this->resolver(), $settings, $time);
-		$restore = new CleanupRestore($this->log, new RestoreService($this->trashItems, $this->resolver(), new FakeFlagStore(), $guard, $time, $logger));
+		$restore = new CleanupRestore($this->log, new RestoreService($this->trashItems, $this->resolver(), new FakeFlagStore(), $guard, $time, $logger), $this->stats());
 		$folders = new FolderTrash($this->resolver(), $settings, $guard, new TrashBinGuard($userConfig, $appConfig), $apps, $this->trashItems, $logger);
 		return new DuplicateCleanupsController(Application::APP_ID, $request, ApiResponseFixture::make($session, $request), $runs, $restore, $folders);
 	}
@@ -129,6 +131,34 @@ final class DuplicateCleanupsControllerTest extends TestCase {
 			array_combine(array_map(static fn (CleanupEntry $entry): int => $entry->fileId, $this->log->run('alice', self::RUN)), array_map(static fn (CleanupEntry $entry): CleanupState => $entry->state, $this->log->run('alice', self::RUN))),
 		);
 		$this->assertSame(['left' => 1, 'restored' => 1, 'gone' => 1], array_intersect_key($this->runs()[0] ?? [], ['left' => 0, 'restored' => 0, 'gone' => 0]));
+	}
+
+	// spec: STATS-001.101
+	public function testARestoreOnALaterDayTakesTheCopiesOffTheDayOfTheCleanupAndLeavesOtherDaysAlone(): void {
+		$cleanup = ['trash_pictures' => 3, 'trash_files' => 4, 'trash_bytes' => 905, 'duplicates_removed_pictures' => 3, 'duplicates_removed_files' => 4, 'duplicates_removed_bytes' => 905];
+		$this->statsStore()->rows['alice']['1970-04-26'] = $cleanup;
+		$this->statsStore()->rows['alice']['2026-03-01'] = ['duplicates_removed_pictures' => 9, 'duplicates_removed_files' => 9, 'duplicates_removed_bytes' => 9];
+
+		$this->controller()->restore(self::RUN);
+
+		$this->assertSame(['trash_pictures' => 3, 'trash_files' => 4, 'trash_bytes' => 905, 'duplicates_removed_pictures' => 2, 'duplicates_removed_files' => 2, 'duplicates_removed_bytes' => 600], $this->statsStore()->rows['alice']['1970-04-26']);
+		$this->assertSame(['duplicates_removed_pictures' => 9, 'duplicates_removed_files' => 9, 'duplicates_removed_bytes' => 9], $this->counted());
+	}
+
+	// spec: STATS-001.101
+	public function testARestoreTakesACopyOffOnlyWhenItsLeadComesBack(): void {
+		$backup = $this->folderIds['/Photos/2020/Trip/Backup'];
+		$later = 'zyxwvuts87654321';
+		$this->log->record('alice', [
+			new CleanupEntry($later, 601, 601, $backup, 'Photos/2020/Trip/Backup', 50, self::NOW, CleanupState::Gone),
+			new CleanupEntry($later, 601, 602, $backup, 'Photos/2020/Trip/Backup', 7, self::NOW),
+		]);
+		$this->trashItems->items['alice'][] = new TrashedFile(602, '/Photos/2020/Trip/Backup/IMG_6.JPG.xmp', 100, new \stdClass());
+		$this->statsStore()->rows['alice']['1970-04-26'] = ['duplicates_removed_pictures' => 4, 'duplicates_removed_files' => 4, 'duplicates_removed_bytes' => 100];
+
+		$this->controller()->restore($later);
+
+		$this->assertSame(['duplicates_removed_pictures' => 4, 'duplicates_removed_files' => 3, 'duplicates_removed_bytes' => 93], $this->statsStore()->rows['alice']['1970-04-26']);
 	}
 
 	// spec: DUPLICATES-006.18

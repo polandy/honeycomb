@@ -40,6 +40,9 @@ open folders, from which you move the rejected photos to the trash bin.
   longest run inside it).
 - **Clean-up**, beside the activity calendar: the space freed in all, a bar and a row for what it
   is made of (moved to the trash bin, deleted for good, RAW files removed), each with its size.
+  A line *Duplicates removed: 1,204 copies, 7.9 GB* names the copies a duplicates cleanup moved to
+  the trash bin. They are part of the trash bin row, not added to the space freed; *Restore* of a
+  cleanup takes them off again.
 - **Work done**, beside the library progress: the sidecars created and updated (and how many came
   from digiKam or darktable), the ratings, colour labels and tags set, the series and folders
   done and the pictures moved. A row at zero is left out.

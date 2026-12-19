@@ -21,6 +21,9 @@ enum StatsMetric: string {
 	case DeletedPictures = 'deleted_pictures';
 	case DeletedFiles = 'deleted_files';
 	case DeletedBytes = 'deleted_bytes';
+	case DuplicatesRemovedPictures = 'duplicates_removed_pictures';
+	case DuplicatesRemovedFiles = 'duplicates_removed_files';
+	case DuplicatesRemovedBytes = 'duplicates_removed_bytes';
 	case RawsRemoved = 'raws_removed';
 	case RawsRemovedBytes = 'raws_removed_bytes';
 	case SidecarsCreated = 'sidecars_created';

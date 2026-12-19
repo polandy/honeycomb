@@ -23,6 +23,7 @@ describe('cleanUp', () => {
 	it('splits the space freed into the trash bin, deleted for good and the RAW files, in the bar order', () => {
 		expect(cleanUp(counters, NOVEMBER)).toEqual({
 			freedBytes: 10_000,
+			duplicates: null,
 			rows: [
 				{ part: 'trash', count: 4, bytes: 8000 },
 				{ part: 'deleted', count: 2, bytes: 1000 },
@@ -31,12 +32,25 @@ describe('cleanUp', () => {
 		})
 	})
 
+	// spec: STATS-001.101
+	it('names the removed duplicates apart and leaves the space freed as it is', () => {
+		const duplicates = [
+			{ day: '2026-11-03', metric: METRIC.trashPictures, value: 4 },
+			{ day: '2026-11-03', metric: METRIC.trashBytes, value: 8000 },
+			{ day: '2026-11-03', metric: METRIC.duplicatesRemovedPictures, value: 3 },
+			{ day: '2026-11-03', metric: METRIC.duplicatesRemovedBytes, value: 6000 },
+			{ day: '2026-10-31', metric: METRIC.duplicatesRemovedPictures, value: 50 },
+		]
+
+		expect(cleanUp(duplicates, NOVEMBER)).toEqual({ freedBytes: 8000, duplicates: { copies: 3, bytes: 6000 }, rows: [{ part: 'trash', count: 4, bytes: 8000 }] })
+	})
+
 	// spec: STATS-001.78
 	it('leaves a part without a count and bytes out, and keeps one with only a count', () => {
 		const only = [{ day: '2026-11-03', metric: METRIC.rawsRemoved, value: 2 }, { day: '2026-11-03', metric: METRIC.trashPictures, value: 0 }]
 
-		expect(cleanUp(only, NOVEMBER)).toEqual({ freedBytes: 0, rows: [{ part: 'raws', count: 2, bytes: 0 }] })
-		expect(cleanUp([], NOVEMBER)).toEqual({ freedBytes: 0, rows: [] })
+		expect(cleanUp(only, NOVEMBER)).toEqual({ freedBytes: 0, duplicates: null, rows: [{ part: 'raws', count: 2, bytes: 0 }] })
+		expect(cleanUp([], NOVEMBER)).toEqual({ freedBytes: 0, duplicates: null, rows: [] })
 	})
 })
 

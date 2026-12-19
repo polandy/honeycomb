@@ -10,7 +10,10 @@ namespace OCA\Honeycomb\Service\Trash;
 use OCA\Honeycomb\Domain\CleanupEntry;
 use OCA\Honeycomb\Domain\CleanupState;
 use OCA\Honeycomb\Domain\Limits;
+use OCA\Honeycomb\Domain\StatsMetric;
 use OCA\Honeycomb\Domain\Store\CleanupLogStore;
+use OCA\Honeycomb\Service\Stats\StatsCount;
+use OCA\Honeycomb\Service\Stats\StatsService;
 use OCP\IUser;
 
 /** *Restore* of a cleanup run: its copies still in the trash bin come back through the picture restore, and the log learns each copy's end (DUPLICATES-006.18, ADR 0122). */
@@ -19,6 +22,7 @@ final readonly class CleanupRestore {
 	public function __construct(
 		private CleanupLogStore $log,
 		private RestoreService $restore,
+		private StatsService $stats,
 	) {
 	}
 
@@ -47,7 +51,10 @@ final readonly class CleanupRestore {
 						$marks[$result === RestoreResult::Restored ? CleanupState::Restored->value : CleanupState::Gone->value][] = $entry->id;
 					}
 				}
-				$counts[self::endOf(array_values($results), count($copy))]++;
+				$end = self::endOf(array_values($results), count($copy));
+				$counts[$end]++;
+				$back = array_filter($copy, static fn (CleanupEntry $entry): bool => ($results[$entry->fileId] ?? null) === RestoreResult::Restored);
+				$this->subtract($user, $back);
 			}
 			foreach ($marks as $state => $ids) {
 				if ($ids !== []) {
@@ -56,6 +63,33 @@ final readonly class CleanupRestore {
 			}
 		}
 		return $counts;
+	}
+
+	/**
+	 * Takes the restored files off the removed duplicates of the day each was trashed on, and the copy off the day of its lead file when that came back (STATS-001.101).
+	 * @param array<CleanupEntry> $back
+	 */
+	private function subtract(IUser $user, array $back): void {
+		$days = [];
+		foreach ($back as $entry) {
+			$days[$entry->recordedAt] ??= ['files' => 0, 'bytes' => 0, 'copies' => 0];
+			$days[$entry->recordedAt]['files']++;
+			$days[$entry->recordedAt]['bytes'] += $entry->bytes;
+		}
+		foreach ($back as $entry) {
+			if ($entry->fileId === $entry->leadId) {
+				$days[$entry->recordedAt]['copies'] = 1;
+			}
+		}
+		foreach ($days as $at => $sums) {
+			$this->stats->countOn(
+				$user,
+				$at,
+				new StatsCount(StatsMetric::DuplicatesRemovedFiles, -$sums['files']),
+				new StatsCount(StatsMetric::DuplicatesRemovedBytes, -$sums['bytes']),
+				new StatsCount(StatsMetric::DuplicatesRemovedPictures, -$sums['copies']),
+			);
+		}
 	}
 
 	/**
