@@ -154,9 +154,9 @@ table of its own (ADR 0123). The loupe chip and the group view are later steps.
 
 ### DUPLICATES-009.10 – Only the user's own photos
 
-- **Given** a file id that is not in the user's files, or no user
+- **Given** a file id that is not in the user's files, a photo the user may not read, or no user
 - **When** the look-up is asked
-- **Then** it answers `404` with `image-not-found`, or `401`
+- **Then** it answers `404` with `image-not-found`, `403` with `image-not-readable`, or `401`
 
 ### DUPLICATES-009.11 – A bad scope
 

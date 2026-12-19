@@ -78,6 +78,8 @@ trait LookalikesFixture {
 	private array $metadataCalls = [];
 	/** @var list<string> Folders the user may not read. */
 	private array $unreadable = [];
+	/** @var list<int> Photos the user may not read. */
+	private array $unreadablePhotos = [];
 	/** @var list<string> Folders on a share. */
 	private array $shared = [];
 	/** @var array<int, string> The SHA-256 the spot hashing answers, by file id; a missing one fails. */
@@ -160,7 +162,7 @@ trait LookalikesFixture {
 		foreach (array_filter($this->files->hashable, static fn (array $file): bool => $file['fileId'] < self::SHOWN_BELOW) as $file) {
 			$path = $paths[$file['parent']] . '/' . $file['name'];
 			$nodes[$path] = $this->file($file['fileId'], $path, parent: $folders[$paths[$file['parent']]]);
-			$nodes[$path]->method('isReadable')->willReturn(true);
+			$nodes[$path]->method('isReadable')->willReturn(!in_array($file['fileId'], $this->unreadablePhotos, true));
 		}
 		return $nodes;
 	}

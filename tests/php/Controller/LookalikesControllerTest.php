@@ -63,6 +63,17 @@ final class LookalikesControllerTest extends TestCase {
 	}
 
 	// spec: DUPLICATES-009.10
+	public function testAPhotoTheUserMayNotReadAnswersForbidden(): void {
+		$this->photo(1, 511, 'IMG_1.jpg', visual: self::ZERO);
+		$this->unreadablePhotos = [1];
+
+		$response = $this->controller()->lookalikes(1);
+
+		$this->assertSame(Http::STATUS_FORBIDDEN, $response->getStatus());
+		$this->assertSame(['error' => 'image-not-readable'], json_decode($response->render(), true));
+	}
+
+	// spec: DUPLICATES-009.10
 	public function testWithoutALoginItAnswersUnauthorized(): void {
 		$this->assertSame(Http::STATUS_UNAUTHORIZED, $this->controller(false)->lookalikes(1)->getStatus());
 	}
