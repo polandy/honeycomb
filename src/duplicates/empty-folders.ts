@@ -63,6 +63,3 @@ export function useEmptyFolders(api: EmptyFoldersApi) {
 
 	return { folders, outcome, load, remove, clear }
 }
-
-/** The empty folders of a run. */
-export type EmptyFolders = ReturnType<typeof useEmptyFolders>
