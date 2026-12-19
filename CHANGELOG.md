@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.19.0](https://github.com/polandy/honeycomb/compare/v0.18.0...v0.19.0) (2026-12-19)
+
+
+### Features
+
+* **duplicates:** look up the copies and similar photos of one photo on the server ([#952](https://github.com/polandy/honeycomb/issues/952)) ([be4ba48](https://github.com/polandy/honeycomb/commit/be4ba48573b566084710500a666f1db708f45160))
+
+
+### Bug Fixes
+
+* **acceptance:** the end card walk dismisses the first-series hint before Esc closes the loupe ([#959](https://github.com/polandy/honeycomb/issues/959)) ([d59be73](https://github.com/polandy/honeycomb/commit/d59be734071064af806f77f907ec8cd030fa4140))
+* **statistics:** keep the navigation toggle clear of the content after scrolling ([#957](https://github.com/polandy/honeycomb/issues/957)) ([6c25e09](https://github.com/polandy/honeycomb/commit/6c25e091d756bb058d268cef6fdf7a61b2bd532d))
+* **ui:** keep the page behind a bottom sheet in place on a phone ([#954](https://github.com/polandy/honeycomb/issues/954)) ([ac14b40](https://github.com/polandy/honeycomb/commit/ac14b4079c830461f3bcc5c5c15ae2f37f08468a))
+* **ui:** keep toasts off the actions of an open bottom sheet on a phone ([#956](https://github.com/polandy/honeycomb/issues/956)) ([38370ae](https://github.com/polandy/honeycomb/commit/38370ae1e9d70a8995298875bee34b039f62b263))
+
 ## [0.18.0](https://github.com/polandy/honeycomb/compare/v0.17.0...v0.18.0) (2026-12-19)
 
 
