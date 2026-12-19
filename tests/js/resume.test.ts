@@ -108,13 +108,33 @@ describe('useResume', () => {
 	})
 
 	// spec: DECISIONS-002.10
-	it('saves nothing before a picture of the open cull was shown', async () => {
-		const flow = resumeOn(async () => [stored(3)])
+	it('saves nothing before a picture of the open cull was shown when the folder set has no position', async () => {
+		const flow = resumeOn(async () => [])
 		flow.offer()
+		await flushPromises()
 		flow.progress.value = { decided: 2, total: 3 }
 		await flushPromises()
 
 		expect(flow.saved).toEqual([])
+	})
+
+	// spec: DECISIONS-002.24
+	it('saves the stored picture with the toolbar\'s new count when photos are decided in the grid, once the count is final', async () => {
+		const flow = resumeOn(async () => [stored(3)])
+		flow.offer()
+		await flushPromises()
+		expect(flow.saved).toEqual([])
+
+		flow.reading.value = true
+		flow.progress.value = { decided: 2, total: 3 }
+		await flushPromises()
+		expect(flow.saved).toEqual([])
+		flow.reading.value = false
+		await flushPromises()
+		flow.progress.value = { decided: 1, total: 3 }
+		await flushPromises()
+
+		expect(flow.saved.map(({ fileId, decided, total }) => [fileId, decided, total])).toEqual([[3, 2, 3], [3, 1, 3]])
 	})
 
 	it('does not offer once the user has moved on, nor for a folder set opened since', async () => {
