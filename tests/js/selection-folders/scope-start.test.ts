@@ -41,7 +41,7 @@ describe('the scope screen started from a folder menu', () => {
 
 	// spec: SELFOLDERS-001.13
 	it('drops the focus ring when the scan button loses the focus', async () => {
-		const { wrapper } = mountScope({ path: SELEKTION.path, mode: 'only' })
+		mountScope({ path: SELEKTION.path, mode: 'only' })
 		await flushPromises()
 		const scan = document.activeElement as HTMLElement
 
@@ -49,7 +49,6 @@ describe('the scope screen started from a folder menu', () => {
 		await flushPromises()
 
 		expect(scan.classList.contains('scope-screen__scan--ringed')).toBe(false)
-		expect(wrapper.exists()).toBe(true)
 	})
 
 	// spec: SELFOLDERS-001.13
