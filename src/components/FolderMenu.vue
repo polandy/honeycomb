@@ -109,6 +109,7 @@ const organising = computed(() => !props.originalsProtected || props.organise !=
 					:label="props.organise.label"
 					icon="folders"
 					:badge="props.organise.badge"
+					:pending="props.organise.pending === true"
 					:disabledReason="props.organise.disabledReason"
 					@select="emit('close'); props.organise.run()" />
 			</div>
