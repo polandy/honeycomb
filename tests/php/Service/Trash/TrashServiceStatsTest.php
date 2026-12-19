@@ -73,6 +73,34 @@ final class TrashServiceStatsTest extends TestCase {
 		$this->assertSame(['raws_removed' => 2, 'raws_removed_bytes' => 600], $this->counted());
 	}
 
+	// spec: STATS-001.102
+	public function testDuplicateCopiesAlsoCountAsRemovedDuplicatesAndSpaceFreedStaysOneSum(): void {
+		$nodes = $this->pair(1) + $this->pair(4);
+
+		$this->service($nodes)->trash($this->user(), [self::picture(1, 2, 3), self::picture(4, 5, 6)], duplicates: true);
+
+		$this->assertSame([
+			'trash_pictures' => 2, 'trash_files' => 6, 'trash_bytes' => 804,
+			'duplicates_removed_pictures' => 2, 'duplicates_removed_files' => 6, 'duplicates_removed_bytes' => 804,
+		], $this->counted());
+	}
+
+	// spec: STATS-001.102
+	public function testATrashThatIsNoDuplicateCleanupCountsNoRemovedDuplicates(): void {
+		$this->service($this->pair(1))->trash($this->user(), [self::picture(1, 2, 3)]);
+
+		$this->assertArrayNotHasKey('duplicates_removed_files', $this->counted());
+	}
+
+	// spec: STATS-001.102
+	public function testAPartialDuplicateTrashCountsOnlyTheFilesThatMoved(): void {
+		$nodes = $this->pair(1, new LockedException('IMG_0001.JPG'));
+
+		$this->service($nodes)->trash($this->user(), [self::picture(1, 2, 3)], duplicates: true);
+
+		$this->assertSame(['trash_files' => 2, 'trash_bytes' => 302, 'duplicates_removed_files' => 2, 'duplicates_removed_bytes' => 302], $this->counted());
+	}
+
 	// spec: STATS-001.7
 	public function testAFailedCountLeavesTheDeleteAndItsAnswerAsTheyAre(): void {
 		$this->failCounting();

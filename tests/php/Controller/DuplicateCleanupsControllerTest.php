@@ -23,6 +23,7 @@ use OCA\Honeycomb\Service\Trash\TrashBinGuard;
 use OCA\Honeycomb\Tests\Service\FakeCleanupLogStore;
 use OCA\Honeycomb\Tests\Service\FakeFlagStore;
 use OCA\Honeycomb\Tests\Service\FakeTrashBinItems;
+use OCA\Honeycomb\Tests\Service\StatsFixture;
 use OCA\Honeycomb\Tests\Service\Folder\FolderTreeFixture;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Http\Response;
@@ -36,6 +37,7 @@ use Psr\Log\LoggerInterface;
 
 final class DuplicateCleanupsControllerTest extends TestCase {
 	use FolderTreeFixture;
+	use StatsFixture;
 
 	private const string RUN = 'abcdefgh12345678';
 	private const int NOW = 10_000_000;
@@ -84,7 +86,7 @@ final class DuplicateCleanupsControllerTest extends TestCase {
 		$guard = new OriginalsGuard($appConfig, $logger);
 		$settings = new SettingsService($userConfig);
 		$runs = new CleanupRuns($this->log, $this->resolver(), $settings, $time);
-		$restore = new CleanupRestore($this->log, new RestoreService($this->trashItems, $this->resolver(), new FakeFlagStore(), $guard, $time, $logger));
+		$restore = new CleanupRestore($this->log, new RestoreService($this->trashItems, $this->resolver(), new FakeFlagStore(), $guard, $time, $logger), $this->stats());
 		$folders = new FolderTrash($this->resolver(), $settings, $guard, new TrashBinGuard($userConfig, $appConfig), $apps, $this->trashItems, $logger);
 		return new DuplicateCleanupsController(Application::APP_ID, $request, ApiResponseFixture::make($session, $request), $runs, $restore, $folders);
 	}
@@ -129,6 +131,16 @@ final class DuplicateCleanupsControllerTest extends TestCase {
 			array_combine(array_map(static fn (CleanupEntry $entry): int => $entry->fileId, $this->log->run('alice', self::RUN)), array_map(static fn (CleanupEntry $entry): CleanupState => $entry->state, $this->log->run('alice', self::RUN))),
 		);
 		$this->assertSame(['left' => 1, 'restored' => 1, 'gone' => 1], array_intersect_key($this->runs()[0] ?? [], ['left' => 0, 'restored' => 0, 'gone' => 0]));
+	}
+
+	// spec: STATS-001.102
+	public function testARestoreSubtractsTheRestoredCopiesFromTheRemovedDuplicatesAndLeavesSpaceFreed(): void {
+		$day = ['trash_pictures' => 3, 'trash_files' => 4, 'trash_bytes' => 905, 'duplicates_removed_pictures' => 3, 'duplicates_removed_files' => 4, 'duplicates_removed_bytes' => 905];
+		$this->statsStore()->rows['alice']['2026-03-01'] = $day;
+
+		$this->controller()->restore(self::RUN);
+
+		$this->assertSame(['duplicates_removed_pictures' => 2, 'duplicates_removed_files' => 2, 'duplicates_removed_bytes' => 600] + $day, $this->counted());
 	}
 
 	// spec: DUPLICATES-006.18
