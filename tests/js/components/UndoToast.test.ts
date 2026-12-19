@@ -190,7 +190,7 @@ describe('UndoToast above a bottom sheet', () => {
 	it('moves to the top of a phone screen while a modal panel holds the page', () => {
 		const style = readFileSync('src/components/UndoToast.vue', 'utf8').split('<style')[1] ?? ''
 
-		expect(style).toMatch(/@media only screen and \(max-width: 520px\)\s*\{\s*:global\(html\[data-scroll-locks\]\) \.undo-toast \{[^}]*top: calc\(70px/)
+		expect(style).toMatch(/@media only screen and \(max-width: 520px\)\s*\{\s*:global\(html\[data-scroll-locks\] \.undo-toast\) \{[^}]*top: calc\(70px/)
 	})
 })
 
