@@ -86,6 +86,19 @@ for (const [device, viewport] of Object.entries(VIEWPORTS)) {
 	}
 }
 
+// spec: DUPLICATES-004.5
+test('names the open pair\'s own totals on the group tabs', async ({ page }, testInfo) => {
+	const open = pair('501-502', side(501, 'Photos/2020/2020-08 Gardasee', 'trip', 98), side(502, LONG, 'backup', 100), { groups: 600, tiers: { exact: 400, same: 200 } })
+	await page.route(/\/apps\/honeycomb\/api\/v1\/duplicates\?(offset|limit)/, (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ groups: [], total: 0 }) }))
+	await openPairs(page, { pairs: [open], total: 1 })
+
+	await page.locator('[data-folder-pair]').first().click()
+
+	const tabs = page.getByRole('tablist', { name: 'Kind of duplicate' }).getByRole('tab')
+	await expect(tabs).toHaveText(['All 600', 'Exact copies 400', 'Same image 200'])
+	await page.screenshot({ path: testInfo.outputPath('duplicates-pair-tab-totals.png'), animations: 'disabled' })
+})
+
 // spec: DUPLICATES-004.13
 test('names a row by both full paths and tells the kinds and the state in words', async ({ page }) => {
 	await openPairs(page, ANSWER)
