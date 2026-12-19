@@ -5,7 +5,7 @@ import type { ListingEntry } from '../logic/listing.ts'
 import type { Picture } from '../logic/pairing.ts'
 import type { ResumePosition } from '../logic/resume-position.ts'
 
-import { computed, ref, watch } from 'vue'
+import { computed, ref, shallowRef, watch } from 'vue'
 import { parsePositions, pictureHolding, positionFileId, positionOf, resumeIndex } from '../logic/resume-position.ts'
 import { saveQueue } from '../logic/save-queue.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
@@ -41,6 +41,9 @@ export function useResume(api: ResumeApi, cull: ResumeCull) {
 	const fileId = ref<number | null>(null)
 	const offered = ref(false)
 	let tracking = false
+	/** The count of the open set's stored position, which a decision in the grid updates (DECISIONS-002.24). */
+	const storedCount = shallowRef<{ decided: number, total: number } | null>(null)
+	let counting = false
 	let opening = 0
 	let sent = ''
 	// One key: only the latest position is worth sending.
@@ -70,8 +73,8 @@ export function useResume(api: ResumeApi, cull: ResumeCull) {
 
 	watch(() => {
 		const shown = cull.shown()
-		return [shown === null ? null : positionFileId(shown), cull.folderSet(), cull.progress().decided, cull.progress().total, cull.countSettling?.() ?? false] as const
-	}, ([shownId, folderSet, decided, total, reading], previous) => {
+		return [shown === null ? null : positionFileId(shown), cull.folderSet(), cull.progress().decided, cull.progress().total, cull.countSettling?.() ?? false, storedCount.value] as const
+	}, ([shownId, folderSet, decided, total, reading, stored], previous) => {
 		if (shownId !== null) {
 			fileId.value = shownId
 			tracking = true
@@ -79,7 +82,8 @@ export function useResume(api: ResumeApi, cull: ResumeCull) {
 		if (shownId !== null || (previous !== undefined && decided !== previous[2])) {
 			dismiss()
 		}
-		const position = tracking && !reading && folderSet !== null && fileId.value !== null ? { folderSet, fileId: fileId.value, decided, total } : null
+		counting ||= stored !== null && (decided !== stored.decided || total !== stored.total)
+		const position = (tracking || counting) && !reading && folderSet !== null && fileId.value !== null ? { folderSet, fileId: fileId.value, decided, total } : null
 		if (position !== null && JSON.stringify(position) !== sent) {
 			sent = JSON.stringify(position)
 			save(position)
@@ -92,6 +96,8 @@ export function useResume(api: ResumeApi, cull: ResumeCull) {
 		dismiss()
 		fileId.value = null
 		tracking = false
+		storedCount.value = null
+		counting = false
 		sent = ''
 		api.loadPositions().then((answer) => {
 			const set = cull.folderSet()
@@ -100,6 +106,7 @@ export function useResume(api: ResumeApi, cull: ResumeCull) {
 				return
 			}
 			fileId.value = position.fileId
+			storedCount.value = { decided: position.decided, total: position.total }
 			offered.value = true
 		}).catch((error: unknown) => logger.error('Could not read the resume positions.', { error }))
 	}
@@ -109,6 +116,8 @@ export function useResume(api: ResumeApi, cull: ResumeCull) {
 		opening++
 		dismiss()
 		tracking = false
+		storedCount.value = null
+		counting = false
 		sent = ''
 		fileId.value = pictureHolding(cull.pictures(), stored) === null ? null : stored
 		resume()

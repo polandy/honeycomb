@@ -121,6 +121,7 @@ describe('useResume', () => {
 	// spec: DECISIONS-002.24
 	it('saves the stored picture with the toolbar\'s new count when photos are decided in the grid, once the count is final', async () => {
 		const flow = resumeOn(async () => [stored(3)])
+		flow.progress.value = { decided: 1, total: 3 }
 		flow.offer()
 		await flushPromises()
 		expect(flow.saved).toEqual([])
