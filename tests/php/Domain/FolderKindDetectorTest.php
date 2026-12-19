@@ -73,6 +73,44 @@ final class FolderKindDetectorTest extends TestCase {
 		]);
 	}
 
+	// spec: DUPLICATES-008.21
+	public function testATripUnderAMonthFolderOfAYearAndWithAnyDateSeparator(): void {
+		$this->assertKinds([
+			'Photos/2020/08_August/2020-08-15 Gardasee' => FolderKind::Trip,
+			'Photos/2020/08 August/2020-08-15 Gardasee' => FolderKind::Trip,
+			'Photos/2020/08/2020-08-15' => FolderKind::Trip,
+			'Photos/2020/12-Dezember/2020-12 Silvester' => FolderKind::Trip,
+			'Fotos/2020/2020-08-15-Gardasee' => FolderKind::Trip,
+			'Fotos/2020/2020-08-15_Gardasee' => FolderKind::Trip,
+			'Fotos/2020/2020-08_Gardasee' => FolderKind::Trip,
+			'Photos/08_August/2020-08-15 Gardasee' => FolderKind::Other,
+			'Photos/2020/13_X/2020-08-15 Gardasee' => FolderKind::Other,
+			'Photos/2020/August/2020-08-15 Gardasee' => FolderKind::Other,
+			'Photos/2020/08_August/Gardasee' => FolderKind::Other,
+			'Photos/2020/08_August/2020-08-15Gardasee' => FolderKind::Other,
+			'Photos/2020/08_August/2020-08-15.Gardasee' => FolderKind::Other,
+		]);
+	}
+
+	// spec: DUPLICATES-008.22
+	public function testACameraCardDumpIsABackup(): void {
+		$this->assertKinds([
+			'DCIM/100_FUJI' => FolderKind::Backup,
+			'DCIM/100CANON' => FolderKind::Backup,
+			'Card/101_FUJI' => FolderKind::Backup,
+			'100APPLE' => FolderKind::Backup,
+			'100MSDCF' => FolderKind::Backup,
+			'100_fuji' => FolderKind::Other,
+			'100_Gardasee' => FolderKind::Other,
+			'Urlaub/100_FUJI' => FolderKind::Backup,
+			'1000_FUJI' => FolderKind::Other,
+			'10_FUJI' => FolderKind::Other,
+			'100_' => FolderKind::Other,
+			'100 Gardasee' => FolderKind::Other,
+			'100_Gardasee Tag 2' => FolderKind::Other,
+		]);
+	}
+
 	// spec: DUPLICATES-008.4
 	public function testSelectionAndSlideshowShareTheWordsOfSelectionFolders(): void {
 		$expected = [
