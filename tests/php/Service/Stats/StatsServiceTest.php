@@ -65,7 +65,7 @@ final class StatsServiceTest extends TestCase {
 	// spec: STATS-001.101
 	public function testCountOnBooksTheDayOfTheGivenTimeInTheUsersTimeZone(): void {
 		$this->config['alice']['core']['timezone'] = 'Europe/Berlin';
-		$this->store->rows['alice']['2026-03-02'] = ['duplicates_removed_files' => 5];
+		$this->store->add('alice', '2026-03-02', StatsMetric::DuplicatesRemovedFiles, 5);
 
 		$this->service()->countOn($this->user(), self::LATE_ON_1_MARCH, new StatsCount(StatsMetric::DuplicatesRemovedFiles, -2));
 
