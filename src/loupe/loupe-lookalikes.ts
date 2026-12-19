@@ -7,6 +7,15 @@ export const LOOKALIKE_DWELL_MS = 400
 /** The photo a look-up is for; the etag tells a changed file from the one cached. */
 export interface LookalikeKey { readonly fileId: number, readonly etag: string }
 
+/** The phases of a look-up. */
+export const LOOKALIKE_PHASE = {
+	IDLE: 'idle',
+	WAITING: 'waiting',
+	CHECKING: 'checking',
+	READY: 'ready',
+	FAILED: 'failed',
+} as const
+
 /** The look-up of the photo shown: nothing, waiting out the dwell, asking, answered or failed. */
 export type LookalikeState<T>
 	= | { readonly phase: 'idle' }
@@ -32,10 +41,13 @@ export function createLookalikeLookup<T>(deps: LookalikeDeps<T>) {
 	const cache = new Map<number, { readonly etag: string, readonly answer: T }>()
 	const listeners = new Set<(state: LookalikeState<T>) => void>()
 	let current: LookalikeKey | null = null
-	let state: LookalikeState<T> = { phase: 'idle' }
+	let state: LookalikeState<T> = { phase: LOOKALIKE_PHASE.IDLE }
 	let cancelTimer: (() => void) | null = null
 	let abort: AbortController | null = null
 
+	/**
+	 *
+	 */
 	function set(next: LookalikeState<T>): void {
 		state = next
 		for (const listener of listeners) {
@@ -43,6 +55,9 @@ export function createLookalikeLookup<T>(deps: LookalikeDeps<T>) {
 		}
 	}
 
+	/**
+	 *
+	 */
 	function stop(): void {
 		cancelTimer?.()
 		cancelTimer = null
@@ -50,35 +65,41 @@ export function createLookalikeLookup<T>(deps: LookalikeDeps<T>) {
 		abort = null
 	}
 
+	/**
+	 *
+	 */
 	function ask(key: LookalikeKey): void {
 		const own = new AbortController()
 		abort = own
-		set({ phase: 'checking' })
+		set({ phase: LOOKALIKE_PHASE.CHECKING })
 		deps.fetch(key.fileId, own.signal).then((answer) => {
 			if (own.signal.aborted) {
 				return
 			}
 			abort = null
 			cache.set(key.fileId, { etag: key.etag, answer })
-			set({ phase: 'ready', answer })
+			set({ phase: LOOKALIKE_PHASE.READY, answer })
 		}, () => {
 			if (own.signal.aborted) {
 				return
 			}
 			abort = null
-			set({ phase: 'failed' })
+			set({ phase: LOOKALIKE_PHASE.FAILED })
 		})
 	}
 
+	/**
+	 *
+	 */
 	function begin(key: LookalikeKey): void {
 		stop()
 		current = key
 		const hit = cache.get(key.fileId)
 		if (hit !== undefined && hit.etag === key.etag) {
-			set({ phase: 'ready', answer: hit.answer })
+			set({ phase: LOOKALIKE_PHASE.READY, answer: hit.answer })
 			return
 		}
-		set({ phase: 'waiting' })
+		set({ phase: LOOKALIKE_PHASE.WAITING })
 		cancelTimer = deps.clock.after(LOOKALIKE_DWELL_MS, () => {
 			cancelTimer = null
 			ask(key)
@@ -99,11 +120,11 @@ export function createLookalikeLookup<T>(deps: LookalikeDeps<T>) {
 		hide(): void {
 			stop()
 			current = null
-			set({ phase: 'idle' })
+			set({ phase: LOOKALIKE_PHASE.IDLE })
 		},
 		/** Tries again at once after a failure; nothing else retries. */
 		retry(): void {
-			if (state.phase === 'failed' && current !== null) {
+			if (state.phase === LOOKALIKE_PHASE.FAILED && current !== null) {
 				stop()
 				ask(current)
 			}
@@ -112,11 +133,11 @@ export function createLookalikeLookup<T>(deps: LookalikeDeps<T>) {
 		invalidate(fileIds: readonly number[]): void {
 			const changed = new Set(fileIds)
 			for (const [id, entry] of cache) {
-				if (changed.has(id) || (deps.related?.(entry.answer) ?? []).some(related => changed.has(related))) {
+				if (changed.has(id) || (deps.related?.(entry.answer) ?? []).some((related) => changed.has(related))) {
 					cache.delete(id)
 				}
 			}
-			if (current !== null && state.phase !== 'idle' && (changed.has(current.fileId) || (state.phase === 'ready' && !cache.has(current.fileId)))) {
+			if (current !== null && state.phase !== LOOKALIKE_PHASE.IDLE && (changed.has(current.fileId) || (state.phase === LOOKALIKE_PHASE.READY && !cache.has(current.fileId)))) {
 				begin(current)
 			}
 		},

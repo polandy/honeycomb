@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { LookalikeClock, LookalikeState } from '../../src/loupe/loupe-lookalikes.ts'
+
 import { describe, expect, it } from 'vitest'
 import { createLookalikeLookup, LOOKALIKE_DWELL_MS } from '../../src/loupe/loupe-lookalikes.ts'
 
@@ -44,11 +45,14 @@ function setup(related?: (answer: string) => readonly number[]) {
 		}),
 	})
 	const states: LookalikeState<string>[] = []
-	lookup.subscribe(state => states.push(state))
+	lookup.subscribe((state) => states.push(state))
 	return { ...time, calls, lookup, states }
 }
 
-const flush = async () => { await Promise.resolve(); await Promise.resolve() }
+async function flush() {
+	await Promise.resolve()
+	await Promise.resolve()
+}
 
 describe('createLookalikeLookup', () => {
 	it('waits the dwell of 400 ms before it asks the server', () => {
@@ -165,7 +169,7 @@ describe('createLookalikeLookup', () => {
 	})
 
 	it('clears every entry whose group names the changed photo', async () => {
-		const t = setup(answer => (answer === 'one' ? [1, 7] : []))
+		const t = setup((answer) => (answer === 'one' ? [1, 7] : []))
 		t.lookup.show({ fileId: 1, etag: 'a' })
 		t.advance(400)
 		t.calls[0]!.resolve('one')
@@ -212,11 +216,11 @@ describe('createLookalikeLookup', () => {
 	it('tells a subscriber each change and stops after unsubscribe', () => {
 		const t = setup()
 		const own: string[] = []
-		const stop = t.lookup.subscribe(state => own.push(state.phase))
+		const stop = t.lookup.subscribe((state) => own.push(state.phase))
 		t.lookup.show({ fileId: 1, etag: 'a' })
 		stop()
 		t.lookup.hide()
 		expect(own).toEqual(['waiting'])
-		expect(t.states.map(s => s.phase)).toEqual(['waiting', 'idle'])
+		expect(t.states.map((s) => s.phase)).toEqual(['waiting', 'idle'])
 	})
 })
