@@ -97,7 +97,7 @@ export function shortenPath(path: string, budget: number): string {
 		return path
 	}
 	const tail = `/${MIDDLE}/${segments[segments.length - 1]}`
-	let head = segments[0] as string
+	let head = segments.slice(0, 1).join('')
 	for (const segment of segments.slice(1, -1)) {
 		if (head.length + 1 + segment.length + tail.length > budget) {
 			break
