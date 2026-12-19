@@ -106,7 +106,8 @@ and the cleanup (X5, X6) are not part of it: the page removes nothing.
 - **When** the user presses *Same image*
 - **Then** only that group is listed, the tabs carry the counts 3, 2 and 1, and *Near-duplicates and
   bursts: see the series in the cull* is a link, not a tab; pressing it closes the page to the cull
-- **And** with a folder pair open, the tabs carry the pair's own totals from the server (its groups and tiers, the numbers its row shows), not the groups loaded so far
+- **And** with a folder pair open, the tabs carry the pair's own totals from the server (its
+  groups and tiers, the numbers its row shows), not the groups loaded so far
 
 ### DUPLICATES-004.6 – Sort and filter
 
