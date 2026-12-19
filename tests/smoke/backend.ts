@@ -126,8 +126,11 @@ export async function routeContext(
 	const running = new Set<Promise<unknown>>()
 	const cancelled = new Set<unknown>()
 	const waiters = new Set<{ done: () => boolean, resolve: () => void }>()
+	const admitted = new Set<unknown>()
 	let closing = false
+	let quiesced = false
 	const isOpenWrite = (request: SeenRequest): boolean => !READ_METHODS.has(request.method())
+	const isAdmittedWrite = (request: SeenRequest): boolean => admitted.has(request) && isOpenWrite(request)
 	const wake = (): void => {
 		for (const waiter of waiters) {
 			if (waiter.done()) {
@@ -148,7 +151,7 @@ export async function routeContext(
 	const pageClosed = (page: ClosingPage): void => {
 		for (const [request, owner] of inFlight) {
 			if (owner === page) {
-				if (isOpenWrite(request)) {
+				if (isAdmittedWrite(request)) {
 					unsettled?.push(`${request.method()} ${request.url()}`)
 				}
 				cancelled.add(request)
@@ -162,6 +165,9 @@ export async function routeContext(
 			const page = pageOf(request)
 			seen.add(request)
 			inFlight.set(request, page)
+			if (!quiesced) {
+				admitted.add(request)
+			}
 			if (page !== null && !watched.has(page)) {
 				watched.add(page)
 				page.once('close', () => pageClosed(page))
@@ -178,6 +184,9 @@ export async function routeContext(
 	async function handle(route: Route): Promise<void> {
 		const request = route.request()
 		handled.add(request)
+		if (quiesced && !admitted.has(request)) {
+			return route.abort('blockedbyclient')
+		}
 		const decision = routeDecision({ method: request.method(), url: request.url() }, baseUrl, target?.backend ?? null, isWrite)
 		if (decision === 'abort') {
 			attempted.push(`${request.method()} ${request.url()}`)
@@ -189,9 +198,10 @@ export async function routeContext(
 		}
 		return route.continue()
 	}
-	// An open write settles before the pages close; closing them ends every other request, and the handlers settle before the routes go.
+	// New requests are blocked first, so no write can start between the settle and the close; closing ends every other request, and the handlers settle before the routes go.
 	return async () => {
-		await until(() => ![...inFlight.keys()].some(isOpenWrite))
+		quiesced = true
+		await until(() => ![...inFlight.keys()].some(isAdmittedWrite))
 		closing = true
 		await Promise.all(context.pages().map((page) => page.close()))
 		await Promise.allSettled([...running])
