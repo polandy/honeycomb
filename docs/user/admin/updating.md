@@ -75,6 +75,10 @@ for *Duplicates*. A user's **Preferred folders** list from the settings moves in
 that user opens *Duplicates*: each folder still wins over every other, in the same order, and the
 list leaves the settings. A folder that no longer exists is dropped.
 
+The same update adds the table `honeycomb_cleanup_log`, which notes for each user the files a
+*Duplicates* cleanup moved to the trash bin, so **Restore** works after a reload. It starts empty and
+keeps an entry for 30 days; nothing else changes and no data moves.
+
 ## Installed before 0.2.0: install again
 
 0.2.0 replaces the migrations of 0.1.0 and of every Git checkout before 2026-11-23 with one

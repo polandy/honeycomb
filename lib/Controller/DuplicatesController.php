@@ -11,7 +11,7 @@ use OCA\Honeycomb\Domain\DuplicatePage;
 use OCA\Honeycomb\Service\Duplicates\DuplicateDismissals;
 use OCA\Honeycomb\Service\Duplicates\DuplicateFinder;
 use OCA\Honeycomb\Service\Settings\LibraryRootsGuard;
-use OCA\Honeycomb\Service\Trash\DuplicateTrash;
+use OCA\Honeycomb\Service\Trash\CleanupTrash;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http\Attribute\FrontpageRoute;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
@@ -30,7 +30,7 @@ final class DuplicatesController extends Controller {
 		private DuplicateFinder $finder,
 		private LibraryRootsGuard $roots,
 		private DuplicateDismissals $dismissals,
-		private DuplicateTrash $trash,
+		private CleanupTrash $trash,
 	) {
 		parent::__construct($appName, $request);
 	}
@@ -60,11 +60,11 @@ final class DuplicatesController extends Controller {
 		});
 	}
 
-	/** Moves each group's removed copies into the trash bin once its keeper is checked again, and reports every file (DUPLICATES-006). */
+	/** Moves each group's removed copies into the trash bin once its keeper is checked again, reports every file and logs them under the run's key (DUPLICATES-006). */
 	#[NoAdminRequired]
 	#[UserRateLimit(limit: WriteRateLimit::LIMIT, period: WriteRateLimit::PERIOD_SECONDS)]
 	#[FrontpageRoute(verb: 'POST', url: '/api/v1/duplicates/trash')]
-	public function trash(array $groups = []): Response {
-		return $this->api->forUser(fn (IUser $user): Response => new JSONResponse(['groups' => $this->trash->trash($user, $groups)]));
+	public function trash(array $groups = [], string $run = ''): Response {
+		return $this->api->forUser(fn (IUser $user): Response => new JSONResponse($this->trash->trash($user, $groups, $run)));
 	}
 }

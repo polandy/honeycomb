@@ -30,10 +30,11 @@ describe('APP_SEAMS', () => {
 	it('hands the Duplicates page the run calls, the folder pairs, the pair rule and the cleanup calls', () => {
 		const duplicates = APP_SEAMS.duplicates()
 
-		expect(Object.keys(duplicates)).toEqual(['groups', 'run', 'start', 'stop', 'dismiss', 'folderPairs', 'pairRule', 'cleanup'])
+		expect(Object.keys(duplicates)).toEqual(['groups', 'run', 'start', 'stop', 'dismiss', 'folderPairs', 'pairRule', 'cleanup', 'recentCleanups'])
 		expect(Object.keys(duplicates.folderPairs!)).toEqual(['pairs'])
 		expect(Object.keys(duplicates.pairRule!)).toEqual(['save', 'preview'])
-		expect(Object.keys(duplicates.cleanup!)).toEqual(['merge', 'trash', 'restore'])
+		expect(Object.keys(duplicates.cleanup!)).toEqual(['merge', 'trash', 'restore', 'emptyFolders', 'trashFolder'])
+		expect(Object.keys(duplicates.recentCleanups!)).toEqual(['list', 'restore'])
 		expect(Object.keys(duplicates.cleanup!.merge)).toEqual(['lookupSidecars', 'lookupEmbeddedXmp', 'saveSidecars', 'saveFlags', 'now'])
 	})
 

@@ -74,6 +74,14 @@ A rule never keeps the smaller copy: when the other copy has more pixels, or a R
 lacks, the group says *Check this one* and the other rules pick the keeper. A rule never removes a
 copy in a selection or slideshow folder either; those belong to *Selection folders*.
 
+### Clean up a pair by its rule
+
+Once a pair has a rule, a bar below its groups reads, for example, "398 groups follow the rule" and
+"412 copies (430 files) to the Nextcloud trash bin · saves 1.9 GB · 14 stay". **Review and move…**
+takes exactly the groups that follow the rule; a group that needs a decision or a check, or whose
+kept copy lies in a third folder, stays for you. The bar hides while you tick groups yourself, and
+while your admin has switched removing off.
+
 ## Selection and slideshow folders
 
 Copies in a selection or slideshow folder are **locked** here, because *Selection folders* first tags
@@ -100,9 +108,11 @@ icon and a word), why it is the suggested one, and its size, pixels, rating, fla
 path is shortened in the middle.
 
 Open a group, choose which copies to keep (the suggested one is kept at first) and press **Move 2
-copies to trash…**. The dialog lists the copies, files and space, and what the kept copy takes over
-from the others: the pick or reject they agree on, *Keep RAW*, the highest rating, a colour label
-and every tag. **Cancel** has focus; only **Move 2 copies to trash** goes on.
+copies to trash…**. The dialog lists the copies, files and space, then the same per folder: "From
+Photos/Handy-Backup 2020/DCIM/Camera: 398 copies, 412 files" with its space, and the folder the
+kept copies stay in. It says what the kept copy takes over from the others: the pick or reject they
+agree on, *Keep RAW*, the highest rating, a colour label and every tag. **Cancel** has focus; only
+**Move 2 copies to trash** goes on.
 
 ## Clean up many groups at once
 
@@ -126,11 +136,30 @@ sidecars included, to the Nextcloud trash bin. Before it does, the server checks
 has not changed since the scan; a group whose kept copy changed is skipped and stays in the list.
 The kept photo itself is never moved, renamed or rewritten, and the last copy is never removed.
 
-At the end the card reads, for example, "Cleaned 38 groups, 41 copies, 612 MB; 2 groups skipped:
-changed since the scan" and lists the skipped groups. **Restore all** puts every moved copy back
-where it was (restored photos come back marked rejected); the merged metadata of the kept photo
-stays. **Try again** retries the groups that failed. You can also restore files from Nextcloud's
-own trash bin.
+The card shows "Moving to trash: 3 of 24 groups" with a bar and **Stop**, which ends the job after
+the group in hand, never inside one. At the end the card reads, for example, "Cleaned 38 groups, 41
+copies, 612 MB; 2 groups skipped: changed since the scan" and lists the skipped groups. **Restore
+all** puts every moved copy back where it was (restored photos come back marked rejected); the
+merged metadata of the kept photo stays. **Try again** retries the groups that failed. You can also
+restore files from Nextcloud's own trash bin.
+
+### Recent cleanups: Restore after a reload
+
+honeycomb notes on the server what each cleanup moved. Under the folder pairs, **Recent cleanups**
+lists your cleanups of the last 30 days, newest first, for example "41 copies from
+Photos/Handy-Backup 2020/DCIM/Camera · 612 MB · Dec 19, 2026, 1:00 AM". **Restore** brings back
+every copy of that cleanup still in the trash bin, also after a reload, on another device or days
+later; the row then reads **Restored**. If some copies could not come back, the line says how many:
+"Restored 38 of 41 copies. 2 are no longer in the trash bin. 1 could not be restored…". A copy whose
+place is taken stays in the trash bin, and **Restore** tries it again. Nextcloud empties its trash
+bin after 30 days by default, so a cleanup older than that is no longer listed.
+
+### Remove an empty folder
+
+When a cleanup left a source folder with nothing in it, hidden files included, the card offers
+**Remove empty folder Camera…**. It asks first ("Move the empty folder … to the trash bin?", with
+**Cancel** in focus) and moves only that folder to the trash bin. A folder is never removed
+automatically, and one that received a file in the meantime stays.
 
 **digiKam:** let digiKam rescan the folders afterwards. It sees the removed copies as gone and reads
 the merged tags and rating from the kept photo's sidecar. A copy restored from the trash bin

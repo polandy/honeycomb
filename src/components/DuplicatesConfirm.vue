@@ -1,0 +1,127 @@
+<!--
+  - SPDX-FileCopyrightText: 2026 honeycomb contributors
+  - SPDX-License-Identifier: AGPL-3.0-or-later
+-->
+<script setup lang="ts">
+import type { DuplicateRemoval } from '../logic/duplicates-cleanup.ts'
+
+import { computed } from 'vue'
+import ConfirmDialog from './ConfirmDialog.vue'
+import { folderSumText, fromFolderText, keepersText, keptInText, stayText } from '../duplicates/cleanup-run-text.ts'
+import { batchMergeText, confirmFacts, confirmLabel, confirmTitle, mergeText, notInSidecarsText } from '../duplicates/cleanup-text.ts'
+import { batchTotals } from '../logic/duplicates-batch.ts'
+import { keeperMerge, mergeIsEmpty } from '../logic/duplicates-merge.ts'
+import { folderSums, keptFolders } from '../logic/duplicates-review.ts'
+import { formatFileSize, t } from '../shared/l10n.ts'
+
+const props = withDefaults(defineProps<{
+	/** The removals asked about, one group, a batch or a pair's review (DUPLICATES-006.4, DUPLICATES-007.4, DUPLICATES-007.14). */
+	removals: readonly DuplicateRemoval[]
+	/** Whether picks and rejects are written to sidecars too. */
+	writeFlagsToXmp?: boolean
+	/** The groups of a pair's review that do not follow its rule; null for a group or a batch. */
+	stay?: number | null
+}>(), {
+	writeFlagsToXmp: true,
+	stay: null,
+})
+
+const emit = defineEmits<{
+	cancel: []
+	confirm: []
+}>()
+
+const totals = computed(() => batchTotals(props.removals))
+const merges = computed(() => props.removals.map((removal) => keeperMerge(removal.group, removal.keeper)))
+const merge = computed(() => (props.removals.length === 1
+	? mergeText(merges.value[0]!)
+	: batchMergeText(merges.value.filter((each) => !mergeIsEmpty(each)).length, props.removals.length)))
+const flagsOnlyHere = computed(() => !props.writeFlagsToXmp && merges.value.some((each) => each.decision.flag !== undefined || each.decision.keepRaw !== undefined))
+</script>
+
+<template>
+	<ConfirmDialog
+		:title="confirmTitle(totals.copies)"
+		:confirmLabel="confirmLabel(totals.copies)"
+		cancel
+		danger
+		focusCancel
+		@cancel="emit('cancel')"
+		@confirm="emit('confirm')">
+		<div class="duplicates-confirm" data-duplicate-confirm>
+			<p>{{ t('honeycomb', 'Only the copies marked Remove go; the kept copy stays where it is.') }}</p>
+			<table>
+				<tbody>
+					<tr v-for="fact in confirmFacts(totals.copies, totals.files, totals.bytes, totals.groups)" :key="fact.label">
+						<td>{{ fact.label }}</td>
+						<td>{{ fact.value }}</td>
+					</tr>
+				</tbody>
+			</table>
+			<table data-duplicate-confirm-folders>
+				<tbody>
+					<tr v-for="sum in folderSums(props.removals)" :key="sum.folder" data-confirm-from>
+						<td>
+							<span class="duplicates-confirm__path">{{ fromFolderText(sum.folder) }}</span>
+							<span class="duplicates-confirm__muted">{{ folderSumText(sum) }}</span>
+						</td>
+						<td>{{ formatFileSize(sum.bytes) }}</td>
+					</tr>
+					<tr v-for="kept in keptFolders(props.removals)" :key="kept.folder" data-confirm-kept>
+						<td><span class="duplicates-confirm__path">{{ keptInText(kept.folder) }}</span></td>
+						<td>{{ keepersText(kept.keepers) }}</td>
+					</tr>
+				</tbody>
+			</table>
+			<p data-duplicate-merge>
+				{{ merge }}
+			</p>
+			<p v-if="props.stay !== null && props.stay > 0" data-confirm-stay>
+				{{ stayText(props.stay) }}
+			</p>
+			<p v-if="flagsOnlyHere">
+				{{ notInSidecarsText() }}
+			</p>
+			<p>{{ t('honeycomb', 'Everything goes to the Nextcloud trash bin; nothing is deleted for good. You can restore all of it afterwards, also after a reload, under Recent cleanups. Sidecars leave with their photo.') }}</p>
+		</div>
+	</ConfirmDialog>
+</template>
+
+<style scoped>
+.duplicates-confirm p {
+	margin: 0 0 var(--default-grid-baseline);
+}
+
+.duplicates-confirm table {
+	margin-bottom: var(--default-grid-baseline);
+}
+
+.duplicates-confirm table {
+	width: 100%;
+	table-layout: auto;
+}
+
+/* Nextcloud's server styles keep cells on one line; a long label must wrap so its value stays visible. */
+.duplicates-confirm td {
+	padding: 0 calc(2 * var(--default-grid-baseline)) 0 0;
+	vertical-align: top;
+	white-space: normal;
+	overflow-wrap: anywhere;
+}
+
+.duplicates-confirm td:last-child {
+	padding-inline-end: 0;
+	text-align: end;
+	white-space: nowrap;
+}
+
+.duplicates-confirm__path {
+	display: block;
+	overflow-wrap: anywhere;
+}
+
+.duplicates-confirm__muted {
+	display: block;
+	color: var(--color-text-maxcontrast);
+}
+</style>

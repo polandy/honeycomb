@@ -180,3 +180,4 @@
 7 18.1 tests/e2e/duplicates-copy-rows.spec.ts
 6 18.1 tests/e2e/decided-count.spec.ts
 4 18.1 tests/e2e/duplicates-selection-lock.spec.ts
+8 60.0 tests/e2e/duplicates-cleanup-run.spec.ts

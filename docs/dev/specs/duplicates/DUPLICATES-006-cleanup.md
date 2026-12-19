@@ -5,7 +5,8 @@
 - Origin: owner approval of the duplicates concept 2026-12-12 (`docs/dev/plans/duplicates-concept.md`,
   *Cleanup flow and safety*, *Merging picks, rejects, ratings, tags and XMP*; mockup
   `docs/dev/mockup/duplicates.html`), build slice X5; ADR 0101
-- Depends on: DUPLICATES-002, DUPLICATES-005, DELETE-001, XMP-002, DECISIONS-001, ADR 0079, ADR 0091
+- Depends on: DUPLICATES-002, DUPLICATES-005, DELETE-001, DELETE-007, XMP-002, DECISIONS-001, ADR 0079,
+  ADR 0091, ADR 0122
 
 ## Purpose
 
@@ -22,7 +23,10 @@ just before, the last copy is never removed and everything can be restored.
 - **Confirmation.** A dialog *Move 2 copies to the trash bin?* lists the copies removed, the files
   moved (photos, RAWs, sidecars) and the space freed, says what the merge writes ("Written to the
   keeper before anything is trashed: rating 4 ★ (highest); tags trip." or "Nothing to merge: …") and
-  that everything goes to the trash bin. *Cancel* has focus; the destructive button *Move 2 copies to
+  that everything goes to the trash bin. Below the totals it sums the removal **per source folder**,
+  the folder of each removed copy, most copies first: "From Handy-Backup 2020/DCIM/Camera" with "398
+  copies, 412 files" and its space; then "Kept in 2020/2020-08 Gardasee" with the number of kept
+  copies that take a merge, per folder. *Cancel* has focus; the destructive button *Move 2 copies to
   trash* is not preselected. While picks and rejects are not written to sidecars (*write XMP* off) and
   the merge changes the flag, it says "Picks and rejects are merged in honeycomb only, not written to
   sidecars."
@@ -56,7 +60,9 @@ just before, the last copy is never removed and everything can be restored.
   `same`, an empty keeper or copy, a bad file, a file sent twice, the keeper among the copies,
   more than 500 files) answers `400` and touches nothing. The answer is
   `{"groups": [[[{"fileId": 4, "result": "trashed"}, …], …], …]}`, by group, copy and file in the
-  order sent, with DELETE-001's results.
+  order sent, with DELETE-001's results. The body may carry `"run": "<key>"`; the answer carries
+  `"run"`, the key of the run log the trashed files were written to (below), or null while nothing
+  of the run was trashed yet.
 - **`protect_originals`** (ADR 0079): the page shows "Removing is switched off by your admin" in place
   of the button; the endpoint answers `403 protected` and touches nothing, and a run that meets it ends
   at once. The scan and the list stay.
@@ -87,9 +93,45 @@ just before, the last copy is never removed and everything can be restored.
   moved*), and offers *Restore all*, *Try again* (for the groups whose merge or move failed; a changed
   group needs a new scan) and *Close*. The list is loaded again, so the skipped groups stay in it. A
   request that fails ends the run, says so and leaves the remaining groups untouched.
-- **Restore.** *Restore all* puts back every file the run moved through the restore of ADR 0091 (which
-  marks the restored photos rejected) and reads "Restored 41 copies from the trash bin."; the keeper's
-  merged metadata stays. A failed restore says "Could not restore the copies. Try again."
+- **The run log** (ADR 0122). Every file the trash endpoint moved is written to the user's cleanup
+  log, `honeycomb_cleanup_log`: the run key, the copy's lead, the file, its folder (id and path), its
+  size, when, and its state `trashed`, `restored` or `gone`. The first request of a run sends no key;
+  the server makes one (16 random characters) when it trashes the first file and answers it, and
+  the client sends it with every later group of the run. Entries older than 30 days (the trash
+  bin's default retention) are dropped when the user next cleans up.
+- **Restore.** *Restore all* and a *Recent cleanups* row call `POST
+  /apps/honeycomb/api/v1/duplicates/cleanups/{run}/restore`. The server takes the run's copies still
+  `trashed`, lead first, and restores them through the restore of ADR 0091 (which marks the
+  restored photos rejected) in chunks of at most 500 files. A copy whose files all came back is
+  `restored`; one the trash bin no longer holds (`notInTrash`) is `gone`; any other result
+  (`conflict`, `folderGone`, `notPermitted`, `failed`) leaves it `trashed`, so *Restore* can try it
+  again. The answer is `{"restored": n, "gone": n, "failed": n}` in copies; an unknown run, or one
+  of another user, answers `404 notFound`; `protect_originals` `403 protected`. The card reads
+  "Restored 41 copies from the trash bin."; a restore that brought back only some reads "Restored 38
+  of 41 copies. 2 are no longer in the trash bin. 1 could not be restored, its place is taken or not
+  writable. Try again." The keeper's merged metadata stays. A failed request says "Could not restore
+  the copies. Try again."
+- **Recent cleanups.** The folder pairs view lists, below the pairs, the user's runs of the last 30
+  days, newest first, at most 10 (`GET /apps/honeycomb/api/v1/duplicates/cleanups`: `{"runs":
+  [{"run", "at", "copies", "files", "bytes", "folders": [{"folderId", "path", "copies"}], "left",
+  "restored", "gone"}]}`, counts in copies). Each row reads "41 copies from Handy-Backup
+  2020/DCIM/Camera · 612 MB · Dec 19, 2026, 1:00 AM" (its date and time; "and 2 more folders" for
+  a run of several) with *Restore* while `left` > 0, else the word *Restored*, or *No longer in the
+  trash bin* when nothing came back. It survives a reload, another device and a closed tab. While
+  the admin protects the originals *Restore* is disabled. The list loads with the page and again
+  after each run and restore; a failed load says "Could not load the recent cleanups." with *Try
+  again*.
+- **Remove empty folder…** After a run, the report offers *Remove empty folder {name}…* for each
+  source folder of the run that is now empty (`GET …/cleanups/{run}/empty` answers `{"folders":
+  [{"folderId", "path"}]}`: the run's folders that still exist and hold nothing, hidden files
+  included; never the user's root or a library root). Never automatic. It opens a confirm "Move the
+  empty folder {path} to the trash bin?" with *Cancel* in focus and the red *Move folder to trash*.
+  `POST …/cleanups/{run}/folders/{folderId}/trash` checks right before that the folder is one of the
+  run's and holds nothing (`409 notEmpty`, `404 notFound`), then moves it through *Delete folder*
+  (DELETE-007, ADR 0118) with its answers (`403 protected`, `409 libraryRoot`, `409 noTrashBin`, …).
+  Done: the button goes and the card says "Moved the folder {name} to the trash bin."; a refusal
+  says "Could not move the folder: it is not empty any more." or "Could not move the folder. Try
+  again."
 
 ## Acceptance criteria
 
@@ -195,10 +237,53 @@ just before, the last copy is never removed and everything can be restored.
 - **Then** *Selection folders* shows that folder's detail, on a phone, a tablet and a desktop; with
   no module the note reads "Selection folder: keep or remove it in Files." and offers no button
 
+### DUPLICATES-006.16 – The confirmation sums per source folder
+
+- **Given** removals whose copies lie in two source folders and whose keepers lie in one folder
+- **Then** the dialog lists each source folder with its copies, files and space, the folder with
+  the most copies first, and the kept folder with the number of its keepers
+
+### DUPLICATES-006.17 – The run log
+
+- **Given** a run of two groups, the first sent without a run key
+- **Then** the server writes each trashed file with its copy's lead, folder, size and state
+  `trashed`, answers the new key, writes the second group under the same key, and writes nothing
+  for a group whose keeper changed; entries older than 30 days are dropped
+
+### DUPLICATES-006.18 – Restore after a reload
+
+- **Given** a run that moved copies, and the page loaded again
+- **When** the user presses *Restore* on its row in *Recent cleanups*
+- **Then** every copy of the run still in the trash bin comes back, the row reads *Restored*, and a
+  second *Restore* has nothing left to bring back
+
+### DUPLICATES-006.19 – A restore that partly fails
+
+- **Given** a run of three copies, one gone from the trash bin and one whose place is taken
+- **When** the run is restored
+- **Then** the answer is 1 restored, 1 gone, 1 failed, the first is `restored`, the second `gone`,
+  the third stays `trashed` for a later *Restore*, and the card names the counts
+
+### DUPLICATES-006.20 – Only an empty folder is offered
+
+- **Given** a run whose source folders are one now empty and one still holding a file (a hidden
+  one counts)
+- **Then** only the empty one is offered as *Remove empty folder…*, and the folder route answers
+  `409 notEmpty` for the other, for a folder that got a file after the check, and `404 notFound`
+  for a folder that is not the run's, touching nothing
+
+### DUPLICATES-006.21 – Removing an empty folder
+
+- **Given** an empty source folder of a run
+- **When** the user confirms *Move folder to trash*
+- **Then** the folder is in the trash bin and the card says so; *Cancel* moves nothing
+
 ## Out of scope
 
 - The batch *Keep suggested* and *Select all suggested* (DUPLICATES-007).
-- Resuming a cleanup after a reload: a reload ends it between groups (ADR 0101).
+- Resuming a cleanup after a reload: a reload ends it between groups (ADR 0101); what it moved stays
+  in *Recent cleanups*.
+- Removing a folder that is not empty, or an empty folder without a click.
 - A copy the trash bin would not keep is reported as *a file could not be moved*; it is never deleted
   for good.
 
@@ -208,3 +293,4 @@ just before, the last copy is never removed and everything can be restored.
 |---|---|
 | 2026-12-13 | Written with the merge, the confirmation, the job, the server re-check, the report and *Restore* (slice X5) |
 | 2026-12-18 | Locked copies in selection and slideshow folders, `400 locked`, the release by a *Resolved* folder and *Open in Selection folders* (overhaul step D7) |
+| 2026-12-19 | The confirmation per source folder, the run log, *Recent cleanups* with *Restore* after a reload, *Remove empty folder…* (overhaul step D8, ADR 0122) |

@@ -16,7 +16,7 @@ import type { WarmPreviews } from '../shared/preview-warmer.ts'
 import type { SidecarFlowApi } from '../sidecars/sidecar-flow.ts'
 import type { OrphanedSidecarApi } from '../trash/orphaned-sidecars-run.ts'
 
-import { addToOrphanedTrashJob, trashPictures as apiTrashPictures, warmPreviews as apiWarmPreviews, checkDownload, copyApi, dismissDuplicateGroup, dismissOrphanedTrashJob, downloadState, imageUrl, listDuplicateGroups, listFolderPairs, listMissingVisualHashes, listOrphanedSidecars, loadDuplicateRun, loadPairRulePreview, loadTagList, lookupEmbeddedXmp, lookupSidecars, movePictures, orphanedTrashJobStatus, probeTargets, restorePictures, runOrphanedTrashJob, savePairRule, saveQualityValues, saveSidecars, saveVisualHashes, startDownload, startDuplicateRun, startOrphanedTrashJob, stopDuplicateRun, stopOrphanedTrashJob, trashDuplicates } from '../api/index.ts'
+import { addToOrphanedTrashJob, trashPictures as apiTrashPictures, warmPreviews as apiWarmPreviews, checkDownload, copyApi, dismissDuplicateGroup, dismissOrphanedTrashJob, downloadState, emptyCleanupFolders, imageUrl, listCleanups, listDuplicateGroups, listFolderPairs, listMissingVisualHashes, listOrphanedSidecars, loadDuplicateRun, loadPairRulePreview, loadTagList, lookupEmbeddedXmp, lookupSidecars, movePictures, orphanedTrashJobStatus, probeTargets, restoreCleanup, runOrphanedTrashJob, savePairRule, saveQualityValues, saveSidecars, saveVisualHashes, startDownload, startDuplicateRun, startOrphanedTrashJob, stopDuplicateRun, stopOrphanedTrashJob, trashCleanupFolder, trashDuplicates } from '../api/index.ts'
 import { lookupFlags, saveFlags, saveSidecarEtags, takeOverFlags } from '../cull/flags-api.ts'
 import { waitForDownload } from '../download/download-wait.ts'
 import { browserHashWorkers } from '../hashes/hash-workers-run.ts'
@@ -79,8 +79,11 @@ export const CULL_SEAMS = {
 		cleanup: {
 			merge: { lookupSidecars: (ids) => lookupSidecars(ids), lookupEmbeddedXmp: (ids) => lookupEmbeddedXmp(ids), saveSidecars: (items) => saveSidecars(items), saveFlags: (items) => saveFlags(items, browserSchedule), now: browserNow },
 			trash: trashDuplicates,
-			restore: (pictures) => restorePictures(pictures),
+			restore: restoreCleanup,
+			emptyFolders: emptyCleanupFolders,
+			trashFolder: trashCleanupFolder,
 		},
+		recentCleanups: { list: listCleanups, restore: restoreCleanup },
 	}),
 	flags: (): FlagApi => ({ save: (items, options) => saveFlags(items, browserSchedule, options), lookup: (fileIds) => lookupFlags(fileIds, browserSchedule), takeOver: takeOverFlags, saveSidecarEtags }),
 	lookupSeries,

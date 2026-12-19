@@ -116,11 +116,6 @@ export function movedText(copies: number): string {
 	return n('honeycomb', 'Moved {count} copy to the trash bin.', 'Moved {count} copies to the trash bin.', copies, { count: formatNumber(copies) })
 }
 
-/** The line after a restore. */
-export function restoredText(copies: number): string {
-	return n('honeycomb', 'Restored {count} copy from the trash bin.', 'Restored {count} copies from the trash bin.', copies, { count: formatNumber(copies) })
-}
-
 /** Why the run ended early or the restore failed. */
 export function problemText(problem: CleanupProblem): string {
 	switch (problem) {

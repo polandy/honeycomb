@@ -79,8 +79,20 @@ A **pair rule** says which of two folders keeps its copies, with a preview of wh
   ratings, 12 tag sets, 5 flags." (or "nothing"); without one, "Pick a rule to see what it would
   do. Nothing changes until you review." A failed preview says "Could not load the preview." with
   *Try again*.
+- **Review and move… on a pair.** While an opened pair has a stored rule (*Keep the copies in A* or
+  *in B*) and a group of the pair **follows** it (clear, its suggested keeper in the kept folder, a
+  copy to remove as its *Keep* marks stand), and no group is ticked, a bar reads "{n} groups follow
+  the rule" and "{copies} copies ({files} files) to the Nextcloud trash bin · saves {space} · {m}
+  stay" ({m}: the pair's groups that do not follow), with *Review and move…*. It opens the
+  confirmation of DUPLICATES-006.4 for exactly the follow groups, summed per source folder
+  (DUPLICATES-006.16) with the line "{m} groups stay for you to decide."; confirming starts one
+  cleanup job of them in list order, with *Stop* between groups, the report and *Restore all*. A
+  group that needs a decision or a check, or whose keeper lies in a third folder, is never in it.
+  The server re-checks each keeper (DUPLICATES-006.7), so a group that changed since the scan is
+  skipped. Without a rule, with *Decide per group*, with no follow group or for a selection pair
+  there is no bar.
 - **Protected originals** remove nothing, but the rule and its preview stay: saving a rule writes
-  nothing to files.
+  nothing to files; the pair has no *Review and move…* bar.
 
 ## Acceptance criteria
 
@@ -175,6 +187,29 @@ A **pair rule** says which of two folders keeps its copies, with a preview of wh
 - **When** the user picks a rule for a pair
 - **Then** it is saved and its preview shown, while the list has no ticks
 
+### DUPLICATES-007.14 – Review and move… takes the groups that follow the rule
+
+- **Given** a pair with the rule *Keep the copies in A*, one group that follows it, one that needs a
+  decision and one whose keeper lies in a third folder
+- **Then** the bar reads 1 group, its copies, files and space and "2 stay", and *Review and move…*
+  confirms and cleans exactly the following group; without a rule, under protected originals or
+  while a group is ticked there is no bar
+
+### DUPLICATES-007.15 – Review and move… at every width
+
+- **Given** a pair whose rule groups follow, at 390, 768 and 1280 px
+- **When** the user presses *Review and move…*
+- **Then** the dialog shows the source folder with its copies, *Cancel* has focus, and after
+  *Move … to trash* the job shows a progress bar with *Stop*, then the report
+
+### DUPLICATES-007.16 – A pair run ends like every cleanup
+
+- **Given** a pair run whose second keeper changed after the list was read, or whose first merge
+  fails, or during which the admin switches on *protect originals*
+- **Then** the changed group is skipped as *changed since the scan* and the other moves, the failed
+  merge keeps its group with *Try again*, and protected originals end the run with nothing more
+  moved (DUPLICATES-006.3, .7, .9)
+
 ## Out of scope
 
 - A batch that removes a group the rules could not decide, or one with a copy to check.
@@ -186,3 +221,4 @@ A **pair rule** says which of two folders keeps its copies, with a preview of wh
 |---|---|
 | 2026-12-13 | Written with the batch, *Select all suggested* and the folder priority (slice X6) |
 | 2026-12-18 | The folder priority becomes the pair rule with its preview; the list migrates into rules (overhaul step D5, ADR 0121) |
+| 2026-12-19 | *Review and move…* on a pair for the groups that follow its rule and how a pair run ends (overhaul step D8) |

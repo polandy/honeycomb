@@ -18,10 +18,13 @@ use OCA\Honeycomb\Service\Duplicates\DuplicateFinder;
 use OCA\Honeycomb\Service\Duplicates\PairRules;
 use OCA\Honeycomb\Service\Files\LibraryRoot;
 use OCA\Honeycomb\Service\Files\UserFolderResolver;
+use OCA\Honeycomb\Service\Files\UserPhotos;
 use OCA\Honeycomb\Service\Listing\PhotoFacts;
 use OCA\Honeycomb\Service\Settings\LibraryRootsGuard;
 use OCA\Honeycomb\Service\Settings\SettingsService;
+use OCA\Honeycomb\Service\Trash\CleanupTrash;
 use OCA\Honeycomb\Service\Trash\DuplicateTrash;
+use OCA\Honeycomb\Tests\Service\FakeCleanupLogStore;
 use OCA\Honeycomb\Tests\Service\FakeContentHashStore;
 use OCA\Honeycomb\Tests\Service\FakeDuplicateDismissalStore;
 use OCA\Honeycomb\Tests\Service\FakeFiles;
@@ -41,6 +44,7 @@ use OCP\Constants;
 use OCP\FilesMetadata\IFilesMetadataManager;
 use OCP\IRequest;
 use OCP\IUserSession;
+use OCP\Security\ISecureRandom;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
 
@@ -77,7 +81,7 @@ final class DuplicatesControllerTest extends TestCase {
 		$kinds = new FakeFolderKindStore();
 		$finder = new DuplicateFinder($settings, new LibraryRoot($folders), $library, $hashes, new FakeVisualHashStore(), new FakeFlagStore(), new FakeXmpCacheStore(), new PhotoFacts($this->createStub(IFilesMetadataManager::class)), $this->dismissals, $kinds, new PairRules(new FakePairRuleStore(), $settings, $folders, new LibraryRootsGuard($settings), $kinds));
 		$request = $this->createStub(IRequest::class);
-		return new DuplicatesController(Application::APP_ID, $request, ApiResponseFixture::make($session, $request), $finder, new LibraryRootsGuard($settings), new DuplicateDismissals($this->dismissals, $this->createStub(ITimeFactory::class)), (new \ReflectionClass(DuplicateTrash::class))->newInstanceWithoutConstructor());
+		return new DuplicatesController(Application::APP_ID, $request, ApiResponseFixture::make($session, $request), $finder, new LibraryRootsGuard($settings), new DuplicateDismissals($this->dismissals, $this->createStub(ITimeFactory::class)), new CleanupTrash((new \ReflectionClass(DuplicateTrash::class))->newInstanceWithoutConstructor(), new UserPhotos($folders), new FakeCleanupLogStore(), $this->createStub(ISecureRandom::class), $this->createStub(ITimeFactory::class)));
 	}
 
 	// spec: DUPLICATES-002.1
@@ -170,6 +174,14 @@ final class DuplicatesControllerTest extends TestCase {
 	// spec: DUPLICATES-006.8
 	public function testTrashRefusesAMalformedGroup(): void {
 		$response = $this->controller()->trash([['tier' => 'exact', 'keeper' => [], 'copies' => []]]);
+
+		$this->assertSame(Http::STATUS_BAD_REQUEST, $response->getStatus());
+		$this->assertSame(['error' => 'request', 'reason' => 'bad-value'], json_decode($response->render(), true));
+	}
+
+	// spec: DUPLICATES-006.17
+	public function testTrashRefusesAMalformedRunKey(): void {
+		$response = $this->controller()->trash([], 'short');
 
 		$this->assertSame(Http::STATUS_BAD_REQUEST, $response->getStatus());
 		$this->assertSame(['error' => 'request', 'reason' => 'bad-value'], json_decode($response->render(), true));

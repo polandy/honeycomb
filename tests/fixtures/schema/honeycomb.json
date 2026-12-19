@@ -13,6 +13,25 @@
             "primary": "primary(id)"
         }
     },
+    "honeycomb_cleanup_log": {
+        "columns": {
+            "bytes": "bigint notnull",
+            "file_id": "bigint notnull",
+            "folder": "string(4000) notnull",
+            "folder_id": "bigint notnull",
+            "id": "bigint notnull autoincrement",
+            "lead_id": "bigint notnull",
+            "recorded_at": "bigint notnull",
+            "run_id": "string(16) notnull",
+            "state": "smallint notnull default 0",
+            "user_id": "string(64) notnull"
+        },
+        "indexes": {
+            "honeycomb_cleanup_log_user_id_recorded_at": "index(user_id, recorded_at)",
+            "honeycomb_cleanup_log_user_id_run_id": "index(user_id, run_id)",
+            "primary": "primary(id)"
+        }
+    },
     "honeycomb_content_hashes": {
         "columns": {
             "etag": "string(40) notnull",

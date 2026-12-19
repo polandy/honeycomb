@@ -4,14 +4,18 @@
 -->
 <script setup lang="ts">
 import type { DuplicatesCleanup } from '../duplicates/cleanup-job.ts'
+import type { EmptyFolder } from '../logic/cleanup-runs.ts'
 
-import { computed } from 'vue'
+import { computed, shallowRef } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
 import BusyButton from './BusyButton.vue'
+import ConfirmDialog from './ConfirmDialog.vue'
 import RunProgress from './RunProgress.vue'
-import { movedText, outcomeText, problemText, progressText, reportText, restoredText } from '../duplicates/cleanup-text.ts'
+import { folderRemovalText, removeFolderLabel, removeFolderTitle, restoreResultText } from '../duplicates/cleanup-run-text.ts'
+import { movedText, outcomeText, problemText, progressText, reportText } from '../duplicates/cleanup-text.ts'
 import { keeperName } from '../logic/duplicates.ts'
+import { fireAndLog } from '../shared/fire-and-log.ts'
 import { t } from '../shared/l10n.ts'
 
 const props = defineProps<{
@@ -23,6 +27,19 @@ const phase = computed(() => props.cleanup.phase.value)
 const report = computed(() => props.cleanup.report.value)
 const running = computed(() => phase.value === 'running' || phase.value === 'stopping')
 const ended = computed(() => phase.value === 'done' || phase.value === 'partial' || phase.value === 'stopped' || phase.value === 'failed')
+const emptyFolders = computed(() => props.cleanup.emptyFolders.folders.value)
+const folderOutcome = computed(() => props.cleanup.emptyFolders.outcome.value)
+/** The empty folder whose removal the confirm asks about; nothing goes without it (DUPLICATES-006.21). */
+const removing = shallowRef<EmptyFolder | null>(null)
+
+/** Moves the confirmed folder to the trash bin. */
+function confirmFolder(): void {
+	const folder = removing.value
+	removing.value = null
+	if (folder !== null) {
+		fireAndLog(props.cleanup.emptyFolders.remove(folder), 'Removing an empty folder after a cleanup failed')
+	}
+}
 const retryable = computed(() => report.value.skipped.some((result) => result.outcome === 'mergeFailed' || result.outcome === 'failed'))
 /** The skipped groups by the name of their kept copy, with why. */
 const skipped = computed(() => report.value.skipped.map((result) => ({
@@ -49,8 +66,8 @@ const skipped = computed(() => report.value.skipped.map((result) => ({
 		</p>
 		<template v-else>
 			<p role="status" data-cleanup-report>
-				<template v-if="phase === 'restored'">
-					{{ restoredText(props.cleanup.restored.value) }}
+				<template v-if="phase === 'restored' && props.cleanup.restored.value !== null">
+					{{ restoreResultText(props.cleanup.restored.value) }}
 				</template>
 				<template v-else>
 					{{ movedText(report.copies) }} {{ reportText(report) }}
@@ -66,7 +83,7 @@ const skipped = computed(() => report.value.skipped.map((result) => ({
 			</ul>
 			<div class="duplicates-cleanup__actions">
 				<BusyButton
-					v-if="ended && report.restorable.length > 0"
+					v-if="ended && props.cleanup.runKey.value !== null"
 					:busyLabel="t('honeycomb', 'Restoring…')"
 					:action="props.cleanup.restore">
 					{{ t('honeycomb', 'Restore all') }}
@@ -74,11 +91,37 @@ const skipped = computed(() => report.value.skipped.map((result) => ({
 				<BusyButton v-if="ended && retryable" :busyLabel="t('honeycomb', 'Trying again…')" :action="props.cleanup.retry">
 					{{ t('honeycomb', 'Try again') }}
 				</BusyButton>
+				<NcButton
+					v-for="folder in emptyFolders"
+					:key="folder.folderId"
+					data-cleanup-remove-folder
+					@click="removing = folder">
+					{{ removeFolderLabel(folder.path) }}
+				</NcButton>
 				<NcButton variant="tertiary" @click="props.cleanup.dismiss()">
 					{{ t('honeycomb', 'Close') }}
 				</NcButton>
 			</div>
+			<p v-if="emptyFolders.length > 0" class="duplicates-cleanup__note">
+				{{ t('honeycomb', 'Removing an empty folder is never automatic.') }}
+			</p>
+			<p v-if="folderOutcome !== null" role="status" data-cleanup-folder-outcome>
+				{{ folderRemovalText(folderOutcome.folder.path, folderOutcome.result) }}
+			</p>
 		</template>
+		<ConfirmDialog
+			v-if="removing !== null"
+			:title="removeFolderTitle(removing.path)"
+			:confirmLabel="t('honeycomb', 'Move folder to trash')"
+			cancel
+			danger
+			focusCancel
+			@cancel="removing = null"
+			@confirm="confirmFolder()">
+			<p data-cleanup-folder-confirm>
+				{{ t('honeycomb', 'It holds no file or folder, hidden ones included. It goes to the Nextcloud trash bin, where you can restore it.') }}
+			</p>
+		</ConfirmDialog>
 	</section>
 </template>
 
@@ -99,6 +142,10 @@ const skipped = computed(() => report.value.skipped.map((result) => ({
 .duplicates-cleanup__skipped {
 	margin: 0;
 	padding-inline-start: calc(4 * var(--default-grid-baseline));
+}
+
+.duplicates-cleanup__note {
+	color: var(--color-text-maxcontrast);
 }
 
 .duplicates-cleanup__actions {
