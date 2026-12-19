@@ -27,6 +27,16 @@ const NUMBERS = {
 enableAutoUnmount(afterEach)
 
 describe('CullFinished', () => {
+	// spec: APP-001.16
+	it('closes on Escape like Close', () => {
+		const wrapper = mount(CullFinished, { props: { numbers: NUMBERS }, attachTo: document.body })
+
+		document.body.querySelector('button')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+
+		expect(wrapper.emitted('close')).toEqual([[]])
+		wrapper.unmount()
+	})
+
 	// spec: STATS-001.40
 	it('opens the statistics page from Statistics', () => {
 		const wrapper = mount(CullFinished, { props: { numbers: NUMBERS }, attachTo: document.body })
