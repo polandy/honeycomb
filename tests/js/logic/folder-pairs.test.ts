@@ -24,6 +24,15 @@ describe('shortenPath', () => {
 	})
 
 	// spec: DUPLICATES-004.10
+	it('keeps the leading segments that fit so pairs differing in a middle segment stay apart', () => {
+		const a = shortenPath('Photos/2023/Sommer/Handy/170_FUJI', PATH_BUDGET.phone)
+		const b = shortenPath('Photos/2024/Sommer/Handy/170_FUJI', PATH_BUDGET.phone)
+		expect(a).toBe('Photos/2023/…/170_FUJI')
+		expect(b).toBe('Photos/2024/…/170_FUJI')
+		expect(shortenPath('Photos/2023-long-folder-name/x/170_FUJI', PATH_BUDGET.phone)).toBe('Photos/…/170_FUJI')
+	})
+
+	// spec: DUPLICATES-004.10
 	it('cuts a path that fits the desktop budget but not the phone one', () => {
 		const path = 'Photos/Handy-Backup/DCIM/Camera'
 		expect(path.length).toBe(31)
