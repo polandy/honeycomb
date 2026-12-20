@@ -8,7 +8,7 @@ import type { RunState } from '../../shared/feedback.ts'
 import type { SelectionFolders } from '../register.ts'
 import type { FolderChanges } from '../selection-folders-api.ts'
 
-import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from 'vue'
+import { computed, ref, useTemplateRef, watch } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcEmptyContent from '@nextcloud/vue/components/NcEmptyContent'
 import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
@@ -35,6 +35,7 @@ import { backText, chooseFoldersText, interruptedText, introText, keepCullingTex
 import { tagPlan } from '../tag-plan.ts'
 import { step2Unlocked, trashPlan } from '../trash-plan.ts'
 import { movePlan } from '../trip-move-plan.ts'
+import { useTitleFocus } from '../use-title-focus.ts'
 
 const props = defineProps<{
 	module: SelectionFolders
@@ -54,10 +55,13 @@ const api = props.module.api
 /** The user chose the scope screen over the last scan's preview. */
 const choosing = ref(false)
 const openFolderId = ref<number | null>(null)
+const title = useTemplateRef<{ $el: HTMLElement }>('title')
+const titleFocus = useTitleFocus(title, props.module.scopeStart)
 watch(() => props.module.focusId.value, (id) => {
 	if (id !== null) {
 		openFolderId.value = id
 		props.module.clearFocus()
+		titleFocus.handedOff()
 	}
 }, { immediate: true })
 const notSaved = ref(false)
@@ -193,15 +197,6 @@ function folderChange(folderId: number, changes: FolderChanges) {
 		saved(() => (scan.latest.value = withFolder(before, folderId, changes)), () => (scan.latest.value = before), () => api.saveFolder(folderId, changes)).catch(logSaveError)
 	}
 }
-
-const title = useTemplateRef<{ $el: HTMLElement }>('title')
-/** Moves the focus to the heading where the folder menu opened the page; the scope screen may then focus its scan button (SELFOLDERS-001.13). */
-onMounted(async () => {
-	if (props.module.scopeStart.value !== null) {
-		await nextTick()
-		title.value?.$el.querySelector('h2')?.focus()
-	}
-})
 </script>
 
 <template>

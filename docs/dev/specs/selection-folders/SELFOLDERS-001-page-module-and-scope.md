@@ -259,7 +259,8 @@ for *Remove these tags*, bottom sheets and steps in the footer on a phone.
 - **Given** a selection folder the latest scan lists, and another one it does not list
 - **When** *Open in Selection folders* is pressed on a Duplicates pair with the first
 - **Then** the page shows the first folder's detail; for the second it shows the scope screen with
-  only that folder ticked
+  only that folder ticked; either way the page takes the focus to its heading (the scope screen then
+  moves it to *Scan 1 folder*) and sets `data-settled`, like in SELFOLDERS-001.13
 - **Given** a tag run that logged a `trashed` copy for a folder
 - **Then** `ReleasedFolders` answers that folder's id, and no other
 
@@ -322,6 +323,7 @@ request. The spec then moves to status `removed` with a *History* line; criteria
 | 2026-12-18 | Nothing is ticked by default; *Select all* / *Select none* above the list (SELFOLDERS-001.12); the preview keeps its folder ticks, its rows being the folders ticked here |
 | 2026-12-19 | The folder menu shows a blank placeholder until the candidates are read, so the entry never changes its text (SELFOLDERS-001.13) |
 | 2026-12-19 | The page focuses its heading from the folder menu and marks `data-settled` once the last scan is read (SELFOLDERS-001.13) |
+| 2026-12-19 | The hand-off from Duplicates focuses the heading and settles like the folder menu (SELFOLDERS-001.14) |
 | 2026-12-18 | Start from a folder's ⋯ menu on *Folders*: *Check as selection folder…* and *Selection folders inside (n)…* (SELFOLDERS-001.13) |
 | 2026-12-18 | Slideshow folders (owner decision 2026-12-18): candidates of the kind *slideshow* (SELFOLDERS-001.2), "Looks like one" for them too (SELFOLDERS-001.13); their tag and the switch are SELFOLDERS-003 |
 | 2026-12-18 | The selection and slideshow words move to `SelectionFolderWords`, shared with the folder kinds of DUPLICATES-008; it stays when this tool is removed |
