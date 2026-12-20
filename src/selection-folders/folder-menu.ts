@@ -21,6 +21,7 @@ export const SCOPE_START = { ONLY: 'only', INSIDE: 'inside' } as const
 export function useSelectionFolderMenu(candidates: () => Promise<Candidate[]>, open: (start: ScopeStart) => void): FolderMenuExtension {
 	const known = shallowRef<readonly Candidate[] | null>(null)
 	let reading = false
+	const failed = shallowRef(false)
 
 	return {
 		prepare() {
@@ -30,13 +31,18 @@ export function useSelectionFolderMenu(candidates: () => Promise<Candidate[]>, o
 			reading = true
 			candidates().then((found) => {
 				known.value = found
+				failed.value = false
 			}).catch((error: unknown) => {
+				failed.value = true
 				logger.error('Could not read the selection-folder candidates for the folder menu.', { error })
 			}).finally(() => {
 				reading = false
 			})
 		},
 		entry(folder) {
+			if (known.value === null && !failed.value && folder.photos > 0) {
+				return { label: '', badge: null, disabledReason: null, pending: true, run: () => undefined }
+			}
 			const state = selectionMenuState(folder, known.value)
 			if (state.kind === MENU_STATE.HIDDEN) {
 				return null

@@ -74,4 +74,32 @@ describe('the selection-folders entry of the folder menu', () => {
 		expect(menu.entry({ path: '/Photos/Empty', photos: 0, rateable: true })).toBeNull()
 		expect(menu.entry({ path: '/Photos/Trip', photos: 2, rateable: true })?.label).toBe('Check as selection folder…')
 	})
+
+	// spec: SELFOLDERS-001.13
+	it('shows a blank pending placeholder until the candidates are read and never changes the label afterwards', async () => {
+		const { menu } = setup()
+		const folder = { path: SELEKTION.path, photos: 40, rateable: true }
+		menu.prepare()
+
+		const before = menu.entry(folder)!
+		expect([before.pending, before.label, before.badge]).toEqual([true, '', null])
+		before.run()
+		await flushPromises()
+
+		const after = menu.entry(folder)!
+		expect([after.pending, after.label]).toEqual([undefined, 'Check as selection folder…'])
+		expect(menu.entry({ path: '/Photos/Empty', photos: 0, rateable: true })).toBeNull()
+	})
+
+	// spec: SELFOLDERS-001.13
+	it('shows a folder with candidates inside only as *Selection folders inside (2)…*, never first as *Check as selection folder…*', async () => {
+		const { menu } = setup()
+		const folder = { path: '/Photos/2019/Sardinien', photos: 5, rateable: true }
+		menu.prepare()
+		const labels = [menu.entry(folder)!.label]
+		await flushPromises()
+		labels.push(menu.entry(folder)!.label)
+
+		expect(labels).toEqual(['', 'Selection folders inside (2)…'])
+	})
 })
