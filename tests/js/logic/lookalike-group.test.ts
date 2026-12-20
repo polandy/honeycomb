@@ -1,8 +1,9 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, expect, it } from 'vitest'
-import { closenessText, offsetText, scopeChipText } from '../../../src/loupe/lookalike-group-text.ts'
-import { ALL_SCOPE, closenessOf, GROUP_PAGE, inScope, listStep, moreCount, otherCopies, parseScopeChoice, readLookalikeGroup, scopeChoiceValue } from '../../../src/logic/lookalike-group.ts'
+import { ALL_SCOPE, closenessOf, GROUP_PAGE, inScope, moreCount, otherCopies, parseScopeChoice, readLookalikeGroup, scopeChoiceValue } from '../../../src/logic/lookalike-group.ts'
+import { listStep } from '../../../src/logic/roving-keys.ts'
+import { closenessText, offsetText, scopeChipText, similarLine, similarMarks } from '../../../src/loupe/lookalike-group-text.ts'
 
 const FILE = { fileId: 12, name: 'IMG_1.jpg', size: 10, etag: 'e12', role: 'rendered' }
 const COPY = { lead: 12, folder: 'Photos/Trip', files: [FILE], width: null, height: null, captureTime: null, camera: null, export: false, flag: null, keepRaw: false, rating: null, colourLabel: null, tags: [], locked: false, kind: 'trip' }
@@ -104,8 +105,15 @@ describe('otherCopies', () => {
 describe('listStep', () => {
 	// spec: LOUPE-005.12
 	it.each([
-		['ArrowRight', 1, 2], ['ArrowDown', 1, 2], ['ArrowLeft', 1, 0], ['ArrowUp', 1, 0],
-		['ArrowRight', 3, 3], ['ArrowUp', 0, 0], ['Home', 2, 0], ['End', 0, 3], ['Enter', 1, null],
+		['ArrowRight', 1, 2],
+		['ArrowDown', 1, 2],
+		['ArrowLeft', 1, 0],
+		['ArrowUp', 1, 0],
+		['ArrowRight', 3, 3],
+		['ArrowUp', 0, 0],
+		['Home', 2, 0],
+		['End', 0, 3],
+		['Enter', 1, null],
 	])('moves %s from %i to %s in a list of 4', (key, index, next) => {
 		expect(listStep(key as string, index as number, 4)).toBe(next)
 	})
@@ -142,5 +150,23 @@ describe('the group words', () => {
 	// spec: LOUPE-005.10
 	it('names a scope part the answer has no counts of by its words alone', () => {
 		expect(scopeChipText('parent', undefined)).toBe('Parent folder')
+	})
+})
+
+describe('a similar photo in words', () => {
+	const photo = readLookalikeGroup(ANSWER)!.similar[0]!
+
+	// spec: LOUPE-005.9
+	it('says how close and when, or only how close without a capture time', () => {
+		expect(similarLine(photo)).toBe('Almost the same · +4 s')
+		expect(similarLine({ ...photo, bits: 8, offset: null })).toBe('Close')
+	})
+
+	// spec: LOUPE-005.9
+	it('names the series, the lock of its folder kind and a done folder', () => {
+		expect(similarMarks(photo)).toEqual(['Series'])
+		expect(similarMarks({ ...photo, series: false, locked: true, kind: 'selection', done: true })).toEqual(['Locked: selection folder', 'In a done folder'])
+		expect(similarMarks({ ...photo, series: false, locked: true, kind: 'slideshow' })).toEqual(['Locked: slideshow folder'])
+		expect(similarMarks({ ...photo, series: false })).toEqual([])
 	})
 })

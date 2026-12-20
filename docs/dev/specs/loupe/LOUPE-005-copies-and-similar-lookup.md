@@ -45,9 +45,9 @@ comes.
 
 **States.** While the look-up waits or checks, the group shows a progress bar named "Checking for
 copies and similar photos" with the text *Checking…*. A failed look-up shows "The check failed."
-and *Try again*, which asks again at once. An answer without copies and similar photos in the
-chosen scope says "No copies or similar photos found." An answer that lacks the group's fields
-(an older server) counts as failed.
+and *Try again*, which asks again at once. An answer with neither copies nor similar photos says
+"No copies or similar photos found." An answer that lacks the group's fields (an older server)
+says "The check failed." without *Try again*, as asking again would bring the same answer.
 
 **Notes.** "{n} folders could not be read. The rest is shown." when the answer counts unreadable
 folders, and "{n} photos not compared yet." when it counts photos of the scope without a visual
@@ -73,7 +73,8 @@ folder* (or *slideshow folder*) and *In a done folder*. Read only: no flag butto
 switches its part's cards off and on at once, without a new request (each similar photo names its
 part, DUPLICATES-009). The choice is kept in the browser (per device) and applies to every group
 opened afterwards. With every switch off the section says "Switch on a folder above to see similar
-photos." The chip in the title row keeps counting the whole scope.
+photos." The scope chips show while the answer has any similar photo or not; the chip in the
+title row keeps counting the whole scope.
 
 **Large groups.** The similar section shows the 24 closest cards, then *Show n more* (at most 24
 each time) with the hint "Narrow the scope above to see fewer." Opening the group or switching a

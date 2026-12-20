@@ -4,12 +4,13 @@ import type { Locator, Page } from '@playwright/test'
 
 import { expect, test } from '@playwright/test'
 import { expectAccessible, SCHEMES } from './a11y.ts'
+import { BAR_SETTINGS, E2E_SETTINGS, openLoupe, putSettings } from './cull.ts'
 import { JPEG } from './files.ts'
 import { openFive, shows } from './loupe-open.ts'
 
 const LOOKUP = '**/apps/honeycomb/api/v1/photos/*/lookalikes*'
-/** The file ids of the invented answer start here, far above the test's own files; their previews are answered with a fixture photo. */
-const FAKE_ID = 900_000
+/** The file ids of the invented answer start here; their previews, and only theirs, are answered with a fixture photo. */
+const FAKE_ID = 1_900_000_000
 const FILE = { fileId: FAKE_ID, name: 'IMG_48212.JPG', size: 10, etag: 'e1', role: 'rendered' }
 const COPY = { lead: FAKE_ID, folder: 'Photos/2026/Italy/Day 3', files: [FILE], width: 6000, height: 4000, captureTime: null, camera: null, export: false, flag: null, keepRaw: false, rating: 3, colourLabel: null, tags: ['Italy'], locked: false, kind: 'trip' }
 /** A long path, so the middle shortening shows on every device. */
@@ -70,7 +71,8 @@ const TOUCH_TARGET = 44
 /** Answers the look-up with `count` similar photos and the invented previews with a fixture photo. */
 async function answerWith(page: Page, count: number) {
 	await page.route(LOOKUP, (route) => route.fulfill({ json: answer(count) }))
-	await page.route((url) => url.pathname.endsWith('/api/v1/image') && Number(url.searchParams.get('fileId')) >= FAKE_ID, (route) => route.fulfill({ body: JPEG, contentType: 'image/jpeg' }))
+	const fake = new Set([...COPIES.copies.map((copy) => copy.lead), ...similar(count).map((photo) => photo.fileId)])
+	await page.route((url) => url.pathname.endsWith('/api/v1/image') && fake.has(Number(url.searchParams.get('fileId'))), (route) => route.fulfill({ body: JPEG, contentType: 'image/jpeg' }))
 }
 
 /** Opens the group by `S` once the chip has its answer. */
@@ -92,6 +94,15 @@ async function expectNoSidewaysScroll(page: Page, group: Locator) {
 		.map((element) => `${element.tagName}.${element.className}`))
 	expect(past, 'elements past the viewport').toEqual([])
 }
+
+test.beforeEach(async ({ page }) => {
+	await page.goto('/index.php/apps/honeycomb/')
+	await putSettings(page, BAR_SETTINGS)
+})
+
+test.afterEach(async ({ page }) => {
+	await putSettings(page, E2E_SETTINGS)
+})
 
 for (const device of DEVICES) {
 	test.describe(device.name, () => {
@@ -205,8 +216,12 @@ test.describe('on the desktop', () => {
 		test(`finds no accessibility fault in the group, in the ${scheme} theme`, async ({ page }) => {
 			await page.emulateMedia({ colorScheme: scheme })
 			await answerWith(page, 6)
-			const loupe = await openFive(page)
-			await openGroup(page, loupe)
+			await putSettings(page, E2E_SETTINGS)
+			const loupe = await openLoupe(page)
+			await expect(loupe.locator('.loupe-title-row__lookalikes')).toHaveText('2 copies · 6 similar')
+			await page.keyboard.press('s')
+			const group = page.getByRole('dialog', { name: /^Copies and similar · / })
+			await expect(group.getByRole('heading', { name: 'Similar (6)' })).toBeVisible()
 
 			await expectAccessible(page, `copies and similar group, ${scheme}`)
 		})

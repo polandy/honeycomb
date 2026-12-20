@@ -7,6 +7,7 @@ import type { LookalikeState } from '../../../src/loupe/loupe-lookalikes.ts'
 import { enableAutoUnmount, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it } from 'vitest'
 import LoupeLookalikeGroup from '../../../src/components/LoupeLookalikeGroup.vue'
+import { isLookalikeAnswer } from '../../../src/logic/lookalikes.ts'
 import { DialogStub } from './stubs.ts'
 
 const FILE = { fileId: 12, name: 'IMG_1.jpg', size: 10, etag: 'e12', role: 'rendered' }
@@ -40,11 +41,17 @@ const ANSWER = {
 	notCompared: 0,
 	unreadable: 0,
 	scope: SCOPE,
-} as unknown as LookalikeAnswer
+}
 const ALL = { own: true, siblings: true, parent: true }
 const PHOTO = { fileId: 12, name: 'IMG_1.jpg', folder: '/Photos/2026/Italy/Day 3', preview: '/preview/12' }
 
-const ready = (answer: unknown = ANSWER): LookalikeState<LookalikeAnswer> => ({ phase: 'ready', answer: answer as LookalikeAnswer })
+/** The look-up answered `answer`, which must have at least the chip's shape. */
+function ready(answer: unknown = ANSWER): LookalikeState<LookalikeAnswer> {
+	if (!isLookalikeAnswer(answer)) {
+		throw new TypeError('The test answer lacks the chip\'s shape.')
+	}
+	return { phase: 'ready', answer }
+}
 
 function mountGroup(state: LookalikeState<LookalikeAnswer> = ready(), scope = ALL) {
 	return mount(LoupeLookalikeGroup, {
@@ -71,7 +78,7 @@ describe('LoupeLookalikeGroup', () => {
 		expect(dialog.attributes('data-container')).toBe('.photo-loupe')
 		await buttonNamed(wrapper, 'Back to the photo')!.trigger('click')
 
-		expect(wrapper.emitted('close')).toHaveLength(1)
+		expect(wrapper.emitted('backToPhoto')).toHaveLength(1)
 	})
 
 	// spec: LOUPE-005.6
@@ -80,10 +87,10 @@ describe('LoupeLookalikeGroup', () => {
 
 		window.dispatchEvent(new KeyboardEvent('keydown', { key: 's', ctrlKey: true }))
 		window.dispatchEvent(new KeyboardEvent('keydown', { key: 'p' }))
-		expect(wrapper.emitted('close')).toBeUndefined()
+		expect(wrapper.emitted('backToPhoto')).toBeUndefined()
 		window.dispatchEvent(new KeyboardEvent('keydown', { key: 's' }))
 
-		expect(wrapper.emitted('close')).toHaveLength(1)
+		expect(wrapper.emitted('backToPhoto')).toHaveLength(1)
 	})
 
 	// spec: LOUPE-005.7
@@ -107,11 +114,11 @@ describe('LoupeLookalikeGroup', () => {
 	})
 
 	// spec: LOUPE-005.7
-	it('takes an answer without the group\'s fields for a failed check', () => {
+	it('takes an answer without the group\'s fields for a failed check, with nothing to try again', () => {
 		const wrapper = mountGroup(ready({ copies: null, similar: [{ fileId: 3 }] }))
 
 		expect(wrapper.text()).toContain('The check failed.')
-		expect(buttonNamed(wrapper, 'Try again')).toBeDefined()
+		expect(buttonNamed(wrapper, 'Try again')).toBeUndefined()
 	})
 
 	// spec: LOUPE-005.7
@@ -181,7 +188,7 @@ describe('LoupeLookalikeGroup', () => {
 		expect(cards(wrapper).map((card) => card.attributes('data-similar-card'))).toEqual(['12', '20', '22'])
 		await chips[2]!.trigger('click')
 
-		expect(wrapper.emitted('update:scope')).toEqual([[{ own: true, siblings: false, parent: false }]])
+		expect(wrapper.emitted('chooseScope')).toEqual([[{ own: true, siblings: false, parent: false }]])
 	})
 
 	// spec: LOUPE-005.10

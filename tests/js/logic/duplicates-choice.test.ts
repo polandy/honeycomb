@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, expect, it } from 'vitest'
-import { copyBytes, keepAll, keepInstead, keptCopies, removedBytes, toggleCopy, verdictOf } from '../../../src/logic/duplicates-choice.ts'
+import { copyBytes, isSuggested, keepAll, keepInstead, keptCopies, removedBytes, toggleCopy, verdictOf } from '../../../src/logic/duplicates-choice.ts'
 import { copy, file, group, lockedCopy } from '../duplicates-fixtures.ts'
 
 const THREE = group('g', { keeper: 1, copies: [copy(1, file('a.jpg')), copy(2, file('b.jpg')), copy(3, file('c.jpg'))] })
@@ -90,5 +90,14 @@ describe('removedBytes', () => {
 		expect(removedBytes(sized, [0])).toBe(42)
 		expect(removedBytes(sized, [0, 1, 2])).toBe(0)
 		expect(removedBytes(sized, [])).toBeNull()
+	})
+})
+
+describe('isSuggested', () => {
+	// spec: DUPLICATES-005.3
+	it('is the keeper of a clear group only', () => {
+		expect([0, 1, 2].map((index) => isSuggested(THREE, index))).toEqual([false, true, false])
+		expect(isSuggested(group('c', { keeper: 0, status: 'check' }), 0)).toBe(false)
+		expect(isSuggested(OPEN, 0)).toBe(false)
 	})
 })

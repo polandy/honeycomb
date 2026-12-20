@@ -9,7 +9,7 @@ import { lookupLookalikes } from '../api/lookalikes.ts'
 import { lookalikeChip } from './lookalike-chip.ts'
 import { createLookalikeLookup } from './loupe-lookalikes.ts'
 
-/** Follows the shown photo with the look-up of its copies and similar photos, and gives the chip for it (LOUPE-001.44). */
+/** Follows the shown photo with the look-up of its copies and similar photos, and gives the chip and the state for the group view (LOUPE-001.44, LOUPE-005.6). */
 export function useLoupeLookalikes(options: {
 	/** The file shown now, its mtime telling a changed file from the cached one (LOUPE-005.3); null where the source looks nothing up. */
 	readonly member: () => { readonly fileId: number, readonly mtime: number } | null
@@ -40,5 +40,5 @@ export function useLoupeLookalikes(options: {
 		lookup.hide()
 	})
 	const chip = computed<LookalikeChip | null>(() => lookalikeChip(state.value))
-	return { chip, retry: lookup.retry }
+	return { chip, state, retry: lookup.retry }
 }

@@ -231,7 +231,7 @@ function waitsForPaint(intent: HotkeyIntent) {
 	return controls.value.rejectFirst && intent.kind === 'flag' && intent.flag === 'rejected' && !controls.value.rejectActs
 }
 
-defineExpose({ hotkeys })
+defineExpose({ hotkeys, lookalikes })
 
 /** Dismisses the gesture guide or the first-series hint and gives the keys back to the loupe. */
 function dismissAndFocus(dismiss: () => void) {
