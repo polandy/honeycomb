@@ -80,7 +80,7 @@ const active = computed(() => ['running', 'pausing', 'paused', 'stopping'].inclu
 const preview = computed(() => (scan.latest.value === null ? null : previewOf(scan.latest.value)))
 const hasScan = computed(() => (scan.latest.value?.scan ?? null) !== null)
 const showScope = computed(() => !active.value && (choosing.value || !hasScan.value || props.module.scopeStart.value !== null))
-const settled = computed(() => scan.load.value !== 'loading' && (!showScope.value || props.module.scopeStart.value === null || scopeStarted.value))
+const scopeSettled = computed(() => !showScope.value || props.module.scopeStart.value === null || scopeStarted.value)
 const plan = computed(() => tagPlan(preview.value?.folders ?? []))
 const taggingBusy = computed(() => tagging.status.value === 'running' || tagging.status.value === 'stopping')
 const trashBusy = computed(() => trashing.status.value === 'running' || trashing.status.value === 'stopping')
@@ -203,7 +203,7 @@ function folderChange(folderId: number, changes: FolderChanges) {
 </script>
 
 <template>
-	<div class="selection-folders-page" :data-settled="settled || undefined">
+	<div class="selection-folders-page" :data-settled="(scan.load.value !== 'loading' && scopeSettled) || undefined">
 		<PageTitleRow ref="title" class="page-title-row--page-width" focusable>
 			{{ pageTitle() }}
 			<template #actions>
