@@ -31,7 +31,7 @@ const text = computed(() => lookalikeChipText(props.chip))
 			<span v-if="props.chip.kind === CHIP_KIND.CHECKING" class="loupe-title-row__lookalikes-spinner" aria-hidden="true" />
 			<AppIcon v-else-if="props.chip.kind === CHIP_KIND.FAILED" name="warn" />
 			<AppIcon v-else-if="props.chip.kind === CHIP_KIND.NONE" name="check" />
-			<AppIcon v-else name="duplicates" />
+			<AppIcon v-else class="loupe-title-row__lookalikes-mark" name="duplicates" />
 			<span v-if="text.label !== ''" class="loupe-title-row__lookalikes-word">{{ text.label }}</span>
 		</button>
 		<span class="loupe-title-row__lookalikes-status" role="status">{{ text.spoken }}</span>
@@ -56,7 +56,7 @@ const text = computed(() => lookalikeChipText(props.chip))
 	width: 148px;
 	min-height: 44px;
 	margin: 0;
-	padding: 0 8px;
+	padding: 0 6px;
 	border: 1px solid var(--color-border-maxcontrast);
 	border-radius: 22px;
 	background: transparent;
@@ -80,6 +80,10 @@ span.loupe-title-row__lookalikes {
 .loupe-title-row__lookalikes--failed {
 	border-color: var(--color-error-text);
 	color: var(--color-error-text);
+}
+
+.loupe-title-row__lookalikes-mark {
+	display: none;
 }
 
 .loupe-title-row__lookalikes-word {
@@ -118,6 +122,10 @@ span.loupe-title-row__lookalikes {
 
 	.loupe-title-row__lookalikes-word {
 		display: none;
+	}
+
+	.loupe-title-row__lookalikes-mark {
+		display: block;
 	}
 }
 

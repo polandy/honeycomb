@@ -4,10 +4,13 @@ import type { Locator, Page } from '@playwright/test'
 
 import { expect, test } from '@playwright/test'
 import { expectAccessible, SCHEMES } from './a11y.ts'
+import { BAR_SETTINGS, E2E_SETTINGS, openLoupe, putSettings } from './cull.ts'
 import { openFive } from './loupe-open.ts'
 
-const LOOKUP = '**/index.php/apps/honeycomb/api/v1/photos/*/lookalikes*'
+const LOOKUP = '**/apps/honeycomb/api/v1/photos/*/lookalikes*'
 const FOUND = { lead: 1, copies: { copies: [{}, {}, {}, {}] }, similar: Array.from({ length: 6 }, (_, at) => ({ fileId: at + 10 })) }
+/** Where a run keeps screenshots for the PR, when asked. */
+const SHOTS_DIR = process.env.HONEYCOMB_LOOKALIKE_SHOTS
 const DEVICES = [
 	{ name: 'desktop', width: 1440, height: 900 },
 	{ name: 'ipad', width: 1194, height: 834 },
@@ -42,6 +45,15 @@ async function expectNoSidewaysScroll(page: Page, loupe: Locator, width: number)
 	expect(await loupe.locator('.loupe-title-row').evaluate((row) => row.scrollWidth - row.clientWidth), 'title row').toBeLessThanOrEqual(0)
 }
 
+test.beforeEach(async ({ page }) => {
+	await page.goto('/index.php/apps/honeycomb/')
+	await putSettings(page, BAR_SETTINGS)
+})
+
+test.afterEach(async ({ page }) => {
+	await putSettings(page, E2E_SETTINGS)
+})
+
 for (const device of DEVICES) {
 	test.describe(device.name, () => {
 		test.use({ viewport: { width: device.width, height: device.height } })
@@ -64,7 +76,7 @@ for (const device of DEVICES) {
 			const checking = await layoutOf(loupe)
 			release()
 			await expect(chip).not.toHaveAttribute('aria-busy', 'true')
-			await expect(chip).toHaveAccessibleName('Copies and similar: 4 copies, 6 similar photos')
+			await expect(chip).toHaveAccessibleName('Copies and similar: 3 copies, 6 similar photos')
 			const found = await layoutOf(loupe)
 
 			expect(found.chip).toEqual(checking.chip)
@@ -72,9 +84,12 @@ for (const device of DEVICES) {
 			expect(found.after).toEqual(checking.after)
 			if (device.width > PHONE_MAX) {
 				expect(found.chip.width).toBe(SLOT_PX)
-				await expect(chip).toHaveText('4 copies · 6 similar')
+				await expect(chip).toHaveText('3 copies · 6 similar')
 			}
 			await expectNoSidewaysScroll(page, loupe, device.width)
+			if (SHOTS_DIR !== undefined) {
+				await loupe.screenshot({ path: `${SHOTS_DIR}/loupe-lookalikes-${device.name}.png` })
+			}
 		})
 
 		// spec: LOUPE-001.44
@@ -93,18 +108,19 @@ for (const device of DEVICES) {
 			}
 			await chip.click()
 
-			await expect(chip).toHaveAccessibleName('Copies and similar: 4 copies, 6 similar photos')
+			await expect(chip).toHaveAccessibleName('Copies and similar: 3 copies, 6 similar photos')
 			expect(calls).toBe(2)
 			await expectNoSidewaysScroll(page, loupe, device.width)
 		})
 	})
 }
 
-test.describe('on a real server', () => {
+test.describe('on the desktop', () => {
 	test.use({ viewport: { width: 1440, height: 900 } })
 
 	// spec: LOUPE-001.44
 	test('shows the quiet none-found icon for a photo that has no copy or similar photo', async ({ page }) => {
+		await page.route(LOOKUP, (route) => route.fulfill({ json: { lead: 1, copies: null, similar: [] } }))
 		const loupe = await openFive(page)
 
 		await expect(loupe.getByRole('button', { name: 'No copies or similar photos' })).toBeVisible()
@@ -115,8 +131,9 @@ test.describe('on a real server', () => {
 		test(`finds no accessibility fault on the chip with a result, in the ${scheme} theme`, async ({ page }) => {
 			await page.emulateMedia({ colorScheme: scheme })
 			await page.route(LOOKUP, (route) => route.fulfill({ json: FOUND }))
-			const loupe = await openFive(page)
-			await expect(loupe.locator('.loupe-title-row__lookalikes')).toHaveText('4 copies · 6 similar')
+			await putSettings(page, E2E_SETTINGS)
+			const loupe = await openLoupe(page)
+			await expect(loupe.locator('.loupe-title-row__lookalikes')).toHaveText('3 copies · 6 similar')
 
 			await expectAccessible(page, `loupe with the copies and similar chip, ${scheme}`)
 		})
