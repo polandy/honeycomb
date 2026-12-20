@@ -534,7 +534,8 @@ IMAGES-001.
   nothing and the title row never wraps because of it; at 900 px or less the slot is an icon of
   the button height and the words are in the name only; on a phone (520 px or less) the chip sits
   in the 28 px line 2 of LOUPE-001.35 and is 28 px high, so the row keeps the name its 5 em beside
-  the series chip
+  the series chip; the chip's 40 px may turn the flags of line 2 into icons on a 360 px phone
+  (LOUPE-001.40)
 - **And** `S` and *More › Copies and similar…* open the same group as a tap on the chip; the group
   view itself is a later step of the concept (L4), until then the loupe only reports the request
   with its photo

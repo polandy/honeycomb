@@ -4,7 +4,7 @@ import type { Locator } from '@playwright/test'
 
 import { expect, test } from '@playwright/test'
 import { BAR_SETTINGS, E2E_SETTINGS, putSettings } from './cull.ts'
-import { openFive } from './loupe-open.ts'
+import { answerLookalikes, openFive } from './loupe-open.ts'
 
 const PHONES = [{ width: 390, height: 844 }, { width: 412, height: 915 }, { width: 360, height: 740 }]
 const PHONE_390 = { width: 390, height: 844 }
@@ -14,9 +14,14 @@ const LINE_HEIGHT = 28
 /** Photos hours apart, which the loupe leaves out of any series. */
 const APART = ['09:00:00', '11:00:00', '13:00:00', '15:00:00', '17:00:00']
 /** Photos of one burst, which the loupe groups into a series. */
+/** The flags text, or the label of its icons. */
+const FLAGS = '0 rejected · 0 picked'
+/** A phone this wide or narrower may fit the flags as icons beside the look-up chip. */
+const NARROWEST_WORDS = 360
 const BURST = ['10:05:00', '10:05:01', '10:05:02', '10:05:03', '10:05:04']
 
 test.beforeEach(async ({ page }) => {
+	await answerLookalikes(page)
 	await page.goto('/index.php/apps/honeycomb/')
 	await putSettings(page, BAR_SETTINGS)
 })
@@ -74,7 +79,7 @@ for (const viewport of PHONES) {
 			await expect(header.getByRole('button', { name: 'More' })).toBeVisible()
 			await expect(line.locator('.file-kind-chip')).toBeVisible()
 			await expect(line).toContainText('1 of 5')
-			await expect(line).toContainText('0 rejected · 0 picked')
+			await expect(line.getByText(FLAGS).or(line.getByRole('img', { name: FLAGS }))).toBeVisible()
 			await expect(line.locator('.save-state')).toContainText('Saved')
 			const boxes = await itemBoxes(header)
 			expectInside(boxes, viewport)
@@ -117,7 +122,10 @@ for (const viewport of PHONES) {
 			const clipped = (item: Locator) => item.evaluate((node) => node.scrollWidth > node.clientWidth)
 			expect(await clipped(count)).toBe(false)
 			expect(await clipped(line)).toBe(false)
-			await expect(line).toHaveAttribute('data-fit', 'words')
+			// The look-up chip takes line 2's last 40 px, so a 360 px line may show the flags as icons already.
+			if (viewport.width > NARROWEST_WORDS) {
+				await expect(line).toHaveAttribute('data-fit', 'words')
+			}
 			// Narrowing the window by hand leaves the words for the icons, which the line follows without a cut.
 			await page.setViewportSize({ width: 300, height: viewport.height })
 			await expect(line).not.toHaveAttribute('data-fit', 'words')
