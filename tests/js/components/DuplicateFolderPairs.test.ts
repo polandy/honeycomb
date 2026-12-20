@@ -45,7 +45,7 @@ describe('PathText', () => {
 		const cut = mount(PathText, { props: { path, breakpoint: 'phone' } })
 
 		expect(whole.find('[data-path-shown]').text()).toBe(path)
-		expect(cut.find('[data-path-shown]').text()).toBe('Photos/…/Camera')
+		expect(cut.find('[data-path-shown]').text()).toBe('Photos/…/DCIM/Camera')
 		expect(cut.find('[data-path-shown]').attributes('aria-hidden')).toBe('true')
 		expect(cut.find('[data-path-full]').text()).toBe(path)
 		expect(whole.find('[data-path-full]').text()).toBe(path)

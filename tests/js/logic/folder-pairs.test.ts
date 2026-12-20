@@ -17,7 +17,7 @@ describe('shortenPath', () => {
 	// spec: DUPLICATES-004.10
 	it('cuts the middle at the budget of each breakpoint and keeps the first and the last segment', () => {
 		expect(PATH_BUDGET).toEqual({ desktop: 44, tablet: 34, phone: 26 })
-		expect(shortenPath(DEEP, PATH_BUDGET.desktop)).toBe('Photos/…/Roll 2 of the holiday')
+		expect(shortenPath(DEEP, PATH_BUDGET.desktop)).toBe('Photos/…/Camera/Roll 2 of the holiday')
 		expect(shortenPath(DEEP.slice(0, 44), PATH_BUDGET.desktop)).toBe(DEEP.slice(0, 44))
 		expect(shortenPath(DEEP, PATH_BUDGET.tablet)).toBe('Photos/…/Roll 2 of the holiday')
 		expect(shortenPath(DEEP, PATH_BUDGET.phone)).toBe('Photos/…/Roll 2 of the holiday')
@@ -29,7 +29,16 @@ describe('shortenPath', () => {
 		const b = shortenPath('Photos/2024/Sommer/Handy/170_FUJI', PATH_BUDGET.phone)
 		expect(a).toBe('Photos/2023/…/170_FUJI')
 		expect(b).toBe('Photos/2024/…/170_FUJI')
-		expect(shortenPath('Photos/2023-long-folder-name/x/170_FUJI', PATH_BUDGET.phone)).toBe('Photos/…/170_FUJI')
+		expect(shortenPath('Photos/2023-long-folder-name/x/170_FUJI', PATH_BUDGET.phone)).toBe('Photos/…/x/170_FUJI')
+	})
+
+	// spec: DUPLICATES-004.10
+	it('keeps the trailing segment that differs when a long shared head fills the budget', () => {
+		const a = shortenPath('Photos/Backups/2023-09-trip/64G/170_CAM', PATH_BUDGET.desktop - 10)
+		const b = shortenPath('Photos/Backups/2023-09-trip/128G/170_CAM', PATH_BUDGET.desktop - 10)
+		expect(a).toBe('Photos/Backups/…/64G/170_CAM')
+		expect(b).toBe('Photos/Backups/…/128G/170_CAM')
+		expect(shortenPath('Photos/2023-09-trip/64G/170_CAM', PATH_BUDGET.phone)).toBe('Photos/…/64G/170_CAM')
 	})
 
 	// spec: DUPLICATES-004.10
@@ -38,7 +47,7 @@ describe('shortenPath', () => {
 		expect(path.length).toBe(31)
 		expect(shortenPath(path, PATH_BUDGET.desktop)).toBe(path)
 		expect(shortenPath(path, PATH_BUDGET.tablet)).toBe(path)
-		expect(shortenPath(path, PATH_BUDGET.phone)).toBe('Photos/…/Camera')
+		expect(shortenPath(path, PATH_BUDGET.phone)).toBe('Photos/…/DCIM/Camera')
 	})
 
 	it('never cuts a path of fewer than three segments', () => {
