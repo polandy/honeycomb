@@ -78,4 +78,17 @@ describe('the scope screen started from a folder menu', () => {
 
 		expect(ticked(wrapper)).toEqual([OTHER.path])
 	})
+
+	// spec: SELFOLDERS-001.14
+	it('ticks only a start that arrives after the candidates were read, and says placed again', async () => {
+		const { wrapper } = mountScope(null)
+		await flushPromises()
+
+		await wrapper.setProps({ start: { path: TRIP.path, mode: 'only' } })
+		await flushPromises()
+
+		expect(ticked(wrapper)).toEqual([TRIP.path])
+		expect(document.activeElement?.textContent?.trim()).toBe('Scan 1 folder')
+		expect(wrapper.emitted('placed')).toHaveLength(2)
+	})
 })
