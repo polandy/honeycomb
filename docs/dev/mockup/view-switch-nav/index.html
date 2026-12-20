@@ -1,0 +1,618 @@
+<!doctype html>
+<!-- SPDX-FileCopyrightText: 2026 honeycomb contributors -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Browse and Cull in the app navigation</title>
+<link rel="icon" href="data:,">
+<style>
+/* Page chrome of the concept document (not part of the design). */
+:root{
+  --doc-bg:#f6f5f1;--doc-surface:#fff;--doc-surface-2:#efede7;--doc-text:#1d1c19;--doc-muted:#66625a;--doc-line:#dcd8ce;
+  --doc-accent:#b86a00;--doc-accent-soft:#fbeed8;--doc-link:#0b6bcb;
+  --mono:ui-monospace,monospace;--sans:system-ui,-apple-system,'Segoe UI',Roboto,'Noto Sans',sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;overflow-x:hidden}
+body{background:var(--doc-bg);color:var(--doc-text);font:15px/1.55 var(--sans)}
+main.doc{max-width:1080px;margin:0 auto;padding:24px 16px 8px}
+h1{font-size:clamp(26px,4.5vw,34px);line-height:1.15;margin:8px 0 6px}
+h2{font-size:21px;margin:36px 0 10px;padding-top:12px;border-top:1px solid var(--doc-line)}
+h3{font-size:16px;margin:18px 0 6px}
+p,li{max-width:80ch}
+ul,ol{padding-left:22px}
+li{margin:3px 0}
+code,kbd{font-family:var(--mono);font-size:.86em}
+code{background:var(--doc-surface-2);padding:1px 5px;border-radius:4px}
+kbd{border:1px solid var(--doc-line);border-bottom-width:2px;border-radius:5px;padding:0 5px;background:var(--doc-surface)}
+.kicker{font:12px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--doc-accent)}
+.lede{font-size:16px;color:var(--doc-muted)}
+.callout{border-left:3px solid var(--doc-accent);background:var(--doc-accent-soft);padding:10px 14px;border-radius:0 10px 10px 0;margin:14px 0}
+.callout p{margin:4px 0}
+.tag{display:inline-block;font:11px/1.7 var(--mono);padding:0 7px;border-radius:99px;background:var(--doc-surface-2);color:var(--doc-muted);vertical-align:middle}
+.tag.rec{background:var(--doc-accent-soft);color:var(--doc-accent);font-weight:bold}
+.tablewrap{overflow-x:auto;border:1px solid var(--doc-line);border-radius:12px;background:var(--doc-surface);margin:10px 0}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;vertical-align:top;padding:8px 11px;border-bottom:1px solid var(--doc-line)}
+th{background:var(--doc-surface-2)}
+tr:last-child td{border-bottom:0}
+.q{margin:10px 0;padding:10px 14px;border:1px solid var(--doc-line);border-radius:12px;background:var(--doc-surface)}
+.q h3{margin-top:2px}
+
+/* Mockup controls */
+.controls{position:sticky;top:0;z-index:30;display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;justify-content:center;padding:10px 8px;background:var(--doc-bg);border-bottom:1px solid var(--doc-line);margin:8px 0 14px}
+.cgroup{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
+.cgroup>span{font:12px var(--mono);color:var(--doc-muted);margin-right:4px;text-transform:uppercase;letter-spacing:.05em}
+.seg{display:inline-flex;border:1px solid var(--doc-line);border-radius:10px;overflow:hidden}
+.seg button{font:inherit;font-size:13px;border:0;background:var(--doc-surface);color:var(--doc-text);padding:6px 10px;cursor:pointer;min-height:34px;border-right:1px solid var(--doc-line)}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed="true"]{background:var(--doc-text);color:var(--doc-surface)}
+.varnote{max-width:1080px;margin:0 auto 12px;padding:0 16px;font-size:14px}
+.varnote .card{background:var(--doc-surface);border:1px solid var(--doc-line);border-radius:12px;padding:10px 14px}
+.stage-wrap{padding:0 12px 40px}
+
+/* ===== The design: Nextcloud tokens as the app sees them (light theme) ===== */
+.frame{
+  --color-main-background:#ffffff;--color-main-text:#222222;--color-text-maxcontrast:#6b6b6b;
+  --color-background-hover:#f2f2f2;--color-background-dark:#ebebeb;--color-background-darker:#dbdbdb;
+  --color-border:#ededed;--color-border-maxcontrast:#7d7d7d;
+  --color-primary-element:#00679e;--color-primary-element-text:#ffffff;
+  --color-primary-element-light:#e5eff5;--color-primary-element-light-text:#00293f;
+  --color-box-shadow:rgb(77 77 77 / 50%);
+  --honeycomb-pick-fill:#1f7a46;--honeycomb-reject-fill:#b3302c;--honeycomb-unflag-fill:#54585e;
+  --honeycomb-stage:#1a1a1a;--honeycomb-stage-raised:#262626;--honeycomb-stage-border:#3d3d3d;
+  --honeycomb-stage-text:#f2f2f2;--honeycomb-stage-text-muted:#b3b3b3;
+  --honeycomb-photo-shade:rgb(0 0 0 / 70%);--honeycomb-scrim:rgb(0 0 0 / 50%);
+  --default-grid-baseline:4px;--default-clickable-area:34px;--honeycomb-toolbar-height:44px;
+  --font-size-small:13px;--default-font-size:15px;
+  --border-radius-small:4px;--border-radius-element:8px;--border-radius-container:12px;--border-radius-pill:999px;
+  --quick:150ms;--open:220ms;--close:180ms;--enter:cubic-bezier(.2,0,0,1);--exit:cubic-bezier(.3,0,1,1);
+  margin:0 auto;width:1280px;max-width:100%;height:800px;border:1px solid var(--doc-line);border-radius:14px;overflow:hidden;position:relative;
+  background:var(--color-main-background);color:var(--color-main-text);font:15px/1.4 var(--sans);display:flex;flex-direction:column;
+  box-shadow:0 4px 14px rgba(0,0,0,.08)
+}
+.frame.phone{width:390px;height:844px;border-radius:28px;border:10px solid #222;--default-clickable-area:44px}
+.frame button{font:inherit;color:inherit}
+.frame :focus-visible{outline:2px solid var(--color-primary-element);outline-offset:2px}
+.ncheader{height:50px;flex:none;background:var(--color-primary-element);color:#fff;display:flex;align-items:center;gap:12px;padding:0 12px;font-weight:bold}
+.ncheader .logo{width:28px;height:20px;border:2px solid #fff;border-radius:50%}
+.ncheader .apps{display:flex;gap:18px;opacity:.85;font-weight:normal;font-size:13px}
+.phone .ncheader .apps{display:none}
+.shell{flex:1;display:flex;min-height:0;position:relative}
+
+/* App navigation */
+.nav{width:300px;flex:none;background:var(--color-main-background);border-right:1px solid var(--color-border);display:flex;flex-direction:column;padding:8px 4px;overflow:auto}
+.nav.closed{display:none}
+.phone .nav{position:absolute;inset:0 auto 0 0;width:300px;z-index:2000;box-shadow:0 4px 16px var(--color-box-shadow);transform:translateX(-105%);transition:transform var(--close) var(--exit);display:flex}
+.phone .nav.open{transform:none;transition:transform var(--open) var(--enter)}
+.phone .navscrim{position:absolute;inset:0;background:var(--honeycomb-scrim);z-index:1999;display:none}
+.phone .navscrim.open{display:block}
+.nav ul{list-style:none;margin:0;padding:0}
+.nav .item{display:flex;align-items:center;gap:8px;width:100%;min-height:var(--default-clickable-area);padding:0 12px;margin:2px 0;border:0;border-radius:var(--border-radius-element);background:none;cursor:pointer;text-align:start}
+.nav .item:hover{background:var(--color-background-hover)}
+.nav .item[aria-current="page"]{background:var(--color-primary-element-light);color:var(--color-primary-element-light-text);font-weight:bold}
+.nav .item .sub{margin-left:auto;font-size:var(--font-size-small);color:var(--color-text-maxcontrast);font-weight:normal;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nav .item[aria-current="page"] .sub{color:var(--color-primary-element-light-text)}
+.nav .group{margin:4px 0 6px;padding:2px 0;border-top:1px solid var(--color-border);border-bottom:1px solid var(--color-border)}
+.nav .caption{font-size:var(--font-size-small);color:var(--color-primary-element);font-weight:bold;padding:12px 12px 4px}
+.nav .recent{font-size:14px}
+.nav .foot{margin-top:auto;border-top:1px solid var(--color-border);padding-top:4px}
+.nav .version{font-size:13px;color:var(--color-text-maxcontrast);padding:6px 12px}
+.ic{width:20px;height:20px;flex:none}
+/* Variant B tints the Cull entry with its own colour */
+.v-B .nav .item.cull[aria-current="page"]{background:#fbe9d0;color:#5c3600}
+
+/* Content */
+.content{flex:1;min-width:0;display:flex;position:relative;overflow:hidden}
+.tree{width:240px;flex:none;border-right:1px solid var(--color-border);padding:52px 8px 8px;font-size:14px;overflow:auto}
+.phone .tree{display:none}
+.tree .head{display:flex;justify-content:space-between;align-items:center;font-weight:bold;padding:4px 6px 8px}
+.tree .head span{font-weight:normal;font-size:var(--font-size-small);color:var(--color-text-maxcontrast)}
+.tree button{display:flex;width:100%;gap:6px;align-items:center;border:0;background:none;padding:6px 8px;border-radius:var(--border-radius-element);cursor:pointer;text-align:start;min-height:32px}
+.tree button:hover{background:var(--color-background-hover)}
+.tree button[aria-selected="true"]{background:var(--color-primary-element-light);font-weight:bold}
+.tree .n{margin-left:auto;font-size:var(--font-size-small);color:var(--color-text-maxcontrast);font-variant-numeric:tabular-nums}
+.tree .l1{padding-left:24px}
+.main{flex:1;min-width:0;position:relative;display:flex;flex-direction:column}
+.navtoggle{position:absolute;top:0;left:0;z-index:20;width:44px;height:44px;border:0;background:none;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.bar{position:absolute;left:0;right:0;top:0;z-index:10;background:var(--color-main-background);border-bottom:1px solid var(--color-border);transition:transform var(--open) var(--enter)}
+.bar.hidden{transform:translateY(-100%);transition:transform var(--close) var(--exit);visibility:hidden}
+.row{display:flex;align-items:center;gap:8px;min-height:var(--honeycomb-toolbar-height);padding:0 8px 0 52px}
+.row+.row{padding-left:12px}
+.desk .row{padding-left:12px}
+.tb{min-height:var(--default-clickable-area);min-width:var(--default-clickable-area);display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 8px;border:0;border-radius:var(--border-radius-element);background:none;cursor:pointer;white-space:nowrap}
+.tb:hover{background:var(--color-background-hover)}
+.crumbs{display:flex;align-items:center;gap:4px;min-width:0;overflow:hidden;white-space:nowrap;font-size:15px}
+.crumbs .sep{color:var(--color-text-maxcontrast)}
+.crumbs b{overflow:hidden;text-overflow:ellipsis}
+.folderbtn{display:inline-flex;align-items:center;gap:6px;min-height:var(--default-clickable-area);min-width:0;padding:0 8px;border:1px solid var(--color-border-maxcontrast);border-radius:var(--border-radius-element);background:none;cursor:pointer;flex:1 1 auto;max-width:180px}
+.folderbtn b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.phone .folderbtn .ic{display:none}
+.phone .bar .row:first-child .spacer{display:none}
+.phone .bar .mode .prog{display:none}
+.phone .float .mode .prog,.phone .stage .mode .prog{display:inline}
+.spacer{flex:1}
+.chips{display:flex;gap:4px}
+.chip{height:28px;padding:0 10px;border-radius:var(--border-radius-pill);border:1px solid var(--color-border-maxcontrast);background:none;font-size:13px;display:inline-flex;align-items:center;gap:4px;cursor:pointer;position:relative}
+.chip::after{content:"";position:absolute;inset:-8px -2px}
+.chip[aria-pressed="true"]{background:var(--color-primary-element);border-color:var(--color-primary-element);color:var(--color-primary-element-text)}
+.phone .chip .w{display:none}
+.count{font-size:var(--font-size-small);color:var(--color-text-maxcontrast);font-variant-numeric:tabular-nums;white-space:nowrap}
+.progress{display:flex;align-items:center;gap:8px;font-size:var(--font-size-small);font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--color-text-maxcontrast)}
+.progress .track{width:120px;height:6px;border-radius:3px;background:var(--color-background-darker);display:flex;overflow:hidden}
+.phone .progress .track{width:60px}
+.progress .p{background:var(--honeycomb-pick-fill)}.progress .r{background:var(--honeycomb-reject-fill)}
+.scroller{flex:1;overflow-y:auto;overscroll-behavior:contain}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:4px;padding:4px}
+.phone .grid{grid-template-columns:repeat(3,1fr)}
+.tile{position:relative;aspect-ratio:1;border-radius:var(--border-radius-element);overflow:hidden;border:0;padding:0;cursor:pointer;background:#999}
+.tile .ph{position:absolute;inset:0}
+.tile.rej .ph{opacity:.4}
+.tile[data-focus="true"]{outline:2px solid var(--color-primary-element);outline-offset:-2px}
+.tile .mark{position:absolute;top:4px;right:4px;min-width:20px;height:20px;border-radius:var(--border-radius-small);color:#fff;font-size:12px;display:flex;align-items:center;justify-content:center;font-weight:bold}
+.tile .mark.p{background:var(--honeycomb-pick-fill)}.tile .mark.r{background:var(--honeycomb-reject-fill)}
+.tile .name{position:absolute;left:0;right:0;bottom:0;padding:14px 6px 4px;font-size:12px;color:#fff;background:linear-gradient(transparent,var(--honeycomb-photo-shade));text-align:left}
+.phone .tile .name{display:none}
+
+/* The mode indicator, three variants */
+.mode{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px 0 8px;border-radius:var(--border-radius-pill);background:var(--color-primary-element-light);color:var(--color-primary-element-light-text);font-weight:bold;font-size:14px;white-space:nowrap;flex:none}
+.mode .ic{width:16px;height:16px}
+.mode .prog{font-weight:normal;font-variant-numeric:tabular-nums}
+.v-B .mode,.v-C .mode{display:none}
+.float{position:absolute;top:8px;left:52px;z-index:11;pointer-events:none;opacity:0;transform:translateY(-6px);transition:opacity var(--quick),transform var(--quick)}
+.float .mode{background:var(--honeycomb-photo-shade);color:#fff;box-shadow:0 2px 8px var(--color-box-shadow)}
+.float.show{opacity:1;transform:none}
+.desk .float{left:12px}
+/* B: tinted chrome in Cull */
+.v-B.m-cull .bar{background:#fbe9d0}
+.band{position:absolute;left:0;right:0;top:0;height:4px;z-index:11;background:#e08a1e;display:none}
+.v-B.m-cull .band.show{display:block}
+/* C: thin edge */
+.edge{display:none;position:absolute;left:0;right:0;top:0;height:3px;z-index:12;background:var(--color-border-maxcontrast)}
+.v-C .edge{display:block}
+.v-C.m-cull .edge{background:var(--color-primary-element)}
+
+/* Folders list (another screen) */
+.page{flex:1;overflow:auto;padding:52px 16px 16px}
+.page h2{font-size:20px;margin:0 0 12px;border:0;padding:0}
+.card{border:1px solid var(--color-border);border-radius:var(--border-radius-container);padding:12px 16px;margin-bottom:8px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.card .t{flex:1;min-width:160px}
+.card .t small{display:block;color:var(--color-text-maxcontrast);font-size:13px}
+.btnp{min-height:var(--default-clickable-area);padding:0 14px;border-radius:var(--border-radius-element);border:0;background:var(--color-primary-element);color:var(--color-primary-element-text);cursor:pointer;font-weight:bold}
+.btns{min-height:var(--default-clickable-area);padding:0 14px;border-radius:var(--border-radius-element);border:1px solid var(--color-border-maxcontrast);background:none;cursor:pointer}
+
+/* Loupe = stage */
+.stage{position:absolute;inset:50px 0 0 0;z-index:10000;background:var(--honeycomb-stage);color:var(--honeycomb-stage-text);display:none;flex-direction:column}
+.stage.open{display:flex}
+.stage .top{display:flex;align-items:center;gap:8px;min-height:48px;padding:0 8px;background:var(--honeycomb-stage-raised);border-bottom:1px solid var(--honeycomb-stage-border)}
+.stage .top .fn{font-weight:bold;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.stage .top .pos{margin-left:auto;color:var(--honeycomb-stage-text-muted);font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.stage .tb:hover{background:#333}
+.stage .mode{background:#33414a;color:#e6f2fa}
+.stage .pic{flex:1;position:relative;display:flex;align-items:center;justify-content:center;min-height:0}
+.stage .pic .ph{width:86%;height:86%;border-radius:2px}
+.stage .pic .ph.rej{opacity:.45}
+.stage .edgebtn{position:absolute;top:0;bottom:0;width:68px;border:0;background:none;color:#fff;font-size:28px;cursor:pointer}
+.stage .edgebtn.l{left:0}.stage .edgebtn.r{right:0}
+.stage .bottom{display:flex;justify-content:center;gap:8px;padding:10px;background:var(--honeycomb-stage-raised);border-top:1px solid var(--honeycomb-stage-border)}
+.stage .dec{min-height:40px;min-width:88px;border-radius:var(--border-radius-element);border:1px solid var(--honeycomb-stage-border);background:none;color:var(--honeycomb-stage-text);cursor:pointer}
+.phone .stage .dec{min-height:64px;min-width:96px}
+.stage .dec[aria-pressed="true"].p{background:var(--honeycomb-pick-fill);border-color:var(--honeycomb-pick-fill)}
+.stage .dec[aria-pressed="true"].r{background:var(--honeycomb-reject-fill);border-color:var(--honeycomb-reject-fill)}
+.stage .dec[aria-pressed="true"].u{background:var(--honeycomb-unflag-fill);border-color:var(--honeycomb-unflag-fill)}
+.stage .sedge{position:absolute;left:0;right:0;top:0;height:3px;display:none;background:var(--honeycomb-stage-border)}
+.v-C .stage .sedge{display:block}
+.v-C.m-cull .stage .sedge{background:#4ea1f3}
+.v-B.m-cull .stage .top{background:#4a3416}
+
+/* Menus, toast */
+.menu{position:absolute;right:8px;top:44px;z-index:2000;background:var(--color-main-background);border-radius:var(--border-radius-container);box-shadow:0 2px 8px var(--color-box-shadow);padding:4px;min-width:240px;display:none}
+.menu.open{display:block}
+.menu button{display:flex;width:100%;align-items:center;gap:8px;min-height:var(--default-clickable-area);padding:0 12px;border:0;background:none;border-radius:var(--border-radius-element);cursor:pointer;text-align:start}
+.menu button:hover{background:var(--color-background-hover)}
+.menu .k{margin-left:auto;font:12px var(--mono);color:var(--color-text-maxcontrast)}
+.toast{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);z-index:10001;background:var(--color-main-text);color:var(--color-main-background);padding:10px 16px;border-radius:var(--border-radius-container);font-size:14px;width:max-content;max-width:min(92%,520px);box-shadow:0 2px 8px var(--color-box-shadow);display:none}
+.toast.show{display:block}
+@media (prefers-reduced-motion: reduce){.frame *{transition:none!important}}
+</style>
+</head>
+<body>
+<main class="doc">
+<div class="kicker">honeycomb · concept · mockup</div>
+<h1>Browse and Cull in the app navigation</h1>
+
+<div class="callout" lang="de">
+<p><strong>Kurzfassung für den Owner (Deutsch).</strong> Der Umschalter <em>Browse | Cull</em> wandert aus der zweiten Werkzeugzeile in die App-Navigation: zwei Einträge <em>Browse</em> und <em>Cull</em> direkt unter <em>Folders</em>, auf dem Telefon im Navigationsmenü (☰).</p>
+<p><strong>Ist ein Ordner offen, schaltet ein Eintrag die Ansicht an Ort und Stelle um</strong> – Ordner, Foto und Scrollposition bleiben (wie heute BROWSE-002). Von jeder anderen Seite aus öffnet <em>Browse</em> die letzte Browse-Position (BROWSE-004) und <em>Cull</em> den zuletzt gecullten Ordnersatz (erste Zeile von <em>Recent</em>).</p>
+<p><strong>Empfehlung: Variante A „Modus-Etikett“.</strong> Ein kleines Etikett mit Symbol und Wort (<em>Browse</em> oder <em>Cull · 7/10</em>) steht am Anfang der ersten Werkzeugzeile, im Titelbalken der Lupe und – wenn die Leiste beim Scrollen verschwindet – schwebend oben links neben dem Navigationsknopf. Das Wort trägt die Bedeutung, nicht die Farbe; das passt zum Design-Konzept (ruhige Chrome, Akzent nur für Zustände, Bedeutung nie nur über Farbe).</p>
+<p>Tastenkürzel: <kbd>V</kbd> wechselt die Ansicht. Varianten B (Tönung) und C (farbige Kante) sind zum Vergleich drin, aber nicht empfohlen.</p>
+</div>
+
+<p class="lede">The view switch leaves the toolbar and becomes two entries of the app navigation. This mockup
+shows where they sit, what each one opens, and three ways to keep the current mode visible in the
+grid, in the loupe and with the top bar hidden (APP-006). Try it below: open the navigation (☰),
+switch modes, open a folder, scroll the grid on the phone until the bar hides, open the loupe,
+press <kbd>V</kbd>.</p>
+</main>
+
+<div class="controls" role="toolbar" aria-label="Mockup controls">
+  <div class="cgroup"><span>Device</span><div class="seg" id="c-device">
+    <button data-v="phone" aria-pressed="false">Phone 390 px</button><button data-v="desk" aria-pressed="true">Desktop 1280 px</button></div></div>
+  <div class="cgroup"><span>Mode indicator</span><div class="seg" id="c-variant">
+    <button data-v="A" aria-pressed="true">A · Mode label ★</button><button data-v="B" aria-pressed="false">B · Tint per mode</button><button data-v="C" aria-pressed="false">C · Coloured edge</button></div></div>
+  <div class="cgroup"><span>Start</span><div class="seg" id="c-start">
+    <button data-v="folders">Folders screen</button><button data-v="reset">Reset</button></div></div>
+</div>
+<div class="varnote" id="varnote"></div>
+
+<div class="stage-wrap">
+<div class="frame desk v-A" id="frame">
+  <div class="ncheader"><span class="logo" aria-hidden="true"></span><span>honeycomb</span><span class="apps"><span>Files</span><span>Photos</span><span>honeycomb</span></span></div>
+  <div class="shell" id="shell">
+    <nav class="nav" id="nav" aria-label="honeycomb navigation"></nav>
+    <div class="navscrim" id="navscrim"></div>
+    <div class="content" id="content"></div>
+  </div>
+  <div id="stagehost"></div>
+  <div class="toast" id="toast" role="status"></div>
+</div>
+</div>
+
+<main class="doc">
+<h2>Answers</h2>
+<div class="q"><h3>Switching mode inside a folder</h3>
+<p>Pressing the other mode's navigation entry while a folder set is open switches the view in place,
+exactly as the toolbar switch does today (BROWSE-002.2, .3): the folder, the focused photo and the
+scroll position stay; when the new flag filter hides the focused photo, the focus moves to the next
+shown photo of its folder, else the previous. The toast keeps its words ("Cull view: rejected hidden,
+goes to the next undecided photo, progress"). The address only replaces its entry (<code>view=cull</code>,
+BROWSE-006). On a phone the navigation closes after the press, so the result shows at once. In
+the loupe, which covers the navigation, the switch is the key <kbd>V</kbd> or the loupe's ⋯ entry
+<em>Switch to … view</em>; the loupe stays on the photo. Pressing the entry of the mode already shown
+changes nothing (on a phone it closes the navigation).</p></div>
+<div class="q"><h3>What each entry opens from elsewhere</h3>
+<p>From <em>Folders</em>, a page of its own or the search results: <em>Browse</em> opens the Browse
+position (BROWSE-004: last folder and photo, its fallbacks unchanged). <em>Cull</em> opens the newest
+resume position, the first row of <em>Recent</em> (DECISIONS-002), at its photo in the <em>Cull</em>
+view; without one it opens <em>Folders</em> with the hint "Choose a folder to cull". Each entry shows
+its target as a quiet second word on wide screens ("B", "Wedding"), and "switch here" while a folder is
+open, so the press is never a surprise.</p></div>
+<div class="q"><h3>Folders, Recent, Duplicates, search</h3>
+<ul>
+<li><strong>Folders</strong> stays the first entry: the place to pick or start a folder set. Its row's
+<em>Cull</em> or <em>Continue</em> opens the <em>Cull</em> view, its <em>Browse</em> the Browse view
+(BROWSE-002.14 unchanged); the navigation then marks that mode.</li>
+<li><strong>Recent</strong> rows open their cull in <em>Cull</em>; the entry <em>Cull</em> is marked.</li>
+<li><strong>Duplicates, Similarity, Statistics</strong> are pages of their own: neither mode entry is
+marked there, and no mode label shows. The read-only group view opened from the loupe shows no mode
+label either, since it decides nothing.</li>
+<li><strong>Search results</strong> belong to <em>Browse</em> (ADR 0092): the entry <em>Browse</em> stays
+marked and the label reads <em>Browse</em>; results never switch to <em>Cull</em> (SEARCH-003), so
+<em>Cull</em> there opens the newest cull as from elsewhere.</li>
+<li><strong>Folder</strong> (the folder picker action) stays where it is.</li>
+</ul></div>
+<div class="q"><h3>Keyboard</h3>
+<p><kbd>V</kbd> toggles <em>Browse</em> and <em>Cull</em> in the grid and in the loupe, in every key
+profile; it is free in KEYS-001 and no vi motion. The entries' tooltips and the shortcut sheet name it:
+"Browse view (V)", "Cull view (V)". The navigation entries stay in the tab order with
+<code>aria-current="page"</code> on the shown mode; a switch is announced by the toast's status region.</p></div>
+
+<h2>Variants of the mode indicator</h2>
+<div class="tablewrap"><table>
+<thead><tr><th>Variant</th><th>Grid</th><th>Bar hidden (phone)</th><th>Loupe</th><th>Verdict</th></tr></thead>
+<tbody>
+<tr><td><strong>A · Mode label</strong> <span class="tag rec">recommended</span></td><td>Label with icon and word at the start of row 1; in Cull it carries the progress "7/10"</td><td>The same label floats top left on the photo shade, beside the navigation toggle</td><td>The label in the title row, after <em>Back</em></td><td>The word, not colour, carries the meaning; no tint; costs about 80 px of row 1 on a phone (the folder button shortens)</td></tr>
+<tr><td><strong>B · Tint per mode</strong></td><td>Cull tints the toolbar and the entry in a second colour</td><td>A 4 px tinted band</td><td>Tinted title row</td><td>Rejected: an own palette and tinted chrome break principles 1 and 4; meaning by colour alone (§8)</td></tr>
+<tr><td><strong>C · Coloured edge</strong></td><td>3 px accent edge in Cull, neutral in Browse</td><td>The edge stays</td><td>The edge on the stage</td><td>Rejected as the only cue: colour alone, easy to miss; the accent would mark a mode, not a state</td></tr>
+</tbody></table></div>
+
+<h2>Decisions for the spec change of BROWSE-002</h2>
+<ol>
+<li>The view switch is the pair of navigation entries <em>Browse</em> and <em>Cull</em>, right after
+<em>Folders</em>; the two-segment control in the toolbar's second row and the phone's ⋯ entries
+<em>Switch to … view</em> go (.1 rewritten). The loupe's ⋯ menu gains <em>Switch to … view</em>.</li>
+<li>With a folder set open, either entry switches in place and keeps folder, photo and scroll
+(.2, .3 unchanged in substance; the trigger changes).</li>
+<li>From any other screen, <em>Browse</em> opens the Browse position (BROWSE-004) and <em>Cull</em> the
+newest resume position, else <em>Folders</em> (.14 extended).</li>
+<li>The navigation marks the shown mode with <code>aria-current="page"</code>; on pages of their own and in
+the read-only group view neither entry is marked.</li>
+<li>A mode label (icon and word, plus "d/n" in Cull) starts row 1 of the toolbar, stays visible as a
+floating label while the bar is hidden (APP-006 gains a criterion), and stands in the loupe's title
+row. It is status text, not a control.</li>
+<li><kbd>V</kbd> toggles the view in grid and loupe (KEYS-001 gains a row).</li>
+<li>Search results stay a <em>Browse</em> place and show the label <em>Browse</em>.</li>
+<li>Glossary: "view switch" now names the two navigation entries; add "mode label".</li>
+</ol>
+<p>Also touched later: BROWSE-001 (row 2 loses the switch, the phone's ⋯ menu shrinks), APP-001 (the
+navigation list), APP-006 (the floating label), design concept §4.8, ADR 0092 (amended: where the
+switch stands).</p>
+</main>
+
+<script>
+(() => {
+'use strict';
+const ICON = {
+  browse:'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 5C6 5 2 12 2 12s4 7 10 7 10-7 10-7-4-7-10-7zm0 11a4 4 0 1 1 0-8 4 4 0 0 1 0 8z"/></svg>',
+  cull:'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M5 3h2v18H5zM8 4h10l-2 4 2 4H8z"/></svg>',
+  folders:'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 5h7l2 2h9v12H3z"/></svg>',
+  folder:'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" d="M3 6h6l2 2h10v10H3z"/></svg>',
+  dup:'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" d="M8 8h12v12H8zM4 4h12v2M4 4v12h2"/></svg>',
+  stats:'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 20V10h3v10zm6 0V4h3v16zm6 0v-7h3v7z"/></svg>',
+  gear:'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path stroke="currentColor" stroke-width="2" d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>',
+  menu:'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path stroke="currentColor" stroke-width="2" d="M3 6h18M3 12h18M3 18h18"/></svg>',
+  search:'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6" fill="none" stroke="currentColor" stroke-width="2"/><path stroke="currentColor" stroke-width="2" d="M15 15l6 6"/></svg>',
+  more:'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="19" cy="12" r="2" fill="currentColor"/></svg>',
+  select:'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path stroke="currentColor" stroke-width="2" fill="none" d="M8 12l3 3 5-6"/></svg>',
+  back:'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path stroke="currentColor" stroke-width="2" fill="none" d="M15 5l-7 7 7 7"/></svg>',
+};
+const TOAST = {
+  browse:'Browse view: every photo, stays on the photo',
+  cull:'Cull view: rejected hidden, goes to the next undecided photo, progress',
+};
+const BAR_TRAVEL = 24;   // APP-006.1
+const BAR_HEIGHT = 89;   // two toolbar rows; APP-006.4 shows the bar within it of the top
+
+// Generated placeholder photos: a seeded gradient per file, no real images.
+function photoStyle(seed){
+  const h1 = (seed * 47) % 360, h2 = (h1 + 40 + (seed * 13) % 80) % 360;
+  return 'background:radial-gradient(circle at ' + (20 + seed * 17 % 60) + '% ' + (25 + seed * 29 % 50) + '%, hsl(' + h2 + ' 55% 70%), transparent 45%),linear-gradient(' + (seed * 37 % 180) + 'deg,hsl(' + h1 + ' 40% 38%),hsl(' + h2 + ' 45% 55%))';
+}
+function makeFolder(name, path, first, n){
+  const photos = [];
+  for (let i = 0; i < n; i++){
+    const f = i % 7 === 3 ? 'r' : (i % 5 === 0 || i % 4 === 1) ? 'p' : 'u';
+    photos.push({ id:first + i, name:'IMG_0' + (first + i), flag: i > n * 0.7 && f !== 'r' ? 'u' : f });
+  }
+  return { name, path, photos };
+}
+const FOLDERS = {
+  A: makeFolder('Wedding', ['Photos','2026','Wedding'], 400, 30),
+  B: makeFolder('B', ['Photos','2026','B'], 300, 48),
+  C: makeFolder('Hike', ['Photos','2026','Hike'], 500, 21),
+};
+const BROWSE_POSITION = { folder:'B', photo:310 };
+const RESUME = { folder:'A', photo:412 };
+
+const st = { device:'desk', variant:'A', mode:'browse', screen:'grid', folder:null, focus:null,
+  loupe:false, navOpen:false, deskNav:true, barHidden:false, travel:0, lastTop:0, chip:'all' };
+
+const $ = (s, r = document) => r.querySelector(s);
+const frame = $('#frame');
+function esc(s){ return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+let toastTimer = 0;
+function toast(msg){ const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 4000); }
+
+function folder(){ return FOLDERS[st.folder]; }
+function shown(){
+  const ps = folder().photos;
+  if (st.mode === 'cull') return ps.filter(p => p.flag !== 'r');
+  if (st.chip === 'picked') return ps.filter(p => p.flag === 'p');
+  return ps;
+}
+const decidedIn = f => f.photos.filter(p => p.flag !== 'u').length;
+const countIn = (f, flag) => f.photos.filter(p => p.flag === flag).length;
+function modeLabel(){
+  const f = folder();
+  if (st.mode === 'cull') return '<span class="mode" data-mode="cull">' + ICON.cull + 'Cull <span class="prog">· ' + decidedIn(f) + '/' + f.photos.length + '</span></span>';
+  return '<span class="mode" data-mode="browse">' + ICON.browse + 'Browse</span>';
+}
+function narrow(){ return st.device === 'phone'; } // the phone frame is below 1024 px, the desktop above
+
+function renderNav(){
+  const onPage = st.screen === 'grid';
+  const cur = m => onPage && st.mode === m ? ' aria-current="page"' : '';
+  const sub = txt => narrow() ? '' : '<span class="sub">' + esc(txt) + '</span>';
+  const browseTarget = onPage ? (st.mode === 'cull' ? 'switch here' : '') : FOLDERS[BROWSE_POSITION.folder].name;
+  const cullTarget = onPage ? (st.mode === 'browse' ? 'switch here' : '') : FOLDERS[RESUME.folder].name;
+  $('#nav').innerHTML =
+    '<ul>' +
+    '<li><button class="item" data-nav="folders"' + (st.screen === 'folders' ? ' aria-current="page"' : '') + '>' + ICON.folders + 'Folders</button></li>' +
+    '<li class="group"><ul>' +
+    '<li><button class="item browse" data-nav="browse" title="Browse view (V)"' + cur('browse') + '>' + ICON.browse + 'Browse' + sub(browseTarget) + '</button></li>' +
+    '<li><button class="item cull" data-nav="cull" title="Cull view (V)"' + cur('cull') + '>' + ICON.cull + 'Cull' + sub(cullTarget) + '</button></li>' +
+    '</ul></li>' +
+    '<li><button class="item" data-nav="pick">' + ICON.folder + 'Folder</button></li>' +
+    '<li><button class="item" data-nav="page">' + ICON.dup + 'Duplicates</button></li>' +
+    '<li><button class="item" data-nav="page">' + ICON.stats + 'Statistics</button></li>' +
+    '</ul>' +
+    '<div class="caption">Recent</div>' +
+    '<ul class="recent">' +
+    '<li><button class="item" data-nav="recent-A">Wedding <span class="sub">' + decidedIn(FOLDERS.A) + '/' + FOLDERS.A.photos.length + '</span></button></li>' +
+    '<li><button class="item" data-nav="recent-C">Hike <span class="sub">' + decidedIn(FOLDERS.C) + '/' + FOLDERS.C.photos.length + '</span></button></li>' +
+    '</ul>' +
+    '<div class="foot"><button class="item" data-nav="page">' + ICON.gear + 'Settings</button><div class="version">honeycomb 0.15.0</div></div>';
+  $('#nav').className = 'nav' + (narrow() ? (st.navOpen ? ' open' : '') : (st.deskNav ? '' : ' closed'));
+  $('#navscrim').className = 'navscrim' + (narrow() && st.navOpen ? ' open' : '');
+}
+
+function renderTree(){
+  const row = k => '<button class="l1" data-folder="' + k + '" aria-selected="' + (st.folder === k) + '">' + esc(FOLDERS[k].name) + '<span class="n">' + FOLDERS[k].photos.length + '</span></button>';
+  return '<div class="tree" role="tree" aria-label="Folders"><div class="head">Library <span>«</span></div>' +
+    '<button>Photos</button><button style="padding-left:16px">2026</button>' + row('A') + row('B') + row('C') + '</div>';
+}
+
+function renderGrid(){
+  const f = folder();
+  const ps = shown();
+  const total = f.photos.length;
+  const row2 = st.mode === 'cull'
+    ? '<div class="progress"><span class="track" aria-hidden="true"><span class="p" style="width:' + (countIn(f, 'p') / total * 100) + '%"></span><span class="r" style="width:' + (countIn(f, 'r') / total * 100) + '%"></span></span>' + decidedIn(f) + ' of ' + total + ' photos decided</div>'
+    : '<span class="count">' + total + ' photos · ' + decidedIn(f) + ' decided' + (st.chip === 'picked' ? ' · ' + ps.length + ' shown' : '') + '</span>';
+  const chipPressed = c => st.mode === 'cull' ? (c !== 'rej') : (st.chip === 'picked' && c === 'pick');
+  const chips = '<div class="chips"><button class="chip" data-chip="pick" aria-pressed="' + chipPressed('pick') + '">✓<span class="w"> Picked</span></button>' +
+    '<button class="chip" aria-pressed="' + chipPressed('un') + '">○<span class="w"> Unflagged</span></button>' +
+    '<button class="chip" aria-pressed="' + chipPressed('rej') + '">✕<span class="w"> Rejected</span></button></div>';
+  const where = narrow()
+    ? '<button class="folderbtn" aria-label="Folders, current: ' + esc(f.name) + '">' + ICON.folder + '<b>' + esc(f.name) + '</b> ▾</button>'
+    : '<nav class="crumbs" aria-label="Folder">' + f.path.map((p, i) => i === f.path.length - 1 ? '<b>' + esc(p) + '</b>' : '<span>' + esc(p) + '</span><span class="sep">›</span>').join('') + '</nav>';
+  const tiles = ps.map(p => '<button class="tile' + (p.flag === 'r' ? ' rej' : '') + '" data-photo="' + p.id + '" data-focus="' + (st.focus === p.id) + '" aria-label="' + p.name + '"><span class="ph" style="' + photoStyle(p.id) + '"></span>' +
+    (p.flag === 'p' ? '<span class="mark p">✓</span>' : p.flag === 'r' ? '<span class="mark r">✕</span>' : '') + '<span class="name">' + p.name + '</span></button>').join('');
+  return (narrow() ? '' : renderTree()) +
+    '<div class="main">' +
+    '<span class="edge" aria-hidden="true"></span><span class="band' + (st.barHidden ? ' show' : '') + '" aria-hidden="true"></span>' +
+    '<div class="bar' + (st.barHidden ? ' hidden' : '') + '" id="bar"' + (st.barHidden ? ' inert' : '') + '>' +
+      '<div class="row">' + modeLabel() + where + '<span class="spacer"></span>' +
+        '<button class="tb" aria-label="Search">' + ICON.search + '</button>' +
+        '<button class="tb" aria-label="Select">' + ICON.select + (narrow() ? '' : ' Select') + '</button>' +
+        '<button class="tb" id="morebtn" aria-label="More" aria-haspopup="menu">' + ICON.more + '</button></div>' +
+      '<div class="row">' + chips + (narrow() ? '' : '<button class="tb">Filters</button>') + '<span class="spacer"></span>' + row2 + '</div>' +
+    '</div>' +
+    '<div class="float' + (st.barHidden && st.variant === 'A' ? ' show' : '') + '" aria-hidden="true">' + modeLabel() + '</div>' +
+    '<div class="scroller" id="scroller"><div style="height:' + BAR_HEIGHT + 'px"></div><div class="grid">' + tiles + '</div></div>' +
+    '<div class="menu" id="menu" role="menu"><button role="menuitem">Mark done</button><button role="menuitem">Tile size</button><button role="menuitem">Keyboard shortcuts <span class="k">?</span></button></div>' +
+    '</div>';
+}
+
+function renderLoupe(){
+  if (!st.loupe) return '';
+  const ps = shown();
+  const i = Math.max(0, ps.findIndex(p => p.id === st.focus));
+  const p = ps[i];
+  const loupeLabel = st.variant === 'A' ? modeLabel() : '';
+  return '<div class="stage open" role="dialog" aria-label="Loupe"><span class="sedge" aria-hidden="true"></span>' +
+    '<div class="top"><button class="tb" data-act="close" aria-label="Back to the grid">' + ICON.back + '</button>' + loupeLabel +
+    '<span class="fn">' + p.name + '.JPG</span><span class="pos">' + (i + 1) + ' of ' + ps.length + '</span><button class="tb" data-act="lmore" aria-label="More">' + ICON.more + '</button></div>' +
+    '<div class="pic"><span class="ph' + (p.flag === 'r' ? ' rej' : '') + '" style="' + photoStyle(p.id) + '"></span>' +
+    '<button class="edgebtn l" data-act="prev" aria-label="Previous photo">‹</button><button class="edgebtn r" data-act="next" aria-label="Next photo">›</button></div>' +
+    '<div class="bottom"><button class="dec r" data-dec="r" aria-pressed="' + (p.flag === 'r') + '">✕ Reject</button><button class="dec u" data-dec="u" aria-pressed="' + (p.flag === 'u') + '">○ Unflag</button><button class="dec p" data-dec="p" aria-pressed="' + (p.flag === 'p') + '">✓ Pick</button></div></div>';
+}
+
+function renderFolders(){
+  return '<div class="page"><h2>Folders</h2>' +
+    Object.entries(FOLDERS).map(([k, f]) => '<div class="card"><span class="t"><b>' + esc(f.name) + '</b><small>' + esc('/' + f.path.join('/')) + ' · ' + decidedIn(f) + ' of ' + f.photos.length + ' decided</small></span>' +
+      '<button class="btns" data-open="' + k + '" data-as="browse">Browse</button><button class="btnp" data-open="' + k + '" data-as="cull">' + (k === RESUME.folder ? 'Continue' : 'Cull') + '</button></div>').join('') +
+    '</div>';
+}
+
+function render(keepScroll){
+  const sc = $('#scroller');
+  const top = keepScroll && sc ? sc.scrollTop : 0;
+  frame.className = 'frame ' + st.device + ' v-' + st.variant + ' m-' + (st.screen === 'grid' ? st.mode : 'none');
+  $('#stagehost').innerHTML = st.screen === 'grid' ? renderLoupe() : '';
+  $('#content').innerHTML = st.screen === 'folders' ? renderFolders() : renderGrid();
+  $('#content').insertAdjacentHTML('afterbegin', '<button class="navtoggle" id="navtoggle" aria-label="' + ((narrow() ? st.navOpen : st.deskNav) ? 'Close' : 'Open') + ' navigation">' + ICON.menu + '</button>');
+  renderNav();
+  const s2 = $('#scroller');
+  if (s2){ s2.scrollTop = top; st.lastTop = top; s2.addEventListener('scroll', onScroll, { passive:true }); }
+  renderVarnote();
+}
+
+function onScroll(e){
+  const top = e.target.scrollTop;
+  const d = top - st.lastTop; st.lastTop = top;
+  if (!narrow() || st.loupe) return;          // APP-006.7: wide windows keep the bar
+  if (top <= BAR_HEIGHT){ if (st.barHidden){ st.barHidden = false; st.travel = 0; updateBar(); } return; }
+  st.travel = Math.sign(d) === Math.sign(st.travel) ? st.travel + d : d;
+  if (st.travel >= BAR_TRAVEL && !st.barHidden){ st.barHidden = true; updateBar(); }
+  else if (st.travel <= -BAR_TRAVEL && st.barHidden){ st.barHidden = false; updateBar(); }
+}
+function updateBar(){
+  const bar = $('#bar'); if (!bar) return;
+  bar.classList.toggle('hidden', st.barHidden); bar.toggleAttribute('inert', st.barHidden);
+  $('.float').classList.toggle('show', st.barHidden && st.variant === 'A');
+  $('.band').classList.toggle('show', st.barHidden);
+}
+
+function centerFocus(block){ const t = $('.tile[data-focus="true"]'); if (t) t.scrollIntoView({ block }); }
+function openFolder(k, mode, photo){
+  st.screen = 'grid'; st.folder = k; st.mode = mode; st.barHidden = false; st.chip = 'all'; st.loupe = false;
+  const ps = shown();
+  st.focus = ps.some(p => p.id === photo) ? photo : ps[0].id;
+  render(false);
+  centerFocus('center');
+}
+function switchMode(next){
+  if (st.mode === next) return;
+  const ps = folder().photos;
+  st.mode = next; st.chip = 'all';
+  // BROWSE-002.3: a photo the new filter hides hands its focus on, to the next else the previous.
+  if (!shown().some(p => p.id === st.focus)){
+    const i = ps.findIndex(p => p.id === st.focus);
+    const nextShown = ps.slice(i + 1).find(p => p.flag !== 'r') || ps.slice(0, i).reverse().find(p => p.flag !== 'r');
+    st.focus = nextShown.id;
+  }
+  render(true);
+  if (!st.loupe) centerFocus('nearest');
+  toast(TOAST[next]);
+}
+function navPress(what){
+  if (narrow()) st.navOpen = false;
+  if (what === 'browse' || what === 'cull'){
+    if (st.screen === 'grid'){ if (st.mode !== what) switchMode(what); else render(true); return; }
+    const pos = what === 'browse' ? BROWSE_POSITION : RESUME;
+    openFolder(pos.folder, what, pos.photo);
+    toast(what === 'browse' ? 'Browse: back where you last looked, ' + FOLDERS[pos.folder].name : 'Cull: continuing ' + FOLDERS[pos.folder].name);
+    return;
+  }
+  if (what === 'folders'){ st.screen = 'folders'; st.loupe = false; render(false); return; }
+  if (what.startsWith('recent-')){ const k = what.slice(7); openFolder(k, 'cull', -1); return; }
+  render(true); toast('Another page: not part of this mockup');
+}
+function decide(flag){
+  const p = shown().find(x => x.id === st.focus);
+  p.flag = flag;
+  if (st.mode === 'cull'){ // auto-advance to the next undecided photo (LOUPE-002.1)
+    const all = folder().photos; const i = all.indexOf(p);
+    const nxt = all.slice(i + 1).find(x => x.flag === 'u');
+    if (nxt) st.focus = nxt.id;
+  }
+  render(true);
+}
+function step(dir){
+  const ps = shown(); const i = ps.findIndex(p => p.id === st.focus);
+  st.focus = ps[Math.min(ps.length - 1, Math.max(0, i + dir))].id; render(true);
+}
+
+frame.addEventListener('click', e => {
+  if (e.target.id === 'navscrim'){ st.navOpen = false; renderNav(); return; }
+  const b = e.target.closest('button');
+  if (!b) return;
+  if (b.id === 'navtoggle'){ if (narrow()) st.navOpen = !st.navOpen; else st.deskNav = !st.deskNav; render(true); return; }
+  if (b.dataset.nav) return navPress(b.dataset.nav);
+  if (b.dataset.open) return openFolder(b.dataset.open, b.dataset.as, b.dataset.open === RESUME.folder ? RESUME.photo : -1);
+  if (b.dataset.folder) return openFolder(b.dataset.folder, st.mode, -1);
+  if (b.dataset.chip === 'pick' && st.mode === 'browse'){ st.chip = st.chip === 'picked' ? 'all' : 'picked'; const ps = shown(); if (!ps.some(p => p.id === st.focus)) st.focus = ps[0].id; render(true); return; }
+  if (b.dataset.photo){ st.focus = +b.dataset.photo; st.loupe = true; render(true); return; }
+  if (b.dataset.act === 'close'){ st.loupe = false; render(true); centerFocus('nearest'); return; }
+  if (b.dataset.act === 'lmore') return switchMode(st.mode === 'browse' ? 'cull' : 'browse');
+  if (b.dataset.act === 'prev') return step(-1);
+  if (b.dataset.act === 'next') return step(1);
+  if (b.dataset.dec) return decide(b.dataset.dec);
+  if (b.id === 'morebtn'){ $('#menu').classList.toggle('open'); return; }
+});
+document.addEventListener('keydown', e => {
+  if (e.target.closest && e.target.closest('.controls')) return;
+  if (st.screen !== 'grid') return;
+  const k = e.key;
+  if (k === 'v' || k === 'V'){ switchMode(st.mode === 'browse' ? 'cull' : 'browse'); e.preventDefault(); return; }
+  if (!st.loupe) return;
+  if (k === 'Escape'){ st.loupe = false; render(true); }
+  else if (k === 'ArrowRight') step(1);
+  else if (k === 'ArrowLeft') step(-1);
+  else if (k === 'p' || k === 'P') decide('p');
+  else if (k === 'x' || k === 'X') decide('r');
+  else if (k === 'u' || k === 'U') decide('u');
+});
+
+const NOTES = {
+  A:'<b>A · Mode label</b> <span class="tag rec">recommended</span> — icon and word, "Cull · d/n" with the progress. Row 1 of the toolbar, floating top left while the bar is hidden (phone: scroll down), and in the loupe’s title row.',
+  B:'<b>B · Tint per mode</b> — Cull tints the toolbar, the entry and the loupe bar; the hidden bar leaves a 4 px band. Not recommended: tinted chrome and a second palette, meaning by colour alone.',
+  C:'<b>C · Coloured edge</b> — a 3 px accent edge in Cull, neutral in Browse, also on the stage. Not recommended alone: colour only, easy to overlook, the word lives only in the navigation.',
+};
+function renderVarnote(){ $('#varnote').innerHTML = '<div class="card">' + NOTES[st.variant] + ' <span class="tag">' + (st.screen === 'grid' ? st.mode + ' view' : 'no folder open') + '</span></div>'; }
+
+function bindSeg(id, fn){ $(id).addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; fn(b.dataset.v); if (id !== '#c-start') $(id).querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); }); }
+bindSeg('#c-device', v => { st.device = v; st.navOpen = false; st.barHidden = false; render(false); centerFocus('center'); });
+bindSeg('#c-variant', v => { st.variant = v; render(true); });
+bindSeg('#c-start', v => { if (v === 'folders'){ st.screen = 'folders'; st.loupe = false; render(false); } else location.reload(); });
+
+// A hook for the screenshot script; the mockup works without it.
+window.mockup = { st, render, navPress, openFolder, switchMode, onScroll };
+openFolder(BROWSE_POSITION.folder, 'browse', BROWSE_POSITION.photo);
+})();
+</script>
+</body>
+</html>
