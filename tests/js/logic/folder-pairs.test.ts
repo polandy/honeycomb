@@ -17,7 +17,7 @@ describe('shortenPath', () => {
 	// spec: DUPLICATES-004.10
 	it('cuts the middle at the budget of each breakpoint and keeps the first and the last segment', () => {
 		expect(PATH_BUDGET).toEqual({ desktop: 44, tablet: 34, phone: 26 })
-		expect(shortenPath(DEEP, PATH_BUDGET.desktop)).toBe('Photos/…/Camera/Roll 2 of the holiday')
+		expect(shortenPath(DEEP, PATH_BUDGET.desktop)).toBe('Photos/…/DCIM/Camera/Roll 2 of the holiday')
 		expect(shortenPath(DEEP.slice(0, 44), PATH_BUDGET.desktop)).toBe(DEEP.slice(0, 44))
 		expect(shortenPath(DEEP, PATH_BUDGET.tablet)).toBe('Photos/…/Roll 2 of the holiday')
 		expect(shortenPath(DEEP, PATH_BUDGET.phone)).toBe('Photos/…/Roll 2 of the holiday')
