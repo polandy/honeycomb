@@ -1,0 +1,44 @@
+import type { Schedule } from '../logic/long-press.ts'
+// SPDX-FileCopyrightText: 2026 honeycomb contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import type { LookalikeAnswer, LookalikeChip } from '../logic/lookalikes.ts'
+import type { LookalikeState } from './loupe-lookalikes.ts'
+
+import { computed, onBeforeUnmount, shallowRef, watch } from 'vue'
+import { lookupLookalikes } from '../api/lookalikes.ts'
+import { lookalikeChip } from './lookalike-chip.ts'
+import { createLookalikeLookup } from './loupe-lookalikes.ts'
+
+/** Follows the shown photo with the look-up of its copies and similar photos, and gives the chip for it (LOUPE-001.44). */
+export function useLoupeLookalikes(options: {
+	/** The file shown now, its mtime telling a changed file from the cached one (LOUPE-005.3); null where the source looks nothing up. */
+	readonly member: () => { readonly fileId: number, readonly mtime: number } | null
+	/** Asks the server; the real request unless a test passes its own. */
+	readonly fetch?: ((fileId: number, signal: AbortSignal) => Promise<LookalikeAnswer>) | undefined
+	readonly schedule: Schedule
+}) {
+	const lookup = createLookalikeLookup<LookalikeAnswer>({
+		clock: { after: (ms, run) => options.schedule(run, ms) },
+		fetch: options.fetch ?? lookupLookalikes,
+	})
+	const state = shallowRef<LookalikeState<LookalikeAnswer>>(lookup.state())
+	const stop = lookup.subscribe((next) => void (state.value = next))
+	const key = computed(() => {
+		const member = options.member()
+		return member === null ? null : `${member.fileId}:${member.mtime}`
+	})
+	watch(key, (shown) => {
+		const target = options.member()
+		if (shown === null || target === null) {
+			lookup.hide()
+		} else {
+			lookup.show({ fileId: target.fileId, etag: String(target.mtime) })
+		}
+	}, { immediate: true })
+	onBeforeUnmount(() => {
+		stop()
+		lookup.hide()
+	})
+	const chip = computed<LookalikeChip | null>(() => lookalikeChip(state.value))
+	return { chip, retry: lookup.retry }
+}

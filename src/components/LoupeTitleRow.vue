@@ -5,6 +5,7 @@
 <script setup lang="ts">
 import type { ContextTarget, LoupeContext } from '../logic/context-line.ts'
 import type { LoupeCounter } from '../logic/immich-paging.ts'
+import type { LookalikeChip } from '../logic/lookalikes.ts'
 import type { StatusFit } from '../logic/loupe-status-fit.ts'
 import type { TurnDirection } from '../logic/orientation.ts'
 import type { FileKind } from '../logic/pair-badge.ts'
@@ -14,6 +15,7 @@ import NcButton from '@nextcloud/vue/components/NcButton'
 import AppIcon from './AppIcon.vue'
 import FileKindChip from './FileKindChip.vue'
 import LoupeContextLine from './LoupeContextLine.vue'
+import LoupeLookalikeChip from './LoupeLookalikeChip.vue'
 import LoupeMoreMenu from './LoupeMoreMenu.vue'
 import SeriesHint from './SeriesHint.vue'
 import { cutMiddle } from '../logic/context-line.ts'
@@ -63,9 +65,11 @@ const props = withDefaults(defineProps<{
 	results?: { running: boolean } | null
 	/** How many photos of the open folder set are rejected and picked, and whether none is left undecided, shown after the position in Cull; null elsewhere (LOUPE-001.40). */
 	flags?: { rejected: number, picked: number, allDecided?: boolean } | null
+	/** The copies and similar chip: its state, or null where the source looks nothing up (LOUPE-001.44). */
+	lookalikes?: LookalikeChip | null
 	/** The names of the series' other photos, for *Compare with* in More (SERIES-010.13). */
 	compareWith?: readonly string[]
-}>(), { context: null, compareWith: () => [], counter: null, movable: true, downloadable: true, rotatable: false, downloadBusy: false, series: null, seriesHint: false, unsaved: false, embeddedPreview: false, kind: null, results: null, flags: null })
+}>(), { context: null, compareWith: () => [], counter: null, movable: true, downloadable: true, rotatable: false, downloadBusy: false, series: null, lookalikes: null, seriesHint: false, unsaved: false, embeddedPreview: false, kind: null, results: null, flags: null })
 
 const emit = defineEmits<{
 	close: []
@@ -73,6 +77,8 @@ const emit = defineEmits<{
 	openContext: [to: ContextTarget]
 	showInFolder: []
 	compareSeries: []
+	openLookalikes: []
+	retryLookalikes: []
 	compareWith: [index: number]
 	dismissSeriesHint: []
 	move: []
@@ -251,6 +257,11 @@ const NAME_SEPARATOR = '·'
 				:box="row"
 				@dismiss="emit('dismissSeriesHint')" />
 		</span>
+		<LoupeLookalikeChip
+			v-if="props.lookalikes !== null"
+			:chip="props.lookalikes"
+			@open="emit('openLookalikes')"
+			@retry="emit('retryLookalikes')" />
 		<NcButton
 			variant="tertiary"
 			:aria-label="t('honeycomb', 'Toggle fit and 100 percent')"
@@ -303,6 +314,8 @@ const NAME_SEPARATOR = '·'
 			:fullscreen="folded && fullscreen.available ? fullscreen.active.value : null"
 			:navigationShown="folded ? props.navigationShown : null"
 			:compareWith="props.compareWith"
+			:lookalikes="props.lookalikes !== null"
+			@lookalikes="emit('openLookalikes')"
 			@compareWith="emit('compareWith', $event)"
 			@toggleFullscreen="emit('toggleFullscreen')"
 			@update:navigationShown="emit('update:navigationShown', $event)"

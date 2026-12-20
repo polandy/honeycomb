@@ -3,13 +3,16 @@
 import type { LookalikeAnswer } from '../../../src/logic/lookalikes.ts'
 
 import { describe, expect, it } from 'vitest'
-import { isLookalikeAnswer, lookalikeChip } from '../../../src/logic/lookalikes.ts'
+import { isLookalikeAnswer } from '../../../src/logic/lookalikes.ts'
+import { lookalikeChip } from '../../../src/loupe/lookalike-chip.ts'
 
 const member = { lead: 1 }
-const answer = (copies: number, similar: number): LookalikeAnswer => ({
-	copies: copies === 0 ? null : { copies: Array.from({ length: copies + 1 }, () => member) },
-	similar: Array.from({ length: similar }, (_, at) => ({ fileId: at + 10 })),
-})
+function answer(copies: number, similar: number): LookalikeAnswer {
+	return {
+		copies: copies === 0 ? null : { copies: Array.from({ length: copies + 1 }, () => member) },
+		similar: Array.from({ length: similar }, (_, at) => ({ fileId: at + 10 })),
+	}
+}
 
 describe('lookalikeChip', () => {
 	// spec: LOUPE-001.44
@@ -25,9 +28,9 @@ describe('lookalikeChip', () => {
 
 	// spec: LOUPE-001.44
 	it('counts the copies besides the shown photo and the similar photos', () => {
-		expect(lookalikeChip({ phase: 'ready', answer: answer(3, 6) })).toEqual({ kind: 'found', copies: 3, similar: 6 })
-		expect(lookalikeChip({ phase: 'ready', answer: answer(1, 0) })).toEqual({ kind: 'found', copies: 1, similar: 0 })
-		expect(lookalikeChip({ phase: 'ready', answer: answer(0, 6) })).toEqual({ kind: 'found', copies: 0, similar: 6 })
+		expect(lookalikeChip({ phase: 'ready', answer: answer(3, 6) })).toEqual({ kind: 'counts', copies: 3, similar: 6 })
+		expect(lookalikeChip({ phase: 'ready', answer: answer(1, 0) })).toEqual({ kind: 'counts', copies: 1, similar: 0 })
+		expect(lookalikeChip({ phase: 'ready', answer: answer(0, 6) })).toEqual({ kind: 'counts', copies: 0, similar: 6 })
 	})
 
 	// spec: LOUPE-001.44

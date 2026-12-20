@@ -198,6 +198,7 @@ IMAGES-001.
 | 2026-11-10 | Written from the merged M3.1 (#45–#48) |
 | 2026-11-10 | The info panel's open state and the dismissed gesture guide moved to the server (LOUPE-003) |
 | 2026-11-10 | LOUPE-001.17 closed by a guard test; the loupe has no transition |
+| 2026-12-20 | LOUPE-001.44: the copies and similar chip, `S` and *More › Copies and similar…* (concept step L3) |
 | 2026-11-12 | .21 the info panel is a bottom sheet at 520 px and below (UX H4) |
 | 2026-12-04 | .21 the bottom sheet in portrait too, so the panel never takes a third of a tablet's width (review 2026-12-02 D6) |
 | 2026-12-04 | The info sheet sits above the filmstrip's series badges (.30; review 2026-12-02 U10) |
@@ -516,3 +517,25 @@ IMAGES-001.
   row and none overlaps another, and a tap at the centre of *Close* or on the name's first 20 px
   reaches *Close* or the name: nothing of Nextcloud's own navigation toggle is painted or
   tappable over the row, whose *Nextcloud navigation* button stays the way to switch it
+
+### LOUPE-001.44 – The title row shows the copies and similar photos of the photo
+
+- **Given** the loupe of a source that looks up (a folder source; not an Immich source) shows a
+  photo, with the look-up of LOUPE-005
+- **When** the photo has been shown for 400 ms and the server answers
+- **Then** a chip after the series chip shows the answer: *Checking…* with a spinner while the
+  request is under way, then *3 copies · 6 similar*, *1 copy* or *6 similar* (the shown photo is
+  not its own copy); with nothing found a quiet icon named "No copies or similar photos"
+- **And** the chip's name is "Copies and similar: 3 copies, 6 similar photos", it carries
+  `aria-busy` while it checks, and a status region says the result once when it arrives
+- **And** the chip has a slot of 148 px from the moment the photo shows, so the answer moves
+  nothing and the title row never wraps because of it; at 520 px or less the slot is an icon of
+  the button height and the words are in the name only
+- **And** `S` and *More › Copies and similar…* open the same group as a tap on the chip; the group
+  view itself is a later step of the concept (L4), until then the loupe only reports the request
+  with its photo
+
+- **Given** the look-up failed
+- **When** the chip shows
+- **Then** it reads *Check failed* (in words, with a warning icon), and a tap asks again at once
+  instead of opening the group

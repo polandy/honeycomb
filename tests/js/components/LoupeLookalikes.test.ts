@@ -1,23 +1,25 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // @vitest-environment happy-dom
-import type { LookalikeChip, LookalikeAnswer } from '../../../src/logic/lookalikes.ts'
+import type { LookalikeAnswer, LookalikeChip } from '../../../src/logic/lookalikes.ts'
 
-import { flushPromises, enableAutoUnmount, mount } from '@vue/test-utils'
+import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import LoupeMoreMenu from '../../../src/components/LoupeMoreMenu.vue'
 import LoupeTitleRow from '../../../src/components/LoupeTitleRow.vue'
 import { DECISIONS_ONLY } from '../../../src/logic/opened-source.ts'
-import { ActionsStub } from './stubs.ts'
 import { mountLoupe, PICTURES } from './mount-loupe.ts'
+import { ActionsStub } from './stubs.ts'
 
 enableAutoUnmount(afterEach)
 
 const CHIP = '.loupe-title-row__lookalikes'
 
-const mountRow = (lookalikes: LookalikeChip | null) => mount(LoupeTitleRow, {
-	props: { name: 'IMG_7', index: 6, count: 120, zoom: null, infoOpen: false, filmstripOpen: true, navigationShown: false, flagButtonsShown: true, lookalikes },
-})
+function mountRow(lookalikes: LookalikeChip | null) {
+	return mount(LoupeTitleRow, {
+		props: { name: 'IMG_7', index: 6, count: 120, zoom: null, infoOpen: false, filmstripOpen: true, navigationShown: false, flagButtonsShown: true, lookalikes },
+	})
+}
 
 describe('LoupeTitleRow: the copies and similar chip', () => {
 	// spec: LOUPE-001.44
@@ -50,7 +52,7 @@ describe('LoupeTitleRow: the copies and similar chip', () => {
 		[{ copies: 0, similar: 6 }, '6 similar', 'Copies and similar: 6 similar photos'],
 		[{ copies: 0, similar: 1 }, '1 similar', 'Copies and similar: 1 similar photo'],
 	])('shows the counts %j as %j, named for a screen reader', (counts, text, name) => {
-		const chip = mountRow({ kind: 'found', ...counts }).find(CHIP)
+		const chip = mountRow({ kind: 'counts', ...counts }).find(CHIP)
 
 		expect(chip.find('.loupe-title-row__lookalikes-word').text()).toBe(text)
 		expect(chip.attributes('aria-label')).toBe(name)
@@ -67,7 +69,7 @@ describe('LoupeTitleRow: the copies and similar chip', () => {
 
 	// spec: LOUPE-001.44
 	it('opens the group on a tap, except where the check failed', async () => {
-		const wrapper = mountRow({ kind: 'found', copies: 1, similar: 1 })
+		const wrapper = mountRow({ kind: 'counts', copies: 1, similar: 1 })
 		await wrapper.find(CHIP).trigger('click')
 
 		expect(wrapper.emitted('openLookalikes')).toHaveLength(1)
@@ -93,7 +95,7 @@ describe('LoupeTitleRow: the copies and similar chip', () => {
 		expect(region().attributes('role')).toBe('status')
 		expect(region().text()).toBe('')
 
-		await wrapper.setProps({ lookalikes: { kind: 'found', copies: 3, similar: 6 } })
+		await wrapper.setProps({ lookalikes: { kind: 'counts', copies: 3, similar: 6 } })
 		expect(region().text()).toBe('3 copies, 6 similar photos')
 
 		await wrapper.setProps({ lookalikes: { kind: 'failed' } })

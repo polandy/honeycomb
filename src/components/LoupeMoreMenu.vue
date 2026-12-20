@@ -32,11 +32,15 @@ const props = withDefaults(defineProps<{
 	navigationShown?: boolean | null
 	/** The names of the series' other photos, each offered for the two-photo compare (SERIES-010.13). */
 	compareWith?: readonly string[]
-}>(), { rotatable: false, downloadBusy: false, fullscreen: null, navigationShown: null, compareWith: () => [] })
+	/** Whether the source looks up copies and similar photos (LOUPE-001.44). */
+	lookalikes?: boolean
+}>(), { lookalikes: false, rotatable: false, downloadBusy: false, fullscreen: null, navigationShown: null, compareWith: () => [] })
 
 const emit = defineEmits<{
 	/** *Compare with* the series' other photo at `index` of `compareWith`. */
 	compareWith: [index: number]
+	/** Opens the group of copies and similar photos. */
+	lookalikes: []
 	move: []
 	download: []
 	rotate: [direction: TurnDirection]
@@ -52,6 +56,12 @@ const emit = defineEmits<{
 		<template #icon>
 			<AppIcon name="more" />
 		</template>
+		<NcActionButton v-if="props.lookalikes" closeAfterClick @click="emit('lookalikes')">
+			<template #icon>
+				<ActionIcon name="duplicates" />
+			</template>
+			{{ t('honeycomb', 'Copies and similar…') }}
+		</NcActionButton>
 		<NcActionButton
 			v-for="(name, index) in props.compareWith"
 			:key="name"
