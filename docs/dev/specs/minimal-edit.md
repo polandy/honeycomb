@@ -22,7 +22,8 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 5. [Rendering](#rendering) and [how the look is verified](#how-the-look-is-verified)
 6. [Auto](#auto)
 7. [Architecture](#architecture)
-8. [The flow](#the-flow), [edited thumbnails](#edited-thumbnails) and [export](#export)
+8. [The flow](#the-flow), [copy settings](#copy-settings), [tooltips](#tooltips),
+   [info overlay](#info-overlay), [edited thumbnails](#edited-thumbnails) and [export](#export)
 9. [Build plan](#build-plan)
 10. [Decisions (self)](#decisions-self)
 
@@ -58,7 +59,15 @@ meanwhile.
 - **Before and after:** hold to see the original, or a split view with a draggable divider.
 - **Undo and redo** of every step inside the edit, **Reset**, and the saved edit undoable from the
   toast and with `Ctrl+Z`.
-- **Copy edit, Paste edit, Copy to next:** the fastest way through a series shot in the same light.
+- **Copy settings, Paste settings, Copy to next:** the fastest way through a series shot in the same
+  light. *Copy settings* opens a dialog with a checkbox per group and per adjustment, as in the
+  reference editor; Paste and Copy to next apply only what is checked
+  ([Copy settings](#copy-settings)).
+- **A tooltip on every control:** a bubble with the control's name and key, on hover with a mouse,
+  on keyboard focus and on a long press on touch, which never activates the control
+  ([Tooltips](#tooltips)).
+- **Info overlay:** a two-finger tap on the photo, `Shift+I` or a toolbar button steps through an
+  RGB histogram, the photo's details and nothing ([Info overlay](#info-overlay)).
 - **Every thumbnail shows the edit:** grid, filmstrip and every other small picture show the crop,
   the sliders and the effects, with a small *Edited* mark, and follow an edit or a Reset at once
   ([Edited thumbnails](#edited-thumbnails)).
@@ -77,8 +86,21 @@ no network access). It needs WebGL2, which every current browser has.
   path.
 - Everything in the v1 list works on real pixels: the sliders, Auto, Black and white, crop with
   handles, aspects, straighten, turn and flip, hold-for-Before, the split view, undo and redo,
-  Reset, Copy, Paste, Copy to next, Done and Cancel, the *Edited* mark in the filmstrip, and *What
-  is saved*, which shows the `crs:` lines the real app would write.
+  Reset, Copy settings, Paste settings, Copy to next, Done and Cancel, the *Edited* mark in the
+  filmstrip, and *What is saved*, which shows the `crs:` lines the real app would write.
+- **Copy settings** (the two-sheets button bottom right on a desktop, the ⋮ menu inside Edit on a
+  phone, or `Shift+C`) opens the dialog: the *Select* menu (All, Modified, None), one row per group
+  with a checkbox that is checked, mixed or empty and a count such as `5/6`; the chevron opens the
+  group's adjustments with their values. The round check button copies. *Paste settings*
+  (`Shift+V`) and *Copy to next* then apply exactly the checked settings; check *Crop* to see a
+  crop travel. The dialog remembers the selection.
+- **Tooltips:** rest the mouse on any control, reach it with Tab, or press and hold it on a touch
+  screen for half a second. The bubble names the control and its key; a long press shows the bubble
+  and does not run the control. Paste before anything was copied is dimmed and its bubble says why.
+- **Info overlay:** tap the photo with two fingers, press `Shift+I`, or use the ⓘ button in the
+  title row (inside Edit on a phone: the ⋮ menu). First the RGB histogram, which follows the sliders
+  while they move, then the details, then nothing. The state stays while stepping through photos.
+  The dates and ratings in the details are made up for the samples.
 - **Thumbnails:** the back arrow of the loupe leads to the grid. Its tiles and the filmstrip
   thumbnails are rendered from the saved edit, so a crop changes a tile's shape and Black and white
   shows in it; the sliders mark says *Edited*; the *Edited* button filters the grid. Reset, the
@@ -89,13 +111,14 @@ no network access). It needs WebGL2, which every current browser has.
   the copy back. The sizes are small (640 and 400 px) because the samples are 960 px wide; the app
   offers 2560 and 1600 px.
 - Double-click or double-tap a slider to set it back. Keys: `Shift+E` Edit, `A` Auto, hold `Y`
-  Before, `Shift+C` and `Shift+V` Copy and Paste, `Ctrl+Z` and `Ctrl+Shift+Z`, `Enter` or `Esc`
-  Done, `Shift+S` Export, arrows for the next picture.
+  Before, `Shift+C` and `Shift+V` Copy settings and Paste settings, `Shift+I` the info overlay,
+  `Ctrl+Z` and `Ctrl+Shift+Z`, `Enter` or `Esc` Done, `Shift+S` Export, arrows for the next picture.
 - Rows with a *Later* chip are planned but not in v1; they are shown so the owner can say which ones
   are missed most.
 - Below 900 px width the phone layout shows; from 900 px the panel layout. The renders `phone-*.png`
-  and `desktop-*.png` beside the mockup show both, among them `*-grid.png`, `phone-filmstrip.png`
-  and `*-export.png`.
+  and `desktop-*.png` beside the mockup show both, among them `*-grid.png`, `phone-filmstrip.png`,
+  `*-export.png`, `*-copy.png` (the dialog), `*-copy-light.png` (one group opened), `*-tooltip.png`,
+  `*-info-histogram.png` and `*-info-details.png`.
 
 What the mockup is not: its constants are a first fit by eye, not yet fitted to reference renders
 ([How the look is verified](#how-the-look-is-verified)); it saves nothing on a server (only the
@@ -123,6 +146,18 @@ Rendered through the pinned Playwright container (`mcr.microsoft.com/playwright:
 | Export under the original's own name in its folder | saved as `DSC_0412-2.jpg`; the original is not replaced |
 | Empty name, name with a slash | Export is disabled and a line says why |
 | Download at 400 px | a real JPEG of 400 × 266 px (41 kB) with the edited look |
+| Copy settings dialog (phone and desktop) | a sheet docked to the bottom at full width on the phone, a centred 400 px dialog on the desktop; 0 px horizontal scroll; the rows read Crop 0/2, Light 6/6, Colour 5/5, Effects 4/4, Detail, Geometry 0/2 |
+| Select: None, Modified, All | None disables the confirm button and copies nothing; Modified checks exactly the changed settings (mixed group boxes); All checks 20 |
+| Open Light, uncheck five, go back | the group row reads 1/6 with a mixed box |
+| Copy only Light, paste on a picture with its own Saturation and crop | Exposure arrives, Saturation and the crop stay; the toast says "Pasted 6 settings" and its Undo restores the picture |
+| Copy only Crop, Copy to next | no dialog; the 638 × 638 crop arrives as 638 × 574, fitted to the next photo |
+| Every control has a tooltip text, none a native `title` | passes for every button, tab, slider, select and tile on both layouts |
+| Mouse: hover 400 ms, leave, hover a dimmed Paste, Tab, Esc | the bubble shows inside the viewport and names the key, the control did not run, the bubble hides on leave; Paste says "copy settings first"; focus shows the bubble; Esc hides the bubble and stays in the view |
+| Touch: long press on Edit, then a normal tap | the long press shows "Edit this photo (Shift+E)" and the loupe stays; the tap enters Edit and shows no bubble |
+| Tooltip inside the open Copy settings dialog | shows above the dialog on focus and on hover |
+| Info overlay: `Shift+I` (desktop), two-finger tap (phone), toolbar button, menu entry | each steps histogram, details, off; one finger or two fingers that move do nothing |
+| Histogram while Exposure goes to +1.5 | redrawn with the frame; its mean moves from 28.7 to 39.7 of 100 |
+| Details, then next photo, then Pick | "1 of 4 \| Edited", then "2 of 4 \| Original" with the overlay still on, then "Picked" in the last line |
 
 **Smoothness, honestly:** the container has no GPU, so the shader runs on a CPU rasteriser. There a
 full-resolution frame of the phone viewport (854 × 568 device pixels) takes about 85 ms, which is
@@ -177,8 +212,10 @@ scope and not shown.
 | Rail | History list | later | The undo stack already holds labelled steps; a list is a view on it |
 | Rail | Reset | v1 | |
 | Rail | Before and after | v1 | Hold, and a split view |
-| Menu | Copy and paste settings | v1 | Sliders and Black and white; crop never travels in v1 |
-| Menu | Paste with a choice of groups | later | A dialog on the same clipboard |
+| Menu | Copy and paste settings | v1 | The Copy settings dialog: a checkbox per group and per adjustment, the Select presets All, Modified, None |
+| Menu | Copy settings: Profile, Optics, Masking, Healing groups | never | honeycomb has none of these settings |
+| Photo | Info overlay on a two-finger tap: histogram, details, nothing | v1 | The histogram is of the edited picture and follows the sliders |
+| All | A tooltip on a long press of a control | v1 | The existing `AppTooltip`, on every control |
 | Menu | Export an edited copy | v1 | Nextcloud folder or download; see [Export](#export) |
 
 ## The edit model
@@ -472,7 +509,8 @@ src/logic/edit/                 pure TypeScript, 95 % lines / 90 % branches (ADR
   stats.ts                      histogram, percentiles, neutral average (Auto's input)
   auto.ts                       statistics to slider values
   history.ts                    labelled undo and redo stack of settings
-  clipboard.ts                  what Copy edit carries and how Paste merges it
+  copy-selection.ts             the groups and settings of the Copy settings dialog, presets, counts
+  clipboard.ts                  what Copy settings carries and how Paste merges the checked part
   session.ts                    the state of one open edit: working, saved, dirty, gestures
 src/logic/xmp/edit-merge.ts     mergeEdit(doc, settings): patches crs properties into a sidecar
 src/edit/                       not pure: WebGL, DOM, Vue
@@ -565,7 +603,8 @@ export function renderReference(src: PixelGrid, settings: EditSettings): PixelGr
   where the picture is read-only (XMP-008), in Browse's protected views, or for Immich assets (ADR
   0041).
 - **Layout:** from 900 px a side panel (340 px) with the groups Light, Colour, Effects, Detail as an
-  accordion and a tool rail (Adjust, Crop, Copy, Paste, Copy to next, Reset, What is saved). Below
+  accordion and a tool rail (Adjust, Crop, Copy settings, Paste settings, Copy to next, Reset, What
+  is saved). Below
   900 px a bottom sheet of fixed height with tabs Auto | Light | Colour | Effects | Detail | Crop
   and one group visible, so the photo never jumps. A dot on a group or tab says it holds a change.
 - **Sliders:** drag, or focus and arrow keys (Shift for ten steps); double-click or double-tap
@@ -581,12 +620,99 @@ export function renderReference(src: PixelGrid, settings: EditSettings): PixelGr
   editing a series fast. A save is an action with an end and follows the feedback concept (ADR
   0086): a toast "Edit saved" with *Undo*; a failed save keeps the edit open and says what failed in
   the user's words.
-- **Copy edit** (`Shift+C`), **Paste edit** (`Shift+V`), **Copy to next:** carry the sliders and
-  Black and white, never the crop, the angle or the orientation. Paste on a grid selection writes
-  many sidecars and is a job with progress and Stop (feedback concept, level F2).
+- **Copy settings** (`Shift+C`), **Paste settings** (`Shift+V`), **Copy to next:** see
+  [Copy settings](#copy-settings). Paste on a grid selection writes many sidecars and is a job with
+  progress and Stop (feedback concept, level F2).
+- **Tooltips** on every control and the **info overlay** on the photo: see [Tooltips](#tooltips)
+  and [Info overlay](#info-overlay).
 - **Reset edit** removes honeycomb's properties and keeps foreign ones; it is one undo step.
 - **Edited mark:** a chip in the loupe title row, a small mark on every thumbnail; a grid filter
   *Edited* comes with the cache column.
+
+### Copy settings
+
+*Copy settings* opens a dialog built like the reference editor's, in honeycomb's tokens: a bottom
+sheet below 600 px, a centred dialog above.
+
+- **Header:** close (X) on the left, the title *Copy settings*, a round confirm button with a check
+  on the right. A line below names the source photo.
+- **Select:** a menu with the presets *All*, *Modified* (the settings that differ from neutral on
+  this photo) and *None*. It shows *Custom* when the checkboxes match no preset.
+- **One row per group** with a checkbox in three states (checked, mixed, empty), the count of
+  checked settings (`5/6`) and a chevron. Tapping the row or its box checks or clears the whole
+  group; the chevron opens the group's settings, each with its own checkbox and its value on this
+  photo, and a back arrow returns.
+
+| Group | Settings | Checked by default |
+|---|---|---|
+| Crop | Crop frame, Straighten | no |
+| Light | Exposure, Contrast, Highlights, Shadows, Whites, Blacks | yes |
+| Colour | Temp, Tint, Vibrance, Saturation, Black and white | yes |
+| Effects | Texture, Clarity, Dehaze, Vignette (with Midpoint and Feather) | yes |
+| Detail | Sharpening (one setting: a plain row without count and chevron) | yes |
+| Geometry | Rotate, Flip | no |
+
+- **Confirm** copies and says "Copied 16 settings from DSC_0412". With nothing checked the button is
+  dimmed and its tooltip says "Check at least one setting to copy". `Enter` confirms, `Space`
+  toggles the focused row, `Esc` or the X closes without copying.
+- **Paste settings** and **Copy to next** apply exactly the checked settings and leave every other
+  setting of the target as it is. A checked setting is pasted with its value even when that value
+  is neutral, so pasting can also set a slider back. Each paste is one undo step and its toast has
+  *Undo*.
+- **Copy to next** copies from the shown photo with the remembered selection and opens no dialog,
+  so a series stays one tap per photo.
+- **The selection is remembered** per user (view state, ADR 0019), so the dialog opens as it was
+  left; the first time it opens with the defaults of the table.
+- **Crop and geometry on another photo:** Rotate and Flip are applied as they are. The crop frame
+  travels as a share of the photo and is then fitted into the target (`fit` of `geometry.ts`), so
+  it is always valid, also on a photo of another shape or orientation.
+- **Paste before a copy** is dimmed; its tooltip says "Copy settings first".
+
+### Tooltips
+
+Every control of the editing UI, and with step E28 every control of honeycomb, has a tooltip: the
+existing `AppTooltip` of the design concept (§4), never the native `title`.
+
+- **Text:** the name of the control, what it does where the name alone does not say it, and its key:
+  "Export a copy (Shift+S)". A control with a visible label gets one too; it adds the key.
+- **Mouse:** after resting 400 ms on the control; gone when the pointer leaves or the button is
+  pressed.
+- **Keyboard:** on focus by Tab. `Esc` closes the bubble first and nothing else.
+- **Touch:** a press held 500 ms shows the bubble. Lifting the finger then **does not activate** the
+  control, and the bubble stays 1.5 s. A press that moves more than 10 px is a scroll or a drag and
+  shows nothing. A short tap activates as always and shows no bubble.
+- **Controls whose own gesture is a hold or a drag** (the *Before* button, the sliders, the crop
+  handles) show the bubble on hover and on focus only; on touch the hold belongs to the control.
+- **A control that cannot run now** stays focusable (`aria-disabled`), is dimmed and says why in
+  its bubble; a tap on it does nothing.
+- The bubble is drawn above dialogs and sheets, flips below the control when there is no room above
+  and never leaves the viewport. It is linked with `aria-describedby`.
+- Not the **tile info** of the grid, which stays what it is (glossary).
+
+### Info overlay
+
+An overlay at the top left of the photo with three states, stepped in the order **histogram,
+details, off**; it starts off.
+
+- **Histogram:** a small translucent panel with the red, green and blue curves over each other. It
+  is the histogram of the picture as shown: the edited picture, redrawn with every rendered frame
+  while a slider moves, and the original while Before is held. It is counted on a small render
+  (at most 256 px on the long edge) by `rgbHistogram` beside the existing `histogram` of
+  `src/logic/histogram.ts`.
+- **Details:** plain white text with a soft shadow, no panel: position and state ("6 of 8 |
+  Original" or "Edited"), the file name, the date and time taken, the flag (Picked, Rejected,
+  Unflagged) and the star rating.
+- **Step it:** a two-finger tap on the photo; `Shift+I` (`I` stays the Info panel); the ⓘ button
+  in the title row, pressed while a state is on, with a tooltip. Inside Edit on a phone the button
+  is in the ⋮ menu, because the top bar is full.
+- **Two-finger tap:** both fingers down and up within 350 ms and neither moved more than 12 px, so
+  a pinch or a two-finger pan is never taken for it. It is one more result of
+  `src/logic/loupe-gesture.ts`, timed by the events' own time stamps. It is off while the crop tool
+  is open, where two fingers belong to the frame.
+- **It stays** while moving between photos, in the loupe and in Edit, and is kept per user (view
+  state, ADR 0019).
+- The overlay never takes a tap: it lets pointer events through to the photo. The split view's
+  *Before* label moves to the bottom while the overlay is on.
 
 ### Edited thumbnails
 
@@ -620,7 +746,7 @@ stay as they are, and the server stores no edited image (ADR 0124). One shared c
 | Event | What happens |
 |---|---|
 | Done, or stepping on inside Edit | The new edit is put into the photo's state at once; every visible thumbnail of it re-renders in the same frame queue. The save runs beside it; if it fails, the state and the thumbnails return to the last saved edit and the toast says so |
-| Paste edit, Copy to next | The same for each target photo; on a grid selection the tiles change as the job reaches them |
+| Paste settings, Copy to next | The same for each target photo; on a grid selection the tiles change as the job reaches them |
 | Reset edit | The edit is gone, the key is the plain one: the thumbnail is the unedited preview again and the mark disappears. Nothing is rendered |
 | Undo and redo of a saved edit | The previous edit's key; usually still in the cache, so it is instant |
 | A sidecar changed outside honeycomb (digiKam, another device) | The XMP cache row gets the new edit on the next scan or load; the digest differs, the thumbnail renders again when it is next shown |
@@ -706,7 +832,9 @@ the mockup and approved.**
 Order and parallel work: E1 first; then E2, E4, E5, E10, E11 and E12 can run side by side; E13 joins
 them; E14 to E19 follow in any order; E20 and E21 need the owner's exports and can come at any time
 after E8. E23 follows E18. Export (E24 to E26) needs only the renderer and the loupe screen, so it
-can start after E13 and run beside E14 to E19; E27 comes last.
+can start after E13 and run beside E14 to E19; E27 comes last. E28 (tooltips in the rest of
+honeycomb) and E29 (the info overlay's logic) depend on nothing here and can start at once; E30
+follows E13 and E29.
 
 | Step | Title | Depends on | Model |
 |---|---|---|---|
@@ -726,7 +854,7 @@ can start after E13 and run beside E14 to E19; E27 comes last.
 | E13 | Edit in the loupe | E3, E9, E11, E12 | opus |
 | E14 | Crop | E4, E13 | opus |
 | E15 | Before and after | E13 | sonnet |
-| E16 | Copy, Paste, Copy to next | E13 | opus |
+| E16 | Copy settings dialog, Paste, Copy to next | E11, E13 | opus |
 | E17 | Edit in the XMP cache | E2 | opus |
 | E18 | Edited thumbnails in grid and filmstrip, the mark | E9, E17 | opus |
 | E19 | Settings from other programs | E13 | sonnet |
@@ -738,6 +866,9 @@ can start after E13 and run beside E14 to E19; E27 comes last.
 | E25 | Export dialog, full-size render, download | E9, E13, E24 | opus |
 | E26 | Export into a Nextcloud folder | E25 | opus |
 | E27 | Export of a selection | E16, E26 | opus |
+| E28 | A tooltip on every control | E0 | opus |
+| E29 | Info overlay logic: RGB histogram, two-finger tap, state | E0 | sonnet |
+| E30 | Info overlay in the loupe and in Edit | E13, E29 | opus |
 
 ### E0: Sign-off documents
 
@@ -745,8 +876,8 @@ can start after E13 and run beside E14 to E19; E27 comes last.
   glossary words below, ADR 0124 set to accepted, and this plan split into specs
   `docs/dev/specs/edit/EDIT-001` (settings and sidecar), `EDIT-002` (render and look), `EDIT-003`
   (Auto), `EDIT-004` (edit in the loupe), `EDIT-005` (crop), `EDIT-006` (copy and paste), `EDIT-007`
-  (edited previews), status accepted, criteria as Given / When / Then with the owner's changes from
-  the mockup test worked in.
+  (edited previews), `EDIT-008` (export), `EDIT-009` (info overlay), status accepted, criteria as
+  Given / When / Then with the owner's changes from the mockup test worked in.
 - **Files:** docs only; `docs/dev/specs/README.md` index, `docs/dev/doc-duty.map`, `TODO.md` gets
   one item per step below.
 - **Interfaces:** none.
@@ -912,13 +1043,21 @@ can start after E13 and run beside E14 to E19; E27 comes last.
 ### E11: History, clipboard and session
 
 - **Goal:** The state of one open edit as pure logic.
-- **Files:** `src/logic/edit/history.ts`, `clipboard.ts`, `session.ts`.
+- **Files:** `src/logic/edit/history.ts`, `copy-selection.ts`, `clipboard.ts`, `session.ts`.
 - **Interfaces:** `createHistory(limit)` with `begin(label)`, `commit(settings)`, `undo()`,
-  `redo()`; `copyOf(settings)`, `paste(target, clip)`; `createSession(saved)` with `change`,
+  `redo()`; `COPY_GROUPS`, `defaultSelection()`, `preset(name, settings)`, `presetOf(selection,
+  settings)`, `groupState(selection, group)` (`all`, `some`, `none`), `count`, `toggleGroup`,
+  `toggle`; `copyOf(settings, size, selection)`, `paste(target, size, clip)`; `createSession(saved)`
+  with `change`,
   `gestureStart`, `gestureEnd`, `apply(label, fn)`, `dirty`, `result()`, `cancel()`.
 - **Tests first:** a drag of many changes is one step; a gesture that ends where it began adds none;
-  undo then a new change clears redo; the limit drops the oldest; paste never changes crop, angle or
-  orientation; cancel returns the saved settings; `dirty` is false after undoing everything.
+  undo then a new change clears redo; the limit drops the oldest; cancel returns the saved settings;
+  `dirty` is false after undoing everything. Selection: the defaults leave Crop and Geometry
+  unchecked; All, Modified and None, and Modified on a neutral photo is None; a group is `some` with
+  one of six; every registered parameter belongs to exactly one copy setting (a new adjustment
+  cannot be forgotten). Paste: only checked settings change, a checked neutral value overwrites,
+  an empty selection changes nothing, a pasted crop is valid on a target of another shape and after
+  a turn, Vignette carries Midpoint and Feather.
 - **Accepted when:** no timers, no DOM.
 - **Depends on:** E1.
 - **Model:** sonnet.
@@ -986,17 +1125,28 @@ can start after E13 and run beside E14 to E19; E27 comes last.
 
 ### E16: Copy, Paste, Copy to next
 
-- **Goal:** Carry an edit to other pictures.
-- **Files:** `use-edit-session.ts`, `ActionBar.vue` and the selection bar, a job runner on the
-  existing progress pieces for a selection.
-- **Interfaces:** `pasteEdit(pictures, clip)` returning a per-picture report.
-- **Tests first:** unit: paste on one picture is one undo step; on a selection the report lists
+- **Goal:** Choose what to copy in the Copy settings dialog and carry it to other pictures
+  ([Copy settings](#copy-settings)).
+- **Files:** `src/edit/CopySettingsDialog.vue` (on the shared dialog and checkbox parts, the
+  tri-state as `indeterminate`), `use-edit-session.ts`, `ActionBar.vue` and the selection bar, a
+  view-state key for the remembered selection, a job runner on the existing progress pieces for a
+  selection.
+- **Interfaces:** the dialog takes `settings` and `selection` and emits `copy(selection)` and
+  `close`; `pasteEdit(pictures, clip)` returning a per-picture report.
+- **Tests first:** unit: one row per group with its count and state (`aria-checked="mixed"`); the
+  chevron shows the group's settings with their values and Back returns; Select applies a preset
+  and shows Custom otherwise; confirm is `aria-disabled` with nothing checked and emits nothing
+  (asserted on the recorded events); Enter confirms, Space toggles, Esc closes; the dialog opens
+  with the stored selection; paste on one picture is one undo step; on a selection the report lists
   written, skipped (read-only) and failed pictures; Stop ends after the picture in flight and the
-  report says how many were done. e2e: Copy to next in a series shows the same slider values on the
-  next picture and writes both sidecars.
-- **Accepted when:** follows the feedback concept level F2 for the selection.
-- **Depends on:** E13.
-- **Model:** opus: a multi-file write with partial failure.
+  report says how many were done. e2e: copy only Light, paste on a picture with its own crop and
+  Saturation: the sidecar gains the Light values and keeps the rest; Copy to next opens no dialog
+  and writes both sidecars.
+- **Accepted when:** matches `phone-copy.png` and `desktop-copy.png`; no horizontal scroll at
+  427 px; follows the feedback concept level F2 for the selection.
+- **Depends on:** E11, E13.
+- **Model:** opus: a dialog with keyboard and focus rules and a multi-file write with partial
+  failure.
 
 ### E17: Edit in the XMP cache
 
@@ -1192,11 +1342,75 @@ can start after E13 and run beside E14 to E19; E27 comes last.
 - **Depends on:** E16, E26.
 - **Model:** opus.
 
+### E28: A tooltip on every control
+
+- **Goal:** Every control of honeycomb has an `AppTooltip` with its name and key
+  ([Tooltips](#tooltips)); the editing UI (E12 to E16, E25, E30) uses it from its first PR.
+- **Files:** `src/components/AppTooltip.vue` and its directive, a pure
+  `src/logic/tooltip-press.ts` (the long press: start, move, end, cancel, with the events' time
+  stamps), the views that still carry a native `title` (71 in `src/**/*.vue` today), an eslint
+  rule `no-native-title`, `docs/dev/design-concept.md` §4 for the hold-and-drag exception.
+- **Interfaces:** `tooltipPress(config)` returning `show`, `suppressClick` and `cancel`
+  decisions from pointer events; the directive takes the text, the key and `hold: true` for
+  controls whose own gesture is a hold or a drag.
+- **Tests first:** unit: 500 ms held shows and marks the following click as swallowed; 499 ms does
+  neither; a move of more than 10 px cancels; a second finger cancels; a `hold` control never shows
+  on touch; an `aria-disabled` control shows its reason and emits no click (recorded events). Lint:
+  a fixture with `title` on a button fails. e2e (touch project): a long press on Pick shows the
+  bubble and the flag is unchanged (asserted on the recorded requests), a tap afterwards picks; the
+  bubble is inside the viewport at 427 px and above an open dialog.
+- **Accepted when:** no native `title` on an interactive element is left; every button, tab,
+  slider and menu entry of the editing UI has a tooltip in the UI PR's screenshots.
+- **Depends on:** E0; independent of the other steps.
+- **Model:** opus for the press logic and the directive; the sweep over the views can be handed to
+  sonnet as a second PR.
+
+### E29: Info overlay logic: RGB histogram, two-finger tap, state
+
+- **Goal:** The pure parts of the [info overlay](#info-overlay).
+- **Files:** `src/logic/histogram.ts` (`rgbHistogram`), `src/logic/loupe-gesture.ts` (the
+  two-finger tap), `src/logic/info-overlay.ts` (states, next state, the detail lines),
+  `src/logic/view-state.ts` (the key `info_overlay`).
+- **Interfaces:** `rgbHistogram(pixels)` returning three arrays of `HISTOGRAM_BINS` and the peak
+  without the end bins; `nextInfoState(state)`; `infoLines(photo, position, total, edited)`; the
+  gesture reports `two-finger-tap`.
+- **Tests first:** a pure red grid fills only the red curve's last bin; an empty grid gives zeros
+  and a peak that does not divide by zero; a clipped picture's end bins do not flatten the rest; the
+  cycle is histogram, details, off, histogram; an unknown stored value reads as off; lines for
+  edited and original, for each flag, for 0 and 5 stars, for a photo without a capture time, and
+  "10 of 12"; two fingers down and up inside 350 ms without travel is a tap, at 351 ms is not, with
+  13 px of travel is not, a pinch is not, one finger is not, three fingers are not.
+- **Accepted when:** no DOM, no clock; the coverage gate holds.
+- **Depends on:** E0.
+- **Model:** sonnet.
+
+### E30: Info overlay in the loupe and in Edit
+
+- **Goal:** Show and step the overlay.
+- **Files:** `src/components/InfoOverlay.vue` (a canvas for the histogram, the text lines, the
+  shared `StarRating` read-only), `LoupeTitleRow.vue` (the button, with its tooltip),
+  `EditScreen.vue` and its menu, `src/logic/hotkeys.ts` (`info-overlay`, `Shift+I`) and the
+  shortcut sheet, the renderer's small read-back for the histogram.
+- **Interfaces:** `InfoOverlay` props `state`, `histogram`, `lines`; the renderer gains
+  `sample(maxEdge)` returning the pixels of the shown picture.
+- **Tests first:** unit: the button is `aria-pressed` while a state is on; each state renders its
+  part and off renders nothing; the overlay has `pointer-events: none` as a class the test asserts;
+  the state is written to the view state once per change (recorded calls). e2e: `Shift+I` twice
+  shows the details of the shown photo, the next photo shows its own details without another key;
+  after a reload the state is still details; in Edit the histogram's data changes after an Exposure
+  drag has settled (`settled` of E13, no timing); touch project: a two-finger tap steps the
+  state and a pinch does not.
+- **Accepted when:** matches `*-info-histogram.png` and `*-info-details.png`; the histogram costs
+  no extra full-size render (it reads the small sample); no horizontal scroll at 427 px.
+- **Depends on:** E13, E29; without an edit the overlay works on the plain preview, so the loupe
+  part can ship before E13 if wanted.
+- **Model:** opus: touches the loupe's gestures and the renderer.
+
 ### Later, each one adjustment or one view
 
 Tone curve (`adjustments/curve.ts` and a curve widget), white balance picker, colour mixer with the
 grey mixer, colour grading, grain, noise reduction, the remaining vignette and sharpening
-parameters, presets, straighten by a drawn line, paste with a choice of groups, a history list,
+parameters, presets, straighten by a drawn line, a history list, a luminance curve in the histogram,
 and colour management for wide-gamut files. Each is one registered file plus its panel widget where
 the generic slider row is not enough; none needs a change of the settings model or the sidecar
 rules. For Export: WebP and AVIF, the device's share sheet, export presets, and a thumbnail cache
@@ -1224,8 +1438,8 @@ Decided by recommendation, as the task asks; the owner can overturn any of them 
 8. **Layout switch at 900 px:** side panel with accordion and tool rail above, bottom sheet with
    tabs and a fixed height below. A fixed sheet height keeps the photo from jumping when the group
    changes.
-9. **Copy edit never carries crop, angle or orientation.** A pasted crop is almost always wrong for
-   the next frame; a choice of groups comes later.
+9. **Copy settings carries what is checked** (changed after the owner's review, see 43 to 48). The
+   first rule, never crop, angle or orientation, lives on as the default selection.
 10. **Before keeps the crop,** so before and after line up pixel for pixel.
 11. **Done, Enter and Esc save; only Cancel discards.** While culling, losing an edit by a reflex
     Esc costs more than an unwanted save, which one undo takes back.
@@ -1302,6 +1516,49 @@ Decided by recommendation, as the task asks; the owner can overturn any of them 
     Nextcloud Files, Photos or a share.
 42. **The cache is in memory in v1** (encoded images, bounded by bytes); a cache that survives a
     reload is on the Later list, once the pipeline version is stable after E21.
+43. **Copy settings is a dialog like the reference editor's** (owner's review): X left, round
+    confirm right, a Select menu, a tri-state row per group with count and chevron, a second level
+    per adjustment. It is a bottom sheet on a phone and a centred dialog from 600 px.
+44. **Six groups, twenty settings, honeycomb's own:** Crop (Crop frame, Straighten), Light (6),
+    Colour (4 and Black and white, where its switch sits in the panel), Effects (Texture, Clarity,
+    Dehaze, Vignette), Detail (Sharpening), Geometry (Rotate, Flip). Vignette is one setting that
+    carries Midpoint and Feather, since a midpoint without its amount means nothing. Detail has one
+    setting and is a plain row. No Profile, Optics, Masking or Healing: honeycomb has none.
+45. **Crop and Geometry are unchecked by default,** everything else checked: a pasted crop is
+    usually wrong for the next frame, and the look is what a series shares. The selection is
+    remembered per user, so whoever wants the crop checks it once.
+46. **Modified means different from neutral on the source photo,** not different from the last
+    save. The Select menu shows *Custom* when no preset matches.
+47. **Copy to next and Paste never open the dialog;** they use the remembered selection. A dialog
+    on every photo of a series would undo the speed the function exists for.
+48. **A checked setting is pasted even at its neutral value,** and a pasted crop travels as a share
+    of the photo and is fitted to the target, so paste gives the same result on every photo shape.
+49. **In the dialog Enter confirms and Space toggles;** with nothing checked the confirm button is
+    dimmed and says why, instead of copying an empty set.
+50. **Every control has a tooltip, also one with a visible label,** through the existing
+    `AppTooltip` and its timings (400 ms hover, focus, 500 ms long press). The mockup's native
+    `title` attributes are gone.
+51. **A long press shows the bubble and swallows the click that follows,** so asking what a button
+    does can never run it; the bubble stays 1.5 s after the finger lifts; 10 px of travel cancels.
+52. **Hold and drag controls show no tooltip on a long press** (Before, sliders, crop handles): the
+    hold is their action. They keep hover and focus. The design concept gets this sentence in E28.
+53. **A control that cannot run stays focusable and says why** (`aria-disabled`, not `disabled`),
+    as the design concept asks; a disabled button could show no bubble at all.
+54. **E28 covers all of honeycomb, not only the editor,** because the owner asked for every
+    tappable element; 71 native `title` attributes are left in the views today.
+55. **Info overlay order: histogram, details, off; off at first.** The state is kept per user and
+    across photos, in the loupe and in Edit.
+56. **The overlay's key is `Shift+I`,** because `I` is the Info panel of the loupe. The button
+    sits in the title row; inside Edit on a phone it is in the ⋮ menu, as the top bar is full.
+57. **The histogram shows the picture as shown:** the edit, live, and the original while Before is
+    held. Three overlaid curves on 64 bins, scaled to the peak without the two end bins so that a
+    clipped sky does not flatten the rest.
+58. **A two-finger tap is 350 ms and 12 px at most,** recognised in the loupe's gesture logic from
+    the events' time stamps, and off in the crop tool. One finger keeps its meaning.
+59. **The details are text without a panel,** as in the reference: position and state, name, date
+    and time taken, flag and stars. They use the glossary's flag words.
+60. **The phone loupe has no Copy settings button;** on a phone copy and paste live in the ⋮ menu of
+    Edit, as before, and `Shift+C` works wherever a keyboard is attached.
 
 ## Glossary words (added in E0)
 
@@ -1310,8 +1567,10 @@ Decided by recommendation, as the task asks; the owner can overturn any of them 
 - **Edited:** the mark on a picture that has an edit. **Edited elsewhere:** the mark on a picture
   whose sidecar holds settings honeycomb does not render.
 - **Auto:** sets the Light and Colour sliders from the picture.
-- **Copy edit, Paste edit, Copy to next, Reset edit:** take an edit, put it on other pictures, put
-  it on the next picture, remove it.
+- **Copy settings, Paste settings, Copy to next, Reset edit:** take the checked settings of an edit,
+  put them on other pictures, put them on the next picture, remove the edit.
+- **Info overlay:** the histogram or the details shown over the photo. Not the Info panel and not
+  the tile info.
 - **Before:** the unedited look, shown while held or in the split view.
 - **Export:** write a new JPEG with the edit applied, into a Nextcloud folder or as a download.
   **Copy:** the file an export wrote; the original is never replaced.

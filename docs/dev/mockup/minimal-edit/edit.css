@@ -29,7 +29,9 @@
 [hidden] { display: none !important; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: var(--honeycomb-stage); color: var(--honeycomb-stage-text); font: 14px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
 button { font: inherit; color: inherit; background: none; border: 0; margin: 0; cursor: pointer; }
-button:disabled { opacity: 0.4; cursor: default; }
+button:disabled, button[aria-disabled="true"] { opacity: 0.4; cursor: default; }
+/* A long press shows the tooltip, so it must not select text or open the system menu. */
+button, [role="tab"], .sl label { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
 :focus-visible { outline: 2px solid var(--color-primary-element-light-text); outline-offset: 2px; }
 h2 { font-size: 16px; font-weight: 600; margin: 0; }
 .muted { color: var(--honeycomb-stage-text-muted); }
@@ -62,6 +64,13 @@ h2 { font-size: 16px; font-weight: 600; margin: 0; }
 .nav { position: absolute; top: 50%; margin-top: -22px; width: 44px; height: 44px; border-radius: var(--radius-pill); background: var(--honeycomb-photo-shade); display: inline-flex; align-items: center; justify-content: center; }
 .nav.prev { left: 8px; }
 .nav.next { right: 8px; }
+/* The info overlay sits on the photo's top left corner and lets every touch through. */
+.info { position: absolute; left: 8px; top: 8px; z-index: 1; line-height: 1.35; pointer-events: none; }
+.frame .info-hist { width: 132px; height: 76px; padding: 4px; border-radius: var(--radius-m); background: rgb(0 0 0 / 45%); }
+.info-text { display: flex; flex-direction: column; font-size: 13px; color: #fff; text-shadow: 0 1px 3px rgb(0 0 0 / 90%), 0 0 8px rgb(0 0 0 / 60%); }
+.info-text span:first-child { font-weight: 600; }
+.info:not([hidden]) ~ .cmp-tag.l { top: auto; bottom: 8px; }
+[data-mode="grid"] #btnInfo, [data-mode="edit"] #btnInfo { display: none; }
 .cmp-tag { position: absolute; top: 8px; padding: 2px 10px; font-size: 12px; line-height: 1.4; border-radius: var(--radius-pill); background: var(--honeycomb-photo-shade); pointer-events: none; }
 .cmp-tag.l { left: 8px; }
 .cmp-tag.r { right: 8px; }
@@ -161,6 +170,34 @@ h2 { font-size: 16px; font-weight: 600; margin: 0; }
 .dlg::backdrop { background: rgb(0 0 0 / 50%); }
 .dlg pre { max-height: 50vh; overflow: auto; padding: 12px; border-radius: var(--radius-m); background: var(--honeycomb-stage); font-size: 12px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
 .dlg form { display: flex; justify-content: flex-end; }
+.dlg.copy { width: min(400px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 8px 8px 12px; overflow-y: auto; }
+.cp-head { display: grid; grid-template-columns: var(--default-clickable-area) minmax(0, 1fr) var(--default-clickable-area); align-items: center; gap: 8px; }
+.cp-head h2 { grid-column: 2; margin: 0; font-size: 17px; text-align: center; }
+#cpClose, #cpBack { grid-column: 1; grid-row: 1; }
+.cp-go { grid-column: 3; background: var(--color-primary-element); }
+.cp-lead { margin: 4px 12px 8px; font-size: 13px; text-align: center; }
+.cp-select { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; margin: 0 4px; padding: 0 8px; border-bottom: 1px solid var(--honeycomb-stage-border); }
+.cp-select select { min-height: var(--default-clickable-area); padding: 0 8px; font: inherit; color: inherit; background: var(--honeycomb-stage); border: 1px solid var(--honeycomb-stage-border); border-radius: var(--radius-m); }
+.cp-list { margin: 0 4px; }
+.cp-row { display: flex; align-items: stretch; min-height: 48px; border-bottom: 1px solid var(--honeycomb-stage-border); }
+.cp-row:last-child { border-bottom: 0; }
+.cp-check { display: flex; align-items: center; gap: 12px; padding: 0 12px 0 8px; border-radius: var(--radius-m); text-align: left; }
+.cp-check.wide, .cp-open { flex: 1; min-width: 0; }
+.cp-open { display: flex; align-items: center; gap: 8px; padding: 0 4px 0 0; border-radius: var(--radius-m); text-align: left; }
+.cp-label { flex: 1; min-width: 0; }
+.cp-count, .cp-value { font-size: 13px; font-variant-numeric: tabular-nums; color: var(--honeycomb-stage-text-muted); }
+.cp-value.is-set { color: var(--honeycomb-stage-text); }
+.cp-open .ic { transform: rotate(-90deg); color: var(--honeycomb-stage-text-muted); }
+.cp-box { position: relative; display: inline-flex; align-items: center; justify-content: center; flex: none; width: 22px; height: 22px; border: 2px solid var(--honeycomb-stage-text-muted); border-radius: var(--radius-s); }
+.cp-box .ic { width: 16px; height: 16px; visibility: hidden; }
+.cp-box[data-state="all"], .cp-box[data-state="some"] { background: var(--color-primary-element); border-color: var(--color-primary-element); }
+.cp-box[data-state="all"] .ic { visibility: visible; }
+.cp-box[data-state="some"]::after { content: ""; position: absolute; width: 10px; height: 2px; border-radius: 1px; background: currentcolor; }
+@media (max-width: 599px) { .dlg.copy { width: 100vw; max-width: 100vw; margin: auto 0 0; border-width: 1px 0 0; border-radius: var(--radius-l) var(--radius-l) 0 0; padding-bottom: max(12px, env(safe-area-inset-bottom)); } }
+.tip { position: fixed; inset: auto; z-index: 10002; margin: 0; max-width: min(280px, calc(100vw - 8px)); padding: 6px 10px; overflow: visible; border: 0; border-radius: var(--radius-m); background: var(--honeycomb-stage-text); color: var(--honeycomb-stage); font-size: 13px; line-height: 1.3; text-align: center; pointer-events: none; box-shadow: 0 2px 10px rgb(0 0 0 / 45%); }
+.tip::after { content: ""; position: absolute; left: var(--arrow, 50%); width: 8px; height: 8px; margin-left: -4px; background: inherit; transform: rotate(45deg); }
+.tip[data-side="above"]::after { bottom: -4px; }
+.tip[data-side="below"]::after { top: -4px; }
 .dlg.export { width: min(480px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow-y: auto; }
 .dlg.export h2 { margin: 0 0 4px; font-size: 18px; }
 .dlg.export > .muted { margin: 0 0 12px; font-size: 13px; }
@@ -192,7 +229,8 @@ h2 { font-size: 16px; font-weight: 600; margin: 0; }
   [data-mode="edit"] .title { display: block; }
   [data-mode="edit"] .strip { display: flex; }
   [data-mode="edit"] .rail { display: flex; }
-  .wide-only { display: inline-flex; }
+  .wide-only, [data-mode="edit"] #btnInfo { display: inline-flex; }
+  .frame .info-hist { width: 168px; height: 96px; }
   .narrow-only, .tabs { display: none; }
   .panel { border-top: 0; border-left: 1px solid var(--honeycomb-stage-border); }
   .panel-head { display: flex; }

@@ -34,7 +34,8 @@ SPDX-License-Identifier: AGPL-3.0-or-later
   <symbol id="i-export" viewBox="0 0 24 24"><path d="M12 15V4M8 8l4-4 4 4M5 13v6h14v-6"/></symbol>
   <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 6h6l2 2h10v11H3z"/></symbol>
   <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M8 11l4 4 4-4M5 19h14"/></symbol>
-  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
 </svg>
 
 <div class="app" id="app" data-mode="loupe" data-tool="adjust">
@@ -49,9 +50,10 @@ SPDX-License-Identifier: AGPL-3.0-or-later
     <span class="spacer"></span>
     <button class="btn only-grid" id="btnOnlyEdited" data-act="fedited" aria-pressed="false"><svg class="ic"><use href="#i-sliders"/></svg>Edited</button>
     <span class="only-loupe muted" id="tCount"></span>
-    <button class="ibtn only-loupe" data-act="export" aria-haspopup="dialog" aria-label="Export" title="Export (Shift+S)"><svg class="ic"><use href="#i-export"/></svg></button>
+    <button class="ibtn" id="btnInfo" data-act="info" aria-pressed="false" aria-label="Info overlay"><svg class="ic"><use href="#i-info"/></svg></button>
+    <button class="ibtn only-loupe" data-act="export" aria-haspopup="dialog" aria-label="Export" data-tip="Export (Shift+S)"><svg class="ic"><use href="#i-export"/></svg></button>
     <span class="only-edit bar-tools">
-      <button class="btn wide-only" id="btnBefore" aria-label="Hold to show the photo before the edit">Before</button>
+      <button class="btn wide-only" id="btnBefore" data-hold data-tip="Hold to see the photo before the edit (Y)" aria-label="Hold to show the photo before the edit">Before</button>
       <button class="ibtn" id="btnSplit" data-act="split" aria-pressed="false" aria-label="Before and after side by side"><svg class="ic"><use href="#i-split"/></svg></button>
       <button class="ibtn narrow-only" id="btnMore" data-act="more" aria-haspopup="true" aria-label="More"><svg class="ic"><use href="#i-more"/></svg></button>
       <button class="btn primary" data-act="done">Done</button>
@@ -65,6 +67,10 @@ SPDX-License-Identifier: AGPL-3.0-or-later
   <main class="stage" id="stage">
     <div class="frame" id="frame">
       <canvas id="view" aria-label="The photo"></canvas>
+      <div class="info" id="info" hidden>
+        <canvas class="info-hist" id="hist" width="336" height="192" role="img" aria-label="Histogram of red, green and blue"></canvas>
+        <div class="info-text" id="infoText"></div>
+      </div>
       <span class="cmp-tag l" id="tagBefore" hidden>Before</span>
       <span class="cmp-tag r" id="tagAfter" hidden>After</span>
       <div class="split" id="split" hidden><span class="split-grip"><svg class="ic"><use href="#i-split"/></svg></span></div>
@@ -100,16 +106,16 @@ SPDX-License-Identifier: AGPL-3.0-or-later
   </aside>
 
   <nav class="rail" aria-label="Edit tools">
-    <button class="ibtn" data-act="adjust" aria-pressed="true" aria-label="Adjust" title="Adjust"><svg class="ic"><use href="#i-sliders"/></svg></button>
-    <button class="ibtn" data-act="crop" aria-pressed="false" aria-label="Crop and straighten" title="Crop and straighten"><svg class="ic"><use href="#i-crop"/></svg></button>
+    <button class="ibtn" data-act="adjust" aria-pressed="true" aria-label="Adjust" data-tip="Adjust"><svg class="ic"><use href="#i-sliders"/></svg></button>
+    <button class="ibtn" data-act="crop" aria-pressed="false" aria-label="Crop and straighten" data-tip="Crop and straighten"><svg class="ic"><use href="#i-crop"/></svg></button>
     <hr>
-    <button class="ibtn" data-act="copy" aria-label="Copy edit" title="Copy edit (Shift+C)"><svg class="ic"><use href="#i-copy"/></svg></button>
-    <button class="ibtn" data-act="paste" aria-label="Paste edit" title="Paste edit (Shift+V)"><svg class="ic"><use href="#i-paste"/></svg></button>
-    <button class="ibtn" data-act="copynext" aria-label="Copy edit to the next photo" title="Copy edit to the next photo"><svg class="ic"><use href="#i-copynext"/></svg></button>
-    <button class="ibtn" data-act="reset" aria-label="Reset edit" title="Reset edit"><svg class="ic"><use href="#i-reset"/></svg></button>
-    <button class="ibtn" data-act="export" aria-haspopup="dialog" aria-label="Export" title="Export (Shift+S)"><svg class="ic"><use href="#i-export"/></svg></button>
+    <button class="ibtn" data-act="copy" aria-haspopup="dialog" aria-label="Copy settings"><svg class="ic"><use href="#i-copy"/></svg></button>
+    <button class="ibtn" data-act="paste" aria-label="Paste settings"><svg class="ic"><use href="#i-paste"/></svg></button>
+    <button class="ibtn" data-act="copynext" aria-label="Copy to next"><svg class="ic"><use href="#i-copynext"/></svg></button>
+    <button class="ibtn" data-act="reset" aria-label="Reset edit" data-tip="Reset edit"><svg class="ic"><use href="#i-reset"/></svg></button>
+    <button class="ibtn" data-act="export" aria-haspopup="dialog" aria-label="Export" data-tip="Export (Shift+S)"><svg class="ic"><use href="#i-export"/></svg></button>
     <hr>
-    <button class="ibtn" data-act="saved" aria-label="What is saved" title="What is saved"><svg class="ic"><use href="#i-code"/></svg></button>
+    <button class="ibtn" data-act="saved" aria-label="What is saved" data-tip="What is saved"><svg class="ic"><use href="#i-code"/></svg></button>
   </nav>
 
   <footer class="actionbar">
@@ -117,8 +123,8 @@ SPDX-License-Identifier: AGPL-3.0-or-later
     <button class="btn act" data-act="edit"><svg class="ic"><use href="#i-sliders"/></svg>Edit</button>
     <button class="btn act pick" data-act="pick" aria-pressed="false"><svg class="ic"><use href="#i-check"/></svg>Pick</button>
     <span class="actionbar-more">
-      <button class="ibtn" data-act="copy" aria-label="Copy edit" title="Copy edit (Shift+C)"><svg class="ic"><use href="#i-copy"/></svg></button>
-      <button class="ibtn" data-act="paste" aria-label="Paste edit" title="Paste edit (Shift+V)"><svg class="ic"><use href="#i-paste"/></svg></button>
+      <button class="ibtn" data-act="copy" aria-haspopup="dialog" aria-label="Copy settings"><svg class="ic"><use href="#i-copy"/></svg></button>
+      <button class="ibtn" data-act="paste" aria-label="Paste settings"><svg class="ic"><use href="#i-paste"/></svg></button>
     </span>
   </footer>
 
@@ -126,15 +132,35 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 </div>
 
 <div class="menu" id="menu" hidden>
-  <button data-act="copy"><svg class="ic"><use href="#i-copy"/></svg>Copy edit</button>
-  <button data-act="paste"><svg class="ic"><use href="#i-paste"/></svg>Paste edit</button>
-  <button data-act="copynext"><svg class="ic"><use href="#i-copynext"/></svg>Copy edit to the next photo</button>
+  <button data-act="info"><svg class="ic"><use href="#i-info"/></svg>Info overlay</button>
+  <button data-act="copy"><svg class="ic"><use href="#i-copy"/></svg>Copy settings…</button>
+  <button data-act="paste"><svg class="ic"><use href="#i-paste"/></svg>Paste settings</button>
+  <button data-act="copynext"><svg class="ic"><use href="#i-copynext"/></svg>Copy to next</button>
   <button data-act="reset"><svg class="ic"><use href="#i-reset"/></svg>Reset edit</button>
   <button data-act="export"><svg class="ic"><use href="#i-export"/></svg>Export</button>
   <button data-act="saved"><svg class="ic"><use href="#i-code"/></svg>What is saved</button>
 </div>
 
 <div class="toast" id="toast" role="status" hidden><span id="toastText"></span><button class="link" id="toastUndo">Undo</button></div>
+
+<dialog class="dlg copy" id="dlgCopy" aria-labelledby="cpTitle">
+  <header class="cp-head">
+    <button class="ibtn" id="cpClose" data-act="cpclose" aria-label="Close"><svg class="ic"><use href="#i-x"/></svg></button>
+    <button class="ibtn" id="cpBack" data-act="cpback" aria-label="Back to all groups" hidden><svg class="ic"><use href="#i-back"/></svg></button>
+    <h2 id="cpTitle">Copy settings</h2>
+    <button class="ibtn cp-go" id="cpGo" data-act="cpgo" aria-label="Copy the checked settings" autofocus><svg class="ic"><use href="#i-check"/></svg></button>
+  </header>
+  <p class="muted cp-lead" id="cpLead"></p>
+  <label class="cp-select" id="cpSelectRow">Select
+    <select id="cpSelect" data-tip="Check all settings, only the changed ones, or none">
+      <option value="custom" disabled>Custom</option>
+      <option value="all">All</option>
+      <option value="modified">Modified</option>
+      <option value="none">None</option>
+    </select>
+  </label>
+  <div class="cp-list" id="cpList"></div>
+</dialog>
 
 <dialog class="dlg" id="dlgSaved" aria-labelledby="dlgTitle">
   <h2 id="dlgTitle">What is saved</h2>
@@ -183,6 +209,9 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 <script src="analysis.js"></script>
 <script src="auto.js"></script>
 <script src="render.js"></script>
+<script src="copy.js"></script>
+<script src="info.js"></script>
+<script src="tips.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
