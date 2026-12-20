@@ -3,388 +3,1034 @@ SPDX-FileCopyrightText: 2026 honeycomb contributors
 SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 
-# Minimal edit in the loupe (concept)
+# Photo editing in the loupe (concept, design and build plan)
 
-- Status: proposal, awaiting the owner's sign-off of this concept and its mockups (ADR 0003)
-- Date: 2026-12-20
-- Mockups: [`docs/dev/mockup/minimal-edit/`](../mockup/minimal-edit/index.html), phone and desktop
-  renders beside each screen
-- Proposed ADR: 0124 (written after sign-off, see [Phased plan](#phased-plan))
-- Reads against: [requirements](../01-requirements.md), [workflow](../02-workflow.md),
-  [XMP interop](../06-xmp-interop.md), [design concept](../design-concept.md), ADR 0008, 0032,
-  0067, 0089, LOUPE-004, IMAGES-001
+- Status: proposal, awaiting the owner's test of the interactive mockup and sign-off (ADR 0003). No
+  production code before that.
+- Date: 2026-12-20. Supersedes the first draft of the same day (`honeycomb:Edit` struct, static
+  mockups, ten phases).
+- Mockup: [`docs/dev/mockup/minimal-edit/index.html`](../mockup/minimal-edit/index.html),
+  interactive, no build; photo sources in [`SOURCES.md`](../mockup/minimal-edit/SOURCES.md).
+- ADR draft: [0124](../adr/0124-edit-pipeline-crs-settings-and-adjustment-registry.md) (proposed).
 
-This is a concept, not a spec of merged code: it has no criteria IDs and sits outside the spec
-folders that `scripts/specs.sh` checks. Each phase below writes its own spec
-(`docs/dev/specs/edit/EDIT-00n-*.md`) when it is built.
+## Contents
+
+1. [Why](#why) and [what the owner gets](#what-the-owner-gets)
+2. [Try the mockup](#try-the-mockup)
+3. [Research: the editor's features](#research-the-editors-features)
+4. [The edit model](#the-edit-model) and [where it lives](#where-the-edit-lives)
+5. [Rendering](#rendering) and [how the look is verified](#how-the-look-is-verified)
+6. [Auto](#auto)
+7. [Architecture](#architecture)
+8. [The flow](#the-flow)
+9. [Build plan](#build-plan)
+10. [Decisions (self)](#decisions-self)
 
 ## Why
 
-The owner used to cull in a mobile photo editor and made small edits on the way: a crop, a
-straightened horizon, a little more exposure, lifted shadows. A quick edit often decides whether a
-photo is kept: a dark but sharp photo looks like a reject until its shadows are lifted. honeycomb
-should allow that much editing inside the culling flow, without leaving the loupe and without
-becoming a RAW developer.
+The owner culls in honeycomb but misses the editing of their old mobile editor. A quick edit often
+decides whether a photo is kept: a dark but sharp photo looks like a reject until its shadows are
+lifted, a tilted horizon looks careless until it is straightened. honeycomb should offer that
+editing inside the culling flow, with the parameters, ranges and slider behaviour the owner knows,
+and store it so that other tools that understand the same settings render the same edit.
 
 ### Conflict with the non-goals
 
 [Requirements §1.10](../01-requirements.md) says honeycomb does **not** edit pictures, "now or
-later", and that it must not be proposed. The owner's request of 2026-12-20 overrides that line.
-This concept therefore proposes, on sign-off:
-
-- a new section *1.11 Minimal edit (owner request 2026-12-20)* in the requirements with the scope
-  below, and §1.10 narrowed to "no developing beyond the minimal edit of §1.11: no masks, healing,
-  lens corrections, profiles, sharpening or noise reduction";
-- ADR 0124 recording the storage and rendering decisions below.
-
-Neither is changed before the owner signs off, so the requirements stay true for every other
-session meanwhile.
+later". The owner's request of 2026-12-20 overrides that line. On sign-off, step E0 of the plan adds
+a section *1.11 Photo editing (owner request 2026-12-20)* with the scope below and narrows §1.10 to
+"no developing of RAW data, no local edits (masks, healing), no lens corrections, no profiles".
+Nothing in the requirements changes before the sign-off, so they stay true for every other session
+meanwhile.
 
 ## What the owner gets
 
-- **Edit** in the loupe (button between Reject and Pick, key `Shift+E`), on a phone with one hand.
-- **Crop** with fixed aspects, **straighten** (±45°) and **rotate** by 90°.
+- **Edit** in the loupe: a button between Reject and Pick, key `Shift+E`. On a phone a bottom sheet
+  with one group at a time, on a tablet in landscape and on a desktop a side panel with collapsible
+  groups, as in the reference editor.
+- **Auto:** one tap sets the Light and Colour sliders from the picture's histogram. The values stay
+  editable and one undo takes them all back.
 - **Light:** Exposure, Contrast, Highlights, Shadows, Whites, Blacks.
-- **Colour:** Warmth, Tint, Vibrance, Saturation.
-- **Before / after:** hold to see the original; on desktop also side by side.
-- **Undo** inside the edit, **Reset**, and the whole saved edit undoable with `Ctrl+Z` and the
-  toast.
-- **Copy edit** to the next photo, the next photos of the series or a grid selection.
-- The **grid, filmstrip and loupe show the edited look**, with a small *Edited* mark.
-- The **original file is never changed.** The edit is a set of numbers in the XMP sidecar, written
-  in the same words Lightroom uses, so crs-aware programs can show the same edit.
+- **Colour:** Temp, Tint, Vibrance, Saturation, Black and white.
+- **Effects:** Texture, Clarity, Dehaze, Vignette with Midpoint and Feather.
+- **Detail:** Sharpening.
+- **Crop:** free and fixed aspects, straighten ±45°, turn left and right, flip.
+- **Before and after:** hold to see the original, or a split view with a draggable divider.
+- **Undo and redo** of every step inside the edit, **Reset**, and the saved edit undoable from the
+  toast and with `Ctrl+Z`.
+- **Copy edit, Paste edit, Copy to next:** the fastest way through a series shot in the same light.
+- The grid, the filmstrip and the loupe show the edited look, with an *Edited* mark.
+- **The original file is never changed.** The edit is a short list of numbers in the XMP sidecar, in
+  the standard Camera Raw settings (`crs:`), so a crs-aware tool renders the same edit.
 
-## Features of a mobile editor: v1, later, never
+## Try the mockup
 
-The reference is the editing feature set of the Lightroom mobile app as of 2026. Adobe's help pages
-refuse automated reads (HTTP 403), so the list below comes from search snippets and third-party
-guides and is **unverified against Adobe's own documentation** where marked *(u)*. The panel names
-only place the feature here; the honeycomb UI uses its own words and icons.
+Open `docs/dev/mockup/minimal-edit/index.html` in a browser (a file URL works, there is no build and
+no network access). It needs WebGL2, which every current browser has.
 
-| Feature (editor panel) | honeycomb | Reason |
-|---|---|---|
-| Crop, aspect presets, turn frame (Crop) | **v1** | Framing decides keep or reject; cheap; crs `CropTop/Left/Bottom/Right` |
-| Straighten, level by a drawn line (Crop) | **v1** | A tilted horizon is the most common quick fix; crs `CropAngle` |
-| Rotate 90° (Crop) | **v1** | Exists already (LOUPE-004, `tiff:Orientation`); shown in the crop tab |
-| Flip horizontal / vertical (Crop) | later | Rare in culling; needs orientation values beyond LOUPE-004 |
-| Exposure, Contrast (Light) | **v1** | Core of "is this photo usable"; `Exposure2012`, `Contrast2012` |
-| Highlights, Shadows, Whites, Blacks (Light) | **v1** | Lifted shadows and pulled highlights save most photos; the 2012 sliders |
-| Point / parametric tone curve (Light) | later | Precise but slow on a phone; `ToneCurvePV2012` is a point list, easy to store later |
-| Auto (Light) | later | Lightroom's Auto is a trained model *(u)*; a histogram auto of our own can come later, named as such |
-| White balance: temperature, tint (Colour) | **v1** | Colour casts decide keepers; JPEG: `IncrementalTemperature/Tint` |
-| White balance picker (Colour) | later | Needs a pick-a-neutral-point gesture; after v1 proves the WB model |
-| Vibrance, Saturation (Colour) | **v1** | Cheap, global, well understood |
-| Colour mixer / HSL (Colour) | later | Eight hues × three sliders crowd a phone panel; not a culling decision |
-| Colour grading (Colour) | later | Creative, not corrective |
-| Texture, Clarity, Dehaze (Effects) | later | Local-contrast operators, slow on large tiers and hard to match the look |
-| Vignette (Effects) | later | Simple and darktable imports it (`PostCropVignette*`), but rarely decides a keep |
-| Grain (Effects) | never | Creative, invisible at culling sizes |
-| Sharpening, noise reduction (Detail) | never | Invisible at tier sizes; belongs to export from a real developer |
-| Lens corrections, chromatic aberration (Optics) | never | Needs lens profiles; RAW developers do this |
-| Geometry, Upright, guided upright (Geometry) | never | Perspective warp, profile-dependent, beyond "minimal" |
-| Masks: brush, linear, radial, subject, sky (Masking) | never | Local edits are developing, not culling; AI masks need models |
-| Remove / heal / clone (Remove) | never | Retouching; changes pixels the owner cannot check at culling sizes |
-| Lens blur (Effects) *(u)* | never | AI depth, heavy, creative |
-| Profiles, creative profiles | never | Proprietary looks; honeycomb shows the camera's JPEG look |
-| Presets (Adobe's and the user's) | later | honeycomb's own saved edits later; Adobe preset packs never (proprietary) |
-| Copy / paste settings *(u)* | **v1** | The fastest way through a series shot in the same light |
-| Before / after | **v1** | Needed to judge an edit; hold to compare is a familiar pattern |
-| Reset (all, per slider) | **v1** | Safety net next to undo |
-| Edit history / step undo | **v1**, in the session | Undo and redo while editing; the saved edit is one `Ctrl+Z` step |
-| Versions (named edit states) *(u)* | never | digiKam keeps versions as files; honeycomb keeps one edit per photo |
-| Export / save an edited copy | later | Needed once others must see the edit (see [Export](#export)); not to decide a keep |
+- Four sample pictures: a dark, tilted, slightly cool harbour pair (made so from a good photo, to
+  have something to fix), its neighbour for *Copy to next*, a hazy lake for Dehaze and a forest
+  path.
+- Everything in the v1 list works on real pixels: the sliders, Auto, Black and white, crop with
+  handles, aspects, straighten, turn and flip, hold-for-Before, the split view, undo and redo,
+  Reset, Copy, Paste, Copy to next, Done and Cancel, the *Edited* mark in the filmstrip, and *What
+  is saved*, which shows the `crs:` lines the real app would write.
+- Double-click or double-tap a slider to set it back. Keys: `Shift+E` Edit, `A` Auto, hold `Y`
+  Before, `Shift+C` and `Shift+V` Copy and Paste, `Ctrl+Z` and `Ctrl+Shift+Z`, `Enter` or `Esc`
+  Done, arrows for the next picture.
+- Rows with a *Later* chip are planned but not in v1; they are shown so the owner can say which ones
+  are missed most.
+- Below 900 px width the phone layout shows; from 900 px the panel layout. The renders `phone-*.png`
+  and `desktop-*.png` beside the mockup show both.
+
+What the mockup is not: its constants are a first fit by eye, not yet fitted to reference renders
+([How the look is verified](#how-the-look-is-verified)); it saves nothing; Before shows on
+pointer-down on the photo, where the app uses a long press so that pinch and pan keep working.
+
+### What was checked
+
+Rendered through the pinned Playwright container (`mcr.microsoft.com/playwright:v1.65.2-noble`,
+`--network host`) at 427 × 952 (phone, touch), 744 × 1133 (tablet, touch) and 1440 × 900:
+
+| Check | Result |
+|---|---|
+| Page errors, WebGL errors | none on all three |
+| Horizontal scroll in loupe, edit, crop, effects | 0 px on all three |
+| Neutral settings change no pixel (19 probes, before against after) | largest difference 0 of 255 |
+| A real pointer drag on Exposure moves the value, one undo step per drag, double-click resets, two undos restore | passes |
+| Crop: a corner dragged far outside stops at the photo; 1:1, turn right and straighten 1.6° stay inside the photo | passes |
+| Dragging a slider on the phone viewport, 60 pointer moves | every move got its own frame (61 input events, at least 84 animation frames) |
+
+**Smoothness, honestly:** the container has no GPU, so the shader runs on a CPU rasteriser. There a
+full-resolution frame of the phone viewport (854 × 568 device pixels) takes about 85 ms, which is
+not smooth and says nothing about a phone's GPU. Two things are true independent of the hardware:
+the render is a single draw call with seven texture reads per pixel, and while a slider or the crop
+frame is dragged the mockup renders at one device pixel per CSS pixel (a quarter of the pixels) and
+returns to full resolution on release. Whether that reaches 60 frames per second on the owner's
+phone is for the owner's test to confirm; step E9 of the plan adds a frame-time counter that the e2e
+test reads, so the number is measured on real devices rather than assumed.
+
+## Research: the editor's features
+
+Sources: the owner's six reference screenshots (read, not copied), general knowledge of the editor's
+current mobile version, and ExifTool's table of the `crs:` namespace (`lib/Image/ExifTool/XMP.pm`)
+for the exact property names. No vendor code, icon or asset was used. Rows marked ¹ are in the
+editor's public feature set but not in the screenshots.
+
+**v1** is built first; **later** is designed for and shown as a disabled row; **never** is out of
+scope and not shown.
+
+| Area | Feature | Rating | Reason |
+|---|---|---|---|
+| Top | Auto | v1 | The owner's first tap; see [Auto](#auto) |
+| Top | Profile (browse) | never | Profiles are the vendor's colour science and files; a JPEG preview has its look baked in |
+| Light | Exposure, Contrast, Highlights, Shadows, Whites, Blacks | v1 | The core of every quick edit |
+| Light | Tone curve (parametric and point) | later | Needs its own editor widget; the settings model already has room (`ToneCurvePV2012`, `Parametric*`) |
+| Light | HDR editing | never | Needs HDR source data and an HDR display path |
+| Colour | Temp, Tint | v1 | Stored as increments, see [White balance](#white-balance) |
+| Colour | White balance presets and picker | later | The picker needs a sample-a-pixel tool; presets other than *As shot* need the RAW |
+| Colour | Vibrance, Saturation | v1 | |
+| Colour | Black and white | v1 | One toggle (`ConvertToGrayscale`); the grey mixer is later with the colour mixer |
+| Colour | Colour mixer (hue, saturation, luminance per colour) | later | 24 more values and a second panel level; one module in the pipeline |
+| Colour | Colour grading (shadows, midtones, highlights wheels) | later | Needs a wheel widget; one module (`ColorGrade*`, `SplitToning*`) |
+| Colour | Point colour ¹ | never | A local, sampled edit; rarely needed while culling |
+| Effects | Texture, Clarity, Dehaze | v1 | The three sliders that most often rescue a flat photo |
+| Effects | Vignette: Amount, Midpoint, Feather | v1 | |
+| Effects | Vignette: Roundness, Highlights | later | Rarely moved; two more parameters of the same module |
+| Effects | Grain: Amount, Size, Roughness | later | Needs a noise pattern that is stable across sizes |
+| Effects | Glow | never (for now) | No `crs:` property of that name is in ExifTool's table, so there is nothing standard to write; revisit when the property is known |
+| Detail | Sharpening: Amount | v1 | |
+| Detail | Sharpening: Radius, Detail, Masking | later | Three parameters of the same module |
+| Detail | Noise reduction, colour noise reduction | later | An edge-preserving filter costs more than one pass; AI denoise is never |
+| Optics | Remove chromatic aberration, lens corrections | never | Need lens profiles and RAW data; the camera JPEG is already corrected |
+| Geometry | Upright, distortion, perspective ¹ | never | A RAW developer's job |
+| Lens blur ¹ | Depth blur | never | Needs a depth model |
+| Rail | Crop, straighten, turn, flip | v1 | |
+| Rail | Straighten by drawing a line, auto straighten | later | A helper on top of the same angle value |
+| Rail | Presets | later | Stored settings applied through the same paste path; needs a small manager |
+| Rail | Healing, remove | never | Local pixel edits |
+| Rail | Masking (subject, sky, brush, gradients) | never | Local edits; the settings and the render would need a second dimension |
+| Rail | Versions | never | Two saved states per picture double the storage rules; session undo and Reset cover culling |
+| Rail | History list | later | The undo stack already holds labelled steps; a list is a view on it |
+| Rail | Reset | v1 | |
+| Rail | Before and after | v1 | Hold, and a split view |
+| Menu | Copy and paste settings | v1 | Sliders and Black and white; crop never travels in v1 |
+| Menu | Paste with a choice of groups | later | A dialog on the same clipboard |
+| Menu | Export an edited copy | later | See [Export](#export-later) |
 
 ## The edit model
 
-One edit per picture (the pair: JPEG, RAW and their sidecars). The values, ranges and slider
-semantics are those of Adobe's Process 2012 settings in the `crs:` namespace
-(`http://ns.adobe.com/camera-raw-settings/1.0/`, ExifTool `lib/Image/ExifTool/XMP.pm` line 114,
-commit 1d97818), so a stored number means what it means in Lightroom.
+One vocabulary, in the sidecar and in the code: the Camera Raw settings namespace `crs:`
+(`http://ns.adobe.com/camera-raw-settings/1.0/`), process version 2012 and later. There is no
+second, honeycomb-only copy of the values; the first draft's `honeycomb:Edit` struct is dropped,
+because two copies can disagree and the rule for which one wins is a bug waiting to happen.
 
-| UI name | crs property | Range, step | Neutral | ExifTool type |
+| Slider | `crs:` property | Range | Step | Neutral |
 |---|---|---|---|---|
-| Exposure | `Exposure2012` | −5.00 … +5.00 EV, 0.05 | 0 | real |
-| Contrast | `Contrast2012` | −100 … +100, 1 | 0 | integer |
-| Highlights | `Highlights2012` | −100 … +100, 1 | 0 | integer |
-| Shadows | `Shadows2012` | −100 … +100, 1 | 0 | integer |
-| Whites | `Whites2012` | −100 … +100, 1 | 0 | integer |
-| Blacks | `Blacks2012` | −100 … +100, 1 | 0 | integer |
-| Warmth (JPEG, HEIC) | `IncrementalTemperature` | −100 … +100, 1 | 0 | integer |
-| Tint (JPEG, HEIC) | `IncrementalTint` | −100 … +100, 1 | 0 | integer |
-| Vibrance | `Vibrance` | −100 … +100, 1 | 0 | integer |
-| Saturation | `Saturation` | −100 … +100, 1 | 0 | integer |
-| Crop | `HasCrop`, `CropTop`, `CropLeft`, `CropBottom`, `CropRight` | 0 … 1 of the image | no crop | boolean, real |
-| Straighten | `CropAngle` | −45 … +45°, 0.1 | 0 | real |
-| Aspect lock | none; the chosen aspect is honeycomb's own (`CropConstrainToWarp` stays 0) | – | – | – |
-| Rotate 90° | `tiff:Orientation` (LOUPE-004) | 1, 3, 6, 8 | 1 | integer |
+| Exposure | `Exposure2012` | −5.00 … +5.00 | 0.05 | 0 |
+| Contrast | `Contrast2012` | −100 … +100 | 1 | 0 |
+| Highlights | `Highlights2012` | −100 … +100 | 1 | 0 |
+| Shadows | `Shadows2012` | −100 … +100 | 1 | 0 |
+| Whites | `Whites2012` | −100 … +100 | 1 | 0 |
+| Blacks | `Blacks2012` | −100 … +100 | 1 | 0 |
+| Temp | `IncrementalTemperature` | −100 … +100 | 1 | 0 |
+| Tint | `IncrementalTint` | −100 … +100 | 1 | 0 |
+| Vibrance | `Vibrance` | −100 … +100 | 1 | 0 |
+| Saturation | `Saturation` | −100 … +100 | 1 | 0 |
+| Black and white | `ConvertToGrayscale` | True, False | – | False |
+| Texture | `Texture` | −100 … +100 | 1 | 0 |
+| Clarity | `Clarity2012` | −100 … +100 | 1 | 0 |
+| Dehaze | `Dehaze` | −100 … +100 | 1 | 0 |
+| Vignette | `PostCropVignetteAmount` | −100 … +100 | 1 | 0 |
+| Midpoint | `PostCropVignetteMidpoint` | 0 … 100 | 1 | 50 |
+| Feather | `PostCropVignetteFeather` | 0 … 100 | 1 | 50 |
+| Sharpening | `Sharpness` | 0 … 150 | 1 | 0 for a rendered file |
+| Crop | `HasCrop`, `CropLeft`, `CropTop`, `CropRight`, `CropBottom`, `CropAngle` | fractions 0 … 1, angle −45 … +45 | 0.1° | no crop |
+| Turn, flip | `tiff:Orientation` (LOUPE-004) | 8 values | – | as shot |
 
-Besides the values honeycomb writes `crs:HasSettings="True"`, `crs:ProcessVersion` and
-`crs:WhiteBalance="Custom"` when Warmth or Tint is set. Three details are fixed by a **reference
-fixture**, a sidecar the owner writes once in Lightroom on a generated sample image, committed in
-phase E1: the exact `ProcessVersion` value (current Lightroom versions write a value like `15.4`,
-unverified); the crop frame, that is whether `Crop*` is measured in the stored or the oriented
-image and which way `CropAngle` turns (darktable's `src/develop/lightroom.c` near line 1824 hints
-at the stored frame); and the JPEG white-balance words.
+Rules of the model:
 
-The same values are also kept in honeycomb's namespace (ADR 0008) as one struct, so honeycomb
-does not depend on another program's vocabulary to read its own edit back:
+1. **Validation:** a value outside its range is clamped on read, a value that is not a number is
+   treated as absent and logged; a crop that leaves the photo is shrunk to fit
+   ([Geometry](#geometry)).
+2. **What is written:** only properties that differ from neutral, plus `crs:HasSettings="True"`, and
+   `crs:ProcessVersion` and `crs:Version` only when the sidecar has none. Numbers are written the
+   way the reference editor writes them: a sign on signed sliders (`+0.65`, `-12`), two decimals for
+   exposure, none elsewhere. A property that returns to neutral is removed, not written as 0. An
+   edit that is neutral in every property removes `HasSettings` too, unless foreign settings remain.
+3. **Vignette companions:** Midpoint and Feather are written only when Amount is not 0, together
+   with `PostCropVignetteStyle="1"` (highlight priority, the editor's default),
+   `PostCropVignetteRoundness="0"` and `PostCropVignetteHighlightContrast="0"`, because a reader
+   needs all of them to draw the same vignette.
+4. **Unknown and unsupported settings are kept byte for byte.** A sidecar from another tool with a
+   tone curve, a colour mix, masks or a lens profile keeps them; honeycomb changes only the
+   properties in the table.
+5. **The exact process version string, the crop convention and the sign of the angle are pinned by a
+   fixture,** not by memory: step E2 takes one sidecar written by a crs-aware tool for a known crop
+   and edit and makes it the round-trip test. Until then they are marked unverified in the code.
 
-```xml
-<honeycomb:Edit rdf:parseType="Resource">
-  <honeycomb:EditVersion>1</honeycomb:EditVersion>
-  <honeycomb:Exposure>0.45</honeycomb:Exposure>
-  <honeycomb:Shadows>42</honeycomb:Shadows>
-  <honeycomb:Warmth>8</honeycomb:Warmth>
-  <honeycomb:CropAngle>2.4</honeycomb:CropAngle>
-</honeycomb:Edit>
+### White balance
+
+A RAW developer stores white balance as absolute `crs:Temperature` in Kelvin and `crs:Tint`, because
+it knows the as-shot value from the RAW data. honeycomb never decodes RAW data: it shows the
+rendered file or the RAW's embedded preview, whose white balance is already baked in. So Temp and
+Tint are **increments on a rendered image**, exactly the properties the reference editor itself uses
+for a JPEG (`IncrementalTemperature`, `IncrementalTint`, −100 … +100), and the same sliders with the
+same range show for every picture.
+
+Consequence, stated in the panel for a picture with a RAW member ("The preview is rendered from the
+JPEG. A RAW developer may show white balance differently."): a RAW developer that opens the RAW with
+honeycomb's sidecar applies every other setting, but is expected to ignore the increments and keep
+its as-shot white balance. That is the honest limit of editing without developing; all other sliders
+carry over.
+
+### Geometry
+
+The crop is a rectangle that stays upright on the screen while the photo turns under it, as in the
+reference editor. In code it is `{cx, cy, w, h}` in pixels of the oriented photo relative to its
+centre, plus the angle; a crop is valid when the turned rectangle lies inside the photo:
+
+```text
+ex = (w·|cos θ| + h·|sin θ|) / 2      |cx| + ex ≤ W / 2
+ey = (w·|sin θ| + h·|cos θ|) / 2      |cy| + ey ≤ H / 2
 ```
 
-Only non-neutral values are written; an edit back at neutral removes the struct and the `crs:`
-properties honeycomb wrote.
-
-### RAW white balance
-
-For a RAW file Lightroom stores white balance as an absolute `crs:Temperature` (Kelvin) and
-`crs:Tint`. honeycomb never develops the RAW and does not know the as-shot Kelvin, so it cannot
-write a correct absolute value. Warmth and Tint are therefore written as
-`IncrementalTemperature/Tint` only where the shown file is a JPEG or HEIC (its own sidecar, or the
-shared sidecar of a pair), and only into `honeycomb:Edit` in a RAW's own sidecar. A crs-aware RAW
-developer then shows light, saturation and crop of the edit with its own as-shot white balance.
-The edit panel says so for a RAW-only picture: "Warmth and Tint stay in honeycomb for RAW files."
+Changing the angle keeps the crop's shape and shrinks it just enough to stay valid; dragging a
+handle stops at the photo's edge. In the sidecar the crop is the two opposite corners of the turned
+rectangle as fractions of the oriented photo (`CropLeft`/`CropTop`, `CropRight`/`CropBottom`) and
+`CropAngle` in degrees. Quarter turns and the flip are not crop values: they go through
+`tiff:Orientation` and the existing rotation path of LOUPE-004, so every tool that honours
+orientation shows them.
 
 ## Where the edit lives
 
-- **In the XMP sidecar, never in the image.** The original file is never opened for writing
-  (rule 1, ADR 0032). The edit is patched into the existing sidecar like every other field (ADR
-  0089), into **every sidecar of the picture** (as LOUPE-004 does for rotation), so the pair
-  stays one picture.
-- **No new sidecar is created for another program.** honeycomb writes where its naming
-  convention already writes (`IMG.NEF.xmp` by default, `IMG.xmp` with the shared naming).
-- **The XMP cache** (XMP-006) gains an edit hash and a has-edit flag per file, so the grid knows
-  which tiles to render edited without reading sidecars; that is a new migration (rule 11).
+- **In the XMP sidecar, never in the image.** The original file is never opened for writing (rule 1,
+  ADR 0032). The edit is patched into the existing sidecar like every other field (ADR 0089), into
+  **every sidecar of the picture**, as LOUPE-004 does for rotation, so a pair stays one picture.
+- **Through the existing write path:** the browser reads the sidecar, patches it with `patchXmp`,
+  and saves it with `PUT /api/v1/sidecars`. The PHP side stores bytes and rechecks paths; it learns
+  nothing about editing (ADR 0006).
+- **No sidecar is created for another program.** honeycomb writes where its naming convention
+  already writes.
+- **The XMP cache** (XMP-006) gains one column with the picture's edit as short JSON, so the grid
+  can draw edited tiles without reading sidecars. That is a new, append-only migration (rule 11) and
+  part of ADR 0124.
 
 ### Who reads what
 
-| Program | Reads honeycomb's edit? | Evidence | What it shows |
+| Program | Reads the edit? | Evidence | What it shows |
 |---|---|---|---|
-| honeycomb | yes: `honeycomb:Edit` first, `crs:` when only that is there | this concept | the edit |
-| digiKam | **no**: `crs` is only listed for the metadata viewer | digiKam master 5a2e015, `core/libs/metadataengine/engine/metaengine_xmp.cpp:1343` (`getXmpTagsList`); no renderer of `crs` in the checked directories | the original, uncropped; the values in its metadata view |
-| darktable | **partly**: crop, angle, exposure, blacks, vignette, saturation; no Contrast/Highlights/Shadows 2012 mapping found | darktable master bc1c87a, `src/develop/lightroom.c` (`dt_get_lightroom_xmp` near 332, mapping 854–1134) | only from `IMG.xmp` (extension replaced, so never `IMG.NEF.xmp`), at import when it has no own sidecar (`src/common/image.c:2452`) or on the first darkroom open (`src/develop/develop.c:2573–2579`) |
-| Lightroom Classic, Camera Raw | **yes** for RAW with the shared sidecar `IMG.xmp` | Adobe's sidecar rule (RAW reads `IMG.xmp`, JPEG reads its embedded XMP); not tested here | the edit, developed from the RAW with Adobe's profile; a JPEG's sidecar is not read |
+| honeycomb | yes | this concept | the edit |
+| digiKam | **no**: `crs` is only listed for the metadata viewer | digiKam master 5a2e015, `core/libs/metadataengine/engine/metaengine_xmp.cpp:1343` | the original, uncropped; the values in its metadata view; turns and flips through `tiff:Orientation` |
+| darktable | **partly**: crop, angle, exposure, blacks, vignette, saturation | darktable master bc1c87a, `src/develop/lightroom.c` | only from `IMG.xmp`, at import without an own sidecar or on the first darkroom open |
+| Camera Raw based developers | **yes** for a RAW with the shared sidecar `IMG.xmp` | the vendor's sidecar rule (a RAW reads `IMG.xmp`, a JPEG its embedded XMP); not tested here | the edit, developed from the RAW with the developer's own profile and white balance |
 | Nextcloud Files and Photos, file managers, phones | no | – | the original |
-| ExifTool | reads all values | `XMP.pm` crs table from line 1443 | the numbers |
+| ExifTool | reads all values | `XMP.pm`, crs table | the numbers |
 
-So with honeycomb's default naming **only honeycomb shows the edit**; with the shared naming
-Lightroom and, partly, darktable show it for RAW files. A tool that ignores the settings shows the
-untouched original, not cropped or straightened, which is the safe failure: nothing is lost and
-nothing looks broken. The info sheet of an edited picture says "Other programs may show the photo
-without this edit."
+**digiKam comes first** ([`06-xmp-interop.md`](../06-xmp-interop.md)): the edit adds properties in a
+namespace digiKam does not write, and changes none that digiKam reads, so rating, labels, tags and
+orientation behave exactly as before. A tool that ignores the settings shows the untouched original,
+which is the safe failure: nothing is lost and nothing looks broken. The info sheet of an edited
+picture says "Other programs may show this photo without the edit."
 
-### Edits from other programs
+**Risk, the same as ADR 0067:** digiKam writing a sidecar without reading it first can drop foreign
+properties, and with them the edit. The edit survives in the other sidecars of the pair, and the
+sidecar backup of the requirements covers the rest.
+
+### Settings from other programs
 
 | Found in the sidecar | honeycomb does |
 |---|---|
-| `honeycomb:Edit` | uses it; if the `crs:` values differ (another program changed them), the `crs:` values win and the struct is rewritten on the next save |
-| Only `crs:` values within the v1 set, the rest at Lightroom's defaults | adopts them as the edit, so a light Lightroom edit can be refined in honeycomb |
-| `crs:` values outside the v1 set (curve points, HSL, masks, clarity, lens profile, …) | shows the photo **unedited** with the chip *Edited in another program*; Edit is disabled with that reason; nothing is overwritten |
-| darktable history (`darktable:history`) | ignored for the look; Edit works; the info line says darktable keeps its own edit |
+| Only properties of the table above | adopts them as the edit; it can be refined |
+| Those plus settings honeycomb does not render (curve, colour mix, masks, profile, lens corrections, …) | renders what it supports, shows the chip *Edited elsewhere* with the note "Some settings from another program are not shown here.", and keeps Edit enabled; saving changes only honeycomb's properties and leaves the rest byte for byte |
+| A setting written at the other tool's default (sharpening 40 on a RAW, noise reduction) | counts as not rendered and does not raise the chip; the list of such defaults comes from the E2 fixture |
+| darktable history (`darktable:history`) | ignored for the look; Edit works |
 
-"Lightroom's defaults" needs a list, since Lightroom writes many properties at their default (for
-example sharpening and noise reduction on RAW files); phase E1 derives it from the reference
-fixture, and a sidecar with only a light edit must read as adoptable.
-
-**Risk, the same as ADR 0067:** digiKam writing a sidecar without reading it first can drop
-foreign properties, and with them the edit. The edit survives in the other sidecars of the pair,
-and the sidecar backup of the requirements covers the rest.
+The first draft disabled Edit for such sidecars. Keeping it enabled is better for the owner, who has
+years of sidecars from the old editor: the picture stays editable, and nothing foreign is ever
+overwritten.
 
 ## Rendering
 
-- **The tier image, not the file.** Editing always works on the preview tiers of IMAGES-001: the
-  1024 px tier in the loupe, the 4096 px tier when zoomed, the 256 px tier for tiles. A RAW shows
-  its largest embedded JPEG and a HEIC its preview JPEG, as today. honeycomb never decodes RAW data.
-- **A WebGL2 fragment shader** in the loupe: one draw per slider change, well under a frame on a
-  phone at 1024 px. Per pixel: sRGB to linear; white balance as a chromatic adaptation in linear
-  RGB; exposure as a multiply by 2^EV; contrast as an S-curve around middle grey (0.18);
-  highlights and shadows as tone shifts weighted by a **blurred luminance mask** (an edge-aware
-  128 px downsample, built once per photo), so they act on regions, not single pixels; whites and
-  blacks as end-point moves with a soft clip; vibrance weighted towards low saturation with skin
-  hues protected; saturation uniform; back to sRGB. Crop and straighten are a texture transform.
-- **A pure TypeScript reference** of the same per-pixel maths (`src/logic/edit/`, no DOM) is the
-  tested source of truth (rule 4, ADR 0006); the shader mirrors it, and a real-render e2e checks
-  the shader against it within 1/255 per channel on generated images.
-- **Grid and filmstrip show the edited look.** Only tiles of edited pictures are rendered: one
-  shared offscreen WebGL2 context renders the 256 px tier into a cached object URL keyed by file
-  id, modification time and edit hash, visible tiles first. Until it lands the tile shows the
-  unedited image with the *Edited* mark, so nothing waits for the renderer and nothing shifts.
-- **Without WebGL2** Edit is disabled with the reason "This browser cannot show edits"; tiles and
-  loupe show the unedited image with the mark.
-- **Phones:** the 1024 tier is about 0.7 megapixels; the shader and the 128 px mask fit easily.
-  Tiles render in batches of 8 per frame, so scrolling stays smooth.
+The edit is rendered in the browser with WebGL2 on the preview the loupe already shows (IMAGES-001:
+1024 px to fit, 4096 px when zoomed, 256 px for tiles). Nothing is rendered on the server and no new
+image is stored.
 
-### How close to Lightroom
+The preview is display-referred sRGB with the camera's look baked in. The pipeline decodes it to
+linear light, applies the stages in a fixed order and encodes back. Each stage is an identity at its
+neutral value, so neutral settings return the input exactly (checked in the mockup: 0 of 255).
 
-Process 2012's tone operators are not published. honeycomb can match the **semantics and
-direction** of every slider exactly and the **look** only approximately. Expected agreement,
-measured as CIEDE2000 between honeycomb's render and Lightroom's export of the *same JPEG* with the
-same values:
+| # | Stage | Settings | How v1 renders it | Expected closeness to a crs renderer |
+|---|---|---|---|---|
+| 0 | Geometry | crop, angle, orientation | Texture coordinates of the turned crop rectangle, bilinear | Exact up to resampling |
+| 1 | White balance | Temp, Tint | Channel gains in linear light on a blue-yellow and a green-magenta axis, normalised to keep luminance | Close for small moves; the direction and neutral point match, the strength is fitted |
+| 2 | Dehaze | Dehaze | Dark-channel haze estimate from a blurred map, `J = (I − A) / t + A` with the airlight `A` from the picture's statistics; negative values add haze | Approximate: same direction and character, a different haze estimate |
+| 3 | Exposure | Exposure | Linear gain `2^EV`, then a soft shoulder so highlights roll off instead of clipping | Close in mid-tones; the shoulder is fitted |
+| 4 | Highlights, Shadows | Highlights, Shadows | Gains weighted by a mask that mixes the blurred and the pixel luminance, so edges keep their contrast and halos stay small | Medium: the original is locally adaptive in its own way; fitted per slider |
+| 5 | Whites, Blacks | Whites, Blacks | End-point moves in the gamma domain that leave the mid-tones alone | Close after fitting |
+| 6 | Contrast | Contrast | S-curve around a mid-grey pivot | Close after fitting |
+| 7 | Texture, Clarity | Texture, Clarity | Local contrast on luminance at a small radius (Texture) and a large radius weighted to the mid-tones (Clarity), from two blurred maps | Approximate: same frequency bands, different filters |
+| 8 | Sharpening | Sharpening | Unsharp mask on luminance at pixel scale | Approximate; subtle at preview size by nature |
+| 9 | Vibrance, Saturation | Vibrance, Saturation | Saturation scales chroma evenly; Vibrance scales it by how unsaturated the pixel is | Close after fitting; skin-tone protection of the original is not modelled |
+| 10 | Black and white | Black and white | Luminance with fixed weights | Close; the grey mixer comes later |
+| 11 | Vignette | Amount, Midpoint, Feather | Radial falloff on the cropped frame, darkening by gain and brightening by lift | Close after fitting |
 
-| Setting | Expected mean ΔE00 | Why |
+The mockup's shader implements exactly this table; its constants are the starting values for the
+fitting.
+
+**What "as close as possible" can mean:** the vendor's algorithms are not published. The property
+names, ranges, neutral points and the direction and character of every slider are the same, so the
+owner's habits carry over ("Shadows +40, Highlights −30" does what they expect). The pixels cannot
+be identical; the fitting below makes them as close as a single-pass shader on an 8-bit JPEG allows,
+and the tolerance says how close that is, per slider, in numbers.
+
+**Limits of a JPEG source:** clipped highlights cannot be recovered, strong shadow lifts show noise
+and 8-bit banding earlier than on RAW data. The reference editor has the same limits on a JPEG.
+Colour is treated as sRGB; a wide-gamut JPEG is shown slightly desaturated in the edit view until
+colour management is added (later).
+
+## How the look is verified
+
+Three layers, each a deterministic test:
+
+1. **The shader matches the reference renderer.** Every adjustment has two implementations of the
+   same formula in one file: a GLSL snippet and a pure TypeScript function. Vitest proves the
+   TypeScript one (identity at neutral, monotone, clamps, known values). A Playwright test renders
+   fixed settings with the shader in the pinned container, whose software rasteriser is
+   deterministic, reads the pixels back and compares them with the TypeScript render: at most 2 of
+   255 per channel.
+2. **The reference renderer matches a crs renderer.** A script (`scripts/edit-fixtures.mjs`) writes,
+   for three freely licensed sample pictures, one copy per fixture with the settings embedded: every
+   v1 slider alone at four values (both ends and both half-way points; exposure at ±1 and ±2), and
+   eight combined looks. The owner imports that folder into a crs-aware editor once and exports it
+   unchanged at a fixed size, sRGB, highest quality; the exports become
+   `tests/fixtures/edit/reference/` with their licence noted (the pictures are CC0, the renders add
+   no rights). The test renders each fixture with the reference renderer and compares in CIELAB
+   after a 2 px blur at 512 px (so resampling and sharpening differences do not dominate): **mean
+   ΔE00 and 95th-percentile ΔE00 per fixture**.
+3. **The tolerance ratchets.** `tests/fixtures/edit/tolerance.json` holds the limit per fixture
+   group. A script (`scripts/edit-fit.mjs`) fits each stage's constants to the references by least
+   squares and prints the reached values; the limits are then set just above them and may only go
+   down afterwards.
+
+| Fixture group | Target, mean ΔE00 | Target, 95th percentile |
 |---|---|---|
-| Crop, straighten, rotate | ≈ 0 (geometry within 1 px) | Pure geometry, same numbers |
-| Exposure | < 2 | Both multiply in linear light; Lightroom adds a highlight roll-off |
-| Warmth, Tint (JPEG) | < 2–3 | The incremental scale is fitted to the fixture |
-| Contrast, Vibrance, Saturation | < 3–4 | Curve shapes are fitted, not known |
-| Highlights, Shadows, Whites, Blacks | 3–8 at strong values | Local, adaptive operators in Lightroom |
+| Exposure, Contrast, Whites, Blacks, Saturation, Vibrance, Temp, Tint, Vignette, Black and white | ≤ 3 | ≤ 8 |
+| Highlights, Shadows | ≤ 4 | ≤ 10 |
+| Texture, Clarity, Dehaze, Sharpening | ≤ 5 | ≤ 12 |
+| Combined looks | ≤ 4 | ≤ 10 |
 
-On a RAW, Lightroom develops the RAW with its own profile and honeycomb edits the camera's JPEG,
-so the base looks differ before any edit; the comparison is therefore always made on JPEGs.
+For scale: a ΔE00 of 1 is about the smallest difference a trained eye sees side by side, 2 to 3 is
+visible only in direct comparison, above 5 two renders look like different edits. The targets are
+proposals; the fitting step reports what is reachable and the owner sees the worst fixture side by
+side (`scripts/edit-fit.mjs --sheet` writes an HTML contact sheet) before the limits are fixed.
 
-### How it is verified
+Until the owner's exports exist, layer 1 and the invariants hold the pipeline together and the
+constants stay at the mockup's values; nothing in the plan before step E21 waits for the exports.
 
-1. **Sample images** in `tests/fixtures/edit-look/`: generated grey wedges, gradients, colour
-   patches and skin tones (made by a committed script), plus about four photos under CC0 or in the
-   public domain, with source and licence in `REUSE.toml`. Never the owner's photos.
-2. **Settings fixtures:** one crs sidecar per slider at −100, −50, +50, +100 (Exposure ±1 and ±3)
-   and six mixed edits, about 50 in all.
-3. **Reference renders:** the owner opens the samples with the fixtures once in Lightroom or Camera
-   Raw and exports sRGB JPEGs at the tier size; they are committed. darktable-cli renders crop and
-   exposure as a second, scriptable reference.
-4. **Comparison:** a deterministic script renders the samples through the TypeScript reference and
-   reports mean and 95th-percentile ΔE00 per fixture into a table in the spec. The thresholds above
-   become a gate once tuned; a change to the look must not make any fixture worse.
-5. The mockups' edited look is a plain CSS filter and says so; it is no evidence of the look.
+## Auto
+
+Auto has to be good enough that the owner's first tap is usually the last one for Light. The
+reference editor's Auto is a trained model and cannot be copied; honeycomb's Auto is a small,
+deterministic analysis that anyone can read, test and tune.
+
+### Input
+
+Statistics of the picture as shown (the 1024 px preview reduced to at most 480 px, after the crop):
+a 256-bin histogram of gamma-encoded luminance, its percentiles, the mean saturation, and the
+average colour of the near-neutral pixels (low saturation, mid-tones).
+
+### Algorithm
+
+Each step works on the statistics as predicted after the steps before it, so the sliders do not
+fight each other.
+
+| Step | Slider | Rule |
+|---|---|---|
+| 1 | Exposure | Move the median towards the target 0.46 by 60 % of the distance in stops; never push the 99.5th percentile further than 1.5 × white in linear light, which the shoulder of stage 3 still holds; clamp to ±2.00, round to 0.05, and leave 0 when the move is below 0.10 |
+| 2 | Highlights | Negative in proportion to how far the 90th percentile sits above 0.78 after step 1, down to −60 |
+| 3 | Shadows | Positive in proportion to how far the 10th percentile sits below 0.22 after step 1, up to +50 |
+| 4 | Whites, Blacks | Bring the 99.5th percentile to 0.97 and the 0.5th to 0.03; clamp to ±40 |
+| 5 | Contrast | From the spread between the 25th and 75th percentile: a flat picture gets up to +30, a harsh one down to −10 |
+| 6 | Temp, Tint | 60 % of the correction that would make the near-neutral average grey; only when at least 2 % of the pixels are near-neutral; clamp to ±25 |
+| 7 | Vibrance | From the mean saturation: a dull picture gets up to +28, a colourful one 0 |
+| – | Saturation | Always 0 |
+
+Auto never touches the crop, the angle, Black and white, Effects or Detail. A picture in black and
+white gets no Temp, Tint or Vibrance.
+
+### What it writes
+
+Ordinary slider values on their steps, into the working edit, as **one undo step** labelled *Auto*;
+a toast says "Auto set the Light and Colour sliders" with *Undo*. Every slider stays editable. Auto
+on an already edited picture replaces the Light and Colour values and keeps the rest. The same
+statistics always give the same values: no randomness, no clock, no network.
+
+### How it is judged
+
+1. **Recovery (numeric):** each sample picture is a good original. The test degrades it in known
+   ways with the reference renderer (−1.5 and +1 stop, flat, harsh, a cool and a warm cast, and two
+   combinations), runs Auto on the degraded picture and renders the result. Auto must bring the
+   picture **at least 40 % closer** to the original (mean ΔE00) in every case, and never further
+   away.
+2. **Do little (numeric):** on the good originals Auto stays small: Exposure within ±0.25, every
+   other slider within ±15.
+3. **Invariants (unit tests on synthetic histograms):** deterministic; values in range and on their
+   steps; a darker input never gets a lower exposure; Auto applied to its own result moves Exposure
+   by less than 0.15; the predicted share of clipped pixels at either end stays below 0.5 %.
+4. **The owner's eye:** `scripts/edit-fit.mjs --auto-sheet` writes a contact sheet of before, Auto
+   and, where the owner supplies them, the reference editor's Auto for the same pictures. The
+   numbers gate CI; the sheet decides whether the targets are right.
+
+In the mockup Auto gives Exposure +0.65, Whites +40, Blacks −35 on the dark harbour and Exposure
+−0.25, Vibrance +17 on the lake, which look right; Whites and Blacks reach their clamp on two of
+four samples, which says their strength in stage 5 is too low. That is a constant for step E21 to
+fit, not a change of the design.
+
+## Architecture
+
+Three layers with one direction of dependency: **pure logic** (settings, geometry, reference render,
+Auto, history) knows nothing of the DOM, WebGL or the network; **the renderer** turns the registry
+into a shader; **the UI** is built from the registry. PHP changes only for the cache column.
+
+```text
+src/logic/edit/                 pure TypeScript, 95 % lines / 90 % branches (ADR 0006)
+  schema.ts                     ParamSpec, EditSettings, neutral(), clamp, isNeutral, equal
+  registry.ts                   Adjustment interface, register order, lookups by id and group
+  adjustments/                  one file per adjustment: params + glsl + reference()
+    white-balance.ts  dehaze.ts  exposure.ts  tone-regions.ts  end-points.ts  contrast.ts
+    local-contrast.ts  sharpen.ts  vibrance.ts  grayscale.ts  vignette.ts
+    index.ts                    the one list that registers them, in pipeline order
+  colour.ts                     sRGB decode and encode, luminance, CIELAB, ΔE00
+  aux.ts                        blurred maps and dark channel from a small pixel grid
+  reference.ts                  renders settings on a pixel grid by running every reference()
+  geometry.ts                   crop model, valid, fit, turn, flip, view transform
+  crs.ts                        EditSettings to and from crs properties, foreign settings
+  stats.ts                      histogram, percentiles, neutral average (Auto's input)
+  auto.ts                       statistics to slider values
+  history.ts                    labelled undo and redo stack of settings
+  clipboard.ts                  what Copy edit carries and how Paste merges it
+  session.ts                    the state of one open edit: working, saved, dirty, gestures
+src/logic/xmp/edit-merge.ts     mergeEdit(doc, settings): patches crs properties into a sidecar
+src/edit/                       not pure: WebGL, DOM, Vue
+  gl-program.ts                 builds the fragment shader from the registry, binds uniforms
+  renderer.ts                   canvas, textures, draw(settings, view), frame-time counter
+  tile-renderer.ts              one shared context that renders edited tiles to bitmaps
+  use-edit-session.ts           wires session.ts to the loupe, the sidecar sync and the keys
+  EditScreen.vue  EditStage.vue  EditPanel.vue  EditGroup.vue  EditSlider.vue  CropOverlay.vue
+```
+
+### The seams
+
+```ts
+/** One slider or toggle: its crs property, range and neutral value. */
+export interface ParamSpec {
+  readonly id: string            // 'exposure'
+  readonly crs: string           // 'Exposure2012'
+  readonly label: string         // the UI word, translated by the panel
+  readonly min: number
+  readonly max: number
+  readonly step: number
+  readonly neutral: number
+  readonly digits: number        // decimals when written and shown
+  readonly signed: boolean       // written with a leading '+'
+  readonly parent?: string       // a sub-slider shown under another one (vignette midpoint)
+}
+
+/** One stage of the pipeline; a new adjustment is one such file and one line in index.ts. */
+export interface Adjustment {
+  readonly id: string
+  readonly group: GroupId                  // 'light' | 'colour' | 'effects' | 'detail'
+  readonly domain: 'linear' | 'gamma'      // where in the pipeline it runs
+  readonly params: readonly ParamSpec[]
+  readonly needs: readonly AuxMap[]        // 'blurSmall' | 'blurLarge' | 'darkChannel' | 'airlight'
+  /** GLSL body of `vec3 hc_<id>(vec3 c, Ctx x)`; reads its uniforms by param id. */
+  readonly glsl: string
+  /** The same formula on one pixel; the truth the shader is tested against. */
+  reference(rgb: Rgb, values: Values, ctx: PixelContext): Rgb
+  /** Extra properties a reader needs when this adjustment is active (vignette style). */
+  companions?(values: Values): ReadonlyMap<string, string>
+}
+
+/** The edit of one picture. Missing ids are neutral; geometry null means no crop. */
+export interface EditSettings {
+  readonly values: Readonly<Record<string, number>>
+  readonly grayscale: boolean
+  readonly crop: Crop | null     // { cx, cy, w, h, angle } in oriented pixels
+}
+
+/** crs.ts */
+export function readEdit(props: ReadonlyMap<string, string>, size: Size): EditRead
+export function writeEdit(settings: EditSettings, size: Size): ReadonlyMap<string, string | null>
+export interface EditRead { settings: EditSettings; foreign: readonly string[] }
+
+/** auto.ts */
+export function auto(stats: ImageStats, current: EditSettings): EditSettings
+
+/** reference.ts */
+export function renderReference(src: PixelGrid, settings: EditSettings): PixelGrid
+```
+
+- **Adding an adjustment** (grain, colour mixer, a curve) is one file under `adjustments/` with its
+  parameters, its GLSL and its reference function, and one line in `index.ts`. The settings model,
+  the crs serialisation, the shader, the uniforms, the panel rows, Copy and Paste, Reset and the
+  neutral test all come from the registry, and a conventions test fails when a registered adjustment
+  has no reference test or no fixture.
+- **Changing the look** of a stage touches that file only; the fit script reports whether the
+  tolerance still holds.
+- **A second renderer** (a server-side export, a WebGPU path) implements the same registry;
+  `reference.ts` is already one.
+- **Persistence** is one more field on the existing sidecar edit: `SidecarEdit.edit?: EditSettings |
+  null` in `src/logic/sidecar-sync.ts`, merged by `mergeEdit` beside `mergeDecision` and
+  `mergeOrientation` in `src/logic/xmp/merge.ts`, written by `useSidecarSync.writeEdit` with the
+  retry, conflict and read-only handling every other field has (XMP-003, XMP-008).
+- **Undo:** inside an open edit `history.ts` holds the steps (one per gesture, Auto, Paste, Reset;
+  limit 50 like `UNDO_LIMIT`). A saved edit is one entry in the cull's existing undo history
+  (`src/cull/cull-history.ts`), so `Ctrl+Z` after Done restores the previous edit of that picture.
+- **Edited previews:** the grid and the filmstrip read the edit from the XMP cache row; an unedited
+  tile stays a plain image. An edited tile is rendered once by `tile-renderer.ts` from the 256 px
+  preview into a bitmap, kept in a bounded cache keyed by file, preview version and edit, and shown
+  with the *Edited* mark. One WebGL context serves all tiles.
+- **`PhotoLoupe.vue` is at the file-size limit**, so editing is a sibling screen (`EditScreen.vue`)
+  that the loupe screen switches to, not more code in the loupe.
 
 ## The flow
 
-Screens: [loupe](../mockup/minimal-edit/loupe.html), [crop](../mockup/minimal-edit/crop.html),
-[light](../mockup/minimal-edit/light.html),
-[before and after](../mockup/minimal-edit/before-after.html),
-[copy edit](../mockup/minimal-edit/copy-edit.html),
-[paste on a selection](../mockup/minimal-edit/paste-selection.html).
+- **Enter:** *Edit* in the loupe's action bar between Reject and Pick, or `Shift+E`. Not offered
+  where the picture is read-only (XMP-008), in Browse's protected views, or for Immich assets (ADR
+  0041).
+- **Layout:** from 900 px a side panel (340 px) with the groups Light, Colour, Effects, Detail as an
+  accordion and a tool rail (Adjust, Crop, Copy, Paste, Copy to next, Reset, What is saved). Below
+  900 px a bottom sheet of fixed height with tabs Auto | Light | Colour | Effects | Detail | Crop
+  and one group visible, so the photo never jumps. A dot on a group or tab says it holds a change.
+- **Sliders:** drag, or focus and arrow keys (Shift for ten steps); double-click or double-tap
+  resets one slider; the value is shown as the editor shows it (`+0.65`, `−12`). The fill grows from
+  the neutral point. Touch targets are 44 px on coarse pointers.
+- **Crop:** the frame stays upright, the photo turns under it; eight handles, move by dragging
+  inside, aspect chips (Free, Original, 1:1, 4:3, 3:2, 16:9, and a swap of the orientation), a
+  Straighten slider, Left, Right, Flip, Reset crop. The rest of the photo is dimmed, not hidden.
+- **Before and after:** hold `Y`, hold the *Before* button, or long-press the photo; the split
+  button shows both halves with a divider to drag. Before keeps the crop, so the two halves line up.
+- **Leave:** *Done*, `Enter` or `Esc` save and return to the loupe; *Cancel* discards the session's
+  changes. Stepping to the next picture inside Edit saves and stays in Edit, which is what makes
+  editing a series fast. A save is an action with an end and follows the feedback concept (ADR
+  0086): a toast "Edit saved" with *Undo*; a failed save keeps the edit open and says what failed in
+  the user's words.
+- **Copy edit** (`Shift+C`), **Paste edit** (`Shift+V`), **Copy to next:** carry the sliders and
+  Black and white, never the crop, the angle or the orientation. Paste on a grid selection writes
+  many sidecars and is a job with progress and Stop (feedback concept, level F2).
+- **Reset edit** removes honeycomb's properties and keeps foreign ones; it is one undo step.
+- **Edited mark:** a chip in the loupe title row, a small mark on the tile and the filmstrip
+  thumbnail; a grid filter *Edited* comes with the cache column.
 
-- **Entry.** *Edit* sits in the loupe's action bar between Reject and Pick, in thumb reach on a
-  phone; `Shift+E` on a keyboard (`E` already opens the loupe). An edited picture shows the
-  *Edited* chip in the title row and a small mark on its filmstrip and grid tile; the pill on the
-  photo lists the changed values.
-- **Edit mode** keeps the culling context: the title row, the counter and the photo stay; the
-  panel replaces the filmstrip and action bar. Phone: a bottom panel with the tabs *Crop*, *Light*
-  and *Colour*, at most 60 % of the height (the design concept's bottom sheet); desktop and tablet
-  in landscape: a 340 px panel on the right showing *Light* and *Colour* together.
-- **One hand.** Every control sits in the lower half on a phone; sliders span the width in 44 px
-  rows; the value stands next to the slider and the centre has a mark; a double-tap on a slider's
-  name resets it. Paging and swipe-to-decide are off in edit mode, so a slider drag never pages.
-  Pinch zoom stays.
-- **Crop tab.** The crop frame with handles and thirds; aspect chips *Free*, *Original*, *1:1*,
-  *4:5*, *16:9* and *Turn frame*; the straighten ruler (±45°, 0.1° steps, snaps at 0); *Rotate
-  left* and *Rotate right* (LOUPE-004); *Level* (drag a line along the horizon, the angle follows);
-  *Reset crop*. The frame always stays inside the straightened photo.
-- **Action row:** *Cancel* (drops the session's changes), *Undo*, *Redo*, *Before* (hold),
-  *More* (Copy edit, Reset edit, and Side by side on desktop), *Done*.
-- **Done and leaving.** *Done*, `Enter` and `Esc` save; the toast says "Edit saved" with *Undo*
-  (UndoToast, 5.2 s). `Ctrl+Z` after leaving undoes the whole saved edit as one step of the
-  50-step stack. Inside the edit, `Ctrl+Z` and `Ctrl+Shift+Z` step through the session. Paging to
-  the next photo, closing the loupe or switching views saves too and never asks; only *Cancel*
-  discards.
-- **Decisions still work in edit mode:** `P`, `X`, `U`, ratings and labels apply to the photo
-  being edited; an edit never changes a flag.
-- **Before and after.** Phone: hold *Before* to see the original; a pill says "Before · release to
-  see the edit". Keyboard: hold `Y`. Desktop: *Side by side* in *More* shows a wipe with a
-  draggable divider and *Before* / *After* tags.
-- **Copy edit** (`Shift+C`) opens a sheet (a dialog on desktop) with the groups *Light* and
-  *Colour* ticked and *Straighten* and *Crop* not ticked, since framing belongs to one photo, and
-  *Paste on*: *Next photo*, *Next N in the series* (the loupe's series) or *Keep copied*.
-  *Paste edit* (`Shift+V`) pastes the kept edit on the loupe photo or the grid selection.
-  `Ctrl+Shift+C` is avoided because browsers open their developer tools with it.
-- **Paste on many.** In the grid's selection bar, *Paste edit* and *Reset edit* act on all selected
-  pictures; the toast says "Pasted the edit on 12 photos" with *Undo*. From 20 pictures on the run
-  shows F2 progress with Stop (feedback concept, ADR 0086); a picture edited in another program is
-  skipped and counted in the end line ("2 skipped: edited in another program"). Crop is not pasted
-  on a photo of the other orientation, and the end line says so.
+### Export (later)
 
-## Export
+Not in v1: the edit serves the decision what to keep, and honeycomb shows it everywhere. A later
+phase can add *Save edited copy*: the browser renders the full-size JPEG through the same pipeline
+and uploads it; the server writes a **new file beside the original** through `OCP\Files` (rule 1),
+named the digiKam way (`IMG_0001_v1.jpg`) with `xmpMM:DerivedFrom` pointing at the original, and
+never replaces a file. That needs its own ADR.
 
-Not in v1. In v1 the edit serves the decision what to keep, and that decision is made inside
-honeycomb, which shows the edit everywhere. An edited copy becomes necessary when the owner wants
-to share or print from Nextcloud without a developer. A later phase can add *Save edited copy*:
-the browser renders the full-size JPEG (or the largest embedded JPEG of a RAW) through the same
-shader and uploads it; the server writes a **new file beside the original** through `OCP\Files`
-(rule 1), named the digiKam way (`IMG_0001_v1.jpg`, digiKam's
-`core/libs/versionmanager/versionnamingscheme.cpp:101`) with `xmpMM:DerivedFrom` pointing at the
-original, and never replaces a file. That needs its own ADR (a write route, quality, colour
-profile, size limits).
+## Build plan
+
+Each step is one pull request, test first (the failing tests are their own commit), deterministic
+(no sleeps, no wall clock, no network), with the repository's gates green. A step lists what it
+builds, the interfaces it implements from [Architecture](#architecture), the tests that prove it and
+the model that can do it without design judgement. **Nothing here starts before the owner has tested
+the mockup and approved.**
+
+Order and parallel work: E1 first; then E2, E4, E5, E10, E11 and E12 can run side by side; E13 joins
+them; E14 to E19 follow in any order; E20 and E21 need the owner's exports and can come at any time
+after E8.
+
+| Step | Title | Depends on | Model |
+|---|---|---|---|
+| E0 | Sign-off documents | approval | opus |
+| E1 | Settings schema and registry | E0 | sonnet |
+| E2 | crs serialisation | E1, E4 | opus |
+| E3 | Edit in the sidecar write path | E2 | opus |
+| E4 | Geometry | E1 | sonnet |
+| E5 | Reference renderer, Exposure, Contrast | E1 | opus |
+| E6 | Highlights, Shadows, Whites, Blacks | E5 | sonnet |
+| E7 | White balance, Vibrance, Saturation, Black and white | E5 | sonnet |
+| E8 | Effects and Detail | E6 | opus |
+| E9 | WebGL renderer from the registry | E8 | opus |
+| E10 | Auto | E1, E5 | sonnet |
+| E11 | History, clipboard, session | E1 | sonnet |
+| E12 | Panel components | E1 | opus |
+| E13 | Edit in the loupe | E3, E9, E11, E12 | opus |
+| E14 | Crop | E4, E13 | opus |
+| E15 | Before and after | E13 | sonnet |
+| E16 | Copy, Paste, Copy to next | E13 | opus |
+| E17 | Edit in the XMP cache | E2 | opus |
+| E18 | Edited tiles and marks | E9, E17 | opus |
+| E19 | Settings from other programs | E13 | sonnet |
+| E20 | Reference fixtures and the comparison | E8, owner's exports | opus |
+| E21 | Fit the look | E10, E20 | fable or opus |
+| E22 | Documentation | all | sonnet |
+
+### E0: Sign-off documents
+
+- **Goal:** Make the approved concept binding: requirements §1.11 and the narrowed §1.10, the
+  glossary words below, ADR 0124 set to accepted, and this plan split into specs
+  `docs/dev/specs/edit/EDIT-001` (settings and sidecar), `EDIT-002` (render and look), `EDIT-003`
+  (Auto), `EDIT-004` (edit in the loupe), `EDIT-005` (crop), `EDIT-006` (copy and paste), `EDIT-007`
+  (edited previews), status accepted, criteria as Given / When / Then with the owner's changes from
+  the mockup test worked in.
+- **Files:** docs only; `docs/dev/specs/README.md` index, `docs/dev/doc-duty.map`, `TODO.md` gets
+  one item per step below.
+- **Interfaces:** none.
+- **Tests first:** none; `scripts/specs.sh` and markdownlint are the gate.
+- **Accepted when:** every later step can name the criteria it implements.
+- **Depends on:** the owner's approval.
+- **Model:** opus: turning a concept into checkable criteria needs judgement about wording, not
+  about design.
+
+### E1: Settings schema and registry
+
+- **Goal:** The pure settings model and an empty pipeline that later steps fill.
+- **Files:** `src/logic/edit/schema.ts`, `registry.ts`, `adjustments/index.ts` (empty list), tests
+  under `tests/js/logic/edit/`.
+- **Interfaces:** `ParamSpec`, `Adjustment`, `EditSettings`, `neutral()`, `clampValue(spec, v)`,
+  `isNeutral(settings)`, `equalSettings(a, b)`, `registry.params()`, `registry.byGroup(group)`,
+  `registry.ordered()`.
+- **Tests first:** clamp at and beyond both ends, a non-number, a value between steps snaps to the
+  step; `neutral()` is neutral; two registrations with the same id or crs name throw a typed error;
+  order is the registration order.
+- **Accepted when:** coverage gate holds; no DOM, no WebGL import.
+- **Depends on:** E0.
+- **Model:** sonnet: interfaces are given above, behaviour is small and fully listed.
+
+### E2: crs serialisation
+
+- **Goal:** Read an edit from crs properties and write it back, keeping everything foreign.
+- **Files:** `src/logic/edit/crs.ts`, fixtures `tests/fixtures/edit/crs/*.xmp` (one written by a
+  crs-aware tool for a known edit and crop, supplied by the owner or made with ExifTool from the
+  documented names).
+- **Interfaces:** `readEdit`, `writeEdit`, `EditRead.foreign`, constants for `HasSettings`,
+  `ProcessVersion`, the tool-default list.
+- **Tests first:** round trip of every parameter at both ends and neutral; number formats (`+0.65`,
+  `-12`, `0` never written); a neutral value maps to removal (`null`); out-of-range and garbage
+  values; a foreign curve is listed in `foreign` and not in the write map; the fixture reads to the
+  known values, which pins the crop convention, the angle sign and the process version string;
+  vignette companions.
+- **Accepted when:** the fixture round-trips byte-stable through read then write for honeycomb's
+  properties.
+- **Depends on:** E1, E4 for the crop conversion.
+- **Model:** opus: the unverified conventions are settled here from the fixture; a wrong guess would
+  be written into real sidecars.
+
+### E3: Edit in the sidecar write path
+
+- **Goal:** Persist an edit through the existing sidecar sync.
+- **Files:** `src/logic/xmp/model.ts` (namespace and preferred prefix `crs`),
+  `src/logic/xmp/edit-merge.ts`, `src/logic/xmp/merge.ts` (call it from `writeSidecar`),
+  `src/logic/sidecar-sync.ts` (`SidecarEdit.edit`), `src/sidecars/sidecar-sync-run.ts`
+  (`writeEdit`).
+- **Interfaces:** `mergeEdit(doc, settings | null): XmpDocument`;
+  `useSidecarSync().writeEdit(picture, settings)`.
+- **Tests first:** merge into an empty sidecar, into one with rating and tags (untouched), into one
+  with foreign crs settings (byte-equal outside honeycomb's properties), into a digiKam-written
+  fixture; reset removes only honeycomb's properties; both sidecars of a pair are planned; a
+  read-only sidecar yields the existing typed error; a failed save is reported per file.
+- **Accepted when:** the PHP side is unchanged; XMP-001 and XMP-003 gain their criteria.
+- **Depends on:** E2.
+- **Model:** opus: touches the safety-critical sidecar path; needs the failure paths, not just the
+  happy one.
+
+### E4: Geometry
+
+- **Goal:** The crop model as pure functions.
+- **Files:** `src/logic/edit/geometry.ts`.
+- **Interfaces:** `orientedSize`, `fullCrop`, `isValid`, `fit`, `maxRect(aspect, angle)`,
+  `dragHandle(crop, handle, dx, dy, aspect)`, `turn`, `flip`, `viewTransform`, `toFractions` and
+  `fromFractions`.
+- **Tests first:** the validity rule at 0°, ±45° and a quarter turn; `fit` keeps the aspect and
+  never returns an invalid crop (property test over a fixed grid of angles and rectangles, no
+  randomness); a handle dragged outside stops at the edge; a minimum size; turn four times is the
+  identity; flip twice is the identity; fractions round-trip.
+- **Accepted when:** the mockup's `crop.js` cases pass as ported tests.
+- **Depends on:** E1.
+- **Model:** sonnet: a port of the mockup's tested maths with the cases listed.
+
+### E5: Reference renderer and the first two stages
+
+- **Goal:** The pipeline frame (decode, stage order, encode) and Exposure and Contrast as the
+  pattern every later adjustment copies.
+- **Files:** `src/logic/edit/colour.ts`, `reference.ts`, `adjustments/exposure.ts`,
+  `adjustments/contrast.ts`, `adjustments/index.ts`; a conventions test that every registered
+  adjustment has a test file.
+- **Interfaces:** `renderReference(src, settings)`, `PixelGrid`, `PixelContext`, sRGB and CIELAB
+  helpers, `deltaE00`.
+- **Tests first:** neutral settings return the input exactly; Exposure +1 doubles linear mid-grey
+  below the shoulder; monotone in the slider for a ramp; no value leaves 0 … 1; `deltaE00` against
+  the published test pairs of the formula.
+- **Accepted when:** the pattern file is short enough to copy: params, glsl, reference, three tests.
+- **Depends on:** E1.
+- **Model:** opus: sets the pattern and the numeric conventions.
+
+### E6: Light: Highlights, Shadows, Whites, Blacks
+
+- **Goal:** The remaining Light stages.
+- **Files:** `adjustments/tone-regions.ts`, `adjustments/end-points.ts`, `src/logic/edit/aux.ts`
+  (blurred luminance).
+- **Interfaces:** two `Adjustment` modules; `buildAux(grid)`.
+- **Tests first:** per slider: identity at 0, monotone, acts on its tonal region and leaves the
+  opposite end within a stated bound (Shadows +100 moves a 10 % grey up and a 90 % grey by less than
+  1 %); the mask keeps an edge sharp (a step edge fixture).
+- **Accepted when:** registered; the mockup constants are the starting values.
+- **Depends on:** E5.
+- **Model:** sonnet: copies the E5 pattern with formulas given in the mockup shader.
+
+### E7: Colour: white balance, Vibrance, Saturation, Black and white
+
+- **Goal:** The Colour stages.
+- **Files:** `adjustments/white-balance.ts`, `vibrance.ts` (both sliders), `grayscale.ts`.
+- **Interfaces:** three `Adjustment` modules.
+- **Tests first:** white balance keeps luminance of a grey within 1 %, Temp +x then −x is the
+  identity within rounding; Saturation −100 equals Black and white for a grey-balanced weight set;
+  Vibrance moves a dull colour more than a saturated one; identity at neutral.
+- **Accepted when:** registered.
+- **Depends on:** E5.
+- **Model:** sonnet.
+
+### E8: Effects and Detail
+
+- **Goal:** Texture, Clarity, Dehaze, Vignette and Sharpening.
+- **Files:** `adjustments/local-contrast.ts`, `dehaze.ts`, `vignette.ts`, `sharpen.ts`; `aux.ts`
+  gains the dark channel and the airlight.
+- **Interfaces:** four `Adjustment` modules, `companions` for the vignette.
+- **Tests first:** a flat field stays flat for Texture, Clarity and Sharpening at any value; Dehaze
+  on a synthetic hazed ramp raises its contrast and never produces a negative value; Vignette is
+  symmetric, 0 at the centre, monotone with radius, Midpoint and Feather move the falloff as named;
+  identity at neutral.
+- **Accepted when:** registered; all v1 sliders render in the reference renderer.
+- **Depends on:** E6.
+- **Model:** opus: Dehaze and the local-contrast maps have edge cases (airlight near black, the
+  transmission clamp) that need care.
+
+### E9: WebGL renderer from the registry
+
+- **Goal:** Draw an edit on a canvas with one generated shader.
+- **Files:** `src/edit/gl-program.ts`, `src/edit/renderer.ts`, e2e `tests/e2e/edit-render.spec.ts`
+  with a test page.
+- **Interfaces:** `createRenderer(canvas): { setSource(bitmap, aux), draw(settings, view),
+  readPixels(), frameMs(), dispose() }`; the shader text is `prelude + each adjustment.glsl + main`
+  built from `registry.ordered()`.
+- **Tests first:** Vitest: the generated source contains every registered stage once, in order, and
+  one uniform per parameter (asserted on the builder's structured output, not on source text of
+  `src/`). e2e: for six fixed settings the shader's pixels equal `renderReference` within 2 of 255;
+  context loss restores and redraws; `frameMs()` reports a number after a draw.
+- **Accepted when:** a lost WebGL context or a browser without WebGL2 gives the typed error the UI
+  turns into "Editing is not available in this browser."
+- **Depends on:** E8.
+- **Model:** opus: WebGL state and context loss are easy to get subtly wrong.
+
+### E10: Auto
+
+- **Goal:** The analyser of the [Auto](#auto) section.
+- **Files:** `src/logic/edit/stats.ts`, `auto.ts`.
+- **Interfaces:** `imageStats(grid): ImageStats`, `auto(stats, current): EditSettings`; every
+  constant named.
+- **Tests first:** the invariants of [How it is judged](#how-it-is-judged) on synthetic histograms;
+  fixed expected values for three hand-made histograms (dark, flat, bright); no neutral pixels means
+  Temp and Tint 0; Black and white means no colour moves; current Effects, Detail and crop are kept.
+- **Accepted when:** same input, same output, on steps and in range.
+- **Depends on:** E1, E5 for the luminance helper.
+- **Model:** sonnet: a port of `auto.js` with the rules in a table.
+
+### E11: History, clipboard and session
+
+- **Goal:** The state of one open edit as pure logic.
+- **Files:** `src/logic/edit/history.ts`, `clipboard.ts`, `session.ts`.
+- **Interfaces:** `createHistory(limit)` with `begin(label)`, `commit(settings)`, `undo()`,
+  `redo()`; `copyOf(settings)`, `paste(target, clip)`; `createSession(saved)` with `change`,
+  `gestureStart`, `gestureEnd`, `apply(label, fn)`, `dirty`, `result()`, `cancel()`.
+- **Tests first:** a drag of many changes is one step; a gesture that ends where it began adds none;
+  undo then a new change clears redo; the limit drops the oldest; paste never changes crop, angle or
+  orientation; cancel returns the saved settings; `dirty` is false after undoing everything.
+- **Accepted when:** no timers, no DOM.
+- **Depends on:** E1.
+- **Model:** sonnet.
+
+### E12: Panel components
+
+- **Goal:** The panel built from the registry, not yet wired to the loupe.
+- **Files:** `src/edit/EditSlider.vue`, `EditGroup.vue`, `EditPanel.vue`; strings in `l10n`.
+- **Interfaces:** `EditPanel` props `settings`, `layout: 'panel' | 'sheet'`, emits `change(id,
+  value)`, `gesture-start`, `gesture-end`, `auto`, `toggle-grayscale`; *Later* rows from a list
+  beside the registry.
+- **Tests first:** one row per registered parameter in its group; the value text format; arrow keys
+  step, Shift steps ten; double-click emits the neutral value; a group with a change shows its dot;
+  the sheet shows one group and its tabs carry `aria-selected`; no hover-only control.
+- **Accepted when:** matches the mockup at 427 px and 1440 px in the UI PR's screenshots; uses
+  `@nextcloud/vue` parts where one fits and Nextcloud colour variables.
+- **Depends on:** E1.
+- **Model:** opus: UI against the binding design concept; the mockup removes the design judgement,
+  the component boundaries still need care.
+
+### E13: Edit in the loupe
+
+- **Goal:** Open, change, save and cancel an edit of the shown picture.
+- **Files:** `src/edit/EditScreen.vue`, `EditStage.vue`, `use-edit-session.ts`; `LoupeScreen.vue`
+  switches to it; `ActionBar.vue` gains *Edit*; `src/logic/hotkeys.ts` gains `Shift+E`, `A` and the
+  edit-mode map; the shortcut sheet.
+- **Interfaces:** `useEditSession(picture)` returning the session, `save()`, `cancel()`, `settled`
+  (a state the e2e waits on, no timing).
+- **Tests first:** unit: the key map, save writes through `writeEdit` once per picture, a failed
+  save keeps the screen open with the message, leaving by navigation saves, Cancel writes nothing
+  (asserted on the recorded calls). e2e: enter, drag Exposure, Done, reload: the sidecar holds
+  `crs:Exposure2012` and the loupe shows the edited render; `Ctrl+Z` after Done restores the
+  previous sidecar content; Edit is absent on a read-only picture.
+- **Accepted when:** no horizontal scroll at 427 px; the save follows the feedback concept.
+- **Depends on:** E3, E9, E11, E12.
+- **Model:** opus: the integration step, with the undo and failure paths.
+
+### E14: Crop
+
+- **Goal:** The crop tool.
+- **Files:** `src/edit/CropOverlay.vue`, the Crop tab in `EditPanel.vue`, the turn and flip through
+  the rotation flow (`src/sidecars/rotation-flow.ts`).
+- **Interfaces:** `CropOverlay` props `crop`, `size`, `aspect`, emits `change` and gestures; pointer
+  maths only through `geometry.ts`.
+- **Tests first:** unit: handle roles and labels, keyboard moves of a focused handle, aspect chips
+  emit the fitted crop. e2e: drag a corner, straighten, Done: the sidecar holds the crop of the E2
+  convention and the loupe, the tile and the filmstrip show the cropped picture; a turn writes
+  `tiff:Orientation` as LOUPE-004 does.
+- **Accepted when:** usable with one thumb: handles 44 px on touch.
+- **Depends on:** E4, E13.
+- **Model:** opus: pointer handling on touch.
+
+### E15: Before and after
+
+- **Goal:** Hold for Before, and the split view.
+- **Files:** `EditStage.vue`, a small `src/logic/edit/compare.ts` for the divider position and the
+  before settings (neutral values, same geometry).
+- **Interfaces:** `beforeOf(settings)`; renderer `draw(settings, view, { split })`.
+- **Tests first:** unit: `beforeOf` keeps the crop and clears the rest; the long-press starts Before
+  only without movement (injected clock). e2e: with the split at 50 % a probe left of it equals the
+  unedited pixel and one right of it the edited one.
+- **Accepted when:** pinch and pan still work while not holding.
+- **Depends on:** E13.
+- **Model:** sonnet.
+
+### E16: Copy, Paste, Copy to next
+
+- **Goal:** Carry an edit to other pictures.
+- **Files:** `use-edit-session.ts`, `ActionBar.vue` and the selection bar, a job runner on the
+  existing progress pieces for a selection.
+- **Interfaces:** `pasteEdit(pictures, clip)` returning a per-picture report.
+- **Tests first:** unit: paste on one picture is one undo step; on a selection the report lists
+  written, skipped (read-only) and failed pictures; Stop ends after the picture in flight and the
+  report says how many were done. e2e: Copy to next in a series shows the same slider values on the
+  next picture and writes both sidecars.
+- **Accepted when:** follows the feedback concept level F2 for the selection.
+- **Depends on:** E13.
+- **Model:** opus: a multi-file write with partial failure.
+
+### E17: Edit in the XMP cache
+
+- **Goal:** The grid knows which pictures are edited and how, without reading sidecars.
+- **Files:** a new migration adding a nullable `edit` column (short JSON, length-limited) to
+  `honeycomb_xmp_cache`, its schema fixture and `SchemaUpgradeTest` case, the release fixture;
+  `lib/Db/XmpCacheMapper.php`, `lib/Domain/XmpCacheRow.php`, `lib/Service/Xmp/XmpCacheService.php`;
+  `src/logic/xmp-cache.ts` (reader version bump so old rows are re-read).
+- **Interfaces:** `XmpCacheRow.edit: string | null`; the listing carries it.
+- **Tests first:** PHP: the migration is idempotent and passes the database limits of ADR 0055; a
+  row with and without an edit round-trips; an over-long value is stored as null and logged. TS: the
+  reader extracts the edit with `readEdit`, a sidecar without settings gives null, the version bump
+  invalidates old rows.
+- **Accepted when:** XMP-006 updated in the same PR.
+- **Depends on:** E2.
+- **Model:** opus: a migration is append-only and cannot be fixed after release.
+
+### E18: Edited tiles and marks
+
+- **Goal:** Grid tiles, filmstrip thumbnails and the loupe show the edited look and the *Edited*
+  mark.
+- **Files:** `src/edit/tile-renderer.ts`, a bounded bitmap cache in `src/logic/edit/tile-cache.ts`
+  (pure LRU), the tile and filmstrip components, a grid filter *Edited*.
+- **Interfaces:** `renderTile(source, settings): Promise<ImageBitmap>`; `createTileCache(limit)`.
+- **Tests first:** unit: LRU eviction order, the key changes with the edit and the preview version,
+  an unedited picture never reaches the renderer (asserted on recorded calls). e2e: after an edit
+  the tile's probe pixel differs from the original and the mark shows; the filter lists exactly the
+  edited pictures.
+- **Accepted when:** scrolling a grid of unedited pictures creates no WebGL context.
+- **Depends on:** E9, E17.
+- **Model:** opus: shared-context rendering and memory bounds.
+
+### E19: Settings from other programs
+
+- **Goal:** The *Edited elsewhere* chip, its note and the info sheet line.
+- **Files:** `EditScreen.vue`, the loupe title row, the info sheet.
+- **Interfaces:** reads `EditRead.foreign`.
+- **Tests first:** a fixture sidecar with a tone curve shows the chip and the note; saving an edit
+  on it leaves the curve byte-equal (e2e reads the file back); a sidecar with only tool defaults
+  shows no chip.
+- **Accepted when:** nothing foreign is ever removed, also by Reset.
+- **Depends on:** E13.
+- **Model:** sonnet.
+
+### E20: Reference fixtures and the comparison
+
+- **Goal:** The machinery of [How the look is verified](#how-the-look-is-verified), ready for the
+  owner's exports.
+- **Files:** `scripts/edit-fixtures.mjs`, `scripts/edit-compare.mjs`, `tests/fixtures/edit/samples/`
+  (CC0 pictures with a `SOURCES.md` and a `REUSE.toml` entry), `tests/js/logic/edit/look.test.ts`, a
+  developer runbook `docs/dev/edit-look.md` for the export.
+- **Interfaces:** `compareRenders(a, b): { mean, p95 }` in `src/logic/edit/colour.ts`.
+- **Tests first:** the comparison gives 0 for equal grids and the known value for a fixed colour
+  pair; the fixture list is generated from the registry, so a new adjustment without fixtures fails;
+  the look test skips nothing: without reference files it fails with the message that names the
+  runbook, and the PR that adds the script adds the references.
+- **Accepted when:** the owner has exported the fixtures once (the only manual step of the plan).
+- **Depends on:** E8; the owner's exports.
+- **Model:** opus: test design that must not be false-green.
+
+### E21: Fit the look
+
+- **Goal:** Fit every stage's constants to the references and fix the tolerances.
+- **Files:** `scripts/edit-fit.mjs`, constants in `adjustments/*.ts`,
+  `tests/fixtures/edit/tolerance.json`, this section of the spec with the reached numbers.
+- **Interfaces:** none new.
+- **Tests first:** the look test at the new limits; the Auto recovery and do-little tests on the
+  sample pictures; a test that the limits in `tolerance.json` never exceed the previous commit's is
+  part of `scripts/` conventions.
+- **Accepted when:** the owner has seen the worst fixture of each group side by side and the Auto
+  contact sheet; reached numbers are in EDIT-002.
+- **Depends on:** E10, E20.
+- **Model:** fable or opus: the one step that needs judgement about look, and where a formula may
+  have to change shape rather than constants.
+
+### E22: Documentation and release notes
+
+- **Goal:** User manual chapter *Editing*, the shortcut sheet, `06-xmp-interop.md` (the properties
+  honeycomb writes and who reads them), specs set to implemented.
+- **Files:** `docs/user/`, `docs/dev/06-xmp-interop.md`, `docs/dev/specs/edit/`.
+- **Interfaces:** none.
+- **Tests first:** `scripts/specs.sh`: every criterion has a marked test.
+- **Accepted when:** no criterion ends in `(gap)`.
+- **Depends on:** all above.
+- **Model:** sonnet.
+
+### Later, each one adjustment or one view
+
+Tone curve (`adjustments/curve.ts` and a curve widget), white balance picker, colour mixer with the
+grey mixer, colour grading, grain, noise reduction, the remaining vignette and sharpening
+parameters, presets, straighten by a drawn line, paste with a choice of groups, a history list,
+colour management for wide-gamut files, and *Save edited copy*. Each is one registered file plus its
+panel widget where the generic slider row is not enough; none needs a change of the settings model
+or the sidecar rules.
 
 ## Decisions (self)
 
-Taken without asking, as the task requires; each is open to the owner's veto at sign-off.
+Decided by recommendation, as the task asks; the owner can overturn any of them at sign-off.
 
-1. **Non-destructive only.** The original image is never written; the edit is numbers in the
-   sidecar. Why: rules 1 and 2, trust, and digiKam stays the place where files change.
-2. **Two vocabularies, written together:** `honeycomb:Edit` (canonical, versioned) and the standard
-   `crs:` Process 2012 properties. Why: crs lets Lightroom and darktable show the edit where they
-   look; our own struct keeps honeycomb independent of Adobe's changing words and reads back exactly.
-3. **digiKam first means "never break digiKam":** digiKam ignores crs and shows the original; the
-   values stay visible in its metadata view and honeycomb never loses them. No digiKam version
-   file is written, because that is export (later).
-4. **No extra sidecar for other programs.** Writing `IMG.xmp` beside `IMG.NEF.xmp` would create a
-   second truth; the shared naming that already exists is the switch for Lightroom users.
-5. **Foreign edits are never overwritten.** A sidecar with crs settings outside our set disables
-   Edit for that picture. Why: one lost Lightroom edit costs more than a missing slider.
-6. **The v1 set:** crop, straighten, rotate, the six Light sliders, Warmth, Tint, Vibrance,
-   Saturation, copy and paste, before and after, undo and reset. Why: these decide keepers and are
-   global operations a browser renders fast and close to Lightroom.
-7. **RAW white balance stays in honeycomb's namespace.** Why: an absolute Kelvin value cannot be
-   derived without developing the RAW, and a wrong one would misrender in Lightroom.
-8. **WebGL2 on the tier images, with a pure TypeScript reference.** Why: speed on phones, the
-   existing preview pipeline, and deterministic tests of the maths (rule 4).
-9. **Grid and filmstrip show the edited look** with an *Edited* mark. Why: the owner culls by look;
-   a mark alone would leave a dark photo looking like a reject.
-10. **No export in v1;** a later *Save edited copy* writes a new file beside the original.
-11. **Keys:** `Shift+E` Edit, hold `Y` for before, `Shift+C` Copy edit, `Shift+V` Paste edit; all
-    free in `src/logic/hotkeys.ts` (Shift and a letter decides only for P, X and U). `Enter` and
-    `Esc` save, *Cancel* discards. Why: an Esc that throws work away is the classic lost-edit trap,
-    and Undo covers a mistaken save.
-12. **Leaving saves and never asks** (the design concept: no confirmation for reversible actions).
-13. **Copy edit leaves crop and straighten off by default.** Why: framing is per photo; light and
-    colour carry across a series.
-14. **Words:** *Edit*, *Edited*, *Copy edit*, *Paste edit*, *Reset edit*, *Before*, *Warmth* and
-    British *Colour*; not *Develop*, *Preset* or Adobe's panel names. Why: rule 7 and the request's
-    rule against brand names; *Warmth* reads better than *Temperature* for a relative shift.
-15. **The concept lives at `docs/dev/specs/minimal-edit.md`**, as the task names it, outside the
-    checked spec folders; the specs of the phases go to `docs/dev/specs/edit/`.
-16. **Requirements and ADR wait for the sign-off,** so no session builds against a proposal.
-17. **The Lightroom feature list is marked unverified** where only third-party sources answered.
-
-## Phased plan
-
-Each phase is one pull request with its spec, tests first, and real-render e2e on phone and
-desktop for UI. Model recommendations follow the risk: Opus where a mistake damages data, interop
-or the look; Sonnet where the mockup and the shared components define the work.
-
-| Phase | Pull request | Model | Why this model |
-|---|---|---|---|
-| E0 | Requirements §1.11 and §1.10, ADR 0124 accepted, glossary words, TODO items (docs only) | Sonnet | Writing down decisions already made here |
-| E1 | Edit model in `src/logic/edit/`: values, ranges, neutral, the crs and `honeycomb:Edit` mapping both ways, the foreign-edit rules, the Lightroom default list; the owner's reference sidecar as fixture | **Opus** | A data format other programs read; a wrong crop frame or default list loses edits |
-| E2 | Backend: write and read the edit through the sidecar patch path into every sidecar; the XMP cache's edit hash and flag, migration and schema fixture | **Opus** | Migration rules (rule 11), every-sidecar writes, failure paths |
-| E3 | Look: TypeScript reference and WebGL2 shader; the loupe shows a saved edit and crop, read-only; the path without WebGL2 | **Opus** | Colour maths and the proof that shader equals reference |
-| E4 | Look verification: sample generator, settings fixtures, reference renders, ΔE00 report, thresholds | **Opus** | Judgement in fitting curves to the references |
-| E5 | Edit mode with *Light* and *Colour*: panel, sliders, session undo, Done, Cancel, Before, keys, toast, phone and desktop | Sonnet | Follows the mockup with shared components |
-| E6 | Crop tab: frame, aspects, ruler, Level line, rotate, the keep-inside constraint | **Opus** | Geometry under rotation and orientation is easy to get subtly wrong |
-| E7 | Grid and filmstrip render edited tiles, the cache, the *Edited* mark | Sonnet | Bounded UI work on top of E3's renderer |
-| E8 | Copy edit and Paste edit: sheet, next N in the series, grid selection, F2 progress, skips, Undo | Sonnet | Follows the feedback concept and existing bulk patterns |
-| E9 | Desktop *Side by side* wipe | Sonnet | Small, isolated UI |
-| Later | Vignette; texture, clarity, dehaze; an own Auto; point curve; WB picker; honeycomb presets; *Save edited copy* (own ADR, Opus) | – | After v1 has been used for a while |
-
-No phase suits Haiku: each touches the spec, test-first and e2e rules of this repository.
+1. **One vocabulary: crs only.** The first draft's `honeycomb:Edit` struct beside the crs properties
+   is dropped; two copies can disagree.
+2. **Temp and Tint are increments** (`IncrementalTemperature`, `IncrementalTint`) for every picture,
+   because honeycomb only ever renders an already rendered image. The first draft kept them out of a
+   RAW's sidecar; writing them is harmless (a RAW developer ignores them) and keeps one rule.
+3. **Foreign settings are preserved and Edit stays enabled**, with the chip *Edited elsewhere*; the
+   first draft disabled Edit.
+4. **v1 is wider than the first draft:** it adds Auto, Black and white, Texture, Clarity, Dehaze,
+   Vignette, Sharpening and flip, because the owner asked for the editor they know, and each is one
+   module of the same pipeline.
+5. **Later rows are shown disabled** with a *Later* chip so the owner can say what they miss;
+   **never** rows are not shown.
+6. **Glow is never, for now:** no crs property of that name is documented in ExifTool's table.
+7. **The mockup is a folder of plain scripts** that runs from a file URL: no build, no modules,
+   sample pictures embedded, so the owner can open it on a phone from Nextcloud.
+8. **Layout switch at 900 px:** side panel with accordion and tool rail above, bottom sheet with
+   tabs and a fixed height below. A fixed sheet height keeps the photo from jumping when the group
+   changes.
+9. **Copy edit never carries crop, angle or orientation.** A pasted crop is almost always wrong for
+   the next frame; a choice of groups comes later.
+10. **Before keeps the crop,** so before and after line up pixel for pixel.
+11. **Done, Enter and Esc save; only Cancel discards.** While culling, losing an edit by a reflex
+    Esc costs more than an unwanted save, which one undo takes back.
+12. **Stepping to the next picture inside Edit saves and stays in Edit.**
+13. **Auto sets Light and Colour only,** never Dehaze, Effects, Detail or the crop, and is one undo
+    step.
+14. **Auto is a readable algorithm, not a model:** deterministic, testable, tunable; judged by
+    recovery of degraded pictures, by doing little on good ones, and by the owner's eye.
+15. **Every adjustment carries its shader and its reference function in one file;** the TypeScript
+    reference is the truth, the shader is tested against it, and the reference is fitted to exported
+    renders.
+16. **The tolerance is ΔE00 (mean and 95th percentile) per fixture, ratcheting down.** The numbers
+    in this document are targets until step E21 reports what is reachable.
+17. **Edited tiles are rendered in the browser** from the 256 px preview and cached in memory; the
+    server stores no edited image.
+18. **The XMP cache gets one `edit` column** with the settings as short JSON instead of a flag and a
+    hash: the tile needs the values anyway.
+19. **Editing is a sibling screen of the loupe,** not more code in `PhotoLoupe.vue`, which is at the
+    size limit.
+20. **Quarter turns and the flip use `tiff:Orientation`** and the existing rotation path; only the
+    free angle is a crs value.
+21. **Unverified facts are pinned by a fixture, not written from memory:** the process version
+    string, the crop corner convention, the sign of `CropAngle`, and whether a RAW developer ignores
+    the increments. Step E2 settles them before anything is written to a real sidecar.
+22. **While dragging, the preview renders at one device pixel per CSS pixel** and at full resolution
+    on release.
+23. **The sample pictures are CC0 photographs from Wikimedia Commons,** degraded on purpose where
+    the mockup needs something to fix; sources and changes are in the mockup's `SOURCES.md`. No
+    picture of the owner's library and none of the reference screenshots is in the repository.
+24. **No pull request yet:** the branch is pushed for the owner to test the mockup; the
+    requirements, the glossary and the ADR status change in E0 after approval.
 
 ## Glossary words (added in E0)
 
-- **Edit:** the saved light, colour and crop settings of a picture; the original stays unchanged.
-- **Edited:** the mark on a picture that has an edit.
-- **Copy edit, Paste edit, Reset edit:** take an edit, put it on other pictures, remove it.
-- **Before:** the unedited look, shown while held.
+- **Edit:** the saved settings of a picture (light, colour, effects, detail, crop); the original
+  stays unchanged.
+- **Edited:** the mark on a picture that has an edit. **Edited elsewhere:** the mark on a picture
+  whose sidecar holds settings honeycomb does not render.
+- **Auto:** sets the Light and Colour sliders from the picture.
+- **Copy edit, Paste edit, Copy to next, Reset edit:** take an edit, put it on other pictures, put
+  it on the next picture, remove it.
+- **Before:** the unedited look, shown while held or in the split view.
 
 ## Out of scope
 
-Developing RAW data, local edits of any kind, export in v1, edit versions, editing in Browse's
-protected views (read-only stays read-only), and editing Immich assets (ADR 0041: honeycomb does
-not write to Immich).
+Developing RAW data, local edits of any kind, lens corrections, profiles, edit versions, export in
+v1, editing in Browse's protected views (read-only stays read-only), and editing Immich assets (ADR
+0041: honeycomb does not write to Immich).
