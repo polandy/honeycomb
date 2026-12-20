@@ -71,10 +71,6 @@ Unflagged and Rejected filters (specs GRID-001, LISTING-003).
 - Flags in that group (*Pick*, *Reject*, `P`/`X`/`U`, *Pick this, reject the other n* by `Shift+P`,
   one undo step, locked selection photos left out, a failed save put back; LOUPE-005.13–.18): not
   part of the journey, covered by `tests/e2e/loupe-lookalike-flags.spec.ts`
-- Moving copies to the trash bin from that group (confirm on *Cancel*, merge into the keeper, the
-  run's card with *Restore all*, a file that did not move, `400 locked`, protected originals, the
-  loupe moving on, *Open in Selection folders*; LOUPE-005.19–.25): not part of the journey,
-  covered by `tests/e2e/loupe-lookalike-remove.spec.ts`
 - Rotate left and right (loupe *More* menu, `,` `.`; stored as `tiff:Orientation` in the sidecars,
   shown turned on the tile, in the loupe and in the filmstrip; LOUPE-004): not part of the journey,
   covered by `tests/e2e/rotation.spec.ts`; the stand-in photos stay upright, so the journey's tiles
