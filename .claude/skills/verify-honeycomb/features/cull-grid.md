@@ -68,6 +68,9 @@ Unflagged and Rejected filters (specs GRID-001, LISTING-003).
 - The read-only group view the chip, `S` and *More › Copies and similar…* open (copy rows, similar
   cards, scope chips kept per device, 24 then *Show more*, roving focus, `Esc` back;
   LOUPE-005.6–.12): not part of the journey, covered by `tests/e2e/loupe-lookalike-group.spec.ts`
+- Flags in that group (*Pick*, *Reject*, `P`/`X`/`U`, *Pick this, reject the other n* by `Shift+P`,
+  one undo step, locked selection photos left out, a failed save put back; LOUPE-005.13–.18): not
+  part of the journey, covered by `tests/e2e/loupe-lookalike-flags.spec.ts`
 - Rotate left and right (loupe *More* menu, `,` `.`; stored as `tiff:Orientation` in the sidecars,
   shown turned on the tile, in the loupe and in the filmstrip; LOUPE-004): not part of the journey,
   covered by `tests/e2e/rotation.spec.ts`; the stand-in photos stay upright, so the journey's tiles

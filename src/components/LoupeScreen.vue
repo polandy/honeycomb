@@ -21,15 +21,19 @@ import { etagVersion } from '../logic/duplicates.ts'
 import { attentionOf, endFacts, unshownIndexes } from '../logic/end-summary.ts'
 import { GRID_TIERS, imageMember } from '../logic/image-tiers.ts'
 import { assertListedSeries, listedPicture } from '../logic/listing.ts'
+import { readLookalikeGroup } from '../logic/lookalike-group.ts'
 import { DECISIONS_ONLY, EVERYTHING, PROTECTED_ORIGINALS } from '../logic/opened-source.ts'
 import { flagCounts as flagTally } from '../logic/picture-filter.ts'
 import { stepFileId } from '../logic/undo.ts'
 import { cullContext } from '../loupe/context-line-flow.ts'
+import { cullGroupFlags } from '../loupe/cull-group-flags.ts'
+import { LOOKALIKE_PHASE } from '../loupe/loupe-lookalikes.ts'
 import { useShownPhotos } from '../loupe/shown-photos.ts'
+import { useLookalikeFlags } from '../loupe/use-lookalike-flags.ts'
 import { useLookalikeGroup } from '../loupe/use-lookalike-group.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 
-const { cull, staleSidecarOf, decide, decideSaying, undoSaying, rotation, deleting, moving, downloading, seriesCompare, unsaved, saves, tagEntry, home, folderTree, loupe, restOffer, toast, settings, updateSettings, viewState, storage, imageUrl, originalsProtected } = useCullContext()
+const { cull, staleSidecarOf, decide, decideSaying, undoSaying, rotation, deleting, moving, downloading, seriesCompare, unsaved, saves, tagEntry, home, folderTree, loupe, restOffer, toast, toastError, flagApi, settings, updateSettings, viewState, storage, imageUrl, originalsProtected } = useCullContext()
 const { folderSet } = cull
 const { shown, overResults, status } = loupe
 const search = folderTree?.search
@@ -89,6 +93,21 @@ const groupPhoto = computed(() => {
 watch(photoLoupe, (instance) => instance === null && lookalikeGroup.close())
 /** The preview of a file of the look-up's answer, versioned by its etag. */
 const previewOf = (fileId: number, etag: string) => imageUrl(fileId, PREVIEW_TIER, etagVersion(etag))
+/** The flags of the group's similar photos; the open cull's own state for a photo it holds, and the cull shows what the group saved (LOUPE-005.13–.18). */
+const groupFlags = useLookalikeFlags({
+	lookup: (fileIds) => flagApi.lookup(fileIds),
+	save: (items) => flagApi.save(items),
+	...cullGroupFlags(cull),
+	toast: (message, action) => void toast(message, action),
+	toastError: (message, action) => void toastError(message, action),
+})
+/** The similar photos of the group's answer; the flags are read whenever it shows another answer. */
+const groupSimilar = computed(() => {
+	const state = lookalikeGroup.photo.value === null ? undefined : photoLoupe.value?.lookalikes.state.value
+	return state?.phase === LOOKALIKE_PHASE.READY ? readLookalikeGroup(state.answer)?.similar ?? null : null
+})
+watch(groupSimilar, (similar) => similar !== null && fireAndLog(groupFlags.read(similar), 'read the flags of the similar photos'))
+const groupFlagsView = computed(() => ({ phase: groupFlags.phase.value, flagOf: (fileId: number) => groupFlags.stateOf({ fileId }).flag }))
 
 /** Reads the shown picture's sidecars first (XMP-003.55). */
 watch(() => shown.value?.pictures[shown.value.index], (picture) => {
@@ -234,7 +253,11 @@ defineExpose({ loupe: photoLoupe })
 		:photo="groupPhoto"
 		:scope="lookalikeGroup.scope.value"
 		:previewOf="previewOf"
+		:flags="groupFlagsView"
 		@backToPhoto="lookalikeGroup.close"
 		@retry="photoLoupe.lookalikes.retry"
-		@chooseScope="lookalikeGroup.setScope" />
+		@chooseScope="lookalikeGroup.setScope"
+		@setFlag="(photo, flag) => fireAndLog(groupFlags.flag(photo, flag), 'flag a similar photo')"
+		@pickThisRejectRest="(focused, others) => fireAndLog(groupFlags.pickRest(focused, others), 'pick a similar photo and reject the rest')"
+		@undoFlagStep="fireAndLog(groupFlags.undo(), 'take back the latest flag step of the group')" />
 </template>

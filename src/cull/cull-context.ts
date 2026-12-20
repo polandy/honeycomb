@@ -26,6 +26,7 @@ import type { Rotation } from '../sidecars/rotation-flow.ts'
 import type { useXmpExport } from '../sidecars/xmp-export-flow.ts'
 import type { DeleteFlow } from '../trash/delete-flow.ts'
 import type { useCull } from './cull-flow.ts'
+import type { FlagApi } from './flags-api.ts'
 import type { useTagEntryTargets } from './tag-entry-targets.ts'
 import type { useToastedDecisions } from './toasted-decisions.ts'
 
@@ -77,6 +78,10 @@ export interface CullContext {
 	/** Offers *Reject the other N* after a Pick in the loupe. */
 	readonly restOffer: ReturnType<typeof useRestOffer<Picture<ListingEntry>>>
 	readonly toast: ReturnType<typeof useToast>['show']
+	/** An error toast, which stays until closed (APP-001.13). */
+	readonly toastError: ReturnType<typeof useToast>['showError']
+	/** The flag endpoints, for the loupe's group view that flags photos outside the folder set (LOUPE-005). */
+	readonly flagApi: Pick<FlagApi, 'save' | 'lookup'>
 	readonly settings: Readonly<Ref<Settings>>
 	updateSettings(patch: Partial<Settings>): void
 	readonly viewState: ViewStateStore

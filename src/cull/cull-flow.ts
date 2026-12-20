@@ -408,6 +408,8 @@ export function useCull(api: CullApi, storage: BrowserStorage, settings: () => S
 		countSettling: computed(() => unread.value.size > 0 || !folderRows.value.settled()),
 		readFirst,
 		adopt,
+		/** Shows rows saved outside the cull, by the loupe's group, without a step; no read overrides them (LOUPE-005). */
+		showSaved: (rows: readonly StoredDecision[]) => void (steps.put(rows), settle(rows)),
 		decidedOf,
 		passes,
 		common,

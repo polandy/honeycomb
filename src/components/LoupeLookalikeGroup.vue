@@ -3,9 +3,11 @@
   - SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 <script setup lang="ts">
-import type { ScopeChoice, ScopePart } from '../logic/lookalike-group.ts'
+import type { Flag } from '../logic/decision.ts'
+import type { ScopeChoice, ScopePart, SimilarPhoto } from '../logic/lookalike-group.ts'
 import type { LookalikeAnswer } from '../logic/lookalikes.ts'
 import type { LookalikeState } from '../loupe/loupe-lookalikes.ts'
+import type { FlagsPhase } from '../loupe/use-lookalike-flags.ts'
 
 import { computed, ref, watch } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
@@ -13,12 +15,16 @@ import AppIcon from './AppIcon.vue'
 import DuplicateCopyCard from './DuplicateCopyCard.vue'
 import LookalikeSimilarCard from './LookalikeSimilarCard.vue'
 import ModalPanel from './ModalPanel.vue'
+import { FLAG_ICONS } from '../cull/flag-icons.ts'
 import { copyWhyText } from '../duplicates/duplicates-text.ts'
+import { intentFlag } from '../logic/decision-change.ts'
+import { FLAG } from '../logic/decision.ts'
 import { isSuggested, keptCopies, verdictOf } from '../logic/duplicates-choice.ts'
 import { GROUP_PAGE, inScope, moreCount, otherCopies, readLookalikeGroup, SCOPE_PARTS, SIMILAR_BITS } from '../logic/lookalike-group.ts'
 import { scopeChipText, similarLine, similarMarks } from '../loupe/lookalike-group-text.ts'
 import { LOOKALIKE_PHASE } from '../loupe/loupe-lookalikes.ts'
-import { useCloseKey } from '../shared/hotkeys-flow.ts'
+import { FLAGS_PHASE } from '../loupe/use-lookalike-flags.ts'
+import { useCloseKey, useDialogHotkeys } from '../shared/hotkeys-flow.ts'
 import { formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
 import { ROVING_ITEM, useRovingFocus } from '../shared/roving-focus.ts'
 
@@ -30,6 +36,8 @@ const props = defineProps<{
 	scope: ScopeChoice
 	/** The preview of a file of the answer. */
 	previewOf: (fileId: number, etag: string) => string
+	/** The similar photos' flags: whether they are read, and each one's (LOUPE-005.18). */
+	flags: { readonly phase: FlagsPhase, readonly flagOf: (fileId: number) => Flag }
 }>()
 
 const emit = defineEmits<{
@@ -39,6 +47,12 @@ const emit = defineEmits<{
 	retry: []
 	/** The scope chips switched. */
 	chooseScope: [choice: ScopeChoice]
+	/** Sets a similar photo's flag (LOUPE-005.13). */
+	setFlag: [photo: SimilarPhoto, flag: Flag]
+	/** Picks the focused photo, none for the shown photo's card, and rejects the other cards shown (LOUPE-005.14). */
+	pickThisRejectRest: [focused: SimilarPhoto | null, others: SimilarPhoto[]]
+	/** Takes back the latest flag step (LOUPE-005.15). */
+	undoFlagStep: []
 }>()
 
 /** The key that opens and closes the group, as the loupe's key map has it. */
@@ -69,11 +83,15 @@ const copies = computed(() => {
 	})
 })
 
-/** The cards: the shown photo, then the similar photos of the chosen scope, a page at a time. */
+/** The similar photos shown, of the chosen scope and the pages shown. */
+const shownSimilar = computed(() => inChosen.value.slice(0, shownCount.value))
+/** The cards: the shown photo, then the similar photos shown; a card with a photo of a free folder carries its flag. */
 const cards = computed(() => [
-	{ fileId: props.photo.fileId, name: props.photo.name, folder: props.photo.folder, line: t('honeycomb', 'This photo'), marks: NO_MARKS, preview: props.photo.preview },
-	...inChosen.value.slice(0, shownCount.value).map((photo) => ({
+	{ fileId: props.photo.fileId, photo: null, flag: null, name: props.photo.name, folder: props.photo.folder, line: t('honeycomb', 'This photo'), marks: NO_MARKS, preview: props.photo.preview },
+	...shownSimilar.value.map((photo) => ({
 		fileId: photo.fileId,
+		photo,
+		flag: photo.locked ? null : props.flags.flagOf(photo.fileId),
 		name: photo.name,
 		folder: photo.folder,
 		line: similarLine(photo),
@@ -81,6 +99,26 @@ const cards = computed(() => [
 		preview: props.previewOf(photo.fileId, photo.etag),
 	})),
 ])
+const flagsReady = computed(() => props.flags.phase === FLAGS_PHASE.READY)
+/** The focused card's photo, null for the shown photo's card. */
+const focused = computed(() => cards.value[cardFocus.active.value]?.photo ?? null)
+/** The cards *Pick this, reject the rest* would reject: the others shown, free and not rejected yet. */
+const restCount = computed(() => shownSimilar.value.filter((photo) => photo !== focused.value && !photo.locked && props.flags.flagOf(photo.fileId) !== FLAG.REJECTED).length)
+/** The bar button's words: *Reject the other n* from the shown photo's card, else *Pick this, reject the other n*. */
+const restText = computed(() => {
+	const count = formatNumber(restCount.value)
+	return focused.value === null ? t('honeycomb', 'Reject the other {count}', { count }, undefined, PLAIN_TEXT) : t('honeycomb', 'Pick this, reject the other {count}', { count }, undefined, PLAIN_TEXT)
+})
+
+/** Picks the focused card and rejects the other cards shown. */
+function pickRest() {
+	emit('pickThisRejectRest', focused.value, shownSimilar.value.filter((photo) => photo !== focused.value))
+}
+
+/** Whether the flags may change now: read, and the focus is no locked card. */
+const flaggable = computed(() => flagsReady.value && focused.value?.locked !== true)
+/** Whether *Pick this, reject the rest* would change anything now; else its button stays, disabled (design concept §5.5). */
+const restEnabled = computed(() => flaggable.value && restCount.value > 0)
 
 /** Switches one scope part. */
 function toggle(part: ScopePart) {
@@ -94,6 +132,16 @@ watch(() => props.scope, () => {
 
 /** `S` goes back to the photo, as it opened the group. */
 useCloseKey(TOGGLE_KEY, () => emit('backToPhoto'))
+/** The flag keys act on the focused card, `Shift+P` on the rest, `Ctrl+Z` takes back (LOUPE-005.13–.15). */
+useDialogHotkeys(() => ({
+	undo: () => void emit('undoFlagStep'),
+	'pick-rest': () => (restEnabled.value ? void pickRest() : false),
+	decide: (intent) => {
+		const flag = intentFlag(intent)
+		const photo = focused.value
+		return flag !== null && photo !== null && flaggable.value ? void emit('setFlag', photo, flag) : false
+	},
+}))
 </script>
 
 <template>
@@ -172,11 +220,15 @@ useCloseKey(TOGGLE_KEY, () => emit('backToPhoto'))
 					<p v-if="noPart">
 						{{ t('honeycomb', 'Switch on a folder above to see similar photos.') }}
 					</p>
+					<p v-else-if="props.flags.phase === FLAGS_PHASE.FAILED" class="lookalike-group__note">
+						{{ t('honeycomb', 'The flags could not be read.') }}
+					</p>
 					<ul
-						v-else
+						v-if="!noPart"
 						class="lookalike-group__cards"
 						:aria-label="t('honeycomb', 'Similar photos')"
-						@keydown="cardFocus.onKeydown">
+						@keydown="cardFocus.onKeydown"
+						@focusin="cardFocus.onFocusin">
 						<LookalikeSimilarCard
 							v-for="(card, index) in cards"
 							:key="card.fileId"
@@ -187,8 +239,20 @@ useCloseKey(TOGGLE_KEY, () => emit('backToPhoto'))
 							:folder="card.folder"
 							:line="card.line"
 							:marks="card.marks"
-							:preview="card.preview" />
+							:preview="card.preview"
+							:flag="card.flag"
+							:disabled="!flagsReady"
+							:buttonTabindex="cardFocus.tabindex(index)"
+							@flag="card.photo !== null && emit('setFlag', card.photo, $event)" />
 					</ul>
+					<div v-if="!noPart" class="lookalike-group__more lookalike-group__rest">
+						<NcButton variant="primary" :disabled="!restEnabled" @click="pickRest">
+							<template #icon>
+								<AppIcon :name="FLAG_ICONS.picked" />
+							</template>
+							{{ restText }}
+						</NcButton>
+					</div>
 					<div v-if="!noPart && more > 0" class="lookalike-group__more">
 						<p class="lookalike-group__note">
 							{{ t('honeycomb', 'Narrow the scope above to see fewer.') }}

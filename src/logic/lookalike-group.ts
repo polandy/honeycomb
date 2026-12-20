@@ -44,6 +44,8 @@ export interface SimilarPhoto {
 	readonly done: boolean
 	readonly part: ScopePart
 	readonly etag: string
+	/** The file ids of its JPEG and RAW, whose flags the group saves (LOUPE-005). */
+	readonly members: readonly number[]
 }
 
 /** The folders and photos of one scope part. */
@@ -80,6 +82,7 @@ function isSimilar(value: unknown): value is SimilarPhoto {
 	return isRecord(value) && isCount(value.fileId) && typeof value.name === 'string' && typeof value.folder === 'string' && isCount(value.bits)
 		&& (value.offset === null || isCount(value.offset)) && typeof value.series === 'boolean' && isKind(value.kind)
 		&& typeof value.locked === 'boolean' && typeof value.done === 'boolean' && isPart(value.part) && typeof value.etag === 'string'
+		&& Array.isArray(value.members) && value.members.every(isCount)
 }
 
 /** Whether a value is the copy group of the look-up, each copy with its kind. */

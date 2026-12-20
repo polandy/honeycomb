@@ -42,6 +42,11 @@ ADR 0054 moved the rows into `honeycomb_decisions`, the decision table that the 
   [{"fileId", "reason"}]}`: `notFound` for an id the user does not reach as a photo, `notPermitted`
   for a file whose folder lacks UPDATE or CREATE. Ids are resolved per folder, not per file
   (ADR 0038). The last save wins.
+- The save takes any file the user reaches, also outside the open folder set: the loupe's group view
+  flags similar photos in sibling and parent folders through it, each member's whole state with the
+  counts, and takes a step back the same way (LOUPE-005). It writes the rows only; with
+  `writeFlagsToXmp` on, the folder's next visit writes them into the sidecars (XMP-003.48). A done
+  folder stays done (FOLDERS-006).
 - `POST /apps/honeycomb/api/v1/flags/take-over` with the same body inserts a row only where the
   file id has none and never changes a row; it needs the same rights as a save: it answers the
   inserted ids under `saved`, an id that already has a row under `skipped` with `exists` and a
@@ -493,3 +498,4 @@ Bulk changes (GRID-003), decisions in the loupe (LOUPE-002), undo (KEYS-001), XM
 | 2026-12-06 | A save refuses an entry that is no photo whole with `not-a-photo`; `cleanup --non-photos` removes such rows (.49, .50) |
 | 2026-12-06 | A save of *unflagged* removes the row; `cleanup --unflagged` removes the stored ones (.47, .48) |
 | 2026-12-17 | Release acceptance 0.16.0 S6: a flag save carries the page's save order, so a late save never overwrites a newer one of the same page (.51, ADR 0116) |
+| 2026-12-20 | The loupe's group view saves the flags of similar photos outside the open folder set (LOUPE-005.13–.18) |
