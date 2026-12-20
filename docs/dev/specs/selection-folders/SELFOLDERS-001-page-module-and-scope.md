@@ -260,8 +260,8 @@ for *Remove these tags*, bottom sheets and steps in the footer on a phone.
 - **When** *Open in Selection folders* is pressed on a Duplicates pair with the first
 - **Then** the page shows the first folder's detail; for the second it shows the scope screen with
   only that folder ticked; either way the page takes the focus to its heading (the scope screen then
-  moves it to *Scan 1 folder*) and sets `data-settled` only once that focus has landed (also when reading the candidates failed, and again for
-  every later start on the open page), like in
+  moves it to *Scan 1 folder*) and sets `data-settled` only once that focus has landed (also when
+  reading the candidates failed, and again for every later start on the open page), like in
   SELFOLDERS-001.13
 - **Given** a tag run that logged a `trashed` copy for a folder
 - **Then** `ReleasedFolders` answers that folder's id, and no other
