@@ -281,6 +281,8 @@ test('the finished strip stays clear of the selection action bar on phones and a
 			expect(covered, `${await button.innerText()} at ${viewport.width}x${viewport.height}`).toBe(false)
 		}
 	}
+	// The thumbnails of the trashed photos never answer; a new document drops them for the drain.
+	await page.goto('/index.php/apps/honeycomb/')
 })
 
 /** What moves inside the strip or the panel, leaving out the buttons' own colour fades. */
