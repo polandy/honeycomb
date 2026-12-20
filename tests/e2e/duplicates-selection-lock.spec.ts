@@ -68,7 +68,7 @@ for (const [device, viewport] of Object.entries(VIEWPORTS)) {
 		test('data-settled is set only once the focus is on the scan button', async ({ page }) => {
 			const candidate = { folderId: 504, path: `/${SLIDESHOW}`, name: 'Diashow Rom 2015', photos: 4, kind: 'slideshow' }
 			await page.route(`${SELECTION_API}candidates`, (route) => route.fulfill(json({ folders: [candidate] })))
-			await openDuplicates(page, { scan: null, folders: [], copies: [] })
+			await openDuplicates(page, { ...LATEST, folders: [{ ...LATEST.folders[0], folderId: 999, path: '/Photos/Other', name: 'Other' }] })
 			await page.locator('[data-folder-pair]').click()
 			await page.locator('[data-pair-lock]').getByRole('button', { name: 'Open in Selection folders' }).click()
 
