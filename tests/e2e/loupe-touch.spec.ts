@@ -38,7 +38,8 @@ for (const [name, viewport] of [['a phone', { width: 390, height: 844 }], ['a ta
 		await page.setViewportSize(viewport)
 		const loupe = await openLoupe(page)
 		const row = loupe.locator('.loupe-title-row')
-		const heights = await row.locator('button').evaluateAll((buttons) => buttons.filter((button) => button.getBoundingClientRect().width > 0).map((button) => Math.round(button.getBoundingClientRect().height)))
+		// The copies and similar chip is 28 px on a phone by LOUPE-001.44, whether or not the look-up has answered.
+		const heights = await row.locator('button:not(.loupe-title-row__lookalikes)').evaluateAll((buttons) => buttons.filter((button) => button.getBoundingClientRect().width > 0).map((button) => Math.round(button.getBoundingClientRect().height)))
 		expect(heights.length).toBeGreaterThan(2)
 		for (const height of heights) {
 			expect(height).toBeGreaterThanOrEqual(44)
