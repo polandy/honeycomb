@@ -14,13 +14,20 @@ const SHOTS_DIR = process.env.HONEYCOMB_LOOKALIKE_SHOTS
 const DEVICES = [
 	{ name: 'desktop', width: 1440, height: 900 },
 	{ name: 'ipad', width: 1194, height: 834 },
+	{ name: 'ipad-portrait', width: 834, height: 1194 },
+	{ name: 'icon-limit', width: 900, height: 900 },
+	{ name: 'slot-limit', width: 901, height: 900 },
 	{ name: 'phone-390', width: 390, height: 844 },
 	{ name: 'phone-360', width: 360, height: 800 },
 ]
-/** Below this width the chip is an icon (the phone header's breakpoint). */
+/** Up to this width the chip is an icon; above it the words show (LOUPE-001.44). */
+const ICON_MAX = 900
+/** The phone header's breakpoint: the chip then sits in line 2, 28 px high. */
 const PHONE_MAX = 520
-/** The chip's reserved width above the phone breakpoint, in CSS pixels. */
+/** The chip's reserved width above the icon breakpoint, in CSS pixels. */
 const SLOT_PX = 148
+/** The chip's height in the phone's status line. */
+const LINE_CHIP_PX = 28
 
 /** The chip's box and its neighbours' left edges, which a shifted layout would move. */
 async function layoutOf(loupe: Locator) {
@@ -82,10 +89,19 @@ for (const device of DEVICES) {
 			expect(found.chip).toEqual(checking.chip)
 			expect(found.row).toEqual(checking.row)
 			expect(found.after).toEqual(checking.after)
-			if (device.width > PHONE_MAX) {
+			if (device.width > ICON_MAX) {
 				expect(found.chip.width).toBe(SLOT_PX)
 				await expect(chip).toHaveText('3 copies · 6 similar')
+			} else {
+				expect(found.chip.width).toBeLessThan(SLOT_PX)
+				expect(found.chip.width).toBe(found.chip.height)
+				await expect(chip.locator('.loupe-title-row__lookalikes-word')).toBeHidden()
 			}
+			if (device.width <= PHONE_MAX) {
+				expect(found.chip.height).toBe(LINE_CHIP_PX)
+				await expect(loupe.locator('.loupe-title-row__status .loupe-title-row__lookalikes')).toHaveCount(1)
+			}
+			expect(found.row.height, 'one row, or the phone\'s two lines').toBeLessThanOrEqual(device.width <= PHONE_MAX ? 72 : 48)
 			await expectNoSidewaysScroll(page, loupe, device.width)
 			if (SHOTS_DIR !== undefined) {
 				await loupe.screenshot({ path: `${SHOTS_DIR}/loupe-lookalikes-${device.name}.png` })
@@ -103,7 +119,7 @@ for (const device of DEVICES) {
 			const chip = loupe.locator('.loupe-title-row__lookalikes')
 
 			await expect(chip).toHaveAccessibleName('Copies and similar: check failed, try again')
-			if (device.width > PHONE_MAX) {
+			if (device.width > ICON_MAX) {
 				await expect(chip).toHaveText('Check failed')
 			}
 			await chip.click()

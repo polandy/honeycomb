@@ -1,6 +1,6 @@
-import type { Schedule } from '../logic/long-press.ts'
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import type { Schedule } from '../logic/long-press.ts'
 import type { LookalikeAnswer, LookalikeChip } from '../logic/lookalikes.ts'
 import type { LookalikeState } from './loupe-lookalikes.ts'
 
