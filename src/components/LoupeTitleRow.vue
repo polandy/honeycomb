@@ -235,6 +235,11 @@ const NAME_SEPARATOR = '·'
 			</span>
 			<span v-if="folded && props.flags?.allDecided === true" class="loupe-title-row__decided">{{ t('honeycomb', 'All decided') }}</span>
 			<slot name="saveState" :word="folded && fit !== FIT_SAVE_ICON" />
+			<LoupeLookalikeChip
+				v-if="props.lookalikes !== null"
+				:chip="props.lookalikes"
+				@open="emit('openLookalikes')"
+				@retry="emit('retryLookalikes')" />
 		</div>
 		<NcButton v-if="props.results !== null" variant="secondary" @click="emit('showInFolder')">
 			{{ t('honeycomb', 'Show in folder') }}
@@ -257,11 +262,6 @@ const NAME_SEPARATOR = '·'
 				:box="row"
 				@dismiss="emit('dismissSeriesHint')" />
 		</span>
-		<LoupeLookalikeChip
-			v-if="props.lookalikes !== null"
-			:chip="props.lookalikes"
-			@open="emit('openLookalikes')"
-			@retry="emit('retryLookalikes')" />
 		<NcButton
 			variant="tertiary"
 			:aria-label="t('honeycomb', 'Toggle fit and 100 percent')"

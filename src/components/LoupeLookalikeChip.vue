@@ -45,8 +45,8 @@ const text = computed(() => lookalikeChipText(props.chip))
 	flex-shrink: 0;
 }
 
-/* One slot of 148 px, so the answer replaces Checking… without moving anything (LOUPE-001.44). */
-.loupe-title-row__lookalikes {
+/* One slot of 148 px, so the answer replaces Checking… without moving anything; the row's class outweighs Nextcloud's button margin (LOUPE-001.44). */
+.loupe-title-row .loupe-title-row__lookalikes {
 	box-sizing: border-box;
 	display: inline-flex;
 	flex-shrink: 0;
@@ -54,7 +54,8 @@ const text = computed(() => lookalikeChipText(props.chip))
 	align-items: center;
 	justify-content: center;
 	width: 148px;
-	min-height: 44px;
+	height: var(--default-clickable-area, 44px);
+	min-height: 0;
 	margin: 0;
 	padding: 0 6px;
 	border: 1px solid var(--color-border-maxcontrast);
@@ -66,18 +67,12 @@ const text = computed(() => lookalikeChipText(props.chip))
 	cursor: pointer;
 }
 
-span.loupe-title-row__lookalikes {
+.loupe-title-row span.loupe-title-row__lookalikes {
 	border-color: transparent;
 	cursor: default;
 }
 
-@media (pointer: fine) {
-	.loupe-title-row__lookalikes {
-		min-height: 34px;
-	}
-}
-
-.loupe-title-row__lookalikes--failed {
+.loupe-title-row .loupe-title-row__lookalikes--failed {
 	border-color: var(--color-error-text);
 	color: var(--color-error-text);
 }
@@ -113,9 +108,9 @@ span.loupe-title-row__lookalikes {
 	}
 }
 
-/* A phone shows the icon only, the word is in the name (LOUPE-001.44). */
-@media (max-width: 520px) {
-	.loupe-title-row__lookalikes {
+/* Below 900 px the chip is its icon, the word is in the name (LOUPE-001.44). */
+@media (max-width: 900px) {
+	.loupe-title-row .loupe-title-row__lookalikes {
 		width: var(--default-clickable-area, 44px);
 		padding: 0;
 	}
@@ -126,6 +121,14 @@ span.loupe-title-row__lookalikes {
 
 	.loupe-title-row__lookalikes-mark {
 		display: block;
+	}
+}
+
+/* On a phone the chip sits in the 28 px status line (LOUPE-001.44). */
+@media (max-width: 520px) {
+	.loupe-title-row .loupe-title-row__lookalikes {
+		width: 28px;
+		height: 28px;
 	}
 }
 

@@ -160,9 +160,9 @@
 		min-width: 9em;
 	}
 
-	/* Beside a series or look-up chip the name keeps 5 em (LOUPE-001.29). */
-	.loupe-title-row:has(.loupe-title-row__series-anchor, .loupe-title-row__lookalikes-anchor) .loupe-title-row__source,
-	.loupe-title-row:has(.loupe-title-row__series-anchor, .loupe-title-row__lookalikes-anchor) .loupe-title-row__name {
+	/* Beside a series chip the name keeps 5 em (LOUPE-001.29). */
+	.loupe-title-row:has(.loupe-title-row__series-anchor) .loupe-title-row__source,
+	.loupe-title-row:has(.loupe-title-row__series-anchor) .loupe-title-row__name {
 		min-width: 5em;
 	}
 

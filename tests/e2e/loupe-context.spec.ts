@@ -272,6 +272,9 @@ test.describe('the compact loupe header', () => {
 				const top = loupe.locator('.photo-loupe__top')
 				const row = top.locator('header.loupe-title-row')
 
+				// The look-up chip has answered, so no button joins the row while it is measured.
+				await expect(row.locator('button.loupe-title-row__lookalikes:not([aria-busy])')).toBeVisible()
+
 				// One row and no strip under it.
 				await expect(top.locator(':scope > *')).toHaveCount(1)
 				expect(Math.round((await boxOf(top)).height)).toBe(device.header)

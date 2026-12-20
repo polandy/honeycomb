@@ -523,7 +523,7 @@ IMAGES-001.
 - **Given** the loupe of a source that looks up (a folder source; not an Immich source) shows a
   photo, with the look-up of LOUPE-005
 - **When** the photo has been shown for 400 ms and the server answers
-- **Then** a chip after the series chip shows the answer: *Checking…* with a spinner while the
+- **Then** a chip in the title row shows the answer: *Checking…* with a spinner while the
   request is under way, then *3 copies · 6 similar*, *1 copy* or *6 similar* (the shown photo is
   not its own copy); with nothing found a quiet icon named "No copies or similar photos"
 - **And** the chip's name is "Copies and similar: 3 copies, 6 similar photos", it carries
@@ -531,8 +531,10 @@ IMAGES-001.
   count or the failure; the quiet none-found icon is not spoken, so paging through plain photos
   stays silent)
 - **And** the chip has a slot of 148 px from the moment the photo shows, so the answer moves
-  nothing and the title row never wraps because of it; at 520 px or less the slot is an icon of
-  the button height and the words are in the name only
+  nothing and the title row never wraps because of it; at 900 px or less the slot is an icon of
+  the button height and the words are in the name only; on a phone (520 px or less) the chip sits
+  in the 28 px line 2 of LOUPE-001.35 and is 28 px high, so the row keeps the name its 5 em beside
+  the series chip
 - **And** `S` and *More › Copies and similar…* open the same group as a tap on the chip; the group
   view itself is a later step of the concept (L4), until then the loupe only reports the request
   with its photo

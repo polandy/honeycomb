@@ -124,7 +124,7 @@ for (const viewport of PHONES) {
 			await page.screenshot({ path: testInfo.outputPath('loupe-header-300-icons.png'), clip: { x: 0, y: 0, width: 300, height: 200 } })
 			expect(await clipped(count)).toBe(false)
 			expect(await clipped(line)).toBe(false)
-			await expect(line.locator('.save-state')).toContainText('Saved')
+			await expect(line.locator('.save-state')).toHaveAttribute('data-tip', 'All saved')
 		})
 	})
 }
