@@ -1,5 +1,29 @@
 # Changelog
 
+## [0.19.0](https://github.com/polandy/honeycomb/compare/v0.18.0...v0.19.0) (2026-12-20)
+
+
+### Features
+
+* **duplicates:** classify dated trips under month folders and camera card dumps ([#967](https://github.com/polandy/honeycomb/issues/967)) ([f242ab5](https://github.com/polandy/honeycomb/commit/f242ab5552e8487e0de8c6c60afe223f8615e580))
+* **duplicates:** look up the copies and similar photos of one photo on the server ([#952](https://github.com/polandy/honeycomb/issues/952)) ([be4ba48](https://github.com/polandy/honeycomb/commit/be4ba48573b566084710500a666f1db708f45160))
+* **folders:** show the selection-folders entry of the folder menu only once the candidates are read ([#963](https://github.com/polandy/honeycomb/issues/963)) ([a4b43b4](https://github.com/polandy/honeycomb/commit/a4b43b4a4b4f2577eaa7bf788145f3294e4bae7d))
+* **loupe:** look up copies and similar photos after a dwell, cached and abortable (LOUPE-005) ([#970](https://github.com/polandy/honeycomb/issues/970)) ([bffc09d](https://github.com/polandy/honeycomb/commit/bffc09d5021e040d9052e67bc28b9d51cc126ca4))
+
+
+### Bug Fixes
+
+* **acceptance:** the end card walk dismisses the first-series hint before Esc closes the loupe ([#959](https://github.com/polandy/honeycomb/issues/959)) ([d59be73](https://github.com/polandy/honeycomb/commit/d59be734071064af806f77f907ec8cd030fa4140))
+* **duplicates:** count the open pair's groups on the group tabs from its server totals ([#961](https://github.com/polandy/honeycomb/issues/961)) ([6ec40c5](https://github.com/polandy/honeycomb/commit/6ec40c5ec35f27cd0bf72f552847c4eddb69c7b1))
+* **duplicates:** keep folder pairs apart when their paths are cut in the middle ([#965](https://github.com/polandy/honeycomb/issues/965)) ([b002f13](https://github.com/polandy/honeycomb/commit/b002f1373affcc8b46220c6b7bd76e88aa7ad13d))
+* **e2e:** the Immich toolbar spec waits for its open requests before it deletes its user ([#971](https://github.com/polandy/honeycomb/issues/971)) ([4b99c45](https://github.com/polandy/honeycomb/commit/4b99c450bbfcdd1029ff53e82e36a4d0dcf1ece3))
+* **recent:** take the decided count of Recent, the picker and Continue from the grid toolbar ([#962](https://github.com/polandy/honeycomb/issues/962)) ([1d8570f](https://github.com/polandy/honeycomb/commit/1d8570f287c4692f91ae93a944f9656a0bcbd8c2))
+* **selection-folders:** show a focus ring on Scan 1 folder after Check as selection folder… ([#958](https://github.com/polandy/honeycomb/issues/958)) ([9dbcb3e](https://github.com/polandy/honeycomb/commit/9dbcb3e492a17b1a5df5c439a6e321a674833641))
+* **statistics:** keep the navigation toggle clear of the content after scrolling ([#957](https://github.com/polandy/honeycomb/issues/957)) ([6c25e09](https://github.com/polandy/honeycomb/commit/6c25e091d756bb058d268cef6fdf7a61b2bd532d))
+* **ui:** focus the Selection folders heading and settle after the hand-off from Duplicates ([#583](https://github.com/polandy/honeycomb/issues/583)) ([#964](https://github.com/polandy/honeycomb/issues/964)) ([41f4029](https://github.com/polandy/honeycomb/commit/41f40299e5b404eeede7b812eba630f35e63e1e9))
+* **ui:** keep the page behind a bottom sheet in place on a phone ([#954](https://github.com/polandy/honeycomb/issues/954)) ([ac14b40](https://github.com/polandy/honeycomb/commit/ac14b4079c830461f3bcc5c5c15ae2f37f08468a))
+* **ui:** keep toasts off the actions of an open bottom sheet on a phone ([#956](https://github.com/polandy/honeycomb/issues/956)) ([38370ae](https://github.com/polandy/honeycomb/commit/38370ae1e9d70a8995298875bee34b039f62b263))
+
 ## [0.18.0](https://github.com/polandy/honeycomb/compare/v0.17.0...v0.18.0) (2026-12-19)
 
 
