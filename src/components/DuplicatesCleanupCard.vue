@@ -22,6 +22,8 @@ import { failureReason } from '../trash/trash-text.ts'
 const props = defineProps<{
 	/** The cleanup job of the app shell (DUPLICATES-006). */
 	cleanup: DuplicatesCleanup
+	/** Where its confirm opens, e.g. inside the loupe; the page body by default. */
+	container?: string | undefined
 }>()
 
 const phase = computed(() => props.cleanup.phase.value)
@@ -123,6 +125,7 @@ const skipped = computed(() => report.value.skipped.map((result) => ({
 			cancel
 			danger
 			focusCancel
+			:container="props.container"
 			@cancel="removing = null"
 			@confirm="confirmFolder()">
 			<p data-cleanup-folder-confirm>

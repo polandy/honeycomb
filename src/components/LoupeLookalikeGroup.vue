@@ -192,6 +192,7 @@ useDialogHotkeys(() => ({
 					:lead="group.lead"
 					:previewOf="props.previewOf"
 					:removal="props.removal"
+					container=".photo-loupe"
 					@askRemove="emit('askRemove', $event)"
 					@cancelRemove="emit('cancelRemove')"
 					@confirmRemove="emit('confirmRemove')"

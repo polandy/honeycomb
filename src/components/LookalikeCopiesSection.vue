@@ -27,6 +27,8 @@ const props = defineProps<{
 	previewOf: (fileId: number, etag: string) => string
 	/** Moving the copies to the trash bin; null shows the rows only. */
 	removal: LookalikeRemovalView | null
+	/** Where its dialogs open: inside the loupe, which covers the page. */
+	container?: string | undefined
 }>()
 
 const emit = defineEmits<{
@@ -104,11 +106,12 @@ function handOff(copy: LookalikeCopy): void {
 					{{ removeLabel(removedCount) }}
 				</NcButton>
 			</div>
-			<DuplicatesCleanupCard v-if="props.removal.cleanup !== null" :cleanup="props.removal.cleanup" />
+			<DuplicatesCleanupCard v-if="props.removal.cleanup !== null" :cleanup="props.removal.cleanup" :container="props.container" />
 			<DuplicatesConfirm
 				v-if="props.removal.confirming !== null"
 				:removals="[props.removal.confirming]"
 				:writeFlagsToXmp="props.removal.writeFlagsToXmp"
+				:container="props.container"
 				@cancel="emit('cancelRemove')"
 				@confirm="emit('confirmRemove')" />
 		</template>

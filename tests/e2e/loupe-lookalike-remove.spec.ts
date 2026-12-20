@@ -40,7 +40,7 @@ test.beforeEach(async ({ page }) => {
 	await logIn(page, user)
 	await page.goto(APP)
 	await resetViewState(page)
-	for (const folder of ['Photos', TRIP, BACKUP]) {
+	for (const folder of [TRIP, BACKUP]) {
 		await createFolder(page, folder, user.username)
 	}
 	ids = {}
@@ -60,13 +60,15 @@ test.afterEach(async () => {
 	occ(['user:delete', user.username])
 })
 
-/** Culls `folder`, opens the loupe on IMG_0001 past its guide and the group by `S` once the chip found the copy. */
-async function openGroup(page: Page, folder: string): Promise<{ loupe: Locator, group: Locator }> {
+/** Culls `folder`, opens the loupe on IMG_0001 past its guide, shown on the first opening only, and the group by `S` once the chip found the copy. */
+async function openGroup(page: Page, folder: string, firstOpening = true): Promise<{ loupe: Locator, group: Locator }> {
 	await cullFolder(page, folder)
 	await page.getByRole('gridcell', { name: 'IMG_0001, JPG only' }).click()
 	const loupe = page.getByRole('dialog', { name: 'Loupe' })
 	const guide = loupe.getByRole('dialog', { name: 'How to cull' })
-	await guide.getByRole('button', { name: 'Got it' }).click()
+	if (firstOpening) {
+		await guide.getByRole('button', { name: 'Got it' }).click()
+	}
 	await expect(guide).toBeHidden()
 	await expect(loupe.locator('.loupe-title-row__lookalikes')).toHaveAccessibleName(/1 copy/)
 	await page.keyboard.press('s')
@@ -136,6 +138,7 @@ for (const device of DEVICES) {
 				await expectTouchTargets(group.locator('[data-lookalike-copies]'), device.name)
 			}
 			await expectNoSidewaysScroll(page)
+			await group.locator('[data-duplicates-cleanup]').scrollIntoViewIfNeeded()
 			await page.screenshot({ path: testInfo.outputPath(`lookalike-remove-done-${device.name}.png`), animations: 'disabled' })
 			if (SHOTS_DIR !== undefined) {
 				await page.screenshot({ path: `${SHOTS_DIR}/lookalike-remove-done-${device.name}.png`, animations: 'disabled' })
@@ -178,7 +181,7 @@ test('refuses a copy whose folder became a selection folder with 400 locked, and
 	const reset = await page.request.put(`${API}/duplicates/folder-kinds`, { data: { path: BACKUP, kind: null }, headers: await apiHeaders(page) })
 	expect(reset.status(), await reset.text()).toBe(200)
 	occ(['config:app:set', 'honeycomb', 'protect_originals', '--value=yes'])
-	const again = await openGroup(page, TRIP)
+	const again = await openGroup(page, TRIP, false)
 	await expect(again.group.locator('[data-lookalike-removing-off]')).toHaveText('Removing is switched off by your admin')
 	await expect(again.group.locator('[data-lookalike-remove]')).toHaveCount(0)
 })
