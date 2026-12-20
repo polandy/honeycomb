@@ -42,6 +42,7 @@ every screen; each button's tooltip names its key.
 | `G` | Back to the grid. |
 | `E` | Open the loupe. |
 | `N` | Open the series compare. In the loupe: compare the shown photo's series. |
+| `S` | Loupe: open the copies and similar photos of the shown photo, the same as the chip beside the series chip. |
 | `Space` and `Shift+Space` | Loupe, series viewer: show the next photo, and the previous one; in the grid, move the focus on and back. |
 | `Z` | Loupe and series viewer: switch between fit and 100 %. |
 | `Ctrl+=` and `Ctrl+-` | Zoom in and out. |

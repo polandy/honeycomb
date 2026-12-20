@@ -138,6 +138,7 @@ describe('hotkey', () => {
 		['?', 'shortcuts'],
 		['Delete', 'delete'],
 		['n', 'compare'],
+		['s', 'lookalikes'],
 		['m', 'move'],
 		['c', 'copy'],
 		['d', 'download'],

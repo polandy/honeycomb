@@ -8,6 +8,7 @@ import { appSettled, BAR_SETTINGS, cullFolder, E2E_SETTINGS, putSettings, resetV
 import { createFolder, exists, JPEG, upload, withCaptureTime } from './files.ts'
 import { ALICE, STUB_TODAY, tile } from './immich-grid.ts'
 import { resetStub } from './immich-stub.ts'
+import { answerLookalikes } from './loupe-open.ts'
 import { logIn, occ } from './server.ts'
 import { IPAD_MINI } from './touch-targets.ts'
 import { WEBKIT } from './webkit.ts'
@@ -198,6 +199,7 @@ type Box = { x: number, y: number, width: number, height: number }
 
 /** Culls a new folder four levels deep of two long-named photos in the reject-first layout and opens the first, its guide dismissed, the app's navigation open beside it when `navigationOpen`. */
 async function openDeep(page: Page, navigationOpen = false): Promise<{ loupe: Locator, folder: string }> {
+	await answerLookalikes(page)
 	await page.goto('/index.php/apps/honeycomb/')
 	await putSettings(page, BAR_SETTINGS)
 	await resetViewState(page)
@@ -271,6 +273,9 @@ test.describe('the compact loupe header', () => {
 				const phone = device.width <= 520
 				const top = loupe.locator('.photo-loupe__top')
 				const row = top.locator('header.loupe-title-row')
+
+				// The look-up chip has answered, so no button joins the row while it is measured.
+				await expect(row.locator('button.loupe-title-row__lookalikes:not([aria-busy])')).toBeVisible()
 
 				// One row and no strip under it.
 				await expect(top.locator(':scope > *')).toHaveCount(1)

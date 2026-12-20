@@ -158,7 +158,11 @@ changed, the message offers **Reload folder**, which lists the folder set again.
 
 Photos of a burst form a **series** ([similarity](similarity.md)). **Compare series** in the
 toolbar, or `N`, shows one series at a time side by side; in the loupe the chip *⧉ Series 2/5*
-opens the series of the shown photo.
+opens the series of the shown photo. Beside it a second chip, *3 copies · 6 similar*, tells what the
+loupe found for the shown photo after it has stayed on it for a moment: copies of it anywhere in
+your library and similar photos in its folder, its sibling folders and its parent folder. It says
+*Checking…* meanwhile and *Check failed* if the look-up failed; tap it to try again. `S` and
+*More › Copies and similar…* open the same list as a tap on the chip.
 
 - Tap a photo to make it the active one, ⤢ or a double-tap shows it full screen.
 - **Pick this, reject the rest** (`Shift+P`) keeps the active photo and rejects the others in one

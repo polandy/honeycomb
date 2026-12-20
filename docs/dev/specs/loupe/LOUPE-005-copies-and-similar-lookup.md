@@ -69,7 +69,7 @@ again from the dwell, and a request under way for it is aborted.
 
 ## Not in the spec
 
-- The chip, the group view and the keys (later steps of the concept).
+- The chip and the keys: LOUPE-001.44. The group view is a later step of the concept.
 - Precomputing the answers on the server.
 
 ## History

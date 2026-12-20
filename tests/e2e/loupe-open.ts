@@ -7,6 +7,12 @@ import { randomUUID } from 'node:crypto'
 import { cullFolder, resetViewState, viewStateSaved } from './cull.ts'
 import { createFolder, JPEG, RAW, upload, withCaptureTime } from './files.ts'
 
+/** Answers every look-up with the widest chip text, so a header spec never depends on the library's other photos. */
+export async function answerLookalikes(page: Page): Promise<void> {
+	const found = { lead: 1, copies: null, similar: Array.from({ length: 51 }, (_, at) => ({ fileId: at + 10 })) }
+	await page.route('**/apps/honeycomb/api/v1/photos/*/lookalikes*', (route) => route.fulfill({ json: found }))
+}
+
 export const NAMES = ['IMG_0001', 'IMG_0002', 'IMG_0003', 'IMG_0004', 'IMG_0005']
 
 /** Culls a new folder of five photos (a RAW beside each named one) and opens the loupe on the first, its guide dismissed. */

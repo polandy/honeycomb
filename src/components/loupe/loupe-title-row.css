@@ -85,6 +85,13 @@
 	min-width: 6em;
 }
 
+/* Beside the look-up chip the source asks for its minimum only, so the row wraps last (LOUPE-001.44). */
+@media (min-width: 521px) {
+	.loupe-title-row:has(.loupe-title-row__lookalikes-anchor) .loupe-title-row__source {
+		flex-basis: 6em;
+	}
+}
+
 /* The name never shrinks beside the path, which gives way whole first; alone it is cut at the source's width. */
 .loupe-title-row__name {
 	display: flex;

@@ -15,6 +15,7 @@ import type { LoupeCounter } from '../logic/immich-paging.ts'
 import type { WriteState } from '../logic/immich-write-plan.ts'
 import type { SourceEntry } from '../logic/listing.ts'
 import type { Schedule } from '../logic/long-press.ts'
+import type { LookalikeAnswer } from '../logic/lookalikes.ts'
 import type { SourceCapabilities } from '../logic/opened-source.ts'
 import type { TurnDirection } from '../logic/orientation.ts'
 import type { Picture } from '../logic/pairing.ts'
@@ -97,6 +98,8 @@ export interface PhotoLoupeProps {
 	imageUrl?: ImageUrlFor
 	decode?: (src: string) => Promise<void>
 	schedule?: Schedule
+	/** Looks up the copies and similar photos of a photo, aborting with the signal (LOUPE-005). */
+	lookalikesOf?: (fileId: number, signal: AbortSignal) => Promise<LookalikeAnswer>
 	toggleFullscreen?: (element: HTMLElement) => void
 	devicePixelRatio?: number
 	observeSize?: ObserveSize
@@ -130,6 +133,8 @@ export type PhotoLoupeEmits = {
 	compareSeries: [series: Series<Picture<SourceEntry>>, picture: Picture<SourceEntry>]
 	/** Compares the shown picture with another of its series (SERIES-010.13). */
 	compareTwo: [members: readonly Picture<SourceEntry>[], picture: Picture<SourceEntry>, other: Picture<SourceEntry>]
+	/** Opens the group of the shown picture's copies and similar photos (LOUPE-001.44). */
+	openLookalikes: [picture: Picture<SourceEntry>]
 	/** Picks the shown picture and rejects the rest of its series (LOUPE-002.15). */
 	pickRest: [series: Series<Picture<SourceEntry>>, picture: Picture<SourceEntry>]
 	/** Rejects the rest of the shown picture's series and leaves it unflagged (LOUPE-002.33). */

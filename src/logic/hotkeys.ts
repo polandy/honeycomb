@@ -28,7 +28,7 @@ export type HotkeyCommand
 	= | 'previous' | 'next' | 'up' | 'down' | 'first' | 'last'
 		| 'grid' | 'loupe' | 'zoom' | 'zoom-in' | 'zoom-out' | 'fullscreen' | 'header' | 'info' | 'close' | 'flag-buttons'
 		| 'filter-bar' | 'filters-off' | 'search' | 'select-all' | 'select-none'
-		| 'undo' | 'redo' | 'shortcuts' | 'delete' | 'move' | 'copy' | 'download' | 'review-rejects' | 'compare' | 'pick-rest' | 'tag' | 'file-names'
+		| 'undo' | 'redo' | 'shortcuts' | 'delete' | 'move' | 'copy' | 'download' | 'review-rejects' | 'compare' | 'lookalikes' | 'pick-rest' | 'tag' | 'file-names'
 		| 'rotate-left' | 'rotate-right' | 'previous-series' | 'next-series' | 'previous-folder' | 'next-folder' | 'done-next-folder'
 
 /** What a key does: decide (and maybe go to the next photo) or run a command. */
@@ -76,6 +76,7 @@ export const KEYMAP: readonly KeymapEntry[] = [
 	{ id: 'grid', group: 'views', caps: ['G'] },
 	{ id: 'loupe', group: 'views', caps: ['E'] },
 	{ id: 'compare', group: 'views', caps: ['N'] },
+	{ id: 'lookalikes', group: 'views', caps: ['S'] },
 	{ id: 'space-next', group: 'views', caps: ['Space', 'Shift+Space'] },
 	{ id: 'zoom', group: 'views', caps: ['Z'] },
 	{ id: 'zoom-in', group: 'views', caps: ['Ctrl+='] },
@@ -146,6 +147,7 @@ const COMMANDS: Readonly<Record<string, HotkeyCommand>> = {
 	Escape: 'close',
 	b: 'flag-buttons',
 	n: 'compare',
+	s: 'lookalikes',
 	'?': 'shortcuts',
 	Delete: 'delete',
 	m: 'move',

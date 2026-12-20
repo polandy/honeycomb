@@ -31,13 +31,14 @@ import { FILMSTRIP_THUMB } from '../logic/filmstrip.ts'
 import { imageMember, isEmbeddedPreview, loupeSources } from '../logic/image-tiers.ts'
 import { loupeBarControls } from '../logic/loupe-bar.ts'
 import { NO_SWIPES } from '../logic/loupe-gesture.ts'
-import { samePictures } from '../logic/loupe-pictures.ts'
 import { EVERYTHING } from '../logic/opened-source.ts'
 import { fileKind, hasRaw } from '../logic/pair-badge.ts'
 import { DIVIDER_WIDTH, FLAG_RAIL, INFO_PANEL } from '../logic/panel-width.ts'
 import { useLoupeDecisions } from '../loupe/loupe-decisions.ts'
 import { useLoupePanels } from '../loupe/loupe-panels.ts'
 import { decodeSource, usePrefetch } from '../loupe/loupe-prefetch.ts'
+import { useEndShown } from '../loupe/use-end-shown.ts'
+import { useLoupeLookalikes } from '../loupe/use-loupe-lookalikes.ts'
 import { useLoupeSeries } from '../series/loupe-series.ts'
 import { notInSeriesHint } from '../series/not-in-series.ts'
 import { useSeriesHint } from '../series/series-hint.ts'
@@ -120,6 +121,8 @@ const loupeSeries = useLoupeSeries({
 	rejectRest: (series, shown) => emit('rejectRest', series, shown),
 	notInSeries: () => emit('toast', { message: notInSeriesHint(), action: null }),
 })
+/** The shown photo's copies and similar photos, looked up after a dwell where the source offers it (LOUPE-001.44). */
+const lookalikes = useLoupeLookalikes({ member: () => (props.capabilities.similarity && props.pictures.length > 0 ? imageMember(picture.value) : null), fetch: props.lookalikesOf, schedule: props.schedule })
 /** The series' other pictures, each offered for the two-photo compare (SERIES-010.13). */
 const others = computed(() => (props.capabilities.series ? (loupeSeries.series.value?.members ?? []).filter((member) => member !== picture.value) : []))
 const sourcesAt = (index: number) => loupeSources(imageMember(props.pictures[index]!), props.imageUrl)
@@ -128,11 +131,7 @@ watch(() => props.index, (index) => prefetcher.prefetchAround(index, props.pictu
 watch(seriesHint.shown, (shown) => shown && overlays.wake())
 
 /** Whether the end card shows over the last photo (LOUPE-001.37). */
-const endShown = ref(false)
-// The folder's name, not the object: its counts update while the card shows.
-watch([() => props.index, () => props.folderEnd?.folder], () => void (endShown.value = false))
-// The list is rebuilt on every recompute; only other pictures hide the card.
-watch(() => props.pictures, (after, before) => void (samePictures(before, after) || (endShown.value = false)))
+const endShown = useEndShown(() => props.index, () => props.folderEnd?.folder, () => props.pictures)
 
 /** Whether the loupe is in landscape on touch, where the controls sit at the edges (LOUPE-002.22). */
 const touchLandscape = useMediaQuery('(orientation: landscape) and (pointer: coarse)')
@@ -222,6 +221,7 @@ const hotkeys: HotkeyHandlers = {
 	...(props.undoable !== null && { undo }),
 	...(props.capabilities.rotate && { 'rotate-left': () => emit('rotate', picture.value, 'left'), 'rotate-right': () => emit('rotate', picture.value, 'right') }),
 	...(props.capabilities.tags && { tag: () => emit('tag', picture.value) }),
+	...(props.capabilities.similarity && { lookalikes: () => emit('openLookalikes', picture.value) }),
 	...(props.capabilities.series && { compare: () => loupeSeries.compareAt(props.index), 'pick-rest': loupeSeries.pickRest }),
 	decide: (intent, advance) => (intent.kind !== 'keepRaw' || props.capabilities.keepRaw) && !waitsForPaint(intent) && decisions.decideByKey(intent, advance),
 }
@@ -285,9 +285,12 @@ onMounted(() => {
 				:kind="kindsShown ? fileKind(picture, props.decisionOf(picture).keepRaw) : null"
 				:flags="inCull ? props.flagCounts : null"
 				:results="props.results === null ? null : { running: props.results.running }"
+				:lookalikes="lookalikes.chip.value"
 				:compareWith="others.map((other) => other.baseName)"
 				v-on="overlays.control"
 				@compareSeries="loupeSeries.compareAt(props.index)"
+				@openLookalikes="emit('openLookalikes', picture)"
+				@retryLookalikes="lookalikes.retry"
 				@compareWith="emit('compareTwo', loupeSeries.series.value!.members, picture, others[$event]!)"
 				@dismissSeriesHint="dismissAndFocus(seriesHint.dismiss)"
 				@close="emit('close')"
