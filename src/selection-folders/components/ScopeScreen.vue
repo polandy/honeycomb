@@ -35,6 +35,8 @@ const props = defineProps<{
 const emit = defineEmits<{
 	/** Scans the ticked folders. */
 	scan: [folderIds: number[]]
+	/** The candidates are read and a start's focus has landed, or the read failed. */
+	started: []
 }>()
 
 const state = ref<'loading' | 'ready' | 'failed'>('loading')
@@ -62,6 +64,7 @@ async function load() {
 		logger.error('Could not load the selection-folder candidates.', { error })
 		state.value = 'failed'
 	}
+	emit('started')
 }
 
 /** Ticks only the started folder and focuses the scan button, or filters to the candidates inside it (SELFOLDERS-001.13). */
