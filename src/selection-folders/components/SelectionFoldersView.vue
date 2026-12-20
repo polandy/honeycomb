@@ -243,7 +243,7 @@ function folderChange(folderId: number, changes: FolderChanges) {
 				:scanned="scan.latest.value?.folders.map((folder) => folder.folderId) ?? []"
 				:start="props.module.scopeStart.value"
 				@scan="start"
-				@started="scopeStarted = true" />
+				@placed="scopeStarted = true" />
 			<template v-else>
 				<template v-if="active && scan.scan.value !== null">
 					<RunProgress
