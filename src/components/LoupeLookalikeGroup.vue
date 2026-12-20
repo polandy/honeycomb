@@ -15,7 +15,7 @@ import LookalikeSimilarCard from './LookalikeSimilarCard.vue'
 import ModalPanel from './ModalPanel.vue'
 import { copyWhyText } from '../duplicates/duplicates-text.ts'
 import { isSuggested, keptCopies, verdictOf } from '../logic/duplicates-choice.ts'
-import { GROUP_PAGE, inScope, moreCount, otherCopies, readLookalikeGroup, SCOPE_PARTS } from '../logic/lookalike-group.ts'
+import { GROUP_PAGE, inScope, moreCount, otherCopies, readLookalikeGroup, SCOPE_PARTS, SIMILAR_BITS } from '../logic/lookalike-group.ts'
 import { scopeChipText, similarLine, similarMarks } from '../loupe/lookalike-group-text.ts'
 import { LOOKALIKE_PHASE } from '../loupe/loupe-lookalikes.ts'
 import { useCloseKey } from '../shared/hotkeys-flow.ts'
@@ -167,7 +167,7 @@ useCloseKey(TOGGLE_KEY, () => emit('backToPhoto'))
 				<section v-if="group.similar.length > 0" class="lookalike-group__section" data-lookalike-similar>
 					<h3>{{ t('honeycomb', 'Similar ({count})', { count: formatNumber(inChosen.length) }, undefined, PLAIN_TEXT) }}</h3>
 					<p class="lookalike-group__note">
-						{{ t('honeycomb', 'Looks alike, at most 10 of 64 bits, in the chosen folders. Copies are left out. Closest first.') }}
+						{{ t('honeycomb', 'Looks alike, at most {most} of {of} bits, in the chosen folders. Copies are left out. Closest first.', { most: formatNumber(SIMILAR_BITS.MOST), of: formatNumber(SIMILAR_BITS.OF) }, undefined, PLAIN_TEXT) }}
 					</p>
 					<p v-if="noPart">
 						{{ t('honeycomb', 'Switch on a folder above to see similar photos.') }}

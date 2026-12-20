@@ -133,6 +133,8 @@ for (const device of DEVICES) {
 			}
 			if (SHOTS_DIR !== undefined) {
 				await page.screenshot({ path: `${SHOTS_DIR}/loupe-lookalike-group-${device.name}.png` })
+				await group.locator('[data-lookalike-similar] h3').scrollIntoViewIfNeeded()
+				await page.screenshot({ path: `${SHOTS_DIR}/loupe-lookalike-group-similar-${device.name}.png` })
 			}
 		})
 

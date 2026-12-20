@@ -15,6 +15,9 @@ export type ScopePart = typeof SCOPE_PARTS[number]
 /** Which scope parts the group shows (LOUPE-005.10). */
 export type ScopeChoice = Readonly<Record<ScopePart, boolean>>
 
+/** The most bits a similar photo's visual hash differs by, of the hash's bits (DUPLICATES-009, the series threshold). */
+export const SIMILAR_BITS = { MOST: 10, OF: 64 } as const
+
 /** Every part on, the default. */
 export const ALL_SCOPE: ScopeChoice = { own: true, siblings: true, parent: true }
 

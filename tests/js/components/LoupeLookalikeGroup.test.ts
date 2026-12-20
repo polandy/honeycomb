@@ -162,6 +162,7 @@ describe('LoupeLookalikeGroup', () => {
 		const all = cards(wrapper)
 
 		expect(wrapper.find('[data-lookalike-similar] h3').text()).toBe('Similar (3)')
+		expect(wrapper.find('[data-lookalike-similar]').text()).toContain('Looks alike, at most 10 of 64 bits, in the chosen folders.')
 		expect(all).toHaveLength(4)
 		expect(all[0]!.text()).toContain('This photo')
 		expect(all[0]!.find('img').attributes('src')).toBe('/preview/12')
