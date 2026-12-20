@@ -66,6 +66,7 @@ watch(() => props.module.focusId.value, (id) => {
 }, { immediate: true })
 /** The scope screen has read its candidates and placed the focus of a start. */
 const scopeStarted = ref(false)
+watch(() => props.module.scopeStart.value, () => (scopeStarted.value = false))
 const notSaved = ref(false)
 const confirming = ref(false)
 const confirmingTrash = ref(false)
