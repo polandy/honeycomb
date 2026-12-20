@@ -4,7 +4,7 @@
 import type { LookalikeCopies } from '../../../src/logic/lookalike-group.ts'
 import type { LookalikeRemovalView } from '../../../src/loupe/use-lookalike-cleanup.ts'
 
-import { enableAutoUnmount, mount } from '@vue/test-utils'
+import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it } from 'vitest'
 import LookalikeCopiesSection from '../../../src/components/LookalikeCopiesSection.vue'
 import { DialogStub } from './stubs.ts'
@@ -71,6 +71,7 @@ describe('LookalikeCopiesSection', () => {
 	// spec: LOUPE-005.19
 	it('asks with the confirmation of the group, Cancel in focus, and reports Cancel and the confirm', async () => {
 		const wrapper = mountSection({ ...FREE, confirming: { group: COPIES, keeper: 0, removed: [1] } })
+		await flushPromises()
 		const dialog = wrapper.find('[data-duplicate-confirm]')
 
 		expect(dialog.find('[data-confirm-from]').text()).toContain('From Photos/Backup/Phone import/2026-08')

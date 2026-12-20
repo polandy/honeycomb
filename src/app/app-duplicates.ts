@@ -4,6 +4,7 @@ import type { DuplicatesApi } from '../duplicates/duplicates-run.ts'
 import type { DuplicateFile } from '../logic/duplicates.ts'
 import type { Schedule } from '../logic/long-press.ts'
 import type { Settings } from '../logic/settings.ts'
+import type { LoupeRemovalContext } from '../loupe/take-out-of-cull.ts'
 import type { Jobs } from '../shared/jobs.ts'
 
 import { computed, ref, watch } from 'vue'
@@ -12,6 +13,7 @@ import { useDuplicatesRun } from '../duplicates/duplicates-run.ts'
 import { useFolderPairs } from '../duplicates/folder-pairs-run.ts'
 import { useRecentCleanups } from '../duplicates/recent-cleanups.ts'
 import { etagVersion } from '../logic/duplicates.ts'
+import { takeOutOfCull } from '../loupe/take-out-of-cull.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 
 /** The preview tier of a group row's thumbnail. */
@@ -81,6 +83,8 @@ export function useAppDuplicates(api: DuplicatesApi, schedule: Schedule, jobs: J
 			fireAndLog(folderPairs?.open() ?? Promise.resolve(), 'Opening the folder pairs failed')
 			fireAndLog(recentCleanups?.reload() ?? Promise.resolve(), 'Listing the recent cleanups on opening the page failed')
 		},
+		/** What the loupe's group view removes copies with: this cleanup, the hand-off and taking trashed files out of the cull (LOUPE-005). */
+		forLoupe: (...cullAndLoupe: Parameters<typeof takeOutOfCull>): LoupeRemovalContext => ({ cleanup, openSelectionFolder: page.openSelectionFolder ?? null, takeOut: takeOutOfCull(...cullAndLoupe) }),
 		/** Closes the view; a running run goes on. */
 		close: () => (shown.value = false),
 	}

@@ -17,6 +17,7 @@ import { movedText, outcomeText, problemText, progressText, reportText } from '.
 import { keeperName } from '../logic/duplicates.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 import { t } from '../shared/l10n.ts'
+import { failureReason } from '../trash/trash-text.ts'
 
 const props = defineProps<{
 	/** The cleanup job of the app shell (DUPLICATES-006). */
@@ -46,6 +47,7 @@ const skipped = computed(() => report.value.skipped.map((result) => ({
 	id: result.removal.group.id,
 	name: keeperName({ ...result.removal.group, keeper: result.removal.keeper }) ?? result.removal.group.id,
 	why: outcomeText(result.outcome),
+	files: result.failed.map((file) => ({ fileId: file.fileId, text: `${file.name}: ${failureReason(file.result)}` })),
 })))
 </script>
 
@@ -79,6 +81,11 @@ const skipped = computed(() => report.value.skipped.map((result) => ({
 			<ul v-if="phase !== 'restored' && skipped.length > 0" class="duplicates-cleanup__skipped" data-cleanup-skipped>
 				<li v-for="each in skipped" :key="each.id">
 					{{ each.name }}: {{ each.why }}
+					<ul v-if="each.files.length > 0">
+						<li v-for="file in each.files" :key="file.fileId" data-cleanup-file>
+							{{ file.text }}
+						</li>
+					</ul>
 				</li>
 			</ul>
 			<div class="duplicates-cleanup__actions">

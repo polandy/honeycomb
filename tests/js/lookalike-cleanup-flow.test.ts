@@ -18,7 +18,7 @@ const kind = 'trip' as const
 /** The shown photo 1 kept, its copy 2 marked *Remove*, the locked copy 3 never. */
 const COPIES: LookalikeCopies = {
 	...group('g', { keeper: 0, copies: [] }),
-	copies: [{ ...copy(1, f(1)), kind }, { ...copy(2, f(2)), rating: 3, kind: 'backup' }, { ...lockedCopy(3, 'Photos/Best of', f(3)), kind: 'selection' }],
+	copies: [{ ...copy(1, f(1)), kind, folderId: 5 }, { ...copy(2, f(2)), rating: 3, kind: 'backup', folderId: 6 }, { ...lockedCopy(3, 'Photos/Best of', f(3)), kind: 'selection', folderId: 7 }],
 }
 
 /** A fake server that trashes every file, holding the trash until `release` when `hold`; the restore answers `restored`. */
@@ -58,6 +58,8 @@ function flow(options: Parameters<typeof fakeServer>[0] = {}, originalsProtected
 	const removal = useLookalikeCleanup({
 		cleanup,
 		originalsProtected,
+		writeFlagsToXmp: () => false,
+		handOff: true,
 		takeOut: (fileIds) => void takenOut.push([...fileIds]),
 		invalidate: (fileIds) => void invalidated.push([...fileIds]),
 	})
@@ -70,7 +72,6 @@ describe('useLookalikeCleanup', () => {
 	it('asks about the copies marked Remove, never the locked one, and moves nothing on Cancel', () => {
 		const { removal, server } = flow()
 
-		expect(removal.removedCount(COPIES)).toBe(1)
 		removal.ask(COPIES)
 		expect(removal.confirming.value).toEqual({ group: COPIES, keeper: 0, removed: [1] })
 		removal.cancel()
@@ -81,8 +82,9 @@ describe('useLookalikeCleanup', () => {
 
 	// spec: LOUPE-005.20, LOUPE-005.24
 	it('runs the confirmed removal, then disables the button and takes the trashed files out of the cull on close', async () => {
-		const { removal, server, takenOut, invalidated } = flow()
+		const { removal, server, takenOut, invalidated, cleanup } = flow()
 		expect(removal.allowed.value).toBe(true)
+		expect(removal.view.value.cleanup).toBeNull()
 
 		removal.ask(COPIES)
 		await removal.confirm()
@@ -90,6 +92,7 @@ describe('useLookalikeCleanup', () => {
 		expect(server.sent.map((each) => each.copies)).toEqual([[[{ fileId: 2, etag: 'e2' }]]])
 		expect(removal.allowed.value).toBe(false)
 		expect(removal.cardShown.value).toBe(true)
+		expect(removal.view.value).toMatchObject({ allowed: false, confirming: null, cleanup, writeFlagsToXmp: false, handOff: true, originalsProtected: false })
 		expect(takenOut).toEqual([])
 
 		removal.closed()
@@ -137,7 +140,7 @@ describe('useLookalikeCleanup', () => {
 	// spec: LOUPE-005.22
 	it('allows no removal while the originals are protected, without a cleanup, or while one runs', async () => {
 		expect(flow({}, true).removal.allowed.value).toBe(false)
-		const none = useLookalikeCleanup({ cleanup: null, originalsProtected: false, takeOut: () => {}, invalidate: () => {} })
+		const none = useLookalikeCleanup({ cleanup: null, originalsProtected: false, writeFlagsToXmp: () => true, handOff: false, takeOut: () => {}, invalidate: () => {} })
 		expect(none.allowed.value).toBe(false)
 
 		const { removal, cleanup, server } = flow({ hold: true })

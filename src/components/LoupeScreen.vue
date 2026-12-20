@@ -29,11 +29,12 @@ import { cullContext } from '../loupe/context-line-flow.ts'
 import { cullGroupFlags } from '../loupe/cull-group-flags.ts'
 import { LOOKALIKE_PHASE } from '../loupe/loupe-lookalikes.ts'
 import { useShownPhotos } from '../loupe/shown-photos.ts'
+import { useLookalikeCleanup } from '../loupe/use-lookalike-cleanup.ts'
 import { useLookalikeFlags } from '../loupe/use-lookalike-flags.ts'
 import { useLookalikeGroup } from '../loupe/use-lookalike-group.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 
-const { cull, staleSidecarOf, decide, decideSaying, undoSaying, rotation, deleting, moving, downloading, seriesCompare, unsaved, saves, tagEntry, home, folderTree, loupe, restOffer, toast, toastError, flagApi, settings, updateSettings, viewState, storage, imageUrl, originalsProtected } = useCullContext()
+const { cull, staleSidecarOf, decide, decideSaying, undoSaying, rotation, deleting, moving, downloading, seriesCompare, unsaved, saves, tagEntry, home, folderTree, loupe, restOffer, toast, toastError, flagApi, settings, updateSettings, viewState, storage, imageUrl, originalsProtected, lookalikeRemoval } = useCullContext()
 const { folderSet } = cull
 const { shown, overResults, status } = loupe
 const search = folderTree?.search
@@ -108,6 +109,22 @@ const groupSimilar = computed(() => {
 })
 watch(groupSimilar, (similar) => similar !== null && fireAndLog(groupFlags.read(similar), 'read the flags of the similar photos'))
 const groupFlagsView = computed(() => ({ phase: groupFlags.phase.value, flagOf: (fileId: number) => groupFlags.stateOf({ fileId }).flag }))
+/** Moving the group's copies to the trash bin; what they leave the cull when the group closes (LOUPE-005.19–.25). */
+const groupRemoval = useLookalikeCleanup({
+	cleanup: lookalikeRemoval?.cleanup ?? null,
+	originalsProtected,
+	writeFlagsToXmp: () => settings.value.writeFlagsToXmp,
+	handOff: (lookalikeRemoval?.openSelectionFolder ?? null) !== null,
+	takeOut: (fileIds) => lookalikeRemoval?.takeOut(fileIds),
+	invalidate: (fileIds) => photoLoupe.value?.lookalikes.invalidate(fileIds),
+})
+watch(() => lookalikeGroup.photo.value !== null, (open) => (open ? groupRemoval.opened() : groupRemoval.closed()))
+
+/** *Open in Selection folders* on a locked copy: closes the loupe, then opens the page on its folder (LOUPE-005.25). */
+async function openSelectionFolder(folder: { folderId: number, path: string }) {
+	await loupe.close()
+	lookalikeRemoval?.openSelectionFolder?.(folder)
+}
 
 /** Reads the shown picture's sidecars first (XMP-003.55). */
 watch(() => shown.value?.pictures[shown.value.index], (picture) => {
@@ -254,10 +271,15 @@ defineExpose({ loupe: photoLoupe })
 		:scope="lookalikeGroup.scope.value"
 		:previewOf="previewOf"
 		:flags="groupFlagsView"
+		:removal="groupRemoval.view.value"
 		@backToPhoto="lookalikeGroup.close"
 		@retry="photoLoupe.lookalikes.retry"
 		@chooseScope="lookalikeGroup.setScope"
 		@setFlag="(photo, flag) => fireAndLog(groupFlags.flag(photo, flag), 'flag a similar photo')"
 		@pickThisRejectRest="(focused, others) => fireAndLog(groupFlags.pickRest(focused, others), 'pick a similar photo and reject the rest')"
-		@undoFlagStep="fireAndLog(groupFlags.undo(), 'take back the latest flag step of the group')" />
+		@undoFlagStep="fireAndLog(groupFlags.undo(), 'take back the latest flag step of the group')"
+		@askRemove="groupRemoval.ask"
+		@cancelRemove="groupRemoval.cancel"
+		@confirmRemove="fireAndLog(groupRemoval.confirm(), 'move the copies of the group to the trash bin')"
+		@openSelectionFolder="fireAndLog(openSelectionFolder($event), 'hand a locked copy to Selection folders')" />
 </template>
