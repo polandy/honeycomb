@@ -10,8 +10,11 @@ export type HotkeyHandlers = {
 	readonly decide?: (intent: HotkeyIntent, advance: boolean) => boolean | void
 } & { readonly [C in HotkeyCommand]?: () => boolean | void }
 
+/** The window event every key listener here listens to. */
+const KEYDOWN = 'keydown'
+
 /** Whether a key goes to a text field rather than to the screen. */
-const typing = (target: EventTarget | null) => target instanceof HTMLElement && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))
+const isTyping = (target: EventTarget | null) => target instanceof HTMLElement && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))
 
 /** Whether Tab and Space belong to the screen: on the page body or the screen's own element, not on a focused control. */
 const onScreen = (target: EventTarget | null) => !(target instanceof HTMLElement) || target === document.body || target.dataset.hotkeysScreen !== undefined
@@ -26,7 +29,7 @@ const REPEATING: ReadonlySet<string> = new Set<HotkeyCommand>(['previous', 'next
 export function hotkeyListener(handlers: () => HotkeyHandlers | null, vi: () => boolean) {
 	let pendingG = false
 	return (event: KeyboardEvent) => {
-		if (event.defaultPrevented || event.isComposing || dialogOpen() || typing(event.target) || ((event.key === 'Tab' || event.key === ' ') && !onScreen(event.target))) {
+		if (event.defaultPrevented || event.isComposing || dialogOpen() || isTyping(event.target) || ((event.key === 'Tab' || event.key === ' ') && !onScreen(event.target))) {
 			return
 		}
 		const resolved = hotkey({ key: event.key, code: event.code, ctrlKey: event.ctrlKey, metaKey: event.metaKey, altKey: event.altKey, shiftKey: event.shiftKey, capsLock: event.getModifierState('CapsLock') }, { vi: vi(), pendingG })
@@ -50,8 +53,20 @@ export function hotkeyListener(handlers: () => HotkeyHandlers | null, vi: () => 
 /** The one window keydown listener of the app, for the screen `handlers` returns. */
 export function useHotkeys(handlers: () => HotkeyHandlers | null, vi: () => boolean) {
 	const listener = hotkeyListener(handlers, vi)
-	onMounted(() => window.addEventListener('keydown', listener))
-	onBeforeUnmount(() => window.removeEventListener('keydown', listener))
+	onMounted(() => window.addEventListener(KEYDOWN, listener))
+	onBeforeUnmount(() => window.removeEventListener(KEYDOWN, listener))
+}
+
+/** Runs `close` on a plain press of `key` while the calling component is mounted, unless a text field has the key (LOUPE-005.6). */
+export function useCloseKey(key: string, close: () => void) {
+	const listener = (event: KeyboardEvent) => {
+		if (!event.defaultPrevented && event.key.toLowerCase() === key && !event.ctrlKey && !event.metaKey && !event.altKey && !isTyping(event.target)) {
+			event.preventDefault()
+			close()
+		}
+	}
+	onMounted(() => window.addEventListener(KEYDOWN, listener))
+	onBeforeUnmount(() => window.removeEventListener(KEYDOWN, listener))
 }
 
 /** Whether the keyboard has ⌘ in place of Ctrl. */

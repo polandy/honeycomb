@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { DuplicateCopy, DuplicateGroup } from './duplicates.ts'
 
+import { needsDecision } from './duplicates.ts'
+
 /** What the group detail says about a copy: kept, to be removed, not yet chosen, or locked in a selection folder. */
 const VERDICT = { KEEP: 'keep', REMOVE: 'remove', UNDECIDED: 'undecided', LOCKED: 'locked' } as const
 
@@ -58,4 +60,9 @@ export function removedBytes(group: DuplicateGroup, kept: readonly number[]): nu
 		return null
 	}
 	return group.copies.reduce((sum, copy, index) => sum + (goes(group, kept, index) ? copyBytes(copy) : 0), 0)
+}
+
+/** Whether copy `index` is the suggested keeper of a clear group. */
+export function isSuggested(group: DuplicateGroup, index: number): boolean {
+	return group.keeper === index && !needsDecision(group)
 }

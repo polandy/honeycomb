@@ -1,0 +1,255 @@
+<!--
+  - SPDX-FileCopyrightText: 2026 honeycomb contributors
+  - SPDX-License-Identifier: AGPL-3.0-or-later
+-->
+<script setup lang="ts">
+import type { ScopeChoice, ScopePart } from '../logic/lookalike-group.ts'
+import type { LookalikeAnswer } from '../logic/lookalikes.ts'
+import type { LookalikeState } from '../loupe/loupe-lookalikes.ts'
+
+import { computed, ref, watch } from 'vue'
+import NcButton from '@nextcloud/vue/components/NcButton'
+import AppIcon from './AppIcon.vue'
+import DuplicateCopyCard from './DuplicateCopyCard.vue'
+import LookalikeSimilarCard from './LookalikeSimilarCard.vue'
+import ModalPanel from './ModalPanel.vue'
+import { copyWhyText } from '../duplicates/duplicates-text.ts'
+import { isSuggested, keptCopies, verdictOf } from '../logic/duplicates-choice.ts'
+import { GROUP_PAGE, inScope, moreCount, otherCopies, readLookalikeGroup, SCOPE_PARTS, SIMILAR_BITS } from '../logic/lookalike-group.ts'
+import { scopeChipText, similarLine, similarMarks } from '../loupe/lookalike-group-text.ts'
+import { LOOKALIKE_PHASE } from '../loupe/loupe-lookalikes.ts'
+import { useCloseKey } from '../shared/hotkeys-flow.ts'
+import { formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
+import { ROVING_ITEM, useRovingFocus } from '../shared/roving-focus.ts'
+
+const props = defineProps<{
+	/** The loupe's look-up of the shown photo (LOUPE-005). */
+	state: LookalikeState<LookalikeAnswer>
+	/** The shown photo: its card comes first among the similar ones. */
+	photo: { readonly fileId: number, readonly name: string, readonly folder: string, readonly preview: string }
+	scope: ScopeChoice
+	/** The preview of a file of the answer. */
+	previewOf: (fileId: number, etag: string) => string
+}>()
+
+const emit = defineEmits<{
+	/** Back to the photo. */
+	backToPhoto: []
+	/** Ask again after a failed look-up. */
+	retry: []
+	/** The scope chips switched. */
+	chooseScope: [choice: ScopeChoice]
+}>()
+
+/** The key that opens and closes the group, as the loupe's key map has it. */
+const TOGGLE_KEY = 's'
+const ROVING = { [ROVING_ITEM]: '' }
+const NO_MARKS: readonly string[] = []
+
+const checking = computed(() => props.state.phase === LOOKALIKE_PHASE.WAITING || props.state.phase === LOOKALIKE_PHASE.CHECKING)
+const group = computed(() => (props.state.phase === LOOKALIKE_PHASE.READY ? readLookalikeGroup(props.state.answer) : null))
+const others = computed(() => otherCopies(group.value?.copies ?? null))
+const inChosen = computed(() => inScope(group.value?.similar ?? [], props.scope))
+const noPart = computed(() => SCOPE_PARTS.every((part) => !props.scope[part]))
+const shownCount = ref(GROUP_PAGE)
+const more = computed(() => moreCount(inChosen.value.length, shownCount.value))
+const copyFocus = useRovingFocus()
+const cardFocus = useRovingFocus()
+
+/** The copy rows: each copy with its verdict as Duplicates gives it, the shown photo's marked. */
+const copies = computed(() => {
+	const listed = group.value?.copies ?? null
+	if (listed === null) {
+		return []
+	}
+	const kept = keptCopies(listed, undefined)
+	return listed.copies.map((copy, index) => {
+		const suggested = isSuggested(listed, index)
+		return { copy, index, suggested, verdict: verdictOf(kept, index, copy.locked), why: copyWhyText(listed, suggested), shown: copy.lead === group.value?.lead }
+	})
+})
+
+/** The cards: the shown photo, then the similar photos of the chosen scope, a page at a time. */
+const cards = computed(() => [
+	{ fileId: props.photo.fileId, name: props.photo.name, folder: props.photo.folder, line: t('honeycomb', 'This photo'), marks: NO_MARKS, preview: props.photo.preview },
+	...inChosen.value.slice(0, shownCount.value).map((photo) => ({
+		fileId: photo.fileId,
+		name: photo.name,
+		folder: photo.folder,
+		line: similarLine(photo),
+		marks: similarMarks(photo),
+		preview: props.previewOf(photo.fileId, photo.etag),
+	})),
+])
+
+/** Switches one scope part. */
+function toggle(part: ScopePart) {
+	emit('chooseScope', { ...props.scope, [part]: !props.scope[part] })
+}
+
+watch(() => props.scope, () => {
+	shownCount.value = GROUP_PAGE
+	cardFocus.reset()
+})
+
+/** `S` goes back to the photo, as it opened the group. */
+useCloseKey(TOGGLE_KEY, () => emit('backToPhoto'))
+</script>
+
+<template>
+	<ModalPanel
+		:title="t('honeycomb', 'Copies and similar · {name}', { name: props.photo.name }, undefined, PLAIN_TEXT)"
+		size="full"
+		container=".photo-loupe"
+		@close="emit('backToPhoto')">
+		<div class="lookalike-group">
+			<div class="lookalike-group__head">
+				<NcButton variant="tertiary" @click="emit('backToPhoto')">
+					<template #icon>
+						<AppIcon name="back" />
+					</template>
+					{{ t('honeycomb', 'Back to the photo') }}
+				</NcButton>
+			</div>
+			<p
+				v-if="checking"
+				class="lookalike-group__checking"
+				role="progressbar"
+				:aria-label="t('honeycomb', 'Checking for copies and similar photos')">
+				{{ t('honeycomb', 'Checking…') }}
+			</p>
+			<div v-else-if="group === null" class="lookalike-group__failed">
+				<p>{{ t('honeycomb', 'The check failed.') }}</p>
+				<NcButton v-if="props.state.phase === LOOKALIKE_PHASE.FAILED" @click="emit('retry')">
+					{{ t('honeycomb', 'Try again') }}
+				</NcButton>
+			</div>
+			<template v-else>
+				<div class="lookalike-group__scope" role="group" :aria-label="t('honeycomb', 'Search scope for similar photos')">
+					<NcButton
+						v-for="part in SCOPE_PARTS"
+						:key="part"
+						variant="secondary"
+						:data-scope-part="part"
+						:pressed="props.scope[part]"
+						@update:pressed="toggle(part)">
+						{{ scopeChipText(part, group.scope[part]) }}
+					</NcButton>
+				</div>
+				<p v-if="group.unreadable > 0" class="lookalike-group__note">
+					{{ n('honeycomb', '{count} folder could not be read. The rest is shown.', '{count} folders could not be read. The rest is shown.', group.unreadable, { count: formatNumber(group.unreadable) }, PLAIN_TEXT) }}
+				</p>
+				<p v-if="group.notCompared > 0" class="lookalike-group__note">
+					{{ n('honeycomb', '{count} photo not compared yet.', '{count} photos not compared yet.', group.notCompared, { count: formatNumber(group.notCompared) }, PLAIN_TEXT) }}
+				</p>
+				<p v-if="others === 0 && group.similar.length === 0">
+					{{ t('honeycomb', 'No copies or similar photos found.') }}
+				</p>
+				<section v-if="others > 0" class="lookalike-group__section" data-lookalike-copies>
+					<h3>{{ t('honeycomb', 'Copies ({count})', { count: formatNumber(others) }, undefined, PLAIN_TEXT) }}</h3>
+					<div class="lookalike-group__copies" @keydown="copyFocus.onKeydown">
+						<DuplicateCopyCard
+							v-for="each in copies"
+							:key="each.index"
+							v-bind="ROVING"
+							:tabindex="copyFocus.tabindex(each.index)"
+							:copy="each.copy"
+							:index="each.index"
+							:total="copies.length"
+							:verdict="each.verdict"
+							:suggested="each.suggested"
+							:why="each.why"
+							:kind="each.copy.kind"
+							:mark="each.shown ? t('honeycomb', 'This photo') : undefined"
+							:previewUrl="(file) => props.previewOf(file.fileId, file.etag)" />
+					</div>
+				</section>
+				<section v-if="group.similar.length > 0" class="lookalike-group__section" data-lookalike-similar>
+					<h3>{{ t('honeycomb', 'Similar ({count})', { count: formatNumber(inChosen.length) }, undefined, PLAIN_TEXT) }}</h3>
+					<p class="lookalike-group__note">
+						{{ t('honeycomb', 'Looks alike, at most {most} of {of} bits, in the chosen folders. Copies are left out. Closest first.', { most: formatNumber(SIMILAR_BITS.MOST), of: formatNumber(SIMILAR_BITS.OF) }, undefined, PLAIN_TEXT) }}
+					</p>
+					<p v-if="noPart">
+						{{ t('honeycomb', 'Switch on a folder above to see similar photos.') }}
+					</p>
+					<ul
+						v-else
+						class="lookalike-group__cards"
+						:aria-label="t('honeycomb', 'Similar photos')"
+						@keydown="cardFocus.onKeydown">
+						<LookalikeSimilarCard
+							v-for="(card, index) in cards"
+							:key="card.fileId"
+							v-bind="ROVING"
+							:data-similar-card="card.fileId"
+							:tabindex="cardFocus.tabindex(index)"
+							:name="card.name"
+							:folder="card.folder"
+							:line="card.line"
+							:marks="card.marks"
+							:preview="card.preview" />
+					</ul>
+					<div v-if="!noPart && more > 0" class="lookalike-group__more">
+						<p class="lookalike-group__note">
+							{{ t('honeycomb', 'Narrow the scope above to see fewer.') }}
+						</p>
+						<NcButton @click="shownCount += GROUP_PAGE">
+							{{ t('honeycomb', 'Show {count} more', { count: formatNumber(more) }, undefined, PLAIN_TEXT) }}
+						</NcButton>
+					</div>
+				</section>
+			</template>
+		</div>
+	</ModalPanel>
+</template>
+
+<style scoped>
+.lookalike-group {
+	display: flex;
+	flex-direction: column;
+	gap: calc(3 * var(--default-grid-baseline));
+	min-width: 0;
+	padding-bottom: calc(4 * var(--default-grid-baseline));
+	overflow-wrap: anywhere;
+}
+
+.lookalike-group p,
+.lookalike-group h3 {
+	margin: 0;
+}
+
+.lookalike-group__scope,
+.lookalike-group__more {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: calc(2 * var(--default-grid-baseline));
+}
+
+.lookalike-group__note {
+	color: var(--color-text-maxcontrast);
+}
+
+.lookalike-group__section,
+.lookalike-group__copies {
+	display: flex;
+	flex-direction: column;
+	gap: calc(2 * var(--default-grid-baseline));
+	min-width: 0;
+}
+
+.lookalike-group__cards {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr));
+	gap: calc(2 * var(--default-grid-baseline));
+	margin: 0;
+	padding: 0;
+}
+
+/* Every target is 44 px under a coarse pointer (design concept §5). */
+@media (pointer: coarse) {
+	.lookalike-group :deep(button) {
+		min-height: 44px;
+	}
+}
+</style>

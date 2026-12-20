@@ -199,6 +199,10 @@ final class LookalikesTest extends TestCase {
 		$all = $this->lookUp();
 
 		$this->assertSame([2, 4, 6], self::similarIds($all));
+		/** @var list<array{fileId: int, part: string, etag: string}> $found */
+		$found = $all['similar'];
+		$this->assertSame([2 => 'own', 4 => 'siblings', 6 => 'parent'], array_column($found, 'part', 'fileId'));
+		$this->assertSame([2 => 'e2', 4 => 'e4', 6 => 'e6'], array_column($found, 'etag', 'fileId'));
 		$this->assertSame([
 			'own' => ['folders' => 1, 'photos' => 2],
 			'siblings' => ['folders' => 4, 'photos' => 1],

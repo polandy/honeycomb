@@ -161,8 +161,20 @@ toolbar, or `N`, shows one series at a time side by side; in the loupe the chip 
 opens the series of the shown photo. Beside it a second chip, *3 copies · 6 similar*, tells what the
 loupe found for the shown photo after it has stayed on it for a moment: copies of it anywhere in
 your library and similar photos in its folder, its sibling folders and its parent folder. It says
-*Checking…* meanwhile and *Check failed* if the look-up failed; tap it to try again. `S` and
-*More › Copies and similar…* open the same list as a tap on the chip.
+*Checking…* meanwhile and *Check failed* if the look-up failed; tap it to try again. A tap on the
+chip, `S` or *More › Copies and similar…* opens the group over the photo:
+
+- **Copies** lists every copy as the *Duplicates* page does, with its folder, the folder's kind and
+  whether it would be kept or removed; the shown photo is marked *This photo*.
+- **Similar** shows the shown photo first, then the similar photos, closest first, each with how
+  close it is (*Almost the same*, *Very close*, *Close*), how much earlier or later it was taken, and
+  marks such as *Series* or *In a done folder*. A large group shows the 24 closest; *Show 24 more*
+  adds more.
+- The chips *This folder*, *Sibling folders* and *Parent folder* choose where similar photos come
+  from; the device remembers your choice.
+- The arrow keys move between the copies and between the cards; *Back to the photo*, `Esc` or `S`
+  closes the group. For now the group only shows them: decide in the loupe, and remove copies on
+  the *Duplicates* page.
 
 - Tap a photo to make it the active one, ⤢ or a double-tap shows it full screen.
 - **Pick this, reject the rest** (`Shift+P`) keeps the active photo and rejects the others in one

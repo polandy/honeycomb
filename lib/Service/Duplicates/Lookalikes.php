@@ -31,7 +31,7 @@ use OCP\IUser;
 /**
  * The copies and similar photos of one photo, looked up on demand from the stored hashes, writing nothing (DUPLICATES-009, ADR 0123).
  * @psalm-type Lead = array{fileId: int, parent: int, name: string, size: int, etag: string, folder: string, members: list<int>}
- * @psalm-type Similar = array{fileId: int, name: string, folder: string, bits: int, offset: ?int, series: bool, kind: string, locked: bool, done: bool}
+ * @psalm-type Similar = array{fileId: int, name: string, folder: string, bits: int, offset: ?int, series: bool, kind: string, locked: bool, done: bool, part: string, etag: string}
  * @psalm-type Answer = array{fileId: int, lead: int, copies: ?array<string, mixed>, notChecked: int, similar: list<Similar>, notCompared: int, unreadable: int, scope: array<string, array{folders: int, photos: int}>}
  */
 final class Lookalikes {
@@ -79,7 +79,7 @@ final class Lookalikes {
 			'lead' => $shown,
 			'copies' => $this->listedCopies($copies, $overrides),
 			'notChecked' => $copies->notChecked,
-			'similar' => $this->similar($user->getUID(), $shown, $close, $leads, $paths, $overrides),
+			'similar' => $this->similar($user->getUID(), $shown, $close, $leads, $paths, $overrides, $scopeFolders['parts']),
 			'notCompared' => count($unhashed),
 			'unreadable' => $scopeFolders['unreadable'],
 			'scope' => array_map(static fn (array $part): array => ['folders' => count($part), 'photos' => count(array_filter($scoped, static fn (array $lead): bool => isset($part[$lead['parent']])))], $scopeFolders['parts']),
@@ -151,10 +151,11 @@ final class Lookalikes {
 	 * @param array<int, Lead> $leads
 	 * @param array<int, string> $paths the folders by id
 	 * @param array<int, FolderKind> $overrides
+	 * @param array<string, array<int, string>> $parts the scope's folders by part
 	 * @return list<Similar>
 	 * @throws \OCP\DB\Exception
 	 */
-	private function similar(string $userId, int $shown, array $close, array $leads, array $paths, array $overrides): array {
+	private function similar(string $userId, int $shown, array $close, array $leads, array $paths, array $overrides, array $parts): array {
 		if ($close === []) {
 			return [];
 		}
@@ -177,9 +178,24 @@ final class Lookalikes {
 				'kind' => self::kind($folder, $paths[$folder], $overrides)->value,
 				'locked' => isset($locked[$paths[$folder]]),
 				'done' => isset($done[$folder]),
+				'part' => self::partOf($folder, $parts),
+				'etag' => $leads[$lead]['etag'],
 			];
 		}
 		return $similar;
+	}
+
+	/**
+	 * The scope part that holds the folder; a similar photo always lies in one.
+	 * @param array<string, array<int, string>> $parts
+	 */
+	private static function partOf(int $folderId, array $parts): string {
+		foreach ($parts as $part => $folders) {
+			if (isset($folders[$folderId])) {
+				return $part;
+			}
+		}
+		throw new \LogicException("Folder $folderId lies in no scope part.");
 	}
 
 	/** @param array<int, FolderKind> $overrides */

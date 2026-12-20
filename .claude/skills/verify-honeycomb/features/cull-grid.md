@@ -65,6 +65,9 @@ Unflagged and Rejected filters (specs GRID-001, LISTING-003).
   unchanged by it
 - The copies and similar chip in the loupe title row (LOUPE-001.44): not part of the journey,
   covered by `tests/e2e/loupe-lookalikes.spec.ts`
+- The read-only group view the chip, `S` and *More › Copies and similar…* open (copy rows, similar
+  cards, scope chips kept per device, 24 then *Show more*, roving focus, `Esc` back;
+  LOUPE-005.6–.12): not part of the journey, covered by `tests/e2e/loupe-lookalike-group.spec.ts`
 - Rotate left and right (loupe *More* menu, `,` `.`; stored as `tiff:Orientation` in the sidecars,
   shown turned on the tile, in the loupe and in the filmstrip; LOUPE-004): not part of the journey,
   covered by `tests/e2e/rotation.spec.ts`; the stand-in photos stay upright, so the journey's tiles

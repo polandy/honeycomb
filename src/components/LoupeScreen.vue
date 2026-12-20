@@ -11,18 +11,22 @@ import type { Series } from '../logic/series.ts'
 import type { LoupeEndSummary, LoupeFolderEnd, LoupeResults } from '../loupe/photo-loupe-props.ts'
 
 import { computed, useTemplateRef, watch } from 'vue'
+import LoupeLookalikeGroup from './LoupeLookalikeGroup.vue'
 import PhotoLoupe from './PhotoLoupe.vue'
 import SaveState from './SaveState.vue'
 import { useCullContext } from '../cull/cull-context.ts'
 import { cullFilterName } from '../logic/context-line.ts'
 import { isRejected } from '../logic/decision.ts'
+import { etagVersion } from '../logic/duplicates.ts'
 import { attentionOf, endFacts, unshownIndexes } from '../logic/end-summary.ts'
+import { GRID_TIERS, imageMember } from '../logic/image-tiers.ts'
 import { assertListedSeries, listedPicture } from '../logic/listing.ts'
 import { DECISIONS_ONLY, EVERYTHING, PROTECTED_ORIGINALS } from '../logic/opened-source.ts'
 import { flagCounts as flagTally } from '../logic/picture-filter.ts'
 import { stepFileId } from '../logic/undo.ts'
 import { cullContext } from '../loupe/context-line-flow.ts'
 import { useShownPhotos } from '../loupe/shown-photos.ts'
+import { useLookalikeGroup } from '../loupe/use-lookalike-group.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 
 const { cull, staleSidecarOf, decide, decideSaying, undoSaying, rotation, deleting, moving, downloading, seriesCompare, unsaved, saves, tagEntry, home, folderTree, loupe, restOffer, toast, settings, updateSettings, viewState, storage, imageUrl, originalsProtected } = useCullContext()
@@ -68,6 +72,23 @@ const context = computed(() => {
 	})
 })
 const photoLoupe = useTemplateRef<InstanceType<typeof PhotoLoupe>>('photoLoupe')
+/** The group view of the shown photo's copies and similar photos (LOUPE-005.6). */
+const lookalikeGroup = useLookalikeGroup<Picture<SourceEntry>>(storage)
+const PREVIEW_TIER = GRID_TIERS[1]
+/** The shown photo as the group's first card shows it. */
+const groupPhoto = computed(() => {
+	const picture = lookalikeGroup.photo.value
+	if (picture === null) {
+		return null
+	}
+	const member = imageMember(picture)
+	const slash = member.path.lastIndexOf('/')
+	return { fileId: member.fileId, name: member.path.slice(slash + 1), folder: member.path.slice(0, Math.max(0, slash)).replace(/^\//, ''), preview: imageUrl(member.fileId, PREVIEW_TIER, member.mtime) }
+})
+/** A closed loupe closes its group, so the next loupe opens on the photo. */
+watch(photoLoupe, (instance) => instance === null && lookalikeGroup.close())
+/** The preview of a file of the look-up's answer, versioned by its etag. */
+const previewOf = (fileId: number, etag: string) => imageUrl(fileId, PREVIEW_TIER, etagVersion(etag))
 
 /** Reads the shown picture's sidecars first (XMP-003.55). */
 watch(() => shown.value?.pictures[shown.value.index], (picture) => {
@@ -199,6 +220,7 @@ defineExpose({ loupe: photoLoupe })
 		@compareSeries="compareSeries"
 		@compareTwo="compareTwo"
 		@pickRest="pickRest"
+		@openLookalikes="lookalikeGroup.open"
 		@rejectRest="rejectRest"
 		@showInFolder="fireAndLog(showInFolder(shown.pictures[shown.index]!), 'show the result in its folder')"
 		@close="loupe.close">
@@ -206,4 +228,13 @@ defineExpose({ loupe: photoLoupe })
 			<SaveState :pending="saves.pending.value" :notSaved="saves.notSaved.value" :word="word" />
 		</template>
 	</PhotoLoupe>
+	<LoupeLookalikeGroup
+		v-if="groupPhoto !== null && photoLoupe !== null"
+		:state="photoLoupe.lookalikes.state.value"
+		:photo="groupPhoto"
+		:scope="lookalikeGroup.scope.value"
+		:previewOf="previewOf"
+		@backToPhoto="lookalikeGroup.close"
+		@retry="photoLoupe.lookalikes.retry"
+		@chooseScope="lookalikeGroup.setScope" />
 </template>
