@@ -123,6 +123,15 @@ describe('ConfirmDialog', () => {
 	})
 
 	// spec: APP-001.16
+	it.each([['without Cancel', false], ['with Cancel', true]])('emits cancel once on Escape when closable, %s', async (_label, cancel) => {
+		const wrapper = mountDialog({ closable: true, cancel }, CHECKBOX)
+
+		await wrapper.find('input').trigger('keydown', { key: 'Escape' })
+
+		expect(wrapper.emitted('cancel')).toHaveLength(1)
+	})
+
+	// spec: APP-001.16
 	it('stays open on Escape from a checkbox without Cancel, and on another key', async () => {
 		const uncancellable = mountDialog({}, CHECKBOX)
 		const cancellable = mountDialog({ cancel: true }, CHECKBOX)
