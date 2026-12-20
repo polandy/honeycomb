@@ -55,8 +55,12 @@ continues on another, and *Recent* can list the last folder sets with their prog
   rows are in, so a stored count never misses the done folders. It saves when the loupe has shown a
   picture (DECISIONS-002.10), and, for a folder set with a stored position, whenever its final count
   differs from the stored one, so a decision or undo in the grid reaches *Recent* without the loupe;
-  that save keeps the stored picture. A count that changes shows at once in every list that names
-  it, without the list opening again.
+  that save keeps the stored picture. It does so also when the stored picture is no longer in the
+  folder set, such as a photo deleted since, and when the set opened from *Recent* therefore
+  could not open the loupe there: the stored count is kept in step even though nothing is offered
+  (0.19.0 acceptance: a position stored before the upgrade kept 101 of 864 and 4 of 8 on every
+  surface, since its picture was gone and only a found picture kept the count in step). A count
+  that changes shows at once in every list that names it, without the list opening again.
 - The positions and the folder rows are read again, the cull's decisions written first, when the
   picker opens and when the page shows again after another tab or device was used, so a count
   decided elsewhere reaches *Recent*.
@@ -136,7 +140,8 @@ continues on another, and *Recent* can list the last folder sets with their prog
 - **Given** no position for the folder set, or one whose picture is no longer in it
 - **When** the folder set opens
 - **Then** nothing is offered, and nothing is saved until the loupe shows a picture; a folder set
-  with a stored position saves its changed count with the stored picture (DECISIONS-002.24)
+  with a stored position saves its changed count with the stored picture, also when that picture
+  is no longer in it (DECISIONS-002.24)
 
 ### DECISIONS-002.11 – A failed read or save
 
@@ -248,6 +253,9 @@ continues on another, and *Recent* can list the last folder sets with their prog
   stored picture
 - **And** a stored count the open toolbar does not share, such as 0 of 2 for a folder marked done
   since, is saved as the toolbar's once the count is final
+- **And** for `2025 + subfolders` with a position stored before the upgrade saying 3 of 4 at a photo
+  deleted since, a decision in the grid and going back to *Folders* leave *Recent*, *Continue* and
+  the picker saying the toolbar's 1 of 4
 
 ### DECISIONS-002.25 – The counts are read again when they may have changed elsewhere
 
@@ -280,3 +288,4 @@ The progress of the open cull (GRID-002).
 | 2026-12-09 | Deciding in the search results stores no resume position (DECISIONS-002.23, SEARCH-005) |
 | 2026-12-18 | One decided count per folder set: the folder rows' tally on every surface, no save before the rows are read, both read again when the page shows (DECISIONS-002.24, .25, #548) |
 | 2026-12-19 | The toolbar's count on every surface: the folder rows' tally is no source; a grid decision saves the count of a stored position (DECISIONS-002.8, .10, .24, #579) |
+| 2026-12-20 | A stored position whose picture is gone keeps its count in step too (DECISIONS-002.10, .24) |

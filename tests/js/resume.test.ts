@@ -138,6 +138,38 @@ describe('useResume', () => {
 		expect(flow.saved.map(({ fileId, decided, total }) => [fileId, decided, total])).toEqual([[3, 2, 3], [3, 1, 3]])
 	})
 
+	// spec: DECISIONS-002.10, DECISIONS-002.24
+	it('saves the toolbar\'s count with the stored file of a position whose picture is gone, though it offers nothing', async () => {
+		const flow = resumeOn(async () => [stored(99)])
+		flow.offer()
+		await flushPromises()
+		expect(flow.offered.value).toBe(false)
+
+		flow.progress.value = { decided: 2, total: 3 }
+		await flushPromises()
+
+		expect(flow.saved.map(({ fileId, decided, total }) => [fileId, decided, total])).toEqual([[99, 0, 3], [99, 2, 3]])
+	})
+
+	// spec: DECISIONS-002.10, DECISIONS-002.24
+	it('saves the toolbar\'s count when a position from Recent opens no picture, and nothing for a folder set without a position', async () => {
+		const flow = resumeOn(async () => [stored(99)])
+		flow.resumeAt(99)
+		await flushPromises()
+		expect(flow.opened).toEqual([])
+
+		flow.progress.value = { decided: 2, total: 3 }
+		await flushPromises()
+		expect(flow.saved.map(({ fileId, decided, total }) => [fileId, decided, total])).toEqual([[99, 0, 3], [99, 2, 3]])
+
+		const unstored = resumeOn(async () => [stored(99, { paths: ['/Other'], subfolders: false })])
+		unstored.resumeAt(99)
+		await flushPromises()
+		unstored.progress.value = { decided: 2, total: 3 }
+		await flushPromises()
+		expect(unstored.saved).toEqual([])
+	})
+
 	it('does not offer once the user has moved on, nor for a folder set opened since', async () => {
 		let answer = (_positions: unknown) => {}
 		const flow = resumeOn(() => new Promise((resolve) => (answer = resolve)))
