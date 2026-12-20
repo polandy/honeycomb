@@ -71,6 +71,16 @@ describe('the By folder and By group tabs', () => {
 		expect(wrapper.find('[data-pair-filter]').exists()).toBe(false)
 	})
 
+	// spec: DUPLICATES-004.5
+	it('names the pair\'s server totals on the tabs, not the groups loaded so far', async () => {
+		const open = pair('1', { groups: 600, tiers: { exact: 400, same: 200 }, a: { ...pair('1').a, path: GARDASEE }, b: { ...pair('1').b, path: CAMERA } })
+		const wrapper = await mountView(true, [open])
+
+		await wrapper.find('[data-folder-pair]').trigger('click')
+
+		expect(wrapper.findAll('[aria-label="Kind of duplicate"] [role="tab"]').map((each) => each.text())).toEqual(['All 600', 'Exact copies 400', 'Same image 200'])
+	})
+
 	// spec: DUPLICATES-004.14
 	it('retries the failed pairs from the view', async () => {
 		const api = { groups: vi.fn(async () => pageOf([])), run: vi.fn(async () => ({ state: 'idle' as const, done: 0, total: 0, phases: PHASES })), start: vi.fn(), stop: vi.fn(), dismiss: vi.fn() }
