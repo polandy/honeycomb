@@ -527,8 +527,9 @@ IMAGES-001.
   request is under way, then *3 copies · 6 similar*, *1 copy* or *6 similar* (the shown photo is
   not its own copy); with nothing found a quiet icon named "No copies or similar photos"
 - **And** the chip's name is "Copies and similar: 3 copies, 6 similar photos", it carries
-  `aria-busy` while it checks, and a status region says the result once when it arrives (a found count or the failure; the quiet
-  none-found icon is not spoken, so paging through plain photos stays silent)
+  `aria-busy` while it checks, and a status region says the result once when it arrives (a found
+  count or the failure; the quiet none-found icon is not spoken, so paging through plain photos
+  stays silent)
 - **And** the chip has a slot of 148 px from the moment the photo shows, so the answer moves
   nothing and the title row never wraps because of it; at 520 px or less the slot is an icon of
   the button height and the words are in the name only
