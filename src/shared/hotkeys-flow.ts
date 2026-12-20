@@ -14,7 +14,7 @@ export type HotkeyHandlers = {
 const KEYDOWN = 'keydown'
 
 /** Whether a key goes to a text field rather than to the screen. */
-export const isTyping = (target: EventTarget | null) => target instanceof HTMLElement && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))
+const isTyping = (target: EventTarget | null) => target instanceof HTMLElement && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))
 
 /** Whether Tab and Space belong to the screen: on the page body or the screen's own element, not on a focused control. */
 const onScreen = (target: EventTarget | null) => !(target instanceof HTMLElement) || target === document.body || target.dataset.hotkeysScreen !== undefined

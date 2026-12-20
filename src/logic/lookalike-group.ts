@@ -58,7 +58,7 @@ export interface LookalikeGroup {
 }
 
 /** How close a similar photo is, in three words (LOUPE-005.9). */
-export const CLOSENESS = { ALMOST: 'almost', VERY: 'very', CLOSE: 'close' } as const
+const CLOSENESS = { ALMOST: 'almost', VERY: 'very', CLOSE: 'close' } as const
 
 /** One of the closeness words. */
 export type Closeness = typeof CLOSENESS[keyof typeof CLOSENESS]
