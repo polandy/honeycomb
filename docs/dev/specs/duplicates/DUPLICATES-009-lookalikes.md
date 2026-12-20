@@ -60,7 +60,9 @@ table of its own (ADR 0123). The loupe chip and the group view are later steps.
 - **Each similar photo** carries its folder's **kind** (DUPLICATES-008: the user's override, else the
   kind detected from the name), whether the folder is **locked** (a `selection` or `slideshow`
   folder that *Selection folders* has not resolved, as in DUPLICATES-006), whether the folder is
-  **done** (FOLDERS-006), the **offset** of its capture time from the shown photo's in seconds
+  **done** (FOLDERS-006), the scope **part** its folder belongs to (`own`, `siblings` or `parent`,
+  so the group view narrows the scope without asking again, LOUPE-005), its lead's **etag** (for the
+  preview's version), the **offset** of its capture time from the shown photo's in seconds
   (null when either has none), and **series**: same camera (make and model), both capture times
   known and at most 30 seconds apart, the series gap of SERIES-001.
 - **Cost.** The request reads each store in a fixed number of queries, whatever the size of the
@@ -77,7 +79,7 @@ table of its own (ADR 0123). The loupe chip and the group view are later steps.
      "copies": [{"lead": 12, "folder": "Photos/2024", "kind": "trip", "locked": false, "...": "..."}]},
    "notChecked": 0,
    "similar": [{"fileId": 15, "name": "b.jpg", "folder": "Photos/2024", "bits": 3, "offset": 4,
-     "series": true, "kind": "trip", "locked": false, "done": false}],
+     "series": true, "kind": "trip", "locked": false, "done": false, "part": "own", "etag": "abc"}],
    "notCompared": 2, "unreadable": 0,
    "scope": {"own": {"folders": 1, "photos": 1208}, "siblings": {"folders": 11, "photos": 9412},
      "parent": {"folders": 1, "photos": 37}}}
@@ -124,7 +126,7 @@ table of its own (ADR 0123). The loupe chip and the group view are later steps.
   a subfolder of the sibling, in the parent and in a sibling of the parent
 - **When** the look-up runs with `scope=own,siblings,parent`, then with `scope=siblings`
 - **Then** only the photos of the own folder, the sibling and the parent are similar, then only the
-  sibling's
+  sibling's; each names its scope `part` (`own`, `siblings`, `parent`) and its lead's `etag`
 
 ### DUPLICATES-009.6 – Shares are left out
 

@@ -536,9 +536,8 @@ IMAGES-001.
   in the 28 px line 2 of LOUPE-001.35 and is 28 px high, so the row keeps the name its 5 em beside
   the series chip; the chip's 40 px may turn the flags of line 2 into icons on a 360 px phone
   (LOUPE-001.40)
-- **And** `S` and *More › Copies and similar…* open the same group as a tap on the chip; the group
-  view itself is a later step of the concept (L4), until then the loupe only reports the request
-  with its photo
+- **And** `S` and *More › Copies and similar…* open the same group as a tap on the chip: the group
+  view of LOUPE-005.6
 
 - **Given** the look-up failed
 - **When** the chip shows

@@ -1,0 +1,233 @@
+// SPDX-FileCopyrightText: 2026 honeycomb contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// @vitest-environment happy-dom
+import type { LookalikeAnswer } from '../../../src/logic/lookalikes.ts'
+import type { LookalikeState } from '../../../src/loupe/loupe-lookalikes.ts'
+
+import { enableAutoUnmount, mount } from '@vue/test-utils'
+import { afterEach, describe, expect, it } from 'vitest'
+import LoupeLookalikeGroup from '../../../src/components/LoupeLookalikeGroup.vue'
+import { DialogStub } from './stubs.ts'
+
+const FILE = { fileId: 12, name: 'IMG_1.jpg', size: 10, etag: 'e12', role: 'rendered' }
+const COPY = { lead: 12, folder: 'Photos/2026/Italy/Day 3', files: [FILE], width: 6000, height: 4000, captureTime: null, camera: null, export: false, flag: null, keepRaw: false, rating: null, colourLabel: null, tags: [], locked: false, kind: 'trip' }
+const GROUP = {
+	id: 'g',
+	tier: 'exact',
+	status: 'clear',
+	reason: null,
+	keeper: 0,
+	rule: 'pair',
+	savedBytes: 20,
+	copies: [
+		COPY,
+		{ ...COPY, lead: 13, folder: 'Photos/Backup/Phone import/2026-08', files: [{ ...FILE, fileId: 13 }], kind: 'backup' },
+		{ ...COPY, lead: 14, folder: 'Photos/Best of Italy', files: [{ ...FILE, fileId: 14 }], kind: 'selection', locked: true },
+	],
+}
+const SIMILAR = { fileId: 20, name: 'IMG_2.jpg', folder: 'Photos/2026/Italy/Day 3', bits: 3, offset: 4, series: true, kind: 'trip', locked: false, done: false, part: 'own', etag: 'e20' }
+const SCOPE = { own: { folders: 1, photos: 1208 }, siblings: { folders: 11, photos: 9412 }, parent: { folders: 1, photos: 37 } }
+const ANSWER = {
+	fileId: 12,
+	lead: 12,
+	copies: GROUP,
+	notChecked: 0,
+	similar: [
+		SIMILAR,
+		{ ...SIMILAR, fileId: 21, name: 'IMG_3.jpg', bits: 6, offset: -240, series: false, folder: 'Photos/2026/Italy/Day 2', part: 'siblings', done: true, etag: 'e21' },
+		{ ...SIMILAR, fileId: 22, name: 'IMG_4.jpg', bits: 9, offset: null, series: false, folder: 'Photos/2026/Italy', part: 'parent', kind: 'selection', locked: true, etag: 'e22' },
+	],
+	notCompared: 0,
+	unreadable: 0,
+	scope: SCOPE,
+} as unknown as LookalikeAnswer
+const ALL = { own: true, siblings: true, parent: true }
+const PHOTO = { fileId: 12, name: 'IMG_1.jpg', folder: '/Photos/2026/Italy/Day 3', preview: '/preview/12' }
+
+const ready = (answer: unknown = ANSWER): LookalikeState<LookalikeAnswer> => ({ phase: 'ready', answer: answer as LookalikeAnswer })
+
+function mountGroup(state: LookalikeState<LookalikeAnswer> = ready(), scope = ALL) {
+	return mount(LoupeLookalikeGroup, {
+		attachTo: document.body,
+		props: { state, photo: PHOTO, scope, previewOf: (fileId: number, etag: string) => `/preview/${fileId}/${etag}` },
+		global: { stubs: { NcDialog: DialogStub } },
+	})
+}
+
+const cards = (wrapper: ReturnType<typeof mountGroup>) => wrapper.findAll('[data-similar-card]')
+const rows = (wrapper: ReturnType<typeof mountGroup>) => wrapper.findAll('[data-duplicate-copy]')
+const buttonNamed = (wrapper: ReturnType<typeof mountGroup>, name: string) => wrapper.findAll('button').find((button) => button.text() === name)
+
+enableAutoUnmount(afterEach)
+
+describe('LoupeLookalikeGroup', () => {
+	// spec: LOUPE-005.6
+	it('opens on the full stage, named after the shown photo, and goes back by its button', async () => {
+		const wrapper = mountGroup()
+		const dialog = wrapper.find('[role="dialog"]')
+
+		expect(dialog.attributes('name')).toBe('Copies and similar · IMG_1.jpg')
+		expect(dialog.attributes('data-size')).toBe('full')
+		expect(dialog.attributes('data-container')).toBe('.photo-loupe')
+		await buttonNamed(wrapper, 'Back to the photo')!.trigger('click')
+
+		expect(wrapper.emitted('close')).toHaveLength(1)
+	})
+
+	// spec: LOUPE-005.6
+	it('closes on S, but not on S with a modifier or typed into a field', async () => {
+		const wrapper = mountGroup()
+
+		window.dispatchEvent(new KeyboardEvent('keydown', { key: 's', ctrlKey: true }))
+		window.dispatchEvent(new KeyboardEvent('keydown', { key: 'p' }))
+		expect(wrapper.emitted('close')).toBeUndefined()
+		window.dispatchEvent(new KeyboardEvent('keydown', { key: 's' }))
+
+		expect(wrapper.emitted('close')).toHaveLength(1)
+	})
+
+	// spec: LOUPE-005.7
+	it.each([['waiting'], ['checking']] as const)('shows the progress bar while the look-up is %s', (phase) => {
+		const wrapper = mountGroup({ phase })
+		const bar = wrapper.find('[role="progressbar"]')
+
+		expect(bar.attributes('aria-label')).toBe('Checking for copies and similar photos')
+		expect(wrapper.text()).toContain('Checking…')
+		expect(cards(wrapper)).toHaveLength(0)
+	})
+
+	// spec: LOUPE-005.7
+	it('says the check failed and asks again on Try again', async () => {
+		const wrapper = mountGroup({ phase: 'failed' })
+
+		expect(wrapper.text()).toContain('The check failed.')
+		await buttonNamed(wrapper, 'Try again')!.trigger('click')
+
+		expect(wrapper.emitted('retry')).toHaveLength(1)
+	})
+
+	// spec: LOUPE-005.7
+	it('takes an answer without the group\'s fields for a failed check', () => {
+		const wrapper = mountGroup(ready({ copies: null, similar: [{ fileId: 3 }] }))
+
+		expect(wrapper.text()).toContain('The check failed.')
+		expect(buttonNamed(wrapper, 'Try again')).toBeDefined()
+	})
+
+	// spec: LOUPE-005.7
+	it('says nothing was found, with no section', () => {
+		const wrapper = mountGroup(ready({ ...ANSWER, copies: null, similar: [] }))
+
+		expect(wrapper.text()).toContain('No copies or similar photos found.')
+		expect(wrapper.findAll('h3')).toHaveLength(0)
+	})
+
+	// spec: LOUPE-005.7
+	it('names the folders it could not read and the photos not compared yet', () => {
+		const wrapper = mountGroup(ready({ ...ANSWER, unreadable: 2, notCompared: 145 }))
+
+		expect(wrapper.text()).toContain('2 folders could not be read. The rest is shown.')
+		expect(wrapper.text()).toContain('145 photos not compared yet.')
+		expect(mountGroup().text()).not.toContain('could not be read')
+		expect(mountGroup().text()).not.toContain('not compared yet')
+	})
+
+	// spec: LOUPE-005.8
+	it('lists the copies as the duplicate rows: kind and verdict in words, the shown photo marked, the path in full in its name', () => {
+		const wrapper = mountGroup()
+
+		expect(wrapper.find('[data-lookalike-copies] h3').text()).toBe('Copies (2)')
+		expect(rows(wrapper).map((row) => row.attributes('data-verdict'))).toEqual(['keep', 'remove', 'locked'])
+		expect(rows(wrapper)[0]!.text()).toContain('This photo')
+		expect(rows(wrapper)[1]!.text()).not.toContain('This photo')
+		expect(rows(wrapper).map((row) => row.find('[data-copy-kind]').text())).toEqual(['Trip', 'Backup', 'Selection folder'])
+		expect(rows(wrapper)[2]!.text()).toContain('Locked: selection folder')
+		const path = rows(wrapper)[1]!.find('.path-text')
+		expect(path.attributes('title')).toBe('Photos/Backup/Phone import/2026-08/IMG_1.jpg')
+		expect(path.find('[data-path-full]').text()).toBe('Photos/Backup/Phone import/2026-08/IMG_1.jpg')
+		expect(rows(wrapper)[1]!.find('img').attributes('src')).toBe('/preview/13/e12')
+		expect(rows(wrapper)[0]!.findAll('button')).toHaveLength(0)
+	})
+
+	// spec: LOUPE-005.9
+	it('shows the shown photo first, then each similar photo with its closeness, offset and marks in words', () => {
+		const wrapper = mountGroup()
+		const all = cards(wrapper)
+
+		expect(wrapper.find('[data-lookalike-similar] h3').text()).toBe('Similar (3)')
+		expect(all).toHaveLength(4)
+		expect(all[0]!.text()).toContain('This photo')
+		expect(all[0]!.find('img').attributes('src')).toBe('/preview/12')
+		expect(all[1]!.text()).toContain('IMG_2.jpg')
+		expect(all[1]!.text()).toContain('Almost the same · +4 s')
+		expect(all[1]!.text()).toContain('Series')
+		expect(all[1]!.find('img').attributes('src')).toBe('/preview/20/e20')
+		expect(all[2]!.text()).toContain('Very close · −4 min')
+		expect(all[2]!.text()).toContain('In a done folder')
+		expect(all[2]!.text()).not.toContain('Series')
+		expect(all[3]!.text()).toContain('Close')
+		expect(all[3]!.text()).toContain('Locked: selection folder')
+		expect(all[3]!.attributes('aria-label')).toBe('IMG_4.jpg, Photos/2026/Italy, Close, Locked: selection folder')
+		expect(all[3]!.findAll('button')).toHaveLength(0)
+	})
+
+	// spec: LOUPE-005.10
+	it('shows the three scope chips with their counts, pressed when on, and reports a switch', async () => {
+		const wrapper = mountGroup(ready(), { own: true, siblings: false, parent: true })
+		const chips = wrapper.findAll('[data-scope-part]')
+
+		expect(chips.map((chip) => chip.text())).toEqual(['This folder (1,208)', 'Sibling folders (11 · 9,412)', 'Parent folder (37)'])
+		expect(chips.map((chip) => chip.attributes('aria-pressed'))).toEqual(['true', 'false', 'true'])
+		expect(cards(wrapper).map((card) => card.attributes('data-similar-card'))).toEqual(['12', '20', '22'])
+		await chips[2]!.trigger('click')
+
+		expect(wrapper.emitted('update:scope')).toEqual([[{ own: true, siblings: false, parent: false }]])
+	})
+
+	// spec: LOUPE-005.10
+	it('asks to switch a folder on when every chip is off', () => {
+		const wrapper = mountGroup(ready(), { own: false, siblings: false, parent: false })
+
+		expect(wrapper.text()).toContain('Switch on a folder above to see similar photos.')
+		expect(cards(wrapper)).toHaveLength(0)
+	})
+
+	// spec: LOUPE-005.11
+	it('shows the 24 closest, then 24 more on each Show more, and starts again at 24 on a scope switch', async () => {
+		const many = Array.from({ length: 60 }, (_, at) => ({ ...SIMILAR, fileId: 100 + at, name: `IMG_${100 + at}.jpg`, etag: `e${at}` }))
+		const wrapper = mountGroup(ready({ ...ANSWER, similar: many }))
+
+		expect(cards(wrapper)).toHaveLength(25)
+		expect(wrapper.text()).toContain('Narrow the scope above to see fewer.')
+		await buttonNamed(wrapper, 'Show 24 more')!.trigger('click')
+		expect(cards(wrapper)).toHaveLength(49)
+		await buttonNamed(wrapper, 'Show 12 more')!.trigger('click')
+		expect(cards(wrapper)).toHaveLength(61)
+		expect(wrapper.findAll('button').some((button) => button.text().startsWith('Show '))).toBe(false)
+		await wrapper.setProps({ scope: { own: true, siblings: false, parent: true } })
+
+		expect(cards(wrapper)).toHaveLength(25)
+	})
+
+	// spec: LOUPE-005.12
+	it('gives each section one Tab stop and moves the focus with the arrow keys, Home and End', async () => {
+		const wrapper = mountGroup()
+		const all = () => cards(wrapper)
+
+		expect(all().map((card) => card.attributes('tabindex'))).toEqual(['0', '-1', '-1', '-1'])
+		expect(rows(wrapper).map((row) => row.attributes('tabindex'))).toEqual(['0', '-1', '-1'])
+		await all()[0]!.trigger('keydown', { key: 'ArrowRight' })
+		expect(all().map((card) => card.attributes('tabindex'))).toEqual(['-1', '0', '-1', '-1'])
+		expect(document.activeElement).toBe(all()[1]!.element)
+		await all()[1]!.trigger('keydown', { key: 'End' })
+		expect(document.activeElement).toBe(all()[3]!.element)
+		await all()[3]!.trigger('keydown', { key: 'ArrowUp' })
+		expect(document.activeElement).toBe(all()[2]!.element)
+		await all()[2]!.trigger('keydown', { key: 'Home' })
+		expect(document.activeElement).toBe(all()[0]!.element)
+		await rows(wrapper)[0]!.trigger('keydown', { key: 'ArrowDown' })
+
+		expect(document.activeElement).toBe(rows(wrapper)[1]!.element)
+		expect(all()[0]!.attributes('tabindex')).toBe('0')
+	})
+})
