@@ -1,0 +1,58 @@
+<!doctype html>
+<!-- SPDX-FileCopyrightText: 2026 honeycomb contributors -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>honeycomb mockup – minimal edit – before and after</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="edit.css">
+</head>
+<body>
+<div class="stage editing">
+<header class="title">
+  <button class="ib" aria-label="Close the loupe"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 5l10 10M15 5L5 15"/></svg></button>
+  <span class="name">DSC_0412</span>
+  <span class="chip">RAW · JPG</span>
+  <span class="chip edited"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h14M3 14h14"/><circle cx="8" cy="6" r="2" fill="currentColor"/><circle cx="13" cy="14" r="2" fill="currentColor"/></svg><span class="hide-phone">Edited</span></span>
+  <span class="pos">12 / 240</span>
+</header>
+<main class="photo"><div class="frame">
+  <div class="phone-only" style="position:absolute;inset:0"><img src="sample-photo.svg" alt="The photo as it was, shown while Before is held"><span class="pill">Before · release to see the edit</span></div>
+  <div class="split hide-phone"><img src="sample-photo.svg" alt="Before"><div class="after"><img src="sample-photo.svg" alt="After" class="edited-look" style="width:100%;height:100%;object-fit:cover"></div><span class="line"></span><span class="grip" aria-label="Move the divide">⇔</span><span class="tag" style="left:10px">Before</span><span class="tag" style="right:10px">After</span></div>
+</div></main>
+<section class="panel" aria-label="Edit">
+  <div class="tabs" role="tablist">
+  <button class="tab" role="tab" aria-selected="false"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 2v13h13M2 5h13v13"/></svg>Crop</button>
+  <button class="tab" role="tab" aria-selected="true"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="3.5"/><path d="M10 1.5v2.5M10 16v2.5M1.5 10H4M16 10h2.5M4 4l1.8 1.8M14.2 14.2L16 16M4 16l1.8-1.8M14.2 5.8L16 4"/></svg>Light</button>
+  <button class="tab" role="tab" aria-selected="false"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 2.5c3 4 5 6.5 5 9a5 5 0 0 1-10 0c0-2.5 2-5 5-9z"/></svg>Colour</button>
+</div>
+  <div class="controls">
+    <div class="phone-only"><div class="row changed"><span class="lbl">Exposure</span><span class="track" role="slider" aria-label="Exposure" aria-valuetext="+0.45"><span class="fill" style="left:50%;width:4.5%"></span><span class="knob" style="left:54.5%"></span></span><span class="val">+0.45</span></div><div class="row changed"><span class="lbl">Shadows</span><span class="track" role="slider" aria-label="Shadows" aria-valuetext="+42"><span class="fill" style="left:50%;width:21%"></span><span class="knob" style="left:71%"></span></span><span class="val">+42</span></div></div>
+    <div class="hide-phone"><div class="group-h">Light</div>
+<div class="row changed"><span class="lbl">Exposure</span><span class="track" role="slider" aria-label="Exposure" aria-valuetext="+0.45"><span class="fill" style="left:50%;width:4.5%"></span><span class="knob" style="left:54.5%"></span></span><span class="val">+0.45</span></div>
+<div class="row changed"><span class="lbl">Contrast</span><span class="track" role="slider" aria-label="Contrast" aria-valuetext="+12"><span class="fill" style="left:50%;width:6%"></span><span class="knob" style="left:56%"></span></span><span class="val">+12</span></div>
+<div class="row changed"><span class="lbl">Highlights</span><span class="track" role="slider" aria-label="Highlights" aria-valuetext="−38"><span class="fill" style="left:31%;width:19%"></span><span class="knob" style="left:31%"></span></span><span class="val">−38</span></div>
+<div class="row changed"><span class="lbl">Shadows</span><span class="track" role="slider" aria-label="Shadows" aria-valuetext="+42"><span class="fill" style="left:50%;width:21%"></span><span class="knob" style="left:71%"></span></span><span class="val">+42</span></div>
+<div class="row"><span class="lbl">Whites</span><span class="track" role="slider" aria-label="Whites" aria-valuetext="0"><span class="fill" style="left:50%;width:0%"></span><span class="knob" style="left:50%"></span></span><span class="val">0</span></div>
+<div class="row changed"><span class="lbl">Blacks</span><span class="track" role="slider" aria-label="Blacks" aria-valuetext="−6"><span class="fill" style="left:47%;width:3%"></span><span class="knob" style="left:47%"></span></span><span class="val">−6</span></div><div class="group-h">Colour</div>
+<div class="row changed"><span class="lbl">Warmth</span><span class="track" role="slider" aria-label="Warmth" aria-valuetext="+8"><span class="fill" style="left:50%;width:4%"></span><span class="knob" style="left:54%"></span></span><span class="val">+8</span></div>
+<div class="row"><span class="lbl">Tint</span><span class="track" role="slider" aria-label="Tint" aria-valuetext="0"><span class="fill" style="left:50%;width:0%"></span><span class="knob" style="left:50%"></span></span><span class="val">0</span></div>
+<div class="row changed"><span class="lbl">Vibrance</span><span class="track" role="slider" aria-label="Vibrance" aria-valuetext="+15"><span class="fill" style="left:50%;width:7.5%"></span><span class="knob" style="left:57.5%"></span></span><span class="val">+15</span></div>
+<div class="row"><span class="lbl">Saturation</span><span class="track" role="slider" aria-label="Saturation" aria-valuetext="0"><span class="fill" style="left:50%;width:0%"></span><span class="knob" style="left:50%"></span></span><span class="val">0</span></div>
+      <p style="font-size:13px;color:var(--honeycomb-stage-text-muted)">Hold <span class="kbd">Y</span> for the whole photo as it was; <em>Side by side</em> in <em>More</em> shows the divide.</p></div>
+  </div>
+  <div class="actions">
+  <button class="ib label quiet">Cancel</button>
+  <button class="ib" aria-label="Undo"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 4L3 8l4 4"/><path d="M3 8h9a5 5 0 0 1 0 10H8"/></svg></button>
+  <button class="ib" aria-label="Redo" disabled style="opacity:.4"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 4l4 4-4 4"/><path d="M17 8H8a5 5 0 0 0 0 10h4"/></svg></button>
+  <span class="grow"></span>
+  <button class="ib label on" aria-pressed="true"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><rect x="2.5" y="3.5" width="15" height="13" rx="2"/><path d="M10 3.5v13"/><path d="M10 3.5h5.5a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H10z" fill="currentColor"/></svg><span>Before</span></button>
+  <button class="ib" aria-label="More edit actions"><svg viewBox="0 0 20 20" fill="currentColor"><circle cx="4" cy="10" r="1.8"/><circle cx="10" cy="10" r="1.8"/><circle cx="16" cy="10" r="1.8"/></svg></button>
+  <button class="ib primary">Done</button>
+</div>
+</section>
+</div>
+</body>
+</html>

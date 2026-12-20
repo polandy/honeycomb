@@ -1,0 +1,39 @@
+<!doctype html>
+<!-- SPDX-FileCopyrightText: 2026 honeycomb contributors -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>honeycomb mockup – minimal edit</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="edit.css">
+<style>
+body{overflow:auto;background:var(--honeycomb-stage);font-family:var(--font)}
+.index a{color:var(--color-primary-element-light-text,#9cc9ff)}
+.index{max-width:1100px;margin:0 auto;padding:24px 16px;color:var(--honeycomb-stage-text)}
+.index h1{font-size:22px;margin:0 0 8px}
+.index p{color:var(--honeycomb-stage-text-muted);line-height:1.5;margin:0 0 16px}
+.index ul.screens{list-style:none;padding:0;display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
+.index li{background:var(--honeycomb-stage-raised);border:1px solid var(--honeycomb-stage-border);border-radius:12px;padding:12px}
+.index li a{color:var(--honeycomb-stage-text)}
+.index li .shots{display:flex;gap:8px;margin-top:8px;align-items:flex-start}
+.index li img{width:30%;border-radius:4px;border:1px solid var(--honeycomb-stage-border)}
+.index li img.wide{width:66%}
+</style>
+</head>
+<body>
+<main class="index">
+<h1>Minimal edit – mockups</h1>
+<p>Concept: <a href="../../specs/minimal-edit.md">docs/dev/specs/minimal-edit.md</a>. Proposal, awaiting the owner's sign-off (ADR 0003). The sample photo is generated (<code>sample-photo.svg</code>); the edited look is only a CSS filter here. Each screen adapts to phone (below 520 px) and desktop (900 px and up); the PNGs are renders at 427 × 952 and 1440 × 900.</p>
+<ul class="screens">
+<li><a href="loupe.html"><strong>Loupe with Edit</strong></a><p>Edit sits between Reject and Pick (Shift+E). An edited photo shows the Edited chip in the title and a small mark on its filmstrip and grid tile.</p><div class="shots"><img src="loupe-phone.png" alt="Loupe with Edit, phone"><img class="wide" src="loupe-desktop.png" alt="Loupe with Edit, desktop"></div></li>
+<li><a href="crop.html"><strong>Crop and straighten</strong></a><p>Aspect chips, a straighten ruler (±45°), Rotate left/right and Level. The frame keeps the photo inside after straightening.</p><div class="shots"><img src="crop-phone.png" alt="Crop and straighten, phone"><img class="wide" src="crop-desktop.png" alt="Crop and straighten, desktop"></div></li>
+<li><a href="light.html"><strong>Light (and Colour on desktop)</strong></a><p>Exposure, Contrast, Highlights, Shadows, Whites, Blacks; Warmth, Tint, Vibrance, Saturation. Double-tap a name to reset it.</p><div class="shots"><img src="light-phone.png" alt="Light (and Colour on desktop), phone"><img class="wide" src="light-desktop.png" alt="Light (and Colour on desktop), desktop"></div></li>
+<li><a href="before-after.html"><strong>Before and after</strong></a><p>Phone: hold Before to see the original. Desktop: hold Y, or Side by side from More for a wipe.</p><div class="shots"><img src="before-after-phone.png" alt="Before and after, phone"><img class="wide" src="before-after-desktop.png" alt="Before and after, desktop"></div></li>
+<li><a href="copy-edit.html"><strong>Copy edit</strong></a><p>Choose the groups (Light and Colour on, Straighten and Crop off) and where they go: next photo, next N in the series, or keep copied.</p><div class="shots"><img src="copy-edit-phone.png" alt="Copy edit, phone"><img class="wide" src="copy-edit-desktop.png" alt="Copy edit, desktop"></div></li>
+<li><a href="paste-selection.html"><strong>Paste edit on a selection</strong></a><p>In the grid, Paste edit puts the copied edit on every selected photo, undoable from the toast.</p><div class="shots"><img src="paste-selection-phone.png" alt="Paste edit on a selection, phone"><img class="wide" src="paste-selection-desktop.png" alt="Paste edit on a selection, desktop"></div></li>
+</ul>
+</main>
+</body>
+</html>
