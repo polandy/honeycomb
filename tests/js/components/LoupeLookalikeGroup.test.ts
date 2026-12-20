@@ -1,13 +1,16 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // @vitest-environment happy-dom
+import type { Flag } from '../../../src/logic/decision.ts'
 import type { LookalikeAnswer } from '../../../src/logic/lookalikes.ts'
 import type { LookalikeState } from '../../../src/loupe/loupe-lookalikes.ts'
+import type { FlagsPhase } from '../../../src/loupe/use-lookalike-flags.ts'
 
 import { enableAutoUnmount, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it } from 'vitest'
 import LoupeLookalikeGroup from '../../../src/components/LoupeLookalikeGroup.vue'
 import { isLookalikeAnswer } from '../../../src/logic/lookalikes.ts'
+import { FLAGS_PHASE } from '../../../src/loupe/use-lookalike-flags.ts'
 import { DialogStub } from './stubs.ts'
 
 const FILE = { fileId: 12, name: 'IMG_1.jpg', size: 10, etag: 'e12', role: 'rendered' }
@@ -26,7 +29,7 @@ const GROUP = {
 		{ ...COPY, lead: 14, folder: 'Photos/Best of Italy', files: [{ ...FILE, fileId: 14 }], kind: 'selection', locked: true },
 	],
 }
-const SIMILAR = { fileId: 20, name: 'IMG_2.jpg', folder: 'Photos/2026/Italy/Day 3', bits: 3, offset: 4, series: true, kind: 'trip', locked: false, done: false, part: 'own', etag: 'e20' }
+const SIMILAR = { fileId: 20, name: 'IMG_2.jpg', folder: 'Photos/2026/Italy/Day 3', bits: 3, offset: 4, series: true, kind: 'trip', locked: false, done: false, part: 'own', etag: 'e20', members: [20] }
 const SCOPE = { own: { folders: 1, photos: 1208 }, siblings: { folders: 11, photos: 9412 }, parent: { folders: 1, photos: 37 } }
 const ANSWER = {
 	fileId: 12,
@@ -53,10 +56,12 @@ function ready(answer: unknown = ANSWER): LookalikeState<LookalikeAnswer> {
 	return { phase: 'ready', answer }
 }
 
-function mountGroup(state: LookalikeState<LookalikeAnswer> = ready(), scope = ALL) {
+const READY_FLAGS = { phase: FLAGS_PHASE.READY, flagOf: (): Flag => 'unflagged' }
+
+function mountGroup(state: LookalikeState<LookalikeAnswer> = ready(), scope = ALL, flags: { phase: FlagsPhase, flagOf: (fileId: number) => Flag } = READY_FLAGS) {
 	return mount(LoupeLookalikeGroup, {
 		attachTo: document.body,
-		props: { state, photo: PHOTO, scope, previewOf: (fileId: number, etag: string) => `/preview/${fileId}/${etag}` },
+		props: { state, photo: PHOTO, scope, previewOf: (fileId: number, etag: string) => `/preview/${fileId}/${etag}`, flags },
 		global: { stubs: { NcDialog: DialogStub } },
 	})
 }
@@ -237,5 +242,89 @@ describe('LoupeLookalikeGroup', () => {
 
 		expect(document.activeElement).toBe(rows(wrapper)[1]!.element)
 		expect(all()[0]!.attributes('tabindex')).toBe('0')
+	})
+
+	// spec: LOUPE-005.13, LOUPE-005.16, LOUPE-005.18
+	it('gives each unlocked similar card Pick and Reject toggles and says its flag, none on the shown photo or a locked card', async () => {
+		const wrapper = mountGroup(ready(), ALL, { phase: FLAGS_PHASE.READY, flagOf: (fileId) => (fileId === 21 ? 'rejected' : 'unflagged') })
+		const [shown, near, sibling, locked] = cards(wrapper)
+
+		expect(shown!.findAll('button')).toHaveLength(0)
+		expect(locked!.findAll('button')).toHaveLength(0)
+		expect(sibling!.text()).toContain('Rejected')
+		expect(sibling!.attributes('aria-label')).toContain('Rejected')
+		expect(sibling!.findAll('button').map((button) => [button.text(), button.attributes('aria-pressed')])).toEqual([['Pick', 'false'], ['Reject', 'true']])
+		expect(near!.findAll('button').map((button) => button.attributes('tabindex'))).toEqual(['-1', '-1'])
+		await near!.findAll('button')[1]!.trigger('click')
+
+		expect(wrapper.emitted('setFlag')).toEqual([[expect.objectContaining({ fileId: 20 }), 'rejected']])
+	})
+
+	// spec: LOUPE-005.13, LOUPE-005.14, LOUPE-005.15, LOUPE-005.16
+	it('flags the focused card by P, X and U, picks it and rejects the rest by Shift+P, and undoes by Ctrl+Z', async () => {
+		const wrapper = mountGroup()
+		const press = (init: KeyboardEventInit) => window.dispatchEvent(new KeyboardEvent('keydown', { ...init, cancelable: true }))
+
+		press({ key: 'x' })
+		press({ key: 'P', shiftKey: true })
+		expect(wrapper.emitted('setFlag')).toBeUndefined()
+		expect(wrapper.emitted('pickThisRejectRest')).toEqual([[null, [expect.objectContaining({ fileId: 20 }), expect.objectContaining({ fileId: 21 }), expect.objectContaining({ fileId: 22 })]]])
+		expect(buttonNamed(wrapper, 'Reject the other 2')).toBeDefined()
+		await cards(wrapper)[0]!.trigger('keydown', { key: 'ArrowRight' })
+		expect(buttonNamed(wrapper, 'Pick this, reject the other 1')).toBeDefined()
+		press({ key: 'x' })
+		press({ key: 'p' })
+		press({ key: 'u' })
+		press({ key: 'P', shiftKey: true })
+		press({ key: 'z', ctrlKey: true })
+
+		expect(wrapper.emitted('setFlag')).toEqual([[expect.objectContaining({ fileId: 20 }), 'rejected'], [expect.objectContaining({ fileId: 20 }), 'picked'], [expect.objectContaining({ fileId: 20 }), 'unflagged']])
+		expect(wrapper.emitted('pickThisRejectRest')![1]).toEqual([expect.objectContaining({ fileId: 20 }), [expect.objectContaining({ fileId: 21 }), expect.objectContaining({ fileId: 22 })]])
+		expect(wrapper.emitted('undoFlagStep')).toHaveLength(1)
+		await buttonNamed(wrapper, 'Pick this, reject the other 1')!.trigger('click')
+		expect(wrapper.emitted('pickThisRejectRest')).toHaveLength(3)
+	})
+
+	// spec: LOUPE-005.16
+	it('counts no locked or rejected card in the rest, and flags nothing from a locked card', async () => {
+		const wrapper = mountGroup(ready(), ALL, { phase: FLAGS_PHASE.READY, flagOf: (fileId) => (fileId === 21 ? 'rejected' : 'unflagged') })
+		const press = (init: KeyboardEventInit) => window.dispatchEvent(new KeyboardEvent('keydown', init))
+
+		expect(buttonNamed(wrapper, 'Reject the other 1')).toBeDefined()
+		await cards(wrapper)[0]!.trigger('keydown', { key: 'End' })
+		press({ key: 'x' })
+		press({ key: 'P', shiftKey: true })
+
+		expect(wrapper.emitted('setFlag')).toBeUndefined()
+		expect(wrapper.emitted('pickThisRejectRest')).toBeUndefined()
+		expect(wrapper.findAll('button').some((button) => button.text().startsWith('Pick this'))).toBe(false)
+	})
+
+	// spec: LOUPE-005.18
+	it('disables the flags while they are read and says when they could not be read', async () => {
+		const wrapper = mountGroup(ready(), ALL, { phase: FLAGS_PHASE.READING, flagOf: () => 'unflagged' })
+		const press = (init: KeyboardEventInit) => window.dispatchEvent(new KeyboardEvent('keydown', init))
+
+		expect(cards(wrapper)[1]!.findAll('button').every((button) => button.attributes('disabled') !== undefined)).toBe(true)
+		expect(buttonNamed(wrapper, 'Reject the other 2')!.attributes('disabled')).toBeDefined()
+		press({ key: 'P', shiftKey: true })
+		expect(wrapper.emitted('pickThisRejectRest')).toBeUndefined()
+		await wrapper.setProps({ flags: { phase: FLAGS_PHASE.FAILED, flagOf: () => 'unflagged' } })
+
+		expect(wrapper.text()).toContain('The flags could not be read.')
+		expect(cards(wrapper)[1]!.findAll('button').every((button) => button.attributes('disabled') !== undefined)).toBe(true)
+	})
+
+	// spec: LOUPE-005.15
+	it('leaves Ctrl+Z typed into a field, and a key with Alt, to the browser', () => {
+		const wrapper = mountGroup()
+		const field = document.createElement('input')
+		document.body.append(field)
+		field.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', ctrlKey: true, bubbles: true }))
+		window.dispatchEvent(new KeyboardEvent('keydown', { key: 'x', altKey: true }))
+		field.remove()
+
+		expect(wrapper.emitted('undoFlagStep')).toBeUndefined()
+		expect(wrapper.emitted('setFlag')).toBeUndefined()
 	})
 })

@@ -98,6 +98,11 @@ export async function fakeCullContext(entries: readonly ListingEntry[] = ENTRIES
 			calls.push(['toast', message, action])
 			return () => undefined
 		},
+		toastError: (message, action) => {
+			calls.push(['toastError', message, action])
+			return () => undefined
+		},
+		flagApi: fakeFlags().api,
 		settings: shallowRef(DEFAULT_SETTINGS),
 		updateSettings: record('updateSettings'),
 		viewState: fakeViewState(),

@@ -60,6 +60,22 @@ describe('useRovingFocus', () => {
 		expect(roving.tabindex(0)).toBe(0)
 	})
 
+	// spec: LOUPE-005.13
+	it('takes the Tab stop to an item focused by a click inside it, and names the active item', () => {
+		const roving = useRovingFocus()
+		const { root, items } = list(roving)
+		root.addEventListener('focusin', (event) => roving.onFocusin(event))
+		const button = document.createElement('button')
+		items[2]!.append(button)
+		button.focus()
+		expect(roving.active.value).toBe(2)
+		expect(roving.tabindex(2)).toBe(0)
+		root.dispatchEvent(new FocusEvent('focusin'))
+		expect(roving.active.value).toBe(2)
+		roving.onFocusin(new FocusEvent('focusin'))
+		expect(roving.active.value).toBe(2)
+	})
+
 	it('ignores an event that has no list element', () => {
 		const roving = useRovingFocus()
 		const event = new KeyboardEvent('keydown', { key: 'ArrowDown', cancelable: true })

@@ -285,6 +285,18 @@ final class LookalikesTest extends TestCase {
 	}
 
 	// spec: DUPLICATES-009.9
+	public function testEachSimilarPhotoNamesItsPhotoMembers(): void {
+		$this->photo(1, self::TRIP, 'IMG_1.jpg', visual: self::ZERO);
+		$this->photo(2, self::HIKE, 'IMG_2.jpg', visual: self::bitsOff(3));
+		$this->photo(5, self::HIKE, 'IMG_2.cr3', 300);
+
+		/** @var list<array{fileId: int, members: list<int>}> $similar */
+		$similar = $this->lookUp()['similar'];
+
+		$this->assertSame([[2, [2, 5]]], array_map(static fn (array $photo): array => [$photo['fileId'], $photo['members']], $similar));
+	}
+
+	// spec: DUPLICATES-009.9
 	public function testAnotherCameraIsNoSeries(): void {
 		$this->photo(1, self::TRIP, 'IMG_1.jpg', visual: self::ZERO);
 		$this->photo(2, self::TRIP, 'IMG_2.jpg', visual: self::bitsOff(4));

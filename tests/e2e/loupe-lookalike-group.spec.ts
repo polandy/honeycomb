@@ -44,6 +44,7 @@ function similar(count: number) {
 		done: at === 2,
 		part: PARTS[at % 3],
 		etag: `s${at}`,
+		members: [FAKE_ID + 10 + at],
 	}))
 }
 function answer(count: number) {
