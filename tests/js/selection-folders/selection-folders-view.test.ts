@@ -398,6 +398,57 @@ describe('the hand-off from Duplicates', () => {
 	})
 
 	// spec: SELFOLDERS-001.14
+	it('settles only once the focus is on the scan button', async () => {
+		let answer: (found: Candidate[]) => void = () => undefined
+		const { api } = fakeApi({ latest: async () => latest(), candidates: () => new Promise<Candidate[]>((resolve) => (answer = resolve)) })
+		const { wrapper } = await handOff(api, { folderId: 600, path: 'Photos/Diashow Rom 2015' })
+		expect(wrapper.attributes('data-settled')).toBeUndefined()
+
+		answer([...CANDIDATES, candidate(600, 'Diashow Rom 2015', 4, 'slideshow')])
+		await flushPromises()
+
+		expect(wrapper.attributes('data-settled')).toBeDefined()
+		expect(document.activeElement?.tagName).toBe('BUTTON')
+		wrapper.unmount()
+	})
+
+	// spec: SELFOLDERS-001.14
+	it('settles when the candidates cannot be read', async () => {
+		let fail: (error: Error) => void = () => undefined
+		const { api } = fakeApi({ latest: async () => latest(), candidates: () => new Promise<Candidate[]>((_resolve, reject) => (fail = reject)) })
+		const { wrapper } = await handOff(api, { folderId: 600, path: 'Photos/Diashow Rom 2015' })
+		expect(wrapper.attributes('data-settled')).toBeUndefined()
+
+		fail(new Error('unreadable'))
+		await flushPromises()
+
+		expect(wrapper.attributes('data-settled')).toBeDefined()
+		wrapper.unmount()
+	})
+
+	// spec: SELFOLDERS-001.14
+	it('waits again for the focus of a second start on the open page', async () => {
+		const found = [...CANDIDATES, candidate(600, 'Diashow Rom 2015', 4, 'slideshow'), candidate(601, 'Diashow Wien 2016', 4, 'slideshow')]
+		let reads = 0
+		let answer: (found: Candidate[]) => void = () => undefined
+		const { api } = fakeApi({ latest: async () => latest(), candidates: () => (++reads === 1 ? Promise.resolve(found) : new Promise<Candidate[]>((resolve) => (answer = resolve))) })
+		const { module, wrapper } = await handOff(api, { folderId: 600, path: 'Photos/Diashow Rom 2015' })
+		expect(wrapper.attributes('data-settled')).toBeDefined()
+
+		await module.openFolder({ folderId: 601, path: 'Photos/Diashow Wien 2016' })
+		await flushPromises()
+		expect(wrapper.attributes('data-settled')).toBeUndefined()
+
+		answer(found)
+		await flushPromises()
+
+		expect(wrapper.attributes('data-settled')).toBeDefined()
+		expect(rowsOf(wrapper).filter((row) => row[1] === true).map((row) => row[0])).toEqual(['/Photos/Diashow Wien 2016'])
+		expect(document.activeElement?.tagName).toBe('BUTTON')
+		wrapper.unmount()
+	})
+
+	// spec: SELFOLDERS-001.14
 	it('opens the scope screen with only a folder the scan does not list ticked', async () => {
 		const { api } = fakeApi({ latest: async () => latest(), candidates: async () => [...CANDIDATES, candidate(600, 'Diashow Rom 2015', 4, 'slideshow')] })
 		const { module, wrapper } = await handOff(api, { folderId: 600, path: 'Photos/Diashow Rom 2015' })
