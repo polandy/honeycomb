@@ -142,10 +142,50 @@ h2 { font-size: 16px; font-weight: 600; margin: 0; }
 .menu { position: fixed; right: 8px; top: 52px; z-index: 5; display: flex; flex-direction: column; min-width: 240px; padding: 4px; border-radius: var(--radius-l); background: var(--honeycomb-stage-raised); border: 1px solid var(--honeycomb-stage-border); box-shadow: 0 6px 24px rgb(0 0 0 / 50%); }
 .menu button { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; border-radius: var(--radius-m); text-align: left; }
 .toast { position: fixed; left: 50%; top: 60px; transform: translateX(-50%); z-index: 6; display: flex; align-items: center; gap: 8px; max-width: calc(100vw - 16px); padding: 4px 8px 4px 16px; min-height: 44px; border-radius: var(--radius-pill); background: var(--honeycomb-stage-raised); border: 1px solid var(--honeycomb-stage-border); box-shadow: 0 6px 24px rgb(0 0 0 / 50%); }
+.gridview { grid-column: 1 / -1; grid-row: 2 / -1; display: none; flex-wrap: wrap; align-content: flex-start; gap: 6px; padding: 8px; overflow-y: auto; --tile: 132px; }
+.only-grid { display: none; }
+[data-mode="grid"] .gridview { display: flex; }
+[data-mode="grid"] .only-grid { display: inline-flex; }
+[data-mode="grid"] .only-loupe, [data-mode="grid"] .only-edit, [data-mode="grid"] .stage, [data-mode="grid"] .panel, [data-mode="grid"] .rail, [data-mode="grid"] .actionbar, [data-mode="grid"] .strip { display: none; }
+.tile { position: relative; flex: none; height: var(--tile); max-width: 100%; padding: 0; border-radius: var(--radius-s); overflow: hidden; border: 2px solid transparent; line-height: 0; }
+.tile canvas { display: block; height: 100%; width: auto; max-width: 100%; }
+.tile.is-current { border-color: var(--honeycomb-stage-text); }
+.tile.is-pick { box-shadow: 0 3px 0 var(--honeycomb-pick-fill); }
+.tile.is-reject { box-shadow: 0 3px 0 var(--honeycomb-reject-fill); }
+.tile .mark { position: absolute; right: 6px; top: 6px; width: 24px; height: 24px; border-radius: 50%; background: var(--honeycomb-photo-shade); display: flex; align-items: center; justify-content: center; }
+.tile .mark .ic { width: 14px; height: 14px; }
+.tile .cap { position: absolute; left: 6px; bottom: 6px; padding: 1px 8px; border-radius: var(--radius-pill); background: var(--honeycomb-photo-shade); font-size: 11px; line-height: 1.5; }
+.empty { width: 100%; margin: 24px 0; text-align: center; line-height: 1.4; color: var(--honeycomb-stage-text-muted); }
+@media (min-width: 900px) { .gridview { --tile: 220px; gap: 8px; padding: 16px; } }
 .dlg { width: min(560px, calc(100vw - 24px)); color: var(--honeycomb-stage-text); background: var(--honeycomb-stage-raised); border: 1px solid var(--honeycomb-stage-border); border-radius: var(--radius-l); padding: 20px; }
 .dlg::backdrop { background: rgb(0 0 0 / 50%); }
 .dlg pre { max-height: 50vh; overflow: auto; padding: 12px; border-radius: var(--radius-m); background: var(--honeycomb-stage); font-size: 12px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
 .dlg form { display: flex; justify-content: flex-end; }
+.dlg.export { width: min(480px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow-y: auto; }
+.dlg.export h2 { margin: 0 0 4px; font-size: 18px; }
+.dlg.export > .muted { margin: 0 0 12px; font-size: 13px; }
+.seg { display: flex; padding: 2px; gap: 2px; border-radius: var(--radius-pill); background: var(--honeycomb-stage); border: 1px solid var(--honeycomb-stage-border); }
+.seg button { flex: 1 1 0; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: var(--default-clickable-area); padding: 0 10px; border-radius: var(--radius-pill); white-space: nowrap; font-size: 13px; }
+.seg button[aria-pressed="true"] { background: var(--color-primary-element-light); color: var(--color-primary-element-light-text); font-weight: 600; }
+.seg button:disabled { opacity: 0.4; }
+.field { display: grid; grid-template-columns: 76px minmax(0, 1fr) auto; align-items: center; gap: 8px; margin-top: 12px; }
+.field .seg, .field .namebox { grid-column: 2 / -1; }
+.lbl { font-size: 13px; color: var(--honeycomb-stage-text-muted); }
+.path { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; direction: rtl; text-align: left; font-size: 13px; }
+.namebox { display: flex; align-items: center; gap: 6px; padding: 0 12px; min-height: var(--default-clickable-area); border-radius: var(--radius-m); background: var(--honeycomb-stage); border: 1px solid var(--honeycomb-stage-border); }
+.namebox:focus-within { border-color: var(--color-primary-element-light-text); }
+.namebox input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: inherit; font: inherit; }
+.namebox.is-bad { border-color: var(--honeycomb-reject-fill); }
+.folders { display: flex; flex-direction: column; margin: 8px 0 0 84px; padding: 4px; border-radius: var(--radius-m); background: var(--honeycomb-stage); border: 1px solid var(--honeycomb-stage-border); }
+.folders button { display: flex; align-items: center; gap: 8px; min-height: var(--default-clickable-area); padding: 0 8px; border-radius: var(--radius-s); text-align: left; font-size: 13px; }
+.folders button[aria-pressed="true"] { background: var(--color-primary-element-light); color: var(--color-primary-element-light-text); }
+.hint { margin: 4px 0 0 84px; min-height: 16px; font-size: 12px; color: var(--honeycomb-stage-text-muted); }
+.hint.is-bad { color: #ff9c96; }
+.check { display: flex; align-items: center; gap: 10px; min-height: var(--default-clickable-area); margin-top: 8px; font-size: 13px; }
+.check input { width: 18px; height: 18px; accent-color: var(--color-primary-element); }
+.summary { margin: 8px 0 0; padding: 10px 12px; border-radius: var(--radius-m); background: var(--honeycomb-stage); font-size: 13px; font-variant-numeric: tabular-nums; }
+.dlg-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+@media (max-width: 480px) { .field { grid-template-columns: 64px minmax(0, 1fr) auto; } .folders, .hint { margin-left: 0; } .dlg.export { padding: 16px; } }
 
 @media (min-width: 900px) {
   [data-mode="edit"].app { grid-template-columns: minmax(0, 1fr) var(--panel-width) var(--rail-width); grid-template-areas: "top top top" "stage panel rail" "strip panel rail"; }

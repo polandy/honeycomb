@@ -6,13 +6,19 @@
   var HC = window.HC, geo = HC.geo, samples = HC.SAMPLES;
   var SVG_NS = 'http://www.w3.org/2000/svg';
   var WIDE = window.matchMedia('(min-width: 900px)');
-  var MIN_CROP = 48, TOAST_MS = 6000, THUMB_PX = 112, MAX_DPR = 2, DRAG_DPR = 1;
+  var MIN_CROP = 48, TOAST_MS = 6000, THUMB_PX = 112, MAX_DPR = 2, DRAG_DPR = 1, TILE_PX = 440, FOLDER = 'Chania';
   var ASPECTS = [{ id: 'free', label: 'Free' }, { id: 'original', label: 'Original' }, { id: '1:1', r: 1 }, { id: '4:3', r: 4 / 3 }, { id: '3:2', r: 3 / 2 }, { id: '16:9', r: 16 / 9 }];
   var ANGLE = { id: 'angle', label: 'Straighten', min: -45, max: 45, step: 0.1, def: 0, digits: 1, unit: '°' };
   var ORIENTATION = [[1, 6, 3, 8], [2, 5, 4, 7]];
+  /* Export: the sample photos are small, so the mockup's sizes are small too; the app offers 2560 and 1600 px. */
+  var EX_SIZES = [{ edge: 0, label: 'Original' }, { edge: 640, label: '640 px' }, { edge: 400, label: '400 px' }];
+  var EX_QUALITIES = [{ q: 95, label: 'Best' }, { q: 90, label: 'High' }, { q: 80, label: 'Small' }];
+  var EX_FOLDERS = ['Photos/2026/Chania', 'Photos/2026/Chania/Edited', 'Photos/Shared with family', 'Documents'];
+  var EX_SUFFIX = '-edited', EX_SUFFIX_PLAIN = '-export', EX_EXT = '.jpg', EX_MIME = 'image/jpeg', EX_BAD_NAME = /[\\/:*?"<>|]/;
 
-  var st = { index: 0, mode: 'loupe', tool: 'adjust', tab: 'light', open: { light: true, colour: true }, saved: {}, decision: {}, work: null, history: [], future: [], gesture: null, crop0: null, clip: null, before: false, split: false, splitX: 0.5, aspect: 'free', swap: false, view: null, scale: 1 };
-  var main, thumbGl, thumbCanvas = document.createElement('canvas'), sliders = {}, groupEls = {}, tabEls = {}, thumbEls = [], raf = 0, toastTimer = 0, toastUndo = null, drag = null;
+  var st = { index: 0, mode: 'loupe', tool: 'adjust', tab: 'light', open: { light: true, colour: true }, saved: {}, decision: {}, work: null, history: [], future: [], gesture: null, crop0: null, clip: null, onlyEdited: false, before: false, split: false, splitX: 0.5, aspect: 'free', swap: false, view: null, scale: 1 };
+  var ex = { target: 'folder', folder: EX_FOLDERS[0], edge: 0, q: 90, noGps: false, name: '', picking: false, files: {}, blob: null, dims: [0, 0], run: 0 };
+  var main, thumbGl, thumbCanvas = document.createElement('canvas'), sliders = {}, groupEls = {}, tabEls = {}, thumbEls = [], tileEls = [], raf = 0, toastTimer = 0, toastUndo = null, drag = null;
 
   function $(id) { return document.getElementById(id); }
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) { e.className = cls; } if (text) { e.textContent = text; } return e; }
@@ -93,6 +99,14 @@
     $('angleRow').appendChild(sliderRow(ANGLE, setAngle));
     ASPECTS.forEach(function (a) { var b = el('button', 'btn', a.label || a.id); b.dataset.aspect = a.id; $('aspects').appendChild(b); });
     var sw = el('button', 'ibtn'); sw.dataset.act = 'swap'; sw.setAttribute('aria-label', 'Swap upright and landscape'); sw.title = 'Swap upright and landscape'; sw.appendChild(icon('swap')); $('aspects').appendChild(sw);
+    EX_SIZES.forEach(function (z) { var b = el('button', '', z.label); b.dataset.exedge = z.edge; $('exSize').appendChild(b); });
+    EX_QUALITIES.forEach(function (z) { var b = el('button', '', z.label); b.dataset.exq = z.q; $('exQuality').appendChild(b); });
+    EX_FOLDERS.forEach(function (f) { var b = el('button'); b.dataset.exfolder = f; b.appendChild(icon('folder')); b.appendChild(document.createTextNode(f)); $('exFolders').appendChild(b); });
+    samples.forEach(function (sample, i) {
+      var b = el('button', 'tile'), c = el('canvas'), m = el('span', 'mark'), cap = el('span', 'cap', sample.name);
+      b.dataset.open = i; m.appendChild(icon('sliders')); m.title = 'Edited';
+      b.appendChild(c); b.appendChild(m); b.appendChild(cap); $('grid').appendChild(b); tileEls.push({ b: b, c: c, m: m });
+    });
     samples.forEach(function (sample, i) {
       var b = el('button', 'thumb'), c = el('canvas'), m = el('span', 'mark');
       b.dataset.index = i; b.setAttribute('aria-label', sample.name); m.appendChild(icon('sliders')); m.title = 'Edited';
@@ -108,8 +122,15 @@
   function sync() {
     var s = shown(), sample = cur(), app = $('app'), d = geo.oriented(sample, s);
     app.dataset.mode = st.mode; app.dataset.tool = st.tool;
-    $('tName').textContent = sample.name; $('tKind').textContent = sample.kind; $('tCount').textContent = (st.index + 1) + ' / ' + samples.length;
-    $('tEdited').hidden = HC.isNeutral(s, sample);
+    var grid = st.mode === 'grid', edited = samples.filter(function (x) { return st.saved[x.id]; }).length;
+    $('tName').textContent = grid ? FOLDER : sample.name; $('tKind').textContent = grid ? (st.onlyEdited ? edited + ' of ' + samples.length + ' photos' : samples.length + ' photos') : sample.kind; $('tCount').textContent = (st.index + 1) + ' / ' + samples.length;
+    $('tEdited').hidden = grid || HC.isNeutral(s, sample);
+    $('btnOnlyEdited').setAttribute('aria-pressed', String(st.onlyEdited)); $('gridEmpty').hidden = !(st.onlyEdited && !edited);
+    tileEls.forEach(function (t, i) {
+      var smp = samples[i], has = !!st.saved[smp.id];
+      t.b.hidden = st.onlyEdited && !has; t.m.hidden = !has; t.b.setAttribute('aria-label', smp.name + (has ? ', edited' : ''));
+      t.b.classList.toggle('is-current', i === st.index); t.b.classList.toggle('is-pick', st.decision[smp.id] === 'pick'); t.b.classList.toggle('is-reject', st.decision[smp.id] === 'reject');
+    });
     Object.keys(sliders).forEach(function (id) { paint(sliders[id], s[id]); });
     sliders.vigMid.inp.disabled = sliders.vigFeather.inp.disabled = s.vignette === 0;
     $('btnBW').setAttribute('aria-pressed', String(s.bw));
@@ -161,7 +182,7 @@
     $('tagBefore').hidden = !(compare || st.before); $('tagAfter').hidden = !compare;
   }
   function draw() {
-    if (!main) { return; }
+    if (!main || st.mode === 'grid') { return; }
     layout();
     var compare = st.mode === 'edit' && st.split && !cropTool();
     main.draw(cur(), shown(), st.view, { split: st.before ? 2 : (compare ? st.splitX : 0) });
@@ -169,9 +190,12 @@
   function render() { if (!raf) { raf = window.requestAnimationFrame(function () { raf = 0; draw(); }); } }
   function drawThumb(i) {
     var sample = samples[i], s = stored(sample), d = geo.oriented(sample, s), v = geo.view(s, d[0], d[1], false), t = thumbEls[i];
-    thumbCanvas.height = THUMB_PX; thumbCanvas.width = Math.round(THUMB_PX * v.vs[0] / v.vs[1]);
-    thumbGl.draw(sample, s, v, null);
-    t.c.width = thumbCanvas.width; t.c.height = thumbCanvas.height; t.c.getContext('2d').drawImage(thumbCanvas, 0, 0);
+    /* One render per size from the stored edit: the filmstrip thumbnail and the grid tile always show what the loupe shows. */
+    [[t.c, THUMB_PX], [tileEls[i].c, TILE_PX]].forEach(function (p) {
+      thumbCanvas.height = p[1]; thumbCanvas.width = Math.round(p[1] * v.vs[0] / v.vs[1]);
+      thumbGl.draw(sample, s, v, null);
+      p[0].width = thumbCanvas.width; p[0].height = thumbCanvas.height; p[0].getContext('2d').drawImage(thumbCanvas, 0, 0);
+    });
   }
 
   /* ---- saving (mock) ---- */
@@ -223,9 +247,65 @@
     return sample.name + '.xmp\n\n' + (lines.length ? lines.join('\n') : 'No edit: no crs: field is written.') + '\n\nEvery other field of the sidecar (rating, label, tags, fields of other tools) stays as it is.';
   }
 
+  /* ---- export: a new JPEG with the edit applied; a taken name gets a counter, nothing is ever replaced ---- */
+  function exTaken(folder) {
+    if (!ex.files[folder]) { ex.files[folder] = folder === EX_FOLDERS[0] ? samples.map(function (s) { return s.name + EX_EXT; }) : []; }
+    return ex.files[folder];
+  }
+  function exFree(stem, taken) {
+    var n = 1, name = stem + EX_EXT;
+    while (taken.indexOf(name) >= 0) { n += 1; name = stem + '-' + n + EX_EXT; }
+    return name;
+  }
+  function exNameError(stem) { return !stem ? 'Give the copy a name.' : EX_BAD_NAME.test(stem) ? 'A file name cannot contain / \\ : * ? " < > |' : ''; }
+  function exFinal() { var stem = ex.name.trim(); return ex.target === 'folder' ? exFree(stem, exTaken(ex.folder)) : stem + EX_EXT; }
+  function exKb(bytes) { return bytes < 1048576 ? Math.round(bytes / 1024) + ' KB' : (bytes / 1048576).toFixed(1) + ' MB'; }
+  function exRender() {
+    var sample = cur(), s = shown(), d = geo.oriented(sample, s), v = geo.view(s, d[0], d[1], false);
+    var k = ex.edge ? Math.min(1, ex.edge / Math.max(v.vs[0], v.vs[1])) : 1, out = document.createElement('canvas'), run = ++ex.run;
+    thumbCanvas.width = Math.max(1, Math.round(v.vs[0] * k)); thumbCanvas.height = Math.max(1, Math.round(v.vs[1] * k));
+    thumbGl.draw(sample, s, v, null);
+    out.width = thumbCanvas.width; out.height = thumbCanvas.height; out.getContext('2d').drawImage(thumbCanvas, 0, 0);
+    ex.dims = [out.width, out.height]; ex.blob = null; $('dlgExport').removeAttribute('data-ready');
+    out.toBlob(function (blob) { if (run === ex.run) { ex.blob = blob; exSync(); $('dlgExport').dataset.ready = '1'; } }, EX_MIME, ex.q / 100);
+  }
+  function exSync() {
+    var sample = cur(), stem = ex.name.trim(), err = exNameError(stem), folder = ex.target === 'folder', name = err ? '' : exFinal(), hint = '', full = geo.view(shown(), size()[0], size()[1], false).vs;
+    $('exLead').textContent = 'A new JPEG of ' + sample.name + ' with the edit applied. The original and its sidecar stay as they are.';
+    document.querySelectorAll('[data-extarget]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.extarget === ex.target)); });
+    $('exFolderRow').hidden = !folder; $('exFolders').hidden = !folder || !ex.picking; $('exChoose').setAttribute('aria-expanded', String(ex.picking));
+    $('exFolder').textContent = ex.folder;
+    document.querySelectorAll('[data-exfolder]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.exfolder === ex.folder)); });
+    document.querySelectorAll('[data-exedge]').forEach(function (b) { var e = Number(b.dataset.exedge); b.setAttribute('aria-pressed', String(e === ex.edge)); b.disabled = e > 0 && e >= Math.max(full[0], full[1]); });
+    document.querySelectorAll('[data-exq]').forEach(function (b) { b.setAttribute('aria-pressed', String(Number(b.dataset.exq) === ex.q)); });
+    if (err) { hint = err; } else if (folder && name !== stem + EX_EXT) { hint = stem + EX_EXT + ' is already there. The copy is saved as ' + name + '.'; }
+    $('exHint').textContent = hint; $('exHint').classList.toggle('is-bad', !!err); $('exName').parentNode.classList.toggle('is-bad', !!err);
+    $('exSummary').textContent = 'JPEG · ' + ex.dims[0] + ' × ' + ex.dims[1] + ' px · ' + (ex.blob ? exKb(ex.blob.size) : 'measuring…') + (ex.noGps ? ' · no location' : '');
+    $('exGoText').textContent = folder ? 'Export' : 'Download'; $('exGo').disabled = !!err || !ex.blob;
+  }
+  function exOpen() {
+    $('menu').hidden = true; ex.picking = false; $('exNoGps').checked = ex.noGps;
+    if (st.mode === 'edit' && !same(st.work, stored(cur()))) { store(st.index, st.work); }
+    ex.name = cur().name + (st.saved[cur().id] ? EX_SUFFIX : EX_SUFFIX_PLAIN); $('exName').value = ex.name;
+    exRender(); exSync(); $('dlgExport').showModal();
+  }
+  function exGo() {
+    var name = exFinal(), folder = ex.folder, list, url, a;
+    if ($('exGo').disabled) { return; }
+    $('dlgExport').close();
+    if (ex.target === 'folder') {
+      list = exTaken(folder); list.push(name);
+      toast('Exported to ' + folder + '/' + name, function () { list.splice(list.indexOf(name), 1); toast('The copy ' + name + ' is in the trash bin'); });
+      return;
+    }
+    url = URL.createObjectURL(ex.blob); a = el('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+    toast('Download started: ' + name);
+  }
+
   /* ---- commands ---- */
   var ACTS = {
-    back: function () { toast('The grid is not part of this mockup'); },
+    back: function () { st.mode = 'grid'; },
+    fedited: function () { st.onlyEdited = !st.onlyEdited; },
     edit: enter,
     done: function () { leave(true); },
     cancel: function () { leave(false); },
@@ -248,6 +328,10 @@
       st.aspect = 'free';
       if (st.mode === 'edit') { commit('Reset edit', function (s) { Object.assign(s, HC.neutral(cur())); }); } else if (st.saved[cur().id]) { storeWithUndo(st.index, null, 'Edit reset on ' + cur().name); }
     },
+    export: exOpen,
+    exgo: exGo,
+    exclose: function () { $('dlgExport').close(); },
+    exchoose: function () { ex.picking = !ex.picking; exSync(); },
     saved: function () { $('savedText').textContent = savedText(); $('dlgSaved').showModal(); },
     rotl: function () { commit('Rotate', function (s) { geo.turn(s, -1); }); },
     rotr: function () { commit('Rotate', function (s) { geo.turn(s, 1); }); },
@@ -318,9 +402,17 @@
       else if (b.dataset.tab) { st.tool = b.dataset.tab === 'crop' ? 'crop' : 'adjust'; if (b.dataset.tab !== 'crop') { st.tab = b.dataset.tab; } sync(); render(); }
       else if (b.dataset.group) { st.open[b.dataset.group] = !st.open[b.dataset.group]; sync(); }
       else if (b.dataset.aspect) { st.aspect = b.dataset.aspect; sync(); applyAspect(); }
+      else if (b.dataset.open) { st.index = Number(b.dataset.open); st.mode = 'loupe'; sync(); render(); }
       else if (b.dataset.index) { go(Number(b.dataset.index) - st.index); sync(); render(); }
+      else if (b.dataset.extarget) { ex.target = b.dataset.extarget; ex.picking = false; exSync(); }
+      else if (b.dataset.exfolder) { ex.folder = b.dataset.exfolder; ex.picking = false; exSync(); }
+      else if (b.dataset.exedge) { ex.edge = Number(b.dataset.exedge); exRender(); exSync(); }
+      else if (b.dataset.exq) { ex.q = Number(b.dataset.exq); exRender(); exSync(); }
       else if (b.id === 'toastUndo' && toastUndo) { $('toast').hidden = true; toastUndo(); sync(); render(); }
     });
+    $('exName').addEventListener('input', function () { ex.name = $('exName').value; exSync(); });
+    $('exName').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); exGo(); } });
+    $('exNoGps').addEventListener('change', function () { ex.noGps = $('exNoGps').checked; exSync(); });
     var crop = $('crop'), split = $('split'), splitDrag = false;
     crop.addEventListener('pointerdown', cropDown); crop.addEventListener('pointermove', cropMove); crop.addEventListener('pointerup', cropUp); crop.addEventListener('pointercancel', cropUp);
     split.addEventListener('pointerdown', function (e) { e.preventDefault(); split.setPointerCapture(e.pointerId); splitDrag = true; });
@@ -332,10 +424,11 @@
     ['pointerup', 'pointercancel'].forEach(function (n) { window.addEventListener(n, function () { before(false); }); });
     document.addEventListener('keydown', function (e) {
       var typing = e.target.tagName === 'INPUT', edit = st.mode === 'edit', k = e.key.toLowerCase();
-      if ($('dlgSaved').open) { return; }
+      if ($('dlgSaved').open || $('dlgExport').open) { return; }
       if ((e.ctrlKey || e.metaKey) && k === 'z') { e.preventDefault(); if (edit) { act(e.shiftKey ? 'redo' : 'undo'); } return; }
-      if (e.ctrlKey || e.metaKey || e.altKey) { return; }
+      if (e.ctrlKey || e.metaKey || e.altKey || st.mode === 'grid') { return; }
       if (e.shiftKey && k === 'e') { act(edit ? 'done' : 'edit'); }
+      else if (e.shiftKey && k === 's') { act('export'); }
       else if (e.shiftKey && k === 'c') { act('copy'); }
       else if (e.shiftKey && k === 'v') { act('paste'); }
       else if (edit && (k === 'enter' || k === 'escape')) { act('done'); }
@@ -365,7 +458,7 @@
     samples.forEach(function (s, i) { drawThumb(i); });
     /* A seam for the render checks: state, commands, a synchronous draw and the time of one frame. */
     window.__mock = {
-      st: st, act: act, draw: draw, shown: shown, savedText: savedText,
+      st: st, ex: ex, act: act, draw: draw, shown: shown, savedText: savedText,
       set: function (id, v) { begin(id); if (id === 'angle') { setAngle(st.work, v); } else { st.work[id] = v; } end(); draw(); },
       pixel: function (x, y) { draw(); return main.pixel(x, y); },
       frameMs: function (n) { var t = performance.now(), i; for (i = 0; i < n; i++) { st.work.exposure = (i % 21 - 10) / 10; draw(); main.pixel(0, 0); } st.work.exposure = 0; draw(); return (performance.now() - t) / n; },

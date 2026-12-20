@@ -62,7 +62,16 @@ Alternatives considered:
 7. **Cache:** `honeycomb_xmp_cache` gains one nullable column holding the picture's edit as short
    JSON (a new migration), so grids render edited tiles without reading sidecars. The server stores
    no edited image.
-8. **No new dependency** and no new endpoint.
+8. **Thumbnails:** every thumbnail of an edited picture is rendered in the browser by the same
+   pipeline and kept in a bounded cache under a key of file id, source version, edit digest, size
+   tier and pipeline version; it is made again exactly when that key changes. Nothing is written for
+   a thumbnail, so the original and Nextcloud's previews stay untouched.
+9. **Export:** the browser renders the full-size JPEG through the same pipeline and adds the
+   original's capture metadata in a pure TypeScript module; the copy carries no `crs:` settings.
+   It is either downloaded or sent to one new endpoint, `POST /api/v1/exports`, which stores the
+   bytes as a **new** file through `OCP\Files`, create-only: a taken name gets the next free
+   counter, chosen by the server, and no existing file is ever replaced.
+10. **No new dependency.** The export endpoint is the only new one.
 
 ## Consequences
 
@@ -79,7 +88,13 @@ Alternatives considered:
   fixture written by a crs-aware tool before the first real sidecar is written (step E2).
 - Editing needs WebGL2; without it the Edit action explains that editing is not available and
   everything else works as before.
-- Edited tiles cost one render each and a bounded bitmap cache in the browser; unedited pictures
-  cost nothing new.
+- Edited thumbnails cost one render each and a bounded cache in the browser; unedited pictures
+  cost nothing new. Outside honeycomb (Nextcloud Files, Photos, shares) thumbnails show the
+  original; an exported copy is the way to carry the edited pixels there.
+- The export's largest size is bounded by the device's canvas limit, and the upload by the server's
+  request size limit; both are measured and reported in the user's words, not worked around with a
+  server-side renderer.
+- A rejected alternative for export: rendering on the server would lift both limits but needs an
+  image library in the backend and a second implementation of the look.
 - The cache column is a published migration and cannot be changed afterwards (rule 11); its content
   is versioned by the XMP reader version.

@@ -22,7 +22,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 5. [Rendering](#rendering) and [how the look is verified](#how-the-look-is-verified)
 6. [Auto](#auto)
 7. [Architecture](#architecture)
-8. [The flow](#the-flow)
+8. [The flow](#the-flow), [edited thumbnails](#edited-thumbnails) and [export](#export)
 9. [Build plan](#build-plan)
 10. [Decisions (self)](#decisions-self)
 
@@ -59,7 +59,11 @@ meanwhile.
 - **Undo and redo** of every step inside the edit, **Reset**, and the saved edit undoable from the
   toast and with `Ctrl+Z`.
 - **Copy edit, Paste edit, Copy to next:** the fastest way through a series shot in the same light.
-- The grid, the filmstrip and the loupe show the edited look, with an *Edited* mark.
+- **Every thumbnail shows the edit:** grid, filmstrip and every other small picture show the crop,
+  the sliders and the effects, with a small *Edited* mark, and follow an edit or a Reset at once
+  ([Edited thumbnails](#edited-thumbnails)).
+- **Export:** a new JPEG with the edit applied, into a Nextcloud folder of the owner's choice or as
+  a download, with a choice of size and quality. It never replaces a file ([Export](#export)).
 - **The original file is never changed.** The edit is a short list of numbers in the XMP sidecar, in
   the standard Camera Raw settings (`crs:`), so a crs-aware tool renders the same edit.
 
@@ -75,17 +79,28 @@ no network access). It needs WebGL2, which every current browser has.
   handles, aspects, straighten, turn and flip, hold-for-Before, the split view, undo and redo,
   Reset, Copy, Paste, Copy to next, Done and Cancel, the *Edited* mark in the filmstrip, and *What
   is saved*, which shows the `crs:` lines the real app would write.
+- **Thumbnails:** the back arrow of the loupe leads to the grid. Its tiles and the filmstrip
+  thumbnails are rendered from the saved edit, so a crop changes a tile's shape and Black and white
+  shows in it; the sliders mark says *Edited*; the *Edited* button filters the grid. Reset, the
+  toast's *Undo*, Paste and Copy to next change the thumbnails at once.
+- **Export** (the arrow-out-of-a-tray button, or `Shift+S`) opens the dialog. *Download* really
+  downloads the edited JPEG. *Nextcloud folder* is simulated: the mockup keeps a list of the names
+  it "wrote", so a second export shows how a taken name gets a counter, and the toast's *Undo* takes
+  the copy back. The sizes are small (640 and 400 px) because the samples are 960 px wide; the app
+  offers 2560 and 1600 px.
 - Double-click or double-tap a slider to set it back. Keys: `Shift+E` Edit, `A` Auto, hold `Y`
   Before, `Shift+C` and `Shift+V` Copy and Paste, `Ctrl+Z` and `Ctrl+Shift+Z`, `Enter` or `Esc`
-  Done, arrows for the next picture.
+  Done, `Shift+S` Export, arrows for the next picture.
 - Rows with a *Later* chip are planned but not in v1; they are shown so the owner can say which ones
   are missed most.
 - Below 900 px width the phone layout shows; from 900 px the panel layout. The renders `phone-*.png`
-  and `desktop-*.png` beside the mockup show both.
+  and `desktop-*.png` beside the mockup show both, among them `*-grid.png`, `phone-filmstrip.png`
+  and `*-export.png`.
 
 What the mockup is not: its constants are a first fit by eye, not yet fitted to reference renders
-([How the look is verified](#how-the-look-is-verified)); it saves nothing; Before shows on
-pointer-down on the photo, where the app uses a long press so that pinch and pan keep working.
+([How the look is verified](#how-the-look-is-verified)); it saves nothing on a server (only the
+download is real); Before shows on pointer-down on the photo, where the app uses a long press so
+that pinch and pan keep working.
 
 ### What was checked
 
@@ -100,6 +115,14 @@ Rendered through the pinned Playwright container (`mcr.microsoft.com/playwright:
 | A real pointer drag on Exposure moves the value, one undo step per drag, double-click resets, two undos restore | passes |
 | Crop: a corner dragged far outside stops at the photo; 1:1, turn right and straighten 1.6° stay inside the photo | passes |
 | Dragging a slider on the phone viewport, 60 pointer moves | every move got its own frame (61 input events, at least 84 animation frames) |
+| Thumbnails after Auto, a 1:1 crop and Done (phone and desktop) | the grid tile turns square (662 × 440 to 440 × 440 px) and its centre pixel changes, the filmstrip thumbnail likewise; both carry the mark; an untouched tile keeps its pixels |
+| Thumbnails after Reset and after the toast's Undo | Reset restores the original pixels and removes the mark; Undo brings the edited tile and the mark back |
+| Copy to next, Black and white on a third picture, the *Edited* filter | marks on exactly the three edited pictures, the filter shows exactly those ("3 of 4 photos"), accessible names end in ", edited" |
+| Export dialog (phone and desktop) | inside the viewport, 0 px horizontal scroll; opened inside Edit it saves the edit first |
+| Export twice into the same folder | the second copy is named `…-edited-2.jpg` and the dialog says so before the click; Undo removes only that copy |
+| Export under the original's own name in its folder | saved as `DSC_0412-2.jpg`; the original is not replaced |
+| Empty name, name with a slash | Export is disabled and a line says why |
+| Download at 400 px | a real JPEG of 400 × 266 px (41 kB) with the edited look |
 
 **Smoothness, honestly:** the container has no GPU, so the shader runs on a CPU rasteriser. There a
 full-resolution frame of the phone viewport (854 × 568 device pixels) takes about 85 ms, which is
@@ -156,7 +179,7 @@ scope and not shown.
 | Rail | Before and after | v1 | Hold, and a split view |
 | Menu | Copy and paste settings | v1 | Sliders and Black and white; crop never travels in v1 |
 | Menu | Paste with a choice of groups | later | A dialog on the same clipboard |
-| Menu | Export an edited copy | later | See [Export](#export-later) |
+| Menu | Export an edited copy | v1 | Nextcloud folder or download; see [Export](#export) |
 
 ## The edit model
 
@@ -527,10 +550,12 @@ export function renderReference(src: PixelGrid, settings: EditSettings): PixelGr
 - **Undo:** inside an open edit `history.ts` holds the steps (one per gesture, Auto, Paste, Reset;
   limit 50 like `UNDO_LIMIT`). A saved edit is one entry in the cull's existing undo history
   (`src/cull/cull-history.ts`), so `Ctrl+Z` after Done restores the previous edit of that picture.
-- **Edited previews:** the grid and the filmstrip read the edit from the XMP cache row; an unedited
-  tile stays a plain image. An edited tile is rendered once by `tile-renderer.ts` from the 256 px
-  preview into a bitmap, kept in a bounded cache keyed by file, preview version and edit, and shown
-  with the *Edited* mark. One WebGL context serves all tiles.
+- **Edited thumbnails:** every thumbnail reads the edit from the XMP cache row; an unedited one
+  stays a plain image. An edited one is rendered once by `thumb-renderer.ts` from a preview tier,
+  kept in a bounded cache under a key that changes with the edit, and shown with the *Edited* mark.
+  One WebGL context serves them all ([Edited thumbnails](#edited-thumbnails)).
+- **Export** reuses the renderer at full size and adds two pure modules (the name, the JPEG's
+  metadata) and one create-only endpoint ([Export](#export)).
 - **`PhotoLoupe.vue` is at the file-size limit**, so editing is a sibling screen (`EditScreen.vue`)
   that the loupe screen switches to, not more code in the loupe.
 
@@ -560,16 +585,115 @@ export function renderReference(src: PixelGrid, settings: EditSettings): PixelGr
   Black and white, never the crop, the angle or the orientation. Paste on a grid selection writes
   many sidecars and is a job with progress and Stop (feedback concept, level F2).
 - **Reset edit** removes honeycomb's properties and keeps foreign ones; it is one undo step.
-- **Edited mark:** a chip in the loupe title row, a small mark on the tile and the filmstrip
-  thumbnail; a grid filter *Edited* comes with the cache column.
+- **Edited mark:** a chip in the loupe title row, a small mark on every thumbnail; a grid filter
+  *Edited* comes with the cache column.
 
-### Export (later)
+### Edited thumbnails
 
-Not in v1: the edit serves the decision what to keep, and honeycomb shows it everywhere. A later
-phase can add *Save edited copy*: the browser renders the full-size JPEG through the same pipeline
-and uploads it; the server writes a **new file beside the original** through `OCP\Files` (rule 1),
-named the digiKam way (`IMG_0001_v1.jpg`) with `xmpMM:DerivedFrom` pointing at the original, and
-never replaces a file. That needs its own ADR.
+**Rule:** wherever honeycomb shows a small picture of a photo that has an edit, it shows the edited
+look: crop, angle, sliders, Black and white and effects. That is the grid, the filmstrip, the series
+and similar-photo groups, Duplicates, Browse and the pictures inside dialogs and
+toasts. The loupe shows it anyway. An unedited photo is untouched by all of this: a plain image, no
+renderer, no cost.
+
+**The mark:** a small round badge with the sliders glyph in a corner of the thumbnail, with the
+accessible name "Edited" (the thumbnail's own name ends in ", edited"). It is a shape, not a colour,
+is visible on light and dark pictures, and never covers the Pick and Reject marks; the mockup puts
+it top right, and step E18 settles the corner against the marks a tile already carries. It is not a
+button. The grid filter *Edited* lists the photos that carry it.
+
+**How a thumbnail is made:** in the browser, by the same pipeline as the loupe, from a preview tier
+Nextcloud already serves. Nothing is written for it: the original file and Nextcloud's own previews
+stay as they are, and the server stores no edited image (ADR 0124). One shared component
+(`EditedThumb`) and one renderer serve every place, so no view can forget the rule.
+
+- The source tier is chosen for the **result**: a crop that keeps a quarter of the picture needs the
+  next larger preview, so the thumbnail stays sharp.
+- The stages whose radius depends on the picture's size (Texture, Clarity, Dehaze, Sharpening,
+  Vignette) take their radius relative to the full picture, so a thumbnail and the loupe show the
+  same look, not a stronger one.
+- The result is kept as an encoded image in a bounded cache (least recently used first out), under
+  the key **file id + source version (etag) + edit digest + size tier + pipeline version**.
+
+**When a thumbnail is made again:** whenever its key changes, and only then.
+
+| Event | What happens |
+|---|---|
+| Done, or stepping on inside Edit | The new edit is put into the photo's state at once; every visible thumbnail of it re-renders in the same frame queue. The save runs beside it; if it fails, the state and the thumbnails return to the last saved edit and the toast says so |
+| Paste edit, Copy to next | The same for each target photo; on a grid selection the tiles change as the job reaches them |
+| Reset edit | The edit is gone, the key is the plain one: the thumbnail is the unedited preview again and the mark disappears. Nothing is rendered |
+| Undo and redo of a saved edit | The previous edit's key; usually still in the cache, so it is instant |
+| A sidecar changed outside honeycomb (digiKam, another device) | The XMP cache row gets the new edit on the next scan or load; the digest differs, the thumbnail renders again when it is next shown |
+| The original was replaced or rotated | The etag or the orientation differs: new key |
+| A release changes a formula or a fitted constant | The pipeline version differs: every edited thumbnail renders again, once |
+
+- **Order:** thumbnails on screen first, then the ones just outside; a bounded queue on the shared
+  WebGL context, one render per frame slot, so scrolling stays smooth. A thumbnail that left the
+  screen leaves the queue.
+- **Never the wrong picture:** while an edited thumbnail waits for its render it shows a neutral
+  placeholder of the result's shape, not the unedited photo; a flash of the old look would read as
+  "my edit is gone". Once a thumbnail has been shown, the old render stays until the new one is
+  ready.
+- **Without WebGL2,** or when the context is lost and cannot be restored, the thumbnail shows the
+  unedited preview **with** the mark, and the loupe says once that edits cannot be shown on this
+  device. The mark never lies about what the sidecar holds.
+- **Outside honeycomb** (Nextcloud Files and Photos, a synced folder, a share link) the thumbnails
+  show the original, because the edit is settings, not pixels. To have the edited picture
+  there, the owner exports it.
+
+### Export
+
+Export writes **a new JPEG with the edit applied**. The original, its sidecars and the edit stay as
+they are, and no existing file is ever replaced.
+
+- **Where it is offered:** in the loupe's title row and in Edit's tool rail and menu, key
+  `Shift+S`, for every photo Edit is offered for. Inside Edit, Export saves the edit first, so the
+  copy and the sidecar agree. A photo without an edit can be exported too (a smaller copy to send).
+- **The dialog** has one decision per row and a default for each, so *Export* can be pressed at
+  once:
+
+| Row | Choices | Default |
+|---|---|---|
+| Save to | **Nextcloud folder** or **Download** | Nextcloud folder |
+| Folder (Nextcloud only) | the folder picker honeycomb already has (`FolderPicker.vue`) | the photo's folder the first time, then the last folder used, kept per user (ADR 0019) |
+| File name | free text, the ending `.jpg` is fixed | `<name>-edited`, or `<name>-export` for a photo without an edit |
+| Size | Original, 2560 px, 1600 px on the long edge; a size larger than the photo is not offered | Original |
+| Quality | Best (95), High (90), Small (80) | High |
+| Remove the location from the copy | checkbox | off |
+
+- **A summary line** under the rows says what will be written: "JPEG · 4000 × 2667 px · 2.1 MB".
+  The dimensions are known at once (they follow the crop and the size); the file size appears when
+  the render is ready, and *Export* is enabled from then on.
+- **Names, one rule:** if the folder already holds a file of that name, the copy gets the next free
+  counter (`-2`, `-3`, …), and the dialog says so before the click ("… is already there. The copy
+  is saved as …-2.jpg."). This also holds for the original's own name. There is no *Replace*. An
+  empty name or one with `/ \ : * ? " < > |` disables *Export* with a line that says why. The
+  server picks the free name again when it writes, so two exports at the same moment cannot collide.
+- **Format:** JPEG, 8 bit, sRGB. Every device and every recipient reads it; WebP and AVIF can join
+  the row later without changing the dialog.
+- **Metadata of the copy:** the capture data is copied from the original (date, camera, lens,
+  exposure, and the location unless the box is ticked); orientation is 1 because the pixels are
+  already turned and cropped; the pixel dimensions are the new ones; the embedded thumbnail is
+  dropped (it would show the unedited picture); the colour space is tagged sRGB. The edit's `crs:`
+  settings are **not** written into the copy, so no tool applies the edit a second time. The rating
+  and the decision are not copied either: the copy is a new photo.
+- **Feedback** (feedback concept, ADR 0086): rendering the copy is busy state on the summary line
+  (F1). Export to a folder is an upload with progress and *Stop* (F2); Stop or a failure leaves no
+  partial file. The end is a toast "Exported to Photos/2026/Chania/DSC_0412-edited.jpg" with *Undo*,
+  which moves the copy to the trash bin (rule 2). A download ends in "Download started:
+  DSC_0412-edited.jpg"; the browser owns the file from there, so there is no Undo.
+- **Failures in the user's words:** the folder is read-only or gone ("Choose another folder"), the
+  quota is full, the file is too large for this server, the connection broke. The dialog stays open
+  with the choices kept; nothing was written.
+- **What is rendered:** the browser loads the largest picture honeycomb can get for the photo (the
+  JPEG of a pair, else the original if the browser decodes it, else Nextcloud's largest preview),
+  runs the same pipeline as the loupe at the chosen size and encodes with the canvas. Where a
+  device's canvas limit is below the photo's size, *Original* is the largest size the device can
+  render and the summary line shows it; nothing is silently made smaller than it says.
+- **The copy is an ordinary photo afterwards:** `…-edited.jpg` does not pair with the RAW (the stem
+  differs), has no edit of its own and shows up in the grid of its folder like any other file.
+- **Not in v1:** export of a selection (a job with progress, F3), other formats, the device's share
+  sheet, export presets. They are in the [Later](#later-each-one-adjustment-or-one-view) list.
 
 ## Build plan
 
@@ -581,7 +705,8 @@ the mockup and approved.**
 
 Order and parallel work: E1 first; then E2, E4, E5, E10, E11 and E12 can run side by side; E13 joins
 them; E14 to E19 follow in any order; E20 and E21 need the owner's exports and can come at any time
-after E8.
+after E8. E23 follows E18. Export (E24 to E26) needs only the renderer and the loupe screen, so it
+can start after E13 and run beside E14 to E19; E27 comes last.
 
 | Step | Title | Depends on | Model |
 |---|---|---|---|
@@ -603,11 +728,16 @@ after E8.
 | E15 | Before and after | E13 | sonnet |
 | E16 | Copy, Paste, Copy to next | E13 | opus |
 | E17 | Edit in the XMP cache | E2 | opus |
-| E18 | Edited tiles and marks | E9, E17 | opus |
+| E18 | Edited thumbnails in grid and filmstrip, the mark | E9, E17 | opus |
 | E19 | Settings from other programs | E13 | sonnet |
 | E20 | Reference fixtures and the comparison | E8, owner's exports | opus |
 | E21 | Fit the look | E10, E20 | fable or opus |
-| E22 | Documentation | all | sonnet |
+| E22 | Documentation | E1 to E21 | sonnet |
+| E23 | Edited thumbnails in every other view | E18 | sonnet |
+| E24 | Export logic: name, size, JPEG metadata | E1, E4 | opus |
+| E25 | Export dialog, full-size render, download | E9, E13, E24 | opus |
+| E26 | Export into a Nextcloud folder | E25 | opus |
+| E27 | Export of a selection | E16, E26 | opus |
 
 ### E0: Sign-off documents
 
@@ -884,20 +1014,35 @@ after E8.
 - **Depends on:** E2.
 - **Model:** opus: a migration is append-only and cannot be fixed after release.
 
-### E18: Edited tiles and marks
+### E18: Edited thumbnails in grid and filmstrip, the mark
 
-- **Goal:** Grid tiles, filmstrip thumbnails and the loupe show the edited look and the *Edited*
-  mark.
-- **Files:** `src/edit/tile-renderer.ts`, a bounded bitmap cache in `src/logic/edit/tile-cache.ts`
-  (pure LRU), the tile and filmstrip components, a grid filter *Edited*.
-- **Interfaces:** `renderTile(source, settings): Promise<ImageBitmap>`; `createTileCache(limit)`.
-- **Tests first:** unit: LRU eviction order, the key changes with the edit and the preview version,
-  an unedited picture never reaches the renderer (asserted on recorded calls). e2e: after an edit
-  the tile's probe pixel differs from the original and the mark shows; the filter lists exactly the
-  edited pictures.
-- **Accepted when:** scrolling a grid of unedited pictures creates no WebGL context.
+- **Goal:** Grid tiles and filmstrip thumbnails show the edited look and the *Edited* mark, and
+  follow every event in the table of [Edited thumbnails](#edited-thumbnails).
+- **Files:** `src/logic/edit/thumb-key.ts` (the key and the choice of the source tier, pure),
+  `src/logic/edit/thumb-cache.ts` (pure LRU with a byte bound), `src/logic/edit/thumb-queue.ts`
+  (visible first, bounded, cancellable; the frame slot is injected), `src/edit/thumb-renderer.ts`
+  (the shared WebGL context), `src/components/EditedThumb.vue` and `EditedMark.vue`, the tile and
+  filmstrip components, the grid filter *Edited*.
+- **Interfaces:** `thumbKey(photo, edit, tier, pipelineVersion): string`; `sourceTier(size, edit,
+  tiers): Tier`; `createThumbCache(maxBytes)`; `createThumbQueue(render, slot)` with `request(key,
+  job, visible)`, `cancel(key)` and `settled(): Promise<void>`; `renderThumb(source, settings,
+  size): Promise<Blob>`. `EditedThumb` sets `data-edit-key` to the key it shows and
+  `data-settled` when the shown picture belongs to that key: the seam the e2e tests assert on.
+- **Tests first:** unit: the key changes with the edit, the etag, the tier and the pipeline version
+  and with nothing else; a neutral edit gives the plain key; a crop that keeps a quarter picks the
+  next tier; LRU eviction order and the byte bound; the queue serves visible requests first and
+  drops a cancelled one (recorded calls); an unedited photo never reaches the renderer (recorded
+  calls, proved to fail without the guard); a failed save returns the state to the last saved edit.
+  e2e on the settled seam: after Done the tile's and the filmstrip thumbnail's probe pixel differ
+  from the original and the mark shows; a 1:1 crop makes the tile square; Reset restores the
+  original pixel and removes the mark; undo brings both back; a sidecar changed on the server shows
+  after reload; the filter lists exactly the edited photos; with WebGL2 switched off the original
+  shows with the mark.
+- **Accepted when:** scrolling a grid of unedited photos creates no WebGL context; an edited
+  thumbnail never shows its unedited picture first (asserted on the recorded sources of the
+  `img`); the corner of the mark is settled against the existing tile marks in the design concept.
 - **Depends on:** E9, E17.
-- **Model:** opus: shared-context rendering and memory bounds.
+- **Model:** opus: shared-context rendering, memory bounds and a deterministic seam.
 
 ### E19: Settings from other programs
 
@@ -953,14 +1098,109 @@ after E8.
 - **Depends on:** all above.
 - **Model:** sonnet.
 
+### E23: Edited thumbnails in every other view
+
+- **Goal:** No small picture in honeycomb shows an edited photo unedited: series and similar-photo
+  groups, Duplicates, Browse, the pictures in dialogs and toasts.
+- **Files:** the components of those views switch to `EditedThumb`; a convention script
+  `scripts/thumbnails.sh` (with its gate test) that fails when a component outside `EditedThumb`
+  builds a preview URL for an `img`.
+- **Interfaces:** none new.
+- **Tests first:** the gate test with a fixture component that breaks the rule; per view one e2e
+  that an edited photo's thumbnail carries `data-edit-key` of its edit and the mark.
+- **Accepted when:** the gate lists no exception.
+- **Depends on:** E18.
+- **Model:** sonnet: a mechanical sweep behind a gate.
+
+### E24: Export logic: name, size, JPEG metadata
+
+- **Goal:** Everything of Export that needs no DOM and no network.
+- **Files:** `src/logic/export/name.ts`, `size.ts`, `jpeg-metadata.ts`, `options.ts` (the
+  constants: sizes, qualities, suffixes, the forbidden characters), fixtures under
+  `tests/fixtures/export/` (small generated JPEGs with EXIF, GPS, a thumbnail and an orientation).
+- **Interfaces:** `defaultExportName(stem, hasEdit): string`; `exportNameError(name): NameError |
+  null`; `freeName(name, taken: ReadonlySet<string>): string`; `exportSize(oriented: Size, crop,
+  longEdge: number | null, limit: number): Size`; `withMetadata(encoded: Uint8Array, original:
+  Uint8Array, opts: { size: Size; removeLocation: boolean }): Uint8Array`.
+- **Tests first:** names: the counter after `-2` is `-3`, `-9` to `-10`, a name that already
+  ends in a counter, case-insensitive clash, the original's own name, every forbidden character,
+  empty and blank, a name of the maximum length; sizes: never larger than the source, the crop and a
+  quarter turn swap the edges, the device limit caps *Original*; metadata, read back with the
+  repository's EXIF reader: the date and the camera are kept, orientation is 1, the dimensions are
+  the new ones, no embedded thumbnail, no `crs:` property, GPS kept by default and absent when
+  removed, an original without EXIF gives a valid JPEG, a truncated original fails with the typed
+  error and writes nothing.
+- **Accepted when:** the coverage gate holds for `src/logic/export/`; ExifTool in the interop job
+  reads the fixtures' output without a warning.
+- **Depends on:** E1, E4.
+- **Model:** opus: a binary format where a wrong byte is silent.
+
+### E25: Export dialog, full-size render, download
+
+- **Goal:** The dialog of the mockup with the *Download* target, working on the real picture.
+- **Files:** `src/components/ExportDialog.vue`, `src/edit/export-render.ts` (full-size render and
+  canvas encoding, the canvas limit measured once), `src/composables/useExport.ts`, the loupe title
+  row and Edit's rail and menu, the shortcut sheet.
+- **Interfaces:** `renderExport(source, settings, size, quality): Promise<Uint8Array>`;
+  `useExport()` with `open(photo)`, `options`, `summary`, `run()` and a `settled` state.
+- **Tests first:** component: the defaults, the name error disables *Export* with its message, a
+  size above the photo is not offered, the summary follows the crop and the size, Export inside Edit
+  saves first (recorded order of calls); e2e: the downloaded file is a JPEG of the summary's
+  dimensions whose probe pixel matches the loupe's within the tolerance, the original's bytes are
+  unchanged (hash before and after), the dialog fits a 427 px viewport without horizontal scroll.
+- **Accepted when:** an export at *Original* of the largest test picture finishes on the tablet
+  profile; the measured canvas limit and the fallback are in the spec.
+- **Depends on:** E9, E13, E24.
+- **Model:** opus: memory limits and a new dialog under the design concept.
+
+### E26: Export into a Nextcloud folder
+
+- **Goal:** The *Nextcloud folder* target: pick a folder, upload with progress and *Stop*, never
+  replace, undo into the trash bin.
+- **Files:** `lib/Controller/ExportController.php`, `lib/Service/ExportService.php`, the route, the
+  OpenAPI entry, `src/api/exports.ts`, `ExportDialog.vue` (folder row with `FolderPicker.vue`),
+  the view state field for the last folder, the user manual chapter *Export*, an ADR for the
+  endpoint's shape if it differs from ADR 0124's sketch.
+- **Interfaces:** `POST /api/v1/exports` (multipart: `folder`, `name`, `file`) answers `201`
+  with `{ fileId, path, name }`; errors as typed codes: folder missing, folder read-only, name
+  invalid, not a JPEG, too large, quota. `ExportService::store(string $folder, string $name,
+  string $bytes): ExportedFile` writes through `OCP\Files` only, create-only, and picks the free
+  name itself.
+- **Tests first:** PHPUnit: a taken name gives `-2` and the existing file's bytes are unchanged; two
+  stores of the same name give two files; a path outside the user's folder, a read-only folder, a
+  shared folder without create permission, a missing folder, a body that is not a JPEG (checked by
+  its first bytes), a name with a slash, a full quota: each its own typed error and **no file**
+  (asserted on the folder's listing). e2e: export, the file is in the folder with the reported name;
+  *Stop* during the upload leaves the folder's listing unchanged; *Undo* moves the copy to the trash
+  bin and only the copy; the last folder is offered again after a reload.
+- **Accepted when:** no code path can overwrite (review item: no `putContent` on an existing
+  node); the upload size the server accepts is measured against the largest *Best* export and the
+  limit's message is in the user's words.
+- **Depends on:** E25.
+- **Model:** opus: a writing endpoint with failure paths (rule 1, safety-critical).
+
+### E27: Export of a selection
+
+- **Goal:** Export the selected photos of the grid into one folder with one set of options.
+- **Files:** the grid's selection bar, `useExport.ts` (a queue), the job display of the feedback
+  concept.
+- **Interfaces:** `runMany(photos, options)` reporting per photo.
+- **Tests first:** the queue exports in order, Stop ends after the current photo and reports what
+  was written, a failure on one photo is reported by name and the others continue, names that clash
+  inside the selection get counters.
+- **Accepted when:** the end message names the folder, the number written and each failure.
+- **Depends on:** E16, E26.
+- **Model:** opus.
+
 ### Later, each one adjustment or one view
 
 Tone curve (`adjustments/curve.ts` and a curve widget), white balance picker, colour mixer with the
 grey mixer, colour grading, grain, noise reduction, the remaining vignette and sharpening
 parameters, presets, straighten by a drawn line, paste with a choice of groups, a history list,
-colour management for wide-gamut files, and *Save edited copy*. Each is one registered file plus its
-panel widget where the generic slider row is not enough; none needs a change of the settings model
-or the sidecar rules.
+and colour management for wide-gamut files. Each is one registered file plus its panel widget where
+the generic slider row is not enough; none needs a change of the settings model or the sidecar
+rules. For Export: WebP and AVIF, the device's share sheet, export presets, and a thumbnail cache
+that survives a reload (the browser's Cache storage under the same key).
 
 ## Decisions (self)
 
@@ -1018,6 +1258,51 @@ Decided by recommendation, as the task asks; the owner can overturn any of them 
 24. **No pull request yet:** the branch is pushed for the owner to test the mockup; the
     requirements, the glossary and the ADR status change in E0 after approval.
 
+25. **Export is in v1** (owner's addition of 2026-12-20), with two targets: a Nextcloud folder and a
+    download. The first draft had it as a later phase.
+26. **Export never replaces a file and has no *Replace* choice.** A taken name gets the next free
+    counter, the dialog says so beforehand, and the server picks the free name again when it writes.
+    One rule also protects the original from its own name.
+27. **JPEG only in v1,** 8 bit, sRGB: it is what every recipient opens. Quality is three named
+    steps (Best 95, High 90, Small 80; default High) instead of a number slider, size is Original,
+    2560 or 1600 px on the long edge (default Original), never enlarged.
+28. **The default name is `<name>-edited`** (`-export` without an edit), editable, with a fixed
+    `.jpg`. It reads plainly in a file list and its stem does not pair with the RAW. The digiKam
+    version name of the first draft (`_v1`) and `xmpMM:DerivedFrom` are dropped: the copy is an
+    ordinary photo, not a version honeycomb tracks.
+29. **The folder defaults to the photo's own folder, then to the last one used,** kept per user.
+    No fixed "Exports" folder: the owner picks once and it sticks.
+30. **The copy keeps the capture data and, by default, the location;** a checkbox removes the
+    location for a copy that is passed on. It is off by default because an export into the owner's
+    own Nextcloud is the common case and silently losing data is worse.
+31. **The copy carries no `crs:` settings, no rating and no decision,** and no embedded thumbnail,
+    so nothing applies the edit twice or shows the unedited picture.
+32. **The browser renders the export,** through the same pipeline as the loupe; the server only
+    stores the bytes, create-only, through `OCP\Files`. It keeps the backend thin (ADR 0006) and
+    guarantees the copy looks like the screen. The cost is the device's canvas limit, which caps
+    *Original* honestly instead of adding a JPEG encoder dependency.
+33. **Export inside Edit saves the edit first,** so the sidecar and the copy cannot disagree.
+34. **Export is `Shift+S`** and sits in the loupe's title row and Edit's rail; a folder export is an
+    upload with progress and Stop and an Undo into the trash bin, a download has no Undo.
+35. **Export of a selection, other formats and the share sheet come later** (E27 and the Later
+    list); one photo at a time covers the owner's request.
+36. **Every thumbnail shows the edit** (owner's addition of 2026-12-20), through one shared
+    component, and a gate (E23) keeps a new view from showing the original by mistake.
+37. **Thumbnails stay rendered in the browser;** nothing is written for them, so the original and
+    Nextcloud's previews are untouched and Reset is free. A server-side render was rejected again:
+    it needs an image library in the backend and a second implementation of the look.
+38. **A thumbnail is made again exactly when its key changes:** file id, source version, edit
+    digest, size tier, pipeline version. The app's own changes apply at once (optimistic, taken
+    back if the save fails); a change from outside arrives with the XMP cache row.
+39. **An edited thumbnail never shows the unedited picture while it renders;** a placeholder of the
+    result's shape stands in. Without WebGL2 the original shows with the mark.
+40. **The mark is a small sliders badge with the accessible name "Edited",** a shape rather than a
+    colour; top right in the mockup, the final corner is settled in E18 against the existing marks.
+41. **Outside honeycomb thumbnails show the original;** Export is the way to get edited pixels into
+    Nextcloud Files, Photos or a share.
+42. **The cache is in memory in v1** (encoded images, bounded by bytes); a cache that survives a
+    reload is on the Later list, once the pipeline version is stable after E21.
+
 ## Glossary words (added in E0)
 
 - **Edit:** the saved settings of a picture (light, colour, effects, detail, crop); the original
@@ -1028,9 +1313,11 @@ Decided by recommendation, as the task asks; the owner can overturn any of them 
 - **Copy edit, Paste edit, Copy to next, Reset edit:** take an edit, put it on other pictures, put
   it on the next picture, remove it.
 - **Before:** the unedited look, shown while held or in the split view.
+- **Export:** write a new JPEG with the edit applied, into a Nextcloud folder or as a download.
+  **Copy:** the file an export wrote; the original is never replaced.
 
 ## Out of scope
 
-Developing RAW data, local edits of any kind, lens corrections, profiles, edit versions, export in
-v1, editing in Browse's protected views (read-only stays read-only), and editing Immich assets (ADR
-0041: honeycomb does not write to Immich).
+Developing RAW data, local edits of any kind, lens corrections, profiles, edit versions, replacing
+the original with its edited picture, editing in Browse's protected views (read-only stays
+read-only), and editing Immich assets (ADR 0041: honeycomb does not write to Immich).

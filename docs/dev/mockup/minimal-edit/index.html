@@ -31,6 +31,9 @@ SPDX-License-Identifier: AGPL-3.0-or-later
   <symbol id="i-code" viewBox="0 0 24 24"><path d="M9 8l-4 4 4 4M15 8l4 4-4 4"/></symbol>
   <symbol id="i-swap" viewBox="0 0 24 24"><path d="M7 20V4M4 7l3-3 3 3M17 4v16M14 17l3 3 3-3"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></symbol>
+  <symbol id="i-export" viewBox="0 0 24 24"><path d="M12 15V4M8 8l4-4 4 4M5 13v6h14v-6"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 6h6l2 2h10v11H3z"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M8 11l4 4 4-4M5 19h14"/></symbol>
   <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
 </svg>
 
@@ -44,7 +47,9 @@ SPDX-License-Identifier: AGPL-3.0-or-later
       <button class="ibtn" id="btnRedo" data-act="redo" aria-label="Redo"><svg class="ic"><use href="#i-redo"/></svg></button>
     </span>
     <span class="spacer"></span>
+    <button class="btn only-grid" id="btnOnlyEdited" data-act="fedited" aria-pressed="false"><svg class="ic"><use href="#i-sliders"/></svg>Edited</button>
     <span class="only-loupe muted" id="tCount"></span>
+    <button class="ibtn only-loupe" data-act="export" aria-haspopup="dialog" aria-label="Export" title="Export (Shift+S)"><svg class="ic"><use href="#i-export"/></svg></button>
     <span class="only-edit bar-tools">
       <button class="btn wide-only" id="btnBefore" aria-label="Hold to show the photo before the edit">Before</button>
       <button class="ibtn" id="btnSplit" data-act="split" aria-pressed="false" aria-label="Before and after side by side"><svg class="ic"><use href="#i-split"/></svg></button>
@@ -52,6 +57,10 @@ SPDX-License-Identifier: AGPL-3.0-or-later
       <button class="btn primary" data-act="done">Done</button>
     </span>
   </header>
+
+  <section class="gridview" id="grid" aria-label="Photos of the folder">
+    <p class="empty" id="gridEmpty" hidden>No edited photo in this folder.</p>
+  </section>
 
   <main class="stage" id="stage">
     <div class="frame" id="frame">
@@ -98,6 +107,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
     <button class="ibtn" data-act="paste" aria-label="Paste edit" title="Paste edit (Shift+V)"><svg class="ic"><use href="#i-paste"/></svg></button>
     <button class="ibtn" data-act="copynext" aria-label="Copy edit to the next photo" title="Copy edit to the next photo"><svg class="ic"><use href="#i-copynext"/></svg></button>
     <button class="ibtn" data-act="reset" aria-label="Reset edit" title="Reset edit"><svg class="ic"><use href="#i-reset"/></svg></button>
+    <button class="ibtn" data-act="export" aria-haspopup="dialog" aria-label="Export" title="Export (Shift+S)"><svg class="ic"><use href="#i-export"/></svg></button>
     <hr>
     <button class="ibtn" data-act="saved" aria-label="What is saved" title="What is saved"><svg class="ic"><use href="#i-code"/></svg></button>
   </nav>
@@ -120,6 +130,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
   <button data-act="paste"><svg class="ic"><use href="#i-paste"/></svg>Paste edit</button>
   <button data-act="copynext"><svg class="ic"><use href="#i-copynext"/></svg>Copy edit to the next photo</button>
   <button data-act="reset"><svg class="ic"><use href="#i-reset"/></svg>Reset edit</button>
+  <button data-act="export"><svg class="ic"><use href="#i-export"/></svg>Export</button>
   <button data-act="saved"><svg class="ic"><use href="#i-code"/></svg>What is saved</button>
 </div>
 
@@ -130,6 +141,40 @@ SPDX-License-Identifier: AGPL-3.0-or-later
   <p class="muted">The edit is a list of settings in the sidecar. The photo file is never changed, and tools that read these fields render the same edit.</p>
   <pre id="savedText"></pre>
   <form method="dialog"><button class="btn primary">Close</button></form>
+</dialog>
+
+<dialog class="dlg export" id="dlgExport" aria-labelledby="exTitle">
+  <h2 id="exTitle">Export</h2>
+  <p class="muted" id="exLead"></p>
+  <div class="seg" id="exTarget" role="group" aria-label="Export to">
+    <button data-extarget="folder" aria-pressed="true"><svg class="ic"><use href="#i-folder"/></svg>Nextcloud folder</button>
+    <button data-extarget="download" aria-pressed="false"><svg class="ic"><use href="#i-download"/></svg>Download</button>
+  </div>
+  <div class="field" id="exFolderRow">
+    <span class="lbl">Folder</span>
+    <span class="path" id="exFolder"></span>
+    <button class="btn" id="exChoose" data-act="exchoose" aria-expanded="false" aria-controls="exFolders">Choose</button>
+  </div>
+  <div class="folders" id="exFolders" role="group" aria-label="Folders" hidden></div>
+  <div class="field">
+    <label class="lbl" for="exName">File name</label>
+    <span class="namebox"><input id="exName" type="text" autocomplete="off" spellcheck="false" aria-describedby="exHint"><span class="muted">.jpg</span></span>
+  </div>
+  <p class="hint" id="exHint" role="status"></p>
+  <div class="field">
+    <span class="lbl">Size</span>
+    <div class="seg" id="exSize" role="group" aria-label="Size"></div>
+  </div>
+  <div class="field">
+    <span class="lbl">Quality</span>
+    <div class="seg" id="exQuality" role="group" aria-label="Quality"></div>
+  </div>
+  <label class="check"><input type="checkbox" id="exNoGps"><span>Remove the location from the copy</span></label>
+  <p class="summary" id="exSummary" role="status"></p>
+  <div class="dlg-actions">
+    <button class="btn" data-act="exclose">Cancel</button>
+    <button class="btn primary" id="exGo" data-act="exgo"><svg class="ic"><use href="#i-export"/></svg><span id="exGoText">Export</span></button>
+  </div>
 </dialog>
 
 <script src="samples.js"></script>
