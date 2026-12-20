@@ -43,6 +43,8 @@ export function useResume(api: ResumeApi, cull: ResumeCull) {
 	let tracking = false
 	/** The count of the open set's stored position, which a decision in the grid updates (DECISIONS-002.24). */
 	const storedCount = shallowRef<{ decided: number, total: number } | null>(null)
+	/** The file of the open set's stored position, which a count saved without the loupe keeps, also when its picture is gone (DECISIONS-002.10). */
+	let storedFileId: number | null = null
 	let counting = false
 	let opening = 0
 	let sent = ''
@@ -83,44 +85,55 @@ export function useResume(api: ResumeApi, cull: ResumeCull) {
 			dismiss()
 		}
 		counting ||= stored !== null && (decided !== stored.decided || total !== stored.total)
-		const position = (tracking || counting) && !reading && folderSet !== null && fileId.value !== null ? { folderSet, fileId: fileId.value, decided, total } : null
+		const file = fileId.value ?? storedFileId
+		const position = (tracking || counting) && !reading && folderSet !== null && file !== null ? { folderSet, fileId: file, decided, total } : null
 		if (position !== null && JSON.stringify(position) !== sent) {
 			sent = JSON.stringify(position)
 			save(position)
 		}
 	})
 
-	/** Reads the stored position of the folder set just opened and offers it while the user has not moved on. */
-	function offer() {
-		const opened = ++opening
+	/** Forgets the stored position of the folder set opened before and returns the number of this open. */
+	function reset(): number {
 		dismiss()
-		fileId.value = null
 		tracking = false
 		storedCount.value = null
+		storedFileId = null
 		counting = false
 		sent = ''
+		return ++opening
+	}
+
+	/** Reads the stored position of the folder set just opened: its count to keep in step, and its picture to offer when `offering` and still there. */
+	function readStored(opened: number, offering: boolean) {
 		api.loadPositions().then((answer) => {
 			const set = cull.folderSet()
 			const position = set === null ? null : positionOf(parsePositions(answer), set)
-			if (opened !== opening || tracking || position === null || pictureHolding(cull.pictures(), position.fileId) === null) {
+			if (opened !== opening || tracking || position === null) {
 				return
 			}
-			fileId.value = position.fileId
+			storedFileId = position.fileId
 			storedCount.value = { decided: position.decided, total: position.total }
-			offered.value = true
+			if (offering && pictureHolding(cull.pictures(), position.fileId) !== null) {
+				fileId.value = position.fileId
+				offered.value = true
+			}
 		}).catch((error: unknown) => logger.error('Could not read the resume positions.', { error }))
+	}
+
+	/** Reads the stored position of the folder set just opened and offers it while the user has not moved on. */
+	function offer() {
+		const opened = reset()
+		fileId.value = null
+		readStored(opened, true)
 	}
 
 	/** Opens the loupe at the file of the folder set just opened from *Recent*, without the offer (DECISIONS-002.8). */
 	function resumeAt(stored: number) {
-		opening++
-		dismiss()
-		tracking = false
-		storedCount.value = null
-		counting = false
-		sent = ''
+		const opened = reset()
 		fileId.value = pictureHolding(cull.pictures(), stored) === null ? null : stored
 		resume()
+		readStored(opened, false)
 	}
 
 	/** Takes the offer's toolbar button away (DECISIONS-002.14). */
