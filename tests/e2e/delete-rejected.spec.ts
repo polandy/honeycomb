@@ -251,7 +251,7 @@ test('on a phone the run is a bar and its panel a bottom sheet, through the end 
 })
 
 // spec: DELETE-005.54
-test('the finished strip stays clear of the selection action bar on phones and a tablet', async ({ page }) => {
+test('the finished strip stays clear of the selection action bar on phones and a tablet', async ({ page }, testInfo) => {
 	test.setTimeout(SETUP_TIMEOUT_MS)
 	await page.setViewportSize(SMALL_PHONE)
 	const list = await openLibrary(page)
@@ -267,6 +267,7 @@ test('the finished strip stays clear of the selection action bar on phones and a
 	await expect(bar).toBeVisible()
 	for (const viewport of [SMALL_PHONE, { width: 412, height: 915 }, { width: 820, height: 1180 }]) {
 		await page.setViewportSize(viewport)
+		await page.screenshot({ path: testInfo.outputPath(`job-strip-above-bar-${viewport.width}.png`), animations: 'disabled' })
 		const [stripBox, barBox] = [(await strip.boundingBox())!, (await bar.boundingBox())!]
 		expect(stripBox.y + stripBox.height, `${viewport.width}x${viewport.height}`).toBeLessThanOrEqual(barBox.y)
 		const buttons = bar.getByRole('button')
