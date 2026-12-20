@@ -141,10 +141,12 @@ and the cleanup (X5, X6) are not part of it: the page removes nothing.
 ### DUPLICATES-004.10 – A path is cut in the middle by the width's budget
 
 - **Given** the path `Photos/Handy-Backup/DCIM/Camera` (31 characters)
-- **Then** it reads whole at the desktop (44) and tablet (34) budget and as `Photos/…/Camera` at
-  the phone budget (26); leading segments that fit stay (`Photos/2023/…/170_FUJI` and
-  `Photos/2024/…/170_FUJI` differ); a path of two segments is never cut however long; the full
-  path is the tooltip and the text a screen reader reads
+- **Then** it reads whole at the desktop (44) and tablet (34) budget and as
+  `Photos/…/DCIM/Camera` at the phone budget (26); leading and trailing segments take turns
+  while they fit, so paths that differ in a middle segment stay apart (`Photos/2023/…/170_FUJI`
+  and `Photos/2024/…/170_FUJI`; `Photos/…/64G/170_CAM` and `Photos/…/128G/170_CAM`); a path of
+  two segments is never cut however long; the full path is the tooltip and the text a screen
+  reader reads
 
 ### DUPLICATES-004.11 – The pair filters
 

@@ -79,7 +79,7 @@ for (const [device, viewport] of Object.entries(VIEWPORTS)) {
 				} else if (viewport.width > PHONE_MAX) {
 					expect(shown).toBe('Photos/Handy-Backup 2020/…/Camera')
 				} else {
-					expect(shown).toBe('Photos/…/Camera')
+					expect(shown).toBe('Photos/…/DCIM/Camera')
 				}
 				await expect(rows.first().locator('[data-path-full]').last()).toHaveText(LONG)
 				await page.screenshot({ path: testInfo.outputPath(`duplicates-folder-pairs-${device}-${scheme}.png`), animations: 'disabled' })
@@ -87,6 +87,26 @@ for (const [device, viewport] of Object.entries(VIEWPORTS)) {
 		})
 	}
 }
+
+test.use({ viewport: VIEWPORTS['desktop-1440x900'] })
+// spec: DUPLICATES-004.10
+test('reads two pairs that differ only in a middle segment as different text', async ({ page }) => {
+	const trip = 'Photos/Backups/2023-09-trip'
+	await openPairs(page, {
+		pairs: [
+			pair('601-602', side(601, trip, 'trip', 98), side(602, 'Photos/Backups/2023-09-trip/Camera-Body-Nikon/64G/170_CAM', 'backup', 100)),
+			pair('603-604', side(603, trip, 'trip', 98), side(604, 'Photos/Backups/2023-09-trip/Camera-Body-Nikon/128G/170_CAM', 'backup', 100), { savedBytes: 1 }),
+		],
+		total: 2,
+	})
+	const rows = page.locator('[data-folder-pair]')
+	await expect(rows).toHaveCount(2)
+	const first = await rows.nth(0).locator('[data-path-shown]').last().textContent()
+	const second = await rows.nth(1).locator('[data-path-shown]').last().textContent()
+	expect(first).toContain('64G')
+	expect(second).toContain('128G')
+	expect(first).not.toBe(second)
+})
 
 // spec: DUPLICATES-004.5
 test('names the open pair\'s own totals on the group tabs', async ({ page }, testInfo) => {

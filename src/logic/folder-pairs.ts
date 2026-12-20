@@ -90,21 +90,37 @@ const MIN_SEGMENTS_TO_CUT = 3
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null
 const isCount = (value: unknown): value is number => typeof value === 'number' && Number.isInteger(value) && value >= 0
 
-/** A path cut in the middle to the budget: the last segment stays whole and so many leading segments as fit; a short path or one of two segments stays as it is. */
+/** A path cut in the middle to the budget: the first and last segment stay, then leading and trailing segments take turns while they fit, so pairs differing in a middle segment stay apart; a short path or one of two segments stays as it is. */
 export function shortenPath(path: string, budget: number): string {
 	const segments = path.split('/')
 	if (path.length <= budget || segments.length < MIN_SEGMENTS_TO_CUT) {
 		return path
 	}
-	const tail = `/${MIDDLE}/${segments[segments.length - 1]}`
-	let head = segments.slice(0, 1).join('')
-	for (const segment of segments.slice(1, -1)) {
-		if (head.length + 1 + segment.length + tail.length > budget) {
-			break
+	const head = [segments.slice(0, 1).join('')]
+	const tail = segments.slice(-1)
+	const length = () => head.join('/').length + `/${MIDDLE}/`.length + tail.join('/').length
+	const fits = (segment: string) => length() + 1 + segment.length <= budget
+	let from = 1
+	let to = segments.length - 2
+	let growHead = true
+	let growTail = true
+	while (from <= to && (growHead || growTail)) {
+		const front = segments[from] ?? ''
+		const back = segments[to] ?? ''
+		if (growHead && fits(front)) {
+			head.push(front)
+			from++
+		} else {
+			growHead = false
 		}
-		head = `${head}/${segment}`
+		if (from <= to && growTail && fits(back)) {
+			tail.unshift(back)
+			to--
+		} else {
+			growTail = false
+		}
 	}
-	return `${head}${tail}`
+	return `${head.join('/')}/${MIDDLE}/${tail.join('/')}`
 }
 
 /** Whether a value is one side of a pair. */
