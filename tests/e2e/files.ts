@@ -119,6 +119,12 @@ export async function upload(page: Page, path: string, content: Buffer, owner?: 
 	return Number(fileId)
 }
 
+/** Deletes the admin's file at `path` into the trash bin. */
+export async function deleteFile(page: Page, path: string): Promise<void> {
+	const response = await page.request.fetch(davUrl(path), { method: 'DELETE', headers: await apiHeaders(page) })
+	expect(response.status(), await response.text()).toBe(204)
+}
+
 /** The file id of the folder at `path` in the files of `owner`. */
 export async function folderIdOf(page: Page, path: string, owner?: string): Promise<number> {
 	const propfind = await page.request.fetch(davUrl(path, owner), {
