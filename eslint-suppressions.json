@@ -786,7 +786,7 @@
   },
   "src/duplicates/cleanup-job.ts": {
     "literals/no-magic-string": {
-      "count": 22
+      "count": 20
     }
   },
   "src/duplicates/cleanup-text.ts": {

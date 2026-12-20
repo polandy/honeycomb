@@ -11,7 +11,7 @@ import type { KeeperMergeApi } from './keeper-merge.ts'
 import { computed, ref, shallowRef } from 'vue'
 import { errorCodeOf, errorReasonOf, isOriginalsProtected } from '../api/core.ts'
 import { TRASH_BIN_DISABLED } from '../api/files.ts'
-import { CLEANUP_LOCKED, cleanupReport, groupResultOf, trashRequestOf } from '../logic/duplicates-cleanup.ts'
+import { CLEANUP_LOCKED, CLEANUP_RESTORED, cleanupReport, groupResultOf, trashRequestOf } from '../logic/duplicates-cleanup.ts'
 import { keeperMerge, mergeIsEmpty } from '../logic/duplicates-merge.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 import { t } from '../shared/l10n.ts'
@@ -27,7 +27,7 @@ export interface CleanupApi extends EmptyFoldersApi {
 }
 
 /** Where a cleanup is: going, asked to stop, ended, or putting its copies back. */
-export type CleanupPhase = RunState | 'restoring' | 'restored'
+export type CleanupPhase = RunState | 'restoring' | typeof CLEANUP_RESTORED
 
 /** Why a run ended early or a restore failed. */
 export type CleanupProblem = 'protected' | typeof CLEANUP_LOCKED | 'trashBinOff' | 'unreachable' | 'restore'
@@ -115,7 +115,7 @@ export function useDuplicatesCleanup(api: CleanupApi, writeFlagsToXmp: () => boo
 		try {
 			restored.value = await api.restore(run)
 			problem.value = null
-			phase.value = 'restored'
+			phase.value = CLEANUP_RESTORED
 			emptyFolders.clear()
 		} catch (error) {
 			logger.warn('Restoring the duplicate copies failed', { error })
@@ -152,7 +152,7 @@ export function useDuplicatesCleanup(api: CleanupApi, writeFlagsToXmp: () => boo
 		kind: 'duplicates-cleanup',
 		row: () => {
 			const current = phase.value
-			if (current === null || current === 'restoring' || current === 'restored') {
+			if (current === null || current === 'restoring' || current === CLEANUP_RESTORED) {
 				return null
 			}
 			return { title: t('honeycomb', 'Cleaning up duplicates'), status: current, done: results.value.length, total: total.value, detail: '', pausable: false }
