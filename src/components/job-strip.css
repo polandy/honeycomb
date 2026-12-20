@@ -6,7 +6,7 @@
 	position: fixed;
 	z-index: 1500;
 	inset-inline-end: 16px;
-	bottom: 16px;
+	bottom: calc(16px + var(--honeycomb-bottom-inset, 0px));
 	display: flex;
 	align-items: center;
 	gap: 10px;
@@ -27,7 +27,7 @@
 
 .job-strip--phone {
 	inset-inline: 8px;
-	bottom: 8px;
+	bottom: calc(8px + var(--honeycomb-bottom-inset, 0px));
 	width: auto;
 	max-width: none;
 }

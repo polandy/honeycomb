@@ -496,6 +496,15 @@ Replaced by the server run of ADR 0108: closing the tab no longer stops the run,
   Nextcloud's logs (2026-12-17). 16 KiB is above the 57-picture start that went through; the
   write rate limit (600 a minute) holds the largest run of 20,000 pictures in about 300 parts
 
+### DELETE-005.54 – The strip stays above the selection action bar
+
+- **Given** a job strip (running or ended) and a selection action bar at the foot of the page, on a
+  phone or a tablet
+- **When** the page shows both
+- **Then** the strip stands above the action bar, never over it, so every action of the bar can be
+  tapped while the strip is shown (release acceptance 0.19.0: the strip covered Pick, Reject and
+  Delete on 390x844 and 412x915)
+
 ## History
 
 - 2026-12-08: written for the owner's approval of the design study, variant A.
@@ -531,3 +540,5 @@ Replaced by the server run of ADR 0108: closing the tab no longer stops the run,
   start of 640 pictures, about 150 KB, never reached Nextcloud on Brave for Android and Safari;
   one of 57 pictures did); .10: the typed word counts in any case and the field turns off
   capitals, which a phone keyboard put in.
+- 2026-12-20: .54 added: the job strip stands above the selection action bar (release acceptance
+  0.19.0).
