@@ -188,6 +188,23 @@ describe('useLookalikeFlags', () => {
 	})
 
 	// spec: LOUPE-005.15, LOUPE-005.17
+	it('keeps the previous step to undo when a new step fails', async () => {
+		let failing = false
+		const { context, calls } = fakeContext([], async (items) => (failing ? Promise.reject(new Error('500')) : { saved: items.map((item) => item.fileId), skipped: [] }))
+		const flags = useLookalikeFlags(context)
+		await flags.read([A, B])
+		await flags.flag(A, 'rejected')
+		failing = true
+		await flags.flag(B, 'rejected')
+		failing = false
+
+		await flags.undo()
+
+		expect(flagsOf(flags, A, B)).toEqual(['unflagged', 'unflagged'])
+		expect(calls.at(-1)).toEqual(['toast', 'Undone: Rejected IMG_10.JPG', null])
+	})
+
+	// spec: LOUPE-005.15, LOUPE-005.17
 	it('leaves the cards as they are when the undo fails', async () => {
 		let failing = false
 		const { context, calls } = fakeContext([], async (items) => (failing ? Promise.reject(new Error('500')) : { saved: items.map((item) => item.fileId), skipped: [] }))

@@ -164,7 +164,7 @@ for (const device of DEVICES) {
 		test.use({ viewport: { width: device.width, height: device.height }, hasTouch: device.touch })
 
 		// spec: LOUPE-005.13
-		test('keeps the flag buttons on the cards with no sideways scroll and big enough targets', async ({ page }) => {
+		test('keeps the flag buttons on the cards with no sideways scroll, big enough targets and no shift after a flag', async ({ page }) => {
 			await answerWith(page, Array.from({ length: 4 }, (_, at) => ({ fileId: FAKE_ID + 10 + at, name: `IMG_with_a_long_name_${at}.JPG`, folder: 'Photos/2026/Italy/Day 2 with a long sibling folder name' })))
 			const loupe = await openFive(page)
 			const group = await openGroup(page, loupe)
@@ -182,9 +182,17 @@ for (const device of DEVICES) {
 				expect(Math.min(...heights)).toBeGreaterThanOrEqual(TOUCH_TARGET)
 			}
 			await page.route(FLAGS, (route) => route.fulfill({ json: { saved: [FAKE_ID + 11], skipped: [] } }))
-			await card(group, FAKE_ID + 11).getByRole('button', { name: 'Reject' }).click()
+			const reject = card(group, FAKE_ID + 11).getByRole('button', { name: 'Reject' })
+			const rest = group.locator('.lookalike-group__rest button')
+			const neighbour = card(group, FAKE_ID + 10).getByRole('button', { name: 'Reject' })
+			/** Where the controls sit, scrolled to the flagged card first so the click scrolls nothing. */
+			const places = async () => ({ reject: (await reject.boundingBox())!.y, rest: (await rest.boundingBox())!.y, neighbour: (await neighbour.boundingBox())!.y })
+			await reject.scrollIntoViewIfNeeded()
+			const before = await places()
+			await reject.click()
 			await expect(card(group, FAKE_ID + 11)).toContainText('Rejected')
 			await expect(group.getByRole('button', { name: 'Reject the other 3' })).toBeVisible()
+			expect(await places(), 'no control moves after a flag').toEqual(before)
 			if (SHOTS_DIR !== undefined) {
 				await card(group, FAKE_ID + 11).scrollIntoViewIfNeeded()
 				await page.screenshot({ path: `${SHOTS_DIR}/loupe-lookalike-flags-${device.name}.png` })

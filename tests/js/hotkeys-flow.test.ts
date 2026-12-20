@@ -112,6 +112,23 @@ describe('hotkeyListener', () => {
 		screen.remove()
 	})
 
+	// spec: LOUPE-005.13
+	it('lets a dialog\'s own listener take the keys while that dialog is open, and the screen\'s stays blocked', () => {
+		const screenDecide = vi.fn()
+		const dialogDecide = vi.fn()
+		const screen = hotkeyListener(() => ({ decide: screenDecide }), () => false)
+		const dialog = hotkeyListener(() => ({ decide: dialogDecide }), () => false, true)
+		const group = document.createElement('div')
+		group.setAttribute('aria-modal', 'true')
+		document.body.append(group)
+
+		expect(press(screen, 'x')).toBe(false)
+		expect(press(dialog, 'x')).toBe(true)
+		expect(screenDecide).not.toHaveBeenCalled()
+		expect(dialogDecide).toHaveBeenCalledWith({ kind: 'flag', flag: 'rejected' }, false)
+		group.remove()
+	})
+
 	// spec: KEYS-001.7
 	it('keeps a waiting g of the vi keys from one key to the next', () => {
 		const first = vi.fn()

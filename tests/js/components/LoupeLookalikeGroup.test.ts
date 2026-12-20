@@ -297,7 +297,28 @@ describe('LoupeLookalikeGroup', () => {
 
 		expect(wrapper.emitted('setFlag')).toBeUndefined()
 		expect(wrapper.emitted('pickThisRejectRest')).toBeUndefined()
-		expect(wrapper.findAll('button').some((button) => button.text().startsWith('Pick this'))).toBe(false)
+		expect(buttonNamed(wrapper, 'Pick this, reject the other 1')!.attributes('disabled')).toBeDefined()
+	})
+
+	// spec: LOUPE-005.13, LOUPE-005.14
+	it('keeps the flag line and the rest button in place: an unflagged card reserves the line, a rest of none disables the button', async () => {
+		const wrapper = mountGroup(ready(), ALL, { phase: FLAGS_PHASE.READY, flagOf: (fileId) => (fileId === 20 ? 'picked' : 'rejected') })
+		const [shown, near, sibling, locked] = cards(wrapper)
+
+		expect(near!.find('.lookalike-card__flag').text()).toBe('Picked')
+		expect(near!.find('.flag-mark--picked').exists()).toBe(true)
+		expect(sibling!.find('.flag-mark--rejected').exists()).toBe(true)
+		expect(shown!.find('.lookalike-card__flag').exists()).toBe(false)
+		expect(locked!.find('.lookalike-card__flag').exists()).toBe(false)
+		await near!.trigger('focusin')
+		expect(buttonNamed(wrapper, 'Pick this, reject the other 0')!.attributes('disabled')).toBeDefined()
+		await shown!.trigger('focusin')
+		await wrapper.setProps({ flags: { phase: FLAGS_PHASE.READY, flagOf: () => 'unflagged' } })
+
+		expect(near!.find('.lookalike-card__flag').exists()).toBe(true)
+		expect(near!.find('.lookalike-card__flag').text()).toBe('')
+		expect(near!.find('.flag-mark').exists()).toBe(false)
+		expect(buttonNamed(wrapper, 'Reject the other 2')!.attributes('disabled')).toBeUndefined()
 	})
 
 	// spec: LOUPE-005.18

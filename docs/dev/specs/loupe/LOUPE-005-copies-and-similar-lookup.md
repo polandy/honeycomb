@@ -88,8 +88,10 @@ every button is at least 44 px high under a coarse pointer.
 ## Flags in the group
 
 **What a card carries.** Every similar card of an unlocked folder has *Pick* and *Reject*, toggle
-buttons (`aria-pressed`): pressing the pressed one unflags the photo, as *Pick* does in the loupe
-(LOUPE-002.23). The card says *Picked* or *Rejected* in words. The shown photo's card has no flag
+buttons (`aria-pressed`) with the glossary's flag icons: pressing the pressed one unflags the photo,
+as *Pick* does in the loupe (LOUPE-002.23). The card says *Picked* or *Rejected* in words beside the
+flag mark of the grid. The line keeps its room while the photo is unflagged, so no button moves
+after a flag (design concept §5.5). The shown photo's card has no flag
 buttons: the loupe decides it, with its own controls and undo. A card in a locked folder (*Locked:
 selection folder* or *slideshow folder*) has none either, so a later *Delete rejected* cannot reach
 it. A card in a done folder can be flagged; the folder stays done (FOLDERS-006).
@@ -105,9 +107,11 @@ opened again.
 **Keys.** `P`, `X` and `U` pick, reject and unflag the focused similar card (the one the arrow keys
 moved to). `Shift+P` and the button *Pick this, reject the other n* below the cards pick the
 focused card and reject the other cards shown, the shown photo's card and locked cards left out;
-on the shown photo's card the button reads *Reject the other n* and rejects only. A card that already
-has the flag is not counted and not changed. "The other cards shown" are those of the chosen
-scope and of the pages shown (*Show n more*), never a photo the user cannot see.
+on the shown photo's card the button reads *Reject the other n* and rejects only. A card that
+already has the flag is not counted and not changed. The button stays in its place: it is disabled,
+not hidden, while it would change nothing, the focus is on a locked card or the flags are read.
+"The other cards shown" are those of the chosen scope and of the pages shown (*Show n more*), never
+a photo the user cannot see.
 
 **Saving.** One press is one step: it saves the whole state (`flag`, and `keepRaw` as it was) of
 every member of each picture it changes, in one save (DECISIONS-001.23), and counts it as the cull
@@ -213,7 +217,8 @@ flagged and were put back.". A failed undo leaves the cards as they are and show
 
 - **Given** a group whose similar photo lies in a sibling folder
 - **When** the user rejects it with *Reject* and then opens the sibling folder
-- **Then** the card says *Rejected* at once, and the photo shows rejected in the sibling folder
+- **Then** the card says *Rejected* at once, no button of the group moves, and the photo shows
+  rejected in the sibling folder
 
 ### LOUPE-005.14 – Pick this, reject the rest is one step
 
@@ -246,7 +251,8 @@ flagged and were put back.". A failed undo leaves the cards as they are and show
 - **Given** a group whose similar photos have flag rows, one held by the open cull
 - **When** the group shows, and when the flags cannot be read
 - **Then** each card says its flag, the cull's state for the photo it holds; then "The flags could
-  not be read." and the flag buttons are disabled
+  not be read." and the flag buttons are disabled; a flag saved for a photo the cull holds shows
+  in the cull on its JPEG and RAW, with no step in the cull's undo history
 
 ## Not in the spec
 
