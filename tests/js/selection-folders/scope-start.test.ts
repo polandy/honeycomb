@@ -36,6 +36,19 @@ describe('the scope screen started from a folder menu', () => {
 
 		expect(ticked(wrapper)).toEqual([SELEKTION.path])
 		expect(document.activeElement?.textContent?.trim()).toBe('Scan 1 folder')
+		expect(document.activeElement?.classList.contains('scope-screen__scan--ringed')).toBe(true)
+	})
+
+	// spec: SELFOLDERS-001.13
+	it('drops the focus ring when the scan button loses the focus', async () => {
+		mountScope({ path: SELEKTION.path, mode: 'only' })
+		await flushPromises()
+		const scan = document.activeElement as HTMLElement
+
+		scan.blur()
+		await flushPromises()
+
+		expect(scan.classList.contains('scope-screen__scan--ringed')).toBe(false)
 	})
 
 	// spec: SELFOLDERS-001.13
