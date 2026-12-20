@@ -88,8 +88,8 @@ for (const [device, viewport] of Object.entries(VIEWPORTS)) {
 	}
 }
 
-// spec: DUPLICATES-004.10
 test.use({ viewport: VIEWPORTS['desktop-1440x900'] })
+// spec: DUPLICATES-004.10
 test('reads two pairs that differ only in a middle segment as different text', async ({ page }) => {
 	const trip = 'Photos/Backups/2023-09-trip'
 	await openPairs(page, {
