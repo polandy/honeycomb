@@ -16,6 +16,8 @@ const REJECTS: Record<string, number> = { Alps: 5, Beach: 4 }
 const PHONE = { width: 427, height: 952 }
 /** The phone of the 0.8.0 release acceptance, where the whole-library listing timed out. */
 const SMALL_PHONE = { width: 390, height: 844 }
+/** The setup of two folders with their photos and the run take longer than the default test budget. */
+const SETUP_TIMEOUT_MS = 90_000
 /** The client's timeout of the rejects listing (`LISTING_TIMEOUT_MS`). */
 const LISTING_TIMEOUT_MS = 30_000
 
@@ -246,6 +248,38 @@ test('on a phone the run is a bar and its panel a bottom sheet, through the end 
 	run.release()
 
 	await finishAndRestore(page, (name) => testInfo.outputPath(`${name}-phone.png`))
+})
+
+// spec: DELETE-005.54
+test('the finished strip stays clear of the selection action bar on phones and a tablet', async ({ page }) => {
+	test.setTimeout(SETUP_TIMEOUT_MS)
+	await page.setViewportSize(SMALL_PHONE)
+	const list = await openLibrary(page)
+	const run = await holdFirstStep(page)
+	await startDelete(page, list)
+	await run.firstHeld
+	await page.getByRole('button', { name: 'Cull this folder' }).click()
+	run.release()
+	const strip = page.locator('.job-strip').filter({ hasText: /^Moved 8 photos/ })
+	await expect(strip).toBeVisible()
+	await page.getByRole('button', { name: 'Select', exact: true }).click()
+	const bar = page.locator('.selection-bar')
+	await expect(bar).toBeVisible()
+	for (const viewport of [SMALL_PHONE, { width: 412, height: 915 }, { width: 820, height: 1180 }]) {
+		await page.setViewportSize(viewport)
+		const [stripBox, barBox] = [(await strip.boundingBox())!, (await bar.boundingBox())!]
+		expect(stripBox.y + stripBox.height, `${viewport.width}x${viewport.height}`).toBeLessThanOrEqual(barBox.y)
+		const buttons = bar.getByRole('button')
+		for (let index = 0; index < await buttons.count(); index++) {
+			const button = buttons.nth(index)
+			if (!await button.isVisible()) {
+				continue
+			}
+			const box = (await button.boundingBox())!
+			const covered = await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.closest('.job-strip') !== null, { x: box.x + box.width / 2, y: box.y + box.height / 2 })
+			expect(covered, `${await button.innerText()} at ${viewport.width}x${viewport.height}`).toBe(false)
+		}
+	}
 })
 
 /** What moves inside the strip or the panel, leaving out the buttons' own colour fades. */
