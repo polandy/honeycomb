@@ -1,10 +1,12 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import type { Flag } from '../logic/decision.ts'
 import type { FolderKind } from '../logic/folder-pairs.ts'
+import type { GroupFlagStep } from '../logic/lookalike-flags.ts'
 import type { ScopeCount, ScopePart, SimilarPhoto } from '../logic/lookalike-group.ts'
 
 import { closenessOf } from '../logic/lookalike-group.ts'
-import { formatNumber, PLAIN_TEXT, t } from '../shared/l10n.ts'
+import { formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
 
 const MINUTE = 60
 const HOUR = 3600
@@ -74,3 +76,32 @@ export function similarMarks(photo: SimilarPhoto): string[] {
 		...(photo.done ? [t('honeycomb', 'In a done folder')] : []),
 	]
 }
+
+/** What one picture's flag step says, "Rejected IMG_1.JPG". */
+const FLAGGED_WORDS: Readonly<Record<Flag, (name: string) => string>> = {
+	picked: (name) => t('honeycomb', 'Picked {name}', { name }, undefined, PLAIN_TEXT),
+	rejected: (name) => t('honeycomb', 'Rejected {name}', { name }, undefined, PLAIN_TEXT),
+	unflagged: (name) => t('honeycomb', 'Unflagged {name}', { name }, undefined, PLAIN_TEXT),
+}
+
+/** A group flag step in words, for its toast (LOUPE-005.15). */
+export function stepText(step: GroupFlagStep): string {
+	const [first] = step.changes
+	if (step.picked !== null && step.changes.length > 1) {
+		const count = step.changes.length - 1
+		return t('honeycomb', 'Picked {name}, rejected {count}', { name: step.picked.name, count: formatNumber(count) }, undefined, PLAIN_TEXT)
+	}
+	if (step.changes.length === 1 && first !== undefined) {
+		return FLAGGED_WORDS[first.after.flag](first.target.name)
+	}
+	return n('honeycomb', 'Rejected {count} photo', 'Rejected {count} photos', step.changes.length, { count: formatNumber(step.changes.length) }, PLAIN_TEXT)
+}
+
+/** The toast of an undone group step. */
+export const undoneText = (step: GroupFlagStep) => t('honeycomb', 'Undone: {step}', { step: stepText(step) }, undefined, PLAIN_TEXT)
+
+/** The error toast of a group save that failed and was put back (LOUPE-005.17). */
+export const flagsFailedText = () => t('honeycomb', 'Could not save the flags. They were put back.')
+
+/** The error toast of pictures the server skipped and the group put back (LOUPE-005.17). */
+export const flagsSkippedText = (count: number) => n('honeycomb', '{count} photo could not be flagged and was put back.', '{count} photos could not be flagged and were put back.', count, { count: formatNumber(count) }, PLAIN_TEXT)

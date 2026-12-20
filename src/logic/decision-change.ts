@@ -19,6 +19,9 @@ export type DecisionIntent
 		| { readonly kind: 'flag', readonly flag: Flag }
 		| { readonly kind: 'keepRaw' }
 
+/** The flag an intent sets, null for an intent of another field. */
+export const intentFlag = (intent: DecisionIntent | { readonly kind: string }): Flag | null => ('flag' in intent ? intent.flag : null)
+
 /** One field of a decision set to a value. */
 export type DecisionChange
 	= | { readonly rating: number }

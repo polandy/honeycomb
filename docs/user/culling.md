@@ -172,9 +172,15 @@ chip, `S` or *More › Copies and similar…* opens the group over the photo:
   adds more.
 - The chips *This folder*, *Sibling folders* and *Parent folder* choose where similar photos come
   from; the device remembers your choice.
+- Each similar photo has *Pick* and *Reject*, also when it lies in another folder; press the
+  pressed button again to unflag it. `P`, `X` and `U` flag the card the arrow keys moved to, and
+  `Shift+P` or *Pick this, reject the other n* picks it and rejects the other cards shown. Photos in
+  a selection or slideshow folder are locked and never flagged here; a done folder stays done.
+  Each step can be undone once with *Undo* in its message or `Ctrl+Z`. If the flags cannot be
+  saved, the cards go back to what they showed before and a message says so.
 - The arrow keys move between the copies and between the cards; *Back to the photo*, `Esc` or `S`
-  closes the group. For now the group only shows them: decide in the loupe, and remove copies on
-  the *Duplicates* page.
+  closes the group. Decide the shown photo itself in the loupe, and remove copies on the
+  *Duplicates* page.
 
 - Tap a photo to make it the active one, ⤢ or a double-tap shows it full screen.
 - **Pick this, reject the rest** (`Shift+P`) keeps the active photo and rejects the others in one

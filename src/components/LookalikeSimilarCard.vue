@@ -3,8 +3,14 @@
   - SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 <script setup lang="ts">
+import type { Flag } from '../logic/decision.ts'
+
 import { computed } from 'vue'
+import NcButton from '@nextcloud/vue/components/NcButton'
 import PathText from './PathText.vue'
+import { FLAG } from '../logic/decision.ts'
+import { toggledFlag } from '../logic/lookalike-flags.ts'
+import { t } from '../shared/l10n.ts'
 
 const props = defineProps<{
 	name: string
@@ -14,10 +20,33 @@ const props = defineProps<{
 	/** Its marks in words: *Series*, a lock, a done folder. */
 	marks: readonly string[]
 	preview: string
+	/** Its flag, with *Pick* and *Reject*; null for a card that is not flagged here, the shown photo's or a locked one (LOUPE-005.13). */
+	flag: Flag | null
+	/** Whether the flag buttons wait, while the flags are read. */
+	disabled: boolean
+	/** The buttons' tabindex: the card's, so only the Tab stop's card reaches them. */
+	buttonTabindex: number
 }>()
 
+const emit = defineEmits<{
+	/** The flag a button sets: the pressed one, unflagged when it was set. */
+	flag: [flag: Flag]
+}>()
+
+/** The flag in words, for the card and its name. */
+const flagWord = computed(() => {
+	if (props.flag === FLAG.PICKED) {
+		return t('honeycomb', 'Picked')
+	}
+	return props.flag === FLAG.REJECTED ? t('honeycomb', 'Rejected') : ''
+})
 /** The card's name: everything it shows, in words (LOUPE-005.9). */
-const label = computed(() => [props.name, props.folder, props.line, ...props.marks].join(', '))
+const label = computed(() => [props.name, props.folder, props.line, ...props.marks, flagWord.value].filter((part) => part !== '').join(', '))
+/** The two toggles: *Pick* and *Reject*. */
+const toggles = computed(() => [
+	{ flag: FLAG.PICKED, text: t('honeycomb', 'Pick') },
+	{ flag: FLAG.REJECTED, text: t('honeycomb', 'Reject') },
+])
 </script>
 
 <template>
@@ -32,6 +61,19 @@ const label = computed(() => [props.name, props.folder, props.line, ...props.mar
 		<span class="lookalike-card__line">{{ props.line }}</span>
 		<span v-if="props.marks.length > 0" class="lookalike-card__marks">
 			<span v-for="mark in props.marks" :key="mark" class="lookalike-card__mark">{{ mark }}</span>
+		</span>
+		<span v-if="flagWord !== ''" class="lookalike-card__flag" :data-flag="props.flag">{{ flagWord }}</span>
+		<span v-if="props.flag !== null" class="lookalike-card__flags">
+			<NcButton
+				v-for="toggle in toggles"
+				:key="toggle.flag"
+				variant="secondary"
+				:tabindex="props.buttonTabindex"
+				:disabled="props.disabled"
+				:pressed="props.flag === toggle.flag"
+				@update:pressed="emit('flag', toggledFlag(props.flag ?? FLAG.UNFLAGGED, toggle.flag))">
+				{{ toggle.text }}
+			</NcButton>
 		</span>
 	</li>
 </template>
@@ -72,6 +114,16 @@ const label = computed(() => [props.name, props.folder, props.line, ...props.mar
 .lookalike-card__folder,
 .lookalike-card__line {
 	color: var(--color-text-maxcontrast);
+}
+
+.lookalike-card__flag {
+	font-weight: bold;
+}
+
+.lookalike-card__flags {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px;
 }
 
 .lookalike-card__marks {

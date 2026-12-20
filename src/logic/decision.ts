@@ -15,6 +15,9 @@ export const FLAGS = ['picked', 'rejected', 'unflagged'] as const
 /** A picture's flag; picked and rejected are decided. */
 export type Flag = typeof FLAGS[number]
 
+/** Each flag by name. */
+export const FLAG = { PICKED: 'picked', REJECTED: 'rejected', UNFLAGGED: 'unflagged' } as const satisfies Record<string, Flag>
+
 /** Rating, colour label, flag and Keep RAW of one picture. */
 export interface Decision {
 	readonly rating: number

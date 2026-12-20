@@ -31,7 +31,7 @@ use OCP\IUser;
 /**
  * The copies and similar photos of one photo, looked up on demand from the stored hashes, writing nothing (DUPLICATES-009, ADR 0123).
  * @psalm-type Lead = array{fileId: int, parent: int, name: string, size: int, etag: string, folder: string, members: list<int>}
- * @psalm-type Similar = array{fileId: int, name: string, folder: string, bits: int, offset: ?int, series: bool, kind: string, locked: bool, done: bool, part: string, etag: string}
+ * @psalm-type Similar = array{fileId: int, name: string, folder: string, bits: int, offset: ?int, series: bool, kind: string, locked: bool, done: bool, part: string, etag: string, members: list<int>}
  * @psalm-type Answer = array{fileId: int, lead: int, copies: ?array<string, mixed>, notChecked: int, similar: list<Similar>, notCompared: int, unreadable: int, scope: array<string, array{folders: int, photos: int}>}
  */
 final class Lookalikes {
@@ -180,6 +180,7 @@ final class Lookalikes {
 				'done' => isset($done[$folder]),
 				'part' => self::partOf($folder, $parts),
 				'etag' => $leads[$lead]['etag'],
+				'members' => $leads[$lead]['members'],
 			];
 		}
 		return $similar;

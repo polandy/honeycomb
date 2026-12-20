@@ -25,11 +25,11 @@ const dialogOpen = () => document.querySelector('[aria-modal="true"]:not([data-h
 /** The commands a held key repeats: moving between photos and zooming. */
 const REPEATING: ReadonlySet<string> = new Set<HotkeyCommand>(['previous', 'next', 'up', 'down', 'zoom-in', 'zoom-out'])
 
-/** The keydown listener that resolves a key through the key map and runs the handler the screen supplies. */
-export function hotkeyListener(handlers: () => HotkeyHandlers | null, vi: () => boolean) {
+/** The keydown listener that resolves a key through the key map and runs the handler the screen supplies; `inDialog` for a dialog's own keys, else an open dialog owns them. */
+export function hotkeyListener(handlers: () => HotkeyHandlers | null, vi: () => boolean, inDialog = false) {
 	let pendingG = false
 	return (event: KeyboardEvent) => {
-		if (event.defaultPrevented || event.isComposing || dialogOpen() || isTyping(event.target) || ((event.key === 'Tab' || event.key === ' ') && !onScreen(event.target))) {
+		if (event.defaultPrevented || event.isComposing || (!inDialog && dialogOpen()) || isTyping(event.target) || ((event.key === 'Tab' || event.key === ' ') && !onScreen(event.target))) {
 			return
 		}
 		const resolved = hotkey({ key: event.key, code: event.code, ctrlKey: event.ctrlKey, metaKey: event.metaKey, altKey: event.altKey, shiftKey: event.shiftKey, capsLock: event.getModifierState('CapsLock') }, { vi: vi(), pendingG })
@@ -53,6 +53,13 @@ export function hotkeyListener(handlers: () => HotkeyHandlers | null, vi: () => 
 /** The one window keydown listener of the app, for the screen `handlers` returns. */
 export function useHotkeys(handlers: () => HotkeyHandlers | null, vi: () => boolean) {
 	const listener = hotkeyListener(handlers, vi)
+	onMounted(() => window.addEventListener(KEYDOWN, listener))
+	onBeforeUnmount(() => window.removeEventListener(KEYDOWN, listener))
+}
+
+/** The key map's keys of a dialog while the calling component is mounted: its handlers run while the dialog is open, without the vi keys (LOUPE-005.13). */
+export function useDialogHotkeys(handlers: () => HotkeyHandlers) {
+	const listener = hotkeyListener(handlers, () => false, true)
 	onMounted(() => window.addEventListener(KEYDOWN, listener))
 	onBeforeUnmount(() => window.removeEventListener(KEYDOWN, listener))
 }
