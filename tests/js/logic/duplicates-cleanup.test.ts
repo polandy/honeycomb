@@ -58,7 +58,7 @@ describe('groupResultOf', () => {
 	it('counts a group whose copies all went as cleaned, with their bytes and file ids', () => {
 		const result = groupResultOf(removal, [[{ fileId: 4, result: 'trashed' }], [{ fileId: 5, result: 'trashed' }, { fileId: 6, result: 'trashed' }]])
 
-		expect(result).toEqual({ removal, outcome: 'cleaned', copies: 2, bytes: 50, trashed: [[4], [5, 6]] })
+		expect(result).toEqual({ removal, outcome: 'cleaned', copies: 2, bytes: 50, trashed: [[4], [5, 6]], failed: [] })
 	})
 
 	// spec: DUPLICATES-006.7
@@ -70,7 +70,13 @@ describe('groupResultOf', () => {
 	it('reads any other file failure as failed and keeps what did go for Restore', () => {
 		const result = groupResultOf(removal, [[{ fileId: 4, result: 'trashed' }], [{ fileId: 5, result: 'noTrashBin' }, { fileId: 6, result: 'skipped' }]])
 
-		expect(result).toEqual({ removal, outcome: 'failed', copies: 1, bytes: 10, trashed: [[4]] })
+		expect(result).toEqual({ removal, outcome: 'failed', copies: 1, bytes: 10, trashed: [[4]], failed: [{ fileId: 5, name: 'c.jpg', result: 'noTrashBin' }, { fileId: 6, name: 'c.jpg.xmp', result: 'skipped' }] })
+	})
+
+	// spec: DUPLICATES-006.10, LOUPE-005.21
+	it('lists no file of a group whose keeper changed, and reads an unknown result as failed', () => {
+		expect(groupResultOf(removal, [[{ fileId: 4, result: 'keeperChanged' }], [{ fileId: 5, result: 'keeperChanged' }, { fileId: 6, result: 'keeperChanged' }]]).failed).toEqual([])
+		expect(groupResultOf(removal, [[{ fileId: 4, result: 'trashed' }], [{ fileId: 5, result: 'trashed' }, { fileId: 6, result: 'brandNew' }]]).failed).toEqual([{ fileId: 6, name: 'c.jpg.xmp', result: 'failed' }])
 	})
 })
 
@@ -79,9 +85,9 @@ describe('cleanupReport', () => {
 
 	// spec: DUPLICATES-006.10
 	it('sums the cleaned groups and lists the skipped ones', () => {
-		const cleaned = { removal, outcome: 'cleaned' as const, copies: 2, bytes: 50, trashed: [[4], [5, 6]] }
-		const changed = { removal, outcome: 'changed' as const, copies: 0, bytes: 0, trashed: [] }
-		const partly = { removal, outcome: 'failed' as const, copies: 1, bytes: 10, trashed: [[4]] }
+		const cleaned = { removal, outcome: 'cleaned' as const, copies: 2, bytes: 50, trashed: [[4], [5, 6]], failed: [] }
+		const changed = { removal, outcome: 'changed' as const, copies: 0, bytes: 0, trashed: [], failed: [] }
+		const partly = { removal, outcome: 'failed' as const, copies: 1, bytes: 10, trashed: [[4]], failed: [] }
 
 		expect(cleanupReport([cleaned, changed, partly])).toEqual({ groups: 1, copies: 3, bytes: 60, skipped: [changed, partly], restorable: [[4], [5, 6], [4]] })
 	})

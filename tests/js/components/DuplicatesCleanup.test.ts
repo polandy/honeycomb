@@ -114,6 +114,18 @@ describe('the duplicates cleanup on the page', () => {
 		expect(button(wrapper, 'Try again')).toBeUndefined()
 	})
 
+	// spec: DUPLICATES-006.10
+	it('lists each file of a skipped group that did not move, with its reason', async () => {
+		const { wrapper } = await mountView({ result: 'notPermitted' })
+
+		await button(wrapper, 'Move 1 copy to trash…')!.trigger('click')
+		await button(wrapper, 'Move 1 copy to trash')!.trigger('click')
+		await flushPromises()
+
+		expect(wrapper.findAll('[data-cleanup-file]').map((each) => each.text())).toEqual(['IMG_1 copy.jpg: You may not delete this file', 'IMG_1 copy.jpg.xmp: You may not delete this file'])
+		expect(button(wrapper, 'Try again')).toBeDefined()
+	})
+
 	// spec: DUPLICATES-006.9
 	it('says removing is switched off in place of the button while the originals are protected', async () => {
 		const { wrapper } = await mountView({ originalsProtected: true })

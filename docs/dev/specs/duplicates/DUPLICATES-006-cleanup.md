@@ -90,8 +90,10 @@ just before, the last copy is never removed and everything can be restored.
 - **Report.** At the end the card reads "Moved 41 copies to the trash bin. Cleaned 38 groups, 41
   copies, 612 MB; 2 groups skipped: changed since the scan", lists each skipped group by its keeper's
   name with why (*changed since the scan*, *its metadata could not be merged*, *a file could not be
-  moved*), and offers *Restore all*, *Try again* (for the groups whose merge or move failed; a changed
-  group needs a new scan) and *Close*. The list is loaded again, so the skipped groups stay in it. A
+  moved*); under a group whose files could not be moved it lists **each such file** by name with
+  the delete report's reason ("IMG_0001.jpg: You may not delete this file"), and offers *Restore
+  all*, *Try again* (for the groups whose merge or move failed; a changed group needs a new scan)
+  and *Close*. The list is loaded again, so the skipped groups stay in it. A
   request that fails ends the run, says so and leaves the remaining groups untouched.
 - **The run log** (ADR 0122). Every file the trash endpoint moved is written to the user's cleanup
   log, `honeycomb_cleanup_log`: the run key, the copy's lead, the file, its folder (id and path), its
@@ -199,7 +201,8 @@ just before, the last copy is never removed and everything can be restored.
 
 - **Given** a run that cleaned some groups and skipped others
 - **Then** the card reads the groups cleaned, copies and space moved, the skipped count with why, lists
-  each skipped group, and *Try again* runs the groups whose merge or move failed
+  each skipped group with every file of it that did not move and its reason, and *Try again* runs
+  the groups whose merge or move failed
 
 ### DUPLICATES-006.11 – *Restore all*
 
@@ -294,3 +297,4 @@ just before, the last copy is never removed and everything can be restored.
 | 2026-12-13 | Written with the merge, the confirmation, the job, the server re-check, the report and *Restore* (slice X5) |
 | 2026-12-18 | Locked copies in selection and slideshow folders, `400 locked`, the release by a *Resolved* folder and *Open in Selection folders* (overhaul step D7) |
 | 2026-12-19 | The confirmation per source folder, the run log, *Recent cleanups* with *Restore* after a reload, *Remove empty folder…* (overhaul step D8, ADR 0122) |
+| 2026-12-20 | The report lists each file that did not move with its reason; the loupe's group view removes copies through this cleanup (LOUPE-005, loupe step L6) |
