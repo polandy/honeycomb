@@ -398,6 +398,21 @@ describe('the hand-off from Duplicates', () => {
 	})
 
 	// spec: SELFOLDERS-001.14
+	it('settles only once the focus is on the scan button', async () => {
+		let answer: (found: Candidate[]) => void = () => undefined
+		const { api } = fakeApi({ latest: async () => latest(), candidates: () => new Promise<Candidate[]>((resolve) => (answer = resolve)) })
+		const { wrapper } = await handOff(api, { folderId: 600, path: 'Photos/Diashow Rom 2015' })
+		expect(wrapper.attributes('data-settled')).toBeUndefined()
+
+		answer([...CANDIDATES, candidate(600, 'Diashow Rom 2015', 4, 'slideshow')])
+		await flushPromises()
+
+		expect(wrapper.attributes('data-settled')).toBeDefined()
+		expect(document.activeElement?.tagName).toBe('BUTTON')
+		wrapper.unmount()
+	})
+
+	// spec: SELFOLDERS-001.14
 	it('opens the scope screen with only a folder the scan does not list ticked', async () => {
 		const { api } = fakeApi({ latest: async () => latest(), candidates: async () => [...CANDIDATES, candidate(600, 'Diashow Rom 2015', 4, 'slideshow')] })
 		const { module, wrapper } = await handOff(api, { folderId: 600, path: 'Photos/Diashow Rom 2015' })

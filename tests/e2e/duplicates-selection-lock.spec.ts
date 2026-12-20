@@ -24,9 +24,9 @@ const LATEST = { scan: SCAN, folders: [{ folderId: 504, path: `/${SLIDESHOW}`, n
 const json = (body: unknown) => ({ status: 200, contentType: 'application/json', body: JSON.stringify(body) })
 
 /** Answers the folder pairs and the last selection-folder scan, then opens Duplicates. */
-async function openDuplicates(page: Page): Promise<void> {
+async function openDuplicates(page: Page, latest: unknown = LATEST): Promise<void> {
 	await page.route(PAIRS, (route) => route.fulfill(json(PAIRS_ANSWER)))
-	await page.route(`${SELECTION_API}scans/latest`, (route) => route.fulfill(json(LATEST)))
+	await page.route(`${SELECTION_API}scans/latest`, (route) => route.fulfill(json(latest)))
 	await page.route(`${SELECTION_API}tag-runs/latest`, (route) => route.fulfill(json({ run: null })))
 	await page.route(`${SELECTION_API}folders/empty`, (route) => route.fulfill(json({ folderIds: [] })))
 	await page.goto(APP)
@@ -62,6 +62,19 @@ for (const [device, viewport] of Object.entries(VIEWPORTS)) {
 			await page.locator('.selection-folders-page[data-settled]').waitFor()
 			await expect(page.locator('.selection-folders-page').getByRole('heading', { name: 'Selection folders' })).toBeFocused()
 			await page.screenshot({ path: testInfo.outputPath(`duplicates-selection-handoff-${device}.png`), animations: 'disabled' })
+		})
+
+		// spec: SELFOLDERS-001.14
+		test('data-settled is set only once the focus is on the scan button', async ({ page }) => {
+			const candidate = { folderId: 504, path: `/${SLIDESHOW}`, name: 'Diashow Rom 2015', photos: 4, kind: 'slideshow' }
+			await page.route(`${SELECTION_API}candidates`, (route) => route.fulfill(json({ folders: [candidate] })))
+			await openDuplicates(page, { scan: null, folders: [], copies: [] })
+			await page.locator('[data-folder-pair]').click()
+			await page.locator('[data-pair-lock]').getByRole('button', { name: 'Open in Selection folders' }).click()
+
+			await page.locator('.selection-folders-page[data-settled]').waitFor()
+			// no retry: the focus must already be there when data-settled is
+			expect(await page.getByRole('button', { name: /^Scan 1 folder/ }).evaluate((el) => el === document.activeElement)).toBe(true)
 		})
 	})
 }
