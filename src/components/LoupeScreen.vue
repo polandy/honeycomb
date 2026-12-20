@@ -23,10 +23,10 @@ import { GRID_TIERS, imageMember } from '../logic/image-tiers.ts'
 import { assertListedSeries, listedPicture } from '../logic/listing.ts'
 import { readLookalikeGroup } from '../logic/lookalike-group.ts'
 import { DECISIONS_ONLY, EVERYTHING, PROTECTED_ORIGINALS } from '../logic/opened-source.ts'
-import { memberIds } from '../logic/pairing.ts'
 import { flagCounts as flagTally } from '../logic/picture-filter.ts'
 import { stepFileId } from '../logic/undo.ts'
 import { cullContext } from '../loupe/context-line-flow.ts'
+import { cullGroupFlags } from '../loupe/cull-group-flags.ts'
 import { LOOKALIKE_PHASE } from '../loupe/loupe-lookalikes.ts'
 import { useShownPhotos } from '../loupe/shown-photos.ts'
 import { useLookalikeFlags } from '../loupe/use-lookalike-flags.ts'
@@ -97,14 +97,7 @@ const previewOf = (fileId: number, etag: string) => imageUrl(fileId, PREVIEW_TIE
 const groupFlags = useLookalikeFlags({
 	lookup: (fileIds) => flagApi.lookup(fileIds),
 	save: (items) => flagApi.save(items),
-	held: (fileId) => {
-		const picture = cull.pictureOf(fileId)
-		return picture === undefined ? null : { flag: cull.decisionOf(picture).flag, keepRaw: cull.decisionOf(picture).keepRaw }
-	},
-	saved: (flags) => cull.showSaved(flags.flatMap(({ members, state }) => {
-		const picture = cull.pictureOf(members[0]!)
-		return picture === undefined ? [] : memberIds(picture).map((fileId) => ({ fileId, ...cull.decisionOf(picture), ...state }))
-	})),
+	...cullGroupFlags(cull),
 	toast: (message, action) => void toast(message, action),
 	toastError: (message, action) => void toastError(message, action),
 })

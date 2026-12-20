@@ -15,6 +15,7 @@ import AppIcon from './AppIcon.vue'
 import DuplicateCopyCard from './DuplicateCopyCard.vue'
 import LookalikeSimilarCard from './LookalikeSimilarCard.vue'
 import ModalPanel from './ModalPanel.vue'
+import { FLAG_ICONS } from '../cull/flag-icons.ts'
 import { copyWhyText } from '../duplicates/duplicates-text.ts'
 import { intentFlag } from '../logic/decision-change.ts'
 import { FLAG } from '../logic/decision.ts'
@@ -103,11 +104,8 @@ const flagsReady = computed(() => props.flags.phase === FLAGS_PHASE.READY)
 const focused = computed(() => cards.value[cardFocus.active.value]?.photo ?? null)
 /** The cards *Pick this, reject the rest* would reject: the others shown, free and not rejected yet. */
 const restCount = computed(() => shownSimilar.value.filter((photo) => photo !== focused.value && !photo.locked && props.flags.flagOf(photo.fileId) !== FLAG.REJECTED).length)
-/** The bar button's words, or null where it would change nothing or the focus is locked. */
+/** The bar button's words: *Reject the other n* from the shown photo's card, else *Pick this, reject the other n*. */
 const restText = computed(() => {
-	if (focused.value?.locked === true || restCount.value === 0) {
-		return null
-	}
 	const count = formatNumber(restCount.value)
 	return focused.value === null ? t('honeycomb', 'Reject the other {count}', { count }, undefined, PLAIN_TEXT) : t('honeycomb', 'Pick this, reject the other {count}', { count }, undefined, PLAIN_TEXT)
 })
@@ -119,6 +117,8 @@ function pickRest() {
 
 /** Whether the flags may change now: read, and the focus is no locked card. */
 const flaggable = computed(() => flagsReady.value && focused.value?.locked !== true)
+/** Whether *Pick this, reject the rest* would change anything now; else its button stays, disabled (design concept §5.5). */
+const restEnabled = computed(() => flaggable.value && restCount.value > 0)
 
 /** Switches one scope part. */
 function toggle(part: ScopePart) {
@@ -135,7 +135,7 @@ useCloseKey(TOGGLE_KEY, () => emit('backToPhoto'))
 /** The flag keys act on the focused card, `Shift+P` on the rest, `Ctrl+Z` takes back (LOUPE-005.13–.15). */
 useDialogHotkeys(() => ({
 	undo: () => void emit('undoFlagStep'),
-	'pick-rest': () => (flaggable.value && restText.value !== null ? void pickRest() : false),
+	'pick-rest': () => (restEnabled.value ? void pickRest() : false),
 	decide: (intent) => {
 		const flag = intentFlag(intent)
 		const photo = focused.value
@@ -245,8 +245,11 @@ useDialogHotkeys(() => ({
 							:buttonTabindex="cardFocus.tabindex(index)"
 							@flag="card.photo !== null && emit('setFlag', card.photo, $event)" />
 					</ul>
-					<div v-if="!noPart && restText !== null" class="lookalike-group__more">
-						<NcButton :disabled="!flagsReady" @click="pickRest">
+					<div v-if="!noPart" class="lookalike-group__more lookalike-group__rest">
+						<NcButton variant="primary" :disabled="!restEnabled" @click="pickRest">
+							<template #icon>
+								<AppIcon :name="FLAG_ICONS.picked" />
+							</template>
 							{{ restText }}
 						</NcButton>
 					</div>

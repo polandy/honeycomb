@@ -7,7 +7,10 @@ import type { Flag } from '../logic/decision.ts'
 
 import { computed } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
+import AppIcon from './AppIcon.vue'
+import FlagMark from './FlagMark.vue'
 import PathText from './PathText.vue'
+import { FLAG_ICONS, flagLabel } from '../cull/flag-icons.ts'
 import { FLAG } from '../logic/decision.ts'
 import { toggledFlag } from '../logic/lookalike-flags.ts'
 import { t } from '../shared/l10n.ts'
@@ -42,11 +45,10 @@ const flagWord = computed(() => {
 })
 /** The card's name: everything it shows, in words (LOUPE-005.9). */
 const label = computed(() => [props.name, props.folder, props.line, ...props.marks, flagWord.value].filter((part) => part !== '').join(', '))
-/** The two toggles: *Pick* and *Reject*. */
-const toggles = computed(() => [
-	{ flag: FLAG.PICKED, text: t('honeycomb', 'Pick') },
-	{ flag: FLAG.REJECTED, text: t('honeycomb', 'Reject') },
-])
+/** The two toggles: *Pick* and *Reject*, with the glossary's flag icons. */
+const TOGGLES = [FLAG.PICKED, FLAG.REJECTED] as const
+/** The flag the card's mark shows, none while unflagged. */
+const marked = computed(() => (props.flag === FLAG.PICKED || props.flag === FLAG.REJECTED ? props.flag : null))
 </script>
 
 <template>
@@ -62,17 +64,23 @@ const toggles = computed(() => [
 		<span v-if="props.marks.length > 0" class="lookalike-card__marks">
 			<span v-for="mark in props.marks" :key="mark" class="lookalike-card__mark">{{ mark }}</span>
 		</span>
-		<span v-if="flagWord !== ''" class="lookalike-card__flag" :data-flag="props.flag">{{ flagWord }}</span>
+		<span v-if="props.flag !== null" class="lookalike-card__flag" :data-flag="props.flag">
+			<FlagMark v-if="marked !== null" :flag="marked" />
+			{{ flagWord }}
+		</span>
 		<span v-if="props.flag !== null" class="lookalike-card__flags">
 			<NcButton
-				v-for="toggle in toggles"
-				:key="toggle.flag"
+				v-for="toggle in TOGGLES"
+				:key="toggle"
 				variant="secondary"
 				:tabindex="props.buttonTabindex"
 				:disabled="props.disabled"
-				:pressed="props.flag === toggle.flag"
-				@update:pressed="emit('flag', toggledFlag(props.flag ?? FLAG.UNFLAGGED, toggle.flag))">
-				{{ toggle.text }}
+				:pressed="props.flag === toggle"
+				@update:pressed="emit('flag', toggledFlag(props.flag ?? FLAG.UNFLAGGED, toggle))">
+				<template #icon>
+					<AppIcon :name="FLAG_ICONS[toggle]" />
+				</template>
+				{{ flagLabel(toggle) }}
 			</NcButton>
 		</span>
 	</li>
@@ -116,7 +124,12 @@ const toggles = computed(() => [
 	color: var(--color-text-maxcontrast);
 }
 
+/* The flag line keeps its room while unflagged, so no button moves after a flag (design concept §5.5). */
 .lookalike-card__flag {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	min-height: 24px;
 	font-weight: bold;
 }
 

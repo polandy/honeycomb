@@ -113,7 +113,7 @@ export function useLookalikeFlags(context: LookalikeFlagsContext) {
 		}
 		show(step.changes)
 		return queued(async () => {
-			latest = await run(step, true)
+			latest = await run(step, true) ?? latest
 		})
 	}
 
