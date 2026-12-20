@@ -126,6 +126,3 @@ export function useLookalikeCleanup(context: LookalikeCleanupContext) {
 		},
 	}
 }
-
-/** The removal of the group view. */
-export type LookalikeCleanup = ReturnType<typeof useLookalikeCleanup>
