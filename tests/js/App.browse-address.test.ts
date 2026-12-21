@@ -52,7 +52,10 @@ function openApp(hash = '', browsePosition: unknown = null, listLibraryFolders: 
 			saveViewState: async (patch: ViewStatePatch) => void saved.push(patch),
 		},
 	})
-	return { ...mounted, listed, replaced, pushed, saved, back: (to: string) => { address = to; changed() } }
+	return { ...mounted, listed, replaced, pushed, saved, back: (to: string) => {
+		address = to
+		changed()
+	} }
 }
 
 type App = ReturnType<typeof openApp>['wrapper']
