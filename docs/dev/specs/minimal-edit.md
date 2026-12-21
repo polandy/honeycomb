@@ -127,7 +127,7 @@ that pinch and pan keep working.
 
 ### What was checked
 
-Rendered through the pinned Playwright container (`mcr.microsoft.com/playwright:v1.65.2-noble`,
+Rendered through the pinned Playwright container (the image `scripts/playwright-image.sh` prints,
 `--network host`) at 427 × 952 (phone, touch), 744 × 1133 (tablet, touch) and 1440 × 900:
 
 | Check | Result |

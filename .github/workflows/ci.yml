@@ -113,6 +113,7 @@ jobs:
         run: scripts/gate-tests.sh
       - run: scripts/source-sizes.sh
       - run: scripts/pins.sh
+      - run: scripts/check-playwright-image.sh
       - run: scripts/docker-user.sh
       - run: scripts/image-mirrors.sh
       - run: scripts/e2e-shards.sh check
@@ -342,7 +343,7 @@ jobs:
         # a reused main tree runs the oldest only.
         nextcloud: ${{ fromJSON(needs.changes.outputs.reuse == 'true' && '["oldest"]' || github.event_name == 'pull_request' && !startsWith(github.head_ref, 'release-please--') && '["newest"]' || '["oldest", "newest"]') }}
         # Each shard runs on its own runner, so it starts its own Nextcloud; tests/e2e/shards.txt says which specs it runs.
-        shard: [1/8, 2/8, 3/8, 4/8, 5/8, 6/8, 7/8, 8/8]
+        shard: [1/10, 2/10, 3/10, 4/10, 5/10, 6/10, 7/10, 8/10, 9/10, 10/10]
     env:
       HONEYCOMB_E2E_NEXTCLOUD: ${{ matrix.nextcloud }}
       HONEYCOMB_E2E_WEBKIT: '1'

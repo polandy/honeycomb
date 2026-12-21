@@ -67,8 +67,11 @@ is not owned by root (the three variables as above):
 ```sh
 docker run --rm --network host --user "$(id -u):$(id -g)" -v "$PWD":/work -w /work \
   -e HONEYCOMB_SMOKE_URL -e HONEYCOMB_SMOKE_USER -e HONEYCOMB_SMOKE_PASSWORD \
-  mcr.microsoft.com/playwright:v1.65.2-noble npm run test:smoke
+  "$(scripts/playwright-image.sh)" npm run test:smoke
 ```
+
+The image tag is the `@playwright/test` version in `package-lock.json`;
+`scripts/playwright-image.sh` prints it.
 
 ## After the smoke test
 
