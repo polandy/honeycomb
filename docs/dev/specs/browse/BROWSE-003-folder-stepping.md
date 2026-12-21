@@ -283,7 +283,8 @@ and .24 (FOLDERS-008.35).
   last photo* (on a phone "Last photo"), then *‹ Previous folder* and *Next folder ›* with the
   folders' names, the secondary buttons of equal width; the focus is on the card, so Space and the
   arrows do nothing; Alt+Shift+Down, Alt+Down and Alt+Up act as their buttons, Esc and *Back to the
-  last photo* close the card on the last photo
+  last photo* close the card on the last photo; the end row below the grid shows no key caps below
+  600 px, so a wide font cannot push a label out of the phone's width
 
 ### BROWSE-003.25 – Long names stay readable
 
@@ -334,3 +335,4 @@ and .24 (FOLDERS-008.35).
 | 2026-12-13 | Built: the bar of the three counts on the end card in *Cull*, the end card for a folder set of several folders (BROWSE-003.18, .19, reject-first R6). |
 | 2026-12-15 | The next folder at an end skips done folders, one rule for the end card, the end row, the done band and Alt+Shift+Down; Alt+Down keeps stepping through every folder (BROWSE-003.27, honeycomb-430). |
 | 2026-12-13 | The end card summary (owner-approved concept and mockup): summary region with *Summary* and *Details*, the facts line with RAW that stay and folder size, the attention line, the five buttons in a fixed grid, *Back to the last photo* and Esc, long names (BROWSE-003.20 to .26, honeycomb-388). |
+| 2026-12-21 | The end row shows no key caps below 600 px (BROWSE-003.24, honeycomb-606). |
