@@ -84,7 +84,6 @@ for (const [name, device] of Object.entries(DEVICES)) {
 		// spec: BROWSE-003.1, BROWSE-003.2, BROWSE-003.4, BROWSE-003.5, BROWSE-003.6, GRID-001.36, LOUPE-001.37, BROWSE-003.24
 		test('steps from the grid\'s end row and the loupe\'s end card to the next folder and back by Alt+Up', async ({ page }, testInfo) => {
 			await openBrowse(page)
-			await switchToCull(page)
 			const grid = page.getByRole('grid', { name: 'Photos' })
 			const endRow = page.locator('.grid-end-row')
 			await expect(endRow).toContainText('End of Alps')
@@ -99,8 +98,8 @@ for (const [name, device] of Object.entries(DEVICES)) {
 			await page.keyboard.press('ArrowRight')
 			const card = loupe.locator('.loupe-end-card')
 			await expect(card.locator('.loupe-end-card__title')).toHaveText('End of Alps.')
-			await expect(card).toContainText('2 unflagged')
-			expect(await endCardButtons(card)).toEqual(['Mark done and open next ›', 'Mark done', 'Back to the last photo', 'Next folder Trip'])
+			await expect(card).toContainText('0 of 2 decided.')
+			expect(await endCardButtons(card)).toEqual(['Open next folder ›', 'Back to the grid', 'Back to the last photo', 'Next folder Trip'])
 
 			// A held key's repeat and further presses leave the card open and the folder unchanged.
 			await page.keyboard.down('ArrowRight')
@@ -117,7 +116,7 @@ for (const [name, device] of Object.entries(DEVICES)) {
 			await expect(card).toBeHidden()
 			await page.keyboard.press('ArrowRight')
 			await expect(card.locator('.loupe-end-card__title')).toHaveText('End of the library.')
-			expect(await endCardButtons(card)).toEqual(['Mark done', 'Back to the grid', 'Back to the last photo', 'Previous folder Alps'])
+			expect(await endCardButtons(card)).toEqual(['Back to the grid', 'Back to the last photo', 'Previous folder Alps'])
 
 			await page.keyboard.press('Alt+ArrowUp')
 			await expect(loupe.getByRole('heading', { name: 'IMG_0002' })).toBeVisible()
@@ -128,7 +127,7 @@ for (const [name, device] of Object.entries(DEVICES)) {
 			await page.keyboard.press('Alt+ArrowDown')
 			await expect(grid.getByRole('gridcell')).toHaveCount(1)
 			await expect(endRow).toContainText('End of Trip')
-			await expect(endRow.getByRole('button')).toHaveText(['Mark done', /^Previous folder: Alps ‹/])
+			await expect(endRow.getByRole('button')).toHaveText([/^Previous folder: Alps ‹/])
 			expect(consoleErrors.filter((text) => text.includes('Could not focus'))).toEqual([])
 			const tripPuts = positionPuts.filter((put) => put.path === `/${ROOT}/Trip`)
 			expect(tripPuts.length).toBeGreaterThan(0)
