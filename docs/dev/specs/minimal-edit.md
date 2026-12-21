@@ -923,7 +923,7 @@ follows E13 and E29.
 | E16 | Copy settings dialog, Paste, Copy to next | E11, E13 | opus | EDIT-006.1 to .13 |
 | E17 | Edit in the XMP cache | E2 | opus | EDIT-001.16 |
 | E18 | Edited thumbnails in grid and filmstrip, the mark | E9, E17 | opus | EDIT-007.1, .3 to .14 |
-| E19 | Settings from other programs | E13 | sonnet | EDIT-001.9, .10; EDIT-004.18 to .20 |
+| E19 | Settings from other programs | E13 | sonnet | EDIT-001.9, .10; EDIT-004.19, .20 |
 | E20 | Reference fixtures and the comparison | E8, owner's exports | opus | EDIT-002.8, .9 |
 | E21 | Fit the look | E10, E20 | fable or opus | EDIT-002.10; EDIT-003.7, .8 |
 | E22 | Documentation | E1 to E21 | sonnet | every EDIT criterion marked |
