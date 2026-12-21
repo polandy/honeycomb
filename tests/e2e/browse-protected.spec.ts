@@ -79,6 +79,10 @@ for (const [device, options] of Object.entries(DEVICES)) {
 			expect(await trashed.json()).toEqual({ error: 'protected' })
 			expect(await exists(page, path)).toBe(true)
 			await expectNoSidewaysScroll(page, options.viewport!.width)
+
+			await page.getByRole('button', { name: 'More', exact: true }).click()
+			await page.locator('.grid-more-menu').getByRole('button', { name: 'Settings' }).click()
+			await expect(page.getByRole('dialog', { name: 'Settings' }).getByText('Deleting and moving is turned off by the administrator.')).toBeVisible()
 		})
 
 		// spec: APP-001.39
@@ -98,6 +102,10 @@ for (const [device, options] of Object.entries(DEVICES)) {
 
 			await expect(page.getByText('Could not save the flag of 1 photo; it is back as it was')).toBeVisible()
 			await expect(content.getByText('2 photos · 0 decided')).toBeVisible()
+
+			await page.unroute('**/api/v1/flags')
+			await page.getByRole('button', { name: 'Try again' }).click()
+			await expect(content.getByText('2 photos · 1 decided')).toBeVisible()
 		})
 	})
 }

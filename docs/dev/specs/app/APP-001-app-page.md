@@ -447,6 +447,7 @@ stays the same.
 | 2026-12-07 | Unexpected errors are reported to the server log (APP-001.35–.37, ADR 0087, arch review H42) |
 | 2026-12-08 | Going to *Statistics* ends a running job; the folder choice lives in browser storage (#665) |
 | 2026-12-08 | Navigation *Folders*, *Browse*, *Folder*; protected originals in *Browse* (APP-001.38–.39, ADR 0092) |
+| 2026-12 | APP-001.39 states the shipped behaviour: Browse hides the file actions as Cull does; the gap is closed |
 | 2026-12-14 | A toast keeps clear of a bottom sheet on a phone (APP-001.40) |
 | 2026-12-17 | The navigation footer shows the installed version (APP-001.41) |
 | 2026-12-19 | A bottom sheet no longer shifts the page behind it down on a phone (APP-001.24) |
