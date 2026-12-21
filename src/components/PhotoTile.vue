@@ -130,8 +130,8 @@ const failed = ref(false)
 /** Whether the background delete holds the photo, queued or on its way (DELETE-005.26). */
 const inQueue = computed(() => props.trashMark === 'queued' || props.trashMark === 'moving')
 
-/** Whether the picture is a video, which shows a play mark and its duration in place of the file kind chip (GRID-001.41). */
-const isVideo = computed(() => isVideoEntry(member.value))
+/** Whether the picture is a video, which shows a play mark and its duration in place of the file kind chip, a source tile keeps its own badge (GRID-001.41). */
+const isVideo = computed(() => props.badges === null && isVideoEntry(member.value))
 /** The video's duration in seconds once its metadata is read; null before, or when unreadable. */
 const duration = ref<number | null>(null)
 const durationText = computed(() => (duration.value === null ? null : formatDuration(duration.value)))
