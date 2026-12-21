@@ -1563,9 +1563,9 @@ Decided by recommendation, as the task asks; the owner can overturn any of them 
 60. **The phone loupe has no Copy settings button;** on a phone copy and paste live in the ⋮ menu of
     Edit, as before, and `Shift+C` works wherever a keyboard is attached.
 
-61. **Step E0 (2026-12-21) takes the approved mockup v2 as it is.** The owner approved it without further changes, so
-    the specs carry the concept with decisions 1 to 60; no other change from the mockup test was
-    worked in.
+61. **Step E0 (2026-12-21) takes the approved mockup v2 as it is.** The owner approved it without
+    further changes, so the specs carry the concept with decisions 1 to 60; no other change from the
+    mockup test was worked in.
 62. **Nine specs as planned, and a criteria column in the build plan** instead of criteria lists in
     each step, so a step names its criteria in one place and `TODO.md` repeats them.
 63. **The decision controls keep APP-002.10** (owner 2026-12-09): a long press on Pick, Reject,
