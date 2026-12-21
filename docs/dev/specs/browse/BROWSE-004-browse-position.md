@@ -1,6 +1,6 @@
 # BROWSE-004 – Browse position
 
-- Status: accepted
+- Status: implemented
 - Area: browse
 - Origin: ADR 0092; owner approval 2026-12-08
 - Depends on: BROWSE-001, DECISIONS-002, LOUPE-003, APP-001
@@ -107,3 +107,4 @@ without filling *Recent* with every folder they glanced at.
 | 2026-12-08 | Created from the approved Browse and Search concept (ADR 0092). |
 | 2026-12-08 | The stored shape, and written only in the *Browse* view. |
 | 2026-12-09 | The path is normalised to one leading slash (BROWSE-004.9). |
+| 2026-12-21 | Implemented; real-render e2e on phone and desktop for the reopened folder and photo and both fallbacks. |

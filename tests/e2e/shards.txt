@@ -188,3 +188,4 @@
 6 240.0 tests/e2e/loupe-lookalike-remove.spec.ts
 4 18.1 tests/e2e/browse-no-mark-done.spec.ts
 2 18.1 tests/e2e/browse-protected.spec.ts
+1 18.1 tests/e2e/browse-position.spec.ts
