@@ -103,7 +103,7 @@ an even scale to 50000 K.
 
 ### What was checked
 
-Rendered through the pinned Playwright container (`mcr.microsoft.com/playwright:v1.65.2-noble`) at
+Rendered through the pinned Playwright container (the image derived from `package-lock.json`) at
 427 × 952 (phone, touch, 2 device pixels per pixel) and 1440 × 900:
 
 | Check | Result |
