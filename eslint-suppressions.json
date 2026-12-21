@@ -1432,7 +1432,7 @@
   },
   "src/logic/pair-badge.ts": {
     "literals/no-magic-string": {
-      "count": 4
+      "count": 3
     }
   },
   "src/logic/pairing.ts": {

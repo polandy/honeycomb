@@ -48,7 +48,7 @@ final class FileCacheLookup implements ExistingFiles {
 				->where($query->expr()->in('fileid', $query->createNamedParameter($chunk, IQueryBuilder::PARAM_INT_ARRAY)));
 			$result = $query->executeQuery();
 			while (($row = $result->fetch()) !== false) {
-				if (!PhotoFiles::isImageType($this->mimeTypes->getMimetypeById((int)$row['mimetype']) ?? '') && !UntypedRaw::isNamed((string)$row['name'])) {
+				if (!PhotoFiles::isMediaType($this->mimeTypes->getMimetypeById((int)$row['mimetype']) ?? '') && !UntypedRaw::isNamed((string)$row['name'])) {
 					$found[] = (int)$row['fileid'];
 				}
 			}

@@ -17,9 +17,13 @@ final readonly class PairingExtensions {
 
 	private const string SIDECAR = 'xmp';
 
-	/** @param array<string, 'raw'|'rendered'> $roles each extension's role */
+	/**
+	 * @param array<string, 'raw'|'rendered'> $roles each extension's role
+	 * @param array<string, true> $videos the video extensions no list claimed, each a rendered single that never pairs (ADR 0125)
+	 */
 	private function __construct(
 		private array $roles,
+		private array $videos = [],
 	) {
 	}
 
@@ -41,14 +45,21 @@ final readonly class PairingExtensions {
 			}
 			$roles[$extension] = 'rendered';
 		}
-		return new self($roles);
+		$videos = [];
+		foreach ($defaults['video'] as $extension) {
+			if (!isset($roles[$extension])) {
+				$roles[$extension] = 'rendered';
+				$videos[$extension] = true;
+			}
+		}
+		return new self($roles, $videos);
 	}
 
-	/** @return array{raw: list<string>, rendered: list<string>} */
+	/** @return array{raw: list<string>, rendered: list<string>, video: list<string>} */
 	private static function defaultLists(): array {
 		/** @psalm-suppress ForbiddenCode Reads the app's own list, not a user file. */
 		$json = (string)file_get_contents(self::DEFAULTS_FILE);
-		/** @var array{raw: list<string>, rendered: list<string>} $lists */
+		/** @var array{raw: list<string>, rendered: list<string>, video: list<string>} $lists */
 		$lists = json_decode($json, true, 512, JSON_THROW_ON_ERROR);
 		return $lists;
 	}
@@ -56,6 +67,12 @@ final readonly class PairingExtensions {
 	/** Whether a file of this extension is a RAW or a rendered member, or null for neither. */
 	public function roleOf(string $extension): ?string {
 		return $this->roles[strtolower($extension)] ?? null;
+	}
+
+	/** The key a file pairs under within its folder: its lower-case base name, a video's whole name so it never pairs. */
+	public function pairingBase(string $fileName): string {
+		$extension = strtolower(pathinfo($fileName, PATHINFO_EXTENSION));
+		return strtolower(isset($this->videos[$extension]) ? $fileName : pathinfo($fileName, PATHINFO_FILENAME));
 	}
 
 	/**

@@ -20,7 +20,7 @@ import PreviewFallback from './PreviewFallback.vue'
 import ShakeHint from './ShakeHint.vue'
 import StarRating from './StarRating.vue'
 import TilePills from './TilePills.vue'
-import { imageUrl as apiImageUrl } from '../api/index.ts'
+import { imageUrl as apiImageUrl, videoUrl as apiVideoUrl } from '../api/index.ts'
 import { COLOUR_LABEL_SWATCHES, colourLabelName } from '../cull/colour-labels.ts'
 import { seriesBadge, seriesLabelParts } from '../grid/tile-series.ts'
 import { isDecided, UNDECIDED } from '../logic/decision.ts'
@@ -28,9 +28,11 @@ import { GRID_TIERS, imageMember, loadPriority, sharpTier, smallSource, tierSour
 import { nameParts } from '../logic/name-bar.ts'
 import { badgeExtension, fileKind } from '../logic/pair-badge.ts'
 import { pictureShakeRisk } from '../logic/shake-risk.ts'
+import { formatDuration, isVideoEntry } from '../logic/video.ts'
 import { formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
 import { tip } from '../shared/tooltip-flow.ts'
 import { useTurnOf } from '../shared/turn-context.ts'
+import { readVideoDuration } from '../shared/video-duration.ts'
 import { fileKindWords } from './file-kind-words.ts'
 
 const props = withDefaults(defineProps<{
@@ -38,6 +40,10 @@ const props = withDefaults(defineProps<{
 	/** The tile's edge in CSS pixels. */
 	size: number
 	imageUrl?: ImageUrlFor
+	/** The URL a video's metadata is read from, for its duration badge (GRID-001.37). */
+	videoUrl?: (path: string) => string
+	/** Reads a video's duration in seconds, null when the browser cannot (GRID-001.37). */
+	readDuration?: (url: string) => Promise<number | null>
 	/** The grid's image loads, shared by its tiles (GRID-001.15). */
 	loads: LoadQueue
 	/** Whether the tile is only near the viewport, not in it; its loads wait for the visible ones. */
@@ -91,6 +97,8 @@ const props = withDefaults(defineProps<{
 	selected: false,
 	offscreen: false,
 	imageUrl: apiImageUrl,
+	videoUrl: apiVideoUrl,
+	readDuration: readVideoDuration,
 	devicePixelRatio: () => window.devicePixelRatio,
 })
 
@@ -122,11 +130,17 @@ const failed = ref(false)
 /** Whether the background delete holds the photo, queued or on its way (DELETE-005.26). */
 const inQueue = computed(() => props.trashMark === 'queued' || props.trashMark === 'moving')
 
+/** Whether the picture is a video, which shows a play mark and its duration in place of the file kind chip (GRID-001.41). */
+const isVideo = computed(() => isVideoEntry(member.value))
+/** The video's duration in seconds once its metadata is read; null before, or when unreadable. */
+const duration = ref<number | null>(null)
+const durationText = computed(() => (duration.value === null ? null : formatDuration(duration.value)))
+
 /** Which members the picture has, as the chip shows them (GRID-001.4). */
 const kind = computed(() => fileKind(props.picture, props.decision.keepRaw))
 
 /** Whether the tile shows its file kind chip; not in a set without any RAW (GRID-001.28). */
-const kindShown = computed(() => props.badges === null && (props.rawInSet || kind.value.raw.present))
+const kindShown = computed(() => props.badges === null && !isVideo.value && (props.rawInSet || kind.value.raw.present))
 
 // The mark's glyph, a dot as in the mockup; its meaning is the title.
 const MARK = '●'
@@ -152,6 +166,7 @@ const label = computed(() => [
 	props.picture.baseName,
 	...(props.badges !== null ? [props.badges.label] : [fileKindWords(kind.value)]),
 	...(props.picture.ambiguous ? [t('honeycomb', 'ambiguous name')] : []),
+	...(isVideo.value ? [t('honeycomb', 'Video'), ...(durationText.value === null ? [] : [durationText.value])] : []),
 	...seriesText.value,
 	...decisionLabel.value,
 	...(props.tags > 0 ? [n('honeycomb', '{count} tag', '{count} tags', props.tags, { count: formatNumber(props.tags) })] : []),
@@ -215,6 +230,16 @@ watch(() => props.retry, () => {
 	}
 })
 watch(sharp, requestSharp)
+watch(() => isVideo.value && !props.offscreen && duration.value === null ? member.value.path : null, (path) => {
+	if (path !== null) {
+		const url = props.videoUrl(path)
+		props.loads.background(() => props.readDuration(url)).then((seconds) => {
+			if (member.value.path === path) {
+				duration.value = seconds
+			}
+		}, () => undefined)
+	}
+}, { immediate: true })
 watch(() => props.offscreen, (offscreen) => pending?.load.prioritise(loadPriority(!offscreen, pending.sharp)))
 onBeforeUnmount(() => {
 	pending?.load.cancel()
@@ -255,6 +280,7 @@ onBeforeUnmount(() => {
 				:type="badgeExtension(member)" />
 			<TilePills v-if="props.badges !== null && props.badges.pills.length > 0" :pills="props.badges.pills" />
 			<FileKindChip v-if="kindShown" class="photo-tile__kind" :kind="kind" />
+			<span v-if="isVideo" class="photo-tile__video" aria-hidden="true"><AppIcon name="play" /><span v-if="durationText !== null">{{ durationText }}</span></span>
 			<span v-if="props.picture.ambiguous" class="photo-tile__ambiguous" aria-hidden="true">!</span>
 			<span
 				v-if="props.badges?.mark"
