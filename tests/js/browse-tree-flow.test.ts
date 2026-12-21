@@ -56,6 +56,7 @@ function flow(rows: readonly FolderRow[] = ROWS, roots: readonly string[] = ['/P
 		pictures: () => PICTURES,
 		reveal,
 		openLoupeAt,
+		closeLoupe: () => {},
 		folderMode: () => ({ kind: 'same-folder' }),
 		openSections: (node) => {
 			sectioned.push(node)
