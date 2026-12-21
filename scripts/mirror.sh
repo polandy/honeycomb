@@ -37,6 +37,7 @@ default_steps() {
 full|gate-tests|scripts/gate-tests.sh
 both|source-sizes|scripts/source-sizes.sh
 both|pins|scripts/pins.sh
+both|playwright-image|scripts/check-playwright-image.sh
 both|docker-user|scripts/docker-user.sh
 both|image-mirrors|scripts/image-mirrors.sh
 both|e2e-shards|scripts/e2e-shards.sh check
