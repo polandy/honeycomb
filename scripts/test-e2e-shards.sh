@@ -15,7 +15,7 @@ check() {
   fi
 }
 printf '    shard: [1/8, 2/8, 3/8, 4/8, 5/8, 6/8, 7/8, 8/8]\n' >"$work/ci.yml"
-shards() { WORKFLOW="$work/ci.yml" E2E_DIR="$work/e2e" SHARDS_FILE="$work/shards.txt" scripts/e2e-shards.sh "$@" 2>&1; }
+shards() { SHARD_COUNT=${SHARD_COUNT:-8} WORKFLOW="$work/ci.yml" E2E_DIR="$work/e2e" SHARDS_FILE="$work/shards.txt" scripts/e2e-shards.sh "$@" 2>&1; }
 
 mkdir "$work/e2e"
 for name in a b c d e f g h i; do touch "$work/e2e/$name.spec.ts"; done
