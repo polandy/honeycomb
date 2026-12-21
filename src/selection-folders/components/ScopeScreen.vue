@@ -8,7 +8,7 @@ import type { ScopeStart } from '../folder-menu.ts'
 import type { SelectionFoldersApi } from '../register.ts'
 import type { Candidate } from '../selection-folders-api.ts'
 
-import { computed, nextTick, onMounted, ref, useTemplateRef } from 'vue'
+import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwitch'
 import NcEmptyContent from '@nextcloud/vue/components/NcEmptyContent'
@@ -16,6 +16,7 @@ import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
 import NcTextField from '@nextcloud/vue/components/NcTextField'
 import FolderTree from '../../components/FolderTree.vue'
 import FolderPlace from './FolderPlace.vue'
+import { fireAndLog } from '../../shared/fire-and-log.ts'
 import { logger } from '../../shared/logger.ts'
 import { SCOPE_START } from '../folder-menu.ts'
 import { compareFolderPaths, matchesFolderQuery } from '../folder-place.ts'
@@ -51,6 +52,9 @@ const scanButton = useTemplateRef<{ $el: HTMLElement }>('scanButton')
 const shown = computed(() => candidates.value.filter((candidate) => matchesFolderQuery(candidate.path, query.value)))
 const tickedCount = computed(() => candidates.value.filter((candidate) => ticked.value.has(candidate.folderId)).length)
 
+/** Whether the candidates were read, so a later start applies on its own. */
+let read = false
+
 /** Loads the candidates; only the folders of the last scan start ticked (SELFOLDERS-001.2). */
 async function load() {
 	state.value = 'loading'
@@ -59,6 +63,7 @@ async function load() {
 		candidates.value = found
 		ticked.value = new Set(props.start ? [] : found.filter((candidate) => props.scanned.includes(candidate.folderId)).map((candidate) => candidate.folderId))
 		state.value = 'ready'
+		read = true
 		await startAt(props.start ?? null)
 	} catch (error) {
 		logger.error('Could not load the selection-folder candidates.', { error })
@@ -129,7 +134,22 @@ function scan() {
 	emit('scan', candidates.value.filter((candidate) => ticked.value.has(candidate.folderId)).map((candidate) => candidate.folderId))
 }
 
+/** Applies a start that arrives once the candidates are read, as the hand-off from the loupe does (SELFOLDERS-001.14). */
+async function restart(start: ScopeStart) {
+	ticked.value = new Set()
+	try {
+		await startAt(start)
+	} finally {
+		emit('placed')
+	}
+}
+
 onMounted(load)
+watch(() => props.start, (start) => {
+	if (start && read) {
+		fireAndLog(restart(start), 'start the selection-folder scope')
+	}
+})
 </script>
 
 <template>

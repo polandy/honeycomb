@@ -4,22 +4,21 @@
 -->
 <script setup lang="ts">
 import type { Flag } from '../logic/decision.ts'
-import type { ScopeChoice, ScopePart, SimilarPhoto } from '../logic/lookalike-group.ts'
+import type { LookalikeCopies, ScopeChoice, ScopePart, SimilarPhoto } from '../logic/lookalike-group.ts'
 import type { LookalikeAnswer } from '../logic/lookalikes.ts'
 import type { LookalikeState } from '../loupe/loupe-lookalikes.ts'
+import type { LookalikeRemovalView } from '../loupe/use-lookalike-cleanup.ts'
 import type { FlagsPhase } from '../loupe/use-lookalike-flags.ts'
 
 import { computed, ref, watch } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import AppIcon from './AppIcon.vue'
-import DuplicateCopyCard from './DuplicateCopyCard.vue'
+import LookalikeCopiesSection from './LookalikeCopiesSection.vue'
 import LookalikeSimilarCard from './LookalikeSimilarCard.vue'
 import ModalPanel from './ModalPanel.vue'
 import { FLAG_ICONS } from '../cull/flag-icons.ts'
-import { copyWhyText } from '../duplicates/duplicates-text.ts'
 import { intentFlag } from '../logic/decision-change.ts'
 import { FLAG } from '../logic/decision.ts'
-import { isSuggested, keptCopies, verdictOf } from '../logic/duplicates-choice.ts'
 import { GROUP_PAGE, inScope, moreCount, otherCopies, readLookalikeGroup, SCOPE_PARTS, SIMILAR_BITS } from '../logic/lookalike-group.ts'
 import { scopeChipText, similarLine, similarMarks } from '../loupe/lookalike-group-text.ts'
 import { LOOKALIKE_PHASE } from '../loupe/loupe-lookalikes.ts'
@@ -28,7 +27,7 @@ import { useCloseKey, useDialogHotkeys } from '../shared/hotkeys-flow.ts'
 import { formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
 import { ROVING_ITEM, useRovingFocus } from '../shared/roving-focus.ts'
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
 	/** The loupe's look-up of the shown photo (LOUPE-005). */
 	state: LookalikeState<LookalikeAnswer>
 	/** The shown photo: its card comes first among the similar ones. */
@@ -38,7 +37,9 @@ const props = defineProps<{
 	previewOf: (fileId: number, etag: string) => string
 	/** The similar photos' flags: whether they are read, and each one's (LOUPE-005.18). */
 	flags: { readonly phase: FlagsPhase, readonly flagOf: (fileId: number) => Flag }
-}>()
+	/** Moving the copies to the trash bin (LOUPE-005.19); null shows the copy rows only. */
+	removal?: LookalikeRemovalView | null
+}>(), { removal: null })
 
 const emit = defineEmits<{
 	/** Back to the photo. */
@@ -53,6 +54,12 @@ const emit = defineEmits<{
 	pickThisRejectRest: [focused: SimilarPhoto | null, others: SimilarPhoto[]]
 	/** Takes back the latest flag step (LOUPE-005.15). */
 	undoFlagStep: []
+	/** Asks to move the copies marked *Remove* to the trash bin (LOUPE-005.19). */
+	askRemove: [copies: LookalikeCopies]
+	cancelRemove: []
+	confirmRemove: []
+	/** Hands a locked copy's folder to *Selection folders* (LOUPE-005.25). */
+	openSelectionFolder: [folder: { folderId: number, path: string }]
 }>()
 
 /** The key that opens and closes the group, as the loupe's key map has it. */
@@ -67,21 +74,7 @@ const inChosen = computed(() => inScope(group.value?.similar ?? [], props.scope)
 const noPart = computed(() => SCOPE_PARTS.every((part) => !props.scope[part]))
 const shownCount = ref(GROUP_PAGE)
 const more = computed(() => moreCount(inChosen.value.length, shownCount.value))
-const copyFocus = useRovingFocus()
 const cardFocus = useRovingFocus()
-
-/** The copy rows: each copy with its verdict as Duplicates gives it, the shown photo's marked. */
-const copies = computed(() => {
-	const listed = group.value?.copies ?? null
-	if (listed === null) {
-		return []
-	}
-	const kept = keptCopies(listed, undefined)
-	return listed.copies.map((copy, index) => {
-		const suggested = isSuggested(listed, index)
-		return { copy, index, suggested, verdict: verdictOf(kept, index, copy.locked), why: copyWhyText(listed, suggested), shown: copy.lead === group.value?.lead }
-	})
-})
 
 /** The similar photos shown, of the chosen scope and the pages shown. */
 const shownSimilar = computed(() => inChosen.value.slice(0, shownCount.value))
@@ -193,25 +186,17 @@ useDialogHotkeys(() => ({
 				<p v-if="others === 0 && group.similar.length === 0">
 					{{ t('honeycomb', 'No copies or similar photos found.') }}
 				</p>
-				<section v-if="others > 0" class="lookalike-group__section" data-lookalike-copies>
-					<h3>{{ t('honeycomb', 'Copies ({count})', { count: formatNumber(others) }, undefined, PLAIN_TEXT) }}</h3>
-					<div class="lookalike-group__copies" @keydown="copyFocus.onKeydown">
-						<DuplicateCopyCard
-							v-for="each in copies"
-							:key="each.index"
-							v-bind="ROVING"
-							:tabindex="copyFocus.tabindex(each.index)"
-							:copy="each.copy"
-							:index="each.index"
-							:total="copies.length"
-							:verdict="each.verdict"
-							:suggested="each.suggested"
-							:why="each.why"
-							:kind="each.copy.kind"
-							:mark="each.shown ? t('honeycomb', 'This photo') : undefined"
-							:previewUrl="(file) => props.previewOf(file.fileId, file.etag)" />
-					</div>
-				</section>
+				<LookalikeCopiesSection
+					v-if="others > 0 && group.copies !== null"
+					:copies="group.copies"
+					:lead="group.lead"
+					:previewOf="props.previewOf"
+					:removal="props.removal"
+					container=".photo-loupe"
+					@askRemove="emit('askRemove', $event)"
+					@cancelRemove="emit('cancelRemove')"
+					@confirmRemove="emit('confirmRemove')"
+					@openSelectionFolder="emit('openSelectionFolder', $event)" />
 				<section v-if="group.similar.length > 0" class="lookalike-group__section" data-lookalike-similar>
 					<h3>{{ t('honeycomb', 'Similar ({count})', { count: formatNumber(inChosen.length) }, undefined, PLAIN_TEXT) }}</h3>
 					<p class="lookalike-group__note">
@@ -294,8 +279,7 @@ useDialogHotkeys(() => ({
 	color: var(--color-text-maxcontrast);
 }
 
-.lookalike-group__section,
-.lookalike-group__copies {
+.lookalike-group__section {
 	display: flex;
 	flex-direction: column;
 	gap: calc(2 * var(--default-grid-baseline));

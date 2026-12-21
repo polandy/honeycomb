@@ -165,7 +165,14 @@ your library and similar photos in its folder, its sibling folders and its paren
 chip, `S` or *More › Copies and similar…* opens the group over the photo:
 
 - **Copies** lists every copy as the *Duplicates* page does, with its folder, the folder's kind and
-  whether it would be kept or removed; the shown photo is marked *This photo*.
+  whether it would be kept or removed; the shown photo is marked *This photo*. *Move n copies to
+  trash…* moves the copies marked *Remove* after you confirm (*Cancel* is preselected): first their
+  picks, ratings and tags go into the kept copy, then they go to the Nextcloud trash bin. A card
+  shows how it went, lists any file that could not be moved and offers *Restore all*; *Recent
+  cleanups* on the *Duplicates* page restores it later too. When the shown photo itself was moved,
+  the loupe shows the next photo once you go back. A copy in a selection or slideshow folder is
+  never moved here; *Open in Selection folders* takes you to it. If your admin switched removing
+  off, the group says so instead of the button.
 - **Similar** shows the shown photo first, then the similar photos, closest first, each with how
   close it is (*Almost the same*, *Very close*, *Close*), how much earlier or later it was taken, and
   marks such as *Series* or *In a done folder*. A large group shows the 24 closest; *Show 24 more*
@@ -179,8 +186,7 @@ chip, `S` or *More › Copies and similar…* opens the group over the photo:
   Each step can be undone once with *Undo* in its message or `Ctrl+Z`. If the flags cannot be
   saved, the cards go back to what they showed before and a message says so.
 - The arrow keys move between the copies and between the cards; *Back to the photo*, `Esc` or `S`
-  closes the group. Decide the shown photo itself in the loupe, and remove copies on the
-  *Duplicates* page.
+  closes the group. Decide the shown photo itself in the loupe.
 
 - Tap a photo to make it the active one, ⤢ or a double-tap shows it full screen.
 - **Pick this, reject the rest** (`Shift+P`) keeps the active photo and rejects the others in one

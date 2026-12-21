@@ -14,6 +14,11 @@ const SERVER_FAILURES = { notFound: true, changed: true, notPermitted: true, noT
 /** Why the trash endpoint left a file where it was (ADR 0013). */
 export type ServerTrashFailure = keyof typeof SERVER_FAILURES
 
+/** Whether a result is one the trash endpoint gives for a file it left where it was. */
+export function isServerTrashFailure(result: string): result is ServerTrashFailure {
+	return Object.hasOwn(SERVER_FAILURES, result)
+}
+
 /** The reasons a delete names for a file its request left without an answer. */
 export const TRASH_STOPS = { noAnswer: 'noAnswer', notSent: 'notSent', failed: 'failed', notAccepted: 'notAccepted', unreachable: 'unreachable', notStarted: 'notStarted' } as const
 

@@ -63,12 +63,13 @@ final class LookalikesTest extends TestCase {
 
 		$answer = $this->lookUp();
 
-		/** @var array{tier: string, copies: list<array{lead: int, folder: string, kind: string}>} $copies */
+		/** @var array{tier: string, copies: list<array{lead: int, folder: string, kind: string, folderId: ?int}>} $copies */
 		$copies = $answer['copies'];
 		$this->assertSame('exact', $copies['tier']);
 		$this->assertSame([1, 2, 3], array_column($copies['copies'], 'lead'));
 		$this->assertSame(['Photos/2024/Trip', 'Photos/Backup', 'Photos/2024/Hike'], array_column($copies['copies'], 'folder'));
 		$this->assertSame(['other', 'backup', 'other'], array_column($copies['copies'], 'kind'));
+		$this->assertSame([self::TRIP, self::BACKUP, self::HIKE], array_column($copies['copies'], 'folderId'));
 		$this->assertSame([], $answer['similar']);
 		$this->assertSame(0, $answer['notChecked']);
 	}

@@ -977,6 +977,8 @@ Replaced by STATS-001.97: the keep rate counts what stays among the decided (rej
   if a later file of it did not; a copy whose lead did not move counts nothing),
   `duplicates_removed_files` and `duplicates_removed_bytes` by the files that moved and their
   sizes; `trash_*` rises by the same, so *Space freed* counts the bytes once
+- **And** a cleanup started from the loupe's group view (LOUPE-005) counts the same, once: the
+  server counts in the trash request, the browser counts nothing of it
 - **And** a trash that is no duplicates cleanup leaves the duplicates counters alone
 - **And** *Restore* of the cleanup subtracts the files and bytes of the files it brought back and
   the copy when its lead file came back; a copy gone from the trash bin or not restored
@@ -990,6 +992,7 @@ Replaced by STATS-001.97: the keep rate counts what stays among the decided (rej
 
 | Date | Change |
 |---|---|
+| 2026-12-20 | A cleanup from the loupe's group view counts once (STATS-001.101, loupe step L6) |
 | 2026-12-19 | Removed duplicates as a sub-count of the trash bin, subtracted on restore, shown in *Clean-up* (STATS-001.101, duplicates overhaul D9) |
 | 2026-12-17 | The card's RAW section (STATS-001.100, honeycomb-504) |
 | 2026-11-19 | Written from the signed-off concept *Nutzen-Metriken* (metrics PR 1 of 8) |

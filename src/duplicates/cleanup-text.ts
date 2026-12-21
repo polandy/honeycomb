@@ -5,6 +5,7 @@ import type { CleanupReport, GroupOutcome } from '../logic/duplicates-cleanup.ts
 import type { KeeperMerge } from '../logic/duplicates-merge.ts'
 import type { CleanupProblem } from './cleanup-job.ts'
 
+import { CLEANUP_LOCKED } from '../logic/duplicates-cleanup.ts'
 import { formatFileSize, formatNumber, n, t } from '../shared/l10n.ts'
 
 /** The button of the group detail: "Move 2 copies to trash…" (the mockup's words). */
@@ -121,6 +122,8 @@ export function problemText(problem: CleanupProblem): string {
 	switch (problem) {
 		case 'protected':
 			return removingOffText()
+		case CLEANUP_LOCKED:
+			return t('honeycomb', 'A copy lies in a selection folder now, so nothing was moved.')
 		case 'trashBinOff':
 			return t('honeycomb', 'The trash bin is off, so nothing more was removed.')
 		case 'unreachable':

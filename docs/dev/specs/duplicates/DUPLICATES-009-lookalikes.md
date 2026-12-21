@@ -87,7 +87,9 @@ table of its own (ADR 0123). The loupe chip and the group view are later steps.
      "parent": {"folders": 1, "photos": 37}}}
   ```
 
-  `copies` is a group as DUPLICATES-002 answers it, each copy with its folder's `kind` added; `scope`
+  `copies` is a group as DUPLICATES-002 answers it, each copy with its folder's `kind` and
+  `folderId` added (null when the folder is not known; the group view hands a locked copy's folder
+  to *Selection folders* by it, LOUPE-005); `scope`
   names only the parts asked for, each with its readable folders and their pictures.
 
 ## Acceptance criteria
@@ -97,8 +99,8 @@ table of its own (ADR 0123). The loupe chip and the group view are later steps.
 - **Given** the shown photo and a copy with the same current content hash in another library root
   folder, outside the scope
 - **When** the look-up runs
-- **Then** `copies` is their group of tier `exact`, with each copy's folder kind, and the copy is
-  not under `similar`
+- **Then** `copies` is their group of tier `exact`, with each copy's folder kind and folder id, and
+  the copy is not under `similar`
 
 ### DUPLICATES-009.2 – The same image
 

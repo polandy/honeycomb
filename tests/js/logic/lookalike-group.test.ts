@@ -14,10 +14,18 @@ const ANSWER = { fileId: 12, lead: 12, copies: GROUP, notChecked: 0, similar: [S
 describe('readLookalikeGroup', () => {
 	// spec: LOUPE-005.7
 	it('reads the whole answer of the look-up', () => {
-		expect(readLookalikeGroup(ANSWER)).toEqual({ lead: 12, copies: GROUP, similar: [SIMILAR], notCompared: 2, unreadable: 1, scope: ANSWER.scope })
+		expect(readLookalikeGroup(ANSWER)).toEqual({ lead: 12, copies: { ...GROUP, copies: GROUP.copies.map((each) => ({ ...each, folderId: null })) }, similar: [SIMILAR], notCompared: 2, unreadable: 1, scope: ANSWER.scope })
 	})
 
 	// spec: LOUPE-005.7
+	// spec: LOUPE-005.25
+	it('reads the folder id of each copy, null when the answer names none', () => {
+		const withIds = { ...GROUP, copies: [{ ...COPY, folderId: 7 }, { ...COPY, lead: 13, folderId: null }] }
+		expect(readLookalikeGroup({ ...ANSWER, copies: withIds })?.copies?.copies.map((each) => each.folderId)).toEqual([7, null])
+		expect(readLookalikeGroup(ANSWER)?.copies?.copies.map((each) => each.folderId)).toEqual([null, null])
+		expect(readLookalikeGroup({ ...ANSWER, copies: { ...GROUP, copies: [{ ...COPY, folderId: 'x' }] } })).toBeNull()
+	})
+
 	it('reads an answer without copies', () => {
 		expect(readLookalikeGroup({ ...ANSWER, copies: null })?.copies).toBeNull()
 	})

@@ -14,13 +14,17 @@ import ConfirmDialog from './ConfirmDialog.vue'
 import RunProgress from './RunProgress.vue'
 import { folderRemovalText, removeFolderLabel, removeFolderTitle, restoreResultText } from '../duplicates/cleanup-run-text.ts'
 import { movedText, outcomeText, problemText, progressText, reportText } from '../duplicates/cleanup-text.ts'
+import { CLEANUP_RESTORED } from '../logic/duplicates-cleanup.ts'
 import { keeperName } from '../logic/duplicates.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 import { t } from '../shared/l10n.ts'
+import { failureReason } from '../trash/trash-text.ts'
 
 const props = defineProps<{
 	/** The cleanup job of the app shell (DUPLICATES-006). */
 	cleanup: DuplicatesCleanup
+	/** Where its confirm opens, e.g. inside the loupe; the page body by default. */
+	container?: string | undefined
 }>()
 
 const phase = computed(() => props.cleanup.phase.value)
@@ -46,6 +50,7 @@ const skipped = computed(() => report.value.skipped.map((result) => ({
 	id: result.removal.group.id,
 	name: keeperName({ ...result.removal.group, keeper: result.removal.keeper }) ?? result.removal.group.id,
 	why: outcomeText(result.outcome),
+	files: result.failed.map((file) => ({ fileId: file.fileId, text: `${file.name}: ${failureReason(file.result)}` })),
 })))
 </script>
 
@@ -66,7 +71,7 @@ const skipped = computed(() => report.value.skipped.map((result) => ({
 		</p>
 		<template v-else>
 			<p role="status" data-cleanup-report>
-				<template v-if="phase === 'restored' && props.cleanup.restored.value !== null">
+				<template v-if="phase === CLEANUP_RESTORED && props.cleanup.restored.value !== null">
 					{{ restoreResultText(props.cleanup.restored.value) }}
 				</template>
 				<template v-else>
@@ -76,9 +81,14 @@ const skipped = computed(() => report.value.skipped.map((result) => ({
 			<NcNoteCard v-if="props.cleanup.problem.value !== null" type="error">
 				{{ problemText(props.cleanup.problem.value) }}
 			</NcNoteCard>
-			<ul v-if="phase !== 'restored' && skipped.length > 0" class="duplicates-cleanup__skipped" data-cleanup-skipped>
+			<ul v-if="phase !== CLEANUP_RESTORED && skipped.length > 0" class="duplicates-cleanup__skipped" data-cleanup-skipped>
 				<li v-for="each in skipped" :key="each.id">
 					{{ each.name }}: {{ each.why }}
+					<ul v-if="each.files.length > 0">
+						<li v-for="file in each.files" :key="file.fileId" data-cleanup-file>
+							{{ file.text }}
+						</li>
+					</ul>
 				</li>
 			</ul>
 			<div class="duplicates-cleanup__actions">
@@ -116,6 +126,7 @@ const skipped = computed(() => report.value.skipped.map((result) => ({
 			cancel
 			danger
 			focusCancel
+			:container="props.container"
 			@cancel="removing = null"
 			@confirm="confirmFolder()">
 			<p data-cleanup-folder-confirm>
