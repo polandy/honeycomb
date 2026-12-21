@@ -71,7 +71,7 @@ final class LibraryControllerTest extends TestCase {
 	// spec: FOLDERS-005.5, FOLDERS-005.8
 	public function testScansAndListsTheRoot(): void {
 		$scan = $this->controller()->scan('/Photos');
-		$this->summaries->rows[10] = new FolderSummary(10, 'e-10', 3, 30, 0, 0, null, null, 9, 1);
+		$this->summaries->rows[10] = new FolderSummary(10, 'v2:e-10', 3, 30, 0, 0, null, null, 9, 1);
 
 		$this->assertSame([Http::STATUS_OK, ['scanning' => ['done' => 1, 'total' => 1]]], [$scan->getStatus(), json_decode($scan->render(), true)]);
 		$list = $this->controller()->folders('/Photos');
@@ -83,7 +83,7 @@ final class LibraryControllerTest extends TestCase {
 
 	// spec: FOLDERS-006.14
 	public function testListsADoneStatusWithoutItsName(): void {
-		$this->summaries->rows[10] = new FolderSummary(10, 'e-10', 3, 30, 0, 0, null, null, 9, 1);
+		$this->summaries->rows[10] = new FolderSummary(10, 'v2:e-10', 3, 30, 0, 0, null, null, 9, 1);
 		$this->done->rows[10] = new FolderDone(10, null, 1_772_000_000, 3);
 
 		/** @var array{folders: list<array<string, mixed>>} $body */

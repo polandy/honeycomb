@@ -87,7 +87,7 @@ final class LibraryFolderServiceTest extends TestCase {
 	}
 
 	private function summary(int $fileId, string $etag = 'e', int $photos = 4): FolderSummary {
-		return new FolderSummary($fileId, "$etag-$fileId", $photos, 100, 60, 1, 1_600_000_000, 1_600_000_100, 1_700_000_000, self::NOW - 60);
+		return new FolderSummary($fileId, "v2:$etag-$fileId", $photos, 100, 60, 1, 1_600_000_000, 1_600_000_100, 1_700_000_000, self::NOW - 60);
 	}
 
 	// spec: FOLDERS-005.1, FOLDERS-005.2, FOLDERS-005.3, FOLDERS-005.4
@@ -103,8 +103,8 @@ final class LibraryFolderServiceTest extends TestCase {
 		$this->service()->scan($this->user(), 'Photos');
 
 		$this->assertEquals([
-			10 => new FolderSummary(10, 'e-10', 2, 32, 25, 1, 1_000, 1_002, 50, self::NOW, [['fileId' => 1, 'mtime' => 50], ['fileId' => 3, 'mtime' => 30]], ['1970-01-01' => 2]),
-			11 => new FolderSummary(11, 'e-11', 0, 0, 0, 0, null, null, null, self::NOW),
+			10 => new FolderSummary(10, 'v2:e-10', 2, 32, 25, 1, 1_000, 1_002, 50, self::NOW, [['fileId' => 1, 'mtime' => 50], ['fileId' => 3, 'mtime' => 30]], ['1970-01-01' => 2]),
+			11 => new FolderSummary(11, 'v2:e-11', 0, 0, 0, 0, null, null, null, self::NOW),
 		], $this->summaries->rows);
 	}
 
@@ -187,8 +187,19 @@ final class LibraryFolderServiceTest extends TestCase {
 		$this->service()->scan($this->user(), '/Photos');
 
 		$this->assertSame([[11]], $this->files->photoCalls);
-		$this->assertSame('new-11', $this->summaries->rows[11]->etag);
+		$this->assertSame('v2:new-11', $this->summaries->rows[11]->etag);
 		$this->assertEquals($this->summary(10), $this->summaries->rows[10]);
+	}
+
+	// spec: FOLDERS-005.34
+	public function testASummaryFromBeforeVideosWereCountedIsScannedAgain(): void {
+		$this->files->folders = [$this->libraryFolder(10, '')];
+		$this->files->photos = [['fileId' => 1, 'parent' => 10, 'name' => 'clip.mp4', 'size' => 3, 'mtime' => 50]];
+		$this->summaries->rows = [10 => new FolderSummary(10, 'e-10', 0, 0, 0, 0, null, null, null, self::NOW - 60)];
+
+		$this->service()->scan($this->user(), '/Photos');
+
+		$this->assertSame(1, $this->summaries->rows[10]->photos);
 	}
 
 	// spec: FOLDERS-005.7, APP-004.3
