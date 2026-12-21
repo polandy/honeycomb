@@ -332,6 +332,22 @@ describe('PhotoTile on a video', () => {
 	})
 
 	// spec: GRID-001.41
+	it('reads no WebDAV duration and shows no play mark on a source tile, which keeps its own badge', async () => {
+		const read: string[] = []
+		const wrapper = mountTile(CLIP, {
+			badges: { label: 'Video', pills: [] },
+			readDuration: async (url: string) => {
+				read.push(url)
+				return 7
+			},
+		})
+		await flushPromises()
+
+		expect(read).toEqual([])
+		expect(wrapper.find('.photo-tile__video').exists()).toBe(false)
+	})
+
+	// spec: GRID-001.41
 	it('shows the play mark without a duration when the metadata cannot be read', async () => {
 		const wrapper = mountTile(CLIP, { readDuration: async () => null })
 		await flushPromises()

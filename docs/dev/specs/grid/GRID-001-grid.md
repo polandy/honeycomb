@@ -429,7 +429,8 @@ sort (GRID-002), selection (GRID-003), the image endpoint (IMAGES-001), keyboard
   absent while it has not or when it cannot; a video whose preview fails shows the tile's
   no-preview state with the play mark and its name, and stays selectable and decidable; no tile
   plays; a video is counted by the progress and by Mark done like any picture, and is never
-  part of a series or hashed
+  part of a series or hashed; a source's tile (Immich) is no Nextcloud file, so it reads no
+  duration from WebDAV and keeps its own badges instead of the play mark
 
 ## History
 
