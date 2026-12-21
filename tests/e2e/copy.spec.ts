@@ -5,7 +5,7 @@ import type { APIRequestContext, Page } from '@playwright/test'
 import { expect, request, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
 import { ADMIN } from './admin.ts'
-import { chooseCopyTarget, clearCopyJobs, copyStarted, openCopy, runCopyJobs } from './copy.ts'
+import { chooseCopyTarget, clearCopyJobs, copyStarted, copyUndone, openCopy, runCopyJobs } from './copy.ts'
 import { cullFolder, putSettings } from './cull.ts'
 import { apiHeaders, createFolder, entryCount, exists, JPEG, RAW, trashLocations, upload } from './files.ts'
 import { pressBarAction } from './selection-bar.ts'
@@ -57,7 +57,9 @@ test('copies one photo into a library folder with a busy button and a toast, and
 	expect(await exists(page, `${source}/IMG_0002.jpg`)).toBe(true)
 	await expect(toast.getByRole('button', { name: 'Open folder' })).toBeVisible()
 
+	const undone = copyUndone(page)
 	await toast.getByRole('button', { name: 'Undo' }).click()
+	await undone
 	await expect(page.locator('.job-strip')).toBeHidden()
 	runCopyJobs()
 	await expect(page.getByRole('status').filter({ hasText: '1 photo taken back to the trash bin' })).toBeVisible()
