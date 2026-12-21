@@ -234,9 +234,15 @@ test.describe('on the desktop', () => {
 		const group = await openGroup(page, loupe)
 		await expect(group.locator('[data-lookalike-compare]')).toContainText('145 photos not compared yet.')
 
+		if (SHOTS_DIR !== undefined) {
+			await page.screenshot({ path: `${SHOTS_DIR}/loupe-lookalike-compare-button.png` })
+		}
 		await group.getByRole('button', { name: 'Compare them' }).click()
 
 		await expect(group.locator('[data-lookalike-compare]')).toContainText('Comparing 145 photos on the server.')
+		if (SHOTS_DIR !== undefined) {
+			await page.screenshot({ path: `${SHOTS_DIR}/loupe-lookalike-compare-running.png` })
+		}
 		expect(queued).toEqual(['/Photos/2026/Italy/Day 3', '/Photos/2026/Italy'])
 		await page.clock.fastForward(POLL_MS)
 		await expect(group.locator('[data-lookalike-compare]')).toHaveCount(0)
