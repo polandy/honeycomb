@@ -13,6 +13,7 @@ use OCA\Honeycomb\Domain\DuplicateCopy;
 use OCA\Honeycomb\Domain\FolderKind;
 use OCA\Honeycomb\Domain\FolderKindDetector;
 use OCA\Honeycomb\Domain\FolderLocks;
+use OCA\Honeycomb\Domain\LibraryRootPaths;
 use OCA\Honeycomb\Domain\LookalikeScope;
 use OCA\Honeycomb\Domain\PhotoCopies;
 use OCA\Honeycomb\Domain\PictureGroups;
@@ -32,7 +33,7 @@ use OCP\IUser;
  * The copies and similar photos of one photo, looked up on demand from the stored hashes, writing nothing (DUPLICATES-009, ADR 0123).
  * @psalm-type Lead = array{fileId: int, parent: int, name: string, size: int, etag: string, folder: string, members: list<int>}
  * @psalm-type Similar = array{fileId: int, name: string, folder: string, bits: int, offset: ?int, series: bool, kind: string, locked: bool, done: bool, part: string, etag: string, members: list<int>}
- * @psalm-type Answer = array{fileId: int, lead: int, copies: ?array<string, mixed>, notChecked: int, similar: list<Similar>, notCompared: int, unreadable: int, scope: array<string, array{folders: int, photos: int}>}
+ * @psalm-type Answer = array{fileId: int, lead: int, copies: ?array<string, mixed>, notChecked: int, similar: list<Similar>, notCompared: int, unhashedFolders: list<string>, unreadable: int, scope: array<string, array{folders: int, photos: int}>}
  */
 final class Lookalikes {
 	/** @psalm-suppress PossiblyUnusedMethod Nextcloud constructs it. */
@@ -81,9 +82,30 @@ final class Lookalikes {
 			'notChecked' => $copies->notChecked,
 			'similar' => $this->similar($user->getUID(), $shown, $close, $leads, $paths, $overrides, $scopeFolders['parts']),
 			'notCompared' => count($unhashed),
+			'unhashedFolders' => $this->runnableFolders($user, $unhashed, $leads, array_replace([], ...array_values($scopeFolders['parts']))),
 			'unreadable' => $scopeFolders['unreadable'],
 			'scope' => array_map(static fn (array $part): array => ['folders' => count($part), 'photos' => count(array_filter($scoped, static fn (array $lead): bool => isset($part[$lead['parent']])))], $scopeFolders['parts']),
 		];
+	}
+
+	/**
+	 * The paths of the folders of the pictures without a hash, sorted, those inside a library root only.
+	 * @param array<int, mixed> $unhashed the leads by file id
+	 * @param array<int, Lead> $leads
+	 * @param array<int, string> $real the scope's folders by id
+	 * @return list<string>
+	 */
+	private function runnableFolders(IUser $user, array $unhashed, array $leads, array $real): array {
+		$roots = array_map(LibraryRootPaths::normalize(...), array_filter($this->settings->get($user)->libraryRoots ?? [], is_string(...)));
+		$folders = [];
+		foreach (array_intersect_key($leads, $unhashed) as $lead) {
+			if (isset($real[$lead['parent']])) {
+				$folders['/' . $real[$lead['parent']]] = true;
+			}
+		}
+		$inside = array_filter(array_keys($folders), static fn (string $path): bool => $roots === [] || array_filter($roots, static fn (string $root): bool => LibraryRootPaths::isInside($path, $root)) !== []);
+		sort($inside);
+		return $inside;
 	}
 
 	/**
