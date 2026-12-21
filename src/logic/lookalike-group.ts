@@ -58,6 +58,8 @@ export interface LookalikeGroup {
 	readonly copies: LookalikeCopies | null
 	readonly similar: readonly SimilarPhoto[]
 	readonly notCompared: number
+	/** The folders whose photos are not compared yet, the ones *Compare them* queues (LOUPE-005.26). */
+	readonly unhashedFolders: readonly string[]
 	readonly unreadable: number
 	readonly scope: Readonly<Partial<Record<ScopePart, ScopeCount>>>
 }
@@ -104,13 +106,18 @@ function isScope(value: unknown): value is LookalikeGroup['scope'] {
 	return isRecord(value) && !Array.isArray(value) && Object.entries(value).every(([part, count]) => isPart(part) && isRecord(count) && isCount(count.folders) && isCount(count.photos))
 }
 
+/** The folder paths of an answer; none for an older server's answer without them. */
+function foldersOf(value: unknown): string[] {
+	return Array.isArray(value) ? value.filter((path): path is string => typeof path === 'string') : []
+}
+
 /** The group of the look-up's answer; null for an answer without the group's fields, e.g. from an older server (LOUPE-005.7). */
 export function readLookalikeGroup(answer: unknown): LookalikeGroup | null {
 	if (!isRecord(answer) || !isCount(answer.lead) || !isCount(answer.notCompared) || !isCount(answer.unreadable) || !isCopies(answer.copies)
 		|| !Array.isArray(answer.similar) || !answer.similar.every(isSimilar) || !isScope(answer.scope)) {
 		return null
 	}
-	return { lead: answer.lead, copies: answer.copies === null ? null : withFolderIds(answer.copies), similar: answer.similar, notCompared: answer.notCompared, unreadable: answer.unreadable, scope: answer.scope }
+	return { lead: answer.lead, copies: answer.copies === null ? null : withFolderIds(answer.copies), similar: answer.similar, notCompared: answer.notCompared, unhashedFolders: foldersOf(answer.unhashedFolders), unreadable: answer.unreadable, scope: answer.scope }
 }
 
 /** The closeness word of a distance in bits: at most 4 almost the same, at most 7 very close, else close. */

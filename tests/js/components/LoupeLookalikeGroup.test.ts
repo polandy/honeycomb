@@ -144,6 +144,41 @@ describe('LoupeLookalikeGroup', () => {
 		expect(mountGroup().text()).not.toContain('not compared yet')
 	})
 
+	// spec: LOUPE-005.26
+	it('offers Compare them with the folders to queue, busy while queuing, and says it is comparing while the run goes', async () => {
+		const answer = ready({ ...ANSWER, notCompared: 145, unhashedFolders: ['/Photos/a', '/Photos/b'] })
+		const wrapper = mountGroup(answer)
+		const note = () => wrapper.find('[data-lookalike-compare]')
+
+		expect(note().text()).toContain('145 photos not compared yet.')
+		await note().find('button').trigger('click')
+		expect(wrapper.emitted('compare')).toEqual([[['/Photos/a', '/Photos/b']]])
+		await wrapper.setProps({ comparing: 'queuing' })
+		expect(note().find('button').text()).toBe('Queuing…')
+		expect(note().find('button').attributes('disabled')).toBeDefined()
+		await wrapper.setProps({ comparing: 'running' })
+		expect(note().text()).toContain('Comparing 145 photos on the server.')
+		expect(note().find('button').exists()).toBe(false)
+	})
+
+	// spec: LOUPE-005.27
+	it('says the comparison could not start and keeps the button for another try', async () => {
+		const wrapper = mountGroup(ready({ ...ANSWER, notCompared: 3, unhashedFolders: ['/Photos/a'] }))
+
+		await wrapper.setProps({ comparing: 'failed' })
+
+		expect(wrapper.find('[role="alert"]').text()).toBe('Could not start the comparison. Try again.')
+		expect(wrapper.find('[data-lookalike-compare] button').text()).toBe('Compare them')
+	})
+
+	// spec: LOUPE-005.26
+	it('offers no button where no folder can be queued', () => {
+		const wrapper = mountGroup(ready({ ...ANSWER, notCompared: 3 }))
+
+		expect(wrapper.text()).toContain('3 photos not compared yet.')
+		expect(wrapper.find('[data-lookalike-compare] button').exists()).toBe(false)
+	})
+
 	// spec: LOUPE-005.8
 	it('lists the copies as the duplicate rows: kind and verdict in words, the shown photo marked, the path in full in its name', () => {
 		const wrapper = mountGroup()

@@ -7,12 +7,14 @@ import type { Flag } from '../logic/decision.ts'
 import type { LookalikeCopies, ScopeChoice, ScopePart, SimilarPhoto } from '../logic/lookalike-group.ts'
 import type { LookalikeAnswer } from '../logic/lookalikes.ts'
 import type { LookalikeState } from '../loupe/loupe-lookalikes.ts'
+import type { ComparePhase } from '../loupe/use-lookalike-compare.ts'
 import type { LookalikeRemovalView } from '../loupe/use-lookalike-cleanup.ts'
 import type { FlagsPhase } from '../loupe/use-lookalike-flags.ts'
 
 import { computed, ref, watch } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import AppIcon from './AppIcon.vue'
+import LookalikeCompareNote from './LookalikeCompareNote.vue'
 import LookalikeCopiesSection from './LookalikeCopiesSection.vue'
 import LookalikeSimilarCard from './LookalikeSimilarCard.vue'
 import ModalPanel from './ModalPanel.vue'
@@ -39,7 +41,9 @@ const props = withDefaults(defineProps<{
 	flags: { readonly phase: FlagsPhase, readonly flagOf: (fileId: number) => Flag }
 	/** Moving the copies to the trash bin (LOUPE-005.19); null shows the copy rows only. */
 	removal?: LookalikeRemovalView | null
-}>(), { removal: null })
+	/** Where *Compare them* stands (LOUPE-005.26). */
+	comparing?: ComparePhase
+}>(), { removal: null, comparing: 'idle' })
 
 const emit = defineEmits<{
 	/** Back to the photo. */
@@ -59,6 +63,8 @@ const emit = defineEmits<{
 	cancelRemove: []
 	confirmRemove: []
 	/** Hands a locked copy's folder to *Selection folders* (LOUPE-005.25). */
+	/** Queues the server hash run of the folders whose photos are not compared yet (LOUPE-005.26). */
+	compare: [folders: readonly string[]]
 	openSelectionFolder: [folder: { folderId: number, path: string }]
 }>()
 
@@ -180,9 +186,12 @@ useDialogHotkeys(() => ({
 				<p v-if="group.unreadable > 0" class="lookalike-group__note">
 					{{ n('honeycomb', '{count} folder could not be read. The rest is shown.', '{count} folders could not be read. The rest is shown.', group.unreadable, { count: formatNumber(group.unreadable) }, PLAIN_TEXT) }}
 				</p>
-				<p v-if="group.notCompared > 0" class="lookalike-group__note">
-					{{ n('honeycomb', '{count} photo not compared yet.', '{count} photos not compared yet.', group.notCompared, { count: formatNumber(group.notCompared) }, PLAIN_TEXT) }}
-				</p>
+				<LookalikeCompareNote
+					v-if="group.notCompared > 0"
+					:count="group.notCompared"
+					:canCompare="group.unhashedFolders.length > 0"
+					:phase="props.comparing"
+					@compare="emit('compare', group.unhashedFolders)" />
 				<p v-if="others === 0 && group.similar.length === 0">
 					{{ t('honeycomb', 'No copies or similar photos found.') }}
 				</p>

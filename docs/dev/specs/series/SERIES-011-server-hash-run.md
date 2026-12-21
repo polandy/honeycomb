@@ -74,6 +74,8 @@ a hash of their current version, and without touching a photo file.
 - **occ:** `occ honeycomb:hashes <user> <path>` runs a pass in the foreground until it is done,
   under the same lock, and prints the counts; it exits with `1` when another run holds the lock
   or the folder cannot be walked.
+- **From the loupe:** the group view of a photo queues the folders of its scope that hold photos
+  without a hash through the same endpoint (LOUPE-005.26).
 - **Read only:** a run reads previews and writes only `honeycomb_hashes` and the run state; it
   never writes, moves or deletes a photo file or a sidecar.
 
@@ -214,6 +216,13 @@ a hash of their current version, and without touching a photo file.
   stays failed and counts only as not comparable; multi-digit numbers are grouped (*53,131 of
   53,904 photos compared*)
 
+### SERIES-011.20 – Compare them from the loupe group
+
+- **Given** the loupe's group view of a photo whose scope folders hold photos without a hash
+- **When** the user presses *Compare them*
+- **Then** the same endpoint queues those folders (SERIES-011.11), the run shows in the background
+  jobs, and the group looks the photo up again when the runs are over (LOUPE-005.26)
+
 ## Out of scope
 
 - Sharpness on the server: measuring a full-size photo pixel by pixel in PHP is the next
@@ -229,3 +238,4 @@ a hash of their current version, and without touching a photo file.
 | 2026-12-12 | Written (owner request 2026-12-12, ADR 0098) |
 | 2026-12-15 | A failed photo is recorded and not loaded again until its etag changes (.4, .18, ADR 0111) |
 | 2026-12-15 | The result and the failures on the card (SERIES-011.19) |
+| 2026-12-21 | *Compare them* in the loupe's group view (.20, LOUPE-005.26) |

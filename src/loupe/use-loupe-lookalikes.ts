@@ -40,5 +40,5 @@ export function useLoupeLookalikes(options: {
 		lookup.hide()
 	})
 	const chip = computed<LookalikeChip | null>(() => lookalikeChip(state.value))
-	return { chip, state, retry: lookup.retry, invalidate: lookup.invalidate }
+	return { chip, state, retry: lookup.retry, invalidate: lookup.invalidate, refresh: lookup.refresh }
 }

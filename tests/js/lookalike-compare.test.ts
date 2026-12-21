@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { ServerHashRun } from '../../src/logic/server-hash-runs.ts'
 
+import { flushPromises } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import { COMPARE_PHASE, useLookalikeCompare } from '../../src/loupe/use-lookalike-compare.ts'
 
@@ -14,7 +15,6 @@ function fixture(options: { queueFails?: boolean, listFails?: boolean } = {}) {
 	let status: ServerHashRun['status'] = 'pending'
 	let refreshes = 0
 	let next: (() => void) | null = null
-	let release: () => void = () => {}
 	const compare = useLookalikeCompare({
 		queue: async (paths) => {
 			if (options.queueFails === true) {
@@ -46,11 +46,7 @@ function fixture(options: { queueFails?: boolean, listFails?: boolean } = {}) {
 			const task = next
 			next = null
 			task?.()
-			await new Promise<void>((resolve) => {
-				release = resolve
-				queueMicrotask(() => queueMicrotask(() => queueMicrotask(resolve)))
-			})
-			release()
+			await flushPromises()
 		},
 	}
 }

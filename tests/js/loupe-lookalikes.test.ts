@@ -185,6 +185,33 @@ describe('createLookalikeLookup', () => {
 		expect(t.lookup.state()).toEqual({ phase: 'ready', answer: 'two' })
 	})
 
+	// spec: LOUPE-005.26
+	it('forgets every entry on refresh and looks the shown photo up again', async () => {
+		const t = setup()
+		t.lookup.show({ fileId: 1, etag: 'a' })
+		t.advance(400)
+		t.calls[0]!.resolve('one')
+		await flush()
+		t.lookup.show({ fileId: 2, etag: 'b' })
+		t.advance(400)
+		t.calls[1]!.resolve('two')
+		await flush()
+
+		t.lookup.refresh()
+
+		expect(t.lookup.state()).toEqual({ phase: 'waiting' })
+		t.advance(400)
+		expect(t.calls).toHaveLength(3)
+		t.lookup.show({ fileId: 1, etag: 'a' })
+		expect(t.lookup.state()).toEqual({ phase: 'waiting' })
+	})
+
+	it('refreshes nothing once the loupe is closed', () => {
+		const t = setup()
+		t.lookup.refresh()
+		expect(t.lookup.state()).toEqual({ phase: 'idle' })
+	})
+
 	// spec: LOUPE-005.5
 	it('looks the shown photo up again when only a photo its answer names changed', async () => {
 		const t = setup((answer) => (answer === 'one' ? [7] : []))
