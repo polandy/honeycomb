@@ -1,0 +1,146 @@
+# EDIT-002 – Rendering and the look
+
+- Status: accepted
+- Area: edit
+- Origin: [photo editing concept](../minimal-edit.md) (Rendering, How the look is verified,
+  Architecture), ADR 0124; build steps E5 to E9, E20, E21
+- Depends on: EDIT-001, IMAGES-001
+
+## Purpose
+
+The edit is drawn in the browser with WebGL2 on the preview the loupe already shows, through a
+pipeline of adjustments whose look comes as close to a crs renderer as a single pass on an 8-bit
+JPEG allows, and says in numbers how close.
+
+## Behaviour
+
+The preview (IMAGES-001: 1024 px to fit, 4096 px when zoomed) is decoded to linear light, run
+through the stages in a fixed order and encoded back to sRGB. Nothing is rendered on the server and
+no new image is stored.
+
+| # | Stage | Settings |
+|---|---|---|
+| 0 | Geometry | crop, angle, orientation |
+| 1 | White balance | Temp, Tint |
+| 2 | Dehaze | Dehaze |
+| 3 | Exposure | Exposure, with a soft shoulder instead of clipping |
+| 4 | Highlights, Shadows | Highlights, Shadows |
+| 5 | Whites, Blacks | Whites, Blacks |
+| 6 | Contrast | Contrast |
+| 7 | Texture, Clarity | Texture, Clarity |
+| 8 | Sharpening | Sharpening |
+| 9 | Vibrance, Saturation | Vibrance, Saturation |
+| 10 | Black and white | Black and white |
+| 11 | Vignette | Vignette, Midpoint, Feather, on the cropped frame |
+
+Each adjustment is one file with its parameters, its GLSL and a TypeScript reference function of
+the same formula; the reference is the truth. The shader, its uniforms, the panel rows and the
+fixture list are generated from one ordered registry.
+
+The look is verified in three layers: the shader against the reference (at most 2 of 255 per
+channel), the reference against renders exported once from a crs-aware tool (mean and
+95th-percentile ΔE00 per fixture, compared in CIELAB after a 2 px blur at 512 px), and a tolerance
+file whose limits only go down. The targets until step E21 reports what is reachable:
+
+| Fixture group | Mean ΔE00 | 95th percentile |
+|---|---|---|
+| Exposure, Contrast, Whites, Blacks, Saturation, Vibrance, Temp, Tint, Vignette, Black and white | ≤ 3 | ≤ 8 |
+| Highlights, Shadows | ≤ 4 | ≤ 10 |
+| Texture, Clarity, Dehaze, Sharpening | ≤ 5 | ≤ 12 |
+| Combined looks | ≤ 4 | ≤ 10 |
+
+## Acceptance criteria
+
+### EDIT-002.1 – Neutral settings change no pixel
+
+- **Given** a picture and an edit with every setting neutral
+- **When** it is rendered by the reference renderer or the shader
+- **Then** every pixel equals the input
+
+### EDIT-002.2 – The stages run in the fixed order
+
+- **Given** the registered adjustments
+- **When** the shader is built
+- **Then** it holds every registered stage once, in the order of the table above, and one uniform
+  per parameter
+
+### EDIT-002.3 – Each slider moves in its direction and stays in range
+
+- **Given** a ramp from black to white
+- **When** any slider moves from neutral towards either end
+- **Then** the result changes monotonically with the slider in the direction its name says, and no
+  value leaves 0 … 1; Exposure +1 doubles a linear mid-grey below the shoulder
+
+### EDIT-002.4 – A slider acts on its own region
+
+- **Given** a 10 % and a 90 % grey
+- **When** Shadows is set to +100, or Highlights to −100
+- **Then** Shadows lifts the 10 % grey and moves the 90 % grey by less than 1 %, Highlights the
+  other way round, and a step edge keeps its contrast without a halo wider than the mask's radius
+
+### EDIT-002.5 – Colour settings keep what they promise
+
+- **Given** a grey and a colour ramp
+- **When** Temp or Tint moves, Saturation is −100, Vibrance moves, or Black and white is on
+- **Then** a grey keeps its luminance within 1 % under Temp and Tint, Temp +x then −x is the
+  identity within rounding, Saturation −100 equals Black and white, and Vibrance moves a dull
+  colour more than a saturated one
+
+### EDIT-002.6 – Effects keep a flat field flat
+
+- **Given** a flat field and a synthetic hazed ramp
+- **When** Texture, Clarity, Sharpening, Dehaze or Vignette moves
+- **Then** Texture, Clarity and Sharpening leave the flat field flat at any value, Dehaze raises the
+  ramp's contrast and never yields a negative value, and Vignette is symmetric, 0 at the centre,
+  monotone with the radius, with Midpoint and Feather moving the falloff as named
+
+### EDIT-002.7 – The shader matches the reference
+
+- **Given** six fixed edits and a test picture
+- **When** the shader renders them in the pinned Playwright container
+- **Then** every pixel is within 2 of 255 per channel of the reference renderer's
+
+### EDIT-002.8 – The look is measured against a crs renderer
+
+- **Given** the reference exports of the fixture pictures, one per fixture
+- **When** the look test runs
+- **Then** each fixture's mean and 95th-percentile ΔE00 are within the limits of
+  `tests/fixtures/edit/tolerance.json`; without the reference files the test fails with a message
+  that names the runbook, it never skips
+
+### EDIT-002.9 – A new adjustment cannot miss its fixtures
+
+- **Given** a registered adjustment without a reference test or without fixtures
+- **When** the tests run
+- **Then** a conventions test fails and names it
+
+### EDIT-002.10 – The tolerance only goes down
+
+- **Given** the tolerance file of the previous commit
+- **When** a change raises any limit
+- **Then** the check fails
+
+### EDIT-002.11 – Dragging stays responsive
+
+- **Given** a slider or the crop frame being dragged
+- **When** the preview renders
+- **Then** it renders at one device pixel per CSS pixel while dragging and at full resolution on
+  release, and the renderer reports the last frame's time for the e2e test to read
+
+### EDIT-002.12 – Without WebGL2 editing says so
+
+- **Given** a browser without WebGL2, or a context that is lost and cannot be restored
+- **When** the user opens Edit
+- **Then** it says "Editing is not available in this browser." and everything else works as before;
+  a context that is lost and restored draws the picture again
+
+## Out of scope
+
+Auto (EDIT-003), thumbnails (EDIT-007), the full-size export render (EDIT-008), colour management
+for wide-gamut files and the *Later* adjustments.
+
+## History
+
+| Date | Change |
+|---|---|
+| 2026-12-21 | Accepted with the owner's approval of the editing concept and mockup (step E0) |

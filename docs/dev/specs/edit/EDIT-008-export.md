@@ -1,0 +1,170 @@
+# EDIT-008 – Export an edited copy
+
+- Status: accepted
+- Area: edit
+- Origin: [photo editing concept](../minimal-edit.md) (Export, decisions 25 to 35), ADR 0124, mockup
+  `docs/dev/mockup/minimal-edit/` (`*-export.png`, `phone-export-download.png`); build steps E24
+  to E27
+- Depends on: EDIT-001, EDIT-002, EDIT-004, EDIT-005, APP-005, LISTING-003, DELETE-001
+
+## Purpose
+
+Export writes a new JPEG with the edit applied, into a Nextcloud folder or as a download, so the
+edited picture can go where honeycomb's settings are not read. The original, its sidecars and the
+edit stay as they are, and no existing file is ever replaced.
+
+## Behaviour
+
+Export is offered in the loupe's title row and in Edit's tool rail and menu, key `Shift+S`, for
+every photo Edit is offered for, with or without an edit. The dialog has one decision per row and
+a default for each, so *Export* can be pressed at once:
+
+| Row | Choices | Default |
+|---|---|---|
+| Save to | **Nextcloud folder** or **Download** | Nextcloud folder |
+| Folder (Nextcloud only) | the folder picker (LISTING-003) | the photo's folder the first time, then the last folder used, per user (ADR 0019) |
+| File name | free text, the ending `.jpg` is fixed | `<name>-edited`, or `<name>-export` for a photo without an edit |
+| Size | Original, 2560 px, 1600 px on the long edge; a size larger than the photo is not offered | Original |
+| Quality | Best (95), High (90), Small (80) | High |
+| Remove the location from the copy | checkbox | off |
+
+The copy is a JPEG, 8 bit, sRGB, rendered in the browser through the same pipeline as the loupe
+from the largest picture honeycomb can get (the JPEG of a pair, else the original if the browser
+decodes it, else Nextcloud's largest preview). The server stores the bytes through `OCP\Files`,
+create-only, through `POST /api/v1/exports` (ADR 0124). The copy is an ordinary photo afterwards:
+its stem differs, so it does not pair with the RAW, and it has no edit of its own. In this spec
+*copy* means the **exported copy** (glossary), never the *Copy…* action of MOVE-006.
+
+## Acceptance criteria
+
+### EDIT-008.1 – Export is offered with its key
+
+- **Given** a photo Edit is offered for, with or without an edit
+- **When** the user taps Export in the loupe's title row or in Edit, or presses `Shift+S`
+- **Then** the export dialog opens with the defaults of the table above
+
+### EDIT-008.2 – Export inside Edit saves first
+
+- **Given** an open edit with changes
+- **When** the user opens Export
+- **Then** the edit is saved before the dialog renders the copy, so the sidecar and the copy agree
+
+### EDIT-008.3 – The summary says what will be written
+
+- **Given** the dialog
+- **When** the size or the crop gives the copy its dimensions
+- **Then** the summary line reads "JPEG · W × H px" at once and adds the file size when the render
+  is ready; *Export* is enabled from then on, and rendering is busy state on that line (APP-005, F1)
+
+### EDIT-008.4 – Sizes are never enlarged
+
+- **Given** a photo and its crop
+- **When** the dialog lists the sizes
+- **Then** no size larger than the cropped photo is offered, a quarter turn swaps the edges, and
+  where the device's canvas limit is below the photo's size *Original* is the largest size it can
+  render and the summary shows that size
+
+### EDIT-008.5 – A taken name gets the next counter
+
+- **Given** a folder that already holds a file of the chosen name, the original's own name
+  included
+- **When** the dialog shows the name and the user exports
+- **Then** the dialog says "… is already there. The copy is saved as …-2.jpg." before the click, the
+  copy gets the next free counter (`-2`, `-3`, `-10` after `-9`, compared case-insensitively), and
+  the existing file's bytes are unchanged
+
+### EDIT-008.6 – A bad name disables Export
+
+- **Given** the dialog
+- **When** the name is empty, blank, too long, or holds one of `/ \ : * ? " < > |`
+- **Then** *Export* is disabled and a line says why
+
+### EDIT-008.7 – The server never replaces
+
+- **Given** two exports of the same name into the same folder at the same moment
+- **When** the server stores them
+- **Then** it picks the free name itself and writes two files; no code path writes into an existing
+  file
+
+### EDIT-008.8 – The copy's metadata
+
+- **Given** an original with capture date, camera, lens, exposure, location, an orientation and an
+  embedded thumbnail
+- **When** it is exported
+- **Then** the copy keeps the capture data and the location, has orientation 1, its new pixel
+  dimensions, no embedded thumbnail, an sRGB tag, and no `crs:` setting, rating or flag; with
+  *Remove the location* ticked it has no location; an original without EXIF gives a valid JPEG
+
+### EDIT-008.9 – A broken original writes nothing
+
+- **Given** a truncated original
+- **When** the copy's metadata is built
+- **Then** the export fails with a typed error and nothing is written
+
+### EDIT-008.10 – The copy looks like the screen
+
+- **Given** an edited photo
+- **When** it is downloaded at a chosen size
+- **Then** the file is a JPEG of the summary's dimensions whose probe pixel matches the loupe's
+  within the tolerance, and the original's bytes are unchanged
+
+### EDIT-008.11 – Export to a folder ends with Undo
+
+- **Given** the target *Nextcloud folder*
+- **When** the export finishes
+- **Then** the upload showed progress and *Stop* (APP-005, F2), the copy is in the folder with the
+  reported name, and a toast says "Exported to {path}" with *Undo*, which moves only the copy to the
+  trash bin
+
+### EDIT-008.12 – Stop leaves nothing
+
+- **Given** an upload in progress
+- **When** the user taps *Stop*, or the upload fails
+- **Then** the folder's listing is unchanged; no partial file is left
+
+### EDIT-008.13 – A download has no Undo
+
+- **Given** the target *Download*
+- **When** the export finishes
+- **Then** the browser downloads the file and a toast says "Download started: {name}", without
+  *Undo*
+
+### EDIT-008.14 – Failures in the user's words
+
+- **Given** a folder that is gone or read only, a shared folder without create permission, a path
+  outside the user's folder, a body that is not a JPEG, a full quota, or a file too large for the
+  server
+- **When** the export is stored
+- **Then** each gives its own typed error and no file, and the dialog stays open with its choices
+  and says what to do ("Choose another folder")
+
+### EDIT-008.15 – The last folder is offered again
+
+- **Given** an export into a folder
+- **When** the user opens the dialog again, also after a reload
+- **Then** that folder is offered
+
+### EDIT-008.16 – Export of a selection
+
+- **Given** a grid selection of photos
+- **When** the user exports it into one folder with one set of options
+- **Then** the photos are exported in order, names that clash inside the selection get counters, a
+  failure is reported by name and the others continue, *Stop* ends after the current photo, and the
+  end message names the folder, the number written and each failure
+
+### EDIT-008.17 – The dialog fits a phone
+
+- **Given** a 427 px wide viewport
+- **When** the dialog opens
+- **Then** it lies inside the viewport without horizontal scroll
+
+## Out of scope
+
+WebP and AVIF, the device's share sheet, export presets, replacing the original, and server-side
+rendering.
+
+## History
+
+| Date | Change |
+|---|---|
+| 2026-12-21 | Accepted with the owner's approval of the editing concept and mockup (step E0) |

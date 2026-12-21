@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<!--
+SPDX-FileCopyrightText: 2026 honeycomb contributors
+SPDX-License-Identifier: AGPL-3.0-or-later
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>honeycomb – edit mockup</title>
+<link rel="stylesheet" href="edit.css">
+</head>
+<body>
+<svg class="sprite" aria-hidden="true" focusable="false">
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24"><path d="M8 5L4 9l4 4M4 9h10a5 5 0 0 1 0 10h-4"/></symbol>
+  <symbol id="i-redo" viewBox="0 0 24 24"><path d="M16 5l4 4-4 4M20 9H10a5 5 0 0 0 0 10h4"/></symbol>
+  <symbol id="i-split" viewBox="0 0 24 24"><path d="M12 3v18M4 6h5v12H4zM15 6h5v12h-5"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></symbol>
+  <symbol id="i-crop" viewBox="0 0 24 24"><path d="M7 3v14h14M3 7h14v14"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><path d="M9 9h11v11H9zM5 15V4h11"/></symbol>
+  <symbol id="i-paste" viewBox="0 0 24 24"><path d="M8 5H6v15h12V5h-2M9 3h6v4H9z"/></symbol>
+  <symbol id="i-copynext" viewBox="0 0 24 24"><path d="M4 6h8v12H4zM15 12h6M18 9l3 3-3 3"/></symbol>
+  <symbol id="i-reset" viewBox="0 0 24 24"><path d="M5 12a7 7 0 1 0 2.2-5.1M5 4v4h4"/></symbol>
+  <symbol id="i-rot" viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.2-5.1M19 4v4h-4"/></symbol>
+  <symbol id="i-flip" viewBox="0 0 24 24"><path d="M12 3v18M9 7L4 17h5zM15 7l5 10h-5z"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+  <symbol id="i-wand" viewBox="0 0 24 24"><path d="M5 19L15 9M14 3v3M20 9h-3M18.5 4.5l-1.5 1.5M19 15v2M8 5v2"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></symbol>
+  <symbol id="i-code" viewBox="0 0 24 24"><path d="M9 8l-4 4 4 4M15 8l4 4-4 4"/></symbol>
+  <symbol id="i-swap" viewBox="0 0 24 24"><path d="M7 20V4M4 7l3-3 3 3M17 4v16M14 17l3 3 3-3"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></symbol>
+  <symbol id="i-export" viewBox="0 0 24 24"><path d="M12 15V4M8 8l4-4 4 4M5 13v6h14v-6"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 6h6l2 2h10v11H3z"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M8 11l4 4 4-4M5 19h14"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+</svg>
+
+<div class="app" id="app" data-mode="loupe" data-tool="adjust">
+  <header class="topbar">
+    <button class="ibtn only-loupe" data-act="back" aria-label="Back to the grid"><svg class="ic"><use href="#i-back"/></svg></button>
+    <button class="btn only-edit" data-act="cancel">Cancel</button>
+    <div class="title"><span id="tName"></span> <span id="tKind" class="muted"></span> <span id="tEdited" class="chip" hidden>Edited</span></div>
+    <span class="only-edit bar-tools">
+      <button class="ibtn" id="btnUndo" data-act="undo" aria-label="Undo"><svg class="ic"><use href="#i-undo"/></svg></button>
+      <button class="ibtn" id="btnRedo" data-act="redo" aria-label="Redo"><svg class="ic"><use href="#i-redo"/></svg></button>
+    </span>
+    <span class="spacer"></span>
+    <button class="btn only-grid" id="btnOnlyEdited" data-act="fedited" aria-pressed="false"><svg class="ic"><use href="#i-sliders"/></svg>Edited</button>
+    <span class="only-loupe muted" id="tCount"></span>
+    <button class="ibtn" id="btnInfo" data-act="info" aria-pressed="false" aria-label="Info overlay"><svg class="ic"><use href="#i-info"/></svg></button>
+    <button class="ibtn only-loupe" data-act="export" aria-haspopup="dialog" aria-label="Export" data-tip="Export (Shift+S)"><svg class="ic"><use href="#i-export"/></svg></button>
+    <span class="only-edit bar-tools">
+      <button class="btn wide-only" id="btnBefore" data-hold data-tip="Hold to see the photo before the edit (Y)" aria-label="Hold to show the photo before the edit">Before</button>
+      <button class="ibtn" id="btnSplit" data-act="split" aria-pressed="false" aria-label="Before and after side by side"><svg class="ic"><use href="#i-split"/></svg></button>
+      <button class="ibtn narrow-only" id="btnMore" data-act="more" aria-haspopup="true" aria-label="More"><svg class="ic"><use href="#i-more"/></svg></button>
+      <button class="btn primary" data-act="done">Done</button>
+    </span>
+  </header>
+
+  <section class="gridview" id="grid" aria-label="Photos of the folder">
+    <p class="empty" id="gridEmpty" hidden>No edited photo in this folder.</p>
+  </section>
+
+  <main class="stage" id="stage">
+    <div class="frame" id="frame">
+      <canvas id="view" aria-label="The photo"></canvas>
+      <div class="info" id="info" hidden>
+        <canvas class="info-hist" id="hist" width="336" height="192" role="img" aria-label="Histogram of red, green and blue"></canvas>
+        <div class="info-text" id="infoText"></div>
+      </div>
+      <span class="cmp-tag l" id="tagBefore" hidden>Before</span>
+      <span class="cmp-tag r" id="tagAfter" hidden>After</span>
+      <div class="split" id="split" hidden><span class="split-grip"><svg class="ic"><use href="#i-split"/></svg></span></div>
+      <div class="crop" id="crop" hidden>
+        <i class="third v1"></i><i class="third v2"></i><i class="third h1"></i><i class="third h2"></i>
+        <b data-h="n"></b><b data-h="s"></b><b data-h="w"></b><b data-h="e"></b>
+        <b data-h="nw"></b><b data-h="ne"></b><b data-h="sw"></b><b data-h="se"></b>
+      </div>
+    </div>
+    <p class="fail" id="fail" hidden>This mockup needs WebGL2, which this browser does not offer.</p>
+    <button class="nav prev" data-act="prev" aria-label="Previous photo"><svg class="ic"><use href="#i-back"/></svg></button>
+    <button class="nav next" data-act="next" aria-label="Next photo"><svg class="ic"><use href="#i-next"/></svg></button>
+  </main>
+
+  <aside class="panel" id="panel" aria-label="Edit">
+    <div class="panel-head">
+      <h2 id="panelTitle">Edit</h2>
+      <button class="btn" id="btnAuto" data-act="auto"><svg class="ic"><use href="#i-wand"/></svg>Auto</button>
+    </div>
+    <div class="tabs" id="tabs" role="tablist"></div>
+    <div class="panel-body" id="groups"></div>
+    <div class="panel-body croptools" id="cropTools" hidden>
+      <div class="chips" id="aspects" role="group" aria-label="Aspect ratio"></div>
+      <div id="angleRow"></div>
+      <div class="rowbtns">
+        <button class="btn" data-act="rotl"><svg class="ic mirror"><use href="#i-rot"/></svg>Left</button>
+        <button class="btn" data-act="rotr"><svg class="ic"><use href="#i-rot"/></svg>Right</button>
+        <button class="btn" data-act="flip"><svg class="ic"><use href="#i-flip"/></svg>Flip</button>
+        <button class="btn" data-act="resetcrop">Reset crop</button>
+      </div>
+    </div>
+    <p class="note" id="note" hidden>The preview is rendered from the JPEG. A RAW developer applies the same settings to the RAW.</p>
+  </aside>
+
+  <nav class="rail" aria-label="Edit tools">
+    <button class="ibtn" data-act="adjust" aria-pressed="true" aria-label="Adjust" data-tip="Adjust"><svg class="ic"><use href="#i-sliders"/></svg></button>
+    <button class="ibtn" data-act="crop" aria-pressed="false" aria-label="Crop and straighten" data-tip="Crop and straighten"><svg class="ic"><use href="#i-crop"/></svg></button>
+    <hr>
+    <button class="ibtn" data-act="copy" aria-haspopup="dialog" aria-label="Copy settings"><svg class="ic"><use href="#i-copy"/></svg></button>
+    <button class="ibtn" data-act="paste" aria-label="Paste settings"><svg class="ic"><use href="#i-paste"/></svg></button>
+    <button class="ibtn" data-act="copynext" aria-label="Copy to next"><svg class="ic"><use href="#i-copynext"/></svg></button>
+    <button class="ibtn" data-act="reset" aria-label="Reset edit" data-tip="Reset edit"><svg class="ic"><use href="#i-reset"/></svg></button>
+    <button class="ibtn" data-act="export" aria-haspopup="dialog" aria-label="Export" data-tip="Export (Shift+S)"><svg class="ic"><use href="#i-export"/></svg></button>
+    <hr>
+    <button class="ibtn" data-act="saved" aria-label="What is saved" data-tip="What is saved"><svg class="ic"><use href="#i-code"/></svg></button>
+  </nav>
+
+  <footer class="actionbar">
+    <button class="btn act reject" data-act="reject" aria-pressed="false"><svg class="ic"><use href="#i-x"/></svg>Reject</button>
+    <button class="btn act" data-act="edit"><svg class="ic"><use href="#i-sliders"/></svg>Edit</button>
+    <button class="btn act pick" data-act="pick" aria-pressed="false"><svg class="ic"><use href="#i-check"/></svg>Pick</button>
+    <span class="actionbar-more">
+      <button class="ibtn" data-act="copy" aria-haspopup="dialog" aria-label="Copy settings"><svg class="ic"><use href="#i-copy"/></svg></button>
+      <button class="ibtn" data-act="paste" aria-label="Paste settings"><svg class="ic"><use href="#i-paste"/></svg></button>
+    </span>
+  </footer>
+
+  <div class="strip" id="strip" aria-label="Photos of the folder"></div>
+</div>
+
+<div class="menu" id="menu" hidden>
+  <button data-act="info"><svg class="ic"><use href="#i-info"/></svg>Info overlay</button>
+  <button data-act="copy"><svg class="ic"><use href="#i-copy"/></svg>Copy settings…</button>
+  <button data-act="paste"><svg class="ic"><use href="#i-paste"/></svg>Paste settings</button>
+  <button data-act="copynext"><svg class="ic"><use href="#i-copynext"/></svg>Copy to next</button>
+  <button data-act="reset"><svg class="ic"><use href="#i-reset"/></svg>Reset edit</button>
+  <button data-act="export"><svg class="ic"><use href="#i-export"/></svg>Export</button>
+  <button data-act="saved"><svg class="ic"><use href="#i-code"/></svg>What is saved</button>
+</div>
+
+<div class="toast" id="toast" role="status" hidden><span id="toastText"></span><button class="link" id="toastUndo">Undo</button></div>
+
+<dialog class="dlg copy" id="dlgCopy" aria-labelledby="cpTitle">
+  <header class="cp-head">
+    <button class="ibtn" id="cpClose" data-act="cpclose" aria-label="Close"><svg class="ic"><use href="#i-x"/></svg></button>
+    <button class="ibtn" id="cpBack" data-act="cpback" aria-label="Back to all groups" hidden><svg class="ic"><use href="#i-back"/></svg></button>
+    <h2 id="cpTitle">Copy settings</h2>
+    <button class="ibtn cp-go" id="cpGo" data-act="cpgo" aria-label="Copy the checked settings" autofocus><svg class="ic"><use href="#i-check"/></svg></button>
+  </header>
+  <p class="muted cp-lead" id="cpLead"></p>
+  <label class="cp-select" id="cpSelectRow">Select
+    <select id="cpSelect" data-tip="Check all settings, only the changed ones, or none">
+      <option value="custom" disabled>Custom</option>
+      <option value="all">All</option>
+      <option value="modified">Modified</option>
+      <option value="none">None</option>
+    </select>
+  </label>
+  <div class="cp-list" id="cpList"></div>
+</dialog>
+
+<dialog class="dlg" id="dlgSaved" aria-labelledby="dlgTitle">
+  <h2 id="dlgTitle">What is saved</h2>
+  <p class="muted">The edit is a list of settings in the sidecar. The photo file is never changed, and tools that read these fields render the same edit.</p>
+  <pre id="savedText"></pre>
+  <form method="dialog"><button class="btn primary">Close</button></form>
+</dialog>
+
+<dialog class="dlg export" id="dlgExport" aria-labelledby="exTitle">
+  <h2 id="exTitle">Export</h2>
+  <p class="muted" id="exLead"></p>
+  <div class="seg" id="exTarget" role="group" aria-label="Export to">
+    <button data-extarget="folder" aria-pressed="true"><svg class="ic"><use href="#i-folder"/></svg>Nextcloud folder</button>
+    <button data-extarget="download" aria-pressed="false"><svg class="ic"><use href="#i-download"/></svg>Download</button>
+  </div>
+  <div class="field" id="exFolderRow">
+    <span class="lbl">Folder</span>
+    <span class="path" id="exFolder"></span>
+    <button class="btn" id="exChoose" data-act="exchoose" aria-expanded="false" aria-controls="exFolders">Choose</button>
+  </div>
+  <div class="folders" id="exFolders" role="group" aria-label="Folders" hidden></div>
+  <div class="field">
+    <label class="lbl" for="exName">File name</label>
+    <span class="namebox"><input id="exName" type="text" autocomplete="off" spellcheck="false" aria-describedby="exHint"><span class="muted">.jpg</span></span>
+  </div>
+  <p class="hint" id="exHint" role="status"></p>
+  <div class="field">
+    <span class="lbl">Size</span>
+    <div class="seg" id="exSize" role="group" aria-label="Size"></div>
+  </div>
+  <div class="field">
+    <span class="lbl">Quality</span>
+    <div class="seg" id="exQuality" role="group" aria-label="Quality"></div>
+  </div>
+  <label class="check"><input type="checkbox" id="exNoGps"><span>Remove the location from the copy</span></label>
+  <p class="summary" id="exSummary" role="status"></p>
+  <div class="dlg-actions">
+    <button class="btn" data-act="exclose">Cancel</button>
+    <button class="btn primary" id="exGo" data-act="exgo"><svg class="ic"><use href="#i-export"/></svg><span id="exGoText">Export</span></button>
+  </div>
+</dialog>
+
+<script src="samples.js"></script>
+<script src="crop.js"></script>
+<script src="schema.js"></script>
+<script src="analysis.js"></script>
+<script src="auto.js"></script>
+<script src="render.js"></script>
+<script src="copy.js"></script>
+<script src="info.js"></script>
+<script src="tips.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
