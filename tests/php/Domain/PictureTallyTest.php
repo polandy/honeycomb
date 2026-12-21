@@ -56,7 +56,7 @@ final class PictureTallyTest extends TestCase {
 
 	// spec: LISTING-002.12
 	public function testAVideoExtensionTheUserListedKeepsItsList(): void {
-		$extensions = PairingExtensions::fromRequest(['nef', 'mov'], null);
+		$extensions = PairingExtensions::fromRequest(null, ['jpg', 'mov']);
 
 		$this->assertSame(1, self::tally(['A.NEF'], [], ['A.MOV'], $extensions)['pictures']);
 	}
@@ -99,7 +99,7 @@ final class PictureTallyTest extends TestCase {
 	}
 
 	// spec: LISTING-003.23
-	public function testAVideoOwnsItsSidecarButIsNoPicture(): void {
-		$this->assertSame(['pictures' => 0, 'orphans' => 0], self::tally([], ['clip.MP4.xmp'], ['clip.MP4']));
+	public function testAVideoOwnsItsSidecarAndIsOnePicture(): void {
+		$this->assertSame(['pictures' => 1, 'orphans' => 0], self::tally([], ['clip.MP4.xmp'], ['clip.MP4']));
 	}
 }
