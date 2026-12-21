@@ -184,6 +184,8 @@ describe('App: Browse and the folder tree', () => {
 		await flushPromises()
 		wrapper.findComponent(FoldersHome).props('home').browse({ paths: ['/Photos/Alps'], subfolders: false })
 		await flushPromises()
+		toolbar(wrapper).vm.$emit('update:pageView', 'cull')
+		await flushPromises()
 		wrapper.findComponent(PhotoGrid).vm.$emit('open', 0)
 		await flushPromises()
 		const loupe = () => wrapper.findComponent(PhotoLoupe)
@@ -204,6 +206,8 @@ describe('App: Browse and the folder tree', () => {
 		await flushPromises()
 		wrapper.findComponent(FoldersHome).props('home').browse({ paths: ['/Photos/Alps'], subfolders: false })
 		await flushPromises()
+		toolbar(wrapper).vm.$emit('update:pageView', 'cull')
+		await flushPromises()
 
 		wrapper.findComponent(GridEndRow).vm.$emit('markDone')
 		await flushPromises()
@@ -215,6 +219,21 @@ describe('App: Browse and the folder tree', () => {
 		await flushPromises()
 		expect(marked).toHaveLength(1)
 		expect(listed).toEqual(['/Photos/Alps', '/Photos/Trip'])
+	})
+
+	// spec: FOLDERS-008.35
+	it('offers no Mark done at the end of Browse and Alt+Shift+Down marks nothing', async () => {
+		const { wrapper, listed, marked } = openApp()
+		await flushPromises()
+		wrapper.findComponent(FoldersHome).props('home').browse({ paths: ['/Photos/Alps'], subfolders: false })
+		await flushPromises()
+
+		expect(wrapper.findComponent(GridEndRow).props('offer')).toBeNull()
+		window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', altKey: true, shiftKey: true }))
+		await flushPromises()
+
+		expect(marked).toEqual([])
+		expect(listed).toEqual(['/Photos/Alps'])
 	})
 
 	// spec: KEYS-001.14
