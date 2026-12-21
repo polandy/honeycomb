@@ -334,6 +334,26 @@ have written it: a failed save forgets the sidecar's bytes, so the next write re
 saves over what landed, or meets `changed`, never with the stale bytes. Any other refusal starts no
 further pack and rejects once the packs in flight answered.
 
+## Edit settings
+
+Not built yet (ADR 0124, ADR 0125; task T03 of [`specs/edit-tasks.md`](specs/edit-tasks.md) writes
+the format details here once its fixture pins them). What is decided:
+
+- An edit is a set of `crs:` properties (`http://ns.adobe.com/camera-raw-settings/1.0/`) in every
+  sidecar of the picture; only values away from neutral are written (EDIT-001).
+- **White balance has one form per input kind.** A picture edited from its rendered file gets
+  `crs:IncrementalTemperature` and `crs:IncrementalTint`. A picture developed from its RAW gets
+  `crs:WhiteBalance`, `crs:Temperature` (Kelvin) and `crs:Tint`, and none of them for *As Shot*. A
+  picture is never written with both forms (EDIT-011.5).
+- **A RAW picture adds** `crs:LuminanceSmoothing` and a neutral `crs:Sharpness` of 40, which is not
+  written.
+- **Two honeycomb properties,** in the `honeycomb` namespace above, because no `crs:` property says
+  it truthfully: `honeycomb:Profile` (`Neutral` or `Vivid`; absent for Standard) and, only beside a
+  custom white balance, `honeycomb:AsShotTemperature` and `honeycomb:AsShotTint`, a note of the
+  photo's as-shot values. Other programs ignore them and show the RAW with their own profile.
+- `crs:CameraProfile`, `crs:Look` and every other setting honeycomb does not render are kept byte
+  for byte (EDIT-001.8, EDIT-011.7).
+
 ## Test vectors
 
 Synthetic sidecars written from the sources above, not exported from the programs, in

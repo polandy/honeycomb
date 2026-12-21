@@ -28,6 +28,9 @@ The *Edited* mark is a small round badge with a sliders glyph in a corner, a sha
 colour, visible on light and dark pictures, never over the Pick and Reject marks, not a button; its
 corner is settled in step E18 against the marks a tile already carries.
 
+An edited RAW picture (EDIT-010) is rendered from its proxy where the device has it, else as the
+approximate preview on the rendered file (EDIT-012.1, .2); which of the two is part of the key.
+
 Outside honeycomb (Nextcloud Files and Photos, a synced folder, a share link) thumbnails show the
 original; Export (EDIT-008) is the way to get edited pixels there.
 
@@ -82,7 +85,8 @@ original; Export (EDIT-008) is the way to get edited pixels there.
 ### EDIT-007.8 – The key changes with what matters only
 
 - **Given** an edited photo
-- **When** its edit, its etag, its orientation, the size tier or the pipeline version changes
+- **When** its edit, its etag, its orientation, the size tier, the pipeline version or, for a RAW
+  picture, its source (proxy or rendered file) changes
 - **Then** its key changes, and it stays the same while none of them changes; a neutral edit gives
   the plain key of an unedited photo
 
@@ -135,3 +139,4 @@ server-side rendering (ADR 0124).
 | Date | Change |
 |---|---|
 | 2026-12-21 | Accepted with the owner's approval of the editing concept and mockup (step E0) |
+| 2026-12-21 | The source of a RAW picture's thumbnail joins the key (ADR 0125, task T00) |

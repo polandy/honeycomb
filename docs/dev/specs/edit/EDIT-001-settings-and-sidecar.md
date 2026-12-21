@@ -27,8 +27,9 @@ honeycomb-only copy of the values.
 | Shadows | `Shadows2012` | −100 … +100 | 1 | 0 |
 | Whites | `Whites2012` | −100 … +100 | 1 | 0 |
 | Blacks | `Blacks2012` | −100 … +100 | 1 | 0 |
-| Temp | `IncrementalTemperature` | −100 … +100 | 1 | 0 |
-| Tint | `IncrementalTint` | −100 … +100 | 1 | 0 |
+| Temp (rendered file) | `IncrementalTemperature` | −100 … +100 | 1 | 0 |
+| Tint (rendered file) | `IncrementalTint` | −100 … +100 | 1 | 0 |
+| White balance, Temp, Tint, Profile, Noise reduction (RAW picture) | see EDIT-011 | | | |
 | Vibrance | `Vibrance` | −100 … +100 | 1 | 0 |
 | Saturation | `Saturation` | −100 … +100 | 1 | 0 |
 | Black and white | `ConvertToGrayscale` | True, False | – | False |
@@ -38,17 +39,23 @@ honeycomb-only copy of the values.
 | Vignette | `PostCropVignetteAmount` | −100 … +100 | 1 | 0 |
 | Midpoint | `PostCropVignetteMidpoint` | 0 … 100 | 1 | 50 |
 | Feather | `PostCropVignetteFeather` | 0 … 100 | 1 | 50 |
-| Sharpening | `Sharpness` | 0 … 150 | 1 | 0 |
+| Sharpening | `Sharpness` | 0 … 150 | 1 | 0; 40 for a RAW picture |
 | Crop | `HasCrop`, `CropLeft`, `CropTop`, `CropRight`, `CropBottom`, `CropAngle` | fractions 0 … 1, angle −45 … +45 | 0.1° | no crop |
 | Turn, flip | `tiff:Orientation` (LOUPE-004) | 8 values | – | as shot |
 
-Temp and Tint are increments on the rendered image for every picture, because honeycomb never
-decodes RAW data. The crop geometry is EDIT-005. The exact process version string, the crop
+A picture has an **input kind** (EDIT-010): a RAW picture is edited from its RAW's sensor data,
+every other picture from its rendered file. The table holds for both kinds, with two differences.
+White balance: Temp and Tint are increments on a rendered file; a RAW picture has an absolute white
+balance, a profile and noise reduction instead (EDIT-011), and is never written with the increments.
+Neutral values: a setting's neutral value may differ per kind (Sharpening), and "neutral" in the
+criteria below means the neutral value of the picture's kind. The crop geometry is EDIT-005. The
+exact process version string, the crop
 corner convention and the sign of `CropAngle` are pinned by a fixture written by a crs-aware tool
 (step E2) before anything is written to a real sidecar.
 
 **Who reads it:** honeycomb shows the edit; digiKam shows the original and lists the values; a
-Camera Raw based developer shows the edit for a RAW with the shared sidecar `IMG.xmp`; Nextcloud
+Camera Raw based developer shows the edit for a RAW with the shared sidecar `IMG.xmp`, with its own
+profile and, for a RAW picture, honeycomb's white balance; Nextcloud
 Files and Photos show the original.
 
 ## Acceptance criteria
@@ -106,7 +113,7 @@ Files and Photos show the original.
 ### EDIT-001.8 – Foreign settings are kept byte for byte
 
 - **Given** a sidecar from another program with settings honeycomb does not render (a tone curve,
-  a colour mix, masks, a profile, lens corrections)
+  a colour mix, masks, another program's profile or look, lens profile settings)
 - **When** an edit is saved into it, or the edit is reset
 - **Then** those settings are unchanged, byte for byte; honeycomb changes only the properties of
   the table above
@@ -122,7 +129,8 @@ Files and Photos show the original.
 - **Given** a sidecar with settings honeycomb does not render
 - **When** the edit is read
 - **Then** the read lists them as foreign; a setting written at the other tool's default
-  (sharpening 40 on a RAW, the default noise reduction; the list comes from the E2 fixture) and a
+  (sharpening 40 on a RAW that honeycomb does not develop, the default noise reduction; the list comes
+from the E2 fixture) and a
   darktable history are not listed
 
 ### EDIT-001.11 – Reset removes only honeycomb's settings
@@ -169,7 +177,8 @@ Files and Photos show the original.
 
 ## Out of scope
 
-The look of each setting (EDIT-002), the crop geometry (EDIT-005), thumbnails (EDIT-007), and
+The look of each setting (EDIT-002), the settings of a RAW picture (EDIT-011), the crop geometry
+(EDIT-005), thumbnails (EDIT-007), and
 writing anything into the original file or into Immich (ADR 0041).
 
 ## History
@@ -177,3 +186,4 @@ writing anything into the original file or into Immich (ADR 0041).
 | Date | Change |
 |---|---|
 | 2026-12-21 | Accepted with the owner's approval of the editing concept and mockup (step E0) |
+| 2026-12-21 | The input kind: white balance and neutral values per kind; the RAW settings are EDIT-011 (ADR 0125, task T00) |

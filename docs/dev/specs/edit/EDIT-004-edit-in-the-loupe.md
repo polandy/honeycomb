@@ -29,6 +29,9 @@ a *Later* chip.
 | Effects | Texture, Clarity, Dehaze, Vignette with Midpoint and Feather |
 | Detail | Sharpening |
 
+A RAW picture (EDIT-010) shows the chip *RAW* and has, in Colour, a *White balance* list above Temp
+and Tint and a *Profile* list, and in Detail *Noise reduction* (EDIT-011).
+
 Keys inside Edit: `A` Auto, hold `Y` Before, `Shift+C` Copy settings, `Shift+V` Paste settings,
 `Shift+I` the info overlay, `Shift+S` Export, `Ctrl+Z` and `Ctrl+Shift+Z`, `Enter` or `Esc` Done,
 the arrows for the next picture. The shortcut sheet lists them.
@@ -135,7 +138,8 @@ the arrows for the next picture. The shortcut sheet lists them.
 
 - **Given** an open edit
 - **When** the user holds `Y`, holds the *Before* button, or long-presses the photo without moving
-- **Then** the unedited look shows with the same crop while held, and the edit returns on release;
+- **Then** the unedited look (for a RAW picture its unedited develop) shows with the same crop while
+  held, and the edit returns on release;
   pinch and pan still work while nothing is held
 
 ### EDIT-004.16 – The split view
@@ -151,12 +155,10 @@ the arrows for the next picture. The shortcut sheet lists them.
 - **When** the user opens *What is saved*
 - **Then** it lists the `crs:` lines the save would write for the current edit
 
-### EDIT-004.18 – A RAW member gets the white balance note
+### EDIT-004.18 – A RAW member gets the white balance note (removed)
 
-- **Given** a picture with a RAW member
-- **When** its Colour group shows
-- **Then** it says "The preview is rendered from the JPEG. A RAW developer may show white balance
-  differently."
+Removed on 2026-12-21: a picture with a RAW of a supported camera is developed from the RAW and
+shows the chip *RAW* (EDIT-010.1), so the note would be untrue for it.
 
 ### EDIT-004.19 – Settings from elsewhere are named
 
@@ -190,3 +192,4 @@ info overlay (EDIT-009), editing Immich assets (ADR 0041) and in Browse's protec
 | Date | Change |
 |---|---|
 | 2026-12-21 | Accepted with the owner's approval of the editing concept and mockup (step E0) |
+| 2026-12-21 | RAW rows and the *RAW* chip; EDIT-004.18 removed, Before for a RAW picture (ADR 0125, task T00) |

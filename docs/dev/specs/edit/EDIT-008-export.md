@@ -30,7 +30,10 @@ a default for each, so *Export* can be pressed at once:
 
 The copy is a JPEG, 8 bit, sRGB, rendered in the browser through the same pipeline as the loupe
 from the largest picture honeycomb can get (the JPEG of a pair, else the original if the browser
-decodes it, else Nextcloud's largest preview). The server stores the bytes through `OCP\Files`,
+decodes it, else Nextcloud's largest preview). A RAW picture (EDIT-010) is rendered from its proxy
+for the sizes up to 2560 px, and *Original* is
+replaced by *Full size*, offered where the device can develop the RAW at full resolution (EDIT-012.5
+to .8). The server stores the bytes through `OCP\Files`,
 create-only, through `POST /api/v1/exports` (ADR 0124). The copy is an ordinary photo afterwards:
 its stem differs, so it does not pair with the RAW, and it has no edit of its own. In this spec
 *copy* means the **exported copy** (glossary), never the *Copy…* action of MOVE-006.
@@ -168,3 +171,4 @@ rendering.
 | Date | Change |
 |---|---|
 | 2026-12-21 | Accepted with the owner's approval of the editing concept and mockup (step E0) |
+| 2026-12-21 | The source and sizes of a RAW picture's export (ADR 0125, task T00) |

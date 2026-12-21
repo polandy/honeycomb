@@ -5,8 +5,8 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 # 0125 – RAW files are developed in the browser, from a proxy decoded by LibRaw
 
-- Status: proposed, awaiting owner approval
-- Date: 2026-12-21
+- Status: accepted
+- Date: 2026-12-21; approved by the owner on the same day after testing the mockup
 - Amends: [0124](0124-edit-pipeline-crs-settings-and-adjustment-registry.md) (its decision 2: white
   balance is no longer incremental for every picture; its rule of no new dependency)
 - Extends: [0006](0006-thin-php-backend-logic-in-typescript.md) (logic in TypeScript),

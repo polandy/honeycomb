@@ -5,14 +5,16 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 # RAW develop in the loupe (concept, design and build plan)
 
-- Status: **draft, awaiting owner approval** (ADR 0003). Nothing here is built. It extends the
-  approved [photo editing concept](minimal-edit.md) (ADR 0124); that file describes everything the
+- Status: **approved by the owner on 2026-12-21**, with ADR 0125. Nothing here is built yet. Its
+  criteria are the specs EDIT-010 to EDIT-012 (task T00); where this concept and a spec differ, the
+  spec wins. It extends the approved [photo editing concept](minimal-edit.md) (ADR 0124); that file
+  describes everything the
   JPEG edit and the RAW develop share, this one only what is RAW-specific.
 - Date: 2026-12-21. First target: Fujifilm X-T5 RAF (40 MP X-Trans, uncompressed, lossless and lossy
   compressed).
 - Mockup: [`docs/dev/mockup/raw-develop/index.html`](../mockup/raw-develop/index.html), interactive,
   no build, real sensor data; sources in [`SOURCES.md`](../mockup/raw-develop/SOURCES.md).
-- ADR: [0125](../adr/0125-raw-develop-in-the-browser.md) (proposed), amends 0124.
+- ADR: [0125](../adr/0125-raw-develop-in-the-browser.md) (accepted), amends 0124.
 - Tasks: [`edit-tasks.md`](edit-tasks.md), the one list for the JPEG edit and the RAW develop; it
   replaces E1 to E30.
 
@@ -23,7 +25,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 3. [Research and measurements](#research-and-measurements)
 4. [Options and recommendation](#options-and-recommendation)
 5. [The design](#the-design)
-6. [Spec draft](#spec-draft)
+6. [Specs](#specs)
 7. [Slice plan](#slice-plan)
 8. [Risks](#risks), [decisions](#decisions-self), [glossary words](#glossary-words), [out of
    scope](#out-of-scope)
@@ -33,9 +35,9 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 The approved edit works on the rendered file: an 8-bit JPEG with the camera's look, white balance
 and clipping baked in. The owner shoots RAW and JPEG pairs and wants what their mobile RAW editor
 gives: pull back a bright sky, set the white balance as a temperature, lift shadows without banding.
-All of that needs the sensor data. [Requirements §1.10](../01-requirements.md) excludes developing
-RAW data; the owner's request of 2026-12-21 overrides that line, and task T00 rewrites it at
-sign-off.
+All of that needs the sensor data. [Requirements §1.10](../01-requirements.md) excluded developing
+RAW data; the owner's request of 2026-12-21 overrides that line, and task T00 rewrote it at
+sign-off (§1.12).
 
 The measured case for it, on a public X-T5 sample: in a sunlit blanket the camera's JPEG has 48 % of
 the pixels clipped to white; the same region developed from the RAW has 0.6 %, and none after
@@ -371,9 +373,8 @@ RAW proxy:      white balance (Kelvin, in camera space) ─ highlight reconstruc
   the registry (shader, panel, Copy and Paste, Reset, fixtures) follows.
 - The settings stay `crs:`. A RAW uses the absolute white balance properties instead of the
   incremental ones, and two honeycomb properties that have no truthful crs name.
-- Which E-tasks change, merge or stay is the mapping column of [`edit-tasks.md`](edit-tasks.md): 13
-  stay, 14 change (the input kind reaches them), 3 merge with their RAW counterpart, none is
-  dropped.
+- Which E-tasks change or stay is the mapping column of [`edit-tasks.md`](edit-tasks.md): 15 stay,
+  15 change (the input kind reaches them), none is merged or dropped.
 
 ## The design
 
@@ -535,59 +536,22 @@ export function asShot(cameraMultipliers: Rgb, camera: Matrix3): WhiteBalance
 - No camera look: Standard is near the camera's default rendering, not the chosen film simulation.
 - Full-size export only on a computer, and only with slice R12.
 
-## Spec draft
+## Specs
 
-Draft criteria for three new specs under `docs/dev/specs/edit/`. Task T00 turns them into spec files
-with the status *accepted* after the owner's approval and amends the EDIT specs the input kind
-touches (listed in [`edit-tasks.md`](edit-tasks.md)). Until then nothing here is binding. Each row
-is Given / When / Then.
+The draft criteria of this concept became three specs with the owner's approval (task T00); they are
+binding, this document is their background:
 
-### EDIT-010 – RAW develop: source, proxy and wait (draft)
+- [EDIT-010](edit/EDIT-010-raw-develop.md): which pictures are developed, the proxy, the wait and
+  the failures.
+- [EDIT-011](edit/EDIT-011-raw-white-balance-profile-highlights.md): white balance, profile,
+  highlights and lens corrections.
+- [EDIT-012](edit/EDIT-012-raw-previews-paste-export.md): thumbnails and the approximate preview,
+  paste between input kinds, export.
 
-| # | Criterion |
-|---|---|
-| .1 | Given a picture with a RAW of a supported camera, when Edit opens, then the edit is rendered from the RAW's sensor data and the title shows the chip *RAW* |
-| .2 | Given a picture whose RAW is of another camera, or a picture without a RAW, when Edit opens, then it is edited on its rendered file as EDIT-002 says, and no chip shows |
-| .3 | Given an unedited RAW picture, when it is shown in the grid, the filmstrip or the loupe, then it is the JPEG of the pair or the embedded preview, and no RAW is fetched |
-| .4 | Given the RAW was not developed on this device before, when Edit opens, then the picture on screen stays, a progress line names the step and shows a bar, the panel's controls do not react, and *Cancel* leaves and stops the fetch |
-| .5 | Given the develop finished, when Edit opens the same photo again on this device, also without a connection, then the developed picture shows without a progress line |
-| .6 | Given the original changed (another etag), when Edit opens, then the photo is developed again |
-| .7 | Given the develop fails (no connection, damaged file, out of memory, no storage), when it fails, then the stage says so in one of four fixed sentences with *Try again* and *Cancel*, no error text of the browser shows, and nothing is saved |
-| .8 | Given the device's storage for proxies is full, when a new proxy is stored, then the least recently used proxies are removed first and no message shows |
-| .9 | Given an X-T5 RAF, uncompressed, lossless or lossy compressed, full frame or a crop mode, when it is developed, then the proxy is 1/3 of the camera's image size in each direction and its colours are free of a pattern (a uniform grey patch stays uniform within 1 % per channel) |
-| .10 | Given a RAW picture is opened and closed without a change, then no property is written and no *Edited* mark shows |
-
-### EDIT-011 – RAW white balance, profile and highlights (draft)
-
-| # | Criterion |
-|---|---|
-| .1 | Given a RAW picture without a white balance edit, when Edit opens, then *White balance* reads *As Shot* and *Temp* and *Tint* show the as-shot temperature in Kelvin and the as-shot tint |
-| .2 | Given a preset is chosen, then *Temp* and *Tint* take its values and the picture follows; given *As Shot* is chosen again, then the picture is pixel for pixel the unedited one |
-| .3 | Given *Temp* or *Tint* is moved, then *White balance* reads *Custom*; a double-click on either returns it to its as-shot value |
-| .4 | Given a higher temperature is set, then a neutral grey becomes warmer (red up, blue down); given a higher tint, more magenta |
-| .5 | Given the white balance is not As Shot, when the edit is saved, then the sidecar holds `crs:WhiteBalance`, `crs:Temperature`, `crs:Tint`, `honeycomb:AsShotTemperature` and `honeycomb:AsShotTint` and no `crs:Incremental…`; given it is As Shot, none of the five |
-| .6 | Given a profile other than Standard, when the edit is saved, then the sidecar holds `honeycomb:Profile` with its name; Standard writes nothing |
-| .7 | Given a sidecar with `crs:CameraProfile` or `crs:Look` from another program, then it is kept byte for byte and the chip *Edited elsewhere* shows |
-| .8 | Given a region the camera's JPEG clips to white but the sensor does not, when *Highlights* is −100, then the region is not clipped and shows detail (fixture: the public sample's blanket, clipped share below 1 %) |
-| .9 | Given a pixel with a clipped sensor channel, at any white balance, then it is neutral, never magenta or green |
-| .10 | Given a RAW picture, then *Sharpening* starts at 40 and that value writes nothing; *Noise reduction* starts at 0 |
-| .11 | Given a `crs:Temperature` outside 2000 to 50000 or a `crs:Tint` outside −150 to +150 in a sidecar, then it is clamped on read (EDIT-001) |
-| .12 | Given an X-T5 RAF shot at the camera's dynamic range 200 % or 400 %, then the unedited develop is as bright as the camera's JPEG within the tolerance of the fixture |
-
-### EDIT-012 – RAW previews, paste and export (draft)
-
-| # | Criterion |
-|---|---|
-| .1 | Given an edited RAW picture whose proxy is on the device, then its thumbnails and the loupe show the develop |
-| .2 | Given an edited RAW picture whose proxy is not on the device, then its thumbnails and the loupe show the approximate preview: the same settings on the rendered file, the white balance as a shift from as shot; the mark is the same *Edited* mark |
-| .3 | Given settings copied from a RAW picture are pasted on a rendered one, or the other way round, then white balance and profile are not pasted, a value at its source kind's default arrives as the target kind's default, and the toast names what stayed |
-| .4 | Given settings copied from a RAW picture are pasted on another RAW picture, then a custom white balance arrives as the same temperature and tint, and As Shot arrives as As Shot (each photo keeps its own as-shot value) |
-| .5 | Given a RAW picture, when Export opens, then the sizes up to 2560 px are offered at once and the copy is rendered from the proxy |
-| .6 | Given a device that cannot develop at full size, then *Full size* is not offered and a line says that it is available on a computer |
-| .7 | Given a full-size export runs, then the dialog shows the develop's progress with *Stop*; Stop or a failure leaves no file |
-| .8 | Given the copy of a RAW picture, then its capture metadata comes from the RAW, its colour space is sRGB and it carries no `crs:` and no `honeycomb:` setting |
-| .9 | Given a picture whose RAW was removed after a RAW edit, then its edit shows through the approximate preview, the RAW settings stay in the sidecar, and Edit shows white balance and profile read-only with the reason |
-| .10 | Given *Remove RAWs* covers pictures with a RAW edit, then its summary counts them and says that their edit will be shown approximately |
+T00 also amended EDIT-001 to EDIT-004 and EDIT-006 to EDIT-008 where the input kind reaches them,
+and removed EDIT-004.18. Against the draft, two things were settled while writing the specs: a
+device that refuses to store the proxy develops all the same, so there are three failure sentences,
+not four (EDIT-010.7, .8); and lens corrections have a criterion of their own (EDIT-011.13).
 
 ## Slice plan
 
@@ -596,11 +560,13 @@ The one ordered list with dependencies, allowed paths and the mapping of E1 to E
 edit concept's steps: each is one pull request, test first, deterministic, with the repository's
 gates green.
 
-Order: R01, R02 and R03 depend on nothing but T00 and run beside the first edit tasks. R04 joins
-them to the reference renderer, R05 to the WebGL renderer, R06 makes the service, R07 puts it into
+Order, as the owner set it on 2026-12-21: **R01 runs early, right after T00,** because its
+measurement on real devices decides whether the rest stands. **Every other slice runs after the
+shared tasks T01 to T30.** Then R02 and R03 start, R04 joins them to the reference renderer, R05 to
+the WebGL renderer, R06 makes the service, R07 puts it into
 Edit. R08 to R11 follow in any order. **RAW develop is switched on for users after R10** (lens
-corrections), because the crop of an edit refers to the corrected frame. R12 to R16 are later
-slices, each on its own.
+corrections), because the crop of an edit refers to the corrected frame. R17 fits the look and R18
+writes the documentation. R12 to R16 are later slices, each on its own.
 
 ### R01: LibRaw as a WebAssembly module
 
@@ -620,7 +586,7 @@ slices, each on its own.
 - **Accepted when:** the three forms decode in Chromium, WebKit and Firefox in the pinned container;
   the module is under 1 MB; a rebuild from the script gives the committed checksum; the pull request
   states the develop time and peak memory on the owner's phone and tablet.
-- **Depends on:** T00.
+- **Depends on:** T00; first in the queue.
 - **Model:** opus. A toolchain, a licence obligation and memory handling in C leave little room for
   trial and error; the judgement is in what to export and how to keep the peak low.
 
@@ -636,7 +602,8 @@ slices, each on its own.
   container changes no value by more than 0.7 %; a damaged or newer-versioned container is rejected
   with a typed error; zero, one-pixel and odd sizes.
 - **Accepted when:** EDIT-010.9 holds on the fixtures; coverage gate met.
-- **Depends on:** T00. The C version inside the module (R01) is tested against this one.
+- **Depends on:** T30. The C version inside the module (R01) is tested against this one: R02 adds
+  that test.
 - **Model:** sonnet. Pure array arithmetic with exact fixtures; nothing to design.
 
 ### R03: Temperature, tint and the camera matrix
@@ -651,8 +618,8 @@ slices, each on its own.
   correction is fitted if the median is above 150 K).
 - **Accepted when:** EDIT-011.1 to .4 hold in the reference; the measured difference to the
   reference editor is written into this document.
-- **Depends on:** T00; the comparison needs the owner's export of as-shot values (it can follow in
-  the same slice or in T20).
+- **Depends on:** T30; the comparison needs the owner's export of as-shot values (it can follow in
+  the same slice or in R17).
 - **Model:** opus. Colour science with sign and scale traps; the reference values decide, and
   reading them needs judgement.
 
@@ -750,12 +717,28 @@ slices, each on its own.
 - **Depends on:** T25, R07. **Model:** sonnet: the export exists; this adds a source and two
   sentences.
 
+### R17: Fit the RAW look
+
+- **Goal:** fixtures of developed RAFs with exports of a crs-aware tool, compared by the tool of
+  T20; the constants of the RAW head and the Standard profile fitted so an unedited develop sits
+  near the camera's default rendering.
+- **Tests first:** the look test of EDIT-002.8 with the RAW fixtures; the tolerance file gains their
+  limits and only goes down afterwards.
+- **Depends on:** R04, the owner's exports. **Model:** fable or opus: a fit with a judgement about
+  what "close" means.
+
+### R18: RAW documentation
+
+- **Goal:** the RAW part of the user chapter on editing, the release notes, EDIT-010 to EDIT-012 set
+  to implemented.
+- **Depends on:** R07 to R11, R17. **Model:** sonnet: the facts are in the specs by then.
+
 ### Later slices
 
 | Slice | What | Depends on | Model |
 |---|---|---|---|
 | R12 | Full-size export on a computer: full demosaic in the module (Markesteijn, 1 pass by default), rendered in tiles, memory probed first, progress and *Stop* (EDIT-012.7) | R11 | opus: memory and tiling |
-| R13 | *Camera look*: a colour table fitted per film mode from the user's own pairs, stored as a user setting, offered as a profile | R07, T21 | fable or opus: a fitting problem with a quality judgement |
+| R13 | *Camera look*: a colour table fitted per film mode from the user's own pairs, stored as a user setting, offered as a profile | R07, R17 | fable or opus: a fitting problem with a quality judgement |
 | R14 | A lossy proxy kept on the server for phones on mobile data: format study, endpoint, storage, its own ADR | R06 | opus |
 | R15 | Quality: colour reconstruction in clipped highlights, real noise reduction, colour noise reduction, the visible part at full resolution when zoomed | R07 | opus, one pull request each |
 | R16 | More cameras: one fixture and one line in `cameras.ts` per model; 2 × 2 binning for Bayer sensors | R07 | sonnet |
@@ -766,7 +749,7 @@ slices, each on its own.
 |---|---|---|
 | The develop is too slow or runs out of memory on the owner's phone | medium | R01 measures it before anything is built on it; the peak is about 150 MB; if it fails, R14 (server-kept proxy) moves forward |
 | Downloading 25 to 45 MB per photo is too much on mobile data | medium on the road, none at home | one download per photo and device; the cache; R14 |
-| The look differs from the camera's JPEG | certain, as in every RAW developer | Standard tuned near the camera's default (T21); *Camera look* (R13) |
+| The look differs from the camera's JPEG | certain, as in every RAW developer | Standard tuned near the camera's default (R17); *Camera look* (R13) |
 | Temperature numbers differ from the reference editor's | certain, small | measured in R03, written down; As Shot is exact |
 | LibRaw's LGPL obligations in an AGPL app | low | LGPL-2.1 allows it; the module is its own file with licence, source reference and build script (ADR 0125) |
 | The undocumented RAF fields (lens data, dynamic range) are read wrongly | medium | each is settled by a fixture against the camera's JPEG before use; a RAF without usable values is developed without them |
@@ -811,15 +794,17 @@ Decided by recommendation, as the task asks; the owner can overturn any of them 
 19. **Export from the proxy up to 2560 px everywhere; full size only on a computer, later.**
 20. **Tests use tiles and proxies cut from public CC0 samples;** the full files are fetched by
     checksum in one CI job, never committed and never inside a test.
-21. **One task list:** E1 to E30 and the RAW slices are merged into
-    [`edit-tasks.md`](edit-tasks.md); the edit concept's step sections stay as the detail of the
-    tasks that kept their content.
-22. **The EDIT specs and the requirements are not changed in this branch;** T00 does it after
-    approval, as E0 did.
+21. **One task list:** E1 to E30 and the RAW slices are one list, [`edit-tasks.md`](edit-tasks.md);
+    the edit concept's step sections stay as the detail of the tasks that kept their content.
+22. **The EDIT specs and the requirements were not changed in the concept's branch;** T00 did it
+    after approval, as E0 did.
+23. **(Owner, 2026-12-21.) The queue:** R01 runs right after T00, every other RAW slice after T30.
+    So no shared task waits for a RAW slice: the RAW half of the look fit and of the documentation
+    are R17 and R18, and the proxy maths (R02) no longer runs beside the first edit tasks.
 
 ## Glossary words
 
-Added to the glossary by T00.
+In the glossary since T00.
 
 - **Develop:** render a picture from its RAW's sensor data. Only inside Edit and for an edited
   picture.

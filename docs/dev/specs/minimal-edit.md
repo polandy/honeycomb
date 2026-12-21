@@ -14,13 +14,12 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 - Mockup: [`docs/dev/mockup/minimal-edit/index.html`](../mockup/minimal-edit/index.html),
   interactive, no build; photo sources in [`SOURCES.md`](../mockup/minimal-edit/SOURCES.md).
 - ADR: [0124](../adr/0124-edit-pipeline-crs-settings-and-adjustment-registry.md) (accepted), amended
-  by [0125](../adr/0125-raw-develop-in-the-browser.md) (proposed).
-- **One design for JPEG and RAW (draft of 2026-12-21, awaiting owner approval):** this file
-  describes everything the edit of a rendered file and the develop of a RAW share; the paragraphs
-  marked *RAW develop* say where a RAW differs and point to [`raw-develop.md`](raw-develop.md),
-  which holds only what is RAW-specific. Until the owner approves that concept, those paragraphs are
-  a proposal and the EDIT specs stand as accepted. The build order of both is
-  [`edit-tasks.md`](edit-tasks.md), which replaces the step list E1 to E30 below.
+  by [0125](../adr/0125-raw-develop-in-the-browser.md) (accepted).
+- **One design for JPEG and RAW (approved by the owner on 2026-12-21):** this file describes
+  everything the edit of a rendered file and the develop of a RAW share; the paragraphs marked *RAW
+  develop* say where a RAW differs and point to [`raw-develop.md`](raw-develop.md), which holds only
+  what is RAW-specific. The specs EDIT-001 to EDIT-012 carry both (task T00). The build order of
+  both is [`edit-tasks.md`](edit-tasks.md), which replaces the step list E1 to E30 below.
 
 ## Contents
 
@@ -53,7 +52,7 @@ developing of RAW data, no local edits (masks, healing), no lens corrections, no
 
 *RAW develop:* the owner's request of 2026-12-21 lifts three of those four: developing RAW data, the
 lens corrections the camera stored in the RAW, and profiles. Local edits stay a non-goal. Task T00
-rewrites §1.10 and §1.11 once [`raw-develop.md`](raw-develop.md) is approved.
+rewrote §1.10 and added §1.12 when [`raw-develop.md`](raw-develop.md) was approved.
 
 ## What the owner gets
 
@@ -884,11 +883,10 @@ they are, and no existing file is ever replaced.
 
 ## Build plan
 
-> **Replaced as the build order (draft of 2026-12-21):** the one task list for the JPEG edit and the
-RAW develop is [`edit-tasks.md`](edit-tasks.md). It keeps 13 of the steps below as they are, changes
-14 where the input kind reaches them and merges 3 with their RAW counterpart; its *Was* column names
-each. The step sections below stay as the detail of those tasks; where a row of the task list says
-*changed*, the row wins.
+> **Replaced as the build order (2026-12-21):** the one task list for the JPEG edit and the RAW
+develop is [`edit-tasks.md`](edit-tasks.md). It keeps 15 of the steps below as they are and changes
+15 where the input kind reaches them; its *Was* column names each. The step sections below stay as
+the detail of those tasks; where a row of the task list says *changed*, the row wins.
 
 Each step is one pull request, test first (the failing tests are their own commit), deterministic
 (no sleeps, no wall clock, no network), with the repository's gates green. A step lists what it
@@ -1657,14 +1655,14 @@ Decided by recommendation, as the task asks; the owner can overturn any of them 
     concept, the mockup and their sign-off land together in one squash commit; the branch
     `concept/minimal-edit` has no pull request of its own.
 
-70. **(Draft, 2026-12-21.) The edit has an input kind.** A picture with a RAW of a supported camera
+70. **(2026-12-21.) The edit has an input kind.** A picture with a RAW of a supported camera
     is edited from the RAW's sensor data, every other picture from its rendered file. Increments are
     the white balance of rendered pictures only; a RAW uses the absolute properties. One registry,
     one panel, one sidecar vocabulary, one pipeline tail; the head differs.
-71. **(Draft, 2026-12-21.) RAW develop, the camera's own lens corrections and honeycomb's own
+71. **(2026-12-21.) RAW develop, the camera's own lens corrections and honeycomb's own
     profiles are in scope** by the owner's request; local edits stay out. The decisions that are
     RAW-specific are in [`raw-develop.md`](raw-develop.md#decisions-self).
-72. **(Draft, 2026-12-21.) One task list.** [`edit-tasks.md`](edit-tasks.md) replaces the order of
+72. **(2026-12-21.) One task list.** [`edit-tasks.md`](edit-tasks.md) replaces the order of
     the steps E1 to E30; the step sections stay as detail.
 
 ## Glossary words (added to the glossary in E0)
@@ -1685,8 +1683,8 @@ Decided by recommendation, as the task asks; the owner can overturn any of them 
 
 ## Out of scope
 
-*(Draft of 2026-12-21: with [`raw-develop.md`](raw-develop.md) approved, developing RAW data, the
-camera's own lens corrections and honeycomb's own profiles move into scope; the rest of this list
+*(Since 2026-12-21, with [`raw-develop.md`](raw-develop.md) approved, developing RAW data, the
+camera's own lens corrections and honeycomb's own profiles are in scope; the rest of this list
 stands for both kinds.)*
 
 Developing RAW data, local edits of any kind, lens corrections, profiles, edit versions, replacing

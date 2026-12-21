@@ -17,3 +17,5 @@ src/immich/* -> docs/user/immich.md
 src/folders/* -> docs/user/choosing-folders.md
 src/logic/edit/crs.ts -> docs/dev/06-xmp-interop.md
 src/logic/xmp/edit-merge.ts -> docs/dev/06-xmp-interop.md
+src/logic/raw/cameras.ts -> docs/dev/specs/raw-develop.md
+scripts/libraw-wasm/* -> docs/dev/specs/raw-develop.md

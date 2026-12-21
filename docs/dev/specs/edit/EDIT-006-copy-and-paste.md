@@ -29,6 +29,10 @@ with its own checkbox and its value; a back arrow returns.
 | Effects | Texture, Clarity, Dehaze, Vignette (with Midpoint and Feather) | yes |
 | Detail | Sharpening (a plain row without count and chevron) | yes |
 | Geometry | Rotate, Flip | no |
+| Profile (RAW picture only) | Profile | yes |
+
+For a RAW picture the Colour group holds its white balance (White balance, Temp, Tint as one
+setting) in place of the increments.
 
 The selection is remembered per user in the view state (ADR 0019).
 
@@ -88,7 +92,7 @@ The selection is remembered per user in the view state (ADR 0019).
 - **When** the user pastes (`Shift+V` or *Paste settings*)
 - **Then** every checked setting takes the copied value, also a neutral one, and every other
   setting of the target stays as it was; the paste is one undo step and its toast says
-  "Pasted N settings" with *Undo*
+  "Pasted N settings" with *Undo*; between a RAW and a rendered picture EDIT-012.3 narrows this
 
 ### EDIT-006.9 – A pasted crop fits the target
 
@@ -128,7 +132,7 @@ The selection is remembered per user in the view state (ADR 0019).
 
 ## Out of scope
 
-Presets, Profile, Optics, Masking and Healing groups (honeycomb has none), and copying between
+Presets, Optics, Masking and Healing groups (honeycomb has none), and copying between
 users.
 
 ## History
@@ -136,3 +140,4 @@ users.
 | Date | Change |
 |---|---|
 | 2026-12-21 | Accepted with the owner's approval of the editing concept and mockup (step E0) |
+| 2026-12-21 | The Profile group of a RAW picture; paste between input kinds is EDIT-012.3 and .4 (ADR 0125, task T00) |
