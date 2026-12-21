@@ -2,13 +2,13 @@
 # SPDX-FileCopyrightText: 2026 honeycomb contributors
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # The e2e shard list: which spec files a CI shard runs, balanced by measured duration (docs/dev/02-workflow.md §2.4).
-# Usage: e2e-shards.sh files <n or n/8> | check | assign <spec> [seconds] | rebalance | generate <CI job log>...
+# Usage: e2e-shards.sh files <n or n/10> | check | assign <spec> [seconds] | rebalance | generate <CI job log>...
 set -uo pipefail
 cd "$(dirname "$0")/.." || exit 1
 
 E2E_DIR=${E2E_DIR:-tests/e2e}
 SHARDS_FILE=${SHARDS_FILE:-tests/e2e/shards.txt}
-SHARD_COUNT=8
+SHARD_COUNT=${SHARD_COUNT:-10}
 WORKFLOW=${WORKFLOW:-.github/workflows/ci.yml}
 
 specs() { find "$E2E_DIR" -maxdepth 1 -name '*.spec.ts' | sort; }
@@ -120,5 +120,5 @@ case "${1:-}" in
   files) files "${2:?shard number}" ;;
   check) check ;;
   generate) shift; generate "$@" ;;
-  *) echo "usage: e2e-shards.sh files <n or n/8> | check | assign <spec> [seconds] | rebalance | generate <CI job log>..." >&2; exit 2 ;;
+  *) echo "usage: e2e-shards.sh files <n or n/10> | check | assign <spec> [seconds] | rebalance | generate <CI job log>..." >&2; exit 2 ;;
 esac

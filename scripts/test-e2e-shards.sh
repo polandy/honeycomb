@@ -15,7 +15,7 @@ check() {
   fi
 }
 printf '    shard: [1/8, 2/8, 3/8, 4/8, 5/8, 6/8, 7/8, 8/8]\n' >"$work/ci.yml"
-shards() { WORKFLOW="$work/ci.yml" E2E_DIR="$work/e2e" SHARDS_FILE="$work/shards.txt" scripts/e2e-shards.sh "$@" 2>&1; }
+shards() { SHARD_COUNT=${SHARD_COUNT:-8} WORKFLOW="$work/ci.yml" E2E_DIR="$work/e2e" SHARDS_FILE="$work/shards.txt" scripts/e2e-shards.sh "$@" 2>&1; }
 
 mkdir "$work/e2e"
 for name in a b c d e f g h i; do touch "$work/e2e/$name.spec.ts"; done
@@ -54,6 +54,20 @@ check empty-shard "shard 5 has no spec file" "$(shards check)"
 write "$all"
 printf '    shard: [1/5, 2/5]\n' >"$work/ci.yml"
 check matrix-mismatch "$work/ci.yml lists shards '1/5, 2/5', want '1/8, 2/8, 3/8, 4/8, 5/8, 6/8, 7/8, 8/8'" "$(shards check)"
+printf '    shard: [1/8, 2/8, 3/8, 4/8, 5/8, 6/8, 7/8, 8/8]\n' >"$work/ci.yml"
+
+# The shard count comes from SHARD_COUNT: two shards need a two-entry matrix.
+write "1 9 $work/e2e/a.spec.ts
+2 8 $work/e2e/b.spec.ts
+1 7 $work/e2e/c.spec.ts
+2 6 $work/e2e/d.spec.ts
+1 5 $work/e2e/e.spec.ts
+2 4 $work/e2e/f.spec.ts
+1 3 $work/e2e/g.spec.ts
+2 2 $work/e2e/h.spec.ts
+1 1 $work/e2e/i.spec.ts"
+printf '    shard: [1/2, 2/2]\n' >"$work/ci.yml"
+check shard-count-from-env "" "$(SHARD_COUNT=2 shards check)"
 printf '    shard: [1/8, 2/8, 3/8, 4/8, 5/8, 6/8, 7/8, 8/8]\n' >"$work/ci.yml"
 
 # Assign: the lightest shard wins, default seconds are the median, ties take the lowest number, a listed spec stays.

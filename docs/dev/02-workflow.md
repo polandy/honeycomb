@@ -202,7 +202,7 @@ during a task becomes an issue as above.
   `scripts/e2e-shards.sh generate <CI job log>...` reads Playwright's list-reporter durations
   from the logs of green e2e jobs (`gh api repos/<owner>/<repo>/actions/jobs/<id>/logs
   --allow-escape-sequences`), averages them per file and deals the files longest first onto the
-  lightest of eight shards (`SHARD_COUNT` in the script; `check` also fails when the `shard:`
+  lightest of ten shards (`SHARD_COUNT` in the script; `check` also fails when the `shard:`
   matrix in `ci.yml` differs); a file without a timing gets the mean. Regenerate when the shards
   drift apart (`scripts/ci-report.sh` shows the runtimes).
 - `scripts/ci-report.sh [runs]` labels the red runs of the last CI runs by the root cause of the
@@ -212,8 +212,9 @@ during a task becomes an issue as above.
   dependency-bump lockfile conflict, one Psalm. Green e2e jobs on 5 shards (eight
   since 2026-12-14, to shorten the PR gate): median 7.8 min,
   p90 11.9 min, max 17.1 min against the 20 min limit (3 shards: median 12.2 min, max 19.9 min).
-  The limit and the shard count stay: they change only from this measured runtime, never to
-  cover a red test.
+  The limit and the shard count change only from this measured runtime, never to cover a red
+  test. On main (both Nextcloud versions) eight shards ran 16 to 18 min; shard 6 of the newest
+  one hit the 20 min limit on 2026-12-21, so the e2e runs on ten shards (about 680 s of specs each).
 - No container leaves a root-owned file in a worktree, which no one but root could delete. A
   `docker run` that mounts the checkout passes `--user "$(id -u):$(id -g)"`, or carries a
   `# docker-user-exempt: <why>` line when it needs root inside (Nextcloud) and mounts read-only
