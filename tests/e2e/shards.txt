@@ -186,3 +186,4 @@
 7 90.0 tests/e2e/loupe-lookalike-group.spec.ts
 7 60.0 tests/e2e/loupe-lookalike-flags.spec.ts
 6 240.0 tests/e2e/loupe-lookalike-remove.spec.ts
+4 18.1 tests/e2e/browse-no-mark-done.spec.ts

@@ -46,6 +46,11 @@ cull just those.
 - **At a folder's end.** The loupe's end card and the grid's end row offer the grid's *Mark done*
   and *Reopen* with the same write, toast and *Undo*, plus *Mark done and open next*
   (BROWSE-003.9 to .14).
+- **Not in Browse.** While the page shows Browse, only viewing the photos, none of these offers
+  shows: no *Mark done* in the grid's toolbar, banner or More menu, no *Mark done*, *Mark done and
+  open next ›* or *Reopen* on the end card or the end row, and Alt+Shift+Down does nothing; the
+  end card and row still offer *Next folder ›* and *Previous folder ‹*. Cull keeps all of them
+  unchanged. The list's own *Mark done* is not part of the page and stays (FOLDERS-008.35).
 - **Cull finished.** The card offers *Mark folder done* when the open folder set is exactly one
   folder without subfolders, that folder is a row of the list (below a library root), rateable and
   not done. It marks the folder as *Mark done* does, closes the card, shows the toast and, for a
@@ -325,6 +330,14 @@ cull just those.
   (DELETE-003.11, ADR 0115): a *Keep RAW* set after the listing or the review, by this or another
   session, still wins and the photo is skipped and reported as kept
 
+### FOLDERS-008.35 – No Mark done while only viewing
+
+- **Given** an open folder that is not done, on a phone and on a desktop or tablet
+- **When** the page shows Browse
+- **Then** the grid, its end row and the loupe's end card offer no *Mark done*, *Mark done and open
+  next ›* or *Reopen*, Alt+Shift+Down sends nothing, and the end card still offers *Next folder ›*;
+  after the switch to Cull all of them are offered again
+
 ## Out of scope
 
 The done endpoints: FOLDERS-006. The list, its filters and texts: FOLDERS-002, FOLDERS-003,
@@ -334,6 +347,7 @@ FOLDERS-007. The toast's timing, close button and swipe: APP-001.
 
 | Date | Change |
 |---|---|
+| 2026-12-21 | No *Mark done* offer in Browse (FOLDERS-008.35, honeycomb-597) |
 | 2026-12-17 | The card asks about the RAWs before a folder counts as done (FOLDERS-008.26 to .34, honeycomb-504) |
 | 2026-12-08 | The grid's banner counts the cull's progress total; the primary button takes Nextcloud's colour (#664) |
 | 2026-12-08 | A quiet *Mark done* left of *Cull* in every open row, busy while it writes, the toast names the folder and the undecided photos (FOLDERS-008.1, .2, .15, .23, .24) |

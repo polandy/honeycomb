@@ -1,7 +1,8 @@
-import type { FolderRow } from '../../src/logic/folder-row.ts'
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // @vitest-environment happy-dom
+import type { PageView } from '../../src/logic/browse-preset.ts'
+import type { FolderRow } from '../../src/logic/folder-row.ts'
 import type { FolderSet } from '../../src/logic/folder-set.ts'
 
 import { flushPromises } from '@vue/test-utils'
@@ -21,6 +22,7 @@ function flow(undecided = 98) {
 	const rows = shallowRef<readonly FolderRow[]>([TRIP, SKITAG])
 	const left = ref(undecided)
 	const cut = ref(false)
+	const view = ref<PageView>('cull')
 	const marking = shallowRef<ReadonlySet<number>>(new Set())
 	/** Whether the next `PUT` takes; a taken one shows the row done, as the list does. */
 	const takes = ref(false)
@@ -52,8 +54,9 @@ function flow(undecided = 98) {
 		},
 		cull: (next) => calls.push(`cull ${next.paths.join()} ${next.subfolders}`),
 		step: () => calls.push('step'),
+		pageView: () => view.value,
 	})
-	return { done, set, rows, left, cut, marking, takes, calls }
+	return { done, set, rows, left, cut, view, marking, takes, calls }
 }
 
 describe('useGridDone', () => {
@@ -65,6 +68,26 @@ describe('useGridDone', () => {
 		expect(done.prompt.value).toBe(false)
 		await done.markDone()
 		expect(calls).toEqual(['mark 7 412 98'])
+	})
+
+	// spec: FOLDERS-008.35
+	it('offers nothing and writes nothing while Browse shows, and everything again in Cull', async () => {
+		const { done, view, calls, left } = flow()
+		left.value = 0
+		view.value = 'browse'
+
+		expect(done.offer.value).toBeNull()
+		expect(done.endOffer.value).toBeNull()
+		expect(done.prompt.value).toBe(false)
+		expect(done.folderState.value).toBe('complete')
+		await done.markDone()
+		await done.markDoneAndStep()
+		expect(calls).toEqual([])
+
+		view.value = 'cull'
+		expect(done.offer.value?.state).toBe('complete')
+		expect(done.endOffer.value?.state).toBe('complete')
+		expect(done.prompt.value).toBe(true)
 	})
 
 	// spec: FOLDERS-008.16

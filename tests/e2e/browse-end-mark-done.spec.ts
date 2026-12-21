@@ -5,7 +5,7 @@ import type { BrowserContextOptions, Locator } from '@playwright/test'
 import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
 import { appSettled, putSettings, resetViewState } from './cull.ts'
-import { endCardButtons } from './end-card.ts'
+import { endCardButtons, switchToCull } from './end-card.ts'
 import { createFolder, JPEG, upload, withCaptureTime } from './files.ts'
 import { logIn, occ, trackRequests } from './server.ts'
 
@@ -75,6 +75,7 @@ for (const [name, device] of Object.entries(DEVICES)) {
 				await hit(tree.getByText('Include subfolders', { exact: true }), touch)
 			}
 			await expect(subfolders).toBeChecked()
+			await switchToCull(page)
 			await hit(tree.getByRole('treeitem', { name: /^01_March/ }), touch)
 			const grid = page.getByRole('grid', { name: 'Photos' })
 			await expect(grid.getByRole('gridcell')).toHaveCount(3)
@@ -86,7 +87,7 @@ for (const [name, device] of Object.entries(DEVICES)) {
 			await page.keyboard.press('ArrowRight')
 			const card = loupe.locator('.loupe-end-card')
 			await expect(card.locator('.loupe-end-card__title')).toHaveText('End of 01_March.')
-			await expect(card).toContainText('0 of 3 decided.')
+			await expect(card).toContainText('3 unflagged')
 			expect(await endCardButtons(card)).toEqual(['Mark done and open next ›', 'Mark done', 'Back to the last photo', 'Next folder 02_April'])
 
 			await hit(card.getByRole('button', { name: 'Mark done', exact: true }), touch)

@@ -1,3 +1,4 @@
+import type { PageView } from '../logic/browse-preset.ts'
 import type { FolderNode } from '../logic/folder-hierarchy.ts'
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
@@ -6,6 +7,7 @@ import type { FolderSet } from '../logic/folder-set.ts'
 import type { EndDoneOffer, GridDoneOffer } from '../logic/grid-done.ts'
 
 import { computed, ref, watch } from 'vue'
+import { BROWSE_VIEW } from '../logic/browse-preset.ts'
 import { findLevel, scopeSums, subtreeState } from '../logic/folder-hierarchy.ts'
 import { gridDoneRow, gridDoneState } from '../logic/grid-done.ts'
 import { nextOpenFolder } from '../logic/library-tree.ts'
@@ -33,6 +35,8 @@ export interface GridDoneOptions {
 	cull(set: FolderSet): void
 	/** Opens the next folder of the tree (BROWSE-003). */
 	step(): void
+	/** The page's view; Browse offers nothing to mark done (FOLDERS-008.35). */
+	pageView(): PageView
 }
 
 /** *Mark done*, the all-decided banner, *Reopen* and *Open next folder* in the grid (FOLDERS-008.15 to .21), and at a folder's end (BROWSE-003.9 to .14). */
@@ -49,7 +53,8 @@ export function useGridDone(options: GridDoneOptions) {
 		return path === null ? null : findLevel(options.tree(), path)!.row
 	}
 
-	const offer = computed<GridDoneOffer | null>(() => {
+	/** The open folder's done state in any view, for display only; nothing is offered from it. */
+	const folderOffer = computed<GridDoneOffer | null>(() => {
 		const { decided, total } = options.progress()
 		const rows = options.rows()
 		const row = gridDoneRow({ set: options.folderSet(), rows, cut: options.cut(), total })
@@ -59,11 +64,13 @@ export function useGridDone(options: GridDoneOptions) {
 		const undecided = total - decided
 		return { row, state: gridDoneState(row, undecided), undecided, total, next: nextOpenRow(row) }
 	})
+	/** What *Mark done* offers: nothing in Browse (FOLDERS-008.35). */
+	const offer = computed(() => (options.pageView() === BROWSE_VIEW ? null : folderOffer.value))
 
 	/** The one folder with its subfolders the end card and end row may mark done as a whole (BROWSE-003.16); null elsewhere. */
 	const subtree = computed(() => {
 		const set = options.folderSet()
-		const node = set !== null && set.subfolders && set.paths.length === 1 && !options.cut() ? findLevel(options.tree(), set.paths[0]!) : null
+		const node = options.pageView() !== BROWSE_VIEW && set !== null && set.subfolders && set.paths.length === 1 && !options.cut() ? findLevel(options.tree(), set.paths[0]!) : null
 		if (node === null) {
 			return null
 		}
@@ -166,6 +173,7 @@ export function useGridDone(options: GridDoneOptions) {
 
 	return {
 		offer,
+		folderState: computed(() => folderOffer.value?.state ?? null),
 		endOffer,
 		prompt,
 		busy,

@@ -70,12 +70,11 @@ const flagCounts = computed(() => {
 /** Where the shown photo comes from, for the line under the title row (LOUPE-001.41). */
 const context = computed(() => {
 	const picture = shown.value?.pictures[shown.value.index]
-	const offer = home.done.offer.value
 	return cullContext({
 		paths: folderSet.value?.paths ?? [],
 		roots: settings.value.libraryRoots,
 		filter: cullFilterName(cull.filters.value, cull.defaultFilters.value.flags),
-		done: offer === null ? null : offer.state,
+		done: home.done.folderState.value,
 		results: results.value === null || picture === undefined ? null : { query: results.value.query, folder: picture.folder },
 	})
 })

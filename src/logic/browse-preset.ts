@@ -8,6 +8,9 @@ import { DEFAULT_FILTERS } from './picture-filter.ts'
 /** The two views of the cull page (ADR 0092). */
 export type PageView = 'browse' | 'cull'
 
+/** The view that only shows photos, without deciding. */
+export const BROWSE_VIEW: PageView = 'browse'
+
 /** What a view sets and allows (BROWSE-002). */
 export interface ViewPreset {
 	/** The flag filter the view opens with. */

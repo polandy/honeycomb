@@ -6,7 +6,7 @@ import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
 import { expectAccessible, SCHEMES } from './a11y.ts'
 import { appSettled, putSettings, resetViewState } from './cull.ts'
-import { endCardButtons } from './end-card.ts'
+import { endCardButtons, switchToCull } from './end-card.ts'
 import { apiHeaders, createFolder, JPEG, upload, withCaptureTime } from './files.ts'
 import { logIn, occ, trackRequests } from './server.ts'
 import { expectTouchTargets } from './touch-targets.ts'
@@ -99,7 +99,7 @@ for (const [name, device] of Object.entries(DEVICES)) {
 			const card = loupe.locator('.loupe-end-card')
 			await expect(card.locator('.loupe-end-card__title')).toHaveText('End of Alps.')
 			await expect(card).toContainText('0 of 2 decided.')
-			expect(await endCardButtons(card)).toEqual(['Mark done and open next ›', 'Mark done', 'Back to the last photo', 'Next folder Trip'])
+			expect(await endCardButtons(card)).toEqual(['Open next folder ›', 'Back to the grid', 'Back to the last photo', 'Next folder Trip'])
 
 			// A held key's repeat and further presses leave the card open and the folder unchanged.
 			await page.keyboard.down('ArrowRight')
@@ -116,7 +116,7 @@ for (const [name, device] of Object.entries(DEVICES)) {
 			await expect(card).toBeHidden()
 			await page.keyboard.press('ArrowRight')
 			await expect(card.locator('.loupe-end-card__title')).toHaveText('End of the library.')
-			expect(await endCardButtons(card)).toEqual(['Mark done', 'Back to the grid', 'Back to the last photo', 'Previous folder Alps'])
+			expect(await endCardButtons(card)).toEqual(['Back to the grid', 'Back to the last photo', 'Previous folder Alps'])
 
 			await page.keyboard.press('Alt+ArrowUp')
 			await expect(loupe.getByRole('heading', { name: 'IMG_0002' })).toBeVisible()
@@ -127,7 +127,7 @@ for (const [name, device] of Object.entries(DEVICES)) {
 			await page.keyboard.press('Alt+ArrowDown')
 			await expect(grid.getByRole('gridcell')).toHaveCount(1)
 			await expect(endRow).toContainText('End of Trip')
-			await expect(endRow.getByRole('button')).toHaveText(['Mark done', /^Previous folder: Alps ‹/])
+			await expect(endRow.getByRole('button')).toHaveText([/^Previous folder: Alps ‹/])
 			expect(consoleErrors.filter((text) => text.includes('Could not focus'))).toEqual([])
 			const tripPuts = positionPuts.filter((put) => put.path === `/${ROOT}/Trip`)
 			expect(tripPuts.length).toBeGreaterThan(0)
@@ -223,6 +223,7 @@ for (const [name, device] of Object.entries(DEVICES)) {
 		// spec: BROWSE-003.9, BROWSE-003.11, BROWSE-003.12, BROWSE-003.15
 		test('marks the folder done and opens the next from the loupe\'s end card', async ({ page }, testInfo) => {
 			await openBrowse(page)
+			await switchToCull(page)
 			const endRow = page.locator('.grid-end-row')
 			await expect(endRow).toContainText('End of Alps')
 			await page.getByRole('grid', { name: 'Photos' }).getByRole('gridcell', { name: /^IMG_0002/ }).click()

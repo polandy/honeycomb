@@ -61,16 +61,16 @@ matches them to their originals; see [Selection folders](selection-folders.md).
 The address in the browser names the folder, the view and the photo open in the loupe, so you can
 reload, bookmark or share it. The browser's Back and Forward step through the folders you opened.
 
-At the end of a folder, the loupe's last card and the grid's last row offer **Mark done and open
-next ›** (`Alt+Shift+↓`), **Mark done** and **Next folder: … ›**. *Mark done and open next* marks
-the folder done and opens the next one; if the write fails the folder stays open. After the last
-folder only **Mark done** is offered. A done folder shows its done line and **Reopen** there
-instead; undo is in the toast. With **Include subfolders** on, *Mark done* there marks the open
-folder and every subfolder below it done at once, and the done line reads "All 3 folders done".
-Marking a folder done counts its unflagged photos as decided, in the progress too; they stay
-unflagged, and *Reopen* makes them undecided again.
-**Previous folder: … ‹** (`Alt+↑`) stands just before
-*Next folder*, except at the first folder.
+In **Cull**, at the end of a folder, the loupe's last card and the grid's last row offer **Mark done
+and open next ›** (`Alt+Shift+↓`), **Mark done** and **Next folder: … ›**. *Mark done and open next*
+marks the folder done and opens the next one; if the write fails the folder stays open. After the
+last folder only **Mark done** is offered. A done folder shows its done line and **Reopen** there
+instead; undo is in the toast. **Browse** offers none of these and the key does nothing, so looking
+at photos never marks a folder done; it keeps **Next folder: … ›**. With **Include subfolders** on,
+*Mark done* there marks the open folder and every subfolder below it done at once, and the done line
+reads "All 3 folders done". Marking a folder done counts its unflagged photos as decided, in the
+progress too; they stay unflagged, and *Reopen* makes them undecided again. **Previous folder: … ‹**
+(`Alt+↑`) stands just before *Next folder*, except at the first folder.
 
 The next folder at an end, in *Mark done and open next*, *Open next folder* in the done band and
 `Alt+Shift+↓`, is the next one in the tree that is not done yet; done folders are skipped. When
