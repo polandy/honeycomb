@@ -10,10 +10,11 @@ import type { Picture } from '../logic/pairing.ts'
 import type { Series } from '../logic/series.ts'
 import type { LoupeEndSummary, LoupeFolderEnd, LoupeResults } from '../loupe/photo-loupe-props.ts'
 
-import { computed, useTemplateRef, watch } from 'vue'
+import { computed, onBeforeUnmount, useTemplateRef, watch } from 'vue'
 import LoupeLookalikeGroup from './LoupeLookalikeGroup.vue'
 import PhotoLoupe from './PhotoLoupe.vue'
 import SaveState from './SaveState.vue'
+import { listHashRuns, queueHashRuns } from '../api/hash-runs.ts'
 import { useCullContext } from '../cull/cull-context.ts'
 import { cullFilterName } from '../logic/context-line.ts'
 import { isRejected } from '../logic/decision.ts'
@@ -30,8 +31,10 @@ import { cullGroupFlags } from '../loupe/cull-group-flags.ts'
 import { LOOKALIKE_PHASE } from '../loupe/loupe-lookalikes.ts'
 import { useShownPhotos } from '../loupe/shown-photos.ts'
 import { useLookalikeCleanup } from '../loupe/use-lookalike-cleanup.ts'
+import { useLookalikeCompare } from '../loupe/use-lookalike-compare.ts'
 import { useLookalikeFlags } from '../loupe/use-lookalike-flags.ts'
 import { useLookalikeGroup } from '../loupe/use-lookalike-group.ts'
+import { browserSchedule } from '../shared/browser-schedule.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 
 const { cull, staleSidecarOf, decide, decideSaying, undoSaying, rotation, deleting, moving, downloading, seriesCompare, unsaved, saves, tagEntry, home, folderTree, loupe, restOffer, toast, toastError, flagApi, settings, updateSettings, viewState, storage, imageUrl, originalsProtected, lookalikeRemoval } = useCullContext()
@@ -118,6 +121,15 @@ const groupRemoval = useLookalikeCleanup({
 	takeOut: (fileIds) => lookalikeRemoval?.takeOut(fileIds),
 	invalidate: (fileIds) => photoLoupe.value?.lookalikes.invalidate(fileIds),
 })
+/** *Compare them*: the server hash run of the folders, then the group looks its photo up again (LOUPE-005.26). */
+const groupCompare = useLookalikeCompare({
+	queue: queueHashRuns,
+	list: listHashRuns,
+	schedule: browserSchedule,
+	refresh: () => photoLoupe.value?.lookalikes.refresh(),
+})
+onBeforeUnmount(groupCompare.stop)
+watch(() => lookalikeGroup.photo.value === null, (closed) => closed && groupCompare.stop())
 watch(() => lookalikeGroup.photo.value !== null, (open) => (open ? groupRemoval.opened() : groupRemoval.closed()))
 
 /** *Open in Selection folders* on a locked copy: closes the loupe, then opens the page on its folder (LOUPE-005.25). */
@@ -272,6 +284,7 @@ defineExpose({ loupe: photoLoupe })
 		:previewOf="previewOf"
 		:flags="groupFlagsView"
 		:removal="groupRemoval.view.value"
+		:comparing="groupCompare.phase.value"
 		@backToPhoto="lookalikeGroup.close"
 		@retry="photoLoupe.lookalikes.retry"
 		@chooseScope="lookalikeGroup.setScope"
@@ -281,5 +294,6 @@ defineExpose({ loupe: photoLoupe })
 		@askRemove="groupRemoval.ask"
 		@cancelRemove="groupRemoval.cancel"
 		@confirmRemove="fireAndLog(groupRemoval.confirm(), 'move the copies of the group to the trash bin')"
+		@compare="fireAndLog(groupCompare.start($event), 'queue the server hash run of the group')"
 		@openSelectionFolder="fireAndLog(openSelectionFolder($event), 'hand a locked copy to Selection folders')" />
 </template>

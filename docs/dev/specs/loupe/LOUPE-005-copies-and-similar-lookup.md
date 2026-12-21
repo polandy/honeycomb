@@ -53,7 +53,14 @@ says "The check failed." without *Try again*, as asking again would bring the sa
 
 **Notes.** "{n} folders could not be read. The rest is shown." when the answer counts unreadable
 folders, and "{n} photos not compared yet." when it counts photos of the scope without a visual
-hash; *Compare them* is a later step.
+hash, with the button *Compare them* where the answer names folders to queue (`unhashedFolders`,
+DUPLICATES-009.14). It queues the server hash run of those folders (SERIES-011.11, 20 folders a
+request) and shows *Queuing…* on the disabled button, then "Comparing {n} photos on the server. The
+group updates when it is done." in its place. The run shows in the background jobs like any other
+(APP-003). While it waits or runs the group asks for the runs every 10 s; when none of the queued
+folders waits or runs any more, the group forgets its stored answers and looks the shown photo up
+again, so the count drops. A failed request says "Could not start the comparison. Try again." and
+keeps the button. Closing the group stops the asking; the run goes on.
 
 **Copies** (heading "Copies (n)", n the other copies, as the chip counts them) are the copy rows of
 DUPLICATES-005: the preview, the path of the lead file shortened in the middle by the window's
@@ -342,11 +349,27 @@ id, the row reads "Selection folder: keep or remove it in Files." without a butt
 - **Then** the loupe closes and *Selection folders* opens on that folder; the copy is not counted in
   *Move n copies to trash…*
 
+### LOUPE-005.26 – Compare them queues the run and the group refreshes
+
+- **Given** an answer with 145 photos not compared yet and two folders to queue
+- **When** the user presses *Compare them*
+- **Then** the server hash run of both folders is queued (at most 20 to a request), the button reads
+  *Queuing…* and then gives way to "Comparing 145 photos on the server", the runs are asked for
+  every 10 s, and once none of the two folders waits or runs the shown photo is looked up again
+  and the count drops; a failed request for the runs is asked again; closing the group stops it
+
+### LOUPE-005.27 – A failed queue says so
+
+- **Given** the server refuses to queue the run
+- **When** the user presses *Compare them*
+- **Then** the group says "Could not start the comparison. Try again.", queues nothing more and
+  keeps the button
+
 ## Not in the spec
 
 - The chip and the keys: LOUPE-001.44.
 - The rest of deciding in the group (overriding a copy's verdict, moving rejected photos to the
-  trash bin, *Compare them*, *Open this group in Duplicates*, *View*): later steps of the concept.
+  trash bin, *Open this group in Duplicates*, *View*): later steps of the concept.
 - Restored photos come back into the open cull when their folder is listed again.
 - A server-side refusal of flags in a locked folder: the group leaves them out on the client.
 - Precomputing the answers on the server.
@@ -358,3 +381,4 @@ id, the row reads "Selection folder: keep or remove it in Files." without a butt
 - 2026-12-20: flags in the group, also outside the folder set (step L5).
 - 2026-12-20: copies to the trash bin from the group, with the run, *Restore* and the hand-off of
   locked copies (step L6).
+- 2026-12-21: *Compare them* queues the server hash run from the group (step L7).

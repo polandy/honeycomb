@@ -177,6 +177,10 @@ chip, `S` or *More › Copies and similar…* opens the group over the photo:
   close it is (*Almost the same*, *Very close*, *Close*), how much earlier or later it was taken, and
   marks such as *Series* or *In a done folder*. A large group shows the 24 closest; *Show 24 more*
   adds more.
+- Photos that have no comparison data yet show as "145 photos not compared yet" with *Compare
+  them*. It starts the server's comparison run for their folders (it shows among the background
+  jobs, and goes on if you close the group); the group updates by itself when it is done. If it
+  cannot be started, the group says so and you can try again.
 - The chips *This folder*, *Sibling folders* and *Parent folder* choose where similar photos come
   from; the device remembers your choice.
 - Each similar photo has *Pick* and *Reject*, also when it lies in another folder; press the

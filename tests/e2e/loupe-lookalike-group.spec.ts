@@ -9,6 +9,9 @@ import { JPEG } from './files.ts'
 import { openFive, shows } from './loupe-open.ts'
 
 const LOOKUP = '**/apps/honeycomb/api/v1/photos/*/lookalikes*'
+const RUNS = '**/apps/honeycomb/api/v1/visual-hashes/runs'
+/** One poll of the server runs, in ms (SERIES-011.14). */
+const POLL_MS = 10_000
 /** The file ids of the invented answer start here; their previews, and only theirs, are answered with a fixture photo. */
 const FAKE_ID = 1_900_000_000
 const FILE = { fileId: FAKE_ID, name: 'IMG_48212.JPG', size: 10, etag: 'e1', role: 'rendered' }
@@ -55,6 +58,7 @@ function answer(count: number) {
 		notChecked: 0,
 		similar: similar(count),
 		notCompared: 145,
+		unhashedFolders: ['/Photos/2026/Italy/Day 3', '/Photos/2026/Italy'],
 		unreadable: 1,
 		scope: { own: { folders: 1, photos: 1208 }, siblings: { folders: 11, photos: 9412 }, parent: { folders: 1, photos: 37 } },
 	}
@@ -212,6 +216,49 @@ test.describe('on the desktop', () => {
 		group = await openGroup(page, loupe)
 
 		await expect(group.getByRole('button', { name: 'Sibling folders (11 · 9,412)' })).toHaveAttribute('aria-pressed', 'false')
+	})
+
+	// spec: LOUPE-005.26, SERIES-011.20
+	test('queues the server hash run from Compare them and the count drops once it is done', async ({ page }) => {
+		await page.clock.install()
+		await answerWith(page, 2)
+		let queued: unknown = null
+		await page.route(LOOKUP, (route) => route.fulfill({ json: { ...answer(2), notCompared: queued === null ? 145 : 0 } }))
+		await page.route(RUNS, async (route) => {
+			const paths: string[] = route.request().method() === 'POST' ? route.request().postDataJSON().paths : []
+			queued = paths.length > 0 ? paths : queued
+			const run = (path: string, status: string) => ({ path, status, found: 1, hashed: 1, failed: 0, listed: true, reason: null, failedPaths: [], updatedAt: 1 })
+			await route.fulfill({ json: { runs: (queued as string[] | null ?? []).map((path) => run(path, route.request().method() === 'POST' ? 'pending' : 'done')) } })
+		})
+		const loupe = await openFive(page)
+		const group = await openGroup(page, loupe)
+		await expect(group.locator('[data-lookalike-compare]')).toContainText('145 photos not compared yet.')
+
+		if (SHOTS_DIR !== undefined) {
+			await page.screenshot({ path: `${SHOTS_DIR}/loupe-lookalike-compare-button.png` })
+		}
+		await group.getByRole('button', { name: 'Compare them' }).click()
+
+		await expect(group.locator('[data-lookalike-compare]')).toContainText('Comparing 145 photos on the server.')
+		if (SHOTS_DIR !== undefined) {
+			await page.screenshot({ path: `${SHOTS_DIR}/loupe-lookalike-compare-running.png` })
+		}
+		expect(queued).toEqual(['/Photos/2026/Italy/Day 3', '/Photos/2026/Italy'])
+		await page.clock.fastForward(POLL_MS)
+		await expect(group.locator('[data-lookalike-compare]')).toHaveCount(0)
+	})
+
+	// spec: LOUPE-005.27
+	test('says so when the run cannot be queued and keeps Compare them', async ({ page }) => {
+		await answerWith(page, 2)
+		await page.route(RUNS, (route) => route.fulfill({ status: 500, json: { message: 'no' } }))
+		const loupe = await openFive(page)
+		const group = await openGroup(page, loupe)
+
+		await group.getByRole('button', { name: 'Compare them' }).click()
+
+		await expect(group.getByRole('alert')).toHaveText('Could not start the comparison. Try again.')
+		await expect(group.getByRole('button', { name: 'Compare them' })).toBeEnabled()
 	})
 
 	for (const scheme of SCHEMES) {

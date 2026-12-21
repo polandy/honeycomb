@@ -14,7 +14,13 @@ const ANSWER = { fileId: 12, lead: 12, copies: GROUP, notChecked: 0, similar: [S
 describe('readLookalikeGroup', () => {
 	// spec: LOUPE-005.7
 	it('reads the whole answer of the look-up', () => {
-		expect(readLookalikeGroup(ANSWER)).toEqual({ lead: 12, copies: { ...GROUP, copies: GROUP.copies.map((each) => ({ ...each, folderId: null })) }, similar: [SIMILAR], notCompared: 2, unreadable: 1, scope: ANSWER.scope })
+		expect(readLookalikeGroup(ANSWER)).toEqual({ lead: 12, copies: { ...GROUP, copies: GROUP.copies.map((each) => ({ ...each, folderId: null })) }, similar: [SIMILAR], notCompared: 2, unhashedFolders: [], unreadable: 1, scope: ANSWER.scope })
+	})
+
+	// spec: LOUPE-005.26
+	it('reads the folders to compare and drops anything that is no path', () => {
+		expect(readLookalikeGroup({ ...ANSWER, unhashedFolders: ['/Photos/a', 3] })?.unhashedFolders).toEqual(['/Photos/a'])
+		expect(readLookalikeGroup({ ...ANSWER, unhashedFolders: 'x' })?.unhashedFolders).toEqual([])
 	})
 
 	// spec: LOUPE-005.7

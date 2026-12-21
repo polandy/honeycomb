@@ -121,6 +121,13 @@ export function createLookalikeLookup<T>(deps: LookalikeDeps<T>) {
 				ask(current)
 			}
 		},
+		/** The hashes changed: forgets every entry and looks the shown photo up again. */
+		refresh(): void {
+			cache.clear()
+			if (current !== null && state.phase !== LOOKALIKE_PHASE.IDLE) {
+				begin(current)
+			}
+		},
 		/** Photos were trashed, moved or flagged: forgets every entry they touch and looks the shown one up again. */
 		invalidate(fileIds: readonly number[]): void {
 			const changed = new Set(fileIds)

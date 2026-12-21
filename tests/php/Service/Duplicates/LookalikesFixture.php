@@ -78,6 +78,8 @@ trait LookalikesFixture {
 	private array $metadataCalls = [];
 	/** @var list<string> Folders the user may not read. */
 	private array $unreadable = [];
+	/** The configured library roots as the user setting stores them. */
+	private string $roots = '["/Photos"]';
 	/** @var list<int> Photos the user may not read. */
 	private array $unreadablePhotos = [];
 	/** @var list<string> Folders on a share. */
@@ -127,7 +129,7 @@ trait LookalikesFixture {
 	private function lookalikes(): Lookalikes {
 		$config = $this->createStub(IUserConfig::class);
 		$config->method('getValueString')->willReturnCallback(
-			static fn (string $userId, string $app, string $key, string $default = ''): string => $key === 'library_roots' ? '["/Photos"]' : $default,
+			fn (string $userId, string $app, string $key, string $default = ''): string => $key === 'library_roots' ? $this->roots : $default,
 		);
 		$manager = $this->createStub(IFilesMetadataManager::class);
 		$manager->method('getMetadataForFiles')->willReturnCallback(/** @param list<int> $fileIds */ function (array $fileIds): array {
