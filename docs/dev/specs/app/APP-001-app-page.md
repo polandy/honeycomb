@@ -379,8 +379,8 @@ stays the same.
 - **Then** the menu offers no *Delete*, *Move…*, *Review rejects* or *Remove RAWs*, and the keys
   open nothing, exactly as in *Cull* (DELETE-002.37, MOVE-004.31); `X` rejects the photo, which
   stays in the grid, and the settings say "Deleting and moving is turned off by the administrator."
-  A refused write of the decision shows "Could not save the decision; it is back as it was" and
-  the photo is as before; the server refuses a trash for good with `403 protected` (DELETE-001.23)
+  A refused write of the decision shows "Could not save the flag of 1 photo; it is back as it was"
+  with *Try again* and the photo is as before; the server refuses a trash for good with `403 protected` (DELETE-001.23)
 
 ### APP-001.40 – A toast keeps clear of a bottom sheet
 

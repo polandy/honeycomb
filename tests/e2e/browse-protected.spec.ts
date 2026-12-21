@@ -96,7 +96,7 @@ for (const [device, options] of Object.entries(DEVICES)) {
 			await page.getByRole('gridcell', { name: 'IMG_0001, JPG only' }).focus()
 			await page.keyboard.press('x')
 
-			await expect(page.getByText('Could not save the decision; it is back as it was')).toBeVisible()
+			await expect(page.getByText('Could not save the flag of 1 photo; it is back as it was')).toBeVisible()
 			await expect(content.getByText('2 photos · 0 decided')).toBeVisible()
 		})
 	})
