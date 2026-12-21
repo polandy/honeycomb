@@ -102,6 +102,15 @@ Binding terms. Code, UI strings and docs use these words and no synonyms.
 | **view state** | The loupe's per-user state that is not a setting: whether the info panel is open and whether the gesture guide was dismissed. Stored on the server (ADR 0019). |
 | **tap zone** | The left or right 30 % of the whole photo area in the loupe and series viewer, margins beside, above and below the photo included; a tap there goes to the previous or next photo. The middle shows or hides the overlays (`plan.md`, *Tap zones*). |
 | **name bar** | The strip above a grid tile that shows its picture's base name, when *Show file names* is on. |
+| **edit** | The saved settings of a picture: Light, Colour, Effects, Detail, the crop and the angle, as `crs:` properties in its sidecars; the original stays unchanged (ADR 0124, EDIT-001). *Edit* is also the action in the loupe that opens them (EDIT-004). |
+| **Edited** (mark) | The mark on a picture that has an edit, on every thumbnail and as a chip in the loupe (EDIT-007). Not the copy class *Edited*. |
+| **Edited elsewhere** | The chip on a picture whose sidecar holds settings honeycomb does not render (EDIT-004.19). |
+| **Auto** | Sets the Light and Colour sliders from the picture, as one undo step (EDIT-003). |
+| **Copy settings**, **Paste settings**, **Copy to next**, **Reset edit** | Take the checked settings of an edit; put them on other pictures; put them on the next picture; remove the edit (EDIT-006, EDIT-004.14). Not *copy* (MOVE-006). |
+| **Before** | The unedited look of a picture in Edit, shown while held or in the split view; it keeps the crop (EDIT-004.15). |
+| **info overlay** | The histogram or the details shown over the photo, stepped by a two-finger tap or `Shift+I` (EDIT-009). Not the info panel and not the tile info. |
+| **Export** | Writing a new JPEG with the edit applied, into a Nextcloud folder or as a download (EDIT-008). Not *copy*, not *download* alone. |
+| **exported copy** | The file an export wrote; the original is never replaced. Not a *copy* of MOVE-006. |
 | **tile info** | The bubble with a tile's full name, capture time, camera and rating, shown when the mouse rests on the tile. On touch the ⓘ button in the tile's name bar opens it. Not the tooltip. |
 | **tooltip** | The bubble that names a control and its key, on hover, keyboard focus or long-press. One for the whole app; not the browser's `title`. |
 | **filter** | A condition on rating, colour label, flag, pairing, *Keep RAW* or folder that narrows the grid and loupe. |

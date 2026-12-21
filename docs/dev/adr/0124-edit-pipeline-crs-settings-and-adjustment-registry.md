@@ -5,8 +5,8 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 # 0124 – Photo edits are crs settings in the sidecar, rendered by a registry of adjustments
 
-- Status: proposed, awaiting owner approval
-- Date: 2026-12-20
+- Status: accepted
+- Date: 2026-12-20; approved by the owner on 2026-12-21 after testing the mockup
 - Extends: [0006](0006-thin-php-backend-logic-in-typescript.md) (logic in TypeScript),
   [0089](0089-patch-existing-sidecars-in-place.md) (sidecars are patched),
   [0032](0032-sidecar-is-the-source-of-truth.md) (the sidecar is the source of truth)
@@ -18,8 +18,8 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 The owner wants the quick editing of their old mobile editor inside the culling flow, because an
 edit often decides whether a photo is kept: the same sliders with the same ranges, Auto, crop and
 straighten, before and after, copy to the next photo. Requirements §1.10 excludes editing; the
-owner's request of 2026-12-20 overrides it, and the requirements change with this ADR's acceptance,
-not before.
+owner's request of 2026-12-20 overrides it, and the requirements changed with this ADR's acceptance
+(§1.10 narrowed, §1.11 added, 2026-12-21).
 
 Constraints that shape the choice: originals are never changed (rule 1); the PHP backend stays thin
 (ADR 0006); sidecars are patched, never rewritten (ADR 0089); digiKam compatibility comes first in

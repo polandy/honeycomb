@@ -125,6 +125,43 @@ Controls with a tooltip:
 - **Then** it is the bubble of GRID-001.37: the state's title, its sentence and the legend of all
   markers with the current one bold; a tap opens it with a *Got it* button (GRID-001.39)
 
+### APP-002.12 – A long-press bubble stays after the lift (gap)
+
+- **Given** a control with a tooltip on a touch screen, not one of APP-002.8, APP-002.10 or
+  APP-002.13
+- **When** a finger stays on it for 500 ms and lifts
+- **Then** the bubble stays 1.5 s after the lift instead of hiding at once, and the click that
+  follows still does not reach the control (photo editing concept, step E28)
+
+### APP-002.13 – A hold or drag control keeps its gesture (gap)
+
+- **Given** a control whose own gesture is a hold or a drag (the *Before* button, a slider, a crop
+  handle)
+- **When** a finger stays on it
+- **Then** no tooltip shows and the control does its own gesture; its tooltip shows on mouse hover
+  and keyboard focus
+
+### APP-002.14 – A control that cannot run says why (gap)
+
+- **Given** a control that cannot run now (*Paste settings* before a copy)
+- **When** it is hovered, focused or long-pressed
+- **Then** it stays focusable as `aria-disabled`, is dimmed, its tooltip says why, and a tap or
+  click does nothing
+
+### APP-002.15 – Every control of honeycomb has one (gap)
+
+- **Given** any button, tab, slider, select or menu entry of honeycomb, one with a visible label
+  too
+- **When** it renders
+- **Then** it has the shared tooltip with its name and its key where it has one; no interactive
+  element carries a native `title`, and a lint rule fails on one
+
+### APP-002.16 – The bubble shows above dialogs and sheets (gap)
+
+- **Given** a shown tooltip of a control inside an open dialog or bottom sheet
+- **When** it is placed
+- **Then** it is drawn above the dialog or sheet and inside the viewport at 427 px
+
 ## Out of scope
 
   shows text labels (GRID-002).
@@ -139,3 +176,4 @@ Controls with a tooltip:
 | 2026-11-26 | *Pick this, reject the rest* is `Shift+P` instead of `Shift+K`, its toast "Picked 1, rejected N" (owner, KEYS-001.13) |
 | 2026-12-09 | A decision control has no touch long-press, so a slow tap decides (APP-002.10, KEYS-001.19, honeycomb-317) |
 | 2026-12-10 | The file marker's tooltip becomes a bubble with a sentence and a legend (APP-002.11, GRID-001.37) |
+| 2026-12-21 | A tooltip on every control, the bubble kept 1.5 s after a long press, hold and drag controls, the reason of a control that cannot run (APP-002.12 to .16, gaps; photo editing step E28); the decision controls keep APP-002.10 |

@@ -29,6 +29,36 @@ Add items with `/todo`.
 - [ ] Search S4 (ADR 0092): the results view (the *Folders (n)* shell is done), the loupe over results, *Show in folder*, the *← Results* chip and the search address; spec SEARCH-003.1-16, BROWSE-006.2, BROWSE-006.5, BROWSE-006.6 and the gap LOUPE-001.38; after S3
 - [ ] Search S5 (ADR 0092): deciding from the results with the file actions disabled; spec SEARCH-005.1-7 and the gap GRID-003.21; after S4
 - [ ] Background delete D2 (ADR 0093): the grid delete joins the queue, `TrashRunDialog` and *Run in background* go, queued and rescued photos in the grid; gaps DELETE-002.8, DELETE-002.9, DELETE-002.11, DELETE-002.13, DELETE-002.14, DELETE-002.16, DELETE-002.21, DELETE-002.29, DELETE-002.33, DELETE-002.34, DELETE-002.40, DELETE-002.41, DELETE-002.42, DELETE-002.43, DELETE-002.44, DELETE-002.45, DELETE-002.46, DELETE-002.47, DELETE-002.49, DELETE-005.27; after D1
+- [ ] Photo editing E1 (ADR 0124, plan `docs/dev/specs/minimal-edit.md` step E1): Settings schema and registry; spec EDIT-001.1; can start now; model sonnet
+- [ ] Photo editing E2 (ADR 0124, plan `docs/dev/specs/minimal-edit.md` step E2): Crs serialisation; spec EDIT-001.1 to .5, .10, .13; after E1, E4; model opus
+- [ ] Photo editing E3 (ADR 0124, plan `docs/dev/specs/minimal-edit.md` step E3): Edit in the sidecar write path; spec EDIT-001.6 to .8, .11, .14, .15; after E2; model opus
+- [ ] Photo editing E4 (ADR 0124, plan `docs/dev/specs/minimal-edit.md` step E4): Geometry; spec EDIT-005.1 to .5 (the maths); after E1; model sonnet
+- [ ] Photo editing E5 (ADR 0124, plan `docs/dev/specs/minimal-edit.md` step E5): Reference renderer, Exposure, Contrast; spec EDIT-002.1, .3; after E1; model opus
+- [ ] Photo editing E6 (ADR 0124, plan `docs/dev/specs/minimal-edit.md` step E6): Highlights, Shadows, Whites, Blacks; spec EDIT-002.3, .4; after E5; model sonnet
+- [ ] Photo editing E7 (ADR 0124, plan `docs/dev/specs/minimal-edit.md` step E7): White balance, Vibrance, Saturation, Black and white; spec EDIT-002.5; after E5; model sonnet
+- [ ] Photo editing E8 (ADR 0124, plan `docs/dev/specs/minimal-edit.md` step E8): Effects and Detail; spec EDIT-002.6; after E6; model opus
+- [ ] Photo editing E9 (ADR 0124, plan `docs/dev/specs/minimal-edit.md` step E9): WebGL renderer from the registry; spec EDIT-002.2, .7, .11, .12; after E8; model opus
+- [ ] Photo editing E10 (ADR 0124, plan `docs/dev/specs/minimal-edit.md` step E10): Auto; spec EDIT-003.2 to .6; after E1, E5; model sonnet
+- [ ] Photo editing E11 (ADR 0124, plan `docs/dev/specs/minimal-edit.md` step E11): History, clipboard, session; spec EDIT-004.8; EDIT-006.4, .8, .9 (the logic); after E1; model sonnet
+- [ ] Photo editing E12 (ADR 0124, plan `docs/dev/specs/minimal-edit.md` step E12): Panel components; spec EDIT-004.3 to .7; after E1; model opus
+- [ ] Photo editing E13 (ADR 0124, plan `docs/dev/specs/minimal-edit.md` step E13): Edit in the loupe; spec EDIT-004.1, .2, .9 to .14, .17, .21; EDIT-003.1; after E3, E9, E11, E12; model opus
+- [ ] Photo editing E14 (ADR 0124, plan `docs/dev/specs/minimal-edit.md` step E14): Crop; spec EDIT-005.1 to .8; EDIT-001.12; after E4, E13; model opus
+- [ ] Photo editing E15 (ADR 0124, plan `docs/dev/specs/minimal-edit.md` step E15): Before and after; spec EDIT-004.15, .16; after E13; model sonnet
+- [ ] Photo editing E16 (ADR 0124, plan `docs/dev/specs/minimal-edit.md` step E16): Copy settings dialog, Paste, Copy to next; spec EDIT-006.1 to .13; after E11, E13; model opus
+- [ ] Photo editing E17 (ADR 0124, plan `docs/dev/specs/minimal-edit.md` step E17): Edit in the XMP cache; spec EDIT-001.16; after E2; model opus
+- [ ] Photo editing E18 (ADR 0124, plan `docs/dev/specs/minimal-edit.md` step E18): Edited thumbnails in grid and filmstrip, the mark; spec EDIT-007.1, .3 to .14; after E9, E17; model opus
+- [ ] Photo editing E19 (ADR 0124, plan `docs/dev/specs/minimal-edit.md` step E19): Settings from other programs; spec EDIT-001.9, .10; EDIT-004.18 to .20; after E13; model sonnet
+- [ ] Photo editing E20 (ADR 0124, plan `docs/dev/specs/minimal-edit.md` step E20): Reference fixtures and the comparison; spec EDIT-002.8, .9; after E8, owner's exports; model opus; the references need the owner's one export (runbook `docs/dev/edit-look.md`, written in this step)
+- [ ] Photo editing E21 (ADR 0124, plan `docs/dev/specs/minimal-edit.md` step E21): Fit the look; spec EDIT-002.10; EDIT-003.7, .8; after E10, E20; model fable or opus
+- [ ] Photo editing E22 (ADR 0124, plan `docs/dev/specs/minimal-edit.md` step E22): Documentation; specs EDIT-001 to EDIT-009 set to implemented; after E1 to E21; model sonnet
+- [ ] Photo editing E23 (ADR 0124, plan `docs/dev/specs/minimal-edit.md` step E23): Edited thumbnails in every other view; spec EDIT-007.2; after E18; model sonnet
+- [ ] Photo editing E24 (ADR 0124, plan `docs/dev/specs/minimal-edit.md` step E24): Export logic: name, size, JPEG metadata; spec EDIT-008.4 to .6, .8, .9; after E1, E4; model opus
+- [ ] Photo editing E25 (ADR 0124, plan `docs/dev/specs/minimal-edit.md` step E25): Export dialog, full-size render, download; spec EDIT-008.1 to .4, .10, .13, .17; after E9, E13, E24; model opus
+- [ ] Photo editing E26 (ADR 0124, plan `docs/dev/specs/minimal-edit.md` step E26): Export into a Nextcloud folder; spec EDIT-008.5, .7, .11, .12, .14, .15; after E25; model opus
+- [ ] Photo editing E27 (ADR 0124, plan `docs/dev/specs/minimal-edit.md` step E27): Export of a selection; spec EDIT-008.16; after E16, E26; model opus
+- [ ] Photo editing E28 (ADR 0124, plan `docs/dev/specs/minimal-edit.md` step E28): A tooltip on every control; the gaps APP-002.12, APP-002.13, APP-002.14, APP-002.15, APP-002.16; can start now; model opus
+- [ ] Photo editing E29 (ADR 0124, plan `docs/dev/specs/minimal-edit.md` step E29): Info overlay logic: RGB histogram, two-finger tap, state; spec EDIT-009.1, .3, .5, .6 (the logic); can start now; model sonnet
+- [ ] Photo editing E30 (ADR 0124, plan `docs/dev/specs/minimal-edit.md` step E30): Info overlay in the loupe and in Edit; spec EDIT-009.1 to .8; EDIT-005.9; after E13, E29; model opus
 
 ## Later
 

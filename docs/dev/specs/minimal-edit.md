@@ -5,13 +5,14 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 # Photo editing in the loupe (concept, design and build plan)
 
-- Status: proposal, awaiting the owner's test of the interactive mockup and sign-off (ADR 0003). No
-  production code before that.
+- Status: approved by the owner on 2026-12-21 after testing the interactive mockup (ADR 0003). The
+  binding behaviour is in specs EDIT-001 to EDIT-009 in [`edit/`](edit/EDIT-001-settings-and-sidecar.md) (step E0); where this concept and a
+  spec differ, the spec wins. This file stays the concept and the build plan.
 - Date: 2026-12-20. Supersedes the first draft of the same day (`honeycomb:Edit` struct, static
   mockups, ten phases).
 - Mockup: [`docs/dev/mockup/minimal-edit/index.html`](../mockup/minimal-edit/index.html),
   interactive, no build; photo sources in [`SOURCES.md`](../mockup/minimal-edit/SOURCES.md).
-- ADR draft: [0124](../adr/0124-edit-pipeline-crs-settings-and-adjustment-registry.md) (proposed).
+- ADR: [0124](../adr/0124-edit-pipeline-crs-settings-and-adjustment-registry.md) (accepted).
 
 ## Contents
 
@@ -38,11 +39,9 @@ and store it so that other tools that understand the same settings render the sa
 ### Conflict with the non-goals
 
 [Requirements §1.10](../01-requirements.md) says honeycomb does **not** edit pictures, "now or
-later". The owner's request of 2026-12-20 overrides that line. On sign-off, step E0 of the plan adds
-a section *1.11 Photo editing (owner request 2026-12-20)* with the scope below and narrows §1.10 to
-"no developing of RAW data, no local edits (masks, healing), no lens corrections, no profiles".
-Nothing in the requirements changes before the sign-off, so they stay true for every other session
-meanwhile.
+later". The owner's request of 2026-12-20 overrides that line. With the sign-off of 2026-12-21, step E0
+added the section *1.11 Photo editing* with the scope below and narrowed §1.10 to "no developing of
+RAW data, no local edits (masks, healing), no lens corrections, no profiles".
 
 ## What the owner gets
 
@@ -826,8 +825,9 @@ they are, and no existing file is ever replaced.
 Each step is one pull request, test first (the failing tests are their own commit), deterministic
 (no sleeps, no wall clock, no network), with the repository's gates green. A step lists what it
 builds, the interfaces it implements from [Architecture](#architecture), the tests that prove it and
-the model that can do it without design judgement. **Nothing here starts before the owner has tested
-the mockup and approved.**
+the model that can do it without design judgement, and the column *Criteria* names the spec
+criteria it implements. The owner tested the mockup and approved it on 2026-12-21; E0 made it
+binding.
 
 Order and parallel work: E1 first; then E2, E4, E5, E10, E11 and E12 can run side by side; E13 joins
 them; E14 to E19 follow in any order; E20 and E21 need the owner's exports and can come at any time
@@ -836,39 +836,39 @@ can start after E13 and run beside E14 to E19; E27 comes last. E28 (tooltips in 
 honeycomb) and E29 (the info overlay's logic) depend on nothing here and can start at once; E30
 follows E13 and E29.
 
-| Step | Title | Depends on | Model |
-|---|---|---|---|
-| E0 | Sign-off documents | approval | opus |
-| E1 | Settings schema and registry | E0 | sonnet |
-| E2 | crs serialisation | E1, E4 | opus |
-| E3 | Edit in the sidecar write path | E2 | opus |
-| E4 | Geometry | E1 | sonnet |
-| E5 | Reference renderer, Exposure, Contrast | E1 | opus |
-| E6 | Highlights, Shadows, Whites, Blacks | E5 | sonnet |
-| E7 | White balance, Vibrance, Saturation, Black and white | E5 | sonnet |
-| E8 | Effects and Detail | E6 | opus |
-| E9 | WebGL renderer from the registry | E8 | opus |
-| E10 | Auto | E1, E5 | sonnet |
-| E11 | History, clipboard, session | E1 | sonnet |
-| E12 | Panel components | E1 | opus |
-| E13 | Edit in the loupe | E3, E9, E11, E12 | opus |
-| E14 | Crop | E4, E13 | opus |
-| E15 | Before and after | E13 | sonnet |
-| E16 | Copy settings dialog, Paste, Copy to next | E11, E13 | opus |
-| E17 | Edit in the XMP cache | E2 | opus |
-| E18 | Edited thumbnails in grid and filmstrip, the mark | E9, E17 | opus |
-| E19 | Settings from other programs | E13 | sonnet |
-| E20 | Reference fixtures and the comparison | E8, owner's exports | opus |
-| E21 | Fit the look | E10, E20 | fable or opus |
-| E22 | Documentation | E1 to E21 | sonnet |
-| E23 | Edited thumbnails in every other view | E18 | sonnet |
-| E24 | Export logic: name, size, JPEG metadata | E1, E4 | opus |
-| E25 | Export dialog, full-size render, download | E9, E13, E24 | opus |
-| E26 | Export into a Nextcloud folder | E25 | opus |
-| E27 | Export of a selection | E16, E26 | opus |
-| E28 | A tooltip on every control | E0 | opus |
-| E29 | Info overlay logic: RGB histogram, two-finger tap, state | E0 | sonnet |
-| E30 | Info overlay in the loupe and in Edit | E13, E29 | opus |
+| Step | Title | Depends on | Model | Criteria |
+|---|---|---|---|---|
+| E0 | Sign-off documents | approval | opus | – |
+| E1 | Settings schema and registry | E0 | sonnet | EDIT-001.1 |
+| E2 | crs serialisation | E1, E4 | opus | EDIT-001.1 to .5, .10, .13 |
+| E3 | Edit in the sidecar write path | E2 | opus | EDIT-001.6 to .8, .11, .14, .15 |
+| E4 | Geometry | E1 | sonnet | EDIT-005.1 to .5 (the maths) |
+| E5 | Reference renderer, Exposure, Contrast | E1 | opus | EDIT-002.1, .3 |
+| E6 | Highlights, Shadows, Whites, Blacks | E5 | sonnet | EDIT-002.3, .4 |
+| E7 | White balance, Vibrance, Saturation, Black and white | E5 | sonnet | EDIT-002.5 |
+| E8 | Effects and Detail | E6 | opus | EDIT-002.6 |
+| E9 | WebGL renderer from the registry | E8 | opus | EDIT-002.2, .7, .11, .12 |
+| E10 | Auto | E1, E5 | sonnet | EDIT-003.2 to .6 |
+| E11 | History, clipboard, session | E1 | sonnet | EDIT-004.8; EDIT-006.4, .8, .9 (the logic) |
+| E12 | Panel components | E1 | opus | EDIT-004.3 to .7 |
+| E13 | Edit in the loupe | E3, E9, E11, E12 | opus | EDIT-004.1, .2, .9 to .14, .17, .21; EDIT-003.1 |
+| E14 | Crop | E4, E13 | opus | EDIT-005.1 to .8; EDIT-001.12 |
+| E15 | Before and after | E13 | sonnet | EDIT-004.15, .16 |
+| E16 | Copy settings dialog, Paste, Copy to next | E11, E13 | opus | EDIT-006.1 to .13 |
+| E17 | Edit in the XMP cache | E2 | opus | EDIT-001.16 |
+| E18 | Edited thumbnails in grid and filmstrip, the mark | E9, E17 | opus | EDIT-007.1, .3 to .14 |
+| E19 | Settings from other programs | E13 | sonnet | EDIT-001.9, .10; EDIT-004.18 to .20 |
+| E20 | Reference fixtures and the comparison | E8, owner's exports | opus | EDIT-002.8, .9 |
+| E21 | Fit the look | E10, E20 | fable or opus | EDIT-002.10; EDIT-003.7, .8 |
+| E22 | Documentation | E1 to E21 | sonnet | every EDIT criterion marked |
+| E23 | Edited thumbnails in every other view | E18 | sonnet | EDIT-007.2 |
+| E24 | Export logic: name, size, JPEG metadata | E1, E4 | opus | EDIT-008.4 to .6, .8, .9 |
+| E25 | Export dialog, full-size render, download | E9, E13, E24 | opus | EDIT-008.1 to .4, .10, .13, .17 |
+| E26 | Export into a Nextcloud folder | E25 | opus | EDIT-008.5, .7, .11, .12, .14, .15 |
+| E27 | Export of a selection | E16, E26 | opus | EDIT-008.16 |
+| E28 | A tooltip on every control | E0 | opus | APP-002.12 to .16 |
+| E29 | Info overlay logic: RGB histogram, two-finger tap, state | E0 | sonnet | EDIT-009.1, .3, .5, .6 (the logic) |
+| E30 | Info overlay in the loupe and in Edit | E13, E29 | opus | EDIT-009.1 to .8; EDIT-005.9 |
 
 ### E0: Sign-off documents
 
@@ -886,6 +886,8 @@ follows E13 and E29.
 - **Depends on:** the owner's approval.
 - **Model:** opus: turning a concept into checkable criteria needs judgement about wording, not
   about design.
+- **Done:** 2026-12-21, after the owner approved the mockup; the column *Criteria* above maps each
+  step to its criteria.
 
 ### E1: Settings schema and registry
 
@@ -1356,8 +1358,8 @@ follows E13 and E29.
 - **Tests first:** unit: 500 ms held shows and marks the following click as swallowed; 499 ms does
   neither; a move of more than 10 px cancels; a second finger cancels; a `hold` control never shows
   on touch; an `aria-disabled` control shows its reason and emits no click (recorded events). Lint:
-  a fixture with `title` on a button fails. e2e (touch project): a long press on Pick shows the
-  bubble and the flag is unchanged (asserted on the recorded requests), a tap afterwards picks; the
+  a fixture with `title` on a button fails. e2e (touch project): a long press on *Edit* shows the
+  bubble and the loupe stays, a tap afterwards opens Edit; Pick keeps APP-002.10 (a press decides); the
   bubble is inside the viewport at 427 px and above an open dialog.
 - **Accepted when:** no native `title` on an interactive element is left; every button, tab,
   slider and menu entry of the editing UI has a tooltip in the UI PR's screenshots.
@@ -1470,7 +1472,7 @@ Decided by recommendation, as the task asks; the owner can overturn any of them 
     the mockup needs something to fix; sources and changes are in the mockup's `SOURCES.md`. No
     picture of the owner's library and none of the reference screenshots is in the repository.
 24. **No pull request yet:** the branch is pushed for the owner to test the mockup; the
-    requirements, the glossary and the ADR status change in E0 after approval.
+    requirements, the glossary and the ADR status change in E0 after approval (done 2026-12-21).
 
 25. **Export is in v1** (owner's addition of 2026-12-20), with two targets: a Nextcloud folder and a
     download. The first draft had it as a later phase.
@@ -1560,7 +1562,31 @@ Decided by recommendation, as the task asks; the owner can overturn any of them 
 60. **The phone loupe has no Copy settings button;** on a phone copy and paste live in the ⋮ menu of
     Edit, as before, and `Shift+C` works wherever a keyboard is attached.
 
-## Glossary words (added in E0)
+Decided in step E0 (2026-12-21), after the owner's approval:
+
+61. **The approved mockup v2 is taken as it is.** The owner approved it without further changes, so
+    the specs carry the concept with decisions 1 to 60; no other change from the mockup test was
+    worked in.
+62. **Nine specs as planned, and a criteria column in the build plan** instead of criteria lists in
+    each step, so a step names its criteria in one place and `TODO.md` repeats them.
+63. **The decision controls keep APP-002.10** (owner 2026-12-09): a long press on Pick, Reject,
+    Unflag, a star or a swatch decides and shows no tooltip. Decision 51 holds for every other
+    control; E28's touch test long-presses *Edit* instead of Pick.
+64. **E28's rules for all of honeycomb are gaps of APP-002** (APP-002.12 to .16), not a tenth EDIT
+    spec: the tooltip is one shared component, and its spec is where a reader looks.
+65. **The file an export writes is an *exported copy*** in the glossary, because *copy* is already
+    the action of MOVE-006; the dialog's own text may still say "the copy".
+66. **`doc-duty.map` gains rules only for documents that exist:** `src/logic/edit/crs.ts` and
+    `src/logic/xmp/edit-merge.ts` go with `docs/dev/06-xmp-interop.md`. A rule to a missing
+    document fails `scripts/doc-duty.sh`, so E22 (the chapter *Editing*) and E26 (the chapter
+    *Export*) add the rules for `src/edit/`, `src/logic/export/` and the export endpoint with
+    their chapters.
+67. **One `TODO.md` item per step,** appended to the end of *Milestones* in plan order, each
+    naming its criteria; E28 and E29 depend on nothing and can be taken at once.
+68. **§1.10 is narrowed, not deleted:** RAW development, local edits, lens corrections and profiles
+    stay non-goals, and §1.11 names the editing scope and points here.
+
+## Glossary words (added to the glossary in E0)
 
 - **Edit:** the saved settings of a picture (light, colour, effects, detail, crop); the original
   stays unchanged.
@@ -1573,7 +1599,8 @@ Decided by recommendation, as the task asks; the owner can overturn any of them 
   the tile info.
 - **Before:** the unedited look, shown while held or in the split view.
 - **Export:** write a new JPEG with the edit applied, into a Nextcloud folder or as a download.
-  **Copy:** the file an export wrote; the original is never replaced.
+  **Exported copy:** the file an export wrote; the original is never replaced (*copy* alone is the
+  action of MOVE-006).
 
 ## Out of scope
 

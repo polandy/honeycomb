@@ -15,3 +15,5 @@ lib/Service/Folder/* -> docs/user/choosing-folders.md
 lib/Service/Hash/* -> docs/user/similarity.md
 src/immich/* -> docs/user/immich.md
 src/folders/* -> docs/user/choosing-folders.md
+src/logic/edit/crs.ts -> docs/dev/06-xmp-interop.md
+src/logic/xmp/edit-merge.ts -> docs/dev/06-xmp-interop.md
