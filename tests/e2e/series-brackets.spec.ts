@@ -47,6 +47,25 @@ test('brackets a series across a row wrap with a cap at either end', async ({ pa
 	}
 })
 
+// spec: SERIES-002.10
+test('draws a settled series badge opaque so its contrast does not depend on the photo', async ({ page }) => {
+	await page.setViewportSize(DESKTOP)
+	await cullShots(page, ['10:00:00', '10:00:01', '10:00:02'])
+
+	const badge = page.locator('.photo-tile__series')
+	await expect(badge).not.toHaveClass(/photo-tile__series--settled/)
+	await page.getByRole('button', { name: 'Select', exact: true }).click()
+	for (const name of ['IMG_0001, JPG only', 'IMG_0002, JPG only', 'IMG_0003, JPG only']) {
+		await page.getByRole('gridcell', { name: new RegExp(`^${name}`) }).click()
+	}
+	await page.getByRole('button', { name: 'Pick', exact: true }).click()
+	const card = page.getByRole('dialog', { name: 'Cull finished' })
+	await card.getByRole('button', { name: 'Close' }).click()
+	await expect(card).toBeHidden()
+	await expect(badge).toHaveClass(/photo-tile__series--settled/)
+	await expect(badge).toHaveCSS('opacity', '1')
+})
+
 // spec: SERIES-002.13
 test('opens the compare on the series from its badge', async ({ page }) => {
 	await page.setViewportSize(DESKTOP)
