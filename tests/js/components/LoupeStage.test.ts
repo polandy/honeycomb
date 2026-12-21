@@ -421,13 +421,13 @@ describe('LoupeStage on a video', () => {
 	it('ignores a zoom attempt on a video and zooms a photo as before', async () => {
 		const props = { pictures: CLIPS, imageUrl, videoUrl, load: async () => undefined, ready: new Set<string>(), devicePixelRatio: 1, observeSize: () => () => undefined }
 		const video = mount(LoupeStage, { props: { ...props, index: 1 } })
-		const attempt = (video.vm as unknown as { toggleZoom: () => boolean }).toggleZoom()
+		const attempt = video.vm.toggleZoom()
 		await video.vm.$nextTick()
 
 		expect(attempt).toBe(false)
 		expect((video.emitted('update:zoom') ?? []).filter(([percent]) => percent !== null)).toEqual([])
 
 		const photo = mount(LoupeStage, { props: { ...props, index: 0 } })
-		expect((photo.vm as unknown as { toggleZoom: () => boolean }).toggleZoom()).toBe(true)
+		expect(photo.vm.toggleZoom()).toBe(true)
 	})
 })
