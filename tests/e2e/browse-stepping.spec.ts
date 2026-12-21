@@ -6,7 +6,7 @@ import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
 import { expectAccessible, SCHEMES } from './a11y.ts'
 import { appSettled, putSettings, resetViewState } from './cull.ts'
-import { endCardButtons } from './end-card.ts'
+import { endCardButtons, switchToCull } from './end-card.ts'
 import { apiHeaders, createFolder, JPEG, upload, withCaptureTime } from './files.ts'
 import { logIn, occ, trackRequests } from './server.ts'
 import { expectTouchTargets } from './touch-targets.ts'
@@ -84,6 +84,7 @@ for (const [name, device] of Object.entries(DEVICES)) {
 		// spec: BROWSE-003.1, BROWSE-003.2, BROWSE-003.4, BROWSE-003.5, BROWSE-003.6, GRID-001.36, LOUPE-001.37, BROWSE-003.24
 		test('steps from the grid\'s end row and the loupe\'s end card to the next folder and back by Alt+Up', async ({ page }, testInfo) => {
 			await openBrowse(page)
+			await switchToCull(page)
 			const grid = page.getByRole('grid', { name: 'Photos' })
 			const endRow = page.locator('.grid-end-row')
 			await expect(endRow).toContainText('End of Alps')
@@ -223,6 +224,7 @@ for (const [name, device] of Object.entries(DEVICES)) {
 		// spec: BROWSE-003.9, BROWSE-003.11, BROWSE-003.12, BROWSE-003.15
 		test('marks the folder done and opens the next from the loupe\'s end card', async ({ page }, testInfo) => {
 			await openBrowse(page)
+			await switchToCull(page)
 			const endRow = page.locator('.grid-end-row')
 			await expect(endRow).toContainText('End of Alps')
 			await page.getByRole('grid', { name: 'Photos' }).getByRole('gridcell', { name: /^IMG_0002/ }).click()

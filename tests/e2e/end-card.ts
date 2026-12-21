@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import type { Locator } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 
 /** The end card's buttons in order, each by its label, else its text outside `aria-hidden`, word by word. */
 export function endCardButtons(card: Locator): Promise<string[]> {
@@ -18,4 +18,15 @@ export function endCardButtons(card: Locator): Promise<string[]> {
 		}
 		return words.join(' ').replace(/\s+/g, ' ').trim()
 	}))
+}
+
+/** Switches the open cull page to Cull, through the view switch or, where it sits in the More menu, that menu. */
+export async function switchToCull(page: Page): Promise<void> {
+	const viewSwitch = page.getByRole('group', { name: 'View' })
+	if (await viewSwitch.isVisible()) {
+		await viewSwitch.getByRole('button', { name: 'Cull' }).click()
+	} else {
+		await page.locator('.grid-toolbar').getByRole('button', { name: 'More', exact: true }).click()
+		await page.getByRole('button', { name: 'Switch to Cull view' }).click()
+	}
 }

@@ -149,6 +149,9 @@ tap away, in the loupe and in the grid, without going back to the tree.
 
 ### BROWSE-003.9 – Mark done and open next from the end card
 
+In Cull only: Browse offers none of the *Mark done* buttons and keys of BROWSE-003.9 to .16
+and .24 (FOLDERS-008.35).
+
 - **Given** the end card of `2026-10-12 Dolomites`, a rateable folder that is not done, whose next
   folder is `2026-10-13 Seiser Alm`
 - **When** the user presses *Mark done and open next ›*

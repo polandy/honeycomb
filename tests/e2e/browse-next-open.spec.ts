@@ -5,7 +5,7 @@ import type { Page } from '@playwright/test'
 import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
 import { appSettled, putSettings, resetViewState } from './cull.ts'
-import { endCardButtons } from './end-card.ts'
+import { endCardButtons, switchToCull } from './end-card.ts'
 import { apiHeaders, createFolder, folderIdOf, JPEG, upload, withCaptureTime } from './files.ts'
 import { logIn, occ, trackRequests } from './server.ts'
 
@@ -54,6 +54,7 @@ async function openEndCard(page: Page) {
 		await toggle.click()
 	}
 	await page.getByRole('navigation', { name: 'honeycomb navigation' }).getByRole('link', { name: 'Browse', exact: true }).click()
+	await switchToCull(page)
 	await expect(page.getByRole('grid', { name: 'Photos' }).getByRole('gridcell')).toHaveCount(2)
 }
 
