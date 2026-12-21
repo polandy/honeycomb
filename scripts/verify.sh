@@ -28,6 +28,7 @@ else
 fi
 step source-sizes scripts/source-sizes.sh
 step pins scripts/pins.sh
+step "playwright image" scripts/check-playwright-image.sh
 step "docker user" scripts/docker-user.sh
 step "image mirrors" scripts/image-mirrors.sh
 step "e2e shards" scripts/e2e-shards.sh check
