@@ -6,7 +6,7 @@ import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
 import { ADMIN } from './admin.ts'
 import { cullFolder, E2E_SETTINGS, putSettings, resetViewState, writesSettled } from './cull.ts'
-import { apiHeaders, CLIP, createFolder, exists, JPEG, trashEntry, upload } from './files.ts'
+import { apiHeaders, CLIP, createFolder, exists, JPEG, pickLabel, trashEntry, upload } from './files.ts'
 
 const PREVIEWS = '**/api/v1/image?*'
 const DEVICES: Record<string, BrowserContextOptions> = {
@@ -19,8 +19,8 @@ test.afterEach(async ({ page }) => {
 	await putSettings(page, E2E_SETTINGS)
 })
 
-/** A folder of one photo and the clip, culled. */
-async function cullClipFolder(page: Page): Promise<string> {
+/** A folder of one photo and the clip, with `sidecar` as the clip's sidecar when given, culled. */
+async function cullClipFolder(page: Page, sidecar?: Buffer): Promise<string> {
 	await page.goto('/index.php/apps/honeycomb/')
 	await resetViewState(page)
 	await putSettings(page, {})
@@ -28,6 +28,9 @@ async function cullClipFolder(page: Page): Promise<string> {
 	await createFolder(page, folder)
 	await upload(page, `${folder}/IMG_0001.jpg`, JPEG)
 	await upload(page, `${folder}/clip.webm`, CLIP)
+	if (sidecar !== undefined) {
+		await upload(page, `${folder}/clip.webm.xmp`, sidecar)
+	}
 	await cullFolder(page, folder)
 	return folder
 }
@@ -80,8 +83,9 @@ for (const [name, device] of Object.entries(DEVICES)) {
 			await expectNoSidewaysScroll(page)
 			await page.screenshot({ path: testInfo.outputPath('video-loupe.png') })
 
-			await page.keyboard.press('p')
 			await page.keyboard.press('4')
+			await expect(page.getByRole('status').filter({ hasText: 'Rated clip ★★★★' })).toBeVisible()
+			await page.keyboard.press('p')
 			await page.keyboard.press('Escape')
 			await expect(loupe).toBeHidden()
 			await writesSettled(page)
@@ -119,20 +123,14 @@ test('shows a clip whose preview cannot be rendered as a No preview tile with it
 })
 
 // spec: LISTING-001.26, XMP-001.38
-test('moves a rejected clip with its sidecar to the trash bin and back', async ({ page }) => {
-	await page.route(PREVIEWS, (route) => route.fulfill({ status: 200, contentType: 'image/jpeg', body: JPEG }))
-	const folder = await cullClipFolder(page)
-	const grid = page.getByRole('grid', { name: 'Photos' })
-	await grid.getByRole('gridcell', { name: /^clip/ }).click()
-	const loupe = page.getByRole('dialog', { name: 'Loupe' })
-	await loupe.getByRole('dialog', { name: 'How to cull' }).getByRole('button', { name: 'Got it' }).click()
-	await page.keyboard.press('x')
-	await page.keyboard.press('Escape')
-	await expect(loupe).toBeHidden()
-	await writesSettled(page)
+test('moves a clip rejected in its sidecar to the trash bin with that sidecar, and back', async ({ page }) => {
+	const folder = await cullClipFolder(page, pickLabel(1))
+	await expect(page.getByRole('grid', { name: 'Photos' }).getByRole('gridcell')).toHaveCount(1)
 
 	await page.getByRole('button', { name: 'Review rejects: 1' }).click()
-	await page.getByRole('dialog', { name: 'Review rejects' }).getByRole('button', { name: 'Continue: delete 1' }).click()
+	const review = page.getByRole('dialog', { name: 'Review rejects' })
+	await expect(review.getByRole('button', { name: /^clip/ })).toBeVisible()
+	await review.getByRole('button', { name: 'Continue: delete 1' }).click()
 	await page.getByRole('dialog', { name: 'Delete 1 photo' }).getByRole('button', { name: 'Move 2 files to trash' }).click()
 	await expect(page.getByRole('status').filter({ hasText: 'Moved 1 photo · 2 files' })).toBeVisible()
 
