@@ -64,6 +64,8 @@ export interface BrowseTreeOptions {
 	/** Focuses the grid's tile at the index and scrolls it into view. */
 	reveal(index: number): Promise<void> | undefined
 	openLoupeAt(fileId: PictureId): void
+	/** Closes the loupe of the folder an address leaves. */
+	closeLoupe(): void
 	/** How RAW and JPEG pair, which decides whether a large subtree lists by section. */
 	folderMode(): FolderMode
 	/** Opens a subtree over the picture limit by section (BROWSE-005); false when the switch asked instead. */
@@ -205,6 +207,7 @@ export function useBrowseTree(options: BrowseTreeOptions) {
 
 	/** Opens what a Browse address names, the navigation's *Browse* for null (BROWSE-006.3, .7, .8, .10). */
 	async function openAddress(address: BrowseAddress | null) {
+		options.closeLoupe()
 		await whenReady()
 		if (address === null) {
 			await openPosition()

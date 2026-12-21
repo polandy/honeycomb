@@ -24,6 +24,7 @@ function openApp(hash = '', browsePosition: unknown = null, listLibraryFolders: 
 	const replaced: string[] = []
 	const pushed: string[] = []
 	let address = hash
+	let changed = () => {}
 	const saved: ViewStatePatch[] = []
 	const library: LibraryApi & FolderDoneApi = {
 		...NO_LIBRARY,
@@ -37,6 +38,10 @@ function openApp(hash = '', browsePosition: unknown = null, listLibraryFolders: 
 			listed.push(path)
 			return { entries: ENTRIES, truncated: false, folders: [] }
 		},
+		onHashChange: (run: () => void) => {
+			changed = run
+			return () => undefined
+		},
 		location: {
 			read: () => address,
 			write: (next: string) => replaced.push(address = next),
@@ -47,7 +52,10 @@ function openApp(hash = '', browsePosition: unknown = null, listLibraryFolders: 
 			saveViewState: async (patch: ViewStatePatch) => void saved.push(patch),
 		},
 	})
-	return { ...mounted, listed, replaced, pushed, saved }
+	return { ...mounted, listed, replaced, pushed, saved, back: (to: string) => {
+		address = to
+		changed()
+	} }
 }
 
 type App = ReturnType<typeof openApp>['wrapper']
@@ -136,5 +144,18 @@ describe('App: the Browse address and position', () => {
 		wrapper.findComponent(BrowseTree).vm.$emit('select', '/Photos/Alps')
 		await flushPromises()
 		expect(saved.filter((patch) => 'browse_position' in patch)).toHaveLength(1)
+	})
+
+	// spec: BROWSE-006.4
+	it('closes the open loupe when Back returns to another folder', async () => {
+		const { wrapper, listed, back } = openApp('#/browse/Photos/Trip?v=1&photo=4')
+		await flushPromises()
+		expect(wrapper.findComponent(PhotoLoupe).exists()).toBe(true)
+
+		back('#/browse/Photos/Alps?v=1')
+		await flushPromises()
+
+		expect(listed).toEqual(['/Photos/Trip', '/Photos/Alps'])
+		expect(wrapper.findComponent(PhotoLoupe).exists()).toBe(false)
 	})
 })
