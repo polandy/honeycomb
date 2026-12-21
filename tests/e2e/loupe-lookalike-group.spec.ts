@@ -218,7 +218,7 @@ test.describe('on the desktop', () => {
 		await expect(group.getByRole('button', { name: 'Sibling folders (11 · 9,412)' })).toHaveAttribute('aria-pressed', 'false')
 	})
 
-	// spec: LOUPE-005.26
+	// spec: LOUPE-005.26, SERIES-011.20
 	test('queues the server hash run from Compare them and the count drops once it is done', async ({ page }) => {
 		await page.clock.install()
 		await answerWith(page, 2)
