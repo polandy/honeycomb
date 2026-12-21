@@ -15,6 +15,7 @@ import type { Picture } from '../logic/pairing.ts'
 import type { PictureId } from '../logic/picture-id.ts'
 import type { Settings } from '../logic/settings.ts'
 import type { useLoupeOpening } from '../loupe/loupe-opening.ts'
+import type { LoupeRemovalContext } from '../loupe/take-out-of-cull.ts'
 import type { MoveFlow } from '../move/move-flow.ts'
 import type { SearchFlow } from '../search/search-flow.ts'
 import type { useRestOffer } from '../series/rest-offer.ts'
@@ -92,6 +93,8 @@ export interface CullContext {
 	readonly loads: LoadQueue
 	/** Whether an admin protects the originals, which hides delete, *Remove RAWs* and move (ADR 0079). */
 	readonly originalsProtected: boolean
+	/** Moving the loupe group's copies to the trash bin: the duplicates cleanup, the hand-off to *Selection folders* and taking trashed files out of the cull (LOUPE-005); absent without Duplicates. */
+	readonly lookalikeRemoval?: LoupeRemovalContext
 }
 
 const CULL_CONTEXT: InjectionKey<CullContext> = Symbol('honeycomb cull context')

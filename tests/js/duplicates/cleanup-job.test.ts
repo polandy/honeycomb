@@ -136,6 +136,17 @@ describe('useDuplicatesCleanup', () => {
 		expect(cleanup.runKey.value).toBeNull()
 	})
 
+	// spec: LOUPE-005.22
+	it('ends as locked when the server refuses a copy in a selection folder, sending no further group', async () => {
+		const { api, calls } = fakeApi({ fail: Object.assign(new Error('400'), { response: { data: { error: 'request', reason: 'locked' } } }) })
+		const cleanup = useDuplicatesCleanup(api, () => true, () => {})
+
+		await cleanup.run([removal(twoCopies(1)), removal(twoCopies(2))])
+
+		expect(calls).toEqual(['trash 11'])
+		expect([cleanup.phase.value, cleanup.problem.value]).toEqual(['failed', 'locked'])
+	})
+
 	// spec: DUPLICATES-006.10
 	it('ends as unreachable when the trash request fails otherwise', async () => {
 		const cleanup = useDuplicatesCleanup(fakeApi({ fail: new Error('offline') }).api, () => true, () => {})

@@ -24,8 +24,8 @@ export const ALL_SCOPE: ScopeChoice = { own: true, siblings: true, parent: true 
 /** How many similar cards the group shows at first and adds on each *Show more* (LOUPE-005.11). */
 export const GROUP_PAGE = 24
 
-/** A copy of the look-up's group, with its folder's kind. */
-export type LookalikeCopy = DuplicateCopy & { readonly kind: FolderKind }
+/** A copy of the look-up's group, with its folder's kind and id; null when the server names none. */
+export type LookalikeCopy = DuplicateCopy & { readonly kind: FolderKind, readonly folderId: number | null }
 
 /** The look-up's copy group: a duplicate group whose copies carry their folder's kind. */
 export type LookalikeCopies = Omit<DuplicateGroup, 'copies'> & { readonly copies: readonly LookalikeCopy[] }
@@ -85,9 +85,18 @@ function isSimilar(value: unknown): value is SimilarPhoto {
 		&& Array.isArray(value.members) && value.members.every(isCount)
 }
 
-/** Whether a value is the copy group of the look-up, each copy with its kind. */
-function isCopies(value: unknown): value is LookalikeCopies {
-	return value === null || (isDuplicateGroup(value) && value.copies.every((copy) => 'kind' in copy && isKind(copy.kind)))
+/** The copy group as the answer lists it, the folder id not checked yet. */
+type ListedCopies = Omit<LookalikeCopies, 'copies'> & { readonly copies: readonly (DuplicateCopy & { readonly kind: FolderKind, readonly folderId?: unknown })[] }
+
+/** Whether a value is the copy group of the look-up, each copy with its kind and a folder id that is a number or absent. */
+function isCopies(value: unknown): value is ListedCopies {
+	return value === null || (isDuplicateGroup(value) && value.copies.every((copy) => 'kind' in copy && isKind(copy.kind)
+		&& (!('folderId' in copy) || copy.folderId === null || isCount(copy.folderId))))
+}
+
+/** The copy group with each copy's folder id, null where the answer names none. */
+function withFolderIds(copies: ListedCopies): LookalikeCopies {
+	return { ...copies, copies: copies.copies.map((copy) => ({ ...copy, folderId: isCount(copy.folderId) ? copy.folderId : null })) }
 }
 
 /** Whether a value is the scope's counts by part. */
@@ -101,7 +110,7 @@ export function readLookalikeGroup(answer: unknown): LookalikeGroup | null {
 		|| !Array.isArray(answer.similar) || !answer.similar.every(isSimilar) || !isScope(answer.scope)) {
 		return null
 	}
-	return { lead: answer.lead, copies: answer.copies, similar: answer.similar, notCompared: answer.notCompared, unreadable: answer.unreadable, scope: answer.scope }
+	return { lead: answer.lead, copies: answer.copies === null ? null : withFolderIds(answer.copies), similar: answer.similar, notCompared: answer.notCompared, unreadable: answer.unreadable, scope: answer.scope }
 }
 
 /** The closeness word of a distance in bits: at most 4 almost the same, at most 7 very close, else close. */

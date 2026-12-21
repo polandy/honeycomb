@@ -64,6 +64,8 @@ async function openMenu(page: Page, name: string) {
 	await list.getByRole('button', { name: `More for ${name}` }).click()
 	const menu = page.getByRole('dialog', { name })
 	await expect(menu.getByRole('button', { name: 'Delete folder…' })).toBeVisible()
+	// The selection-folders entry holds a placeholder until its candidates are read.
+	await expect(menu.locator('.folder-menu-item--pending')).toHaveCount(0)
 	return { list, menu }
 }
 

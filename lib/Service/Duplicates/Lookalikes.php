@@ -132,7 +132,7 @@ final class Lookalikes {
 	}
 
 	/**
-	 * The group as the listing answers it, each copy with its folder's kind; null without one.
+	 * The group as the listing answers it, each copy with its folder's kind and id; null without one.
 	 * @param array<int, FolderKind> $overrides
 	 * @return ?array<string, mixed>
 	 */
@@ -141,7 +141,10 @@ final class Lookalikes {
 			return null;
 		}
 		$listed = $copies->group->jsonSerialize();
-		$listed['copies'] = array_map(static fn (array $copy): array => $copy + ['kind' => self::kind($copies->folders[$copy['folder']] ?? null, $copy['folder'], $overrides)->value], $listed['copies']);
+		$listed['copies'] = array_map(static fn (array $copy): array => $copy + [
+			'kind' => self::kind($copies->folders[$copy['folder']] ?? null, $copy['folder'], $overrides)->value,
+			'folderId' => $copies->folders[$copy['folder']] ?? null,
+		], $listed['copies']);
 		return $listed;
 	}
 

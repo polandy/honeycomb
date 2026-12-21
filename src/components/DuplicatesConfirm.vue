@@ -21,9 +21,12 @@ const props = withDefaults(defineProps<{
 	writeFlagsToXmp?: boolean
 	/** The groups of a pair's review that do not follow its rule; null for a group or a batch. */
 	stay?: number | null
+	/** Where the dialog opens, e.g. inside the loupe; the page body by default. */
+	container?: string | undefined
 }>(), {
 	writeFlagsToXmp: true,
 	stay: null,
+	container: undefined,
 })
 
 const emit = defineEmits<{
@@ -46,6 +49,7 @@ const flagsOnlyHere = computed(() => !props.writeFlagsToXmp && merges.value.some
 		cancel
 		danger
 		focusCancel
+		:container="props.container"
 		@cancel="emit('cancel')"
 		@confirm="emit('confirm')">
 		<div class="duplicates-confirm" data-duplicate-confirm>

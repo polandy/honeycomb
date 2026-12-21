@@ -1,9 +1,11 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { DuplicateCopy, DuplicateGroup, DuplicateTier } from './duplicates.ts'
+import type { ServerTrashFailure } from './trash-report.ts'
 
-import { goes } from './duplicates-choice.ts'
+import { goes, keptCopies } from './duplicates-choice.ts'
 import { leadFile } from './duplicates.ts'
+import { isServerTrashFailure } from './trash-report.ts'
 
 /** A group to clean up: the copy that takes the merge and the copies that go to the trash bin (DUPLICATES-006.4). */
 export interface DuplicateRemoval {
@@ -34,13 +36,22 @@ export interface DuplicateTrashAnswer {
 /** How a group ended: all its copies gone, its keeper changed, its merge not written, or a file not moved. */
 export type GroupOutcome = 'cleaned' | 'changed' | 'mergeFailed' | 'failed'
 
-/** The end of one group: its outcome, the copies and bytes that went whole, and the file ids moved per copy, for *Restore*. */
+/** A file the server left where it was, by name, with why (DUPLICATES-006.10). */
+export interface UnmovedFile {
+	readonly fileId: number
+	readonly name: string
+	readonly result: ServerTrashFailure
+}
+
+/** The end of one group: its outcome, the copies and bytes that went whole, the file ids moved per copy, for *Restore*, and the files that did not move. */
 export interface GroupResult {
 	readonly removal: DuplicateRemoval
 	readonly outcome: GroupOutcome
 	readonly copies: number
 	readonly bytes: number
 	readonly trashed: readonly (readonly number[])[]
+	/** Empty for a group whose keeper changed: its files stay as a whole. */
+	readonly failed: readonly UnmovedFile[]
 }
 
 /** What a cleanup run did, for its report (DUPLICATES-006.10). */
@@ -52,8 +63,15 @@ export interface CleanupReport {
 	readonly restorable: readonly (readonly number[])[]
 }
 
+/** The reason of the `400` the server answers for a removed copy in a selection folder (DUPLICATES-006.12), and the run's problem then. */
+export const CLEANUP_LOCKED = 'locked'
+
+/** The phase of a run whose copies a restore put back. */
+export const CLEANUP_RESTORED = 'restored'
+
 const TRASHED = 'trashed'
 const KEEPER_CHANGED = 'keeperChanged'
+const FAILED = 'failed'
 
 /** The removal of the group for the kept copies: the suggested keeper takes the merge while kept, else the first kept copy; null when nothing would go or nothing stays. */
 export function removalOf(group: DuplicateGroup, kept: readonly number[]): DuplicateRemoval | null {
@@ -63,6 +81,11 @@ export function removalOf(group: DuplicateGroup, kept: readonly number[]): Dupli
 	}
 	const keeper = group.keeper !== null && kept.includes(group.keeper) ? group.keeper : Math.min(...kept)
 	return { group, keeper, removed }
+}
+
+/** The removal of the group's suggested choice, as the group view moves it (LOUPE-005.19). */
+export function suggestedRemoval(group: DuplicateGroup): DuplicateRemoval | null {
+	return removalOf(group, keptCopies(group, undefined))
 }
 
 /** The copy's files, lead first, as the server takes them. */
@@ -84,13 +107,17 @@ export function trashRequestOf(removal: DuplicateRemoval): DuplicateTrashGroup {
 
 /** The group's end from the server's answer, copy by copy in the order sent. */
 export function groupResultOf(removal: DuplicateRemoval, answer: readonly (readonly DuplicateTrashAnswer[])[]): GroupResult {
-	const sizes = new Map(removal.group.copies.flatMap((copy) => copy.files.map((file) => [file.fileId, file.size] as const)))
+	const files = new Map(removal.group.copies.flatMap((copy) => copy.files.map((file) => [file.fileId, file] as const)))
 	const trashed = answer.map((copy) => copy.filter((file) => file.result === TRASHED).map((file) => file.fileId)).filter((ids) => ids.length > 0)
 	const whole = answer.filter((copy) => copy.every((file) => file.result === TRASHED))
 	const all = answer.flat()
-	const outcome: GroupOutcome = whole.length === answer.length ? 'cleaned' : all.some((file) => file.result === KEEPER_CHANGED) ? 'changed' : 'failed'
-	const bytes = trashed.flat().reduce((sum, fileId) => sum + (sizes.get(fileId) ?? 0), 0)
-	return { removal, outcome, copies: whole.length, bytes, trashed }
+	const keeperChanged = all.some((file) => file.result === KEEPER_CHANGED)
+	const outcome: GroupOutcome = whole.length === answer.length ? 'cleaned' : keeperChanged ? 'changed' : 'failed'
+	const bytes = trashed.flat().reduce((sum, fileId) => sum + (files.get(fileId)?.size ?? 0), 0)
+	const failed = keeperChanged
+		? []
+		: all.filter((file) => file.result !== TRASHED).map(({ fileId, result }) => ({ fileId, name: files.get(fileId)?.name ?? String(fileId), result: isServerTrashFailure(result) ? result : FAILED }))
+	return { removal, outcome, copies: whole.length, bytes, trashed, failed }
 }
 
 /** The report of the run: the groups cleaned, the copies and bytes moved, the groups skipped and what *Restore* puts back. */

@@ -2,8 +2,10 @@
 
 - Status: accepted
 - Area: loupe
-- Origin: owner decision 2026-12-18, `docs/dev/plans/loupe-similar-concept.md` (steps L2, L4 and L5)
-- Depends on: LOUPE-001, LOUPE-002, DECISIONS-001, DUPLICATES-005, DUPLICATES-009
+- Origin: owner decision 2026-12-18, `docs/dev/plans/loupe-similar-concept.md` (steps L2, L4, L5
+  and L6)
+- Depends on: LOUPE-001, LOUPE-002, DECISIONS-001, DUPLICATES-005, DUPLICATES-006, DUPLICATES-009,
+  STATS-001
 
 ## Purpose
 
@@ -57,8 +59,9 @@ hash; *Compare them* is a later step.
 DUPLICATES-005: the preview, the path of the lead file shortened in the middle by the window's
 width budget (its full path in the `title` and in the text a screen reader reads), the folder's
 kind in words, the verdict in words (*Keep*, *Remove*, *Locked: selection folder*, *Decide*), the
-*Suggested* mark, the *Why* line and the facts. The shown photo's own row carries *This photo*. Read
-only: no buttons; overriding and moving copies to the trash bin are later steps.
+*Suggested* mark, the *Why* line and the facts. The shown photo's own row carries *This photo*. The
+verdicts are the suggested ones; overriding them is a later step. Moving copies to the trash bin is
+below.
 
 **Similar** (heading "Similar (n)", n the cards in the chosen scope) are cards in a fluid grid, the
 shown photo first as *This photo*, then the similar photos in the server's order, closest first.
@@ -128,6 +131,41 @@ saving each picture's state from before the step. The cull's own undo history is
 back and shows the error toast "Could not save the flags. They were put back."; a picture the
 server skips (no right to change it) is put back and named in the toast "{n} photos could not be
 flagged and were put back.". A failed undo leaves the cards as they are and shows the error toast.
+
+## Copies to the trash bin
+
+**The action.** Below the copy rows stands *Move n copies to trash…*, n the copies whose verdict is
+*Remove*; a locked copy is never among them. The button keeps its place while the section shows:
+it is disabled while nothing would go (no keeper suggested, every row *Decide*), while a duplicates
+cleanup runs (from here or from Duplicates) and after a run of this group until the group is opened
+again, as its rows still show what was there before. While the admin protects the originals
+(`protect_originals`, ADR 0079) the note "Removing is switched off by your admin" stands in its
+place.
+
+**The confirmation** is the one of DUPLICATES-006 for this one group: *Move n copies to the trash
+bin?*, the copies, files and space, "From {folder}" per source folder, "Kept in {folder}", what the
+merge writes into the keeper, and that everything goes to the trash bin. *Cancel* has the focus;
+*Cancel* and `Esc` move nothing.
+
+**The run** is the duplicates cleanup of the app shell (DUPLICATES-006): the merge into the keeper
+first (its sidecar and the decision store), then `POST /duplicates/trash` with the keeper's etag and
+hash checked again on the server, written to the run log. Its card shows in the group under the
+button: progress with *Stop*, then the report with every file that did not move and why, *Restore
+all*, *Try again* and *Close*; the job list shows it too. The removed copies count once, on the
+server, in `duplicates_removed_*` (STATS-001.101). An answer `400 locked` (a copy's folder became a
+selection folder since the look-up) ends the run with "A copy lies in a selection folder now, so
+nothing was moved." and moves nothing; `403 protected` ends it with the admin's note.
+
+**Afterwards.** The files the run moved leave the open cull when the group closes, so the loupe
+shows the next photo when the shown photo itself went; a run still going then takes them out when
+it ends. When *Restore all* brought every copy back, nothing leaves. Closing the group also forgets
+the look-up of every file of the group (see *Invalidation*), so the next look-up asks again.
+*Recent cleanups* on the Duplicates page keeps *Restore* after a reload (DUPLICATES-006.18).
+
+**Locked copies** (*Locked: selection folder* or *slideshow folder*) carry *Open in Selection
+folders*: it closes the loupe and opens *Selection folders* on the copy's folder, as Duplicates
+does (DUPLICATES-006.15). While that module is removed (ADR 0104), or the answer names no folder
+id, the row reads "Selection folder: keep or remove it in Files." without a button.
 
 ## Acceptance criteria
 
@@ -254,11 +292,62 @@ flagged and were put back.". A failed undo leaves the cards as they are and show
   not be read." and the flag buttons are disabled; a flag saved for a photo the cull holds shows
   in the cull on its JPEG and RAW, with no step in the cull's undo history
 
+### LOUPE-005.19 – The confirmation starts on Cancel
+
+- **Given** a group of the shown photo, kept, and its copy in a backup folder, marked *Remove*
+- **When** the user presses *Move 1 copy to trash…*, then *Cancel*
+- **Then** the confirmation names the backup folder under "From", the shown photo's folder under
+  "Kept in" and what the merge writes, *Cancel* has the focus, and nothing moved
+
+### LOUPE-005.20 – The copy goes to the trash bin after the merge
+
+- **Given** the copy has a rating the keeper lacks
+- **When** the user confirms
+- **Then** the keeper's sidecar holds the rating, the copy is in the trash bin, the card says "Moved
+  1 copy to the trash bin." with *Restore all*, the button stays in place, disabled, and
+  `duplicates_removed_pictures` rose by 1, once
+
+### LOUPE-005.21 – A file that did not move is listed
+
+- **Given** the server leaves one file of the copy where it was
+- **When** the run ends
+- **Then** the card names the group as skipped, lists the file by name with its reason and offers
+  *Try again*
+
+### LOUPE-005.22 – Protected originals and a locked copy
+
+- **Given** the admin protects the originals, and in another group a copy that the server answers
+  with `400 locked`
+- **When** the group shows, and when the user confirms the other group
+- **Then** the first shows "Removing is switched off by your admin" in place of the button; the
+  second ends with "A copy lies in a selection folder now, so nothing was moved." and moves nothing
+
+### LOUPE-005.23 – Restore after a reload
+
+- **Given** a copy moved to the trash bin from the group
+- **When** the page is loaded again and the user presses *Restore* in *Recent cleanups*
+- **Then** the copy is back in its folder
+
+### LOUPE-005.24 – The trashed photo leaves the loupe on Back
+
+- **Given** the shown photo's own copy is the one marked *Remove*
+- **When** the user moves it to the trash bin and goes back to the photo
+- **Then** the loupe shows the next photo and the cull no longer holds the trashed one; after
+  *Restore all* it stays
+
+### LOUPE-005.25 – A locked copy hands off to Selection folders
+
+- **Given** a copy in a selection folder
+- **When** the user presses *Open in Selection folders* on its row
+- **Then** the loupe closes and *Selection folders* opens on that folder; the copy is not counted in
+  *Move n copies to trash…*
+
 ## Not in the spec
 
 - The chip and the keys: LOUPE-001.44.
-- The rest of deciding in the group (moving copies or rejected photos to the trash bin, *Compare
-  them*, *Open this group in Duplicates*, *View*): later steps of the concept.
+- The rest of deciding in the group (overriding a copy's verdict, moving rejected photos to the
+  trash bin, *Compare them*, *Open this group in Duplicates*, *View*): later steps of the concept.
+- Restored photos come back into the open cull when their folder is listed again.
 - A server-side refusal of flags in a locked folder: the group leaves them out on the client.
 - Precomputing the answers on the server.
 
@@ -267,3 +356,5 @@ flagged and were put back.". A failed undo leaves the cards as they are and show
 - 2026-12-19: added.
 - 2026-12-20: the read-only group view (step L4).
 - 2026-12-20: flags in the group, also outside the folder set (step L5).
+- 2026-12-20: copies to the trash bin from the group, with the run, *Restore* and the hand-off of
+  locked copies (step L6).
