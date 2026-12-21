@@ -79,6 +79,7 @@ describe('useGridDone', () => {
 		expect(done.offer.value).toBeNull()
 		expect(done.endOffer.value).toBeNull()
 		expect(done.prompt.value).toBe(false)
+		expect(done.folderState.value).toBe('complete')
 		await done.markDone()
 		await done.markDoneAndStep()
 		expect(calls).toEqual([])

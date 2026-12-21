@@ -53,10 +53,8 @@ export function useGridDone(options: GridDoneOptions) {
 		return path === null ? null : findLevel(options.tree(), path)!.row
 	}
 
-	const offer = computed<GridDoneOffer | null>(() => {
-		if (options.pageView() === BROWSE_VIEW) {
-			return null
-		}
+	/** The open folder's done state in any view, for display only; nothing is offered from it. */
+	const folderOffer = computed<GridDoneOffer | null>(() => {
 		const { decided, total } = options.progress()
 		const rows = options.rows()
 		const row = gridDoneRow({ set: options.folderSet(), rows, cut: options.cut(), total })
@@ -66,6 +64,8 @@ export function useGridDone(options: GridDoneOptions) {
 		const undecided = total - decided
 		return { row, state: gridDoneState(row, undecided), undecided, total, next: nextOpenRow(row) }
 	})
+	/** What *Mark done* offers: nothing in Browse (FOLDERS-008.35). */
+	const offer = computed(() => (options.pageView() === BROWSE_VIEW ? null : folderOffer.value))
 
 	/** The one folder with its subfolders the end card and end row may mark done as a whole (BROWSE-003.16); null elsewhere. */
 	const subtree = computed(() => {
@@ -173,6 +173,7 @@ export function useGridDone(options: GridDoneOptions) {
 
 	return {
 		offer,
+		folderState: computed(() => folderOffer.value?.state ?? null),
 		endOffer,
 		prompt,
 		busy,
