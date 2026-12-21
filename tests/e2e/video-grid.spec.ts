@@ -92,7 +92,7 @@ for (const [name, device] of Object.entries(DEVICES)) {
 			await page.keyboard.press('4')
 			await expect(page.getByRole('status').filter({ hasText: 'Rated clip ★★★★' })).toBeVisible()
 			await page.keyboard.press('p')
-			await page.keyboard.press('Escape')
+			await loupe.getByRole('button', { name: 'Close loupe' }).click()
 			await expect(loupe).toBeHidden()
 			await writesSettled(page)
 			const sidecar = await clipSidecar(page, folder)
