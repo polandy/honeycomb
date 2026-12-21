@@ -30,6 +30,9 @@ export function clearCopyJobs(): void {
 /** The response of the request that starts a copy job. */
 export const copyStarted = (page: Page) => page.waitForResponse((response) => response.url().endsWith('/api/v1/copy/jobs') && response.request().method() === 'POST')
 
+/** The response of the request that undoes a copy job. */
+export const copyUndone = (page: Page) => page.waitForResponse((response) => /\/api\/v1\/copy\/jobs\/\d+\/undo$/.test(response.url()) && response.request().method() === 'POST')
+
 /** Opens *Copy…* on the clicked photos of the grid and returns its dialog. */
 export async function openCopy(page: Page, photos: string[] | 'all', title: string): Promise<Locator> {
 	const grid = page.getByRole('grid', { name: 'Photos' })
