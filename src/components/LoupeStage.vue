@@ -238,7 +238,7 @@ onBeforeUnmount(() => stopObserving())
 defineExpose({
 	/** Toggles between fit and 100 % on the focus tile, else the middle; with `from`, only when zoomed is `from`, saying whether it did. */
 	toggleZoom(from = zoomed.value): boolean {
-		if (from !== zoomed.value) {
+		if (from !== zoomed.value || isVideoEntry(member.value)) {
 			return false
 		}
 		const spot = focusTile.value === null ? { x: 0, y: 0 } : spotOf(focusTileCentre(focusTile.value), fitted.value)
