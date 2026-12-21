@@ -140,4 +140,4 @@ Back and Forward walk the folders and searches the person went through.
 | 2026-12-08 | The path is the full path, without a `root` parameter; one-folder culls take this address; Back focuses the folder's last focused photo of the visit. |
 | 2026-12-08 | A folder outside the library roots keeps the cull address (BROWSE-006.12). |
 | 2026-12-08 | A navigation entry leaves the address alone (BROWSE-006.13). |
-| 2026-12-21 | Back and Forward close the open loupe when they open another folder (.4). The folder and photo address with its history entries is proven on phone and tablet by e2e (.1, .3, .4, .7, .8, .10, .11, .12, .13); the search address (.2, .5, .6) waits for Search S4. |
+| 2026-12-21 | Back and Forward close the open loupe when they open another folder (.4). Back, Forward, a reload and the cull address are proven on phone and tablet by e2e (.3, .4, .7, .8, .11); the search address (.2, .5, .6) waits for Search S4. |
