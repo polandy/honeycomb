@@ -549,7 +549,9 @@ IMAGES-001.
 
 - **Given** the loupe on a video
 - **When** it opens, and the user pages to the next picture and back
-- **Then** it shows the browser's `<video>` with native controls, `playsinline` and `preload="metadata"`,
+- **Then** it shows the browser's `<video>`, which plays the file from its WebDAV URL under the
+  user's files so the browser's range requests work, with native controls, `playsinline` and
+  `preload="metadata"`,
   the preview frame as its poster, and never starts playing by itself (no autoplay, so no sound
   without a tap); leaving the video pauses it; there is no zoom, pan or rotation on a video;
   Pick, Reject, stars and colour label work as on a photo (LOUPE-002) and persist in the sidecar
