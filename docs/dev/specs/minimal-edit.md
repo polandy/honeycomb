@@ -13,7 +13,14 @@ SPDX-License-Identifier: AGPL-3.0-or-later
   mockups, ten phases).
 - Mockup: [`docs/dev/mockup/minimal-edit/index.html`](../mockup/minimal-edit/index.html),
   interactive, no build; photo sources in [`SOURCES.md`](../mockup/minimal-edit/SOURCES.md).
-- ADR: [0124](../adr/0124-edit-pipeline-crs-settings-and-adjustment-registry.md) (accepted).
+- ADR: [0124](../adr/0124-edit-pipeline-crs-settings-and-adjustment-registry.md) (accepted), amended
+  by [0125](../adr/0125-raw-develop-in-the-browser.md) (proposed).
+- **One design for JPEG and RAW (draft of 2026-12-21, awaiting owner approval):** this file
+  describes everything the edit of a rendered file and the develop of a RAW share; the paragraphs
+  marked *RAW develop* say where a RAW differs and point to [`raw-develop.md`](raw-develop.md),
+  which holds only what is RAW-specific. Until the owner approves that concept, those paragraphs are
+  a proposal and the EDIT specs stand as accepted. The build order of both is
+  [`edit-tasks.md`](edit-tasks.md), which replaces the step list E1 to E30 below.
 
 ## Contents
 
@@ -43,6 +50,10 @@ and store it so that other tools that understand the same settings render the sa
 later". The owner's request of 2026-12-20 overrides that line. With the sign-off of 2026-12-21,
 step E0 added the section *1.11 Photo editing* with the scope below and narrowed §1.10 to "no
 developing of RAW data, no local edits (masks, healing), no lens corrections, no profiles".
+
+*RAW develop:* the owner's request of 2026-12-21 lifts three of those four: developing RAW data, the
+lens corrections the camera stored in the RAW, and profiles. Local edits stay a non-goal. Task T00
+rewrites §1.10 and §1.11 once [`raw-develop.md`](raw-develop.md) is approved.
 
 ## What the owner gets
 
@@ -185,8 +196,8 @@ scope and not shown.
 | Light | Exposure, Contrast, Highlights, Shadows, Whites, Blacks | v1 | The core of every quick edit |
 | Light | Tone curve (parametric and point) | later | Needs its own editor widget; the settings model already has room (`ToneCurvePV2012`, `Parametric*`) |
 | Light | HDR editing | never | Needs HDR source data and an HDR display path |
-| Colour | Temp, Tint | v1 | Stored as increments, see [White balance](#white-balance) |
-| Colour | White balance presets and picker | later | The picker needs a sample-a-pixel tool; presets other than *As shot* need the RAW |
+| Colour | Temp, Tint | v1 | Increments on a rendered file, Kelvin and tint on a RAW, see [White balance](#white-balance) |
+| Colour | White balance presets and picker | presets with RAW develop, picker later | The picker needs a sample-a-pixel tool; presets other than *As Shot* need the RAW and come with it |
 | Colour | Vibrance, Saturation | v1 | |
 | Colour | Black and white | v1 | One toggle (`ConvertToGrayscale`); the grey mixer is later with the colour mixer |
 | Colour | Colour mixer (hue, saturation, luminance per colour) | later | 24 more values and a second panel level; one module in the pipeline |
@@ -200,7 +211,7 @@ scope and not shown.
 | Detail | Sharpening: Amount | v1 | |
 | Detail | Sharpening: Radius, Detail, Masking | later | Three parameters of the same module |
 | Detail | Noise reduction, colour noise reduction | later | An edge-preserving filter costs more than one pass; AI denoise is never |
-| Optics | Remove chromatic aberration, lens corrections | never | Need lens profiles and RAW data; the camera JPEG is already corrected |
+| Optics | Remove chromatic aberration, lens corrections | with RAW develop, from the camera's own data | The camera JPEG is already corrected; a developed RAW gets the corrections the camera stored in it ([`raw-develop.md`](raw-develop.md#lens-corrections-from-the-raf)); a lens profile database stays out |
 | Geometry | Upright, distortion, perspective ¹ | never | A RAW developer's job |
 | Lens blur ¹ | Depth blur | never | Needs a depth model |
 | Rail | Crop, straighten, turn, flip | v1 | |
@@ -233,8 +244,12 @@ because two copies can disagree and the rule for which one wins is a bug waiting
 | Shadows | `Shadows2012` | −100 … +100 | 1 | 0 |
 | Whites | `Whites2012` | −100 … +100 | 1 | 0 |
 | Blacks | `Blacks2012` | −100 … +100 | 1 | 0 |
-| Temp | `IncrementalTemperature` | −100 … +100 | 1 | 0 |
-| Tint | `IncrementalTint` | −100 … +100 | 1 | 0 |
+| Temp (rendered file) | `IncrementalTemperature` | −100 … +100 | 1 | 0 |
+| Tint (rendered file) | `IncrementalTint` | −100 … +100 | 1 | 0 |
+| White balance (RAW) | `WhiteBalance` | As Shot, presets, Custom | – | As Shot |
+| Temp (RAW) | `Temperature` | 2000 … 50000 K | 50 K | the as-shot value |
+| Tint (RAW) | `Tint` | −150 … +150 | 1 | the as-shot value |
+| Profile (RAW) | `honeycomb:Profile` | Standard, Neutral, Vivid | – | Standard |
 | Vibrance | `Vibrance` | −100 … +100 | 1 | 0 |
 | Saturation | `Saturation` | −100 … +100 | 1 | 0 |
 | Black and white | `ConvertToGrayscale` | True, False | – | False |
@@ -244,9 +259,17 @@ because two copies can disagree and the rule for which one wins is a bug waiting
 | Vignette | `PostCropVignetteAmount` | −100 … +100 | 1 | 0 |
 | Midpoint | `PostCropVignetteMidpoint` | 0 … 100 | 1 | 50 |
 | Feather | `PostCropVignetteFeather` | 0 … 100 | 1 | 50 |
-| Sharpening | `Sharpness` | 0 … 150 | 1 | 0 for a rendered file |
+| Sharpening | `Sharpness` | 0 … 150 | 1 | 0 for a rendered file, 40 for a RAW |
+| Noise reduction (RAW) | `LuminanceSmoothing` | 0 … 100 | 1 | 0 |
 | Crop | `HasCrop`, `CropLeft`, `CropTop`, `CropRight`, `CropBottom`, `CropAngle` | fractions 0 … 1, angle −45 … +45 | 0.1° | no crop |
 | Turn, flip | `tiff:Orientation` (LOUPE-004) | 8 values | – | as shot |
+
+**The input kind.** A picture is edited from one of two sources: its **rendered file** (a JPEG, or a
+RAW's embedded preview), or, when it has a RAW of a supported camera, the **sensor data of that
+RAW** (*RAW develop*, [`raw-develop.md`](raw-develop.md#which-photos-are-developed)). The kind
+belongs to the picture, so every device reads the same settings the same way. A row of the table
+without a kind serves both; a neutral value may differ per kind. Everything below holds for both
+kinds unless it says otherwise.
 
 Rules of the model:
 
@@ -271,18 +294,26 @@ Rules of the model:
 
 ### White balance
 
-A RAW developer stores white balance as absolute `crs:Temperature` in Kelvin and `crs:Tint`, because
-it knows the as-shot value from the RAW data. honeycomb never decodes RAW data: it shows the
-rendered file or the RAW's embedded preview, whose white balance is already baked in. So Temp and
-Tint are **increments on a rendered image**, exactly the properties the reference editor itself uses
-for a JPEG (`IncrementalTemperature`, `IncrementalTint`, −100 … +100), and the same sliders with the
-same range show for every picture.
+White balance is the one setting whose meaning depends on the source.
 
-Consequence, stated in the panel for a picture with a RAW member ("The preview is rendered from the
-JPEG. A RAW developer may show white balance differently."): a RAW developer that opens the RAW with
-honeycomb's sidecar applies every other setting, but is expected to ignore the increments and keep
-its as-shot white balance. That is the honest limit of editing without developing; all other sliders
-carry over.
+- **A rendered file** has its white balance baked in. Temp and Tint are **increments** on it,
+  exactly the properties the reference editor itself uses for a JPEG (`IncrementalTemperature`,
+  `IncrementalTint`, −100 … +100).
+- **A RAW** (*RAW develop*) knows the light it was shot in. Temp is the **temperature in Kelvin**
+  and starts at the camera's as-shot value, Tint likewise, and a *White balance* list offers As Shot
+  and the presets (`crs:WhiteBalance`, `crs:Temperature`, `crs:Tint`). As Shot writes no numbers.
+  These are the properties a RAW developer reads, so a Camera Raw based developer that opens the RAW
+  with honeycomb's sidecar shows the same white balance choice, rendered by its own profile. How the
+  numbers are computed and where they differ from the reference editor's:
+  [`raw-develop.md`](raw-develop.md#absolute-white-balance).
+
+A picture is never written with both forms: the incremental properties belong to rendered pictures,
+the absolute ones to RAW pictures. Between the two kinds white balance is not pasted ([Copy
+settings](#copy-settings)).
+
+A picture with a RAW of a camera honeycomb does not develop is edited on its rendered file. For it
+the earlier limit stands: a RAW developer that opens the RAW with honeycomb's sidecar applies every
+other setting and is expected to ignore the increments.
 
 ### Geometry
 
@@ -323,7 +354,7 @@ orientation shows them.
 | honeycomb | yes | this concept | the edit |
 | digiKam | **no**: `crs` is only listed for the metadata viewer | digiKam master 5a2e015, `core/libs/metadataengine/engine/metaengine_xmp.cpp:1343` | the original, uncropped; the values in its metadata view; turns and flips through `tiff:Orientation` |
 | darktable | **partly**: crop, angle, exposure, blacks, vignette, saturation | darktable master bc1c87a, `src/develop/lightroom.c` | only from `IMG.xmp`, at import without an own sidecar or on the first darkroom open |
-| Camera Raw based developers | **yes** for a RAW with the shared sidecar `IMG.xmp` | the vendor's sidecar rule (a RAW reads `IMG.xmp`, a JPEG its embedded XMP); not tested here | the edit, developed from the RAW with the developer's own profile and white balance |
+| Camera Raw based developers | **yes** for a RAW with the shared sidecar `IMG.xmp` | the vendor's sidecar rule (a RAW reads `IMG.xmp`, a JPEG its embedded XMP); not tested here | the edit, developed from the RAW with the developer's own profile; the white balance too when honeycomb developed the RAW (absolute values), its own as-shot white balance otherwise |
 | Nextcloud Files and Photos, file managers, phones | no | – | the original |
 | ExifTool | reads all values | `XMP.pm`, crs table | the numbers |
 
@@ -342,7 +373,7 @@ sidecar backup of the requirements covers the rest.
 | Found in the sidecar | honeycomb does |
 |---|---|
 | Only properties of the table above | adopts them as the edit; it can be refined |
-| Those plus settings honeycomb does not render (curve, colour mix, masks, profile, lens corrections, …) | renders what it supports, shows the chip *Edited elsewhere* with the note "Some settings from another program are not shown here.", and keeps Edit enabled; saving changes only honeycomb's properties and leaves the rest byte for byte |
+| Those plus settings honeycomb does not render (curve, colour mix, masks, another program's camera profile or look, lens profile settings, …) | renders what it supports, shows the chip *Edited elsewhere* with the note "Some settings from another program are not shown here.", and keeps Edit enabled; saving changes only honeycomb's properties and leaves the rest byte for byte |
 | A setting written at the other tool's default (sharpening 40 on a RAW, noise reduction) | counts as not rendered and does not raise the chip; the list of such defaults comes from the E2 fixture |
 | darktable history (`darktable:history`) | ignored for the look; Edit works |
 
@@ -355,6 +386,14 @@ overwritten.
 The edit is rendered in the browser with WebGL2 on the preview the loupe already shows (IMAGES-001:
 1024 px to fit, 4096 px when zoomed, 256 px for tiles). Nothing is rendered on the server and no new
 image is stored.
+
+**One pipeline, a head per input kind.** The stages below are the pipeline of a **rendered file**.
+For a **RAW** (*RAW develop*) the first stages are replaced by a scene-referred head on the linear
+proxy (white balance in camera space, highlight reconstruction, camera matrix, exposure, highlights
+and shadows on scene light, the profile's curve: [`raw-develop.md`](raw-develop.md#the-develop));
+from Whites and Blacks on, both kinds run the same stages with the same formulas. The source of a
+RAW is its proxy, decoded once per device in the browser; still nothing is rendered on the server
+and no edited image is stored.
 
 The preview is display-referred sRGB with the camera's look baked in. The pipeline decodes it to
 linear light, applies the stages in a fixed order and encodes back. Each stage is an identity at its
@@ -385,7 +424,8 @@ be identical; the fitting below makes them as close as a single-pass shader on a
 and the tolerance says how close that is, per slider, in numbers.
 
 **Limits of a JPEG source:** clipped highlights cannot be recovered, strong shadow lifts show noise
-and 8-bit banding earlier than on RAW data. The reference editor has the same limits on a JPEG.
+and 8-bit banding earlier than on RAW data. The reference editor has the same limits on a JPEG. A
+picture developed from its RAW does not have them: that is what RAW develop is for.
 Colour is treated as sRGB; a wide-gamut JPEG is shown slightly desaturated in the edit view until
 colour management is added (later).
 
@@ -440,6 +480,9 @@ Statistics of the picture as shown (the 1024 px preview reduced to at most 480 p
 a 256-bin histogram of gamma-encoded luminance, its percentiles, the mean saturation, and the
 average colour of the near-neutral pixels (low saturation, mid-tones).
 
+*RAW develop:* for a RAW the picture as shown is its unedited develop, and Auto's white balance
+result is a temperature and a tint instead of increments (task R08).
+
 ### Algorithm
 
 Each step works on the statistics as predicted after the steps before it, so the sliders do not
@@ -492,6 +535,12 @@ fit, not a change of the design.
 Three layers with one direction of dependency: **pure logic** (settings, geometry, reference render,
 Auto, history) knows nothing of the DOM, WebGL or the network; **the renderer** turns the registry
 into a shader; **the UI** is built from the registry. PHP changes only for the cache column.
+
+*RAW develop* adds no layer: the registry knows the **input kind** of an adjustment, the renderer
+draws an **edit source** (an 8-bit picture or a linear proxy), and a develop service outside the
+pure logic provides the proxy. Its modules (`src/logic/raw/`, `src/raw/`) and the changed seams are
+in [`raw-develop.md`](raw-develop.md#architecture) and
+[`edit-tasks.md`](edit-tasks.md#interfaces-the-changed-tasks-share).
 
 ```text
 src/logic/edit/                 pure TypeScript, 95 % lines / 90 % branches (ADR 0006)
@@ -634,6 +683,11 @@ export function renderReference(src: PixelGrid, settings: EditSettings): PixelGr
 *Copy settings* opens a dialog built like the reference editor's, in honeycomb's tokens: a bottom
 sheet below 600 px, a centred dialog above.
 
+*RAW develop:* a RAW picture offers one more group, *Profile*. Between pictures of the same input
+kind everything checked travels. Between a RAW and a rendered picture, white balance and profile are
+not pasted, a value at its kind's default arrives as the target's default (Sharpening 40 of a RAW
+does not become an edit of a JPEG), and the toast names what stayed.
+
 - **Header:** close (X) on the left, the title *Copy settings*, a round confirm button with a check
   on the right. A line below names the source photo.
 - **Select:** a menu with the presets *All*, *Modified* (the settings that differ from neutral on
@@ -721,6 +775,11 @@ look: crop, angle, sliders, Black and white and effects. That is the grid, the f
 and similar-photo groups, Duplicates, Browse and the pictures inside dialogs and
 toasts. The loupe shows it anyway. An unedited photo is untouched by all of this: a plain image, no
 renderer, no cost.
+
+*RAW develop:* an edited RAW picture's thumbnail is rendered from its proxy when the device has it,
+else from the rendered file as an **approximate preview** of the same settings
+([`raw-develop.md`](raw-develop.md#the-flow)); the source is part of the thumbnail's key. An
+unedited RAW picture is never developed for a thumbnail.
 
 **The mark:** a small round badge with the sliders glyph in a corner of the thumbnail, with the
 accessible name "Edited" (the thumbnail's own name ends in ", edited"). It is a shape, not a colour,
@@ -816,12 +875,20 @@ they are, and no existing file is ever replaced.
   runs the same pipeline as the loupe at the chosen size and encodes with the canvas. Where a
   device's canvas limit is below the photo's size, *Original* is the largest size the device can
   render and the summary line shows it; nothing is silently made smaller than it says.
+  *RAW develop:* a RAW picture is exported from its proxy up to 2560 px; full size develops the RAW
+  at full resolution and is offered where the device can do it (a later slice, on a computer).
 - **The copy is an ordinary photo afterwards:** `…-edited.jpg` does not pair with the RAW (the stem
   differs), has no edit of its own and shows up in the grid of its folder like any other file.
 - **Not in v1:** export of a selection (a job with progress, F3), other formats, the device's share
   sheet, export presets. They are in the [Later](#later-each-one-adjustment-or-one-view) list.
 
 ## Build plan
+
+> **Replaced as the build order (draft of 2026-12-21):** the one task list for the JPEG edit and the
+RAW develop is [`edit-tasks.md`](edit-tasks.md). It keeps 13 of the steps below as they are, changes
+14 where the input kind reaches them and merges 3 with their RAW counterpart; its *Was* column names
+each. The step sections below stay as the detail of those tasks; where a row of the task list says
+*changed*, the row wins.
 
 Each step is one pull request, test first (the failing tests are their own commit), deterministic
 (no sleeps, no wall clock, no network), with the repository's gates green. A step lists what it
@@ -1425,7 +1492,8 @@ Decided by recommendation, as the task asks; the owner can overturn any of them 
 
 1. **One vocabulary: crs only.** The first draft's `honeycomb:Edit` struct beside the crs properties
    is dropped; two copies can disagree.
-2. **Temp and Tint are increments** (`IncrementalTemperature`, `IncrementalTint`) for every picture,
+2. *(Narrowed by decision 70.)* **Temp and Tint are increments** (`IncrementalTemperature`,
+   `IncrementalTint`) for every picture,
    because honeycomb only ever renders an already rendered image. The first draft kept them out of a
    RAW's sidecar; writing them is harmless (a RAW developer ignores them) and keeps one rule.
 3. **Foreign settings are preserved and Edit stays enabled**, with the chip *Edited elsewhere*; the
@@ -1582,11 +1650,22 @@ Decided by recommendation, as the task asks; the owner can overturn any of them 
     their chapters.
 67. **One `TODO.md` item per step,** appended to the end of *Milestones* in plan order, each
     naming its criteria; E28 and E29 depend on nothing and can be taken at once.
-68. **§1.10 is narrowed, not deleted:** RAW development, local edits, lens corrections and profiles
+68. *(Superseded in part by decision 71.)* **§1.10 is narrowed, not deleted:** RAW development,
+    local edits, lens corrections and profiles
     stay non-goals, and §1.11 names the editing scope and points here.
 69. **The E0 pull request targets `main`** and carries the concept branch's commits with it, so the
     concept, the mockup and their sign-off land together in one squash commit; the branch
     `concept/minimal-edit` has no pull request of its own.
+
+70. **(Draft, 2026-12-21.) The edit has an input kind.** A picture with a RAW of a supported camera
+    is edited from the RAW's sensor data, every other picture from its rendered file. Increments are
+    the white balance of rendered pictures only; a RAW uses the absolute properties. One registry,
+    one panel, one sidecar vocabulary, one pipeline tail; the head differs.
+71. **(Draft, 2026-12-21.) RAW develop, the camera's own lens corrections and honeycomb's own
+    profiles are in scope** by the owner's request; local edits stay out. The decisions that are
+    RAW-specific are in [`raw-develop.md`](raw-develop.md#decisions-self).
+72. **(Draft, 2026-12-21.) One task list.** [`edit-tasks.md`](edit-tasks.md) replaces the order of
+    the steps E1 to E30; the step sections stay as detail.
 
 ## Glossary words (added to the glossary in E0)
 
@@ -1605,6 +1684,10 @@ Decided by recommendation, as the task asks; the owner can overturn any of them 
   action of MOVE-006).
 
 ## Out of scope
+
+*(Draft of 2026-12-21: with [`raw-develop.md`](raw-develop.md) approved, developing RAW data, the
+camera's own lens corrections and honeycomb's own profiles move into scope; the rest of this list
+stands for both kinds.)*
 
 Developing RAW data, local edits of any kind, lens corrections, profiles, edit versions, replacing
 the original with its edited picture, editing in Browse's protected views (read-only stays
