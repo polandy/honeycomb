@@ -39,8 +39,8 @@ import { isVideoEntry } from '../logic/video.ts'
 import { useLoupeDecisions } from '../loupe/loupe-decisions.ts'
 import { useLoupePanels } from '../loupe/loupe-panels.ts'
 import { decodeSource, usePrefetch } from '../loupe/loupe-prefetch.ts'
-import { useEndShown } from '../loupe/use-end-shown.ts'
 import { useLoupeLookalikes } from '../loupe/use-loupe-lookalikes.ts'
+import { useLoupePaging } from '../loupe/use-loupe-paging.ts'
 import { useLoupeSeries } from '../series/loupe-series.ts'
 import { notInSeriesHint } from '../series/not-in-series.ts'
 import { useSeriesHint } from '../series/series-hint.ts'
@@ -79,6 +79,9 @@ const props = withDefaults(defineProps<PhotoLoupeProps>(), {
 })
 
 const emit = defineEmits<PhotoLoupeEmits>()
+
+/** Paging, and whether the end card shows over the last photo (LOUPE-001.37). */
+const { endShown, go, forward } = useLoupePaging(props, (index) => emit('update:index', index))
 
 const root = useTemplateRef<HTMLElement>('root')
 const stage = useTemplateRef<InstanceType<typeof LoupeStage>>('stage')
@@ -134,9 +137,6 @@ const sourcesAt = (index: number) => loupeSources(imageMember(props.pictures[ind
 watch(() => props.index, (index) => prefetcher.prefetchAround(index, props.pictures.length, sourcesAt), { immediate: true })
 watch(seriesHint.shown, (shown) => shown && overlays.wake())
 
-/** Whether the end card shows over the last photo (LOUPE-001.37). */
-const endShown = useEndShown(() => props.index, () => props.folderEnd?.folder, () => props.pictures)
-
 /** Whether the loupe is in landscape on touch, where the controls sit at the edges (LOUPE-002.22). */
 const touchLandscape = useMediaQuery('(orientation: landscape) and (pointer: coarse)')
 /** Whether a preview tier of the shown photo painted (LOUPE-002.28). */
@@ -179,23 +179,6 @@ function reject() {
 function undo() {
 	endShown.value = false
 	emit('undo')
-}
-
-/** Shows the picture at `index` if there is one. */
-function go(index: number) {
-	endShown.value = false
-	if (index >= 0 && index < props.pictures.length && index !== props.index) {
-		emit('update:index', index)
-	}
-}
-
-/** Pages forward; past the last photo shows the end card, which only its buttons act on (BROWSE-003.2, SEARCH-003.16). */
-function forward() {
-	if (props.index < props.pictures.length - 1 || (props.folderEnd === null && props.results === null)) {
-		go(props.index + 1)
-	} else {
-		endShown.value = true
-	}
 }
 
 /** Closes the end card on the last photo and gives the keys back to the loupe (BROWSE-003.24). */
