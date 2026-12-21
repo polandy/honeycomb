@@ -86,5 +86,10 @@ const emit = defineEmits<{
 	.grid-end-row {
 		--default-clickable-area: 44px;
 	}
+
+	/* A key cap has no room beside a label on a phone and would push the label out of view. */
+	.grid-end-row :deep(kbd) {
+		display: none;
+	}
 }
 </style>
