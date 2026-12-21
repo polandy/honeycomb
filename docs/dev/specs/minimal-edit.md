@@ -1584,6 +1584,9 @@ Decided by recommendation, as the task asks; the owner can overturn any of them 
     naming its criteria; E28 and E29 depend on nothing and can be taken at once.
 68. **§1.10 is narrowed, not deleted:** RAW development, local edits, lens corrections and profiles
     stay non-goals, and §1.11 names the editing scope and points here.
+69. **The E0 pull request targets `main`** and carries the concept branch's commits with it, so the
+    concept, the mockup and their sign-off land together in one squash commit; the branch
+    `concept/minimal-edit` has no pull request of its own.
 
 ## Glossary words (added to the glossary in E0)
 
