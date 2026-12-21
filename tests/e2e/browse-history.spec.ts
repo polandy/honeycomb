@@ -168,6 +168,12 @@ for (const device of DEVICES) {
 
 			await expect(cells(page)).toHaveCount(3)
 			await expect(page).toHaveURL(/#\/browse\/Library\/Iceland\/Day%201\?v=1&view=cull$/)
+			// The end row joins the grid once the listing is complete; its buttons and key caps are the widest part of the page.
+			await expect(page.getByRole('rowheader', { name: /^End of Day 1/ })).toBeVisible()
+			if (device.narrow) {
+				// A key cap would push a wide font's button label out of the phone's width.
+				await expect(page.getByRole('rowheader').locator('kbd:visible')).toHaveCount(0)
+			}
 			await expectNoSidewaysScroll(page)
 		})
 	})
