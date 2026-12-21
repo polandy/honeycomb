@@ -129,7 +129,7 @@ trait LookalikesFixture {
 	private function lookalikes(): Lookalikes {
 		$config = $this->createStub(IUserConfig::class);
 		$config->method('getValueString')->willReturnCallback(
-			static fn (string $userId, string $app, string $key, string $default = ''): string => $key === 'library_roots' ? $this->roots : $default,
+			fn (string $userId, string $app, string $key, string $default = ''): string => $key === 'library_roots' ? $this->roots : $default,
 		);
 		$manager = $this->createStub(IFilesMetadataManager::class);
 		$manager->method('getMetadataForFiles')->willReturnCallback(/** @param list<int> $fileIds */ function (array $fileIds): array {
