@@ -73,7 +73,7 @@ final class FileCacheLibrary implements LibraryFiles {
 	#[\Override]
 	public function photoFiles(array $folderIds): array {
 		$files = [];
-		foreach ($this->photoRows($folderIds, 'mtime') as $row) {
+		foreach ($this->mediaRows($folderIds, 'mtime', ['image', 'video']) as $row) {
 			$files[] = ['fileId' => (int)$row['fileid'], 'parent' => (int)$row['parent'], 'name' => (string)$row['name'], 'size' => (int)$row['size'], 'mtime' => (int)$row['mtime']];
 		}
 		return $files;
@@ -82,7 +82,7 @@ final class FileCacheLibrary implements LibraryFiles {
 	#[\Override]
 	public function hashFiles(array $folderIds): array {
 		$files = [];
-		foreach ($this->photoRows($folderIds, 'etag') as $row) {
+		foreach ($this->mediaRows($folderIds, 'etag', ['image']) as $row) {
 			$files[] = ['fileId' => (int)$row['fileid'], 'parent' => (int)$row['parent'], 'name' => (string)$row['name'], 'size' => (int)$row['size'], 'etag' => (string)$row['etag']];
 		}
 		return $files;
@@ -99,16 +99,18 @@ final class FileCacheLibrary implements LibraryFiles {
 	}
 
 	/**
-	 * The file cache rows of the photos directly in `$folderIds`, hidden ones left out.
+	 * The file cache rows directly in `$folderIds` of the mime parts and the untyped RAWs, hidden ones left out.
 	 * @param list<int> $folderIds
+	 * @param list<string> $mimeParts
 	 * @return \Generator<array<string, mixed>>
 	 */
-	private function photoRows(array $folderIds, string $column): \Generator {
-		return $this->fileRows($folderIds, $column, function (IQueryBuilder $query): ICompositeExpression {
+	private function mediaRows(array $folderIds, string $column, array $mimeParts): \Generator {
+		return $this->fileRows($folderIds, $column, function (IQueryBuilder $query) use ($mimeParts): ICompositeExpression {
 			$expr = $query->expr();
+			$typed = array_map(fn (string $part): string => $expr->eq('mimepart', $query->createNamedParameter($this->mimeTypes->getId($part), IQueryBuilder::PARAM_INT)), $mimeParts);
 			$untypedRaws = array_map(static fn (string $extension): string => $expr->iLike('name', $query->createNamedParameter('%.' . $extension)), UntypedRaw::EXTENSIONS);
 			return $expr->orX(
-				$expr->eq('mimepart', $query->createNamedParameter($this->mimeTypes->getId('image'), IQueryBuilder::PARAM_INT)),
+				...$typed,
 				...$untypedRaws,
 			);
 		});

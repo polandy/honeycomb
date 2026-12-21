@@ -100,6 +100,8 @@ trait FolderTreeFixture {
 		$file->method('getMimetype')->willReturn(match (strtolower(pathinfo($path, PATHINFO_EXTENSION))) {
 			'jpg' => 'image/jpeg',
 			'nef' => 'image/x-dcraw',
+			'heic' => 'image/heic',
+			'mov' => 'video/quicktime',
 			default => 'application/octet-stream',
 		});
 		return $file;

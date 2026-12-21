@@ -19,14 +19,14 @@ interface LibraryFiles {
 	public function folders(Folder $root): array;
 
 	/**
-	 * The photo files, hidden ones left out, directly in the folders `$folderIds`.
+	 * The photo and video files, hidden ones left out, directly in the folders `$folderIds`.
 	 * @param list<int> $folderIds
 	 * @return list<array{fileId: int, parent: int, name: string, size: int, mtime: int}>
 	 */
 	public function photoFiles(array $folderIds): array;
 
 	/**
-	 * The same photo files as `photoFiles()`, with the size and etag the hashing compares (ADR 0097).
+	 * The photo files of `photoFiles()` without the videos, with the size and etag the hashing compares (ADR 0097).
 	 * @param list<int> $folderIds
 	 * @return list<array{fileId: int, parent: int, name: string, size: int, etag: string}>
 	 */

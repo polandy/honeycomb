@@ -82,6 +82,12 @@ for (const [name, device] of Object.entries(DEVICES)) {
 			await loupe.getByRole('dialog', { name: 'How to cull' }).getByRole('button', { name: 'Got it' }).click()
 			await expectNoSidewaysScroll(page)
 			await page.screenshot({ path: testInfo.outputPath('video-loupe.png') })
+			await expect(loupe.getByRole('button', { name: 'Toggle fit and 100 percent' })).toHaveCount(0)
+			await loupe.getByRole('button', { name: 'More' }).click()
+			await expect(page.getByRole('menuitemcheckbox', { name: 'Filmstrip' })).toBeVisible()
+			await expect(page.getByRole('menuitem', { name: /^Rotate/ })).toHaveCount(0)
+			await page.keyboard.press('Escape')
+			await expect(page.getByRole('menuitemcheckbox', { name: 'Filmstrip' })).toBeHidden()
 
 			await page.keyboard.press('4')
 			await expect(page.getByRole('status').filter({ hasText: 'Rated clip ★★★★' })).toBeVisible()

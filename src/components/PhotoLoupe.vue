@@ -5,6 +5,7 @@
 <script setup lang="ts">
 import type { HotkeyIntent } from '../logic/hotkeys.ts'
 import type { LoupeBarControls } from '../logic/loupe-bar.ts'
+import type { TurnDirection } from '../logic/orientation.ts'
 import type { Writability } from '../logic/writability.ts'
 import type { PhotoLoupeEmits, PhotoLoupeProps } from '../loupe/photo-loupe-props.ts'
 import type { HotkeyHandlers } from '../shared/hotkeys-flow.ts'
@@ -34,6 +35,7 @@ import { NO_SWIPES } from '../logic/loupe-gesture.ts'
 import { EVERYTHING } from '../logic/opened-source.ts'
 import { fileKind, hasRaw } from '../logic/pair-badge.ts'
 import { DIVIDER_WIDTH, FLAG_RAIL, INFO_PANEL } from '../logic/panel-width.ts'
+import { isVideoEntry } from '../logic/video.ts'
 import { useLoupeDecisions } from '../loupe/loupe-decisions.ts'
 import { useLoupePanels } from '../loupe/loupe-panels.ts'
 import { decodeSource, usePrefetch } from '../loupe/loupe-prefetch.ts'
@@ -108,6 +110,8 @@ const decisions = useLoupeDecisions({
 })
 
 const picture = computed(() => props.pictures[props.index]!)
+const isVideo = computed(() => picture.value.rendered !== null && isVideoEntry(picture.value.rendered))
+const rotatable = computed(() => props.capabilities.rotate && !isVideo.value)
 /** The swipes the stage hints at and the guide shows: none in Browse. */
 const swipes = computed(() => (props.preset.swipeDecides ? props.settings.swipes : NO_SWIPES))
 const loupeSeries = useLoupeSeries({
@@ -219,11 +223,16 @@ const hotkeys: HotkeyHandlers = {
 	info: () => panels.setInfoOpen(!infoOpen.value),
 	'flag-buttons': () => decisions.setFlagButtonsShown(!props.settings.flagButtonsShown, true),
 	...(props.undoable !== null && { undo }),
-	...(props.capabilities.rotate && { 'rotate-left': () => emit('rotate', picture.value, 'left'), 'rotate-right': () => emit('rotate', picture.value, 'right') }),
+	...(props.capabilities.rotate && { 'rotate-left': () => turn('left'), 'rotate-right': () => turn('right') }),
 	...(props.capabilities.tags && { tag: () => emit('tag', picture.value) }),
 	...(props.capabilities.similarity && { lookalikes: () => emit('openLookalikes', picture.value) }),
 	...(props.capabilities.series && { compare: () => loupeSeries.compareAt(props.index), 'pick-rest': loupeSeries.pickRest }),
 	decide: (intent, advance) => (intent.kind !== 'keepRaw' || props.capabilities.keepRaw) && !waitsForPaint(intent) && decisions.decideByKey(intent, advance),
+}
+
+/** Turns the shown picture by key; a video does not turn (LOUPE-001.45). */
+function turn(direction: TurnDirection) {
+	return rotatable.value && emit('rotate', picture.value, direction)
 }
 
 /** Whether a reject by key waits for the photo to paint, under the bar only (LOUPE-002.28). */
@@ -271,7 +280,8 @@ onMounted(() => {
 				:counter="props.counter"
 				:movable="props.capabilities.move"
 				:downloadable="props.capabilities.download"
-				:rotatable="props.capabilities.rotate"
+				:rotatable="rotatable"
+				:zoomable="!isVideo"
 				:downloadBusy="props.downloadBusy"
 				:zoom="zoom"
 				:infoOpen="infoOpen"

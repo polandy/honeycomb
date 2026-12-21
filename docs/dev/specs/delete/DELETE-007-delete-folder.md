@@ -107,7 +107,8 @@ what is in it. Nothing is ever deleted for good, and *Restore* in the toast brin
 - **Given** an empty folder, a folder with subfolders, and a folder with 1,234 photos
 - **When** `GET /api/v1/folders/{id}/contents-count` is read
 - **Then** it answers every count 0 for the empty one, counts the subfolders' files and the
-  subfolders for the second, and 1234 photos for the third
+  subfolders for the second, and 1234 photos for the third; a video counts as a photo of its own
+  (LISTING-002.12), its flag included
 
 ### DELETE-007.9 – Never for good
 
