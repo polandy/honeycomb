@@ -11,6 +11,12 @@ not be loaded, and "Counting…" while honeycomb is still summarising folders, s
 changes under your eye. After a failure, **Try again** reads the folders again, and the cull
 button of a folder stays disabled until they are read.
 
+## Videos
+
+A folder's videos are listed beside its photos and counted as photos: on *Folders*, in the picked
+and rejected counts and in the confirm of **Delete folder…**. A video is always a picture of its
+own, also beside a photo of the same name. A folder that holds only videos shows on *Folders* too.
+
 ## A large library
 
 The *Folders* screen shows the first 40 folders of a filter, a sort or a level at once and adds
