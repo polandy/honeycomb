@@ -113,6 +113,7 @@ jobs:
         run: scripts/gate-tests.sh
       - run: scripts/source-sizes.sh
       - run: scripts/pins.sh
+      - run: scripts/check-playwright-image.sh
       - run: scripts/docker-user.sh
       - run: scripts/image-mirrors.sh
       - run: scripts/e2e-shards.sh check
