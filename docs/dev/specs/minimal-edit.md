@@ -5,9 +5,10 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 # Photo editing in the loupe (concept, design and build plan)
 
-- Status: approved by the owner on 2026-12-21 after testing the interactive mockup (ADR 0003). The
-  binding behaviour is in specs EDIT-001 to EDIT-009 in [`edit/`](edit/EDIT-001-settings-and-sidecar.md) (step E0); where this concept and a
-  spec differ, the spec wins. This file stays the concept and the build plan.
+- Status: approved by the owner on 2026-12-21 after testing the interactive mockup (ADR 0003).
+  The binding behaviour is in specs EDIT-001 to EDIT-009 under
+  [`edit/`](edit/EDIT-001-settings-and-sidecar.md) (step E0); where this concept and a spec
+  differ, the spec wins. This file stays the concept and the build plan.
 - Date: 2026-12-20. Supersedes the first draft of the same day (`honeycomb:Edit` struct, static
   mockups, ten phases).
 - Mockup: [`docs/dev/mockup/minimal-edit/index.html`](../mockup/minimal-edit/index.html),
@@ -39,9 +40,9 @@ and store it so that other tools that understand the same settings render the sa
 ### Conflict with the non-goals
 
 [Requirements §1.10](../01-requirements.md) says honeycomb does **not** edit pictures, "now or
-later". The owner's request of 2026-12-20 overrides that line. With the sign-off of 2026-12-21, step E0
-added the section *1.11 Photo editing* with the scope below and narrowed §1.10 to "no developing of
-RAW data, no local edits (masks, healing), no lens corrections, no profiles".
+later". The owner's request of 2026-12-20 overrides that line. With the sign-off of 2026-12-21,
+step E0 added the section *1.11 Photo editing* with the scope below and narrowed §1.10 to "no
+developing of RAW data, no local edits (masks, healing), no lens corrections, no profiles".
 
 ## What the owner gets
 
@@ -1359,8 +1360,8 @@ follows E13 and E29.
   neither; a move of more than 10 px cancels; a second finger cancels; a `hold` control never shows
   on touch; an `aria-disabled` control shows its reason and emits no click (recorded events). Lint:
   a fixture with `title` on a button fails. e2e (touch project): a long press on *Edit* shows the
-  bubble and the loupe stays, a tap afterwards opens Edit; Pick keeps APP-002.10 (a press decides); the
-  bubble is inside the viewport at 427 px and above an open dialog.
+  bubble and the loupe stays, a tap afterwards opens Edit; Pick keeps APP-002.10 (a press
+  decides); the bubble is inside the viewport at 427 px and above an open dialog.
 - **Accepted when:** no native `title` on an interactive element is left; every button, tab,
   slider and menu entry of the editing UI has a tooltip in the UI PR's screenshots.
 - **Depends on:** E0; independent of the other steps.
@@ -1562,9 +1563,7 @@ Decided by recommendation, as the task asks; the owner can overturn any of them 
 60. **The phone loupe has no Copy settings button;** on a phone copy and paste live in the ⋮ menu of
     Edit, as before, and `Shift+C` works wherever a keyboard is attached.
 
-Decided in step E0 (2026-12-21), after the owner's approval:
-
-61. **The approved mockup v2 is taken as it is.** The owner approved it without further changes, so
+61. **Step E0 (2026-12-21) takes the approved mockup v2 as it is.** The owner approved it without further changes, so
     the specs carry the concept with decisions 1 to 60; no other change from the mockup test was
     worked in.
 62. **Nine specs as planned, and a criteria column in the build plan** instead of criteria lists in
