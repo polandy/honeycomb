@@ -7,8 +7,8 @@ import type { Flag } from '../logic/decision.ts'
 import type { LookalikeCopies, ScopeChoice, ScopePart, SimilarPhoto } from '../logic/lookalike-group.ts'
 import type { LookalikeAnswer } from '../logic/lookalikes.ts'
 import type { LookalikeState } from '../loupe/loupe-lookalikes.ts'
-import type { ComparePhase } from '../loupe/use-lookalike-compare.ts'
 import type { LookalikeRemovalView } from '../loupe/use-lookalike-cleanup.ts'
+import type { ComparePhase } from '../loupe/use-lookalike-compare.ts'
 import type { FlagsPhase } from '../loupe/use-lookalike-flags.ts'
 
 import { computed, ref, watch } from 'vue'
@@ -24,6 +24,7 @@ import { FLAG } from '../logic/decision.ts'
 import { GROUP_PAGE, inScope, moreCount, otherCopies, readLookalikeGroup, SCOPE_PARTS, SIMILAR_BITS } from '../logic/lookalike-group.ts'
 import { scopeChipText, similarLine, similarMarks } from '../loupe/lookalike-group-text.ts'
 import { LOOKALIKE_PHASE } from '../loupe/loupe-lookalikes.ts'
+import { COMPARE_PHASE } from '../loupe/use-lookalike-compare.ts'
 import { FLAGS_PHASE } from '../loupe/use-lookalike-flags.ts'
 import { useCloseKey, useDialogHotkeys } from '../shared/hotkeys-flow.ts'
 import { formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
@@ -43,7 +44,7 @@ const props = withDefaults(defineProps<{
 	removal?: LookalikeRemovalView | null
 	/** Where *Compare them* stands (LOUPE-005.26). */
 	comparing?: ComparePhase
-}>(), { removal: null, comparing: 'idle' })
+}>(), { removal: null, comparing: COMPARE_PHASE.IDLE })
 
 const emit = defineEmits<{
 	/** Back to the photo. */

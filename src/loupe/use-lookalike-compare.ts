@@ -4,8 +4,9 @@ import type { Schedule } from '../logic/long-press.ts'
 import type { ServerHashRun } from '../logic/server-hash-runs.ts'
 
 import { ref } from 'vue'
-import { logger } from '../shared/logger.ts'
 import { runsGoOn, SERVER_RUNS_POLL_MS } from '../logic/server-hash-runs.ts'
+import { fireAndLog } from '../shared/fire-and-log.ts'
+import { logger } from '../shared/logger.ts'
 
 /** The most folders one queue request takes (SERIES-011.11). */
 const MOST_FOLDERS = 20
@@ -33,7 +34,7 @@ export function useLookalikeCompare(deps: CompareDeps) {
 
 	/** Asks for the runs again after the poll time. */
 	function poll(): void {
-		cancel = deps.schedule(() => void check(), SERVER_RUNS_POLL_MS)
+		cancel = deps.schedule(() => fireAndLog(check(), 'check the server hash runs'), SERVER_RUNS_POLL_MS)
 	}
 
 	/** Refreshes the group when none of the queued folders waits or runs any more; a failed request asks again. */
