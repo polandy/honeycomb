@@ -19,4 +19,18 @@ final class LibraryRootPaths {
 		$normalized = self::normalize($path);
 		return !array_intersect(explode('/', $normalized), ['.', '..']) && ($normalized === $root || str_starts_with($normalized, $root . '/'));
 	}
+
+	/** Whether the path lies in one of the configured roots; any path does when none is configured. */
+	public static function insideAny(string $path, mixed $roots): bool {
+		if (!is_array($roots) || $roots === []) {
+			return true;
+		}
+		/** @var mixed $root */
+		foreach ($roots as $root) {
+			if (is_string($root) && self::isInside($path, self::normalize($root))) {
+				return true;
+			}
+		}
+		return false;
+	}
 }

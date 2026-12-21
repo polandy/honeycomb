@@ -63,9 +63,9 @@ const emit = defineEmits<{
 	askRemove: [copies: LookalikeCopies]
 	cancelRemove: []
 	confirmRemove: []
-	/** Hands a locked copy's folder to *Selection folders* (LOUPE-005.25). */
 	/** Queues the server hash run of the folders whose photos are not compared yet (LOUPE-005.26). */
 	compare: [folders: readonly string[]]
+	/** Hands a locked copy's folder to *Selection folders* (LOUPE-005.25). */
 	openSelectionFolder: [folder: { folderId: number, path: string }]
 }>()
 

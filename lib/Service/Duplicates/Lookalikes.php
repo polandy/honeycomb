@@ -96,24 +96,15 @@ final class Lookalikes {
 	 * @return list<string>
 	 */
 	private function runnableFolders(IUser $user, array $unhashed, array $leads, array $real): array {
-		/** @var mixed $configured */
-		$configured = $this->settings->get($user)->libraryRoots ?? [];
-		$roots = [];
-		if (is_array($configured)) {
-			/** @var mixed $root */
-			foreach ($configured as $root) {
-				if (is_string($root)) {
-					$roots[] = LibraryRootPaths::normalize($root);
-				}
-			}
-		}
+		/** @var mixed $roots */
+		$roots = $this->settings->get($user)->libraryRoots ?? [];
 		$folders = [];
 		foreach (array_intersect_key($leads, $unhashed) as $lead) {
 			if (isset($real[$lead['parent']])) {
 				$folders['/' . $real[$lead['parent']]] = true;
 			}
 		}
-		$inside = array_filter(array_keys($folders), static fn (string $path): bool => $roots === [] || array_filter($roots, static fn (string $root): bool => LibraryRootPaths::isInside($path, $root)) !== []);
+		$inside = array_filter(array_keys($folders), fn (string $path): bool => LibraryRootPaths::insideAny($path, $roots));
 		sort($inside);
 		return $inside;
 	}

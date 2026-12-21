@@ -193,3 +193,6 @@ table of its own (ADR 0123). The loupe chip and the group view are later steps.
 - **When** the look-up runs
 - **Then** `unhashedFolders` lists those folders, sorted, once each; it is empty when every scope
   photo has a hash
+- **And** a folder is listed only when it is a library root or lies inside one (any folder when no
+  root is set), as the server hash run takes no other (SERIES-011.11); `notCompared` still counts
+  the photos of a folder left out

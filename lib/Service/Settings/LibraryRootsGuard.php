@@ -21,15 +21,8 @@ final class LibraryRootsGuard {
 
 	/** @throws InvalidRequestException with `bad-path` when roots are set and the path lies in none */
 	public function ensureInside(IUser $user, string $path): void {
-		$roots = $this->settings->get($user)->libraryRoots ?? [];
-		if (!is_array($roots) || $roots === []) {
+		if (LibraryRootPaths::insideAny($path, $this->settings->get($user)->libraryRoots ?? [])) {
 			return;
-		}
-		/** @var mixed $root */
-		foreach ($roots as $root) {
-			if (is_string($root) && LibraryRootPaths::isInside($path, LibraryRootPaths::normalize($root))) {
-				return;
-			}
 		}
 		throw InvalidRequestException::because(Reason::BadPath, 'the folder lies outside your library roots');
 	}
