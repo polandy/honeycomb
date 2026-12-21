@@ -221,7 +221,8 @@
 }
 
 .photo-tile .photo-tile__series--settled {
-	opacity: 0.55;
+	background: var(--color-primary-element-light);
+	color: var(--color-primary-element-light-text);
 }
 
 .photo-tile__marks {
