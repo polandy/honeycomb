@@ -22,6 +22,7 @@ export function endCardButtons(card: Locator): Promise<string[]> {
 
 /** Switches the open cull page to Cull, through the view switch or, where it sits in the More menu, that menu. */
 export async function switchToCull(page: Page): Promise<void> {
+	await page.locator('.grid-toolbar__row--view').waitFor({ state: 'attached' })
 	const viewSwitch = page.getByRole('group', { name: 'View' })
 	if (await viewSwitch.isVisible()) {
 		await viewSwitch.getByRole('button', { name: 'Cull' }).click()

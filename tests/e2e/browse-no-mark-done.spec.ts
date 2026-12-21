@@ -113,7 +113,7 @@ for (const [name, device] of Object.entries(DEVICES)) {
 		test('still offers Mark done in Cull on the end row and the end card', async ({ page }) => {
 			await openBrowse(page)
 			await switchToCull(page)
-			await expect(page.locator('.grid-end-row').getByRole('button', { name: 'Mark done' })).toBeVisible()
+			await expect(page.locator('.grid-end-row').getByRole('button', { name: 'Mark done', exact: true })).toBeVisible()
 			const { card } = await openEndCard(page)
 			expect(await endCardButtons(card)).toEqual(['Mark done and open next ›', 'Mark done', 'Back to the last photo', 'Next folder Trip'])
 			await expectNoSidewaysScroll(page)

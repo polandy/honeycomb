@@ -87,7 +87,7 @@ for (const [name, device] of Object.entries(DEVICES)) {
 			await page.keyboard.press('ArrowRight')
 			const card = loupe.locator('.loupe-end-card')
 			await expect(card.locator('.loupe-end-card__title')).toHaveText('End of 01_March.')
-			await expect(card).toContainText('0 of 3 decided.')
+			await expect(card).toContainText('3 unflagged')
 			expect(await endCardButtons(card)).toEqual(['Mark done and open next ›', 'Mark done', 'Back to the last photo', 'Next folder 02_April'])
 
 			await hit(card.getByRole('button', { name: 'Mark done', exact: true }), touch)

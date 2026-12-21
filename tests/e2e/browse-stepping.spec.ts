@@ -99,7 +99,7 @@ for (const [name, device] of Object.entries(DEVICES)) {
 			await page.keyboard.press('ArrowRight')
 			const card = loupe.locator('.loupe-end-card')
 			await expect(card.locator('.loupe-end-card__title')).toHaveText('End of Alps.')
-			await expect(card).toContainText('0 of 2 decided.')
+			await expect(card).toContainText('2 unflagged')
 			expect(await endCardButtons(card)).toEqual(['Mark done and open next ›', 'Mark done', 'Back to the last photo', 'Next folder Trip'])
 
 			// A held key's repeat and further presses leave the card open and the folder unchanged.
