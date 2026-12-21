@@ -56,7 +56,9 @@ table of its own (ADR 0123). The loupe chip and the group view are later steps.
   and counted in `unreadable`. The scope's folders need not lie in a library root: the loupe opens
   any folder, while copies come only from the library roots.
 - **Not compared yet:** `notCompared` counts the pictures of the scope whose lead has no current
-  visual hash, the shown picture included.
+  visual hash, the shown picture included. `unhashedFolders` names the folders of those pictures as
+  paths below the user's files, sorted and once each, left out where they lie in no library root
+  (the server hash run takes only folders inside them, SERIES-011.11).
 - **Each similar photo** carries its folder's **kind** (DUPLICATES-008: the user's override, else the
   kind detected from the name), whether the folder is **locked** (a `selection` or `slideshow`
   folder that *Selection folders* has not resolved, as in DUPLICATES-006), whether the folder is
@@ -183,3 +185,11 @@ table of its own (ADR 0123). The loupe chip and the group view are later steps.
 - **Given** a real Nextcloud with two exact copies of a photo and a similar photo in a sibling folder
 - **When** the browser asks the look-up for the photo
 - **Then** it answers `200` with the copy under `copies` and the similar photo under `similar`
+
+### DUPLICATES-009.14 – The folders to compare are named
+
+- **Given** scope photos without a current visual hash in the own folder, a sibling and the parent
+  folder, and a hashed photo elsewhere
+- **When** the look-up runs
+- **Then** `unhashedFolders` lists those folders, sorted, once each; it is empty when every scope
+  photo has a hash

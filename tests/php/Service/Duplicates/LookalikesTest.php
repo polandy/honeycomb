@@ -260,6 +260,27 @@ final class LookalikesTest extends TestCase {
 		$this->assertSame(3, $this->lookUp()['notCompared']);
 	}
 
+	// spec: DUPLICATES-009.14
+	public function testNamesTheScopeFoldersThatHoldPhotosWithoutAHashSorted(): void {
+		$this->photo(1, self::TRIP, 'IMG_1.jpg', visual: self::ZERO);
+		$this->photo(2, self::TRIP, 'IMG_2.jpg');
+		$this->photo(3, self::HIKE, 'IMG_3.jpg');
+		$this->photo(4, self::YEAR, 'IMG_4.jpg');
+		$this->photo(5, self::PICKS, 'IMG_5.jpg');
+		$this->photo(6, self::OTHER_YEAR, 'IMG_6.jpg', visual: self::ZERO);
+
+		$this->assertSame(['/Photos/2024', '/Photos/2024/Hike', '/Photos/2024/Trip'], $this->lookUp()['unhashedFolders']);
+		$this->assertSame(['/Photos/2024/Hike'], $this->lookUp(1, 'siblings')['unhashedFolders']);
+	}
+
+	// spec: DUPLICATES-009.14
+	public function testNamesNoFolderWhenEveryScopePhotoHasAHash(): void {
+		$this->photo(1, self::TRIP, 'IMG_1.jpg', visual: self::ZERO);
+		$this->photo(2, self::HIKE, 'IMG_2.jpg', visual: self::ZERO);
+
+		$this->assertSame([], $this->lookUp()['unhashedFolders']);
+	}
+
 	// spec: DUPLICATES-009.9
 	public function testEachSimilarPhotoCarriesKindLockDoneOffsetAndSeries(): void {
 		$this->photo(1, self::TRIP, 'IMG_1.jpg', visual: self::ZERO);
