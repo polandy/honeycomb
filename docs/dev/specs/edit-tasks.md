@@ -84,18 +84,18 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 | R01 | LibRaw as a WebAssembly module, measured on a phone | T00; first in the queue | `scripts/libraw-wasm/**`, `scripts/raw-samples.sh`, `src/raw/decoder/**`, `LICENSES/**`, `REUSE.toml`, the CI workflow of the sample check | opus: toolchain, licence duty and memory in C | new |
 | R02 | From the mosaic to the proxy | T30 | `src/logic/raw/binning.ts`, `proxy.ts`, `cameras.ts`, `tests/fixtures/raw/**` | sonnet: array arithmetic with exact fixtures | new |
 | R03 | Temperature, tint and the camera matrix | T30 | `src/logic/raw/temperature.ts`, `cameras.ts` | opus: colour science with sign and scale traps | new |
-| R04 | The RAW head in the reference renderer | R02, R03 | `src/logic/edit/adjustments/white-balance-raw.ts`, `highlight-recon.ts`, `profile.ts`, the per-kind parts of `exposure.ts` and `tone-regions.ts`, `reference.ts` | opus: the order of scene and display stages | new |
+| R04 | The RAW head in the reference renderer, noise reduction | R02, R03 | `src/logic/edit/adjustments/white-balance-raw.ts`, `highlight-recon.ts`, `profile.ts`, `noise-reduction.ts`, the per-kind parts of `exposure.ts` and `tone-regions.ts`, `reference.ts` | opus: the order of scene and display stages | new |
 | R05 | A linear source in the WebGL renderer | R04 | `src/edit/gl-program.ts`, `renderer.ts`, `tile-renderer.ts` | opus: texture formats and failure paths per device | new |
 | R06 | The develop service and the proxy cache | R01, R02 | `src/raw/develop-service.ts`, `proxy-cache.ts`, the per-user setting of the cache size | opus: concurrency, cancellation, storage failure | new |
 | R07 | RAW in Edit | R05, R06 | `src/edit/**` (the wait, the chip, the RAW rows), `use-edit-session.ts` | opus: joins every seam and owns the states between them | new |
 | R08 | Auto and Auto white balance for a RAW | R04 | `src/logic/edit/auto.ts`, `stats.ts` | sonnet: maps an existing result | new |
-| R09 | The approximate preview | R06 | `src/logic/raw/approximate.ts`, `src/edit/tile-renderer.ts`, `EditedThumb.vue`, the loupe's picture source | opus: decides what "close enough" is and says where it is not | new |
-| R10 | Lens corrections from the RAF | R04, R05 | `src/logic/raw/raf-lens.ts`, `src/logic/edit/geometry.ts`, the scene head | opus: undocumented data, proven by alignment with the camera's JPEG | new |
+| R09 | The approximate preview | R06, R07 | `src/logic/raw/approximate.ts`, `src/edit/tile-renderer.ts`, `EditedThumb.vue`, the loupe's picture source | opus: decides what "close enough" is and says where it is not | new |
+| R10 | Lens corrections from the RAF; switches RAW develop on for users | R04, R05, R07 | `src/logic/raw/raf-lens.ts`, `src/logic/edit/geometry.ts`, the scene head | opus: undocumented data, proven by alignment with the camera's JPEG | new |
 | R11 | Export of a RAW up to 2560 px | R07 | `src/logic/edit/export-size.ts`, `src/edit/ExportDialog.vue`, `export-render.ts` | sonnet: adds a source and two sentences | new |
 | R12 | *later:* full-size export on a computer | R11 | `scripts/libraw-wasm/**`, `src/raw/**`, `src/edit/export-render.ts` | opus: memory and tiling | new |
 | R13 | *later:* Camera look fitted from the user's pairs | R07, R17 | `src/logic/raw/look-fit.ts`, the profile adjustment, a per-user setting | fable or opus: a fit with a quality judgement | new |
 | R14 | *later:* a lossy proxy kept on the server | R06 | an ADR first; then `lib/**` and `src/raw/**` as the ADR says | opus: a new storage and endpoint | new |
-| R15 | *later:* quality: highlight colour, noise reduction, full resolution when zoomed | R07 | `src/logic/edit/adjustments/**`, `src/raw/**` | opus, one pull request each | new |
+| R15 | *later:* quality: highlight colour, noise reduction that keeps more detail, full resolution when zoomed | R07 | `src/logic/edit/adjustments/**`, `src/raw/**` | opus, one pull request each | new |
 | R16 | *later:* more cameras | R07 | `src/logic/raw/cameras.ts`, `binning.ts`, `tests/fixtures/raw/**` | sonnet: one fixture and one line per model | new |
 | R17 | Fit the RAW look: fixtures of developed RAFs, the head's constants, the Standard profile | R04, the owner's exports | `scripts/edit-fit/**`, `tests/fixtures/edit/**`, the constants in `src/logic/edit/adjustments/**` | fable or opus: a fit with a judgement about what "close" means | new (the RAW half of E20 and E21) |
 | R18 | RAW documentation and release notes; EDIT-010 to EDIT-012 set to implemented | R07 to R11, R17 | `docs/**` | sonnet: the facts are in the specs by then | new (the RAW half of E22) |
@@ -110,20 +110,22 @@ T00 ─┬─ R01                                    (device measurement, first 
              │       └─ T10                     │
              ├─ T11 ────────────────────────────┤
              ├─ T12 ────────────────────────────┘
-             └─ T24            T03 ─ T17 ─ T18 ─ T23
+             └─ T24 (also after T02)
+     T03 ─ T17 ─┐
+     T09 ───────┴─ T18 ─ T23
      T28, T29 after T00;  T20 after T08;  T21 after T10, T20;  T22 last of the T tasks
 
 after T30 (T01 to T30 merged):
 R02 ─┬─ R06 (with R01) ──────────┐
-R03 ─┴─ R04 ─┬─ R05 ─────────────┴─ R07 ─ R11
-             ├─ R08, R17            R05 ─ R10
-             └─ R09 (after R06)     R18 last
+R03 ─┴─ R04 ─┬─ R05 ─────────────┴─ R07 ─┬─ R09, R11
+             └─ R08, R17                 └─ R10 (switches RAW develop on)
+R18 last
 ```
 
-- **R01 first.** It builds the decoder and measures one develop on the owner's phone and tablet. It
-  touches no path of a T task, so it runs beside T01. If it fails the limits of [the
-  risks](raw-develop.md#risks), the owner decides before any other R slice starts; the T tasks go on
-  unchanged, because the JPEG edit depends on no R task.
+- **R01 first of the photo-editing tasks.** It builds the decoder and measures one develop on the
+  owner's phone and tablet. It touches no path of a T task, so it runs beside T01. If it fails the
+  limits of [the risks](raw-develop.md#risks), the owner decides before any other R slice starts;
+  the T tasks go on unchanged, because the JPEG edit depends on no R task.
 - **Then the shared tasks,** T01 to T30. With them the JPEG edit is complete as the edit concept
   planned it, and every seam a RAW needs (input kind, edit source, per-kind neutral values) is in
   place and tested with the rendered kind.
@@ -137,7 +139,7 @@ T00 is the sign-off pull request of both concepts (done on 2026-12-21). It chang
 
 | Document | Change |
 |---|---|
-| `docs/dev/01-requirements.md` §1.10, §1.11, new §1.12 | §1.10 no longer excludes developing RAW data, lens corrections from the camera's own data and profiles; local edits stay excluded. §1.11 points to §1.12, which holds the RAW develop scope |
+| `docs/dev/01-requirements.md` §1.10, §1.11, new §1.12 | §1.10 no longer excludes developing RAW data, lens corrections from the camera's own data and profiles; local edits stay excluded. §1.11 drops them from its out-of-scope line and points to §1.12, which holds the RAW develop scope |
 | `docs/dev/04-glossary.md` | Develop, Proxy, Profile, As Shot, Approximate preview |
 | ADR 0125 | set to accepted; ADR 0124's header names it |
 | `docs/dev/specs/edit/EDIT-001` | the settings table per input kind; white balance properties per kind; the RAW defaults; `honeycomb:Profile` and the as-shot note |

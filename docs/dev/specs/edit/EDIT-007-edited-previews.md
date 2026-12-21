@@ -3,8 +3,8 @@
 - Status: accepted
 - Area: edit
 - Origin: [photo editing concept](../minimal-edit.md) (Edited thumbnails, decisions 36 to 42),
-  ADR 0124, mockup `docs/dev/mockup/minimal-edit/` (`*-grid.png`, `phone-filmstrip.png`); build
-  steps E17, E18, E23
+  ADR 0124, mockup `docs/dev/mockup/minimal-edit/` (`*-grid.png`, `phone-filmstrip.png`); tasks
+  T17, T18, T23
 - Depends on: EDIT-001, EDIT-002, IMAGES-001, GRID-001, GRID-002
 
 ## Purpose
@@ -26,7 +26,7 @@ leaves the queue.
 
 The *Edited* mark is a small round badge with a sliders glyph in a corner, a shape rather than a
 colour, visible on light and dark pictures, never over the Pick and Reject marks, not a button; its
-corner is settled in step E18 against the marks a tile already carries.
+corner is settled in task T18 against the marks a tile already carries.
 
 An edited RAW picture (EDIT-010) is rendered from its proxy where the device has it, else as the
 approximate preview on the rendered file (EDIT-012.1, .2); which of the two is part of the key.

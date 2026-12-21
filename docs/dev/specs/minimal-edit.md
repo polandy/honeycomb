@@ -209,7 +209,7 @@ scope and not shown.
 | Effects | Glow | never (for now) | No `crs:` property of that name is in ExifTool's table, so there is nothing standard to write; revisit when the property is known |
 | Detail | Sharpening: Amount | v1 | |
 | Detail | Sharpening: Radius, Detail, Masking | later | Three parameters of the same module |
-| Detail | Noise reduction, colour noise reduction | later | An edge-preserving filter costs more than one pass; AI denoise is never |
+| Detail | Noise reduction, colour noise reduction | noise reduction with RAW develop (a RAW picture only), colour noise reduction later | An edge-preserving filter costs more than one pass; on a rendered file it stays later; AI denoise is never |
 | Optics | Remove chromatic aberration, lens corrections | with RAW develop, from the camera's own data | The camera JPEG is already corrected; a developed RAW gets the corrections the camera stored in it ([`raw-develop.md`](raw-develop.md#lens-corrections-from-the-raf)); a lens profile database stays out |
 | Geometry | Upright, distortion, perspective ¹ | never | A RAW developer's job |
 | Lens blur ¹ | Depth blur | never | Needs a depth model |
@@ -1477,7 +1477,7 @@ follows E13 and E29.
 ### Later, each one adjustment or one view
 
 Tone curve (`adjustments/curve.ts` and a curve widget), white balance picker, colour mixer with the
-grey mixer, colour grading, grain, noise reduction, the remaining vignette and sharpening
+grey mixer, colour grading, grain, noise reduction on a rendered file, the remaining vignette and sharpening
 parameters, presets, straighten by a drawn line, a history list, a luminance curve in the histogram,
 and colour management for wide-gamut files. Each is one registered file plus its panel widget where
 the generic slider row is not enough; none needs a change of the settings model or the sidecar
@@ -1683,10 +1683,10 @@ Decided by recommendation, as the task asks; the owner can overturn any of them 
 
 ## Out of scope
 
-*(Since 2026-12-21, with [`raw-develop.md`](raw-develop.md) approved, developing RAW data, the
-camera's own lens corrections and honeycomb's own profiles are in scope; the rest of this list
-stands for both kinds.)*
+*(Until 2026-12-21 this list also named developing RAW data, lens corrections and profiles; with
+[`raw-develop.md`](raw-develop.md) approved, developing RAW data, the camera's own lens corrections
+and honeycomb's own profiles are in scope.)*
 
-Developing RAW data, local edits of any kind, lens corrections, profiles, edit versions, replacing
+Local edits of any kind, a lens profile database, vendor camera profiles, edit versions, replacing
 the original with its edited picture, editing in Browse's protected views (read-only stays
 read-only), and editing Immich assets (ADR 0041: honeycomb does not write to Immich).

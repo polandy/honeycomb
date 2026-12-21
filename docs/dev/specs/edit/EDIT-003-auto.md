@@ -2,7 +2,7 @@
 
 - Status: accepted
 - Area: edit
-- Origin: [photo editing concept](../minimal-edit.md) (Auto), ADR 0124; build steps E10, E21
+- Origin: [photo editing concept](../minimal-edit.md) (Auto), ADR 0124; tasks T10, T21
 - Depends on: EDIT-001, EDIT-002, EDIT-004
 
 ## Purpose
@@ -30,7 +30,7 @@ develop, and step 6 returns a temperature and a tint (EDIT-011) instead of incre
 | 7 | Vibrance | From the mean saturation: up to +28 for a dull picture, 0 for a colourful one |
 | – | Saturation | Always 0 |
 
-The constants are the mockup's until step E21 fits them; the rules stay.
+The constants are the mockup's until task T21 fits them; the rules stay.
 
 ## Acceptance criteria
 
@@ -99,7 +99,7 @@ The constants are the mockup's until step E21 fits them; the rules stay.
 
 ## Out of scope
 
-Saturation, Effects, Detail and the crop; a trained model; the owner's contact sheet of step E21,
+Saturation, Effects, Detail and the crop; a trained model; the owner's contact sheet of task T21,
 which decides whether the targets are right but gates nothing.
 
 ## History

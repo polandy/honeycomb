@@ -8,8 +8,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 - Status: **approved by the owner on 2026-12-21**, with ADR 0125. Nothing here is built yet. Its
   criteria are the specs EDIT-010 to EDIT-012 (task T00); where this concept and a spec differ, the
   spec wins. It extends the approved [photo editing concept](minimal-edit.md) (ADR 0124); that file
-  describes everything the
-  JPEG edit and the RAW develop share, this one only what is RAW-specific.
+  describes everything the JPEG edit and the RAW develop share, this one only what is RAW-specific.
 - Date: 2026-12-21. First target: Fujifilm X-T5 RAF (40 MP X-Trans, uncompressed, lossless and lossy
   compressed).
 - Mockup: [`docs/dev/mockup/raw-develop/index.html`](../mockup/raw-develop/index.html), interactive,
@@ -406,6 +405,7 @@ matters.
 | R7 | Highlights, Shadows | Highlights, Shadows | the same masks as the rendered head, applied to scene light, so *Highlights −100* brings back what the sensor holds |
 | R8 | Profile | Profile | a curve from scene light to display light (linear in the shadows, a shoulder that never clips), then the profile's contrast and saturation |
 | – | Dehaze and all later stages | as in the edit concept | the shared tail |
+| – | Noise reduction, in the tail before Sharpening | Noise reduction | a luminance smoothing that follows edges: flat areas get quieter, an edge keeps its contrast; 0 changes no pixel |
 
 Each stage is an identity at its neutral value in the sense of the edit concept: an unedited develop
 equals *Before*.
@@ -568,6 +568,9 @@ Edit. R08 to R11 follow in any order. **RAW develop is switched on for users aft
 corrections), because the crop of an edit refers to the corrected frame. R17 fits the look and R18
 writes the documentation. R12 to R16 are later slices, each on its own.
 
+Each criterion has one owning slice; the list is the same as in `TODO.md`. *Builds on* names the
+shared tasks whose seams a slice uses; by the owner's order they are all merged before it starts.
+
 ### R01: LibRaw as a WebAssembly module
 
 - **Goal:** a pinned, reproducible WebAssembly build of LibRaw with a C wrapper that opens a buffer,
@@ -586,7 +589,8 @@ writes the documentation. R12 to R16 are later slices, each on its own.
 - **Accepted when:** the three forms decode in Chromium, WebKit and Firefox in the pinned container;
   the module is under 1 MB; a rebuild from the script gives the committed checksum; the pull request
   states the develop time and peak memory on the owner's phone and tablet.
-- **Depends on:** T00; first in the queue.
+- **Criteria:** none of its own; it is the ground EDIT-010.9 stands on.
+- **Depends on:** T00; first of the photo-editing tasks.
 - **Model:** opus. A toolchain, a licence obligation and memory handling in C leave little room for
   trial and error; the judgement is in what to export and how to keep the peak low.
 
@@ -594,16 +598,16 @@ writes the documentation. R12 to R16 are later slices, each on its own.
 
 - **Goal:** pattern-aligned binning (3 × 3 for X-Trans), black and white level, the camera's crop,
   and the proxy container: a header (version, camera, size, as-shot values, base exposure, source
-  etag) and 12-bit square-root packing, with validation on read.
+  etag) and 12-bit square-root packing, with validation on read; the binning inside the module (R01)
+  is tested against this one.
 - **Files:** `src/logic/raw/binning.ts`, `proxy.ts`, `cameras.ts`; mosaic tile fixtures under
   `tests/fixtures/raw/`.
 - **Tests first:** a synthetic mosaic of a uniform grey gives a uniform proxy at every pattern
   phase; a tile of each public sample gives the recorded proxy tile; a round trip through the
   container changes no value by more than 0.7 %; a damaged or newer-versioned container is rejected
   with a typed error; zero, one-pixel and odd sizes.
-- **Accepted when:** EDIT-010.9 holds on the fixtures; coverage gate met.
-- **Depends on:** T30. The C version inside the module (R01) is tested against this one: R02 adds
-  that test.
+- **Criteria:** EDIT-010.9.
+- **Depends on:** T30.
 - **Model:** sonnet. Pure array arithmetic with exact fixtures; nothing to design.
 
 ### R03: Temperature, tint and the camera matrix
@@ -616,8 +620,8 @@ writes the documentation. R12 to R16 are later slices, each on its own.
   values at and beyond the range's ends; a table of as-shot values exported from a crs-aware tool
   for the owner's files, with the difference reported per file (the tolerance is set from it, and a
   correction is fitted if the median is above 150 K).
-- **Accepted when:** EDIT-011.1 to .4 hold in the reference; the measured difference to the
-  reference editor is written into this document.
+- **Criteria:** EDIT-011.4; the maths of EDIT-011.1 to .3, which R07 owns. The measured difference
+  to the reference editor is written into this document.
 - **Depends on:** T30; the comparison needs the owner's export of as-shot values (it can follow in
   the same slice or in R17).
 - **Model:** opus. Colour science with sign and scale traps; the reference values decide, and
@@ -627,15 +631,18 @@ writes the documentation. R12 to R16 are later slices, each on its own.
 
 - **Goal:** the stages R2 to R8 of [the develop](#the-develop) as registry adjustments with their
   reference functions: absolute white balance, highlight reconstruction, base exposure, exposure,
-  highlights and shadows on scene light, the three profiles.
+  highlights and shadows on scene light, the three profiles; and noise reduction in the tail.
 - **Files:** `src/logic/edit/adjustments/white-balance-raw.ts`, `highlight-recon.ts`, `profile.ts`,
-  the per-kind variants in `exposure.ts` and `tone-regions.ts`, `reference.ts`.
+  `noise-reduction.ts`, the per-kind variants in `exposure.ts` and `tone-regions.ts`,
+  `reference.ts`.
 - **Tests first:** neutral settings equal Before on a proxy fixture; each stage alone against
   hand-computed pixels; a clipped pixel is neutral at three white balances; *Highlights −100* on the
-  blanket fixture leaves under 1 % clipped; the registry's conventions test (every adjustment has a
-  reference test and a fixture) covers the new files.
-- **Accepted when:** EDIT-011.8 to .10 hold in the reference.
-- **Depends on:** T05, T06, R02, R03.
+  blanket fixture leaves under 1 % clipped; the unedited develop of a fixture at each dynamic range
+  setting against its camera JPEG; noise reduction on a noisy flat patch and on a step edge; the
+  registry's conventions test (every adjustment has a reference test and a fixture) covers the new
+  files.
+- **Criteria:** EDIT-011.8, .9, .12, .14.
+- **Depends on:** R02, R03. Builds on T05, T06, T08.
 - **Model:** opus. The order of scene and display stages is where a RAW pipeline goes wrong; the
   mockup's shader is the starting point, not the answer.
 
@@ -647,9 +654,9 @@ writes the documentation. R12 to R16 are later slices, each on its own.
 - **Tests first:** shader against reference on the proxy fixtures, pixel by pixel, within the
   tolerance of T09; no float render target is requested; a lost context is restored with the proxy;
   the largest texture the device reports is respected.
-- **Accepted when:** an e2e in the pinned container develops a proxy fixture and matches the
-  reference; the frame-time counter of T09 reports the RAW frame.
-- **Depends on:** T09, R04.
+- **Criteria:** EDIT-002.2 and .7 for a proxy. An e2e in the pinned container develops a proxy
+  fixture and matches the reference; the frame-time counter of T09 reports the RAW frame.
+- **Depends on:** R04. Builds on T09.
 - **Model:** opus. Texture formats differ per device; the failure paths are the work.
 
 ### R06: The develop service and the proxy cache
@@ -662,20 +669,24 @@ writes the documentation. R12 to R16 are later slices, each on its own.
   no file and no memory held, each failure maps to its error, a second request for the same photo
   joins the first, eviction order, a changed etag misses, a newer pipeline version misses, storage
   refused falls back to memory only.
-- **Accepted when:** EDIT-010.4 to .8 hold at the service's seam.
+- **Criteria:** EDIT-010.5, .6, .8. It also provides the progress and the typed failures that
+  EDIT-010.4 and .7 show, which R07 owns.
 - **Depends on:** R01, R02.
 - **Model:** opus. Concurrency, cancellation and storage failure are easy to get almost right.
 
 ### R07: RAW in Edit
 
-- **Goal:** the input kind in the edit session; the wait, the failure and the chip; the Profile and
-  White balance rows and the Kelvin slider (from T12's components); Before as the unedited develop.
+- **Goal:** the input kind in the edit session; the wait, the failure and the chip; the Profile,
+  White balance and Noise reduction rows and the Kelvin slider (from T12's components); Before as
+  the unedited develop. Behind a switch that is off for users until R10.
 - **Tests first:** component tests for the rows and the wait; e2e on phone and desktop with a proxy
-  fixture served by the test server: EDIT-010.1 to .7 and .10, EDIT-011.1 to .7, 0 px horizontal
-  scroll, the tooltips; one opt-in e2e that decodes a public sample for real.
+  fixture served by the test server, 0 px horizontal scroll, the tooltips; one opt-in e2e that
+  decodes a public sample for real.
+- **Criteria:** EDIT-010.1 to .4, .7, .10; EDIT-011.1 to .3, .5, .6, .10; EDIT-004.15 for a RAW
+  picture. (EDIT-011.7 is T19's, EDIT-011.11 T03's.)
 - **Accepted when:** the mockup's flow works in the app on a real RAF; screenshots on the pull
   request.
-- **Depends on:** T13, R05, R06.
+- **Depends on:** R05, R06. Builds on T12, T13, T15.
 - **Model:** opus. It joins every seam and owns the states between them.
 
 ### R08: Auto and Auto white balance for a RAW
@@ -684,44 +695,50 @@ writes the documentation. R12 to R16 are later slices, each on its own.
   tint; the *Auto* entry of the White balance list.
 - **Tests first:** the fixtures of T10 for a RAW: a neutral scene stays As Shot, a warm cast returns
   a lower temperature, limits hold.
-- **Depends on:** T10, R04. **Model:** sonnet: the analysis exists, this maps its result.
+- **Criteria:** EDIT-003.9.
+- **Depends on:** R04. Builds on T10. **Model:** sonnet: the analysis exists, this maps its result.
 
 ### R09: The approximate preview
 
 - **Goal:** `approximate.ts`: RAW settings to rendered settings (white balance as a mired shift from
   the as-shot note, the profile as contrast and saturation); thumbnails and the loupe choose proxy
-  or approximate preview; the read-only rows for a picture whose RAW is gone.
-- **Tests first:** the mapping per setting; the source choice with and without a proxy; EDIT-012.1,
-  .2, .9; a fixture pair where the approximate and the developed thumbnail differ by less than a
-  stated ΔE for edits without highlight recovery.
-- **Depends on:** T18, R06. **Model:** opus: it decides what "close enough" means and must say where
-  it is not.
+  or approximate preview; the read-only rows for a picture whose RAW is gone; the line in the
+  summary of *Remove RAWs*.
+- **Tests first:** the mapping per setting; the source choice with and without a proxy; a fixture
+  pair where the approximate and the developed thumbnail differ by less than a stated ΔE for edits
+  without highlight recovery.
+- **Criteria:** EDIT-012.1, .2, .9, .10; EDIT-007.8 for the source.
+- **Depends on:** R06, R07. Builds on T18. **Model:** opus: it decides what "close enough" means and
+  must say where it is not.
 
 ### R10: Lens corrections from the RAF
 
 - **Goal:** `raf-lens.ts` reads the distortion, vignetting and chromatic aberration values;
   distortion in the geometry stage, vignetting in the scene head; the crop convention on the
-  corrected frame.
+  corrected frame. With it merged, RAW develop is switched on for users.
 - **Tests first:** the values of the two public samples against a recorded table (written from a
   metadata tool's output, which also settles the tag ids); a synthetic grid straightens; the
   corrected develop of the 18 mm sample aligns with the camera's JPEG within 2 px at the proxy's
   size; a RAF without the values is developed uncorrected.
-- **Depends on:** R04, R05. **Model:** opus: undocumented data, verified only by alignment with the
-  camera's JPEG.
+- **Criteria:** EDIT-011.13.
+- **Depends on:** R04, R05, R07. **Model:** opus: undocumented data, verified only by alignment with
+  the camera's JPEG.
 
 ### R11: Export of a RAW up to 2560 px
 
 - **Goal:** the export renders from the proxy; sizes and the line for *Full size*; capture metadata
   from the RAW.
-- **Tests first:** EDIT-012.5, .6, .8 on the logic and one e2e.
-- **Depends on:** T25, R07. **Model:** sonnet: the export exists; this adds a source and two
-  sentences.
+- **Tests first:** the logic of the sizes and of the metadata, and one e2e.
+- **Criteria:** EDIT-012.5, .6, .8.
+- **Depends on:** R07. Builds on T24, T25. **Model:** sonnet: the export exists; this adds a source
+  and two sentences.
 
 ### R17: Fit the RAW look
 
 - **Goal:** fixtures of developed RAFs with exports of a crs-aware tool, compared by the tool of
   T20; the constants of the RAW head and the Standard profile fitted so an unedited develop sits
   near the camera's default rendering.
+- **Criteria:** EDIT-002.8 for the RAW fixtures.
 - **Tests first:** the look test of EDIT-002.8 with the RAW fixtures; the tolerance file gains their
   limits and only goes down afterwards.
 - **Depends on:** R04, the owner's exports. **Model:** fable or opus: a fit with a judgement about
@@ -740,7 +757,7 @@ writes the documentation. R12 to R16 are later slices, each on its own.
 | R12 | Full-size export on a computer: full demosaic in the module (Markesteijn, 1 pass by default), rendered in tiles, memory probed first, progress and *Stop* (EDIT-012.7) | R11 | opus: memory and tiling |
 | R13 | *Camera look*: a colour table fitted per film mode from the user's own pairs, stored as a user setting, offered as a profile | R07, R17 | fable or opus: a fitting problem with a quality judgement |
 | R14 | A lossy proxy kept on the server for phones on mobile data: format study, endpoint, storage, its own ADR | R06 | opus |
-| R15 | Quality: colour reconstruction in clipped highlights, real noise reduction, colour noise reduction, the visible part at full resolution when zoomed | R07 | opus, one pull request each |
+| R15 | Quality: colour reconstruction in clipped highlights, noise reduction that keeps more detail, colour noise reduction, the visible part at full resolution when zoomed | R07 | opus, one pull request each |
 | R16 | More cameras: one fixture and one line in `cameras.ts` per model; 2 × 2 binning for Bayer sensors | R07 | sonnet |
 
 ## Risks

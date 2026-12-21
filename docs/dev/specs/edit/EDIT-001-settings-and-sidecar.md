@@ -4,7 +4,7 @@
 - Area: edit
 - Origin: [photo editing concept](../minimal-edit.md) (The edit model, Where the edit lives,
   Settings from other programs), ADR 0124, mockup `docs/dev/mockup/minimal-edit/` (*What is
-  saved*); build steps E1, E2, E3, E17, E19
+  saved*); tasks T01, T03, T04, T17, T19
 - Depends on: XMP-001, XMP-003, XMP-006, XMP-008, LOUPE-004
 
 ## Purpose
@@ -49,9 +49,8 @@ White balance: Temp and Tint are increments on a rendered file; a RAW picture ha
 balance, a profile and noise reduction instead (EDIT-011), and is never written with the increments.
 Neutral values: a setting's neutral value may differ per kind (Sharpening), and "neutral" in the
 criteria below means the neutral value of the picture's kind. The crop geometry is EDIT-005. The
-exact process version string, the crop
-corner convention and the sign of `CropAngle` are pinned by a fixture written by a crs-aware tool
-(step E2) before anything is written to a real sidecar.
+exact process version string, the crop corner convention and the sign of `CropAngle` are pinned by a
+fixture written by a crs-aware tool (task T03) before anything is written to a real sidecar.
 
 **Who reads it:** honeycomb shows the edit; digiKam shows the original and lists the values; a
 Camera Raw based developer shows the edit for a RAW with the shared sidecar `IMG.xmp`, with its own
@@ -128,10 +127,9 @@ Files and Photos show the original.
 
 - **Given** a sidecar with settings honeycomb does not render
 - **When** the edit is read
-- **Then** the read lists them as foreign; a setting written at the other tool's default
-  (sharpening 40 on a RAW that honeycomb does not develop, the default noise reduction; the list comes
-from the E2 fixture) and a
-  darktable history are not listed
+- **Then** the read lists them as foreign; a setting written at the other tool's default (sharpening
+  40 on a RAW that honeycomb does not develop, the default noise reduction; the list comes from task
+  T03's fixture) and a darktable history are not listed
 
 ### EDIT-001.11 – Reset removes only honeycomb's settings
 

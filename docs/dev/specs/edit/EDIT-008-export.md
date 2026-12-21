@@ -3,8 +3,8 @@
 - Status: accepted
 - Area: edit
 - Origin: [photo editing concept](../minimal-edit.md) (Export, decisions 25 to 35), ADR 0124, mockup
-  `docs/dev/mockup/minimal-edit/` (`*-export.png`, `phone-export-download.png`); build steps E24
-  to E27
+  `docs/dev/mockup/minimal-edit/` (`*-export.png`, `phone-export-download.png`); tasks T24
+  to T27
 - Depends on: EDIT-001, EDIT-002, EDIT-004, EDIT-005, APP-005, LISTING-003, DELETE-001
 
 ## Purpose

@@ -3,7 +3,7 @@
 - Status: accepted
 - Area: edit
 - Origin: [photo editing concept](../minimal-edit.md) (Copy settings, decisions 43 to 49), mockup
-  `docs/dev/mockup/minimal-edit/` (`*-copy.png`, `*-copy-light.png`); build steps E11, E16
+  `docs/dev/mockup/minimal-edit/` (`*-copy.png`, `*-copy-light.png`); tasks T11, T16
 - Depends on: EDIT-001, EDIT-004, EDIT-005, APP-005, GRID-003
 
 ## Purpose

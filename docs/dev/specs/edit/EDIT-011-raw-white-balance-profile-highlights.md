@@ -27,6 +27,7 @@ rendered file:
 | R6 | Exposure | Exposure, on scene light |
 | R7 | Highlights, Shadows | Highlights, Shadows, on scene light |
 | R8 | Profile | Profile: a curve from scene light to display light, then the profile's contrast and saturation |
+| – | Noise reduction, in the shared stages before Sharpening | Noise reduction: a luminance smoothing that follows edges |
 
 Settings a RAW picture has in addition to, or instead of, those of EDIT-001:
 
@@ -136,6 +137,14 @@ programs.
 - **Then** the first is corrected for distortion and vignetting and aligns with the camera's JPEG
   within 2 px at the proxy's size; the second is developed uncorrected; neither shows a setting for
   it
+
+### EDIT-011.14 – Noise reduction quiets flat areas and keeps edges
+
+- **Given** a RAW picture with a noisy flat patch and a step edge
+- **When** *Noise reduction* moves from 0 to 100
+- **Then** at 0 no pixel changes; the patch's standard deviation falls monotonically with the slider
+  and its mean stays within 1 %; the edge keeps at least 90 % of its contrast; a value away from 0
+  is saved as `crs:LuminanceSmoothing`
 
 ## Out of scope
 

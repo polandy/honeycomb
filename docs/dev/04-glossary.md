@@ -110,7 +110,7 @@ Binding terms. Code, UI strings and docs use these words and no synonyms.
 | **Before** | The unedited look of a picture in Edit, shown while held or in the split view; it keeps the crop (EDIT-004.15). For a RAW picture it is the unedited develop. |
 | **input kind** | What a picture is edited from: its rendered file (*rendered*), or the sensor data of its RAW when the camera is supported (*raw*). It belongs to the picture, not to the device (EDIT-010, ADR 0125). |
 | **RAW picture** | In the edit specs: a picture whose input kind is *raw*. Carries the chip *RAW* in Edit. |
-| **develop** | Render a picture from its RAW's sensor data. Only inside Edit and for an edited picture (EDIT-010). |
+| **develop** | Render a picture from its RAW's sensor data. It happens when Edit opens on a RAW picture, and for showing an edited one; an unedited RAW picture is never developed for viewing (EDIT-010). |
 | **proxy** | The small linear picture a RAW is decoded to once per device; a cache in the browser, never a file of the user's (EDIT-010). |
 | **Profile** | The base look a RAW picture is developed with: Standard, Neutral, Vivid (EDIT-011). Not another program's camera profile. |
 | **As Shot** | The white balance the camera stored with the RAW; the neutral white balance of a RAW picture (EDIT-011). |

@@ -3,7 +3,7 @@
 - Status: accepted
 - Area: edit
 - Origin: [photo editing concept](../minimal-edit.md) (Rendering, How the look is verified,
-  Architecture), ADR 0124; build steps E5 to E9, E20, E21
+  Architecture), ADR 0124; tasks T05 to T09, T20, T21
 - Depends on: EDIT-001, IMAGES-001
 
 ## Purpose
@@ -46,7 +46,7 @@ fixture list are generated from one ordered registry.
 The look is verified in three layers: the shader against the reference (at most 2 of 255 per
 channel), the reference against renders exported once from a crs-aware tool (mean and
 95th-percentile ΔE00 per fixture, compared in CIELAB after a 2 px blur at 512 px), and a tolerance
-file whose limits only go down. The targets until step E21 reports what is reachable:
+file whose limits only go down. The targets until task T21 reports what is reachable:
 
 | Fixture group | Mean ΔE00 | 95th percentile |
 |---|---|---|

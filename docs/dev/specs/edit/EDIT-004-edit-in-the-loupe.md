@@ -4,7 +4,7 @@
 - Area: edit
 - Origin: [photo editing concept](../minimal-edit.md) (What the owner gets, The flow, Tooltips),
   ADR 0124, mockup `docs/dev/mockup/minimal-edit/` (`phone-*.png`, `desktop-*.png`); build steps
-  E12, E13, E15, E19
+  T12, T13, T15, T19
 - Depends on: EDIT-001, EDIT-002, LOUPE-001, LOUPE-002, XMP-008, KEYS-001, APP-002, APP-005
 
 ## Purpose

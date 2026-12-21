@@ -137,12 +137,11 @@ decides whether a photo is kept.
 - **The original file is never changed:** the edit is `crs:` settings in the XMP sidecars (ADR
   0124), so a crs-aware tool renders the same edit.
 
-Out of scope: local edits, edit versions,
-replacing the original with its edited picture, editing in Browse's protected views and editing
-Immich assets (ADR 0041).
+Out of scope: local edits, edit versions, replacing the original with its edited picture, editing in
+Browse's protected views and editing Immich assets (ADR 0041).
 
 How: the [editing concept and build plan](specs/minimal-edit.md); behaviour: specs EDIT-001 to
-EDIT-009.
+EDIT-009. For a picture with a RAW of a supported camera, §1.12 adds the develop.
 
 ## 1.12 RAW develop (owner request and approval 2026-12-21)
 

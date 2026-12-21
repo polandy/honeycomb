@@ -3,8 +3,8 @@
 - Status: accepted
 - Area: edit
 - Origin: [photo editing concept](../minimal-edit.md) (Info overlay, decisions 55 to 59), mockup
-  `docs/dev/mockup/minimal-edit/` (`*-info-histogram.png`, `*-info-details.png`); build steps E29,
-  E30
+  `docs/dev/mockup/minimal-edit/` (`*-info-histogram.png`, `*-info-details.png`); tasks T29,
+  T30
 - Depends on: LOUPE-001, LOUPE-003, EDIT-004, KEYS-001, APP-002
 
 ## Purpose
