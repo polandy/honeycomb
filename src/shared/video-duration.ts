@@ -15,7 +15,7 @@ export interface MetadataVideo {
 }
 
 /** Reads a video's duration in seconds from its metadata alone; null when the browser cannot read it (ADR 0125). */
-export function readVideoDuration(url: string, create: () => MetadataVideo = () => document.createElement(VIDEO_TAG)): Promise<number | null> {
+export function readVideoDuration(url: string, create: () => MetadataVideo): Promise<number | null> {
 	return new Promise((resolve) => {
 		const video = create()
 		const finish = (duration: number | null): void => {
@@ -27,4 +27,9 @@ export function readVideoDuration(url: string, create: () => MetadataVideo = () 
 		video.addEventListener(ERROR_EVENT, () => finish(null), { once: true })
 		video.src = url
 	})
+}
+
+/** Reads the duration of the video at `url` with a `<video>` element of the page. */
+export function readBrowserVideoDuration(url: string): Promise<number | null> {
+	return readVideoDuration(url, () => document.createElement(VIDEO_TAG))
 }

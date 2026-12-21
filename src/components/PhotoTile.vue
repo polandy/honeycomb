@@ -32,7 +32,7 @@ import { formatDuration, isVideoEntry } from '../logic/video.ts'
 import { formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
 import { tip } from '../shared/tooltip-flow.ts'
 import { useTurnOf } from '../shared/turn-context.ts'
-import { readVideoDuration } from '../shared/video-duration.ts'
+import { readBrowserVideoDuration } from '../shared/video-duration.ts'
 import { fileKindWords } from './file-kind-words.ts'
 
 const props = withDefaults(defineProps<{
@@ -98,7 +98,7 @@ const props = withDefaults(defineProps<{
 	offscreen: false,
 	imageUrl: apiImageUrl,
 	videoUrl: apiVideoUrl,
-	readDuration: readVideoDuration,
+	readDuration: readBrowserVideoDuration,
 	devicePixelRatio: () => window.devicePixelRatio,
 })
 
