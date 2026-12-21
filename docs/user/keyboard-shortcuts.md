@@ -37,7 +37,7 @@ every screen; each button's tooltip names its key.
 | `,` and `.` | Loupe: rotate the photo a quarter turn to the left or right (also `<` and `>`). It is stored in the photo's XMP sidecar, never in the image. |
 | `Alt+←` and `Alt+→` | Grid: move the focus to the first photo of the previous or next series. |
 | `Alt+↑` and `Alt+↓` | Open the previous or next folder in the folder tree's order, skipping folders without photos of their own. In the loupe the next folder opens at its first photo, the previous at its last. |
-| `Alt+Shift+↓` | Mark the open folder done and open the next folder; at the end of the library only mark it done. Undo is in the toast. |
+| `Alt+Shift+↓` | Mark the open folder done and open the next folder; at the end of the library only mark it done. Undo is in the toast. Not in Browse. |
 | `Enter` | Open the focused photo in the loupe. In the series compare: view the active photo full screen. |
 | `G` | Back to the grid. |
 | `E` | Open the loupe. |
