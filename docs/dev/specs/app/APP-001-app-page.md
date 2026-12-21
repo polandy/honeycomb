@@ -372,12 +372,16 @@ stays the same.
 - **Then** its first entries are *Folders*, *Browse* and *Folder* in this order; *Browse* opens the
   Browse position (BROWSE-004) and *Folder* the folder picker
 
-### APP-001.39 – Protected originals still decide in Browse (gap)
+### APP-001.39 – Protected originals still decide in Browse
 
-- **Given** the originals are protected and *Browse* is open
-- **When** the user opens the ⋯ menu and presses `X` on a photo
-- **Then** *Delete*, *Move…* and *Remove RAWs* are disabled with the reason "Deleting and moving is
-  turned off by the administrator.", and the photo is rejected
+- **Given** the originals are protected (`protect_originals`) and *Browse* is open on a folder
+- **When** the user opens the ⋯ menu, presses `Delete` or `M`, or presses `X` on a photo
+- **Then** the menu offers no *Delete*, *Move…*, *Review rejects* or *Remove RAWs*, and the keys
+  open nothing, exactly as in *Cull* (DELETE-002.37, MOVE-004.31); `X` rejects the photo, which
+  stays in the grid, and the settings say "Deleting and moving is turned off by the administrator."
+  A refused write of the decision shows "Could not save the flag of 1 photo; it is back as it was"
+  with *Try again* and the photo is as before; the server refuses a trash for good with
+  `403 protected` (DELETE-001.23)
 
 ### APP-001.40 – A toast keeps clear of a bottom sheet
 
@@ -443,6 +447,7 @@ stays the same.
 | 2026-12-07 | Unexpected errors are reported to the server log (APP-001.35–.37, ADR 0087, arch review H42) |
 | 2026-12-08 | Going to *Statistics* ends a running job; the folder choice lives in browser storage (#665) |
 | 2026-12-08 | Navigation *Folders*, *Browse*, *Folder*; protected originals in *Browse* (APP-001.38–.39, ADR 0092) |
+| 2026-12 | APP-001.39 states the shipped behaviour: Browse hides the file actions as Cull does; the gap is closed |
 | 2026-12-14 | A toast keeps clear of a bottom sheet on a phone (APP-001.40) |
 | 2026-12-17 | The navigation footer shows the installed version (APP-001.41) |
 | 2026-12-19 | A bottom sheet no longer shifts the page behind it down on a phone (APP-001.24) |
