@@ -113,7 +113,32 @@ Details: [`plan.md`](plan.md#keep-raw-and-remove-raws).
 
 ## 1.10 Non-goals
 
-honeycomb is a culling and review tool and does **not** edit pictures: no exposure, saturation,
-shadow, crop, rotate or similar develop controls as in Lightroom, now or later. Editing stays in
-darktable, digiKam and the like, which read the XMP sidecars honeycomb writes. Do not propose it
-as a feature or a milestone.
+honeycomb is a culling and review tool, not a RAW developer: no developing of RAW data, no local
+edits (masks, healing), no lens corrections, no profiles, now or later. Those stay in darktable,
+digiKam and the like, which read the XMP sidecars honeycomb writes. Do not propose them as a
+feature or a milestone. The quick editing of §1.11 is the one exception, narrowed by the owner's
+request of 2026-12-20.
+
+## 1.11 Photo editing (owner request 2026-12-20, approved 2026-12-21)
+
+The owner misses the quick editing of their old mobile editor while culling: a quick edit often
+decides whether a photo is kept.
+
+- **Edit** in the loupe: Light (Exposure, Contrast, Highlights, Shadows, Whites, Blacks), Colour
+  (Temp, Tint, Vibrance, Saturation, Black and white), Effects (Texture, Clarity, Dehaze,
+  Vignette), Detail (Sharpening), crop, straighten, turn and flip, with the ranges and slider
+  behaviour of that editor; *Auto*; before and after; undo, redo and *Reset*.
+- **Copy settings, Paste settings, Copy to next**, choosing which settings travel.
+- **Every thumbnail shows the edit**, with an *Edited* mark; an **info overlay** with an RGB
+  histogram and the photo's details; a **tooltip on every control**.
+- **Export** a new JPEG with the edit applied, into a Nextcloud folder or as a download; it never
+  replaces a file.
+- **The original file is never changed:** the edit is `crs:` settings in the XMP sidecars (ADR
+  0124), so a crs-aware tool renders the same edit.
+
+Out of scope: developing RAW data, local edits, lens corrections, profiles, edit versions,
+replacing the original with its edited picture, editing in Browse's protected views and editing
+Immich assets (ADR 0041).
+
+How: the [editing concept and build plan](specs/minimal-edit.md); behaviour: specs EDIT-001 to
+EDIT-009.
