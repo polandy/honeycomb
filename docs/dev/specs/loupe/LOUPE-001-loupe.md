@@ -233,6 +233,7 @@ IMAGES-001.
 | 2026-12-16 | LOUPE-001.41: one tap on the name or the "…" toggles the sheet exactly once; the same path handed again keeps it open |
 | 2026-12-12 | LOUPE-001.40 shipped: the title row shows the position and "n rejected · n picked" (`docs/dev/plans/reject-first-concept.md`) |
 | 2026-12-17 | LOUPE-001.35, .42: every button of the title row is 44 px high on touch |
+| 2026-12-21 | The loupe plays a video with native controls (.45, ADR 0125) |
 
 ### LOUPE-001.18 – One photo in view
 
@@ -543,3 +544,14 @@ IMAGES-001.
 - **When** the chip shows
 - **Then** it reads *Check failed* (in words, with a warning icon), and a tap asks again at once
   instead of opening the group
+
+### LOUPE-001.45 – The loupe plays a video with native controls
+
+- **Given** the loupe on a video
+- **When** it opens, and the user pages to the next picture and back
+- **Then** it shows the browser's `<video>` with native controls, `playsinline` and `preload="metadata"`,
+  the preview frame as its poster, and never starts playing by itself (no autoplay, so no sound
+  without a tap); leaving the video pauses it; there is no zoom, pan or rotation on a video;
+  Pick, Reject, stars and colour label work as on a photo (LOUPE-002) and persist in the sidecar
+  (XMP-001.38); a file the browser cannot play shows the notice "This browser can't play this
+  video." and keeps every decision key

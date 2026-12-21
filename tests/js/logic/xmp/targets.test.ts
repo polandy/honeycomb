@@ -3,6 +3,7 @@
 import type { Picture } from '../../../../src/logic/pairing.ts'
 
 import { describe, expect, it } from 'vitest'
+import { DEFAULT_PAIRING_SETTINGS, pairPictures } from '../../../../src/logic/pairing.ts'
 import { sidecarTargets } from '../../../../src/logic/xmp/targets.ts'
 
 interface Entry {
@@ -50,5 +51,30 @@ describe('sidecarTargets', () => {
 	it('creates the sidecar of a single without one', () => {
 		const single: Picture<Entry> = { raw: null, rendered: { path: 'IMG_0002.JPG' }, folder: '', baseName: 'IMG_0002', sidecars: [], ambiguous: false }
 		expect(targets(single)).toEqual({ existing: [], created: ['IMG_0002.JPG.xmp'] })
+	})
+})
+
+describe('sidecarTargets of a video', () => {
+	// spec: XMP-001.38
+	it('creates `<file name>.xmp` for a video, even in a folder whose photos share base-named sidecars', () => {
+		const photo = { path: '/Trip/IMG_1.JPG' }
+		const shared = { path: '/Trip/IMG_1.xmp' }
+		const clip = { path: '/Trip/clip.mp4' }
+
+		const pictures = pairPictures([photo, shared, clip], DEFAULT_PAIRING_SETTINGS)
+		const video = pictures.find((picture) => picture.baseName === 'clip')!
+
+		expect(video.sharedSidecars).toBeUndefined()
+		expect(sidecarTargets(video).created).toEqual(['/Trip/clip.mp4.xmp'])
+	})
+
+	// spec: XMP-001.38
+	it('finds an existing `clip.mp4.xmp` as the video\'s own sidecar and creates none', () => {
+		const clip = { path: '/Trip/clip.mp4' }
+		const sidecar = { path: '/Trip/clip.mp4.xmp' }
+
+		const [video] = pairPictures([clip, sidecar], DEFAULT_PAIRING_SETTINGS)
+
+		expect(targets(video!)).toEqual({ existing: ['/Trip/clip.mp4.xmp'], created: [] })
 	})
 })

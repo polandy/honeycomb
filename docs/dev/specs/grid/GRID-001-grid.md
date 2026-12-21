@@ -420,6 +420,17 @@ sort (GRID-002), selection (GRID-003), the image endpoint (IMAGES-001), keyboard
 - **Then** a row below the last reads "End of ⟨folder⟩" with *Next folder: ⟨next folder⟩ ›*
   (BROWSE-003.4)
 
+### GRID-001.41 – A video's tile shows its frame and its duration
+
+- **Given** a folder with a video, one whose preview cannot be rendered, and a photo
+- **When** the grid shows them
+- **Then** the video's tile shows core's preview frame with a play mark and a duration badge
+  (`0:07`, `1:02:03` from an hour) once the browser has read the file's metadata, the badge is
+  absent while it has not or when it cannot; a video whose preview fails shows the tile's
+  no-preview state with the play mark and its name, and stays selectable and decidable; no tile
+  plays; a video is counted by the progress and by Mark done like any picture, and is never
+  part of a series or hashed
+
 ## History
 
 | Date | Change |
@@ -469,3 +480,4 @@ sort (GRID-002), selection (GRID-003), the image endpoint (IMAGES-001), keyboard
 | 2026-12-08 | GRID-001.35 implemented: a subtree over 20,000 photos lists its sections near the viewport (BROWSE-005) |
 | 2026-12-08 | GRID-001.36 shipped (B3) |
 | 2026-12-15 | The breadcrumb's name shows whole at 1280 to 1920 px; the search field gives way, narrow parents hide (GRID-001.34, 0.12.0 acceptance) |
+| 2026-12-21 | A video's tile: frame, play mark, duration (.41, ADR 0125) |

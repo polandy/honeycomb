@@ -47,6 +47,20 @@ final class PictureTallyTest extends TestCase {
 		$this->assertSame($pictures, self::tally($photos)['pictures']);
 	}
 
+	// spec: LISTING-002.12
+	public function testCountsEveryVideoAsOnePictureThatNeverPairs(): void {
+		$tally = self::tally(['IMG_1.HEIC'], ['clip.mp4.xmp'], ['IMG_1.MOV', 'clip.mp4', 'Clip.MP4']);
+
+		$this->assertSame(['pictures' => 4, 'orphans' => 0], $tally);
+	}
+
+	// spec: LISTING-002.12
+	public function testAVideoExtensionTheUserListedKeepsItsList(): void {
+		$extensions = PairingExtensions::fromRequest(['nef', 'mov'], null);
+
+		$this->assertSame(1, self::tally(['A.NEF'], [], ['A.MOV'], $extensions)['pictures']);
+	}
+
 	// spec: LISTING-003.24
 	public function testCountsAndPairsByTheUsersExtensions(): void {
 		$photos = ['A.NEF', 'A.JPG', 'B.TIF', 'C.png', 'D.cr2', 'D.tif'];

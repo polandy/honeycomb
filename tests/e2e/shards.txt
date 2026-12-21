@@ -190,3 +190,4 @@
 2 18.1 tests/e2e/browse-protected.spec.ts
 1 18.1 tests/e2e/browse-position.spec.ts
 4 18.1 tests/e2e/browse-history.spec.ts
+5 18.1 tests/e2e/video-grid.spec.ts

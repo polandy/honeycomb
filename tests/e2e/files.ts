@@ -9,6 +9,8 @@ import { occ } from './server.ts'
 
 export const MTIME = 1_700_000_000
 export const JPEG = readFileSync('tests/fixtures/images/landscape-600x400.jpg')
+/** A generated 2 s, 160 × 120 VP8 clip, which Playwright's Chromium plays without proprietary codecs. */
+export const CLIP = readFileSync('tests/fixtures/video/clip-2s-160x120.webm')
 /** A stand-in RAW: a TIFF header and sensor bytes around the embedded JPEG preview. */
 export const RAW = Buffer.concat([Buffer.from('II*\0'), Buffer.alloc(512, 0x11), JPEG, Buffer.alloc(512, 0x22)])
 /** A sidecar that states only the pick label, digiKam's 1 rejected and 3 picked. */

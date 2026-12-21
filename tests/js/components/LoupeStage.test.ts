@@ -363,3 +363,57 @@ describe('LoupeStage rotation', () => {
 		expect(current(wrapper).attributes('style')).toMatch(/translate\(0px, 0px\) scale\(1\) matrix\(-1, 0, 0, -1, 0, 0\)/)
 	})
 })
+
+describe('LoupeStage on a video', () => {
+	const CLIPS = picturesOf([
+		listingEntry(1, '/P/IMG_1.JPG', { width: 3000, height: 2000 }),
+		listingEntry(2, '/P/clip.mp4', { mime: 'video/mp4' }),
+		listingEntry(3, '/P/IMG_3.JPG', { width: 3000, height: 2000 }),
+	])
+	const videoUrl = (path: string) => `/dav${path}`
+
+	// spec: LOUPE-001.45
+	it('plays the current video with native controls, never by itself, over its preview as poster', async () => {
+		const wrapper = mount(LoupeStage, { props: { pictures: CLIPS, index: 1, imageUrl, videoUrl, load: async () => undefined, ready: new Set<string>(), devicePixelRatio: 1, observeSize: () => () => undefined } })
+		const video = wrapper.find('video')
+
+		expect(video.attributes()).toMatchObject({ src: '/dav/P/clip.mp4', poster: '/img/2/1024', preload: 'metadata' })
+		expect(video.attributes('controls')).toBeDefined()
+		expect(video.attributes('playsinline')).toBeDefined()
+		expect(video.attributes('autoplay')).toBeUndefined()
+		expect((video.element as HTMLVideoElement).autoplay).toBe(false)
+		expect(wrapper.emitted('painted')?.at(-1)).toEqual([true])
+	})
+
+	// spec: LOUPE-001.45
+	it('shows a neighbouring video as its preview, not as a player, and removes the player when paging away', async () => {
+		const wrapper = mount(LoupeStage, { props: { pictures: CLIPS, index: 0, imageUrl, videoUrl, load: async () => undefined, ready: new Set<string>(), devicePixelRatio: 1, observeSize: () => () => undefined } })
+		expect(wrapper.find('video').exists()).toBe(false)
+
+		await wrapper.setProps({ index: 1 })
+		expect(wrapper.find('video').exists()).toBe(true)
+
+		await wrapper.setProps({ index: 2 })
+		expect(wrapper.find('video').exists()).toBe(false)
+	})
+
+	// spec: LOUPE-001.45
+	it('names a video the browser cannot play and keeps the stage', async () => {
+		const wrapper = mount(LoupeStage, { props: { pictures: CLIPS, index: 1, imageUrl, videoUrl, load: async () => undefined, ready: new Set<string>(), devicePixelRatio: 1, observeSize: () => () => undefined } })
+
+		await wrapper.find('video').trigger('error')
+
+		expect(wrapper.find('video').exists()).toBe(false)
+		expect(wrapper.find('[role="status"]').text()).toContain('This browser can\'t play this video.')
+	})
+
+	// spec: LOUPE-001.45
+	it('keeps a press on the player from starting a page or zoom gesture', async () => {
+		const wrapper = mount(LoupeStage, { props: { pictures: CLIPS, index: 1, imageUrl, videoUrl, load: async () => undefined, ready: new Set<string>(), devicePixelRatio: 1, observeSize: () => () => undefined } })
+
+		await wrapper.find('video').trigger('pointerdown')
+
+		expect(wrapper.emitted('page')).toBeUndefined()
+		expect(wrapper.emitted('overlays')).toBeUndefined()
+	})
+})
