@@ -321,6 +321,15 @@ final class FlagMapperTest extends DbTestCase {
 		$this->assertEqualsCanonicalizing([$sidecar->getId(), $text->getId()], (new FileCacheLookup($this->db, Server::get(IMimeTypeLoader::class)))->nonPhotos($ids));
 	}
 
+	// spec: LISTING-001.26
+	public function testAVideoIsNoNonPhotoButAnAudioFileIs(): void {
+		$photos = Server::get(IRootFolder::class)->getUserFolder(self::USER)->newFolder('Clips');
+		$video = $photos->newFile('clip.mp4', 'x');
+		$audio = $photos->newFile('song.mp3', 'x');
+
+		$this->assertSame([$audio->getId()], (new FileCacheLookup($this->db, Server::get(IMimeTypeLoader::class)))->nonPhotos([$video->getId(), $audio->getId()]));
+	}
+
 	// spec: DECISIONS-001.32
 	public function testAFileInATeamFolderTrashBinIsNotOutsideIt(): void {
 		$home = Server::get(IRootFolder::class)->getUserFolder(self::USER);

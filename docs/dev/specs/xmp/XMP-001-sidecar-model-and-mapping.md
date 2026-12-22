@@ -332,6 +332,14 @@ targets of a picture are every sidecar it has, else one new `<member file>.xmp` 
   on a decision, and *Write decisions to sidecars…* in shared folders: `TODO.md` M5.2 and M5.3.
 - Tags: XMP-004. Embedded XMP in JPEG or DNG.
 
+### XMP-001.38 – A video's sidecar is named after the file
+
+- **Given** `clip.mp4` without a sidecar, then Pick, 4 stars and a colour label on it
+- **When** the decision is written, and the folder is listed again
+- **Then** `clip.mp4.xmp` is created next to it (the member-named form digiKam uses), holds the
+  flag, rating and label like a photo's sidecar, and the listing pairs it to
+  the video (ADR 0125)
+
 ## History
 
 | Date | Change |
@@ -345,3 +353,4 @@ targets of a picture are every sidecar it has, else one new `<member file>.xmp` 
 | 2026-12-05 | Review H05: characters XML forbids are dropped (.31), the written sidecar is read back before it is sent (.32) |
 | 2026-12-08 | A write patches the sidecar in place and writes only the fields that change (ADR 0089; .17, .23, .25, .33–.36) |
 | 2026-12-08 | A new namespace never takes a prefix starting with `xml` (.37) |
+| 2026-12-21 | A video's sidecar is `<file name>.xmp` (.38, ADR 0125) |

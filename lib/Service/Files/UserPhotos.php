@@ -35,7 +35,7 @@ final class UserPhotos {
 		if ($etags === []) {
 			return [];
 		}
-		$photos = $this->filesOf($user, array_keys($etags), PhotoFiles::isPhoto(...));
+		$photos = $this->filesOf($user, array_keys($etags), PhotoFiles::isMedia(...));
 		return array_values(array_filter(array_keys($etags), static fn (int $fileId): bool => ($photos[$fileId] ?? null)?->getEtag() === $etags[$fileId]));
 	}
 
@@ -45,7 +45,7 @@ final class UserPhotos {
 	 * @return list<int>
 	 */
 	public function photos(IUser $user, array $fileIds): array {
-		return $this->reached($user, $fileIds, PhotoFiles::isPhoto(...));
+		return $this->reached($user, $fileIds, PhotoFiles::isMedia(...));
 	}
 
 	/**
@@ -66,7 +66,7 @@ final class UserPhotos {
 		$rateable = [];
 		$nonPhotos = [];
 		foreach ($this->filesOf($user, $fileIds, static fn (): bool => true) as $fileId => $file) {
-			if (!PhotoFiles::isPhoto($file)) {
+			if (!PhotoFiles::isMedia($file)) {
 				$nonPhotos[$fileId] = true;
 				continue;
 			}
@@ -106,7 +106,7 @@ final class UserPhotos {
 	 * @return array<int, File>
 	 */
 	public function photoFiles(IUser $user, array $fileIds): array {
-		return $this->filesOf($user, $fileIds, PhotoFiles::isPhoto(...));
+		return $this->filesOf($user, $fileIds, PhotoFiles::isMedia(...));
 	}
 
 	/** The user's folder, to look up many file ids in one request. */
@@ -116,7 +116,7 @@ final class UserPhotos {
 
 	/** The photo with `$fileId` in `$userFolder`, or null for a missing, foreign, folder or other id. */
 	public function photo(Folder $userFolder, int $fileId): ?File {
-		return self::fileOf($userFolder, $fileId, PhotoFiles::isPhoto(...));
+		return self::fileOf($userFolder, $fileId, PhotoFiles::isMedia(...));
 	}
 
 	/** The JPEG with `$fileId` in `$userFolder`, or null for a missing, foreign, folder or other id. */

@@ -17,6 +17,7 @@ describe('fileKind', () => {
 		['a HEIF and ARW pair', ['/P/A.arw', '/P/A.heif'], { kind: 'pair', raw: RAW, rendered: { text: 'HEIC', present: true }, keepRaw: false, extensions: 'HEIF+ARW' }],
 		['a JPEG single', ['/P/A.jpg'], { kind: 'rendered-only', raw: NO_RAW, rendered: JPG, keepRaw: false, extensions: 'JPG' }],
 		['a HIF single', ['/P/A.hif'], { kind: 'rendered-only', raw: NO_RAW, rendered: { text: 'HEIC', present: true }, keepRaw: false, extensions: 'HIF' }],
+		['a video single as its own extension', ['/P/clip.mp4'], { kind: 'rendered-only', raw: NO_RAW, rendered: { text: 'MP4', present: true }, keepRaw: false, extensions: 'MP4' }],
 		['a RAW single', ['/P/A.Arw'], { kind: 'raw-only', raw: RAW, rendered: NO_JPG, keepRaw: false, extensions: 'ARW' }],
 	// spec: GRID-001.4
 	])('fills the slots of %s', (_case, paths, kind) => {

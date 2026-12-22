@@ -31,7 +31,8 @@ the file's `flag`, `keepRaw`, `flagUpdated` (Unix seconds) and `sidecarEtag` (AD
 CREATE 4, DELETE 8, SHARE 16), with the share mask, reshares, ACLs and read-only mounts in them.
 No share or versions lookup is made.
 
-Listed are files whose mime type is `image/*` or whose name ends in `.xmp`, `.cr3` or `.srw`
+Listed are files whose mime type is `image/*` or `video/*` (LISTING-001.26) or whose name ends in
+`.xmp`, `.cr3` or `.srw`
 (case-insensitive): Nextcloud types Canon and Samsung RAW files `application/octet-stream`. Without
 `subfolders` only the folder's own files; with it every folder below, through every mount inside,
 except hidden folders and files (a segment starting with `.`) below the picked folder and the
@@ -193,6 +194,14 @@ Withdrawn by ADR 0040 (M8 PR 3); a folder names its path and permissions only (.
   the last two have `exposure` `null`; a zero or negative number or a rational with denominator 0
   reads as missing
 
+### LISTING-001.26 – Videos are listed
+
+- **Given** a folder with `clip.mp4` (`video/mp4`), a JPEG and an `.mp3` file
+- **When** it is listed, with or without `subfolders`, and its pictures are counted (LISTING-003)
+- **Then** the video is an entry with its `mime`, `width`, `height` and `captureTime` `null` where
+  Nextcloud has none, and counts as one picture; the audio file is not listed; a video under the
+  picture limit is cut with its group like any file (.24)
+
 ## Out of scope
 
 - Grouping entries into pictures: LISTING-002.
@@ -268,3 +277,4 @@ Withdrawn by ADR 0040 (M8 PR 3); a folder names its path and permissions only (.
 | 2026-12-06 | Files read from file cache rows a page at a time, in listing order (.22, .23; ADR 0083) |
 | 2026-12-06 | A cut keeps every file of one base name together; a group without a capture time sorts last (.24; .6 amended, arch review H10b) |
 | 2026-12-06 | A set up to 120,000 files is cut without holding all its files in memory (.25) |
+| 2026-12-21 | Files of `video/*` are listed and counted as pictures (.26, ADR 0125) |

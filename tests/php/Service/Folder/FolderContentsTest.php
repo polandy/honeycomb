@@ -69,6 +69,15 @@ final class FolderContentsTest extends TestCase {
 		$this->assertSame(['photos' => 3, 'pairs' => 1, 'sidecars' => 1, 'others' => 1, 'subfolders' => 2, 'bytes' => 500, 'picked' => 1, 'shares' => 3], $this->contentsOf('/Photos/trip'));
 	}
 
+	// spec: DELETE-007.8, LISTING-001.26
+	public function testAVideoCountsAsAPhotoOfItsOwn(): void {
+		$this->addFiles(100, '/Photos/phone/IMG_1.HEIC', '/Photos/phone/IMG_1.MOV');
+		$clip = $this->fileSpecs['/Photos/phone/IMG_1.MOV'][0];
+		$this->flags->rows[$clip] = new FileFlag($clip, Flag::Picked, false, 1);
+
+		$this->assertSame(['photos' => 2, 'pairs' => 0, 'sidecars' => 0, 'others' => 0, 'subfolders' => 0, 'bytes' => 200, 'picked' => 1, 'shares' => 0], $this->contentsOf('/Photos/phone'));
+	}
+
 	// spec: DELETE-007.8
 	public function testCountsPastNineAsNumbers(): void {
 		for ($i = 1; $i <= 12; $i++) {

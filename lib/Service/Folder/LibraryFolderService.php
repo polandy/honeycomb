@@ -18,6 +18,7 @@ use OCA\Honeycomb\Domain\Store\FlagStore;
 use OCA\Honeycomb\Domain\Store\FolderDoneStore;
 use OCA\Honeycomb\Domain\Store\FolderSummaryStore;
 use OCA\Honeycomb\Domain\Store\LibraryFiles;
+use OCA\Honeycomb\Domain\VisualHash;
 use OCA\Honeycomb\Service\Files\FolderNotReadableException;
 use OCA\Honeycomb\Service\Files\LibraryRoot;
 use OCA\Honeycomb\Service\Listing\CaptureTimes;
@@ -35,6 +36,8 @@ final class LibraryFolderService {
 	/** The largest and the default page of the list. */
 	public const int MAX_LIMIT = 200;
 	private const string NUMBER = '/^\d+$/';
+	/** Goes before a summary's etag; raise it when a scan counts differently, so every summary is taken again. */
+	private const string SUMMARY_REVISION = 'v2:';
 
 	/** @psalm-suppress PossiblyUnusedMethod Nextcloud constructs it. */
 	public function __construct(
@@ -125,7 +128,7 @@ final class LibraryFolderService {
 		$extensions = PairingExtensions::defaults();
 		return array_map(static function (LibraryFolder $folder) use ($byFolder, $now, $extensions, $zone): FolderSummary {
 			$tally = FolderTally::of($byFolder[$folder->fileId] ?? [], $extensions, $zone);
-			return new FolderSummary($folder->fileId, $folder->etag, $tally['photos'], $tally['bytes'], $tally['rawBytes'], $tally['bursts'], $tally['oldest'], $tally['newest'], $tally['lastActivity'], $now, FolderPreviews::pick($byFolder[$folder->fileId] ?? [], $extensions), $tally['shotDays']);
+			return new FolderSummary($folder->fileId, self::summaryEtag($folder), $tally['photos'], $tally['bytes'], $tally['rawBytes'], $tally['bursts'], $tally['oldest'], $tally['newest'], $tally['lastActivity'], $now, FolderPreviews::pick($byFolder[$folder->fileId] ?? [], $extensions), $tally['shotDays']);
 		}, $folders);
 	}
 
@@ -184,7 +187,12 @@ final class LibraryFolderService {
 
 	/** @param array<int, FolderSummary> $summaries */
 	private static function isFresh(LibraryFolder $folder, array $summaries): bool {
-		return ($summaries[$folder->fileId] ?? null)?->etag === $folder->etag;
+		return ($summaries[$folder->fileId] ?? null)?->etag === self::summaryEtag($folder);
+	}
+
+	/** The folder's etag under the current revision, cut to the column's length. */
+	private static function summaryEtag(LibraryFolder $folder): string {
+		return substr(self::SUMMARY_REVISION . $folder->etag, 0, VisualHash::MAX_ETAG_LENGTH);
 	}
 
 	/** @throws InvalidRequestException */

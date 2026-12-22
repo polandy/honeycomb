@@ -277,6 +277,17 @@
         { "folder": "/Trip/RAW", "raw": "/Trip/RAW/A.NEF", "rendered": null, "sidecars": [], "ambiguous": false },
         { "folder": "/Trip/JPG", "raw": null, "rendered": "/Trip/JPG/A.JPG", "sidecars": [], "ambiguous": false }
       ]
+    },
+    {
+      "name": "a video is a single that never pairs with a photo of its base name",
+      "source": "LISTING-002.12",
+      "sharedWithFramehive": false,
+      "files": ["IMG_1.MOV", "IMG_1.HEIC", "clip.mp4", "clip.mp4.xmp"],
+      "pictures": [
+        { "folder": "", "raw": null, "rendered": "IMG_1.MOV", "sidecars": [], "ambiguous": false },
+        { "folder": "", "raw": null, "rendered": "IMG_1.HEIC", "sidecars": [], "ambiguous": false },
+        { "folder": "", "raw": null, "rendered": "clip.mp4", "sidecars": ["clip.mp4.xmp"], "ambiguous": false }
+      ]
     }
   ]
 }

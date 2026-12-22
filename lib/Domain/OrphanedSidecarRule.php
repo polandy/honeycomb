@@ -64,7 +64,7 @@ final class OrphanedSidecarRule {
 
 	/** Whether the file is a video, which owns sidecars but is no picture. */
 	public static function isVideo(File $file): bool {
-		return str_starts_with($file->getMimetype(), 'video/');
+		return PhotoFiles::isVideo($file);
 	}
 
 	/**

@@ -71,6 +71,7 @@ ADR moves to [`superseded/`](superseded/) and stays there for the history.
 | Duplicates by folder: folder pairs, folder kinds, the pair rule that replaces `duplicateFolders`, locked selection copies; the folder-kind override table and its routes; the pair-rule table, routes and migration; the cleanup run log | [0119](0119-duplicates-folder-pairs-and-folder-kinds.md), [0120](0120-folder-kind-overrides-table-and-routes.md), [0121](0121-pair-rules-table-routes-and-migration.md), [0122](0122-duplicates-cleanup-run-log.md) |
 | Copies and similar photos of one photo, from the loupe: one look-up route, no table | [0123](0123-lookalikes-lookup-for-one-photo.md) |
 | Photo edits: crs settings in the sidecar, a registry of adjustments rendered in the browser | [0124](0124-edit-pipeline-crs-settings-and-adjustment-registry.md) |
+| Videos in the grid and the loupe: single pictures, sidecar named after the file | [0125](0125-videos-as-single-pictures-with-member-named-sidecars.md) |
 | Visual hashes computed in a server job | [0098](0098-visual-hashes-computed-in-a-server-job.md) |
 | Files that cannot be hashed are recorded per file version | [0111](0111-record-files-that-cannot-be-hashed.md) |
 | The UI: one binding design concept | [0100](0100-one-binding-design-concept.md) |

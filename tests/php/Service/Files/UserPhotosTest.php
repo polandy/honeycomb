@@ -166,4 +166,31 @@ final class UserPhotosTest extends TestCase {
 
 		$this->assertSame([$jpeg, $sidecar, null, null, null], array_map(static fn (int $id) => $photos->listed($userFolder, $id), [7, 9, 10, 5, 404]));
 	}
+
+	// spec: LISTING-001.26
+	public function testReachesAVideoAsAPhotoButNotAnAudioFile(): void {
+		$video = $this->file(7, '/P/clip.mp4', 'video/mp4');
+		$audio = $this->file(8, '/P/song.mp3', 'audio/mpeg');
+		$photos = $this->photos($video, $audio);
+		$userFolder = $photos->userFolder($this->user());
+
+		$this->assertSame([7], $photos->photos($this->user(), [7, 8]));
+		$this->assertSame([7 => $video], $photos->photoFiles($this->user(), [7, 8]));
+		$this->assertSame([7], $photos->current($this->user(), [7 => 'etag-7', 8 => 'etag-8']));
+		$this->assertSame($video, $photos->photo($userFolder, 7));
+		$this->assertNull($photos->photo($userFolder, 8));
+		$this->assertSame($video, $photos->listed($userFolder, 7));
+		$this->assertNull($photos->listed($userFolder, 8));
+	}
+
+	// spec: LISTING-001.26
+	public function testReachAnswersAVideoAsRateableAndAnAudioFileAsNoPhoto(): void {
+		$photos = $this->photos($this->file(7, '/P/clip.mp4', 'video/mp4'), $this->file(8, '/P/song.mp3', 'audio/mpeg'));
+
+		$reach = $photos->reach($this->user(), [7, 8]);
+
+		$this->assertSame([8], $reach->nonPhotos);
+		$this->assertArrayHasKey(7, $reach->rateable);
+		$this->assertArrayNotHasKey(8, $reach->rateable);
+	}
 }

@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Honeycomb\Service\Folder;
 
 use OCA\Honeycomb\Domain\Flag;
+use OCA\Honeycomb\Domain\PairingExtensions;
 
 /** Folds the decision rows of the files into the picked, rejected and done-but-unflagged pictures per folder (FOLDERS-005.9). */
 final class FolderDecisions {
@@ -18,8 +19,9 @@ final class FolderDecisions {
 	 */
 	public static function of(array $rows): array {
 		$pictures = [];
+		$extensions = PairingExtensions::defaults();
 		foreach ($rows as $row) {
-			$base = strtolower(pathinfo($row['name'], PATHINFO_FILENAME));
+			$base = $extensions->pairingBase($row['name']);
 			$picture = $pictures[$row['parent']][$base] ?? ['flag' => null, 'updatedAt' => null, 'doneSeries' => false];
 			if ($row['flag'] !== null && ($picture['updatedAt'] === null || $row['updatedAt'] > $picture['updatedAt'])) {
 				$picture['flag'] = $row['flag'];

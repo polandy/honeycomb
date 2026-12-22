@@ -44,7 +44,7 @@ describe('pairPictures naming scheme', () => {
 })
 
 describe('pairPictures on the shared vectors', () => {
-	// spec: LISTING-002.1, LISTING-002.2, LISTING-002.3, LISTING-002.4, LISTING-002.5, LISTING-002.6, LISTING-002.7, LISTING-002.9
+	// spec: LISTING-002.1, LISTING-002.2, LISTING-002.3, LISTING-002.4, LISTING-002.5, LISTING-002.6, LISTING-002.7, LISTING-002.9, LISTING-002.12
 	it.each(vectors.cases)('$name', (vector) => {
 		const settings = { ...VECTOR_DEFAULTS, ...('settings' in vector ? vector.settings : {}) } as PairingSettings
 

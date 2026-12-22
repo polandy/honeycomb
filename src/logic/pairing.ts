@@ -52,10 +52,17 @@ export class PairingSettingsError extends Error {}
 
 type Role = 'raw' | 'rendered'
 
+/** The role a video takes in a picture: its rendered member. */
+const VIDEO_ROLE: Role = 'rendered'
+
+/** The video extensions no list claimed: each is a rendered single that never pairs, as its key is its whole name (ADR 0125). */
+export const VIDEO_EXTENSIONS: readonly string[] = defaultExtensions.video
+
 interface Member<T> {
 	readonly entry: T
 	readonly file: FileName
 	readonly role: Role
+	readonly video: boolean
 }
 
 interface Draft<T> {
@@ -75,7 +82,7 @@ export function memberIds(picture: Picture<{ readonly fileId: PictureId }>): Pic
 
 /** Groups listing entries into pictures, in the order of each picture's first member. */
 export function pairPictures<T extends PairingEntry>(entries: readonly T[], settings: PairingSettings): Picture<T>[] {
-	const roles = roleByExtension(settings)
+	const { roles, videos } = roleByExtension(settings)
 	const groups = new Map<string, Member<T>[]>()
 	const sidecars: { readonly entry: T, readonly file: FileName }[] = []
 	for (const entry of entries) {
@@ -84,8 +91,8 @@ export function pairPictures<T extends PairingEntry>(entries: readonly T[], sett
 		if (file.baseName === '') {
 			continue
 		} else if (role !== undefined) {
-			const key = `${file.folder}/${file.baseName.toLowerCase()}`
-			groups.set(key, [...(groups.get(key) ?? []), { entry, file, role }])
+			const key = `${file.folder}/${(videos.has(file.extension) ? file.name : file.baseName).toLowerCase()}`
+			groups.set(key, [...(groups.get(key) ?? []), { entry, file, role, video: videos.has(file.extension) }])
 		} else if (file.extension === SIDECAR_EXTENSION) {
 			sidecars.push({ entry, file })
 		}
@@ -103,7 +110,7 @@ export function pairPictures<T extends PairingEntry>(entries: readonly T[], sett
 	}
 	return drafts.map((draft, index) => {
 		const scheme = schemes.get(draft.members[0]!.file.folder)
-		return picture(draft, sidecarsOf[index]!, scheme !== undefined && scheme.shared > 0 && scheme.named === 0)
+		return picture(draft, sidecarsOf[index]!, !draft.members[0]!.video && scheme !== undefined && scheme.shared > 0 && scheme.named === 0)
 	})
 }
 
@@ -133,7 +140,7 @@ function asSidecarOwner<T>({ members, ambiguous }: Draft<T>): SidecarOwner {
 	const [first] = members
 	return {
 		folder: first!.file.folder,
-		baseName: first!.file.baseName,
+		baseName: first!.video ? first!.file.name : first!.file.baseName,
 		memberNames: members.map((member) => member.file.name),
 		ambiguous,
 	}
@@ -165,7 +172,7 @@ function pairingFile(path: string, mode: FolderMode): FileName {
 }
 
 /** Each listed extension's role; an extension in both lists is an error. */
-function roleByExtension(settings: PairingSettings): Map<string, Role> {
+function roleByExtension(settings: PairingSettings): { readonly roles: Map<string, Role>, readonly videos: ReadonlySet<string> } {
 	const roles = new Map<string, Role>()
 	const lists: [Role, readonly string[]][] = [['raw', settings.rawExtensions], ['rendered', settings.renderedExtensions]]
 	for (const [role, extensions] of lists) {
@@ -176,7 +183,11 @@ function roleByExtension(settings: PairingSettings): Map<string, Role> {
 			roles.set(extension, role)
 		}
 	}
-	return roles
+	const videos = new Set(VIDEO_EXTENSIONS.filter((extension) => !roles.has(extension)))
+	for (const extension of videos) {
+		roles.set(extension, VIDEO_ROLE)
+	}
+	return { roles, videos }
 }
 
 /** The extension in lower case without a leading dot; refuses an empty one and `xmp`. */

@@ -8,8 +8,9 @@ import type { PictureId } from '../logic/picture-id.ts'
 import type { WarmOptions } from '../shared/preview-warmer.ts'
 
 import axios from '@nextcloud/axios'
-import { generateUrl } from '@nextcloud/router'
+import { generateRemoteUrl, generateUrl } from '@nextcloud/router'
 import { LISTING_TIMEOUT_MS, withTimeout } from '../logic/timed-request.ts'
+import { davFilePath } from '../logic/video.ts'
 import { listedFolders } from '../logic/writability.ts'
 import { browserSchedule } from '../shared/browser-schedule.ts'
 import { API, ApiResponseError, isRecord } from './core.ts'
@@ -131,4 +132,9 @@ export async function warmPreviews(fileIds: readonly number[], { signal, onWarme
 /** The immutable URL of a preview tier of a file, one fixed path so crawl detection counts one name (ADR 0084). */
 export function imageUrl(fileId: PictureId, size: number, mtime: number): string {
 	return `${generateUrl(`${API}/image`)}?fileId=${fileId}&size=${size}&v=${mtime}`
+}
+
+/** The WebDAV URL of a file below the user's files, which the browser plays a video from with range requests (ADR 0125). */
+export function videoUrl(path: string, user: string | null = document.head.dataset.user ?? null): string {
+	return `${generateRemoteUrl(`dav/files/${encodeURIComponent(user ?? '')}`)}${davFilePath(path)}`
 }
