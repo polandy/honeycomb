@@ -55,7 +55,8 @@ folder's photos on the same page, with the same grid and loupe, as the cull.
 - **Phone toolbar.** Below 600 px the toolbar keeps at most two rows: the first holds *Home* or
   *Back to folders*, the folder button, the magnifier (SEARCH-001), *Select* and the ⋯ menu; the
   second holds the flag chips, *Filters* and the count line or progress. The first row also
-  holds the mode label (BROWSE-002). *Mark done* and *Reopen* move into the ⋯ menu. Neither row scrolls sideways.
+  holds the mode label (BROWSE-002). *Mark done* and *Reopen* move into the ⋯ menu. Neither row
+  scrolls sideways.
 - **Rejected photos.** A rejected photo's tile is dimmed and keeps its rejected mark, a cross, so
   the state never depends on colour or dimming alone (GRID-001.26).
 

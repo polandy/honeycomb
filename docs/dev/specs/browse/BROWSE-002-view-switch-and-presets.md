@@ -37,8 +37,8 @@ page's preset without leaving the folder, the photo or the place in the grid.
 - **Mode label.** An icon and the view's word, in *Cull* with the progress ("Cull · 7/10"),
   starts the toolbar's first row, floats top left while the bar is hidden (APP-006.9) and stands
   in the loupe's title row, where over search results it reads "Browse". It is text, not a
-  control. A phone's toolbar shows the word without the progress, which its second row has. Its folder button drops the icon, so more
-  of the folder's name shows beside the label.
+  control. A phone's toolbar shows the word without the progress, which its second row has. Its
+  folder button drops the icon, so more of the folder's name shows beside the label.
 - **Switching keeps the place.** Switching keeps the folder, the focused photo and the scroll
   position. When the new flag filter hides the focused photo, the focus moves to the next shown
   photo of its folder, else the previous one. A toast says what changed: "Browse view: every

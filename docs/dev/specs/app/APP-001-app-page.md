@@ -62,10 +62,9 @@ Each page loads its script by the name the build gave it, which carries a hash o
 stays the same.
 
 - **Browse (ADR 0092).** The navigation lists *Folders* (the start), the view entries *Browse* and
-  *Cull* (BROWSE-002) and the action *Folder* (the folder picker, drawn with a border), then the pages, *Recent*,
-  *Background jobs* and *Settings*. While
-  the originals are protected (APP-001.29) *Delete*, *Move…* and *Remove RAWs* are disabled there
-  and in *Cull*, and deciding stays.
+  *Cull* (BROWSE-002) and the action *Folder* (the folder picker, drawn with a border), then the
+  pages, *Recent*, *Background jobs* and *Settings*. While the originals are protected (APP-001.29)
+  *Delete*, *Move…* and *Remove RAWs* are disabled there and in *Cull*, and deciding stays.
 
 ## Acceptance criteria
 
