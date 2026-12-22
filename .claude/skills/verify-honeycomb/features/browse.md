@@ -31,8 +31,8 @@ navigation.
 
 Preconditions: as `cull-grid`; the journey continues after it rejected `IMG_0002`.
 
-1. Click the link *Browse* in the navigation "honeycomb navigation"; observable: 2 tiles, `IMG_0002, JPG only` among them, the
-   text "2 photos · 1 decided" (`04-browse.png`).
+1. Click the link *Browse* in the navigation "honeycomb navigation"; observable: 2 tiles,
+   `IMG_0002, JPG only` among them, the text "2 photos · 1 decided" (`04-browse.png`).
 
 ## Gotchas
 
