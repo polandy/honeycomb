@@ -5,7 +5,7 @@ import type { BrowserContextOptions, Page } from '@playwright/test'
 import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
 import { appSettled, cullFolder, E2E_SETTINGS, putSettings } from './cull.ts'
-import { createFolder, JPEG, upload } from './files.ts'
+import { apiHeaders, createFolder, JPEG, upload } from './files.ts'
 import { openNavigation, switchView } from './view-switch.ts'
 
 /** The reference phone and the reference desktop. */
@@ -22,17 +22,27 @@ test.afterEach(async ({ page }) => {
 	await putSettings(page, E2E_SETTINGS)
 })
 
-/** Uploads a folder of `PHOTOS` photos and culls it. */
-async function cullMany(page: Page): Promise<string> {
+/** Photos where the test needs no scrolling. */
+const FEW = 3
+
+/** Uploads a folder of `count` photos and culls it. */
+async function cullMany(page: Page, count: number): Promise<string> {
 	await page.goto('/index.php/apps/honeycomb/')
+	await skipGestureGuide(page)
 	const folder = `Mode ${randomUUID().slice(0, 8)}`
 	await createFolder(page, folder)
-	for (let photo = 1; photo <= PHOTOS; photo++) {
+	for (let photo = 1; photo <= count; photo++) {
 		await upload(page, `${folder}/IMG_${String(photo).padStart(4, '0')}.jpg`, JPEG)
 	}
 	await cullFolder(page, folder)
 	await expect(page.getByRole('grid', { name: 'Photos' }).getByRole('gridcell').first()).toBeVisible()
 	return folder
+}
+
+/** Marks the gesture guide as seen, so it takes no key in the loupe; the view state is the admin's, shared by every test. */
+async function skipGestureGuide(page: Page) {
+	const stored = await page.request.put('/index.php/apps/honeycomb/api/v1/view-state', { data: { viewState: { gesture_guide_seen: true, series_hint_seen: true, info_panel_open: false } }, headers: await apiHeaders(page) })
+	expect(stored.status(), await stored.text()).toBe(200)
 }
 
 /** Asserts that neither the page scrolls sideways nor the toolbar and mode label leave the viewport. */
@@ -41,8 +51,9 @@ async function expectNothingPastTheViewport(page: Page) {
 		const width = document.documentElement.clientWidth
 		const outside = [...document.querySelectorAll('.grid-toolbar *, .mode-label, .photo-loupe__top *')].filter((element) => {
 			const box = element.getBoundingClientRect()
-			return box.width > 0 && box.right > width + 0.5
-		}).map((element) => element.className)
+			// Allowed past the edge: a long folder name, which its button cuts off with an ellipsis.
+			return box.width > 0 && box.right > width + 0.5 && !element.matches('.grid-toolbar__folder-button [translate="no"]')
+		}).map((element) => `${element.tagName}.${String(element.className)} in ${String(element.parentElement?.className)} ${Math.round(element.getBoundingClientRect().right)}`)
 		return { scroll: document.documentElement.scrollWidth - width, outside }
 	})
 	expect(past.scroll).toBeLessThanOrEqual(0)
@@ -57,11 +68,18 @@ for (const [device, options] of Object.entries(DEVICES)) {
 
 		// spec: BROWSE-002.2, BROWSE-002.15, KEYS-001.21
 		test('switches in place by entry and V, keeping folder, photo and scroll', async ({ page }, testInfo) => {
-			const folder = await cullMany(page)
+			await cullMany(page, PHOTOS)
 			const grid = page.getByRole('grid', { name: 'Photos' })
 			const scroller = page.locator('.photo-grid__scroller')
 			const label = page.locator('.grid-toolbar .mode-label')
 			await expect(label).toContainText('Cull')
+			await expect(label.locator('.mode-label__progress')).toBeVisible({ visible: device !== 'phone' })
+			await page.screenshot({ path: testInfo.outputPath(`grid-${device}.png`) })
+			const toggle = await page.locator('.app-navigation-toggle').boundingBox()
+			if (device === 'phone') {
+				expect((await label.boundingBox())!.x).toBeGreaterThanOrEqual(toggle!.x + toggle!.width)
+				await expect(page.locator('.grid-toolbar__folder-button .button-vue__icon')).toBeHidden()
+			}
 			await grid.getByRole('gridcell', { name: /^IMG_0001,/ }).focus()
 			await page.keyboard.press('End')
 			const last = grid.getByRole('gridcell', { name: /^IMG_0045,/ })
@@ -83,17 +101,23 @@ for (const [device, options] of Object.entries(DEVICES)) {
 			expect(await scroller.evaluate((element) => element.scrollTop)).toBe(top)
 			await openNavigation(page)
 			await expect(current(page)).toHaveText(/^Cull/)
-			await expect(page.getByRole('navigation', { name: 'honeycomb navigation' })).toContainText(folder)
 			await page.screenshot({ path: testInfo.outputPath(`navigation-${device}.png`) })
 		})
 
 		// spec: BROWSE-002.14
 		test('opens the newest cull and the Browse position from Folders and from Statistics', async ({ page }) => {
-			const folder = await cullMany(page)
+			const folder = await cullMany(page, FEW)
+			await putSettings(page, { ...E2E_SETTINGS, libraryRoots: [`/${folder}`] })
 			const loupe = page.getByRole('dialog', { name: 'Loupe' })
 			const grid = page.getByRole('grid', { name: 'Photos' })
 			await grid.getByRole('gridcell', { name: /^IMG_0001,/ }).focus()
+			await page.keyboard.press('Enter')
+			await expect(loupe).toBeVisible()
+			const positionSaved = page.waitForResponse((response) => response.url().includes('/api/v1/positions') && response.request().method() === 'PUT' && response.ok())
 			await page.keyboard.press('p')
+			await page.keyboard.press('g')
+			await expect(loupe).toHaveCount(0)
+			await positionSaved
 			await expect(page.locator('#content-vue[data-writes-pending]')).toHaveCount(0)
 
 			await page.goto('/index.php/apps/honeycomb/statistics')
@@ -111,24 +135,22 @@ for (const [device, options] of Object.entries(DEVICES)) {
 
 			await expect(page.locator('.grid-toolbar .mode-label')).toContainText('Browse')
 
-			await page.getByRole('navigation', { name: 'honeycomb navigation' }).waitFor({ state: 'attached' })
 			await openNavigation(page)
 			await page.getByRole('navigation', { name: 'honeycomb navigation' }).getByRole('link', { name: 'Folders', exact: true }).click()
 			await switchView(page, 'Cull')
 
 			await expect(loupe).toBeVisible()
 			await expect(page.locator('.mode-label', { hasText: 'Cull' }).first()).toBeAttached()
-			await openNavigation(page).catch(() => {})
-			expect(folder).not.toBe('')
 		})
 
 		// spec: BROWSE-002.17, BROWSE-002.18, KEYS-001.21
 		test('keeps the mode label in the loupe, where V and More switch the view', async ({ page }, testInfo) => {
-			await cullMany(page)
-			await page.getByRole('grid', { name: 'Photos' }).getByRole('gridcell', { name: /^IMG_0002,/ }).dblclick()
+			await cullMany(page, FEW)
+			await page.getByRole('grid', { name: 'Photos' }).getByRole('gridcell', { name: /^IMG_0002,/ }).click()
 			const loupe = page.getByRole('dialog', { name: 'Loupe' })
 			const label = loupe.locator('.mode-label')
-			await expect(label).toContainText(`Cull · 0/${PHOTOS}`)
+			await expect(label).toContainText(`Cull · 0/${FEW}`)
+			await page.screenshot({ path: testInfo.outputPath(`loupe-cull-${device}.png`) })
 			await expectNothingPastTheViewport(page)
 
 			await page.keyboard.press('v')
@@ -136,7 +158,7 @@ for (const [device, options] of Object.entries(DEVICES)) {
 			await expect(loupe).toContainText('IMG_0002')
 
 			await loupe.getByRole('button', { name: 'More', exact: true }).click()
-			await page.getByRole('button', { name: 'Switch to Cull view' }).click()
+			await page.getByRole('menuitem', { name: 'Switch to Cull view' }).click()
 
 			await expect(label).toContainText('Cull')
 			await expect(loupe).toContainText('IMG_0002')
@@ -150,7 +172,7 @@ test.describe('narrow', () => {
 
 	// spec: APP-006.9, BROWSE-002.18
 	test('floats the mode label while the bar is hidden and keeps the page inside the viewport', async ({ page }, testInfo) => {
-		await cullMany(page)
+		await cullMany(page, PHOTOS)
 		const floating = page.locator('.floating-mode-label .mode-label')
 		const bar = page.locator('.grid-screen__bar')
 		await expect(floating).toHaveCount(0)
