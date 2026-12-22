@@ -362,12 +362,11 @@ Every list, grid and page has all three, and they take the place of the content 
 *Settings* at the bottom, and below it the version line "honeycomb 0.15.0" (13 px, maxcontrast;
 it opens *Settings › About*, APP-001.41). *Browse* and *Cull* are the view switch (BROWSE-002): the
 shown view is the current entry, and a mode label (icon and word, or in a narrow row the icon with a
-bubble; never colour alone) says it on the cull page and in the loupe. *Selection folders* is a removable module (ADR 0104):
-its entry, after *Orphaned sidecars*, goes with it (SELFOLDERS-001).
-`FolderBreadcrumb` shows the
-place inside the library, `LoupeContextLine` the shown photo's place inside the loupe's title row
-(LOUPE-001.41); `BackButton` returns to the screen one came from and says where
-("Back to the grid"). The current entry is marked with the accent and `aria-current`.
+bubble; never colour alone) says it on the cull page and in the loupe. *Selection folders* is a
+removable module (ADR 0104): its entry, after *Orphaned sidecars*, goes with it (SELFOLDERS-001).
+`FolderBreadcrumb` shows the place inside the library, `LoupeContextLine` the shown photo's place
+inside the loupe's title row (LOUPE-001.41); `BackButton` returns to the screen one came from and
+says where ("Back to the grid"). The current entry is marked with the accent and `aria-current`.
 
 ## 5. Interaction
 

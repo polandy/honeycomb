@@ -480,10 +480,11 @@ IMAGES-001.
 - **And** the row stays one line: when it is short, the earlier segments shrink behind an
   ellipsis first, then the last segment is cut in the middle so its last 14 characters stay,
   then the name is cut in the middle so its end stays; the name keeps at least 6em, 2.5em once
-  the flags have turned into icons (LOUPE-001.40), and never sits under *Close*; a segment that takes taps keeps a whole 44 px target, so where one no
-  longer fits the earliest levels leave the row, a "…" in their place opens the sheet with every
-  level and the state, where not even the last level fits only the "…" stays, and where not even
-  the "…" fits the row shows no path and the name opens the sheet as on a phone
+  the flags have turned into icons (LOUPE-001.40), and never sits under *Close*; a segment that
+  takes taps keeps a whole 44 px target, so where one no longer fits the earliest levels leave the
+  row, a "…" in their place opens the sheet with every level and the state, where not even the last
+  level fits only the "…" stays, and where not even the "…" fits the row shows no path and the name
+  opens the sheet as on a phone
 - **And** each segment takes taps over the row's full height (44 px on touch, 34 px with a mouse)
   and leads to its level: a folder opens in *Browse*, the open folder, the filter, the results,
   the album or the month go back to the grid the loupe opened from, *Library* to *Folders*,
