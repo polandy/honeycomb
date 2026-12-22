@@ -87,6 +87,7 @@ describe('AppNavigation', () => {
 
 	// spec: BROWSE-002.15, BROWSE-002.16
 	it('marks the shown view with aria-current and says each entry\'s target', async () => {
+		isMobile.value = false
 		const wrapper = mountNavigation()
 		const current = () => wrapper.findAll('[aria-current="page"]').map((each) => each.find('.app-navigation-entry__name').text())
 
@@ -96,6 +97,9 @@ describe('AppNavigation', () => {
 		expect(current()).toEqual([`${MARK}Cull`])
 		expect(wrapper.findAll('.app-navigation__target').map((each) => each.text())).toEqual(['switch here'])
 		expect(wrapper.find('[title*="Browse view (V)"]').attributes('aria-description')).toBe('switch here')
+		isMobile.value = true
+		await wrapper.vm.$nextTick()
+		expect(wrapper.find('.app-navigation__target').exists()).toBe(false)
 	})
 
 	// spec: BROWSE-006.13

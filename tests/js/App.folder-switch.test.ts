@@ -114,22 +114,20 @@ describe('App: a folder switch writes waiting sidecars', () => {
 	})
 
 	// spec: XMP-008.24
-	it('writes first and opens without asking on Browse in the navigation and on the subfolders switch', async () => {
+	it('writes first and opens without asking on the subfolders switch, while the Browse entry only switches the view', async () => {
 		const { wrapper, saves, listed } = await openTrip()
+		await select(wrapper, '/Photos/Alps')
 		await press('ArrowRight')
 		await press('3')
 
 		wrapper.findComponent(AppNavigation).vm.$emit('chooseView', 'browse')
 		await flushPromises()
-		expect(saves).toHaveLength(1)
-		expect(dialog(wrapper).exists()).toBe(false)
 		expect(listed).toEqual(['/Photos/Alps'])
+		expect(saves).toEqual([])
 
-		await press('ArrowRight')
-		await press('2')
 		wrapper.findComponent(BrowseTree).vm.$emit('update:includeSubfolders', true)
 		await flushPromises()
-		expect(saves).toHaveLength(2)
+		expect(saves).toHaveLength(1)
 		expect(dialog(wrapper).exists()).toBe(false)
 		expect(openSet(wrapper)).toEqual({ ...ALPS, subfolders: true })
 	})

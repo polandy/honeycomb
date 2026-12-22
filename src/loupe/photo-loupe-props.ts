@@ -3,7 +3,7 @@
 
 import type { FolderEnd } from '../browse/browse-tree-flow.ts'
 import type { QualityOf } from '../hashes/quality-of.ts'
-import type { ViewPreset } from '../logic/browse-preset.ts'
+import type { PageView, ViewPreset } from '../logic/browse-preset.ts'
 import type { ContextTarget, LoupeContext } from '../logic/context-line.ts'
 import type { DecisionIntent } from '../logic/decision-change.ts'
 import type { Decision, Flag } from '../logic/decision.ts'
@@ -57,6 +57,14 @@ export interface LoupeResults {
 	readonly running: boolean
 }
 
+/** The view the loupe shows, for its mode label and ⋯ entry (BROWSE-002). */
+export interface LoupeMode {
+	readonly view: PageView
+	readonly progress: { readonly decided: number, readonly total: number } | null
+	/** Whether ⋯ offers the other view; search results offer none. */
+	readonly switchable: boolean
+}
+
 /** What the loupe is given. */
 export interface PhotoLoupeProps {
 	/** The pictures the loupe pages through, the grid's order when it opened. */
@@ -95,6 +103,8 @@ export interface PhotoLoupeProps {
 	settings: Settings
 	/** The view the loupe opened from, which says whether it advances and swipes decide; the Cull view's unless given (BROWSE-002). */
 	preset?: ViewPreset
+	/** The shown view; a source without views passes none (BROWSE-002). */
+	mode?: LoupeMode | null
 	imageUrl?: ImageUrlFor
 	decode?: (src: string) => Promise<void>
 	schedule?: Schedule
@@ -120,6 +130,8 @@ export interface PhotoLoupeProps {
 /** What the loupe emits. */
 export type PhotoLoupeEmits = {
 	'update:index': [index: number]
+	/** The user asks for the other view (BROWSE-002). */
+	switchView: []
 	decide: [intent: DecisionIntent, picture: Picture<SourceEntry>]
 	toast: [toast: Toast]
 	allDecided: []

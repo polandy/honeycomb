@@ -51,7 +51,7 @@ describe('App: the view entries of the navigation', () => {
 		expect(listed).toEqual(['/Wedding'])
 		expect(wrapper.findComponent(GridToolbar).props('view').pageView).toBe('cull')
 		expect(wrapper.findComponent(PhotoLoupe).exists()).toBe(true)
-		expect(navigation(wrapper).props('modes').shown).toBe('cull')
+		expect(navigation(wrapper).props('modes')!.shown).toBe('cull')
 	})
 
 	// spec: BROWSE-002.14
@@ -72,7 +72,7 @@ describe('App: the view entries of the navigation', () => {
 		await flushPromises()
 
 		expect(listed).toEqual(['/Wedding'])
-		expect(navigation(wrapper).props('modes').shown).toBe('cull')
+		expect(navigation(wrapper).props('modes')!.shown).toBe('cull')
 	})
 
 	// spec: BROWSE-002.2, KEYS-001.21
@@ -86,6 +86,7 @@ describe('App: the view entries of the navigation', () => {
 
 		await choose(wrapper, 'browse')
 		expect(view()).toBe('browse')
+		expect(document.body.textContent).toContain('Browse view: every photo, stays on the photo')
 		expect(navigation(wrapper).props('modes')).toMatchObject({ shown: 'browse', words: { browse: null, cull: 'switch here' } })
 		window.dispatchEvent(new KeyboardEvent('keydown', { key: 'v', bubbles: true }))
 		await flushPromises()

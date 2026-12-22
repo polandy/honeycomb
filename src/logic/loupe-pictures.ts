@@ -33,3 +33,10 @@ export function keptIndex<P>(before: readonly P[], after: readonly P[], index: n
 	const kept = before.slice(index).find((picture) => after.includes(picture))
 	return kept === undefined ? after.length - 1 : after.indexOf(kept)
 }
+
+/** The snapshot after a view switch: the new view when it shows the photo, else what of the old one the view shows, with the photo at its place (BROWSE-002.17). */
+export function switchedSnapshot<T>(snapshot: readonly T[], view: readonly T[], shown: T): { pictures: readonly T[], index: number } {
+	const seen = new Set(view)
+	const pictures = seen.has(shown) ? view : snapshot.filter((picture) => picture === shown || seen.has(picture))
+	return { pictures, index: pictures.indexOf(shown) }
+}

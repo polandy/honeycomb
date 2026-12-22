@@ -8,7 +8,7 @@ import type { DecisionIntent } from '../logic/decision-change.ts'
 import type { SourceEntry } from '../logic/listing.ts'
 import type { Picture } from '../logic/pairing.ts'
 import type { Series } from '../logic/series.ts'
-import type { LoupeEndSummary, LoupeFolderEnd, LoupeResults } from '../loupe/photo-loupe-props.ts'
+import type { LoupeEndSummary, LoupeFolderEnd, LoupeMode, LoupeResults } from '../loupe/photo-loupe-props.ts'
 
 import { computed, onBeforeUnmount, useTemplateRef, watch } from 'vue'
 import LoupeLookalikeGroup from './LoupeLookalikeGroup.vue'
@@ -16,6 +16,8 @@ import PhotoLoupe from './PhotoLoupe.vue'
 import SaveState from './SaveState.vue'
 import { listHashRuns, queueHashRuns } from '../api/hash-runs.ts'
 import { useCullContext } from '../cull/cull-context.ts'
+import { useGridSubtree } from '../grid/grid-subtree.ts'
+import { BROWSE_VIEW } from '../logic/browse-preset.ts'
 import { cullFilterName } from '../logic/context-line.ts'
 import { isRejected } from '../logic/decision.ts'
 import { etagVersion } from '../logic/duplicates.ts'
@@ -37,7 +39,7 @@ import { useLookalikeGroup } from '../loupe/use-lookalike-group.ts'
 import { browserSchedule } from '../shared/browser-schedule.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 
-const { cull, staleSidecarOf, decide, decideSaying, undoSaying, rotation, deleting, moving, downloading, seriesCompare, unsaved, saves, tagEntry, home, folderTree, loupe, restOffer, toast, toastError, flagApi, settings, updateSettings, viewState, storage, imageUrl, originalsProtected, lookalikeRemoval } = useCullContext()
+const { cull, staleSidecarOf, decide, decideSaying, undoSaying, rotation, deleting, moving, downloading, seriesCompare, unsaved, saves, tagEntry, home, folderTree, loupe, restOffer, toast, toastError, flagApi, settings, updateSettings, viewState, storage, imageUrl, originalsProtected, lookalikeRemoval, sections, modes } = useCullContext()
 const { folderSet } = cull
 const { shown, overResults, status } = loupe
 const search = folderTree?.search
@@ -78,6 +80,11 @@ const context = computed(() => {
 		results: results.value === null || picture === undefined ? null : { query: results.value.query, folder: picture.folder },
 	})
 })
+const subtree = useGridSubtree({ sections, sectioned: cull.sectioned, filters: cull.filters, listed: () => ({ flags: flagTally(cull.pictures.value, cull.decisionOf), ...cull.progress.value, shown: cull.view.value.length }) })
+/** The label of the shown view and whether ⋯ switches it; search results are Browse (BROWSE-002.18). */
+const mode = computed<LoupeMode>(() => (results.value !== null
+	? { view: BROWSE_VIEW, progress: null, switchable: false }
+	: { view: cull.pageView.value, progress: subtree.toolbar.value ?? cull.progress.value, switchable: true }))
 const photoLoupe = useTemplateRef<InstanceType<typeof PhotoLoupe>>('photoLoupe')
 /** The group view of the shown photo's copies and similar photos (LOUPE-005.6). */
 const lookalikeGroup = useLookalikeGroup<Picture<SourceEntry>>(storage)
@@ -214,7 +221,7 @@ async function openContext(to: ContextTarget) {
 	}
 }
 
-defineExpose({ loupe: photoLoupe })
+defineExpose({ loupe: photoLoupe, groupShown: computed(() => groupPhoto.value !== null) })
 </script>
 
 <template>
@@ -238,6 +245,7 @@ defineExpose({ loupe: photoLoupe })
 		:viewState="viewState"
 		:settings="settings"
 		:preset="cull.preset.value"
+		:mode="mode"
 		:imageUrl="imageUrl"
 		:downloadBusy="downloading.busy.value"
 		:folderEnd="results !== null ? null : folderEnd"
@@ -246,6 +254,7 @@ defineExpose({ loupe: photoLoupe })
 		:undoable="results !== null ? null : cull.undoable.value"
 		:status="status.line.value"
 		:context="context"
+		@switchView="modes?.toggle()"
 		@openContext="fireAndLog(openContext($event), 'open the level of the context line')"
 		@barShown="status.barShown.value = $event"
 		@undo="undoShown"

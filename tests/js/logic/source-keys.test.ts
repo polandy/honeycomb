@@ -19,7 +19,7 @@ describe('unofferedKeys', () => {
 describe('immichHiddenKeys', () => {
 	// spec: IMMICH-003.25, BROWSE-003.5, MOVE-006.26
 	it('leaves out what Immich does not offer, the keys of a toolbar and filter bar the Immich screen does not have and the folder steps', () => {
-		expect(immichHiddenKeys()).toEqual(new Set([...unofferedKeys(immichSource('andy-phone').capabilities), 'header', 'filter-bar', 'filters-off', 'search', 'previous-folder', 'next-folder', 'done-next-folder', 'copy']))
+		expect(immichHiddenKeys()).toEqual(new Set([...unofferedKeys(immichSource('andy-phone').capabilities), 'header', 'filter-bar', 'filters-off', 'search', 'previous-folder', 'next-folder', 'done-next-folder', 'toggle-view', 'copy']))
 	})
 })
 

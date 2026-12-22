@@ -42,8 +42,6 @@ describe('the tooltips of the icon-only controls', () => {
 			['Review rejects', 'Ctrl+Backspace'],
 			['Compare series', 'N'],
 			['More', null],
-			['Every photo, stays on the photo', null],
-			['Rejected hidden, goes to the next undecided photo, progress', null],
 			['Filter', '\\'],
 		])
 		expect(hasTitle(wrapper)).toBe(false)

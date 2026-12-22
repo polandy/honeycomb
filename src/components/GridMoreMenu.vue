@@ -3,7 +3,6 @@
   - SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 <script setup lang="ts">
-import type { PageView } from '../logic/browse-preset.ts'
 import type { GridDoneState } from '../logic/grid-done.ts'
 import type { SortOrder } from '../logic/picture-order.ts'
 
@@ -11,7 +10,6 @@ import NcButton from '@nextcloud/vue/components/NcButton'
 import AppIcon from './AppIcon.vue'
 import GridMoreGroup from './GridMoreGroup.vue'
 import GridViewOptions from './GridViewOptions.vue'
-import { switchViewLabel } from '../browse/view-text.ts'
 import { compareSeriesLabel } from '../grid/grid-task-text.ts'
 import { keyCap } from '../shared/hotkeys-flow.ts'
 import { formatNumber, t } from '../shared/l10n.ts'
@@ -52,13 +50,11 @@ const props = withDefaults(defineProps<{
 	originalsProtected: boolean
 	/** Whether the pointer is coarse, which has no keys to hint at. */
 	touch?: boolean
-	/** The page's view, which a phone switches here; null without a view switch (BROWSE-002). */
-	pageView?: PageView | null
 	/** The open folder's done state, whose *Mark done* or *Reopen* a phone offers here; null without one (BROWSE-001.13). */
 	doneState?: GridDoneState | null
 	/** Why the file actions are off, shown under them; null in a folder (SEARCH-005.6). */
 	filesOff?: string | null
-}>(), { touch: () => window.matchMedia('(pointer: coarse)').matches, pageView: null, doneState: null, filesOff: null, moveBlocked: null })
+}>(), { touch: () => window.matchMedia('(pointer: coarse)').matches, doneState: null, filesOff: null, moveBlocked: null })
 
 const emit = defineEmits<{
 	'update:tileSize': [size: number]
@@ -76,7 +72,6 @@ const emit = defineEmits<{
 	compareTwo: []
 	reduceSeries: []
 	openSettings: []
-	switchView: []
 	markDone: []
 	reopen: []
 }>()
@@ -97,18 +92,6 @@ const emit = defineEmits<{
 			@update:sortOrder="emit('update:sortOrder', $event)" />
 		<hr class="grid-more-menu__separator">
 		<GridMoreGroup :heading="t('honeycomb', 'Cull')">
-			<NcButton
-				v-if="props.pageView !== null"
-				class="grid-more-menu__phone"
-				variant="tertiary"
-				alignment="start"
-				wide
-				@click="emit('switchView')">
-				<template #icon>
-					<AppIcon name="stack" />
-				</template>
-				{{ switchViewLabel(props.pageView) }}
-			</NcButton>
 			<NcButton
 				v-if="props.doneState !== null && props.doneState !== 'done'"
 				class="grid-more-menu__phone"

@@ -66,6 +66,7 @@ import { useImmichApp } from '../immich/immich-app.ts'
 import { useImmichOnly } from '../immich/immich-only-flow.ts'
 import { connectionLines } from '../immich/immich-text.ts'
 import { pageHash } from '../logic/browse-address.ts'
+import { BROWSE_VIEW, CULL_VIEW } from '../logic/browse-preset.ts'
 import { filesOf } from '../logic/delete-summary.ts'
 import { isInsideRoots } from '../logic/library-roots.ts'
 import { isListingPicture } from '../logic/listing.ts'
@@ -74,7 +75,7 @@ import { waitSeconds } from '../logic/retry-after.ts'
 import { pairingSettings } from '../logic/settings.ts'
 import { immichHiddenKeys, protectedHiddenKeys } from '../logic/source-keys.ts'
 import { pictureState } from '../logic/xmp-cache.ts'
-import { useLoupeOpening } from '../loupe/loupe-opening.ts'
+import { openFirstUndecided, useLoupeOpening } from '../loupe/loupe-opening.ts'
 import { useMoveFlow } from '../move/move-flow.ts'
 import { useMoveRecord } from '../move/move-record-flow.ts'
 import { searchHotkeys } from '../search/search-keys.ts'
@@ -104,6 +105,7 @@ import { useAppDialogs } from './app-dialogs.ts'
 import { useAppDuplicates } from './app-duplicates.ts'
 import { fileKeys } from './app-file-keys.ts'
 import { useLibraryCleanup } from './app-library-cleanup.ts'
+import { useAppModes } from './app-modes.ts'
 import { useAppOrphanedSidecars } from './app-orphaned-sidecars.ts'
 import { IN_APP_PAGES, useAppPages } from './app-pages.ts'
 import { APP_SEAMS } from './app-seams.ts'
@@ -194,7 +196,7 @@ jobs.register(moving.job)
 const copy = useAppCopy({ api: props.copy, view: () => view.value, settings: () => settings.value, updateSettings, wait: waitSeconds(props.schedule), storage: props.storage, user: props.user(), toast: toast.show, error: toast.showError, openFolder: props.openFilesFolder, folderSet: () => folderSet.value, reload: () => reloadFolder() }, jobs)
 useLeaveGuard(() => deleting.busy.value || moving.busy.value || pendingWrites.value > 0)
 const leavePrompt = useLeavePrompt(() => pendingWrites.value, { flush: flushWrites, failures: () => cull.writesFailed.value })
-const home = useFoldersHome(props.library, { roots: () => (settingsSettled.value ? settings.value.libraryRoots : null), flush: flushWrites, toastError: toast.showError, folderSet: () => folderSet.value, listing: () => recent.listing.value, positionOf: recent.positionOf, positions: () => recent.counted.value, refreshPositions: recent.refresh, onPageShow: props.onPageShow, openPosition: openRecent, openSet: openFolderSetAnew, saveRoots: (libraryRoots) => updateSettings({ libraryRoots }), includeSubfolders: () => settings.value.foldersIncludeSubfolders, setIncludeSubfolders: (on) => updateSettings({ foldersIncludeSubfolders: on }), hideDone: () => settings.value.foldersHideDone, setHideDone: (on) => updateSettings({ foldersHideDone: on }), now: props.now, toast: toast.show, setFlags: cull.setFlags, shareRows: cull.takeFolderRows, setPageView: cull.setPageView, moveAll: () => moving.open(pictures.value), openFirstUndecided })
+const home = useFoldersHome(props.library, { roots: () => (settingsSettled.value ? settings.value.libraryRoots : null), flush: flushWrites, toastError: toast.showError, folderSet: () => folderSet.value, listing: () => recent.listing.value, positionOf: recent.positionOf, positions: () => recent.counted.value, refreshPositions: recent.refresh, onPageShow: props.onPageShow, openPosition: openRecent, openSet: openFolderSetAnew, saveRoots: (libraryRoots) => updateSettings({ libraryRoots }), includeSubfolders: () => settings.value.foldersIncludeSubfolders, setIncludeSubfolders: (on) => updateSettings({ foldersIncludeSubfolders: on }), hideDone: () => settings.value.foldersHideDone, setHideDone: (on) => updateSettings({ foldersHideDone: on }), now: props.now, toast: toast.show, setFlags: cull.setFlags, shareRows: cull.takeFolderRows, setPageView: cull.setPageView, moveAll: () => moving.open(pictures.value), openFirstUndecided: () => openFirstUndecided(view.value, cull.decidedOf, openLoupe) })
 const sections = useSubtreeSections({ listEntries: props.listEntries, pairing: () => cull.pairing.value, compareNames: cull.compareNames, sectioned: () => cull.sectioned.value, stop: recent.cancel, openEmpty: cull.openSectioned, append: cull.append })
 const browsePosition = useBrowsePosition({ folderSet: () => folderSet.value, pageView: () => cull.pageView.value, hidden: () => home.shown.value, shown: shownFile, viewState: viewStateApi.loadViewState, save: (position) => viewStateApi.saveViewState({ browse_position: position }), schedule: props.schedule, onPageHide: props.onPageHide })
 const browseTree = useBrowseTree({ roots: () => home.roots.value, rows: () => home.rows.value, folderSet: () => folderSet.value, pageView: () => cull.pageView.value, setPageView: cull.setPageView, openSet: switchFolderSet, announce: statusRegion.announce, scanning: () => home.updating.value !== null, showFolders: () => leavePrompt.request(home.back), ready: () => settingsSettled.value && (home.roots.value.length === 0 || home.state.value === 'failed' || (home.state.value === 'ready' && home.updating.value === null)), toast: toast.show, stored: browsePosition.stored, focusOf: browsePosition.focusOf, pictures: () => view.value, reveal: (index) => grid.value?.reveal(index), openLoupeAt: resume.resumeAt, closeLoupe: () => (loupe.value = null), folderMode: () => cull.pairing.value.folderMode, openSections: (node) => leavePrompt.switchFolder(() => Promise.resolve(sections.open(node))), pairing: () => cull.pairing.value })
@@ -214,13 +216,14 @@ const gridKeys = gridHotkeys({ grid: () => grid.value, view: () => view.value, s
 const resultKeys = () => searchHotkeys({ shown: () => browseTree.search.showing.value, overResults: () => loupe.value !== null && loupeOpening.overResults.value, loupe: () => loupeScreen.value?.loupe?.hotkeys, grid: () => grid.value, view: () => browseTree.search.pictures.value, selection: browseTree.search.selection, common: cull.common, decide, openLoupe: (index) => loupeOpening.openResults(index, () => browseTree.search.pictures.value), openTags: tagEntry.open, toggleFullscreen: () => props.toggleFullscreen(document.documentElement), undo, redo, shortcuts: toggleShortcuts })
 watch([browseTree.search.pictures, browseTree.search.access], ([found, access]) => cull.adopt(found, access))
 const pictureUrl = folderImageUrl(folderPictures)
-provideCullContext({ cull, rotation, staleSidecarOf: (picture) => isListingPicture(picture) && pictureState(picture, sidecarFlow.sync.rows.value).staleSidecar, selection, decide, decideSaying, undoSaying, clearFlags, reduceSeries, xmpExport, editSeries: editSelection, deleting, moving, copying: copy.flow, downloading, resume, seriesCompare, unsaved: sidecars.waiting, saves: { pending: computed(() => cull.savingFlags.value + sidecars.held.value + rotation.pending.value), notSaved: cull.writesNotSaved }, tagEntry, headerShown, home: { fromList: home.fromList, back: home.back, done: gridDone }, folderTree: { ...browseTree, step: stepFolder, stepOpen: () => stepOpenFolder(1), focus: browsePosition.focus }, sections, openLoupe, openSettings: () => openSettings(), loupe: loupeOpening, restOffer, toast: toast.show, toastError: toast.showError, flagApi: props.flags, settings, updateSettings, viewState, storage: props.storage, imageUrl: pictureUrl, loads: images.loads, originalsProtected, lookalikeRemoval: duplicates.forLoupe(cull, loupe) })
+const modes = useAppModes({ cull, recent, browseTree, browsePosition, loupe: loupeOpening, grid: () => grid.value, immich: () => immichShown.value, away: () => home.shown.value || pageShown.value, groupView: () => loupeScreen.value?.groupShown ?? false, closePages, openRecent, showFolders: () => leavePrompt.request(leaveToFolders), toast: toast.show })
+provideCullContext({ cull, rotation, staleSidecarOf: (picture) => isListingPicture(picture) && pictureState(picture, sidecarFlow.sync.rows.value).staleSidecar, selection, decide, decideSaying, undoSaying, clearFlags, reduceSeries, xmpExport, editSeries: editSelection, deleting, moving, copying: copy.flow, downloading, resume, seriesCompare, unsaved: sidecars.waiting, saves: { pending: computed(() => cull.savingFlags.value + sidecars.held.value + rotation.pending.value), notSaved: cull.writesNotSaved }, tagEntry, headerShown, home: { fromList: home.fromList, back: home.back, done: gridDone }, folderTree: { ...browseTree, step: stepFolder, stepOpen: () => stepOpenFolder(1), focus: browsePosition.focus }, sections, openLoupe, openSettings: () => openSettings(), loupe: loupeOpening, restOffer, toast: toast.show, toastError: toast.showError, flagApi: props.flags, settings, updateSettings, viewState, storage: props.storage, imageUrl: pictureUrl, loads: images.loads, originalsProtected, lookalikeRemoval: duplicates.forLoupe(cull, loupe), modes })
 /** Whether the Browse tree holds the folder, so the address may name it (BROWSE-006.12). */
 const browsable = (path: string) => home.roots.value.length > 0 && isInsideRoots(home.roots.value, path)
 const source = useFolderSetOpening(props.location, { folderSet: () => folderSet.value, hidden: () => home.shown.value, browsable, shownFileId: shownFile, pageView: () => cull.pageView.value, openBrowse: browseTree.openAddress, open: cull.open, list: recent.list, openPosition: recent.open, offer: resume.offer, resumeAt: resume.resumeAt, resume: resume.resume, leave: () => {
 	pickerOpen.value = false
 	home.hide()
-}, choose: (target) => (target === 'similarity' || target === 'orphaned-sidecars' || target === 'duplicates' || target === 'selection-folders' ? openPage(target) : target === 'folder-picker' ? (pickerOpen.value = true) : openSettingsTarget(target)) })
+}, choose: (target) => (target === BROWSE_VIEW || target === CULL_VIEW ? modes.choose(target) : target === 'similarity' || target === 'orphaned-sidecars' || target === 'duplicates' || target === 'selection-folders' ? openPage(target) : target === 'folder-picker' ? (pickerOpen.value = true) : openSettingsTarget(target)) })
 watch(folderSet, closePages)
 /** Puts the open cull's address back after the user stayed. */
 const putAddressBack = () => props.location.write(pageHash(home.shown.value ? null : folderSet.value, cull.pageView.value, shownFile(), browsable))
@@ -229,20 +232,14 @@ useCullBack({ listen: props.onHashChange, hash: () => props.location.read(), cur
 function reloadFolder() {
 	source.reload()
 }
-/** Opens the loupe at the first undecided photo of the view, if there is one. */
-function openFirstUndecided() {
-	const index = view.value.findIndex((picture) => !cull.decidedOf(picture))
-	if (index >= 0) {
-		openLoupe(index)
-	}
-}
 /** Stops an opening folder set and shows the folders; the screen alone stops nothing, as a Recent link empties the address (LISTING-003.29). */
 function leaveToFolders() {
 	recent.cancel()
 	home.back()
 }
-/** Opens a folder set under *Recent* at its resume position. */
+/** Opens a folder set under *Recent* at its resume position, in the Cull view (BROWSE-002). */
 function openRecent(position: ResumePosition) {
+	cull.setPageView(CULL_VIEW)
 	return source.openRecent(position)
 }
 /** Lists the folder set and opens it with its resume offer. */
@@ -253,8 +250,6 @@ function openFolderSetAnew(set: FolderSet) {
 function switchFolderSet(set: FolderSet) {
 	return leavePrompt.switchFolder(() => openFolderSetAnew(set))
 }
-/** Shows or hides the file names above the grid's tiles (GRID-004.3). */
-const toggleFileNames = () => updateSettings({ showFileNames: !settings.value.showFileNames })
 useHotkeys(() => {
 	if (pickerOpen.value || dialogs.holdsKeys() || tagEntry.targets.value !== null || deleteDialog.value !== null || cullFinished.numbers.value !== null || sidecarFlow.open.value || moving.pictures.value !== null || moving.report.value !== null || copy.flow.pictures.value !== null) {
 		return null
@@ -269,7 +264,7 @@ useHotkeys(() => {
 		return { undo, redo, shortcuts: toggleShortcuts, ...(seriesScreen.value?.hotkeys() ?? seriesCompare.hotkeys) }
 	}
 	const files = fileKeys({ originalsProtected, deleting, moving, copying: copy.flow, selected: () => selected.value, focused: () => grid.value?.focusedIndex() ?? 0, shown: () => (loupe.value === null ? null : toRaw(loupe.value.pictures[loupe.value.index]) ?? null), toast: toast.show })
-	return resultKeys() ?? { undo, redo, shortcuts: toggleShortcuts, ...files, download: () => downloading.downloadShown(selected.value, () => grid.value?.focusedIndex() ?? 0), 'previous-folder': () => stepFolder(-1), 'next-folder': () => stepFolder(1), 'done-next-folder': gridDone.markDoneAndStep, ...(loupe.value === null ? { ...gridKeys, compare: seriesCompare.start, 'file-names': toggleFileNames, search: browseTree.search.openField } : loupeScreen.value?.loupe?.hotkeys) }
+	return resultKeys() ?? { undo, redo, shortcuts: toggleShortcuts, ...files, download: () => downloading.downloadShown(selected.value, () => grid.value?.focusedIndex() ?? 0), 'previous-folder': () => stepFolder(-1), 'next-folder': () => stepFolder(1), 'done-next-folder': gridDone.markDoneAndStep, 'toggle-view': modes.toggle, ...(loupe.value === null ? { ...gridKeys, compare: seriesCompare.start, 'file-names': () => updateSettings({ showFileNames: !settings.value.showFileNames }), search: browseTree.search.openField } : loupeScreen.value?.loupe?.hotkeys) }
 }, () => settings.value.viKeys)
 </script>
 
@@ -288,14 +283,15 @@ useHotkeys(() => {
 		:albumId="immichAlbum"
 		:inAppPages="IN_APP_PAGES"
 		:jobs="jobs"
+		:modes="modes.navigation.value"
 		@openPage="openPage"
 		@chooseSource="immich.choose"
 		@openConnection="openConnection"
 		@openAlbum="openAlbum"
 		@connectionDetails="connectionOpen = true"
 		@closeHint="yearReviewHint.close()"
+		@chooseView="modes.choose"
 		@openFolders="closePages(); leavePrompt.request(leaveToFolders)"
-		@openBrowse="closePages(); browseTree.browse()"
 		@chooseFolders="pickerOpen = true"
 		@openRecent="openRecent"
 		@openSettings="openSettings($event)">

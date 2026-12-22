@@ -179,7 +179,6 @@
 
 /* On a phone the view switch, Mark done and Reopen move into the More menu (GridMoreMenu); the folder row keeps to one line, its folder button giving way (BROWSE-001.13). */
 @media (max-width: 599px) {
-	.grid-toolbar .view-switch,
 	.grid-toolbar [data-mark-done],
 	.grid-toolbar [data-reopen] {
 		display: none;

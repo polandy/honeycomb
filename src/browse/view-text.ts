@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { PageView } from '../logic/browse-preset.ts'
 
+import { BROWSE_VIEW } from '../logic/browse-preset.ts'
 import { formatNumber, n, t } from '../shared/l10n.ts'
 
 /** The Browse toolbar's count line: "10 photos · 7 decided", with " · 4 shown" while the filters hide photos, "4+ shown" while it covers only the listed sections (BROWSE-002.4, .5, BROWSE-005.7). */
@@ -18,23 +19,41 @@ export function subtreeNoticeText(photos: number): string {
 	return n('honeycomb', '{count} photo in this subtree: each folder lists when you scroll to it.', '{count} photos in this subtree: each folder lists when you scroll to it.', photos, { count: formatNumber(photos) })
 }
 
-/** The tooltip of a view's segment in the view switch (BROWSE-002). */
-export function viewTip(view: PageView): string {
-	return view === 'browse'
-		? t('honeycomb', 'Every photo, stays on the photo')
-		: t('honeycomb', 'Rejected hidden, goes to the next undecided photo, progress')
+/** The navigation entry's name, and the mode label's word. */
+export function viewEntryName(view: PageView): string {
+	return view === BROWSE_VIEW ? t('honeycomb', 'Browse') : t('honeycomb', 'Cull')
+}
+
+/** The navigation entry's tooltip, with the key that toggles (BROWSE-002). */
+export function viewEntryTitle(view: PageView): string {
+	return view === BROWSE_VIEW ? t('honeycomb', 'Browse view (V)') : t('honeycomb', 'Cull view (V)')
+}
+
+/** The second word of the entry that switches the open folder set (BROWSE-002.16). */
+export function switchHereText(): string {
+	return t('honeycomb', 'switch here')
+}
+
+/** The progress after the mode label's word in Cull (BROWSE-002.18). */
+export function modeProgressText(decided: number, total: number): string {
+	return `· ${formatNumber(decided)}/${formatNumber(total)}`
+}
+
+/** The toast of *Cull* without a cull to open (BROWSE-002.14). */
+export function chooseFolderToCullText(): string {
+	return t('honeycomb', 'Choose a folder to cull')
 }
 
 /** The toast after a switch to the view (BROWSE-002.2). */
 export function viewSwitchedText(view: PageView): string {
-	return view === 'browse'
+	return view === BROWSE_VIEW
 		? t('honeycomb', 'Browse view: every photo, stays on the photo')
 		: t('honeycomb', 'Cull view: rejected hidden, goes to the next undecided photo, progress')
 }
 
-/** The phone's ⋯ menu entry that switches to the other view (BROWSE-002). */
+/** The loupe's ⋯ menu entry that switches to the other view (BROWSE-002). */
 export function switchViewLabel(view: PageView): string {
-	return view === 'browse' ? t('honeycomb', 'Switch to Cull view') : t('honeycomb', 'Switch to Browse view')
+	return view === BROWSE_VIEW ? t('honeycomb', 'Switch to Cull view') : t('honeycomb', 'Switch to Browse view')
 }
 
 /** The toast of a vertical swipe in Browse (BROWSE-002.11, LOUPE-002.20). */

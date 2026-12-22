@@ -5,7 +5,7 @@ import type { Picture } from '../logic/pairing.ts'
 import type { CompareLanding } from '../series/series-compare.ts'
 
 import { computed, nextTick, ref, shallowRef } from 'vue'
-import { landingTarget, narrowSnapshot, snapshotIndex } from '../logic/loupe-pictures.ts'
+import { landingTarget, narrowSnapshot, snapshotIndex, switchedSnapshot } from '../logic/loupe-pictures.ts'
 import { notSavedLine, useLoupeStatus } from './loupe-status.ts'
 
 /** The open loupe's snapshot of the cull's own pictures, not reactive proxies, and shown index, null while the grid shows, what it shows of them and its picture, and closing it back to the grid; or the loupe over the search results, which grow while it shows them (SEARCH-003.6). */
@@ -65,6 +65,15 @@ export function useLoupeOpening(reveal: (index: number) => Promise<void> | undef
 		land({ kind: 'on', picture: pictures[0]! })
 	}
 
+	/** Runs a view switch: the loupe stays on its photo and pages the new view (BROWSE-002.17). */
+	function keepOn(view: () => readonly Picture<ListingEntry>[], change: () => void) {
+		const current = picture()
+		change()
+		if (current !== null) {
+			loupe.value = switchedSnapshot(loupe.value!.pictures, view(), current)
+		}
+	}
+
 	/** Closes the loupe and focuses its last picture in the grid. */
 	async function close() {
 		const { index } = loupe.value!
@@ -76,5 +85,13 @@ export function useLoupeOpening(reveal: (index: number) => Promise<void> | undef
 		await reveal(index)
 	}
 
-	return { loupe, shown, overResults, picture, openResults, page, land, close, status, notSaved }
+	return { loupe, shown, overResults, picture, openResults, page, land, keepOn, close, status, notSaved }
+}
+
+/** Opens the loupe at the first undecided photo of the view, if there is one. */
+export function openFirstUndecided<T>(view: readonly T[], decidedOf: (picture: T) => boolean, open: (index: number) => void) {
+	const index = view.findIndex((picture) => !decidedOf(picture))
+	if (index >= 0) {
+		open(index)
+	}
 }

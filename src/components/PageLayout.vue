@@ -3,6 +3,7 @@
   - SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 <script setup lang="ts">
+import type { NavigationModes } from '../browse/mode-words.ts'
 import type { Page } from '../folders/navigation-items.ts'
 import type { NavigationTarget } from '../logic/cull-location.ts'
 import type { ResumePosition } from '../logic/resume-position.ts'
@@ -13,6 +14,8 @@ import { computed, onMounted, ref } from 'vue'
 import AppLayout from './AppLayout.vue'
 import PageTitleRow from './PageTitleRow.vue'
 import { useNavigationItems } from '../folders/navigation-items.ts'
+import { folderSetName } from '../folders/recent-text.ts'
+import { browsePositionName, storedBrowsePosition, UNREAD_BROWSE_POSITION } from '../logic/browse-position.ts'
 import { locationHash, SETTINGS_ABOUT_TARGET, targetHash } from '../logic/cull-location.ts'
 import { recentFolderSets } from '../logic/recent.ts'
 import { parsePositions } from '../logic/resume-position.ts'
@@ -22,6 +25,8 @@ import { logger } from '../shared/logger.ts'
 /** What a page of its own needs for its navigation (APP-001.25). */
 export interface PageNavigationSeams {
 	loadPositions: () => Promise<unknown>
+	/** The stored view state, for the Browse position's folder name. */
+	loadViewState: () => Promise<unknown>
 	storage: BrowserStorage
 	/** Opens another address of the app. */
 	goTo: (url: string) => void
@@ -38,6 +43,9 @@ const NO_PROGRESS = { decided: 0, total: 0 }
 const cullUrl = generateUrl('/apps/honeycomb/')
 const positions = ref<ResumePosition[]>([])
 const items = computed(() => recentFolderSets(positions.value, null, NO_PROGRESS))
+const browseName = ref<string | null>(null)
+/** A page of its own marks neither view, and each entry names its target (BROWSE-002.15, .16). */
+const modes = computed<NavigationModes>(() => ({ shown: null, words: { browse: browseName.value, cull: positions.value[0] === undefined ? null : folderSetName(positions.value[0].folderSet) } }))
 const title = computed(() => useNavigationItems().find((item) => item.page === props.page)?.name ?? '')
 
 onMounted(async () => {
@@ -45,6 +53,14 @@ onMounted(async () => {
 		positions.value = parsePositions(await props.seams.loadPositions())
 	} catch (error) {
 		logger.error('Could not read the recent folder sets', { error })
+	}
+})
+
+onMounted(async () => {
+	try {
+		browseName.value = browsePositionName(storedBrowsePosition(await props.seams.loadViewState())?.path ?? null)
+	} catch (error) {
+		logger.error(UNREAD_BROWSE_POSITION, { error })
 	}
 })
 
@@ -64,6 +80,8 @@ function openTarget(target: NavigationTarget) {
 		:items="items"
 		:storage="props.seams.storage"
 		:page="props.page"
+		:modes="modes"
+		@chooseView="openTarget($event)"
 		@openFolders="openCull('')"
 		@chooseFolders="openTarget('folder-picker')"
 		@openRecent="(position: ResumePosition) => openCull(locationHash(position.folderSet, position.fileId))"

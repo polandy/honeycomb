@@ -94,7 +94,7 @@ describe('PageLayout', () => {
 		const { navigation, visited } = mountLayout()
 		await flushPromises()
 
-		expect(navigation().props('modes').shown).toBeNull()
+		expect(navigation().props('modes')!.shown).toBeNull()
 		navigation().vm.$emit('chooseView', view)
 
 		expect(visited).toEqual([CULL_URL + targetHash(view)])
@@ -106,7 +106,7 @@ describe('PageLayout', () => {
 		const wrapper = mount(PageLayout, { props: { page: 'statistics', seams: fake.seams } })
 		await flushPromises()
 
-		expect(wrapper.findComponent(AppNavigation).props('modes').words).toEqual({ browse: 'B', cull: 'Trip' })
+		expect(wrapper.findComponent(AppNavigation).props('modes')!.words).toEqual({ browse: 'B', cull: 'Trip' })
 	})
 
 	it('logs a failed read of the recent folder sets and lists none', async () => {

@@ -50,10 +50,13 @@ export function useRecent(api: ResumeApi, source: FolderListing, cull: RecentCul
 	/** The folders the open has listed of all, null while none opens (LISTING-003.30). */
 	const openProgress = shallowRef<{ done: number, total: number } | null>(null)
 
+	/** The latest read of the stored positions. */
+	let loaded: Promise<void> = Promise.resolve()
+
 	/** Reads the stored positions again; a failed read keeps the list. */
 	function refresh() {
 		const read = ++reading
-		api.loadPositions().then((answer) => {
+		loaded = api.loadPositions().then((answer) => {
 			if (read === reading) {
 				positions.value = parsePositions(answer)
 			}
@@ -134,6 +137,11 @@ export function useRecent(api: ResumeApi, source: FolderListing, cull: RecentCul
 
 	return {
 		items,
+		/** The newest stored position once the read answered, which *Cull* opens (BROWSE-002.14). */
+		newest: async () => {
+			await loaded
+			return positions.value[0] ?? null
+		},
 		/** The positions with the counts *Recent* shows, which *Continue* offers (FOLDERS-007.26). */
 		counted: computed(() => items.value.map(({ position, decided, total }) => ({ ...position, decided, total }))),
 		refresh,

@@ -5,7 +5,6 @@
 <script setup lang="ts">
 import type { ToolbarDone, ToolbarFolders, ToolbarProgress, ToolbarSelection, ToolbarTasks, ToolbarView } from '../grid/grid-toolbar.ts'
 import type { GridPlace } from '../grid/photo-grid-props.ts'
-import type { PageView } from '../logic/browse-preset.ts'
 import type { ListingEntry, SourceEntry } from '../logic/listing.ts'
 import type { Picture } from '../logic/pairing.ts'
 import type { ReductionPlan } from '../logic/series-reduction.ts'
@@ -14,6 +13,7 @@ import type { Series } from '../logic/series.ts'
 import { computed, nextTick, shallowRef, useTemplateRef, watch } from 'vue'
 import CullEmptyState from './CullEmptyState.vue'
 import FilterBar from './FilterBar.vue'
+import FloatingModeLabel from './FloatingModeLabel.vue'
 import GridDoneBand from './GridDoneBand.vue'
 import GridEndRow from './GridEndRow.vue'
 import GridNotices from './GridNotices.vue'
@@ -27,10 +27,10 @@ import SearchStrip from './SearchStrip.vue'
 import SelectionBar from './SelectionBar.vue'
 import SeriesReduction from './SeriesReduction.vue'
 import SimilarityStrip from './SimilarityStrip.vue'
-import { viewSwitchedText } from '../browse/view-text.ts'
 import { useCullContext } from '../cull/cull-context.ts'
 import { useBarOnScroll } from '../grid/bar-on-scroll.ts'
 import { useGridSubtree } from '../grid/grid-subtree.ts'
+import { BROWSE_VIEW } from '../logic/browse-preset.ts'
 import { isPicked } from '../logic/decision.ts'
 import { imageMember } from '../logic/image-tiers.ts'
 import { assertListedSeries, listedPicture } from '../logic/listing.ts'
@@ -43,7 +43,7 @@ import { filesOffText, tailText } from '../search/search-text.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 import { useMediaQuery } from '../shared/media-query.ts'
 
-const { cull, selection, decide, clearFlags, reduceSeries, xmpExport, editSeries, deleting, moving, copying, downloading, resume, seriesCompare, tagEntry, headerShown, home, folderTree, sections, openLoupe, openSettings, loupe, toast, unsaved, saves, settings, updateSettings, imageUrl, loads, originalsProtected } = useCullContext()
+const { cull, selection, decide, clearFlags, reduceSeries, xmpExport, editSeries, deleting, moving, copying, downloading, resume, seriesCompare, tagEntry, headerShown, home, folderTree, sections, openLoupe, openSettings, loupe, unsaved, saves, settings, updateSettings, imageUrl, loads, originalsProtected } = useCullContext()
 const { folderSet, pictures, folderPaths, folders, grouped, view, progress, capped, filters, activeFilters, empty, sortOrder, filtersOpen, pickerOpen, groupByFolder, tileSize } = cull
 const search = folderTree?.search
 /** Whether search results take the grid's place, not a found folder (SEARCH-003). */
@@ -159,17 +159,6 @@ function onCompareSeries(series: Series<Picture<SourceEntry>>, picture: Picture<
 	}, 'grid')
 }
 
-/** Switches the page's preset, keeping the focused photo and the scroll position, and says what changed (BROWSE-002.2). */
-function switchView(next: PageView) {
-	const change = () => cull.setPageView(next)
-	if (grid.value) {
-		fireAndLog(grid.value.keepPlace(change), 'keep the grid place on a view switch')
-	} else {
-		change()
-	}
-	toast(viewSwitchedText(next), null)
-}
-
 defineExpose({ grid })
 </script>
 
@@ -195,7 +184,6 @@ defineExpose({ grid })
 						@update:groupByFolder="groupByFolder = $event"
 						@update:fileNames="updateSettings({ showFileNames: $event })"
 						@update:flags="cull.setFlags"
-						@update:pageView="switchView"
 						@update:filtersOpen="filtersOpen = $event"
 						@update:sortOrder="sortOrder = $event"
 						@update:selecting="shownSelection.setSelecting"
@@ -238,6 +226,7 @@ defineExpose({ grid })
 				</div>
 			</div>
 		</div>
+		<FloatingModeLabel v-if="headerShown && bar.hidden.value" :view="searching ? BROWSE_VIEW : cull.pageView.value" :progress="toolbarProgress" />
 		<SearchStrip
 			v-if="search !== undefined && headerShown && !search.away.value && (search.text.value !== '' || search.fieldOpen.value)"
 			:scope="search.scope.value"

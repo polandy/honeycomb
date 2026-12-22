@@ -3,7 +3,7 @@
 import type { ModePage } from '../../../src/logic/view-mode.ts'
 
 import { describe, expect, it } from 'vitest'
-import { entryAction, entryWord, otherView, shownMode, switchesInPlace } from '../../../src/logic/view-mode.ts'
+import { entryAction, entryWord, otherView, shownMode, SWITCH_ENTRY, switchesInPlace } from '../../../src/logic/view-mode.ts'
 
 const GRID: ModePage = { nextcloud: true, folderOpen: true, away: false, searching: false, groupView: false, pageView: 'cull' }
 
@@ -27,9 +27,9 @@ describe('the navigation entries', () => {
 	// spec: BROWSE-002.2
 	it('switch in place with a folder set open, and do nothing for the shown view', () => {
 		expect(switchesInPlace(GRID)).toBe(true)
-		expect(entryAction(GRID, 'browse')).toBe('switch')
+		expect(entryAction(GRID, 'browse')).toBe(SWITCH_ENTRY)
 		expect(entryAction(GRID, 'cull')).toBe('none')
-		expect(entryAction({ ...GRID, pageView: 'browse' }, 'cull')).toBe('switch')
+		expect(entryAction({ ...GRID, pageView: 'browse' }, 'cull')).toBe(SWITCH_ENTRY)
 		expect(entryAction({ ...GRID, pageView: 'browse' }, 'browse')).toBe('none')
 	})
 
@@ -44,7 +44,7 @@ describe('the navigation entries', () => {
 
 	// spec: BROWSE-002.16
 	it('say switch here on the other view in a folder, else name their target', () => {
-		expect(entryWord(GRID, 'browse', 'B')).toEqual({ kind: 'switch' })
+		expect(entryWord(GRID, 'browse', 'B')).toEqual({ kind: SWITCH_ENTRY })
 		expect(entryWord(GRID, 'cull', 'Wedding')).toBeNull()
 		expect(entryWord({ ...GRID, away: true }, 'browse', 'B')).toEqual({ kind: 'target', name: 'B' })
 		expect(entryWord({ ...GRID, away: true }, 'cull', 'Wedding')).toEqual({ kind: 'target', name: 'Wedding' })

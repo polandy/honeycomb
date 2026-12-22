@@ -62,7 +62,7 @@ test.afterEach(async () => {
 })
 
 /** Opens Browse on the first folder in the Cull view and its loupe on the one photo. */
-async function openCullLoupe(page: Page, phone: boolean): Promise<Locator> {
+async function openCullLoupe(page: Page): Promise<Locator> {
 	await page.goto('/index.php/apps/honeycomb/')
 	await expect(page.getByRole('button', { name: `More for ${LAST}` })).toBeVisible()
 	await appSettled(page)
@@ -94,7 +94,7 @@ for (const [name, device] of Object.entries(DEVICES)) {
 
 		// spec: BROWSE-003.20, BROWSE-003.21, BROWSE-003.24, BROWSE-003.25
 		test('keeps the primary in one place for a short title, a long title and a folder without RAW, with the facts on one line', async ({ page }, testInfo) => {
-			const loupe = await openCullLoupe(page, name === 'phone')
+			const loupe = await openCullLoupe(page)
 			const card = loupe.locator('.loupe-end-card')
 			const primary = card.locator('.end-card-actions__primary')
 			const positions: Record<string, unknown> = {}

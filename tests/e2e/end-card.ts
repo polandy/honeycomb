@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { Locator, Page } from '@playwright/test'
+
 import { switchView } from './view-switch.ts'
 
 /** The end card's buttons in order, each by its label, else its text outside `aria-hidden`, word by word. */

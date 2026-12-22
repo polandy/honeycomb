@@ -151,7 +151,7 @@ test.describe('narrow', () => {
 	// spec: APP-006.9, BROWSE-002.18
 	test('floats the mode label while the bar is hidden and keeps the page inside the viewport', async ({ page }, testInfo) => {
 		await cullMany(page)
-		const floating = page.locator('.grid-screen__float .mode-label')
+		const floating = page.locator('.floating-mode-label .mode-label')
 		const bar = page.locator('.grid-screen__bar')
 		await expect(floating).toHaveCount(0)
 
