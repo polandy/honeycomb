@@ -48,3 +48,19 @@ path = "tests/fixtures/immich/openapi.json"
 precedence = "override"
 SPDX-FileCopyrightText = "Immich contributors"
 SPDX-License-Identifier = "AGPL-3.0-only"
+
+# LibRaw with the honeycomb wrapper and the parts of the Emscripten libraries it uses (scripts/libraw-wasm/README.md).
+[[annotations]]
+path = ["src/raw/decoder/libraw.wasm", "src/raw/decoder/libraw.sha256"]
+precedence = "override"
+SPDX-FileCopyrightText = [
+    "2008-2025 LibRaw LLC (info@libraw.org)",
+    "1997-2018 Dave Coffin",
+    "2016-2019 Alexey Danilchenko",
+    "2005 Adobe Systems Incorporated",
+    "2010-2014 Emscripten authors",
+    "2005-2020 Rich Felker, et al. (musl)",
+    "LLVM Project contributors",
+    "2026 honeycomb contributors",
+]
+SPDX-License-Identifier = "AGPL-3.0-or-later AND LGPL-2.1-only AND MIT AND Apache-2.0 WITH LLVM-exception"

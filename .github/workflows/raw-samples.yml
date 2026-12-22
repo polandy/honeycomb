@@ -1,0 +1,74 @@
+# SPDX-FileCopyrightText: 2026 honeycomb contributors
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+# Proves the committed LibRaw module: a rebuild gives the committed checksum, and it decodes the public samples like LibRaw's own tool (scripts/libraw-wasm/README.md).
+name: RAW samples
+
+on:
+  pull_request:
+    paths: &paths
+      - 'scripts/libraw-wasm/**'
+      - 'scripts/raw-samples.sh'
+      - 'src/raw/decoder/**'
+      - 'tests/js/raw/**'
+      - 'tests/fixtures/raw-samples/**'
+      - '.github/workflows/raw-samples.yml'
+  push:
+    branches: [main]
+    paths: *paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: raw-samples-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  rebuild:
+    name: Rebuild gives the committed checksum
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: scripts/libraw-wasm/build.sh --check
+
+  samples:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Sample check in Node and three browsers
+            script: scripts/libraw-wasm/check.sh
+            node: true
+          - name: Checksums of LibRaw's own tool
+            script: scripts/libraw-wasm/reference.sh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - if: matrix.node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - if: matrix.node
+        run: npm ci
+      # The archive is a volunteer's server; the cache holds the 180 MB, still checked by SHA-256.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/raw-samples
+          key: raw-samples-${{ hashFiles('scripts/raw-samples.sh') }}
+      - name: Fetch the samples and run the check
+        env:
+          HONEYCOMB_RAW_SAMPLES: /home/runner/raw-samples
+          CHECK: ${{ matrix.script }}
+        run: |
+          scripts/raw-samples.sh
+          "$CHECK" "$HONEYCOMB_RAW_SAMPLES"
