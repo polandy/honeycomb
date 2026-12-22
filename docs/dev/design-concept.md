@@ -177,6 +177,8 @@ Sizes follow the **primary pointer**, not the window width and not a prop.
 - A control may **look** smaller (a 28 px chip, a 16 px mark) when its hit area still has the
   full size, through padding or a pseudo-element. Two hit areas never overlap; neighbours are
   at least 4 px apart.
+- The mode label is status text, not a control: its short form is 34 px wide with a 44 px high
+  target for its bubble (BROWSE-002).
 
 ### 3.5 Type
 
@@ -359,8 +361,8 @@ Every list, grid and page has all three, and they take the place of the content 
 *Duplicates*, *Statistics*, *Orphaned sidecars*, *Selection folders*), then *Recent*, with
 *Settings* at the bottom, and below it the version line "honeycomb 0.15.0" (13 px, maxcontrast;
 it opens *Settings › About*, APP-001.41). *Browse* and *Cull* are the view switch (BROWSE-002): the
-shown view is the current entry, and a mode label (icon and word, never colour alone) says it on the
-cull page and in the loupe. *Selection folders* is a removable module (ADR 0104):
+shown view is the current entry, and a mode label (icon and word, or in a narrow row the icon with a
+bubble; never colour alone) says it on the cull page and in the loupe. *Selection folders* is a removable module (ADR 0104):
 its entry, after *Orphaned sidecars*, goes with it (SELFOLDERS-001).
 `FolderBreadcrumb` shows the
 place inside the library, `LoupeContextLine` the shown photo's place inside the loupe's title row

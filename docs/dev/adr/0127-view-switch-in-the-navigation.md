@@ -16,8 +16,9 @@ The owner approved the mockup `mockup/view-switch-nav/index.html`, variant A.
 - **The navigation entries *Browse* and *Cull* are the view switch.** In an open folder set they
   switch in place; elsewhere they open the Browse position and the newest resume position. The
   toolbar control and the phone's ⋯ entries go.
-- **A mode label says the shown view** in the toolbar, over the grid while the bar is hidden and in
-  the loupe: an icon and a word, never a tint or a coloured edge.
+- **A mode label says the shown view** in the toolbar and in the loupe: an icon and a word, never a
+  tint or a coloured edge. In a row under 1060 px it is the icon alone, whose bubble says the word;
+  the two icons differ in shape. It never floats over the photos.
 - **`V` toggles the view**, and the loupe, which covers the navigation, also offers it in its ⋯ menu.
 
 The behaviour is BROWSE-002.
@@ -26,7 +27,7 @@ The behaviour is BROWSE-002.
 
 - One place per word; the toolbar's second row gains room.
 - On a phone switching takes the navigation toggle and one press, or `V` with a keyboard.
-- The mode label costs width in the toolbar's first row on a phone.
+- The mode label costs width in the toolbar's first row on a phone, where its icon has to be learned.
 
 ## Alternatives
 

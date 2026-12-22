@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import type { BrowserContextOptions, Page } from '@playwright/test'
+import type { BrowserContextOptions, Locator, Page } from '@playwright/test'
 
 import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
@@ -10,7 +10,7 @@ import { openNavigation, switchView } from './view-switch.ts'
 
 /** The reference phone and the reference desktop. */
 const DEVICES: Record<string, BrowserContextOptions> = {
-	desktop: { viewport: { width: 1440, height: 900 } },
+	desktop: { viewport: { width: 1920, height: 1080 } },
 	phone: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true },
 }
 /** The widths at which no touched page may scroll sideways. */
@@ -60,6 +60,19 @@ async function expectNothingPastTheViewport(page: Page) {
 	expect(past.outside).toEqual([])
 }
 
+/** The width of the label's short form, the icon alone. */
+const SHORT_WIDTH = 34
+
+/** Asserts the label's form: the icon alone, or wider with its words. */
+async function expectShortLabel(label: Locator, short: boolean) {
+	const width = async () => (await label.boundingBox())!.width
+	if (short) {
+		await expect.poll(width).toBe(SHORT_WIDTH)
+	} else {
+		await expect.poll(width).toBeGreaterThan(SHORT_WIDTH)
+	}
+}
+
 const current = (page: Page) => page.locator('#app-navigation-vue [aria-current="page"]')
 
 for (const [device, options] of Object.entries(DEVICES)) {
@@ -73,7 +86,7 @@ for (const [device, options] of Object.entries(DEVICES)) {
 			const scroller = page.locator('.photo-grid__scroller')
 			const label = page.locator('.grid-toolbar .mode-label')
 			await expect(label).toContainText('Cull')
-			await expect(label.locator('.mode-label__progress')).toBeVisible({ visible: device !== 'phone' })
+			await expectShortLabel(label, device === 'phone')
 			await page.screenshot({ path: testInfo.outputPath(`grid-${device}.png`) })
 			const toggle = await page.locator('.app-navigation-toggle').boundingBox()
 			if (device === 'phone') {
@@ -150,6 +163,7 @@ for (const [device, options] of Object.entries(DEVICES)) {
 			const loupe = page.getByRole('dialog', { name: 'Loupe' })
 			const label = loupe.locator('.mode-label')
 			await expect(label).toContainText(`Cull · 0/${FEW}`)
+			await expectShortLabel(label, device === 'phone')
 			await page.screenshot({ path: testInfo.outputPath(`loupe-cull-${device}.png`) })
 			await expectNothingPastTheViewport(page)
 
@@ -170,35 +184,32 @@ for (const [device, options] of Object.entries(DEVICES)) {
 test.describe('narrow', () => {
 	test.use(DEVICES.phone!)
 
-	// spec: APP-006.9, BROWSE-002.18
-	test('floats the mode label while the bar is hidden and keeps the page inside the viewport', async ({ page }, testInfo) => {
+	// spec: BROWSE-002.18
+	test('shows the icon alone, its bubble on a tap, and nothing over the photos while the bar is hidden', async ({ page }, testInfo) => {
 		await cullMany(page, PHOTOS)
-		const floating = page.locator('.floating-mode-label .mode-label')
-		const bar = page.locator('.grid-screen__bar')
-		await expect(floating).toHaveCount(0)
+		const label = page.locator('.grid-toolbar .mode-label')
+		await expectShortLabel(label, true)
+
+		await label.tap()
+
+		const bubble = page.getByRole('tooltip')
+		await expect(bubble).toContainText(`Cull view · 0 of ${PHOTOS} decided`)
+		await page.screenshot({ path: testInfo.outputPath('mode-bubble-phone.png') })
+		await label.tap()
+		await expect(bubble).toBeHidden()
 
 		await page.locator('.photo-grid__scroller').evaluate((element) => {
 			element.scrollTop = 400
 		})
-
-		await expect(bar).toHaveClass(/grid-screen__bar--hidden/)
-		await expect(floating).toBeVisible()
-		await expect(floating).toContainText(`Cull · 0/${PHOTOS}`)
-		// Over photos it is white on the photo shade, as the signed-off mockup draws it.
-		await expect(floating).toHaveCSS('background-color', 'rgba(0, 0, 0, 0.7)')
-		await expect(floating).toHaveCSS('color', 'rgb(255, 255, 255)')
-		const toggle = await page.locator('.app-navigation-toggle').boundingBox()
-		const box = await floating.boundingBox()
-		expect(box!.x).toBeGreaterThanOrEqual(toggle!.x + toggle!.width)
-		await page.screenshot({ path: testInfo.outputPath('floating-label.png') })
+		await expect(page.locator('.grid-screen__bar')).toHaveClass(/grid-screen__bar--hidden/)
+		await expect(page.locator('.mode-label:visible')).toHaveCount(0)
 
 		await page.locator('.photo-grid__scroller').evaluate((element) => {
 			element.scrollTop = 0
 		})
-		await expect(floating).toHaveCount(0)
 		for (const viewport of NARROW) {
 			await page.setViewportSize(viewport)
-			await expect(page.locator('.grid-toolbar .mode-label')).toBeVisible()
+			await expect(label).toBeVisible()
 			await expectNothingPastTheViewport(page)
 		}
 	})

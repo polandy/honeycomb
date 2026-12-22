@@ -35,15 +35,13 @@ page's preset without leaving the folder, the photo or the place in the grid.
   photo, also one the new filter hides, and pages through the new view's photos. Over search
   results neither is offered.
 - **Mode label.** An icon and the view's word, in *Cull* with the progress ("Cull · 7/10"),
-  starts the toolbar's first row, floats top left while the bar is hidden (APP-006.9) and stands
-  in the loupe's title row, where over search results it reads "Browse". A window narrower than
-  1100 px has no room for it in that row, so there it floats top left under the row, over the
-  photo, and steps aside while the path sheet (LOUPE-001.41) or the first-series hint
-  (LOUPE-001.26) hangs there. It is text, not a control. A toolbar no wider than 760 px (a
-  phone, or a laptop with the navigation and the tree open) shows the word without the progress,
-  which its second row has. A phone's folder button drops the icon, so more of the folder's
-  name shows beside the label. Narrower than 390 px the toolbar's label is its icon alone (the
-  word stays for a screen reader), so the folder button stays reachable.
+  starts the toolbar's first row and stands in the loupe's title row after *Close*, where over
+  search results it reads "Browse". It has two forms with one switch, at 1060 px of the row's own
+  width: from there on icon, word and progress; below it the icon alone, 34 px wide, the words
+  kept for a screen reader. Pointing at the label, focusing it or tapping it opens a bubble with
+  the view and the progress ("Cull view · 7 of 10 decided", "Browse view"). It is text, not a
+  control, and it never floats over the photos (mockup `docs/dev/mockup/mode-label/`). A phone's
+  folder button drops the icon, so more of the folder's name shows beside the label.
 - **Switching keeps the place.** Switching keeps the folder, the focused photo and the scroll
   position. When the new flag filter hides the focused photo, the focus moves to the next shown
   photo of its folder, else the previous one. A toast says what changed: "Browse view: every
@@ -191,9 +189,10 @@ page's preset without leaving the folder, the photo or the place in the grid.
 
 - **Given** *Cull* on a folder of 10 photos, 7 decided
 - **When** the grid and then the loupe show
-- **Then** the toolbar's first row starts with "Cull · 7/10" (up to 760 px wide "Cull", below
-  390 px the icon alone) and the loupe shows "Cull · 7/10", below 1100 px under its title row;
-  in *Browse* both read "Browse"
+- **Then** the toolbar's first row and the loupe's title row each start with the label: from
+  1060 px of the row "Cull · 7/10", below that the icon alone, whose bubble (hover, focus or
+  tap) reads "Cull view · 7 of 10 decided"; in *Browse* the word is "Browse" and the bubble
+  "Browse view"
 
 ## Out of scope
 

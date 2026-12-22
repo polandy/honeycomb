@@ -80,14 +80,6 @@ Decided per the design concept (the user always reaches an action they need):
 - **When** the bar hides or shows
 - **Then** it does so without a slide
 
-### APP-006.9 – A hidden bar leaves the mode label
-
-- **Given** the bar has slid away
-- **When** the grid shows
-- **Then** the mode label (BROWSE-002.18) floats top left of the grid, beside the navigation
-  toggle, and goes when the bar returns
-
 ## History
 
 - Added with issue 311.
-- 2026-12-22: the mode label floats while the bar is hidden (APP-006.9, honeycomb-603).

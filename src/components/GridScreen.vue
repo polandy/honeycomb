@@ -13,7 +13,6 @@ import type { Series } from '../logic/series.ts'
 import { computed, nextTick, shallowRef, useTemplateRef, watch } from 'vue'
 import CullEmptyState from './CullEmptyState.vue'
 import FilterBar from './FilterBar.vue'
-import FloatingModeLabel from './FloatingModeLabel.vue'
 import GridDoneBand from './GridDoneBand.vue'
 import GridEndRow from './GridEndRow.vue'
 import GridNotices from './GridNotices.vue'
@@ -229,7 +228,6 @@ defineExpose({ grid })
 				</div>
 			</div>
 		</div>
-		<FloatingModeLabel v-if="headerShown && bar.hidden.value" :view="modeView" :progress="toolbarProgress" />
 		<SearchStrip
 			v-if="search !== undefined && headerShown && !search.away.value && (search.text.value !== '' || search.fieldOpen.value)"
 			:scope="search.scope.value"
