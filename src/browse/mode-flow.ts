@@ -83,7 +83,7 @@ export function useModes(options: ModeOptions) {
 		/** `V` and the loupe's ⋯ entry; false where the page has no view to switch. */
 		toggle(): boolean {
 			const page = options.page()
-			if (!switchesInPlace(page)) {
+			if (page.groupView || !switchesInPlace(page)) {
 				return false
 			}
 			switchView(otherView(page.pageView))
