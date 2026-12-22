@@ -111,7 +111,8 @@ the arrows for the next picture. The shortcut sheet lists them.
 - **Given** an open edit with changes
 - **When** the user steps to the next or previous picture, by arrow key or button
 - **Then** the edit is saved and the edit screen shows the next picture with its own saved edit;
-  leaving the edit screen by navigation saves too
+  leaving the edit screen by navigation saves too. Onto a picture where Edit is not offered (.2),
+  a video for one, the edit is saved, Edit closes and the loupe shows that picture
 
 ### EDIT-004.12 – A failed save keeps the edit open
 
@@ -194,4 +195,4 @@ editing a video: a video has no edit and no input kind (ADR 0125).
 |---|---|
 | 2026-12-21 | Accepted with the owner's approval of the editing concept and mockup (step E0) |
 | 2026-12-21 | RAW rows and the *RAW* chip; EDIT-004.18 removed, Before for a RAW picture (ADR 0126, task T00) |
-| 2026-12-22 | Edit is not offered on a video (.2, ADR 0125) |
+| 2026-12-22 | Edit is not offered on a video (.2, ADR 0125); stepping onto such a picture closes Edit (.11) |

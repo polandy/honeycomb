@@ -1666,7 +1666,8 @@ Decided by recommendation, as the task asks; the owner can overturn any of them 
     the steps E1 to E30; the step sections stay as detail.
 73. **(2026-12-22.) A video has no edit.** Videos are listed as single pictures (ADR 0125), and
     pixel work never runs on one: Edit is not offered on a video, a video has no input kind, and
-    Paste and Export on a selection leave it out (Paste reports it as skipped).
+    Paste and Export on a selection leave it out (Paste reports it as skipped). Stepping onto one
+    inside Edit saves and closes Edit, *Copy to next* is dimmed before one, and it has no histogram.
 
 ## Glossary words (added to the glossary in E0)
 

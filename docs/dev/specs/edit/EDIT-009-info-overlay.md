@@ -51,7 +51,9 @@ button is in the ⋮ menu. The state is kept per user in the view state (ADR 001
 - **Given** the histogram on in Edit
 - **When** the user drags Exposure, or holds Before
 - **Then** the histogram follows the edited picture with each rendered frame, and shows the
-  original while Before is held; it reads a small sample and costs no extra full-size render
+  original while Before is held; it reads a small sample and costs no extra full-size render. A
+  video has no histogram (ADR 0125): in that state nothing is drawn over it, and the details state
+  reads as for a photo
 
 ### EDIT-009.5 – The histogram is counted right
 
@@ -92,3 +94,4 @@ histogram (Later).
 | Date | Change |
 |---|---|
 | 2026-12-21 | Accepted with the owner's approval of the editing concept and mockup (step E0) |
+| 2026-12-22 | A video has no histogram (.4, ADR 0125) |

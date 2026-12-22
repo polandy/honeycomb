@@ -106,7 +106,10 @@ The selection is remembered per user in the view state (ADR 0019).
 - **Given** a picture in Edit or the loupe and a remembered selection
 - **When** the user taps *Copy to next*
 - **Then** the checked settings of the shown picture go to the next picture of the view without a
-  dialog and are saved into all its sidecars, as one undo step with a toast and *Undo*
+  dialog and are saved into all its sidecars, as one undo step with a toast and *Undo*. When there
+  is no next picture, or Edit is not offered on it (EDIT-004.2), *Copy to next* is dimmed and
+  `aria-disabled`, its tooltip says why, and nothing is written. On a video there is no *Copy
+  settings*, *Paste settings* or *Copy to next*, and their keys do nothing
 
 ### EDIT-006.11 – Paste before a copy is dimmed
 
@@ -142,4 +145,4 @@ users.
 |---|---|
 | 2026-12-21 | Accepted with the owner's approval of the editing concept and mockup (step E0) |
 | 2026-12-21 | The Profile group of a RAW picture; paste between input kinds is EDIT-012.3 and .4 (ADR 0126, task T00) |
-| 2026-12-22 | Paste on a selection skips a video (.12, ADR 0125) |
+| 2026-12-22 | Paste on a selection skips a video (.12); *Copy to next* never writes to one and copy and paste are not offered on it (.10, ADR 0125) |
