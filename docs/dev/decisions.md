@@ -2443,13 +2443,16 @@ these changes; a changed line below is marked *(changed by the owner review)*.
   write-back to sidecars stays tied to the setting. No delete or rename listeners: the file id
   survives a rename and the daily sweep handles deletions (`docs/dev/state-matrix.md`, review
   2026-12-02 A5, owner decision 4).
-- 2026-12-22: Each CI e2e runner runs two shards side by side, 16 shards on 8 runners instead of 10 on
-  10, because a shard with `workers: 1` keeps about one of the runner's four cores busy (449 CPU
-  seconds in 440 s of wall time, measured locally) and every job repeats about 95 s of setup. Two and
-  not three until the measured slowdown shows room. More `workers` inside one Nextcloud stay out: the
-  tests share admin settings, app config, the job queue, a user and the SQLite write lock (owner).
+- 2026-12-22: Each CI e2e runner runs two shards side by side, 16 shards on 8 runners instead of 10
+  on 10, because a shard with `workers: 1` keeps about one of the runner's four cores busy (449 CPU
+  seconds in 440 s of wall time, measured locally) and every job repeats about 95 s of setup. Two
+  and not three until the measured slowdown shows room. More `workers` inside one Nextcloud stay
+  out: the tests share admin settings, app config, the job queue, a user and the SQLite write lock
+  (owner).
 - 2026-12-22: A spec missing from `tests/e2e/shards.txt` is placed by the checksum of its name, so
-  feature pull requests no longer append to that file and conflict in it; the `assign` verb is gone (owner).
-- 2026-12-22: `scripts/e2e-runner.sh` lets the other shard finish when tests are red, so one run shows
-  every failure, and stops it only when a Nextcloud did not start, which is an environment failure. It
-  stops Playwright with SIGINT: on SIGTERM Playwright ends without stopping its Nextcloud (autonomous).
+  feature pull requests no longer append to that file and conflict in it; the `assign` verb is gone
+  (owner).
+- 2026-12-22: `scripts/e2e-runner.sh` lets the other shard finish when tests are red, so one run
+  shows every failure, and stops it only when a Nextcloud did not start, which is an environment
+  failure. It stops Playwright with SIGINT: on SIGTERM Playwright ends without stopping its
+  Nextcloud (autonomous).

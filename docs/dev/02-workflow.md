@@ -204,8 +204,8 @@ during a task becomes an issue as above.
   for the placements chosen by measured duration; a spec it does not list runs on the shard its file
   name gives (a checksum of its path under `tests/e2e`, modulo 16), the same on every machine, so two
   open pull requests that add a spec never conflict. A deleted or renamed spec takes its line with
-  it. `scripts/e2e-shards.sh check` (CI job `Convention gates`) fails when a spec would run on no shard, is
-  listed twice or is listed but gone, or when the `runner:` matrix in `ci.yml` does not match
+  it. `scripts/e2e-shards.sh check` (CI job `Convention gates`) fails when a spec would run on no
+  shard, is listed twice or is listed but gone, or when the `runner:` matrix in `ci.yml` does not match
   `SHARD_COUNT` and `SHARDS_PER_RUNNER` in the script. An empty shard is allowed; a listing that
   cannot be computed is an error (`scripts/test-e2e-shards.sh`).
 - **Balancing the shards is a chore pull request of its own, never part of a feature.** When the
@@ -217,7 +217,7 @@ during a task becomes an issue as above.
   change of the shard count.
 - `scripts/ci-report.sh [runs]` labels the red runs of the last CI runs by the root cause of the
   first failed step (`environment`, `dependency-install`, `e2e-test`, `code`) and prints the
-  runtime of green e2e jobs per shard count. Over the last 100 runs (2026-12-02): 12 red, none
+  runtime of green e2e jobs per shard or runner count. Over the last 100 runs (2026-12-02): 12 red, none
   from Docker pull, apt mirror or WebKit start (fixed above); 10 were e2e tests, one a
   dependency-bump lockfile conflict, one Psalm. Green e2e jobs on 5 shards (eight
   since 2026-12-14, to shorten the PR gate): median 7.8 min,
