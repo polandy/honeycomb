@@ -37,6 +37,7 @@ describe('the tooltips of the icon-only controls', () => {
 		})
 
 		expect(tips(wrapper)).toEqual([
+			['Cull view · 0 of 1 decided', null],
 			['Home', null],
 			['Select', null],
 			['Review rejects', 'Ctrl+Backspace'],

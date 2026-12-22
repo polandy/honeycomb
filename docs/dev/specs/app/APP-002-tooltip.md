@@ -32,9 +32,9 @@ Controls with a tooltip:
 
 | Where | Controls (key) |
 |---|---|
-| Grid toolbar | *Home*, *Filter* (`\`), *Select*, *Review rejects* (Ctrl+Backspace), *Compare series* (`N`), *More* |
+| Grid toolbar | the mode label (BROWSE-002.18), *Home*, *Filter* (`\`), *Select*, *Review rejects* (Ctrl+Backspace), *Compare series* (`N`), *More* |
 | Folder picker | *Expand {name}*, *Collapse {name}* |
-| Loupe and series viewer title row | *Close* (Esc), *Fit / 100 %* (`Z`), *Move this photo* (`M`), *Flag buttons* (`B`), *Info panel* (`I`), *Fullscreen*, *Filmstrip*, *Nextcloud navigation* |
+| Loupe and series viewer title row | the loupe's mode label (BROWSE-002.18), *Close* (Esc), *Fit / 100 %* (`Z`), *Move this photo* (`M`), *Flag buttons* (`B`), *Info panel* (`I`), *Fullscreen*, *Filmstrip*, *Nextcloud navigation* |
 | Loupe and series viewer | *Previous* (`←`), *Next* (`→`) |
 | Action bar, loupe, series compare | *Pick* (`P`), *Reject* (`X`), *Unflag* (`U`), the stars (`0`–`5`), the colour swatches (`6`–`9` for the first four), *Pick this, reject the rest* (Shift+P) |
 | Series compare | the photo, *Open in the series viewer* |
@@ -177,3 +177,4 @@ Controls with a tooltip:
 | 2026-12-09 | A decision control has no touch long-press, so a slow tap decides (APP-002.10, KEYS-001.19, honeycomb-317) |
 | 2026-12-10 | The file marker's tooltip becomes a bubble with a sentence and a legend (APP-002.11, GRID-001.37) |
 | 2026-12-21 | A tooltip on every control, the bubble kept 1.5 s after a long press, hold and drag controls, the reason of a control that cannot run (APP-002.12 to .16, gaps; photo editing step E28); the decision controls keep APP-002.10 |
+| 2026-12-22 | The mode label of the toolbar and the loupe's title row has a tooltip (BROWSE-002.18, honeycomb-603) |
