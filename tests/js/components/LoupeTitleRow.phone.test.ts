@@ -41,3 +41,25 @@ describe('LoupeTitleRow: the status line of a phone', () => {
 		expect(wrapper.find('.probe').text()).toBe('false')
 	})
 })
+
+describe('LoupeTitleRow: the mode label', () => {
+	const mode = { view: 'cull', progress: { decided: 7, total: 10 }, switchable: true }
+
+	// spec: BROWSE-002.18
+	it('floats below the row on a phone, taking no room in either line', () => {
+		const wrapper = mountRow(true, { mode })
+
+		expect(wrapper.findAll('.mode-label')).toHaveLength(1)
+		expect(wrapper.find('.floating-mode-label .mode-label').text()).toBe('Cull · 7/10')
+		expect(wrapper.find('.loupe-title-row__status .mode-label').exists()).toBe(false)
+	})
+
+	// spec: BROWSE-002.18
+	it('stands in the control row above 520 px, with the progress', () => {
+		const wrapper = mountRow(false, { mode })
+
+		expect(wrapper.findAll('.mode-label')).toHaveLength(1)
+		expect(wrapper.find('.floating-mode-label').exists()).toBe(false)
+		expect(wrapper.find('.mode-label').text()).toBe('Cull · 7/10')
+	})
+})
