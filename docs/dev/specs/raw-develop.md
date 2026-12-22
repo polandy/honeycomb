@@ -487,7 +487,7 @@ src/logic/raw/                     pure TypeScript, no DOM, no network
   raf-lens.ts                      the RAF's lens correction values (slice R10)
   approximate.ts                   RAW settings to the settings of the approximate preview
 src/raw/                           not pure: Worker, WebAssembly, storage
-  decoder/libraw.wasm              LibRaw, own build (LGPL-2.1), with libraw.wasm.license and the checksum
+  decoder/libraw.wasm              LibRaw, own build (LGPL-2.1), licence notice in REUSE.toml and LICENSES/, with its checksum
   decoder/worker.ts                opens, reads metadata, unpacks, bins; one job at a time; abortable
   develop-service.ts               fetch with progress, decode, proxy, cache; typed errors
   proxy-cache.ts                   OPFS, least recently used first out, a size limit, the pipeline version in the key
@@ -579,9 +579,9 @@ shared tasks whose seams a slice uses; by the owner's order they are all merged 
   and the unpacked mosaic; a Web Worker around it; and the time and memory of one develop measured
   on a phone.
 - **Files:** `scripts/libraw-wasm/` (wrapper, build script, container digest, LibRaw tag),
-  `src/raw/decoder/` (the module, its licence file, its checksum, `worker.ts`),
+  `src/raw/decoder/` (the module, its checksum, `worker.ts`),
   `scripts/raw-samples.sh` (fetches the public samples by SHA-256 into a cache),
-  `LICENSES/LGPL-2.1-only.txt`, `REUSE.toml`, a workflow of its own.
+  `REUSE.toml` and `LICENSES/` (the module's licence notice and texts), a workflow of its own.
 - **R01a, the module and the sample check, is done**
   ([`scripts/libraw-wasm/README.md`](../../../scripts/libraw-wasm/README.md)). What it settled:
   - LibRaw reads the file straight from the caller's bytes, so the module holds the mosaic and under
@@ -589,7 +589,12 @@ shared tasks whose seams a slice uses; by the owner's order they are all merged 
   - The crop is the camera's own from the file (top 21, 5152 rows on the X-T5), not LibRaw's, which
     starts at the next repeat of the pattern (top 24, 5149 rows). Colours and black levels are
     counted from the mosaic's first pixel, so they carry their phase.
-  - The module takes 512 MB at most; a file that needs more is refused as `out-of-memory`.
+  - A crop without an origin, or one that leaves the mosaic, is not used: the visible area takes its
+    place.
+  - Only a sensor with a red, green and blue pattern is decoded; any other is refused as
+    `unsupported-camera`.
+  - The module takes 512 MB at most; a file that needs more is refused as `out-of-memory`,
+    and so is every file while the browser grants the module no memory to start.
   - LibRaw grants version 2.1 of the LGPL without "or later", so the module is `LGPL-2.1-only`.
 - **R01b, the worker and the measurement on real devices, is left.**
 - **Tests first:** the worker's protocol against a fake module (open, progress, abort, one job at a

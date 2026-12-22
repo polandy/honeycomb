@@ -23,6 +23,7 @@ export default defineConfig({
 				'src/logic/**/*.ts': { lines: 95, branches: 90 },
 				'src/api/*.ts': { lines: 90, branches: 85, perFile: true },
 				'src/{app,cull,folders,grid,hashes,immich,loupe,move,series,settings,shared,sidecars,statistics,trash}/*.ts': { lines: 75, branches: 75, perFile: true },
+				'src/raw/**/*.ts': { lines: 75, branches: 75, perFile: true },
 				'src/**/*.vue': { lines: 75, branches: 75, perFile: true },
 				'src/selection-folders/{copy-class,trip-tag,preview-model,folder-menu-state}.ts': { lines: 95, branches: 90, perFile: true },
 				'src/selection-folders/{register,scan-run,selection-folders-api,selection-folders-text,folder-menu}.ts': { lines: 75, branches: 75, perFile: true },

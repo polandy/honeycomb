@@ -9,8 +9,9 @@ import createLibRaw from './libraw.mjs'
 export type DecodeErrorCode = 'not-raw' | 'unsupported-camera' | 'damaged' | 'out-of-memory'
 
 const DAMAGED = 'damaged'
+const OUT_OF_MEMORY = 'out-of-memory'
 // By the result number of raw_open, which is 0 for success.
-const ERROR_CODES: readonly DecodeErrorCode[] = ['not-raw', 'unsupported-camera', DAMAGED, 'out-of-memory']
+const ERROR_CODES: readonly DecodeErrorCode[] = ['not-raw', 'unsupported-camera', DAMAGED, OUT_OF_MEMORY]
 
 /** A file the decoder refused; the decoder takes the next file as if nothing happened. */
 export class DecodeError extends Error {
@@ -53,9 +54,9 @@ export interface RawMetadata {
 	/** The mosaic's own size, masked borders included. */
 	readonly width: number
 	readonly height: number
-	/** The pixels that saw light. */
+	/** The lit pixels from LibRaw's next whole pattern on, so a crop can start a few pixels before it. */
 	readonly visible: SensorArea
-	/** The part the camera keeps in its own JPEG. */
+	/** The part the camera keeps in its own JPEG; `visible` when the file states none inside the mosaic. */
 	readonly crop: SensorArea
 	readonly pattern: SensorPattern
 	readonly whiteLevel: number
@@ -172,12 +173,15 @@ function decode(libraw: LibRawModule, file: Uint8Array): RawPicture {
 /** Creates a decoder from the compiled libraw.wasm; `load` is replaced only by tests. */
 export function createRawDecoder(compiled: WebAssembly.Module, load: typeof createLibRaw = createLibRaw): RawDecoder {
 	let instance: LibRawModule | null = null
-	const start = () => load({
+	const start = (): Promise<LibRawModule> => load({
 		instantiateWasm: (imports, done) => {
 			const created = new WebAssembly.Instance(compiled, imports)
 			done(created)
 			return created.exports
 		},
+	}).catch((cause: unknown) => {
+		// The module is already compiled, so only its memory can be refused.
+		throw new DecodeError(OUT_OF_MEMORY, { cause })
 	})
 	return {
 		async open(file) {

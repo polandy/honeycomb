@@ -55,6 +55,8 @@ repository. Without them `tests/js/raw/sample-check.test.ts` is skipped and says
 - **It corrects two things LibRaw shifts.** LibRaw moves the crop and the visible area to the next
   repeat of the colour pattern. The wrapper reports the camera's own crop, and counts the black
   levels from the file's own margins, so each level belongs to the right colour.
+- **It checks the crop.** A crop without an origin, or one that leaves the mosaic, is replaced by the
+  visible area.
 - **An aspect ratio set in the camera is not applied to the crop;** no public sample has one.
 
 | Sample (X-T5) | File | Module | Peak | Decode in Chromium, WebKit, Firefox |

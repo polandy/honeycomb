@@ -142,12 +142,13 @@ int patternSize(const LibRaw &raw) {
   return filters == XTRANS_FILTERS ? XTRANS_SIZE : filters > BAYER_MIN_FILTERS ? BAYER_SIZE : 0;
 }
 
-/** Whether the file has one plane of values with a pattern whose black levels repeat with it. */
+/** Whether the file has one plane of values with a red, green and blue pattern whose black levels repeat with it. */
 bool isMosaic(const LibRaw &raw) {
   const int size = patternSize(raw);
   const unsigned *repeat = raw.imgdata.color.cblack + 4;
   const bool blackFits = repeat[0] == 0 || repeat[1] == 0 || (size > 0 && size % repeat[0] == 0 && size % repeat[1] == 0);
-  return size > 0 && blackFits && raw.imgdata.rawdata.raw_image != nullptr && raw.imgdata.sizes.raw_pitch == raw.imgdata.sizes.raw_width * sizeof(ushort);
+  const bool redGreenBlue = raw.imgdata.idata.colors == 3;
+  return size > 0 && redGreenBlue && blackFits && raw.imgdata.rawdata.raw_image != nullptr && raw.imgdata.sizes.raw_pitch == raw.imgdata.sizes.raw_width * sizeof(ushort);
 }
 
 /** Writes the metadata as numbers in the order MetadataReader in src/raw/decoder/module.ts reads them. */
@@ -161,7 +162,8 @@ void writeMetadata(Decoder &raw) {
 
   for (const int value : {sizes.raw_width, sizes.raw_height}) put(value);
   for (const int value : {sizes.left_margin, sizes.top_margin, sizes.width, sizes.height}) put(value);
-  const bool hasCrop = crop.cwidth > 0 && crop.cheight > 0;
+  // An origin the file does not state is 0xffff, so it lies outside as well.
+  const bool hasCrop = crop.cwidth > 0 && crop.cheight > 0 && crop.cleft + crop.cwidth <= sizes.raw_width && crop.ctop + crop.cheight <= sizes.raw_height;
   put(hasCrop ? crop.cleft : sizes.left_margin);
   put(hasCrop ? crop.ctop : sizes.top_margin);
   put(hasCrop ? crop.cwidth : sizes.width);
