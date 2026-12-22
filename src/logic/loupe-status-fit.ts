@@ -5,7 +5,7 @@
 export type StatusFit = typeof FIT_WORDS | typeof FIT_ICONS | typeof FIT_SAVE_ICON
 
 export const FIT_WORDS = 'words'
-const FIT_ICONS = 'icons'
+export const FIT_ICONS = 'icons'
 export const FIT_SAVE_ICON = 'saveIcon'
 
 /** The fits from the roomiest to the tightest, the order the line gives way in. */

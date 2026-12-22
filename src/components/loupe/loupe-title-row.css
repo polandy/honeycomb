@@ -154,20 +154,39 @@
 	line-height: 17px;
 }
 
-.loupe-title-row[data-fit='icons'] .loupe-title-row__flags {
-	display: inline-flex;
-	gap: 6px;
-}
+/* Above a phone both wordings stand in the row, one shown; the counts are drawn, so the text is not there twice. */
+@media (min-width: 521px) {
+	.loupe-title-row__flag {
+		display: none;
+	}
 
-.loupe-title-row[data-fit='icons'] .loupe-title-row__flag {
-	display: inline-flex;
-	gap: 2px;
-	align-items: center;
-}
+	.loupe-title-row[data-fit='icons'] .loupe-title-row__flags {
+		display: inline-flex;
+		gap: 6px;
+	}
 
-.loupe-title-row[data-fit='icons'] .loupe-title-row__flag :deep(.app-icon) {
-	width: 14px;
-	height: 14px;
+	.loupe-title-row[data-fit='icons'] .loupe-title-row__flag {
+		display: inline-flex;
+		gap: 2px;
+		align-items: center;
+	}
+
+	.loupe-title-row__flag::after {
+		content: attr(data-count);
+	}
+
+	.loupe-title-row[data-fit='icons'] .loupe-title-row__flag :deep(.app-icon) {
+		width: 14px;
+		height: 14px;
+	}
+
+	.loupe-title-row[data-fit='icons'] .loupe-title-row__words {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+	}
 }
 
 /* The status items sit in the row on a desktop, so their wrapper takes no box. */
