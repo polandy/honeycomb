@@ -22,30 +22,44 @@ export interface DngOptions {
 	readonly samplesPerPixel?: number
 	/** Top, left, bottom, right of the pixels that saw light. */
 	readonly activeArea: readonly [number, number, number, number]
+	readonly make?: string
+	/** False leaves out the DNG version, so LibRaw reads the file as the maker's own RAW. */
+	readonly dngVersion?: boolean
+	/** Left, top of the crop, counted from the active area. */
+	readonly cropOrigin?: readonly [number, number]
+	/** Width, height of the crop. */
+	readonly cropSize?: readonly [number, number]
+	/** The colours of the filter in DNG codes: 0 red, 1 green, 2 blue, 3 cyan, 4 magenta, 5 yellow. */
+	readonly planeColors?: readonly number[]
+	/** The two by two pattern, in the codes of `planeColors`. */
+	readonly cfaPattern?: readonly number[]
 }
 
 /** A little-endian DNG with an RGGB pattern and four black levels, both counted from the active area. */
-export function buildDng({ width, height, values, photometric = BAYER, samplesPerPixel = 1, activeArea }: DngOptions): Uint8Array {
+export function buildDng({ width, height, values, photometric = BAYER, samplesPerPixel = 1, activeArea, make = 'Honeycomb', dngVersion = true, cropOrigin, cropSize, planeColors = [0, 1, 2], cfaPattern = [0, 1, 1, 2] }: DngOptions): Uint8Array {
 	const text = (value: string) => [...value, '\0'].map((char) => char.charCodeAt(0))
-	const tags: [tag: number, type: number, values: readonly number[]][] = [
+	const tags: (readonly [tag: number, type: number, values: readonly number[]])[] = [
 		[254, LONG, [0]],
 		[256, LONG, [width]],
 		[257, LONG, [height]],
 		[258, SHORT, Array.from({ length: samplesPerPixel }, () => 16)],
 		[259, SHORT, [1]],
 		[262, SHORT, [photometric]],
-		[271, ASCII, text('Honeycomb')],
+		[271, ASCII, text(make)],
 		[272, ASCII, text('Testcam')],
 		[273, LONG, [0]],
 		[277, SHORT, [samplesPerPixel]],
 		[278, LONG, [height]],
 		[279, LONG, [values.byteLength]],
 		[33421, SHORT, [2, 2]],
-		[33422, BYTE, [0, 1, 1, 2]],
-		[50706, BYTE, [1, 4, 0, 0]],
+		[33422, BYTE, cfaPattern],
+		...(dngVersion ? [[50706, BYTE, [1, 4, 0, 0]] as const] : []),
+		[50710, BYTE, planeColors],
 		[50713, SHORT, [2, 2]],
 		[50714, SHORT, [100, 101, 102, 103]],
 		[50717, SHORT, [4000]],
+		...(cropOrigin ? [[50719, LONG, cropOrigin] as const] : []),
+		...(cropSize ? [[50720, LONG, cropSize] as const] : []),
 		[50829, LONG, activeArea],
 	]
 	const bytesOf = (type: number, count: number) => (UNIT_BYTES[type] ?? 0) * count
