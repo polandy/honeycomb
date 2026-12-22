@@ -17,7 +17,17 @@ describe('ModeLabel', () => {
 		expect(words(label('cull', { decided: 1840, total: 2000 }))).toBe('Cull · 1,840/2,000')
 		expect(words(label('cull', null))).toBe('Cull')
 		expect(words(label('browse', { decided: 7, total: 10 }))).toBe('Browse')
-		expect(label('cull', null).find('button, a, [tabindex]').exists()).toBe(false)
+		expect(label('cull', null).find('button, a').exists()).toBe(false)
 		expect(label('cull', null).find('svg').exists()).toBe(true)
+	})
+
+	// spec: BROWSE-002.18
+	it('opens a bubble with the word and the progress on focus and on a tap', () => {
+		const hint = (wrapper: ReturnType<typeof label>) => wrapper.attributes('data-tip')
+
+		expect(hint(label('cull', { decided: 1840, total: 2000 }))).toBe('Cull view · 1,840 of 2,000 decided')
+		expect(hint(label('cull', null))).toBe('Cull view')
+		expect(hint(label('browse', { decided: 7, total: 10 }))).toBe('Browse view')
+		expect(label('cull', null).attributes()).toMatchObject({ tabindex: '0', 'data-tip-tap': '', 'data-tip-focus': '' })
 	})
 })

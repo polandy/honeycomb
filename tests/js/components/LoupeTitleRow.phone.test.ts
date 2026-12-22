@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // @vitest-environment happy-dom
-import { enableAutoUnmount, mount } from '@vue/test-utils'
+import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import LoupeTitleRow from '../../../src/components/LoupeTitleRow.vue'
 
@@ -46,60 +46,46 @@ describe('LoupeTitleRow: the mode label', () => {
 	const mode = { view: 'cull', progress: { decided: 7, total: 10 }, switchable: true }
 
 	// spec: BROWSE-002.18
-	it('floats below the row on a phone, taking no room in either line', () => {
-		const wrapper = mountRow(true, { mode })
+	it('stands after Close at every width, never on the status line', () => {
+		for (const phone of [true, false]) {
+			const wrapper = mountRow(phone, { mode })
 
-		expect(wrapper.findAll('.mode-label')).toHaveLength(1)
-		expect(wrapper.find('.floating-mode-label .mode-label').text()).toBe('Cull · 7/10')
-		expect(wrapper.find('.loupe-title-row__status .mode-label').exists()).toBe(false)
-	})
-
-	// spec: BROWSE-002.18
-	it('stands in the control row above 520 px, with the progress', () => {
-		const wrapper = mountRow(false, { mode })
-
-		expect(wrapper.findAll('.mode-label')).toHaveLength(1)
-		expect(wrapper.find('.floating-mode-label').exists()).toBe(false)
-		expect(wrapper.find('.mode-label').text()).toBe('Cull · 7/10')
+			expect(wrapper.findAll('.mode-label')).toHaveLength(1)
+			expect(wrapper.find('header > :nth-child(2)').classes()).toContain('mode-label')
+			expect(wrapper.find('.mode-label').text()).toBe('Cull · 7/10')
+		}
 	})
 })
 
-describe('LoupeTitleRow: the mode label on a narrow window that is no phone', () => {
-	// spec: BROWSE-002.18
-	it('floats below the row, which keeps its phone-free layout', () => {
-		vi.stubGlobal('matchMedia', (query: string) => ({ matches: query === '(max-width: 1099px)', addEventListener: vi.fn(), removeEventListener: vi.fn() }))
-		const wrapper = mount(LoupeTitleRow, {
-			props: { name: 'IMG_7', index: 36, count: 120, zoom: null, infoOpen: false, filmstripOpen: true, navigationShown: false, flagButtonsShown: true, mode: { view: 'browse', progress: null, switchable: true } },
+describe('LoupeTitleRow: the flags above 520 px', () => {
+	afterEach(() => vi.restoreAllMocks())
+
+	/** Every control at the top, except the row's last one when the row takes a second line. */
+	function stubLines(second: boolean) {
+		vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(34)
+		vi.spyOn(HTMLElement.prototype, 'offsetTop', 'get').mockImplementation(function(this: HTMLElement) {
+			return second && this.nextElementSibling === null ? 40 : 0
 		})
+	}
 
-		expect(wrapper.findAll('.mode-label')).toHaveLength(1)
-		expect(wrapper.find('.floating-mode-label .mode-label').text()).toBe('Browse')
-		expect(wrapper.find('.loupe-title-row__status').attributes('data-fit')).toBeUndefined()
-	})
-})
+	// spec: LOUPE-001.40
+	it('turns them into icons once the row would take a second line, keeping their words for a screen reader', async () => {
+		stubLines(true)
+		const wrapper = mountRow(false)
+		await flushPromises()
 
-describe('LoupeTitleRow: what hangs under the row beside the floating mode label', () => {
-	const mode = { view: 'browse', progress: null, switchable: true }
-	const context = { segments: [{ label: 'Library', to: { kind: 'library' } }], state: null }
-
-	// spec: BROWSE-002.18
-	it('leaves the label out while the path sheet is open', async () => {
-		const wrapper = mountRow(true, { mode, context })
-
-		await wrapper.find('.loupe-title-row__name-button').trigger('click')
-		expect(wrapper.find('.floating-mode-label').exists()).toBe(false)
-
-		await wrapper.find('.loupe-title-row__name-button').trigger('click')
-		expect(wrapper.find('.floating-mode-label').exists()).toBe(true)
+		expect(wrapper.find('header').attributes('data-fit')).toBe('icons')
+		expect(wrapper.find('.loupe-title-row__flags').attributes('aria-label')).toBe('22 rejected · 98 picked')
+		expect(wrapper.findAll('.loupe-title-row__flag').map((flag) => flag.text())).toEqual(['22', '98'])
 	})
 
-	// spec: BROWSE-002.18
-	it('leaves the label out while the first-series hint shows', async () => {
-		const wrapper = mountRow(true, { mode, series: { position: 1, count: 3 }, seriesHint: true })
+	// spec: LOUPE-001.40
+	it('keeps the words while the row is one line', async () => {
+		stubLines(false)
+		const wrapper = mountRow(false)
+		await flushPromises()
 
-		expect(wrapper.find('.floating-mode-label').exists()).toBe(false)
-
-		await wrapper.setProps({ seriesHint: false })
-		expect(wrapper.find('.floating-mode-label').exists()).toBe(true)
+		expect(wrapper.find('header').attributes('data-fit')).toBeUndefined()
+		expect(wrapper.find('.loupe-title-row__flags').text()).toBe('22 rejected · 98 picked')
 	})
 })
