@@ -7,11 +7,13 @@ import { describe, expect, it } from 'vitest'
 import { sidecarValues } from '../../src/logic/xmp/decision.ts'
 import { readXmp } from '../../src/logic/xmp/parse.ts'
 import { serializeXmp } from '../../src/logic/xmp/serialize.ts'
+import { useRotation } from '../../src/sidecars/rotation-flow.ts'
 import { useSidecarSync } from '../../src/sidecars/sidecar-sync-run.ts'
 import { listingEntry, pictureOf } from './logic/listing-entries.ts'
 import { CANONICAL_TIME, packetOf } from './logic/xmp/xmp-builders.ts'
 
 const PAIR = pictureOf(listingEntry(1, '/P/IMG_0001.NEF'), listingEntry(2, '/P/IMG_0001.JPG'), listingEntry(11, '/P/IMG_0001.NEF.xmp'))
+const LONE = pictureOf(listingEntry(3, '/P/IMG_0002.JPG'))
 const RATED = serializeXmp(packetOf({ 'xmp:Rating': '3' }), CANONICAL_TIME)
 
 /** A sync over a sidecar of RATED that records what it saves. */
@@ -60,5 +62,22 @@ describe('useSidecarSync: writeOrientation', () => {
 		await Promise.all([sidecars.writeOrientation([PAIR], () => 6), sidecars.writeOrientation([PAIR], () => 3)])
 
 		expect(saves.map((item) => sidecarValues(readXmp(item.bytes)).orientation)).toEqual([3, 3])
+	})
+})
+
+describe('useRotation over the sidecar sync', () => {
+	// spec: LOUPE-004.4
+	it('stays turned after the write created the sidecar, and turns on from there', async () => {
+		const { sidecars, saves } = sync()
+		const rotation = useRotation(sidecars.rows, sidecars.writeOrientation, sidecars.current)
+
+		await rotation.rotate(LONE, 'right')
+
+		expect(rotation.turnOf(LONE)).toEqual({ css: 'matrix(0, 1, -1, 0, 0, 0)', swapsAxes: true })
+
+		await rotation.rotate(LONE, 'right')
+
+		expect(sidecarValues(readXmp(saves.at(-1)!.bytes)).orientation).toBe(3)
+		expect(rotation.turnOf(LONE).css).toBe('matrix(-1, 0, 0, -1, 0, 0)')
 	})
 })
