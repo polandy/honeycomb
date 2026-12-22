@@ -2,8 +2,14 @@
 # SPDX-FileCopyrightText: 2026 honeycomb contributors
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Reads changed paths on stdin and prints which CI job groups run (scripts: the gate tests, safety: the scoped mutation floor);
-# an unknown path or empty input runs all.
+# an unknown path or empty input runs all. The release pull request's own pull_request event is light (docs/dev/releasing.md).
 set -uo pipefail
+
+# Only a same-repository branch is the release pull request, so a fork cannot borrow the name.
+if [ "${EVENT:-}" = pull_request ] && [[ ${HEAD_BRANCH:-} == release-please--* ]] && [ "${HEAD_REPO:-}" = "${GH_REPO:-}" ]; then
+  printf '%s\n' markdown=true php=false ts=false app=false scripts=false safety=false light=true
+  exit 0
+fi
 
 markdown=false php=false ts=false app=false scripts=false safety=false
 all() { markdown=true php=true ts=true app=true scripts=true safety=true; }
