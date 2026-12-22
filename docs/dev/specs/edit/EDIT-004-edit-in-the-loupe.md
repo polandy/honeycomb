@@ -4,7 +4,7 @@
 - Area: edit
 - Origin: [photo editing concept](../minimal-edit.md) (What the owner gets, The flow, Tooltips),
   ADR 0124, mockup `docs/dev/mockup/minimal-edit/` (`phone-*.png`, `desktop-*.png`); build steps
-  E12, E13, E15, E19
+  T12, T13, T15, T19
 - Depends on: EDIT-001, EDIT-002, LOUPE-001, LOUPE-002, XMP-008, KEYS-001, APP-002, APP-005
 
 ## Purpose
@@ -29,6 +29,9 @@ a *Later* chip.
 | Effects | Texture, Clarity, Dehaze, Vignette with Midpoint and Feather |
 | Detail | Sharpening |
 
+A RAW picture (EDIT-010) shows the chip *RAW* and has, in Colour, a *White balance* list above Temp
+and Tint and a *Profile* list, and in Detail *Noise reduction* (EDIT-011).
+
 Keys inside Edit: `A` Auto, hold `Y` Before, `Shift+C` Copy settings, `Shift+V` Paste settings,
 `Shift+I` the info overlay, `Shift+S` Export, `Ctrl+Z` and `Ctrl+Shift+Z`, `Enter` or `Esc` Done,
 the arrows for the next picture. The shortcut sheet lists them.
@@ -43,8 +46,8 @@ the arrows for the next picture. The shortcut sheet lists them.
 
 ### EDIT-004.2 – Edit is not offered where nothing may be written
 
-- **Given** a read-only picture (XMP-008), a picture in Browse's protected views, or an Immich
-  asset
+- **Given** a read-only picture (XMP-008), a picture in Browse's protected views, an Immich
+  asset, or a video (LISTING-002.12)
 - **When** the loupe shows it
 - **Then** there is no *Edit* and `Shift+E` does nothing
 
@@ -108,7 +111,8 @@ the arrows for the next picture. The shortcut sheet lists them.
 - **Given** an open edit with changes
 - **When** the user steps to the next or previous picture, by arrow key or button
 - **Then** the edit is saved and the edit screen shows the next picture with its own saved edit;
-  leaving the edit screen by navigation saves too
+  leaving the edit screen by navigation saves too. Onto a picture where Edit is not offered (.2),
+  a video for one, the edit is saved, Edit closes and the loupe shows that picture
 
 ### EDIT-004.12 – A failed save keeps the edit open
 
@@ -135,7 +139,8 @@ the arrows for the next picture. The shortcut sheet lists them.
 
 - **Given** an open edit
 - **When** the user holds `Y`, holds the *Before* button, or long-presses the photo without moving
-- **Then** the unedited look shows with the same crop while held, and the edit returns on release;
+- **Then** the unedited look (for a RAW picture its unedited develop) shows with the same crop while
+  held, and the edit returns on release;
   pinch and pan still work while nothing is held
 
 ### EDIT-004.16 – The split view
@@ -151,12 +156,10 @@ the arrows for the next picture. The shortcut sheet lists them.
 - **When** the user opens *What is saved*
 - **Then** it lists the `crs:` lines the save would write for the current edit
 
-### EDIT-004.18 – A RAW member gets the white balance note
+### EDIT-004.18 – A RAW member gets the white balance note (removed)
 
-- **Given** a picture with a RAW member
-- **When** its Colour group shows
-- **Then** it says "The preview is rendered from the JPEG. A RAW developer may show white balance
-  differently."
+Removed on 2026-12-21: a picture with a RAW of a supported camera is developed from the RAW and
+shows the chip *RAW* (EDIT-010.1), so the note would be untrue for it.
 
 ### EDIT-004.19 – Settings from elsewhere are named
 
@@ -183,10 +186,13 @@ the arrows for the next picture. The shortcut sheet lists them.
 ## Out of scope
 
 The crop tool (EDIT-005), Copy and Paste (EDIT-006), thumbnails (EDIT-007), Export (EDIT-008), the
-info overlay (EDIT-009), editing Immich assets (ADR 0041) and in Browse's protected views.
+info overlay (EDIT-009), editing Immich assets (ADR 0041), editing in Browse's protected views, and
+editing a video: a video has no edit and no input kind (ADR 0125).
 
 ## History
 
 | Date | Change |
 |---|---|
 | 2026-12-21 | Accepted with the owner's approval of the editing concept and mockup (step E0) |
+| 2026-12-21 | RAW rows and the *RAW* chip; EDIT-004.18 removed, Before for a RAW picture (ADR 0126, task T00) |
+| 2026-12-22 | Edit is not offered on a video (.2, ADR 0125); stepping onto such a picture closes Edit (.11) |

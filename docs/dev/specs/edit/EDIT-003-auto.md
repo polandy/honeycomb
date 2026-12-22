@@ -2,7 +2,7 @@
 
 - Status: accepted
 - Area: edit
-- Origin: [photo editing concept](../minimal-edit.md) (Auto), ADR 0124; build steps E10, E21
+- Origin: [photo editing concept](../minimal-edit.md) (Auto), ADR 0124; tasks T10, T21
 - Depends on: EDIT-001, EDIT-002, EDIT-004
 
 ## Purpose
@@ -16,7 +16,8 @@ not a trained model.
 Input: the picture as shown, reduced to at most 480 px after the crop: a 256-bin histogram of
 gamma-encoded luminance, its percentiles, the mean saturation and the average colour of the
 near-neutral pixels (low saturation, mid-tones). Each step works on the statistics as predicted
-after the steps before it.
+after the steps before it. For a RAW picture (EDIT-010) the picture as shown is its unedited
+develop, and step 6 returns a temperature and a tint (EDIT-011) instead of increments.
 
 | Step | Slider | Rule |
 |---|---|---|
@@ -29,7 +30,7 @@ after the steps before it.
 | 7 | Vibrance | From the mean saturation: up to +28 for a dull picture, 0 for a colourful one |
 | – | Saturation | Always 0 |
 
-The constants are the mockup's until step E21 fits them; the rules stay.
+The constants are the mockup's until task T21 fits them; the rules stay.
 
 ## Acceptance criteria
 
@@ -58,7 +59,7 @@ The constants are the mockup's until step E21 fits them; the rules stay.
 
 - **Given** a picture with fewer than 2 % near-neutral pixels
 - **When** Auto runs
-- **Then** Temp and Tint are 0
+- **Then** Temp and Tint are neutral: 0, and *As Shot* for a RAW picture
 
 ### EDIT-003.5 – Same input, same output
 
@@ -89,9 +90,16 @@ The constants are the mockup's until step E21 fits them; the rules stay.
 - **When** Auto runs
 - **Then** Exposure stays within ±0.25 and every other slider within ±15
 
+### EDIT-003.9 – Auto on a RAW picture sets an absolute white balance
+
+- **Given** a RAW picture with a warm cast, and one whose near-neutral pixels are grey
+- **When** Auto runs
+- **Then** the first gets *White balance* *Custom* with a temperature below its as-shot value,
+  inside 2000 to 50000 K, and no increment; the second stays *As Shot*
+
 ## Out of scope
 
-Saturation, Effects, Detail and the crop; a trained model; the owner's contact sheet of step E21,
+Saturation, Effects, Detail and the crop; a trained model; the owner's contact sheet of task T21,
 which decides whether the targets are right but gates nothing.
 
 ## History
@@ -99,3 +107,4 @@ which decides whether the targets are right but gates nothing.
 | Date | Change |
 |---|---|
 | 2026-12-21 | Accepted with the owner's approval of the editing concept and mockup (step E0) |
+| 2026-12-21 | Auto for a RAW picture: its input and EDIT-003.9 (ADR 0126, task T00) |

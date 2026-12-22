@@ -3,7 +3,7 @@
 - Status: accepted
 - Area: edit
 - Origin: [photo editing concept](../minimal-edit.md) (Copy settings, decisions 43 to 49), mockup
-  `docs/dev/mockup/minimal-edit/` (`*-copy.png`, `*-copy-light.png`); build steps E11, E16
+  `docs/dev/mockup/minimal-edit/` (`*-copy.png`, `*-copy-light.png`); tasks T11, T16
 - Depends on: EDIT-001, EDIT-004, EDIT-005, APP-005, GRID-003
 
 ## Purpose
@@ -29,6 +29,10 @@ with its own checkbox and its value; a back arrow returns.
 | Effects | Texture, Clarity, Dehaze, Vignette (with Midpoint and Feather) | yes |
 | Detail | Sharpening (a plain row without count and chevron) | yes |
 | Geometry | Rotate, Flip | no |
+| Profile (RAW picture only) | Profile | yes |
+
+For a RAW picture the Colour group holds its white balance (White balance, Temp, Tint as one
+setting) in place of the increments.
 
 The selection is remembered per user in the view state (ADR 0019).
 
@@ -88,7 +92,7 @@ The selection is remembered per user in the view state (ADR 0019).
 - **When** the user pastes (`Shift+V` or *Paste settings*)
 - **Then** every checked setting takes the copied value, also a neutral one, and every other
   setting of the target stays as it was; the paste is one undo step and its toast says
-  "Pasted N settings" with *Undo*
+  "Pasted N settings" with *Undo*; between a RAW and a rendered picture EDIT-012.3 narrows this
 
 ### EDIT-006.9 – A pasted crop fits the target
 
@@ -102,7 +106,10 @@ The selection is remembered per user in the view state (ADR 0019).
 - **Given** a picture in Edit or the loupe and a remembered selection
 - **When** the user taps *Copy to next*
 - **Then** the checked settings of the shown picture go to the next picture of the view without a
-  dialog and are saved into all its sidecars, as one undo step with a toast and *Undo*
+  dialog and are saved into all its sidecars, as one undo step with a toast and *Undo*. When there
+  is no next picture, or Edit is not offered on it (EDIT-004.2), *Copy to next* is dimmed and
+  `aria-disabled`, its tooltip says why, and nothing is written. On a video there is no *Copy
+  settings*, *Paste settings* or *Copy to next*, and their keys do nothing
 
 ### EDIT-006.11 – Paste before a copy is dimmed
 
@@ -113,10 +120,11 @@ The selection is remembered per user in the view state (ADR 0019).
 
 ### EDIT-006.12 – Paste on a selection is a job
 
-- **Given** a grid selection of pictures, some of them read only
+- **Given** a grid selection of pictures, some of them read only or videos
 - **When** the user pastes settings onto it
 - **Then** it runs as a job with progress and *Stop* (APP-005, level F2); the tiles change as the
-  job reaches them, and the end report lists the written, the skipped (read only) and the failed
+  job reaches them, and the end report lists the written, the skipped (read only, or a video, which
+  has no edit) and the failed
   pictures; *Stop* ends after the picture in flight and says how many were done
 
 ### EDIT-006.13 – The phone loupe keeps its title row
@@ -128,7 +136,7 @@ The selection is remembered per user in the view state (ADR 0019).
 
 ## Out of scope
 
-Presets, Profile, Optics, Masking and Healing groups (honeycomb has none), and copying between
+Presets, Optics, Masking and Healing groups (honeycomb has none), and copying between
 users.
 
 ## History
@@ -136,3 +144,5 @@ users.
 | Date | Change |
 |---|---|
 | 2026-12-21 | Accepted with the owner's approval of the editing concept and mockup (step E0) |
+| 2026-12-21 | The Profile group of a RAW picture; paste between input kinds is EDIT-012.3 and .4 (ADR 0126, task T00) |
+| 2026-12-22 | Paste on a selection skips a video (.12); *Copy to next* never writes to one and copy and paste are not offered on it (.10, ADR 0125) |

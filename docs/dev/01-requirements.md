@@ -113,11 +113,12 @@ Details: [`plan.md`](plan.md#keep-raw-and-remove-raws).
 
 ## 1.10 Non-goals
 
-honeycomb is a culling and review tool, not a RAW developer: no developing of RAW data, no local
-edits (masks, healing), no lens corrections, no profiles, now or later. Those stay in darktable,
-digiKam and the like, which read the XMP sidecars honeycomb writes. Do not propose them as a
-feature or a milestone. The quick editing of §1.11 is the one exception, narrowed by the owner's
-request of 2026-12-20.
+honeycomb is a culling and review tool, not a full photo editor: no local edits (masks, healing), no
+tone curve or colour mix, no lens profile database, no vendor camera profiles, now or later. Those
+stay in darktable, digiKam and the like, which read the XMP sidecars honeycomb writes. Do not
+propose them as a feature or a milestone. The quick editing of §1.11 (owner's request of 2026-12-20)
+and the RAW develop of §1.12 (owner's request of 2026-12-21) are the exceptions, each with the scope
+its section names.
 
 ## 1.11 Photo editing (owner request 2026-12-20, approved 2026-12-21)
 
@@ -136,9 +137,33 @@ decides whether a photo is kept.
 - **The original file is never changed:** the edit is `crs:` settings in the XMP sidecars (ADR
   0124), so a crs-aware tool renders the same edit.
 
-Out of scope: developing RAW data, local edits, lens corrections, profiles, edit versions,
-replacing the original with its edited picture, editing in Browse's protected views and editing
-Immich assets (ADR 0041).
+Out of scope: local edits, edit versions, replacing the original with its edited picture, editing in
+Browse's protected views and editing Immich assets (ADR 0041).
 
 How: the [editing concept and build plan](specs/minimal-edit.md); behaviour: specs EDIT-001 to
-EDIT-009.
+EDIT-009. For a picture with a RAW of a supported camera, §1.12 adds the develop.
+
+## 1.12 RAW develop (owner request and approval 2026-12-21)
+
+The quick edit of §1.11 works on the camera's JPEG, where white balance, look and clipped highlights
+are fixed. The owner shoots RAW and JPEG pairs and wants to develop the RAW in honeycomb as in their
+mobile RAW editor. First camera: Fujifilm X-T5 (RAF).
+
+- **A picture with a RAW of a supported camera is edited from the RAW's sensor data,** in the same
+  Edit, with the same panel and the same `crs:` settings; every other picture is edited as §1.11
+  says.
+- **What the RAW adds:** highlights and shadows from the sensor, white balance as a temperature with
+  presets, a base look (*Profile*: Standard, Neutral, Vivid), noise reduction, and the lens
+  corrections the camera stored in the RAW.
+- **No server component:** the RAW is decoded in the browser, once per photo and device, into a
+  small proxy kept on the device; it works on every install and offline for photos already
+  developed.
+- **Looking and culling stay as fast as today:** an unedited RAW picture shows the camera's JPEG or
+  embedded preview; nothing is developed before Edit opens.
+- **Export** of a developed picture up to 2560 px on every device; full size on a computer, later.
+
+Out of scope: what §1.10 names, the camera maker's film simulations by name, developing on the
+server, and writing anything into the RAW.
+
+How: the [RAW develop concept](specs/raw-develop.md) (ADR 0126) and the one [task
+list](specs/edit-tasks.md) for §1.11 and §1.12; behaviour: specs EDIT-010 to EDIT-012.

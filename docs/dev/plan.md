@@ -411,8 +411,9 @@ nowhere: neither over the photo nor in the info panel (UX M6).
 
 **Virtualised grid.** Only the visible rows are rendered, images load lazily.
 
-**Sources.** The browser never decodes RAW. A RAW+JPEG pair shows the JPEG; a RAW-only picture
-shows the embedded JPEG preview, extracted and cached on the server.
+**Sources.** For viewing, the browser never decodes RAW (Edit develops the RAW of a supported
+camera, ADR 0126). A RAW+JPEG pair shows the JPEG; a RAW-only picture shows the embedded JPEG
+preview, extracted and cached on the server.
 
 **Caching.** Image URLs are immutable and keyed by file id and mtime, with a long
 `Cache-Control` and an `ETag`; an edited file gets a new URL (endpoint shape: ADR 0010).

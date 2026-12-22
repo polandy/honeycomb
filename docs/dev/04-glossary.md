@@ -103,12 +103,19 @@ Binding terms. Code, UI strings and docs use these words and no synonyms.
 | **view state** | The loupe's per-user state that is not a setting: whether the info panel is open and whether the gesture guide was dismissed. Stored on the server (ADR 0019). |
 | **tap zone** | The left or right 30 % of the whole photo area in the loupe and series viewer, margins beside, above and below the photo included; a tap there goes to the previous or next photo. The middle shows or hides the overlays (`plan.md`, *Tap zones*). |
 | **name bar** | The strip above a grid tile that shows its picture's base name, when *Show file names* is on. |
-| **edit** | The saved settings of a picture: Light, Colour, Effects, Detail, the crop and the angle, as `crs:` properties in its sidecars; the original stays unchanged (ADR 0124, EDIT-001). *Edit* is also the action in the loupe that opens them (EDIT-004). |
+| **edit** | The saved settings of a picture: Light, Colour, Effects, Detail, the crop and the angle, and for a RAW picture its white balance and profile, as `crs:` properties in its sidecars; the original stays unchanged (ADR 0124, ADR 0126, EDIT-001). *Edit* is also the action in the loupe that opens them (EDIT-004). |
 | **Edited** (mark) | The mark on a picture that has an edit, on every thumbnail and as a chip in the loupe (EDIT-007). Not the copy class *Edited*. |
 | **Edited elsewhere** | The chip on a picture whose sidecar holds settings honeycomb does not render (EDIT-004.19). |
 | **Auto** | Sets the Light and Colour sliders from the picture, as one undo step (EDIT-003). |
 | **Copy settings**, **Paste settings**, **Copy to next**, **Reset edit** | Take the checked settings of an edit; put them on other pictures; put them on the next picture; remove the edit (EDIT-006, EDIT-004.14). Not *copy* (MOVE-006). |
-| **Before** | The unedited look of a picture in Edit, shown while held or in the split view; it keeps the crop (EDIT-004.15). |
+| **Before** | The unedited look of a picture in Edit, shown while held or in the split view; it keeps the crop (EDIT-004.15). For a RAW picture it is the unedited develop. |
+| **input kind** | What a picture is edited from: its rendered file (*rendered*), or the sensor data of its RAW when the camera is supported (*raw*). It belongs to the picture, not to the device; a video has none and is never edited (EDIT-010, ADR 0126). |
+| **RAW picture** | In the edit specs: a picture whose input kind is *raw*. Carries the chip *RAW* in Edit. |
+| **develop** | Render a picture from its RAW's sensor data. It happens when Edit opens on a RAW picture, and for showing an edited one; an unedited RAW picture is never developed for viewing (EDIT-010). |
+| **proxy** | The small linear picture a RAW is decoded to once per device; a cache in the browser, never a file of the user's (EDIT-010). |
+| **Profile** | The base look a RAW picture is developed with: Standard, Neutral, Vivid (EDIT-011). Not another program's camera profile. |
+| **As Shot** | The white balance the camera stored with the RAW; the neutral white balance of a RAW picture (EDIT-011). |
+| **approximate preview** | A RAW picture's edit shown on its rendered file where the device has no proxy; it cannot show recovered highlights (EDIT-012.2). |
 | **info overlay** | The histogram or the details shown over the photo, stepped by a two-finger tap or `Shift+I` (EDIT-009). Not the info panel and not the tile info. |
 | **Export** | Writing a new JPEG with the edit applied, into a Nextcloud folder or as a download (EDIT-008). Not *copy*, not *download* alone. |
 | **exported copy** | The file an export wrote; the original is never replaced. Not a *copy* of MOVE-006. |
