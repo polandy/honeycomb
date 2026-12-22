@@ -286,7 +286,9 @@ commit body, word for word. So:
   text, comments included.
 - **`scripts/pre-push-check.sh [title]` runs green before the first push** (`scripts/verify.sh` runs
   it too): the title, the test-first commit order, markdownlint on the changed Markdown, and docs or
-  `TODO.md` touched when code changed (else a `Docs-Unchanged:` line). A pull request that changes
+  `TODO.md` touched when code changed (else a `Docs-Unchanged:` line). It also runs the doc-duty
+  map against the commit messages, so a `Docs-Unchanged:` line must be in a commit body as well as
+  in the pull request description. A pull request that changes
   the UI also has a `## Screenshots` comment with images (§2.7). Start `/pr-review` only
   after the local verify is green and never while CI is pending.
 

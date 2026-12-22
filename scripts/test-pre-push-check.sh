@@ -27,10 +27,12 @@ fresh() {
   work=$(mktemp -d)
   git_ init -q -b main
   cp "$repo/.markdownlint-cli2.jsonc" "$work/"
-  commit 'chore: base' README.md
+  echo 'lib/Service/Trash/* -> docs/user/deleting.md' >"$work/map"
+  commit 'chore: base' README.md docs/user/deleting.md
   git_ update-ref refs/remotes/origin/main HEAD
   git_ checkout -q -b topic
 }
+export DOC_DUTY_MAP=map
 # $1 name, $2 want, then the arguments of the script.
 expect() {
   local name=$1 want=$2 got
@@ -78,4 +80,39 @@ printf '# Title\n\n%s\n' "$(printf 'word %.0s' {1..30})" >"$work/long.md"
 git_ add long.md
 git_ commit -q -m 'docs: a long line' -m 'Why: a fixture.'
 expect 'MD013 violation' fail
+mapped() {
+  fresh
+  commit 'test(trash): cover the thing' tests/unit/ATest.php
+  commit 'feat(trash): the thing' lib/Service/Trash/A.php "$@"
+}
+
+mapped docs/user/a.md
+expect 'mapped code without its document' fail
+if ! grep -qF 'docs/user/deleting.md did not' "$work/out"; then
+  echo 'FAIL mapped code without its document: the output does not name the document'
+  cat "$work/out"
+  failed=1
+fi
+if ! grep -qF "'Docs-Unchanged:' line to a commit body" "$work/out"; then
+  echo 'FAIL mapped code without its document: the output does not name a commit body'
+  cat "$work/out"
+  failed=1
+fi
+
+mapped docs/user/deleting.md
+expect 'mapped code with its document changed' pass
+
+mapped docs/user/a.md
+git_ commit -q --allow-empty -m 'chore: excuse' -m 'Docs-Unchanged: docs/user/deleting.md internal'
+expect 'mapped code with a Docs-Unchanged line in a commit body' pass
+
+fresh
+commit 'test(grid): cover the thing' tests/js/a.test.ts
+commit 'feat(grid): the thing' src/a.ts docs/user/a.md
+expect 'unmapped code' pass
+
+fresh
+commit 'docs: a page' docs/user/a.md
+expect 'docs-only branch' pass
+
 exit $failed
