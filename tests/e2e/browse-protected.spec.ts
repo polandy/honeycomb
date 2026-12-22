@@ -60,6 +60,8 @@ for (const [device, options] of Object.entries(DEVICES)) {
 				await expect(page.getByRole('button', { name })).toHaveCount(0)
 			}
 			await page.keyboard.press('Escape')
+			// An open menu takes the keys, so the next ones would not reach the grid.
+			await expect(page.locator('.grid-more-menu')).toBeHidden()
 			await page.keyboard.press('Delete')
 			await page.keyboard.press('m')
 			await expect(page.getByRole('dialog')).toHaveCount(0)
