@@ -52,6 +52,13 @@ criteria below means the neutral value of the picture's kind. The crop geometry 
 exact process version string, the crop corner convention and the sign of `CropAngle` are pinned by a
 fixture written by a crs-aware tool (task T03) before anything is written to a real sidecar.
 
+**The settings model.** Every numeric setting of the table and of EDIT-011 is one entry in one
+parameter table; an adjustment names the entries it renders. Whether an edit is neutral, and whether
+two edits are equal, is judged for one picture's source: a missing value counts as the neutral value
+of its kind. A RAW whose as-shot values are not known yet starts at 5500 K and tint 0. *Temp* of a
+RAW snaps to 50 K over its whole range. The profile is held as 0 (Standard), 1 (Neutral) or 2
+(Vivid) and written by name. Highlight reconstruction is no setting.
+
 **Who reads it:** honeycomb shows the edit; digiKam shows the original and lists the values; a
 Camera Raw based developer shows the edit for a RAW with the shared sidecar `IMG.xmp`, with its own
 profile and, for a RAW picture, honeycomb's white balance; Nextcloud
@@ -185,3 +192,4 @@ writing anything into the original file or into Immich (ADR 0041).
 |---|---|
 | 2026-12-21 | Accepted with the owner's approval of the editing concept and mockup (step E0) |
 | 2026-12-21 | The input kind: white balance and neutral values per kind; the RAW settings are EDIT-011 (ADR 0126, task T00) |
+| 2026-12-23 | The settings model (task T01): .1's clamp and snap rule is in place; reading a sidecar and logging come with T03 |
