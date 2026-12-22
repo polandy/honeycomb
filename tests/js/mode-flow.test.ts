@@ -36,8 +36,8 @@ describe('the V key', () => {
 	})
 
 	// spec: KEYS-001.21
-	it('stays unhandled over search results, under the group view and on Folders', () => {
-		for (const page of [{ searching: true }, { groupView: true }, { away: true }]) {
+	it('stays unhandled over search results, under the group view, on Folders and on an Immich page', () => {
+		for (const page of [{ searching: true }, { groupView: true }, { away: true }, { nextcloud: false }]) {
 			const { modes, switched } = modesOn(page)
 
 			expect(modes.toggle()).toBe(false)

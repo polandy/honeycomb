@@ -22,6 +22,16 @@ describe('GridToolbar mode label', () => {
 	})
 })
 
+describe('GridToolbar mode label over search results', () => {
+	// spec: BROWSE-002.18
+	it('reads Browse without the progress where the screen says so, whatever the folder\'s view', async () => {
+		const wrapper = mountToolbar(ONE, 1, { pageView: 'cull', total: 10, decided: 7 })
+		await wrapper.setProps({ modeView: 'browse' })
+
+		expect(wrapper.find('.grid-toolbar__mode').text()).toBe('Browse')
+	})
+})
+
 describe('GridToolbar count line', () => {
 	// spec: BROWSE-002.4
 	it('counts the photos and the decided ones in Browse, without the progress', () => {

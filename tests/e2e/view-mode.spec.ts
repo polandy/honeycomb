@@ -184,6 +184,9 @@ test.describe('narrow', () => {
 		await expect(bar).toHaveClass(/grid-screen__bar--hidden/)
 		await expect(floating).toBeVisible()
 		await expect(floating).toContainText(`Cull · 0/${PHOTOS}`)
+		// Over photos it is white on the photo shade, as the signed-off mockup draws it.
+		await expect(floating).toHaveCSS('background-color', 'rgba(0, 0, 0, 0.7)')
+		await expect(floating).toHaveCSS('color', 'rgb(255, 255, 255)')
 		const toggle = await page.locator('.app-navigation-toggle').boundingBox()
 		const box = await floating.boundingBox()
 		expect(box!.x).toBeGreaterThanOrEqual(toggle!.x + toggle!.width)

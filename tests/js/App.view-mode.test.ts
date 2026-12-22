@@ -101,3 +101,82 @@ describe('App: the view entries of the navigation', () => {
 		expect(listed).toEqual(['/Wedding'])
 	})
 })
+
+describe('App: a view switch in the loupe and an open from Recent', () => {
+	/** The app with the Wedding cull open in the grid. */
+	async function openCulled(failing: string[] = []) {
+		const mounted = mountApp({
+			library: NO_LIBRARY,
+			positions: { loadPositions: async () => [POSITION], savePosition: async () => {} },
+			listEntries: async (path: string) => {
+				if (failing.includes(path)) {
+					throw new Error('offline')
+				}
+				return { entries: ENTRIES, truncated: false, folders: [] }
+			},
+		}, [])
+		await flushPromises()
+		await choose(mounted.wrapper, 'cull')
+		mounted.wrapper.findComponent(PhotoLoupe).vm.$emit('close')
+		await flushPromises()
+		return mounted.wrapper
+	}
+
+	const view = (wrapper: App) => wrapper.findComponent(GridToolbar).props('view')
+
+	// spec: BROWSE-002.17
+	it('pages the new view\'s photos after a switch in the loupe', async () => {
+		const wrapper = await openCulled()
+		const open = async () => {
+			wrapper.findComponent(PhotoGrid).vm.$emit('open', 0)
+			await flushPromises()
+			return wrapper.findComponent(PhotoLoupe)
+		}
+		const first = await open()
+		first.vm.$emit('decide', { kind: 'flag', flag: 'picked' }, first.props('pictures')[0])
+		first.vm.$emit('close')
+		wrapper.findComponent(GridToolbar).vm.$emit('update:flags', new Set(['picked']))
+		await flushPromises()
+		const loupe = await open()
+		expect(loupe.props('pictures')).toHaveLength(1)
+
+		window.dispatchEvent(new KeyboardEvent('keydown', { key: 'v', bubbles: true }))
+		await flushPromises()
+
+		expect(loupe.props('pictures')).toHaveLength(3)
+	})
+
+	// spec: BROWSE-002.14
+	it('keeps the filters when Recent opens the set already open in Cull', async () => {
+		const wrapper = await openCulled()
+		wrapper.findComponent(GridToolbar).vm.$emit('update:flags', new Set(['rejected']))
+		await flushPromises()
+
+		navigation(wrapper).vm.$emit('openRecent', POSITION)
+		await flushPromises()
+
+		expect(view(wrapper).flags).toEqual(new Set(['rejected']))
+	})
+
+	// spec: BROWSE-002.14
+	it('switches the open set to Cull when Recent resumes it from Browse', async () => {
+		const wrapper = await openCulled()
+		await choose(wrapper, 'browse')
+
+		navigation(wrapper).vm.$emit('openRecent', POSITION)
+		await flushPromises()
+
+		expect(view(wrapper).pageView).toBe('cull')
+	})
+
+	// spec: BROWSE-002.14
+	it('leaves the open view alone when the listing of another Recent set fails', async () => {
+		const wrapper = await openCulled(['/Gone'])
+		await choose(wrapper, 'browse')
+
+		navigation(wrapper).vm.$emit('openRecent', { ...POSITION, folderSet: { paths: ['/Gone'], subfolders: false } })
+		await flushPromises()
+
+		expect(view(wrapper).pageView).toBe('browse')
+	})
+})
