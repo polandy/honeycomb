@@ -2449,6 +2449,9 @@ these changes; a changed line below is marked *(changed by the owner review)*.
   and not three until the measured slowdown shows room. More `workers` inside one Nextcloud stay
   out: the tests share admin settings, app config, the job queue, a user and the SQLite write lock
   (owner).
+- 2026-12-22: Two shards per runner stay although the tests run slower by a factor of 1.34 while
+  sharing it (5,742 to 7,667 s, one CI run), above the 1.25 set as the limit beforehand: the summed
+  e2e job time still falls by 31 % (7,077 to 4,912 s) and the slowest job from 950 to 749 s (owner).
 - 2026-12-22: A spec missing from `tests/e2e/shards.txt` is placed by the checksum of its name, so
   feature pull requests no longer append to that file and conflict in it; the `assign` verb is gone
   (owner).
