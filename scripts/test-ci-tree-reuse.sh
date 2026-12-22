@@ -51,6 +51,8 @@ expect pr-gate-missing full "no merged pull request" FAKE_RUNS_h1="$(runs "$(run
 expect pr-gate-pending full "no merged pull request" FAKE_RUNS_h1="$(runs "$(run 1 'CI gate' in_progress null)")"
 expect pr-gate-newest-red full "no merged pull request" \
   FAKE_RUNS_h1="$(runs "$(run 1 'CI gate' completed '"success"')" "$(run 2 'CI gate' completed '"failure"')")"
+expect pr-newest-is-red-light-run full "no merged pull request" \
+  FAKE_RUNS_h1="$(runs "$(run 1 'CI gate' completed '"success"')" "$(run 2 'CI gate' completed '"failure"')")"
 expect pr-gate-newest-green reuse "CI gate passed on pull request #7" \
   FAKE_RUNS_h1="$(runs "$(run 2 'CI gate' completed '"success"')" "$(run 1 'CI gate' completed '"failure"')")"
 expect no-pr full "no merged pull request" FAKE_PULLS="[]"

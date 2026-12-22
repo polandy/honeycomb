@@ -114,6 +114,7 @@ expect_release pr-gate-red "[$merged]" same-tree "$red" fail "CI gate did not fi
 expect_release pr-gate-pending "[$merged]" same-tree "$queued" fail "CI gate did not finish on abc123" 2
 expect_release pr-gate-missing "[$merged]" same-tree "$none" fail "CI gate did not finish on abc123" 2
 expect_release pr-newest-gate-red "[$merged]" same-tree "$(answer "$(run 1 'CI gate' completed '"success"')" "$(run 2 'CI gate' completed '"failure"')")" fail "CI gate did not finish on abc123" 2
+expect_release pr-newest-is-red-light-run "[$merged]" same-tree "$(answer "$(run 7 'CI gate' completed '"success"')" "$(run 8 'CI gate' completed '"failure"')")" fail "CI gate did not finish on abc123" 2
 expect_release no-pr "[]" same-tree "$green" fail "CI gate did not finish on abc123" 2
 expect_release pr-not-merged "[$(pull 770 null "$release_ref")]" same-tree "$green" fail "CI gate did not finish on abc123" 2
 expect_release not-a-release-pr "[$(pull 771 '"2026-12-12T10:00:00Z"' feat/x)]" same-tree "$green" fail "CI gate did not finish on abc123" 2

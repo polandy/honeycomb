@@ -60,4 +60,22 @@ expect gate-test "markdown=true php=true ts=true app=true scripts=true safety=tr
 expect mixed "markdown=true php=true ts=false app=true scripts=false safety=false" README.md lib/Db/Mapper.php
 expect empty "markdown=true php=true ts=true app=true scripts=true safety=true"
 
+# The release pull request: light on its pull_request event, everything on a manual run.
+release=release-please--branches--main
+all_groups="markdown=true php=true ts=true app=true scripts=true safety=true"
+ts_groups="markdown=false php=false ts=true app=true scripts=false safety=false"
+# name, event, head branch, head repository, wanted line, changed paths.
+expect_event() {
+  local name=$1 event=$2 branch=$3 head_repo=$4
+  shift 4
+  EVENT=$event HEAD_BRANCH=$branch HEAD_REPO=$head_repo GH_REPO=polandy/honeycomb expect "$name" "$@"
+}
+expect_event release-light pull_request "$release" polandy/honeycomb \
+  "markdown=true php=false ts=false app=false scripts=false safety=false light=true"
+expect_event release-dispatch workflow_dispatch "" "" "$all_groups"
+expect_event release-dispatch-named workflow_dispatch "$release" polandy/honeycomb "$all_groups"
+expect_event release-name-from-fork pull_request "$release" someone/honeycomb "$all_groups"
+expect_event normal-pr pull_request feat/x polandy/honeycomb "$ts_groups" src/logic/pairing.ts
+expect_event dependency-pr pull_request dependabot/npm_and_yarn/vite-7 polandy/honeycomb "$ts_groups" package-lock.json
+
 exit $failed
