@@ -63,3 +63,17 @@ describe('LoupeTitleRow: the mode label', () => {
 		expect(wrapper.find('.mode-label').text()).toBe('Cull · 7/10')
 	})
 })
+
+describe('LoupeTitleRow: the mode label on a narrow window that is no phone', () => {
+	// spec: BROWSE-002.18
+	it('floats below the row, which keeps its phone-free layout', () => {
+		vi.stubGlobal('matchMedia', (query: string) => ({ matches: query === '(max-width: 1099px)', addEventListener: vi.fn(), removeEventListener: vi.fn() }))
+		const wrapper = mount(LoupeTitleRow, {
+			props: { name: 'IMG_7', index: 36, count: 120, zoom: null, infoOpen: false, filmstripOpen: true, navigationShown: false, flagButtonsShown: true, mode: { view: 'browse', progress: null, switchable: true } },
+		})
+
+		expect(wrapper.findAll('.mode-label')).toHaveLength(1)
+		expect(wrapper.find('.floating-mode-label .mode-label').text()).toBe('Browse')
+		expect(wrapper.find('.loupe-title-row__status').attributes('data-fit')).toBeUndefined()
+	})
+})
