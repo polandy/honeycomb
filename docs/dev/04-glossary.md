@@ -33,7 +33,8 @@ Binding terms. Code, UI strings and docs use these words and no synonyms.
 | **cull** | Going through a folder set and rating, labelling, flagging and deleting pictures. |
 | **Browse** | The view of the cull page that shows a folder's photos without the feel of a cull: no flag filter by default, no auto-advance, a count line instead of the progress bar, rejected photos dimmed with a cross mark; also the navigation entry that opens it. German: *Ansehen*, never *Durchsuchen* (ADR 0092, BROWSE-002). |
 | **Cull view** | The other view of the same page, with the cull's preset; *Browse* and *Cull* are switched by the view switch, never two pages (ADR 0092). |
-| **view switch** | The two-segment control *Browse* \| *Cull* at the left of the toolbar's second row; switching keeps folder, focused photo and scroll position (BROWSE-002). |
+| **view switch** | The two navigation entries *Browse* and *Cull*; with a folder set open either switches the view in place, keeping folder, focused photo and scroll position (BROWSE-002). Also `V` and the loupe's ⋯ entry. |
+| **mode label** | The icon and word of the shown view, in *Cull* with the progress "d/n": at the start of the toolbar's first row and in the loupe's title row; in a row under 1060 px the icon alone, with a bubble. Status text, not a control (BROWSE-002). |
 | **folder tree** | The tree of the library's folders beside the grid in both views, built from the folder summaries; a sidebar on desktop and tablet landscape, a drawer on tablet portrait, a bottom sheet on a phone (BROWSE-001). |
 | **Browse position** | The one folder and photo per user that the navigation entry *Browse* reopens; not a resume position and not in *Recent* (BROWSE-004). |
 | **end card** | The card after the last photo of a folder in the loupe and at the grid's foot that offers the next folder (BROWSE-003). |

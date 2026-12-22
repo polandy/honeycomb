@@ -1,7 +1,7 @@
 # Architecture decision records
 
 One line per topic with the ADR that governs it today; read that one first, it names the ADRs it
-extends or amends. Numbers are never reused (the next free one is 0127). An accepted ADR is not
+extends or amends. Numbers are never reused (the next free one is 0128). An accepted ADR is not
 rewritten (ADR 0001): a later ADR amends or supersedes it, and the header of both says so.
 
 **Numbers are unique**, `superseded/` included; `scripts/adr-numbers.sh` fails CI on a clash and
@@ -64,7 +64,7 @@ ADR moves to [`superseded/`](superseded/) and stays there for the history.
 | A late flag save of a page never overwrites its newer one: the save order | [0116](0116-save-order-of-a-page.md) |
 | Copy the selection to any folder, as a server job with a job table | [0112](0112-copy-runs-as-a-server-job-with-a-table.md) |
 | The orphaned-sidecar trash as a server job | [0099](0099-orphaned-sidecar-trash-as-a-server-job.md) |
-| Browse (viewing without a cull) and search | [0092](0092-browse-as-a-preset-and-a-stateless-search.md) |
+| Browse (viewing without a cull) and search | [0092](0092-browse-as-a-preset-and-a-stateless-search.md), [0127](0127-view-switch-in-the-navigation.md) (view switch) |
 | Download the selected photos, one file or a streamed ZIP, through a ticket the page opens | [0094](0094-download-as-a-streamed-zip.md), [0109](0109-download-through-a-ticket-the-page-opens.md) |
 | Compare phase 2: focus peaking and the sharper hint, face regions for the jump | [0095](0095-focus-peaking-and-sharper-hint-in-a-worker.md), [0096](0096-face-regions-from-xmp-for-the-compare-jump.md) |
 | Duplicates: content hashes, the server visual hash, grouping thresholds and bands, the paged list | [0097](0097-duplicates-content-hashes-and-server-visual-hash.md), [0110](0110-duplicate-list-pages-without-a-cache.md) |

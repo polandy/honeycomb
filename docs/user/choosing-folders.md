@@ -39,9 +39,13 @@ that list back where you left it.
 
 ## Browsing your library
 
-*Browse* in the navigation, below *Folders*, opens the folder and photo you last browsed, on any
-device, or the first folder of your library the first time, in the *Browse* view; a folder's ⋯
-menu on *Folders* has **Browse** for that folder. From 1000 px wide a folder tree of your library
+*Browse* and *Cull* in the navigation, below *Folders*, are the two views. With a folder open
+either switches it in place, keeping the folder, the photo and your place in the grid; `V` does the
+same, and so does *Switch to … view* in the loupe's ⋯ menu. The word and icon at the top of the
+toolbar and the loupe say which view you are in. Elsewhere *Browse* opens the folder and photo you
+last browsed, on any device (the first folder of your library the first time), and *Cull* your
+newest cull from **Recent** where you left it. A folder's ⋯ menu on *Folders* has **Browse** for
+that folder. From 1000 px wide a folder tree of your library
 stands beside the grid, in the *Browse* and the *Cull* view alike. Choosing a folder in it opens
 that folder and keeps the view; **Include subfolders** adds the photos below it, and **Folder
 tree** in the toolbar hides and shows the tree. With the keyboard, ↑ ↓ move, → ← open and close,
@@ -86,7 +90,7 @@ still steps to the next folder of the tree, done or not.
 Narrower than 1000 px, the toolbar shows a folder button with the open folder's name in place of
 its path. It opens the tree as a drawer from the left, or on a phone as a sheet from the bottom.
 Choosing a folder closes it and opens that folder; Esc, a tap beside it or the hide button closes
-it without a change. On a phone the view switch, *Mark done* and *Reopen* are in the toolbar's ⋯
+it without a change. On a phone *Mark done* and *Reopen* are in the toolbar's ⋯
 menu.
 
 ## The folder tree

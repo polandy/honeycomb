@@ -38,6 +38,7 @@ function opening(open: FolderSet | null = null, shown: number | null = null, has
 		offer: () => steps.push('offer'),
 		resumeAt: (fileId) => steps.push(`resume at ${fileId}`),
 		resume: () => steps.push('resume'),
+		showCull: () => steps.push('show cull'),
 		leave: () => steps.push('leave'),
 		choose: (target) => steps.push(`choose ${target}`),
 	}
@@ -92,7 +93,7 @@ describe('useFolderSetOpening', () => {
 		source.openRecent({ folderSet: TRIP, fileId: 3, decided: 1, total: 2 })
 		await Promise.resolve()
 
-		expect(steps).toEqual(['position 3', 'open /Trip', 'resume at 3', 'leave', 'resume'])
+		expect(steps).toEqual(['position 3', 'open /Trip', 'resume at 3', 'show cull', 'leave', 'resume'])
 	})
 
 	it('opens the cull the address names at its picture', async () => {

@@ -9,6 +9,7 @@ import type { LookalikeChip } from '../logic/lookalikes.ts'
 import type { StatusFit } from '../logic/loupe-status-fit.ts'
 import type { TurnDirection } from '../logic/orientation.ts'
 import type { FileKind } from '../logic/pair-badge.ts'
+import type { LoupeMode } from '../loupe/photo-loupe-props.ts'
 
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
@@ -17,9 +18,11 @@ import FileKindChip from './FileKindChip.vue'
 import LoupeContextLine from './LoupeContextLine.vue'
 import LoupeLookalikeChip from './LoupeLookalikeChip.vue'
 import LoupeMoreMenu from './LoupeMoreMenu.vue'
+import ModeLabel from './ModeLabel.vue'
 import SeriesHint from './SeriesHint.vue'
 import { cutMiddle } from '../logic/context-line.ts'
 import { FIT_SAVE_ICON, FIT_WORDS, settleStatusFit } from '../logic/loupe-status-fit.ts'
+import { useRowFit } from '../loupe/row-fit.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 import { useFullscreenState } from '../shared/fullscreen.ts'
 import { keyCap } from '../shared/hotkeys-flow.ts'
@@ -29,6 +32,8 @@ import { tip } from '../shared/tooltip-flow.ts'
 
 const props = withDefaults(defineProps<{
 	name: string
+	/** The view the loupe shows and its progress, for the mode label; null where the page has no views (BROWSE-002.18). */
+	mode?: LoupeMode | null
 	/** Where the shown photo comes from, after its name (LOUPE-001.41); null where the loupe names no source. */
 	context?: LoupeContext | null
 	/** The shown picture's index. */
@@ -71,10 +76,11 @@ const props = withDefaults(defineProps<{
 	lookalikes?: LookalikeChip | null
 	/** The names of the series' other photos, for *Compare with* in More (SERIES-010.13). */
 	compareWith?: readonly string[]
-}>(), { context: null, compareWith: () => [], counter: null, movable: true, downloadable: true, rotatable: false, zoomable: true, downloadBusy: false, series: null, lookalikes: null, seriesHint: false, unsaved: false, embeddedPreview: false, kind: null, results: null, flags: null })
+}>(), { mode: null, context: null, compareWith: () => [], counter: null, movable: true, downloadable: true, rotatable: false, zoomable: true, downloadBusy: false, series: null, lookalikes: null, seriesHint: false, unsaved: false, embeddedPreview: false, kind: null, results: null, flags: null })
 
 const emit = defineEmits<{
 	close: []
+	switchView: []
 	/** Leads to a level of the source's path. */
 	openContext: [to: ContextTarget]
 	showInFolder: []
@@ -157,6 +163,8 @@ onBeforeUnmount(() => {
 })
 watch([() => countText.value, () => flagsText.value, () => props.kind, () => props.unsaved, () => props.flags?.allDecided, folded], () => refitLogged())
 const iconFlags = computed(() => folded.value && fit.value !== FIT_WORDS)
+const row = useTemplateRef<HTMLElement>('row')
+useRowFit(row, folded)
 const nameCut = computed(() => cutMiddle(props.name))
 /** Where the row has no room for the path, the name opens the sheet with every level (LOUPE-001.41). */
 const sheetOpen = ref(false)
@@ -164,7 +172,6 @@ const sheetOpen = ref(false)
 const crowded = ref(false)
 const nameOpensSheet = computed(() => props.context !== null && (folded.value || crowded.value))
 const closeLabel = computed(() => (props.results === null ? t('honeycomb', 'Close loupe') : t('honeycomb', 'Back to the results')))
-const row = useTemplateRef<HTMLElement>('row')
 const chip = useTemplateRef<HTMLButtonElement>('chip')
 
 /** The mark that stands for a series, as on the filmstrip's frame tab. */
@@ -184,6 +191,10 @@ const NAME_SEPARATOR = '·'
 				<AppIcon name="close" />
 			</template>
 		</NcButton>
+		<ModeLabel
+			v-if="props.mode !== null"
+			:view="props.mode.view"
+			:progress="props.mode.progress" />
 		<div class="loupe-title-row__source">
 			<h2 class="loupe-title-row__name" :aria-label="props.name">
 				<button
@@ -232,7 +243,12 @@ const NAME_SEPARATOR = '·'
 						<span class="loupe-title-row__flag"><AppIcon name="flagX" />{{ formatNumber(props.flags.rejected) }}</span>
 						<span class="loupe-title-row__flag"><AppIcon name="flagPick" />{{ formatNumber(props.flags.picked) }}</span>
 					</template>
-					<template v-else>{{ flagsText }}</template>
+					<template v-else-if="folded">{{ flagsText }}</template>
+					<template v-else-if="props.flags !== null">
+						<span class="loupe-title-row__words">{{ flagsText }}</span>
+						<span class="loupe-title-row__flag" aria-hidden="true" :data-count="formatNumber(props.flags.rejected)"><AppIcon name="flagX" /></span>
+						<span class="loupe-title-row__flag" aria-hidden="true" :data-count="formatNumber(props.flags.picked)"><AppIcon name="flagPick" /></span>
+					</template>
 				</span>
 			</span>
 			<span v-if="folded && props.flags?.allDecided === true" class="loupe-title-row__decided">{{ t('honeycomb', 'All decided') }}</span>
@@ -318,6 +334,8 @@ const NAME_SEPARATOR = '·'
 			:navigationShown="folded ? props.navigationShown : null"
 			:compareWith="props.compareWith"
 			:lookalikes="props.lookalikes !== null"
+			:switchFrom="props.mode?.switchable ? props.mode.view : null"
+			@switchView="emit('switchView')"
 			@lookalikes="emit('openLookalikes')"
 			@compareWith="emit('compareWith', $event)"
 			@toggleFullscreen="emit('toggleFullscreen')"

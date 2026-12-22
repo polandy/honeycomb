@@ -9,41 +9,26 @@ const ONE = { paths: ['/Trip'], subfolders: false }
 /** The toolbar's second row. */
 const viewRow = (wrapper: ReturnType<typeof mountToolbar>) => wrapper.find('.grid-toolbar__row--view')
 
-describe('GridToolbar view switch', () => {
-	// spec: BROWSE-002.1
-	it('starts the second row with the group View, the shown view pressed', () => {
-		const wrapper = mountToolbar(ONE, 1, { pageView: 'browse' })
-		const group = viewRow(wrapper).element.firstElementChild!
+describe('GridToolbar mode label', () => {
+	// spec: BROWSE-002.1, BROWSE-002.18
+	it('starts the first row with the mode label and offers no view switch', () => {
+		const wrapper = mountToolbar(ONE, 1, { pageView: 'cull', total: 10, decided: 7 })
+		const first = wrapper.find('.grid-toolbar__row').element.firstElementChild!
 
-		expect(group.getAttribute('role')).toBe('group')
-		expect(group.getAttribute('aria-label')).toBe('View')
-		const segments = [...group.querySelectorAll('button')].map((button) => [button.textContent!.trim(), button.getAttribute('aria-pressed'), button.dataset.tip])
-		expect(segments).toEqual([
-			['Browse', 'true', 'Every photo, stays on the photo'],
-			['Cull', 'false', 'Rejected hidden, goes to the next undecided photo, progress'],
-		])
+		expect(first.classList.contains('mode-label')).toBe(true)
+		expect(first.textContent!.replace(/\s+/g, ' ').trim()).toBe('Cull · 7/10')
+		expect(wrapper.find('[role=group][aria-label="View"]').exists()).toBe(false)
+		expect(wrapper.find('.grid-more-menu').text()).not.toContain('Switch to')
 	})
+})
 
-	// spec: BROWSE-002.2
-	it('asks for the other view and nothing for the shown one', async () => {
-		const wrapper = mountToolbar(ONE, 1, { pageView: 'cull' })
-		const [browse, cull] = viewRow(wrapper).find('[role=group]').findAll('button')
+describe('GridToolbar mode label over search results', () => {
+	// spec: BROWSE-002.18
+	it('reads Browse without the progress where the screen says so, whatever the folder\'s view', async () => {
+		const wrapper = mountToolbar(ONE, 1, { pageView: 'cull', total: 10, decided: 7 })
+		await wrapper.setProps({ modeView: 'browse' })
 
-		await cull!.trigger('click')
-		await browse!.trigger('click')
-
-		expect(wrapper.emitted('update:pageView')).toEqual([['browse']])
-	})
-
-	// spec: BROWSE-002.2
-	it('offers the other view in the More menu for a phone', async () => {
-		const wrapper = mountToolbar(ONE, 1, { pageView: 'browse' })
-		const entry = wrapper.find('.grid-more-menu__phone')
-
-		expect(entry.text()).toBe('Switch to Cull view')
-		await entry.trigger('click')
-
-		expect(wrapper.emitted('update:pageView')).toEqual([['cull']])
+		expect(wrapper.find('.grid-toolbar__mode').text()).toBe('Browse')
 	})
 })
 

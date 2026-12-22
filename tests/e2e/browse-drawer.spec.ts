@@ -128,7 +128,7 @@ for (const device of PHONES) {
 		test.use({ viewport: { width: device.width, height: device.height } })
 
 		// spec: BROWSE-001.13, GRID-001.30
-		test('keeps the Browse toolbar to two rows, the view switch and no Mark done in the More menu', async ({ page }, testInfo) => {
+		test('keeps the Browse toolbar to two rows with the mode label, no view switch or Mark done in the More menu', async ({ page }, testInfo) => {
 			await openBrowse(page)
 			const toolbar = page.locator('.grid-toolbar')
 
@@ -138,12 +138,12 @@ for (const device of PHONES) {
 				await expect(toolbar.getByRole('button', { name, exact: true })).toBeInViewport({ ratio: 1 })
 			}
 			await expect(toolbar.getByRole('button', { name: /^Filters/ })).toBeInViewport({ ratio: 1 })
-			await expect(toolbar.getByRole('group', { name: 'View' })).toBeHidden()
+			await expect(toolbar.locator('.mode-label')).toContainText('Browse')
 			await expect(toolbar.locator('[data-mark-done]')).toBeHidden()
 			await page.screenshot({ path: testInfo.outputPath(`browse-toolbar-${device.name}.png`) })
 
 			await toolbar.getByRole('button', { name: 'More', exact: true }).click()
-			await expect(page.getByRole('button', { name: 'Switch to Cull view' })).toBeVisible()
+			await expect(page.getByRole('button', { name: /^Switch to/ })).toHaveCount(0)
 			await expect(page.locator('[data-menu-mark-done]')).toHaveCount(0)
 			await page.screenshot({ path: testInfo.outputPath(`browse-more-${device.name}.png`) })
 		})

@@ -18,7 +18,7 @@
 	padding-inline-start: calc(2 * var(--default-grid-baseline));
 }
 
-.grid-toolbar__row > .grid-toolbar__crumbs {
+.grid-toolbar__row > .grid-toolbar__mode {
 	margin-inline-start: calc(var(--honeycomb-toggle-gutter) - 2 * var(--default-grid-baseline));
 }
 
@@ -28,7 +28,7 @@
 	}
 }
 
-/* The folder row and, below it, the view row with the view switch at its left (BROWSE-002.1). */
+/* The folder row and, below it, the view row. */
 .grid-toolbar__row {
 	display: flex;
 	flex: 1 1 100%;
@@ -177,9 +177,8 @@
 	inset: 0;
 }
 
-/* On a phone the view switch, Mark done and Reopen move into the More menu (GridMoreMenu); the folder row keeps to one line, its folder button giving way (BROWSE-001.13). */
+/* On a phone Mark done and Reopen move into the More menu (GridMoreMenu); the folder row keeps to one line, its folder button giving way (BROWSE-001.13). */
 @media (max-width: 599px) {
-	.grid-toolbar .view-switch,
 	.grid-toolbar [data-mark-done],
 	.grid-toolbar [data-reopen] {
 		display: none;
@@ -193,8 +192,10 @@
 		flex-shrink: 0;
 	}
 
+	/* The mode label's fractional width shifts the crumbs; a hard edge snaps inward and cuts the folder button. */
 	.grid-toolbar__row--folder > .grid-toolbar__crumbs {
-		overflow: hidden;
+		overflow: clip;
+		overflow-clip-margin: 1px;
 	}
 
 	/* The view row keeps to one line too: the counter wraps its text, so the save state never takes a third row (GRID-001.30). */
@@ -218,6 +219,11 @@
 	.grid-toolbar__folder-button {
 		min-width: 0;
 		max-width: 100%;
+	}
+
+	/* The name takes the icon's room beside the mode label. */
+	.grid-toolbar__folder-button :deep(.button-vue__icon) {
+		display: none;
 	}
 
 	/* The open search field takes the first row alone (SEARCH-001.2). */

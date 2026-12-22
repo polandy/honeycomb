@@ -16,7 +16,7 @@ import CullProgress from './CullProgress.vue'
 import FlagFilter from './FlagFilter.vue'
 import GridMoreMenu from './GridMoreMenu.vue'
 import GridSelectionRow from './GridSelectionRow.vue'
-import ViewSwitch from './ViewSwitch.vue'
+import ModeLabel from './ModeLabel.vue'
 import { countLineText } from '../browse/view-text.ts'
 import { doneBadgeText, markDoneTip } from '../folders/grid-done-text.ts'
 import { compareSeriesLabel } from '../grid/grid-task-text.ts'
@@ -35,6 +35,8 @@ const props = defineProps<{
 	done?: ToolbarDone | null
 	/** Whether the phone's search field takes the first row (SEARCH-001.2). */
 	searching?: boolean
+	/** The view the mode label names, where it is not the folder's: search results are *Browse* (BROWSE-002.18). */
+	modeView?: PageView
 }>()
 
 const emit = defineEmits<{
@@ -51,8 +53,6 @@ const emit = defineEmits<{
 	'update:groupByFolder': [group: boolean]
 	'update:fileNames': [shown: boolean]
 	'update:flags': [flags: ReadonlySet<Flag>]
-	/** Switch the page to the view (BROWSE-002). */
-	'update:pageView': [view: PageView]
 	'update:filtersOpen': [open: boolean]
 	'update:sortOrder': [order: SortOrder]
 	'update:selecting': [selecting: boolean]
@@ -110,6 +110,7 @@ const setName = computed(() => {
 <template>
 	<div class="grid-toolbar" :class="{ 'grid-toolbar--selecting': props.selection.selecting, 'grid-toolbar--searching': props.searching }">
 		<div class="grid-toolbar__row grid-toolbar__row--folder">
+			<ModeLabel class="grid-toolbar__mode" :view="props.modeView ?? props.view.pageView" :progress="props.progress" />
 			<nav class="grid-toolbar__crumbs" :class="{ 'grid-toolbar__crumbs--tree': props.folders.tree !== undefined }" :aria-label="t('honeycomb', 'Breadcrumb')">
 				<NcButton
 					v-if="props.folders.tree !== undefined"
@@ -250,7 +251,6 @@ const setName = computed(() => {
 					:reducible="props.tasks.reducible"
 					:originalsProtected="props.tasks.originalsProtected"
 					:filesOff="props.tasks.filesOff"
-					:pageView="props.view.pageView"
 					:doneState="props.done?.state ?? null"
 					@update:tileSize="emit('update:tileSize', $event)"
 					@update:groupByFolder="emit('update:groupByFolder', $event)"
@@ -267,13 +267,11 @@ const setName = computed(() => {
 					@compareTwo="fromMenu(() => emit('compareTwo'))"
 					@reduceSeries="fromMenu(() => emit('reduceSeries'))"
 					@openSettings="fromMenu(() => emit('openSettings'))"
-					@switchView="fromMenu(() => emit('update:pageView', props.view.pageView === 'browse' ? 'cull' : 'browse'))"
 					@markDone="fromMenu(() => emit('markDone'))"
 					@reopen="fromMenu(() => emit('reopen'))" />
 			</NcPopover>
 		</div>
 		<div class="grid-toolbar__row grid-toolbar__row--view">
-			<ViewSwitch :view="props.view.pageView" @update:view="emit('update:pageView', $event)" />
 			<FlagFilter
 				:flags="props.view.flags"
 				:counts="props.view.flagCounts"

@@ -10,7 +10,7 @@ const action = (event: HotkeyEvent, state: HotkeyState = NO_HOTKEY_STATE) => hot
 const VI: HotkeyState = { vi: true, pendingG: false }
 
 describe('hotkey', () => {
-	// spec: KEYS-001.20
+	// spec: KEYS-001.21
 	it('goes on with Space and back with Shift+Space, and leaves fit and 100 % to Z', () => {
 		expect(action(press(' '))).toEqual({ kind: 'next' })
 		expect(action(press(' ', { shiftKey: true }))).toEqual({ kind: 'previous' })
@@ -19,7 +19,7 @@ describe('hotkey', () => {
 		expect(action(press(' '), VI)).toEqual({ kind: 'next' })
 	})
 
-	// spec: KEYS-001.20
+	// spec: KEYS-001.21
 	it('lists Space and Shift+Space as the next and previous photo, and Z alone as zoom', () => {
 		expect(KEYMAP.find((entry) => entry.id === 'zoom')!.caps).toEqual(['Z'])
 		expect(KEYMAP.find((entry) => entry.id === 'space-next')!.caps).toEqual(['Space', 'Shift+Space'])
@@ -282,5 +282,19 @@ describe('KEYMAP', () => {
 		expect(formatCaps('Ctrl+Shift+Z', false)).toBe('Ctrl+Shift+Z')
 		expect(formatCaps('Ctrl+Shift+Z', true)).toBe('⌘+Shift+Z')
 		expect(formatCaps('P', true)).toBe('P')
+	})
+})
+
+describe('V', () => {
+	// spec: KEYS-001.21
+	it('toggles the view, with vi keys and Caps Lock too, and not with Shift or Ctrl', () => {
+		const action = (fields: Partial<HotkeyEvent>, vi = false) => hotkey(press('v', fields), { ...NO_HOTKEY_STATE, vi }).action
+
+		expect(action({})).toEqual({ kind: 'toggle-view' })
+		expect(action({}, true)).toEqual({ kind: 'toggle-view' })
+		expect(action({ capsLock: true })).toEqual({ kind: 'toggle-view' })
+		expect(action({ shiftKey: true })).toBeNull()
+		expect(action({ ctrlKey: true })).toBeNull()
+		expect(KEYMAP.filter((entry) => entry.caps.includes('V'))).toEqual([{ id: 'toggle-view', group: 'views', caps: ['V'] }])
 	})
 })

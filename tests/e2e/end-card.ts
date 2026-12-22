@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { Locator, Page } from '@playwright/test'
 
+import { switchView } from './view-switch.ts'
+
 /** The end card's buttons in order, each by its label, else its text outside `aria-hidden`, word by word. */
 export function endCardButtons(card: Locator): Promise<string[]> {
 	return card.locator('.end-card-actions button').evaluateAll((buttons) => buttons.map((button) => {
@@ -20,14 +22,8 @@ export function endCardButtons(card: Locator): Promise<string[]> {
 	}))
 }
 
-/** Switches the open cull page to Cull, through the view switch or, where it sits in the More menu, that menu. */
+/** Switches the open cull page to Cull by the navigation's entry. */
 export async function switchToCull(page: Page): Promise<void> {
 	await page.locator('.grid-toolbar__row--view').waitFor({ state: 'attached' })
-	const viewSwitch = page.getByRole('group', { name: 'View' })
-	if (await viewSwitch.isVisible()) {
-		await viewSwitch.getByRole('button', { name: 'Cull' }).click()
-	} else {
-		await page.locator('.grid-toolbar').getByRole('button', { name: 'More', exact: true }).click()
-		await page.getByRole('button', { name: 'Switch to Cull view' }).click()
-	}
+	await switchView(page, 'Cull')
 }

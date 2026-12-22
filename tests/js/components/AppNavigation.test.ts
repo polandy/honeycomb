@@ -70,18 +70,36 @@ describe('AppNavigation', () => {
 
 	// spec: FOLDERS-007.16
 	// spec: APP-001.38
-	it('lists Folders first, then Browse, then the folder picker, and opens the list and Browse from them', async () => {
+	it('lists Folders, Browse, Cull and the folder picker, and asks for a view by its entry', async () => {
 		const wrapper = mountNavigation()
 		const entries = wrapper.findAll('.app-navigation-entry__name').map((each) => each.text())
 		const button = (name: string) => wrapper.findAll('a, button').find((each) => each.text() === `${MARK}${name}`)!
 
-		expect(entries.slice(0, 3)).toEqual([`${MARK}Folders`, `${MARK}Browse`, `${MARK}Folder`])
+		expect(entries.slice(0, 4)).toEqual([`${MARK}Folders`, `${MARK}Browse`, `${MARK}Cull`, `${MARK}Folder`])
 		await button('Folders').trigger('click')
 		await button('Browse').trigger('click')
+		await button('Cull').trigger('click')
 
 		expect(wrapper.emitted('openFolders')).toEqual([[]])
-		expect(wrapper.emitted('openBrowse')).toEqual([[]])
+		expect(wrapper.emitted('chooseView')).toEqual([['browse'], ['cull']])
 		expect(wrapper.emitted('chooseFolders')).toBeUndefined()
+	})
+
+	// spec: BROWSE-002.15, BROWSE-002.16
+	it('marks the shown view with aria-current and says each entry\'s target', async () => {
+		isMobile.value = false
+		const wrapper = mountNavigation()
+		const current = () => wrapper.findAll('[aria-current="page"]').map((each) => each.find('.app-navigation-entry__name').text())
+
+		expect(current()).toEqual([])
+		await wrapper.setProps({ modes: { shown: 'cull', words: { browse: 'switch here', cull: null } } })
+
+		expect(current()).toEqual([`${MARK}Cull`])
+		expect(wrapper.findAll('.app-navigation__target').map((each) => each.text())).toEqual(['switch here'])
+		expect(wrapper.find('[title*="Browse view (V)"]').attributes('aria-description')).toBe('switch here')
+		isMobile.value = true
+		await wrapper.vm.$nextTick()
+		expect(wrapper.find('.app-navigation__target').exists()).toBe(false)
 	})
 
 	// spec: BROWSE-006.13
@@ -90,14 +108,14 @@ describe('AppNavigation', () => {
 		const button = (name: string) => wrapper.findAll('a, button').find((each) => each.text() === `${MARK}${name}`)!
 		const prevented: boolean[] = []
 
-		for (const name of ['Folders', 'Browse', 'Folder', 'Settings']) {
+		for (const name of ['Folders', 'Browse', 'Cull', 'Folder', 'Settings']) {
 			const click = new MouseEvent('click', { bubbles: true, cancelable: true })
 			button(name).element.dispatchEvent(click)
 			prevented.push(click.defaultPrevented)
 		}
 
-		expect(prevented).toEqual([true, true, true, true])
-		expect(wrapper.emitted('openBrowse')).toEqual([[]])
+		expect(prevented).toEqual([true, true, true, true, true])
+		expect(wrapper.emitted('chooseView')).toEqual([['browse'], ['cull']])
 	})
 
 	// spec: STATS-001.40, XMP-009.13, SELFOLDERS-001.1

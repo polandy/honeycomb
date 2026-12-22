@@ -63,7 +63,7 @@ describe('App: Browse and the folder tree', () => {
 		const { wrapper, listed } = openApp()
 		await flushPromises()
 
-		wrapper.findComponent(AppNavigation).vm.$emit('openBrowse')
+		wrapper.findComponent(AppNavigation).vm.$emit('chooseView', 'browse')
 		await flushPromises()
 
 		expect(listed).toEqual(['/Photos/Alps'])
@@ -92,7 +92,7 @@ describe('App: Browse and the folder tree', () => {
 		await flushPromises()
 		wrapper.findComponent(FoldersHome).props('home').browse(TRIP)
 		await flushPromises()
-		toolbar(wrapper).vm.$emit('update:pageView', 'cull')
+		wrapper.findComponent(AppNavigation).vm.$emit('chooseView', 'cull')
 		await flushPromises()
 		announce.mockClear()
 
@@ -184,7 +184,7 @@ describe('App: Browse and the folder tree', () => {
 		await flushPromises()
 		wrapper.findComponent(FoldersHome).props('home').browse({ paths: ['/Photos/Alps'], subfolders: false })
 		await flushPromises()
-		toolbar(wrapper).vm.$emit('update:pageView', 'cull')
+		wrapper.findComponent(AppNavigation).vm.$emit('chooseView', 'cull')
 		await flushPromises()
 		wrapper.findComponent(PhotoGrid).vm.$emit('open', 0)
 		await flushPromises()
@@ -206,7 +206,7 @@ describe('App: Browse and the folder tree', () => {
 		await flushPromises()
 		wrapper.findComponent(FoldersHome).props('home').browse({ paths: ['/Photos/Alps'], subfolders: false })
 		await flushPromises()
-		toolbar(wrapper).vm.$emit('update:pageView', 'cull')
+		wrapper.findComponent(AppNavigation).vm.$emit('chooseView', 'cull')
 		await flushPromises()
 
 		wrapper.findComponent(GridEndRow).vm.$emit('markDone')

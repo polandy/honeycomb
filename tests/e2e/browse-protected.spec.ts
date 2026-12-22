@@ -7,6 +7,7 @@ import { randomUUID } from 'node:crypto'
 import { cullFolder } from './cull.ts'
 import { apiHeaders, createFolder, etagOf, exists, JPEG, upload } from './files.ts'
 import { occ } from './server.ts'
+import { switchView } from './view-switch.ts'
 
 const API = '/index.php/apps/honeycomb/api/v1'
 const DEVICES: Record<string, BrowserContextOptions> = {
@@ -31,13 +32,7 @@ async function browseTwo(page: Page) {
 	const fileId = await upload(page, `${folder}/IMG_0001.jpg`, JPEG)
 	await upload(page, `${folder}/IMG_0002.jpg`, JPEG)
 	await cullFolder(page, folder)
-	const group = page.getByRole('group', { name: 'View' })
-	if (await group.isVisible()) {
-		await group.getByRole('button', { name: 'Browse' }).click()
-	} else {
-		await page.getByRole('button', { name: 'More', exact: true }).click()
-		await page.getByRole('button', { name: 'Switch to Browse view' }).click()
-	}
+	await switchView(page, 'Browse')
 	await expect(page.getByRole('grid', { name: 'Photos' }).getByRole('gridcell')).toHaveCount(2)
 	return { folder, fileId, path: `${folder}/IMG_0001.jpg` }
 }
@@ -65,6 +60,8 @@ for (const [device, options] of Object.entries(DEVICES)) {
 				await expect(page.getByRole('button', { name })).toHaveCount(0)
 			}
 			await page.keyboard.press('Escape')
+			// An open menu takes the keys, so the next ones would not reach the grid.
+			await expect(page.locator('.grid-more-menu')).toBeHidden()
 			await page.keyboard.press('Delete')
 			await page.keyboard.press('m')
 			await expect(page.getByRole('dialog')).toHaveCount(0)

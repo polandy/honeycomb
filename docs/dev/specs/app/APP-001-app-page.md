@@ -61,11 +61,10 @@ Each page loads its script by the name the build gave it, which carries a hash o
 (ADR 0033), so a new build reaches the browser on the next page load even when the app version
 stays the same.
 
-- **Browse (ADR 0092).** The navigation lists *Folders* (the start), *Browse* (BROWSE-004) and
-  the action *Folder* (the folder picker, drawn with a border), then the pages, *Recent*,
-  *Background jobs* and *Settings*. *Browse* opens the cull page in the *Browse* view; while
-  the originals are protected (APP-001.29) *Delete*, *Move…* and *Remove RAWs* are disabled there
-  and in *Cull*, and deciding stays.
+- **Browse (ADR 0092).** The navigation lists *Folders* (the start), the view entries *Browse* and
+  *Cull* (BROWSE-002) and the action *Folder* (the folder picker, drawn with a border), then the
+  pages, *Recent*, *Background jobs* and *Settings*. While the originals are protected (APP-001.29)
+  *Delete*, *Move…* and *Remove RAWs* are disabled there and in *Cull*, and deciding stays.
 
 ## Acceptance criteria
 
@@ -365,12 +364,12 @@ stays the same.
 - **When** unexpected errors occur and the page turns hidden
 - **Then** no report is sent, while the toast still shows
 
-### APP-001.38 – The navigation leads with Folders, Browse and Folder
+### APP-001.38 – The navigation leads with Folders, Browse, Cull and Folder
 
 - **Given** any page of the app
 - **When** the navigation shows
-- **Then** its first entries are *Folders*, *Browse* and *Folder* in this order; *Browse* opens the
-  Browse position (BROWSE-004) and *Folder* the folder picker
+- **Then** its first entries are *Folders*, *Browse*, *Cull* and *Folder* in this order; *Browse*
+  and *Cull* switch or open a view (BROWSE-002) and *Folder* the folder picker
 
 ### APP-001.39 – Protected originals still decide in Browse
 
@@ -451,3 +450,4 @@ stays the same.
 | 2026-12-14 | A toast keeps clear of a bottom sheet on a phone (APP-001.40) |
 | 2026-12-17 | The navigation footer shows the installed version (APP-001.41) |
 | 2026-12-19 | A bottom sheet no longer shifts the page behind it down on a phone (APP-001.24) |
+| 2026-12-22 | The navigation entry *Cull* beside *Browse*; both switch the view (APP-001.38, BROWSE-002, honeycomb-603) |

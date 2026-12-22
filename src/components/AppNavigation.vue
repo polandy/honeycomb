@@ -3,10 +3,12 @@
   - SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 <script setup lang="ts">
+import type { NavigationModes } from '../browse/mode-words.ts'
 import type { Page } from '../folders/navigation-items.ts'
 import type { ImmichAlbums as AlbumsShown } from '../immich/immich-album-list.ts'
 import type { SourceKind } from '../immich/immich-source.ts'
 import type { ConnectionLine } from '../immich/immich-text.ts'
+import type { PageView } from '../logic/browse-preset.ts'
 import type { RecentFolderSet } from '../logic/recent.ts'
 import type { ResumePosition } from '../logic/resume-position.ts'
 import type { BrowserStorage } from '../shared/browser-storage.ts'
@@ -24,8 +26,11 @@ import ImmichConnections from './ImmichConnections.vue'
 import JobsIndicator from './JobsIndicator.vue'
 import RecentFolderSets from './RecentFolderSets.vue'
 import SourceSwitcher from './SourceSwitcher.vue'
+import { NO_MODES } from '../browse/mode-words.ts'
+import { viewEntryName, viewEntryTitle } from '../browse/view-text.ts'
 import { useNavigationChoice } from '../folders/navigation-choice.ts'
 import { useNavigationItems } from '../folders/navigation-items.ts'
+import { BROWSE_VIEW, CULL_VIEW } from '../logic/browse-preset.ts'
 import { ABOUT_SECTION } from '../settings/sections.ts'
 import { readAppVersion, versionLabel } from '../shared/app-version.ts'
 import { t } from '../shared/l10n.ts'
@@ -58,6 +63,8 @@ const props = withDefaults(defineProps<{
 	inAppPages?: readonly Page[]
 	/** The background jobs of the app shell, none on a page of its own (APP-001.32). */
 	jobs?: Jobs | null
+	/** The marked view and the view entries' second words (BROWSE-002). */
+	modes?: NavigationModes
 }>(), {
 	viewportWidth: () => window.innerWidth,
 	hintYear: null,
@@ -71,13 +78,14 @@ const props = withDefaults(defineProps<{
 	user: undefined,
 	inAppPages: () => [],
 	jobs: null,
+	modes: () => NO_MODES,
 })
 
 const emit = defineEmits<{
 	/** Shows the *Folders* list (FOLDERS-007.16). */
 	openFolders: []
-	/** Shows the first folder of the tree in the Browse view (APP-001.38). */
-	openBrowse: []
+	/** The view entry *Browse* or *Cull* is pressed (BROWSE-002). */
+	chooseView: [view: PageView]
 	chooseFolders: []
 	openRecent: [position: ResumePosition]
 	/** The user opens the settings, at the section when one is named. */
@@ -93,6 +101,8 @@ const emit = defineEmits<{
 }>()
 
 const isMobile = useIsMobile()
+const VIEWS: readonly PageView[] = [BROWSE_VIEW, CULL_VIEW]
+const VIEW_ICONS = { browse: 'browse', cull: 'flag' } as const
 const pageItems = useNavigationItems()
 const statisticsHref = pageItems.find((item) => item.page === 'statistics')!.href
 // Nextcloud names the logged-in user on the page's head, as @nextcloud/auth reads it.
@@ -169,9 +179,19 @@ function openInApp(page: Page) {
 						<AppIcon name="folders" />
 					</template>
 				</NcAppNavigationItem>
-				<NcAppNavigationItem :name="t('honeycomb', 'Browse')" @click="choose($event); emit('openBrowse')">
+				<NcAppNavigationItem
+					v-for="view in VIEWS"
+					:key="view"
+					:name="viewEntryName(view)"
+					:title="viewEntryTitle(view)"
+					:active="props.modes.shown === view"
+					v-bind="!isMobile && props.modes.words[view] !== null ? { ariaDescription: props.modes.words[view]! } : {}"
+					@click="choose($event); emit('chooseView', view)">
 					<template #icon>
-						<AppIcon name="browse" />
+						<AppIcon :name="VIEW_ICONS[view]" />
+					</template>
+					<template v-if="!isMobile && props.modes.words[view] !== null" #counter>
+						<span class="app-navigation__target" aria-hidden="true">{{ props.modes.words[view] }}</span>
 					</template>
 				</NcAppNavigationItem>
 				<NcAppNavigationItem :name="t('honeycomb', 'Folder')" class="app-navigation__action" @click="choose($event); emit('chooseFolders')">
@@ -237,6 +257,21 @@ function openInApp(page: Page) {
 </template>
 
 <style scoped>
+.app-navigation__target {
+	display: block;
+	max-width: 120px;
+	overflow: hidden;
+	color: var(--color-text-maxcontrast);
+	font-size: 13px;
+	font-weight: normal;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+[aria-current="page"] .app-navigation__target {
+	color: inherit;
+}
+
 .app-navigation__version button {
 	display: flex;
 	align-items: center;

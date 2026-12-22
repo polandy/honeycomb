@@ -104,11 +104,6 @@
       "count": 4
     }
   },
-  "src/browse/view-text.ts": {
-    "literals/no-magic-string": {
-      "count": 3
-    }
-  },
   "src/components/ActionBar.vue": {
     "literals/no-magic-string": {
       "count": 2

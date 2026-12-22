@@ -30,6 +30,7 @@ on the loupe's picture, the grid's focused picture, or the selection in selectio
 | `Ctrl+Z`, `Ctrl+Shift+Z` | undo, redo |
 | `?`, `Ctrl+/` | open, close the shortcut sheet |
 | `h` `j` `k` `l`, `g g`, `G` | with *Vi keys* on: move, first, last |
+| `V` | switch between the *Browse* and the *Cull* view, in grid and loupe (KEYS-001.21) |
 | `/` | search field; from *Folders* opens *Browse* with it (KEYS-001.14) |
 | `\` | filter bar, with and without *Vi keys* (KEYS-001.15) |
 | `,` `.` (`<` `>`) | rotate left, right by a quarter turn (LOUPE-004) |
@@ -203,6 +204,14 @@ on the loupe's picture, the grid's focused picture, or the selection in selectio
   switches between fit and 100 %, which stays on `Z`, and the shortcut sheet and
   `docs/user/keyboard-shortcuts.md` say so
 
+### KEYS-001.21 – V switches the view
+
+- **Given** the grid or the loupe of a folder set, in either key profile
+- **When** the user presses `V`
+- **Then** the other view shows as by its navigation entry (BROWSE-002.2, .17), with Caps Lock on
+  too; over search results, under the loupe's group view, in an Immich grid and in the series
+  compare `V` does nothing
+
 ## Out of scope
 
 What each decision does to the loupe: LOUPE-002. Delete keys: DELETE-002. Selection keys
@@ -226,3 +235,4 @@ What each decision does to the loupe: LOUPE-002. Delete keys: DELETE-002. Select
 | 2026-12-12 | Reject-first: `Space` is *Next* and `Shift+Space` goes back in the loupe; fit and 100 % stay on `Z` (KEYS-001.20; owner 2026-12-12) |
 | 2026-12-12 | `,` `.` rotate the shown photo left and right (LOUPE-004, honeycomb-353) |
 | 2026-12-16 | `C` opens *Copy…* on the loupe's photo, the selection or the focused tile (MOVE-006.26) |
+| 2026-12-22 | `V` switches between Browse and Cull (KEYS-001.21, honeycomb-603) |

@@ -19,8 +19,8 @@ const KEYS_OF: Readonly<Partial<Record<keyof SourceCapabilities, readonly string
 const TOOLBAR_KEYS = ['header', 'filter-bar', 'filters-off', 'search']
 /** The keys of actions on a folder's files that an Immich asset has no counterpart of: *Copy…* copies files to a Nextcloud folder (MOVE-006). */
 const FOLDER_ONLY_KEYS = ['copy']
-/** The folder steps of the folder tree, which the Immich screen does not have (BROWSE-003). */
-const FOLDER_KEYS = ['previous-folder', 'next-folder', 'done-next-folder']
+/** The folder steps of the tree and the view switch, which the Immich screen does not have (BROWSE-002, BROWSE-003). */
+const FOLDER_KEYS = ['previous-folder', 'next-folder', 'done-next-folder', 'toggle-view']
 
 /** The key map's entries of what the source does not offer, left out of the shortcut sheet (IMMICH-002.17). */
 export function unofferedKeys(capabilities: SourceCapabilities): ReadonlySet<string> {

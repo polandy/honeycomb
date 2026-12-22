@@ -14,6 +14,14 @@ const LINE_HEIGHT = 28
 /** Photos hours apart, which the loupe leaves out of any series. */
 const APART = ['09:00:00', '11:00:00', '13:00:00', '15:00:00', '17:00:00']
 /** Photos of one burst, which the loupe groups into a series. */
+/** Asserts that the name keeps 2.5 em and its end (LOUPE-001.29). */
+async function expectNameRoom(loupe: Locator) {
+	const name = loupe.locator('.loupe-title-row__name')
+	const em = await name.evaluate((item) => Number.parseFloat(getComputedStyle(item).fontSize))
+	expect((await name.boundingBox())!.width).toBeGreaterThanOrEqual(2.5 * em - 1)
+	await expect(name.locator('.loupe-title-row__name-tail')).toBeInViewport({ ratio: 1 })
+}
+
 /** The flags text, or the label of its icons. */
 const FLAGS = '0 rejected · 0 picked'
 /** A phone this wide or narrower may fit the flags as icons beside the look-up chip. */
@@ -94,21 +102,17 @@ for (const viewport of PHONES) {
 		})
 
 		// spec: LOUPE-001.29
-		test('keeps the name at least 9 em wide', async ({ page }) => {
+		test('shows the whole short name, at least 2.5 em of it', async ({ page }) => {
 			const loupe = await openFive(page, APART)
 			await expect(loupe.locator('.loupe-title-row__series')).toHaveCount(0)
-			const name = loupe.locator('.loupe-title-row__name')
-			const em = await name.evaluate((item) => Number.parseFloat(getComputedStyle(item).fontSize))
-			expect((await name.boundingBox())!.width).toBeGreaterThanOrEqual(9 * em - 1)
+			await expectNameRoom(loupe)
 		})
 
 		// spec: LOUPE-001.29
-		test('keeps 5 em for the name beside a series chip', async ({ page }) => {
+		test('keeps that room for the name beside a series chip', async ({ page }) => {
 			const loupe = await openFive(page, BURST)
-			const name = loupe.locator('.loupe-title-row__name')
 			await expect(loupe.locator('.loupe-title-row__series')).toBeVisible()
-			const em = await name.evaluate((item) => Number.parseFloat(getComputedStyle(item).fontSize))
-			expect((await name.boundingBox())!.width).toBeGreaterThanOrEqual(5 * em - 1)
+			await expectNameRoom(loupe)
 			const boxes = await itemBoxes(loupe.locator('.loupe-title-row'))
 			expectInside(boxes, viewport)
 			expectApart(boxes)

@@ -3,6 +3,7 @@
   - SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 <script setup lang="ts">
+import type { PageView } from '../logic/browse-preset.ts'
 import type { TurnDirection } from '../logic/orientation.ts'
 
 import NcActionButton from '@nextcloud/vue/components/NcActionButton'
@@ -10,6 +11,7 @@ import NcActionCheckbox from '@nextcloud/vue/components/NcActionCheckbox'
 import NcActions from '@nextcloud/vue/components/NcActions'
 import ActionIcon from './ActionIcon.vue'
 import AppIcon from './AppIcon.vue'
+import { switchViewLabel } from '../browse/view-text.ts'
 import { preparingDownloadText } from '../download/download-text.ts'
 import { t } from '../shared/l10n.ts'
 import { tip } from '../shared/tooltip-flow.ts'
@@ -34,9 +36,12 @@ const props = withDefaults(defineProps<{
 	compareWith?: readonly string[]
 	/** Whether the source looks up copies and similar photos (LOUPE-001.44). */
 	lookalikes?: boolean
-}>(), { lookalikes: false, rotatable: false, downloadBusy: false, fullscreen: null, navigationShown: null, compareWith: () => [] })
+	/** The shown view, to offer the other one; null where the page has no views (BROWSE-002). */
+	switchFrom?: PageView | null
+}>(), { switchFrom: null, lookalikes: false, rotatable: false, downloadBusy: false, fullscreen: null, navigationShown: null, compareWith: () => [] })
 
 const emit = defineEmits<{
+	switchView: []
 	/** *Compare with* the series' other photo at `index` of `compareWith`. */
 	compareWith: [index: number]
 	/** Opens the group of copies and similar photos. */
@@ -56,6 +61,12 @@ const emit = defineEmits<{
 		<template #icon>
 			<AppIcon name="more" />
 		</template>
+		<NcActionButton v-if="props.switchFrom !== null" closeAfterClick @click="emit('switchView')">
+			<template #icon>
+				<AppIcon name="stack" />
+			</template>
+			{{ switchViewLabel(props.switchFrom) }}
+		</NcActionButton>
 		<NcActionButton v-if="props.lookalikes" closeAfterClick @click="emit('lookalikes')">
 			<template #icon>
 				<ActionIcon name="duplicates" />

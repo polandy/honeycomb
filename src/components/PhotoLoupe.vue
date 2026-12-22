@@ -76,6 +76,7 @@ const props = withDefaults(defineProps<PhotoLoupeProps>(), {
 	flagCounts: null,
 	status: null,
 	context: null,
+	mode: null,
 })
 
 const emit = defineEmits<PhotoLoupeEmits>()
@@ -257,6 +258,7 @@ onMounted(() => {
 		<div class="photo-loupe__top" :class="stripPinned || controls.rejectFirst ? 'photo-loupe__top--pinned' : 'photo-loupe__overlay'">
 			<LoupeTitleRow
 				:name="picture.baseName"
+				:mode="props.mode"
 				:context="props.context"
 				:index="props.index"
 				:count="props.pictures.length"
@@ -289,6 +291,7 @@ onMounted(() => {
 				@close="emit('close')"
 				@openContext="emit('openContext', $event)"
 				@showInFolder="emit('showInFolder')"
+				@switchView="emit('switchView')"
 				@move="emit('move')"
 				@download="emit('download')"
 				@rotate="emit('rotate', picture, $event)"

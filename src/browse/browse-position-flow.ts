@@ -7,9 +7,10 @@ import type { Schedule } from '../logic/long-press.ts'
 import type { PictureId } from '../logic/picture-id.ts'
 import type { OnPageHide } from '../shared/page-hide.ts'
 
-import { computed, onScopeDispose, shallowReactive, watch } from 'vue'
+import { computed, onScopeDispose, shallowReactive, shallowRef, watch } from 'vue'
 import { browsedFolder } from '../logic/browse-address.ts'
-import { parseBrowsePosition } from '../logic/browse-position.ts'
+import { browsePositionName, storedBrowsePosition, UNREAD_BROWSE_POSITION } from '../logic/browse-position.ts'
+import { fireAndLog } from '../shared/fire-and-log.ts'
 import { logger } from '../shared/logger.ts'
 
 /** How long the focus rests before the Browse position is written (BROWSE-004.6). */
@@ -34,6 +35,8 @@ export interface BrowsePositionOptions {
 export function useBrowsePosition(options: BrowsePositionOptions) {
 	const focused = shallowReactive(new Map<string, PictureId>())
 	let last: BrowsePosition | null = null
+	/** The folder of the position, for the navigation's target word. */
+	const known = shallowRef<string | null>(null)
 	let sent = ''
 	let waiting: BrowsePosition | null = null
 	let cancel: (() => void) | null = null
@@ -71,6 +74,7 @@ export function useBrowsePosition(options: BrowsePositionOptions) {
 		}
 		sent = json
 		last = position
+		known.value = position.path
 		options.save(position).catch((error: unknown) => {
 			sent = ''
 			logger.error('Could not save the Browse position', { error })
@@ -91,7 +95,25 @@ export function useBrowsePosition(options: BrowsePositionOptions) {
 	})
 	onScopeDispose(options.onPageHide(() => waiting !== null && write(waiting)))
 
+	/** The stored Browse position, the one written in this visit first; null when there is none or it cannot be read. */
+	async function stored(): Promise<BrowsePosition | null> {
+		if (last !== null) {
+			return last
+		}
+		try {
+			const position = storedBrowsePosition(await options.viewState())
+			known.value ??= position?.path ?? null
+			return position
+		} catch (error: unknown) {
+			logger.error(UNREAD_BROWSE_POSITION, { error })
+			return null
+		}
+	}
+	fireAndLog(stored(), UNREAD_BROWSE_POSITION)
+
 	return {
+		/** The name of the position's folder, null without one (BROWSE-002.16). */
+		name: computed(() => browsePositionName(known.value)),
 		/** Notes the photo focused in the open folder. */
 		focus(fileId: PictureId) {
 			const path = browsedFolder(options.folderSet())
@@ -101,18 +123,9 @@ export function useBrowsePosition(options: BrowsePositionOptions) {
 		},
 		/** The photo last focused in the folder during this visit, null for none. */
 		focusOf: (path: string) => focused.get(path) ?? null,
-		/** The stored Browse position, the one written in this visit first; null when there is none or it cannot be read. */
-		async stored(): Promise<BrowsePosition | null> {
-			if (last !== null) {
-				return last
-			}
-			try {
-				const state = await options.viewState()
-				return parseBrowsePosition(typeof state === 'object' && state !== null && 'browse_position' in state ? state.browse_position : null)
-			} catch (error: unknown) {
-				logger.error('Could not read the Browse position', { error })
-				return null
-			}
-		},
+		stored,
 	}
 }
+
+/** The Browse position as the app wires it. */
+export type BrowsePositionFlow = ReturnType<typeof useBrowsePosition>

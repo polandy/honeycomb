@@ -221,8 +221,8 @@ Withdrawn by ADR 0040 (M8 PR 3); .12 and .14 replace it.
 ### XMP-008.24 – A folder switch writes waiting sidecars without asking
 
 - **Given** a decision whose sidecar waits for its 2 s write in folder `A`
-- **When** the user selects folder `B` in the tree, switches its subfolders on or off, or presses
-  *Browse* in the navigation
+- **When** the user selects folder `B` in the tree, or switches its subfolders on or off (the
+  navigation's *Browse* only switches the view of an open folder, BROWSE-002)
 - **Then** the sidecar is written at once, `B` opens once it answered, and no dialog shows; with
   only viewing done in `A`, nothing is written; with `protect_originals` on it is the same
 

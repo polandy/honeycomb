@@ -8,7 +8,7 @@ import { ActionsStub } from './stubs.ts'
 
 enableAutoUnmount(afterEach)
 
-function mountMenu(props: Partial<{ movable: boolean, downloadable: boolean, downloadBusy: boolean, rotatable: boolean, filmstripOpen: boolean, flagButtonsShown: boolean, fullscreen: boolean | null, navigationShown: boolean | null, compareWith: readonly string[] }> = {}) {
+function mountMenu(props: Partial<{ movable: boolean, downloadable: boolean, downloadBusy: boolean, rotatable: boolean, filmstripOpen: boolean, flagButtonsShown: boolean, fullscreen: boolean | null, navigationShown: boolean | null, compareWith: readonly string[], switchFrom: 'browse' | 'cull' | null }> = {}) {
 	return mount(LoupeMoreMenu, {
 		props: { movable: true, downloadable: true, filmstripOpen: true, flagButtonsShown: false, ...props },
 		global: { stubs: { NcActions: ActionsStub } },
@@ -35,6 +35,17 @@ describe('LoupeMoreMenu', () => {
 		await boxes[3]!.setValue(false)
 		expect(wrapper.emitted('toggleFullscreen')).toHaveLength(1)
 		expect(wrapper.emitted('update:navigationShown')).toEqual([[false]])
+	})
+
+	// spec: BROWSE-002.1
+	it('offers the other view and asks for it, and none where the page has no views', async () => {
+		const wrapper = mountMenu({ switchFrom: 'browse' })
+
+		expect(entries(wrapper)[0]).toBe('Switch to Cull view')
+		await wrapper.findAll('button')[0]!.trigger('click')
+		expect(wrapper.emitted('switchView')).toEqual([[]])
+		expect(entries(mountMenu({ switchFrom: 'cull' }))[0]).toBe('Switch to Browse view')
+		expect(entries(mountMenu({ switchFrom: null })).join()).not.toContain('Switch to')
 	})
 
 	// spec: LOUPE-001.31

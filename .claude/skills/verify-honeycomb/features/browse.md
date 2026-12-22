@@ -4,7 +4,8 @@ paths:
   - "src/browse/**"
   - "src/components/Browse*.vue"
   - "src/components/browse-tree.css"
-  - "src/components/ViewSwitch*.vue"
+  - "src/components/*ModeLabel.vue"
+  - "src/app/app-modes.ts"
   - "lib/Controller/PositionController.php"
   - "lib/Controller/ViewStateController.php"
 ---
@@ -15,23 +16,23 @@ count line instead of the cull progress (specs BROWSE-002, GRID-002.16).
 
 ## Sub-features
 
-- The *View* group in the toolbar (*Browse*, *Cull*); on a narrow screen the ⋯ menu's *Switch to
-  Browse view*
+- The navigation entries *Browse* and *Cull*, `V`, and the loupe's ⋯ entry *Switch to … view*
+- The mode label (icon and word) at the start of the toolbar
 - Browse shows the rejected photos the Cull filter hides, and the count line "2 photos · 1 decided"
 - The Browse tree, the drawer, the address and stepping between folders: not part of the journey,
   covered by `tests/e2e/browse-*.spec.ts`
 
 ## How to get to it (user POV)
 
-Open a folder in the Cull view (see `cull-grid`), then press *Browse* in the *View* group, or *Browse*
-in the app navigation.
+Open a folder in the Cull view (see `cull-grid`), then press *Browse* in the app
+navigation.
 
 ## Driving it with Playwright (journey `cull-grid`, steps 4-5)
 
 Preconditions: as `cull-grid`; the journey continues after it rejected `IMG_0002`.
 
-1. Click *Browse* in the `group` "View"; observable: 2 tiles, `IMG_0002, JPG only` among them, the
-   text "2 photos · 1 decided" (`04-browse.png`).
+1. Click the link *Browse* in the navigation "honeycomb navigation"; observable: 2 tiles,
+   `IMG_0002, JPG only` among them, the text "2 photos · 1 decided" (`04-browse.png`).
 
 ## Gotchas
 

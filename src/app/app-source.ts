@@ -35,6 +35,8 @@ export interface FolderSetOpeningCull {
 	readonly offer: () => void
 	readonly resumeAt: (fileId: PictureId) => void
 	readonly resume: () => void
+	/** Puts the open cull in the Cull view, its filters kept where it already is (BROWSE-002.14). */
+	readonly showCull: () => void
 	/** Closes the folder picker and the folders home before the loupe resumes. */
 	readonly leave: () => void
 	/** Opens what a page of its own asked for in the address (APP-001.26). */
@@ -65,6 +67,7 @@ export function useFolderSetOpening(location: HistoryApi, cull: FolderSetOpening
 	/** Opens a folder set under *Recent* at its resume position. */
 	function openRecent(position: ResumePosition) {
 		fireAndLog(cull.openPosition(position, { open: cull.open, resumeAt: cull.resumeAt, resumeOpen: () => {
+			cull.showCull()
 			cull.leave()
 			cull.resume()
 		} }), 'Could not open the recent folder set')

@@ -54,9 +54,9 @@ folder's photos on the same page, with the same grid and loupe, as the cull.
   ("⟨name⟩, ⟨n⟩ photos") and nothing else from the tree.
 - **Phone toolbar.** Below 600 px the toolbar keeps at most two rows: the first holds *Home* or
   *Back to folders*, the folder button, the magnifier (SEARCH-001), *Select* and the ⋯ menu; the
-  second holds the flag chips, *Filters* and the count line or progress. The view switch, *Mark
-  done* and *Reopen* move into the ⋯ menu as *Switch to Cull view* (or *Switch to Browse view*),
-  *Mark done* and *Reopen*. Neither row scrolls sideways.
+  second holds the flag chips, *Filters* and the count line or progress. The first row also
+  holds the mode label (BROWSE-002). *Mark done* and *Reopen* move into the ⋯ menu. Neither row
+  scrolls sideways.
 - **Rejected photos.** A rejected photo's tile is dimmed and keeps its rejected mark, a cross, so
   the state never depends on colour or dimming alone (GRID-001.26).
 
@@ -145,8 +145,8 @@ folder's photos on the same page, with the same grid and loupe, as the cull.
 
 - **Given** the page 390 px wide in *Browse*, on a folder that offers *Mark done*
 - **When** it renders
-- **Then** the toolbar has two rows and nothing in it leaves the viewport; the view switch and
-  *Mark done* are not in them but in the ⋯ menu
+- **Then** the toolbar has two rows and nothing in it leaves the viewport; the first starts with the
+  mode label and *Mark done* is not in them but in the ⋯ menu
 
 ### BROWSE-001.14 – A rejected photo carries its cross
 
@@ -183,3 +183,4 @@ folder's photos on the same page, with the same grid and loupe, as the cull.
 | 2026-12-08 | The drawer and bottom sheet below 1,000 px and the two-row phone toolbar: focus, scroll lock, touch rows, *Home* or *Back* before the folder button, *Select* and *Reopen*; the rows' pixel heights dropped (B2 rest, #273). |
 | 2026-12-12 | The switch is disabled until a folder is open, so it never shows a stale state (BROWSE-001.15). |
 | 2026-12-15 | The panel names an open folder set the tree does not hold (BROWSE-001.16, 0.12.0 acceptance). |
+| 2026-12-22 | The view switch leaves the toolbar; the mode label starts its first row (BROWSE-001.13, honeycomb-603). |

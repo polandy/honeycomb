@@ -8,6 +8,7 @@ import { appSettled, putSettings, resetViewState } from './cull.ts'
 import { createFolder, JPEG, rawWithCaptureTime, upload, withCaptureTime } from './files.ts'
 import { logIn, occ, trackRequests } from './server.ts'
 import { expectTouchTargets } from './touch-targets.ts'
+import { switchView } from './view-switch.ts'
 
 const ROOT = 'Library'
 const SHORT = '2026-08-14 Alps'
@@ -61,7 +62,7 @@ test.afterEach(async () => {
 })
 
 /** Opens Browse on the first folder in the Cull view and its loupe on the one photo. */
-async function openCullLoupe(page: Page, phone: boolean): Promise<Locator> {
+async function openCullLoupe(page: Page): Promise<Locator> {
 	await page.goto('/index.php/apps/honeycomb/')
 	await expect(page.getByRole('button', { name: `More for ${LAST}` })).toBeVisible()
 	await appSettled(page)
@@ -72,13 +73,7 @@ async function openCullLoupe(page: Page, phone: boolean): Promise<Locator> {
 	await page.getByRole('navigation', { name: 'honeycomb navigation' }).getByRole('link', { name: 'Browse', exact: true }).click()
 	const grid = page.getByRole('grid', { name: 'Photos' })
 	await expect(grid.getByRole('gridcell')).toHaveCount(1)
-	if (phone) {
-		// A phone keeps the view switch in the More menu.
-		await page.locator('.grid-toolbar').getByRole('button', { name: 'More', exact: true }).click()
-		await page.getByRole('button', { name: 'Switch to Cull view' }).click()
-	} else {
-		await page.getByRole('group', { name: 'View' }).getByRole('button', { name: 'Cull' }).click()
-	}
+	await switchView(page, 'Cull')
 	await grid.getByRole('gridcell', { name: /^IMG_0001/ }).click()
 	const loupe = page.getByRole('dialog', { name: 'Loupe' })
 	await loupe.getByRole('dialog', { name: 'How to cull' }).getByRole('button', { name: 'Got it' }).click()
@@ -99,7 +94,7 @@ for (const [name, device] of Object.entries(DEVICES)) {
 
 		// spec: BROWSE-003.20, BROWSE-003.21, BROWSE-003.24, BROWSE-003.25
 		test('keeps the primary in one place for a short title, a long title and a folder without RAW, with the facts on one line', async ({ page }, testInfo) => {
-			const loupe = await openCullLoupe(page, name === 'phone')
+			const loupe = await openCullLoupe(page)
 			const card = loupe.locator('.loupe-end-card')
 			const primary = card.locator('.end-card-actions__primary')
 			const positions: Record<string, unknown> = {}

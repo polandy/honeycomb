@@ -41,6 +41,7 @@ every screen; each button's tooltip names its key.
 | `Enter` | Open the focused photo in the loupe. In the series compare: view the active photo full screen. |
 | `G` | Back to the grid. |
 | `E` | Open the loupe. |
+| `V` | Grid and loupe: switch between the *Browse* and the *Cull* view. |
 | `N` | Open the series compare. In the loupe: compare the shown photo's series. |
 | `S` | Loupe: open or close the copies and similar photos of the shown photo, the same as the chip beside the series chip. |
 | `P`, `X`, `U`, `Shift+P`, `Ctrl+Z` | In the copies and similar photos group: pick, reject or unflag the focused similar photo, pick it and reject the other photos shown, and undo the group's last step. |

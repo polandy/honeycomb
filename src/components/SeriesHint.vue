@@ -6,6 +6,7 @@
 import { onMounted, onUnmounted, ref, useTemplateRef, watch } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import { placeUnderAnchor } from '../logic/anchored-card.ts'
+import { WINDOW_RESIZE } from '../loupe/row-fit.ts'
 import { keyCap } from '../shared/hotkeys-flow.ts'
 import { formatNumber, PLAIN_TEXT, t } from '../shared/l10n.ts'
 
@@ -38,9 +39,9 @@ function measure() {
 watch(() => props.count, measure, { flush: 'post' })
 onMounted(() => {
 	measure()
-	window.addEventListener('resize', measure)
+	window.addEventListener(WINDOW_RESIZE, measure)
 })
-onUnmounted(() => window.removeEventListener('resize', measure))
+onUnmounted(() => window.removeEventListener(WINDOW_RESIZE, measure))
 </script>
 
 <template>

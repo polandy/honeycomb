@@ -354,9 +354,10 @@ IMAGES-001.
 
 - **Given** the loupe shows a picture on a phone (390 or 427 px wide)
 - **When** the title row shows
-- **Then** the picture's name is visible, never squeezed to no width: it keeps at least 9 em on a
-  phone, 5 em beside a series chip (at 360 px too) while every control stays inside the row (the control
-  row of LOUPE-001.35 at 520 px or less; wider, the row wraps its buttons first)
+- **Then** the picture's name is visible, never squeezed to no width: it keeps at least 2.5 em,
+  with or without a series chip (at 360 px too), its end shown, while every control stays inside
+  the row (the control row of LOUPE-001.35 at 520 px or less; wider, the row wraps its buttons
+  last)
 
 ### LOUPE-001.30 – The info sheet covers the series badges on a phone
 
@@ -397,15 +398,15 @@ IMAGES-001.
 - **Given** the loupe on a window of 520 px or less, such as a 412 px phone
 - **When** the title row shows
 - **Then** it takes two lines with nothing leaving the viewport: line 1, 44 px high, its buttons
-  at least 44 px high on touch, holds *Close*, the picture's name (middle cut, its end kept; it
+  at least 44 px high on touch, holds *Close*, the mode label's icon (BROWSE-002.18), the
+  picture's name (middle cut, its end kept; it
   opens the path sheet, LOUPE-001.41), the series
   chip, *Zoom*, *Info* and *More*; line 2, 28 px high and without a control, is the status line
   (LOUPE-001.36, .40), which also holds the *Not saved yet* ring (LOUPE-001.27) and the
   *Embedded preview* note (LOUPE-001.28), the note cut with an ellipsis before it costs a fallback;
   *Fullscreen* and *Nextcloud navigation* move into the More menu as checkable
   entries and leave the row
-- **And** above 520 px the title row is unchanged and has no line 2; the loupe stays dark in both
-  themes
+- **And** above 520 px the title row has no line 2; the loupe stays dark in both themes
 
 ### LOUPE-001.36 – The file kind shows in the title row and the filmstrip
 
@@ -457,6 +458,8 @@ IMAGES-001.
   (`src/logic/loupe-status-fit.ts`); "1,234 of 5,678" with 1,200 rejected and 1,034 picked fits
   without a cut; *Browse*, the search results (LOUPE-001.38) and a source that pages
   (IMMICH-002.9) show no flags
+- **And** above 520 px, where the row would take a second line, the name gives way first, then
+  the flags turn into the same icons, stacked under the position
 
 ### LOUPE-001.41 – The title row shows where the photo comes from
 
@@ -476,11 +479,12 @@ IMAGES-001.
   one (*Browse*, *Folders*, *Recent*); Immich and the search results show none
 - **And** the row stays one line: when it is short, the earlier segments shrink behind an
   ellipsis first, then the last segment is cut in the middle so its last 14 characters stay,
-  then the name is cut in the middle so its end stays; the name keeps at least 6em and never
-  sits under *Close*; a segment that takes taps keeps a whole 44 px target, so where one no
-  longer fits the earliest levels leave the row, a "…" in their place opens the sheet with every
-  level and the state, where not even the last level fits only the "…" stays, and where not even
-  the "…" fits the row shows no path and the name opens the sheet as on a phone
+  then the name is cut in the middle so its end stays; the name keeps at least 6em, 2.5em once
+  the flags have turned into icons (LOUPE-001.40), and never sits under *Close*; a segment that
+  takes taps keeps a whole 44 px target, so where one no longer fits the earliest levels leave the
+  row, a "…" in their place opens the sheet with every level and the state, where not even the last
+  level fits only the "…" stays, and where not even the "…" fits the row shows no path and the name
+  opens the sheet as on a phone
 - **And** each segment takes taps over the row's full height (44 px on touch, 34 px with a mouse)
   and leads to its level: a folder opens in *Browse*, the open folder, the filter, the results,
   the album or the month go back to the grid the loupe opened from, *Library* to *Folders*,

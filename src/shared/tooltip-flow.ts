@@ -37,6 +37,11 @@ export function markerTip(title: string, sentence: string, state: string) {
 	return { 'data-tip': title, 'data-tip-sentence': sentence, 'data-tip-state': state, 'data-tip-tap': '', 'data-tip-focus': '' }
 }
 
+/** The tooltip of a status text, which also opens on a tap and on keyboard focus, having no hover on a phone (BROWSE-002.18). */
+export function tapTip(label: string) {
+	return { 'data-tip': label, 'data-tip-tap': '', 'data-tip-focus': '' }
+}
+
 /** The tooltip of a control: its label and, where it has one, the key cap from the key map; `hoverOnly` keeps a touch press from being a long-press (APP-002.10). */
 export function tip(label: string, key?: string, hoverOnly = false): TipAttributes {
 	return {
