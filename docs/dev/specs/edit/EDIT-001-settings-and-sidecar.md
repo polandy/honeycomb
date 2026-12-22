@@ -53,7 +53,9 @@ exact process version string, the crop corner convention and the sign of `CropAn
 fixture written by a crs-aware tool (task T03) before anything is written to a real sidecar.
 
 **The settings model.** Every numeric setting of the table and of EDIT-011 is one entry in one
-parameter table; an adjustment names the entries it renders. Whether an edit is neutral, and whether
+parameter table; an adjustment names the entries it renders. Adjustments of different input kinds
+may name the same entry, which is then listed once; two that share a kind may not, no two entries
+share an id or a `crs` name, and every adjustment id is unique. Whether an edit is neutral, and whether
 two edits are equal, is judged for one picture's source: a missing value counts as the neutral value
 of its kind. A RAW whose as-shot values are not known yet starts at 5500 K and tint 0. *Temp* of a
 RAW snaps to 50 K over its whole range. The profile is held as 0 (Standard), 1 (Neutral) or 2

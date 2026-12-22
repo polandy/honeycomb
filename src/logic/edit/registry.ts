@@ -6,7 +6,7 @@ import { adjustments } from './adjustments/index.ts'
 
 const SCENE: Adjustment['domain'] = 'scene'
 
-/** Thrown when two registrations claim the same id or crs name. */
+/** Thrown when two registrations claim the same adjustment id, or a parameter id or crs name. */
 export class DuplicateRegistrationError extends Error {
 	constructor(what: string, name: string) {
 		super(`Two registrations of the ${what} ${name}.`)
@@ -21,24 +21,35 @@ export interface Registry {
 	ordered(kind?: InputKind): readonly Adjustment[]
 }
 
-/** Fails on the second use of a name. */
-function claim(taken: Set<string>, what: string, name: string): void {
-	if (taken.has(name)) {
+/** Who holds an id or crs name: the table entry and the kinds it is registered for. */
+interface Claim {
+	readonly spec: ParamSpec
+	readonly kinds: readonly InputKind[]
+}
+
+/** Fails when the name belongs to another entry, or to the same one for a shared kind. */
+function claim(taken: Map<string, Claim>, what: string, name: string, next: Claim): void {
+	const held = taken.get(name)
+	if (held !== undefined && (held.spec !== next.spec || next.kinds.some((kind) => held.kinds.includes(kind)))) {
 		throw new DuplicateRegistrationError(what, name)
 	}
-	taken.add(name)
+	taken.set(name, { spec: next.spec, kinds: [...held?.kinds ?? [], ...next.kinds] })
 }
 
 /** A registry of the given adjustments, in registration order. */
 export function createRegistry(registered: readonly Adjustment[]): Registry {
 	const ids = new Set<string>()
-	const paramIds = new Set<string>()
-	const crsNames = new Set<string>()
+	const paramIds = new Map<string, Claim>()
+	const crsNames = new Map<string, Claim>()
 	for (const adjustment of registered) {
-		claim(ids, 'adjustment id', adjustment.id)
+		if (ids.has(adjustment.id)) {
+			throw new DuplicateRegistrationError('adjustment id', adjustment.id)
+		}
+		ids.add(adjustment.id)
 		for (const spec of adjustment.params) {
-			claim(paramIds, 'parameter id', spec.id)
-			claim(crsNames, 'crs name', spec.crs)
+			const next = { spec, kinds: adjustment.inputs.filter((kind) => spec.inputs?.includes(kind) ?? true) }
+			claim(paramIds, 'parameter id', spec.id, next)
+			claim(crsNames, 'crs name', spec.crs, next)
 		}
 	}
 	const pipeline = [...registered].sort((a, b) => Number(b.domain === SCENE) - Number(a.domain === SCENE))
@@ -46,10 +57,10 @@ export function createRegistry(registered: readonly Adjustment[]): Registry {
 	return {
 		ordered,
 		byGroup: (group, kind) => ordered(kind).filter((adjustment) => adjustment.group === group),
-		params: (kind) => registered
+		params: (kind) => [...new Set(registered
 			.filter((adjustment) => kind === undefined || adjustment.inputs.includes(kind))
 			.flatMap((adjustment) => adjustment.params)
-			.filter((spec) => kind === undefined || (spec.inputs?.includes(kind) ?? true)),
+			.filter((spec) => kind === undefined || (spec.inputs?.includes(kind) ?? true)))],
 	}
 }
 
