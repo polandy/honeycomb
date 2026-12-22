@@ -30,15 +30,19 @@ const STALE_ROUNDS = 1
 /** The cores the page sees: one hash worker fewer (SERIES-004.6) fills the background's share beside the warm-up on any runner. */
 const CORES = BACKGROUND_LOADS_IN_FLIGHT - WARM_LOADS_IN_FLIGHT + 1
 
-/** Answers the entries request with `PHOTO_COUNT` photos a second apart, copies of the one real entry, none of them hashed. */
+/** Answers the entries request with `PHOTO_COUNT` photos a second apart, copies of the uploaded one, none of them hashed. */
 async function listPhotos(page: Page, compared: boolean) {
 	const root = `Jump ${randomUUID().slice(0, 8)}`
 	await createFolder(page, root)
 	await upload(page, `${root}/IMG_0.jpg`, withCaptureTime(JPEG, '2026:11:14 10:00:00'))
 	await page.route(ENTRIES, async (route) => {
-		const body = await (await route.fetch()).json() as { entries: { captureTime: number }[] }
-		const [first] = body.entries
-		const entries = first === undefined ? [] : Array.from({ length: PHOTO_COUNT }, (_, index) => ({ ...first, fileId: FIRST_ID + index, path: `/Jump/IMG_${index}.jpg`, captureTime: first.captureTime + index, visualHash: compared ? null : QUIET_HASH, quality: null }))
+		const body = await (await route.fetch()).json() as { entries: { path: string, captureTime: number }[] }
+		// The home also holds Nextcloud's skeleton video, which is never hashed.
+		const photo = body.entries.find((entry) => entry.path.endsWith(`/${root}/IMG_0.jpg`))
+		if (photo === undefined) {
+			throw new Error(`The listing lacks the uploaded photo of ${root}`)
+		}
+		const entries = Array.from({ length: PHOTO_COUNT }, (_, index) => ({ ...photo, fileId: FIRST_ID + index, path: `/Jump/IMG_${index}.jpg`, captureTime: photo.captureTime + index, visualHash: compared ? null : QUIET_HASH, quality: null }))
 		await route.fulfill({ json: { ...body, entries } })
 	})
 }
