@@ -199,11 +199,19 @@ during a task becomes an issue as above.
   each shard's result. A red shard turns the job red while the other one runs to its end; a Nextcloud
   that does not start fails the job with the server's message and stops the other shard. No process
   and no container outlives the script, on a cancelled job either (`scripts/test-e2e-runner.sh`). The
-  traces of a red job hold the results directories of both shards.
+  traces of a red job hold the results directories of both shards. The script stops Playwright with
+  SIGINT, because on SIGTERM it ends without stopping its Nextcloud.
+- Why two shards per runner: a shard keeps about one of the runner's four cores busy (449 CPU seconds
+  in 440 s, measured locally), and every job repeats about 95 s of setup. More `workers` inside one
+  Nextcloud stay out: the tests share admin settings, app config, the job queue, a user and the
+  SQLite write lock. Not three shards: sharing already slows the tests by a factor of 1.34 (5,742 to
+  7,667 s in one CI run). The owner accepted that factor, above the limit of 1.25 set beforehand,
+  because the summed e2e job time falls by 31 % (7,077 to 4,912 s).
 - **A new spec needs no line anywhere.** `tests/e2e/shards.txt` lists `<shard> <seconds> <spec file>`
   for the placements chosen by measured duration; a spec it does not list runs on the shard its file
   name gives (a checksum of its path under `tests/e2e`, modulo 16), the same on every machine, so two
-  open pull requests that add a spec never conflict. A deleted or renamed spec takes its line with
+  open pull requests that add a spec never conflict; the former `assign` verb, which appended a line
+  per new spec, is gone for that reason. A deleted or renamed spec takes its line with
   it. `scripts/e2e-shards.sh check` (CI job `Convention gates`) fails when a spec would run on no
   shard, is listed twice or is listed but gone, or when the `runner:` matrix in `ci.yml` does not match
   `SHARD_COUNT` and `SHARDS_PER_RUNNER` in the script. An empty shard is allowed; a listing that

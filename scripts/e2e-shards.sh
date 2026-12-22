@@ -11,7 +11,7 @@ export LC_ALL=C
 E2E_DIR=${E2E_DIR:-tests/e2e}
 SHARDS_FILE=${SHARDS_FILE:-tests/e2e/shards.txt}
 SHARD_COUNT=${SHARD_COUNT:-16}
-# Each CI runner has four cores and a shard keeps about one busy (docs/dev/decisions.md, 2026-12-22).
+# Each CI runner has four cores and a shard keeps about one busy (docs/dev/02-workflow.md §2.4).
 SHARDS_PER_RUNNER=2
 RUNNER_COUNT=$((SHARD_COUNT / SHARDS_PER_RUNNER))
 WORKFLOW=${WORKFLOW:-.github/workflows/ci.yml}
