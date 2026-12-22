@@ -42,7 +42,8 @@ page's preset without leaving the folder, the photo or the place in the grid.
   (LOUPE-001.26) hangs there. It is text, not a control. A toolbar no wider than 760 px (a
   phone, or a laptop with the navigation and the tree open) shows the word without the progress,
   which its second row has. A phone's folder button drops the icon, so more of the folder's
-  name shows beside the label.
+  name shows beside the label. Narrower than 390 px the toolbar's label is its icon alone (the
+  word stays for a screen reader), so the folder button stays reachable.
 - **Switching keeps the place.** Switching keeps the folder, the focused photo and the scroll
   position. When the new flag filter hides the focused photo, the focus moves to the next shown
   photo of its folder, else the previous one. A toast says what changed: "Browse view: every
@@ -190,7 +191,7 @@ page's preset without leaving the folder, the photo or the place in the grid.
 
 - **Given** *Cull* on a folder of 10 photos, 7 decided
 - **When** the grid and then the loupe show
-- **Then** the toolbar's first row starts with "Cull · 7/10" (up to 760 px wide "Cull") and the
+- **Then** the toolbar's first row starts with "Cull · 7/10" (up to 760 px wide "Cull", below 390 px the icon alone) and the
   loupe shows "Cull · 7/10", below 1100 px under its title row; in *Browse* both read "Browse"
 
 ## Out of scope
