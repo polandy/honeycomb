@@ -165,6 +165,7 @@ final class FileCacheTree {
 		return $query->select('fileid', 'parent', 'path', 'size', 'mtime', 'etag', 'mimetype')->from('filecache')
 			->where($expr->orX(
 				$expr->eq('mimepart', $query->createNamedParameter($this->mimeTypes->getId('image'), IQueryBuilder::PARAM_INT)),
+				$expr->eq('mimepart', $query->createNamedParameter($this->mimeTypes->getId('video'), IQueryBuilder::PARAM_INT)),
 				$expr->iLike('name', $query->createNamedParameter('%.xmp')),
 				...$untypedRaws,
 			))

@@ -64,7 +64,17 @@ final class PictureGroupsTest extends TestCase {
 
 	// spec: LISTING-001.6
 	public function testFilesOfNeitherRoleAreNoPicture(): void {
-		$this->assertSame([], $this->groupsOf(['/P/clip.mov', '/P/.jpg', '/P/orphan.xmp']));
+		$this->assertSame([], $this->groupsOf(['/P/song.mp3', '/P/.jpg', '/P/orphan.xmp']));
+	}
+
+	// spec: LISTING-002.12
+	public function testAVideoIsAPictureOfItsOwnWithItsMemberNamedSidecar(): void {
+		$groups = $this->groupsOf(['/P/IMG_1.MOV', '/P/IMG_1.HEIC', '/P/IMG_1.MOV.xmp']);
+
+		$this->assertSame([
+			['members' => ['/P/IMG_1.MOV'], 'sidecars' => ['/P/IMG_1.MOV.xmp']],
+			['members' => ['/P/IMG_1.HEIC'], 'sidecars' => []],
+		], $groups);
 	}
 
 	// spec: LISTING-001.25

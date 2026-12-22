@@ -7,6 +7,7 @@ import type { StoredGroup, StoredSeriesInfo } from './stored-series.ts'
 
 import { isOpen, isRejected } from './decision.ts'
 import { memberIds, pictureMembers } from './pairing.ts'
+import { isVideoEntry } from './video.ts'
 import { hashDistance } from './visual-hash.ts'
 
 /** The longest gap between two shots of one series, photo to photo, where one has no visual hash (plan.md, Series compare). */
@@ -96,9 +97,9 @@ function cameraShots<P extends Picture<ListingEntry>>(pictures: readonly P[], ha
 		.sort((a, b) => compare(a.camera, b.camera) || a.time - b.time || compare(a.picture.baseName, b.picture.baseName) || compare(a.picture.folder, b.picture.folder))
 }
 
-/** The shot of a picture with an EXIF capture time; pictures without a camera share one. */
+/** The shot of a picture with an EXIF capture time, never a video; pictures without a camera share one. */
 function shotOf<P extends Picture<ListingEntry>>(picture: P, hashOf: HashOf<P>): Shot<P> | null {
-	const time = pictureCaptureTime(picture)
+	const time = picture.rendered !== null && isVideoEntry(picture.rendered) ? null : pictureCaptureTime(picture)
 	const camera = pictureMembers(picture).find((member) => member.camera !== null)?.camera ?? ''
 	return time === null ? null : { picture, time, camera, hash: hashOf(picture) }
 }

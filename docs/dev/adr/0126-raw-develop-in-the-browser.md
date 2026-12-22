@@ -3,7 +3,7 @@ SPDX-FileCopyrightText: 2026 honeycomb contributors
 SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 
-# 0125 – RAW files are developed in the browser, from a proxy decoded by LibRaw
+# 0126 – RAW files are developed in the browser, from a proxy decoded by LibRaw
 
 - Status: accepted
 - Date: 2026-12-21; approved by the owner on the same day after testing the mockup

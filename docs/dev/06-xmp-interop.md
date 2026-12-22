@@ -336,7 +336,7 @@ further pack and rejects once the packs in flight answered.
 
 ## Edit settings
 
-Not built yet (ADR 0124, ADR 0125; task T03 of [`specs/edit-tasks.md`](specs/edit-tasks.md) writes
+Not built yet (ADR 0124, ADR 0126; task T03 of [`specs/edit-tasks.md`](specs/edit-tasks.md) writes
 the format details here once its fixture pins them). What is decided:
 
 - An edit is a set of `crs:` properties (`http://ns.adobe.com/camera-raw-settings/1.0/`) in every

@@ -6,7 +6,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 # Edit and RAW develop: the task list
 
 - Status: **approved by the owner on 2026-12-21** together with [`raw-develop.md`](raw-develop.md)
-  and ADR 0125. The orchestrator queues from this list; it replaces the steps E1 to E30 of the edit
+  and ADR 0126. The orchestrator queues from this list; it replaces the steps E1 to E30 of the edit
   concept, and `TODO.md` holds one item per task.
 - Date: 2026-12-21.
 - One design, two documents: [`minimal-edit.md`](minimal-edit.md) describes everything the JPEG edit
@@ -141,7 +141,7 @@ T00 is the sign-off pull request of both concepts (done on 2026-12-21). It chang
 |---|---|
 | `docs/dev/01-requirements.md` §1.10, §1.11, new §1.12 | §1.10 no longer excludes developing RAW data, lens corrections from the camera's own data and profiles; local edits stay excluded. §1.11 drops them from its out-of-scope line and points to §1.12, which holds the RAW develop scope |
 | `docs/dev/04-glossary.md` | Develop, Proxy, Profile, As Shot, Approximate preview |
-| ADR 0125 | set to accepted; ADR 0124's header names it |
+| ADR 0126 | set to accepted; ADR 0124's header names it |
 | `docs/dev/specs/edit/EDIT-001` | the settings table per input kind; white balance properties per kind; the RAW defaults; `honeycomb:Profile` and the as-shot note |
 | `EDIT-002` | the pipeline as head and tail; the RAW head's stages |
 | `EDIT-003` | Auto's input and white balance result for a RAW (EDIT-003.9) |

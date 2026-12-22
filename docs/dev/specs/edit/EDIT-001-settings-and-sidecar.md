@@ -184,4 +184,4 @@ writing anything into the original file or into Immich (ADR 0041).
 | Date | Change |
 |---|---|
 | 2026-12-21 | Accepted with the owner's approval of the editing concept and mockup (step E0) |
-| 2026-12-21 | The input kind: white balance and neutral values per kind; the RAW settings are EDIT-011 (ADR 0125, task T00) |
+| 2026-12-21 | The input kind: white balance and neutral values per kind; the RAW settings are EDIT-011 (ADR 0126, task T00) |

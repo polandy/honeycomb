@@ -22,6 +22,8 @@ library root and see the Folders screen for it (specs FOLDERS-004, FOLDERS-007).
 
 - First-use screen "Where is your library?" listing the top-level folders with photo counts
 - Choosing and adding a library root
+- The photo counts include videos as pictures (LISTING-001.26); the stand-in library holds none, so
+  the journey is unchanged, covered by `tests/php/Domain/PictureTallyTest.php`
 - Folders screen of the root with its progress summary; it shows nothing of Immich, even with a
   connection (journey `immich-albums`)
 - A row's ⋯ menu, grouped under *Cull*, *Look* and *Organise*, with *Delete folder…* in red

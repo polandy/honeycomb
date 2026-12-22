@@ -110,6 +110,15 @@ final class FileCacheLibraryTest extends DbTestCase {
 		$this->assertSame(['fileId' => $ids['Photos/a.jpg'], 'parent' => $photos->getId(), 'name' => 'a.jpg', 'size' => strlen('Photos/a.jpg')], array_diff_key($files[0], ['mtime' => true]));
 	}
 
+	// spec: FOLDERS-005.1, LISTING-001.26
+	public function testAVideoIsAPhotoFileButNeverHashed(): void {
+		$ids = $this->files(['Phone/a.jpg', 'Phone/clip.mp4', 'Phone/song.mp3']);
+		$folder = $this->folderAt('Phone')->getId();
+
+		$this->assertEqualsCanonicalizing([$ids['Phone/a.jpg'], $ids['Phone/clip.mp4']], array_column($this->library()->photoFiles([$folder]), 'fileId'));
+		$this->assertSame([$ids['Phone/a.jpg']], array_column($this->library()->hashFiles([$folder]), 'fileId'));
+	}
+
 	// spec: DUPLICATES-001.2
 	public function testAnswersThePhotoFilesToHashWithTheirSizeAndEtag(): void {
 		$ids = $this->files(['Photos/a.jpg', 'Photos/a.CR3', 'Photos/notes.txt', 'Photos/.b.jpg', 'Photos/c.xmp', 'Other/e.jpg']);

@@ -42,6 +42,8 @@ const props = withDefaults(defineProps<{
 	downloadable?: boolean
 	/** Whether the source offers *Rotate left* and *Rotate right* (LOUPE-004.1). */
 	rotatable?: boolean
+	/** False on a video, which has no zoom. */
+	zoomable?: boolean
 	/** Whether a download is being prepared. */
 	downloadBusy?: boolean
 	/** The zoom in percent of the full image, null when fitted. */
@@ -69,7 +71,7 @@ const props = withDefaults(defineProps<{
 	lookalikes?: LookalikeChip | null
 	/** The names of the series' other photos, for *Compare with* in More (SERIES-010.13). */
 	compareWith?: readonly string[]
-}>(), { context: null, compareWith: () => [], counter: null, movable: true, downloadable: true, rotatable: false, downloadBusy: false, series: null, lookalikes: null, seriesHint: false, unsaved: false, embeddedPreview: false, kind: null, results: null, flags: null })
+}>(), { context: null, compareWith: () => [], counter: null, movable: true, downloadable: true, rotatable: false, zoomable: true, downloadBusy: false, series: null, lookalikes: null, seriesHint: false, unsaved: false, embeddedPreview: false, kind: null, results: null, flags: null })
 
 const emit = defineEmits<{
 	close: []
@@ -263,6 +265,7 @@ const NAME_SEPARATOR = '·'
 				@dismiss="emit('dismissSeriesHint')" />
 		</span>
 		<NcButton
+			v-if="props.zoomable"
 			variant="tertiary"
 			:aria-label="t('honeycomb', 'Toggle fit and 100 percent')"
 			v-bind="tip(t('honeycomb', 'Fit / 100 %'), keyCap('zoom'))"

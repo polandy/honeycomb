@@ -152,4 +152,4 @@ for wide-gamut files and the *Later* adjustments.
 | Date | Change |
 |---|---|
 | 2026-12-21 | Accepted with the owner's approval of the editing concept and mockup (step E0) |
-| 2026-12-21 | The pipeline has a head per input kind and a shared tail (ADR 0125, task T00) |
+| 2026-12-21 | The pipeline has a head per input kind and a shared tail (ADR 0126, task T00) |

@@ -14,7 +14,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 - Mockup: [`docs/dev/mockup/minimal-edit/index.html`](../mockup/minimal-edit/index.html),
   interactive, no build; photo sources in [`SOURCES.md`](../mockup/minimal-edit/SOURCES.md).
 - ADR: [0124](../adr/0124-edit-pipeline-crs-settings-and-adjustment-registry.md) (accepted), amended
-  by [0125](../adr/0125-raw-develop-in-the-browser.md) (accepted).
+  by [0126](../adr/0126-raw-develop-in-the-browser.md) (accepted).
 - **One design for JPEG and RAW (approved by the owner on 2026-12-21):** this file describes
   everything the edit of a rendered file and the develop of a RAW share; the paragraphs marked *RAW
   develop* say where a RAW differs and point to [`raw-develop.md`](raw-develop.md), which holds only
@@ -648,8 +648,8 @@ export function renderReference(src: PixelGrid, settings: EditSettings): PixelGr
 ## The flow
 
 - **Enter:** *Edit* in the loupe's action bar between Reject and Pick, or `Shift+E`. Not offered
-  where the picture is read-only (XMP-008), in Browse's protected views, or for Immich assets (ADR
-  0041).
+  where the picture is read-only (XMP-008), in Browse's protected views, for Immich assets (ADR
+  0041), or on a video (decision 73).
 - **Layout:** from 900 px a side panel (340 px) with the groups Light, Colour, Effects, Detail as an
   accordion and a tool rail (Adjust, Crop, Copy settings, Paste settings, Copy to next, Reset, What
   is saved). Below
@@ -1664,6 +1664,9 @@ Decided by recommendation, as the task asks; the owner can overturn any of them 
     RAW-specific are in [`raw-develop.md`](raw-develop.md#decisions-self).
 72. **(2026-12-21.) One task list.** [`edit-tasks.md`](edit-tasks.md) replaces the order of
     the steps E1 to E30; the step sections stay as detail.
+73. **(2026-12-22.) A video has no edit.** Videos are listed as single pictures (ADR 0125), and
+    pixel work never runs on one: Edit is not offered on a video, a video has no input kind, and
+    Paste and Export on a selection leave it out (Paste reports it as skipped).
 
 ## Glossary words (added to the glossary in E0)
 
@@ -1689,4 +1692,5 @@ and honeycomb's own profiles are in scope.)*
 
 Local edits of any kind, a lens profile database, vendor camera profiles, edit versions, replacing
 the original with its edited picture, editing in Browse's protected views (read-only stays
-read-only), and editing Immich assets (ADR 0041: honeycomb does not write to Immich).
+read-only), editing Immich assets (ADR 0041: honeycomb does not write to Immich), and editing
+videos (decision 73).

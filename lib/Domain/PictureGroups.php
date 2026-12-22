@@ -58,7 +58,7 @@ final class PictureGroups {
 			$extension = strtolower(pathinfo($path, PATHINFO_EXTENSION));
 			$role = $extensions->roleOf($extension);
 			if ($role !== null && pathinfo($path, PATHINFO_FILENAME) !== '') {
-				$byBase[$folder . '/' . strtolower(pathinfo($path, PATHINFO_FILENAME))][$role][] = $key;
+				$byBase[$folder . '/' . $extensions->pairingBase(basename($path))][$role][] = $key;
 			} elseif ($extension === self::SIDECAR) {
 				$sidecars[$key] = [$folder, pathinfo($path, PATHINFO_FILENAME)];
 			}

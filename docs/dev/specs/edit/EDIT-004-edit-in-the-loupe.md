@@ -46,8 +46,8 @@ the arrows for the next picture. The shortcut sheet lists them.
 
 ### EDIT-004.2 – Edit is not offered where nothing may be written
 
-- **Given** a read-only picture (XMP-008), a picture in Browse's protected views, or an Immich
-  asset
+- **Given** a read-only picture (XMP-008), a picture in Browse's protected views, an Immich
+  asset, or a video (LISTING-002.12)
 - **When** the loupe shows it
 - **Then** there is no *Edit* and `Shift+E` does nothing
 
@@ -185,11 +185,13 @@ shows the chip *RAW* (EDIT-010.1), so the note would be untrue for it.
 ## Out of scope
 
 The crop tool (EDIT-005), Copy and Paste (EDIT-006), thumbnails (EDIT-007), Export (EDIT-008), the
-info overlay (EDIT-009), editing Immich assets (ADR 0041) and in Browse's protected views.
+info overlay (EDIT-009), editing Immich assets (ADR 0041), editing in Browse's protected views, and
+editing a video: a video has no edit and no input kind (ADR 0125).
 
 ## History
 
 | Date | Change |
 |---|---|
 | 2026-12-21 | Accepted with the owner's approval of the editing concept and mockup (step E0) |
-| 2026-12-21 | RAW rows and the *RAW* chip; EDIT-004.18 removed, Before for a RAW picture (ADR 0125, task T00) |
+| 2026-12-21 | RAW rows and the *RAW* chip; EDIT-004.18 removed, Before for a RAW picture (ADR 0126, task T00) |
+| 2026-12-22 | Edit is not offered on a video (.2, ADR 0125) |

@@ -2,7 +2,7 @@
 
 - Status: accepted
 - Area: edit
-- Origin: [RAW develop concept](../raw-develop.md) (The flow), ADR 0125, mockup
+- Origin: [RAW develop concept](../raw-develop.md) (The flow), ADR 0126, mockup
   `docs/dev/mockup/raw-develop/` (`desktop-grid.png`, `desktop-copy.png`, `*-export.png`); tasks
   T11, T16, R09, R11, R12 of [the task list](../edit-tasks.md)
 - Depends on: EDIT-006, EDIT-007, EDIT-008, EDIT-010, EDIT-011, DELETE-003
@@ -108,4 +108,4 @@ the server, and DNG or 16-bit export.
 
 | Date | Change |
 |---|---|
-| 2026-12-21 | Accepted with the owner's approval of the RAW develop concept and ADR 0125 (task T00) |
+| 2026-12-21 | Accepted with the owner's approval of the RAW develop concept and ADR 0126 (task T00) |

@@ -19,7 +19,8 @@ done status writes, the ranking and the screen follow in their own specs.
   folders, external storage) are left out. A folder's own photos are the files directly in it.
 - A folder's **summary**, kept per folder for every user in `honeycomb_folder_summary`:
   - `photos`: its pictures as the default pairing lists count them (LISTING-002, LISTING-003.20):
-    a RAW and a rendered file of one base name are one picture, hidden files are left out.
+    a RAW and a rendered file of one base name are one picture, a video is one by itself
+    (LISTING-002.12), hidden files are left out.
   - `bytes`: the size of all its photo files, RAW included; `rawBytes`: the size of its RAW files.
   - A list row also answers `rawRemovable` and `rawRemovableBytes`: for a done, rateable folder,
     the pictures of one RAW and a rendered file that are neither rejected nor marked *Keep RAW*
@@ -41,8 +42,8 @@ done status writes, the ranking and the screen follow in their own specs.
     in day order, empty without a photo. A picture's shot time is its earliest member's capture
     time, else its earliest member's modification time; its day is the scanning user's day in their
     Nextcloud time zone, UTC without one (STATS-001.81).
-  - It is **fresh** while it was taken from the folder's current etag. A stale summary is listed
-    with its stored values until a scan replaces it.
+  - It is **fresh** while it was taken from the folder's current etag by the current way of
+    counting. A stale summary is listed with its stored values until a scan replaces it.
 - `GET /apps/honeycomb/api/v1/library/folders?root=<path>&cursor=<fileId>&limit=<n>` answers
   `{"folders": [...], "nextCursor": <fileId>|null, "withoutPhotos": n,
   "scanning": {"done": d, "total": t}|null}`.
@@ -245,6 +246,13 @@ done status writes, the ranking and the screen follow in their own specs.
 - **Then** the first summary is gone, so the next scan writes it with its RAW's preview; the other
   two stay
 
+### FOLDERS-005.34 – Summaries from before videos were counted
+
+- **Given** a summary written before videos were counted, of a folder whose etag has not changed
+- **When** a scan runs
+- **Then** the folder is summarised again, its videos counted as pictures; until then the stored
+  values are listed
+
 ### FOLDERS-005.25 – Folders without photos are counted
 
 - **Given** summaries of two folders without photos and a folder without a summary yet
@@ -312,6 +320,7 @@ done status writes, the ranking and the screen follow in their own specs.
 | 2026-11-28 | A RAW-only picture stands for its folder by its RAW (FOLDERS-005.18); RAW-only summaries are scanned again (FOLDERS-005.24). |
 | 2026-12-03 | The migrations behind FOLDERS-005.19, .23 and .24 are squashed into the baseline (ADR 0055), so those criteria are removed. |
 | 2026-12-03 | `withoutPhotos` in the list answer (FOLDERS-005.25, ADR 0068; review 2026-12-02 U2). |
+| 2026-12-21 | Videos are counted as pictures, and summaries from before are scanned again (FOLDERS-005.34, ADR 0125). |
 | 2026-12-17 | `rawRemovable`, `rawRemovableBytes` and `rawsKeptAt` in the row, for *RAWs to decide* (FOLDERS-005.29, ADR 0114). |
 | 2026-12-04 | The scan runs as a background job too (FOLDERS-005.26, .27; review 2026-12-02 A2). |
 | 2026-12-12 | A complete scan queues the root's hashing (FOLDERS-005.27, DUPLICATES-001.1, ADR 0097). |

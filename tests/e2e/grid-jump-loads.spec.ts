@@ -27,6 +27,8 @@ const SCREENS = [
 const LOADS = [{ name: 'while the photos are compared', compared: true }, { name: 'with every photo hashed', compared: false }]
 /** The requests in flight when the jump comes, sent for the rows left behind. */
 const STALE_ROUNDS = 1
+/** The cores the page sees: one hash worker fewer (SERIES-004.6) fills the background's share beside the warm-up on any runner. */
+const CORES = BACKGROUND_LOADS_IN_FLIGHT - WARM_LOADS_IN_FLIGHT + 1
 
 /** Answers the entries request with `PHOTO_COUNT` photos a second apart, copies of the one real entry, none of them hashed. */
 async function listPhotos(page: Page, compared: boolean) {
@@ -124,6 +126,7 @@ async function jumpsOf(page: Page, compared: boolean) {
 	const outcomes: { jump: number, rounds: number, bound: number, settled: boolean }[] = []
 	await page.goto('/index.php/apps/honeycomb/')
 	await resetViewState(page)
+	await page.addInitScript((cores) => Object.defineProperty(navigator, 'hardwareConcurrency', { get: () => cores }), CORES)
 	await listPhotos(page, compared)
 	const server = await holdRequests(page)
 	await page.goto(ADDRESS)

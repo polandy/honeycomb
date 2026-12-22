@@ -412,7 +412,7 @@ nowhere: neither over the photo nor in the info panel (UX M6).
 **Virtualised grid.** Only the visible rows are rendered, images load lazily.
 
 **Sources.** For viewing, the browser never decodes RAW (Edit develops the RAW of a supported
-camera, ADR 0125). A RAW+JPEG pair shows the JPEG; a RAW-only picture shows the embedded JPEG
+camera, ADR 0126). A RAW+JPEG pair shows the JPEG; a RAW-only picture shows the embedded JPEG
 preview, extracted and cached on the server.
 
 **Caching.** Image URLs are immutable and keyed by file id and mtime, with a long
@@ -465,6 +465,8 @@ with the photos compared and with every photo hashed (0.11.0 finding F5, 2026-12
 the visible tiles show at 30, 60 and 95 %, budget in brackets: desktop 7, 6, 7 (7, 6, 7), iPad
 6, 6, 6 (6), phone 3, 3, 3 (3); hashed photos the same. No budget is breached, so no fix was
 made; the wait is the server's render, not the queue. The measure counts rounds, never time.
+The page sees four cores whatever the runner has: a round ends once the background holds its four
+requests, which takes three hash workers (SERIES-004.6), and with two cores there is only one.
 
 **Measured on 2026-11-18** (local e2e container, Nextcloud 35, one host; 12 pairs of Fujifilm
 X-T2, 6000 × 4000 px, 9.4 MB JPEG and about 30 MB RAF each; the Series folder of the owner's real

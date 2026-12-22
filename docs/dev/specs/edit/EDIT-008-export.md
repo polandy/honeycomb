@@ -163,12 +163,14 @@ its stem differs, so it does not pair with the RAW, and it has no edit of its ow
 
 ## Out of scope
 
-WebP and AVIF, the device's share sheet, export presets, replacing the original, and server-side
-rendering.
+WebP and AVIF, the device's share sheet, export presets, replacing the original, server-side
+rendering, and videos: a video has no edit (EDIT-004.2), so Export is not offered on one and leaves
+it out of a selection.
 
 ## History
 
 | Date | Change |
 |---|---|
 | 2026-12-21 | Accepted with the owner's approval of the editing concept and mockup (step E0) |
-| 2026-12-21 | The source and sizes of a RAW picture's export (ADR 0125, task T00) |
+| 2026-12-21 | The source and sizes of a RAW picture's export (ADR 0126, task T00) |
+| 2026-12-22 | Videos are out of scope (ADR 0125) |

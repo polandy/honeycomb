@@ -165,5 +165,5 @@ mobile RAW editor. First camera: Fujifilm X-T5 (RAF).
 Out of scope: what §1.10 names, the camera maker's film simulations by name, developing on the
 server, and writing anything into the RAW.
 
-How: the [RAW develop concept](specs/raw-develop.md) (ADR 0125) and the one [task
+How: the [RAW develop concept](specs/raw-develop.md) (ADR 0126) and the one [task
 list](specs/edit-tasks.md) for §1.11 and §1.12; behaviour: specs EDIT-010 to EDIT-012.

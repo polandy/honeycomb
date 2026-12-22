@@ -5,7 +5,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 # RAW develop in the loupe (concept, design and build plan)
 
-- Status: **approved by the owner on 2026-12-21**, with ADR 0125. Nothing here is built yet. Its
+- Status: **approved by the owner on 2026-12-21**, with ADR 0126. Nothing here is built yet. Its
   criteria are the specs EDIT-010 to EDIT-012 (task T00); where this concept and a spec differ, the
   spec wins. It extends the approved [photo editing concept](minimal-edit.md) (ADR 0124); that file
   describes everything the JPEG edit and the RAW develop share, this one only what is RAW-specific.
@@ -13,7 +13,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
   compressed).
 - Mockup: [`docs/dev/mockup/raw-develop/index.html`](../mockup/raw-develop/index.html), interactive,
   no build, real sensor data; sources in [`SOURCES.md`](../mockup/raw-develop/SOURCES.md).
-- ADR: [0125](../adr/0125-raw-develop-in-the-browser.md) (accepted), amends 0124.
+- ADR: [0126](../adr/0126-raw-develop-in-the-browser.md) (accepted), amends 0124.
 - Tasks: [`edit-tasks.md`](edit-tasks.md), the one list for the JPEG edit and the RAW develop; it
   replaces E1 to E30.
 
@@ -339,7 +339,7 @@ phones without changing the editor (slice R14, only if the owner's phone test as
 
 **Recommendation: LibRaw, own build** (slice R01): a small C wrapper that opens a buffer, returns
 the metadata the pipeline needs, unpacks and bins. The module is built in a container pinned by
-digest and committed with its checksum, so the app's build needs no Emscripten (rule 5). ADR 0125
+digest and committed with its checksum, so the app's build needs no Emscripten (rule 5). ADR 0126
 records the dependency.
 
 ### What is developed: a proxy first
@@ -768,7 +768,7 @@ shared tasks whose seams a slice uses; by the owner's order they are all merged 
 | Downloading 25 to 45 MB per photo is too much on mobile data | medium on the road, none at home | one download per photo and device; the cache; R14 |
 | The look differs from the camera's JPEG | certain, as in every RAW developer | Standard tuned near the camera's default (R17); *Camera look* (R13) |
 | Temperature numbers differ from the reference editor's | certain, small | measured in R03, written down; As Shot is exact |
-| LibRaw's LGPL obligations in an AGPL app | low | LGPL-2.1 allows it; the module is its own file with licence, source reference and build script (ADR 0125) |
+| LibRaw's LGPL obligations in an AGPL app | low | LGPL-2.1 allows it; the module is its own file with licence, source reference and build script (ADR 0126) |
 | The undocumented RAF fields (lens data, dynamic range) are read wrongly | medium | each is settled by a fixture against the camera's JPEG before use; a RAF without usable values is developed without them |
 | Fixtures: the public samples are 25 to 85 MB | – | tiles and proxies as fixtures in the repository; the full files only by checksum in a cached CI job |
 | The browser evicts the cache | low | the proxy is rebuilt on the next open; `persist()` is requested |

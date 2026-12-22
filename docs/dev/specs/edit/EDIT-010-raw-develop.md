@@ -2,7 +2,7 @@
 
 - Status: accepted
 - Area: edit
-- Origin: [RAW develop concept](../raw-develop.md) (Which photos are developed, The flow), ADR 0125,
+- Origin: [RAW develop concept](../raw-develop.md) (Which photos are developed, The flow), ADR 0126,
   mockup `docs/dev/mockup/raw-develop/` (`*-developing.png`, `*-edit.png`); tasks R01, R02, R06, R07
   of [the task list](../edit-tasks.md)
 - Depends on: EDIT-001, EDIT-002, EDIT-004, LISTING-002, APP-005
@@ -16,6 +16,7 @@ are developed, what the user sees while a RAW is prepared, and what is kept on t
 ## Behaviour
 
 A picture's **input kind** is `raw` when it has a RAW file of a supported camera, else `rendered`.
+A video has no input kind: it is never edited (EDIT-004.2).
 The kind belongs to the picture, not to the device. Supported cameras are an explicit list, each
 proven by a fixture; the first is the Fujifilm X-T5 (uncompressed, lossless and lossy compressed
 RAF, full frame and crop modes).
@@ -117,4 +118,5 @@ sensor pixels inside Edit, cameras beyond the list, and Immich assets (ADR 0041)
 
 | Date | Change |
 |---|---|
-| 2026-12-21 | Accepted with the owner's approval of the RAW develop concept and ADR 0125 (task T00) |
+| 2026-12-21 | Accepted with the owner's approval of the RAW develop concept and ADR 0126 (task T00) |
+| 2026-12-22 | A video has no input kind (ADR 0125) |

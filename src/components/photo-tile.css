@@ -221,7 +221,8 @@
 }
 
 .photo-tile .photo-tile__series--settled {
-	opacity: 0.55;
+	background: var(--color-primary-element-light);
+	color: var(--color-primary-element-light-text);
 }
 
 .photo-tile__marks {
@@ -365,4 +366,25 @@
 .photo-tile__queue .app-icon {
 	width: 14px;
 	height: 14px;
+}
+
+.photo-tile__video {
+	position: absolute;
+	inset-block-start: 6px;
+	inset-inline-start: 6px;
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	padding: 2px 6px;
+	border-radius: var(--border-radius-pill);
+	background: rgb(0 0 0 / 72%);
+	color: #fff;
+	font-size: 11px;
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+}
+
+.photo-tile__video .app-icon {
+	width: 12px;
+	height: 12px;
 }

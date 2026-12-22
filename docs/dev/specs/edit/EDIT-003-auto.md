@@ -107,4 +107,4 @@ which decides whether the targets are right but gates nothing.
 | Date | Change |
 |---|---|
 | 2026-12-21 | Accepted with the owner's approval of the editing concept and mockup (step E0) |
-| 2026-12-21 | Auto for a RAW picture: its input and EDIT-003.9 (ADR 0125, task T00) |
+| 2026-12-21 | Auto for a RAW picture: its input and EDIT-003.9 (ADR 0126, task T00) |

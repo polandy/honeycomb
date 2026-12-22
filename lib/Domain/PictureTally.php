@@ -10,14 +10,14 @@ namespace OCA\Honeycomb\Domain;
 /** Counts the pictures and orphaned sidecars among the file names of one folder (LISTING-003, pairing as LISTING-002). */
 final class PictureTally {
 	/**
-	 * A photo in neither pairing list is no picture, but still owns its sidecars.
+	 * A file in neither pairing list is no picture, but still owns its sidecars.
 	 * @param list<string> $photos
 	 * @param list<string> $videos
 	 * @param list<string> $sidecars
 	 * @return array{pictures: int, orphans: int}
 	 */
 	public static function of(array $photos, array $videos, array $sidecars, PairingExtensions $extensions): array {
-		return ['pictures' => count(self::pictures($photos, $extensions)), 'orphans' => count(OrphanedSidecarRule::orphanNames([...$photos, ...$videos], $sidecars))];
+		return ['pictures' => count(self::pictures([...$photos, ...$videos], $extensions)), 'orphans' => count(OrphanedSidecarRule::orphanNames([...$photos, ...$videos], $sidecars))];
 	}
 
 	/**
@@ -30,8 +30,8 @@ final class PictureTally {
 		$byBase = [];
 		foreach ($names as $key => $name) {
 			$role = $extensions->roleOf(pathinfo($name, PATHINFO_EXTENSION));
-			$base = strtolower(pathinfo($name, PATHINFO_FILENAME));
-			if ($role !== null && $base !== '') {
+			$base = $extensions->pairingBase($name);
+			if ($role !== null && pathinfo($name, PATHINFO_FILENAME) !== '') {
 				$byBase[$base][$role][] = $key;
 			}
 		}

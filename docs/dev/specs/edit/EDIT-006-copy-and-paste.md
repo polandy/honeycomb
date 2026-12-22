@@ -117,10 +117,11 @@ The selection is remembered per user in the view state (ADR 0019).
 
 ### EDIT-006.12 – Paste on a selection is a job
 
-- **Given** a grid selection of pictures, some of them read only
+- **Given** a grid selection of pictures, some of them read only or videos
 - **When** the user pastes settings onto it
 - **Then** it runs as a job with progress and *Stop* (APP-005, level F2); the tiles change as the
-  job reaches them, and the end report lists the written, the skipped (read only) and the failed
+  job reaches them, and the end report lists the written, the skipped (read only, or a video, which
+  has no edit) and the failed
   pictures; *Stop* ends after the picture in flight and says how many were done
 
 ### EDIT-006.13 – The phone loupe keeps its title row
@@ -140,4 +141,5 @@ users.
 | Date | Change |
 |---|---|
 | 2026-12-21 | Accepted with the owner's approval of the editing concept and mockup (step E0) |
-| 2026-12-21 | The Profile group of a RAW picture; paste between input kinds is EDIT-012.3 and .4 (ADR 0125, task T00) |
+| 2026-12-21 | The Profile group of a RAW picture; paste between input kinds is EDIT-012.3 and .4 (ADR 0126, task T00) |
+| 2026-12-22 | Paste on a selection skips a video (.12, ADR 0125) |

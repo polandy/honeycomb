@@ -2,7 +2,7 @@
 
 - Status: accepted
 - Area: edit
-- Origin: [RAW develop concept](../raw-develop.md) (The develop, Settings a RAW adds), ADR 0125,
+- Origin: [RAW develop concept](../raw-develop.md) (The develop, Settings a RAW adds), ADR 0126,
   mockup `docs/dev/mockup/raw-develop/` (`*-colour.png`, `*-recover.png`, `phone-detail.png`,
   `phone-saved.png`); tasks T03, T19, R03, R04, R07, R10 of [the task list](../edit-tasks.md)
 - Depends on: EDIT-001, EDIT-002, EDIT-004, EDIT-010
@@ -156,4 +156,4 @@ profiles and third-party LUTs, a lens profile database, and local edits.
 
 | Date | Change |
 |---|---|
-| 2026-12-21 | Accepted with the owner's approval of the RAW develop concept and ADR 0125 (task T00) |
+| 2026-12-21 | Accepted with the owner's approval of the RAW develop concept and ADR 0126 (task T00) |
