@@ -145,8 +145,8 @@ folder's photos on the same page, with the same grid and loupe, as the cull.
 
 - **Given** the page 390 px wide in *Browse*, on a folder that offers *Mark done*
 - **When** it renders
-- **Then** the toolbar has two rows and nothing in it leaves the viewport; the first starts with the mode
-  label and *Mark done* is not in them but in the ⋯ menu
+- **Then** the toolbar has two rows and nothing in it leaves the viewport; the first starts with the
+  mode label and *Mark done* is not in them but in the ⋯ menu
 
 ### BROWSE-001.14 – A rejected photo carries its cross
 
