@@ -1,6 +1,7 @@
 # 0092 – Browse as a preset of the cull page, and a stateless search
 
 - Status: accepted
+- Amended by: [0126](0126-view-switch-in-the-navigation.md) (where the view switch stands)
 - Date: 2026-12-08
 - Extends: [0060](0060-folder-hierarchy-scope-and-derived-done.md), [0086](0086-one-feedback-concept-for-actions-that-take-time.md)
 

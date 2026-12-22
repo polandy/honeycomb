@@ -355,10 +355,12 @@ Every list, grid and page has all three, and they take the place of the content 
 
 ### 4.8 Navigation
 
-`AppNavigation` (Nextcloud's): the screens (*Folders*, *Browse*, *Folder*, *Similarity*,
+`AppNavigation` (Nextcloud's): the screens (*Folders*, *Browse*, *Cull*, *Folder*, *Similarity*,
 *Duplicates*, *Statistics*, *Orphaned sidecars*, *Selection folders*), then *Recent*, with
 *Settings* at the bottom, and below it the version line "honeycomb 0.15.0" (13 px, maxcontrast;
-it opens *Settings › About*, APP-001.41). *Selection folders* is a removable module (ADR 0104):
+it opens *Settings › About*, APP-001.41). *Browse* and *Cull* are the view switch (BROWSE-002): the
+shown view is the current entry, and a mode label (icon and word, never colour alone) says it on the
+cull page and in the loupe. *Selection folders* is a removable module (ADR 0104):
 its entry, after *Orphaned sidecars*, goes with it (SELFOLDERS-001).
 `FolderBreadcrumb` shows the
 place inside the library, `LoupeContextLine` the shown photo's place inside the loupe's title row

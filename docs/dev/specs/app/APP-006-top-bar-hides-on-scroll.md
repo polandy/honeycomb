@@ -12,7 +12,7 @@ slides away while the user scrolls down through the photos and comes back as soo
 
 ## Behaviour
 
-*Top bar* means the grid toolbar of the cull page (the rows with the folder, the view switch, the
+*Top bar* means the grid toolbar of the cull page (the rows with the mode label, the folder, the
 filters and the search field). Nextcloud's own header is not touched, and neither is the *Folders*
 screen, whose title row scrolls away with its list, or the Immich grid's own toolbar. The decision
 is a pure function of the scroll position (`src/logic/bar-visibility.ts`); the grid only feeds it
@@ -80,6 +80,14 @@ Decided per the design concept (the user always reaches an action they need):
 - **When** the bar hides or shows
 - **Then** it does so without a slide
 
+### APP-006.9 – A hidden bar leaves the mode label
+
+- **Given** the bar has slid away
+- **When** the grid shows
+- **Then** the mode label (BROWSE-002.18) floats top left of the grid, beside the navigation
+  toggle, and goes when the bar returns
+
 ## History
 
 - Added with issue 311.
+- 2026-12-22: the mode label floats while the bar is hidden (APP-006.9, honeycomb-603).

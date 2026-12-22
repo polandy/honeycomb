@@ -2,8 +2,9 @@
 
 - Status: accepted
 - Area: browse
-- Origin: ADR 0092; mockup `docs/dev/mockup/browse/index.html` (view switch, count line, swipe);
-  owner approval 2026-12-08
+- Origin: ADR 0092, ADR 0126; mockups `docs/dev/mockup/browse/index.html` (count line, swipe) and
+  `docs/dev/mockup/view-switch-nav/index.html` (navigation entries, mode label, variant A); owner
+  approval 2026-12-08 and 2026-12-22
 - Depends on: BROWSE-001, GRID-002, LOUPE-002, KEYS-001, SETTINGS-001, STATS-001, XMP-008
 
 ## Purpose
@@ -13,11 +14,30 @@ page's preset without leaving the folder, the photo or the place in the grid.
 
 ## Behaviour
 
-- **The switch.** A two-segment control *Browse* | *Cull* (`role="group"` labelled "View", each
-  segment `aria-pressed`) stands at the left of the toolbar's second row. Their tooltips read
-  "Every photo, stays on the photo" and "Rejected hidden, goes to the next undecided photo,
-  progress". On a phone it is the ⋯ menu entry *Switch to Cull view* or *Switch to Browse view*
-  (BROWSE-001). The results of a search show no switch (SEARCH-003).
+- **The switch.** The view switch is the pair of navigation entries *Browse* and *Cull*, right
+  after *Folders* (APP-001). Their tooltips read "Browse view (V)" and "Cull view (V)". The entry
+  of the shown view carries `aria-current="page"`; neither does on *Folders*, on a page of its own,
+  without an open folder set or in the loupe's group view. Search results belong to *Browse*
+  (SEARCH-003): *Browse* is marked there. The toolbar holds no switch.
+- **In a folder.** With a folder set open and no search results covering it, either entry switches
+  in place; pressing the entry of the shown view changes nothing. On a phone the navigation closes
+  after the press.
+- **From elsewhere.** From *Folders*, a page of its own or the search results (which close),
+  *Browse* opens the Browse position (BROWSE-004) and *Cull* the newest resume position, the first
+  row of *Recent*, as pressing that row does: at its photo, in the *Cull* view. Without a resume
+  position *Cull* shows *Folders* and the toast "Choose a folder to cull".
+- **The target.** Where the navigation sits beside the page (not on a phone), an entry says where
+  it leads in a quiet second word: the folder of the Browse position or the folder set of the
+  newest cull, and "switch here" on the other view's entry while a folder set is open. It is the
+  entry's accessible description, not its name.
+- **V and the loupe.** `V` toggles the view in the grid and the loupe (KEYS-001.21), and the
+  loupe's ⋯ menu has *Switch to Cull view* or *Switch to Browse view*. The loupe stays on its
+  photo, also one the new filter hides, and pages through the new view's photos. Over search
+  results neither is offered.
+- **Mode label.** An icon and the view's word, in *Cull* with the progress ("Cull · 7/10"),
+  starts the toolbar's first row, floats top left while the bar is hidden (APP-006.9) and stands
+  in the loupe's title row, where over search results it reads "Browse". It is text, not a
+  control. A phone's toolbar shows the word without the progress, which its second row has.
 - **Switching keeps the place.** Switching keeps the folder, the focused photo and the scroll
   position. When the new flag filter hides the focused photo, the focus moves to the next shown
   photo of its folder, else the previous one. A toast says what changed: "Browse view: every
@@ -45,24 +65,23 @@ page's preset without leaving the folder, the photo or the place in the grid.
   (BROWSE-004) is the one thing viewing stores.
 - **Mark done.** *Mark done* and *Reopen* stand right in the second row in both views for a
   folder without subfolders (FOLDERS-008).
-- **Remembered.** The view is not a setting: the navigation entry *Browse* opens *Browse*, a
-  cull opened from *Folders* or *Recent* opens *Cull*.
+- **Remembered.** The view is not a setting: *Browse* from elsewhere opens the *Browse* view, a
+  cull opened from *Folders*, *Recent* or *Cull* opens the *Cull* view, also when its folder set
+  is the one already open.
 
 ## Acceptance criteria
 
-### BROWSE-002.1 – The switch stands left in the second row
+### BROWSE-002.1 – The navigation entries are the switch
 
-- **Given** the cull page 1,200 px wide
+- **Given** the cull page with a folder set open
 - **When** it renders
-- **Then** the second toolbar row starts with the group "View" holding *Browse* and *Cull*, one
-  of them `aria-pressed="true"`
-- **And** below 600 px the group leaves the toolbar and the ⋯ menu offers *Switch to Browse
-  view* or *Switch to Cull view*
+- **Then** the navigation lists *Browse* and *Cull* right after *Folders*, the toolbar holds no
+  group "View", and the loupe's ⋯ menu offers *Switch to Browse view* or *Switch to Cull view*
 
 ### BROWSE-002.2 – Switching keeps folder, photo and scroll
 
 - **Given** *Browse* on `B`, scrolled to row 30, with the picked `IMG_0310` focused
-- **When** the user presses *Cull*
+- **When** the user presses the navigation entry *Cull*
 - **Then** `B` stays selected, `IMG_0310` stays focused, the grid stays at row 30, and the toast
   reads "Cull view: rejected hidden, goes to the next undecided photo, progress"
 
@@ -134,11 +153,40 @@ page's preset without leaving the folder, the photo or the place in the grid.
 - **When** the user opens the loupe, steps through 20 photos, zooms and switches views
 - **Then** no sidecar is written and no decision or active time is counted (STATS-001)
 
-### BROWSE-002.14 – The entry decides the view
+### BROWSE-002.14 – From elsewhere each entry opens its target
 
-- **Given** the user last used *Cull* on `B`
-- **When** the user presses *Browse* in the navigation
-- **Then** the page opens in *Browse*; *Cull* on a row of *Folders* opens it in *Cull*
+- **Given** the Browse position `B` and the newest resume position on `Wedding`
+- **When** the user presses *Browse* on *Folders*, *Statistics* or the search results
+- **Then** `B` opens in *Browse*; *Cull* opens `Wedding` at its photo in *Cull*, and without a
+  resume position shows *Folders* with the toast "Choose a folder to cull"
+
+### BROWSE-002.15 – The navigation marks the shown view
+
+- **Given** a folder set open in *Cull*
+- **When** the navigation shows
+- **Then** only *Cull* has `aria-current="page"`; on search results only *Browse* has it, on
+  *Folders* and *Statistics* neither
+
+### BROWSE-002.16 – An entry says where it leads
+
+- **Given** the desktop navigation, the Browse position `B`, the newest cull `Wedding`
+- **When** *Folders* shows
+- **Then** *Browse* carries "B" and *Cull* "Wedding"; with a folder set open in *Cull*, *Browse*
+  carries "switch here" and *Cull* nothing
+
+### BROWSE-002.17 – The loupe switches on its photo
+
+- **Given** the loupe in *Browse* on the rejected `IMG_0311`
+- **When** the user presses `V`
+- **Then** the loupe still shows `IMG_0311`, its label reads "Cull", and the next photo is one
+  the *Cull* view shows
+
+### BROWSE-002.18 – The mode label names the view
+
+- **Given** *Cull* on a folder of 10 photos, 7 decided
+- **When** the grid and then the loupe show
+- **Then** the toolbar's first row starts with "Cull · 7/10" (on a phone "Cull") and the loupe's
+  title row holds "Cull · 7/10"; in *Browse* both read "Browse"
 
 ## Out of scope
 
@@ -151,3 +199,4 @@ page's preset without leaving the folder, the photo or the place in the grid.
 |---|---|
 | 2026-12-08 | Created from the approved Browse and Search concept (ADR 0092). |
 | 2026-12-08 | .1: the phone switches by the ⋯ menu; .2: the grid keeps the place of the focused photo, or of the top row when the focus is out of view (#270). |
+| 2026-12-22 | The switch moves into the navigation entries *Browse* and *Cull*, with the mode label, `V` and the loupe's ⋯ entry (.1, .14–.18, ADR 0126, honeycomb-603). |
