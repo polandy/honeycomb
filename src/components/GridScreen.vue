@@ -48,6 +48,8 @@ const { folderSet, pictures, folderPaths, folders, grouped, view, progress, capp
 const search = folderTree?.search
 /** Whether search results take the grid's place, not a found folder (SEARCH-003). */
 const searching = computed(() => search?.showing.value === true)
+/** The view the mode labels name: search results are *Browse* (BROWSE-002.18). */
+const modeView = computed(() => (searching.value ? BROWSE_VIEW : cull.pageView.value))
 /** The selection mode the grid shows: the results' own while they show (GRID-003.21). */
 const shownSelection = computed(() => (searching.value && search !== undefined ? search.selection : selection))
 const selecting = computed(() => shownSelection.value.selecting.value)
@@ -175,6 +177,7 @@ defineExpose({ grid })
 						:tasks="toolbarTasks"
 						:done="toolbarDone"
 						:searching="search?.fieldOpen.value === true"
+						:modeView="modeView"
 						@changeFolders="pickerOpen = true"
 						@home="home.back"
 						@back="home.back"
@@ -226,7 +229,7 @@ defineExpose({ grid })
 				</div>
 			</div>
 		</div>
-		<FloatingModeLabel v-if="headerShown && bar.hidden.value" :view="searching ? BROWSE_VIEW : cull.pageView.value" :progress="toolbarProgress" />
+		<FloatingModeLabel v-if="headerShown && bar.hidden.value" :view="modeView" :progress="toolbarProgress" />
 		<SearchStrip
 			v-if="search !== undefined && headerShown && !search.away.value && (search.text.value !== '' || search.fieldOpen.value)"
 			:scope="search.scope.value"

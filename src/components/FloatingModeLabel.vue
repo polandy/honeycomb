@@ -31,6 +31,8 @@ const props = defineProps<{
 	position: absolute;
 	inset-block-start: calc(2 * var(--default-grid-baseline));
 	inset-inline-start: calc(var(--default-clickable-area) + 3 * var(--default-grid-baseline));
+	background: var(--honeycomb-photo-shade);
+	color: #fff;
 	box-shadow: 0 2px 8px var(--color-box-shadow);
 }
 </style>

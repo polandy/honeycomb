@@ -220,7 +220,7 @@ const modes = useAppModes({ cull, recent, browseTree, browsePosition, loupe: lou
 provideCullContext({ cull, rotation, staleSidecarOf: (picture) => isListingPicture(picture) && pictureState(picture, sidecarFlow.sync.rows.value).staleSidecar, selection, decide, decideSaying, undoSaying, clearFlags, reduceSeries, xmpExport, editSeries: editSelection, deleting, moving, copying: copy.flow, downloading, resume, seriesCompare, unsaved: sidecars.waiting, saves: { pending: computed(() => cull.savingFlags.value + sidecars.held.value + rotation.pending.value), notSaved: cull.writesNotSaved }, tagEntry, headerShown, home: { fromList: home.fromList, back: home.back, done: gridDone }, folderTree: { ...browseTree, step: stepFolder, stepOpen: () => stepOpenFolder(1), focus: browsePosition.focus }, sections, openLoupe, openSettings: () => openSettings(), loupe: loupeOpening, restOffer, toast: toast.show, toastError: toast.showError, flagApi: props.flags, settings, updateSettings, viewState, storage: props.storage, imageUrl: pictureUrl, loads: images.loads, originalsProtected, lookalikeRemoval: duplicates.forLoupe(cull, loupe), modes })
 /** Whether the Browse tree holds the folder, so the address may name it (BROWSE-006.12). */
 const browsable = (path: string) => home.roots.value.length > 0 && isInsideRoots(home.roots.value, path)
-const source = useFolderSetOpening(props.location, { folderSet: () => folderSet.value, hidden: () => home.shown.value, browsable, shownFileId: shownFile, pageView: () => cull.pageView.value, openBrowse: browseTree.openAddress, open: cull.open, list: recent.list, openPosition: recent.open, offer: resume.offer, resumeAt: resume.resumeAt, resume: resume.resume, leave: () => {
+const source = useFolderSetOpening(props.location, { folderSet: () => folderSet.value, hidden: () => home.shown.value, browsable, shownFileId: shownFile, pageView: () => cull.pageView.value, openBrowse: browseTree.openAddress, open: cull.open, list: recent.list, openPosition: recent.open, offer: resume.offer, resumeAt: resume.resumeAt, resume: resume.resume, showCull: () => void (cull.pageView.value === CULL_VIEW || cull.setPageView(CULL_VIEW)), leave: () => {
 	pickerOpen.value = false
 	home.hide()
 }, choose: (target) => (target === BROWSE_VIEW || target === CULL_VIEW ? modes.choose(target) : target === 'similarity' || target === 'orphaned-sidecars' || target === 'duplicates' || target === 'selection-folders' ? openPage(target) : target === 'folder-picker' ? (pickerOpen.value = true) : openSettingsTarget(target)) })
@@ -237,9 +237,8 @@ function leaveToFolders() {
 	recent.cancel()
 	home.back()
 }
-/** Opens a folder set under *Recent* at its resume position, in the Cull view (BROWSE-002). */
+/** Opens a folder set under *Recent* at its resume position (BROWSE-002). */
 function openRecent(position: ResumePosition) {
-	cull.setPageView(CULL_VIEW)
 	return source.openRecent(position)
 }
 /** Lists the folder set and opens it with its resume offer. */

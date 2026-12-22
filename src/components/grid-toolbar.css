@@ -28,7 +28,7 @@
 	}
 }
 
-/* The folder row and, below it, the view row with the view switch at its left (BROWSE-002.1). */
+/* The folder row and, below it, the view row. */
 .grid-toolbar__row {
 	display: flex;
 	flex: 1 1 100%;
@@ -177,7 +177,7 @@
 	inset: 0;
 }
 
-/* On a phone the view switch, Mark done and Reopen move into the More menu (GridMoreMenu); the folder row keeps to one line, its folder button giving way (BROWSE-001.13). */
+/* On a phone Mark done and Reopen move into the More menu (GridMoreMenu); the folder row keeps to one line, its folder button giving way (BROWSE-001.13). */
 @media (max-width: 599px) {
 	/* The second row has the progress (BROWSE-002.18). */
 	.grid-toolbar__mode :deep(.mode-label__progress) {

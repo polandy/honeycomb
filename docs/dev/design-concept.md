@@ -297,7 +297,7 @@ right.
 
 | Component | Use | States beyond §4.1 |
 |---|---|---|
-| Segment (`shared/segment.css`, `ViewSwitch`) | 2–4 exclusive views or modes, always visible | Selected (accent fill, `aria-pressed`); wraps to two rows on a phone, never scrolls |
+| Segment (`shared/segment.css`) | 2–4 exclusive views or modes, always visible | Selected (accent fill, `aria-pressed`); wraps to two rows on a phone, never scrolls |
 | Chip (`FlagFilter`, filter bar chips, `TagFilter`) | Filters: multi-select, none selected means no filter | Selected (accent ring and tonal fill), with count, icon-only on a phone |
 | `NcCheckboxRadioSwitch` | A setting that applies at once (switch) or a choice inside a form (checkbox, radio) | Checked, indeterminate, disabled |
 | `SearchField`, `TagEntry` | Text entry with suggestions | Empty (placeholder says what to type), with value (clear button), no result, error |
@@ -566,7 +566,7 @@ and dark, and a read of `src/`). None is fixed here; each becomes a `TODO.md` it
 9. Radius: 23 distinct raw values; pills as 14, 17 and 22 px (`FlagFilter.vue`,
    `filter-bar.css`, `LoupeTitleRow.vue`, `job-strip.css`).
 10. Control sizes: 32 px and 28 px hit areas with a fine pointer (`grid-toolbar.css`,
-    `ViewSwitch.vue`, `FlagFilter.vue`, `SearchField.vue`); 48 px overrides (`GridDoneBand.vue`,
+    `FlagFilter.vue`, `SearchField.vue`); 48 px overrides (`GridDoneBand.vue`,
     `UndoToast.vue`); literal 44 px in 23 places.
 11. Fixed: *Try again* in the loupe's status line takes taps over 44 px on touch (`LoupeStatusLine.vue`).
 12. Motion: 150, 180, 200, 220 and 300 ms with six easings, `s` and `ms` mixed; transitions

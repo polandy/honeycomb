@@ -24,7 +24,7 @@ function overResults() {
 		openRecent: () => {},
 		showFolders: () => {},
 		toast: () => {},
-	} as unknown as AppModeSources)
+	} as AppModeSources)
 	return { modes, done }
 }
 

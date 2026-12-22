@@ -14,7 +14,7 @@ import { fireAndLog } from '../shared/fire-and-log.ts'
 export interface AppModeSources {
 	readonly cull: Pick<ReturnType<typeof useCull>, 'folderSet' | 'pageView' | 'setPageView' | 'view'>
 	readonly recent: Pick<ReturnType<typeof useRecent>, 'listing' | 'newest' | 'stored'>
-	readonly browseTree: Pick<BrowseTreeFlow, 'browse' | 'search'>
+	readonly browseTree: { readonly browse: BrowseTreeFlow['browse'], readonly search: Pick<BrowseTreeFlow['search'], 'showing' | 'clear'> }
 	readonly browsePosition: Pick<BrowsePositionFlow, 'name'>
 	readonly loupe: Pick<ReturnType<typeof useLoupeOpening>, 'keepOn'>
 	/** The folder grid while it shows. */

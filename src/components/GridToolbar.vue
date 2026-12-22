@@ -4,6 +4,7 @@
 -->
 <script setup lang="ts">
 import type { ToolbarDone, ToolbarFolders, ToolbarProgress, ToolbarSelection, ToolbarTasks, ToolbarView } from '../grid/grid-toolbar.ts'
+import type { PageView } from '../logic/browse-preset.ts'
 import type { Flag } from '../logic/decision.ts'
 import type { SortOrder } from '../logic/picture-order.ts'
 
@@ -34,6 +35,8 @@ const props = defineProps<{
 	done?: ToolbarDone | null
 	/** Whether the phone's search field takes the first row (SEARCH-001.2). */
 	searching?: boolean
+	/** The view the mode label names, where it is not the folder's: search results are *Browse* (BROWSE-002.18). */
+	modeView?: PageView
 }>()
 
 const emit = defineEmits<{
@@ -50,7 +53,6 @@ const emit = defineEmits<{
 	'update:groupByFolder': [group: boolean]
 	'update:fileNames': [shown: boolean]
 	'update:flags': [flags: ReadonlySet<Flag>]
-	/** Switch the page to the view (BROWSE-002). */
 	'update:filtersOpen': [open: boolean]
 	'update:sortOrder': [order: SortOrder]
 	'update:selecting': [selecting: boolean]
@@ -108,7 +110,7 @@ const setName = computed(() => {
 <template>
 	<div class="grid-toolbar" :class="{ 'grid-toolbar--selecting': props.selection.selecting, 'grid-toolbar--searching': props.searching }">
 		<div class="grid-toolbar__row grid-toolbar__row--folder">
-			<ModeLabel class="grid-toolbar__mode" :view="props.view.pageView" :progress="props.progress" />
+			<ModeLabel class="grid-toolbar__mode" :view="props.modeView ?? props.view.pageView" :progress="props.progress" />
 			<nav class="grid-toolbar__crumbs" :class="{ 'grid-toolbar__crumbs--tree': props.folders.tree !== undefined }" :aria-label="t('honeycomb', 'Breadcrumb')">
 				<NcButton
 					v-if="props.folders.tree !== undefined"

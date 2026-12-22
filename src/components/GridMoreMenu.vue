@@ -314,7 +314,7 @@ const emit = defineEmits<{
 	white-space: normal;
 }
 
-/* From 600 px the toolbar shows the view switch itself (GridToolbar). */
+/* From 600 px the toolbar shows these actions itself (GridToolbar). */
 @media (min-width: 600px) {
 	.grid-more-menu__phone {
 		display: none;
