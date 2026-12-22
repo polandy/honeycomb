@@ -18,7 +18,7 @@
 	padding-inline-start: calc(2 * var(--default-grid-baseline));
 }
 
-.grid-toolbar__row > .grid-toolbar__crumbs {
+.grid-toolbar__row > .grid-toolbar__mode {
 	margin-inline-start: calc(var(--honeycomb-toggle-gutter) - 2 * var(--default-grid-baseline));
 }
 
@@ -179,6 +179,11 @@
 
 /* On a phone the view switch, Mark done and Reopen move into the More menu (GridMoreMenu); the folder row keeps to one line, its folder button giving way (BROWSE-001.13). */
 @media (max-width: 599px) {
+	/* The second row has the progress (BROWSE-002.18). */
+	.grid-toolbar__mode :deep(.mode-label__progress) {
+		display: none;
+	}
+
 	.grid-toolbar [data-mark-done],
 	.grid-toolbar [data-reopen] {
 		display: none;
@@ -217,6 +222,11 @@
 	.grid-toolbar__folder-button {
 		min-width: 0;
 		max-width: 100%;
+	}
+
+	/* The name takes the icon's room beside the mode label. */
+	.grid-toolbar__folder-button :deep(.button-vue__icon) {
+		display: none;
 	}
 
 	/* The open search field takes the first row alone (SEARCH-001.2). */
