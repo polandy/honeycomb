@@ -15,6 +15,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, wa
 import NcButton from '@nextcloud/vue/components/NcButton'
 import AppIcon from './AppIcon.vue'
 import FileKindChip from './FileKindChip.vue'
+import FloatingModeLabel from './FloatingModeLabel.vue'
 import LoupeContextLine from './LoupeContextLine.vue'
 import LoupeLookalikeChip from './LoupeLookalikeChip.vue'
 import LoupeMoreMenu from './LoupeMoreMenu.vue'
@@ -105,6 +106,8 @@ const PHONE_QUERY = '(max-width: 520px)'
 const fullscreen = useFullscreenState()
 /** A phone folds fullscreen and the Nextcloud navigation into the More menu, so the row stays one line (LOUPE-001.35). */
 const folded = useMediaQuery(PHONE_QUERY)
+/** Where the row has no room for the mode label, which then floats under it (BROWSE-002.18). */
+const modeFloats = useMediaQuery('(max-width: 1099px)')
 const countText = computed(() => {
 	if (props.results !== null) {
 		const place = { position: formatNumber(props.index + 1), count: formatNumber(props.count) }
@@ -189,7 +192,10 @@ const NAME_SEPARATOR = '·'
 				<AppIcon name="close" />
 			</template>
 		</NcButton>
-		<ModeLabel v-if="props.mode !== null" :view="props.mode.view" :progress="props.mode.progress" />
+		<ModeLabel
+			v-if="props.mode !== null && !modeFloats"
+			:view="props.mode.view"
+			:progress="props.mode.progress" />
 		<div class="loupe-title-row__source">
 			<h2 class="loupe-title-row__name" :aria-label="props.name">
 				<button
@@ -335,6 +341,11 @@ const NAME_SEPARATOR = '·'
 			@rotate="emit('rotate', $event)"
 			@update:filmstripOpen="emit('update:filmstripOpen', $event)"
 			@update:flagButtonsShown="emit('update:flagButtonsShown', $event)" />
+		<FloatingModeLabel
+			v-if="props.mode !== null && modeFloats"
+			class="loupe-title-row__floating"
+			:view="props.mode.view"
+			:progress="props.mode.progress" />
 	</header>
 </template>
 

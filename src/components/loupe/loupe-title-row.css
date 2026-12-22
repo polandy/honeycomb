@@ -144,6 +144,18 @@
 	box-shadow: 0 0 0 1px var(--file-kind-paper);
 }
 
+/* Hung under the header, over the photo, so it takes no room in the row. */
+.loupe-title-row__floating {
+	position: absolute;
+	inset-block-start: 100%;
+	inset-inline: 0;
+	pointer-events: none;
+}
+
+.loupe-title-row .loupe-title-row__floating :deep(.mode-label) {
+	inset-inline-start: calc(2 * var(--default-grid-baseline));
+}
+
 /* The status items sit in the row on a desktop, so their wrapper takes no box. */
 .loupe-title-row__status {
 	display: contents;

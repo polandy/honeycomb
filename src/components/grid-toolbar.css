@@ -179,11 +179,6 @@
 
 /* On a phone Mark done and Reopen move into the More menu (GridMoreMenu); the folder row keeps to one line, its folder button giving way (BROWSE-001.13). */
 @media (max-width: 599px) {
-	/* The second row has the progress (BROWSE-002.18). */
-	.grid-toolbar__mode :deep(.mode-label__progress) {
-		display: none;
-	}
-
 	.grid-toolbar [data-mark-done],
 	.grid-toolbar [data-reopen] {
 		display: none;
@@ -197,8 +192,10 @@
 		flex-shrink: 0;
 	}
 
+	/* The mode label's fractional width shifts the crumbs; a hard edge snaps inward and cuts the folder button. */
 	.grid-toolbar__row--folder > .grid-toolbar__crumbs {
-		overflow: hidden;
+		overflow: clip;
+		overflow-clip-margin: 1px;
 	}
 
 	/* The view row keeps to one line too: the counter wraps its text, so the save state never takes a third row (GRID-001.30). */
@@ -244,6 +241,13 @@
 @media (max-width: 899px) {
 	.grid-toolbar__wide,
 	.grid-toolbar__parents {
+		display: none;
+	}
+}
+
+/* Too little room for the label's progress beside the folder's name; the second row has it (BROWSE-002.18). */
+@container grid-toolbar (max-width: 760px) {
+	.grid-toolbar__mode :deep(.mode-label__progress) {
 		display: none;
 	}
 }
