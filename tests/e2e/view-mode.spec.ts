@@ -15,6 +15,8 @@ const DEVICES: Record<string, BrowserContextOptions> = {
 }
 /** The widths at which no touched page may scroll sideways. */
 const NARROW = [{ width: 360, height: 800 }, { width: 390, height: 844 }, { width: 1194, height: 834 }]
+/** The reference tablet, portrait. */
+const TABLET = { width: 744, height: 1133 }
 /** Photos enough for the grid to scroll several screens on a phone. */
 const PHOTOS = 45
 
@@ -63,13 +65,11 @@ async function expectNothingPastTheViewport(page: Page) {
 /** The width of the label's short form, the icon alone. */
 const SHORT_WIDTH = 34
 
-/** Asserts the label's form: the icon alone, or wider with its words. */
+/** Asserts the label's form: the icon alone, or its words in the flow beside it. */
 async function expectShortLabel(label: Locator, short: boolean) {
-	const width = async () => (await label.boundingBox())!.width
+	await expect(label.locator('.mode-label__word')).toHaveCSS('position', short ? 'absolute' : 'static')
 	if (short) {
-		await expect.poll(width).toBe(SHORT_WIDTH)
-	} else {
-		await expect.poll(width).toBeGreaterThan(SHORT_WIDTH)
+		await expect(label).toHaveCSS('width', `${SHORT_WIDTH}px`)
 	}
 }
 
@@ -177,6 +177,12 @@ for (const [device, options] of Object.entries(DEVICES)) {
 			await expect(label).toContainText('Cull')
 			await expect(loupe).toContainText('IMG_0002')
 			await page.screenshot({ path: testInfo.outputPath(`loupe-${device}.png`) })
+			if (device === 'phone') {
+				await page.setViewportSize(TABLET)
+				await expectShortLabel(label, true)
+				await expectNothingPastTheViewport(page)
+				await page.screenshot({ path: testInfo.outputPath('loupe-tablet.png') })
+			}
 		})
 	})
 }
