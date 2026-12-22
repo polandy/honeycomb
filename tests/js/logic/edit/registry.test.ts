@@ -58,6 +58,37 @@ describe('createRegistry', () => {
 		expect(ids(adjustments.byGroup('light', 'rendered'))).toEqual(['balance'])
 	})
 
+	it('lets adjustments of different kinds name one parameter and lists it once', () => {
+		const exposure = param('exposure')
+		const adjustments = createRegistry([
+			adjustment('display', { inputs: ['rendered'], params: [exposure] }),
+			adjustment('scene', { inputs: ['raw'], domain: 'scene', params: [exposure] }),
+		])
+
+		expect(ids(adjustments.params())).toEqual(['exposure'])
+		expect(ids(adjustments.params('rendered'))).toEqual(['exposure'])
+		expect(ids(adjustments.params('raw'))).toEqual(['exposure'])
+	})
+
+	it('rejects a parameter named by two adjustments that share one kind', () => {
+		const exposure = param('exposure')
+
+		expect(() => createRegistry([
+			adjustment('both', { params: [exposure] }),
+			adjustment('scene', { inputs: ['raw'], params: [exposure] }),
+		])).toThrow(new DuplicateRegistrationError('parameter id', 'exposure'))
+	})
+
+	it.each([
+		['parameter id', param('a', { crs: 'Other' }), 'a'],
+		['crs name', param('b', { crs: 'Crsa' }), 'Crsa'],
+	] as const)('rejects another entry with the same %s, even for another kind', (what, other, name) => {
+		expect(() => createRegistry([
+			adjustment('a', { inputs: ['rendered'] }),
+			adjustment('b', { inputs: ['raw'], params: [other] }),
+		])).toThrow(new DuplicateRegistrationError(what, name))
+	})
+
 	it('lists the stages of one group in pipeline order', () => {
 		const adjustments = createRegistry([adjustment('vibrance', { group: 'colour' }), adjustment('contrast'), adjustment('exposure', { domain: 'scene' })])
 
