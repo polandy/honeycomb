@@ -2,6 +2,26 @@
 
 For the maintainer. How a release becomes a tarball on GitHub and in the Nextcloud App Store.
 
+## The full run of the release pull request
+
+The release pull request is rebuilt after every merge to `main`, so its `pull_request` run is
+light: changed paths, workflow lint, REUSE lint, markdownlint, Convention gates and `CI gate`.
+`CI gate` is then **red** on purpose ("the full set did not run"): a green gate always means that
+everything ran. Only a `release-please--` branch of this repository runs light; a fork's branch of
+that name runs every job group on both Nextcloud versions.
+
+When a release is wanted, start the full run and merge once it is green:
+
+```sh
+gh workflow run ci.yml --ref release-please--branches--main--components--honeycomb
+```
+
+It runs every job group and both the oldest and the newest Nextcloud, as on `main`, and its
+`CI gate` is the newest one on the same head commit, so the required check, the reuse of the tree on
+`main` and the release gate read it. A later merge to `main` moves the branch: the new head has only
+a red light gate, so start the full run again. A problem that only the version-bump tree has
+(changelog, version files, release fixture) shows in this run, not after each merge.
+
 ## What happens on a release
 
 Merging the release pull request makes release-please tag the release and publish it on GitHub.
@@ -14,17 +34,15 @@ that pull request's head, whose CI already ran. The script therefore first asks 
 merged pull requests of the released commit whose head branch starts with `release-please--`; when
 one's head has exactly the released tree (the same git tree hash) and its newest `CI gate` run is a
 success, the gate passes at once. A different tree, a red, pending or missing gate on that head, no
-such pull request or any API doubt skips this shortcut. CI on a release pull request runs every job
-group and both the oldest and the newest Nextcloud, as on `main`, so its gate covers what the main
-run would.
+such pull request or any API doubt skips this shortcut.
 
 Without the shortcut, the released commit itself needs the green gate. CI on it is often still
 queued when the job starts, so the script waits for the gate run to appear and finish (every 20 s,
 up to 90 polls, about 30 minutes; `RELEASE_GATE_POLLS` and `RELEASE_GATE_INTERVAL` change
 this). A red gate fails at once naming the result; a gate that does not finish in time fails with
 "CI gate did not finish": re-run the job once CI is done. A commit that still has no gate run after
-the wait, for example because the release pull request was opened without CI, gets one by running
-the CI workflow on it by hand (*Actions → CI → Run workflow*, or
+the wait gets one by running the CI
+workflow on it by hand (*Actions → CI → Run workflow*, or
 `gh workflow run ci.yml --ref <branch>`) and then re-running the job. The job then:
 
 1. builds the frontend (`npm ci`, `npm run build`) and runs `scripts/package.sh`, which packs

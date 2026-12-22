@@ -37,6 +37,7 @@ jobs:
       app: ${{ steps.groups.outputs.app }}
       scripts: ${{ steps.groups.outputs.scripts }}
       safety: ${{ steps.groups.outputs.safety }}
+      light: ${{ steps.groups.outputs.light }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -46,9 +47,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.number }}
-          # The release pull request runs everything, as main would: the release gate accepts its CI gate (docs/dev/releasing.md).
+          # A release-please--* head lists no files, so all groups run; ci-changes.sh makes this repository's own light (docs/dev/releasing.md).
           RELEASE_PR: ${{ startsWith(github.head_ref, 'release-please--') }}
           EVENT: ${{ github.event_name }}
+          HEAD_BRANCH: ${{ github.head_ref }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
           GH_REPO: ${{ github.repository }}
           COMMIT_SHA: ${{ github.sha }}
         run: |
@@ -339,7 +342,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Pull requests run the newest Nextcloud only; main, the release pull request, the nightly run and a manual run add the oldest;
+        # Pull requests run the newest Nextcloud only; main, a fork's release-please--* head, the nightly run and a manual run add the oldest;
         # a reused main tree runs the oldest only.
         nextcloud: ${{ fromJSON(needs.changes.outputs.reuse == 'true' && '["oldest"]' || github.event_name == 'pull_request' && !startsWith(github.head_ref, 'release-please--') && '["newest"]' || '["oldest", "newest"]') }}
         # Each runner runs two shards side by side, each with its own Nextcloud (scripts/e2e-runner.sh).
@@ -536,6 +539,8 @@ jobs:
           EVENT: ${{ github.event_name }}
           APP: ${{ needs.changes.outputs.app }}
           E2E: ${{ needs.e2e.result }}
+          LIGHT: ${{ needs.changes.outputs.light }}
+          HEAD_BRANCH: ${{ github.head_ref }}
         run: |
           echo "results: $RESULTS"
           scripts/ci-gate.sh
