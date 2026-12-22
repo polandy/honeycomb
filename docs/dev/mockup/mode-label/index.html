@@ -1,0 +1,683 @@
+<!doctype html>
+<!-- SPDX-FileCopyrightText: 2026 honeycomb contributors -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>One steady mode label for Browse and Cull</title>
+<link rel="icon" href="data:,">
+<style>
+/* ===== The page around the frames; not part of the design ===== */
+:root {
+	--doc-bg: #f6f5f1; --doc-surface: #fff; --doc-text: #1d1c19; --doc-muted: #66625a; --doc-line: #dcd8ce; --doc-accent: #9a5800; --doc-soft: #fbeed8;
+	--doc-font: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', sans-serif;
+	color-scheme: light;
+}
+:root[data-theme='dark'] { --doc-bg: #16150f; --doc-surface: #211f19; --doc-text: #ece9e1; --doc-muted: #a8a296; --doc-line: #3b382f; --doc-accent: #f0b35a; --doc-soft: #33280f; color-scheme: dark }
+html, body { margin: 0 }
+body { background: var(--doc-bg); color: var(--doc-text); font: 15px/1.55 var(--doc-font) }
+main { box-sizing: border-box; max-width: 1344px; margin: 0 auto; padding: 16px 16px 64px }
+h1 { margin: 8px 0; font-size: 26px; line-height: 1.2 }
+h2 { margin: 40px 0 4px; padding-top: 12px; border-top: 1px solid var(--doc-line); font-size: 20px }
+h3 { margin: 20px 0 8px; font-size: 16px }
+p, li { max-width: 76ch; margin-block: 8px }
+ul, ol { padding-inline-start: 22px }
+code { font-size: .88em; overflow-wrap: anywhere }
+a { color: var(--doc-accent) }
+.note { padding: 8px 14px; border-inline-start: 3px solid var(--doc-accent); border-radius: 0 8px 8px 0; background: var(--doc-soft) }
+.scroll { overflow-x: auto }
+table { border-collapse: collapse; background: var(--doc-surface); font-size: 14px }
+th, td { padding: 6px 10px; border: 1px solid var(--doc-line); text-align: start; vertical-align: top }
+.controls { position: sticky; z-index: 50; top: 0; display: flex; flex-wrap: wrap; gap: 6px 14px; padding: 8px 16px; border-bottom: 1px solid var(--doc-line); background: var(--doc-bg) }
+.controls fieldset { display: flex; align-items: center; gap: 0; margin: 0; padding: 0; border: 0 }
+.controls legend { float: left; margin-inline-end: 6px; padding: 0; color: var(--doc-muted); font-size: 13px }
+.controls button { min-height: 36px; padding: 0 10px; border: 1px solid var(--doc-line); background: var(--doc-surface); color: inherit; font: inherit; font-size: 13px; cursor: pointer }
+.controls button[aria-pressed='true'] { background: var(--doc-text); color: var(--doc-bg) }
+.controls a { align-self: center; font-size: 13px }
+.group { display: flex; flex-wrap: wrap; gap: 14px 16px; align-items: flex-start }
+.group + .group { margin-top: 16px }
+.group--wide { flex-direction: column }
+figure { min-width: 0; max-width: 100%; margin: 0 }
+/* A frame as wide as the screen uses the page's margins too, so nothing of it is cut. */
+@media (max-width: 430px) { .scroll { margin-inline: -16px } }
+@media (max-width: 1311px) { .group--wide .scroll { margin-inline: -16px } }
+figcaption { margin-bottom: 4px; color: var(--doc-muted); font-size: 13px }
+figcaption b { color: var(--doc-text) }
+.new figcaption b { color: var(--doc-accent) }
+.hidden { display: none }
+
+/* ===== Nextcloud's and the app's variables; a frame stands in for the window ===== */
+.frame {
+	--color-main-background: #fff; --color-background-hover: #f5f5f5; --color-background-dark: #ededed; --color-background-darker: #dbdbdb;
+	--color-main-text: #222; --color-text-maxcontrast: #6b6b6b; --color-border: #ededed; --color-border-maxcontrast: #7d7d7d;
+	--color-primary-element: #00679e; --color-primary-element-hover: #005a8a; --color-primary-element-text: #fff;
+	--color-primary-element-light: #e5eff5; --color-primary-element-light-hover: #d6e6ef; --color-primary-element-light-text: #00293f;
+	--color-box-shadow: rgb(77 77 77 / 50%); --honeycomb-photo-shade: rgb(0 0 0 / 70%);
+	--default-grid-baseline: 4px; --default-clickable-area: 34px; --default-font-size: 15px; --font-size-small: 13px; --font-weight-element: 500;
+	--border-radius-small: 4px; --border-radius-element: 8px; --border-radius-large: 8px; --border-radius-pill: 100px;
+	--honeycomb-toolbar-height: 44px; --honeycomb-toggle-gutter: calc(var(--default-clickable-area) + 3 * var(--default-grid-baseline));
+	--frame-font: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', 'Liberation Sans', Arial, sans-serif;
+	container: frame / inline-size;
+	position: relative; overflow: hidden; background: var(--color-main-background); color: var(--color-main-text);
+	font: 15px/1.5 var(--frame-font); outline: 1px solid var(--doc-line);
+}
+.frame--touch { --default-clickable-area: 44px }
+:root[data-theme='dark'] .frame {
+	--color-main-background: #171717; --color-background-hover: #212121; --color-background-dark: #2b2b2b; --color-background-darker: #3d3d3d;
+	--color-main-text: #ebebeb; --color-text-maxcontrast: #a3a3a3; --color-border: #2e2e2e; --color-border-maxcontrast: #8c8c8c;
+	--color-primary-element: #0091f2; --color-primary-element-hover: #33a7f5; --color-primary-element-text: #00121f;
+	--color-primary-element-light: #11293a; --color-primary-element-light-hover: #173549; --color-primary-element-light-text: #d6ecfb;
+	--color-box-shadow: rgb(0 0 0 / 70%);
+}
+/* Stands in for Noto Sans, the wider font CI renders with: spaced letters give the usual font at least its width, on every device. */
+:root[data-font='wide'] .frame { --frame-font: 'Noto Sans', Roboto, 'Helvetica Neue', 'Liberation Sans', Arial, sans-serif; letter-spacing: .012em }
+.frame button, .frame input { margin: 0; font-family: inherit; letter-spacing: inherit }
+.frame button { color: inherit; font-size: inherit }
+.frame * { box-sizing: border-box }
+.frame [hidden] { display: none }
+.frame .photos { display: flex; gap: 4px; overflow: hidden; height: 76px; padding: 4px }
+.frame .photos i { flex: 1 0 116px; border-radius: 8px; background: linear-gradient(#8fb2c9, #4d6b52) }
+.frame .photos i:nth-child(3n) { background: linear-gradient(#d9b98a, #7a5a45) }
+.frame .toggle { position: absolute; z-index: 5; top: 0; inset-inline-start: 4px; display: flex; align-items: center; justify-content: center; width: var(--default-clickable-area); height: 44px }
+.frame--scrolled .toggle { border-radius: 8px; background: var(--color-main-background) }
+.frame .shell { position: relative; display: flex }
+.frame .page { position: relative; flex: 1; min-width: 0 }
+.frame .window { padding-inline: 8px; background: var(--color-primary-element) }
+.frame .window > .shell { background: var(--color-main-background) }
+.frame .app-nav { box-sizing: border-box; flex: none; width: 300px; padding: 8px; background: var(--color-background-dark) }
+.frame .app-nav div { display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 8px; border-radius: 8px }
+.frame .app-nav div[aria-current] { background: var(--color-primary-element-light); color: var(--color-primary-element-light-text); font-weight: bold }
+.frame .app-nav small { margin-inline-start: auto; color: var(--color-text-maxcontrast); font-weight: normal }
+.frame .stage { height: 96px; background: linear-gradient(#8fb2c9, #4d6b52 70%, #35473a) }
+.frame--sheet .stage { height: 272px }
+.photo-loupe {
+	--color-main-background: #1a1a1a !important; --color-main-text: #f2f2f2; --color-text-maxcontrast: #b3b3b3; --color-background-hover: #2a2a2a; --color-background-dark: #262626; --color-border: #3d3d3d;
+	--photo-loupe-rail: 0px; position: relative; background-color: #1a1a1a; color: var(--color-main-text);
+}
+/* Landscape: the row keeps clear of the flag rails (FLAG_RAIL, 96 px). */
+.frame--landscape .photo-loupe { --photo-loupe-rail: 96px }
+.photo-loupe__top { margin-inline: var(--photo-loupe-rail) }
+.tip { position: absolute; z-index: 60; padding: 6px 10px; border-radius: 8px; background: #222; color: #fff; box-shadow: 0 2px 8px rgb(0 0 0 / 50%); font: 600 13px/1.3 var(--doc-font); pointer-events: none }
+:root[data-theme='dark'] .tip { background: #ebebeb; color: #171717 }
+
+/* ===== The app's own styles, copied from src/components and Nextcloud's NcButton. Window queries became queries of the frame, pointer queries its touch or mouse class. ===== */
+/* NcButton (Nextcloud Vue) */
+.button-vue { --button-size: var(--default-clickable-area); --button-inner-size: calc(var(--button-size) - 4px); --button-radius: var(--border-radius-element); --button-padding-default: calc(var(--default-grid-baseline) + var(--button-radius)); --button-padding: var(--default-grid-baseline) var(--button-padding-default); color: var(--color-primary-element-light-text); background-color: var(--color-primary-element-light); border: 1px solid var(--color-primary-element-light-hover); border-bottom-width: 2px; border-radius: var(--button-radius); box-sizing: border-box; position: relative; width: fit-content; overflow: hidden; padding-block: 1px 0; padding-inline: var(--button-padding); min-height: var(--button-size); min-width: var(--button-size); display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: var(--default-font-size); font-weight: var(--font-weight-element, bold) }
+.button-vue * { cursor: pointer }
+.button-vue__wrapper { display: inline-flex; align-items: center; justify-content: center; width: 100% }
+.button-vue__icon { --default-clickable-area: var(--button-inner-size); height: var(--button-inner-size); width: var(--button-inner-size); min-height: var(--button-inner-size); min-width: var(--button-inner-size); display: flex; justify-content: center; align-items: center }
+.button-vue__icon:empty { display: none }
+.button-vue__text { font-weight: var(--font-weight-element, bold); margin-bottom: 1px; padding: 2px 0; white-space: nowrap; text-overflow: ellipsis; overflow: hidden }
+.button-vue__text:empty { display: none }
+.button-vue:has(.button-vue__text:empty):not(.button-vue--wide) { --button-padding: var(--button-radius); line-height: 1; width: var(--button-size) !important }
+.button-vue:has(.button-vue__icon:empty) { --button-padding: var(--button-padding-default) }
+.button-vue:has(.button-vue__icon:empty) .button-vue__text { padding-inline: var(--default-grid-baseline) }
+.button-vue--primary { background-color: var(--color-primary-element); border-color: var(--color-primary-element-hover); color: var(--color-primary-element-text) }
+.button-vue--secondary { background-color: var(--color-primary-element-light); border-color: var(--color-primary-element-light-hover); color: var(--color-primary-element-light-text) }
+.button-vue--tertiary { background-color: transparent; border-color: transparent; color: var(--color-main-text) }
+
+/* AppIcon.vue */
+.app-icon { width: 20px; height: 20px; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round }
+.app-icon--filled { fill: currentColor }
+
+/* ModeLabel.vue */
+.mode-label { display: inline-flex; flex: none; align-items: center; gap: var(--default-grid-baseline); min-height: 28px; padding-inline: calc(2 * var(--default-grid-baseline)); border-radius: var(--border-radius-pill); background: var(--color-primary-element-light); color: var(--color-primary-element-light-text); font-size: 14px; font-weight: bold; white-space: nowrap }
+.mode-label__progress { font-weight: normal; font-variant-numeric: tabular-nums }
+
+/* FloatingModeLabel.vue */
+.floating-mode-label { position: relative; z-index: 2; height: 0 }
+.floating-mode-label .mode-label { position: absolute; inset-block-start: calc(2 * var(--default-grid-baseline)); inset-inline-start: calc(var(--default-clickable-area) + 3 * var(--default-grid-baseline)); background: var(--honeycomb-photo-shade); color: #fff; box-shadow: 0 2px 8px var(--color-box-shadow) }
+
+/* FileKindChip.vue */
+.file-kind-chip { --file-kind-ink: #1b1b1b; --file-kind-paper: #fff; position: relative; display: inline-flex; border: 1px solid var(--file-kind-ink); border-radius: 6px; background-color: var(--file-kind-paper); font-size: 12px; font-weight: bold; line-height: 1.3; pointer-events: auto }
+.file-kind-chip::after { content: ''; position: absolute; inset: -12px -8px }
+.file-kind-chip__slot:first-child { border-radius: 5px 0 0 5px }
+.file-kind-chip__slot:last-child { border-radius: 0 5px 5px 0 }
+.file-kind-chip__slot { min-width: 30px; padding: 2px 5px; text-align: center }
+.file-kind-chip__slot::before { content: attr(data-slot) }
+.file-kind-chip__slot + .file-kind-chip__slot { border-inline-start: 1px solid var(--file-kind-ink) }
+.file-kind-chip__slot--raw { background-color: var(--file-kind-ink); color: var(--file-kind-paper) }
+.file-kind-chip__slot--rendered { background-color: var(--file-kind-paper); color: var(--file-kind-ink) }
+.file-kind-chip__slot--missing { background-color: #f0f0f0; color: #5e5e5e; font-weight: 500; text-decoration: line-through }
+.file-kind-chip__slot--keep-raw { background-color: var(--color-primary-element); color: var(--color-primary-element-text) }
+
+/* ProgressBar.vue */
+.progress-bar { overflow: hidden; width: 80px; height: 4px; border-radius: 2px; background: var(--color-background-darker) }
+.progress-bar__done { display: block; height: 100%; background: var(--color-primary-element) }
+.progress-bar--full { width: 100%; min-width: 160px; height: 6px; border-radius: 3px }
+.progress-bar--indeterminate .progress-bar__done { width: 30%; animation: progress-bar-stripe 1.2s ease-in-out infinite alternate }
+
+/* CullProgress.vue */
+.cull-progress { display: flex; flex-wrap: nowrap; align-items: center; gap: var(--default-grid-baseline) calc(2 * var(--default-grid-baseline)) }
+.cull-progress__count, .cull-progress__count-short { white-space: nowrap; font-weight: bold; font-variant-numeric: tabular-nums }
+.cull-progress__count-short { display: none }
+.cull-progress__bar { flex: 0 1 80px; min-width: 16px }
+@container frame (max-width: 899px) {
+	.cull-progress__bar { display: none }
+}
+
+/* FlagFilter.vue */
+.flag-filter { display: flex; flex-wrap: wrap; align-items: center; gap: var(--default-grid-baseline) }
+.flag-filter__count { font-weight: normal; font-variant-numeric: tabular-nums; color: var(--color-text-maxcontrast) }
+.flag-filter__chip .app-icon { width: 16px; height: 16px }
+.flag-filter__chip { display: inline-flex; align-items: center; justify-content: center; gap: var(--default-grid-baseline); min-width: 28px; min-height: 28px; margin: 0; padding: 0 calc(2 * var(--default-grid-baseline)); border: 1px solid var(--color-border-maxcontrast); border-radius: 14px; font-size: 13px; background: var(--color-background-hover); color: var(--color-main-text); cursor: pointer }
+.flag-filter__chip[aria-pressed="true"] { border: 2px solid var(--color-primary-element); background: var(--color-primary-element-light); padding: 0 calc(2 * var(--default-grid-baseline) - 1px); color: var(--color-main-text); font-weight: 600 }
+@container frame (max-width: 599px) {
+	.flag-filter__label { display: none }
+}
+@container frame (max-width: 1023px) {
+	.flag-filter--compact .flag-filter__label { display: none }
+}
+:where(.frame--touch) {
+	.flag-filter__chip { min-height: var(--default-clickable-area); border-radius: calc(var(--default-clickable-area) / 2) }
+}
+
+/* SaveState.vue */
+.save-state { display: inline-flex; flex-shrink: 0; align-items: center; gap: var(--default-grid-baseline); color: var(--color-text-maxcontrast); white-space: nowrap }
+@container frame (max-width: 1199px) {
+	.save-state__text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+}
+.save-state--word .save-state__text { position: static; width: auto; height: auto; overflow: visible; clip-path: none }
+
+/* SearchField.vue */
+.search-field { display: flex; flex: 1 100 200px; min-width: 0; max-width: 360px }
+@container frame (min-width: 600px) {
+	.search-field { min-width: 120px }
+}
+.search-field__open { display: none }
+.search-field__box { display: flex; flex: 1; align-items: center; gap: var(--default-grid-baseline); min-width: 0; min-height: 34px; padding-inline: calc(2 * var(--default-grid-baseline)); border: 1px solid var(--color-border-maxcontrast); border-radius: var(--border-radius-element); background: var(--color-main-background); color: var(--color-text-maxcontrast) }
+.search-field__input { flex: 1; min-width: 0; height: auto; min-height: 0; margin: 0; padding: 0; border: none; outline: none; background: transparent; color: var(--color-main-text); font-size: 14px }
+.search-field__hint { padding-inline: 5px; border: 1px solid var(--color-border); border-radius: var(--border-radius-small); color: var(--color-text-maxcontrast); font-family: var(--font-face-monospace, monospace); font-size: 12px }
+.search-field__open { align-items: center; justify-content: center; min-width: 34px; min-height: 34px; margin: 0; padding: 0; border: none; border-radius: var(--border-radius-element); background: transparent; color: var(--color-main-text); cursor: pointer }
+:where(.frame--touch) {
+	.search-field__box, .search-field__open { min-height: var(--default-clickable-area) }
+	.search-field__open { min-width: var(--default-clickable-area) }
+}
+@container frame (max-width: 599px) {
+	.search-field { flex: none; max-width: none }
+	.search-field__open { display: inline-flex }
+	.search-field__box, .search-field__hint { display: none }
+}
+
+/* LoupeContextLine.vue */
+.loupe-context { display: flex; flex: 0 1000 auto; align-items: stretch; align-self: stretch; gap: calc(1.5 * var(--default-grid-baseline)); min-width: 0; overflow: hidden; color: var(--color-text-maxcontrast); font-size: 13px; white-space: nowrap }
+.loupe-context .loupe-context__segment, .loupe-context .loupe-context__more, .loupe-context .loupe-context__level { display: flex; align-items: center; margin: 0; padding: 0 2px; border: 0; border-radius: 0; background: none; box-shadow: none; color: inherit; font: inherit }
+button.loupe-context__segment, .loupe-context .loupe-context__more { justify-content: center; min-width: var(--default-clickable-area); cursor: pointer }
+.loupe-context .loupe-context__more { flex: none; justify-content: center }
+.loupe-context__segment { flex: 0 100 auto; min-width: 1.5em }
+.loupe-context .loupe-context__segment--last { flex: 0 1 auto; color: var(--color-main-text); font-weight: bold }
+.loupe-context__head { min-width: 1em; overflow: hidden; text-overflow: ellipsis; white-space: pre }
+.loupe-context__tail, .loupe-context__separator { flex: none; white-space: pre }
+.loupe-context__separator { align-self: center; opacity: 0.5 }
+.loupe-context__state { flex: none; align-self: center; padding: 1px calc(2 * var(--default-grid-baseline)); border: 1px solid currentcolor; border-radius: var(--border-radius-pill); font-size: 13px }
+.loupe-context__state--open { color: var(--color-main-text) }
+.loupe-context--crowded { display: none }
+.loupe-context--sheet { display: block; overflow: visible }
+.loupe-context__sheet { position: absolute; z-index: 2; top: 100%; inset-inline: var(--default-grid-baseline); padding: calc(2 * var(--default-grid-baseline)); border-radius: var(--border-radius-large); background: var(--color-background-dark); box-shadow: 0 2px 12px var(--color-box-shadow); font-size: var(--font-size-small, 0.875em); white-space: normal }
+.loupe-context__levels { margin: 0; padding: 0; list-style: none }
+.loupe-context__level { min-height: var(--default-clickable-area); overflow-wrap: anywhere; text-align: start }
+button.loupe-context__level { cursor: pointer }
+.loupe-context__sheet-state { display: flex; gap: calc(2 * var(--default-grid-baseline)); align-items: center; margin: 0; padding-top: var(--default-grid-baseline) }
+
+/* LoupeLookalikeChip.vue */
+.loupe-title-row__lookalikes-anchor { position: relative; display: flex; flex-shrink: 0 }
+.loupe-title-row .loupe-title-row__lookalikes { box-sizing: border-box; display: inline-flex; flex-shrink: 0; gap: 6px; align-items: center; justify-content: center; width: 148px; height: var(--default-clickable-area, 44px); min-height: 0; margin: 0; padding: 0 6px; border: 1px solid var(--color-border-maxcontrast); border-radius: 22px; background: transparent; color: var(--color-main-text); font-size: var(--font-size-small, 0.875em); white-space: nowrap; cursor: pointer }
+.loupe-title-row span.loupe-title-row__lookalikes { border-color: transparent; cursor: default }
+.loupe-title-row__lookalikes-mark { display: none }
+.loupe-title-row__lookalikes-word { overflow: hidden; text-overflow: ellipsis }
+@container frame (max-width: 900px) {
+	.loupe-title-row .loupe-title-row__lookalikes { width: var(--default-clickable-area, 44px); padding: 0 }
+	.loupe-title-row__lookalikes-word { display: none }
+	.loupe-title-row__lookalikes-mark { display: block }
+}
+@container frame (max-width: 520px) {
+	.loupe-title-row .loupe-title-row__lookalikes { width: 28px; height: 28px }
+}
+
+/* browse-tree.css */
+.browse-tree { --browse-tree-indent: calc(4 * var(--default-grid-baseline)); --browse-tree-target: 34px; display: none; flex: none; flex-direction: column; width: 280px; min-height: 0; border-inline-end: 1px solid var(--color-border); background-color: var(--color-main-background) }
+@container frame (min-width: 1000px) {
+	.browse-tree { display: flex }
+}
+:where(.frame--touch) {
+	.browse-tree { --browse-tree-target: 44px }
+}
+.browse-tree__head { display: flex; align-items: center; justify-content: space-between; min-height: var(--honeycomb-toolbar-height); padding: 0 calc(2 * var(--default-grid-baseline)); padding-inline-start: var(--honeycomb-toggle-gutter) }
+.browse-tree__title { font-weight: bold }
+.browse-tree__switch { padding-inline: calc(2 * var(--default-grid-baseline)) }
+.browse-tree__empty, .browse-tree__open, .browse-tree__foot { margin: 0; padding: calc(2 * var(--default-grid-baseline)); color: var(--color-text-maxcontrast); font-size: var(--font-size-small, 13px) }
+.browse-tree__foot { border-top: 1px solid var(--color-border) }
+.browse-tree__rows { flex: 1; min-height: 0; margin: 0; padding: var(--default-grid-baseline); overflow-y: auto }
+.browse-tree__item { display: flex; align-items: center; gap: var(--default-grid-baseline); min-height: var(--browse-tree-target); padding-inline: calc(var(--browse-tree-level) * var(--browse-tree-indent)) calc(2 * var(--default-grid-baseline)); border-radius: var(--border-radius-element); cursor: pointer }
+.browse-tree__item--in-subtree { background-color: var(--color-background-hover) }
+.browse-tree__item[aria-selected='true'] { background-color: var(--color-primary-element-light); color: var(--color-primary-element-light-text) }
+.browse-tree__twisty { display: flex; flex: none; align-items: center; justify-content: center; width: var(--browse-tree-target); height: var(--browse-tree-target) }
+.browse-tree .browse-tree__item > button.browse-tree__twisty { min-height: 0; margin: 0; padding: 0; border: none; border-radius: var(--border-radius-element); background: none; color: inherit; cursor: pointer }
+.browse-tree__item[aria-expanded='true'] .browse-tree__twisty svg { transform: rotate(90deg) }
+.browse-tree__name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.browse-tree__new { flex: none; padding-inline: var(--default-grid-baseline); border-radius: var(--border-radius-pill); background-color: var(--color-primary-element); color: var(--color-primary-element-text); font-size: var(--font-size-small, 13px) }
+.browse-tree__done { flex: none; color: var(--color-element-success, var(--color-success)) }
+.browse-tree__split { display: flex; flex: none; width: 36px; height: 6px; overflow: hidden; border-radius: var(--border-radius-pill) }
+.browse-tree__count { flex: none; min-width: 3ch; color: var(--color-text-maxcontrast); font-size: var(--font-size-small, 13px); font-variant-numeric: tabular-nums; text-align: end }
+
+/* grid-toolbar.css */
+.grid-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--default-grid-baseline); padding: 0 calc(2 * var(--default-grid-baseline)); padding-inline-start: var(--honeycomb-toggle-gutter); font-size: 13px; container: grid-toolbar / inline-size }
+.grid-toolbar { padding-inline-start: calc(2 * var(--default-grid-baseline)) }
+.grid-toolbar__row > .grid-toolbar__mode { margin-inline-start: calc(var(--honeycomb-toggle-gutter) - 2 * var(--default-grid-baseline)) }
+:where(.frame--mouse) {
+	.grid-toolbar { --default-clickable-area: 32px }
+}
+.grid-toolbar__row { display: flex; flex: 1 1 100%; flex-wrap: wrap; align-items: center; gap: var(--default-grid-baseline); min-width: 0 }
+.grid-toolbar__row--view { min-height: var(--honeycomb-toolbar-height) }
+.grid-toolbar__count { overflow: hidden; min-width: 0; color: var(--color-text-maxcontrast); font-variant-numeric: tabular-nums; text-overflow: ellipsis; white-space: nowrap }
+.grid-toolbar__spacer { flex: 1 1 0 }
+.grid-toolbar .app-icon { width: 18px; height: 18px }
+.grid-toolbar__crumbs { display: flex; flex: 1 1 160px; align-items: center; gap: var(--default-grid-baseline); min-width: 0; min-height: var(--honeycomb-toolbar-height) }
+.grid-toolbar__separator { color: var(--color-text-maxcontrast) }
+.grid-toolbar__set { display: flex; overflow: hidden; min-height: 28px; padding: 0 calc(2 * var(--default-grid-baseline)); border: none; border-radius: var(--border-radius-element); background: none; color: var(--color-main-text); font-weight: bold; text-overflow: ellipsis; white-space: nowrap; cursor: pointer }
+.grid-toolbar__parents { display: flex; flex: 0 1 auto; overflow: hidden; min-width: 0; font-weight: normal }
+@container grid-toolbar (max-width: 760px) {
+	.grid-toolbar__parents { display: none }
+}
+.grid-toolbar__segment, .grid-toolbar__leaf { overflow: hidden; text-overflow: ellipsis }
+.grid-toolbar__segment { flex: 0 100 auto; min-width: 2ch }
+.grid-toolbar__segment:first-child { flex-shrink: 1 }
+.grid-toolbar__leaf { flex: none; max-width: 100% }
+.grid-toolbar__segment-separator { flex-shrink: 0; padding: 0 calc(var(--default-grid-baseline) / 2); color: var(--color-text-maxcontrast) }
+.grid-toolbar__badge { min-width: 18px; padding: 0 4px; border-radius: 9px; background: var(--color-background-darker); color: var(--color-main-text); font-size: 12px; font-weight: bold; line-height: 18px; text-align: center }
+.grid-toolbar__badge--pressed { background: var(--color-primary-element); color: var(--color-primary-element-text) }
+.grid-toolbar__row--view { position: relative }
+@container frame (max-width: 599px) {
+	.grid-toolbar [data-mark-done], .grid-toolbar [data-reopen] { display: none }
+	.grid-toolbar__row--folder { flex-wrap: nowrap }
+	.grid-toolbar__row--folder > :not(.grid-toolbar__crumbs) { flex-shrink: 0 }
+	.grid-toolbar__row--folder > .grid-toolbar__crumbs { overflow: clip; overflow-clip-margin: 1px }
+	.grid-toolbar__row--view { flex-wrap: nowrap }
+	.grid-toolbar__row--view > :not(.cull-progress, .grid-toolbar__count, .grid-toolbar__spacer) { flex-shrink: 0 }
+	.grid-toolbar__row--view > .grid-toolbar__spacer { display: none }
+	.grid-toolbar__row--view .save-state { margin-inline-start: auto }
+	.grid-toolbar__folder-button { min-width: 0; max-width: 100% }
+	.grid-toolbar__folder-button .button-vue__icon { display: none }
+}
+@container frame (max-width: 899px) {
+	.grid-toolbar__wide, .grid-toolbar__parents { display: none }
+}
+@container grid-toolbar (max-width: 760px) {
+	.grid-toolbar__mode .mode-label__progress { display: none }
+}
+@container grid-toolbar (max-width: 389px) {
+	.grid-toolbar__mode .mode-label__word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+}
+@container grid-toolbar (max-width: 1279px) {
+	.grid-toolbar .cull-progress__bar, .grid-toolbar [data-mark-done] .button-vue__text { display: none }
+	.grid-toolbar .save-state__text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+}
+@container grid-toolbar (max-width: 599px) {
+	.grid-toolbar__row > .cull-progress, .grid-toolbar__count { flex: 0 1 auto; min-width: 0 }
+	.grid-toolbar__row > .cull-progress .cull-progress__count-short, .grid-toolbar__count { white-space: normal }
+	.grid-toolbar__row > .cull-progress .cull-progress__count { display: none }
+	.grid-toolbar__row > .cull-progress .cull-progress__count-short { display: inline }
+}
+@container frame (min-width: 900px) {
+	.grid-toolbar > .grid-toolbar__row { flex-wrap: nowrap }
+	.grid-toolbar > .grid-toolbar__row > :not(.grid-toolbar__crumbs, .search-field, .grid-toolbar__spacer, .grid-toolbar__count) { flex-shrink: 0 }
+	.grid-toolbar > .grid-toolbar__row > .grid-toolbar__crumbs { flex: 100 1 340px; overflow: hidden }
+	.grid-toolbar__crumbs { overflow: hidden }
+}
+:where(.frame--touch) {
+	.grid-toolbar__set { min-height: var(--default-clickable-area) }
+}
+@container frame (max-width: 999px) {
+	.grid-toolbar__tree, .grid-toolbar__crumbs--tree > .grid-toolbar__separator, .grid-toolbar__crumbs--tree > .grid-toolbar__set { display: none !important }
+}
+@container frame (min-width: 1000px) {
+	.grid-toolbar__folder-button { display: none !important }
+}
+
+/* loupe-title-row.css */
+.loupe-title-row .loupe-title-row__series { flex-shrink: 0; min-height: 44px; margin: 0; padding: 0 12px; border: 2px solid var(--color-primary-element); border-radius: 22px; background: transparent; color: var(--color-primary-element); font-weight: bold; font-variant-numeric: tabular-nums; white-space: nowrap; cursor: pointer }
+:where(.frame--mouse) {
+	.loupe-title-row .loupe-title-row__series { min-height: 34px }
+}
+.loupe-title-row__series-anchor { position: relative; display: flex; flex-shrink: 0 }
+@container frame (max-width: 520px) {
+	.loupe-title-row__series-word { display: none }
+}
+.loupe-title-row { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: var(--default-grid-baseline); padding: var(--default-grid-baseline) }
+:where(.frame--touch) {
+	.loupe-title-row { --default-clickable-area: 44px; padding-block: 0 }
+}
+.loupe-title-row .loupe-title-row__source { display: flex; flex: 1 1 8em; align-items: center; align-self: stretch; gap: calc(1.5 * var(--default-grid-baseline)); min-width: 6em }
+@container frame (min-width: 521px) {
+	.loupe-title-row:has(.loupe-title-row__lookalikes-anchor) .loupe-title-row__source { flex-basis: 6em }
+}
+.loupe-title-row__name { display: flex; flex: 0 0 auto; justify-content: flex-end; min-width: 6em; max-width: 100%; margin: 0; overflow: hidden; font-size: inherit; white-space: nowrap }
+.loupe-title-row__name-head { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: pre }
+.loupe-title-row__name-tail { flex: none; white-space: pre }
+.loupe-title-row .loupe-title-row__name-button { display: flex; flex: 1 1 auto; align-items: center; justify-content: flex-end; min-width: 0; min-height: var(--default-clickable-area); margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer }
+.loupe-title-row__dot { flex: none; color: var(--color-text-maxcontrast) }
+.loupe-title-row__kind { flex-shrink: 0; box-shadow: 0 0 0 1px var(--file-kind-paper) }
+.loupe-title-row__floating { position: absolute; inset-block-start: 100%; inset-inline: 0; pointer-events: none }
+.loupe-title-row .loupe-title-row__floating .mode-label { inset-inline-start: calc(2 * var(--default-grid-baseline)) }
+.loupe-title-row__status { display: contents }
+@container frame (max-width: 520px) {
+	.loupe-title-row { flex-wrap: wrap; align-content: flex-start; gap: 0 calc(var(--default-grid-baseline) / 2) }
+	.loupe-title-row .loupe-title-row__source { flex-basis: 0; min-width: 9em }
+	.loupe-title-row__name { flex: 0 1 auto; min-width: 9em }
+	.loupe-title-row:has(.loupe-title-row__series-anchor) .loupe-title-row__source, .loupe-title-row:has(.loupe-title-row__series-anchor) .loupe-title-row__name { min-width: 5em }
+	.loupe-title-row .loupe-title-row__status { display: flex; flex: 0 0 100%; gap: calc(1.5 * var(--default-grid-baseline)); align-items: center; order: 1; height: 28px; overflow: hidden; color: var(--color-text-maxcontrast); font-size: var(--font-size-small, 0.875em); white-space: nowrap }
+	.loupe-title-row .loupe-title-row__status .save-state { margin-inline-start: auto }
+	.loupe-title-row__decided { flex-shrink: 0 }
+	.loupe-title-row__flag { display: inline-flex; gap: 2px; align-items: center }
+	.loupe-title-row__flags { display: inline-flex; gap: calc(1.5 * var(--default-grid-baseline)) }
+}
+.loupe-title-row__place { display: flex; flex-shrink: 0; flex-wrap: wrap; gap: 0 calc(var(--default-grid-baseline) * 3); justify-content: flex-end; color: var(--color-text-maxcontrast); font-variant-numeric: tabular-nums; white-space: nowrap }
+@container frame (max-width: 520px) {
+	.loupe-title-row__place { flex-wrap: nowrap; gap: 0 calc(1.5 * var(--default-grid-baseline)) }
+	.loupe-title-row__count { flex-shrink: 0 }
+}
+
+/* ===== The proposal. Everything above draws what the app does today. ===== */
+.photo-loupe__top { container: loupe-top / inline-size }
+
+/* One rule for both rows: from 1060 px of the row's own width icon, word and progress, below it the icon alone.
+   1060 px is what a 1100 px window leaves the toolbar. */
+.frame--new .mode-label .mode-label__progress { display: inline }
+@container grid-toolbar (max-width: 1059px) {
+	.frame--new .grid-toolbar__mode { justify-content: center; box-sizing: border-box; width: 34px; padding: 0 }
+	.frame--new .grid-toolbar__mode .mode-label__word, .frame--new .grid-toolbar__mode .mode-label__progress { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+}
+@container loupe-top (max-width: 1059px) {
+	.frame--new .loupe-title-row > .mode-label { justify-content: center; box-sizing: border-box; width: 34px; padding: 0 }
+	.frame--new .loupe-title-row > .mode-label .app-icon { width: 18px; height: 18px }
+	.frame--new .loupe-title-row > .mode-label .mode-label__word, .frame--new .loupe-title-row > .mode-label .mode-label__progress { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+}
+
+/* The loupe's row never wraps for the label: first the name gives way, then the flags turn into the phone's icons under the position. */
+.frame--new .loupe-title-row .loupe-title-row__source { flex-basis: 0 }
+.frame--new .loupe-title-row[data-fit='icons'] .loupe-title-row__source, .frame--new .loupe-title-row[data-fit='icons'] .loupe-title-row__name { min-width: 2.5em }
+.frame--new .loupe-title-row[data-fit='icons'] .loupe-title-row__place { flex-direction: column; flex-wrap: nowrap; gap: 0; align-items: flex-end; font-size: var(--font-size-small); line-height: 17px }
+.frame--new .loupe-title-row[data-fit='icons'] .loupe-title-row__flags { display: inline-flex; gap: 6px }
+.frame--new .loupe-title-row[data-fit='icons'] .loupe-title-row__flag { display: inline-flex; gap: 2px; align-items: center }
+.frame--new .loupe-title-row[data-fit='icons'] .loupe-title-row__flag .app-icon { width: 14px; height: 14px }
+@container loupe-top (max-width: 520px) {
+	.frame--new .loupe-title-row .loupe-title-row__source, .frame--new .loupe-title-row .loupe-title-row__name { min-width: 2.5em !important }
+}
+
+/* The icon's bubble opens on a tap, so its target is as high as the row. */
+.frame--new .mode-label { position: relative; cursor: help }
+.frame--new .mode-label::after { content: ''; position: absolute; inset: -8px 0 }
+.frame--new .mode-label:focus-visible { outline: 2px solid currentcolor; outline-offset: 2px }
+</style>
+</head>
+<body>
+<div class="controls">
+<fieldset><legend>Theme</legend><button type="button" data-set="theme" value="system">System</button><button type="button" data-set="theme" value="light">Light</button><button type="button" data-set="theme" value="dark">Dark</button></fieldset>
+<fieldset><legend>Font</legend><button type="button" data-set="font" value="usual">Usual</button><button type="button" data-set="font" value="wide">Wide, as in CI</button></fieldset>
+<fieldset><legend>View</legend><button type="button" data-set="view" value="both">Both</button><button type="button" data-set="view" value="browse">Browse</button><button type="button" data-set="view" value="cull">Cull</button></fieldset>
+</div>
+<main>
+<h1>One steady mode label for Browse and Cull</h1>
+<p>The mode label says which view you are in. Today it looks different at almost every width: with progress, as a word, as an icon, or floating over the photo. Each time one width was repaired, another broke.</p>
+<p>The proposal has <b>two forms and one switch between them</b>:</p>
+<ul>
+<li><b>Room for it:</b> icon, word and progress, “Cull · 312/1,248”, as today.</li>
+<li><b>Less room:</b> the icon alone, always 34 px wide, always in the row, never floating. The word stays for screen readers. Pointing at the icon, focusing it or tapping it opens a bubble with the word and the progress. Try it on any “New” frame.</li>
+</ul>
+<p class="note"><b>Recommendation: build it, with one change to the direction.</b> Switch on the width of the row, not of the window: from <b>1060 px of row</b> the label is long. That is what a 1100 px window leaves the toolbar, so nothing changes there. It matters where something else takes the room: the open navigation and folder tree, or the flag buttons at the loupe’s sides.</p>
+<p>Jump to <a href="#w360">360</a> · <a href="#w390">390</a> · <a href="#w760">760</a> · <a href="#w1100">1100</a> · <a href="#w1280">1280</a> · <a href="#w1280panes">1280 with navigation and tree</a> · <a href="#trade">trade-offs</a> · <a href="#specs">specs</a>. Wide frames scroll inside their own box. They show a hard case on purpose: a long folder name, a long file name, a series, and counts in the hundreds and thousands.</p>
+
+<div id="frames"></div>
+
+<section id="trade">
+<h2>What it costs</h2>
+<ul>
+<li><b>The icon alone is weaker than the word.</b> A ruled square and a flag are clearly different shapes, so colour is not needed to tell them apart. But the icon has to be learned, and the flag is also the icon of the <i>Unflagged</i> chip right below it. Three things help: the navigation uses the same two icons with their words, the second row reads “312 of 1,248 decided” only in Cull, and a tap on the icon says the word.</li>
+<li><b>The loupe loses “312/1,248” below the switch.</b> The rejected and picked counts next to the position add up to the same number (98 + 214), and the bubble says it.</li>
+<li><b>On a phone the photo’s name pays for the label.</b> Beside a series chip it goes from about 80 px to 45 px at 360 px, and from about 110 px to 75 px at 390 px. Without a series it goes from 168 px to 132 px at 360 px. The end of the name stays, so the photo’s number can still be read. A tap on the name still opens the full path.</li>
+<li><b>No label while the toolbar is slid away.</b> Below the switch nothing floats any more. Scrolling up a little brings the toolbar back with its label.</li>
+<li><b>With navigation and tree open at 1280 px the label is the icon.</b> The marked entry in the navigation next to it says the word. With the long form the folder’s name would shrink to about 65 px there.</li>
+<li><b>The loupe’s flags turn into icons when the row is short,</b> under the position, as they already do on a phone. Without this the row takes a second line in this hard case, today too: at 760, 1100 and 1280 px in Cull.</li>
+</ul>
+<h3>Not solved by the label</h3>
+<ul>
+<li>Between 521 and about 740 px the loupe’s row still takes a second line in this hard case, as today. With four-digit rejected and picked counts it also does at 760 px in Cull.</li>
+<li>Between 1024 and about 1240 px with navigation <i>and</i> tree open, the toolbar’s other buttons do not fit either. The shorter label eases that but does not cure it.</li>
+</ul>
+<h3>Tried and dropped</h3>
+<ul>
+<li><b>The word under the icon,</b> 50 px wide, like a tab bar. It fits the toolbar at 360 px, but beside a series chip the loupe has no room left for a readable name. A longer translation of “Cull” would not fit the box either.</li>
+<li><b>The label on the loupe’s second line on a phone.</b> The name would keep its width, but with four-digit counts that line gets too long at 360 px and cuts its last item.</li>
+</ul>
+</section>
+
+<section id="specs">
+<h2>What changes in the specs</h2>
+<ul>
+<li><b>BROWSE-002</b>, “Mode label” and .18: two forms, switched at 1060 px of the row’s own width; no floating in the loupe, nothing that steps aside; the bubble with word and progress.</li>
+<li><b>APP-006.9:</b> the label floats over the grid only where it is long; below that a hidden bar shows no label.</li>
+<li><b>LOUPE-001.29:</b> on a phone the name keeps at least 2.5 em, instead of 9 em or 5 em beside a series chip.</li>
+<li><b>LOUPE-001.35 and .41:</b> the icon joins the first line after <i>Close</i>; the name may shrink below 6 em before the row wraps.</li>
+<li><b>LOUPE-001.40:</b> above 520 px too, the flags fall back to icons when the row is short.</li>
+<li><b>Design concept §4.8:</b> “icon and word” becomes “icon and word, or the icon with a bubble”. §3.4: the icon’s tap target is 34 × 44 px, because the label is not a control.</li>
+<li><b>ADR 0127:</b> a note that the label may be its icon alone, never told by colour.</li>
+</ul>
+</section>
+</main>
+<div class="tip" role="tooltip" hidden></div>
+<script>
+const ICONS = {
+	"browse": "M4 4h16v16H4zM4 9.5h16M4 14.5h16",
+	"flag": "M5 3v18M5 4h11l-2 4 2 4H5",
+	"flagPick": "M5 3v18M5 4h11l-2 4 2 4H5z",
+	"flagX": "M5 3v18M5 4h11l-2 4 2 4H5M8 6l3 4M11 6l-3 4",
+	"close": "M6 6l12 12M18 6 6 18",
+	"back": "M19 12H5M11 6l-6 6 6 6",
+	"home": "M4 11l8-7 8 7v9H4zM10 20v-6h4v6",
+	"tree": "M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM9 4v16",
+	"folder": "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z",
+	"select": "M4 4h16v16H4zM8 12l3 3 5-6",
+	"review": "M3 6l1.5 1.5L7 5M3 13l1.5 1.5L7 12M3 20l1.5 1.5L7 19M11 6h10M11 13h10M11 20h10",
+	"compare": "M3 5h8v14H3zM13 5h8v14h-8z",
+	"more": "M5 12h.01M12 12h.01M19 12h.01",
+	"filter": "M3 5h18l-7 8v6l-4-2v-4z",
+	"check": "M5 12l5 5 9-10",
+	"search": "M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.5 15.5 20 20",
+	"zoom": "M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.5 15.5 20 20M8 10.5h5M10.5 8v5",
+	"info": "M12 11v6M12 7.5h.01M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z",
+	"fullscreen": "M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5",
+	"menu": "M4 6h16M4 12h16M4 18h16",
+	"duplicates": "M9 9h11v11H9zM4 15V4h11M12 13h5M12 16h5",
+	"chevronLeft": "M15 6l-6 6 6 6",
+	"chevronRight": "M9 6l6 6-6 6",
+	"folders": "M3 9a2 2 0 0 1 2-2h3l2 2h7a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM7 7V5a2 2 0 0 1 2-2h3l2 2h5a2 2 0 0 1 2 2v8"
+}
+const FILLED = ['flagPick']
+/** One long folder, one long file, counts of four digits: the case that broke in review. */
+const PATH = ['Photos', '2026', '2026-06-14_Coastal-walk-lighthouse-and-harbour']
+const FILE = '2026-06-14_lighthouse-evening_IMG_0147'
+const N = { total: '1,248', decided: '312', picked: '214', rejected: '98', open: '936', at: '412' }
+const WORD = { browse: 'Browse', cull: 'Cull' }
+const KEPT_TAIL = 14
+
+const icon = (name) => '<svg class="app-icon' + (FILLED.includes(name) ? ' app-icon--filled' : '') + '" viewBox="0 0 24 24" aria-hidden="true"><path d="' + ICONS[name] + '"/></svg>'
+const button = (label, name, { text = '', cls = '', variant = 'tertiary', attrs = '' } = {}) => '<button type="button" tabindex="-1" class="button-vue button-vue--' + variant + ' ' + cls + '" aria-label="' + label + '" ' + attrs + '><span class="button-vue__wrapper"><span class="button-vue__icon">' + icon(name) + '</span><span class="button-vue__text">' + text + '</span></span></button>'
+const badge = (count) => '<span class="grid-toolbar__badge">' + count + '</span>'
+const cut = (label) => { const at = label.length - Math.min(KEPT_TAIL, Math.ceil(label.length / 2)); return [label.slice(0, at), label.slice(at)] }
+
+function modeLabel(view, isNew, cls = '') {
+	const hint = view === 'cull' ? 'Cull view · ' + N.decided + ' of ' + N.total + ' decided' : 'Browse view'
+	return '<span class="mode-label ' + cls + '"' + (isNew ? ' tabindex="0" data-tip="' + hint + '"' : '') + '>' + icon(view === 'browse' ? 'browse' : 'flag')
+		+ '<span class="mode-label__word">' + WORD[view] + '</span>'
+		+ (view === 'cull' ? '<span class="mode-label__progress"> · ' + N.decided + '/' + N.total + '</span>' : '') + '</span>'
+}
+
+function toolbar(view, isNew) {
+	const leaf = PATH[2]
+	const chip = (name, label, count, on) => '<button type="button" tabindex="-1" class="flag-filter__chip" aria-label="' + label + '" aria-pressed="' + on + '">' + icon(name) + '<span class="flag-filter__label">' + label + '</span><span class="flag-filter__count">' + count + '</span></button>'
+	const cull = view === 'cull'
+	return '<div class="grid-toolbar"><div class="grid-toolbar__row grid-toolbar__row--folder">'
+		+ modeLabel(view, isNew, 'grid-toolbar__mode')
+		+ '<div class="grid-toolbar__crumbs grid-toolbar__crumbs--tree">'
+		+ button('Folder tree', 'tree', { cls: 'grid-toolbar__tree' }) + button('Home', 'home')
+		+ button('Folders, current: ' + leaf, 'folder', { cls: 'grid-toolbar__folder-button', text: '<span>' + leaf + '</span> ▾' })
+		+ '<span class="grid-toolbar__separator">/</span><button type="button" tabindex="-1" class="grid-toolbar__set"><span class="grid-toolbar__parents">'
+		+ PATH.slice(0, 2).map((part) => '<span class="grid-toolbar__segment">' + part + '</span><span class="grid-toolbar__segment-separator">/</span>').join('')
+		+ '</span><span class="grid-toolbar__leaf">' + leaf + '</span></button></div>'
+		+ '<div class="search-field"><button type="button" tabindex="-1" class="search-field__open" aria-label="Search">' + icon('search') + '</button><div class="search-field__box">' + icon('search') + '<input tabindex="-1" class="search-field__input" aria-label="Search" placeholder="Search folders and photos"><kbd class="search-field__hint">/</kbd></div></div>'
+		+ button('Select', 'select', { cls: 'grid-toolbar__select' })
+		+ button('Review rejects', 'review', { cls: 'grid-toolbar__wide', text: badge(N.rejected) })
+		+ button('Compare series', 'compare', { cls: 'grid-toolbar__wide', text: badge('14') })
+		+ button('More', 'more')
+		+ '</div><div class="grid-toolbar__row grid-toolbar__row--view"><div class="flag-filter flag-filter--compact">'
+		+ chip('flagPick', 'Picked', N.picked, cull) + chip('flag', 'Unflagged', N.open, cull) + chip('flagX', 'Rejected', N.rejected, false)
+		+ '</div>' + button('Filter', 'filter', { cls: 'grid-toolbar__filters' })
+		+ (cull
+			? '<div class="cull-progress"><span class="cull-progress__count">' + N.decided + ' of ' + N.total + ' photos decided</span><span class="cull-progress__count-short">' + N.decided + ' of ' + N.total + ' decided</span><div class="progress-bar cull-progress__bar"><span class="progress-bar__done" style="width: 25%"></span></div></div>'
+			: '<span class="grid-toolbar__count">' + N.total + ' photos · ' + N.decided + ' decided</span>')
+		+ '<span class="grid-toolbar__spacer"></span><span class="save-state">' + icon('check') + '<span class="save-state__text">All saved</span></span>'
+		+ button('Mark done', 'check', { variant: 'secondary', text: 'Mark done', attrs: 'data-mark-done' })
+		+ '</div></div>'
+}
+
+const TOGGLE = '<span class="toggle">' + icon('tree') + '</span>'
+const PHOTOS = '<div class="photos">' + '<i></i>'.repeat(12) + '</div>'
+
+function gridPage(view, frame) {
+	const row = (name, level, count, more = '') => '<div class="browse-tree__item" style="--browse-tree-level: ' + level + '" ' + more + '><span class="browse-tree__twisty">' + icon('chevronRight') + '</span>' + icon('folder') + '<span class="browse-tree__name">' + name + '</span><span class="browse-tree__count">' + count + '</span></div>'
+	const entry = (key, name) => '<div' + (key === view ? ' aria-current="page"' : '') + '>' + icon(name) + WORD[key] + (key === view ? '' : '<small>switch here</small>') + '</div>'
+	const nav = frame.panes ? '<div class="app-nav"><div>' + icon('folders') + 'Folders</div>' + entry('browse', 'browse') + entry('cull', 'flag') + '</div>' : ''
+	const tree = frame.panes ? '<div class="browse-tree">' + '<div class="browse-tree__head"><span class="browse-tree__title">Library</span>' + button('Hide folder tree', 'chevronLeft') + '</div>' + row(PATH[0], 0, '9,310', 'aria-expanded="true"') + row(PATH[1], 1, '4,102', 'aria-expanded="true"') + row(PATH[2], 2, N.total, 'aria-selected="true"') + '</div>' : ''
+	const content = frame.scrolled ? (frame.kind === 'today' ? '<div class="floating-mode-label">' + modeLabel(view, false) + '</div>' : '') + PHOTOS + PHOTOS : toolbar(view, frame.kind !== 'today') + PHOTOS
+	const shell = '<div class="shell">' + nav + '<div class="shell page">' + TOGGLE + tree + '<div class="page">' + content + '</div></div></div>'
+	return frame.width >= 1024 ? '<div class="window">' + shell + '</div>' : shell
+}
+
+function loupePage(view, frame) {
+	const floats = frame.kind === 'today' && frame.width < 1100
+	const folded = frame.width <= 520
+	const name = cut(FILE).map((part, i) => '<span class="loupe-title-row__name-' + (i ? 'tail' : 'head') + '">' + part + '</span>').join('')
+	const flags = view === 'cull' ? '<span class="loupe-title-row__flags"><span data-words>' + N.rejected + ' rejected · ' + N.picked + ' picked</span><span class="loupe-title-row__flag" data-icons hidden>' + icon('flagX') + N.rejected + '</span><span class="loupe-title-row__flag" data-icons hidden>' + icon('flagPick') + N.picked + '</span></span>' : ''
+	const sheet = '<div class="loupe-context loupe-context--sheet"><div class="loupe-context__sheet"><ol class="loupe-context__levels">' + PATH.map((part) => '<li><button type="button" tabindex="-1" class="loupe-context__level">' + part + '</button></li>').join('') + '</ol><p class="loupe-context__sheet-state">Folder <span class="loupe-context__state loupe-context__state--open">Open</span></p></div></div>'
+	return '<div class="photo-loupe"><div class="photo-loupe__top"><header class="loupe-title-row" data-folded="' + folded + '">'
+		+ button('Close loupe', 'close')
+		+ (floats ? '' : modeLabel(view, frame.kind !== 'today'))
+		+ '<div class="loupe-title-row__source"><div class="loupe-title-row__name"><button type="button" tabindex="-1" class="loupe-title-row__name-button" aria-label="' + FILE + '">' + name + '</button></div>'
+		+ (folded ? '' : '<span class="loupe-title-row__dot">·</span><div class="loupe-context" data-path></div>') + (frame.sheet ? sheet : '') + '</div>'
+		+ '<div class="loupe-title-row__status"><span class="file-kind-chip loupe-title-row__kind"><span class="file-kind-chip__slot file-kind-chip__slot--raw" data-slot="RAW"></span><span class="file-kind-chip__slot file-kind-chip__slot--rendered" data-slot="JPG"></span></span>'
+		+ '<span class="loupe-title-row__place"><span class="loupe-title-row__count">' + N.at + ' of ' + N.total + '</span>' + flags + '</span>'
+		+ '<span class="save-state' + (folded ? ' save-state--word' : '') + '">' + icon('check') + '<span class="save-state__text">' + (folded ? 'Saved' : 'All saved') + '</span></span>'
+		+ '<span class="loupe-title-row__lookalikes-anchor"><button type="button" tabindex="-1" class="loupe-title-row__lookalikes" aria-label="Copies and similar">' + icon('duplicates').replace('app-icon', 'app-icon loupe-title-row__lookalikes-mark') + '<span class="loupe-title-row__lookalikes-word">3 copies · 6 similar</span></button></span></div>'
+		+ '<span class="loupe-title-row__series-anchor"><button type="button" tabindex="-1" class="loupe-title-row__series">⧉ <span class="loupe-title-row__series-word">Series</span> 12/14</button></span>'
+		+ button('Zoom', 'zoom') + button('Info', 'info') + (folded ? '' : button('Fullscreen', 'fullscreen') + button('Nextcloud navigation', 'menu')) + button('More', 'more')
+		+ (floats && !frame.sheet ? '<div class="floating-mode-label loupe-title-row__floating">' + modeLabel(view, false) + '</div>' : '')
+		+ '</header></div><div class="stage"></div></div>'
+}
+
+/** Lets the earliest levels leave the row until the rest fits, as LoupeContextLine does. */
+function fitPath(nav) {
+	const segment = (part, i) => (i > 0 ? '<span class="loupe-context__separator">›</span>' : '') + '<button type="button" tabindex="-1" class="loupe-context__segment' + (i === PATH.length - 1 ? ' loupe-context__segment--last' : '') + '">' + (i === PATH.length - 1 ? '<span class="loupe-context__head">' + cut(part)[0] + '</span><span class="loupe-context__tail">' + cut(part)[1] + '</span>' : '<span class="loupe-context__head">' + part + '</span>') + '</button>'
+	const dot = nav.previousElementSibling
+	nav.classList.remove('loupe-context--crowded')
+	dot.hidden = false
+	for (let dropped = 0; dropped <= PATH.length; dropped++) {
+		nav.innerHTML = (dropped ? '<button type="button" tabindex="-1" class="loupe-context__more">…</button>' : '')
+			+ PATH.map(segment).slice(dropped).join('') + (dropped < PATH.length ? '<span class="loupe-context__state loupe-context__state--open">Open</span>' : '')
+		if (nav.scrollWidth <= nav.clientWidth) return
+	}
+	nav.classList.add('loupe-context--crowded')
+	dot.hidden = true
+}
+
+/** Flags in words, then as icons, then the save state as its icon: the phone's status line (loupe-status-fit.ts). */
+function fitStatus(line) {
+	const show = (icons, word) => {
+		line.querySelectorAll('[data-words]').forEach((el) => { el.hidden = icons })
+		line.querySelectorAll('[data-icons]').forEach((el) => { el.hidden = !icons })
+		line.querySelector('.save-state').classList.toggle('save-state--word', word)
+	}
+	for (const [icons, word] of [[false, true], [true, true], [true, false]]) {
+		show(icons, word)
+		if (line.scrollWidth <= line.clientWidth) return
+	}
+}
+
+/** The flags in words while the row is one line, else as icons under the position; as fitStatus does on a phone. */
+function fitFlags(row) {
+	const icons = (on) => {
+		row.dataset.fit = on ? 'icons' : 'words'
+		row.querySelectorAll('[data-words]').forEach((el) => { el.hidden = on })
+		row.querySelectorAll('[data-icons]').forEach((el) => { el.hidden = !on })
+	}
+	const oneLine = () => row.querySelector('[aria-label="More"]').offsetTop < row.querySelector('[aria-label="Close loupe"]').offsetHeight
+	icons(false)
+	icons(!oneLine())
+}
+
+function fitAll() {
+	document.querySelectorAll('.frame--new [data-folded="false"]').forEach(fitFlags)
+	document.querySelectorAll('[data-path]').forEach(fitPath)
+	document.querySelectorAll('[data-folded="true"] .loupe-title-row__status').forEach(fitStatus)
+}
+
+const KIND_NAME = { today: 'Today', new: 'New' }
+function figure(page, view, frame) {
+	const cls = ['frame', frame.width <= 760 ? 'frame--touch' : 'frame--mouse', frame.kind === 'today' ? '' : 'frame--new', frame.width >= 1100 ? 'frame--landscape' : '', frame.sheet ? 'frame--sheet' : '', frame.scrolled ? 'frame--scrolled' : ''].join(' ')
+	const id = [page === gridPage ? 'toolbar' : 'loupe', view, frame.width + (frame.panes ? 'panes' : ''), frame.sheet ? 'sheet' : frame.scrolled ? 'scrolled' : 'plain', frame.kind].join('-')
+	return '<figure class="' + (frame.kind === 'today' ? '' : 'new') + '"><figcaption><b>' + KIND_NAME[frame.kind] + '</b> · ' + WORD[view] + '</figcaption><div class="scroll"><div class="' + cls + '" id="' + id + '" style="width: ' + frame.width + 'px">' + page(view, frame) + '</div></div></figure>'
+}
+
+const WIDTHS = [
+	{ width: 360, title: '360 px · small phone' },
+	{ width: 390, title: '390 px · phone', scrolled: true },
+	{ width: 760, title: '760 px · tablet, portrait' },
+	{ width: 1100, title: '1100 px · small laptop window' },
+	{ width: 1280, title: '1280 px · laptop' },
+	{ width: 1280, panes: true, title: '1280 px · with the navigation and the folder tree open' },
+]
+function renderFrames() {
+	document.querySelector('#frames').innerHTML = WIDTHS.map(({ width, title, panes, scrolled }) => {
+		const group = (name, page, more = {}, views = ['browse', 'cull']) => '<h3>' + name + '</h3>' + views.map((view) => '<div class="group' + (width > 390 ? ' group--wide' : '') + '" data-view="' + view + '">' + ['today', 'new'].map((kind) => figure(page, view, { width, kind, panes, ...more })).join('') + '</div>').join('')
+		return '<section id="w' + width + (panes ? 'panes' : '') + '"><h2>' + title + '</h2>' + group('Toolbar', gridPage)
+			+ (scrolled ? group('Toolbar slid away after scrolling down', gridPage, { scrolled: true }, ['cull']) : '')
+			+ (panes ? '<p>The loupe covers the navigation and the tree, so it looks as at 1280 px above.</p>' : group('Loupe', loupePage) + group('Loupe with the path sheet open', loupePage, { sheet: true }, ['cull'])) + '</section>'
+	}).join('')
+	fitAll()
+}
+
+const dark = matchMedia('(prefers-color-scheme: dark)')
+const state = { theme: 'system', font: 'usual', view: 'both' }
+function apply() {
+	const root = document.documentElement
+	root.dataset.theme = state.theme === 'system' ? (dark.matches ? 'dark' : 'light') : state.theme
+	root.dataset.font = state.font
+	document.querySelectorAll('[data-view]').forEach((el) => el.classList.toggle('hidden', state.view !== 'both' && el.dataset.view !== state.view))
+	document.querySelectorAll('.controls [data-set]').forEach((el) => el.setAttribute('aria-pressed', String(state[el.dataset.set] === el.value)))
+	fitAll()
+}
+dark.addEventListener('change', apply)
+document.querySelector('.controls').addEventListener('click', (event) => {
+	const pressed = event.target.closest('[data-set]')
+	if (pressed) { state[pressed.dataset.set] = pressed.value; apply() }
+})
+
+/** The label's bubble: on hover, on focus and on a tap, since a phone has no hover. */
+const tip = document.querySelector('.tip')
+function showTip(target) {
+	const label = target instanceof Element ? target.closest('[data-tip]') : null
+	tip.hidden = label === null
+	if (label === null) return
+	tip.textContent = label.dataset.tip
+	const box = label.getBoundingClientRect()
+	tip.style.top = box.bottom + scrollY + 6 + 'px'
+	tip.style.left = Math.max(8, Math.min(box.left + scrollX, document.documentElement.clientWidth - tip.offsetWidth - 8)) + 'px'
+}
+for (const type of ['pointerover', 'focusin', 'click']) document.addEventListener(type, (event) => showTip(event.target))
+document.addEventListener('keydown', (event) => { if (event.key === 'Escape') tip.hidden = true })
+
+renderFrames()
+apply()
+</script>
+</body>
+</html>
