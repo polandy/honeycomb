@@ -8,7 +8,7 @@ The release pull request is rebuilt after every merge to `main`, so its `pull_re
 light: changed paths, workflow lint, REUSE lint, markdownlint, Convention gates and `CI gate`.
 `CI gate` is then **red** on purpose ("the full set did not run"): a green gate always means that
 everything ran. Only a `release-please--` branch of this repository runs light; a fork's branch of
-that name is an ordinary pull request.
+that name runs every job group on both Nextcloud versions.
 
 When a release is wanted, start the full run and merge once it is green:
 

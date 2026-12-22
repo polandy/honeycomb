@@ -47,7 +47,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.number }}
-          # The release pull request is light on pull_request and runs everything on a manual run (docs/dev/releasing.md).
+          # A release-please--* head lists no files, so all groups run; ci-changes.sh makes this repository's own light (docs/dev/releasing.md).
           RELEASE_PR: ${{ startsWith(github.head_ref, 'release-please--') }}
           EVENT: ${{ github.event_name }}
           HEAD_BRANCH: ${{ github.head_ref }}
@@ -342,7 +342,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Pull requests run the newest Nextcloud only; main, the release pull request, the nightly run and a manual run add the oldest;
+        # Pull requests run the newest Nextcloud only; main, a fork's release-please--* head, the nightly run and a manual run add the oldest;
         # a reused main tree runs the oldest only.
         nextcloud: ${{ fromJSON(needs.changes.outputs.reuse == 'true' && '["oldest"]' || github.event_name == 'pull_request' && !startsWith(github.head_ref, 'release-please--') && '["newest"]' || '["oldest", "newest"]') }}
         # Each runner runs two shards side by side, each with its own Nextcloud (scripts/e2e-runner.sh).
