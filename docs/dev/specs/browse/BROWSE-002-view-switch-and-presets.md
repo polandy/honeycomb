@@ -191,8 +191,9 @@ page's preset without leaving the folder, the photo or the place in the grid.
 
 - **Given** *Cull* on a folder of 10 photos, 7 decided
 - **When** the grid and then the loupe show
-- **Then** the toolbar's first row starts with "Cull · 7/10" (up to 760 px wide "Cull", below 390 px the icon alone) and the
-  loupe shows "Cull · 7/10", below 1100 px under its title row; in *Browse* both read "Browse"
+- **Then** the toolbar's first row starts with "Cull · 7/10" (up to 760 px wide "Cull", below
+  390 px the icon alone) and the loupe shows "Cull · 7/10", below 1100 px under its title row;
+  in *Browse* both read "Browse"
 
 ## Out of scope
 
