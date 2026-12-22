@@ -29,7 +29,7 @@ function rotation(rows: XmpCacheRow[] = [], answer: () => Promise<{ written: num
 	const flow = useRotation(known, async (pictures: readonly Picture<ListingEntry>[], orientationOf) => {
 		writes.push(...pictures.map(orientationOf))
 		return answer()
-	})
+	}, (picture) => picture)
 	return { flow, known, writes }
 }
 
