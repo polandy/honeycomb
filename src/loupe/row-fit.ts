@@ -25,7 +25,6 @@ export function useRowFit(row: Readonly<ShallowRef<HTMLElement | null>>, folded:
 		if (element === null) {
 			return
 		}
-		console.log(`PROBE fit ${element.getBoundingClientRect().width}x${element.getBoundingClientRect().height} ${element.getAttribute('data-fit')} folded ${folded.value}`)
 		element.removeAttribute('data-fit')
 		if (!folded.value && wraps(element)) {
 			element.setAttribute('data-fit', FIT_ICONS)
