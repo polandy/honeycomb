@@ -24,7 +24,8 @@ count line instead of the cull progress (specs BROWSE-002, GRID-002.16).
 
 ## How to get to it (user POV)
 
-Open a folder in the Cull view (see `cull-grid`), then press *Browse* in the app navigation.
+Open a folder in the Cull view (see `cull-grid`), then press *Browse* in the app
+navigation.
 
 ## Driving it with Playwright (journey `cull-grid`, steps 4-5)
 
