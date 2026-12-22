@@ -128,7 +128,7 @@ for (const device of PHONES) {
 		test.use({ viewport: { width: device.width, height: device.height } })
 
 		// spec: BROWSE-001.13, GRID-001.30
-		test('keeps the Browse toolbar to two rows, the view switch and no Mark done in the More menu', async ({ page }, testInfo) => {
+		test('keeps the Browse toolbar to two rows with the mode label, no view switch or Mark done in the More menu', async ({ page }, testInfo) => {
 			await openBrowse(page)
 			const toolbar = page.locator('.grid-toolbar')
 
