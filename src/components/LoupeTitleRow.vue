@@ -6,24 +6,22 @@
 import type { ContextTarget, LoupeContext } from '../logic/context-line.ts'
 import type { LoupeCounter } from '../logic/immich-paging.ts'
 import type { LookalikeChip } from '../logic/lookalikes.ts'
-import type { StatusFit } from '../logic/loupe-status-fit.ts'
 import type { TurnDirection } from '../logic/orientation.ts'
 import type { FileKind } from '../logic/pair-badge.ts'
 import type { LoupeMode } from '../loupe/photo-loupe-props.ts'
 
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
+import { computed, ref, useTemplateRef } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import AppIcon from './AppIcon.vue'
 import FileKindChip from './FileKindChip.vue'
-import FloatingModeLabel from './FloatingModeLabel.vue'
 import LoupeContextLine from './LoupeContextLine.vue'
 import LoupeLookalikeChip from './LoupeLookalikeChip.vue'
 import LoupeMoreMenu from './LoupeMoreMenu.vue'
 import ModeLabel from './ModeLabel.vue'
 import SeriesHint from './SeriesHint.vue'
 import { cutMiddle } from '../logic/context-line.ts'
-import { FIT_SAVE_ICON, FIT_WORDS, settleStatusFit } from '../logic/loupe-status-fit.ts'
-import { fireAndLog } from '../shared/fire-and-log.ts'
+import { FIT_SAVE_ICON, FIT_WORDS } from '../logic/loupe-status-fit.ts'
+import { useTitleRowFit } from '../loupe/title-row-fit.ts'
 import { useFullscreenState } from '../shared/fullscreen.ts'
 import { keyCap } from '../shared/hotkeys-flow.ts'
 import { formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
@@ -106,8 +104,6 @@ const PHONE_QUERY = '(max-width: 520px)'
 const fullscreen = useFullscreenState()
 /** A phone folds fullscreen and the Nextcloud navigation into the More menu, so the row stays one line (LOUPE-001.35). */
 const folded = useMediaQuery(PHONE_QUERY)
-/** Where the row has no room for the mode label, which then floats under it (BROWSE-002.18). */
-const modeFloats = useMediaQuery('(max-width: 1099px)')
 const countText = computed(() => {
 	if (props.results !== null) {
 		const place = { position: formatNumber(props.index + 1), count: formatNumber(props.count) }
@@ -126,45 +122,10 @@ const countText = computed(() => {
 const flagsText = computed(() => props.flags === null || props.results !== null || props.counter !== null
 	? null
 	: t('honeycomb', '{rejected} rejected · {picked} picked', { rejected: formatNumber(props.flags.rejected), picked: formatNumber(props.flags.picked) }, undefined, PLAIN_TEXT))
-/** The status line of a phone, whose content gives way to its width in the order of LOUPE-001.40. */
 const statusLine = useTemplateRef<HTMLElement>('statusLine')
-const fit = ref<StatusFit>(FIT_WORDS)
-let fitting = false
-const refitLogged = () => fireAndLog(refit(), 'fit the loupe status line')
-const overflowing = () => statusLine.value !== null && statusLine.value.scrollWidth > statusLine.value.clientWidth
-/** Fits the line again from the roomiest wording; a desktop row has no such line. */
-async function refit() {
-	if (!folded.value || statusLine.value === null || fitting) {
-		return
-	}
-	fitting = true
-	fit.value = await settleStatusFit(async (candidate) => {
-		fit.value = candidate
-		await nextTick()
-		return overflowing()
-	})
-	fitting = false
-}
-/** The line grows at the save state's own text change; it then only moves on to the next tighter fit. */
-const growth = new MutationObserver(() => {
-	if (!fitting && fit.value !== FIT_SAVE_ICON && overflowing()) {
-		refitLogged()
-	}
-})
-/** A test window has no ResizeObserver. */
-const resize = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => refitLogged())
-onMounted(() => {
-	if (statusLine.value !== null) {
-		resize?.observe(statusLine.value)
-		growth.observe(statusLine.value, { childList: true, subtree: true, characterData: true })
-	}
-})
-onBeforeUnmount(() => {
-	resize?.disconnect()
-	growth.disconnect()
-})
-watch([() => countText.value, () => flagsText.value, () => props.kind, () => props.unsaved, () => props.flags?.allDecided, folded], () => refitLogged())
-const iconFlags = computed(() => folded.value && fit.value !== FIT_WORDS)
+const row = useTemplateRef<HTMLElement>('row')
+const { fit, rowIcons } = useTitleRowFit(row, statusLine, folded, [() => countText.value, () => flagsText.value, () => props.kind, () => props.unsaved, () => props.flags?.allDecided])
+const iconFlags = computed(() => (folded.value ? fit.value !== FIT_WORDS : rowIcons.value))
 const nameCut = computed(() => cutMiddle(props.name))
 /** Where the row has no room for the path, the name opens the sheet with every level (LOUPE-001.41). */
 const sheetOpen = ref(false)
@@ -172,7 +133,6 @@ const sheetOpen = ref(false)
 const crowded = ref(false)
 const nameOpensSheet = computed(() => props.context !== null && (folded.value || crowded.value))
 const closeLabel = computed(() => (props.results === null ? t('honeycomb', 'Close loupe') : t('honeycomb', 'Back to the results')))
-const row = useTemplateRef<HTMLElement>('row')
 const chip = useTemplateRef<HTMLButtonElement>('chip')
 
 /** The mark that stands for a series, as on the filmstrip's frame tab. */
@@ -182,7 +142,7 @@ const NAME_SEPARATOR = '·'
 </script>
 
 <template>
-	<header ref="row" class="loupe-title-row">
+	<header ref="row" class="loupe-title-row" :data-fit="!folded && rowIcons ? 'icons' : undefined">
 		<NcButton
 			variant="tertiary"
 			:aria-label="closeLabel"
@@ -193,7 +153,7 @@ const NAME_SEPARATOR = '·'
 			</template>
 		</NcButton>
 		<ModeLabel
-			v-if="props.mode !== null && !modeFloats"
+			v-if="props.mode !== null"
 			:view="props.mode.view"
 			:progress="props.mode.progress" />
 		<div class="loupe-title-row__source">
@@ -341,11 +301,6 @@ const NAME_SEPARATOR = '·'
 			@rotate="emit('rotate', $event)"
 			@update:filmstripOpen="emit('update:filmstripOpen', $event)"
 			@update:flagButtonsShown="emit('update:flagButtonsShown', $event)" />
-		<FloatingModeLabel
-			v-if="props.mode !== null && modeFloats && !sheetOpen && !props.seriesHint"
-			class="loupe-title-row__floating"
-			:view="props.mode.view"
-			:progress="props.mode.progress" />
 	</header>
 </template>
 

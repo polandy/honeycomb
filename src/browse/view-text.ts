@@ -3,7 +3,7 @@
 import type { PageView } from '../logic/browse-preset.ts'
 
 import { BROWSE_VIEW } from '../logic/browse-preset.ts'
-import { formatNumber, n, t } from '../shared/l10n.ts'
+import { formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
 
 /** The Browse toolbar's count line: "10 photos · 7 decided", with " · 4 shown" while the filters hide photos, "4+ shown" while it covers only the listed sections (BROWSE-002.4, .5, BROWSE-005.7). */
 export function countLineText(total: number, decided: number, shown: number | null, partial = false): string {
@@ -37,6 +37,16 @@ export function switchHereText(): string {
 /** The progress after the mode label's word in Cull (BROWSE-002.18). */
 export function modeProgressText(decided: number, total: number): string {
 	return `· ${formatNumber(decided)}/${formatNumber(total)}`
+}
+
+/** The mode label's bubble: the view, in *Cull* with how many photos are decided (BROWSE-002.18). */
+export function modeHintText(view: PageView, progress: { readonly decided: number, readonly total: number } | null): string {
+	if (view === BROWSE_VIEW) {
+		return t('honeycomb', 'Browse view')
+	}
+	return progress === null
+		? t('honeycomb', 'Cull view')
+		: t('honeycomb', 'Cull view · {decided} of {total} decided', { decided: formatNumber(progress.decided), total: formatNumber(progress.total) }, undefined, PLAIN_TEXT)
 }
 
 /** The toast of *Cull* without a cull to open (BROWSE-002.14). */

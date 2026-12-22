@@ -245,24 +245,6 @@
 	}
 }
 
-/* Too little room for the label's progress beside the folder's name; the second row has it (BROWSE-002.18). */
-@container grid-toolbar (max-width: 760px) {
-	.grid-toolbar__mode :deep(.mode-label__progress) {
-		display: none;
-	}
-}
-
-/* The word would push the folder button under Search; it stays for a screen reader (BROWSE-002.18). */
-@container grid-toolbar (max-width: 389px) {
-	.grid-toolbar__mode :deep(.mode-label__word) {
-		position: absolute;
-		width: 1px;
-		height: 1px;
-		overflow: hidden;
-		clip-path: inset(50%);
-	}
-}
-
 /* A toolbar narrower than 1280 px leaves the room to the path: the counter alone carries the progress, Mark done and the save state their icons. */
 @container grid-toolbar (max-width: 1279px) {
 	.grid-toolbar :deep(.cull-progress__bar),

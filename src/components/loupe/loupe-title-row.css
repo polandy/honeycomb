@@ -65,6 +65,8 @@
 	align-items: center;
 	gap: var(--default-grid-baseline);
 	padding: var(--default-grid-baseline);
+	/* The mode label measures this row (BROWSE-002.18). */
+	container-type: inline-size;
 }
 
 /* On touch the row is the toolbar's height, its 44 px buttons without padding above or below (LOUPE-001.42). */
@@ -78,18 +80,11 @@
 /* The name, then its source: the path gives way first, the name keeps 6em (LOUPE-001.41). */
 .loupe-title-row .loupe-title-row__source {
 	display: flex;
-	flex: 1 1 8em;
+	flex: 1 1 0;
 	align-items: center;
 	align-self: stretch;
 	gap: calc(1.5 * var(--default-grid-baseline));
 	min-width: 6em;
-}
-
-/* Beside the look-up chip the source asks for its minimum only, so the row wraps last (LOUPE-001.44). */
-@media (min-width: 521px) {
-	.loupe-title-row:has(.loupe-title-row__lookalikes-anchor) .loupe-title-row__source {
-		flex-basis: 6em;
-	}
 }
 
 /* The name never shrinks beside the path, which gives way whole first; alone it is cut at the source's width. */
@@ -144,16 +139,35 @@
 	box-shadow: 0 0 0 1px var(--file-kind-paper);
 }
 
-/* Hung under the header, over the photo, so it takes no room in the row. */
-.loupe-title-row__floating {
-	position: absolute;
-	inset-block-start: 100%;
-	inset-inline: 0;
-	pointer-events: none;
+/* A row too short for the flags in words: the name gives way first, then they turn into icons under the position (LOUPE-001.40). */
+.loupe-title-row[data-fit='icons'] .loupe-title-row__source,
+.loupe-title-row[data-fit='icons'] .loupe-title-row__name {
+	min-width: 2.5em;
 }
 
-.loupe-title-row .loupe-title-row__floating :deep(.mode-label) {
-	inset-inline-start: calc(2 * var(--default-grid-baseline));
+.loupe-title-row[data-fit='icons'] .loupe-title-row__place {
+	flex-direction: column;
+	flex-wrap: nowrap;
+	gap: 0;
+	align-items: flex-end;
+	font-size: var(--font-size-small, 0.875em);
+	line-height: 17px;
+}
+
+.loupe-title-row[data-fit='icons'] .loupe-title-row__flags {
+	display: inline-flex;
+	gap: 6px;
+}
+
+.loupe-title-row[data-fit='icons'] .loupe-title-row__flag {
+	display: inline-flex;
+	gap: 2px;
+	align-items: center;
+}
+
+.loupe-title-row[data-fit='icons'] .loupe-title-row__flag :deep(.app-icon) {
+	width: 14px;
+	height: 14px;
 }
 
 /* The status items sit in the row on a desktop, so their wrapper takes no box. */
@@ -169,20 +183,13 @@
 		gap: 0 calc(var(--default-grid-baseline) / 2);
 	}
 
-	.loupe-title-row .loupe-title-row__source {
-		flex-basis: 0;
-		min-width: 9em;
+	.loupe-title-row .loupe-title-row__source,
+	.loupe-title-row__name {
+		min-width: 2.5em;
 	}
 
 	.loupe-title-row__name {
 		flex: 0 1 auto;
-		min-width: 9em;
-	}
-
-	/* Beside a series chip the name keeps 5 em (LOUPE-001.29). */
-	.loupe-title-row:has(.loupe-title-row__series-anchor) .loupe-title-row__source,
-	.loupe-title-row:has(.loupe-title-row__series-anchor) .loupe-title-row__name {
-		min-width: 5em;
 	}
 
 	.loupe-title-row .loupe-title-row__status {

@@ -24,6 +24,16 @@ const props = defineProps<{
 	position: relative;
 	z-index: 2;
 	height: 0;
+	/* The toolbar's own content width, so both turn to the short form together. */
+	padding-inline: calc(2 * var(--default-grid-baseline));
+	container-type: inline-size;
+}
+
+/* Nothing floats over the photos where the label would be its icon (APP-006.9). */
+@container (max-width: 1059px) {
+	.floating-mode-label .mode-label {
+		display: none;
+	}
 }
 
 /* Beside the navigation toggle, over the photos (APP-006.9). */
