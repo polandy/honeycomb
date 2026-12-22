@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, expect, it } from 'vitest'
-import { countLineText, subtreeNoticeText, swipeInBrowseText, switchViewLabel, viewSwitchedText, viewTip } from '../../src/browse/view-text.ts'
+import { countLineText, subtreeNoticeText, swipeInBrowseText, switchViewLabel, viewEntryName, viewEntryTitle, viewSwitchedText } from '../../src/browse/view-text.ts'
 
 describe('countLineText', () => {
 	// spec: BROWSE-002.4
@@ -39,9 +39,9 @@ describe('view texts', () => {
 		expect(viewSwitchedText('cull')).toBe('Cull view: rejected hidden, goes to the next undecided photo, progress')
 	})
 
-	it('names each segment\'s view in its tooltip and the other view in the phone menu', () => {
-		expect(viewTip('browse')).toBe('Every photo, stays on the photo')
-		expect(viewTip('cull')).toBe('Rejected hidden, goes to the next undecided photo, progress')
+	it('names the navigation entries, their tooltips with the key, and the other view in the loupe menu', () => {
+		expect([viewEntryName('browse'), viewEntryName('cull')]).toEqual(['Browse', 'Cull'])
+		expect([viewEntryTitle('browse'), viewEntryTitle('cull')]).toEqual(['Browse view (V)', 'Cull view (V)'])
 		expect(switchViewLabel('browse')).toBe('Switch to Cull view')
 		expect(switchViewLabel('cull')).toBe('Switch to Browse view')
 	})

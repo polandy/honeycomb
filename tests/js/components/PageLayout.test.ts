@@ -89,6 +89,26 @@ describe('PageLayout', () => {
 		expect(visited).toEqual([CULL_URL + hash])
 	})
 
+	// spec: BROWSE-002.14
+	it.each(['browse', 'cull'] as const)('opens the cull page for the entry %s, marking neither', async (view) => {
+		const { navigation, visited } = mountLayout()
+		await flushPromises()
+
+		expect(navigation().props('modes').shown).toBeNull()
+		navigation().vm.$emit('chooseView', view)
+
+		expect(visited).toEqual([CULL_URL + targetHash(view)])
+	})
+
+	// spec: BROWSE-002.16
+	it('names each entry\'s target: the Browse position\'s folder and the newest cull', async () => {
+		const fake = fakePageNavigation([POSITION], {}, { browse_position: { path: '/Photos/B', subfolders: false, fileId: null } })
+		const wrapper = mount(PageLayout, { props: { page: 'statistics', seams: fake.seams } })
+		await flushPromises()
+
+		expect(wrapper.findComponent(AppNavigation).props('modes').words).toEqual({ browse: 'B', cull: 'Trip' })
+	})
+
 	it('logs a failed read of the recent folder sets and lists none', async () => {
 		const error = new Error('offline')
 		const fake = fakePageNavigation()

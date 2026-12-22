@@ -8,6 +8,7 @@ import { appSettled, putSettings, resetViewState } from './cull.ts'
 import { createFolder, JPEG, rawWithCaptureTime, upload, withCaptureTime } from './files.ts'
 import { logIn, occ, trackRequests } from './server.ts'
 import { expectTouchTargets } from './touch-targets.ts'
+import { switchView } from './view-switch.ts'
 
 const ROOT = 'Library'
 const SHORT = '2026-08-14 Alps'
@@ -72,13 +73,7 @@ async function openCullLoupe(page: Page, phone: boolean): Promise<Locator> {
 	await page.getByRole('navigation', { name: 'honeycomb navigation' }).getByRole('link', { name: 'Browse', exact: true }).click()
 	const grid = page.getByRole('grid', { name: 'Photos' })
 	await expect(grid.getByRole('gridcell')).toHaveCount(1)
-	if (phone) {
-		// A phone keeps the view switch in the More menu.
-		await page.locator('.grid-toolbar').getByRole('button', { name: 'More', exact: true }).click()
-		await page.getByRole('button', { name: 'Switch to Cull view' }).click()
-	} else {
-		await page.getByRole('group', { name: 'View' }).getByRole('button', { name: 'Cull' }).click()
-	}
+	await switchView(page, 'Cull')
 	await grid.getByRole('gridcell', { name: /^IMG_0001/ }).click()
 	const loupe = page.getByRole('dialog', { name: 'Loupe' })
 	await loupe.getByRole('dialog', { name: 'How to cull' }).getByRole('button', { name: 'Got it' }).click()

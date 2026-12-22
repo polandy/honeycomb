@@ -30,8 +30,6 @@ const BAR_HIDING_MAX_WIDTH = 1024
 const BAR_HIDING_SCROLL_PX = 400
 const BAR_REVEAL_STEP_PX = 60
 const BROWSE_POSITION_KEY = 'browse_position'
-// The toolbar moves the view switch into the ⋯ menu below this width (grid-toolbar.css).
-const PHONE_MAX_WIDTH = 600
 
 /** Every write off the allowed list is aborted and fails the test that sent it; the Browse position is put back after every test, failed or not. */
 const test = base.extend<{ writes: string[], browsePosition: void }>({
@@ -203,18 +201,11 @@ async function revealBar(page: Page): Promise<void> {
 	}
 }
 
-/** Switches the grid's view, by the toolbar group, or on a phone by the ⋯ menu, opened only when closed. */
+/** Switches the grid's view by the navigation's entry. */
 async function switchTo(page: Page, view: 'Browse' | 'Cull') {
 	await revealBar(page)
-	if (page.viewportSize()!.width >= PHONE_MAX_WIDTH) {
-		await page.getByRole('group', { name: 'View' }).getByRole('button', { name: view }).click()
-		return
-	}
-	const more = page.getByRole('button', { name: 'More', exact: true })
-	if (await more.getAttribute('aria-expanded') !== 'true') {
-		await more.click()
-	}
-	await page.getByRole('button', { name: `Switch to ${view} view` }).click()
+	const navigation = await openNavigation(page)
+	await navigation.getByRole('link', { name: view, exact: true }).click()
 }
 
 /** Opens Browse from the navigation at the acceptance folder with its subfolders, whatever Browse position the account had stored; the `browsePosition` fixture puts that back. */

@@ -119,7 +119,7 @@ describe('App: a folder switch writes waiting sidecars', () => {
 		await press('ArrowRight')
 		await press('3')
 
-		wrapper.findComponent(AppNavigation).vm.$emit('openBrowse')
+		wrapper.findComponent(AppNavigation).vm.$emit('chooseView', 'browse')
 		await flushPromises()
 		expect(saves).toHaveLength(1)
 		expect(dialog(wrapper).exists()).toBe(false)

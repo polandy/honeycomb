@@ -10,6 +10,7 @@ import { endCardButtons, switchToCull } from './end-card.ts'
 import { apiHeaders, createFolder, JPEG, upload, withCaptureTime } from './files.ts'
 import { logIn, occ, trackRequests } from './server.ts'
 import { expectTouchTargets } from './touch-targets.ts'
+import { switchView } from './view-switch.ts'
 
 /** Two folders side by side in the tree, Alps first. */
 const PHOTOS: Record<string, number> = { Alps: 2, Trip: 1 }
@@ -171,13 +172,7 @@ for (const [name, device] of Object.entries(DEVICES)) {
 				await page.setViewportSize({ width: 1133, height: 744 })
 			}
 			await openBrowse(page)
-			if (name === 'pixel-portrait') {
-				// A phone keeps the view switch in the More menu.
-				await page.locator('.grid-toolbar').getByRole('button', { name: 'More', exact: true }).click()
-				await page.getByRole('button', { name: 'Switch to Cull view' }).click()
-			} else {
-				await page.getByRole('group', { name: 'View' }).getByRole('button', { name: 'Cull' }).click()
-			}
+			await switchView(page, 'Cull')
 			await page.getByRole('grid', { name: 'Photos' }).getByRole('gridcell', { name: /^IMG_0001/ }).click()
 			const loupe = page.getByRole('dialog', { name: 'Loupe' })
 			await loupe.getByRole('dialog', { name: 'How to cull' }).getByRole('button', { name: 'Got it' }).click()

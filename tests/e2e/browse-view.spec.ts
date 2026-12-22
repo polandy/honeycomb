@@ -6,6 +6,7 @@ import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
 import { cullFolder } from './cull.ts'
 import { createFolder, JPEG, pickLabel, upload } from './files.ts'
+import { switchView } from './view-switch.ts'
 
 // The reference devices (docs/dev/plan.md Reference devices); the phone is below the 600 px switch breakpoint.
 const DEVICES: Record<string, BrowserContextOptions> = {
@@ -32,17 +33,6 @@ async function cullRejectedPair(page: Page) {
 	return grid
 }
 
-/** Switches the view, by the toolbar group where it shows, else by the ⋯ menu. */
-async function switchTo(page: Page, view: 'Browse' | 'Cull') {
-	const group = page.getByRole('group', { name: 'View' })
-	if (await group.isVisible()) {
-		await group.getByRole('button', { name: view }).click()
-		return
-	}
-	await page.getByRole('button', { name: 'More', exact: true }).click()
-	await page.getByRole('button', { name: `Switch to ${view} view` }).click()
-}
-
 for (const [device, options] of Object.entries(DEVICES)) {
 	test.describe(device, () => {
 		test.use(options)
@@ -55,7 +45,7 @@ for (const [device, options] of Object.entries(DEVICES)) {
 			await expect(content.getByText(cullCount, { exact: true })).toBeVisible()
 			await page.screenshot({ path: testInfo.outputPath(`cull-${device}.png`) })
 
-			await switchTo(page, 'Browse')
+			await switchView(page, 'Browse')
 
 			await expect(grid.getByRole('gridcell')).toHaveCount(2)
 			await expect(grid.getByRole('gridcell', { name: 'IMG_0001, JPG only' })).toBeVisible()
@@ -64,7 +54,7 @@ for (const [device, options] of Object.entries(DEVICES)) {
 			await expect(content.locator('.cull-progress')).toHaveCount(0)
 			await page.screenshot({ path: testInfo.outputPath(`browse-${device}.png`) })
 
-			await switchTo(page, 'Cull')
+			await switchView(page, 'Cull')
 
 			await expect(grid.getByRole('gridcell')).toHaveCount(1)
 			await expect(content.getByText(cullCount, { exact: true })).toBeVisible()

@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, expect, it } from 'vitest'
-import { firstAfter, keptIndex, landingTarget, narrowSnapshot, samePictures, snapshotIndex } from '../../../src/logic/loupe-pictures.ts'
+import { firstAfter, keptIndex, landingTarget, narrowSnapshot, samePictures, snapshotIndex, switchedSnapshot } from '../../../src/logic/loupe-pictures.ts'
 
 const SNAPSHOT = ['a', 'b', 'c', 'd']
 
@@ -84,5 +84,19 @@ describe('samePictures', () => {
 		expect(samePictures(['a', 'b'], ['a'])).toBe(false)
 		expect(samePictures(['a', 'b'], ['b', 'a'])).toBe(false)
 		expect(samePictures(['a', 'b'], ['a', 'c'])).toBe(false)
+	})
+})
+
+describe('switchedSnapshot', () => {
+	// spec: BROWSE-002.17
+	it('pages the new view when it shows the photo', () => {
+		expect(switchedSnapshot(['b', 'd'], ['a', 'b', 'c', 'd'], 'd')).toEqual({ pictures: ['a', 'b', 'c', 'd'], index: 3 })
+		expect(switchedSnapshot(['a', 'b', 'c', 'd'], ['a', 'c'], 'c')).toEqual({ pictures: ['a', 'c'], index: 1 })
+	})
+
+	// spec: BROWSE-002.17
+	it('keeps the photo the new view hides at its place among those the view shows', () => {
+		expect(switchedSnapshot(['a', 'b', 'c', 'd'], ['a', 'd'], 'b')).toEqual({ pictures: ['a', 'b', 'd'], index: 1 })
+		expect(switchedSnapshot(['a', 'b'], [], 'b')).toEqual({ pictures: ['b'], index: 0 })
 	})
 })

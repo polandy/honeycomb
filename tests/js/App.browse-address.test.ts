@@ -122,7 +122,7 @@ describe('App: the Browse address and position', () => {
 		const { wrapper, listed, grid } = openApp('', { path: '/Photos/Trip', subfolders: false, fileId: 4 })
 		await flushPromises()
 
-		wrapper.findComponent(AppNavigation).vm.$emit('openBrowse')
+		wrapper.findComponent(AppNavigation).vm.$emit('chooseView', 'browse')
 		await flushPromises()
 
 		expect(listed).toEqual(['/Photos/Trip'])
@@ -136,11 +136,11 @@ describe('App: the Browse address and position', () => {
 		const { wrapper, saved } = openApp('', { path: '/Photos/Trip', subfolders: false, fileId: 4 })
 		await flushPromises()
 
-		wrapper.findComponent(AppNavigation).vm.$emit('openBrowse')
+		wrapper.findComponent(AppNavigation).vm.$emit('chooseView', 'browse')
 		await flushPromises()
 		expect(saved.filter((patch) => 'browse_position' in patch)).toEqual([{ browse_position: { path: '/Photos/Trip', subfolders: false, fileId: null } }])
 
-		wrapper.findComponent(GridToolbar).vm.$emit('update:pageView', 'cull')
+		wrapper.findComponent(AppNavigation).vm.$emit('chooseView', 'cull')
 		wrapper.findComponent(BrowseTree).vm.$emit('select', '/Photos/Alps')
 		await flushPromises()
 		expect(saved.filter((patch) => 'browse_position' in patch)).toHaveLength(1)
