@@ -13,7 +13,7 @@ that name is an ordinary pull request.
 When a release is wanted, start the full run and merge once it is green:
 
 ```sh
-gh workflow run ci.yml --ref release-please--branches--main
+gh workflow run ci.yml --ref release-please--branches--main--components--honeycomb
 ```
 
 It runs every job group and both the oldest and the newest Nextcloud, as on `main`, and its
