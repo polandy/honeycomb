@@ -342,7 +342,7 @@ const NAME_SEPARATOR = '·'
 			@update:filmstripOpen="emit('update:filmstripOpen', $event)"
 			@update:flagButtonsShown="emit('update:flagButtonsShown', $event)" />
 		<FloatingModeLabel
-			v-if="props.mode !== null && modeFloats"
+			v-if="props.mode !== null && modeFloats && !sheetOpen && !props.seriesHint"
 			class="loupe-title-row__floating"
 			:view="props.mode.view"
 			:progress="props.mode.progress" />

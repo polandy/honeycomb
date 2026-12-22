@@ -38,9 +38,10 @@ page's preset without leaving the folder, the photo or the place in the grid.
   starts the toolbar's first row, floats top left while the bar is hidden (APP-006.9) and stands
   in the loupe's title row, where over search results it reads "Browse". A window narrower than
   1100 px has no room for it in that row, so there it floats top left under the row, over the
-  photo. It is text, not a control. A toolbar no wider than 760 px (a phone, or a laptop with
-  the navigation and the tree open) shows the word without the progress, which its second row
-  has. A phone's folder button drops the icon, so more of the folder's name shows beside the
+  photo, and steps aside while the path sheet (LOUPE-001.41) or the first-series hint
+  (LOUPE-001.26) hangs there. It is text, not a control. A toolbar no wider than 760 px (a
+  phone, or a laptop with the navigation and the tree open) shows the word without the progress,
+  which its second row has. A phone's folder button drops the icon, so more of the folder's name shows beside the
   label.
 - **Switching keeps the place.** Switching keeps the folder, the focused photo and the scroll
   position. When the new flag filter hides the focused photo, the focus moves to the next shown
