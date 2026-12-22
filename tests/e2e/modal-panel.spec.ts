@@ -49,13 +49,14 @@ async function expectRendered(page: Page, panel: Locator) {
 	expect(await page.evaluate(() => getComputedStyle(document.documentElement).overflow)).toBe('hidden')
 }
 
-/** Checks that `Tab` and `Shift+Tab` keep the focus inside the panel, wrapping at its ends. */
-async function expectFocusWraps(page: Page, panel: Locator) {
-	const inside = () => panel.evaluate((element) => element.contains(document.activeElement))
-	await expect.poll(inside).toBe(true)
-	for (const key of ['Shift+Tab', 'Shift+Tab', 'Tab', 'Tab', 'Tab']) {
+/** Checks that the focus wraps at both ends of Choose folders, and leaves it on the close button. */
+async function expectFocusWraps(page: Page, picker: Locator) {
+	const close = picker.locator('.modal-container__close')
+	await expect(picker.getByRole('switch', { name: /Include subfolders/ })).toBeFocused()
+	// Stays on the ends: what lies between loads late, and a tooltip there would take the next Escape (APP-002.5).
+	for (const [key, target] of [['Shift+Tab', close], ['Shift+Tab', picker.getByRole('button', { name: 'Cancel' })], ['Tab', close]] as const) {
 		await page.keyboard.press(key)
-		expect(await inside()).toBe(true)
+		await expect(target).toBeFocused()
 	}
 }
 
