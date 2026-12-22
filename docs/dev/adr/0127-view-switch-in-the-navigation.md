@@ -1,4 +1,4 @@
-# 0126 – The Browse and Cull view switch is in the navigation
+# 0127 – The Browse and Cull view switch is in the navigation
 
 - Status: accepted
 - Date: 2026-12-22

@@ -2,7 +2,7 @@
 
 - Status: accepted
 - Area: browse
-- Origin: ADR 0092, ADR 0126; mockups `docs/dev/mockup/browse/index.html` (count line, swipe) and
+- Origin: ADR 0092, ADR 0127; mockups `docs/dev/mockup/browse/index.html` (count line, swipe) and
   `docs/dev/mockup/view-switch-nav/index.html` (navigation entries, mode label, variant A); owner
   approval 2026-12-08 and 2026-12-22
 - Depends on: BROWSE-001, GRID-002, LOUPE-002, KEYS-001, SETTINGS-001, STATS-001, XMP-008
@@ -200,4 +200,4 @@ page's preset without leaving the folder, the photo or the place in the grid.
 |---|---|
 | 2026-12-08 | Created from the approved Browse and Search concept (ADR 0092). |
 | 2026-12-08 | .1: the phone switches by the ⋯ menu; .2: the grid keeps the place of the focused photo, or of the top row when the focus is out of view (#270). |
-| 2026-12-22 | The switch moves into the navigation entries *Browse* and *Cull*, with the mode label, `V` and the loupe's ⋯ entry (.1, .14–.18, ADR 0126, honeycomb-603). |
+| 2026-12-22 | The switch moves into the navigation entries *Browse* and *Cull*, with the mode label, `V` and the loupe's ⋯ entry (.1, .14–.18, ADR 0127, honeycomb-603). |
