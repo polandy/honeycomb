@@ -53,7 +53,8 @@ if printf '%s\n' "$files" | grep -qE '^(lib|src|appinfo|templates|css)/'; then
 fi
 
 # The pull request's doc-duty map (§2.5), judged on the commit messages.
-printf '%s\n' "$files" | SPEC_MESSAGE=$messages "$dir/doc-duty.sh" || failed=1
+printf '%s\n' "$files" | SPEC_MESSAGE=$messages "$dir/doc-duty.sh" ||
+  fail "Before the push, add the 'Docs-Unchanged:' line to a commit body: this check does not read the description."
 
 [ "$failed" -eq 0 ] && echo "ok: pre-push checks"
 exit $failed
