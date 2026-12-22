@@ -93,6 +93,11 @@ if ! grep -qF 'docs/user/deleting.md did not' "$work/out"; then
   cat "$work/out"
   failed=1
 fi
+if ! grep -qF "'Docs-Unchanged:' line to a commit body" "$work/out"; then
+  echo 'FAIL mapped code without its document: the output does not name a commit body'
+  cat "$work/out"
+  failed=1
+fi
 
 mapped docs/user/deleting.md
 expect 'mapped code with its document changed' pass
