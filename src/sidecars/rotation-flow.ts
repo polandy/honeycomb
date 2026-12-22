@@ -18,10 +18,12 @@ import { provideTurnOf } from '../shared/turn-context.ts'
 type Rows = Readonly<Ref<ReadonlyMap<number, XmpCacheRow>>>
 type Write = (pictures: readonly Picture<ListingEntry>[], orientationOf: (picture: Picture<ListingEntry>) => number) => Promise<{ written: number, failed: SidecarFailure[] }>
 
+type Current = (picture: Picture<ListingEntry>) => Picture<ListingEntry>
+
 const NO_TURN: DisplayTurn = { css: '', swapsAxes: false }
 
 /** Rotating photos in quarter turns: shown at once, written as `tiff:Orientation` to the sidecars, taken back when the write fails (LOUPE-004). */
-export function useRotation(rows: Rows, write: Write) {
+export function useRotation(rows: Rows, write: Write, current: Current) {
 	/** The orientation a turn set, by the file id of the shown member, until its write is answered. */
 	const turned = shallowRef<ReadonlyMap<number, number>>(new Map())
 	/** The orientation last written, by file id, while a turn of the file is in flight. */
@@ -37,7 +39,7 @@ export function useRotation(rows: Rows, write: Write) {
 		if (own !== undefined) {
 			return own
 		}
-		const stated = anyStated.value && isListingPicture(picture) ? pictureState(picture, rows.value).orientation : null
+		const stated = anyStated.value && isListingPicture(picture) ? pictureState(current(picture), rows.value).orientation : null
 		return stated ?? orientationOf(member.orientation)
 	}
 
@@ -98,8 +100,8 @@ export function useRotation(rows: Rows, write: Write) {
 export type Rotation = ReturnType<typeof useRotation>
 
 /** The rotation over the sidecar sync, its turns provided to every image below. */
-export function useAppRotation(sync: { readonly rows: Rows, readonly writeOrientation: Write }): Rotation {
-	const rotation = useRotation(sync.rows, sync.writeOrientation)
+export function useAppRotation(sync: { readonly rows: Rows, readonly writeOrientation: Write, readonly current: Current }): Rotation {
+	const rotation = useRotation(sync.rows, sync.writeOrientation, sync.current)
 	provideTurnOf(rotation.turnOf)
 	return rotation
 }
