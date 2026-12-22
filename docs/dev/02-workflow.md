@@ -217,8 +217,8 @@ during a task becomes an issue as above.
   change of the shard count.
 - `scripts/ci-report.sh [runs]` labels the red runs of the last CI runs by the root cause of the
   first failed step (`environment`, `dependency-install`, `e2e-test`, `code`) and prints the
-  runtime of green e2e jobs per shard or runner count. Over the last 100 runs (2026-12-02): 12 red, none
-  from Docker pull, apt mirror or WebKit start (fixed above); 10 were e2e tests, one a
+  runtime of green e2e jobs per shard or runner count. Over the last 100 runs (2026-12-02): 12 red,
+  none from Docker pull, apt mirror or WebKit start (fixed above); 10 were e2e tests, one a
   dependency-bump lockfile conflict, one Psalm. Green e2e jobs on 5 shards (eight
   since 2026-12-14, to shorten the PR gate): median 7.8 min,
   p90 11.9 min, max 17.1 min against the 20 min limit (3 shards: median 12.2 min, max 19.9 min).
