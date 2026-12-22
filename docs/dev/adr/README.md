@@ -1,7 +1,7 @@
 # Architecture decision records
 
 One line per topic with the ADR that governs it today; read that one first, it names the ADRs it
-extends or amends. Numbers are never reused (the next free one is 0125). An accepted ADR is not
+extends or amends. Numbers are never reused (the next free one is 0127). An accepted ADR is not
 rewritten (ADR 0001): a later ADR amends or supersedes it, and the header of both says so.
 
 **Numbers are unique**, `superseded/` included; `scripts/adr-numbers.sh` fails CI on a clash and
@@ -70,7 +70,7 @@ ADR moves to [`superseded/`](superseded/) and stays there for the history.
 | Duplicates: content hashes, the server visual hash, grouping thresholds and bands, the paged list | [0097](0097-duplicates-content-hashes-and-server-visual-hash.md), [0110](0110-duplicate-list-pages-without-a-cache.md) |
 | Duplicates by folder: folder pairs, folder kinds, the pair rule that replaces `duplicateFolders`, locked selection copies; the folder-kind override table and its routes; the pair-rule table, routes and migration; the cleanup run log | [0119](0119-duplicates-folder-pairs-and-folder-kinds.md), [0120](0120-folder-kind-overrides-table-and-routes.md), [0121](0121-pair-rules-table-routes-and-migration.md), [0122](0122-duplicates-cleanup-run-log.md) |
 | Copies and similar photos of one photo, from the loupe: one look-up route, no table | [0123](0123-lookalikes-lookup-for-one-photo.md) |
-| Photo edits: crs settings in the sidecar, a registry of adjustments rendered in the browser | [0124](0124-edit-pipeline-crs-settings-and-adjustment-registry.md) |
+| Photo edits: crs settings in the sidecar, a registry of adjustments rendered in the browser | [0124](0124-edit-pipeline-crs-settings-and-adjustment-registry.md), [0126](0126-raw-develop-in-the-browser.md) (RAW develop in the browser) |
 | Videos in the grid and the loupe: single pictures, sidecar named after the file | [0125](0125-videos-as-single-pictures-with-member-named-sidecars.md) |
 | Visual hashes computed in a server job | [0098](0098-visual-hashes-computed-in-a-server-job.md) |
 | Files that cannot be hashed are recorded per file version | [0111](0111-record-files-that-cannot-be-hashed.md) |

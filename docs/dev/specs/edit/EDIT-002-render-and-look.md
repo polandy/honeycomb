@@ -3,7 +3,7 @@
 - Status: accepted
 - Area: edit
 - Origin: [photo editing concept](../minimal-edit.md) (Rendering, How the look is verified,
-  Architecture), ADR 0124; build steps E5 to E9, E20, E21
+  Architecture), ADR 0124; tasks T05 to T09, T20, T21
 - Depends on: EDIT-001, IMAGES-001
 
 ## Purpose
@@ -17,6 +17,12 @@ JPEG allows, and says in numbers how close.
 The preview (IMAGES-001: 1024 px to fit, 4096 px when zoomed) is decoded to linear light, run
 through the stages in a fixed order and encoded back to sRGB. Nothing is rendered on the server and
 no new image is stored.
+
+The table below is the pipeline of a **rendered file**. A **RAW picture** (EDIT-010) is drawn from
+its proxy instead of a preview: the stages 1 to 4 are replaced by the scene-referred head of
+EDIT-011 (white balance, highlight reconstruction, camera colour, exposure, highlights and shadows,
+profile), Dehaze follows it, and the stages 5 to 11 are the same for both kinds, with the same
+formulas. Stage 0 is shared.
 
 | # | Stage | Settings |
 |---|---|---|
@@ -40,7 +46,7 @@ fixture list are generated from one ordered registry.
 The look is verified in three layers: the shader against the reference (at most 2 of 255 per
 channel), the reference against renders exported once from a crs-aware tool (mean and
 95th-percentile ΔE00 per fixture, compared in CIELAB after a 2 px blur at 512 px), and a tolerance
-file whose limits only go down. The targets until step E21 reports what is reachable:
+file whose limits only go down. The targets until task T21 reports what is reachable:
 
 | Fixture group | Mean ΔE00 | 95th percentile |
 |---|---|---|
@@ -55,14 +61,15 @@ file whose limits only go down. The targets until step E21 reports what is reach
 
 - **Given** a picture and an edit with every setting neutral
 - **When** it is rendered by the reference renderer or the shader
-- **Then** every pixel equals the input
+- **Then** every pixel equals the input; for a RAW picture the input is its unedited develop
 
 ### EDIT-002.2 – The stages run in the fixed order
 
 - **Given** the registered adjustments
 - **When** the shader is built
-- **Then** it holds every registered stage once, in the order of the table above, and one uniform
-  per parameter
+- **Then** it holds every registered stage once, in the order of the picture's input kind (the table
+  above, or the head of EDIT-011 and the shared
+stages), and one uniform per parameter
 
 ### EDIT-002.3 – Each slider moves in its direction and stays in range
 
@@ -98,7 +105,8 @@ file whose limits only go down. The targets until step E21 reports what is reach
 
 - **Given** six fixed edits and a test picture
 - **When** the shader renders them in the pinned Playwright container
-- **Then** every pixel is within 2 of 255 per channel of the reference renderer's
+- **Then** every pixel is within 2 of 255 per channel of the reference renderer's, for a rendered
+  picture and for a proxy
 
 ### EDIT-002.8 – The look is measured against a crs renderer
 
@@ -144,3 +152,4 @@ for wide-gamut files and the *Later* adjustments.
 | Date | Change |
 |---|---|
 | 2026-12-21 | Accepted with the owner's approval of the editing concept and mockup (step E0) |
+| 2026-12-21 | The pipeline has a head per input kind and a shared tail (ADR 0126, task T00) |

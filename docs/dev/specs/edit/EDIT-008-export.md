@@ -3,8 +3,8 @@
 - Status: accepted
 - Area: edit
 - Origin: [photo editing concept](../minimal-edit.md) (Export, decisions 25 to 35), ADR 0124, mockup
-  `docs/dev/mockup/minimal-edit/` (`*-export.png`, `phone-export-download.png`); build steps E24
-  to E27
+  `docs/dev/mockup/minimal-edit/` (`*-export.png`, `phone-export-download.png`); tasks T24
+  to T27
 - Depends on: EDIT-001, EDIT-002, EDIT-004, EDIT-005, APP-005, LISTING-003, DELETE-001
 
 ## Purpose
@@ -30,7 +30,10 @@ a default for each, so *Export* can be pressed at once:
 
 The copy is a JPEG, 8 bit, sRGB, rendered in the browser through the same pipeline as the loupe
 from the largest picture honeycomb can get (the JPEG of a pair, else the original if the browser
-decodes it, else Nextcloud's largest preview). The server stores the bytes through `OCP\Files`,
+decodes it, else Nextcloud's largest preview). A RAW picture (EDIT-010) is rendered from its proxy
+for the sizes up to 2560 px, and *Original* is
+replaced by *Full size*, offered where the device can develop the RAW at full resolution (EDIT-012.5
+to .8). The server stores the bytes through `OCP\Files`,
 create-only, through `POST /api/v1/exports` (ADR 0124). The copy is an ordinary photo afterwards:
 its stem differs, so it does not pair with the RAW, and it has no edit of its own. In this spec
 *copy* means the **exported copy** (glossary), never the *Copy…* action of MOVE-006.
@@ -160,11 +163,14 @@ its stem differs, so it does not pair with the RAW, and it has no edit of its ow
 
 ## Out of scope
 
-WebP and AVIF, the device's share sheet, export presets, replacing the original, and server-side
-rendering.
+WebP and AVIF, the device's share sheet, export presets, replacing the original, server-side
+rendering, and videos: a video has no edit (EDIT-004.2), so Export is not offered on one and leaves
+it out of a selection.
 
 ## History
 
 | Date | Change |
 |---|---|
 | 2026-12-21 | Accepted with the owner's approval of the editing concept and mockup (step E0) |
+| 2026-12-21 | The source and sizes of a RAW picture's export (ADR 0126, task T00) |
+| 2026-12-22 | Videos are out of scope (ADR 0125) |

@@ -6,6 +6,9 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 # 0124 – Photo edits are crs settings in the sidecar, rendered by a registry of adjustments
 
 - Status: accepted
+- Amended by: [0126](0126-raw-develop-in-the-browser.md) (accepted 2026-12-21: an input kind per
+  picture; a RAW is developed from its sensor data with absolute white balance, so decision 2 holds
+  for rendered pictures only, and decision 10 gains one dependency)
 - Date: 2026-12-20; approved by the owner on 2026-12-21 after testing the mockup
 - Extends: [0006](0006-thin-php-backend-logic-in-typescript.md) (logic in TypeScript),
   [0089](0089-patch-existing-sidecars-in-place.md) (sidecars are patched),

@@ -3,7 +3,7 @@
 - Status: accepted
 - Area: edit
 - Origin: [photo editing concept](../minimal-edit.md) (Geometry, The flow), ADR 0124, mockup
-  `docs/dev/mockup/minimal-edit/` (`*-crop.png`); build steps E4, E14
+  `docs/dev/mockup/minimal-edit/` (`*-crop.png`); tasks T02, T14
 - Depends on: EDIT-001, EDIT-004, LOUPE-004
 
 ## Purpose
