@@ -209,7 +209,8 @@ on the loupe's picture, the grid's focused picture, or the selection in selectio
 - **Given** the grid or the loupe of a folder set, in either key profile
 - **When** the user presses `V`
 - **Then** the other view shows as by its navigation entry (BROWSE-002.2, .17), with Caps Lock on
-  too; over search results, in an Immich grid and in the series compare `V` does nothing
+  too; over search results, under the loupe's group view, in an Immich grid and in the series
+  compare `V` does nothing
 
 ## Out of scope
 
