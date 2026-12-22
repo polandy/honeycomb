@@ -77,3 +77,29 @@ describe('LoupeTitleRow: the mode label on a narrow window that is no phone', ()
 		expect(wrapper.find('.loupe-title-row__status').attributes('data-fit')).toBeUndefined()
 	})
 })
+
+describe('LoupeTitleRow: what hangs under the row beside the floating mode label', () => {
+	const mode = { view: 'browse', progress: null, switchable: true }
+	const context = { segments: [{ label: 'Library', to: { kind: 'library' } }], state: null }
+
+	// spec: BROWSE-002.18
+	it('leaves the label out while the path sheet is open', async () => {
+		const wrapper = mountRow(true, { mode, context })
+
+		await wrapper.find('.loupe-title-row__name-button').trigger('click')
+		expect(wrapper.find('.floating-mode-label').exists()).toBe(false)
+
+		await wrapper.find('.loupe-title-row__name-button').trigger('click')
+		expect(wrapper.find('.floating-mode-label').exists()).toBe(true)
+	})
+
+	// spec: BROWSE-002.18
+	it('leaves the label out while the first-series hint shows', async () => {
+		const wrapper = mountRow(true, { mode, series: { position: 1, count: 3 }, seriesHint: true })
+
+		expect(wrapper.find('.floating-mode-label').exists()).toBe(false)
+
+		await wrapper.setProps({ seriesHint: false })
+		expect(wrapper.find('.floating-mode-label').exists()).toBe(true)
+	})
+})
