@@ -191,30 +191,49 @@ during a task becomes an issue as above.
   cached the same way (`scripts/database-image.sh`, keyed by that file); a pull in
   `scripts/database.sh` has 3 attempts of 120 s and exits 75 naming the image
   (`scripts/test-database.sh`).
-- The e2e shards are balanced by measured duration, not by file count: `tests/e2e/shards.txt`
-  lists `<shard> <seconds> <spec file>` and CI runs `npx playwright test` on the files of its
-  shard (`scripts/e2e-shards.sh files <n>`). `scripts/e2e-shards.sh check` fails when a spec
-  file is in no shard, in two, or listed but gone, so a new spec is added with
-  `scripts/e2e-shards.sh assign <spec> [seconds]` (it appends the spec to the shard with the
-  lowest summed seconds, the lowest number on a tie, with the median of the list as default
-  seconds; a listed spec is left alone; `check` names the command):
-  `scripts/e2e-shards.sh rebalance` deals the listed seconds again after a change of the shard count;
-  `scripts/e2e-shards.sh generate <CI job log>...` reads Playwright's list-reporter durations
-  from the logs of green e2e jobs (`gh api repos/<owner>/<repo>/actions/jobs/<id>/logs
-  --allow-escape-sequences`), averages them per file and deals the files longest first onto the
-  lightest of ten shards (`SHARD_COUNT` in the script; `check` also fails when the `shard:`
-  matrix in `ci.yml` differs); a file without a timing gets the mean. Regenerate when the shards
-  drift apart (`scripts/ci-report.sh` shows the runtimes).
+- CI splits the e2e specs into 16 shards and runs two of them side by side on each of 8 runners per
+  Nextcloud version: runner `n/8` runs shards `2n-1` and `2n`. `scripts/e2e-runner.sh <n>/<N>` starts
+  one Playwright process per shard (`workers: 1`), each with its own port, Nextcloud container, stub
+  port and results directory, all derived from `HONEYCOMB_E2E_PORT`; both share one `vite build`, one
+  image load and one browser install. Every log line starts with `[shard <n>/16]`, and the end names
+  each shard's result. A red shard turns the job red while the other one runs to its end; a Nextcloud
+  that does not start fails the job with the server's message and stops the other shard. No process
+  and no container outlives the script, on a cancelled job either (`scripts/test-e2e-runner.sh`). The
+  traces of a red job hold the results directories of both shards. The script stops Playwright with
+  SIGINT, because on SIGTERM it ends without stopping its Nextcloud.
+- Why two shards per runner: a shard keeps about one of the runner's four cores busy (449 CPU seconds
+  in 440 s, measured locally), and every job repeats about 95 s of setup. More `workers` inside one
+  Nextcloud stay out: the tests share admin settings, app config, the job queue, a user and the
+  SQLite write lock. Not three shards: sharing already slows the tests by a factor of 1.34 (5,742 to
+  7,667 s in one CI run). The owner accepted that factor, above the limit of 1.25 set beforehand,
+  because the summed e2e job time falls by 31 % (7,077 to 4,912 s).
+- **A new spec needs no line anywhere.** `tests/e2e/shards.txt` lists `<shard> <seconds> <spec file>`
+  for the placements chosen by measured duration; a spec it does not list runs on the shard its file
+  name gives (a checksum of its path under `tests/e2e`, modulo 16), the same on every machine, so two
+  open pull requests that add a spec never conflict; the former `assign` verb, which appended a line
+  per new spec, is gone for that reason. A deleted or renamed spec takes its line with
+  it. `scripts/e2e-shards.sh check` (CI job `Convention gates`) fails when a spec would run on no
+  shard, is listed twice or is listed but gone, or when the `runner:` matrix in `ci.yml` does not match
+  `SHARD_COUNT` and `SHARDS_PER_RUNNER` in the script. An empty shard is allowed; a listing that
+  cannot be computed is an error (`scripts/test-e2e-shards.sh`).
+- **Balancing the shards is a chore pull request of its own, never part of a feature.** When the
+  shards drift apart (`scripts/ci-report.sh` shows the runtimes), `scripts/e2e-shards.sh generate
+  <CI job log>...` reads Playwright's durations from the logs of green e2e jobs (`gh api
+  repos/<owner>/<repo>/actions/jobs/<id>/logs --allow-escape-sequences`), averages them per file and
+  writes the list with every spec, the longest first onto the lightest shard; a file without a
+  timing gets the mean. `scripts/e2e-shards.sh rebalance` deals the listed seconds again after a
+  change of the shard count.
 - `scripts/ci-report.sh [runs]` labels the red runs of the last CI runs by the root cause of the
   first failed step (`environment`, `dependency-install`, `e2e-test`, `code`) and prints the
-  runtime of green e2e jobs per shard count. Over the last 100 runs (2026-12-02): 12 red, none
-  from Docker pull, apt mirror or WebKit start (fixed above); 10 were e2e tests, one a
+  runtime of green e2e jobs per shard or runner count. Over the last 100 runs (2026-12-02): 12 red,
+  none from Docker pull, apt mirror or WebKit start (fixed above); 10 were e2e tests, one a
   dependency-bump lockfile conflict, one Psalm. Green e2e jobs on 5 shards (eight
   since 2026-12-14, to shorten the PR gate): median 7.8 min,
   p90 11.9 min, max 17.1 min against the 20 min limit (3 shards: median 12.2 min, max 19.9 min).
   The limit and the shard count change only from this measured runtime, never to cover a red
   test. On main (both Nextcloud versions) eight shards ran 16 to 18 min; shard 6 of the newest
-  one hit the 20 min limit on 2026-12-21, so the e2e runs on ten shards (about 680 s of specs each).
+  one hit the 20 min limit on 2026-12-21, so the e2e ran on ten shards (about 680 s of specs each),
+  and since 2026-12-22 on 16 (about 430 s each), two per runner.
 - No container leaves a root-owned file in a worktree, which no one but root could delete. A
   `docker run` that mounts the checkout passes `--user "$(id -u):$(id -g)"`, or carries a
   `# docker-user-exempt: <why>` line when it needs root inside (Nextcloud) and mounts read-only

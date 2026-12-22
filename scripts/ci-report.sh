@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # SPDX-FileCopyrightText: 2026 honeycomb contributors
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Reports the red rate of the last CI runs by root cause, and the runtime of green e2e jobs per shard count.
-# Usage: scripts/ci-report.sh [runs, default 100]; --label and --stats are the pure parts, read from stdin.
+# Reports the red rate of the last CI runs by root cause, and the runtime of green e2e jobs per shard or runner count.
+# Usage: scripts/ci-report.sh [runs, default 100]; --label, --split and --stats are the pure parts, read from stdin.
 set -euo pipefail
 cd "$(dirname "$0")/.." || exit 1
 
@@ -24,7 +24,11 @@ stats() {
     printf "n=%d min=%d p50=%d p90=%d max=%d\n", NR, a[1], a[int((NR + 1) / 2)], a[int((NR * 9 + 9) / 10)], a[NR] }'
 }
 
+# e2e job name -> how its run split the suite: "10 shards" (one per job) or "8 runners" (two shards each).
+split_of() { sed -nE 's|^Build and e2e .*, (shard\|runner) [0-9]+/([0-9]+)$|\2 \1s|p'; }
+
 case "${1:-}" in
+  --split) split_of; exit 0 ;;
   --label) while IFS= read -r step; do label_step "$step"; done; exit 0 ;;
   --stats) stats; exit 0 ;;
 esac
@@ -41,12 +45,13 @@ for id in $(jq -r '.[] | select(.conclusion == "failure") | .databaseId' <<< "$r
     while IFS= read -r step; do echo "$id $(label_step "$step")"; done
 done | sort -u | awk '{ n[$2]++ } END { for (k in n) printf "  %s: %d run(s)\n", k, n[k] }' | sort
 
-echo "green e2e job runtime in seconds, by shard count:"
+echo "green e2e job runtime in seconds, by shard or runner count:"
+durations=$(mktemp)
+trap 'rm -f "$durations"' EXIT
 for id in $(jq -r '.[] | select(.conclusion == "success") | .databaseId' <<< "$runs"); do
   gh api "repos/$repo/actions/runs/$id/jobs" --paginate \
-    --jq '.jobs[] | select((.name | startswith("Build and e2e")) and .conclusion == "success") | "\(.name | capture("shard [0-9]+/(?<n>[0-9]+)").n) \((.completed_at | fromdate) - (.started_at | fromdate))"'
-done > "${TMPDIR:-/tmp}/ci-report-durations.$$"
-for n in $(cut -d' ' -f1 "${TMPDIR:-/tmp}/ci-report-durations.$$" | sort -u); do
-  echo "  $n shards: $(awk -v n="$n" '$1 == n { print $2 }' "${TMPDIR:-/tmp}/ci-report-durations.$$" | stats)"
+    --jq '.jobs[] | select((.name | startswith("Build and e2e")) and .conclusion == "success") | "\((.completed_at | fromdate) - (.started_at | fromdate)) \(.name)"'
+done | while read -r seconds name; do echo "$(split_of <<< "$name") $seconds"; done > "$durations"
+cut -d' ' -f1,2 "$durations" | sort -u | while read -r n unit; do
+  echo "  $n $unit: $(awk -v n="$n" -v unit="$unit" '$1 == n && $2 == unit { print $3 }' "$durations" | stats)"
 done
-rm -f "${TMPDIR:-/tmp}/ci-report-durations.$$"

@@ -331,7 +331,7 @@ jobs:
           key: ${{ steps.xmp-cache.outputs.cache-primary-key }}
 
   e2e:
-    name: Build and e2e on the ${{ matrix.nextcloud }} Nextcloud, shard ${{ matrix.shard }}
+    name: Build and e2e on the ${{ matrix.nextcloud }} Nextcloud, runner ${{ matrix.runner }}
     needs: changes
     if: needs.changes.outputs.app == 'true'
     runs-on: ubuntu-24.04
@@ -342,8 +342,8 @@ jobs:
         # Pull requests run the newest Nextcloud only; main, the release pull request, the nightly run and a manual run add the oldest;
         # a reused main tree runs the oldest only.
         nextcloud: ${{ fromJSON(needs.changes.outputs.reuse == 'true' && '["oldest"]' || github.event_name == 'pull_request' && !startsWith(github.head_ref, 'release-please--') && '["newest"]' || '["oldest", "newest"]') }}
-        # Each shard runs on its own runner, so it starts its own Nextcloud; tests/e2e/shards.txt says which specs it runs.
-        shard: [1/10, 2/10, 3/10, 4/10, 5/10, 6/10, 7/10, 8/10, 9/10, 10/10]
+        # Each runner runs two shards side by side, each with its own Nextcloud (scripts/e2e-runner.sh).
+        runner: [1/8, 2/8, 3/8, 4/8, 5/8, 6/8, 7/8, 8/8]
     env:
       HONEYCOMB_E2E_NEXTCLOUD: ${{ matrix.nextcloud }}
       HONEYCOMB_E2E_WEBKIT: '1'
@@ -365,9 +365,10 @@ jobs:
       - run: npx vite build
       - id: webkit
         env:
-          SHARD: ${{ matrix.shard }}
+          RUNNER: ${{ matrix.runner }}
         run: |
-          mapfile -t specs < <(scripts/e2e-shards.sh files "$SHARD")
+          list=$(scripts/e2e-runner.sh --list "$RUNNER")
+          mapfile -t specs <<< "$list"
           tests=$(npx playwright test --list "${specs[@]}")
           if grep -q '\[webkit\]' <<< "$tests"; then echo "needed=true" >> "$GITHUB_OUTPUT"; fi
           echo "os=${ImageOS}" >> "$GITHUB_OUTPUT"
@@ -419,18 +420,17 @@ jobs:
         with:
           path: ~/nextcloud-image
           key: ${{ steps.image-cache.outputs.cache-primary-key }}
-      - run: |
-          mapfile -t specs < <(scripts/e2e-shards.sh files "$SHARD")
-          npx playwright test "${specs[@]}"
+      - name: Run playwright test on both shards of the runner
+        run: scripts/e2e-runner.sh "$RUNNER"
         env:
-          SHARD: ${{ matrix.shard }}
+          RUNNER: ${{ matrix.runner }}
           HONEYCOMB_E2E_IMAGE: ${{ steps.image.outputs.tag }}
       - run: scripts/no-root-files.sh
       - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: playwright-traces-${{ matrix.nextcloud }}-${{ strategy.job-index }}
-          path: test-results/
+          path: test-results*/
           retention-days: 7
 
   package-install:
