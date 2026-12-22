@@ -202,7 +202,8 @@ test.describe('narrow', () => {
 			element.scrollTop = 400
 		})
 		await expect(page.locator('.grid-screen__bar')).toHaveClass(/grid-screen__bar--hidden/)
-		await expect(page.locator('.mode-label:visible')).toHaveCount(0)
+		await expect(label).not.toBeInViewport()
+		await expect(page.locator('.mode-label')).toHaveCount(1)
 
 		await page.locator('.photo-grid__scroller').evaluate((element) => {
 			element.scrollTop = 0

@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // @vitest-environment happy-dom
-import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
+import { enableAutoUnmount, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import LoupeTitleRow from '../../../src/components/LoupeTitleRow.vue'
 
@@ -69,23 +69,31 @@ describe('LoupeTitleRow: the flags above 520 px', () => {
 	}
 
 	// spec: LOUPE-001.40
-	it('turns them into icons once the row would take a second line, keeping their words for a screen reader', async () => {
+	it('turns them into icons once the row would take a second line, keeping their words for a screen reader', () => {
 		stubLines(true)
 		const wrapper = mountRow(false)
-		await flushPromises()
 
 		expect(wrapper.find('header').attributes('data-fit')).toBe('icons')
-		expect(wrapper.find('.loupe-title-row__flags').attributes('aria-label')).toBe('22 rejected · 98 picked')
-		expect(wrapper.findAll('.loupe-title-row__flag').map((flag) => flag.text())).toEqual(['22', '98'])
+		expect(wrapper.find('.loupe-title-row__words').text()).toBe('22 rejected · 98 picked')
+		expect(wrapper.findAll('.loupe-title-row__flag').map((flag) => [flag.attributes('data-count'), flag.attributes('aria-hidden')])).toEqual([['22', 'true'], ['98', 'true']])
 	})
 
 	// spec: LOUPE-001.40
-	it('keeps the words while the row is one line', async () => {
+	it('keeps the words while the row is one line, and fits again when the window resizes', () => {
 		stubLines(false)
 		const wrapper = mountRow(false)
-		await flushPromises()
-
 		expect(wrapper.find('header').attributes('data-fit')).toBeUndefined()
-		expect(wrapper.find('.loupe-title-row__flags').text()).toBe('22 rejected · 98 picked')
+
+		stubLines(true)
+		window.dispatchEvent(new Event('resize'))
+
+		expect(wrapper.find('header').attributes('data-fit')).toBe('icons')
+	})
+
+	// spec: LOUPE-001.40
+	it('leaves a phone to its status line', () => {
+		stubLines(true)
+
+		expect(mountRow(true).find('header').attributes('data-fit')).toBeUndefined()
 	})
 })
