@@ -5,13 +5,13 @@ import type { PageView } from './browse-preset.ts'
 import { BROWSE_VIEW, CULL_VIEW } from './browse-preset.ts'
 
 /** The entry does nothing. */
-export const NO_ACTION = 'none'
+const NO_ACTION = 'none'
 /** The entry switches the open folder set. */
 export const SWITCH_ENTRY = 'switch-here'
 /** The entry opens its view's target. */
 export const OPEN_ENTRY = 'open'
 /** The word names where the entry leads. */
-export const TARGET_WORD = 'target'
+const TARGET_WORD = 'target'
 
 /** What the page shows, as far as the view entries of the navigation care (BROWSE-002). */
 export interface ModePage {
