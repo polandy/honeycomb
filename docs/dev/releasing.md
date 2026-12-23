@@ -16,7 +16,7 @@ When a release is wanted, start the full run and merge once it is green:
 gh workflow run ci.yml --ref release-please--branches--main--components--honeycomb
 ```
 
-It runs every job group and both the oldest and the newest Nextcloud, as on `main`, and its
+It runs every job group and both the oldest and the newest Nextcloud, and its
 `CI gate` is the newest one on the same head commit, so the required check, the reuse of the tree on
 `main` and the release gate read it. A later merge to `main` moves the branch: the new head has only
 a red light gate, so start the full run again. A problem that only the version-bump tree has

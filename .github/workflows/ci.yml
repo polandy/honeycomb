@@ -17,7 +17,8 @@ permissions:
   pull-requests: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  # The nightly run has its own group: a later push would cancel it while it waits in main's.
+  group: ci-${{ github.ref }}${{ github.event_name == 'schedule' && '-nightly' || '' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -55,10 +56,10 @@ jobs:
           GH_REPO: ${{ github.repository }}
           COMMIT_SHA: ${{ github.sha }}
         run: |
-          # A push to main whose tree passed as the merged PR head runs only the oldest-Nextcloud e2e (docs/dev/02-workflow.md §2.6).
+          # A push to main whose tree passed as the merged PR head runs no e2e (docs/dev/02-workflow.md §2.6).
           if [ "$EVENT" = push ] && scripts/ci-tree-reuse.sh; then
             echo "reuse=true"
-            printf '%s\n' markdown=false php=false ts=false app=true scripts=false safety=false
+            printf '%s\n' markdown=false php=false ts=false app=false scripts=false safety=false
           else
             echo "reuse=false"
             if [ -n "$PR" ] && [ "$RELEASE_PR" != true ]; then
@@ -342,9 +343,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Pull requests run the newest Nextcloud only; main, a fork's release-please--* head, the nightly run and a manual run add the oldest;
-        # a reused main tree runs the oldest only.
-        nextcloud: ${{ fromJSON(needs.changes.outputs.reuse == 'true' && '["oldest"]' || github.event_name == 'pull_request' && !startsWith(github.head_ref, 'release-please--') && '["newest"]' || '["oldest", "newest"]') }}
+        # Pull requests run the newest Nextcloud only; main, a fork's release-please--* head, the nightly run and a manual run add the oldest.
+        nextcloud: ${{ fromJSON(github.event_name == 'pull_request' && !startsWith(github.head_ref, 'release-please--') && '["newest"]' || '["oldest", "newest"]') }}
         # Each runner runs two shards side by side, each with its own Nextcloud (scripts/e2e-runner.sh).
         runner: [1/8, 2/8, 3/8, 4/8, 5/8, 6/8, 7/8, 8/8]
     env:
@@ -439,7 +439,7 @@ jobs:
   package-install:
     name: Release tarball installs into a clean Nextcloud
     needs: changes
-    if: needs.changes.outputs.app == 'true' && needs.changes.outputs.reuse != 'true'
+    if: needs.changes.outputs.app == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -539,8 +539,34 @@ jobs:
           EVENT: ${{ github.event_name }}
           APP: ${{ needs.changes.outputs.app }}
           E2E: ${{ needs.e2e.result }}
+          REUSE: ${{ needs.changes.outputs.reuse }}
           LIGHT: ${{ needs.changes.outputs.light }}
           HEAD_BRANCH: ${{ github.head_ref }}
         run: |
           echo "results: $RESULTS"
           scripts/ci-gate.sh
+
+  nightly-issue:
+    name: nightly run issue
+    needs: [gate]
+    if: always() && github.event_name == 'schedule'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          COMMIT_SHA: ${{ github.sha }}
+          EVENT: ${{ github.event_name }}
+          GATE: ${{ needs.gate.result }}
+        run: scripts/nightly-issue.sh "$EVENT" "$GATE"
