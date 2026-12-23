@@ -87,8 +87,8 @@ for *Remove these tags*, bottom sheets and steps in the footer on a phone.
   live in `SelectionFolderWords` alone, shared with the folder kinds of DUPLICATES-008; `CandidateName`
   applies them. The list reads "Found by name in your library · 24 folders", one
   row per folder with a checkbox, its name, its photo count (image
-  files only), all unticked by default so the user goes through the folders one at a time; a folder of the last scan starts ticked again
-  (*Remembered*). A candidate whose name contains only `best of` is shown with "not a selection?", a
+  files only), all unticked by default so the user goes through the folders one at a time; a folder
+  of the last scan starts ticked again (*Remembered*). A candidate whose name contains only `best of` is shown with "not a selection?", a
   slideshow candidate with "Slideshow" (a selection candidate names no kind). Above the list,
   *Select all* and *Select none* tick or untick every row the filter shows. *Add a folder…* opens
   the folder tree (LISTING-003) below the list and adds any folder of the user's files, ticked, of
