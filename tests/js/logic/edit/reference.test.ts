@@ -53,6 +53,7 @@ describe('renderReference', () => {
 		expect(renderReference(row([]), edit({ exposure: 1 }))).toEqual(row([]))
 	})
 
+	// spec: EDIT-002.3
 	it('doubles a linear mid-grey with Exposure +1 and leaves the input alone', () => {
 		const src = row([toSrgb(grey(MID_GREY))])
 		const before = Float32Array.from(src.data)
@@ -82,6 +83,7 @@ describe('renderReference', () => {
 		expect(renders[0]?.[90]).not.toBeCloseTo(renders.at(-1)?.[90] ?? Number.NaN, 2)
 	})
 
+	// spec: EDIT-002.3
 	it.each([
 		['both up', { exposure: 5, contrast: 100 }],
 		['both down', { exposure: -5, contrast: -100 }],

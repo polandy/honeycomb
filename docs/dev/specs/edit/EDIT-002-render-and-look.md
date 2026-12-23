@@ -52,8 +52,9 @@ The numbers the stages work with:
 - A picture carries its input kind, and the kind picks the head. A kind without a head is refused
   with an error, never drawn with the other kind's head. A scene-referred stage registered for
   rendered pictures is refused when it is registered.
-- **Exposure** is a gain of 2 to the power of the slider in linear light. Above 0.8 it rolls off, so
-  that the brightest value the gain can produce lands on 1.
+- **Exposure** is a gain of 2 to the power of the slider in linear light. A gain above 1 rolls
+  off above 0.8, so that white stays at 1 and nothing clips; a gain of 1 or less has no roll-off, so
+  white at −1 becomes 0.5 in linear light.
 - **Contrast** is an S-curve on encoded values around the mid-grey 0.46 that keeps black and white in
   place; its exponent is 2 to the power of 0.7 at +100 and of −0.7 at −100.
 
