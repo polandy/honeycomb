@@ -22,7 +22,9 @@ show recovered highlights. Opening Edit always develops.
 
 Between pictures of the same input kind every checked setting travels. Between a RAW and a rendered
 picture, white balance and profile do not travel, and a value at its kind's neutral arrives as the
-target kind's neutral.
+target kind's neutral. Noise reduction exists for a RAW picture only and does not travel either.
+White balance is As Shot when temperature and tint are both the photo's as-shot values; otherwise
+both travel as they are.
 
 Export renders a RAW picture from its proxy for the sizes up to 2560 px. *Full size* develops the
 RAW at full resolution and is offered only where the device can do it.
@@ -109,3 +111,4 @@ the server, and DNG or 16-bit export.
 | Date | Change |
 |---|---|
 | 2026-12-21 | Accepted with the owner's approval of the RAW develop concept and ADR 0126 (task T00) |
+| 2026-12-23 | The paste logic of .3 and .4 (T11); the toast comes with T16 |
