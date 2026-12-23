@@ -74,7 +74,7 @@ describe('createRawDecoder', () => {
 		['a RAF cut after its header', readFileSync(new URL('../../fixtures/raw-headers/fujifilm-x-t5.raf', import.meta.url)), 'damaged'],
 		['a mosaic cut short', buildDng(DNG).subarray(0, 4000), 'damaged'],
 		['a RAW without a mosaic', buildDng({ ...DNG, values: new Uint16Array(WIDTH * HEIGHT * 3), photometric: LINEAR_RAW, samplesPerPixel: 3 }), 'unsupported-camera'],
-		['a sensor with cyan, magenta and yellow', buildDng({ ...DNG, planeColors: [3, 4, 5, 1], cfaPattern: [3, 4, 5, 1] }), 'unsupported-camera'],
+		['a sensor with four colours', buildDng({ ...DNG, planeColors: [3, 4, 5, 1], cfaPattern: [3, 4, 5, 1] }), 'unsupported-camera'],
 		['a mosaic beyond the memory limit', buildDng({ ...DNG, width: 20000, height: 16000, activeArea: [0, 0, 16000, 20000] }), 'out-of-memory'],
 	] as const)('refuses %s with a typed error and decodes the next file', async (_name, file, code) => {
 		const decoder = createRawDecoder(compiled)
@@ -82,6 +82,13 @@ describe('createRawDecoder', () => {
 		await expect(decoder.open(file)).rejects.toEqual(new DecodeError(code))
 
 		const { mosaic } = await decoder.open(buildDng(DNG))
+		expect([...mosaic]).toEqual([...DNG.values])
+	})
+
+	// LibRaw keeps no colour names of a DNG, so the rule counts the colours only.
+	it('decodes a sensor with three colours, whichever the file names', async () => {
+		const { mosaic } = await createRawDecoder(compiled).open(buildDng({ ...DNG, planeColors: [3, 4, 5], cfaPattern: [3, 4, 4, 5] }))
+
 		expect([...mosaic]).toEqual([...DNG.values])
 	})
 
