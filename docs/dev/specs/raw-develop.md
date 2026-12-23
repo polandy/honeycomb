@@ -5,7 +5,8 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 # RAW develop in the loupe (concept, design and build plan)
 
-- Status: **approved by the owner on 2026-12-21**, with ADR 0126. Nothing here is built yet. Its
+- Status: **approved by the owner on 2026-12-21**, with ADR 0126. Built so far: the
+  decoder and its worker (R01), which nothing in the app uses yet. Its
   criteria are the specs EDIT-010 to EDIT-012 (task T00); where this concept and a spec differ, the
   spec wins. It extends the approved [photo editing concept](minimal-edit.md) (ADR 0124); that file
   describes everything the JPEG edit and the RAW develop share, this one only what is RAW-specific.
@@ -488,10 +489,13 @@ src/logic/raw/                     pure TypeScript, no DOM, no network
   approximate.ts                   RAW settings to the settings of the approximate preview
 src/raw/                           not pure: Worker, WebAssembly, storage
   decoder/libraw.wasm              LibRaw, own build (LGPL-2.1), licence notice in REUSE.toml and LICENSES/, with its checksum
-  decoder/worker.ts                opens, reads metadata, unpacks, bins; one job at a time; abortable
+  decoder/protocol.ts              the messages, and the page's side: queue, progress, abort, typed errors
+  decoder/worker.ts                the worker's side: opens, unpacks, copies the mosaic out; the binning joins with R02
+  decoder/NOTICE.md                the notice the app package carries in licenses/, with the four licence texts
   develop-service.ts               fetch with progress, decode, proxy, cache; typed errors
   proxy-cache.ts                   OPFS, least recently used first out, a size limit, the pipeline version in the key
 scripts/libraw-wasm/               the wrapper source, the build script, the pinned container digest and LibRaw tag
+scripts/raw-measure/               one page that measures a decode on any device
 ```
 
 ```ts
@@ -519,6 +523,18 @@ export function asShot(cameraMultipliers: Rgb, camera: Matrix3): WhiteBalance
 - **The server learns nothing new.** The browser fetches the RAW through the route that already
   serves an original to its owner, with a progress callback and an abort signal; PHP stores and
   lists as before.
+- **The decoder worker** decodes one file at a time; further opens wait in order.
+  - The file's buffer moves to the worker when its turn comes, so the caller's is detached; an open
+    aborted while it waits leaves it alone. The mosaic comes back as a copy that no later open
+    changes.
+  - An abort of the running open ends the worker, because a decode cannot be interrupted and
+    WebAssembly memory returns only with its worker. The next open starts a new one.
+  - The `abort` message is for the time before the decode begins: the worker drops that open and
+    answers `aborted`. The client does not need it, as it ends the worker.
+  - An open fails with one of the decoder's codes (`not-raw`, `unsupported-camera`, `damaged`,
+    `out-of-memory`), with `aborted`, or with `module-failed` when the module does not load or the
+    worker crashes; the cause is kept for the log, and the next open tries again. A mosaic the
+    browser has no memory to copy is `out-of-memory`.
 - **The renderer** (T09) takes an `EditSource`: an 8-bit texture or a half-float texture, and builds
   the head for its kind from the registry. The reference renderer (T05) does the same on a pixel
   grid, so the RAW head is tested like every other stage: formula against shader, pixel by pixel.
@@ -598,7 +614,10 @@ shared tasks whose seams a slice uses; by the owner's order they are all merged 
   - The module takes 512 MB at most; a file that needs more is refused as `out-of-memory`,
     and so is every file while the browser grants the module no memory to start.
   - LibRaw grants version 2.1 of the LGPL without "or later", so the module is `LGPL-2.1-only`.
-- **R01b, the worker and the measurement on real devices, is left.**
+- **R01b, the worker, the licence notice and the measuring page, is done.** The worker is described
+  under [Architecture](#architecture); nothing in the app starts it yet. The app package carries the
+  notice and the licence texts already, before the module ships. The desktop numbers are under
+  [Risks](#risks); the rows of the owner's phone and tablet are still empty.
 - **Tests first:** the worker's protocol against a fake module (open, progress, abort, one job at a
   time, every error typed); the sample check: for each of the three RAF forms and the crop-mode
   file, the metadata equals a recorded JSON and the mosaic's checksum equals the one LibRaw's own
@@ -790,6 +809,29 @@ shared tasks whose seams a slice uses; by the owner's order they are all merged 
 | Fixtures: the public samples are 25 to 85 MB | – | tiles and proxies as fixtures in the repository; the full files only by checksum in a cached CI job |
 | The browser evicts the cache | low | the proxy is rebuilt on the next open; `persist()` is requested |
 | Two pipelines to keep in step | medium | one registry, one tail; the RAW head is three adjustments and two variants |
+
+### Decode time on real devices
+
+Measured with the page of `scripts/raw-measure/`
+([how to build and use it](../../../scripts/libraw-wasm/README.md#measure-on-a-device)): the app's
+worker, median of three runs in one worker. Binning is not included; it comes with R02. Page memory
+is what the browser reports, and most report none.
+
+| Device | Browser | File | Size | Decode | Copy of the mosaic | Module memory | Page memory |
+|---|---|---|---|---|---|---|---|
+| Desktop, 2026-12-23 | Chromium | DSCF0021.RAF | 43.1 MB | 1.88 s | 0.01 s | 84.4 MB | 91.7 MB |
+| Desktop, 2026-12-23 | Chromium | DSCF0023.RAF | 85.7 MB | 0.07 s | 0.01 s | 84.3 MB | 91.7 MB |
+| Desktop, 2026-12-23 | WebKit | DSCF0021.RAF | 43.1 MB | 1.76 s | 0.01 s | 84.4 MB | not reported |
+| Desktop, 2026-12-23 | WebKit | DSCF0023.RAF | 85.7 MB | 0.06 s | 0.01 s | 84.3 MB | not reported |
+| Desktop, 2026-12-23 | Firefox | DSCF0021.RAF | 43.1 MB | 1.89 s | 0.01 s | 84.4 MB | not reported |
+| Desktop, 2026-12-23 | Firefox | DSCF0023.RAF | 85.7 MB | 0.07 s | 0.01 s | 84.3 MB | not reported |
+| Phone | | | | | | | |
+| Tablet | | | | | | | |
+
+`DSCF0021.RAF` is the lossless sample, the slowest to decode; `DSCF0023.RAF` the uncompressed one,
+with the highest peak: file plus module memory, 170 MB. The three desktop browsers ran side by side
+in the pinned Playwright container. For the phone and the tablet, the two copied lines replace the
+empty row, with the device in the first column.
 
 ## Decisions (self)
 
