@@ -4,7 +4,7 @@ import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { expectAccessible, SCHEMES } from './a11y.ts'
-import { logIn, occ, trackRequests } from './server.ts'
+import { deleteUser, logIn, occ } from './server.ts'
 
 const VIEWPORTS = [
 	{ name: 'desktop', width: 1440, height: 900 },
@@ -18,19 +18,15 @@ const INSTALLED = /<version>([^<]+)<\/version>/.exec(readFileSync(new URL('../..
 test.use({ storageState: { cookies: [], origins: [] } })
 
 let user = { username: '', password: '' }
-let drainRequests = async (): Promise<void> => {}
-
 test.beforeEach(async ({ page }) => {
-	drainRequests = trackRequests(page)
 	user = { username: `ver-${randomUUID().slice(0, 8)}`, password: `e2e-${randomUUID()}` }
 	occ(['user:add', '--password-from-env', user.username], { OC_PASS: user.password })
 	await logIn(page, user)
 	await page.clock.setFixedTime(NO_YEAR_REVIEW)
 })
 
-test.afterEach(async () => {
-	await drainRequests()
-	occ(['user:delete', user.username])
+test.afterEach(async ({ page }) => {
+	await deleteUser(user.username, page)
 })
 
 for (const viewport of VIEWPORTS) {

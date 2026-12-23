@@ -7,7 +7,7 @@ import { randomUUID } from 'node:crypto'
 import { putSettings, resetViewState } from './cull.ts'
 import { apiHeaders, createFolder, exists, folderIdOf, JPEG, RAW, upload } from './files.ts'
 import { rejectsRunEnded } from './run-ends.ts'
-import { logIn, occ, trackRequests } from './server.ts'
+import { deleteUser, logIn, occ, requestsAnswered } from './server.ts'
 
 const API = '/index.php/apps/honeycomb/api/v1'
 const ROOT = 'Library'
@@ -22,10 +22,7 @@ const SCHEMES = ['light', 'dark'] as const
 test.use({ storageState: { cookies: [], origins: [] } })
 
 let user = { username: '', password: '' }
-let drainRequests = async (): Promise<void> => {}
-
 test.beforeEach(async ({ page }) => {
-	drainRequests = trackRequests(page)
 	user = { username: `raws-${randomUUID().slice(0, 8)}`, password: `e2e-${randomUUID()}` }
 	occ(['user:add', '--password-from-env', user.username], { OC_PASS: user.password })
 	await logIn(page, user)
@@ -33,10 +30,10 @@ test.beforeEach(async ({ page }) => {
 	await resetViewState(page)
 })
 
-test.afterEach(async () => {
-	await drainRequests()
+test.afterEach(async ({ page }) => {
+	await requestsAnswered(page)
 	occ(['config:app:delete', 'honeycomb', 'protect_originals'])
-	occ(['user:delete', user.username])
+	await deleteUser(user.username)
 })
 
 /** Writes a done folder of three picked pairs (the second Keep RAW, the third unflagged) and a RAW-only picture, and a done folder of JPEGs only. */

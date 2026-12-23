@@ -104,7 +104,7 @@
 9 37.3 tests/e2e/library-raws.spec.ts
 9 9.4 tests/e2e/move-interrupted.spec.ts
 9 12.2 tests/e2e/series-brackets.spec.ts
-9 0.5 tests/e2e/track-requests.spec.ts
+9 0.5 tests/e2e/delete-user.spec.ts
 10 118.0 tests/e2e/a11y.spec.ts
 10 58.4 tests/e2e/browse-drawer.spec.ts
 10 16.4 tests/e2e/delete-rejected-tree.spec.ts

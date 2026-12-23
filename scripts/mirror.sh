@@ -42,6 +42,7 @@ both|docker-user|scripts/docker-user.sh
 both|image-mirrors|scripts/image-mirrors.sh
 both|e2e-shards|scripts/e2e-shards.sh check
 both|e2e-waits|scripts/e2e-waits.sh
+both|e2e-user-delete|scripts/e2e-user-delete.sh
 both|words|scripts/words.sh
 both|specs|scripts/specs.sh
 both|union-lists|scripts/unique-lines.sh

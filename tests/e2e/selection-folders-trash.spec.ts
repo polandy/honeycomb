@@ -7,7 +7,7 @@ import { randomUUID } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { resetViewState } from './cull.ts'
 import { apiHeaders, createFolder, exists, JPEG, pickLabel, upload, withCaptureTime } from './files.ts'
-import { logIn, occ, trackRequests } from './server.ts'
+import { deleteUser, logIn, occ } from './server.ts'
 
 const FIXTURES = 'tests/fixtures/selection-folders'
 const ORIGINAL = 'Library/01-city-a/IMG_3107.jpg'
@@ -31,10 +31,7 @@ const FILES: readonly (readonly [string, Buffer])[] = [
 test.use({ storageState: { cookies: [], origins: [] } })
 
 let user = { username: '', password: '' }
-let drainRequests = async (): Promise<void> => {}
-
 test.beforeEach(async ({ page }) => {
-	drainRequests = trackRequests(page)
 	user = { username: `seltrash-${randomUUID().slice(0, 8)}`, password: `e2e-${randomUUID()}` }
 	occ(['user:add', '--password-from-env', user.username], { OC_PASS: user.password })
 	await logIn(page, user)
@@ -48,9 +45,8 @@ test.beforeEach(async ({ page }) => {
 	}
 })
 
-test.afterEach(async () => {
-	await drainRequests()
-	occ(['user:delete', user.username])
+test.afterEach(async ({ page }) => {
+	await deleteUser(user.username, page)
 })
 
 async function screenshots(page: Page, testInfo: TestInfo, name: string): Promise<void> {

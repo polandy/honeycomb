@@ -7,7 +7,7 @@ import { randomUUID } from 'node:crypto'
 import { cullFolder, putSettings, resetViewState } from './cull.ts'
 import { scanAndHash } from './duplicates.ts'
 import { apiHeaders, createFolder, exists, JPEG, upload, withCaptureTime } from './files.ts'
-import { logIn, occ, trackRequests } from './server.ts'
+import { deleteUser, logIn, occ } from './server.ts'
 import { expectTouchTargets } from './touch-targets.ts'
 
 const APP = '/index.php/apps/honeycomb/'
@@ -29,12 +29,10 @@ const SHOTS_DIR = process.env.HONEYCOMB_LOOKALIKE_SHOTS
 test.use({ storageState: { cookies: [], origins: [] } })
 
 let user = { username: '', password: '' }
-let drainRequests = async (): Promise<void> => {}
 /** The file id of each uploaded photo by its path. */
 let ids: Record<string, number> = {}
 
 test.beforeEach(async ({ page }) => {
-	drainRequests = trackRequests(page)
 	user = { username: `remove-${randomUUID().slice(0, 8)}`, password: `e2e-${randomUUID()}` }
 	occ(['user:add', '--password-from-env', user.username], { OC_PASS: user.password })
 	await logIn(page, user)
@@ -54,10 +52,9 @@ test.beforeEach(async ({ page }) => {
 	await scanAndHash(page, 'Scan library')
 })
 
-test.afterEach(async () => {
+test.afterEach(async ({ page }) => {
 	occ(['config:app:delete', 'honeycomb', 'protect_originals'])
-	await drainRequests()
-	occ(['user:delete', user.username])
+	await deleteUser(user.username, page)
 })
 
 /** Culls `folder`, opens the loupe on IMG_0001 past its guide, shown on the first opening only, and the group by `S` once the chip found the copy. */

@@ -5,7 +5,7 @@ import type { Page } from '@playwright/test'
 import { expect, test } from '@playwright/test'
 import { resetViewState } from './cull.ts'
 import { ALICE, openFamily, PAGE_SIZE, tile, uploadName } from './immich-grid.ts'
-import { leavePage, logIn, occ } from './server.ts'
+import { deleteUser, logIn, occ } from './server.ts'
 
 type Row = { assetId: string, rating: number, flag: string }
 
@@ -25,12 +25,8 @@ test.describe('the keys and the selection of an Immich grid', () => {
 		occ(['user:add', '--password-from-env', ALICE.username], { OC_PASS: ALICE.password })
 	})
 
-	test.afterEach(async ({ page }) => {
-		await leavePage(page)
-	})
-
-	test.afterAll(() => {
-		occ(['user:delete', ALICE.username])
+	test.afterAll(async () => {
+		await deleteUser(ALICE.username)
 	})
 
 	test.beforeEach(async ({ page }) => {

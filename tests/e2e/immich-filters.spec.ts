@@ -5,7 +5,7 @@ import type { Locator, Page } from '@playwright/test'
 import { expect, test } from '@playwright/test'
 import { resetViewState } from './cull.ts'
 import { ALICE, openFamily, openFamilyNarrow, tile } from './immich-grid.ts'
-import { leavePage, logIn, occ } from './server.ts'
+import { deleteUser, logIn, occ } from './server.ts'
 
 const PHONE = { width: 390, height: 844 }
 const TABLET = { width: 768, height: 1024 }
@@ -55,8 +55,7 @@ test.describe('Immich filters', () => {
 	})
 
 	test.afterEach(async ({ page }) => {
-		await leavePage(page)
-		occ(['user:delete', ALICE.username])
+		await deleteUser(ALICE.username, page)
 	})
 
 	test.describe('at 1280 px', () => {

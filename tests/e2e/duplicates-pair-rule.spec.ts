@@ -7,7 +7,7 @@ import { randomUUID } from 'node:crypto'
 import { E2E_SETTINGS, putSettings, resetViewState } from './cull.ts'
 import { scanAndHash } from './duplicates.ts'
 import { createFolder, JPEG, upload, withCaptureTime } from './files.ts'
-import { logIn, occ, trackRequests } from './server.ts'
+import { deleteUser, logIn, occ } from './server.ts'
 import { expectTouchTargets } from './touch-targets.ts'
 
 const APP = '/index.php/apps/honeycomb/'
@@ -95,10 +95,7 @@ test.describe('against the server', () => {
 	test.use({ storageState: { cookies: [], origins: [] } })
 
 	let user = { username: '', password: '' }
-	let drainRequests = async (): Promise<void> => {}
-
 	test.beforeEach(async ({ page }) => {
-		drainRequests = trackRequests(page)
 		user = { username: `rule-${randomUUID().slice(0, 8)}`, password: `e2e-${randomUUID()}` }
 		occ(['user:add', '--password-from-env', user.username], { OC_PASS: user.password })
 		await logIn(page, user)
@@ -117,10 +114,9 @@ test.describe('against the server', () => {
 		await scanAndHash(page, 'Scan library')
 	})
 
-	test.afterEach(async () => {
+	test.afterEach(async ({ page }) => {
 		occ(['config:app:delete', 'honeycomb', 'protect_originals'])
-		await drainRequests()
-		occ(['user:delete', user.username])
+		await deleteUser(user.username, page)
 	})
 
 	// spec: DUPLICATES-007.7, DUPLICATES-007.10, DUPLICATES-007.11

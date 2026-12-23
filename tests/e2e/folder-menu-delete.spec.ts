@@ -7,7 +7,7 @@ import { randomUUID } from 'node:crypto'
 import { expectAccessible, SCHEMES } from './a11y.ts'
 import { putSettings, resetViewState } from './cull.ts'
 import { apiHeaders, createFolder, exists, folderIdOf, JPEG, upload } from './files.ts'
-import { logIn, occ, trackRequests } from './server.ts'
+import { deleteUser, logIn, occ, requestsAnswered } from './server.ts'
 import { expectTouchTargets } from './touch-targets.ts'
 
 const ROOT = '/Library'
@@ -24,11 +24,8 @@ const MENU = ['Cull with subfolders', 'Mark done', 'Browse', 'Open in Files', 'M
 test.use({ storageState: { cookies: [], origins: [] } })
 
 let user = { username: '', password: '' }
-let drainRequests = async (): Promise<void> => {}
-
 /** A fresh user with `Library/Alps`, `Library/Beach/Auswahl` and the folder of the long name, each with one photo. */
 async function setUp(page: Page): Promise<void> {
-	drainRequests = trackRequests(page)
 	user = { username: `folder-delete-${randomUUID().slice(0, 8)}`, password: `e2e-${randomUUID()}` }
 	occ(['user:add', '--password-from-env', user.username], { OC_PASS: user.password })
 	await logIn(page, user)
@@ -42,10 +39,10 @@ async function setUp(page: Page): Promise<void> {
 	}
 }
 
-test.afterEach(async () => {
-	await drainRequests()
+test.afterEach(async ({ page }) => {
+	await requestsAnswered(page)
 	occ(['config:app:delete', 'honeycomb', 'protect_originals'])
-	occ(['user:delete', user.username])
+	await deleteUser(user.username)
 })
 
 /** Opens the flat list of every folder of the library root. */

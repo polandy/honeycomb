@@ -6,7 +6,7 @@ import { apiHeaders } from './files.ts'
 import { copyThree, FOLDER, NAMES, openCopy, PHONE, replaceAliceFile, selectTiles } from './immich-copy-steps.ts'
 import { ALICE, openFamily, openFamilyNarrow, tile } from './immich-grid.ts'
 import { corruptOriginals, resetStub, stubState } from './immich-stub.ts'
-import { leavePage, logIn, occ } from './server.ts'
+import { deleteUser, logIn, occ } from './server.ts'
 
 /** The stub's asset id of the upload at the index (`tests/e2e/upstream/immich.php`). */
 function assetId(index: number): string {
@@ -32,9 +32,8 @@ for (const [width, viewport] of [['desktop', undefined], ['phone', PHONE]] as co
 		})
 
 		test.afterEach(async ({ page }) => {
-			await leavePage(page)
+			await deleteUser(ALICE.username, page)
 			await resetStub()
-			occ(['user:delete', ALICE.username])
 		})
 
 		// spec: IMMICH-009.2, IMMICH-009.3, IMMICH-009.4, IMMICH-009.10, IMMICH-009.11, IMMICH-009.15

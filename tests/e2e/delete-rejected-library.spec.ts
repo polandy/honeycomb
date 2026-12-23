@@ -7,7 +7,7 @@ import { randomUUID } from 'node:crypto'
 import { putSettings, resetViewState } from './cull.ts'
 import { apiHeaders, exists } from './files.ts'
 import { rejectsRunEnded } from './run-ends.ts'
-import { containerShell, logIn, occ, trackRequests } from './server.ts'
+import { containerShell, deleteUser, logIn, occ } from './server.ts'
 
 const API = '/index.php/apps/honeycomb/api/v1'
 const ROOT = 'Library'
@@ -22,10 +22,7 @@ const RUN = '**/api/v1/library/rejects/run'
 test.use({ storageState: { cookies: [], origins: [] } })
 
 let user = { username: '', password: '' }
-let drainRequests = async (): Promise<void> => {}
-
 test.beforeEach(async ({ page }) => {
-	drainRequests = trackRequests(page)
 	user = { username: `start-${randomUUID().slice(0, 8)}`, password: `e2e-${randomUUID()}` }
 	occ(['user:add', '--password-from-env', user.username], { OC_PASS: user.password })
 	await logIn(page, user)
@@ -33,9 +30,8 @@ test.beforeEach(async ({ page }) => {
 	await resetViewState(page)
 })
 
-test.afterEach(async () => {
-	await drainRequests()
-	occ(['user:delete', user.username])
+test.afterEach(async ({ page }) => {
+	await deleteUser(user.username, page)
 })
 
 /** The paths of every file of the library: `IMG_n.jpg`, `IMG_n.cr3` and `IMG_n.cr3.xmp` in each folder. */

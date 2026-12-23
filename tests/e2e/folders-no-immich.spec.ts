@@ -5,7 +5,7 @@ import { putSettings } from './cull.ts'
 import { createFolder, JPEG, upload } from './files.ts'
 import { ALICE } from './immich-grid.ts'
 import { resetStub } from './immich-stub.ts'
-import { logIn, occ } from './server.ts'
+import { deleteUser, logIn, occ } from './server.ts'
 
 const ROOT = '/Library'
 const SIZES = { desktop: { width: 1280, height: 900 }, phone: { width: 390, height: 844 } } as const
@@ -20,8 +20,8 @@ test.describe('the Nextcloud source\'s Folders page with an Immich connection', 
 		await logIn(page, ALICE)
 	})
 
-	test.afterEach(() => {
-		occ(['user:delete', ALICE.username])
+	test.afterEach(async ({ page }) => {
+		await deleteUser(ALICE.username, page)
 	})
 
 	// spec: IMMICH-005.6, IMMICH-005.19

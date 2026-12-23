@@ -6,7 +6,7 @@ import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
 import { ADMIN } from './admin.ts'
 import { apiHeaders, createFolder, JPEG, trashEntry, upload } from './files.ts'
-import { logIn, occ } from './server.ts'
+import { deleteUser, logIn, occ } from './server.ts'
 
 const API = '/index.php/apps/honeycomb/api/v1'
 const TRASHBIN = `/remote.php/dav/trashbin/${ADMIN.username}`
@@ -100,7 +100,7 @@ test('cleans up orphaned data for an admin and refuses another user', async ({ b
 	await asUser(browser, user, async (other) => {
 		expect((await send(other, 'POST', `${API}/cleanup`)).status()).toBe(403)
 	})
-	occ(['user:delete', user.username])
+	await deleteUser(user.username, page)
 })
 
 // spec: DECISIONS-002.13
@@ -113,7 +113,7 @@ test('deleting a user removes their positions', async ({ browser }) => {
 		expect((await send(page, 'PUT', `${API}/positions`, position)).status()).toBe(200)
 	})
 
-	occ(['user:delete', user.username])
+	await deleteUser(user.username)
 	addUser()
 
 	await asUser(browser, user, async (page) => {

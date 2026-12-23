@@ -7,7 +7,7 @@ import { randomUUID } from 'node:crypto'
 import { putSettings, resetViewState } from './cull.ts'
 import { apiHeaders } from './files.ts'
 import { orphanedJobEnded, rejectsRunEnded } from './run-ends.ts'
-import { containerShell, logIn, occ, trackRequests } from './server.ts'
+import { containerShell, deleteUser, logIn, occ } from './server.ts'
 
 const API = '/index.php/apps/honeycomb/api/v1'
 const ROOT = 'Photos'
@@ -34,11 +34,8 @@ test.use({
 })
 
 let user = { username: '', password: '' }
-let drainRequests = async (): Promise<void> => {}
-
 test.beforeEach(async ({ page }) => {
 	test.setTimeout(LARGE_RUN_TIMEOUT_MS)
-	drainRequests = trackRequests(page)
 	user = { username: `large-${randomUUID().slice(0, 8)}`, password: `e2e-${randomUUID()}` }
 	occ(['user:add', '--password-from-env', user.username], { OC_PASS: user.password })
 	await logIn(page, user)
@@ -46,9 +43,8 @@ test.beforeEach(async ({ page }) => {
 	await resetViewState(page)
 })
 
-test.afterEach(async () => {
-	await drainRequests()
-	occ(['user:delete', user.username])
+test.afterEach(async ({ page }) => {
+	await deleteUser(user.username, page)
 })
 
 /** Writes `files` (names below each folder, `$i` the number 1…count) into every folder of the user and scans them. */
