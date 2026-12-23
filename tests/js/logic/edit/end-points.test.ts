@@ -19,8 +19,10 @@ function ramp(): PixelGrid {
 	return { source: { kind: 'rendered' }, width: LEVELS, height: 1, data }
 }
 
-const render = (values: Record<string, number>) => Array.from(renderReference(ramp(), { values, grayscale: false, crop: null }).data)
-	.filter((_, index) => index % 3 === 0)
+function render(values: Record<string, number>): number[] {
+	const { data } = renderReference(ramp(), { values, grayscale: false, crop: null })
+	return Array.from(data).filter((_, index) => index % 3 === 0)
+}
 
 describe('end points', () => {
 	it('has the Whites and Blacks sliders, for both input kinds, on encoded values', () => {
@@ -70,7 +72,7 @@ describe('end points', () => {
 
 	it('applies Blacks to what Whites made, held within 0 to 1', () => {
 		const whites = level(0.9, { whites: 50 })
-		expect(level(0.9, { whites: 50, blacks: 100 })).toBeCloseTo(whites, 12)
+		expect(level(0.9, { whites: 50, blacks: 100 })).toBeCloseTo(whites + 0.14 * (1 - whites) ** 4, 12)
 
 		const low = level(0.5, { whites: -100 })
 		expect(level(0.5, { whites: -100, blacks: 100 })).toBeCloseTo(low + 0.14 * (1 - low) ** 4, 12)

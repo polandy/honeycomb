@@ -99,6 +99,11 @@ export const RAW: InputKind = 'raw'
 export const EXPOSURE_ID = 'exposure'
 /** The Contrast slider and its stage. */
 export const CONTRAST_ID = 'contrast'
+/** The tone sliders of the Highlights and Shadows stage, and of the Whites and Blacks stage. */
+export const HIGHLIGHTS_ID = 'highlights'
+export const SHADOWS_ID = 'shadows'
+export const WHITES_ID = 'whites'
+export const BLACKS_ID = 'blacks'
 /** The absolute white balance of a RAW picture, two parameters set together. */
 export const TEMPERATURE_ID = 'temperature'
 export const TINT_ID = 'tint'
@@ -123,10 +128,10 @@ function amount(id: string, crs: string, label: string, max: number, neutralValu
 export const PARAMS: readonly ParamSpec[] = [
 	{ ...balanced(EXPOSURE_ID, 'Exposure2012', 'Exposure'), min: -5, max: 5, step: 0.05, digits: 2 },
 	balanced(CONTRAST_ID, 'Contrast2012', 'Contrast'),
-	balanced('highlights', 'Highlights2012', 'Highlights'),
-	balanced('shadows', 'Shadows2012', 'Shadows'),
-	balanced('whites', 'Whites2012', 'Whites'),
-	balanced('blacks', 'Blacks2012', 'Blacks'),
+	balanced(HIGHLIGHTS_ID, 'Highlights2012', 'Highlights'),
+	balanced(SHADOWS_ID, 'Shadows2012', 'Shadows'),
+	balanced(WHITES_ID, 'Whites2012', 'Whites'),
+	balanced(BLACKS_ID, 'Blacks2012', 'Blacks'),
 	{ ...balanced('incrementalTemperature', 'IncrementalTemperature', 'Temp'), inputs: RENDERED_ONLY },
 	{ ...balanced('incrementalTint', 'IncrementalTint', 'Tint'), inputs: RENDERED_ONLY },
 	{

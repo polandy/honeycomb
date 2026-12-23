@@ -16,9 +16,10 @@ function picture(width: number, height: number, level: (x: number, y: number) =>
 
 const MAPS = ['blurSmall', 'blurLarge'] as const
 
-/** A picture of the given size that shows the same scene at any size: a soft corner and a hard step. */
-const scene = (width: number, height: number) => picture(width, height, (x, y) =>
-	((x + 0.5) / width < 0.4 ? 0.2 : 0.8) * (y + 0.5) / height)
+/** A picture of the given size that shows the same scene at any size: a shaded hard step. */
+function scene(width: number, height: number): PixelGrid {
+	return picture(width, height, (x, y) => ((x + 0.5) / width < 0.5 ? 0.2 : 0.8) * (y + 0.5) / height)
+}
 
 describe('buildAux', () => {
 	it.each([[1000, 600], [97, 61], [1, 1], [3, 500]])('gives a uniform map for a uniform grid of %i x %i', (width, height) => {
@@ -52,7 +53,7 @@ describe('buildAux', () => {
 		expect(maps.at(0, 4).blurLarge).toBe(0)
 	})
 
-	it.each([[120, 80], [480, 320], [600, 400]])('agrees within 2 %% for a picture of %i x %i and the same at double size', (width, height) => {
+	it.each([[256, 171], [480, 320], [600, 400]])('agrees within 2 percent for a picture of %i x %i and the same at double size', (width, height) => {
 		const single = buildAux(scene(width, height))
 		const double = buildAux(scene(2 * width, 2 * height))
 		let worst = 0

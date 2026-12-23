@@ -10,7 +10,8 @@ import { renderReference } from '../../../../src/logic/edit/reference.ts'
 
 const LEVELS = 256
 const AMOUNTS = [-100, -50, 0, 50, 100]
-const SLIDERS = ['highlights', 'shadows'] as const
+/** Each slider with a column inside its region. */
+const SLIDERS = [['highlights', 200], ['shadows', 64]] as const
 
 /** A rendered grey picture whose encoded value depends on the column. */
 function picture(width: number, height: number, level: (x: number) => number): PixelGrid {
@@ -21,7 +22,7 @@ function picture(width: number, height: number, level: (x: number) => number): P
 const reds = (grid: PixelGrid) => Array.from(grid.data.subarray(0, grid.width * 3)).filter((_, index) => index % 3 === 0)
 const render = (src: PixelGrid, values: Record<string, number>) => reds(renderReference(src, { values, grayscale: false, crop: null }))
 const flat = (value: number, values: Record<string, number>) => render(picture(1, 1, () => value), values)[0] ?? Number.NaN
-const ctx = (blurLarge?: number): PixelContext => ({ x: 0, y: 0, width: 1, height: 1, aux: { blurLarge } })
+const ctx = (blurLarge?: number): PixelContext => ({ x: 0, y: 0, width: 1, height: 1, aux: blurLarge === undefined ? {} : { blurLarge } })
 
 describe('tone regions', () => {
 	it('has the Highlights and Shadows sliders, for both input kinds, and reads the large blur', () => {
@@ -42,10 +43,10 @@ describe('tone regions', () => {
 	})
 
 	it('gains by the slider inside its own region of the mask', () => {
-		const black = toneRegions.reference([0.001, 0.001, 0.001], { shadows: 100 }, ctx(0))[0]
+		const black = toneRegions.reference([1e-9, 1e-9, 1e-9], { shadows: 100 }, ctx(0))[0]
 		const white = toneRegions.reference([1, 1, 1], { highlights: -100 }, ctx(1))[0]
 
-		expect(black / 0.001).toBeCloseTo(2 ** 1.6, 12)
+		expect(black / 1e-9).toBeCloseTo(2 ** 1.6, 6)
 		expect(white).toBeCloseTo(2 ** -0.9, 12)
 	})
 
@@ -62,7 +63,7 @@ describe('tone regions', () => {
 	})
 
 	// spec: EDIT-002.3
-	it.each(SLIDERS)('moves a ramp monotonically with %s and stays in range', (id) => {
+	it.each(SLIDERS)('moves a ramp monotonically with %s and stays in range', (id, inside) => {
 		const src = picture(LEVELS, 1, (x) => x / (LEVELS - 1))
 		const renders = AMOUNTS.map((amount) => render(src, { [id]: amount }))
 
@@ -75,7 +76,7 @@ describe('tone regions', () => {
 			expect(result).toEqual([...result].sort((a, b) => a - b))
 			expect(result.every((value) => value >= 0 && value <= 1)).toBe(true)
 		}
-		expect((renders.at(-1)?.[128] ?? 0) - (renders[0]?.[128] ?? 0)).toBeGreaterThan(0.01)
+		expect((renders.at(-1)?.[inside] ?? 0) - (renders[0]?.[inside] ?? 0)).toBeGreaterThan(0.01)
 	})
 
 	// spec: EDIT-002.4

@@ -57,6 +57,19 @@ The numbers the stages work with:
   white at −1 becomes 0.5 in linear light.
 - **Contrast** is an S-curve on encoded values around the mid-grey 0.46 that keeps black and white in
   place; its exponent is 2 to the power of 0.7 at +100 and of −0.7 at −100.
+- **Highlights and Shadows** are one stage on linear light: each pixel is multiplied by 2 to the
+  power of `1.6·s·(1 − smoothstep(0, 0.55, m)) + 0.9·h·smoothstep(0.45, 1, m)`, with `s` and `h` the
+  sliders from −1 to 1. The mask `m` is 0.35 of the pixel's luminance and 0.65 of the large blurred
+  map, both in gamma 1/2.2; the map is first multiplied by the Exposure gain. The stage adds no
+  roll-off of its own, so a bright value that Highlights pushes past white clips.
+- **Whites and Blacks** are one stage on encoded values: `g + 0.2·w·g³`, then, on that result `g`,
+  `g + 0.14·b·(1 − g)⁴` with `1 − g` taken from the result held within 0 … 1.
+- **The blurred maps** hold the luminance of the encoded values. They are made on a copy of at most
+  480 px on the long edge, each value the mean of the pixels it covers. The small map is a box blur
+  of radius 2 of 480, twice; the large one is made on a quarter of that size with radius 5 of 120,
+  twice, and so reaches 1/12 of the long edge. The box's width (2 r + 1) is a share of the long
+  edge, also where that is a fraction of a pixel, so a smaller picture has the same maps. A stage
+  reads a map at its pixel by bilinear interpolation.
 
 The constants are the mockup's, the starting values for the fit (task T21).
 
@@ -96,15 +109,18 @@ stages), and one uniform per parameter
 - **When** any slider moves from neutral towards either end
 - **Then** the result changes monotonically with the slider in the direction its name says, and no
   value leaves 0 … 1; Exposure +1 doubles a linear mid-grey below the shoulder
-- Status: proven in the reference renderer for Exposure and Contrast (T05); open for the other
-  sliders (T06 to T08)
+- Status: proven in the reference renderer for Exposure and Contrast (T05) and for Highlights,
+  Shadows, Whites and Blacks (T06); open for the other sliders (T07, T08)
 
 ### EDIT-002.4 – A slider acts on its own region
 
 - **Given** a 10 % and a 90 % grey
 - **When** Shadows is set to +100, or Highlights to −100
 - **Then** Shadows lifts the 10 % grey and moves the 90 % grey by less than 1 %, Highlights the
-  other way round, and a step edge keeps its contrast without a halo wider than the mask's radius
+  other way round, and a step edge keeps its contrast without a halo wider than the reach of the
+  large blurred map; Whites and Blacks move their end point, and a mid grey by less than a quarter
+  of that
+- Status: proven in the reference renderer (T06); open for the shader (T09) and a RAW picture
 
 ### EDIT-002.5 – Colour settings keep what they promise
 
@@ -175,3 +191,4 @@ for wide-gamut files and the *Later* adjustments.
 | 2026-12-21 | Accepted with the owner's approval of the editing concept and mockup (step E0) |
 | 2026-12-21 | The pipeline has a head per input kind and a shared tail (ADR 0126, task T00) |
 | 2026-12-23 | The reference renderer with Exposure and Contrast (task T05): the numbers the stages work with, the status of EDIT-002.1 and .3 |
+| 2026-12-23 | Highlights, Shadows, Whites and Blacks and the blurred luminance maps (task T06): their formulas, the status of EDIT-002.3 and .4 |
