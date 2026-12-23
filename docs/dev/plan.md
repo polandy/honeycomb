@@ -465,8 +465,11 @@ with the photos compared and with every photo hashed (0.11.0 finding F5, 2026-12
 the visible tiles show at 30, 60 and 95 %, budget in brackets: desktop 7, 6, 7 (7, 6, 7), iPad
 6, 6, 6 (6), phone 3, 3, 3 (3); hashed photos the same. No budget is breached, so no fix was
 made; the wait is the server's render, not the queue. The measure counts rounds, never time.
-The page sees four cores whatever the runner has: a round ends once the background holds its four
-requests, which takes three hash workers (SERIES-004.6), and with two cores there is only one.
+The page sees four cores whatever the runner has, and one more case sees two, on the 1440 px
+desktop while the photos are compared. A hash or measure asks for an image request only once a
+worker (SERIES-004.6) is free, so with the one worker of two cores the background holds at most
+two, and the rounds before the jumps wait for that many. That case takes 7, 6, 7 rounds (7, 6, 7);
+while a waiting hash held a request, its 30 % jump took 8.
 
 **Measured on 2026-11-18** (local e2e container, Nextcloud 35, one host; 12 pairs of Fujifilm
 X-T2, 6000 × 4000 px, 9.4 MB JPEG and about 30 MB RAF each; the Series folder of the owner's real
