@@ -112,8 +112,27 @@ describe('neutral', () => {
 		expect(neutral(RAW).values.sharpening).toBe(40)
 	})
 
-	it('starts a RAW at its as-shot temperature and tint, unsnapped', () => {
-		expect(neutral(RAW).values).toMatchObject({ temperature: 5437, tint: 7 })
+	it.each([
+		[{ temperature: 5437, tint: 7.4 }, { temperature: 5450, tint: 7 }],
+		[{ temperature: 5424, tint: -0.4 }, { temperature: 5400, tint: 0 }],
+		[{ temperature: 1800, tint: -180 }, { temperature: 2000, tint: -150 }],
+		[{ temperature: 61000, tint: 180 }, { temperature: 50000, tint: 150 }],
+		[{ temperature: Number.NaN, tint: Number.POSITIVE_INFINITY }, { temperature: 5500, tint: 0 }],
+	])('starts a RAW as shot at %o on the steps and within the ranges, as %o', (asShot, expected) => {
+		const { temperature, tint } = neutral({ kind: 'raw', asShot }).values
+
+		expect({ temperature, tint }).toEqual(expected)
+	})
+
+	it('reads every value of a tint-only edit back as it was written', () => {
+		const edit = withValues({ ...neutral(RAW).values, tint: 12 })
+		const written = PARAMS.filter((spec) => spec.id in edit.values).map((spec) => [spec, edit.values[spec.id].toFixed(spec.digits)] as const)
+
+		const read = withValues(Object.fromEntries(written.map(([spec, text]) => [spec.id, clampValue(spec, Number(text))!])))
+
+		expect(read.values).toEqual(edit.values)
+		expect(read.values.temperature).toBe(5450)
+		expect(equalSettings(read, edit, RAW)).toBe(true)
 	})
 
 	it('starts a RAW without as-shot values at daylight', () => {
