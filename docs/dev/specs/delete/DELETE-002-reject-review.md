@@ -179,7 +179,8 @@ Withdrawn by ADR 0040 (M8 PR 8); the server checks the flag (.26).
 - **When** the user confirms *Delete…*
 - **Then** the waiting write lands first, each saved sidecar is sent with the ETag of its last
   save, the created sidecar, `<member file>.xmp` or the pair's shared `<base>.xmp`, goes with its
-  picture, and every picture moves to the trash bin
+  picture, and every picture moves to the trash bin. A shared sidecar belongs to every file of
+  the pair, so it still goes with the one that is left at its path
 
 ### DELETE-002.18 – Another program's change still holds the picture
 
