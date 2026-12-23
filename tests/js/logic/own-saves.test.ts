@@ -46,6 +46,23 @@ describe('withOwnSaves', () => {
 		expect(withOwnSaves(PAIR, own).sidecars).toEqual([NEF_XMP])
 	})
 
+	// spec: DELETE-002.51
+	it('gives a new file at a reused path none of the sidecars created for the earlier one', () => {
+		const own = recordSaves(NO_OWN_SAVES, [created], [saved(21, 'made')])
+		const successor = pictureOf(listingEntry(4, '/P/IMG_0001.JPG'))
+
+		expect(withOwnSaves(successor, own)).toEqual(successor)
+		expect(withOwnSaves(PAIR, own).sidecars.map(({ fileId }) => fileId)).toEqual([11, 21])
+	})
+
+	// spec: DELETE-002.51
+	it('gives a renamed file none of the sidecar created at its earlier path', () => {
+		const own = recordSaves(NO_OWN_SAVES, [created], [saved(21, 'made')])
+		const renamed = pictureOf(listingEntry(2, '/P/IMG_0009.JPG'))
+
+		expect(withOwnSaves(renamed, own)).toEqual(renamed)
+	})
+
 	it('records nothing for a failed save or a failed request', () => {
 		const failed = recordSaves(NO_OWN_SAVES, [existing('listed'), created], [{ result: 'changed' }, { result: 'locked' }])
 		const unreachable = recordSaves(NO_OWN_SAVES, [existing('listed')], null)

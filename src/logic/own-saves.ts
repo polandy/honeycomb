@@ -16,7 +16,7 @@ interface SavedState {
 	readonly mtime: number
 }
 
-/** honeycomb's own sidecar saves: each by the file id and ETag it replaced, each new sidecar by its path. */
+/** honeycomb's own sidecar saves: each by the file id and ETag it replaced, each new sidecar by its member's file id and its path. */
 export interface OwnSaves {
 	readonly replaced: ReadonlyMap<string, SavedState>
 	readonly created: ReadonlyMap<string, SavedState>
@@ -29,12 +29,13 @@ export const NO_OWN_SAVES: OwnSaves = { replaced: new Map(), created: new Map() 
 const SIDECAR_MIME = 'application/octet-stream'
 
 const keyOf = (fileId: PictureId, etag: string) => `${fileId}:${etag}`
+const sidecarPathOf = (member: ListingEntry) => `${member.path}.${SIDECAR_EXTENSION}`
 
 /** The own saves with the saved answers added; a failed save or request adds nothing. */
 export function recordSaves(own: OwnSaves, saves: readonly PlannedSave[], answers: readonly SidecarSaveAnswer[] | null): OwnSaves {
 	const replaced = new Map(own.replaced)
 	const created = new Map(own.created)
-	saves.forEach(({ path, item }, index) => {
+	saves.forEach(({ picture, path, item }, index) => {
 		const answer = answers?.[index]
 		if (answer?.result !== 'saved') {
 			return
@@ -42,8 +43,11 @@ export function recordSaves(own: OwnSaves, saves: readonly PlannedSave[], answer
 		const state = { fileId: answer.fileId, etag: answer.etag, size: answer.size, mtime: answer.mtime }
 		if ('fileId' in item) {
 			replaced.set(keyOf(item.fileId, item.etag), state)
-		} else {
-			created.set(path, state)
+			return
+		}
+		const member = pictureMembers(picture).find((entry) => sidecarPathOf(entry) === path)
+		if (member !== undefined) {
+			created.set(keyOf(member.fileId, path), state)
 		}
 	})
 	return { replaced, created }
@@ -53,8 +57,8 @@ export function recordSaves(own: OwnSaves, saves: readonly PlannedSave[], answer
 export function withOwnSaves(picture: Picture<ListingEntry>, own: OwnSaves): Picture<ListingEntry> {
 	const listed = new Set(picture.sidecars.map((entry) => entry.path))
 	const made = pictureMembers(picture).flatMap((member) => {
-		const path = `${member.path}.${SIDECAR_EXTENSION}`
-		const state = listed.has(path) ? undefined : own.created.get(path)
+		const path = sidecarPathOf(member)
+		const state = listed.has(path) ? undefined : own.created.get(keyOf(member.fileId, path))
 		return state === undefined ? [] : [newEntry(path, state)]
 	})
 	const sidecars = [...picture.sidecars, ...made].map((entry) => lastSaved(entry, own))
