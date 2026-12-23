@@ -17,7 +17,8 @@ count line instead of the cull progress (specs BROWSE-002, GRID-002.16).
 ## Sub-features
 
 - The navigation entries *Browse* and *Cull*, `V`, and the loupe's ⋯ entry *Switch to … view*
-- The mode label (icon and word) at the start of the toolbar
+- The mode label at the start of the toolbar: icon and word, the icon alone on a toolbar under
+  1060 px (BROWSE-002.18), as in the journey's screenshots
 - Browse shows the rejected photos the Cull filter hides, and the count line "2 photos · 1 decided"
 - The Browse tree, the drawer, the address and stepping between folders: not part of the journey,
   covered by `tests/e2e/browse-*.spec.ts`

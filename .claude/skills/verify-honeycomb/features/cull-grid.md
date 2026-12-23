@@ -71,7 +71,8 @@ Unflagged and Rejected filters (specs GRID-001, LISTING-003).
   covered by `tests/e2e/loupe-lookalikes.spec.ts`
 - The read-only group view the chip, `S` and *More › Copies and similar…* open (copy rows, similar
   cards, scope chips kept per device, 24 then *Show more*, roving focus, `Esc` back;
-  LOUPE-005.6–.12): not part of the journey, covered by `tests/e2e/loupe-lookalike-group.spec.ts`
+  LOUPE-005.6–.12), with *n photos not compared yet* and *Compare them* for photos without a hash:
+  not part of the journey, covered by `tests/e2e/loupe-lookalike-group.spec.ts`
 - Flags in that group (*Pick*, *Reject*, `P`/`X`/`U`, *Pick this, reject the other n* by `Shift+P`,
   one undo step, locked selection photos left out, a failed save put back; LOUPE-005.13–.18): not
   part of the journey, covered by `tests/e2e/loupe-lookalike-flags.spec.ts`
@@ -139,8 +140,9 @@ Preconditions: as `library-setup`; the journey continues from its step 3.
   recommendation preview Event`. Any other `console error` step in `result.json` is a finding.
 - The first XMP sidecar write of a user opens the digiKam note once; the journey's user is new, so
   it always shows.
-- Both photos are the same JPEG, so they form a similarity series ("Comparing photos 1/2" under the
-  toolbar); that is expected.
+- Both photos are the same JPEG, so they form a similarity series: under the toolbar "Comparing
+  photos 1/2" while they are compared, then "Photos compared" for a moment, and a count chip on the
+  series' tile; that is expected.
 - The *Cull finished* card (FOLDERS-008.26 to .34) gets a RAW section where the open folder holds a
   removable RAW pair: three radios with no preset, and the primary *Mark folder done* is disabled
   until one is chosen. The journey's photos are JPEG-only or have no folder row to mark done, so the
