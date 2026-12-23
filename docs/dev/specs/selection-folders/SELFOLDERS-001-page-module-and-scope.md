@@ -80,14 +80,14 @@ for *Remove these tags*, bottom sheets and steps in the footer on a phone.
   selection folders, tags the originals and moves only verified copies to the trash bin. Nothing
   moves until you confirm."
 - **Candidates.** Below the library roots (FOLDERS-004), every folder whose name contains `selekt`,
-  `auswahl`, `selection` or `best of` / `best-of` / `best_of` (case-insensitive) is a candidate.
-  A folder whose name contains `diashow` or `slideshow`, with or without one `-`, `_` or space
-  between its two parts (`dia-show`, `Slide Show`, case-insensitive), is a candidate of the kind
+  `auswahl`, `selection` or `best of` / `best-of` / `best_of` (case-insensitive) is a candidate. A
+  folder whose name contains `diashow` or `slideshow`, with or without one `-`, `_` or space between
+  its two parts (`dia-show`, `Slide Show`, case-insensitive), is a candidate of the kind
   *slideshow*; a name holding both a selection word and a slideshow word is a slideshow. The words
-  live in `SelectionFolderWords` alone, shared with the folder kinds of DUPLICATES-008; `CandidateName`
-  applies them. The list reads "Found by name in your library · 24 folders", one
-  row per folder with a checkbox, its name, its photo count, all unticked by default so the user
-  goes through the folders one at a time; a folder of the last scan starts ticked again
+  live in `SelectionFolderWords` alone, shared with the folder kinds of DUPLICATES-008;
+  `CandidateName` applies them. The list reads "Found by name in your library · 24 folders", one row
+  per folder with a checkbox, its name, its photo count (image files only), all unticked by default
+  so the user goes through the folders one at a time; a folder of the last scan starts ticked again
   (*Remembered*). A candidate whose name contains only `best of` is shown with "not a selection?", a
   slideshow candidate with "Slideshow" (a selection candidate names no kind). Above the list,
   *Select all* and *Select none* tick or untick every row the filter shows. *Add a folder…* opens
@@ -155,7 +155,8 @@ for *Remove these tags*, bottom sheets and steps in the footer on a phone.
   `Diashow Rom 2015` and `trip-c`
 - **When** the page loads
 - **Then** all four are listed unticked, `best-of-2014` with "not a selection?", `Diashow Rom 2015`
-  with "Slideshow", `trip-c` is not listed, and each row shows its photo count
+  with "Slideshow", `trip-c` is not listed, and each row shows its photo count,
+  the image files at and below the folder (a video is not counted)
 - **And** `diashow-trip-a`, `Slideshow 2012`, `slide_show x` and `DIA SHOW y` are slideshow
   candidates, `Auswahl Diashow` is a slideshow, and `dias 2012` or `show` is no candidate
 
@@ -333,3 +334,4 @@ request. The spec then moves to status `removed` with a *History* line; criteria
 | 2026-12-18 | The selection and slideshow words move to `SelectionFolderWords`, shared with the folder kinds of DUPLICATES-008; it stays when this tool is removed |
 | 2026-12-18 | The hand-off from Duplicates and the lock release through `ReleasedFolders` (SELFOLDERS-001.14, duplicates overhaul step D7) |
 | 2026-12-19 | *Scan 1 folder* focused by the screen shows a class-styled 2 px ring in `--color-main-text` until it blurs, not `focus({focusVisible:true})` (SELFOLDERS-001.13) |
+| 2026-12-23 | A candidate's photo count is its image files, no videos (SELFOLDERS-001.2) |
