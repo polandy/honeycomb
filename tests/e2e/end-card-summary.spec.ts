@@ -6,7 +6,7 @@ import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
 import { appSettled, putSettings, resetViewState } from './cull.ts'
 import { createFolder, JPEG, rawWithCaptureTime, upload, withCaptureTime } from './files.ts'
-import { logIn, occ, trackRequests } from './server.ts'
+import { deleteUser, logIn, occ } from './server.ts'
 import { expectTouchTargets } from './touch-targets.ts'
 import { switchView } from './view-switch.ts'
 
@@ -36,10 +36,7 @@ const kilobytes = (bytes: number) => new Intl.NumberFormat('en', { style: 'unit'
 test.use({ storageState: { cookies: [], origins: [] } })
 
 let user = { username: '', password: '' }
-let drainRequests = async (): Promise<void> => {}
-
 test.beforeEach(async ({ page }) => {
-	drainRequests = trackRequests(page)
 	user = { username: `sum-${randomUUID().slice(0, 8)}`, password: `e2e-${randomUUID()}` }
 	occ(['user:add', '--password-from-env', user.username], { OC_PASS: user.password })
 	await logIn(page, user)
@@ -55,10 +52,8 @@ test.beforeEach(async ({ page }) => {
 	await putSettings(page, { libraryRoots: [`/${ROOT}`] })
 })
 
-// SQLite refuses the deletion while a request of the page still writes, such as a preview render.
-test.afterEach(async () => {
-	await drainRequests()
-	occ(['user:delete', user.username])
+test.afterEach(async ({ page }) => {
+	await deleteUser(user.username, page)
 })
 
 /** Opens Browse on the first folder in the Cull view and its loupe on the one photo. */

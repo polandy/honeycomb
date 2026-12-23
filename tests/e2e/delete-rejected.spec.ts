@@ -6,7 +6,7 @@ import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
 import { putSettings, resetViewState } from './cull.ts'
 import { apiHeaders, createFolder, exists, JPEG, upload } from './files.ts'
-import { logIn, occ, trackRequests } from './server.ts'
+import { deleteUser, logIn, occ } from './server.ts'
 
 const API = '/index.php/apps/honeycomb/api/v1'
 const ROOT = '/Library'
@@ -24,11 +24,9 @@ const LISTING_TIMEOUT_MS = 30_000
 test.use({ storageState: { cookies: [], origins: [] } })
 
 let user = { username: '', password: '' }
-let drainRequests = async (): Promise<void> => {}
 const fileIds = new Map<string, number>()
 
 test.beforeEach(async ({ page }) => {
-	drainRequests = trackRequests(page)
 	user = { username: `rejects-${randomUUID().slice(0, 8)}`, password: `e2e-${randomUUID()}` }
 	occ(['user:add', '--password-from-env', user.username], { OC_PASS: user.password })
 	await logIn(page, user)
@@ -48,9 +46,8 @@ test.beforeEach(async ({ page }) => {
 	expect(saved.status()).toBe(200)
 })
 
-test.afterEach(async () => {
-	await drainRequests()
-	occ(['user:delete', user.username])
+test.afterEach(async ({ page }) => {
+	await deleteUser(user.username, page)
 })
 
 /** Opens the *Library* screen on the root, once both folders are listed. */
@@ -281,8 +278,6 @@ test('the finished strip stays clear of the selection action bar on phones and a
 			expect(covered, `${await button.innerText()} at ${viewport.width}x${viewport.height}`).toBe(false)
 		}
 	}
-	// The thumbnails of the trashed photos never answer; a new document drops them for the drain.
-	await page.goto('/index.php/apps/honeycomb/')
 })
 
 /** What moves inside the strip or the panel, leaving out the buttons' own colour fades. */

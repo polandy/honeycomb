@@ -8,7 +8,7 @@ import { expectAccessible, SCHEMES } from './a11y.ts'
 import { appSettled, putSettings, resetViewState } from './cull.ts'
 import { endCardButtons, switchToCull } from './end-card.ts'
 import { apiHeaders, createFolder, JPEG, upload, withCaptureTime } from './files.ts'
-import { logIn, occ, trackRequests } from './server.ts'
+import { deleteUser, logIn, occ } from './server.ts'
 import { expectTouchTargets } from './touch-targets.ts'
 import { switchView } from './view-switch.ts'
 
@@ -24,13 +24,11 @@ const DEVICES: Record<string, BrowserContextOptions> = {
 test.use({ storageState: { cookies: [], origins: [] } })
 
 let user = { username: '', password: '' }
-let drainRequests = async (): Promise<void> => {}
 const fileIds: Record<string, number[]> = {}
 const consoleErrors: string[] = []
 const positionPuts: { path: string, fileId: number | null }[] = []
 
 test.beforeEach(async ({ page }) => {
-	drainRequests = trackRequests(page)
 	consoleErrors.length = 0
 	positionPuts.length = 0
 	page.on('console', (message) => message.type() === 'error' && consoleErrors.push(message.text()))
@@ -58,10 +56,8 @@ test.beforeEach(async ({ page }) => {
 	await putSettings(page, { libraryRoots: [`/${ROOT}`] })
 })
 
-// SQLite refuses the deletion while a request of the page still writes, such as a preview render.
-test.afterEach(async () => {
-	await drainRequests()
-	occ(['user:delete', user.username])
+test.afterEach(async ({ page }) => {
+	await deleteUser(user.username, page)
 })
 
 /** Opens Browse from the navigation, which opens the tree's first folder. */

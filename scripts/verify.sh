@@ -33,6 +33,7 @@ step "docker user" scripts/docker-user.sh
 step "image mirrors" scripts/image-mirrors.sh
 step "e2e shards" scripts/e2e-shards.sh check
 step "e2e waits" scripts/e2e-waits.sh
+step "e2e user delete" scripts/e2e-user-delete.sh
 step words scripts/words.sh
 step specs scripts/specs.sh
 step "union lists" scripts/unique-lines.sh

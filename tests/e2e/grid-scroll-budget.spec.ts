@@ -6,7 +6,7 @@ import { IMAGE_LOADS_IN_FLIGHT } from '../../src/logic/image-tiers.ts'
 import { cullFolder, resetViewState } from './cull.ts'
 import { createFolder, JPEG, upload } from './files.ts'
 import { watchInFlight } from './in-flight.ts'
-import { trackRequests } from './server.ts'
+import { requestsAnswered } from './server.ts'
 
 const PHOTO_COUNT = 2000
 const UPLOADS_AT_ONCE = 20
@@ -17,15 +17,9 @@ const MOUNTED_LIMIT = PHOTO_COUNT / 10
 
 const name = (number: number) => `IMG_${String(number).padStart(4, '0')}`
 
-let drainRequests = async (): Promise<void> => {}
-
-test.beforeEach(({ page }) => {
-	drainRequests = trackRequests(page)
-})
-
 // SQLite refuses the next spec's `occ` while a request of this page still writes, such as a preview render.
-test.afterEach(async () => {
-	await drainRequests()
+test.afterEach(async ({ page }) => {
+	await requestsAnswered(page)
 })
 
 // spec: GRID-001.25

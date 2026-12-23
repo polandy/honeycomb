@@ -7,7 +7,7 @@ import { randomUUID } from 'node:crypto'
 import { putSettings, resetViewState } from './cull.ts'
 import { scanAndHash } from './duplicates.ts'
 import { apiHeaders, createFolder, exists, JPEG, upload, withCaptureTime } from './files.ts'
-import { logIn, occ, trackRequests } from './server.ts'
+import { deleteUser, logIn, occ } from './server.ts'
 import { expectTouchTargets } from './touch-targets.ts'
 
 const APP = '/index.php/apps/honeycomb/'
@@ -24,10 +24,7 @@ const SHOTS = [['IMG_0001.jpg', '2026:11:10 10:00:00'], ['IMG_0002.jpg', '2026:1
 test.use({ storageState: { cookies: [], origins: [] } })
 
 let user = { username: '', password: '' }
-let drainRequests = async (): Promise<void> => {}
-
 test.beforeEach(async ({ page }) => {
-	drainRequests = trackRequests(page)
 	user = { username: `cleanup-${randomUUID().slice(0, 8)}`, password: `e2e-${randomUUID()}` }
 	occ(['user:add', '--password-from-env', user.username], { OC_PASS: user.password })
 	await logIn(page, user)
@@ -48,10 +45,9 @@ test.beforeEach(async ({ page }) => {
 	await scanAndHash(page, 'Scan library')
 })
 
-test.afterEach(async () => {
+test.afterEach(async ({ page }) => {
 	occ(['config:app:delete', 'honeycomb', 'protect_originals'])
-	await drainRequests()
-	occ(['user:delete', user.username])
+	await deleteUser(user.username, page)
 })
 
 /** Opens the pair and its review dialog. */

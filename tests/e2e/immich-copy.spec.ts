@@ -7,7 +7,7 @@ import { resetViewState } from './cull.ts'
 import { aliceFile, copyThree, FOLDER, NAMES, openCopy, original, PHONE } from './immich-copy-steps.ts'
 import { ALICE } from './immich-grid.ts'
 import { corruptOriginals, resetStub, stubState } from './immich-stub.ts'
-import { leavePage, logIn, occ } from './server.ts'
+import { deleteUser, logIn, occ } from './server.ts'
 
 const COPY = '**/api/v1/immich/family/copy'
 
@@ -25,9 +25,8 @@ for (const [width, viewport] of [['desktop', undefined], ['phone', PHONE]] as co
 		})
 
 		test.afterEach(async ({ page }) => {
-			await leavePage(page)
+			await deleteUser(ALICE.username, page)
 			await resetStub()
-			occ(['user:delete', ALICE.username])
 		})
 
 		// spec: IMMICH-008.1, IMMICH-008.4, IMMICH-008.12, IMMICH-008.22, IMMICH-008.24

@@ -4,7 +4,7 @@
 import { expect, test } from '@playwright/test'
 import { resetViewState } from './cull.ts'
 import { ALICE, LISTING, openFamily, openLoupe, PAGE_SIZE, tile, uploadName } from './immich-grid.ts'
-import { logIn, occ } from './server.ts'
+import { deleteUser, logIn, occ } from './server.ts'
 
 test.describe('the grid and the loupe of an Immich connection', () => {
 	test.use({ storageState: { cookies: [], origins: [] } })
@@ -13,8 +13,8 @@ test.describe('the grid and the loupe of an Immich connection', () => {
 		occ(['user:add', '--password-from-env', ALICE.username], { OC_PASS: ALICE.password })
 	})
 
-	test.afterAll(() => {
-		occ(['user:delete', ALICE.username])
+	test.afterAll(async () => {
+		await deleteUser(ALICE.username)
 	})
 
 	test.beforeEach(async ({ page }) => {

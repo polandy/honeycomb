@@ -123,6 +123,7 @@ jobs:
       - run: scripts/image-mirrors.sh
       - run: scripts/e2e-shards.sh check
       - run: scripts/e2e-waits.sh
+      - run: scripts/e2e-user-delete.sh
       - run: scripts/words.sh
       - run: scripts/specs.sh
       - run: scripts/unique-lines.sh

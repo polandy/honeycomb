@@ -121,8 +121,8 @@ during a task becomes an issue as above.
   budget also covers the hooks and the browser context of the case. Read the trace's step durations
   before blaming that call: on PR #492 a WebKit case failed on a Close click that had run for 0.4 s,
   after its first WebKit context of the job took 20.7 s. The `webkit-start` setup project therefore
-  starts WebKit once before the WebKit cases, and the drain of `trackRequests` notes the requests it
-  waits for as the case's `open requests` annotation.
+  starts WebKit once before the WebKit cases, and `requestsAnswered` (`tests/e2e/server.ts`) notes
+  the requests it waits for as the case's `open requests` annotation.
 - An e2e case red on `main` or on unrelated branches with the same error is a race; find it in the
   log, never rerun it. Saves of one key go through `saveQueue`, one at a time: two parallel saves
   of the Immich position answered out of order on `main` (12-06) and stored the older one.
