@@ -30,7 +30,7 @@ const STALE_ROUNDS = 1
 /** The cores the page sees: one hash worker fewer (SERIES-004.6) fills the background's share beside the warm-up on any runner. */
 const CORES = BACKGROUND_LOADS_IN_FLIGHT - WARM_LOADS_IN_FLIGHT + 1
 
-/** Answers the entries request with `PHOTO_COUNT` photos a second apart, copies of the uploaded one, none of them hashed. */
+/** Answers the entries request with `PHOTO_COUNT` photos a second apart, copies of the uploaded one: none hashed while they are compared, each with the same quiet hash otherwise. */
 async function listPhotos(page: Page, compared: boolean) {
 	const root = `Jump ${randomUUID().slice(0, 8)}`
 	await createFolder(page, root)
