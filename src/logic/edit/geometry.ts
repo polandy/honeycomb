@@ -89,7 +89,7 @@ export function fit(crop: Crop, size: Size): Crop {
 
 /** The largest centred frame of one aspect (width over height) at one angle; empty for no aspect. */
 export function maxRect(aspect: number, angle: number, size: Size): Crop {
-	if (!(aspect > 0 && Number.isFinite(aspect))) {
+	if (!isAspect(aspect)) {
 		return { cx: 0, cy: 0, w: 0, h: 0, angle }
 	}
 	const unit = extent(aspect, 1, angle)
@@ -112,7 +112,7 @@ export function dragHandle(crop: Crop, handle: Handle, dx: number, dy: number, a
 		right: centre.x + start.w / 2,
 		bottom: centre.y + start.h / 2,
 	}
-	const sides = dragSides(box, grip, { x: dx, y: dy }, aspect)
+	const sides = dragSides(box, grip, { x: dx, y: dy }, aspect !== null && isAspect(aspect) ? aspect : null)
 	const middle = toPhoto({ x: (sides.left + sides.right) / 2, y: (sides.top + sides.bottom) / 2 }, start.angle)
 	const target = { cx: middle.x, cy: middle.y, w: sides.right - sides.left, h: sides.bottom - sides.top, angle: start.angle }
 	return between(start, target, reach(start, target, size))
@@ -162,6 +162,11 @@ export function fromFractions(fractions: Fractions, size: Size): Crop {
 		h: Math.max(0, sides.y),
 		angle,
 	}
+}
+
+/** Whether a width over height can shape a frame. */
+function isAspect(aspect: number): boolean {
+	return aspect > 0 && Number.isFinite(aspect)
 }
 
 /** Half the width and height the turned frame covers along the photo's axes. */
