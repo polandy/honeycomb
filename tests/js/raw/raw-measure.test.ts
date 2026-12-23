@@ -5,8 +5,9 @@ import type { Measurement } from '../../../scripts/raw-measure/measured-decoder.
 import { describe, expect, it } from 'vitest'
 import { measureDecoder } from '../../../scripts/raw-measure/measured-decoder.ts'
 import { browserName, median, pageMemory, reportRow } from '../../../scripts/raw-measure/report.ts'
+import { measureRuns } from '../../../scripts/raw-measure/runs.ts'
 import { DecodeError } from '../../../src/raw/decoder/module.ts'
-import { fakeDecoder, METADATA, mosaicOf } from './decoder-fakes.ts'
+import { fakeDecoder, METADATA, mosaicOf, ScriptedWorker } from './decoder-fakes.ts'
 
 /** A clock that gives these times in turn. */
 function clockOf(...times: number[]) {
@@ -36,6 +37,59 @@ describe('measureDecoder', () => {
 		decoder.close()
 
 		expect(reported).toEqual([])
+	})
+})
+
+/** A worker that answers each open and sends its measurement in a later task than the picture, or in an earlier one. */
+class MeasuringWorker extends ScriptedWorker {
+	readonly #listeners: ((event: MessageEvent<Measurement>) => void)[] = []
+
+	constructor(private readonly measuredFirst: boolean, private readonly code?: 'damaged') {
+		super()
+	}
+
+	addEventListener(_type: 'message', listener: (event: MessageEvent<Measurement>) => void): void {
+		this.#listeners.push(listener)
+	}
+
+	override postMessage(...sent: Parameters<ScriptedWorker['postMessage']>): void {
+		super.postMessage(...sent)
+		const run = this.posted.length
+		const data: Measurement = { kind: 'measured', decodeMs: run, copyMs: 0, moduleBytes: 1 }
+		const measured = () => this.#listeners.forEach((listener) => listener(new MessageEvent('message', { data })))
+		const answered = () => this.code === undefined ? this.succeed(run) : this.answer({ kind: 'error', id: this.lastId, code: this.code })
+		const [first, second] = this.measuredFirst ? [measured, answered] : [answered, measured]
+		setImmediate(() => {
+			this.answer({ kind: 'progress', id: this.lastId, phase: 'decoding' })
+			first()
+			setImmediate(second)
+		})
+	}
+}
+
+describe('measureRuns', () => {
+	it.each([
+		['after', false],
+		['before', true],
+	])('opens the file exactly three times when each measurement arrives %s its picture', async (_name, measuredFirst) => {
+		const worker = new MeasuringWorker(measuredFirst)
+		const story: string[] = []
+
+		const runs = await measureRuns(new Blob(['raw']), () => worker, (text) => story.push(text))
+
+		expect(runs.map(({ decodeMs }) => decodeMs)).toEqual([1, 2, 3])
+		expect(worker.posted).toHaveLength(3)
+		expect(story).toEqual(['Run 1 of 3: decoding …', 'Run 2 of 3: decoding …', 'Run 3 of 3: decoding …'])
+		expect(worker.terminated).toBe(1)
+	})
+
+	it('passes a refusal on after one open and ends the worker', async () => {
+		const worker = new MeasuringWorker(false, 'damaged')
+
+		await expect(measureRuns(new Blob(['raw']), () => worker, () => {})).rejects.toMatchObject({ name: 'DecoderError', code: 'damaged' })
+
+		expect(worker.posted).toHaveLength(1)
+		expect(worker.terminated).toBe(1)
 	})
 })
 

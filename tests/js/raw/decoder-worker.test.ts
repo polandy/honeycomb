@@ -124,6 +124,22 @@ describe('serveDecoder', () => {
 		expect(port.posted.at(-1)!.message).toEqual({ kind: 'error', id: 0, code: 'module-failed', cause: failure })
 	})
 
+	it.each([
+		['damaged', (cause: unknown) => new DecodeError('damaged', { cause })],
+		['module-failed', (cause: unknown) => cause],
+	] as const)('answers %s when the cause cannot be sent, names its kind and takes the next file', async (code, failureOf) => {
+		const decoder = fakeDecoder()
+		vi.spyOn(decoder, 'open').mockRejectedValueOnce(failureOf(() => {}))
+		const port = serve(async () => decoder)
+
+		port.request({ kind: 'open', id: 0, file: fileOf(5) })
+		port.request({ kind: 'open', id: 1, file: fileOf(6) })
+		await port.jobsEnded(2)
+
+		expect(port.story).toEqual(['0 loading', '0 decoding', `0 ${code}`, '1 loading', '1 decoding', '1 result'])
+		expect(port.posted[2]!.message).toHaveProperty('cause', new Error('A cause that cannot be sent: [object Function]'))
+	})
+
 	it('answers a copy the browser grants no memory for with out-of-memory and still frees the picture', async () => {
 		const refused = new RangeError('Array buffer allocation failed')
 		const decoder = fakeDecoder()

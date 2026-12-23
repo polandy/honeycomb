@@ -79,6 +79,8 @@ export class RecordingPort implements DecoderPort {
 	readonly #wanted: { readonly count: number, readonly done: () => void }[] = []
 
 	postMessage(message: DecoderAnswer, { transfer }: { transfer: Transferable[] }): void {
+		// Throws for what a browser cannot send either.
+		structuredClone(message)
 		this.posted.push({ message, transfer })
 		this.#wanted.filter(({ count }) => count === this.ended).forEach(({ done }) => done())
 	}
