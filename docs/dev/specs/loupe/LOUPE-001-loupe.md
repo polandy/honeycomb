@@ -195,7 +195,6 @@ IMAGES-001.
 
 | Date | Change |
 |---|---|
-| 2026-12-22 | .29, .35, .40, .41: on a phone the name keeps at least 2.5 em (was 9 em), the mode label's icon joins the title row, and above 520 px the flags turn into icons when the row is short (#1004) |
 | 2026-11-10 | Written from the merged M3.1 (#45–#48) |
 | 2026-11-10 | The info panel's open state and the dismissed gesture guide moved to the server (LOUPE-003) |
 | 2026-11-10 | LOUPE-001.17 closed by a guard test; the loupe has no transition |
@@ -236,6 +235,7 @@ IMAGES-001.
 | 2026-12-17 | LOUPE-001.35, .42: every button of the title row is 44 px high on touch |
 | 2026-12-21 | The loupe plays a video with native controls (.45, ADR 0125) |
 | 2026-12-23 | .45: a video takes no part in lookalikes (ADR 0125) |
+| 2026-12-22 | .29, .35, .40, .41: on a phone the name keeps at least 2.5 em (was 9 em), the mode label's icon joins the title row, and above 520 px the flags turn into icons when the row is short (#1004) |
 
 ### LOUPE-001.18 – One photo in view
 
