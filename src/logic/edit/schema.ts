@@ -93,11 +93,19 @@ export interface Adjustment {
 
 const DAYLIGHT: WhiteBalance = { temperature: 5500, tint: 0 }
 const RAW_SHARPENING = 40
-const RAW: InputKind = 'raw'
+/** A picture developed from its RAW. */
+export const RAW: InputKind = 'raw'
 /** The Exposure slider and its stage. */
 export const EXPOSURE_ID = 'exposure'
 /** The Contrast slider and its stage. */
 export const CONTRAST_ID = 'contrast'
+/** The absolute white balance of a RAW picture, two parameters set together. */
+export const TEMPERATURE_ID = 'temperature'
+export const TINT_ID = 'tint'
+/** The base look of a RAW picture, written by name. */
+export const PROFILE_ID = 'profile'
+/** The Vignette slider, parent of Midpoint and Feather. */
+export const VIGNETTE_ID = 'vignette'
 const RAW_ONLY: readonly InputKind[] = [RAW]
 const RENDERED_ONLY: readonly InputKind[] = ['rendered']
 
@@ -122,40 +130,40 @@ export const PARAMS: readonly ParamSpec[] = [
 	{ ...balanced('incrementalTemperature', 'IncrementalTemperature', 'Temp'), inputs: RENDERED_ONLY },
 	{ ...balanced('incrementalTint', 'IncrementalTint', 'Tint'), inputs: RENDERED_ONLY },
 	{
-		...amount('temperature', 'Temperature', 'Temp', 50000, DAYLIGHT.temperature),
+		...amount(TEMPERATURE_ID, 'Temperature', 'Temp', 50000, DAYLIGHT.temperature),
 		min: 2000,
 		step: 50,
 		inputs: RAW_ONLY,
 		neutralFor: (_kind, source) => source.asShot?.temperature ?? DAYLIGHT.temperature,
 	},
 	{
-		...balanced('tint', 'Tint', 'Tint'),
+		...balanced(TINT_ID, 'Tint', 'Tint'),
 		min: -150,
 		max: 150,
 		inputs: RAW_ONLY,
 		neutralFor: (_kind, source) => source.asShot?.tint ?? DAYLIGHT.tint,
 	},
 	// 0 Standard, 1 Neutral, 2 Vivid.
-	{ ...amount('profile', 'honeycomb:Profile', 'Profile', 2, 0), inputs: RAW_ONLY },
+	{ ...amount(PROFILE_ID, 'honeycomb:Profile', 'Profile', 2, 0), inputs: RAW_ONLY },
 	balanced('vibrance', 'Vibrance', 'Vibrance'),
 	balanced('saturation', 'Saturation', 'Saturation'),
 	balanced('texture', 'Texture', 'Texture'),
 	balanced('clarity', 'Clarity2012', 'Clarity'),
 	balanced('dehaze', 'Dehaze', 'Dehaze'),
-	balanced('vignette', 'PostCropVignetteAmount', 'Vignette'),
-	{ ...amount('vignetteMidpoint', 'PostCropVignetteMidpoint', 'Midpoint', 100, 50), parent: 'vignette' },
-	{ ...amount('vignetteFeather', 'PostCropVignetteFeather', 'Feather', 100, 50), parent: 'vignette' },
+	balanced(VIGNETTE_ID, 'PostCropVignetteAmount', 'Vignette'),
+	{ ...amount('vignetteMidpoint', 'PostCropVignetteMidpoint', 'Midpoint', 100, 50), parent: VIGNETTE_ID },
+	{ ...amount('vignetteFeather', 'PostCropVignetteFeather', 'Feather', 100, 50), parent: VIGNETTE_ID },
 	{ ...amount('sharpening', 'Sharpness', 'Sharpening', 150, 0), neutralFor: (kind) => kind === RAW ? RAW_SHARPENING : 0 },
 	{ ...amount('noiseReduction', 'LuminanceSmoothing', 'Noise reduction', 100, 0), inputs: RAW_ONLY },
 ]
 
 /** The parameters that exist for a kind. */
-function paramsOf(kind: InputKind): readonly ParamSpec[] {
+export function paramsOf(kind: InputKind): readonly ParamSpec[] {
 	return PARAMS.filter((spec) => spec.inputs?.includes(kind) ?? true)
 }
 
 /** The value of a parameter that changes nothing for this picture, as it would be read back. */
-function neutralValue(spec: ParamSpec, source: SourceFacts): number {
+export function neutralValue(spec: ParamSpec, source: SourceFacts): number {
 	// An as-shot value is off the steps, and may be outside the range.
 	return clampValue(spec, spec.neutralFor?.(source.kind, source) ?? spec.neutral) ?? spec.neutral
 }

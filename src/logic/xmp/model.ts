@@ -18,6 +18,7 @@ export const NAMESPACE = {
 	microsoftPhoto: 'http://ns.microsoft.com/photo/1.0/',
 	mediapro: 'http://ns.iview-multimedia.com/mediapro/1.0/',
 	acdsee: 'http://ns.acdsee.com/iptc/1.0/',
+	crs: 'http://ns.adobe.com/camera-raw-settings/1.0/',
 	honeycomb: 'https://github.com/polandy/honeycomb/xmp/1.0/',
 } as const
 
@@ -40,7 +41,7 @@ export const PREFERRED_PREFIXES: ReadonlyMap<string, string> = new Map([
 	['http://ns.adobe.com/exif/1.0/', 'exif'],
 	['http://cipa.jp/exif/1.0/', 'exifEX'],
 	['http://ns.adobe.com/exif/1.0/aux/', 'aux'],
-	['http://ns.adobe.com/camera-raw-settings/1.0/', 'crs'],
+	[NAMESPACE.crs, 'crs'],
 	[NAMESPACE.lr, 'lr'],
 	['http://iptc.org/std/Iptc4xmpCore/1.0/xmlns/', 'Iptc4xmpCore'],
 	['http://iptc.org/std/Iptc4xmpExt/2008-02-29/', 'Iptc4xmpExt'],
