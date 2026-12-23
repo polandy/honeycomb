@@ -298,22 +298,30 @@ commit body, word for word. So:
   required check is `CI gate`, which treats a skip as passed. Every PHP path, tests and
   config included, runs the full e2e matrix (owner 2026-12-07). Decisions: `adr/README.md`.
 - **Which Nextcloud runs where.** A pull request runs the e2e shards on the newest supported
-  Nextcloud only; a push to `main`, the nightly schedule (`ci.yml`, 02:47 UTC) and a manual run
-  add the oldest. `CI gate` (`scripts/ci-gate.sh`) fails when the e2e job is skipped while the
-  change touches app paths, on every event, and still treats a skipped job for other paths as
-  passed. A break only on the oldest Nextcloud therefore shows up on `main`, not on the pull
-  request; it is fixed there with priority, before any other work.
+  Nextcloud only. The oldest is tested by the nightly scheduled run (`ci.yml`, 02:47 UTC, both
+  versions, everything), by every push to `main` that cannot reuse its pull request's run, by a
+  manual run and by the full run before a release ([`releasing.md`](releasing.md)). A break only
+  on the oldest Nextcloud can therefore reach `main` and show up up to a day later, with the next
+  nightly run; it is fixed there with priority, before any other work (owner 2026-12-22).
+- `CI gate` (`scripts/ci-gate.sh`) fails when the e2e job did not succeed, except on a pull
+  request that touches no app path and on a push that reuses its pull request's run.
+- **A red nightly run opens an issue.** The job `nightly run issue` (scheduled runs only, the one
+  job with `issues: write`) runs `scripts/nightly-issue.sh`: when `CI gate` did not succeed it
+  opens the issue *Nightly CI run failed* (label `nightly-red`), or comments on the open one, with
+  the run link, the commit and the failed jobs; the next green nightly run comments and closes it.
+  A `gh` error turns the job red. The nightly run has its own concurrency group, so a push to
+  `main` cannot cancel it while it waits.
 - **The release pull request runs light.** On its `pull_request` event only the cheap jobs run and
   `CI gate` is red; the full set runs by `gh workflow run ci.yml --ref <release branch>` when a
   release is wanted ([`releasing.md`](releasing.md)).
 - **A push to `main` reuses its pull request's run** when `scripts/ci-tree-reuse.sh` finds that
   the merged pull request's head has the commit's exact tree and a green `CI gate`, and the
   parent commit's `CI gate` on `main` is green (it proves the paths the pull request skipped;
-  `main` runs one at a time, so the parent's run has finished). Then only the oldest-Nextcloud
-  e2e shards and the cheap lint jobs run, and `CI gate` still requires the e2e to pass. Any
-  other case runs everything as before: a tree mismatch (a merge commit that differs, a direct
-  push, a squash onto a moved base), a red, pending or missing gate on the head or the parent,
-  no merged pull request, or any doubt from the GitHub API.
+  `main` runs one at a time, so the parent's run has finished). Then only the jobs that always
+  run do (changed paths, workflow lint, REUSE lint, Convention gates, `CI gate`): no e2e. Any
+  other case runs everything as before, on both Nextcloud versions: a tree mismatch (a merge
+  commit that differs, a direct push, a squash onto a moved base), a red, pending or missing gate
+  on the head or the parent, no merged pull request, or any doubt from the GitHub API.
 - 2026-12-14: `changed paths` was red on `main` at `a7c213d3`: `ci-tree-reuse.sh` printed its
   message to stdout, which `ci.yml` appends to `GITHUB_OUTPUT` ("Invalid format"). The script now
   writes only to stderr; `scripts/test-ci-tree-reuse.sh` checks it.
