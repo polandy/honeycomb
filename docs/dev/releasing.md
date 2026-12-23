@@ -4,23 +4,33 @@ For the maintainer. How a release becomes a tarball on GitHub and in the Nextclo
 
 ## The full run of the release pull request
 
-The release pull request is rebuilt after every merge to `main`, so its `pull_request` run is
-light: changed paths, workflow lint, REUSE lint, markdownlint, Convention gates and `CI gate`.
-`CI gate` is then **red** on purpose ("the full set did not run"): a green gate always means that
-everything ran. Only a `release-please--` branch of this repository runs light; a fork's branch of
-that name runs every job group on both Nextcloud versions.
+The release pull request is rebuilt after every merge to `main`, so the first attempt of its
+`pull_request` run is light: changed paths, workflow lint, REUSE lint, markdownlint, Convention
+gates and `CI gate`. `CI gate` is then **red** on purpose ("the full set did not run"): a green gate
+always means that everything ran. Only a `release-please--` branch of this repository runs light; a
+fork's branch of that name runs every job group on both Nextcloud versions.
 
-When a release is wanted, start the full run and merge once it is green:
+When a release is wanted, re-run the light run, all jobs, and merge once it is green. The red
+`CI gate` names the command with the run id, and this finds it too:
 
 ```sh
-gh workflow run ci.yml --ref release-please--branches--main--components--honeycomb
+gh run list --workflow ci.yml --event pull_request --limit 1 \
+  --branch release-please--branches--main--components--honeycomb
+gh run rerun <run id>
 ```
 
-It runs every job group and both the oldest and the newest Nextcloud, and its
-`CI gate` is the newest one on the same head commit, so the required check, the reuse of the tree on
-`main` and the release gate read it. A later merge to `main` moves the branch: the new head has only
-a red light gate, so start the full run again. A problem that only the version-bump tree has
+A second or later attempt runs every job group on both the oldest and the newest Nextcloud, and its
+`CI gate` replaces the red one on the pull request. Do not pass `--failed`: it keeps the light
+result of `changed paths`, so the gate stays red. A later merge to `main` moves the branch: the new
+head has only a red light gate, so re-run its run. A problem that only the version-bump tree has
 (changelog, version files, release fixture) shows in this run, not after each merge.
+
+GitHub allows a re-run only for 30 days after the first attempt. For an older light run, close and
+reopen the release pull request: that starts a new light run, which you then re-run.
+
+Do not start the full run with `gh workflow run`: a `workflow_dispatch` run's `CI gate` does not
+count for the required check of a pull request. On release pull request #973 such a run was green on
+the head commit and the pull request stayed blocked (2026-12-23).
 
 ## What happens on a release
 
