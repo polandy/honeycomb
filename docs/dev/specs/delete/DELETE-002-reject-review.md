@@ -440,7 +440,6 @@ Withdrawn by ADR 0040 (M8 PR 8); there is no question before an unchecked delete
 - **Then** the new file gets no created sidecar: its preview shows no earlier turn and a delete
   sends none with it
 
-
 ## Out of scope
 
 The endpoint and its checks: DELETE-001. Removing only RAWs: DELETE-003.
