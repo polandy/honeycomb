@@ -563,6 +563,8 @@ Withdrawn by ADR 0040 (M8 PR 6); the flag lives in the database, .34 to .38 repl
   to XMP* counts it as not yet written
 - **And** `<member file>.xmp` belongs to that member, a shared `<base>.xmp` stays with its picture
   while one of the picture's files stays
+- **And** a file that left the picture and comes back gets what was last saved to the shared
+  sidecar, also by the other file alone
 
 ## Out of scope
 

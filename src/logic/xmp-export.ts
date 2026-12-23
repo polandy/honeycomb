@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { Decision } from './decision.ts'
-import type { KnownBy } from './known-sidecars.ts'
+import type { KnownBy, Owned } from './known-sidecars.ts'
 import type { ListingEntry } from './listing.ts'
 import type { Picture } from './pairing.ts'
 import type { PictureId } from './picture-id.ts'
@@ -20,7 +20,7 @@ export interface ExportPlan {
 }
 
 type Rows = ReadonlyMap<number, XmpCacheRow>
-type Known = KnownBy<{ readonly fileId: PictureId }>
+type Known = KnownBy<Owned & { readonly fileId: PictureId }>
 
 /** Whether the sidecar's row states another pick/reject or Keep RAW than the decision; an unflagged picture keeps a row stating nothing or PickLabel 2. */
 export function differs(row: XmpCacheRow, decision: Decision, pair: boolean): boolean {

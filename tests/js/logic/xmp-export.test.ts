@@ -28,7 +28,7 @@ const jpegWithSidecar = (fileId: number, folder = 'P') => pictureOf(listingEntry
 /** A JPEG+NEF pair without sidecars. */
 const bare = (fileId: number) => pictureOf(listingEntry(fileId, `/P/IMG_${fileId}.NEF`, { mime: 'image/x-nikon-nef' }), listingEntry(fileId + 1, `/P/IMG_${fileId}.JPG`))
 
-function plan(decisions: Map<object, Decision>, rows: Map<number, XmpCacheRow>, known = new Map<string, { fileId: number }>()) {
+function plan(decisions: Map<object, Decision>, rows: Map<number, XmpCacheRow>, known = new Map<string, { members: readonly number[], fileId: number }>()) {
 	const pictures = [...decisions.keys()] as ReturnType<typeof bare>[]
 	return exportPlan(pictures, (picture) => decisions.get(picture) ?? UNDECIDED, rows, known)
 }
@@ -97,7 +97,7 @@ describe('exportPlan', () => {
 	// spec: GRID-001.21
 	it('counts a sidecar honeycomb created as existing, by its saved row', () => {
 		const picked = bare(1)
-		const created = new Map([['1:/P/IMG_1.NEF.xmp', { fileId: 21 }], ['2:/P/IMG_1.JPG.xmp', { fileId: 22 }]])
+		const created = new Map([['/P/IMG_1.NEF.xmp', { members: [1], fileId: 21 }], ['/P/IMG_1.JPG.xmp', { members: [2], fileId: 22 }]])
 
 		const written = plan(new Map([[picked, PICKED]]), byId(row(21, { flag: 'picked' }), row(22, { flag: 'picked' })), created)
 		const stale = plan(new Map([[picked, REJECTED]]), byId(row(21, { flag: 'picked' }), row(22, { flag: 'picked' })), created)

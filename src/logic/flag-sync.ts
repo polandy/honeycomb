@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { Decision } from './decision.ts'
+import type { KnownBy, Owned } from './known-sidecars.ts'
 import type { ListingEntry } from './listing.ts'
 import type { Picture } from './pairing.ts'
 import type { PictureFlag } from './picture-flag.ts'
@@ -22,7 +23,7 @@ export interface FlagSyncInput {
 	readonly rows: ReadonlyMap<number, XmpCacheRow>
 	readonly stated: (picture: Picture<ListingEntry>) => Decision
 	readonly knownEtags: ReadonlyMap<PictureId, string | null>
-	readonly known: ReadonlyMap<string, { readonly fileId: PictureId }>
+	readonly known: KnownBy<Owned & { readonly fileId: PictureId }>
 	/** Whether the row is written to the sidecars that differ (the setting); off, only a changed sidecar is taken over. */
 	readonly writeBack: boolean
 }

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { Decision, DecisionDelta, DecisionField } from './decision.ts'
 import type { EmbeddedXmpAnswer } from './embedded-xmp.ts'
-import type { KnownBy } from './known-sidecars.ts'
+import type { KnownBy, Owned } from './known-sidecars.ts'
 import type { ListingEntry } from './listing.ts'
 import type { Picture } from './pairing.ts'
 import type { PictureId } from './picture-id.ts'
@@ -15,7 +15,7 @@ import type { XmpPacket, XmpRefusal, XmpTime } from './xmp/model.ts'
 import { FLAG_FIELDS, UNDECIDED } from './decision.ts'
 import { embeddedSidecarPath, embeddedSourceOf, embeddedXmpSource } from './embedded-xmp.ts'
 import { parseFileName } from './file-name.ts'
-import { forgetSidecar, knownSidecar, rememberSidecar } from './known-sidecars.ts'
+import { knownSidecar, rememberSidecar } from './known-sidecars.ts'
 import { isMemberSidecar } from './sidecars.ts'
 import { holdsForeignData } from './stats-counts.ts'
 import { pictureSidecarDecision, sidecarDecision } from './xmp/decision.ts'
@@ -66,7 +66,7 @@ export type SidecarEdit
 		| { readonly decision?: DecisionDelta, readonly tags?: TagChange, readonly orientation: number }
 
 /** A sidecar honeycomb knows: its file id and, while nobody else changed it, what honeycomb saved. */
-export interface KnownSidecar {
+export interface KnownSidecar extends Owned {
 	readonly fileId: PictureId
 	readonly saved: { readonly etag: string, readonly size: number, readonly mtime: number, readonly bytes: Uint8Array } | null
 }
@@ -157,7 +157,7 @@ export function applySaves(saves: readonly PlannedSave[], answers: readonly Side
 			return
 		}
 		if (fileId === null || answer?.result === 'notFound') {
-			forgetSidecar(known, save.picture, save.path)
+			known.delete(save.path)
 		} else {
 			rememberSidecar(known, save.picture, save.path, { fileId, saved: null })
 		}

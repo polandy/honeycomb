@@ -55,7 +55,7 @@ describe('useSidecarSync: seed', () => {
 		expect(textOf(packet, 'digiKam:PickLabel')).toBe('3')
 		expect(packet.properties.has(key('honeycomb:KeepRaw'))).toBe(false)
 		expect(savedSidecars).toEqual([[expect.objectContaining({ picture: PAIR, path: JPEG_SIDECAR, created: true, fileId: 30 })]])
-		expect(sidecars.known.value.get(`2:${JPEG_SIDECAR}`)?.fileId).toBe(30)
+		expect(sidecars.known.value.get(JPEG_SIDECAR)?.fileId).toBe(30)
 	})
 
 	// spec: DELETE-003.12
