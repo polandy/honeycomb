@@ -3,7 +3,7 @@
 import type { Adjustment, ParamSpec } from '../../../../src/logic/edit/schema.ts'
 
 import { describe, expect, it } from 'vitest'
-import { createRegistry, DuplicateRegistrationError, registry } from '../../../../src/logic/edit/registry.ts'
+import { createRegistry, DuplicateRegistrationError, registry, SceneStageError } from '../../../../src/logic/edit/registry.ts'
 
 function param(id: string, extra: Partial<ParamSpec> = {}): ParamSpec {
 	return { id, crs: `Crs${id}`, label: id, min: 0, max: 1, step: 1, neutral: 0, digits: 0, signed: false, ...extra }
@@ -40,7 +40,7 @@ describe('createRegistry', () => {
 	})
 
 	it('puts a scene stage before the profile curve', () => {
-		const adjustments = createRegistry([adjustment('profile'), adjustment('exposure', { domain: 'scene' }), adjustment('sharpen', { domain: 'gamma' }), adjustment('tone', { domain: 'scene' })])
+		const adjustments = createRegistry([adjustment('profile'), adjustment('exposure', { domain: 'scene', inputs: ['raw'] }), adjustment('sharpen', { domain: 'gamma' }), adjustment('tone', { domain: 'scene', inputs: ['raw'] })])
 
 		expect(ids(adjustments.ordered())).toEqual(['exposure', 'tone', 'profile', 'sharpen'])
 	})
@@ -90,7 +90,7 @@ describe('createRegistry', () => {
 	})
 
 	it('lists the stages of one group in pipeline order', () => {
-		const adjustments = createRegistry([adjustment('vibrance', { group: 'colour' }), adjustment('contrast'), adjustment('exposure', { domain: 'scene' })])
+		const adjustments = createRegistry([adjustment('vibrance', { group: 'colour' }), adjustment('contrast'), adjustment('exposure', { domain: 'scene', inputs: ['raw'] })])
 
 		expect(ids(adjustments.byGroup('light'))).toEqual(['exposure', 'contrast'])
 		expect(ids(adjustments.byGroup('colour'))).toEqual(['vibrance'])
@@ -105,10 +105,21 @@ describe('createRegistry', () => {
 		expect(() => createRegistry(adjustments)).toThrow(DuplicateRegistrationError)
 		expect(() => createRegistry(adjustments)).toThrow(message)
 	})
+
+	it.each([
+		['a rendered picture', ['rendered']],
+		['both kinds', ['raw', 'rendered']],
+	] as const)('refuses a scene stage for %s', (_name, inputs) => {
+		const register = () => createRegistry([adjustment('light', { domain: 'scene', inputs })])
+
+		expect(register).toThrow(SceneStageError)
+		expect(register).toThrow('The scene stage light is registered for rendered pictures; only a RAW has a scene-referred head.')
+	})
 })
 
 describe('registry', () => {
-	it('holds no stage yet', () => {
-		expect(registry.ordered()).toEqual([])
+	it('holds the stages in pipeline order, Exposure for rendered pictures only', () => {
+		expect(ids(registry.ordered('rendered'))).toEqual(['exposure', 'contrast'])
+		expect(ids(registry.ordered('raw'))).toEqual(['contrast'])
 	})
 })
