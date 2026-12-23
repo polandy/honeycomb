@@ -533,8 +533,9 @@ export function asShot(cameraMultipliers: Rgb, camera: Matrix3): WhiteBalance
     answers `aborted`. The client does not need it, as it ends the worker.
   - An open fails with one of the decoder's codes (`not-raw`, `unsupported-camera`, `damaged`,
     `out-of-memory`), with `aborted`, or with `module-failed` when the module does not load or the
-    worker crashes; the cause is kept for the log, and the next open tries again. A mosaic the
-    browser has no memory to copy is `out-of-memory`.
+    worker crashes; the cause is kept for the log (only its kind when the browser cannot send it to
+    the page), and the next open tries again. A mosaic the browser has no memory to copy is
+    `out-of-memory`.
 - **The renderer** (T09) takes an `EditSource`: an 8-bit texture or a half-float texture, and builds
   the head for its kind from the registry. The reference renderer (T05) does the same on a pixel
   grid, so the RAW head is tested like every other stage: formula against shader, pixel by pixel.
@@ -819,12 +820,12 @@ is what the browser reports, and most report none.
 
 | Device | Browser | File | Size | Decode | Copy of the mosaic | Module memory | Page memory |
 |---|---|---|---|---|---|---|---|
-| Desktop, 2026-12-23 | Chromium | DSCF0021.RAF | 43.1 MB | 1.88 s | 0.01 s | 84.4 MB | 91.7 MB |
-| Desktop, 2026-12-23 | Chromium | DSCF0023.RAF | 85.7 MB | 0.07 s | 0.01 s | 84.3 MB | 91.7 MB |
-| Desktop, 2026-12-23 | WebKit | DSCF0021.RAF | 43.1 MB | 1.76 s | 0.01 s | 84.4 MB | not reported |
-| Desktop, 2026-12-23 | WebKit | DSCF0023.RAF | 85.7 MB | 0.06 s | 0.01 s | 84.3 MB | not reported |
-| Desktop, 2026-12-23 | Firefox | DSCF0021.RAF | 43.1 MB | 1.89 s | 0.01 s | 84.4 MB | not reported |
-| Desktop, 2026-12-23 | Firefox | DSCF0023.RAF | 85.7 MB | 0.07 s | 0.01 s | 84.3 MB | not reported |
+| Desktop, 2026-12-23 | Chromium | DSCF0021.RAF | 43.1 MB | 1.88 s | 0.05 s | 84.4 MB | 91.7 MB |
+| Desktop, 2026-12-23 | Chromium | DSCF0023.RAF | 85.7 MB | 0.06 s | 0.03 s | 84.3 MB | 91.7 MB |
+| Desktop, 2026-12-23 | WebKit | DSCF0021.RAF | 43.1 MB | 1.78 s | 0.05 s | 84.4 MB | not reported |
+| Desktop, 2026-12-23 | WebKit | DSCF0023.RAF | 85.7 MB | 0.06 s | 0.02 s | 84.3 MB | not reported |
+| Desktop, 2026-12-23 | Firefox | DSCF0021.RAF | 43.1 MB | 1.89 s | 0.05 s | 84.4 MB | not reported |
+| Desktop, 2026-12-23 | Firefox | DSCF0023.RAF | 85.7 MB | 0.08 s | 0.05 s | 84.3 MB | not reported |
 | Phone | | | | | | | |
 | Tablet | | | | | | | |
 

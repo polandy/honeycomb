@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { RawDecoder, RawPicture } from './module.ts'
-import type { DecoderAnswer, DecoderRequest, OpenRequest } from './protocol.ts'
+import type { DecoderAnswer, DecoderRequest, ErrorAnswer, OpenRequest } from './protocol.ts'
 
 import { DecodeError } from './module.ts'
 import { ABORTED, ERROR, LOADING, MODULE_FAILED, PROGRESS } from './protocol.ts'
@@ -25,7 +25,7 @@ function copyMosaic({ mosaic }: RawPicture): Uint16Array<ArrayBuffer> {
 }
 
 /** The answer to an open that failed. */
-function failure(id: number, error: unknown): DecoderAnswer {
+function failure(id: number, error: unknown): ErrorAnswer {
 	return error instanceof DecodeError
 		? { kind: ERROR, id, code: error.code, cause: error.cause }
 		: { kind: ERROR, id, code: MODULE_FAILED, cause: error }
@@ -38,6 +38,16 @@ export function serveDecoder(port: DecoderPort, loadDecoder: () => Promise<RawDe
 	let lastJob = Promise.resolve()
 
 	const answer = (message: DecoderAnswer, transfer: Transferable[] = []) => port.postMessage(message, { transfer })
+
+	/** Answers a failure; a cause the browser cannot send is replaced by its kind, so the open always ends. */
+	function answerFailure(id: number, error: unknown) {
+		const failed = failure(id, error)
+		try {
+			answer(failed)
+		} catch {
+			answer({ ...failed, cause: new Error(`A cause that cannot be sent: ${Object.prototype.toString.call(failed.cause)}`) })
+		}
+	}
 
 	/** Decodes the file and hands over its picture. */
 	async function decode(ready: RawDecoder, { id, file }: OpenRequest) {
@@ -63,7 +73,7 @@ export function serveDecoder(port: DecoderPort, loadDecoder: () => Promise<RawDe
 			answer({ kind: PROGRESS, id, phase: 'decoding' })
 			await decode(decoder, request)
 		} catch (error) {
-			answer(failure(id, error))
+			answerFailure(id, error)
 		} finally {
 			pending.delete(id)
 		}

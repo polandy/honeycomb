@@ -36,11 +36,19 @@ export interface AbortRequest {
 /** What the page sends. */
 export type DecoderRequest = OpenRequest | AbortRequest
 
+/** The last answer to an open that gave no picture. */
+export interface ErrorAnswer {
+	readonly kind: typeof ERROR
+	readonly id: number
+	readonly code: DecoderFailure
+	readonly cause?: unknown
+}
+
 /** What the worker sends: `progress` twice, then one `result` or `error`; the mosaic's buffer is transferred. */
 export type DecoderAnswer
 	= | { readonly kind: typeof PROGRESS, readonly id: number, readonly phase: DecodePhase }
 		| { readonly kind: 'result', readonly id: number } & RawPicture
-		| { readonly kind: typeof ERROR, readonly id: number, readonly code: DecoderFailure, readonly cause?: unknown }
+		| ErrorAnswer
 
 /** An open that gave no picture; `cause` is for the log. */
 export class DecoderError extends Error {
