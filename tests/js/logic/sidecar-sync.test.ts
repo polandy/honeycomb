@@ -258,3 +258,38 @@ describe('applySaves', () => {
 		expect(unanswered.failed.map(({ reason }) => reason)).toEqual(['unreachable', 'unreachable'])
 	})
 })
+
+describe('a reused path', () => {
+	const saved = { result: 'saved' as const, fileId: 22, etag: 'c', size: 1, mtime: 0 }
+	const first = pictureOf(JPG)
+	const { saves } = planSaves(first, { decision: PICKED }, new Map(), new Map(), CANONICAL_TIME, undefined, NO_EMBEDDED)
+	const { known } = applySaves(saves, [saved], new Map())
+
+	// spec: XMP-003.57
+	it('creates a new sidecar for a later file at the path instead of writing over the earlier file\'s', () => {
+		const later = pictureOf(listingEntry(3, JPG.path))
+
+		const next = planSaves(later, { decision: PICKED }, known, new Map(), CANONICAL_TIME, undefined, new Map([[3, { result: 'none' as const }]]))
+
+		expect(next.saves.map(({ item }) => ('path' in item ? item.path : item.fileId))).toEqual(['/P/IMG_0001.JPG.xmp'])
+		expect(planSaves(first, { decision: { ...PICKED, rating: 4 } }, known, new Map(), CANONICAL_TIME).saves.map(({ item }) => ('path' in item ? item.path : item.fileId))).toEqual([22])
+	})
+
+	// spec: XMP-003.57
+	it('looks up the sidecar listed for a later file at the path, not the earlier file\'s', () => {
+		const later = pictureOf(listingEntry(3, JPG.path), listingEntry(33, JPG_XMP.path))
+
+		expect(writeLookups(later, known)).toEqual([33])
+	})
+
+	// spec: XMP-003.57
+	it('keeps a shared sidecar with its picture while one of its members stays', () => {
+		const shared = { ...pictureOf(NEF, JPG), sharedSidecars: true }
+		const created = planSaves(shared, { decision: PICKED }, new Map(), new Map(), CANONICAL_TIME, undefined, NO_EMBEDDED)
+		const after = applySaves(created.saves, [saved], new Map()).known
+		const rated = (picture: typeof shared) => planSaves(picture, { decision: { ...PICKED, rating: 4 } }, after, new Map(), CANONICAL_TIME, undefined, new Map([[JPG.fileId, { result: 'none' as const }], [3, { result: 'none' as const }]])).saves.map(({ item }) => ('path' in item ? item.path : item.fileId))
+
+		expect(rated({ ...pictureOf(JPG), sharedSidecars: true })).toEqual([22])
+		expect(rated({ ...pictureOf(listingEntry(3, JPG.path)), sharedSidecars: true })).toEqual(['/P/IMG_0001.xmp'])
+	})
+})

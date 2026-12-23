@@ -5,7 +5,7 @@ import type { KnownSidecar, SidecarLookupAnswer } from '../../../src/logic/sidec
 
 import { describe, expect, it } from 'vitest'
 import { embeddedSourceOf, embeddedXmpSource } from '../../../src/logic/embedded-xmp.ts'
-import { planSaves } from '../../../src/logic/sidecar-sync.ts'
+import { applySaves, planSaves } from '../../../src/logic/sidecar-sync.ts'
 import { readXmp } from '../../../src/logic/xmp/parse.ts'
 import { serializeXmp } from '../../../src/logic/xmp/serialize.ts'
 import { listingEntry, pictureOf } from './listing-entries.ts'
@@ -49,6 +49,16 @@ describe('embeddedXmpSource', () => {
 	// spec: TAGS-002.19
 	it('is none once honeycomb created the JPEG\'s sidecar', () => {
 		expect(embeddedXmpSource(PAIR, new Map([['/P/IMG_0001.JPG.xmp', { fileId: 22, saved: null }]]))).toBeNull()
+	})
+
+	// spec: XMP-003.57
+	it('is the JPEG again for a later file at the path of one with a created sidecar', () => {
+		const { saves } = planSaves(ALONE, { decision: { rating: 2 } }, new Map(), new Map(), CANONICAL_TIME, undefined, new Map([[3, { result: 'none' as const }]]))
+		const { known } = applySaves(saves, [{ result: 'saved', fileId: 23, etag: 'c', size: 1, mtime: 1 }], new Map())
+		const later = pictureOf(listingEntry(4, '/P/B.JPG'))
+
+		expect(embeddedXmpSource(ALONE, known)).toBeNull()
+		expect(embeddedXmpSource(later, known)).toEqual(later.rendered)
 	})
 })
 

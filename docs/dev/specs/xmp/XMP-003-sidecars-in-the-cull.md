@@ -554,6 +554,16 @@ Withdrawn by ADR 0040 (M8 PR 6); the flag lives in the database, .34 to .38 repl
 - **Then** no further pack starts and the save rejects once the packs in flight answered
 - **And** a save queue of rows (flags, series) waits at most 60 s however long a `429` asks
 
+### XMP-003.57 – A sidecar honeycomb saved belongs to its file, not to its path
+
+- **Given** a sidecar honeycomb saved for a file since the app was opened
+- **When** another file later has that path
+- **Then** a write to it takes nothing from the earlier save: it reads the sidecar listed for the
+  new file or creates one, with the new JPEG's embedded XMP as a source, and *Write picks/rejects
+  to XMP* counts it as not yet written
+- **And** `<member file>.xmp` belongs to that member, a shared `<base>.xmp` stays with its picture
+  while one of the picture's files stays
+
 ## Out of scope
 
 - Re-reading a sidecar that another program changes while the cull is open; the next visit reads
@@ -593,3 +603,4 @@ Withdrawn by ADR 0040 (M8 PR 6); the flag lives in the database, .34 to .38 repl
 | 2026-12-06 | A rating or label waits for the sidecar read; unread photos show loading; the shown photo is read first (.55) |
 | 2026-12-06 | Arch review H16: saves at most two packs at once, pause and retry a `429`, time out after 30 s (.53 changed, .56) |
 | 2026-12-07 | A delete or move also waits for a rating or label waiting for its sidecar read (.30) |
+| 2026-12-23 | A saved sidecar is remembered by its member's file id and path, not by its path alone (.57) |

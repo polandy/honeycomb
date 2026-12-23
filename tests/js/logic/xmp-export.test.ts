@@ -5,9 +5,11 @@ import type { XmpCacheRow } from '../../../src/logic/xmp-cache.ts'
 
 import { describe, expect, it } from 'vitest'
 import { UNDECIDED } from '../../../src/logic/decision.ts'
+import { applySaves, planSaves } from '../../../src/logic/sidecar-sync.ts'
 import { XMP_READER } from '../../../src/logic/xmp-cache.ts'
 import { exportPlan } from '../../../src/logic/xmp-export.ts'
 import { listingEntry, pictureOf } from './listing-entries.ts'
+import { CANONICAL_TIME } from './xmp/xmp-builders.ts'
 
 const PICKED: Decision = { ...UNDECIDED, flag: 'picked' }
 const REJECTED: Decision = { ...UNDECIDED, flag: 'rejected' }
@@ -103,5 +105,19 @@ describe('exportPlan', () => {
 		expect(written.files).toBe(0)
 		expect(stale.files).toBe(2)
 		expect([...stale.paths.get(picked) ?? []].sort()).toEqual(['/P/IMG_1.JPG.xmp', '/P/IMG_1.NEF.xmp'])
+	})
+
+	// spec: XMP-003.57
+	it('creates the sidecar of a later file at the path of one with a created sidecar', () => {
+		const earlier = pictureOf(listingEntry(1, '/P/IMG_1.JPG'))
+		const { saves } = planSaves(earlier, { decision: PICKED }, new Map(), new Map(), CANONICAL_TIME, undefined, new Map([[1, { result: 'none' as const }]]))
+		const { known } = applySaves(saves, [{ result: 'saved', fileId: 21, etag: 'c', size: 1, mtime: 1 }], new Map())
+		const later = pictureOf(listingEntry(2, '/P/IMG_1.JPG'))
+
+		const { pictures, paths, files } = plan(new Map([[later, PICKED]]), byId(row(21, { flag: 'picked' })), known)
+
+		expect(pictures).toEqual([later])
+		expect(paths.size).toBe(0)
+		expect(files).toBe(1)
 	})
 })
