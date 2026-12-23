@@ -28,8 +28,8 @@ inside the frame, aspect chips (Free, Original, 1:1, 4:3, 3:2, 16:9, and a swap 
 orientation), a Straighten slider (−45° … +45° in 0.1° steps), Left, Right, Flip and Reset crop.
 The rest of the photo is dimmed, not hidden.
 
-A drag is measured from the frame it started with and in screen directions, so it reads the same on a
-straightened photo. A dragged handle moves only its sides and keeps them at least 48 pixels of the
+A drag is measured from the frame it started with and in screen directions, so it reads the same on
+a straightened photo. A dragged handle moves only its sides and keeps them at least 48 pixels of the
 photo apart. With an aspect chip picked the frame keeps that aspect: a corner follows the pointer
 sideways, an edge grows the other way evenly on both sides, and the minimum holds for the shorter
 side. At the photo's edge the dragged frame stops on the straight way towards the pointer. A frame
