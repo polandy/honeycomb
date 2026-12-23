@@ -59,10 +59,10 @@ stub port with 3,660 uploads. The journey creates `alice` and fixes the browser 
 4. Click *Family summer*; observable: "This album has no photos yet.". Click *Library*; observable:
    "3,660 of 3,660 photos" (`03-back-to-library.png`).
 5. Press *Nextcloud* (the page reopens on the source last chosen, so press it before any
-   reload). `alice` has no folders, so the journey answers the folder list request with an empty
-   list (a mock), saves `/Library` as the library root through the settings API and reloads;
-   observable: the *Folders* page with no *Family phones* heading, no *Mark done* for an album and no
-   *Immich albums done* line (`04-folders-no-immich.png`). A real folder list is not proven here.
+   reload). The journey uploads `Library/Holiday/IMG_0001.jpg` over WebDAV, saves `/Library` as the
+   library root through the settings API and reloads; observable: the *Folders* page with exactly one
+   row, *Holiday* "1 photo" "1 undecided", no *Family phones* heading, no *Mark done* for an
+   album and no *Immich albums done* line (`04-folders-no-immich.png`).
 
 ## Gotchas
 
@@ -75,5 +75,5 @@ stub port with 3,660 uploads. The journey creates `alice` and fixes the browser 
   (`Immich › Albums › Favourites 2026`, LOUPE-001.41, `tests/e2e/loupe-context.spec.ts`); the journey
   opens no loupe, so its steps stay true. The album's name reaches the loupe through `immich-app.ts`,
   which the album list reads.
-- The stub keeps its state for the container's life; the journey only reads, so a second run sees the
-  same albums.
+- The stub keeps its state for the container's life; the journey only reads Immich, so a second
+  run sees the same albums, and it reuses the folders it uploaded to Nextcloud.
