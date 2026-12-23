@@ -53,6 +53,17 @@ describe('buildAux', () => {
 		expect(maps.at(0, 4).blurLarge).toBe(0)
 	})
 
+	it('blurs a horizontal edge of a portrait picture as it does a vertical edge of a landscape one', () => {
+		const landscape = buildAux(picture(480, 8, (x) => x < 240 ? 0 : 1))
+		const portrait = buildAux(picture(8, 480, (_x, y) => y < 240 ? 0 : 1))
+
+		for (let along = 0; along < 480; along += 1) {
+			for (const map of MAPS) {
+				expect(portrait.at(4, along)[map]).toBeCloseTo(Number(landscape.at(along, 4)[map]), 6)
+			}
+		}
+	})
+
 	it.each([[256, 171], [480, 320], [600, 400]])('agrees within 2 percent for a picture of %i x %i and the same at double size', (width, height) => {
 		const single = buildAux(scene(width, height))
 		const double = buildAux(scene(2 * width, 2 * height))

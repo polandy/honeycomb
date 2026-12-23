@@ -68,8 +68,9 @@ The numbers the stages work with:
   480 px on the long edge, each value the mean of the pixels it covers. The small map is a box blur
   of radius 2 of 480, twice; the large one is made on a quarter of that size with radius 5 of 120,
   twice, and so reaches 1/12 of the long edge. The box's width (2 r + 1) is a share of the long
-  edge, also where that is a fraction of a pixel, so a smaller picture has the same maps. A stage
-  reads a map at its pixel by bilinear interpolation.
+  edge, also where that is a fraction of a pixel. From a long edge of 256 px on, the maps of a
+  picture and of the same picture at double size agree within 0.02; below that the copy is too
+  coarse to promise it. A stage reads a map at its pixel by bilinear interpolation.
 
 The constants are the mockup's, the starting values for the fit (task T21).
 
