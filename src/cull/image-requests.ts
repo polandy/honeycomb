@@ -15,7 +15,7 @@ type ImageWork = Pick<CullApi, 'hashImage' | 'measureImage' | 'warmPreviews'>
 /** The page's image requests: the grid's tiles first, the hashes, measures and warm-up behind them within their share, the long warm-up within its own (GRID-001.31). */
 export function imageRequests(work: ImageWork, loadImage: (url: string) => Promise<void> = decodeSource, workers: number = hashWorkerCount(navigator.hardwareConcurrency)): ImageWork & { readonly loads: LoadQueue } {
 	const loads = createLoadQueue(loadImage, IMAGE_LOADS_IN_FLIGHT, { background: BACKGROUND_LOADS_IN_FLIGHT, long: WARM_LOADS_IN_FLIGHT, onError: (error) => logger.error('A tile image callback failed', { error }) })
-	// Only a job with a free worker asks for an image request (GRID-001.31).
+	// As many of the cull's jobs as workers ask for an image request; a Similarity run is not counted (GRID-001.31).
 	const free = createLoadQueue(loadImage, workers)
 	const slot = <T>(request: () => Promise<T>) => free.background(() => loads.background(request))
 	return {

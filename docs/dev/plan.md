@@ -466,8 +466,9 @@ the visible tiles show at 30, 60 and 95 %, budget in brackets: desktop 7, 6, 7 (
 6, 6, 6 (6), phone 3, 3, 3 (3); hashed photos the same. No budget is breached, so no fix was
 made; the wait is the server's render, not the queue. The measure counts rounds, never time.
 The page sees four cores whatever the runner has, and one more case sees two, on the 1440 px
-desktop while the photos are compared. A hash or measure asks for an image request only once a
-worker (SERIES-004.6) is free, so with the one worker of two cores the background holds at most
+desktop while the photos are compared. The cull asks for an image request for at most as many of
+its own hashes and measures as there are workers (SERIES-004.6); a Similarity run shares those
+workers and is not counted. With the one worker of two cores the background holds at most
 two, and the rounds before the jumps wait for that many. That case takes 7, 6, 7 rounds (7, 6, 7);
 while a waiting hash held a request, its 30 % jump took 8.
 
