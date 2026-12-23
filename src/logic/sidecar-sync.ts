@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { Decision, DecisionDelta, DecisionField } from './decision.ts'
 import type { EmbeddedXmpAnswer } from './embedded-xmp.ts'
+import type { KnownBy, Owned } from './known-sidecars.ts'
 import type { ListingEntry } from './listing.ts'
 import type { Picture } from './pairing.ts'
 import type { PictureId } from './picture-id.ts'
@@ -14,6 +15,7 @@ import type { XmpPacket, XmpRefusal, XmpTime } from './xmp/model.ts'
 import { FLAG_FIELDS, UNDECIDED } from './decision.ts'
 import { embeddedSidecarPath, embeddedSourceOf, embeddedXmpSource } from './embedded-xmp.ts'
 import { parseFileName } from './file-name.ts'
+import { knownSidecar, rememberSidecar } from './known-sidecars.ts'
 import { isMemberSidecar } from './sidecars.ts'
 import { holdsForeignData } from './stats-counts.ts'
 import { pictureSidecarDecision, sidecarDecision } from './xmp/decision.ts'
@@ -63,8 +65,8 @@ export type SidecarEdit
 		| { readonly decision?: DecisionDelta, readonly tags: TagChange, readonly orientation?: number }
 		| { readonly decision?: DecisionDelta, readonly tags?: TagChange, readonly orientation: number }
 
-/** A sidecar honeycomb knows by path: its file id and, while nobody else changed it, what honeycomb saved. */
-export interface KnownSidecar {
+/** A sidecar honeycomb knows: its file id and, while nobody else changed it, what honeycomb saved. */
+export interface KnownSidecar extends Owned {
 	readonly fileId: PictureId
 	readonly saved: { readonly etag: string, readonly size: number, readonly mtime: number, readonly bytes: Uint8Array } | null
 }
@@ -83,7 +85,7 @@ export interface SavedSidecar extends SavedEtag {
 
 type Answers = ReadonlyMap<number, SidecarLookupAnswer>
 type Embedded = ReadonlyMap<number, EmbeddedXmpAnswer>
-type Known = ReadonlyMap<string, KnownSidecar>
+type Known = KnownBy<KnownSidecar>
 
 /** The file ids of the picture's sidecars to read before a write: those honeycomb holds no bytes of. */
 export function writeLookups(picture: Picture<ListingEntry>, known: Known, paths?: ReadonlySet<string>): number[] {
@@ -151,13 +153,13 @@ export function applySaves(saves: readonly PlannedSave[], answers: readonly Side
 		const answer = answers?.[index]
 		const fileId = 'fileId' in save.item ? save.item.fileId : null
 		if (answer?.result === 'saved') {
-			known.set(save.path, { fileId: answer.fileId, saved: { etag: answer.etag, size: answer.size, mtime: answer.mtime, bytes: save.item.bytes } })
+			rememberSidecar(known, save.picture, save.path, { fileId: answer.fileId, saved: { etag: answer.etag, size: answer.size, mtime: answer.mtime, bytes: save.item.bytes } })
 			return
 		}
 		if (fileId === null || answer?.result === 'notFound') {
 			known.delete(save.path)
 		} else {
-			known.set(save.path, { fileId, saved: null })
+			rememberSidecar(known, save.picture, save.path, { fileId, saved: null })
 		}
 		if (answer?.result === 'changed' && fileId !== null) {
 			changed.push(save)
@@ -175,7 +177,7 @@ function targetsOf(picture: Picture<ListingEntry>, known: Known, paths?: Readonl
 	return targets
 		.filter(({ path }) => paths === undefined || paths.has(path))
 		.map(({ path, fileId }) => {
-			const own = known.get(path)
+			const own = knownSidecar(picture, path, known)
 			return { path, fileId: own?.fileId ?? fileId, saved: own?.saved ?? null }
 		})
 }

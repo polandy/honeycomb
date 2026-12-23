@@ -25,12 +25,12 @@ describe('writeLookups', () => {
 	// spec: XMP-003.7
 	it('looks up the existing sidecars honeycomb holds no bytes of', () => {
 		const pair = pictureOf(NEF, JPG, NEF_XMP)
-		const known = new Map<string, KnownSidecar>([['/P/IMG_0001.JPG.xmp', { fileId: 20, saved: null }]])
+		const known = new Map<string, KnownSidecar>([['/P/IMG_0001.JPG.xmp', { members: [2], fileId: 20, saved: null }]])
 
 		expect(writeLookups(pair, new Map())).toEqual([11])
 		expect(writeLookups(pair, known)).toEqual([11, 20])
 		expect(writeLookups(pair, known, new Set(['/P/IMG_0001.JPG.xmp']))).toEqual([20])
-		expect(writeLookups(pair, new Map([['/P/IMG_0001.NEF.xmp', { fileId: 11, saved: { etag: 'e', size: 1, mtime: 1, bytes: new Uint8Array() } }]]))).toEqual([])
+		expect(writeLookups(pair, new Map([['/P/IMG_0001.NEF.xmp', { members: [1], fileId: 11, saved: { etag: 'e', size: 1, mtime: 1, bytes: new Uint8Array() } }]]))).toEqual([])
 	})
 })
 
@@ -64,7 +64,7 @@ describe('planSaves', () => {
 	// spec: XMP-003.7
 	it('creates `<member file>.xmp` for each member without one, and saves over a created one it holds', () => {
 		const pair = pictureOf(NEF, JPG)
-		const known = new Map<string, KnownSidecar>([['/P/IMG_0001.JPG.xmp', { fileId: 22, saved: { etag: 'c', size: 1, mtime: 0, bytes: xmp({ 'xmp:Rating': '1' }) } }]])
+		const known = new Map<string, KnownSidecar>([['/P/IMG_0001.JPG.xmp', { members: [2], fileId: 22, saved: { etag: 'c', size: 1, mtime: 0, bytes: xmp({ 'xmp:Rating': '1' }) } }]])
 
 		const first = planSaves(pair, { decision: PICKED }, new Map(), new Map(), CANONICAL_TIME, undefined, NO_EMBEDDED)
 		const next = planSaves(pair, { decision: PICKED }, known, new Map(), CANONICAL_TIME)
@@ -154,7 +154,7 @@ describe('planSaves', () => {
 
 	it('starts a new sidecar from what the picture\'s sidecars state, held bytes before read ones', () => {
 		const single = pictureOf(NEF, JPG, NEF_XMP)
-		const known = new Map<string, KnownSidecar>([['/P/IMG_0001.NEF.xmp', { fileId: 11, saved: { etag: 'n', size: 1, mtime: 300, bytes: xmp({ 'xmp:Rating': '5' }) } }]])
+		const known = new Map<string, KnownSidecar>([['/P/IMG_0001.NEF.xmp', { members: [1], fileId: 11, saved: { etag: 'n', size: 1, mtime: 300, bytes: xmp({ 'xmp:Rating': '5' }) } }]])
 		const created = (saved: ReadonlyMap<string, KnownSidecar>) => planSaves(single, { decision: { flag: 'rejected' } }, saved, new Map([[11, read(xmp({ 'xmp:Rating': '3', 'digiKam:ColorLabel': '1' }))]]), CANONICAL_TIME, undefined, NO_EMBEDDED).saves
 			.filter(({ item }) => 'path' in item).map(({ item }) => sidecarDecision(readXmp(item.bytes), true))
 
@@ -195,7 +195,7 @@ describe('planSaves: a tag change', () => {
 	it('creates `<member file>.xmp` while tags are left, and saves over a held one without them', () => {
 		const pair = pictureOf(NEF, JPG)
 		const held = serializeXmp(packetOf({ 'digiKam:TagsList': seq(['Events/Wedding']) }), CANONICAL_TIME)
-		const known = new Map<string, KnownSidecar>([['/P/IMG_0001.JPG.xmp', { fileId: 22, saved: { etag: 'c', size: 1, mtime: 0, bytes: held } }]])
+		const known = new Map<string, KnownSidecar>([['/P/IMG_0001.JPG.xmp', { members: [2], fileId: 22, saved: { etag: 'c', size: 1, mtime: 0, bytes: held } }]])
 		const untag = { tags: { added: [], removed: ['Events/Wedding'] } }
 
 		const noPacket = new Map([[2, { result: 'none' as const }]])
@@ -213,7 +213,7 @@ describe('planSaves: a tag change', () => {
 	it('reads the tags of the sidecars it holds when it plans only some paths', () => {
 		const pair = pictureOf(NEF, JPG, NEF_XMP, JPG_XMP)
 		const held = serializeXmp(packetOf({ 'digiKam:TagsList': seq(['Events/Wedding', 'People/Anna']) }), CANONICAL_TIME)
-		const known = new Map<string, KnownSidecar>([['/P/IMG_0001.NEF.xmp', { fileId: 11, saved: { etag: 'n', size: 1, mtime: 0, bytes: held } }]])
+		const known = new Map<string, KnownSidecar>([['/P/IMG_0001.NEF.xmp', { members: [1], fileId: 11, saved: { etag: 'n', size: 1, mtime: 0, bytes: held } }]])
 		const changed = new Map([[12, read(serializeXmp(packetOf({ 'digiKam:TagsList': seq(['Kids', 'Places/Lisbon']) }), CANONICAL_TIME))]])
 
 		const { saves } = planSaves(pair, WEDDING, known, changed, CANONICAL_TIME, new Set(['/P/IMG_0001.JPG.xmp']))
@@ -231,30 +231,82 @@ describe('applySaves', () => {
 		const { known, failed, changed } = applySaves(plan, [{ result: 'saved', fileId: 11, etag: 'n', size: 9, mtime: 1 }, { result: 'saved', fileId: 30, etag: 'm', size: 8, mtime: 1 }], new Map())
 
 		expect([failed, changed]).toEqual([[], []])
-		expect(known.get('/P/IMG_0001.NEF.xmp')).toEqual({ fileId: 11, saved: { etag: 'n', size: 9, mtime: 1, bytes: plan[0]!.item.bytes } })
+		expect(known.get('/P/IMG_0001.NEF.xmp')).toEqual({ members: [1], fileId: 11, saved: { etag: 'n', size: 9, mtime: 1, bytes: plan[0]!.item.bytes } })
 		expect(known.get('/P/IMG_0001.JPG.xmp')).toMatchObject({ fileId: 30, saved: { etag: 'm', size: 8 } })
 	})
 
 	// spec: XMP-003.8
 	it('returns an existing sidecar that changed for another round and forgets its bytes', () => {
-		const before = new Map<string, KnownSidecar>([['/P/IMG_0001.NEF.xmp', { fileId: 11, saved: { etag: 'o', size: 1, mtime: 0, bytes: new Uint8Array() } }]])
+		const before = new Map<string, KnownSidecar>([['/P/IMG_0001.NEF.xmp', { members: [1], fileId: 11, saved: { etag: 'o', size: 1, mtime: 0, bytes: new Uint8Array() } }]])
 
 		const { known, failed, changed } = applySaves(plan, [{ result: 'changed' }, { result: 'changed' }], before)
 
 		expect(changed).toEqual([plan[0]])
-		expect(known.get('/P/IMG_0001.NEF.xmp')).toEqual({ fileId: 11, saved: null })
+		expect(known.get('/P/IMG_0001.NEF.xmp')).toEqual({ members: [1], fileId: 11, saved: null })
 		expect(failed).toEqual([{ path: '/P/IMG_0001.JPG.xmp', picture: pair, reason: 'changed' }])
 	})
 
 	// spec: XMP-003.13
 	it('reports each failed save, and every save of a failed request', () => {
-		const before = new Map<string, KnownSidecar>([['/P/IMG_0001.JPG.xmp', { fileId: 30, saved: null }]])
+		const before = new Map<string, KnownSidecar>([['/P/IMG_0001.JPG.xmp', { members: [2], fileId: 30, saved: null }]])
 
 		const answered = applySaves(plan, [{ result: 'locked' }, { result: 'notFound' }], before)
 		const unanswered = applySaves(plan, null, new Map())
 
 		expect(answered.failed.map(({ reason }) => reason)).toEqual(['locked', 'notFound'])
-		expect([...answered.known]).toEqual([['/P/IMG_0001.NEF.xmp', { fileId: 11, saved: null }]])
+		expect([...answered.known]).toEqual([['/P/IMG_0001.NEF.xmp', { members: [1], fileId: 11, saved: null }]])
 		expect(unanswered.failed.map(({ reason }) => reason)).toEqual(['unreachable', 'unreachable'])
+	})
+})
+
+describe('a reused path', () => {
+	const saved = { result: 'saved' as const, fileId: 22, etag: 'c', size: 1, mtime: 0 }
+	const first = pictureOf(JPG)
+	const { saves } = planSaves(first, { decision: PICKED }, new Map(), new Map(), CANONICAL_TIME, undefined, NO_EMBEDDED)
+	const { known } = applySaves(saves, [saved], new Map())
+
+	// spec: XMP-003.57
+	it('creates a new sidecar for a later file at the path instead of writing over the earlier file\'s', () => {
+		const later = pictureOf(listingEntry(3, JPG.path))
+
+		const next = planSaves(later, { decision: PICKED }, known, new Map(), CANONICAL_TIME, undefined, new Map([[3, { result: 'none' as const }]]))
+
+		expect(next.saves.map(({ item }) => ('path' in item ? item.path : item.fileId))).toEqual(['/P/IMG_0001.JPG.xmp'])
+		expect(planSaves(first, { decision: { ...PICKED, rating: 4 } }, known, new Map(), CANONICAL_TIME).saves.map(({ item }) => ('path' in item ? item.path : item.fileId))).toEqual([22])
+	})
+
+	// spec: XMP-003.57
+	it('looks up the sidecar listed for a later file at the path, not the earlier file\'s', () => {
+		const later = pictureOf(listingEntry(3, JPG.path), listingEntry(33, JPG_XMP.path))
+
+		expect(writeLookups(later, known)).toEqual([33])
+	})
+
+	// spec: XMP-003.57
+	it('keeps a shared sidecar with its picture while one of its members stays', () => {
+		const shared = { ...pictureOf(NEF, JPG), sharedSidecars: true }
+		const created = planSaves(shared, { decision: PICKED }, new Map(), new Map(), CANONICAL_TIME, undefined, NO_EMBEDDED)
+		const after = applySaves(created.saves, [saved], new Map()).known
+		const rated = (picture: typeof shared) => planSaves(picture, { decision: { ...PICKED, rating: 4 } }, after, new Map(), CANONICAL_TIME, undefined, new Map([[JPG.fileId, { result: 'none' as const }], [3, { result: 'none' as const }]])).saves.map(({ item }) => ('path' in item ? item.path : item.fileId))
+
+		expect(rated({ ...pictureOf(JPG), sharedSidecars: true })).toEqual([22])
+		expect(rated({ ...pictureOf(listingEntry(3, JPG.path)), sharedSidecars: true })).toEqual(['/P/IMG_0001.xmp'])
+	})
+
+	// spec: XMP-003.57
+	it('writes over what a member saved alone once the other member is back', () => {
+		const pair = { ...pictureOf(NEF, JPG), sharedSidecars: true }
+		const alone = { ...pictureOf(JPG), sharedSidecars: true }
+		const none = new Map([[JPG.fileId, { result: 'none' as const }]])
+		const save = (picture: typeof pair, rating: 1 | 5, before: Parameters<typeof applySaves>[2]) => {
+			const planned = planSaves(picture, { decision: { ...PICKED, rating } }, before, new Map(), CANONICAL_TIME, undefined, none)
+			return { count: planned.saves.length, known: applySaves(planned.saves, [saved], before).known }
+		}
+
+		const first = save(pair, 1, new Map())
+		const second = save(alone, 5, first.known)
+		const third = save(pair, 1, second.known)
+
+		expect([first.count, second.count, third.count]).toEqual([1, 1, 1])
 	})
 })
