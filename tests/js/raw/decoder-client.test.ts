@@ -92,7 +92,7 @@ describe('createDecoderClient', () => {
 		expect(workers).toHaveLength(2)
 		workers[0]!.answer({ kind: 'progress', id: workers[0]!.lastId, phase: 'decoding' })
 		workers[0]!.succeed(5)
-		workers[0]!.onerror?.(new ErrorEvent('error', { message: 'late crash' }))
+		workers[0]!.crash('late crash')
 		workers[1]!.succeed(6)
 
 		expect((await next).mosaic).toEqual(mosaicOf(6))
@@ -186,7 +186,7 @@ describe('createDecoderClient', () => {
 	})
 
 	it.each([
-		['crashes', (worker: ScriptedWorker) => worker.onerror?.(new ErrorEvent('error', { message: 'boom' })), 'The decoder worker crashed: boom'],
+		['crashes', (worker: ScriptedWorker) => worker.crash('boom'), 'The decoder worker crashed: boom'],
 		['sends an answer that cannot be read', (worker: ScriptedWorker) => worker.onmessageerror?.(new MessageEvent('messageerror')), 'The answer of the decoder worker could not be read'],
 	])('ends a worker that %s, with module-failed, and starts a new one for the waiting open', async (_name, breakIt, text) => {
 		const { client, workers } = scripted()
@@ -207,7 +207,7 @@ describe('createDecoderClient', () => {
 		workers[0]!.succeed(5)
 		await first
 
-		workers[0]!.onerror?.(new ErrorEvent('error', { message: 'boom' }))
+		workers[0]!.crash('boom')
 		const next = client.open(fileOf(6), quiet())
 		workers[1]!.succeed(6)
 

@@ -66,6 +66,11 @@ export class ScriptedWorker implements WorkerLike {
 		this.onmessage?.(new MessageEvent('message', { data }))
 	}
 
+	/** Fails as an uncaught error does; Node 24 has no ErrorEvent to construct. */
+	crash(message: string): void {
+		this.onerror?.({ message } as ErrorEvent)
+	}
+
 	/** Answers the last request with fakeDecoder's picture for `first`. */
 	succeed(first: number): void {
 		this.answer({ kind: 'result', id: this.lastId, metadata: METADATA, mosaic: mosaicOf(first) })
