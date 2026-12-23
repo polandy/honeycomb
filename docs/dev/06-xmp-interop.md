@@ -384,6 +384,8 @@ or the ASCII hyphen; 0 has none.
 - **The other kind's white balance** in a sidecar is not applied, and the next save removes it.
 - **As Shot** in `crs:WhiteBalance` wins over numbers beside it. A preset name without numbers cannot
   be applied: it reads as As Shot and is reported as unreadable.
+- **Unknown as-shot values:** a save leaves the note as it is, and with Temp and Tint at the stand-in
+  (5500 K, 0) the whole white balance, because it cannot tell a custom one from As Shot (EDIT-011).
 - **A crop needs `crs:HasCrop` `True`,** as in darktable. A missing side is the photo's edge.
 - **Foreign** is every other `crs:` property, except the bookkeeping (`Version`, `ProcessVersion`,
   `HasSettings`, `HasCrop`, `AlreadyApplied`, `RawFileName`) and a setting at the value the other tool

@@ -47,12 +47,16 @@ and that a custom change is measured from, are snapped to the steps and clamped 
 (EDIT-001), so an unmoved slider is no change. Temperature numbers are comparable to a crs-aware
 tool's, not equal; *As Shot* is exact.
 
-Every white balance away from as shot is written with the name `Custom`, a preset too: an edit holds
-the two numbers, not the preset's name. On read, `As Shot` wins over numbers beside it, any other name
-gives way to the numbers, and a name without numbers reads as As Shot and is named as unreadable. While
-the as-shot values are not known (EDIT-001), a save leaves a note already in the sidecar as it is. An
-unknown profile name reads as Standard and is named as unreadable. The profiles are honeycomb's own
-looks; `crs:CameraProfile` and `crs:Look` belong to other programs.
+Every white balance away from as shot is written with the name `Custom`, a preset too: an edit
+holds the two numbers, not the preset's name. On read, `As Shot` wins over numbers beside it, any
+other name gives way to the numbers, and a name without numbers reads as As Shot and is named as
+unreadable. An unknown profile name reads as Standard and is named as unreadable. The profiles are
+honeycomb's own looks; `crs:CameraProfile` and `crs:Look` belong to other programs.
+
+**While the as-shot values are not known** (EDIT-001), a save leaves a note already in the sidecar
+as it is. *Temp* and *Tint* at the stand-in, 5500 K and 0, may then be a custom choice or As Shot,
+so the save leaves all five properties as they are, and `crs:HasSettings` with them. Removing a
+white balance, also by a reset, therefore needs the as-shot values.
 
 ## Acceptance criteria
 
