@@ -111,6 +111,6 @@ final readonly class Candidates implements CandidateFolders {
 	 * @return array{folderId: int, path: string, name: string, photos: int, kind: ?string}
 	 */
 	private function entry(int $folderId, string $path, ?string $kind, array $folderIds): array {
-		return ['folderId' => $folderId, 'path' => $path, 'name' => basename($path), 'photos' => count($this->files->photoFiles($folderIds)), 'kind' => $kind];
+		return ['folderId' => $folderId, 'path' => $path, 'name' => basename($path), 'photos' => count($this->files->hashFiles($folderIds)), 'kind' => $kind];
 	}
 }

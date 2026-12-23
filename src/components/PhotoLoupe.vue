@@ -130,7 +130,7 @@ const loupeSeries = useLoupeSeries({
 	notInSeries: () => emit('toast', { message: notInSeriesHint(), action: null }),
 })
 /** The shown photo's copies and similar photos, looked up after a dwell where the source offers it (LOUPE-001.44). */
-const lookalikes = useLoupeLookalikes({ member: () => (props.capabilities.similarity && props.pictures.length > 0 ? imageMember(picture.value) : null), fetch: props.lookalikesOf, schedule: props.schedule })
+const lookalikes = useLoupeLookalikes({ member: () => (props.capabilities.similarity && !isVideo.value && props.pictures.length > 0 ? imageMember(picture.value) : null), fetch: props.lookalikesOf, schedule: props.schedule })
 /** The series' other pictures, each offered for the two-photo compare (SERIES-010.13). */
 const others = computed(() => (props.capabilities.series ? (loupeSeries.series.value?.members ?? []).filter((member) => member !== picture.value) : []))
 const sourcesAt = (index: number) => loupeSources(imageMember(props.pictures[index]!), props.imageUrl)
@@ -209,7 +209,7 @@ const hotkeys: HotkeyHandlers = {
 	...(props.undoable !== null && { undo }),
 	...(props.capabilities.rotate && { 'rotate-left': () => turn('left'), 'rotate-right': () => turn('right') }),
 	...(props.capabilities.tags && { tag: () => emit('tag', picture.value) }),
-	...(props.capabilities.similarity && { lookalikes: () => emit('openLookalikes', picture.value) }),
+	...(props.capabilities.similarity && { lookalikes: () => !isVideo.value && emit('openLookalikes', picture.value) }),
 	...(props.capabilities.series && { compare: () => loupeSeries.compareAt(props.index), 'pick-rest': loupeSeries.pickRest }),
 	decide: (intent, advance) => (intent.kind !== 'keepRaw' || props.capabilities.keepRaw) && !waitsForPaint(intent) && decisions.decideByKey(intent, advance),
 }

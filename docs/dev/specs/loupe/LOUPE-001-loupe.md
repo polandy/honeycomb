@@ -234,6 +234,7 @@ IMAGES-001.
 | 2026-12-12 | LOUPE-001.40 shipped: the title row shows the position and "n rejected · n picked" (`docs/dev/plans/reject-first-concept.md`) |
 | 2026-12-17 | LOUPE-001.35, .42: every button of the title row is 44 px high on touch |
 | 2026-12-21 | The loupe plays a video with native controls (.45, ADR 0125) |
+| 2026-12-23 | .45: a video takes no part in lookalikes (ADR 0125) |
 
 ### LOUPE-001.18 – One photo in view
 
@@ -560,4 +561,4 @@ IMAGES-001.
   without a tap); leaving the video pauses it; there is no zoom, pan or rotation on a video;
   Pick, Reject, stars and colour label work as on a photo (LOUPE-002) and persist in the sidecar
   (XMP-001.38); a file the browser cannot play shows the notice "This browser can't play this
-  video." and keeps every decision key
+  video." and keeps every decision key; no lookalike lookup, chip, key or menu entry on a video
