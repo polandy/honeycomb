@@ -43,6 +43,23 @@ Each adjustment is one file with its parameters, its GLSL and a TypeScript refer
 the same formula; the reference is the truth. The shader, its uniforms, the panel rows and the
 fixture list are generated from one ordered registry.
 
+The numbers the stages work with:
+
+- A picture's pixels are sRGB-encoded values from 0 to 1. Decoding, the stages that work on encoded
+  values and the final encoding use the one sRGB curve.
+- A stage works either on linear light, where a value may pass 1, or on encoded values. The pipeline
+  converts between the two and clips to 0 … 1 before and after every stage on encoded values.
+- A picture carries its input kind, and the kind picks the head. A kind without a head is refused
+  with an error, never drawn with the other kind's head. A scene-referred stage registered for
+  rendered pictures is refused when it is registered.
+- **Exposure** is a gain of 2 to the power of the slider in linear light. A gain above 1 rolls
+  off above 0.8, so that white stays at 1 and nothing clips; a gain of 1 or less has no roll-off, so
+  white at −1 becomes 0.5 in linear light.
+- **Contrast** is an S-curve on encoded values around the mid-grey 0.46 that keeps black and white in
+  place; its exponent is 2 to the power of 0.7 at +100 and of −0.7 at −100.
+
+The constants are the mockup's, the starting values for the fit (task T21).
+
 The look is verified in three layers: the shader against the reference (at most 2 of 255 per
 channel), the reference against renders exported once from a crs-aware tool (mean and
 95th-percentile ΔE00 per fixture, compared in CIELAB after a 2 px blur at 512 px), and a tolerance
@@ -62,6 +79,8 @@ file whose limits only go down. The targets until task T21 reports what is reach
 - **Given** a picture and an edit with every setting neutral
 - **When** it is rendered by the reference renderer or the shader
 - **Then** every pixel equals the input; for a RAW picture the input is its unedited develop
+- Status: proven for the reference renderer and a rendered picture (T05); open for the shader (T09)
+  and a RAW picture
 
 ### EDIT-002.2 – The stages run in the fixed order
 
@@ -77,6 +96,8 @@ stages), and one uniform per parameter
 - **When** any slider moves from neutral towards either end
 - **Then** the result changes monotonically with the slider in the direction its name says, and no
   value leaves 0 … 1; Exposure +1 doubles a linear mid-grey below the shoulder
+- Status: proven in the reference renderer for Exposure and Contrast (T05); open for the other
+  sliders (T06 to T08)
 
 ### EDIT-002.4 – A slider acts on its own region
 
@@ -153,3 +174,4 @@ for wide-gamut files and the *Later* adjustments.
 |---|---|
 | 2026-12-21 | Accepted with the owner's approval of the editing concept and mockup (step E0) |
 | 2026-12-21 | The pipeline has a head per input kind and a shared tail (ADR 0126, task T00) |
+| 2026-12-23 | The reference renderer with Exposure and Contrast (task T05): the numbers the stages work with, the status of EDIT-002.1 and .3 |

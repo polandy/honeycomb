@@ -5,11 +5,19 @@ import type { Adjustment, GroupId, InputKind, ParamSpec } from './schema.ts'
 import { adjustments } from './adjustments/index.ts'
 
 const SCENE: Adjustment['domain'] = 'scene'
+const RENDERED: InputKind = 'rendered'
 
 /** Thrown when two registrations claim the same adjustment id, or a parameter id or crs name. */
 export class DuplicateRegistrationError extends Error {
 	constructor(what: string, name: string) {
 		super(`Two registrations of the ${what} ${name}.`)
+	}
+}
+
+/** Thrown when a scene-referred stage is registered for a rendered picture, which has no scene light. */
+export class SceneStageError extends Error {
+	constructor(id: string) {
+		super(`The scene stage ${id} is registered for rendered pictures; only a RAW has a scene-referred head.`)
 	}
 }
 
@@ -46,6 +54,9 @@ export function createRegistry(registered: readonly Adjustment[]): Registry {
 			throw new DuplicateRegistrationError('adjustment id', adjustment.id)
 		}
 		ids.add(adjustment.id)
+		if (adjustment.domain === SCENE && adjustment.inputs.includes(RENDERED)) {
+			throw new SceneStageError(adjustment.id)
+		}
 		for (const spec of adjustment.params) {
 			const next = { spec, kinds: adjustment.inputs.filter((kind) => spec.inputs?.includes(kind) ?? true) }
 			claim(paramIds, 'parameter id', spec.id, next)

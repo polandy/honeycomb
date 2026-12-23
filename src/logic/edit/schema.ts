@@ -59,12 +59,14 @@ export type GroupId = 'light' | 'colour' | 'effects' | 'detail'
 
 type AuxMap = 'blurSmall' | 'blurLarge' | 'darkChannel' | 'airlight'
 
-type Rgb = readonly [number, number, number]
+/** Red, green and blue of one pixel. */
+export type Rgb = readonly [number, number, number]
 
-type Values = Readonly<Record<string, number>>
+/** The settings of an edit by parameter id. */
+export type Values = Readonly<Record<string, number>>
 
 /** Where a pixel sits, and what the blurred maps hold there. */
-interface PixelContext {
+export interface PixelContext {
 	readonly x: number
 	readonly y: number
 	readonly width: number
@@ -92,7 +94,10 @@ export interface Adjustment {
 const DAYLIGHT: WhiteBalance = { temperature: 5500, tint: 0 }
 const RAW_SHARPENING = 40
 const RAW: InputKind = 'raw'
-const EXPOSURE_ID = 'exposure'
+/** The Exposure slider and its stage. */
+export const EXPOSURE_ID = 'exposure'
+/** The Contrast slider and its stage. */
+export const CONTRAST_ID = 'contrast'
 const RAW_ONLY: readonly InputKind[] = [RAW]
 const RENDERED_ONLY: readonly InputKind[] = ['rendered']
 
@@ -109,7 +114,7 @@ function amount(id: string, crs: string, label: string, max: number, neutralValu
 /** Every setting of an edit that is a number; black and white and the crop are fields of EditSettings. */
 export const PARAMS: readonly ParamSpec[] = [
 	{ ...balanced(EXPOSURE_ID, 'Exposure2012', 'Exposure'), min: -5, max: 5, step: 0.05, digits: 2 },
-	balanced('contrast', 'Contrast2012', 'Contrast'),
+	balanced(CONTRAST_ID, 'Contrast2012', 'Contrast'),
 	balanced('highlights', 'Highlights2012', 'Highlights'),
 	balanced('shadows', 'Shadows2012', 'Shadows'),
 	balanced('whites', 'Whites2012', 'Whites'),
