@@ -35,6 +35,7 @@ Properties are matched by namespace URI, never by prefix (CORE-009.6).
 | `darktable` | `http://darktable.sf.net/` | darktable `exif.cc:6788` |
 | `lr` | `http://ns.adobe.com/lightroom/1.0/` | ExifTool `XMP.pm:158` |
 | `dc` | `http://purl.org/dc/elements/1.1/` | ExifTool, CORE-009.6 |
+| `crs` | `http://ns.adobe.com/camera-raw-settings/1.0/` | ExifTool `XMP.pm`, the `crs` table |
 | `honeycomb` | `https://github.com/polandy/honeycomb/xmp/1.0/` | honeycomb's own (ADR 0008) |
 
 ## Field mapping
@@ -336,8 +337,9 @@ further pack and rejects once the packs in flight answered.
 
 ## Edit settings
 
-Not built yet (ADR 0124, ADR 0126; task T03 of [`specs/edit-tasks.md`](specs/edit-tasks.md) writes
-the format details here once its fixture pins them). What is decided:
+ADR 0124, ADR 0126. `src/logic/edit/crs.ts` maps an edit to properties and back, and
+`src/logic/xmp/edit-props.ts` takes them out of a packet by namespace, never by prefix. Nothing
+writes them into a sidecar yet; that is task T04 of [`specs/edit-tasks.md`](specs/edit-tasks.md).
 
 - An edit is a set of `crs:` properties (`http://ns.adobe.com/camera-raw-settings/1.0/`) in every
   sidecar of the picture; only values away from neutral are written (EDIT-001).
@@ -353,6 +355,62 @@ the format details here once its fixture pins them). What is decided:
   photo's as-shot values. Other programs ignore them and show the RAW with their own profile.
 - `crs:CameraProfile`, `crs:Look` and every other setting honeycomb does not render are kept byte
   for byte (EDIT-001.8, EDIT-011.7).
+
+### Properties honeycomb owns
+
+A save sets the properties away from neutral and removes the others of this table. A sign means `+`
+or the ASCII hyphen; 0 has none.
+
+| Setting | Property | Text | Picture |
+|---|---|---|---|
+| Exposure | `crs:Exposure2012` | sign, two decimals: `+0.65` | both |
+| Contrast, Highlights, Shadows, Whites, Blacks | `crs:Contrast2012`, `crs:Highlights2012`, `crs:Shadows2012`, `crs:Whites2012`, `crs:Blacks2012` | sign, whole: `-12` | both |
+| Vibrance, Saturation, Texture, Clarity, Dehaze | `crs:Vibrance`, `crs:Saturation`, `crs:Texture`, `crs:Clarity2012`, `crs:Dehaze` | sign, whole | both |
+| Black and white | `crs:ConvertToGrayscale` | `True` | both |
+| Vignette | `crs:PostCropVignetteAmount` | sign, whole | both |
+| beside a vignette, always | `crs:PostCropVignetteMidpoint`, `crs:PostCropVignetteFeather` | whole | both |
+| beside a vignette, constant | `crs:PostCropVignetteStyle` `1`, `crs:PostCropVignetteRoundness` `0`, `crs:PostCropVignetteHighlightContrast` `0` | | both |
+| Sharpening | `crs:Sharpness` | whole: `40` | both; neutral 0, on a RAW 40 |
+| Temp, Tint | `crs:IncrementalTemperature`, `crs:IncrementalTint` | sign, whole | rendered |
+| White balance | `crs:WhiteBalance` `Custom`, `crs:Temperature` (whole), `crs:Tint` (sign, whole) | all or none | RAW |
+| the as-shot note beside it | `honeycomb:AsShotTemperature`, `honeycomb:AsShotTint` | as Temperature and Tint | RAW |
+| Profile | `honeycomb:Profile` | `Neutral`, `Vivid` | RAW |
+| Noise reduction | `crs:LuminanceSmoothing` | whole | RAW; on a rendered picture it is foreign |
+| Crop | `crs:HasCrop` `True`, `crs:CropLeft`, `crs:CropTop`, `crs:CropRight`, `crs:CropBottom`, `crs:CropAngle` | sides with at most six decimals, angle with at most one: `0.07136`, `-1.2` | both |
+| any of the above | `crs:HasSettings` | `True` | both |
+
+`crs:ProcessVersion` and `crs:Version` are written only where the sidecar has none, and never removed.
+
+- **The other kind's white balance** in a sidecar is not applied, and the next save removes it.
+- **As Shot** in `crs:WhiteBalance` wins over numbers beside it. A preset name without numbers cannot
+  be applied: it reads as As Shot and is reported as unreadable.
+- **A crop needs `crs:HasCrop` `True`,** as in darktable. A missing side is the photo's edge.
+- **Foreign** is every other `crs:` property, except the bookkeeping (`Version`, `ProcessVersion`,
+  `HasSettings`, `HasCrop`, `AlreadyApplied`, `RawFileName`) and a setting at the value the other tool
+  writes unasked: `crs:LuminanceSmoothing` 0, `crs:ColorNoiseReduction` 25, and `crs:Sharpness` 40 on
+  a RAW honeycomb does not develop. The reader cannot tell the last case yet and takes that 40 as the
+  edit. `crs:HasSettings` stays while any foreign property is there, at its default or not.
+
+### Conventions and what verified them
+
+`tests/fixtures/edit/crs/known-edit.xmp` was written with ExifTool 13.25 from the property names, for
+a 6000 x 4000 photo. It pins honeycomb's own reading and writing, **not** another program's. A
+fixture exported by a crs-aware program is still owed by the owner. Until then the evidence is
+arithmetic on public sidecars that Camera Raw based programs wrote (2026-12-23, not copied here), and
+darktable's importer (`src/develop/lightroom.c`, master of that day).
+
+| Convention | State | Evidence |
+|---|---|---|
+| Left and top are the turned frame's first corner, right and bottom the opposite one | supported by real sidecars, no fixture | two crops of a 6016 x 4016 photo at −1.6237° and 0.296813° come out with the photo's aspect, 1.4980, and one touches the photo's edge to 0.00 px; darktable does the same maths |
+| The sign: **a positive `CropAngle` turns the photo counter-clockwise** under the upright frame, the frame clockwise on the photo | supported by real sidecars, no fixture | with the other sign the same crops have the aspects 1.6992 and 1.4649, and the first leaves the photo by 32 px. The editing concept's task had assumed clockwise |
+| Sides and angle describe the **stored** photo, before `tiff:Orientation` | supported by one real sidecar and darktable's comment | a crop with orientation 8 touches the edge of the stored 3872 x 2592 photo to 0.00 px and leaves the turned one by 101 px |
+| `ProcessVersion` `15.4`, `Version` `17.0` | **unverified** | `15.4` stands in public presets; that a crs-aware program accepts the pair from honeycomb is not tested. Public sidecars also pair `6.7` with `9.10` and `11.0` with `11.2.1` |
+| Texts of the numbers, no trailing zeros in a crop | **unverified** | taken from the sidecars above and `corpus/lightroom-classic.xmp`, which is synthetic |
+
+The code holds the corners and the sign in one place, `cornersOf` and `cropOf` of `crs.ts`. Both take
+the crop and the photo's size in the same frame. So for a photo with an orientation other than 1 the
+caller passes the **stored** size and turns the crop between the stored and the shown photo itself
+(`turn` and `flip` of `geometry.ts`); T04 does that.
 
 ## Test vectors
 

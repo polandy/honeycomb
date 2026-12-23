@@ -48,9 +48,21 @@ every other picture from its rendered file. The table holds for both kinds, with
 White balance: Temp and Tint are increments on a rendered file; a RAW picture has an absolute white
 balance, a profile and noise reduction instead (EDIT-011), and is never written with the increments.
 Neutral values: a setting's neutral value may differ per kind (Sharpening), and "neutral" in the
-criteria below means the neutral value of the picture's kind. The crop geometry is EDIT-005. The
-exact process version string, the crop corner convention and the sign of `CropAngle` are pinned by a
-fixture written by a crs-aware tool (task T03) before anything is written to a real sidecar.
+criteria below means the neutral value of the picture's kind. The crop geometry is EDIT-005.
+
+**The format.** The text of every property, the crop's corner convention and the sign of `CropAngle`,
+with what verified each, are in [`06-xmp-interop.md`](../../06-xmp-interop.md#edit-settings). A
+positive `CropAngle` turns the photo counter-clockwise, and the crop describes the stored photo, before
+`tiff:Orientation`. No fixture of a crs-aware tool exists yet, so the process version string is
+unverified. Reading and writing follow these rules:
+
+- The read returns the names of unreadable properties; the caller logs them.
+- Midpoint and Feather count only beside a Vignette that is not 0; without it they read as neutral.
+- A crop is read only with `HasCrop` `True`; a side that is missing or unreadable is the photo's edge.
+  Corners in the wrong order are no crop, and `HasCrop` is named as unreadable. A frame that leaves
+  the photo is shrunk onto it, except by a rounding error, so an untouched crop is written back
+  unchanged. A crop of the whole photo is no crop.
+- Noise reduction on a rendered picture is not rendered, so it is a foreign setting there.
 
 **The settings model.** Every numeric setting of the table and of EDIT-011 is one entry in one
 parameter table; an adjustment names the entries it renders. Adjustments of different input kinds
@@ -83,7 +95,8 @@ Files and Photos show the original.
 - **When** it is saved
 - **Then** the sidecar holds exactly those properties and `crs:HasSettings="True"`, and
   `crs:ProcessVersion` and `crs:Version` only when the sidecar had none; no property is written
-  with its neutral value
+  with its neutral value, except the companions of a vignette (EDIT-001.5) and of a white balance
+  (EDIT-011.5)
 
 ### EDIT-001.3 – Numbers are written as the reference editor writes them
 
@@ -198,3 +211,4 @@ writing anything into the original file or into Immich (ADR 0041).
 | 2026-12-21 | The input kind: white balance and neutral values per kind; the RAW settings are EDIT-011 (ADR 0126, task T00) |
 | 2026-12-23 | The settings model (task T01): .1's clamp and snap rule is in place; reading a sidecar and logging come with T03 |
 | 2026-12-23 | The as-shot white balance is on the slider steps (follow-up of T01) |
+| 2026-12-23 | Reading and writing as property maps (task T03): .1 to .5, .10 and .13, without a sidecar; the logging of .1, the write path (.6 to .8, .11, .14, .15) and a fixture from a crs-aware tool are open |
