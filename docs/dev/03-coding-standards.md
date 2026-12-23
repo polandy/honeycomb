@@ -84,15 +84,15 @@ dependencies — are in [`conventions.md`](conventions.md). This file adds the s
   gets a fixed date after the login (`page.clock.setFixedTime`, e.g. `STUB_TODAY` in
   `tests/e2e/immich-grid.ts`), so the case passes on every date. A spec deletes its user only with
   `deleteUser` (`tests/e2e/server.ts`; `scripts/e2e-user-delete.sh` fails on a `user:delete`
-  elsewhere); a case that runs another `occ` command after its page worked first awaits
-  `requestsAnswered`. Both stop the page, then wait until Apache has answered every request that
-  arrived before: `occ` fails with `database is locked` while one still writes. Leaving or closing a
-  page drops a request in the browser only, the server runs it to its end, and an earlier spec's
-  page may have sent it. So the wait reads the server's journal of requests
-  (`tests/e2e/nextcloud/apache/open-requests.sh`), not the page's; a request a route holds never
-  reached the server and is not waited for. Each request it waits for is noted as the case's
-  `open requests` annotation, which a timed-out case's report shows. Each run starts its own
-  container on `HONEYCOMB_E2E_PORT` (default 8180).
+  elsewhere); a new case that runs another `occ` command after its page worked first awaits
+  `requestsAnswered` (the older ones without it are in `TODO.md`). Both stop the page, then wait
+  until Apache has answered every request that arrived before: `occ` fails with `database is locked`
+  while one still writes. Leaving or closing a page drops a request in the browser only, the server
+  runs it to its end, and an earlier spec's page may have sent it. So the wait reads the server's
+  journal of requests (`tests/e2e/nextcloud/apache/open-requests.sh`), not the page's; a request a
+  route holds never reached the server and is not waited for. Each request it waits for is noted as
+  the case's `open requests` annotation, which a timed-out case's report shows. Each run starts its
+  own container on `HONEYCOMB_E2E_PORT` (default 8180).
   `scripts/verify.sh` runs both e2e runs and the `phpunit db` tests at once; the oldest-Nextcloud
   run takes `HONEYCOMB_E2E_OLDEST_PORT` (default the e2e port plus 1000); `scripts/verify.sh`
   moves each of the two to the next free port when it is busy

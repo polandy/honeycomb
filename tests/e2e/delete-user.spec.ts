@@ -9,6 +9,9 @@ import { deleteUser, occ, OPEN_REQUESTS, PORT } from './server.ts'
 const HELD = '/status.php?held'
 const BODY = 'a=1'
 
+/** Whether the open request is this file's: the helper also waits for those of earlier specs. */
+const isOwn = (open: string) => open.includes(HELD)
+
 /** Sends a request whose body is missing, so it runs on the server until `release` sends the body. */
 async function holdOnServer(): Promise<{ release: () => void, answered: Promise<unknown> }> {
 	const held = httpRequest({ host: '127.0.0.1', port: PORT, path: HELD, method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'Content-Length': BODY.length, Expect: '100-continue' } })
@@ -37,8 +40,10 @@ test('deletes the user only after a request held open on the server is answered,
 	const waiting = new Promise<void>((resolve) => (waits = resolve))
 
 	const deleted = deleteUser(username, page, (open) => {
-		events.push(`waits for ${open}`)
-		waits()
+		if (isOwn(open)) {
+			events.push(`waits for ${open}`)
+			waits()
+		}
 	}).then(() => events.push('deleted'))
 	await Promise.race([waiting, deleted])
 	release()
@@ -71,6 +76,6 @@ test('deletes the user without waiting for a request a route holds or the page a
 
 	await deleteUser(username, page, (open) => waits.push(open))
 
-	expect(waits).toEqual([])
+	expect(waits.filter(isOwn)).toEqual([])
 	expect(occ(['user:list'])).not.toContain(username)
 })
