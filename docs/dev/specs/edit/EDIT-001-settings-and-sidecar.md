@@ -62,7 +62,16 @@ unverified. Reading and writing follow these rules:
   Corners in the wrong order are no crop, and `HasCrop` is named as unreadable. A frame that leaves
   the photo is shrunk onto it, except by a rounding error, so an untouched crop is written back
   unchanged. A crop of the whole photo is no crop.
+- Whoever writes or reads an edit states the stored photo's size and the orientation the photo is
+  shown in. The crop is drawn on the shown photo and stored on the stored one, so a later quarter
+  turn does not move it (XMP-001.40).
 - Noise reduction on a rendered picture is not rendered, so it is a foreign setting there.
+
+**Writing and resetting.** An edit is one more field of the sidecar sync (XMP-003.58). A sidecar an
+edit creates also takes the decision, the tags and the orientation the picture states, because the
+newest sidecar decides what the picture shows. An edit that writes no property, and a reset, create
+none. A reset of a RAW picture removes its white balance also while the as-shot values are not known,
+unlike a save (EDIT-011). Reading takes the newest sidecar (XMP-003.59).
 
 **The settings model.** Every numeric setting of the table and of EDIT-011 is one entry in one
 parameter table; an adjustment names the entries it renders. Adjustments of different input kinds
@@ -131,7 +140,8 @@ Files and Photos show the original.
 
 - **Given** a sidecar with a rating, a colour label, tags, a flag and an orientation
 - **When** an edit is saved into it
-- **Then** every property outside the table above is unchanged, byte for byte
+- **Then** every property outside the table above is unchanged, byte for byte; a sidecar the save
+  creates beside it leaves the picture's decision, tags and orientation as they read before
 
 ### EDIT-001.8 – Foreign settings are kept byte for byte
 
@@ -159,8 +169,9 @@ Files and Photos show the original.
 
 - **Given** a picture with an edit and foreign settings
 - **When** the user resets the edit and it is saved
-- **Then** every property of the table above is removed except `tiff:Orientation`, the foreign
-  settings stay byte for byte, and `crs:HasSettings` stays while they remain
+- **Then** every property of the table above is removed except `tiff:Orientation`, a RAW's
+  white balance also when its as-shot values are not known; the foreign settings stay byte for byte,
+  and `crs:HasSettings` stays while they remain
 
 ### EDIT-001.12 – Turn and flip stay orientation
 
@@ -187,7 +198,7 @@ Files and Photos show the original.
 - **Given** a picture with no sidecar where honeycomb's naming convention writes none
 - **When** an edit is saved
 - **Then** honeycomb writes only where its naming convention already writes, and creates no
-  sidecar for another program
+  sidecar for another program; an edit that is neutral, and a reset, create none
 
 ### EDIT-001.16 – The XMP cache knows the edit
 
@@ -212,3 +223,4 @@ writing anything into the original file or into Immich (ADR 0041).
 | 2026-12-23 | The settings model (task T01): .1's clamp and snap rule is in place; reading a sidecar and logging come with T03 |
 | 2026-12-23 | The as-shot white balance is on the slider steps (follow-up of T01) |
 | 2026-12-23 | Reading and writing as property maps (task T03): .1 to .5 and .10, without a sidecar; the logging of .1, the write path (.6 to .8, .11, .14, .15) and .13 are open: the fixture so far is ExifTool's, not a crs-aware tool's |
+| 2026-12-23 | The sidecar write path (task T04): .6 to .8, .11, .14 as far as the sync answers it, .15, and the logging of .1; no screen writes an edit before T13 |

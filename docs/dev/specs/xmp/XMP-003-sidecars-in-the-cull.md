@@ -566,6 +566,25 @@ Withdrawn by ADR 0040 (M8 PR 6); the flag lives in the database, .34 to .38 repl
 - **And** a file that left the picture and comes back gets what was last saved to the shared
   sidecar, also by the other file alone
 
+### XMP-003.58 – An edit is one more field of the pass
+
+- **Given** a decision, a tag change, an orientation and two edits of one picture waiting for a pass
+- **When** the pass runs
+- **Then** each sidecar of the picture is saved once, with all of them and the later edit
+- **And** a sidecar that is read only, locked, refused, unreachable or changed twice is answered with
+  its reason, and the picture's other sidecar is still written
+- **And** a failed edit alone is only answered to its caller, which shows it, not in the toast of .13;
+  a failed decision, tag change or orientation of the same pass still is
+
+### XMP-003.59 – The newest sidecar states the edit
+
+- **Given** a picture with several sidecars
+- **When** its edit is read
+- **Then** the newest one decides, a tie going to the RAW member's, and bytes honeycomb saved in this
+  visit count before the listed ones; a picture without sidecars reads as neutral
+- **And** when the newest one cannot be read, the answer is its reason, never a neutral edit nor that
+  of an older sidecar
+
 ## Out of scope
 
 - Re-reading a sidecar that another program changes while the cull is open; the next visit reads
@@ -606,3 +625,4 @@ Withdrawn by ADR 0040 (M8 PR 6); the flag lives in the database, .34 to .38 repl
 | 2026-12-06 | Arch review H16: saves at most two packs at once, pause and retry a `429`, time out after 30 s (.53 changed, .56) |
 | 2026-12-07 | A delete or move also waits for a rating or label waiting for its sidecar read (.30) |
 | 2026-12-23 | A saved sidecar is remembered by its member's file id and path, not by its path alone (.57) |
+| 2026-12-23 | An edit is written and read with the other fields (.58, .59; ADR 0124, task T04) |

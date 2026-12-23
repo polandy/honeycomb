@@ -1,13 +1,17 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { Decision, DecisionField } from '../logic/decision.ts'
+import type { EditRead } from '../logic/edit/crs.ts'
+import type { SourceFacts } from '../logic/edit/schema.ts'
 import type { EmbeddedXmpAnswer } from '../logic/embedded-xmp.ts'
 import type { ListingEntry } from '../logic/listing.ts'
+import type { Size } from '../logic/loupe-zoom.ts'
 import type { Picture } from '../logic/pairing.ts'
 import type { CountsOf, SidecarStep } from '../logic/sidecar-pass.ts'
-import type { KnownSidecar, PlannedSave, SavedSidecar, SidecarEdit, SidecarFailure, SidecarLookupAnswer, SidecarSaveAnswer, SidecarSaveItem } from '../logic/sidecar-sync.ts'
+import type { KnownSidecar, PlannedSave, SavedSidecar, SidecarEdit, SidecarFailure, SidecarFailureReason, SidecarLookupAnswer, SidecarSaveAnswer, SidecarSaveItem } from '../logic/sidecar-sync.ts'
 import type { Tag, TagChange } from '../logic/tag.ts'
 import type { XmpCacheRow, XmpCacheSource } from '../logic/xmp-cache.ts'
+import type { EditWrite } from '../logic/xmp/edit-merge.ts'
 import type { XmpTime } from '../logic/xmp/model.ts'
 
 import { shallowRef } from 'vue'
@@ -17,11 +21,12 @@ import { seededSidecar } from '../logic/jpeg-seed.ts'
 import { NO_OWN_SAVES, recordSaves, withOwnSaves } from '../logic/own-saves.ts'
 import { memberIds } from '../logic/pairing.ts'
 import { failureOf, passOf, stepResult } from '../logic/sidecar-pass.ts'
-import { applySaves, planSaves, savedSidecars, writeLookups } from '../logic/sidecar-sync.ts'
+import { applySaves, isEditAlone, planSaves, savedSidecars, writeLookups } from '../logic/sidecar-sync.ts'
 import { countedPictures, withCounts } from '../logic/stats-counts.ts'
 import { embeddedRow, pictureState, sidecarRow, staleSources, xmpCacheSources } from '../logic/xmp-cache.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 import { logger } from '../shared/logger.ts'
+import { readPictureEdit } from './edit-read.ts'
 
 /** The sidecar endpoints (ADR 0017), the embedded XMP endpoint (ADR 0023) and the XMP cache (ADR 0032). */
 export interface SidecarApi {
@@ -159,6 +164,16 @@ export function useSidecarSync(api: SidecarApi, now: () => XmpTime, onFailed: (f
 		return queued({ pictures, decisionOf: null, tags: null, orientationOf })
 	}
 
+	/** Writes each picture's edit, read when the write starts, to its sidecars; the caller shows a failure of an edit alone, `onFailed` does not get it (XMP-003.58). */
+	function writeEdit(pictures: Pictures, editOf: (picture: Picture<ListingEntry>) => EditWrite) {
+		return queued({ pictures, decisionOf: null, tags: null, settingsOf: editOf })
+	}
+
+	/** The edit the picture's newest sidecar states, its crop on the photo as shown in the orientation; `size` is the stored photo's (XMP-003.59). */
+	function readEdit(picture: Picture<ListingEntry>, size: Size, source: SourceFacts, orientation: number): Promise<{ read: EditRead } | { failed: SidecarFailureReason }> {
+		return readPictureEdit(picture, { size, source, orientation }, () => known.value, (ids) => api.lookupSidecars(ids, sizesOf([picture])), logger)
+	}
+
 	/** Answers the step's write once a pass has written it with the steps waiting beside it. */
 	function queued(step: SidecarStep): Promise<Written> {
 		return new Promise((resolve, reject) => {
@@ -195,8 +210,9 @@ export function useSidecarSync(api: SidecarApi, now: () => XmpTime, onFailed: (f
 		const second = await round([...again.keys()], editOf, (picture) => (first.counted.has(picture) ? {} : countsOf(picture)), again)
 		const failed = [...first.failed, ...second.failed, ...second.changed.map(({ path, picture }) => ({ path, picture, reason: 'changed' as const }))]
 			.map((failure) => failureOf(failure, editOf(failure.picture)))
-		if (failed.length > 0) {
-			onFailed(failed)
+		const reported = failed.filter(({ picture }) => !isEditAlone(editOf(picture)))
+		if (reported.length > 0) {
+			onFailed(reported)
 		}
 		return failed
 	}
@@ -273,7 +289,7 @@ export function useSidecarSync(api: SidecarApi, now: () => XmpTime, onFailed: (f
 		return withOwnSaves(picture, own)
 	}
 
-	return { read, write, writeTags, writeOrientation, seed, current, writesWithoutRead, known, rows: knownRows }
+	return { read, write, writeTags, writeOrientation, writeEdit, readEdit, seed, current, writesWithoutRead, known, rows: knownRows }
 }
 
 /** The lookup's answers by file id, without a request for no ids. */
