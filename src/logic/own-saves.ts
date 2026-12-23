@@ -16,10 +16,10 @@ interface SavedState {
 	readonly mtime: number
 }
 
-/** honeycomb's own sidecar saves: each by the file id and ETag it replaced, each new sidecar by its member's file id and its path. */
+/** honeycomb's own sidecar saves: each by the file id and ETag it replaced, each new sidecar, by its path, under the file id and path of each member it belongs to. */
 export interface OwnSaves {
 	readonly replaced: ReadonlyMap<string, SavedState>
-	readonly created: ReadonlyMap<string, SavedState>
+	readonly created: ReadonlyMap<string, ReadonlyMap<string, SavedState>>
 }
 
 /** No save yet. */
@@ -45,9 +45,12 @@ export function recordSaves(own: OwnSaves, saves: readonly PlannedSave[], answer
 			replaced.set(keyOf(item.fileId, item.etag), state)
 			return
 		}
-		const member = pictureMembers(picture).find((entry) => sidecarPathOf(entry) === path)
-		if (member !== undefined) {
-			created.set(keyOf(member.fileId, path), state)
+		// A new sidecar that is no member's own is the shared one, which belongs to every member.
+		const members = pictureMembers(picture)
+		const named = members.filter((entry) => sidecarPathOf(entry) === path)
+		for (const member of named.length > 0 ? named : members) {
+			const key = keyOf(member.fileId, member.path)
+			created.set(key, new Map(created.get(key)).set(path, state))
 		}
 	})
 	return { replaced, created }
@@ -56,11 +59,8 @@ export function recordSaves(own: OwnSaves, saves: readonly PlannedSave[], answer
 /** The picture with each sidecar at honeycomb's last save since the listing, and the sidecars honeycomb created for its members; another program's change keeps the listed state (DELETE-002.17, .18). */
 export function withOwnSaves(picture: Picture<ListingEntry>, own: OwnSaves): Picture<ListingEntry> {
 	const listed = new Set(picture.sidecars.map((entry) => entry.path))
-	const made = pictureMembers(picture).flatMap((member) => {
-		const path = sidecarPathOf(member)
-		const state = listed.has(path) ? undefined : own.created.get(keyOf(member.fileId, path))
-		return state === undefined ? [] : [newEntry(path, state)]
-	})
+	const found = new Map(pictureMembers(picture).flatMap((member) => [...own.created.get(keyOf(member.fileId, member.path)) ?? []]))
+	const made = [...found].flatMap(([path, state]) => (listed.has(path) ? [] : [newEntry(path, state)]))
 	const sidecars = [...picture.sidecars, ...made].map((entry) => lastSaved(entry, own))
 	return made.length === 0 && sidecars.every((entry, index) => entry === picture.sidecars[index]) ? picture : { ...picture, sidecars }
 }

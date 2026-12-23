@@ -178,7 +178,9 @@ Withdrawn by ADR 0040 (M8 PR 8); the server checks the flag (.26).
   created since the folder was listed, the last write still waiting
 - **When** the user confirms *Delete…*
 - **Then** the waiting write lands first, each saved sidecar is sent with the ETag of its last
-  save, the created sidecar goes with its picture, and every picture moves to the trash bin
+  save, the created sidecar, `<member file>.xmp` or the pair's shared `<base>.xmp`, goes with its
+  picture, and every picture moves to the trash bin. A shared sidecar belongs to every file of
+  the pair, so it still goes with the one that is left at its path
 
 ### DELETE-002.18 – Another program's change still holds the picture
 
@@ -475,3 +477,4 @@ The endpoint and its checks: DELETE-001. Removing only RAWs: DELETE-003.
 | 2026-12-08 | DELETE-002.48: the picker and *Orphaned sidecars* promise no trash bin while originals are protected (#259) |
 | 2026-12-09 | The delete runs in the background job strip with one request in flight and resume from `localStorage` (ADR 0093, owner 2026-12-08): .8, .9, .11, .13, .14, .16, .21, .29, .33, .34, .40 to .47 rewritten, .49 added, gaps for the build |
 | 2026-12-23 | A sidecar honeycomb created belongs to the file it was created for, not to the path (.51) |
+| 2026-12-23 | *Delete…* also sends a shared `<base>.xmp` honeycomb created, with whichever file of the pair is left, in one folder or in subfolders (DELETE-002.17) |

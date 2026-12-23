@@ -4,6 +4,7 @@ import type { PlannedSave } from '../../../src/logic/sidecar-sync.ts'
 
 import { describe, expect, it } from 'vitest'
 import { NO_OWN_SAVES, recordSaves, withOwnSaves } from '../../../src/logic/own-saves.ts'
+import { DEFAULT_PAIRING_SETTINGS, pairPictures } from '../../../src/logic/pairing.ts'
 import { listingEntry, pictureOf } from './listing-entries.ts'
 
 const BYTES = new Uint8Array([1])
@@ -37,6 +38,38 @@ describe('withOwnSaves', () => {
 			{ fileId: 11, path: NEF_XMP.path, etag: 'listed' },
 			{ fileId: 21, path: '/P/IMG_0001.JPG.xmp', etag: 'again' },
 		])
+	})
+
+	// spec: DELETE-002.17
+	it('adds the one shared sidecar honeycomb created for a pair, with the state of its last save', () => {
+		const pair = { ...pictureOf(NEF, JPG), sharedSidecars: true }
+		const path = '/P/IMG_0001.xmp'
+		const made = recordSaves(NO_OWN_SAVES, [{ picture: pair, path, item: { path, bytes: BYTES } }], [saved(31, 'made')])
+		const again = recordSaves(made, [{ picture: pair, path, item: { fileId: 31, etag: 'made', size: 9, bytes: BYTES } }], [saved(31, 'again')])
+
+		expect(withOwnSaves(pair, again).sidecars.map(({ fileId, path, etag }) => ({ fileId, path, etag }))).toEqual([{ fileId: 31, path, etag: 'again' }])
+		// Either member that stays keeps it; new files at both paths get none (DELETE-002.51).
+		for (const left of [NEF, JPG]) {
+			expect(withOwnSaves(pictureOf(left), again).sidecars.map(({ fileId }) => fileId)).toEqual([31])
+		}
+		const successor = pictureOf(listingEntry(4, NEF.path), listingEntry(5, JPG.path))
+		expect(withOwnSaves(successor, again)).toEqual(successor)
+	})
+
+	// spec: DELETE-002.17
+	it('keeps the shared sidecar with either file left when RAW and JPEG are in their own subfolders', () => {
+		const settings = { ...DEFAULT_PAIRING_SETTINGS, folderMode: { kind: 'separate-subfolders', rawSubfolder: 'RAW', renderedSubfolder: 'JPG' } as const }
+		const paired = (...entries: ReturnType<typeof listingEntry>[]) => ({ ...pairPictures(entries, settings)[0]!, sharedSidecars: true })
+		const raw = listingEntry(1, '/P/RAW/IMG_0001.NEF')
+		const jpeg = listingEntry(2, '/P/JPG/IMG_0001.JPG')
+		const path = '/P/RAW/IMG_0001.xmp'
+		const own = recordSaves(NO_OWN_SAVES, [{ picture: paired(raw, jpeg), path, item: { path, bytes: BYTES } }], [saved(31, 'made')])
+
+		for (const left of [paired(raw, jpeg), paired(raw), paired(jpeg)]) {
+			expect(withOwnSaves(left, own).sidecars.map((entry) => [entry.fileId, entry.path])).toEqual([[31, path]])
+		}
+		const successor = paired(listingEntry(4, raw.path), listingEntry(5, jpeg.path))
+		expect(withOwnSaves(successor, own)).toEqual(successor)
 	})
 
 	// spec: DELETE-002.18
