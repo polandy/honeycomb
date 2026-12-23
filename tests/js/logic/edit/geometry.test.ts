@@ -184,6 +184,13 @@ describe('dragHandle', () => {
 		expectCrop(dragHandle(crop(0, 0, 100, 200), 'e', -5000, 0, 0.5, LANDSCAPE), crop(-26, 0, 48, 96))
 	})
 
+	it.each([0, -1, Number.NaN, Number.POSITIVE_INFINITY])('drags like a free frame for the aspect %s', (aspect) => {
+		for (const handle of HANDLES) {
+			const free = dragHandle(start, handle, 40, 20, null, LANDSCAPE)
+			expect(dragHandle(start, handle, 40, 20, aspect, LANDSCAPE), handle).toEqual(free)
+		}
+	})
+
 	it('moves the frame and slides along the edge', () => {
 		expectCrop(dragHandle(start, 'move', 50, -30, null, LANDSCAPE), crop(50, -30, 200, 100))
 		expectCrop(dragHandle(start, 'move', 5000, 30, null, LANDSCAPE), crop(200, 30, 200, 100))
