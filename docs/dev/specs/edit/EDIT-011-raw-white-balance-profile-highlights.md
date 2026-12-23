@@ -34,7 +34,7 @@ Settings a RAW picture has in addition to, or instead of, those of EDIT-001:
 | Control | Property | Range | Neutral |
 |---|---|---|---|
 | White balance | `crs:WhiteBalance` | As Shot, Auto, Daylight, Cloudy, Shade, Tungsten, Fluorescent, Flash, Custom | As Shot |
-| Temp | `crs:Temperature` | 2000 … 50000 K, step 50 K below 10000 K | the as-shot value |
+| Temp | `crs:Temperature` | 2000 … 50000 K, step 50 K | the as-shot value |
 | Tint | `crs:Tint` | −150 … +150 | the as-shot value |
 | Profile | `honeycomb:Profile` | Standard, Neutral, Vivid | Standard |
 | Sharpening | `crs:Sharpness` | 0 … 150 | 40 |
