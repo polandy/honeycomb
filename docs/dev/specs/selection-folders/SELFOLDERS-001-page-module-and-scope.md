@@ -86,8 +86,8 @@ for *Remove these tags*, bottom sheets and steps in the footer on a phone.
   *slideshow*; a name holding both a selection word and a slideshow word is a slideshow. The words
   live in `SelectionFolderWords` alone, shared with the folder kinds of DUPLICATES-008; `CandidateName`
   applies them. The list reads "Found by name in your library · 24 folders", one
-  row per folder with a checkbox, its name, its photo count (image files only), all unticked by default so the user
-  goes through the folders one at a time; a folder of the last scan starts ticked again
+  row per folder with a checkbox, its name, its photo count (image
+  files only), all unticked by default so the user goes through the folders one at a time; a folder of the last scan starts ticked again
   (*Remembered*). A candidate whose name contains only `best of` is shown with "not a selection?", a
   slideshow candidate with "Slideshow" (a selection candidate names no kind). Above the list,
   *Select all* and *Select none* tick or untick every row the filter shows. *Add a folder…* opens
@@ -155,7 +155,8 @@ for *Remove these tags*, bottom sheets and steps in the footer on a phone.
   `Diashow Rom 2015` and `trip-c`
 - **When** the page loads
 - **Then** all four are listed unticked, `best-of-2014` with "not a selection?", `Diashow Rom 2015`
-  with "Slideshow", `trip-c` is not listed, and each row shows its photo count, the image files at and below the folder (a video is not counted)
+  with "Slideshow", `trip-c` is not listed, and each row shows its photo count,
+  the image files at and below the folder (a video is not counted)
 - **And** `diashow-trip-a`, `Slideshow 2012`, `slide_show x` and `DIA SHOW y` are slideshow
   candidates, `Auswahl Diashow` is a slideshow, and `dias 2012` or `show` is no candidate
 
