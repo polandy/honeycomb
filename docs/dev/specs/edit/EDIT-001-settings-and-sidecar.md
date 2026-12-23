@@ -69,9 +69,11 @@ unverified. Reading and writing follow these rules:
 
 **Writing and resetting.** An edit is one more field of the sidecar sync (XMP-003.58). A sidecar an
 edit creates also takes the decision, the tags and the orientation the picture states, because the
-newest sidecar decides what the picture shows. An edit that writes no property, and a reset, create
-none. A reset of a RAW picture removes its white balance also while the as-shot values are not known,
-unlike a save (EDIT-011). Reading takes the newest sidecar (XMP-003.59).
+newest sidecar decides what the picture shows. While an existing sidecar of the picture cannot be
+read, what it states is unknown, so a write with an edit creates none and answers that sidecar's
+reason. An edit that writes no property, and a reset, create none. A reset of a RAW picture removes
+its white balance also while the as-shot values are not known, unlike a save (EDIT-011). Reading takes
+the newest sidecar (XMP-003.59).
 
 **The settings model.** Every numeric setting of the table and of EDIT-011 is one entry in one
 parameter table; an adjustment names the entries it renders. Adjustments of different input kinds
@@ -141,7 +143,8 @@ Files and Photos show the original.
 - **Given** a sidecar with a rating, a colour label, tags, a flag and an orientation
 - **When** an edit is saved into it
 - **Then** every property outside the table above is unchanged, byte for byte; a sidecar the save
-  creates beside it leaves the picture's decision, tags and orientation as they read before
+  creates beside it leaves the picture's decision, tags and orientation as they read before, and none
+  is created while an existing one cannot be read
 
 ### EDIT-001.8 – Foreign settings are kept byte for byte
 

@@ -57,7 +57,8 @@ export function passOf(steps: readonly SidecarStep[]) {
 	function editOf(picture: Picture<ListingEntry>): SidecarEdit {
 		const { decisionOf, fields, tags, orientationOf, settingsOf } = writes.get(picture) ?? NO_WRITE
 		const orientation = orientationOf === null ? {} : { orientation: orientationOf(picture) }
-		const edit = settingsOf === null ? {} : { edit: settingsOf(picture) }
+		const settings = settingsOf?.(picture)
+		const edit = settings === undefined ? {} : { edit: settings }
 		if (decisionOf !== null) {
 			const decision = deltaOf(decisionOf(picture), fields)
 			return tags === null ? { decision, ...orientation, ...edit } : { decision, tags, ...orientation, ...edit }
@@ -65,8 +66,8 @@ export function passOf(steps: readonly SidecarStep[]) {
 		if (tags !== null) {
 			return { tags, ...orientation, ...edit }
 		}
-		if (settingsOf !== null) {
-			return { ...orientation, edit: settingsOf(picture) }
+		if (settings !== undefined) {
+			return { ...orientation, edit: settings }
 		}
 		return orientationOf === null ? { tags: { added: [], removed: [] } } : { orientation: orientationOf(picture) }
 	}

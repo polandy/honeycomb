@@ -124,6 +124,8 @@ export function planSaves(picture: Picture<ListingEntry>, edit: SidecarEdit, kno
 	const embeddedPath = jpeg === null ? null : embeddedSidecarPath(jpeg)
 	// A JPEG sidecar without tags keeps removed embedded tags removed (TAGS-002.19).
 	const replacesEmbedded = !isEditAlone(edit) && pictureTags(embeddedPackets).length > 0 ? embeddedPath : null
+	// What an unread sidecar states is unknown, and a new one would hide it (EDIT-001.7).
+	const mayCreate = edit.edit === undefined || targets.every(({ fileId, source }) => fileId === null || source !== null)
 	const keepsDecision = edit.edit !== undefined && edit.decision === undefined
 	const baseOf = (path: string) => (path === embeddedPath && inEmbedded.packet !== null && !keepsDecision ? sidecarDecision(inEmbedded.packet, isPair(picture)) : stated)
 	for (const { path, fileId, answer, source } of written) {
@@ -131,7 +133,7 @@ export function planSaves(picture: Picture<ListingEntry>, edit: SidecarEdit, kno
 			failed.push({ path, picture, reason: (answer?.result ?? 'unreachable') as SidecarFailureReason })
 			continue
 		}
-		if (fileId === null && !creates && path !== replacesEmbedded) {
+		if (fileId === null && (!mayCreate || (!creates && path !== replacesEmbedded))) {
 			continue
 		}
 		try {
