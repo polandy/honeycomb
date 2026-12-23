@@ -1,29 +1,23 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import type { APIRequestContext, Page } from '@playwright/test'
+import type { APIRequestContext } from '@playwright/test'
 
 import { expect, request, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
 import { ADMIN } from './admin.ts'
-import { chooseCopyTarget, clearCopyJobs, copyStarted, copyUndone, openCopy, runCopyJobs } from './copy.ts'
+import { chooseCopyTarget, clearCopyJobs, copyStarted, copyUndone, openCopy, runCopyJobs, seedPhotos } from './copy.ts'
 import { cullFolder, putSettings } from './cull.ts'
 import { apiHeaders, createFolder, entryCount, exists, JPEG, RAW, trashLocations, upload } from './files.ts'
 import { pressBarAction } from './selection-bar.ts'
 import { occ, PORT } from './server.ts'
 
-const MANY = 40
+// The fewest photos that make a copy a big job, which shows the strip.
+const MANY = 20
 
 // A job left queued would hold Copy… for the next test, and an ended one shows its strip in every later spec.
 test.afterEach(() => {
 	clearCopyJobs()
 })
-
-/** Uploads `count` JPEGs `IMG_0001.jpg` … to the folder. */
-async function uploadMany(page: Page, folder: string, count: number): Promise<void> {
-	for (let index = 1; index <= count; index++) {
-		await upload(page, `${folder}/IMG_${String(index).padStart(4, '0')}.jpg`, JPEG)
-	}
-}
 
 // spec: MOVE-006.31, MOVE-006.35
 test('copies one photo into a library folder with a busy button and a toast, and Undo takes it back', async ({ page }) => {
@@ -68,17 +62,20 @@ test('copies one photo into a library folder with a busy button and a toast, and
 	expect(await trashLocations(page)).toContain(`${target}`)
 })
 
-// spec: MOVE-006.32, MOVE-006.33, MOVE-006.29
-test('copies 40 photos outside the library as a job the reloaded page finds again', async ({ page }) => {
-	await page.goto('/index.php/apps/honeycomb/')
-	const id = randomUUID().slice(0, 8)
-	const [root, outside] = [`CopyLib ${id}`, `CopyOut ${id}`]
-	await createFolder(page, root)
-	await createFolder(page, `${root}/Src`)
-	await createFolder(page, outside)
-	await uploadMany(page, `${root}/Src`, MANY)
-	await putSettings(page, { libraryRoots: [`/${root}`] })
-	try {
+test.describe('with a library root', () => {
+	// A hook, not `finally`: it keeps its own time when the test ran out of it, so no later spec sees the root.
+	test.afterEach(async ({ page }) => {
+		await putSettings(page, {})
+	})
+
+	// spec: MOVE-006.32, MOVE-006.33, MOVE-006.29
+	test('copies 20 photos outside the library as a job the reloaded page finds again', async ({ page }) => {
+		const id = randomUUID().slice(0, 8)
+		const [root, outside] = [`CopyLib ${id}`, `CopyOut ${id}`]
+		await seedPhotos(`${root}/Src`, MANY, JPEG)
+		await page.goto('/index.php/apps/honeycomb/')
+		await createFolder(page, outside)
+		await putSettings(page, { libraryRoots: [`/${root}`] })
 		await cullFolder(page, `${root}/Src`)
 		const dialog = await openCopy(page, 'all', `Copy ${MANY} photos`)
 		await pressBarAction(page, 'Copy…')
@@ -106,19 +103,16 @@ test('copies 40 photos outside the library as a job the reloaded page finds agai
 		await expect(strip).toBeHidden()
 		await page.reload()
 		await expect(strip).toBeHidden()
-	} finally {
-		await putSettings(page, {})
-	}
+	})
 })
 
 // spec: MOVE-006.34
 test('reports the photos a forced failure left', async ({ page }) => {
-	await page.goto('/index.php/apps/honeycomb/')
 	const id = randomUUID().slice(0, 8)
 	const [source, target] = [`CopyFail ${id}`, `CopyFail to ${id}`]
-	await createFolder(page, source)
+	await seedPhotos(source, MANY, JPEG)
+	await page.goto('/index.php/apps/honeycomb/')
 	await createFolder(page, target)
-	await uploadMany(page, source, MANY)
 	await cullFolder(page, source)
 	const dialog = await openCopy(page, 'all', `Copy ${MANY} photos`)
 	await pressBarAction(page, 'Copy…')
