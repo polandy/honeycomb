@@ -42,9 +42,11 @@ Settings a RAW picture has in addition to, or instead of, those of EDIT-001:
 
 A custom white balance is written with a note of the photo's as-shot values
 (`honeycomb:AsShotTemperature`, `honeycomb:AsShotTint`), so a device without the proxy can show the
-change (EDIT-012.2). Temperature numbers are comparable to a crs-aware tool's, not equal; *As Shot*
-is exact. The profiles are honeycomb's own looks; `crs:CameraProfile` and `crs:Look` belong to other
-programs.
+change (EDIT-012.2). The as-shot values that *Temp* and *Tint* start at, that are written and noted,
+and that a custom change is measured from, are snapped to the steps and clamped to the ranges
+(EDIT-001), so an unmoved slider is no change. Temperature numbers are comparable to a crs-aware
+tool's, not equal; *As Shot* is exact. The profiles are honeycomb's own looks; `crs:CameraProfile`
+and `crs:Look` belong to other programs.
 
 ## Acceptance criteria
 
@@ -157,3 +159,4 @@ profiles and third-party LUTs, a lens profile database, and local edits.
 | Date | Change |
 |---|---|
 | 2026-12-21 | Accepted with the owner's approval of the RAW develop concept and ADR 0126 (task T00) |
+| 2026-12-23 | The as-shot values are on the slider steps (follow-up of T01) |

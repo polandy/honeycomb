@@ -126,7 +126,7 @@ describe('neutral', () => {
 
 	it('reads every value of a tint-only edit back as it was written', () => {
 		const edit = withValues({ ...neutral(RAW).values, tint: 12 })
-		const written = PARAMS.filter((spec) => spec.id in edit.values).map((spec) => [spec, edit.values[spec.id].toFixed(spec.digits)] as const)
+		const written = PARAMS.filter((spec) => spec.id in edit.values).map((spec) => [spec, edit.values[spec.id]!.toFixed(spec.digits)] as const)
 
 		const read = withValues(Object.fromEntries(written.map(([spec, text]) => [spec.id, clampValue(spec, Number(text))!])))
 
