@@ -339,9 +339,9 @@ describe('the crop', () => {
 })
 
 describe('the fixtures', () => {
+	// Written by ExifTool, so it proves no criterion yet: EDIT-001.13 asks for a crs-aware tool's file.
 	const props = editProperties(readXmp(new Uint8Array(readFileSync(resolve(import.meta.dirname, '../../../fixtures/edit/crs/known-edit.xmp')))))
 
-	// spec: EDIT-001.13
 	it('reads the known edit', () => {
 		const { settings, foreign, invalid } = readEdit(props, SIZE, RENDERED)
 
@@ -352,7 +352,6 @@ describe('the fixtures', () => {
 		expect(invalid).toEqual([])
 	})
 
-	// spec: EDIT-001.13
 	it('writes the known edit back byte for byte', () => {
 		const own = Object.fromEntries([...props].filter(([name]) => EDIT_PROPERTIES.has(name)))
 		const versions = { 'crs:ProcessVersion': props.get('crs:ProcessVersion'), 'crs:Version': props.get('crs:Version') }

@@ -50,6 +50,28 @@ describe('the white balance of a RAW picture', () => {
 		expect(map.has('honeycomb:AsShotTint')).toBe(false)
 	})
 
+	it('survives a save of another setting when it equals the stand-in for unknown as-shot values', () => {
+		const unknown: SourceFacts = { kind: 'raw' }
+		const props = new Map([['crs:WhiteBalance', 'Custom'], ['crs:Temperature', '5500'], ['crs:Tint', '0'], ['honeycomb:AsShotTemperature', '5200'], ['honeycomb:AsShotTint', '+4'], ['crs:HasSettings', 'True']])
+		const { settings } = readEdit(props, SIZE, unknown)
+		const present = new Set(props.keys())
+
+		const changed = writeEdit({ ...settings, values: { ...settings.values, exposure: 1 } }, SIZE, unknown, present)
+		const untouched = writeEdit(settings, SIZE, unknown, present)
+
+		expect(changed.get('crs:Exposure2012')).toBe('+1.00')
+		expect(changed.get('crs:HasSettings')).toBe('True')
+		for (const map of [changed, untouched]) {
+			expect(ABSOLUTE.filter((name) => map.has(name))).toEqual([])
+			expect(pick(map, INCREMENTS)).toEqual([null, null])
+		}
+		expect(untouched.has('crs:HasSettings')).toBe(false)
+	})
+
+	it('is not taken for a remaining setting where the sidecar has none', () => {
+		expect(writeEdit(neutral({ kind: 'raw' }), SIZE, { kind: 'raw' }, new Set(['crs:HasSettings'])).get('crs:HasSettings')).toBeNull()
+	})
+
 	it('is as shot when the sidecar says so, whatever numbers stand beside it', () => {
 		expect(read({ 'crs:WhiteBalance': 'As Shot', 'crs:Temperature': '6100', 'crs:Tint': '+20' })).toEqual({ settings: neutral(RAW), foreign: [], invalid: [] })
 	})
