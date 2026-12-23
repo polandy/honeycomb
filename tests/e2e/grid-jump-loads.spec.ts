@@ -4,6 +4,7 @@ import type { Locator, Page, Route } from '@playwright/test'
 
 import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
+import { hashWorkerCount } from '../../src/logic/hash-workers.ts'
 import { BACKGROUND_LOADS_IN_FLIGHT, IMAGE_LOADS_IN_FLIGHT, WARM_LOADS_IN_FLIGHT } from '../../src/logic/image-tiers.ts'
 import { appSettled, resetViewState } from './cull.ts'
 import { createFolder, JPEG, upload, withCaptureTime } from './files.ts'
@@ -29,6 +30,8 @@ const LOADS = [{ name: 'while the photos are compared', compared: true }, { name
 const STALE_ROUNDS = 1
 /** The cores the page sees: one hash worker fewer (SERIES-004.6) fills the background's share beside the warm-up on any runner. */
 const CORES = BACKGROUND_LOADS_IN_FLIGHT - WARM_LOADS_IN_FLIGHT + 1
+/** A page with one hash worker, so a second hash waits for it. */
+const TWO_CORES = 2
 
 /** Answers the entries request with `PHOTO_COUNT` photos a second apart, copies of the uploaded one: none hashed while they are compared, each with the same quiet hash otherwise. */
 async function listPhotos(page: Page, compared: boolean) {
@@ -117,25 +120,41 @@ for (const { name: screen, viewport } of SCREENS) {
 		// spec: GRID-001.31
 		test(`loads the visible tiles in a few render rounds after jumps to 30, 60 and 95 % on a ${screen} ${load}`, async ({ page }) => {
 			await page.setViewportSize(viewport)
-			for (const { jump, rounds, bound, settled } of await jumpsOf(page, compared)) {
-				expect(settled, `the visible tiles show after the jump to ${jump * 100} %`).toBe(true)
-				expect(rounds, `render rounds after the jump to ${jump * 100} %`).toBeLessThanOrEqual(bound)
-			}
+			const outcomes = await jumpsOf(page, compared)
+			expect(outcomes).toHaveLength(JUMPS.length)
+			expectWithinBudget(outcomes)
 		})
 	}
 }
 
+// spec: GRID-001.31
+test('loads the visible tiles in a few render rounds after the jumps on a 1440 px desktop with two cores while the photos are compared', async ({ page }) => {
+	await page.setViewportSize(SCREENS[0]!.viewport)
+	const outcomes = await jumpsOf(page, true, TWO_CORES)
+	expect(outcomes).toHaveLength(JUMPS.length)
+	expectWithinBudget(outcomes)
+})
+
+/** Every jump ends with the visible tiles shown, within its budget of render rounds. */
+function expectWithinBudget(outcomes: Awaited<ReturnType<typeof jumpsOf>>) {
+	for (const { jump, rounds, bound, settled } of outcomes) {
+		expect(settled, `the visible tiles show after the jump to ${jump * 100} %`).toBe(true)
+		expect(rounds, `render rounds after the jump to ${jump * 100} %`).toBeLessThanOrEqual(bound)
+	}
+}
+
 /** Jumps to each depth with the server holding every render; the rounds each took against their bound. */
-async function jumpsOf(page: Page, compared: boolean) {
+async function jumpsOf(page: Page, compared: boolean, cores = CORES) {
 	const outcomes: { jump: number, rounds: number, bound: number, settled: boolean }[] = []
 	await page.goto('/index.php/apps/honeycomb/')
 	await resetViewState(page)
-	await page.addInitScript((cores) => Object.defineProperty(navigator, 'hardwareConcurrency', { get: () => cores }), CORES)
+	await page.addInitScript((cores) => Object.defineProperty(navigator, 'hardwareConcurrency', { get: () => cores }), cores)
 	await listPhotos(page, compared)
 	const server = await holdRequests(page)
 	await page.goto(ADDRESS)
 	await page.reload()
 	await appSettled(page)
+	expect(await page.evaluate(() => navigator.hardwareConcurrency)).toBe(cores)
 	const grid = page.getByRole('grid', { name: 'Photos' })
 	await expect(grid).toBeVisible()
 	const settled = () => visibleSettled(grid)
@@ -144,7 +163,7 @@ async function jumpsOf(page: Page, compared: boolean) {
 	}
 	if (compared) {
 		for (let round = 0; round < BACKGROUND_ROUNDS; round++) {
-			await server.round(BACKGROUND_LOADS_IN_FLIGHT, async () => false)
+			await server.round(Math.min(BACKGROUND_LOADS_IN_FLIGHT, WARM_LOADS_IN_FLIGHT + hashWorkerCount(cores)), async () => false)
 		}
 		await expect(page.locator('.similarity-strip')).toContainText(/Comparing photos/)
 		expect(server.warmUps()).toBeGreaterThan(0)

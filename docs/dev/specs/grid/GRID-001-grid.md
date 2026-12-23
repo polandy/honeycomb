@@ -134,9 +134,13 @@ a glance, at any size, without waiting for a sharp image of every tile.
   the background work holds at most four of them and starts only while no tile load waits, so a
   visible tile's load starts next, before any background work queued earlier; the warm-up, whose
   requests render for seconds, holds at most one of those four, so the tiles get five requests
-  once the short ones answer; a tile that leaves the rendered rows drops its waiting load; the
-  same holds on a 1440 px desktop, an iPad in landscape and a 390 px phone, with the photos
-  compared and with every photo hashed
+  once the short ones answer; a cull's hash or measure that waits for a worker (SERIES-004.6)
+  behind the cull's own hashes and measures holds no image request, while one that waits behind a
+  Similarity run, which shares the workers, may hold one; a tile that leaves the rendered rows
+  drops its waiting load; the same holds on a 1440 px desktop, an iPad in landscape and a 390 px
+  phone, with the photos
+  compared and with every photo hashed; the budget is also measured with two cores, on the 1440 px
+  desktop with the photos compared
 
 ### GRID-001.5 – Ambiguous name
 
@@ -482,3 +486,4 @@ sort (GRID-002), selection (GRID-003), the image endpoint (IMAGES-001), keyboard
 | 2026-12-08 | GRID-001.36 shipped (B3) |
 | 2026-12-15 | The breadcrumb's name shows whole at 1280 to 1920 px; the search field gives way, narrow parents hide (GRID-001.34, 0.12.0 acceptance) |
 | 2026-12-21 | A video's tile: frame, play mark, duration (.41, ADR 0125) |
+| 2026-12-23 | GRID-001.31: a cull's hash or measure waiting behind the cull's own jobs holds no image request; the budget is also measured with two cores |
