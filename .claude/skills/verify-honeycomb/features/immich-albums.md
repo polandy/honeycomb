@@ -59,14 +59,16 @@ stub port with 3,660 uploads. The journey creates `alice` and fixes the browser 
 4. Click *Family summer*; observable: "This album has no photos yet.". Click *Library*; observable:
    "3,660 of 3,660 photos" (`03-back-to-library.png`).
 5. Press *Nextcloud* (the page reopens on the source last chosen, so press it before any
-   reload), open *Folders* of a library root; observable: only the folders show, no *Family phones*
-   heading, no album row, no *Mark done* for an album and no *Immich albums done* line
-   (`04-folders-no-immich.png`).
+   reload). `alice` has no folders, so the journey answers the folder list request with an empty
+   list (a mock), saves `/Library` as the library root through the settings API and reloads;
+   observable: the *Folders* page with no *Family phones* heading, no *Mark done* for an album and no
+   *Immich albums done* line (`04-folders-no-immich.png`). A real folder list is not proven here.
 
 ## Gotchas
 
-- Expected console noise: eight `502` console errors in `result.json`, one per load of *Anna's phone*,
-  whose key the stub refuses on purpose. Any other `console error` step is a finding.
+- Expected console noise: none. *Anna's phone*, whose key the stub refuses on purpose, shows *The
+  API key is refused* and its status request still answers `200`. Any `console error` step in
+  `result.json` is a finding.
 - Only `alice` has connections; any other user sees no *Immich* button.
 - Without the fixed clock the default time filter may not hold the stub's uploads.
 - The loupe over an album shows the source in its title row after the name

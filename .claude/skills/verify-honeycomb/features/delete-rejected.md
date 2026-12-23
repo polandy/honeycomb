@@ -36,10 +36,14 @@ closed (ADR 0108). The job strip and its panel mirror it (spec DELETE-005).
   with the file count
 - The background run: the job strip (a floating card on a desktop, a full-width bar on a phone),
   its panel with per-folder progress, the end text, *Restore* and *Close*
-- Stop, Hide, a partial failure with *Try again*, Restore, the queued and moving tile marks in the
-  grid, a listing that times out, the phone layout and a reload mid-run (the page takes the server
-  run up and the strip ends at its final state): not part of the journey, covered by
+- Restore, a listing that times out, the phone layout and a reload mid-run (the page takes the
+  server run up and the strip ends at its final state): not part of the journey, covered by
   `tests/e2e/delete-rejected.spec.ts`
+- Stop, Hide and a partial failure with *Try again*: not part of the journey, covered by
+  `tests/js/components/JobStrip.test.ts` and `tests/js/components/JobsIndicator.test.ts`
+- The queued and moving tile marks in the grid (DELETE-005.26): not part of the journey, the queued
+  mark covered by `tests/e2e/delete-rejected.spec.ts`, both by
+  `tests/js/components/PhotoTile.failed.test.ts`
 
 - *RAWs to decide* (DELETE-006): the Folders chip *RAWs to decide N* lists the done folders that
   still hold the RAW of a pair neither rejected nor marked *Keep RAW*; each row shows *RAW n · size*
