@@ -39,6 +39,20 @@ describe('withOwnSaves', () => {
 		])
 	})
 
+	// spec: DELETE-002.17
+	it('adds the one shared sidecar honeycomb created for a pair, with the state of its last save', () => {
+		const pair = { ...pictureOf(NEF, JPG), sharedSidecars: true }
+		const path = '/P/IMG_0001.xmp'
+		const made = recordSaves(NO_OWN_SAVES, [{ picture: pair, path, item: { path, bytes: BYTES } }], [saved(31, 'made')])
+		const again = recordSaves(made, [{ picture: pair, path, item: { fileId: 31, etag: 'made', size: 9, bytes: BYTES } }], [saved(31, 'again')])
+
+		expect(withOwnSaves(pair, again).sidecars.map(({ fileId, path, etag }) => ({ fileId, path, etag }))).toEqual([{ fileId: 31, path, etag: 'again' }])
+		// Either member that stays keeps it; new files at both paths get none (DELETE-002.51).
+		expect(withOwnSaves(pictureOf(JPG), again).sidecars.map(({ fileId }) => fileId)).toEqual([31])
+		const successor = pictureOf(listingEntry(4, NEF.path), listingEntry(5, JPG.path))
+		expect(withOwnSaves(successor, again)).toEqual(successor)
+	})
+
 	// spec: DELETE-002.18
 	it('keeps the listed state of a sidecar another program changed before honeycomb saved it', () => {
 		const own = recordSaves(NO_OWN_SAVES, [existing('foreign')], [saved(11, 'mine')])
