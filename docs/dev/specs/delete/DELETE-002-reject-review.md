@@ -477,3 +477,4 @@ The endpoint and its checks: DELETE-001. Removing only RAWs: DELETE-003.
 | 2026-12-08 | DELETE-002.48: the picker and *Orphaned sidecars* promise no trash bin while originals are protected (#259) |
 | 2026-12-09 | The delete runs in the background job strip with one request in flight and resume from `localStorage` (ADR 0093, owner 2026-12-08): .8, .9, .11, .13, .14, .16, .21, .29, .33, .34, .40 to .47 rewritten, .49 added, gaps for the build |
 | 2026-12-23 | A sidecar honeycomb created belongs to the file it was created for, not to the path (.51) |
+| 2026-12-23 | *Delete…* also sends a shared `<base>.xmp` honeycomb created, with whichever file of the pair is left, in one folder or in subfolders (DELETE-002.17) |
