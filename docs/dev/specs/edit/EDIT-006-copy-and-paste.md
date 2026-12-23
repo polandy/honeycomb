@@ -27,12 +27,22 @@ with its own checkbox and its value; a back arrow returns.
 | Light | Exposure, Contrast, Highlights, Shadows, Whites, Blacks | yes |
 | Colour | Temp, Tint, Vibrance, Saturation, Black and white | yes |
 | Effects | Texture, Clarity, Dehaze, Vignette (with Midpoint and Feather) | yes |
-| Detail | Sharpening (a plain row without count and chevron) | yes |
+| Detail | Sharpening; for a RAW picture also Noise reduction. A group of one setting is a plain row without count and chevron | yes |
 | Geometry | Rotate, Flip | no |
 | Profile (RAW picture only) | Profile | yes |
 
 For a RAW picture the Colour group holds its white balance (White balance, Temp, Tint as one
 setting) in place of the increments.
+
+*All* and *None* also set the settings only the other input kind has, so they hold when the next
+picture is of the other kind. *Modified* counts a setting as changed against this photo's own
+neutral (for a RAW picture its as-shot white balance and Sharpening 40); *Crop frame* counts when
+the photo has a crop, *Straighten* when its angle is not 0. Rotate and Flip are not settings of the
+edit but of the picture's orientation, so *Modified* never checks them.
+
+*Crop frame* and *Straighten* are pasted each on its own: the target keeps its angle or its frame
+where that one is unchecked. A checked setting of a photo without a crop clears the target's frame
+or angle.
 
 The selection is remembered per user in the view state (ADR 0019).
 
@@ -146,3 +156,4 @@ users.
 | 2026-12-21 | Accepted with the owner's approval of the editing concept and mockup (step E0) |
 | 2026-12-21 | The Profile group of a RAW picture; paste between input kinds is EDIT-012.3 and .4 (ADR 0126, task T00) |
 | 2026-12-22 | Paste on a selection skips a video (.12); *Copy to next* never writes to one and copy and paste are not offered on it (.10, ADR 0125) |
+| 2026-12-23 | The selection and paste logic of .4, .8 and .9 (T11); the dialog, the toasts and Rotate and Flip come with T16. Noise reduction is in Detail |

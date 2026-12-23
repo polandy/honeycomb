@@ -196,3 +196,4 @@ editing a video: a video has no edit and no input kind (ADR 0125).
 | 2026-12-21 | Accepted with the owner's approval of the editing concept and mockup (step E0) |
 | 2026-12-21 | RAW rows and the *RAW* chip; EDIT-004.18 removed, Before for a RAW picture (ADR 0126, task T00) |
 | 2026-12-22 | Edit is not offered on a video (.2, ADR 0125); stepping onto such a picture closes Edit (.11) |
+| 2026-12-23 | The undo and redo logic of .8 (T11); the keys and the screen come with T13 |
