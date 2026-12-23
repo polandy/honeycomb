@@ -25,6 +25,9 @@ result of `changed paths`, so the gate stays red. A later merge to `main` moves 
 head has only a red light gate, so re-run its run. A problem that only the version-bump tree has
 (changelog, version files, release fixture) shows in this run, not after each merge.
 
+GitHub allows a re-run only for 30 days after the first attempt. For an older light run, close and
+reopen the release pull request: that starts a new light run, which you then re-run.
+
 Do not start the full run with `gh workflow run`: a `workflow_dispatch` run's `CI gate` does not
 count for the required check of a pull request. On release pull request #973 such a run was green on
 the head commit and the pull request stayed blocked (2026-12-23).

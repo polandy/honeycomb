@@ -344,7 +344,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Pull requests run the newest Nextcloud only; main, a fork's release-please--* head, the nightly run and a manual run add the oldest.
+        # Pull requests run the newest Nextcloud only; main, a release-please--* head (this repository's on a re-run), nightly and manual runs add the oldest.
         nextcloud: ${{ fromJSON(github.event_name == 'pull_request' && !startsWith(github.head_ref, 'release-please--') && '["newest"]' || '["oldest", "newest"]') }}
         # Each runner runs two shards side by side, each with its own Nextcloud (scripts/e2e-runner.sh).
         runner: [1/8, 2/8, 3/8, 4/8, 5/8, 6/8, 7/8, 8/8]
