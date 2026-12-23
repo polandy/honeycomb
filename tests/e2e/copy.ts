@@ -3,10 +3,23 @@
 import type { Locator, Page } from '@playwright/test'
 
 import { expect } from '@playwright/test'
-import { occ, sql } from './server.ts'
+import { ADMIN } from './admin.ts'
+import { containerShell, occ, requestsAnswered, sql } from './server.ts'
 
 const JOB = 'OCA\\Honeycomb\\BackgroundJob\\CopyPhotos'
 const MOST_PASSES = 8
+
+/** Puts `count` JPEGs `IMG_0001.jpg` … into a new folder of the admin on the server and scans it once; an upload per file costs most of a test's time. */
+export async function seedPhotos(folder: string, count: number, jpeg: Buffer): Promise<void> {
+	await requestsAnswered()
+	containerShell([
+		'set -e',
+		`mkdir -p '/var/www/html/data/${ADMIN.username}/files/${folder}' && cd '/var/www/html/data/${ADMIN.username}/files/${folder}'`,
+		`echo ${jpeg.toString('base64')} | base64 -d > IMG_0001.jpg`,
+		`for i in $(seq 2 ${count}); do cp IMG_0001.jpg "$(printf 'IMG_%04d.jpg' "$i")"; done`,
+	].join('\n'))
+	occ(['files:scan', '--path', `/${ADMIN.username}/files/${folder}`])
+}
 
 /** Runs the queued copy job now, as cron would, until none is left. */
 export function runCopyJobs(): void {
