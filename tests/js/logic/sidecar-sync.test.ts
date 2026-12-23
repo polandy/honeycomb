@@ -292,4 +292,21 @@ describe('a reused path', () => {
 		expect(rated({ ...pictureOf(JPG), sharedSidecars: true })).toEqual([22])
 		expect(rated({ ...pictureOf(listingEntry(3, JPG.path)), sharedSidecars: true })).toEqual(['/P/IMG_0001.xmp'])
 	})
+
+	// spec: XMP-003.57
+	it('writes over what a member saved alone once the other member is back', () => {
+		const pair = { ...pictureOf(NEF, JPG), sharedSidecars: true }
+		const alone = { ...pictureOf(JPG), sharedSidecars: true }
+		const none = new Map([[JPG.fileId, { result: 'none' as const }]])
+		const save = (picture: typeof pair, rating: 1 | 5, before: Parameters<typeof applySaves>[2]) => {
+			const planned = planSaves(picture, { decision: { ...PICKED, rating } }, before, new Map(), CANONICAL_TIME, undefined, none)
+			return { count: planned.saves.length, known: applySaves(planned.saves, [saved], before).known }
+		}
+
+		const first = save(pair, 1, new Map())
+		const second = save(alone, 5, first.known)
+		const third = save(pair, 1, second.known)
+
+		expect([first.count, second.count, third.count]).toEqual([1, 1, 1])
+	})
 })
