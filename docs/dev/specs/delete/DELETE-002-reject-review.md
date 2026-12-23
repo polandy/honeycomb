@@ -433,6 +433,14 @@ Withdrawn by ADR 0040 (M8 PR 8); there is no question before an unchecked delete
 - **Then** the tile shows a broken-image glyph, the photo's file type and *No preview* in place of
   the image, keeps its name and caption, and a tap rescues it as on any tile
 
+### DELETE-002.51 – A created sidecar belongs to its file, not to its path
+
+- **Given** a sidecar honeycomb created for a file since the folder was listed
+- **When** another file later has that path and no sidecar
+- **Then** the new file gets no created sidecar: its preview shows no earlier turn and a delete
+  sends none with it
+
+
 ## Out of scope
 
 The endpoint and its checks: DELETE-001. Removing only RAWs: DELETE-003.
@@ -467,3 +475,4 @@ The endpoint and its checks: DELETE-001. Removing only RAWs: DELETE-003.
 | 2026-12-07 | Requests start at 1 picture, double up to 10 and run 3 at once, so the count moves within a second and a large delete takes less time (.13, .40, .41, ADR 0029) |
 | 2026-12-08 | DELETE-002.48: the picker and *Orphaned sidecars* promise no trash bin while originals are protected (#259) |
 | 2026-12-09 | The delete runs in the background job strip with one request in flight and resume from `localStorage` (ADR 0093, owner 2026-12-08): .8, .9, .11, .13, .14, .16, .21, .29, .33, .34, .40 to .47 rewritten, .49 added, gaps for the build |
+| 2026-12-23 | A sidecar honeycomb created belongs to the file it was created for, not to the path (.51) |
