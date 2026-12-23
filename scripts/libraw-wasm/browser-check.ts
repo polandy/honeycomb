@@ -16,6 +16,8 @@ import { readSample, SAMPLE_FORMS, samplePath } from '../../tests/js/raw/samples
 const SAMPLE_ROUTE = '/raw-sample/'
 const PAGE_ROUTE = '/raw-check'
 const MODULE_PATH = '/src/raw/decoder/module.ts'
+const PROTOCOL_PATH = '/src/raw/decoder/protocol.ts'
+const WORKER_PATH = '/src/raw/decoder/worker-entry.ts'
 const WASM_PATH = '/src/raw/decoder/libraw.wasm'
 const MEGABYTE = 1e6
 
@@ -37,6 +39,44 @@ async function decodeInPage({ modulePath, wasmPath, sampleUrl }: { modulePath: s
 	}
 }
 
+/** Runs inside the page: aborts one decode in the app's worker, then decodes the same sample in a new one. */
+async function decodeInWorker({ protocolPath, workerPath, sampleUrl }: { protocolPath: string, workerPath: string, sampleUrl: string }) {
+	const { createDecoderClient } = await import(protocolPath)
+	const client = createDecoderClient(() => new Worker(workerPath, { type: 'module' }))
+	const file: ArrayBuffer = await (await fetch(sampleUrl)).arrayBuffer()
+	const abort = new AbortController()
+	const abortWhenDecoding = (phase: string) => phase === 'decoding' && abort.abort()
+	const aborted = await client.open(file.slice(), { signal: abort.signal, onProgress: abortWhenDecoding }).then(() => 'decoded', (error: { code: string }) => error.code)
+	const phases: string[] = []
+	const began = performance.now()
+	const { metadata, mosaic } = await client.open(file, { signal: new AbortController().signal, onProgress: (phase: string) => phases.push(phase) })
+	const milliseconds = performance.now() - began
+	client.close()
+	const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', mosaic))
+	return {
+		milliseconds,
+		outcome: {
+			aborted,
+			phases,
+			fileBytesLeft: file.byteLength,
+			sha256: Array.from(digest, (byte) => byte.toString(16).padStart(2, '0')).join(''),
+			metadata,
+		},
+	}
+}
+
+/** Checks the worker with the lossless sample in one engine and prints a line. */
+async function checkWorker(browser: Browser, name: string, origin: string): Promise<boolean> {
+	const sample = readSample('lossless')
+	const page = await browser.newPage()
+	await page.goto(origin + PAGE_ROUTE)
+	const { milliseconds, outcome } = await page.evaluate(decodeInWorker, { protocolPath: PROTOCOL_PATH, workerPath: WORKER_PATH, sampleUrl: `${SAMPLE_ROUTE}lossless` })
+	await page.close()
+	const same = isDeepStrictEqual(outcome, { aborted: 'aborted', phases: ['loading', 'decoding'], fileBytesLeft: 0, sha256: sample.mosaicSha256, metadata: sample.metadata })
+	process.stdout.write(`${same ? 'ok  ' : 'FAIL'} ${name} worker, lossless after an abort: ${Math.round(milliseconds)} ms with the worker's start and the copy\n`)
+	return same
+}
+
 /** Checks every sample in one engine and prints a line per sample; false when one differs. */
 async function checkEngine(engine: BrowserType, origin: string): Promise<boolean> {
 	const browser: Browser = await engine.launch()
@@ -54,6 +94,7 @@ async function checkEngine(engine: BrowserType, origin: string): Promise<boolean
 			const megabytes = (bytes: number) => (bytes / MEGABYTE).toFixed(1)
 			process.stdout.write(`${same ? 'ok  ' : 'FAIL'} ${engine.name()} ${form}: ${Math.round(result.milliseconds)} ms, peak ${megabytes(result.fileBytes + result.moduleBytes)} MB (file ${megabytes(result.fileBytes)}, module ${megabytes(result.moduleBytes)})\n`)
 		}
+		passed = await checkWorker(browser, engine.name(), origin) && passed
 	} finally {
 		await browser.close()
 	}

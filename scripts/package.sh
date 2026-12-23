@@ -6,6 +6,8 @@ set -euo pipefail
 
 APP_ID=honeycomb
 APP_FILES=(appinfo img js l10n lib templates CHANGELOG.md LICENSE README.md)
+# The RAW decoder's notice and the texts it names (scripts/libraw-wasm/README.md).
+LICENCE_FILES=(src/raw/decoder/NOTICE.md LICENSES/{LGPL-2.1-only,MIT,Apache-2.0,LLVM-exception}.txt)
 key=${HONEYCOMB_SIGNING_KEY:-}
 cert=${HONEYCOMB_SIGNING_CERT:-}
 sign_app=${HONEYCOMB_SIGN_APP:-$(dirname "$0")/sign-app.sh}
@@ -27,8 +29,9 @@ version=$(sed -n 's#.*<version>\(.*\)</version>.*#\1#p' appinfo/info.xml | head 
 stage=build/package
 tarball=build/artifacts/$APP_ID-$version.tar.gz
 rm -rf "${stage:?}" "$tarball" "$tarball.sig"
-mkdir -p "$stage/$APP_ID" build/artifacts
+mkdir -p "$stage/$APP_ID/licenses" build/artifacts
 cp -R "${APP_FILES[@]}" "$stage/$APP_ID/"
+cp "${LICENCE_FILES[@]}" "$stage/$APP_ID/licenses/"
 
 if [ -n "$key" ]; then
   "$sign_app" "$stage/$APP_ID" "$key" "$cert"

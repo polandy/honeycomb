@@ -14,7 +14,7 @@ built files are committed with their checksum.
 | `wrapper.cpp` | The C interface: open a file, hand out its metadata and its unpacked mosaic |
 | `source.sh` | The pins: the compiler image by digest, the LibRaw tag and its commit |
 | `build.sh`, `compile.sh` | The build, outside and inside the container |
-| `check.sh`, `browser-check.ts` | The sample check in the pinned Playwright container |
+| `check.sh`, `browser-check.ts` | The sample check in the pinned Playwright container; it also checks the worker and the measuring page |
 | `reference.sh` | Compares the recorded mosaic checksums with LibRaw's own `unprocessed_raw` |
 
 ## Rebuild
@@ -34,7 +34,7 @@ same bytes. To use a changed or newer LibRaw, set `LIBRAW_REPOSITORY`, `LIBRAW_T
 
 ```sh
 samples=$(scripts/raw-samples.sh)              # four public X-T5 files, 180 MB, CC0 1.0
-scripts/libraw-wasm/check.sh "$samples"        # Vitest, then Chromium, WebKit and Firefox
+scripts/libraw-wasm/check.sh "$samples"        # Vitest, then module, worker and page in three browsers
 scripts/libraw-wasm/reference.sh "$samples"    # the recorded checksums are LibRaw's own
 ```
 
@@ -42,6 +42,26 @@ The samples live in `~/.cache/honeycomb/raw-samples` (or `HONEYCOMB_RAW_SAMPLES`
 repository. Without them `tests/js/raw/sample-check.test.ts` is skipped and says so;
 `HONEYCOMB_RAW_SAMPLES_REQUIRED=1`, which `check.sh` sets, makes it fail instead. The workflow
 `raw-samples.yml` runs all of this when the module, the wrapper or a sample changes.
+
+## Measure on a device
+
+`scripts/raw-measure/` is a page that decodes a RAF three times in the app's worker and shows the
+median. It is one HTML file: it loads nothing from a network and sends nothing.
+
+```sh
+scripts/raw-measure/build.sh    # writes build/raw-measure/raw-measure.html; needs npm ci
+```
+
+1. Copy `raw-measure.html` and the samples `DSCF0021.RAF` (lossless) and `DSCF0023.RAF`
+   (uncompressed) from the sample folder to the device.
+2. Open the page in the device's browser. Where a tap on the file only shows a preview, serve the
+   folder in the home network (`python3 -m http.server --directory build/raw-measure`) and open
+   `http://<computer>:8000/raw-measure.html`.
+3. Pick one sample, wait for *Done*, pick the other, then *Copy the numbers*.
+4. In [`raw-develop.md`](../../docs/dev/specs/raw-develop.md#decode-time-on-real-devices), replace
+   the device's empty row with the two copied lines and fill in the device.
+
+When the page says that memory ran out or the decoder did not start, write that into the row.
 
 ## What the wrapper does
 
@@ -74,7 +94,7 @@ peak is the file plus the module's memory, without the browser itself.
 | Part | Licence |
 |---|---|
 | LibRaw 0.22.3 | LGPL-2.1-only (its other choice is CDDL-1.0); it grants version 2.1 without "or later" |
-| The wrapper, `module.ts` | AGPL-3.0-or-later |
+| The wrapper and the TypeScript around the module | AGPL-3.0-or-later |
 | Emscripten's loader and runtime, musl | MIT |
 | LLVM's C++ and compiler libraries | Apache-2.0 with the LLVM exception |
 
@@ -82,7 +102,11 @@ The LGPL asks that a user can get the library's source, change it and use the ch
 
 - **Source:** LibRaw is unchanged; `source.sh` names the repository, the tag and the commit.
 - **Replace it:** the module is a file of its own, and the scripts here rebuild it from any LibRaw.
-- **Notice:** `REUSE.toml` names the authors and licences, `LICENSES/` holds the texts.
+- **Notice:** `src/raw/decoder/NOTICE.md` and `REUSE.toml` name the authors and licences, `LICENSES/`
+  holds the texts.
 
-`scripts/package.sh` packs no `LICENSES/` folder. The module is in no app package yet; the change
-that first ships it adds this notice and the licence texts to the package.
+The app package carries the notice: `scripts/package.sh` packs
+[`src/raw/decoder/NOTICE.md`](../../src/raw/decoder/NOTICE.md) and the texts of LGPL-2.1-only, MIT,
+Apache-2.0 and the LLVM exception into `licenses/`, and fails when one is missing. The module itself
+is in no package yet. A new LibRaw tag or commit changes the notice too; `scripts/test-package.sh`
+compares them.
