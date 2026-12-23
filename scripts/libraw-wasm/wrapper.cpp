@@ -142,13 +142,13 @@ int patternSize(const LibRaw &raw) {
   return filters == XTRANS_FILTERS ? XTRANS_SIZE : filters > BAYER_MIN_FILTERS ? BAYER_SIZE : 0;
 }
 
-/** Whether the file has one plane of values with a red, green and blue pattern whose black levels repeat with it. */
+/** Whether the file has one plane of values with a three-colour pattern whose black levels repeat with it. */
 bool isMosaic(const LibRaw &raw) {
   const int size = patternSize(raw);
   const unsigned *repeat = raw.imgdata.color.cblack + 4;
   const bool blackFits = repeat[0] == 0 || repeat[1] == 0 || (size > 0 && size % repeat[0] == 0 && size % repeat[1] == 0);
-  const bool redGreenBlue = raw.imgdata.idata.colors == 3;
-  return size > 0 && redGreenBlue && blackFits && raw.imgdata.rawdata.raw_image != nullptr && raw.imgdata.sizes.raw_pitch == raw.imgdata.sizes.raw_width * sizeof(ushort);
+  const bool threeColours = raw.imgdata.idata.colors == 3;
+  return size > 0 && threeColours && blackFits && raw.imgdata.rawdata.raw_image != nullptr && raw.imgdata.sizes.raw_pitch == raw.imgdata.sizes.raw_width * sizeof(ushort);
 }
 
 /** Writes the metadata as numbers in the order MetadataReader in src/raw/decoder/module.ts reads them. */
