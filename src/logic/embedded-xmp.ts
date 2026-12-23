@@ -1,10 +1,12 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import type { KnownBy } from './known-sidecars.ts'
 import type { ListingEntry } from './listing.ts'
 import type { Picture } from './pairing.ts'
 import type { KnownSidecar, SidecarLookupFailure } from './sidecar-sync.ts'
 import type { XmpPacket } from './xmp/model.ts'
 
+import { knownSidecar } from './known-sidecars.ts'
 import { SIDECAR_EXTENSION } from './sidecars.ts'
 import { readableXmp } from './xmp/parse.ts'
 import { sidecarTargets } from './xmp/targets.ts'
@@ -23,13 +25,13 @@ export type EmbeddedXmpAnswer
 export type EmbeddedSource = { readonly packet: XmpPacket | null } | { readonly failure: EmbeddedXmpFailure | 'unreachable' }
 
 /** The JPEG whose embedded XMP counts for the picture's tags: while it has no sidecar of its own nor a shared one, also none honeycomb created (TAGS-002). */
-export function embeddedXmpSource(picture: Picture<ListingEntry>, known: ReadonlyMap<string, KnownSidecar> = new Map()): ListingEntry | null {
+export function embeddedXmpSource(picture: Picture<ListingEntry>, known: KnownBy<KnownSidecar> = new Map()): ListingEntry | null {
 	const jpeg = picture.rendered
 	if (jpeg?.mime !== JPEG_MIME) {
 		return null
 	}
 	const path = embeddedSidecarPath(jpeg)
-	return sidecarTargets(picture).created.includes(path) && !known.has(path) ? jpeg : null
+	return sidecarTargets(picture).created.includes(path) && knownSidecar(picture, path, known) === undefined ? jpeg : null
 }
 
 /** The JPEG of a picture with sidecars that is newer than all of them, whose embedded XMP is compared with them: digiKam may have written into it (XMP-003.51). */

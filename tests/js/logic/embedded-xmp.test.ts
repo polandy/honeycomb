@@ -48,7 +48,7 @@ describe('embeddedXmpSource', () => {
 
 	// spec: TAGS-002.19
 	it('is none once honeycomb created the JPEG\'s sidecar', () => {
-		expect(embeddedXmpSource(PAIR, new Map([['/P/IMG_0001.JPG.xmp', { fileId: 22, saved: null }]]))).toBeNull()
+		expect(embeddedXmpSource(PAIR, new Map([['2:/P/IMG_0001.JPG.xmp', { fileId: 22, saved: null }]]))).toBeNull()
 	})
 
 	// spec: XMP-003.57
@@ -100,7 +100,7 @@ describe('planSaves with the embedded XMP', () => {
 
 	// spec: TAGS-002.19
 	it('leaves the embedded XMP out once the JPEG\'s sidecar exists', () => {
-		const known = new Map<string, KnownSidecar>([['/P/B.JPG.xmp', { fileId: 23, saved: { etag: 'c', size: 1, mtime: 1, bytes: tagged([]) } }]])
+		const known = new Map<string, KnownSidecar>([['3:/P/B.JPG.xmp', { fileId: 23, saved: { etag: 'c', size: 1, mtime: 1, bytes: tagged([]) } }]])
 
 		const { saves, failed } = planSaves(ALONE, WEDDING, known, new Map(), CANONICAL_TIME)
 

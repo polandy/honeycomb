@@ -97,7 +97,7 @@ describe('exportPlan', () => {
 	// spec: GRID-001.21
 	it('counts a sidecar honeycomb created as existing, by its saved row', () => {
 		const picked = bare(1)
-		const created = new Map([['/P/IMG_1.NEF.xmp', { fileId: 21 }], ['/P/IMG_1.JPG.xmp', { fileId: 22 }]])
+		const created = new Map([['1:/P/IMG_1.NEF.xmp', { fileId: 21 }], ['2:/P/IMG_1.JPG.xmp', { fileId: 22 }]])
 
 		const written = plan(new Map([[picked, PICKED]]), byId(row(21, { flag: 'picked' }), row(22, { flag: 'picked' })), created)
 		const stale = plan(new Map([[picked, REJECTED]]), byId(row(21, { flag: 'picked' }), row(22, { flag: 'picked' })), created)
