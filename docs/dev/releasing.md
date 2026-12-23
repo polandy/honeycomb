@@ -56,8 +56,10 @@ workflow on it by hand (*Actions → CI → Run workflow*, or
 `gh workflow run ci.yml --ref <branch>`) and then re-running the job. The job then:
 
 1. builds the frontend (`npm ci`, `npm run build`) and runs `scripts/package.sh`, which packs
-   `appinfo`, `img`, `js`, `l10n`, `lib`, `templates`, `CHANGELOG.md`, `LICENSE` and `README.md`
-   into `build/artifacts/honeycomb-<version>.tar.gz`, with the single folder `honeycomb/`;
+   `appinfo`, `img`, `js`, `l10n`, `lib`, `templates`, `CHANGELOG.md`, `LICENSE`,
+   `README.md` and `licenses/` (the RAW decoder's `NOTICE.md` and the texts of LGPL-2.1-only, MIT,
+   Apache-2.0 and the LLVM exception) into `build/artifacts/honeycomb-<version>.tar.gz`, with the
+   single folder `honeycomb/`;
 2. with the signing secrets, signs the code first (`appinfo/signature.json`, made by
    `occ integrity:sign-app` in a throwaway Nextcloud container, `scripts/sign-app.sh`) and then the
    tarball (`honeycomb-<version>.tar.gz.sig`, the SHA-512 signature the App Store checks);
