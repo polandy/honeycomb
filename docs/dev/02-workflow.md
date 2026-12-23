@@ -311,9 +311,9 @@ commit body, word for word. So:
   the run link, the commit and the failed jobs; the next green nightly run comments and closes it.
   A `gh` error turns the job red. The nightly run has its own concurrency group, so a push to
   `main` cannot cancel it while it waits.
-- **The release pull request runs light.** On its `pull_request` event only the cheap jobs run and
-  `CI gate` is red; the full set runs by `gh workflow run ci.yml --ref <release branch>` when a
-  release is wanted ([`releasing.md`](releasing.md)).
+- **The release pull request runs light.** On the first attempt of its `pull_request` run only the
+  cheap jobs run and `CI gate` is red; the full set runs by `gh run rerun <run id>` of that run when
+  a release is wanted ([`releasing.md`](releasing.md)).
 - **A push to `main` reuses its pull request's run** when `scripts/ci-tree-reuse.sh` finds that
   the merged pull request's head has the commit's exact tree and a green `CI gate`, and the
   parent commit's `CI gate` on `main` is green (it proves the paths the pull request skipped;
@@ -327,7 +327,8 @@ commit body, word for word. So:
   writes only to stderr; `scripts/test-ci-tree-reuse.sh` checks it.
 - Wait for CI with one `gh pr checks <n> --watch` in the background, never by polling.
 - When CI is red, read only the failed steps (`gh run view <run> --log-failed`), fix the cause on
-  the branch and push again. Never re-run a red job unchanged.
+  the branch and push again. Never re-run a red job unchanged (the release
+  pull request's light run is the exception: its re-run is the full set).
 - 2026-12-05: `CI gate` was red on `main` at `14f43009` (run 47485286948) with no code defect: the
   `PHP mappers on mariadb` job hung in the `docker pull` of the pinned MariaDB image after its last
   layer and hit the 10-minute job timeout (it takes about 2 minutes), so the gate counted it as
