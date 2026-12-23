@@ -149,9 +149,10 @@ function paramsOf(kind: InputKind): readonly ParamSpec[] {
 	return PARAMS.filter((spec) => spec.inputs?.includes(kind) ?? true)
 }
 
-/** The value of a parameter that changes nothing for this picture. */
+/** The value of a parameter that changes nothing for this picture, as it would be read back. */
 function neutralValue(spec: ParamSpec, source: SourceFacts): number {
-	return spec.neutralFor?.(source.kind, source) ?? spec.neutral
+	// An as-shot value is off the steps, and may be outside the range.
+	return clampValue(spec, spec.neutralFor?.(source.kind, source) ?? spec.neutral) ?? spec.neutral
 }
 
 /** The unedited settings of a picture. */

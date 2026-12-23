@@ -57,8 +57,10 @@ parameter table; an adjustment names the entries it renders. Adjustments of diff
 may name the same entry, which is then listed once; two that share a kind may not, no two entries
 share an id or a `crs` name, and every adjustment id is unique. Whether an edit is neutral, and whether
 two edits are equal, is judged for one picture's source: a missing value counts as the neutral value
-of its kind. A RAW whose as-shot values are not known yet starts at 5500 K and tint 0. *Temp* of a
-RAW snaps to 50 K over its whole range. The profile is held as 0 (Standard), 1 (Neutral) or 2
+of its kind. *Temp* of a RAW snaps to 50 K over its whole range. The as-shot *Temp* and *Tint* are
+snapped and clamped like a read value before they are a RAW's neutral, so every value of an edit
+reads back as it was written: 5437 K is 5450 K. A RAW whose as-shot values are not known yet starts
+at 5500 K and tint 0. The profile is held as 0 (Standard), 1 (Neutral) or 2
 (Vivid) and written by name. Highlight reconstruction is no setting.
 
 **Who reads it:** honeycomb shows the edit; digiKam shows the original and lists the values; a
@@ -195,3 +197,4 @@ writing anything into the original file or into Immich (ADR 0041).
 | 2026-12-21 | Accepted with the owner's approval of the editing concept and mockup (step E0) |
 | 2026-12-21 | The input kind: white balance and neutral values per kind; the RAW settings are EDIT-011 (ADR 0126, task T00) |
 | 2026-12-23 | The settings model (task T01): .1's clamp and snap rule is in place; reading a sidecar and logging come with T03 |
+| 2026-12-23 | The as-shot white balance is on the slider steps (follow-up of T01) |
