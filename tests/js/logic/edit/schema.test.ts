@@ -3,7 +3,7 @@
 import type { EditSettings, ParamSpec, SourceFacts } from '../../../../src/logic/edit/schema.ts'
 
 import { describe, expect, it } from 'vitest'
-import { clampValue, equalSettings, isNeutral, neutral, PARAMS } from '../../../../src/logic/edit/schema.ts'
+import { clampValue, equalSettings, isNeutral, neutral, neutralValue, PARAMS, paramsOf } from '../../../../src/logic/edit/schema.ts'
 
 const RENDERED: SourceFacts = { kind: 'rendered' }
 const RAW: SourceFacts = { kind: 'raw', asShot: { temperature: 5437, tint: 7 } }
@@ -55,6 +55,21 @@ describe('the parameter table', () => {
 
 	it('shows Midpoint and Feather under Vignette', () => {
 		expect(PARAMS.filter((spec) => spec.parent !== undefined).map((spec) => [spec.id, spec.parent])).toEqual([['vignetteMidpoint', 'vignette'], ['vignetteFeather', 'vignette']])
+	})
+})
+
+describe('the parameters of a kind', () => {
+	it('are the shared ones and those of that kind', () => {
+		const ids = PARAMS.map((spec) => spec.id)
+
+		expect(paramsOf('rendered').map((spec) => spec.id)).toEqual(ids.filter((id) => !RAW_ONLY.includes(id)))
+		expect(paramsOf('raw').map((spec) => spec.id)).toEqual(ids.filter((id) => !RENDERED_ONLY.includes(id)))
+	})
+
+	it('have the neutral value of that kind, on the steps', () => {
+		expect(neutralValue(param('sharpening'), RENDERED)).toBe(0)
+		expect(neutralValue(param('sharpening'), RAW)).toBe(40)
+		expect(neutralValue(param('temperature'), RAW)).toBe(5450)
 	})
 })
 
