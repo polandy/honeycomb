@@ -7,10 +7,10 @@ cd "$(dirname "$0")" || exit 1
 
 failed=0
 branch=release-please--branches--main
-# The optional 7th and 8th arguments are the light mark and a fragment the output must contain.
+# The optional 7th and 8th arguments are the light mark and a fragment the output must contain; REUSE=true marks a reused tree.
 expect() {
   local name=$1 want=$2 results=$3 event=$4 app=$5 e2e=$6 light=${7:-} fragment=${8:-} got=pass out
-  out=$(RESULTS=$results EVENT=$event APP=$app E2E=$e2e LIGHT=$light HEAD_BRANCH=$branch ./ci-gate.sh) || got=fail
+  out=$(RESULTS=$results EVENT=$event APP=$app E2E=$e2e REUSE=${REUSE:-} LIGHT=$light HEAD_BRANCH=$branch ./ci-gate.sh) || got=fail
   if [ "$got" != "$want" ] || ! grep -qF -- "$fragment" <<<"$out"; then
     echo "FAIL $name: want $want '$fragment' got $got '$out'"
     failed=1
@@ -24,6 +24,13 @@ expect pr-cancelled fail "success cancelled" pull_request true cancelled
 expect pr-e2e-skipped fail "success skipped" pull_request true skipped
 expect push-green pass "success success" push true success
 expect push-e2e-skipped fail "success skipped" push true skipped
+REUSE=true expect push-reused-e2e-skipped pass "success skipped" push true skipped
+REUSE=true expect push-reused-no-app-paths pass "success skipped" push false skipped
+expect push-not-reused-without-app-paths fail "success skipped" push false skipped
+expect schedule-without-app-paths fail "success skipped" schedule false skipped
+expect dispatch-without-app-paths fail "success skipped" workflow_dispatch false skipped
+REUSE=true expect schedule-reuse-mark fail "success skipped" schedule true skipped
+REUSE=true expect pr-reuse-mark fail "success skipped" pull_request true skipped
 expect schedule-green pass "success success" schedule true success
 expect schedule-e2e-skipped fail "success skipped" schedule true skipped
 expect dispatch-green pass "success success" workflow_dispatch true success
