@@ -591,8 +591,10 @@ shared tasks whose seams a slice uses; by the owner's order they are all merged 
     counted from the mosaic's first pixel, so they carry their phase.
   - A crop without an origin, or one that leaves the mosaic, is not used: the visible area takes its
     place.
-  - Only a sensor with a red, green and blue pattern is decoded; any other is refused as
-    `unsupported-camera`.
+  - Only a sensor with a pattern of three colours is decoded; any other count is refused as
+    `unsupported-camera`. The colours are read as red, green and blue and are not checked: LibRaw
+    drops the colour names of a DNG or TIFF and calls every three-colour sensor `RGBG`, so a
+    three-colour cyan, magenta and yellow one is decoded with wrong colours.
   - The module takes 512 MB at most; a file that needs more is refused as `out-of-memory`,
     and so is every file while the browser grants the module no memory to start.
   - LibRaw grants version 2.1 of the LGPL without "or later", so the module is `LGPL-2.1-only`.
