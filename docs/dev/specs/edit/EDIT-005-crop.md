@@ -28,6 +28,13 @@ inside the frame, aspect chips (Free, Original, 1:1, 4:3, 3:2, 16:9, and a swap 
 orientation), a Straighten slider (−45° … +45° in 0.1° steps), Left, Right, Flip and Reset crop.
 The rest of the photo is dimmed, not hidden.
 
+A drag is measured from the frame it started with and in screen directions, so it reads the same on a
+straightened photo. A dragged handle moves only its sides and keeps them at least 48 pixels of the
+photo apart. With an aspect chip picked the frame keeps that aspect: a corner follows the pointer
+sideways, an edge grows the other way evenly on both sides, and the minimum holds for the shorter
+side. At the photo's edge the dragged frame stops on the straight way towards the pointer. A frame
+moved by its inside slides along the edge instead.
+
 ## Acceptance criteria
 
 ### EDIT-005.1 – A handle stops at the photo's edge
@@ -99,3 +106,5 @@ Straighten by drawing a line, auto straighten, perspective and lens corrections.
 | Date | Change |
 |---|---|
 | 2026-12-21 | Accepted with the owner's approval of the editing concept and mockup (step E0) |
+| 2026-12-23 | The maths of .1 to .5 (T02): valid, fit, aspect frame, drag, turn, flip, fractions |
+| 2026-12-23 | The tool, the orientation write and the proof of the criteria come with T14 |
