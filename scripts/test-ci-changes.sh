@@ -60,7 +60,7 @@ expect gate-test "markdown=true php=true ts=true app=true scripts=true safety=tr
 expect mixed "markdown=true php=true ts=false app=true scripts=false safety=false" README.md lib/Db/Mapper.php
 expect empty "markdown=true php=true ts=true app=true scripts=true safety=true"
 
-# The release pull request: light on its pull_request event, everything on a manual run.
+# The release pull request: light on the first attempt of its pull_request run, everything on a re-run or a manual run.
 release=release-please--branches--main
 all_groups="markdown=true php=true ts=true app=true scripts=true safety=true"
 ts_groups="markdown=false php=false ts=true app=true scripts=false safety=false"
@@ -72,6 +72,10 @@ expect_event() {
 }
 expect_event release-light pull_request "$release" polandy/honeycomb \
   "markdown=true php=false ts=false app=false scripts=false safety=false light=true"
+RUN_ATTEMPT=1 expect_event release-first-attempt pull_request "$release" polandy/honeycomb \
+  "markdown=true php=false ts=false app=false scripts=false safety=false light=true"
+RUN_ATTEMPT=2 expect_event release-rerun pull_request "$release" polandy/honeycomb "$all_groups"
+RUN_ATTEMPT=10 expect_event release-tenth-attempt pull_request "$release" polandy/honeycomb "$all_groups"
 expect_event release-dispatch workflow_dispatch "" "" "$all_groups"
 expect_event release-dispatch-named workflow_dispatch "$release" polandy/honeycomb "$all_groups"
 expect_event release-name-from-fork pull_request "$release" someone/honeycomb "$all_groups"

@@ -6,11 +6,10 @@ set -uo pipefail
 cd "$(dirname "$0")" || exit 1
 
 failed=0
-branch=release-please--branches--main
 # The optional 7th and 8th arguments are the light mark and a fragment the output must contain; REUSE=true marks a reused tree.
 expect() {
   local name=$1 want=$2 results=$3 event=$4 app=$5 e2e=$6 light=${7:-} fragment=${8:-} got=pass out
-  out=$(RESULTS=$results EVENT=$event APP=$app E2E=$e2e REUSE=${REUSE:-} LIGHT=$light HEAD_BRANCH=$branch ./ci-gate.sh) || got=fail
+  out=$(RESULTS=$results EVENT=$event APP=$app E2E=$e2e REUSE=${REUSE:-} LIGHT=$light RUN_ID=4242 ./ci-gate.sh) || got=fail
   if [ "$got" != "$want" ] || ! grep -qF -- "$fragment" <<<"$out"; then
     echo "FAIL $name: want $want '$fragment' got $got '$out'"
     failed=1
@@ -35,7 +34,7 @@ expect schedule-green pass "success success" schedule true success
 expect schedule-e2e-skipped fail "success skipped" schedule true skipped
 expect dispatch-green pass "success success" workflow_dispatch true success
 expect dispatch-e2e-skipped fail "success skipped" workflow_dispatch true skipped
-expect release-light fail "success success skipped" pull_request false skipped true "gh workflow run ci.yml --ref release-please--branches--main"
+expect release-light fail "success success skipped" pull_request false skipped true "gh run rerun 4242"
 expect release-light-failed-job fail "success failure skipped" pull_request false skipped true "a job failed"
 expect release-dispatch-green pass "success success" workflow_dispatch true success
 
