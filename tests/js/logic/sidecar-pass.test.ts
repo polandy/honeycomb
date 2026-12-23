@@ -48,6 +48,17 @@ describe('passOf with an edit', () => {
 		expect(pass.editOf(OTHER)).toEqual({ edit: exposed(3) })
 	})
 
+	it('asks for the edit once each time it is read', () => {
+		let asked = 0
+		const pass = passOf([step({ settingsOf: () => {
+			asked += 1
+			return exposed(1)
+		} })])
+
+		expect(pass.editOf(PICTURE)).toEqual({ edit: exposed(1) })
+		expect(asked).toBe(1)
+	})
+
 	it('changes nothing for a picture that is not in the pass', () => {
 		expect(passOf([editStep(1)]).editOf(OTHER)).toEqual({ tags: { added: [], removed: [] } })
 	})

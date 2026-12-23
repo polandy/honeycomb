@@ -95,6 +95,30 @@ describe('planSaves with an edit', () => {
 		expect(saves.map((save) => [save.path, exposureOf(save), textOf(readXmp(save.item.bytes), 'tiff:Orientation')])).toEqual([['/P/IMG_0001.JPG.xmp', '+0.65', undefined]])
 	})
 
+	// spec: EDIT-001.7, EDIT-001.14
+	it.each([
+		['locked', { result: 'locked' }],
+		['notPermitted', { result: 'notPermitted' }],
+		['tooLarge', { result: 'tooLarge' }],
+		['failed', { result: 'failed' }],
+		['notFound', { result: 'notFound' }],
+		['unreachable', undefined],
+	] as const)('creates no sidecar beside an existing one that answers %s, and reports that one', (reason, answer) => {
+		const picture = pictureOf(NEF, JPG, NEF_XMP)
+		const answers = new Map(answer === undefined ? [] : [[11, answer] as const])
+		const plan = (edit: SidecarEdit) => planSaves(picture, edit, new Map(), answers, CANONICAL_TIME, undefined, NO_EMBEDDED)
+		const unread = { saves: [], failed: [{ path: '/P/IMG_0001.NEF.xmp', picture, reason }] }
+
+		expect(plan({ edit: editWrite(EXPOSED) })).toEqual(unread)
+		expect(plan({ edit: editWrite(EXPOSED), decision: { rating: 2 }, orientation: 8 })).toEqual(unread)
+	})
+
+	it('still creates a sidecar for a decision without an edit beside an unread one', () => {
+		const { saves } = planSaves(pictureOf(NEF, JPG, NEF_XMP), { decision: { rating: 2 } }, new Map(), answersOf([11, { result: 'locked' }]), CANONICAL_TIME, undefined, NO_EMBEDDED)
+
+		expect(saves.map(pathOf)).toEqual(['/P/IMG_0001.JPG.xmp'])
+	})
+
 	// spec: EDIT-001.15
 	it.each([
 		['one sidecar per member', pictureOf(NEF, JPG), ['/P/IMG_0001.NEF.xmp', '/P/IMG_0001.JPG.xmp']],
