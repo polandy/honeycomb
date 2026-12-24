@@ -39,9 +39,33 @@ describe('freeName', () => {
 	})
 })
 
+describe('freeName at the longest name', () => {
+	/** The bytes of the file name the copy gets. */
+	const fileBytes = (name: string): number => new TextEncoder().encode(`${name}.jpg`).length
+
+	// spec: EDIT-008.5
+	it.each([
+		['letters', 'a'.repeat(246), [], `${'a'.repeat(244)}-2`],
+		['a shortened name that is taken too', 'a'.repeat(246), [`${'a'.repeat(244)}-2.JPG`], `${'a'.repeat(244)}-3`],
+		['a counter that gets a digit', `${'a'.repeat(244)}-9`, [], `${'a'.repeat(243)}-10`],
+		['two-byte characters', `a${'ä'.repeat(122)}b`, [], `a${'ä'.repeat(121)}-2`],
+		['four-byte characters', `ab${'\u{1F600}'.repeat(61)}`, [], `ab${'\u{1F600}'.repeat(60)}-2`],
+	])('shortens %s by whole characters to make room', (_case, name, taken, free) => {
+		expect(exportNameError(name)).toBeNull()
+		expect(freeName(name, new Set([`${name}.jpg`, ...taken]))).toBe(free)
+		expect(fileBytes(free)).toBeLessThanOrEqual(250)
+	})
+
+	// spec: EDIT-008.5
+	it('keeps a name that fits exactly and shortens a longer one', () => {
+		expect(freeName('a'.repeat(246), new Set())).toBe('a'.repeat(246))
+		expect(freeName('a'.repeat(300), new Set())).toBe('a'.repeat(246))
+	})
+})
+
 describe('exportNameError', () => {
 	// spec: EDIT-008.6
-	it.each(['a', 'DSC_0412-edited', 'a.b', ' a', 'Ähre (1) & co', 'a'.repeat(246), `${'a'.repeat(244)}ä`])('accepts %j', (name) => {
+	it.each(['a', 'DSC_0412-edited', 'a.b', ' a', 'Ähre (1) & co', 'a\u0085', 'a'.repeat(246), `${'a'.repeat(244)}ä`])('accepts %j', (name) => {
 		expect(exportNameError(name)).toBeNull()
 	})
 
@@ -51,7 +75,7 @@ describe('exportNameError', () => {
 	})
 
 	// spec: EDIT-008.6
-	it.each([...'/\\:*?"<>|\0\n\u001F\u007F\u0085'])('refuses the character %j', (character) => {
+	it.each([...'/\\:*?"<>|\0\n\u001F\u007F'])('refuses the character %j', (character) => {
 		expect(exportNameError(`a${character}b`)).toBe('character')
 	})
 
