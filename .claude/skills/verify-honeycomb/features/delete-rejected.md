@@ -33,7 +33,8 @@ closed (ADR 0108). The job strip and its panel mirror it (spec DELETE-005).
 
 - The card line "1 rejected photo · about … in 1 folder" with *Delete rejected…*
 - Scope (*Only ⟨folder⟩*, *⟨level⟩ and subfolders* and *Whole library*, as far as the entry point
-  offers them; *Include folders shared by you*), review with rescue, summary with the file count
+  offers them; the switches *Include folders shared by you* and *Only folders marked done*), review
+  with rescue, summary with the file count
 - The background run: the job strip (a floating card on a desktop, a full-width bar on a phone),
   its panel with per-folder progress, the end text, *Restore* and *Close*
 - Restore, a listing that times out, the phone layout and a reload mid-run (the page takes the
@@ -66,7 +67,9 @@ library-wide; hidden while originals are protected and on search results; DELETE
 Reject a photo in the Cull view (it is saved to the database), then open *Folders* in the app
 navigation and press *Delete rejected…* on the library card.
 
-The *Cull finished* card offers *Delete rejected…* too (not part of the journey).
+Not this dialog: the *Cull finished* card also has a *Delete rejected…*, only in its RAW section
+while rejected pairs are still present; it opens the reject review of the open folder (FOLDERS-008,
+not part of the journey).
 
 ## Driving it with Playwright (journey `cull-grid`, steps 6-7)
 
