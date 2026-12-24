@@ -22,6 +22,18 @@ Light, Colour, Effects, Detail, Crop and shows one group, with Copy settings, Pa
 Copy to next and the info overlay in the ⋮ menu. Rows of the *Later* list are shown disabled with
 a *Later* chip.
 
+In the side panel *Light* is open at first and more than one group may be open; *Auto*, a button with
+a wand icon, stands in its header. In the sheet *Auto* is a button beside the tabs and never the
+selected one, and the *Crop* tab is there once the crop tools are (EDIT-005).
+
+A slider is one row of 44 px that is a target as a whole: its name and its value stand above a track
+as wide as the row, plain in the same colours for every slider. A mostly horizontal drag from
+anywhere on the row moves the value from where it is; a press alone changes nothing, so a double tap
+is one undo step, and a vertical move scrolls. `Home` and `End` go to the ends of the range.
+*Midpoint* and *Feather* show, and count for the dot, only while *Vignette* is not 0. While a save
+runs every control that changes the edit is `aria-disabled`, stays focusable and says *Saving…*; the
+values stay readable, and the tabs and group headers still work.
+
 | Group | Settings |
 |---|---|
 | Light | Exposure, Contrast, Highlights, Shadows, Whites, Blacks |
@@ -30,7 +42,9 @@ a *Later* chip.
 | Detail | Sharpening |
 
 A RAW picture (EDIT-010) shows the chip *RAW* and has, in Colour, a *White balance* list above Temp
-and Tint and a *Profile* list, and in Detail *Noise reduction* (EDIT-011).
+and Tint and a *Profile* list, and in Detail *Noise reduction* (EDIT-011). *White balance* offers
+*As Shot*, and *Custom* only while that is the state; the presets join it with their values
+(EDIT-011.2). The Kelvin track gives three quarters of its width to the range below 10000 K.
 
 Keys inside Edit: `A` Auto, hold `Y` Before, `Shift+C` Copy settings, `Shift+V` Paste settings,
 `Shift+I` the info overlay, `Shift+S` Export, `Ctrl+Z` and `Ctrl+Shift+Z`, `Enter` or `Esc` Done,
@@ -197,3 +211,4 @@ editing a video: a video has no edit and no input kind (ADR 0125).
 | 2026-12-21 | RAW rows and the *RAW* chip; EDIT-004.18 removed, Before for a RAW picture (ADR 0126, task T00) |
 | 2026-12-22 | Edit is not offered on a video (.2, ADR 0125); stepping onto such a picture closes Edit (.11) |
 | 2026-12-23 | The undo and redo logic of .8 (T11); the keys and the screen come with T13 |
+| 2026-12-24 | The panel and the sheet as components (T12): the layouts of .3, and .4 to .7; the switch between them by width and the real-render proof come with T13 |
