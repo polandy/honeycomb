@@ -34,9 +34,9 @@ function mountSlider(id: string, value: number, { neutral = 0, disabled = false 
 	row.setPointerCapture = (pointer) => void captured.push(pointer)
 	const rail = wrapper.get('.edit-slider__rail').element
 	rail.getBoundingClientRect = () => new DOMRect(0, 0, TRACK, 4)
-	/** Sends a pointer event to the row. */
+	/** Sends a pointer event to the row; a move holds the button unless told otherwise. */
 	const pointer = (type: string, clientX: number, init: PointerEventInit & { time?: number } = {}) => {
-		const event = new PointerEvent(type, { bubbles: true, pointerId: 1, isPrimary: true, pointerType: 'touch', clientX, clientY: 20, ...init })
+		const event = new PointerEvent(type, { bubbles: true, pointerId: 1, isPrimary: true, pointerType: 'touch', clientX, clientY: 20, buttons: type === 'pointermove' ? 1 : 0, ...init })
 		Object.defineProperty(event, 'timeStamp', { value: init.time ?? 0 })
 		row.dispatchEvent(event)
 	}
@@ -147,6 +147,35 @@ describe('EditSlider', () => {
 		expect(captured).toEqual([1])
 		expect(document.activeElement).toBe(input.element)
 		wrapper.unmount()
+	})
+
+	// spec: EDIT-004.5
+	it('forgets a press that was released outside the row, also when a new one is dragged in', () => {
+		const { wrapper, log, captured, pointer } = mountSlider('contrast', 0)
+
+		pointer('pointerdown', 100, { pointerType: 'mouse' })
+		document.body.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 1, pointerType: 'mouse' }))
+		pointer('pointermove', 150, { pointerType: 'mouse', buttons: 0 })
+		pointer('pointermove', 200, { pointerType: 'mouse' })
+		wrapper.unmount()
+
+		expect(log).toEqual([])
+		expect(captured).toEqual([])
+	})
+
+	// spec: EDIT-004.5
+	it('moves nothing and ends a drag once no button is held, although no release was seen', () => {
+		const pressed = mountSlider('contrast', 0)
+		pressed.pointer('pointerdown', 100)
+		pressed.pointer('pointermove', 150, { buttons: 0 })
+		pressed.pointer('pointermove', 200)
+		const dragged = mountSlider('contrast', 0)
+		dragged.pointer('pointerdown', 100)
+		dragged.pointer('pointermove', 110)
+		dragged.pointer('pointermove', 200, { buttons: 0 })
+
+		expect(pressed.log).toEqual([])
+		expect(dragged.log).toEqual([START, 3, END])
 	})
 
 	// spec: EDIT-004.5

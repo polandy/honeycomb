@@ -102,6 +102,20 @@ describe('EditPanel as a sheet', () => {
 		expect(wrapper.emitted('update:group')).toEqual([['effects'], ['detail'], ['light']])
 	})
 
+	// spec: EDIT-004.3
+	it('falls back to Light as a whole when Crop is asked for without crop tools', async () => {
+		const { wrapper, labels, selected } = mountPanel('sheet', { group: 'crop' })
+		const tabs = wrapper.findAll('[role=tab]')
+
+		expect(labels()).toEqual(['Exposure', 'Contrast', 'Highlights', 'Shadows', 'Whites', 'Blacks'])
+		expect(selected()).toEqual(['Light'])
+		expect(tabs.map((tab) => tab.attributes('tabindex'))).toEqual(['0', '-1', '-1', '-1'])
+		expect(wrapper.get('[role=tabpanel]').attributes('aria-labelledby')).toBe(tabs[0]!.attributes('id'))
+
+		await tabs[1]!.trigger('click')
+		expect(selected()).toEqual(['Colour'])
+	})
+
 	// spec: EDIT-004.7
 	it('marks the changed tabs only', () => {
 		const { wrapper } = mountPanel('sheet', { settings: CHANGED })
@@ -174,6 +188,17 @@ describe.each(['panel', 'sheet'] as const)('EditPanel in the layout %s', (layout
 		expect(auto.attributes('data-tip')).toBe('Saving…')
 		expect(wrapper.findAll('input[type=range]').map((input) => input.attributes('aria-disabled'))).not.toContain(undefined)
 		expect(wrapper.get('[data-param=exposure] .edit-slider__value').text()).toBe('+0.65')
+	})
+
+	it('still changes the group while a save runs', async () => {
+		const { wrapper, labels } = mountPanel(layout, { disabled: true })
+		const control = wrapper.findAll(layout === 'sheet' ? '[role=tab]' : '.edit-group__header')[3]!
+
+		expect(control.attributes('aria-disabled')).toBeUndefined()
+		await control.trigger('click')
+
+		expect(wrapper.emitted('update:group')).toEqual([['detail']])
+		expect(labels()).toContain('Sharpening')
 	})
 
 	it('uses no native title', () => {
