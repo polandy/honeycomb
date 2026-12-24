@@ -6,8 +6,8 @@ import { perChannel } from '../colour.ts'
 import { BLACKS_ID, PARAMS, WHITES_ID } from '../schema.ts'
 
 /** How far white and black move at the full slider. */
-const WHITE_REACH = 0.2
-const BLACK_REACH = 0.14
+export const WHITE_REACH = 0.2
+export const BLACK_REACH = 0.14
 
 /** Whites and Blacks: moves of the end points that fade out towards the mid-tones. */
 export const endPoints: Adjustment = {

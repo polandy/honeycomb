@@ -6,8 +6,8 @@ import { GLSL_LUMA, luminance, perChannel } from '../colour.ts'
 import { INCREMENTAL_TEMPERATURE_ID, INCREMENTAL_TINT_ID, PARAMS } from '../schema.ts'
 
 /** The strength of the blue-yellow and of the green-magenta axis, as exponents of the gains. */
-const TEMP_STRENGTH = 0.4
-const TINT_STRENGTH = 0.25
+export const TEMP_STRENGTH = 0.4
+export const TINT_STRENGTH = 0.25
 
 /** Temp and Tint of a rendered picture: channel gains in linear light that keep each pixel's luminance. */
 export const whiteBalance: Adjustment = {

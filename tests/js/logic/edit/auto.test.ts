@@ -46,9 +46,9 @@ const DARK: Bins = { 10: 100, 40: 500, 90: 300, 140: 100 }
 const FLAT: Bins = { 105: 100, 115: 200, 120: 400, 130: 200, 140: 100 }
 const BRIGHT: Bins = { 60: 10, 120: 290, 150: 300, 200: 200, 250: 200 }
 
-// spec: EDIT-003.6
 describe('auto', () => {
 	// Percentile p is the first bin whose running count reaches p of 1000; after Exposure a value g is g * 2^(ev / 2.2).
+	// spec: EDIT-003.6
 	it('gives the expected values for a dark histogram', () => {
 		// p0.5 = p10 = 10, p25 = p50 = 40, p75 = p90 = 90, p99.5 = 140.
 		// Exposure 0.6 * 2.2 * log2(0.46 * 255 / 40) = 2.05, clamped to 2; gain 2^(2 / 2.2) = 1.87786.
@@ -62,6 +62,7 @@ describe('auto', () => {
 		expect(moved(auto(stats, UNEDITED))).toEqual([2, -10, 0, 33, -15, -40, 17, -18, 17, 0])
 	})
 
+	// spec: EDIT-003.6
 	it('gives the expected values for a flat histogram', () => {
 		// p0.5 = p10 = 105, p25 = 115, p50 = 120, p75 = p90 = 130, p99.5 = 140.
 		// Exposure 1.32 * log2(0.46 * 255 / 120) = -0.04, below 0.10, 0.
@@ -70,6 +71,7 @@ describe('auto', () => {
 		expect(moved(auto(statsOf(FLAT), UNEDITED))).toEqual([0, 30, 0, 0, 40, -40, 0, 0, 0, 0])
 	})
 
+	// spec: EDIT-003.6
 	it('gives the expected values for a bright histogram', () => {
 		// p0.5 = 60, p10 = p25 = 120, p50 = 150, p75 = 200, p90 = p99.5 = 250.
 		// Exposure 1.32 * log2(0.46 * 255 / 150) = -0.47, on the step -0.45; gain 2^(-0.45 / 2.2) = 0.86781.
@@ -93,6 +95,7 @@ describe('auto', () => {
 		expect(auto(statsOf({ 110: 1, 121: 8, 130: 1 }), UNEDITED).values.exposure).toBe(0)
 	})
 
+	// spec: EDIT-003.6
 	it('never gives a darker picture a lower Exposure', () => {
 		const exposures = Array.from({ length: 10 }, (_, step) => {
 			const bins = Object.fromEntries(Object.entries(DARK).map(([bin, count]) => [Number(bin) + step * 10, count]))
@@ -103,6 +106,7 @@ describe('auto', () => {
 		expect(exposures[0]).toBeGreaterThan(exposures[9] ?? Number.NaN)
 	})
 
+	// spec: EDIT-003.6
 	it.each([DARK, FLAT, BRIGHT])('moves Exposure by less than 0.15 on its own settings (%#)', (bins) => {
 		const first = auto(statsOf(bins), UNEDITED)
 		const second = auto(statsOf(bins), first)
@@ -120,6 +124,7 @@ describe('auto', () => {
 		expect(Math.abs(auto(imageStats(rendered), UNEDITED).values.exposure ?? Number.NaN)).toBeLessThan(0.15)
 	})
 
+	// spec: EDIT-003.6
 	it.each([DARK, FLAT, BRIGHT])('clips less than 0.5 % of the pixels at either end (%#)', (bins) => {
 		const src = greys(bins)
 		const { data } = renderReference(src, auto(imageStats(src), UNEDITED))
@@ -151,7 +156,7 @@ describe('auto', () => {
 	})
 
 	// spec: EDIT-003.4
-	it.each<[number, number[]]>([
+	it.each([
 		[19, [0, 0]],
 		[20, [17, -18]],
 	])('moves Temp and Tint from 2 %% near-neutral pixels on: %i of 1000', (count, expected) => {
