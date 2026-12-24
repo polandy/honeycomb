@@ -58,7 +58,7 @@ function mountScreen({ fake = {}, pictures = [photo(1), photo(2), photo(3)], ind
 	}, { context })
 	const { wrapper } = mounted
 	const root = wrapper.get<HTMLElement>('.edit-screen')
-	const button = (name: string) => wrapper.findAll('button').find((each) => each.attributes('aria-label') === name || each.text() === name)!
+	const button = (name: string) => wrapper.findAll<HTMLElement>('button, [role=button]').find((each) => each.attributes('aria-label') === name || each.text() === name)!
 	const exposure = () => wrapper.findAll<HTMLInputElement>('input[type=range]')[0]!
 	const settle = async () => {
 		await flushPromises()
@@ -311,6 +311,108 @@ describe('changing the edit', () => {
 		wrapper.get('[name="What is saved"]').element.setAttribute('aria-modal', 'true')
 		await press('Escape')
 		expect(wrapper.emitted('leave')).toBeUndefined()
+	})
+})
+
+describe('the crop tools', () => {
+	const CROP = { cx: 0, cy: 0, w: 300, h: 200, angle: 0 }
+	const cropped = { stored: new Map([[1, { ...exposed(0), crop: CROP }]]) }
+
+	it('open by the rail and give the sliders of the group before back by Adjust', async () => {
+		const { wrapper, button, settle } = mountScreen()
+		await settle()
+		await wrapper.findAll('.edit-group__header')[2]!.trigger('click')
+
+		await button('Crop and straighten').trigger('click')
+		expect(wrapper.get('.edit-panel__title').text()).toBe('Crop')
+		expect([button('Adjust').attributes('aria-pressed'), button('Crop and straighten').attributes('aria-pressed')]).toEqual(['false', 'true'])
+		expect(wrapper.findAll('.crop-overlay [role=button]')).toHaveLength(8)
+		expect(wrapper.find('.edit-group').exists()).toBe(false)
+
+		await button('Adjust').trigger('click')
+		expect(wrapper.find('.crop-overlay').exists()).toBe(false)
+		expect(wrapper.findAll('.edit-group__header').map((header) => header.attributes('aria-expanded'))).toEqual(['true', 'false', 'true', 'false'])
+	})
+
+	// spec: EDIT-005.3, EDIT-005.8
+	it('change the frame, which one Ctrl+Z gives back, and an arrow key on a handle leaves the photo where it is', async () => {
+		const { wrapper, button, press, settle } = mountScreen({ wide: false })
+		await settle()
+		await wrapper.findAll('[role=tab]').at(-1)!.trigger('click')
+		const width = () => parseFloat(wrapper.get<HTMLElement>('.crop-overlay__frame').element.style.width)
+		const whole = width()
+
+		await button('1:1').trigger('click')
+		expect(width()).toBeCloseTo(whole * 2 / 3, 3)
+		expect(button('1:1').attributes('aria-checked')).toBe('true')
+		await button('Left edge').trigger('keydown', { key: 'ArrowRight' })
+		expect(width()).toBeCloseTo(whole * 2 / 3 - whole * 0.01, 3)
+		expect(wrapper.emitted('goTo')).toBeUndefined()
+		await press('z', { ctrlKey: true })
+		await press('z', { ctrlKey: true })
+
+		expect(width()).toBeCloseTo(whole, 3)
+		expect(button('Free').attributes('aria-checked')).toBe('true')
+	})
+
+	// spec: EDIT-005.6, EDIT-001.12
+	it('write the crop and the turn on Done, list both before, and keep both open after a failed save', async () => {
+		const picture = photo(1)
+		let failed = [failureOf(picture, 'locked')]
+		const { wrapper, button, calls, settle, toasts } = mountScreen({ pictures: [picture], fake: { ...cropped, write: async () => failed } })
+		await settle()
+		await button('Crop and straighten').trigger('click')
+		await button('Right').trigger('click')
+		await button('What is saved').trigger('click')
+		const lines = wrapper.findAll('.saved-lines li').map((line) => line.text())
+		expect(lines).toEqual(expect.arrayContaining(['crs:HasCrop="True"', 'crs:CropLeft="0.25"', 'tiff:Orientation="6"']))
+		await wrapper.get('[name="What is saved"]').findAll('button').at(-1)!.trigger('click')
+
+		await button('Done').trigger('click')
+		await settle()
+		expect(toasts.map(({ kind }) => kind)).toEqual(['error'])
+		expect(wrapper.emitted('leave')).toBeUndefined()
+		failed = []
+		await button('Done').trigger('click')
+		await settle()
+
+		const written = [{ name: 'IMG_1', settings: { ...exposed(0), crop: { cx: 0, cy: 0, w: 200, h: 300, angle: 0 } }, orientation: 6 }]
+		expect(calls.writes).toEqual([written, written])
+		expect(wrapper.emitted('leave')).toHaveLength(1)
+	})
+
+	it('are blocked while a save runs, and say so', async () => {
+		const answer = deferred<readonly SidecarFailure[]>()
+		const { wrapper, button, settle } = mountScreen({ fake: { ...cropped, write: () => answer.promise } })
+		await settle()
+		await button('Crop and straighten').trigger('click')
+		await button('Flip').trigger('click')
+		await button('Done').trigger('click')
+		await flushPromises()
+		const frame = wrapper.get('.crop-overlay__frame').attributes('style')
+
+		expect(button('Left').attributes()).toMatchObject({ 'aria-disabled': 'true', 'data-tip': 'Saving…' })
+		await button('Left').trigger('click')
+		await button('Bottom edge').trigger('keydown', { key: 'ArrowUp' })
+		expect(wrapper.get('.crop-overlay__frame').attributes('style')).toBe(frame)
+
+		answer.resolve([])
+		await settle()
+		expect(wrapper.emitted('leave')).toHaveLength(1)
+	})
+
+	it('start with a free frame on the next photo', async () => {
+		const { live, button, settle } = mountScreen()
+		await settle()
+		await button('Crop and straighten').trigger('click')
+		await button('Original').trigger('click')
+		expect(button('Original').attributes('aria-checked')).toBe('true')
+
+		// The next photo's whole frame has its own shape, so a kept chip would still show as picked.
+		live.index = 1
+		await settle()
+
+		expect(button('Free').attributes('aria-checked')).toBe('true')
 	})
 })
 

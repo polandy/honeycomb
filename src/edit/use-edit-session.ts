@@ -13,7 +13,9 @@ import { computed, onScopeDispose, ref, shallowRef, watch } from 'vue'
 import { auto } from '../logic/edit/auto.ts'
 import { isNeutral } from '../logic/edit/schema.ts'
 import { imageMember } from '../logic/image-tiers.ts'
+import { normalOrientation } from '../logic/orientation.ts'
 import { editStep } from '../logic/undo.ts'
+import { reorientedCrop } from '../logic/xmp/edit-merge.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 import { t } from '../shared/l10n.ts'
 import { logger } from '../shared/logger.ts'
@@ -55,6 +57,8 @@ export function useEditSession({ context, picture, next, saved, say, sayError }:
 	const isAvailable = ref(true)
 	const problem = shallowRef<string | null>(null)
 	const source = shallowRef<EditSource | null>(null)
+	/** The orientation the pixels were loaded in; a turn in Edit shows without loading them again. */
+	const loadedOrientation = ref(normalOrientation())
 	const isSharpening = ref(false)
 	/** The edit the sidecars hold. */
 	const stored = shallowRef<EditWrite | null>(null)
@@ -69,7 +73,7 @@ export function useEditSession({ context, picture, next, saved, say, sayError }:
 	const state = computed<Phase>(() => (!isAvailable.value && phase.value !== EDIT_PHASE.SAVING ? EDIT_PHASE.UNAVAILABLE : phase.value))
 	const session = useSessionState({
 		accepts: () => state.value === EDIT_PHASE.READY,
-		autoOf: (settings) => (source.value === null ? null : auto(context.painter.measure(source.value, settings), settings)),
+		autoOf: (settings) => (source.value === null ? null : auto(context.painter.measure(source.value, { ...settings, crop: reorientedCrop(settings.crop, session.orientation.value, loadedOrientation.value) }), settings)),
 		onChange: () => {
 			closeAuto()
 			closeAuto = NO_MESSAGE
@@ -132,7 +136,8 @@ export function useEditSession({ context, picture, next, saved, say, sayError }:
 				return
 			}
 			stored.value = answer.edit
-			session.open(answer.edit.settings ?? EMPTY, answer.edit.source)
+			session.open(answer.edit.settings ?? EMPTY, answer.edit.source, answer.edit.orientation)
+			loadedOrientation.value = orientation
 			show(preview)
 			phase.value = EDIT_PHASE.READY
 			await sharpen(shown, orientation, opened)
@@ -179,13 +184,14 @@ export function useEditSession({ context, picture, next, saved, say, sayError }:
 		}
 		const shown = picture()
 		const settings = session.settings.value
-		const after: EditWrite = { ...before, settings: isNeutral(settings, before.source) ? null : settings }
+		const orientation = session.orientation.value
+		const after: EditWrite = { ...before, settings: isNeutral(settings, before.source) ? null : settings, orientation }
 		closeAuto()
 		closeError()
 		closeError = NO_MESSAGE
 		phase.value = EDIT_PHASE.SAVING
 		context.edits.put(shown, after)
-		const failed = await writeEdits(context.write, [{ picture: shown, edit: after }])
+		const failed = await writeEdits(context.write, [{ picture: shown, edit: after, ...(orientation === before.orientation ? {} : { orientation }) }])
 		phase.value = EDIT_PHASE.READY
 		if (failed.length > 0) {
 			saveFailed = true
@@ -195,7 +201,7 @@ export function useEditSession({ context, picture, next, saved, say, sayError }:
 		}
 		saveFailed = false
 		stored.value = after
-		session.open(settings, after.source)
+		session.open(settings, after.source, orientation)
 		context.edits.keep(shown, after)
 		saved(editStep([{ picture: shown, before, after }]), stepped)
 		return true
@@ -242,7 +248,11 @@ export function useEditSession({ context, picture, next, saved, say, sayError }:
 		/** Why the edit cannot run, in the user's words; null while it can. */
 		problem: computed(() => (state.value === EDIT_PHASE.UNAVAILABLE ? unavailableText() : problem.value)),
 		/** The edit as a save would write it, null before it is read. */
-		edit: computed<EditWrite | null>(() => (stored.value === null ? null : { ...stored.value, settings: session.settings.value })),
+		edit: computed<EditWrite | null>(() => (stored.value === null ? null : { ...stored.value, settings: session.settings.value, orientation: session.orientation.value })),
+		/** The orientation the pixels lie in, which a turn since then does not change. */
+		loadedOrientation: computed(() => loadedOrientation.value),
+		/** The orientation a save would write, null while the edit does not turn the photo. */
+		turnedTo: computed(() => (stored.value === null || stored.value.orientation === session.orientation.value ? null : session.orientation.value)),
 		/** The kind of pixels the settings work on. */
 		facts: computed<SourceFacts>(() => stored.value?.source ?? RENDERED),
 		/** Whether no pixels load and no save runs. */

@@ -1,18 +1,16 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import type { EditSettings } from './schema.ts'
-
-/** An undone or redone step: its label and the settings to show now. */
-interface HistoryStep {
+/** An undone or redone step: its label and the settings to show now, in whatever shape the history keeps them. */
+interface HistoryStep<S> {
 	readonly label: string
-	readonly settings: EditSettings
+	readonly settings: S
 }
 
 /** The labelled undo and redo stack of one edit; the first commit is its start. */
-export function createHistory(limit: number) {
-	let past: HistoryStep[] = []
-	let future: HistoryStep[] = []
-	let current: HistoryStep | null = null
+export function createHistory<S>(limit: number) {
+	let past: HistoryStep<S>[] = []
+	let future: HistoryStep<S>[] = []
+	let current: HistoryStep<S> | null = null
 	let label = ''
 
 	return {
@@ -21,7 +19,7 @@ export function createHistory(limit: number) {
 			label = name
 		},
 		/** Adds the settings as a new step and forgets what was undone. */
-		commit(settings: EditSettings): void {
+		commit(settings: S): void {
 			if (current !== null) {
 				past = [...past, current].slice(-limit)
 			}
@@ -29,7 +27,7 @@ export function createHistory(limit: number) {
 			future = []
 		},
 		/** Goes one step back; null at the start. */
-		undo(): HistoryStep | null {
+		undo(): HistoryStep<S> | null {
 			const previous = past.at(-1)
 			if (current === null || previous === undefined) {
 				return null
@@ -41,7 +39,7 @@ export function createHistory(limit: number) {
 			return { label: undone.label, settings: previous.settings }
 		},
 		/** Goes one undone step forward again; null when there is none. */
-		redo(): HistoryStep | null {
+		redo(): HistoryStep<S> | null {
 			const [next, ...rest] = future
 			if (current === null || next === undefined) {
 				return null

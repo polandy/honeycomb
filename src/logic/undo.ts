@@ -18,7 +18,7 @@ export const UNDO_LIMIT = 50
 /** The kind of a saved edit's step. */
 export const EDIT_STEP = 'edit'
 
-/** A picture's edit before and after a save. */
+/** A picture's edit before and after a save, each with the orientation it is shown in; where the two differ, the edit turned the photo (EDIT-001.12). */
 export interface EditChange {
 	readonly picture: Picture<ListingEntry>
 	readonly before: EditWrite

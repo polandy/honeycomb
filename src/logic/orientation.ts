@@ -28,6 +28,7 @@ const MATRICES: Readonly<Record<number, Matrix>> = {
 const NORMAL = 1
 const QUARTER_RIGHT: Matrix = MATRICES[6]!
 const QUARTER_LEFT: Matrix = MATRICES[8]!
+const MIRROR: Matrix = MATRICES[2]!
 
 /** The orientation of an untouched picture. */
 export function normalOrientation(): number {
@@ -41,8 +42,12 @@ export function orientationOf(value: number | null): number {
 
 /** The orientation after a quarter turn to the left or right of what the picture shows. */
 export function rotateOrientation(orientation: number, direction: TurnDirection): number {
-	const turned = multiply(direction === 'right' ? QUARTER_RIGHT : QUARTER_LEFT, matrixOf(orientation))
-	return Number(Object.keys(MATRICES).find((key) => same(MATRICES[Number(key)]!, turned)))
+	return orientationBy(direction === 'right' ? QUARTER_RIGHT : QUARTER_LEFT, orientation)
+}
+
+/** The orientation after mirroring what the picture shows left to right. */
+export function flipOrientation(orientation: number): number {
+	return orientationBy(MIRROR, orientation)
 }
 
 /** The turn to show on an image the browser or a preview already shows upright by its file's own orientation (`fileOrientation`), so that it shows `effective`. */
@@ -50,6 +55,12 @@ export function displayTurn(effective: number, fileOrientation: number | null): 
 	const [a, b, c, d] = multiply(matrixOf(effective), transpose(matrixOf(orientationOf(fileOrientation))))
 	const identity = a === 1 && d === 1 && b === 0 && c === 0
 	return { css: identity ? '' : `matrix(${a}, ${c}, ${b}, ${d}, 0, 0)`, swapsAxes: a === 0 }
+}
+
+/** The orientation that shows the picture of `orientation` moved by `change`. */
+function orientationBy(change: Matrix, orientation: number): number {
+	const moved = multiply(change, matrixOf(orientation))
+	return Number(Object.keys(MATRICES).find((key) => same(MATRICES[Number(key)]!, moved)))
 }
 
 /** The matrix of an orientation; normal for a value that is none. */

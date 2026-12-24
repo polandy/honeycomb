@@ -183,3 +183,43 @@ describe('createSession', () => {
 		expect(session.undo()).toBe(false)
 	})
 })
+
+describe('the orientation of the open edit', () => {
+	const turnedRight = (session: ReturnType<typeof open>) => session.applyState('Turn', (state) => ({ ...state, orientation: 6 }))
+
+	// spec: EDIT-005.5
+	it('is one step together with the settings, and a change of either is a change', () => {
+		const session = createSession(saved, SOURCE, 3)
+		expect(session.state()).toEqual({ settings: saved, orientation: 3 })
+
+		session.applyState('Turn', ({ settings }) => ({ settings: set(settings, { exposure: 1 }), orientation: 8 }))
+		expect(session.dirty).toBe(true)
+		expect(session.undo()).toBe(true)
+		expect(session.state()).toEqual({ settings: saved, orientation: 3 })
+		expect(session.dirty).toBe(false)
+		expect(session.undo()).toBe(false)
+		expect(session.redo()).toBe(true)
+		expect([session.state().orientation, exposureOf(session)]).toEqual([8, 1])
+	})
+
+	// spec: EDIT-005.6
+	it('stays when settings change, reset or slide', () => {
+		const session = open()
+		turnedRight(session)
+
+		slide(session, 1)
+		session.apply('Reset', () => neutral(SOURCE))
+
+		expect(session.state().orientation).toBe(6)
+		expect(steps(session)).toBe(3)
+	})
+
+	it('goes back to the saved one on cancel', () => {
+		const session = open()
+		turnedRight(session)
+
+		session.cancel()
+
+		expect([session.state().orientation, session.dirty]).toEqual([1, false])
+	})
+})
