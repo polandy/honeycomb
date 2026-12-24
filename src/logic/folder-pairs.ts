@@ -132,13 +132,17 @@ export function shortenPath(path: string, budget: number, kept: ReadonlySet<numb
 /** The shortened paths of a pair's two sides. */
 export type PairTexts = Readonly<Record<PairSide, string>>
 
-/** Adds to `kept` the shortest segment in which `path` differs from one of `others`; false when none is left. */
+/** Adds to `kept` the shortest hidden segment in which `path` differs from one of `others` by position, else the last hidden one; false when none is left. */
 function keepDifference(path: string, others: readonly string[], kept: Set<number>): boolean {
+	const segments = path.split('/')
 	const split = others.filter((other) => other !== path).map((other) => other.split('/'))
-	const [next] = path.split('/')
-		.map((segment, index, all) => ({ segment, index, shown: index === all.length - 1 || kept.has(index) }))
-		.filter(({ segment, index, shown }) => !shown && split.some((other) => other[index] !== segment))
-		.toSorted((first, second) => first.segment.length - second.segment.length)
+	if (split.length === 0) {
+		return false
+	}
+	const hidden = segments.slice(0, -1).map((segment, index) => ({ segment, index })).filter(({ index }) => !kept.has(index))
+	const differing = hidden.filter(({ segment, index }) => split.some((other) => other[index] !== segment))
+	// A folder repeated deeper differs in no position, so the path grows from its end.
+	const next = differing.toSorted((first, second) => first.segment.length - second.segment.length)[0] ?? hidden.at(-1)
 	if (next !== undefined) {
 		kept.add(next.index)
 	}

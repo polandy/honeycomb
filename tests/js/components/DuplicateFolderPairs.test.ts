@@ -5,7 +5,7 @@ import type NcSelect from '@nextcloud/vue/components/NcSelect'
 import type { FolderPair } from '../../../src/logic/folder-pairs.ts'
 
 import { mount } from '@vue/test-utils'
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwitch'
 import NcTextField from '@nextcloud/vue/components/NcTextField'
 import DuplicateFolderPairs from '../../../src/components/DuplicateFolderPairs.vue'
@@ -18,7 +18,7 @@ const NEEDS = pair('2', { decide: 3, savedBytes: 900, a: side(1, 'Exports/Web', 
 const PAIRS: FolderPair[] = [pair('1', { savedBytes: 100 }), NEEDS, SLIDE]
 
 function mountPairs(over: Record<string, unknown> = {}) {
-	return mount(DuplicateFolderPairs, { props: { pairs: PAIRS, loaded: true, failed: false, roots: ['/Photos', '/Pictures'], breakpoint: 'desktop', ...over } })
+	return mount(DuplicateFolderPairs, { props: { pairs: PAIRS, loaded: true, failed: false, roots: ['/Photos', '/Pictures'], ...over } })
 }
 
 type Wrapper = ReturnType<typeof mountPairs>
@@ -35,14 +35,28 @@ async function type(wrapper: Wrapper, text: string): Promise<void> {
 	await wrapper.vm.$nextTick()
 }
 
+const PHONE_PX = 390
+const TABLET_PX = 1024
+const DESKTOP_PX = 1440
+
+/** Makes the window `width` px wide for the path budget. */
+function atWidth(width: number): void {
+	vi.stubGlobal('matchMedia', (query: string) => ({ matches: width <= Number(/max-width: (\d+)px/.exec(query)?.[1]), addEventListener: vi.fn(), removeEventListener: vi.fn() }))
+}
+
+beforeEach(() => atWidth(DESKTOP_PX))
+afterEach(() => vi.unstubAllGlobals())
+
 const rows = (wrapper: ReturnType<typeof mountPairs>) => wrapper.findAll('[data-folder-pair]')
 
 describe('PathText', () => {
 	// spec: DUPLICATES-004.10
 	it('shows the whole path within the budget and the cut one beyond it, with the full path in the title and the accessible text', () => {
 		const path = 'Photos/Handy-Backup/DCIM/Camera'
-		const whole = mount(PathText, { props: { path, breakpoint: 'tablet' } })
-		const cut = mount(PathText, { props: { path, breakpoint: 'phone' } })
+		atWidth(TABLET_PX)
+		const whole = mount(PathText, { props: { path } })
+		atWidth(PHONE_PX)
+		const cut = mount(PathText, { props: { path } })
 
 		expect(whole.find('[data-path-shown]').text()).toBe(path)
 		expect(cut.find('[data-path-shown]').text()).toBe('Photos/…/DCIM/Camera')
@@ -66,8 +80,9 @@ describe('PathText', () => {
 describe('the pair rows', () => {
 	// spec: DUPLICATES-004.16
 	it('keeps the segment that tells two shown rows apart', () => {
+		atWidth(PHONE_PX)
 		const between = (card: string) => side(1, `Photos/Shared-holiday-archive-2023/${card}/Shared-camera-card-backup/170_CAM`, 'backup')
-		const wrapper = mountPairs({ pairs: [pair('1', { a: between('64G') }), pair('2', { a: between('128G') })], breakpoint: 'phone' })
+		const wrapper = mountPairs({ pairs: [pair('1', { a: between('64G') }), pair('2', { a: between('128G') })] })
 
 		expect(rows(wrapper).map((row) => row.find('[data-path-shown]').text())).toEqual(['Photos/…/64G/…/170_CAM', 'Photos/…/128G/…/170_CAM'])
 	})

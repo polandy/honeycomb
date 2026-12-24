@@ -3,7 +3,7 @@
   - SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 <script setup lang="ts">
-import type { FolderKind, FolderPair, PathBreakpoint } from '../logic/folder-pairs.ts'
+import type { FolderKind, FolderPair } from '../logic/folder-pairs.ts'
 
 import { computed, ref } from 'vue'
 import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwitch'
@@ -16,7 +16,7 @@ import ListFailedState from './ListFailedState.vue'
 import PathText from './PathText.vue'
 import { copiesText } from '../duplicates/duplicates-text.ts'
 import { coverageText, kindText, moreFoldersText, PAIR_ARROW, pairDecideText, pairName, pairStateText } from '../duplicates/folder-pairs-text.ts'
-import { ALL_KINDS, FOLDER_KINDS, pairTexts, PATH_BUDGET, visiblePairs } from '../logic/folder-pairs.ts'
+import { ALL_KINDS, FOLDER_KINDS, pairTexts, visiblePairs } from '../logic/folder-pairs.ts'
 import { formatFileSize, t } from '../shared/l10n.ts'
 import { usePathBudget } from '../shared/path-breakpoint.ts'
 
@@ -28,8 +28,6 @@ const props = defineProps<{
 	failed: boolean
 	/** The library roots; the root filter is offered for more than one. */
 	roots: readonly string[]
-	/** Forces the width class of the paths; the window sets it otherwise. */
-	breakpoint?: PathBreakpoint | undefined
 }>()
 
 const emit = defineEmits<{
@@ -53,8 +51,8 @@ const search = ref('')
 const needsDecision = ref(false)
 
 const shown = computed(() => visiblePairs(props.pairs, { root: rootChoice.value.value, kind: kindChoice.value.value, search: search.value, needsDecision: needsDecision.value }))
-const windowBudget = usePathBudget()
-const texts = computed(() => pairTexts(shown.value, props.breakpoint === undefined ? windowBudget.value : PATH_BUDGET[props.breakpoint]))
+const budget = usePathBudget()
+const texts = computed(() => pairTexts(shown.value, budget.value))
 </script>
 
 <template>

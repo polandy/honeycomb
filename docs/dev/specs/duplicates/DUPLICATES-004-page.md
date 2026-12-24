@@ -157,7 +157,8 @@ and the cleanup (X5, X6) are not part of it: the page removes nothing.
 - **Then** each such row also shows the shortest segment in which a path differs, more of them
   until no two different pairs read the same (`Photos/…/64G/…/170_CAM` and
   `Photos/…/128G/…/170_CAM`); the first segment goes before the text passes the budget
-  (`…/Nikon-Body-12/…/170_CAM`); a differing segment longer than the budget stays whole and wraps,
+  (`…/Nikon-Body-12/…/170_CAM`); a path that only repeats a folder deeper shows the repeat
+  (`…/Camera-card-backup/Camera-card-backup`); a differing segment longer than the budget stays whole and wraps,
   breaking after a `/` where one is near, without sideways scroll at 390 px; rows that already
   read differently, and two-segment paths, stay as they are
 

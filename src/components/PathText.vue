@@ -3,23 +3,19 @@
   - SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 <script setup lang="ts">
-import type { PathBreakpoint } from '../logic/folder-pairs.ts'
-
 import { computed } from 'vue'
-import { PATH_BUDGET, shortenPath } from '../logic/folder-pairs.ts'
+import { shortenPath } from '../logic/folder-pairs.ts'
 import { usePathBudget } from '../shared/path-breakpoint.ts'
 
 const props = defineProps<{
 	/** The whole path; it stays in the title and in the text a screen reader reads. */
 	path: string
-	/** Forces a width class; the window sets it otherwise. */
-	breakpoint?: PathBreakpoint | undefined
 	/** The text to show instead of the path cut to the budget. */
 	shown?: string | undefined
 }>()
 
-const windowBudget = usePathBudget()
-const text = computed(() => props.shown ?? shortenPath(props.path, props.breakpoint === undefined ? windowBudget.value : PATH_BUDGET[props.breakpoint]))
+const budget = usePathBudget()
+const text = computed(() => props.shown ?? shortenPath(props.path, budget.value))
 /** The text cut after each slash, where a line may break. */
 const parts = computed(() => text.value.split(/(?<=\/)/))
 </script>
