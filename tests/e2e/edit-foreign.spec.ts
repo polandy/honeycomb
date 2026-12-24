@@ -106,6 +106,12 @@ function pastTheEdge(page: Page) {
 }
 const scrollsSideways = (page: Page) => page.evaluate(() => document.scrollingElement!.scrollWidth > document.scrollingElement!.clientWidth)
 
+/** Waits until the look-alike lookup is answered and the path is fitted, or the name opens it in its place. */
+async function titleRowSettled(loupe: Locator): Promise<void> {
+	await expect(loupe.getByRole('button', { name: 'No copies or similar photos' })).toBeVisible()
+	await expect(loupe.locator('nav.loupe-context[data-fitted], .loupe-title-row__name button').first()).toBeAttached()
+}
+
 /** The chip's smaller side, which a finger needs 44 px of. */
 async function smallerSide(chip: Locator): Promise<number> {
 	const box = (await chip.boundingBox())!
@@ -160,7 +166,6 @@ test.describe('on a touch screen', () => {
 
 	// spec: EDIT-004.19
 	test('a tap on the chip shows the note, and the chips keep every control in place and in reach', async ({ page }) => {
-		test.slow()
 		const { loupe, folder } = await openForeign(page)
 		for (const size of SIZES) {
 			await page.setViewportSize(size)
@@ -171,7 +176,8 @@ test.describe('on a touch screen', () => {
 			await expect(chip).toHaveText('Edited elsewhere')
 			expect(await scrollsSideways(page), `loupe ${size.width}`).toBe(false)
 			expect(await pastTheEdge(page), `loupe ${size.width}`).toEqual([])
-			await expect.poll(() => faultsOf(loupe.locator('.loupe-title-row')), `loupe ${size.width}`).toEqual([])
+			await titleRowSettled(loupe)
+			expect(await faultsOf(loupe.locator('.loupe-title-row')), `loupe ${size.width}`).toEqual([])
 			expect(await smallerSide(chip), `loupe ${size.width}`).toBeGreaterThanOrEqual(44)
 		}
 		await page.setViewportSize(SIZES[0]!)
