@@ -14,7 +14,7 @@ import TagFilter from './TagFilter.vue'
 import { COLOUR_LABEL_SWATCHES, colourLabelName } from '../cull/colour-labels.ts'
 import { folderLabel } from '../logic/cull.ts'
 import { COLOUR_LABELS } from '../logic/decision.ts'
-import { activeFilterCount, DEFAULT_FILTERS, toggleChip } from '../logic/picture-filter.ts'
+import { activeFilterCount, DEFAULT_FILTERS, EDITED, toggleChip } from '../logic/picture-filter.ts'
 import { formatNumber, t } from '../shared/l10n.ts'
 import { tip } from '../shared/tooltip-flow.ts'
 
@@ -40,7 +40,7 @@ const emit = defineEmits<{
 const clearTo = computed(() => props.defaults ?? DEFAULT_FILTERS)
 
 /** The filter groups that select several chips by value. */
-type ChipGroup = 'colourLabels' | 'pairings' | 'keepRaw' | 'folders' | 'hints'
+type ChipGroup = 'colourLabels' | 'pairings' | 'keepRaw' | 'folders' | 'hints' | typeof EDITED
 
 const textGroups = computed(() => {
 	const groups: { group: ChipGroup, label: string, chips: { value: string, label: string }[] }[] = [
@@ -55,6 +55,9 @@ const textGroups = computed(() => {
 		] },
 		{ group: 'hints', label: t('honeycomb', 'Hints'), chips: [
 			{ value: 'shake-risk', label: t('honeycomb', 'Shake risk') },
+		] },
+		{ group: EDITED, label: t('honeycomb', 'Edit'), chips: [
+			{ value: EDITED, label: t('honeycomb', 'Edited') },
 		] },
 	]
 	if (props.folders.length > 1) {

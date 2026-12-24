@@ -184,10 +184,12 @@ export function useEditSession({ context, picture, next, saved, say, sayError }:
 		closeError()
 		closeError = NO_MESSAGE
 		phase.value = EDIT_PHASE.SAVING
+		context.edits.put(shown, after)
 		const failed = await writeEdits(context.write, [{ picture: shown, edit: after }])
 		phase.value = EDIT_PHASE.READY
 		if (failed.length > 0) {
 			saveFailed = true
+			context.edits.takeBack(shown, after)
 			closeError = sayError(openEditNotSavedText(failed))
 			return false
 		}

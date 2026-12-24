@@ -133,8 +133,8 @@ const similarity = useAppSimilarity({ hashes: props.similarityHashes, listEntrie
 const orphaned = useAppOrphanedSidecars(props.orphanedSidecars, props.storage, jobs)
 const images = imageRequests({ hashImage: props.hashImage, measureImage: props.measureImage, warmPreviews: props.warmPreviews })
 const rotation = useAppRotation(sidecarFlow.sync)
-const edit = provideEditContext({ sync: sidecarFlow.sync, toast, imageUrl: props.imageUrl, turnOf: rotation.turnOf, flushWrites, viewState: viewStateApi, listFolders: listCountedFolders, listEntries: props.listEntries, reloadFolder })
-const cull = useCull({ hashImage: images.hashImage, saveVisualHashes: props.saveVisualHashes, measureImage: images.measureImage, saveQualityValues: props.saveQualityValues, paused: () => similarity.run.hashing.value, wait: waitSeconds(props.schedule), warmPreviews: images.warmPreviews, flags: { ...props.flags, save: folderPictures.decide }, lookupSeries: props.lookupSeries, saveSeries: props.saveSeries, tags: props.tags }, props.storage, () => settings.value, sidecars, flagsNotSaved, (step, back) => edit.effect(step, back))
+const edit = provideEditContext({ sync: sidecarFlow.sync, toast, imageUrl: props.imageUrl, turnOf: rotation.turnOf, loads: images.loads, flushWrites, viewState: viewStateApi, listFolders: listCountedFolders, listEntries: props.listEntries, reloadFolder })
+const cull = useCull({ hashImage: images.hashImage, saveVisualHashes: props.saveVisualHashes, measureImage: images.measureImage, saveQualityValues: props.saveQualityValues, paused: () => similarity.run.hashing.value, wait: waitSeconds(props.schedule), warmPreviews: images.warmPreviews, flags: { ...props.flags, save: folderPictures.decide }, lookupSeries: props.lookupSeries, saveSeries: props.saveSeries, tags: props.tags, isEdited: edit.edits.isEdited }, props.storage, () => settings.value, sidecars, flagsNotSaved, (step, back) => edit.effect(step, back))
 const { folderSet, pictures, folders, view, progress, filtersOpen, pickerOpen, tileSize } = cull
 onScopeDispose(props.onPageHide(cull.hideFlags))
 const gridScreen = useTemplateRef<InstanceType<typeof GridScreen>>('gridScreen')

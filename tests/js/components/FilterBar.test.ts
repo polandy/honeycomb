@@ -52,6 +52,23 @@ describe('FilterBar', () => {
 		expect(chip(mountBar({ hints: new Set(['shake-risk']) }), 'Shake risk').attributes('aria-pressed')).toBe('true')
 	})
 
+	// spec: EDIT-007.4, GRID-002.19
+	it('has the group Edit whose chip switches the filter Edited, which Clear filters resets', async () => {
+		const wrapper = mountBar()
+		const group = wrapper.findAll('[role="group"]').find((found) => plain(found.attributes('aria-label')) === 'Edit')!
+
+		expect(group.findAll('button').map((button) => plain(button.text()))).toEqual(['Edited'])
+		expect(chip(wrapper, 'Edited').attributes('aria-pressed')).toBe('false')
+		await chip(wrapper, 'Edited').trigger('click')
+		expect(emitted(wrapper)).toEqual([{ ...DEFAULT_FILTERS, edited: new Set(['edited']) }])
+
+		const pressed = mountBar({ edited: new Set(['edited']) })
+		expect(chip(pressed, 'Edited').attributes('aria-pressed')).toBe('true')
+		await chip(pressed, 'Edited').trigger('click')
+		await chip(pressed, 'Clear filters').trigger('click')
+		expect(emitted(pressed)).toEqual([DEFAULT_FILTERS, DEFAULT_FILTERS])
+	})
+
 	// spec: GRID-002.3
 	it('selects Any while no rating filter is active and disables the comparison', () => {
 		const wrapper = mountBar()
