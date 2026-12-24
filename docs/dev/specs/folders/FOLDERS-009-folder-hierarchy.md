@@ -344,7 +344,6 @@ folders: phase 2.
   *Cull* opens `subfolders: false`; once the folder is done and *Hide done* is on, the list says
   *Every folder here is done.*
 
-
 ## History
 
 | Date | Change |
