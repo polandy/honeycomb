@@ -103,7 +103,8 @@ const isBlocked = computed(() => state.value === EDIT_PHASE.FAILED || state.valu
 const waitText = computed(() => (state.value === EDIT_PHASE.READY ? null : state.value === EDIT_PHASE.SAVING ? savingText() : loadingText()))
 /** Whether there is a photo to compare: saving changes nothing about that. */
 const isShown = () => state.value === EDIT_PHASE.READY || state.value === EDIT_PHASE.SAVING
-const compare = useCompare(isShown)
+/** The crop tool offers neither *Before* nor the split view. */
+const compare = useCompare(() => isShown() && !isCropping.value)
 /** Why *Before* and the split view cannot run, null while they can. */
 const compareText = computed(() => (isShown() ? null : loadingText()))
 const settled = computed(() => edit.settled.value && stage.value?.settled !== false)
@@ -239,7 +240,7 @@ onBeforeUnmount(() => {
 					</template>
 				</EditStage>
 				<CompareButtons
-					v-if="!wide && !isBlocked"
+					v-if="!wide && !isBlocked && !isCropping"
 					class="edit-screen__compare"
 					layout="stage"
 					:waitText="compareText"

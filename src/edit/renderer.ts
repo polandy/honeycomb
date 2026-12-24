@@ -19,6 +19,12 @@ import { CONTEXT_LOST, CONTEXT_RESTORED, EditingUnavailableError, openContext, r
 /** What the canvas shows: the view of the geometry, and the canvas in device pixels. */
 export type View = ReturnType<typeof viewTransform> & { readonly canvas: Size }
 
+/** Whole pixels of the canvas, from its top left. */
+export interface CanvasArea extends Size {
+	readonly left: number
+	readonly top: number
+}
+
 /** What the edit model needs to know about the source's pixels. */
 export function factsOf({ kind, camera }: EditSource): SourceFacts {
 	return camera === undefined ? { kind } : { kind, asShot: camera.asShot }
@@ -30,8 +36,8 @@ export interface Renderer {
 	accepts(source: EditSource): boolean
 	/** Throws a TextureTooLargeError for pixels this device cannot take, and keeps the picture before. */
 	setSource(source: EditSource): void
-	/** Left of the canvas column `split` the picture stays unedited. Throws an EditingUnavailableError while the context is away. */
-	draw(settings: EditSettings, view: View, compare?: { readonly split: number | null }): void
+	/** In the area `split` the picture stays unedited. Throws an EditingUnavailableError while the context is away. */
+	draw(settings: EditSettings, view: View, compare?: { readonly split: CanvasArea | null }): void
 	/** The last picture; a pixel outside the photo is black. */
 	readPixels(): PixelGrid
 	/** How long the last picture took to draw; null before the first. */
@@ -118,7 +124,7 @@ export function createRenderer(canvas: HTMLCanvasElement, { clock = () => perfor
 	const registry = createRegistry(registered)
 	const events = new AbortController()
 	let source: EditSource | null = null
-	let last: { readonly settings: EditSettings, readonly view: View, readonly split: number } | null = null
+	let last: { readonly settings: EditSettings, readonly view: View, readonly split: CanvasArea | null } | null = null
 	let program: { readonly kind: InputKind, readonly compiled: EditProgram } | null = null
 	let pictures: Pictures | null = null
 	let ms: number | null = null
@@ -184,11 +190,11 @@ export function createRenderer(canvas: HTMLCanvasElement, { clock = () => perfor
 			airlight,
 		})
 		show(settings)
-		const column = Math.round(split)
-		if (column > 0) {
-			// The unedited picture overwrites the edit left of the split, so it goes through the same stages.
+		if (split !== null) {
+			// The unedited picture overwrites the edit there, so it goes through the same stages.
 			gl.enable(gl.SCISSOR_TEST)
-			gl.scissor(0, 0, column, view.canvas.height)
+			// WebGL counts the rows from the bottom.
+			gl.scissor(split.left, view.canvas.height - split.top - split.height, split.width, split.height)
 			show(beforeOf(settings, facts))
 			gl.disable(gl.SCISSOR_TEST)
 		}
@@ -230,7 +236,7 @@ export function createRenderer(canvas: HTMLCanvasElement, { clock = () => perfor
 		draw: (settings, view, compare) => {
 			assertAlive()
 			const start = clock()
-			last = { settings, view, split: compare?.split ?? 0 }
+			last = { settings, view, split: compare?.split ?? null }
 			paint(last)
 			// Reading a pixel waits until the picture is drawn.
 			read({ width: 1, height: 1 })

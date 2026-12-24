@@ -53,6 +53,7 @@ const emit = defineEmits<{
 			</template>
 		</NcButton>
 		<CompareButtons
+			:class="{ 'edit-rail__compare--away': props.cropping }"
 			layout="rail"
 			:waitText="props.compareText"
 			:split="props.split"
@@ -108,6 +109,11 @@ const emit = defineEmits<{
 	margin: var(--default-grid-baseline) 0;
 	border: 0;
 	border-top: 1px solid var(--color-border);
+}
+
+/* The crop tool offers neither; their room stays, so that no button moves. */
+.edit-rail__compare--away {
+	visibility: hidden;
 }
 
 .edit-rail [aria-disabled='true'] {

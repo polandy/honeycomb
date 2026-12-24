@@ -439,6 +439,14 @@ describe('the unedited picture', () => {
 		expect(webgl.scissors.at(-1)).toEqual(area)
 	})
 
+	it('finds the left half of a turned photo twice as wide as high, whose half is a square', async () => {
+		const { webgl } = mountStage({ source: greySource({ width: 800, height: 1600 }), split: 0.5, orientation: 6 })
+		await nextTick()
+		runFrames()
+
+		expect(webgl.scissors.at(-1)).toEqual([0, 0, 300, 300])
+	})
+
 	it('draws the turned crop unedited while Before is held', async () => {
 		const { webgl } = mountStage({ settings: { ...exposed(1), crop: { cx: 0, cy: 100, w: 200, h: 400, angle: 0 } }, orientation: 6, before: true })
 		await nextTick()
