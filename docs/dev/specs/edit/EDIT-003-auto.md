@@ -30,6 +30,9 @@ develop, and step 6 returns a temperature and a tint (EDIT-011) instead of incre
 | 7 | Vibrance | From the mean saturation: up to +28 for a dull picture, 0 for a colourful one |
 | – | Saturation | Always 0 |
 
+A picture without tonal range (empty, or every pixel in one bin of the histogram) gives nothing to
+analyse: Auto sets its Light and Colour sliders to neutral.
+
 The constants are the mockup's until task T21 fits them; the rules stay.
 
 ## Acceptance criteria
@@ -72,9 +75,12 @@ The constants are the mockup's until task T21 fits them; the rules stay.
 - **Given** synthetic histograms, among them a dark, a flat and a bright one with fixed expected
   values
 - **When** Auto runs on them
-- **Then** it gives the expected values, a darker input never gets a lower Exposure, Auto on its
-  own result moves Exposure by less than 0.15, and the predicted share of clipped pixels at either
-  end stays below 0.5 %
+- **Then** it gives the expected values, of pictures with tonal range a darker one never gets a
+  lower Exposure, Auto over its own slider values moves Exposure by less than 0.15 (it reads the
+  unedited picture, so nothing adds up), and the share of clipped pixels at either end stays below
+  0.5 %; for a grey picture of one narrow tone band whose median is within a third of a stop of
+  the target, Auto on the rendered result also finds less than 0.15 of Exposure to move (farther
+  off, the 60 % share of step 1 and the other sliders can leave more)
 
 ### EDIT-003.7 – Auto recovers a degraded picture
 
@@ -108,3 +114,4 @@ which decides whether the targets are right but gates nothing.
 |---|---|
 | 2026-12-21 | Accepted with the owner's approval of the editing concept and mockup (step E0) |
 | 2026-12-21 | Auto for a RAW picture: its input and EDIT-003.9 (ADR 0126, task T00) |
+| 2026-12-24 | The analyser for a rendered picture: EDIT-003.2 to .6; a picture without tonal range is neutral, and .6 says what "its own result" means (task T10) |
