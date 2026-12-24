@@ -6,13 +6,18 @@
 import type { PageView } from '../logic/browse-preset.ts'
 import type { TurnDirection } from '../logic/orientation.ts'
 
+import { computed } from 'vue'
 import NcActionButton from '@nextcloud/vue/components/NcActionButton'
 import NcActionCheckbox from '@nextcloud/vue/components/NcActionCheckbox'
 import NcActions from '@nextcloud/vue/components/NcActions'
+import EditGlyph from '../edit/EditGlyph.vue'
 import ActionIcon from './ActionIcon.vue'
 import AppIcon from './AppIcon.vue'
 import { switchViewLabel } from '../browse/view-text.ts'
 import { preparingDownloadText } from '../download/download-text.ts'
+import { vEntry } from '../edit/aria-disabled.ts'
+import { copyEntries } from '../edit/copy-entries.ts'
+import { COPY_OPENER } from '../edit/copy-focus.ts'
 import { useEditEntry } from '../edit/edit-button.ts'
 import { t } from '../shared/l10n.ts'
 import { tip } from '../shared/tooltip-flow.ts'
@@ -37,9 +42,11 @@ const props = withDefaults(defineProps<{
 	compareWith?: readonly string[]
 	/** Whether the source looks up copies and similar photos (LOUPE-001.44). */
 	lookalikes?: boolean
+	/** Whether the title row is wide enough for *Copy settings*, *Paste settings* and *Copy to next* here; on a phone Edit's menu has them (EDIT-006.13). */
+	copySettings?: boolean
 	/** The shown view, to offer the other one; null where the page has no views (BROWSE-002). */
 	switchFrom?: PageView | null
-}>(), { switchFrom: null, lookalikes: false, rotatable: false, downloadBusy: false, fullscreen: null, navigationShown: null, compareWith: () => [] })
+}>(), { switchFrom: null, copySettings: false, lookalikes: false, rotatable: false, downloadBusy: false, fullscreen: null, navigationShown: null, compareWith: () => [] })
 
 const emit = defineEmits<{
 	switchView: []
@@ -57,10 +64,11 @@ const emit = defineEmits<{
 }>()
 
 const edit = useEditEntry()
+const copying = computed(() => (props.copySettings && edit !== null && edit.editable.value ? copyEntries(edit.copying) : []))
 </script>
 
 <template>
-	<NcActions forceMenu :ariaLabel="t('honeycomb', 'More')" v-bind="tip(t('honeycomb', 'More'))">
+	<NcActions forceMenu :ariaLabel="t('honeycomb', 'More')" v-bind="{ ...tip(t('honeycomb', 'More')), [COPY_OPENER]: '' }">
 		<template #icon>
 			<AppIcon name="more" />
 		</template>
@@ -69,6 +77,18 @@ const edit = useEditEntry()
 				<ActionIcon name="settings" />
 			</template>
 			{{ t('honeycomb', 'Edit') }}
+		</NcActionButton>
+		<NcActionButton
+			v-for="entry in copying"
+			:key="entry.glyph"
+			v-entry="{ tip: entry.tip, blocked: entry.blocked }"
+			:class="{ 'loupe-more-menu__entry--blocked': entry.blocked }"
+			:closeAfterClick="!entry.blocked"
+			@click="entry.run()">
+			<template #icon>
+				<span class="loupe-more-menu__glyph"><EditGlyph :name="entry.glyph" /></span>
+			</template>
+			{{ entry.label }}
 		</NcActionButton>
 		<NcActionButton v-if="props.switchFrom !== null" closeAfterClick @click="emit('switchView')">
 			<template #icon>
@@ -133,3 +153,17 @@ const edit = useEditEntry()
 		</NcActionCheckbox>
 	</NcActions>
 </template>
+
+<style scoped>
+.loupe-more-menu__glyph {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: var(--default-clickable-area);
+	height: var(--default-clickable-area);
+}
+
+.loupe-more-menu__entry--blocked :deep(button) {
+	opacity: .5;
+}
+</style>

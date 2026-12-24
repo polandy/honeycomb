@@ -22,7 +22,9 @@ stored. `immich_filters` keeps the Immich filters per connection (IMMICH-002.32)
 connection ids, `null` while never stored. A write names only the keys it changes, and for
 `immich_filters` only the connections it changes. `browse_position` keeps the Browse position
 (BROWSE-004): `path` (the folder, at most 4096 bytes), `subfolders` and `fileId` (the focused
-photo, `null` for none); a write replaces it whole, and a write of `null` clears it. The info
+photo, `null` for none); a write replaces it whole, and a write of `null` clears it.
+`edit_copy_selection` keeps which settings *Copy settings* checks (EDIT-006.1), a boolean per
+setting id, replaced whole and cleared by `null`. The info
 panel's width and the Nextcloud navigation toggle stay in browser storage (LOUPE-001), since they
 depend on the device's screen.
 
@@ -119,6 +121,7 @@ toggle themselves: LOUPE-001. The settings: SETTINGS-001.
 | 2026-12-02 | `xmp_setup_seen` for the digiKam setup note (XMP-003.50) |
 | 2026-11-24 | `reject_hint_seen` for the first-reject hint (LOUPE-003.9) |
 | 2026-12-09 | A write of `browse_position: null` clears the Browse position (LOUPE-003.11) |
+| 2026-12-24 | `edit_copy_selection` for the settings to copy (LOUPE-003.12, EDIT-006, task T16) |
 | 2026-11-22 | The four keys are snake_case, like every other stored key (no read of the old names: no production install yet) |
 
 ### LOUPE-003.10 – Immich filters per connection
@@ -138,3 +141,13 @@ toggle themselves: LOUPE-001. The settings: SETTINGS-001.
 - **Then** the Browse position is removed, the other keys keep their values, and the answer's
   `browse_position` is `null`; any other value that is not a Browse position is still refused with
   `400` `request`
+
+### LOUPE-003.12 – The settings to copy
+
+- **Given** a stored choice of settings to copy, or none
+- **When** the client writes `{"edit_copy_selection": {"exposure": true, "crop": false}}` or
+  `{"edit_copy_selection": null}`
+- **Then** the choice is replaced whole, or removed, the other keys keep their values, and the
+  answer has it as stored; a value that is not an object of 1 to 60 setting ids (a lower-case letter,
+  then up to 39 letters, digits or hyphens) with boolean values is refused with `400` `request`, and
+  nothing is stored

@@ -44,7 +44,33 @@ edit but of the picture's orientation, so *Modified* never checks them.
 where that one is unchecked. A checked setting of a photo without a crop clears the target's frame
 or angle.
 
-The selection is remembered per user in the view state (ADR 0019).
+The selection is remembered per user in the view state (ADR 0019, LOUPE-003.12), written on confirm
+only; when it cannot be stored it holds until the page closes, and only the log says so.
+
+**What is copied.** The copied settings stay in memory until the page closes, with the name of
+their photo; they are not put on the system clipboard. In Edit they are those of the open edit as
+it is now, saved or not; in the loupe those of the saved edit.
+
+**Where they are pasted.** Inside Edit *Paste settings* changes the open edit, which *Done* saves;
+in the loupe it saves at once. The loupe has the three actions in its ⋮ menu where its title row is
+wide enough, and hides them with *Edit* on a photo that cannot be edited. The grid has *Paste
+settings* first in the action bar's *More* menu, also with protected originals, as an edit is
+written to sidecars only, and not over search results; it has no *Copy settings*, and `Shift+C` and
+`Shift+V` do nothing there.
+
+**Rotate and Flip** are taken as they stand on the source, each on its own: *Rotate* gives the
+target the source's quarter turns and *Flip* its mirroring, not a further turn. They are written with
+the edit in one save per sidecar, and the crop the target keeps turns with the photo.
+
+**Copy to next** goes on to the next photo once that is written; when the write fails the photo
+stays, with the reason. Inside Edit it saves the open photo first. It does not replace what *Copy
+settings* copied. With nothing checked in the remembered selection it is dimmed: "Check at least one
+setting to copy".
+
+**The job** of a selection has *Stop*, no *Pause*. While it runs, *Paste settings* is dimmed with
+"Paste settings is running". Its end offers *Undo*, which takes back every photo it wrote as one
+step, and *Try again*, which pastes only onto the photos that failed. Without a connection each photo
+fails with "No connection".
 
 ## Acceptance criteria
 
@@ -102,7 +128,8 @@ The selection is remembered per user in the view state (ADR 0019).
 - **When** the user pastes (`Shift+V` or *Paste settings*)
 - **Then** every checked setting takes the copied value, also a neutral one, and every other
   setting of the target stays as it was; the paste is one undo step and its toast says
-  "Pasted N settings" with *Undo*; between a RAW and a rendered picture EDIT-012.3 narrows this
+  "Pasted N settings" with *Undo*, naming white balance or profile where they stayed; between a RAW
+  and a rendered picture EDIT-012.3 narrows this
 
 ### EDIT-006.9 – A pasted crop fits the target
 
@@ -116,7 +143,8 @@ The selection is remembered per user in the view state (ADR 0019).
 - **Given** a picture in Edit or the loupe and a remembered selection
 - **When** the user taps *Copy to next*
 - **Then** the checked settings of the shown picture go to the next picture of the view without a
-  dialog and are saved into all its sidecars, as one undo step with a toast and *Undo*. When there
+  dialog and are saved into all its sidecars, as one undo step with a toast and *Undo*, and that
+  picture is shown. When there
   is no next picture, or Edit is not offered on it (EDIT-004.2), *Copy to next* is dimmed and
   `aria-disabled`, its tooltip says why, and nothing is written. On a video there is no *Copy
   settings*, *Paste settings* or *Copy to next*, and their keys do nothing
@@ -133,9 +161,11 @@ The selection is remembered per user in the view state (ADR 0019).
 - **Given** a grid selection of pictures, some of them read only or videos
 - **When** the user pastes settings onto it
 - **Then** it runs as a job with progress and *Stop* (APP-005, level F2); the tiles change as the
-  job reaches them, and the end report lists the written, the skipped (read only, or a video, which
-  has no edit) and the failed
-  pictures; *Stop* ends after the picture in flight and says how many were done
+  job reaches them, and the end report lists the written, the skipped (read only, a video, which
+  has no edit, or a photo in Immich) and the failed pictures by name; *Stop* ends after the picture
+  in flight and says how many were done; a second paste is refused while it runs, *Try again* pastes
+  onto the failed ones, and *Undo* takes all back. With no photo that can be edited *Paste settings*
+  is dimmed with "None of the selected photos can be edited"
 
 ### EDIT-006.13 – The phone loupe keeps its title row
 
@@ -157,3 +187,4 @@ users.
 | 2026-12-21 | The Profile group of a RAW picture; paste between input kinds is EDIT-012.3 and .4 (ADR 0126, task T00) |
 | 2026-12-22 | Paste on a selection skips a video (.12); *Copy to next* never writes to one and copy and paste are not offered on it (.10, ADR 0125) |
 | 2026-12-23 | The selection and paste logic of .4, .8 and .9 (T11); the dialog, the toasts and Rotate and Flip come with T16. Noise reduction is in Detail |
+| 2026-12-24 | The dialog, the toasts, *Copy to next* and the job (T16): what is copied and where it is pasted, Rotate and Flip as they stand on the source, going on to the next photo (.10), *Try again* and *Undo* of the job (.12) |

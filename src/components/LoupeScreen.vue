@@ -13,12 +13,14 @@ import type { Writability } from '../logic/writability.ts'
 import type { LoupeEndSummary, LoupeFolderEnd, LoupeMode, LoupeResults } from '../loupe/photo-loupe-props.ts'
 
 import { computed, onBeforeUnmount, useTemplateRef, watch } from 'vue'
+import CopySettingsDialog from '../edit/CopySettingsDialog.vue'
 import EditScreen from '../edit/EditScreen.vue'
 import LoupeLookalikeGroup from './LoupeLookalikeGroup.vue'
 import PhotoLoupe from './PhotoLoupe.vue'
 import SaveState from './SaveState.vue'
 import { listHashRuns, queueHashRuns } from '../api/hash-runs.ts'
 import { useCullContext } from '../cull/cull-context.ts'
+import { useLoupeCopy } from '../edit/use-loupe-copy.ts'
 import { useLoupeEdit } from '../edit/use-loupe-edit.ts'
 import { useGridSubtree } from '../grid/grid-subtree.ts'
 import { BROWSE_VIEW } from '../logic/browse-preset.ts'
@@ -183,12 +185,16 @@ function undoShown() {
 const WRITABLE: Writability = 'writable'
 /** What the shown pictures allow: the results only decisions. */
 const capabilities = computed(() => (results.value !== null ? DECISIONS_ONLY : originalsProtected ? PROTECTED_ORIGINALS : EVERYTHING))
+const mayEdit = (picture: Picture<SourceEntry>) => capabilities.value.rotate && cull.writabilityOf(picture) === WRITABLE && !isVideoEntry(imageMember(picture))
+const loupeElement = (): HTMLElement | null => photoLoupe.value?.$el ?? null
+const copying = useLoupeCopy({ shown: () => shown.value, mayEdit, element: loupeElement, page: loupe.page, say: toast, sayError: toastError, note: cull.note, undo: undoShown })
 const edit = useLoupeEdit({
 	shown: () => shown.value,
 	offers: () => capabilities.value.rotate,
-	mayEdit: (picture) => cull.writabilityOf(picture) === WRITABLE && !isVideoEntry(imageMember(picture)),
+	mayEdit,
 	inMenu: status.barShown,
-	element: () => photoLoupe.value?.$el ?? null,
+	copying: copying.actions,
+	element: loupeElement,
 })
 
 /** Keeps a saved edit for undo and says so, with *Undo* while its photo still shows (EDIT-004.9, .11, .13). */
@@ -244,8 +250,8 @@ async function openContext(to: ContextTarget) {
 	}
 }
 
-/** The open loupe for the app's keys, with the key of Edit. */
-const keyed = computed(() => (photoLoupe.value === null ? null : { hotkeys: { ...photoLoupe.value.hotkeys, edit: edit.open } }))
+/** The open loupe for the app's keys, with the keys of Edit, copy and paste. */
+const keyed = computed(() => (photoLoupe.value === null ? null : { hotkeys: { ...photoLoupe.value.hotkeys, edit: edit.open, ...copying.keys } }))
 
 defineExpose({ loupe: keyed, groupShown: computed(() => groupPhoto.value !== null) })
 </script>
@@ -317,6 +323,7 @@ defineExpose({ loupe: keyed, groupShown: computed(() => groupPhoto.value !== nul
 		:context="edit.context"
 		:pictures="shown.pictures"
 		:index="shown.index"
+		:mayEdit="mayEdit"
 		:decisionOf="cull.decisionOf"
 		:seriesOf="cull.seriesOf.value"
 		:imageUrl="imageUrl"
@@ -324,7 +331,16 @@ defineExpose({ loupe: keyed, groupShown: computed(() => groupPhoto.value !== nul
 		:sayError="toastError"
 		@goTo="loupe.page"
 		@savedEdit="editSaved"
+		@carried="cull.note"
+		@undoSaved="undoShown"
 		@leave="edit.close" />
+	<CopySettingsDialog
+		v-if="copying.photo.value !== null && !edit.isOpen.value"
+		v-bind="copying.photo.value"
+		:selection="copying.selection.value"
+		container=".photo-loupe"
+		@copy="copying.confirm"
+		@close="copying.close" />
 	<LoupeLookalikeGroup
 		v-if="groupPhoto !== null && photoLoupe !== null"
 		:state="photoLoupe.lookalikes.state.value"

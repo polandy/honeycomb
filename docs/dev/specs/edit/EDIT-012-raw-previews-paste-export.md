@@ -51,8 +51,8 @@ RAW at full resolution and is offered only where the device can do it.
 - **When** the user pastes
 - **Then** white balance and profile are not pasted, a value at the source kind's neutral arrives as
   the target kind's neutral (Sharpening 40 of a RAW arrives as 0), and the toast says "Pasted N
-  settings. White balance stays: it does not carry between RAW and JPEG." when a checked setting
-  stayed
+  settings. White balance and profile stay as they are." when both were checked, and names the one
+  that was ("White balance stays as it is.")
 
 ### EDIT-012.4 – Paste between two RAW pictures
 
@@ -112,3 +112,4 @@ the server, and DNG or 16-bit export.
 |---|---|
 | 2026-12-21 | Accepted with the owner's approval of the RAW develop concept and ADR 0126 (task T00) |
 | 2026-12-23 | The paste logic of .3 and .4 (T11); the toast comes with T16 |
+| 2026-12-24 | The toast of .3 names what stayed: white balance, profile or both (T16) |

@@ -27,6 +27,7 @@ import SelectionBar from './SelectionBar.vue'
 import SeriesReduction from './SeriesReduction.vue'
 import SimilarityStrip from './SimilarityStrip.vue'
 import { useCullContext } from '../cull/cull-context.ts'
+import { useGridPaste } from '../edit/use-grid-paste.ts'
 import { useBarOnScroll } from '../grid/bar-on-scroll.ts'
 import { useGridSubtree } from '../grid/grid-subtree.ts'
 import { BROWSE_VIEW } from '../logic/browse-preset.ts'
@@ -53,6 +54,7 @@ const modeView = computed(() => (searching.value ? BROWSE_VIEW : cull.pageView.v
 const shownSelection = computed(() => (searching.value && search !== undefined ? search.selection : selection))
 const selecting = computed(() => shownSelection.value.selecting.value)
 const selected = computed(() => shownSelection.value.selected.value)
+const pasting = useGridPaste({ selected: () => selected.value, writabilityOf: cull.writabilityOf, offers: () => !searching.value, note: cull.note })
 
 /** The bar hides below the drawer breakpoint, where its row is dear (APP-006.7). */
 const narrow = useMediaQuery('(max-width: 1023px)')
@@ -374,6 +376,8 @@ defineExpose({ grid })
 			:copyBlocked="copying.blocked.value"
 			:deleteBlocked="moving.conflict(selected)"
 			:originalsProtected="originalsProtected || searching"
+			:pasteOffered="pasting.offered.value"
+			:pasteBlocked="pasting.blocked.value"
 			:downloadBusy="downloading.busy.value"
 			:rawRemovable="deleting.rawRemovableOf(selected)"
 			@decide="decide($event, selected)"
@@ -383,6 +387,7 @@ defineExpose({ grid })
 			@download="fireAndLog(downloading.download(selected), 'The download failed')"
 			@delete="deleting.summarise(selected)"
 			@compare="seriesCompare.pair.openSelection(selected[0]!, selected[1]!)"
+			@pasteSettings="pasting.start"
 			@removeRaws="deleting.removeRawsOf(selected)"
 			@series="editSeries($event, selected)" />
 		<SeriesReduction

@@ -72,6 +72,8 @@ const LABELS: Readonly<Record<string, string>> = {
 	'file-names': t('honeycomb', 'Grid: show or hide the file names'),
 	close: t('honeycomb', 'Close loupe / dialog / selection / hint'),
 	edit: t('honeycomb', 'Loupe: open Edit'),
+	'copy-settings': t('honeycomb', 'Loupe and Edit: choose settings to copy'),
+	'paste-settings': t('honeycomb', 'Loupe and Edit: paste the copied settings'),
 	'edit-auto': t('honeycomb', 'Edit: Auto'),
 	'edit-before': t('honeycomb', 'Edit: hold for Before'),
 	'edit-step': t('honeycomb', 'Edit: save and go to the previous or next photo; on a slider: change its value'),

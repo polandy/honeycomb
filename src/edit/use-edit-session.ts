@@ -27,6 +27,8 @@ import { RENDERED, useSessionState } from './session-state.ts'
 import { EditingUnavailableError } from './webgl-support.ts'
 
 type Close = () => void
+/** Work on the saved edit before the screen goes on; false keeps it on its photo. */
+type Carry = () => Promise<boolean>
 
 /** Where an open edit is: loading, ready to change, saving, or without the browser's or the photo's part. */
 export const EDIT_PHASE = { LOADING: 'loading', READY: 'ready', SAVING: 'saving', UNAVAILABLE: 'unavailable', FAILED: 'failed' } as const
@@ -207,9 +209,19 @@ export function useEditSession({ context, picture, next, saved, say, sayError }:
 		return true
 	}
 
-	/** Saves; while a save runs, answers with that one instead of writing twice. */
-	function saveAs(stepped: boolean): Promise<boolean> {
-		running ??= write(stepped).finally(() => {
+	/** Runs the work that hands the saved edit on, with the controls blocked as during a save. */
+	async function handOn(carry: Carry): Promise<boolean> {
+		phase.value = EDIT_PHASE.SAVING
+		try {
+			return await carry()
+		} finally {
+			phase.value = EDIT_PHASE.READY
+		}
+	}
+
+	/** Saves, then hands the edit on where asked; while that runs, answers with it instead of writing twice. */
+	function saveAs(stepped: boolean, carry?: Carry): Promise<boolean> {
+		running ??= write(stepped).then((isSaved) => (isSaved && carry !== undefined ? handOn(carry) : isSaved)).finally(() => {
 			running = null
 		})
 		return running
@@ -226,10 +238,27 @@ export function useEditSession({ context, picture, next, saved, say, sayError }:
 		}
 	}
 
-	/** Saves, then shows the picture that many places on; does nothing for the open one, stays where there is none or the save failed (EDIT-004.11). */
-	async function step(offset: number): Promise<void> {
-		if (offset !== 0 && next(offset) !== null && await saveAs(true)) {
+	/** Saves, runs `carry` on the saved edit, then shows the picture that many places on; does nothing for the open one, stays where there is none or the save failed (EDIT-004.11). */
+	async function step(offset: number, carry?: Carry): Promise<void> {
+		if (offset !== 0 && next(offset) !== null && await saveAs(true, carry)) {
 			next(offset)?.()
+		}
+	}
+
+	/** Says a message until the edit changes, as its *Undo* would drop the change. */
+	function sayUntilChange(text: string, undo?: () => void) {
+		closeAuto()
+		closeAuto = say(text, undo)
+	}
+
+	/** Loads the edit again once the work on its sidecars is done, with the controls blocked meanwhile. */
+	async function reopenAfter(work: Promise<void>): Promise<void> {
+		opening += 1
+		const opened = opening
+		phase.value = EDIT_PHASE.LOADING
+		await work
+		if (opened === opening) {
+			await open()
 		}
 	}
 
@@ -260,6 +289,8 @@ export function useEditSession({ context, picture, next, saved, say, sayError }:
 		save: () => saveAs(false),
 		cancel,
 		step,
+		sayUntilChange,
+		reopenAfter,
 		/** Loads the photo again after a failure. */
 		retry: start,
 		/** Tells whether the browser can draw: it may take the context away and give it back (EDIT-002.12). */

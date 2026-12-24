@@ -3,6 +3,7 @@
   - SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 <script setup lang="ts">
+import type { StripJob } from '../shared/jobs.ts'
 import type { DeleteJob } from '../trash/delete-job.ts'
 
 import { useIsMobile } from '@nextcloud/vue/composables/useIsMobile'
@@ -17,8 +18,8 @@ import { permanentTitleText } from '../trash/rejects-text.ts'
 
 // A null default, as Vue casts a left-out boolean prop to false.
 const props = withDefaults(defineProps<{
-	/** The background delete the strip shows (DELETE-005.23). */
-	job: DeleteJob
+	/** The background job the strip shows: a delete (DELETE-005.23) or a paste (EDIT-006.12). */
+	job: DeleteJob | StripJob
 	/** A full-width bar and a bottom sheet; the screen width decides when null. */
 	phone?: boolean | null
 }>(), { phone: null })

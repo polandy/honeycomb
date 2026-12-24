@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 /** An action of the selection bar, in the order of its frequency (GRID-003.22). */
-export type BarAction = 'flags' | 'rating' | 'label' | 'keepRaw' | 'tags' | 'download' | 'move' | 'copy' | 'delete' | 'series' | 'compare' | 'removeRaws'
+export type BarAction = 'flags' | 'rating' | 'label' | 'keepRaw' | 'tags' | 'download' | 'move' | 'copy' | 'delete' | 'series' | 'compare' | 'removeRaws' | 'pasteSettings'
 
 /** What the bar shows at one width. */
 export interface BarPlan {
@@ -20,8 +20,11 @@ export const ALWAYS_IN_BAR: readonly BarAction[] = ['flags', 'rating', 'delete']
 /** The copy action, which stays in the bar where the originals are protected (MOVE-006.26). */
 const BAR_COPY: BarAction = 'copy'
 
+/** *Paste settings*, which has no button in the bar (EDIT-006.12). */
+const PASTE: BarAction = 'pasteSettings'
+
 /** The order in which actions move into More, the rarest first. */
-const OVERFLOW_ORDER: readonly BarAction[] = ['removeRaws', 'series', 'compare', BAR_COPY, 'move', 'download', 'tags', 'keepRaw', 'label']
+const OVERFLOW_ORDER: readonly BarAction[] = [PASTE, 'removeRaws', 'series', 'compare', BAR_COPY, 'move', 'download', 'tags', 'keepRaw', 'label']
 
 const GAP = 8
 const CHAR_PX = 7
@@ -47,10 +50,10 @@ export function targetFor(coarse: boolean): number {
 	return coarse ? TOUCH_TARGET : MOUSE_TARGET
 }
 
-/** The actions the bar offers, without the file actions where an admin protects the originals (ADR 0079). */
-export function barActions(originalsProtected: boolean): BarAction[] {
+/** The actions the bar offers, without the file actions where an admin protects the originals (ADR 0079), and *Paste settings* where the pictures can be edited. */
+export function barActions(originalsProtected: boolean, offersPaste = false): BarAction[] {
 	const file: BarAction[] = originalsProtected ? [BAR_COPY] : ['move', BAR_COPY, 'delete']
-	return ['flags', 'rating', 'label', 'keepRaw', 'tags', 'download', ...file, 'series', 'compare', ...(originalsProtected ? [] : ['removeRaws' as const])]
+	return ['flags', 'rating', 'label', 'keepRaw', 'tags', 'download', ...file, 'series', 'compare', ...(originalsProtected ? [] : ['removeRaws' as const]), ...(offersPaste ? [PASTE] : [])]
 }
 
 /** The estimated width of one action in the given state. */
@@ -69,19 +72,21 @@ function usedBy(actions: readonly BarAction[], labels: boolean, folded: boolean,
 	return widths.reduce((sum, width) => sum + width, 0) + GAP * Math.max(0, widths.length - 1)
 }
 
-/** Plans the one-row bar: labels drop, then the stars fold, then the rarest actions move into More (GRID-003.22). */
+/** Plans the one-row bar: labels drop, then the stars fold, then the rarest actions move into More (GRID-003.22); *Paste settings* is always there. */
 export function planActionBar(input: { available: number, present: readonly BarAction[], target: number }): BarPlan {
 	const { available, present, target } = input
+	const always = present.filter((action) => action === PASTE)
+	const buttons = present.filter((action) => action !== PASTE)
 	if (available <= 0) {
-		return { labels: true, ratingFolded: false, overflow: [] }
+		return { labels: true, ratingFolded: false, overflow: always }
 	}
 	for (const [labels, ratingFolded] of [[true, false], [false, false], [false, true]] as const) {
-		if (usedBy(present, labels, ratingFolded, target, false) <= available) {
-			return { labels, ratingFolded, overflow: [] }
+		if (usedBy(buttons, labels, ratingFolded, target, always.length > 0) <= available) {
+			return { labels, ratingFolded, overflow: always }
 		}
 	}
-	const overflow: BarAction[] = []
-	for (const action of OVERFLOW_ORDER.filter((candidate) => present.includes(candidate))) {
+	const overflow: BarAction[] = [...always]
+	for (const action of OVERFLOW_ORDER.filter((candidate) => buttons.includes(candidate))) {
 		overflow.push(action)
 		if (usedBy(present.filter((kept) => !overflow.includes(kept)), false, true, target, true) <= available) {
 			break

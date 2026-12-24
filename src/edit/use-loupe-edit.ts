@@ -3,6 +3,7 @@
 import type { Ref } from 'vue'
 import type { ListingEntry } from '../logic/listing.ts'
 import type { Picture } from '../logic/pairing.ts'
+import type { CopyActions } from './edit-button.ts'
 
 import { computed, nextTick, ref, watch } from 'vue'
 import { provideEditEntry } from './edit-button.ts'
@@ -18,12 +19,14 @@ interface EditedLoupe {
 	readonly mayEdit: (picture: Picture<ListingEntry>) => boolean
 	/** Whether the ⋮ menu holds *Edit*. */
 	readonly inMenu: Readonly<Ref<boolean>>
+	/** Copy and paste of the shown photo's settings. */
+	readonly copying: CopyActions
 	/** The loupe's element, null while it is closed. */
 	readonly element: () => HTMLElement | null
 }
 
 /** Edit over the loupe: whether it is open, and the way in for the loupe's controls. */
-export function useLoupeEdit({ shown, offers, mayEdit, inMenu, element }: EditedLoupe) {
+export function useLoupeEdit({ shown, offers, mayEdit, inMenu, copying, element }: EditedLoupe) {
 	const context = useEditContext()
 	const isAsked = ref(false)
 	const picture = computed(() => {
@@ -52,7 +55,7 @@ export function useLoupeEdit({ shown, offers, mayEdit, inMenu, element }: Edited
 			back?.focus()
 		}
 	})
-	provideEditEntry({ offered, editable, inMenu, open: () => void open() })
+	provideEditEntry({ offered, editable, inMenu, copying, open: () => void open() })
 
 	return {
 		context,
