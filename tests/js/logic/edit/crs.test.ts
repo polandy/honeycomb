@@ -246,6 +246,16 @@ describe('foreign settings', () => {
 	})
 })
 
+describe('settings of another program that honeycomb renders', () => {
+	// spec: EDIT-001.9
+	it('are the edit itself, and nothing is foreign', () => {
+		const { settings, foreign } = read({ 'crs:Exposure2012': '+1.20', 'crs:Contrast2012': '-15' })
+
+		expect(settings.values).toMatchObject({ exposure: 1.2, contrast: -15 })
+		expect(foreign).toEqual([])
+	})
+})
+
 describe('the white balance of another program', () => {
 	const CUSTOM = { 'crs:WhiteBalance': 'Custom', 'crs:Temperature': '6100', 'crs:Tint': '+4' }
 

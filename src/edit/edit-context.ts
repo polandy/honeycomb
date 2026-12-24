@@ -84,7 +84,7 @@ export interface EditContext {
 	/** Says once per page that this browser cannot show edits (EDIT-007.11). */
 	sayNotShown(): void
 	/** The saved edit of the picture, or why its sidecar cannot be read. */
-	read(picture: Picture<ListingEntry>): Promise<{ readonly edit: EditWrite } | { readonly failed: SidecarFailureReason }>
+	read(picture: Picture<ListingEntry>): Promise<{ readonly edit: EditWrite, readonly foreign?: readonly string[] } | { readonly failed: SidecarFailureReason }>
 	/** Writes the edits, each with its turn in one save per sidecar, and answers the sidecars that failed. */
 	write(changes: readonly PictureEdit[]): Promise<readonly SidecarFailure[]>
 	/** How many writes run. */
@@ -130,13 +130,13 @@ export function provideEditContext({ sync, toast, imageUrl, turnOf, setOrientati
 		const [size, orientation] = [await photos.sizeOf(picture), photos.orientationOf(picture)]
 		const source = { kind: 'rendered' } as const
 		const answer = await sync.readEdit(picture, size, source, orientation)
-		return 'failed' in answer ? answer : { edit: { settings: answer.read.settings, size, source, orientation } }
+		return 'failed' in answer ? answer : { edit: { settings: answer.read.settings, size, source, orientation }, foreign: answer.read.foreign }
 	}
 	const edits = usePictureEdits<Picture<ListingEntry>>({
 		read: async (picture) => {
 			try {
 				const answer = await read(picture)
-				return 'edit' in answer ? answer.edit : null
+				return 'edit' in answer ? { ...answer.edit, foreign: answer.foreign ?? [] } : null
 			} catch (error) {
 				logger.warn('Could not read the edit; the loupe shows the photo without it', { error })
 				return null

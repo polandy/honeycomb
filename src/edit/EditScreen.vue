@@ -21,6 +21,7 @@ import NcButton from '@nextcloud/vue/components/NcButton'
 import LoupeFilmstrip from '../components/LoupeFilmstrip.vue'
 import ProgressBar from '../components/ProgressBar.vue'
 import CropTools from './CropTools.vue'
+import EditChips from './EditChips.vue'
 import EditPanel from './EditPanel.vue'
 import EditPreview from './EditPreview.vue'
 import EditRail from './EditRail.vue'
@@ -200,7 +201,11 @@ onBeforeUnmount(() => {
 			@redo="session.redo"
 			@reset="session.reset"
 			@saved="savedOpen = true"
-			@done="done" />
+			@done="done">
+			<template #chips>
+				<EditChips :picture="picture" edit />
+			</template>
+		</EditTitleRow>
 		<div class="edit-screen__main">
 			<div class="edit-screen__photo">
 				<EditStage
@@ -291,6 +296,7 @@ onBeforeUnmount(() => {
 		</template>
 		<SavedLines
 			v-if="savedOpen"
+			:picture="picture"
 			:edit="edit.edit.value"
 			:orientation="edit.turnedTo.value"
 			:container="EDIT_SCREEN"

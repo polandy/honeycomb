@@ -9,7 +9,8 @@ import { clampValue, neutralValue, paramsOf, PROFILE_ID, RAW, TEMPERATURE_ID, TI
 export const CRS = 'crs:'
 /** The name of a RAW picture's white balance. */
 export const WHITE_BALANCE = 'crs:WhiteBalance'
-const AS_SHOT = 'As Shot'
+/** The white balance name that changes nothing. */
+export const AS_SHOT = 'As Shot'
 const CUSTOM = 'Custom'
 
 /** The as-shot note beside a custom white balance, by parameter id. */

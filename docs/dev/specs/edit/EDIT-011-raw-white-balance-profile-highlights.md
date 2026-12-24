@@ -171,3 +171,4 @@ profiles and third-party LUTs, a lens profile database, and local edits.
 | 2026-12-21 | Accepted with the owner's approval of the RAW develop concept and ADR 0126 (task T00) |
 | 2026-12-23 | The as-shot values are on the slider steps (follow-up of T01) |
 | 2026-12-23 | Task T03: .11, and the serialisation of .5 and .6; R07 completes those two |
+| 2026-12-24 | Task T19: .7, another program's camera profile and look are kept and named |

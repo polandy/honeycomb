@@ -106,12 +106,12 @@ describe('the other form of white balance', () => {
 	})
 
 	// spec: EDIT-011.5 (serialisation)
-	it('is not applied to a rendered picture and is removed', () => {
+	it('is not applied to a rendered picture, where it is another program\'s and stays', () => {
 		const result = read({ 'crs:WhiteBalance': 'Custom', 'crs:Temperature': '6500', 'crs:Tint': '+9' }, RENDERED)
 		const map = write({ incrementalTemperature: 20, incrementalTint: -5, temperature: 6500, tint: 9 }, RENDERED)
 
-		expect(result).toEqual({ settings: neutral(RENDERED), foreign: [], invalid: [] })
-		expect(pick(map, ABSOLUTE)).toEqual([null, null, null, null, null])
+		expect(result).toEqual({ settings: neutral(RENDERED), foreign: ['crs:WhiteBalance', 'crs:Temperature', 'crs:Tint'], invalid: [] })
+		expect(ABSOLUTE.filter((name) => map.has(name))).toEqual([])
 		expect(pick(map, INCREMENTS)).toEqual(['+20', '-5'])
 	})
 })

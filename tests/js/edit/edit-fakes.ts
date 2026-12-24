@@ -149,7 +149,7 @@ export function fakeEditContext({ stored = new Map(), write, load, read, orienta
 		app: { flushWrites: async () => undefined, viewState: { loadViewState: async () => ({}), saveViewState: async () => undefined }, listFolders: async () => [], listEntries: async () => ({ entries: [] }) as never, reloadFolder: () => undefined, createFolder: async (_parent, name) => ({ name, path: name }) },
 		edits: usePictureEdits({ read: async (picture) => {
 			const answer = await readStored(picture)
-			return 'edit' in answer ? { ...answer.edit, foreign: answer.foreign } : null
+			return 'edit' in answer ? { ...answer.edit, foreign: answer.foreign ?? [] } : null
 		}, statedOf: (picture) => {
 			const edit = stated.get(idOf(picture)) ?? null
 			return edit !== null || stored.has(idOf(picture)) ? { text: JSON.stringify(edit?.settings ?? 'stored'), edit } : null

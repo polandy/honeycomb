@@ -3,11 +3,14 @@
   - SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 <script setup lang="ts">
+import type { SourceEntry } from '../logic/listing.ts'
+import type { Picture } from '../logic/pairing.ts'
 import type { EditWrite } from '../logic/xmp/edit-merge.ts'
 
 import { computed } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import ModalPanel from '../components/ModalPanel.vue'
+import EditChips from './EditChips.vue'
 import { mergeEdit } from '../logic/xmp/edit-merge.ts'
 import { editProperties } from '../logic/xmp/edit-props.ts'
 import { EMPTY_PACKET } from '../logic/xmp/model.ts'
@@ -15,6 +18,7 @@ import { t } from '../shared/l10n.ts'
 import { whatIsSavedText } from './edit-text.ts'
 
 const props = defineProps<{
+	picture: Picture<SourceEntry>
 	/** The edit as a save would write it now; null for none. */
 	edit: EditWrite | null
 	/** The orientation a save would write, null for none. */
@@ -41,6 +45,7 @@ const lines = computed(() => [
 				{{ line }}
 			</li>
 		</ul>
+		<EditChips :picture="props.picture" saved />
 		<template #actions>
 			<NcButton variant="primary" @click="emit('close')">
 				{{ t('honeycomb', 'Close') }}

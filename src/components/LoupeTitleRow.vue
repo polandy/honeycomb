@@ -5,14 +5,17 @@
 <script setup lang="ts">
 import type { ContextTarget, LoupeContext } from '../logic/context-line.ts'
 import type { LoupeCounter } from '../logic/immich-paging.ts'
+import type { SourceEntry } from '../logic/listing.ts'
 import type { LookalikeChip } from '../logic/lookalikes.ts'
 import type { StatusFit } from '../logic/loupe-status-fit.ts'
 import type { TurnDirection } from '../logic/orientation.ts'
 import type { FileKind } from '../logic/pair-badge.ts'
+import type { Picture } from '../logic/pairing.ts'
 import type { LoupeMode } from '../loupe/photo-loupe-props.ts'
 
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
+import EditChips from '../edit/EditChips.vue'
 import AppIcon from './AppIcon.vue'
 import FileKindChip from './FileKindChip.vue'
 import LoupeContextLine from './LoupeContextLine.vue'
@@ -32,6 +35,8 @@ import { tip } from '../shared/tooltip-flow.ts'
 
 const props = withDefaults(defineProps<{
 	name: string
+	/** The shown picture, whose edit the chips name; absent for none. */
+	picture?: Picture<SourceEntry> | null
 	/** The view the loupe shows and its progress, for the mode label; null where the page has no views (BROWSE-002.18). */
 	mode?: LoupeMode | null
 	/** Where the shown photo comes from, after its name (LOUPE-001.41); null where the loupe names no source. */
@@ -76,7 +81,7 @@ const props = withDefaults(defineProps<{
 	lookalikes?: LookalikeChip | null
 	/** The names of the series' other photos, for *Compare with* in More (SERIES-010.13). */
 	compareWith?: readonly string[]
-}>(), { mode: null, context: null, compareWith: () => [], counter: null, movable: true, downloadable: true, rotatable: false, zoomable: true, downloadBusy: false, series: null, lookalikes: null, seriesHint: false, unsaved: false, embeddedPreview: false, kind: null, results: null, flags: null })
+}>(), { picture: null, mode: null, context: null, compareWith: () => [], counter: null, movable: true, downloadable: true, rotatable: false, zoomable: true, downloadBusy: false, series: null, lookalikes: null, seriesHint: false, unsaved: false, embeddedPreview: false, kind: null, results: null, flags: null })
 
 const emit = defineEmits<{
 	close: []
@@ -211,6 +216,7 @@ const NAME_SEPARATOR = '·'
 					<span class="loupe-title-row__name-head">{{ nameCut.head }}</span><span class="loupe-title-row__name-tail">{{ nameCut.tail }}</span>
 				</template>
 			</h2>
+			<EditChips v-if="props.picture !== null" :picture="props.picture" />
 			<span v-if="props.context !== null && !nameOpensSheet" class="loupe-title-row__dot" aria-hidden="true">{{ NAME_SEPARATOR }}</span>
 			<LoupeContextLine
 				v-if="props.context !== null"
@@ -349,3 +355,11 @@ const NAME_SEPARATOR = '·'
 </template>
 
 <style scoped src="./loupe/loupe-title-row.css" />
+
+<style scoped>
+/* Beside the edit's chips the name is shortened before the path or a button gives way. */
+.loupe-title-row .loupe-title-row__name:has(+ .edit-chips) {
+	flex: 0 1 auto;
+	min-width: 2.5em;
+}
+</style>
