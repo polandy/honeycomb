@@ -33,6 +33,7 @@ const DRAG_SLOP = 4
 /** The steps an arrow key moves with Shift. */
 const LARGE_STEP = 10
 const MOUSE = 'mouse'
+const POINTER_UP = 'pointerup'
 const HOME = 'Home'
 const END = 'End'
 /** The direction each arrow key moves the value in. */
@@ -80,6 +81,7 @@ function stepped(steps: number): number {
 function endPress() {
 	const dragged = press !== null && press.drag !== null
 	press = null
+	window.removeEventListener(POINTER_UP, onPointerup, true)
 	if (dragged) {
 		emit(GESTURE_END)
 	}
@@ -93,6 +95,8 @@ function onPointerdown(event: PointerEvent) {
 	}
 	endPress()
 	press = { id: event.pointerId, x: event.clientX, y: event.clientY, drag: null }
+	// On the window: before a drag captures the pointer, it may be released outside the row.
+	window.addEventListener(POINTER_UP, onPointerup, true)
 }
 
 /** Turns a mostly horizontal move into a drag, which starts from where the value is. */
@@ -113,6 +117,10 @@ function startDrag(from: Press, event: PointerEvent) {
 /** The pointer moved: a drag starts, or takes the value along. */
 function onPointermove(event: PointerEvent) {
 	if (press === null || event.pointerId !== press.id) {
+		return
+	}
+	if (event.buttons === 0) {
+		endPress()
 		return
 	}
 	if (press.drag === null) {
@@ -216,7 +224,6 @@ onBeforeUnmount(endPress)
 		v-bind="tooltip"
 		@pointerdown="onPointerdown"
 		@pointermove="onPointermove"
-		@pointerup="onPointerup"
 		@pointercancel="onPointerlost"
 		@lostpointercapture.self="onPointerlost"
 		@dblclick="onDblclick">

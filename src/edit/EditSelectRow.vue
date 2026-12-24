@@ -3,7 +3,7 @@
   - SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onMounted, onUpdated, useTemplateRef } from 'vue'
 import NcSelect from '@nextcloud/vue/components/NcSelect'
 import { tip } from '../shared/tooltip-flow.ts'
 import { CHANGE } from './edit-rows.ts'
@@ -28,6 +28,10 @@ interface Choice {
 	readonly label: string
 }
 
+/** The keys that open the list. */
+const OPENING_KEYS: readonly string[] = ['ArrowDown', 'ArrowUp', 'Enter', ' ']
+
+const root = useTemplateRef('selectRow')
 const choices = computed<Choice[]>(() => props.names.map((label, value) => ({ value, label })))
 const chosen = computed(() => choices.value[props.value] ?? null)
 
@@ -37,15 +41,40 @@ function choose(choice: Choice | null) {
 		emit(CHANGE, choice.value)
 	}
 }
+
+/** Keeps a press or a key from opening the list while a save runs; its focus and other keys stay. */
+function guardOpening(event: MouseEvent | KeyboardEvent) {
+	if (!props.disabled) {
+		return
+	}
+	if (!(event instanceof KeyboardEvent)) {
+		event.stopPropagation()
+	} else if (OPENING_KEYS.includes(event.key)) {
+		event.stopPropagation()
+		event.preventDefault()
+	}
+}
+
+/** Tells the combobox itself: NcSelect passes no attribute on to it, and its `disabled` would take the focus away. */
+function markCombobox() {
+	root.value?.querySelector('[role="combobox"]')?.setAttribute('aria-disabled', String(props.disabled))
+}
+
+onMounted(markCombobox)
+onUpdated(markCombobox)
 </script>
 
 <template>
 	<div
+		ref="selectRow"
 		class="edit-select-row"
+		:class="{ 'edit-select-row--disabled': props.disabled }"
 		role="group"
 		:aria-label="props.label"
 		:aria-disabled="props.disabled ? 'true' : undefined"
-		v-bind="tip(props.disabled ? savingText() : props.label)">
+		v-bind="tip(props.disabled ? savingText() : props.label)"
+		@mousedown.capture="guardOpening"
+		@keydown.capture="guardOpening">
 		<span class="edit-select-row__label" aria-hidden="true">{{ props.label }}</span>
 		<NcSelect
 			class="edit-select-row__select"
@@ -54,7 +83,7 @@ function choose(choice: Choice | null) {
 			:ariaLabelCombobox="props.label"
 			:clearable="false"
 			:searchable="false"
-			:disabled="props.disabled"
+			:dropdownShouldOpen="({ open }: { open: boolean }) => open && !props.disabled"
 			@update:modelValue="choose" />
 	</div>
 </template>
@@ -77,5 +106,9 @@ function choose(choice: Choice | null) {
 	flex: 0 1 calc(var(--default-grid-baseline) * 45);
 	min-width: 0;
 	margin: 0;
+}
+
+.edit-select-row--disabled .edit-select-row__select {
+	opacity: 0.5;
 }
 </style>

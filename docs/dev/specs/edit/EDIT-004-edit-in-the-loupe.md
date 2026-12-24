@@ -31,7 +31,8 @@ as wide as the row, plain in the same colours for every slider. A mostly horizon
 anywhere on the row moves the value from where it is; a press alone changes nothing, so a double tap
 is one undo step, and a vertical move scrolls. `Home` and `End` go to the ends of the range.
 *Midpoint* and *Feather* show, and count for the dot, only while *Vignette* is not 0. While a save
-runs every control is `aria-disabled` and the values stay readable.
+runs every control that changes the edit is `aria-disabled`, stays focusable and says *Saving…*; the
+values stay readable, and the tabs and group headers still work.
 
 | Group | Settings |
 |---|---|

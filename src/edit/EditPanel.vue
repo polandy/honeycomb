@@ -51,9 +51,11 @@ const roving = useRovingFocus()
 const open = ref<ReadonlySet<PanelTab>>(new Set())
 const tabs = computed<readonly PanelTab[]>(() => (slots.crop === undefined ? GROUPS : [...GROUPS, CROP_TAB]))
 const isSheet = computed(() => props.layout === SHEET)
-const showsCrop = computed(() => props.group === CROP_TAB && slots.crop !== undefined)
-/** The groups the layout holds; the sheet has one, Light where there are no crop tools to show. */
-const shown = computed<readonly GroupId[]>(() => (isSheet.value ? [props.group === CROP_TAB ? GROUPS[0]! : props.group] : GROUPS))
+/** The tab that shows: the one asked for, or Light where there are no crop tools to show. */
+const active = computed<PanelTab>(() => (props.group === CROP_TAB && slots.crop === undefined ? GROUPS[0]! : props.group))
+const showsCrop = computed(() => active.value === CROP_TAB)
+/** The groups the layout holds; the sheet has one. */
+const shown = computed<readonly GroupId[]>(() => (isSheet.value && active.value !== CROP_TAB ? [active.value] : GROUPS))
 const autoTip = computed(() => tip(props.disabled ? savingText() : t('honeycomb', 'Set the Light and Colour sliders automatically')))
 /** Selects a tab; focus and a press both ask for it. */
 function select(tab: PanelTab) {
@@ -73,9 +75,9 @@ function toggle(tab: GroupId) {
 	select(tab)
 }
 
-watch([() => props.group, isSheet], () => {
+watch([active, isSheet], () => {
 	if (!isSheet.value) {
-		open.value = new Set([...open.value, props.group])
+		open.value = new Set([...open.value, active.value])
 	}
 }, { immediate: true })
 </script>
@@ -113,10 +115,10 @@ watch([() => props.group, isSheet], () => {
 					:key="tab"
 					class="edit-panel__tab"
 					role="tab"
-					:variant="tab === props.group ? 'secondary' : 'tertiary'"
-					:aria-selected="tab === props.group ? 'true' : 'false'"
+					:variant="tab === active ? 'secondary' : 'tertiary'"
+					:aria-selected="tab === active ? 'true' : 'false'"
 					:aria-controls="`${id}-pane`"
-					:tabindex="tab === props.group ? 0 : -1"
+					:tabindex="tab === active ? 0 : -1"
 					v-bind="{ [ROVING_ITEM]: '', ...tip(tabLabel(tab)) }"
 					@focus="select(tab)"
 					@click="select(tab)">
@@ -129,10 +131,10 @@ watch([() => props.group, isSheet], () => {
 		</div>
 		<div
 			:id="`${id}-pane`"
-			:key="isSheet ? props.group : props.layout"
+			:key="isSheet ? active : props.layout"
 			class="edit-panel__body"
 			:role="isSheet ? 'tabpanel' : undefined"
-			:aria-labelledby="isSheet ? `${id}-${props.group}` : undefined">
+			:aria-labelledby="isSheet ? `${id}-${active}` : undefined">
 			<slot v-if="showsCrop" name="crop" />
 			<template v-else>
 				<EditGroup
