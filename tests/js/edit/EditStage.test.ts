@@ -315,7 +315,7 @@ describe('the unedited picture', () => {
 		expect(webgl.scissors.at(-1)).toEqual([0, 0, 800, 800])
 	})
 
-	it('has no divider without the split or while Before is held, and hears it move', async () => {
+	it('has no divider without the split, and hears it move', async () => {
 		const { wrapper, live } = mountStage()
 		runFrames()
 		expect(wrapper.find('[role=slider]').exists()).toBe(false)
@@ -325,10 +325,29 @@ describe('the unedited picture', () => {
 		await nextTick()
 		await wrapper.get('[role=slider]').trigger('keydown', { key: 'ArrowRight' })
 		expect(wrapper.emitted('split')).toEqual([[0.52]])
+	})
+
+	// spec: EDIT-004.16
+	it('puts the divider out of sight while Before is held and keeps it, with its focus', async () => {
+		const { wrapper, live } = mountStage({ split: 0.5 })
+		runFrames()
+		await nextTick()
+		const slider = wrapper.get<HTMLElement>('[role=slider]')
+		document.body.append(wrapper.element)
+		slider.element.focus()
+		const away = () => wrapper.get('.split-handle').classes('split-handle--away')
+		expect(away()).toBe(false)
 
 		live.before = true
 		await nextTick()
-		expect(wrapper.find('[role=slider]').exists()).toBe(false)
+		expect(away()).toBe(true)
+		expect(document.activeElement).toBe(slider.element)
+
+		live.before = false
+		await nextTick()
+		expect(away()).toBe(false)
+		expect(document.activeElement).toBe(slider.element)
+		wrapper.element.remove()
 	})
 
 	it('starts no press on the divider', async () => {

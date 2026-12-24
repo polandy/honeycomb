@@ -121,6 +121,15 @@ test('the divider moves by drag and keys and the split closes with Edit', async 
 	await page.keyboard.press('Shift+ArrowLeft')
 	await expect(divider).toHaveAttribute('aria-valuenow', '42')
 
+	await page.keyboard.down('y')
+	await expect(screen.locator('.split-handle')).toHaveCSS('opacity', '0')
+	await page.keyboard.up('y')
+	await expect(screen.locator('.split-handle')).toHaveCSS('opacity', '1')
+	await expect(divider).toBeFocused()
+	await page.keyboard.press('ArrowLeft')
+	await expect(divider).toHaveAttribute('aria-valuenow', '40')
+	await page.keyboard.press('ArrowRight')
+
 	const box = (await divider.boundingBox())!
 	await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
 	await page.mouse.down()
