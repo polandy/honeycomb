@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import type { PixelContext, SourceFacts } from './schema.ts'
+import type { PixelContext, Rgb, SourceFacts } from './schema.ts'
 
-import { luminance } from './colour.ts'
+import { luminance, perChannel, toLinear } from './colour.ts'
 
 /** A picture as sRGB-encoded values from 0 to 1, three per pixel, row by row. */
 export interface PixelGrid {
@@ -12,7 +12,7 @@ export interface PixelGrid {
 	readonly data: Float32Array
 }
 
-/** The blurred maps of a picture, read at one of its pixels. */
+/** The blurred maps and the haze of a picture, read at one of its pixels. */
 export interface AuxMaps {
 	at(x: number, y: number): PixelContext['aux']
 }
@@ -26,12 +26,23 @@ const PASSES = 2
 /** The box widths (2 r + 1) as shares of a map's long edge: radius 2 of 480, and radius 5 of 120. */
 const SMALL_BOX = 5 / GRID
 const LARGE_BOX = 11 / (GRID / COARSE)
+/** The same for the haze, on the coarse grid: the darkest value within radius 1, then a blur of radius 2. */
+const DARKEST_BOX = 3 / (GRID / COARSE)
+const HAZE_BOX = 5 / (GRID / COARSE)
+/** The airlight is the mean of the haziest hundredth of the coarse grid, but of a few pixels at least. */
+const HAZIEST = 0.01
+const HAZIEST_MIN = 5
+/** The airlight's least value per channel, so that nothing divides by a near black. */
+const AIRLIGHT_MIN = 0.5
 
 interface Plane {
 	readonly width: number
 	readonly height: number
 	readonly data: Float64Array
 }
+
+/** Red, green and blue as planes of one size. */
+type Channels = readonly [Plane, Plane, Plane]
 
 /** An index into a typed array that is known to be inside it. */
 function read(values: Float32Array | Float64Array, index: number): number {
@@ -92,6 +103,21 @@ function box(radius: number): LineChange {
 	}
 }
 
+/** The lowest value around each place; between two whole radii it is mixed, so that it scales with the grid. */
+function darkest(radius: number): LineChange {
+	const whole = Math.floor(radius)
+	return (line) => line.map((_, index) => {
+		const lowest = (reach: number) => Math.min(...line.subarray(Math.max(0, index - reach), index + reach + 1))
+		const near = lowest(whole)
+		return near + (lowest(whole + 1) - near) * (radius - whole)
+	})
+}
+
+/** The radius of a box whose width is a share of the map's long edge. */
+function radiusOf({ width, height }: Plane, share: number): number {
+	return Math.max(0, (share * Math.max(width, height) - 1) / 2)
+}
+
 /** The plane smaller by a divisor, never empty. */
 function resize(plane: Plane, divisor: number): Plane {
 	const size = (edge: number) => Math.max(1, Math.round(edge / divisor))
@@ -100,7 +126,7 @@ function resize(plane: Plane, divisor: number): Plane {
 
 /** The box blur of a map, twice, with a width as a share of its long edge. */
 function blur(plane: Plane, share: number): Plane {
-	const change = box(Math.max(0, (share * Math.max(plane.width, plane.height) - 1) / 2))
+	const change = box(radiusOf(plane, share))
 	let out = plane
 	for (let pass = 0; pass < PASSES; pass += 1) {
 		out = separable(out, change, change)
@@ -121,22 +147,60 @@ function sample(map: Plane, x: number, y: number, size: PixelGrid): number {
 	return upper + (lower - upper) * (v - top)
 }
 
-/** The two blurred luminance maps of a picture; an empty picture has none. */
+/** A map computed from the pixels of three planes of one size. */
+function combine(channels: Channels, value: (rgb: Rgb) => number): Plane {
+	const [red, green, blue] = channels
+	return { ...red, data: red.data.map((r, index) => value([r, read(green.data, index), read(blue.data, index)])) }
+}
+
+/** An encoded channel as linear light on the coarse grid. */
+function coarseLight(channel: Plane): Plane {
+	return resize({ ...channel, data: channel.data.map((value) => toLinear([value, value, value])[0]) }, COARSE)
+}
+
+/** The mean colour of the haziest pixels, those whose darkest channel is the brightest. */
+function airlightOf(linear: Channels): Rgb {
+	const haze = combine(linear, (rgb) => Math.min(...rgb)).data
+	const order = Array.from(haze.keys()).sort((a, b) => read(haze, b) - read(haze, a))
+	const haziest = order.slice(0, Math.max(HAZIEST_MIN, Math.round(order.length * HAZIEST)))
+	const mean = ({ data }: Plane) => haziest.reduce((sum, index) => sum + read(data, index), 0) / haziest.length
+	return perChannel([mean(linear[0]), mean(linear[1]), mean(linear[2])], (channel) => Math.max(AIRLIGHT_MIN, channel))
+}
+
+/** How much haze lies over each place, 0 to 1: the lowest channel around it as a share of the airlight. */
+function hazeOf(linear: Channels, airlight: Rgb): Plane {
+	const [r, g, b] = airlight
+	const share = combine(linear, ([red, green, blue]) => Math.min(1, red / r, green / g, blue / b))
+	const change = darkest(radiusOf(share, DARKEST_BOX))
+	return blur(separable(share, change, change), HAZE_BOX)
+}
+
+/** The blurred luminance maps, the dark channel and the airlight of a picture; an empty picture has none. */
 export function buildAux(grid: PixelGrid): AuxMaps {
 	const { width, height, data } = grid
 	if (width === 0 || height === 0) {
 		return { at: () => ({}) }
 	}
-	const full: Plane = {
+	const divisor = Math.max(1, Math.max(width, height) / GRID)
+	const copyOf = (channel: number) => resize({
 		width,
 		height,
-		data: Float64Array.from({ length: width * height }, (_, index) => {
-			const start = index * CHANNELS
-			return luminance([read(data, start), read(data, start + 1), read(data, start + 2)])
-		}),
-	}
-	const copy = resize(full, Math.max(1, Math.max(width, height) / GRID))
+		data: Float64Array.from({ length: width * height }, (_, index) => read(data, index * CHANNELS + channel)),
+	}, divisor)
+	const encoded: Channels = [copyOf(0), copyOf(1), copyOf(2)]
+	const copy = combine(encoded, luminance)
 	const small = blur(copy, SMALL_BOX)
 	const large = blur(resize(copy, COARSE), LARGE_BOX)
-	return { at: (x, y) => ({ blurSmall: sample(small, x, y, grid), blurLarge: sample(large, x, y, grid) }) }
+
+	const linear: Channels = [coarseLight(encoded[0]), coarseLight(encoded[1]), coarseLight(encoded[2])]
+	const airlight = airlightOf(linear)
+	const haze = hazeOf(linear, airlight)
+	return {
+		at: (x, y) => ({
+			blurSmall: sample(small, x, y, grid),
+			blurLarge: sample(large, x, y, grid),
+			darkChannel: sample(haze, x, y, grid),
+			airlight,
+		}),
+	}
 }

@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import type { Point } from '../loupe-zoom.ts'
 
 /** What a picture is edited from: its rendered file, or the sensor data of its RAW. */
 export type InputKind = 'rendered' | 'raw'
@@ -73,6 +74,12 @@ export interface PixelContext {
 	readonly height: number
 	/** Black and white is on; absent means off. */
 	readonly grayscale?: boolean
+	/** The luminance of the encoded source pixel, before every stage. */
+	readonly luminance?: number
+	/** The mean of that luminance over the four source neighbours. */
+	readonly neighbours?: number
+	/** The place in the crop: 0 at its centre, -1 and 1 at its edges. */
+	readonly frame?: Point
 	readonly aux: Readonly<Partial<Record<AuxMap, number | Rgb>>>
 }
 
@@ -112,6 +119,13 @@ export const INCREMENTAL_TINT_ID = 'incrementalTint'
 /** The sliders of the Vibrance and Saturation stage. */
 export const VIBRANCE_ID = 'vibrance'
 export const SATURATION_ID = 'saturation'
+/** The local contrast sliders, small and large. */
+export const TEXTURE_ID = 'texture'
+export const CLARITY_ID = 'clarity'
+/** The Dehaze slider and its stage. */
+export const DEHAZE_ID = 'dehaze'
+/** The Sharpening slider. */
+export const SHARPENING_ID = 'sharpening'
 /** The absolute white balance of a RAW picture, two parameters set together. */
 export const TEMPERATURE_ID = 'temperature'
 export const TINT_ID = 'tint'
@@ -119,6 +133,8 @@ export const TINT_ID = 'tint'
 export const PROFILE_ID = 'profile'
 /** The Vignette slider, parent of Midpoint and Feather. */
 export const VIGNETTE_ID = 'vignette'
+/** Midpoint and Feather at rest. */
+export const VIGNETTE_REST = 50
 const RAW_ONLY: readonly InputKind[] = [RAW]
 const RENDERED_ONLY: readonly InputKind[] = ['rendered']
 
@@ -160,13 +176,13 @@ export const PARAMS: readonly ParamSpec[] = [
 	{ ...amount(PROFILE_ID, 'honeycomb:Profile', 'Profile', 2, 0), inputs: RAW_ONLY },
 	balanced(VIBRANCE_ID, 'Vibrance', 'Vibrance'),
 	balanced(SATURATION_ID, 'Saturation', 'Saturation'),
-	balanced('texture', 'Texture', 'Texture'),
-	balanced('clarity', 'Clarity2012', 'Clarity'),
-	balanced('dehaze', 'Dehaze', 'Dehaze'),
+	balanced(TEXTURE_ID, 'Texture', 'Texture'),
+	balanced(CLARITY_ID, 'Clarity2012', 'Clarity'),
+	balanced(DEHAZE_ID, 'Dehaze', 'Dehaze'),
 	balanced(VIGNETTE_ID, 'PostCropVignetteAmount', 'Vignette'),
-	{ ...amount('vignetteMidpoint', 'PostCropVignetteMidpoint', 'Midpoint', 100, 50), parent: VIGNETTE_ID },
-	{ ...amount('vignetteFeather', 'PostCropVignetteFeather', 'Feather', 100, 50), parent: VIGNETTE_ID },
-	{ ...amount('sharpening', 'Sharpness', 'Sharpening', 150, 0), neutralFor: (kind) => kind === RAW ? RAW_SHARPENING : 0 },
+	{ ...amount('vignetteMidpoint', 'PostCropVignetteMidpoint', 'Midpoint', 100, VIGNETTE_REST), parent: VIGNETTE_ID },
+	{ ...amount('vignetteFeather', 'PostCropVignetteFeather', 'Feather', 100, VIGNETTE_REST), parent: VIGNETTE_ID },
+	{ ...amount(SHARPENING_ID, 'Sharpness', 'Sharpening', 150, 0), neutralFor: (kind) => kind === RAW ? RAW_SHARPENING : 0 },
 	{ ...amount('noiseReduction', 'LuminanceSmoothing', 'Noise reduction', 100, 0), inputs: RAW_ONLY },
 ]
 

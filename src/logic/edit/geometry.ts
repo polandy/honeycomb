@@ -188,7 +188,7 @@ function within(value: number, free: number): number {
 }
 
 /** Photo coordinates to screen-aligned ones. */
-function toScreen(point: Point, angle: number): Point {
+export function toScreen(point: Point, angle: number): Point {
 	const cos = Math.cos(angle * RADIANS)
 	const sin = Math.sin(angle * RADIANS)
 	return { x: cos * point.x + sin * point.y, y: -sin * point.x + cos * point.y }
