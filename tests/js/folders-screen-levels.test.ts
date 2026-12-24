@@ -137,6 +137,23 @@ describe('FoldersScreen levels', () => {
 		expect(wrapper.emitted('cull')).toEqual([[{ paths: ['/Photos/2024'], subfolders: false }]])
 	})
 
+	// spec: FOLDERS-009.33
+	it('lists the only root without subfolders as the one row All counts, and hides it once done', async () => {
+		const own = row({ fileId: 20, path: '/Photos', photos: 3, undecided: 3, ...decided })
+		const wrapper = mountScreen(fakeList([own]))
+		await showAll(wrapper)
+
+		expect(chip(wrapper, 'Filter', 'All').text()).toContain('1')
+		expect(names(wrapper)).toEqual([`${MARK}Photos directly in Photos`])
+		expect(wrapper.text()).not.toContain('No folders here.')
+		await row_(wrapper, `${MARK}Photos directly in Photos`).find('.folder-row__cull').trigger('click')
+		expect(wrapper.emitted('cull')).toEqual([[{ paths: ['/Photos'], subfolders: false }]])
+
+		await wrapper.setProps({ folders: fakeList([doneRow({ fileId: 20, path: '/Photos', photos: 3, picked: 3 }, 3)]), hideDone: true })
+		expect(names(wrapper)).toEqual([])
+		expect(wrapper.text()).toContain(`${MARK}Every folder here is done.`)
+	})
+
 	// spec: FOLDERS-009.9
 	it('derives the state of a subtree: k of n rateable folders done, read-only in neither, then done in all', async () => {
 		const open5 = [1, 2, 3, 4, 5].map((index) => row({ fileId: index, path: `/Photos/Trip/Day ${index}` }))

@@ -43,9 +43,10 @@ folders; a parent's state is derived.
 - **Cull this folder.** In the title row, on every level but the *Library*: opens the level as
   *Cull* does with the switch's scope; disabled while that scope has no photos. There is no
   separate level card.
-- **Photos directly in ⟨folder⟩.** A level with photos of its own and subfolders also lists a
-  separate row of that name, whatever the switch says. It shows the folder's own numbers and
-  status, and its *Cull* opens `subfolders: false`.
+- **Photos directly in ⟨folder⟩.** A level with photos of its own lists a separate row of that
+  name, first, whatever the switch says; without subfolders it is the only row, so *All* lists what
+  it counts. It shows the folder's own numbers and status, and its *Cull* opens `subfolders:
+  false`.
 - **Filters.** The chips read *All*, *Suggested*, *New photos*; *Folders* opens on *All*, and
   opening a level by its row or the breadcrumb shows *All* again. *All* lists the direct
   subfolders of the level. *Suggested* and *New photos* list every folder below the level flat,
@@ -335,6 +336,15 @@ folders: phase 2.
   had when it was left; a level reached again by going down opens at its top, and the page does
   not scroll sideways
 
+### FOLDERS-009.33 – A level without subfolders
+
+- **Given** one library root with 3 photos of its own and no subfolders
+- **When** *Folders* opens
+- **Then** *All* reads 1 and lists one row *Photos directly in ⟨root⟩* with the 3 photos, whose
+  *Cull* opens `subfolders: false`; once the folder is done and *Hide done* is on, the list says
+  *Every folder here is done.*
+
+
 ## History
 
 | Date | Change |
@@ -353,3 +363,4 @@ folders: phase 2.
 | 2026-12-17 | On a phone the header slides out on a scroll down and back on a scroll up (FOLDERS-009.31) |
 | 2026-12-17 | The slid-out header is inert (FOLDERS-009.31, #518) |
 | 2026-12-17 | A level opens at its top and back restores the parent's scroll (FOLDERS-009.32) |
+| 2026-12-24 | A level without subfolders lists its own row, so *All* lists what it counts (FOLDERS-009.33, #1042 review) |
