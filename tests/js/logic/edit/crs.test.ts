@@ -270,6 +270,23 @@ describe('the white balance of another program', () => {
 		expect(read({ 'crs:WhiteBalance': 'As Shot', 'crs:Temperature': '5200', 'crs:Tint': '+3' }).foreign).toEqual([])
 	})
 
+	// spec: EDIT-001.10
+	it('is not named on a rendered picture where Custom stands alone beside the increments, and stays', () => {
+		const props = { 'crs:WhiteBalance': 'Custom', 'crs:IncrementalTemperature': '+10' }
+		const present = new Set(Object.keys(props))
+
+		expect(read(props).foreign).toEqual([])
+		expect(read(props).settings.values.incrementalTemperature).toBe(10)
+		for (const settings of [edit({ incrementalTemperature: 20 }), neutral(RENDERED)]) {
+			expect(writeEdit(settings, SIZE, RENDERED, present).has('crs:WhiteBalance')).toBe(false)
+		}
+	})
+
+	// spec: EDIT-001.10
+	it('names another mode that stands alone on a rendered picture', () => {
+		expect(read({ 'crs:WhiteBalance': 'Daylight' }).foreign).toEqual(['crs:WhiteBalance'])
+	})
+
 	// spec: EDIT-001.8
 	it('stays on a rendered picture through a save and a reset', () => {
 		const present = new Set(Object.keys(CUSTOM))
