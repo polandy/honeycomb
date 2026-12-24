@@ -63,6 +63,7 @@ function app({ refuses = false } = {}) {
 			listFolders: async () => [],
 			listEntries: async () => ({ entries: [] }) as never,
 			reloadFolder: () => undefined,
+			jobs: { register: () => undefined },
 		})
 		return () => null
 	} }))

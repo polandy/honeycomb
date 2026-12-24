@@ -12,7 +12,7 @@ import EditTitleRow from '../../../src/edit/EditTitleRow.vue'
 import { UNDECIDED } from '../../../src/logic/decision.ts'
 import { fileKind } from '../../../src/logic/pair-badge.ts'
 import { photo } from './edit-fakes.ts'
-import { editEntry, fakeStageSize, mountWithEdit, withFrames } from './mount-edit.ts'
+import { copyActions, editEntry, fakeStageSize, mountWithEdit, withFrames } from './mount-edit.ts'
 
 withFrames()
 const COMMON = { rating: 0, colourLabel: null, flag: 'unflagged', keepRaw: false, canKeepRaw: true }
@@ -87,8 +87,39 @@ describe('the Edit entry of the ⋮ menu', () => {
 	})
 })
 
+describe('copy and paste in the ⋮ menu', () => {
+	const menu = (copySettings: boolean, taken: string[], options: Parameters<typeof editEntry>[0] = {}, blocked: Parameters<typeof copyActions>[1] = {}) => mountWithEdit(LoupeMoreMenu, { movable: true, downloadable: true, filmstripOpen: true, flagButtonsShown: false, copySettings }, { entry: editEntry({ ...options, copying: copyActions(taken, blocked) }).entry }).wrapper
+	const LABELS = ['Copy settings', 'Paste settings', 'Copy to next']
+	const shown = (wrapper: VueWrapper) => wrapper.findAll('li').map((item) => item.text()).filter((text) => LABELS.includes(text))
+
+	// spec: EDIT-006.10, EDIT-006.13
+	it('stands there on a wide screen for a photo that can be edited, not in the folded row of a phone', async () => {
+		const taken: string[] = []
+		const wrapper = menu(true, taken)
+		expect(shown(wrapper)).toEqual(LABELS)
+		for (const item of wrapper.findAll('li').filter((each) => LABELS.includes(each.text()))) {
+			await item.get('button').trigger('click')
+		}
+
+		expect(taken).toEqual(['copy', 'paste', 'copyNext'])
+		expect(shown(menu(false, []))).toEqual([])
+		expect(shown(menu(true, [], { editable: false }))).toEqual([])
+	})
+
+	// spec: EDIT-006.10, EDIT-006.11
+	it('dims what cannot run, says why and does nothing', async () => {
+		const taken: string[] = []
+		const buttons = menu(true, taken, {}, { paste: 'Copy settings first', next: 'This is the last photo' }).findAll('li button').filter((each) => LABELS.includes(each.text()))
+		expect(buttons.map((each) => [each.attributes('aria-disabled'), each.attributes('data-tip'), each.attributes('data-tip-key')])).toEqual([['false', 'Copy settings', 'Shift+C'], ['true', 'Copy settings first', undefined], ['true', 'This is the last photo', undefined]])
+		await buttons[1]!.trigger('click')
+		await buttons[2]!.trigger('click')
+
+		expect(taken).toEqual([])
+	})
+})
+
 describe('the title row of Edit', () => {
-	const PROPS = { name: 'IMG_1', kind: fileKind(photo(1), false), wide: false, canUndo: true, canRedo: true, saving: false, waitText: null, cancelOnly: false }
+	const PROPS = { copying: [], name: 'IMG_1', kind: fileKind(photo(1), false), wide: false, canUndo: true, canRedo: true, saving: false, waitText: null, cancelOnly: false }
 	const row = (props: Record<string, unknown> = {}) => mountWithEdit(EditTitleRow, { ...PROPS, ...props }).wrapper
 	const press = (wrapper: VueWrapper, name: string) => wrapper.findAll('button').find((each) => (each.attributes('aria-label') ?? each.text()) === name)!.trigger('click')
 

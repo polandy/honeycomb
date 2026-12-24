@@ -9,6 +9,8 @@ import AppNavigation from '../../src/components/AppNavigation.vue'
 import AppTooltip from '../../src/components/AppTooltip.vue'
 import FoldersHome from '../../src/components/FoldersHome.vue'
 import PhotoGrid from '../../src/components/PhotoGrid.vue'
+import PhotoLoupe from '../../src/components/PhotoLoupe.vue'
+import SelectionBar from '../../src/components/SelectionBar.vue'
 import EditScreen from '../../src/edit/EditScreen.vue'
 import { editStep } from '../../src/logic/undo.ts'
 import { ENTRIES, mountApp, openCull, SET, sidecarApi } from './app-cull.ts'
@@ -117,5 +119,40 @@ describe('App: Edit', () => {
 		wrapper.findComponent(AppNavigation).vm.$emit('openFolders')
 		await flushPromises()
 		expect([finishes, foldersHidden()]).toEqual([2, false])
+	})
+
+	// spec: EDIT-006.12
+	it('shows a paste onto the grid\'s selection in the job strip, asks before the page closes meanwhile, and Ctrl+Z takes it back', async () => {
+		const { wrapper, screen, answer, saves } = await openEdit()
+		const { context, pictures } = screen().props()
+		context.clipboard.copy(writeOf(exposed(1)), 'IMG_9', new Set(['exposure']))
+		screen().vm.$emit('leave')
+		await flushPromises()
+		wrapper.findComponent(PhotoLoupe).vm.$emit('close')
+		await flushPromises()
+		await press('a', { ctrlKey: true })
+		const bar = wrapper.findComponent(SelectionBar)
+		expect(bar.props()).toMatchObject({ pasteOffered: true, pasteBlocked: null })
+		const strips = () => wrapper.findAll('.job-strip').map((strip) => strip.text())
+		expect(strips()).toEqual([])
+
+		bar.vm.$emit('pasteSettings')
+		await flushPromises()
+		expect(strips()).toEqual([expect.stringContaining('Pasting settings…')])
+		expect(bar.props('pasteBlocked')).toBe('Paste settings is running')
+		expect(closes()).toBe(true)
+		while (context.pasteJob.active.value) {
+			await answer()
+		}
+		expect(strips()).toEqual([expect.stringContaining('Settings pasted')])
+		const written = saves.length
+		expect(written).toBeGreaterThan(1)
+		expect(context.edits.editOf(pictures[0]!)).toMatchObject({ settings: { values: { exposure: 1 } } })
+		expect(closes()).toBe(false)
+
+		await press('z', { ctrlKey: true })
+		expect(context.edits.editOf(pictures[0]!)).toBeNull()
+		await answer()
+		expect(saves.length).toBeGreaterThan(written)
 	})
 })

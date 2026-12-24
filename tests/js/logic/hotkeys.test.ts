@@ -287,13 +287,13 @@ describe('KEYMAP', () => {
 
 describe('V', () => {
 	// spec: KEYS-001.21
-	it('toggles the view, with vi keys and Caps Lock too, and not with Shift or Ctrl', () => {
+	it('toggles the view, with vi keys and Caps Lock too, and not with Ctrl; with Shift it pastes settings', () => {
 		const action = (fields: Partial<HotkeyEvent>, vi = false) => hotkey(press('v', fields), { ...NO_HOTKEY_STATE, vi }).action
 
 		expect(action({})).toEqual({ kind: 'toggle-view' })
 		expect(action({}, true)).toEqual({ kind: 'toggle-view' })
 		expect(action({ capsLock: true })).toEqual({ kind: 'toggle-view' })
-		expect(action({ shiftKey: true })).toBeNull()
+		expect(action({ shiftKey: true })).toEqual({ kind: 'paste-settings' })
 		expect(action({ ctrlKey: true })).toBeNull()
 		expect(KEYMAP.filter((entry) => entry.caps.includes('V'))).toEqual([{ id: 'toggle-view', group: 'views', caps: ['V'] }])
 	})
