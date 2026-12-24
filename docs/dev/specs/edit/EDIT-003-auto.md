@@ -75,12 +75,12 @@ The constants are the mockup's until task T21 fits them; the rules stay.
 - **Given** synthetic histograms, among them a dark, a flat and a bright one with fixed expected
   values
 - **When** Auto runs on them
-- **Then** it gives the expected values, of pictures with tonal range a darker one never gets a lower Exposure, Auto over its
-  own slider values moves Exposure by less than 0.15 (it reads the unedited picture, so nothing adds
-  up), and the share of clipped pixels at either end stays below 0.5 %; for a grey picture of one
-  narrow tone band whose median is within a third of a stop of the target, Auto on the rendered
-  result also finds less than 0.15 of Exposure to move (farther off, the 60 % share of step 1 and
-  the other sliders can leave more)
+- **Then** it gives the expected values, of pictures with tonal range a darker one never gets a
+  lower Exposure, Auto over its own slider values moves Exposure by less than 0.15 (it reads the
+  unedited picture, so nothing adds up), and the share of clipped pixels at either end stays below
+  0.5 %; for a grey picture of one narrow tone band whose median is within a third of a stop of
+  the target, Auto on the rendered result also finds less than 0.15 of Exposure to move (farther
+  off, the 60 % share of step 1 and the other sliders can leave more)
 
 ### EDIT-003.7 – Auto recovers a degraded picture
 
