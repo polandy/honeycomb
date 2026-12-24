@@ -30,9 +30,9 @@ export function opensLevel(entry: LevelRow): boolean {
 	return entry.node.children.length > 0 || entry.label !== entry.node.name
 }
 
-/** The row *Photos directly in* of a level with photos of its own and subfolders, else null (FOLDERS-009.8). */
+/** The row *Photos directly in* of a level with photos of its own, else null (FOLDERS-009.8, .33). */
 export function ownRow(level: FolderNode | null): FolderRow | null {
-	return level !== null && level.children.length > 0 ? level.row : null
+	return level?.row ?? null
 }
 
 /** The row a node shows as one folder: its own when the switch is off or it has no subfolders, else null. */
