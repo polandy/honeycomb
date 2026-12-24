@@ -121,6 +121,26 @@ describe('pairTexts', () => {
 		expect(pairTexts([], PATH_BUDGET.phone).size).toBe(0)
 	})
 
+	// spec: DUPLICATES-004.16
+	it.each(Object.entries(PATH_BUDGET))('tells a folder from the same one repeated a level deeper on a %s', (_, budget) => {
+		const path = 'Photos/Holiday-archive-2023/Camera-card-backup'
+		const texts = read([row('1', path), row('2', `${path}/Camera-card-backup`)], budget)
+		expect(new Set(texts).size).toBe(2)
+		expect(texts[1]).toContain('Camera-card-backup/Camera-card-backup')
+	})
+
+	// spec: DUPLICATES-004.16
+	it.each(Object.entries(PATH_BUDGET))('keeps every mix of two repeated folder names apart on a %s', (_, budget) => {
+		const names = ['Holiday-archive-2023', 'Camera-card-backup']
+		let level = ['Photos']
+		const paths: string[] = []
+		for (let depth = 0; depth < 5; depth++) {
+			level = level.flatMap((path) => names.map((name) => `${path}/${name}`))
+			paths.push(...level)
+		}
+		expect(new Set(read(paths.map((path) => row(path, path)), budget)).size).toBe(paths.length)
+	})
+
 	it('stops for two pairs of the same folders', () => {
 		const texts = read([row('1', between('64G')), row('2', between('64G'))], PATH_BUDGET.phone)
 		expect(texts).toEqual(['Photos/…/170_CAM | Photos/Trip', 'Photos/…/170_CAM | Photos/Trip'])
