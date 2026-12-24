@@ -3,7 +3,9 @@
   - SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 <script setup lang="ts">
+import type { SourceEntry } from '../logic/listing.ts'
 import type { FileKind } from '../logic/pair-badge.ts'
+import type { Picture } from '../logic/pairing.ts'
 import type { CopyEntry } from './copy-entries.ts'
 
 import NcActionButton from '@nextcloud/vue/components/NcActionButton'
@@ -12,6 +14,7 @@ import NcButton from '@nextcloud/vue/components/NcButton'
 import AppIcon from '../components/AppIcon.vue'
 import BusyButton from '../components/BusyButton.vue'
 import FileKindChip from '../components/FileKindChip.vue'
+import EditChips from './EditChips.vue'
 import EditGlyph from './EditGlyph.vue'
 import { keyCap } from '../shared/hotkeys-flow.ts'
 import { t } from '../shared/l10n.ts'
@@ -22,6 +25,7 @@ import { EDIT_SCREEN } from './edit-context.ts'
 import { resetText, savingText, whatIsSavedText } from './edit-text.ts'
 
 const props = defineProps<{
+	picture: Picture<SourceEntry>
 	name: string
 	kind: FileKind
 	/** Whether the screen has room for the name; the tools stand in the rail then, else in the ⋮ menu. */
@@ -68,6 +72,9 @@ const stepTip = (can: boolean, label: string, none: string, key: string) => tip(
 			</h2>
 			<FileKindChip labelled :kind="props.kind" />
 		</div>
+		<span class="edit-title-row__chips">
+			<EditChips :picture="props.picture" edit />
+		</span>
 		<template v-if="!props.cancelOnly">
 			<NcButton
 				variant="tertiary"
@@ -143,12 +150,15 @@ const stepTip = (can: boolean, label: string, none: string, key: string) => tip(
 
 <style scoped>
 .edit-title-row {
+	position: relative;
 	display: flex;
 	flex: none;
 	align-items: center;
 	gap: var(--default-grid-baseline);
 	box-sizing: border-box;
 	min-height: 48px;
+	/* The chips measure this row to drop their words. */
+	container-type: inline-size;
 	padding: var(--default-grid-baseline) calc(var(--default-grid-baseline) * 2);
 	border-bottom: 1px solid var(--color-border);
 }
@@ -196,5 +206,16 @@ const stepTip = (can: boolean, label: string, none: string, key: string) => tip(
 .edit-title-row .edit-title-row__done {
 	flex: none;
 	width: calc(var(--default-grid-baseline) * 30);
+}
+
+/* A phone's row has no room beside the buttons: the chip hangs under it, over the photo, and moves nothing. */
+@media (max-width: 520px) {
+	.edit-title-row__chips {
+		position: absolute;
+		z-index: 1;
+		top: 100%;
+		inset-inline-start: calc(var(--default-grid-baseline) * 2);
+		padding-top: var(--default-grid-baseline);
+	}
 }
 </style>

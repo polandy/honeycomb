@@ -257,6 +257,7 @@ onMounted(() => {
 		@pointermove="$event.pointerType === 'mouse' && overlays.wake()">
 		<div class="photo-loupe__top" :class="stripPinned || controls.rejectFirst ? 'photo-loupe__top--pinned' : 'photo-loupe__overlay'">
 			<LoupeTitleRow
+				:picture="picture"
 				:name="picture.baseName"
 				:mode="props.mode"
 				:context="props.context"

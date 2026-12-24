@@ -11,6 +11,9 @@ import { imageMember } from '../logic/image-tiers.ts'
 
 type Known = EditWrite | null
 
+/** A read edit with the names of the settings another program wrote beside it. */
+type ReadEdit = EditWrite & { readonly foreign?: readonly string[] }
+
 /** What the XMP cache states of a picture: the edit as text, and read; null where the listing lacks the photo's size. */
 export interface StatedEdit {
 	readonly text: string
@@ -25,6 +28,8 @@ export interface PictureEdits<P extends Picture<SourceEntry>> {
 	isExpected(picture: Picture<SourceEntry>): boolean
 	/** Whether the picture has an edit, read or not. */
 	isEdited(picture: Picture<SourceEntry>): boolean
+	/** The settings of another program in its sidecar, none before the first read. */
+	foreignOf(picture: Picture<SourceEntry>): readonly string[]
 	/** Reads the picture's edit once per listing. */
 	load(picture: P): Promise<void>
 	/** Reads it again, after a write that may have reached a part of the sidecars. */
@@ -43,6 +48,8 @@ interface Entry {
 	saved: Known | undefined
 	/** What the cache stated when `saved` was noted; another text is newer than `saved`. */
 	text: string | null
+	/** What the last read found of another program; a save never changes it. */
+	foreign: readonly string[]
 	/** An edit shown before its write is answered. */
 	put: EditWrite | null
 	/** The listed picture the edit was read of, and that read. */
@@ -56,13 +63,13 @@ function effective(edit: Known): Known {
 }
 
 /** The known edits over the cached sidecars, which `statedOf` tells of, and a read of the sidecars themselves. */
-export function usePictureEdits<P extends Picture<SourceEntry>>({ read, statedOf }: { readonly read: (picture: P) => Promise<Known>, readonly statedOf: (picture: Picture<SourceEntry>) => StatedEdit | null }): PictureEdits<P> {
+export function usePictureEdits<P extends Picture<SourceEntry>>({ read, statedOf }: { readonly read: (picture: P) => Promise<ReadEdit | null>, readonly statedOf: (picture: Picture<SourceEntry>) => StatedEdit | null }): PictureEdits<P> {
 	const entries = shallowRef(new Map<PictureId, Entry>())
 
 	/** What is known of the picture, changed in place by `change`. */
 	function update(picture: Picture<SourceEntry>, change: (entry: Entry) => void) {
 		const id = imageMember(picture).fileId
-		const entry = entries.value.get(id) ?? { saved: undefined, text: null, put: null, readOf: null, reading: null }
+		const entry = entries.value.get(id) ?? { saved: undefined, text: null, foreign: [], put: null, readOf: null, reading: null }
 		change(entry)
 		entries.value.set(id, entry)
 		triggerRef(entries)
@@ -91,6 +98,7 @@ export function usePictureEdits<P extends Picture<SourceEntry>>({ read, statedOf
 			if (entryOf(picture)?.reading === reading) {
 				update(picture, (entry) => {
 					entry.saved = edit
+					entry.foreign = edit?.foreign ?? []
 					entry.text = textOf(picture)
 					entry.reading = null
 				})
@@ -107,6 +115,7 @@ export function usePictureEdits<P extends Picture<SourceEntry>>({ read, statedOf
 		editOf,
 		isExpected,
 		isEdited: (picture) => editOf(picture) !== null || isExpected(picture),
+		foreignOf: (picture) => entryOf(picture)?.foreign ?? [],
 		load: (picture) => {
 			const entry = entryOf(picture)
 			const isRead = entry?.readOf === picture && (entry.reading !== null || entry.text === textOf(picture))

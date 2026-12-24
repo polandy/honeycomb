@@ -4,7 +4,7 @@ import type { Size } from '../loupe-zoom.ts'
 import type { Crop, EditSettings, InputKind, SourceFacts } from './schema.ts'
 
 import { realOf, XMP_FALSE, XMP_TRUE } from '../xmp/fields.ts'
-import { AS_SHOT_NOTE, BALANCE_NAMES, CRS, nameOf, readValues, valueProperties, VIGNETTE_COMPANIONS, WHITE_BALANCE } from './crs-values.ts'
+import { AS_SHOT, AS_SHOT_NOTE, BALANCE_NAMES, CRS, CUSTOM, nameOf, readValues, valueProperties, VIGNETTE_COMPANIONS, WHITE_BALANCE } from './crs-values.ts'
 import { fit, fromFractions, toFractions } from './geometry.ts'
 import { PARAMS, RAW } from './schema.ts'
 
@@ -61,6 +61,9 @@ export const EDIT_PROPERTIES: ReadonlySet<string> = new Set([
 /** What other tools write without a user's choice; at this value a setting is not foreign. */
 export const TOOL_DEFAULTS: ReadonlyMap<string, number> = new Map([['crs:Sharpness', 40], [NOISE_REDUCTION, 0], ['crs:ColorNoiseReduction', 25]])
 
+/** What honeycomb renders on a RAW only; on a rendered picture it is another program's. */
+const RAW_ONLY: ReadonlySet<string> = new Set([NOISE_REDUCTION, ...BALANCE_NAMES, ...Object.values(AS_SHOT_NOTE)])
+
 /** Properties about the settings, which are no setting. */
 const BOOKKEEPING: ReadonlySet<string> = new Set([VERSION_NAME, PROCESS_VERSION_NAME, HAS_SETTINGS, HAS_CROP, 'crs:AlreadyApplied', 'crs:RawFileName'])
 
@@ -73,18 +76,18 @@ export function readEdit(props: ReadonlyMap<string, string>, size: Size, source:
 			grayscale: readFlag(props, GRAYSCALE, invalid),
 			crop: readCrop(props, size, invalid),
 		},
-		foreign: [...props].filter(([name, text]) => isForeign(name, source.kind) && !isToolDefault(name, text)).map(([name]) => name),
+		foreign: [...props].filter(([name, text]) => (isForeign(name, source.kind) || isOtherCompanion(name, text)) && !isToolDefault(name, text, props)).map(([name]) => name),
 		invalid,
 	}
 }
 
-/** What a save sets, and with null removes; `present` holds the names the sidecar has, `size` is as for `readEdit`. */
-export function writeEdit(settings: EditSettings, size: Size, source: SourceFacts, present: ReadonlySet<string>): ReadonlyMap<string, string | null> {
+/** What a save sets, and with null removes; `present` holds the names the sidecar has, `foreign` and `size` are as for `readEdit`. */
+export function writeEdit(settings: EditSettings, size: Size, source: SourceFacts, present: ReadonlySet<string>, foreign: readonly string[] = []): ReadonlyMap<string, string | null> {
 	const set = new Map([...valueProperties(settings.values, source), ...cropProperties(settings.crop, size)])
 	if (settings.grayscale) {
 		set.set(GRAYSCALE, XMP_TRUE)
 	}
-	const kept = undecidedBalance(source, set.has(WHITE_BALANCE))
+	const kept = [...undecidedBalance(source, set.has(WHITE_BALANCE)), ...foreign]
 	const write = new Map<string, string | null>([...EDIT_PROPERTIES]
 		.filter((name) => isOwn(name, source.kind))
 		.map((name) => [name, set.get(name) ?? null]))
@@ -110,9 +113,15 @@ function undecidedBalance(source: SourceFacts, isMoved: boolean): readonly strin
 	return [...Object.values(AS_SHOT_NOTE), ...(isMoved ? [] : BALANCE_NAMES)]
 }
 
-/** Whether honeycomb changes the property on a picture of this kind; noise reduction is rendered on a RAW only. */
+/** Whether honeycomb changes the property on a picture of this kind. */
 function isOwn(name: string, kind: InputKind): boolean {
-	return EDIT_PROPERTIES.has(name) && (name !== NOISE_REDUCTION || kind === RAW)
+	return EDIT_PROPERTIES.has(name) && (kind === RAW || !RAW_ONLY.has(name))
+}
+
+/** Whether a vignette companion states another value than the one honeycomb writes. */
+function isOtherCompanion(name: string, text: string): boolean {
+	const own = VIGNETTE_COMPANIONS.get(name)
+	return own !== undefined && realOf(text) !== Number(own)
 }
 
 /** Whether a property is a setting honeycomb leaves alone. */
@@ -120,8 +129,12 @@ function isForeign(name: string, kind: InputKind): boolean {
 	return name.startsWith(CRS) && !isOwn(name, kind) && !BOOKKEEPING.has(name)
 }
 
-/** Whether a setting stands at the value another tool writes unasked. */
-function isToolDefault(name: string, text: string): boolean {
+/** Whether a setting states nothing of its own: a tool's default, a white balance As Shot, or "Custom" without numbers. */
+function isToolDefault(name: string, text: string, props: ReadonlyMap<string, string>): boolean {
+	if (BALANCE_NAMES.includes(name)) {
+		const mode = props.get(WHITE_BALANCE)?.trim()
+		return mode === AS_SHOT || (mode === CUSTOM && BALANCE_NAMES.every((each) => each === WHITE_BALANCE || !props.has(each)))
+	}
 	return TOOL_DEFAULTS.has(name) && realOf(text) === TOOL_DEFAULTS.get(name)
 }
 

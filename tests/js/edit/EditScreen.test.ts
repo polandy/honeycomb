@@ -16,7 +16,7 @@ import { UNDECIDED } from '../../../src/logic/decision.ts'
 import { logger } from '../../../src/shared/logger.ts'
 import { pointer } from '../components/loupe-pointer.ts'
 import { fakeScheduler } from '../fake-scheduler.ts'
-import { deferred, exposed, failureOf, fakeEditContext, photo, sourceNamed } from './edit-fakes.ts'
+import { deferred, exposed, failureOf, fakeEditContext, photo, sourceNamed, writeOf } from './edit-fakes.ts'
 import { fakeStageSize, mountWithEdit, runFrames, useWebGl, withFrames } from './mount-edit.ts'
 
 withFrames()
@@ -122,6 +122,30 @@ describe('opening Edit', () => {
 		expect(wrapper.findAll('.loupe-filmstrip')).toHaveLength(panels)
 		expect(wrapper.findAll('.edit-panel--sheet')).toHaveLength(sheets)
 		expect(wrapper.findAll('[data-actions="More"]')).toHaveLength(sheets)
+	})
+})
+
+describe('settings from another program', () => {
+	const read = async () => ({ edit: writeOf(exposed(0.5)), foreign: ['crs:ToneCurvePV2012'] })
+
+	// spec: EDIT-004.19
+	it.each([true, false])('names them in the title row beside an enabled Done (wide %s)', async (wide) => {
+		const { wrapper, button, settle } = mountScreen({ wide, fake: { read } })
+		await settle()
+
+		expect(wrapper.findAll('.edit-title-row .edit-chip').map((chip) => chip.text())).toEqual(['Edited elsewhere'])
+		expect(button('Done').attributes('aria-disabled')).toBeUndefined()
+	})
+
+	// spec: EDIT-004.19
+	it('lists them in What is saved', async () => {
+		const { wrapper, button, settle } = mountScreen({ fake: { read } })
+		await settle()
+		await button('What is saved').trigger('click')
+		await flushPromises()
+
+		expect(wrapper.text()).toContain('Kept as they are')
+		expect(wrapper.text()).toContain('crs:ToneCurvePV2012')
 	})
 })
 

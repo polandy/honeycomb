@@ -384,7 +384,8 @@ or the ASCII hyphen; 0 has none.
 
 `crs:ProcessVersion` and `crs:Version` are written only where the sidecar has none, and never removed.
 
-- **The other kind's white balance** in a sidecar is not applied, and the next save removes it.
+- **The other kind's white balance** in a sidecar is not applied. On a RAW picture the next save
+  removes the increments; on a rendered picture the absolute properties are another program's and stay.
 - **As Shot** in `crs:WhiteBalance` wins over numbers beside it. A preset name without numbers cannot
   be applied: it reads as As Shot and is reported as unreadable.
 - **Unknown as-shot values:** a save leaves the note as it is, and with Temp and Tint at the stand-in
@@ -394,7 +395,11 @@ or the ASCII hyphen; 0 has none.
   `HasSettings`, `HasCrop`, `AlreadyApplied`, `RawFileName`) and a setting at the value the other tool
   writes unasked: `crs:LuminanceSmoothing` 0, `crs:ColorNoiseReduction` 25, and `crs:Sharpness` 40 on
   a RAW honeycomb does not develop. The reader cannot tell the last case yet and takes that 40 as the
-  edit. `crs:HasSettings` stays while any foreign property is there, at its default or not.
+  edit. Foreign too are a vignette companion away from the constant above, and on a rendered picture
+  an absolute white balance other than As Shot or a `Custom` without numbers. A save beside a kept
+  `As Shot` writes its increments; whether another program then applies them is unverified until the
+  owner's export fixture. `crs:HasSettings` stays while any foreign property is
+  there, at its default or not.
 
 ### Conventions and what verified them
 
