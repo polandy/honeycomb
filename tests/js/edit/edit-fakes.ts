@@ -63,12 +63,14 @@ export interface EditCalls {
 }
 
 /** An edit context over fakes: `stored` holds each picture's saved settings, `write` and `load` may be replaced. */
-export function fakeEditContext({ stored = new Map(), write, load, read, orientation = 1 }: {
+export function fakeEditContext({ stored = new Map(), write, load, read, orientation = 1, painter: ownPainter }: {
 	stored?: Map<number, EditSettings>
 	write?: (changes: readonly { readonly picture: Picture<ListingEntry>, readonly edit: EditWrite }[]) => Promise<readonly SidecarFailure[]>
 	load?: (picture: string, tier: string) => Promise<EditSource>
 	read?: (picture: Picture<ListingEntry>) => Promise<{ readonly edit: EditWrite } | { readonly failed: SidecarFailureReason }>
 	orientation?: number
+	/** Draws in place of the fake, which takes every photo. */
+	painter?: EditPainter
 } = {}) {
 	const calls: EditCalls = { writes: [], reads: [], loads: [], closed: [], painted: [] }
 	const idOf = (picture: Picture<{ fileId: string | number }>) => Number(imageMember(picture).fileId)
@@ -85,7 +87,8 @@ export function fakeEditContext({ stored = new Map(), write, load, read, orienta
 			return load === undefined ? sourceNamed(url, calls.closed) : load(picture.baseName, url)
 		},
 	}
-	const painter: EditPainter = {
+	const painter: EditPainter = ownPainter ?? {
+		accepts: () => true,
 		paint: (target, _source, settings) => {
 			calls.painted.push(JSON.stringify(settings))
 			return Object.assign(target, { width: 600, height: 400 })

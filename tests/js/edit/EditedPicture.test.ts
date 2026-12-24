@@ -9,7 +9,7 @@ import LoupeStage from '../../../src/components/LoupeStage.vue'
 import EditedPicture from '../../../src/edit/EditedPicture.vue'
 import EditPreview from '../../../src/edit/EditPreview.vue'
 import { logger } from '../../../src/shared/logger.ts'
-import { deferred, exposed, fakeEditContext, photo, sourceNamed, writeOf } from './edit-fakes.ts'
+import { DARK_STATS, deferred, exposed, fakeEditContext, photo, sourceNamed, writeOf } from './edit-fakes.ts'
 import { fakeStageSize, mountWithEdit, withFrames } from './mount-edit.ts'
 
 withFrames()
@@ -68,6 +68,32 @@ describe('EditedPicture', () => {
 		expect(calls.painted.at(-1)).toBe(JSON.stringify(exposed(-1)))
 	})
 
+	it('keeps the small preview when the device cannot take the sharp one, also for the next edit', async () => {
+		const drawn: [string, number | undefined][] = []
+		const closed: string[] = []
+		const names = new Map<unknown, string>()
+		const { live, calls, wrapper } = mountPicture({}, {
+			load: async (_name, url) => {
+				const source = sourceNamed(url, closed)
+				names.set(source, url)
+				return source
+			},
+			painter: {
+				accepts: (source) => !names.get(source)!.endsWith('loupe'),
+				paint: (_target, source, settings) => void drawn.push([names.get(source)!, settings.values.exposure]),
+				measure: () => DARK_STATS,
+			},
+		})
+		await flushPromises()
+		live.edit = writeOf(exposed(-1))
+		await flushPromises()
+
+		expect(drawn).toEqual([['IMG_1/preview', 1], ['IMG_1/preview', -1]])
+		expect(calls.loads).toEqual(['IMG_1/preview', 'IMG_1/loupe'])
+		expect(closed).toEqual(['IMG_1/loupe'])
+		expect(wrapper.emitted('undrawn')).toBeUndefined()
+	})
+
 	it('waits blank for an edit that is not read yet', async () => {
 		const { live, wrapper, calls } = mountPicture({ edit: null })
 		await flushPromises()
@@ -116,13 +142,10 @@ describe('EditedPicture', () => {
 
 describe('the loupe\'s stage with edited photos', () => {
 	const PICTURES = [photo(1), photo(2), photo(3)]
-	async function mountStage(stored: Map<number, EditSettings>, fake: Parameters<typeof fakeEditContext>[0] = {}, read = true) {
+	async function mountStage(stored: Map<number, EditSettings>, fake: Parameters<typeof fakeEditContext>[0] = {}, pictures = PICTURES) {
 		const { context, calls } = fakeEditContext({ stored, ...fake })
-		if (read) {
-			await Promise.all(PICTURES.map((picture) => context.edits.load(picture)))
-		}
 		const loads: string[] = []
-		const mounted = mountWithEdit(LoupeStage, { pictures: PICTURES, index: 1, imageUrl: (id: number, size: number) => `/${id}/${size}`, load: async (url: string) => void loads.push(url), ready: new Set(), devicePixelRatio: 1, observeSize: fakeStageSize(1000, 600).observeSize }, { context })
+		const mounted = mountWithEdit(LoupeStage, { pictures, index: 1, imageUrl: (id: number, size: number) => `/${id}/${size}`, load: async (url: string) => void loads.push(url), ready: new Set(), devicePixelRatio: 1, observeSize: fakeStageSize(1000, 600).observeSize }, { context })
 		await flushPromises()
 		return { ...mounted, context, calls, loads }
 	}
@@ -144,13 +167,23 @@ describe('the loupe\'s stage with edited photos', () => {
 	})
 
 	it('never flashes the unedited photo while a stated edit is still read', async () => {
-		const { wrapper, context } = await mountStage(new Map([[2, exposed(1)]]), {}, false)
+		const answer = deferred<{ edit: ReturnType<typeof writeOf> }>()
+		const { wrapper } = await mountStage(new Map([[2, exposed(1)]]), { read: async () => answer.promise })
 		expect(wrapper.get('canvas').attributes('data-painted')).toBe('false')
 		expect(wrapper.find('img[alt="IMG_2"]').exists()).toBe(false)
 
-		await context.edits.load(PICTURES[1]!)
+		answer.resolve({ edit: writeOf(exposed(1)) })
 		await flushPromises()
 		expect(wrapper.get('canvas').attributes('data-painted')).toBe('true')
+	})
+
+	it('reads the edits of the shown photo and of those beside it, each once', async () => {
+		const { live, calls } = await mountStage(new Map(), {}, [1, 2, 3, 4, 5].map((id) => photo(id)))
+		expect(calls.reads).toEqual(['IMG_1', 'IMG_2', 'IMG_3'])
+
+		live.index = 3
+		await flushPromises()
+		expect(calls.reads).toEqual(['IMG_1', 'IMG_2', 'IMG_3', 'IMG_4', 'IMG_5'])
 	})
 
 	it('shows the photo without its edit where that cannot be drawn', async () => {

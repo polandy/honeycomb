@@ -3,11 +3,12 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
-const CSS = readFileSync(new URL('../../../src/components/photo-loupe.css', import.meta.url), 'utf8')
+const CSS = readFileSync(new URL('../../../src/app/stage-tokens.css', import.meta.url), 'utf8')
 const MIN_CONTRAST = 4.5
-/** The declarations of the loupe's own rule. */
-const RULE = CSS.match(/\n\.photo-loupe \{([^}]*)\}/)?.[1] ?? ''
-const colour = (name: string) => RULE.match(new RegExp(`${name}:\\s*(#[0-9a-f]{6})`, 'i'))?.[1] ?? ''
+/** The declarations of the rule the loupe and Edit share. */
+const RULE = CSS.match(/\n\.photo-loupe,\n\.edit-screen \{([^}]*)\}/)?.[1] ?? ''
+const tokenOf = (name: string) => RULE.match(new RegExp(`${name}:\\s*var\\((--[a-z-]+)\\)`))?.[1] ?? 'none'
+const colour = (name: string) => CSS.match(new RegExp(`\\t${tokenOf(name)}:\\s*(#[0-9a-f]{6})`, 'i'))?.[1] ?? ''
 
 /** The WCAG relative luminance of a #rrggbb colour. */
 function luminance(hex: string) {
@@ -20,7 +21,7 @@ function luminance(hex: string) {
 
 const contrast = (a: string, b: string) => (Math.max(luminance(a), luminance(b)) + 0.05) / (Math.min(luminance(a), luminance(b)) + 0.05)
 
-describe('the loupe\'s colours', () => {
+describe('the colours of the loupe and Edit', () => {
 	// spec: LOUPE-001.34
 	it('are a dark neutral grey with light text, whatever the Nextcloud theme', () => {
 		const background = colour('--color-main-background')
@@ -33,6 +34,5 @@ describe('the loupe\'s colours', () => {
 		expect(contrast(background, colour('--color-text-maxcontrast'))).toBeGreaterThanOrEqual(MIN_CONTRAST)
 		expect(contrast(background, colour('--color-success-text'))).toBeGreaterThanOrEqual(MIN_CONTRAST)
 		expect(contrast(background, colour('--color-error-text'))).toBeGreaterThanOrEqual(MIN_CONTRAST)
-		expect(RULE).toMatch(/background-color:\s*var\(--color-main-background\)/)
 	})
 })

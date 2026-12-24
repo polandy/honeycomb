@@ -11,11 +11,13 @@ import type { EditStep } from '../../../src/logic/undo.ts'
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { effectScope, shallowRef } from 'vue'
+import { createEditPainter } from '../../../src/edit/edit-painter.ts'
 import { useEditSession } from '../../../src/edit/use-edit-session.ts'
 import { EditingUnavailableError } from '../../../src/edit/webgl-support.ts'
 import { auto } from '../../../src/logic/edit/auto.ts'
 import { logger } from '../../../src/shared/logger.ts'
 import { DARK_STATS, deferred, exposed, failureOf, fakeEditContext, NO_CHANGE, pairOf, photo, sourceNamed } from './edit-fakes.ts'
+import { fakeWebGl } from './fake-webgl.ts'
 
 type Options = Parameters<typeof fakeEditContext>[0]
 
@@ -98,6 +100,17 @@ describe('opening', () => {
 
 		expect([edit.state.value, edit.settled.value]).toEqual(['ready', true])
 		expect(edit.source.value).not.toBeNull()
+	})
+
+	it('keeps the small preview for Auto too when the device cannot take the sharp one, which it frees', async () => {
+		const closed: string[] = []
+		const large = { ...sourceNamed('sharp', closed), pixels: { width: 120, height: 80, close: () => void closed.push('sharp') } }
+		const { edit, said } = start([photo(1)], { painter: createEditPainter(() => fakeWebGl({ maxTexture: 100 }).canvas), load: async (_name, url) => url.endsWith('loupe') ? large : sourceNamed('small', closed) })
+		await flushPromises()
+
+		expect([edit.state.value, edit.settled.value, closed]).toEqual(['ready', true, ['sharp']])
+		edit.session.auto()
+		expect(said.map(({ text }) => text)).toEqual(['Auto set the Light and Colour sliders'])
 	})
 
 	it('says that the photo could not be loaded, and loads it on Try again', async () => {
@@ -334,6 +347,19 @@ describe('stepping', () => {
 	})
 
 	// spec: EDIT-004.11
+	// spec: EDIT-004.11
+	it('does nothing for the photo that is open, whose changes stay unsaved and can be undone', async () => {
+		const { edit, at, saved, calls, settings } = start([photo(1), photo(2)])
+		await flushPromises()
+		edit.session.change('exposure', 1)
+
+		await edit.step(0)
+
+		expect([at.value, calls.writes, saved]).toEqual([0, [], []])
+		edit.session.undo()
+		expect(settings()).toEqual(NO_CHANGE)
+	})
+
 	it('does nothing at the last photo and at the first, the changes kept unsaved', async () => {
 		const { edit, at, calls } = start([photo(1)])
 		await flushPromises()

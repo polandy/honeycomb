@@ -4,6 +4,7 @@
 import type { VueWrapper } from '@vue/test-utils'
 
 import { describe, expect, it } from 'vitest'
+import { nextTick } from 'vue'
 import ActionBar from '../../../src/components/ActionBar.vue'
 import LoupeFilmstrip from '../../../src/components/LoupeFilmstrip.vue'
 import LoupeMoreMenu from '../../../src/components/LoupeMoreMenu.vue'
@@ -118,6 +119,25 @@ describe('the title row of Edit', () => {
 			await each.trigger('click')
 		}
 		expect(Object.keys(wrapper.emitted()).filter((name) => name !== 'click')).toEqual([])
+	})
+})
+
+describe('the ⋮ menu of Edit', () => {
+	// spec: EDIT-004.21
+	it('says why Reset edit cannot run while the photo loads, keeps it focusable, and runs it afterwards', async () => {
+		const { wrapper, live } = mountWithEdit(EditTitleRow, { name: 'IMG_1', kind: fileKind(photo(1), false), wide: false, canUndo: false, canRedo: false, saving: false, waitText: 'Loading the photo…', cancelOnly: false })
+		const entries = () => wrapper.findAll('li button').map((each) => [each.text(), each.attributes('data-tip'), each.attributes('aria-disabled'), each.attributes('disabled')])
+		const reset = wrapper.findAll('li button')[0]!
+
+		expect(entries()).toEqual([['Reset edit', 'Loading the photo…', 'true', undefined], ['What is saved', 'What is saved', 'false', undefined]])
+		await reset.trigger('click')
+		expect(wrapper.emitted('reset')).toBeUndefined()
+
+		live.waitText = null
+		await nextTick()
+		expect(entries()[0]).toEqual(['Reset edit', 'Reset edit', 'false', undefined])
+		await reset.trigger('click')
+		expect(wrapper.emitted('reset')).toHaveLength(1)
 	})
 })
 

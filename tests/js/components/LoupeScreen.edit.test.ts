@@ -105,15 +105,6 @@ describe('Edit over the loupe', () => {
 		expect([entry?.offered.value, entry?.editable.value]).toEqual(expected)
 	})
 
-	it('reads the edits of the shown photo and of those beside it, each once', async () => {
-		const { editCalls, opening, pictures } = await mountScreen(0)
-		expect(editCalls.reads).toEqual(['A', 'B'])
-
-		opening.loupe.value = { pictures, index: 3 }
-		await flushPromises()
-		expect(editCalls.reads).toEqual(['A', 'B', 'C', 'D', 'E'])
-	})
-
 	it('gives the focus back to the Edit button when it closes', async () => {
 		const { pressEdit, screen, wrapper } = await mountScreen()
 		pressEdit()

@@ -45,6 +45,14 @@ describe('the edited photo of the loupe', () => {
 		expect(fake!.uploads).toHaveLength(4)
 	})
 
+	it('says which photo the device can take, without uploading it', () => {
+		const { painter, fakes: [fake] } = painterOf([fakeWebGl({ maxTexture: 6 })])
+		const large = { ...sourceNamed('a'), pixels: { width: 4, height: 7, close: () => undefined } }
+
+		expect([painter.accepts(sourceNamed('a')), painter.accepts(large)]).toEqual([true, false])
+		expect(fake!.uploads).toEqual([])
+	})
+
 	// spec: EDIT-002.12
 	it('takes a new context once the browser took the first away, and says when there is none', () => {
 		const { painter, target, fakes: [first, second] } = painterOf([fakeWebGl(), fakeWebGl()])

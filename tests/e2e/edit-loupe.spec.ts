@@ -229,6 +229,7 @@ for (const viewport of SIZES) {
 			expect([edit.y, edit.height]).toEqual([unflag.y, unflag.height])
 			expect(edit.x).toBeGreaterThanOrEqual(unflag.x + unflag.width)
 			expect(await loupe.locator('.flag-buttons--large button').evaluateAll((buttons) => buttons.filter((button) => button.scrollWidth > button.clientWidth).map((button) => button.getAttribute('aria-label')))).toEqual([])
+			await expect(loupe.locator('.edit-button__label')).toBeVisible({ visible: viewport.width >= 400 })
 			const screen = await openEdit(page, loupe)
 			expect(await scrollsSideways(page)).toBe(false)
 			expect(await pastTheEdge(page)).toEqual([])
@@ -258,6 +259,39 @@ for (const viewport of SIZES) {
 		})
 	})
 }
+
+test.describe('the menu of Edit on a phone', () => {
+	test.use({ viewport: PIXEL })
+
+	// spec: EDIT-004.21
+	test('says over the menu why Reset edit cannot run while a save does', async ({ page }) => {
+		const { loupe } = await openTwo(page)
+		const screen = await openEdit(page, loupe)
+		await drag(page, screen, 'Exposure')
+		let answer = () => {}
+		const held = new Promise<void>((resolve) => (answer = resolve))
+		await page.route(SIDECAR_WRITE, async (route) => {
+			await held
+			await route.continue()
+		})
+		await screen.getByRole('button', { name: 'Done' }).click()
+		await screen.getByRole('button', { name: 'More' }).click()
+		const reset = page.getByRole('menuitem', { name: 'Reset edit' })
+		await expect(reset).toHaveAttribute('aria-disabled', 'true')
+		await reset.hover()
+
+		const tooltip = page.getByRole('tooltip')
+		await expect(tooltip).toHaveText('Saving…')
+		// The bubble takes no pointer, so it is made to for the hit test.
+		expect(await tooltip.evaluate((bubble) => {
+			(bubble as HTMLElement).style.pointerEvents = 'auto'
+			const { left, top, width, height } = bubble.getBoundingClientRect()
+			return bubble.contains(document.elementFromPoint(left + width / 2, top + height / 2))
+		})).toBe(true)
+		answer()
+		await expect(screen).toHaveCount(0)
+	})
+})
 
 test.describe('the reject-first layout on a phone', () => {
 	test.use({ viewport: PIXEL, hasTouch: true })
