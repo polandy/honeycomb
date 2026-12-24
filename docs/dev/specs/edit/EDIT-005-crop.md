@@ -108,3 +108,4 @@ Straighten by drawing a line, auto straighten, perspective and lens corrections.
 | 2026-12-21 | Accepted with the owner's approval of the editing concept and mockup (step E0) |
 | 2026-12-23 | The maths of .1 to .5 (T02): valid, fit, aspect frame, drag, turn, flip, fractions |
 | 2026-12-23 | The tool, the orientation write and the proof of the criteria come with T14 |
+| 2026-12-24 | .7: the grid tile and the filmstrip thumbnail show the crop (task T18, EDIT-007) |

@@ -37,6 +37,9 @@ a glance, at any size, without waiting for a sharp image of every tile.
   part of the tile's accessible name. A picture with an ambiguous name shows `!`.
 - Rating (once rated), colour label, flag and *Keep RAW* are always visible on a tile; an
   undecided tile shows none of them.
+- A tile of an edited photo shows the edited look and the *Edited* mark, a 22 px round badge in the
+  top corner at the inline end, below the lock and the ambiguous-name mark where the tile has them;
+  its accessible name ends in ", edited" (EDIT-007).
 - The tile size is stepless from 90 to 340 px, 160 px by default. Ctrl + wheel, a two-finger
   pinch and the size control in the ⋯ menu change it; the browser keeps it per device.
 - *Group by folder* in the ⋯ menu is offered when the cull spans more than one folder (off by
@@ -487,3 +490,4 @@ sort (GRID-002), selection (GRID-003), the image endpoint (IMAGES-001), keyboard
 | 2026-12-15 | The breadcrumb's name shows whole at 1280 to 1920 px; the search field gives way, narrow parents hide (GRID-001.34, 0.12.0 acceptance) |
 | 2026-12-21 | A video's tile: frame, play mark, duration (.41, ADR 0125) |
 | 2026-12-23 | GRID-001.31: a cull's hash or measure waiting behind the cull's own jobs holds no image request; the budget is also measured with two cores |
+| 2026-12-24 | A tile shows its photo's edit and the *Edited* mark (EDIT-007, task T18) |

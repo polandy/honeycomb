@@ -114,8 +114,8 @@ export function useCull(api: CullApi, storage: BrowserStorage, settings: () => S
 	const sectioned = shallowRef(false)
 	const grouped = computed(() => sectioned.value || options.grouped.value)
 	const decisionOf = steps.decisionOf
-	const passes = (picture: Picture<SourceEntry>) => matchesFilters(picture, decisionOf(picture), tags.tagsOf(picture), filters.value)
-	const view = useCullView({ pictures: () => pictures.value, filters: () => filters.value, sortOrder: () => sortOrder.value, grouped: () => grouped.value, compareNames, decisionOf, tagsOf: tags.tagsOf, isStepped: steps.isStepped })
+	const passes = (picture: Picture<SourceEntry>) => matchesFilters(picture, decisionOf(picture), tags.tagsOf(picture), filters.value, api.isEdited)
+	const view = useCullView({ pictures: () => pictures.value, filters: () => filters.value, sortOrder: () => sortOrder.value, grouped: () => grouped.value, compareNames, decisionOf, tagsOf: tags.tagsOf, isStepped: steps.isStepped, isEdited: api.isEdited })
 	/** The rows of *Folders*, from which the cull takes the done folders (FOLDERS-006.19). */
 	const folderRows = shallowRef<{ rows: () => readonly FolderRow[], settled: () => boolean }>({ rows: () => [], settled: () => true })
 	const decidedByFlagOrSeries = (picture: Picture<SourceEntry>) => countsAsDecided(decisionOf(picture), inDoneSeries(picture, storedSeries.rows.value))
