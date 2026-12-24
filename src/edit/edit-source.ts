@@ -23,7 +23,6 @@ export interface EditSource {
 }
 
 const RENDERED: InputKind = 'rendered'
-const SMOOTHING: ImageSmoothingQuality = 'high'
 const LEVELS = 255
 const RGBA_SIZE = 4
 /** The long edge of the copy the blurred maps are made from, at most. */
@@ -50,9 +49,9 @@ function drawingOf({ width, height }: Size, newCanvas: () => HTMLCanvasElement) 
 	return { canvas, context }
 }
 
-/** The pixels of the picture at another size. */
-function resized(image: Pixels, size: Size, newCanvas: () => HTMLCanvasElement): ImageData {
-	let drawable
+/** The pixels of the picture at a smaller size, halved step by step, so that no pixel is skipped. */
+function reduced(image: Pixels, size: Size, newCanvas: () => HTMLCanvasElement): ImageData {
+	let drawable: CanvasImageSource
 	if ('data' in image) {
 		if (image.width === size.width && image.height === size.height) {
 			return image
@@ -63,15 +62,22 @@ function resized(image: Pixels, size: Size, newCanvas: () => HTMLCanvasElement):
 	} else {
 		drawable = image
 	}
-	const { context } = drawingOf(size, newCanvas)
-	context.imageSmoothingQuality = SMOOTHING
-	context.drawImage(drawable, 0, 0, size.width, size.height)
-	return context.getImageData(0, 0, size.width, size.height)
+	let { width, height } = sizeOf(image)
+	for (;;) {
+		width = Math.max(size.width, Math.ceil(width / 2))
+		height = Math.max(size.height, Math.ceil(height / 2))
+		const { canvas, context } = drawingOf({ width, height }, newCanvas)
+		context.drawImage(drawable, 0, 0, width, height)
+		if (width === size.width && height === size.height) {
+			return context.getImageData(0, 0, width, height)
+		}
+		drawable = canvas
+	}
 }
 
 /** An 8-bit picture as an edit source; `size` is that of the full oriented picture. */
 export function sourceOfImage(image: Pixels, { width, height }: Size, newCanvas = createCanvas): EditSource {
-	const copy = resized(image, mapsSize(sizeOf(image)), newCanvas)
+	const copy = reduced(image, mapsSize(sizeOf(image)), newCanvas)
 	const maps = buildAux({
 		source: { kind: RENDERED },
 		width: copy.width,
