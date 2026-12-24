@@ -38,7 +38,7 @@ are one photo. The toolbar shows the progress (*x of y decided*) and the flag ch
 **Unflagged** and **Rejected**; by default rejected photos are hidden. A photo you reject stays
 in place, dimmed, until you open another folder set or reload, and the first Reject says once
 that rejected photos are hidden. **Filters** opens the filter bar for rating, colour label,
-pairing, *Keep RAW*, tags and folder. The ⋯ menu sets the
+pairing, *Keep RAW*, *Edited*, tags and folder. The ⋯ menu sets the
 thumbnail size and the sort order (*File name* or *Capture time*). For a single folder of your
 library the toolbar also offers **Mark done**
 ([Cleaning up the library](cleaning-up-the-library.md#mark-done-and-reopen)).
@@ -59,6 +59,11 @@ the top left with a *RAW* and a *JPG* slot: a dark *RAW* slot and a white *JPG* 
 present, a grey struck-out slot for a missing one (*RAW only*, *JPG only*), and a honey *RAW ✓*
 slot for a pair marked *Keep RAW*. A HEIC photo reads *HEIC*. A grid without any RAW shows no chip;
 the loupe shows the chip beside the photo's name, and its filmstrip two small squares.
+
+A photo you edited shows its edited look in the grid and in the loupe's filmstrip, with a small
+round **Edited** mark (sliders) in its top corner. **Filters → Edited** lists only those photos. A
+browser that cannot draw edits shows the original with the mark. Nextcloud Files and Photos always
+show the original.
 
 A honey **bracket** above the tiles marks every series ([similarity](similarity.md)), like the
 frame in the loupe's filmstrip: it spans the gaps between the tiles, continues onto the next row

@@ -120,6 +120,11 @@ export function unavailableText(): string {
 	return t('honeycomb', 'Editing is not available in this browser.')
 }
 
+/** What the loupe says once when this browser cannot draw the edits of photos (EDIT-007.11). */
+export function notShownText(): string {
+	return t('honeycomb', 'Edits cannot be shown on this device.')
+}
+
 /** What shows when the photo to edit did not load. */
 export function photoNotLoadedText(): string {
 	return t('honeycomb', 'This photo could not be loaded.')

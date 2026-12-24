@@ -1,5 +1,7 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// @vitest-environment happy-dom
+import type { StatedEdit } from '../../../src/edit/picture-edits.ts'
 import type { EditWrite } from '../../../src/logic/xmp/edit-merge.ts'
 
 import { describe, expect, it } from 'vitest'
@@ -11,12 +13,13 @@ const NEW = writeOf(exposed(1))
 
 /** Known edits over a read the test answers. */
 function editsOf(answers: (EditWrite | null | Promise<EditWrite | null>)[], isStated = true) {
+	let stated: StatedEdit | null = isStated ? { text: 'old', edit: null } : null
 	const reads: string[] = []
 	const edits = usePictureEdits({ read: async (picture) => {
 		reads.push(picture.baseName)
 		return answers.shift() ?? null
-	}, isStated: () => isStated })
-	return { edits, reads }
+	}, statedOf: () => stated })
+	return { edits, reads, state: (next: StatedEdit | null) => void (stated = next) }
 }
 
 describe('usePictureEdits', () => {
@@ -91,5 +94,42 @@ describe('usePictureEdits', () => {
 
 		expect(edits.editOf(picture)).toEqual(NEW)
 		expect(reads).toHaveLength(2)
+	})
+
+	// spec: EDIT-001.16
+	it('shows what the cache states without a read, and what it states anew over an edit read before', async () => {
+		const { edits, reads, state } = editsOf([NEW])
+		const picture = photo(1)
+		state({ text: 'old', edit: OLD })
+		expect([edits.editOf(picture), edits.isExpected(picture), edits.isEdited(picture), reads]).toEqual([OLD, false, true, []])
+
+		await edits.load(picture)
+		expect(edits.editOf(picture)).toEqual(NEW)
+		const outside = writeOf(exposed(-2))
+		state({ text: 'outside', edit: outside })
+		expect(edits.editOf(picture)).toEqual(outside)
+		state(null)
+		expect([edits.editOf(picture), edits.isEdited(picture)]).toEqual([null, false])
+	})
+
+	it('keeps the edit the cache states when the sidecar cannot be read', async () => {
+		const { edits, state } = editsOf([null])
+		state({ text: 'old', edit: OLD })
+
+		await edits.load(photo(1))
+
+		expect(edits.editOf(photo(1))).toEqual(OLD)
+	})
+
+	it('reads a photo again whose cached edit changed since and lacks a size', async () => {
+		const { edits, reads, state } = editsOf([OLD, NEW])
+		const picture = photo(1)
+		await edits.load(picture)
+		state({ text: 'outside', edit: null })
+		expect([edits.editOf(picture), edits.isExpected(picture), edits.isEdited(picture)]).toEqual([null, true, true])
+
+		await edits.load(picture)
+
+		expect([edits.editOf(picture), reads.length]).toEqual([NEW, 2])
 	})
 })

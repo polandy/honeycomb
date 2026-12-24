@@ -6,6 +6,7 @@ import type { Listing } from '../logic/cull.ts'
 import type { KeymapGroup } from '../logic/hotkeys.ts'
 import type { ImageUrlFor } from '../logic/image-tiers.ts'
 import type { ListingEntry } from '../logic/listing.ts'
+import type { LoadQueue } from '../logic/load-queue.ts'
 import type { Picture } from '../logic/pairing.ts'
 import type { SidecarFailure, SidecarFailureReason } from '../logic/sidecar-sync.ts'
 import type { EditStep } from '../logic/undo.ts'
@@ -17,20 +18,22 @@ import type { useSidecarSync } from '../sidecars/sidecar-sync-run.ts'
 import type { EditPainter } from './edit-painter.ts'
 import type { PhotoSources } from './photo-source.ts'
 import type { PictureEdits } from './picture-edits.ts'
+import type { ThumbService } from './thumb-service.ts'
 
 import { inject, provide, shallowRef } from 'vue'
 import { createFolder as apiCreateFolder } from '../api/index.ts'
 import { KEYMAP } from '../logic/hotkeys.ts'
-import { isListingPicture } from '../logic/listing.ts'
-import { pictureState } from '../logic/xmp-cache.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 import { t } from '../shared/l10n.ts'
 import { logger } from '../shared/logger.ts'
+import { useCachedEdits } from './cached-edits.ts'
 import { createEditPainter } from './edit-painter.ts'
 import { writeEdits } from './edit-save.ts'
-import { notSavedText } from './edit-text.ts'
+import { notSavedText, notShownText } from './edit-text.ts'
 import { photoSources } from './photo-source.ts'
 import { usePictureEdits } from './picture-edits.ts'
+import { createThumbService } from './thumb-service.ts'
+import { createTileRenderer } from './tile-renderer.ts'
 
 /** An edit to write to a picture's sidecars. */
 export interface PictureEdit {
@@ -60,6 +63,8 @@ interface EditSeams extends EditAppSeams {
 	readonly toast: Pick<ReturnType<typeof useToast>, 'show' | 'showError'>
 	readonly imageUrl: ImageUrlFor
 	readonly turnOf: TurnOf
+	/** The page's image loads. */
+	readonly loads: LoadQueue
 }
 
 /** What the screens that show or change an edit share: App provides it once. */
@@ -70,6 +75,10 @@ export interface EditContext {
 	readonly edits: PictureEdits<Picture<ListingEntry>>
 	readonly photos: PhotoSources
 	readonly painter: EditPainter
+	/** The edited thumbnails of the grid and the filmstrip. */
+	readonly thumbs: ThumbService
+	/** Says once per page that this browser cannot show edits (EDIT-007.11). */
+	sayNotShown(): void
 	/** The saved edit of the picture, or why its sidecar cannot be read. */
 	read(picture: Picture<ListingEntry>): Promise<{ readonly edit: EditWrite } | { readonly failed: SidecarFailureReason }>
 	/** Writes the edits and answers the sidecars that failed. */
@@ -100,9 +109,11 @@ export function withoutEditKeys(hidden: ReadonlySet<string>): ReadonlySet<string
 export const EDIT_CONTEXT: InjectionKey<EditContext> = Symbol('honeycomb edit context')
 
 /** Sets the editing up over the app's sidecar sync and provides it to every screen below. */
-export function provideEditContext({ sync, toast, imageUrl, turnOf, createFolder = apiCreateFolder, ...app }: EditSeams): EditContext {
+export function provideEditContext({ sync, toast, imageUrl, turnOf, loads, createFolder = apiCreateFolder, ...app }: EditSeams): EditContext {
 	const photos = photoSources({ imageUrl, turnOf })
+	const painter = createEditPainter()
 	const pending = shallowRef(0)
+	let isNotShownSaid = false
 	const running = new Set<Promise<unknown>>()
 
 	const read: EditContext['read'] = async (picture) => {
@@ -121,7 +132,7 @@ export function provideEditContext({ sync, toast, imageUrl, turnOf, createFolder
 				return null
 			}
 		},
-		isStated: (picture) => isListingPicture(picture) && pictureState(sync.current(picture), sync.rows.value).edit !== null,
+		statedOf: useCachedEdits({ rows: () => sync.rows.value, current: sync.current, orientationOf: photos.orientationOf }),
 	})
 
 	const write: EditContext['write'] = async (changes) => {
@@ -152,7 +163,14 @@ export function provideEditContext({ sync, toast, imageUrl, turnOf, createFolder
 		app: { ...app, createFolder },
 		edits,
 		photos,
-		painter: createEditPainter(),
+		painter,
+		thumbs: createThumbService({ photos, imageUrl, loads, renderThumb: createTileRenderer(painter) }),
+		sayNotShown: () => {
+			if (!isNotShownSaid) {
+				isNotShownSaid = true
+				toast.showError(notShownText())
+			}
+		},
 		read,
 		write,
 		pending,
