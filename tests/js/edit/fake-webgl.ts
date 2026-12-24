@@ -19,6 +19,8 @@ export interface FakeWebGl {
 	/** The value of each uniform when a picture was drawn, one map per draw. */
 	readonly draws: readonly ReadonlyMap<string, readonly number[]>[]
 	readonly viewports: readonly (readonly number[])[]
+	/** The area each draw was limited to, null for the whole canvas. */
+	readonly scissors: readonly (readonly number[] | null)[]
 	/** Every uniform the compiled shaders declare. */
 	declared(): readonly string[]
 	/** Loses the context as a browser does; the event it sent is returned. */
@@ -66,6 +68,9 @@ export function fakeWebGl({ broken = 'no such word', failsToLink = false, losses
 	const uploads: Upload[] = []
 	const draws: Map<string, readonly number[]>[] = []
 	const viewports: number[][] = []
+	const scissors: (number[] | null)[] = []
+	let area: number[] = []
+	let isScissored = false
 	const compiled: Shader[] = []
 	const uniforms = new Map<string, readonly number[]>()
 	let isLost = false
@@ -112,6 +117,10 @@ export function fakeWebGl({ broken = 'no such word', failsToLink = false, losses
 		UNPACK_PREMULTIPLY_ALPHA_WEBGL: 19,
 		UNPACK_COLORSPACE_CONVERSION_WEBGL: 20,
 		MAX_TEXTURE_SIZE: 21,
+		SCISSOR_TEST: 22,
+		enable: (capability: number) => void (isScissored ||= capability === 22),
+		disable: (capability: number) => void (isScissored &&= capability !== 22),
+		scissor: (...next: number[]) => void (area = next),
 		getParameter: (name: number) => name === 21 ? maxTexture : null,
 		getExtension: (name: string) => name === 'WEBGL_lose_context' ? { loseContext: loseSilently } : null,
 		isContextLost: () => isLost,
@@ -161,7 +170,10 @@ export function fakeWebGl({ broken = 'no such word', failsToLink = false, losses
 		uniform2f: set,
 		uniform3f: set,
 		viewport: (...area: number[]) => viewports.push(area),
-		drawArrays: () => draws.push(new Map(uniforms)),
+		drawArrays: () => {
+			draws.push(new Map(uniforms))
+			scissors.push(isScissored ? area : null)
+		},
 		// Every byte of a row holds the row's number, counted from the bottom as WebGL does.
 		readPixels: (_x: number, _y: number, width: number, height: number, _format: number, _type: number, out: Uint8Array) => {
 			out.set(Array.from({ length: width * height * RGBA_SIZE }, (_, index) => Math.floor(index / (width * RGBA_SIZE))))
@@ -178,6 +190,7 @@ export function fakeWebGl({ broken = 'no such word', failsToLink = false, losses
 		uploads,
 		draws,
 		viewports,
+		scissors,
 		declared: () => [...new Set(compiled.flatMap(({ source }) => uniformsIn(source)))],
 		loseSilently,
 		lose: () => {

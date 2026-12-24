@@ -64,6 +64,7 @@ These keys work while a photo is open in *Edit*; the culling keys do nothing the
 | `Shift+E` | Loupe: open *Edit* on the shown photo. It is not offered for a photo you may not change, a video or a photo in Immich. |
 | `A` | **Auto**: set the Light and Colour sliders. |
 | `←` and `→` | On a slider: change its value. Elsewhere: save, then edit the previous or next photo. |
+| `Y` (hold) | **Before**: show the photo without the edit while the key is down. Holding the *Before* button or the photo does the same; the *Split view* button shows both halves with a divider to drag (`←` and `→`, with `Shift` in bigger steps). |
 | Arrow keys on a crop handle | Move the handle by 1 % of the photo's long edge, with `Shift` by 5 %. |
 | Arrow keys on an aspect chip | Pick the previous or next aspect of the crop. |
 | `Z` | Switch between fit and 100 %. |

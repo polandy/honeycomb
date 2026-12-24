@@ -22,6 +22,7 @@ describe('the key that opens Edit', () => {
 			['edit', ['Shift+E']],
 			['edit-auto', ['A']],
 			['edit-step', ['←', '→']],
+			['edit-before', ['Y']],
 			['edit-zoom', ['Z']],
 			['edit-done', ['Enter', 'Esc']],
 		])

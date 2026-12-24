@@ -4,6 +4,7 @@
 -->
 <script setup lang="ts">
 import type { Crop, EditSettings } from '../logic/edit/schema.ts'
+import type { Schedule } from '../logic/long-press.ts'
 import type { GestureAction, GesturePointer } from '../logic/loupe-gesture.ts'
 import type { PinchCentre, Size, Zoom } from '../logic/loupe-zoom.ts'
 import type { ObserveSize } from '../shared/observe-size.ts'
@@ -13,16 +14,21 @@ import type { Renderer } from './renderer.ts'
 
 import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
 import CropOverlay from './CropOverlay.vue'
+import SplitHandle from './SplitHandle.vue'
+import { beforeOf } from '../logic/edit/compare.ts'
 import { viewTransform } from '../logic/edit/geometry.ts'
 import { frameOf } from '../logic/edit/reference.ts'
 import { loupeGestures } from '../logic/loupe-gesture.ts'
 import { FIT, fitSize, fullScale, isZoomed, panBy, pinchZoom, toggleZoom } from '../logic/loupe-zoom.ts'
 import { displayTurn, normalOrientation } from '../logic/orientation.ts'
 import { reorientedCrop } from '../logic/xmp/edit-merge.ts'
+import { browserSchedule } from '../shared/browser-schedule.ts'
 import { observeElementSize } from '../shared/observe-size.ts'
 import { CROP_ROOM } from './crop-layout.ts'
 import { pixelsOf } from './edit-painter.ts'
-import { createRenderer } from './renderer.ts'
+import { usePhotoPress } from './photo-press.ts'
+import { createRenderer, factsOf } from './renderer.ts'
+import { dividerOf, uneditedArea } from './split-view.ts'
 import { CONTEXT_LOST, CONTEXT_RESTORED, EditingUnavailableError, TextureTooLargeError } from './webgl-support.ts'
 
 const props = withDefaults(defineProps<{
@@ -33,6 +39,10 @@ const props = withDefaults(defineProps<{
 	settings: EditSettings
 	/** Whether a slider or the crop frame is dragged, while which a coarser picture keeps up with the finger. */
 	dragging: boolean
+	/** Whether *Before* is held, which shows the whole photo unedited. */
+	before?: boolean
+	/** The share of the photo at fit left of the divider, null without the split view. */
+	split?: number | null
 	/** The orientation the photo is shown in, on which the crop lies. */
 	orientation?: number
 	/** The orientation the pixels lie in. */
@@ -43,13 +53,18 @@ const props = withDefaults(defineProps<{
 	aspect?: number | null
 	/** Why nothing can change now, null while it can. */
 	waitText?: string | null
+	schedule?: Schedule
 	observeSize?: ObserveSize
 	devicePixelRatio?: () => number
-}>(), { orientation: normalOrientation, loadedOrientation: normalOrientation, cropping: false, aspect: null, waitText: null, observeSize: observeElementSize, devicePixelRatio: () => window.devicePixelRatio })
+}>(), { before: false, split: null, orientation: normalOrientation, loadedOrientation: normalOrientation, cropping: false, aspect: null, waitText: null, schedule: browserSchedule, observeSize: observeElementSize, devicePixelRatio: () => window.devicePixelRatio })
 
 const emit = defineEmits<{
 	/** Whether the browser can draw: it may take the context away and give it back. */
 	available: [available: boolean]
+	/** A long press on the photo starts or ends *Before*. */
+	holdPhoto: [down: boolean]
+	/** The divider was moved. */
+	split: [position: number]
 	/** The crop frame was dragged. */
 	crop: [crop: Crop]
 	gestureStart: []
@@ -123,8 +138,15 @@ function turnedSize(of: Size): Size {
 	return turn.value.swapsAxes ? { width: of.height, height: of.width } : { width: of.width, height: of.height }
 }
 
+/** Where the divider stands; null without one. */
+const divider = computed(() => (props.split === null || props.cropping || drawn.value === null ? null : dividerOf(props.split, fitted.value, size.value, zoom.value)))
+/** What stays unedited left of the divider; none while *Before* shows the whole photo. */
+const unedited = computed(() => (props.before || divider.value === null || drawn.value === null
+	? null
+	: uneditedArea(divider.value.share, turnedSize(drawn.value), drawn.value, props.orientation, props.loadedOrientation)))
+
 /** Draws with the browser's next frame, once however often it is asked. */
-function schedule() {
+function scheduleDraw() {
 	if (!isDue.value) {
 		isDue.value = true
 		frame = requestAnimationFrame(draw)
@@ -135,10 +157,11 @@ function schedule() {
 function draw() {
 	isDue.value = false
 	const { source } = props
-	const settings = drawnSettings.value
+	const settings = props.before && source !== null ? beforeOf(drawnSettings.value, factsOf(source)) : drawnSettings.value
 	if (renderer !== null && source !== null && drawn.value !== null) {
 		attempt(() => {
-			renderer?.draw(settings, { ...viewTransform(frameOf(settings.crop, source), source, props.cropping), canvas: drawn.value! })
+			const view = { ...viewTransform(frameOf(settings.crop, source), source, props.cropping), canvas: drawn.value! }
+			renderer?.draw(settings, view, { split: unedited.value })
 			isDrawn.value = true
 		})
 	}
@@ -174,9 +197,9 @@ watch(() => props.source, (source, before) => {
 		return
 	}
 	attempt(() => load(source, before))
-	schedule()
+	scheduleDraw()
 })
-watch([() => props.settings, drawn, () => props.cropping, () => props.orientation], schedule)
+watch([() => props.settings, () => props.before, drawn, unedited, () => props.cropping, () => props.orientation], scheduleDraw)
 watch(() => props.cropping, () => {
 	zoom.value = FIT
 })
@@ -190,13 +213,16 @@ function centred(centre: PinchCentre): PinchCentre {
 	return { ...centre, x: centre.x - size.value.width / 2, y: centre.y - size.value.height / 2 }
 }
 
+const press = usePhotoPress((run, ms) => props.schedule(run, ms), (down) => emit('holdPhoto', down))
+watch(() => props.cropping, press.drop)
+
 /** Pans and pinches as in the loupe; its other gestures page or decide, which Edit does not. In the crop tool one finger belongs to the frame. */
 const reactions: Reactions = {
 	'pan-start': () => {
 		panFrom = zoom.value
 	},
 	pan: ({ dx, dy }) => {
-		if (!props.cropping) {
+		if (!press.isHolding() && !props.cropping) {
 			zoom.value = panBy(panFrom, dx, dy, fitted.value, room.value)
 		}
 	},
@@ -227,13 +253,29 @@ function pointerOf(event: PointerEvent): GesturePointer {
 	return { id: event.pointerId, x: event.clientX - rect.left - (rect.width - size.value.width) / 2, y: event.clientY - rect.top - (rect.height - size.value.height) / 2, time: event.timeStamp, type }
 }
 
-/** Starts a gesture and keeps its pointer when it leaves the stage. */
+/** Starts a gesture and keeps its pointer when it leaves the stage; one finger alone may hold *Before*. */
 function onPointerDown(event: PointerEvent) {
+	if (event.target instanceof Element && event.target.closest('[data-over-photo]') !== null) {
+		return
+	}
 	// The crop frame captures its pointers itself; they reach the stage from there.
 	if (!props.cropping) {
 		stage.value!.setPointerCapture?.(event.pointerId)
+		press.down(event)
 	}
 	act(gestures.down(pointerOf(event)))
+}
+
+/** Follows a pointer; one that moves too far is a drag. */
+function onPointerMove(event: PointerEvent) {
+	press.move(event)
+	act(gestures.move(pointerOf(event)))
+}
+
+/** A lifted or cancelled pointer ends the press. */
+function onPointerEnd(event: PointerEvent, run: 'up' | 'cancel') {
+	press.up(event)
+	act(gestures[run](pointerOf(event)))
 }
 
 onMounted(() => {
@@ -247,12 +289,12 @@ onMounted(() => {
 	target.addEventListener(CONTEXT_LOST, () => emit('available', false), { signal: events.signal })
 	target.addEventListener(CONTEXT_RESTORED, () => {
 		emit('available', true)
-		schedule()
+		scheduleDraw()
 	}, { signal: events.signal })
 	if (props.source !== null) {
 		const { source } = props
 		attempt(() => load(source, null))
-		schedule()
+		scheduleDraw()
 	}
 })
 onBeforeUnmount(() => {
@@ -277,9 +319,9 @@ defineExpose({
 		class="edit-stage"
 		data-tip-avoid
 		@pointerdown="onPointerDown"
-		@pointermove="act(gestures.move(pointerOf($event)))"
-		@pointerup="act(gestures.up(pointerOf($event)))"
-		@pointercancel="act(gestures.cancel(pointerOf($event)))"
+		@pointermove="onPointerMove"
+		@pointerup="onPointerEnd($event, 'up')"
+		@pointercancel="onPointerEnd($event, 'cancel')"
 		@contextmenu.prevent>
 		<div v-if="!isDrawn" class="edit-stage__preview">
 			<slot :size="size" />
@@ -291,6 +333,14 @@ defineExpose({
 			role="img"
 			:aria-label="props.name"
 			:style="{ width: `${laidOut.width}px`, height: `${laidOut.height}px`, transform }" />
+		<SplitHandle
+			v-if="divider !== null && isDrawn"
+			:position="divider.position"
+			:x="divider.x"
+			:box="divider.box"
+			:width="fitted.width"
+			:away="props.before"
+			@slide="emit('split', $event)" />
 		<CropOverlay
 			v-if="cropView !== null && crop !== null && photo !== null"
 			:crop="crop"
