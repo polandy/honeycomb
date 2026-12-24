@@ -241,7 +241,6 @@ describe('renderReference', () => {
 		expect(meanDifference(before, after)).toBeGreaterThan(1 / 255)
 	})
 
-	// spec: EDIT-002.6
 	it.each([
 		['texture', 1],
 		['clarity', 3],

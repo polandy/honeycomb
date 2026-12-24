@@ -5,6 +5,7 @@ import type { PixelContext, Rgb } from '../../../../src/logic/edit/schema.ts'
 
 import { describe, expect, it } from 'vitest'
 import { dehaze } from '../../../../src/logic/edit/adjustments/dehaze.ts'
+import { whiteBalance } from '../../../../src/logic/edit/adjustments/white-balance.ts'
 import { toLinear, toSrgb } from '../../../../src/logic/edit/colour.ts'
 import { renderReference } from '../../../../src/logic/edit/reference.ts'
 
@@ -61,6 +62,24 @@ describe('dehaze', () => {
 		const out = dehaze.reference(AIR, { dehaze: amount }, ctx(dark, grey(0.75)))
 
 		out.forEach((channel, index) => expect(channel).toBeCloseTo(((AIR[index] ?? Number.NaN) - 0.75) / transmission + 0.75, 12))
+	})
+
+	it.each([
+		['Temp +100', { incrementalTemperature: 100 }],
+		['Temp -100', { incrementalTemperature: -100 }],
+		['Tint +100', { incrementalTint: 100 }],
+		['Temp and Tint', { incrementalTemperature: 60, incrementalTint: -40 }],
+	])('keeps the white-balanced colour of haze at the airlight with %s', (_name, balance: Record<string, number>) => {
+		const haze = whiteBalance.reference(AIR, balance, ctx(1))
+		const src = row(Array.from({ length: 4 }, () => AIR))
+		const plain = renderReference(src, { values: balance, grayscale: false, crop: null })
+
+		expect(Math.max(...haze.map((channel, index) => Math.abs(channel - (AIR[index] ?? Number.NaN))))).toBeGreaterThan(0.1)
+		for (const amount of [-100, 50, 100]) {
+			const values = { ...balance, dehaze: amount }
+			dehaze.reference(haze, values, ctx(1)).forEach((channel, index) => expect(channel).toBeCloseTo(haze[index] ?? Number.NaN, 12))
+			renderReference(src, { values, grayscale: false, crop: null }).data.forEach((value, index) => expect(value).toBeCloseTo(plain.data[index] ?? Number.NaN, 6))
+		}
 	})
 
 	it('stops at black', () => {
