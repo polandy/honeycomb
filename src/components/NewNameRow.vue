@@ -12,6 +12,8 @@ import type { ConflictChoice, PlannedPicture } from '../logic/move-plan.ts'
 import { computed, ref } from 'vue'
 import AppIcon from './AppIcon.vue'
 import ConflictChoiceGroup from './ConflictChoiceGroup.vue'
+import SmallPicture from './SmallPicture.vue'
+import { useThumbEdits } from '../edit/thumb-edits.ts'
 import { folderLabel } from '../logic/cull.ts'
 import { imageMember, smallSource } from '../logic/image-tiers.ts'
 import { addedSuffix } from '../logic/move-candidates.ts'
@@ -36,6 +38,7 @@ const emit = defineEmits<{
 /** Points from the old name to the new one. */
 const ARROW = '→'
 
+const thumbOf = useThumbEdits()
 const open = ref(false)
 const picture = computed(() => props.named.picture)
 const files = computed(() => props.named.candidate.files)
@@ -80,11 +83,11 @@ const paths = computed(() => (props.planned?.files ?? files.value.map((file) => 
 			<ConflictChoiceGroup :choice="choice" :label="t('honeycomb', 'On conflict')" @choose="emit('choose', $event)" />
 		</div>
 		<div class="new-name__row">
-			<img
+			<SmallPicture
 				class="new-name__thumb"
-				alt=""
 				loading="lazy"
-				:src="smallSource(imageMember(picture), props.imageUrl)">
+				:src="smallSource(imageMember(picture), props.imageUrl)"
+				:thumb="thumbOf(picture)" />
 			<template v-if="props.planned === null">
 				<span class="new-name__from">
 					<span class="new-name__reason"><span class="new-name__old" translate="no">{{ picture.baseName }}</span> {{ leavesStorageText() }}</span>

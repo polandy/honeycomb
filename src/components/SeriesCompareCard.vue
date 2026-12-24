@@ -17,9 +17,11 @@ import FileKindChip from './FileKindChip.vue'
 import FlagButtons from './FlagButtons.vue'
 import FlagMark from './FlagMark.vue'
 import SharpestMark from './SharpestMark.vue'
+import SmallPicture from './SmallPicture.vue'
 import StarRating from './StarRating.vue'
+import { useThumbEdits } from '../edit/thumb-edits.ts'
 import { isDecided } from '../logic/decision.ts'
-import { gridSrcset, imageMember, smallSource } from '../logic/image-tiers.ts'
+import { GRID_TIERS, gridSrcset, imageMember, smallSource } from '../logic/image-tiers.ts'
 import { fileKind } from '../logic/pair-badge.ts'
 import { keyCap } from '../shared/hotkeys-flow.ts'
 import { formatNumber, PLAIN_TEXT, t } from '../shared/l10n.ts'
@@ -52,6 +54,7 @@ const emit = defineEmits<{
 	flag: [flag: Flag]
 }>()
 
+const thumbOf = useThumbEdits()
 const reportMenu = useReportedMenu((open) => emit('menu', open))
 
 </script>
@@ -67,11 +70,14 @@ const reportMenu = useReportedMenu((open) => emit('menu', open))
 				v-bind="tip(t('honeycomb', 'Make active, double-tap to view full screen'))"
 				@click="emit('tap', $event)"
 				@keydown.enter.prevent="emit('view')">
-				<img
+				<SmallPicture
+					class="series-compare__image"
 					:src="smallSource(imageMember(props.picture), props.imageUrl)"
-					:srcset="gridSrcset(imageMember(props.picture), props.imageUrl)"
+					:srcset="thumbOf(props.picture) === null ? gridSrcset(imageMember(props.picture), props.imageUrl) : undefined"
 					:sizes="props.photoWidth === null ? '33vw' : `${props.photoWidth}px`"
-					alt="">
+					:thumb="thumbOf(props.picture)"
+					:tier="GRID_TIERS[1]"
+					contain />
 			</button>
 			<button
 				type="button"
@@ -148,7 +154,7 @@ const reportMenu = useReportedMenu((open) => emit('menu', open))
 }
 
 /* The frame takes the row's height; the photo sits fitted in it. */
-.series-compare__photo img {
+.series-compare__image {
 	display: block;
 	width: 100%;
 	height: var(--series-compare-photo-height, auto);
@@ -156,8 +162,13 @@ const reportMenu = useReportedMenu((open) => emit('menu', open))
 	border-radius: var(--border-radius-element);
 }
 
-.series-compare__photo img {
+.series-compare__image {
 	object-fit: contain;
+}
+
+/* The top corners hold the menu and the full-screen button, the bottom left the sharpest mark. */
+.series-compare__image :deep(.small-picture__mark) {
+	inset-block: auto 2px;
 }
 
 /* Always shown on a dark disc, so it reads on any photo (owner point 4). */

@@ -4,27 +4,41 @@
 -->
 <script setup lang="ts">
 import type { Geometries, PairState, Side } from '../logic/compare-pair.ts'
+import type { ListingEntry } from '../logic/listing.ts'
 import type { Point, Size } from '../logic/loupe-zoom.ts'
+import type { Picture } from '../logic/pairing.ts'
 import type { PaneAction } from '../logic/pane-gesture.ts'
+import type { EditWrite } from '../logic/xmp/edit-merge.ts'
 import type { PreviewAnalysis } from '../series/compare-analysis.ts'
 import type { PeakingResult } from '../series/compare-peaking.ts'
 import type { ObserveSize } from '../shared/observe-size.ts'
 
 import { computed, onBeforeUnmount, onMounted, useTemplateRef } from 'vue'
+import EditedPicture from '../edit/EditedPicture.vue'
 import CompareClipping from './CompareClipping.vue'
 import CompareHistogram from './CompareHistogram.vue'
 import CompareNavigator from './CompareNavigator.vue'
 import ComparePeaking from './ComparePeaking.vue'
 import { activeSide } from '../logic/compare-pair.ts'
 import { fitScale, imageBox, visibleRect, zoomLevel } from '../logic/compare-view.ts'
+import { orientedSize } from '../logic/edit/geometry.ts'
 import { paneGesture } from '../logic/pane-gesture.ts'
 import { t } from '../shared/l10n.ts'
+
+/** How a side with an edit shows: the edit, or null while it is read, and the part of the photo its crop keeps. */
+interface EditedSide {
+	readonly edit: EditWrite | null
+	readonly frame: Size | null
+}
 
 const props = defineProps<{
 	/** The sides it draws, bottom first: one, or B under A in wipe. */
 	layers: readonly Side[]
 	pair: PairState
 	geometries: Geometries
+	/** Both photos, and how each with an edit shows; its large picture is then the edited one. */
+	pictures: readonly [Picture<ListingEntry>, Picture<ListingEntry>]
+	edits: readonly [EditedSide | null, EditedSide | null]
 	/** The large preview and the full image of each side. */
 	sources: readonly [{ preview: string, full: string }, { preview: string, full: string }]
 	analyses: readonly [PreviewAnalysis | null, PreviewAnalysis | null]
@@ -48,7 +62,15 @@ const emit = defineEmits<{
 	navigate: [side: Side, dx: number, dy: number]
 	wipe: [to: number]
 	preview: [side: Side, size: Size]
+	/** This browser could not draw a side's edit. */
+	undrawn: [edit: EditWrite]
 }>()
+
+/** A side without an edit. */
+function thumbOf(side: Side) {
+	const edited = props.edits[side]
+	return edited === null ? null : { picture: props.pictures[side], edit: edited.edit }
+}
 
 /** The full image loads once the zoom passes this multiple of fit (SERIES-010.3). */
 const SHARP_FROM_FIT = 1.5
@@ -84,6 +106,26 @@ const drawn = computed(() => props.layers.map((side) => {
 		clip,
 	}
 }))
+
+/** Where the whole photo's overlays lie over the edited picture, whose crop shows a part of it; null without a crop. */
+function overlayBox(side: Side) {
+	const edit = props.edits[side]?.edit
+	const crop = edit?.settings?.crop
+	if (!edit || !crop) {
+		return undefined
+	}
+	const { width, height } = orientedSize(edit.size, edit.orientation)
+	const across = width / 2 + crop.cx
+	const down = height / 2 + crop.cy
+	return {
+		left: `${50 - (across / crop.w) * 100}%`,
+		top: `${50 - (down / crop.h) * 100}%`,
+		width: `${(width / crop.w) * 100}%`,
+		height: `${(height / crop.h) * 100}%`,
+		transformOrigin: `${(across / width) * 100}% ${(down / height) * 100}%`,
+		transform: crop.angle === 0 ? undefined : `rotate(${-crop.angle}deg)`,
+	}
+}
 
 /** The side the navigator shows: the pane's photo, the active one in wipe. */
 const navigated = computed((): Side => props.layers.length === 1 ? props.layers[0]! : activeSide(props.pair))
@@ -167,21 +209,33 @@ function onWipeKey(event: KeyboardEvent) {
 			:key="layer.side"
 			class="compare-two__layer"
 			:style="{ clipPath: layer.clip }">
-			<div class="compare-two__photo" :class="{ 'compare-two__photo--pixelated': layer.pixelated }" :style="layer.box">
-				<img
+			<div class="compare-two__photo" :class="{ 'compare-two__photo--pixelated': layer.pixelated, 'compare-two__photo--edited': props.edits[layer.side] !== null }" :style="layer.box">
+				<EditedPicture
+					v-if="props.edits[layer.side] !== null"
 					class="compare-two__image"
-					:src="props.sources[layer.side].preview"
-					alt=""
-					draggable="false"
-					@load="emit('preview', layer.side, { width: ($event.target as HTMLImageElement).naturalWidth, height: ($event.target as HTMLImageElement).naturalHeight })">
-				<img
-					v-if="layer.sharp"
-					class="compare-two__image"
-					:src="props.sources[layer.side].full"
-					alt=""
-					draggable="false">
-				<CompareClipping v-if="props.clipping" :clipping="props.analyses[layer.side]?.clipping ?? null" />
-				<ComparePeaking v-if="props.peaking !== null" :result="props.peaking[layer.side]" />
+					:picture="props.pictures[layer.side]"
+					:edit="props.edits[layer.side]!.edit"
+					:name="props.pictures[layer.side].baseName"
+					current
+					@undrawn="emit('undrawn', $event)" />
+				<template v-else>
+					<img
+						class="compare-two__image"
+						:src="props.sources[layer.side].preview"
+						alt=""
+						draggable="false"
+						@load="emit('preview', layer.side, { width: ($event.target as HTMLImageElement).naturalWidth, height: ($event.target as HTMLImageElement).naturalHeight })">
+					<img
+						v-if="layer.sharp"
+						class="compare-two__image"
+						:src="props.sources[layer.side].full"
+						alt=""
+						draggable="false">
+				</template>
+				<div class="compare-two__overlays" :style="overlayBox(layer.side)">
+					<CompareClipping v-if="props.clipping" :clipping="props.analyses[layer.side]?.clipping ?? null" />
+					<ComparePeaking v-if="props.peaking !== null" :result="props.peaking[layer.side]" />
+				</div>
 			</div>
 		</div>
 		<span v-if="props.pair.mode === 'blink'" class="compare-two__big-tag" aria-hidden="true">{{ LETTERS[props.layers[0]!] }}</span>
@@ -211,6 +265,7 @@ function onWipeKey(event: KeyboardEvent) {
 		<CompareNavigator
 			v-if="navigator !== null"
 			:src="props.sources[navigator.side].preview"
+			:thumb="thumbOf(navigator.side)"
 			:image="props.geometries[navigator.side].image"
 			:visible="navigator.visible"
 			@move="(dx, dy) => emit('navigate', navigator!.side, dx, dy)" />
@@ -241,6 +296,16 @@ function onWipeKey(event: KeyboardEvent) {
 
 .compare-two__photo {
 	position: absolute;
+}
+
+.compare-two__photo--edited {
+	overflow: hidden;
+}
+
+.compare-two__overlays {
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
 }
 
 .compare-two__image {

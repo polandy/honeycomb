@@ -117,6 +117,7 @@ jobs:
       - if: needs.changes.outputs.scripts == 'true'
         run: scripts/gate-tests.sh
       - run: scripts/source-sizes.sh
+      - run: scripts/thumbnails.sh
       - run: scripts/pins.sh
       - run: scripts/check-playwright-image.sh
       - run: scripts/docker-user.sh

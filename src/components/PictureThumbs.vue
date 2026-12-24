@@ -10,6 +10,8 @@ import type { Picture } from '../logic/pairing.ts'
 import { reactive } from 'vue'
 import FileKindChip from './FileKindChip.vue'
 import PreviewFallback from './PreviewFallback.vue'
+import SmallPicture from './SmallPicture.vue'
+import { useThumbEdits } from '../edit/thumb-edits.ts'
 import { imageMember, smallSource } from '../logic/image-tiers.ts'
 import { badgeExtension, fileKind } from '../logic/pair-badge.ts'
 
@@ -30,6 +32,8 @@ const emit = defineEmits<{
 	tap: [picture: Picture<ListingEntry>]
 }>()
 
+const thumbOf = useThumbEdits()
+
 /** The sources whose image failed to load; their tile shows the fallback (DELETE-002.50). */
 const failed = reactive(new Set<string>())
 </script>
@@ -47,12 +51,13 @@ const failed = reactive(new Set<string>())
 					class="picture-thumbs__fallback"
 					aria-hidden="true"
 					:type="badgeExtension(imageMember(picture))" />
-				<img
+				<SmallPicture
 					v-else
-					:src="smallSource(imageMember(picture), props.imageUrl)"
-					alt=""
+					class="picture-thumbs__image"
 					loading="lazy"
-					@error="failed.add(smallSource(imageMember(picture), props.imageUrl))">
+					:src="smallSource(imageMember(picture), props.imageUrl)"
+					:thumb="thumbOf(picture)"
+					@error="failed.add(smallSource(imageMember(picture), props.imageUrl))" />
 				<FileKindChip
 					v-if="props.marker !== null"
 					class="picture-thumbs__kind"
@@ -105,7 +110,7 @@ const failed = reactive(new Set<string>())
 	border-color: var(--color-primary-element);
 }
 
-.picture-thumbs__tile img,
+.picture-thumbs__image,
 .picture-thumbs__fallback {
 	width: 100%;
 	aspect-ratio: 1;

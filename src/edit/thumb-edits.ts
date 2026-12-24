@@ -1,17 +1,105 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import type { SourceEntry } from '../logic/listing.ts'
+import type { InjectionKey } from 'vue'
+import type { DuplicateCopy } from '../logic/duplicates.ts'
+import type { ListingEntry, SourceEntry } from '../logic/listing.ts'
+import type { Size } from '../logic/loupe-zoom.ts'
 import type { Picture } from '../logic/pairing.ts'
+import type { XmpCacheRow } from '../logic/xmp-cache.ts'
 import type { EditWrite } from '../logic/xmp/edit-merge.ts'
+import type { EditContext } from './edit-context.ts'
 
+import { inject, shallowRef, watch } from 'vue'
+import { etagVersion, leadFile } from '../logic/duplicates.ts'
+import { editOfCache } from '../logic/edit/cached-edit.ts'
+import { inOrientation } from '../logic/xmp/edit-merge.ts'
+import { fireAndLog } from '../shared/fire-and-log.ts'
+import { logger } from '../shared/logger.ts'
+import { lookupXmpCache } from '../sidecars/xmp-cache-api.ts'
 import { useEditContext } from './edit-context.ts'
 
 /** The edit a small picture shows; its `edit` is null while it is known to exist but not read yet. */
 interface ThumbEdit {
+	readonly picture: Picture<SourceEntry>
 	readonly edit: EditWrite | null
 }
 
-/** Tells how a small picture of a photo shows: with its edit, or null for the plain preview; always null on a page without editing. */
+/** A photo a server answer names, which is not in the open folder. */
+export interface ThumbPhoto {
+	readonly fileId: number
+	/** The sidecars whose cache rows may hold its edit; none means unedited. */
+	readonly sidecarIds: readonly number[]
+	/** Its folder below the user's root, listed only for the orientation of a cropped edit. */
+	readonly folder: string
+	/** The photo file's ETag, or `mtime`, which versions its preview. */
+	readonly etag?: string | undefined
+	readonly mtime?: number | undefined
+}
+
+/** The file role and cache row kind of a sidecar, and the state of a row that was read. */
+const SIDECAR = 'sidecar'
+const READ = 'read'
+
+/** The photo a duplicate copy shows, with the sidecars among its files. */
+export function copyPhoto(copy: DuplicateCopy): ThumbPhoto | null {
+	const lead = leadFile(copy)
+	return lead === null ? null : { fileId: lead.fileId, etag: lead.etag, folder: copy.folder, sidecarIds: copy.files.filter(({ role }) => role === SIDECAR).map(({ fileId }) => fileId) }
+}
+
+/** Where the cache rows come from; a test replaces it. */
+export const XMP_LOOKUP: InjectionKey<typeof lookupXmpCache> = Symbol('honeycomb xmp lookup')
+
+const RENDERED = { kind: 'rendered' } as const
+/** The orientation in which a photo shows as it is stored. */
+const AS_STORED = 1
+
+/** The ids asked for in one tick, answered by one request (the lookup chunks them). */
+interface Batch {
+	readonly ids: number[]
+	readonly rows: Promise<readonly XmpCacheRow[]>
+}
+
+const batches = new WeakMap<EditContext, Batch>()
+
+/** The rows of the ids, asked together with everyone who asks in this tick. */
+function rowsOf(context: EditContext, lookup: typeof lookupXmpCache, ids: readonly number[]): Promise<readonly XmpCacheRow[]> {
+	let batch = batches.get(context)
+	if (batch === undefined) {
+		const wanted: number[] = []
+		batch = {
+			ids: wanted,
+			rows: Promise.resolve().then(() => {
+				batches.delete(context)
+				return lookup([...new Set(wanted)])
+			}),
+		}
+		batches.set(context, batch)
+	}
+	batch.ids.push(...ids)
+	return batch.rows
+}
+
+/** The picture a photo of an answer is shown as: its size is read from its preview. */
+function pictureOf({ fileId, etag, mtime, folder }: ThumbPhoto): Picture<SourceEntry> {
+	const listed: SourceEntry & { readonly etag: string } = {
+		fileId,
+		path: folder,
+		etag: etag ?? String(mtime ?? 0),
+		mtime: mtime ?? etagVersion(etag ?? ''),
+		mime: '',
+		width: null,
+		height: null,
+		orientation: null,
+		captureTime: null,
+		camera: null,
+		flag: null,
+		keepRaw: null,
+		flagUpdated: null,
+	}
+	return { folder, baseName: String(fileId), ambiguous: false, raw: null, rendered: listed, sidecars: [] }
+}
+
+/** Tells how a small picture of a listed photo shows: with its edit, or null for the plain preview; always null on a page without editing. */
 export function useThumbEdits(): (picture: Picture<SourceEntry>) => ThumbEdit | null {
 	const context = useEditContext()
 	return (picture) => {
@@ -19,6 +107,93 @@ export function useThumbEdits(): (picture: Picture<SourceEntry>) => ThumbEdit | 
 			return null
 		}
 		const edit = context.edits.editOf(picture)
-		return edit !== null || context.edits.isExpected(picture) ? { edit } : null
+		return edit !== null || context.edits.isExpected(picture) ? { picture, edit } : null
 	}
+}
+
+/** The same for photos of a server answer, read from the XMP cache by their sidecar ids in one request. */
+export function useCachedThumbs(photos: () => readonly ThumbPhoto[]): (fileId: number) => ThumbEdit | null {
+	const context = useEditContext()
+	const lookup = inject(XMP_LOOKUP, lookupXmpCache)
+	const found = shallowRef<ReadonlyMap<number, ThumbEdit>>(new Map())
+	const asked = new Set<number>()
+	const listings = new Map<string, Promise<readonly ListingEntry[]>>()
+
+	/** Shows the thumbnail of the photo, or lets it be plain again. */
+	function show(fileId: number, thumb: ThumbEdit | null) {
+		const next = new Map(found.value)
+		if (thumb === null) {
+			next.delete(fileId)
+		} else {
+			next.set(fileId, thumb)
+		}
+		found.value = next
+	}
+
+	/** The listed photo, which states the orientation and size a crop is read on. */
+	async function listed(app: EditContext['app'], { fileId, folder }: ThumbPhoto) {
+		const path = `/${folder.replace(/^\//, '')}`
+		const listing = listings.get(path) ?? app.listEntries(path, false).then(({ entries }) => entries)
+		listings.set(path, listing)
+		const entry = (await listing).find((each) => each.fileId === fileId)
+		if (entry === undefined) {
+			throw new Error(`The listing of "${path}" has no file ${fileId}`)
+		}
+		return entry
+	}
+
+	/** Reads the edit of one photo from its row. */
+	async function read(editing: EditContext, photo: ThumbPhoto, text: string) {
+		let picture = pictureOf(photo)
+		show(photo.fileId, { picture, edit: null })
+		let size: Size = await editing.photos.sizeOf(picture)
+		let parsed = editOfCache(text, size, RENDERED)
+		if (parsed !== null && parsed.settings.crop !== null) {
+			const entry = await listed(editing.app, photo)
+			picture = { ...picture, rendered: entry, sidecars: [] }
+			size = await editing.photos.sizeOf(picture)
+			parsed = editOfCache(text, size, RENDERED)
+		}
+		const edit = parsed === null ? null : inOrientation({ settings: parsed.settings, size, source: RENDERED, orientation: AS_STORED }, editing.photos.orientationOf(picture))
+		show(photo.fileId, edit === null ? null : { picture, edit })
+	}
+
+	/** Reads the edits of the photos, each of which stays plain where its read fails. */
+	async function load(editing: EditContext, wanted: readonly ThumbPhoto[]) {
+		let rows: readonly XmpCacheRow[]
+		try {
+			rows = await rowsOf(editing, lookup, wanted.flatMap(({ sidecarIds }) => sidecarIds))
+		} catch (error) {
+			wanted.forEach(({ fileId }) => asked.delete(fileId))
+			logger.warn('Could not read the edits of thumbnails; they show the photos without them', { error })
+			return
+		}
+		const byId = new Map(rows.map((row) => [row.fileId, row]))
+		await Promise.all(wanted.map(async (photo) => {
+			const text = photo.sidecarIds.map((id) => byId.get(id)).find((row) => row?.kind === SIDECAR && row.state === READ && row.edit !== null)?.edit
+			if (text === null || text === undefined) {
+				return
+			}
+			try {
+				await read(editing, photo, text)
+			} catch (error) {
+				logger.warn('Could not read the edit of a thumbnail; it shows the photo without it', { error })
+				show(photo.fileId, null)
+			}
+		}))
+	}
+
+	watch(() => photos().map(({ fileId }) => fileId).join(), () => {
+		if (context === null) {
+			return
+		}
+		const wanted = photos().filter(({ fileId, sidecarIds }) => sidecarIds.length > 0 && !asked.has(fileId))
+		if (wanted.length === 0) {
+			return
+		}
+		wanted.forEach(({ fileId }) => asked.add(fileId))
+		fireAndLog(load(context, wanted), 'read the edits of thumbnails')
+	}, { immediate: true })
+
+	return (fileId) => found.value.get(fileId) ?? null
 }

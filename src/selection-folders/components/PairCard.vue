@@ -9,7 +9,9 @@ import { generateUrl } from '@nextcloud/router'
 import { computed } from 'vue'
 import NcActionButton from '@nextcloud/vue/components/NcActionButton'
 import NcActions from '@nextcloud/vue/components/NcActions'
+import SmallPicture from '../../components/SmallPicture.vue'
 import { imageUrl } from '../../api/listing.ts'
+import { useCachedThumbs } from '../../edit/thumb-edits.ts'
 import { etagVersion } from '../../logic/duplicates.ts'
 import { className, excludedText, excludeText, includeText, moreText, noneText, notACopyText, pairNamesText, pairNote, undoNotACopyText } from '../selection-folders-text.ts'
 
@@ -31,6 +33,12 @@ const original = computed(() => props.verdict.original)
 /** Marked not a copy, the pair still names the original it was matched to. */
 const matched = computed(() => props.verdict.facts.notACopy && props.verdict.facts.originals.length > 0)
 
+/** The photo of a member with the sidecars of its picture. */
+const photoOf = (member: MemberFacts, sidecars: readonly { readonly fileId: number }[] = []) => ({ fileId: member.fileId, etag: member.etag, folder: member.path.slice(0, Math.max(0, member.path.lastIndexOf('/'))), sidecarIds: sidecars.map(({ fileId }) => fileId) })
+const thumbOf = useCachedThumbs(() => {
+	const matching = props.verdict.facts.originals.find(({ members }) => members.some((member) => member.fileId === original.value?.fileId))
+	return [photoOf(copy.value, props.verdict.facts.sidecars), ...(original.value === null ? [] : [photoOf(original.value, matching?.sidecars)])]
+})
 const thumbnail = (member: MemberFacts) => imageUrl(member.fileId, THUMBNAIL_SIZE, etagVersion(member.etag ?? ''))
 const fileUrl = (member: MemberFacts) => generateUrl('/f/{id}', { id: member.fileId })
 </script>
@@ -43,7 +51,11 @@ const fileUrl = (member: MemberFacts) => generateUrl('/f/{id}', { id: member.fil
 		:data-class="props.verdict.copyClass">
 		<div class="pair-card__photos">
 			<a :href="fileUrl(copy)" target="_blank" rel="noopener">
-				<img :src="thumbnail(copy)" alt="" loading="lazy">
+				<SmallPicture
+					class="pair-card__thumb"
+					loading="lazy"
+					:src="thumbnail(copy)"
+					:thumb="thumbOf(copy.fileId)" />
 			</a>
 			<span class="pair-card__arrow" aria-hidden="true">{{ ARROW }}</span>
 			<a
@@ -51,7 +63,11 @@ const fileUrl = (member: MemberFacts) => generateUrl('/f/{id}', { id: member.fil
 				:href="fileUrl(original)"
 				target="_blank"
 				rel="noopener">
-				<img :src="thumbnail(original)" alt="" loading="lazy">
+				<SmallPicture
+					class="pair-card__thumb"
+					loading="lazy"
+					:src="thumbnail(original)"
+					:thumb="thumbOf(original.fileId)" />
 			</a>
 			<span v-else class="pair-card__none">{{ noneText() }}</span>
 		</div>
@@ -105,7 +121,7 @@ const fileUrl = (member: MemberFacts) => generateUrl('/f/{id}', { id: member.fil
 	gap: 4px;
 }
 
-.pair-card__photos img,
+.pair-card__thumb,
 .pair-card__none {
 	display: grid;
 	place-items: center;

@@ -285,21 +285,16 @@ onBeforeUnmount(() => {
 		</div>
 		<div class="photo-tile__photo">
 			<EditedThumb
-				v-if="edited !== null"
+				v-if="edited !== null || shown !== null"
 				:key="props.retry"
 				class="photo-tile__image"
 				:picture="props.picture"
-				:edit="edited.edit"
+				:edit="edited?.edit"
+				:plain="shown ?? undefined"
 				:tier="tier"
 				:visible="!props.offscreen"
+				:style="edited !== null || turn === '' ? undefined : { transform: turn }"
 				@unloaded="failed = true" />
-			<img
-				v-else-if="shown !== null"
-				class="photo-tile__image"
-				alt=""
-				draggable="false"
-				:style="turn === '' ? undefined : { transform: turn }"
-				:src="shown">
 			<PreviewFallback
 				v-if="failed"
 				class="photo-tile__failed"

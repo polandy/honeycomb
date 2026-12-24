@@ -10,22 +10,27 @@ import type { EditWrite } from '../logic/xmp/edit-merge.ts'
 import type { ThumbOutcome, ThumbRequest } from './thumb-service.ts'
 
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
-import { imageMember } from '../logic/image-tiers.ts'
+import { GRID_TIERS, imageMember } from '../logic/image-tiers.ts'
 import { isListingPicture } from '../logic/listing.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 import { useTurnOf } from '../shared/turn-context.ts'
 import { useEditContext } from './edit-context.ts'
 import { THUMB_FAILURE } from './thumb-service.ts'
 
-const props = defineProps<{
-	picture: Picture<SourceEntry>
-	/** The edit to show; null while it is not read yet. */
-	edit: EditWrite | null
+const props = withDefaults(defineProps<{
+	/** The photo; only an edited one needs it. */
+	picture?: Picture<SourceEntry> | undefined
+	/** The edit to show; null while it is not read yet, absent for an unedited photo. */
+	edit?: EditWrite | null | undefined
+	/** The unedited preview, which an unedited photo shows. */
+	plain?: string | undefined
 	/** The preview tier the plain thumbnail would show. */
-	tier: GridTier
+	tier?: GridTier | undefined
 	/** Whether it is on screen, not just near it. */
-	visible: boolean
-}>()
+	visible?: boolean
+	/** Whether an edited picture is fitted into its box instead of filling it; the plain one is styled by its view. */
+	contain?: boolean
+}>(), { picture: undefined, plain: undefined, edit: undefined, tier: GRID_TIERS[0], visible: true })
 
 const emit = defineEmits<{
 	/** The photo's preview could not be loaded. */
@@ -41,13 +46,13 @@ interface Shown {
 
 const context = useEditContext()
 const turnOf = useTurnOf()
-const job = computed(() => (context === null || props.edit === null ? null : context.thumbs.jobOf(props.picture, props.edit, props.tier)))
+const job = computed(() => (context === null || !props.edit || props.picture === undefined ? null : context.thumbs.jobOf(props.picture, props.edit, props.tier)))
 const shown = shallowRef<Shown | null>(null)
 /** The URL whose picture the browser has loaded. */
 const loadedUrl = ref<string | null>(null)
 const isSettled = computed(() => shown.value !== null && shown.value.key === job.value?.key && loadedUrl.value === shown.value.url)
 const shape = computed(() => (job.value === null ? undefined : { aspectRatio: `${job.value.shape.width} / ${job.value.shape.height}` }))
-const turn = computed(() => (shown.value?.isPlain ? turnOf(props.picture).css : ''))
+const turn = computed(() => (shown.value?.isPlain && props.picture !== undefined ? turnOf(props.picture).css : ''))
 let request: ThumbRequest | null = null
 
 /** Shows something else and lets go of the render before. */
@@ -95,13 +100,14 @@ function follow() {
 
 /** Reads an edit the cache only states, on screen only. */
 function readEdit() {
-	if (context !== null && props.edit === null && props.visible && isListingPicture(props.picture)) {
+	// A picture without sidecars is one an answer names, whose edit its view reads.
+	if (context !== null && props.edit === null && props.visible && props.picture !== undefined && props.picture.sidecars.length > 0 && isListingPicture(props.picture)) {
 		fireAndLog(context.edits.load(props.picture), 'read the edit of a thumbnail')
 	}
 }
 
 // Another photo's render never stands in.
-watch(() => imageMember(props.picture).fileId, () => show(null))
+watch(() => props.picture && imageMember(props.picture).fileId, () => show(null))
 watch(() => job.value?.key, follow, { immediate: true })
 watch(() => props.visible, (visible) => request?.prioritise(visible))
 watch([() => props.picture, () => props.edit === null, () => props.visible], readEdit, { immediate: true })
@@ -112,8 +118,15 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
+	<img
+		v-if="props.edit === undefined"
+		alt=""
+		draggable="false"
+		:src="props.plain">
 	<span
+		v-else
 		class="edited-thumb"
+		:class="{ 'edited-thumb--contain': props.contain }"
 		:style="shape"
 		:data-edit-key="shown?.key"
 		:data-settled="isSettled">
@@ -145,5 +158,9 @@ onBeforeUnmount(() => {
 	object-fit: cover;
 	user-select: none;
 	-webkit-touch-callout: none;
+}
+
+.edited-thumb--contain .edited-thumb__image {
+	object-fit: contain;
 }
 </style>

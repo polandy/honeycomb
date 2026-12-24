@@ -24,6 +24,7 @@ import CompareInfo from './CompareInfo.vue'
 import ComparePane from './ComparePane.vue'
 import CompareToolbar from './CompareToolbar.vue'
 import ModalPanel from './ModalPanel.vue'
+import { useShownEdits } from '../edit/shown-edits.ts'
 import { exifRows, pictureFacts } from '../logic/compare-exif.ts'
 import { compareCommand } from '../logic/compare-keys.ts'
 import { activeSide, otherSide } from '../logic/compare-pair.ts'
@@ -94,8 +95,10 @@ onBeforeUnmount(() => window.removeEventListener('keydown', noteHelpKey, true))
 const overlays = shallowRef({ info: true, histogram: false, clipping: false, peaking: false, hint: false })
 
 const sources = computed(() => [loupeSources(imageMember(props.pictures[0]), props.imageUrl), loupeSources(imageMember(props.pictures[1]), props.imageUrl)] as const)
-/** A side's photo size, from the listing turned to its loaded preview. */
-const imageOf = (side: Side): Size => imageSize(imageMember(props.pictures[side]), previews.value.get(sources.value[side].preview) ?? null)
+const shownEdits = useShownEdits(() => [...props.pictures])
+const edits = computed(() => [shownEdits.of(props.pictures[0]), shownEdits.of(props.pictures[1])] as const)
+/** A side's photo size: what an edit's crop keeps, else from the listing turned to its loaded preview. */
+const imageOf = (side: Side): Size => edits.value[side]?.frame ?? imageSize(imageMember(props.pictures[side]), previews.value.get(sources.value[side].preview) ?? null)
 const images = computed((): readonly [Size, Size] => [imageOf(0), imageOf(1)])
 const stage = useCompareStage(() => images.value, props.devicePixelRatio)
 const pair = stage.pair
@@ -296,6 +299,8 @@ function paneLabel(pane: Side): string {
 						:pair="pair"
 						:geometries="stage.geometries.value"
 						:sources="sources"
+						:pictures="props.pictures"
+						:edits="edits"
 						:analyses="shownAnalyses"
 						:histogram="overlays.histogram"
 						:clipping="overlays.clipping"
@@ -310,6 +315,7 @@ function paneLabel(pane: Side): string {
 						@activate="stage.activate"
 						@navigate="stage.navigate"
 						@wipe="stage.wipeTo"
+						@undrawn="shownEdits.giveUp"
 						@preview="(side, size) => { previews = new Map(previews).set(sources[side].preview, size) }" />
 				</div>
 				<div class="compare-two__status">

@@ -39,9 +39,33 @@ The *Edited* mark is a small round badge with a sliders glyph in a corner, a sha
 colour, visible on light and dark pictures, never over the Pick and Reject marks, not a button: a
 tap on it reaches the photo. On a tile it is 22 px in the top corner at the inline end; the lock and
 the ambiguous-name mark keep that corner, and it moves 24 px further down for each of them. In the
-filmstrip it is 16 px in the top corner at the inline end, above the flag mark at the bottom.
+filmstrip it is 16 px in the top corner at the inline end, above the flag mark at the bottom. Every
+other small picture carries the 16 px mark in its top corner at the inline end, but a series card,
+whose top corners hold its buttons, carries it in the bottom corner at the inline end. A folder's
+cover carries none.
 
 The filter *Edited* is a chip in its own group *Edit* of the filter bar (GRID-002.19).
+
+Outside the open folder the small picture's own view names the sidecars of each photo: Duplicates and
+the loupe's copies name them among a copy's files, the rejects and RAW reviews, the similar photos
+(DUPLICATES-009) and both sides of a pair of the selection folders (SELFOLDERS-002) list their ids.
+Their cache rows are asked for in one request for all the pictures a view shows at once; an id
+without a row, or a photo without a sidecar, is unedited, and a request that fails shows the plain
+pictures and is logged, without a message. So a folder honeycomb never listed shows its photos
+unedited there. Of several sidecars the first one the view names that holds an edit counts, and the
+user's later turn is not applied. A cropped edit needs the photo's orientation, which the answers do
+not carry: its folder is listed once for it (LISTING-001), and the photo stays plain where that
+fails. A folder's cover still shows the unedited picture (follow-up, `TODO.md`).
+
+Every small picture is drawn by `EditedThumb`, which also draws the unedited preview.
+`scripts/thumbnails.sh` fails on any other component that binds an image source to a preview URL
+(an Immich picture, from Immich's own URL, and a large view that also draws `EditedPicture` are not
+such a picture).
+
+The compare view draws an edited photo large, through the loupe's `EditedPicture`, and sizes its pane
+by the part the crop keeps. Its focus peaking, clipping marks and histogram keep measuring the
+**original's** pixels; peaking and clipping lie over the kept part, turned with the crop's angle. Its
+navigator is a small picture like any other.
 
 An edited RAW picture (EDIT-010) is rendered from its proxy where the device has it, else as the
 approximate preview on the rendered file (EDIT-012.1, .2); which of the two is part of the key.
@@ -156,3 +180,4 @@ server-side rendering (ADR 0124).
 | 2026-12-21 | Accepted with the owner's approval of the editing concept and mockup (step E0) |
 | 2026-12-21 | The source of a RAW picture's thumbnail joins the key (ADR 0126, task T00) |
 | 2026-12-24 | Grid and filmstrip (task T18): .1, .3 to .14; the mark's corners, the tiers, the cache's bound, the tile before the cache rows are read; .2 comes with T23, the RAW source with the RAW tasks |
+| 2026-12-24 | Every other small picture and the compare view (task T23): .2, without folder covers; dialogs that show Immich pictures have no edit |

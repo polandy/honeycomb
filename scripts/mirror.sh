@@ -36,6 +36,7 @@ default_steps() {
   cat <<STEPS
 full|gate-tests|scripts/gate-tests.sh
 both|source-sizes|scripts/source-sizes.sh
+both|thumbnails|scripts/thumbnails.sh
 both|pins|scripts/pins.sh
 both|playwright-image|scripts/check-playwright-image.sh
 both|docker-user|scripts/docker-user.sh

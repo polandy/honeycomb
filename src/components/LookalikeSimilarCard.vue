@@ -4,18 +4,22 @@
 -->
 <script setup lang="ts">
 import type { Flag } from '../logic/decision.ts'
+import type { SourceEntry } from '../logic/listing.ts'
+import type { Picture } from '../logic/pairing.ts'
+import type { EditWrite } from '../logic/xmp/edit-merge.ts'
 
 import { computed } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import AppIcon from './AppIcon.vue'
 import FlagMark from './FlagMark.vue'
 import PathText from './PathText.vue'
+import SmallPicture from './SmallPicture.vue'
 import { FLAG_ICONS, flagLabel } from '../cull/flag-icons.ts'
 import { FLAG } from '../logic/decision.ts'
 import { toggledFlag } from '../logic/lookalike-flags.ts'
 import { t } from '../shared/l10n.ts'
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
 	name: string
 	folder: string
 	/** How close it is and when, in words, or *This photo* for the shown one. */
@@ -23,13 +27,15 @@ const props = defineProps<{
 	/** Its marks in words: *Series*, a lock, a done folder. */
 	marks: readonly string[]
 	preview: string
+	/** The photo and its edit, null for an unedited one. */
+	thumb?: { readonly picture: Picture<SourceEntry>, readonly edit: EditWrite | null } | null
 	/** Its flag, with *Pick* and *Reject*; null for a card that is not flagged here, the shown photo's or a locked one (LOUPE-005.13). */
 	flag: Flag | null
 	/** Whether the flag buttons wait, while the flags are read. */
 	disabled: boolean
 	/** The buttons' tabindex: the card's, so only the Tab stop's card reaches them. */
 	buttonTabindex: number
-}>()
+}>(), { thumb: null })
 
 const emit = defineEmits<{
 	/** The flag a button sets: the pressed one, unflagged when it was set. */
@@ -53,11 +59,12 @@ const marked = computed(() => (props.flag === FLAG.PICKED || props.flag === FLAG
 
 <template>
 	<li class="lookalike-card" :aria-label="label">
-		<img
+		<SmallPicture
 			class="lookalike-card__photo"
+			loading="lazy"
 			:src="props.preview"
-			alt=""
-			loading="lazy">
+			:thumb="props.thumb"
+			contain />
 		<span class="lookalike-card__name">{{ props.name }}</span>
 		<PathText class="lookalike-card__folder" :path="props.folder" />
 		<span class="lookalike-card__line">{{ props.line }}</span>
