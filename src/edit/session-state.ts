@@ -15,9 +15,11 @@ const CHANGE_LABEL = 'Change'
 const RESET_LABEL = 'Reset'
 const AUTO_LABEL = 'Auto'
 const TURN_LABEL = 'Turn'
+const PASTE_LABEL = 'Paste'
 const FLIP_LABEL = 'Flip'
 const RESET_CROP_LABEL = 'Reset crop'
-const NOTHING: EditSettings = { values: {}, grayscale: false, crop: null }
+/** The edit of a photo without one; a setting it does not name is neutral. */
+export const NOTHING: EditSettings = { values: {}, grayscale: false, crop: null }
 /** The one kind of pixels until RAW development is there (EDIT-010). */
 export const RENDERED: SourceFacts = { kind: 'rendered' }
 
@@ -170,6 +172,8 @@ export function useSessionState(seams: SessionStateSeams) {
 				apply(RESET_CROP_LABEL, (from) => ({ ...from, crop: null }))
 			}
 		},
+		/** Takes a pasted look, the photo turned with it, as one step (EDIT-006.8); whether it moved anything. */
+		paste: (next: (from: EditState) => EditState) => seams.accepts() && applyState(PASTE_LABEL, next),
 		undo: () => move(() => session.undo(), done, undone),
 		redo: () => move(() => session.redo(), undone, done),
 		/** Sets every setting to neutral and takes the crop away, as one step (EDIT-004.14); the photo stays as it is turned. */

@@ -19,11 +19,14 @@ import NcActionSeparator from '@nextcloud/vue/components/NcActionSeparator'
 import ActionIcon from './ActionIcon.vue'
 import AppIcon from './AppIcon.vue'
 import { colourLabelName } from '../cull/colour-labels.ts'
+import { vEntry } from '../edit/aria-disabled.ts'
+import { pasteSettingsText } from '../edit/copy-text.ts'
 import { COMPARED } from '../grid/grid-toolbar.ts'
 import { COLOUR_LABELS } from '../logic/decision.ts'
 import { menuEntries } from '../logic/series-menu.ts'
 import { entryText, seriesCaption } from '../series/series-menu-text.ts'
 import { t } from '../shared/l10n.ts'
+import { tip } from '../shared/tooltip-flow.ts'
 
 const props = defineProps<{
 	/** The actions that did not fit the bar, rarest first. */
@@ -36,15 +39,18 @@ const props = defineProps<{
 	moveBlocked: string | null
 	copyBlocked: string | null
 	deleteBlocked: string | null
+	/** Why *Paste settings* cannot run; null when it can. */
+	pasteBlocked?: string | null
 	rawRemovable: number
 	downloadBusy: boolean
 	seriesOffer: SeriesOffer<Picture<ListingEntry>>
 }>()
 
-const emit = defineEmits<{ label: [label: ColourLabel | null], keepRaw: [], tag: [], download: [], move: [], copy: [], removeRaws: [], series: [edit: SelectionEdit], compare: [] }>()
+const emit = defineEmits<{ label: [label: ColourLabel | null], keepRaw: [], tag: [], download: [], move: [], copy: [], removeRaws: [], series: [edit: SelectionEdit], compare: [], pasteSettings: [] }>()
 
 const ICONS: { readonly [E in SelectionEdit]: IconName } = { new: 'plus', add: 'merge', merge: 'merge', remove: 'minus', done: 'check' }
 const has = (action: BarAction) => props.overflow.includes(action)
+const pasteOff = computed(() => (props.pasteBlocked ?? null) !== null)
 const none = computed(() => props.selected === 0)
 const entries = computed(() => menuEntries(props.seriesOffer).map((entry) => ({ ...entry, ...entryText(entry, props.seriesOffer) })))
 </script>
@@ -113,6 +119,15 @@ const entries = computed(() => menuEntries(props.seriesOffer).map((entry) => ({ 
 			{{ t('honeycomb', 'Copy…') }}
 		</NcActionButton>
 		<NcActionButton
+			v-if="has('pasteSettings')"
+			v-entry="{ tip: tip(props.pasteBlocked ?? pasteSettingsText()), blocked: pasteOff }"
+			:class="{ 'selection-more__entry--blocked': pasteOff }"
+			:closeAfterClick="!pasteOff"
+			:description="props.pasteBlocked ?? ''"
+			@click="pasteOff || emit('pasteSettings')">
+			{{ pasteSettingsText() }}
+		</NcActionButton>
+		<NcActionButton
 			v-if="has('compare')"
 			closeAfterClick
 			:disabled="props.selected !== COMPARED"
@@ -145,3 +160,9 @@ const entries = computed(() => menuEntries(props.seriesOffer).map((entry) => ({ 
 		</NcActionButton>
 	</NcActions>
 </template>
+
+<style scoped>
+.selection-more__entry--blocked :deep(button) {
+	opacity: .5;
+}
+</style>

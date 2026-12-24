@@ -7,6 +7,7 @@ import { mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import DownloadButton from '../../../src/components/DownloadButton.vue'
 import SelectionBar from '../../../src/components/SelectionBar.vue'
+import SelectionMore from '../../../src/components/SelectionMore.vue'
 
 const MIXED: CommonDecision = { rating: undefined, colourLabel: undefined, flag: undefined, keepRaw: undefined, canKeepRaw: true }
 
@@ -49,6 +50,17 @@ describe('SelectionBar', () => {
 		expect([copy.attributes('disabled') !== undefined, copy.attributes('title')]).toEqual([true, 'A copy is running'])
 		const none = mount(SelectionBar, { props: { common: MIXED, selected: 0, readOnly: false, seriesOffer: offer }, global: { stubs: { SeriesMenu: true } } })
 		expect(none.findAll('button').find((found) => found.text() === 'Copy…')!.attributes('disabled')).toBeDefined()
+	})
+	// spec: EDIT-006.12, GRID-003.22
+	it('has Paste settings in More where the source offers Edit, dimmed with its reason, and passes it on', async () => {
+		const offer = { selected: [], touched: [], inSeries: [], loose: [] }
+		const bar = (props: Record<string, unknown>) => mount(SelectionBar, { props: { common: MIXED, selected: 2, readOnly: false, seriesOffer: offer, ...props }, global: { stubs: { SeriesMenu: true, SelectionMore: true } } })
+		expect(bar({}).findComponent(SelectionMore).props('overflow')).toEqual([])
+
+		const wrapper = bar({ pasteOffered: true, pasteBlocked: 'Copy settings first' })
+		expect(wrapper.findComponent(SelectionMore).props()).toMatchObject({ overflow: ['pasteSettings'], pasteBlocked: 'Copy settings first' })
+		wrapper.findComponent(SelectionMore).vm.$emit('pasteSettings')
+		expect(wrapper.emitted('pasteSettings')).toHaveLength(1)
 	})
 	// spec: MOVE-006.26
 	it('keeps Copy… while originals are protected, as a copy leaves them as they are', () => {

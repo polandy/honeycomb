@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { Component } from 'vue'
-import type { EditEntry } from '../../../src/edit/edit-button.ts'
+import type { CopyActions, EditEntry } from '../../../src/edit/edit-button.ts'
 import type { EditContext } from '../../../src/edit/edit-context.ts'
 import type { EditSource } from '../../../src/edit/edit-source.ts'
 import type { Size } from '../../../src/logic/loupe-zoom.ts'
@@ -71,10 +71,15 @@ export function mountWithEdit<C extends Component>(component: C, props: Record<s
 	return { wrapper: parent.findComponent(component), live, close: () => mounted.splice(mounted.indexOf(parent), 1).forEach((each) => each.unmount()) }
 }
 
+/** Copy and paste of the shown photo, which record what was taken; each blocked by its reason. */
+export function copyActions(taken: string[] = [], { paste = null, next = null }: { paste?: string | null, next?: string | null } = {}): CopyActions {
+	return { pasteBlocked: ref(paste), nextBlocked: ref(next), copy: () => void taken.push('copy'), paste: () => void taken.push('paste'), copyNext: () => void taken.push('copyNext') }
+}
+
 /** The loupe's way into Edit, which records that it was taken. */
-export function editEntry({ offered = true, editable = true, inMenu = false } = {}) {
+export function editEntry({ offered = true, editable = true, inMenu = false, copying = copyActions() } = {}) {
 	const opened: string[] = []
-	const entry: EditEntry = { offered: ref(offered), editable: ref(editable), inMenu: ref(inMenu), open: () => void opened.push('open') }
+	const entry: EditEntry = { offered: ref(offered), editable: ref(editable), inMenu: ref(inMenu), copying, open: () => void opened.push('open') }
 	return { entry, opened }
 }
 

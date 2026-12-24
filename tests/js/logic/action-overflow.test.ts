@@ -78,4 +78,21 @@ describe('planActionBar', () => {
 		expect(phone.overflow.length).toBeGreaterThan(0)
 		expect(phone.overflow).not.toContain('delete')
 	})
+	// spec: EDIT-006.12, GRID-003.22
+	it('holds Paste settings in More at every width, first, and counts the room of More', () => {
+		const present = barActions(false, true)
+		const widest = [...Array(1900).keys()].map((index) => plan(1900 - index, present))
+
+		expect(plan(1900, present)).toEqual({ labels: true, ratingFolded: false, overflow: ['pasteSettings'] })
+		expect(plan(0, present).overflow).toEqual(['pasteSettings'])
+		expect(widest.every(({ overflow }) => overflow[0] === 'pasteSettings')).toBe(true)
+		expect(plan(300, present).overflow).toEqual(['pasteSettings', 'removeRaws', 'series', 'compare', 'copy', 'move', 'download', 'tags', 'keepRaw', 'label'])
+		const least = (actions: readonly BarAction[]) => [...Array(1900).keys()].slice(1).find((available) => plan(available, actions).labels)!
+		expect(least(present) - least(ALL)).toBe(44 + 8)
+	})
+	// spec: EDIT-006.12
+	it('offers Paste settings where the pictures can be edited, also with protected originals', () => {
+		expect(barActions(false)).not.toContain('pasteSettings')
+		expect(barActions(true, true)).toContain('pasteSettings')
+	})
 })

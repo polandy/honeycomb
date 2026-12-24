@@ -3,7 +3,8 @@
   - SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 <script setup lang="ts">
-import type { DeleteJob, DeleteJobAction, FolderRow } from '../trash/delete-job.ts'
+import type { StripJob } from '../shared/jobs.ts'
+import type { DeleteJobAction, FolderRow } from '../trash/delete-job.ts'
 
 import { computed } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
@@ -14,7 +15,7 @@ import { fireAndLog } from '../shared/fire-and-log.ts'
 import { t } from '../shared/l10n.ts'
 
 const props = defineProps<{
-	job: DeleteJob
+	job: StripJob
 	/** A bottom sheet over a scrim, modal, on a phone. */
 	phone: boolean
 }>()

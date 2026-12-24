@@ -21,6 +21,7 @@ import NcButton from '@nextcloud/vue/components/NcButton'
 import LoupeFilmstrip from '../components/LoupeFilmstrip.vue'
 import ProgressBar from '../components/ProgressBar.vue'
 import CompareButtons from './CompareButtons.vue'
+import CopySettingsDialog from './CopySettingsDialog.vue'
 import CropTools from './CropTools.vue'
 import EditPanel from './EditPanel.vue'
 import EditPreview from './EditPreview.vue'
@@ -38,12 +39,14 @@ import { t } from '../shared/l10n.ts'
 import { useLeaveGuard } from '../shared/leave-guard.ts'
 import { useMediaQuery } from '../shared/media-query.ts'
 import { observeElementSize } from '../shared/observe-size.ts'
+import { copyEntries } from './copy-entries.ts'
 import { useCropTool } from './crop-tool.ts'
 import { EDIT_SCREEN } from './edit-context.ts'
 import { useEditKeys } from './edit-keys-flow.ts'
 import { CROP_TAB, GROUPS } from './edit-rows.ts'
 import { loadingText, savingText } from './edit-text.ts'
 import { useCompare } from './use-compare.ts'
+import { useEditCopy } from './use-edit-copy.ts'
 import { EDIT_PHASE, useEditSession } from './use-edit-session.ts'
 
 const props = withDefaults(defineProps<{
@@ -51,6 +54,8 @@ const props = withDefaults(defineProps<{
 	/** The loupe's pictures and the index of the one to edit. */
 	pictures: readonly Picture<ListingEntry>[]
 	index: number
+	/** Whether Edit is offered on the picture (EDIT-004.2). */
+	mayEdit?: (picture: Picture<ListingEntry>) => boolean
 	decisionOf: (picture: Picture<SourceEntry>) => Decision
 	seriesOf: ReadonlyMap<Picture<SourceEntry>, Series<Picture<SourceEntry>>>
 	imageUrl: ImageUrlFor
@@ -59,13 +64,17 @@ const props = withDefaults(defineProps<{
 	sayError: (text: string) => () => void
 	schedule?: Schedule
 	observeSize?: ObserveSize
-}>(), { schedule: browserSchedule, observeSize: observeElementSize })
+}>(), { mayEdit: () => true, schedule: browserSchedule, observeSize: observeElementSize })
 
 const emit = defineEmits<{
 	/** The user goes to the photo at the index. */
 	goTo: [index: number]
 	/** A save was answered; `stepped` when the user goes on to another photo. */
 	savedEdit: [step: EditStep, stepped: boolean]
+	/** *Copy to next* wrote the step on the next photo. */
+	carried: [step: EditStep]
+	/** Takes the latest saved step back. */
+	undoSaved: []
 	/** Edit is done or cancelled. */
 	leave: []
 }>()
@@ -118,6 +127,21 @@ const cropTool = useCropTool({
 	reset: session.resetCrop,
 })
 
+const copying = useEditCopy({
+	context: props.context,
+	edit,
+	pictures: () => props.pictures,
+	index: () => props.index,
+	mayEdit: (each) => props.mayEdit(each),
+	waitText: () => waitText.value,
+	screen: () => root.value,
+	say: props.say,
+	sayError: props.sayError,
+	note: (step) => emit('carried', step),
+	undo: () => emit('undoSaved'),
+})
+const entries = computed(() => copyEntries(copying.actions, waitText.value))
+
 /** Saves and closes; false when the save failed and the edit stays open. */
 async function finish(): Promise<boolean> {
 	const isSaved = await edit.save()
@@ -159,6 +183,8 @@ useEditKeys(() => root.value, {
 	previous: () => step(-1),
 	next: () => step(1),
 	before: () => compare.hold('keyboard', true),
+	'copy-settings': copying.actions.copy,
+	'paste-settings': copying.actions.paste,
 }, { before: () => compare.hold('keyboard', false) })
 
 let stopWaiting = () => {}
@@ -204,6 +230,7 @@ onBeforeUnmount(() => {
 			:saving="state === EDIT_PHASE.SAVING"
 			:waitText="waitText"
 			:cancelOnly="isBlocked"
+			:copying="entries"
 			@cancel="cancel"
 			@undo="session.undo"
 			@redo="session.redo"
@@ -308,6 +335,7 @@ onBeforeUnmount(() => {
 				:compareText="compareText"
 				:split="compare.split.value !== null"
 				:cropping="isCropping"
+				:copying="entries"
 				@hold="compare.hold('button', $event)"
 				@toggleSplit="compare.toggle"
 				@adjust="fireAndLog(adjust(), 'go to the sliders')"
@@ -321,6 +349,13 @@ onBeforeUnmount(() => {
 			:orientation="edit.turnedTo.value"
 			:container="EDIT_SCREEN"
 			@close="savedOpen = false" />
+		<CopySettingsDialog
+			v-if="copying.photo.value !== null"
+			v-bind="copying.photo.value"
+			:selection="copying.selection.value"
+			:container="EDIT_SCREEN"
+			@copy="copying.confirm"
+			@close="copying.close" />
 	</div>
 </template>
 

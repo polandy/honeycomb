@@ -133,7 +133,7 @@ const similarity = useAppSimilarity({ hashes: props.similarityHashes, listEntrie
 const orphaned = useAppOrphanedSidecars(props.orphanedSidecars, props.storage, jobs)
 const images = imageRequests({ hashImage: props.hashImage, measureImage: props.measureImage, warmPreviews: props.warmPreviews })
 const rotation = useAppRotation(sidecarFlow.sync)
-const edit = provideEditContext({ sync: sidecarFlow.sync, toast, imageUrl: props.imageUrl, turnOf: rotation.turnOf, setOrientation: rotation.set, loads: images.loads, flushWrites, viewState: viewStateApi, listFolders: listCountedFolders, listEntries: props.listEntries, reloadFolder })
+const edit = provideEditContext({ sync: sidecarFlow.sync, toast, imageUrl: props.imageUrl, turnOf: rotation.turnOf, setOrientation: rotation.set, loads: images.loads, flushWrites, viewState: viewStateApi, listFolders: listCountedFolders, listEntries: props.listEntries, reloadFolder, jobs })
 const cull = useCull({ hashImage: images.hashImage, saveVisualHashes: props.saveVisualHashes, measureImage: images.measureImage, saveQualityValues: props.saveQualityValues, paused: () => similarity.run.hashing.value, wait: waitSeconds(props.schedule), warmPreviews: images.warmPreviews, flags: { ...props.flags, save: folderPictures.decide }, lookupSeries: props.lookupSeries, saveSeries: props.saveSeries, tags: props.tags, isEdited: edit.edits.isEdited }, props.storage, () => settings.value, sidecars, flagsNotSaved, (step, back) => edit.effect(step, back))
 const { folderSet, pictures, folders, view, progress, filtersOpen, pickerOpen, tileSize } = cull
 onScopeDispose(props.onPageHide(cull.hideFlags))
@@ -198,7 +198,7 @@ const resume = useResume(recent.positions, { folderSet: () => folderSet.value, p
 const pendingWrites = computed(() => cull.pendingFlags.value + sidecars.held.value + rotation.pending.value + edit.pending.value)
 jobs.register(moving.job)
 const copy = useAppCopy({ api: props.copy, view: () => view.value, settings: () => settings.value, updateSettings, wait: waitSeconds(props.schedule), storage: props.storage, user: props.user(), toast: toast.show, error: toast.showError, openFolder: props.openFilesFolder, folderSet: () => folderSet.value, reload: () => reloadFolder() }, jobs)
-useLeaveGuard(() => deleting.busy.value || moving.busy.value || pendingWrites.value > 0)
+useLeaveGuard(() => deleting.busy.value || moving.busy.value || edit.pasteJob.active.value || pendingWrites.value > 0)
 const leavePrompt = useLeavePrompt(() => pendingWrites.value, { flush: flushWrites, failures: () => cull.writesFailed.value, finishOpen: edit.finishOpen })
 const home = useFoldersHome(props.library, { roots: () => (settingsSettled.value ? settings.value.libraryRoots : null), flush: flushWrites, toastError: toast.showError, folderSet: () => folderSet.value, listing: () => recent.listing.value, positionOf: recent.positionOf, positions: () => recent.counted.value, refreshPositions: recent.refresh, onPageShow: props.onPageShow, openPosition: openRecent, openSet: openFolderSetAnew, saveRoots: (libraryRoots) => updateSettings({ libraryRoots }), includeSubfolders: () => settings.value.foldersIncludeSubfolders, setIncludeSubfolders: (on) => updateSettings({ foldersIncludeSubfolders: on }), hideDone: () => settings.value.foldersHideDone, setHideDone: (on) => updateSettings({ foldersHideDone: on }), now: props.now, toast: toast.show, setFlags: cull.setFlags, shareRows: cull.takeFolderRows, setPageView: cull.setPageView, moveAll: () => moving.open(pictures.value), openFirstUndecided: () => openFirstUndecided(view.value, cull.decidedOf, openLoupe) })
 const sections = useSubtreeSections({ listEntries: props.listEntries, pairing: () => cull.pairing.value, compareNames: cull.compareNames, sectioned: () => cull.sectioned.value, stop: recent.cancel, openEmpty: cull.openSectioned, append: cull.append })
@@ -301,6 +301,7 @@ useHotkeys(() => {
 		<MoveInterrupted :record="moveRecord" :folderSet="folderSet" />
 		<JobStrip :job="deleteJob" />
 		<CopyStrip :job="copy.job" />
+		<JobStrip :job="edit.pasteJob" />
 		<FoldersHome
 			v-show="immichOnly.started.value && home.shown.value && !immichShown && !pageShown"
 			:home="home"

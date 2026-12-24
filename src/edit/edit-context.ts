@@ -12,10 +12,13 @@ import type { SidecarFailure, SidecarFailureReason } from '../logic/sidecar-sync
 import type { EditChange, EditStep } from '../logic/undo.ts'
 import type { EditWrite } from '../logic/xmp/edit-merge.ts'
 import type { ViewStateApi } from '../settings/view-state-flow.ts'
+import type { Jobs } from '../shared/jobs.ts'
 import type { useToast } from '../shared/toast.ts'
 import type { TurnOf } from '../shared/turn-context.ts'
 import type { useSidecarSync } from '../sidecars/sidecar-sync-run.ts'
+import type { EditClipboard } from './edit-clipboard.ts'
 import type { EditPainter } from './edit-painter.ts'
+import type { PasteJob } from './paste-job.ts'
 import type { PhotoSources } from './photo-source.ts'
 import type { PictureEdits } from './picture-edits.ts'
 import type { ThumbService } from './thumb-service.ts'
@@ -26,10 +29,13 @@ import { KEYMAP } from '../logic/hotkeys.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 import { t } from '../shared/l10n.ts'
 import { logger } from '../shared/logger.ts'
+import { statusRegion } from '../shared/status-region.ts'
 import { useCachedEdits } from './cached-edits.ts'
+import { useEditClipboard } from './edit-clipboard.ts'
 import { createEditPainter } from './edit-painter.ts'
 import { writeEdits } from './edit-save.ts'
 import { notSavedText, notShownText } from './edit-text.ts'
+import { usePasteJob } from './paste-job.ts'
 import { photoSources } from './photo-source.ts'
 import { usePictureEdits } from './picture-edits.ts'
 import { createThumbService } from './thumb-service.ts'
@@ -69,6 +75,8 @@ interface EditSeams extends EditAppSeams {
 	readonly setOrientation: (picture: Picture<ListingEntry>, orientation: number) => Promise<void>
 	/** The page's image loads. */
 	readonly loads: LoadQueue
+	/** The background jobs, where the paste onto a selection is listed (EDIT-006.12). */
+	readonly jobs: Pick<Jobs, 'register'>
 }
 
 /** What the screens that show or change an edit share: App provides it once. */
@@ -81,6 +89,10 @@ export interface EditContext {
 	readonly painter: EditPainter
 	/** The edited thumbnails of the grid and the filmstrip. */
 	readonly thumbs: ThumbService
+	/** The copied settings and the remembered selection. */
+	readonly clipboard: EditClipboard
+	/** The paste onto a selection. */
+	readonly pasteJob: PasteJob
 	/** Says once per page that this browser cannot show edits (EDIT-007.11). */
 	sayNotShown(): void
 	/** The saved edit of the picture, or why its sidecar cannot be read. */
@@ -119,7 +131,7 @@ function changeOf({ picture, before, after }: EditChange, back: boolean): Pictur
 }
 
 /** Sets the editing up over the app's sidecar sync and provides it to every screen below. */
-export function provideEditContext({ sync, toast, imageUrl, turnOf, setOrientation, loads, createFolder = apiCreateFolder, ...app }: EditSeams): EditContext {
+export function provideEditContext({ sync, toast, imageUrl, turnOf, setOrientation, loads, jobs, createFolder = apiCreateFolder, ...app }: EditSeams): EditContext {
 	const photos = photoSources({ imageUrl, turnOf })
 	const painter = createEditPainter()
 	const pending = shallowRef(0)
@@ -164,6 +176,12 @@ export function provideEditContext({ sync, toast, imageUrl, turnOf, setOrientati
 		}
 	}
 
+	const flush: EditContext['flush'] = async () => {
+		while (running.size > 0) {
+			await Promise.allSettled([...running])
+		}
+	}
+
 	/** Shows the edits at once and writes them; takes a failed one back and says why. */
 	async function apply(changes: readonly PictureEdit[], again: () => void) {
 		changes.forEach(({ picture, edit }) => edits.put(picture, edit))
@@ -175,12 +193,18 @@ export function provideEditContext({ sync, toast, imageUrl, turnOf, setOrientati
 		}
 	}
 
+	const effect: EditContext['effect'] = (step, back) => fireAndLog(apply(step.changes.map((change) => changeOf(change, back)), () => effect(step, back)), 'write the edit of an undo step')
+	const pasteJob = usePasteJob({ context: { read, write, edits, flush, pending }, announce: statusRegion.announce, say: toast.show })
+	jobs.register(pasteJob.job)
+
 	const context: EditContext = {
 		app: { ...app, createFolder },
 		edits,
 		photos,
 		painter,
 		thumbs: createThumbService({ photos, imageUrl, loads, renderThumb: createTileRenderer(painter) }),
+		clipboard: useEditClipboard(app.viewState),
+		pasteJob,
 		sayNotShown: () => {
 			if (!isNotShownSaid) {
 				isNotShownSaid = true
@@ -190,12 +214,8 @@ export function provideEditContext({ sync, toast, imageUrl, turnOf, setOrientati
 		read,
 		write,
 		pending,
-		flush: async () => {
-			while (running.size > 0) {
-				await Promise.allSettled([...running])
-			}
-		},
-		effect: (step, back) => fireAndLog(apply(step.changes.map((change) => changeOf(change, back)), () => context.effect(step, back)), 'write the edit of an undo step'),
+		flush,
+		effect,
 		open: shallowRef(null),
 		finishOpen: () => context.open.value?.finish() ?? null,
 	}

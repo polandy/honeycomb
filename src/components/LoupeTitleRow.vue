@@ -332,6 +332,7 @@ const NAME_SEPARATOR = '·'
 			:flagButtonsShown="props.flagButtonsShown"
 			:fullscreen="folded && fullscreen.available ? fullscreen.active.value : null"
 			:navigationShown="folded ? props.navigationShown : null"
+			:copySettings="!folded"
 			:compareWith="props.compareWith"
 			:lookalikes="props.lookalikes !== null"
 			:switchFrom="props.mode?.switchable ? props.mode.view : null"

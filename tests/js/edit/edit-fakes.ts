@@ -11,9 +11,13 @@ import type { ListingEntry } from '../../../src/logic/listing.ts'
 import type { Size } from '../../../src/logic/loupe-zoom.ts'
 import type { Picture } from '../../../src/logic/pairing.ts'
 import type { SidecarFailure, SidecarFailureReason } from '../../../src/logic/sidecar-sync.ts'
+import type { EditStep } from '../../../src/logic/undo.ts'
 import type { EditWrite } from '../../../src/logic/xmp/edit-merge.ts'
+import type { ViewStateApi } from '../../../src/settings/view-state-flow.ts'
 
 import { shallowRef } from 'vue'
+import { useEditClipboard } from '../../../src/edit/edit-clipboard.ts'
+import { usePasteJob } from '../../../src/edit/paste-job.ts'
 import { usePictureEdits } from '../../../src/edit/picture-edits.ts'
 import { createThumbService } from '../../../src/edit/thumb-service.ts'
 import { buildAux } from '../../../src/logic/edit/aux.ts'
@@ -71,6 +75,11 @@ export interface EditCalls {
 	readonly revoked: string[]
 	/** How often the loupe said that edits cannot be shown. */
 	readonly notShown: string[]
+	/** The steps put into effect, and whether each was taken back. */
+	readonly effects: (readonly [EditStep, boolean])[]
+	/** What the paste job announced and said. */
+	readonly announced: string[]
+	readonly jobSaid: string[]
 }
 
 export type FakeThumbs = {
@@ -106,7 +115,7 @@ export function fakeThumbs(calls: Pick<EditCalls, 'fetched' | 'thumbs' | 'urls' 
 }
 
 /** An edit context over fakes: `stored` holds each picture's saved settings, `write` and `load` may be replaced. */
-export function fakeEditContext({ stored = new Map(), write, load, read, orientation = 1, painter: ownPainter, thumbs = {}, stated = new Map() }: {
+export function fakeEditContext({ stored = new Map(), write, load, read, orientation = 1, painter: ownPainter, thumbs = {}, stated = new Map(), viewState = {}, saveViewState = async () => undefined }: {
 	stored?: Map<number, EditSettings>
 	write?: (changes: readonly { readonly picture: Picture<ListingEntry>, readonly edit: EditWrite, readonly orientation?: number }[]) => Promise<readonly SidecarFailure[]>
 	load?: (picture: string, tier: string) => Promise<EditSource>
@@ -117,8 +126,11 @@ export function fakeEditContext({ stored = new Map(), write, load, read, orienta
 	thumbs?: FakeThumbs
 	/** The edits the cache states, by file id. */
 	stated?: Map<number, EditWrite>
+	/** The view state the server holds, and what a save of it does. */
+	viewState?: unknown
+	saveViewState?: ViewStateApi['saveViewState']
 } = {}) {
-	const calls: EditCalls = { writes: [], reads: [], loads: [], closed: [], painted: [], measured: [], fetched: [], thumbs: [], urls: [], revoked: [], notShown: [] }
+	const calls: EditCalls = { writes: [], reads: [], loads: [], closed: [], painted: [], measured: [], fetched: [], thumbs: [], urls: [], revoked: [], notShown: [], effects: [], announced: [], jobSaid: [] }
 	const idOf = (picture: Picture<{ fileId: string | number }>) => Number(imageMember(picture).fileId)
 	const readStored: EditContext['read'] = async (picture) => {
 		calls.reads.push(picture.baseName)
@@ -144,8 +156,9 @@ export function fakeEditContext({ stored = new Map(), write, load, read, orienta
 			return DARK_STATS
 		},
 	}
-	const context: EditContext = {
-		app: { flushWrites: async () => undefined, viewState: { loadViewState: async () => ({}), saveViewState: async () => undefined }, listFolders: async () => [], listEntries: async () => ({ entries: [] }) as never, reloadFolder: () => undefined, createFolder: async (_parent, name) => ({ name, path: name }) },
+	const viewStateApi: ViewStateApi = { loadViewState: async () => viewState, saveViewState }
+	const context: Omit<EditContext, 'pasteJob'> = {
+		app: { flushWrites: async () => undefined, viewState: viewStateApi, listFolders: async () => [], listEntries: async () => ({ entries: [] }) as never, reloadFolder: () => undefined, createFolder: async (_parent, name) => ({ name, path: name }) },
 		edits: usePictureEdits({ read: async (picture) => {
 			const answer = await readStored(picture)
 			return 'edit' in answer ? answer.edit : null
@@ -156,6 +169,7 @@ export function fakeEditContext({ stored = new Map(), write, load, read, orienta
 		photos,
 		painter,
 		thumbs: fakeThumbs(calls, photos, thumbs),
+		clipboard: useEditClipboard(viewStateApi),
 		sayNotShown: () => void calls.notShown.push('said'),
 		read: readStored,
 		write: async (changes) => {
@@ -164,9 +178,31 @@ export function fakeEditContext({ stored = new Map(), write, load, read, orienta
 		},
 		pending: shallowRef(0),
 		flush: async () => undefined,
-		effect: () => undefined,
+		effect: (step, back) => void calls.effects.push([step, back]),
 		open: shallowRef(null),
 		finishOpen: () => null,
 	}
-	return { context, calls }
+	const pasteJob = usePasteJob({ context, announce: (text) => void calls.announced.push(text), say: (text) => void calls.jobSaid.push(text) })
+	return { context: { ...context, pasteJob } satisfies EditContext as EditContext, calls }
+}
+
+/** Sidecars that hold what is written, per path; a path in `failing` refuses its write. A read answers the one written last. */
+export function sidecarStore(initial: ReadonlyMap<string, EditWrite> = new Map()) {
+	const held = new Map(initial)
+	const failing = new Set<string>()
+	return {
+		held,
+		failing,
+		read: async (picture: Picture<ListingEntry>) => ({ edit: [...held].filter(([path]) => picture.sidecars.some((sidecar) => sidecar.path === path)).at(-1)?.[1] ?? writeOf(null) }),
+		write: async (changes: readonly { readonly picture: Picture<ListingEntry>, readonly edit: EditWrite }[]) => changes.flatMap(({ picture, edit }) => picture.sidecars.flatMap(({ path }) => {
+			if (failing.has(path)) {
+				return [{ picture, path, reason: 'locked' as const }]
+			}
+			held.delete(path)
+			held.set(path, edit)
+			return []
+		})),
+		/** The exposure each sidecar of the picture holds, null without an edit. */
+		exposures: (picture: Picture<ListingEntry>) => picture.sidecars.map(({ path }) => held.get(path)?.settings?.values.exposure ?? null),
+	}
 }

@@ -12,7 +12,7 @@ const COMMON: CommonDecision = { rating: 1, colourLabel: 'red', flag: undefined,
 const OFFER = { selected: [], touched: [], inSeries: [], loose: [] }
 const STUBS = {
 	NcActions: { template: '<div class="more"><slot /></div>' },
-	NcActionButton: { template: '<button :disabled="disabled" @click="$emit(\'click\')"><slot /></button>', props: ['disabled', 'description', 'modelValue', 'closeAfterClick'], emits: ['click'] },
+	NcActionButton: { template: '<li><button :disabled="disabled" @click="$emit(\'click\')"><slot /></button></li>', props: ['disabled', 'description', 'modelValue', 'closeAfterClick'], emits: ['click'] },
 	NcActionCaption: { template: '<p>{{ name }}</p>', props: ['name'] },
 	NcActionSeparator: { template: '<hr>' },
 }
@@ -37,6 +37,19 @@ describe('SelectionMore', () => {
 
 		expect(Object.keys(wrapper.emitted()).filter((name) => name !== 'click').sort()).toEqual(['compare', 'copy', 'download', 'keepRaw', 'label', 'move', 'removeRaws', 'tag'])
 		expect(wrapper.emitted('label')).toEqual([[null]])
+	})
+	// spec: EDIT-006.12
+	it('offers Paste settings, and says why it cannot run without running it', async () => {
+		const free = mountMore({ overflow: ['pasteSettings'] })
+		const blocked = mountMore({ overflow: ['pasteSettings'], pasteBlocked: 'Copy settings first' })
+		await item(free, 'Paste settings').trigger('click')
+		await item(blocked, 'Paste settings').trigger('click')
+
+		expect(free.emitted('pasteSettings')).toEqual([[]])
+		expect(item(free, 'Paste settings').attributes('aria-disabled')).toBe('false')
+		expect(blocked.emitted('pasteSettings')).toBeUndefined()
+		expect(item(blocked, 'Paste settings').attributes('aria-disabled')).toBe('true')
+		expect(item(blocked, 'Paste settings').attributes('data-tip')).toBe('Copy settings first')
 	})
 	// spec: MOVE-006.26
 	it('greys Copy… while a copy runs and names the reason, and with no photo selected', () => {

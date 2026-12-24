@@ -57,6 +57,7 @@ function provided({ failing = () => [] as SidecarFailure[] | Promise<SidecarFail
 			listFolders: async () => [],
 			listEntries: async () => ({ entries: [] }) as never,
 			reloadFolder: () => undefined,
+			jobs: { register: () => undefined },
 		})
 		return () => h(Child)
 	} }))
