@@ -17,13 +17,18 @@ import { whatIsSavedText } from './edit-text.ts'
 const props = defineProps<{
 	/** The edit as a save would write it now; null for none. */
 	edit: EditWrite | null
+	/** The orientation a save would write, null for none. */
+	orientation: number | null
 	/** Where the dialog opens. */
 	container: string
 }>()
 
 const emit = defineEmits<{ close: [] }>()
 
-const lines = computed(() => (props.edit === null ? [] : [...editProperties(mergeEdit(EMPTY_PACKET, props.edit))].map(([name, value]) => `${name}="${value}"`)))
+const lines = computed(() => [
+	...(props.edit === null ? [] : [...editProperties(mergeEdit(EMPTY_PACKET, props.edit))]),
+	...(props.orientation === null ? [] : [['tiff:Orientation', props.orientation] as const]),
+].map(([name, value]) => `${name}="${value}"`))
 </script>
 
 <template>

@@ -51,11 +51,15 @@ export function useRotation(rows: Rows, write: Write, current: Current) {
 		return displayTurn(orientationOfPicture(picture), imageMember(picture).orientation)
 	}
 
-	/** Turns the picture a quarter to the left or right and writes it; the turn is taken back when the write fails. */
-	async function rotate(picture: Picture<ListingEntry>, direction: TurnDirection): Promise<void> {
+	/** Turns the picture a quarter to the left or right and writes it. */
+	function rotate(picture: Picture<ListingEntry>, direction: TurnDirection): Promise<void> {
+		return set(picture, rotateOrientation(orientationOfPicture(picture), direction))
+	}
+
+	/** Shows the picture in the orientation and writes it; it is taken back when the write fails. */
+	async function set(picture: Picture<ListingEntry>, orientation: number): Promise<void> {
 		const fileId = imageMember(picture).fileId
-		const orientation = rotateOrientation(orientationOfPicture(picture), direction)
-		set(fileId, orientation)
+		show(fileId, orientation)
 		pending.value += 1
 		inFlight.set(fileId, (inFlight.get(fileId) ?? 0) + 1)
 		let kept = false
@@ -70,7 +74,7 @@ export function useRotation(rows: Rows, write: Write, current: Current) {
 		} finally {
 			pending.value -= 1
 			if (turned.value.get(fileId) === orientation) {
-				set(fileId, kept ? undefined : written.get(fileId))
+				show(fileId, kept ? undefined : written.get(fileId))
 			}
 			const left = (inFlight.get(fileId) ?? 1) - 1
 			if (left === 0) {
@@ -82,8 +86,8 @@ export function useRotation(rows: Rows, write: Write, current: Current) {
 		}
 	}
 
-	/** Sets or, for `undefined`, forgets the turn of the file. */
-	function set(fileId: number, orientation: number | undefined) {
+	/** Shows or, for `undefined`, forgets the turn of the file. */
+	function show(fileId: number, orientation: number | undefined) {
 		const next = new Map(turned.value)
 		if (orientation === undefined) {
 			next.delete(fileId)
@@ -93,7 +97,7 @@ export function useRotation(rows: Rows, write: Write, current: Current) {
 		turned.value = next
 	}
 
-	return { turnOf, rotate, pending }
+	return { turnOf, rotate, set, pending }
 }
 
 /** The rotation of the app. */

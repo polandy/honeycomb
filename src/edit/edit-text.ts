@@ -1,13 +1,16 @@
+import type { CropHandle } from '../logic/edit/crop-keys.ts'
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { ParamSpec } from '../logic/edit/schema.ts'
 import type { SidecarFailure } from '../logic/sidecar-sync.ts'
+import type { AspectId } from './crop-shape.ts'
 import type { PanelTab } from './edit-rows.ts'
 
 import { TEMPERATURE_ID } from '../logic/edit/schema.ts'
 import { UNREACHABLE } from '../logic/sidecar-sync.ts'
 import { PLAIN_TEXT, t } from '../shared/l10n.ts'
 import { sidecarFailureReason } from '../sidecars/sidecar-text.ts'
+import { FREE, ORIGINAL, STRAIGHTEN } from './crop-shape.ts'
 
 /** The minus sign of typography, as wide as the plus. */
 const MINUS = '−'
@@ -40,6 +43,7 @@ const LABELS: Readonly<Record<string, () => string>> = {
 	colourMix: () => t('honeycomb', 'Colour mix'),
 	colourGrading: () => t('honeycomb', 'Colour grading'),
 	grain: () => t('honeycomb', 'Grain'),
+	[STRAIGHTEN.id]: () => t('honeycomb', 'Straighten'),
 }
 
 const TABS: Readonly<Record<PanelTab, () => string>> = {
@@ -48,6 +52,17 @@ const TABS: Readonly<Record<PanelTab, () => string>> = {
 	effects: () => t('honeycomb', 'Effects'),
 	detail: () => t('honeycomb', 'Detail'),
 	crop: () => t('honeycomb', 'Crop'),
+}
+
+const HANDLE_NAMES: Readonly<Record<CropHandle, () => string>> = {
+	nw: () => t('honeycomb', 'Top left corner'),
+	n: () => t('honeycomb', 'Top edge'),
+	ne: () => t('honeycomb', 'Top right corner'),
+	e: () => t('honeycomb', 'Right edge'),
+	se: () => t('honeycomb', 'Bottom right corner'),
+	s: () => t('honeycomb', 'Bottom edge'),
+	sw: () => t('honeycomb', 'Bottom left corner'),
+	w: () => t('honeycomb', 'Left edge'),
 }
 
 /** The word of a parameter; one without a translation keeps the registry's. */
@@ -71,12 +86,35 @@ export function valueText(spec: ParamSpec, value: number): string {
 	if (spec.id === TEMPERATURE_ID) {
 		return t('honeycomb', '{value} K', { value: digits })
 	}
-	return `${value < 0 ? MINUS : value > 0 && spec.signed ? '+' : ''}${digits}`
+	const text = `${value < 0 ? MINUS : value > 0 && spec.signed ? '+' : ''}${digits}`
+	return spec.id === STRAIGHTEN.id ? t('honeycomb', '{angle}°', { angle: text }) : text
 }
 
 /** The width of a parameter's longest value in digits, one more for a sign wider than a digit, so its column never changes. */
 export function valueWidth(spec: ParamSpec): number {
 	return Math.max(valueText(spec, spec.min).length, valueText(spec, spec.max).length) + 1
+}
+
+/** The name of a handle of the crop frame. */
+export function handleText(handle: CropHandle): string {
+	return HANDLE_NAMES[handle]()
+}
+
+/** The word of an aspect chip. */
+export function aspectText(id: AspectId): string {
+	return id === FREE ? t('honeycomb', 'Free') : id === ORIGINAL ? t('honeycomb', 'Original') : id
+}
+
+/** What an aspect chip does. */
+export function aspectTip(id: AspectId): string {
+	return id === FREE
+		? t('honeycomb', 'Crop to any shape')
+		: id === ORIGINAL ? t('honeycomb', 'Crop in the shape of the photo') : t('honeycomb', 'Crop to {aspect}', { aspect: id })
+}
+
+/** The crop tools as a whole. */
+export function cropToolText(): string {
+	return t('honeycomb', 'Crop and straighten')
 }
 
 /** The names of the profiles, each at its value. */

@@ -24,11 +24,10 @@ export interface EditPainter {
 	measure(source: EditSource, settings: EditSettings): ImageStats
 }
 
-/** The size of the pixels a crop keeps, at least one. */
-export function croppedPixels(source: EditSource, settings: EditSettings): Size {
+/** The pixels an area of the photo has, at least one. */
+export function pixelsOf(source: EditSource, area: Size): Size {
 	const pixels = sizeOfPixels(source.pixels)
-	const { w, h } = frameOf(settings.crop, source)
-	return { width: Math.max(1, Math.round(pixels.width * w / source.width)), height: Math.max(1, Math.round(pixels.height * h / source.height)) }
+	return { width: Math.max(1, Math.round(pixels.width * area.width / source.width)), height: Math.max(1, Math.round(pixels.height * area.height / source.height)) }
 }
 
 /** A painter with one WebGL2 context for every picture; it takes a new one once the browser took that away. */
@@ -75,7 +74,8 @@ export function createEditPainter(newCanvas: () => HTMLCanvasElement = createCan
 	return {
 		accepts: (source) => shared().renderer.accepts(source),
 		paint: (target, source, settings) => {
-			const size = croppedPixels(source, settings)
+			const { w, h } = frameOf(settings.crop, source)
+			const size = pixelsOf(source, { width: w, height: h })
 			drawn(source, settings, size, (canvas) => {
 				const context = context2dOf(target)
 				// Setting the size clears the target, so it is set only right before the copy.

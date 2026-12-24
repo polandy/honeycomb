@@ -8,7 +8,7 @@ import type { ImageUrlFor } from '../logic/image-tiers.ts'
 import type { ListingEntry } from '../logic/listing.ts'
 import type { Picture } from '../logic/pairing.ts'
 import type { SidecarFailure, SidecarFailureReason } from '../logic/sidecar-sync.ts'
-import type { EditStep } from '../logic/undo.ts'
+import type { EditChange, EditStep } from '../logic/undo.ts'
 import type { EditWrite } from '../logic/xmp/edit-merge.ts'
 import type { ViewStateApi } from '../settings/view-state-flow.ts'
 import type { useToast } from '../shared/toast.ts'
@@ -36,6 +36,8 @@ import { usePictureEdits } from './picture-edits.ts'
 export interface PictureEdit {
 	readonly picture: Picture<ListingEntry>
 	readonly edit: EditWrite
+	/** The orientation written with it; absent where the edit did not turn the photo. */
+	readonly orientation?: number
 }
 
 /** The edit screen while it is open, for whoever leaves it. */
@@ -60,6 +62,8 @@ interface EditSeams extends EditAppSeams {
 	readonly toast: Pick<ReturnType<typeof useToast>, 'show' | 'showError'>
 	readonly imageUrl: ImageUrlFor
 	readonly turnOf: TurnOf
+	/** Shows and writes the photo's orientation, as a turn in the loupe does (LOUPE-004.4). */
+	readonly setOrientation: (picture: Picture<ListingEntry>, orientation: number) => Promise<void>
 }
 
 /** What the screens that show or change an edit share: App provides it once. */
@@ -72,7 +76,7 @@ export interface EditContext {
 	readonly painter: EditPainter
 	/** The saved edit of the picture, or why its sidecar cannot be read. */
 	read(picture: Picture<ListingEntry>): Promise<{ readonly edit: EditWrite } | { readonly failed: SidecarFailureReason }>
-	/** Writes the edits and answers the sidecars that failed. */
+	/** Writes the edits, each with its turn in one save per sidecar, and answers the sidecars that failed. */
 	write(changes: readonly PictureEdit[]): Promise<readonly SidecarFailure[]>
 	/** How many writes run. */
 	readonly pending: Readonly<Ref<number>>
@@ -99,8 +103,14 @@ export function withoutEditKeys(hidden: ReadonlySet<string>): ReadonlySet<string
 /** Where the screens below the app find the editing. */
 export const EDIT_CONTEXT: InjectionKey<EditContext> = Symbol('honeycomb edit context')
 
+/** What puts a saved change into effect again, or takes it back; it turns the photo only where the change did. */
+function changeOf({ picture, before, after }: EditChange, back: boolean): PictureEdit {
+	const edit = back ? before : after
+	return before.orientation === after.orientation ? { picture, edit } : { picture, edit, orientation: edit.orientation }
+}
+
 /** Sets the editing up over the app's sidecar sync and provides it to every screen below. */
-export function provideEditContext({ sync, toast, imageUrl, turnOf, createFolder = apiCreateFolder, ...app }: EditSeams): EditContext {
+export function provideEditContext({ sync, toast, imageUrl, turnOf, setOrientation, createFolder = apiCreateFolder, ...app }: EditSeams): EditContext {
 	const photos = photoSources({ imageUrl, turnOf })
 	const pending = shallowRef(0)
 	const running = new Set<Promise<unknown>>()
@@ -126,6 +136,12 @@ export function provideEditContext({ sync, toast, imageUrl, turnOf, createFolder
 
 	const write: EditContext['write'] = async (changes) => {
 		const editOf = new Map(changes.map(({ picture, edit }) => [picture, edit]))
+		// Asked for before the edit and without a wait between, so one pass writes both.
+		changes.forEach(({ picture, orientation }) => {
+			if (orientation !== undefined) {
+				fireAndLog(setOrientation(picture, orientation), 'write the turn of an edit')
+			}
+		})
 		const writing = sync.writeEdit([...editOf.keys()], (picture) => editOf.get(picture)!)
 		running.add(writing)
 		pending.value = running.size
@@ -161,7 +177,7 @@ export function provideEditContext({ sync, toast, imageUrl, turnOf, createFolder
 				await Promise.allSettled([...running])
 			}
 		},
-		effect: (step, back) => fireAndLog(apply(step.changes.map(({ picture, before, after }) => ({ picture, edit: back ? before : after })), () => context.effect(step, back)), 'write the edit of an undo step'),
+		effect: (step, back) => fireAndLog(apply(step.changes.map((change) => changeOf(change, back)), () => context.effect(step, back)), 'write the edit of an undo step'),
 		open: shallowRef(null),
 		finishOpen: () => context.open.value?.finish() ?? null,
 	}
