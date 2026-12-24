@@ -1,0 +1,190 @@
+// SPDX-FileCopyrightText: 2026 honeycomb contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+/** One picture handed to a texture. */
+export interface Upload {
+	readonly format: number
+	readonly width: number | null
+	readonly height: number | null
+	readonly pixels: unknown
+}
+
+/** What the fake context recorded, and the events a test can cause. */
+export interface FakeWebGl {
+	readonly canvas: HTMLCanvasElement
+	readonly textures: ReadonlySet<object>
+	readonly programs: ReadonlySet<object>
+	readonly shaders: ReadonlySet<object>
+	readonly uploads: readonly Upload[]
+	/** The value of each uniform when a picture was drawn, one map per draw. */
+	readonly draws: readonly ReadonlyMap<string, readonly number[]>[]
+	readonly viewports: readonly (readonly number[])[]
+	/** Every uniform the compiled shaders declare. */
+	declared(): readonly string[]
+	/** Loses the context as a browser does; the event it sent is returned. */
+	lose(): Event
+	/** Loses the context before the browser has sent the event. */
+	loseSilently(): void
+	restore(): void
+}
+
+interface Shader {
+	source: string
+}
+
+const RGBA_SIZE = 4
+
+/** The uniforms a shader's text declares. */
+function uniformsIn(source: string): string[] {
+	return [...source.matchAll(/^uniform \w+ (\w+);/gm)].map((match) => match[1] ?? '')
+}
+
+/** The compiler's log for a shader holding the word: the source number and line the last #line before it gives. */
+function logFor(source: string, broken: string): string {
+	const before = source.slice(0, source.indexOf(broken))
+	const [, number = '0'] = [...before.matchAll(/#line \d+ (\d+)/g)].at(-1) ?? []
+	return `ERROR: ${number}:2: '${broken}' : undeclared identifier\n`
+}
+
+/** What goes wrong in the fake's compiler. */
+export interface Faults {
+	/** A shader that holds this text does not compile. */
+	readonly broken?: string
+	readonly failsToLink?: boolean
+	/** How many times the context is lost while a shader compiles. */
+	readonly lossesInCompile?: number
+}
+
+/** A canvas with a WebGL2 context that draws nothing and records everything. */
+export function fakeWebGl({ broken = 'no such word', failsToLink = false, lossesInCompile = 0 }: Faults = {}): FakeWebGl {
+	const canvas = document.createElement('canvas')
+	const textures = new Set<object>()
+	const programs = new Map<object, Shader[]>()
+	const shaders = new Set<object>()
+	const uploads: Upload[] = []
+	const draws: Map<string, readonly number[]>[] = []
+	const viewports: number[][] = []
+	const compiled: Shader[] = []
+	const uniforms = new Map<string, readonly number[]>()
+	let isLost = false
+	let lossesLeft = lossesInCompile
+	const sourceOf = (shader: object) => (shader as Shader).source
+	const set = (location: { name: string } | null, ...values: number[]) => {
+		if (location === null) {
+			throw new Error('A uniform the shader does not declare was set.')
+		}
+		uniforms.set(location.name, values)
+	}
+	const create = (known: Set<object>, object: object) => {
+		known.add(object)
+		return object
+	}
+	const loseSilently = () => {
+		isLost = true
+		// The browser has freed everything the context held.
+		textures.clear()
+		programs.clear()
+		shaders.clear()
+	}
+	const gl: Partial<Record<keyof WebGL2RenderingContext, unknown>> = {
+		TEXTURE_2D: 1,
+		TEXTURE0: 100,
+		TEXTURE_MIN_FILTER: 2,
+		TEXTURE_MAG_FILTER: 3,
+		TEXTURE_WRAP_S: 4,
+		TEXTURE_WRAP_T: 5,
+		LINEAR: 6,
+		CLAMP_TO_EDGE: 7,
+		RGBA8: 8,
+		RGBA16F: 9,
+		RGBA: 10,
+		UNSIGNED_BYTE: 11,
+		FLOAT: 12,
+		VERTEX_SHADER: 13,
+		FRAGMENT_SHADER: 14,
+		COMPILE_STATUS: 15,
+		LINK_STATUS: 16,
+		TRIANGLES: 17,
+		NONE: 0,
+		UNPACK_FLIP_Y_WEBGL: 18,
+		UNPACK_PREMULTIPLY_ALPHA_WEBGL: 19,
+		UNPACK_COLORSPACE_CONVERSION_WEBGL: 20,
+		isContextLost: () => isLost,
+		createTexture: () => create(textures, {}),
+		deleteTexture: (texture: object) => textures.delete(texture),
+		createShader: () => create(shaders, { source: '' }),
+		deleteShader: (shader: object) => shaders.delete(shader),
+		shaderSource: (shader: Shader, source: string) => {
+			shader.source = source
+		},
+		compileShader: (shader: Shader) => {
+			compiled.push(shader)
+			if (lossesLeft > 0) {
+				lossesLeft -= 1
+				loseSilently()
+			}
+		},
+		getShaderParameter: (shader: object) => !isLost && !sourceOf(shader).includes(broken),
+		getShaderInfoLog: (shader: object) => logFor(sourceOf(shader), broken),
+		createProgram: () => {
+			const program = {}
+			programs.set(program, [])
+			return program
+		},
+		deleteProgram: (program: object) => programs.delete(program),
+		attachShader: (program: object, shader: Shader) => programs.get(program)?.push(shader),
+		linkProgram: () => {},
+		getProgramParameter: () => !isLost && !failsToLink,
+		getProgramInfoLog: () => 'too many varyings',
+		getUniformLocation: (program: object, name: string) => programs.get(program)?.some(({ source }) => uniformsIn(source).includes(name)) ? { name } : null,
+		useProgram: () => {},
+		activeTexture: () => {},
+		bindTexture: () => {},
+		texParameteri: () => {},
+		pixelStorei: () => {},
+		texImage2D: (_target: number, _level: number, format: number, ...rest: unknown[]) => {
+			const isSized = rest.length > 3
+			uploads.push({
+				format,
+				width: isSized ? Number(rest[0]) : null,
+				height: isSized ? Number(rest[1]) : null,
+				pixels: rest.at(-1),
+			})
+		},
+		uniform1f: set,
+		uniform1i: set,
+		uniform2f: set,
+		uniform3f: set,
+		viewport: (...area: number[]) => viewports.push(area),
+		drawArrays: () => draws.push(new Map(uniforms)),
+		// Every byte of a row holds the row's number, counted from the bottom as WebGL does.
+		readPixels: (_x: number, _y: number, width: number, height: number, _format: number, _type: number, out: Uint8Array) => {
+			out.set(Array.from({ length: width * height * RGBA_SIZE }, (_, index) => Math.floor(index / (width * RGBA_SIZE))))
+		},
+	}
+	Object.assign(canvas, { getContext: (kind: string) => kind === 'webgl2' ? gl : null })
+	return {
+		canvas,
+		textures,
+		get programs() {
+			return new Set(programs.keys())
+		},
+		shaders,
+		uploads,
+		draws,
+		viewports,
+		declared: () => [...new Set(compiled.flatMap(({ source }) => uniformsIn(source)))],
+		loseSilently,
+		lose: () => {
+			loseSilently()
+			const event = new Event('webglcontextlost', { cancelable: true })
+			canvas.dispatchEvent(event)
+			return event
+		},
+		restore: () => {
+			isLost = false
+			uniforms.clear()
+			canvas.dispatchEvent(new Event('webglcontextrestored'))
+		},
+	}
+}

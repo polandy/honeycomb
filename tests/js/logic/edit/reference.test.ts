@@ -22,6 +22,7 @@ const grey = (value: number): Rgb => [value, value, value]
 const ramp = () => row(Array.from({ length: LEVELS }, (_, level) => grey(level / (LEVELS - 1))))
 const colours = () => row([[1, 0, 0.3], [0.02, 0.9, 1], [0.7, 0.5, 0.1]])
 const edit = (values: Record<string, number>): EditSettings => ({ values, grayscale: false, crop: null })
+const cropped = (crop: Crop | null, values: Record<string, number> = {}): EditSettings => ({ values, grayscale: false, crop })
 const reds = (grid: PixelGrid) => Array.from(grid.data).filter((_, index) => index % 3 === 0)
 
 function stage(id: string, domain: Adjustment['domain'], reference: Adjustment['reference']): Adjustment {
@@ -36,7 +37,7 @@ function contextsOf(src: PixelGrid, values: Record<string, number> = {}, crop: C
 		return rgb
 	})])
 	// A slider away from neutral, so that the stages run.
-	renderReference(src, { values: { contrast: 1, ...values }, grayscale: false, crop }, stages)
+	renderReference(src, { values: { contrast: 1, ...values }, grayscale: false, crop }, undefined, stages)
 	return seen
 }
 
@@ -153,7 +154,7 @@ describe('renderReference', () => {
 			probe('fourth', 'gamma', -1),
 			probe('last', 'linear', 0.214041),
 		])
-		const out = renderReference(row([grey(0.5)]), edit({ exposure: 1 }), stages)
+		const out = renderReference(row([grey(0.5)]), edit({ exposure: 1 }), undefined, stages)
 
 		expect(seen).toEqual([['first', 0.214], ['second', 4], ['third', 0.5], ['fourth', 1], ['last', 0]])
 		expect(out.data[0]).toBeCloseTo(0.5, 5)
@@ -166,7 +167,7 @@ describe('renderReference', () => {
 			return rgb
 		})])
 		const src: PixelGrid = { source: RENDERED, width: 2, height: 2, data: new Float32Array(12) }
-		renderReference(src, edit({ exposure: 1 }), stages)
+		renderReference(src, edit({ exposure: 1 }), undefined, stages)
 
 		expect(seen.map(([ctx]) => [ctx.x, ctx.y])).toEqual([[0, 0], [1, 0], [0, 1], [1, 1]])
 		expect(seen[0]).toEqual([{
@@ -265,5 +266,81 @@ describe('renderReference', () => {
 
 		expect(() => renderReference(src, settings)).toThrow(HeadNotAvailableError)
 		expect(() => renderReference(src, settings)).toThrow('head not available for the input kind raw')
+	})
+})
+
+describe('renderReference with an output size', () => {
+	/** Four by two pixels, every channel another number. */
+	const wide: PixelGrid = { source: RENDERED, width: 4, height: 2, data: Float32Array.from({ length: 24 }, (_, index) => index / 23) }
+	const rgbAt = ({ width, data }: PixelGrid, x: number, y: number) => Array.from(data.slice((y * width + x) * 3, (y * width + x) * 3 + 3))
+	const expectClose = (actual: PixelGrid, expected: readonly number[]) => {
+		expect(actual.data).toHaveLength(expected.length)
+		actual.data.forEach((value, index) => expect(value, `value ${index}`).toBeCloseTo(expected[index] ?? Number.NaN, 6))
+	}
+
+	it('gives the input bit for bit at its own size without a crop', () => {
+		expect(renderReference(wide, edit({}), { width: 4, height: 2 })).toEqual(wide)
+	})
+
+	it('gives the left half for a crop of the left half', () => {
+		const out = renderReference(wide, cropped({ cx: -1, cy: 0, w: 2, h: 2, angle: 0 }), { width: 2, height: 2 })
+
+		expect(out).toEqual({
+			source: RENDERED,
+			width: 2,
+			height: 2,
+			data: Float32Array.from([[0, 0], [1, 0], [0, 1], [1, 1]].flatMap(([x = 0, y = 0]) => rgbAt(wide, x, y))),
+		})
+	})
+
+	it('turns the picture counter-clockwise under the frame for a positive angle', () => {
+		const [red, green, blue, white]: Rgb[] = [[1, 0, 0], [0, 1, 0], [0, 0, 1], [1, 1, 1]]
+		const square: PixelGrid = { source: RENDERED, width: 2, height: 2, data: Float32Array.from([red, green, blue, white].flatMap((rgb) => rgb ?? [])) }
+		const size = { width: 2, height: 2 }
+		const turned = (angle: number) => renderReference(square, cropped({ cx: 0, cy: 0, w: 2, h: 2, angle }), size)
+
+		expectClose(turned(90), [green, white, red, blue].flatMap((rgb) => rgb ?? []))
+		expectClose(turned(-90), [blue, red, white, green].flatMap((rgb) => rgb ?? []))
+	})
+
+	it('samples bilinearly at half the size', () => {
+		const out = renderReference(wide, edit({}), { width: 2, height: 1 })
+		const mean = (left: number, channel: number) => [[left, 0], [left + 1, 0], [left, 1], [left + 1, 1]]
+			.reduce((sum, [x = 0, y = 0]) => sum + (rgbAt(wide, x, y)[channel] ?? Number.NaN), 0) / 4
+
+		expectClose(out, [0, 2].flatMap((left) => [0, 1, 2].map((channel) => mean(left, channel))))
+	})
+
+	it('repeats the edge between the outermost pixels and the border', () => {
+		const out = renderReference(row([[0, 0, 0], [1, 1, 1]]), edit({}), { width: 8, height: 1 })
+
+		expect(reds(out)).toEqual([0, 0, 0.125, 0.375, 0.625, 0.875, 1, 1])
+	})
+
+	it('leaves a place outside the photo black', () => {
+		const out = renderReference(row([[1, 1, 1]]), cropped({ cx: 0.5, cy: 0, w: 2, h: 1, angle: 0 }, { exposure: 1 }), { width: 2, height: 1 })
+
+		expect(Array.from(out.data)).toEqual([1, 1, 1, 0, 0, 0])
+	})
+
+	it('runs the stages on what the crop shows, with the vignette on the crop', () => {
+		const flat: PixelGrid = { source: RENDERED, width: 8, height: 4, data: new Float32Array(96).fill(0.5) }
+		const crop: Crop = { cx: -2, cy: 0, w: 4, h: 4, angle: 0 }
+		const out = reds(renderReference(flat, cropped(crop, { vignette: -100 }), { width: 4, height: 4 }))
+
+		expect(out).toEqual([...out].reverse())
+		expect(out[0]).toBeLessThan(out[5] ?? Number.NaN)
+		// The same places drawn on the whole picture.
+		const whole = reds(renderReference(flat, cropped(crop, { vignette: -100 })))
+		expect(out.slice(0, 4)).toEqual(whole.slice(0, 4))
+	})
+
+	it('gives an empty picture for no output and black for no input', () => {
+		expect(renderReference(wide, edit({ exposure: 1 }), { width: 0, height: 0 }).data).toHaveLength(0)
+		expect(renderReference(row([]), edit({ exposure: 1 }), { width: 1, height: 1 }).data).toEqual(new Float32Array(3))
+	})
+
+	it('has no head for a RAW yet', () => {
+		expect(() => renderReference(row([grey(0.5)], { kind: 'raw' }), edit({}), { width: 1, height: 1 })).toThrow(HeadNotAvailableError)
 	})
 })
