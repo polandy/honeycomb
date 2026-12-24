@@ -7,6 +7,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { h, nextTick } from 'vue'
 import EditStage from '../../../src/edit/EditStage.vue'
 import { pointer } from '../components/loupe-pointer.ts'
+import { fakeScheduler } from '../fake-scheduler.ts'
 import { exposed, NO_CHANGE } from './edit-fakes.ts'
 import { fakeStageSize, greySource, mountWithEdit, runFrames, useWebGl, withFrames } from './mount-edit.ts'
 
@@ -17,10 +18,11 @@ withFrames()
 function mountStage(props: Record<string, unknown> = {}, faults: Faults | null = {}) {
 	const webgl = useWebGl(faults)
 	const room = fakeStageSize()
-	const { wrapper, live, close } = mountWithEdit(EditStage, { name: 'IMG_1', source: greySource(PHOTO), settings: NO_CHANGE, dragging: false, devicePixelRatio: () => 2, observeSize: room.observeSize, ...props }, { slots: { default: (slot) => h('p', { class: 'waiting' }, JSON.stringify(slot)) } })
+	const scheduler = fakeScheduler()
+	const { wrapper, live, close } = mountWithEdit(EditStage, { name: 'IMG_1', source: greySource(PHOTO), settings: NO_CHANGE, dragging: false, before: false, split: null, schedule: scheduler.schedule, devicePixelRatio: () => 2, observeSize: room.observeSize, ...props }, { slots: { default: (slot) => h('p', { class: 'waiting' }, JSON.stringify(slot)) } })
 	const canvas = () => wrapper.get('canvas')
 	const pixels = () => webgl.viewports.at(-1)?.slice(2)
-	return { wrapper, live, close, webgl, room, canvas, pixels, stage: wrapper.find('.edit-stage'), exposed: wrapper.vm as InstanceType<typeof EditStage> }
+	return { wrapper, live, close, webgl, room, scheduler, canvas, pixels, stage: wrapper.find('.edit-stage'), exposed: wrapper.vm as InstanceType<typeof EditStage> }
 }
 
 describe('EditStage', () => {
@@ -170,5 +172,153 @@ describe('EditStage', () => {
 
 		expect(webgl.textures.size).toBe(0)
 		expect(room.watchers.size).toBe(0)
+	})
+})
+
+describe('holding the photo for Before', () => {
+	const holds = (wrapper: ReturnType<typeof mountStage>['wrapper']) => (wrapper.emitted('hold') ?? []).map(([down]) => down)
+
+	// spec: EDIT-004.15
+	it('starts after a press of 500 ms and ends on release', async () => {
+		const { wrapper, stage, scheduler } = mountStage()
+		await pointer(stage, 'pointerdown', { x: 100, y: 150, time: 0 })
+		expect(scheduler.timers.map(({ ms }) => ms)).toEqual([500])
+		expect(holds(wrapper)).toEqual([])
+
+		scheduler.fire()
+		await pointer(stage, 'pointerup', { x: 100, y: 150, time: 900 })
+
+		expect(holds(wrapper)).toEqual([true, false])
+	})
+
+	// spec: EDIT-004.15
+	it('ends when the pointer is cancelled and when the window loses the focus', async () => {
+		const { wrapper, stage, scheduler } = mountStage()
+		await pointer(stage, 'pointerdown', { x: 100, y: 150, time: 0 })
+		scheduler.fire()
+		await pointer(stage, 'pointercancel', { x: 100, y: 150, time: 900 })
+		await pointer(stage, 'pointerdown', { x: 100, y: 150, time: 1000 })
+		scheduler.fire()
+		window.dispatchEvent(new Event('blur'))
+
+		expect(holds(wrapper)).toEqual([true, false, true, false])
+	})
+
+	it('ends by a second finger, and a finger that comes first starts nothing', async () => {
+		const { wrapper, stage, scheduler } = mountStage()
+		await pointer(stage, 'pointerdown', { id: 1, x: 100, y: 150, time: 0 })
+		scheduler.fire()
+		await pointer(stage, 'pointerdown', { id: 2, x: 200, y: 150, time: 600 })
+		expect(holds(wrapper)).toEqual([true, false])
+
+		await pointer(stage, 'pointerup', { id: 2, x: 200, y: 150, time: 700 })
+		await pointer(stage, 'pointerup', { id: 1, x: 100, y: 150, time: 800 })
+		await pointer(stage, 'pointerdown', { id: 3, x: 100, y: 150, time: 2000 })
+		await pointer(stage, 'pointerdown', { id: 4, x: 200, y: 150, time: 2100 })
+		scheduler.fire()
+
+		expect(holds(wrapper)).toEqual([true, false])
+	})
+
+	it.each([['a drag', 'move'], ['a lost window focus', 'blur']] as const)('never starts after %s', async (_name, way) => {
+		const { wrapper, stage, scheduler } = mountStage()
+		await pointer(stage, 'pointerdown', { x: 100, y: 150, time: 0 })
+		if (way === 'move') {
+			await pointer(stage, 'pointermove', { x: 111, y: 150, time: 100 })
+		} else {
+			window.dispatchEvent(new Event('blur'))
+		}
+		scheduler.fire()
+
+		expect(holds(wrapper)).toEqual([])
+	})
+
+	it('takes a press that moves 10 px, and does not pan while it holds', async () => {
+		const { wrapper, stage, scheduler, canvas, exposed: view } = mountStage()
+		view.toggleZoom()
+		await nextTick()
+		const style = canvas().attributes('style')
+		await pointer(stage, 'pointerdown', { x: 150, y: 150, time: 0, kind: 'mouse' })
+		await pointer(stage, 'pointermove', { x: 160, y: 150, time: 100, kind: 'mouse' })
+		const moved = canvas().attributes('style')
+		scheduler.fire()
+		await pointer(stage, 'pointermove', { x: 60, y: 150, time: 900, kind: 'mouse' })
+
+		expect(holds(wrapper)).toEqual([true])
+		expect(moved).not.toBe(style)
+		expect(canvas().attributes('style')).toBe(moved)
+	})
+
+	it('does nothing on the right mouse button', () => {
+		const { stage, scheduler } = mountStage()
+		stage.element.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 1, pointerType: 'mouse', button: 2 }))
+
+		expect(scheduler.timers).toEqual([])
+	})
+})
+
+describe('the unedited picture', () => {
+	const settingsOf = (draw: ReadonlyMap<string, readonly number[]> | undefined) => draw?.get('u_exposure')
+
+	// spec: EDIT-004.15
+	it('draws the whole photo unedited while Before is held, and the edit again after', async () => {
+		const { live, webgl } = mountStage({ settings: exposed(1), split: 0.5 })
+		runFrames()
+		live.before = true
+		await nextTick()
+		runFrames()
+		expect(settingsOf(webgl.draws.at(-1))).toEqual([0])
+		expect(webgl.scissors.at(-1)).toBeNull()
+
+		live.before = false
+		await nextTick()
+		runFrames()
+		expect(webgl.draws.slice(-2).map(settingsOf)).toEqual([[1], [0]])
+		expect(webgl.scissors.at(-1)).toEqual([0, 0, 300, 400])
+	})
+
+	// spec: EDIT-004.16
+	it('keeps the divider where it is on the screen while the photo zooms and pans', async () => {
+		const { wrapper, stage, webgl, exposed: view } = mountStage({ split: 0.5 })
+		runFrames()
+		const divider = () => wrapper.get('[role=slider]').attributes('style')
+		const atFit = divider()
+		expect(atFit).toContain('left: 150px')
+		expect(webgl.scissors.at(-1)).toEqual([0, 0, 300, 400])
+
+		view.toggleZoom()
+		await nextTick()
+		runFrames()
+		expect(webgl.scissors.at(-1)).toEqual([0, 0, 300, 600])
+
+		await pointer(stage, 'pointerdown', { x: 200, y: 150, time: 0, kind: 'mouse' })
+		await pointer(stage, 'pointermove', { x: 100, y: 150, time: 10, kind: 'mouse' })
+		await pointer(stage, 'pointerup', { x: 100, y: 150, time: 20, kind: 'mouse' })
+		await nextTick()
+		runFrames()
+
+		expect(divider()).toContain('left: 150px')
+		expect(webgl.scissors.at(-1)).toEqual([0, 0, 400, 600])
+	})
+
+	it('has no divider without the split or while Before is held, and hears it move', async () => {
+		const { wrapper, live } = mountStage()
+		expect(wrapper.find('[role=slider]').exists()).toBe(false)
+
+		live.split = 0.5
+		await nextTick()
+		await wrapper.get('[role=slider]').trigger('keydown', { key: 'ArrowRight' })
+		expect(wrapper.emitted('split')).toEqual([[0.52]])
+
+		live.before = true
+		await nextTick()
+		expect(wrapper.find('[role=slider]').exists()).toBe(false)
+	})
+
+	it('starts no press on the divider', async () => {
+		const { wrapper, scheduler } = mountStage({ split: 0.5 })
+		await pointer(wrapper.get('[role=slider]'), 'pointerdown', { x: 150, y: 150, time: 0 })
+
+		expect(scheduler.timers).toEqual([])
 	})
 })

@@ -3,7 +3,7 @@
 import type { HotkeyEvent, HotkeyState } from '../../../src/logic/hotkeys.ts'
 
 import { describe, expect, it } from 'vitest'
-import { formatCaps, hotkey, KEYMAP, NO_HOTKEY_STATE, stepRating } from '../../../src/logic/hotkeys.ts'
+import { editKeyAction, formatCaps, hotkey, KEYMAP, NO_HOTKEY_STATE, stepRating } from '../../../src/logic/hotkeys.ts'
 
 const press = (key: string, fields: Partial<HotkeyEvent> = {}): HotkeyEvent => ({ key, code: '', ctrlKey: false, metaKey: false, altKey: false, shiftKey: false, capsLock: false, ...fields })
 const action = (event: HotkeyEvent, state: HotkeyState = NO_HOTKEY_STATE) => hotkey(event, state).action
@@ -296,5 +296,18 @@ describe('V', () => {
 		expect(action({ shiftKey: true })).toBeNull()
 		expect(action({ ctrlKey: true })).toBeNull()
 		expect(KEYMAP.filter((entry) => entry.caps.includes('V'))).toEqual([{ id: 'toggle-view', group: 'views', caps: ['V'] }])
+	})
+})
+
+describe('the key that holds Before', () => {
+	const event = (fields: Partial<HotkeyEvent>): HotkeyEvent => ({ key: 'y', code: 'KeyY', ctrlKey: false, metaKey: false, altKey: false, shiftKey: false, capsLock: false, ...fields })
+
+	// spec: EDIT-004.15
+	it('is Y inside Edit, with Caps Lock too, and no other with a modifier', () => {
+		expect(editKeyAction(event({}))).toBe('before')
+		expect(editKeyAction(event({ key: 'Y' }))).toBe('before')
+		expect(editKeyAction(event({ shiftKey: true }))).toBeNull()
+		expect(editKeyAction(event({ ctrlKey: true }))).toBeNull()
+		expect(editKeyAction(event({ altKey: true }))).toBeNull()
 	})
 })

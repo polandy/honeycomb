@@ -34,7 +34,7 @@ interface Setup {
 
 /** The edit screen over fakes, with its toasts recorded; `ready` is how it is once the photo shows. */
 function mountScreen({ fake = {}, pictures = [photo(1), photo(2), photo(3)], index = 0, wide = true, webgl = {} }: Setup = {}) {
-	useWebGl(webgl)
+	const gl = useWebGl(webgl)
 	vi.stubGlobal('matchMedia', () => ({ matches: wide, addEventListener: () => undefined, removeEventListener: () => undefined }))
 	const { context, calls } = fakeEditContext(fake)
 	const toasts: { kind: 'say' | 'error', text: string, action: ToastAction | null }[] = []
@@ -76,7 +76,7 @@ function mountScreen({ fake = {}, pictures = [photo(1), photo(2), photo(3)], ind
 		await flushPromises()
 		return event
 	}
-	return { ...mounted, context, calls, toasts, scheduler, pictures, root, button, exposure, settle, change, press }
+	return { ...mounted, gl, context, calls, toasts, scheduler, pictures, root, button, exposure, settle, change, press }
 }
 
 describe('opening Edit', () => {
@@ -362,5 +362,98 @@ describe('the tooltips of Edit', () => {
 		expect(button('Undo').attributes()).toMatchObject({ 'aria-disabled': 'true', 'data-tip': 'Nothing to undo' })
 		expect(button('Redo').attributes()).toMatchObject({ 'aria-disabled': 'true', 'data-tip': 'Nothing to redo' })
 		expect(button('Done').attributes('data-tip-key')).toBe('Enter')
+	})
+})
+
+describe('before and after', () => {
+	const exposureDrawn = (gl: { draws: readonly ReadonlyMap<string, readonly number[]>[] }) => gl.draws.at(-1)?.get('u_exposure')
+	const divider = (wrapper: ReturnType<typeof mountScreen>['wrapper']) => wrapper.find('[role=slider][aria-label="Before and after divider"]')
+
+	// spec: EDIT-004.15
+	it('shows the unedited photo while Y is held, once for a repeating key, and changes nothing', async () => {
+		const { press, settle, gl, calls, button, root } = mountScreen({ fake: { stored: new Map([[1, exposed(1)]]) } })
+		await settle()
+		expect(exposureDrawn(gl)).toEqual([1])
+		const draws = gl.draws.length
+
+		await press('y')
+		await press('y', { repeat: true })
+		await settle()
+		expect(exposureDrawn(gl)).toEqual([0])
+		expect(gl.draws).toHaveLength(draws + 1)
+
+		window.dispatchEvent(new KeyboardEvent('keyup', { key: 'Y', shiftKey: true }))
+		await settle()
+
+		expect(exposureDrawn(gl)).toEqual([1])
+		expect(root.attributes('data-settled')).toBe('true')
+		expect(button('Undo').attributes('aria-disabled')).toBe('true')
+		expect(calls.writes).toEqual([])
+	})
+
+	it.each([[true, '.edit-rail'], [false, '.edit-screen__photo']])('offers Before and Split view on a wide screen (%s) in %s', async (wide, place) => {
+		const { wrapper, settle } = mountScreen({ wide })
+		await settle()
+
+		expect(wrapper.get(place).findAll('button').map((each) => each.attributes('aria-label'))).toEqual(expect.arrayContaining(['Before', 'Split view']))
+		expect(wrapper.findAll('button[aria-label="Before"]')).toHaveLength(1)
+	})
+
+	// spec: EDIT-004.16
+	it('splits at the middle, shows all unedited while held and splits again after, keeping the edit', async () => {
+		const { wrapper, button, settle, gl, calls, press } = mountScreen({ fake: { stored: new Map([[1, exposed(1)]]) } })
+		await settle()
+		expect(divider(wrapper).exists()).toBe(false)
+
+		await button('Split view').trigger('click')
+		await settle()
+		expect(divider(wrapper).attributes('aria-valuenow')).toBe('50')
+		expect(gl.scissors.at(-1)).not.toBeNull()
+
+		await press('y')
+		await settle()
+		expect(divider(wrapper).exists()).toBe(false)
+		expect(gl.scissors.at(-1)).toBeNull()
+		expect(exposureDrawn(gl)).toEqual([0])
+		window.dispatchEvent(new KeyboardEvent('keyup', { key: 'y' }))
+		await settle()
+		expect(divider(wrapper).exists()).toBe(true)
+
+		await button('Split view').trigger('click')
+		await settle()
+		expect(divider(wrapper).exists()).toBe(false)
+		expect(exposureDrawn(gl)).toEqual([1])
+		expect(calls.writes).toEqual([])
+		expect(button('Undo').attributes('aria-disabled')).toBe('true')
+	})
+
+	it('keeps both buttons usable on an edit that changes nothing', async () => {
+		const { button, settle } = mountScreen()
+		await settle()
+
+		expect(button('Before').attributes('aria-disabled')).toBeUndefined()
+		expect(button('Split view').attributes('aria-disabled')).toBeUndefined()
+	})
+
+	it('has both aria-disabled while the photo loads, and Y does nothing', async () => {
+		const loading = deferred<ReturnType<typeof sourceNamed>>()
+		const { button, press, settle, gl } = mountScreen({ fake: { load: () => loading.promise } })
+		await settle()
+		await press('y')
+
+		expect(button('Before').attributes('aria-disabled')).toBe('true')
+		expect(button('Split view').attributes('aria-disabled')).toBe('true')
+		expect(gl.draws).toEqual([])
+	})
+
+	it('lets go of the hold when the user steps to another photo, and keeps the split', async () => {
+		const { wrapper, live, button, press, settle } = mountScreen()
+		await settle()
+		await button('Split view').trigger('click')
+		await press('y')
+		live.index = 1
+		await settle()
+
+		expect(divider(wrapper).exists()).toBe(true)
 	})
 })
