@@ -114,14 +114,19 @@ describe('auto', () => {
 		expect(Math.abs((second.values.exposure ?? Number.NaN) - (first.values.exposure ?? Number.NaN))).toBeLessThan(0.15)
 	})
 
-	it.each<[string, Bins]>([
-		['flat', FLAT],
-		['a little dark', { 30: 100, 90: 300, 105: 300, 150: 200, 200: 100 }],
-	])('finds less than 0.15 of Exposure left in its own rendering of a picture near the target: %s', (_name, bins) => {
-		const src = greys(bins)
-		const rendered = renderReference(src, auto(imageStats(src), UNEDITED))
+	// Bins 106 and 130 are the outermost within a third of a stop: 2.2 * log2(0.46 * 255 / bin) = 0.32 and -0.33.
+	// spec: EDIT-003.6
+	it.each([1, 2, 5, 15])('leaves less than 0.15 of Exposure in its rendering of a narrow tone band near the target (%i bins)', (width) => {
+		const medians = Array.from({ length: 25 }, (_, index) => 106 + index)
+		const left = medians.map((median) => {
+			const src = greys({ [median - width]: 10, [median]: 80, [median + width]: 10 })
+			const first = auto(imageStats(src), UNEDITED)
+			// The hardest case: the flattest picture gets the most Contrast.
+			expect(first.values.contrast).toBe(30)
+			return Math.abs(auto(imageStats(renderReference(src, first)), UNEDITED).values.exposure ?? Number.NaN)
+		})
 
-		expect(Math.abs(auto(imageStats(rendered), UNEDITED).values.exposure ?? Number.NaN)).toBeLessThan(0.15)
+		expect(Math.max(...left)).toBeLessThan(0.15)
 	})
 
 	// spec: EDIT-003.6

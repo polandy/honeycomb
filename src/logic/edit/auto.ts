@@ -3,8 +3,8 @@
 import type { EditSettings, Values } from './schema.ts'
 import type { ImageStats } from './stats.ts'
 
-import { BLACK_REACH, WHITE_REACH } from './adjustments/end-points.ts'
-import { TEMP_STRENGTH, TINT_STRENGTH } from './adjustments/white-balance.ts'
+import { BLACK_REACH, blackCurve, WHITE_REACH, whiteCurve } from './adjustments/end-points.ts'
+import { greyingIncrements } from './adjustments/white-balance.ts'
 import {
 	BLACKS_ID,
 	clampValue,
@@ -107,8 +107,8 @@ function toneOf(stats: ImageStats, stops: number): Values {
 	const above = clamp((after(PERCENTILES.highlight) - HIGHLIGHT_FROM) / (1 - HIGHLIGHT_FROM), 0, 1)
 	const below = clamp((SHADOW_FROM - after(PERCENTILES.shadow)) / SHADOW_FROM, 0, 1)
 	// The end point stages solved for the move that puts the percentile on its target.
-	const whites = (WHITE_TARGET - white) / (WHITE_REACH * Math.max(white, WHITE_SOLVED_FROM) ** 3)
-	const blacks = (BLACK_TARGET - black) / (BLACK_REACH * (1 - black) ** 4)
+	const whites = (WHITE_TARGET - white) / (WHITE_REACH * whiteCurve(Math.max(white, WHITE_SOLVED_FROM)))
+	const blacks = (BLACK_TARGET - black) / (BLACK_REACH * blackCurve(1 - black))
 	return {
 		[HIGHLIGHTS_ID]: -above * HIGHLIGHT_MOST,
 		[SHADOWS_ID]: below * SHADOW_MOST,
@@ -123,12 +123,9 @@ function balanceOf({ count, neutral }: ImageStats): Values {
 	if (neutral.count / count < BALANCE_NEEDS) {
 		return { [INCREMENTAL_TEMPERATURE_ID]: 0, [INCREMENTAL_TINT_ID]: 0 }
 	}
-	const { r, g, b } = neutral
-	// The white balance stage's gains, solved for a grey average.
-	const warm = -Math.log(r / b) / 2
-	const magenta = Math.log(g / Math.sqrt(r * b)) / 1.5
-	const part = (move: number) => clamp(move * BALANCE_SHARE * SLIDER_FULL, -BALANCE_LIMIT, BALANCE_LIMIT)
-	return { [INCREMENTAL_TEMPERATURE_ID]: part(warm / TEMP_STRENGTH), [INCREMENTAL_TINT_ID]: part(magenta / TINT_STRENGTH) }
+	const grey = greyingIncrements([neutral.r, neutral.g, neutral.b])
+	const part = (increment: number) => clamp(increment * BALANCE_SHARE, -BALANCE_LIMIT, BALANCE_LIMIT)
+	return { [INCREMENTAL_TEMPERATURE_ID]: part(grey.temperature), [INCREMENTAL_TINT_ID]: part(grey.tint) }
 }
 
 /** Steps 6 and 7; a black and white picture gets no colour moves. */
