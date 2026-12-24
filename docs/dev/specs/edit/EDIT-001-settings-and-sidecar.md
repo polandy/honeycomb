@@ -170,7 +170,9 @@ Files and Photos show the original.
 
 - **Given** a sidecar with settings honeycomb does not render
 - **When** the edit is read
-- **Then** the read lists them as foreign; a setting written at the other tool's default (sharpening
+- **Then** the read lists them as foreign, a vignette companion with another value than
+  honeycomb writes and, on a rendered picture, an absolute white balance other than As Shot among
+  them; a setting written at the other tool's default (sharpening
   40 on a RAW that honeycomb does not develop, the default noise reduction; the list comes from task
   T03's fixture) and a darktable history are not listed
 

@@ -249,7 +249,8 @@ shows the chip *RAW* (EDIT-010.1), so the note would be untrue for it.
 - **Given** a picture whose sidecar holds foreign settings (EDIT-001.10)
 - **When** the loupe or the edit screen shows it
 - **Then** it carries the chip *Edited elsewhere* and the note "Some settings from another program
-  are not shown here.", and *Edit* stays enabled; a sidecar with only tool defaults shows no chip
+  are not shown here.", which the chip's tooltip, the info sheet and *What is saved* say, and *Edit*
+  stays enabled; a sidecar with only tool defaults shows no chip
 
 ### EDIT-004.20 – The edited picture is marked in the loupe
 
