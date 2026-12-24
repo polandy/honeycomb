@@ -54,10 +54,10 @@ describe('levelBytes', () => {
 })
 
 describe('ownRow', () => {
-	// spec: FOLDERS-009.8
-	it('is the level\'s own row only when it also has subfolders with photos', () => {
+	// spec: FOLDERS-009.8, FOLDERS-009.33
+	it('is the level\'s own row, with subfolders or without', () => {
 		expect(ownRow(at('/Photos/2024'))?.fileId).toBe(1)
-		expect(ownRow(at('/Photos/2024/Jura'))).toBeNull()
+		expect(ownRow(at('/Photos/2024/Jura'))?.fileId).toBe(2)
 		expect(ownRow(at('/Photos/2024/Iceland'))).toBeNull()
 		expect(ownRow(null)).toBeNull()
 	})
