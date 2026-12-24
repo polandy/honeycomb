@@ -222,6 +222,7 @@ onBeforeUnmount(() => {
 		tabindex="-1"
 		:data-settled="settled">
 		<EditTitleRow
+			:picture="picture"
 			:name="picture.baseName"
 			:kind="fileKind(picture, props.decisionOf(picture).keepRaw)"
 			:wide="wide"
@@ -345,6 +346,7 @@ onBeforeUnmount(() => {
 		</template>
 		<SavedLines
 			v-if="savedOpen"
+			:picture="picture"
 			:edit="edit.edit.value"
 			:orientation="edit.turnedTo.value"
 			:container="EDIT_SCREEN"

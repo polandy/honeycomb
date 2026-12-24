@@ -112,21 +112,38 @@ function pastTheEdge(page: Page) {
 }
 const scrollsSideways = (page: Page) => page.evaluate(() => document.scrollingElement!.scrollWidth > document.scrollingElement!.clientWidth)
 
-// spec: EDIT-004.1, EDIT-004.9, EDIT-004.13
-test('an exposure drag is saved by Done, shows in the loupe after a reload, and Ctrl+Z takes it back', async ({ page }) => {
-	const { loupe, folder } = await openTwo(page)
-	const original = await probe(page, shownPhoto(loupe))
+/** Raises the exposure in Edit, saves with *Done* and reads the colour the loupe then shows. */
+async function saveBrighter(page: Page, loupe: Locator): Promise<number[]> {
 	const screen = await openEdit(page, loupe)
-
 	await drag(page, screen, 'Exposure')
 	await screen.getByRole('button', { name: 'Done' }).click()
 	await expect(screen).toBeHidden()
 	await expect(page.getByText('Edit saved')).toBeVisible()
 	await expect(loupe.locator('canvas[data-painted=true]').first()).toBeVisible()
 	await writesSettled(page)
-	const edited = await probe(page, shownPhoto(loupe))
+	return probe(page, shownPhoto(loupe))
+}
+
+// spec: EDIT-004.1, EDIT-004.13
+test('an exposure drag is saved by Done and shows in the loupe after a reload', async ({ page }) => {
+	const { loupe, folder } = await openTwo(page)
+	const original = await probe(page, shownPhoto(loupe))
+
+	const edited = await saveBrighter(page, loupe)
 	expect(largestChange(original, edited)).toBeGreaterThan(VISIBLE_CHANGE)
 	expect(Number((await savedSettings(page, folder))?.Exposure2012)).toBeGreaterThan(0)
+
+	await page.reload()
+	const again = await openFirst(page, folder, false)
+	await expect(again.locator('canvas[data-painted=true]').first()).toBeVisible()
+	expect(largestChange(await probe(page, shownPhoto(again)), edited)).toBeLessThanOrEqual(1)
+})
+
+// spec: EDIT-004.9
+test('Ctrl+Z takes a saved edit back and Ctrl+Shift+Z brings it again', async ({ page }) => {
+	const { loupe, folder } = await openTwo(page)
+	const original = await probe(page, shownPhoto(loupe))
+	const edited = await saveBrighter(page, loupe)
 
 	await page.keyboard.press('Control+z')
 	await expect(loupe.locator('.loupe-stage img[alt="IMG_0001"]')).toBeVisible()
@@ -135,11 +152,10 @@ test('an exposure drag is saved by Done, shows in the loupe after a reload, and 
 	expect((await savedSettings(page, folder))?.Exposure2012).toBeUndefined()
 
 	await page.keyboard.press('Control+Shift+z')
+	await expect(loupe.locator('canvas[data-painted=true]').first()).toBeVisible()
 	await writesSettled(page)
-	await page.reload()
-	const again = await openFirst(page, folder, false)
-	await expect(again.locator('canvas[data-painted=true]').first()).toBeVisible()
-	expect(largestChange(await probe(page, shownPhoto(again)), edited)).toBeLessThanOrEqual(1)
+	expect(largestChange(await probe(page, shownPhoto(loupe)), edited)).toBeLessThanOrEqual(1)
+	expect(Number((await savedSettings(page, folder))?.Exposure2012)).toBeGreaterThan(0)
 })
 
 // spec: EDIT-004.10

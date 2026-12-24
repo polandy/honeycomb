@@ -59,6 +59,21 @@ describe('usePictureEdits', () => {
 		expect(reads).toHaveLength(2)
 	})
 
+	// spec: EDIT-004.19
+	it('keeps the foreign settings of the last read through a save and a reset', async () => {
+		const { edits } = editsOf([{ ...writeOf(null), foreign: ['crs:Look'] } as EditWrite])
+		const picture = photo(1)
+		expect(edits.foreignOf(picture)).toEqual([])
+
+		await edits.load(picture)
+		edits.put(picture, NEW)
+		edits.keep(picture, NEW)
+		edits.keep(picture, writeOf(null))
+
+		expect(edits.foreignOf(picture)).toEqual(['crs:Look'])
+		expect(edits.editOf(picture)).toBeNull()
+	})
+
 	// spec: EDIT-004.13
 	it('shows an edit put in at once and the one before when it is taken back', async () => {
 		const { edits } = editsOf([OLD])

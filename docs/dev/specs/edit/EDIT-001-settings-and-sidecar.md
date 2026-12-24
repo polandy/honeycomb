@@ -66,6 +66,13 @@ unverified. Reading and writing follow these rules:
   shown in. The crop is drawn on the shown photo and stored on the stored one, so a later quarter
   turn does not move it (XMP-001.40).
 - Noise reduction on a rendered picture is not rendered, so it is a foreign setting there.
+- On a rendered picture an absolute white balance (`WhiteBalance`, `Temperature`, `Tint`) is another
+  program's: it is foreign and stays in the sidecar. With `WhiteBalance` `As Shot` it changes nothing
+  and is not named; it stays too. So does `WhiteBalance` `Custom` without `Temperature` and `Tint`:
+  the mode name alone states nothing beyond the increments.
+- A vignette companion (`PostCropVignetteStyle`, `-Roundness`, `-HighlightContrast`) with another
+  value than the one honeycomb writes (.5) is foreign: a save and a reset leave it as it is, also
+  beside a new vignette.
 
 **Writing and resetting.** An edit is one more field of the sidecar sync (XMP-003.58). A sidecar an
 edit creates also takes the decision, the tags and the orientation the picture states, because the
@@ -164,9 +171,11 @@ Files and Photos show the original.
 
 - **Given** a sidecar with settings honeycomb does not render
 - **When** the edit is read
-- **Then** the read lists them as foreign; a setting written at the other tool's default (sharpening
-  40 on a RAW that honeycomb does not develop, the default noise reduction; the list comes from task
-  T03's fixture) and a darktable history are not listed
+- **Then** the read lists them as foreign, a vignette companion with another value than
+  honeycomb writes and, on a rendered picture, an absolute white balance other than As Shot (and
+  other than Custom without Temperature and Tint) among them; a setting written at the other tool's
+  default (sharpening 40 on a RAW that honeycomb does not develop, the default noise reduction; the
+  list comes from task T03's fixture) and a darktable history are not listed
 
 ### EDIT-001.11 – Reset removes only honeycomb's settings
 
@@ -229,3 +238,4 @@ writing anything into the original file or into Immich (ADR 0041).
 | 2026-12-23 | The sidecar write path (task T04): .6 to .8, .11, .14 as far as the sync answers it, .15, and the logging of .1; no screen writes an edit before T13 |
 | 2026-12-24 | The XMP cache (task T17): .16; the text, its limit and whose sidecar counts are in XMP-006; no thumbnail shows the edit before T18 |
 | 2026-12-24 | Turn and flip in Edit (task T14): .12, in the same save as the crop |
+| 2026-12-24 | Settings from other programs (task T19): .9 and .10 for a rendered picture; its absolute white balance and another program's vignette companions are foreign |

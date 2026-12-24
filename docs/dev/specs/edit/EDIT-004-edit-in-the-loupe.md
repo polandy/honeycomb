@@ -59,6 +59,16 @@ values stay readable, and the tabs and group headers still work.
   many device pixels as the photo. Pinch and drag zoom and pan as in the loupe; a swipe does not
   page. A preview larger than the device's textures leaves the smaller one in place, for *Auto* and
   in the loupe too.
+- **Edited, and edited elsewhere.** The chips are text with a glyph (sliders for *Edited*, angle
+  brackets for *Edited elsewhere*), not buttons, in the order name, *Edited*, *Edited elsewhere*.
+  The loupe shows both; Edit's title row shows *Edited elsewhere* only. *Edited elsewhere* can be
+  focused and tapped for its note. Where the row is narrower than 1100 px the chips show their
+  glyph and keep their name; the photo's name is shortened before the path or a button gives way.
+  Up to 520 px wide Edit's title row has no room beside its buttons, so its chip hangs under the
+  row, over the photo, and moves nothing. The info sheet and *What is saved* state the note as a
+  line; *What is saved* lists the foreign properties, as the file names them, under *Kept as they
+  are*. The grid shows nothing for them. A sidecar that cannot be read gives no chip; where Edit is
+  not offered (.2) the chips still show.
 - **Waiting and failing.** Until the photo is drawn its preview shows, with a progress line once that
   takes longer than an instant (APP-005), and the sliders are `aria-disabled`. A photo that does not
   load says "This photo could not be loaded." with *Try again* and *Cancel*. Without WebGL2, or when
@@ -239,7 +249,8 @@ shows the chip *RAW* (EDIT-010.1), so the note would be untrue for it.
 - **Given** a picture whose sidecar holds foreign settings (EDIT-001.10)
 - **When** the loupe or the edit screen shows it
 - **Then** it carries the chip *Edited elsewhere* and the note "Some settings from another program
-  are not shown here.", and *Edit* stays enabled; a sidecar with only tool defaults shows no chip
+  are not shown here.", which the chip's tooltip, the info sheet and *What is saved* say, and *Edit*
+  stays enabled; a sidecar with only tool defaults shows no chip
 
 ### EDIT-004.20 – The edited picture is marked in the loupe
 
@@ -271,5 +282,6 @@ editing a video: a video has no edit and no input kind (ADR 0125).
 | 2026-12-22 | Edit is not offered on a video (.2, ADR 0125); stepping onto such a picture closes Edit (.11) |
 | 2026-12-23 | The undo and redo logic of .8 (T11); the keys and the screen come with T13 |
 | 2026-12-24 | The panel and the sheet as components (T12): the layouts of .3, and .4 to .7; the switch between them by width and the real-render proof come with T13 |
+| 2026-12-24 | The chips, the note and the info sheet line (task T19): .19, .20, for rendered pictures |
 | 2026-12-24 | The screen in the loupe (T13): .1, .2, .9 to .14, .17, .21 and the switch of .3; where *Edit* stands, the `Z` key, and what shows while a photo waits or fails |
 | 2026-12-24 | *Before* and the split view (T15): .15 for a rendered picture (the unedited develop of a RAW comes with R07), .16 |

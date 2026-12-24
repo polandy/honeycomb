@@ -42,10 +42,12 @@ const SHOWN: Readonly<Record<number, { readonly mirrored: boolean, readonly quar
 /** Sets honeycomb's edit properties to the edit and keeps everything else (EDIT-001.7, .8). */
 export function mergeEdit(packet: XmpPacket, edit: EditWrite): XmpPacket {
 	const { size, source } = edit
-	const present = new Set(editProperties(packet).keys())
+	const stated = editProperties(packet)
+	const present = new Set(stated.keys())
+	const { foreign } = readEdit(stated, size, source)
 	const write = edit.settings === null
-		? resetEdit(size, source, present)
-		: writeEdit({ ...edit.settings, crop: storedCrop(edit.settings.crop, edit.orientation) }, size, source, present)
+		? resetEdit(size, source, present, foreign)
+		: writeEdit({ ...edit.settings, crop: storedCrop(edit.settings.crop, edit.orientation) }, size, source, present, foreign)
 	const properties = new Map(packet.properties)
 	for (const [name, text] of write) {
 		const key = keyOf(name)
@@ -79,10 +81,10 @@ export function reorientedCrop(crop: Crop | null, from: number, to: number): Cro
 }
 
 /** What a reset writes: a known as-shot white balance makes it remove a custom one too (EDIT-001.11). */
-function resetEdit(size: Size, { kind }: SourceFacts, present: ReadonlySet<string>): ReadonlyMap<string, string | null> {
+function resetEdit(size: Size, { kind }: SourceFacts, present: ReadonlySet<string>, foreign: readonly string[]): ReadonlyMap<string, string | null> {
 	const { temperature = 0, tint = 0 } = neutral({ kind }).values
 	const source = { kind, asShot: { temperature, tint } }
-	return writeEdit(neutral(source), size, source, present)
+	return writeEdit(neutral(source), size, source, present, foreign)
 }
 
 /** The packet key of a property named `crs:Name` or `honeycomb:Name`. */

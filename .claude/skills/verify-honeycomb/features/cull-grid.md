@@ -68,6 +68,10 @@ Unflagged and Rejected filters (specs GRID-001, LISTING-003).
   part of the journey, covered by `tests/e2e/remove-raws.spec.ts`; *Remove RAWs…* across done
   folders on Folders is part of `delete-rejected` (DELETE-006), and the selection bar's entry is
   unchanged by it
+- The *Edited* and *Edited elsewhere* chips after the name in the loupe title row (EDIT-004.19, .20;
+  Edit's title row shows the second, under the row on a phone; the note also in the info sheet and
+  *What is saved*; the name shortens before the path or a button): not part of the journey, covered
+  by `tests/e2e/edit-foreign.spec.ts`.
 - The copies and similar chip in the loupe title row (LOUPE-001.44): not part of the journey,
   covered by `tests/e2e/loupe-lookalikes.spec.ts`
 - The read-only group view the chip, `S` and *More › Copies and similar…* open (copy rows, similar

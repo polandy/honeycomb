@@ -41,7 +41,7 @@ function provided({ failing = () => [] as SidecarFailure[] | Promise<SidecarFail
 				},
 				readEdit: async (picture, size, source, orientation) => {
 					reads.push([picture.baseName, size, source, orientation])
-					return { read: { settings: exposed(0.5), foreign: false } as never }
+					return { read: { settings: exposed(0.5), foreign: ['crs:Look'], invalid: [] } }
 				},
 			},
 			toast: { show: () => () => undefined, showError: (message: string, action: ToastAction | null = null) => {
@@ -90,7 +90,9 @@ describe('the edit context of the app', () => {
 		const answer = await context.read(picture)
 
 		expect(reads).toEqual([['IMG_1', { width: 6000, height: 4000 }, { kind: 'rendered' }, 6]])
-		expect(answer).toEqual({ edit: { settings: exposed(0.5), size: { width: 6000, height: 4000 }, source: { kind: 'rendered' }, orientation: 6 } })
+		expect(answer).toEqual({ edit: { settings: exposed(0.5), size: { width: 6000, height: 4000 }, source: { kind: 'rendered' }, orientation: 6 }, foreign: ['crs:Look'] })
+		await context.edits.load(picture)
+		expect(context.edits.foreignOf(picture)).toEqual(['crs:Look'])
 	})
 
 	it('counts a running write as pending and lets a flush wait for it', async () => {
