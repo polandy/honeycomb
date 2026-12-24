@@ -15,12 +15,13 @@ const TEST_FILES = ['tests/**/*.ts']
 
 // The folders of src/ a folder may import besides itself and the layers (docs/dev/03-coding-standards.md §3.6).
 const LAYERS = ['logic', 'api', 'shared', 'components']
-const DOMAINS = ['cull', 'folders', 'grid', 'hashes', 'immich', 'loupe', 'move', 'series', 'settings', 'sidecars', 'statistics', 'trash']
+const DOMAINS = ['cull', 'edit', 'folders', 'grid', 'hashes', 'immich', 'loupe', 'move', 'series', 'settings', 'sidecars', 'statistics', 'trash']
 const FOLDER_IMPORTS = {
 	logic: [],
 	shared: ['logic'],
 	api: ['logic', 'shared', 'hashes'],
 	cull: [...LAYERS, 'folders', 'grid', 'hashes', 'loupe', 'move', 'series', 'settings', 'sidecars', 'statistics', 'trash'],
+	edit: [...LAYERS, 'cull', 'loupe', 'settings', 'sidecars'],
 	folders: LAYERS,
 	grid: LAYERS,
 	hashes: LAYERS,

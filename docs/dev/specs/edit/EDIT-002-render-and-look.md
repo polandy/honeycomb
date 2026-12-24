@@ -107,8 +107,33 @@ The numbers the stages work with:
   1, `w = smoothstep(m·(1 − f), m + f·(1 − m) + 0.25, r)`, where `r` is the distance from the crop's
   centre along the axes of the turned frame, 0 there and 1 at a corner. At Feather 100 Midpoint has
   no effect.
-- The reference renderer draws the whole picture and takes the crop in pixels of the picture it
-  draws; only the Vignette reads it. No crop, or an empty one, is the whole picture.
+- **Geometry** maps each pixel of the output to its place on the photo: the crop, or in the crop tool
+  the whole turned photo, fills the output, and a positive angle turns the photo counter-clockwise
+  under the upright frame (EDIT-001). The place is read bilinearly in the encoded values, the edge
+  pixel repeats, and a place outside the photo is transparent. Every stage, the blurred maps and the
+  neighbours of Sharpening are read at that place, the Vignette at the place in the crop. No crop,
+  or an empty one, is the whole picture.
+- The reference renderer takes the crop in pixels of the picture it is given. With an output size it
+  draws the geometry, with black for a place outside the photo, as its pixels have no transparency.
+  Without one it draws the whole picture, and only the Vignette reads the crop. Where every other
+  setting is neutral it runs no stage.
+
+**The shader** is one program per input kind, generated from the registry: a new adjustment needs no
+change in the renderer.
+
+- It draws an edit source: the pixels, the size of the full oriented picture they show, and the
+  blurred maps. Crop and view are in pixels of the full picture, so a smaller preview draws the same
+  edit. The maps are made from a copy the browser reduces to 480 px on the long edge, and reach the
+  shader as half floats, because 8 bits would show in Texture and Clarity.
+- The canvas has the size the view asks for, in device pixels. The renderer knows nothing of
+  dragging; the edit screen asks for fewer pixels while a gesture runs.
+- The time of a frame runs from the call to the first pixel read back, so the drawing is in it.
+- Reading the pixels draws the last picture again first, because the browser may clear a canvas
+  after it was shown.
+- While the browser has taken the context away, a draw fails with the typed error that editing is
+  not available. What was asked for last, the source and the edit, is uploaded and drawn when the
+  context comes back.
+- A stage whose GLSL does not compile is named in the error.
 
 The constants are the mockup's, the starting values for the fit (task T21).
 
@@ -131,16 +156,17 @@ file whose limits only go down. The targets until task T21 reports what is reach
 - **Given** a picture and an edit with every setting neutral
 - **When** it is rendered by the reference renderer or the shader
 - **Then** every pixel equals the input; for a RAW picture the input is its unedited develop
-- Status: proven for the reference renderer and a rendered picture (T05); open for the shader (T09)
-  and a RAW picture
+- Status: proven for a rendered picture by the reference renderer (T05) and the shader (T09); open for
+  a RAW picture
 
 ### EDIT-002.2 – The stages run in the fixed order
 
 - **Given** the registered adjustments
 - **When** the shader is built
 - **Then** it holds every registered stage once, in the order of the picture's input kind (the table
-  above, or the head of EDIT-011 and the shared
-stages), and one uniform per parameter
+  above, or the head of EDIT-011 and the shared stages), one uniform per parameter and one for
+  black and white
+- Status: proven for a rendered picture (T09); a RAW picture is refused until it has a head (R05)
 
 ### EDIT-002.3 – Each slider moves in its direction and stays in range
 
@@ -151,7 +177,8 @@ stages), and one uniform per parameter
 - Status: proven in the reference renderer for Exposure and Contrast (T05) and for Highlights,
   Shadows, Whites and Blacks (T06), for Temp, Tint, Vibrance and Saturation (T07) and for Texture,
   Clarity, Dehaze, Vignette and Sharpening (T08): Texture, Clarity and Sharpening raise the contrast
-  across an edge, Dehaze that of a hazed ramp; open for the shader (T09)
+  across an edge, Dehaze that of a hazed ramp; the shader runs the same formulas, held to the
+  reference by EDIT-002.7 (T09)
 
 ### EDIT-002.4 – A slider acts on its own region
 
@@ -161,7 +188,8 @@ stages), and one uniform per parameter
   other way round, and a step edge keeps its contrast without a halo wider than the reach of the
   large blurred map; Whites and Blacks move their end point, and a mid grey by less than a quarter
   of that
-- Status: proven in the reference renderer (T06); open for the shader (T09) and a RAW picture
+- Status: proven in the reference renderer (T06), to which EDIT-002.7 holds the shader (T09); open
+  for a RAW picture
 
 ### EDIT-002.5 – Colour settings keep what they promise
 
@@ -170,7 +198,8 @@ stages), and one uniform per parameter
 - **Then** a grey keeps its luminance within 1 % under Temp and Tint, Temp +x then −x is the
   identity within rounding, Saturation −100 equals Black and white, and Vibrance moves a dull
   colour more than a saturated one
-- Status: proven in the reference renderer (T07); open for the shader (T09) and a RAW picture
+- Status: proven in the reference renderer (T07), to which EDIT-002.7 holds the shader (T09); open
+  for a RAW picture
 
 ### EDIT-002.6 – Effects keep a flat field flat
 
@@ -179,7 +208,8 @@ stages), and one uniform per parameter
 - **Then** Texture, Clarity and Sharpening leave the flat field flat at any value, Dehaze raises the
   ramp's contrast and never yields a negative value, and Vignette is symmetric, 0 at the centre,
   monotone with the radius, with Midpoint and Feather moving the falloff as named
-- Status: proven in the reference renderer (T08); open for the shader (T09) and a RAW picture
+- Status: proven in the reference renderer (T08), to which EDIT-002.7 holds the shader (T09); open
+  for a RAW picture
 
 ### EDIT-002.7 – The shader matches the reference
 
@@ -187,6 +217,7 @@ stages), and one uniform per parameter
 - **When** the shader renders them in the pinned Playwright container
 - **Then** every pixel is within 2 of 255 per channel of the reference renderer's, for a rendered
   picture and for a proxy
+- Status: proven for a rendered picture (T09); open for a proxy (R05)
 
 ### EDIT-002.8 – The look is measured against a crs renderer
 
@@ -214,6 +245,8 @@ stages), and one uniform per parameter
 - **When** the preview renders
 - **Then** it renders at one device pixel per CSS pixel while dragging and at full resolution on
   release, and the renderer reports the last frame's time for the e2e test to read
+- Status: proven for the renderer, which draws the same picture at every canvas size and reports the
+  frame's time (T09); open for the edit screen (T13)
 
 ### EDIT-002.12 – Without WebGL2 editing says so
 
@@ -221,6 +254,8 @@ stages), and one uniform per parameter
 - **When** the user opens Edit
 - **Then** it says "Editing is not available in this browser." and everything else works as before;
   a context that is lost and restored draws the picture again
+- Status: proven for the renderer: the typed error and the restored picture (T09); open for the
+  sentence in the edit screen (T13)
 
 ## Out of scope
 
@@ -237,3 +272,4 @@ for wide-gamut files and the *Later* adjustments.
 | 2026-12-23 | Highlights, Shadows, Whites and Blacks and the blurred luminance maps (task T06): their formulas, the status of EDIT-002.3 and .4 |
 | 2026-12-24 | White balance as increments, Vibrance, Saturation and Black and white (task T07): their formulas, the status of EDIT-002.3 and .5 |
 | 2026-12-24 | Texture, Clarity, Dehaze, Vignette and Sharpening, the dark channel and the airlight (task T08): their formulas, the status of EDIT-002.3 and .6 |
+| 2026-12-24 | The WebGL renderer and the geometry of the reference renderer (task T09): how both place the crop, what a lost context does, the status of EDIT-002.1 to .7, .11 and .12 |
