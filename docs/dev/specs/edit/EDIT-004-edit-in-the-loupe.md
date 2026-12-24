@@ -58,8 +58,8 @@ values stay readable, and the tabs and group headers still work.
   many device pixels as the photo. Pinch and drag zoom and pan as in the loupe; a swipe does not
   page. A preview larger than the device's textures leaves the smaller one in place, for *Auto* and
   in the loupe too.
-- **Edited, and edited elsewhere.** The chips are text with a glyph (sliders for *Edited*, angle brackets for *Edited elsewhere*), not buttons, in the order name,
-  *Edited*, *Edited elsewhere*. The loupe shows both; Edit's title row shows *Edited elsewhere* only.
+- **Edited, and edited elsewhere.** The chips are text with a glyph (sliders for *Edited*, angle
+  brackets for *Edited elsewhere*), not buttons, in the order name, *Edited*, *Edited elsewhere*. The loupe shows both; Edit's title row shows *Edited elsewhere* only.
   *Edited elsewhere* can be focused and tapped for its note. Where the row is narrower than 1100 px
   the chips show their glyph and keep their name; the photo's name is shortened before the path or a
   button gives way. Up to 520 px wide Edit's title row has no room beside its buttons, so its chip
