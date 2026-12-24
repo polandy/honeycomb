@@ -379,6 +379,19 @@ describe('sourceOfImage', () => {
 		expect(source.aux.at(0.5, 0.5).blurSmall).toBeCloseTo(Number(maps.at(0, 0).blurSmall), 9)
 	})
 
+	it('halves a large picture step by step', () => {
+		const drawn: unknown[][] = []
+		const newCanvas = () => Object.assign(document.createElement('canvas'), {
+			getContext: () => ({
+				drawImage: (_image: unknown, ...area: unknown[]) => drawn.push(area),
+				getImageData: (_x: number, _y: number, width: number, height: number) => picture({ width, height }),
+			}),
+		})
+		sourceOfImage({ width: 1500, height: 30 } as ImageBitmap, { width: 6000, height: 120 }, newCanvas)
+
+		expect(drawn).toEqual([[0, 0, 750, 15], [0, 0, 480, 10]])
+	})
+
 	it('gives the typed error when the browser has no canvas to read with', () => {
 		const createCanvas = () => Object.assign(document.createElement('canvas'), { getContext: () => null })
 
