@@ -119,7 +119,7 @@ describe('createRegistry', () => {
 
 describe('registry', () => {
 	it('holds the stages in pipeline order, Exposure for rendered pictures only', () => {
-		expect(ids(registry.ordered('rendered'))).toEqual(['whiteBalance', 'exposure', 'toneRegions', 'endPoints', 'contrast', 'vibrance', 'grayscale'])
-		expect(ids(registry.ordered('raw'))).toEqual(['toneRegions', 'endPoints', 'contrast', 'vibrance', 'grayscale'])
+		expect(ids(registry.ordered('rendered'))).toEqual(['whiteBalance', 'dehaze', 'exposure', 'toneRegions', 'endPoints', 'contrast', 'localContrast', 'sharpen', 'vibrance', 'grayscale', 'vignette'])
+		expect(ids(registry.ordered('raw'))).toEqual(['dehaze', 'toneRegions', 'endPoints', 'contrast', 'localContrast', 'sharpen', 'vibrance', 'grayscale', 'vignette'])
 	})
 })

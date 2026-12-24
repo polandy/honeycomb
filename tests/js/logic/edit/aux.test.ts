@@ -1,9 +1,11 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { PixelGrid } from '../../../../src/logic/edit/aux.ts'
+import type { Rgb } from '../../../../src/logic/edit/schema.ts'
 
 import { describe, expect, it } from 'vitest'
 import { buildAux } from '../../../../src/logic/edit/aux.ts'
+import { toLinear } from '../../../../src/logic/edit/colour.ts'
 
 /** A grey or coloured picture from a function of the position. */
 function picture(width: number, height: number, level: (x: number, y: number) => number): PixelGrid {
@@ -14,7 +16,7 @@ function picture(width: number, height: number, level: (x: number, y: number) =>
 	return { source: { kind: 'rendered' }, width, height, data }
 }
 
-const MAPS = ['blurSmall', 'blurLarge'] as const
+const MAPS = ['blurSmall', 'blurLarge', 'darkChannel'] as const
 
 /** A picture of the given size that shows the same scene at any size: a shaded hard step. */
 function scene(width: number, height: number): PixelGrid {
@@ -42,6 +44,46 @@ describe('buildAux', () => {
 		expect(buildAux(picture(width, height, () => 0)).at(0, 0)).toEqual({})
 	})
 
+	it('gives the haze maps of a uniform grid: its colour as the airlight, and no pixel hazier than that', () => {
+		const maps = buildAux(picture(97, 61, () => 0.9)).at(40, 30)
+		const [linear] = toLinear([0.9, 0.9, 0.9])
+
+		expect(maps.darkChannel).toBeCloseTo(1, 6)
+		expect(maps.airlight).toHaveLength(3)
+		;(maps.airlight as Rgb).forEach((channel) => expect(channel).toBeCloseTo(linear, 6))
+	})
+
+	it.each([['black', 0], ['nearly black', 0.01]])('keeps the airlight of a %s picture at 0.5 per channel', (_name, level) => {
+		const maps = buildAux(picture(8, 6, () => level)).at(3, 3)
+
+		expect(maps.airlight).toEqual([0.5, 0.5, 0.5])
+		expect(maps.darkChannel).toBeCloseTo(2 * toLinear([level, level, level])[0], 9)
+	})
+
+	it('takes the airlight from the haziest pixels, not from the brightest colour', () => {
+		// One tenth pale haze, the rest a saturated yellow with a black blue channel.
+		const [width, height] = [480, 120]
+		const data = Float32Array.from({ length: width * height * 3 }, (_, index) => {
+			const isHaze = Math.floor(index / 3) % width < width / 10
+			return isHaze ? 0.85 : [1, 1, 0][index % 3] ?? 0
+		})
+		const maps = buildAux({ source: { kind: 'rendered' }, width, height, data })
+		const [haze] = toLinear([0.85, 0.85, 0.85])
+
+		;(maps.at(0, 0).airlight as Rgb).forEach((channel) => expect(channel).toBeCloseTo(haze, 6))
+		expect(maps.at(5, 60).darkChannel).toBeCloseTo(1, 2)
+		expect(maps.at(300, 60).darkChannel).toBe(0)
+		expect(maps.at(300, 60).airlight).toEqual(maps.at(0, 0).airlight)
+	})
+
+	it('spreads a dark spot in the dark channel over its surroundings', () => {
+		const maps = buildAux(picture(480, 120, (x, y) => Math.hypot(x - 240, y - 60) < 8 ? 0 : 0.9))
+
+		expect(maps.at(240, 60).darkChannel).toBeLessThan(0.5)
+		expect(maps.at(254, 60).darkChannel).toBeLessThan(0.95)
+		expect(maps.at(400, 60).darkChannel).toBeCloseTo(1, 6)
+	})
+
 	it('blurs a step less in the small map than in the large one', () => {
 		const maps = buildAux(picture(480, 8, (x) => x < 240 ? 0 : 1))
 		const near = maps.at(250, 4)
@@ -64,20 +106,27 @@ describe('buildAux', () => {
 		}
 	})
 
-	it.each([[256, 171], [480, 320], [600, 400]])('agrees within 2 percent for a picture of %i x %i and the same at double size', (width, height) => {
+	it.each([
+		[256, 171, ['blurSmall', 'blurLarge'], 0.02],
+		// Beside a hard edge the coarse grid of a small picture places the darkest value less exactly.
+		[256, 171, ['darkChannel'], 0.1],
+		[480, 120, MAPS, 0.02],
+		[600, 100, MAPS, 0.02],
+	] as const)('agrees for a picture of %i x %i and the same at double size, %j within %d', (width, height, names, limit) => {
 		const single = buildAux(scene(width, height))
 		const double = buildAux(scene(2 * width, 2 * height))
 		let worst = 0
 
 		for (let y = 0; y < height; y += 1) {
 			for (let x = 0; x < width; x += 1) {
-				for (const map of MAPS) {
-					const corners = [[0, 0], [1, 0], [0, 1], [1, 1]].map(([dx = 0, dy = 0]) => Number(double.at(2 * x + dx, 2 * y + dy)[map]))
-					const mean = corners.reduce((sum, value) => sum + value, 0) / corners.length
-					worst = Math.max(worst, Math.abs(mean - Number(single.at(x, y)[map])))
+				const corners = [[0, 0], [1, 0], [0, 1], [1, 1]].map(([dx = 0, dy = 0]) => double.at(2 * x + dx, 2 * y + dy))
+				const here = single.at(x, y)
+				for (const map of names) {
+					const mean = corners.reduce((sum, corner) => sum + Number(corner[map]), 0) / corners.length
+					worst = Math.max(worst, Math.abs(mean - Number(here[map])))
 				}
 			}
 		}
-		expect(worst).toBeLessThan(0.02)
+		expect(worst).toBeLessThan(limit)
 	})
 })
