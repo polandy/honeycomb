@@ -259,10 +259,10 @@ describe('KEYMAP', () => {
 	})
 
 	// spec: KEYS-001.13
-	it('lists Shift+P for pick-rest and only Shift+X and Shift+U for flag and advance, with no key twice', () => {
+	it('lists Shift+P for pick-rest and only Shift+X and Shift+U for flag and advance, with no key twice outside the vi keys and those inside Edit', () => {
 		expect(KEYMAP.find((entry) => entry.id === 'pick-rest')?.caps).toEqual(['Shift+P'])
 		expect(KEYMAP.find((entry) => entry.id === 'flag-next')?.caps).toEqual(['Shift+X', 'Shift+U'])
-		const caps = KEYMAP.filter((entry) => entry.group !== 'vi').flatMap((entry) => entry.caps)
+		const caps = KEYMAP.filter((entry) => !['vi', 'edit'].includes(entry.group) || entry.id === 'edit').flatMap((entry) => entry.caps)
 		expect(caps.filter((cap, at) => caps.indexOf(cap) !== at)).toEqual([])
 	})
 

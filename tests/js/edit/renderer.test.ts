@@ -290,17 +290,14 @@ describe('a lost context', () => {
 
 describe('dispose', () => {
 	it('leaves nothing alive after 50 renderers', () => {
-		const fake = fakeWebGl()
 		for (let round = 0; round < 50; round += 1) {
-			const renderer = createRenderer(fake.canvas)
+			const { fake, renderer } = rendererWith()
 			renderer.setSource(sourceOf())
 			renderer.draw(EXPOSED, viewOf())
 			expect([fake.textures.size, fake.programs.size]).toEqual([2, 1])
 			renderer.dispose()
+			expect([fake.textures.size, fake.programs.size, fake.shaders.size]).toEqual([0, 0, 0])
 		}
-
-		expect(fake.draws).toHaveLength(50)
-		expect([fake.textures.size, fake.programs.size, fake.shaders.size]).toEqual([0, 0, 0])
 	})
 
 	it('makes every later call throw, and a second dispose changes nothing', () => {
@@ -396,5 +393,32 @@ describe('sourceOfImage', () => {
 		const createCanvas = () => Object.assign(document.createElement('canvas'), { getContext: () => null })
 
 		expect(() => sourceOfImage({ width: 2, height: 2 } as ImageBitmap, PHOTO, createCanvas)).toThrow(EditingUnavailableError)
+	})
+})
+
+describe('a device with small textures', () => {
+	it('takes a preview as large as its limit and refuses a larger one by a typed error, keeping the picture before', () => {
+		const { fake, renderer } = rendererWith({ maxTexture: 6 })
+		renderer.setSource(sourceOf({ width: 6, height: 2 }))
+		const textures = [...fake.textures]
+
+		expect(() => renderer.setSource(sourceOf({ width: 7, height: 2 }))).toThrow(EditingUnavailableError)
+		expect(() => renderer.setSource(sourceOf({ width: 2, height: 7 }))).toThrow('7 px')
+
+		expect([...fake.textures]).toEqual(textures)
+		renderer.draw(NEUTRAL, viewOf())
+		expect(fake.draws).toHaveLength(1)
+	})
+})
+
+describe('dispose', () => {
+	it('gives the context back to the browser, which keeps only a few', () => {
+		const { fake, renderer } = rendererWith()
+		renderer.setSource(sourceOf())
+
+		renderer.dispose()
+
+		expect(fake.textures.size).toBe(0)
+		expect(fake.canvas.getContext('webgl2')?.isContextLost()).toBe(true)
 	})
 })

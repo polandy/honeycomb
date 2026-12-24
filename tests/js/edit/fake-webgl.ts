@@ -53,10 +53,12 @@ export interface Faults {
 	readonly failsToLink?: boolean
 	/** How many times the context is lost while a shader compiles. */
 	readonly lossesInCompile?: number
+	/** The longest edge of a texture the device takes. */
+	readonly maxTexture?: number
 }
 
 /** A canvas with a WebGL2 context that draws nothing and records everything. */
-export function fakeWebGl({ broken = 'no such word', failsToLink = false, lossesInCompile = 0 }: Faults = {}): FakeWebGl {
+export function fakeWebGl({ broken = 'no such word', failsToLink = false, lossesInCompile = 0, maxTexture = 8192 }: Faults = {}): FakeWebGl {
 	const canvas = document.createElement('canvas')
 	const textures = new Set<object>()
 	const programs = new Map<object, Shader[]>()
@@ -109,6 +111,9 @@ export function fakeWebGl({ broken = 'no such word', failsToLink = false, losses
 		UNPACK_FLIP_Y_WEBGL: 18,
 		UNPACK_PREMULTIPLY_ALPHA_WEBGL: 19,
 		UNPACK_COLORSPACE_CONVERSION_WEBGL: 20,
+		MAX_TEXTURE_SIZE: 21,
+		getParameter: (name: number) => name === 21 ? maxTexture : null,
+		getExtension: (name: string) => name === 'WEBGL_lose_context' ? { loseContext: loseSilently } : null,
 		isContextLost: () => isLost,
 		createTexture: () => create(textures, {}),
 		deleteTexture: (texture: object) => textures.delete(texture),

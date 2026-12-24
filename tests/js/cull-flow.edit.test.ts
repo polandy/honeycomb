@@ -1,0 +1,106 @@
+// SPDX-FileCopyrightText: 2026 honeycomb contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// @vitest-environment happy-dom
+import type { EditSettings } from '../../src/logic/edit/schema.ts'
+import type { EditWrite } from '../../src/logic/xmp/edit-merge.ts'
+
+import { flushPromises } from '@vue/test-utils'
+import { describe, expect, it } from 'vitest'
+import { useCull } from '../../src/cull/cull-flow.ts'
+import { stepGone } from '../../src/cull/cull-gone.ts'
+import { useCullHistory } from '../../src/cull/cull-history.ts'
+import { changeText, undoneText } from '../../src/cull/decision-text.ts'
+import { DEFAULT_SETTINGS } from '../../src/logic/settings.ts'
+import { editStep, stepFileId } from '../../src/logic/undo.ts'
+import { ENTRIES, fakeFlags, fakeStorage, NO_SERIES, NO_SIDECARS, NO_TAGS, SAVED_SERIES, SET } from './app-cull.ts'
+
+const write = (settings: EditSettings | null): EditWrite => ({ settings, size: { width: 6, height: 4 }, source: { kind: 'rendered' }, orientation: 1 })
+const NONE = write(null)
+const BRIGHT = write({ values: { exposure: 1 }, grayscale: false, crop: null })
+
+/** An open cull that records the edit steps it puts into effect. */
+async function openCull() {
+	const effects: [names: readonly string[], back: boolean][] = []
+	const cull = useCull({
+		hashImage: () => new Promise(() => undefined),
+		saveVisualHashes: async () => undefined,
+		measureImage: async () => ({ sharpness: 0, focusTile: 0 }),
+		saveQualityValues: async () => undefined,
+		wait: async () => {},
+		warmPreviews: async () => undefined,
+		flags: fakeFlags().api,
+		lookupSeries: NO_SERIES,
+		saveSeries: SAVED_SERIES,
+		tags: NO_TAGS,
+	}, fakeStorage(), () => DEFAULT_SETTINGS, NO_SIDECARS, undefined, (step, back) => effects.push([step.names, back]))
+	cull.open(SET, ENTRIES)
+	await flushPromises()
+	const pair = cull.pictures.value.find((picture) => picture.raw !== null)!
+	return { cull, effects, pair, step: editStep([{ picture: pair, before: NONE, after: BRIGHT }]) }
+}
+
+describe('the note of a history', () => {
+	// spec: EDIT-004.13
+	it('keeps a step that has already taken effect without applying it, and forgets what redo could put again', () => {
+		const applied: [string, boolean][] = []
+		const history = useCullHistory<string>((step, back) => applied.push([step, back]))
+		history.record('pick')
+		history.undo()
+		applied.length = 0
+
+		history.note('edit')
+
+		expect(applied).toEqual([])
+		expect(history.undoable.value).toBe(true)
+		expect(history.redo()).toBeNull()
+		expect(history.undo()).toBe('edit')
+		expect(applied).toEqual([['edit', true]])
+	})
+})
+
+describe('an edit as a step of the cull', () => {
+	// spec: EDIT-004.13
+	it('is taken back and put again once each, in the order of the other steps', async () => {
+		const { cull, effects, pair, step } = await openCull()
+		cull.decide({ kind: 'flag', flag: 'picked' }, [pair])
+		cull.note(step)
+		expect(effects).toEqual([])
+
+		expect(cull.undo()).toBe(step)
+		expect(cull.decisionOf(pair).flag).toBe('picked')
+		expect(cull.redo()).toBe(step)
+		expect(cull.undo()).toBe(step)
+		expect(cull.undo()?.kind).toBe('decision')
+
+		expect(effects).toEqual([[['IMG_10'], true], [['IMG_10'], false], [['IMG_10'], true]])
+	})
+
+	// spec: EDIT-004.13
+	it('is passed over once every file of its photos is gone', async () => {
+		const { cull, effects, step } = await openCull()
+		cull.note(step)
+
+		cull.removeFiles(new Set([2]))
+		expect(stepGone(step, new Set([3]))).toBe(false)
+		cull.removeFiles(new Set([3]))
+
+		expect(stepGone(step, new Set([1, 4]))).toBe(true)
+		expect(cull.undo()).toBeNull()
+		expect(effects).toEqual([])
+	})
+
+	// spec: LOUPE-002.25
+	it('names the file whose photo the loupe shows again', async () => {
+		const { step } = await openCull()
+
+		expect(stepFileId(step)).toBe(2)
+		expect(stepFileId(editStep([]))).toBeNull()
+	})
+
+	it('has words for its toasts', async () => {
+		const { step } = await openCull()
+
+		expect(changeText(step)).toBe('Edited IMG_10')
+		expect(undoneText(step)).toBe('Undid: Edited IMG_10')
+	})
+})

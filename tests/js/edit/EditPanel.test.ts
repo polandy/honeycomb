@@ -146,6 +146,7 @@ describe.each(['panel', 'sheet'] as const)('EditPanel in the layout %s', (layout
 		expect(auto.attributes('role')).toBeUndefined()
 		expect(auto.element.closest('[role=tablist]')).toBeNull()
 		expect(auto.attributes('data-tip')).toBe('Set the Light and Colour sliders automatically')
+		expect(auto.attributes('data-tip-key')).toBe('A')
 		await auto.trigger('click')
 
 		expect(wrapper.emitted('auto')).toEqual([[]])
