@@ -1,13 +1,13 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { PixelGrid } from '../../../../src/logic/edit/aux.ts'
-import type { Adjustment, EditSettings, PixelContext, Rgb, SourceFacts } from '../../../../src/logic/edit/schema.ts'
+import type { Adjustment, Crop, EditSettings, PixelContext, Rgb, SourceFacts } from '../../../../src/logic/edit/schema.ts'
 
 import { describe, expect, it } from 'vitest'
 import { toLinear, toSrgb } from '../../../../src/logic/edit/colour.ts'
 import { HeadNotAvailableError, renderReference } from '../../../../src/logic/edit/reference.ts'
-import { createRegistry } from '../../../../src/logic/edit/registry.ts'
-import { neutral } from '../../../../src/logic/edit/schema.ts'
+import { createRegistry, registry } from '../../../../src/logic/edit/registry.ts'
+import { neutral, paramsOf } from '../../../../src/logic/edit/schema.ts'
 
 const RENDERED: SourceFacts = { kind: 'rendered' }
 const LEVELS = 256
@@ -26,6 +26,51 @@ const reds = (grid: PixelGrid) => Array.from(grid.data).filter((_, index) => ind
 
 function stage(id: string, domain: Adjustment['domain'], reference: Adjustment['reference']): Adjustment {
 	return { id, group: 'light', domain, inputs: ['rendered'], params: [], needs: [], glsl: '', reference }
+}
+
+/** What a stage is handed at every pixel. */
+function contextsOf(src: PixelGrid, values: Record<string, number> = {}, crop: Crop | null = null): readonly PixelContext[] {
+	const seen: PixelContext[] = []
+	const stages = createRegistry([stage('probe', 'linear', (rgb, _values, ctx) => {
+		seen.push(ctx)
+		return rgb
+	})])
+	// A slider away from neutral, so that the stages run.
+	renderReference(src, { values: { contrast: 1, ...values }, grayscale: false, crop }, stages)
+	return seen
+}
+
+/** The same coloured scene at any size, sixteen times as wide as high: a hazy shade, a hard edge and stripes. */
+function scene(width: number): PixelGrid {
+	const height = width / 16
+	const data = Float32Array.from({ length: width * height * 3 }, (_, index) => {
+		const pixel = Math.floor(index / 3)
+		const u = (pixel % width + 0.5) / width
+		const v = (Math.floor(pixel / width) + 0.5) / height
+		const shade = 0.35 + 0.3 * v + (u > 0.6 ? 0.2 : 0)
+		return shade + 0.08 * Math.sin(2 * Math.PI * 60 * u) - 0.05 * (index % 3)
+	})
+	return { source: RENDERED, width, height, data }
+}
+
+/** The picture at half the size, each pixel the mean of four. */
+function halved({ source, width, height, data }: PixelGrid): PixelGrid {
+	const half = { source, width: width / 2, height: height / 2 }
+	const at = (x: number, y: number, channel: number) => data[(y * width + x) * 3 + channel] ?? Number.NaN
+	return {
+		...half,
+		data: Float32Array.from({ length: half.width * half.height * 3 }, (_, index) => {
+			const pixel = Math.floor(index / 3)
+			const [x, y, channel] = [2 * (pixel % half.width), 2 * Math.floor(pixel / half.width), index % 3]
+			return (at(x, y, channel) + at(x + 1, y, channel) + at(x, y + 1, channel) + at(x + 1, y + 1, channel)) / 4
+		}),
+	}
+}
+
+/** The mean absolute difference of two pictures of one size. */
+function meanDifference(a: PixelGrid, b: PixelGrid): number {
+	expect(a.data).toHaveLength(b.data.length)
+	return a.data.reduce((sum, value, index) => sum + Math.abs(value - (b.data[index] ?? Number.NaN)), 0) / a.data.length
 }
 
 describe('renderReference', () => {
@@ -124,7 +169,92 @@ describe('renderReference', () => {
 		renderReference(src, edit({ exposure: 1 }), stages)
 
 		expect(seen.map(([ctx]) => [ctx.x, ctx.y])).toEqual([[0, 0], [1, 0], [0, 1], [1, 1]])
-		expect(seen[0]).toEqual([{ x: 0, y: 0, width: 2, height: 2, grayscale: false, aux: { blurSmall: 0, blurLarge: 0 } }, { ...neutral(RENDERED).values, exposure: 1 }])
+		expect(seen[0]).toEqual([{
+			x: 0,
+			y: 0,
+			width: 2,
+			height: 2,
+			grayscale: false,
+			luminance: 0,
+			neighbours: 0,
+			frame: { x: -0.5, y: -0.5 },
+			aux: { blurSmall: 0, blurLarge: 0, darkChannel: 0, airlight: [0.5, 0.5, 0.5] },
+		}, { ...neutral(RENDERED).values, exposure: 1 }])
+	})
+
+	it('hands a stage the encoded luminance of the source pixel and of its four neighbours, which repeat at the edge', () => {
+		const levels = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 1]
+		const src: PixelGrid = { source: RENDERED, width: 3, height: 3, data: Float32Array.from(levels.flatMap(grey)) }
+		const seen = contextsOf(src, { exposure: 1 })
+
+		expect(seen[4]?.luminance).toBeCloseTo(0.5, 6)
+		expect(seen[4]?.neighbours).toBeCloseTo((0.2 + 0.4 + 0.6 + 0.8) / 4, 6)
+		expect(seen[0]?.neighbours).toBeCloseTo((0.1 + 0.2 + 0.1 + 0.4) / 4, 6)
+		expect(seen[8]?.neighbours).toBeCloseTo((0.8 + 1 + 0.6 + 1) / 4, 6)
+	})
+
+	it.each([
+		[512, 1],
+		[1024, 1],
+		[1536, 1.5],
+		[2048, 2],
+	])('looks for the neighbours in a picture of %i px one pixel of the 1024 px preview away, at least one of its own', (width, distance) => {
+		const spot = 200
+		const seen = contextsOf(row(Array.from({ length: width }, (_, x) => grey(x === spot ? 1 : 0))))
+		// Above and below lie outside this one-row picture, so the pixel itself stands in for them.
+		const at = (offset: number) => 4 * (seen[spot + offset]?.neighbours ?? Number.NaN)
+		const part = distance % 1
+
+		expect(at(Math.floor(distance))).toBeCloseTo(1 - part, 6)
+		expect(at(-Math.floor(distance))).toBeCloseTo(1 - part, 6)
+		expect(at(Math.floor(distance) + 1)).toBeCloseTo(part, 6)
+		expect(at(Math.floor(distance) + 2)).toBeCloseTo(0, 6)
+	})
+
+	it('hands a stage its place in the crop, from the centre to the edges at 1', () => {
+		const src: PixelGrid = { source: RENDERED, width: 8, height: 4, data: new Float32Array(96) }
+		const whole = contextsOf(src)
+		const cropped = contextsOf(src, {}, { cx: 2, cy: 1, w: 4, h: 2, angle: 0 })
+		const turned = contextsOf(src, {}, { cx: 0, cy: 0, w: 4, h: 2, angle: 90 })
+
+		expect(whole[0]?.frame).toEqual({ x: -0.875, y: -0.75 })
+		expect(whole.at(-1)?.frame).toEqual({ x: 0.875, y: 0.75 })
+		expect(cropped[2 * 8 + 4]?.frame).toEqual({ x: -0.75, y: -0.5 })
+		expect(cropped.at(-1)?.frame).toEqual({ x: 0.75, y: 0.5 })
+		// A pixel half right of and one and a half below the centre, on the turned axes.
+		expect(turned[3 * 8 + 4]?.frame?.x).toBeCloseTo(1.5 / 2, 9)
+		expect(turned[3 * 8 + 4]?.frame?.y).toBeCloseTo(-0.5, 9)
+	})
+
+	it('names every parameter of a rendered picture in exactly one registered stage', () => {
+		const named = registry.ordered('rendered').flatMap((adjustment) => adjustment.params.map((spec) => spec.id))
+
+		expect(named.toSorted()).toEqual(paramsOf('rendered').map((spec) => spec.id).toSorted())
+	})
+
+	it.each(paramsOf('rendered').map((spec) => [spec.id, spec] as const))('changes the picture with the slider %s', (id, spec) => {
+		// Midpoint and Feather shape a vignette that is there.
+		const base: Record<string, number> = spec.parent === undefined ? {} : { [spec.parent]: -100 }
+		const before = renderReference(scene(256), edit(base))
+		const after = renderReference(scene(256), edit({ ...base, [id]: spec.max }))
+
+		expect(meanDifference(before, after)).toBeGreaterThan(1 / 255)
+	})
+
+	it.each([
+		['texture', 1],
+		['clarity', 3],
+		['dehaze', 3],
+		['vignette', 3],
+		['sharpening', 0.5],
+	])('gives the same look at 512 px and at 1024 px with %s at +60', (id, effect) => {
+		const [small, large] = [scene(512), scene(1024)]
+		const settings = edit({ [id]: 60 })
+		const [out, outLarge] = [renderReference(small, settings), renderReference(large, settings)]
+
+		expect(meanDifference(out, halved(outLarge))).toBeLessThanOrEqual(2 / 255)
+		// The slider does something here, so that equal looks are no accident.
+		expect(meanDifference(out, small)).toBeGreaterThan(effect / 255)
 	})
 
 	it.each([

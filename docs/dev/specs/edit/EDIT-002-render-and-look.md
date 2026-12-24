@@ -81,6 +81,34 @@ The numbers the stages work with:
   edge, also where that is a fraction of a pixel. From a long edge of 256 px on, the maps of a
   picture and of the same picture at double size agree within 0.02; below that the copy is too
   coarse to promise it. A stage reads a map at its pixel by bilinear interpolation.
+- **Dehaze** works on linear light: each channel becomes `(c − A) / t + A`, held at 0 or above, with
+  the transmission `t = 1 − 0.7·d·dark` held within 0.25 … 2.5, `d` the slider from −1 to 1, `A` the
+  airlight and `dark` the dark channel. Where `t` is 1 the pixel stays as it is. The airlight goes
+  through the white balance stage first, as the pixels did, so haze of the airlight's colour keeps
+  its white-balanced colour; a RAW picture has no such stage, and its airlight stays as it is.
+- **The airlight and the dark channel** come from the unedited picture, in linear light on the grid
+  of the large map. The airlight is the mean colour of the 1 % of that grid (at least 5 places)
+  whose lowest channel is the brightest, and at least 0.5 per channel, so a black picture divides by
+  no near zero. The dark channel is the lowest channel as a share of the airlight, at most 1, the
+  minimum over a box of radius 1 of 120, then a box blur of radius 2 of 120, twice; both widths are
+  shares of the long edge. A picture and the same picture at double size agree within 0.02 from a
+  long edge of 480 px on, and within 0.1 from 256 px on.
+- **Texture and Clarity** are one stage on encoded values that adds
+  `1.4·x·(y − small) + 0.9·l·(y − large)·(1 − (2y − 1)²)` to every channel, with `x` and `l` the
+  sliders from −1 to 1, `y` the luminance of the encoded source pixel, before every other stage, and
+  `small` and `large` the blurred maps. A flat field therefore stays flat whatever the other
+  sliders do.
+- **Sharpening** adds `1.5·s·(y − n)` to every channel on encoded values, with `s` the slider from 0
+  to 1 (150) and `n` the mean of `y` over the four source neighbours. Their distance is 1/1024 of
+  the picture's long edge, at least one pixel of the picture drawn; a fraction of a pixel is read by
+  linear interpolation, and past the edge the last pixel repeats.
+- **Vignette** multiplies linear light by 2 to the power of `k·v·w`, with `v` the slider from −1 to
+  1 and `k` 2.5 when it darkens, 1.5 when it brightens. With Midpoint `m` and Feather `f` from 0 to
+  1, `w = smoothstep(m·(1 − f), m + f·(1 − m) + 0.25, r)`, where `r` is the distance from the crop's
+  centre along the axes of the turned frame, 0 there and 1 at a corner. At Feather 100 Midpoint has
+  no effect.
+- The reference renderer draws the whole picture and takes the crop in pixels of the picture it
+  draws; only the Vignette reads it. No crop, or an empty one, is the whole picture.
 
 The constants are the mockup's, the starting values for the fit (task T21).
 
@@ -121,8 +149,9 @@ stages), and one uniform per parameter
 - **Then** the result changes monotonically with the slider in the direction its name says, and no
   value leaves 0 … 1; Exposure +1 doubles a linear mid-grey below the shoulder
 - Status: proven in the reference renderer for Exposure and Contrast (T05) and for Highlights,
-  Shadows, Whites and Blacks (T06) and for Temp, Tint, Vibrance and Saturation (T07); open for the
-  other sliders (T08)
+  Shadows, Whites and Blacks (T06), for Temp, Tint, Vibrance and Saturation (T07) and for Texture,
+  Clarity, Dehaze, Vignette and Sharpening (T08): Texture, Clarity and Sharpening raise the contrast
+  across an edge, Dehaze that of a hazed ramp; open for the shader (T09)
 
 ### EDIT-002.4 – A slider acts on its own region
 
@@ -150,6 +179,7 @@ stages), and one uniform per parameter
 - **Then** Texture, Clarity and Sharpening leave the flat field flat at any value, Dehaze raises the
   ramp's contrast and never yields a negative value, and Vignette is symmetric, 0 at the centre,
   monotone with the radius, with Midpoint and Feather moving the falloff as named
+- Status: proven in the reference renderer (T08); open for the shader (T09) and a RAW picture
 
 ### EDIT-002.7 – The shader matches the reference
 
@@ -206,3 +236,4 @@ for wide-gamut files and the *Later* adjustments.
 | 2026-12-23 | The reference renderer with Exposure and Contrast (task T05): the numbers the stages work with, the status of EDIT-002.1 and .3 |
 | 2026-12-23 | Highlights, Shadows, Whites and Blacks and the blurred luminance maps (task T06): their formulas, the status of EDIT-002.3 and .4 |
 | 2026-12-24 | White balance as increments, Vibrance, Saturation and Black and white (task T07): their formulas, the status of EDIT-002.3 and .5 |
+| 2026-12-24 | Texture, Clarity, Dehaze, Vignette and Sharpening, the dark channel and the airlight (task T08): their formulas, the status of EDIT-002.3 and .6 |
