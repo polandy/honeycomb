@@ -27,7 +27,8 @@ buttons it comes first in the row of the other controls. The reject-first bar ne
 *Edit* opens a sibling screen of the loupe, which stays behind it, hidden and inert. The controls
 named below show once they work; until then none of them stands there disabled. From 900 px wide a
 340 px side panel shows the groups Light, Colour, Effects, Detail as an accordion with a tool rail
-(Adjust, Before, Split view, Crop, Copy settings, Paste settings, Copy to next, Reset, What is saved, Export); below
+(Adjust, Before, Split view, Crop, Copy settings, Paste settings, Copy to next, Reset, What is
+saved, Export); below
 900 px a bottom sheet of fixed height has the tabs Auto, Light, Colour, Effects, Detail, Crop and
 shows one group, with Copy settings, Paste settings, Copy to next and the info overlay in the ⋮
 menu. Rows of the *Later* list are shown disabled with a *Later* chip.
