@@ -7,6 +7,7 @@ import type { EditWrite } from '../logic/xmp/edit-merge.ts'
 import type { ToastAction } from '../shared/toast.ts'
 import type { CopyActions } from './edit-button.ts'
 import type { EditClip } from './edit-clipboard.ts'
+import type { PasteResult } from './paste-edit.ts'
 
 import { computed, ref, shallowRef } from 'vue'
 import { editStep } from '../logic/undo.ts'
@@ -19,7 +20,7 @@ import { copiedText, nothingCopiedText, notPastedText, pastedText } from './copy
 import { checkedCount, clipOf, copiedPhoto } from './edit-clipboard.ts'
 import { useEditContext } from './edit-context.ts'
 import { photoNotLoadedText, savingText } from './edit-text.ts'
-import { pasteEdit } from './paste-edit.ts'
+import { pasteEdit, undoable } from './paste-edit.ts'
 
 /** The loupe whose photos are copied and pasted onto. */
 interface CopiedLoupe {
@@ -34,6 +35,8 @@ interface CopiedLoupe {
 	/** Takes the latest step back and shows its photo. */
 	readonly undo: () => void
 }
+
+type Tried = PasteResult['tried']
 
 /** Copy settings, Paste settings and Copy to next on the loupe's photo, each paste saved at once (EDIT-006). */
 export function useLoupeCopy({ shown, mayEdit, element, page, say, sayError, note, undo }: CopiedLoupe) {
@@ -70,22 +73,25 @@ export function useLoupeCopy({ shown, mayEdit, element, page, say, sayError, not
 		return null
 	}
 
-	/** Pastes onto one photo and saves it; answers the change, null after saying why it failed. */
-	async function pasteOnto(picture: Picture<ListingEntry>, clip: EditClip, again: () => void): Promise<EditChange | null> {
-		const { written, failed } = await pasteEdit([picture], clip, { context: context!, mayWrite: () => true })
+	/** Pastes onto one photo and saves it; answers the change, null after saying why it failed, with `again` for the failed write. */
+	async function pasteOnto(picture: Picture<ListingEntry>, clip: EditClip, before: Tried, again: (tried: Tried) => void): Promise<EditChange | null> {
+		const { written, failed, tried } = await pasteEdit([picture], clip, { context: context!, mayWrite: () => true, tried: before })
+		const changes = undoable({ written, tried: tried.filter((each) => !before.includes(each)) })
+		if (changes.length > 0) {
+			note(editStep(changes))
+		}
 		const [change] = written
 		if (change === undefined) {
-			sayError(notPastedText(failed), { label: t('honeycomb', 'Try again'), run: again })
+			sayError(notPastedText(failed), { label: t('honeycomb', 'Try again'), run: () => again(tried) })
 			return null
 		}
-		note(editStep(written))
 		return change
 	}
 
 	/** Pastes the copied settings onto a photo. */
-	function pasteTo(picture: Picture<ListingEntry>, clip: EditClip) {
+	function pasteTo(picture: Picture<ListingEntry>, clip: EditClip, before: Tried = []) {
 		busy(async () => {
-			const change = await pasteOnto(picture, clip, () => pasteTo(picture, clip))
+			const change = await pasteOnto(picture, clip, before, (tried) => pasteTo(picture, clip, tried))
 			if (change !== null) {
 				say(pastedText(clip, change.after.source.kind), undoAction())
 			}
@@ -93,14 +99,14 @@ export function useLoupeCopy({ shown, mayEdit, element, page, say, sayError, not
 	}
 
 	/** Copies the shown photo's checked settings to the next one and shows that (EDIT-006.10). */
-	function carry(from: Picture<ListingEntry>, to: Picture<ListingEntry>) {
+	function carry(from: Picture<ListingEntry>, to: Picture<ListingEntry>, before: Tried = []) {
 		busy(async () => {
 			const edit = await editOf(from)
 			if (edit === null) {
 				return
 			}
 			const clip = clipOf(edit, from.baseName, context!.clipboard.selection.value)
-			const change = await pasteOnto(to, clip, () => carry(from, to))
+			const change = await pasteOnto(to, clip, before, (tried) => carry(from, to, tried))
 			if (change !== null) {
 				// The person may have paged on while it was written.
 				if (pictureAt(0) === from) {

@@ -68,9 +68,20 @@ settings* copied. With nothing checked in the remembered selection it is dimmed:
 setting to copy".
 
 **The job** of a selection has *Stop*, no *Pause*. While it runs, *Paste settings* is dimmed with
-"Paste settings is running". Its end offers *Undo*, which takes back every photo it wrote as one
-step, and *Try again*, which pastes only onto the photos that failed. Without a connection each photo
-fails with "No connection".
+"Paste settings is running". Its end offers *Undo* and *Try again*, which pastes only onto the
+photos that failed. Without a connection each photo fails with "No connection".
+
+*Undo* of the job takes back, as one step, every photo that still has the paste. A photo edited
+after the paste keeps that edit and is reported as skipped ("edited since"); a turn made after a
+paste that did not turn the photo stays too. It runs with progress and *Stop* like the paste, waits
+for an edit that is still being saved, and says how many photos it took back once they are written.
+When it took back all, the strip closes; else its report names the taken back, the skipped and the
+failed photos, and *Undo* goes on with those that still have the paste.
+
+**A pair with one sidecar written.** When a paste reaches only one sidecar of a pair, the photo
+counts as failed, but the paste is an undo step all the same. *Try again* keeps the edit before the
+first try as the one to undo to, unless the photo was edited in between. This holds for the job, for
+*Paste settings* in the loupe and for *Copy to next*.
 
 ## Acceptance criteria
 
@@ -164,8 +175,9 @@ fails with "No connection".
   job reaches them, and the end report lists the written, the skipped (read only, a video, which
   has no edit, or a photo in Immich) and the failed pictures by name; *Stop* ends after the picture
   in flight and says how many were done; a second paste is refused while it runs, *Try again* pastes
-  onto the failed ones, and *Undo* takes all back. With no photo that can be edited *Paste settings*
-  is dimmed with "None of the selected photos can be edited"
+  onto the failed ones, and *Undo* takes back every photo not edited since, on all its sidecars.
+  With no photo that can be edited *Paste settings* is dimmed with "None of the selected photos can
+  be edited"
 
 ### EDIT-006.13 – The phone loupe keeps its title row
 
@@ -187,4 +199,4 @@ users.
 | 2026-12-21 | The Profile group of a RAW picture; paste between input kinds is EDIT-012.3 and .4 (ADR 0126, task T00) |
 | 2026-12-22 | Paste on a selection skips a video (.12); *Copy to next* never writes to one and copy and paste are not offered on it (.10, ADR 0125) |
 | 2026-12-23 | The selection and paste logic of .4, .8 and .9 (T11); the dialog, the toasts and Rotate and Flip come with T16. Noise reduction is in Detail |
-| 2026-12-24 | The dialog, the toasts, *Copy to next* and the job (T16): what is copied and where it is pasted, Rotate and Flip as they stand on the source, going on to the next photo (.10), *Try again* and *Undo* of the job (.12) |
+| 2026-12-24 | The dialog, the toasts, *Copy to next* and the job (T16): what is copied and where it is pasted, Rotate and Flip as they stand on the source, going on to the next photo (.10), *Try again* and *Undo* of the job, which keeps an edit made after the paste (.12) |

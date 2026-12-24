@@ -16,7 +16,7 @@ import { nextBlockedText, pasteBlockedText } from './copy-entries.ts'
 import { focusKeeper } from './copy-focus.ts'
 import { copiedText, notPastedText, pastedText } from './copy-text.ts'
 import { checkedCount, clipOf, copiedPhoto } from './edit-clipboard.ts'
-import { pastedState, pasteEdit } from './paste-edit.ts'
+import { pastedState, pasteEdit, undoable } from './paste-edit.ts'
 
 /** The open edit whose settings are copied and pasted onto. */
 interface CopiedEdit {
@@ -42,14 +42,19 @@ export function useEditCopy({ context, edit, pictures, index, mayEdit, waitText,
 	let giveFocusBack = (): void => undefined
 	const pictureAt = (offset: number) => pictures()[index() + offset]
 
-	/** Writes the shown edit's checked settings onto the next photo; false when it stays as it was. */
+	/** Writes the shown edit's checked settings onto the next photo and keeps the undo step; null after saying why it failed. */
 	async function writeNext(target: Picture<ListingEntry>, clip: EditClip): Promise<EditStep | null> {
-		const { written, failed } = await pasteEdit([target], clip, { context, mayWrite: () => true })
-		if (written.length === 0) {
-			sayError(notPastedText(failed))
+		const result = await pasteEdit([target], clip, { context, mayWrite: () => true })
+		const changes = undoable(result)
+		const step = changes.length === 0 ? null : editStep(changes)
+		if (step !== null) {
+			note(step)
+		}
+		if (result.written.length === 0) {
+			sayError(notPastedText(result.failed))
 			return null
 		}
-		return editStep(written)
+		return step
 	}
 
 	/** Saves this photo, copies its checked settings to the next one and goes there (EDIT-006.10). */
@@ -61,7 +66,6 @@ export function useEditCopy({ context, edit, pictures, index, mayEdit, waitText,
 			if (step === null) {
 				return false
 			}
-			note(step)
 			done = { step, clip }
 			return true
 		})

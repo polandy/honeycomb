@@ -5,48 +5,60 @@ import type { EditState } from '../logic/edit/session.ts'
 import type { ListingEntry, SourceEntry } from '../logic/listing.ts'
 import type { Size } from '../logic/loupe-zoom.ts'
 import type { Picture } from '../logic/pairing.ts'
-import type { SidecarFailure, SidecarFailureReason } from '../logic/sidecar-sync.ts'
+import type { SidecarFailure } from '../logic/sidecar-sync.ts'
 import type { EditChange } from '../logic/undo.ts'
 import type { EditWrite } from '../logic/xmp/edit-merge.ts'
 import type { EditClip } from './edit-clipboard.ts'
-import type { EditContext } from './edit-context.ts'
+import type { PasteContext } from './take-back.ts'
 
 import { paste } from '../logic/edit/clipboard.ts'
 import { orientedSize } from '../logic/edit/geometry.ts'
 import { isNeutral } from '../logic/edit/schema.ts'
 import { imageMember } from '../logic/image-tiers.ts'
 import { isListingPicture } from '../logic/listing.ts'
-import { UNREACHABLE } from '../logic/sidecar-sync.ts'
 import { isVideoEntry } from '../logic/video.ts'
 import { reorientedCrop } from '../logic/xmp/edit-merge.ts'
-import { logger } from '../shared/logger.ts'
-import { writeEdits } from './edit-save.ts'
+import { sidecarTargets } from '../logic/xmp/targets.ts'
+import { fireAndLog } from '../shared/fire-and-log.ts'
 import { NOTHING } from './session-state.ts'
+import { formerEdit, isTurned, readSaved, saveEdit } from './take-back.ts'
 import { FLIP_ID, orientationFrom, ROTATE_ID, turnParts } from './turn-parts.ts'
 
 /** Why a paste leaves a picture as it is. */
 const SKIP = { READ_ONLY: 'readOnly', VIDEO: 'video', NO_SIDECAR: 'noSidecar' } as const
 export type SkipReason = typeof SKIP[keyof typeof SKIP]
 
-/** What a paste did, each picture in one of the lists; those after a stop in none. */
+/** A paste that failed: the edit before and the one it was writing, and whether that reached one of the sidecars. */
+interface TriedPaste extends EditChange {
+	readonly reached: boolean
+}
+
+/** What a paste did, each picture written, skipped or failed; those after a stop in none. */
 export interface PasteResult {
 	readonly written: readonly EditChange[]
 	readonly skipped: readonly { readonly picture: Picture<SourceEntry>, readonly reason: SkipReason }[]
 	readonly failed: readonly SidecarFailure[]
+	/** The writes that failed, for another try and for undo. */
+	readonly tried: readonly TriedPaste[]
 	readonly stopped: boolean
 }
 
 /** What a paste works with. */
 interface PasteDeps {
-	readonly context: Pick<EditContext, 'read' | 'write' | 'edits'>
+	readonly context: PasteContext
 	readonly mayWrite: (picture: Picture<SourceEntry>) => boolean
+	/** The failed writes this paste tries again. */
+	readonly tried?: readonly TriedPaste[]
 	/** Hears of every answered picture. */
 	readonly onAnswer?: (result: PasteResult) => void
 	/** Asked before each picture. */
 	readonly isStopped?: () => boolean
 }
 
-const FAILED: SidecarFailureReason = 'failed'
+/** What an undo takes back: also a pair of which only one sidecar was written. */
+export function undoable({ written, tried }: Pick<PasteResult, 'written' | 'tried'>): readonly EditChange[] {
+	return [...written, ...tried.filter(({ reached }) => reached)]
+}
 
 /** Why the picture cannot take an edit, null when it can (EDIT-004.2). */
 export function skipReason(picture: Picture<SourceEntry>, mayWrite: (picture: Picture<SourceEntry>) => boolean): SkipReason | null {
@@ -78,38 +90,38 @@ function pastedEdit(before: EditWrite, clip: EditClip): EditWrite {
 	return { ...before, settings: isNeutral(settings, before.source) ? null : settings, orientation }
 }
 
-/** The picture's saved edit, or its failure. */
-async function readBefore(context: PasteDeps['context'], picture: Picture<ListingEntry>): Promise<EditWrite | SidecarFailure> {
-	const failure = (reason: SidecarFailureReason): SidecarFailure => ({ picture, path: (picture.sidecars[0] ?? imageMember(picture)).path, reason })
-	try {
-		const answer = await context.read(picture)
-		return 'edit' in answer ? answer.edit : failure(answer.failed)
-	} catch (error) {
-		logger.warn('Could not read the edit to paste onto', { error })
-		return failure(navigator.onLine ? FAILED : UNREACHABLE)
-	}
+/** How many sidecars a write of the picture goes to. */
+function targetCount(picture: Picture<ListingEntry>): number {
+	const { existing, created } = sidecarTargets(picture)
+	return existing.length + created.length
 }
 
-/** Pastes onto one picture and shows it at once; answers what to undo, or the failures. */
-async function pasteOnto(context: PasteDeps['context'], picture: Picture<ListingEntry>, clip: EditClip): Promise<EditChange | readonly SidecarFailure[]> {
-	const before = await readBefore(context, picture)
-	if ('reason' in before) {
-		return [before]
+/** Pastes onto one picture and shows it at once; `earlier` is its failed try, whose edit before stays the one to undo to. */
+async function pasteOnto(context: PasteContext, picture: Picture<ListingEntry>, clip: EditClip, earlier: TriedPaste | undefined): Promise<Pick<PasteResult, 'written' | 'failed' | 'tried'>> {
+	const current = await readSaved(context, picture)
+	if ('reason' in current) {
+		return { written: [], failed: [current], tried: earlier === undefined ? [] : [earlier] }
 	}
-	const after = pastedEdit(before, clip)
-	context.edits.put(picture, after)
-	const failed = await writeEdits(context.write, [{ picture, edit: after, ...(after.orientation === before.orientation ? {} : { orientation: after.orientation }) }])
-	if (failed.length > 0) {
-		context.edits.takeBack(picture, after)
-		return failed
+	const former = earlier === undefined ? null : formerEdit(earlier, current)
+	const before = former ?? current
+	const change = { picture, before, after: pastedEdit(before, clip) }
+	const failed = await saveEdit(context, picture, change.after, isTurned(change))
+	if (failed.length === 0) {
+		return { written: [change], failed, tried: [] }
 	}
-	context.edits.keep(picture, after)
-	return { picture, before, after }
+	if (earlier?.reached && former !== null) {
+		return { written: [], failed, tried: [earlier] }
+	}
+	const reached = failed.length < targetCount(picture)
+	if (reached) {
+		fireAndLog(context.edits.reload(picture), 'read the edit after a paste that reached one sidecar')
+	}
+	return { written: [], failed, tried: [{ ...change, reached }] }
 }
 
 /** Pastes the copied settings onto the pictures in their order, one at a time; a failed one never stops the rest (EDIT-006.8, .12). */
-export async function pasteEdit(pictures: readonly Picture<SourceEntry>[], clip: EditClip, { context, mayWrite, onAnswer = () => undefined, isStopped = () => false }: PasteDeps): Promise<PasteResult> {
-	let result: PasteResult = { written: [], skipped: [], failed: [], stopped: false }
+export async function pasteEdit(pictures: readonly Picture<SourceEntry>[], clip: EditClip, { context, mayWrite, tried = [], onAnswer = () => undefined, isStopped = () => false }: PasteDeps): Promise<PasteResult> {
+	let result: PasteResult = { written: [], skipped: [], failed: [], tried: [], stopped: false }
 	for (const picture of pictures) {
 		if (isStopped()) {
 			return { ...result, stopped: true }
@@ -118,8 +130,8 @@ export async function pasteEdit(pictures: readonly Picture<SourceEntry>[], clip:
 		if (reason !== null || !isListingPicture(picture)) {
 			result = { ...result, skipped: [...result.skipped, { picture, reason: reason ?? SKIP.NO_SIDECAR }] }
 		} else {
-			const answer = await pasteOnto(context, picture, clip)
-			result = 'after' in answer ? { ...result, written: [...result.written, answer] } : { ...result, failed: [...result.failed, ...answer] }
+			const answer = await pasteOnto(context, picture, clip, tried.find((each) => each.picture === picture))
+			result = { ...result, written: [...result.written, ...answer.written], failed: [...result.failed, ...answer.failed], tried: [...result.tried, ...answer.tried] }
 		}
 		onAnswer(result)
 	}

@@ -365,7 +365,7 @@ onMounted(() => focus(FIRST_ROW))
 		max-width: none;
 		height: auto;
 		max-height: calc(100% - 24px - env(safe-area-inset-top, 0px));
-		border-radius: 16px 16px 0 0;
+		border-radius: var(--border-radius-container-large) var(--border-radius-container-large) 0 0;
 	}
 
 	.copy-settings.modal-mask .dialog__content {

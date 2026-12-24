@@ -176,6 +176,12 @@ export function provideEditContext({ sync, toast, imageUrl, turnOf, setOrientati
 		}
 	}
 
+	const flush: EditContext['flush'] = async () => {
+		while (running.size > 0) {
+			await Promise.allSettled([...running])
+		}
+	}
+
 	/** Shows the edits at once and writes them; takes a failed one back and says why. */
 	async function apply(changes: readonly PictureEdit[], again: () => void) {
 		changes.forEach(({ picture, edit }) => edits.put(picture, edit))
@@ -188,7 +194,7 @@ export function provideEditContext({ sync, toast, imageUrl, turnOf, setOrientati
 	}
 
 	const effect: EditContext['effect'] = (step, back) => fireAndLog(apply(step.changes.map((change) => changeOf(change, back)), () => effect(step, back)), 'write the edit of an undo step')
-	const pasteJob = usePasteJob({ context: { read, write, edits, effect }, announce: statusRegion.announce, say: toast.show })
+	const pasteJob = usePasteJob({ context: { read, write, edits, flush, pending }, announce: statusRegion.announce, say: toast.show })
 	jobs.register(pasteJob.job)
 
 	const context: EditContext = {
@@ -208,11 +214,7 @@ export function provideEditContext({ sync, toast, imageUrl, turnOf, setOrientati
 		read,
 		write,
 		pending,
-		flush: async () => {
-			while (running.size > 0) {
-				await Promise.allSettled([...running])
-			}
-		},
+		flush,
 		effect,
 		open: shallowRef(null),
 		finishOpen: () => context.open.value?.finish() ?? null,

@@ -6,6 +6,7 @@ import type { SidecarFailure } from '../logic/sidecar-sync.ts'
 import type { EditClip } from './edit-clipboard.ts'
 import type { PanelTab } from './edit-rows.ts'
 import type { PasteResult, SkipReason } from './paste-edit.ts'
+import type { TakenBack } from './take-back.ts'
 
 import { CROP_ID, GRAYSCALE_ID, settingsOf, STRAIGHTEN_ID } from '../logic/edit/copy-selection.ts'
 import { INCREMENTAL_TEMPERATURE_ID, INCREMENTAL_TINT_ID, neutral, PARAMS, PROFILE_ID, TEMPERATURE_ID } from '../logic/edit/schema.ts'
@@ -15,6 +16,7 @@ import { sidecarFailureReason } from '../sidecars/sidecar-text.ts'
 import { STRAIGHTEN } from './crop-shape.ts'
 import { CROP_TAB, GROUPS } from './edit-rows.ts'
 import { paramLabel, profileNames, tabLabel, valueText } from './edit-text.ts'
+import { CHANGED } from './take-back.ts'
 import { FLIP_ID, ROTATE_ID, turnParts } from './turn-parts.ts'
 
 const WHITE_BALANCE_ID = 'whiteBalance'
@@ -153,33 +155,64 @@ export function notPastedText(failed: readonly SidecarFailure[]): string {
 }
 
 /** The photos that failed, once each: a pair has two sidecars. */
-export function failedPictures({ failed }: PasteResult): readonly SidecarFailure['picture'][] {
+export function failedPictures({ failed }: Pick<PasteResult, 'failed'>): readonly SidecarFailure['picture'][] {
 	return [...new Set(failed.map(({ picture }) => picture))]
 }
 
-/** What a paste job did: "2 written, 1 skipped". */
-export function outcomeText(result: PasteResult): string {
+/** The first count with how many were skipped and failed beside it. */
+function withLeft(first: string, result: Pick<PasteResult | TakenBack, 'skipped' | 'failed'>): string {
 	const failed = failedPictures(result).length
 	return [
-		t('honeycomb', '{count} written', { count: formatNumber(result.written.length) }),
+		first,
 		...(result.skipped.length === 0 ? [] : [t('honeycomb', '{count} skipped', { count: formatNumber(result.skipped.length) })]),
 		...(failed === 0 ? [] : [t('honeycomb', '{count} failed', { count: formatNumber(failed) })]),
 	].join(', ')
 }
 
-const SKIP_TEXT: Readonly<Record<SkipReason, () => string>> = {
+/** What a paste job did: "2 written, 1 skipped". */
+export function outcomeText(result: PasteResult): string {
+	return withLeft(t('honeycomb', '{count} written', { count: formatNumber(result.written.length) }), result)
+}
+
+/** What the undo of a paste job did: "2 taken back, 1 skipped". */
+export function takenBackText(answer: TakenBack): string {
+	return withLeft(t('honeycomb', '{count} taken back', { count: formatNumber(answer.taken.length) }), answer)
+}
+
+const SKIP_TEXT: Readonly<Record<SkipReason | typeof CHANGED, () => string>> = {
 	readOnly: () => t('honeycomb', 'read only'),
 	video: () => t('honeycomb', 'a video'),
 	noSidecar: () => t('honeycomb', 'in Immich'),
+	[CHANGED]: () => t('honeycomb', 'edited since'),
+}
+
+type Named = { readonly picture: { readonly baseName: string } }
+
+/** The done photos by name, in the sentence of `say`, and the skipped ones with their reasons. */
+function namedText(done: readonly Named[], skipped: PasteResult['skipped'] | TakenBack['skipped'], say: (names: string) => string): string {
+	const names = done.map(({ picture }) => picture.baseName).join(', ')
+	const left = skipped.map(({ picture, reason }) => t('honeycomb', '{name} ({reason})', { name: picture.baseName, reason: SKIP_TEXT[reason]() }, undefined, PLAIN_TEXT)).join(', ')
+	return [
+		...(names === '' ? [] : [say(names)]),
+		...(left === '' ? [] : [t('honeycomb', 'Skipped: {names}.', { names: left }, undefined, PLAIN_TEXT)]),
+	].join(' ')
 }
 
 /** The written and the skipped photos by name, for the job's end report. */
 export function reportText({ written, skipped }: PasteResult): string {
-	const names = written.map(({ picture }) => picture.baseName).join(', ')
-	const left = skipped.map(({ picture, reason }) => t('honeycomb', '{name} ({reason})', { name: picture.baseName, reason: SKIP_TEXT[reason]() }, undefined, PLAIN_TEXT)).join(', ')
+	return namedText(written, skipped, (names) => t('honeycomb', 'Written: {names}.', { names }, undefined, PLAIN_TEXT))
+}
+
+/** The same report of the job's undo. */
+export function undoReportText({ taken, skipped }: TakenBack): string {
+	return namedText(taken, skipped, (names) => t('honeycomb', 'Taken back: {names}.', { names }, undefined, PLAIN_TEXT))
+}
+
+/** What the undo of a paste job left: edits made since, and photos it can go on with. */
+export function undoNoteText({ skipped, left }: TakenBack): string {
 	return [
-		...(names === '' ? [] : [t('honeycomb', 'Written: {names}.', { names }, undefined, PLAIN_TEXT)]),
-		...(left === '' ? [] : [t('honeycomb', 'Skipped: {names}.', { names: left }, undefined, PLAIN_TEXT)]),
+		...(skipped.length === 0 ? [] : [t('honeycomb', 'Photos edited after the paste keep that edit.')]),
+		...(left.length === 0 ? [] : [t('honeycomb', 'Undo goes on with the photos that still have the paste.')]),
 	].join(' ')
 }
 
