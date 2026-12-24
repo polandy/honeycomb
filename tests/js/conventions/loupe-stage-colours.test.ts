@@ -3,7 +3,11 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
-const CSS = readFileSync(new URL('../../../src/app/stage-tokens.css', import.meta.url), 'utf8')
+const source = (path: string) => readFileSync(new URL(`../../../src/${path}`, import.meta.url), 'utf8')
+const CSS = source('app/stage-tokens.css')
+/** The loupe's own rule and Edit's, which paint the colours. */
+const LOUPE = source('components/photo-loupe.css').match(/\n\.photo-loupe \{([^}]*)\}/)?.[1] ?? ''
+const EDIT = source('edit/EditScreen.vue').match(/\n\.edit-screen \{([^}]*)\}/)?.[1] ?? ''
 const MIN_CONTRAST = 4.5
 /** The declarations of the rule the loupe and Edit share. */
 const RULE = CSS.match(/\n\.photo-loupe,\n\.edit-screen \{([^}]*)\}/)?.[1] ?? ''
@@ -34,5 +38,7 @@ describe('the colours of the loupe and Edit', () => {
 		expect(contrast(background, colour('--color-text-maxcontrast'))).toBeGreaterThanOrEqual(MIN_CONTRAST)
 		expect(contrast(background, colour('--color-success-text'))).toBeGreaterThanOrEqual(MIN_CONTRAST)
 		expect(contrast(background, colour('--color-error-text'))).toBeGreaterThanOrEqual(MIN_CONTRAST)
+		expect(LOUPE).toMatch(/\tbackground-color:\s*var\(--color-main-background\)/)
+		expect(EDIT).toMatch(/\tbackground:\s*var\(--color-main-background\)/)
 	})
 })

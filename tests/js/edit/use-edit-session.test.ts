@@ -347,7 +347,6 @@ describe('stepping', () => {
 	})
 
 	// spec: EDIT-004.11
-	// spec: EDIT-004.11
 	it('does nothing for the photo that is open, whose changes stay unsaved and can be undone', async () => {
 		const { edit, at, saved, calls, settings } = start([photo(1), photo(2)])
 		await flushPromises()
@@ -360,6 +359,7 @@ describe('stepping', () => {
 		expect(settings()).toEqual(NO_CHANGE)
 	})
 
+	// spec: EDIT-004.11
 	it('does nothing at the last photo and at the first, the changes kept unsaved', async () => {
 		const { edit, at, calls } = start([photo(1)])
 		await flushPromises()
