@@ -129,6 +129,8 @@ export const SHARPENING_ID = 'sharpening'
 /** The absolute white balance of a RAW picture, two parameters set together. */
 export const TEMPERATURE_ID = 'temperature'
 export const TINT_ID = 'tint'
+/** The Noise reduction slider of a RAW picture. */
+export const NOISE_REDUCTION_ID = 'noiseReduction'
 /** The base look of a RAW picture, written by name. */
 export const PROFILE_ID = 'profile'
 /** The Vignette slider, parent of Midpoint and Feather. */
@@ -183,7 +185,7 @@ export const PARAMS: readonly ParamSpec[] = [
 	{ ...amount('vignetteMidpoint', 'PostCropVignetteMidpoint', 'Midpoint', 100, VIGNETTE_REST), parent: VIGNETTE_ID },
 	{ ...amount('vignetteFeather', 'PostCropVignetteFeather', 'Feather', 100, VIGNETTE_REST), parent: VIGNETTE_ID },
 	{ ...amount(SHARPENING_ID, 'Sharpness', 'Sharpening', 150, 0), neutralFor: (kind) => kind === RAW ? RAW_SHARPENING : 0 },
-	{ ...amount('noiseReduction', 'LuminanceSmoothing', 'Noise reduction', 100, 0), inputs: RAW_ONLY },
+	{ ...amount(NOISE_REDUCTION_ID, 'LuminanceSmoothing', 'Noise reduction', 100, 0), inputs: RAW_ONLY },
 ]
 
 /** The parameters that exist for a kind. */
