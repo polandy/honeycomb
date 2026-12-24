@@ -16,8 +16,9 @@ import ListFailedState from './ListFailedState.vue'
 import PathText from './PathText.vue'
 import { copiesText } from '../duplicates/duplicates-text.ts'
 import { coverageText, kindText, moreFoldersText, PAIR_ARROW, pairDecideText, pairName, pairStateText } from '../duplicates/folder-pairs-text.ts'
-import { ALL_KINDS, FOLDER_KINDS, visiblePairs } from '../logic/folder-pairs.ts'
+import { ALL_KINDS, FOLDER_KINDS, pairTexts, PATH_BUDGET, visiblePairs } from '../logic/folder-pairs.ts'
 import { formatFileSize, t } from '../shared/l10n.ts'
+import { usePathBudget } from '../shared/path-breakpoint.ts'
 
 const props = defineProps<{
 	pairs: readonly FolderPair[]
@@ -52,6 +53,8 @@ const search = ref('')
 const needsDecision = ref(false)
 
 const shown = computed(() => visiblePairs(props.pairs, { root: rootChoice.value.value, kind: kindChoice.value.value, search: search.value, needsDecision: needsDecision.value }))
+const windowBudget = usePathBudget()
+const texts = computed(() => pairTexts(shown.value, props.breakpoint === undefined ? windowBudget.value : PATH_BUDGET[props.breakpoint]))
 </script>
 
 <template>
@@ -112,12 +115,12 @@ const shown = computed(() => visiblePairs(props.pairs, { root: rootChoice.value.
 						@click="emit('open', pair)">
 						<span class="folder-pair__sides">
 							<span class="folder-pair__side">
-								<PathText :path="pair.a.path" :breakpoint="props.breakpoint" />
+								<PathText :path="pair.a.path" :shown="texts.get(pair.id)?.a" />
 								<FolderKindBadge :kind="pair.a.kind" />
 							</span>
 							<span class="folder-pair__side">
 								<span aria-hidden="true">{{ PAIR_ARROW }}</span>
-								<PathText :path="pair.b.path" :breakpoint="props.breakpoint" />
+								<PathText :path="pair.b.path" :shown="texts.get(pair.id)?.b" />
 								<FolderKindBadge :kind="pair.b.kind" />
 							</span>
 						</span>

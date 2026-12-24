@@ -36,6 +36,9 @@ and the cleanup (X5, X6) are not part of it: the page removes nothing.
   1199 px), 34 on a tablet (768 to 1199 px), 26 on a phone (up to 767 px). A path of fewer than three
   segments is never cut. The full path is the element's tooltip and the text a screen reader
   reads, and a long last segment wraps instead of widening the page.
+  Rows of the shown list that would read alike in both folders keep the segments in which their
+  paths differ and drop the others first, the first segment too if that makes them fit; a text
+  still over the budget wraps. A line breaks after a `/` rather than inside a word.
 - **Pair filters.** The library root (only with more than one root; a pair passes when either folder
   lies in the root), the kind (a pair passes when either folder has it), a folder search (both paths,
   without case) and *Needs a decision* (pairs with groups to decide). A filter that leaves no pair
@@ -147,6 +150,16 @@ and the cleanup (X5, X6) are not part of it: the page removes nothing.
   and `Photos/2024/…/170_FUJI`; `Photos/…/64G/170_CAM` and `Photos/…/128G/170_CAM`); a path of
   two segments is never cut however long; the full path is the tooltip and the text a screen
   reader reads
+
+### DUPLICATES-004.16 – Rows of the pair list never read alike
+
+- **Given** pairs whose paths shorten to the same two texts at the desktop, tablet or phone budget
+- **Then** each such row also shows the shortest segment in which a path differs, more of them
+  until no two different pairs read the same (`Photos/…/64G/…/170_CAM` and
+  `Photos/…/128G/…/170_CAM`); the first segment goes before the text passes the budget
+  (`…/Nikon-Body-12/…/170_CAM`); a differing segment longer than the budget stays whole and wraps,
+  breaking after a `/` where one is near, without sideways scroll at 390 px; rows that already
+  read differently, and two-segment paths, stay as they are
 
 ### DUPLICATES-004.11 – The pair filters
 
