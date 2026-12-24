@@ -117,7 +117,7 @@ final class ScanServiceTest extends TestCase {
 		$copies = array_column($latest['copies'], null, 'fileId');
 
 		$this->assertSame('content-hash', $copies[1]['rule']);
-		$this->assertSame([['members' => [['fileId' => 10, 'path' => '/Photos/01-city-a/IMG_3107.jpg', 'contentHash' => 'same', 'raw' => false, 'etag' => 'e10']]]], $copies[1]['originals']);
+		$this->assertSame([['members' => [['fileId' => 10, 'path' => '/Photos/01-city-a/IMG_3107.jpg', 'contentHash' => 'same', 'raw' => false, 'etag' => 'e10']], 'sidecars' => []]], $copies[1]['originals']);
 		$this->assertNull($copies[1]['pixels']);
 		$this->assertSame('document-id', $copies[2]['rule']);
 		$this->assertSame('equal', $copies[2]['pixels']);
@@ -139,6 +139,19 @@ final class ScanServiceTest extends TestCase {
 
 		$this->assertSame([['fileId' => 4, 'etag' => 'e4', 'path' => '/selektion-trip-a-2010/016-IMG_3107.jpg.xmp']], $copies[1]['sidecars']);
 		$this->assertSame([], $copies[2]['sidecars']);
+	}
+
+	// spec: EDIT-007.2
+	public function testLatestAnswersTheSidecarsOfEachOriginalForItsEdit(): void {
+		$this->listing->library[11] = FileRow::listed(11, FileRow::LIBRARY, 10, null, '/Photos/01-city-a/IMG_3107.jpg.xmp', 10, 'e11', FileRow::SIDECAR);
+		FakeScanListing::$facts[11] = ['ids' => new DocumentIds(), 'exif' => null, 'hash' => '', 'pixel' => null];
+		$service = $this->service();
+		$service->start($this->user(), [100, 200]);
+		$this->runToEnd($service, 'scan0000000000000001');
+
+		$copies = array_column($service->latest($this->user())['copies'], null, 'fileId');
+
+		$this->assertSame([['fileId' => 11, 'etag' => 'e11', 'path' => '/Photos/01-city-a/IMG_3107.jpg.xmp']], $copies[1]['originals'][0]['sidecars']);
 	}
 
 	// spec: SELFOLDERS-006.3

@@ -11,10 +11,13 @@ import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
 import CompareHelp from '../../../src/components/CompareHelp.vue'
+import ComparePane from '../../../src/components/ComparePane.vue'
 import CompareTwo from '../../../src/components/CompareTwo.vue'
 import FileKindChip from '../../../src/components/FileKindChip.vue'
+import { EDIT_CONTEXT } from '../../../src/edit/edit-context.ts'
 import { UNDECIDED } from '../../../src/logic/decision.ts'
 import { HISTOGRAM_BINS } from '../../../src/logic/histogram.ts'
+import { exposed, fakeEditContext, writeOf } from '../edit/edit-fakes.ts'
 import { listingEntry, picturesOf } from '../logic/listing-entries.ts'
 import { ActionsStub, DialogStub } from './stubs.ts'
 
@@ -47,7 +50,7 @@ function fakeWorker() {
 const measured = (id: number, sharpness: number): PeakingAnswer => ({ id, result: 'measured', mask: MASK, sharpness })
 
 /** The compare of IMG_1 and IMG_2 measured at `width` × `height`, IMG_2 picked; `props` override the defaults. */
-function mountTwo(props: Record<string, unknown> = {}, width = 1200, height = 800) {
+function mountTwo(props: Record<string, unknown> = {}, width = 1200, height = 800, provide: Record<symbol, unknown> = {}) {
 	const decisions: Record<string, Decision> = { IMG_2: { ...UNDECIDED, flag: 'picked' } }
 	return mount(CompareTwo, {
 		attachTo: document.body,
@@ -71,7 +74,7 @@ function mountTwo(props: Record<string, unknown> = {}, width = 1200, height = 80
 			loadFaces: async () => ({ faces: [], failed: false }),
 			...props,
 		},
-		global: { stubs: { NcDialog: DialogStub, NcActions: ActionsStub } },
+		global: { stubs: { NcDialog: DialogStub, NcActions: ActionsStub }, provide },
 	})
 }
 
@@ -438,5 +441,21 @@ describe('CompareTwo', () => {
 		expect(status(wrapper)).toBe('The face regions of a photo could not be read.')
 		await press(wrapper, 'j')
 		expect(text(wrapper, '.compare-two__zoom')).toBe('Fit · 20 %')
+	})
+})
+
+describe('the compare of an edited photo', () => {
+	// spec: EDIT-007.2
+	it('gives the pane the edit and sizes the side by what its crop keeps', async () => {
+		const crop = { cx: 0, cy: 0, w: 300, h: 400, angle: 0 }
+		const settings = { ...exposed(1), crop }
+		const { context } = fakeEditContext({ stated: new Map([[1, writeOf(settings)]]), stored: new Map([[1, settings]]) })
+		const wrapper = mountTwo({}, 1200, 800, { [EDIT_CONTEXT as symbol]: context })
+		await flushPromises()
+
+		const pane = wrapper.findAllComponents(ComparePane)[0]!
+		expect(pane.props('edits')[0]!.edit!.settings!.values.exposure).toBe(1)
+		expect(pane.props('edits')[1]).toBeNull()
+		expect(pane.props('geometries').map(({ image }) => image)).toEqual([{ width: 300, height: 400 }, { width: 6000, height: 4000 }])
 	})
 })
