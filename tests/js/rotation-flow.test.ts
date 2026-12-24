@@ -19,7 +19,7 @@ const OTHER = pictureOf(listingEntry(3, '/P/IMG_0002.JPG'))
 
 /** A cache row of the sidecar stating the orientation. */
 function row(orientation: number | null): XmpCacheRow {
-	return { fileId: 11, kind: 'sidecar', etag: 'e', reader: XMP_READER, state: 'read', reason: null, rating: null, flag: null, colourLabel: null, keepRaw: null, orientation, tags: null }
+	return { fileId: 11, kind: 'sidecar', etag: 'e', reader: XMP_READER, state: 'read', reason: null, rating: null, flag: null, colourLabel: null, keepRaw: null, edit: null, orientation, tags: null }
 }
 
 /** A rotation over the rows whose writes answer as `answer` says. */

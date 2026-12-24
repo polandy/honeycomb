@@ -19,7 +19,10 @@ use OCA\Honeycomb\Tests\Service\FakeTagStore;
 use OCA\Honeycomb\Tests\Service\FakeXmpCacheStore;
 use OCP\Files\IRootFolder;
 use OCP\Files\Node;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\LoggerInterface;
+use Psr\Log\NullLogger;
 
 final class XmpCacheServiceTest extends TestCase {
 	use FakeFiles;
@@ -36,7 +39,7 @@ final class XmpCacheServiceTest extends TestCase {
 	}
 
 	/** A service whose user folder reaches a sidecar 9, a JPEG 7, a RAW 8 and a folder 5. */
-	private function service(): XmpCacheService {
+	private function service(LoggerInterface $logger = new NullLogger()): XmpCacheService {
 		$folder = $this->folder('/P/Sub');
 		$folder->method('getId')->willReturn(5);
 		$byId = [
@@ -50,7 +53,7 @@ final class XmpCacheServiceTest extends TestCase {
 		$userFolder->method('search')->willReturnCallback(self::fileIdSearch($find));
 		$root = $this->createStub(IRootFolder::class);
 		$root->method('getUserFolder')->willReturnMap([['alice', $userFolder]]);
-		return new XmpCacheService($this->store, $this->tags, new UserPhotos(new UserFolderResolver($root)));
+		return new XmpCacheService($this->store, $this->tags, new UserPhotos(new UserFolderResolver($root)), $logger);
 	}
 
 	private static function row(array $changes = []): XmpCacheRow {
@@ -138,6 +141,42 @@ final class XmpCacheServiceTest extends TestCase {
 	public function testRefusesASaveOfMoreThanTheLimit(): void {
 		$this->expectException(InvalidRequestException::class);
 		$this->service()->save($this->user(), array_fill(0, XmpCacheService::LIMIT + 1, XmpCacheRowTest::item()));
+	}
+
+	// spec: EDIT-001.16, XMP-006.14
+	public function testStoresAnEditOfTheLimitWithoutAWarning(): void {
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->never())->method('warning');
+		$item = XmpCacheRowTest::item(['edit' => str_repeat('x', 2000)]);
+
+		$this->assertSame([9], $this->service($logger)->save($this->user(), [$item]));
+
+		$this->assertEquals([9 => XmpCacheRow::fromRequest($item)], $this->store->rows['alice']);
+	}
+
+	/** @return array<string, array{string}> texts of 2001 bytes */
+	public static function overLongEdits(): array {
+		return ['of single bytes' => [str_repeat('x', 2001)], 'of 1001 characters' => [str_repeat('é', 1000) . 'x']];
+	}
+
+	// spec: EDIT-001.16, XMP-006.14
+	#[DataProvider('overLongEdits')]
+	public function testStoresAnOverLongEditAsNoneAndLogsItsLengthOnly(string $edit): void {
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')->with(
+			'An edit is too long for the XMP cache; the grid shows the picture without it',
+			['fileId' => 9, 'bytes' => 2001],
+		);
+		$short = XmpCacheRowTest::item(['fileId' => 7, 'kind' => 'embedded']);
+
+		$saved = $this->service($logger)->save($this->user(), [
+			XmpCacheRowTest::item(['edit' => $edit]),
+			$short,
+			XmpCacheRowTest::item(['fileId' => 404, 'edit' => $edit]),
+		]);
+
+		$this->assertSame([9, 7], $saved);
+		$this->assertEquals([9 => self::row(['edit' => null]), 7 => XmpCacheRow::fromRequest($short)], $this->store->rows['alice']);
 	}
 
 	public function testAnEmptySaveWritesNothing(): void {
