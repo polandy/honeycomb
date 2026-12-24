@@ -10,6 +10,8 @@ const FOLDER_SET_NOT_SWITCHED = 'Could not open the switched folder set'
 export interface SwitchWrites {
 	flush(): Promise<void>
 	failures(): number
+	/** Saves and closes an open edit, saying whether it did; null while none is open (EDIT-004.11). */
+	finishOpen?(): Promise<boolean> | null
 }
 
 /** Writes that never wait, for a prompt that only leaves. */
@@ -32,8 +34,18 @@ export function useLeavePrompt(pending: () => number, writes: SwitchWrites = NO_
 		asking.value = true
 	}
 
-	/** Runs `go` at once, or after the user confirmed while a save is pending; `onStay` runs on cancel. */
+	/** Runs `go` once an open edit is saved, at once without one, or after the user confirmed while a save is pending; `onStay` runs on cancel and when the edit could not be saved. */
 	function request(go: () => void, onStay?: () => void) {
+		const finishing = writes.finishOpen?.() ?? null
+		if (finishing === null) {
+			leaveOrAsk(go, onStay)
+			return
+		}
+		fireAndLog(finishing.then((finished) => (finished ? leaveOrAsk(go, onStay) : onStay?.())), 'Could not leave after saving the open edit')
+	}
+
+	/** Runs `go` at once, or asks while a save is pending. */
+	function leaveOrAsk(go: () => void, onStay?: () => void) {
 		if (pending() === 0) {
 			go()
 			return
@@ -44,6 +56,14 @@ export function useLeavePrompt(pending: () => number, writes: SwitchWrites = NO_
 	/** Writes what waits at once, then runs `go`; asks only when one of those writes failed, and only the last of overlapping switches goes on. True once `go` settled, false when it asked or was overtaken. */
 	async function switchFolder(go: () => Promise<void>, onStay?: () => void): Promise<boolean> {
 		const switched = ++switches
+		const finishing = writes.finishOpen?.() ?? null
+		if (finishing !== null && !await finishing) {
+			onStay?.()
+			return false
+		}
+		if (switched !== switches) {
+			return false
+		}
 		if (pending() > 0) {
 			const before = writes.failures()
 			await writes.flush()

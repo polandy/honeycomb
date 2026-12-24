@@ -19,16 +19,16 @@ export interface AuxMaps {
 
 const CHANNELS = 3
 /** The long edge of the copy the maps are made from, at most. */
-const GRID = 480
+export const MAPS_EDGE = 480
 /** How much smaller again the grid of the large map is. */
 const COARSE = 4
 const PASSES = 2
 /** The box widths (2 r + 1) as shares of a map's long edge: radius 2 of 480, and radius 5 of 120. */
-const SMALL_BOX = 5 / GRID
-const LARGE_BOX = 11 / (GRID / COARSE)
+const SMALL_BOX = 5 / MAPS_EDGE
+const LARGE_BOX = 11 / (MAPS_EDGE / COARSE)
 /** The same for the haze, on the coarse grid: the darkest value within radius 1, then a blur of radius 2. */
-const DARKEST_BOX = 3 / (GRID / COARSE)
-const HAZE_BOX = 5 / (GRID / COARSE)
+const DARKEST_BOX = 3 / (MAPS_EDGE / COARSE)
+const HAZE_BOX = 5 / (MAPS_EDGE / COARSE)
 /** The airlight is the mean of the haziest hundredth of the coarse grid, but of a few pixels at least. */
 const HAZIEST = 0.01
 const HAZIEST_MIN = 5
@@ -181,7 +181,7 @@ export function buildAux(grid: PixelGrid): AuxMaps {
 	if (width === 0 || height === 0) {
 		return { at: () => ({}) }
 	}
-	const divisor = Math.max(1, Math.max(width, height) / GRID)
+	const divisor = Math.max(1, Math.max(width, height) / MAPS_EDGE)
 	const copyOf = (channel: number) => resize({
 		width,
 		height,

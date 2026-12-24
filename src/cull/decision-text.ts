@@ -71,6 +71,7 @@ const STEP_TEXT: { readonly [K in StepKind]: (step: DescribedStep<K>, photos: st
 	reduction: ({ series, rejected }) => n('honeycomb', 'Picked the sharpest of {series} series, rejected {count}', 'Picked the sharpest of {series} series, rejected {count}', rejected, { series: formatNumber(series), count: formatNumber(rejected) }, PLAIN_TEXT),
 	tags: ({ change }, photos) => tagText(change, photos),
 	series: ({ edit, names, series }, photos) => SERIES_TEXT[edit](names.length, photos, series),
+	edit: (_step, photos) => t('honeycomb', 'Edited {photos}', { photos }, undefined, PLAIN_TEXT),
 }
 
 /** What a change did, for its toast: "Rejected IMG_0001", "Rated 3 photos ★★★", "Tagged 2 photos Sunrise". */

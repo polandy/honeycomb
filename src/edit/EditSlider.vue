@@ -18,8 +18,10 @@ const props = defineProps<{
 	value: number
 	/** The value a double tap returns to and the fill grows from. */
 	neutral: number
-	/** Whether a save runs: the row stays readable and focusable, but does nothing. */
+	/** Whether a save runs or the photo loads: the row stays readable and focusable, but does nothing. */
 	disabled: boolean
+	/** Why nothing can change now, in the tooltips; a running save by default. */
+	waitText?: string | undefined
 }>()
 
 const emit = defineEmits<{
@@ -47,7 +49,7 @@ interface Press {
 	drag: { readonly x: number, readonly position: number, value: number } | null
 }
 
-const range = useTemplateRef('range')
+const slider = useTemplateRef('sliderInput')
 const rail = useTemplateRef('rail')
 const taps = doubleTaps()
 let press: Press | null = null
@@ -63,7 +65,7 @@ const fill = computed(() => {
 	const origin = scale.value.toPosition(props.neutral)
 	return { left: `${Math.min(origin, position.value) * 100}%`, width: `${Math.abs(position.value - origin) * 100}%` }
 })
-const tooltip = computed(() => tip(props.disabled ? savingText() : sliderTip(label.value), undefined, true))
+const tooltip = computed(() => tip(props.disabled ? props.waitText ?? savingText() : sliderTip(label.value), undefined, true))
 
 /** Sets a value as one gesture. */
 function commit(value: number) {
@@ -109,7 +111,7 @@ function startDrag(from: Press, event: PointerEvent) {
 	if (event.currentTarget instanceof Element) {
 		event.currentTarget.setPointerCapture(event.pointerId)
 	}
-	range.value?.focus({ preventScroll: true })
+	slider.value?.focus({ preventScroll: true })
 	taps.reset()
 	emit(GESTURE_START)
 }
@@ -238,7 +240,7 @@ onBeforeUnmount(endPress)
 				<span class="edit-slider__fill" :style="fill" />
 			</span>
 			<input
-				ref="range"
+				ref="sliderInput"
 				class="edit-slider__input"
 				type="range"
 				min="0"

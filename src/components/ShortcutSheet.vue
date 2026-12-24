@@ -26,6 +26,7 @@ const GROUPS: Record<KeymapGroup, string> = {
 	flags: t('honeycomb', 'Flags'),
 	rating: t('honeycomb', 'Rating, colour label, Keep RAW'),
 	views: t('honeycomb', 'Views and photos'),
+	edit: t('honeycomb', 'Edit'),
 	filter: t('honeycomb', 'Filter and selection'),
 	undo: t('honeycomb', 'Undo, delete and help'),
 	vi: t('honeycomb', 'Vi keys (Settings › Keyboard)'),
@@ -70,6 +71,11 @@ const LABELS: Readonly<Record<string, string>> = {
 	info: t('honeycomb', 'Show or hide the info panel'),
 	'file-names': t('honeycomb', 'Grid: show or hide the file names'),
 	close: t('honeycomb', 'Close loupe / dialog / selection / hint'),
+	edit: t('honeycomb', 'Loupe: open Edit'),
+	'edit-auto': t('honeycomb', 'Edit: Auto'),
+	'edit-step': t('honeycomb', 'Edit: save and go to the previous or next photo; on a slider: change its value'),
+	'edit-zoom': t('honeycomb', 'Edit: fit / 100 %'),
+	'edit-done': t('honeycomb', 'Edit: save and go back to the loupe'),
 	search: t('honeycomb', 'Search'),
 	'filter-bar': t('honeycomb', 'Show or hide the filter bar'),
 	'filters-off': t('honeycomb', 'Filters off / on'),
@@ -100,7 +106,7 @@ const sections = (Object.keys(GROUPS) as KeymapGroup[]).map((group) => ({
 		range: entry.range === true,
 		label: LABELS[entry.id],
 	})),
-}))
+})).filter(({ rows }) => rows.length > 0)
 </script>
 
 <template>

@@ -13,6 +13,7 @@ import ActionIcon from './ActionIcon.vue'
 import AppIcon from './AppIcon.vue'
 import { switchViewLabel } from '../browse/view-text.ts'
 import { preparingDownloadText } from '../download/download-text.ts'
+import { useEditEntry } from '../edit/edit-button.ts'
 import { t } from '../shared/l10n.ts'
 import { tip } from '../shared/tooltip-flow.ts'
 
@@ -54,6 +55,8 @@ const emit = defineEmits<{
 	toggleFullscreen: []
 	'update:navigationShown': [shown: boolean]
 }>()
+
+const edit = useEditEntry()
 </script>
 
 <template>
@@ -61,6 +64,12 @@ const emit = defineEmits<{
 		<template #icon>
 			<AppIcon name="more" />
 		</template>
+		<NcActionButton v-if="edit !== null && edit.editable.value && edit.inMenu.value" closeAfterClick @click="edit.open()">
+			<template #icon>
+				<ActionIcon name="settings" />
+			</template>
+			{{ t('honeycomb', 'Edit') }}
+		</NcActionButton>
 		<NcActionButton v-if="props.switchFrom !== null" closeAfterClick @click="emit('switchView')">
 			<template #icon>
 				<AppIcon name="stack" />

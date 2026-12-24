@@ -16,6 +16,8 @@ const props = defineProps<{
 	value: number
 	/** Whether a save runs: the choice stays readable, but cannot be changed. */
 	disabled: boolean
+	/** Why nothing can change now, in the tooltips; a running save by default. */
+	waitText?: string | undefined
 }>()
 
 const emit = defineEmits<{
@@ -72,7 +74,7 @@ onUpdated(markCombobox)
 		role="group"
 		:aria-label="props.label"
 		:aria-disabled="props.disabled ? 'true' : undefined"
-		v-bind="tip(props.disabled ? savingText() : props.label)"
+		v-bind="tip(props.disabled ? props.waitText ?? savingText() : props.label)"
 		@mousedown.capture="guardOpening"
 		@keydown.capture="guardOpening">
 		<span class="edit-select-row__label" aria-hidden="true">{{ props.label }}</span>

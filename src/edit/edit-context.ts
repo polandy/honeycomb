@@ -1,0 +1,175 @@
+// SPDX-FileCopyrightText: 2026 honeycomb contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import type { InjectionKey, Ref, ShallowRef } from 'vue'
+import type { listEntries as apiListEntries, Folder } from '../api/index.ts'
+import type { Listing } from '../logic/cull.ts'
+import type { KeymapGroup } from '../logic/hotkeys.ts'
+import type { ImageUrlFor } from '../logic/image-tiers.ts'
+import type { ListingEntry } from '../logic/listing.ts'
+import type { Picture } from '../logic/pairing.ts'
+import type { SidecarFailure, SidecarFailureReason } from '../logic/sidecar-sync.ts'
+import type { EditStep } from '../logic/undo.ts'
+import type { EditWrite } from '../logic/xmp/edit-merge.ts'
+import type { ViewStateApi } from '../settings/view-state-flow.ts'
+import type { useToast } from '../shared/toast.ts'
+import type { TurnOf } from '../shared/turn-context.ts'
+import type { useSidecarSync } from '../sidecars/sidecar-sync-run.ts'
+import type { EditPainter } from './edit-painter.ts'
+import type { PhotoSources } from './photo-source.ts'
+import type { PictureEdits } from './picture-edits.ts'
+
+import { inject, provide, shallowRef } from 'vue'
+import { createFolder as apiCreateFolder } from '../api/index.ts'
+import { KEYMAP } from '../logic/hotkeys.ts'
+import { isListingPicture } from '../logic/listing.ts'
+import { pictureState } from '../logic/xmp-cache.ts'
+import { fireAndLog } from '../shared/fire-and-log.ts'
+import { t } from '../shared/l10n.ts'
+import { logger } from '../shared/logger.ts'
+import { createEditPainter } from './edit-painter.ts'
+import { writeEdits } from './edit-save.ts'
+import { notSavedText } from './edit-text.ts'
+import { photoSources } from './photo-source.ts'
+import { usePictureEdits } from './picture-edits.ts'
+
+/** An edit to write to a picture's sidecars. */
+export interface PictureEdit {
+	readonly picture: Picture<ListingEntry>
+	readonly edit: EditWrite
+}
+
+/** The edit screen while it is open, for whoever leaves it. */
+interface OpenEdit {
+	/** Saves and closes it; false when the save failed and it stays. */
+	finish(): Promise<boolean>
+}
+
+/** What the edit's dialogs need of the app: its pending writes, the stored view state and the folders to export into. */
+interface EditAppSeams {
+	readonly flushWrites: () => Promise<void>
+	readonly viewState: ViewStateApi
+	readonly listFolders: (path: string) => Promise<Folder[]>
+	readonly listEntries: (...args: Parameters<typeof apiListEntries>) => Promise<Listing>
+	readonly reloadFolder: () => void
+	readonly createFolder?: typeof apiCreateFolder
+}
+
+/** What the editing takes from the app. */
+interface EditSeams extends EditAppSeams {
+	readonly sync: Pick<ReturnType<typeof useSidecarSync>, 'rows' | 'current' | 'writeEdit' | 'readEdit'>
+	readonly toast: Pick<ReturnType<typeof useToast>, 'show' | 'showError'>
+	readonly imageUrl: ImageUrlFor
+	readonly turnOf: TurnOf
+}
+
+/** What the screens that show or change an edit share: App provides it once. */
+export interface EditContext {
+	/** The app's own part, for the dialogs of Edit. */
+	readonly app: Required<EditAppSeams>
+	/** The edits known per picture. */
+	readonly edits: PictureEdits<Picture<ListingEntry>>
+	readonly photos: PhotoSources
+	readonly painter: EditPainter
+	/** The saved edit of the picture, or why its sidecar cannot be read. */
+	read(picture: Picture<ListingEntry>): Promise<{ readonly edit: EditWrite } | { readonly failed: SidecarFailureReason }>
+	/** Writes the edits and answers the sidecars that failed. */
+	write(changes: readonly PictureEdit[]): Promise<readonly SidecarFailure[]>
+	/** How many writes run. */
+	readonly pending: Readonly<Ref<number>>
+	/** Resolves once no write runs. */
+	flush(): Promise<void>
+	/** Writes a saved step's edits again, or those before it when `back` (EDIT-004.13). */
+	effect(step: EditStep, back: boolean): void
+	/** The open edit screen, null while there is none. */
+	readonly open: ShallowRef<OpenEdit | null>
+	/** Saves and closes the open edit; null without one (EDIT-004.11). */
+	finishOpen(): Promise<boolean> | null
+}
+
+/** The open edit screen, where its dialogs, tooltips and toasts belong. */
+export const EDIT_SCREEN = '.edit-screen'
+
+const EDIT_GROUP: KeymapGroup = 'edit'
+
+/** The hidden keys with those of Edit, for a source that does not offer it (EDIT-004.2). */
+export function withoutEditKeys(hidden: ReadonlySet<string>): ReadonlySet<string> {
+	return new Set([...hidden, ...KEYMAP.filter(({ group }) => group === EDIT_GROUP).map(({ id }) => id)])
+}
+
+/** Where the screens below the app find the editing. */
+export const EDIT_CONTEXT: InjectionKey<EditContext> = Symbol('honeycomb edit context')
+
+/** Sets the editing up over the app's sidecar sync and provides it to every screen below. */
+export function provideEditContext({ sync, toast, imageUrl, turnOf, createFolder = apiCreateFolder, ...app }: EditSeams): EditContext {
+	const photos = photoSources({ imageUrl, turnOf })
+	const pending = shallowRef(0)
+	const running = new Set<Promise<unknown>>()
+
+	const read: EditContext['read'] = async (picture) => {
+		const [size, orientation] = [await photos.sizeOf(picture), photos.orientationOf(picture)]
+		const source = { kind: 'rendered' } as const
+		const answer = await sync.readEdit(picture, size, source, orientation)
+		return 'failed' in answer ? answer : { edit: { settings: answer.read.settings, size, source, orientation } }
+	}
+	const edits = usePictureEdits<Picture<ListingEntry>>({
+		read: async (picture) => {
+			try {
+				const answer = await read(picture)
+				return 'edit' in answer ? answer.edit : null
+			} catch (error) {
+				logger.warn('Could not read the edit; the loupe shows the photo without it', { error })
+				return null
+			}
+		},
+		isStated: (picture) => isListingPicture(picture) && pictureState(sync.current(picture), sync.rows.value).edit !== null,
+	})
+
+	const write: EditContext['write'] = async (changes) => {
+		const editOf = new Map(changes.map(({ picture, edit }) => [picture, edit]))
+		const writing = sync.writeEdit([...editOf.keys()], (picture) => editOf.get(picture)!)
+		running.add(writing)
+		pending.value = running.size
+		try {
+			return (await writing).failed
+		} finally {
+			running.delete(writing)
+			pending.value = running.size
+		}
+	}
+
+	/** Shows the edits at once and writes them; takes a failed one back and says why. */
+	async function apply(changes: readonly PictureEdit[], again: () => void) {
+		changes.forEach(({ picture, edit }) => edits.put(picture, edit))
+		const failed = await writeEdits(write, changes)
+		const failedPictures = new Set(failed.map(({ picture }) => picture))
+		changes.forEach(({ picture, edit }) => (failedPictures.has(picture) ? edits.takeBack(picture, edit) : edits.keep(picture, edit)))
+		if (failed.length > 0) {
+			toast.showError(notSavedText(failed), { label: t('honeycomb', 'Try again'), run: again })
+		}
+	}
+
+	const context: EditContext = {
+		app: { ...app, createFolder },
+		edits,
+		photos,
+		painter: createEditPainter(),
+		read,
+		write,
+		pending,
+		flush: async () => {
+			while (running.size > 0) {
+				await Promise.allSettled([...running])
+			}
+		},
+		effect: (step, back) => fireAndLog(apply(step.changes.map(({ picture, before, after }) => ({ picture, edit: back ? before : after })), () => context.effect(step, back)), 'write the edit of an undo step'),
+		open: shallowRef(null),
+		finishOpen: () => context.open.value?.finish() ?? null,
+	}
+	provide(EDIT_CONTEXT, context)
+	return context
+}
+
+/** The editing of the app; null on a page without it. */
+export function useEditContext(): EditContext | null {
+	return inject(EDIT_CONTEXT, null)
+}

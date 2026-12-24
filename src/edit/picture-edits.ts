@@ -1,0 +1,106 @@
+// SPDX-FileCopyrightText: 2026 honeycomb contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import type { SourceEntry } from '../logic/listing.ts'
+import type { Picture } from '../logic/pairing.ts'
+import type { PictureId } from '../logic/picture-id.ts'
+import type { EditWrite } from '../logic/xmp/edit-merge.ts'
+
+import { shallowRef, triggerRef } from 'vue'
+import { isNeutral } from '../logic/edit/schema.ts'
+import { imageMember } from '../logic/image-tiers.ts'
+
+type Known = EditWrite | null
+
+/** The edits honeycomb knows per picture, for every view that shows one. */
+export interface PictureEdits<P extends Picture<SourceEntry>> {
+	/** The edit to show, null for none or one not known yet. */
+	editOf(picture: Picture<SourceEntry>): Known
+	/** Whether the picture has an edit that is not read yet. */
+	isExpected(picture: Picture<SourceEntry>): boolean
+	/** Reads the picture's edit once per listing. */
+	load(picture: P): Promise<void>
+	/** Reads it again, after a write that may have reached a part of the sidecars. */
+	reload(picture: P): Promise<void>
+	/** Shows the edit at once, before its write is answered. */
+	put(picture: Picture<SourceEntry>, edit: EditWrite): void
+	/** Notes the edit as the saved one. */
+	keep(picture: Picture<SourceEntry>, edit: EditWrite): void
+	/** Shows the saved edit again; with `put`, only while that edit still shows. */
+	takeBack(picture: Picture<SourceEntry>, put?: EditWrite): void
+}
+
+/** What is known of one picture. */
+interface Entry {
+	/** The edit its sidecars hold; undefined before the first read. */
+	saved: Known | undefined
+	/** An edit shown before its write is answered. */
+	put: EditWrite | null
+	/** The listed picture the edit was read of, and that read. */
+	readOf: Picture<SourceEntry> | null
+	reading: Promise<void> | null
+}
+
+/** An edit that changes the look, null for a neutral one. */
+function effective(edit: Known): Known {
+	return edit === null || edit.settings === null || isNeutral(edit.settings, edit.source) ? null : edit
+}
+
+/** The known edits over a read of the sidecars; `isStated` tells from the cached sidecars whether a picture has one. */
+export function usePictureEdits<P extends Picture<SourceEntry>>({ read, isStated }: { readonly read: (picture: P) => Promise<Known>, readonly isStated: (picture: Picture<SourceEntry>) => boolean }): PictureEdits<P> {
+	const entries = shallowRef(new Map<PictureId, Entry>())
+
+	/** What is known of the picture, changed in place by `change`. */
+	function update(picture: Picture<SourceEntry>, change: (entry: Entry) => void) {
+		const id = imageMember(picture).fileId
+		const entry = entries.value.get(id) ?? { saved: undefined, put: null, readOf: null, reading: null }
+		change(entry)
+		entries.value.set(id, entry)
+		triggerRef(entries)
+	}
+
+	const entryOf = (picture: Picture<SourceEntry>) => entries.value.get(imageMember(picture).fileId)
+
+	/** Reads the edit; an answer overtaken by a later read or a save is dropped. */
+	function reload(picture: P): Promise<void> {
+		const reading: Promise<void> = read(picture).then((edit) => {
+			if (entryOf(picture)?.reading === reading) {
+				update(picture, (entry) => {
+					entry.saved = edit
+					entry.reading = null
+				})
+			}
+		})
+		update(picture, (entry) => {
+			entry.readOf = picture
+			entry.reading = reading
+		})
+		return reading
+	}
+
+	return {
+		editOf: (picture) => {
+			const entry = entryOf(picture)
+			return effective(entry?.put ?? entry?.saved ?? null)
+		},
+		isExpected: (picture) => {
+			const entry = entryOf(picture)
+			return entry?.saved === undefined && (entry?.put ?? null) === null && isStated(picture)
+		},
+		load: (picture) => {
+			const entry = entryOf(picture)
+			return entry?.readOf === picture ? entry.reading ?? Promise.resolve() : reload(picture)
+		},
+		reload,
+		put: (picture, edit) => update(picture, (entry) => {
+			entry.put = edit
+		}),
+		keep: (picture, edit) => update(picture, (entry) => {
+			entry.saved = edit
+			entry.put = entry.put === edit ? null : entry.put
+			entry.reading = null
+		}),
+		takeBack: (picture, put) => update(picture, (entry) => {
+			entry.put = put === undefined || entry.put === put ? null : entry.put
+		}),
+	}
+}

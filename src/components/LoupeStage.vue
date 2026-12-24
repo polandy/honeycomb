@@ -13,9 +13,11 @@ import type { PictureId } from '../logic/picture-id.ts'
 import type { ObserveSize } from '../shared/observe-size.ts'
 
 import { computed, onBeforeUnmount, onMounted, reactive, ref, useTemplateRef, watch } from 'vue'
+import EditedPicture from '../edit/EditedPicture.vue'
 import LoupeSwipeHint from './LoupeSwipeHint.vue'
 import PreviewFallback from './PreviewFallback.vue'
 import { videoUrl as apiVideoUrl } from '../api/index.ts'
+import { useShownEdits } from '../edit/shown-edits.ts'
 import { fullLongEdge, imageMember, loupeSources } from '../logic/image-tiers.ts'
 import { DEFAULT_SWIPES, loupeGestures, swipeHint } from '../logic/loupe-gesture.ts'
 import { FIT, fitSize, fullScale, isZoomed, panBy, pinchZoom, spotOf, toggleZoom, zoomPercent } from '../logic/loupe-zoom.ts'
@@ -78,10 +80,14 @@ const unplayable = reactive(new Set<PictureId>())
 const loaded = reactive(new Set<PictureId>())
 
 const turnOf = useTurnOf()
+const edits = useShownEdits()
 const member = computed(() => imageMember(props.pictures[props.index]!))
 const sources = computed(() => loupeSources(member.value, props.imageUrl))
 const fitted = computed(() => fitSize(turnedAspect(props.pictures[props.index]!), size.value))
-const maxScale = computed(() => fullScale(fullLongEdge(member.value), fitted.value, props.devicePixelRatio))
+/** How the shown photo's edit shows, null for a photo without one. */
+const edited = computed(() => edits.of(props.pictures[props.index]!))
+const longEdge = computed(() => (edited.value?.frame ? Math.max(edited.value.frame.width, edited.value.frame.height) : fullLongEdge(member.value)))
+const maxScale = computed(() => fullScale(longEdge.value, fitted.value, props.devicePixelRatio))
 const zoomed = computed(() => isZoomed(zoom.value))
 const focusTile = computed(() => props.qualityOf(props.pictures[props.index]!)?.focusTile ?? null)
 const hint = computed(() => swipeHint(liftY.value, liftSwipe.value, size.value.height, props.swipes))
@@ -90,9 +96,10 @@ const slides = computed(() => [-1, 0, 1]
 	.map((offset) => {
 		const picture = props.pictures[props.index + offset]!
 		const shown = imageMember(picture)
-		const turn = turnOf(picture)
+		const drawn = edits.of(picture)
+		const turn = drawn?.turn ?? turnOf(picture)
 		const fit = fitSize(turnedAspect(picture), size.value)
-		return { offset, member: shown, name: picture.baseName, src: sourceOf(shown, offset === 0), width: turn.swapsAxes ? fit.height : fit.width, height: turn.swapsAxes ? fit.width : fit.height, turn: turn.css }
+		return { offset, picture, drawn, member: shown, name: picture.baseName, src: sourceOf(shown, offset === 0), width: turn.swapsAxes ? fit.height : fit.width, height: turn.swapsAxes ? fit.width : fit.height, turn: turn.css }
 	}))
 
 /** The image's transform: the zoom of the current photo, then the user's turn (LOUPE-004.2). */
@@ -103,8 +110,9 @@ function imageTransform(slide: { readonly offset: number, readonly turn: string 
 
 /** The aspect the picture shows: the loaded image's, turned by the user's rotation. */
 function turnedAspect(picture: Picture<SourceEntry>): number {
-	const aspect = aspectOf(imageMember(picture))
-	return turnOf(picture).swapsAxes ? 1 / aspect : aspect
+	const drawn = edits.of(picture)
+	const aspect = drawn?.frame ? drawn.frame.width / drawn.frame.height : aspectOf(imageMember(picture))
+	return (drawn?.turn ?? turnOf(picture)).swapsAxes ? 1 / aspect : aspect
 }
 
 /** The loaded image's aspect, which is upright, else the listing's, else the default. */
@@ -138,7 +146,7 @@ watch(() => props.index, () => {
 })
 watch(() => isVideoEntry(member.value) || loaded.has(member.value.fileId) || sourceOf(member.value, true) === null, (painted) => emit('painted', painted), { immediate: true })
 watch(() => (zoomed.value ? zoomPercent(zoom.value, maxScale.value) : null), (percent) => emit('update:zoom', percent), { immediate: true })
-watch(() => zoomed.value && sources.value.full, (full) => {
+watch(() => zoomed.value && edited.value === null && sources.value.full, (full) => {
 	if (full) {
 		props.load(full).catch(() => undefined)
 	}
@@ -241,7 +249,7 @@ defineExpose({
 		if (from !== zoomed.value || isVideoEntry(member.value)) {
 			return false
 		}
-		const spot = focusTile.value === null ? { x: 0, y: 0 } : spotOf(focusTileCentre(focusTile.value), fitted.value)
+		const spot = focusTile.value === null || edited.value?.cropped === true ? { x: 0, y: 0 } : spotOf(focusTileCentre(focusTile.value), fitted.value)
 		zoom.value = toggleZoom(zoom.value, spot, maxScale.value, fitted.value, size.value)
 		return true
 	},
@@ -283,6 +291,20 @@ defineExpose({
 					role="status">
 					{{ t('honeycomb', 'This browser can\'t play this video.') }}
 				</p>
+				<EditedPicture
+					v-else-if="slide.drawn !== null"
+					class="loupe-stage__image"
+					:picture="slide.picture"
+					:edit="slide.drawn.edit"
+					:name="slide.name"
+					:current="slide.offset === 0"
+					:style="{
+						width: `${slide.width}px`,
+						height: `${slide.height}px`,
+						transform: imageTransform(slide),
+					}"
+					@drawn="loaded.add(slide.member.fileId)"
+					@undrawn="edits.giveUp" />
 				<img
 					v-else-if="slide.src !== null"
 					class="loupe-stage__image"

@@ -11,15 +11,16 @@ import { adjustments } from '../logic/edit/adjustments/index.ts'
 import { frameOf } from '../logic/edit/reference.ts'
 import { createRegistry } from '../logic/edit/registry.ts'
 import { neutralValue } from '../logic/edit/schema.ts'
-import { mapsSize } from './edit-source.ts'
+import { mapsSize, sizeOfPixels } from './edit-source.ts'
 import { buildProgram, compileProgram } from './gl-program.ts'
-import { EditingUnavailableError, openContext } from './webgl-support.ts'
+import { CONTEXT_LOST, CONTEXT_RESTORED, EditingUnavailableError, openContext, releaseContext, TextureTooLargeError } from './webgl-support.ts'
 
 /** What the canvas shows: the view of the geometry, and the canvas in device pixels. */
 export type View = ReturnType<typeof viewTransform> & { readonly canvas: Size }
 
 /** Draws one picture at a time with an edit on a canvas. */
 export interface Renderer {
+	/** Throws a TextureTooLargeError for pixels this device cannot take, and keeps the picture before. */
 	setSource(source: EditSource): void
 	/** Throws an EditingUnavailableError while the browser has taken the context away. */
 	draw(settings: EditSettings, view: View): void
@@ -105,6 +106,7 @@ function gridOf(kind: InputKind, { width, height }: Size, bytes: Uint8Array): Pi
 /** A renderer on a canvas of its own; throws an EditingUnavailableError without WebGL2. */
 export function createRenderer(canvas: HTMLCanvasElement, { clock = () => performance.now(), registered = adjustments }: Seams = {}): Renderer {
 	const gl = openContext(canvas)
+	const maxTexture = Number(gl.getParameter(gl.MAX_TEXTURE_SIZE))
 	const registry = createRegistry(registered)
 	const events = new AbortController()
 	let source: EditSource | null = null
@@ -173,13 +175,13 @@ export function createRenderer(canvas: HTMLCanvasElement, { clock = () => perfor
 		return bytes
 	}
 
-	canvas.addEventListener('webglcontextlost', (event) => {
+	canvas.addEventListener(CONTEXT_LOST, (event) => {
 		// Without this the browser never restores the context.
 		event.preventDefault()
 		program = null
 		pictures = null
 	}, { signal: events.signal })
-	canvas.addEventListener('webglcontextrestored', () => {
+	canvas.addEventListener(CONTEXT_RESTORED, () => {
 		if (source === null) {
 			return
 		}
@@ -192,6 +194,11 @@ export function createRenderer(canvas: HTMLCanvasElement, { clock = () => perfor
 	return {
 		setSource: (next) => {
 			assertAlive()
+			const { width, height } = sizeOfPixels(next.pixels)
+			const edge = Math.max(width, height)
+			if (edge > maxTexture) {
+				throw new TextureTooLargeError(edge, maxTexture)
+			}
 			loadOrWait(next)
 			source = next
 			last = null
@@ -224,6 +231,7 @@ export function createRenderer(canvas: HTMLCanvasElement, { clock = () => perfor
 			free()
 			program?.compiled.dispose()
 			program = null
+			releaseContext(gl)
 		},
 	}
 }
