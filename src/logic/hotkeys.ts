@@ -90,6 +90,7 @@ export const KEYMAP: readonly KeymapEntry[] = [
 	{ id: 'edit', group: 'edit', caps: ['Shift+E'] },
 	{ id: 'edit-auto', group: 'edit', caps: ['A'] },
 	{ id: 'edit-step', group: 'edit', caps: ['←', '→'] },
+	{ id: 'edit-before', group: 'edit', caps: ['Y'] },
 	{ id: 'edit-zoom', group: 'edit', caps: ['Z'] },
 	{ id: 'edit-done', group: 'edit', caps: ['Enter', 'Esc'] },
 	{ id: 'search', group: 'filter', caps: ['/'] },
@@ -242,14 +243,14 @@ export function hotkey(event: HotkeyEvent, state: HotkeyState): { action: Hotkey
 }
 
 /** What a key does inside Edit, where the culling keys do nothing (EDIT-004). */
-export type EditKeyAction = 'edit-auto' | 'undo' | 'redo' | 'zoom' | 'done' | 'previous' | 'next'
+export type EditKeyAction = 'edit-auto' | 'before' | 'undo' | 'redo' | 'zoom' | 'done' | 'previous' | 'next'
 
 const EDIT_STEP_KEYS: Readonly<Record<string, EditKeyAction>> = { ArrowLeft: 'previous', ArrowRight: 'next' }
 
 /** The actions that go to another photo, which a held key repeats. */
 export const EDIT_STEPS: ReadonlySet<EditKeyAction> = new Set(Object.values(EDIT_STEP_KEYS))
 
-const EDIT_KEYS: Readonly<Record<string, EditKeyAction>> = { a: 'edit-auto', z: 'zoom', Enter: 'done', Escape: 'done', ...EDIT_STEP_KEYS }
+const EDIT_KEYS: Readonly<Record<string, EditKeyAction>> = { a: 'edit-auto', y: 'before', z: 'zoom', Enter: 'done', Escape: 'done', ...EDIT_STEP_KEYS }
 const EDIT_CTRL_KEYS: Readonly<Record<string, EditKeyAction>> = { z: 'undo' }
 const EDIT_CTRL_SHIFT_KEYS: Readonly<Record<string, EditKeyAction>> = { z: 'redo' }
 

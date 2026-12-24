@@ -12,8 +12,8 @@ const BOX = { left: 10, right: 290, top: 20, bottom: 220 }
 
 function mountHandle(position = 0.5, x = 150) {
 	const { wrapper, live } = mountWithEdit(SplitHandle, { position, x, box: BOX, width: 300 })
-	const slider = wrapper.get('[role=slider]')
-	const moves = () => (wrapper.emitted('move') ?? []).map(([to]) => to)
+	const slider = wrapper.find('[role=slider]')
+	const moves = () => (wrapper.emitted('slide') ?? []).map(([to]) => to)
 	const key = (name: string, shiftKey = false) => slider.trigger('keydown', { key: name, shiftKey })
 	return { wrapper, live, slider, moves, key }
 }

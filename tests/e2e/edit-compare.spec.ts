@@ -6,8 +6,8 @@ import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
 import { cullFolder, resetViewState, viewStateSaved } from './cull.ts'
 import { createFolder, JPEG, upload } from './files.ts'
-import { press } from './touch.ts'
 import { touchTargetFaults } from './touch-targets.ts'
+import { press } from './touch.ts'
 
 const PHONE = { width: 360, height: 740 }
 const SIZES = [PHONE, { width: 360, height: 800 }, { width: 390, height: 844 }, { width: 427, height: 900 }, { width: 744, height: 1133 }, { width: 1194, height: 834 }, { width: 1440, height: 900 }]

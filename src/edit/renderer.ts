@@ -2,12 +2,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { PixelGrid } from '../logic/edit/aux.ts'
 import type { viewTransform } from '../logic/edit/geometry.ts'
-import type { Adjustment, EditSettings, InputKind, Rgb } from '../logic/edit/schema.ts'
+import type { Adjustment, EditSettings, InputKind, Rgb, SourceFacts } from '../logic/edit/schema.ts'
 import type { Size } from '../logic/loupe-zoom.ts'
 import type { EditSource } from './edit-source.ts'
 import type { EditProgram } from './gl-program.ts'
 
 import { adjustments } from '../logic/edit/adjustments/index.ts'
+import { beforeOf } from '../logic/edit/compare.ts'
 import { frameOf } from '../logic/edit/reference.ts'
 import { createRegistry } from '../logic/edit/registry.ts'
 import { neutralValue } from '../logic/edit/schema.ts'
@@ -18,14 +19,19 @@ import { CONTEXT_LOST, CONTEXT_RESTORED, EditingUnavailableError, openContext, r
 /** What the canvas shows: the view of the geometry, and the canvas in device pixels. */
 export type View = ReturnType<typeof viewTransform> & { readonly canvas: Size }
 
+/** What the edit model needs to know about the source's pixels. */
+export function factsOf({ kind, camera }: EditSource): SourceFacts {
+	return camera === undefined ? { kind } : { kind, asShot: camera.asShot }
+}
+
 /** Draws one picture at a time with an edit on a canvas. */
 export interface Renderer {
 	/** Whether the pixels fit this device's textures. */
 	accepts(source: EditSource): boolean
 	/** Throws a TextureTooLargeError for pixels this device cannot take, and keeps the picture before. */
 	setSource(source: EditSource): void
-	/** Throws an EditingUnavailableError while the browser has taken the context away. */
-	draw(settings: EditSettings, view: View): void
+	/** Left of the canvas column `split` the picture stays unedited. Throws an EditingUnavailableError while the context is away. */
+	draw(settings: EditSettings, view: View, compare?: { readonly split: number | null }): void
 	/** The last picture; a pixel outside the photo is black. */
 	readPixels(): PixelGrid
 	/** How long the last picture took to draw; null before the first. */
@@ -112,7 +118,7 @@ export function createRenderer(canvas: HTMLCanvasElement, { clock = () => perfor
 	const registry = createRegistry(registered)
 	const events = new AbortController()
 	let source: EditSource | null = null
-	let last: { readonly settings: EditSettings, readonly view: View } | null = null
+	let last: { readonly settings: EditSettings, readonly view: View, readonly split: number } | null = null
 	let program: { readonly kind: InputKind, readonly compiled: EditProgram } | null = null
 	let pictures: Pictures | null = null
 	let ms: number | null = null
@@ -151,7 +157,7 @@ export function createRenderer(canvas: HTMLCanvasElement, { clock = () => perfor
 			}
 		}
 	}
-	const paint = ({ settings, view }: NonNullable<typeof last>) => {
+	const paint = ({ settings, view, split }: NonNullable<typeof last>) => {
 		if (source === null) {
 			throw new Error('The renderer has no source.')
 		}
@@ -166,14 +172,26 @@ export function createRenderer(canvas: HTMLCanvasElement, { clock = () => perfor
 			canvas.height = view.canvas.height
 		}
 		gl.viewport(0, 0, view.canvas.width, view.canvas.height)
-		program.compiled.draw({
-			values: Object.fromEntries(registry.params(kind).map((spec) => [spec.id, settings.values[spec.id] ?? neutralValue(spec, { kind })])),
-			grayscale: settings.grayscale,
+		const { compiled } = program
+		const { airlight } = pictures
+		const facts = factsOf(source)
+		const show = (edit: EditSettings) => compiled.draw({
+			values: Object.fromEntries(registry.params(kind).map((spec) => [spec.id, edit.values[spec.id] ?? neutralValue(spec, facts)])),
+			grayscale: edit.grayscale,
 			photo: { width, height },
 			view,
 			crop: { size: { width: w, height: h }, angle },
-			airlight: pictures.airlight,
+			airlight,
 		})
+		show(settings)
+		const column = Math.round(split)
+		if (column > 0) {
+			// The unedited picture overwrites the edit left of the split, so it goes through the same stages.
+			gl.enable(gl.SCISSOR_TEST)
+			gl.scissor(0, 0, column, view.canvas.height)
+			show(beforeOf(settings, facts))
+			gl.disable(gl.SCISSOR_TEST)
+		}
 		return { kind, size: view.canvas }
 	}
 	const read = ({ width, height }: Size) => {
@@ -209,10 +227,10 @@ export function createRenderer(canvas: HTMLCanvasElement, { clock = () => perfor
 			source = next
 			last = null
 		},
-		draw: (settings, view) => {
+		draw: (settings, view, compare) => {
 			assertAlive()
 			const start = clock()
-			last = { settings, view }
+			last = { settings, view, split: compare?.split ?? 0 }
 			paint(last)
 			// Reading a pixel waits until the picture is drawn.
 			read({ width: 1, height: 1 })

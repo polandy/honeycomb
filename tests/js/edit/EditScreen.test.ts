@@ -14,6 +14,7 @@ import LoupeFilmstrip from '../../../src/components/LoupeFilmstrip.vue'
 import EditScreen from '../../../src/edit/EditScreen.vue'
 import { UNDECIDED } from '../../../src/logic/decision.ts'
 import { logger } from '../../../src/shared/logger.ts'
+import { pointer } from '../components/loupe-pointer.ts'
 import { fakeScheduler } from '../fake-scheduler.ts'
 import { deferred, exposed, failureOf, fakeEditContext, photo, sourceNamed } from './edit-fakes.ts'
 import { fakeStageSize, mountWithEdit, runFrames, useWebGl, withFrames } from './mount-edit.ts'
@@ -444,6 +445,19 @@ describe('before and after', () => {
 		expect(button('Before').attributes('aria-disabled')).toBe('true')
 		expect(button('Split view').attributes('aria-disabled')).toBe('true')
 		expect(gl.draws).toEqual([])
+	})
+
+	it('holds by a long press with the browser\'s timer where the screen gets none', async () => {
+		const { wrapper, live, settle, gl } = mountScreen({ fake: { stored: new Map([[1, exposed(1)]]) } })
+		live.schedule = undefined
+		await settle()
+		vi.useFakeTimers()
+		await pointer(wrapper.find('.edit-stage'), 'pointerdown', { x: 100, y: 150, time: 0 })
+		vi.advanceTimersByTime(500)
+		vi.useRealTimers()
+		await settle()
+
+		expect(exposureDrawn(gl)).toEqual([0])
 	})
 
 	it('lets go of the hold when the user steps to another photo, and keeps the split', async () => {

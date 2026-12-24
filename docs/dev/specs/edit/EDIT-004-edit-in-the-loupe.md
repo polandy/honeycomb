@@ -27,7 +27,7 @@ buttons it comes first in the row of the other controls. The reject-first bar ne
 *Edit* opens a sibling screen of the loupe, which stays behind it, hidden and inert. The controls
 named below show once they work; until then none of them stands there disabled. From 900 px wide a
 340 px side panel shows the groups Light, Colour, Effects, Detail as an accordion with a tool rail
-(Adjust, Crop, Copy settings, Paste settings, Copy to next, Reset, What is saved, Export); below
+(Adjust, Before, Split view, Crop, Copy settings, Paste settings, Copy to next, Reset, What is saved, Export); below
 900 px a bottom sheet of fixed height has the tabs Auto, Light, Colour, Effects, Detail, Crop and
 shows one group, with Copy settings, Paste settings, Copy to next and the info overlay in the ⋮
 menu. Rows of the *Later* list are shown disabled with a *Later* chip.
@@ -65,6 +65,21 @@ values stay readable, and the tabs and group headers still work.
   browser.", and `Enter` and `Esc` leave as they do elsewhere. "No connection. Your changes are still
   here." shows only when the device itself is offline; a server that refuses or does not answer is
   named as such.
+- **Before.** *Before* shows the unedited render of the picture's own source in the same crop, with
+  Black and white off. `Y` is held, the *Before* button is held (pointer, `Space` or `Enter`), or the
+  photo is pressed for 500 ms without moving 10 px. Release, a cancelled pointer, a lost window focus
+  and a second finger end it; a repeating key does not flicker. A drag or a pinch never starts it, and
+  a held photo does not pan.
+- **Split view.** A button switches it on and off. The divider is a slider with a 2 px line and a
+  44 px hit area, moved by drag, by the arrow keys (2 %, with `Shift` 10 %) and `Home` and `End`.
+  Its place is a share of the photo at fit, so it stays on the screen while the photo zooms or pans;
+  it starts in the middle each time the split is switched on, stays on when the user steps to another
+  picture and is gone when Edit closes. *Before* and *After* label the halves at their top. While
+  *Before* is held the whole photo shows unedited and the divider is away. Neither *Before* nor the
+  split changes the edit, adds an undo step or writes.
+- **Where the two buttons stand.** From 900 px wide in the tool rail, below that as two icons in the
+  bottom corner of the photo's area. The crop tool offers neither. While the photo loads both are
+  `aria-disabled` and say so; while a save runs they work.
 - **The loupe afterwards.** An edited photo is drawn in its image's place, size and turn. Until the
   first frame that place stays blank in the edit's shape, never the unedited photo; that needs an edit
   the cached sidecar states. A photo whose edit this browser cannot draw shows without it. The loupe
@@ -251,3 +266,4 @@ editing a video: a video has no edit and no input kind (ADR 0125).
 | 2026-12-23 | The undo and redo logic of .8 (T11); the keys and the screen come with T13 |
 | 2026-12-24 | The panel and the sheet as components (T12): the layouts of .3, and .4 to .7; the switch between them by width and the real-render proof come with T13 |
 | 2026-12-24 | The screen in the loupe (T13): .1, .2, .9 to .14, .17, .21 and the switch of .3; where *Edit* stands, the `Z` key, and what shows while a photo waits or fails |
+| 2026-12-24 | *Before* and the split view (T15): .15 for a rendered picture (the unedited develop of a RAW comes with R07), .16 |

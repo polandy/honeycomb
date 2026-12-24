@@ -5,10 +5,12 @@
 <script setup lang="ts">
 const props = defineProps<{ name: keyof typeof PATHS }>()
 
-/** The mockup's icons of the tool rail (docs/dev/mockup/minimal-edit/index.html, i-reset and i-code). */
+/** The mockup's icons (docs/dev/mockup/minimal-edit/index.html, i-reset, i-code and i-split); an eye for *Before*. */
 const PATHS = {
 	reset: 'M5 12a7 7 0 1 0 2.2-5.1M5 4v4h4',
 	code: 'M9 8l-4 4 4 4M15 8l4 4-4 4',
+	split: 'M12 3v18M4 6h5v12H4zM15 6h5v12h-5z',
+	before: 'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM9 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0',
 }
 
 </script>

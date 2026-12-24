@@ -176,7 +176,7 @@ describe('EditStage', () => {
 })
 
 describe('holding the photo for Before', () => {
-	const holds = (wrapper: ReturnType<typeof mountStage>['wrapper']) => (wrapper.emitted('hold') ?? []).map(([down]) => down)
+	const holds = (wrapper: ReturnType<typeof mountStage>['wrapper']) => (wrapper.emitted('holdPhoto') ?? []).map(([down]) => down)
 
 	// spec: EDIT-004.15
 	it('starts after a press of 500 ms and ends on release', async () => {
@@ -249,6 +249,19 @@ describe('holding the photo for Before', () => {
 		expect(canvas().attributes('style')).toBe(moved)
 	})
 
+	// spec: EDIT-004.15
+	it('takes the browser\'s timer where none is given', async () => {
+		vi.useFakeTimers()
+		const { wrapper, stage } = mountStage({ schedule: undefined })
+		await pointer(stage, 'pointerdown', { x: 100, y: 150, time: 0 })
+		vi.advanceTimersByTime(499)
+		expect(holds(wrapper)).toEqual([])
+		vi.advanceTimersByTime(1)
+		vi.useRealTimers()
+
+		expect(holds(wrapper)).toEqual([true])
+	})
+
 	it('does nothing on the right mouse button', () => {
 		const { stage, scheduler } = mountStage()
 		stage.element.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 1, pointerType: 'mouse', button: 2 }))
@@ -281,6 +294,7 @@ describe('the unedited picture', () => {
 	it('keeps the divider where it is on the screen while the photo zooms and pans', async () => {
 		const { wrapper, stage, webgl, exposed: view } = mountStage({ split: 0.5 })
 		runFrames()
+		await nextTick()
 		const divider = () => wrapper.get('[role=slider]').attributes('style')
 		const atFit = divider()
 		expect(atFit).toContain('left: 150px')
@@ -289,7 +303,7 @@ describe('the unedited picture', () => {
 		view.toggleZoom()
 		await nextTick()
 		runFrames()
-		expect(webgl.scissors.at(-1)).toEqual([0, 0, 300, 600])
+		expect(webgl.scissors.at(-1)).toEqual([0, 0, 600, 800])
 
 		await pointer(stage, 'pointerdown', { x: 200, y: 150, time: 0, kind: 'mouse' })
 		await pointer(stage, 'pointermove', { x: 100, y: 150, time: 10, kind: 'mouse' })
@@ -298,14 +312,16 @@ describe('the unedited picture', () => {
 		runFrames()
 
 		expect(divider()).toContain('left: 150px')
-		expect(webgl.scissors.at(-1)).toEqual([0, 0, 400, 600])
+		expect(webgl.scissors.at(-1)).toEqual([0, 0, 800, 800])
 	})
 
 	it('has no divider without the split or while Before is held, and hears it move', async () => {
 		const { wrapper, live } = mountStage()
+		runFrames()
 		expect(wrapper.find('[role=slider]').exists()).toBe(false)
 
 		live.split = 0.5
+		runFrames()
 		await nextTick()
 		await wrapper.get('[role=slider]').trigger('keydown', { key: 'ArrowRight' })
 		expect(wrapper.emitted('split')).toEqual([[0.52]])
@@ -317,7 +333,9 @@ describe('the unedited picture', () => {
 
 	it('starts no press on the divider', async () => {
 		const { wrapper, scheduler } = mountStage({ split: 0.5 })
-		await pointer(wrapper.get('[role=slider]'), 'pointerdown', { x: 150, y: 150, time: 0 })
+		runFrames()
+		await nextTick()
+		await pointer(wrapper.find('[role=slider]'), 'pointerdown', { x: 150, y: 150, time: 0 })
 
 		expect(scheduler.timers).toEqual([])
 	})

@@ -5,6 +5,7 @@
 <script setup lang="ts">
 import NcButton from '@nextcloud/vue/components/NcButton'
 import AppIcon from '../components/AppIcon.vue'
+import CompareButtons from './CompareButtons.vue'
 import EditGlyph from './EditGlyph.vue'
 import { t } from '../shared/l10n.ts'
 import { tip } from '../shared/tooltip-flow.ts'
@@ -13,6 +14,10 @@ import { resetText, whatIsSavedText } from './edit-text.ts'
 const props = defineProps<{
 	/** Why nothing can change now, null while it can. */
 	waitText: string | null
+	/** Why *Before* and the split view cannot run, null while they can. */
+	compareText: string | null
+	/** Whether the split view is on. */
+	split: boolean
 }>()
 
 const emit = defineEmits<{
@@ -21,6 +26,9 @@ const emit = defineEmits<{
 	reset: []
 	/** Opens *What is saved*. */
 	saved: []
+	/** *Before* is pressed or let go. */
+	hold: [down: boolean]
+	toggleSplit: []
 }>()
 </script>
 
@@ -40,6 +48,12 @@ const emit = defineEmits<{
 				<AppIcon name="settings" />
 			</template>
 		</NcButton>
+		<CompareButtons
+			layout="rail"
+			:waitText="props.compareText"
+			:split="props.split"
+			@hold="emit('hold', $event)"
+			@toggle="emit('toggleSplit')" />
 		<hr class="edit-rail__line">
 		<NcButton
 			variant="tertiary"

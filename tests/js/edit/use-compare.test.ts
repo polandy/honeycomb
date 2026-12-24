@@ -20,7 +20,7 @@ describe('useCompare', () => {
 	// spec: EDIT-004.15
 	it('holds while a source is down and lets go on a lost window focus or a second finger', () => {
 		const { compare } = compareWith()
-		compare.hold('key', true)
+		compare.hold('keyboard', true)
 		down(true)
 		expect(compare.isHeld.value).toBe(true)
 
@@ -39,9 +39,9 @@ describe('useCompare', () => {
 		await nextTick()
 		expect(compare.isHeld.value).toBe(false)
 
-		compare.hold('key', true)
+		compare.hold('keyboard', true)
 		expect(compare.isHeld.value).toBe(false)
-		compare.hold('key', false)
+		compare.hold('keyboard', false)
 		expect(compare.isHeld.value).toBe(false)
 	})
 
@@ -64,7 +64,7 @@ describe('useCompare', () => {
 
 	it('stops listening with its owner', () => {
 		const { compare, scope } = compareWith()
-		compare.hold('key', true)
+		compare.hold('keyboard', true)
 		scope.stop()
 		window.dispatchEvent(new Event('blur'))
 

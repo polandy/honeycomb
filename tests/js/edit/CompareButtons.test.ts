@@ -11,7 +11,7 @@ withFrames()
 
 function mountButtons(props: Record<string, unknown> = {}) {
 	const { wrapper, live } = mountWithEdit(CompareButtons, { waitText: null, held: false, split: false, layout: 'rail', ...props })
-	const button = (name: string) => wrapper.get(`button[aria-label="${name}"]`)
+	const button = (name: string) => wrapper.find(`button[aria-label="${name}"]`)
 	const holds = () => (wrapper.emitted('hold') ?? []).map(([down]) => down)
 	return { wrapper, live, button, holds }
 }

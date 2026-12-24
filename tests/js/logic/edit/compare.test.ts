@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import type { EditSettings, InputKind } from '../../../../src/logic/edit/schema.ts'
+import type { EditSettings } from '../../../../src/logic/edit/schema.ts'
 
 import { describe, expect, it } from 'vitest'
 import { beforeOf, NO_HOLD, splitAt, withHold } from '../../../../src/logic/edit/compare.ts'
@@ -11,7 +11,7 @@ const EDITED: EditSettings = { values: { exposure: 1, sharpening: 90, vignette: 
 
 describe('beforeOf', () => {
 	// spec: EDIT-004.15
-	it.each<InputKind>(['rendered', 'raw'])('keeps the crop and angle of a %s picture and clears everything else', (kind) => {
+	it.each(['rendered', 'raw'] as const)('keeps the crop and angle of a %s picture and clears everything else', (kind) => {
 		expect(beforeOf(EDITED, { kind })).toEqual({ ...neutral({ kind }), crop: CROP })
 		expect(beforeOf(EDITED, { kind }).grayscale).toBe(false)
 		expect(beforeOf(EDITED, { kind }).values.exposure).toBe(0)
@@ -49,19 +49,19 @@ describe('splitAt', () => {
 
 describe('the hold', () => {
 	it('holds as long as any of its sources is down', () => {
-		const byKey = withHold(NO_HOLD, 'key', true)
+		const byKey = withHold(NO_HOLD, 'keyboard', true)
 		const both = withHold(byKey, 'photo', true)
 
-		expect(withHold(both, 'key', false).size).toBe(1)
-		expect(withHold(withHold(both, 'key', false), 'photo', false).size).toBe(0)
+		expect(withHold(both, 'keyboard', false).size).toBe(1)
+		expect(withHold(withHold(both, 'keyboard', false), 'photo', false).size).toBe(0)
 		expect(NO_HOLD.size).toBe(0)
 	})
 
 	it('does not count a source twice, as a repeating key would, and ignores the release of one not held', () => {
-		const held = withHold(withHold(NO_HOLD, 'key', true), 'key', true)
+		const held = withHold(withHold(NO_HOLD, 'keyboard', true), 'keyboard', true)
 
 		expect(held.size).toBe(1)
 		expect(withHold(held, 'button', false)).toEqual(held)
-		expect(withHold(NO_HOLD, 'key', false).size).toBe(0)
+		expect(withHold(NO_HOLD, 'keyboard', false).size).toBe(0)
 	})
 })

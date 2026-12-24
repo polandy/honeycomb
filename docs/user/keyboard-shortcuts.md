@@ -64,6 +64,7 @@ These keys work while a photo is open in *Edit*; the culling keys do nothing the
 | `Shift+E` | Loupe: open *Edit* on the shown photo. It is not offered for a photo you may not change, a video or a photo in Immich. |
 | `A` | **Auto**: set the Light and Colour sliders. |
 | `←` and `→` | On a slider: change its value. Elsewhere: save, then edit the previous or next photo. |
+| `Y` (hold) | **Before**: show the photo without the edit while the key is down. Holding the *Before* button or the photo does the same; the *Split view* button shows both halves with a divider to drag (`←` and `→`, with `Shift` in bigger steps). |
 | `Z` | Switch between fit and 100 %. |
 | `Ctrl+Z` and `Ctrl+Shift+Z` | Undo and redo a change of the open edit. Back in the loupe they undo and redo the saved edit. |
 | `Enter`, `Esc` | **Done**: save the edit and go back to the loupe. `Enter` on a button presses that button; `Esc` closes an open tooltip, menu or dialog first. |

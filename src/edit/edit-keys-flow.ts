@@ -6,6 +6,7 @@ import { onBeforeUnmount, onMounted } from 'vue'
 import { EDIT_STEPS, editKeyAction } from '../logic/hotkeys.ts'
 
 const KEYDOWN = 'keydown'
+const KEYUP = 'keyup'
 const ENTER = 'Enter'
 const SLIDER_TYPE = 'range'
 /** What Enter presses instead of finishing the edit. */
@@ -36,11 +37,14 @@ function isOwnKey(target: Element, key: string, action: EditKeyAction): boolean 
 		|| (EDIT_STEPS.has(action) && isSlider(target))
 }
 
-/** The keys of the edit screen while the calling component is mounted (EDIT-004). */
-export function useEditKeys(screen: () => Element | null, run: Readonly<Record<EditKeyAction, () => void>>): void {
+/** What a key press is, whatever modifiers it has. */
+const actionOf = (event: KeyboardEvent, modified: boolean) => editKeyAction({ key: event.key, code: event.code, ctrlKey: modified && event.ctrlKey, metaKey: modified && event.metaKey, altKey: modified && event.altKey, shiftKey: modified && event.shiftKey, capsLock: false })
+
+/** The keys of the edit screen while the calling component is mounted; `released` hears a held key come up (EDIT-004). */
+export function useEditKeys(screen: () => Element | null, run: Readonly<Record<EditKeyAction, () => void>>, released: Partial<Readonly<Record<EditKeyAction, () => void>>> = {}): void {
 	const listener = (event: KeyboardEvent) => {
 		const target = event.target instanceof Element ? event.target : document.body
-		const action = editKeyAction({ key: event.key, code: event.code, ctrlKey: event.ctrlKey, metaKey: event.metaKey, altKey: event.altKey, shiftKey: event.shiftKey, capsLock: false })
+		const action = actionOf(event, true)
 		if (action === null || event.defaultPrevented || event.isComposing || isTyping(target) || isBehindDialog(screen()) || isOwnKey(target, event.key, action)) {
 			return
 		}
@@ -49,6 +53,19 @@ export function useEditKeys(screen: () => Element | null, run: Readonly<Record<E
 			run[action]()
 		}
 	}
-	onMounted(() => window.addEventListener(KEYDOWN, listener))
-	onBeforeUnmount(() => window.removeEventListener(KEYDOWN, listener))
+	// A modifier pressed meanwhile must not keep the key held.
+	const releaser = (event: KeyboardEvent) => {
+		const action = actionOf(event, false)
+		if (action !== null) {
+			released[action]?.()
+		}
+	}
+	onMounted(() => {
+		window.addEventListener(KEYDOWN, listener)
+		window.addEventListener(KEYUP, releaser)
+	})
+	onBeforeUnmount(() => {
+		window.removeEventListener(KEYDOWN, listener)
+		window.removeEventListener(KEYUP, releaser)
+	})
 }

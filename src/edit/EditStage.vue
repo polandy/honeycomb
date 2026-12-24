@@ -4,6 +4,7 @@
 -->
 <script setup lang="ts">
 import type { EditSettings } from '../logic/edit/schema.ts'
+import type { Schedule } from '../logic/long-press.ts'
 import type { GestureAction, GesturePointer } from '../logic/loupe-gesture.ts'
 import type { PinchCentre, Size, Zoom } from '../logic/loupe-zoom.ts'
 import type { ObserveSize } from '../shared/observe-size.ts'
@@ -11,13 +12,18 @@ import type { EditSource } from './edit-source.ts'
 import type { Renderer } from './renderer.ts'
 
 import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
+import SplitHandle from './SplitHandle.vue'
+import { beforeOf, splitAt } from '../logic/edit/compare.ts'
 import { viewTransform } from '../logic/edit/geometry.ts'
 import { frameOf } from '../logic/edit/reference.ts'
+import { longPress } from '../logic/long-press.ts'
 import { loupeGestures } from '../logic/loupe-gesture.ts'
 import { FIT, fitSize, fullScale, isZoomed, panBy, pinchZoom, toggleZoom } from '../logic/loupe-zoom.ts'
+import { browserSchedule } from '../shared/browser-schedule.ts'
 import { observeElementSize } from '../shared/observe-size.ts'
 import { croppedPixels } from './edit-painter.ts'
-import { createRenderer } from './renderer.ts'
+import { createRenderer, factsOf } from './renderer.ts'
+import { WINDOW_BLUR } from './use-compare.ts'
 import { CONTEXT_LOST, CONTEXT_RESTORED, EditingUnavailableError, TextureTooLargeError } from './webgl-support.ts'
 
 const props = withDefaults(defineProps<{
@@ -28,13 +34,22 @@ const props = withDefaults(defineProps<{
 	settings: EditSettings
 	/** Whether a slider is dragged, while which a coarser picture keeps up with the finger. */
 	dragging: boolean
+	/** Whether *Before* is held, which shows the whole photo unedited. */
+	before: boolean
+	/** The share of the photo at fit left of the divider, null without the split view. */
+	split: number | null
+	schedule?: Schedule
 	observeSize?: ObserveSize
 	devicePixelRatio?: () => number
-}>(), { observeSize: observeElementSize, devicePixelRatio: () => window.devicePixelRatio })
+}>(), { schedule: browserSchedule, observeSize: observeElementSize, devicePixelRatio: () => window.devicePixelRatio })
 
 const emit = defineEmits<{
 	/** Whether the browser can draw: it may take the context away and give it back. */
 	available: [available: boolean]
+	/** A long press on the photo starts or ends *Before*. */
+	holdPhoto: [down: boolean]
+	/** The divider was moved. */
+	split: [position: number]
 }>()
 
 defineSlots<{
@@ -50,6 +65,8 @@ type Reactions = { readonly [K in ActionKind]?: (action: ActionOf<K>) => void }
 const MOUSE = 'mouse'
 const PEN = 'pen'
 const TOUCH = 'touch'
+/** How long a finger rests on the photo before *Before* shows. */
+const HOLD_MS = 500
 
 const stage = useTemplateRef<HTMLElement>('editStage')
 const canvas = useTemplateRef<HTMLCanvasElement>('editCanvas')
@@ -79,8 +96,29 @@ const drawn = computed<Size | null>(() => {
 	return { width: Math.max(1, Math.round(pixels.width * share)), height: Math.max(1, Math.round(pixels.height * share)) }
 })
 
+/** The photo as the canvas shows it on the stage, in CSS pixels. */
+const shown = computed(() => {
+	const width = fitted.value.width * zoom.value.scale
+	const height = fitted.value.height * zoom.value.scale
+	return { left: (size.value.width - width) / 2 + zoom.value.x, top: (size.value.height - height) / 2 + zoom.value.y, width, height }
+})
+/** Where the divider stands, which stays with the screen while the photo zooms and pans; null without one. */
+const divider = computed(() => {
+	if (props.split === null || props.before || drawn.value === null) {
+		return null
+	}
+	const x = (size.value.width - fitted.value.width) / 2 + props.split * fitted.value.width
+	const { left, top, width, height } = shown.value
+	const box = { left: Math.max(0, left), right: Math.min(size.value.width, left + width), top: Math.max(0, top), bottom: Math.min(size.value.height, top + height) }
+	return { x, box, position: props.split }
+})
+/** The canvas column the divider is on. */
+const splitColumn = computed(() => (divider.value === null || drawn.value === null
+	? null
+	: splitAt((divider.value.x - shown.value.left) / shown.value.width, drawn.value.width)))
+
 /** Draws with the browser's next frame, once however often it is asked. */
-function schedule() {
+function scheduleDraw() {
 	if (!isDue.value) {
 		isDue.value = true
 		frame = requestAnimationFrame(draw)
@@ -90,10 +128,12 @@ function schedule() {
 /** Draws the photo with the settings as they are now. */
 function draw() {
 	isDue.value = false
-	const { source, settings } = props
+	const { source } = props
+	const settings = props.before && source !== null ? beforeOf(props.settings, factsOf(source)) : props.settings
 	if (renderer !== null && source !== null && crop.value !== null && drawn.value !== null) {
 		attempt(() => {
-			renderer?.draw(settings, { ...viewTransform(crop.value!, source, false), canvas: drawn.value! })
+			const view = { ...viewTransform(crop.value!, source, false), canvas: drawn.value! }
+			renderer?.draw(settings, view, { split: splitColumn.value })
 			isDrawn.value = true
 		})
 	}
@@ -129,9 +169,9 @@ watch(() => props.source, (source, before) => {
 		return
 	}
 	attempt(() => load(source, before))
-	schedule()
+	scheduleDraw()
 })
-watch([() => props.settings, drawn], schedule)
+watch([() => props.settings, () => props.before, drawn, splitColumn], scheduleDraw)
 
 const gestures = loupeGestures(() => ({ ...size.value, zoomed: isZoomed(zoom.value) }))
 let panFrom: Zoom = FIT
@@ -142,12 +182,29 @@ function centred(centre: PinchCentre): PinchCentre {
 	return { ...centre, x: centre.x - size.value.width / 2, y: centre.y - size.value.height / 2 }
 }
 
+const press = longPress((run, ms) => props.schedule(run, ms), HOLD_MS)
+/** The fingers on the photo, and whether the press holds *Before*. */
+const fingers = new Set<number>()
+let isHolding = false
+
+/** Ends the press; lets *Before* go if it holds it. */
+function endPress() {
+	press.stop()
+	if (isHolding) {
+		isHolding = false
+		emit('holdPhoto', false)
+	}
+}
+
 /** Pans and pinches as in the loupe; its other gestures page or decide, which Edit does not. */
 const reactions: Reactions = {
 	'pan-start': () => {
 		panFrom = zoom.value
 	},
 	pan: ({ dx, dy }) => {
+		if (isHolding) {
+			return
+		}
 		zoom.value = panBy(panFrom, dx, dy, fitted.value, size.value)
 	},
 	'pinch-start': ({ centre }) => {
@@ -177,16 +234,48 @@ function pointerOf(event: PointerEvent): GesturePointer {
 	return { id: event.pointerId, x: event.clientX - rect.left - (rect.width - size.value.width) / 2, y: event.clientY - rect.top - (rect.height - size.value.height) / 2, time: event.timeStamp, type }
 }
 
-/** Starts a gesture and keeps its pointer when it leaves the stage. */
+/** Starts a gesture and keeps its pointer when it leaves the stage; one finger alone may hold *Before*. */
 function onPointerDown(event: PointerEvent) {
+	if (event.target instanceof Element && event.target.closest('[data-over-photo]') !== null) {
+		return
+	}
 	stage.value!.setPointerCapture?.(event.pointerId)
+	fingers.add(event.pointerId)
+	if (fingers.size > 1) {
+		endPress()
+	} else if (event.pointerType !== MOUSE || event.button === 0) {
+		press.down(event.clientX, event.clientY, () => {
+			isHolding = true
+			emit('holdPhoto', true)
+		})
+	}
 	act(gestures.down(pointerOf(event)))
+}
+
+/** Follows a pointer; one that moves too far is a drag. */
+function onPointerMove(event: PointerEvent) {
+	if (fingers.has(event.pointerId) && !isHolding) {
+		press.move(event.clientX, event.clientY)
+	}
+	act(gestures.move(pointerOf(event)))
+}
+
+/** A lifted or cancelled pointer ends the press. */
+function onPointerEnd(event: PointerEvent, run: 'up' | 'cancel') {
+	if (fingers.delete(event.pointerId)) {
+		endPress()
+	}
+	act(gestures[run](pointerOf(event)))
 }
 
 onMounted(() => {
 	stopObserving = props.observeSize(stage.value!, (width, height) => {
 		size.value = { width, height }
 	})
+	window.addEventListener(WINDOW_BLUR, () => {
+		fingers.clear()
+		endPress()
+	}, { signal: events.signal })
 	const target = canvas.value!
 	attempt(() => {
 		renderer = createRenderer(target)
@@ -194,15 +283,16 @@ onMounted(() => {
 	target.addEventListener(CONTEXT_LOST, () => emit('available', false), { signal: events.signal })
 	target.addEventListener(CONTEXT_RESTORED, () => {
 		emit('available', true)
-		schedule()
+		scheduleDraw()
 	}, { signal: events.signal })
 	if (props.source !== null) {
 		const { source } = props
 		attempt(() => load(source, null))
-		schedule()
+		scheduleDraw()
 	}
 })
 onBeforeUnmount(() => {
+	press.stop()
 	stopObserving()
 	cancelAnimationFrame(frame)
 	events.abort()
@@ -224,9 +314,9 @@ defineExpose({
 		class="edit-stage"
 		data-tip-avoid
 		@pointerdown="onPointerDown"
-		@pointermove="act(gestures.move(pointerOf($event)))"
-		@pointerup="act(gestures.up(pointerOf($event)))"
-		@pointercancel="act(gestures.cancel(pointerOf($event)))"
+		@pointermove="onPointerMove"
+		@pointerup="onPointerEnd($event, 'up')"
+		@pointercancel="onPointerEnd($event, 'cancel')"
 		@contextmenu.prevent>
 		<div v-if="!isDrawn" class="edit-stage__preview">
 			<slot :size="size" />
@@ -238,6 +328,13 @@ defineExpose({
 			role="img"
 			:aria-label="props.name"
 			:style="{ width: `${fitted.width}px`, height: `${fitted.height}px`, transform: `translate(${zoom.x}px, ${zoom.y}px) scale(${zoom.scale})` }" />
+		<SplitHandle
+			v-if="divider !== null && isDrawn"
+			:position="divider.position"
+			:x="divider.x"
+			:box="divider.box"
+			:width="fitted.width"
+			@slide="emit('split', $event)" />
 	</div>
 </template>
 
