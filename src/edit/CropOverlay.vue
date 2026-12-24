@@ -86,7 +86,7 @@ function release() {
 	}
 }
 
-/** A first finger takes hold of the frame; a second one leaves it to the pinch (EDIT-005.9). */
+/** A first finger takes hold of the frame; a second one leaves it to the pinch. */
 function onPointerdown(event: PointerEvent) {
 	if (event.isPrimary) {
 		pointers.clear()
@@ -106,12 +106,14 @@ function onPointermove(event: PointerEvent) {
 		return
 	}
 	if (press.drag === null) {
-		if (Math.hypot(event.clientX - press.x, event.clientY - press.y) < DRAG_SLOP) {
+		const [wayX, wayY] = [event.clientX - press.x, event.clientY - press.y]
+		const way = Math.hypot(wayX, wayY)
+		if (way < DRAG_SLOP) {
 			return
 		}
-		press.drag = { from: props.crop, x: event.clientX, y: event.clientY }
+		// Only the slop itself is left out, so a fast first move does not leave the handle behind.
+		press.drag = { from: props.crop, x: press.x + wayX * DRAG_SLOP / way, y: press.y + wayY * DRAG_SLOP / way }
 		emit(GESTURE_START)
-		return
 	}
 	const { from, x, y } = press.drag
 	emit(CHANGE, draggedCrop(from, press.grab, { x: (event.clientX - x) / props.view.scale, y: (event.clientY - y) / props.view.scale }, props.aspect, props.size))

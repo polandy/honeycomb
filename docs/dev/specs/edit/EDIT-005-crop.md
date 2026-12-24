@@ -32,14 +32,14 @@ own colour over it at 60 %; every other tool, and the loupe, show the photo crop
 thirds shows while a gesture runs. The whole photo at no angle is saved as no crop, and there is no
 separate apply: *Done* saves the frame with the edit.
 
-A drag is measured from the frame it started with and in screen directions, so it reads the same on
-a straightened photo. A dragged handle moves only its sides and keeps them at least 48 pixels of the
-photo apart. A free corner moves its two sides one after the other, so a side at the photo's edge
-does not hold the other one. With an aspect chip picked the frame keeps that aspect: a corner
-follows the pointer sideways, an edge grows the other way evenly on both sides, and the minimum
-holds for the shorter side. At the photo's edge the dragged frame stops on the straight way towards
-the pointer. A frame moved by its inside slides along the edge instead. A drag outside the frame
-does nothing.
+A press becomes a drag after 4 px, which the drag leaves out. A drag is measured from the frame it
+started with and in screen directions, so it reads the same on a straightened photo. A dragged
+handle moves only its sides and keeps them at least 48 pixels of the photo apart. A free corner
+moves its two sides one after the other, so a side at the photo's edge does not hold the other one.
+With an aspect chip picked the frame keeps that aspect: a corner follows the pointer sideways, an
+edge grows the other way evenly on both sides, and the minimum holds for the shorter side. At the
+photo's edge the dragged frame stops on the straight way towards the pointer. A frame moved by its
+inside slides along the edge instead. A drag outside the frame does nothing.
 
 **The chips.** A chip gives the frame the way round it has now, lying or upright, and a square frame
 the photo's; *Original* gives the photo's own shape. *Free* leaves the frame as it is and unlocks
@@ -53,8 +53,9 @@ gives that frame its size again, also over several gestures, until something els
 **Turn and flip.** They show at once, turned on the screen without loading the photo again, and are
 written with the edit: *Done* saves the crop and `tiff:Orientation` in one save per sidecar, and
 *Cancel* writes neither. Each is one undo step with the crop it turned. *Reset crop* and *Reset
-edit* leave the turn and the flip alone. Undoing a saved edit writes the orientation only if that
-edit turned the picture, so it never takes back a later turn of the loupe (LOUPE-004).
+edit* leave the turn and the flip alone. Undoing or redoing a saved edit writes the orientation only
+if that edit changed it: an edit that did not leaves a later turn of the loupe alone, one that did
+writes its own orientation over it (LOUPE-004).
 
 **Keys and targets.** The handles come in the tab order clockwise from the top left. An arrow key
 moves a focused handle 1 % of the photo's long edge, with Shift 5 %, and each press is one undo
