@@ -18,11 +18,12 @@ final readonly class XmpCacheRow implements \JsonSerializable {
 	public const int MAX_ORIENTATION = 8;
 	/** A refusal reason as the client names it, such as `not-utf-8`; the width of its column. */
 	private const string REASON_PATTERN = '/^[a-z0-9-]{1,32}$/';
-	/** Every field of a row, all required. */
+	/** The fields every request item must have; `orientation` and `edit` may be missing. */
 	private const array FIELDS = ['fileId', 'kind', 'etag', 'reader', 'state', 'reason', 'rating', 'flag', 'colourLabel', 'keepRaw', 'tags'];
 
 	/** @param ?list<string> $tags sorted
-	 * @param ?int $orientation the EXIF orientation 1 to 8 the source states; a row without one states none */
+	 * @param ?int $orientation the EXIF orientation 1 to 8 the source states; a row without one states none
+	 * @param ?string $edit the edit properties of a sidecar as JSON; a row without them states no edit */
 	public function __construct(
 		public int $fileId,
 		public XmpSource $kind,
@@ -36,11 +37,12 @@ final readonly class XmpCacheRow implements \JsonSerializable {
 		public ?bool $keepRaw,
 		public ?array $tags,
 		public ?int $orientation = null,
+		public ?string $edit = null,
 	) {
 	}
 
 	/**
-	 * The row in a request item, every field required.
+	 * The row in a request item; one of an older page has no `orientation` or `edit`.
 	 * @throws InvalidRequestException for a missing or malformed field
 	 */
 	public static function fromRequest(mixed $item): self {
@@ -85,11 +87,17 @@ final readonly class XmpCacheRow implements \JsonSerializable {
 			$keepRaw,
 			$item['tags'] === null ? null : self::tagsOf($fileId, $item['tags']),
 			$orientation,
+			self::editOf($fileId, $item['edit'] ?? null),
 		);
 	}
 
+	/** The same row stating no edit. */
+	public function withoutEdit(): self {
+		return new self($this->fileId, $this->kind, $this->etag, $this->reader, $this->state, $this->reason, $this->rating, $this->flag, $this->colourLabel, $this->keepRaw, $this->tags, $this->orientation);
+	}
+
 	/**
-	 * @return array{fileId: int, kind: string, etag: string, reader: int, state: string, reason: ?string, rating: ?int, flag: ?string, colourLabel: ?string, keepRaw: ?bool, orientation: ?int, tags: ?list<string>}
+	 * @return array{fileId: int, kind: string, etag: string, reader: int, state: string, reason: ?string, rating: ?int, flag: ?string, colourLabel: ?string, keepRaw: ?bool, orientation: ?int, edit: ?string, tags: ?list<string>}
 	 */
 	#[\Override]
 	public function jsonSerialize(): array {
@@ -105,6 +113,7 @@ final readonly class XmpCacheRow implements \JsonSerializable {
 			'colourLabel' => $this->colourLabel?->value,
 			'keepRaw' => $this->keepRaw,
 			'orientation' => $this->orientation,
+			'edit' => $this->edit,
 			'tags' => $this->tags,
 		];
 	}
@@ -117,6 +126,10 @@ final readonly class XmpCacheRow implements \JsonSerializable {
 	private static function caseOf(string $enum, mixed $value, string $field): \BackedEnum {
 		$case = is_string($value) ? $enum::tryFrom($value) : null;
 		return $case ?? throw InvalidRequestException::because(Reason::BadValue, "$field is not one of its values");
+	}
+
+	private static function editOf(int $fileId, mixed $edit): ?string {
+		return $edit === null || is_string($edit) ? $edit : throw InvalidRequestException::because(Reason::BadValue, "edit of file $fileId must be a string or null");
 	}
 
 	/** A refusal has a reason, every other state none. */

@@ -9,6 +9,7 @@ import type { Tag } from './tag.ts'
 import type { SidecarValues } from './xmp/decision.ts'
 
 import { sameDecision, UNDECIDED } from './decision.ts'
+import { cachedEdit } from './edit/cached-edit.ts'
 import { embeddedXmpSource, newerJpeg } from './embedded-xmp.ts'
 import { isPair, isRawSidecar } from './sidecar-sync.ts'
 import { sortedTags, storableTags } from './tag.ts'
@@ -19,7 +20,7 @@ import { pictureTags } from './xmp/tags.ts'
 import { sidecarTargets } from './xmp/targets.ts'
 
 /** The version of the reading rules; a row read by another version is read again (ADR 0032). */
-export const XMP_READER = 3
+export const XMP_READER = 4
 
 /** Whether a row holds a sidecar or a JPEG's embedded XMP. */
 export type XmpCacheKind = 'sidecar' | 'embedded'
@@ -41,6 +42,8 @@ export interface XmpCacheRow {
 	readonly keepRaw: boolean | null
 	/** The EXIF orientation the source states, `null` where it states none (LOUPE-004.3). */
 	readonly orientation: number | null
+	/** The edit properties of a sidecar as JSON, `null` without an edit and for an embedded XMP (EDIT-001.16). */
+	readonly edit: string | null
 	readonly tags: Tag[] | null
 }
 
@@ -61,11 +64,17 @@ export interface PictureXmpState {
 	readonly staleSidecar: boolean
 	/** The orientation the newest read source states, `null` where it states none (LOUPE-004.3). */
 	readonly orientation: number | null
+	/** The cached edit of the newest read sidecar, `null` where it holds none (EDIT-001.16). */
+	readonly edit: string | null
 }
 
 type Rows = ReadonlyMap<number, XmpCacheRow>
 type LeftOut = (tag: Tag) => void
+/** A source of a picture with its read row. */
+type ReadSource = { readonly fileId: number, readonly path: string, readonly mtime: number, readonly ofRaw: boolean, readonly row: XmpCacheRow }
 
+/** The kind of row that may hold an edit. */
+const SIDECAR: XmpCacheKind = 'sidecar'
 const NOTHING_STATED: SidecarValues = { rating: null, flag: null, colourLabel: null, keepRaw: null, orientation: null }
 
 /** Each listed sidecar of the pictures and each JPEG whose embedded XMP counts, once. */
@@ -107,7 +116,7 @@ export function embeddedRow(jpeg: ListingEntry, answer: EmbeddedXmpAnswer, onLef
 export function pictureState(picture: Picture<ListingEntry>, rows: Rows): PictureXmpState {
 	const jpeg = embeddedXmpSource(picture)
 	const sources = [...sidecarTargets(picture).existing.map((entry) => ({ entry, ofRaw: isRawSidecar(picture, entry.path) })), ...(jpeg === null ? [] : [{ entry: jpeg, ofRaw: false }])]
-	const read: { readonly fileId: number, readonly path: string, readonly mtime: number, readonly ofRaw: boolean, readonly row: XmpCacheRow }[] = []
+	const read: ReadSource[] = []
 	const warnings: { fileId: number, reason: string }[] = []
 	for (const { entry, ofRaw } of sources) {
 		const row = rows.get(entry.fileId)
@@ -118,14 +127,19 @@ export function pictureState(picture: Picture<ListingEntry>, rows: Rows): Pictur
 		}
 	}
 	const pair = isPair(picture)
-	const best = read.reduce<typeof read[number] | null>((winner, candidate) => (winner === null || isNewer(candidate, winner) ? candidate : winner), null)
+	const best = newestOf(read)
 	const decision = best === null ? UNDECIDED : decisionOfValues(best.row, pair)
 	warnings.push(...read.filter(({ row }) => !sameDecision(decisionOfValues(row, pair), decision)).map(({ fileId }) => ({ fileId, reason: 'disagrees' })))
 	const tags = jpeg !== null && !rows.has(jpeg.fileId) ? [] : sortedTags(read.flatMap(({ row }) => row.tags ?? []))
 	const probe = newerJpeg(picture)
 	const probed = probe === null ? undefined : rows.get(probe.fileId)
 	const staleSidecar = probed?.state === 'read' && best !== null && !sameDecision(decisionOfValues(probed, pair), decision)
-	return { decision, tags, warnings, ratingOnlyReject: best !== null && decision.flag === 'rejected' && isRatingOnlyReject(best.row), staleSidecar, orientation: best?.row.orientation ?? null }
+	return { decision, tags, warnings, ratingOnlyReject: best !== null && decision.flag === 'rejected' && isRatingOnlyReject(best.row), staleSidecar, orientation: best?.row.orientation ?? null, edit: newestOf(read.filter(({ row }) => row.kind === SIDECAR))?.row.edit ?? null }
+}
+
+/** The newest of the read sources, a tie going to the RAW member's. */
+function newestOf(read: readonly ReadSource[]): ReadSource | null {
+	return read.reduce<ReadSource | null>((winner, candidate) => (winner === null || isNewer(candidate, winner) ? candidate : winner), null)
 }
 
 /** The row of a source's bytes: what it states, or refused with the reason. */
@@ -134,7 +148,7 @@ function rowOf(fileId: PictureId, kind: XmpCacheKind, etag: string, bytes: Uint8
 		const packet = readXmp(bytes)
 		const { kept, leftOut } = storableTags(pictureTags([packet]))
 		leftOut.forEach((tag) => onLeftOut?.(tag))
-		return { ...emptyRow(fileId, kind, etag), ...sidecarValues(packet), tags: kept.length === 0 ? null : kept }
+		return { ...emptyRow(fileId, kind, etag), ...sidecarValues(packet), edit: kind === SIDECAR ? cachedEdit(packet) : null, tags: kept.length === 0 ? null : kept }
 	} catch (error) {
 		if (!(error instanceof XmpError)) {
 			throw error
@@ -145,5 +159,5 @@ function rowOf(fileId: PictureId, kind: XmpCacheKind, etag: string, bytes: Uint8
 
 /** A read row that states nothing. */
 function emptyRow(fileId: PictureId, kind: XmpCacheKind, etag: string): XmpCacheRow {
-	return { fileId, kind, etag, reader: XMP_READER, state: 'read', reason: null, ...NOTHING_STATED, tags: null }
+	return { fileId, kind, etag, reader: XMP_READER, state: 'read', reason: null, ...NOTHING_STATED, edit: null, tags: null }
 }

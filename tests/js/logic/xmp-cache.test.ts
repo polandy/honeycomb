@@ -23,7 +23,7 @@ function bytesOf(properties: Parameters<typeof packetOf>[0]): Uint8Array {
 
 /** A read sidecar row of the file with the values, the rest stating nothing. */
 function row(fileId: number, values: Partial<XmpCacheRow> = {}): XmpCacheRow {
-	return { fileId, kind: 'sidecar', etag: `etag-${fileId}`, reader: XMP_READER, state: 'read', reason: null, rating: null, flag: null, colourLabel: null, keepRaw: null, orientation: null, tags: null, ...values }
+	return { fileId, kind: 'sidecar', etag: `etag-${fileId}`, reader: XMP_READER, state: 'read', reason: null, rating: null, flag: null, colourLabel: null, keepRaw: null, orientation: null, edit: null, tags: null, ...values }
 }
 
 /** The rows by file id. */
@@ -120,7 +120,7 @@ describe('pictureState', () => {
 	it('is undecided without a row read, and warns about the refused and disagreeing sidecars', () => {
 		const both = pictureOf(NEF, JPG, listingEntry(11, '/P/IMG_0001.NEF.xmp', { mtime: 200 }), JPEG_SIDECAR)
 
-		expect(pictureState(PAIR, new Map())).toEqual({ decision: UNDECIDED, tags: [], warnings: [], ratingOnlyReject: false, staleSidecar: false, orientation: null })
+		expect(pictureState(PAIR, new Map())).toEqual({ decision: UNDECIDED, tags: [], warnings: [], ratingOnlyReject: false, staleSidecar: false, orientation: null, edit: null })
 		expect(pictureState(both, byId(row(11, { rating: 3 }), row(12, { state: 'refused', reason: 'malformed' }))).warnings).toEqual([{ fileId: 12, reason: 'malformed' }])
 		expect(pictureState(both, byId(row(11, { rating: 3 }), row(12, { rating: 1 }))).warnings).toEqual([{ fileId: 12, reason: 'disagrees' }])
 	})
@@ -154,13 +154,58 @@ describe('pictureState', () => {
 	it('unites the tags of the sidecars and the embedded XMP, the embedded XMP deciding at the JPEG\'s time', () => {
 		const rows = byId(row(11, { rating: 1, tags: ['Places/Lisbon'] }), row(2, { kind: 'embedded', rating: 4, tags: ['People/Anna'] }), row(3, { kind: 'embedded', state: 'none' }))
 
-		expect(pictureState(PAIR, rows)).toEqual({ decision: { ...UNDECIDED, rating: 1 }, tags: ['People/Anna', 'Places/Lisbon'], warnings: [{ fileId: 2, reason: 'disagrees' }], ratingOnlyReject: false, staleSidecar: false, orientation: null })
-		expect(pictureState(ALONE, rows)).toEqual({ decision: UNDECIDED, tags: [], warnings: [], ratingOnlyReject: false, staleSidecar: false, orientation: null })
+		expect(pictureState(PAIR, rows)).toEqual({ decision: { ...UNDECIDED, rating: 1 }, tags: ['People/Anna', 'Places/Lisbon'], warnings: [{ fileId: 2, reason: 'disagrees' }], ratingOnlyReject: false, staleSidecar: false, orientation: null, edit: null })
+		expect(pictureState(ALONE, rows)).toEqual({ decision: UNDECIDED, tags: [], warnings: [], ratingOnlyReject: false, staleSidecar: false, orientation: null, edit: null })
 	})
 
 	// spec: TAGS-002.17
 	it('shows no tags while the embedded XMP has no row', () => {
 		expect(pictureState(PAIR, byId(row(11, { rating: 3, tags: ['Places/Lisbon'] }))).tags).toEqual([])
+	})
+})
+
+describe('the edit of a picture', () => {
+	const EDIT = '{"crs:Exposure2012":"+0.65","crs:HasSettings":"True"}'
+	const EDITED = bytesOf({ 'crs:HasSettings': 'True', 'crs:Exposure2012': '+0.65' })
+	const both = (rawTime: number, jpegTime: number) => pictureOf(NEF, JPG, listingEntry(11, '/P/IMG_0001.NEF.xmp', { mtime: rawTime }), listingEntry(12, '/P/IMG_0001.JPG.xmp', { mtime: jpegTime }))
+
+	// spec: EDIT-001.16
+	it('is in the row of its sidecar, null where the sidecar has none or is refused', () => {
+		expect(sidecarRow(11, 'e', EDITED)).toEqual(row(11, { etag: 'e', edit: EDIT }))
+		expect(sidecarRow(11, 'e', bytesOf({ 'xmp:Rating': '3' })).edit).toBeNull()
+		expect(sidecarRow(11, 'e', fixtureBytes('refused/doctype.xmp')).edit).toBeNull()
+	})
+
+	// spec: EDIT-001.16
+	it('is never in the row of an embedded XMP', () => {
+		expect(embeddedRow(JPG, { result: 'read', bytes: EDITED })).toEqual(row(2, { kind: 'embedded' }))
+	})
+
+	// spec: EDIT-001.16, XMP-006.7
+	it('makes the rows of reader 3, which held none, stale', () => {
+		const sources = xmpCacheSources([pictureOf(JPG, JPEG_SIDECAR)])
+
+		expect(staleSources(sources, byId(row(12, { reader: 3 }))).map(({ entry }) => entry.fileId)).toEqual([12])
+		expect(staleSources(sources, byId(row(12, { reader: 4 })))).toEqual([])
+	})
+
+	// spec: EDIT-001.16
+	it('is the sidecar\'s also when a newer JPEG\'s embedded XMP decides the rest', () => {
+		const pair = pictureOf(NEF, listingEntry(2, '/P/IMG_0001.JPG', { mtime: 300 }), RAW_SIDECAR)
+
+		expect(pictureState(pair, byId(row(11, { rating: 1, edit: EDIT }), row(2, { kind: 'embedded', rating: 4 })))).toMatchObject({ decision: { rating: 4 }, edit: EDIT })
+	})
+
+	// spec: EDIT-001.16
+	it('is the newest read sidecar\'s, also when that one has none, a tie going to the RAW member\'s', () => {
+		const raw = row(11, { edit: '{"crs:Contrast2012":"+11"}' })
+		const jpeg = row(12, { edit: '{"crs:Contrast2012":"+12"}' })
+
+		expect(pictureState(both(100, 200), byId(raw, jpeg)).edit).toBe(jpeg.edit)
+		expect(pictureState(both(200, 100), byId(raw, jpeg)).edit).toBe(raw.edit)
+		expect(pictureState(both(100, 100), byId(raw, jpeg)).edit).toBe(raw.edit)
+		expect(pictureState(both(100, 200), byId(raw, row(12))).edit).toBeNull()
+		expect(pictureState(both(100, 200), byId(raw, row(12, { state: 'refused', reason: 'malformed' }))).edit).toBe(raw.edit)
 	})
 })
 

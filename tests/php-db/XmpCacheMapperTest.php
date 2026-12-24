@@ -25,7 +25,7 @@ final class XmpCacheMapperTest extends DbTestCase {
 	}
 
 	private static function stated(int $fileId): XmpCacheRow {
-		return new XmpCacheRow($fileId, XmpSource::Sidecar, "etag-$fileId", 2, XmpReadState::Read, null, 0, Flag::Picked, ColourLabel::Magenta, false, ['Holiday', 'People/Anna'], 8);
+		return new XmpCacheRow($fileId, XmpSource::Sidecar, "etag-$fileId", 2, XmpReadState::Read, null, 0, Flag::Picked, ColourLabel::Magenta, false, ['Holiday', 'People/Anna'], 8, '{"crs:Exposure2012":"+0.65"}');
 	}
 
 	private static function silent(int $fileId): XmpCacheRow {
@@ -38,6 +38,14 @@ final class XmpCacheMapperTest extends DbTestCase {
 
 		$this->assertEquals([7 => self::stated(7), 8 => self::silent(8)], $this->cache->find('alice', [7, 8, 9]));
 		$this->assertSame([], $this->cache->find('bob', [7, 8]));
+	}
+
+	// spec: EDIT-001.16
+	public function testKeepsAnEditOfTheFullLengthInBytes(): void {
+		$row = new XmpCacheRow(7, XmpSource::Sidecar, 'etag-7', 4, XmpReadState::Read, null, null, null, null, null, null, null, str_repeat('é', 1000));
+		$this->cache->replace('alice', [$row]);
+
+		$this->assertEquals([7 => $row], $this->cache->find('alice', [7]));
 	}
 
 	public function testASaveUpdatesTheRowInPlaceAndInsertsTheNewOnes(): void {

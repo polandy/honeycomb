@@ -17,8 +17,25 @@ cleared at any time and is rebuilt from the files; it is never the base of a wri
   version of the reading rules), `state` (`read`, `refused`, `none`), `reason` (only for
   `refused`), `rating` −1 to 5 (−1: a reject derived only from `xmp:Rating` −1, XMP-001.8), `flag`
   (`picked`, `rejected`, `unflagged`), `colourLabel` (one of nine),
-  `keepRaw` and `tags` (a list of tag paths). Each value is `null` when the source says nothing.
-  One row per user and file id.
+  `keepRaw`, `orientation` (1 to 8, LOUPE-004.3), `edit` and `tags` (a list of tag paths). Each value
+  is `null` when the source says nothing. One row per user and file id. A saved row may leave out
+  `orientation` and `edit`, as an older open page does; they are then `null`.
+- `edit` is the edit of a sidecar as text (EDIT-001.16): a JSON object of the properties honeycomb
+  owns (EDIT-001, EDIT-011), name to text as the sidecar states them, keys sorted, no spaces, as in
+  `{"crs:Exposure2012":"+0.65","crs:HasSettings":"True"}`. It includes a RAW's white balance,
+  profile and noise reduction and the as-shot note; another program's settings are left out. A
+  sidecar with nothing but `crs:HasSettings` or the as-shot note among them has no edit. An
+  embedded XMP never has one, because an edit lives in sidecars. The cache holds the sidecar's
+  text, not honeycomb's numbers, because reading a sidecar knows neither the photo's size nor its
+  input kind; whoever shows the edit reads the text with both. A text that is no such object
+  counts as no edit.
+- The column holds 2,000 bytes of UTF-8. The server stores a longer `edit` as `null`, with a warning
+  that names the file id and the length, never the content: the grid then shows the picture as
+  unedited, and Edit still reads its sidecar.
+- A picture's edit is that of its newest read sidecar, a tie going to the RAW member's, also when an
+  embedded XMP is newer and decides the rest. A newest sidecar without an edit means no edit. A
+  refused sidecar takes no part, as for the decision: an older read sidecar's edit then counts,
+  although Edit itself does not open while the newest sidecar cannot be read (XMP-003.59).
 - `POST /apps/honeycomb/api/v1/xmp-cache/lookup` with `{"fileIds": [...]}` answers
   `{"entries": [...]}` with the stored rows only; `PUT /apps/honeycomb/api/v1/xmp-cache` with
   `{"entries": [...]}` stores whole rows, replacing a stored one; at most 60,000 each, in one
@@ -34,7 +51,8 @@ cleared at any time and is rebuilt from the files; it is never the base of a wri
   colour label and tags show as before.
 - A save adds the tags of the rows it stores to the user's tag list (TAGS-003.13).
 - A row is valid while its `etag` equals the ETag the listing gives the file and its `reader` is
-  the current version; the client reads every other listed source again and stores the new row.
+  the current version (4 since the rows carry the edit); the client reads every other listed
+  source again and stores the new row.
   The cull reads every picture through the cache this way (XMP-003.1), and stores the row of each
   sidecar it saves, from the bytes saved and the new ETag.
 - `occ honeycomb:cache:clear [<user>]` removes the XMP cache rows of one user, or without an
@@ -139,6 +157,13 @@ cleared at any time and is rebuilt from the files; it is never the base of a wri
 - **Then** three requests of at most 2,000 ids or rows are sent one after another, the rows read in
   the order asked; a failing request rejects the call and the rows already stored stay
 
+### XMP-006.14 – An over-long edit is stored as null
+
+- **Given** a row to save whose `edit` has 2,000 bytes, and one with 2,001
+- **When** they are saved
+- **Then** the first is stored as sent; the second is stored with `edit` null and every other field
+  as sent, and one warning names its file id and length, not its content
+
 ## Out of scope
 
 - A cache shared between users per file id and ETag (ADR 0032 Consequences).
@@ -156,3 +181,4 @@ cleared at any time and is rebuilt from the files; it is never the base of a wri
 | 2026-11-20 | Hashes and quality values are every user's: only the command without a user clears them (.5, .6, ADR 0046) |
 | 2026-11-24 | ADR 0056: .12 with the setting off; the flag fields also serve the sync |
 | 2026-12-05 | The cache is read and stored in requests of at most 2,000 (.13, arch review H11) |
+| 2026-12-24 | The rows carry the edit, reader version 4 (.14, EDIT-001.16, task T17) |

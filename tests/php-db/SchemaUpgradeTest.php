@@ -31,6 +31,7 @@ final class SchemaUpgradeTest extends TestCase {
 	private const string COLUMN = '/^(\w+)(?:\((\d+)\))? (notnull|null)(?: default (\S+))?( autoincrement)?$/';
 	/** `unique(a, b)`: the kind and its columns. */
 	private const string INDEX = '/^(\w+)\((.*)\)$/';
+	private const string EDIT_MIGRATION = '000219Date20261224120000';
 
 	private IDBConnection $db;
 	private IAppConfig $config;
@@ -79,6 +80,22 @@ final class SchemaUpgradeTest extends TestCase {
 		foreach ($rows as $table => $row) {
 			$this->assertSame([$this->expectedRow($table, $row, $fresh[$table]['columns'])], $this->rows($table, $fresh[$table]['columns']), $table);
 		}
+	}
+
+	// spec: EDIT-001.16
+	public function testTheEditColumnOfTheXmpCacheIsNullableTextAndAddingItAgainChangesNothing(): void {
+		$fresh = $this->freshSchema();
+		$row = ['user_id' => 'alice', 'file_id' => 7, 'kind' => 'sidecar', 'etag' => 'etag-7', 'reader' => 4, 'state' => 'read', 'edit' => '{"crs:Exposure2012":"+0.65"}'];
+		$this->insert('honeycomb_xmp_cache', $row);
+		$forgotten = $this->db->executeStatement('DELETE FROM *PREFIX*migrations WHERE app = ? AND version = ?', [self::APP, self::EDIT_MIGRATION]);
+
+		$this->migrate();
+
+		$this->assertSame(1, $forgotten, 'The migration ran before and runs again.');
+		$columns = $fresh['honeycomb_xmp_cache']['columns'];
+		$this->assertSame('string(2000) null', $columns['edit']);
+		$this->assertSame(json_encode($fresh, JSON_PRETTY_PRINT), json_encode(SchemaSnapshot::live(), JSON_PRETTY_PRINT));
+		$this->assertSame([$this->expectedRow('honeycomb_xmp_cache', $row, $columns)], $this->rows('honeycomb_xmp_cache', $columns));
 	}
 
 	/**
