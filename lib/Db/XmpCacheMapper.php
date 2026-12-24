@@ -37,6 +37,7 @@ final class XmpCacheMapper implements XmpCacheStore {
 		'colour_label' => IQueryBuilder::PARAM_STR,
 		'keep_raw' => IQueryBuilder::PARAM_BOOL,
 		'orientation' => IQueryBuilder::PARAM_INT,
+		'edit' => IQueryBuilder::PARAM_STR,
 		'tags' => IQueryBuilder::PARAM_STR,
 	];
 
@@ -119,6 +120,7 @@ final class XmpCacheMapper implements XmpCacheStore {
 			'colour_label' => $row->colourLabel?->value,
 			'keep_raw' => $row->keepRaw,
 			'orientation' => $row->orientation,
+			'edit' => $row->edit,
 			'tags' => $row->tags === null ? null : json_encode($row->tags, JSON_THROW_ON_ERROR),
 		];
 	}
@@ -140,6 +142,7 @@ final class XmpCacheMapper implements XmpCacheStore {
 			$row['keep_raw'] === null ? null : (bool)$row['keep_raw'],
 			$tags,
 			$row['orientation'] === null ? null : (int)$row['orientation'],
+			$row['edit'] === null ? null : (string)$row['edit'],
 		);
 	}
 }

@@ -450,6 +450,7 @@
     "honeycomb_xmp_cache": {
         "columns": {
             "colour_label": "string(16) null",
+            "edit": "string(2000) null",
             "etag": "string(40) notnull",
             "file_id": "bigint notnull",
             "flag": "string(16) null",

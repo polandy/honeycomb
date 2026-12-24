@@ -24,7 +24,8 @@ export const PROCESS_VERSION = '15.4'
 const VERSION = '17.0'
 
 const GRAYSCALE = 'crs:ConvertToGrayscale'
-const HAS_SETTINGS = 'crs:HasSettings'
+/** The flag beside every written edit. */
+export const HAS_SETTINGS = 'crs:HasSettings'
 const HAS_CROP = 'crs:HasCrop'
 const VERSION_NAME = 'crs:Version'
 const PROCESS_VERSION_NAME = 'crs:ProcessVersion'

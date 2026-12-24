@@ -16,16 +16,20 @@ use OCA\Honeycomb\Domain\XmpSource;
 use OCA\Honeycomb\Service\Files\UserPhotos;
 use OCA\Honeycomb\Service\Support\RetryOnConflict;
 use OCP\IUser;
+use Psr\Log\LoggerInterface;
 
 /** Looks up and stores the user's XMP cache, each row only for a file the user reaches as its kind (ADR 0032). */
 final class XmpCacheService {
 	/** The most file ids one lookup and the most rows one save may carry: a large folder in one call. */
 	public const int LIMIT = 60_000;
+	/** The most bytes of an edit its column holds. */
+	private const int MAX_EDIT_BYTES = 2000;
 
 	public function __construct(
 		private XmpCacheStore $store,
 		private TagStore $tags,
 		private UserPhotos $photos,
+		private LoggerInterface $logger,
 	) {
 	}
 
@@ -41,7 +45,7 @@ final class XmpCacheService {
 	}
 
 	/**
-	 * Stores the rows in `$items` whose file the user reaches as that kind and adds their tags to the tag list (XMP-006.9); returns their file ids in request order.
+	 * Stores the rows in `$items` whose file the user reaches as that kind and adds their tags to the tag list (XMP-006.9), an over-long edit as none (XMP-006.14); returns their file ids in request order.
 	 * @param array<array-key, mixed> $items
 	 * @return list<int>
 	 * @throws InvalidRequestException for a malformed row, a file id given twice or too many rows
@@ -52,12 +56,22 @@ final class XmpCacheService {
 		if ($rows === []) {
 			return [];
 		}
-		$reached = $this->reached($user, $rows);
+		$reached = array_map($this->withStorableEdit(...), $this->reached($user, $rows));
 		if ($reached !== []) {
 			RetryOnConflict::run(fn () => $this->store->replace($user->getUID(), $reached));
 			RetryOnConflict::run(fn () => $this->tags->addToTagList($user->getUID(), array_merge(...array_map(static fn (XmpCacheRow $row): array => $row->tags ?? [], $reached))));
 		}
 		return array_map(static fn (XmpCacheRow $row): int => $row->fileId, $reached);
+	}
+
+	/** The row, without an edit its column cannot hold; the log names no content. */
+	private function withStorableEdit(XmpCacheRow $row): XmpCacheRow {
+		$bytes = strlen($row->edit ?? '');
+		if ($bytes <= self::MAX_EDIT_BYTES) {
+			return $row;
+		}
+		$this->logger->warning('An edit is too long for the XMP cache; the grid shows the picture without it', ['fileId' => $row->fileId, 'bytes' => $bytes]);
+		return $row->withoutEdit();
 	}
 
 	/**

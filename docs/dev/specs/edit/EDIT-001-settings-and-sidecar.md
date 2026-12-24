@@ -227,3 +227,4 @@ writing anything into the original file or into Immich (ADR 0041).
 | 2026-12-23 | The as-shot white balance is on the slider steps (follow-up of T01) |
 | 2026-12-23 | Reading and writing as property maps (task T03): .1 to .5 and .10, without a sidecar; the logging of .1, the write path (.6 to .8, .11, .14, .15) and .13 are open: the fixture so far is ExifTool's, not a crs-aware tool's |
 | 2026-12-23 | The sidecar write path (task T04): .6 to .8, .11, .14 as far as the sync answers it, .15, and the logging of .1; no screen writes an edit before T13 |
+| 2026-12-24 | The XMP cache (task T17): .16; the text, its limit and whose sidecar counts are in XMP-006; no thumbnail shows the edit before T18 |
