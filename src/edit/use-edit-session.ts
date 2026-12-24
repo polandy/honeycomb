@@ -15,6 +15,7 @@ import { isNeutral } from '../logic/edit/schema.ts'
 import { imageMember } from '../logic/image-tiers.ts'
 import { normalOrientation } from '../logic/orientation.ts'
 import { editStep } from '../logic/undo.ts'
+import { reorientedCrop } from '../logic/xmp/edit-merge.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 import { t } from '../shared/l10n.ts'
 import { logger } from '../shared/logger.ts'
@@ -23,7 +24,6 @@ import { writeEdits } from './edit-save.ts'
 import { openEditNotSavedText, photoNotLoadedText, unavailableText } from './edit-text.ts'
 import { PHOTO_TIER, releaseSource } from './photo-source.ts'
 import { RENDERED, useSessionState } from './session-state.ts'
-import { reorientedCrop } from './turned-crop.ts'
 import { EditingUnavailableError } from './webgl-support.ts'
 
 type Close = () => void
@@ -190,10 +190,12 @@ export function useEditSession({ context, picture, next, saved, say, sayError }:
 		closeError()
 		closeError = NO_MESSAGE
 		phase.value = EDIT_PHASE.SAVING
+		context.edits.put(shown, after)
 		const failed = await writeEdits(context.write, [{ picture: shown, edit: after, ...(orientation === before.orientation ? {} : { orientation }) }])
 		phase.value = EDIT_PHASE.READY
 		if (failed.length > 0) {
 			saveFailed = true
+			context.edits.takeBack(shown, after)
 			closeError = sayError(openEditNotSavedText(failed))
 			return false
 		}

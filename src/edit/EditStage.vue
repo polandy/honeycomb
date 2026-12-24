@@ -18,11 +18,11 @@ import { frameOf } from '../logic/edit/reference.ts'
 import { loupeGestures } from '../logic/loupe-gesture.ts'
 import { FIT, fitSize, fullScale, isZoomed, panBy, pinchZoom, toggleZoom } from '../logic/loupe-zoom.ts'
 import { displayTurn, normalOrientation } from '../logic/orientation.ts'
+import { reorientedCrop } from '../logic/xmp/edit-merge.ts'
 import { observeElementSize } from '../shared/observe-size.ts'
 import { CROP_ROOM } from './crop-layout.ts'
 import { pixelsOf } from './edit-painter.ts'
 import { createRenderer } from './renderer.ts'
-import { reorientedCrop } from './turned-crop.ts'
 import { CONTEXT_LOST, CONTEXT_RESTORED, EditingUnavailableError, TextureTooLargeError } from './webgl-support.ts'
 
 const props = withDefaults(defineProps<{

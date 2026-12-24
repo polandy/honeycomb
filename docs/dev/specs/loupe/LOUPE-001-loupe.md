@@ -52,6 +52,8 @@ the gesture guide was dismissed are kept per user on the server (LOUPE-003).
 - **Edited pictures (EDIT-004).** A picture with an edit is drawn with it, in the place, size and
   turn its image has. Edit opens over the loupe, which keeps its picture and zoom behind it, and
   closing it gives the focus back to *Edit*.
+  Its filmstrip thumbnail shows the edit too, with a 16 px *Edited* mark in the top corner at the
+  inline end, above the flag mark, and is named "⟨name⟩, edited" (EDIT-007).
 - **Browse and results (ADR 0092).** Past the last picture the loupe shows the end card of
   BROWSE-003 when the open folder is one folder of the tree. Over search
   results the position reads "⟨i⟩ / ⟨n⟩ results", the subtitle names the photo's folder and
@@ -241,6 +243,7 @@ IMAGES-001.
 | 2026-12-23 | .45: a video takes no part in lookalikes (ADR 0125) |
 | 2026-12-22 | .29, .35, .40, .41: on a phone the name keeps at least 2.5 em (was 9 em), the mode label's icon joins the title row, and above 520 px the flags turn into icons when the row is short (#1004) |
 | 2026-12-24 | An edited picture is drawn with its edit, `Shift+E` opens Edit; .31: *Edit* in the More menu (EDIT-004, task T13) |
+| 2026-12-24 | The filmstrip shows edits and the *Edited* mark (EDIT-007, task T18) |
 
 ### LOUPE-001.18 – One photo in view
 

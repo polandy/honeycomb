@@ -15,6 +15,7 @@ import { fireAndLog } from '../shared/fire-and-log.ts'
 import { logger } from '../shared/logger.ts'
 import { useEditContext } from './edit-context.ts'
 import { PHOTO_TIER, releaseSource } from './photo-source.ts'
+import { EditingUnavailableError, TextureTooLargeError } from './webgl-support.ts'
 
 const props = defineProps<{
 	picture: Picture<SourceEntry>
@@ -94,6 +95,9 @@ async function load(edit: EditWrite) {
 		logger.warn('Could not draw the edited photo', { error })
 		if (mine === loading && !isPainted.value) {
 			emit('undrawn', edit)
+			if (error instanceof EditingUnavailableError && !(error instanceof TextureTooLargeError)) {
+				context.sayNotShown()
+			}
 		}
 	}
 }

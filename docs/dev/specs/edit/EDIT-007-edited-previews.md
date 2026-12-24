@@ -16,17 +16,32 @@ the grid reads as the owner left it. An unedited photo is untouched by all of th
 
 Every thumbnail reads the edit from the XMP cache row (EDIT-001.16). An edited one is rendered in
 the browser by the same pipeline as the loupe, from a preview tier Nextcloud already serves, by one
-shared component and one shared WebGL context; nothing is written for it. The source tier is chosen
-for the result, so a tight crop takes the next larger preview. Stages whose radius depends on the
+shared component and one shared WebGL context, the loupe's; nothing is written for it. The source
+tier is chosen for the result: the 256 px preview, or the 1024 px one once the short side of the
+part the crop keeps would be enlarged by more than a quarter. There is no larger one for a
+thumbnail. The preview loads through the page's image loads like any other and is never put on the
+page itself. Stages whose radius depends on the
 picture's size take it relative to the full picture. The result is kept as an encoded image in a
 cache bounded by bytes (least recently used first out) under the key **file id + source version
-(etag) + edit digest + size tier + pipeline version**; it is made again exactly when its key
-changes. Thumbnails on screen are rendered first, one per frame slot; one that left the screen
-leaves the queue.
+(etag) + edit digest + orientation + size tier + pipeline version + source part**; it is made again
+exactly when its key changes. The bound is 64 MB of JPEGs of quality 0.85; a picture that leaves the
+cache while a thumbnail shows it is freed once none does. Thumbnails on screen are rendered first,
+one per frame slot; one that left the screen leaves the queue.
+
+The tile keeps its square: a 1:1 crop fills it, any other shape stands in it as an unedited photo of
+that shape does. Until the cache rows of a folder are read, and a changed sidecar is read again
+(XMP-006.7), which photo is edited is not known and a tile shows its ordinary preview; from then on
+.10 holds. A preview that does not load gives the tile its error state (GRID-001.23), and a retry
+loads it again; a render already kept shows without the network. A photo the user may only read
+shows its edit and mark like any other.
 
 The *Edited* mark is a small round badge with a sliders glyph in a corner, a shape rather than a
-colour, visible on light and dark pictures, never over the Pick and Reject marks, not a button; its
-corner is settled in task T18 against the marks a tile already carries.
+colour, visible on light and dark pictures, never over the Pick and Reject marks, not a button: a
+tap on it reaches the photo. On a tile it is 22 px in the top corner at the inline end; the lock and
+the ambiguous-name mark keep that corner, and it moves 24 px further down for each of them. In the
+filmstrip it is 16 px in the top corner at the inline end, above the flag mark at the bottom.
+
+The filter *Edited* is a chip in its own group *Edit* of the filter bar (GRID-002.19).
 
 An edited RAW picture (EDIT-010) is rendered from its proxy where the device has it, else as the
 approximate preview on the rendered file (EDIT-012.1, .2); which of the two is part of the key.
@@ -140,3 +155,4 @@ server-side rendering (ADR 0124).
 |---|---|
 | 2026-12-21 | Accepted with the owner's approval of the editing concept and mockup (step E0) |
 | 2026-12-21 | The source of a RAW picture's thumbnail joins the key (ADR 0126, task T00) |
+| 2026-12-24 | Grid and filmstrip (task T18): .1, .3 to .14; the mark's corners, the tiers, the cache's bound, the tile before the cache rows are read; .2 comes with T23, the RAW source with the RAW tasks |

@@ -113,7 +113,6 @@ frame and never pans the photo; two fingers zoom the photo under the frame.
 - **When** the user taps *Done*
 - **Then** the sidecar holds the crop in the convention pinned by EDIT-001.13, and the loupe, the
   grid tile and the filmstrip thumbnail show the cropped picture
-- Status: proven for the sidecar and the loupe (T14); the tile and the thumbnail come with T18
 
 ### EDIT-005.8 – Usable with one thumb and with keys
 
@@ -140,3 +139,4 @@ Straighten by drawing a line, auto straighten, perspective and lens corrections.
 | 2026-12-23 | The maths of .1 to .5 (T02): valid, fit, aspect frame, drag, turn, flip, fractions |
 | 2026-12-23 | The tool, the orientation write and the proof of the criteria come with T14 |
 | 2026-12-24 | The tool in Edit (T14): .1 to .6, .8, and .7 for the sidecar and the loupe; the chips, Straighten's way back, what a turn writes, the keys and the targets; the crop fractions are of the stored photo |
+| 2026-12-24 | .7: the grid tile and the filmstrip thumbnail show the crop (task T18, EDIT-007) |

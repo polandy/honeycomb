@@ -11,16 +11,19 @@ import type { Series } from '../logic/series.ts'
 import type { ObserveSize } from '../shared/observe-size.ts'
 
 import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
+import EditedMark from '../edit/EditedMark.vue'
+import EditedThumb from '../edit/EditedThumb.vue'
 import AppIcon from './AppIcon.vue'
 import FileKindChip from './FileKindChip.vue'
 import FlagMark from './FlagMark.vue'
 import SharpestMark from './SharpestMark.vue'
+import { useThumbEdits } from '../edit/thumb-edits.ts'
 import { isDecided, isRejected } from '../logic/decision.ts'
 import { FILMSTRIP_TAB, FILMSTRIP_THUMB, filmstripFrames, filmstripLayout, filmstripLeft } from '../logic/filmstrip.ts'
-import { imageMember, smallSource } from '../logic/image-tiers.ts'
+import { GRID_TIERS, imageMember, smallSource } from '../logic/image-tiers.ts'
 import { fileKind } from '../logic/pair-badge.ts'
 import { keyCap } from '../shared/hotkeys-flow.ts'
-import { formatNumber, n, t } from '../shared/l10n.ts'
+import { formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
 import { observeElementSize } from '../shared/observe-size.ts'
 import { tip } from '../shared/tooltip-flow.ts'
 import { useTurnOf } from '../shared/turn-context.ts'
@@ -46,6 +49,7 @@ const props = withDefaults(defineProps<{
 const emit = defineEmits<{ select: [index: number], 'update:pinned': [pinned: boolean] }>()
 
 const turnOf = useTurnOf()
+const thumbEditOf = useThumbEdits()
 const strip = useTemplateRef<HTMLElement>('strip')
 const viewport = ref(0)
 const offset = ref(0)
@@ -56,7 +60,9 @@ const layout = computed(() => filmstripLayout({ index: props.index, count: props
 
 const shown = computed(() => props.pictures.slice(layout.value.first, layout.value.end).map((picture, at) => {
 	const index = layout.value.first + at
-	return { picture, index, left: filmstripLeft(index, tabs.value), member: imageMember(picture), flag: props.decisionOf(picture).flag, framed: allFrames.value.some((frame) => frame.first <= index && index < frame.end) }
+	const left = filmstripLeft(index, tabs.value)
+	const onScreen = left + FILMSTRIP_THUMB > offset.value && left < offset.value + viewport.value
+	return { picture, index, left, onScreen, edited: thumbEditOf(picture), member: imageMember(picture), flag: props.decisionOf(picture).flag, framed: allFrames.value.some((frame) => frame.first <= index && index < frame.end) }
 }))
 
 const tabWidth = computed(() => tabs.value.length > 0 ? FILMSTRIP_TAB : 0)
@@ -99,10 +105,17 @@ watch([() => props.index, viewport], centre, { flush: 'post' })
 						'loupe-filmstrip__photo--framed': item.framed,
 					}"
 					:style="{ left: `${item.left}px` }"
-					:aria-label="item.picture.baseName"
+					:aria-label="item.edited === null ? item.picture.baseName : t('honeycomb', '{name}, edited', { name: item.picture.baseName }, undefined, PLAIN_TEXT)"
 					:aria-current="item.index === props.index ? 'true' : undefined"
 					@click="emit('select', item.index)">
+					<EditedThumb
+						v-if="item.edited !== null"
+						:picture="item.picture"
+						:edit="item.edited.edit"
+						:tier="GRID_TIERS[0]"
+						:visible="item.onScreen" />
 					<img
+						v-else
 						alt=""
 						draggable="false"
 						:style="turnOf(item.picture).css === '' ? undefined : { transform: turnOf(item.picture).css }"
@@ -114,6 +127,7 @@ watch([() => props.index, viewport], centre, { flush: 'post' })
 						:kind="fileKind(item.picture, false)" />
 					<FlagMark v-if="isDecided(item)" class="loupe-filmstrip__flag" :flag="item.flag" />
 					<SharpestMark v-if="props.sharpest.has(item.picture)" compact class="loupe-filmstrip__sharpest" />
+					<EditedMark v-if="item.edited !== null" small class="loupe-filmstrip__edited" />
 				</button>
 				<div
 					v-for="frame in frames"
@@ -291,6 +305,14 @@ watch([() => props.index, viewport], centre, { flush: 'post' })
 	z-index: 2;
 	inset-block-start: 2px;
 	inset-inline-start: 2px;
+}
+
+/* Top right, the corner no other mark takes. */
+.loupe-filmstrip__edited {
+	position: absolute;
+	z-index: 2;
+	inset-block-start: 4px;
+	inset-inline-end: 4px;
 }
 
 /* Bottom left, clear of the flag mark (mockup quality). */

@@ -4,9 +4,9 @@ import type { Crop } from '../../../src/logic/edit/schema.ts'
 
 import { describe, expect, it } from 'vitest'
 import { draggedCrop, MOVE } from '../../../src/edit/crop-drag.ts'
-import { reorientedCrop } from '../../../src/edit/turned-crop.ts'
 import { fit, flip, fullCrop, isValid, turn } from '../../../src/logic/edit/geometry.ts'
 import { flipOrientation, rotateOrientation } from '../../../src/logic/orientation.ts'
+import { reorientedCrop } from '../../../src/logic/xmp/edit-merge.ts'
 
 const SIZE = { width: 600, height: 400 }
 const crop = (cx: number, cy: number, w: number, h: number, angle = 0): Crop => ({ cx, cy, w, h, angle })

@@ -12,6 +12,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent } from 'vue'
 import { provideEditContext } from '../../../src/edit/edit-context.ts'
 import { turn } from '../../../src/logic/edit/geometry.ts'
+import { createLoadQueue } from '../../../src/logic/load-queue.ts'
 import { displayTurn } from '../../../src/logic/orientation.ts'
 import { editStep } from '../../../src/logic/undo.ts'
 import { readXmp } from '../../../src/logic/xmp/parse.ts'
@@ -56,6 +57,7 @@ function app({ refuses = false } = {}) {
 			imageUrl: (fileId, size) => `/${fileId}/${size}`,
 			turnOf: rotation.turnOf,
 			setOrientation: rotation.set,
+			loads: createLoadQueue(async () => undefined, 1),
 			flushWrites: async () => undefined,
 			viewState: { loadViewState: async () => ({}), saveViewState: async () => undefined },
 			listFolders: async () => [],

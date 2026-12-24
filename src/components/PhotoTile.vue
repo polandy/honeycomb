@@ -13,6 +13,8 @@ import type { TrashMark } from '../logic/trash-mark.ts'
 import type { TileBadges } from './tile-badges.ts'
 
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import EditedMark from '../edit/EditedMark.vue'
+import EditedThumb from '../edit/EditedThumb.vue'
 import AppIcon from './AppIcon.vue'
 import FileKindChip from './FileKindChip.vue'
 import FlagMark from './FlagMark.vue'
@@ -22,6 +24,7 @@ import StarRating from './StarRating.vue'
 import TilePills from './TilePills.vue'
 import { imageUrl as apiImageUrl, videoUrl as apiVideoUrl } from '../api/index.ts'
 import { COLOUR_LABEL_SWATCHES, colourLabelName } from '../cull/colour-labels.ts'
+import { useThumbEdits } from '../edit/thumb-edits.ts'
 import { seriesBadge, seriesLabelParts } from '../grid/tile-series.ts'
 import { isDecided, UNDECIDED } from '../logic/decision.ts'
 import { GRID_TIERS, imageMember, loadPriority, sharpTier, smallSource, tierSource } from '../logic/image-tiers.ts'
@@ -112,15 +115,17 @@ const emit = defineEmits<{
 }>()
 
 const turnOf = useTurnOf()
+const thumbEditOf = useThumbEdits()
 const member = computed(() => imageMember(props.picture))
 /** The CSS transform of the user's rotation, empty for none (LOUPE-004.2). */
 const turn = computed(() => turnOf(props.picture).css)
 const name = computed(() => nameParts(props.picture.baseName))
 const small = computed(() => smallSource(member.value, props.imageUrl))
-const sharp = computed(() => {
-	const tier = sharpTier(props.size, props.devicePixelRatio)
-	return tier === GRID_TIERS[0] ? null : tierSource(member.value, tier, props.imageUrl)
-})
+const tier = computed(() => sharpTier(props.size, props.devicePixelRatio))
+const sharp = computed(() => (tier.value === GRID_TIERS[0] ? null : tierSource(member.value, tier.value, props.imageUrl)))
+/** The edit the tile shows in place of the plain preview, null for an unedited photo (EDIT-007.1). */
+const edited = computed(() => thumbEditOf(props.picture))
+const isEdited = computed(() => edited.value !== null)
 /** The source the tile shows; null until the small preview has arrived. */
 const shown = ref<string | null>(null)
 /** Whether the small preview is still on its way (GRID-001.12). */
@@ -176,6 +181,7 @@ const label = computed(() => [
 	...(failed.value ? [t('honeycomb', 'Preview failed to load')] : []),
 	...(props.trashMark === 'failed' ? [t('honeycomb', 'Not moved')] : []),
 	...(inQueue.value ? [t('honeycomb', 'queued for trash')] : []),
+	...(isEdited.value ? [t('honeycomb', 'edited')] : []),
 ].join(', '))
 
 let pending: { load: QueuedLoad, sharp: boolean } | null = null
@@ -218,7 +224,20 @@ function loadSmall(url: string): void {
 	})
 }
 
-watch(small, loadSmall, { immediate: true })
+/** Loads the plain preview, or leaves the picture to the edited thumbnail, which loads its own. */
+function loadPicture(): void {
+	if (!isEdited.value) {
+		loadSmall(small.value)
+		return
+	}
+	pending?.load.cancel()
+	pending = null
+	shown.value = null
+	waiting.value = false
+	failed.value = false
+}
+
+watch([small, isEdited], loadPicture, { immediate: true })
 watch(failed, (isFailed, wasFailed) => {
 	if (isFailed || wasFailed) {
 		emit('imageFailed', isFailed)
@@ -226,7 +245,7 @@ watch(failed, (isFailed, wasFailed) => {
 })
 watch(() => props.retry, () => {
 	if (failed.value) {
-		loadSmall(small.value)
+		loadPicture()
 	}
 })
 watch(sharp, requestSharp)
@@ -265,8 +284,17 @@ onBeforeUnmount(() => {
 			<span class="photo-tile__name-head">{{ name.head }}</span><span class="photo-tile__name-tail">{{ name.tail }}</span>
 		</div>
 		<div class="photo-tile__photo">
+			<EditedThumb
+				v-if="edited !== null"
+				:key="props.retry"
+				class="photo-tile__image"
+				:picture="props.picture"
+				:edit="edited.edit"
+				:tier="tier"
+				:visible="!props.offscreen"
+				@unloaded="failed = true" />
 			<img
-				v-if="shown !== null"
+				v-else-if="shown !== null"
 				class="photo-tile__image"
 				alt=""
 				draggable="false"
@@ -291,6 +319,7 @@ onBeforeUnmount(() => {
 			<span v-if="props.trashMark === 'failed'" class="photo-tile__trash">{{ t('honeycomb', 'Not moved') }}</span>
 			<span v-if="inQueue" class="photo-tile__queue" aria-hidden="true"><AppIcon name="clock" />{{ props.trashMark === 'moving' ? t('honeycomb', 'moving') : t('honeycomb', 'queued') }}</span>
 			<span v-if="props.readOnly" class="photo-tile__lock" aria-hidden="true"><AppIcon name="lock" /></span>
+			<EditedMark v-if="isEdited" class="photo-tile__edited" />
 			<button
 				v-if="seriesBadgeShown !== null"
 				type="button"

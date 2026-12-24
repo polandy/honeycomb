@@ -64,6 +64,20 @@ export function sidecarEdit(packet: XmpPacket, size: Size, source: SourceFacts, 
 	return { ...read, settings: { ...read.settings, crop: shownCrop(read.settings.crop, orientation) } }
 }
 
+/** The same edit on the photo shown in another orientation, its crop turned with the photo. */
+export function inOrientation(edit: EditWrite, orientation: number): EditWrite {
+	const { settings } = edit
+	if (edit.orientation === orientation) {
+		return edit
+	}
+	return { ...edit, orientation, settings: settings === null ? null : { ...settings, crop: reorientedCrop(settings.crop, edit.orientation, orientation) } }
+}
+
+/** A crop drawn on the photo in one orientation, on the photo in another one. */
+export function reorientedCrop(crop: Crop | null, from: number, to: number): Crop | null {
+	return from === to ? crop : shownCrop(storedCrop(crop, from), to)
+}
+
 /** What a reset writes: a known as-shot white balance makes it remove a custom one too (EDIT-001.11). */
 function resetEdit(size: Size, { kind }: SourceFacts, present: ReadonlySet<string>): ReadonlyMap<string, string | null> {
 	const { temperature = 0, tint = 0 } = neutral({ kind }).values
@@ -77,7 +91,7 @@ function keyOf(name: string): string {
 }
 
 /** A crop of the stored photo on the photo as shown. */
-export function shownCrop(crop: Crop | null, orientation: number): Crop | null {
+function shownCrop(crop: Crop | null, orientation: number): Crop | null {
 	if (crop === null) {
 		return null
 	}
@@ -86,7 +100,7 @@ export function shownCrop(crop: Crop | null, orientation: number): Crop | null {
 }
 
 /** A crop of the photo as shown on the stored photo. */
-export function storedCrop(crop: Crop | null, orientation: number): Crop | null {
+function storedCrop(crop: Crop | null, orientation: number): Crop | null {
 	if (crop === null) {
 		return null
 	}

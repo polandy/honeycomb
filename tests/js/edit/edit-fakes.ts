@@ -4,6 +4,7 @@ import type { EditContext } from '../../../src/edit/edit-context.ts'
 import type { EditPainter } from '../../../src/edit/edit-painter.ts'
 import type { EditSource } from '../../../src/edit/edit-source.ts'
 import type { PhotoSources } from '../../../src/edit/photo-source.ts'
+import type { RenderThumb } from '../../../src/edit/tile-renderer.ts'
 import type { Crop, EditSettings } from '../../../src/logic/edit/schema.ts'
 import type { ImageStats } from '../../../src/logic/edit/stats.ts'
 import type { ListingEntry } from '../../../src/logic/listing.ts'
@@ -14,9 +15,11 @@ import type { EditWrite } from '../../../src/logic/xmp/edit-merge.ts'
 
 import { shallowRef } from 'vue'
 import { usePictureEdits } from '../../../src/edit/picture-edits.ts'
+import { createThumbService } from '../../../src/edit/thumb-service.ts'
 import { buildAux } from '../../../src/logic/edit/aux.ts'
 import { imageStats } from '../../../src/logic/edit/stats.ts'
 import { imageMember } from '../../../src/logic/image-tiers.ts'
+import { createLoadQueue } from '../../../src/logic/load-queue.ts'
 import { listingEntry, pictureOf } from '../logic/listing-entries.ts'
 
 export const SIZE: Size = { width: 600, height: 400 }
@@ -61,10 +64,49 @@ export interface EditCalls {
 	readonly closed: string[]
 	readonly painted: string[]
 	readonly measured: (Crop | null)[]
+	/** The previews fetched for thumbnails, the settings rendered, and the blob URLs made and revoked. */
+	readonly fetched: string[]
+	readonly thumbs: (number | undefined)[]
+	readonly urls: string[]
+	readonly revoked: string[]
+	/** How often the loupe said that edits cannot be shown. */
+	readonly notShown: string[]
+}
+
+export type FakeThumbs = {
+	readonly fetch?: (url: string) => Promise<void>
+	readonly render?: RenderThumb
+	readonly slot?: (run: () => void) => void
+	readonly maxBytes?: number
+	/** The orientation the photos show in, read on each use. */
+	readonly orientationOf?: () => number
+}
+
+/** A thumbnail service over fakes: every blob holds 100 bytes unless `render` says otherwise. */
+export function fakeThumbs(calls: Pick<EditCalls, 'fetched' | 'thumbs' | 'urls' | 'revoked'>, photos: Pick<PhotoSources, 'orientationOf' | 'load'>, { fetch = async () => undefined, render = async () => new Blob(['x'.repeat(100)]), slot = (run) => run(), maxBytes }: FakeThumbs = {}) {
+	return createThumbService({
+		photos,
+		imageUrl: (fileId, size) => `/${fileId}/${size}`,
+		loads: createLoadQueue(async (url) => {
+			calls.fetched.push(url)
+			await fetch(url)
+		}, 6),
+		renderThumb: async (source, settings, size) => {
+			calls.thumbs.push(settings.values.exposure)
+			return render(source, settings, size)
+		},
+		slot,
+		...(maxBytes === undefined ? {} : { maxBytes }),
+		createUrl: () => {
+			calls.urls.push(`blob:${calls.urls.length + 1}`)
+			return calls.urls.at(-1)!
+		},
+		revokeUrl: (url) => void calls.revoked.push(url),
+	})
 }
 
 /** An edit context over fakes: `stored` holds each picture's saved settings, `write` and `load` may be replaced. */
-export function fakeEditContext({ stored = new Map(), write, load, read, orientation = 1, painter: ownPainter }: {
+export function fakeEditContext({ stored = new Map(), write, load, read, orientation = 1, painter: ownPainter, thumbs = {}, stated = new Map() }: {
 	stored?: Map<number, EditSettings>
 	write?: (changes: readonly { readonly picture: Picture<ListingEntry>, readonly edit: EditWrite, readonly orientation?: number }[]) => Promise<readonly SidecarFailure[]>
 	load?: (picture: string, tier: string) => Promise<EditSource>
@@ -72,15 +114,18 @@ export function fakeEditContext({ stored = new Map(), write, load, read, orienta
 	orientation?: number
 	/** Draws in place of the fake, which takes every photo. */
 	painter?: EditPainter
+	thumbs?: FakeThumbs
+	/** The edits the cache states, by file id. */
+	stated?: Map<number, EditWrite>
 } = {}) {
-	const calls: EditCalls = { writes: [], reads: [], loads: [], closed: [], painted: [], measured: [] }
+	const calls: EditCalls = { writes: [], reads: [], loads: [], closed: [], painted: [], measured: [], fetched: [], thumbs: [], urls: [], revoked: [], notShown: [] }
 	const idOf = (picture: Picture<{ fileId: string | number }>) => Number(imageMember(picture).fileId)
 	const readStored: EditContext['read'] = async (picture) => {
 		calls.reads.push(picture.baseName)
 		return read === undefined ? { edit: writeOf(stored.get(idOf(picture)) ?? null, orientation) } : read(picture)
 	}
 	const photos: PhotoSources = {
-		orientationOf: () => orientation,
+		orientationOf: () => thumbs.orientationOf?.() ?? orientation,
 		sizeOf: async () => SIZE,
 		urlOf: (picture, tier) => `${picture.baseName}/${tier}`,
 		load: async (picture, url) => {
@@ -104,9 +149,14 @@ export function fakeEditContext({ stored = new Map(), write, load, read, orienta
 		edits: usePictureEdits({ read: async (picture) => {
 			const answer = await readStored(picture)
 			return 'edit' in answer ? answer.edit : null
-		}, isStated: (picture) => stored.has(idOf(picture)) }),
+		}, statedOf: (picture) => {
+			const edit = stated.get(idOf(picture)) ?? null
+			return edit !== null || stored.has(idOf(picture)) ? { text: JSON.stringify(edit?.settings ?? 'stored'), edit } : null
+		} }),
 		photos,
 		painter,
+		thumbs: fakeThumbs(calls, photos, thumbs),
+		sayNotShown: () => void calls.notShown.push('said'),
 		read: readStored,
 		write: async (changes) => {
 			calls.writes.push(changes.map(({ picture, edit, orientation: turnedTo }) => ({ name: picture.baseName, settings: edit.settings, ...(turnedTo === undefined ? {} : { orientation: turnedTo }) })))

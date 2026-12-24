@@ -8,6 +8,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import LoupeStage from '../../../src/components/LoupeStage.vue'
 import EditedPicture from '../../../src/edit/EditedPicture.vue'
 import EditPreview from '../../../src/edit/EditPreview.vue'
+import { EditingUnavailableError, TextureTooLargeError } from '../../../src/edit/webgl-support.ts'
 import { logger } from '../../../src/shared/logger.ts'
 import { DARK_STATS, deferred, exposed, fakeEditContext, photo, sourceNamed, writeOf } from './edit-fakes.ts'
 import { fakeStageSize, mountWithEdit, withFrames } from './mount-edit.ts'
@@ -117,6 +118,21 @@ describe('EditedPicture', () => {
 		expect(closed).toContain('late')
 		expect(calls.painted).toHaveLength(painted)
 		expect(wrapper.attributes('data-painted')).toBe('true')
+	})
+
+	// spec: EDIT-007.11
+	it.each([
+		['has no WebGL2', new EditingUnavailableError('no context'), 1],
+		['cannot take this one photo', new TextureTooLargeError(9000, 4096), 0],
+		['did not get the photo', new Error('offline'), 0],
+	])('says that the device cannot show edits only when it cannot at all: it %s', async (_what, error, said) => {
+		const { calls, wrapper } = mountPicture({}, { load: async () => {
+			throw error
+		} })
+		await flushPromises()
+
+		expect(wrapper.emitted('undrawn')).toHaveLength(1)
+		expect(calls.notShown).toHaveLength(said)
 	})
 
 	it('says that it could not draw, but keeps a small preview it has', async () => {

@@ -11,6 +11,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, ref } from 'vue'
 import { provideEditContext, useEditContext } from '../../../src/edit/edit-context.ts'
+import { createLoadQueue } from '../../../src/logic/load-queue.ts'
 import { editStep } from '../../../src/logic/undo.ts'
 import { logger } from '../../../src/shared/logger.ts'
 import { deferred, exposed, failureOf, pairOf, photo, writeOf } from './edit-fakes.ts'
@@ -48,6 +49,7 @@ function provided({ failing = () => [] as SidecarFailure[] | Promise<SidecarFail
 				return () => undefined
 			} },
 			imageUrl: (fileId, size) => `/${fileId}/${size}`,
+			loads: createLoadQueue(async () => undefined, 1),
 			turnOf: () => ({ css: '', swapsAxes: false }),
 			setOrientation: async (picture, orientation) => void turned.push([picture.baseName, orientation]),
 			flushWrites: async () => void flushed.push('app'),
@@ -103,6 +105,18 @@ describe('the edit context of the app', () => {
 
 		expect(order).toEqual(['written', 'flushed'])
 		expect(context.pending.value).toBe(0)
+	})
+})
+
+describe('a browser that cannot show edits', () => {
+	// spec: EDIT-007.11
+	it('is said once per page, however many photos it concerns', () => {
+		const { context, errors } = provided()
+
+		context.sayNotShown()
+		context.sayNotShown()
+
+		expect(errors.map(({ message }) => message)).toEqual(['Edits cannot be shown on this device.'])
 	})
 })
 
