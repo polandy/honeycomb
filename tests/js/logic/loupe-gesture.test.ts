@@ -303,6 +303,21 @@ describe('two-finger tap', () => {
 		expect(ends.filter((action) => action !== null)).toEqual([{ kind: 'pinch-end' }])
 	})
 
+	// spec: EDIT-009.3
+	it('is one long after a moved gesture, with new pointer ids', () => {
+		const recogniser = gestures()
+		recogniser.down(touch(400, 300, 0, 1))
+		recogniser.down(touch(600, 300, 0, 2))
+		recogniser.move(touch(300, 300, 20, 1))
+		recogniser.up(touch(300, 300, 100, 1))
+		recogniser.up(touch(600, 300, 100, 2))
+
+		recogniser.down(touch(400, 300, 1000, 7))
+		recogniser.down(touch(600, 300, 1000, 8))
+		recogniser.up(touch(400, 300, 1100, 7))
+		expect(recogniser.up(touch(600, 300, 1100, 8))).toEqual({ kind: 'two-finger-tap' })
+	})
+
 	it('starts the next gesture clean, without a double-tap across it', () => {
 		const recogniser = gestures()
 		tap(recogniser, 500, 0)
