@@ -71,6 +71,8 @@ export interface PixelContext {
 	readonly y: number
 	readonly width: number
 	readonly height: number
+	/** Black and white is on; absent means off. */
+	readonly grayscale?: boolean
 	readonly aux: Readonly<Partial<Record<AuxMap, number | Rgb>>>
 }
 
@@ -104,6 +106,12 @@ export const HIGHLIGHTS_ID = 'highlights'
 export const SHADOWS_ID = 'shadows'
 export const WHITES_ID = 'whites'
 export const BLACKS_ID = 'blacks'
+/** The white balance increments of a rendered picture. */
+export const INCREMENTAL_TEMPERATURE_ID = 'incrementalTemperature'
+export const INCREMENTAL_TINT_ID = 'incrementalTint'
+/** The sliders of the Vibrance and Saturation stage. */
+export const VIBRANCE_ID = 'vibrance'
+export const SATURATION_ID = 'saturation'
 /** The absolute white balance of a RAW picture, two parameters set together. */
 export const TEMPERATURE_ID = 'temperature'
 export const TINT_ID = 'tint'
@@ -132,8 +140,8 @@ export const PARAMS: readonly ParamSpec[] = [
 	balanced(SHADOWS_ID, 'Shadows2012', 'Shadows'),
 	balanced(WHITES_ID, 'Whites2012', 'Whites'),
 	balanced(BLACKS_ID, 'Blacks2012', 'Blacks'),
-	{ ...balanced('incrementalTemperature', 'IncrementalTemperature', 'Temp'), inputs: RENDERED_ONLY },
-	{ ...balanced('incrementalTint', 'IncrementalTint', 'Tint'), inputs: RENDERED_ONLY },
+	{ ...balanced(INCREMENTAL_TEMPERATURE_ID, 'IncrementalTemperature', 'Temp'), inputs: RENDERED_ONLY },
+	{ ...balanced(INCREMENTAL_TINT_ID, 'IncrementalTint', 'Tint'), inputs: RENDERED_ONLY },
 	{
 		...amount(TEMPERATURE_ID, 'Temperature', 'Temp', 50000, DAYLIGHT.temperature),
 		min: 2000,
@@ -150,8 +158,8 @@ export const PARAMS: readonly ParamSpec[] = [
 	},
 	// 0 Standard, 1 Neutral, 2 Vivid.
 	{ ...amount(PROFILE_ID, 'honeycomb:Profile', 'Profile', 2, 0), inputs: RAW_ONLY },
-	balanced('vibrance', 'Vibrance', 'Vibrance'),
-	balanced('saturation', 'Saturation', 'Saturation'),
+	balanced(VIBRANCE_ID, 'Vibrance', 'Vibrance'),
+	balanced(SATURATION_ID, 'Saturation', 'Saturation'),
 	balanced('texture', 'Texture', 'Texture'),
 	balanced('clarity', 'Clarity2012', 'Clarity'),
 	balanced('dehaze', 'Dehaze', 'Dehaze'),

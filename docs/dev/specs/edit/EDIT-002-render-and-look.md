@@ -64,6 +64,16 @@ The numbers the stages work with:
   roll-off of its own, so a bright value that Highlights pushes past white clips.
 - **Whites and Blacks** are one stage on encoded values: `g + 0.2·w·g³`, then, on that result `g`,
   `g + 0.14·b·(1 − g)⁴` with `1 − g` taken from the result held within 0 … 1.
+- **Temp and Tint** of a rendered picture are one stage on linear light. With `t` and `n` the
+  sliders from −1 to 1, red is multiplied by `exp(0.4·t + 0.125·n)`, green by `exp(−0.25·n)` and
+  blue by `exp(−0.4·t + 0.125·n)`; the pixel is then scaled back to the luminance it had. For a grey
+  this is the same as dividing the gains by their luminance; for every pixel it makes a move and its
+  opposite cancel.
+- **Vibrance and Saturation** are one stage on linear light: a pixel's distance from its luminance
+  is multiplied by `(1 + v·(1 − sat))·(1 + s)`, with `v` and `s` the sliders from −1 to 1 and `sat`
+  the pixel's `(max − min) / max`; no channel goes below 0.
+- **Black and white** replaces the pixel by its luminance (0.2126, 0.7152, 0.0722). With it on,
+  Vibrance and Saturation change no pixel.
 - **The blurred maps** hold the luminance of the encoded values. They are made on a copy of at most
   480 px on the long edge, each value the mean of the pixels it covers. The small map is a box blur
   of radius 2 of 480, twice; the large one is made on a quarter of that size with radius 5 of 120,
@@ -111,7 +121,8 @@ stages), and one uniform per parameter
 - **Then** the result changes monotonically with the slider in the direction its name says, and no
   value leaves 0 … 1; Exposure +1 doubles a linear mid-grey below the shoulder
 - Status: proven in the reference renderer for Exposure and Contrast (T05) and for Highlights,
-  Shadows, Whites and Blacks (T06); open for the other sliders (T07, T08)
+  Shadows, Whites and Blacks (T06) and for Temp, Tint, Vibrance and Saturation (T07); open for the
+  other sliders (T08)
 
 ### EDIT-002.4 – A slider acts on its own region
 
@@ -130,6 +141,7 @@ stages), and one uniform per parameter
 - **Then** a grey keeps its luminance within 1 % under Temp and Tint, Temp +x then −x is the
   identity within rounding, Saturation −100 equals Black and white, and Vibrance moves a dull
   colour more than a saturated one
+- Status: proven in the reference renderer (T07); open for the shader (T09) and a RAW picture
 
 ### EDIT-002.6 – Effects keep a flat field flat
 
@@ -193,3 +205,4 @@ for wide-gamut files and the *Later* adjustments.
 | 2026-12-21 | The pipeline has a head per input kind and a shared tail (ADR 0126, task T00) |
 | 2026-12-23 | The reference renderer with Exposure and Contrast (task T05): the numbers the stages work with, the status of EDIT-002.1 and .3 |
 | 2026-12-23 | Highlights, Shadows, Whites and Blacks and the blurred luminance maps (task T06): their formulas, the status of EDIT-002.3 and .4 |
+| 2026-12-24 | White balance as increments, Vibrance, Saturation and Black and white (task T07): their formulas, the status of EDIT-002.3 and .5 |

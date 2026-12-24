@@ -61,7 +61,7 @@ export function renderReference(src: PixelGrid, settings: EditSettings, stages: 
 		const y = Math.floor(index / width)
 		const start = index * CHANNELS
 		const [r = 0, g = 0, b = 0] = src.data.subarray(start, start + CHANNELS)
-		data.set(runTail(head([r, g, b]), ordered, values, { x, y, width, height, aux: aux.at(x, y) }), start)
+		data.set(runTail(head([r, g, b]), ordered, values, { x, y, width, height, grayscale: settings.grayscale, aux: aux.at(x, y) }), start)
 	}
 	return { ...src, data }
 }

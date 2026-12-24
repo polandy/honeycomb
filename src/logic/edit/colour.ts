@@ -25,10 +25,17 @@ export function toSrgb(rgb: Rgb): Rgb {
 	return perChannel(clip(rgb), (c) => c <= 0.0031308 ? c * 12.92 : 1.055 * c ** (1 / 2.4) - 0.055)
 }
 
+const LUMA_R = 0.2126
+const LUMA_G = 0.7152
+const LUMA_B = 0.0722
+
+/** The luminance weights as the shader writes them. */
+export const GLSL_LUMA = `vec3(${LUMA_R}, ${LUMA_G}, ${LUMA_B})`
+
 /** The luminance of a colour in linear light. */
 export function luminance(rgb: Rgb): number {
 	const [r, g, b] = rgb
-	return 0.2126 * r + 0.7152 * g + 0.0722 * b
+	return LUMA_R * r + LUMA_G * g + LUMA_B * b
 }
 
 /** The CIELAB transfer: a cube root with a straight part near black. */
