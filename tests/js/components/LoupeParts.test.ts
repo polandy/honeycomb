@@ -311,7 +311,7 @@ describe('LoupeTitleRow', () => {
 
 		expect(button(wrapper, 'Enter fullscreen').exists()).toBe(false)
 		expect(button(wrapper, 'Toggle Nextcloud navigation').exists()).toBe(false)
-		expect(wrapper.findComponent(LoupeMoreMenu).props()).toMatchObject({ fullscreen: false, navigationShown: false, copySettings: false })
+		expect(wrapper.findComponent(LoupeMoreMenu).props()).toMatchObject({ fullscreen: false, navigationShown: false, copySettings: false, exportCopy: true })
 	})
 
 	// spec: LOUPE-001.31
@@ -320,7 +320,7 @@ describe('LoupeTitleRow', () => {
 		for (const label of ['Move this photo', 'Toggle filmstrip', 'Flag buttons']) {
 			expect(button(wrapper, label).exists(), label).toBe(false)
 		}
-		expect(wrapper.findComponent(LoupeMoreMenu).props()).toEqual({ movable: true, downloadable: true, rotatable: false, downloadBusy: false, filmstripOpen: true, flagButtonsShown: true, fullscreen: null, navigationShown: null, compareWith: [], lookalikes: false, switchFrom: null, copySettings: true })
+		expect(wrapper.findComponent(LoupeMoreMenu).props()).toEqual({ movable: true, downloadable: true, rotatable: false, downloadBusy: false, filmstripOpen: true, flagButtonsShown: true, fullscreen: null, navigationShown: null, compareWith: [], lookalikes: false, switchFrom: null, copySettings: true, exportCopy: false })
 	})
 
 	it('emits close, the zoom toggle and the panel toggles', async () => {

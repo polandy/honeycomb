@@ -51,6 +51,7 @@ async function openEdit({ fake = {}, pictures = [photo(1), photo(2), photo(3)], 
 		onCarried: (step: EditStep) => order.push(`carried ${step.names.join()}`),
 		onSavedEdit: (step: EditStep) => order.push(`saved ${step.names.join()}`),
 		onUndoSaved: () => order.push('undo'),
+		onExport: () => order.push('export'),
 	}, { context })
 	const { wrapper } = mounted
 	const settle = async () => {
@@ -107,7 +108,7 @@ describe('Copy settings inside Edit', () => {
 	it('stands with the other two in the ⋮ menu on a phone, first', async () => {
 		const { wrapper } = await openEdit({ wide: false })
 
-		expect(wrapper.findAll('[data-actions="More"] li').map((item) => item.text())).toEqual(['Copy settings', 'Paste settings', 'Copy to next', 'Reset edit', 'What is saved'])
+		expect(wrapper.findAll('[data-actions="More"] li').map((item) => item.text())).toEqual(['Copy settings', 'Paste settings', 'Copy to next', 'Reset edit', 'Export', 'What is saved'])
 	})
 })
 
@@ -238,5 +239,54 @@ describe('Copy to next inside Edit', () => {
 		await flushPromises()
 
 		expect(calls.writes).toEqual([])
+	})
+})
+
+describe('Export inside Edit', () => {
+	// spec: EDIT-008.2
+	it('saves the changes first, keeps Edit open and says so without Undo', async () => {
+		const answer = deferred<readonly never[]>()
+		const { button, change, order, calls, settle, wrapper } = await openEdit({ fake: { write: () => answer.promise } })
+		await change()
+		expect(button('Export').attributes()).toMatchObject({ 'aria-haspopup': 'dialog', 'data-tip': 'Export a copy', 'data-tip-key': 'Shift+S' })
+		await button('Export').trigger('click')
+		await flushPromises()
+		expect(order).toEqual([])
+		answer.resolve([])
+		await settle()
+
+		expect(calls.writes).toEqual([[{ name: 'IMG_1', settings: exposed(1) }]])
+		expect(order).toEqual(['saved IMG_1', 'export'])
+		expect(wrapper.emitted('savedEdit')?.[0]?.[1]).toBe(true)
+		expect(wrapper.emitted('leave')).toBeUndefined()
+	})
+
+	// spec: EDIT-008.1
+	it('opens by Shift+S at once where nothing changed', async () => {
+		const { press, order, calls } = await openEdit()
+		await press('S', { shiftKey: true })
+
+		expect(order).toEqual(['export'])
+		expect(calls.writes).toEqual([])
+	})
+
+	// spec: EDIT-008.2
+	it('opens nothing after a failed save, whose message shows', async () => {
+		const { button, change, order, toasts, settle } = await openEdit({ fake: { write: async ([each]) => [failureOf(each!.picture, 'locked')] } })
+		await change()
+		await button('Export').trigger('click')
+		await settle()
+
+		expect(order).toEqual([])
+		expect(toasts.map(({ text }) => text)).toEqual(['Could not save the edit. The sidecar is locked (another process is writing to it)'])
+	})
+
+	it('waits for the photo, and says so', async () => {
+		const { button, press, order } = await openEdit({ fake: { load: () => new Promise(() => undefined) } })
+		expect(button('Export').attributes()).toMatchObject({ 'aria-disabled': 'true', 'data-tip': 'Loading the photo…' })
+		await button('Export').trigger('click')
+		await press('S', { shiftKey: true })
+
+		expect(order).toEqual([])
 	})
 })

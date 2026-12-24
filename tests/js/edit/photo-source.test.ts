@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // @vitest-environment happy-dom
+import type { Size } from '../../../src/logic/loupe-zoom.ts'
 import type { DisplayTurn } from '../../../src/logic/orientation.ts'
 
 import { describe, expect, it, vi } from 'vitest'
@@ -17,6 +18,7 @@ const imageOf = (width: number, height: number) => Object.defineProperties(docum
 function sources({ natural = [300, 200], turn = NO_TURN }: { natural?: [number, number], turn?: DisplayTurn } = {}) {
 	const loaded: string[] = []
 	const turns: DisplayTurn[] = []
+	const drawn: Size[] = []
 	const image = imageOf(...natural)
 	const photos = photoSources({
 		imageUrl: (fileId, size) => `/${fileId}/${size}`,
@@ -25,20 +27,21 @@ function sources({ natural = [300, 200], turn = NO_TURN }: { natural?: [number, 
 			loaded.push(url)
 			return image
 		},
-		turnImage: async (_image, asked) => {
+		turnImage: async (_image, asked, size) => {
 			turns.push(asked)
+			drawn.push(size)
 			return { width: 200, height: 300, close: () => undefined }
 		},
 		sourceOf: (pixels, size) => ({ ...sourceNamed('x', [], size), pixels }),
 	})
-	return { photos, loaded, turns, image }
+	return { photos, loaded, turns, drawn, image }
 }
 
 describe('the pixels Edit works on', () => {
 	it('are the loupe\'s own tiers', () => {
 		const { photos } = sources()
 
-		expect([photos.urlOf(photo(1), 'preview'), photos.urlOf(photo(1), 'loupe')]).toEqual(['/1/1024', '/1/4096'])
+		expect([photos.urlOf(photo(1), 'preview'), photos.urlOf(photo(1), 'loupe'), photos.urlOf(photo(1), 'full')]).toEqual(['/1/1024', '/1/4096', '/1/0'])
 	})
 
 	// spec: XMP-001.40
@@ -73,6 +76,21 @@ describe('the pixels Edit works on', () => {
 		expect(turns).toEqual([turn])
 		expect(source).toMatchObject({ width: 4000, height: 6000, pixels: { width: 200 } })
 		expect(await photos.sizeOf(picture)).toEqual({ width: 6000, height: 4000 })
+	})
+
+	// spec: EDIT-008.4
+	it.each([
+		['kept within the limit', 1, 300, []],
+		['drawn no larger than the limit', 1, 150, [{ width: 150, height: 100 }]],
+		['turned at their own size within the limit', 6, 300, [{ width: 200, height: 300 }]],
+		['turned and drawn no larger than the limit', 6, 150, [{ width: 100, height: 150 }]],
+	])('are %s', async (_what, orientation, limit, expected) => {
+		const { photos, drawn } = sources({ turn: displayTurn(orientation, 1) })
+		const picture = photo(1, { width: 6000, height: 4000 })
+
+		await photos.load(picture, 'blob:1', orientation, limit)
+
+		expect(drawn).toEqual(expected)
 	})
 
 	it('give a photo without a listed size the shape of its preview at the loupe\'s tier, as it is stored', async () => {

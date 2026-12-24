@@ -169,6 +169,7 @@ export function fakeEditContext({ stored = new Map(), write, load, read, orienta
 		} }),
 		photos,
 		painter,
+		canvasLimit: () => 8192,
 		thumbs: fakeThumbs(calls, photos, thumbs),
 		clipboard: useEditClipboard(viewStateApi),
 		sayNotShown: () => void calls.notShown.push('said'),
