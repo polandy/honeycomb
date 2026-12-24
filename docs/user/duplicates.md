@@ -23,8 +23,10 @@ Without a library root in the settings there is nothing to scan.
 
 The page opens on **By folder**: one row for every two folders that hold copies of the same
 photos, the pair that frees the most space first. A row shows both folders with their whole path
-(a long path loses its middle, `Photos/…/Camera`; hold the pointer over it for the rest), what each
-folder is, how many copies and how much space they take, and "98 % of this folder are copies".
+(a long path loses its middle, `Photos/…/Camera`; hold the pointer over it for the rest; rows that
+would read alike show the folder in which they differ, and then a long path may take two lines),
+what each folder is, how many copies and how much space they take, and "98 % of this folder are
+copies".
 
 Each folder is labelled with a **kind**, found from its name: **Trip** (`2020-08 Gardasee` in the
 folder `2020`), **Backup**, **Export**, **Import**, **Selection folder**, **Slideshow folder** or
