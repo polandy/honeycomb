@@ -75,8 +75,10 @@ photos that failed. Without a connection each photo fails with "No connection".
 after the paste keeps that edit and is reported as skipped ("edited since"); a turn made after a
 paste that did not turn the photo stays too. It runs with progress and *Stop* like the paste, waits
 for an edit that is still being saved, and says how many photos it took back once they are written.
-When it took back all, the strip closes; else its report names the taken back, the skipped and the
-failed photos, and *Undo* goes on with those that still have the paste.
+An edit saved meanwhile on another device or in another tab is not seen: like every write of
+honeycomb, *Undo* merges over a sidecar changed elsewhere (XMP-003.8). When it took back all, the
+strip closes; else its report names the taken back, the skipped and the failed photos, and *Undo*
+goes on with those that still have the paste.
 
 **A pair with one sidecar written.** When a paste reaches only one sidecar of a pair, the photo
 counts as failed, but the paste is an undo step all the same. *Try again* keeps the edit before the
