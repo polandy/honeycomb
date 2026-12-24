@@ -4,6 +4,16 @@ import type { InjectionKey, Ref } from 'vue'
 
 import { inject, provide } from 'vue'
 
+/** What *Paste settings* and *Copy to next* do on the shown photo, each with why it cannot run, null when it can (EDIT-006.10, .11). */
+export interface CopyActions {
+	readonly pasteBlocked: Readonly<Ref<string | null>>
+	readonly nextBlocked: Readonly<Ref<string | null>>
+	/** Opens the dialog of *Copy settings*. */
+	copy(): void
+	paste(): void
+	copyNext(): void
+}
+
 /** The loupe's way into Edit, which its flag buttons and its ⋮ menu show. */
 export interface EditEntry {
 	/** Whether the loupe's source offers Edit, so the button keeps its place on a photo that cannot be edited. */
@@ -12,6 +22,8 @@ export interface EditEntry {
 	readonly editable: Readonly<Ref<boolean>>
 	/** Whether the loupe's bar has no room for the button, so the ⋮ menu holds it. */
 	readonly inMenu: Readonly<Ref<boolean>>
+	/** Copy and paste of the shown photo's settings. */
+	readonly copying: CopyActions
 	open(): void
 }
 

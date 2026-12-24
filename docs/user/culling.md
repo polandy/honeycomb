@@ -145,11 +145,15 @@ Tap a tile to open the **loupe**: one photo full screen.
   After a pick or reject the loupe goes on to the next undecided photo; the settings change the
   swipes and turn this off.
 - **Edit** (`Shift+E`) opens the photo's settings: Light, Colour, Effects and Detail sliders, and
-  **Auto**, which sets the Light and Colour sliders for you. **Done** saves and returns to the loupe,
-  which then shows the edited photo; **Cancel** drops the changes. The message after *Done* has
-  **Undo**. The photo file itself never changes: the settings are written to its sidecar. With the
-  *Reject* and *Next* buttons, *Edit* is in the ⋯ menu. A photo you may not change, a video, a
-  search result and a photo in Immich have no *Edit*. The keys inside *Edit* are in
+  **Auto**, which sets the Light and Colour sliders for you. **Done** saves and returns to the
+  loupe, which then shows the edited photo; **Cancel** drops the changes. The message after *Done*
+  has **Undo**. The photo file itself never changes: the settings are written to its sidecar. **Copy
+  settings** asks which settings to take along, **Paste settings** applies them to another photo,
+  and **Copy to next** carries them to the next photo at once; they are in the ⋯ menu (on a phone in
+  that of *Edit*) and beside the photo in *Edit*. In the grid, *Paste settings* in the selection's
+  **More** menu applies them to all selected photos; its **Undo** leaves a photo you edited since as
+  it is. With the *Reject* and *Next* buttons, *Edit* is in the ⋯ menu. A photo you may not change,
+  a video, a search result and a photo in Immich have no *Edit*. The keys inside *Edit* are in
   [keyboard shortcuts](keyboard-shortcuts.md#edit).
 - **Info** (`I`) shows the photo's files, its decision and tags.
 - The **filmstrip** shows the photos around the current one; a primary frame marks a series.

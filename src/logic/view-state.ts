@@ -14,8 +14,8 @@ export interface ViewState {
 
 export type ViewStateKey = keyof ViewState
 
-/** What a write may carry: any boolean key, the year whose year-in-review hint was closed (STATS-001.48) and Immich filters per connection (IMMICH-002.32). */
-export type ViewStatePatch = Partial<ViewState> & { year_review_hint_closed?: number, immich_filters?: Readonly<Record<string, StoredImmichFilters>>, immich_album_filters?: Readonly<Record<string, StoredImmichFilters>>, browse_position?: BrowsePosition | null }
+/** What a write may carry: any boolean key, the year whose year-in-review hint was closed (STATS-001.48) Immich filters per connection (IMMICH-002.32), and which settings Copy settings carries (LOUPE-003.12). */
+export type ViewStatePatch = Partial<ViewState> & { year_review_hint_closed?: number, immich_filters?: Readonly<Record<string, StoredImmichFilters>>, immich_album_filters?: Readonly<Record<string, StoredImmichFilters>>, browse_position?: BrowsePosition | null, edit_copy_selection?: Readonly<Record<string, boolean>> | null }
 
 /** Each key's stored value, null while it was never stored. */
 export type StoredViewState = { [Key in ViewStateKey]: boolean | null }

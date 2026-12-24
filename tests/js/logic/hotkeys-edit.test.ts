@@ -20,12 +20,31 @@ describe('the key that opens Edit', () => {
 	it('stands with the keys inside Edit in a group of its own', () => {
 		expect(KEYMAP.filter(({ group }) => group === 'edit').map(({ id, caps }) => [id, caps])).toEqual([
 			['edit', ['Shift+E']],
+			['copy-settings', ['Shift+C']],
+			['paste-settings', ['Shift+V']],
 			['edit-auto', ['A']],
 			['edit-step', ['←', '→']],
 			['edit-before', ['Y']],
 			['edit-zoom', ['Z']],
 			['edit-done', ['Enter', 'Esc']],
 		])
+	})
+})
+
+describe('the keys of copy and paste', () => {
+	// spec: EDIT-006.8, EDIT-006.13, KEYS-001.1
+	it.each([['C', 'copy-settings'], ['V', 'paste-settings']] as const)('Shift+%s is %s in the loupe and in Edit, and nothing else with it', (key, action) => {
+		expect(hotkey(press(key, SHIFT), NO_HOTKEY_STATE).action).toEqual({ kind: action })
+		expect(hotkey(press(key, SHIFT), { vi: true, pendingG: false }).action).toEqual({ kind: action })
+		expect(editKeyAction(press(key, SHIFT))).toBe(action)
+		expect(editKeyAction(press(key.toLowerCase()))).toBeNull()
+		expect(editKeyAction(press(key, { ...SHIFT, ...CTRL }))).toBeNull()
+		expect(hotkey(press(key, { ...SHIFT, ...CTRL }), NO_HOTKEY_STATE).action).toBeNull()
+	})
+
+	it('leaves C and V alone their own', () => {
+		expect(hotkey(press('c'), NO_HOTKEY_STATE).action).toEqual({ kind: 'copy' })
+		expect(hotkey(press('v'), NO_HOTKEY_STATE).action).toEqual({ kind: 'toggle-view' })
 	})
 })
 

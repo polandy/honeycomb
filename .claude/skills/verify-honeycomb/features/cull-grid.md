@@ -93,6 +93,10 @@ Unflagged and Rejected filters (specs GRID-001, LISTING-003).
   *More* menu with the reject-first bar; sliders, *Auto*, *What is saved*, *Done*, *Cancel*; the
   loupe then shows the edited photo; EDIT-004): not part of the journey, which edits no photo,
   covered by `tests/e2e/edit-loupe.spec.ts`; its crop tool (EDIT-005) by `tests/e2e/edit-crop.spec.ts`
+- *Copy settings*, *Paste settings* and *Copy to next* (`Shift+C`, `Shift+V`; Edit's rail or ⋮
+  menu, the loupe's *More* menu on a wide screen) and *Paste settings* in the selection bar's
+  *More* menu, which is therefore always there; EDIT-006: not part of the journey, which edits no
+  photo, covered by `tests/e2e/edit-copy.spec.ts`
 - *Before* (held button, held `Y` or a long press on the photo) and *Split view* with its draggable
   divider in Edit (EDIT-004.15, .16): not part of the journey, which edits no photo, covered by
   `tests/e2e/edit-compare.spec.ts`

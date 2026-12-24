@@ -62,6 +62,8 @@ These keys work while a photo is open in *Edit*; the culling keys do nothing the
 | Keys | What it does |
 |---|---|
 | `Shift+E` | Loupe: open *Edit* on the shown photo. It is not offered for a photo you may not change, a video or a photo in Immich. |
+| `Shift+C` | Loupe and *Edit*: choose the settings to copy. In the dialog `Space` checks a row, `Enter` copies and `Esc` closes without copying. |
+| `Shift+V` | Loupe and *Edit*: paste the copied settings. In *Edit* they are saved with *Done*, in the loupe at once. |
 | `A` | **Auto**: set the Light and Colour sliders. |
 | `←` and `→` | On a slider: change its value. Elsewhere: save, then edit the previous or next photo. |
 | `Y` (hold) | **Before**: show the photo without the edit while the key is down. Holding the *Before* button or the photo does the same; the *Split view* button shows both halves with a divider to drag (`←` and `→`, with `Shift` in bigger steps). |

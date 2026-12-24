@@ -4,6 +4,7 @@
 -->
 <script setup lang="ts">
 import type { FileKind } from '../logic/pair-badge.ts'
+import type { CopyEntry } from './copy-entries.ts'
 
 import NcActionButton from '@nextcloud/vue/components/NcActionButton'
 import NcActions from '@nextcloud/vue/components/NcActions'
@@ -16,6 +17,7 @@ import { keyCap } from '../shared/hotkeys-flow.ts'
 import { t } from '../shared/l10n.ts'
 import { tip } from '../shared/tooltip-flow.ts'
 import { vEntry } from './aria-disabled.ts'
+import { COPY_OPENER } from './copy-focus.ts'
 import { EDIT_SCREEN } from './edit-context.ts'
 import { resetText, savingText, whatIsSavedText } from './edit-text.ts'
 
@@ -32,6 +34,8 @@ const props = defineProps<{
 	waitText: string | null
 	/** Whether the photo cannot be edited, which leaves only *Cancel*. */
 	cancelOnly: boolean
+	/** *Copy settings*, *Paste settings* and *Copy to next*. */
+	copying: readonly CopyEntry[]
 }>()
 
 const emit = defineEmits<{
@@ -94,10 +98,22 @@ const stepTip = (can: boolean, label: string, none: string, key: string) => tip(
 				forceMenu
 				:container="EDIT_SCREEN"
 				:ariaLabel="t('honeycomb', 'More')"
-				v-bind="tip(t('honeycomb', 'More'))">
+				v-bind="{ ...tip(t('honeycomb', 'More')), [COPY_OPENER]: '' }">
 				<template #icon>
 					<AppIcon name="more" />
 				</template>
+				<NcActionButton
+					v-for="entry in props.copying"
+					:key="entry.glyph"
+					v-entry="{ tip: entry.tip, blocked: entry.blocked }"
+					:class="{ 'edit-title-row__entry--blocked': entry.blocked }"
+					:closeAfterClick="!entry.blocked"
+					@click="entry.run()">
+					<template #icon>
+						<span class="edit-title-row__glyph"><EditGlyph :name="entry.glyph" /></span>
+					</template>
+					{{ entry.label }}
+				</NcActionButton>
 				<NcActionButton
 					v-entry="{ tip: tip(props.waitText ?? resetText()), blocked: props.waitText !== null }"
 					:class="{ 'edit-title-row__entry--blocked': props.waitText !== null }"

@@ -3,6 +3,8 @@
   - SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 <script setup lang="ts">
+import type { CopyEntry } from './copy-entries.ts'
+
 import NcButton from '@nextcloud/vue/components/NcButton'
 import AppIcon from '../components/AppIcon.vue'
 import CompareButtons from './CompareButtons.vue'
@@ -20,6 +22,8 @@ const props = defineProps<{
 	split: boolean
 	/** Whether the crop tools are open, not the sliders. */
 	cropping: boolean
+	/** *Copy settings*, *Paste settings* and *Copy to next*. */
+	copying: readonly CopyEntry[]
 }>()
 
 const emit = defineEmits<{
@@ -71,6 +75,19 @@ const emit = defineEmits<{
 		</NcButton>
 		<hr class="edit-rail__line">
 		<NcButton
+			v-for="entry in props.copying"
+			:key="entry.glyph"
+			variant="tertiary"
+			:aria-label="entry.label"
+			:aria-haspopup="entry.opensDialog ? 'dialog' : undefined"
+			:aria-disabled="entry.blocked ? 'true' : undefined"
+			v-bind="entry.tip"
+			@click="entry.run()">
+			<template #icon>
+				<EditGlyph :name="entry.glyph" />
+			</template>
+		</NcButton>
+		<NcButton
 			variant="tertiary"
 			:aria-label="resetText()"
 			:aria-disabled="props.waitText === null ? undefined : 'true'"
@@ -99,6 +116,7 @@ const emit = defineEmits<{
 	flex: none;
 	flex-direction: column;
 	align-items: center;
+	overflow-y: auto;
 	gap: var(--default-grid-baseline);
 	padding: calc(var(--default-grid-baseline) * 3) calc(var(--default-grid-baseline) * 2);
 	border-inline-start: 1px solid var(--color-border);
