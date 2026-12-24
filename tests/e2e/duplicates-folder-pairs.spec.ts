@@ -108,10 +108,10 @@ test('reads two pairs that differ only in a middle segment as different text', a
 	expect(first).not.toBe(second)
 })
 
-// spec: DUPLICATES-004.16
 test.describe('phone rows that would read alike', () => {
 	test.use({ viewport: VIEWPORTS['phone-390x844'], hasTouch: true, isMobile: true })
 
+	// spec: DUPLICATES-004.16
 	test('keeps the differing segment and wraps instead of scrolling sideways', async ({ page }, testInfo) => {
 		const trip = 'Photos/2023-09-trip'
 		const between = (card: string) => `Photos/Shared-holiday-archive-2023/${card}/Shared-camera-card-backup/170_CAM`
