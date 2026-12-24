@@ -11,6 +11,8 @@ const SIZE = { width: 600, height: 400 }
 const START = 'start'
 const END = 'end'
 const crop = (cx: number, cy: number, w: number, h: number, angle = 0): Crop => ({ cx, cy, w, h, angle })
+/** The frame a drag starts with, sent as it is when the pointer has just crossed the slop. */
+const BEGUN = crop(0, 0, 200, 100)
 
 /** The frame on a stage of 1000 × 800 at half size; it follows its own changes, and `log` holds what it said. */
 function mountOverlay(props: Partial<InstanceType<typeof CropOverlay>['$props']> = {}) {
@@ -19,7 +21,7 @@ function mountOverlay(props: Partial<InstanceType<typeof CropOverlay>['$props']>
 	const wrapper = mount(CropOverlay, {
 		attachTo: document.body,
 		props: {
-			crop: crop(0, 0, 200, 100),
+			crop: BEGUN,
 			size: SIZE,
 			aspect: null,
 			view: { stage: { width: 1000, height: 800 }, centre: { x: 0, y: 0 }, scale: 0.5 },
@@ -72,7 +74,7 @@ describe('the handles', () => {
 
 		drag(handle('Bottom right corner'), 9000, 9000)
 
-		expect(log).toEqual([START, crop(100, 75, 400, 250), END])
+		expect(log).toEqual([START, BEGUN, crop(100, 75, 400, 250), END])
 		expect(captured).toEqual([1])
 	})
 
@@ -82,7 +84,7 @@ describe('the handles', () => {
 
 		drag(handle('Right edge'), -9000, 0)
 
-		expect(log[1]).toEqual(crop(-76, 0, 48, 100))
+		expect(log.at(-2)).toEqual(crop(-76, 0, 48, 100))
 	})
 
 	// spec: EDIT-005.1
@@ -91,7 +93,7 @@ describe('the handles', () => {
 
 		drag(handle('Top left corner'), -50, 50)
 
-		expect(log[1]).toEqual(crop(0, 50, 600, 300))
+		expect(log.at(-2)).toEqual(crop(0, 50, 600, 300))
 	})
 
 	// spec: EDIT-005.3
@@ -100,7 +102,7 @@ describe('the handles', () => {
 
 		drag(handle('Bottom right corner'), 20, 0)
 
-		expect(log[1]).toEqual(crop(20, 10, 240, 120))
+		expect(log.at(-2)).toEqual(crop(20, 10, 240, 120))
 	})
 
 	// spec: EDIT-005.8
@@ -125,7 +127,16 @@ describe('a drag', () => {
 
 		drag('.crop-overlay__inside', 9000, 10)
 
-		expect(log).toEqual([START, crop(200, 20, 200, 100), END])
+		expect(log).toEqual([START, BEGUN, crop(200, 20, 200, 100), END])
+	})
+
+	it('follows the first move at once, less the way that made it a drag', () => {
+		const { log, pointer, handle } = mountOverlay()
+		pointer('pointerdown', 500, 400, { on: handle('Bottom edge') })
+		pointer('pointermove', 500, 424)
+		pointer('pointerup', 500, 424)
+
+		expect(log).toEqual([START, crop(0, 20, 200, 140), END])
 	})
 
 	it('outside the frame does nothing, and neither does a press that hardly moves', () => {
@@ -141,7 +152,6 @@ describe('a drag', () => {
 		expect(log).toEqual([])
 	})
 
-	// spec: EDIT-005.9
 	it('ends when a second finger comes, whose pinch leaves the frame alone', () => {
 		const { log, pointer, handle } = mountOverlay()
 		pointer('pointerdown', 500, 400, { on: handle('Bottom edge') })
@@ -155,12 +165,12 @@ describe('a drag', () => {
 		pointer('pointerup', 700, 400, { pointerId: 2, isPrimary: false })
 		pointer('pointermove', 500, 550)
 		pointer('pointerup', 500, 550)
-		expect(log).toEqual([START, frame, END])
+		expect(log).toEqual([START, BEGUN, frame, END])
 
 		// A new first finger is not mistaken for a second one.
 		pointer('pointerdown', 500, 400, { on: handle('Bottom edge'), pointerId: 5 })
 		pointer('pointermove', 500, 404, { pointerId: 5 })
-		expect(log.at(-1)).toBe(START)
+		expect(log.at(-2)).toBe(START)
 	})
 
 	it.each(['pointercancel', 'lostpointercapture'])('ends once when the browser takes the pointer (%s)', (type) => {
@@ -171,7 +181,7 @@ describe('a drag', () => {
 		pointer(type, 500, 404)
 		pointer('pointerup', 500, 404)
 
-		expect(log).toEqual([START, END])
+		expect(log).toEqual([START, BEGUN, END])
 	})
 
 	it('ends when a save starts, and none begins until it is over', async () => {
@@ -184,7 +194,7 @@ describe('a drag', () => {
 		drag(handle('Bottom edge'), 0, 20)
 		await wrapper.get(handle('Bottom edge')).trigger('keydown', { key: 'ArrowUp' })
 
-		expect(log).toEqual([START, END])
+		expect(log).toEqual([START, BEGUN, END])
 		expect(wrapper.get(handle('Bottom edge')).attributes()).toMatchObject({ 'aria-disabled': 'true', 'data-tip': 'Saving…' })
 	})
 
@@ -195,7 +205,7 @@ describe('a drag', () => {
 
 		wrapper.unmount()
 
-		expect(log).toEqual([START, END])
+		expect(log).toEqual([START, BEGUN, END])
 	})
 })
 

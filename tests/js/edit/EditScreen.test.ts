@@ -405,13 +405,11 @@ describe('the crop tools', () => {
 		const { live, button, settle } = mountScreen()
 		await settle()
 		await button('Crop and straighten').trigger('click')
-		await button('1:1').trigger('click')
-
-		live.index = 1
-		await settle()
 		await button('Original').trigger('click')
-		await button('Free').trigger('click')
-		live.index = 2
+		expect(button('Original').attributes('aria-checked')).toBe('true')
+
+		// The next photo's whole frame has its own shape, so a kept chip would still show as picked.
+		live.index = 1
 		await settle()
 
 		expect(button('Free').attributes('aria-checked')).toBe('true')
