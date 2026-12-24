@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, expect, it } from 'vitest'
-import { displayTurn, normalOrientation, orientationOf, rotateOrientation } from '../../../src/logic/orientation.ts'
+import { displayTurn, flipOrientation, normalOrientation, orientationOf, rotateOrientation } from '../../../src/logic/orientation.ts'
 
 describe('orientationOf', () => {
 	// spec: LOUPE-004.1
@@ -39,6 +39,18 @@ describe('rotateOrientation', () => {
 			}
 			expect(turned).toBe(orientation)
 		}
+	})
+})
+
+describe('flipOrientation', () => {
+	// spec: EDIT-005.5
+	it.each([[1, 2], [2, 1], [3, 4], [4, 3], [5, 6], [6, 5], [7, 8], [8, 7]])('mirrors what %s shows left to right as %s', (from, to) => {
+		expect(flipOrientation(from)).toBe(to)
+	})
+
+	// spec: EDIT-005.5
+	it('mirrors the shown picture, not the stored one, for a turned photo', () => {
+		expect(displayTurn(flipOrientation(6), 6).css).toBe('matrix(-1, 0, 0, 1, 0, 0)')
 	})
 })
 

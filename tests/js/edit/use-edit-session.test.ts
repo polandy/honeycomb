@@ -488,3 +488,114 @@ describe('Black and white', () => {
 		expect(settings().grayscale).toBe(false)
 	})
 })
+
+describe('turn, flip and crop', () => {
+	const CROP = { cx: 50, cy: -20, w: 200, h: 100, angle: 4 }
+	const CROPPED: EditSettings = { ...NO_CHANGE, crop: CROP }
+
+	// spec: EDIT-005.5
+	it.each([1, 2, 3, 4, 5, 6, 7, 8])('four turns and two flips give the crop and the orientation %s back, each as one step', async (orientation) => {
+		const { edit, settings } = start([photo(1)], { stored: new Map([[1, CROPPED]]), orientation })
+		await flushPromises()
+
+		edit.session.turn('right')
+		expect(settings().crop).toEqual({ cx: 20, cy: 50, w: 100, h: 200, angle: 4 })
+		expect(edit.session.dirty.value).toBe(true)
+		edit.session.undo()
+		expect([settings().crop, edit.session.orientation.value]).toEqual([CROP, orientation])
+		expect(edit.session.canUndo.value).toBe(false)
+
+		for (let turn = 0; turn < 4; turn++) {
+			edit.session.turn('left')
+		}
+		edit.session.flip()
+		expect(settings().crop).toEqual({ cx: -50, cy: -20, w: 200, h: 100, angle: -4 })
+		edit.session.flip()
+
+		expect([settings().crop, edit.session.orientation.value]).toEqual([CROP, orientation])
+		expect(edit.session.dirty.value).toBe(false)
+	})
+
+	// spec: EDIT-005.6
+	it('Reset crop takes the crop and the angle away as one step and keeps the turn', async () => {
+		const { edit, settings } = start([photo(1)], { stored: new Map([[1, CROPPED]]) })
+		await flushPromises()
+		edit.session.turn('right')
+		edit.session.flip()
+		const before = settings().crop
+
+		edit.session.resetCrop()
+		expect([settings().crop, edit.session.orientation.value]).toEqual([null, 5])
+		edit.session.undo()
+
+		expect([settings().crop, edit.session.orientation.value]).toEqual([before, 5])
+	})
+
+	// spec: EDIT-001.12, EDIT-004.10
+	it('saves the turn with the edit in one write, and nothing on Cancel', async () => {
+		const { edit, calls, saved } = start([photo(1)])
+		await flushPromises()
+		edit.session.turn('right')
+		edit.cancel()
+		expect([calls.writes, edit.session.orientation.value]).toEqual([[], 1])
+
+		edit.session.changeCrop(CROP)
+		edit.session.turn('right')
+		expect(edit.turnedTo.value).toBe(6)
+		const settings = edit.session.settings.value
+		expect(await edit.save()).toBe(true)
+
+		expect(calls.writes).toEqual([[{ name: 'IMG_1', settings, orientation: 6 }]])
+		expect(saved[0]!.step.changes[0]).toMatchObject({ before: { orientation: 1, settings: null }, after: { orientation: 6, settings } })
+		expect([edit.turnedTo.value, edit.session.dirty.value]).toEqual([null, false])
+	})
+
+	// spec: EDIT-001.12
+	it('writes a turn alone, and no orientation with an edit that does not turn', async () => {
+		const { edit, calls } = start([photo(1)])
+		await flushPromises()
+		edit.session.flip()
+		await edit.save()
+		edit.session.change('exposure', 1)
+		await edit.save()
+
+		expect(calls.writes).toEqual([[{ name: 'IMG_1', settings: null, orientation: 2 }], [{ name: 'IMG_1', settings: exposed(1) }]])
+	})
+
+	// spec: EDIT-005.5
+	it('keeps the turn and the crop after a failed save', async () => {
+		const picture = photo(1)
+		const { edit } = start([picture], { write: async () => [failureOf(picture, 'locked')] })
+		await flushPromises()
+		edit.session.changeCrop(CROP)
+		edit.session.turn('left')
+		const { crop } = edit.session.settings.value
+
+		expect(await edit.save()).toBe(false)
+
+		expect([edit.session.settings.value.crop, edit.session.orientation.value, edit.session.dirty.value]).toEqual([crop, 8, true])
+	})
+
+	// spec: EDIT-003.1
+	it('Auto measures the crop where it lies on the loaded pixels', async () => {
+		const { edit, calls } = start([photo(1)], { stored: new Map([[1, CROPPED]]) })
+		await flushPromises()
+		edit.session.turn('right')
+		edit.session.flip()
+
+		edit.session.auto()
+
+		expect(calls.measured).toEqual([CROP])
+	})
+
+	it('changes nothing before the photo is there', () => {
+		const { edit } = start([photo(1)])
+
+		edit.session.turn('right')
+		edit.session.flip()
+		edit.session.changeCrop(CROP)
+		edit.session.resetCrop()
+
+		expect([edit.session.orientation.value, edit.session.settings.value.crop, edit.session.canUndo.value]).toEqual([1, null, false])
+	})
+})

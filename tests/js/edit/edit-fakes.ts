@@ -4,7 +4,7 @@ import type { EditContext } from '../../../src/edit/edit-context.ts'
 import type { EditPainter } from '../../../src/edit/edit-painter.ts'
 import type { EditSource } from '../../../src/edit/edit-source.ts'
 import type { PhotoSources } from '../../../src/edit/photo-source.ts'
-import type { EditSettings } from '../../../src/logic/edit/schema.ts'
+import type { Crop, EditSettings } from '../../../src/logic/edit/schema.ts'
 import type { ImageStats } from '../../../src/logic/edit/stats.ts'
 import type { ListingEntry } from '../../../src/logic/listing.ts'
 import type { Size } from '../../../src/logic/loupe-zoom.ts'
@@ -55,24 +55,25 @@ export const DARK_STATS: ImageStats = imageStats({ source: { kind: 'rendered' },
 
 /** What the fake context recorded. */
 export interface EditCalls {
-	readonly writes: (readonly { readonly name: string, readonly settings: EditSettings | null }[])[]
+	readonly writes: (readonly { readonly name: string, readonly settings: EditSettings | null, readonly orientation?: number }[])[]
 	readonly reads: string[]
 	readonly loads: string[]
 	readonly closed: string[]
 	readonly painted: string[]
+	readonly measured: (Crop | null)[]
 }
 
 /** An edit context over fakes: `stored` holds each picture's saved settings, `write` and `load` may be replaced. */
 export function fakeEditContext({ stored = new Map(), write, load, read, orientation = 1, painter: ownPainter }: {
 	stored?: Map<number, EditSettings>
-	write?: (changes: readonly { readonly picture: Picture<ListingEntry>, readonly edit: EditWrite }[]) => Promise<readonly SidecarFailure[]>
+	write?: (changes: readonly { readonly picture: Picture<ListingEntry>, readonly edit: EditWrite, readonly orientation?: number }[]) => Promise<readonly SidecarFailure[]>
 	load?: (picture: string, tier: string) => Promise<EditSource>
 	read?: (picture: Picture<ListingEntry>) => Promise<{ readonly edit: EditWrite } | { readonly failed: SidecarFailureReason }>
 	orientation?: number
 	/** Draws in place of the fake, which takes every photo. */
 	painter?: EditPainter
 } = {}) {
-	const calls: EditCalls = { writes: [], reads: [], loads: [], closed: [], painted: [] }
+	const calls: EditCalls = { writes: [], reads: [], loads: [], closed: [], painted: [], measured: [] }
 	const idOf = (picture: Picture<{ fileId: string | number }>) => Number(imageMember(picture).fileId)
 	const readStored: EditContext['read'] = async (picture) => {
 		calls.reads.push(picture.baseName)
@@ -93,7 +94,10 @@ export function fakeEditContext({ stored = new Map(), write, load, read, orienta
 			calls.painted.push(JSON.stringify(settings))
 			return Object.assign(target, { width: 600, height: 400 })
 		},
-		measure: () => DARK_STATS,
+		measure: (_source, settings) => {
+			calls.measured.push(settings.crop)
+			return DARK_STATS
+		},
 	}
 	const context: EditContext = {
 		app: { flushWrites: async () => undefined, viewState: { loadViewState: async () => ({}), saveViewState: async () => undefined }, listFolders: async () => [], listEntries: async () => ({ entries: [] }) as never, reloadFolder: () => undefined, createFolder: async (_parent, name) => ({ name, path: name }) },
@@ -105,7 +109,7 @@ export function fakeEditContext({ stored = new Map(), write, load, read, orienta
 		painter,
 		read: readStored,
 		write: async (changes) => {
-			calls.writes.push(changes.map(({ picture, edit }) => ({ name: picture.baseName, settings: edit.settings })))
+			calls.writes.push(changes.map(({ picture, edit, orientation: turnedTo }) => ({ name: picture.baseName, settings: edit.settings, ...(turnedTo === undefined ? {} : { orientation: turnedTo }) })))
 			return write === undefined ? [] : write(changes)
 		},
 		pending: shallowRef(0),
