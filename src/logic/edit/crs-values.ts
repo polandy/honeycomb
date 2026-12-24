@@ -11,7 +11,8 @@ export const CRS = 'crs:'
 export const WHITE_BALANCE = 'crs:WhiteBalance'
 /** The white balance name that changes nothing. */
 export const AS_SHOT = 'As Shot'
-const CUSTOM = 'Custom'
+/** The white balance name of values of one's own, which alone states nothing. */
+export const CUSTOM = 'Custom'
 
 /** The as-shot note beside a custom white balance, by parameter id. */
 export const AS_SHOT_NOTE: Readonly<Record<string, string>> = { [TEMPERATURE_ID]: 'honeycomb:AsShotTemperature', [TINT_ID]: 'honeycomb:AsShotTint' }

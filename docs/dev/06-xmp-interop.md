@@ -396,7 +396,9 @@ or the ASCII hyphen; 0 has none.
   writes unasked: `crs:LuminanceSmoothing` 0, `crs:ColorNoiseReduction` 25, and `crs:Sharpness` 40 on
   a RAW honeycomb does not develop. The reader cannot tell the last case yet and takes that 40 as the
   edit. Foreign too are a vignette companion away from the constant above, and on a rendered picture
-  an absolute white balance other than As Shot. `crs:HasSettings` stays while any foreign property is
+  an absolute white balance other than As Shot or a `Custom` without numbers. A save beside a kept
+  `As Shot` writes its increments; whether another program then applies them is unverified until the
+  owner's export fixture. `crs:HasSettings` stays while any foreign property is
   there, at its default or not.
 
 ### Conventions and what verified them

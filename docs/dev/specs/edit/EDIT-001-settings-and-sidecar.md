@@ -68,7 +68,8 @@ unverified. Reading and writing follow these rules:
 - Noise reduction on a rendered picture is not rendered, so it is a foreign setting there.
 - On a rendered picture an absolute white balance (`WhiteBalance`, `Temperature`, `Tint`) is another
   program's: it is foreign and stays in the sidecar. With `WhiteBalance` `As Shot` it changes nothing
-  and is not named; it stays too.
+  and is not named; it stays too. So does `WhiteBalance` `Custom` without `Temperature` and `Tint`:
+  the mode name alone states nothing beyond the increments.
 - A vignette companion (`PostCropVignetteStyle`, `-Roundness`, `-HighlightContrast`) with another
   value than the one honeycomb writes (.5) is foreign: a save and a reset leave it as it is, also
   beside a new vignette.

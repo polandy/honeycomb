@@ -4,7 +4,7 @@ import type { Size } from '../loupe-zoom.ts'
 import type { Crop, EditSettings, InputKind, SourceFacts } from './schema.ts'
 
 import { realOf, XMP_FALSE, XMP_TRUE } from '../xmp/fields.ts'
-import { AS_SHOT, AS_SHOT_NOTE, BALANCE_NAMES, CRS, nameOf, readValues, valueProperties, VIGNETTE_COMPANIONS, WHITE_BALANCE } from './crs-values.ts'
+import { AS_SHOT, AS_SHOT_NOTE, BALANCE_NAMES, CRS, CUSTOM, nameOf, readValues, valueProperties, VIGNETTE_COMPANIONS, WHITE_BALANCE } from './crs-values.ts'
 import { fit, fromFractions, toFractions } from './geometry.ts'
 import { PARAMS, RAW } from './schema.ts'
 
@@ -129,10 +129,11 @@ function isForeign(name: string, kind: InputKind): boolean {
 	return name.startsWith(CRS) && !isOwn(name, kind) && !BOOKKEEPING.has(name)
 }
 
-/** Whether a setting stands where another tool writes it unasked: its default value, or a white balance left As Shot. */
+/** Whether a setting states nothing of its own: a tool's default, a white balance As Shot, or "Custom" without numbers. */
 function isToolDefault(name: string, text: string, props: ReadonlyMap<string, string>): boolean {
 	if (BALANCE_NAMES.includes(name)) {
-		return props.get(WHITE_BALANCE)?.trim() === AS_SHOT
+		const mode = props.get(WHITE_BALANCE)?.trim()
+		return mode === AS_SHOT || (mode === CUSTOM && BALANCE_NAMES.every((each) => each === WHITE_BALANCE || !props.has(each)))
 	}
 	return TOOL_DEFAULTS.has(name) && realOf(text) === TOOL_DEFAULTS.get(name)
 }

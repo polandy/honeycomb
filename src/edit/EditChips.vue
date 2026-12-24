@@ -108,9 +108,9 @@ watch(() => props.picture, (picture) => {
 /* The one chip with a tooltip is a target of its own. */
 @media (pointer: coarse) {
 	.edit-chip--elsewhere {
-		min-width: 44px;
+		min-width: var(--default-clickable-area);
 		padding-inline: 0;
-		min-height: 44px;
+		min-height: var(--default-clickable-area);
 	}
 }
 
