@@ -185,3 +185,24 @@ export function fakeEditContext({ stored = new Map(), write, load, read, orienta
 	const pasteJob = usePasteJob({ context, announce: (text) => void calls.announced.push(text), say: (text) => void calls.jobSaid.push(text) })
 	return { context: { ...context, pasteJob } satisfies EditContext as EditContext, calls }
 }
+
+/** Sidecars that hold what is written, per path; a path in `failing` refuses its write. A read answers the one written last. */
+export function sidecarStore(initial: ReadonlyMap<string, EditWrite> = new Map()) {
+	const held = new Map(initial)
+	const failing = new Set<string>()
+	return {
+		held,
+		failing,
+		read: async (picture: Picture<ListingEntry>) => ({ edit: [...held].filter(([path]) => picture.sidecars.some((sidecar) => sidecar.path === path)).at(-1)?.[1] ?? writeOf(null) }),
+		write: async (changes: readonly { readonly picture: Picture<ListingEntry>, readonly edit: EditWrite }[]) => changes.flatMap(({ picture, edit }) => picture.sidecars.flatMap(({ path }) => {
+			if (failing.has(path)) {
+				return [{ picture, path, reason: 'locked' as const }]
+			}
+			held.delete(path)
+			held.set(path, edit)
+			return []
+		})),
+		/** The exposure each sidecar of the picture holds, null without an edit. */
+		exposures: (picture: Picture<ListingEntry>) => picture.sidecars.map(({ path }) => held.get(path)?.settings?.values.exposure ?? null),
+	}
+}

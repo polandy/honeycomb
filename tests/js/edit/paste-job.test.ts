@@ -9,7 +9,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import JobStrip from '../../../src/components/JobStrip.vue'
 import { clipOf } from '../../../src/edit/edit-clipboard.ts'
 import { logger } from '../../../src/shared/logger.ts'
-import { deferred, exposed, failureOf, fakeEditContext, photo, writeOf } from './edit-fakes.ts'
+import { deferred, exposed, failureOf, fakeEditContext, pairOf, photo, sidecarStore, writeOf } from './edit-fakes.ts'
 
 const CLIP = clipOf(writeOf(exposed(1)), 'IMG_9', new Set(['exposure']))
 
@@ -148,24 +148,6 @@ describe('the paste job', () => {
 		expect(job.actions.value).toContain('retry')
 	})
 
-	// spec: EDIT-006.12
-	it('is one undo step, and its Undo writes the former edits of all back', async () => {
-		const { job, answer, start, notes, calls } = setup()
-		start([1, 2])
-		await flushPromises()
-		await answer()
-		await answer()
-		expect(notes.map(({ names }) => names)).toEqual([['IMG_1', 'IMG_2']])
-
-		await job.restore()
-		const [[step, back]] = calls.effects as [[EditStep, boolean]]
-		expect(back).toBe(false)
-		expect(step.changes.map(({ after }) => after.settings)).toEqual([null, null])
-		expect(notes.at(-1)).toBe(step)
-		expect(calls.jobSaid).toEqual(['Took the paste back on 2 photos'])
-		expect(job.phase.value).toBeNull()
-	})
-
 	it('notes no step when nothing was written, and offers no Undo', async () => {
 		const { job, start, notes } = setup()
 		start([1], [1])
@@ -208,5 +190,118 @@ describe('the paste job', () => {
 		expect(wrapper.findAll('footer button').map((button) => button.text())).toEqual(['Undo', 'Try again', 'Close'])
 		expect(wrapper.text()).toContain('Try again pastes only onto the photos that failed.')
 		expect(wrapper.text()).toContain('Written: IMG_2.')
+	})
+})
+
+/** A job over sidecars that hold what is written. */
+function stored(ids: readonly number[], exposure = 0.2) {
+	const pictures = ids.map((id) => pairOf(id))
+	const store = sidecarStore(new Map(pictures.flatMap(({ sidecars }) => sidecars.map(({ path }) => [path, writeOf(exposed(exposure))] as const))))
+	const { context, calls } = fakeEditContext(store)
+	const notes: EditStep[] = []
+	const job = context.pasteJob
+	return { job, store, calls, notes, pictures, start: () => job.start(pictures, CLIP, { mayWrite: () => true, note: (step) => void notes.push(step) }) }
+}
+const namesOf = (steps: readonly EditStep[]) => steps.map(({ names }) => names)
+
+describe('Undo of the paste job', () => {
+	// spec: EDIT-006.12
+	it('is one undo step, writes the former edits of all back and says so once they are written', async () => {
+		const { job, store, calls, notes, pictures, start } = stored([1, 3])
+		await start()
+		expect(namesOf(notes)).toEqual([['IMG_1', 'IMG_3']])
+
+		const undoing = job.restore()
+		expect(job.lines.value).toEqual(['Taking the paste back…', '0 of 2 photos'])
+		expect([job.phase.value, job.active.value, job.actions.value]).toEqual(['running', true, ['stop', 'hide']])
+		expect(calls.jobSaid).toEqual([])
+		await undoing
+
+		expect(pictures.map(store.exposures)).toEqual([[0.2, 0.2], [0.2, 0.2]])
+		expect(notes.at(-1)!.changes.map(({ before, after }) => [before.settings, after.settings])).toEqual([[exposed(1), exposed(0.2)], [exposed(1), exposed(0.2)]])
+		expect(calls.jobSaid).toEqual(['Took the paste back on 2 photos'])
+		expect(job.phase.value).toBeNull()
+	})
+
+	// spec: EDIT-006.12
+	it('leaves a photo edited after the paste as it is and reports it as skipped', async () => {
+		const { job, store, calls, notes, pictures, start } = stored([1, 3])
+		await start()
+		await store.write([{ picture: pictures[1]!, edit: writeOf(exposed(2)) }])
+		await job.restore()
+
+		expect(pictures.map(store.exposures)).toEqual([[0.2, 0.2], [2, 2]])
+		expect(namesOf(notes).at(-1)).toEqual(['IMG_1'])
+		expect([job.phase.value, job.tone.value]).toEqual(['partial', 'warn'])
+		expect(job.lines.value).toEqual(['Took the paste back on 1 of 2 photos', '1 taken back, 1 skipped'])
+		expect(job.panel.value).toMatchObject({ stayed: 'Taken back: IMG_1. Skipped: IMG_3 (edited since).', note: 'Photos edited after the paste keep that edit.' })
+		expect(job.actions.value).toEqual(['close'])
+		expect(calls.jobSaid).toEqual([])
+		job.close()
+		expect(job.phase.value).toBeNull()
+	})
+
+	// spec: EDIT-006.12
+	it('takes back a pair of which one sidecar was written, without Try again', async () => {
+		const { job, store, notes, pictures: [pair], start } = stored([1])
+		store.failing.add(pair!.sidecars[1]!.path)
+		await start()
+		expect(store.exposures(pair!)).toEqual([1, 0.2])
+		expect(job.lines.value[1]).toBe('0 written, 1 failed')
+		expect(namesOf(notes)).toEqual([['IMG_1']])
+		expect(job.actions.value).toEqual(['restore', 'retry', 'close'])
+		store.failing.clear()
+		await job.restore()
+
+		expect(store.exposures(pair!)).toEqual([0.2, 0.2])
+	})
+
+	// spec: EDIT-006.12
+	it('takes back a pair to its edit before the paste after Try again', async () => {
+		const { job, store, notes, pictures: [pair], start } = stored([1])
+		store.failing.add(pair!.sidecars[1]!.path)
+		await start()
+		await job.retry()
+		expect(namesOf(notes)).toEqual([['IMG_1']])
+		store.failing.clear()
+		await job.retry()
+		expect(store.exposures(pair!)).toEqual([1, 1])
+		expect(notes.at(-1)!.changes[0]!.before.settings).toEqual(exposed(0.2))
+		await job.restore()
+
+		expect(store.exposures(pair!)).toEqual([0.2, 0.2])
+	})
+
+	// spec: EDIT-006.12
+	it('names a photo it could not take back and offers Undo for that one again', async () => {
+		const { job, store, pictures, start } = stored([1, 3])
+		await start()
+		store.failing.add(pictures[0]!.sidecars[1]!.path)
+		await job.restore()
+		expect(job.lines.value).toEqual(['Took the paste back on 1 of 2 photos', '1 taken back, 1 failed'])
+		expect(job.panel.value.problems).toEqual(['IMG_1: The sidecar is locked (another process is writing to it)'])
+		expect(job.panel.value.note).toBe('Undo goes on with the photos that still have the paste.')
+		expect(job.actions.value).toEqual(['restore', 'close'])
+		store.failing.clear()
+		await job.restore()
+
+		expect(pictures.map(store.exposures)).toEqual([[0.2, 0.2], [0.2, 0.2]])
+		expect(job.phase.value).toBeNull()
+	})
+
+	// spec: EDIT-006.12
+	it('stops after the photo in flight, starts nothing meanwhile and goes on with Undo', async () => {
+		const { job, store, pictures, start } = stored([1, 3])
+		await start()
+		const undoing = job.restore()
+		job.stop()
+		expect(job.lines.value[0]).toBe('Stopping…')
+		await Promise.all([undoing, job.restore(), start()])
+		expect(job.phase.value).toBe('stopped')
+		expect(pictures.map(store.exposures)).toEqual([[0.2, 0.2], [1, 1]])
+		expect(job.lines.value).toEqual(['Took the paste back on 1 of 2 photos', '1 taken back'])
+		await job.restore()
+
+		expect(pictures.map(store.exposures)).toEqual([[0.2, 0.2], [0.2, 0.2]])
 	})
 })

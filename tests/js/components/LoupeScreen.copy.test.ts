@@ -14,7 +14,7 @@ import { useEditEntry } from '../../../src/edit/edit-button.ts'
 import { EDIT_CONTEXT } from '../../../src/edit/edit-context.ts'
 import { logger } from '../../../src/shared/logger.ts'
 import { fakeCullContext } from '../cull-context-fake.ts'
-import { deferred, exposed, failureOf, fakeEditContext, writeOf } from '../edit/edit-fakes.ts'
+import { deferred, exposed, failureOf, fakeEditContext, sidecarStore, writeOf } from '../edit/edit-fakes.ts'
 import { listingEntry } from '../logic/listing-entries.ts'
 
 const wrappers: { unmount: () => void }[] = []
@@ -29,8 +29,8 @@ const SIZED = { width: 600, height: 400 }
 const ENTRIES = [listingEntry(1, '/Trip/A.JPG', SIZED), listingEntry(2, '/Trip/B.JPG', SIZED), listingEntry(3, '/Trip/C.MP4', { mime: 'video/mp4' }), listingEntry(4, '/Trip/D.JPG', SIZED)]
 
 /** The loupe screen at `index`, the loupe stubbed with a ⋮ button that stands in for a menu's entry. */
-async function openLoupe(index = 0, fake: Parameters<typeof fakeEditContext>[0] = {}, readOnly: string[] = []) {
-	const { context, opening, calls } = await fakeCullContext(ENTRIES)
+async function openLoupe(index = 0, fake: Parameters<typeof fakeEditContext>[0] = {}, readOnly: string[] = [], entries = ENTRIES) {
+	const { context, opening, calls } = await fakeCullContext(entries)
 	const { context: edit, calls: editCalls } = fakeEditContext({ stored: new Map([[1, exposed(1)]]), ...fake })
 	const pictures = context.cull.view.value
 	opening.loupe.value = { pictures, index }
@@ -164,6 +164,29 @@ describe('Paste settings in the loupe', () => {
 		await flushPromises()
 
 		expect(note).toHaveBeenCalledTimes(1)
+	})
+})
+
+describe('a pair of which only one sidecar took the paste', () => {
+	const PAIR = [listingEntry(1, '/Trip/A.JPG', SIZED), listingEntry(2, '/Trip/B.JPG', SIZED), listingEntry(3, '/Trip/B.CR3', { mime: 'image/x-dcraw' }), listingEntry(4, '/Trip/B.JPG.xmp'), listingEntry(5, '/Trip/B.CR3.xmp')]
+	const SIDECARS = ['/Trip/B.JPG.xmp', '/Trip/B.CR3.xmp']
+
+	// spec: EDIT-006.8, EDIT-006.10
+	it.each(['paste', 'copyNext'] as const)('after %s it can be undone, and Try again starts from the edit before', async (action) => {
+		const store = sidecarStore(new Map(SIDECARS.map((path) => [path, writeOf(exposed(0.2))])))
+		store.failing.add(SIDECARS[1]!)
+		const { copying, edit, note, toasts } = await openLoupe(action === 'paste' ? 1 : 0, store, [], PAIR)
+		edit.clipboard.copy(writeOf(exposed(1)), 'Z', new Set(['exposure']))
+		copying[action]()
+		await flushPromises()
+		expect(note.mock.calls.map(([step]) => step.changes[0].before.settings)).toEqual([exposed(0.2)])
+
+		store.failing.clear()
+		toasts().at(-1)![2]!.run()
+		await flushPromises()
+
+		expect(note.mock.calls.map(([step]) => step.changes[0].before.settings)).toEqual([exposed(0.2), exposed(0.2)])
+		expect(toasts().at(-1)![2]!.label).toBe('Undo')
 	})
 })
 

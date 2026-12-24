@@ -10,7 +10,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { clipOf } from '../../../src/edit/edit-clipboard.ts'
 import { pastedState, pasteEdit } from '../../../src/edit/paste-edit.ts'
 import { logger } from '../../../src/shared/logger.ts'
-import { exposed, failureOf, fakeEditContext, NO_CHANGE, photo, SIZE, writeOf } from './edit-fakes.ts'
+import { exposed, failureOf, fakeEditContext, NO_CHANGE, pairOf, photo, sidecarStore, SIZE, writeOf } from './edit-fakes.ts'
 
 const RENDERED = { kind: 'rendered' } as const
 const ONLY_EXPOSURE = new Set(['exposure'])
@@ -160,5 +160,52 @@ describe('pasteEdit', () => {
 		await pasteEdit([photo(1) as Picture<ListingEntry>], clip(NO_CHANGE), { context, mayWrite: every })
 
 		expect(calls.writes).toEqual([[{ name: 'IMG_1', settings: null }]])
+	})
+
+	// spec: EDIT-006.12
+	it('tells a pair with one sidecar written from one with none, and tries again from the edit before the paste', async () => {
+		const pair = pairOf(1)
+		const store = sidecarStore(new Map(pair.sidecars.map(({ path }) => [path, writeOf(exposed(0.2))])))
+		const { context } = fakeEditContext(store)
+		store.failing.add(pair.sidecars[1]!.path)
+		const first = await pasteEdit([pair], clip(exposed(1)), { context, mayWrite: every })
+		expect(store.exposures(pair)).toEqual([1, 0.2])
+		expect(first.written).toEqual([])
+		expect(first.tried.map(({ reached, before }) => [reached, before.settings])).toEqual([[true, exposed(0.2)]])
+
+		// Failing again keeps the very same change, so no second step is made of it.
+		const second = await pasteEdit([pair], clip(exposed(1)), { context, mayWrite: every, tried: first.tried })
+		expect(second.tried[0]).toBe(first.tried[0])
+		store.failing.clear()
+		const third = await pasteEdit([pair], clip(exposed(1)), { context, mayWrite: every, tried: second.tried })
+
+		expect(store.exposures(pair)).toEqual([1, 1])
+		expect(third.written.map(({ before, after }) => [before.settings, after.settings])).toEqual([[exposed(0.2), exposed(1)]])
+		expect(third.tried).toEqual([])
+	})
+
+	it('tries again from an edit made since the failed try', async () => {
+		const pair = pairOf(1)
+		const store = sidecarStore()
+		const { context } = fakeEditContext(store)
+		store.failing.add(pair.sidecars[1]!.path)
+		const { tried } = await pasteEdit([pair], clip(exposed(1)), { context, mayWrite: every })
+		store.failing.clear()
+		await store.write([{ picture: pair, edit: writeOf(exposed(3)) }])
+
+		const { written } = await pasteEdit([pair], clip(exposed(1)), { context, mayWrite: every, tried })
+
+		expect(written.map(({ before }) => before.settings)).toEqual([exposed(3)])
+	})
+
+	it('keeps an earlier try when the photo cannot be read, and none was reached where every sidecar failed', async () => {
+		const pair = pairOf(1)
+		const store = sidecarStore()
+		pair.sidecars.forEach(({ path }) => store.failing.add(path))
+		const { tried } = await pasteEdit([pair], clip(exposed(1)), { context: fakeEditContext(store).context, mayWrite: every })
+		expect(tried.map(({ reached }) => reached)).toEqual([false])
+
+		const { context } = fakeEditContext({ read: async () => ({ failed: 'unreachable' }) })
+		expect((await pasteEdit([pair], clip(exposed(1)), { context, mayWrite: every, tried })).tried).toEqual(tried)
 	})
 })

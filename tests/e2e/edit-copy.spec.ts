@@ -71,10 +71,13 @@ const dialogOf = (page: Page) => page.locator('.copy-settings[role=dialog]')
 const row = (dialog: Locator, name: string) => dialog.getByRole('checkbox', { name: new RegExp(`^${name}`) })
 const confirm = (dialog: Locator) => dialog.getByRole('button', { name: 'Copy the checked settings' })
 
+/** Opens the shown ⋮ menu by key: the loupe hides its idle title row from a pointer that has not moved. */
+const openMore = (scope: Locator) => scope.getByRole('button', { name: 'More', exact: true }).press('Enter')
+
 /** Chooses an entry of the shown ⋮ menu. */
 async function chooseMore(page: Page, scope: Locator, name: string) {
-	await scope.getByRole('button', { name: 'More', exact: true }).click()
-	await page.getByRole('menuitem', { name, exact: true }).click()
+	await openMore(scope)
+	await page.getByRole('menuitem', { name, exact: true }).press('Enter')
 }
 
 /** The `crs:` settings of a sidecar by name, null without one. */
@@ -135,7 +138,7 @@ test('Copy to next writes both sidecars of the next pair without a dialog and sh
 	for (const name of ['IMG_0002.jpg.xmp', 'IMG_0002.cr2.xmp']) {
 		expect(Number((await savedSettings(page, `${folder}/${name}`))?.Exposure2012), name).toBe(1)
 	}
-	await loupe.getByRole('button', { name: 'More', exact: true }).click()
+	await openMore(loupe)
 	await expect(page.getByRole('menuitem', { name: 'Copy to next' })).toHaveAttribute('aria-disabled', 'true')
 	await expect(page.getByRole('menuitem', { name: 'Copy to next' })).toHaveAttribute('data-tip', 'This is the last photo')
 })
@@ -147,7 +150,7 @@ test.describe('inside Edit on a phone', () => {
 	test('Copy to next in the ⋮ menu saves this photo and opens the next one with its settings', async ({ page }) => {
 		const folder = await cull(page, { 'IMG_0001.jpg': JPEG, 'IMG_0001.jpg.xmp': sidecar(EDITED), 'IMG_0002.jpg': JPEG })
 		const loupe = await openLoupe(page, 'IMG_0001', true)
-		await loupe.getByRole('button', { name: 'Edit', exact: true }).click()
+		await loupe.getByRole('button', { name: 'Edit', exact: true }).press('Enter')
 		await settled(page)
 		const screen = page.locator('.edit-screen')
 		await chooseMore(page, screen, 'Copy to next')
@@ -212,6 +215,45 @@ test('pastes onto three selected photos of which one is read only: 2 written, 1 
 	await deleteUser(sharer.username, page)
 })
 
+// spec: EDIT-006.12
+test('Undo of the job keeps an edit made after the paste and takes back the other photo', async ({ page }) => {
+	const folder = await cull(page, { 'IMG_0001.jpg': JPEG, 'IMG_0001.jpg.xmp': sidecar(EDITED), 'IMG_0002.jpg': JPEG, 'IMG_0002.jpg.xmp': sidecar(OWN_LOOK), 'IMG_0003.jpg': JPEG, 'IMG_0003.jpg.xmp': sidecar(OWN_LOOK) })
+	const loupe = await openLoupe(page, 'IMG_0001', true)
+	await page.keyboard.press('Shift+C')
+	await confirm(dialogOf(page)).click()
+	await page.keyboard.press('Escape')
+	await expect(loupe).toBeHidden()
+	await page.keyboard.press('Control+a')
+	await pressBarAction(page, 'Paste settings')
+	const strip = page.locator('.job-strip')
+	await expect(strip).toContainText('3 written')
+	await page.keyboard.press('Escape')
+	await expect(page.getByRole('gridcell', { selected: true })).toHaveCount(0)
+
+	await openLoupe(page, 'IMG_0002')
+	await page.keyboard.press('Shift+E')
+	await settled(page)
+	const screen = page.locator('.edit-screen')
+	const slider = screen.getByRole('slider', { name: 'Exposure' })
+	await expect(slider).toHaveAttribute('aria-valuetext', '+1.00')
+	await slider.press('ArrowRight')
+	await expect(slider).not.toHaveAttribute('aria-valuetext', '+1.00')
+	const exposure = Number(await slider.getAttribute('aria-valuetext'))
+	await screen.getByRole('button', { name: 'Done' }).click()
+	await expect(screen).toBeHidden()
+	await page.keyboard.press('Escape')
+	await expect(loupe).toBeHidden()
+
+	await strip.click()
+	await page.getByRole('dialog', { name: 'Settings pasted' }).getByRole('button', { name: 'Undo' }).click()
+	const report = page.getByRole('dialog', { name: 'Took the paste back on 2 of 3 photos' })
+	await expect(report).toContainText('Taken back: IMG_0001, IMG_0003. Skipped: IMG_0002 (edited since).')
+	expect(Number((await savedSettings(page, `${folder}/IMG_0002.jpg.xmp`))?.Exposure2012)).toBeCloseTo(exposure, 2)
+	const third = (await savedSettings(page, `${folder}/IMG_0003.jpg.xmp`))!
+	expect([Number(third.Exposure2012 ?? 0), Number(third.Saturation), third.HasCrop]).toEqual([0, -30, 'True'])
+	await expectAccessible(page, 'the report of an undone paste')
+})
+
 // spec: EDIT-006.1, LOUPE-003.12
 test('the chosen settings are checked again after a reload', async ({ page }) => {
 	const folder = await cull(page, { 'IMG_0001.jpg': JPEG })
@@ -267,11 +309,11 @@ for (const viewport of SIZES) {
 			await cull(page, { 'IMG_0001.jpg': JPEG, 'IMG_0001.jpg.xmp': sidecar(EDITED), 'IMG_0002.jpg': JPEG })
 			const loupe = await openLoupe(page, 'IMG_0001', true)
 			const inMenu = page.getByRole('menuitem', { name: 'Copy settings', exact: true })
-			await loupe.getByRole('button', { name: 'More', exact: true }).click()
+			await openMore(loupe)
 			await expect(page.getByRole('menuitem').first()).toBeVisible()
 			await expect(inMenu).toHaveCount(viewport.width < DIALOG_FROM ? 0 : 1)
 			await page.keyboard.press('Escape')
-			await loupe.getByRole('button', { name: 'Edit', exact: true }).click()
+			await loupe.getByRole('button', { name: 'Edit', exact: true }).press('Enter')
 			await settled(page)
 			const screen = page.locator('.edit-screen')
 			if (viewport.width < RAIL_FROM) {

@@ -64,7 +64,7 @@ describe('the words of a failure', () => {
 
 	it('counts a pair whose two sidecars failed once', () => {
 		const pair = pairOf(1)
-		const result = { written: [], skipped: [], failed: [failureOf(pair, 'locked', 0), failureOf(pair, 'locked', 1)], stopped: false }
+		const result = { written: [], skipped: [], failed: [failureOf(pair, 'locked', 0), failureOf(pair, 'locked', 1)], tried: [], stopped: false }
 
 		expect(failedPictures(result)).toEqual([pair])
 		expect(outcomeText(result)).toBe('0 written, 1 failed')

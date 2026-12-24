@@ -201,6 +201,16 @@ describe('Copy to next inside Edit', () => {
 	})
 
 	// spec: EDIT-006.10
+	it('keeps the undo step of a next pair of which only one sidecar was written', async () => {
+		const next = pairOf(2)
+		const { button, order, settle } = await openEdit({ pictures: [photo(1), next], fake: { stored: new Map([[1, exposed(1)]]), write: async () => [failureOf(next, 'locked', 1)] } })
+		await button('Copy to next').trigger('click')
+		await settle()
+
+		expect(order).toEqual(['carried IMG_2'])
+	})
+
+	// spec: EDIT-006.10
 	it('blocks every control while it writes, so nothing else is saved meanwhile', async () => {
 		const answer = deferred<readonly never[]>()
 		const { button, exposure, settle, calls } = await openEdit({ fake: { stored: new Map([[1, exposed(1)]]), write: () => answer.promise } })
