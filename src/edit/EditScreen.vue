@@ -23,7 +23,6 @@ import ProgressBar from '../components/ProgressBar.vue'
 import CompareButtons from './CompareButtons.vue'
 import CopySettingsDialog from './CopySettingsDialog.vue'
 import CropTools from './CropTools.vue'
-import EditChips from './EditChips.vue'
 import EditPanel from './EditPanel.vue'
 import EditPreview from './EditPreview.vue'
 import EditRail from './EditRail.vue'
@@ -223,6 +222,7 @@ onBeforeUnmount(() => {
 		tabindex="-1"
 		:data-settled="settled">
 		<EditTitleRow
+			:picture="picture"
 			:name="picture.baseName"
 			:kind="fileKind(picture, props.decisionOf(picture).keepRaw)"
 			:wide="wide"
@@ -237,11 +237,7 @@ onBeforeUnmount(() => {
 			@redo="session.redo"
 			@reset="session.reset"
 			@saved="savedOpen = true"
-			@done="done">
-			<template #chips>
-				<EditChips :picture="picture" edit />
-			</template>
-		</EditTitleRow>
+			@done="done" />
 		<div class="edit-screen__main">
 			<div class="edit-screen__photo">
 				<EditStage

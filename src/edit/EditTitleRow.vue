@@ -3,7 +3,9 @@
   - SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 <script setup lang="ts">
+import type { SourceEntry } from '../logic/listing.ts'
 import type { FileKind } from '../logic/pair-badge.ts'
+import type { Picture } from '../logic/pairing.ts'
 import type { CopyEntry } from './copy-entries.ts'
 
 import NcActionButton from '@nextcloud/vue/components/NcActionButton'
@@ -12,6 +14,7 @@ import NcButton from '@nextcloud/vue/components/NcButton'
 import AppIcon from '../components/AppIcon.vue'
 import BusyButton from '../components/BusyButton.vue'
 import FileKindChip from '../components/FileKindChip.vue'
+import EditChips from './EditChips.vue'
 import EditGlyph from './EditGlyph.vue'
 import { keyCap } from '../shared/hotkeys-flow.ts'
 import { t } from '../shared/l10n.ts'
@@ -22,6 +25,7 @@ import { EDIT_SCREEN } from './edit-context.ts'
 import { resetText, savingText, whatIsSavedText } from './edit-text.ts'
 
 const props = defineProps<{
+	picture: Picture<SourceEntry>
 	name: string
 	kind: FileKind
 	/** Whether the screen has room for the name; the tools stand in the rail then, else in the ⋮ menu. */
@@ -69,7 +73,7 @@ const stepTip = (can: boolean, label: string, none: string, key: string) => tip(
 			<FileKindChip labelled :kind="props.kind" />
 		</div>
 		<span class="edit-title-row__chips">
-			<slot name="chips" />
+			<EditChips :picture="props.picture" edit />
 		</span>
 		<template v-if="!props.cancelOnly">
 			<NcButton
