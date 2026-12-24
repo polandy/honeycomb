@@ -73,6 +73,7 @@ const LABELS: Readonly<Record<string, string>> = {
 	close: t('honeycomb', 'Close loupe / dialog / selection / hint'),
 	edit: t('honeycomb', 'Loupe: open Edit'),
 	'edit-auto': t('honeycomb', 'Edit: Auto'),
+	'edit-before': t('honeycomb', 'Edit: hold for Before'),
 	'edit-step': t('honeycomb', 'Edit: save and go to the previous or next photo; on a slider: change its value'),
 	'edit-zoom': t('honeycomb', 'Edit: fit / 100 %'),
 	'edit-done': t('honeycomb', 'Edit: save and go back to the loupe'),

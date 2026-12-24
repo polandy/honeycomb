@@ -20,6 +20,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, wa
 import NcButton from '@nextcloud/vue/components/NcButton'
 import LoupeFilmstrip from '../components/LoupeFilmstrip.vue'
 import ProgressBar from '../components/ProgressBar.vue'
+import CompareButtons from './CompareButtons.vue'
 import CropTools from './CropTools.vue'
 import EditPanel from './EditPanel.vue'
 import EditPreview from './EditPreview.vue'
@@ -42,6 +43,7 @@ import { EDIT_SCREEN } from './edit-context.ts'
 import { useEditKeys } from './edit-keys-flow.ts'
 import { CROP_TAB, GROUPS } from './edit-rows.ts'
 import { loadingText, savingText } from './edit-text.ts'
+import { useCompare } from './use-compare.ts'
 import { EDIT_PHASE, useEditSession } from './use-edit-session.ts'
 
 const props = withDefaults(defineProps<{
@@ -57,7 +59,7 @@ const props = withDefaults(defineProps<{
 	sayError: (text: string) => () => void
 	schedule?: Schedule
 	observeSize?: ObserveSize
-}>(), { schedule: () => browserSchedule, observeSize: observeElementSize })
+}>(), { schedule: browserSchedule, observeSize: observeElementSize })
 
 const emit = defineEmits<{
 	/** The user goes to the photo at the index. */
@@ -99,6 +101,12 @@ const { session, state } = edit
 const isBlocked = computed(() => state.value === EDIT_PHASE.FAILED || state.value === EDIT_PHASE.UNAVAILABLE)
 /** Why no control changes the edit now, null while they do. */
 const waitText = computed(() => (state.value === EDIT_PHASE.READY ? null : state.value === EDIT_PHASE.SAVING ? savingText() : loadingText()))
+/** Whether there is a photo to compare: saving changes nothing about that. */
+const isShown = () => state.value === EDIT_PHASE.READY || state.value === EDIT_PHASE.SAVING
+/** The crop tool offers neither *Before* nor the split view. */
+const compare = useCompare(() => isShown() && !isCropping.value)
+/** Why *Before* and the split view cannot run, null while they can. */
+const compareText = computed(() => (isShown() ? null : loadingText()))
 const settled = computed(() => edit.settled.value && stage.value?.settled !== false)
 
 const cropTool = useCropTool({
@@ -150,7 +158,8 @@ useEditKeys(() => root.value, {
 	done,
 	previous: () => step(-1),
 	next: () => step(1),
-})
+	before: () => compare.hold('keyboard', true),
+}, { before: () => compare.hold('keyboard', false) })
 
 let stopWaiting = () => {}
 watch(state, (now) => {
@@ -213,10 +222,15 @@ onBeforeUnmount(() => {
 					:orientation="session.orientation.value"
 					:loadedOrientation="edit.loadedOrientation.value"
 					:dragging="session.isDragging.value"
+					:before="compare.isHeld.value"
+					:split="compare.split.value"
+					:schedule="props.schedule"
 					:cropping="isCropping"
 					:aspect="cropTool.aspect.value"
 					:waitText="waitText"
 					:observeSize="props.observeSize"
+					@holdPhoto="compare.hold('photo', $event)"
+					@split="compare.move"
 					@crop="cropTool.drag"
 					@gestureStart="session.gestureStart"
 					@gestureEnd="session.gestureEnd"
@@ -225,6 +239,14 @@ onBeforeUnmount(() => {
 						<EditPreview :picture="picture" :size="size" :imageUrl="props.imageUrl" />
 					</template>
 				</EditStage>
+				<CompareButtons
+					v-if="!wide && !isBlocked && !isCropping"
+					class="edit-screen__compare"
+					layout="stage"
+					:waitText="compareText"
+					:split="compare.split.value !== null"
+					@hold="compare.hold('button', $event)"
+					@toggle="compare.toggle" />
 				<ProgressBar
 					v-if="isSlow"
 					class="edit-screen__progress"
@@ -283,7 +305,11 @@ onBeforeUnmount(() => {
 				v-if="wide"
 				class="edit-screen__rail"
 				:waitText="waitText"
+				:compareText="compareText"
+				:split="compare.split.value !== null"
 				:cropping="isCropping"
+				@hold="compare.hold('button', $event)"
+				@toggleSplit="compare.toggle"
 				@adjust="fireAndLog(adjust(), 'go to the sliders')"
 				@crop="group = CROP_TAB"
 				@reset="session.reset"
@@ -348,6 +374,12 @@ onBeforeUnmount(() => {
 
 .edit-screen__stage--hidden {
 	visibility: hidden;
+}
+
+.edit-screen__compare {
+	position: absolute;
+	inset-inline-end: calc(var(--default-grid-baseline) * 2);
+	bottom: calc(var(--default-grid-baseline) * 2);
 }
 
 .edit-screen__progress {

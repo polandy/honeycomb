@@ -25,6 +25,7 @@ on the loupe's picture, the grid's focused picture, or the selection in selectio
 | `R` | Keep RAW |
 | `T` | tag entry (TAGS-003) |
 | `Shift+E` | *Edit* the loupe's photo (EDIT-004.1); inside Edit only the keys of EDIT-004 act |
+| `Y` (held, inside Edit) | *Before*: the unedited photo while the key is down (EDIT-004.15) |
 | `C` | *Copy…* the loupe's photo, the selection or the focused tile (MOVE-006.26) |
 | `Shift` + a decision key but `P`, or `Caps Lock` on | decide and go to the next picture |
 | `Shift+P` | *Pick this, reject the rest* of the picture's series (KEYS-001.13) |
@@ -238,3 +239,4 @@ What each decision does to the loupe: LOUPE-002. Delete keys: DELETE-002. Select
 | 2026-12-16 | `C` opens *Copy…* on the loupe's photo, the selection or the focused tile (MOVE-006.26) |
 | 2026-12-22 | `V` switches between Browse and Cull (KEYS-001.21, honeycomb-603) |
 | 2026-12-24 | `Shift+E` opens Edit; its keys are a group of the sheet, and a saved edit is an undo step (EDIT-004, task T13) |
+| 2026-12-24 | Held `Y` inside Edit shows *Before* (EDIT-004.15, task T15) |
