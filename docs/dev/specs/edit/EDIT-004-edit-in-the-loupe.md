@@ -59,14 +59,15 @@ values stay readable, and the tabs and group headers still work.
   page. A preview larger than the device's textures leaves the smaller one in place, for *Auto* and
   in the loupe too.
 - **Edited, and edited elsewhere.** The chips are text with a glyph (sliders for *Edited*, angle
-  brackets for *Edited elsewhere*), not buttons, in the order name, *Edited*, *Edited elsewhere*. The loupe shows both; Edit's title row shows *Edited elsewhere* only.
-  *Edited elsewhere* can be focused and tapped for its note. Where the row is narrower than 1100 px
-  the chips show their glyph and keep their name; the photo's name is shortened before the path or a
-  button gives way. Up to 520 px wide Edit's title row has no room beside its buttons, so its chip
-  hangs under the row, over the photo, and moves nothing. The info sheet and *What is saved* state
-  the note as a line; *What is saved* lists the foreign properties, as the file names them, under
-  *Kept as they are*. The grid shows nothing for them. A sidecar that cannot be read gives no chip;
-  where Edit is not offered (.2) the chips still show.
+  brackets for *Edited elsewhere*), not buttons, in the order name, *Edited*, *Edited elsewhere*.
+  The loupe shows both; Edit's title row shows *Edited elsewhere* only. *Edited elsewhere* can be
+  focused and tapped for its note. Where the row is narrower than 1100 px the chips show their
+  glyph and keep their name; the photo's name is shortened before the path or a button gives way.
+  Up to 520 px wide Edit's title row has no room beside its buttons, so its chip hangs under the
+  row, over the photo, and moves nothing. The info sheet and *What is saved* state the note as a
+  line; *What is saved* lists the foreign properties, as the file names them, under *Kept as they
+  are*. The grid shows nothing for them. A sidecar that cannot be read gives no chip; where Edit is
+  not offered (.2) the chips still show.
 - **Waiting and failing.** Until the photo is drawn its preview shows, with a progress line once that
   takes longer than an instant (APP-005), and the sliders are `aria-disabled`. A photo that does not
   load says "This photo could not be loaded." with *Try again* and *Cancel*. Without WebGL2, or when
