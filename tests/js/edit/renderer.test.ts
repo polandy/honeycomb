@@ -1,0 +1,387 @@
+// SPDX-FileCopyrightText: 2026 honeycomb contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// @vitest-environment happy-dom
+import type { EditSource } from '../../../src/edit/edit-source.ts'
+import type { View } from '../../../src/edit/renderer.ts'
+import type { PixelGrid } from '../../../src/logic/edit/aux.ts'
+import type { Crop, EditSettings } from '../../../src/logic/edit/schema.ts'
+import type { Size } from '../../../src/logic/loupe-zoom.ts'
+import type { Faults } from './fake-webgl.ts'
+
+import { describe, expect, it } from 'vitest'
+import { sourceOfImage } from '../../../src/edit/edit-source.ts'
+import { createRenderer } from '../../../src/edit/renderer.ts'
+import { EditingUnavailableError } from '../../../src/edit/webgl-support.ts'
+import { adjustments } from '../../../src/logic/edit/adjustments/index.ts'
+import { buildAux } from '../../../src/logic/edit/aux.ts'
+import { fullCrop, viewTransform } from '../../../src/logic/edit/geometry.ts'
+import { HeadNotAvailableError } from '../../../src/logic/edit/reference.ts'
+import { neutral, paramsOf } from '../../../src/logic/edit/schema.ts'
+import { fakeWebGl } from './fake-webgl.ts'
+
+const PHOTO: Size = { width: 4, height: 2 }
+const RGBA8 = 8
+const RGBA16F = 9
+const NEUTRAL = neutral({ kind: 'rendered' })
+const EXPOSED: EditSettings = { values: { exposure: 1 }, grayscale: false, crop: null }
+
+/** A picture whose red is the pixel's index times ten. */
+function picture({ width, height }: Size): ImageData {
+	const data = Uint8ClampedArray.from({ length: width * height * 4 }, (_, index) => index % 4 === 0 ? index / 4 * 10 : 255)
+	return { width, height, data, colorSpace: 'srgb' } as ImageData
+}
+
+/** The same picture as the reference renderer and the maps read it. */
+function gridOf({ width, height, data }: ImageData): PixelGrid {
+	return { source: { kind: 'rendered' }, width, height, data: Float32Array.from(data.filter((_, index) => index % 4 !== 3), (level) => level / 255) }
+}
+
+const sourceOf = (size: Size = PHOTO): EditSource => sourceOfImage(picture(size), size)
+const viewOf = (canvas: Size = PHOTO, crop: Crop = fullCrop(PHOTO), cropTool = false): View => ({ ...viewTransform(crop, PHOTO, cropTool), canvas })
+
+/** A renderer on a fake context, with a clock that gives the listed times. */
+function rendererWith({ times = [], ...faults }: Faults & { times?: number[] } = {}) {
+	const fake = fakeWebGl(faults)
+	const left = [...times]
+	const renderer = createRenderer(fake.canvas, { clock: () => left.shift() ?? 0 })
+	return { fake, renderer }
+}
+
+describe('setSource', () => {
+	it('uploads the picture and its maps once and frees those of the picture before', () => {
+		const { fake, renderer } = rendererWith()
+		const [first, second] = [sourceOf(), sourceOf()]
+		renderer.setSource(first)
+		const old = [...fake.textures]
+		renderer.setSource(second)
+
+		expect(fake.uploads.map(({ format }) => format)).toEqual([RGBA8, RGBA16F, RGBA8, RGBA16F])
+		expect(fake.uploads[0]?.pixels).toBe(first.pixels)
+		expect(fake.uploads[2]?.pixels).toBe(second.pixels)
+		expect(old).toHaveLength(2)
+		expect(fake.textures.size).toBe(2)
+		expect(old.some((texture) => fake.textures.has(texture))).toBe(false)
+		expect(fake.programs.size).toBe(1)
+	})
+
+	it('hands the shader the maps of the reference, four values a pixel', () => {
+		const { fake, renderer } = rendererWith()
+		renderer.setSource(sourceOf())
+		renderer.draw(NEUTRAL, viewOf())
+		const maps = buildAux(gridOf(picture(PHOTO)))
+		const expected = Array.from({ length: 8 }, (_, index) => {
+			const { blurSmall, blurLarge, darkChannel } = maps.at(index % 4, Math.floor(index / 4))
+			return [Number(blurSmall), Number(blurLarge), Number(darkChannel), 0]
+		})
+		const { pixels, width, height } = fake.uploads[1] ?? {}
+
+		expect([width, height]).toEqual([4, 2])
+		expect(pixels).toEqual(Float32Array.from(expected.flat()))
+		expect(fake.draws[0]?.get('u_airlight')).toEqual(maps.at(0, 0).airlight)
+	})
+
+	it('keeps the picture it has when the next one is a RAW, which has no head yet', () => {
+		const { fake, renderer } = rendererWith()
+		renderer.setSource(sourceOf())
+		const before = [...fake.textures]
+
+		expect(() => renderer.setSource({ ...sourceOf(), kind: 'raw' })).toThrow(HeadNotAvailableError)
+		expect([...fake.textures]).toEqual(before)
+		renderer.draw(EXPOSED, viewOf())
+		expect(fake.draws).toHaveLength(1)
+	})
+
+	it.each(adjustments.map(({ id, glsl }) => [id, glsl] as const))('names the stage %s when its shader does not compile', (id, glsl) => {
+		const { fake, renderer } = rendererWith({ broken: glsl.trim() })
+
+		expect(() => renderer.setSource(sourceOf())).toThrow(`The stage ${id} does not compile`)
+		expect([fake.shaders.size, fake.programs.size, fake.textures.size]).toEqual([0, 0, 0])
+	})
+
+	it('names the shader itself when the fault is in no stage', () => {
+		const { renderer } = rendererWith({ broken: 'void main()' })
+
+		expect(() => renderer.setSource(sourceOf())).toThrow('The shader does not compile')
+	})
+
+	it('says so when the shader does not link', () => {
+		const { fake, renderer } = rendererWith({ failsToLink: true })
+
+		expect(() => renderer.setSource(sourceOf())).toThrow('The shader does not link: too many varyings')
+		expect([fake.shaders.size, fake.programs.size]).toEqual([0, 0])
+	})
+})
+
+describe('draw', () => {
+	it('sets every uniform, a missing value as its neutral one', () => {
+		const { fake, renderer } = rendererWith()
+		renderer.setSource(sourceOf())
+		renderer.draw({ ...EXPOSED, grayscale: true }, viewOf())
+		const drawn = fake.draws[0]
+
+		expect(fake.declared()).toContain('u_vignetteMidpoint')
+		expect([...drawn?.keys() ?? []].toSorted()).toEqual(fake.declared().toSorted())
+		const values = Object.fromEntries(paramsOf('rendered').map(({ id }) => [id, drawn?.get(`u_${id}`)?.[0]]))
+		expect(values).toEqual({ ...NEUTRAL.values, exposure: 1 })
+		expect(drawn?.get('u_grayscale')).toEqual([1])
+	})
+
+	it('places the crop by the view and the angle', () => {
+		const { fake, renderer } = rendererWith()
+		const crop: Crop = { cx: 1, cy: 0, w: 2, h: 1, angle: 90 }
+		renderer.setSource(sourceOf())
+		renderer.draw({ ...EXPOSED, crop }, viewOf(PHOTO, crop, true))
+		const drawn = fake.draws[0]
+		const numbers = (name: string) => drawn?.get(name)?.map((value) => Number(value.toFixed(9)) + 0)
+
+		expect(numbers('u_viewCentre')).toEqual([0, 0])
+		expect(numbers('u_viewSize')).toEqual([2, 4])
+		expect(numbers('u_cropCentre')).toEqual([0, -1])
+		expect(numbers('u_cropSize')).toEqual([2, 1])
+		expect(numbers('u_turn')).toEqual([0, 1])
+		expect(numbers('u_photo')).toEqual([4, 2])
+	})
+
+	it('takes an empty crop as the whole picture', () => {
+		const { fake, renderer } = rendererWith()
+		renderer.setSource(sourceOf())
+		renderer.draw({ ...EXPOSED, crop: { cx: 1, cy: 1, w: 0, h: 0, angle: 5 } }, viewOf())
+
+		expect(fake.draws[0]?.get('u_cropSize')).toEqual([4, 2])
+		expect(fake.draws[0]?.get('u_turn')).toEqual([1, 0])
+	})
+
+	it('takes the canvas size from the view', () => {
+		const { fake, renderer } = rendererWith()
+		renderer.setSource(sourceOf())
+		renderer.draw(EXPOSED, viewOf({ width: 40, height: 20 }))
+		renderer.draw(EXPOSED, viewOf({ width: 80, height: 40 }))
+
+		expect(fake.viewports).toEqual([[0, 0, 40, 20], [0, 0, 80, 40]])
+		expect([fake.canvas.width, fake.canvas.height]).toEqual([80, 40])
+	})
+
+	// spec: EDIT-002.11
+	it('reports the time of the last frame, and none before the first', () => {
+		const { renderer } = rendererWith({ times: [100, 107, 200, 203] })
+		renderer.setSource(sourceOf())
+
+		expect(renderer.frameMs()).toBeNull()
+		renderer.draw(EXPOSED, viewOf())
+		expect(renderer.frameMs()).toBe(7)
+		renderer.draw(EXPOSED, viewOf())
+		expect(renderer.frameMs()).toBe(3)
+	})
+
+	it('needs a source', () => {
+		const { fake, renderer } = rendererWith()
+
+		expect(() => renderer.draw(EXPOSED, viewOf())).toThrow('The renderer has no source.')
+		expect(fake.draws).toEqual([])
+	})
+})
+
+describe('readPixels', () => {
+	it('gives the last picture from the top row down, three values a pixel', () => {
+		const { fake, renderer } = rendererWith()
+		renderer.setSource(sourceOf())
+		renderer.draw(EXPOSED, viewOf({ width: 2, height: 3 }))
+		const { source, width, height, data } = renderer.readPixels()
+
+		expect({ source, width, height }).toEqual({ source: { kind: 'rendered' }, width: 2, height: 3 })
+		expect(data).toEqual(Float32Array.from([2, 1, 0].flatMap((row) => Array.from({ length: 6 }, () => row / 255))))
+		// The browser may have cleared the canvas since, so it is drawn again.
+		expect(fake.draws).toHaveLength(2)
+	})
+
+	it('needs a drawn picture', () => {
+		const { renderer } = rendererWith()
+		renderer.setSource(sourceOf())
+
+		expect(() => renderer.readPixels()).toThrow('The renderer has drawn nothing yet.')
+	})
+})
+
+describe('a lost context', () => {
+	it('asks for the context back, and uploads and draws the last picture again when it comes', () => {
+		const { fake, renderer } = rendererWith()
+		const source = sourceOf()
+		renderer.setSource(source)
+		renderer.draw(EXPOSED, viewOf())
+
+		expect(fake.lose().defaultPrevented).toBe(true)
+		expect(fake.draws).toHaveLength(1)
+		fake.restore()
+
+		expect(fake.uploads).toHaveLength(4)
+		expect(fake.uploads[2]?.pixels).toBe(source.pixels)
+		expect(fake.draws).toHaveLength(2)
+		expect(fake.draws[1]).toEqual(fake.draws[0])
+		expect([fake.textures.size, fake.programs.size]).toEqual([2, 1])
+	})
+
+	// spec: EDIT-002.12
+	it('makes the next draw and read throw the typed error while it is away, and draws what was asked for last', () => {
+		const { fake, renderer } = rendererWith()
+		renderer.setSource(sourceOf())
+		renderer.draw(EXPOSED, viewOf())
+		fake.lose()
+
+		expect(() => renderer.draw({ ...EXPOSED, values: { exposure: 2 } }, viewOf())).toThrow(EditingUnavailableError)
+		expect(() => renderer.readPixels()).toThrow(EditingUnavailableError)
+		expect(fake.draws).toHaveLength(1)
+		fake.restore()
+		expect(fake.draws.map((draw) => draw.get('u_exposure'))).toEqual([[1], [2]])
+	})
+
+	it('is noticed before the browser says so', () => {
+		const { fake, renderer } = rendererWith()
+		renderer.setSource(sourceOf())
+		fake.loseSilently()
+
+		expect(() => renderer.draw(EXPOSED, viewOf())).toThrow(EditingUnavailableError)
+	})
+
+	it('keeps a source set while it is away, and draws it only when asked', () => {
+		const { fake, renderer } = rendererWith()
+		const next = sourceOf()
+		renderer.setSource(sourceOf())
+		renderer.draw(EXPOSED, viewOf())
+		fake.lose()
+		renderer.setSource(next)
+		expect(fake.uploads).toHaveLength(2)
+		fake.restore()
+
+		expect(fake.uploads[2]?.pixels).toBe(next.pixels)
+		expect(fake.draws).toHaveLength(1)
+		renderer.draw(EXPOSED, viewOf())
+		expect(fake.draws).toHaveLength(2)
+	})
+
+	it.each([1, 2])('that goes away %i times while the shader compiles is no fault of the shader', (lossesInCompile) => {
+		const { fake, renderer } = rendererWith({ lossesInCompile })
+		renderer.setSource(sourceOf())
+
+		expect(() => renderer.draw(EXPOSED, viewOf())).toThrow(EditingUnavailableError)
+		for (let loss = 0; loss < lossesInCompile; loss += 1) {
+			expect(fake.draws).toEqual([])
+			fake.lose()
+			fake.restore()
+		}
+		expect(fake.uploads).toHaveLength(2)
+		expect(fake.draws).toHaveLength(1)
+	})
+
+	it('refuses a RAW as it does otherwise', () => {
+		const { fake, renderer } = rendererWith()
+		fake.lose()
+
+		expect(() => renderer.setSource({ ...sourceOf(), kind: 'raw' })).toThrow(HeadNotAvailableError)
+	})
+
+	it('comes back without a source to nothing', () => {
+		const { fake } = rendererWith()
+		fake.lose()
+		fake.restore()
+
+		expect([fake.uploads, fake.draws, fake.programs.size]).toEqual([[], [], 0])
+	})
+})
+
+describe('dispose', () => {
+	it('leaves nothing alive after 50 renderers', () => {
+		const fake = fakeWebGl()
+		for (let round = 0; round < 50; round += 1) {
+			const renderer = createRenderer(fake.canvas)
+			renderer.setSource(sourceOf())
+			renderer.draw(EXPOSED, viewOf())
+			expect([fake.textures.size, fake.programs.size]).toEqual([2, 1])
+			renderer.dispose()
+		}
+
+		expect(fake.draws).toHaveLength(50)
+		expect([fake.textures.size, fake.programs.size, fake.shaders.size]).toEqual([0, 0, 0])
+	})
+
+	it('makes every later call throw, and a second dispose changes nothing', () => {
+		const { fake, renderer } = rendererWith()
+		renderer.setSource(sourceOf())
+		renderer.draw(EXPOSED, viewOf())
+		renderer.dispose()
+		renderer.dispose()
+
+		for (const call of [() => renderer.setSource(sourceOf()), () => renderer.draw(EXPOSED, viewOf()), () => renderer.readPixels(), () => renderer.frameMs()]) {
+			expect(call).toThrow('The renderer is disposed.')
+		}
+		expect(fake.draws).toHaveLength(1)
+	})
+
+	it('leaves the canvas alone when its context is lost and restored later', () => {
+		const { fake, renderer } = rendererWith()
+		renderer.setSource(sourceOf())
+		renderer.draw(EXPOSED, viewOf())
+		renderer.dispose()
+
+		expect(fake.lose().defaultPrevented).toBe(false)
+		fake.restore()
+		expect([fake.uploads.length, fake.draws.length]).toEqual([2, 1])
+	})
+})
+
+describe('sourceOfImage', () => {
+	it('is a rendered picture with the maps of the reference', () => {
+		const image = picture(PHOTO)
+		const source = sourceOfImage(image, PHOTO)
+		const maps = buildAux(gridOf(image))
+
+		expect(source).toMatchObject({ kind: 'rendered', width: 4, height: 2 })
+		expect(source.pixels).toBe(image)
+		for (const [x, y] of [[0, 0], [3, 1], [2, 0]] as const) {
+			expect(source.aux.at(x, y)).toEqual(maps.at(x, y))
+		}
+	})
+
+	it('reads the maps of a smaller preview by the place in the whole picture', () => {
+		const image = picture(PHOTO)
+		const source = sourceOfImage(image, { width: 12, height: 6 })
+		const maps = buildAux(gridOf(image))
+
+		expect(source).toMatchObject({ width: 12, height: 6 })
+		// The middle of each block of 3 by 3 is the middle of one pixel of the preview.
+		expect(source.aux.at(10, 4).blurSmall).toBeCloseTo(Number(maps.at(3, 1).blurSmall), 9)
+		expect(source.aux.at(1, 1).blurLarge).toBeCloseTo(Number(maps.at(0, 0).blurLarge), 9)
+	})
+
+	it.each([
+		['a bitmap', (size: Size) => size as ImageBitmap, 1],
+		['an image element', ({ width, height }: Size) => ({ width: 1, height: 1, naturalWidth: width, naturalHeight: height }) as HTMLImageElement, 1],
+		['pixels', (size: Size) => picture(size), 2],
+	])('reduces %s larger than 480 px before it makes the maps', (_name, imageOf, canvases) => {
+		const created: HTMLCanvasElement[] = []
+		const drawn: unknown[][] = []
+		const image = imageOf({ width: 960, height: 20 })
+		const createCanvas = () => {
+			const canvas = document.createElement('canvas')
+			const context = {
+				putImageData: (pixels: unknown) => expect(pixels).toBe(image),
+				drawImage: (_image: unknown, ...area: unknown[]) => drawn.push(area),
+				getImageData: (_x: number, _y: number, width: number, height: number) => picture({ width, height }),
+			}
+			created.push(Object.assign(canvas, { getContext: () => context }))
+			return canvas
+		}
+		const source = sourceOfImage(image, { width: 960, height: 20 }, createCanvas)
+		const maps = buildAux(gridOf(picture({ width: 480, height: 10 })))
+
+		expect(drawn).toEqual([[0, 0, 480, 10]])
+		expect(created).toHaveLength(canvases)
+		expect(source.pixels).toBe(image)
+		expect(source.aux.at(0.5, 0.5).blurSmall).toBeCloseTo(Number(maps.at(0, 0).blurSmall), 9)
+	})
+
+	it('gives the typed error when the browser has no canvas to read with', () => {
+		const createCanvas = () => Object.assign(document.createElement('canvas'), { getContext: () => null })
+
+		expect(() => sourceOfImage({ width: 2, height: 2 } as ImageBitmap, PHOTO, createCanvas)).toThrow(EditingUnavailableError)
+	})
+})
