@@ -5,6 +5,7 @@ import type { PixelContext, Rgb } from '../../../../src/logic/edit/schema.ts'
 import { describe, expect, it } from 'vitest'
 import { whiteBalance } from '../../../../src/logic/edit/adjustments/white-balance.ts'
 import { luminance, toLinear, toSrgb } from '../../../../src/logic/edit/colour.ts'
+import { renderReference } from '../../../../src/logic/edit/reference.ts'
 import { registry } from '../../../../src/logic/edit/registry.ts'
 
 const CTX: PixelContext = { x: 0, y: 0, width: 1, height: 1, aux: {} }
@@ -47,6 +48,36 @@ describe('white balance', () => {
 
 			back.forEach((channel, index) => expect(Math.abs(channel - (rgb[index] ?? Number.NaN)) * 255).toBeLessThan(1))
 		}
+	})
+
+	// spec: EDIT-002.3
+	it.each([
+		['incrementalTemperature', [1, 0, -1]],
+		['incrementalTint', [1, -1, 1]],
+	])('moves a black-to-white ramp monotonically with %s and keeps it in range', (id, directions) => {
+		const data = Float32Array.from(GREYS.flatMap((value) => [value, value, value]))
+		const renders = [-100, -50, 0, 50, 100].map((amount) => renderReference(
+			{ source: { kind: 'rendered' }, width: GREYS.length, height: 1, data },
+			{ values: { [id]: amount }, grayscale: false, crop: null },
+		).data)
+
+		for (const render of renders) {
+			expect(render.every((value) => value >= 0 && value <= 1)).toBe(true)
+		}
+		for (const index of data.keys()) {
+			const direction = directions[index % 3] ?? 0
+			const moved = renders.map((render) => direction * (render[index] ?? Number.NaN))
+			expect(moved).toEqual([...moved].sort((a, b) => a - b))
+		}
+		// The mid grey really moves between the ends, each channel its own way.
+		const middle = 50 * 3
+		directions.forEach((direction, channel) => {
+			const change = (renders.at(-1)?.[middle + channel] ?? Number.NaN) - (renders[0]?.[middle + channel] ?? Number.NaN)
+			// Temp claims no direction for green.
+			if (direction !== 0) {
+				expect(direction * change).toBeGreaterThan(0.01)
+			}
+		})
 	})
 
 	// spec: EDIT-002.3
