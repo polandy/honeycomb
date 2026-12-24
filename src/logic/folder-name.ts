@@ -5,14 +5,15 @@
 export type FolderNameProblem = 'empty' | 'invalid'
 
 const MAX_LENGTH = 255
+/** The characters no name honeycomb creates may hold, a folder's or an exported copy's. */
 // eslint-disable-next-line no-control-regex -- control characters are what the rule refuses
-const FORBIDDEN = /[/\\:*?"<>|\u0000-\u001F\u007F]/
+export const FORBIDDEN_NAME_CHARACTERS = /[/\\:*?"<>|\u0000-\u001F\u007F]/
 
 /** The problem of `name` as a new folder's name, null when it is fine. */
 export function folderNameProblem(name: string): FolderNameProblem | null {
 	if (name.trim() === '') {
 		return 'empty'
 	}
-	const invalid = name !== name.trim() || name.startsWith('.') || [...name].length > MAX_LENGTH || FORBIDDEN.test(name)
+	const invalid = name !== name.trim() || name.startsWith('.') || [...name].length > MAX_LENGTH || FORBIDDEN_NAME_CHARACTERS.test(name)
 	return invalid ? 'invalid' : null
 }
