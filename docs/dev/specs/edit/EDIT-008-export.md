@@ -39,11 +39,13 @@ its stem differs, so it does not pair with the RAW, and it has no edit of its ow
 *copy* means the **exported copy** (glossary), never the *Copy…* action of MOVE-006.
 
 **The name.** Checked without its fixed ending. The longest name is 250 bytes in UTF-8 with
-`.jpg`, so a counter still fits below the 255 bytes a file system takes. Besides the ten
-characters of EDIT-008.6, control characters, a dot at the start and a dot or a space at the end
-are refused. A taken name that ends in `-<n>` continues from `n + 1`; every other one starts at
-`-2`. A number with leading zeros (`DSC-0412`) or of more than 15 digits is part of the name, not
-a counter.
+`.jpg`, the server's limit for a name in a path (APP-004.10). Besides the ten characters of
+EDIT-008.6, the control characters a new folder's name refuses (MOVE-005.15), a dot at the start
+and a dot or a space at the end are refused. A taken name that ends in `-<n>` continues from
+`n + 1`; every other one starts at `-2`. Where the counter would make the name too long, the name
+before it is shortened by whole characters, so the counted name also stays within 250 bytes. A
+number with leading zeros (`DSC-0412`) or of more than 15 digits is part of the name, not a
+counter.
 
 **The size.** Every size starts from the size of the picture the edit is rendered from, turned as
 it is shown, and its crop. The device's limit is the longest edge in pixels it can render.
@@ -104,8 +106,8 @@ anywhere, and data behind a JPEG's end is no error.
   included
 - **When** the dialog shows the name and the user exports
 - **Then** the dialog says "… is already there. The copy is saved as …-2.jpg." before the click, the
-  copy gets the next free counter (`-2`, `-3`, `-10` after `-9`, compared case-insensitively), and
-  the existing file's bytes are unchanged
+  copy gets the next free counter (`-2`, `-3`, `-10` after `-9`, compared case-insensitively) in a
+  name of at most 250 bytes with its ending, and the existing file's bytes are unchanged
 
 ### EDIT-008.6 – A bad name disables Export
 
