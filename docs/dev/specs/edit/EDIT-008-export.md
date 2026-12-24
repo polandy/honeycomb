@@ -38,6 +38,37 @@ create-only, through `POST /api/v1/exports` (ADR 0124). The copy is an ordinary 
 its stem differs, so it does not pair with the RAW, and it has no edit of its own. In this spec
 *copy* means the **exported copy** (glossary), never the *Copy…* action of MOVE-006.
 
+**The name.** Checked without its fixed ending. The longest name is 250 bytes in UTF-8 with
+`.jpg`, so a counter still fits below the 255 bytes a file system takes. Besides the ten
+characters of EDIT-008.6, control characters, a dot at the start and a dot or a space at the end
+are refused. A taken name that ends in `-<n>` continues from `n + 1`; every other one starts at
+`-2`. A number with leading zeros (`DSC-0412`) or of more than 15 digits is part of the name, not
+a counter.
+
+**The size.** Every size starts from the size of the picture the edit is rendered from, turned as
+it is shown, and its crop. The device's limit is the longest edge in pixels it can render.
+
+**The metadata.** The copy has one EXIF block, right after the start of the file; it replaces
+EXIF and XMP the browser's encoder wrote. It is read from the original's EXIF block: of a JPEG,
+of a RAW file built as TIFF, or of the JPEG embedded in a RAF. What is kept is a closed list:
+
+- the capture, digitising and change times with their offsets and sub-seconds
+- the camera's and the lens's make and model
+- aperture, exposure time, ISO, exposure bias, focal length and its 35 mm value, metering mode,
+  flash, white balance and exposure program
+- artist and copyright
+- the location, unless it is removed
+
+Everything else is dropped, maker notes included; the copy states its own EXIF version. A block
+above the 64 KB a JPEG allows loses its largest fields until it fits, the date and the camera
+last. An original without EXIF, or of another format (PNG, WebP, HEIC, CR3), gives a copy whose
+only EXIF field is the sRGB colour space.
+
+An original is broken, and the export fails, when a JPEG has no end or a segment is cut, when a
+RAF is cut before or inside its embedded JPEG's header, or when a directory or a kept value of
+the EXIF block points outside it or back to a directory already read. A dropped field may point
+anywhere, and data behind a JPEG's end is no error.
+
 ## Acceptance criteria
 
 ### EDIT-008.1 – Export is offered with its key
@@ -79,7 +110,8 @@ its stem differs, so it does not pair with the RAW, and it has no edit of its ow
 ### EDIT-008.6 – A bad name disables Export
 
 - **Given** the dialog
-- **When** the name is empty, blank, too long, or holds one of `/ \ : * ? " < > |`
+- **When** the name is empty, blank, longer than 250 bytes with its ending, holds one of
+  `/ \ : * ? " < > |` or a control character, starts with a dot, or ends in a dot or a space
 - **Then** *Export* is disabled and a line says why
 
 ### EDIT-008.7 – The server never replaces
@@ -96,11 +128,12 @@ its stem differs, so it does not pair with the RAW, and it has no edit of its ow
 - **When** it is exported
 - **Then** the copy keeps the capture data and the location, has orientation 1, its new pixel
   dimensions, no embedded thumbnail, an sRGB tag, and no `crs:` setting, rating or flag; with
-  *Remove the location* ticked it has no location; an original without EXIF gives a valid JPEG
+  *Remove the location* ticked it has no location; an original without EXIF gives a valid JPEG with
+  the sRGB tag only; ExifTool reads each without a warning
 
 ### EDIT-008.9 – A broken original writes nothing
 
-- **Given** a truncated original
+- **Given** a truncated original, or one whose EXIF block points outside itself or in a loop
 - **When** the copy's metadata is built
 - **Then** the export fails with a typed error and nothing is written
 
@@ -174,3 +207,4 @@ it out of a selection.
 | 2026-12-21 | Accepted with the owner's approval of the editing concept and mockup (step E0) |
 | 2026-12-21 | The source and sizes of a RAW picture's export (ADR 0126, task T00) |
 | 2026-12-22 | Videos are out of scope (ADR 0125) |
+| 2026-12-24 | The logic of the name, the size and the metadata (task T24): .4 to .6 without the dialog, .8, and .9 as far as no copy is built; the dialog and the server's part come with T25 and T26 |
