@@ -118,6 +118,29 @@ describe('useRotation', () => {
 		expect(flow.turnOf(PICTURE).css).toBe('')
 	})
 
+	// spec: LOUPE-004.4, EDIT-001.12
+	it('shows and writes an orientation it is given, and the next turn starts from it', async () => {
+		const { flow, writes } = rotation()
+
+		const writing = flow.set(PICTURE, 5)
+		expect(flow.turnOf(PICTURE)).toEqual(displayTurn(5, 6))
+		expect(flow.pending.value).toBe(1)
+		const turning = flow.rotate(PICTURE, 'right')
+		await Promise.all([writing, turning])
+
+		expect(writes).toEqual([5, 2])
+		expect(flow.pending.value).toBe(0)
+	})
+
+	// spec: LOUPE-004.4
+	it('takes a given orientation back when a sidecar could not be written', async () => {
+		const { flow } = rotation([row(3)], async () => ({ written: 0, failed: [{ path: '/P/IMG_0001.JPG.xmp' } as never] }))
+
+		await flow.set(PICTURE, 5)
+
+		expect(flow.turnOf(PICTURE)).toEqual(displayTurn(3, 6))
+	})
+
 	// spec: LOUPE-004.2
 	it('follows a sidecar read after the turn was written', async () => {
 		const { flow, known } = rotation()

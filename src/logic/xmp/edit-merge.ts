@@ -70,7 +70,12 @@ export function inOrientation(edit: EditWrite, orientation: number): EditWrite {
 	if (edit.orientation === orientation) {
 		return edit
 	}
-	return { ...edit, orientation, settings: settings === null ? null : { ...settings, crop: shownCrop(storedCrop(settings.crop, edit.orientation), orientation) } }
+	return { ...edit, orientation, settings: settings === null ? null : { ...settings, crop: reorientedCrop(settings.crop, edit.orientation, orientation) } }
+}
+
+/** A crop drawn on the photo in one orientation, on the photo in another one. */
+export function reorientedCrop(crop: Crop | null, from: number, to: number): Crop | null {
+	return from === to ? crop : shownCrop(storedCrop(crop, from), to)
 }
 
 /** What a reset writes: a known as-shot white balance makes it remove a custom one too (EDIT-001.11). */

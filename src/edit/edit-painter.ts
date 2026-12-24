@@ -24,11 +24,16 @@ export interface EditPainter {
 	measure(source: EditSource, settings: EditSettings): ImageStats
 }
 
+/** The pixels an area of the photo has, at least one. */
+export function pixelsOf(source: EditSource, area: Size): Size {
+	const pixels = sizeOfPixels(source.pixels)
+	return { width: Math.max(1, Math.round(pixels.width * area.width / source.width)), height: Math.max(1, Math.round(pixels.height * area.height / source.height)) }
+}
+
 /** The size of the pixels a crop keeps, at least one. */
 export function croppedPixels(source: EditSource, settings: EditSettings): Size {
-	const pixels = sizeOfPixels(source.pixels)
 	const { w, h } = frameOf(settings.crop, source)
-	return { width: Math.max(1, Math.round(pixels.width * w / source.width)), height: Math.max(1, Math.round(pixels.height * h / source.height)) }
+	return pixelsOf(source, { width: w, height: h })
 }
 
 /** A painter with one WebGL2 context for every picture; it takes a new one once the browser took that away. */

@@ -4,6 +4,7 @@
 -->
 <script setup lang="ts">
 import type { Decision } from '../logic/decision.ts'
+import type { GroupId } from '../logic/edit/schema.ts'
 import type { ImageUrlFor } from '../logic/image-tiers.ts'
 import type { ListingEntry, SourceEntry } from '../logic/listing.ts'
 import type { Schedule } from '../logic/long-press.ts'
@@ -20,12 +21,15 @@ import NcButton from '@nextcloud/vue/components/NcButton'
 import LoupeFilmstrip from '../components/LoupeFilmstrip.vue'
 import ProgressBar from '../components/ProgressBar.vue'
 import CompareButtons from './CompareButtons.vue'
+import CropTools from './CropTools.vue'
 import EditPanel from './EditPanel.vue'
 import EditPreview from './EditPreview.vue'
 import EditRail from './EditRail.vue'
 import EditStage from './EditStage.vue'
 import EditTitleRow from './EditTitleRow.vue'
 import SavedLines from './SavedLines.vue'
+import { orientedSize } from '../logic/edit/geometry.ts'
+import { imageMember } from '../logic/image-tiers.ts'
 import { fileKind } from '../logic/pair-badge.ts'
 import { browserSchedule } from '../shared/browser-schedule.ts'
 import { INSTANT_LIMIT_MS } from '../shared/feedback.ts'
@@ -34,9 +38,10 @@ import { t } from '../shared/l10n.ts'
 import { useLeaveGuard } from '../shared/leave-guard.ts'
 import { useMediaQuery } from '../shared/media-query.ts'
 import { observeElementSize } from '../shared/observe-size.ts'
+import { useCropTool } from './crop-tool.ts'
 import { EDIT_SCREEN } from './edit-context.ts'
 import { useEditKeys } from './edit-keys-flow.ts'
-import { GROUPS } from './edit-rows.ts'
+import { CROP_TAB, GROUPS } from './edit-rows.ts'
 import { loadingText, savingText } from './edit-text.ts'
 import { useCompare } from './use-compare.ts'
 import { EDIT_PHASE, useEditSession } from './use-edit-session.ts'
@@ -73,6 +78,9 @@ const root = useTemplateRef<HTMLElement>('editScreen')
 const stage = useTemplateRef<InstanceType<typeof EditStage>>('photoStage')
 const wide = useMediaQuery(WIDE)
 const group = ref<PanelTab>(GROUPS[0]!)
+/** The group *Adjust* goes back to from the crop tools. */
+let lastGroup: GroupId = GROUPS[0]!
+const isCropping = computed(() => group.value === CROP_TAB)
 const savedOpen = ref(false)
 /** Whether the photo loads longer than an instant (APP-005). */
 const isSlow = ref(false)
@@ -100,6 +108,15 @@ const compare = useCompare(isShown)
 const compareText = computed(() => (isShown() ? null : loadingText()))
 const settled = computed(() => edit.settled.value && stage.value?.settled !== false)
 
+const cropTool = useCropTool({
+	crop: () => session.settings.value.crop,
+	size: () => (edit.edit.value === null ? null : orientedSize(edit.edit.value.size, edit.edit.value.orientation)),
+	change: session.changeCrop,
+	turn: session.turn,
+	flip: session.flip,
+	reset: session.resetCrop,
+})
+
 /** Saves and closes; false when the save failed and the edit stays open. */
 async function finish(): Promise<boolean> {
 	const isSaved = await edit.save()
@@ -120,6 +137,17 @@ function cancel() {
 /** Goes to the first group of the panel, or the shown tab of the sheet. */
 const focusPanel = () => (root.value?.querySelector<HTMLElement>(FIRST_CONTROL) ?? root.value)?.focus()
 
+/** Leaves the crop tools for the sliders. */
+async function adjust() {
+	group.value = isCropping.value ? lastGroup : group.value
+	await nextTick()
+	focusPanel()
+}
+
+watch(group, (now) => {
+	lastGroup = now === CROP_TAB ? lastGroup : now
+})
+watch(() => imageMember(picture.value).fileId, cropTool.start)
 useLeaveGuard(() => session.dirty.value)
 useEditKeys(() => root.value, {
 	'edit-auto': session.auto,
@@ -190,14 +218,22 @@ onBeforeUnmount(() => {
 					:name="picture.baseName"
 					:source="edit.source.value"
 					:settings="session.settings.value"
+					:orientation="session.orientation.value"
+					:loadedOrientation="edit.loadedOrientation.value"
 					:dragging="session.isDragging.value"
 					:before="compare.isHeld.value"
 					:split="compare.split.value"
 					:schedule="props.schedule"
+					:cropping="isCropping"
+					:aspect="cropTool.aspect.value"
+					:waitText="waitText"
 					:observeSize="props.observeSize"
-					@available="edit.setAvailable"
 					@holdPhoto="compare.hold('photo', $event)"
-					@split="compare.move">
+					@split="compare.move"
+					@crop="cropTool.drag"
+					@gestureStart="session.gestureStart"
+					@gestureEnd="session.gestureEnd"
+					@available="edit.setAvailable">
 					<template #default="{ size }">
 						<EditPreview :picture="picture" :size="size" :imageUrl="props.imageUrl" />
 					</template>
@@ -248,22 +284,40 @@ onBeforeUnmount(() => {
 				@gestureStart="session.gestureStart"
 				@gestureEnd="session.gestureEnd"
 				@auto="session.auto"
-				@toggleGrayscale="session.toggleGrayscale" />
+				@toggleGrayscale="session.toggleGrayscale">
+				<template #crop>
+					<CropTools
+						:aspect="cropTool.chip.value"
+						:angle="cropTool.frame.value?.angle ?? 0"
+						:waitText="waitText"
+						@pickAspect="cropTool.pick"
+						@swap="cropTool.swap"
+						@gestureStart="session.gestureStart"
+						@straighten="cropTool.straighten"
+						@gestureEnd="session.gestureEnd"
+						@turn="cropTool.turn"
+						@flip="cropTool.flip"
+						@reset="cropTool.reset" />
+				</template>
+			</EditPanel>
 			<EditRail
 				v-if="wide"
 				class="edit-screen__rail"
 				:waitText="waitText"
 				:compareText="compareText"
 				:split="compare.split.value !== null"
+				:cropping="isCropping"
 				@hold="compare.hold('button', $event)"
 				@toggleSplit="compare.toggle"
-				@adjust="focusPanel"
+				@adjust="fireAndLog(adjust(), 'go to the sliders')"
+				@crop="group = CROP_TAB"
 				@reset="session.reset"
 				@saved="savedOpen = true" />
 		</template>
 		<SavedLines
 			v-if="savedOpen"
 			:edit="edit.edit.value"
+			:orientation="edit.turnedTo.value"
 			:container="EDIT_SCREEN"
 			@close="savedOpen = false" />
 	</div>

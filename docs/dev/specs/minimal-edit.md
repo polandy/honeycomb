@@ -327,10 +327,10 @@ ey = (w·|sin θ| + h·|cos θ|) / 2      |cy| + ey ≤ H / 2
 
 Changing the angle keeps the crop's shape and shrinks it just enough to stay valid; dragging a
 handle stops at the photo's edge. In the sidecar the crop is the two opposite corners of the turned
-rectangle as fractions of the oriented photo (`CropLeft`/`CropTop`, `CropRight`/`CropBottom`) and
-`CropAngle` in degrees. Quarter turns and the flip are not crop values: they go through
-`tiff:Orientation` and the existing rotation path of LOUPE-004, so every tool that honours
-orientation shows them.
+rectangle as fractions of the stored photo, before `tiff:Orientation` (`CropLeft`/`CropTop`,
+`CropRight`/`CropBottom`), and `CropAngle` in degrees. Quarter turns and the flip are not crop
+values: they go through `tiff:Orientation` and the existing rotation path of LOUPE-004, so every
+tool that honours orientation shows them.
 
 ## Where the edit lives
 

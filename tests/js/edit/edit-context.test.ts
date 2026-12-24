@@ -22,6 +22,7 @@ function provided({ failing = () => [] as SidecarFailure[] | Promise<SidecarFail
 	const reads: unknown[][] = []
 	const errors: { message: string, action: ToastAction | null }[] = []
 	const flushed: string[] = []
+	const turned: [string, number][] = []
 	let context: ReturnType<typeof provideEditContext> | undefined
 	let below: ReturnType<typeof useEditContext> = null
 	const Child = defineComponent({ setup() {
@@ -50,6 +51,7 @@ function provided({ failing = () => [] as SidecarFailure[] | Promise<SidecarFail
 			imageUrl: (fileId, size) => `/${fileId}/${size}`,
 			loads: createLoadQueue(async () => undefined, 1),
 			turnOf: () => ({ css: '', swapsAxes: false }),
+			setOrientation: async (picture, orientation) => void turned.push([picture.baseName, orientation]),
 			flushWrites: async () => void flushed.push('app'),
 			viewState: { loadViewState: async () => ({}), saveViewState: async () => undefined },
 			listFolders: async () => [],
@@ -58,7 +60,7 @@ function provided({ failing = () => [] as SidecarFailure[] | Promise<SidecarFail
 		})
 		return () => h(Child)
 	} }))
-	return { context: context!, below: () => below, writes, reads, errors }
+	return { context: context!, below: () => below, writes, reads, errors, turned }
 }
 
 beforeEach(() => {
@@ -136,6 +138,23 @@ describe('undo and redo of a saved edit', () => {
 
 		expect(writes).toEqual([[['IMG_1', before]], [['IMG_1', after]]])
 		expect(errors).toEqual([])
+	})
+
+	// spec: EDIT-001.12, EDIT-004.13
+	it('turn the photo with an edit that turned it, and leave the turn alone for one that did not', async () => {
+		const picture = pairOf(1)
+		const { context, turned } = provided()
+
+		context.effect(editStep([{ picture, before: writeOf(null), after: writeOf(exposed(1)) }]), true)
+		await flushPromises()
+		expect(turned).toEqual([])
+
+		const step = editStep([{ picture, before: writeOf(null, 1), after: writeOf(null, 6) }])
+		context.effect(step, true)
+		await flushPromises()
+		context.effect(step, false)
+		await flushPromises()
+		expect(turned).toEqual([['IMG_1', 1], ['IMG_1', 6]])
 	})
 
 	// spec: EDIT-004.13

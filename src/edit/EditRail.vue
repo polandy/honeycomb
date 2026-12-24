@@ -9,7 +9,7 @@ import CompareButtons from './CompareButtons.vue'
 import EditGlyph from './EditGlyph.vue'
 import { t } from '../shared/l10n.ts'
 import { tip } from '../shared/tooltip-flow.ts'
-import { resetText, whatIsSavedText } from './edit-text.ts'
+import { cropToolText, resetText, whatIsSavedText } from './edit-text.ts'
 
 const props = defineProps<{
 	/** Why nothing can change now, null while it can. */
@@ -18,11 +18,15 @@ const props = defineProps<{
 	compareText: string | null
 	/** Whether the split view is on. */
 	split: boolean
+	/** Whether the crop tools are open, not the sliders. */
+	cropping: boolean
 }>()
 
 const emit = defineEmits<{
 	/** Goes to the sliders. */
 	adjust: []
+	/** Opens the crop tools. */
+	crop: []
 	reset: []
 	/** Opens *What is saved*. */
 	saved: []
@@ -39,8 +43,8 @@ const emit = defineEmits<{
 		aria-orientation="vertical"
 		:aria-label="t('honeycomb', 'Edit tools')">
 		<NcButton
-			variant="secondary"
-			aria-pressed="true"
+			:variant="props.cropping ? 'tertiary' : 'secondary'"
+			:aria-pressed="props.cropping ? 'false' : 'true'"
 			:aria-label="t('honeycomb', 'Adjust')"
 			v-bind="tip(t('honeycomb', 'Adjust'))"
 			@click="emit('adjust')">
@@ -54,6 +58,16 @@ const emit = defineEmits<{
 			:split="props.split"
 			@hold="emit('hold', $event)"
 			@toggle="emit('toggleSplit')" />
+		<NcButton
+			:variant="props.cropping ? 'secondary' : 'tertiary'"
+			:aria-pressed="props.cropping ? 'true' : 'false'"
+			:aria-label="cropToolText()"
+			v-bind="tip(cropToolText())"
+			@click="emit('crop')">
+			<template #icon>
+				<EditGlyph name="crop" />
+			</template>
+		</NcButton>
 		<hr class="edit-rail__line">
 		<NcButton
 			variant="tertiary"

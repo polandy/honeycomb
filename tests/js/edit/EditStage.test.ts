@@ -163,6 +163,100 @@ describe('EditStage', () => {
 		expect(wrapper.emitted('available')).toEqual([[false], [true]])
 	})
 
+	describe('with a crop', () => {
+		const CROPPED = { ...NO_CHANGE, crop: { cx: 100, cy: 0, w: 400, h: 200, angle: 0 } }
+		const cropping = { settings: CROPPED, cropping: true }
+
+		// spec: EDIT-005.7
+		it('shows the cropped photo in every other tool and no frame', async () => {
+			const { wrapper, canvas } = mountStage({ settings: CROPPED })
+			await nextTick()
+
+			expect(canvas().attributes('style')).toContain('width: 300px; height: 150px')
+			expect(wrapper.find('.crop-overlay').exists()).toBe(false)
+		})
+
+		it('shows the whole photo in the crop tool, with room for the handles, and the frame on it', async () => {
+			const { wrapper, canvas, webgl } = mountStage(cropping)
+			await nextTick()
+			runFrames()
+
+			expect(canvas().attributes('style')).toContain('width: 244px')
+			const frame = wrapper.get<HTMLElement>('.crop-overlay__frame').element.style
+			const scale = 244 / 1200
+			expect(parseFloat(frame.width)).toBeCloseTo(400 * scale, 3)
+			expect(parseFloat(frame.left)).toBeCloseTo(150 + (100 - 200) * scale, 3)
+			expect(webgl.draws.at(-1)?.get('u_cropSize')).toEqual([400, 200])
+		})
+
+		// spec: EDIT-005.5
+		it('turns the canvas and gives the photo its new shape without loading it again', async () => {
+			const { canvas, webgl, live } = mountStage()
+			runFrames()
+			const uploads = webgl.uploads.length
+
+			live.orientation = 6
+			await nextTick()
+			runFrames()
+
+			expect(canvas().attributes('style')).toContain('width: 300px; height: 200px')
+			expect(canvas().attributes('style')).toContain('matrix(0, 1, -1, 0, 0, 0)')
+			live.settings = { ...NO_CHANGE, crop: { cx: 0, cy: 100, w: 200, h: 400, angle: 0 } }
+			await nextTick()
+			runFrames()
+			// The frame stands upright on the turned photo, so it lies on the pixels.
+			expect(webgl.draws.at(-1)?.get('u_cropSize')).toEqual([400, 200])
+			expect(canvas().attributes('style')).toContain('width: 300px; height: 150px')
+			expect(webgl.uploads).toHaveLength(uploads)
+		})
+
+		// spec: EDIT-002.11
+		it('draws one device pixel per CSS pixel while the frame is dragged', async () => {
+			const { live, pixels } = mountStage(cropping)
+			runFrames()
+			const full = pixels()!
+
+			live.dragging = true
+			await nextTick()
+			runFrames()
+
+			expect(full[0]).toBe(488)
+			expect(pixels()![0]).toBe(244)
+		})
+
+		it('pinches the photo under the frame with two fingers and leaves one finger to the frame', async () => {
+			const { wrapper, canvas } = mountStage(cropping)
+			await nextTick()
+			const overlay = wrapper.find('.crop-overlay')
+			await pointer(overlay, 'pointerdown', { id: 1, x: 100, y: 150, time: 0 })
+			await pointer(overlay, 'pointerdown', { id: 2, x: 200, y: 150, time: 10 })
+			await pointer(overlay, 'pointermove', { id: 2, x: 300, y: 150, time: 20 })
+			const zoomed = canvas().attributes('style')
+			expect(zoomed).toContain('scale(2)')
+			expect(wrapper.emitted('crop')).toBeUndefined()
+
+			await pointer(overlay, 'pointerup', { id: 2, x: 300, y: 150, time: 30 })
+			await pointer(overlay, 'pointerup', { id: 1, x: 100, y: 150, time: 40 })
+			await pointer(overlay, 'pointerdown', { id: 3, x: 5, y: 5, time: 1000 })
+			await pointer(overlay, 'pointermove', { id: 3, x: 90, y: 90, time: 1010 })
+			await pointer(overlay, 'pointerup', { id: 3, x: 90, y: 90, time: 1020 })
+			expect(canvas().attributes('style')).toBe(zoomed)
+		})
+
+		it('goes back to the fitted photo when the tool changes', async () => {
+			const { live, canvas, exposed: view } = mountStage()
+			runFrames()
+			view.toggleZoom()
+			await nextTick()
+			expect(canvas().attributes('style')).not.toContain('scale(1)')
+
+			live.cropping = true
+			await nextTick()
+
+			expect(canvas().attributes('style')).toContain('scale(1)')
+		})
+	})
+
 	it('frees its textures and stops drawing when it closes', () => {
 		const { close, webgl, room } = mountStage()
 		runFrames()

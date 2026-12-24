@@ -88,7 +88,7 @@ Unflagged and Rejected filters (specs GRID-001, LISTING-003).
 - *Edit* of the loupe's photo (`Shift+E`; between *Unflag* and *Reject*, or first in the loupe's
   *More* menu with the reject-first bar; sliders, *Auto*, *What is saved*, *Done*, *Cancel*; the
   loupe then shows the edited photo; EDIT-004): not part of the journey, which edits no photo,
-  covered by `tests/e2e/edit-loupe.spec.ts`
+  covered by `tests/e2e/edit-loupe.spec.ts`; its crop tool (EDIT-005) by `tests/e2e/edit-crop.spec.ts`
 - *Before* (held button, held `Y` or a long press on the photo) and *Split view* with its draggable
   divider in Edit (EDIT-004.15, .16): not part of the journey, which edits no photo, covered by
   `tests/e2e/edit-compare.spec.ts`
