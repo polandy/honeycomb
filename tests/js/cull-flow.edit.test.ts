@@ -1,11 +1,13 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // @vitest-environment happy-dom
+import type { CullApi } from '../../src/cull/cull-seams.ts'
 import type { EditSettings } from '../../src/logic/edit/schema.ts'
 import type { EditWrite } from '../../src/logic/xmp/edit-merge.ts'
 
 import { flushPromises } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
+import { shallowRef } from 'vue'
 import { useCull } from '../../src/cull/cull-flow.ts'
 import { stepGone } from '../../src/cull/cull-gone.ts'
 import { useCullHistory } from '../../src/cull/cull-history.ts'
@@ -19,7 +21,7 @@ const NONE = write(null)
 const BRIGHT = write({ values: { exposure: 1 }, grayscale: false, crop: null })
 
 /** An open cull that records the edit steps it puts into effect. */
-async function openCull() {
+async function openCull(isEdited?: CullApi['isEdited']) {
 	const effects: [names: readonly string[], back: boolean][] = []
 	const cull = useCull({
 		hashImage: () => new Promise(() => undefined),
@@ -32,6 +34,7 @@ async function openCull() {
 		lookupSeries: NO_SERIES,
 		saveSeries: SAVED_SERIES,
 		tags: NO_TAGS,
+		...(isEdited && { isEdited }),
 	}, fakeStorage(), () => DEFAULT_SETTINGS, NO_SIDECARS, undefined, (step, back) => effects.push([step.names, back]))
 	cull.open(SET, ENTRIES)
 	await flushPromises()
@@ -102,5 +105,19 @@ describe('an edit as a step of the cull', () => {
 
 		expect(changeText(step)).toBe('Edited IMG_10')
 		expect(undoneText(step)).toBe('Undid: Edited IMG_10')
+	})
+})
+
+describe('the filter Edited of a cull', () => {
+	// spec: EDIT-007.4
+	it('lists the edited photos, in the grid and for a loupe that opens on one', async () => {
+		const edited = shallowRef<number[]>([])
+		const { cull, pair } = await openCull((picture) => edited.value.includes(Number(picture.rendered?.fileId)))
+		cull.filters.value = { ...cull.filters.value, edited: new Set(['edited']) }
+		expect([cull.view.value, cull.passes(pair)]).toEqual([[], false])
+
+		edited.value = [Number(pair.rendered!.fileId)]
+
+		expect([cull.view.value, cull.passes(pair)]).toEqual([[pair], true])
 	})
 })

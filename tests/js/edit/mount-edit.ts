@@ -56,7 +56,7 @@ export function greySource(size: Size): EditSource {
 }
 
 /** Mounts the component below a parent with the edit context and the loupe's way into Edit, with props a test may change. */
-export function mountWithEdit<C extends Component>(component: C, props: Record<string, unknown>, { context = null, entry = null, slots }: { context?: EditContext | null, entry?: EditEntry | null, slots?: Record<string, (slot: never) => unknown> } = {}) {
+export function mountWithEdit<C extends Component>(component: C, props: Record<string, unknown>, { context = null, entry = null, slots, provide = {} }: { context?: EditContext | null, entry?: EditEntry | null, slots?: Record<string, (slot: never) => unknown>, provide?: Record<symbol, unknown> } = {}) {
 	const live = shallowReactive({ ...props })
 	const Parent = defineComponent({
 		setup() {
@@ -66,7 +66,7 @@ export function mountWithEdit<C extends Component>(component: C, props: Record<s
 			return () => h(component, live, slots)
 		},
 	})
-	const parent = mount(Parent, { attachTo: document.body, global: { stubs: { NcDialog: DialogStub, NcActions: ActionsStub }, provide: context === null ? {} : { [EDIT_CONTEXT as symbol]: context } } })
+	const parent = mount(Parent, { attachTo: document.body, global: { stubs: { NcDialog: DialogStub, NcActions: ActionsStub }, provide: { ...provide, ...(context === null ? {} : { [EDIT_CONTEXT as symbol]: context }) } } })
 	mounted.push(parent)
 	return { wrapper: parent.findComponent(component), live, close: () => mounted.splice(mounted.indexOf(parent), 1).forEach((each) => each.unmount()) }
 }

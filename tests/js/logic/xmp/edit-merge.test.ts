@@ -7,7 +7,7 @@ import type { XmpPacket } from '../../../../src/logic/xmp/model.ts'
 import { describe, expect, it } from 'vitest'
 import { EDIT_PROPERTIES } from '../../../../src/logic/edit/crs.ts'
 import { neutral } from '../../../../src/logic/edit/schema.ts'
-import { mergeEdit, sidecarEdit } from '../../../../src/logic/xmp/edit-merge.ts'
+import { inOrientation, mergeEdit, sidecarEdit } from '../../../../src/logic/xmp/edit-merge.ts'
 import { editProperties } from '../../../../src/logic/xmp/edit-props.ts'
 import { checkedSidecar } from '../../../../src/logic/xmp/merge.ts'
 import { EMPTY_PACKET, XmpSelfCheckError } from '../../../../src/logic/xmp/model.ts'
@@ -171,6 +171,28 @@ function rounded(crop: Crop | null): Crop | null {
 	const tenth = (value: number) => Math.round(value * 10) / 10 + 0
 	return crop === null ? null : { cx: tenth(crop.cx), cy: tenth(crop.cy), w: tenth(crop.w), h: tenth(crop.h), angle: crop.angle }
 }
+
+describe('inOrientation', () => {
+	const CROP: Crop = { cx: 100, cy: -200, w: 1000, h: 2000, angle: 3.5 }
+
+	// spec: EDIT-005.7
+	it.each([2, 3, 4, 5, 6, 7, 8])('turns the crop with a photo shown in orientation %i, so that both write the same sidecar', (orientation) => {
+		const upright = editWrite({ ...EXPOSED, crop: CROP })
+
+		const turned = inOrientation(upright, orientation)
+
+		expect(turned.orientation).toBe(orientation)
+		expect(turned.settings!.crop).not.toEqual(CROP)
+		expect(serializeXmp(mergeEdit(EMPTY_PACKET, turned), CANONICAL_TIME)).toEqual(serializeXmp(mergeEdit(EMPTY_PACKET, upright), CANONICAL_TIME))
+	})
+
+	it('leaves an edit alone that is on the photo as shown, has no crop or no settings', () => {
+		const upright = editWrite({ ...EXPOSED, crop: CROP })
+		expect(inOrientation(upright, 1)).toBe(upright)
+		expect(inOrientation(editWrite(EXPOSED), 6)).toEqual({ ...editWrite(EXPOSED), orientation: 6 })
+		expect(inOrientation(editWrite(null), 6).settings).toBeNull()
+	})
+})
 
 describe('checkedSidecar with an edit', () => {
 	const RATED = packetOf({ 'xmp:Rating': '3' })
