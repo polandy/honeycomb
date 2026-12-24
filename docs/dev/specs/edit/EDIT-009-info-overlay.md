@@ -21,7 +21,8 @@ bins over each other, scaled to the peak without the two end bins, counted on a 
 position and state ("6 of 8 | Original" or "Edited"), the file name, the date and time taken, the
 flag in the glossary's words and the star rating. It is stepped by a two-finger tap on the photo,
 `Shift+I` (`I` stays the Info panel) or the ⓘ button in the title row; inside Edit on a phone the
-button is in the ⋮ menu. The state is kept per user in the view state (ADR 0019).
+button is in the ⋮ menu. The state is kept per user in the view state (ADR 0019). A two-finger tap is not half of a
+double-tap: a tap before it and a tap after it do not pair.
 
 ## Acceptance criteria
 
@@ -95,3 +96,4 @@ histogram (Later).
 |---|---|
 | 2026-12-21 | Accepted with the owner's approval of the editing concept and mockup (step E0) |
 | 2026-12-22 | A video has no histogram (.4, ADR 0125) |
+| 2026-12-24 | The logic is in place: the RGB histogram, the states and their order, the detail lines and the two-finger tap (.1, .3, .5, .6; task T29) |
