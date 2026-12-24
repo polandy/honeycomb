@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, expect, it } from 'vitest'
-import { isFolderPair, isFolderPairPage, lockedSide, PATH_BUDGET, shortenPath, visiblePairs } from '../../../src/logic/folder-pairs.ts'
+import { isFolderPair, isFolderPairPage, lockedSide, pairTexts, PATH_BUDGET, shortenPath, visiblePairs } from '../../../src/logic/folder-pairs.ts'
 import { pair, side } from '../folder-pairs-fixtures.ts'
 
 const NONE = { root: '', kind: 'all', search: '', needsDecision: false } as const
@@ -54,6 +54,76 @@ describe('shortenPath', () => {
 		const long = `${'a'.repeat(40)}/${'b'.repeat(40)}`
 		expect(shortenPath(long, PATH_BUDGET.phone)).toBe(long)
 		expect(shortenPath('', PATH_BUDGET.phone)).toBe('')
+	})
+})
+
+describe('pairTexts', () => {
+	const KEPT = 'Photos/Trip'
+	const row = (id: string, a: string, b = KEPT) => pair(id, { a: side(1, a, 'backup'), b: side(2, b, 'trip') })
+	const between = (variant: string) => `Photos/Shared-holiday-archive-2023/${variant}/Shared-camera-card-backup/170_CAM`
+	const LONG_ONE = 'Card-of-the-first-camera-of-Anna-in-the-summer'
+	const LONG_TWO = 'Card-of-the-second-camera-of-Ben-in-the-winter'
+	const read = (pairs: ReturnType<typeof row>[], budget: number) => [...pairTexts(pairs, budget).values()].map(({ a, b }) => `${a} | ${b}`)
+
+	// spec: DUPLICATES-004.16
+	it.each(Object.entries(PATH_BUDGET))('gives no two different pairs the same text on a %s', (_, budget) => {
+		const pairs = [
+			row('first', between('64G').replace('Photos', 'Pictures')),
+			row('middle-1', between('64G')),
+			row('middle-2', between('128G')),
+			row('last', `${between('64G')}-2`),
+			row('long-1', between(LONG_ONE)),
+			row('long-2', between(LONG_TWO)),
+			row('second-side-1', KEPT, between('64G')),
+			row('second-side-2', KEPT, between('128G')),
+		]
+		const texts = read(pairs, budget)
+		expect(new Set(texts).size).toBe(pairs.length)
+		const byId = pairTexts(pairs, budget)
+		expect(byId.get('middle-1')?.a).toContain('/64G/')
+		expect(byId.get('middle-2')?.a).toContain('/128G/')
+		expect(byId.get('long-1')?.a).toContain(`/${LONG_ONE}/`)
+		expect(byId.get('long-2')?.a).toContain(`/${LONG_TWO}/`)
+		expect(byId.get('second-side-2')).toEqual({ a: KEPT, b: byId.get('middle-2')?.a })
+	})
+
+	// spec: DUPLICATES-004.16
+	it('keeps the differing segment and drops the others to stay in the budget', () => {
+		expect(read([row('1', between('64G')), row('2', between('128G'))], PATH_BUDGET.phone))
+			.toEqual(['Photos/…/64G/…/170_CAM | Photos/Trip', 'Photos/…/128G/…/170_CAM | Photos/Trip'])
+	})
+
+	// spec: DUPLICATES-004.16
+	it('drops the first segment before it goes over the budget', () => {
+		expect(pairTexts([row('1', between('Nikon-Body-12')), row('2', between('Canon-Body-12'))], PATH_BUDGET.phone).get('1')?.a)
+			.toBe('…/Nikon-Body-12/…/170_CAM')
+	})
+
+	// spec: DUPLICATES-004.16
+	it('goes over the budget rather than cut a differing segment longer than it', () => {
+		expect(pairTexts([row('1', between(LONG_ONE)), row('2', between(LONG_TWO))], PATH_BUDGET.phone).get('1')?.a)
+			.toBe(`Photos/…/${LONG_ONE}/…/170_CAM`)
+	})
+
+	// spec: DUPLICATES-004.16
+	it('keeps as many differing segments as tell three pairs apart', () => {
+		const deep = (year: string, card: string) => `Photos/Shared-holiday-archive-2023/${year}/Shared-camera-card-backup/${card}/Shared-camera-folder-name/170_CAM`
+		const texts = read([row('1', deep('2023', '64G')), row('2', deep('2023', '128G')), row('3', deep('2024', '64G'))], PATH_BUDGET.phone)
+		expect(new Set(texts).size).toBe(3)
+	})
+
+	// spec: DUPLICATES-004.16
+	it('leaves a row that already reads differently as it is', () => {
+		const other = 'Photos/2023/Sommer/Handy/170_FUJI'
+		const texts = pairTexts([row('1', between('64G')), row('2', between('128G')), row('3', other)], PATH_BUDGET.phone)
+		expect(texts.get('3')).toEqual({ a: shortenPath(other, PATH_BUDGET.phone), b: KEPT })
+		expect(pairTexts([row('1', between('64G'))], PATH_BUDGET.phone).get('1')?.a).toBe('Photos/…/170_CAM')
+		expect(pairTexts([], PATH_BUDGET.phone).size).toBe(0)
+	})
+
+	it('stops for two pairs of the same folders', () => {
+		const texts = read([row('1', between('64G')), row('2', between('64G'))], PATH_BUDGET.phone)
+		expect(texts).toEqual(['Photos/…/170_CAM | Photos/Trip', 'Photos/…/170_CAM | Photos/Trip'])
 	})
 })
 

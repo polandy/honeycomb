@@ -51,6 +51,26 @@ describe('PathText', () => {
 		expect(whole.find('[data-path-full]').text()).toBe(path)
 		expect(cut.attributes('title')).toBe(path)
 	})
+
+	// spec: DUPLICATES-004.16
+	it('breaks a path after a slash and shows the text it is given', () => {
+		const path = 'Photos/Handy-Backup/DCIM/Camera'
+		const given = mount(PathText, { props: { path, shown: 'Photos/…/DCIM/…' } })
+
+		expect(given.find('[data-path-shown]').text()).toBe('Photos/…/DCIM/…')
+		expect(given.findAll('[data-path-shown] wbr')).toHaveLength(3)
+		expect(given.find('[data-path-full]').text()).toBe(path)
+	})
+})
+
+describe('the pair rows', () => {
+	// spec: DUPLICATES-004.16
+	it('keeps the segment that tells two shown rows apart', () => {
+		const between = (card: string) => side(1, `Photos/Shared-holiday-archive-2023/${card}/Shared-camera-card-backup/170_CAM`, 'backup')
+		const wrapper = mountPairs({ pairs: [pair('1', { a: between('64G') }), pair('2', { a: between('128G') })], breakpoint: 'phone' })
+
+		expect(rows(wrapper).map((row) => row.find('[data-path-shown]').text())).toEqual(['Photos/…/64G/…/170_CAM', 'Photos/…/128G/…/170_CAM'])
+	})
 })
 
 describe('FolderKindBadge', () => {

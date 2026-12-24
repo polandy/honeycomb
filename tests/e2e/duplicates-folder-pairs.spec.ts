@@ -108,6 +108,31 @@ test('reads two pairs that differ only in a middle segment as different text', a
 	expect(first).not.toBe(second)
 })
 
+// spec: DUPLICATES-004.16
+test.describe('phone rows that would read alike', () => {
+	test.use({ viewport: VIEWPORTS['phone-390x844'], hasTouch: true, isMobile: true })
+
+	test('keeps the differing segment and wraps instead of scrolling sideways', async ({ page }, testInfo) => {
+		const trip = 'Photos/2023-09-trip'
+		const between = (card: string) => `Photos/Shared-holiday-archive-2023/${card}/Shared-camera-card-backup/170_CAM`
+		const cards = ['64G', '128G', 'Card-of-the-first-camera-of-Anna-in-the-summer', 'Card-of-the-second-camera-of-Ben-in-the-winter']
+		await openPairs(page, {
+			pairs: cards.map((card, index) => pair(`${index}`, side(601, trip, 'trip', 98), side(602 + index, between(card), 'backup', 100), { savedBytes: cards.length - index })),
+			total: cards.length,
+		})
+		const shown = page.locator('[data-folder-pair] [data-path-shown]')
+		await expect(shown).toHaveCount(2 * cards.length)
+
+		for (const [index, card] of cards.entries()) {
+			await expect(shown.nth(2 * index + 1)).toHaveText(`Photos/…/${card}/…/170_CAM`)
+		}
+		expect(await noSidewaysScroll(page)).toBe(true)
+		const outside = await page.locator('.duplicates *').evaluateAll((elements) => elements.filter((element) => element.getBoundingClientRect().right > document.documentElement.clientWidth + 1).map((element) => element.className))
+		expect(outside).toEqual([])
+		await page.screenshot({ path: testInfo.outputPath('duplicates-folder-pairs-alike-phone.png'), animations: 'disabled' })
+	})
+})
+
 // spec: DUPLICATES-004.5
 test('names the open pair\'s own totals on the group tabs', async ({ page }, testInfo) => {
 	const open = pair('501-502', side(501, 'Photos/2020/2020-08 Gardasee', 'trip', 98), side(502, LONG, 'backup', 100), { groups: 600, tiers: { exact: 400, same: 200 } })
