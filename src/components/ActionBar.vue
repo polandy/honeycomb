@@ -159,6 +159,24 @@ const off = computed(() => props.disabled || props.readOnly)
 	gap: calc(1.5 * var(--default-grid-baseline)) calc(3.5 * var(--default-grid-baseline));
 }
 
+@media (orientation: portrait) {
+	.action-bar--loupe {
+		container: loupe-bar / inline-size;
+	}
+}
+
+/* A window below 400 px less the bar's padding: Edit shows its glyph only and leaves the room to the words of the flags (EDIT-004.1). */
+@container loupe-bar (max-width: 383px) {
+	.action-bar--loupe .action-bar__flags :deep(.flag-buttons__extra) {
+		flex: none;
+		width: 44px;
+	}
+
+	.action-bar--loupe :deep(.edit-button__label) {
+		display: none;
+	}
+}
+
 @media (orientation: landscape) {
 	.action-bar--loupe {
 		display: contents;

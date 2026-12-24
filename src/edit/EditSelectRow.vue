@@ -6,6 +6,7 @@
 import { computed, onMounted, onUpdated, useTemplateRef } from 'vue'
 import NcSelect from '@nextcloud/vue/components/NcSelect'
 import { tip } from '../shared/tooltip-flow.ts'
+import { setAriaDisabled } from './aria-disabled.ts'
 import { CHANGE } from './edit-rows.ts'
 import { savingText } from './edit-text.ts'
 
@@ -59,7 +60,7 @@ function guardOpening(event: MouseEvent | KeyboardEvent) {
 
 /** Tells the combobox itself: NcSelect passes no attribute on to it, and its `disabled` would take the focus away. */
 function markCombobox() {
-	root.value?.querySelector('[role="combobox"]')?.setAttribute('aria-disabled', String(props.disabled))
+	setAriaDisabled(root.value?.querySelector('[role="combobox"]'), props.disabled)
 }
 
 onMounted(markCombobox)

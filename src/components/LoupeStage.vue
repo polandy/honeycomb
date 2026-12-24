@@ -80,7 +80,7 @@ const unplayable = reactive(new Set<PictureId>())
 const loaded = reactive(new Set<PictureId>())
 
 const turnOf = useTurnOf()
-const edits = useShownEdits()
+const edits = useShownEdits(() => props.pictures.slice(Math.max(0, props.index - 1), props.index + 2))
 const member = computed(() => imageMember(props.pictures[props.index]!))
 const sources = computed(() => loupeSources(member.value, props.imageUrl))
 const fitted = computed(() => fitSize(turnedAspect(props.pictures[props.index]!), size.value))

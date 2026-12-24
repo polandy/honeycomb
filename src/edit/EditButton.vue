@@ -72,13 +72,6 @@ const emit = defineEmits<{ click: [] }>()
 	font-weight: bold;
 }
 
-/* A narrow phone keeps the words of the three flags (EDIT-004.1). */
-@media (max-width: 399px) {
-	.edit-button__label {
-		display: none;
-	}
-}
-
 @media (orientation: landscape) and (pointer: fine) {
 	.edit-button--large {
 		font-size: 13px;

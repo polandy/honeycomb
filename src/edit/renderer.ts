@@ -20,6 +20,8 @@ export type View = ReturnType<typeof viewTransform> & { readonly canvas: Size }
 
 /** Draws one picture at a time with an edit on a canvas. */
 export interface Renderer {
+	/** Whether the pixels fit this device's textures. */
+	accepts(source: EditSource): boolean
 	/** Throws a TextureTooLargeError for pixels this device cannot take, and keeps the picture before. */
 	setSource(source: EditSource): void
 	/** Throws an EditingUnavailableError while the browser has taken the context away. */
@@ -121,6 +123,11 @@ export function createRenderer(canvas: HTMLCanvasElement, { clock = () => perfor
 			throw new Error('The renderer is disposed.')
 		}
 	}
+	const edgeOf = ({ pixels }: EditSource) => {
+		const { width, height } = sizeOfPixels(pixels)
+		return Math.max(width, height)
+	}
+	const accepts = (next: EditSource) => edgeOf(next) <= maxTexture
 	const free = () => {
 		pictures?.textures.forEach((texture) => gl.deleteTexture(texture))
 		pictures = null
@@ -192,12 +199,11 @@ export function createRenderer(canvas: HTMLCanvasElement, { clock = () => perfor
 	}, { signal: events.signal })
 
 	return {
+		accepts,
 		setSource: (next) => {
 			assertAlive()
-			const { width, height } = sizeOfPixels(next.pixels)
-			const edge = Math.max(width, height)
-			if (edge > maxTexture) {
-				throw new TextureTooLargeError(edge, maxTexture)
+			if (!accepts(next)) {
+				throw new TextureTooLargeError(edgeOf(next), maxTexture)
 			}
 			loadOrWait(next)
 			source = next

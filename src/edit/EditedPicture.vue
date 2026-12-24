@@ -40,7 +40,7 @@ const context = useEditContext()
 const canvas = useTemplateRef<HTMLCanvasElement>('editedPicture')
 const source = shallowRef<EditSource | null>(null)
 const isPainted = ref(false)
-/** The sharpest tier that loaded. */
+/** The sharpest tier that arrived, drawn or too large for the device. */
 let tier: PhotoTier | null = null
 /** Counts the loads, so one overtaken by the next photo is dropped. */
 let loading = 0
@@ -81,9 +81,14 @@ async function load(edit: EditWrite) {
 				releaseSource(pixels)
 				return
 			}
+			tier = next
+			if (next === PHOTO_TIER.LOUPE && !context.painter.accepts(pixels)) {
+				releaseSource(pixels)
+				logger.warn('This device cannot take the sharp preview of the edited photo; the small one stays')
+				return
+			}
 			take(pixels)
 			paint()
-			tier = next
 		}
 	} catch (error) {
 		logger.warn('Could not draw the edited photo', { error })

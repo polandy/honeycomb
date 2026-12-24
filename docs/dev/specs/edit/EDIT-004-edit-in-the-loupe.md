@@ -30,6 +30,8 @@ named below show once they work; until then none of them stands there disabled. 
 900 px a bottom sheet of fixed height has the tabs Auto, Light, Colour, Effects, Detail, Crop and
 shows one group, with Copy settings, Paste settings, Copy to next and the info overlay in the ⋮
 menu. Rows of the *Later* list are shown disabled with a *Later* chip.
+The entries of the ⋮ menu carry the shared tooltip too, which shows above the menu: *Reset edit* says
+there why it cannot run while the photo loads or a save runs.
 
 In the side panel *Light* is open at first and more than one group may be open; *Auto*, a button with
 a wand icon, stands in its header. In the sheet *Auto* is a button beside the tabs and never the
@@ -53,7 +55,8 @@ values stay readable, and the tabs and group headers still work.
 - **The photo.** The canvas draws the loupe's own tiers, the small one first and the sharp one when
   it loaded; a tier that arrives keeps the sliders and redraws without a flash. It has at most as
   many device pixels as the photo. Pinch and drag zoom and pan as in the loupe; a swipe does not
-  page. A preview larger than the device's textures leaves the smaller one in place.
+  page. A preview larger than the device's textures leaves the smaller one in place, for *Auto* and
+  in the loupe too.
 - **Waiting and failing.** Until the photo is drawn its preview shows, with a progress line once that
   takes longer than an instant (APP-005), and the sliders are `aria-disabled`. A photo that does not
   load says "This photo could not be loaded." with *Try again* and *Cancel*. Without WebGL2, or when
@@ -63,13 +66,14 @@ values stay readable, and the tabs and group headers still work.
   named as such.
 - **The loupe afterwards.** An edited photo is drawn in its image's place, size and turn. Until the
   first frame that place stays blank in the edit's shape, never the unedited photo; that needs an edit
-  the cached sidecar states. A photo whose edit this browser cannot draw shows without it. The edits
-  of the shown photo and of the two beside it are read whenever the shown photo changes.
+  the cached sidecar states. A photo whose edit this browser cannot draw shows without it. The loupe
+  and the series viewer read the edits of the shown photo and of the two beside it whenever the shown
+  photo changes.
 - **Moving on.** A step that saved says "Edit saved" without *Undo*, which would act on a photo no
   longer shown; the history keeps the step. The filmstrip stands under the photo on a wide screen,
-  without its pin, and a tap on it steps. *Adjust* in the rail takes the focus to the sliders.
-  Closing or reloading the page with an unsaved change asks first (XMP-008.19), and a running save
-  counts as a pending write.
+  without its pin, and a tap on it steps; a tap on the open photo does nothing. *Adjust* in the rail
+  takes the focus to the sliders. Closing or reloading the page with an unsaved change asks first
+  (XMP-008.19), and a running save counts as a pending write.
 
 A RAW picture (EDIT-010) shows the chip *RAW* and has, in Colour, a *White balance* list above Temp
 and Tint and a *Profile* list, and in Detail *Noise reduction* (EDIT-011). *White balance* offers

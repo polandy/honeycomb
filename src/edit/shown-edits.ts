@@ -5,10 +5,12 @@ import type { DisplayTurn } from '../logic/orientation.ts'
 import type { Picture } from '../logic/pairing.ts'
 import type { EditWrite } from '../logic/xmp/edit-merge.ts'
 
-import { reactive } from 'vue'
+import { reactive, watch } from 'vue'
 import { orientedSize } from '../logic/edit/geometry.ts'
 import { frameOf } from '../logic/edit/reference.ts'
+import { isListingPicture } from '../logic/listing.ts'
 import { displayTurn } from '../logic/orientation.ts'
+import { fireAndLog } from '../shared/fire-and-log.ts'
 import { useEditContext } from './edit-context.ts'
 
 /** How a view shows an edited photo. */
@@ -22,8 +24,8 @@ interface ShownEdit {
 	readonly cropped: boolean
 }
 
-/** The edits a view draws in place of its photos; none on a page without editing. */
-export function useShownEdits() {
+/** The edits a view draws in place of its photos, read for the `visible` ones as they change; none on a page without editing. */
+export function useShownEdits(visible: () => readonly Picture<SourceEntry>[]) {
 	const context = useEditContext()
 	/** The edits this browser could not draw, whose photos show without them. */
 	const undrawn = reactive(new Set<EditWrite>())
@@ -43,6 +45,12 @@ export function useShownEdits() {
 		const { w, h } = frameOf(edit.settings.crop, orientedSize(edit.size, edit.orientation))
 		return { edit, frame: { width: w, height: h }, turn: displayTurn(context.photos.orientationOf(picture), edit.orientation), cropped: edit.settings.crop !== null }
 	}
+
+	watch(visible, (pictures) => {
+		if (context !== null) {
+			pictures.filter(isListingPicture).forEach((picture) => fireAndLog(context.edits.load(picture), 'read the edit of a shown photo'))
+		}
+	}, { immediate: true })
 
 	return {
 		of,

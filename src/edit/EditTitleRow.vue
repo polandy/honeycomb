@@ -15,6 +15,8 @@ import EditGlyph from './EditGlyph.vue'
 import { keyCap } from '../shared/hotkeys-flow.ts'
 import { t } from '../shared/l10n.ts'
 import { tip } from '../shared/tooltip-flow.ts'
+import { vEntry } from './aria-disabled.ts'
+import { EDIT_SCREEN } from './edit-context.ts'
 import { resetText, savingText, whatIsSavedText } from './edit-text.ts'
 
 const props = defineProps<{
@@ -87,18 +89,23 @@ const stepTip = (can: boolean, label: string, none: string, key: string) => tip(
 			<NcActions
 				v-if="!props.wide"
 				forceMenu
+				:container="EDIT_SCREEN"
 				:ariaLabel="t('honeycomb', 'More')"
 				v-bind="tip(t('honeycomb', 'More'))">
 				<template #icon>
 					<AppIcon name="more" />
 				</template>
-				<NcActionButton :disabled="props.waitText !== null" closeAfterClick @click="emit('reset')">
+				<NcActionButton
+					v-entry="{ tip: tip(props.waitText ?? resetText()), blocked: props.waitText !== null }"
+					:class="{ 'edit-title-row__entry--blocked': props.waitText !== null }"
+					:closeAfterClick="props.waitText === null"
+					@click="props.waitText === null && emit('reset')">
 					<template #icon>
 						<span class="edit-title-row__glyph"><EditGlyph name="reset" /></span>
 					</template>
 					{{ resetText() }}
 				</NcActionButton>
-				<NcActionButton closeAfterClick @click="emit('saved')">
+				<NcActionButton v-entry="{ tip: tip(whatIsSavedText()), blocked: false }" closeAfterClick @click="emit('saved')">
 					<template #icon>
 						<span class="edit-title-row__glyph"><EditGlyph name="code" /></span>
 					</template>
@@ -151,7 +158,8 @@ const stepTip = (can: boolean, label: string, none: string, key: string) => tip(
 	flex: 1;
 }
 
-.edit-title-row [aria-disabled='true']:not(.edit-title-row__done) {
+.edit-title-row [aria-disabled='true']:not(.edit-title-row__done),
+.edit-title-row__entry--blocked :deep(button) {
 	opacity: .5;
 }
 

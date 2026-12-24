@@ -154,14 +154,6 @@ const FLAGS: readonly { flag: Flag, key: string }[] = [
 	margin: 3px;
 }
 
-/* A narrow phone shows only the glyph there and leaves the room to the words of the flags (EDIT-004.1). */
-@media (max-width: 399px) {
-	.flag-buttons--large .flag-buttons__extra {
-		flex: none;
-		width: 44px;
-	}
-}
-
 .flag-buttons--large .flag-buttons__button {
 	flex: 1;
 	gap: calc(2 * var(--default-grid-baseline));

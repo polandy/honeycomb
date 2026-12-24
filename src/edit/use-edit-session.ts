@@ -155,8 +155,11 @@ export function useEditSession({ context, picture, next, saved, say, sayError }:
 		isSharpening.value = true
 		try {
 			const sharp = await sourceFor(shown, PHOTO_TIER.LOUPE, orientation, opened)
-			if (sharp !== null) {
+			if (sharp !== null && context.painter.accepts(sharp)) {
 				show(sharp)
+			} else if (sharp !== null) {
+				releaseSource(sharp)
+				logger.warn('This device cannot take the sharp preview to edit; the small one stays')
 			}
 		} catch (error) {
 			logger.warn('Could not load the sharp preview to edit; the small one stays', { error })
@@ -215,9 +218,9 @@ export function useEditSession({ context, picture, next, saved, say, sayError }:
 		}
 	}
 
-	/** Saves, then shows the picture that many places on; stays where there is none or the save failed (EDIT-004.11). */
+	/** Saves, then shows the picture that many places on; does nothing for the open one, stays where there is none or the save failed (EDIT-004.11). */
 	async function step(offset: number): Promise<void> {
-		if (next(offset) !== null && await saveAs(true)) {
+		if (offset !== 0 && next(offset) !== null && await saveAs(true)) {
 			next(offset)?.()
 		}
 	}

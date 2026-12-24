@@ -5,7 +5,6 @@ import type { ListingEntry } from '../logic/listing.ts'
 import type { Picture } from '../logic/pairing.ts'
 
 import { computed, nextTick, ref, watch } from 'vue'
-import { fireAndLog } from '../shared/fire-and-log.ts'
 import { provideEditEntry } from './edit-button.ts'
 import { useEditContext } from './edit-context.ts'
 
@@ -23,7 +22,7 @@ interface EditedLoupe {
 	readonly element: () => HTMLElement | null
 }
 
-/** Edit over the loupe: whether it is open, the way in for the loupe's controls, and the edits the loupe draws. */
+/** Edit over the loupe: whether it is open, and the way in for the loupe's controls. */
 export function useLoupeEdit({ shown, offers, mayEdit, inMenu, element }: EditedLoupe) {
 	const context = useEditContext()
 	const isAsked = ref(false)
@@ -45,12 +44,6 @@ export function useLoupeEdit({ shown, offers, mayEdit, inMenu, element }: Edited
 	watch(editable, (can) => {
 		isAsked.value = isAsked.value && can
 	})
-	watch(picture, () => {
-		const now = shown()
-		if (context !== null && now !== null) {
-			now.pictures.slice(Math.max(0, now.index - 1), now.index + 2).forEach((each) => fireAndLog(context.edits.load(each), 'read the edit of a photo in the loupe'))
-		}
-	}, { immediate: true })
 	watch(isOpen, async (on) => {
 		if (!on) {
 			await nextTick()

@@ -16,6 +16,8 @@ import { context2dOf, createCanvas, EditingUnavailableError, TextureTooLargeErro
 
 /** Draws edits off the page: the loupe's edited photo and the picture Auto measures. */
 export interface EditPainter {
+	/** Whether this device can draw the source; a smaller preview may fit where it cannot. */
+	accepts(source: EditSource): boolean
 	/** Draws the edited photo on the target, as large as the pixels its crop keeps. */
 	paint(target: HTMLCanvasElement, source: EditSource, settings: EditSettings): void
 	/** The statistics of the unedited photo inside the crop (EDIT-003.1). */
@@ -34,13 +36,18 @@ export function createEditPainter(newCanvas: () => HTMLCanvasElement = createCan
 	let current: { readonly canvas: HTMLCanvasElement, readonly renderer: Renderer } | null = null
 	let loaded: EditSource | null = null
 
-	/** Draws on the shared canvas at the size and hands it over while it holds the picture. */
-	function draw<T>(source: EditSource, settings: EditSettings, size: Size, use: (canvas: HTMLCanvasElement, renderer: Renderer) => T): T {
+	/** The shared canvas and its renderer, made for the first picture. */
+	function shared() {
 		if (current === null) {
 			const canvas = newCanvas()
 			current = { canvas, renderer: createRenderer(canvas) }
 		}
-		const { canvas, renderer } = current
+		return current
+	}
+
+	/** Draws on the shared canvas at the size and hands it over while it holds the picture. */
+	function draw<T>(source: EditSource, settings: EditSettings, size: Size, use: (canvas: HTMLCanvasElement, renderer: Renderer) => T): T {
+		const { canvas, renderer } = shared()
 		if (loaded !== source) {
 			renderer.setSource(source)
 			loaded = source
@@ -66,6 +73,7 @@ export function createEditPainter(newCanvas: () => HTMLCanvasElement = createCan
 	}
 
 	return {
+		accepts: (source) => shared().renderer.accepts(source),
 		paint: (target, source, settings) => {
 			const size = croppedPixels(source, settings)
 			drawn(source, settings, size, (canvas) => {

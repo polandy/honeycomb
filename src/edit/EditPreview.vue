@@ -23,7 +23,7 @@ const props = defineProps<{
 }>()
 
 const turnOf = useTurnOf()
-const edits = useShownEdits()
+const edits = useShownEdits(() => [props.picture])
 const edited = computed(() => edits.of(props.picture))
 const turn = computed(() => edited.value?.turn ?? turnOf(props.picture))
 /** The room, or the photo's own box in it, before the turn. */

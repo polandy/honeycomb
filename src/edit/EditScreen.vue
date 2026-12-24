@@ -252,19 +252,6 @@ onBeforeUnmount(() => {
 	display: grid;
 	grid-template: "title" auto "main" minmax(0, 1fr) "panel" auto / minmax(0, 1fr);
 	padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) 0 env(safe-area-inset-left, 0px);
-	/* The loupe's stage, dark in every theme (LOUPE-001.34). */
-	--color-main-background: #1a1a1a;
-	--color-main-text: #f2f2f2;
-	--color-text-maxcontrast: #b3b3b3;
-	--color-background-hover: #2a2a2a;
-	--color-background-dark: #262626;
-	--color-background-darker: #3d3d3d;
-	--color-border: #3d3d3d;
-	--color-border-maxcontrast: #8c8c8c;
-	--color-error-text: #ff8c8c;
-	--color-primary-element-light: #1c3a4e;
-	--color-primary-element-light-hover: #26495f;
-	--color-primary-element-light-text: #d5e8f4;
 	background: var(--color-main-background);
 	color: var(--color-main-text);
 }
