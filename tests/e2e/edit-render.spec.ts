@@ -94,6 +94,20 @@ test('a preview smaller than its photo is drawn like the photo', async ({ page }
 	expect(Math.max(...largest), `largest differences ${largest.join(', ')} of 255`).toBeLessThanOrEqual(LIMIT)
 })
 
+for (const preview of [{ width: 1500, height: 1000 }, { width: 1000, height: 1500 }]) {
+	// Above 1024 px Sharpening's neighbours lie between pixels, and above 480 px the maps come from a reduced copy.
+	// spec: EDIT-002.7
+	test(`a preview of ${preview.width} by ${preview.height} is drawn as the reference does`, async ({ page }) => {
+		const largest = await page.evaluate(({ asked, size }) => {
+			const { draw, largestDifference } = window.editTest.setUp(asked, { canvas: 1, photo: 1, preview: size })
+			draw()
+			return largestDifference()
+		}, { asked: EFFECTS, size: preview })
+
+		expect(largest, `largest difference ${largest.toFixed(2)} of 255`).toBeLessThanOrEqual(LIMIT)
+	})
+}
+
 test('outside the photo the crop tool shows nothing', async ({ page }) => {
 	const alpha = await page.evaluate(() => {
 		const { createRenderer, sourceOfImage, viewTransform } = window.honeycombEdit

@@ -9,6 +9,7 @@ import type * as adjustments from '../../src/logic/edit/adjustments/index.ts'
 import type * as geometry from '../../src/logic/edit/geometry.ts'
 import type * as reference from '../../src/logic/edit/reference.ts'
 import type { Crop, EditSettings } from '../../src/logic/edit/schema.ts'
+import type { Size } from '../../src/logic/loupe-zoom.ts'
 
 import { fileURLToPath } from 'node:url'
 import { build } from 'vite'
@@ -22,15 +23,16 @@ declare global {
 	}
 }
 
-/** How a render is asked for: the canvas per pixel of the view, and how much larger the photo is than its preview. */
+/** How a render is asked for: the canvas per pixel of the view, how much larger the photo is than its preview, and the preview's size where it is not the small one. */
 interface Scale {
 	readonly canvas: number
 	readonly photo: number
+	readonly preview?: Size
 }
 
 /** What the spec's page functions share. */
 interface PageTools {
-	picture(): ImageData
+	picture(size?: Size): ImageData
 	setUp(settings: EditSettings, scale?: Scale): { renderer: ReturnType<EditModules['createRenderer']>, canvas: HTMLCanvasElement, draw(): void, largestDifference(): number }
 }
 
@@ -62,14 +64,13 @@ export async function bundleEditRender(): Promise<string> {
 
 /** Defines in the page what its test functions share. */
 function definePageTools(): void {
-	const WIDTH = 256
-	const HEIGHT = 171
+	const SMALL: Size = { width: 256, height: 171 }
 	/** Colour ramps, waves, a hard edge and a hazy corner; no two edges or directions look alike. */
-	const picture = () => {
-		const image = new ImageData(WIDTH, HEIGHT)
-		for (let index = 0; index < WIDTH * HEIGHT; index += 1) {
-			const u = (index % WIDTH) / (WIDTH - 1)
-			const v = Math.floor(index / WIDTH) / (HEIGHT - 1)
+	const picture = ({ width, height } = SMALL) => {
+		const image = new ImageData(width, height)
+		for (let index = 0; index < width * height; index += 1) {
+			const u = (index % width) / (width - 1)
+			const v = Math.floor(index / width) / (height - 1)
 			const wave = 0.12 * Math.sin(40 * u * u) * Math.cos(25 * v)
 			const step = u > 0.62 && v < 0.55 ? 0.25 : 0
 			const haze = 0.35 * Math.max(0, 1 - Math.hypot(u, v))
@@ -85,7 +86,7 @@ function definePageTools(): void {
 		picture,
 		setUp: (settings, scale = { canvas: 1, photo: 1 }) => {
 			const { createRenderer, fullCrop, renderReference, sourceOfImage, viewTransform } = window.honeycombEdit
-			const image = picture()
+			const image = picture(scale.preview)
 			const { width, height } = image
 			const photo = { width: width * scale.photo, height: height * scale.photo }
 			const crop = settings.crop ?? fullCrop(image)
