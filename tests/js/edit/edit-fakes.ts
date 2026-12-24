@@ -110,7 +110,7 @@ export function fakeEditContext({ stored = new Map(), write, load, read, orienta
 	stored?: Map<number, EditSettings>
 	write?: (changes: readonly { readonly picture: Picture<ListingEntry>, readonly edit: EditWrite, readonly orientation?: number }[]) => Promise<readonly SidecarFailure[]>
 	load?: (picture: string, tier: string) => Promise<EditSource>
-	read?: (picture: Picture<ListingEntry>) => Promise<{ readonly edit: EditWrite } | { readonly failed: SidecarFailureReason }>
+	read?: (picture: Picture<ListingEntry>) => Promise<{ readonly edit: EditWrite, readonly foreign?: readonly string[] } | { readonly failed: SidecarFailureReason }>
 	orientation?: number
 	/** Draws in place of the fake, which takes every photo. */
 	painter?: EditPainter
@@ -122,7 +122,8 @@ export function fakeEditContext({ stored = new Map(), write, load, read, orienta
 	const idOf = (picture: Picture<{ fileId: string | number }>) => Number(imageMember(picture).fileId)
 	const readStored: EditContext['read'] = async (picture) => {
 		calls.reads.push(picture.baseName)
-		return read === undefined ? { edit: writeOf(stored.get(idOf(picture)) ?? null, orientation) } : read(picture)
+		const answer = read === undefined ? { edit: writeOf(stored.get(idOf(picture)) ?? null, orientation) } : await read(picture)
+		return 'failed' in answer ? answer : { foreign: [], ...answer }
 	}
 	const photos: PhotoSources = {
 		orientationOf: () => thumbs.orientationOf?.() ?? orientation,
@@ -148,7 +149,7 @@ export function fakeEditContext({ stored = new Map(), write, load, read, orienta
 		app: { flushWrites: async () => undefined, viewState: { loadViewState: async () => ({}), saveViewState: async () => undefined }, listFolders: async () => [], listEntries: async () => ({ entries: [] }) as never, reloadFolder: () => undefined, createFolder: async (_parent, name) => ({ name, path: name }) },
 		edits: usePictureEdits({ read: async (picture) => {
 			const answer = await readStored(picture)
-			return 'edit' in answer ? answer.edit : null
+			return 'edit' in answer ? { ...answer.edit, foreign: answer.foreign } : null
 		}, statedOf: (picture) => {
 			const edit = stated.get(idOf(picture)) ?? null
 			return edit !== null || stored.has(idOf(picture)) ? { text: JSON.stringify(edit?.settings ?? 'stored'), edit } : null

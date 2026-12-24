@@ -246,6 +246,54 @@ describe('foreign settings', () => {
 	})
 })
 
+describe('the white balance of another program', () => {
+	const CUSTOM = { 'crs:WhiteBalance': 'Custom', 'crs:Temperature': '6100', 'crs:Tint': '+4' }
+
+	// spec: EDIT-001.10
+	it('is foreign on a rendered picture, and honeycomb\'s own on a RAW', () => {
+		expect(read(CUSTOM).foreign).toEqual(['crs:WhiteBalance', 'crs:Temperature', 'crs:Tint'])
+		expect(read(CUSTOM, RAW).foreign).toEqual([])
+	})
+
+	// spec: EDIT-001.10
+	it('is not named on a rendered picture while it says As Shot', () => {
+		expect(read({ 'crs:WhiteBalance': 'As Shot', 'crs:Temperature': '5200', 'crs:Tint': '+3' }).foreign).toEqual([])
+	})
+
+	// spec: EDIT-001.8
+	it('stays on a rendered picture through a save and a reset', () => {
+		const present = new Set(Object.keys(CUSTOM))
+		for (const settings of [edit({ exposure: 1 }), neutral(RENDERED)]) {
+			const write = writeEdit(settings, SIZE, RENDERED, present)
+			expect(Object.keys(CUSTOM).filter((name) => write.has(name))).toEqual([])
+		}
+	})
+})
+
+describe('the vignette companions of another program', () => {
+	const OTHER = { 'crs:PostCropVignetteAmount': '-20', 'crs:PostCropVignetteStyle': '2', 'crs:PostCropVignetteRoundness': '-15', 'crs:PostCropVignetteHighlightContrast': '30' }
+	const COMPANIONS = ['crs:PostCropVignetteStyle', 'crs:PostCropVignetteRoundness', 'crs:PostCropVignetteHighlightContrast']
+
+	// spec: EDIT-001.10
+	it('are foreign away from what honeycomb writes, and not at it', () => {
+		expect(read(OTHER).foreign).toEqual(COMPANIONS)
+		expect(read({ 'crs:PostCropVignetteStyle': '1', 'crs:PostCropVignetteRoundness': '0', 'crs:PostCropVignetteHighlightContrast': '+0' }).foreign).toEqual([])
+	})
+
+	// spec: EDIT-001.8
+	it('are neither overwritten by a save nor removed by a reset', () => {
+		const present = new Set([...Object.keys(OTHER), 'crs:HasSettings'])
+		const { foreign } = read(OTHER)
+		const saved = writeEdit(edit({ vignette: -30 }), SIZE, RENDERED, present, foreign)
+		const reset = writeEdit(neutral(RENDERED), SIZE, RENDERED, present, foreign)
+
+		expect(COMPANIONS.filter((name) => saved.has(name) || reset.has(name))).toEqual([])
+		expect(saved.get('crs:PostCropVignetteAmount')).toBe('-30')
+		expect(reset.get('crs:PostCropVignetteAmount')).toBeNull()
+		expect(reset.has('crs:HasSettings')).toBe(false)
+	})
+})
+
 describe('the crop', () => {
 	const CROP: Crop = { cx: 120, cy: -80, w: 4500, h: 3000, angle: 3.5 }
 
