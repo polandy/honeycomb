@@ -15,7 +15,7 @@ import type { SavedSidecar } from '../logic/sidecar-sync.ts'
 import type { SidecarWrites } from '../logic/sidecar-writes.ts'
 import type { CountSign } from '../logic/stats-counts.ts'
 import type { TagChange } from '../logic/tag.ts'
-import type { DecisionStep, PickRestStep, ReductionStep, SeriesStep, TagStep, UndoStep } from '../logic/undo.ts'
+import type { DecisionStep, EditStep, PickRestStep, ReductionStep, SeriesStep, TagStep, UndoStep } from '../logic/undo.ts'
 import type { ListedAccess } from '../logic/writability.ts'
 import type { BrowserStorage } from '../shared/browser-storage.ts'
 import type { CullApi } from './cull-seams.ts'
@@ -40,7 +40,7 @@ import { readEtags, savedEtags } from '../logic/sidecar-etags.ts'
 import { inDoneSeries } from '../logic/stored-series.ts'
 import { inverseChange } from '../logic/tag.ts'
 import { withoutFiles } from '../logic/trash-report.ts'
-import { clearEntry, pickRestEntry, reductionEntry, tagStep, undoEntry } from '../logic/undo.ts'
+import { clearEntry, EDIT_STEP, pickRestEntry, reductionEntry, tagStep, undoEntry } from '../logic/undo.ts'
 import { NO_ACCESS } from '../logic/writability.ts'
 import { useSeriesEdits } from '../series/series-edits.ts'
 import { useSeries } from '../series/series-flow.ts'
@@ -63,8 +63,8 @@ import { useCullWrites } from './cull-writes.ts'
 /** A step of the cull's undo history. */
 export type CullStep = UndoStep<Picture<ListingEntry>>
 
-/** The open cull, its view settings and the folder picker's state; it pairs and shows singles as the settings say; `onFlagsNotSaved` hears how many photos got their flag back, a function that saves the same flags again, and the photos. */
-export function useCull(api: CullApi, storage: BrowserStorage, settings: () => Settings, sidecars: SidecarWrites, onFlagsNotSaved: (photos: number, tryAgain: () => void, pictures: readonly Picture<ListingEntry>[]) => void = () => undefined) {
+/** The open cull, its view settings and the folder picker's state; it pairs and shows singles as the settings say; `onFlagsNotSaved` hears how many photos got their flag back, a function that saves the same flags again, and the photos; `onEditStep` puts a saved edit into effect again, or takes it back when `back` (EDIT-004.13). */
+export function useCull(api: CullApi, storage: BrowserStorage, settings: () => Settings, sidecars: SidecarWrites, onFlagsNotSaved: (photos: number, tryAgain: () => void, pictures: readonly Picture<ListingEntry>[]) => void = () => undefined, onEditStep: (step: EditStep, back: boolean) => void = () => undefined) {
 	const compareNames = nameComparer()
 	const source = shallowRef<OpenedSource | null>(null)
 	const folderSet = computed(() => folderSetOf(source.value))
@@ -93,12 +93,12 @@ export function useCull(api: CullApi, storage: BrowserStorage, settings: () => S
 	const flags = useCullFlags(api.flags)
 	let opening = 0
 	const storedSeries = useStoredSeries(api, () => opening)
-	const steps = useCullSteps<TagStep<Picture<ListingEntry>> | SeriesStep>({
+	const steps = useCullSteps<TagStep<Picture<ListingEntry>> | SeriesStep | EditStep>({
 		storedOf: () => UNDECIDED,
 		write: ({ to, before, back }) => store(to, before, back ? -1 : 1),
 		effects: (step, back) => (step.kind === 'tags'
 			? changeTags(step.pictures, back ? inverseChange(step.change) : step.change, back ? -1 : 1)
-			: fireAndLog(storedSeries.store(back ? step.before : step.after), 'Could not store the series')),
+			: step.kind === EDIT_STEP ? onEditStep(step, back) : fireAndLog(storedSeries.store(back ? step.before : step.after), 'Could not store the series')),
 		gone: (step) => stepGone(step, liveIds()),
 	})
 
@@ -245,9 +245,6 @@ export function useCull(api: CullApi, storage: BrowserStorage, settings: () => S
 
 	/** The pictures with their decisions, as the decision rules take them. */
 	const decided = <P extends Picture<SourceEntry>>(chosen: readonly P[]) => chosen.map((picture) => ({ picture, decision: decisionOf(picture) }))
-
-	/** What the pictures share, for the action bar. */
-	const common = steps.common
 
 	/** Decides the writable pictures, keeps the step for undo and returns it, or null when nothing changes, all are locked (XMP-008.9) or it waits for a sidecar read, which then hands its step to `deferred` (XMP-003.55). */
 	function decide(intent: DecisionIntent, chosen: readonly Picture<SourceEntry>[], deferred?: (step: DecisionStep | null) => void): DecisionStep | null {
@@ -412,7 +409,9 @@ export function useCull(api: CullApi, storage: BrowserStorage, settings: () => S
 		showSaved: (rows: readonly StoredDecision[]) => void (steps.put(rows), settle(rows)),
 		decidedOf,
 		passes,
-		common,
+		common: steps.common,
+		/** Keeps a saved edit for undo without writing it again (EDIT-004.13). */
+		note: (step: EditStep) => steps.note(step),
 		series: seriesState.series,
 		everySeries: seriesState.everySeries,
 		seriesOf: seriesState.seriesOf,

@@ -757,6 +757,9 @@ against it. `Ctrl` on Windows and Linux is `⌘` on a Mac.
 | `Ctrl+/` | shortcut help (`?` also works, for a touch keyboard) | same keys |
 | `Delete` | delete summary for the selection or focused picture | |
 | `M` | *Move to…* (honeycomb only) | |
+| `Shift+E` | loupe: open *Edit* on the shown photo (EDIT-004.1; honeycomb only) | not checked against the Adobe text |
+| `A` | inside Edit: *Auto* | not checked against the Adobe text |
+| `Enter`, `Esc` | inside Edit: *Done*; `Esc` closes an open tooltip, menu or dialog first | not checked against the Adobe text |
 | `Shift+P` | *Pick this, reject the rest* in the series compare, the series viewer, the loupe and the grid on a series photo, which the undo toast's *Reject the other N* also names; outside a series a short hint (was `K`, which the vi keys need, then `Shift+K`) | differs: pick and go to the next photo in Lightroom; `Caps Lock` with `P` does that here |
 | `Shift+J` | show or hide the file names in the grid (honeycomb only; `J` is the vi keys' down) | differs: `J` cycles the grid's tile info in Lightroom |
 | `B` | show or hide the flag buttons in the loupe and the series viewer (honeycomb only) | differs: `B` adds to the Quick Collection in Lightroom, which honeycomb does not have |
@@ -765,6 +768,9 @@ against it. `Ctrl` on Windows and Linux is `⌘` on a Mac.
 - **Series compare and series viewer** act like Lightroom's Survey: `P`, `X`, `U` and `0`–`5`
   decide the *active* photo, and the arrow keys switch it. The keys `1`–`4` no longer choose the
   best photo; `Shift+P` does, as one undo step. The series compare dialog outlines the active photo.
+- **Inside Edit** the culling keys do nothing. `←` and `→` move a focused slider, elsewhere they save
+  and edit the previous or next photo; `Z` switches between fit and 100 %; `Ctrl+Z` and
+  `Ctrl+Shift+Z` undo and redo a change of the open edit (EDIT-004).
 - **Where a key has no function** on a screen (`Z` in the grid) it does nothing; `Shift+P` outside
   a series only gives a short hint, and `Tab` keeps moving focus while a control has it.
 - **Verification.** Each key was checked against Adobe's [Keyboard shortcuts for Lightroom

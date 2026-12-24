@@ -26,8 +26,10 @@ const props = defineProps<{
 	open: boolean
 	/** Whether the group has a header that opens and closes it, as in the side panel. */
 	collapsible: boolean
-	/** Whether a save runs. */
+	/** Whether a save runs or the photo loads. */
 	disabled: boolean
+	/** Why nothing can change now, in the tooltips; a running save by default. */
+	waitText?: string | undefined
 	registry: Registry
 }>()
 
@@ -95,6 +97,7 @@ function guardSwitch(event: MouseEvent) {
 						:value="valueOf(row.spec, props.settings, props.source)"
 						:neutral="neutralValue(row.spec, props.source)"
 						:disabled="props.disabled"
+						:waitText="props.waitText"
 						@change="emit('change', row.spec.id, $event)"
 						@gestureStart="emit('gestureStart')"
 						@gestureEnd="emit('gestureEnd')" />
@@ -104,6 +107,7 @@ function guardSwitch(event: MouseEvent) {
 						:names="profileNames()"
 						:value="valueOf(row.spec, props.settings, props.source)"
 						:disabled="props.disabled"
+						:waitText="props.waitText"
 						@change="choose(row.spec, $event)" />
 					<EditSelectRow
 						v-else-if="row.type === 'whiteBalanceList'"
@@ -111,12 +115,13 @@ function guardSwitch(event: MouseEvent) {
 						:names="whiteBalanceNames(asShot)"
 						:value="asShot ? 0 : 1"
 						:disabled="props.disabled"
+						:waitText="props.waitText"
 						@change="chooseAsShot" />
 					<div
 						v-else-if="row.type === 'grayscaleSwitch'"
 						class="edit-group__switch"
 						:class="{ 'edit-group__switch--disabled': props.disabled }"
-						v-bind="tip(props.disabled ? savingText() : t('honeycomb', 'Black and white'))"
+						v-bind="tip(props.disabled ? props.waitText ?? savingText() : t('honeycomb', 'Black and white'))"
 						@click.capture="guardSwitch">
 						<NcCheckboxRadioSwitch
 							type="switch"

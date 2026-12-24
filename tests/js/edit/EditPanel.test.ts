@@ -146,6 +146,7 @@ describe.each(['panel', 'sheet'] as const)('EditPanel in the layout %s', (layout
 		expect(auto.attributes('role')).toBeUndefined()
 		expect(auto.element.closest('[role=tablist]')).toBeNull()
 		expect(auto.attributes('data-tip')).toBe('Set the Light and Colour sliders automatically')
+		expect(auto.attributes('data-tip-key')).toBe('A')
 		await auto.trigger('click')
 
 		expect(wrapper.emitted('auto')).toEqual([[]])
@@ -203,5 +204,22 @@ describe.each(['panel', 'sheet'] as const)('EditPanel in the layout %s', (layout
 
 	it('uses no native title', () => {
 		expect(mountPanel(layout).wrapper.html()).not.toContain('title=')
+	})
+})
+
+describe('EditPanel while nothing can change', () => {
+	const REASON = 'Loading the photo…'
+	const registryWithLists = createRegistry([...adjustments, { id: 'rawColour', group: 'colour', domain: 'scene', inputs: ['raw'], params: PARAMS.filter((spec) => ['temperature', 'profile'].includes(spec.id)), needs: [], glsl: 'return c;', reference: (rgb) => rgb }])
+
+	// spec: EDIT-004.21
+	it('gives the reason on Auto and on every slider, list and switch', () => {
+		const { wrapper } = mountPanel('panel', { group: 'colour', source: RAW, settings: neutral(RAW), registry: registryWithLists, disabled: true, waitText: REASON })
+		const tips = wrapper.findAll('[data-tip]:not(.edit-group__later, .edit-group__header)').map((each) => each.attributes('data-tip'))
+
+		expect(wrapper.findAll('.edit-slider').length).toBeGreaterThan(0)
+		expect(wrapper.findAll('.edit-select-row').length).toBeGreaterThan(0)
+		expect(wrapper.findAll('.edit-group__switch').length).toBeGreaterThan(0)
+		expect(tips.length).toBeGreaterThan(3)
+		expect([...new Set(tips)]).toEqual([REASON])
 	})
 })

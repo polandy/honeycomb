@@ -1,0 +1,121 @@
+// SPDX-FileCopyrightText: 2026 honeycomb contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// @vitest-environment happy-dom
+import type { SidecarSaveItem } from '../../src/logic/sidecar-sync.ts'
+
+import { enableAutoUnmount, flushPromises } from '@vue/test-utils'
+import { afterEach, describe, expect, it } from 'vitest'
+import AppNavigation from '../../src/components/AppNavigation.vue'
+import AppTooltip from '../../src/components/AppTooltip.vue'
+import FoldersHome from '../../src/components/FoldersHome.vue'
+import PhotoGrid from '../../src/components/PhotoGrid.vue'
+import EditScreen from '../../src/edit/EditScreen.vue'
+import { editStep } from '../../src/logic/undo.ts'
+import { ENTRIES, mountApp, openCull, SET, sidecarApi } from './app-cull.ts'
+import { deferred, exposed, writeOf } from './edit/edit-fakes.ts'
+
+enableAutoUnmount(afterEach)
+
+const closes = () => !window.dispatchEvent(new Event('beforeunload', { cancelable: true }))
+async function press(key: string, fields: KeyboardEventInit = {}) {
+	document.body.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...fields }))
+	await flushPromises()
+}
+
+/** The app with the loupe on the first photo and Edit, stubbed, open over it; sidecar saves wait for `answer`. */
+async function openEdit() {
+	const saves: SidecarSaveItem[][] = []
+	const answers: (() => void)[] = []
+	const api = sidecarApi(saves)
+	const { wrapper } = mountApp({ sidecars: { ...api, saveSidecars: async (items: readonly SidecarSaveItem[]) => {
+		const gate = deferred<void>()
+		answers.push(() => gate.resolve())
+		await gate.promise
+		return api.saveSidecars(items)
+	} } }, [], { EditScreen: true })
+	await openCull(wrapper, SET, ENTRIES.map((entry) => ({ ...entry, width: 600, height: 400 })))
+	wrapper.findComponent(PhotoGrid).vm.$emit('open', 0)
+	await flushPromises()
+	await press('E', { shiftKey: true })
+	const screen = () => wrapper.findComponent(EditScreen)
+	const answer = async () => {
+		answers.splice(0).forEach((run) => run())
+		await flushPromises()
+	}
+	return { wrapper, saves, screen, answer }
+}
+
+describe('App: Edit', () => {
+	// spec: EDIT-004.1
+	it('opens from the loupe by Shift+E with the app\'s own calls at hand, and brings its tooltips and toasts to the front', async () => {
+		const { wrapper, screen } = await openEdit()
+		const { context } = screen().props()
+
+		expect(screen().exists()).toBe(true)
+		expect(Object.keys(context.app).toSorted()).toEqual(['createFolder', 'flushWrites', 'listEntries', 'listFolders', 'reloadFolder', 'viewState'])
+		expect(wrapper.findComponent(AppTooltip).props('container')).toBe('.photo-loupe')
+		context.open.value = { finish: async () => true }
+		await flushPromises()
+		expect(wrapper.findComponent(AppTooltip).props('container')).toBe('.edit-screen')
+	})
+
+	// spec: EDIT-004.13
+	it('undoes a saved edit by Ctrl+Z in the loupe with a write of the edit before', async () => {
+		const { screen, answer, saves } = await openEdit()
+		const { context, pictures } = screen().props()
+		const picture = pictures[0]!
+		const [before, after] = [writeOf(null), writeOf(exposed(1))]
+		const writing = context.write([{ picture, edit: after }])
+		await flushPromises()
+		await answer()
+		await writing
+		context.edits.keep(picture, after)
+		screen().vm.$emit('savedEdit', editStep([{ picture, before, after }]), false)
+		screen().vm.$emit('leave')
+		await flushPromises()
+		expect(saves).toHaveLength(1)
+
+		await press('z', { ctrlKey: true })
+		expect(context.edits.editOf(picture)).toBeNull()
+		await answer()
+		expect(saves).toHaveLength(2)
+		await press('z', { ctrlKey: true, shiftKey: true })
+		expect(context.edits.editOf(picture)).toEqual(after)
+	})
+
+	// spec: EDIT-004.11
+	it('counts a running save as a pending write that the page asks about', async () => {
+		const { screen, answer } = await openEdit()
+		const { context, pictures } = screen().props()
+		expect(closes()).toBe(false)
+
+		const writing = context.write([{ picture: pictures[0]!, edit: writeOf(exposed(1)) }])
+		await flushPromises()
+		expect(closes()).toBe(true)
+
+		await answer()
+		await writing
+		expect(closes()).toBe(false)
+	})
+
+	// spec: EDIT-004.11
+	it('saves the open edit before the app leaves the cull, and stays while the save fails', async () => {
+		const { wrapper, screen } = await openEdit()
+		const { context } = screen().props()
+		let isSaved = false
+		let finishes = 0
+		context.open.value = { finish: async () => {
+			finishes += 1
+			return isSaved
+		} }
+		const foldersHidden = () => (wrapper.findComponent(FoldersHome).attributes('style') ?? '').includes('display: none')
+		wrapper.findComponent(AppNavigation).vm.$emit('openFolders')
+		await flushPromises()
+		expect([finishes, foldersHidden()]).toEqual([1, true])
+
+		isSaved = true
+		wrapper.findComponent(AppNavigation).vm.$emit('openFolders')
+		await flushPromises()
+		expect([finishes, foldersHidden()]).toEqual([2, false])
+	})
+})

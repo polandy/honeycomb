@@ -1,0 +1,88 @@
+<!--
+  - SPDX-FileCopyrightText: 2026 honeycomb contributors
+  - SPDX-License-Identifier: AGPL-3.0-or-later
+-->
+<script setup lang="ts">
+import NcButton from '@nextcloud/vue/components/NcButton'
+import AppIcon from '../components/AppIcon.vue'
+import EditGlyph from './EditGlyph.vue'
+import { t } from '../shared/l10n.ts'
+import { tip } from '../shared/tooltip-flow.ts'
+import { resetText, whatIsSavedText } from './edit-text.ts'
+
+const props = defineProps<{
+	/** Why nothing can change now, null while it can. */
+	waitText: string | null
+}>()
+
+const emit = defineEmits<{
+	/** Goes to the sliders. */
+	adjust: []
+	reset: []
+	/** Opens *What is saved*. */
+	saved: []
+}>()
+</script>
+
+<template>
+	<div
+		class="edit-rail"
+		role="toolbar"
+		aria-orientation="vertical"
+		:aria-label="t('honeycomb', 'Edit tools')">
+		<NcButton
+			variant="secondary"
+			aria-pressed="true"
+			:aria-label="t('honeycomb', 'Adjust')"
+			v-bind="tip(t('honeycomb', 'Adjust'))"
+			@click="emit('adjust')">
+			<template #icon>
+				<AppIcon name="settings" />
+			</template>
+		</NcButton>
+		<hr class="edit-rail__line">
+		<NcButton
+			variant="tertiary"
+			:aria-label="resetText()"
+			:aria-disabled="props.waitText === null ? undefined : 'true'"
+			v-bind="tip(props.waitText ?? resetText())"
+			@click="props.waitText === null && emit('reset')">
+			<template #icon>
+				<EditGlyph name="reset" />
+			</template>
+		</NcButton>
+		<NcButton
+			variant="tertiary"
+			aria-haspopup="dialog"
+			:aria-label="whatIsSavedText()"
+			v-bind="tip(whatIsSavedText())"
+			@click="emit('saved')">
+			<template #icon>
+				<EditGlyph name="code" />
+			</template>
+		</NcButton>
+	</div>
+</template>
+
+<style scoped>
+.edit-rail {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	align-items: center;
+	gap: var(--default-grid-baseline);
+	padding: calc(var(--default-grid-baseline) * 3) calc(var(--default-grid-baseline) * 2);
+	border-inline-start: 1px solid var(--color-border);
+}
+
+.edit-rail__line {
+	width: calc(var(--default-grid-baseline) * 6);
+	margin: var(--default-grid-baseline) 0;
+	border: 0;
+	border-top: 1px solid var(--color-border);
+}
+
+.edit-rail [aria-disabled='true'] {
+	opacity: .5;
+}
+</style>

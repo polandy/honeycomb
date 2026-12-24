@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // @vitest-environment happy-dom
+import { flushPromises } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import { ref } from 'vue'
 import { useLeavePrompt } from '../../src/cull/leave-prompt.ts'
@@ -211,5 +212,47 @@ describe('useLeavePrompt: a folder switch', () => {
 
 		expect(prompt.asking.value).toBe(true)
 		expect(prompt.failed.value).toBe(false)
+	})
+
+	// spec: EDIT-004.11
+	it('saves an open edit first, then leaves', async () => {
+		const order: string[] = []
+		const prompt = useLeavePrompt(() => 0, { flush: async () => undefined, failures: () => 0, finishOpen: async () => {
+			order.push('saved')
+			return true
+		} })
+
+		prompt.request(() => order.push('left'))
+		await prompt.switchFolder(async () => void order.push('switched'))
+		await flushPromises()
+
+		expect(order.filter((each) => each === 'saved')).toHaveLength(2)
+		expect(order.indexOf('saved')).toBeLessThan(order.indexOf('left'))
+		expect(order.at(-1)).toBe('switched')
+		expect(prompt.asking.value).toBe(false)
+	})
+
+	// spec: EDIT-004.11, EDIT-004.12
+	it('stays when the open edit could not be saved', async () => {
+		const go = vi.fn()
+		const stay = vi.fn()
+		const prompt = useLeavePrompt(() => 0, { flush: async () => undefined, failures: () => 0, finishOpen: async () => false })
+
+		prompt.request(go, stay)
+		await flushPromises()
+		expect(await prompt.switchFolder(async () => void go(), stay)).toBe(false)
+
+		expect(go).not.toHaveBeenCalled()
+		expect(stay).toHaveBeenCalledTimes(2)
+	})
+
+	// spec: EDIT-004.11
+	it('leaves in the same task while no edit is open', () => {
+		const go = vi.fn()
+		const prompt = useLeavePrompt(() => 0, { flush: async () => undefined, failures: () => 0, finishOpen: () => null })
+
+		prompt.request(go)
+
+		expect(go).toHaveBeenCalledTimes(1)
 	})
 })

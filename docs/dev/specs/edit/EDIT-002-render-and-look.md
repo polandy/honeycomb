@@ -246,7 +246,7 @@ file whose limits only go down. The targets until task T21 reports what is reach
 - **Then** it renders at one device pixel per CSS pixel while dragging and at full resolution on
   release, and the renderer reports the last frame's time for the e2e test to read
 - Status: proven for the renderer, which draws the same picture at every canvas size and reports the
-  frame's time (T09); open for the edit screen (T13)
+  frame's time (T09), and for the edit screen with a slider (T13); open for the crop frame (T14)
 
 ### EDIT-002.12 – Without WebGL2 editing says so
 
@@ -254,7 +254,7 @@ file whose limits only go down. The targets until task T21 reports what is reach
 - **When** the user opens Edit
 - **Then** it says "Editing is not available in this browser." and everything else works as before;
   a context that is lost and restored draws the picture again
-- Status: proven for the renderer: the typed error and the restored picture (T09); open for the
+- Status: proven for the renderer: the typed error and the restored picture (T09), and for the
   sentence in the edit screen (T13)
 
 ## Out of scope
@@ -273,3 +273,4 @@ for wide-gamut files and the *Later* adjustments.
 | 2026-12-24 | White balance as increments, Vibrance, Saturation and Black and white (task T07): their formulas, the status of EDIT-002.3 and .5 |
 | 2026-12-24 | Texture, Clarity, Dehaze, Vignette and Sharpening, the dark channel and the airlight (task T08): their formulas, the status of EDIT-002.3 and .6 |
 | 2026-12-24 | The WebGL renderer and the geometry of the reference renderer (task T09): how both place the crop, what a lost context does, the status of EDIT-002.1 to .7, .11 and .12 |
+| 2026-12-24 | The edit screen draws with it (task T13): the status of EDIT-002.11 and .12 |

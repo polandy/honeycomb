@@ -107,7 +107,8 @@ write of an undo is reported (XMP-003.13).
   icon, and *Unflag* centred at the bottom of the photo just above the filmstrip, its word beside
   its icon; the photo fills the loupe and no flag button overlaps the filmstrip, on a phone too;
   in portrait they form a row below the photo, *Pick* at the left, *Unflag* in the middle and
-  *Reject* at the right (owner decision, 2026-11-13)
+  *Reject* at the right (owner decision, 2026-11-13); *Edit* (EDIT-004) stands between *Unflag* and
+  *Reject* in portrait and to the right of *Unflag* in landscape, where *Unflag* stays centred
 
 ### LOUPE-002.18 – A read-only picture greys its controls
 
@@ -356,3 +357,4 @@ Delete from the loupe: DELETE-002.
 | 2026-12-13 | .34 a tap on an idle loupe decides, the overlays show only after it (owner, iPad fullscreen) |
 | 2026-12-16 | .35 a click on *Reject* before the photo painted waits for the paint instead of being dropped (0.13.0 acceptance) |
 | 2026-12-17 | .25 `Ctrl+Z` in the loupe returns to the undone photo as *Undo* does |
+| 2026-12-24 | .11 *Edit* beside *Unflag* (EDIT-004, task T13) |

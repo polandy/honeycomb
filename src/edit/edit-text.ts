@@ -1,10 +1,13 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { ParamSpec } from '../logic/edit/schema.ts'
+import type { SidecarFailure } from '../logic/sidecar-sync.ts'
 import type { PanelTab } from './edit-rows.ts'
 
 import { TEMPERATURE_ID } from '../logic/edit/schema.ts'
-import { t } from '../shared/l10n.ts'
+import { UNREACHABLE } from '../logic/sidecar-sync.ts'
+import { PLAIN_TEXT, t } from '../shared/l10n.ts'
+import { sidecarFailureReason } from '../sidecars/sidecar-text.ts'
 
 /** The minus sign of typography, as wide as the plus. */
 const MINUS = '−'
@@ -95,4 +98,52 @@ export function sliderTip(label: string): string {
 /** Why no control of the panel can run now. */
 export function savingText(): string {
 	return t('honeycomb', 'Saving…')
+}
+
+/** The action that sets every setting to neutral. */
+export function resetText(): string {
+	return t('honeycomb', 'Reset edit')
+}
+
+/** The action that lists the lines a save would write, and its dialog. */
+export function whatIsSavedText(): string {
+	return t('honeycomb', 'What is saved')
+}
+
+/** Why no control of the panel can run before the photo is there. */
+export function loadingText(): string {
+	return t('honeycomb', 'Loading the photo…')
+}
+
+/** What shows in place of an edit that cannot run in this browser (EDIT-002.12). */
+export function unavailableText(): string {
+	return t('honeycomb', 'Editing is not available in this browser.')
+}
+
+/** What shows when the photo to edit did not load. */
+export function photoNotLoadedText(): string {
+	return t('honeycomb', 'This photo could not be loaded.')
+}
+
+/** What a save that did not reach the server says while the edit stays open (EDIT-004.12). */
+function offlineText(): string {
+	return t('honeycomb', 'No connection. Your changes are still here.')
+}
+
+/** Why a save failed; it names the file when only one sidecar of a pair did (EDIT-004.12). */
+export function notSavedText(failed: readonly SidecarFailure[]): string {
+	const [first] = failed
+	if (first === undefined) {
+		return t('honeycomb', 'Could not save the edit')
+	}
+	const { picture: { raw, rendered }, path, reason } = first
+	const message = raw !== null && rendered !== null && failed.length === 1
+		? t('honeycomb', 'Could not save the edit to {file}', { file: path.slice(path.lastIndexOf('/') + 1) }, undefined, PLAIN_TEXT)
+		: t('honeycomb', 'Could not save the edit')
+	return t('honeycomb', '{message}. {reason}', { message, reason: sidecarFailureReason(reason) }, undefined, PLAIN_TEXT)
+}
+
+/** What an open edit says of a failed save; only a device without a connection is told so, a server that refuses is not. */
+export function openEditNotSavedText(failed: readonly SidecarFailure[], isOnline = navigator.onLine): string {
+	return !isOnline && failed.some(({ reason }) => reason === UNREACHABLE) ? offlineText() : notSavedText(failed)
 }

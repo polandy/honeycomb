@@ -129,8 +129,11 @@ defined once and listed here.
 | `--honeycomb-unflag-fill` | `#54585e` | Pressed *Unflag*, the *Undecided* bar segment; white icon and word. |
 | `--honeycomb-stage` | `#1a1a1a` | Background of the stage. |
 | `--honeycomb-stage-raised` | `#262626` | Bars, cards and the filmstrip on the stage. |
-| `--honeycomb-stage-border` | `#3d3d3d` | Borders on the stage. |
+| `--honeycomb-stage-hover` | `#2a2a2a` | Hover on the stage. |
+| `--honeycomb-stage-border`, `-strong` | `#3d3d3d`, `#8c8c8c` | Borders on the stage, and those of a control in Edit. |
 | `--honeycomb-stage-text`, `-muted` | `#f2f2f2`, `#b3b3b3` | Text on the stage. |
+| `--honeycomb-stage-text-success`, `-error`, `-warning` | `#5fd88a`, `#ff8c8c`, `#f5c26b` | Success, error and warning as text or icon on the stage. |
+| `--honeycomb-stage-tonal`, `-hover`, `-text` | `#1c3a4e`, `#26495f`, `#d5e8f4` | Tonal action in Edit. |
 | `--honeycomb-photo-shade` | `rgb(0 0 0 / 70%)` | The one shade behind white text or marks that lie on a photo. |
 | `--honeycomb-scrim` | `rgb(0 0 0 / 50%)` | Behind every drawer, sheet and dialog of ours. |
 | Colour labels | nine values in `src/cull/colour-labels.ts` | digiKam's labels; the file is their only definition. |
@@ -138,7 +141,8 @@ defined once and listed here.
 - Unpressed flag buttons are neutral with a coloured icon; only the pressed one fills.
 - **The stage is dark in every theme.** The loupe, the series viewer, the compare view and the
   filmstrip are one family: they set the stage tokens by redefining the `--color-*` variables on
-  their root, so every component inside them works unchanged. A photo is judged against a neutral
+  their root, so every component inside them works unchanged. The loupe and Edit take them from one
+  rule in `src/app/stage-tokens.css`. A photo is judged against a neutral
   dark surround, never against a themed or white one.
 - Text and marks on a photo are white on `--honeycomb-photo-shade` in both themes. A tile's
   bottom shade is a gradient from that shade to transparent.
@@ -237,7 +241,7 @@ Layers, lowest first; a new `z-index` takes one of these names, never a new numb
 | drawer | 2000 | Drawers and non-modal sheets |
 | stage | 10000 | Loupe, series viewer, compare |
 | toast | 10001 | The toast |
-| tooltip | 10002 | The tooltip |
+| tooltip | 100001 | The tooltip, above Nextcloud's menus (100000) |
 
 Nextcloud's dialogs bring their own layer and are not given one.
 
@@ -292,7 +296,8 @@ this section and to the mockup in the same pull request. Raw `<button>`, `<input
 | Menus (`NcActions`) | Secondary actions behind *More* (`⋯`), grouped, one separator per group | A destructive entry is last and red |
 
 Order of actions is fixed: *Pick*, *Unflag*, *Reject* (the reject-first loupe bar: *Undo*,
-*Reject*, *Next*). In a footer: further action · *Back* · *Cancel* · confirm, the confirm on the
+*Reject*, *Next*). The loupe's *Edit* stands between *Unflag* and *Reject*, neutral like *Unflag*
+(EDIT-004). In a footer: further action · *Back* · *Cancel* · confirm, the confirm on the
 right.
 
 ### 4.3 Choices and inputs
@@ -330,6 +335,7 @@ token when modal, a 60 % maximum height and the same ways to close.
 | `FileKindChip` | Which files a photo has: `RAW`, `JPG`, a missing one struck through | Complete, single, missing |
 | `FlagMark`, `SharpestMark`, `TilePills` | Read-only marks on a photo | — |
 | Stage (`PhotoLoupe`, `SeriesViewer`, `CompareTwo`) | One or two photos on the dark stage with title row, filmstrip and action bar | Loading (the thumbnail, then the preview), zoomed, chrome hidden, failed preview, end card |
+| `EditScreen` | Edit of one photo on the dark stage: title row, photo, and the settings as side panel or bottom sheet (EDIT-004) | Loading, saving, failed save, photo not loaded, no WebGL2 |
 | `LoupeFilmstrip` | Neighbours of the current photo | Current (2 px ring), flag marks |
 
 ### 4.6 Feedback
@@ -553,9 +559,9 @@ and dark, and a read of `src/`). None is fixed here; each becomes a `TODO.md` it
    `folder-tree.css`, `GridMoreMenu.vue`, `SaveState.vue`).
 2. The phone query is defined twice in JavaScript and 520/560 are repeated as constants
    (`LoupeTitleRow.vue`, `FolderLevelHeader.vue`, `CompareTwo.vue`, `src/logic/compare-grid.ts`).
-3. The stage: the filmstrip uses `#111`/`#333`, the loupe `#1a1a1a`/`#3d3d3d`; the series viewer
-   and the compare view follow the theme instead of the stage (`LoupeFilmstrip.vue`,
-   `photo-loupe.css`, `SeriesViewer.vue`, `CompareTwo.vue`).
+3. The stage: the filmstrip uses `#111`/`#333` instead of the stage tokens; the series viewer and
+   the compare view follow the theme instead of the stage (`LoupeFilmstrip.vue`,
+   `SeriesViewer.vue`, `CompareTwo.vue`).
 4. Shade on photos has five strengths, 55 % to 72 % (`ShakeHint.vue`, `TilePills.vue`,
    `SharpestMark.vue`, `SeriesCompareCard.vue`, `photo-tile.css`).
 5. Scrim and shadows with raw values where a token exists (`job-panel.css`, `GridDoneBand.vue`,

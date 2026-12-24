@@ -34,8 +34,8 @@ const props = withDefaults(defineProps<{
 	/** The sharpest photo of each series, whose thumbnail is marked (SERIES-007.4). */
 	sharpest?: ReadonlySet<Picture<SourceEntry>>
 	imageUrl: ImageUrlFor
-	/** Whether *Pin the filmstrip* is on; its toggle sits at the strip's end. */
-	pinned: boolean
+	/** Whether *Pin the filmstrip* is on; its toggle sits at the strip's end, and null shows none. */
+	pinned: boolean | null
 	observeSize?: ObserveSize
 	/** Opens the compare on the series of the photo at that index, the frame's first; the frame's tab shows only with it (LOUPE-001.19). */
 	onCompareSeries?: ((index: number) => void) | undefined
@@ -133,6 +133,7 @@ watch([() => props.index, viewport], centre, { flush: 'post' })
 			</div>
 		</nav>
 		<button
+			v-if="props.pinned !== null"
 			type="button"
 			class="loupe-filmstrip__pin"
 			:aria-label="t('honeycomb', 'Pin filmstrip')"

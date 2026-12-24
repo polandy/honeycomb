@@ -139,6 +139,13 @@ Tap a tile to open the **loupe**: one photo full screen.
   down (reject), or use the keys. Below the photo you set stars, a colour label and *Keep RAW*.
   After a pick or reject the loupe goes on to the next undecided photo; the settings change the
   swipes and turn this off.
+- **Edit** (`Shift+E`) opens the photo's settings: Light, Colour, Effects and Detail sliders, and
+  **Auto**, which sets the Light and Colour sliders for you. **Done** saves and returns to the loupe,
+  which then shows the edited photo; **Cancel** drops the changes. The message after *Done* has
+  **Undo**. The photo file itself never changes: the settings are written to its sidecar. With the
+  *Reject* and *Next* buttons, *Edit* is in the ⋯ menu. A photo you may not change, a video, a
+  search result and a photo in Immich have no *Edit*. The keys inside *Edit* are in
+  [keyboard shortcuts](keyboard-shortcuts.md#edit).
 - **Info** (`I`) shows the photo's files, its decision and tags.
 - The **filmstrip** shows the photos around the current one; a primary frame marks a series.
 

@@ -6,6 +6,7 @@
 import { computed, onMounted, onUpdated, useTemplateRef } from 'vue'
 import NcSelect from '@nextcloud/vue/components/NcSelect'
 import { tip } from '../shared/tooltip-flow.ts'
+import { setAriaDisabled } from './aria-disabled.ts'
 import { CHANGE } from './edit-rows.ts'
 import { savingText } from './edit-text.ts'
 
@@ -16,6 +17,8 @@ const props = defineProps<{
 	value: number
 	/** Whether a save runs: the choice stays readable, but cannot be changed. */
 	disabled: boolean
+	/** Why nothing can change now, in the tooltips; a running save by default. */
+	waitText?: string | undefined
 }>()
 
 const emit = defineEmits<{
@@ -57,7 +60,7 @@ function guardOpening(event: MouseEvent | KeyboardEvent) {
 
 /** Tells the combobox itself: NcSelect passes no attribute on to it, and its `disabled` would take the focus away. */
 function markCombobox() {
-	root.value?.querySelector('[role="combobox"]')?.setAttribute('aria-disabled', String(props.disabled))
+	setAriaDisabled(root.value?.querySelector('[role="combobox"]'), props.disabled)
 }
 
 onMounted(markCombobox)
@@ -72,7 +75,7 @@ onUpdated(markCombobox)
 		role="group"
 		:aria-label="props.label"
 		:aria-disabled="props.disabled ? 'true' : undefined"
-		v-bind="tip(props.disabled ? savingText() : props.label)"
+		v-bind="tip(props.disabled ? props.waitText ?? savingText() : props.label)"
 		@mousedown.capture="guardOpening"
 		@keydown.capture="guardOpening">
 		<span class="edit-select-row__label" aria-hidden="true">{{ props.label }}</span>

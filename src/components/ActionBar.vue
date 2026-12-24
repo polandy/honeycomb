@@ -6,10 +6,12 @@
 import type { CommonDecision, DecisionIntent } from '../logic/decision-change.ts'
 
 import { computed } from 'vue'
+import EditButton from '../edit/EditButton.vue'
 import AppIcon from './AppIcon.vue'
 import ColourLabels from './ColourLabels.vue'
 import FlagButtons from './FlagButtons.vue'
 import StarRating from './StarRating.vue'
+import { useEditEntry } from '../edit/edit-button.ts'
 import { t } from '../shared/l10n.ts'
 
 const props = withDefaults(defineProps<{
@@ -34,6 +36,10 @@ const props = withDefaults(defineProps<{
 const emit = defineEmits<{ decide: [intent: DecisionIntent], tag: [] }>()
 
 const loupe = computed(() => props.layout === 'loupe')
+const edit = useEditEntry()
+/** Whether the loupe's *Edit* has its place here: beside the flags, or first in the row without them (EDIT-004.1). */
+const placesEdit = computed(() => loupe.value && edit !== null && edit.offered.value && !edit.inMenu.value)
+const showsEdit = computed(() => placesEdit.value && edit?.editable.value)
 const off = computed(() => props.disabled || props.readOnly)
 </script>
 
@@ -44,9 +50,14 @@ const off = computed(() => props.disabled || props.readOnly)
 				size="large"
 				:flag="props.common.flag"
 				:disabled="off"
-				@flag="emit('decide', { kind: 'flag', flag: $event })" />
+				@flag="emit('decide', { kind: 'flag', flag: $event })">
+				<template v-if="placesEdit" #afterUnflag>
+					<EditButton v-if="showsEdit" size="large" @click="edit?.open()" />
+				</template>
+			</FlagButtons>
 		</div>
 		<div class="action-bar__row">
+			<EditButton v-if="showsEdit && !props.flags" size="row" @click="edit?.open()" />
 			<slot />
 			<span v-if="props.readOnly" class="action-bar__note">{{ t('honeycomb', 'Read only') }}</span>
 			<StarRating :rating="props.common.rating" :disabled="off" @rate="emit('decide', { kind: 'rating', rating: $event })" />
@@ -146,6 +157,33 @@ const off = computed(() => props.disabled || props.readOnly)
 	align-items: center;
 	justify-content: center;
 	gap: calc(1.5 * var(--default-grid-baseline)) calc(3.5 * var(--default-grid-baseline));
+}
+
+@media (orientation: portrait) {
+	.action-bar--loupe {
+		container: loupe-bar / inline-size;
+	}
+}
+
+/* A window below 400 px less the bar's padding: Edit shows its glyph only and the flags sit closer, so their words fit in a wide font too (EDIT-004.1). */
+@container loupe-bar (max-width: 383px) {
+	.action-bar--loupe .action-bar__flags :deep(.flag-buttons),
+	.action-bar--loupe .action-bar__flags :deep(.flag-buttons__button) {
+		gap: var(--default-grid-baseline);
+	}
+
+	.action-bar--loupe .action-bar__flags :deep(.flag-buttons__button) {
+		padding-inline: 0;
+	}
+
+	.action-bar--loupe .action-bar__flags :deep(.flag-buttons__extra) {
+		flex: none;
+		width: 44px;
+	}
+
+	.action-bar--loupe :deep(.edit-button__label) {
+		display: none;
+	}
 }
 
 @media (orientation: landscape) {

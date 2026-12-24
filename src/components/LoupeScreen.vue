@@ -8,14 +8,18 @@ import type { DecisionIntent } from '../logic/decision-change.ts'
 import type { SourceEntry } from '../logic/listing.ts'
 import type { Picture } from '../logic/pairing.ts'
 import type { Series } from '../logic/series.ts'
+import type { EditStep } from '../logic/undo.ts'
+import type { Writability } from '../logic/writability.ts'
 import type { LoupeEndSummary, LoupeFolderEnd, LoupeMode, LoupeResults } from '../loupe/photo-loupe-props.ts'
 
 import { computed, onBeforeUnmount, useTemplateRef, watch } from 'vue'
+import EditScreen from '../edit/EditScreen.vue'
 import LoupeLookalikeGroup from './LoupeLookalikeGroup.vue'
 import PhotoLoupe from './PhotoLoupe.vue'
 import SaveState from './SaveState.vue'
 import { listHashRuns, queueHashRuns } from '../api/hash-runs.ts'
 import { useCullContext } from '../cull/cull-context.ts'
+import { useLoupeEdit } from '../edit/use-loupe-edit.ts'
 import { useGridSubtree } from '../grid/grid-subtree.ts'
 import { BROWSE_VIEW } from '../logic/browse-preset.ts'
 import { cullFilterName } from '../logic/context-line.ts'
@@ -28,6 +32,7 @@ import { readLookalikeGroup } from '../logic/lookalike-group.ts'
 import { DECISIONS_ONLY, EVERYTHING, PROTECTED_ORIGINALS } from '../logic/opened-source.ts'
 import { flagCounts as flagTally } from '../logic/picture-filter.ts'
 import { stepFileId } from '../logic/undo.ts'
+import { isVideoEntry } from '../logic/video.ts'
 import { cullContext } from '../loupe/context-line-flow.ts'
 import { cullGroupFlags } from '../loupe/cull-group-flags.ts'
 import { LOOKALIKE_PHASE } from '../loupe/loupe-lookalikes.ts'
@@ -38,6 +43,7 @@ import { useLookalikeFlags } from '../loupe/use-lookalike-flags.ts'
 import { useLookalikeGroup } from '../loupe/use-lookalike-group.ts'
 import { browserSchedule } from '../shared/browser-schedule.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
+import { t } from '../shared/l10n.ts'
 
 const { cull, staleSidecarOf, decide, decideSaying, undoSaying, rotation, deleting, moving, downloading, seriesCompare, unsaved, saves, tagEntry, home, folderTree, loupe, restOffer, toast, toastError, flagApi, settings, updateSettings, viewState, storage, imageUrl, originalsProtected, lookalikeRemoval, sections, modes } = useCullContext()
 const { folderSet } = cull
@@ -174,6 +180,23 @@ function undoShown() {
 	}
 }
 
+const WRITABLE: Writability = 'writable'
+/** What the shown pictures allow: the results only decisions. */
+const capabilities = computed(() => (results.value !== null ? DECISIONS_ONLY : originalsProtected ? PROTECTED_ORIGINALS : EVERYTHING))
+const edit = useLoupeEdit({
+	shown: () => shown.value,
+	offers: () => capabilities.value.rotate,
+	mayEdit: (picture) => cull.writabilityOf(picture) === WRITABLE && !isVideoEntry(imageMember(picture)),
+	inMenu: status.barShown,
+	element: () => photoLoupe.value?.$el ?? null,
+})
+
+/** Keeps a saved edit for undo and says so, with *Undo* while its photo still shows (EDIT-004.9, .11, .13). */
+function editSaved(step: EditStep, stepped: boolean) {
+	cull.note(step)
+	toast(t('honeycomb', 'Edit saved'), stepped ? null : { label: t('honeycomb', 'Undo'), run: undoShown })
+}
+
 /** Opens the compare on the shown series, landing the loupe where it closes. */
 function compareSeries(series: Series<Picture<SourceEntry>>, picture: Picture<SourceEntry>) {
 	assertListedSeries(series)
@@ -221,17 +244,22 @@ async function openContext(to: ContextTarget) {
 	}
 }
 
-defineExpose({ loupe: photoLoupe, groupShown: computed(() => groupPhoto.value !== null) })
+/** The open loupe for the app's keys, with the key of Edit. */
+const keyed = computed(() => (photoLoupe.value === null ? null : { hotkeys: { ...photoLoupe.value.hotkeys, edit: edit.open } }))
+
+defineExpose({ loupe: keyed, groupShown: computed(() => groupPhoto.value !== null) })
 </script>
 
 <template>
 	<PhotoLoupe
 		v-if="shown !== null && folderSet !== null"
 		ref="photoLoupe"
+		:inert="edit.isOpen.value"
+		:class="{ 'loupe-screen__loupe--behind': edit.isOpen.value }"
 		:index="shown.index"
 		:pictures="shown.pictures"
 		:folderSet="folderSet"
-		:capabilities="results !== null ? DECISIONS_ONLY : originalsProtected ? PROTECTED_ORIGINALS : EVERYTHING"
+		:capabilities="capabilities"
 		:decisionOf="cull.decisionOf"
 		:decidedOf="cull.decidedOf"
 		:seriesOf="cull.seriesOf.value"
@@ -284,6 +312,19 @@ defineExpose({ loupe: photoLoupe, groupShown: computed(() => groupPhoto.value !=
 			<SaveState :pending="saves.pending.value" :notSaved="saves.notSaved.value" :word="word" />
 		</template>
 	</PhotoLoupe>
+	<EditScreen
+		v-if="edit.isOpen.value && edit.context !== null && shown !== null"
+		:context="edit.context"
+		:pictures="shown.pictures"
+		:index="shown.index"
+		:decisionOf="cull.decisionOf"
+		:seriesOf="cull.seriesOf.value"
+		:imageUrl="imageUrl"
+		:say="toast"
+		:sayError="toastError"
+		@goTo="loupe.page"
+		@savedEdit="editSaved"
+		@leave="edit.close" />
 	<LoupeLookalikeGroup
 		v-if="groupPhoto !== null && photoLoupe !== null"
 		:state="photoLoupe.lookalikes.state.value"
@@ -305,3 +346,10 @@ defineExpose({ loupe: photoLoupe, groupShown: computed(() => groupPhoto.value !=
 		@compare="fireAndLog(groupCompare.start($event), 'queue the server hash run of the group')"
 		@openSelectionFolder="fireAndLog(openSelectionFolder($event), 'hand a locked copy to Selection folders')" />
 </template>
+
+<style scoped>
+/* Edit covers the loupe, which keeps its place and zoom behind it. */
+.loupe-screen__loupe--behind {
+	visibility: hidden;
+}
+</style>

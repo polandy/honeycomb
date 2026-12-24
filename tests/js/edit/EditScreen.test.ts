@@ -1,0 +1,366 @@
+// SPDX-FileCopyrightText: 2026 honeycomb contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// @vitest-environment happy-dom
+import type { ListingEntry } from '../../../src/logic/listing.ts'
+import type { Picture } from '../../../src/logic/pairing.ts'
+import type { SidecarFailure } from '../../../src/logic/sidecar-sync.ts'
+import type { ToastAction } from '../../../src/shared/toast.ts'
+import type { Faults } from './fake-webgl.ts'
+
+import { flushPromises } from '@vue/test-utils'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { nextTick } from 'vue'
+import LoupeFilmstrip from '../../../src/components/LoupeFilmstrip.vue'
+import EditScreen from '../../../src/edit/EditScreen.vue'
+import { UNDECIDED } from '../../../src/logic/decision.ts'
+import { logger } from '../../../src/shared/logger.ts'
+import { fakeScheduler } from '../fake-scheduler.ts'
+import { deferred, exposed, failureOf, fakeEditContext, photo, sourceNamed } from './edit-fakes.ts'
+import { fakeStageSize, mountWithEdit, runFrames, useWebGl, withFrames } from './mount-edit.ts'
+
+withFrames()
+beforeEach(() => {
+	vi.spyOn(logger, 'warn').mockImplementation(() => undefined)
+	vi.spyOn(logger, 'error').mockImplementation(() => undefined)
+})
+
+interface Setup {
+	fake?: Parameters<typeof fakeEditContext>[0]
+	pictures?: Picture<ListingEntry>[]
+	index?: number
+	wide?: boolean
+	webgl?: Faults | null
+}
+
+/** The edit screen over fakes, with its toasts recorded; `ready` is how it is once the photo shows. */
+function mountScreen({ fake = {}, pictures = [photo(1), photo(2), photo(3)], index = 0, wide = true, webgl = {} }: Setup = {}) {
+	useWebGl(webgl)
+	vi.stubGlobal('matchMedia', () => ({ matches: wide, addEventListener: () => undefined, removeEventListener: () => undefined }))
+	const { context, calls } = fakeEditContext(fake)
+	const toasts: { kind: 'say' | 'error', text: string, action: ToastAction | null }[] = []
+	const record = (kind: 'say' | 'error') => (text: string, action: ToastAction | null = null) => {
+		const toast = { kind, text, action }
+		toasts.push(toast)
+		return () => void toasts.splice(toasts.indexOf(toast), toasts.includes(toast) ? 1 : 0)
+	}
+	const scheduler = fakeScheduler()
+	const mounted = mountWithEdit(EditScreen, {
+		context,
+		pictures,
+		index,
+		decisionOf: () => UNDECIDED,
+		seriesOf: new Map(),
+		imageUrl: (fileId: number, size: number) => `/${fileId}/${size}`,
+		say: record('say'),
+		sayError: record('error'),
+		schedule: scheduler.schedule,
+		observeSize: fakeStageSize().observeSize,
+	}, { context })
+	const { wrapper } = mounted
+	const root = wrapper.get<HTMLElement>('.edit-screen')
+	const button = (name: string) => wrapper.findAll('button').find((each) => each.attributes('aria-label') === name || each.text() === name)!
+	const exposure = () => wrapper.findAll<HTMLInputElement>('input[type=range]')[0]!
+	const settle = async () => {
+		await flushPromises()
+		runFrames()
+		await flushPromises()
+	}
+	/** Moves Exposure to +1.00, which is 20 steps above the slider's middle. */
+	const change = async () => {
+		await exposure().setValue('120')
+		await exposure().trigger('change')
+	}
+	const press = async (key: string, fields: KeyboardEventInit = {}, target: Element = document.body) => {
+		const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...fields })
+		target.dispatchEvent(event)
+		await flushPromises()
+		return event
+	}
+	return { ...mounted, context, calls, toasts, scheduler, pictures, root, button, exposure, settle, change, press }
+}
+
+describe('opening Edit', () => {
+	// spec: EDIT-004.1
+	it('shows the photo with its saved edit on the sliders and takes the focus to the first group', async () => {
+		const { root, exposure, settle, context } = mountScreen({ fake: { stored: new Map([[1, exposed(0.5)]]) } })
+		await settle()
+
+		expect(root.attributes()).toMatchObject({ role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Edit IMG_1', 'data-settled': 'true' })
+		expect(exposure().attributes('aria-valuetext')).toBe('+0.50')
+		expect(document.activeElement?.textContent).toContain('Light')
+		expect(context.open.value).not.toBeNull()
+	})
+
+	it('shows a preview, blocks the sliders and draws a progress line once the photo takes longer than an instant', async () => {
+		const loading = deferred<ReturnType<typeof sourceNamed>>()
+		const { wrapper, root, exposure, scheduler, settle } = mountScreen({ fake: { load: () => loading.promise } })
+		await flushPromises()
+
+		expect(wrapper.get('.edit-preview').attributes('src')).toContain('/1/')
+		expect(root.attributes('data-settled')).toBe('false')
+		expect(exposure().attributes('aria-disabled')).toBe('true')
+		expect(wrapper.find('[role=progressbar]').exists()).toBe(false)
+		scheduler.fire()
+		await nextTick()
+		expect(wrapper.find('[role=progressbar]').exists()).toBe(true)
+
+		loading.resolve(sourceNamed('late'))
+		await settle()
+		expect(wrapper.find('[role=progressbar]').exists()).toBe(false)
+		expect(exposure().attributes('aria-disabled')).toBeUndefined()
+		expect(wrapper.find('.edit-preview').exists()).toBe(false)
+	})
+
+	// spec: EDIT-004.3
+	it.each([[true, 1, 0], [false, 0, 1]])('shows the side panel with the rail and the filmstrip on a wide screen (%s), else the sheet', async (wide, panels, sheets) => {
+		const { wrapper, settle } = mountScreen({ wide })
+		await settle()
+
+		expect(wrapper.findAll('.edit-panel--panel')).toHaveLength(panels)
+		expect(wrapper.findAll('.edit-rail')).toHaveLength(panels)
+		expect(wrapper.findAll('.loupe-filmstrip')).toHaveLength(panels)
+		expect(wrapper.findAll('.edit-panel--sheet')).toHaveLength(sheets)
+		expect(wrapper.findAll('[data-actions="More"]')).toHaveLength(sheets)
+	})
+})
+
+describe('leaving Edit', () => {
+	// spec: EDIT-004.9
+	it.each(['Done', 'Enter', 'Escape'])('saves once by %s and closes after the answer', async (way) => {
+		const answer = deferred<SidecarFailure[]>()
+		const { wrapper, button, change, press, settle, calls, exposure } = mountScreen({ fake: { write: () => answer.promise } })
+		await settle()
+		await change()
+		const act = () => (way === 'Done' ? button('Done').trigger('click') : press(way))
+
+		await act()
+		await press('Escape')
+		expect(calls.writes).toEqual([[{ name: 'IMG_1', settings: exposed(1) }]])
+		expect(wrapper.emitted('leave')).toBeUndefined()
+		expect(wrapper.get('.edit-title-row__done').attributes()).toMatchObject({ 'aria-busy': 'true', 'aria-disabled': 'true' })
+		expect(wrapper.get('.edit-title-row__done').text()).toBe('Saving…')
+		expect(exposure().attributes('aria-disabled')).toBe('true')
+
+		answer.resolve([])
+		await flushPromises()
+		expect(calls.writes).toHaveLength(1)
+		expect(wrapper.emitted('leave')?.length).toBeGreaterThan(0)
+		expect(wrapper.emitted('savedEdit')).toHaveLength(1)
+		expect(wrapper.emitted('savedEdit')![0]![1]).toBe(false)
+	})
+
+	it('closes without a write when nothing changed', async () => {
+		const { wrapper, button, settle, calls } = mountScreen()
+		await settle()
+		await button('Done').trigger('click')
+		await flushPromises()
+
+		expect(wrapper.emitted('leave')).toHaveLength(1)
+		expect(wrapper.emitted('savedEdit')).toBeUndefined()
+		expect(calls.writes).toEqual([])
+	})
+
+	// spec: EDIT-004.10
+	it('writes nothing on Cancel', async () => {
+		const { wrapper, button, change, settle, calls } = mountScreen()
+		await settle()
+		await change()
+		await button('Cancel').trigger('click')
+
+		expect(wrapper.emitted('leave')).toHaveLength(1)
+		expect(calls.writes).toEqual([])
+	})
+
+	// spec: EDIT-004.12
+	it('stays open with the change after a failed save and saves by the next Done', async () => {
+		const picture = photo(1)
+		let failed: SidecarFailure[] = [failureOf(picture, 'locked')]
+		const { wrapper, button, change, settle, toasts, exposure } = mountScreen({ pictures: [picture], fake: { write: async () => failed } })
+		await settle()
+		await change()
+		await button('Done').trigger('click')
+		await flushPromises()
+
+		expect(wrapper.emitted('leave')).toBeUndefined()
+		expect(toasts.map(({ kind, text }) => [kind, text])).toEqual([['error', 'Could not save the edit. The sidecar is locked (another process is writing to it)']])
+		expect(exposure().attributes('aria-valuetext')).toBe('+1.00')
+
+		failed = []
+		await button('Done').trigger('click')
+		await flushPromises()
+		expect(wrapper.emitted('leave')).toHaveLength(1)
+		expect(toasts).toEqual([])
+	})
+
+	// spec: EDIT-004.11
+	it('asks before the page closes only while a change is unsaved, and saves when the app navigates', async () => {
+		const { wrapper, change, settle, context, calls } = mountScreen()
+		const closes = () => !window.dispatchEvent(new Event('beforeunload', { cancelable: true }))
+		await settle()
+		expect(closes()).toBe(false)
+		await change()
+		expect(closes()).toBe(true)
+
+		expect(await context.open.value!.finish()).toBe(true)
+		expect(calls.writes).toHaveLength(1)
+		expect(closes()).toBe(false)
+		expect(wrapper.emitted('leave')).toHaveLength(1)
+	})
+
+	it('takes its keys, its delay and its place in the app back when it closes', async () => {
+		const { close, press, context, scheduler, calls, change, settle } = mountScreen()
+		await settle()
+		await change()
+		close()
+
+		expect(context.open.value).toBeNull()
+		expect((await press('Enter')).defaultPrevented).toBe(false)
+		expect(calls.writes).toEqual([])
+		expect(scheduler.timers.every(({ cancelled }) => cancelled)).toBe(true)
+	})
+})
+
+describe('stepping in Edit', () => {
+	// spec: EDIT-004.11
+	it('saves, goes to the next photo and shows that one\'s edit', async () => {
+		const { wrapper, live, change, press, settle, calls, exposure, root } = mountScreen({ fake: { stored: new Map([[2, exposed(-0.5)]]) } })
+		await settle()
+		await change()
+		await press('ArrowRight')
+
+		expect(calls.writes).toEqual([[{ name: 'IMG_1', settings: exposed(1) }]])
+		expect(wrapper.emitted('savedEdit')![0]![1]).toBe(true)
+		expect(wrapper.emitted('goTo')).toEqual([[1]])
+		live.index = 1
+		await settle()
+		expect(root.attributes('aria-label')).toBe('Edit IMG_2')
+		expect(exposure().attributes('aria-valuetext')).toBe('−0.50')
+
+		await press('ArrowLeft')
+		expect(wrapper.emitted('goTo')).toEqual([[1], [0]])
+	})
+
+	it('steps by the filmstrip, stops at the ends, and leaves the arrows to a focused slider', async () => {
+		const { wrapper, press, settle, exposure } = mountScreen()
+		await settle()
+		await press('ArrowLeft')
+		await press('ArrowRight', {}, exposure().element)
+		expect(exposure().attributes('aria-valuetext')).toBe('+0.05')
+		expect(wrapper.emitted('goTo')).toBeUndefined()
+
+		wrapper.getComponent(LoupeFilmstrip).vm.$emit('select', 2)
+		await flushPromises()
+		expect(wrapper.emitted('goTo')).toEqual([[2]])
+	})
+})
+
+describe('changing the edit', () => {
+	// spec: EDIT-003.1
+	it('runs Auto by A as one step that its toast takes back', async () => {
+		const { press, settle, toasts, exposure } = mountScreen()
+		await settle()
+		await press('a')
+		expect(exposure().attributes('aria-valuetext')).not.toBe('0')
+		expect(toasts.map(({ text, action }) => [text, action?.label])).toEqual([['Auto set the Light and Colour sliders', 'Undo']])
+
+		toasts[0]!.action!.run()
+		await nextTick()
+		expect(exposure().attributes('aria-valuetext')).toBe('0')
+	})
+
+	// spec: EDIT-004.14
+	it('resets every slider as one step, which undo takes back', async () => {
+		const { button, change, press, settle, exposure } = mountScreen()
+		await settle()
+		await change()
+		await button('Reset edit').trigger('click')
+		expect(exposure().attributes('aria-valuetext')).toBe('0')
+
+		await press('z', { ctrlKey: true })
+		expect(exposure().attributes('aria-valuetext')).toBe('+1.00')
+		await press('z', { ctrlKey: true, shiftKey: true })
+		expect(exposure().attributes('aria-valuetext')).toBe('0')
+	})
+
+	it('zooms by Z and goes to the panel by Adjust', async () => {
+		const { wrapper, button, press, settle } = mountScreen()
+		await settle()
+		const fit = wrapper.get('canvas.edit-stage__photo').attributes('style')
+		await press('z')
+		expect(wrapper.get('canvas.edit-stage__photo').attributes('style')).not.toBe(fit)
+
+		button('Done').element.focus()
+		await button('Adjust').trigger('click')
+		expect(document.activeElement?.textContent).toContain('Light')
+	})
+
+	// spec: EDIT-004.17
+	it('lists the lines the open edit would write, and none for a neutral one', async () => {
+		const { wrapper, button, change, press, settle } = mountScreen()
+		await settle()
+		await button('What is saved').trigger('click')
+		expect(wrapper.get('[name="What is saved"]').text()).toContain('Nothing: this photo has no edit.')
+		await wrapper.get('[name="What is saved"]').findAll('button').at(-1)!.trigger('click')
+		expect(wrapper.find('[name="What is saved"]').exists()).toBe(false)
+
+		await change()
+		await button('What is saved').trigger('click')
+		const lines = wrapper.findAll('.saved-lines li').map((line) => line.text())
+		expect(lines).toContain('crs:Exposure2012="+1.00"')
+		expect(lines.every((line) => line.startsWith('crs:'))).toBe(true)
+		wrapper.get('[name="What is saved"]').element.setAttribute('aria-modal', 'true')
+		await press('Escape')
+		expect(wrapper.emitted('leave')).toBeUndefined()
+	})
+})
+
+describe('a photo that cannot be edited now', () => {
+	it('says that it did not load, tries again, and keeps Cancel', async () => {
+		let isBroken = true
+		const { wrapper, button, settle } = mountScreen({ fake: { load: async (_picture, url) => {
+			if (isBroken) {
+				throw new Error('no pixels')
+			}
+			return sourceNamed(url)
+		} } })
+		await settle()
+		expect(wrapper.get('[role=alert]').text()).toContain('This photo could not be loaded.')
+		expect(button('Cancel')).toBeDefined()
+		expect(button('Done')).toBeUndefined()
+		expect(wrapper.find('.edit-panel').exists()).toBe(false)
+
+		isBroken = false
+		await button('Try again').trigger('click')
+		await settle()
+		expect(wrapper.find('[role=alert]').exists()).toBe(false)
+		expect(button('Done')).toBeDefined()
+	})
+
+	// spec: EDIT-002.12
+	it('says that editing is not available without WebGL2 and offers only Cancel', async () => {
+		const { wrapper, button, settle } = mountScreen({ webgl: null })
+		await settle()
+
+		expect(wrapper.get('[role=alert]').text()).toBe('Editing is not available in this browser.')
+		expect(button('Try again')).toBeUndefined()
+		expect(button('Done')).toBeUndefined()
+		await button('Cancel').trigger('click')
+		expect(wrapper.emitted('leave')).toHaveLength(1)
+	})
+})
+
+describe('the tooltips of Edit', () => {
+	// spec: EDIT-004.21
+	it.each([true, false])('name every button without a native title, and why one cannot run (wide: %s)', async (wide) => {
+		const { wrapper, button, settle } = mountScreen({ wide })
+		await settle()
+
+		expect(wrapper.findAll('[title]:not([title=""])')).toEqual([])
+		const own = [...wrapper.findAll('.edit-title-row > button, .edit-rail > button')]
+		expect(own.length).toBeGreaterThanOrEqual(wide ? 7 : 4)
+		expect(own.filter((each) => !each.attributes('data-tip'))).toEqual([])
+		expect(button('Undo').attributes()).toMatchObject({ 'aria-disabled': 'true', 'data-tip': 'Nothing to undo' })
+		expect(button('Redo').attributes()).toMatchObject({ 'aria-disabled': 'true', 'data-tip': 'Nothing to redo' })
+		expect(button('Done').attributes('data-tip-key')).toBe('Enter')
+	})
+})

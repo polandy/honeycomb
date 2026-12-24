@@ -4,8 +4,8 @@ import type { AuxMaps } from '../logic/edit/aux.ts'
 import type { InputKind, Rgb, WhiteBalance } from '../logic/edit/schema.ts'
 import type { Size } from '../logic/loupe-zoom.ts'
 
-import { buildAux } from '../logic/edit/aux.ts'
-import { createCanvas, EditingUnavailableError } from './webgl-support.ts'
+import { buildAux, MAPS_EDGE } from '../logic/edit/aux.ts'
+import { context2dOf, createCanvas } from './webgl-support.ts'
 
 type Pixels = ImageBitmap | HTMLImageElement | ImageData
 
@@ -25,8 +25,6 @@ export interface EditSource {
 const RENDERED: InputKind = 'rendered'
 const LEVELS = 255
 const RGBA_SIZE = 4
-/** The long edge of the copy the blurred maps are made from, at most. */
-const MAPS_EDGE = 480
 
 /** The size of a picture's copy for the blurred maps. */
 export function mapsSize({ width, height }: Size): Size {
@@ -35,18 +33,14 @@ export function mapsSize({ width, height }: Size): Size {
 }
 
 /** The size of the pixels; an image element's own size is the one it is laid out with. */
-function sizeOf(image: Pixels): Size {
+export function sizeOfPixels(image: Pixels): Size {
 	return 'naturalWidth' in image ? { width: image.naturalWidth, height: image.naturalHeight } : image
 }
 
 /** A canvas of the size and its 2D context. */
 function drawingOf({ width, height }: Size, newCanvas: () => HTMLCanvasElement) {
 	const canvas = Object.assign(newCanvas(), { width, height })
-	const context = canvas.getContext('2d', { willReadFrequently: true })
-	if (context === null) {
-		throw new EditingUnavailableError('the browser gives no 2D context')
-	}
-	return { canvas, context }
+	return { canvas, context: context2dOf(canvas, { willReadFrequently: true }) }
 }
 
 /** The pixels of the picture at a smaller size, halved step by step, so that no pixel is skipped. */
@@ -62,7 +56,7 @@ function reduced(image: Pixels, size: Size, newCanvas: () => HTMLCanvasElement):
 	} else {
 		drawable = image
 	}
-	let { width, height } = sizeOf(image)
+	let { width, height } = sizeOfPixels(image)
 	for (;;) {
 		width = Math.max(size.width, Math.ceil(width / 2))
 		height = Math.max(size.height, Math.ceil(height / 2))
@@ -77,7 +71,7 @@ function reduced(image: Pixels, size: Size, newCanvas: () => HTMLCanvasElement):
 
 /** An 8-bit picture as an edit source; `size` is that of the full oriented picture. */
 export function sourceOfImage(image: Pixels, { width, height }: Size, newCanvas = createCanvas): EditSource {
-	const copy = reduced(image, mapsSize(sizeOf(image)), newCanvas)
+	const copy = reduced(image, mapsSize(sizeOfPixels(image)), newCanvas)
 	const maps = buildAux({
 		source: { kind: RENDERED },
 		width: copy.width,

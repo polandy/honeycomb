@@ -13,10 +13,12 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { reactive } from 'vue'
 import ActionBar from '../../../src/components/ActionBar.vue'
 import SeriesViewer from '../../../src/components/SeriesViewer.vue'
+import { EDIT_CONTEXT } from '../../../src/edit/edit-context.ts'
 import { UNDECIDED } from '../../../src/logic/decision.ts'
 import { DEFAULT_SETTINGS } from '../../../src/logic/settings.ts'
 import { SHARPNESS_METHOD } from '../../../src/logic/sharpness.ts'
 import { hotkeyListener } from '../../../src/shared/hotkeys-flow.ts'
+import { exposed, fakeEditContext, photo } from '../edit/edit-fakes.ts'
 import { fakeScheduler } from '../fake-scheduler.ts'
 import { installMarkedCatalogue, TRANSLATED_MARK, uninstallMarkedCatalogue } from '../l10n/marked-catalogue.ts'
 import { listingEntry, picturesOf } from '../logic/listing-entries.ts'
@@ -26,13 +28,14 @@ const SERIES = picturesOf([1, 2, 3].map((id) => listingEntry(id, `/Trip/IMG_${id
 const listeners: ((event: KeyboardEvent) => void)[] = []
 
 /** The viewer at `index` of the series on a 1000 × 600 stage, its keys on the window as the app installs them; `props` override the defaults. */
-async function mountViewer(index = 1, settings: Partial<Settings> = {}, pictures: Picture<ListingEntry>[] = SERIES, props: Record<string, unknown> = {}) {
+async function mountViewer(index = 1, settings: Partial<Settings> = {}, pictures: Picture<ListingEntry>[] = SERIES, props: Record<string, unknown> = {}, provide: Record<symbol, unknown> = {}) {
 	const decoded: string[] = []
 	const decided: [DecisionIntent, string][] = []
 	const decisions = reactive(new Map<string, Decision>())
 	const scheduler = fakeScheduler()
 	const wrapper = mount(SeriesViewer, {
 		attachTo: document.body,
+		global: { provide },
 		props: {
 			pictures,
 			index,
@@ -265,5 +268,22 @@ describe('SeriesViewer', () => {
 		wrapper.findComponent(ActionBar).vm.$emit('tag')
 
 		expect(wrapper.emitted('tag')!.map(([picture]) => (picture as Picture<ListingEntry>).baseName)).toEqual(['IMG_2', 'IMG_2'])
+	})
+})
+
+describe('SeriesViewer on edited photos', () => {
+	// spec: EDIT-004.9
+	it('reads and draws an edit that was not read before, also of a photo further on', async () => {
+		const pictures = [1, 2, 3, 4].map((id) => photo(id))
+		const { context, calls } = fakeEditContext({ stored: new Map([[1, exposed(1)], [4, exposed(2)]]) })
+		const { wrapper } = await mountViewer(0, {}, pictures, {}, { [EDIT_CONTEXT as symbol]: context })
+		const shown = () => wrapper.get('canvas[aria-label="IMG_1"], canvas[aria-label="IMG_4"]').attributes('data-painted')
+
+		expect(shown()).toBe('true')
+		expect(calls.painted).toContain(JSON.stringify(exposed(1)))
+		await wrapper.setProps({ index: 3 })
+		await flushPromises()
+		expect(shown()).toBe('true')
+		expect(calls.painted).toContain(JSON.stringify(exposed(2)))
 	})
 })

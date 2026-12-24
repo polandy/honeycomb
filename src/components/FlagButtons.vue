@@ -7,6 +7,7 @@ import type { Flag } from '../logic/decision.ts'
 
 import AppIcon from './AppIcon.vue'
 import { FLAG_ICONS, flagLabel } from '../cull/flag-icons.ts'
+import { FLAG } from '../logic/decision.ts'
 import { keyCap } from '../shared/hotkeys-flow.ts'
 import { t } from '../shared/l10n.ts'
 import { tip } from '../shared/tooltip-flow.ts'
@@ -22,6 +23,11 @@ const props = withDefaults(defineProps<{
 }>(), { disabled: false, size: 'small', subject: undefined })
 
 const emit = defineEmits<{ flag: [flag: Flag] }>()
+
+defineSlots<{
+	/** One more button after *Unflag*, such as the loupe's *Edit* (EDIT-004.1). */
+	afterUnflag?: () => unknown
+}>()
 
 /** A button's accessible name, with the subject where there is one. */
 const labelOf = (flag: Flag) => props.subject === undefined ? flagLabel(flag) : t('honeycomb', '{action} {subject}', { action: flagLabel(flag), subject: props.subject })
@@ -40,20 +46,23 @@ const FLAGS: readonly { flag: Flag, key: string }[] = [
 		:class="{ 'flag-buttons--large': props.size === 'large' }"
 		role="group"
 		:aria-label="t('honeycomb', 'Flag')">
-		<button
-			v-for="button in FLAGS"
-			:key="button.flag"
-			type="button"
-			class="flag-buttons__button"
-			:class="`flag-buttons__button--${button.flag}`"
-			:disabled="props.disabled"
-			:aria-pressed="props.flag === button.flag"
-			:aria-label="labelOf(button.flag)"
-			v-bind="tip(labelOf(button.flag), keyCap(button.key), true)"
-			@click="emit('flag', button.flag)">
-			<AppIcon :name="FLAG_ICONS[button.flag]" />
-			<span class="flag-buttons__label" :class="{ 'flag-buttons__label--wide': props.size !== 'large' }">{{ flagLabel(button.flag) }}</span>
-		</button>
+		<template v-for="button in FLAGS" :key="button.flag">
+			<button
+				type="button"
+				class="flag-buttons__button"
+				:class="`flag-buttons__button--${button.flag}`"
+				:disabled="props.disabled"
+				:aria-pressed="props.flag === button.flag"
+				:aria-label="labelOf(button.flag)"
+				v-bind="tip(labelOf(button.flag), keyCap(button.key), true)"
+				@click="emit('flag', button.flag)">
+				<AppIcon :name="FLAG_ICONS[button.flag]" />
+				<span class="flag-buttons__label" :class="{ 'flag-buttons__label--wide': props.size !== 'large' }">{{ flagLabel(button.flag) }}</span>
+			</button>
+			<div v-if="button.flag === FLAG.UNFLAGGED && $slots.afterUnflag" class="flag-buttons__extra">
+				<slot name="afterUnflag" />
+			</div>
+		</template>
 	</div>
 </template>
 
@@ -138,6 +147,13 @@ const FLAGS: readonly { flag: Flag, key: string }[] = [
 	gap: calc(2.5 * var(--default-grid-baseline));
 }
 
+.flag-buttons--large .flag-buttons__extra {
+	flex: 1;
+	min-height: 56px;
+	/* The margin Nextcloud gives the buttons beside it. */
+	margin: 3px;
+}
+
 .flag-buttons--large .flag-buttons__button {
 	flex: 1;
 	gap: calc(2 * var(--default-grid-baseline));
@@ -151,7 +167,7 @@ const FLAGS: readonly { flag: Flag, key: string }[] = [
 		position: absolute;
 		inset: 0 var(--photo-loupe-panel, 0px) 0 0;
 		display: grid;
-		grid-template-columns: var(--flag-buttons-rail) 1fr var(--flag-buttons-rail);
+		grid-template-columns: var(--flag-buttons-rail) 1fr auto 1fr var(--flag-buttons-rail);
 		grid-template-rows: 1fr auto 1fr;
 		gap: 0;
 		pointer-events: none;
@@ -172,17 +188,29 @@ const FLAGS: readonly { flag: Flag, key: string }[] = [
 	}
 
 	.flag-buttons--large .flag-buttons__button--rejected {
-		grid-area: 2 / 3;
+		grid-area: 2 / 5;
+	}
+
+	.flag-buttons--large .flag-buttons__button--unflagged,
+	.flag-buttons--large .flag-buttons__extra {
+		grid-row: 3;
+		align-self: end;
+		width: auto;
+		height: 56px;
+		min-height: 0;
+		margin: 0 6px calc(var(--photo-loupe-row, 56px) + var(--photo-loupe-filmstrip, 0px) + 2 * var(--default-grid-baseline));
+		pointer-events: auto;
+	}
+
+	/* Beside Unflag, which stays in the middle whether or not the photo has it. */
+	.flag-buttons--large .flag-buttons__extra {
+		grid-column: 4;
+		justify-self: start;
 	}
 
 	.flag-buttons--large .flag-buttons__button--unflagged {
-		grid-area: 3 / 2;
+		grid-column: 3;
 		flex-direction: row;
-		align-self: end;
-		justify-self: center;
-		width: auto;
-		height: 56px;
-		margin-bottom: calc(var(--photo-loupe-row, 56px) + var(--photo-loupe-filmstrip, 0px) + 2 * var(--default-grid-baseline));
 		padding: 0 calc(4 * var(--default-grid-baseline));
 	}
 }
@@ -193,7 +221,8 @@ const FLAGS: readonly { flag: Flag, key: string }[] = [
 		font-size: 13px;
 	}
 
-	.flag-buttons--large .flag-buttons__button--unflagged {
+	.flag-buttons--large .flag-buttons__button--unflagged,
+	.flag-buttons--large .flag-buttons__extra {
 		height: 44px;
 	}
 }

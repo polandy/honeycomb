@@ -11,6 +11,7 @@ import { computed, ref, useId, watch } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import EditGroup from './EditGroup.vue'
 import { registry as shipped } from '../logic/edit/registry.ts'
+import { keyCap } from '../shared/hotkeys-flow.ts'
 import { t } from '../shared/l10n.ts'
 import { ROVING_ITEM, useRovingFocus } from '../shared/roving-focus.ts'
 import { tip } from '../shared/tooltip-flow.ts'
@@ -24,11 +25,13 @@ const props = withDefaults(defineProps<{
 	layout: 'panel' | 'sheet'
 	/** The open group: the selected tab of the sheet, the last one opened in the panel. */
 	group: PanelTab
-	/** Whether a save runs: values stay readable, no control changes one. */
+	/** Whether a save runs or the photo loads: values stay readable, no control changes one. */
 	disabled?: boolean
+	/** Why nothing can change now, in the tooltips; a running save by default. */
+	waitText?: string | undefined
 	/** The adjustments the rows are built from. */
 	registry?: Registry
-}>(), { disabled: false, registry: () => shipped })
+}>(), { disabled: false, waitText: undefined, registry: () => shipped })
 
 const emit = defineEmits<{
 	change: [id: string, value: number]
@@ -56,7 +59,9 @@ const active = computed<PanelTab>(() => (props.group === CROP_TAB && slots.crop 
 const showsCrop = computed(() => active.value === CROP_TAB)
 /** The groups the layout holds; the sheet has one. */
 const shown = computed<readonly GroupId[]>(() => (isSheet.value && active.value !== CROP_TAB ? [active.value] : GROUPS))
-const autoTip = computed(() => tip(props.disabled ? savingText() : t('honeycomb', 'Set the Light and Colour sliders automatically')))
+/** The key map's entry of *Auto*. */
+const AUTO_KEY = 'edit-auto'
+const autoTip = computed(() => (props.disabled ? tip(props.waitText ?? savingText()) : tip(t('honeycomb', 'Set the Light and Colour sliders automatically'), keyCap(AUTO_KEY))))
 /** Selects a tab; focus and a press both ask for it. */
 function select(tab: PanelTab) {
 	if (tab !== props.group) {
@@ -147,6 +152,7 @@ watch([active, isSheet], () => {
 					:open="isSheet || open.has(each)"
 					:collapsible="!isSheet"
 					:disabled="props.disabled"
+					:waitText="props.waitText"
 					:registry="props.registry"
 					@change="(param, value) => emit('change', param, value)"
 					@gestureStart="emit('gestureStart')"

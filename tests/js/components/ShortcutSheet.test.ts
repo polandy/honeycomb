@@ -4,6 +4,7 @@
 import { mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import ShortcutSheet from '../../../src/components/ShortcutSheet.vue'
+import { withoutEditKeys } from '../../../src/edit/edit-context.ts'
 import { KEYMAP } from '../../../src/logic/hotkeys.ts'
 import { installMarkedCatalogue, TRANSLATED_MARK, uninstallMarkedCatalogue, untranslatedText } from '../l10n/marked-catalogue.ts'
 import { DialogStub } from './stubs.ts'
@@ -24,7 +25,7 @@ describe('ShortcutSheet', () => {
 		const wrapper = mountSheet()
 
 		expect(wrapper.find('[role="dialog"]').attributes('name')).toBe('Keyboard shortcuts')
-		expect(wrapper.findAll('th[scope="rowgroup"]').map((heading) => heading.text())).toEqual(['Flags', 'Rating, colour label, Keep RAW', 'Views and photos', 'Filter and selection', 'Undo, delete and help', 'Vi keys (Settings › Keyboard)'])
+		expect(wrapper.findAll('th[scope="rowgroup"]').map((heading) => heading.text())).toEqual(['Flags', 'Rating, colour label, Keep RAW', 'Views and photos', 'Edit', 'Filter and selection', 'Undo, delete and help', 'Vi keys (Settings › Keyboard)'])
 		expect(rows(wrapper)).toHaveLength(KEYMAP.length)
 		expect(rows(wrapper)[0]).toEqual([['P'], 'Pick (again: unflag)'])
 		expect(rows(wrapper).every(([, label]) => label !== '')).toBe(true)
@@ -41,6 +42,15 @@ describe('ShortcutSheet', () => {
 
 		expect(rows(wrapper)).toHaveLength(KEYMAP.length - 2)
 		expect(rows(wrapper).some(([caps]) => caps?.[0] === 'T' || caps?.[0] === 'M')).toBe(false)
+	})
+
+	// spec: EDIT-004.2, IMMICH-002.17
+	it('leaves out a group none of whose keys the source offers', () => {
+		const wrapper = mountSheet({ hidden: withoutEditKeys(new Set()) })
+
+		expect(wrapper.findAll('th[scope="rowgroup"]').map((heading) => heading.text())).not.toContain('Edit')
+		expect(wrapper.findAll('tbody')).toHaveLength(6)
+		expect(rows(wrapper).some(([caps]) => caps?.[0] === 'Shift+E')).toBe(false)
 	})
 
 	// spec: SERIES-001.23
@@ -99,7 +109,7 @@ describe('ShortcutSheet', () => {
 	it('lays out every group in one table, so all groups share the key column', () => {
 		const wrapper = mountSheet()
 		expect(wrapper.findAll('table')).toHaveLength(1)
-		expect(wrapper.findAll('tbody')).toHaveLength(6)
+		expect(wrapper.findAll('tbody')).toHaveLength(7)
 		expect(wrapper.findAll('th[scope="rowgroup"]').every((heading) => heading.attributes('colspan') === '2')).toBe(true)
 	})
 

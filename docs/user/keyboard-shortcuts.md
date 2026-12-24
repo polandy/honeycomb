@@ -55,6 +55,19 @@ every screen; each button's tooltip names its key.
 | `B` | Show or hide the flag buttons in the loupe and the series viewer. The keys and swipes keep working. |
 | `Shift+J` | Grid: show or hide the file names above the photos. |
 
+## Edit
+
+These keys work while a photo is open in *Edit*; the culling keys do nothing there.
+
+| Keys | What it does |
+|---|---|
+| `Shift+E` | Loupe: open *Edit* on the shown photo. It is not offered for a photo you may not change, a video or a photo in Immich. |
+| `A` | **Auto**: set the Light and Colour sliders. |
+| `←` and `→` | On a slider: change its value. Elsewhere: save, then edit the previous or next photo. |
+| `Z` | Switch between fit and 100 %. |
+| `Ctrl+Z` and `Ctrl+Shift+Z` | Undo and redo a change of the open edit. Back in the loupe they undo and redo the saved edit. |
+| `Enter`, `Esc` | **Done**: save the edit and go back to the loupe. `Enter` on a button presses that button; `Esc` closes an open tooltip, menu or dialog first. |
+
 ## Filter and select
 
 | Keys | What it does |

@@ -2,14 +2,28 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { Decided, DecisionChange } from './decision-change.ts'
 import type { StoredDecision } from './decision.ts'
+import type { ListingEntry } from './listing.ts'
+import type { Picture } from './pairing.ts'
 import type { SeriesChange, SeriesEdit } from './series-edit.ts'
 import type { Tag, TagChange } from './tag.ts'
+import type { EditWrite } from './xmp/edit-merge.ts'
 
 import { changedRows, CLEARED, isPair } from './decision-change.ts'
+import { imageMember } from './image-tiers.ts'
 import { changedTags, sameTags } from './tag.ts'
 
 /** How many steps the undo history keeps (`docs/dev/plan.md` M3.2). */
 export const UNDO_LIMIT = 50
+
+/** The kind of a saved edit's step. */
+export const EDIT_STEP = 'edit'
+
+/** A picture's edit before and after a save. */
+export interface EditChange {
+	readonly picture: Picture<ListingEntry>
+	readonly before: EditWrite
+	readonly after: EditWrite
+}
 
 /** What each kind of undo step changed, by its kind. */
 export interface StepChanges {
@@ -18,6 +32,7 @@ export interface StepChanges {
 	readonly reduction: { readonly series: number, readonly rejected: number }
 	readonly tags: { readonly change: TagChange }
 	readonly series: { readonly edit: SeriesEdit, readonly series: number }
+	readonly edit: { readonly changes: readonly EditChange[] }
 }
 
 /** The kinds of undo step. */
@@ -47,8 +62,11 @@ export type TagStep<P> = DescribedStep<'tags'> & { readonly pictures: readonly P
 /** One series edit as an undo step: the rows it wrote and replaced (SERIES-005). */
 export type SeriesStep = DescribedStep<'series'> & SeriesChange
 
+/** The saved edits of pictures as an undo step (EDIT-004.13). */
+export type EditStep = DescribedStep<'edit'>
+
 /** One step of the undo history, tagged by its kind. */
-export type UndoStep<P> = DecisionStep | PickRestStep | ReductionStep | TagStep<P> | SeriesStep
+export type UndoStep<P> = DecisionStep | PickRestStep | ReductionStep | TagStep<P> | SeriesStep | EditStep
 
 /** The undo step of each kind. */
 interface StepsByKind<P> {
@@ -57,6 +75,7 @@ interface StepsByKind<P> {
 	readonly reduction: ReductionStep
 	readonly tags: TagStep<P>
 	readonly series: SeriesStep
+	readonly edit: EditStep
 }
 
 /** What puts each kind of step into effect, or takes it back when `back`. */
@@ -67,8 +86,12 @@ export function applyStep<P, K extends StepKind>(effects: StepEffects<P>, step: 
 	effects[step.kind](step, back)
 }
 
-/** The first file a step of decisions changed, to show its photo again; null for a tag or series step (LOUPE-002.25). */
+/** The first file a step of decisions or edits changed, to show its photo again; null for a tag or series step (LOUPE-002.25). */
 export function stepFileId<P>(step: UndoStep<P>): StoredDecision['fileId'] | null {
+	if (step.kind === EDIT_STEP) {
+		const first = step.changes[0]
+		return first === undefined ? null : imageMember(first.picture).fileId
+	}
 	return step.kind === 'tags' || step.kind === 'series' ? null : (step.after[0]?.fileId ?? null)
 }
 
@@ -129,6 +152,11 @@ export function tagStep<P extends { baseName: string }>(pictures: readonly P[], 
 /** The undo step of a series edit to the pictures, in as many series. */
 export function seriesStep(edit: SeriesEdit, pictures: readonly { readonly baseName: string }[], change: SeriesChange, series: number): SeriesStep {
 	return { kind: 'series', edit, names: pictures.map((picture) => picture.baseName), series, ...change }
+}
+
+/** The undo step of the pictures' saved edits. */
+export function editStep(changes: readonly EditChange[]): EditStep {
+	return { kind: EDIT_STEP, names: changes.map(({ picture }) => picture.baseName), changes }
 }
 
 /** The history with the entry added last, keeping the most recent UNDO_LIMIT steps. */
