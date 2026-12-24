@@ -530,6 +530,44 @@ describe('before and after', () => {
 		expect(button('Undo').attributes('aria-disabled')).toBe('true')
 	})
 
+	// spec: EDIT-004.15, EDIT-004.16
+	it('offers neither in the crop tool, and gives the split back where it was after it', async () => {
+		const { wrapper, button, press, settle, gl } = mountScreen({ fake: { stored: new Map([[1, exposed(1)]]) } })
+		await settle()
+		const compare = () => wrapper.get('.edit-rail .compare-buttons').classes('edit-rail__compare--away')
+		await button('Split view').trigger('click')
+		await settle()
+		await divider(wrapper).trigger('keydown', { key: 'ArrowRight' })
+		expect(compare()).toBe(false)
+		await press('y')
+
+		await button('Crop and straighten').trigger('click')
+		await settle()
+		expect(compare()).toBe(true)
+		expect(divider(wrapper).exists()).toBe(false)
+		expect(exposureDrawn(gl)).toEqual([1])
+		const { length } = gl.draws
+		await press('y')
+		await settle()
+		expect(gl.draws).toHaveLength(length)
+
+		await button('Adjust').trigger('click')
+		await settle()
+		expect(compare()).toBe(false)
+		expect(divider(wrapper).attributes('aria-valuenow')).toBe('52')
+	})
+
+	it('has no buttons on the photo in the crop tool of a narrow screen', async () => {
+		const { wrapper, button, settle } = mountScreen({ wide: false })
+		await settle()
+		expect(button('Before')).toBeDefined()
+
+		await wrapper.findAll('[role=tab]').at(-1)!.trigger('click')
+
+		expect(wrapper.find('.crop-overlay').exists()).toBe(true)
+		expect(wrapper.find('.compare-buttons').exists()).toBe(false)
+	})
+
 	it('keeps both buttons usable on an edit that changes nothing', async () => {
 		const { button, settle } = mountScreen()
 		await settle()

@@ -356,6 +356,21 @@ describe('holding the photo for Before', () => {
 		expect(holds(wrapper)).toEqual([true])
 	})
 
+	// spec: EDIT-004.15
+	it('never starts in the crop tool, and ends when that opens', async () => {
+		const { wrapper, live, stage, scheduler } = mountStage()
+		await pointer(stage, 'pointerdown', { x: 100, y: 150, time: 0 })
+		scheduler.fire()
+		live.cropping = true
+		await nextTick()
+		expect(holds(wrapper)).toEqual([true, false])
+
+		await pointer(stage, 'pointerup', { x: 100, y: 150, time: 700 })
+		const { length } = scheduler.timers
+		await pointer(stage, 'pointerdown', { x: 100, y: 150, time: 2000 })
+		expect(scheduler.timers).toHaveLength(length)
+	})
+
 	it('does nothing on the right mouse button', () => {
 		const { stage, scheduler } = mountStage()
 		stage.element.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 1, pointerType: 'mouse', button: 2 }))
@@ -407,6 +422,41 @@ describe('the unedited picture', () => {
 
 		expect(divider()).toContain('left: 150px')
 		expect(webgl.scissors.at(-1)).toEqual([0, 0, 800, 800])
+	})
+
+	// spec: EDIT-004.16
+	it.each([
+		['turned right', 6, [0, 0, 600, 100]],
+		['turned left', 8, [0, 300, 600, 100]],
+		['upside down', 3, [450, 0, 150, 400]],
+		['mirrored', 2, [450, 0, 150, 400]],
+		['mirrored and turned', 5, [0, 300, 600, 100]],
+	])('leaves the photo unedited left of the divider as the user sees it when it is %s', async (_name, orientation, area) => {
+		const { webgl } = mountStage({ split: 0.25, orientation })
+		await nextTick()
+		runFrames()
+
+		expect(webgl.scissors.at(-1)).toEqual(area)
+	})
+
+	it('draws the turned crop unedited while Before is held', async () => {
+		const { webgl } = mountStage({ settings: { ...exposed(1), crop: { cx: 0, cy: 100, w: 200, h: 400, angle: 0 } }, orientation: 6, before: true })
+		await nextTick()
+		runFrames()
+
+		expect(settingsOf(webgl.draws.at(-1))).toEqual([0])
+		expect(webgl.draws.at(-1)?.get('u_cropSize')).toEqual([400, 200])
+	})
+
+	it('draws all edited with the divider at the left end, and all unedited at the right end', async () => {
+		const { live, webgl } = mountStage({ split: 0 })
+		runFrames()
+		expect(webgl.scissors).toEqual([null])
+
+		live.split = 1
+		await nextTick()
+		runFrames()
+		expect(webgl.scissors.at(-1)).toEqual([0, 0, 600, 400])
 	})
 
 	it('has no divider without the split, and hears it move', async () => {

@@ -427,20 +427,21 @@ describe('the split', () => {
 	const CROPPED: EditSettings = { values: { exposure: 1 }, grayscale: true, crop: { cx: 0, cy: 0, w: 3, h: 2, angle: 5 } }
 
 	// spec: EDIT-004.16
-	it('draws the edit, then the unedited picture in the same crop left of the split only', () => {
+	it('draws the edit, then the unedited picture in the same crop in the area of the split only', () => {
 		const { fake, renderer } = rendererWith()
 		renderer.setSource(sourceOf())
-		renderer.draw(CROPPED, viewOf(), { split: 2.4 })
+		renderer.draw(CROPPED, viewOf(), { split: { left: 1, top: 0, width: 3, height: 1 } })
 
 		expect(fake.draws.map((draw) => [draw.get('u_exposure'), draw.get('u_grayscale')])).toEqual([[[1], [1]], [[0], [0]]])
 		expect(fake.draws[1]?.get('u_cropSize')).toEqual(fake.draws[0]?.get('u_cropSize'))
-		expect(fake.scissors).toEqual([null, [0, 0, 2, 2]])
+		// WebGL counts the rows from the bottom.
+		expect(fake.scissors).toEqual([null, [1, 1, 3, 1]])
 	})
 
-	it.each([[null], [0]])('draws once, all edited, for a split of %s', (split) => {
+	it('draws once, all edited, without an area', () => {
 		const { fake, renderer } = rendererWith()
 		renderer.setSource(sourceOf())
-		renderer.draw(EXPOSED, viewOf(), { split })
+		renderer.draw(EXPOSED, viewOf(), { split: null })
 
 		expect(fake.scissors).toEqual([null])
 	})
@@ -448,7 +449,7 @@ describe('the split', () => {
 	it('does not stay on for the next draw', () => {
 		const { fake, renderer } = rendererWith()
 		renderer.setSource(sourceOf())
-		renderer.draw(EXPOSED, viewOf(), { split: 2 })
+		renderer.draw(EXPOSED, viewOf(), { split: { left: 0, top: 0, width: 2, height: 2 } })
 		renderer.draw(EXPOSED, viewOf())
 
 		expect(fake.scissors.at(-1)).toBeNull()

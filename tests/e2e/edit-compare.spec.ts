@@ -109,6 +109,41 @@ test('the split shows the unedited pixel left and the edited one right, and Y sh
 })
 
 // spec: EDIT-004.16
+test('the split stays left and right on a photo turned in the crop tool, which itself offers neither', async ({ page }) => {
+	const screen = await openEdit(page)
+	const photo = screen.getByRole('img', { name: 'IMG_0001' })
+	const crop = screen.getByRole('button', { name: 'Crop and straighten' })
+	await raiseExposure(page, screen)
+	const place = await crop.boundingBox()
+
+	await crop.click()
+	await expect(screen.getByRole('group', { name: 'Crop frame' })).toBeVisible()
+	await expect(screen.getByRole('button', { name: 'Before' })).toHaveCount(0)
+	await expect(screen.getByRole('button', { name: 'Split view' })).toHaveCount(0)
+	expect(await crop.boundingBox()).toEqual(place)
+	await screen.getByRole('button', { name: 'Right', exact: true }).click()
+	await screen.getByRole('button', { name: 'Adjust' }).click()
+	await page.mouse.move(0, 0)
+	await settled(screen)
+	const box = (await photo.boundingBox())!
+	expect(box.height).toBeGreaterThan(box.width)
+
+	const edited = [await probe(page, photo, 0.25), await probe(page, photo, 0.75)]
+	await page.keyboard.down('y')
+	await settled(screen)
+	const unedited = [await probe(page, photo, 0.25), await probe(page, photo, 0.75)]
+	await page.keyboard.up('y')
+	expect(largestChange(unedited[0]!, edited[0]!)).toBeGreaterThan(VISIBLE_CHANGE)
+	expect(largestChange(unedited[1]!, edited[1]!)).toBeGreaterThan(VISIBLE_CHANGE)
+
+	await screen.getByRole('button', { name: 'Split view' }).click()
+	await page.mouse.move(0, 0)
+	await settled(screen)
+	expect(largestChange(await probe(page, photo, 0.25), unedited[0]!)).toBeLessThanOrEqual(2)
+	expect(largestChange(await probe(page, photo, 0.75), edited[1]!)).toBeLessThanOrEqual(2)
+})
+
+// spec: EDIT-004.16
 test('the divider moves by drag and keys and the split closes with Edit', async ({ page }) => {
 	const screen = await openEdit(page)
 	await screen.getByRole('button', { name: 'Split view' }).click()
