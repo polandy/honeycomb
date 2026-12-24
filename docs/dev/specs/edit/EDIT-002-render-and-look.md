@@ -83,7 +83,9 @@ The numbers the stages work with:
   coarse to promise it. A stage reads a map at its pixel by bilinear interpolation.
 - **Dehaze** works on linear light: each channel becomes `(c − A) / t + A`, held at 0 or above, with
   the transmission `t = 1 − 0.7·d·dark` held within 0.25 … 2.5, `d` the slider from −1 to 1, `A` the
-  airlight and `dark` the dark channel. Where `t` is 1 the pixel stays as it is.
+  airlight and `dark` the dark channel. Where `t` is 1 the pixel stays as it is. The airlight goes
+  through the white balance stage first, as the pixels did, so haze of the airlight's colour keeps
+  its white-balanced colour; a RAW picture has no such stage, and its airlight stays as it is.
 - **The airlight and the dark channel** come from the unedited picture, in linear light on the grid
   of the large map. The airlight is the mean colour of the 1 % of that grid (at least 5 places)
   whose lowest channel is the brightest, and at least 0.5 per channel, so a black picture divides by
