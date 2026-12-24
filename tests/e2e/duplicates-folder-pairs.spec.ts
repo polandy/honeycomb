@@ -129,6 +129,7 @@ test.describe('phone rows that would read alike', () => {
 		expect(await noSidewaysScroll(page)).toBe(true)
 		const outside = await page.locator('.duplicates *').evaluateAll((elements) => elements.filter((element) => element.getBoundingClientRect().right > document.documentElement.clientWidth + 1).map((element) => element.className))
 		expect(outside).toEqual([])
+		await shown.last().scrollIntoViewIfNeeded()
 		await page.screenshot({ path: testInfo.outputPath('duplicates-folder-pairs-alike-phone.png'), animations: 'disabled' })
 	})
 })
