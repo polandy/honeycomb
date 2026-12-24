@@ -60,10 +60,12 @@ async function settled(page: Page): Promise<Locator> {
 	return screen
 }
 
-/** Opens Edit on the shown photo. */
+/** Opens Edit on the shown photo and takes the mouse off the slider that now lies under it, whose tooltip would cover the tabs. */
 async function openEdit(page: Page, loupe: Locator): Promise<Locator> {
 	await loupe.getByRole('button', { name: 'Edit', exact: true }).click()
-	return settled(page)
+	const screen = await settled(page)
+	await screen.locator('.edit-stage').hover()
+	return screen
 }
 
 /** Drags a slider a quarter of its row to the right. */

@@ -165,8 +165,17 @@ const off = computed(() => props.disabled || props.readOnly)
 	}
 }
 
-/* A window below 400 px less the bar's padding: Edit shows its glyph only and leaves the room to the words of the flags (EDIT-004.1). */
+/* A window below 400 px less the bar's padding: Edit shows its glyph only and the flags sit closer, so their words fit in a wide font too (EDIT-004.1). */
 @container loupe-bar (max-width: 383px) {
+	.action-bar--loupe .action-bar__flags :deep(.flag-buttons),
+	.action-bar--loupe .action-bar__flags :deep(.flag-buttons__button) {
+		gap: var(--default-grid-baseline);
+	}
+
+	.action-bar--loupe .action-bar__flags :deep(.flag-buttons__button) {
+		padding-inline: 0;
+	}
+
 	.action-bar--loupe .action-bar__flags :deep(.flag-buttons__extra) {
 		flex: none;
 		width: 44px;

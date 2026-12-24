@@ -16,7 +16,8 @@ flow, with the sliders, ranges and behaviour the owner knows from their mobile e
 
 *Edit*, key `Shift+E`, is the one button the loupe gets. Its large flag buttons run *Pick*,
 *Unflag*, *Edit*, *Reject*, and *Edit* is as neutral as *Unflag*; on a screen narrower than 400 px
-it shows only its glyph and keeps its name for a screen reader. In landscape it stands to the right
+it shows only its glyph and keeps its name for a screen reader, and the flags sit closer, so that
+their words fit in a wide font too. In landscape it stands to the right
 of *Unflag*, as high, and *Unflag* stays in the middle. On a photo without *Edit* (.2), a video for
 one, its place among the flag buttons stays empty, so no button moves while the user pages; search
 results and Immich, which offer no *Edit* at all, have no such place. Where the user hid the flag
