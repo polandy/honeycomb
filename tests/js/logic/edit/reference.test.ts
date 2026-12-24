@@ -124,7 +124,7 @@ describe('renderReference', () => {
 		renderReference(src, edit({ exposure: 1 }), stages)
 
 		expect(seen.map(([ctx]) => [ctx.x, ctx.y])).toEqual([[0, 0], [1, 0], [0, 1], [1, 1]])
-		expect(seen[0]).toEqual([{ x: 0, y: 0, width: 2, height: 2, aux: { blurSmall: 0, blurLarge: 0 } }, { ...neutral(RENDERED).values, exposure: 1 }])
+		expect(seen[0]).toEqual([{ x: 0, y: 0, width: 2, height: 2, grayscale: false, aux: { blurSmall: 0, blurLarge: 0 } }, { ...neutral(RENDERED).values, exposure: 1 }])
 	})
 
 	it.each([
