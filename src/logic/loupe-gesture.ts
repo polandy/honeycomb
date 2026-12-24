@@ -14,6 +14,12 @@ export const TAP_MAX_MS = 500
 /** The movement in CSS pixels below which a touch is still a tap. */
 const TAP_SLOP = 8
 
+/** The longest two-finger tap, from the first finger's down to the last one's up. */
+const TWO_FINGER_TAP_MS = 350
+
+/** The farthest either finger of a two-finger tap may move, in CSS pixels. */
+const TWO_FINGER_TAP_SLOP = 12
+
 /** The share of the stage width a drag must travel to page, and of its height to swipe. */
 const PAGE_DISTANCE = 0.22
 
@@ -65,6 +71,7 @@ export type GestureAction
 		| { readonly kind: 'pinch-start', readonly centre: PinchCentre }
 		| { readonly kind: 'pinch', readonly centre: PinchCentre }
 		| { readonly kind: 'pinch-end' }
+		| { readonly kind: 'two-finger-tap' }
 
 /** The zone a tap at `fraction` of the stage width falls in: previous, middle or next. */
 export function tapZone(fraction: number, zoomed: boolean, type: GesturePointer['type']): -1 | 0 | 1 {
@@ -97,7 +104,7 @@ export function swipeHint(dy: number, swipe: SwipeDirection | null, height: numb
 	return { flag, armed: swipe !== null, progress: swipe !== null ? 1 : Math.min(1, Math.abs(dy) / (height * PAGE_DISTANCE)) }
 }
 
-/** Recognises taps, swipes, pans and pinches on the loupe's stage from its pointer events. */
+/** Recognises taps, two-finger taps, swipes, pans and pinches on the loupe's stage from its pointer events. */
 export function loupeGestures(context: () => GestureContext) {
 	const pointers = new Map<number, GesturePointer>()
 	let mode: Mode = 'undecided'
@@ -105,6 +112,23 @@ export function loupeGestures(context: () => GestureContext) {
 	let zoomed = false
 	let samples: GesturePointer[] = []
 	const taps = doubleTaps()
+	// Every finger of the gesture by where it went down, the ignored third one too.
+	const origins = new Map<number, GesturePointer>()
+	let since = 0
+	let moved = false
+	/** A pinch whose end waits for the last finger, as it may still be a two-finger tap. */
+	let pending = false
+
+	/** Notes a finger that left the reach of a tap. */
+	function track(pointer: GesturePointer) {
+		const from = origins.get(pointer.id)!
+		moved ||= Math.hypot(pointer.x - from.x, pointer.y - from.y) > TWO_FINGER_TAP_SLOP
+	}
+
+	/** Whether the gesture up to `time` can be a two-finger tap. */
+	function tappable(time: number): boolean {
+		return origins.size === 2 && !moved && time - since <= TWO_FINGER_TAP_MS
+	}
 
 	/** The centre and distance of the first two fingers. */
 	function centre(): PinchCentre {
@@ -151,12 +175,19 @@ export function loupeGestures(context: () => GestureContext) {
 
 	return {
 		down(pointer: GesturePointer): GestureAction | null {
+			if (pointers.size === 0) {
+				origins.clear()
+				since = pointer.time
+				moved = false
+			}
+			origins.set(pointer.id, pointer)
 			if (pointers.size >= 2) {
 				return null
 			}
 			pointers.set(pointer.id, pointer)
 			if (pointers.size === 2) {
 				mode = 'pinch'
+				pending = false
 				return { kind: 'pinch-start', centre: centre() }
 			}
 			mode = 'undecided'
@@ -170,6 +201,7 @@ export function loupeGestures(context: () => GestureContext) {
 				return null
 			}
 			pointers.set(pointer.id, pointer)
+			track(pointer)
 			if (mode === 'pinch') {
 				return { kind: 'pinch', centre: centre() }
 			}
@@ -191,11 +223,21 @@ export function loupeGestures(context: () => GestureContext) {
 			if (!pointers.delete(pointer.id)) {
 				return null
 			}
-			if (mode === 'pinch') {
+			track(pointer)
+			const pinched = mode === 'pinch'
+			if (pinched) {
 				mode = 'done'
-				return { kind: 'pinch-end' }
+				pending = true
 			}
-			if (pointers.size > 0) {
+			if (pending && (pointers.size === 0 || !tappable(pointer.time))) {
+				pending = false
+				if (!tappable(pointer.time)) {
+					return { kind: 'pinch-end' }
+				}
+				taps.reset()
+				return { kind: 'two-finger-tap' }
+			}
+			if (pinched || pointers.size > 0) {
 				return null
 			}
 			const ended = mode
@@ -211,7 +253,9 @@ export function loupeGestures(context: () => GestureContext) {
 			}
 			const ended = mode
 			mode = pointers.size > 0 ? 'done' : 'undecided'
-			if (ended === 'pinch') {
+			moved = true
+			if (ended === 'pinch' || pending) {
+				pending = false
 				return { kind: 'pinch-end' }
 			}
 			return ended === 'drag' || ended === 'vertical' ? { kind: 'settle' } : null
