@@ -217,6 +217,105 @@ describe('loupeGestures', () => {
 	})
 })
 
+describe('two-finger tap', () => {
+	/** Both fingers down at 0 and 10 ms, the first up at 200 ms and the second at `end`, each moved by its travel first. */
+	function twoFingers(recogniser: ReturnType<typeof gestures>, { end = 300, first = 0, second = 0 } = {}) {
+		return [
+			recogniser.down(touch(400, 300, 0, 1)),
+			recogniser.down(touch(600, 300, 10, 2)),
+			first === 0 ? null : recogniser.move(touch(400 - first, 300, 50, 1)),
+			second === 0 ? null : recogniser.move(touch(600, 300 + second, 60, 2)),
+			recogniser.up(touch(400 - first, 300, 200, 1)),
+			recogniser.up(touch(600, 300 + second, end, 2)),
+		].filter((action) => action !== null && action.kind !== 'pinch').map((action) => action!.kind)
+	}
+
+	// spec: EDIT-009.3
+	it('takes the place of the pinch end for two fingers down and up in time', () => {
+		expect(twoFingers(gestures())).toEqual(['pinch-start', 'two-finger-tap'])
+		expect(twoFingers(gestures({ zoomed: true }))).toEqual(['pan-start', 'pinch-start', 'two-finger-tap'])
+	})
+
+	// spec: EDIT-009.3
+	it('is one up to 350 ms from the first down to the last up, not at 351 ms', () => {
+		expect(twoFingers(gestures(), { end: 350 })).toEqual(['pinch-start', 'two-finger-tap'])
+		expect(twoFingers(gestures(), { end: 351 })).toEqual(['pinch-start', 'pinch-end'])
+	})
+
+	// spec: EDIT-009.3
+	it.each(['first', 'second'])('allows 12 px of travel by the %s finger, not 13 px', (finger) => {
+		expect(twoFingers(gestures(), { [finger]: 12 })).toEqual(['pinch-start', 'two-finger-tap'])
+		expect(twoFingers(gestures(), { [finger]: 13 })).toEqual(['pinch-start', 'pinch-end'])
+	})
+
+	// spec: EDIT-009.3
+	it('counts travel that a finger took back or first reports when it lifts', () => {
+		const back = gestures()
+		back.down(touch(400, 300, 0, 1))
+		back.down(touch(600, 300, 0, 2))
+		back.move(touch(380, 300, 20, 1))
+		back.move(touch(400, 300, 40, 1))
+		expect(back.up(touch(400, 300, 100, 1))).toEqual({ kind: 'pinch-end' })
+		expect(back.up(touch(600, 300, 100, 2))).toBeNull()
+
+		const late = gestures()
+		late.down(touch(400, 300, 0, 1))
+		late.down(touch(600, 300, 0, 2))
+		expect(late.up(touch(400, 300, 100, 1))).toBeNull()
+		expect(late.up(touch(613, 300, 100, 2))).toEqual({ kind: 'pinch-end' })
+	})
+
+	// spec: EDIT-009.3
+	it('is none with one finger', () => {
+		expect(tap(gestures(), 500, 0)).toEqual({ kind: 'overlays' })
+	})
+
+	// spec: EDIT-009.3
+	it('is none with a third finger while two are down', () => {
+		const recogniser = gestures()
+		recogniser.down(touch(400, 300, 0, 1))
+		recogniser.down(touch(600, 300, 0, 2))
+		recogniser.down(touch(500, 500, 10, 3))
+
+		expect(recogniser.up(touch(400, 300, 100, 1))).toEqual({ kind: 'pinch-end' })
+		expect(recogniser.up(touch(600, 300, 100, 2))).toBeNull()
+	})
+
+	// spec: EDIT-009.3
+	it('is none when another finger replaces a lifted one', () => {
+		const recogniser = gestures()
+		recogniser.down(touch(400, 300, 0, 1))
+		recogniser.down(touch(600, 300, 0, 2))
+		expect(recogniser.up(touch(400, 300, 50, 1))).toBeNull()
+		expect(recogniser.down(touch(500, 500, 60, 3))?.kind).toBe('pinch-start')
+
+		expect(recogniser.up(touch(500, 500, 100, 3))).toEqual({ kind: 'pinch-end' })
+		expect(recogniser.up(touch(600, 300, 100, 2))).toBeNull()
+	})
+
+	// spec: EDIT-009.3
+	it.each([1, 2])('is none when finger %i of the two is cancelled', (cancelled) => {
+		const recogniser = gestures()
+		const fingers = [touch(400, 300, 0, 1), touch(600, 300, 0, 2)]
+		fingers.forEach((finger) => recogniser.down(finger))
+		const ends = fingers.map((finger) => finger.id === cancelled ? recogniser.cancel(finger) : recogniser.up(finger))
+
+		expect(ends.filter((action) => action !== null)).toEqual([{ kind: 'pinch-end' }])
+	})
+
+	it('starts the next gesture clean, without a double-tap across it', () => {
+		const recogniser = gestures()
+		tap(recogniser, 500, 0)
+		recogniser.down(touch(500, 300, 100, 1))
+		recogniser.down(touch(550, 300, 100, 2))
+		recogniser.up(touch(500, 300, 150, 1))
+		expect(recogniser.up(touch(550, 300, 150, 2))).toEqual({ kind: 'two-finger-tap' })
+
+		expect(tap(recogniser, 500, 200)).toEqual({ kind: 'overlays' })
+		expect(twoFingers(recogniser)).toEqual(['pinch-start', 'two-finger-tap'])
+	})
+})
+
 describe('swipeFlag', () => {
 	// spec: LOUPE-002.4
 	it('picks on a swipe up and rejects on a swipe down by default (Q6)', () => {
