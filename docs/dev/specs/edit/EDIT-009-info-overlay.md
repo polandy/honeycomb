@@ -21,8 +21,8 @@ bins over each other, scaled to the peak without the two end bins, counted on a 
 position and state ("6 of 8 | Original" or "Edited"), the file name, the date and time taken, the
 flag in the glossary's words and the star rating. It is stepped by a two-finger tap on the photo,
 `Shift+I` (`I` stays the Info panel) or the ⓘ button in the title row; inside Edit on a phone the
-button is in the ⋮ menu. The state is kept per user in the view state (ADR 0019). A two-finger tap is not half of a
-double-tap: a tap before it and a tap after it do not pair.
+button is in the ⋮ menu. The state is kept per user in the view state (ADR 0019). A two-finger tap
+is not half of a double-tap: a tap before it and a tap after it do not pair.
 
 ## Acceptance criteria
 
