@@ -59,9 +59,8 @@ OCS provisioning API as the admin and puts a folder with photos into that user's
 - The folder row is a `treeitem`, not a `radio`, although it looks like one.
 - The rotation change (LOUPE-004) adds a nullable `orientation` column to the XMP cache and a turn on
   tiles; the first-use screen and the Folders screen read neither, so this journey stays true.
-- The loupe's context line (LOUPE-001.41) touches `src/app/App.vue` only to hand the open Immich
-  album's name to the Immich screen; the first-use screen and the Folders screen show no loupe, so
-  this journey stays true.
+- The loupe's title row (LOUPE-001.41) names the source; the first-use screen and the Folders
+  screen show no loupe, so this journey stays true.
 - The Settings dialog no longer has a *Duplicates* section (SETTINGS-001.42 removed): the preferred
   folders list became a pair rule on the Duplicates page (DUPLICATES-007.8 to 007.13), and the old
   setting moves into the rules on their first read. The Settings dialog keeps the library roots, and
