@@ -109,9 +109,14 @@ export interface XmlPosition {
 
 /** A sidecar that cannot be read, with the reason and, where known, the position. */
 export class XmpError extends Error {
+	readonly reason: XmpRefusal
+	readonly position: XmlPosition | null
+
 	/** Refuses a sidecar for a reason. */
-	constructor(readonly reason: XmpRefusal, message: string, readonly position: XmlPosition | null = null) {
+	constructor(reason: XmpRefusal, message: string, position: XmlPosition | null = null) {
 		super(message)
+		this.reason = reason
+		this.position = position
 		this.name = 'XmpError'
 	}
 }

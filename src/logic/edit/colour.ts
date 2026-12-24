@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import type { PixelGrid } from './aux.ts'
 import type { Rgb } from './schema.ts'
 
 /** A colour in CIELAB under D65: lightness, green to red, blue to yellow. */
@@ -95,4 +96,25 @@ export function deltaE00(first: Lab, second: Lab): number {
 	const dh = hue / (1 + 0.015 * meanC * hueWeight)
 	const rotation = -2 * chromaWeight(meanC) * sinDegrees(60 * Math.exp(-(((meanH - 275) / 25) ** 2)))
 	return Math.sqrt(dl ** 2 + dc ** 2 + dh ** 2 + rotation * dc * dh)
+}
+
+const CHANNELS = 3
+/** The share of pixels the reported percentile leaves below or at it. */
+const PERCENTILE = 0.95
+
+/** How far two renders of one size are apart, as CIEDE2000 per pixel: the mean and the 95th percentile. */
+export function compareRenders(a: PixelGrid, b: PixelGrid): { mean: number, p95: number } {
+	if (a.width !== b.width || a.height !== b.height) {
+		throw new Error(`Two renders of different sizes: ${a.width} × ${a.height} and ${b.width} × ${b.height}.`)
+	}
+	const count = a.width * a.height
+	if (count === 0) {
+		throw new Error('Two renders without a pixel.')
+	}
+	const labAt = ({ data }: PixelGrid, start: number) => toLab(toLinear([data[start] ?? 0, data[start + 1] ?? 0, data[start + 2] ?? 0]))
+	const differences = Float64Array.from({ length: count }, (_, index) => deltaE00(labAt(a, index * CHANNELS), labAt(b, index * CHANNELS))).sort()
+	return {
+		mean: differences.reduce((sum, difference) => sum + difference, 0) / count,
+		p95: differences[Math.ceil(PERCENTILE * count) - 1] ?? 0,
+	}
 }

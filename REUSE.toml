@@ -64,3 +64,14 @@ SPDX-FileCopyrightText = [
     "2026 honeycomb contributors",
 ]
 SPDX-License-Identifier = "AGPL-3.0-or-later AND LGPL-2.1-only AND MIT AND Apache-2.0 WITH LLVM-exception"
+
+# Public domain pictures from Wikimedia Commons, scaled down, and their renders; sources in tests/fixtures/edit/samples/SOURCES.md.
+[[annotations]]
+path = ["tests/fixtures/edit/samples/*.jpg", "tests/fixtures/edit/reference/**"]
+precedence = "override"
+SPDX-FileCopyrightText = [
+    "Michał Bulsa",
+    "Bernard Spragg",
+    "Jebulon",
+]
+SPDX-License-Identifier = "CC0-1.0"

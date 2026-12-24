@@ -140,7 +140,31 @@ The constants are the mockup's, the starting values for the fit (task T21).
 The look is verified in three layers: the shader against the reference (at most 2 of 255 per
 channel), the reference against renders exported once from a crs-aware tool (mean and
 95th-percentile ΔE00 per fixture, compared in CIELAB after a 2 px blur at 512 px), and a tolerance
-file whose limits only go down. The targets until task T21 reports what is reachable:
+file whose limits only go down. The runbook [`edit-look.md`](../../edit-look.md) says how the exports
+are made.
+
+- **The fixtures** are generated from the registry, per input kind: each setting alone at a medium
+  value on each side of neutral (half the way to the end, for Exposure one stop), one where it has
+  one side; Midpoint and Feather together with a darkening Vignette, without which they change
+  nothing; Black and white; a Vignette with Midpoint and Feather both moved; and six combined looks.
+  Each fixture edits one of four CC0 sample pictures of 768 px, fixed per setting, so a new
+  adjustment brings its fixtures and changes no other reference.
+- **The prepared folder** holds per fixture a copy of its sample and a sidecar with the settings. The
+  copy carries the same settings inside, because many programs read a sidecar only beside a RAW.
+- **Both sides are measured the same way:** the full-size picture in 8 bits is scaled to at most
+  512 px on the long edge, each pixel the mean of those it covers, blurred by a Gaussian of 2 px and
+  rounded to 8 bits. An export is decoded in the pinned Chromium; the one scale and blur then run on
+  the export and on the render. The references are stored after that step, together with the pixels
+  of the samples, at most 10 MB per input kind.
+- **The 95th percentile** is the smallest difference that at least 95 % of the pixels do not exceed.
+- **Nothing is skipped:** a missing reference, sample or limit, a reference of another size, a file
+  that is not a picture and a file of no fixture are errors that name the file; a missing one also
+  names the runbook. An import stores nothing unless every export is right.
+- **The tolerance file** holds the limits per input kind and fixture group. The first import of a
+  kind writes the targets below into it. A setting that is in no group's list has the limits of the
+  first, the strictest one.
+
+The targets until task T21 reports what is reachable:
 
 | Fixture group | Mean ΔE00 | 95th percentile |
 |---|---|---|
@@ -232,6 +256,7 @@ file whose limits only go down. The targets until task T21 reports what is reach
 - **Given** a registered adjustment without a reference test or without fixtures
 - **When** the tests run
 - **Then** a conventions test fails and names it
+- Status: proven (T20a)
 
 ### EDIT-002.10 – The tolerance only goes down
 
@@ -275,3 +300,4 @@ for wide-gamut files and the *Later* adjustments.
 | 2026-12-24 | The WebGL renderer and the geometry of the reference renderer (task T09): how both place the crop, what a lost context does, the status of EDIT-002.1 to .7, .11 and .12 |
 | 2026-12-24 | The edit screen draws with it (task T13): the status of EDIT-002.11 and .12 |
 | 2026-12-24 | The crop frame in the edit screen (task T14): the status of EDIT-002.11 |
+| 2026-12-24 | The tool of the look comparison, proven on a synthetic fixture (task T20a): the fixtures, how both sides are measured, the errors, the status of EDIT-002.9; the references of .8 follow with the owner's exports (T20b) |
