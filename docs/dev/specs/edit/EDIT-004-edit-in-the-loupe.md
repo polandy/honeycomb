@@ -208,15 +208,16 @@ Edit.
 - **Given** an open edit
 - **When** the user holds `Y`, holds the *Before* button, or long-presses the photo without moving
 - **Then** the unedited look (for a RAW picture its unedited develop) shows with the same crop while
-  held, and the edit returns on release;
-  pinch and pan still work while nothing is held
+  held, and the edit returns on release, on a cancelled pointer, on a lost window focus and on a
+  second finger; pinch and pan still work while nothing is held, and nothing is written
 
 ### EDIT-004.16 – The split view
 
 - **Given** an open edit
 - **When** the user turns on the split view and drags the divider
 - **Then** the left of the divider shows the unedited pixels and the right the edited ones, aligned
-  pixel for pixel because Before keeps the crop
+  pixel for pixel because Before keeps the crop; the divider moves by drag and by the arrow keys,
+  stays on the screen while the photo zooms or pans, and nothing is written
 
 ### EDIT-004.17 – What is saved
 
@@ -248,8 +249,8 @@ shows the chip *RAW* (EDIT-010.1), so the note would be untrue for it.
 - **Given** the edit screen, its panel, sheet, rail and menus
 - **When** the user hovers a control for 400 ms, focuses it with Tab, or long-presses it on touch
 - **Then** the shared tooltip (APP-002) names it and its key, none uses the native `title`; the
-  *Before* button, the sliders and the crop handles show it on hover and focus only, and a control
-  that cannot run is `aria-disabled` and says why
+  *Before* button, the split divider, the sliders and the crop handles show it on hover and focus
+  only, and a control that cannot run is `aria-disabled` and says why
 
 ## Out of scope
 

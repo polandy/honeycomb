@@ -155,7 +155,6 @@ test.describe('on a phone', () => {
 		expect(largestChange(await probe(page, photo, 0.25), edited)).toBeLessThanOrEqual(2)
 	})
 
-	// spec: EDIT-004.3
 	test('keeps every control on screen, 44 px for a finger and in place as the states change, at each size', async ({ page }) => {
 		const screen = await openEdit(page)
 		for (const size of SIZES) {
