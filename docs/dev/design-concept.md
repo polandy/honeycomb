@@ -181,6 +181,9 @@ Sizes follow the **primary pointer**, not the window width and not a prop.
 - A control may **look** smaller (a 28 px chip, a 16 px mark) when its hit area still has the
   full size, through padding or a pseudo-element. Two hit areas never overlap; neighbours are
   at least 4 px apart.
+- The crop handles are the one exception (EDIT-005): `src/edit/crop-layout.ts` computes their targets
+  as numbers, 44 px with every pointer, and neighbours touch without overlapping, so the whole
+  border of a small frame can be grabbed.
 - The mode label is status text, not a control: its short form is 34 px wide with a 44 px high
   target for its bubble (BROWSE-002).
 

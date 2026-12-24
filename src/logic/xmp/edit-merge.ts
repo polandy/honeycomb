@@ -77,7 +77,7 @@ function keyOf(name: string): string {
 }
 
 /** A crop of the stored photo on the photo as shown. */
-function shownCrop(crop: Crop | null, orientation: number): Crop | null {
+export function shownCrop(crop: Crop | null, orientation: number): Crop | null {
 	if (crop === null) {
 		return null
 	}
@@ -86,7 +86,7 @@ function shownCrop(crop: Crop | null, orientation: number): Crop | null {
 }
 
 /** A crop of the photo as shown on the stored photo. */
-function storedCrop(crop: Crop | null, orientation: number): Crop | null {
+export function storedCrop(crop: Crop | null, orientation: number): Crop | null {
 	if (crop === null) {
 		return null
 	}
