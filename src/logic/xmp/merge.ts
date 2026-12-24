@@ -4,8 +4,10 @@ import type { Decision, DecisionDelta } from '../decision.ts'
 import type { XmpNode, XmpPacket, XmpTime } from './model.ts'
 
 import { sameDecision } from '../decision.ts'
+import { EDIT_PROPERTIES } from '../edit/crs.ts'
 import { sameTags } from '../tag.ts'
 import { MAX_ORIENTATION, MIN_ORIENTATION, sidecarDecision, sidecarValues } from './decision.ts'
+import { editProperties } from './edit-props.ts'
 import { colourLabelIndex, DARKTABLE_LABELS, LABEL_TEXTS, PICK_LABEL, PROPERTY, realOf, simpleText, XMP_FALSE, XMP_TRUE } from './fields.ts'
 import { EMPTY_PACKET, textNode, XmpError, XmpSelfCheckError } from './model.ts'
 import { readXmp } from './parse.ts'
@@ -123,7 +125,7 @@ export function writeOrientation(existing: Uint8Array | null, orientation: numbe
 	return bytes
 }
 
-/** The merged packet written, an existing sidecar patched in place, once its bytes read back with its decision and tags; otherwise `XmpSelfCheckError` (XMP-001.32). */
+/** The merged packet written, an existing sidecar patched in place, once its bytes read back with its decision, tags and edit; otherwise `XmpSelfCheckError` (XMP-001.32). */
 export function checkedSidecar(merged: XmpPacket, isPair: boolean, time: XmpTime, existing: ReadSidecar | null = null): Uint8Array {
 	const patchable = existing !== null && (merged.conflicts ?? []).length === 0
 	const bytes = (patchable ? patchXmp(existing.bytes, existing.packet, merged) : null) ?? serializeXmp(merged, time)
@@ -136,10 +138,16 @@ export function checkedSidecar(merged: XmpPacket, isPair: boolean, time: XmpTime
 		}
 		throw new XmpSelfCheckError()
 	}
-	if (!sameDecision(sidecarDecision(read, isPair), sidecarDecision(merged, isPair)) || !sameTags(sidecarTags(read), sidecarTags(merged))) {
+	if (!sameDecision(sidecarDecision(read, isPair), sidecarDecision(merged, isPair)) || !sameTags(sidecarTags(read), sidecarTags(merged)) || !sameEdit(read, merged)) {
 		throw new XmpSelfCheckError()
 	}
 	return bytes
+}
+
+/** Whether both packets hold the same texts of honeycomb's edit properties. */
+function sameEdit(left: XmpPacket, right: XmpPacket): boolean {
+	const [ofLeft, ofRight] = [editProperties(left), editProperties(right)]
+	return [...EDIT_PROPERTIES].every((name) => ofLeft.get(name) === ofRight.get(name))
 }
 
 /** digiKam's pending pick label when the sidecar has it, so an unflagged picture keeps it. */

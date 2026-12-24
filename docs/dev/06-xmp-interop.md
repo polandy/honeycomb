@@ -212,6 +212,7 @@ Camera Raw settings and unknown namespaces (CORE-009.3, .23).
 | `xmp:Label` | as `digiKam:ColorLabel`, except in a darktable sidecar that lacks it | digiKam's text (`Purple` for magenta); removed for none |
 | `darktable:colorlabels` | only in a darktable sidecar, only when the colour label changed | a `rdf:Seq` with the one darktable index; removed for none and for orange, gray, black and white |
 | `honeycomb:KeepRaw` | for a pair, when *Keep RAW* changes or into a new sidecar; from M8 PR 6 as `digiKam:PickLabel` | `True` when marked *Keep RAW*; removed when not marked |
+| edit | with an edit or its reset, to every sidecar of the picture (EDIT-001) | the `crs:` and `honeycomb:` properties of [Edit settings](#edit-settings) |
 | tags | with a tag change, to every sidecar of the picture (XMP-004) | `digiKam:TagsList`, `lr:hierarchicalSubject`, `dc:subject`, plus digiKam's copies kept in step ([`07-tags.md`](07-tags.md)) |
 
 A rating, colour label or tag write leaves the three flag fields and `honeycomb:KeepRaw` as the
@@ -338,8 +339,10 @@ further pack and rejects once the packs in flight answered.
 ## Edit settings
 
 ADR 0124, ADR 0126. `src/logic/edit/crs.ts` maps an edit to properties and back, and
-`src/logic/xmp/edit-props.ts` takes them out of a packet by namespace, never by prefix. Nothing
-writes them into a sidecar yet; that is task T04 of [`specs/edit-tasks.md`](specs/edit-tasks.md).
+`src/logic/xmp/edit-props.ts` takes them out of a packet by namespace, never by prefix.
+`src/logic/xmp/edit-merge.ts` merges an edit into a packet and reads it from one; the sidecar sync
+writes it like every other field (XMP-003.58). No screen calls it yet; the first is task T13 of
+[`specs/edit-tasks.md`](specs/edit-tasks.md).
 
 - An edit is a set of `crs:` properties (`http://ns.adobe.com/camera-raw-settings/1.0/`) in every
   sidecar of the picture; only values away from neutral are written (EDIT-001).
@@ -410,9 +413,9 @@ darktable's importer (`src/develop/lightroom.c`, master of that day).
 | Texts of the numbers, no trailing zeros in a crop | **unverified** | taken from the sidecars above and `corpus/lightroom-classic.xmp`, which is synthetic |
 
 The code holds the corners and the sign in one place, `cornersOf` and `cropOf` of `crs.ts`. Both take
-the crop and the photo's size in the same frame. So for a photo with an orientation other than 1 the
-caller passes the **stored** size and turns the crop between the stored and the shown photo itself
-(`turn` and `flip` of `geometry.ts`); T04 does that.
+the crop and the photo's size in the same frame, that of the stored photo. `edit-merge.ts` turns the
+crop between the stored and the shown photo (`turn` and `flip` of `geometry.ts`): its callers pass the
+**stored** size and the orientation the photo is shown in, which the crop is drawn on (XMP-001.40).
 
 ## Test vectors
 
