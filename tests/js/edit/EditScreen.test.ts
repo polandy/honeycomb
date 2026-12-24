@@ -413,12 +413,12 @@ describe('before and after', () => {
 
 		await press('y')
 		await settle()
-		expect(divider(wrapper).exists()).toBe(false)
+		expect(wrapper.get('.split-handle').classes()).toContain('split-handle--away')
 		expect(gl.scissors.at(-1)).toBeNull()
 		expect(exposureDrawn(gl)).toEqual([0])
 		window.dispatchEvent(new KeyboardEvent('keyup', { key: 'y' }))
 		await settle()
-		expect(divider(wrapper).exists()).toBe(true)
+		expect(wrapper.get('.split-handle').classes()).not.toContain('split-handle--away')
 
 		await button('Split view').trigger('click')
 		await settle()

@@ -76,7 +76,8 @@ values stay readable, and the tabs and group headers still work.
   Its place is a share of the photo at fit, so it stays on the screen while the photo zooms or pans;
   it starts in the middle each time the split is switched on, stays on when the user steps to another
   picture and is gone when Edit closes. *Before* and *After* label the halves at their top. While
-  *Before* is held the whole photo shows unedited and the divider is away. Neither *Before* nor the
+  *Before* is held the whole photo shows unedited and the divider is out of sight; a focused divider
+  keeps the focus. Neither *Before* nor the
   split changes the edit, adds an undo step or writes.
 - **Where the two buttons stand.** From 900 px wide in the tool rail, below that as two icons in the
   bottom corner of the photo's area. The crop tool offers neither. While the photo loads both are

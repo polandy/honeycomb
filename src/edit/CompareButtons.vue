@@ -112,7 +112,7 @@ function onKey(event: KeyboardEvent, isDown: boolean) {
 /* In the corner of the photo the icons carry their own shade, as every mark on a photo does. */
 .compare-buttons--stage :deep(button) {
 	background: var(--honeycomb-photo-shade);
-	color: #fff;
+	color: var(--honeycomb-stage-text);
 }
 
 .compare-buttons [aria-disabled='true'] {

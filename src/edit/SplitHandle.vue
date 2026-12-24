@@ -18,6 +18,8 @@ const props = defineProps<{
 	box: { readonly left: number, readonly right: number, readonly top: number, readonly bottom: number }
 	/** The width of the photo at fit, which a drag is measured against. */
 	width: number
+	/** Out of sight but still focusable, while *Before* is held. */
+	away?: boolean
 }>()
 
 const emit = defineEmits<{ slide: [position: number] }>()
@@ -65,7 +67,7 @@ const onPointerEnd = () => void (from = null)
 </script>
 
 <template>
-	<div class="split-handle" data-over-photo>
+	<div class="split-handle" :class="{ 'split-handle--away': props.away }" data-over-photo>
 		<span
 			v-if="props.x > props.box.left"
 			class="split-handle__label split-handle__label--before"
@@ -98,13 +100,19 @@ const onPointerEnd = () => void (from = null)
 </template>
 
 <style scoped>
+/* Not `visibility`, which would drop the divider's focus. */
+.split-handle--away {
+	opacity: 0;
+	pointer-events: none;
+}
+
 .split-handle__label {
 	position: absolute;
 	margin: calc(var(--default-grid-baseline) * 2);
 	padding: var(--default-grid-baseline) calc(var(--default-grid-baseline) * 2);
 	border-radius: var(--border-radius-pill, 100px);
 	background: var(--honeycomb-photo-shade);
-	color: #fff;
+	color: var(--honeycomb-stage-text);
 	font-size: var(--font-size-small, 13px);
 	pointer-events: none;
 }
@@ -125,13 +133,18 @@ const onPointerEnd = () => void (from = null)
 	touch-action: none;
 }
 
+.split-handle__line:focus-visible {
+	outline: 2px solid var(--honeycomb-stage-text);
+	outline-offset: -2px;
+}
+
 .split-handle__line::before {
 	position: absolute;
 	top: 0;
 	bottom: 0;
 	left: 21px;
 	width: 2px;
-	background: #fff;
+	background: var(--honeycomb-stage-text);
 	content: '';
 }
 
@@ -143,7 +156,7 @@ const onPointerEnd = () => void (from = null)
 	width: 36px;
 	height: 36px;
 	border-radius: 50%;
-	background: #fff;
+	background: var(--honeycomb-stage-text);
 	color: var(--honeycomb-photo-shade);
 }
 </style>

@@ -104,7 +104,7 @@ const shown = computed(() => {
 })
 /** Where the divider stands, which stays with the screen while the photo zooms and pans; null without one. */
 const divider = computed(() => {
-	if (props.split === null || props.before || drawn.value === null) {
+	if (props.split === null || drawn.value === null) {
 		return null
 	}
 	const x = (size.value.width - fitted.value.width) / 2 + props.split * fitted.value.width
@@ -112,8 +112,8 @@ const divider = computed(() => {
 	const box = { left: Math.max(0, left), right: Math.min(size.value.width, left + width), top: Math.max(0, top), bottom: Math.min(size.value.height, top + height) }
 	return { x, box, position: props.split }
 })
-/** The canvas column the divider is on. */
-const splitColumn = computed(() => (divider.value === null || drawn.value === null
+/** The canvas column the divider is on; none while *Before* shows the whole photo. */
+const splitColumn = computed(() => (props.before || divider.value === null || drawn.value === null
 	? null
 	: splitAt((divider.value.x - shown.value.left) / shown.value.width, drawn.value.width)))
 
@@ -334,6 +334,7 @@ defineExpose({
 			:x="divider.x"
 			:box="divider.box"
 			:width="fitted.width"
+			:away="props.before"
 			@slide="emit('split', $event)" />
 	</div>
 </template>
