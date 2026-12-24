@@ -33,6 +33,7 @@ or on a quick flick.
 | `F` | browser fullscreen |
 | `I` | info panel |
 | `N` | compare the shown picture's series (LOUPE-001.25) |
+| `Shift+E` | edit the shown picture (EDIT-004.1) |
 
 The title row's *Fit / 100 %*, *Move*, *Info* and *Fullscreen* are icon buttons on a transparent
 fill, pressed while zoomed, open or on; the position count never wraps.
@@ -48,6 +49,9 @@ its tags (TAGS-004) in compact rows; its width can be dragged. The panel's width
 and the Nextcloud navigation choice are kept in the browser; whether the panel is open and whether
 the gesture guide was dismissed are kept per user on the server (LOUPE-003).
 
+- **Edited pictures (EDIT-004).** A picture with an edit is drawn with it, in the place, size and
+  turn its image has. Edit opens over the loupe, which keeps its picture and zoom behind it, and
+  closing it gives the focus back to *Edit*.
 - **Browse and results (ADR 0092).** Past the last picture the loupe shows the end card of
   BROWSE-003 when the open folder is one folder of the tree. Over search
   results the position reads "⟨i⟩ / ⟨n⟩ results", the subtitle names the photo's folder and
@@ -236,6 +240,7 @@ IMAGES-001.
 | 2026-12-21 | The loupe plays a video with native controls (.45, ADR 0125) |
 | 2026-12-23 | .45: a video takes no part in lookalikes (ADR 0125) |
 | 2026-12-22 | .29, .35, .40, .41: on a phone the name keeps at least 2.5 em (was 9 em), the mode label's icon joins the title row, and above 520 px the flags turn into icons when the row is short (#1004) |
+| 2026-12-24 | An edited picture is drawn with its edit, `Shift+E` opens Edit; .31: *Edit* in the More menu (EDIT-004, task T13) |
 
 ### LOUPE-001.18 – One photo in view
 
@@ -373,7 +378,8 @@ IMAGES-001.
 - **When** the title row shows
 - **Then** it spans the full width and ends in a *More* menu holding *Move this photo* (only where
   the picture can be moved), and the toggles *Filmstrip* and *Show flag buttons*; the toggles are
-  checkboxes that show their state, and the header has no buttons of their own for them
+  checkboxes that show their state, and the header has no buttons of their own for them; with the
+  reject-first controls (LOUPE-002.21, .22) *Edit* is the menu's first entry
 
 ### LOUPE-001.32 – File names break only at dots
 

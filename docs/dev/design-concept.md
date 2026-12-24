@@ -292,7 +292,8 @@ this section and to the mockup in the same pull request. Raw `<button>`, `<input
 | Menus (`NcActions`) | Secondary actions behind *More* (`⋯`), grouped, one separator per group | A destructive entry is last and red |
 
 Order of actions is fixed: *Pick*, *Unflag*, *Reject* (the reject-first loupe bar: *Undo*,
-*Reject*, *Next*). In a footer: further action · *Back* · *Cancel* · confirm, the confirm on the
+*Reject*, *Next*). The loupe's *Edit* stands between *Unflag* and *Reject*, neutral like *Unflag*
+(EDIT-004). In a footer: further action · *Back* · *Cancel* · confirm, the confirm on the
 right.
 
 ### 4.3 Choices and inputs
@@ -330,6 +331,7 @@ token when modal, a 60 % maximum height and the same ways to close.
 | `FileKindChip` | Which files a photo has: `RAW`, `JPG`, a missing one struck through | Complete, single, missing |
 | `FlagMark`, `SharpestMark`, `TilePills` | Read-only marks on a photo | — |
 | Stage (`PhotoLoupe`, `SeriesViewer`, `CompareTwo`) | One or two photos on the dark stage with title row, filmstrip and action bar | Loading (the thumbnail, then the preview), zoomed, chrome hidden, failed preview, end card |
+| `EditScreen` | Edit of one photo on the dark stage: title row, photo, and the settings as side panel or bottom sheet (EDIT-004) | Loading, saving, failed save, photo not loaded, no WebGL2 |
 | `LoupeFilmstrip` | Neighbours of the current photo | Current (2 px ring), flag marks |
 
 ### 4.6 Feedback

@@ -115,3 +115,4 @@ which decides whether the targets are right but gates nothing.
 | 2026-12-21 | Accepted with the owner's approval of the editing concept and mockup (step E0) |
 | 2026-12-21 | Auto for a RAW picture: its input and EDIT-003.9 (ADR 0126, task T00) |
 | 2026-12-24 | The analyser for a rendered picture: EDIT-003.2 to .6; a picture without tonal range is neutral, and .6 says what "its own result" means (task T10) |
+| 2026-12-24 | *Auto* in the edit screen, by button and by `A`: EDIT-003.1 (task T13) |

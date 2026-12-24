@@ -14,13 +14,22 @@ flow, with the sliders, ranges and behaviour the owner knows from their mobile e
 
 ## Behaviour
 
-*Edit* sits in the loupe's action bar between Reject and Pick, key `Shift+E`. It opens a sibling
-screen of the loupe. From 900 px wide a 340 px side panel shows the groups Light, Colour, Effects,
-Detail as an accordion with a tool rail (Adjust, Crop, Copy settings, Paste settings, Copy to next,
-Reset, What is saved, Export); below 900 px a bottom sheet of fixed height has the tabs Auto,
-Light, Colour, Effects, Detail, Crop and shows one group, with Copy settings, Paste settings,
-Copy to next and the info overlay in the ⋮ menu. Rows of the *Later* list are shown disabled with
-a *Later* chip.
+*Edit*, key `Shift+E`, is the one button the loupe gets. Its large flag buttons run *Pick*,
+*Unflag*, *Edit*, *Reject*, and *Edit* is as neutral as *Unflag*; on a screen narrower than 400 px
+it shows only its glyph and keeps its name for a screen reader. In landscape it stands to the right
+of *Unflag*, as high, and *Unflag* stays in the middle. On a photo without *Edit* (.2), a video for
+one, its place among the flag buttons stays empty, so no button moves while the user pages; search
+results and Immich, which offer no *Edit* at all, have no such place. Where the user hid the flag
+buttons it comes first in the row of the other controls. The reject-first bar never changes: there
+*Edit* is the first entry of the ⋮ menu.
+
+*Edit* opens a sibling screen of the loupe, which stays behind it, hidden and inert. The controls
+named below show once they work; until then none of them stands there disabled. From 900 px wide a
+340 px side panel shows the groups Light, Colour, Effects, Detail as an accordion with a tool rail
+(Adjust, Crop, Copy settings, Paste settings, Copy to next, Reset, What is saved, Export); below
+900 px a bottom sheet of fixed height has the tabs Auto, Light, Colour, Effects, Detail, Crop and
+shows one group, with Copy settings, Paste settings, Copy to next and the info overlay in the ⋮
+menu. Rows of the *Later* list are shown disabled with a *Later* chip.
 
 In the side panel *Light* is open at first and more than one group may be open; *Auto*, a button with
 a wand icon, stands in its header. In the sheet *Auto* is a button beside the tabs and never the
@@ -41,14 +50,38 @@ values stay readable, and the tabs and group headers still work.
 | Effects | Texture, Clarity, Dehaze, Vignette with Midpoint and Feather |
 | Detail | Sharpening |
 
+- **The photo.** The canvas draws the loupe's own tiers, the small one first and the sharp one when
+  it loaded; a tier that arrives keeps the sliders and redraws without a flash. It has at most as
+  many device pixels as the photo. Pinch and drag zoom and pan as in the loupe; a swipe does not
+  page. A preview larger than the device's textures leaves the smaller one in place.
+- **Waiting and failing.** Until the photo is drawn its preview shows, with a progress line once that
+  takes longer than an instant (APP-005), and the sliders are `aria-disabled`. A photo that does not
+  load says "This photo could not be loaded." with *Try again* and *Cancel*. Without WebGL2, or when
+  the browser takes the context away, only *Cancel* stays beside "Editing is not available in this
+  browser.", and `Enter` and `Esc` leave as they do elsewhere. "No connection. Your changes are still
+  here." shows only when the device itself is offline; a server that refuses or does not answer is
+  named as such.
+- **The loupe afterwards.** An edited photo is drawn in its image's place, size and turn. Until the
+  first frame that place stays blank in the edit's shape, never the unedited photo; that needs an edit
+  the cached sidecar states. A photo whose edit this browser cannot draw shows without it. The edits
+  of the shown photo and of the two beside it are read whenever the shown photo changes.
+- **Moving on.** A step that saved says "Edit saved" without *Undo*, which would act on a photo no
+  longer shown; the history keeps the step. The filmstrip stands under the photo on a wide screen,
+  without its pin, and a tap on it steps. *Adjust* in the rail takes the focus to the sliders.
+  Closing or reloading the page with an unsaved change asks first (XMP-008.19), and a running save
+  counts as a pending write.
+
 A RAW picture (EDIT-010) shows the chip *RAW* and has, in Colour, a *White balance* list above Temp
 and Tint and a *Profile* list, and in Detail *Noise reduction* (EDIT-011). *White balance* offers
 *As Shot*, and *Custom* only while that is the state; the presets join it with their values
 (EDIT-011.2). The Kelvin track gives three quarters of its width to the range below 10000 K.
 
 Keys inside Edit: `A` Auto, hold `Y` Before, `Shift+C` Copy settings, `Shift+V` Paste settings,
-`Shift+I` the info overlay, `Shift+S` Export, `Ctrl+Z` and `Ctrl+Shift+Z`, `Enter` or `Esc` Done,
-the arrows for the next picture. The shortcut sheet lists them.
+`Shift+I` the info overlay, `Shift+S` Export, `Z` fit or 100 %, `Ctrl+Z` and `Ctrl+Shift+Z`,
+`Enter` or `Esc` Done, the arrows for the next picture. On a focused slider the arrows move it,
+`Enter` on a focused button presses that button, and `Esc` first closes an open tooltip, menu or
+dialog. The shortcut sheet lists the keys that work, except over an Immich source, which has no
+Edit.
 
 ## Acceptance criteria
 
@@ -212,3 +245,4 @@ editing a video: a video has no edit and no input kind (ADR 0125).
 | 2026-12-22 | Edit is not offered on a video (.2, ADR 0125); stepping onto such a picture closes Edit (.11) |
 | 2026-12-23 | The undo and redo logic of .8 (T11); the keys and the screen come with T13 |
 | 2026-12-24 | The panel and the sheet as components (T12): the layouts of .3, and .4 to .7; the switch between them by width and the real-render proof come with T13 |
+| 2026-12-24 | The screen in the loupe (T13): .1, .2, .9 to .14, .17, .21 and the switch of .3; where *Edit* stands, the `Z` key, and what shows while a photo waits or fails |
