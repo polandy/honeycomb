@@ -205,6 +205,7 @@ IMAGES-001.
 | 2026-11-10 | The info panel's open state and the dismissed gesture guide moved to the server (LOUPE-003) |
 | 2026-11-10 | LOUPE-001.17 closed by a guard test; the loupe has no transition |
 | 2026-12-20 | LOUPE-001.44: the copies and similar chip, `S` and *More › Copies and similar…* (concept step L3) |
+| 2026-12-25 | LOUPE-001.46: the loupe marks when the first-series hint is decided, for the browser tests |
 | 2026-11-12 | .21 the info panel is a bottom sheet at 520 px and below (UX H4) |
 | 2026-12-04 | .21 the bottom sheet in portrait too, so the panel never takes a third of a tablet's width (review 2026-12-02 D6) |
 | 2026-12-04 | The info sheet sits above the filmstrip's series badges (.30; review 2026-12-02 U10) |
@@ -572,3 +573,13 @@ IMAGES-001.
   Pick, Reject, stars and colour label work as on a photo (LOUPE-002) and persist in the sidecar
   (XMP-001.38); a file the browser cannot play shows the notice "This browser can't play this
   video." and keeps every decision key; no lookalike lookup, chip, key or menu entry on a video
+
+### LOUPE-001.46 – The loupe marks when the first-series hint is decided
+
+- **Given** the loupe shows a photo
+- **When** the view state is read and either the first-series hint was dismissed for good, or the
+  gesture guide does not show and the series are known: the stored series have answered, no visual
+  hash is still to be computed and no sidecar is still read
+- **Then** the loupe's root carries `data-series-hint`, `open` where the hint of LOUPE-001.26 shows
+  and `none` where it does not; before that it carries no such attribute, also while a hint already
+  shows. The browser tests wait for it, as for APP-001.27
