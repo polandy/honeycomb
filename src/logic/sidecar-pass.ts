@@ -31,6 +31,8 @@ export interface SidecarStep {
 	readonly settingsOf?: SettingsOf | undefined
 	readonly paths?: Paths | undefined
 	readonly counts?: CountsOf | undefined
+	/** Whether a sidecar changed since it was read fails the write instead of being merged over (EDIT-006.12). */
+	readonly asRead?: boolean | undefined
 }
 
 interface PictureWrite {
@@ -75,7 +77,8 @@ export function passOf(steps: readonly SidecarStep[]) {
 	function countsOf(picture: Picture<ListingEntry>): StatsCounts {
 		return summedCounts(...steps.filter((step) => step.pictures.includes(picture)).map((step) => step.counts?.(picture) ?? {}))
 	}
-	return { pictures: [...writes.keys()], paths, editOf, countsOf }
+	const asRead = new Set(steps.flatMap((step) => (step.asRead === true ? step.pictures : [])))
+	return { pictures: [...writes.keys()], paths, editOf, countsOf, asRead }
 }
 
 /** The failure with what its edit wrote, for a retry: the tag change and the decision fields; an edit is not kept, as its screen stays open and saves again (EDIT-004.12). */

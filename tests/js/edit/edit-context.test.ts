@@ -11,18 +11,20 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, ref } from 'vue'
 import { provideEditContext, useEditContext } from '../../../src/edit/edit-context.ts'
+import { takeBack } from '../../../src/edit/take-back.ts'
 import { createLoadQueue } from '../../../src/logic/load-queue.ts'
 import { editStep } from '../../../src/logic/undo.ts'
 import { logger } from '../../../src/shared/logger.ts'
-import { deferred, exposed, failureOf, pairOf, photo, writeOf } from './edit-fakes.ts'
+import { deferred, exposed, failureOf, pairOf, photo, SIZE, writeOf } from './edit-fakes.ts'
+import { bytesOf, server } from './sidecar-server.ts'
 
 /** The context as App provides it, over a sidecar sync that answers as told and records what it is asked. */
-function provided({ failing = () => [] as SidecarFailure[] | Promise<SidecarFailure[]> } = {}) {
+function provided({ failing = () => [] as SidecarFailure[] | Promise<SidecarFailure[]>, sync }: { failing?: () => SidecarFailure[] | Promise<SidecarFailure[]>, sync?: Parameters<typeof provideEditContext>[0]['sync'] } = {}) {
 	const writes: (readonly [string, EditWrite])[][] = []
 	const reads: unknown[][] = []
 	const errors: { message: string, action: ToastAction | null }[] = []
 	const flushed: string[] = []
-	const turned: [string, number][] = []
+	const turned: [string, number, boolean?][] = []
 	let context: ReturnType<typeof provideEditContext> | undefined
 	let below: ReturnType<typeof useEditContext> = null
 	const Child = defineComponent({ setup() {
@@ -31,7 +33,7 @@ function provided({ failing = () => [] as SidecarFailure[] | Promise<SidecarFail
 	} })
 	mount(defineComponent({ setup() {
 		context = provideEditContext({
-			sync: {
+			sync: sync ?? {
 				rows: ref(new Map()),
 				current: (picture) => picture,
 				writeEdit: async (pictures: readonly Picture<ListingEntry>[], editOf: (picture: Picture<ListingEntry>) => EditWrite) => {
@@ -51,7 +53,7 @@ function provided({ failing = () => [] as SidecarFailure[] | Promise<SidecarFail
 			imageUrl: (fileId, size) => `/${fileId}/${size}`,
 			loads: createLoadQueue(async () => undefined, 1),
 			turnOf: () => ({ css: '', swapsAxes: false }),
-			setOrientation: async (picture, orientation) => void turned.push([picture.baseName, orientation]),
+			setOrientation: async (picture, orientation, asRead) => void turned.push([picture.baseName, orientation, ...(asRead === true ? [asRead] : [])] as [string, number, boolean?]),
 			flushWrites: async () => void flushed.push('app'),
 			viewState: { loadViewState: async () => ({}), saveViewState: async () => undefined },
 			listFolders: async () => [],
@@ -210,5 +212,32 @@ describe('leaving the open edit', () => {
 		context.open.value = { finish: async () => false }
 
 		expect(await context.finishOpen()).toBe(false)
+	})
+})
+
+describe('the undo of a paste through the app\'s context', () => {
+	// spec: EDIT-006.12
+	it('turns a photo back under the same rule as its edit', async () => {
+		const { context, turned } = provided()
+
+		await context.write([{ picture: photo(1), edit: writeOf(exposed(1), 6), orientation: 6 }], true)
+
+		expect(turned).toEqual([['IMG_1', 6, true]])
+	})
+
+	// spec: EDIT-006.12
+	it('does not merge over an edit saved elsewhere as the save arrives', async () => {
+		vi.spyOn(logger, 'warn').mockImplementation(() => undefined)
+		const picture = photo(1, SIZE)
+		const at = server([101])
+		const change = { picture, before: writeOf(exposed(0)), after: writeOf(exposed(1)) }
+		await at.sync.writeEdit([picture], () => change.after)
+		const { context } = provided({ sync: at.sync })
+		at.beforeNextSave(() => at.put(101, bytesOf('+2.00')))
+
+		const answer = await takeBack([change], { context, onAnswer: () => undefined, isStopped: () => false })
+
+		expect(answer.skipped).toEqual([{ picture, reason: 'changed' }])
+		expect(at.property(101, 'crs:Exposure2012')).toBe('+2.00')
 	})
 })

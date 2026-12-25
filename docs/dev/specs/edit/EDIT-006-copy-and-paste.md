@@ -75,9 +75,16 @@ photos that failed. Without a connection each photo fails with "No connection".
 after the paste keeps that edit and is reported as skipped ("edited since"); a turn made after a
 paste that did not turn the photo stays too. It runs with progress and *Stop* like the paste, waits
 for an edit that is still being saved, and says how many photos it took back once they are written.
-An edit saved meanwhile on another device or in another tab is not seen: like every write of
-honeycomb, *Undo* merges over a sidecar changed elsewhere (XMP-003.8). When it took back all, the
-strip closes; else its report names the taken back, the skipped and the failed photos, and *Undo*
+*Undo* reads each photo's sidecars from the server, so an edit saved since on another device or in
+another tab stays too. It never merges over a sidecar that changes between that read and the save
+(unlike XMP-003.8): it reads the changed sidecar again and writes once more only when its edit is
+still the pasted or the former one, as after a rating set elsewhere. A photo that changes again
+under that second write, or whose sidecar cannot be read, is failed. A rating or tag written at the
+same moment is merged as usual (XMP-003.8); only the edit and its turn give way. A sidecar the paste
+created and someone deleted since holds no edit anymore. Of a pair, a sidecar already
+taken back stays so when the other one turns out to be edited elsewhere; the photo is reported as
+skipped. When it took back all, the strip
+closes; else its report names the taken back, the skipped and the failed photos, and *Undo*
 goes on with those that still have the paste.
 
 **A pair with one sidecar written.** When a paste reaches only one sidecar of a pair, the photo
@@ -177,7 +184,8 @@ first try as the one to undo to, unless the photo was edited in between. This ho
   job reaches them, and the end report lists the written, the skipped (read only, a video, which
   has no edit, or a photo in Immich) and the failed pictures by name; *Stop* ends after the picture
   in flight and says how many were done; a second paste is refused while it runs, *Try again* pastes
-  onto the failed ones, and *Undo* takes back every photo not edited since, on all its sidecars.
+  onto the failed ones, and *Undo* takes back every photo not edited since, here, on another device
+  or in another tab, on all its sidecars.
   With no photo that can be edited *Paste settings* is dimmed with "None of the selected photos can
   be edited"
 
@@ -202,3 +210,4 @@ users.
 | 2026-12-22 | Paste on a selection skips a video (.12); *Copy to next* never writes to one and copy and paste are not offered on it (.10, ADR 0125) |
 | 2026-12-23 | The selection and paste logic of .4, .8 and .9 (T11); the dialog, the toasts and Rotate and Flip come with T16. Noise reduction is in Detail |
 | 2026-12-24 | The dialog, the toasts, *Copy to next* and the job (T16): what is copied and where it is pasted, Rotate and Flip as they stand on the source, going on to the next photo (.10), *Try again* and *Undo* of the job, which keeps an edit made after the paste (.12) |
+| 2026-12-25 | *Undo* of the job reads the sidecars from the server and leaves a photo edited elsewhere, also when it changes under the write (.12) |

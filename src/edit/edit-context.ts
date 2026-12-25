@@ -16,6 +16,7 @@ import type { ViewStateApi } from '../settings/view-state-flow.ts'
 import type { Jobs } from '../shared/jobs.ts'
 import type { useToast } from '../shared/toast.ts'
 import type { TurnOf } from '../shared/turn-context.ts'
+import type { FreshRead } from '../sidecars/edit-read.ts'
 import type { useSidecarSync } from '../sidecars/sidecar-sync-run.ts'
 import type { EditClipboard } from './edit-clipboard.ts'
 import type { EditPainter } from './edit-painter.ts'
@@ -75,7 +76,7 @@ interface EditSeams extends EditAppSeams {
 	readonly imageUrl: ImageUrlFor
 	readonly turnOf: TurnOf
 	/** Shows and writes the photo's orientation, as a turn in the loupe does (LOUPE-004.4). */
-	readonly setOrientation: (picture: Picture<ListingEntry>, orientation: number) => Promise<void>
+	readonly setOrientation: (picture: Picture<ListingEntry>, orientation: number, asRead?: boolean) => Promise<void>
 	/** The page's image loads. */
 	readonly loads: LoadQueue
 	/** The background jobs, where the paste onto a selection is listed (EDIT-006.12). */
@@ -102,10 +103,10 @@ export interface EditContext {
 	readonly pasteJob: PasteJob
 	/** Says once per page that this browser cannot show edits (EDIT-007.11). */
 	sayNotShown(): void
-	/** The saved edit of the picture, or why its sidecar cannot be read. */
-	read(picture: Picture<ListingEntry>): Promise<{ readonly edit: EditWrite, readonly foreign?: readonly string[] } | { readonly failed: SidecarFailureReason }>
+	/** The saved edit of the picture, or why its sidecar cannot be read; `fresh` asks the server. */
+	read(picture: Picture<ListingEntry>, fresh?: FreshRead): Promise<{ readonly edit: EditWrite, readonly foreign?: readonly string[] } | { readonly failed: SidecarFailureReason }>
 	/** Writes the edits, each with its turn in one save per sidecar, and answers the sidecars that failed. */
-	write(changes: readonly PictureEdit[]): Promise<readonly SidecarFailure[]>
+	write(changes: readonly PictureEdit[], asRead?: boolean): Promise<readonly SidecarFailure[]>
 	/** How many writes run. */
 	readonly pending: Readonly<Ref<number>>
 	/** Resolves once no write runs. */
@@ -145,11 +146,11 @@ export function provideEditContext({ sync, toast, imageUrl, turnOf, setOrientati
 	let isNotShownSaid = false
 	const running = new Set<Promise<unknown>>()
 
-	const read: EditContext['read'] = async (picture) => {
+	const read: EditContext['read'] = async (picture, fresh) => {
 		const [size, orientation] = [await photos.sizeOf(picture), photos.orientationOf(picture)]
 		const source = { kind: 'rendered' } as const
-		const answer = await sync.readEdit(picture, size, source, orientation)
-		return 'failed' in answer ? answer : { edit: { settings: answer.read.settings, size, source, orientation }, foreign: answer.read.foreign }
+		const answer = await sync.readEdit(picture, size, source, orientation, fresh)
+		return 'failed' in answer ? answer : { edit: { settings: answer.read.settings, size, source, orientation: answer.orientation ?? orientation }, foreign: answer.read.foreign }
 	}
 	const edits = usePictureEdits<Picture<ListingEntry>>({
 		read: async (picture) => {
@@ -164,15 +165,15 @@ export function provideEditContext({ sync, toast, imageUrl, turnOf, setOrientati
 		statedOf: useCachedEdits({ rows: () => sync.rows.value, current: sync.current, orientationOf: photos.orientationOf }),
 	})
 
-	const write: EditContext['write'] = async (changes) => {
+	const write: EditContext['write'] = async (changes, asRead) => {
 		const editOf = new Map(changes.map(({ picture, edit }) => [picture, edit]))
 		// Asked for before the edit and without a wait between, so one pass writes both.
 		changes.forEach(({ picture, orientation }) => {
 			if (orientation !== undefined) {
-				fireAndLog(setOrientation(picture, orientation), 'write the turn of an edit')
+				fireAndLog(setOrientation(picture, orientation, asRead), 'write the turn of an edit')
 			}
 		})
-		const writing = sync.writeEdit([...editOf.keys()], (picture) => editOf.get(picture)!)
+		const writing = sync.writeEdit([...editOf.keys()], (picture) => editOf.get(picture)!, asRead)
 		running.add(writing)
 		pending.value = running.size
 		try {

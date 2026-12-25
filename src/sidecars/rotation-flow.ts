@@ -16,7 +16,7 @@ import { logger } from '../shared/logger.ts'
 import { provideTurnOf } from '../shared/turn-context.ts'
 
 type Rows = Readonly<Ref<ReadonlyMap<number, XmpCacheRow>>>
-type Write = (pictures: readonly Picture<ListingEntry>[], orientationOf: (picture: Picture<ListingEntry>) => number) => Promise<{ written: number, failed: SidecarFailure[] }>
+type Write = (pictures: readonly Picture<ListingEntry>[], orientationOf: (picture: Picture<ListingEntry>) => number, asRead?: boolean) => Promise<{ written: number, failed: SidecarFailure[] }>
 
 type Current = (picture: Picture<ListingEntry>) => Picture<ListingEntry>
 
@@ -57,14 +57,14 @@ export function useRotation(rows: Rows, write: Write, current: Current) {
 	}
 
 	/** Shows the picture in the orientation and writes it; it is taken back when the write fails. */
-	async function set(picture: Picture<ListingEntry>, orientation: number): Promise<void> {
+	async function set(picture: Picture<ListingEntry>, orientation: number, asRead?: boolean): Promise<void> {
 		const fileId = imageMember(picture).fileId
 		show(fileId, orientation)
 		pending.value += 1
 		inFlight.set(fileId, (inFlight.get(fileId) ?? 0) + 1)
 		let kept = false
 		try {
-			const { written: count } = await write([picture], () => orientation)
+			const { written: count } = await write([picture], () => orientation, asRead)
 			kept = count > 0
 			if (kept) {
 				written.set(fileId, orientation)
