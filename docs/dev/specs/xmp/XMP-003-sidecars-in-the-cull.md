@@ -170,7 +170,8 @@ Withdrawn by ADR 0040 (M8 PR 6); the flag lives in the database, .34 to .38 repl
 
 - **Given** a sidecar whose save answers `changed`
 - **When** the decision is written through
-- **Then** the sidecar is read again, merged again and saved once more
+- **Then** the sidecar is read again, merged again and saved once more (the *Undo* of a paste job
+  does not merge, EDIT-006)
 
 ### XMP-003.9 – Writes run in order with the current decision
 

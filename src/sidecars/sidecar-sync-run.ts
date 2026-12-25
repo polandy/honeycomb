@@ -13,11 +13,13 @@ import type { Tag, TagChange } from '../logic/tag.ts'
 import type { XmpCacheRow, XmpCacheSource } from '../logic/xmp-cache.ts'
 import type { EditWrite } from '../logic/xmp/edit-merge.ts'
 import type { XmpTime } from '../logic/xmp/model.ts'
+import type { FreshRead } from './edit-read.ts'
 
 import { shallowRef } from 'vue'
 import { DECISION_FIELDS, sameDecision, UNDECIDED } from '../logic/decision.ts'
 import { embeddedXmpSource } from '../logic/embedded-xmp.ts'
 import { seededSidecar } from '../logic/jpeg-seed.ts'
+import { rememberSidecar } from '../logic/known-sidecars.ts'
 import { NO_OWN_SAVES, recordSaves, withOwnSaves } from '../logic/own-saves.ts'
 import { memberIds } from '../logic/pairing.ts'
 import { failureOf, passOf, stepResult } from '../logic/sidecar-pass.ts'
@@ -26,7 +28,7 @@ import { countedPictures, withCounts } from '../logic/stats-counts.ts'
 import { embeddedRow, pictureState, sidecarRow, staleSources, xmpCacheSources } from '../logic/xmp-cache.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 import { logger } from '../shared/logger.ts'
-import { readPictureEdit } from './edit-read.ts'
+import { readPictureEdit, readServerEdit } from './edit-read.ts'
 
 /** The sidecar endpoints (ADR 0017), the embedded XMP endpoint (ADR 0023) and the XMP cache (ADR 0032). */
 export interface SidecarApi {
@@ -164,14 +166,25 @@ export function useSidecarSync(api: SidecarApi, now: () => XmpTime, onFailed: (f
 		return queued({ pictures, decisionOf: null, tags: null, orientationOf })
 	}
 
-	/** Writes each picture's edit, read when the write starts, to its sidecars; the caller shows a failure of an edit alone, `onFailed` does not get it (XMP-003.58). */
-	function writeEdit(pictures: Pictures, editOf: (picture: Picture<ListingEntry>) => EditWrite) {
-		return queued({ pictures, decisionOf: null, tags: null, settingsOf: editOf })
+	/** Writes each picture's edit, read when the write starts, to its sidecars; the caller shows a failure of an edit alone, `onFailed` does not get it (XMP-003.58). `asRead` never merges over a sidecar changed meanwhile. */
+	function writeEdit(pictures: Pictures, editOf: (picture: Picture<ListingEntry>) => EditWrite, asRead = false) {
+		return queued({ pictures, decisionOf: null, tags: null, settingsOf: editOf, asRead })
 	}
 
-	/** The edit the picture's newest sidecar states, its crop on the photo as shown in the orientation; `size` is the stored photo's (XMP-003.59). */
-	function readEdit(picture: Picture<ListingEntry>, size: Size, source: SourceFacts, orientation: number): Promise<{ read: EditRead } | { failed: SidecarFailureReason }> {
-		return readPictureEdit(picture, { size, source, orientation }, () => known.value, (ids) => api.lookupSidecars(ids, sizesOf([picture])), logger)
+	/** The edit the picture's newest sidecar states, its crop on the photo as shown in the orientation; `size` is the stored photo's (XMP-003.59). `fresh` reads it from the server. */
+	function readEdit(picture: Picture<ListingEntry>, size: Size, source: SourceFacts, orientation: number, fresh?: FreshRead): Promise<{ read: EditRead, orientation?: number } | { failed: SidecarFailureReason }> {
+		const lookup = (ids: readonly number[]) => api.lookupSidecars(ids, sizesOf([picture]))
+		const photo = { size, source, orientation }
+		return fresh === undefined
+			? readPictureEdit(picture, photo, () => known.value, lookup, logger)
+			: readServerEdit(picture, photo, fresh, () => known.value, lookup, (path, sidecar) => remember(picture, path, sidecar), logger)
+	}
+
+	/** Holds the sidecar's bytes as last read, which the next write merges into. */
+	function remember(picture: Picture<ListingEntry>, path: string, sidecar: Omit<KnownSidecar, 'members'>) {
+		const next = new Map(known.value)
+		rememberSidecar(next, picture, path, sidecar)
+		known.value = next
 	}
 
 	/** Answers the step's write once a pass has written it with the steps waiting beside it. */
@@ -193,7 +206,7 @@ export function useSidecarSync(api: SidecarApi, now: () => XmpTime, onFailed: (f
 			waiting = []
 			const pass = passOf(steps.map(({ step }) => step))
 			try {
-				const failed = await writeNow(pass.pictures, pass.editOf, pass.paths, pass.countsOf)
+				const failed = await writeNow(pass)
 				steps.forEach(({ step, resolve }) => resolve(stepResult(step, failed)))
 			} catch (error) {
 				steps.forEach(({ reject }) => reject(error))
@@ -202,15 +215,17 @@ export function useSidecarSync(api: SidecarApi, now: () => XmpTime, onFailed: (f
 		passing = false
 	}
 
-	/** One pass: a round, and one more for the sidecars that changed meanwhile, which carries the counts no saved save carried; a failure carries a tag change for a retry. */
-	async function writeNow(pictures: Pictures, editOf: EditOf, paths: Paths, countsOf: CountsOf) {
+	/** One pass: a round, and one more for the sidecars that changed meanwhile (none of a picture written `asRead`), which carries the counts no saved save carried; a failure carries a tag change for a retry. */
+	async function writeNow({ pictures, editOf, paths, countsOf, asRead }: ReturnType<typeof passOf>) {
 		const first = await round(pictures, editOf, countsOf, paths)
 		const again = new Map<Picture<ListingEntry>, Set<string>>()
-		first.changed.forEach(({ picture, path }) => again.set(picture, (again.get(picture) ?? new Set()).add(path)))
+		const merged = first.changed.filter(({ picture }) => !asRead.has(picture))
+		const kept = first.changed.filter(({ picture }) => asRead.has(picture))
+		merged.forEach(({ picture, path }) => again.set(picture, (again.get(picture) ?? new Set()).add(path)))
 		const second = await round([...again.keys()], editOf, (picture) => (first.counted.has(picture) ? {} : countsOf(picture)), again)
-		const failed = [...first.failed, ...second.failed, ...second.changed.map(({ path, picture }) => ({ path, picture, reason: 'changed' as const }))]
+		const failed = [...first.failed, ...second.failed, ...[...kept, ...second.changed].map(({ path, picture }) => ({ path, picture, reason: 'changed' as const }))]
 			.map((failure) => failureOf(failure, editOf(failure.picture)))
-		const reported = failed.filter(({ picture }) => !isEditAlone(editOf(picture)))
+		const reported = failed.filter(({ picture }) => !asRead.has(picture) && !isEditAlone(editOf(picture)))
 		if (reported.length > 0) {
 			onFailed(reported)
 		}
