@@ -8,7 +8,7 @@ import { readFile } from 'node:fs/promises'
 import { expectAccessible } from './a11y.ts'
 import { ADMIN } from './admin.ts'
 import { cullFolder, resetViewState, viewStateSaved } from './cull.ts'
-import { dialogOf, exportReady } from './export-dialog.ts'
+import { dialogOf, exportEnded, exportReady } from './export-dialog.ts'
 import { apiHeaders, createFolder, JPEG, upload, withCaptureTime } from './files.ts'
 import { touchTargetFaults } from './touch-targets.ts'
 
@@ -146,8 +146,8 @@ test('a photo is downloaded as the loupe shows it, at the size the summary names
 	await expect(dialog.getByRole('textbox', { name: 'File name' })).toHaveValue('IMG_0001-edited')
 	await expect(summaryOf(page)).toHaveText(/^JPEG · 1800 × 600 px · [\d.,]+ [kM]B$/)
 	await dialog.getByRole('radio', { name: '1600 px' }).click()
-	await expect(summaryOf(page)).toContainText('JPEG · 1600 × 533 px')
 	await exportReady(page)
+	await expect(summaryOf(page)).toContainText('JPEG · 1600 × 533 px')
 	const { download, bytes } = await downloaded(page)
 
 	expect(download.suggestedFilename()).toBe('IMG_0001-edited.jpg')
@@ -205,7 +205,7 @@ test('a broken original says so and downloads nothing', async ({ page }) => {
 	await page.route(original, (route) => route.fulfill({ status: 200, contentType: 'image/jpeg', body: JPEG.subarray(0, 2000) }))
 	await page.keyboard.press('Shift+S')
 	const dialog = dialogOf(page)
-	await expect(dialog).toHaveAttribute('data-state', 'failed')
+	await exportEnded(page, 'failed')
 
 	await expect(dialog.getByRole('alert')).toContainText('Nothing was exported.')
 	expect(downloads).toEqual([])
@@ -238,10 +238,10 @@ for (const [device, sizes] of Object.entries(SCREENS)) {
 				expect(box.y + box.height).toBeLessThanOrEqual(size.height)
 				const before = await boxes()
 				await dialog.getByRole('radio', { name: index % 2 === 0 ? '1600 px' : 'Original' }).click()
+				await exportReady(page)
+				expect(await boxes()).toEqual(before)
 				await dialog.getByRole('textbox', { name: 'File name' }).fill('a/b')
 				await expect(dialog.getByRole('button', { name: 'Download', exact: true })).toHaveAttribute('aria-disabled', 'true')
-				expect(await boxes()).toEqual(before)
-				await exportReady(page)
 				expect(await boxes()).toEqual(before)
 				await dialog.getByRole('textbox', { name: 'File name' }).fill('harbour')
 			})
@@ -266,9 +266,9 @@ test('the keyboard alone exports a copy', async ({ page }) => {
 	await dialog.getByRole('radio', { name: 'Nextcloud folder' }).press('ArrowRight')
 	await expect(dialog.getByRole('radio', { name: 'Download', exact: true })).toBeFocused()
 	await dialog.getByRole('radio', { name: 'High' }).press('ArrowRight')
+	await exportReady(page)
 	await expect(dialog.getByRole('radio', { name: 'Small' })).toBeFocused()
 	await expect(dialog.getByRole('radio', { name: 'Small' })).toHaveAttribute('aria-checked', 'true')
-	await exportReady(page)
 	const started = page.waitForEvent('download')
 	await name.press('Enter')
 
