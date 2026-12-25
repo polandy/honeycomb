@@ -303,7 +303,8 @@ commit body, word for word. So:
   title or description on GitHub, run `scripts/check-pr-message.sh <pr-number>` to judge the real
   text, comments included.
 - **`scripts/pre-push-check.sh [title]` runs green before the first push** (`scripts/verify.sh` runs
-  it too): the title, the test-first commit order (§2.3), markdownlint on the changed Markdown, and docs or
+  it too): the title, the test-first commit order (§2.3), markdownlint on the changed Markdown,
+  and docs or
   `TODO.md` touched when code changed (else a `Docs-Unchanged:` line). It also runs the doc-duty
   map against the commit messages, so a `Docs-Unchanged:` line must be in a commit body as well as
   in the pull request description. A pull request that changes

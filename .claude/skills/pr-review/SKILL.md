@@ -195,7 +195,8 @@ version**, a **duplicate e2e case or fixture name**, and a `TODO.md` item finish
 
 1. **Summary:** what the pull request does, in one paragraph, and the tier.
 2. **Gates:** one line each — spec in sync (✅ / ❌), CI (✅ green on `<sha>` / ❌), e2e (✅ / ❌ /
-   `n/a`, no `tests/e2e/` yet), test first (✅ CI `Convention gates`, and in Full the mutation proof / ❌ /
+   `n/a`, no `tests/e2e/` yet), test first (✅ CI `Convention gates`,
+   and in Full the mutation proof / ❌ /
    `n/a` Light), failure paths (✅ / ❌ / `n/a` Light), UI design concept (✅ and the sections
    checked / ❌ / `UI: not touched`).
 3. **Test table** (Standard, Full).
