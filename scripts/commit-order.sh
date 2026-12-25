@@ -17,7 +17,7 @@ tests_seen=false
 for sha in $commits; do
   code=false tests=false written=false
   while IFS=$'\t' read -r status path renamed; do
-    for file in "$path" $renamed; do
+    for file in "$path" ${renamed:+"$renamed"}; do
       case $file in
         lib/* | src/* | appinfo/* | templates/* | css/*) code=true ;;
         tests/*) tests=true ;;
