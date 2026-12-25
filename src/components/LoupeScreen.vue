@@ -273,6 +273,7 @@ defineExpose({ loupe: keyed, groupShown: computed(() => groupPhoto.value !== nul
 		:decisionOf="cull.decisionOf"
 		:decidedOf="cull.decidedOf"
 		:seriesOf="cull.seriesOf.value"
+		:seriesSettled="cull.seriesSettled.value"
 		:qualityOf="cull.qualityOf"
 		:tagsOf="cull.tags.tagsOf"
 		:writabilityOf="cull.writabilityOf"

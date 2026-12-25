@@ -54,6 +54,7 @@ import { useWaitingPress } from '../shared/waiting-press.ts'
 
 const props = withDefaults(defineProps<PhotoLoupeProps>(), {
 	seriesOf: () => new Map(),
+	seriesSettled: true,
 	qualityOf: () => null,
 	tagsOf: () => [],
 	writabilityOf: (): Writability => 'writable',
@@ -80,7 +81,6 @@ const props = withDefaults(defineProps<PhotoLoupeProps>(), {
 })
 
 const emit = defineEmits<PhotoLoupeEmits>()
-
 /** Paging, and whether the end card shows over the last photo (LOUPE-001.37). */
 const { endShown, go, forward } = useLoupePaging(props, (index) => emit('update:index', index))
 
@@ -88,7 +88,7 @@ const root = useTemplateRef<HTMLElement>('root')
 const stage = useTemplateRef<InstanceType<typeof LoupeStage>>('stage')
 const panels = useLoupePanels(props.storage, props.viewState)
 const { infoOpen, infoWidth, navigationShown, gestureGuideSeen } = panels
-const seriesHint = useSeriesHint(panels, () => props.seriesOf.has(props.pictures[props.index]!))
+const seriesHint = useSeriesHint(panels, () => props.seriesOf.has(props.pictures[props.index]!), () => props.seriesSettled)
 const filmstripOpen = ref(true)
 /** Whether the loupe shows file kinds: not in a set without any RAW (LOUPE-001.36, GRID-001.28). */
 const kindsShown = computed(() => props.fileKinds && hasRaw(props.pictures))
@@ -255,6 +255,7 @@ onMounted(() => {
 		:aria-label="t('honeycomb', 'Loupe')"
 		tabindex="-1"
 		data-hotkeys-screen
+		:data-series-hint="seriesHint.decision.value"
 		@pointermove="$event.pointerType === 'mouse' && overlays.wake()">
 		<div class="photo-loupe__top" :class="stripPinned || controls.rejectFirst ? 'photo-loupe__top--pinned' : 'photo-loupe__overlay'">
 			<LoupeTitleRow

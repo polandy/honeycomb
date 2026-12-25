@@ -4,6 +4,7 @@ import type { Locator, Page } from '@playwright/test'
 
 import { test as base, expect } from '@playwright/test'
 import { DEFAULT_PAIRING_SETTINGS, pairPictures } from '../../src/logic/pairing.ts'
+import { SERIES_HINT_OPEN } from '../../src/series/series-hint.ts'
 import { apiClient, backendTarget, routeContext } from '../smoke/backend.ts'
 import { smokeTarget } from '../smoke/environment.ts'
 import { acceptanceFolder, largeFolder } from './environment.ts'
@@ -179,15 +180,20 @@ for (const [form, api] of [['with the front controller', API], ['under pretty UR
 	})
 }
 
-/** Opens the app settled, with the navigation open on a phone or a tablet. */
-async function openNavigation(page: Page) {
-	await page.goto(APP)
-	await page.locator('#content-vue[data-settled]').waitFor()
+/** The navigation of the open page, opened on a phone or a tablet. */
+async function showNavigation(page: Page) {
 	const toggle = page.locator('.app-navigation-toggle')
 	if (await toggle.getAttribute('aria-expanded') !== 'true') {
 		await toggle.click()
 	}
 	return page.getByRole('navigation', { name: 'honeycomb navigation' })
+}
+
+/** Opens the app settled, with its navigation open. */
+async function openNavigation(page: Page) {
+	await page.goto(APP)
+	await page.locator('#content-vue[data-settled]').waitFor()
+	return await showNavigation(page)
 }
 
 /** Shows the toolbar again when the grid's scroll hid it (APP-006): a small step up brings it back, the grid stays where it is. */
@@ -204,7 +210,7 @@ async function revealBar(page: Page): Promise<void> {
 /** Switches the grid's view by the navigation's entry. */
 async function switchTo(page: Page, view: 'Browse' | 'Cull') {
 	await revealBar(page)
-	const navigation = await openNavigation(page)
+	const navigation = await showNavigation(page)
 	await navigation.getByRole('link', { name: view, exact: true }).click()
 }
 
@@ -217,10 +223,10 @@ async function openBrowse(page: Page): Promise<void> {
 	await navigation.getByRole('link', { name: 'Browse', exact: true }).click()
 }
 
-/** Opens Browse at the acceptance folder and the first photo in the loupe, the how-to-cull guide dismissed. */
-async function openBrowseLoupe(page: Page) {
+/** Opens the grid by `open` and its first photo in the loupe, the how-to-cull guide dismissed. */
+async function openLoupe(page: Page, open: (page: Page) => Promise<void>) {
 	const guideSeen = (await viewState(page))[PROBE_KEY]
-	await openBrowse(page)
+	await open(page)
 	const grid = page.getByRole('grid', { name: 'Photos' })
 	await grid.getByRole('gridcell').first().click({ timeout: LISTING_TIMEOUT_MS })
 	const loupe = page.getByRole('dialog', { name: 'Loupe' })
@@ -241,14 +247,16 @@ async function openEndCard(page: Page, loupe: Locator) {
 }
 
 test('steps past the last photo of a Browse folder and back to the last photo by the end card', async ({ page }) => {
-	const { grid, loupe } = await openBrowseLoupe(page)
+	const { grid, loupe } = await openLoupe(page, openBrowse)
 	const card = await openEndCard(page, loupe)
 	await card.getByRole('button', { name: 'Back to the last photo' }).click()
 	await expect(card).toBeHidden()
 	await expect(loupe).toBeVisible()
 	// The last photo may sit in a series whose first-series hint is unseen; Esc dismisses it before it closes the loupe (LOUPE-001.26).
+	// The series may wait for the folder's visual hashes, so this is bounded like the listing (LOUPE-001.46).
+	await expect(loupe).toHaveAttribute('data-series-hint', /./, { timeout: LISTING_TIMEOUT_MS })
 	const hint = loupe.getByRole('dialog', { name: 'Series hint' })
-	if (await hint.isVisible()) {
+	if (await loupe.getAttribute('data-series-hint') === SERIES_HINT_OPEN) {
 		await hint.getByRole('button', { name: 'Got it' }).click()
 		await expect(hint).toBeHidden()
 	}
@@ -258,7 +266,7 @@ test('steps past the last photo of a Browse folder and back to the last photo by
 })
 
 test('opens the loupe ⋯ menu and lists its entries', async ({ page }) => {
-	const { loupe } = await openBrowseLoupe(page)
+	const { loupe } = await openLoupe(page, openBrowse)
 	const more = loupe.getByRole('button', { name: 'More', exact: true })
 	await more.click()
 	await expect(more).toHaveAttribute('aria-expanded', 'true')
@@ -270,12 +278,13 @@ test('opens the loupe ⋯ menu and lists its entries', async ({ page }) => {
 })
 
 test('offers Mark done on the end card of a folder with subfolders', async ({ page }) => {
-	const { loupe } = await openBrowseLoupe(page)
+	const { loupe } = await openLoupe(page, (opened) => openCull(opened, acceptanceFolder()))
 	const card = await openEndCard(page, loupe)
-	// The primary is Mark done, or Mark done and open next when a next folder follows; a done folder offers neither.
-	const offer = card.getByRole('button', { name: /^Mark done/ })
-	test.skip(await offer.count() === 0, 'the acceptance folder is already done, so no Mark done offer')
-	await expect(offer.first()).toBeVisible()
+	// A done folder offers Reopen in place of Mark done (BROWSE-003); wait for either offer before looking which.
+	await expect(card.getByRole('button', { name: /^(Mark done|Reopen)/ }).first()).toBeVisible()
+	test.skip(await card.getByRole('button', { name: /^Reopen/ }).isVisible(), 'the acceptance folder is already done, so no Mark done offer')
+	// The primary is Mark done, or Mark done and open next when a next folder follows.
+	await expect(card.getByRole('button', { name: /^Mark done/ }).first()).toBeVisible()
 	await expect(card.getByRole('button', { name: 'Back to the last photo' })).toBeVisible()
 })
 
