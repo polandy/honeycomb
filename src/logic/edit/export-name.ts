@@ -6,9 +6,8 @@ import { FORBIDDEN_NAME_CHARACTERS } from '../folder-name.ts'
 
 /** The fixed ending of an exported copy. */
 const ENDING = '.jpg'
-/** What the name of a copy ends in, with an edit and without one. */
-export const EDITED_SUFFIX = '-edited'
-export const UNEDITED_SUFFIX = '-export'
+const EDITED_SUFFIX = '-edited'
+const UNEDITED_SUFFIX = '-export'
 
 /** The longest name in UTF-8 bytes with its ending, the server's limit for a path segment (APP-004.10). */
 const MAX_NAME_BYTES = 250
