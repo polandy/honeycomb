@@ -171,6 +171,17 @@ onBeforeUnmount(() => {
 	}
 }
 
+/* Below the loupe's status line, under the two-line header of a phone too (LOUPE-002.36). */
+:global(body:has(.loupe-status-line) .undo-toast) {
+	top: calc(116px + env(safe-area-inset-top, 0px));
+	bottom: auto;
+}
+
+/* With the Nextcloud navigation shown the loupe, and so its status line, starts below it. */
+:global(body:has(.photo-loupe--below-header .loupe-status-line) .undo-toast) {
+	top: calc(var(--header-height) + 116px + env(safe-area-inset-top, 0px));
+}
+
 .undo-toast__action {
 	min-height: var(--default-clickable-area);
 	padding: 0 calc(3.5 * var(--default-grid-baseline));

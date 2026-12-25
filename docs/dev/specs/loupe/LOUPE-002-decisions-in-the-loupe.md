@@ -85,8 +85,9 @@ rejects the rest of its series as one undo step and moves on to the first photo 
 
 - **Given** a decision in the loupe changed a picture
 - **When** it is made
-- **Then** a toast says what changed and offers *Undo*, at the top in the loupe, without taking
-  the focus; *Undo* puts the earlier state back and says so, then the toast goes away
+- **Then** a toast says what changed and offers *Undo*, at the top in the loupe (below the status
+  line where that shows, LOUPE-002.36), without taking the focus; *Undo* puts the earlier state back
+  and says so, then the toast goes away
 
 ### LOUPE-002.9 – Undo only the latest, once
 
@@ -117,6 +118,16 @@ write of an undo is reported (XMP-003.13).
 - **Then** on the first the pick, reject, stars, colour label, *Keep RAW* and *Tags* controls are
   disabled, the swipes and decision keys change nothing, and the info panel says *Read only: you
   may not change this folder*; on the second all of them act as before
+
+### LOUPE-002.36 – The toast stands clear of the status line
+
+- **Given** the loupe with its status line (LOUPE-002.26), at any width, with the filmstrip pinned
+  or not and the info panel open or not
+- **When** a toast shows, such as the undo toast of a rating, and a flag then writes the status line
+- **Then** the toast stands below the status line's pill, also below the Nextcloud navigation where
+  that shows, so both messages are readable and inside the window; its *Undo* stays reachable for
+  the toast's whole time, and nothing else in the loupe moves when either one comes or goes
+- **And** the loupe bar's buttons stay inside a narrow window with a mouse too
 
 ## Out of scope
 
@@ -358,3 +369,4 @@ Delete from the loupe: DELETE-002.
 | 2026-12-16 | .35 a click on *Reject* before the photo painted waits for the paint instead of being dropped (0.13.0 acceptance) |
 | 2026-12-17 | .25 `Ctrl+Z` in the loupe returns to the undone photo as *Undo* does |
 | 2026-12-24 | .11 *Edit* beside *Unflag* (EDIT-004, task T13) |
+| 2026-12-25 | .36 the toast stands below the status line instead of covering it (0.20.0 acceptance); the bar fits a narrow window with a mouse |
