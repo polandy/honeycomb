@@ -57,10 +57,12 @@ export interface Faults {
 	readonly lossesInCompile?: number
 	/** The longest edge of a texture the device takes. */
 	readonly maxTexture?: number
+	/** The longest edge of the picture the device draws, whatever the canvas is set to. */
+	readonly maxDrawing?: number
 }
 
 /** A canvas with a WebGL2 context that draws nothing and records everything. */
-export function fakeWebGl({ broken = 'no such word', failsToLink = false, lossesInCompile = 0, maxTexture = 8192 }: Faults = {}): FakeWebGl {
+export function fakeWebGl({ broken = 'no such word', failsToLink = false, lossesInCompile = 0, maxTexture = 8192, maxDrawing = Infinity }: Faults = {}): FakeWebGl {
 	const canvas = document.createElement('canvas')
 	const textures = new Set<object>()
 	const programs = new Map<object, Shader[]>()
@@ -118,6 +120,12 @@ export function fakeWebGl({ broken = 'no such word', failsToLink = false, losses
 		UNPACK_COLORSPACE_CONVERSION_WEBGL: 20,
 		MAX_TEXTURE_SIZE: 21,
 		SCISSOR_TEST: 22,
+		get drawingBufferWidth() {
+			return Math.min(maxDrawing, viewports.at(-1)?.[2] ?? 0)
+		},
+		get drawingBufferHeight() {
+			return Math.min(maxDrawing, viewports.at(-1)?.[3] ?? 0)
+		},
 		enable: (capability: number) => void (isScissored ||= capability === 22),
 		disable: (capability: number) => void (isScissored &&= capability !== 22),
 		scissor: (...next: number[]) => void (area = next),

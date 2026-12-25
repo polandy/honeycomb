@@ -25,6 +25,8 @@ export interface EditEntry {
 	/** Copy and paste of the shown photo's settings. */
 	readonly copying: CopyActions
 	open(): void
+	/** Opens the dialog of *Export* on the shown photo (EDIT-008.1). */
+	exportCopy(): void
 }
 
 const EDIT_ENTRY: InjectionKey<EditEntry> = Symbol('honeycomb edit entry')

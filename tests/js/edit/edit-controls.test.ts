@@ -9,6 +9,7 @@ import ActionBar from '../../../src/components/ActionBar.vue'
 import LoupeFilmstrip from '../../../src/components/LoupeFilmstrip.vue'
 import LoupeMoreMenu from '../../../src/components/LoupeMoreMenu.vue'
 import EditTitleRow from '../../../src/edit/EditTitleRow.vue'
+import ExportButton from '../../../src/edit/ExportButton.vue'
 import { UNDECIDED } from '../../../src/logic/decision.ts'
 import { fileKind } from '../../../src/logic/pair-badge.ts'
 import { photo } from './edit-fakes.ts'
@@ -118,6 +119,45 @@ describe('copy and paste in the ⋮ menu', () => {
 	})
 })
 
+describe('Export of the loupe', () => {
+	const button = (options: Parameters<typeof editEntry>[0] = {}) => {
+		const { entry, opened } = editEntry(options)
+		return { wrapper: mountWithEdit(ExportButton, {}, { entry }).wrapper, opened }
+	}
+	const menu = (exportCopy: boolean, options: Parameters<typeof editEntry>[0] = {}) => {
+		const { entry, opened } = editEntry(options)
+		const { wrapper } = mountWithEdit(LoupeMoreMenu, { movable: true, downloadable: true, filmstripOpen: true, flagButtonsShown: false, exportCopy }, { entry })
+		return { item: () => wrapper.findAll('li').find((each) => each.text() === 'Export'), opened }
+	}
+
+	// spec: EDIT-008.1
+	it('is a button with its tooltip and key', async () => {
+		const { wrapper, opened } = button()
+		expect(wrapper.get('button').attributes()).toMatchObject({ 'aria-label': 'Export', 'aria-haspopup': 'dialog', 'data-tip': 'Export a copy', 'data-tip-key': 'Shift+S' })
+		await wrapper.get('button').trigger('click')
+
+		expect(opened).toEqual(['export'])
+	})
+
+	// spec: EDIT-008.1
+	it('leaves its place empty for a photo that cannot be edited, so its neighbours stay put, and has none where Edit is not offered', () => {
+		expect(button({ editable: false }).wrapper.find('button').exists()).toBe(false)
+		expect(button({ editable: false }).wrapper.findAll('.export-button__place')).toHaveLength(1)
+		expect(button({ offered: false, editable: false }).wrapper.findAll('.export-button__place, button')).toHaveLength(0)
+		expect(mountWithEdit(ExportButton, {}).wrapper.findAll('.export-button__place, button')).toHaveLength(0)
+	})
+
+	// spec: EDIT-008.1
+	it('is in the ⋮ menu where the row is folded, for a photo that can be edited', async () => {
+		const { item, opened } = menu(true)
+		await item()!.get('button').trigger('click')
+
+		expect(opened).toEqual(['export'])
+		expect(menu(false).item()).toBeUndefined()
+		expect(menu(true, { editable: false }).item()).toBeUndefined()
+	})
+})
+
 describe('the title row of Edit', () => {
 	const PROPS = { copying: [], name: 'IMG_1', kind: fileKind(photo(1), false), wide: false, canUndo: true, canRedo: true, saving: false, waitText: null, cancelOnly: false }
 	const row = (props: Record<string, unknown> = {}) => mountWithEdit(EditTitleRow, { ...PROPS, ...props }).wrapper
@@ -125,12 +165,12 @@ describe('the title row of Edit', () => {
 
 	it('runs Cancel, Undo, Redo, the menu and Done on a phone, and asks for each', async () => {
 		const wrapper = row()
-		expect(names(wrapper)).toEqual(['Cancel', 'Undo', 'Redo', 'Reset edit', 'What is saved', 'Done'])
+		expect(names(wrapper)).toEqual(['Cancel', 'Undo', 'Redo', 'Reset edit', 'Export', 'What is saved', 'Done'])
 
 		for (const name of names(wrapper)) {
 			await press(wrapper, name)
 		}
-		expect(Object.entries(wrapper.emitted()).filter(([name]) => name !== 'click').map(([name, all]) => [name, all.length])).toEqual([['cancel', 1], ['undo', 1], ['redo', 1], ['reset', 1], ['saved', 1], ['done', 1]])
+		expect(Object.entries(wrapper.emitted()).filter(([name]) => name !== 'click').map(([name, all]) => [name, all.length])).toEqual([['cancel', 1], ['undo', 1], ['redo', 1], ['reset', 1], ['export', 1], ['saved', 1], ['done', 1]])
 	})
 
 	it('names the photo and leaves the tools to the rail on a wide screen', () => {
@@ -160,13 +200,14 @@ describe('the ⋮ menu of Edit', () => {
 		const entries = () => wrapper.findAll('li button').map((each) => [each.text(), each.attributes('data-tip'), each.attributes('aria-disabled'), each.attributes('disabled')])
 		const reset = wrapper.findAll('li button')[0]!
 
-		expect(entries()).toEqual([['Reset edit', 'Loading the photo…', 'true', undefined], ['What is saved', 'What is saved', 'false', undefined]])
+		expect(entries()).toEqual([['Reset edit', 'Loading the photo…', 'true', undefined], ['Export', 'Loading the photo…', 'true', undefined], ['What is saved', 'What is saved', 'false', undefined]])
 		await reset.trigger('click')
 		expect(wrapper.emitted('reset')).toBeUndefined()
 
 		live.waitText = null
 		await nextTick()
 		expect(entries()[0]).toEqual(['Reset edit', 'Reset edit', 'false', undefined])
+		expect(entries()[1]).toEqual(['Export', 'Export a copy', 'false', undefined])
 		await reset.trigger('click')
 		expect(wrapper.emitted('reset')).toHaveLength(1)
 	})

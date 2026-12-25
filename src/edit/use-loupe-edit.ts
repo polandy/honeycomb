@@ -21,12 +21,14 @@ interface EditedLoupe {
 	readonly inMenu: Readonly<Ref<boolean>>
 	/** Copy and paste of the shown photo's settings. */
 	readonly copying: CopyActions
+	/** Opens the dialog of *Export* on the shown photo. */
+	readonly exportCopy: () => void
 	/** The loupe's element, null while it is closed. */
 	readonly element: () => HTMLElement | null
 }
 
 /** Edit over the loupe: whether it is open, and the way in for the loupe's controls. */
-export function useLoupeEdit({ shown, offers, mayEdit, inMenu, copying, element }: EditedLoupe) {
+export function useLoupeEdit({ shown, offers, mayEdit, inMenu, copying, exportCopy, element }: EditedLoupe) {
 	const context = useEditContext()
 	const isAsked = ref(false)
 	const picture = computed(() => {
@@ -55,7 +57,7 @@ export function useLoupeEdit({ shown, offers, mayEdit, inMenu, copying, element 
 			back?.focus()
 		}
 	})
-	provideEditEntry({ offered, editable, inMenu, copying, open: () => void open() })
+	provideEditEntry({ offered, editable, inMenu, copying, open: () => void open(), exportCopy })
 
 	return {
 		context,

@@ -27,8 +27,10 @@ export interface PhotoSources {
 	/** The size of the stored photo, before its orientation. */
 	sizeOf(picture: Picture<SourceEntry>): Promise<Size>
 	urlOf(picture: Picture<SourceEntry>, tier: PhotoTier): string
-	/** The pixels at the URL, upright in the orientation. */
-	load(picture: Picture<SourceEntry>, url: string, orientation: number): Promise<EditSource>
+	/** The URL of the largest preview the server has. */
+	fullUrlOf(picture: Picture<SourceEntry>): string
+	/** The pixels at the URL, upright in the orientation, and no longer than the limit where one is given. */
+	load(picture: Picture<SourceEntry>, url: string, orientation: number, limit?: number): Promise<EditSource>
 }
 
 /** What the sources are made with; a test replaces the browser's part. */
@@ -36,7 +38,7 @@ interface PhotoSourceSeams {
 	readonly imageUrl: ImageUrlFor
 	readonly turnOf: TurnOf
 	readonly loadImage?: (url: string) => Promise<HTMLImageElement>
-	readonly turnImage?: (image: HTMLImageElement, turn: DisplayTurn) => Promise<ImageBitmap>
+	readonly turnImage?: (image: HTMLImageElement, turn: DisplayTurn, size: Size) => Promise<ImageBitmap>
 	readonly sourceOf?: (image: HTMLImageElement | ImageBitmap, size: Size) => EditSource
 }
 
@@ -55,14 +57,21 @@ function matrixOf({ css }: DisplayTurn): readonly number[] {
 	return (css.match(/-?\d+/g) ?? []).map(Number)
 }
 
-/** The image with the turn drawn into its pixels. */
-async function turnedImage(image: HTMLImageElement, turn: DisplayTurn): Promise<ImageBitmap> {
+/** The size of the image once turned, no longer than the limit. */
+function turnedSize({ naturalWidth, naturalHeight }: HTMLImageElement, { swapsAxes }: DisplayTurn, limit: number): Size {
+	const scale = Math.min(1, limit / Math.max(naturalWidth, naturalHeight))
+	const [width, height] = [Math.round(naturalWidth * scale), Math.round(naturalHeight * scale)]
+	return swapsAxes ? { width: height, height: width } : { width, height }
+}
+
+/** The image with the turn drawn into its pixels, at the size of the turned picture. */
+async function turnedImage(image: HTMLImageElement, turn: DisplayTurn, { width, height }: Size): Promise<ImageBitmap> {
 	const { naturalWidth, naturalHeight } = image
-	const [width, height] = turn.swapsAxes ? [naturalHeight, naturalWidth] : [naturalWidth, naturalHeight]
+	const scale = Math.max(width, height) / Math.max(naturalWidth, naturalHeight)
 	const canvas = Object.assign(createCanvas(), { width, height })
 	const context = context2dOf(canvas)
 	const [a = 1, b = 0, c = 0, d = 1] = matrixOf(turn)
-	context.setTransform(a, b, c, d, width / 2, height / 2)
+	context.setTransform(a * scale, b * scale, c * scale, d * scale, width / 2, height / 2)
 	context.drawImage(image, -naturalWidth / 2, -naturalHeight / 2)
 	return createImageBitmap(canvas)
 }
@@ -93,10 +102,12 @@ export function photoSources({ imageUrl, turnOf, loadImage = decodedImage, turnI
 		orientationOf: shownOrientation,
 		sizeOf,
 		urlOf,
-		load: async (picture, url, orientation) => {
+		fullUrlOf: (picture) => loupeSources(imageMember(picture), imageUrl).full,
+		load: async (picture, url, orientation, limit = Infinity) => {
 			const [stored, image] = await Promise.all([sizeOf(picture), loadImage(url)])
 			const turn = displayTurn(orientation, imageMember(picture).orientation)
-			const pixels = turn.css === '' ? image : await turnImage(image, turn)
+			const isKept = turn.css === '' && Math.max(image.naturalWidth, image.naturalHeight) <= limit
+			const pixels = isKept ? image : await turnImage(image, turn, turnedSize(image, turn, limit))
 			return sourceOf(pixels, orientedSize(stored, orientation))
 		},
 	}

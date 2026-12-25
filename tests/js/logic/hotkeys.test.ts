@@ -273,6 +273,16 @@ describe('KEYMAP', () => {
 	})
 
 	// spec: GRID-004.3
+	// spec: EDIT-008.1, KEYS-001.1
+	it('exports by Shift+S, in the loupe and inside Edit, and leaves S alone to the copies and similar photos', () => {
+		expect(action(press('S', { shiftKey: true }))).toEqual({ kind: 'export' })
+		expect(action(press('s'))).toEqual({ kind: 'lookalikes' })
+		const inEdit = (fields: Partial<HotkeyEvent>) => editKeyAction(press('s', fields))
+		expect(inEdit({ key: 'S', shiftKey: true })).toBe('export')
+		expect([inEdit({}), inEdit({ key: 'S', shiftKey: true, ctrlKey: true })]).toEqual([null, null])
+		expect(KEYMAP.find((entry) => entry.id === 'export')).toEqual({ id: 'export', group: 'edit', caps: ['Shift+S'] })
+	})
+
 	it('lists Shift+J for the file names among the views', () => {
 		expect(KEYMAP.find((entry) => entry.id === 'file-names')).toEqual({ id: 'file-names', group: 'views', caps: ['Shift+J'] })
 	})

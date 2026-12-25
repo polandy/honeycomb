@@ -286,7 +286,8 @@ export function useEditSession({ context, picture, next, saved, say, sayError }:
 		facts: computed<SourceFacts>(() => stored.value?.source ?? RENDERED),
 		/** Whether no pixels load and no save runs. */
 		settled: computed(() => phase.value !== EDIT_PHASE.LOADING && phase.value !== EDIT_PHASE.SAVING && !isSharpening.value),
-		save: () => saveAs(false),
+		/** Saves; `staying` where the edit stays open, so its step has no *Undo* that would change it underneath. */
+		save: (staying = false) => saveAs(staying),
 		cancel,
 		step,
 		sayUntilChange,

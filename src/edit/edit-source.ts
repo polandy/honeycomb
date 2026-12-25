@@ -5,9 +5,10 @@ import type { InputKind, Rgb, WhiteBalance } from '../logic/edit/schema.ts'
 import type { Size } from '../logic/loupe-zoom.ts'
 
 import { buildAux, MAPS_EDGE } from '../logic/edit/aux.ts'
-import { context2dOf, createCanvas } from './webgl-support.ts'
+import { scaledCanvas } from './canvas-scale.ts'
+import { context2dOf, createCanvas, READABLE } from './webgl-support.ts'
 
-type Pixels = ImageBitmap | HTMLImageElement | ImageData
+type Pixels = ImageBitmap | HTMLImageElement | HTMLCanvasElement | ImageData
 
 /** The picture an edit is drawn from. */
 export interface EditSource {
@@ -37,36 +38,20 @@ export function sizeOfPixels(image: Pixels): Size {
 	return 'naturalWidth' in image ? { width: image.naturalWidth, height: image.naturalHeight } : image
 }
 
-/** A canvas of the size and its 2D context. */
-function drawingOf({ width, height }: Size, newCanvas: () => HTMLCanvasElement) {
-	const canvas = Object.assign(newCanvas(), { width, height })
-	return { canvas, context: context2dOf(canvas, { willReadFrequently: true }) }
-}
-
-/** The pixels of the picture at a smaller size, halved step by step, so that no pixel is skipped. */
+/** The pixels of the picture at a smaller size. */
 function reduced(image: Pixels, size: Size, newCanvas: () => HTMLCanvasElement): ImageData {
 	let drawable: CanvasImageSource
 	if ('data' in image) {
 		if (image.width === size.width && image.height === size.height) {
 			return image
 		}
-		const { canvas, context } = drawingOf(image, newCanvas)
-		context.putImageData(image, 0, 0)
+		const canvas = Object.assign(newCanvas(), { width: image.width, height: image.height })
+		context2dOf(canvas, READABLE).putImageData(image, 0, 0)
 		drawable = canvas
 	} else {
 		drawable = image
 	}
-	let { width, height } = sizeOfPixels(image)
-	for (;;) {
-		width = Math.max(size.width, Math.ceil(width / 2))
-		height = Math.max(size.height, Math.ceil(height / 2))
-		const { canvas, context } = drawingOf({ width, height }, newCanvas)
-		context.drawImage(drawable, 0, 0, width, height)
-		if (width === size.width && height === size.height) {
-			return context.getImageData(0, 0, width, height)
-		}
-		drawable = canvas
-	}
+	return context2dOf(scaledCanvas(drawable, sizeOfPixels(image), size, newCanvas, READABLE), READABLE).getImageData(0, 0, size.width, size.height)
 }
 
 /** An 8-bit picture as an edit source; `size` is that of the full oriented picture. */

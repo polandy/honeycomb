@@ -15,6 +15,7 @@ import type { LoupeEndSummary, LoupeFolderEnd, LoupeMode, LoupeResults } from '.
 import { computed, onBeforeUnmount, useTemplateRef, watch } from 'vue'
 import CopySettingsDialog from '../edit/CopySettingsDialog.vue'
 import EditScreen from '../edit/EditScreen.vue'
+import ExportDialog from '../edit/ExportDialog.vue'
 import LoupeLookalikeGroup from './LoupeLookalikeGroup.vue'
 import PhotoLoupe from './PhotoLoupe.vue'
 import SaveState from './SaveState.vue'
@@ -22,6 +23,7 @@ import { listHashRuns, queueHashRuns } from '../api/hash-runs.ts'
 import { useCullContext } from '../cull/cull-context.ts'
 import { useLoupeCopy } from '../edit/use-loupe-copy.ts'
 import { useLoupeEdit } from '../edit/use-loupe-edit.ts'
+import { useLoupeExport } from '../edit/use-loupe-export.ts'
 import { useGridSubtree } from '../grid/grid-subtree.ts'
 import { BROWSE_VIEW } from '../logic/browse-preset.ts'
 import { cullFilterName } from '../logic/context-line.ts'
@@ -188,12 +190,14 @@ const capabilities = computed(() => (results.value !== null ? DECISIONS_ONLY : o
 const mayEdit = (picture: Picture<SourceEntry>) => capabilities.value.rotate && cull.writabilityOf(picture) === WRITABLE && !isVideoEntry(imageMember(picture))
 const loupeElement = (): HTMLElement | null => photoLoupe.value?.$el ?? null
 const copying = useLoupeCopy({ shown: () => shown.value, mayEdit, element: loupeElement, page: loupe.page, say: toast, sayError: toastError, note: cull.note, undo: undoShown })
+const exporting = useLoupeExport({ shown: () => shown.value, mayEdit, element: loupeElement, say: toast })
 const edit = useLoupeEdit({
 	shown: () => shown.value,
 	offers: () => capabilities.value.rotate,
 	mayEdit,
 	inMenu: status.barShown,
 	copying: copying.actions,
+	exportCopy: exporting.open,
 	element: loupeElement,
 })
 
@@ -250,8 +254,8 @@ async function openContext(to: ContextTarget) {
 	}
 }
 
-/** The open loupe for the app's keys, with the keys of Edit, copy and paste. */
-const keyed = computed(() => (photoLoupe.value === null ? null : { hotkeys: { ...photoLoupe.value.hotkeys, edit: edit.open, ...copying.keys } }))
+/** The open loupe for the app's keys, with the keys of Edit, copy, paste and export. */
+const keyed = computed(() => (photoLoupe.value === null ? null : { hotkeys: { ...photoLoupe.value.hotkeys, edit: edit.open, export: exporting.open, ...copying.keys } }))
 
 defineExpose({ loupe: keyed, groupShown: computed(() => groupPhoto.value !== null) })
 </script>
@@ -333,6 +337,7 @@ defineExpose({ loupe: keyed, groupShown: computed(() => groupPhoto.value !== nul
 		@savedEdit="editSaved"
 		@carried="cull.note"
 		@undoSaved="undoShown"
+		@exportCopy="exporting.open"
 		@leave="edit.close" />
 	<CopySettingsDialog
 		v-if="copying.photo.value !== null && !edit.isOpen.value"
@@ -341,6 +346,7 @@ defineExpose({ loupe: keyed, groupShown: computed(() => groupPhoto.value !== nul
 		container=".photo-loupe"
 		@copy="copying.confirm"
 		@close="copying.close" />
+	<ExportDialog v-if="exporting.dialog.value !== null" v-bind="exporting.dialog.value" />
 	<LoupeLookalikeGroup
 		v-if="groupPhoto !== null && photoLoupe !== null"
 		:state="photoLoupe.lookalikes.state.value"

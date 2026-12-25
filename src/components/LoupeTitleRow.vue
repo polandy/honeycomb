@@ -16,6 +16,7 @@ import type { LoupeMode } from '../loupe/photo-loupe-props.ts'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import EditChips from '../edit/EditChips.vue'
+import ExportButton from '../edit/ExportButton.vue'
 import AppIcon from './AppIcon.vue'
 import FileKindChip from './FileKindChip.vue'
 import LoupeContextLine from './LoupeContextLine.vue'
@@ -311,6 +312,7 @@ const NAME_SEPARATOR = '·'
 				<AppIcon name="info" />
 			</template>
 		</NcButton>
+		<ExportButton v-if="!folded" />
 		<NcButton
 			v-if="fullscreen.available && !folded"
 			variant="tertiary"
@@ -343,6 +345,7 @@ const NAME_SEPARATOR = '·'
 			:fullscreen="folded && fullscreen.available ? fullscreen.active.value : null"
 			:navigationShown="folded ? props.navigationShown : null"
 			:copySettings="!folded"
+			:exportCopy="folded"
 			:compareWith="props.compareWith"
 			:lookalikes="props.lookalikes !== null"
 			:switchFrom="props.mode?.switchable ? props.mode.view : null"

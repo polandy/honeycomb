@@ -6,6 +6,7 @@ import type { Adjustment, EditSettings, InputKind, Rgb, SourceFacts } from '../l
 import type { Size } from '../logic/loupe-zoom.ts'
 import type { EditSource } from './edit-source.ts'
 import type { EditProgram } from './gl-program.ts'
+import type { RenderCanvas } from './webgl-support.ts'
 
 import { adjustments } from '../logic/edit/adjustments/index.ts'
 import { beforeOf } from '../logic/edit/compare.ts'
@@ -118,7 +119,7 @@ function gridOf(kind: InputKind, { width, height }: Size, bytes: Uint8Array): Pi
 }
 
 /** A renderer on a canvas of its own; throws an EditingUnavailableError without WebGL2. */
-export function createRenderer(canvas: HTMLCanvasElement, { clock = () => performance.now(), registered = adjustments }: Seams = {}): Renderer {
+export function createRenderer(canvas: RenderCanvas, { clock = () => performance.now(), registered = adjustments }: Seams = {}): Renderer {
 	const gl = openContext(canvas)
 	const maxTexture = Number(gl.getParameter(gl.MAX_TEXTURE_SIZE))
 	const registry = createRegistry(registered)
@@ -178,6 +179,10 @@ export function createRenderer(canvas: HTMLCanvasElement, { clock = () => perfor
 			canvas.height = view.canvas.height
 		}
 		gl.viewport(0, 0, view.canvas.width, view.canvas.height)
+		// Over its limit WebGL draws into a smaller buffer without an error.
+		if (gl.drawingBufferWidth < view.canvas.width || gl.drawingBufferHeight < view.canvas.height) {
+			throw new TextureTooLargeError(Math.max(view.canvas.width, view.canvas.height), Math.max(gl.drawingBufferWidth, gl.drawingBufferHeight))
+		}
 		const { compiled } = program
 		const { airlight } = pictures
 		const facts = factsOf(source)

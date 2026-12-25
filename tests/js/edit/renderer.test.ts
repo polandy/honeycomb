@@ -11,7 +11,7 @@ import type { Faults } from './fake-webgl.ts'
 import { describe, expect, it } from 'vitest'
 import { sourceOfImage } from '../../../src/edit/edit-source.ts'
 import { createRenderer } from '../../../src/edit/renderer.ts'
-import { EditingUnavailableError } from '../../../src/edit/webgl-support.ts'
+import { EditingUnavailableError, TextureTooLargeError } from '../../../src/edit/webgl-support.ts'
 import { adjustments } from '../../../src/logic/edit/adjustments/index.ts'
 import { buildAux } from '../../../src/logic/edit/aux.ts'
 import { fullCrop, viewTransform } from '../../../src/logic/edit/geometry.ts'
@@ -285,6 +285,20 @@ describe('a lost context', () => {
 		fake.restore()
 
 		expect([fake.uploads, fake.draws, fake.programs.size]).toEqual([[], [], 0])
+	})
+})
+
+describe('a device with a small drawing buffer', () => {
+	// spec: EDIT-008.4
+	it('fails loud instead of drawing the picture smaller than the canvas', () => {
+		const { fake, renderer } = rendererWith({ maxDrawing: 3 })
+		renderer.setSource(sourceOf())
+
+		expect(() => renderer.draw(NEUTRAL, viewOf())).toThrow(TextureTooLargeError)
+		expect(() => renderer.draw(NEUTRAL, viewOf())).toThrow('4 px long and this device takes 3 px')
+		expect(fake.draws).toEqual([])
+		renderer.draw(NEUTRAL, viewOf({ width: 3, height: 2 }))
+		expect(fake.draws).toHaveLength(1)
 	})
 })
 

@@ -29,7 +29,7 @@ export type HotkeyCommand
 		| 'grid' | 'loupe' | 'zoom' | 'zoom-in' | 'zoom-out' | 'fullscreen' | 'header' | 'info' | 'close' | 'flag-buttons'
 		| 'filter-bar' | 'filters-off' | 'search' | 'select-all' | 'select-none'
 		| 'toggle-view' | 'undo' | 'redo' | 'shortcuts' | 'delete' | 'move' | 'copy' | 'download' | 'review-rejects' | 'compare' | 'lookalikes' | 'pick-rest' | 'tag' | 'file-names'
-		| 'rotate-left' | 'rotate-right' | 'previous-series' | 'next-series' | 'previous-folder' | 'next-folder' | 'done-next-folder' | 'edit' | 'copy-settings' | 'paste-settings'
+		| 'rotate-left' | 'rotate-right' | 'previous-series' | 'next-series' | 'previous-folder' | 'next-folder' | 'done-next-folder' | 'edit' | 'copy-settings' | 'paste-settings' | 'export'
 
 /** What a key does: decide (and maybe go to the next photo) or run a command. */
 export type HotkeyAction
@@ -90,6 +90,7 @@ export const KEYMAP: readonly KeymapEntry[] = [
 	{ id: 'edit', group: 'edit', caps: ['Shift+E'] },
 	{ id: 'copy-settings', group: 'edit', caps: ['Shift+C'] },
 	{ id: 'paste-settings', group: 'edit', caps: ['Shift+V'] },
+	{ id: 'export', group: 'edit', caps: ['Shift+S'] },
 	{ id: 'edit-auto', group: 'edit', caps: ['A'] },
 	{ id: 'edit-step', group: 'edit', caps: ['←', '→'] },
 	{ id: 'edit-before', group: 'edit', caps: ['Y'] },
@@ -185,10 +186,12 @@ function ctrlKey(event: HotkeyEvent, key: string): HotkeyAction | null {
 
 /** Copy and paste of the edit's settings, the same keys in the loupe and inside Edit (EDIT-006). */
 export const COPY_COMMANDS = { c: 'copy-settings', v: 'paste-settings' } as const
+/** The keys that do the same in the loupe and inside Edit. */
+const SHARED_COMMANDS = { ...COPY_COMMANDS, s: 'export' } as const
 
-const SHIFT_COMMANDS: Readonly<Record<string, HotkeyCommand>> = { '?': 'shortcuts', p: 'pick-rest', j: 'file-names', e: 'edit', ...COPY_COMMANDS, '<': 'rotate-left', '>': 'rotate-right', ' ': 'previous' }
+const SHIFT_COMMANDS: Readonly<Record<string, HotkeyCommand>> = { '?': 'shortcuts', p: 'pick-rest', j: 'file-names', e: 'edit', ...SHARED_COMMANDS, '<': 'rotate-left', '>': 'rotate-right', ' ': 'previous' }
 
-/** The action of a key with Shift: decide and go to the next photo, pick-rest, the file names, Edit, its copy and paste or the help sheet. */
+/** The action of a key with Shift: decide and go to the next photo, pick-rest, the file names, Edit, its copy, paste and export or the help sheet. */
 function shiftKey(event: HotkeyEvent, key: string): HotkeyAction | null {
 	const digit = /^Digit([0-5])$/.exec(event.code)
 	if (digit !== null) {
@@ -248,7 +251,7 @@ export function hotkey(event: HotkeyEvent, state: HotkeyState): { action: Hotkey
 }
 
 /** What a key does inside Edit, where the culling keys do nothing (EDIT-004). */
-export type EditKeyAction = 'edit-auto' | 'before' | 'undo' | 'redo' | 'zoom' | 'done' | 'previous' | 'next' | 'copy-settings' | 'paste-settings'
+export type EditKeyAction = 'edit-auto' | 'before' | 'undo' | 'redo' | 'zoom' | 'done' | 'previous' | 'next' | 'copy-settings' | 'paste-settings' | 'export'
 
 const EDIT_STEP_KEYS: Readonly<Record<string, EditKeyAction>> = { ArrowLeft: 'previous', ArrowRight: 'next' }
 
@@ -256,7 +259,7 @@ const EDIT_STEP_KEYS: Readonly<Record<string, EditKeyAction>> = { ArrowLeft: 'pr
 export const EDIT_STEPS: ReadonlySet<EditKeyAction> = new Set(Object.values(EDIT_STEP_KEYS))
 
 const EDIT_KEYS: Readonly<Record<string, EditKeyAction>> = { a: 'edit-auto', y: 'before', z: 'zoom', Enter: 'done', Escape: 'done', ...EDIT_STEP_KEYS }
-const EDIT_SHIFT_KEYS: Readonly<Record<string, EditKeyAction>> = COPY_COMMANDS
+const EDIT_SHIFT_KEYS: Readonly<Record<string, EditKeyAction>> = SHARED_COMMANDS
 const EDIT_CTRL_KEYS: Readonly<Record<string, EditKeyAction>> = { z: 'undo' }
 const EDIT_CTRL_SHIFT_KEYS: Readonly<Record<string, EditKeyAction>> = { z: 'redo' }
 

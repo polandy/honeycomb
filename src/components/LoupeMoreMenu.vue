@@ -19,6 +19,8 @@ import { vEntry } from '../edit/aria-disabled.ts'
 import { copyEntries } from '../edit/copy-entries.ts'
 import { COPY_OPENER } from '../edit/copy-focus.ts'
 import { useEditEntry } from '../edit/edit-button.ts'
+import { exportText, exportTip } from '../edit/export-text.ts'
+import { keyCap } from '../shared/hotkeys-flow.ts'
 import { t } from '../shared/l10n.ts'
 import { blockedTip, tip } from '../shared/tooltip-flow.ts'
 
@@ -44,9 +46,11 @@ const props = withDefaults(defineProps<{
 	lookalikes?: boolean
 	/** Whether the title row is wide enough for *Copy settings*, *Paste settings* and *Copy to next* here; on a phone Edit's menu has them (EDIT-006.13). */
 	copySettings?: boolean
+	/** Whether the title row has no room for *Export*, so it is here (EDIT-008.1). */
+	exportCopy?: boolean
 	/** The shown view, to offer the other one; null where the page has no views (BROWSE-002). */
 	switchFrom?: PageView | null
-}>(), { switchFrom: null, copySettings: false, lookalikes: false, rotatable: false, downloadBusy: false, fullscreen: null, navigationShown: null, compareWith: () => [] })
+}>(), { switchFrom: null, copySettings: false, exportCopy: false, lookalikes: false, rotatable: false, downloadBusy: false, fullscreen: null, navigationShown: null, compareWith: () => [] })
 
 const emit = defineEmits<{
 	switchView: []
@@ -93,6 +97,16 @@ const copying = computed(() => (props.copySettings && edit !== null && edit.edit
 				<span class="loupe-more-menu__glyph"><EditGlyph :name="entry.glyph" /></span>
 			</template>
 			{{ entry.label }}
+		</NcActionButton>
+		<NcActionButton
+			v-if="props.exportCopy && edit !== null && edit.editable.value"
+			v-entry="{ tip: tip(exportTip(), keyCap('export')), blocked: false }"
+			closeAfterClick
+			@click="edit.exportCopy()">
+			<template #icon>
+				<span class="loupe-more-menu__glyph"><EditGlyph name="export" /></span>
+			</template>
+			{{ exportText() }}
 		</NcActionButton>
 		<NcActionButton
 			v-if="props.switchFrom !== null"
