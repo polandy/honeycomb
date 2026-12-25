@@ -13,6 +13,8 @@ import AppNavigation from '../../src/components/AppNavigation.vue'
 import FolderPicker from '../../src/components/FolderPicker.vue'
 import FoldersHome from '../../src/components/FoldersHome.vue'
 import GridToolbar from '../../src/components/GridToolbar.vue'
+import PhotoGrid from '../../src/components/PhotoGrid.vue'
+import PhotoLoupe from '../../src/components/PhotoLoupe.vue'
 import { ENTRIES, mountApp, openCull, SET } from './app-cull.ts'
 import { doneRow, row } from './logic/folder-fixtures.ts'
 
@@ -30,7 +32,7 @@ const ASTRAY = [
 const STALE = { folderSet: SET, fileId: 4, decided: 0, total: 3, updatedAt: 2 }
 
 /** The app with the library root /Trip, whose rows answer once `release` runs and fail once `fail` runs, and a server that stores positions. */
-function openApp(rows = ROWS, stubs: Record<string, unknown> = {}) {
+function openApp(rows = ROWS, stubs: Record<string, unknown> = {}, listEntries = async () => ({ entries: ENTRIES, truncated: false, folders: [] })) {
 	const saved: ResumePosition[] = []
 	const reads = { positions: 0, rows: 0 }
 	const waiting: (() => void)[] = []
@@ -64,7 +66,7 @@ function openApp(rows = ROWS, stubs: Record<string, unknown> = {}) {
 				saved.push(position)
 			},
 		},
-		listEntries: async () => ({ entries: ENTRIES, truncated: false, folders: [] }),
+		listEntries,
 	}, [], stubs)
 	return { ...mounted, saved, reads, release, fail }
 }
@@ -193,6 +195,58 @@ describe('App: one decided count per folder set', () => {
 		expect(after.recent).toContain('3 photos')
 		expect(after.recent).not.toContain('decided')
 		expect(wrapper.find('[data-count-placeholder]').exists()).toBe(false)
+	})
+
+	// spec: DECISIONS-002.26
+	it.each([
+		['held', 'settling'],
+		['unreadable', 'unknown'],
+	])('hands Continue, the picker and the loupe no decided number while the folder rows are %s', async (rows, count) => {
+		const { wrapper, release, fail } = openApp()
+		await flushPromises()
+		wrapper.findComponent(AppNavigation).vm.$emit('openRecent', STALE)
+		await flushPromises()
+		if (rows === 'unreadable') {
+			fail()
+			await flushPromises()
+		}
+		if (!wrapper.findComponent(PhotoLoupe).exists()) {
+			wrapper.findComponent(PhotoGrid).vm.$emit('open', 0)
+			await flushPromises()
+		}
+
+		expect(wrapper.findComponent(PhotoLoupe).props('mode')?.progress).toBeNull()
+		expect(wrapper.findComponent(FoldersHome).props('home').last.value).toMatchObject({ count })
+		wrapper.findComponent(AppNavigation).vm.$emit('chooseFolders')
+		await flushPromises()
+		expect(wrapper.findComponent(FolderPicker).props('recent')).toMatchObject([{ count }])
+		if (rows === 'held') {
+			release()
+			await flushPromises()
+			expect(wrapper.findComponent(PhotoLoupe).props('mode')?.progress).toMatchObject({ decided: 2, total: 3 })
+		}
+	})
+
+	// spec: APP-001.27
+	it('is not settled while the folder set is listed, though the folder rows answered', async () => {
+		let answer = () => {}
+		const { wrapper, release } = openApp(ROWS, {}, () => new Promise((resolve) => (answer = () => resolve({ entries: ENTRIES, truncated: false, folders: [] }))))
+		await flushPromises()
+		release()
+		await flushPromises()
+		expect(wrapper.findComponent(AppLayout).props('settled')).toBe(true)
+
+		wrapper.findComponent(AppNavigation).vm.$emit('openRecent', STALE)
+		await flushPromises()
+		release()
+		await flushPromises()
+		expect(wrapper.findComponent(AppLayout).props('settled')).toBe(false)
+
+		answer()
+		await flushPromises()
+		release()
+		await flushPromises()
+		expect(wrapper.findComponent(AppLayout).props('settled')).toBe(true)
 	})
 
 	// spec: DECISIONS-002.25

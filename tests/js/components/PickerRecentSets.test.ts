@@ -21,6 +21,19 @@ function item(index: number) {
 const MANY = [1, 2, 3, 4, 5].map(item)
 
 describe('PickerRecentSets', () => {
+	// spec: DECISIONS-002.26
+	it.each([
+		['settling', '', '3 of 3 photos decided'],
+		['unknown', '3 photos', undefined],
+	] as const)('says no decided number while the count is %s', (count, text, widest) => {
+		const wrapper = mount(PickerRecentSets, { props: { items: [{ ...ITEMS[0]!, count }] } })
+		const shown = wrapper.find('.picker-recent-sets__progress .decided-count')
+
+		expect(shown.text()).toBe(text)
+		expect(shown.attributes('data-widest')).toBe(widest)
+		expect(shown.attributes('data-count-placeholder')).toBe(count === 'settling' ? 'true' : undefined)
+	})
+
 	// spec: DECISIONS-002.8, LISTING-003.13
 	it('lists each folder set with its progress, marks the open one and opens one on a tap', async () => {
 		const wrapper = mount(PickerRecentSets, { props: { items: ITEMS } })

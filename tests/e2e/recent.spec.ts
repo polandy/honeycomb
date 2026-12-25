@@ -5,6 +5,10 @@ import { randomUUID } from 'node:crypto'
 import { appSettled, cullFolder, E2E_SETTINGS, openFolderPicker, putSettings, resetViewState } from './cull.ts'
 import { apiHeaders, createFolder, JPEG, upload } from './files.ts'
 
+test.afterEach(async ({ page }) => {
+	await putSettings(page, E2E_SETTINGS)
+})
+
 // spec: DECISIONS-002.8
 test('lists a culled folder set under Recent and opens it at its position', async ({ page }) => {
 	await page.goto('/index.php/apps/honeycomb/')
@@ -111,6 +115,5 @@ for (const [device, viewport] of Object.entries(VIEWPORTS)) {
 		expect((await final.boundingBox())!.width).toBeCloseTo(before.width, 0)
 		await noSidewaysScroll()
 		await page.screenshot({ path: testInfo.outputPath(`count-final-${device}.png`), animations: 'disabled' })
-		await putSettings(page, E2E_SETTINGS)
 	})
 }
