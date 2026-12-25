@@ -290,13 +290,14 @@ test('Undo moves only the copy to the trash bin', async ({ page }) => {
 	expect(trash).not.toContain(`${folder}/IMG_0001.jpg`)
 })
 
-/** Exports once and expects the toast without an Undo. */
-async function exportWithoutUndo(page: Page, path: string) {
+/** Exports once and waits for the toast. */
+async function exportOnce(page: Page, path: string) {
 	await openExport(page)
 	await action(page, 'Export').click()
 	await expect(page.getByText(`Exported to ${path}`)).toBeVisible()
-	await expect(page.locator('.undo-toast').getByRole('button', { name: 'Undo', exact: true })).toHaveCount(0)
 }
+
+const undoButton = (page: Page) => page.locator('.undo-toast').getByRole('button', { name: 'Undo', exact: true })
 
 // spec: EDIT-008.11
 test('a server without a trash bin offers no Undo', async ({ page }) => {
@@ -305,7 +306,8 @@ test('a server without a trash bin offers no Undo', async ({ page }) => {
 	try {
 		await page.goto('/index.php/apps/honeycomb/')
 		await openPhoto(page, folder)
-		await exportWithoutUndo(page, `${folder}/${COPY}`)
+		await exportOnce(page, `${folder}/${COPY}`)
+		await expect(undoButton(page)).toHaveCount(0)
 	} finally {
 		occ(['app:enable', 'files_trashbin'])
 	}
@@ -318,7 +320,8 @@ test('protected originals offer no Undo', async ({ page }) => {
 	try {
 		await page.goto('/index.php/apps/honeycomb/')
 		await openPhoto(page, folder)
-		await exportWithoutUndo(page, `${folder}/${COPY}`)
+		await exportOnce(page, `${folder}/${COPY}`)
+		await expect(undoButton(page)).toHaveCount(0)
 	} finally {
 		occ(['config:app:delete', 'honeycomb', 'protect_originals'])
 	}
