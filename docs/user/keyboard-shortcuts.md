@@ -57,6 +57,7 @@ every screen; each button's tooltip names its key.
 | `F` | Fullscreen. |
 | `Tab` | Show or hide the header; in the loupe, the controls. |
 | `I` | Loupe: show or hide the info panel. |
+| `Shift+I` | Loupe and *Edit*: show the histogram over the photo, then its details, then neither. The *Photo info overlay* button and a two-finger tap on the photo do the same. |
 | `Esc` | Close the loupe, dialog or selection mode. While the first-series hint shows in the loupe, `Esc` dismisses it first. |
 | `B` | Show or hide the flag buttons in the loupe and the series viewer. The keys and swipes keep working. |
 | `Shift+J` | Grid: show or hide the file names above the photos. |

@@ -30,7 +30,9 @@ import EditStage from './EditStage.vue'
 import EditTitleRow from './EditTitleRow.vue'
 import SavedLines from './SavedLines.vue'
 import { orientedSize } from '../logic/edit/geometry.ts'
+import { isNeutral } from '../logic/edit/schema.ts'
 import { imageMember } from '../logic/image-tiers.ts'
+import { infoLines } from '../logic/info-overlay/lines.ts'
 import { fileKind } from '../logic/pair-badge.ts'
 import { browserSchedule } from '../shared/browser-schedule.ts'
 import { INSTANT_LIMIT_MS } from '../shared/feedback.ts'
@@ -119,6 +121,8 @@ const isShown = () => state.value === EDIT_PHASE.READY || state.value === EDIT_P
 const compare = useCompare(() => isShown() && !isCropping.value)
 /** Why *Before* and the split view cannot run, null while they can. */
 const compareText = computed(() => (isShown() ? null : loadingText()))
+/** Whether the photo has an edit as it shows now: the open one, else the saved one. */
+const isEdited = computed(() => (edit.facts.value === null ? props.context.edits.isEdited(picture.value) : !isNeutral(session.settings.value, edit.facts.value)))
 const settled = computed(() => edit.settled.value && stage.value?.settled !== false)
 
 const cropTool = useCropTool({
@@ -144,6 +148,20 @@ const copying = useEditCopy({
 	undo: () => emit('undoSaved'),
 })
 const entries = computed(() => copyEntries(copying.actions, waitText.value))
+
+const { infoOverlay } = props.context
+const info = computed(() => ({
+	state: infoOverlay.state.value,
+	lines: infoLines({
+		index: props.index + 1,
+		total: props.pictures.length,
+		edited: isEdited.value,
+		name: picture.value.baseName,
+		captureTime: imageMember(picture.value).captureTime,
+		flag: props.decisionOf(picture.value).flag,
+		rating: props.decisionOf(picture.value).rating,
+	}),
+}))
 
 /** Saves and closes; false when the save failed and the edit stays open. */
 async function finish(): Promise<boolean> {
@@ -197,6 +215,7 @@ useEditKeys(() => root.value, {
 	'copy-settings': copying.actions.copy,
 	'paste-settings': copying.actions.paste,
 	export: startExport,
+	'info-overlay': infoOverlay.step,
 }, { before: () => compare.hold('keyboard', false) })
 
 let stopWaiting = () => {}
@@ -269,10 +288,12 @@ onBeforeUnmount(() => {
 					:cropping="isCropping"
 					:aspect="cropTool.aspect.value"
 					:waitText="waitText"
+					:info="info"
 					:observeSize="props.observeSize"
 					@holdPhoto="compare.hold('photo', $event)"
 					@split="compare.move"
 					@crop="cropTool.drag"
+					@stepInfo="infoOverlay.step"
 					@gestureStart="session.gestureStart"
 					@gestureEnd="session.gestureEnd"
 					@available="edit.setAvailable">

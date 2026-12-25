@@ -5,7 +5,7 @@
 <script setup lang="ts">
 const props = defineProps<{ name: keyof typeof PATHS }>()
 
-/** The mockup's icons of the tool rail, the crop tools and the Edited mark (docs/dev/mockup/minimal-edit/index.html, i-reset to i-swap, i-split and i-sliders); an eye for *Before*. */
+/** The mockup's icons of the tool rail, the crop tools and the Edited mark (docs/dev/mockup/minimal-edit/index.html, i-reset to i-swap, i-split and i-sliders); an eye for *Before*, a photo's frame around an i for the info overlay. */
 const PATHS = {
 	reset: 'M5 12a7 7 0 1 0 2.2-5.1M5 4v4h4',
 	export: 'M12 15V4M8 8l4-4 4 4M5 13v6h14v-6',
@@ -19,6 +19,7 @@ const PATHS = {
 	swap: 'M7 20V4M4 7l3-3 3 3M17 4v16M14 17l3 3 3-3',
 	split: 'M12 3v18M4 6h5v12H4zM15 6h5v12h-5z',
 	before: 'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM9 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0',
+	photoInfo: 'M3 4h18v16H3zM12 11v5M12 8v.01',
 	sliders: 'M4 7h9M17 7h3M4 17h3M11 17h9M17 7a2 2 0 1 1-4 0a2 2 0 1 1 4 0M11 17a2 2 0 1 1-4 0a2 2 0 1 1 4 0',
 }
 

@@ -19,6 +19,7 @@ import EditChips from '../edit/EditChips.vue'
 import ExportButton from '../edit/ExportButton.vue'
 import AppIcon from './AppIcon.vue'
 import FileKindChip from './FileKindChip.vue'
+import InfoOverlayButton from './InfoOverlayButton.vue'
 import LoupeContextLine from './LoupeContextLine.vue'
 import LoupeLookalikeChip from './LoupeLookalikeChip.vue'
 import LoupeMoreMenu from './LoupeMoreMenu.vue'
@@ -312,6 +313,7 @@ const NAME_SEPARATOR = '·'
 				<AppIcon name="info" />
 			</template>
 		</NcButton>
+		<InfoOverlayButton v-if="!folded" />
 		<ExportButton v-if="!folded" />
 		<NcButton
 			v-if="fullscreen.available && !folded"
@@ -346,6 +348,7 @@ const NAME_SEPARATOR = '·'
 			:navigationShown="folded ? props.navigationShown : null"
 			:copySettings="!folded"
 			:exportCopy="folded"
+			:infoOverlay="folded"
 			:compareWith="props.compareWith"
 			:lookalikes="props.lookalikes !== null"
 			:switchFrom="props.mode?.switchable ? props.mode.view : null"

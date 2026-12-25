@@ -19,6 +19,9 @@ export interface FakeWebGl {
 	/** The value of each uniform when a picture was drawn, one map per draw. */
 	readonly draws: readonly ReadonlyMap<string, readonly number[]>[]
 	readonly viewports: readonly (readonly number[])[]
+	/** Whether each draw went into a framebuffer and not onto the canvas. */
+	readonly offscreen: readonly boolean[]
+	readonly framebuffers: ReadonlySet<object>
 	/** The area each draw was limited to, null for the whole canvas. */
 	readonly scissors: readonly (readonly number[] | null)[]
 	/** Every uniform the compiled shaders declare. */
@@ -70,6 +73,9 @@ export function fakeWebGl({ broken = 'no such word', failsToLink = false, losses
 	const uploads: Upload[] = []
 	const draws: Map<string, readonly number[]>[] = []
 	const viewports: number[][] = []
+	const offscreen: boolean[] = []
+	const framebuffers = new Set<object>()
+	let target: object | null = null
 	const scissors: (number[] | null)[] = []
 	let area: number[] = []
 	let isScissored = false
@@ -94,6 +100,8 @@ export function fakeWebGl({ broken = 'no such word', failsToLink = false, losses
 		textures.clear()
 		programs.clear()
 		shaders.clear()
+		framebuffers.clear()
+		target = null
 	}
 	const gl: Partial<Record<keyof WebGL2RenderingContext, unknown>> = {
 		TEXTURE_2D: 1,
@@ -120,6 +128,8 @@ export function fakeWebGl({ broken = 'no such word', failsToLink = false, losses
 		UNPACK_COLORSPACE_CONVERSION_WEBGL: 20,
 		MAX_TEXTURE_SIZE: 21,
 		SCISSOR_TEST: 22,
+		FRAMEBUFFER: 23,
+		COLOR_ATTACHMENT0: 24,
 		get drawingBufferWidth() {
 			return Math.min(maxDrawing, viewports.at(-1)?.[2] ?? 0)
 		},
@@ -134,6 +144,10 @@ export function fakeWebGl({ broken = 'no such word', failsToLink = false, losses
 		isContextLost: () => isLost,
 		createTexture: () => create(textures, {}),
 		deleteTexture: (texture: object) => textures.delete(texture),
+		createFramebuffer: () => create(framebuffers, {}),
+		bindFramebuffer: (_target: number, framebuffer: object | null) => void (target = framebuffer),
+		framebufferTexture2D: () => {},
+		deleteFramebuffer: (framebuffer: object) => framebuffers.delete(framebuffer),
 		createShader: () => create(shaders, { source: '' }),
 		deleteShader: (shader: object) => shaders.delete(shader),
 		shaderSource: (shader: Shader, source: string) => {
@@ -181,6 +195,7 @@ export function fakeWebGl({ broken = 'no such word', failsToLink = false, losses
 		drawArrays: () => {
 			draws.push(new Map(uniforms))
 			scissors.push(isScissored ? area : null)
+			offscreen.push(target !== null)
 		},
 		// Every byte of a row holds the row's number, counted from the bottom as WebGL does.
 		readPixels: (_x: number, _y: number, width: number, height: number, _format: number, _type: number, out: Uint8Array) => {
@@ -199,6 +214,8 @@ export function fakeWebGl({ broken = 'no such word', failsToLink = false, losses
 		draws,
 		viewports,
 		scissors,
+		offscreen,
+		framebuffers,
 		declared: () => [...new Set(compiled.flatMap(({ source }) => uniformsIn(source)))],
 		loseSilently,
 		lose: () => {

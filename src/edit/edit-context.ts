@@ -11,6 +11,7 @@ import type { Picture } from '../logic/pairing.ts'
 import type { SidecarFailure, SidecarFailureReason } from '../logic/sidecar-sync.ts'
 import type { EditChange, EditStep } from '../logic/undo.ts'
 import type { EditWrite } from '../logic/xmp/edit-merge.ts'
+import type { InfoOverlayFlow } from '../loupe/use-info-overlay.ts'
 import type { ViewStateApi } from '../settings/view-state-flow.ts'
 import type { Jobs } from '../shared/jobs.ts'
 import type { useToast } from '../shared/toast.ts'
@@ -26,6 +27,7 @@ import type { ThumbService } from './thumb-service.ts'
 import { inject, provide, shallowRef } from 'vue'
 import { createFolder as apiCreateFolder } from '../api/index.ts'
 import { KEYMAP } from '../logic/hotkeys.ts'
+import { useInfoOverlay } from '../loupe/use-info-overlay.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 import { t } from '../shared/l10n.ts'
 import { logger } from '../shared/logger.ts'
@@ -94,6 +96,8 @@ export interface EditContext {
 	readonly thumbs: ThumbService
 	/** The copied settings and the remembered selection. */
 	readonly clipboard: EditClipboard
+	/** What the info overlay shows over the photo, in the loupe and in Edit (EDIT-009). */
+	readonly infoOverlay: InfoOverlayFlow
 	/** The paste onto a selection. */
 	readonly pasteJob: PasteJob
 	/** Says once per page that this browser cannot show edits (EDIT-007.11). */
@@ -208,6 +212,7 @@ export function provideEditContext({ sync, toast, imageUrl, turnOf, setOrientati
 		canvasLimit: canvasLimit(),
 		thumbs: createThumbService({ photos, imageUrl, loads, renderThumb: createTileRenderer(painter) }),
 		clipboard: useEditClipboard(app.viewState),
+		infoOverlay: useInfoOverlay({ viewState: app.viewState }),
 		pasteJob,
 		sayNotShown: () => {
 			if (!isNotShownSaid) {

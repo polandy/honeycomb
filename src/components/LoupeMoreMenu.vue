@@ -19,7 +19,9 @@ import { vEntry } from '../edit/aria-disabled.ts'
 import { copyEntries } from '../edit/copy-entries.ts'
 import { COPY_OPENER } from '../edit/copy-focus.ts'
 import { useEditEntry } from '../edit/edit-button.ts'
+import { useEditContext } from '../edit/edit-context.ts'
 import { exportText, exportTip } from '../edit/export-text.ts'
+import { infoOverlayText } from '../loupe/info-overlay-text.ts'
 import { keyCap } from '../shared/hotkeys-flow.ts'
 import { t } from '../shared/l10n.ts'
 import { blockedTip, tip } from '../shared/tooltip-flow.ts'
@@ -48,9 +50,11 @@ const props = withDefaults(defineProps<{
 	copySettings?: boolean
 	/** Whether the title row has no room for *Export*, so it is here (EDIT-008.1). */
 	exportCopy?: boolean
+	/** Whether the title row has no room for the info overlay's button, so it is here (EDIT-009.2). */
+	infoOverlay?: boolean
 	/** The shown view, to offer the other one; null where the page has no views (BROWSE-002). */
 	switchFrom?: PageView | null
-}>(), { switchFrom: null, copySettings: false, exportCopy: false, lookalikes: false, rotatable: false, downloadBusy: false, fullscreen: null, navigationShown: null, compareWith: () => [] })
+}>(), { switchFrom: null, copySettings: false, exportCopy: false, infoOverlay: false, lookalikes: false, rotatable: false, downloadBusy: false, fullscreen: null, navigationShown: null, compareWith: () => [] })
 
 const emit = defineEmits<{
 	switchView: []
@@ -68,6 +72,7 @@ const emit = defineEmits<{
 }>()
 
 const edit = useEditEntry()
+const overlay = useEditContext()?.infoOverlay
 const copying = computed(() => (props.copySettings && edit !== null && edit.editable.value ? copyEntries(edit.copying) : []))
 </script>
 
@@ -107,6 +112,16 @@ const copying = computed(() => (props.copySettings && edit !== null && edit.edit
 				<span class="loupe-more-menu__glyph"><EditGlyph name="export" /></span>
 			</template>
 			{{ exportText() }}
+		</NcActionButton>
+		<NcActionButton
+			v-if="props.infoOverlay && overlay !== undefined"
+			v-entry="{ tip: tip(infoOverlayText(), keyCap('info-overlay')), blocked: false }"
+			closeAfterClick
+			@click="overlay.step()">
+			<template #icon>
+				<span class="loupe-more-menu__glyph"><EditGlyph name="photoInfo" /></span>
+			</template>
+			{{ infoOverlayText() }}
 		</NcActionButton>
 		<NcActionButton
 			v-if="props.switchFrom !== null"

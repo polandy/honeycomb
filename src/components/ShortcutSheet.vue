@@ -70,6 +70,7 @@ const LABELS: Readonly<Record<string, string>> = {
 	fullscreen: t('honeycomb', 'Fullscreen'),
 	header: t('honeycomb', 'Show or hide the header (loupe: the controls)'),
 	info: t('honeycomb', 'Show or hide the info panel'),
+	'info-overlay': t('honeycomb', 'Loupe and Edit: show the histogram, the details or neither over the photo'),
 	'file-names': t('honeycomb', 'Grid: show or hide the file names'),
 	close: t('honeycomb', 'Close loupe / dialog / selection / hint'),
 	edit: t('honeycomb', 'Loupe: open Edit'),

@@ -14,14 +14,16 @@ import NcButton from '@nextcloud/vue/components/NcButton'
 import AppIcon from '../components/AppIcon.vue'
 import BusyButton from '../components/BusyButton.vue'
 import FileKindChip from '../components/FileKindChip.vue'
+import InfoOverlayButton from '../components/InfoOverlayButton.vue'
 import EditChips from './EditChips.vue'
 import EditGlyph from './EditGlyph.vue'
+import { infoOverlayText } from '../loupe/info-overlay-text.ts'
 import { keyCap } from '../shared/hotkeys-flow.ts'
 import { t } from '../shared/l10n.ts'
 import { tip } from '../shared/tooltip-flow.ts'
 import { vEntry } from './aria-disabled.ts'
 import { COPY_OPENER } from './copy-focus.ts'
-import { EDIT_SCREEN } from './edit-context.ts'
+import { EDIT_SCREEN, useEditContext } from './edit-context.ts'
 import { resetText, savingText, whatIsSavedText } from './edit-text.ts'
 import { exportText, exportTip } from './export-text.ts'
 
@@ -54,6 +56,8 @@ const emit = defineEmits<{
 	saved: []
 	done: []
 }>()
+
+const infoOverlay = useEditContext()?.infoOverlay
 
 /** The tooltip of *Undo* or *Redo*, which says why it cannot run. */
 const stepTip = (can: boolean, label: string, none: string, key: string) => tip(props.waitText ?? (can ? label : none), props.waitText === null && can ? key : undefined)
@@ -100,6 +104,7 @@ const stepTip = (can: boolean, label: string, none: string, key: string) => tip(
 				</template>
 			</NcButton>
 			<span class="edit-title-row__space" />
+			<InfoOverlayButton v-if="props.wide" />
 			<NcActions
 				v-if="!props.wide"
 				forceMenu
@@ -140,6 +145,16 @@ const stepTip = (can: boolean, label: string, none: string, key: string) => tip(
 						<span class="edit-title-row__glyph"><EditGlyph name="export" /></span>
 					</template>
 					{{ exportText() }}
+				</NcActionButton>
+				<NcActionButton
+					v-if="infoOverlay !== undefined"
+					v-entry="{ tip: tip(infoOverlayText(), keyCap('info-overlay')), blocked: false }"
+					closeAfterClick
+					@click="infoOverlay.step()">
+					<template #icon>
+						<span class="edit-title-row__glyph"><EditGlyph name="photoInfo" /></span>
+					</template>
+					{{ infoOverlayText() }}
 				</NcActionButton>
 				<NcActionButton v-entry="{ tip: tip(whatIsSavedText()), blocked: false }" closeAfterClick @click="emit('saved')">
 					<template #icon>

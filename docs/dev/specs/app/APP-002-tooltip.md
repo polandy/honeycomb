@@ -46,7 +46,7 @@ Controls whose tooltip names a key or needs a word of its own:
 | Grid toolbar | the mode label (BROWSE-002.18), *Home*, *Filter* (`\`), *Select*, *Review rejects* (Ctrl+Backspace), *Compare series* (`N`), *More* |
 | Folder picker | *Expand {name}*, *Collapse {name}* |
 | Loupe and series viewer title row | the loupe's mode label (BROWSE-002.18), *Close* (Esc), *Fit / 100 %* (`Z`), *Move this photo* (`M`), *Flag buttons* (`B`), *Info panel* (`I`), *Fullscreen*, *Filmstrip*, *Nextcloud navigation* |
-| Loupe's *More* menu | *Edit* (Shift+E), *Switch to … view* (`V`), *Copies and similar…* (`S`), *Move this photo* (`M`), *Download this photo* (`D`), *Rotate left* (`,`), *Rotate right* (`.`), *Show flag buttons* (`B`), *Fullscreen* (`F`) |
+| Loupe's *More* menu | *Edit* (Shift+E), the info overlay (Shift+I), *Switch to … view* (`V`), *Copies and similar…* (`S`), *Move this photo* (`M`), *Download this photo* (`D`), *Rotate left* (`,`), *Rotate right* (`.`), *Show flag buttons* (`B`), *Fullscreen* (`F`) |
 | Loupe's end card | *Back to the grid* (`G`), *Back to the last photo* (Esc), *Open next folder* (Alt+`↓`), *Mark done and open next* (Alt+Shift+`↓`) |
 | Copies and similar | the chip and *Back to the photo* (`S`), *Pick* (`P`) and *Reject* (`X`) of the focused card, *Pick this, reject the other N* (Shift+P) |
 | Selection bar, its *More* menu, action bar | *Keep RAW* (`R`), *Tags* (`T`), *Download* (`D`), *Move…* (`M`), *Copy…* (`C`), *Delete…* (Delete), the colour labels as below |

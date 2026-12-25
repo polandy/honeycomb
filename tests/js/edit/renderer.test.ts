@@ -202,6 +202,60 @@ describe('readPixels', () => {
 	})
 })
 
+describe('sample', () => {
+	const WIDE: Size = { width: 1000, height: 500 }
+
+	// spec: EDIT-009.4
+	it('draws the last picture small, off the canvas and without the split, and frees what it took', () => {
+		const { fake, renderer } = rendererWith()
+		renderer.setSource(sourceOf())
+		renderer.draw(EXPOSED, viewOf(WIDE), { split: { left: 0, top: 0, width: 500, height: 500 } })
+		const pixels = renderer.sample(256)
+
+		expect(fake.offscreen).toEqual([false, false, true])
+		expect(fake.viewports.at(-1)).toEqual([0, 0, 256, 128])
+		expect(fake.scissors.at(-1)).toBeNull()
+		expect(fake.draws.at(-1)).toEqual(fake.draws[0])
+		expect(pixels).toBeInstanceOf(Uint8ClampedArray)
+		expect(pixels).toHaveLength(256 * 128 * 4)
+		expect([pixels[0], pixels.at(-1)]).toEqual([0, 127])
+		expect([fake.canvas.width, fake.canvas.height]).toEqual([1000, 500])
+		expect([fake.framebuffers.size, fake.textures.size]).toEqual([0, 2])
+	})
+
+	it('never samples more pixels than the picture has, and at least one', () => {
+		const { fake, renderer } = rendererWith()
+		renderer.setSource(sourceOf())
+		renderer.draw(NEUTRAL, viewOf({ width: 40, height: 20 }))
+		renderer.sample(256)
+		expect(fake.viewports.at(-1)).toEqual([0, 0, 40, 20])
+
+		renderer.draw(NEUTRAL, viewOf({ width: 3000, height: 1 }))
+		expect(renderer.sample(256)).toHaveLength(256 * 4)
+	})
+
+	it('draws the next picture on the canvas again', () => {
+		const { fake, renderer } = rendererWith()
+		renderer.setSource(sourceOf())
+		renderer.draw(EXPOSED, viewOf(WIDE))
+		renderer.sample(256)
+		renderer.draw(EXPOSED, viewOf(WIDE))
+
+		expect(fake.offscreen).toEqual([false, true, false])
+		expect(fake.viewports.at(-1)).toEqual([0, 0, 1000, 500])
+	})
+
+	it('needs a drawn picture and the context', () => {
+		const { fake, renderer } = rendererWith()
+		renderer.setSource(sourceOf())
+		expect(() => renderer.sample(256)).toThrow('The renderer has drawn nothing yet.')
+
+		renderer.draw(EXPOSED, viewOf())
+		fake.loseSilently()
+		expect(() => renderer.sample(256)).toThrow(EditingUnavailableError)
+	})
+})
+
 describe('a lost context', () => {
 	it('asks for the context back, and uploads and draws the last picture again when it comes', () => {
 		const { fake, renderer } = rendererWith()

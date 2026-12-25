@@ -140,3 +140,4 @@ Straighten by drawing a line, auto straighten, perspective and lens corrections.
 | 2026-12-23 | The tool, the orientation write and the proof of the criteria come with T14 |
 | 2026-12-24 | The tool in Edit (T14): .1 to .6, .8, and .7 for the sidecar and the loupe; the chips, Straighten's way back, what a turn writes, the keys and the targets; the crop fractions are of the stored photo |
 | 2026-12-24 | .7: the grid tile and the filmstrip thumbnail show the crop (task T18, EDIT-007) |
+| 2026-12-25 | A two-finger tap in the crop tool leaves the info overlay as it is (.9; task T30) |
