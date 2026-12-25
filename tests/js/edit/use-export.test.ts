@@ -773,6 +773,47 @@ describe('the target Nextcloud folder', () => {
 		expect(own.picture.value?.baseName).toBe('IMG_2')
 	})
 
+	// spec: EDIT-008.11, EDIT-008.14
+	it('lists the folder again after Try again and its Undo once the loupe is closed', async () => {
+		let isLoupeOpen = true
+		const answers = [deferred<Stored>(), deferred<Stored>(), deferred<Stored>()]
+		let asked = 0
+		const { own, errors, actions, reloads } = await inFolder({ store: () => answers[asked++]!.promise, isListed: () => isLoupeOpen })
+		own.run()
+		own.background()
+		isLoupeOpen = false
+		answers[0]!.reject(new ExportError('offline'))
+		await flushPromises()
+		errors[0]!.action!.run()
+		answers[1]!.reject(new ExportError('offline'))
+		await flushPromises()
+		expect(reloads).toEqual([])
+		errors[1]!.action!.run()
+		answers[2]!.resolve({ fileId: 9, etag: 'e9', path: '/P/IMG_1-export.jpg', name: 'IMG_1-export.jpg' })
+		await flushPromises()
+		expect(reloads).toEqual(['reload'])
+		actions[0]!.run()
+		await flushPromises()
+
+		expect(reloads).toEqual(['reload', 'reload'])
+	})
+
+	it('lists a folder again that came on the screen before Try again, and none that never was', async () => {
+		for (const [isShownLater, expected] of [[true, ['reload']], [false, []]] as const) {
+			let isShown = false
+			const answers = [() => Promise.reject(new ExportError('offline')), () => Promise.resolve({ fileId: 9, etag: 'e9', path: '/P/a.jpg', name: 'a.jpg' })]
+			const { own, errors, said, reloads } = await inFolder({ store: () => answers.shift()!(), isListed: () => isShown })
+			own.run()
+			own.background()
+			await flushPromises()
+			isShown = isShownLater
+			errors[0]!.action!.run()
+			await flushPromises()
+
+			expect([said, reloads]).toEqual([['Exported to P/a.jpg'], expected])
+		}
+	})
+
 	it('tells a failure in the open dialog only there', async () => {
 		const { own, said, errors } = await inFolder({ store: () => Promise.reject(new ExportError('quota')) })
 		own.run()
