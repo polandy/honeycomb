@@ -154,7 +154,8 @@ Tap a tile to open the **loupe**: one photo full screen.
   and **Copy to next** carries them to the next photo at once; they are in the ⋯ menu (on a phone in
   that of *Edit*) and beside the photo in *Edit*. In the grid, *Paste settings* in the selection's
   **More** menu applies them to all selected photos; its **Undo** leaves a photo edited since as it
-  is, also one you edited in another tab or on another device. With the *Reject* and *Next* buttons,
+  is, also one you edited in another tab or on another device. *Export* in the same menu saves [copies
+  of all selected photos](export.md#several-photos-at-once). With the *Reject* and *Next* buttons,
   *Edit* is in the ⋯ menu. A photo you may not change, a video, a search result and a photo in
   Immich have no *Edit*. The keys inside *Edit* are in [keyboard
   shortcuts](keyboard-shortcuts.md#edit).

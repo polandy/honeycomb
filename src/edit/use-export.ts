@@ -15,14 +15,14 @@ import { withMetadata } from '../logic/edit/export-metadata.ts'
 import { defaultExportName } from '../logic/edit/export-name.ts'
 import { EXPORT_QUALITIES } from '../logic/edit/export-size.ts'
 import { orientedSize } from '../logic/edit/geometry.ts'
-import { isNeutral, neutral } from '../logic/edit/schema.ts'
+import { neutral } from '../logic/edit/schema.ts'
 import { browserSchedule } from '../shared/browser-schedule.ts'
 import { INSTANT_LIMIT_MS } from '../shared/feedback.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 import { logger } from '../shared/logger.ts'
 import { JPEG_TYPE } from './canvas-scale.ts'
 import { sizeOfPixels } from './edit-source.ts'
-import { croppedSizes, listedPixels } from './export-pixels.ts'
+import { chosenSize, croppedSizes, hasLook, listedPixels } from './export-pixels.ts'
 import { ExportRenderError, renderExport } from './export-render.ts'
 import { loadExportSource } from './export-source.ts'
 import { EXPORT_TARGET, useExportTarget } from './export-target.ts'
@@ -36,7 +36,7 @@ export const EXPORT_STATE = { CLOSED: 'closed', LOADING: 'loading', RENDERING: '
 type ExportState = typeof EXPORT_STATE[keyof typeof EXPORT_STATE]
 
 /** The choices of the dialog. */
-interface ExportOptions {
+export interface ExportOptions {
 	/** The name without its fixed ending. */
 	readonly name: string
 	readonly size: ReturnType<typeof offeredSizes>[number]['id']
@@ -63,7 +63,8 @@ interface Rendered {
 /** The qualities from the best to the smallest file. */
 export const QUALITIES = Object.keys(EXPORT_QUALITIES) as (keyof typeof EXPORT_QUALITIES)[] // cast: the keys of the constant itself
 const MIDDLE_QUALITY = QUALITIES[1]!
-const DEFAULTS = { size: 'original', quality: MIDDLE_QUALITY, removeLocation: false } as const
+/** The options a dialog starts with. */
+export const EXPORT_DEFAULTS = { size: 'original', quality: MIDDLE_QUALITY, removeLocation: false } as const
 const NO_EDIT = neutral(RENDERED)
 /** Stands in for the limit until it is measured. */
 const NO_LIMIT = Infinity
@@ -75,7 +76,7 @@ export function useExport({ context, say, loadSource = loadExportSource, render 
 	const problem = ref<string | null>(null)
 	const isSlow = ref(false)
 	const progress = shallowRef<{ readonly loaded: number, readonly total: number } | null>(null)
-	const options = reactive<{ -readonly [K in keyof ExportOptions]: ExportOptions[K] }>({ name: '', ...DEFAULTS })
+	const options = reactive<{ -readonly [K in keyof ExportOptions]: ExportOptions[K] }>({ name: '', ...EXPORT_DEFAULTS })
 	const edit = shallowRef<EditWrite | null>(null)
 	const limit = ref(NO_LIMIT)
 	const loaded = shallowRef<LoadedSource | null>(null)
@@ -93,17 +94,17 @@ export function useExport({ context, say, loadSource = loadExportSource, render 
 	let stopUpload = new AbortController()
 	let stopWaiting = (): void => undefined
 
-	const hasEdit = computed(() => (edit.value !== null ? edit.value.settings !== null && !isNeutral(edit.value.settings, edit.value.source) : picture.value !== null && context.edits.isEdited(picture.value)))
+	const hasEdit = computed(() => (edit.value !== null ? hasLook(edit.value) : picture.value !== null && context.edits.isEdited(picture.value)))
 	const settings = computed(() => edit.value?.settings ?? NO_EDIT)
 
 	/** The size of the turned photo in the crop's pixels, null before the edit is read. */
 	const whole = computed(() => (edit.value === null ? null : orientedSize(edit.value.size, edit.value.orientation)))
 	/** The pixels the copy starts from; before they are there, those a JPEG lists. */
 	const pixels = computed<Size | null>(() => (loaded.value === null ? listedPixels(picture.value, whole.value, limit.value) : sizeOfPixels(loaded.value.source.pixels)))
-	const sizes = computed(() => (pixels.value === null || whole.value === null ? [{ id: DEFAULTS.size, size: null }] : croppedSizes(pixels.value, whole.value, settings.value.crop, limit.value)))
+	const sizes = computed<readonly { readonly id: ExportOptions['size'], readonly size: Size | null }[]>(() => (pixels.value === null || whole.value === null ? [{ id: EXPORT_DEFAULTS.size, size: null }] : croppedSizes(pixels.value, whole.value, settings.value.crop, limit.value)))
 	/** Whether the copy is on its way, when no choice changes any more. */
 	const isSending = computed(() => state.value === EXPORT_STATE.UPLOADING || state.value === EXPORT_STATE.SAVING)
-	const chosen = computed(() => sizes.value.find(({ id }) => id === options.size) ?? sizes.value[0]!)
+	const chosen = computed(() => chosenSize(sizes.value, options.size))
 
 	/** Goes to a step that takes time, which shows once it is longer than an instant (APP-005). */
 	function wait(step: typeof EXPORT_STATE.LOADING | typeof EXPORT_STATE.RENDERING) {
@@ -355,7 +356,7 @@ export function useExport({ context, say, loadSource = loadExportSource, render 
 			if (state.value === EXPORT_STATE.CLOSED) {
 				picture.value = shown
 				place.start(shown)
-				Object.assign(options, { ...DEFAULTS, name: defaultExportName(shown.baseName, hasEdit.value) })
+				Object.assign(options, { ...EXPORT_DEFAULTS, name: defaultExportName(shown.baseName, hasEdit.value) })
 				fireAndLog(load(shown), 'load the photo to export')
 			}
 		},

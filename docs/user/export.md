@@ -1,6 +1,6 @@
 # Exporting a copy
 
-An export is a new JPEG of one photo with its edit applied. Use it where honeycomb's edits are not
+An export is a new JPEG of a photo with its edit applied. Use it where honeycomb's edits are not
 read: to share a photo, to print it, or to see the edited picture in Nextcloud Files and Photos. The
 original, its sidecar and the edit stay as they are, and no file is ever replaced.
 
@@ -33,9 +33,32 @@ originals.
 
 A download has no *Undo*; delete the file on your device.
 
+## Several photos at once
+
+Select photos in the grid and choose **Export** in the selection's **More** menu. With one photo
+selected you get the choices above. With more, the copies go into one Nextcloud folder with one size
+and quality for all:
+
+- The names are given for you: the photo's name with `-edited` or `-export`, and a number where two
+  would be the same.
+- A photo smaller than the size you choose is exported as large as it is.
+- Videos and photos you may not change are left out. The dialog says how many before you start.
+
+The export runs in the background and you can go on culling; keep the page open until it is done. A
+bar at the bottom shows how far it is. Tap it for the details and for **Stop**, which ends the export
+after the current photo. Only one such export runs at a time.
+
+At the end the bar says how many copies are in the folder. Its details list the copies and each photo
+that failed, with the reason. When the folder is gone, your storage is full or the connection is
+lost, the export ends early. **Try again** exports the photos that have no copy yet. **Undo** moves
+the copies to the trash bin and names each one that stayed, for example because you changed it. If
+the copies are in the folder you are looking at, they appear once you leave the selection.
+
 ## When it does not work
 
-The dialog stays open with your choices, and nothing was exported unless it says otherwise.
+With one photo the dialog tells you, with several the details of the bar do.
+
+For one photo the dialog stays open with your choices, and nothing was exported unless it says otherwise.
 
 | Message | What to do |
 |---|---|

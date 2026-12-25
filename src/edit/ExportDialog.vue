@@ -5,40 +5,33 @@
 <script setup lang="ts">
 import type { useExport } from './use-export.ts'
 
-import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, useTemplateRef, watch } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
 import AppIcon from '../components/AppIcon.vue'
-import ModalPanel from '../components/ModalPanel.vue'
 import ProgressBar from '../components/ProgressBar.vue'
 import EditGlyph from './EditGlyph.vue'
-import ExportFolderPicker from './ExportFolderPicker.vue'
+import ExportFrame from './ExportFrame.vue'
 import ExportOptions from './ExportOptions.vue'
 import { ENTER_KEY } from '../shared/dialog-keys.ts'
-import { fireAndLog } from '../shared/fire-and-log.ts'
 import { t } from '../shared/l10n.ts'
 import { tip } from '../shared/tooltip-flow.ts'
 import { EXPORT_TARGET } from './export-target.ts'
 import { downloadText, exportLeadText, exportText, loadingOriginalText, renderingText, savingCopyText, summaryText, uploadingText } from './export-text.ts'
-import { useFirstFocus } from './first-focus.ts'
 import { EXPORT_STATE } from './use-export.ts'
 
-const props = withDefaults(defineProps<{
+const props = defineProps<{
 	exporting: ReturnType<typeof useExport>
 	/** Where the dialog opens. */
 	container?: string | undefined
 	/** Whether a finger points here, where a focused field would open the keyboard. */
 	touch?: () => boolean
-}>(), { container: undefined, touch: () => window.matchMedia(COARSE_POINTER).matches })
+}>()
 
 const { picture, state, target, hasEdit, summary, problem, nameProblem, isSlow, progress, uploaded, isSending, run, stop, background, retry, close } = props.exporting
 
-const lead = useTemplateRef<HTMLElement>('leadText')
 const choices = useTemplateRef<InstanceType<typeof ExportOptions>>('choiceRows')
-/** Whether the folder tree is shown in place of the rows. */
-const isChoosing = ref(false)
 const actionButton = useTemplateRef<InstanceType<typeof NcButton>>('actionButton')
-const rows = useTemplateRef<HTMLElement>('rowArea')
 const percent = computed(() => Math.round((uploaded.value ?? 0) * WHOLE))
 const isBusy = computed(() => isSending.value || state.value === EXPORT_STATE.LOADING || state.value === EXPORT_STATE.RENDERING)
 const isFailed = computed(() => state.value === EXPORT_STATE.FAILED)
@@ -83,26 +76,9 @@ function confirm() {
 	}
 }
 
-/** Shows the rows again, with the focus where it came from. */
-async function back() {
-	isChoosing.value = false
-	await nextTick()
-	rows.value?.querySelector<HTMLElement>('.export-folder__choose')?.focus()
-}
-
-/** Leaves the folder tree by Escape; the panel is locked then, as it would close before the tree hears the key. */
-function onEscape(event: KeyboardEvent) {
-	if (isChoosing.value) {
-		event.preventDefault()
-		event.stopPropagation()
-		fireAndLog(back(), SHOW_ROWS)
-	}
-}
-
 // The rows are locked during the upload, so the focus goes to Stop.
 watch(isSending, async (sending) => {
 	if (sending) {
-		isChoosing.value = false
 		await nextTick()
 		const button: unknown = actionButton.value?.$el
 		if (button instanceof HTMLElement) {
@@ -110,58 +86,35 @@ watch(isSending, async (sending) => {
 		}
 	}
 })
-
-/** The dialog's own heading, which Nextcloud renders. */
-function heading(): HTMLElement | null {
-	const title = lead.value?.closest('[role="dialog"]')?.querySelector<HTMLElement>('h2') ?? null
-	title?.setAttribute('tabindex', '-1')
-	return title
-}
-const isTouch = props.touch()
-const firstFocus = useFirstFocus(() => (isTouch ? heading() : choices.value?.nameField))
 </script>
 
 <script lang="ts">
-/** A finger, not a mouse. */
-const COARSE_POINTER = '(pointer: coarse)'
 /** All of the copy, in percent. */
 const WHOLE = 100
-const SHOW_ROWS = 'show the rows of the export'
 </script>
 
 <template>
-	<ModalPanel
-		class="export-dialog"
-		size="normal"
-		:title="exportText()"
+	<ExportFrame
+		:exporting="props.exporting"
 		:container="props.container"
-		:locked="isChoosing"
+		:sending="isSending"
+		:busy="isBusy"
 		:data-state="state"
-		v-bind="firstFocus"
-		@keydown.esc="onEscape"
+		:firstFocus="() => choices?.nameField"
+		v-bind="props.touch === undefined ? {} : { touch: props.touch }"
 		@close="close">
-		<p ref="leadText" class="export-dialog__lead">
+		<template #lead>
 			{{ exportLeadText(picture?.baseName ?? '', hasEdit) }}
-		</p>
-		<div class="export-dialog__body">
-			<div
-				ref="rowArea"
-				class="export-dialog__rows"
-				:class="{ 'export-dialog__rows--hidden': isChoosing, 'export-dialog__rows--locked': isSending }"
-				:inert="isChoosing || isSending || undefined">
-				<ExportOptions
-					ref="choiceRows"
-					:exporting="props.exporting"
-					@submit="confirm"
-					@chooseFolder="isChoosing = true"
-					@dismiss="close" />
-			</div>
-			<ExportFolderPicker
-				v-if="isChoosing"
-				class="export-dialog__picker"
-				:exporting="props.exporting" />
-		</div>
-		<div class="export-dialog__summary" :aria-busy="isBusy ? 'true' : undefined">
+		</template>
+		<template #default="{ choose }">
+			<ExportOptions
+				ref="choiceRows"
+				:exporting="props.exporting"
+				@submit="confirm"
+				@chooseFolder="choose"
+				@dismiss="close" />
+		</template>
+		<template #summary>
 			<p v-if="problem !== null" class="export-dialog__problem" role="alert">
 				{{ problem }}
 			</p>
@@ -188,19 +141,10 @@ const SHOW_ROWS = 'show the rows of the export'
 					<span v-else class="export-dialog__rendering"><NcLoadingIcon :size="16" />{{ renderingText() }}</span>
 				</template>
 			</p>
-		</div>
-		<template #actions>
+		</template>
+		<template #leave>
 			<NcButton
-				v-if="isChoosing"
-				key="back"
-				class="export-dialog__back"
-				variant="secondary"
-				v-bind="tip(t('honeycomb', 'Back to the choices'))"
-				@click="fireAndLog(back(), SHOW_ROWS)">
-				{{ t('honeycomb', 'Back') }}
-			</NcButton>
-			<NcButton
-				v-else-if="isSending"
+				v-if="isSending"
 				key="background"
 				class="export-dialog__background"
 				variant="tertiary"
@@ -217,6 +161,8 @@ const SHOW_ROWS = 'show the rows of the export'
 				@click="close">
 				{{ t('honeycomb', 'Cancel') }}
 			</NcButton>
+		</template>
+		<template #action>
 			<NcButton
 				ref="actionButton"
 				class="export-dialog__action"
@@ -231,118 +177,7 @@ const SHOW_ROWS = 'show the rows of the export'
 				{{ actionText }}
 			</NcButton>
 		</template>
-	</ModalPanel>
+	</ExportFrame>
 </template>
 
-<style scoped>
-/* Two lines at every width, so the rows never move with what the edit's read tells. */
-.export-dialog__lead {
-	min-height: 2.8em;
-	margin: 0 0 calc(var(--default-grid-baseline) * 3);
-	color: var(--color-text-maxcontrast);
-	font-size: var(--font-size-small);
-	line-height: 1.4;
-	overflow-wrap: anywhere;
-}
-
-/* The folder tree lies over the rows, which keep their room, so the dialog does not change its size. */
-.export-dialog__body {
-	position: relative;
-}
-
-.export-dialog__rows--hidden {
-	visibility: hidden;
-}
-
-.export-dialog__rows--locked {
-	opacity: .5;
-}
-
-.export-dialog__picker {
-	position: absolute;
-	inset: 0;
-}
-
-/* Two lines as well, for the message of a failure. */
-.export-dialog__summary {
-	display: flex;
-	align-items: center;
-	box-sizing: border-box;
-	min-height: calc(2.8em + var(--default-grid-baseline) * 4);
-	margin-block: calc(var(--default-grid-baseline) * 3) calc(var(--default-grid-baseline) * 2);
-	padding: calc(var(--default-grid-baseline) * 2) calc(var(--default-grid-baseline) * 3);
-	border-radius: var(--border-radius-element);
-	background: var(--color-background-dark);
-	line-height: 1.4;
-}
-
-.export-dialog__line,
-.export-dialog__problem {
-	width: 100%;
-	margin: 0;
-}
-
-.export-dialog__line {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	gap: var(--default-grid-baseline) calc(var(--default-grid-baseline) * 3);
-	font-variant-numeric: tabular-nums;
-}
-
-.export-dialog__problem {
-	color: var(--color-error-text);
-}
-
-.export-dialog__sending {
-	color: var(--color-text-maxcontrast);
-}
-
-.export-dialog__rendering {
-	display: inline-flex;
-	align-items: center;
-	gap: var(--default-grid-baseline);
-	color: var(--color-text-maxcontrast);
-}
-
-/* As wide with every word, so Cancel stays where it is. */
-.export-dialog__action {
-	min-width: calc(var(--default-grid-baseline) * 32);
-}
-
-.export-dialog__action[aria-disabled='true'] {
-	opacity: .5;
-}
-</style>
-
-<style>
-/* Unscoped: NcModal teleports the panel. It opens over the dark stage in every theme, so its fields and tonal buttons are the stage's as in Edit. */
-.export-dialog.modal-mask {
-	--color-background-darker: var(--honeycomb-stage-border);
-	--color-border-maxcontrast: var(--honeycomb-stage-border-strong);
-	--color-primary-element-light: var(--honeycomb-stage-tonal);
-	--color-primary-element-light-hover: var(--honeycomb-stage-tonal-hover);
-	--color-primary-element-light-text: var(--honeycomb-stage-tonal-text);
-}
-
-/* The heading takes the focus only so that no keyboard opens; it is no control. */
-.export-dialog.modal-mask h2:focus-visible {
-	outline: none;
-	box-shadow: none;
-}
-
-.export-dialog.modal-mask .modal-container {
-	width: 480px;
-}
-
-@media only screen and (max-width: 520px) {
-	.export-dialog.modal-mask .dialog__actions {
-		flex-direction: column;
-		align-items: stretch;
-	}
-
-	.export-dialog.modal-mask .dialog__actions .button-vue {
-		width: 100%;
-	}
-}
-</style>
+<style scoped src="./export-dialog.css" />
