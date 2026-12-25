@@ -9,12 +9,14 @@ import { describe, expect, it } from 'vitest'
 import BrowseTree from '../../src/components/BrowseTree.vue'
 import PhotoGrid from '../../src/components/PhotoGrid.vue'
 import PhotoLoupe from '../../src/components/PhotoLoupe.vue'
+import { PICTURE_CAP } from '../../src/logic/picture-order.ts'
 import { ENTRIES, mountApp, NO_LIBRARY } from './app-cull.ts'
 import { row } from './logic/folder-fixtures.ts'
 
 const START = '#/browse/Photos/Start?v=1'
 const A = '#/browse/Photos/A?v=1'
 const B = '#/browse/Photos/B?v=1'
+const LARGE = '#/browse/Photos/Large?v=1&sub=1'
 const B_PHOTO = `${B}&photo=4`
 const LISTING: Listing = { entries: ENTRIES, truncated: false, folders: [] }
 
@@ -61,8 +63,8 @@ async function openOnB() {
 	const { wrapper } = mountApp({
 		library: {
 			...NO_LIBRARY,
-			listLibraryFolders: async () => ({ folders: ['Start', 'A', 'B', 'C'].map((name, index) => row({ fileId: index + 1, path: `/Photos/${name}`, photos: 3 })), nextCursor: null, withoutPhotos: 0, scanning: null }),
-			scanLibrary: async () => ({ done: 4, total: 4 }),
+			listLibraryFolders: async () => ({ folders: ['Start', 'A', 'B', 'C', 'Large'].map((name, index) => row({ fileId: index + 1, path: `/Photos/${name}`, photos: name === 'Large' ? PICTURE_CAP + 1 : 3 })), nextCursor: null, withoutPhotos: 0, scanning: null }),
+			scanLibrary: async () => ({ done: 5, total: 5 }),
 		},
 		loadSettings: async () => ({ libraryRoots: ['/Photos'] }),
 		listEntries: (path: string, _subfolders: boolean, _excluded?: readonly string[], options?: ListOptions) => (holding
@@ -90,6 +92,10 @@ async function openOnB() {
 		history,
 		held,
 		select,
+		includeSubfolders: async () => {
+			wrapper.findComponent(BrowseTree).vm.$emit('update:includeSubfolders', true)
+			await flushPromises()
+		},
 		hold: () => (holding = true),
 		folder: () => wrapper.findComponent(BrowseTree).props('selected'),
 		loupeOpen: () => wrapper.findComponent(PhotoLoupe).exists(),
@@ -199,6 +205,60 @@ describe('App: Back and Forward after a loupe', () => {
 		expect(history.entries).toEqual([START, A, address])
 		expect(history.shown()).toBe(address)
 		expect(history.pushed).toEqual([address])
+	})
+
+	// spec: BROWSE-006.16
+	it('keeps the entry of a Back still listed when the user chooses a large subtree, which opens at once', async () => {
+		const { history, hold, folder, select, step, includeSubfolders } = await openOnB()
+		await includeSubfolders()
+		hold()
+
+		await step('back')
+		select('/Photos/Large')
+		await flushPromises()
+
+		expect(folder()).toBe('/Photos/Large')
+		expect(history.entries).toEqual([START, A, LARGE])
+		expect(history.shown()).toBe(LARGE)
+		expect(history.pushed).toEqual([LARGE])
+	})
+
+	// spec: BROWSE-006.14
+	it('adds no entry for a Back to a large subtree', async () => {
+		const { history, folder, select, step, includeSubfolders } = await openOnB()
+		await includeSubfolders()
+		select('/Photos/Large')
+		await flushPromises()
+		select('/Photos/C')
+		await flushPromises()
+		const entries = [...history.entries]
+		expect(entries.at(-2)).toBe(LARGE)
+		history.pushed.length = 0
+
+		await step('back')
+
+		expect(folder()).toBe('/Photos/Large')
+		expect(history.shown()).toBe(LARGE)
+		expect(history.entries).toEqual(entries)
+		expect(history.pushed).toEqual([])
+	})
+
+	// spec: BROWSE-006.14
+	it('stays in the folder still open when Forward returns to it before a chosen folder opens', async () => {
+		const { history, held, hold, folder, select, step } = await openOnB()
+		hold()
+
+		await step('back')
+		select('/Photos/C')
+		await flushPromises()
+		await step('forward')
+		held.forEach(({ answer }) => answer())
+		await flushPromises()
+
+		expect(folder()).toBe('/Photos/B')
+		expect(history.shown()).toBe(B)
+		expect(history.entries).toEqual([START, A, B])
+		expect(history.pushed).toEqual([])
 	})
 
 	// spec: BROWSE-006.15, BROWSE-006.16
