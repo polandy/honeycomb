@@ -62,6 +62,14 @@ describe('SelectionBar', () => {
 		wrapper.findComponent(SelectionMore).vm.$emit('pasteSettings')
 		expect(wrapper.emitted('pasteSettings')).toHaveLength(1)
 	})
+	// spec: EDIT-008.16
+	it('has Export in More where the source offers Edit, dimmed with its reason, and passes it on', () => {
+		const wrapper = mount(SelectionBar, { props: { common: MIXED, selected: 2, readOnly: false, exportOffered: true, exportBlocked: 'None', seriesOffer: { selected: [], touched: [], inSeries: [], loose: [] } }, global: { stubs: { SeriesMenu: true, SelectionMore: true } } })
+		expect(wrapper.findComponent(SelectionMore).props()).toMatchObject({ overflow: ['export'], exportBlocked: 'None' })
+		wrapper.findComponent(SelectionMore).vm.$emit('export')
+
+		expect(wrapper.emitted('export')).toHaveLength(1)
+	})
 	// spec: MOVE-006.26
 	it('keeps Copy… while originals are protected, as a copy leaves them as they are', () => {
 		const wrapper = mount(SelectionBar, { props: { common: MIXED, selected: 2, readOnly: false, originalsProtected: true, seriesOffer: { selected: [], touched: [], inSeries: [], loose: [] } }, global: { stubs: { SeriesMenu: true } } })

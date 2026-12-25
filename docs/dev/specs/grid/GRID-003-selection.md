@@ -30,8 +30,8 @@ touch as well as with a mouse or keyboard.
 - The action bar is always one row (GRID-003.22): *Pick*, *Unflag*, *Reject*, rating, colour
   label, *Keep RAW*, *Tags*, *Download*, *Move…*, *Copy…*, *Delete…*, *Series…*, *Compare* and *Remove
   RAWs…*, by how often they are used. What does not fit moves into a *More* menu, the least used
-  first. *Paste settings* (EDIT-006.12) stands first in *More* at every width, so the menu is always
-  there but over search results.
+  first. *Paste settings* (EDIT-006.12) and *Export* (EDIT-008.16) stand first in *More* at every
+  width, so the menu is always there but over search results.
 - On a selection with read-only pictures (XMP-008) every control stays enabled; the step changes
   the rateable ones and reports the others. A selection of read-only pictures only disables the
   rating, colour label, flag, *Keep RAW* and *Tags* controls (.16).
@@ -206,9 +206,9 @@ write is reported (XMP-003.13).
   *Tags*, *Download*, *Move…*, *Delete…*, *Series…*, *Compare*, *Remove RAWs…*
 - **And** as the row narrows the text of the buttons drops first (icon only, the name stays for a
   screen reader), then the six stars fold into one rating button that opens 0–5, then the rarest
-  actions move into the *More* menu, which always holds *Paste settings* but over search results
-  (EDIT-006.12), last of the order first; *Pick*, *Unflag*, *Reject*, the
-  rating and *Delete…* never move
+  actions move into the *More* menu, which always holds *Paste settings* (EDIT-006.12) and
+  *Export* (EDIT-008.16) but over search results, last of the order first; *Pick*, *Unflag*,
+  *Reject*, the rating and *Delete…* never move
 - **And** tap targets are 44 px with a touch pointer and 34 px with a mouse (every button of the
   bar, the *Nextcloud* ones too, at 412 × 915, 820 × 1180 and 1180 × 820), the safe areas stay
   clear, and the keyboard shortcuts are unchanged
@@ -242,3 +242,4 @@ Selection keys in detail (KEYS-001), deleting a selection (DELETE-002).
 | 2026-12-15 | The selection row takes the view row's slot at every width, one action row with a *More* menu (.14, .17, .20, .22; honeycomb-433) |
 | 2026-12-09 | The bar has *Download* after *Series…*, icon only on a phone (DOWNLOAD-001.12, honeycomb-305) |
 | 2026-12-24 | *Paste settings* stands in *More* at every width (.22, EDIT-006.12, task T16) |
+| 2026-12-25 | *Export* stands in *More* after *Paste settings* (.22, EDIT-008.16, task T27) |
