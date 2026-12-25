@@ -72,12 +72,13 @@ a folder offers **Delete 96 rejected…** for that folder. Both open the same di
    *Cancel* has the focus, so Enter deletes nothing. The whole library, or more than 1,000 photos,
    needs the word `delete` typed, in any case, before **Move N files to trash** works.
 4. The dialog closes and the server moves the photos, each photo as a whole and only while it is
-   still rejected; the job strip at the bottom shows the progress. The run goes on on the server
+   still rejected; the job strip at the bottom shows the progress. On a phone the grid scrolls on
+   past its last row, so the strip never covers the buttons there. The run goes on on the server
    when you leave the view, reload, close the tab or the browser; when honeycomb opens again, on
    this or another device, the strip shows the run or how it ended. With every honeycomb page closed
-   it goes on at the next background job run (within five minutes with system cron; with *AJAX*
-   cron only while someone uses Nextcloud). **Stop** ends the run after the photos in progress;
-   what moved stays in the trash bin. A photo you rescue meanwhile stays where it is.
+   it goes on at the next background job run (within five minutes with system cron; with *AJAX* cron
+   only while someone uses Nextcloud). **Stop** ends the run after the photos in progress; what
+   moved stays in the trash bin. A photo you rescue meanwhile stays where it is.
 5. The result names what moved, the photos that stayed because someone changed them meanwhile, and
    the files that could not move, with the reason; each reason has its own words, and a delete the
    server did not take says so for the whole run. When a step of the run moves no file, the server
