@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { sizeOfPixels } from '../edit/edit-source.ts'
-import { context2dOf, createCanvas, READABLE } from '../edit/webgl-support.ts'
 import { rgbHistogram } from '../logic/info-overlay/histogram.ts'
+import { sizeOfPixels } from './edit-source.ts'
+import { context2dOf, createCanvas, READABLE } from './webgl-support.ts'
 
 /** The longest edge of the small picture a histogram is counted on. */
 export const SAMPLE_EDGE = 256

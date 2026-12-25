@@ -1,11 +1,11 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { CullFilterName, LoupeContext } from '../logic/context-line.ts'
+import type { Flag } from '../logic/decision.ts'
 import type { RatingComparison } from '../logic/picture-filter.ts'
 
 import { contextSegments, folderSegments } from '../logic/context-line.ts'
 import { formatNumber, t } from '../shared/l10n.ts'
-import { flagWord } from './info-overlay-text.ts'
 
 /** Where the photos of a folder cull come from. */
 export interface CullContextInput {
@@ -20,6 +20,18 @@ export interface CullContextInput {
 }
 
 const COMPARISON_SYMBOLS: Readonly<Record<RatingComparison, string>> = { 'at-least': '≥', 'at-most': '≤', exactly: '=' }
+
+/** A flag's state in the glossary's words. */
+export function flagWord(flag: Flag): string {
+	switch (flag) {
+		case 'picked':
+			return t('honeycomb', 'Picked')
+		case 'unflagged':
+			return t('honeycomb', 'Unflagged')
+		case 'rejected':
+			return t('honeycomb', 'Rejected')
+	}
+}
 
 /** The filter segment's words, e.g. *Filter: Rejected*. */
 function filterLabel(filter: CullFilterName): string {

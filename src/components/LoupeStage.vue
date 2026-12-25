@@ -171,8 +171,26 @@ function centred(centre: PinchCentre): PinchCentre {
 	return { ...centre, x: centre.x - size.value.width / 2, y: centre.y - size.value.height / 2 }
 }
 
+/** Shows the next state of the info overlay, where the stage has one. */
+function stepInfoOverlay() {
+	if (props.info !== null) {
+		infoOverlay?.step()
+	}
+}
+
+/** The gestures that carry no values. */
+const plainReactions: { readonly [Kind in GestureAction['kind']]?: () => void } = {
+	'two-finger-tap': () => {
+		zoom.value = pinchFrom.zoom
+		stepInfoOverlay()
+	},
+}
+
 /** Carries out what a gesture asks for. */
 function act(action: GestureAction | null) {
+	if (action !== null) {
+		plainReactions[action.kind]?.()
+	}
 	switch (action?.kind) {
 		case 'page':
 			dragX.value = 0
@@ -212,12 +230,6 @@ function act(action: GestureAction | null) {
 			break
 		case 'pinch':
 			zoom.value = pinchZoom(pinchFrom.zoom, pinchFrom.centre, centred(action.centre), maxScale.value, fitted.value, size.value)
-			break
-		case 'two-finger-tap':
-			zoom.value = pinchFrom.zoom
-			if (props.info !== null) {
-				infoOverlay?.step()
-			}
 			break
 		case 'pinch-end':
 			zoom.value = zoomed.value ? zoom.value : FIT
@@ -267,6 +279,7 @@ onMounted(() => {
 onBeforeUnmount(() => stopObserving())
 
 defineExpose({
+	stepInfoOverlay,
 	/** Toggles between fit and 100 % on the focus tile, else the middle; with `from`, only when zoomed is `from`, saying whether it did. */
 	toggleZoom(from = zoomed.value): boolean {
 		if (from !== zoomed.value || isVideoEntry(member.value)) {

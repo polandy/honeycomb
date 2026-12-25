@@ -11,7 +11,8 @@ import { computed } from 'vue'
 import InfoHistogram from './InfoHistogram.vue'
 import StarRating from './StarRating.vue'
 import { cutMiddle } from '../logic/context-line.ts'
-import { capturedText, flagWord, positionText, starsText } from '../loupe/info-overlay-text.ts'
+import { flagWord } from '../loupe/context-line-flow.ts'
+import { capturedText, positionText, starsText } from '../loupe/info-overlay-text.ts'
 
 const props = defineProps<{
 	state: InfoState
@@ -66,6 +67,11 @@ const captured = computed(() => capturedText(props.lines.captureTime))
 	line-height: 1.35;
 	font-variant-numeric: tabular-nums;
 	text-shadow: 0 0 2px var(--honeycomb-photo-shade), 0 1px 4px var(--honeycomb-photo-shade);
+}
+
+/* White like the rest: the stars' own colour is lost on a dark photo. */
+.info-overlay__line :deep(.star-rating--readonly) {
+	color: inherit;
 }
 
 .info-overlay__name {

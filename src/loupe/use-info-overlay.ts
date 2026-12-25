@@ -8,6 +8,10 @@ import { computed, shallowRef } from 'vue'
 import { nextInfoState, parseInfoState } from '../logic/info-overlay/state.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 
+/** The state that shows nothing, which a user who never stepped the overlay has. */
+export const INFO_OFF = parseInfoState(null)
+export const INFO_HISTOGRAM = 'histogram' satisfies InfoState
+
 /** What the info overlay shows, one state for the loupe and Edit (EDIT-009.7). */
 export interface InfoOverlayFlow {
 	readonly state: Readonly<Ref<InfoState>>
@@ -17,7 +21,7 @@ export interface InfoOverlayFlow {
 
 /** The info overlay's state from the view state; a step made before the answer arrives wins over it. */
 export function useInfoOverlay({ viewState }: { readonly viewState: ViewStateApi }): InfoOverlayFlow {
-	const stored = shallowRef<InfoState>('off')
+	const stored = shallowRef<InfoState>(INFO_OFF)
 	const chosen = shallowRef<InfoState | null>(null)
 	const state = computed(() => chosen.value ?? stored.value)
 	fireAndLog(viewState.loadViewState().then((answer: unknown) => {

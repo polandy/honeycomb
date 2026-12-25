@@ -20,6 +20,8 @@ const props = defineProps<{
 	width: number
 	/** Out of sight but still focusable, while *Before* is held. */
 	away?: boolean
+	/** Whether *Before* is named at the bottom, as the info overlay has the top. */
+	beforeLow?: boolean
 }>()
 
 const emit = defineEmits<{ slide: [position: number] }>()
@@ -71,7 +73,8 @@ const onPointerEnd = () => void (from = null)
 		<span
 			v-if="props.x > props.box.left"
 			class="split-handle__label split-handle__label--before"
-			:style="{ left: `${props.box.left}px`, top: `${props.box.top}px` }">{{ t('honeycomb', 'Before') }}</span>
+			:class="{ 'split-handle__label--low': props.beforeLow }"
+			:style="{ left: `${props.box.left}px`, top: `${props.beforeLow ? props.box.bottom : props.box.top}px` }">{{ t('honeycomb', 'Before') }}</span>
 		<span
 			v-if="props.x < props.box.right"
 			class="split-handle__label split-handle__label--after"
@@ -119,6 +122,10 @@ const onPointerEnd = () => void (from = null)
 
 .split-handle__label--after {
 	transform: translateX(calc(-100% - var(--default-grid-baseline) * 4));
+}
+
+.split-handle__label--low {
+	transform: translateY(calc(-100% - var(--default-grid-baseline) * 4));
 }
 
 /* 44 px to grab, 2 px to see. */

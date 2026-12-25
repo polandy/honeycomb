@@ -1,6 +1,5 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import type { Flag } from '../logic/decision.ts'
 import type { infoLines } from '../logic/info-overlay/lines.ts'
 
 import { formatDateTime, formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
@@ -10,18 +9,6 @@ export type InfoLines = ReturnType<typeof infoLines>
 
 /** The index of a photo whose place in the listing is not known (IMMICH-002.27); a known one starts at 1. */
 export const UNKNOWN_PLACE = 0
-
-/** A flag's state in the glossary's words. */
-export function flagWord(flag: Flag): string {
-	switch (flag) {
-		case 'picked':
-			return t('honeycomb', 'Picked')
-		case 'unflagged':
-			return t('honeycomb', 'Unflagged')
-		case 'rejected':
-			return t('honeycomb', 'Rejected')
-	}
-}
 
 /** The photo's place, or how many there are where the place is not known. */
 function placeText({ index, total }: InfoLines['position']): string {

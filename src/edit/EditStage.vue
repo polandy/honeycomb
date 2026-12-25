@@ -4,28 +4,34 @@
 -->
 <script setup lang="ts">
 import type { Crop, EditSettings } from '../logic/edit/schema.ts'
+import type { InfoState } from '../logic/info-overlay/state.ts'
 import type { Schedule } from '../logic/long-press.ts'
 import type { GestureAction, GesturePointer } from '../logic/loupe-gesture.ts'
 import type { PinchCentre, Size, Zoom } from '../logic/loupe-zoom.ts'
+import type { InfoLines } from '../loupe/info-overlay-text.ts'
 import type { ObserveSize } from '../shared/observe-size.ts'
 import type { CropView } from './crop-layout.ts'
 import type { EditSource } from './edit-source.ts'
 import type { Renderer } from './renderer.ts'
 
-import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef, useTemplateRef, watch } from 'vue'
+import InfoOverlay from '../components/InfoOverlay.vue'
 import CropOverlay from './CropOverlay.vue'
 import SplitHandle from './SplitHandle.vue'
 import { beforeOf } from '../logic/edit/compare.ts'
 import { viewTransform } from '../logic/edit/geometry.ts'
 import { frameOf } from '../logic/edit/reference.ts'
+import { rgbHistogram } from '../logic/info-overlay/histogram.ts'
 import { loupeGestures } from '../logic/loupe-gesture.ts'
 import { FIT, fitSize, fullScale, isZoomed, panBy, pinchZoom, toggleZoom } from '../logic/loupe-zoom.ts'
 import { displayTurn, normalOrientation } from '../logic/orientation.ts'
 import { reorientedCrop } from '../logic/xmp/edit-merge.ts'
+import { INFO_HISTOGRAM, INFO_OFF } from '../loupe/use-info-overlay.ts'
 import { browserSchedule } from '../shared/browser-schedule.ts'
 import { observeElementSize } from '../shared/observe-size.ts'
 import { CROP_ROOM } from './crop-layout.ts'
 import { pixelsOf } from './edit-painter.ts'
+import { SAMPLE_EDGE } from './image-histogram.ts'
 import { usePhotoPress } from './photo-press.ts'
 import { createRenderer, factsOf } from './renderer.ts'
 import { dividerOf, uneditedArea } from './split-view.ts'
@@ -53,10 +59,12 @@ const props = withDefaults(defineProps<{
 	aspect?: number | null
 	/** Why nothing can change now, null while it can. */
 	waitText?: string | null
+	/** What the info overlay shows, and what it says of the photo. */
+	info?: { readonly state: InfoState, readonly lines: InfoLines } | null
 	schedule?: Schedule
 	observeSize?: ObserveSize
 	devicePixelRatio?: () => number
-}>(), { before: false, split: null, orientation: normalOrientation, loadedOrientation: normalOrientation, cropping: false, aspect: null, waitText: null, schedule: browserSchedule, observeSize: observeElementSize, devicePixelRatio: () => window.devicePixelRatio })
+}>(), { before: false, split: null, orientation: normalOrientation, loadedOrientation: normalOrientation, cropping: false, aspect: null, waitText: null, info: null, schedule: browserSchedule, observeSize: observeElementSize, devicePixelRatio: () => window.devicePixelRatio })
 
 const emit = defineEmits<{
 	/** Whether the browser can draw: it may take the context away and give it back. */
@@ -69,6 +77,8 @@ const emit = defineEmits<{
 	crop: [crop: Crop]
 	gestureStart: []
 	gestureEnd: []
+	/** Two fingers tapped the photo, which steps the info overlay. */
+	stepInfo: []
 }>()
 
 defineSlots<{
@@ -94,6 +104,8 @@ const isPinching = ref(false)
 const isDue = ref(false)
 /** Whether the canvas shows the photo. */
 const isDrawn = ref(false)
+/** The counted picture, null until one is drawn. */
+const histogram = shallowRef<ReturnType<typeof rgbHistogram> | null>(null)
 let renderer: Renderer | null = null
 let frame = 0
 let stopObserving = () => {}
@@ -163,7 +175,15 @@ function draw() {
 			const view = { ...viewTransform(frameOf(settings.crop, source), source, props.cropping), canvas: drawn.value! }
 			renderer?.draw(settings, view, { split: unedited.value })
 			isDrawn.value = true
+			count()
 		})
+	}
+}
+
+/** Counts the drawn picture on a small sample while the histogram shows. */
+function count() {
+	if (props.info?.state === INFO_HISTOGRAM && isDrawn.value && renderer !== null) {
+		histogram.value = rgbHistogram(renderer.sample(SAMPLE_EDGE))
 	}
 }
 
@@ -194,12 +214,14 @@ watch(() => props.source, (source, before) => {
 	if (source === null) {
 		zoom.value = FIT
 		isDrawn.value = false
+		histogram.value = null
 		return
 	}
 	attempt(() => load(source, before))
 	scheduleDraw()
 })
 watch([() => props.settings, () => props.before, drawn, unedited, () => props.cropping, () => props.orientation], scheduleDraw)
+watch(() => props.info?.state, () => attempt(count))
 watch(() => props.cropping, () => {
 	zoom.value = FIT
 })
@@ -232,6 +254,13 @@ const reactions: Reactions = {
 	},
 	pinch: ({ centre }) => {
 		zoom.value = pinchZoom(pinchFrom.zoom, pinchFrom.centre, centred(centre), maxScale.value, fitted.value, room.value)
+	},
+	'two-finger-tap': () => {
+		isPinching.value = false
+		zoom.value = pinchFrom.zoom
+		if (!props.cropping) {
+			emit('stepInfo')
+		}
 	},
 	'pinch-end': () => {
 		isPinching.value = false
@@ -340,6 +369,7 @@ defineExpose({
 			:box="divider.box"
 			:width="fitted.width"
 			:away="props.before"
+			:beforeLow="props.info !== null && props.info.state !== INFO_OFF"
 			@slide="emit('split', $event)" />
 		<CropOverlay
 			v-if="cropView !== null && crop !== null && photo !== null"
@@ -352,6 +382,11 @@ defineExpose({
 			@change="emit('crop', $event)"
 			@gestureStart="emit('gestureStart')"
 			@gestureEnd="emit('gestureEnd')" />
+		<InfoOverlay
+			v-if="props.info !== null"
+			:state="props.info.state"
+			:histogram="histogram"
+			:lines="props.info.lines" />
 	</div>
 </template>
 

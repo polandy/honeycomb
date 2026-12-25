@@ -12,11 +12,12 @@ import type { ShownImage } from '../loupe/shown-images.ts'
 import { computed } from 'vue'
 import InfoOverlay from './InfoOverlay.vue'
 import { useEditContext } from '../edit/edit-context.ts'
+import { imageHistogram } from '../edit/image-histogram.ts'
 import { imageMember } from '../logic/image-tiers.ts'
 import { infoLines } from '../logic/info-overlay/lines.ts'
 import { isVideoEntry } from '../logic/video.ts'
-import { imageHistogram } from '../loupe/image-histogram.ts'
 import { UNKNOWN_PLACE } from '../loupe/info-overlay-text.ts'
+import { INFO_HISTOGRAM, INFO_OFF } from '../loupe/use-info-overlay.ts'
 
 const props = defineProps<{
 	pictures: readonly Picture<SourceEntry>[]
@@ -31,11 +32,11 @@ const props = defineProps<{
 const context = useEditContext()
 const picture = computed(() => props.pictures[props.index]!)
 const member = computed(() => imageMember(picture.value))
-const wanted = computed(() => context?.infoOverlay.state.value ?? 'off')
+const wanted = computed(() => context?.infoOverlay.state.value ?? INFO_OFF)
 /** The counted image, null while there is none to count or its pixels cannot be read. */
-const counted = computed(() => (wanted.value === 'histogram' && props.image !== null ? imageHistogram(props.image.element) : null))
+const counted = computed(() => (wanted.value === INFO_HISTOGRAM && props.image !== null ? imageHistogram(props.image.element) : null))
 /** A video has no histogram (ADR 0125), nor has a picture the browser may not read. */
-const state = computed(() => (wanted.value === 'histogram' && (isVideoEntry(member.value) || (props.image !== null && counted.value === null)) ? 'off' : wanted.value))
+const state = computed(() => (wanted.value === INFO_HISTOGRAM && (isVideoEntry(member.value) || (props.image !== null && counted.value === null)) ? INFO_OFF : wanted.value))
 const lines = computed(() => infoLines({
 	index: props.counter === null ? props.index + 1 : props.counter.position ?? UNKNOWN_PLACE,
 	total: props.counter?.total ?? props.pictures.length,

@@ -5,14 +5,15 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
-import { useEditContext } from '../edit/edit-context.ts'
 import EditGlyph from '../edit/EditGlyph.vue'
+import { useEditContext } from '../edit/edit-context.ts'
 import { infoOverlayText } from '../loupe/info-overlay-text.ts'
+import { INFO_OFF } from '../loupe/use-info-overlay.ts'
 import { keyCap } from '../shared/hotkeys-flow.ts'
 import { tip } from '../shared/tooltip-flow.ts'
 
 const overlay = useEditContext()?.infoOverlay
-const isOn = computed(() => overlay !== undefined && overlay.state.value !== 'off')
+const isOn = computed(() => overlay !== undefined && overlay.state.value !== INFO_OFF)
 </script>
 
 <template>

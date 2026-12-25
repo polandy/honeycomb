@@ -14,6 +14,8 @@ const props = defineProps<{
 	histogram: ReturnType<typeof rgbHistogram> | null
 }>()
 
+const AFTER_RENDER = { flush: 'post' } as const
+
 /** Twice the size on a wide screen, so the curves stay sharp at either size. */
 const BITMAP = { width: 400, height: 224 } as const
 
@@ -51,7 +53,7 @@ function draw() {
 }
 
 onMounted(draw)
-watch(() => props.histogram, draw, { flush: 'post' })
+watch(() => props.histogram, draw, AFTER_RENDER)
 </script>
 
 <template>

@@ -24,6 +24,19 @@ flag in the glossary's words and the star rating. It is stepped by a two-finger 
 button is in the ⋮ menu. The state is kept per user in the view state (ADR 0019). A two-finger tap
 is not half of a double-tap: a tap before it and a tap after it do not pair.
 
+- **Place:** the overlay belongs to the screen and does not move or scale with the photo. It is at the
+  photo area's top left; up to 520 px wide it starts lower, below the *Edited elsewhere* chip and
+  the message pill that lie along that edge.
+- **Button:** its icon is an i in a photo's frame, as the round ⓘ beside it opens the Info panel. In
+  Edit on a phone the ⋮ entry has the same name, *Photo info overlay*.
+- **Split view:** the histogram counts the edited picture on both sides of the divider.
+- **Loading:** the histogram is an empty panel of its full size until the shown photo is counted. A
+  picture the browser may not read, such as one from another server, has no histogram.
+- **Edited or Original:** in Edit the word follows the open edit, saved or not.
+- **Stars:** a photo without stars shows only its flag.
+- **Place in the listing:** where an Immich photo's place is not known, the first line gives only
+  the number of photos ("1,200 photos | Original").
+
 ## Acceptance criteria
 
 ### EDIT-009.1 – The overlay steps through its states
@@ -97,3 +110,4 @@ histogram (Later).
 | 2026-12-21 | Accepted with the owner's approval of the editing concept and mockup (step E0) |
 | 2026-12-22 | A video has no histogram (.4, ADR 0125) |
 | 2026-12-24 | The logic is in place: the RGB histogram, the states and their order, the detail lines and the two-finger tap (.1, .3, .5, .6; task T29) |
+| 2026-12-25 | The overlay shows in the loupe and in Edit: its place, the button and the ⋮ entry, the sampled histogram, the stored state and the moved *Before* label (.1 to .8; task T30) |

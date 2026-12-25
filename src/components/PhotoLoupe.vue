@@ -205,7 +205,7 @@ const hotkeys: HotkeyHandlers = {
 	'zoom-in': () => stage.value!.toggleZoom(false),
 	'zoom-out': () => stage.value!.toggleZoom(true),
 	info: () => panels.setInfoOpen(!infoOpen.value),
-	'info-overlay': panels.stepInfoOverlay,
+	'info-overlay': () => stage.value!.stepInfoOverlay(),
 	'flag-buttons': () => decisions.setFlagButtonsShown(!props.settings.flagButtonsShown, true),
 	...(props.undoable !== null && { undo }),
 	...(props.capabilities.rotate && { 'rotate-left': () => turn('left'), 'rotate-right': () => turn('right') }),
