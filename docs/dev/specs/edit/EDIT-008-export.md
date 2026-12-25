@@ -5,7 +5,7 @@
 - Origin: [photo editing concept](../minimal-edit.md) (Export, decisions 25 to 35), ADR 0124, mockup
   `docs/dev/mockup/minimal-edit/` (`*-export.png`, `phone-export-download.png`); tasks T24
   to T27
-- Depends on: EDIT-001, EDIT-002, EDIT-004, EDIT-005, APP-005, LISTING-003, DELETE-001
+- Depends on: EDIT-001, EDIT-002, EDIT-004, EDIT-005, APP-004, APP-005, MOVE-005, LOUPE-003, DELETE-001
 
 ## Purpose
 
@@ -22,7 +22,7 @@ a default for each, so *Export* can be pressed at once:
 | Row | Choices | Default |
 |---|---|---|
 | Save to | **Nextcloud folder** or **Download** | Nextcloud folder |
-| Folder (Nextcloud only) | the folder picker (LISTING-003) | the photo's folder the first time, then the last folder used, per user (ADR 0019) |
+| Folder (Nextcloud folder only) | the folder tree of the move dialog, one folder at a time, with *New folder* (MOVE-005.13, .15) | the photo's folder the first time, then the last folder used, per user (ADR 0019) |
 | File name | free text, the ending `.jpg` is fixed | `<name>-edited`, or `<name>-export` for a photo without an edit |
 | Size | Original, 2560 px, 1600 px on the long edge; a size larger than the photo is not offered | Original |
 | Quality | Best (95), High (90), Small (80) | High |
@@ -66,7 +66,66 @@ photo is rendered from a picture reduced in halves first, so fine detail does no
 patterns. Another size or quality drops a running render's result and renders again; the location
 only rebuilds the metadata. Closing the dialog stops the load and starts no download.
 
-**The dialog.** The action is named after its target, so for *Download* it reads *Download*. After
+**The folder.** The row shows the path without its first slash; a long one loses its start, its
+tooltip has all of it. *Choose* opens the folder tree in place of the rows, inside the same dialog
+and without a change of its size; a tap or `Enter` takes a folder, *Back* or `Esc` returns to the
+rows. A last folder that is gone or may not be read gives way to the photo's own. The folder is
+remembered once a copy is in it, never by a choice alone. The note about a taken name comes from the
+folder's listing; it is empty while that loads or when it fails, its two lines keep their room, and
+the name the server answers is the one that counts. A long name loses its middle in the note, as its
+end has the counter. The tree lists only folders inside the root, so *Root folder* above it is a
+choice of its own.
+
+**The upload.** The summary shows the share that is sent, *Stop* takes the place of *Export*, and
+the rows are locked. *Stop* brings the dialog back with its choices; closing the dialog stops the
+upload too, and both say "Stopped: nothing was exported". *Run in background* takes the place of
+*Cancel*: it closes the dialog and the upload goes on to its toast. A failure that no dialog shows
+is an error that stays until it is closed, with *Try again*, which sends the same copy into the same
+folder once more; a stop is told in such an error too, without *Try again*, as the person asked for
+it. While a copy is sent the browser asks before the page is left. The background upload is no row
+in the list of background jobs, as it is one request of seconds. Once every byte is sent *Stop* is
+disabled, as the server stores the copy whether or not the browser still listens; a dialog closed
+then still ends with the toast. After a failed upload *Try again* sends the same copy without
+another render, and another folder, name or target clears the message. When the answer is lost after
+everything was sent, or a gateway answers `502` or `504` in the server's place, the dialog says that
+the copy may be there. When the folder is in the listing on the screen, that is read again, also
+after *Try again* or *Undo* on the grid once the loupe is closed; an open loupe stays on its photo.
+
+**The store.** `POST /api/v1/exports` takes the multipart fields `folder`, `name` (with `.jpg`) and
+`file` and answers `201` with `{ "fileId", "etag", "path", "name" }`. It is limited like every
+writing route and checks everything again, in this order:
+
+| Refusal | Code | Status |
+|---|---|---|
+| more bytes than `upload_max_filesize` or `post_max_size` | `too-large` | 413 |
+| no file, or one that was cut off | `request` | 400 |
+| a path that leaves the user's files | `request` | 400 |
+| a name the rules above or the server forbid | `name` | 400 |
+| a folder that is gone, is a file or is not the user's | `folder-not-found` | 404 |
+| a folder without the permission to create a file and to write its bytes | `folder-not-writable` | 403 |
+| bytes that do not start with `FF D8 FF` | `not-a-jpeg` | 400 |
+| less free space than the copy needs, now or while it is written | `quota` | 507 |
+| any other failure of the storage | `storage` | 500 |
+
+A share that allows new files but no changes counts as not writable: Nextcloud would create the file
+and then refuse its bytes. The exports into one folder wait for each other. Under that lock the
+server lists the folder, takes the first free name, asks once more whether it is there, and creates
+an **empty** file. On a name that was taken in that moment Nextcloud's `newFile` without content does
+not fail and leaves the bytes alone, so a file that is not empty is somebody else's and the next name
+is tried, at most 100 times. Only then are the bytes written, into the node just created. A write
+that fails or stores fewer bytes removes that node, as long as it still has its file id. The audit
+line and the log name file ids, never the folder's path.
+
+An upload may be as large as the smaller of `upload_max_filesize` and `post_max_size`, 512 MB each
+in Nextcloud's images. The largest *Best* export of the test pictures is 302 kB (4800 × 3200 px,
+`series-sharp.jpg`), far below it.
+
+***Undo*** sends the copy's file id and etag to `POST /api/v1/trash` without permission to delete for
+good, so a copy that was changed since stays and the message says so. It is not offered while the
+originals are protected or the server has no trash bin.
+
+**The dialog.** The action is named after its target: *Export* for a Nextcloud folder, *Download*
+for *Download*. After
 a failure it reads *Try again*, the dialog stays open with its choices, and nothing is downloaded.
 A wrong name shows its reason under the field. The focus starts on the name, selected, and with a
 finger on the dialog's heading, so the screen keyboard stays closed. `Enter` in the name exports
@@ -177,9 +236,9 @@ anywhere, and data behind a JPEG's end is no error.
 
 - **Given** the target *Nextcloud folder*
 - **When** the export finishes
-- **Then** the upload showed progress and *Stop* (APP-005, F2), the copy is in the folder with the
-  reported name, and a toast says "Exported to {path}" with *Undo*, which moves only the copy to the
-  trash bin
+- **Then** the upload showed progress, *Stop* and *Run in background* (APP-005, F2), the copy is in
+  the folder with the reported name, and a toast says "Exported to {path}" with *Undo*, which moves
+  only the copy to the trash bin
 
 ### EDIT-008.12 – Stop leaves nothing
 
@@ -238,3 +297,4 @@ it out of a selection.
 | 2026-12-22 | Videos are out of scope (ADR 0125) |
 | 2026-12-24 | The logic of the name, the size and the metadata (task T24): .4 to .6 without the dialog, .8, and .9 as far as no copy is built; the dialog and the server's part come with T25 and T26 |
 | 2026-12-25 | The dialog with the target *Download*, the render at full size and the measured canvas limit (task T25): .1 to .4, .10, .13, .17, the dialog's part of .6 and .9; *Nextcloud folder*, the default target, comes with T26 |
+| 2026-12-25 | The default target *Nextcloud folder* with its folder tree, the upload, *Undo* and the endpoint (task T26): .5, .7, .11, .12, .14, .15; the row *Folder* named LISTING-003, but the tree for one folder is MOVE-005's |

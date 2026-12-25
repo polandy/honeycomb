@@ -27,6 +27,8 @@ enum ApiError: string {
 	case JobRunning = 'job-running';
 	case JobNotFound = 'job-not-found';
 	case Quota = 'quota';
+	case Name = 'name';
+	case NotAJpeg = 'not-a-jpeg';
 	case Internal = 'internal';
 
 	/**
@@ -36,7 +38,7 @@ enum ApiError: string {
 	public function status(): int {
 		return match ($this) {
 			self::Unauthorized => Http::STATUS_UNAUTHORIZED,
-			self::Request => Http::STATUS_BAD_REQUEST,
+			self::Request, self::Name, self::NotAJpeg => Http::STATUS_BAD_REQUEST,
 			self::FolderNotFound, self::ImageNotFound, self::JobNotFound => Http::STATUS_NOT_FOUND,
 			self::FolderNotReadable, self::ImageNotReadable, self::FolderNotWritable, self::Protected => Http::STATUS_FORBIDDEN,
 			self::TrashBinDisabled, self::FolderExists, self::JobRunning => Http::STATUS_CONFLICT,

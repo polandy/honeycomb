@@ -71,7 +71,7 @@ These keys work while a photo is open in *Edit*; the culling keys do nothing the
 | `Shift+E` | Loupe: open *Edit* on the shown photo. It is not offered for a photo you may not change, a video or a photo in Immich. |
 | `Shift+C` | Loupe and *Edit*: choose the settings to copy. In the dialog `Space` checks a row, `Enter` copies and `Esc` closes without copying. |
 | `Shift+V` | Loupe and *Edit*: paste the copied settings. In *Edit* they are saved with *Done*, in the loupe at once. |
-| `Shift+S` | Loupe and *Edit*: **Export** a copy of the photo as a JPEG. In *Edit* your changes are saved first. In the dialog `Enter` in the name exports and `Esc` closes without exporting. |
+| `Shift+S` | Loupe and *Edit*: **Export** a copy of the photo as a JPEG. In *Edit* your changes are saved first. In the dialog `Enter` in the name exports and `Esc` closes without exporting; in its folder tree the arrow keys move, `Enter` takes a folder and `Esc` goes back. See [exporting a copy](export.md). |
 | `A` | **Auto**: set the Light and Colour sliders. |
 | `←` and `→` | On a slider: change its value. Elsewhere: save, then edit the previous or next photo. |
 | `Y` (hold) | **Before**: show the photo without the edit while the key is down. Holding the *Before* button or the photo does the same; the *Split view* button shows both halves with a divider to drag (`←` and `→`, with `Shift` in bigger steps). |

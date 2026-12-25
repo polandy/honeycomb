@@ -10,6 +10,10 @@ SPDX-License-Identifier: AGPL-3.0-or-later
   picture; a RAW is developed from its sensor data with absolute white balance, so decision 2 holds
   for rendered pictures only, and decision 10 gains one dependency)
 - Date: 2026-12-20; approved by the owner on 2026-12-21 after testing the mockup
+- Refined on 2026-12-25 (task T26): the answer of `POST /api/v1/exports` carries the new file's etag
+  beside its id, path and name, so *Undo* takes back only the unchanged copy. An export in the
+  background is no row in the job list of the feedback concept (ADR 0086): it is one request of
+  seconds, and its toast tells the end
 - Extends: [0006](0006-thin-php-backend-logic-in-typescript.md) (logic in TypeScript),
   [0089](0089-patch-existing-sidecars-in-place.md) (sidecars are patched),
   [0032](0032-sidecar-is-the-source-of-truth.md) (the sidecar is the source of truth)
