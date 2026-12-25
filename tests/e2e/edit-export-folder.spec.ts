@@ -7,6 +7,7 @@ import { createHash, randomUUID } from 'node:crypto'
 import { expectAccessible } from './a11y.ts'
 import { ADMIN } from './admin.ts'
 import { cullFolder, resetViewState, viewStateSaved } from './cull.ts'
+import { dialogOf, exportReady } from './export-dialog.ts'
 import { apiHeaders, createFolder, exists, JPEG, trashLocations, upload } from './files.ts'
 import { occ } from './server.ts'
 import { touchTargetFaults } from './touch-targets.ts'
@@ -17,6 +18,7 @@ const SCREENS = [PHONE, { width: 360, height: 800 }, { width: 390, height: 844 }
 const EXPORTS = '/index.php/apps/honeycomb/api/v1/exports'
 /** The page's own upload, whichever way the server writes its URLs. */
 const UPLOAD = '**/apps/honeycomb/api/v1/exports'
+const VIEW_STATE = '/index.php/apps/honeycomb/api/v1/view-state'
 const COPY = 'IMG_0001-export.jpg'
 /** As a camera with a long model name and a template give it. */
 const LONG_NAME = 'NIKON-Z-8-2026-12-25-WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW-export'
@@ -24,10 +26,17 @@ const LONG_NAME = 'NIKON-Z-8-2026-12-25-WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW-export'
 /** The container has no GPU, so Chromium draws WebGL2 in software. */
 test.use({ launchOptions: { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] } })
 
-/** Forgets the last export folder, which every test of the admin shares. */
-async function forgetFolder(page: Page) {
-	const answer = await page.request.put('/index.php/apps/honeycomb/api/v1/view-state', { data: { viewState: { export_folder: null } }, headers: await apiHeaders(page) })
+/** Sets the last export folder, which every test of the admin shares; null forgets it. */
+async function rememberFolder(page: Page, path: string | null) {
+	const answer = await page.request.put(VIEW_STATE, { data: { viewState: { export_folder: path } }, headers: await apiHeaders(page) })
 	expect(answer.status(), await answer.text()).toBe(200)
+}
+
+/** The last export folder as the server keeps it. */
+async function lastFolder(page: Page): Promise<unknown> {
+	const answer = await page.request.get(VIEW_STATE, { headers: await apiHeaders(page) })
+	expect(answer.status()).toBe(200)
+	return (await answer.json() as { viewState: { export_folder?: unknown } }).viewState.export_folder
 }
 
 /** Opens the loupe on IMG_0001 of the folder. */
@@ -43,7 +52,7 @@ async function openPhoto(page: Page, folder: string): Promise<Locator> {
 async function openLoupe(page: Page): Promise<{ loupe: Locator, folder: string }> {
 	await page.goto('/index.php/apps/honeycomb/')
 	await resetViewState(page)
-	await forgetFolder(page)
+	await rememberFolder(page, null)
 	const folder = `Export ${randomUUID().slice(0, 8)}`
 	await createFolder(page, folder)
 	await createFolder(page, `${folder}/Prints`)
@@ -55,7 +64,6 @@ async function openLoupe(page: Page): Promise<{ loupe: Locator, folder: string }
 	return { loupe, folder }
 }
 
-const dialogOf = (page: Page) => page.locator('.export-dialog[role=dialog]')
 const action = (page: Page, name: string) => dialogOf(page).getByRole('button', { name, exact: true })
 const stateIs = (page: Page, state: string) => expect(dialogOf(page)).toHaveAttribute('data-state', state)
 
@@ -65,7 +73,7 @@ const tileOf = (page: Page, name: string) => page.getByRole('gridcell', { name: 
 /** Opens the dialog by its key and waits for the copy. */
 async function openExport(page: Page): Promise<Locator> {
 	await page.keyboard.press('Shift+S')
-	await stateIs(page, 'ready')
+	await exportReady(page)
 	return dialogOf(page)
 }
 
@@ -90,7 +98,7 @@ async function postExport(page: Page, folder: string, name: string, bytes: Buffe
 }
 
 // spec: EDIT-008.5, EDIT-008.11
-test('a copy goes into the photo\'s folder under the reported name, and again beside it', async ({ page }) => {
+test('a copy goes into the photo\'s folder under the reported name', async ({ page }) => {
 	const { loupe, folder } = await openLoupe(page)
 	const original = await hashOf(page, `${folder}/IMG_0001.jpg`)
 	const dialog = await openExport(page)
@@ -105,14 +113,20 @@ test('a copy goes into the photo\'s folder under the reported name, and again be
 	await expect(dialog).toBeHidden()
 	await expect(loupe.locator('.loupe-stage').getByRole('img', { name: 'IMG_0001', exact: true })).toBeVisible()
 	expect(await namesIn(page, folder)).toEqual([COPY, 'IMG_0001.jpg', 'Prints'])
-	const first = await hashOf(page, `${folder}/${COPY}`)
+	expect(await hashOf(page, `${folder}/IMG_0001.jpg`)).toBe(original)
+})
 
-	await openExport(page)
+// spec: EDIT-008.5
+test('a taken name is told, and the copy is saved beside the file that has it', async ({ page }) => {
+	const { folder } = await openLoupe(page)
+	await upload(page, `${folder}/${COPY}`, JPEG)
+	const before = [await hashOf(page, `${folder}/${COPY}`), await hashOf(page, `${folder}/IMG_0001.jpg`)]
+	const dialog = await openExport(page)
 	await expect(dialog.locator('.export-options__hint')).toHaveText(`${COPY} is already there. The copy is saved as IMG_0001-export-2.jpg.`)
 	await action(page, 'Export').click()
 	await expect(page.getByText(`Exported to ${folder}/IMG_0001-export-2.jpg`)).toBeVisible()
 	expect(await namesIn(page, folder)).toEqual(['IMG_0001-export-2.jpg', COPY, 'IMG_0001.jpg', 'Prints'])
-	expect([await hashOf(page, `${folder}/${COPY}`), await hashOf(page, `${folder}/IMG_0001.jpg`)]).toEqual([first, original])
+	expect([await hashOf(page, `${folder}/${COPY}`), await hashOf(page, `${folder}/IMG_0001.jpg`)]).toEqual(before)
 })
 
 // spec: EDIT-008.7
@@ -284,35 +298,41 @@ test('Undo moves only the copy to the trash bin', async ({ page }) => {
 	expect(trash).not.toContain(`${folder}/IMG_0001.jpg`)
 })
 
+/** Exports once and waits for the toast. */
+async function exportOnce(page: Page, path: string) {
+	await openExport(page)
+	await action(page, 'Export').click()
+	await expect(page.getByText(`Exported to ${path}`)).toBeVisible()
+}
+
+const undoButton = (page: Page) => page.locator('.undo-toast').getByRole('button', { name: 'Undo', exact: true })
+
 // spec: EDIT-008.11
-test('protected originals and a server without a trash bin offer no Undo', async ({ page }) => {
-	const { folder } = await openLoupe(page)
-	const exportOnce = async (path: string) => {
-		await openExport(page)
-		await action(page, 'Export').click()
-		await expect(page.getByText(`Exported to ${path}`)).toBeVisible()
-		await expect(page.locator('.undo-toast').getByRole('button', { name: 'Undo', exact: true })).toHaveCount(0)
-	}
+test('a server without a trash bin offers no Undo', async ({ page }) => {
 	occ(['app:disable', 'files_trashbin'])
 	try {
-		await page.goto('/index.php/apps/honeycomb/')
-		await openPhoto(page, folder)
-		await exportOnce(`${folder}/${COPY}`)
+		const { folder } = await openLoupe(page)
+		await exportOnce(page, `${folder}/${COPY}`)
+		await expect(undoButton(page)).toHaveCount(0)
 	} finally {
 		occ(['app:enable', 'files_trashbin'])
 	}
+})
+
+// spec: EDIT-008.11
+test('protected originals offer no Undo', async ({ page }) => {
 	occ(['config:app:set', 'honeycomb', 'protect_originals', '--value=yes'])
 	try {
-		await page.goto('/index.php/apps/honeycomb/')
-		await openPhoto(page, folder)
-		await exportOnce(`${folder}/IMG_0001-export-2.jpg`)
+		const { folder } = await openLoupe(page)
+		await exportOnce(page, `${folder}/${COPY}`)
+		await expect(undoButton(page)).toHaveCount(0)
 	} finally {
 		occ(['config:app:delete', 'honeycomb', 'protect_originals'])
 	}
 })
 
 // spec: EDIT-008.15
-test('a folder chosen or created in the tree takes the copy and is offered again after a reload', async ({ page }) => {
+test('the folder tree takes the focus, marks the folder of the photo and is accessible', async ({ page }) => {
 	const { folder } = await openLoupe(page)
 	const dialog = await openExport(page)
 	await dialog.getByRole('button', { name: 'Choose' }).click()
@@ -320,6 +340,14 @@ test('a folder chosen or created in the tree takes the copy and is offered again
 	await expect(tree).toBeFocused()
 	await expect(tree.getByRole('treeitem', { name: new RegExp(`^${folder}`) })).toHaveAttribute('aria-selected', 'true')
 	await expectAccessible(page, 'the folder tree of the export')
+})
+
+// spec: EDIT-008.15
+test('a folder created in the tree takes the copy and is saved as the last one', async ({ page }) => {
+	const { folder } = await openLoupe(page)
+	const dialog = await openExport(page)
+	await dialog.getByRole('button', { name: 'Choose' }).click()
+	const tree = dialog.getByRole('tree', { name: 'Folders' })
 	await dialog.getByRole('button', { name: 'New folder' }).click()
 	await dialog.getByRole('group', { name: `New folder in ${folder}` }).getByRole('textbox').fill('Web')
 	await page.keyboard.press('Enter')
@@ -335,10 +363,18 @@ test('a folder chosen or created in the tree takes the copy and is offered again
 	await saved
 	await expect(page.getByText(`Exported to ${folder}/Web/${COPY}`)).toBeVisible()
 	expect(await exists(page, `${folder}/Web/${COPY}`)).toBe(true)
+	expect(await lastFolder(page)).toBe(`/${folder}/Web`)
+})
 
+// spec: EDIT-008.15
+test('the last export folder is offered again after a reload', async ({ page }) => {
+	const { folder } = await openLoupe(page)
+	await createFolder(page, `${folder}/Web`)
+	await upload(page, `${folder}/Web/${COPY}`, JPEG)
+	await rememberFolder(page, `/${folder}/Web`)
 	await page.goto('/index.php/apps/honeycomb/')
 	await openPhoto(page, folder)
-	await openExport(page)
+	const dialog = await openExport(page)
 	await expect(dialog.locator('.export-folder__path')).toHaveText(`${folder}/Web`)
 	await expect(dialog.locator('.export-options__hint')).toContainText('IMG_0001-export-2.jpg')
 })
@@ -353,7 +389,7 @@ test.describe('with a finger', () => {
 		await upload(page, `${folder}/${LONG_NAME}.jpg`, JPEG)
 		await expect(loupe).toBeVisible()
 		await page.keyboard.press('Shift+S')
-		await stateIs(page, 'ready')
+		await exportReady(page)
 		const dialog = dialogOf(page)
 		const box = async () => (await dialog.locator('.modal-container').boundingBox())!
 		/** The elements of the dialog past the viewport; what a cut path hides is inside its own box. */

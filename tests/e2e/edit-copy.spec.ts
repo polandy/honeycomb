@@ -31,10 +31,10 @@ test.use({ launchOptions: { args: ['--use-angle=swiftshader', '--enable-unsafe-s
 
 const sidecar = (properties: string) => Buffer.from(`<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description rdf:about="" xmlns:crs="http://ns.adobe.com/camera-raw-settings/1.0/" crs:HasSettings="True" ${properties}/></rdf:RDF></x:xmpmeta>`)
 
-/** The view state of a new user, also without the settings another test chose to copy. */
+/** A new user's view state with the guide seen, and without the settings another test chose to copy. */
 async function resetChoices(page: Page) {
 	await resetViewState(page)
-	const answer = await page.request.put('/index.php/apps/honeycomb/api/v1/view-state', { headers: await apiHeaders(page), data: { viewState: { edit_copy_selection: null } } })
+	const answer = await page.request.put('/index.php/apps/honeycomb/api/v1/view-state', { headers: await apiHeaders(page), data: { viewState: { edit_copy_selection: null, gesture_guide_seen: true } } })
 	expect(answer.status(), await answer.text()).toBe(200)
 }
 
@@ -53,15 +53,10 @@ async function cull(page: Page, files: Readonly<Record<string, Buffer>>): Promis
 
 const title = (loupe: Locator, name: string) => loupe.locator('.loupe-title-row').getByText(name).first()
 
-/** Opens the loupe on a photo; the first time it closes the guide. */
-async function openLoupe(page: Page, name: string, isGuided = false): Promise<Locator> {
+/** Opens the loupe on a photo. */
+async function openLoupe(page: Page, name: string): Promise<Locator> {
 	await page.getByRole('gridcell', { name: new RegExp(`^${name}, `) }).click()
 	const loupe = page.getByRole('dialog', { name: 'Loupe' })
-	if (isGuided) {
-		const saved = viewStateSaved(page)
-		await loupe.getByRole('dialog', { name: 'How to cull' }).getByRole('button', { name: 'Got it' }).click()
-		await saved
-	}
 	await expect(title(loupe, name)).toBeVisible()
 	return loupe
 }
@@ -86,6 +81,18 @@ async function savedSettings(page: Page, path: string): Promise<Record<string, s
 	return answer.status() === 404 ? null : Object.fromEntries([...(await answer.text()).matchAll(/(?<!\/)crs:(\w+)(?:="|>)([^"<]*)/g)].map(([, name, value]) => [name, value]))
 }
 
+/** Resolves once the writes of `count` sidecars have answered, however the job packs them, so a job is waited for on its own requests. */
+function sidecarWrites(page: Page, count: number) {
+	let left = count
+	return page.waitForResponse((response) => {
+		if (!response.url().endsWith('/api/v1/sidecars') || response.request().method() !== 'PUT' || !response.ok()) {
+			return false
+		}
+		left -= (response.request().postDataJSON() as { sidecars: unknown[] }).sidecars.length
+		return left <= 0
+	})
+}
+
 /** The elements that reach past the viewport, those inside a named scroller or behind the open dialog aside. */
 function pastTheEdge(page: Page) {
 	return page.evaluate((scrollers) => [...document.querySelectorAll('.edit-screen *, .photo-loupe *, .copy-settings *')]
@@ -98,7 +105,7 @@ const scrollsSideways = (page: Page) => page.evaluate(() => document.scrollingEl
 // spec: EDIT-006.1, EDIT-006.5, EDIT-006.8
 test('copies only Light and pastes it onto a photo that keeps its own crop and saturation', async ({ page }) => {
 	const folder = await cull(page, { 'IMG_0001.jpg': JPEG, 'IMG_0001.jpg.xmp': sidecar(EDITED), 'IMG_0002.jpg': JPEG, 'IMG_0002.jpg.xmp': sidecar(OWN_LOOK) })
-	const loupe = await openLoupe(page, 'IMG_0001', true)
+	const loupe = await openLoupe(page, 'IMG_0001')
 	await page.keyboard.press('Shift+C')
 	const dialog = dialogOf(page)
 	await expect(row(dialog, 'Crop')).toBeFocused()
@@ -128,7 +135,7 @@ test('copies only Light and pastes it onto a photo that keeps its own crop and s
 // spec: EDIT-006.10
 test('Copy to next writes both sidecars of the next pair without a dialog and shows that pair', async ({ page }) => {
 	const folder = await cull(page, { 'IMG_0001.jpg': JPEG, 'IMG_0001.jpg.xmp': sidecar(EDITED), 'IMG_0002.jpg': JPEG, 'IMG_0002.cr2': RAW, 'IMG_0002.jpg.xmp': sidecar(''), 'IMG_0002.cr2.xmp': sidecar('') })
-	const loupe = await openLoupe(page, 'IMG_0001', true)
+	const loupe = await openLoupe(page, 'IMG_0001')
 	await chooseMore(page, loupe, 'Copy to next')
 
 	await expect(page.getByText('Pasted 16 settings', { exact: true })).toBeVisible()
@@ -149,7 +156,7 @@ test.describe('inside Edit on a phone', () => {
 	// spec: EDIT-006.10, EDIT-006.13
 	test('Copy to next in the ⋮ menu saves this photo and opens the next one with its settings', async ({ page }) => {
 		const folder = await cull(page, { 'IMG_0001.jpg': JPEG, 'IMG_0001.jpg.xmp': sidecar(EDITED), 'IMG_0002.jpg': JPEG })
-		const loupe = await openLoupe(page, 'IMG_0001', true)
+		const loupe = await openLoupe(page, 'IMG_0001')
 		await loupe.getByRole('button', { name: 'Edit', exact: true }).press('Enter')
 		await settled(page)
 		const screen = page.locator('.edit-screen')
@@ -189,7 +196,7 @@ test('pastes onto three selected photos of which one is read only: 2 written, 1 
 	await cullFolder(page, folder, true)
 	await expect(page.getByRole('gridcell', { name: /^IMG_0003, / })).toBeVisible()
 
-	const loupe = await openLoupe(page, 'IMG_0001', true)
+	const loupe = await openLoupe(page, 'IMG_0001')
 	await chooseMore(page, loupe, 'Copy settings')
 	const saved = viewStateSaved(page)
 	await confirm(dialogOf(page)).click()
@@ -197,7 +204,9 @@ test('pastes onto three selected photos of which one is read only: 2 written, 1 
 	await page.keyboard.press('Escape')
 	await expect(loupe).toBeHidden()
 	await page.keyboard.press('Control+a')
+	const written = sidecarWrites(page, 2)
 	await pressBarAction(page, 'Paste settings')
+	await written
 
 	const strip = page.locator('.job-strip')
 	await expect(strip).toContainText('Settings pasted')
@@ -207,7 +216,10 @@ test('pastes onto three selected photos of which one is read only: 2 written, 1 
 	await expect(panel).toContainText('Written: IMG_0001, IMG_0002. Skipped: IMG_0003 (read only).')
 	expect(Number((await savedSettings(page, `${folder}/IMG_0002.jpg.xmp`))?.Exposure2012)).toBe(1)
 
+	// The source photo gets no write back: its settings never changed.
+	const takenBack = sidecarWrites(page, 1)
 	await panel.getByRole('button', { name: 'Undo' }).click()
+	await takenBack
 	await expect(page.getByText('Took the paste back on 2 photos')).toBeVisible()
 	await writesSettled(page)
 	expect(Number((await savedSettings(page, `${folder}/IMG_0002.jpg.xmp`))?.Exposure2012 ?? 0)).toBe(0)
@@ -216,17 +228,19 @@ test('pastes onto three selected photos of which one is read only: 2 written, 1 
 })
 
 // spec: EDIT-006.12
-test('Undo of the job keeps an edit made after the paste and takes back the other photo', async ({ page }) => {
-	const folder = await cull(page, { 'IMG_0001.jpg': JPEG, 'IMG_0001.jpg.xmp': sidecar(EDITED), 'IMG_0002.jpg': JPEG, 'IMG_0002.jpg.xmp': sidecar(OWN_LOOK), 'IMG_0003.jpg': JPEG, 'IMG_0003.jpg.xmp': sidecar(OWN_LOOK) })
-	const loupe = await openLoupe(page, 'IMG_0001', true)
+test('Undo of the job keeps an edit made after the paste', async ({ page }) => {
+	const folder = await cull(page, { 'IMG_0001.jpg': JPEG, 'IMG_0001.jpg.xmp': sidecar(EDITED), 'IMG_0002.jpg': JPEG, 'IMG_0002.jpg.xmp': sidecar(OWN_LOOK) })
+	const loupe = await openLoupe(page, 'IMG_0001')
 	await page.keyboard.press('Shift+C')
 	await confirm(dialogOf(page)).click()
 	await page.keyboard.press('Escape')
 	await expect(loupe).toBeHidden()
 	await page.keyboard.press('Control+a')
+	const written = sidecarWrites(page, 2)
 	await pressBarAction(page, 'Paste settings')
+	await written
 	const strip = page.locator('.job-strip')
-	await expect(strip).toContainText('3 written')
+	await expect(strip).toContainText('2 written')
 	await page.keyboard.press('Escape')
 	await expect(page.getByRole('gridcell', { selected: true })).toHaveCount(0)
 
@@ -246,40 +260,46 @@ test('Undo of the job keeps an edit made after the paste and takes back the othe
 
 	await strip.click()
 	await page.getByRole('dialog', { name: 'Settings pasted' }).getByRole('button', { name: 'Undo' }).click()
-	const report = page.getByRole('dialog', { name: 'Took the paste back on 2 of 3 photos' })
-	await expect(report).toContainText('Taken back: IMG_0001, IMG_0003. Skipped: IMG_0002 (edited since).')
+	const report = page.getByRole('dialog', { name: 'Took the paste back on 1 of 2 photos' })
+	// Nothing is written here, so the job's report is its only end.
+	await report.waitFor()
+	await expect(report).toContainText('Taken back: IMG_0001. Skipped: IMG_0002 (edited since).')
 	expect(Number((await savedSettings(page, `${folder}/IMG_0002.jpg.xmp`))?.Exposure2012)).toBeCloseTo(exposure, 2)
-	const third = (await savedSettings(page, `${folder}/IMG_0003.jpg.xmp`))!
-	expect([Number(third.Exposure2012 ?? 0), Number(third.Saturation), third.HasCrop]).toEqual([0, -30, 'True'])
-	await expectAccessible(page, 'the report of an undone paste')
 })
 
 // spec: EDIT-006.12
-test('Undo of the job leaves a photo whose sidecar another device saved after the paste', async ({ page }) => {
-	const folder = await cull(page, { 'IMG_0001.jpg': JPEG, 'IMG_0001.jpg.xmp': sidecar(EDITED), 'IMG_0002.jpg': JPEG, 'IMG_0002.jpg.xmp': sidecar(OWN_LOOK) })
-	const loupe = await openLoupe(page, 'IMG_0001', true)
+test('Undo of the job leaves a photo whose sidecar another device saved after the paste and takes back the other photo', async ({ page }) => {
+	const folder = await cull(page, { 'IMG_0001.jpg': JPEG, 'IMG_0001.jpg.xmp': sidecar(EDITED), 'IMG_0002.jpg': JPEG, 'IMG_0002.jpg.xmp': sidecar(OWN_LOOK), 'IMG_0003.jpg': JPEG, 'IMG_0003.jpg.xmp': sidecar(OWN_LOOK) })
+	const loupe = await openLoupe(page, 'IMG_0001')
 	await page.keyboard.press('Shift+C')
 	await confirm(dialogOf(page)).click()
 	await page.keyboard.press('Escape')
 	await expect(loupe).toBeHidden()
 	await page.keyboard.press('Control+a')
+	const written = sidecarWrites(page, 3)
 	await pressBarAction(page, 'Paste settings')
+	await written
 	const strip = page.locator('.job-strip')
-	await expect(strip).toContainText('2 written')
+	await expect(strip).toContainText('3 written')
 
 	await upload(page, `${folder}/IMG_0002.jpg.xmp`, sidecar('crs:Exposure2012="+2.00"'))
 	await strip.click()
+	const takenBack = sidecarWrites(page, 1)
 	await page.getByRole('dialog', { name: 'Settings pasted' }).getByRole('button', { name: 'Undo' }).click()
+	await takenBack
 
-	const report = page.getByRole('dialog', { name: 'Took the paste back on 1 of 2 photos' })
-	await expect(report).toContainText('Taken back: IMG_0001. Skipped: IMG_0002 (edited since).')
+	const report = page.getByRole('dialog', { name: 'Took the paste back on 2 of 3 photos' })
+	await expect(report).toContainText('Taken back: IMG_0001, IMG_0003. Skipped: IMG_0002 (edited since).')
 	expect((await savedSettings(page, `${folder}/IMG_0002.jpg.xmp`))?.Exposure2012).toBe('+2.00')
+	const third = (await savedSettings(page, `${folder}/IMG_0003.jpg.xmp`))!
+	expect([Number(third.Exposure2012 ?? 0), Number(third.Saturation), third.HasCrop]).toEqual([0, -30, 'True'])
+	await expectAccessible(page, 'the report of an undone paste')
 })
 
 // spec: EDIT-006.1, LOUPE-003.12
 test('the chosen settings are checked again after a reload', async ({ page }) => {
 	const folder = await cull(page, { 'IMG_0001.jpg': JPEG })
-	await openLoupe(page, 'IMG_0001', true)
+	await openLoupe(page, 'IMG_0001')
 	await page.keyboard.press('Shift+C')
 	const dialog = dialogOf(page)
 	await row(dialog, 'Crop').click()
@@ -300,7 +320,7 @@ test('the chosen settings are checked again after a reload', async ({ page }) =>
 // spec: EDIT-006.7
 test('the keyboard stays in the dialog, walks row, chevron, row, and Esc gives the focus back', async ({ page }) => {
 	await cull(page, { 'IMG_0001.jpg': JPEG })
-	const loupe = await openLoupe(page, 'IMG_0001', true)
+	const loupe = await openLoupe(page, 'IMG_0001')
 	await chooseMore(page, loupe, 'Copy settings')
 	const dialog = dialogOf(page)
 	await expect(row(dialog, 'Crop')).toBeFocused()
@@ -334,7 +354,7 @@ for (const viewport of SIZES) {
 		// spec: EDIT-006.1, EDIT-006.2, EDIT-006.3, EDIT-006.13
 		test('the dialog opens from Edit, fits, holds still and gives a finger its targets', async ({ page }) => {
 			await cull(page, { 'IMG_0001.jpg': JPEG, 'IMG_0001.jpg.xmp': sidecar(EDITED), 'IMG_0002.jpg': JPEG })
-			const loupe = await openLoupe(page, 'IMG_0001', true)
+			const loupe = await openLoupe(page, 'IMG_0001')
 			const inMenu = page.getByRole('menuitem', { name: 'Copy settings', exact: true })
 			await openMore(loupe)
 			await expect(page.getByRole('menuitem').first()).toBeVisible()
