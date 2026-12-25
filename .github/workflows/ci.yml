@@ -133,6 +133,11 @@ jobs:
         run: scripts/assertion-baseline.sh
         env:
           BASE_REF: origin/${{ github.base_ref }}
+      - if: github.event_name == 'pull_request'
+        run: scripts/commit-order.sh
+        env:
+          BASE_REF: origin/${{ github.base_ref }}
+          SPEC_HEAD_REF: ${{ github.head_ref }}
       - run: scripts/nextcloud-versions.sh
       - run: scripts/release-version.sh
       - run: scripts/release-fixture.sh
