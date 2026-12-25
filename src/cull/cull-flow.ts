@@ -418,6 +418,8 @@ export function useCull(api: CullApi, storage: BrowserStorage, settings: () => S
 		qualityOf: seriesState.qualityOf,
 		openSeries: seriesState.openSeries,
 		seriesLoading: storedSeries.loading,
+		/** Whether no read or hash still to come can change which pictures form a series (LOUPE-001.46). */
+		seriesSettled: computed(() => !storedSeries.loading.value && !seriesState.hashesPending.value && unread.value.size === 0),
 		holdHashes: seriesState.holdHashes,
 		hashProgress: seriesState.hashProgress,
 		/** Whether the grid hashes nothing while a Similarity run hashes (SERIES-003.33). */
