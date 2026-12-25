@@ -4,6 +4,7 @@ import { recommended } from '@nextcloud/eslint-config'
 import tseslint from 'typescript-eslint'
 import { checkMessageForm } from './scripts/eslint-rules/message-form.mjs'
 import noMagicString, { COMPARED_MESSAGE, REPEATED_MESSAGE } from './scripts/eslint-rules/no-magic-string.mjs'
+import noNativeTitle, { MESSAGE as NATIVE_TITLE } from './scripts/eslint-rules/no-native-title.mjs'
 import noRawErrorText, { MESSAGE as RAW_ERROR_TEXT } from './scripts/eslint-rules/no-raw-error-text.mjs'
 import noSourceRead, { MESSAGE as SOURCE_READ } from './scripts/eslint-rules/no-source-read.mjs'
 import noTypeAssertion, { DOUBLE_MESSAGE, PLAIN_MESSAGE } from './scripts/eslint-rules/no-type-assertion.mjs'
@@ -125,6 +126,11 @@ export default checkMessageForm([
 		rules: { 'assertions/no-plain-assertion': 'error' },
 	},
 	{
+		files: ['src/**/*.vue'],
+		plugins: { tooltips: noNativeTitle },
+		rules: { 'tooltips/no-native-title': 'error' },
+	},
+	{
 		files: ['**/*.vue'],
 		rules: {
 			'vue/no-v-html': 'error',
@@ -172,4 +178,4 @@ export default checkMessageForm([
 		files: ['**/*.js', '**/*.mjs'],
 		...tseslint.configs.disableTypeChecked,
 	},
-], [RAW_ERROR_TEXT, SOURCE_READ, DOUBLE_MESSAGE, PLAIN_MESSAGE, COMPARED_MESSAGE, REPEATED_MESSAGE], new URL('./docs/dev/lint-rules.md', import.meta.url).pathname)
+], [NATIVE_TITLE, RAW_ERROR_TEXT, SOURCE_READ, DOUBLE_MESSAGE, PLAIN_MESSAGE, COMPARED_MESSAGE, REPEATED_MESSAGE], new URL('./docs/dev/lint-rules.md', import.meta.url).pathname)
