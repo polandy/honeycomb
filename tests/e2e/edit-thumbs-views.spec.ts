@@ -34,17 +34,18 @@ test.afterEach(async ({ page }) => {
 	await deleteUser(user.username, page)
 })
 
-/** A library with a series of two in A, its first photo edited, and a copy of that photo and its edit in B. */
-async function library(page: Page) {
-	await createFolder(page, 'Photos/A', user.username)
-	await createFolder(page, 'Photos/B', user.username)
-	const first = withCaptureTime(JPEG, '2026:11:10 10:00:00')
-	await upload(page, 'Photos/A/IMG_0001.jpg', first, user.username)
-	await upload(page, 'Photos/A/IMG_0001.jpg.xmp', BRIGHT, user.username)
-	await upload(page, 'Photos/A/IMG_0002.jpg', withCaptureTime(JPEG, '2026:11:10 10:00:01'), user.username)
-	await upload(page, 'Photos/B/IMG_0001.jpg', first, user.username)
-	await upload(page, 'Photos/B/IMG_0001.jpg.xmp', BRIGHT, user.username)
-	await putSettings(page, { libraryRoots: ['/Photos'] })
+/** Puts the edited photo and its sidecar into `folder`. */
+async function editedPhoto(page: Page, folder: string) {
+	await createFolder(page, folder, user.username)
+	await upload(page, `${folder}/IMG_0001.jpg`, withCaptureTime(JPEG, '2026:11:10 10:00:00'), user.username)
+	await upload(page, `${folder}/IMG_0001.jpg.xmp`, BRIGHT, user.username)
+}
+
+/** Culls `folder`: listing it reads its sidecars into the XMP cache, which the views outside it read. */
+async function cullCached(page: Page, folder: string, subfolders?: boolean) {
+	const cached = page.waitForResponse((response) => response.url().endsWith('/api/v1/xmp-cache') && response.request().method() === 'PUT' && response.ok())
+	await cullFolder(page, folder, subfolders)
+	await cached
 }
 
 /** Rejects the edited photo, so the library's rejects review lists it. */
@@ -75,15 +76,11 @@ async function holds(page: Page, scope: Locator, testInfo: TestInfo, name: strin
 }
 
 // spec: EDIT-007.2
-test('shows the edit and the mark in Browse, the series compare, Duplicates and the rejects review', async ({ page }, testInfo) => {
-	await library(page)
-
-	// Listing a folder reads its sidecars into the XMP cache, which the views outside it read.
-	for (const folder of ['Photos/B', 'Photos/A']) {
-		const cached = page.waitForResponse((response) => response.url().endsWith('/api/v1/xmp-cache') && response.request().method() === 'PUT' && response.ok())
-		await cullFolder(page, folder)
-		await cached
-	}
+test('shows the edit and the mark in Browse and the series compare', async ({ page }, testInfo) => {
+	await editedPhoto(page, 'Photos/A')
+	await upload(page, 'Photos/A/IMG_0002.jpg', withCaptureTime(JPEG, '2026:11:10 10:00:01'), user.username)
+	await putSettings(page, { libraryRoots: ['/Photos'] })
+	await cullCached(page, 'Photos/A')
 
 	const tile = page.getByRole('gridcell', { name: /^IMG_0001, / })
 	await expectEdited(tile)
@@ -97,7 +94,14 @@ test('shows the edit and the mark in Browse, the series compare, Duplicates and 
 	await page.setViewportSize({ width: 1194, height: 834 })
 	expect(await card.locator('.series-compare__image').boundingBox()).toEqual(before)
 	expect(await touchTargetFaults(card)).toEqual([])
-	await page.keyboard.press('Escape')
+})
+
+// spec: EDIT-007.2
+test('shows the edit and the mark in Duplicates', async ({ page }, testInfo) => {
+	await editedPhoto(page, 'Photos/A')
+	await editedPhoto(page, 'Photos/B')
+	await putSettings(page, { libraryRoots: ['/Photos'] })
+	await cullCached(page, 'Photos', true)
 
 	await page.goto(DUPLICATES)
 	await scanAndHash(page, 'Scan again')
@@ -108,16 +112,24 @@ test('shows the edit and the mark in Browse, the series compare, Duplicates and 
 	await row.locator('[data-duplicate-open]').tap()
 	const copy = page.locator('[data-duplicate-copy]').first()
 	await expectEdited(copy)
+	await expect(page.locator('[data-duplicate-copy]').getByRole('img', { name: 'Edited' }), 'both copies carry the mark').toHaveCount(2)
 	// The narrow layouts show the opened group in place of the list, so the sizes are held on a copy.
 	await holds(page, copy, testInfo, 'duplicates')
+})
+
+// spec: EDIT-007.2
+test('shows the edit and the mark in the rejects review', async ({ page }, testInfo) => {
+	await editedPhoto(page, 'Photos/A')
+	await putSettings(page, { libraryRoots: ['/Photos'] })
+	await cullCached(page, 'Photos/A')
 
 	await reject(page)
-	await page.setViewportSize({ width: 1194, height: 834 })
 	await page.goto('/index.php/apps/honeycomb/')
 	await page.locator('.folders-screen').getByRole('button', { name: 'Delete rejected…' }).click()
 	const dialog = page.getByRole('dialog', { name: 'Delete rejected photos' })
 	await dialog.getByRole('button', { name: 'Continue' }).click()
 	const rejected = dialog.getByRole('button', { name: 'IMG_0001.jpg, edited' })
 	await expectEdited(rejected)
+	await expect(dialog.getByRole('img', { name: 'Edited' })).toHaveCount(1)
 	await holds(page, rejected, testInfo, 'rejects')
 })
