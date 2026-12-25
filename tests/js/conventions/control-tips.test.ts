@@ -21,6 +21,8 @@ const INPUT_CONTROLS = new Set(['checkbox', 'radio', 'range'])
 const TIP_BINDING = /tip(?:Of)?\b/i
 /** Its button takes the tooltip that the caller binds on it, and each caller is checked. */
 const FALLS_THROUGH = 'src/components/BusyButton.vue'
+/** Its bars show their numbers in the panel below, never in a bubble over the chart (STATS-001.64). */
+const PANEL_INSTEAD = 'src/components/StatisticsBarPlot.vue'
 
 /** The value of a static attribute. */
 const attribute = (node: ElementNode, name: string) => node.props.flatMap((prop) => prop.type === NodeTypes.ATTRIBUTE && prop.name === name ? [prop.value?.content ?? ''] : [])[0]
@@ -61,7 +63,7 @@ const templateOf = (source: string) => parse(source).descriptor.template?.ast?.c
 describe('the controls of the templates', () => {
 	// spec: APP-002.15
 	it('all have the shared tooltip', () => {
-		const files = globSync('src/**/*.vue', { cwd: ROOT }).filter((file) => file !== FALLS_THROUGH)
+		const files = globSync('src/**/*.vue', { cwd: ROOT }).filter((file) => file !== FALLS_THROUGH && file !== PANEL_INSTEAD)
 
 		const missing = files.flatMap((file) => controlsWithoutTip(templateOf(readFileSync(resolve(ROOT, file), 'utf8'))).map((control) => `${file}:${control}`))
 
