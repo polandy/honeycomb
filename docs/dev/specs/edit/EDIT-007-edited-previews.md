@@ -50,12 +50,12 @@ Outside the open folder the small picture's own view names the sidecars of each 
 the loupe's copies name them among a copy's files, the rejects and RAW reviews, the similar photos
 (DUPLICATES-009) and both sides of a pair of the selection folders (SELFOLDERS-002) list their ids.
 Their cache rows are asked for in one request for all the pictures a view shows at once; an id
-without a row, or a photo without a sidecar, is unedited, and a request that fails shows the plain
+without a row, or a photo without a sidecar, is unedited, as is a sidecar whose settings change nothing, and a request that fails shows the plain
 pictures and is logged, without a message. So a folder honeycomb never listed shows its photos
 unedited there. Of several sidecars the first one the view names that holds an edit counts, and the
 user's later turn is not applied. A cropped edit needs the photo's orientation, which the answers do
 not carry: its folder is listed once for it (LISTING-001), and the photo stays plain where that
-fails. A folder's cover still shows the unedited picture (follow-up, `TODO.md`).
+fails. The previews read for the size of edited photos load four at a time. A folder's cover still shows the unedited picture (follow-up, `TODO.md`).
 
 Every small picture is drawn by `EditedThumb`, which also draws the unedited preview.
 `scripts/thumbnails.sh` fails on any other component that binds an image source to a preview URL
@@ -64,7 +64,9 @@ such a picture).
 
 The compare view draws an edited photo large, through the loupe's `EditedPicture`, and sizes its pane
 by the part the crop keeps. Its focus peaking, clipping marks and histogram keep measuring the
-**original's** pixels; peaking and clipping lie over the kept part, turned with the crop's angle. Its
+**original's** pixels. Of a cropped or turned photo, peaking and the sharper hint measure the
+rectangle of the original that covers the shown part, peaking and clipping lie over the drawn
+picture, turned and cropped with it, and *Face* and *Eyes* jump to where the face is drawn. Its
 navigator is a small picture like any other.
 
 An edited RAW picture (EDIT-010) is rendered from its proxy where the device has it, else as the
@@ -86,7 +88,7 @@ original; Export (EDIT-008) is the way to get edited pixels there.
 
 - **Given** an edited photo
 - **When** it appears in a series or similar-photo group, Duplicates, Browse, a dialog or a toast
-- **Then** its thumbnail shows the edit and the mark; a convention check fails when a component
+- **Then** its thumbnail shows the edit and the mark, a folder's cover aside; a convention check fails when a component
   other than the shared one builds a preview URL for an image
 
 ### EDIT-007.3 – The mark is named

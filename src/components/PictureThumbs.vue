@@ -14,6 +14,7 @@ import SmallPicture from './SmallPicture.vue'
 import { useThumbEdits } from '../edit/thumb-edits.ts'
 import { imageMember, smallSource } from '../logic/image-tiers.ts'
 import { badgeExtension, fileKind } from '../logic/pair-badge.ts'
+import { t } from '../shared/l10n.ts'
 
 const props = withDefaults(defineProps<{
 	pictures: readonly Picture<ListingEntry>[]
@@ -33,6 +34,8 @@ const emit = defineEmits<{
 }>()
 
 const thumbOf = useThumbEdits()
+/** What ends the name of an edited photo's tile. */
+const editedSuffix = t('honeycomb', ', edited')
 
 /** The sources whose image failed to load; their tile shows the fallback (DELETE-002.50). */
 const failed = reactive(new Set<string>())
@@ -57,6 +60,7 @@ const failed = reactive(new Set<string>())
 					loading="lazy"
 					:src="smallSource(imageMember(picture), props.imageUrl)"
 					:thumb="thumbOf(picture)"
+					aria-hidden="true"
 					@error="failed.add(smallSource(imageMember(picture), props.imageUrl))" />
 				<FileKindChip
 					v-if="props.marker !== null"
@@ -66,6 +70,7 @@ const failed = reactive(new Set<string>())
 				<span class="picture-thumbs__name">{{ picture.baseName }}</span>
 				<span v-if="props.caption(picture)" class="picture-thumbs__caption">{{ props.caption(picture) }}</span>
 				<span class="picture-thumbs__action">{{ props.action }}</span>
+				<span v-if="thumbOf(picture) !== null" class="hidden-visually">{{ editedSuffix }}</span>
 			</button>
 		</li>
 	</ul>

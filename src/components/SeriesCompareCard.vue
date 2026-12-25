@@ -55,6 +55,12 @@ const emit = defineEmits<{
 }>()
 
 const thumbOf = useThumbEdits()
+
+/** The photo button's name, which says when its picture is edited. */
+function nameOfPhoto(): string {
+	const name = t('honeycomb', 'Photo {i}: {name}', { i: formatNumber(props.index + 1), name: props.picture.baseName }, undefined, PLAIN_TEXT)
+	return thumbOf(props.picture) === null ? name : t('honeycomb', '{name}, edited', { name }, undefined, PLAIN_TEXT)
+}
 const reportMenu = useReportedMenu((open) => emit('menu', open))
 
 </script>
@@ -66,7 +72,7 @@ const reportMenu = useReportedMenu((open) => emit('menu', open))
 				type="button"
 				class="series-compare__photo"
 				:aria-pressed="props.active"
-				:aria-label="t('honeycomb', 'Photo {i}: {name}', { i: formatNumber(props.index + 1), name: props.picture.baseName }, undefined, PLAIN_TEXT)"
+				:aria-label="nameOfPhoto()"
 				v-bind="tip(t('honeycomb', 'Make active, double-tap to view full screen'))"
 				@click="emit('tap', $event)"
 				@keydown.enter.prevent="emit('view')">

@@ -4,6 +4,7 @@
 -->
 <script setup lang="ts">
 import type { Geometries, PairState, Side } from '../logic/compare-pair.ts'
+import type { ShareRect } from '../logic/compare-view.ts'
 import type { ListingEntry } from '../logic/listing.ts'
 import type { Point, Size } from '../logic/loupe-zoom.ts'
 import type { Picture } from '../logic/pairing.ts'
@@ -19,9 +20,10 @@ import CompareClipping from './CompareClipping.vue'
 import CompareHistogram from './CompareHistogram.vue'
 import CompareNavigator from './CompareNavigator.vue'
 import ComparePeaking from './ComparePeaking.vue'
+import { cropMap } from '../logic/compare-crop.ts'
 import { activeSide } from '../logic/compare-pair.ts'
 import { fitScale, imageBox, visibleRect, zoomLevel } from '../logic/compare-view.ts'
-import { orientedSize } from '../logic/edit/geometry.ts'
+import { imageMember } from '../logic/image-tiers.ts'
 import { paneGesture } from '../logic/pane-gesture.ts'
 import { t } from '../shared/l10n.ts'
 
@@ -107,23 +109,29 @@ const drawn = computed(() => props.layers.map((side) => {
 	}
 }))
 
-/** Where the whole photo's overlays lie over the edited picture, whose crop shows a part of it; null without a crop. */
-function overlayBox(side: Side) {
+/** How each side's edited picture lies on its preview, null where it is the preview. */
+const maps = computed(() => ([0, 1] as const).map((side) => {
 	const edit = props.edits[side]?.edit
-	const crop = edit?.settings?.crop
-	if (!edit || !crop) {
-		return undefined
+	return edit ? cropMap(edit, imageMember(props.pictures[side]).orientation) : null
+}))
+
+/** A rectangle of shares as a style. */
+const placed = ({ x, y, width, height }: ShareRect) => ({ left: `${x * 100}%`, top: `${y * 100}%`, width: `${width * 100}%`, height: `${height * 100}%` })
+
+/** Where the whole photo's overlays lie over the edited picture; inline styles only where it differs from the preview. */
+function overlayStyles(side: Side) {
+	const overlay = maps.value[side]?.overlay
+	if (overlay === undefined) {
+		return {}
 	}
-	const { width, height } = orientedSize(edit.size, edit.orientation)
-	const across = width / 2 + crop.cx
-	const down = height / 2 + crop.cy
+	const { box, origin, angle, turned, turnCss } = overlay
 	return {
-		left: `${50 - (across / crop.w) * 100}%`,
-		top: `${50 - (down / crop.h) * 100}%`,
-		width: `${(width / crop.w) * 100}%`,
-		height: `${(height / crop.h) * 100}%`,
-		transformOrigin: `${(across / width) * 100}% ${(down / height) * 100}%`,
-		transform: crop.angle === 0 ? undefined : `rotate(${-crop.angle}deg)`,
+		box: {
+			...placed(box),
+			transformOrigin: `${origin.x * 100}% ${origin.y * 100}%`,
+			transform: angle === 0 ? undefined : `rotate(${-angle}deg)`,
+		},
+		turned: turnCss === '' ? undefined : { ...placed(turned), transform: turnCss },
 	}
 }
 
@@ -232,9 +240,11 @@ function onWipeKey(event: KeyboardEvent) {
 						alt=""
 						draggable="false">
 				</template>
-				<div class="compare-two__overlays" :style="overlayBox(layer.side)">
-					<CompareClipping v-if="props.clipping" :clipping="props.analyses[layer.side]?.clipping ?? null" />
-					<ComparePeaking v-if="props.peaking !== null" :result="props.peaking[layer.side]" />
+				<div class="compare-two__overlays" :style="overlayStyles(layer.side).box">
+					<div class="compare-two__turned" :style="overlayStyles(layer.side).turned">
+						<CompareClipping v-if="props.clipping" :clipping="props.analyses[layer.side]?.clipping ?? null" />
+						<ComparePeaking v-if="props.peaking !== null" :result="props.peaking[layer.side]" />
+					</div>
 				</div>
 			</div>
 		</div>
@@ -302,7 +312,8 @@ function onWipeKey(event: KeyboardEvent) {
 	overflow: hidden;
 }
 
-.compare-two__overlays {
+.compare-two__overlays,
+.compare-two__turned {
 	position: absolute;
 	inset: 0;
 	pointer-events: none;

@@ -12,6 +12,7 @@ import type { EditContext } from './edit-context.ts'
 import { inject, shallowRef, watch } from 'vue'
 import { etagVersion, leadFile } from '../logic/duplicates.ts'
 import { editOfCache } from '../logic/edit/cached-edit.ts'
+import { isNeutral } from '../logic/edit/schema.ts'
 import { inOrientation } from '../logic/xmp/edit-merge.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 import { logger } from '../shared/logger.ts'
@@ -40,6 +41,9 @@ export interface ThumbPhoto {
 const SIDECAR = 'sidecar'
 const READ = 'read'
 
+/** A photo with the sidecars it is read by, which are read anew when they change. */
+const askedAs = ({ fileId, sidecarIds }: ThumbPhoto) => `${fileId}:${sidecarIds.join('+')}`
+
 /** The photo a duplicate copy shows, with the sidecars among its files. */
 export function copyPhoto(copy: DuplicateCopy): ThumbPhoto | null {
 	const lead = leadFile(copy)
@@ -52,6 +56,10 @@ export const XMP_LOOKUP: InjectionKey<typeof lookupXmpCache> = Symbol('honeycomb
 const RENDERED = { kind: 'rendered' } as const
 /** The orientation in which a photo shows as it is stored. */
 const AS_STORED = 1
+/** Any photo size, to tell what an edit sets before the photo's own is read. */
+const ANY_SIZE: Size = { width: 10_000, height: 10_000 }
+/** How many previews are read for their size at a time, beside the page's image loads. */
+const SIZE_READS = 4
 
 /** The ids asked for in one tick, answered by one request (the lookup chunks them). */
 interface Batch {
@@ -77,6 +85,38 @@ function rowsOf(context: EditContext, lookup: typeof lookupXmpCache, ids: readon
 	}
 	batch.ids.push(...ids)
 	return batch.rows
+}
+
+/** Runs at most `limit` of the tasks given to it at a time. */
+function limiter(limit: number) {
+	let running = 0
+	const waiting: (() => void)[] = []
+	return async <T>(task: () => Promise<T>): Promise<T> => {
+		if (running < limit) {
+			running++
+		} else {
+			await new Promise<void>((start) => waiting.push(start))
+		}
+		try {
+			return await task()
+		} finally {
+			const next = waiting.shift()
+			if (next === undefined) {
+				running--
+			} else {
+				next()
+			}
+		}
+	}
+}
+
+const sizeReads = new WeakMap<EditContext, ReturnType<typeof limiter>>()
+
+/** The size of a picture, read in turn with all the others of the page. */
+function sizeInTurn(context: EditContext, picture: Picture<SourceEntry>): Promise<Size> {
+	const inTurn = sizeReads.get(context) ?? limiter(SIZE_READS)
+	sizeReads.set(context, inTurn)
+	return inTurn(() => context.photos.sizeOf(picture))
 }
 
 /** The picture a photo of an answer is shown as: its size is read from its preview. */
@@ -116,7 +156,7 @@ export function useCachedThumbs(photos: () => readonly ThumbPhoto[]): (fileId: n
 	const context = useEditContext()
 	const lookup = inject(XMP_LOOKUP, lookupXmpCache)
 	const found = shallowRef<ReadonlyMap<number, ThumbEdit>>(new Map())
-	const asked = new Set<number>()
+	const asked = new Set<string>()
 	const listings = new Map<string, Promise<readonly ListingEntry[]>>()
 
 	/** Shows the thumbnail of the photo, or lets it be plain again. */
@@ -144,14 +184,18 @@ export function useCachedThumbs(photos: () => readonly ThumbPhoto[]): (fileId: n
 
 	/** Reads the edit of one photo from its row. */
 	async function read(editing: EditContext, photo: ThumbPhoto, text: string) {
+		const stated = editOfCache(text, ANY_SIZE, RENDERED)
+		if (stated === null || isNeutral(stated.settings, RENDERED)) {
+			return
+		}
 		let picture = pictureOf(photo)
 		show(photo.fileId, { picture, edit: null })
-		let size: Size = await editing.photos.sizeOf(picture)
+		let size = await sizeInTurn(editing, picture)
 		let parsed = editOfCache(text, size, RENDERED)
 		if (parsed !== null && parsed.settings.crop !== null) {
 			const entry = await listed(editing.app, photo)
 			picture = { ...picture, rendered: entry, sidecars: [] }
-			size = await editing.photos.sizeOf(picture)
+			size = await sizeInTurn(editing, picture)
 			parsed = editOfCache(text, size, RENDERED)
 		}
 		const edit = parsed === null ? null : inOrientation({ settings: parsed.settings, size, source: RENDERED, orientation: AS_STORED }, editing.photos.orientationOf(picture))
@@ -164,12 +208,13 @@ export function useCachedThumbs(photos: () => readonly ThumbPhoto[]): (fileId: n
 		try {
 			rows = await rowsOf(editing, lookup, wanted.flatMap(({ sidecarIds }) => sidecarIds))
 		} catch (error) {
-			wanted.forEach(({ fileId }) => asked.delete(fileId))
+			wanted.forEach((photo) => asked.delete(askedAs(photo)))
 			logger.warn('Could not read the edits of thumbnails; they show the photos without them', { error })
 			return
 		}
 		const byId = new Map(rows.map((row) => [row.fileId, row]))
 		await Promise.all(wanted.map(async (photo) => {
+			show(photo.fileId, null)
 			const text = photo.sidecarIds.map((id) => byId.get(id)).find((row) => row?.kind === SIDECAR && row.state === READ && row.edit !== null)?.edit
 			if (text === null || text === undefined) {
 				return
@@ -183,15 +228,15 @@ export function useCachedThumbs(photos: () => readonly ThumbPhoto[]): (fileId: n
 		}))
 	}
 
-	watch(() => photos().map(({ fileId }) => fileId).join(), () => {
+	watch(() => photos().map(askedAs).join(), () => {
 		if (context === null) {
 			return
 		}
-		const wanted = photos().filter(({ fileId, sidecarIds }) => sidecarIds.length > 0 && !asked.has(fileId))
+		const wanted = photos().filter((photo) => photo.sidecarIds.length > 0 && !asked.has(askedAs(photo)))
 		if (wanted.length === 0) {
 			return
 		}
-		wanted.forEach(({ fileId }) => asked.add(fileId))
+		wanted.forEach((photo) => asked.add(askedAs(photo)))
 		fireAndLog(load(context, wanted), 'read the edits of thumbnails')
 	}, { immediate: true })
 
