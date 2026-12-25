@@ -72,6 +72,7 @@ final class WriteRateLimitTest extends TestCase {
 			'DuplicateRunController::stop' => [['limit' => 600, 'period' => 60]],
 			'DuplicatesController::dismiss' => [['limit' => 600, 'period' => 60]],
 			'DuplicatesController::trash' => [['limit' => 600, 'period' => 60]],
+			'ExportController::create' => [['limit' => 600, 'period' => 60]],
 			'FlagController::save' => [['limit' => 600, 'period' => 60]],
 			'FlagController::sidecarEtags' => [['limit' => 600, 'period' => 60]],
 			'FlagController::takeOver' => [['limit' => 600, 'period' => 60]],

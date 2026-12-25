@@ -15,7 +15,7 @@ use OCA\Honeycomb\Immich\ConnectionsFileShape;
 use OCP\Config\IUserConfig;
 use OCP\IUser;
 
-/** Keeps each user's view state as one bool per key, one year, the info overlay's state and the Immich filters per connection and per album, null while never stored (ADR 0019). */
+/** Keeps each user's view state as one bool per key, one year, the info overlay's state, the last export folder and the Immich filters per connection and per album, null while never stored (ADR 0019). */
 final class ViewStateService {
 	/** The keys of the view state. */
 	public const array KEYS = ['info_panel_open', 'gesture_guide_seen', 'series_hint_seen', 'reject_hint_seen', 'xmp_setup_seen'];
@@ -37,6 +37,9 @@ final class ViewStateService {
 
 	/** The key that holds what the info overlay shows (EDIT-009). */
 	public const string INFO_OVERLAY_KEY = 'info_overlay';
+
+	/** The key that holds the folder of the last export (EDIT-008.15). */
+	public const string EXPORT_FOLDER_KEY = 'export_folder';
 
 	private const array INFO_OVERLAY_STATES = ['off', 'histogram', 'details'];
 	private const int FIRST_YEAR = 1970;
@@ -74,15 +77,17 @@ final class ViewStateService {
 				? (object)$this->config->getValueArray($user->getUID(), Application::APP_ID, $key)
 				: null;
 		}
-		$state[self::INFO_OVERLAY_KEY] = $this->config->hasKey($user->getUID(), Application::APP_ID, self::INFO_OVERLAY_KEY)
-			? $this->config->getValueString($user->getUID(), Application::APP_ID, self::INFO_OVERLAY_KEY)
-			: null;
+		foreach ([self::INFO_OVERLAY_KEY, self::EXPORT_FOLDER_KEY] as $key) {
+			$state[$key] = $this->config->hasKey($user->getUID(), Application::APP_ID, $key)
+				? $this->config->getValueString($user->getUID(), Application::APP_ID, $key)
+				: null;
+		}
 		return $state;
 	}
 
 	/**
 	 * Stores the keys given and returns the whole view state.
-	 * @throws InvalidRequestException for anything but a non-empty object of known keys with boolean values, a year for the year key, Immich filters per connection, a Browse position or null, a copy selection or null, or a state of the info overlay
+	 * @throws InvalidRequestException for anything but a non-empty object of known keys with boolean values, a year for the year key, Immich filters per connection, a Browse position or null, a copy selection or null, a state of the info overlay, or an export folder or null
 	 * @return array<string, bool|int|string|object|null>
 	 */
 	public function save(IUser $user, mixed $viewState): array {
@@ -92,7 +97,7 @@ final class ViewStateService {
 		/** @var array<string, bool|int|string|array<string, mixed>|null> $valid */
 		$valid = array_filter($viewState, fn (mixed $value, int|string $key): bool => $this->isValid($key, $value), ARRAY_FILTER_USE_BOTH);
 		if (count($valid) !== count($viewState)) {
-			throw InvalidRequestException::because(Reason::BadValue, 'viewState takes only ' . implode(', ', self::KEYS) . ', each a boolean, ' . self::YEAR_KEY . ', a year, ' . self::IMMICH_FILTERS_KEY . ', an object of filters per connection, ' . self::IMMICH_ALBUM_FILTERS_KEY . ', an object of filters per connection and album, ' . self::BROWSE_POSITION_KEY . ', a folder path, subfolders and a file id, or null to clear it, ' . self::EDIT_COPY_SELECTION_KEY . ', a boolean per setting, or null to clear it, and ' . self::INFO_OVERLAY_KEY . ', one of ' . implode(', ', self::INFO_OVERLAY_STATES));
+			throw InvalidRequestException::because(Reason::BadValue, 'viewState takes only ' . implode(', ', self::KEYS) . ', each a boolean, ' . self::YEAR_KEY . ', a year, ' . self::IMMICH_FILTERS_KEY . ', an object of filters per connection, ' . self::IMMICH_ALBUM_FILTERS_KEY . ', an object of filters per connection and album, ' . self::BROWSE_POSITION_KEY . ', a folder path, subfolders and a file id, or null to clear it, ' . self::EDIT_COPY_SELECTION_KEY . ', a boolean per setting, or null to clear it, ' . self::INFO_OVERLAY_KEY . ', one of ' . implode(', ', self::INFO_OVERLAY_STATES) . ', and ' . self::EXPORT_FOLDER_KEY . ', a folder path, or null to clear it');
 		}
 		$merged = null;
 		if (isset($valid[self::IMMICH_FILTERS_KEY])) {
@@ -134,6 +139,9 @@ final class ViewStateService {
 			}
 			unset($valid[self::EDIT_COPY_SELECTION_KEY]);
 		}
+		if (array_key_exists(self::EXPORT_FOLDER_KEY, $valid) && $valid[self::EXPORT_FOLDER_KEY] === null) {
+			$this->config->deleteUserConfig($user->getUID(), Application::APP_ID, self::EXPORT_FOLDER_KEY);
+		}
 		foreach ($valid as $key => $value) {
 			if (is_array($value) || $value === null) {
 				continue;
@@ -167,6 +175,9 @@ final class ViewStateService {
 		}
 		if ($key === self::INFO_OVERLAY_KEY) {
 			return in_array($value, self::INFO_OVERLAY_STATES, true);
+		}
+		if ($key === self::EXPORT_FOLDER_KEY) {
+			return $value === null || (is_string($value) && $value !== '' && strlen($value) <= self::MAX_PATH_BYTES);
 		}
 		return in_array($key, self::KEYS, true) && is_bool($value);
 	}

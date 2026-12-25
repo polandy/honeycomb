@@ -158,11 +158,10 @@ Tap a tile to open the **loupe**: one photo full screen.
   *Edit* is in the ⋯ menu. A photo you may not change, a video, a search result and a photo in
   Immich have no *Edit*. The keys inside *Edit* are in [keyboard
   shortcuts](keyboard-shortcuts.md#edit).
-- **Export** (`Shift+S`) downloads a copy of the photo as a new JPEG, with its edit applied. The
-  button is beside *Info*, on a phone in the ⋯ menu, and in *Edit*, which saves your changes first.
-  Choose the file name, the size (*Original*, 2560 px or 1600 px on the long edge) and the quality,
-  and whether to remove the location. The original and its sidecar stay as they are. A photo that
-  has no *Edit* has no *Export*.
+- **Export** (`Shift+S`) saves a copy of the photo as a new JPEG, with its edit applied, in one of
+  your Nextcloud folders or on your device. The button is beside *Info*, on a phone in the ⋯ menu,
+  and in *Edit*, which saves your changes first. The original and its sidecar stay as they are. A
+  photo that has no *Edit* has no *Export*. The choices are in [exporting a copy](export.md).
 - **Info** (`I`) shows the photo's files, its decision and tags.
 - The **filmstrip** shows the photos around the current one; a primary frame marks a series.
 

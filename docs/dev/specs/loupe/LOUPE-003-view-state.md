@@ -25,7 +25,8 @@ connection ids, `null` while never stored. A write names only the keys it change
 photo, `null` for none); a write replaces it whole, and a write of `null` clears it.
 `edit_copy_selection` keeps which settings *Copy settings* checks (EDIT-006.1), a boolean per
 setting id, replaced whole and cleared by `null`. `info_overlay` keeps what the info overlay shows
-(EDIT-009): `off`, `histogram` or `details`. The info
+(EDIT-009): `off`, `histogram` or `details`. `export_folder` keeps the folder of the last export
+(EDIT-008.15), a path of at most 4096 bytes, cleared by `null`. The info
 panel's width and the Nextcloud navigation toggle stay in browser storage (LOUPE-001), since they
 depend on the device's screen.
 
@@ -124,6 +125,7 @@ toggle themselves: LOUPE-001. The settings: SETTINGS-001.
 | 2026-12-09 | A write of `browse_position: null` clears the Browse position (LOUPE-003.11) |
 | 2026-12-24 | `edit_copy_selection` for the settings to copy (LOUPE-003.12, EDIT-006, task T16) |
 | 2026-12-25 | `info_overlay` for the state of the info overlay (LOUPE-003.13, EDIT-009, task T30) |
+| 2026-12-25 | `export_folder` for the folder of the last export (LOUPE-003.14, EDIT-008.15, task T26) |
 | 2026-11-22 | The four keys are snake_case, like every other stored key (no read of the old names: no production install yet) |
 
 ### LOUPE-003.10 – Immich filters per connection
@@ -161,3 +163,11 @@ toggle themselves: LOUPE-001. The settings: SETTINGS-001.
 - **Then** the state is stored, the other keys keep their values, and a read answers it; any other
   value, `null` too, is refused with `400` `request` and nothing is stored; the client reads a value
   it does not know as `off`
+
+### LOUPE-003.14 – The folder of the last export
+
+- **Given** a stored folder of the last export, or none
+- **When** the client writes `{"export_folder": "/Photos/Copies"}` or `{"export_folder": null}`
+- **Then** the path is stored or cleared, the other keys keep their values, and a read answers it;
+  anything but a text of 1 to 4096 bytes or `null` is refused with `400` `request` and nothing is
+  stored; the client reads anything but an absolute path as none

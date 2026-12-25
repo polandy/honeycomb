@@ -25,6 +25,8 @@ final class PackageDependencyTest extends TestCase {
 		'Service\\Decision' => ['Domain', 'Service\\Files', 'Service\\Stats', 'Service\\Support'],
 		'Service\\Download' => ['Domain', 'Service\\Files'],
 		'Service\\Duplicates' => ['Domain', 'BackgroundJob', 'Service\\Files', 'Service\\Hash', 'Service\\Listing', 'Service\\Settings'],
+		// Export writes one file into a checked folder: its path rules, its lock, its audit line.
+		'Service\\Export' => ['Domain', 'Service\\Files', 'Service\\Safety', 'Service\\Support'],
 		'Service\\Files' => ['Domain'],
 		'Service\\Folder' => ['Domain', 'Service\\Files', 'Service\\Listing', 'Service\\Safety', 'Service\\Settings', 'Service\\Stats', 'Service\\Support', 'Service\\Trash'],
 		'Service\\Hash' => ['Domain', 'AppInfo', 'BackgroundJob', 'Preview', 'Service\\Files', 'Service\\Image', 'Service\\Settings', 'Service\\Support'],

@@ -2,10 +2,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { ListingEntry } from '../logic/listing.ts'
 import type { Picture } from '../logic/pairing.ts'
+import type { ToastAction } from '../shared/toast.ts'
 
 import { computed, watch } from 'vue'
 import { focusKeeper } from './copy-focus.ts'
 import { EDIT_SCREEN, useEditContext } from './edit-context.ts'
+import { isListedFolder } from './export-target.ts'
 import { useExport } from './use-export.ts'
 
 /** The loupe whose shown photo is exported. */
@@ -14,7 +16,7 @@ interface ExportedLoupe {
 	readonly mayEdit: (picture: Picture<ListingEntry>) => boolean
 	/** The loupe's element, null while it is closed. */
 	readonly element: () => HTMLElement | null
-	readonly say: (text: string) => void
+	readonly say: (text: string, action?: ToastAction | null) => void
 }
 
 const LOUPE = '.photo-loupe'
@@ -22,7 +24,7 @@ const LOUPE = '.photo-loupe'
 /** The export of the loupe's photo, from the loupe and from Edit over it, with one dialog for both (EDIT-008.1). */
 export function useLoupeExport({ shown, mayEdit, element, say }: ExportedLoupe) {
 	const context = useEditContext()
-	const exporting = context === null ? null : useExport({ context, say })
+	const exporting = context === null ? null : useExport({ context, say, isListed: (folder) => isListedFolder(shown()?.pictures ?? [], folder) })
 	/** Whether Edit is open over the loupe. */
 	const isEditing = () => context !== null && context.open.value !== null
 	let giveFocusBack = (): void => undefined
