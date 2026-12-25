@@ -7,7 +7,7 @@ const source = (path: string) => readFileSync(new URL(`../../../src/${path}`, im
 const CSS = source('app/stage-tokens.css')
 /** The loupe's own rule and Edit's, which paint the colours. */
 const LOUPE = source('components/photo-loupe.css').match(/\n\.photo-loupe \{([^}]*)\}/)?.[1] ?? ''
-const EDIT = source('edit/EditScreen.vue').match(/\n\.edit-screen \{([^}]*)\}/)?.[1] ?? ''
+const EDIT = source('edit/edit-screen.css').match(/\n\.edit-screen \{([^}]*)\}/)?.[1] ?? ''
 const MIN_CONTRAST = 4.5
 /** The declarations of the rule the loupe and Edit share. */
 const RULE = CSS.match(/\n\.photo-loupe,\n\.edit-screen \{([^}]*)\}/)?.[1] ?? ''

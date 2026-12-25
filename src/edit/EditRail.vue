@@ -9,9 +9,11 @@ import NcButton from '@nextcloud/vue/components/NcButton'
 import AppIcon from '../components/AppIcon.vue'
 import CompareButtons from './CompareButtons.vue'
 import EditGlyph from './EditGlyph.vue'
+import { keyCap } from '../shared/hotkeys-flow.ts'
 import { t } from '../shared/l10n.ts'
 import { tip } from '../shared/tooltip-flow.ts'
 import { cropToolText, resetText, whatIsSavedText } from './edit-text.ts'
+import { exportText, exportTip } from './export-text.ts'
 
 const props = defineProps<{
 	/** Why nothing can change now, null while it can. */
@@ -32,6 +34,8 @@ const emit = defineEmits<{
 	/** Opens the crop tools. */
 	crop: []
 	reset: []
+	/** Saves and opens *Export*. */
+	export: []
 	/** Opens *What is saved*. */
 	saved: []
 	/** *Before* is pressed or let go. */
@@ -95,6 +99,17 @@ const emit = defineEmits<{
 			@click="props.waitText === null && emit('reset')">
 			<template #icon>
 				<EditGlyph name="reset" />
+			</template>
+		</NcButton>
+		<NcButton
+			variant="tertiary"
+			aria-haspopup="dialog"
+			:aria-label="exportText()"
+			:aria-disabled="props.waitText === null ? undefined : 'true'"
+			v-bind="props.waitText === null ? tip(exportTip(), keyCap('export')) : tip(props.waitText)"
+			@click="props.waitText === null && emit('export')">
+			<template #icon>
+				<EditGlyph name="export" />
 			</template>
 		</NcButton>
 		<NcButton

@@ -22,6 +22,7 @@ describe('the key that opens Edit', () => {
 			['edit', ['Shift+E']],
 			['copy-settings', ['Shift+C']],
 			['paste-settings', ['Shift+V']],
+			['export', ['Shift+S']],
 			['edit-auto', ['A']],
 			['edit-step', ['←', '→']],
 			['edit-before', ['Y']],

@@ -31,6 +31,7 @@ import { t } from '../shared/l10n.ts'
 import { logger } from '../shared/logger.ts'
 import { statusRegion } from '../shared/status-region.ts'
 import { useCachedEdits } from './cached-edits.ts'
+import { canvasLimit } from './canvas-limit.ts'
 import { useEditClipboard } from './edit-clipboard.ts'
 import { createEditPainter } from './edit-painter.ts'
 import { writeEdits } from './edit-save.ts'
@@ -87,6 +88,8 @@ export interface EditContext {
 	readonly edits: PictureEdits<Picture<ListingEntry>>
 	readonly photos: PhotoSources
 	readonly painter: EditPainter
+	/** The longest edge this device renders, measured at the first call; throws an EditingUnavailableError without WebGL2. */
+	readonly canvasLimit: () => number
 	/** The edited thumbnails of the grid and the filmstrip. */
 	readonly thumbs: ThumbService
 	/** The copied settings and the remembered selection. */
@@ -202,6 +205,7 @@ export function provideEditContext({ sync, toast, imageUrl, turnOf, setOrientati
 		edits,
 		photos,
 		painter,
+		canvasLimit: canvasLimit(),
 		thumbs: createThumbService({ photos, imageUrl, loads, renderThumb: createTileRenderer(painter) }),
 		clipboard: useEditClipboard(app.viewState),
 		pasteJob,

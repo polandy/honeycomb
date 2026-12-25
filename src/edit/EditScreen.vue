@@ -69,12 +69,14 @@ const props = withDefaults(defineProps<{
 const emit = defineEmits<{
 	/** The user goes to the photo at the index. */
 	goTo: [index: number]
-	/** A save was answered; `stepped` when the user goes on to another photo. */
+	/** A save was answered; `stepped` when the user goes on to another photo or stays in Edit, where *Undo* belongs to the edit. */
 	savedEdit: [step: EditStep, stepped: boolean]
 	/** *Copy to next* wrote the step on the next photo. */
 	carried: [step: EditStep]
 	/** Takes the latest saved step back. */
 	undoSaved: []
+	/** The edit is saved and its copy can be made. */
+	exportCopy: []
 	/** Edit is done or cancelled. */
 	leave: []
 }>()
@@ -151,6 +153,14 @@ async function finish(): Promise<boolean> {
 	return isSaved
 }
 const done = () => fireAndLog(finish(), 'save the edit')
+/** Saves, then asks for the export of the photo; a failed save says so itself (EDIT-008.2). */
+async function exportCopy() {
+	const shown = picture.value
+	if (waitText.value === null && await edit.save(true) && picture.value === shown) {
+		emit('exportCopy')
+	}
+}
+const startExport = () => fireAndLog(exportCopy(), 'save the edit to export')
 const step = (offset: number) => fireAndLog(edit.step(offset), 'go to another photo in Edit')
 
 /** Drops the changes and closes. */
@@ -185,6 +195,7 @@ useEditKeys(() => root.value, {
 	before: () => compare.hold('keyboard', true),
 	'copy-settings': copying.actions.copy,
 	'paste-settings': copying.actions.paste,
+	export: startExport,
 }, { before: () => compare.hold('keyboard', false) })
 
 let stopWaiting = () => {}
@@ -236,6 +247,7 @@ onBeforeUnmount(() => {
 			@undo="session.undo"
 			@redo="session.redo"
 			@reset="session.reset"
+			@export="startExport"
 			@saved="savedOpen = true"
 			@done="done" />
 		<div class="edit-screen__main">
@@ -342,6 +354,7 @@ onBeforeUnmount(() => {
 				@adjust="fireAndLog(adjust(), 'go to the sliders')"
 				@crop="group = CROP_TAB"
 				@reset="session.reset"
+				@export="startExport"
 				@saved="savedOpen = true" />
 		</template>
 		<SavedLines
@@ -361,87 +374,4 @@ onBeforeUnmount(() => {
 	</div>
 </template>
 
-<style scoped>
-.edit-screen {
-	position: fixed;
-	z-index: 10000;
-	inset: 0;
-	display: grid;
-	grid-template: "title" auto "main" minmax(0, 1fr) "panel" auto / minmax(0, 1fr);
-	padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) 0 env(safe-area-inset-left, 0px);
-	background: var(--color-main-background);
-	color: var(--color-main-text);
-}
-
-.edit-screen:focus {
-	outline: none;
-}
-
-.edit-screen--wide {
-	grid-template: "title title title" auto "main panel rail" minmax(0, 1fr) / minmax(0, 1fr) auto auto;
-	padding-bottom: env(safe-area-inset-bottom, 0px);
-}
-
-.edit-screen > .edit-title-row {
-	grid-area: title;
-}
-
-.edit-screen__main {
-	display: flex;
-	grid-area: main;
-	flex-direction: column;
-	min-width: 0;
-	min-height: 0;
-}
-
-.edit-screen__photo {
-	position: relative;
-	display: flex;
-	flex: 1;
-	min-height: 0;
-}
-
-.edit-screen__stage {
-	flex: 1;
-}
-
-.edit-screen--wide .edit-screen__stage {
-	margin: calc(var(--default-grid-baseline) * 4);
-}
-
-.edit-screen__stage--hidden {
-	visibility: hidden;
-}
-
-.edit-screen__compare {
-	position: absolute;
-	inset-inline-end: calc(var(--default-grid-baseline) * 2);
-	bottom: calc(var(--default-grid-baseline) * 2);
-}
-
-.edit-screen__progress {
-	position: absolute;
-	top: 0;
-	inset-inline: 0;
-}
-
-.edit-screen__problem {
-	position: absolute;
-	inset: 0;
-	display: flex;
-	flex-direction: column;
-	align-items: center;
-	justify-content: center;
-	gap: calc(var(--default-grid-baseline) * 4);
-	padding: calc(var(--default-grid-baseline) * 6);
-	text-align: center;
-}
-
-.edit-screen__panel {
-	grid-area: panel;
-}
-
-.edit-screen__rail {
-	grid-area: rail;
-}
-</style>
+<style scoped src="./edit-screen.css" />

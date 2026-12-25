@@ -8,6 +8,7 @@ const props = defineProps<{ name: keyof typeof PATHS }>()
 /** The mockup's icons of the tool rail, the crop tools and the Edited mark (docs/dev/mockup/minimal-edit/index.html, i-reset to i-swap, i-split and i-sliders); an eye for *Before*. */
 const PATHS = {
 	reset: 'M5 12a7 7 0 1 0 2.2-5.1M5 4v4h4',
+	export: 'M12 15V4M8 8l4-4 4 4M5 13v6h14v-6',
 	code: 'M9 8l-4 4 4 4M15 8l4 4-4 4',
 	crop: 'M7 3v14h14M3 7h14v14',
 	copySettings: 'M9 9h11v11H9zM5 15V4h11',
