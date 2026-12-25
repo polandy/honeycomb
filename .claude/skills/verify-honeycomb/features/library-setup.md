@@ -26,6 +26,8 @@ library root and see the Folders screen for it (specs FOLDERS-004, FOLDERS-007).
 - The photo counts include videos as pictures (LISTING-001.26); the stand-in library holds none, so
   the journey is unchanged, covered by `tests/php/Domain/PictureTallyTest.php`
 - A root with photos and no subfolders lists one row, *Photos directly in ⟨folder⟩* (FOLDERS-009.33)
+- *Continue* on the Folders screen shows a placeholder while the open set's count is read
+  (DECISIONS-002.26): not part of the journey, covered by `tests/js/components/ContinueCard.test.ts`
 - Folders screen of the root with its progress summary; it shows nothing of Immich, even with a
   connection (journey `immich-albums`)
 - A row's ⋯ menu, grouped under *Cull*, *Look* and *Organise*, with *Delete folder…* in red

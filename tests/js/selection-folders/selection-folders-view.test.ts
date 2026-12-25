@@ -5,7 +5,7 @@ import type { SelectionFoldersApi } from '../../../src/selection-folders/registe
 import type { Candidate, LatestScan, ScanStatus } from '../../../src/selection-folders/selection-folders-api.ts'
 
 import { flushPromises, mount } from '@vue/test-utils'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwitch'
 import FolderTree from '../../../src/components/FolderTree.vue'
 import RunProgress from '../../../src/components/RunProgress.vue'
@@ -445,6 +445,55 @@ describe('the hand-off from Duplicates', () => {
 		expect(wrapper.attributes('data-settled')).toBeDefined()
 		expect(rowsOf(wrapper).filter((row) => row[1] === true).map((row) => row[0])).toEqual(['/Photos/Diashow Wien 2016'])
 		expect(document.activeElement?.tagName).toBe('BUTTON')
+		wrapper.unmount()
+	})
+
+	// spec: SELFOLDERS-001.14
+	it('settles only after the heading of a handed-off detail has the focus', async () => {
+		const settledAtFocus: (string | undefined)[] = []
+		const focus = HTMLElement.prototype.focus
+		const spy = vi.spyOn(HTMLElement.prototype, 'focus').mockImplementation(function(this: HTMLElement) {
+			if (this.tagName === 'H2') {
+				settledAtFocus.push(this.closest<HTMLElement>('.selection-folders-page')?.dataset.settled)
+			}
+			focus.call(this)
+		})
+		const { wrapper } = await handOff(fakeApi({ latest: async () => latest() }).api, { folderId: 200, path: 'Photos/Auswahl 2011' })
+
+		expect(settledAtFocus).toEqual([undefined])
+		expect(wrapper.attributes('data-settled')).toBeDefined()
+		spy.mockRestore()
+		wrapper.unmount()
+	})
+
+	// spec: SELFOLDERS-001.14
+	it('does not settle while the hand-off still reads and the focus is on the body', async () => {
+		let answer: (ids: number[]) => void = () => undefined
+		const { api } = fakeApi({ latest: async () => latest(), emptyFolders: () => new Promise<number[]>((resolve) => (answer = resolve)), candidates: async () => [...CANDIDATES, candidate(600, 'Diashow Rom 2015', 4, 'slideshow')] })
+		const { wrapper } = await handOff(api, { folderId: 600, path: 'Photos/Diashow Rom 2015' })
+		expect(document.activeElement).toBe(document.body)
+		expect(wrapper.attributes('data-settled')).toBeUndefined()
+
+		answer([])
+		await flushPromises()
+
+		expect(document.activeElement?.tagName).toBe('BUTTON')
+		expect(wrapper.attributes('data-settled')).toBeDefined()
+		wrapper.unmount()
+	})
+
+	// spec: SELFOLDERS-001.14
+	it('settles without the button focus when the last scan cannot be read', async () => {
+		let fail: (error: Error) => void = () => undefined
+		const { api } = fakeApi({ latest: () => new Promise<LatestScan>((_resolve, reject) => (fail = reject)) })
+		const { wrapper } = await handOff(api, { folderId: 600, path: 'Photos/Diashow Rom 2015' })
+		expect(wrapper.attributes('data-settled')).toBeUndefined()
+
+		fail(new Error('unreadable'))
+		await flushPromises()
+
+		expect(wrapper.attributes('data-settled')).toBeDefined()
+		expect(document.activeElement?.tagName).not.toBe('BUTTON')
 		wrapper.unmount()
 	})
 

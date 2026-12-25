@@ -6,7 +6,7 @@ import type { QualityOf } from '../hashes/quality-of.ts'
 import type { PageView, ViewPreset } from '../logic/browse-preset.ts'
 import type { ContextTarget, LoupeContext } from '../logic/context-line.ts'
 import type { DecisionIntent } from '../logic/decision-change.ts'
-import type { Decision, Flag } from '../logic/decision.ts'
+import type { CountState, Decision, Flag } from '../logic/decision.ts'
 import type { Attention, EndFacts } from '../logic/end-summary.ts'
 import type { FolderSet } from '../logic/folder-set.ts'
 import type { EndDoneOffer } from '../logic/grid-done.ts'
@@ -33,6 +33,8 @@ import type { LoupeStatus } from './loupe-status.ts'
 export interface LoupeFolderEnd extends FolderEnd {
 	readonly decided: number
 	readonly total: number
+	/** Whether the decided count can be shown; final when absent (DECISIONS-002.26). */
+	readonly count?: CountState | undefined
 	/** The grid's *Mark done* offer for the folder; absent or null where it may not be marked (BROWSE-003.9). */
 	readonly offer?: EndDoneOffer | null
 	/** Whether the folder's *Mark done* write runs. */

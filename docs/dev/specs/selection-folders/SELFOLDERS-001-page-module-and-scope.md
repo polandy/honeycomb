@@ -261,10 +261,12 @@ for *Remove these tags*, bottom sheets and steps in the footer on a phone.
 - **When** *Open in Selection folders* is pressed on a Duplicates pair with the first
 - **Then** the page shows the first folder's detail; for the second it shows the scope screen with
   only that folder ticked; either way the page takes the focus to its heading (the scope screen then
-  moves it to *Scan 1 folder*) and sets `data-settled` only once that focus has landed (also when
-  reading the candidates failed, and again for every later start on the open page, also one that
-  arrives after the candidates were read), like in SELFOLDERS-001.13; the loupe's group view hands
-  a locked copy over the same way (LOUPE-005.25)
+  moves it to *Scan 1 folder*) and sets `data-settled` only once that focus has landed, so never
+  while the hand-off still reads which of the two it opens and the focus is on the body; when
+  there is no focus to wait for, because the last scan or the candidates cannot be read or the
+  folder cannot be added, it settles then; again for every later start on the open page, also one
+  that arrives after the candidates were read, like in SELFOLDERS-001.13; the loupe's group view
+  hands a locked copy over the same way (LOUPE-005.25)
 - **Given** a tag run that logged a `trashed` copy for a folder
 - **Then** `ReleasedFolders` answers that folder's id, and no other
 
@@ -335,3 +337,4 @@ request. The spec then moves to status `removed` with a *History* line; criteria
 | 2026-12-18 | The hand-off from Duplicates and the lock release through `ReleasedFolders` (SELFOLDERS-001.14, duplicates overhaul step D7) |
 | 2026-12-19 | *Scan 1 folder* focused by the screen shows a class-styled 2 px ring in `--color-main-text` until it blurs, not `focus({focusVisible:true})` (SELFOLDERS-001.13) |
 | 2026-12-23 | A candidate's photo count is its image files, no videos (SELFOLDERS-001.2) |
+| 2026-12-25 | The hand-off does not settle while it still reads, and settles without focus where there is none (SELFOLDERS-001.14) |

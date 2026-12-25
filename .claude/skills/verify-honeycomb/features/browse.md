@@ -23,6 +23,9 @@ count line instead of the cull progress (specs BROWSE-002, GRID-002.16).
   1060 px (BROWSE-002.18), as in the journey's screenshots; on a phone below 390 px it is hidden
   while *Resume* is offered (GRID-001.30, `tests/e2e/toolbar-path.spec.ts`)
 - Browse shows the rejected photos the Cull filter hides, and the count line "2 photos · 1 decided"
+- While the count is read, the count line is an empty placeholder, and the photos alone after a
+  failed folder-row read (DECISIONS-002.26): not part of the journey, covered by
+  `tests/js/components/GridToolbar.view.test.ts`
 - The Browse tree, the drawer, the address and stepping between folders: not part of the journey,
   covered by `tests/e2e/browse-*.spec.ts`; Back and Forward after a loupe, which add no history
   entry (BROWSE-006.14), by `browse-history.spec.ts`

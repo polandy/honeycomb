@@ -2,8 +2,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
-import { cullFolder, openFolderPicker, resetViewState } from './cull.ts'
+import { appSettled, cullFolder, E2E_SETTINGS, openFolderPicker, putSettings, resetViewState } from './cull.ts'
 import { apiHeaders, createFolder, JPEG, upload } from './files.ts'
+
+test.afterEach(async ({ page }) => {
+	await putSettings(page, E2E_SETTINGS)
+})
 
 // spec: DECISIONS-002.8
 test('lists a culled folder set under Recent and opens it at its position', async ({ page }) => {
@@ -70,3 +74,46 @@ test('lists at most three recent folder sets under the folder tree on a phone an
 	const box = (await longRow.boundingBox())!
 	expect(box.x + box.width).toBeLessThanOrEqual(390)
 })
+
+const VIEWPORTS = { 'small-phone': { width: 360, height: 800 }, phone: { width: 390, height: 844 }, tablet: { width: 1194, height: 834 } }
+
+for (const [device, viewport] of Object.entries(VIEWPORTS)) {
+	// spec: DECISIONS-002.26, APP-001.27
+	test(`holds a placeholder for the decided count until the folder rows answer on a ${device}`, async ({ page }, testInfo) => {
+		await page.setViewportSize(viewport)
+		await page.goto('/index.php/apps/honeycomb/')
+		await resetViewState(page)
+		const folder = `Count ${randomUUID().slice(0, 8)}`
+		await createFolder(page, folder)
+		await upload(page, `${folder}/IMG_0001.jpg`, JPEG)
+		await putSettings(page, { libraryRoots: [`/${folder}`] })
+		let release = () => {}
+		const held = new Promise<void>((resolve) => (release = resolve))
+		await page.route('**/apps/honeycomb/api/v1/library/folders**', async (route) => {
+			await held
+			await route.continue()
+		})
+		const noSidewaysScroll = async () => {
+			const { scrollWidth, clientWidth } = await page.evaluate(() => ({ scrollWidth: document.documentElement.scrollWidth, clientWidth: document.documentElement.clientWidth }))
+			expect(scrollWidth).toBeLessThanOrEqual(clientWidth)
+			const beyond = await page.locator('.cull-progress, .cull-progress *').evaluateAll((elements, width) => elements.filter((element) => element.getBoundingClientRect().right > width).length, viewport.width)
+			expect(beyond).toBe(0)
+		}
+
+		await page.goto(`/index.php/apps/honeycomb/#cull=${encodeURIComponent(JSON.stringify({ v: 1, paths: [`/${folder}`], subfolders: false }))}`)
+		const count = page.locator('.cull-progress [data-count-placeholder]').filter({ visible: true })
+		await expect(count).toHaveText('')
+		await expect(page.locator('#content-vue[data-settled]')).toHaveCount(0)
+		const before = (await count.boundingBox())!
+		await noSidewaysScroll()
+		await page.screenshot({ path: testInfo.outputPath(`count-held-${device}.png`), animations: 'disabled' })
+
+		release()
+		await appSettled(page)
+		const final = page.locator('.cull-progress .decided-count').filter({ visible: true })
+		await expect(final).toContainText('0 of 1')
+		expect((await final.boundingBox())!.width).toBeCloseTo(before.width, 0)
+		await noSidewaysScroll()
+		await page.screenshot({ path: testInfo.outputPath(`count-final-${device}.png`), animations: 'disabled' })
+	})
+}

@@ -57,6 +57,32 @@ describe('GridToolbar count line', () => {
 	})
 })
 
+describe('GridToolbar count line before the count is final', () => {
+	// spec: DECISIONS-002.26
+	it('holds an empty placeholder as wide as the largest line in Browse while the count is read', () => {
+		const wrapper = mountToolbar(ONE, 1, { pageView: 'browse', total: 10, decided: 7, count: 'settling' })
+		const count = wrapper.find('.grid-toolbar__count [data-count-placeholder]')
+
+		expect(count.text()).toBe('')
+		expect(count.attributes('data-widest')).toBe('10 photos · 10 decided')
+	})
+
+	// spec: DECISIONS-002.26
+	it('says the photos alone in Browse when the count stays unknown', () => {
+		const wrapper = mountToolbar(ONE, 1, { pageView: 'browse', total: 10, decided: 7, shown: 4, count: 'unknown' })
+
+		expect(wrapper.find('.grid-toolbar__count').text()).toBe('10 photos · 4 shown')
+		expect(wrapper.find('[data-count-placeholder]').exists()).toBe(false)
+	})
+
+	// spec: DECISIONS-002.26
+	it('says the photos alone on the phone line of Cull when the count stays unknown', () => {
+		const wrapper = mountToolbar(ONE, 1, { pageView: 'cull', total: 10, decided: 7, count: 'unknown' })
+
+		expect(wrapper.find('.cull-progress__count-short').text()).toBe('10 photos')
+	})
+})
+
 describe('GridToolbar folder tree button', () => {
 	const treeButton = (wrapper: ReturnType<typeof mountToolbar>) => wrapper.find('.grid-toolbar__tree')
 

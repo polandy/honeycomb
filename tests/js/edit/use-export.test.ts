@@ -570,6 +570,19 @@ describe('the target Nextcloud folder', () => {
 		expect(own.takenNote.value).toBeNull()
 	})
 
+	// spec: EDIT-008.5
+	it('reads the names again when it is opened again for the same folder', async () => {
+		const names = ['IMG_1.JPG']
+		const { own, open } = await inFolder({ folders: { '/P': names } })
+		expect(own.takenNote.value).toBeNull()
+		own.close()
+		names.push('IMG_1-export.jpg')
+
+		await open(photo(1, SIZE), 'folder')
+
+		expect(own.takenNote.value).toBe('IMG_1-export.jpg is already there. The copy is saved as IMG_1-export-2.jpg.')
+	})
+
 	it('cuts long names in their middle, so the new counter is always read', async () => {
 		const name = `NIKON-Z-8-2026-12-25-harbour-at-dawn-${'x'.repeat(40)}-export`
 		const { own } = await inFolder({ folders: { '/P': [`${name}.jpg`] } })
