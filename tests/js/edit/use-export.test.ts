@@ -74,6 +74,7 @@ function exporting({ fake = {}, pixels = SIZE, full = pixels, limit = 16384, ori
 	const undid: Stored[] = []
 	const saved: { bytes: Uint8Array, name: string }[] = []
 	const signals: AbortSignal[] = []
+	const guards: (() => boolean)[] = []
 	const scheduler = fakeScheduler()
 	let report: (loaded: number, total: number | null) => void = () => undefined
 	const scope = effectScope()
@@ -133,13 +134,14 @@ function exporting({ fake = {}, pixels = SIZE, full = pixels, limit = 16384, ori
 			saved.push({ bytes, name })
 		},
 		schedule: scheduler.schedule,
+		guardLeaving: (isActive) => void guards.push(isActive),
 	}))!
 	const open = async (picture = photo(1, { ...full }), target: 'download' | 'folder' = 'download') => {
 		own.open(picture)
 		own.setTarget(target)
 		await flushPromises()
 	}
-	return { own, open, order, closed, said, actions, sent, listed, reloads, undid, saved, signals, scheduler, calls, progress: (loaded: number, total: number | null) => report(loaded, total) }
+	return { own, isGuarded: () => guards.some((isActive) => isActive()), errors: calls.errors, open, order, closed, said, actions, sent, listed, reloads, undid, saved, signals, scheduler, calls, progress: (loaded: number, total: number | null) => report(loaded, total) }
 }
 
 describe('opening the export', () => {
@@ -683,7 +685,7 @@ describe('the target Nextcloud folder', () => {
 	// spec: EDIT-008.12
 	it('is back with its choices after Stop', async () => {
 		const upload = heldUpload()
-		const { own, said } = await inFolder(upload)
+		const { own, said, errors } = await inFolder(upload)
 		own.set({ name: 'harbour', quality: 'small' })
 		await flushPromises()
 		own.run()
@@ -695,7 +697,7 @@ describe('the target Nextcloud folder', () => {
 		expect([own.state.value, own.problem.value, own.uploaded.value]).toEqual(['ready', null, null])
 		expect(own.options).toMatchObject({ name: 'harbour', quality: 'small' })
 		expect(own.summary.value.bytes).not.toBeNull()
-		expect(said).toEqual(['Stopped: nothing was exported'])
+		expect([said, errors]).toEqual([[], [{ text: 'Stopped: nothing was exported', action: null }]])
 	})
 
 	it('takes no Stop once everything is sent, and no change while it uploads', async () => {
@@ -718,12 +720,12 @@ describe('the target Nextcloud folder', () => {
 	// spec: EDIT-008.12
 	it('stops the upload and says so when the dialog closes during it', async () => {
 		const upload = heldUpload()
-		const { own, said } = await inFolder(upload)
+		const { own, said, errors } = await inFolder(upload)
 		own.run()
 		own.close()
 		await flushPromises()
 
-		expect([own.state.value, said]).toEqual(['closed', ['Stopped: nothing was exported']])
+		expect([own.state.value, said, errors]).toEqual(['closed', [], [{ text: 'Stopped: nothing was exported', action: null }]])
 	})
 
 	// spec: EDIT-008.11
@@ -741,6 +743,56 @@ describe('the target Nextcloud folder', () => {
 
 		expect([said, reloads]).toEqual([['Exported to P/IMG_1-export.jpg'], ['reload']])
 		expect(own.picture.value?.baseName).toBe('IMG_2')
+	})
+
+	// spec: EDIT-008.14
+	it('keeps a failure in the background on the screen, and Try again sends the same copy', async () => {
+		const answers = [deferred<Stored>(), deferred<Stored>(), deferred<Stored>()]
+		let asked = 0
+		const { own, open, said, errors, sent, reloads } = await inFolder({ store: () => answers[asked++]!.promise })
+		own.set({ name: 'harbour' })
+		own.run()
+		own.background()
+		await open(photo(2), 'folder')
+		answers[0]!.reject(new ExportError('offline'))
+		await flushPromises()
+		expect([said, errors.map(({ text, action }) => [text, action?.label])]).toEqual([[], [['No connection. Nothing was exported.', 'Try again']]])
+		expect([own.state.value, own.problem.value]).toEqual(['ready', null])
+
+		errors[0]!.action!.run()
+		answers[1]!.reject(new ExportError('quota'))
+		await flushPromises()
+		expect(errors.map(({ text }) => text)).toEqual(['No connection. Nothing was exported.', 'Your storage is full. Nothing was exported.'])
+		errors[1]!.action!.run()
+		answers[2]!.resolve({ fileId: 9, etag: 'e9', path: '/P/harbour.jpg', name: 'harbour.jpg' })
+		await flushPromises()
+
+		expect(sent).toHaveLength(3)
+		expect(sent.every((copy) => copy.bytes === sent[0]!.bytes && copy.folder === '/P' && copy.name === 'harbour.jpg')).toBe(true)
+		expect([said, reloads]).toEqual([['Exported to P/harbour.jpg'], ['reload']])
+		expect(own.picture.value?.baseName).toBe('IMG_2')
+	})
+
+	it('tells a failure in the open dialog only there', async () => {
+		const { own, said, errors } = await inFolder({ store: () => Promise.reject(new ExportError('quota')) })
+		own.run()
+		await flushPromises()
+
+		expect([own.problem.value, said, errors]).toEqual(['Your storage is full. Nothing was exported.', [], []])
+	})
+
+	it('asks before the page is left while an upload runs, also in the background', async () => {
+		const upload = heldUpload()
+		const { own, isGuarded } = await inFolder(upload)
+		expect(isGuarded()).toBe(false)
+		own.run()
+		expect(isGuarded()).toBe(true)
+		own.background()
+		expect(isGuarded()).toBe(true)
+		upload.answer.reject(new ExportError('storage'))
+		await flushPromises()
+
+		expect(isGuarded()).toBe(false)
 	})
 
 	it('puts nothing in the background before the upload', async () => {
@@ -769,7 +821,7 @@ describe('the target Nextcloud folder', () => {
 		failed.own.close()
 		failing.answer.reject(new ExportError('quota'))
 		await flushPromises()
-		expect([failed.own.state.value, failed.said]).toEqual(['closed', ['Your storage is full. Nothing was exported.']])
+		expect([failed.own.state.value, failed.said, failed.errors.map(({ text }) => text)]).toEqual(['closed', [], ['Your storage is full. Nothing was exported.']])
 	})
 
 	// spec: EDIT-008.14

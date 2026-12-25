@@ -191,6 +191,31 @@ test('an upload in the background closes the dialog and ends with the toast', as
 	expect(await namesIn(page, folder)).toEqual([COPY, 'IMG_0001.jpg', 'Prints'])
 })
 
+// spec: EDIT-008.14
+test('a failure in the background is an error that stays, and Try again exports the copy', async ({ page }) => {
+	const { folder } = await openLoupe(page)
+	const dialog = await openExport(page)
+	let cut = (): void => undefined
+	const held = new Promise<void>((resolve) => {
+		cut = resolve
+	})
+	await page.route(UPLOAD, async (route) => {
+		await held
+		await route.abort('internetdisconnected')
+	})
+	await action(page, 'Export').click()
+	await action(page, 'Run in background').click()
+	await expect(dialog).toBeHidden()
+	cut()
+	const error = page.getByRole('alert').filter({ hasText: 'No connection. Nothing was exported.' })
+	await expect(error).toBeVisible()
+	await page.unroute(UPLOAD)
+	await error.getByRole('button', { name: 'Try again' }).click()
+
+	await expect(page.getByText(`Exported to ${folder}/${COPY}`)).toBeVisible()
+	expect(await namesIn(page, folder)).toEqual([COPY, 'IMG_0001.jpg', 'Prints'])
+})
+
 // spec: EDIT-008.12, EDIT-008.14
 test('a lost connection and a folder that is gone leave the dialog open and say what to do', async ({ page }) => {
 	const { folder } = await openLoupe(page)

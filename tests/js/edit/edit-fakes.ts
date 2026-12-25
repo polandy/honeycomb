@@ -14,6 +14,7 @@ import type { SidecarFailure, SidecarFailureReason } from '../../../src/logic/si
 import type { EditStep } from '../../../src/logic/undo.ts'
 import type { EditWrite } from '../../../src/logic/xmp/edit-merge.ts'
 import type { ViewStateApi } from '../../../src/settings/view-state-flow.ts'
+import type { ToastAction } from '../../../src/shared/toast.ts'
 
 import { shallowRef } from 'vue'
 import { useEditClipboard } from '../../../src/edit/edit-clipboard.ts'
@@ -82,6 +83,8 @@ export interface EditCalls {
 	/** What the paste job announced and said. */
 	readonly announced: string[]
 	readonly jobSaid: string[]
+	/** The errors that stay until they are closed, each with its action. */
+	readonly errors: { readonly text: string, readonly action: ToastAction | null }[]
 }
 
 export type FakeThumbs = {
@@ -132,7 +135,7 @@ export function fakeEditContext({ stored = new Map(), write, load, read, orienta
 	viewState?: unknown
 	saveViewState?: ViewStateApi['saveViewState']
 } = {}) {
-	const calls: EditCalls = { writes: [], reads: [], loads: [], closed: [], painted: [], measured: [], fetched: [], thumbs: [], urls: [], revoked: [], notShown: [], effects: [], announced: [], jobSaid: [] }
+	const calls: EditCalls = { writes: [], reads: [], loads: [], closed: [], painted: [], measured: [], fetched: [], thumbs: [], urls: [], revoked: [], notShown: [], effects: [], announced: [], jobSaid: [], errors: [] }
 	const idOf = (picture: Picture<{ fileId: string | number }>) => Number(imageMember(picture).fileId)
 	const readStored: EditContext['read'] = async (picture) => {
 		calls.reads.push(picture.baseName)
@@ -178,6 +181,7 @@ export function fakeEditContext({ stored = new Map(), write, load, read, orienta
 		exportFolder: useLastExportFolder(viewStateApi),
 		infoOverlay: useInfoOverlay({ viewState: viewStateApi }),
 		sayNotShown: () => void calls.notShown.push('said'),
+		sayError: (text, action = null) => void calls.errors.push({ text, action }),
 		read: readStored,
 		write: async (changes) => {
 			calls.writes.push(changes.map(({ picture, edit, orientation: turnedTo }) => ({ name: picture.baseName, settings: edit.settings, ...(turnedTo === undefined ? {} : { orientation: turnedTo }) })))
