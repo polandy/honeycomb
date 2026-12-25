@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import type { offeredSizes } from '../logic/edit/export-size.ts'
 import type { ListingEntry } from '../logic/listing.ts'
 import type { Schedule } from '../logic/long-press.ts'
 import type { Size } from '../logic/loupe-zoom.ts'
@@ -14,10 +15,9 @@ import { startBlobDownload } from '../download/blob-download.ts'
 import { downloadFailedText } from '../download/download-text.ts'
 import { withMetadata } from '../logic/edit/export-metadata.ts'
 import { defaultExportName } from '../logic/edit/export-name.ts'
-import { EXPORT_QUALITIES, exportSize, offeredSizes } from '../logic/edit/export-size.ts'
+import { EXPORT_QUALITIES } from '../logic/edit/export-size.ts'
 import { orientedSize } from '../logic/edit/geometry.ts'
 import { isNeutral, neutral } from '../logic/edit/schema.ts'
-import { imageMember } from '../logic/image-tiers.ts'
 import { browserSchedule } from '../shared/browser-schedule.ts'
 import { INSTANT_LIMIT_MS } from '../shared/feedback.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
@@ -25,10 +25,11 @@ import { t } from '../shared/l10n.ts'
 import { logger } from '../shared/logger.ts'
 import { JPEG_TYPE } from './canvas-scale.ts'
 import { sizeOfPixels } from './edit-source.ts'
+import { croppedSizes, listedPixels } from './export-pixels.ts'
 import { ExportRenderError, renderExport } from './export-render.ts'
 import { loadExportSource } from './export-source.ts'
 import { EXPORT_TARGET, useExportTarget } from './export-target.ts'
-import { editNotReadText, EXPORT_ENDING, exportedText, exportFailureText, exportStartedText, nameProblemText, storeFailureText } from './export-text.ts'
+import { editNotReadText, EXPORT_ENDING, exportedText, exportFailureText, exportStartedText, exportStoppedText, nameProblemText, storeFailureText } from './export-text.ts'
 import { offersUndo as pageOffersUndo, undoExport } from './export-undo.ts'
 import { releaseSource } from './photo-source.ts'
 import { RENDERED } from './session-state.ts'
@@ -107,21 +108,8 @@ export function useExport({ context, say, isListed = () => false, loadSource = l
 	/** The size of the turned photo in the crop's pixels, null before the edit is read. */
 	const whole = computed(() => (edit.value === null ? null : orientedSize(edit.value.size, edit.value.orientation)))
 	/** The pixels the copy starts from; before they are there, those a JPEG lists. */
-	const pixels = computed<Size | null>(() => {
-		if (loaded.value !== null) {
-			return sizeOfPixels(loaded.value.source.pixels)
-		}
-		const member = picture.value === null ? null : imageMember(picture.value)
-		return whole.value === null || member?.mime !== JPEG_TYPE || member.width === null || member.height === null ? null : exportSize(whole.value, null, null, limit.value)
-	})
-	const sizes = computed(() => {
-		if (pixels.value === null || whole.value === null) {
-			return [{ id: DEFAULTS.size, size: null }]
-		}
-		const { crop } = settings.value
-		const [x, y] = [pixels.value.width / whole.value.width, pixels.value.height / whole.value.height]
-		return offeredSizes(pixels.value, crop === null ? null : { ...crop, w: crop.w * x, h: crop.h * y }, limit.value)
-	})
+	const pixels = computed<Size | null>(() => (loaded.value === null ? listedPixels(picture.value, whole.value, limit.value) : sizeOfPixels(loaded.value.source.pixels)))
+	const sizes = computed(() => (pixels.value === null || whole.value === null ? [{ id: DEFAULTS.size, size: null }] : croppedSizes(pixels.value, whole.value, settings.value.crop, limit.value)))
 	/** Whether the copy is on its way, when no choice changes any more. */
 	const isSending = computed(() => state.value === EXPORT_STATE.UPLOADING || state.value === EXPORT_STATE.SAVING)
 	const chosen = computed(() => sizes.value.find(({ id }) => id === options.size) ?? sizes.value[0]!)
@@ -298,7 +286,10 @@ export function useExport({ context, say, isListed = () => false, loadSource = l
 			if (own === attempt) {
 				settle(isStopped ? EXPORT_STATE.READY : EXPORT_STATE.FAILED, isStopped ? null : storeFailureText(error))
 				place.refresh()
-			} else if (!isStopped) {
+			}
+			if (isStopped) {
+				say(exportStoppedText())
+			} else if (own !== attempt) {
 				say(storeFailureText(error))
 			}
 		}
@@ -338,18 +329,28 @@ export function useExport({ context, say, isListed = () => false, loadSource = l
 		return !isSending.value
 	}
 
-	/** Closes the dialog; what still runs ends without a download, and an upload that is not all sent stops. */
-	function close() {
-		attempt += 1
-		stopLoad.abort()
+	/** Stops an upload that is not all sent. */
+	function stop() {
 		if (state.value === EXPORT_STATE.UPLOADING) {
 			stopUpload.abort()
 		}
+	}
+
+	/** Takes the dialog away; what still loads or renders ends, an upload goes on. */
+	function leave() {
+		attempt += 1
+		stopLoad.abort()
 		place.end()
 		drop()
 		edit.value = null
 		picture.value = null
 		settle(EXPORT_STATE.CLOSED)
+	}
+
+	/** Closes the dialog and stops what still runs. */
+	function close() {
+		stop()
+		leave()
 	}
 
 	onScopeDispose(close)
@@ -432,10 +433,12 @@ export function useExport({ context, say, isListed = () => false, loadSource = l
 		},
 		/** Exports the finished copy; does nothing before it is ready or under a bad name. */
 		run,
-		/** Stops an upload that is not all sent; the dialog is back with its choices (EDIT-008.12). */
-		stop: () => {
-			if (state.value === EXPORT_STATE.UPLOADING) {
-				stopUpload.abort()
+		/** Stops the upload; the dialog is back with its choices (EDIT-008.12). */
+		stop,
+		/** Closes the dialog and lets the upload go on, whose end a toast tells (EDIT-008.11). */
+		background: () => {
+			if (isSending.value) {
+				leave()
 			}
 		},
 		close,

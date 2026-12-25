@@ -72,16 +72,21 @@ and without a change of its size; a tap or `Enter` takes a folder, *Back* or `Es
 rows. A last folder that is gone or may not be read gives way to the photo's own. The folder is
 remembered once a copy is in it, never by a choice alone. The note about a taken name comes from the
 folder's listing; it is empty while that loads or when it fails, its two lines keep their room, and
-the name the server answers is the one that counts.
+the name the server answers is the one that counts. A long name loses its middle in the note, as its
+end has the counter. The tree lists only folders inside the root, so *Root folder* above it is a
+choice of its own.
 
 **The upload.** The summary shows the share that is sent, *Stop* takes the place of *Export*, and
 the rows are locked. *Stop* brings the dialog back with its choices; closing the dialog stops the
-upload too. Once every byte is sent *Stop* is disabled, as the server stores the copy whether or
-not the browser still listens; a dialog closed then still ends with the toast. After a failed upload
-*Try again* sends the same copy without another render, and another folder, name or target clears the
-message. When the answer is lost after everything was sent, the dialog says that the copy may be
-there. When the folder is in the listing on the screen, that is read again; the loupe stays on its
-photo.
+upload too, and both say "Stopped: nothing was exported". *Run in background* takes the place of
+*Cancel*: it closes the dialog, the upload goes on, and its toast or its failure is told as if the
+dialog were open. It is no row in the list of background jobs, as it is one request of seconds. Once
+every byte is sent *Stop* is disabled, as the server stores the copy whether or not the browser
+still listens; a dialog closed then still ends with the toast. After a failed upload *Try again*
+sends the same copy without another render, and another folder, name or target clears the message.
+When the answer is lost after everything was sent, or a gateway answers `502` or `504` in the
+server's place, the dialog says that the copy may be there. When the folder is in the listing on the
+screen, that is read again; the loupe stays on its photo.
 
 **The store.** `POST /api/v1/exports` takes the multipart fields `folder`, `name` (with `.jpg`) and
 `file` and answers `201` with `{ "fileId", "etag", "path", "name" }`. It is limited like every
@@ -228,9 +233,9 @@ anywhere, and data behind a JPEG's end is no error.
 
 - **Given** the target *Nextcloud folder*
 - **When** the export finishes
-- **Then** the upload showed progress and *Stop* (APP-005, F2), the copy is in the folder with the
-  reported name, and a toast says "Exported to {path}" with *Undo*, which moves only the copy to the
-  trash bin
+- **Then** the upload showed progress, *Stop* and *Run in background* (APP-005, F2), the copy is in
+  the folder with the reported name, and a toast says "Exported to {path}" with *Undo*, which moves
+  only the copy to the trash bin
 
 ### EDIT-008.12 – Stop leaves nothing
 

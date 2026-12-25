@@ -12,7 +12,7 @@ menu. From *Edit* your changes are saved first. A photo that has no *Edit* has n
 | Row | What it does |
 |---|---|
 | **Nextcloud folder** or **Download** | Saves the copy in your files, or on your device |
-| **Folder** | Where the copy goes. The first time it is the photo's own folder, afterwards the one you last exported to. **Choose** shows your folders; tap one, or make one with **New folder**, then **Back** |
+| **Folder** | Where the copy goes. The first time it is the photo's own folder, afterwards the one you last exported to. **Choose** shows your folders; tap one, take **Root folder** for none of them, or make one with **New folder**, then **Back** |
 | **File name** | The name without `.jpg`. It ends in `-edited`, or in `-export` for a photo without an edit |
 | **Size** | *Original*, or 2560 px or 1600 px on the long edge. A size larger than the photo is not offered |
 | **Quality** | *Best*, *High* or *Small*; the line below shows how large the file gets |
@@ -23,7 +23,8 @@ for example `a-edited-2.jpg`.
 
 ## While it uploads
 
-The dialog shows the progress. **Stop** ends the upload, and no file is left in the folder. Once
+The dialog shows the progress. **Stop** ends the upload, and no file is left in the folder. **Run in
+background** closes the dialog and lets the upload go on; keep the page open until then. Once
 everything is sent, the server saves the copy and *Stop* no longer works. A message then says where
 the copy is. **Undo** in it moves only the copy to the trash bin. A copy you changed in the meantime
 stays. There is no *Undo* when your server has no trash bin or your admin protects the originals.

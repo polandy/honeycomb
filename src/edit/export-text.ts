@@ -11,6 +11,7 @@ import { exportNameError } from '../logic/edit/export-name.ts'
 import { EXPORT_QUALITIES } from '../logic/edit/export-size.ts'
 import { isUnanswered } from '../logic/flag-settle.ts'
 import { UNREACHABLE } from '../logic/sidecar-sync.ts'
+import { stoppedText } from '../shared/feedback-text.ts'
 import { formatFileSize, t } from '../shared/l10n.ts'
 import { sidecarFailureReason } from '../sidecars/sidecar-text.ts'
 import { ExportRenderError } from './export-render.ts'
@@ -27,6 +28,9 @@ const LAST_DOT_OR_SPACE = /[. ]$/
 const FORMAT = 'JPEG'
 const SEPARATOR = ' · '
 const ROOT = '/'
+
+/** The longest file name the note shows whole, and the characters a longer one keeps at each end, so two fit a phone. */
+const NOTE_NAME = { LONGEST: 28, START: 9, END: 13 } as const
 
 /** The ending every copy has. */
 export const EXPORT_ENDING = '.jpg'
@@ -85,9 +89,17 @@ export function shownPath(path: string): string {
 	return path === ROOT ? path : path.slice(ROOT.length)
 }
 
+/** A file name for the note; a long one loses its middle, as its end has the counter. */
+function noteName(name: string): string {
+	const characters = [...name + EXPORT_ENDING]
+	return characters.length <= NOTE_NAME.LONGEST
+		? characters.join('')
+		: `${characters.slice(0, NOTE_NAME.START).join('')}…${characters.slice(-NOTE_NAME.END).join('')}`
+}
+
 /** What becomes of a name the folder holds already; both without the ending (EDIT-008.5). */
 export function takenNameText(name: string, free: string): string {
-	return t('honeycomb', '{name} is already there. The copy is saved as {free}.', { name: name + EXPORT_ENDING, free: free + EXPORT_ENDING })
+	return t('honeycomb', '{name} is already there. The copy is saved as {free}.', { name: noteName(name), free: noteName(free) })
 }
 
 /** What a quality gives. */
@@ -132,6 +144,11 @@ export function savingCopyText(): string {
 /** The toast once the copy is in the folder (EDIT-008.11). */
 export function exportedText(path: string): string {
 	return t('honeycomb', 'Exported to {path}', { path: shownPath(path) })
+}
+
+/** The toast once *Stop* ended the upload (EDIT-008.12). */
+export function exportStoppedText(): string {
+	return stoppedText(t('honeycomb', 'nothing was exported'))
 }
 
 const UNDO_ENDS: Readonly<Record<string, (name: string) => string>> = {

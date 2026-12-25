@@ -31,7 +31,7 @@ const props = withDefaults(defineProps<{
 	touch?: () => boolean
 }>(), { container: undefined, touch: () => window.matchMedia(COARSE_POINTER).matches })
 
-const { picture, state, target, hasEdit, summary, problem, nameProblem, isSlow, progress, uploaded, isSending, run, stop, retry, close } = props.exporting
+const { picture, state, target, hasEdit, summary, problem, nameProblem, isSlow, progress, uploaded, isSending, run, stop, background, retry, close } = props.exporting
 
 const lead = useTemplateRef<HTMLElement>('leadText')
 const choices = useTemplateRef<InstanceType<typeof ExportOptions>>('choiceRows')
@@ -198,6 +198,15 @@ const SHOW_ROWS = 'show the rows of the export'
 				v-bind="tip(t('honeycomb', 'Back to the choices'))"
 				@click="fireAndLog(back(), SHOW_ROWS)">
 				{{ t('honeycomb', 'Back') }}
+			</NcButton>
+			<NcButton
+				v-else-if="isSending"
+				key="background"
+				class="export-dialog__background"
+				variant="tertiary"
+				v-bind="tip(t('honeycomb', 'Close this; a message says when the copy is saved'))"
+				@click="background">
+				{{ t('honeycomb', 'Run in background') }}
 			</NcButton>
 			<NcButton
 				v-else

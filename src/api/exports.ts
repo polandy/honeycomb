@@ -8,6 +8,8 @@ import { API, ApiResponseError, errorCodeOf, isRecord } from './core.ts'
 const FILE_FIELD = 'file'
 const FILE_TYPE = 'image/jpeg'
 const CONTENT_TOO_LARGE = 413
+/** What a gateway answers when it lost the server or stopped waiting for it. */
+const GATEWAY_FAILURES: ReadonlySet<unknown> = new Set([502, 504])
 
 /** Why no copy was stored; `UNCONFIRMED` when the answer was lost after everything was sent, so nobody knows. */
 export const EXPORT_FAILURE = {
@@ -67,9 +69,9 @@ function isExportedFile(value: unknown): value is ExportedFile {
 	return isRecord(value) && typeof value.fileId === 'number' && typeof value.etag === 'string' && typeof value.path === 'string' && typeof value.name === 'string'
 }
 
-/** Whether a web server refused the size before Nextcloud saw the request, so without a code. */
-function isTooLarge(error: unknown): boolean {
-	return isRecord(error) && isRecord(error.response) && error.response.status === CONTENT_TOO_LARGE
+/** The status of a refusal, undefined without an answer. */
+function statusOf(error: unknown): unknown {
+	return isRecord(error) && isRecord(error.response) ? error.response.status : undefined
 }
 
 /** Why the request failed. */
@@ -80,7 +82,16 @@ function failureOf(error: unknown, isStopped: boolean, isSent: boolean): ExportF
 	if (isUnanswered(error)) {
 		return isSent ? EXPORT_FAILURE.UNCONFIRMED : EXPORT_FAILURE.OFFLINE
 	}
-	return BY_CODE.get(errorCodeOf(error)) ?? (isTooLarge(error) ? EXPORT_FAILURE.TOO_LARGE : EXPORT_FAILURE.STORAGE)
+	const known = BY_CODE.get(errorCodeOf(error))
+	if (known !== undefined) {
+		return known
+	}
+	const status = statusOf(error)
+	if (isSent && GATEWAY_FAILURES.has(status)) {
+		return EXPORT_FAILURE.UNCONFIRMED
+	}
+	// A web server that refuses the size does so before Nextcloud sees the request, so without a code.
+	return status === CONTENT_TOO_LARGE ? EXPORT_FAILURE.TOO_LARGE : EXPORT_FAILURE.STORAGE
 }
 
 /** Stores the copy as a new file in the folder, never over another one; the server's name counts (ADR 0124). */
