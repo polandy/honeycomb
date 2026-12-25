@@ -86,11 +86,13 @@ describe('App: the Browse address and position', () => {
 
 	// spec: BROWSE-006.10
 	it('opens the tree\'s first folder for an address whose folder is gone', async () => {
-		const { wrapper, listed } = openApp('#/browse/Photos/gone?v=1')
+		const { wrapper, listed, pushed, replaced } = openApp('#/browse/Photos/gone?v=1')
 		await flushPromises()
 
 		expect(listed).toEqual(['/Photos/Alps'])
 		expect(wrapper.findComponent(UndoToast).text()).toContain('This folder is no longer there')
+		expect(pushed).toEqual([])
+		expect(replaced.at(-1)).toBe('#/browse/Photos/Alps?v=1')
 	})
 
 	// spec: BROWSE-006.12

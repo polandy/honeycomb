@@ -20,6 +20,7 @@ enableAutoUnmount(afterEach)
 
 const TRIP = { paths: ['/Photos/Trip'], subfolders: false }
 const ALPS = { paths: ['/Photos/Alps'], subfolders: false }
+const ALPS_ADDRESS = '#/browse/Photos/Alps?v=1'
 const ALPS_ENTRIES = [listingEntry(11, '/Photos/Alps/IMG_5.JPG'), listingEntry(12, '/Photos/Alps/IMG_6.JPG')]
 
 /** How the sidecar save answers: saved, refused by the server, or not reaching it. */
@@ -180,5 +181,37 @@ describe('App: a folder switch writes waiting sidecars', () => {
 
 		expect(listed).toEqual(['/Photos/Alps'])
 		expect(openSet(wrapper)).toEqual(ALPS)
+	})
+
+	// spec: BROWSE-006.9, BROWSE-006.14
+	it.each([
+		{ answer: 'confirm', set: ALPS, address: ALPS_ADDRESS },
+		{ answer: 'cancel', set: TRIP, address: '#/browse/Photos/Trip?v=1&view=cull' },
+	] as const)('adds no history entry when Back asks after a failed write and the user answers $answer', async ({ answer, set, address }) => {
+		let shown = ''
+		let changed = () => {}
+		const pushed: string[] = []
+		const { wrapper } = await openTrip('failed', {
+			onHashChange: (run: () => void) => {
+				changed = run
+				return () => undefined
+			},
+			location: { read: () => shown, write: (hash: string) => (shown = hash), push: (hash: string) => pushed.push(shown = hash) },
+		})
+		await press('ArrowRight')
+		await press('3')
+
+		shown = ALPS_ADDRESS
+		changed()
+		await flushPromises()
+		dialog(wrapper).vm.$emit('confirm')
+		await flushPromises()
+		expect(dialog(wrapper).props('failed')).toBe(true)
+		dialog(wrapper).vm.$emit(answer)
+		await flushPromises()
+
+		expect(openSet(wrapper)).toEqual(set)
+		expect(shown).toBe(address)
+		expect(pushed).toEqual([])
 	})
 })

@@ -8,16 +8,18 @@ import { appSettled, putSettings, resetViewState, viewStateSaved } from './cull.
 import { createFolder, JPEG, upload } from './files.ts'
 import { deleteUser, logIn, occ } from './server.ts'
 
-/** A library root with a trip of two days. */
-const PHOTOS: Record<string, number> = { 'Iceland/Day 1': 3, 'Iceland/Day 2': 1 }
+/** A library root with a trip of three days. */
+const PHOTOS: Record<string, number> = { 'Iceland/Day 1': 3, 'Iceland/Day 2': 1, 'Iceland/Day 3': 2 }
 const ROOT = 'Library'
 const DAY_1 = `#/browse/${ROOT}/Iceland/Day%201?v=1`
 const DAY_2 = `#/browse/${ROOT}/Iceland/Day%202?v=1`
+const DAY_3 = `#/browse/${ROOT}/Iceland/Day%203?v=1`
 const DEVICES = [
 	{ name: 'phone-360', width: 360, height: 800, narrow: true },
 	{ name: 'phone-390', width: 390, height: 844, narrow: true },
 	{ name: 'tablet-landscape', width: 1194, height: 834, narrow: false },
 ]
+const DESKTOP = { name: 'desktop', width: 1440, height: 900, narrow: false }
 
 test.use({ storageState: { cookies: [], origins: [] } })
 
@@ -63,6 +65,13 @@ async function chooseFolder(page: Page, narrow: boolean, current: string, name: 
 
 /** The number of photos the grid lists. */
 const cells = (page: Page) => page.getByRole('grid', { name: 'Photos' }).getByRole('gridcell')
+
+/** Waits until the folder of `hash` shows its photos without the loupe, under exactly that address. */
+async function expectFolder(page: Page, hash: string, photos: number) {
+	await expect(cells(page)).toHaveCount(photos)
+	await expect(page.getByRole('dialog', { name: 'Loupe' })).toBeHidden()
+	await expect.poll(() => new URL(page.url()).hash).toBe(hash)
+}
 
 /** Neither the page nor an element of it reaches past the viewport's right edge. */
 async function expectNoSidewaysScroll(page: Page) {
@@ -171,5 +180,55 @@ for (const device of DEVICES) {
 			}
 			await expectNoSidewaysScroll(page)
 		})
+	})
+}
+
+for (const device of [...DEVICES, DESKTOP]) {
+	test.describe(`${device.name}, after a loupe`, () => {
+		test.use({ viewport: { width: device.width, height: device.height }, hasTouch: device.narrow, isMobile: device.narrow })
+
+		for (const loupeAtBack of ['closed', 'open'] as const) {
+			// spec: BROWSE-006.14
+			test(`walks Back and Forward with the loupe ${loupeAtBack}`, async ({ page }, testInfo) => {
+				await openAt(page, DAY_3)
+				await expectFolder(page, DAY_3, 2)
+				await chooseFolder(page, device.narrow, 'Day 3', 'Day 1')
+				await expectFolder(page, DAY_1, 3)
+				await chooseFolder(page, device.narrow, 'Day 1', 'Day 2')
+				await expectFolder(page, DAY_2, 1)
+				const entries = await page.evaluate(() => window.history.length)
+
+				await page.getByRole('gridcell', { name: 'IMG_0001, JPG only' }).click()
+				const loupe = page.getByRole('dialog', { name: 'Loupe' })
+				await expect(loupe.getByRole('heading', { name: 'IMG_0001' })).toBeAttached()
+				const saved = viewStateSaved(page)
+				await loupe.getByRole('dialog', { name: 'How to cull' }).getByRole('button', { name: 'Got it' }).click()
+				await saved
+				await expect(page).toHaveURL(/Day%202\?v=1&photo=\d+$/)
+				if (loupeAtBack === 'closed') {
+					await page.keyboard.press('Escape')
+					await expectFolder(page, DAY_2, 1)
+				}
+
+				await page.goBack()
+				await expectFolder(page, DAY_1, 3)
+				await expectNoSidewaysScroll(page)
+				await page.screenshot({ path: testInfo.outputPath(`browse-history-loupe-back-${device.name}.png`) })
+				await page.goForward()
+				if (loupeAtBack === 'closed') {
+					await expectFolder(page, DAY_2, 1)
+				} else {
+					await expect(loupe.getByRole('heading', { name: 'IMG_0001' })).toBeAttached()
+					await expect(page).toHaveURL(/Day%202\?v=1&photo=\d+$/)
+				}
+				await expectNoSidewaysScroll(page)
+				await page.goBack()
+				await expectFolder(page, DAY_1, 3)
+				await page.goBack()
+				await expectFolder(page, DAY_3, 2)
+				await expectNoSidewaysScroll(page)
+				expect(await page.evaluate(() => window.history.length)).toBe(entries)
+			})
+		}
 	})
 }
