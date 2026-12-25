@@ -120,6 +120,60 @@ describe('LoupeContextLine', () => {
 	})
 
 	// spec: LOUPE-001.41
+	it('fits again when the name beside it grows or a chip joins it, though the row keeps its width, and not for its own sheet', async () => {
+		const box = stubWidths(1000)
+		const wrapper = mountWide(box)
+		const name = document.createElement('h2')
+		name.textContent = 'IMG_1'
+		wrapper.get('nav').element.before(name)
+		await flushPromises()
+		expect(shown(wrapper)).toEqual(['Photos', '2026', LONG])
+
+		box.width = 250
+		name.firstChild!.textContent = 'IMG_2 in the mountains'
+		await flushPromises()
+		expect(shown(wrapper)).toEqual([LONG])
+
+		box.width = 1000
+		name.firstChild!.textContent = 'IMG_1'
+		await flushPromises()
+		expect(shown(wrapper)).toEqual(['Photos', '2026', LONG])
+
+		box.width = 250
+		const chip = document.createElement('span')
+		chip.textContent = 'Edited'
+		name.after(chip)
+		await flushPromises()
+		expect(shown(wrapper)).toEqual([LONG])
+
+		const more = wrapper.find('.loupe-context__more').element
+		await wrapper.setProps({ sheetOpen: true })
+		await flushPromises()
+		expect(wrapper.find('.loupe-context__more').element).toBe(more)
+	})
+
+	// spec: LOUPE-001.41
+	it('does not fit again for what the row itself changes when it is crowded, which would never settle', async () => {
+		const box = stubWidths(1000)
+		const wrapper = mountWide(box)
+		const name = document.createElement('h2')
+		name.textContent = 'IMG_1'
+		const dot = document.createElement('span')
+		dot.setAttribute('aria-hidden', 'true')
+		dot.textContent = '·'
+		wrapper.get('nav').element.before(name, dot)
+		await flushPromises()
+		const fits = wrapper.emitted('crowded')!.length
+
+		dot.remove()
+		const button = document.createElement('button')
+		button.textContent = 'IMG_1'
+		name.replaceChildren(button)
+		await flushPromises()
+		expect(wrapper.emitted('crowded')).toHaveLength(fits)
+	})
+
+	// spec: LOUPE-001.41
 	it('brings the levels back when the row grows, and keeps only the "…" when not even the last level fits', async () => {
 		const box = stubWidths(250)
 		const wrapper = mountWide(box)

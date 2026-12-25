@@ -49,6 +49,19 @@ describe('the keys of copy and paste', () => {
 	})
 })
 
+describe('the key of the info overlay', () => {
+	// spec: EDIT-009.1, KEYS-001.1
+	it('is Shift+I in the loupe and in Edit, while I alone stays the info panel', () => {
+		expect(hotkey(press('I', SHIFT), NO_HOTKEY_STATE).action).toEqual({ kind: 'info-overlay' })
+		expect(hotkey(press('I', SHIFT), { vi: true, pendingG: false }).action).toEqual({ kind: 'info-overlay' })
+		expect(editKeyAction(press('I', SHIFT))).toBe('info-overlay')
+		expect(hotkey(press('i'), NO_HOTKEY_STATE).action).toEqual({ kind: 'info' })
+		expect(hotkey(press('I', { capsLock: true }), NO_HOTKEY_STATE).action).toEqual({ kind: 'info' })
+		expect(editKeyAction(press('i'))).toBeNull()
+		expect(KEYMAP.find(({ id }) => id === 'info-overlay')).toEqual({ id: 'info-overlay', group: 'views', caps: ['Shift+I'] })
+	})
+})
+
 describe('editKeyAction', () => {
 	// spec: EDIT-003.1, EDIT-004.8, EDIT-004.9, EDIT-004.11
 	it.each([

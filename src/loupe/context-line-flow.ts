@@ -21,8 +21,8 @@ export interface CullContextInput {
 
 const COMPARISON_SYMBOLS: Readonly<Record<RatingComparison, string>> = { 'at-least': '≥', 'at-most': '≤', exactly: '=' }
 
-/** The flag filter's chip words. */
-function flagName(flag: Flag): string {
+/** A flag's state in the glossary's words. */
+export function flagWord(flag: Flag): string {
 	switch (flag) {
 		case 'picked':
 			return t('honeycomb', 'Picked')
@@ -37,7 +37,7 @@ function flagName(flag: Flag): string {
 function filterLabel(filter: CullFilterName): string {
 	switch (filter.kind) {
 		case 'flags':
-			return t('honeycomb', 'Filter: {names}', { names: filter.flags.map(flagName).join(', ') })
+			return t('honeycomb', 'Filter: {names}', { names: filter.flags.map(flagWord).join(', ') })
 		case 'rating':
 			return t('honeycomb', 'Filter: {comparison} {rating}★', { comparison: COMPARISON_SYMBOLS[filter.comparison], rating: formatNumber(filter.rating) })
 		case 'count':

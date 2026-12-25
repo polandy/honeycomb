@@ -24,6 +24,7 @@ import { buildAux } from '../../../src/logic/edit/aux.ts'
 import { imageStats } from '../../../src/logic/edit/stats.ts'
 import { imageMember } from '../../../src/logic/image-tiers.ts'
 import { createLoadQueue } from '../../../src/logic/load-queue.ts'
+import { useInfoOverlay } from '../../../src/loupe/use-info-overlay.ts'
 import { listingEntry, pictureOf } from '../logic/listing-entries.ts'
 
 export const SIZE: Size = { width: 600, height: 400 }
@@ -173,6 +174,7 @@ export function fakeEditContext({ stored = new Map(), write, load, read, orienta
 		canvasLimit: () => 8192,
 		thumbs: fakeThumbs(calls, photos, thumbs),
 		clipboard: useEditClipboard(viewStateApi),
+		infoOverlay: useInfoOverlay({ viewState: viewStateApi }),
 		sayNotShown: () => void calls.notShown.push('said'),
 		read: readStored,
 		write: async (changes) => {

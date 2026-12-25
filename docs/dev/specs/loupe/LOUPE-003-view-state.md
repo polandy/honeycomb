@@ -24,7 +24,8 @@ connection ids, `null` while never stored. A write names only the keys it change
 (BROWSE-004): `path` (the folder, at most 4096 bytes), `subfolders` and `fileId` (the focused
 photo, `null` for none); a write replaces it whole, and a write of `null` clears it.
 `edit_copy_selection` keeps which settings *Copy settings* checks (EDIT-006.1), a boolean per
-setting id, replaced whole and cleared by `null`. The info
+setting id, replaced whole and cleared by `null`. `info_overlay` keeps what the info overlay shows
+(EDIT-009): `off`, `histogram` or `details`. The info
 panel's width and the Nextcloud navigation toggle stay in browser storage (LOUPE-001), since they
 depend on the device's screen.
 
@@ -122,6 +123,7 @@ toggle themselves: LOUPE-001. The settings: SETTINGS-001.
 | 2026-11-24 | `reject_hint_seen` for the first-reject hint (LOUPE-003.9) |
 | 2026-12-09 | A write of `browse_position: null` clears the Browse position (LOUPE-003.11) |
 | 2026-12-24 | `edit_copy_selection` for the settings to copy (LOUPE-003.12, EDIT-006, task T16) |
+| 2026-12-25 | `info_overlay` for the state of the info overlay (LOUPE-003.13, EDIT-009, task T30) |
 | 2026-11-22 | The four keys are snake_case, like every other stored key (no read of the old names: no production install yet) |
 
 ### LOUPE-003.10 – Immich filters per connection
@@ -151,3 +153,11 @@ toggle themselves: LOUPE-001. The settings: SETTINGS-001.
   answer has it as stored; a value that is not an object of 1 to 60 setting ids (a lower-case letter,
   then up to 39 letters, digits or hyphens) with boolean values is refused with `400` `request`, and
   nothing is stored
+
+### LOUPE-003.13 – The state of the info overlay
+
+- **Given** a stored state of the info overlay, or none
+- **When** the client writes `{"info_overlay": "off"}`, `"histogram"` or `"details"`
+- **Then** the state is stored, the other keys keep their values, and a read answers it; any other
+  value, `null` too, is refused with `400` `request` and nothing is stored; the client reads a value
+  it does not know as `off`

@@ -28,8 +28,8 @@ const props = defineProps<{
 }>()
 
 const emit = defineEmits<{
-	/** The edited photo shows. */
-	drawn: []
+	/** The edited photo shows, on this canvas. */
+	drawn: [canvas: HTMLCanvasElement]
 	/** This browser could not draw the edit. */
 	undrawn: [edit: EditWrite]
 }>()
@@ -63,7 +63,7 @@ function paint() {
 	}
 	context.painter.paint(canvas.value, source.value, edit.settings)
 	isPainted.value = true
-	emit('drawn')
+	emit('drawn', canvas.value)
 }
 
 /** Loads the tiers still missing and draws each; without the sharp one the small one stays. */

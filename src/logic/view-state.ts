@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { BrowsePosition } from './browse-position.ts'
 import type { StoredImmichFilters } from './immich-filter-storage.ts'
+import type { InfoState } from './info-overlay/state.ts'
 
 /** The loupe's per-user state that is not a setting, kept on the server (ADR 0019). */
 export interface ViewState {
@@ -14,8 +15,8 @@ export interface ViewState {
 
 export type ViewStateKey = keyof ViewState
 
-/** What a write may carry: any boolean key, the year whose year-in-review hint was closed (STATS-001.48) Immich filters per connection (IMMICH-002.32), and which settings Copy settings carries (LOUPE-003.12). */
-export type ViewStatePatch = Partial<ViewState> & { year_review_hint_closed?: number, immich_filters?: Readonly<Record<string, StoredImmichFilters>>, immich_album_filters?: Readonly<Record<string, StoredImmichFilters>>, browse_position?: BrowsePosition | null, edit_copy_selection?: Readonly<Record<string, boolean>> | null }
+/** What a write may carry: any boolean key, the year whose year-in-review hint was closed (STATS-001.48) Immich filters per connection (IMMICH-002.32), which settings Copy settings carries (LOUPE-003.12), and what the info overlay shows (LOUPE-003.13). */
+export type ViewStatePatch = Partial<ViewState> & { year_review_hint_closed?: number, immich_filters?: Readonly<Record<string, StoredImmichFilters>>, immich_album_filters?: Readonly<Record<string, StoredImmichFilters>>, browse_position?: BrowsePosition | null, edit_copy_selection?: Readonly<Record<string, boolean>> | null, info_overlay?: InfoState }
 
 /** Each key's stored value, null while it was never stored. */
 export type StoredViewState = { [Key in ViewStateKey]: boolean | null }

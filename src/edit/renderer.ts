@@ -41,6 +41,8 @@ export interface Renderer {
 	draw(settings: EditSettings, view: View, compare?: { readonly split: CanvasArea | null }): void
 	/** The last picture; a pixel outside the photo is black. */
 	readPixels(): PixelGrid
+	/** The last picture's RGBA pixels at no more than `maxEdge`, bottom row first, without the split; the canvas stays as it is. */
+	sample(maxEdge: number): Uint8ClampedArray
 	/** How long the last picture took to draw; null before the first. */
 	frameMs(): number | null
 	dispose(): void
@@ -62,6 +64,9 @@ const LEVELS = 255
 const RGBA_SIZE = 4
 const RGB_SIZE = 3
 const NO_AIRLIGHT: Rgb = [0, 0, 0]
+
+/** The unit of the texture a sample is drawn into; the picture and its maps keep theirs. */
+const SAMPLE_UNIT = 2
 
 /** A blurred map's value for the shader. */
 function mapValue(value: number | Rgb | undefined): number {
@@ -164,7 +169,8 @@ export function createRenderer(canvas: RenderCanvas, { clock = () => performance
 			}
 		}
 	}
-	const paint = ({ settings, view, split }: NonNullable<typeof last>) => {
+	/** What draws the source with an edit into the bound target. */
+	const brush = (view: View, crop: EditSettings['crop']) => {
 		if (source === null) {
 			throw new Error('The renderer has no source.')
 		}
@@ -172,17 +178,7 @@ export function createRenderer(canvas: RenderCanvas, { clock = () => performance
 			throw new EditingUnavailableError('the browser took the WebGL2 context away')
 		}
 		const { kind, width, height } = source
-		const { w, h, angle } = frameOf(settings.crop, source)
-		// Setting a canvas size clears the canvas, also to the same size.
-		if (canvas.width !== view.canvas.width || canvas.height !== view.canvas.height) {
-			canvas.width = view.canvas.width
-			canvas.height = view.canvas.height
-		}
-		gl.viewport(0, 0, view.canvas.width, view.canvas.height)
-		// Over its limit WebGL draws into a smaller buffer without an error.
-		if (gl.drawingBufferWidth < view.canvas.width || gl.drawingBufferHeight < view.canvas.height) {
-			throw new TextureTooLargeError(Math.max(view.canvas.width, view.canvas.height), Math.max(gl.drawingBufferWidth, gl.drawingBufferHeight))
-		}
+		const { w, h, angle } = frameOf(crop, source)
 		const { compiled } = program
 		const { airlight } = pictures
 		const facts = factsOf(source)
@@ -194,6 +190,20 @@ export function createRenderer(canvas: RenderCanvas, { clock = () => performance
 			crop: { size: { width: w, height: h }, angle },
 			airlight,
 		})
+		return { kind, facts, show }
+	}
+	const paint = ({ settings, view, split }: NonNullable<typeof last>) => {
+		const { kind, facts, show } = brush(view, settings.crop)
+		// Setting a canvas size clears the canvas, also to the same size.
+		if (canvas.width !== view.canvas.width || canvas.height !== view.canvas.height) {
+			canvas.width = view.canvas.width
+			canvas.height = view.canvas.height
+		}
+		gl.viewport(0, 0, view.canvas.width, view.canvas.height)
+		// Over its limit WebGL draws into a smaller buffer without an error.
+		if (gl.drawingBufferWidth < view.canvas.width || gl.drawingBufferHeight < view.canvas.height) {
+			throw new TextureTooLargeError(Math.max(view.canvas.width, view.canvas.height), Math.max(gl.drawingBufferWidth, gl.drawingBufferHeight))
+		}
 		show(settings)
 		if (split !== null) {
 			// The unedited picture overwrites the edit there, so it goes through the same stages.
@@ -255,6 +265,30 @@ export function createRenderer(canvas: RenderCanvas, { clock = () => performance
 			// The browser may have cleared the canvas since the last draw.
 			const { kind, size } = paint(last)
 			return gridOf(kind, size, read(size))
+		},
+		sample: (maxEdge) => {
+			assertAlive()
+			if (last === null) {
+				throw new Error('The renderer has drawn nothing yet.')
+			}
+			const { settings, view } = last
+			const { show } = brush(view, settings.crop)
+			const scale = Math.min(1, maxEdge / Math.max(view.canvas.width, view.canvas.height))
+			const width = Math.max(1, Math.round(view.canvas.width * scale))
+			const height = Math.max(1, Math.round(view.canvas.height * scale))
+			const texture = createTexture(gl, SAMPLE_UNIT, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null))
+			const target = gl.createFramebuffer()
+			gl.bindFramebuffer(gl.FRAMEBUFFER, target)
+			try {
+				gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0)
+				gl.viewport(0, 0, width, height)
+				show(settings)
+				return new Uint8ClampedArray(read({ width, height }).buffer)
+			} finally {
+				gl.bindFramebuffer(gl.FRAMEBUFFER, null)
+				gl.deleteFramebuffer(target)
+				gl.deleteTexture(texture)
+			}
 		},
 		frameMs: () => {
 			assertAlive()
