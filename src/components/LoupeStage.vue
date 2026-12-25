@@ -4,7 +4,9 @@
 -->
 <script setup lang="ts">
 import type { QualityOf } from '../hashes/quality-of.ts'
+import type { Decision } from '../logic/decision.ts'
 import type { ImageUrlFor } from '../logic/image-tiers.ts'
+import type { LoupeCounter } from '../logic/immich-paging.ts'
 import type { SourceEntry } from '../logic/listing.ts'
 import type { GestureAction, GesturePointer, SwipeDirection, SwipeSetting } from '../logic/loupe-gesture.ts'
 import type { PinchCentre, Size, Zoom } from '../logic/loupe-zoom.ts'
@@ -14,9 +16,11 @@ import type { ObserveSize } from '../shared/observe-size.ts'
 
 import { computed, onBeforeUnmount, onMounted, reactive, ref, useTemplateRef, watch } from 'vue'
 import EditedPicture from '../edit/EditedPicture.vue'
+import LoupeInfoOverlay from './LoupeInfoOverlay.vue'
 import LoupeSwipeHint from './LoupeSwipeHint.vue'
 import PreviewFallback from './PreviewFallback.vue'
 import { videoUrl as apiVideoUrl } from '../api/index.ts'
+import { useEditContext } from '../edit/edit-context.ts'
 import { useShownEdits } from '../edit/shown-edits.ts'
 import { fullLongEdge, imageMember, loupeSources } from '../logic/image-tiers.ts'
 import { DEFAULT_SWIPES, loupeGestures, swipeHint } from '../logic/loupe-gesture.ts'
@@ -24,6 +28,7 @@ import { FIT, fitSize, fullScale, isZoomed, panBy, pinchZoom, spotOf, toggleZoom
 import { badgeExtension } from '../logic/pair-badge.ts'
 import { focusTileCentre } from '../logic/sharpness.ts'
 import { isVideoEntry } from '../logic/video.ts'
+import { useShownImages } from '../loupe/shown-images.ts'
 import { t } from '../shared/l10n.ts'
 import { useTurnOf } from '../shared/turn-context.ts'
 
@@ -45,7 +50,9 @@ const props = withDefaults(defineProps<{
 	qualityOf?: QualityOf
 	/** The URL a video plays from (LOUPE-001.45). */
 	videoUrl?: (path: string) => string
-}>(), { keepZoom: false, swipes: () => DEFAULT_SWIPES, qualityOf: () => null, videoUrl: apiVideoUrl })
+	/** What the info overlay says of the shown photo; without it the stage has no overlay, as in the series viewer. */
+	info?: { readonly decision: Decision, readonly counter: LoupeCounter | null } | null
+}>(), { keepZoom: false, swipes: () => DEFAULT_SWIPES, qualityOf: () => null, videoUrl: apiVideoUrl, info: null })
 
 const emit = defineEmits<{
 	page: [step: -1 | 1]
@@ -78,6 +85,8 @@ const broken = reactive(new Set<string>())
 const unplayable = reactive(new Set<PictureId>())
 /** The photos an image of which has loaded. */
 const loaded = reactive(new Set<PictureId>())
+const images = useShownImages()
+const infoOverlay = useEditContext()?.infoOverlay
 
 const turnOf = useTurnOf()
 const edits = useShownEdits(() => props.pictures.slice(Math.max(0, props.index - 1), props.index + 2))
@@ -143,6 +152,7 @@ watch(() => props.index, () => {
 	dragX.value = 0
 	liftY.value = 0
 	liftSwipe.value = null
+	images.keep(new Set(slides.value.map((slide) => slide.member.fileId)))
 })
 watch(() => isVideoEntry(member.value) || loaded.has(member.value.fileId) || sourceOf(member.value, true) === null, (painted) => emit('painted', painted), { immediate: true })
 watch(() => (zoomed.value ? zoomPercent(zoom.value, maxScale.value) : null), (percent) => emit('update:zoom', percent), { immediate: true })
@@ -203,6 +213,12 @@ function act(action: GestureAction | null) {
 		case 'pinch':
 			zoom.value = pinchZoom(pinchFrom.zoom, pinchFrom.centre, centred(action.centre), maxScale.value, fitted.value, size.value)
 			break
+		case 'two-finger-tap':
+			zoom.value = pinchFrom.zoom
+			if (props.info !== null) {
+				infoOverlay?.step()
+			}
+			break
 		case 'pinch-end':
 			zoom.value = zoomed.value ? zoom.value : FIT
 			break
@@ -226,9 +242,16 @@ function onPointerDown(event: PointerEvent) {
 function onLoad(fileId: PictureId, event: Event) {
 	const image = event.target as HTMLImageElement
 	loaded.add(fileId)
+	images.take(fileId, { element: image, edited: false })
 	if (image.naturalWidth > 0 && image.naturalHeight > 0) {
 		aspects.set(fileId, image.naturalWidth / image.naturalHeight)
 	}
+}
+
+/** Notes that the photo's edit shows. */
+function onDrawn(fileId: PictureId, canvas: HTMLCanvasElement) {
+	loaded.add(fileId)
+	images.take(fileId, { element: canvas, edited: true })
 }
 
 let stopObserving = () => undefined as void
@@ -303,7 +326,7 @@ defineExpose({
 						height: `${slide.height}px`,
 						transform: imageTransform(slide),
 					}"
-					@drawn="loaded.add(slide.member.fileId)"
+					@drawn="onDrawn(slide.member.fileId, $event)"
 					@undrawn="edits.giveUp" />
 				<img
 					v-else-if="slide.src !== null"
@@ -326,6 +349,13 @@ defineExpose({
 					:style="{ width: `${slide.width}px`, height: `${slide.height}px` }" />
 			</div>
 		</div>
+		<LoupeInfoOverlay
+			v-if="props.info !== null"
+			:pictures="props.pictures"
+			:index="props.index"
+			:image="images.of(member.fileId, edited !== null)"
+			:decision="props.info.decision"
+			:counter="props.info.counter" />
 		<LoupeSwipeHint v-if="hint" :hint="hint" />
 	</div>
 </template>

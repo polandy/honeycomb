@@ -17,6 +17,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, wa
 import NcButton from '@nextcloud/vue/components/NcButton'
 import EditChips from '../edit/EditChips.vue'
 import ExportButton from '../edit/ExportButton.vue'
+import InfoOverlayButton from './InfoOverlayButton.vue'
 import AppIcon from './AppIcon.vue'
 import FileKindChip from './FileKindChip.vue'
 import LoupeContextLine from './LoupeContextLine.vue'
@@ -308,6 +309,7 @@ const NAME_SEPARATOR = '·'
 				<AppIcon name="info" />
 			</template>
 		</NcButton>
+		<InfoOverlayButton />
 		<ExportButton v-if="!folded" />
 		<NcButton
 			v-if="fullscreen.available && !folded"

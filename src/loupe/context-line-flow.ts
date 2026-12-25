@@ -1,11 +1,11 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { CullFilterName, LoupeContext } from '../logic/context-line.ts'
-import type { Flag } from '../logic/decision.ts'
 import type { RatingComparison } from '../logic/picture-filter.ts'
 
 import { contextSegments, folderSegments } from '../logic/context-line.ts'
 import { formatNumber, t } from '../shared/l10n.ts'
+import { flagWord } from './info-overlay-text.ts'
 
 /** Where the photos of a folder cull come from. */
 export interface CullContextInput {
@@ -21,23 +21,11 @@ export interface CullContextInput {
 
 const COMPARISON_SYMBOLS: Readonly<Record<RatingComparison, string>> = { 'at-least': '≥', 'at-most': '≤', exactly: '=' }
 
-/** The flag filter's chip words. */
-function flagName(flag: Flag): string {
-	switch (flag) {
-		case 'picked':
-			return t('honeycomb', 'Picked')
-		case 'unflagged':
-			return t('honeycomb', 'Unflagged')
-		case 'rejected':
-			return t('honeycomb', 'Rejected')
-	}
-}
-
 /** The filter segment's words, e.g. *Filter: Rejected*. */
 function filterLabel(filter: CullFilterName): string {
 	switch (filter.kind) {
 		case 'flags':
-			return t('honeycomb', 'Filter: {names}', { names: filter.flags.map(flagName).join(', ') })
+			return t('honeycomb', 'Filter: {names}', { names: filter.flags.map(flagWord).join(', ') })
 		case 'rating':
 			return t('honeycomb', 'Filter: {comparison} {rating}★', { comparison: COMPARISON_SYMBOLS[filter.comparison], rating: formatNumber(filter.rating) })
 		case 'count':

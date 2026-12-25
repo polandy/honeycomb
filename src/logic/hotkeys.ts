@@ -29,7 +29,7 @@ export type HotkeyCommand
 		| 'grid' | 'loupe' | 'zoom' | 'zoom-in' | 'zoom-out' | 'fullscreen' | 'header' | 'info' | 'close' | 'flag-buttons'
 		| 'filter-bar' | 'filters-off' | 'search' | 'select-all' | 'select-none'
 		| 'toggle-view' | 'undo' | 'redo' | 'shortcuts' | 'delete' | 'move' | 'copy' | 'download' | 'review-rejects' | 'compare' | 'lookalikes' | 'pick-rest' | 'tag' | 'file-names'
-		| 'rotate-left' | 'rotate-right' | 'previous-series' | 'next-series' | 'previous-folder' | 'next-folder' | 'done-next-folder' | 'edit' | 'copy-settings' | 'paste-settings' | 'export'
+		| 'rotate-left' | 'rotate-right' | 'previous-series' | 'next-series' | 'previous-folder' | 'next-folder' | 'done-next-folder' | 'edit' | 'copy-settings' | 'paste-settings' | 'export' | 'info-overlay'
 
 /** What a key does: decide (and maybe go to the next photo) or run a command. */
 export type HotkeyAction
@@ -85,6 +85,7 @@ export const KEYMAP: readonly KeymapEntry[] = [
 	{ id: 'fullscreen', group: 'views', caps: ['F'] },
 	{ id: 'header', group: 'views', caps: ['Tab'] },
 	{ id: 'info', group: 'views', caps: ['I'] },
+	{ id: 'info-overlay', group: 'views', caps: ['Shift+I'] },
 	{ id: 'file-names', group: 'views', caps: ['Shift+J'] },
 	{ id: 'close', group: 'views', caps: ['Esc'] },
 	{ id: 'edit', group: 'edit', caps: ['Shift+E'] },
@@ -187,7 +188,7 @@ function ctrlKey(event: HotkeyEvent, key: string): HotkeyAction | null {
 /** Copy and paste of the edit's settings, the same keys in the loupe and inside Edit (EDIT-006). */
 export const COPY_COMMANDS = { c: 'copy-settings', v: 'paste-settings' } as const
 /** The keys that do the same in the loupe and inside Edit. */
-const SHARED_COMMANDS = { ...COPY_COMMANDS, s: 'export' } as const
+const SHARED_COMMANDS = { ...COPY_COMMANDS, s: 'export', i: 'info-overlay' } as const
 
 const SHIFT_COMMANDS: Readonly<Record<string, HotkeyCommand>> = { '?': 'shortcuts', p: 'pick-rest', j: 'file-names', e: 'edit', ...SHARED_COMMANDS, '<': 'rotate-left', '>': 'rotate-right', ' ': 'previous' }
 
@@ -251,7 +252,7 @@ export function hotkey(event: HotkeyEvent, state: HotkeyState): { action: Hotkey
 }
 
 /** What a key does inside Edit, where the culling keys do nothing (EDIT-004). */
-export type EditKeyAction = 'edit-auto' | 'before' | 'undo' | 'redo' | 'zoom' | 'done' | 'previous' | 'next' | 'copy-settings' | 'paste-settings' | 'export'
+export type EditKeyAction = 'edit-auto' | 'before' | 'undo' | 'redo' | 'zoom' | 'done' | 'previous' | 'next' | 'copy-settings' | 'paste-settings' | 'export' | 'info-overlay'
 
 const EDIT_STEP_KEYS: Readonly<Record<string, EditKeyAction>> = { ArrowLeft: 'previous', ArrowRight: 'next' }
 
