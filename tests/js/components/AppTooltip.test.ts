@@ -35,9 +35,12 @@ function mountPage() {
 const bubble = () => document.getElementById(TIP_ID)!
 const isShown = () => bubble().style.display !== 'none'
 
-/** Dispatches a pointer event on the element and lets Vue render. */
+let mouseX = 0
+
+/** Dispatches a pointer event on the element, at a new place unless told, and lets Vue render. */
 async function pointer(target: Element, type: string, init: PointerEventInit & { relatedTarget?: Element | null } = {}) {
-	target.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerType: 'mouse', isPrimary: true, ...init }))
+	mouseX += 1
+	target.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerType: 'mouse', isPrimary: true, clientX: mouseX, ...init }))
 	await flushPromises()
 }
 
@@ -64,6 +67,38 @@ describe('blockedTip', () => {
 
 describe('AppTooltip', () => {
 	afterEach(() => document.body.replaceChildren())
+
+	// spec: APP-002.1
+	it('shows nothing on a control that came under the resting mouse, until the mouse moves', async () => {
+		const page = mountPage()
+		const place = { clientX: 5000, clientY: 20 }
+		await pointer(page.control('.plain'), 'pointermove', place)
+
+		await pointer(page.control('.pick'), 'pointerover', place)
+		page.fire()
+		await flushPromises()
+		expect(isShown()).toBe(false)
+
+		await pointer(page.control('.pick'), 'pointermove', { ...place, clientX: place.clientX + 1 })
+		page.fire()
+		await flushPromises()
+		expect(isShown()).toBe(true)
+		expect(bubble().textContent).toContain('Pick')
+	})
+
+	// spec: APP-002.1, APP-002.5
+	it('leaves Escape to the page while a control only came under the resting mouse', async () => {
+		const page = mountPage()
+		const place = { clientX: 6000, clientY: 20 }
+		await pointer(page.control('.plain'), 'pointermove', place)
+		await pointer(page.control('.pick'), 'pointerover', place)
+		page.fire()
+		const escape = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })
+
+		page.control('.plain').dispatchEvent(escape)
+
+		expect(escape.defaultPrevented).toBe(false)
+	})
 
 	// spec: APP-002.1, APP-002.7
 	it('shows the label and key of the hovered control after the delay, described by the bubble', async () => {

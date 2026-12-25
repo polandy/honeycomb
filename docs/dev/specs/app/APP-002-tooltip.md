@@ -60,7 +60,9 @@ Controls whose tooltip names a key or needs a word of its own:
 - **When** the mouse rests on it for 400 ms
 - **Then** its tooltip shows, and hides when the mouse leaves for a place that is neither the
   control nor the bubble; moving on to another control while one shows, or within 300 ms after
-  one hid, shows the next one at once; leaving before 400 ms shows nothing
+  one hid, shows the next one at once; leaving before 400 ms shows nothing; a control that
+  comes under the resting mouse, as when a strip opens there, shows none until the mouse moves,
+  so *Escape* still reaches the page
 
 ### APP-002.2 – Keyboard focus shows it
 
@@ -191,4 +193,4 @@ Controls whose tooltip names a key or needs a word of its own:
 | 2026-12-10 | The file marker's tooltip becomes a bubble with a sentence and a legend (APP-002.11, GRID-001.37) |
 | 2026-12-21 | A tooltip on every control, the bubble kept 1.5 s after a long press, hold and drag controls, the reason of a control that cannot run (APP-002.12 to .16, gaps; photo editing step E28); the decision controls keep APP-002.10 |
 | 2026-12-22 | The mode label of the toolbar and the loupe's title row has a tooltip (BROWSE-002.18, honeycomb-603) |
-| 2026-12-25 | APP-002.12 to .16 built: every control has its tooltip, `blockedTip` says why a control cannot run, the lint rule `no-native-title` (honeycomb-711) |
+| 2026-12-25 | APP-002.12 to .16 built: every control has its tooltip, `blockedTip` says why a control cannot run, the lint rule `no-native-title`; focus the app sets after another key shows no tooltip, so one *Escape* closes a dialog (APP-002.2), and neither does a control that comes under the resting mouse (APP-002.1, honeycomb-711) |

@@ -72,7 +72,9 @@ for (const [device, viewport] of Object.entries(TOUCH_SCREENS)) {
 			await expectOnTop(page, bubble)
 			await expect(info).toHaveAttribute('aria-pressed', 'false')
 			// The lifted button eases back from its pressed look first.
-			await expect.poll(() => info.boundingBox()).toEqual(before)
+			await expect(info).toHaveCSS('scale', 'none')
+			await expect(info).toHaveCSS('transform', 'none')
+			expect(await info.boundingBox()).toEqual(before)
 			await page.clock.runFor(STAY_MS)
 			await expect(bubble).toBeHidden()
 			await info.tap()
@@ -88,7 +90,7 @@ for (const [device, viewport] of Object.entries(TOUCH_SCREENS)) {
 			const cancel = picker.getByRole('button', { name: 'Cancel' })
 			const bubble = page.getByRole('tooltip')
 			// The panel holds the focus once its fade-in has ended.
-			await expect.poll(() => picker.evaluate((element) => element.contains(document.activeElement))).toBe(true)
+			await expect(picker.locator(':focus')).toHaveCount(1)
 
 			await press(page, cancel, LONG_PRESS_MS)
 			await expect(bubble).toContainText('Cancel')
