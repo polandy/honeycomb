@@ -6,7 +6,7 @@ import type { Size } from '../logic/loupe-zoom.ts'
 
 import { buildAux, MAPS_EDGE } from '../logic/edit/aux.ts'
 import { scaledCanvas } from './canvas-scale.ts'
-import { context2dOf, createCanvas } from './webgl-support.ts'
+import { context2dOf, createCanvas, READABLE } from './webgl-support.ts'
 
 type Pixels = ImageBitmap | HTMLImageElement | HTMLCanvasElement | ImageData
 
@@ -37,9 +37,6 @@ export function mapsSize({ width, height }: Size): Size {
 export function sizeOfPixels(image: Pixels): Size {
 	return 'naturalWidth' in image ? { width: image.naturalWidth, height: image.naturalHeight } : image
 }
-
-/** The reading of its pixels keeps a canvas in memory instead of on the GPU. */
-const READABLE = { willReadFrequently: true } as const
 
 /** The pixels of the picture at a smaller size. */
 function reduced(image: Pixels, size: Size, newCanvas: () => HTMLCanvasElement): ImageData {

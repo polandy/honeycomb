@@ -6,6 +6,9 @@ const WEBGL2 = 'webgl2'
 /** The context every edit is drawn with; a canvas answers a second ask with the same one. */
 const CONTEXT_OPTIONS: WebGLContextAttributes = { antialias: false, depth: false, premultipliedAlpha: false }
 
+/** Keeps a 2D canvas in memory: a read from the GPU copies all of it and stops the page. */
+export const READABLE = { willReadFrequently: true } as const
+
 /** A canvas an edit can be drawn on. */
 export type RenderCanvas = HTMLCanvasElement | OffscreenCanvas
 

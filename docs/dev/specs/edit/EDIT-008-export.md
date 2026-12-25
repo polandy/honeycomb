@@ -55,9 +55,11 @@ JPEG from the listing.
 
 **The device's limit** is measured once per page: one pixel is drawn into the far corner of a square
 canvas and read back, at 16384 px, then 8192 px, then 4096 px, and the first size that gives the
-pixel back is the limit. WebGL's `MAX_TEXTURE_SIZE` and `MAX_VIEWPORT_DIMS` bound it as well. Where
-none of the three gives the pixel back, the limit is 4096 px. A canvas whose drawing buffer the
-browser made smaller than asked fails instead of giving a small or black copy.
+pixel back is the limit. The canvas is kept in memory, as a read from the GPU would copy all of it
+and stop the page, on a slow machine for seconds. WebGL's `MAX_TEXTURE_SIZE` and
+`MAX_VIEWPORT_DIMS` bound it as well. Where none of the three gives the pixel back, the limit is
+4096 px. A canvas whose drawing buffer the browser made smaller than asked fails instead of giving a
+small or black copy.
 
 **The render.** One pass into a canvas outside the page, freed afterwards. A copy smaller than the
 photo is rendered from a picture reduced in halves first, so fine detail does not flicker into

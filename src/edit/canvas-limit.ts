@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { RenderCanvas } from './webgl-support.ts'
 
-import { createCanvas, createRenderCanvas, openContext, releaseContext } from './webgl-support.ts'
+import { context2dOf, createCanvas, createRenderCanvas, openContext, READABLE, releaseContext } from './webgl-support.ts'
 
 /** The edge probed first and the one probed last, which also holds where no probe does. */
 const LARGEST_EDGE = 16384
@@ -23,10 +23,7 @@ function drawableEdge(canvas: RenderCanvas): number {
 function holdsPixel(canvas: HTMLCanvasElement, edge: number): boolean {
 	canvas.width = edge
 	canvas.height = edge
-	const context = canvas.getContext('2d')
-	if (context === null) {
-		return false
-	}
+	const context = context2dOf(canvas, READABLE)
 	context.fillStyle = WHITE
 	context.fillRect(edge - 1, edge - 1, 1, 1)
 	const [level] = context.getImageData(edge - 1, edge - 1, 1, 1).data
@@ -43,7 +40,7 @@ export function canvasLimit(newRenderCanvas: () => RenderCanvas = createRenderCa
 		try {
 			return holdsPixel(canvas, edge)
 		} catch {
-			// A browser may also refuse to read a canvas it could not make.
+			// A browser may also give no context for a canvas it could not make, or refuse to read it.
 			return false
 		} finally {
 			canvas.width = 0
