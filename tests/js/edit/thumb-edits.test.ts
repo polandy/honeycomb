@@ -6,7 +6,7 @@ import type { XmpCacheRow } from '../../../src/logic/xmp-cache.ts'
 
 import { flushPromises } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { defineComponent, h } from 'vue'
+import { defineComponent, h, shallowRef } from 'vue'
 import { useCachedThumbs, XMP_LOOKUP } from '../../../src/edit/thumb-edits.ts'
 import { imageMember } from '../../../src/logic/image-tiers.ts'
 import { logger } from '../../../src/shared/logger.ts'
@@ -91,6 +91,41 @@ describe('the edits of photos that are not in the open folder', () => {
 
 		expect(texts(wrapper)).toEqual(['plain'])
 		expect(logger.warn).toHaveBeenCalledWith('Could not read the edit of a thumbnail; it shows the photo without it', expect.anything())
+	})
+
+	// spec: EDIT-007.9
+	it('are none for a sidecar that writes only default settings', async () => {
+		const { wrapper } = mountViews([[photoOf(1)]], async () => [row(101, JSON.stringify({ 'crs:Exposure2012': '0.00', 'crs:HasSettings': 'True' }))])
+		await flushPromises()
+
+		expect(texts(wrapper)).toEqual(['plain'])
+	})
+
+	// spec: EDIT-007.2
+	it('are read again for a photo whose sidecars changed', async () => {
+		const { context } = fakeEditContext()
+		const asked = vi.fn(async (ids: readonly number[]) => ids.includes(101) ? [row(101, BRIGHT)] : [])
+		const photos = shallowRef([photoOf(1, [99])])
+		const Page = defineComponent({ setup: () => () => h(View, { photos: photos.value }) })
+		const { wrapper } = mountWithEdit(Page, {}, { context, provide: { [XMP_LOOKUP as symbol]: asked } })
+		await flushPromises()
+
+		photos.value = [photoOf(1, [101])]
+		await flushPromises()
+
+		expect(texts(wrapper)).toEqual(['1 whole 600'])
+	})
+
+	// spec: EDIT-007.2
+	it('read the sizes of a few photos at a time', async () => {
+		const { context } = fakeEditContext()
+		const sizing = vi.fn(() => new Promise<typeof SIZE>(() => undefined))
+		context.photos.sizeOf = sizing
+		const ids = [1, 2, 3, 4, 5, 6, 7]
+		mountWithEdit(View, { photos: ids.map((id) => photoOf(id)) }, { context, provide: { [XMP_LOOKUP as symbol]: async () => ids.map((id) => row(id + 100, BRIGHT)) } })
+		await flushPromises()
+
+		expect(sizing).toHaveBeenCalledTimes(4)
 	})
 
 	// spec: EDIT-007.2

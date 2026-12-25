@@ -191,4 +191,22 @@ describe('a compare pane of an edited photo', () => {
 
 		expect(pane.get('.compare-two__overlays').attributes('style')).toBeUndefined()
 	})
+
+	// spec: EDIT-007.2
+	it('turns the overlays with a photo the sidecar turned', () => {
+		const turned = writeOf({ values: {}, grayscale: true, crop: null }, 6)
+		const pane = mountPane(FITTED, [0], { clipping: true, edits: [{ edit: turned, frame: { width: 400, height: 600 } }, null] })
+
+		const overlays = pane.get('.compare-two__turned').element as HTMLElement
+		expect(overlays.style.transform).toBe('matrix(0, 1, -1, 0, 0, 0)')
+		expect([parseFloat(overlays.style.width), parseFloat(overlays.style.left)]).toEqual([150, -25])
+		expect(overlays.querySelector('.compare-two__clipping')).not.toBeNull()
+	})
+
+	// spec: EDIT-007.2
+	it('gives the position navigator the side\'s edit', () => {
+		const pane = mountPane({ ...FITTED, views: [AT_100, AT_100] }, [0], { edits: [{ edit: cropped, frame: { width: 300, height: 400 } }, null] })
+
+		expect(pane.findComponent(CompareNavigator).props('thumb')).toEqual({ picture: PICTURES[0], edit: cropped })
+	})
 })

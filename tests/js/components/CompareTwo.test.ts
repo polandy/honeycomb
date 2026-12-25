@@ -458,4 +458,35 @@ describe('the compare of an edited photo', () => {
 		expect(pane.props('edits')[1]).toBeNull()
 		expect(pane.props('geometries').map(({ image }) => image)).toEqual([{ width: 300, height: 400 }, { width: 6000, height: 4000 }])
 	})
+
+	/** The compare with IMG_1 cropped to its left half, and IMG_2's face only if asked. */
+	async function mountCropped(props: Record<string, unknown> = {}) {
+		const settings = { ...exposed(1), crop: { cx: -150, cy: 0, w: 300, h: 400, angle: 0 } }
+		const { context } = fakeEditContext({ stated: new Map([[1, writeOf(settings)]]), stored: new Map([[1, settings]]) })
+		const wrapper = mountTwo(props, 1200, 800, { [EDIT_CONTEXT as symbol]: context })
+		await flushPromises()
+		return wrapper
+	}
+
+	// spec: EDIT-007.2
+	it('measures the peaking of a cropped photo on the part of the original it shows', async () => {
+		const worker = fakeWorker()
+		const wrapper = await mountCropped({ startPeaking: () => worker })
+
+		await press(wrapper, 'F', { shiftKey: true })
+
+		expect(worker.posted[0]!.part).toEqual({ x: 0, y: 0, width: 0.5, height: 1 })
+		expect(worker.posted[1]!.part).toEqual({ x: 0, y: 0, width: 1, height: 1 })
+	})
+
+	// spec: EDIT-007.2
+	it('jumps to a face of the original where the cropped picture draws it', async () => {
+		const face = { x: 0.2, y: 0.3, width: 0.1, height: 0.2 }
+		const wrapper = await mountCropped({ loadFaces: async (picture: Picture<ListingEntry>) => ({ faces: picture.baseName === 'IMG_1' ? [face] : [], failed: false }) })
+
+		await press(wrapper, 'j')
+
+		// The face's middle lies at a quarter of the original, so at half of the left-half crop.
+		expect(wrapper.findAllComponents(ComparePane)[0]!.props('pair').views[0]!.cx).toBeCloseTo(150)
+	})
 })

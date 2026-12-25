@@ -135,6 +135,17 @@ describe('the names of buttons that hold a thumbnail', () => {
 		expect(wrapper.get(selector).attributes('aria-label')).toMatch(/, edited$/)
 	})
 
+	// spec: EDIT-007.3
+	it.each([['a series card', SeriesCompareCard, { picture: photo(1), index: 0, active: false, decision: UNDECIDED, imageUrl: urlFor, photoWidth: null }, '.series-compare__photo'], ['the cull\'s thumbnails', PictureThumbs, { pictures: [photo(1)], action: 'Rescue', tone: 'error', imageUrl: urlFor }, '.picture-thumbs__tile']] as const)('end in ", edited" for %s, and not without an edit', async (_name, component, props, selector) => {
+		const view = { name: _name, component, props, isCached: false }
+		const { wrapper } = await mounted(view)
+		const plain = await mounted(view, { edited: false })
+
+		const nameOf = (mount: typeof wrapper) => mount.get(selector).attributes('aria-label') ?? mount.get(selector).text()
+		expect(nameOf(wrapper)).toMatch(/IMG_1.*, edited$/)
+		expect(nameOf(plain.wrapper)).not.toContain('edited')
+	})
+
 	// spec: EDIT-007.2
 	it('a pair card shows the original\'s edit from its own sidecars', async () => {
 		const facts = copyFacts({ sidecars: [], originals: [{ members: [member(10, '/Photos/01-city-a/IMG_3107.jpg', 'same')], sidecars: [{ fileId: 110 }] }] })
