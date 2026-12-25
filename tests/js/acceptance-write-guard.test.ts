@@ -66,6 +66,21 @@ describe('isUnlistedWrite', () => {
 		expect(isUnlistedWrite(method, `${API}/${endpoint}`, BASE)).toBe(true)
 	})
 
+	it('lets the flags lookup, a read by POST, through', () => {
+		expect(isUnlistedWrite('POST', `${API}/flags/lookup`, BASE)).toBe(false)
+		expect(isUnlistedWrite('POST', `${PRETTY_API}/flags/lookup`, BASE)).toBe(false)
+	})
+
+	it.each([
+		['POST', 'flags'],
+		['POST', 'flags/lookup/x'],
+		['POST', 'flags/lookups'],
+		['PUT', 'flags/lookup'],
+		['DELETE', 'flags/lookup'],
+	])('blocks %s %s next to the flags lookup', (method, endpoint) => {
+		expect(isUnlistedWrite(method, `${API}/${endpoint}`, BASE)).toBe(true)
+	})
+
 	it.each([
 		['PUT', 'immich/c1/counts'],
 		['DELETE', 'immich/c1/assets'],

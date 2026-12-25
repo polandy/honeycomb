@@ -31,6 +31,7 @@ export function useSeries(api: VisualHashApi & QualityApi, storage: BrowserStora
 		seriesOf: computed(() => seriesMembers(everySeries.value)),
 		openSeries: computed(() => openSeries(everySeries.value, (picture) => hashes.stateOf(picture) === 'pending')),
 		holdHashes: hashes.hold,
+		hashesPending: hashes.pending,
 		hashProgress: hashes.progress,
 		/** The quality value of the picture's shown member, or null while it has none (SERIES-006). */
 		qualityOf: (picture: Picture<SourceEntry>) => (isListingPicture(picture) ? quality.qualityOf(imageMember(picture)) : null),
