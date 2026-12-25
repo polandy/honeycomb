@@ -58,6 +58,15 @@ commit 'feat(grid): the thing' src/a.ts
 commit 'test(grid): cover the thing' tests/js/a.test.ts
 expect 'code before the test commit' fail 'changes code before a test commit'
 
+fresh
+commit 'docs: a page' docs/a.md
+mkdir -p "$work/docs/foo tests"
+git_ mv docs/a.md "docs/foo tests/b.md"
+commit 'docs: move the page'
+commit 'feat(grid): the thing' src/a.ts
+commit 'test(grid): cover the thing' tests/js/a.test.ts
+expect 'a rename to a path with a space is no test commit' fail 'changes code before a test commit'
+
 for root in lib src appinfo templates css; do
   fresh
   commit 'feat: the thing' "$root/a"
