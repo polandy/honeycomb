@@ -25,9 +25,13 @@ export function useLeavePrompt(pending: () => number, writes: SwitchWrites = NO_
 	let leave: (() => void) | null = null
 	let stay: (() => void) | null = null
 	let switches = 0
+	/** Settles once the last question of a switch is over: the folder opened, Cancel, or another question. */
+	let answer: Promise<void> = Promise.resolve()
+	let endAnswer = () => {}
 
 	/** Asks before `go`; `onStay` runs on cancel. */
 	function ask(go: () => void, onStay: (() => void) | undefined, afterFailure: boolean) {
+		endAnswer()
 		leave = go
 		stay = onStay ?? null
 		failed.value = afterFailure
@@ -53,6 +57,17 @@ export function useLeavePrompt(pending: () => number, writes: SwitchWrites = NO_
 		ask(go, onStay, false)
 	}
 
+	/** Asks before the switch `go` after a failed write. */
+	function askAfterFailure(go: () => Promise<void>, onStay: (() => void) | undefined) {
+		let end = () => {}
+		ask(() => fireAndLog(go().finally(end), FOLDER_SET_NOT_SWITCHED), () => {
+			onStay?.()
+			end()
+		}, true)
+		answer = new Promise((resolve) => (end = resolve))
+		endAnswer = end
+	}
+
 	/** Writes what waits at once, then runs `go`; asks only when one of those writes failed, and only the last of overlapping switches goes on. True once `go` settled, false when it asked or was overtaken. */
 	async function switchFolder(go: () => Promise<void>, onStay?: () => void): Promise<boolean> {
 		const switched = ++switches
@@ -71,7 +86,7 @@ export function useLeavePrompt(pending: () => number, writes: SwitchWrites = NO_
 				return false
 			}
 			if (writes.failures() > before) {
-				ask(() => fireAndLog(go(), FOLDER_SET_NOT_SWITCHED), onStay, true)
+				askAfterFailure(go, onStay)
 				return false
 			}
 		}
@@ -94,6 +109,8 @@ export function useLeavePrompt(pending: () => number, writes: SwitchWrites = NO_
 		failed,
 		request,
 		switchFolder,
+		/** Resolves once no question of a folder switch is open and the folder it chose is listed (BROWSE-006.14). */
+		answered: () => answer,
 		/** Leaves after the question. */
 		confirm: () => close().leave?.(),
 		/** Stays in the cull after the question. */

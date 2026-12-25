@@ -86,7 +86,6 @@ import { notInSeriesHint } from '../series/not-in-series.ts'
 import { useRestOffer } from '../series/rest-offer.ts'
 import { useSettings } from '../settings/settings-flow.ts'
 import { readOnce, useViewState } from '../settings/view-state-flow.ts'
-import { fireAndLog } from '../shared/fire-and-log.ts'
 import { freshCheck } from '../shared/fresh-check-run.ts'
 import { useHotkeys } from '../shared/hotkeys-flow.ts'
 import { useJobs } from '../shared/jobs.ts'
@@ -224,14 +223,14 @@ const modes = useAppModes({ cull, recent, browseTree, browsePosition, loupe: lou
 provideCullContext({ cull, rotation, staleSidecarOf: (picture) => isListingPicture(picture) && pictureState(picture, sidecarFlow.sync.rows.value).staleSidecar, selection, decide, decideSaying, undoSaying, clearFlags, reduceSeries, xmpExport, editSeries: editSelection, deleting, moving, copying: copy.flow, downloading, resume, seriesCompare, unsaved: sidecars.waiting, saves: { pending: computed(() => cull.savingFlags.value + sidecars.held.value + rotation.pending.value + edit.pending.value), notSaved: cull.writesNotSaved }, tagEntry, headerShown, home: { fromList: home.fromList, back: home.back, done: gridDone }, folderTree: { ...browseTree, step: stepFolder, stepOpen: () => stepOpenFolder(1), focus: browsePosition.focus }, sections, openLoupe, openSettings: () => openSettings(), loupe: loupeOpening, restOffer, toast: toast.show, toastError: toast.showError, flagApi: props.flags, settings, updateSettings, viewState, storage: props.storage, imageUrl: pictureUrl, loads: images.loads, originalsProtected, lookalikeRemoval: duplicates.forLoupe(cull, loupe), modes })
 /** Whether the Browse tree holds the folder, so the address may name it (BROWSE-006.12). */
 const browsable = (path: string) => home.roots.value.length > 0 && isInsideRoots(home.roots.value, path)
-const source = useFolderSetOpening(props.location, { folderSet: () => folderSet.value, hidden: () => home.shown.value, browsable, shownFileId: shownFile, pageView: () => cull.pageView.value, openBrowse: browseTree.openAddress, open: cull.open, list: recent.list, openPosition: recent.open, offer: resume.offer, resumeAt: resume.resumeAt, resume: resume.resume, showCull: () => void (cull.pageView.value === CULL_VIEW || cull.setPageView(CULL_VIEW)), leave: () => {
+const source = useFolderSetOpening(props.location, { folderSet: () => folderSet.value, hidden: () => home.shown.value, browsable, shownFileId: shownFile, pageView: () => cull.pageView.value, openBrowse: (address) => browseTree.openAddress(address).then(leavePrompt.answered), open: cull.open, list: recent.list, openPosition: recent.open, offer: resume.offer, resumeAt: resume.resumeAt, resume: resume.resume, showCull: () => void (cull.pageView.value === CULL_VIEW || cull.setPageView(CULL_VIEW)), leave: () => {
 	pickerOpen.value = false
 	home.hide()
 }, choose: (target) => (target === BROWSE_VIEW || target === CULL_VIEW ? modes.choose(target) : target === 'similarity' || target === 'orphaned-sidecars' || target === 'duplicates' || target === 'selection-folders' ? openPage(target) : target === 'folder-picker' ? (pickerOpen.value = true) : openSettingsTarget(target)) })
 watch(folderSet, closePages)
 /** Puts the open cull's address back after the user stayed. */
 const putAddressBack = () => props.location.write(pageHash(home.shown.value ? null : folderSet.value, cull.pageView.value, shownFile(), browsable))
-useCullBack({ listen: props.onHashChange, hash: () => props.location.read(), current: () => (home.shown.value ? null : folderSet.value), leave: (stay) => leavePrompt.request(home.back, stay), stay: putAddressBack, enterBrowse: (address) => leavePrompt.request(() => fireAndLog(browseTree.openAddress(address), 'Could not open the folder of the changed address'), putAddressBack), enter: (named) => leavePrompt.request(() => fireAndLog(source.openAt(named.folderSet, named.fileId), 'Could not open the cull of the changed address'), putAddressBack) })
+useCullBack({ listen: props.onHashChange, hash: () => props.location.read(), current: () => (home.shown.value ? null : folderSet.value), restoring: source.restoreEntry.running, leave: (stay) => leavePrompt.request(home.back, stay), stay: putAddressBack, enterBrowse: (address) => leavePrompt.request(() => source.restoreEntry.browse(address), putAddressBack), enter: (named) => leavePrompt.request(() => source.restoreEntry.cull(named), putAddressBack) })
 /** Lists the open folder set again (DECISIONS-002.18). */
 function reloadFolder() {
 	source.reload()

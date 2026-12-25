@@ -78,7 +78,7 @@ export function useFolderSetOpening(location: HistoryApi, cull: FolderSetOpening
 		cull.choose(target)
 	}
 	const located = { folderSet: cull.folderSet, pageView: cull.pageView, shownFileId: cull.shownFileId, ...(cull.hidden === undefined ? {} : { hidden: cull.hidden }), ...(cull.browsable === undefined ? {} : { browsable: cull.browsable }) }
-	useCullLocation(location, located, { cull: ({ folderSet, fileId }) => openAt(folderSet, fileId), browse: cull.openBrowse })
+	const restoreEntry = useCullLocation(location, located, { cull: ({ folderSet, fileId }) => openAt(folderSet, fileId), browse: cull.openBrowse })
 
-	return { openFolderSet, openAt, reload, openRecent }
+	return { openFolderSet, openAt, reload, openRecent, restoreEntry }
 }

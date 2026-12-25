@@ -181,7 +181,7 @@ export function useBrowseTree(options: BrowseTreeOptions) {
 	}
 
 	/** Opens the tree's first folder in the Browse view, with the toast when one is given, else *Folders* (BROWSE-004.5). */
-	function openFirst(gone: string | null) {
+	async function openFirst(gone: string | null) {
 		const first = firstFolder(tree.value)
 		if (first === null) {
 			options.showFolders()
@@ -190,32 +190,32 @@ export function useBrowseTree(options: BrowseTreeOptions) {
 		if (gone !== null) {
 			options.toast(gone)
 		}
-		openAndLog(first, false, 'browse')
+		await open(first, false, 'browse')
 	}
 
 	/** Opens the Browse position's folder with its photo focused (BROWSE-004.1, .3, .4). */
 	async function openPosition() {
 		const position = await options.stored()
 		if (position === null) {
-			openFirst(null)
+			await openFirst(null)
 		} else if (findLevel(tree.value, position.path) === null) {
-			openFirst(lastFolderGoneText())
+			await openFirst(lastFolderGoneText())
 		} else {
-			openAndLog(position.path, position.subfolders, 'browse', position.fileId === null ? null : { fileId: position.fileId, loupe: false })
+			await open(position.path, position.subfolders, 'browse', position.fileId === null ? null : { fileId: position.fileId, loupe: false })
 		}
 	}
 
-	/** Opens what a Browse address names, the navigation's *Browse* for null (BROWSE-006.3, .7, .8, .10). */
+	/** Opens what a Browse address names, the navigation's *Browse* for null, and resolves once it is open or cannot be (BROWSE-006.3, .7, .8, .10). */
 	async function openAddress(address: BrowseAddress | null) {
 		options.closeLoupe()
 		await whenReady()
 		if (address === null) {
 			await openPosition()
 		} else if (findLevel(tree.value, address.path) === null) {
-			openFirst(folderGoneText())
+			await openFirst(folderGoneText())
 		} else {
 			const fileId = address.fileId ?? options.focusOf(address.path)
-			openAndLog(address.path, address.subfolders, address.view, fileId === null ? null : { fileId, loupe: address.fileId !== null })
+			await open(address.path, address.subfolders, address.view, fileId === null ? null : { fileId, loupe: address.fileId !== null })
 		}
 	}
 

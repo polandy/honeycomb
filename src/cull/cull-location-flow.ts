@@ -7,7 +7,7 @@ import type { FolderSet } from '../logic/folder-set.ts'
 import type { PictureId } from '../logic/picture-id.ts'
 import type { HistoryApi } from '../shared/browser-location.ts'
 
-import { watch } from 'vue'
+import { nextTick, watch } from 'vue'
 import { addsHistoryEntry, pageHash, parseBrowseHash } from '../logic/browse-address.ts'
 import { parseLocation } from '../logic/cull-location.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
@@ -43,18 +43,46 @@ function writeAddress(api: HistoryApi, hash: string) {
 	}
 }
 
-/** Opens the cull or the folder the address names, then keeps the address on the open cull. */
+/** Opens what the address names, then keeps the address on the open cull; the returned restore does the same for a history entry. */
 export function useCullLocation(api: HistoryApi, cull: LocatedCull, restore: LocationRestore) {
+	/** The restore on its way, null while the address follows the cull. */
+	let running: symbol | null = null
+
+	/** Runs `open` while the address stays the entry's; its end names in place what is open, unless a later restore took over (BROWSE-006.14, .15). */
+	async function restoring(open: () => Promise<void>) {
+		const run = Symbol()
+		running = run
+		try {
+			await open()
+		} finally {
+			// The opened folder renders first, so its own changes add no entry.
+			await nextTick()
+			if (running === run) {
+				running = null
+				api.write(locatedHash(cull))
+			}
+		}
+	}
+
+	const restoreEntry = {
+		cull: (location: CullLocation) => fireAndLog(restoring(() => restore.cull(location)), 'Could not open the cull the address names'),
+		browse: (address: BrowseAddress | null) => fireAndLog(restoring(() => restore.browse(address)), 'Could not open the folder the address names'),
+		/** True from the start of a restore to its end. */
+		running: () => running !== null,
+	}
+
 	// After the render, so the view the Browse tree puts back over an opened set is written, not the Cull it reset to.
-	const follow = () => watch(() => locatedHash(cull), (hash) => writeAddress(api, hash), { immediate: true, flush: 'post' })
+	watch(() => locatedHash(cull), (hash) => running === null && writeAddress(api, hash), { flush: 'post' })
+
 	const hash = api.read()
 	const browse = parseBrowseHash(hash)
 	const named = parseLocation(hash)
 	if (browse.kind !== 'none') {
-		fireAndLog(restore.browse(browse.kind === 'address' ? browse.address : null).finally(follow), 'Could not open the folder the address names')
-	} else if (named === null) {
-		follow()
+		restoreEntry.browse(browse.kind === 'address' ? browse.address : null)
+	} else if (named !== null) {
+		restoreEntry.cull(named)
 	} else {
-		fireAndLog(restore.cull(named).finally(follow), 'Could not open the cull the address names')
+		writeAddress(api, locatedHash(cull))
 	}
+	return restoreEntry
 }
