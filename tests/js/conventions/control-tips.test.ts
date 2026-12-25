@@ -25,8 +25,14 @@ const FALLS_THROUGH = 'src/components/BusyButton.vue'
 /** The value of a static attribute. */
 const attribute = (node: ElementNode, name: string) => node.props.flatMap((prop) => prop.type === NodeTypes.ATTRIBUTE && prop.name === name ? [prop.value?.content ?? ''] : [])[0]
 
+/** Whether a `<component :is>` may render a native control, which its expression names. */
+const rendersControl = (node: ElementNode) => node.tag === 'component' && node.props.some((prop) => prop.type === NodeTypes.DIRECTIVE && prop.arg?.loc.source === 'is' && /'(?:button|a|input|select)'/.test(prop.exp?.loc.source ?? ''))
+
 /** Whether the element is a control that needs a tooltip. */
 function isControl(node: ElementNode): boolean {
+	if (rendersControl(node)) {
+		return true
+	}
 	return node.tag === 'input'
 		? INPUT_CONTROLS.has(attribute(node, 'type') ?? 'text')
 		: CONTROL_TAGS.test(node.tag) || CONTROL_ROLES.test(attribute(node, 'role') ?? '')
