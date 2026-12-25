@@ -5,9 +5,11 @@ import type { Schedule } from '../logic/long-press.ts'
 import type { Size } from '../logic/loupe-zoom.ts'
 import type { Picture } from '../logic/pairing.ts'
 import type { EditWrite } from '../logic/xmp/edit-merge.ts'
+import type { ToastAction } from '../shared/toast.ts'
 import type { EditContext } from './edit-context.ts'
 
 import { computed, onScopeDispose, reactive, ref, shallowRef } from 'vue'
+import { EXPORT_FAILURE, ExportError, storeExport } from '../api/index.ts'
 import { startBlobDownload } from '../download/blob-download.ts'
 import { downloadFailedText } from '../download/download-text.ts'
 import { withMetadata } from '../logic/edit/export-metadata.ts'
@@ -19,17 +21,20 @@ import { imageMember } from '../logic/image-tiers.ts'
 import { browserSchedule } from '../shared/browser-schedule.ts'
 import { INSTANT_LIMIT_MS } from '../shared/feedback.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
+import { t } from '../shared/l10n.ts'
 import { logger } from '../shared/logger.ts'
 import { JPEG_TYPE } from './canvas-scale.ts'
 import { sizeOfPixels } from './edit-source.ts'
 import { ExportRenderError, renderExport } from './export-render.ts'
 import { loadExportSource } from './export-source.ts'
-import { editNotReadText, EXPORT_ENDING, exportFailureText, exportStartedText, nameProblemText } from './export-text.ts'
+import { EXPORT_TARGET, useExportTarget } from './export-target.ts'
+import { editNotReadText, EXPORT_ENDING, exportedText, exportFailureText, exportStartedText, nameProblemText, storeFailureText } from './export-text.ts'
+import { offersUndo as pageOffersUndo, undoExport } from './export-undo.ts'
 import { releaseSource } from './photo-source.ts'
 import { RENDERED } from './session-state.ts'
 
-/** Where an export is. */
-export const EXPORT_STATE = { CLOSED: 'closed', LOADING: 'loading', RENDERING: 'rendering', READY: 'ready', SAVING: 'saving', FAILED: 'failed' } as const
+/** Where an export is; `saving` once every byte is out of the browser's hands. */
+export const EXPORT_STATE = { CLOSED: 'closed', LOADING: 'loading', RENDERING: 'rendering', READY: 'ready', UPLOADING: 'uploading', SAVING: 'saving', FAILED: 'failed' } as const
 type ExportState = typeof EXPORT_STATE[keyof typeof EXPORT_STATE]
 
 /** The choices of the dialog. */
@@ -43,13 +48,18 @@ interface ExportOptions {
 
 type LoadedSource = Awaited<ReturnType<typeof loadExportSource>>
 
-/** What an export needs; a test replaces the load, the render and the download. */
+/** What an export needs; a test replaces the load, the render, the download and the server. */
 interface ExportDeps {
 	readonly context: EditContext
-	readonly say: (text: string) => void
+	readonly say: (text: string, action?: ToastAction | null) => void
+	/** Whether a file in the folder is in the listing on the screen, which then shows the copy. */
+	readonly isListed?: (folder: string) => boolean
 	readonly loadSource?: typeof loadExportSource
 	readonly render?: typeof renderExport
 	readonly download?: (bytes: Uint8Array, name: string) => void
+	readonly store?: typeof storeExport
+	readonly offersUndo?: typeof pageOffersUndo
+	readonly undo?: typeof undoExport
 	readonly schedule?: Schedule
 }
 
@@ -68,7 +78,7 @@ const NO_EDIT = neutral(RENDERED)
 const NO_LIMIT = Infinity
 
 /** The export of one photo at a time: loads its largest picture, renders the copy for the chosen options and hands it over (EDIT-008). */
-export function useExport({ context, say, loadSource = loadExportSource, render = renderExport, download = (bytes, name) => startBlobDownload(bytes, name, JPEG_TYPE), schedule = browserSchedule }: ExportDeps) {
+export function useExport({ context, say, isListed = () => false, loadSource = loadExportSource, render = renderExport, download = (bytes, name) => startBlobDownload(bytes, name, JPEG_TYPE), store = storeExport, offersUndo = pageOffersUndo, undo = undoExport, schedule = browserSchedule }: ExportDeps) {
 	const picture = shallowRef<Picture<ListingEntry> | null>(null)
 	const state = ref<ExportState>(EXPORT_STATE.CLOSED)
 	const problem = ref<string | null>(null)
@@ -79,12 +89,16 @@ export function useExport({ context, say, loadSource = loadExportSource, render 
 	const limit = ref(NO_LIMIT)
 	const loaded = shallowRef<LoadedSource | null>(null)
 	const copy = shallowRef<Uint8Array | null>(null)
+	/** The share of the copy that is sent, null while nothing is. */
+	const uploaded = ref<number | null>(null)
+	const place = useExportTarget(context)
 	/** The last render, whose metadata another choice for the location changes. */
 	let rendered: Rendered | null = null
 	/** Counts the loads, so an answer for one that was left is dropped. */
 	let attempt = 0
 	let isRendering = false
 	let stopLoad = new AbortController()
+	let stopUpload = new AbortController()
 	let stopWaiting = (): void => undefined
 
 	const hasEdit = computed(() => (edit.value !== null ? edit.value.settings !== null && !isNeutral(edit.value.settings, edit.value.source) : picture.value !== null && context.edits.isEdited(picture.value)))
@@ -108,6 +122,8 @@ export function useExport({ context, say, loadSource = loadExportSource, render 
 		const [x, y] = [pixels.value.width / whole.value.width, pixels.value.height / whole.value.height]
 		return offeredSizes(pixels.value, crop === null ? null : { ...crop, w: crop.w * x, h: crop.h * y }, limit.value)
 	})
+	/** Whether the copy is on its way, when no choice changes any more. */
+	const isSending = computed(() => state.value === EXPORT_STATE.UPLOADING || state.value === EXPORT_STATE.SAVING)
 	const chosen = computed(() => sizes.value.find(({ id }) => id === options.size) ?? sizes.value[0]!)
 
 	/** Goes to a step that takes time, which shows once it is longer than an instant (APP-005). */
@@ -124,6 +140,7 @@ export function useExport({ context, say, loadSource = loadExportSource, render 
 	function settle(as: typeof EXPORT_STATE.READY | typeof EXPORT_STATE.FAILED | typeof EXPORT_STATE.CLOSED, text: string | null = null) {
 		stopWaiting()
 		isSlow.value = false
+		uploaded.value = null
 		state.value = as
 		problem.value = text
 	}
@@ -240,10 +257,95 @@ export function useExport({ context, say, loadSource = loadExportSource, render 
 		}
 	}
 
-	/** Closes the dialog; what still runs ends without a download. */
+	/** Takes the copy back and shows the folder as it is then. */
+	async function takeBack(stored: Awaited<ReturnType<typeof storeExport>>, reload: () => void) {
+		const { isGone, text } = await undo(stored)
+		if (isGone) {
+			reload()
+		}
+		say(text)
+	}
+
+	/** Uploads the copy into the folder; once everything is sent the end is told even if the dialog is closed. */
+	async function upload(bytes: Uint8Array) {
+		const own = attempt
+		const folder = place.folder.value
+		const reload = isListed(folder) ? context.app.reloadFolder : () => undefined
+		stopUpload = new AbortController()
+		state.value = EXPORT_STATE.UPLOADING
+		uploaded.value = 0
+		try {
+			const stored = await store({ folder, name: options.name + EXPORT_ENDING, bytes }, {
+				signal: stopUpload.signal,
+				onProgress: (share) => {
+					if (own === attempt && state.value === EXPORT_STATE.UPLOADING) {
+						uploaded.value = share
+						state.value = share < 1 ? EXPORT_STATE.UPLOADING : EXPORT_STATE.SAVING
+					}
+				},
+			})
+			context.exportFolder.remember(folder)
+			if (own === attempt) {
+				close()
+			}
+			reload()
+			say(exportedText(stored.path), offersUndo() ? { label: t('honeycomb', 'Undo'), run: () => fireAndLog(takeBack(stored, reload), 'undo the export') } : null)
+		} catch (error) {
+			const isStopped = error instanceof ExportError && error.reason === EXPORT_FAILURE.ABORTED
+			if (!isStopped) {
+				logger.warn('Could not store the export', { error })
+			}
+			if (own === attempt) {
+				settle(isStopped ? EXPORT_STATE.READY : EXPORT_STATE.FAILED, isStopped ? null : storeFailureText(error))
+				place.refresh()
+			} else if (!isStopped) {
+				say(storeFailureText(error))
+			}
+		}
+	}
+
+	/** Hands the copy to the browser, says so and closes the dialog (EDIT-008.13). */
+	function startDownload(bytes: Uint8Array, name: string) {
+		state.value = EXPORT_STATE.SAVING
+		try {
+			download(bytes, name)
+		} catch (error) {
+			logger.warn('Could not start the download of the copy', { error })
+			settle(EXPORT_STATE.FAILED, downloadFailedText())
+			return
+		}
+		close()
+		say(exportStartedText(name))
+	}
+
+	/** Exports the finished copy to its target. */
+	function run() {
+		if (state.value !== EXPORT_STATE.READY || copy.value === null || nameProblemText(options.name) !== null) {
+			return
+		}
+		if (place.target.value === EXPORT_TARGET.FOLDER) {
+			fireAndLog(upload(copy.value), 'upload the copy')
+		} else {
+			startDownload(copy.value, options.name + EXPORT_ENDING)
+		}
+	}
+
+	/** Lets a choice change what comes next: not while the copy is sent, and a failure to hand over a copy that is there is over with it. */
+	function mayChange(): boolean {
+		if (state.value === EXPORT_STATE.FAILED && copy.value !== null) {
+			settle(EXPORT_STATE.READY)
+		}
+		return !isSending.value
+	}
+
+	/** Closes the dialog; what still runs ends without a download, and an upload that is not all sent stops. */
 	function close() {
 		attempt += 1
 		stopLoad.abort()
+		if (state.value === EXPORT_STATE.UPLOADING) {
+			stopUpload.abort()
+		}
+		place.end()
 		drop()
 		edit.value = null
 		picture.value = null
@@ -265,6 +367,15 @@ export function useExport({ context, say, loadSource = loadExportSource, render 
 		/** Why there is no copy, null while there may be one. */
 		problem,
 		nameProblem: computed(() => nameProblemText(options.name)),
+		/** Whether the copy goes into a folder or to the browser, and into which folder (EDIT-008.15). */
+		target: place.target,
+		folder: place.folder,
+		/** What becomes of a name that is taken, null for a free one (EDIT-008.5). */
+		takenNote: computed(() => place.takenNote(options.name)),
+		uploaded,
+		isSending,
+		/** What the folder picker needs. */
+		folders: { list: context.app.listFolders, create: context.app.createFolder },
 		/** Whether the running step takes longer than an instant. */
 		isSlow,
 		/** How much of the original has come, null while its size is not known. */
@@ -273,12 +384,16 @@ export function useExport({ context, say, loadSource = loadExportSource, render 
 		open: (shown: Picture<ListingEntry>) => {
 			if (state.value === EXPORT_STATE.CLOSED) {
 				picture.value = shown
+				place.start(shown)
 				Object.assign(options, { ...DEFAULTS, name: defaultExportName(shown.baseName, hasEdit.value) })
 				fireAndLog(load(shown), 'load the photo to export')
 			}
 		},
 		/** Changes choices and renders again where they change the picture. */
 		set: (change: Partial<ExportOptions>) => {
+			if (!mayChange()) {
+				return
+			}
 			Object.assign(options, change)
 			if (loaded.value === null) {
 				return
@@ -294,30 +409,34 @@ export function useExport({ context, say, loadSource = loadExportSource, render 
 				}
 			}
 		},
-		/** Tries again after a failure, with the choices as they are. */
+		setTarget: (target: typeof place.target.value) => {
+			if (mayChange()) {
+				place.target.value = target
+			}
+		},
+		setFolder: (path: string) => {
+			if (mayChange()) {
+				place.pick(path)
+			}
+		},
+		/** Tries again after a failure, with the choices as they are; a copy that is there is only handed over again. */
 		retry: () => {
 			const shown = picture.value
-			if (shown !== null && state.value === EXPORT_STATE.FAILED) {
+			if (state.value === EXPORT_STATE.FAILED && copy.value !== null) {
+				settle(EXPORT_STATE.READY)
+				run()
+			} else if (shown !== null && state.value === EXPORT_STATE.FAILED) {
 				drop()
 				fireAndLog(load(shown), 'load the photo to export again')
 			}
 		},
-		/** Starts the download, says so and closes the dialog (EDIT-008.13). */
-		run: () => {
-			const name = options.name + EXPORT_ENDING
-			if (state.value !== EXPORT_STATE.READY || copy.value === null || nameProblemText(options.name) !== null) {
-				return
+		/** Exports the finished copy; does nothing before it is ready or under a bad name. */
+		run,
+		/** Stops an upload that is not all sent; the dialog is back with its choices (EDIT-008.12). */
+		stop: () => {
+			if (state.value === EXPORT_STATE.UPLOADING) {
+				stopUpload.abort()
 			}
-			state.value = EXPORT_STATE.SAVING
-			try {
-				download(copy.value, name)
-			} catch (error) {
-				logger.warn('Could not start the download of the copy', { error })
-				settle(EXPORT_STATE.FAILED, downloadFailedText())
-				return
-			}
-			close()
-			say(exportStartedText(name))
 		},
 		close,
 	}

@@ -42,6 +42,7 @@ The words the app uses (Pick, Reject, Unflag, series and more) are in the
 | [Cleaning up the library](cleaning-up-the-library.md) | Folders: library roots, Suggested, Mark done and Reopen, new photos, the library progress |
 | [Choosing folders](choosing-folders.md) | The folder tree: expanding, ticking several folders, subfolders |
 | [Culling Immich uploads](immich.md) | The Immich source: a pass over a connection's uploads, its filters and how they are kept |
+| [Exporting a copy](export.md) | A new JPEG with the edit applied, into a Nextcloud folder or as a download |
 | [Keyboard shortcuts](keyboard-shortcuts.md) | Every key in the grid, the loupe and the series compare |
 | [Ratings, flags and colour labels](ratings-flags-colours.md) | How digiKam, darktable and Lightroom show honeycomb's decisions |
 | [Deleting photos](deleting.md) | Deleting every rejected photo, or the ones you choose |

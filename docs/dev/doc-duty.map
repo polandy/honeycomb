@@ -8,6 +8,7 @@ lib/Db/* -> docs/dev/state-matrix.md
 lib/Immich/* -> docs/user/immich.md
 lib/Service/Trash/* -> docs/user/deleting.md
 lib/Service/Move/* -> docs/user/culling.md
+lib/Service/Export/* -> docs/user/export.md
 lib/Service/Sidecar/* -> docs/user/sidecars.md
 lib/Service/Stats/* -> docs/user/statistics.md
 lib/Service/Settings/* -> docs/user/settings.md

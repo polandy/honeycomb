@@ -15,8 +15,8 @@ export interface ViewState {
 
 export type ViewStateKey = keyof ViewState
 
-/** What a write may carry: any boolean key, the year whose year-in-review hint was closed (STATS-001.48) Immich filters per connection (IMMICH-002.32), which settings Copy settings carries (LOUPE-003.12), and what the info overlay shows (LOUPE-003.13). */
-export type ViewStatePatch = Partial<ViewState> & { year_review_hint_closed?: number, immich_filters?: Readonly<Record<string, StoredImmichFilters>>, immich_album_filters?: Readonly<Record<string, StoredImmichFilters>>, browse_position?: BrowsePosition | null, edit_copy_selection?: Readonly<Record<string, boolean>> | null, info_overlay?: InfoState }
+/** What a write may carry: any boolean key, the year whose year-in-review hint was closed (STATS-001.48) Immich filters per connection (IMMICH-002.32), which settings Copy settings carries (LOUPE-003.12), what the info overlay shows (LOUPE-003.13), and the folder of the last export (LOUPE-003.14). */
+export type ViewStatePatch = Partial<ViewState> & { year_review_hint_closed?: number, immich_filters?: Readonly<Record<string, StoredImmichFilters>>, immich_album_filters?: Readonly<Record<string, StoredImmichFilters>>, browse_position?: BrowsePosition | null, edit_copy_selection?: Readonly<Record<string, boolean>> | null, info_overlay?: InfoState, export_folder?: string | null }
 
 /** Each key's stored value, null while it was never stored. */
 export type StoredViewState = { [Key in ViewStateKey]: boolean | null }
@@ -43,6 +43,12 @@ export function parseViewState(answer: unknown): StoredViewState {
 		parsed[key] = typeof value === 'boolean' ? value : null
 	}
 	return parsed
+}
+
+/** The folder of the last export in a stored view state, an absolute path; null for anything else (LOUPE-003.14). */
+export function storedExportFolder(state: unknown): string | null {
+	const folder = typeof state === 'object' && state !== null && 'export_folder' in state ? state.export_folder : null
+	return typeof folder === 'string' && folder.startsWith('/') ? folder : null
 }
 
 /** A value an older version left in browser storage, null unless `true` or `false`. */

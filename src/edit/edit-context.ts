@@ -19,6 +19,7 @@ import type { TurnOf } from '../shared/turn-context.ts'
 import type { useSidecarSync } from '../sidecars/sidecar-sync-run.ts'
 import type { EditClipboard } from './edit-clipboard.ts'
 import type { EditPainter } from './edit-painter.ts'
+import type { LastExportFolder } from './export-folder.ts'
 import type { PasteJob } from './paste-job.ts'
 import type { PhotoSources } from './photo-source.ts'
 import type { PictureEdits } from './picture-edits.ts'
@@ -38,6 +39,7 @@ import { useEditClipboard } from './edit-clipboard.ts'
 import { createEditPainter } from './edit-painter.ts'
 import { writeEdits } from './edit-save.ts'
 import { notSavedText, notShownText } from './edit-text.ts'
+import { useLastExportFolder } from './export-folder.ts'
 import { usePasteJob } from './paste-job.ts'
 import { photoSources } from './photo-source.ts'
 import { usePictureEdits } from './picture-edits.ts'
@@ -96,6 +98,8 @@ export interface EditContext {
 	readonly thumbs: ThumbService
 	/** The copied settings and the remembered selection. */
 	readonly clipboard: EditClipboard
+	/** The folder of the last export (EDIT-008.15). */
+	readonly exportFolder: LastExportFolder
 	/** What the info overlay shows over the photo, in the loupe and in Edit (EDIT-009). */
 	readonly infoOverlay: InfoOverlayFlow
 	/** The paste onto a selection. */
@@ -212,6 +216,7 @@ export function provideEditContext({ sync, toast, imageUrl, turnOf, setOrientati
 		canvasLimit: canvasLimit(),
 		thumbs: createThumbService({ photos, imageUrl, loads, renderThumb: createTileRenderer(painter) }),
 		clipboard: useEditClipboard(app.viewState),
+		exportFolder: useLastExportFolder(app.viewState),
 		infoOverlay: useInfoOverlay({ viewState: app.viewState }),
 		pasteJob,
 		sayNotShown: () => {

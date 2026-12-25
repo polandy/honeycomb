@@ -1,9 +1,11 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import type { ExportFailure } from '../api/index.ts'
 import type { offeredSizes } from '../logic/edit/export-size.ts'
 import type { Size } from '../logic/loupe-zoom.ts'
 import type { SidecarFailureReason } from '../logic/sidecar-sync.ts'
 
+import { EXPORT_FAILURE, ExportError } from '../api/index.ts'
 import { ExportMetadataError } from '../logic/edit/export-metadata.ts'
 import { exportNameError } from '../logic/edit/export-name.ts'
 import { EXPORT_QUALITIES } from '../logic/edit/export-size.ts'
@@ -24,6 +26,7 @@ const FIRST_DOT = /^\./
 const LAST_DOT_OR_SPACE = /[. ]$/
 const FORMAT = 'JPEG'
 const SEPARATOR = ' · '
+const ROOT = '/'
 
 /** The ending every copy has. */
 export const EXPORT_ENDING = '.jpg'
@@ -72,6 +75,21 @@ export function downloadText(): string {
 	return t('honeycomb', 'Download')
 }
 
+/** The target in the user's files. */
+export function nextcloudFolderText(): string {
+	return t('honeycomb', 'Nextcloud folder')
+}
+
+/** A path as it is shown: from the user's files on, without its first slash. */
+export function shownPath(path: string): string {
+	return path === ROOT ? path : path.slice(ROOT.length)
+}
+
+/** What becomes of a name the folder holds already; both without the ending (EDIT-008.5). */
+export function takenNameText(name: string, free: string): string {
+	return t('honeycomb', '{name} is already there. The copy is saved as {free}.', { name: name + EXPORT_ENDING, free: free + EXPORT_ENDING })
+}
+
 /** What a quality gives. */
 export function qualityTip(id: QualityId): string {
 	return t('honeycomb', 'JPEG quality {quality}', { quality: String(EXPORT_QUALITIES[id]) })
@@ -99,6 +117,33 @@ export function loadingOriginalText(): string {
 /** What the summary says while the copy is made. */
 export function renderingText(): string {
 	return t('honeycomb', 'Rendering…')
+}
+
+/** What the summary says while the copy is sent. */
+export function uploadingText(): string {
+	return t('honeycomb', 'Uploading…')
+}
+
+/** What the summary says once everything is sent and the server stores it. */
+export function savingCopyText(): string {
+	return t('honeycomb', 'Saving the copy…')
+}
+
+/** The toast once the copy is in the folder (EDIT-008.11). */
+export function exportedText(path: string): string {
+	return t('honeycomb', 'Exported to {path}', { path: shownPath(path) })
+}
+
+const UNDO_ENDS: Readonly<Record<string, (name: string) => string>> = {
+	trashed: (name) => t('honeycomb', '{name} moved to the trash bin', { name }),
+	changed: (name) => t('honeycomb', '{name} was changed after the export, so it stays.', { name }),
+	notFound: (name) => t('honeycomb', '{name} is no longer there.', { name }),
+	noTrashBin: (name) => t('honeycomb', 'The trash bin would not keep {name}, so it stays.', { name }),
+}
+
+/** How *Undo* of an export ended, by the trash's result for the copy. */
+export function exportUndoneText(result: string, name: string): string {
+	return UNDO_ENDS[result]?.(name) ?? t('honeycomb', 'Could not undo the export. {name} stays.', { name })
 }
 
 /** The toast once the browser has the file (EDIT-008.13). */
@@ -134,6 +179,26 @@ export function editNotReadText(reason: SidecarFailureReason): string {
 	return reason === UNREACHABLE
 		? LOAD_FAILURES[EXPORT_LOAD.OFFLINE]()
 		: t('honeycomb', '{reason}. Nothing was exported.', { reason: sidecarFailureReason(reason) })
+}
+
+const notStoredText = () => t('honeycomb', 'The server could not save the copy. Nothing was exported.')
+
+const STORE_FAILURES: Readonly<Record<Exclude<ExportFailure, typeof EXPORT_FAILURE.ABORTED>, () => string>> = {
+	'folder-not-found': () => t('honeycomb', 'The folder is gone. Nothing was exported. Choose another folder.'),
+	'folder-not-writable': () => t('honeycomb', 'You may not save files in this folder. Nothing was exported. Choose another folder.'),
+	name: () => t('honeycomb', 'The server does not allow this name. Nothing was exported. Choose another name.'),
+	'too-large': () => t('honeycomb', 'This copy is too large for your server. Choose a smaller size or quality.'),
+	quota: () => t('honeycomb', 'Your storage is full. Nothing was exported.'),
+	request: notStoredText,
+	'not-a-jpeg': notStoredText,
+	storage: notStoredText,
+	offline: LOAD_FAILURES[EXPORT_LOAD.OFFLINE],
+	unconfirmed: () => t('honeycomb', 'The server did not answer. The copy may be in the folder already.'),
+}
+
+/** Why the copy is not in the folder, in the user's words (EDIT-008.14). */
+export function storeFailureText(error: unknown): string {
+	return error instanceof ExportError && error.reason !== EXPORT_FAILURE.ABORTED ? STORE_FAILURES[error.reason]() : notStoredText()
 }
 
 /** Why there is no copy, in the user's words. */

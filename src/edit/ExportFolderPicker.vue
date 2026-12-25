@@ -1,0 +1,68 @@
+<!--
+  - SPDX-FileCopyrightText: 2026 honeycomb contributors
+  - SPDX-License-Identifier: AGPL-3.0-or-later
+-->
+<script setup lang="ts">
+import type { useExport } from './use-export.ts'
+
+import { computed, onMounted, useTemplateRef } from 'vue'
+import FolderTree from '../components/FolderTree.vue'
+import NewFolder from '../components/NewFolder.vue'
+import { ROOT } from '../logic/folder-tree.ts'
+import { fireAndLog } from '../shared/fire-and-log.ts'
+
+const props = defineProps<{
+	/** The export whose folder is chosen. */
+	exporting: ReturnType<typeof useExport>
+}>()
+
+const SLASH = '/'
+const { folder, folders, setFolder } = props.exporting
+const root = useTemplateRef<HTMLElement>('pickerRoot')
+const tree = useTemplateRef<InstanceType<typeof FolderTree>>('exportFolderTree')
+/** The chosen folder as the tree names it, which has an empty path for the root. */
+const chosen = computed(() => (folder.value === SLASH ? ROOT : folder.value))
+
+/** Shows the folder just created and takes it. */
+async function onCreated({ parent, path }: { parent: string, path: string }) {
+	await tree.value?.reveal(parent)
+	setFolder(path)
+}
+
+onMounted(() => root.value?.querySelector<HTMLElement>('[role=tree]')?.focus())
+</script>
+
+<template>
+	<div ref="pickerRoot" class="export-picker">
+		<NewFolder :parent="chosen" :create="folders.create" @created="fireAndLog(onCreated($event), 'Could not show the new folder')" />
+		<div class="export-picker__tree">
+			<FolderTree
+				ref="exportFolderTree"
+				tabindex="-1"
+				:ticked="[chosen]"
+				:listFolders="folders.list"
+				single
+				@toggle="setFolder" />
+		</div>
+	</div>
+</template>
+
+<style scoped>
+.export-picker {
+	display: flex;
+	flex-direction: column;
+	gap: calc(var(--default-grid-baseline) * 2);
+}
+
+.export-picker__tree {
+	flex: 1;
+	min-height: 0;
+	overflow-y: auto;
+	border: 1px solid var(--color-border);
+	border-radius: var(--border-radius-element);
+}
+
+.export-picker__tree :deep([role='tree']:focus) {
+	outline: none;
+}
+</style>
