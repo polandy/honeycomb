@@ -260,8 +260,6 @@ export function useExport({ context, say, loadSource = loadExportSource, render 
 		options,
 		sizes,
 		hasEdit,
-		/** Why a size is missing, null while each can be made. */
-		unavailable: computed<string | null>(() => null),
 		/** What is written: the pixels as soon as they are known, the bytes once it is rendered (EDIT-008.3). */
 		summary: computed(() => ({ size: chosen.value.size, bytes: copy.value?.length ?? null })),
 		/** Why there is no copy, null while there may be one. */

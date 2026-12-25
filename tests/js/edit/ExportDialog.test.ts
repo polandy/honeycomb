@@ -24,7 +24,7 @@ const LARGE = { width: 6000, height: 4000 }
 const HeadedDialog = defineComponent({ name: 'HeadedDialog', setup: (_, { slots, attrs }) => () => h(DialogStub, attrs as { name: string }, { default: () => [h('h2', 'Export'), slots.default?.()], actions: slots.actions }) })
 
 /** The dialog over an export whose parts the test sets; what it asks for is recorded. */
-function mountDialog({ state = 'ready', size = LARGE, bytes = 1_258_291, problem = null, nameProblem = null, isSlow = false, progress = null, hasEdit = true, unavailable = null, touch = false, name = 'IMG_1-edited' }: { state?: State, size?: typeof LARGE | null, bytes?: number | null, problem?: string | null, nameProblem?: string | null, isSlow?: boolean, progress?: { loaded: number, total: number } | null, hasEdit?: boolean, unavailable?: string | null, touch?: boolean, name?: string } = {}) {
+function mountDialog({ state = 'ready', size = LARGE, bytes = 1_258_291, problem = null, nameProblem = null, isSlow = false, progress = null, hasEdit = true, touch = false, name = 'IMG_1-edited' }: { state?: State, size?: typeof LARGE | null, bytes?: number | null, problem?: string | null, nameProblem?: string | null, isSlow?: boolean, progress?: { loaded: number, total: number } | null, hasEdit?: boolean, touch?: boolean, name?: string } = {}) {
 	const asked: string[] = []
 	const live = { state: ref<State>(state), problem: ref(problem), isSlow: ref(isSlow), progress: shallowRef(progress) }
 	const options = reactive<Exporting['options']>({ name, size: 'original', quality: 'high', removeLocation: false })
@@ -36,7 +36,6 @@ function mountDialog({ state = 'ready', size = LARGE, bytes = 1_258_291, problem
 		hasEdit: computed(() => hasEdit),
 		options,
 		sizes: computed(() => offeredSizes(size ?? { width: 1000, height: 1000 }, null, 16384)),
-		unavailable: computed(() => unavailable),
 		open: () => void asked.push('open'),
 		close: () => void asked.push('close'),
 		retry: () => void asked.push('retry'),
@@ -103,10 +102,6 @@ describe('the export dialog', () => {
 		await first!.trigger('keydown', { key: 'x' })
 
 		expect(asked).toEqual([])
-	})
-
-	it('says under the sizes why one is missing', () => {
-		expect(mountDialog({ unavailable: 'Full size needs a larger device' }).wrapper.text()).toContain('Full size needs a larger device')
 	})
 })
 

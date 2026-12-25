@@ -33,7 +33,7 @@ const DISMISS = 'dismiss'
 const HINT_ID = 'export-name-hint'
 const DOWNLOAD = 'download'
 
-const { options, sizes, unavailable, nameProblem, set } = props.exporting
+const { options, sizes, nameProblem, set } = props.exporting
 const nameField = useTemplateRef<HTMLInputElement>('nameField')
 const targets = computed(() => [{ id: DOWNLOAD, label: downloadText(), tip: t('honeycomb', 'Save the copy on this device'), icon: DOWNLOAD }] as const)
 const sizeChoices = computed(() => sizes.value.map(({ id }) => ({ id, label: sizeLabel(id), tip: sizeTip(id) })))
@@ -96,9 +96,6 @@ defineExpose({ nameField })
 			:choices="sizeChoices"
 			:chosen="options.size"
 			@update:chosen="set({ size: $event })" />
-		<p v-if="unavailable !== null" class="export-options__hint">
-			{{ unavailable }}
-		</p>
 		<span class="export-options__label" aria-hidden="true">{{ t('honeycomb', 'Quality') }}</span>
 		<ExportChoice
 			:label="t('honeycomb', 'Quality')"

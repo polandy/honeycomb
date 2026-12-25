@@ -100,7 +100,6 @@ describe('opening the export', () => {
 
 		expect(own.state.value).toBe('ready')
 		expect(own.options).toEqual({ name, size: 'original', quality: 'high', removeLocation: false })
-		expect(own.unavailable.value).toBeNull()
 	})
 
 	// spec: EDIT-008.2

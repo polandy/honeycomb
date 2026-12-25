@@ -9,9 +9,7 @@ export function useFirstFocus(first: () => HTMLElement | null | undefined) {
 	const used = () => {
 		isUsed = true
 	}
-	/**
-	 *
-	 */
+	/** Puts the focus on the first control, a text field with its text selected. */
 	function focus() {
 		const control = first()
 		control?.focus()
