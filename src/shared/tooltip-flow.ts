@@ -42,6 +42,9 @@ const DESCRIBED_BY = 'aria-describedby'
 /** The keys that run a control. */
 const RUN_KEYS: ReadonlySet<string> = new Set([ENTER_KEY, ' '])
 
+/** The keys that move the focus; after any other key the app moved it, as when `?` opens a dialog (APP-002.2). */
+const MOVE_KEYS = /^(Tab|Arrow.+|Home|End|Page.+)$/
+
 /** The attributes that give a control its tooltip. */
 export interface TipAttributes {
 	readonly 'data-tip': string
@@ -126,6 +129,8 @@ export function useTooltip(seams: TipSeams, bubble: () => HTMLElement | null) {
 	let pressed: { marker: HTMLElement, wasOpen: boolean } | null = null
 	/** Whether the click now arriving only closed a tap-opened bubble. */
 	let closingTap = false
+	/** Whether the user, not the app, moves the focus: the last key was one that does. */
+	let userMovesFocus = true
 	const tips = tipController<HTMLElement>(seams, (next) => {
 		if (anchor.value !== null) {
 			describe(anchor.value, false)
@@ -191,7 +196,7 @@ export function useTooltip(seams: TipSeams, bubble: () => HTMLElement | null) {
 			listen('focusin', (event) => {
 				const next = focusTipOf(event.target)
 				if (next !== null && liveTip(next) !== null) {
-					tips.focus(next, event.target instanceof Element && event.target.matches(':focus-visible'))
+					tips.focus(next, event.target instanceof Element && event.target.matches(':focus-visible') && userMovesFocus)
 				}
 			}),
 			listen('focusout', (event) => {
@@ -201,6 +206,7 @@ export function useTooltip(seams: TipSeams, bubble: () => HTMLElement | null) {
 				}
 			}),
 			listen('keydown', (event) => {
+				userMovesFocus = MOVE_KEYS.test(event.key)
 				const blocked = RUN_KEYS.has(event.key) && tipOf(event.target)?.matches(BLOCKED) === true
 				if (blocked || (event.key === 'Escape' && tips.escape())) {
 					swallow(event)

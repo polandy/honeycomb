@@ -127,7 +127,7 @@ test('shows above a dialog on Tab, and Escape hides it before the dialog', async
 	await expect(picker.getByRole('switch', { name: /Include subfolders/ })).toBeFocused()
 
 	// The blocked button keeps its place as the last tab stop (APP-002.14).
-	const choose = picker.locator('.confirm-dialog__confirm')
+	const choose = picker.getByRole('button', { name: 'Choose', exact: true })
 	await expect(choose).toHaveAttribute('aria-disabled', 'true')
 	for (const target of [picker.locator('.modal-container__close'), choose]) {
 		await page.keyboard.press('Shift+Tab')
