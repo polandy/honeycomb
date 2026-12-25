@@ -1,9 +1,9 @@
+// SPDX-FileCopyrightText: 2026 honeycomb contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
 import type { CountState } from '../logic/decision.ts'
 import type { FolderRow } from '../logic/folder-row.ts'
 
 import { computed, shallowRef } from 'vue'
-// SPDX-FileCopyrightText: 2026 honeycomb contributors
-// SPDX-License-Identifier: AGPL-3.0-or-later
 import { COUNT_STATE } from '../logic/decision.ts'
 
 /** What the open cull asks of itself to say whether its decided count can be shown. */

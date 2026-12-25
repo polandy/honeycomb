@@ -1,6 +1,6 @@
-import type { PageView } from '../logic/browse-preset.ts'
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import type { PageView } from '../logic/browse-preset.ts'
 import type { CountState } from '../logic/decision.ts'
 import type { Flag } from '../logic/decision.ts'
 import type { FolderSet } from '../logic/folder-set.ts'

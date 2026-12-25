@@ -53,6 +53,6 @@ const shown = computed(() => (settling.value ? '' : props.text(props.count === C
 
 .decided-count--unread .decided-count__text {
 	border-radius: var(--border-radius, 4px);
-	background: var(--color-background-darker);
+	background: var(--color-background-dark);
 }
 </style>

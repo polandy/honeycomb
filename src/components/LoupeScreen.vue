@@ -63,16 +63,18 @@ const summary = computed<LoupeEndSummary | null>(() => {
 	const unshown = shown.value === null ? [] : unshownIndexes(shown.value.pictures, seen.has)
 	return { facts: facts.value, attention: attentionOf({ failed: saves.notSaved.value, pending: saves.pending.value, unshown }) }
 })
+/** The cull's progress and whether its decided count can be shown (DECISIONS-002.26). */
+const counted = computed(() => ({ ...cull.progress.value, count: cull.countState.value }))
 /** The open folder's end with its decided count and *Mark done* offer, for the end card; in *Cull* the three counts, and a folder set's own end (LOUPE-001.37, BROWSE-003.9, .18, .19). */
 const folderEnd = computed<LoupeFolderEnd | null>(() => {
 	const end = folderTree?.end.value ?? null
 	const culling = cull.preset.value.finishes
 	const flags = culling ? flagTally(cull.pictures.value, cull.decisionOf) : null
 	if (end !== null) {
-		return { ...end, ...cull.progress.value, offer: home.done.endOffer.value, busy: home.done.busy.value, flags, summary: summary.value }
+		return { ...end, ...counted.value, offer: home.done.endOffer.value, busy: home.done.busy.value, flags, summary: summary.value }
 	}
 	const folders = folderSet.value?.paths.length ?? 0
-	return culling && folders > 1 ? { folder: '', previous: null, next: null, ...cull.progress.value, offer: null, flags, folders, summary: summary.value } : null
+	return culling && folders > 1 ? { folder: '', previous: null, next: null, ...counted.value, offer: null, flags, folders, summary: summary.value } : null
 })
 /** The open folder set's rejected and picked photos, whatever the view hides (LOUPE-001.40). */
 const flagCounts = computed(() => {

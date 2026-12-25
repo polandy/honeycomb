@@ -1,9 +1,9 @@
+// SPDX-FileCopyrightText: 2026 honeycomb contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
 import type { CountState } from './decision.ts'
 import type { FolderSet } from './folder-set.ts'
 import type { ResumePosition } from './resume-position.ts'
 
-// SPDX-FileCopyrightText: 2026 honeycomb contributors
-// SPDX-License-Identifier: AGPL-3.0-or-later
 import { COUNT_STATE } from './decision.ts'
 import { folderSetKey } from './folder-set.ts'
 

@@ -55,8 +55,9 @@ continues on another, and *Recent* can list the last folder sets with their prog
   the first read of the folder rows are out, every place that names the open folder set's count
   (the toolbar, *Recent*, the picker, *Continue*) shows an empty placeholder as wide as the count
   can become, and the progress bar is hidden but keeps its room; the loupe's mode label names no
-  count. When the folder rows could not be read, the places show the photos alone ("867 photos"),
-  as which folders are done is unknown. A stored count of another folder set is always shown.
+  count and its end card holds the same placeholder. When the folder rows could not be read, the
+  places show the photos alone ("867 photos"), as which folders are done is unknown. A stored count
+  of another folder set is always shown.
 - The open cull saves its count once it is final: its sidecars and the first read of the folder
   rows are in, so a stored count never misses the done folders. It saves when the loupe has shown a
   picture (DECISIONS-002.10), and, for a folder set with a stored position, whenever its final count
