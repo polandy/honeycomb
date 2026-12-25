@@ -24,7 +24,7 @@ const AT_ONCE = { flush: 'sync' } as const
 const UNUSABLE: ReadonlySet<string | null> = new Set([EXPORT_FAILURE.FOLDER_NOT_FOUND, FOLDER_NOT_READABLE])
 
 /** The folder a picture lies in. */
-export function folderOfPicture(picture: Picture<ListingEntry>): string {
+function folderOfPicture(picture: Picture<ListingEntry>): string {
 	return splitFolder(imageMember(picture).path).parent || ROOT
 }
 
