@@ -171,7 +171,7 @@ Tap a tile to open the **loupe**: one photo full screen.
 
 Every other decision shows a message with **Undo**. `Esc` returns to the grid at the photo you saw last.
 When you open the folder set again, on any device, the toolbar offers a
-**Resume** button (*Continue where you left off*). It goes once you open a photo, decide or scroll;
+**Resume** button (*Continue where you left off*), on a phone as its ▷ icon alone. It goes once you open a photo, decide or scroll;
 the ⋯ menu keeps *Resume at …*.
 
 Reloading the browser page opens the same folder set again, and the loupe at the same photo when it
