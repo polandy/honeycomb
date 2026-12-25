@@ -30,7 +30,21 @@ during a task becomes an issue as above.
 ## 2.3 Tests
 
 - Test first. The failing test is committed on its own (`test: …`) before the commit that makes
-  it pass; watch it fail once. The `pr-review` skill checks the order.
+  it pass; watch it fail once. The `pr-review` skill checks the order for each new behaviour.
+  `scripts/commit-order.sh` checks part of it first, locally and in CI's `Convention gates`: it
+  reads the branch's commits, merges aside, and fails when:
+  - the first commit that changes production code (`lib/`, `src/`, `appinfo/`, `templates/`,
+    `css/`) has no earlier commit that touches `tests/`;
+  - a `feat`, `fix` or `perf` commit changes production code and also adds or changes a file under
+    `tests/` (a deletion or an unchanged move is fine; a `refactor` or `style` commit may carry
+    its renamed tests). A commit whose tree has no `scripts/commit-order.sh` predates this rule
+    and is not judged by it.
+
+  It exempts branches by name (`release-please--branches--…`, `dependabot/…`). The review still
+  judges what it passes: a later behaviour tested after its code, an unrelated or deleting
+  `tests/` change before the code, a test bundled into a `refactor` or `chore` commit, such a
+  branch name on a pull request the bot did not open here, and a commit without the script. To fix
+  a breach, split the commit or reorder the branch (§2.8).
 - Test at the lowest layer that can express the behaviour (ADR 0006):
   - **Vitest** for the pure TypeScript modules (pairing, series, filters, sort, name templates,
     conflicts, XMP mapping, undo, gestures, hotkeys, header scroll) and, with `@vue/test-utils`,
@@ -292,12 +306,12 @@ commit body, word for word. So:
   title or description on GitHub, run `scripts/check-pr-message.sh <pr-number>` to judge the real
   text, comments included.
 - **`scripts/pre-push-check.sh [title]` runs green before the first push** (`scripts/verify.sh` runs
-  it too): the title, the test-first commit order, markdownlint on the changed Markdown, and docs or
-  `TODO.md` touched when code changed (else a `Docs-Unchanged:` line). It also runs the doc-duty
-  map against the commit messages, so a `Docs-Unchanged:` line must be in a commit body as well as
-  in the pull request description. A pull request that changes
-  the UI also has a `## Screenshots` comment with images (§2.7). Start `/pr-review` only
-  after the local verify is green and never while CI is pending.
+  it too): the title, the test-first commit order (§2.3), markdownlint on the changed Markdown, and
+  docs or `TODO.md` touched when code changed (else a `Docs-Unchanged:` line). It also runs the
+  doc-duty map against the commit messages, so a `Docs-Unchanged:` line must be in a commit body as
+  well as in the pull request description. A pull request that changes the UI also has a `##
+  Screenshots` comment with images (§2.7). Start `/pr-review` only after the local verify is green
+  and never while CI is pending.
 
 ## 2.6 CI and review
 

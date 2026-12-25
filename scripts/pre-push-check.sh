@@ -20,21 +20,7 @@ title=${1-}
 [ -n "$title" ] || title=$(git log --no-merges --reverse --format=%s "$base..HEAD" | head -n 1)
 PULL_REQUEST_TITLE=$title "$dir/check-pr-title.sh" >/dev/null || failed=1
 
-# Test first: the first commit that touches production code must come after a commit that touches tests.
-tests_seen=false
-while IFS= read -r sha; do
-  code=false tests=false
-  while IFS= read -r path; do
-    case $path in
-      lib/* | src/* | appinfo/* | templates/* | css/*) code=true ;;
-      tests/*) tests=true ;;
-    esac
-  done < <(git diff-tree --no-commit-id --name-only -r "$sha")
-  if $code; then
-    $tests_seen || fail "Commit $(git log -1 --format='%h %s' "$sha") changes code before a test commit: commit the failing test first (§2.3)."
-  fi
-  ! $tests || tests_seen=true
-done < <(git log --no-merges --reverse --format=%H "$base..HEAD")
+"$dir/commit-order.sh" || failed=1
 
 files=$(git diff --name-only "$base...HEAD")
 mapfile -t markdown < <(printf '%s\n' "$files" | grep -E '\.md$' | while IFS= read -r f; do [ -f "$f" ] && echo "$f"; done)
