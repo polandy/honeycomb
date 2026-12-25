@@ -58,6 +58,7 @@ function mountDialog({ state = 'ready', size = LARGE, bytes = 1_258_291, problem
 		retry: () => void asked.push('retry'),
 		run: () => void asked.push('run'),
 		stop: () => void asked.push('stop'),
+		background: () => void asked.push('background'),
 		set: (change) => {
 			asked.push(JSON.stringify(change))
 			Object.assign(options, change)
@@ -338,6 +339,16 @@ describe('the folder tree', () => {
 		expect(asked).toEqual(['folder /Prints'])
 	})
 
+	it('has the root as a choice of its own, which the tree does not list', async () => {
+		const { wrapper, asked, button } = await open()
+		expect(button('Root folder').attributes('aria-pressed')).toBe('false')
+		await button('Root folder').trigger('click')
+
+		expect(asked).toEqual(['folder /'])
+		expect(button('Root folder').attributes('aria-pressed')).toBe('true')
+		expect(wrapper.find('[role=treeitem][aria-selected=true]').exists()).toBe(false)
+	})
+
 	it('exports from the tree, which gives way to the rows', async () => {
 		const { wrapper, asked, button, live } = await open()
 		await button('Export').trigger('click')
@@ -368,6 +379,15 @@ describe('the upload', () => {
 		expect(button('Stop').classes()).toContain('export-dialog__action')
 		await button('Stop').trigger('click')
 		expect(asked).toEqual(['stop'])
+	})
+
+	// spec: EDIT-008.11
+	it.each([['uploading', 0.4], ['saving', 1]] as const)('offers the background in place of Cancel while it is %s', async (state, uploaded) => {
+		const { button, asked } = mountDialog({ state, uploaded })
+		expect(button('Cancel')).toBeUndefined()
+		await button('Run in background').trigger('click')
+
+		expect(asked).toEqual(['background'])
 	})
 
 	it('has no Stop once everything is sent', async () => {

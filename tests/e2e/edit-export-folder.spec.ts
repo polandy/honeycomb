@@ -18,6 +18,8 @@ const EXPORTS = '/index.php/apps/honeycomb/api/v1/exports'
 /** The page's own upload, whichever way the server writes its URLs. */
 const UPLOAD = '**/apps/honeycomb/api/v1/exports'
 const COPY = 'IMG_0001-export.jpg'
+/** As a camera with a long model name and a template give it. */
+const LONG_NAME = 'NIKON-Z-8-2026-12-25-WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW-export'
 
 /** The container has no GPU, so Chromium draws WebGL2 in software. */
 test.use({ launchOptions: { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] } })
@@ -57,6 +59,9 @@ const dialogOf = (page: Page) => page.locator('.export-dialog[role=dialog]')
 const action = (page: Page, name: string) => dialogOf(page).getByRole('button', { name, exact: true })
 const stateIs = (page: Page, state: string) => expect(dialogOf(page)).toHaveAttribute('data-state', state)
 
+/** A photo's tile in the grid, also while the loupe lies over it. */
+const tileOf = (page: Page, name: string) => page.getByRole('gridcell', { name: new RegExp(`^${name}, `), includeHidden: true })
+
 /** Opens the dialog by its key and waits for the copy. */
 async function openExport(page: Page): Promise<Locator> {
 	await page.keyboard.press('Shift+S')
@@ -91,9 +96,12 @@ test('a copy goes into the photo\'s folder under the reported name, and again be
 	const dialog = await openExport(page)
 	await expect(dialog.getByRole('radio', { name: 'Nextcloud folder' })).toHaveAttribute('aria-checked', 'true')
 	await expect(dialog.locator('.export-folder__path')).toHaveText(folder)
+	await expect(tileOf(page, 'IMG_0001')).toHaveCount(1)
+	await expect(tileOf(page, 'IMG_0001-export')).toHaveCount(0)
 	await action(page, 'Export').click()
 
 	await expect(page.getByText(`Exported to ${folder}/${COPY}`)).toBeVisible()
+	await expect(tileOf(page, 'IMG_0001-export'), 'the grid behind the loupe lists the copy without a page reload').toHaveCount(1)
 	await expect(dialog).toBeHidden()
 	await expect(loupe.locator('.loupe-stage').getByRole('img', { name: 'IMG_0001', exact: true })).toBeVisible()
 	expect(await namesIn(page, folder)).toEqual([COPY, 'IMG_0001.jpg', 'Prints'])
@@ -153,11 +161,34 @@ test('Stop takes the place of Export during the upload and leaves the folder as 
 	await action(page, 'Stop').click()
 	await stateIs(page, 'ready')
 
+	await expect(page.getByText('Stopped: nothing was exported')).toBeVisible()
 	await expect(dialog.getByRole('textbox', { name: 'File name' })).toHaveValue('harbour')
 	expect(await namesIn(page, folder)).toEqual(['IMG_0001.jpg', 'Prints'])
 	await page.unroute(UPLOAD)
 	await action(page, 'Export').click()
 	await expect(page.getByText(`Exported to ${folder}/harbour.jpg`)).toBeVisible()
+})
+
+// spec: EDIT-008.11
+test('an upload in the background closes the dialog and ends with the toast', async ({ page }) => {
+	const { folder } = await openLoupe(page)
+	const dialog = await openExport(page)
+	let letGo = (): void => undefined
+	const held = new Promise<void>((resolve) => {
+		letGo = resolve
+	})
+	await page.route(UPLOAD, async (route) => {
+		await held
+		await route.continue()
+	})
+	await action(page, 'Export').click()
+	await expect(action(page, 'Cancel')).toHaveCount(0)
+	await action(page, 'Run in background').click()
+	await expect(dialog).toBeHidden()
+	letGo()
+
+	await expect(page.getByText(`Exported to ${folder}/${COPY}`)).toBeVisible()
+	expect(await namesIn(page, folder)).toEqual([COPY, 'IMG_0001.jpg', 'Prints'])
 })
 
 // spec: EDIT-008.12, EDIT-008.14
@@ -261,6 +292,7 @@ test.describe('with a finger', () => {
 	test('the dialog, its tree and a taken name fit every screen, and nothing jumps', async ({ page }) => {
 		const { loupe, folder } = await openLoupe(page)
 		await upload(page, `${folder}/${COPY}`, JPEG)
+		await upload(page, `${folder}/${LONG_NAME}.jpg`, JPEG)
 		await expect(loupe).toBeVisible()
 		await page.keyboard.press('Shift+S')
 		await stateIs(page, 'ready')
@@ -284,6 +316,10 @@ test.describe('with a finger', () => {
 				expect(await beyond()).toEqual([])
 				expect(await touchTargetFaults(dialog.locator('.modal-container'))).toEqual([])
 				await dialog.getByRole('textbox', { name: 'File name' }).fill('a/b')
+				expect(await box()).toEqual(before)
+				await dialog.getByRole('textbox', { name: 'File name' }).fill(LONG_NAME)
+				await expect(dialog.locator('.export-options__hint')).toContainText('-2.jpg.')
+				expect(await dialog.locator('.export-options__hint').evaluate((hint) => hint.scrollHeight - hint.clientHeight), 'the whole note is shown').toBeLessThanOrEqual(1)
 				expect(await box()).toEqual(before)
 				await dialog.getByRole('textbox', { name: 'File name' }).fill('IMG_0001-export')
 				await dialog.getByRole('button', { name: 'Choose' }).click()

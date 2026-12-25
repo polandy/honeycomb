@@ -568,6 +568,14 @@ describe('the target Nextcloud folder', () => {
 		expect(own.takenNote.value).toBeNull()
 	})
 
+	it('cuts long names in their middle, so the new counter is always read', async () => {
+		const name = `NIKON-Z-8-2026-12-25-harbour-at-dawn-${'x'.repeat(40)}-export`
+		const { own } = await inFolder({ folders: { '/P': [`${name}.jpg`] } })
+		own.set({ name })
+
+		expect(own.takenNote.value).toBe('NIKON-Z-8…xx-export.jpg is already there. The copy is saved as NIKON-Z-8…-export-2.jpg.')
+	})
+
 	it('says nothing about the name while the folder loads, when it fails, and for a bad name', async () => {
 		const first = deferred<{ entries: { path: string }[] }>()
 		const answers = [() => first.promise, () => Promise.reject(new Error('down'))]
@@ -687,7 +695,7 @@ describe('the target Nextcloud folder', () => {
 		expect([own.state.value, own.problem.value, own.uploaded.value]).toEqual(['ready', null, null])
 		expect(own.options).toMatchObject({ name: 'harbour', quality: 'small' })
 		expect(own.summary.value.bytes).not.toBeNull()
-		expect(said).toEqual([])
+		expect(said).toEqual(['Stopped: nothing was exported'])
 	})
 
 	it('takes no Stop once everything is sent, and no change while it uploads', async () => {
@@ -708,14 +716,38 @@ describe('the target Nextcloud folder', () => {
 	})
 
 	// spec: EDIT-008.12
-	it('ends without a word when the dialog closes during the upload', async () => {
+	it('stops the upload and says so when the dialog closes during it', async () => {
 		const upload = heldUpload()
 		const { own, said } = await inFolder(upload)
 		own.run()
 		own.close()
 		await flushPromises()
 
-		expect([own.state.value, said]).toEqual(['closed', []])
+		expect([own.state.value, said]).toEqual(['closed', ['Stopped: nothing was exported']])
+	})
+
+	// spec: EDIT-008.11
+	it('goes on in the background, says how it ended and leaves the next export alone', async () => {
+		const upload = heldUpload()
+		const { own, open, said, reloads } = await inFolder(upload)
+		own.run()
+		upload.progress(0.5)
+		own.background()
+		await open(photo(2), 'folder')
+		upload.progress(0.9)
+		expect([own.state.value, own.picture.value?.baseName, own.uploaded.value, said]).toEqual(['ready', 'IMG_2', null, []])
+		upload.answer.resolve({ fileId: 9, etag: 'e9', path: '/P/IMG_1-export.jpg', name: 'IMG_1-export.jpg' })
+		await flushPromises()
+
+		expect([said, reloads]).toEqual([['Exported to P/IMG_1-export.jpg'], ['reload']])
+		expect(own.picture.value?.baseName).toBe('IMG_2')
+	})
+
+	it('puts nothing in the background before the upload', async () => {
+		const { own } = await inFolder()
+		own.background()
+
+		expect(own.state.value).toBe('ready')
 	})
 
 	it('still says how it ended when the dialog closed after everything was sent, and leaves the next one alone', async () => {

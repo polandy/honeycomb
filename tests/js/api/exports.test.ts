@@ -100,13 +100,18 @@ describe('storeExport', () => {
 		expect(await reasonOf(storeExport(COPY))).toBe(reason)
 	})
 
-	it('says that nobody knows when the answer is lost after everything was sent', async () => {
+	it.each([
+		['the connection breaks', refused(), 'unconfirmed'],
+		['a gateway loses the server', refused(502, '<html>502</html>'), 'unconfirmed'],
+		['a gateway stops waiting', refused(504, '<html>504</html>'), 'unconfirmed'],
+		['the server itself refuses', refused(500, { error: 'storage' }), 'storage'],
+	])('knows after everything was sent whether the copy may be there: %s', async (_what, error, reason) => {
 		server(({ onUploadProgress }) => {
 			onUploadProgress!({ loaded: 9, total: 9 } as never) // cast: the two numbers that are read
-			return Promise.reject(refused())
+			return Promise.reject(error)
 		})
 
-		expect(await reasonOf(storeExport(COPY))).toBe('unconfirmed')
+		expect(await reasonOf(storeExport(COPY))).toBe(reason)
 	})
 
 	it.each([['no body', null], ['no file id', { ...STORED, fileId: '12' }], ['no path', { ...STORED, path: undefined }], ['no name', { ...STORED, name: 3 }], ['no etag', { ...STORED, etag: null }]])('refuses an answer with %s', async (_what, data) => {
