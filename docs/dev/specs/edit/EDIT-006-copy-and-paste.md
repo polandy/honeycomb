@@ -79,7 +79,9 @@ for an edit that is still being saved, and says how many photos it took back onc
 another tab stays too. It never merges over a sidecar that changes between that read and the save
 (unlike XMP-003.8): it reads the changed sidecar again and writes once more only when its edit is
 still the pasted or the former one, as after a rating set elsewhere. A photo that changes again
-under that second write, or whose sidecar cannot be read, is failed. Of a pair, a sidecar already
+under that second write, or whose sidecar cannot be read, is failed. A rating or tag written at the
+same moment is merged as usual (XMP-003.8); only the edit and its turn give way. A sidecar the paste
+created and someone deleted since holds no edit anymore. Of a pair, a sidecar already
 taken back stays so when the other one turns out to be edited elsewhere; the photo is reported as
 skipped. When it took back all, the strip
 closes; else its report names the taken back, the skipped and the failed photos, and *Undo*

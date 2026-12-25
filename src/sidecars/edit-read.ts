@@ -10,8 +10,7 @@ import type { XmpPacket } from '../logic/xmp/model.ts'
 
 import { memberIds } from '../logic/pairing.ts'
 import { isRawSidecar, targetsOf, UNREACHABLE, writeLookups } from '../logic/sidecar-sync.ts'
-import { isNewer } from '../logic/xmp/decision.ts'
-import { sidecarValues } from '../logic/xmp/decision.ts'
+import { isNewer, sidecarValues } from '../logic/xmp/decision.ts'
 import { sidecarEdit } from '../logic/xmp/edit-merge.ts'
 import { EMPTY_PACKET, XmpError } from '../logic/xmp/model.ts'
 import { readXmp } from '../logic/xmp/parse.ts'
@@ -21,6 +20,9 @@ type Lookup = (fileIds: readonly number[]) => Promise<SidecarLookupAnswer[]>
 type Log = Record<'warn' | 'error', (message: string, context: Record<string, unknown>) => void>
 /** A sidecar with its bytes, or why it was not read; an unknown time counts as the newest. */
 type Source = { readonly mtime: number, readonly ofRaw: boolean } & ({ readonly bytes: Uint8Array } | { readonly failed: SidecarFailureReason })
+
+/** The lookup's answer for a deleted sidecar. */
+const GONE: SidecarLookupAnswer['result'] = 'notFound'
 
 /** A read of the sidecars as the server holds them, of `paths` only when given. */
 export interface FreshRead {
@@ -34,23 +36,36 @@ export async function readPictureEdit(picture: Picture<ListingEntry>, photo: Omi
 	return editOf(picture, photo, sourcesOf(picture, known(), answers), log)
 }
 
-/** The edit as the server holds it, whose bytes `remember` keeps for the write after; any sidecar not read fails it (EDIT-006.12). */
-export async function readServerEdit(picture: Picture<ListingEntry>, photo: Omit<EditWrite, 'settings'>, { paths }: FreshRead, known: () => Known, lookup: Lookup, remember: (path: string, sidecar: Omit<KnownSidecar, 'members'>) => void, log: Log): Promise<{ read: EditRead, orientation?: number } | { failed: SidecarFailureReason }> {
+/** The edit as the server holds it, whose bytes `remember` keeps for the write after; a sidecar not read fails it, a save made meanwhile counts, and a deleted one only the listing lacks is gone (EDIT-006.12). */
+export async function readServerEdit(picture: Picture<ListingEntry>, photo: Omit<EditWrite, 'settings'>, { paths }: FreshRead, known: () => Known, lookup: Lookup, remember: (path: string, sidecar: Omit<KnownSidecar, 'members'> | null) => void, log: Log): Promise<{ read: EditRead, orientation?: number } | { failed: SidecarFailureReason }> {
 	const before = known()
-	const targets = targetsOf(picture, before, paths).filter(({ fileId }) => fileId !== null)
-	const answers = await lookUp(targets.map(({ fileId }) => fileId!), lookup, log)
+	const asked = targetsOf(picture, before, paths).flatMap(({ fileId }) => fileId ?? [])
+	const answers = await lookUp(asked, lookup, log)
+	const listed = new Set(picture.sidecars.map(({ path }) => path))
 	const sources: Source[] = []
-	for (const { path, fileId } of targets) {
-		const answer = answers.get(fileId!)
+	// Asked again: a save may have landed while the lookup ran.
+	for (const { path, fileId, saved } of targetsOf(picture, known(), paths)) {
+		const ofRaw = isRawSidecar(picture, path)
+		if (saved !== null && known().get(path) !== before.get(path)) {
+			sources.push({ mtime: saved.mtime, ofRaw, bytes: saved.bytes })
+			continue
+		}
+		if (fileId === null) {
+			continue
+		}
+		const answer = answers.get(fileId)
+		if (answer?.result === GONE) {
+			remember(path, null)
+			if (!listed.has(path)) {
+				continue
+			}
+		}
 		if (answer === undefined || !('bytes' in answer)) {
 			return { failed: answer?.result ?? UNREACHABLE }
 		}
 		const { etag, size, mtime, bytes } = answer
-		// A save that landed during the lookup is newer than the answer.
-		if (known().get(path) === before.get(path)) {
-			remember(path, { fileId: fileId!, saved: { etag, size, mtime, bytes } })
-		}
-		sources.push({ mtime, ofRaw: isRawSidecar(picture, path), bytes })
+		remember(path, { fileId, saved: { etag, size, mtime, bytes } })
+		sources.push({ mtime, ofRaw, bytes })
 	}
 	return editOf(picture, photo, sources, log, true)
 }

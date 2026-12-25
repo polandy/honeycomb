@@ -76,7 +76,7 @@ interface EditSeams extends EditAppSeams {
 	readonly imageUrl: ImageUrlFor
 	readonly turnOf: TurnOf
 	/** Shows and writes the photo's orientation, as a turn in the loupe does (LOUPE-004.4). */
-	readonly setOrientation: (picture: Picture<ListingEntry>, orientation: number) => Promise<void>
+	readonly setOrientation: (picture: Picture<ListingEntry>, orientation: number, asRead?: boolean) => Promise<void>
 	/** The page's image loads. */
 	readonly loads: LoadQueue
 	/** The background jobs, where the paste onto a selection is listed (EDIT-006.12). */
@@ -170,7 +170,7 @@ export function provideEditContext({ sync, toast, imageUrl, turnOf, setOrientati
 		// Asked for before the edit and without a wait between, so one pass writes both.
 		changes.forEach(({ picture, orientation }) => {
 			if (orientation !== undefined) {
-				fireAndLog(setOrientation(picture, orientation), 'write the turn of an edit')
+				fireAndLog(setOrientation(picture, orientation, asRead), 'write the turn of an edit')
 			}
 		})
 		const writing = sync.writeEdit([...editOf.keys()], (picture) => editOf.get(picture)!, asRead)

@@ -42,6 +42,7 @@ export interface SidecarApi {
 type Pictures = readonly Picture<ListingEntry>[]
 type Paths = ReadonlyMap<Picture<ListingEntry>, ReadonlySet<string>>
 type EditOf = (picture: Picture<ListingEntry>) => SidecarEdit
+type Pass = ReturnType<typeof passOf>
 type Written = { written: number, failed: SidecarFailure[] }
 
 /** A step waiting for its pass, and how to answer its write. */
@@ -161,9 +162,9 @@ export function useSidecarSync(api: SidecarApi, now: () => XmpTime, onFailed: (f
 		return queued({ pictures, decisionOf: null, tags: change, paths, counts })
 	}
 
-	/** Writes each picture's orientation, read when the write starts, to its sidecars; the decision stays as it is (LOUPE-004.4). */
-	function writeOrientation(pictures: Pictures, orientationOf: (picture: Picture<ListingEntry>) => number) {
-		return queued({ pictures, decisionOf: null, tags: null, orientationOf })
+	/** Writes each picture's orientation, read when the write starts, to its sidecars; the decision stays as it is (LOUPE-004.4). `asRead` as for `writeEdit`. */
+	function writeOrientation(pictures: Pictures, orientationOf: (picture: Picture<ListingEntry>) => number, asRead = false) {
+		return queued({ pictures, decisionOf: null, tags: null, orientationOf, asRead })
 	}
 
 	/** Writes each picture's edit, read when the write starts, to its sidecars; the caller shows a failure of an edit alone, `onFailed` does not get it (XMP-003.58). `asRead` never merges over a sidecar changed meanwhile. */
@@ -180,10 +181,14 @@ export function useSidecarSync(api: SidecarApi, now: () => XmpTime, onFailed: (f
 			: readServerEdit(picture, photo, fresh, () => known.value, lookup, (path, sidecar) => remember(picture, path, sidecar), logger)
 	}
 
-	/** Holds the sidecar's bytes as last read, which the next write merges into. */
-	function remember(picture: Picture<ListingEntry>, path: string, sidecar: Omit<KnownSidecar, 'members'>) {
+	/** Holds the sidecar's bytes as last read, which the next write merges into; null forgets one that is gone. */
+	function remember(picture: Picture<ListingEntry>, path: string, sidecar: Omit<KnownSidecar, 'members'> | null) {
 		const next = new Map(known.value)
-		rememberSidecar(next, picture, path, sidecar)
+		if (sidecar === null) {
+			next.delete(path)
+		} else {
+			rememberSidecar(next, picture, path, sidecar)
+		}
 		known.value = next
 	}
 
@@ -205,9 +210,11 @@ export function useSidecarSync(api: SidecarApi, now: () => XmpTime, onFailed: (f
 			const steps = waiting
 			waiting = []
 			const pass = passOf(steps.map(({ step }) => step))
+			const merging = passOf(steps.map(({ step }) => step).filter(({ asRead }) => asRead !== true))
 			try {
-				const failed = await writeNow(pass)
-				steps.forEach(({ step, resolve }) => resolve(stepResult(step, failed)))
+				const { failed, refused } = await writeNow(pass, merging)
+				const own = [...failed.filter((failure) => !refused.some((each) => samePath(each, failure))), ...refused]
+				steps.forEach(({ step, resolve }) => resolve(stepResult(step, step.asRead === true ? own : failed)))
 			} catch (error) {
 				steps.forEach(({ reject }) => reject(error))
 			}
@@ -215,21 +222,24 @@ export function useSidecarSync(api: SidecarApi, now: () => XmpTime, onFailed: (f
 		passing = false
 	}
 
-	/** One pass: a round, and one more for the sidecars that changed meanwhile (none of a picture written `asRead`), which carries the counts no saved save carried; a failure carries a tag change for a retry. */
-	async function writeNow({ pictures, editOf, paths, countsOf, asRead }: ReturnType<typeof passOf>) {
+	/** One pass: a round, and one more for the sidecars that changed meanwhile, which carries the counts no saved save carried; a failure carries a tag change for a retry. A changed sidecar `refused` the writes made as read, and only the `merging` ones are merged over it. */
+	async function writeNow({ pictures, editOf, paths, countsOf, asRead }: Pass, merging: Pass) {
 		const first = await round(pictures, editOf, countsOf, paths)
+		const merges = (picture: Picture<ListingEntry>) => merging.pictures.includes(picture)
 		const again = new Map<Picture<ListingEntry>, Set<string>>()
-		const merged = first.changed.filter(({ picture }) => !asRead.has(picture))
-		const kept = first.changed.filter(({ picture }) => asRead.has(picture))
-		merged.forEach(({ picture, path }) => again.set(picture, (again.get(picture) ?? new Set()).add(path)))
-		const second = await round([...again.keys()], editOf, (picture) => (first.counted.has(picture) ? {} : countsOf(picture)), again)
-		const failed = [...first.failed, ...second.failed, ...[...kept, ...second.changed].map(({ path, picture }) => ({ path, picture, reason: 'changed' as const }))]
-			.map((failure) => failureOf(failure, editOf(failure.picture)))
-		const reported = failed.filter(({ picture }) => !asRead.has(picture) && !isEditAlone(editOf(picture)))
+		first.changed.filter(({ picture, path }) => !asRead.has(picture) || (merges(picture) && (merging.paths.get(picture)?.has(path) ?? true)))
+			.forEach(({ picture, path }) => again.set(picture, (again.get(picture) ?? new Set()).add(path)))
+		const editAgain = (picture: Picture<ListingEntry>) => (merges(picture) ? merging.editOf(picture) : editOf(picture))
+		const second = await round([...again.keys()], editAgain, (picture) => (first.counted.has(picture) ? {} : countsOf(picture)), again)
+		const changed = (saves: readonly PlannedSave[]) => saves.map(({ path, picture }) => ({ path, picture, reason: 'changed' as const }))
+		const refused = changed(first.changed.filter(({ picture }) => asRead.has(picture)))
+		const unmerged = changed(second.changed)
+		const failed = [...first.failed, ...second.failed, ...unmerged].map((failure) => failureOf(failure, editAgain(failure.picture)))
+		const reported = failed.filter(({ picture }) => (!asRead.has(picture) || merges(picture)) && !isEditAlone(editAgain(picture)))
 		if (reported.length > 0) {
 			onFailed(reported)
 		}
-		return failed
+		return { failed, refused }
 	}
 
 	/** Reads the sidecars honeycomb holds no bytes of, merges the edits and saves them with the counts in one request each. */
@@ -331,4 +341,9 @@ function savedRows(saves: readonly PlannedSave[], answers: readonly SidecarSaveA
 /** The listed size of each sidecar of the pictures, by file id, which the lookup packs its requests by. */
 function sizesOf(pictures: Pictures): Map<number, number> {
 	return new Map(pictures.flatMap((picture) => picture.sidecars.map(({ fileId, size }): [number, number] => [fileId, size])))
+}
+
+/** Whether both failures name the same sidecar of the same picture. */
+function samePath(left: SidecarFailure, right: SidecarFailure): boolean {
+	return left.picture === right.picture && left.path === right.path
 }
