@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import type { Locator, Page, Route } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 
 import { expect, test } from '@playwright/test'
 import { createHash, randomUUID } from 'node:crypto'
@@ -139,8 +139,8 @@ test('Stop takes the place of Export during the upload and leaves the folder as 
 	const { folder } = await openLoupe(page)
 	const dialog = await openExport(page)
 	await dialog.getByRole('textbox', { name: 'File name' }).fill('harbour')
-	const held: Route[] = []
-	await page.route(UPLOAD, (route) => void held.push(route))
+	await page.route(UPLOAD, () => undefined)
+	const sent = page.waitForRequest(UPLOAD)
 	const boxOf = (name: string) => action(page, name).boundingBox()
 	const [place, size] = [await boxOf('Export'), await dialog.locator('.modal-container').boundingBox()]
 	await action(page, 'Export').click()
@@ -149,7 +149,7 @@ test('Stop takes the place of Export during the upload and leaves the folder as 
 	expect([await boxOf('Stop'), await dialog.locator('.modal-container').boundingBox()]).toEqual([place, size])
 	await expect(action(page, 'Stop')).toBeFocused()
 	await expectAccessible(page, 'the export dialog during the upload')
-	await expect.poll(() => held.length).toBe(1)
+	await sent
 	await action(page, 'Stop').click()
 	await stateIs(page, 'ready')
 
