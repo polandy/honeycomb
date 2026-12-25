@@ -22,8 +22,8 @@ export interface FolderSetOpeningCull {
 	readonly shownFileId: () => PictureId | null
 	/** The view of the page, written into a Browse address. */
 	readonly pageView: () => PageView
-	/** Opens the folder of a Browse address, or *Browse* as its navigation entry does for null (BROWSE-006.7, .8). */
-	readonly openBrowse: (address: BrowseAddress | null) => Promise<void>
+	/** Opens the folder of a Browse address, or *Browse* as its navigation entry does for null, and names the folder set it asked to open (BROWSE-006.7, .8, .16). */
+	readonly openBrowse: (address: BrowseAddress | null) => Promise<FolderSet | null>
 	/** True while the folders list covers the cull. */
 	readonly hidden?: () => boolean
 	/** Whether the Browse tree can open the folder, so the address may name it (BROWSE-006.12). */

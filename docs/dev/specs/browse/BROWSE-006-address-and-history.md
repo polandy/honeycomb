@@ -151,7 +151,8 @@ Back and Forward walk the folders and searches the person went through.
 
 - **Given** `Start`, `A` and `B` opened one after the other, browser Back pressed, and the listing
   of `A` still on its way
-- **When** the user chooses `C`, or `B` again, in the tree
+- **When** the user chooses `C`, `B` again, or a large subtree that opens at once (BROWSE-005) in the
+  tree
 - **Then** the entries are `Start`, `A` and the chosen folder; if that folder cannot be listed
   either, `B` stays open as in BROWSE-006.15
 

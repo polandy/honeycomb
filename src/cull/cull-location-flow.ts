@@ -10,6 +10,7 @@ import type { HistoryApi } from '../shared/browser-location.ts'
 import { nextTick, watch } from 'vue'
 import { addsHistoryEntry, pageHash, parseBrowseHash } from '../logic/browse-address.ts'
 import { parseLocation } from '../logic/cull-location.ts'
+import { folderSetKey } from '../logic/folder-set.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 
 /** What the address follows: the open folder set, its view and the picture of the open loupe. */
@@ -29,8 +30,14 @@ export interface LocatedCull {
 export interface LocationRestore {
 	/** Opens the cull of a `#cull=` address. */
 	readonly cull: (location: CullLocation) => Promise<void>
-	/** Opens the folder of a Browse address, or *Browse* as its navigation entry does for one that cannot be read (BROWSE-006.8). */
-	readonly browse: (address: BrowseAddress | null) => Promise<void>
+	/** Opens the folder of a Browse address, or *Browse* as its navigation entry does for one that cannot be read (BROWSE-006.8); names the folder set it asked to open. */
+	readonly browse: (address: BrowseAddress | null) => Promise<FolderSet | null>
+}
+
+/** What tells whose folder is open once a restore ended: the set open before it and the one it asked to open. */
+interface EndedRestore {
+	readonly before: FolderSet | null
+	readonly target: FolderSet | null
 }
 
 /** The address of the cull as it stands. */
@@ -49,17 +56,19 @@ function writeAddress(api: HistoryApi, hash: string) {
 export function useCullLocation(api: HistoryApi, cull: LocatedCull, restore: LocationRestore) {
 	/** The restore on its way, null while the address follows the cull. */
 	let running: symbol | null = null
-	/** The folder set open at the end of a restore whose entry is not settled yet. */
-	let unsettled: { readonly folderSet: FolderSet | null } | null = null
+	/** A restore that ended without its entry settled. */
+	let unsettled: EndedRestore | null = null
 
-	/** Settles the restored entry: names in place the folder that stayed, or adds the one chosen meanwhile; waits while that one still opens (BROWSE-006.15, .16). */
-	function settle(end: { readonly folderSet: FolderSet | null }) {
-		const stayed = cull.folderSet() === end.folderSet
+	/** Settles the restored entry: names in place the folder it opened or the one that stayed, else adds the one chosen meanwhile; waits while that one still opens (BROWSE-006.15, .16). */
+	function settle({ before, target }: EndedRestore) {
+		const open = cull.folderSet()
+		const stayed = open === before
 		if (stayed && cull.opening?.() === true) {
 			return
 		}
 		unsettled = null
-		if (stayed) {
+		const restored = open !== null && target !== null && folderSetKey(open) === folderSetKey(target)
+		if (stayed || restored) {
 			api.write(locatedHash(cull))
 		} else {
 			writeAddress(api, locatedHash(cull))
@@ -67,28 +76,30 @@ export function useCullLocation(api: HistoryApi, cull: LocatedCull, restore: Loc
 	}
 
 	/** Runs `open` while the address stays the entry's, then settles the entry, unless a later restore took over (BROWSE-006.14). */
-	async function restoring(open: () => Promise<void>) {
+	async function restoring(open: () => Promise<FolderSet | null>) {
 		const run = Symbol()
 		running = run
 		unsettled = null
+		const before = cull.folderSet()
+		let target: FolderSet | null = null
 		try {
-			await open()
+			target = await open()
 		} finally {
 			// The opened folder renders first, so its own changes add no entry.
 			await nextTick()
 			if (running === run) {
 				running = null
-				unsettled = { folderSet: cull.folderSet() }
+				unsettled = { before, target }
 				settle(unsettled)
 			}
 		}
 	}
 
 	const restoreEntry = {
-		cull: (location: CullLocation) => fireAndLog(restoring(() => restore.cull(location)), 'Could not open the cull the address names'),
+		cull: (location: CullLocation) => fireAndLog(restoring(() => restore.cull(location).then(() => location.folderSet)), 'Could not open the cull the address names'),
 		browse: (address: BrowseAddress | null) => fireAndLog(restoring(() => restore.browse(address)), 'Could not open the folder the address names'),
-		/** True from the start of a restore to its end. */
-		running: () => running !== null,
+		/** True from the start of a restore until its entry is settled. */
+		running: () => running !== null || unsettled !== null,
 	}
 
 	// After the render, so the view the Browse tree puts back over an opened set is written, not the Cull it reset to.
