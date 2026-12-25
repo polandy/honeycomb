@@ -194,7 +194,6 @@ test.describe('on a touch screen', () => {
 		await page.clock.resume()
 	})
 
-	// spec: EDIT-004.19
 	test('the chip keeps the loupe in place and in reach on wider screens', async ({ page }) => {
 		const { loupe, folder } = await openForeign(page)
 		await checkLoupeAt(page, loupe, folder, WIDE_SIZES)

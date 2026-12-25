@@ -68,7 +68,12 @@ async function openLoupe(page: Page, files: Readonly<Record<string, Buffer | { w
 
 const dialogOf = (page: Page) => page.locator('.export-dialog[role=dialog]')
 const summaryOf = (page: Page) => dialogOf(page).locator('.export-dialog__summary')
-const ready = (page: Page) => expect(dialogOf(page)).toHaveAttribute('data-state', 'ready')
+
+/** Waits for the dialog's own end of loading and rendering, which is software WebGL here, then checks it ended ready. */
+async function ready(page: Page): Promise<void> {
+	await page.locator('.export-dialog[role=dialog]:not([data-state="loading"], [data-state="rendering"])').waitFor()
+	await expect(dialogOf(page)).toHaveAttribute('data-state', 'ready')
+}
 
 /** Opens the dialog by its key and waits for the copy. */
 async function openExport(page: Page): Promise<Locator> {
