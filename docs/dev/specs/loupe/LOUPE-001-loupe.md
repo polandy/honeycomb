@@ -245,6 +245,7 @@ IMAGES-001.
 | 2026-12-24 | An edited picture is drawn with its edit, `Shift+E` opens Edit; .31: *Edit* in the More menu (EDIT-004, task T13) |
 | 2026-12-24 | The filmstrip shows edits and the *Edited* mark (EDIT-007, task T18) |
 | 2026-12-25 | LOUPE-001.46: the loupe marks when the first-series hint is decided, for the browser tests |
+| 2026-12-25 | LOUPE-001.47: a filmstrip thumbnail that cannot load shows the grid's fallback, a video's with its play mark |
 
 ### LOUPE-001.18 – One photo in view
 
@@ -583,3 +584,13 @@ IMAGES-001.
 - **Then** the loupe's root carries `data-series-hint`, `open` where the hint of LOUPE-001.26 shows
   and `none` where it does not; before that it carries no such attribute, also while a hint already
   shows. The browser tests wait for it, as for APP-001.27
+
+### LOUPE-001.47 – A filmstrip thumbnail that cannot load shows the fallback
+
+- **Given** the filmstrip holds a photo and a video whose previews cannot be loaded
+- **When** their thumbnails fail
+- **Then** each shows the grid's fallback in the thumbnail's size, never the browser's broken-image
+  icon: the glyph and the file type, without the name and the words *No preview*; the video's also
+  has the grid's play mark, at the bottom left and without a duration. The strip's layout does not
+  move, and the file kind squares, the flag mark and the series frame stay on top. A picture that
+  loads shows no fallback, and a changed file is asked for again

@@ -10,18 +10,21 @@ import type { Picture } from '../logic/pairing.ts'
 import type { Series } from '../logic/series.ts'
 import type { ObserveSize } from '../shared/observe-size.ts'
 
-import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, useTemplateRef, watch } from 'vue'
 import EditedMark from '../edit/EditedMark.vue'
 import EditedThumb from '../edit/EditedThumb.vue'
 import AppIcon from './AppIcon.vue'
 import FileKindChip from './FileKindChip.vue'
 import FlagMark from './FlagMark.vue'
+import PreviewFallback from './PreviewFallback.vue'
 import SharpestMark from './SharpestMark.vue'
+import VideoMark from './VideoMark.vue'
 import { useThumbEdits } from '../edit/thumb-edits.ts'
 import { isDecided, isRejected } from '../logic/decision.ts'
 import { FILMSTRIP_TAB, FILMSTRIP_THUMB, filmstripFrames, filmstripLayout, filmstripLeft } from '../logic/filmstrip.ts'
 import { GRID_TIERS, imageMember, smallSource } from '../logic/image-tiers.ts'
-import { fileKind } from '../logic/pair-badge.ts'
+import { badgeExtension, fileKind } from '../logic/pair-badge.ts'
+import { isVideoEntry } from '../logic/video.ts'
 import { keyCap } from '../shared/hotkeys-flow.ts'
 import { formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
 import { observeElementSize } from '../shared/observe-size.ts'
@@ -53,6 +56,8 @@ const thumbEditOf = useThumbEdits()
 const strip = useTemplateRef<HTMLElement>('strip')
 const viewport = ref(0)
 const offset = ref(0)
+/** The preview URLs that did not load; a changed file has another one and is asked again. */
+const failed = reactive(new Set<string>())
 const allFrames = computed(() => filmstripFrames(props.pictures, props.seriesOf, (picture) => isRejected(props.decisionOf(picture))))
 // A tab column comes before each frame only while a listener opens the compare from it.
 const tabs = computed(() => props.onCompareSeries ? allFrames.value.map((frame) => frame.first) : [])
@@ -62,7 +67,9 @@ const shown = computed(() => props.pictures.slice(layout.value.first, layout.val
 	const index = layout.value.first + at
 	const left = filmstripLeft(index, tabs.value)
 	const onScreen = left + FILMSTRIP_THUMB > offset.value && left < offset.value + viewport.value
-	return { picture, index, left, onScreen, edited: thumbEditOf(picture), member: imageMember(picture), flag: props.decisionOf(picture).flag, framed: allFrames.value.some((frame) => frame.first <= index && index < frame.end) }
+	const member = imageMember(picture)
+	const plain = smallSource(member, props.imageUrl)
+	return { picture, index, left, onScreen, edited: thumbEditOf(picture), member, plain, missing: failed.has(plain), flag: props.decisionOf(picture).flag, framed: allFrames.value.some((frame) => frame.first <= index && index < frame.end) }
 }))
 
 const tabWidth = computed(() => tabs.value.length > 0 ? FILMSTRIP_TAB : 0)
@@ -109,13 +116,20 @@ watch([() => props.index, viewport], centre, { flush: 'post' })
 					:aria-current="item.index === props.index ? 'true' : undefined"
 					v-bind="tip(item.edited === null ? item.picture.baseName : t('honeycomb', '{name}, edited', { name: item.picture.baseName }, undefined, PLAIN_TEXT))"
 					@click="emit('select', item.index)">
+					<span v-if="item.missing" class="loupe-filmstrip__missing" aria-hidden="true">
+						<PreviewFallback compact :type="badgeExtension(item.member)" />
+						<VideoMark v-if="isVideoEntry(item.member)" class="loupe-filmstrip__video" />
+					</span>
 					<EditedThumb
+						v-else
 						:picture="item.picture"
 						:edit="item.edited?.edit"
-						:plain="smallSource(item.member, props.imageUrl)"
+						:plain="item.plain"
 						:tier="GRID_TIERS[0]"
 						:visible="item.onScreen"
-						:style="item.edited !== null || turnOf(item.picture).css === '' ? undefined : { transform: turnOf(item.picture).css }" />
+						:style="item.edited !== null || turnOf(item.picture).css === '' ? undefined : { transform: turnOf(item.picture).css }"
+						@error="failed.add(item.plain)"
+						@unloaded="failed.add(item.plain)" />
 					<FileKindChip
 						v-if="props.fileKinds"
 						mini
@@ -255,6 +269,28 @@ watch([() => props.index, viewport], centre, { flush: 'post' })
 	width: 100%;
 	height: 100%;
 	object-fit: cover;
+}
+
+.loupe-filmstrip__missing {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 100%;
+	height: 100%;
+	background: var(--color-background-dark);
+}
+
+/* Bottom left: the file kind chip and the flag mark take their corners, and no video is the sharpest. */
+.loupe-filmstrip__video {
+	position: absolute;
+	inset-block-end: 1px;
+	inset-inline-start: 1px;
+	padding: 1px 2px;
+}
+
+.loupe-filmstrip__video :deep(.app-icon) {
+	width: 10px;
+	height: 10px;
 }
 
 /* Nextcloud's own button margins outrank a single class. */
