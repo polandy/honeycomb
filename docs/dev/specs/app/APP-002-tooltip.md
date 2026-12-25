@@ -176,7 +176,8 @@ Controls whose tooltip names a key or needs a word of its own:
 ### APP-002.15 – Every control of honeycomb has one
 
 - **Given** any button, tab, slider, select or menu entry of honeycomb, one with a visible label
-  too, but no text field
+  too, but no text field and no bar of the statistics chart, whose numbers show in the panel below
+  it, never in a bubble (STATS-001.64)
 - **When** it renders
 - **Then** it has the shared tooltip with its name and its key where it has one; no interactive
   element carries a native `title`, and a lint rule fails on one, also on a tag chosen at run time;
@@ -205,4 +206,4 @@ Controls whose tooltip names a key or needs a word of its own:
 | 2026-12-10 | The file marker's tooltip becomes a bubble with a sentence and a legend (APP-002.11, GRID-001.37) |
 | 2026-12-21 | A tooltip on every control, the bubble kept 1.5 s after a long press, hold and drag controls, the reason of a control that cannot run (APP-002.12 to .16, gaps; photo editing step E28); the decision controls keep APP-002.10 |
 | 2026-12-22 | The mode label of the toolbar and the loupe's title row has a tooltip (BROWSE-002.18, honeycomb-603) |
-| 2026-12-25 | APP-002.12 to .16 built: every control has its tooltip, `blockedTip` says why a control cannot run, the lint rule `no-native-title`; focus the app sets after another key shows no tooltip, so one *Escape* closes a dialog (APP-002.2), and neither does a control that comes under the resting mouse (APP-002.1, honeycomb-711); every tooltip names its key, and the decisions of *Copies and similar*, *Reject the rest* and the *More* menu keep a slow press (APP-002.10, APP-002.15) |
+| 2026-12-25 | APP-002.12 to .16 built: every control has its tooltip, `blockedTip` says why a control cannot run, the lint rule `no-native-title`; focus the app sets after another key shows no tooltip, so one *Escape* closes a dialog (APP-002.2), and neither does a control that comes under the resting mouse (APP-002.1, honeycomb-711); every tooltip names its key, and the decisions of *Copies and similar*, *Reject the rest* and the *More* menu keep a slow press (APP-002.10, APP-002.15); the bars of the statistics chart keep their panel and get no bubble (APP-002.15) |
