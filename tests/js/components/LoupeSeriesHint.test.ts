@@ -5,7 +5,8 @@ import type { StoredViewState, ViewState } from '../../../src/logic/view-state.t
 
 import { enableAutoUnmount, flushPromises } from '@vue/test-utils'
 import { afterEach, describe, expect, it } from 'vitest'
-import { fakeViewState } from '../app-cull.ts'
+import { useViewState } from '../../../src/settings/view-state-flow.ts'
+import { fakeStorage, fakeViewState } from '../app-cull.ts'
 import { mountLoupe, PICTURES } from './mount-loupe.ts'
 
 enableAutoUnmount(afterEach)
@@ -21,9 +22,9 @@ const SERIES = PICTURES.slice(3, 6)
 const SERIES_OF = new Map(SERIES.map((picture) => [picture, { key: 4, members: SERIES }] as const))
 
 /** The loupe at `index` with the series above and the view state `stored`, by default the hint never dismissed. */
-async function mountWithHint(index = 4, stored: Partial<StoredViewState> = { gesture_guide_seen: true, series_hint_seen: null }) {
+async function mountWithHint(index = 4, stored: Partial<StoredViewState> = { gesture_guide_seen: true, series_hint_seen: null }, props: Record<string, unknown> = {}) {
 	const saved: Partial<ViewState>[] = []
-	const mounted = await mountLoupe(index, {}, false, { seriesOf: SERIES_OF, viewState: fakeViewState(stored, saved) })
+	const mounted = await mountLoupe(index, {}, false, { seriesOf: SERIES_OF, viewState: fakeViewState(stored, saved), ...props })
 	await flushPromises()
 	return { ...mounted, saved }
 }
@@ -125,5 +126,44 @@ describe('PhotoLoupe: the first-series hint', () => {
 
 		expect(wrapper.find(HINT).exists()).toBe(false)
 		expect(wrapper.find(CHIP).classes()).not.toContain(PULSE)
+	})
+
+	// spec: LOUPE-001.46
+	it.each([
+		['open where the hint shows', 4, { gesture_guide_seen: true, series_hint_seen: null }, 'open'],
+		['none at a picture outside any series', 0, { gesture_guide_seen: true, series_hint_seen: null }, 'none'],
+		['none once the hint was dismissed for good', 4, { gesture_guide_seen: true, series_hint_seen: true }, 'none'],
+	])('marks the loupe %s', async (_name, index, stored, expected) => {
+		const { root } = await mountWithHint(index, stored)
+
+		expect(root.attributes('data-series-hint')).toBe(expected)
+	})
+
+	// spec: LOUPE-001.46
+	it.each([4, 0])('marks nothing while the series are not known yet, then decides (picture %i)', async (index) => {
+		const { wrapper, root } = await mountWithHint(index, undefined, { seriesSettled: false })
+		expect(root.attributes('data-series-hint')).toBeUndefined()
+
+		await wrapper.setProps({ seriesSettled: true })
+
+		expect(root.attributes('data-series-hint')).toBe(index === 4 ? 'open' : 'none')
+	})
+
+	// spec: LOUPE-001.46
+	it('marks nothing while the gesture guide shows, then what follows it', async () => {
+		const { wrapper, root } = await mountWithHint(4, { gesture_guide_seen: null, series_hint_seen: null })
+		expect(root.attributes('data-series-hint')).toBeUndefined()
+
+		await wrapper.find('[name="How to cull"]').find('button').trigger('click')
+
+		expect(root.attributes('data-series-hint')).toBe('open')
+	})
+
+	// spec: LOUPE-001.46
+	it('marks nothing before the view state is read', async () => {
+		const viewState = useViewState({ loadViewState: () => new Promise(() => undefined), saveViewState: async () => undefined }, fakeStorage())
+		const { root } = await mountLoupe(4, {}, false, { seriesOf: SERIES_OF, viewState })
+
+		expect(root.attributes('data-series-hint')).toBeUndefined()
 	})
 })

@@ -85,6 +85,8 @@ export interface PhotoLoupeProps {
 	decidedOf?: (picture: Picture<SourceEntry>) => boolean
 	/** Each picture of a series mapped to its whole series, for the filmstrip's frame (LOUPE-001.19). */
 	seriesOf?: ReadonlyMap<Picture<SourceEntry>, Series<Picture<SourceEntry>>>
+	/** Whether no read or hash still to come can change the series (LOUPE-001.46); true where none does. */
+	seriesSettled?: boolean
 	/** The series members' quality values, for the *Sharpest* mark, the rank and the zoom onto the focus tile (SERIES-007). */
 	qualityOf?: QualityOf
 	/** The picture's tags for the info panel (TAGS-004.8). */

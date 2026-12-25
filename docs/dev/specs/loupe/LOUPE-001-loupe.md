@@ -244,6 +244,7 @@ IMAGES-001.
 | 2026-12-22 | .29, .35, .40, .41: on a phone the name keeps at least 2.5 em (was 9 em), the mode label's icon joins the title row, and above 520 px the flags turn into icons when the row is short (#1004) |
 | 2026-12-24 | An edited picture is drawn with its edit, `Shift+E` opens Edit; .31: *Edit* in the More menu (EDIT-004, task T13) |
 | 2026-12-24 | The filmstrip shows edits and the *Edited* mark (EDIT-007, task T18) |
+| 2026-12-25 | LOUPE-001.46: the loupe marks when the first-series hint is decided, for the browser tests |
 
 ### LOUPE-001.18 – One photo in view
 
@@ -572,3 +573,13 @@ IMAGES-001.
   Pick, Reject, stars and colour label work as on a photo (LOUPE-002) and persist in the sidecar
   (XMP-001.38); a file the browser cannot play shows the notice "This browser can't play this
   video." and keeps every decision key; no lookalike lookup, chip, key or menu entry on a video
+
+### LOUPE-001.46 – The loupe marks when the first-series hint is decided
+
+- **Given** the loupe shows a photo
+- **When** the view state is read and either the first-series hint was dismissed for good, or the
+  gesture guide does not show and the series are known: the stored series have answered, no visual
+  hash is still to be computed and no sidecar is still read
+- **Then** the loupe's root carries `data-series-hint`, `open` where the hint of LOUPE-001.26 shows
+  and `none` where it does not; before that it carries no such attribute, also while a hint already
+  shows. The browser tests wait for it, as for APP-001.27
