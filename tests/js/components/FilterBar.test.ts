@@ -78,7 +78,7 @@ describe('FilterBar', () => {
 		expect(comparison(wrapper).text()).toBe('≥')
 		expect(comparison(wrapper).attributes('aria-label')).toBe(`${MARK}Rating comparison: pick a star count first`)
 		// spec: APP-002.9
-		expect(comparison(wrapper).attributes('data-tip')).toBe(`${MARK}Rating comparison: pick a star count first`)
+		expect(comparison(wrapper).attributes('data-tip')).toBe(`${MARK}${MARK}Rating comparison: ${MARK}Pick a star count first`)
 	})
 
 	// spec: GRID-002.3
@@ -216,6 +216,6 @@ describe('FilterBar', () => {
 	it('renders no text that bypasses the catalogue but folder names', () => {
 		const wrapper = mountBar({ rating: 1 })
 
-		expect(untranslatedText(wrapper.element as Element)).toEqual(['Trip', 'Day 2'])
+		expect(untranslatedText(wrapper.element as Element)).toEqual(['Trip', 'Trip', 'Day 2', 'Day 2'])
 	})
 })

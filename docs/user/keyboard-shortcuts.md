@@ -8,6 +8,12 @@ In the grid the keys act on the selection, or on the focused photo if nothing is
 loupe, the series compare and the series viewer they act on the photo you see (the outlined one
 in the series compare). Press `Ctrl+/` at any time to see this list in the app.
 
+Every control names itself and its key in a tooltip: rest the mouse on it, go to it with `Tab`, or
+press and hold it on a touch screen. The tooltip stays for a moment after you lift your finger, and
+holding does not run the control. The decision buttons (such as **Pick** and **Reject**), sliders and
+other controls you hold or drag do their own work at once instead. The tooltip of a dimmed control says
+why it cannot run now.
+
 ## Flag, rate and label
 
 | Keys | What it does |

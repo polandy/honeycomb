@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import CullFinished from '../../../src/components/CullFinished.vue'
 import { pageUrl } from '../../../src/folders/navigation-items.ts'
 import { formatPercent } from '../../../src/shared/l10n.ts'
+import { mountTooltip } from './mount-tooltip.ts'
 
 const NUMBERS = {
 	decided: 3,
@@ -151,6 +152,7 @@ describe('CullFinished', () => {
 
 		// spec: FOLDERS-008.27
 		it('holds the primary button until a choice is made and sends nothing without one', async () => {
+			mountTooltip()
 			const wrapper = mount(CullFinished, { props: { numbers: NUMBERS, markable: true, raws: RAWS }, attachTo: document.body })
 
 			expect(primary()?.textContent?.trim()).toBe('Mark folder done')

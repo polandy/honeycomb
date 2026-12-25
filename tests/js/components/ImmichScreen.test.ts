@@ -81,7 +81,7 @@ describe('ImmichScreen', () => {
 	it('shows *Write to Immich* only with a write to open', async () => {
 		const { wrapper } = await mountScreen()
 
-		expect(wrapper.find('button[data-tip="Write to Immich"]').exists()).toBe(false)
+		expect(wrapper.find('button[data-tip^="Write to Immich"]').exists()).toBe(false)
 	})
 
 	// spec: IMMICH-004.27
@@ -89,7 +89,7 @@ describe('ImmichScreen', () => {
 		const loads: ((rows: WriteCandidate[]) => void)[] = []
 		const write = useImmichWrite({ candidates: () => new Promise((answer) => loads.push(answer)), check: async () => ({ assets: [], canDelete: true }), write: async () => [], imageUrl: () => '' }, () => FAMILY, () => new Map())
 		const { wrapper } = await mountScreen(write)
-		const button = () => wrapper.find('button[data-tip="Write to Immich"]')
+		const button = () => wrapper.find('button[data-tip^="Write to Immich"]')
 		expect(button().attributes('aria-label')).toBe('Write to Immich')
 		expect(button().attributes('aria-disabled')).toBeUndefined()
 
@@ -103,7 +103,7 @@ describe('ImmichScreen', () => {
 		loads[1]!([])
 		await empty
 		expect(button().find('.grid-toolbar__badge').exists()).toBe(false)
-		expect(button().attributes('aria-disabled')).toBe('true')
+		expect(button().attributes()).toMatchObject({ 'aria-disabled': 'true', 'data-tip': 'Write to Immich: Nothing to write' })
 	})
 
 	// spec: IMMICH-002.18

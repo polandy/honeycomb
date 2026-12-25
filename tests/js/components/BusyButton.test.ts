@@ -48,7 +48,7 @@ describe('BusyButton', () => {
 
 		await button.trigger('click')
 
-		expect(button.attributes('aria-disabled')).toBeUndefined()
+		expect(button.attributes('disabled')).toBeUndefined()
 		expect(document.activeElement).toBe(button.element)
 		wrapper.unmount()
 	})

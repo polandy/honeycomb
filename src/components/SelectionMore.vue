@@ -51,7 +51,6 @@ const emit = defineEmits<{ label: [label: ColourLabel | null], keepRaw: [], tag:
 
 const ICONS: { readonly [E in SelectionEdit]: IconName } = { new: 'plus', add: 'merge', merge: 'merge', remove: 'minus', done: 'check' }
 const has = (action: BarAction) => props.overflow.includes(action)
-const pasteOff = computed(() => (props.pasteBlocked ?? null) !== null)
 const none = computed(() => (props.selected === 0 ? t('honeycomb', 'Select photos first') : null))
 const keepRawBlocked = computed(() => props.decisionsBlocked ?? (props.common.canKeepRaw ? null : t('honeycomb', 'only for pairs')))
 const rawsBlocked = computed(() => none.value ?? props.deleteBlocked ?? (props.rawRemovable === 0 ? t('honeycomb', 'No selected photo has a RAW to remove') : null))
@@ -124,11 +123,10 @@ const entries = computed(() => menuEntries(props.seriesOffer).map((entry) => ({ 
 		</NcActionButton>
 		<NcActionButton
 			v-if="has('pasteSettings')"
-			v-entry="{ tip: tip(props.pasteBlocked ?? pasteSettingsText()), blocked: pasteOff }"
-			:class="{ 'selection-more__entry--blocked': pasteOff }"
-			:closeAfterClick="!pasteOff"
+			v-entry="{ tip: blockedTip(pasteSettingsText(), props.pasteBlocked) }"
+			closeAfterClick
 			:description="props.pasteBlocked ?? ''"
-			@click="pasteOff || emit('pasteSettings')">
+			@click="emit('pasteSettings')">
 			{{ pasteSettingsText() }}
 		</NcActionButton>
 		<NcActionButton
@@ -164,9 +162,3 @@ const entries = computed(() => menuEntries(props.seriesOffer).map((entry) => ({ 
 		</NcActionButton>
 	</NcActions>
 </template>
-
-<style scoped>
-.selection-more__entry--blocked :deep(button) {
-	opacity: .5;
-}
-</style>

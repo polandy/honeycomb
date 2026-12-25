@@ -84,8 +84,10 @@ describe('ConfirmDialog', () => {
 		wrapper.unmount()
 	})
 
-	it('disables the confirm button on request', () => {
-		expect(mountDialog({ confirmDisabled: true }).find('button').attributes('aria-disabled')).toBe('true')
+	it('blocks the confirm button with the reason it is given', () => {
+		const confirm = mountDialog({ confirmBlocked: 'Pick a folder first' }).find('button')
+
+		expect(confirm.attributes()).toMatchObject({ 'aria-disabled': 'true', 'data-tip-reason': 'Pick a folder first' })
 	})
 
 	// spec: DELETE-002.13, MOVE-004.17

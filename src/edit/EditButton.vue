@@ -23,7 +23,7 @@ const emit = defineEmits<{ click: [] }>()
 		:class="`edit-button--${props.size}`"
 		data-edit-button
 		:aria-label="t('honeycomb', 'Edit')"
-		v-bind="tip(t('honeycomb', 'Edit this photo'), keyCap('edit'), true)"
+		v-bind="tip(t('honeycomb', 'Edit this photo'), keyCap('edit'))"
 		@click="emit('click')">
 		<AppIcon name="settings" />
 		<span class="edit-button__label">{{ t('honeycomb', 'Edit') }}</span>

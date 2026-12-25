@@ -3,10 +3,11 @@
 // @vitest-environment happy-dom
 import type { ServerHashRun } from '../../../src/logic/server-hash-runs.ts'
 
-import { flushPromises, mount } from '@vue/test-utils'
-import { describe, expect, it, vi } from 'vitest'
+import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import SimilarityServerRuns from '../../../src/components/SimilarityServerRuns.vue'
 import { SERVER_RUNS_POLL_MS } from '../../../src/logic/server-hash-runs.ts'
+import { mountTooltip } from './mount-tooltip.ts'
 
 const run = (path: string, fields: Partial<ServerHashRun> = {}): ServerHashRun => ({ path, status: 'pending', found: 0, hashed: 0, failed: 0, listed: false, reason: null, failedPaths: [], updatedAt: 0, ...fields })
 
@@ -32,11 +33,13 @@ function scheduler() {
 
 function mountCard(api: { list: () => Promise<ServerHashRun[]>, queue: (paths: readonly string[]) => Promise<ServerHashRun[]> }, chosen: readonly string[] = ['/Photos']) {
 	const timer = scheduler()
-	const wrapper = mount(SimilarityServerRuns, { props: { chosen, api, schedule: timer.schedule } })
+	const wrapper = mount(SimilarityServerRuns, { props: { chosen, api, schedule: timer.schedule }, attachTo: document.body })
 	return { wrapper, timer }
 }
 
 const rows = (wrapper: ReturnType<typeof mount>) => wrapper.findAll('[data-server-run]').map((row) => row.findAll('span').slice(0, 2).map((span) => span.text()).join(' '))
+
+enableAutoUnmount(afterEach)
 
 describe('SimilarityServerRuns', () => {
 	// spec: SERIES-011.13
@@ -91,6 +94,7 @@ describe('SimilarityServerRuns', () => {
 
 	// spec: SERIES-011.14
 	it('offers no run while no folder is chosen', async () => {
+		mountTooltip()
 		const queue = vi.fn()
 		const { wrapper } = mountCard({ list: vi.fn(async () => []), queue }, [])
 		await flushPromises()

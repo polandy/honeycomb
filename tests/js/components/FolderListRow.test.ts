@@ -80,7 +80,7 @@ describe('FolderListRow: Mark done', () => {
 
 		expect(mark.text()).toBe('Marking…')
 		expect(mark.attributes('aria-busy')).toBe('true')
-		expect(mark.attributes('aria-disabled')).toBeUndefined()
+		expect(mark.attributes('disabled')).toBeUndefined()
 		expect(mark.find('.loading-icon, [role="img"], svg').exists()).toBe(true)
 		await mark.trigger('click')
 		await wrapper.find('.folder-row__cull').trigger('click')

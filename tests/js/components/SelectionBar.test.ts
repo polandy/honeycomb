@@ -23,7 +23,7 @@ describe('SelectionBar', () => {
 	// spec: MOVE-004.41
 	it('disables Move and Delete with the reason while a move runs', () => {
 		const wrapper = mount(SelectionBar, { props: { common: MIXED, selected: 2, readOnly: false, moveBlocked: 'Moving is running', deleteBlocked: 'Moving is running', seriesOffer: { selected: [], touched: [], inSeries: [], loose: [] } }, global: { stubs: { SeriesMenu: true } } })
-		const blocked = wrapper.findAll('button').filter((found) => found.attributes('title') === 'Moving is running')
+		const blocked = wrapper.findAll('button').filter((found) => found.attributes('data-tip-reason') === 'Moving is running')
 
 		expect(blocked.map((found) => [found.text(), found.attributes('aria-disabled') !== undefined])).toEqual([['Move…', true], ['Delete…', true], ['Remove RAWs…', true]])
 	})
@@ -47,7 +47,7 @@ describe('SelectionBar', () => {
 
 		const busy = mount(SelectionBar, { props: { common: MIXED, selected: 2, readOnly: false, copyBlocked: 'A copy is running', seriesOffer: offer }, global: { stubs: { SeriesMenu: true } } })
 		const copy = busy.findAll('button').find((found) => found.text() === 'Copy…')!
-		expect([copy.attributes('aria-disabled') !== undefined, copy.attributes('title')]).toEqual([true, 'A copy is running'])
+		expect([copy.attributes('aria-disabled') !== undefined, copy.attributes('data-tip-reason')]).toEqual([true, 'A copy is running'])
 		const none = mount(SelectionBar, { props: { common: MIXED, selected: 0, readOnly: false, seriesOffer: offer }, global: { stubs: { SeriesMenu: true } } })
 		expect(none.findAll('button').find((found) => found.text() === 'Copy…')!.attributes('aria-disabled')).toBe('true')
 	})

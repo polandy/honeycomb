@@ -111,7 +111,7 @@ describe('copy and paste in the ⋮ menu', () => {
 	it('dims what cannot run, says why and does nothing', async () => {
 		const taken: string[] = []
 		const buttons = menu(true, taken, {}, { paste: 'Copy settings first', next: 'This is the last photo' }).findAll('li button').filter((each) => LABELS.includes(each.text()))
-		expect(buttons.map((each) => [each.attributes('aria-disabled'), each.attributes('data-tip'), each.attributes('data-tip-key')])).toEqual([['false', 'Copy settings', 'Shift+C'], ['true', 'Copy settings first', undefined], ['true', 'This is the last photo', undefined]])
+		expect(buttons.map((each) => [each.attributes('aria-disabled'), each.attributes('data-tip'), each.attributes('data-tip-key')])).toEqual([[undefined, 'Copy settings', 'Shift+C'], ['true', 'Copy settings first', undefined], ['true', 'This is the last photo', undefined]])
 		await buttons[1]!.trigger('click')
 		await buttons[2]!.trigger('click')
 
@@ -200,14 +200,14 @@ describe('the ⋮ menu of Edit', () => {
 		const entries = () => wrapper.findAll('li button').map((each) => [each.text(), each.attributes('data-tip'), each.attributes('aria-disabled'), each.attributes('disabled')])
 		const reset = wrapper.findAll('li button')[0]!
 
-		expect(entries()).toEqual([['Reset edit', 'Loading the photo…', 'true', undefined], ['Export', 'Loading the photo…', 'true', undefined], ['What is saved', 'What is saved', 'false', undefined]])
+		expect(entries()).toEqual([['Reset edit', 'Loading the photo…', 'true', undefined], ['Export', 'Loading the photo…', 'true', undefined], ['What is saved', 'What is saved', undefined, undefined]])
 		await reset.trigger('click')
 		expect(wrapper.emitted('reset')).toBeUndefined()
 
 		live.waitText = null
 		await nextTick()
-		expect(entries()[0]).toEqual(['Reset edit', 'Reset edit', 'false', undefined])
-		expect(entries()[1]).toEqual(['Export', 'Export a copy', 'false', undefined])
+		expect(entries()[0]).toEqual(['Reset edit', 'Reset edit', undefined, undefined])
+		expect(entries()[1]).toEqual(['Export', 'Export a copy', undefined, undefined])
 		await reset.trigger('click')
 		expect(wrapper.emitted('reset')).toHaveLength(1)
 	})

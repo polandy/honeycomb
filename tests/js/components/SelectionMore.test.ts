@@ -4,9 +4,10 @@ import type { BarAction } from '../../../src/logic/action-overflow.ts'
 // @vitest-environment happy-dom
 import type { CommonDecision } from '../../../src/logic/decision-change.ts'
 
-import { mount } from '@vue/test-utils'
-import { describe, expect, it } from 'vitest'
+import { enableAutoUnmount, mount } from '@vue/test-utils'
+import { afterEach, describe, expect, it } from 'vitest'
 import SelectionMore from '../../../src/components/SelectionMore.vue'
+import { mountTooltip } from './mount-tooltip.ts'
 
 const COMMON: CommonDecision = { rating: 1, colourLabel: 'red', flag: undefined, keepRaw: undefined, canKeepRaw: true }
 const OFFER = { selected: [], touched: [], inSeries: [], loose: [] }
@@ -19,9 +20,11 @@ const STUBS = {
 const ALL: BarAction[] = ['removeRaws', 'series', 'compare', 'copy', 'move', 'download', 'tags', 'keepRaw', 'label']
 
 function mountMore(props: Record<string, unknown> = {}) {
-	return mount(SelectionMore, { props: { overflow: ALL, common: COMMON, selected: 2, decisionsBlocked: null, moveBlocked: null, copyBlocked: null, deleteBlocked: null, rawRemovable: 1, downloadBusy: false, seriesOffer: OFFER, ...props }, global: { stubs: STUBS } })
+	return mount(SelectionMore, { props: { overflow: ALL, common: COMMON, selected: 2, decisionsBlocked: null, moveBlocked: null, copyBlocked: null, deleteBlocked: null, rawRemovable: 1, downloadBusy: false, seriesOffer: OFFER, ...props }, global: { stubs: STUBS }, attachTo: document.body })
 }
 const item = (wrapper: ReturnType<typeof mountMore>, text: string) => wrapper.findAll('button').find((found) => found.text() === text)!
+
+enableAutoUnmount(afterEach)
 
 describe('SelectionMore', () => {
 	// spec: GRID-003.22
@@ -40,16 +43,17 @@ describe('SelectionMore', () => {
 	})
 	// spec: EDIT-006.12
 	it('offers Paste settings, and says why it cannot run without running it', async () => {
+		mountTooltip()
 		const free = mountMore({ overflow: ['pasteSettings'] })
 		const blocked = mountMore({ overflow: ['pasteSettings'], pasteBlocked: 'Copy settings first' })
 		await item(free, 'Paste settings').trigger('click')
 		await item(blocked, 'Paste settings').trigger('click')
 
 		expect(free.emitted('pasteSettings')).toEqual([[]])
-		expect(item(free, 'Paste settings').attributes('aria-disabled')).toBe('false')
+		expect(item(free, 'Paste settings').attributes('aria-disabled')).toBeUndefined()
 		expect(blocked.emitted('pasteSettings')).toBeUndefined()
 		expect(item(blocked, 'Paste settings').attributes('aria-disabled')).toBe('true')
-		expect(item(blocked, 'Paste settings').attributes('data-tip')).toBe('Copy settings first')
+		expect(item(blocked, 'Paste settings').attributes('data-tip')).toBe('Paste settings: Copy settings first')
 	})
 	// spec: MOVE-006.26
 	it('greys Copy… while a copy runs and names the reason, and with no photo selected', () => {
@@ -71,7 +75,7 @@ describe('SelectionMore', () => {
 	})
 	// spec: GRID-003.16, GRID-003.22
 	it('greys what the selection cannot take, with the reason where there is one', () => {
-		const wrapper = mountMore({ selected: 1, decisionsOff: true, moveBlocked: 'Moving is running', rawRemovable: 0, common: { ...COMMON, canKeepRaw: false } })
+		const wrapper = mountMore({ selected: 1, decisionsBlocked: 'Read-only folder', moveBlocked: 'Moving is running', rawRemovable: 0, common: { ...COMMON, canKeepRaw: false } })
 		const off = (text: string) => item(wrapper, text).attributes('aria-disabled') !== undefined
 
 		expect([off('Keep RAW'), off('Tags'), off('Move…'), off('Compare'), off('Remove RAWs…'), off('Download')]).toEqual([true, true, true, true, true, false])

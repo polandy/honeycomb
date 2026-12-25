@@ -120,6 +120,7 @@ describe('ImmichWriteDialog', () => {
 
 		const radio = (value: string) => [...document.body.querySelectorAll('input[type="radio"]')].find((input) => input.getAttribute('value') === value) as HTMLInputElement
 		expect(radio('trash').getAttribute('aria-disabled')).toBe('true')
+		expect(radio('archive').hasAttribute('aria-disabled')).toBe(false)
 		expect(radio('archive').checked).toBe(true)
 		expect(text()).toContain('Your API key lacks asset.delete')
 		expect(text()).toContain('They leave the Immich timeline')
