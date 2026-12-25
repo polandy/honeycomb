@@ -24,10 +24,12 @@ for example `a-edited-2.jpg`.
 ## While it uploads
 
 The dialog shows the progress. **Stop** ends the upload, and no file is left in the folder. **Run in
-background** closes the dialog and lets the upload go on; keep the page open until then. Once
-everything is sent, the server saves the copy and *Stop* no longer works. A message then says where
-the copy is. **Undo** in it moves only the copy to the trash bin. A copy you changed in the meantime
-stays. There is no *Undo* when your server has no trash bin or your admin protects the originals.
+background** closes the dialog and lets the upload go on; keep the page open until then. If it
+fails, a message stays on the screen until you close it, and **Try again** in it sends the copy once
+more. Once everything is sent, the server saves the copy and *Stop* no longer works. A message then
+says where the copy is. **Undo** in it moves only the copy to the trash bin. A copy you changed in
+the meantime stays. There is no *Undo* when your server has no trash bin or your admin protects the
+originals.
 
 A download has no *Undo*; delete the file on your device.
 

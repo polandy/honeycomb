@@ -14,7 +14,7 @@ import type { EditWrite } from '../logic/xmp/edit-merge.ts'
 import type { InfoOverlayFlow } from '../loupe/use-info-overlay.ts'
 import type { ViewStateApi } from '../settings/view-state-flow.ts'
 import type { Jobs } from '../shared/jobs.ts'
-import type { useToast } from '../shared/toast.ts'
+import type { ToastAction, useToast } from '../shared/toast.ts'
 import type { TurnOf } from '../shared/turn-context.ts'
 import type { FreshRead } from '../sidecars/edit-read.ts'
 import type { useSidecarSync } from '../sidecars/sidecar-sync-run.ts'
@@ -107,6 +107,8 @@ export interface EditContext {
 	readonly pasteJob: PasteJob
 	/** Says once per page that this browser cannot show edits (EDIT-007.11). */
 	sayNotShown(): void
+	/** Says an error that stays until it is closed, for a dialog that is gone. */
+	sayError(text: string, action?: ToastAction | null): void
 	/** The saved edit of the picture, or why its sidecar cannot be read; `fresh` asks the server. */
 	read(picture: Picture<ListingEntry>, fresh?: FreshRead): Promise<{ readonly edit: EditWrite, readonly foreign?: readonly string[] } | { readonly failed: SidecarFailureReason }>
 	/** Writes the edits, each with its turn in one save per sidecar, and answers the sidecars that failed. */
@@ -226,6 +228,7 @@ export function provideEditContext({ sync, toast, imageUrl, turnOf, setOrientati
 				toast.showError(notShownText())
 			}
 		},
+		sayError: (text, action) => void toast.showError(text, action),
 		read,
 		write,
 		pending,

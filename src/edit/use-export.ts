@@ -6,11 +6,9 @@ import type { Schedule } from '../logic/long-press.ts'
 import type { Size } from '../logic/loupe-zoom.ts'
 import type { Picture } from '../logic/pairing.ts'
 import type { EditWrite } from '../logic/xmp/edit-merge.ts'
-import type { ToastAction } from '../shared/toast.ts'
-import type { EditContext } from './edit-context.ts'
+import type { UploadDeps } from './export-upload.ts'
 
 import { computed, onScopeDispose, reactive, ref, shallowRef } from 'vue'
-import { EXPORT_FAILURE, ExportError, storeExport } from '../api/index.ts'
 import { startBlobDownload } from '../download/blob-download.ts'
 import { downloadFailedText } from '../download/download-text.ts'
 import { withMetadata } from '../logic/edit/export-metadata.ts'
@@ -21,7 +19,6 @@ import { isNeutral, neutral } from '../logic/edit/schema.ts'
 import { browserSchedule } from '../shared/browser-schedule.ts'
 import { INSTANT_LIMIT_MS } from '../shared/feedback.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
-import { t } from '../shared/l10n.ts'
 import { logger } from '../shared/logger.ts'
 import { JPEG_TYPE } from './canvas-scale.ts'
 import { sizeOfPixels } from './edit-source.ts'
@@ -29,8 +26,8 @@ import { croppedSizes, listedPixels } from './export-pixels.ts'
 import { ExportRenderError, renderExport } from './export-render.ts'
 import { loadExportSource } from './export-source.ts'
 import { EXPORT_TARGET, useExportTarget } from './export-target.ts'
-import { editNotReadText, EXPORT_ENDING, exportedText, exportFailureText, exportStartedText, exportStoppedText, nameProblemText, storeFailureText } from './export-text.ts'
-import { offersUndo as pageOffersUndo, undoExport } from './export-undo.ts'
+import { editNotReadText, EXPORT_ENDING, exportFailureText, exportStartedText, nameProblemText, storeFailureText } from './export-text.ts'
+import { useExportUploads } from './export-upload.ts'
 import { releaseSource } from './photo-source.ts'
 import { RENDERED } from './session-state.ts'
 
@@ -50,17 +47,10 @@ interface ExportOptions {
 type LoadedSource = Awaited<ReturnType<typeof loadExportSource>>
 
 /** What an export needs; a test replaces the load, the render, the download and the server. */
-interface ExportDeps {
-	readonly context: EditContext
-	readonly say: (text: string, action?: ToastAction | null) => void
-	/** Whether a file in the folder is in the listing on the screen, which then shows the copy. */
-	readonly isListed?: (folder: string) => boolean
+interface ExportDeps extends UploadDeps {
 	readonly loadSource?: typeof loadExportSource
 	readonly render?: typeof renderExport
 	readonly download?: (bytes: Uint8Array, name: string) => void
-	readonly store?: typeof storeExport
-	readonly offersUndo?: typeof pageOffersUndo
-	readonly undo?: typeof undoExport
 	readonly schedule?: Schedule
 }
 
@@ -79,7 +69,7 @@ const NO_EDIT = neutral(RENDERED)
 const NO_LIMIT = Infinity
 
 /** The export of one photo at a time: loads its largest picture, renders the copy for the chosen options and hands it over (EDIT-008). */
-export function useExport({ context, say, isListed = () => false, loadSource = loadExportSource, render = renderExport, download = (bytes, name) => startBlobDownload(bytes, name, JPEG_TYPE), store = storeExport, offersUndo = pageOffersUndo, undo = undoExport, schedule = browserSchedule }: ExportDeps) {
+export function useExport({ context, say, loadSource = loadExportSource, render = renderExport, download = (bytes, name) => startBlobDownload(bytes, name, JPEG_TYPE), schedule = browserSchedule, ...uploads }: ExportDeps) {
 	const picture = shallowRef<Picture<ListingEntry> | null>(null)
 	const state = ref<ExportState>(EXPORT_STATE.CLOSED)
 	const problem = ref<string | null>(null)
@@ -93,6 +83,7 @@ export function useExport({ context, say, isListed = () => false, loadSource = l
 	/** The share of the copy that is sent, null while nothing is. */
 	const uploaded = ref<number | null>(null)
 	const place = useExportTarget(context)
+	const send = useExportUploads({ context, say, ...uploads })
 	/** The last render, whose metadata another choice for the location changes. */
 	let rendered: Rendered | null = null
 	/** Counts the loads, so an answer for one that was left is dropped. */
@@ -245,54 +236,32 @@ export function useExport({ context, say, isListed = () => false, loadSource = l
 		}
 	}
 
-	/** Takes the copy back and shows the folder as it is then. */
-	async function takeBack(stored: Awaited<ReturnType<typeof storeExport>>, reload: () => void) {
-		const { isGone, text } = await undo(stored)
-		if (isGone) {
-			reload()
-		}
-		say(text)
-	}
-
-	/** Uploads the copy into the folder; once everything is sent the end is told even if the dialog is closed. */
-	async function upload(bytes: Uint8Array) {
+	/** Uploads the copy into the folder; the dialog follows it as long as it is there. */
+	function upload(bytes: Uint8Array) {
 		const own = attempt
-		const folder = place.folder.value
-		const reload = isListed(folder) ? context.app.reloadFolder : () => undefined
 		stopUpload = new AbortController()
 		state.value = EXPORT_STATE.UPLOADING
 		uploaded.value = 0
-		try {
-			const stored = await store({ folder, name: options.name + EXPORT_ENDING, bytes }, {
-				signal: stopUpload.signal,
-				onProgress: (share) => {
-					if (own === attempt && state.value === EXPORT_STATE.UPLOADING) {
-						uploaded.value = share
-						state.value = share < 1 ? EXPORT_STATE.UPLOADING : EXPORT_STATE.SAVING
-					}
-				},
-			})
-			context.exportFolder.remember(folder)
-			if (own === attempt) {
-				close()
-			}
-			reload()
-			say(exportedText(stored.path), offersUndo() ? { label: t('honeycomb', 'Undo'), run: () => fireAndLog(takeBack(stored, reload), 'undo the export') } : null)
-		} catch (error) {
-			const isStopped = error instanceof ExportError && error.reason === EXPORT_FAILURE.ABORTED
-			if (!isStopped) {
-				logger.warn('Could not store the export', { error })
-			}
-			if (own === attempt) {
+		const request = {
+			signal: stopUpload.signal,
+			onProgress: (share: number) => {
+				if (own === attempt && state.value === EXPORT_STATE.UPLOADING) {
+					uploaded.value = share
+					state.value = share < 1 ? EXPORT_STATE.UPLOADING : EXPORT_STATE.SAVING
+				}
+			},
+		}
+		return send({ folder: place.folder.value, name: options.name + EXPORT_ENDING, bytes }, request, {
+			onStored: () => own === attempt && close(),
+			onEnded: (error, isStopped) => {
+				if (own !== attempt) {
+					return false
+				}
 				settle(isStopped ? EXPORT_STATE.READY : EXPORT_STATE.FAILED, isStopped ? null : storeFailureText(error))
 				place.refresh()
-			}
-			if (isStopped) {
-				say(exportStoppedText())
-			} else if (own !== attempt) {
-				say(storeFailureText(error))
-			}
-		}
+				return true
+			},
+		})
 	}
 
 	/** Hands the copy to the browser, says so and closes the dialog (EDIT-008.13). */

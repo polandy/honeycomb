@@ -79,14 +79,17 @@ choice of its own.
 **The upload.** The summary shows the share that is sent, *Stop* takes the place of *Export*, and
 the rows are locked. *Stop* brings the dialog back with its choices; closing the dialog stops the
 upload too, and both say "Stopped: nothing was exported". *Run in background* takes the place of
-*Cancel*: it closes the dialog, the upload goes on, and its toast or its failure is told as if the
-dialog were open. It is no row in the list of background jobs, as it is one request of seconds. Once
-every byte is sent *Stop* is disabled, as the server stores the copy whether or not the browser
-still listens; a dialog closed then still ends with the toast. After a failed upload *Try again*
-sends the same copy without another render, and another folder, name or target clears the message.
-When the answer is lost after everything was sent, or a gateway answers `502` or `504` in the
-server's place, the dialog says that the copy may be there. When the folder is in the listing on the
-screen, that is read again; the loupe stays on its photo.
+*Cancel*: it closes the dialog and the upload goes on to its toast. A failure that no dialog shows
+is an error that stays until it is closed, with *Try again*, which sends the same copy into the same
+folder once more; a stop is told in such an error too, without *Try again*, as the person asked for
+it. While a copy is sent the browser asks before the page is left. The background upload is no row
+in the list of background jobs, as it is one request of seconds. Once every byte is sent *Stop* is
+disabled, as the server stores the copy whether or not the browser still listens; a dialog closed
+then still ends with the toast. After a failed upload *Try again* sends the same copy without
+another render, and another folder, name or target clears the message. When the answer is lost after
+everything was sent, or a gateway answers `502` or `504` in the server's place, the dialog says that
+the copy may be there. When the folder is in the listing on the screen, that is read again; the
+loupe stays on its photo.
 
 **The store.** `POST /api/v1/exports` takes the multipart fields `folder`, `name` (with `.jpg`) and
 `file` and answers `201` with `{ "fileId", "etag", "path", "name" }`. It is limited like every
