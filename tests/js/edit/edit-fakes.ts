@@ -19,6 +19,7 @@ import type { ToastAction } from '../../../src/shared/toast.ts'
 import { shallowRef } from 'vue'
 import { useEditClipboard } from '../../../src/edit/edit-clipboard.ts'
 import { useLastExportFolder } from '../../../src/edit/export-folder.ts'
+import { useExportJob } from '../../../src/edit/export-job.ts'
 import { usePasteJob } from '../../../src/edit/paste-job.ts'
 import { usePictureEdits } from '../../../src/edit/picture-edits.ts'
 import { createThumbService } from '../../../src/edit/thumb-service.ts'
@@ -80,7 +81,7 @@ export interface EditCalls {
 	readonly notShown: string[]
 	/** The steps put into effect, and whether each was taken back. */
 	readonly effects: (readonly [EditStep, boolean])[]
-	/** What the paste job announced and said. */
+	/** What the paste and the export job announced and said. */
 	readonly announced: string[]
 	readonly jobSaid: string[]
 	/** The errors that stay until they are closed, each with its action. */
@@ -120,7 +121,7 @@ export function fakeThumbs(calls: Pick<EditCalls, 'fetched' | 'thumbs' | 'urls' 
 }
 
 /** An edit context over fakes: `stored` holds each picture's saved settings, `write` and `load` may be replaced. */
-export function fakeEditContext({ stored = new Map(), write, load, read, orientation = 1, painter: ownPainter, thumbs = {}, stated = new Map(), viewState = {}, saveViewState = async () => undefined }: {
+export function fakeEditContext({ stored = new Map(), write, load, read, orientation = 1, painter: ownPainter, thumbs = {}, stated = new Map(), viewState = {}, saveViewState = async () => undefined, exportSeams = {} }: {
 	stored?: Map<number, EditSettings>
 	write?: (changes: readonly { readonly picture: Picture<ListingEntry>, readonly edit: EditWrite, readonly orientation?: number }[]) => Promise<readonly SidecarFailure[]>
 	load?: (picture: string, tier: string) => Promise<EditSource>
@@ -134,6 +135,8 @@ export function fakeEditContext({ stored = new Map(), write, load, read, orienta
 	/** The view state the server holds, and what a save of it does. */
 	viewState?: unknown
 	saveViewState?: ViewStateApi['saveViewState']
+	/** The photo's part, the server and the page of the export job. */
+	exportSeams?: Omit<Parameters<typeof useExportJob>[0], 'context' | 'announce' | 'say'>
 } = {}) {
 	const calls: EditCalls = { writes: [], reads: [], loads: [], closed: [], painted: [], measured: [], fetched: [], thumbs: [], urls: [], revoked: [], notShown: [], effects: [], announced: [], jobSaid: [], errors: [] }
 	const idOf = (picture: Picture<{ fileId: string | number }>) => Number(imageMember(picture).fileId)
@@ -166,7 +169,7 @@ export function fakeEditContext({ stored = new Map(), write, load, read, orienta
 		},
 	}
 	const viewStateApi: ViewStateApi = { loadViewState: async () => viewState, saveViewState }
-	const context: Omit<EditContext, 'pasteJob'> = {
+	const context: Omit<EditContext, 'pasteJob' | 'exportJob' | 'strips'> = {
 		app: { flushWrites: async () => undefined, viewState: viewStateApi, listFolders: async () => [], listEntries: async () => ({ entries: [] }) as never, reloadFolder: () => undefined, createFolder: async (_parent, name) => ({ name, path: name }) },
 		edits: usePictureEdits({ read: async (picture) => {
 			const answer = await readStored(picture)
@@ -196,7 +199,8 @@ export function fakeEditContext({ stored = new Map(), write, load, read, orienta
 		finishOpen: () => null,
 	}
 	const pasteJob = usePasteJob({ context, announce: (text) => void calls.announced.push(text), say: (text) => void calls.jobSaid.push(text) })
-	return { context: { ...context, pasteJob } satisfies EditContext as EditContext, calls }
+	const exportJob = useExportJob({ context, announce: (text) => void calls.announced.push(text), say: (text) => void calls.jobSaid.push(text), guardLeaving: () => undefined, ...exportSeams })
+	return { context: { ...context, pasteJob, exportJob, strips: [pasteJob, exportJob] } satisfies EditContext as EditContext, calls }
 }
 
 /** Sidecars that hold what is written, per path; a path in `failing` refuses its write. A read answers the one written last. */

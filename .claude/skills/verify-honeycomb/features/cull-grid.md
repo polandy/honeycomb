@@ -103,8 +103,9 @@ Unflagged and Rejected filters (specs GRID-001, LISTING-003).
   photo, covered by `tests/e2e/edit-copy.spec.ts`
 - *Export* (`Shift+S`; beside *Info* in the loupe's title row, in its *More* menu on a phone, in
   Edit's rail or ⋮ menu; a dialog that saves a JPEG copy into a Nextcloud folder, with *Stop*,
-  *Run in background* and *Undo*, or downloads it; EDIT-008): not part of the journey, covered by
-  the dialog's two e2e specs, one for each target
+  *Run in background* and *Undo*, or downloads it; EDIT-008), and *Export* in the selection bar's
+  *More* menu (several photos into one folder as a background job; EDIT-008.16): not part of the
+  journey, covered by the dialog's two e2e specs, one for each target, and one for the selection
 - *Before* (held button, held `Y` or a long press on the photo) and *Split view* with its draggable
   divider in Edit (EDIT-004.15, .16): not part of the journey, which edits no photo, covered by
   `tests/e2e/edit-compare.spec.ts`

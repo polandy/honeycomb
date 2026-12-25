@@ -21,7 +21,9 @@ import AppIcon from './AppIcon.vue'
 import { colourLabelName } from '../cull/colour-labels.ts'
 import { preparingDownloadText } from '../download/download-text.ts'
 import { vEntry } from '../edit/aria-disabled.ts'
+import { COPY_OPENER } from '../edit/copy-focus.ts'
 import { pasteSettingsText } from '../edit/copy-text.ts'
+import { exportText } from '../edit/export-text.ts'
 import { COMPARED } from '../grid/grid-toolbar.ts'
 import { COLOUR_LABELS } from '../logic/decision.ts'
 import { colourLabelKey } from '../logic/hotkeys.ts'
@@ -44,12 +46,14 @@ const props = defineProps<{
 	deleteBlocked: string | null
 	/** Why *Paste settings* cannot run; null when it can. */
 	pasteBlocked?: string | null
+	/** Why *Export* cannot run; null when it can. */
+	exportBlocked?: string | null
 	rawRemovable: number
 	downloadBusy: boolean
 	seriesOffer: SeriesOffer<Picture<ListingEntry>>
 }>()
 
-const emit = defineEmits<{ label: [label: ColourLabel | null], keepRaw: [], tag: [], download: [], move: [], copy: [], removeRaws: [], series: [edit: SelectionEdit], compare: [], pasteSettings: [] }>()
+const emit = defineEmits<{ label: [label: ColourLabel | null], keepRaw: [], tag: [], download: [], move: [], copy: [], removeRaws: [], series: [edit: SelectionEdit], compare: [], pasteSettings: [], export: [] }>()
 
 const ICONS: { readonly [E in SelectionEdit]: IconName } = { new: 'plus', add: 'merge', merge: 'merge', remove: 'minus', done: 'check' }
 const has = (action: BarAction) => props.overflow.includes(action)
@@ -66,7 +70,7 @@ const entries = computed(() => menuEntries(props.seriesOffer).map((entry) => ({ 
 		forceMenu
 		variant="secondary"
 		:ariaLabel="t('honeycomb', 'More')"
-		v-bind="tip(t('honeycomb', 'More'))">
+		v-bind="{ ...tip(t('honeycomb', 'More')), [COPY_OPENER]: '' }">
 		<template #icon>
 			<AppIcon name="more" />
 		</template>
@@ -130,6 +134,14 @@ const entries = computed(() => menuEntries(props.seriesOffer).map((entry) => ({ 
 			:description="props.pasteBlocked ?? ''"
 			@click="emit('pasteSettings')">
 			{{ pasteSettingsText() }}
+		</NcActionButton>
+		<NcActionButton
+			v-if="has('export')"
+			v-entry="{ tip: blockedTip(exportText(), props.exportBlocked) }"
+			closeAfterClick
+			:description="props.exportBlocked ?? ''"
+			@click="emit('export')">
+			{{ exportText() }}
 		</NcActionButton>
 		<NcActionButton
 			v-if="has('compare')"

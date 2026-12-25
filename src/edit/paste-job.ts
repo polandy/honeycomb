@@ -6,6 +6,7 @@ import type { EditStep } from '../logic/undo.ts'
 import type { Job, JobRow, StripJob } from '../shared/jobs.ts'
 import type { EditClip } from './edit-clipboard.ts'
 import type { PasteResult } from './paste-edit.ts'
+import type { RunPhase } from './run-phase.ts'
 import type { PasteContext, TakenBack } from './take-back.ts'
 
 import { computed, ref, shallowRef } from 'vue'
@@ -14,11 +15,8 @@ import { PASTE_JOB_KIND } from '../shared/jobs.ts'
 import { n, t } from '../shared/l10n.ts'
 import { doneText, failedPictures, failureText, outcomeText, pasteSettingsText, reportText, takenBackText, undoNoteText, undoReportText } from './copy-text.ts'
 import { pasteEdit, undoable } from './paste-edit.ts'
+import { RUN_ACTIONS, RUN_LOOKS, RUN_PHASE } from './run-phase.ts'
 import { takeBack } from './take-back.ts'
-
-/** Where a paste job is. */
-const PASTE_PHASE = { RUNNING: 'running', STOPPING: 'stopping', DONE: 'done', PARTIAL: 'partial', STOPPED: 'stopped', FAILED: 'failed' } as const
-type PastePhase = typeof PASTE_PHASE[keyof typeof PASTE_PHASE]
 
 /** What the job reports to, and the editing it writes through. */
 interface PasteJobDeps {
@@ -48,32 +46,21 @@ export interface PasteJob extends StripJob {
 }
 
 const NOTHING: PasteResult = { written: [], skipped: [], failed: [], tried: [], stopped: false }
-const ACTIONS = { STOP: 'stop', HIDE: 'hide', UNDO: 'restore', RETRY: 'retry', CLOSE: 'close' } as const
 
 const answeredCount = (result: PasteResult) => result.written.length + result.skipped.length + failedPictures(result).length
 
 /** How a run ended. */
-function endOf(result: PasteResult): PastePhase {
+function endOf(result: PasteResult): RunPhase {
 	if (result.stopped) {
-		return PASTE_PHASE.STOPPED
+		return RUN_PHASE.STOPPED
 	}
 	if (result.failed.length === 0) {
-		return PASTE_PHASE.DONE
+		return RUN_PHASE.DONE
 	}
-	return result.written.length === 0 ? PASTE_PHASE.FAILED : PASTE_PHASE.PARTIAL
+	return result.written.length === 0 ? RUN_PHASE.FAILED : RUN_PHASE.PARTIAL
 }
 
-/** How the strip and the navigation show each phase. */
-const LOOKS = {
-	running: { tone: 'running', status: 'running' },
-	stopping: { tone: 'running', status: 'stopping' },
-	done: { tone: 'ok', status: 'done' },
-	partial: { tone: 'warn', status: 'partial' },
-	stopped: { tone: 'stopped', status: 'stopped' },
-	failed: { tone: 'error', status: 'failed' },
-} as const satisfies Record<PastePhase, { readonly tone: StripJob['tone']['value'], readonly status: JobRow['status'] }>
-
-const TITLES: Readonly<Record<PastePhase, (done: number, total: number) => string>> = {
+const TITLES: Readonly<Record<RunPhase, (done: number, total: number) => string>> = {
 	running: () => t('honeycomb', 'Pasting settings…'),
 	stopping: () => t('honeycomb', 'Stopping…'),
 	done: () => t('honeycomb', 'Settings pasted'),
@@ -89,23 +76,23 @@ interface Undoing {
 }
 
 /** The title of an undo. */
-function undoTitle(phase: PastePhase, { answer: { taken }, total }: Undoing): string {
-	return phase === PASTE_PHASE.RUNNING
+function undoTitle(phase: RunPhase, { answer: { taken }, total }: Undoing): string {
+	return phase === RUN_PHASE.RUNNING
 		? t('honeycomb', 'Taking the paste back…')
-		: phase === PASTE_PHASE.STOPPING
+		: phase === RUN_PHASE.STOPPING
 			? TITLES.stopping(taken.length, total)
 			: n('honeycomb', 'Took the paste back on {done} of {count} photo', 'Took the paste back on {done} of {count} photos', total, { done: taken.length, count: total })
 }
 
 /** Pasting onto a selection as one background job: progress, Stop, a report, *Try again* and one undo step (EDIT-006.12). */
 export function usePasteJob({ context, announce, say }: PasteJobDeps): PasteJob {
-	const phase = ref<PastePhase | null>(null)
+	const phase = ref<RunPhase | null>(null)
 	const result = shallowRef(NOTHING)
 	const hidden = ref(false)
 	const expanded = ref(false)
 	const run = shallowRef<Run | null>(null)
 	const undoing = shallowRef<Undoing | null>(null)
-	const active = computed(() => phase.value === PASTE_PHASE.RUNNING || phase.value === PASTE_PHASE.STOPPING)
+	const active = computed(() => phase.value === RUN_PHASE.RUNNING || phase.value === RUN_PHASE.STOPPING)
 	const total = computed(() => undoing.value?.total ?? run.value?.total ?? 0)
 	const done = computed(() => {
 		const undo = undoing.value?.answer
@@ -116,7 +103,7 @@ export function usePasteJob({ context, announce, say }: PasteJobDeps): PasteJob 
 	const detail = computed(() => (active.value ? doneText(done.value, total.value) : outcome.value))
 	/** What *Undo* takes back: every written photo, after an undo those it left. */
 	const toUndo = computed(() => undoing.value?.answer.left ?? undoable(result.value))
-	const isStopped = () => phase.value === PASTE_PHASE.STOPPING
+	const isStopped = () => phase.value === RUN_PHASE.STOPPING
 
 	/** Pastes onto the pictures and adds the answers to `before`, the result they belong to. */
 	async function go(pictures: readonly Picture<SourceEntry>[], now: Run, before: PasteResult) {
@@ -124,7 +111,7 @@ export function usePasteJob({ context, announce, say }: PasteJobDeps): PasteJob 
 		undoing.value = null
 		const all = (answer: PasteResult): PasteResult => ({ ...answer, written: [...before.written, ...answer.written], skipped: [...before.skipped, ...answer.skipped] })
 		result.value = all(NOTHING)
-		phase.value = PASTE_PHASE.RUNNING
+		phase.value = RUN_PHASE.RUNNING
 		hidden.value = false
 		announce(title.value)
 		const answer = await pasteEdit(pictures, now.clip, { context, mayWrite: now.mayWrite, tried: before.tried, onAnswer: (next) => (result.value = all(next)), isStopped })
@@ -155,7 +142,7 @@ export function usePasteJob({ context, announce, say }: PasteJobDeps): PasteJob 
 	async function undo() {
 		const changes = toUndo.value
 		undoing.value = { answer: { taken: [], skipped: [], failed: [], left: [] }, total: changes.length }
-		phase.value = PASTE_PHASE.RUNNING
+		phase.value = RUN_PHASE.RUNNING
 		announce(title.value)
 		const answer = await takeBack(changes, { context, onAnswer: (next) => (undoing.value = { answer: next, total: changes.length }), isStopped })
 		undoing.value = { answer, total: changes.length }
@@ -163,7 +150,7 @@ export function usePasteJob({ context, announce, say }: PasteJobDeps): PasteJob 
 		if (count > 0) {
 			run.value?.note(editStep(answer.taken))
 		}
-		phase.value = isStopped() && answer.left.length > 0 ? PASTE_PHASE.STOPPED : count === 0 && answer.skipped.length === 0 ? PASTE_PHASE.FAILED : PASTE_PHASE.PARTIAL
+		phase.value = isStopped() && answer.left.length > 0 ? RUN_PHASE.STOPPED : count === 0 && answer.skipped.length === 0 ? RUN_PHASE.FAILED : RUN_PHASE.PARTIAL
 		hidden.value = false
 		if (count === changes.length) {
 			say(n('honeycomb', 'Took the paste back on {count} photo', 'Took the paste back on {count} photos', count, { count }))
@@ -174,8 +161,8 @@ export function usePasteJob({ context, announce, say }: PasteJobDeps): PasteJob 
 	}
 
 	const stop = () => {
-		if (phase.value === PASTE_PHASE.RUNNING) {
-			phase.value = PASTE_PHASE.STOPPING
+		if (phase.value === RUN_PHASE.RUNNING) {
+			phase.value = RUN_PHASE.STOPPING
 		}
 	}
 	const open = () => {
@@ -184,25 +171,25 @@ export function usePasteJob({ context, announce, say }: PasteJobDeps): PasteJob 
 	}
 
 	/** The job's row in the navigation. */
-	const row = (): JobRow | null => (phase.value === null ? null : { title: pasteSettingsText(), detail: active.value ? detail.value : `${title.value} · ${detail.value}`, status: LOOKS[phase.value].status, done: done.value, total: total.value, pausable: false })
+	const row = (): JobRow | null => (phase.value === null ? null : { title: pasteSettingsText(), detail: active.value ? detail.value : `${title.value} · ${detail.value}`, status: RUN_LOOKS[phase.value].status, done: done.value, total: total.value, pausable: false })
 
 	return {
 		job: { kind: PASTE_JOB_KIND, row, stop, open, dismiss: close },
 		active,
 		phase: computed(() => phase.value),
 		lines: computed<[string, string]>(() => [title.value, detail.value]),
-		tone: computed(() => LOOKS[phase.value ?? PASTE_PHASE.RUNNING].tone),
+		tone: computed(() => RUN_LOOKS[phase.value ?? RUN_PHASE.RUNNING].tone),
 		actions: computed(() => {
-			if (phase.value === PASTE_PHASE.RUNNING) {
-				return [ACTIONS.STOP, ACTIONS.HIDE]
+			if (phase.value === RUN_PHASE.RUNNING) {
+				return [RUN_ACTIONS.STOP, RUN_ACTIONS.HIDE]
 			}
-			if (phase.value === null || phase.value === PASTE_PHASE.STOPPING) {
+			if (phase.value === null || phase.value === RUN_PHASE.STOPPING) {
 				return []
 			}
 			return [
-				...(toUndo.value.length > 0 ? [ACTIONS.UNDO] : []),
-				...(undoing.value === null && result.value.failed.length > 0 ? [ACTIONS.RETRY] : []),
-				ACTIONS.CLOSE,
+				...(toUndo.value.length > 0 ? [RUN_ACTIONS.UNDO] : []),
+				...(undoing.value === null && result.value.failed.length > 0 ? [RUN_ACTIONS.RETRY] : []),
+				RUN_ACTIONS.CLOSE,
 			]
 		}),
 		restoreLabel: computed(() => t('honeycomb', 'Undo')),
@@ -211,7 +198,7 @@ export function usePasteJob({ context, announce, say }: PasteJobDeps): PasteJob 
 			count: doneText(done.value, total.value),
 			moved: active.value ? '' : outcome.value,
 			timeLeft: '',
-			note: active.value ? '' : undoing.value !== null ? undoNoteText(undoing.value.answer) : phase.value === PASTE_PHASE.PARTIAL ? t('honeycomb', 'Try again pastes only onto the photos that failed.') : '',
+			note: active.value ? '' : undoing.value !== null ? undoNoteText(undoing.value.answer) : phase.value === RUN_PHASE.PARTIAL ? t('honeycomb', 'Try again pastes only onto the photos that failed.') : '',
 			stayed: active.value ? '' : undoing.value === null ? reportText(result.value) : undoReportText(undoing.value.answer),
 			folders: [],
 			problems: active.value ? [] : (undoing.value?.answer ?? result.value).failed.map(failureText),

@@ -49,11 +49,15 @@ const props = defineProps<{
 	pasteOffered?: boolean
 	/** Why *Paste settings* cannot run; null when it can. */
 	pasteBlocked?: string | null
+	/** Whether *Export* stands in More, as the source offers Edit (EDIT-008.16). */
+	exportOffered?: boolean
+	/** Why *Export* cannot run; null when it can. */
+	exportBlocked?: string | null
 	/** Whether a download is being prepared (DOWNLOAD-001.15). */
 	downloadBusy?: boolean
 }>()
 
-const emit = defineEmits<{ decide: [intent: DecisionIntent], tag: [], move: [], copy: [], delete: [], removeRaws: [], series: [edit: SelectionEdit], download: [], compare: [], pasteSettings: [] }>()
+const emit = defineEmits<{ decide: [intent: DecisionIntent], tag: [], move: [], copy: [], delete: [], removeRaws: [], series: [edit: SelectionEdit], download: [], compare: [], pasteSettings: [], export: [] }>()
 
 const bar = ref<HTMLElement | null>(null)
 const available = ref(0)
@@ -88,7 +92,7 @@ onBeforeUnmount(() => {
 const none = computed(() => (props.selected === 0 ? t('honeycomb', 'Select photos first') : null))
 const off = computed(() => (props.readOnly ? t('honeycomb', 'Read only') : none.value))
 const rawsBlocked = computed(() => none.value ?? props.deleteBlocked ?? ((props.rawRemovable ?? 0) === 0 ? t('honeycomb', 'No selected photo has a RAW to remove') : null))
-const present = computed(() => barActions(props.originalsProtected === true, props.pasteOffered === true))
+const present = computed(() => barActions(props.originalsProtected === true, props.pasteOffered === true, props.exportOffered === true))
 const plan = computed(() => planActionBar({ available: available.value, present: present.value, target: target.value }))
 const shown = (action: BarAction) => !plan.value.overflow.includes(action)
 </script>
@@ -200,6 +204,7 @@ const shown = (action: BarAction) => !plan.value.overflow.includes(action)
 			:copyBlocked="props.copyBlocked ?? null"
 			:deleteBlocked="props.deleteBlocked ?? null"
 			:pasteBlocked="props.pasteBlocked ?? null"
+			:exportBlocked="props.exportBlocked ?? null"
 			:rawRemovable="props.rawRemovable ?? 0"
 			:downloadBusy="props.downloadBusy ?? false"
 			:seriesOffer="props.seriesOffer"
@@ -211,6 +216,7 @@ const shown = (action: BarAction) => !plan.value.overflow.includes(action)
 			@copy="emit('copy')"
 			@removeRaws="emit('removeRaws')"
 			@pasteSettings="emit('pasteSettings')"
+			@export="emit('export')"
 			@series="emit('series', $event)"
 			@compare="emit('compare')" />
 		<span v-if="props.readOnly" class="action-bar__note">{{ t('honeycomb', 'Read only') }}</span>

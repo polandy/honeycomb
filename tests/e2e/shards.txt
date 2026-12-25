@@ -104,6 +104,7 @@
 9 11.9 tests/e2e/browse-view.spec.ts
 9 47.5 tests/e2e/download.spec.ts
 9 164.1 tests/e2e/edit-export-folder.spec.ts
+9 42.6 tests/e2e/edit-export-many.spec.ts
 9 57.4 tests/e2e/grid.spec.ts
 9 0.2 tests/e2e/immich-stub.spec.ts
 9 108.2 tests/e2e/info-overlay.spec.ts
