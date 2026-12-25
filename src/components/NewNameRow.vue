@@ -21,6 +21,7 @@ import { folderName } from '../logic/move-targets.ts'
 import { badgeExtension } from '../logic/pair-badge.ts'
 import { leavesStorageText, numberFallbackText } from '../move/move-text.ts'
 import { formatFileSize, PLAIN_TEXT, t } from '../shared/l10n.ts'
+import { tip } from '../shared/tooltip-flow.ts'
 
 const props = defineProps<{
 	named: NamedPicture
@@ -117,6 +118,7 @@ const paths = computed(() => (props.planned?.files ?? files.value.map((file) => 
 				class="new-name__toggle"
 				:aria-expanded="open"
 				:aria-label="t('honeycomb', 'Files of {name}', { name: picture.baseName }, undefined, PLAIN_TEXT)"
+				v-bind="tip(t('honeycomb', 'Files of {name}', { name: picture.baseName }, undefined, PLAIN_TEXT))"
 				@click="open = !open">
 				<AppIcon name="chevronRight" />
 			</button>

@@ -32,6 +32,7 @@ import { FLAGS_PHASE } from '../loupe/use-lookalike-flags.ts'
 import { useCloseKey, useDialogHotkeys } from '../shared/hotkeys-flow.ts'
 import { formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
 import { ROVING_ITEM, useRovingFocus } from '../shared/roving-focus.ts'
+import { tip } from '../shared/tooltip-flow.ts'
 
 const props = withDefaults(defineProps<{
 	/** The loupe's look-up of the shown photo (LOUPE-005). */
@@ -158,7 +159,7 @@ useDialogHotkeys(() => ({
 		@close="emit('backToPhoto')">
 		<div class="lookalike-group">
 			<div class="lookalike-group__head">
-				<NcButton variant="tertiary" @click="emit('backToPhoto')">
+				<NcButton variant="tertiary" v-bind="tip(t('honeycomb', 'Back to the photo'))" @click="emit('backToPhoto')">
 					<template #icon>
 						<AppIcon name="back" />
 					</template>
@@ -174,7 +175,7 @@ useDialogHotkeys(() => ({
 			</p>
 			<div v-else-if="group === null" class="lookalike-group__failed">
 				<p>{{ t('honeycomb', 'The check failed.') }}</p>
-				<NcButton v-if="props.state.phase === LOOKALIKE_PHASE.FAILED" @click="emit('retry')">
+				<NcButton v-if="props.state.phase === LOOKALIKE_PHASE.FAILED" v-bind="tip(t('honeycomb', 'Try again'))" @click="emit('retry')">
 					{{ t('honeycomb', 'Try again') }}
 				</NcButton>
 			</div>
@@ -186,6 +187,7 @@ useDialogHotkeys(() => ({
 						variant="secondary"
 						:data-scope-part="part"
 						:pressed="props.scope[part]"
+						v-bind="tip(scopeChipText(part, group.scope[part]))"
 						@update:pressed="toggle(part)">
 						{{ scopeChipText(part, group.scope[part]) }}
 					</NcButton>
@@ -259,7 +261,7 @@ useDialogHotkeys(() => ({
 						<p class="lookalike-group__note">
 							{{ t('honeycomb', 'Narrow the scope above to see fewer.') }}
 						</p>
-						<NcButton @click="shownCount += GROUP_PAGE">
+						<NcButton v-bind="tip(t('honeycomb', 'Show {count} more', { count: formatNumber(more) }, undefined, PLAIN_TEXT))" @click="shownCount += GROUP_PAGE">
 							{{ t('honeycomb', 'Show {count} more', { count: formatNumber(more) }, undefined, PLAIN_TEXT) }}
 						</NcButton>
 					</div>

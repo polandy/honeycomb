@@ -14,6 +14,7 @@ import AppIcon from '../../components/AppIcon.vue'
 import ClassBar from './ClassBar.vue'
 import FolderPlace from './FolderPlace.vue'
 import PairCard from './PairCard.vue'
+import { tip } from '../../shared/tooltip-flow.ts'
 import { COPY_CLASSES } from '../copy-class.ts'
 import { chipVerdicts } from '../preview-model.ts'
 import { kindGroupText, kindText } from '../selection-folders-kind-text.ts'
@@ -83,7 +84,11 @@ function save() {
 
 <template>
 	<section class="folder-detail" :aria-label="props.preview.trip">
-		<NcButton variant="tertiary" class="folder-detail__back" @click="emit('back')">
+		<NcButton
+			variant="tertiary"
+			class="folder-detail__back"
+			v-bind="tip(backToListText())"
+			@click="emit('back')">
 			<template #icon>
 				<AppIcon name="back" />
 			</template>
@@ -116,7 +121,7 @@ function save() {
 			<NcButton type="submit" variant="primary" :disabled="problem !== null">
 				{{ saveText() }}
 			</NcButton>
-			<NcButton @click="editing = false">
+			<NcButton v-bind="tip(cancelText())" @click="editing = false">
 				{{ cancelText() }}
 			</NcButton>
 		</form>
@@ -142,13 +147,14 @@ function save() {
 					:key="item.chip"
 					:pressed="chip === item.chip"
 					:data-chip="item.chip"
+					v-bind="tip(chipText(item.chip, item.count))"
 					@click="chip = item.chip">
 					{{ chipText(item.chip, item.count) }}
 				</NcButton>
 			</div>
 			<NcEmptyContent v-if="shown.length === 0 && chip !== 'all'" :name="noClassText(chip)">
 				<template #action>
-					<NcButton @click="chip = 'all'">
+					<NcButton v-bind="tip(showAllText())" @click="chip = 'all'">
 						{{ showAllText() }}
 					</NcButton>
 				</template>

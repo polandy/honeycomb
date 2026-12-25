@@ -10,6 +10,7 @@ import ModalPanel from './ModalPanel.vue'
 import { formatCaps, KEYMAP } from '../logic/hotkeys.ts'
 import { isMac } from '../shared/hotkeys-flow.ts'
 import { t } from '../shared/l10n.ts'
+import { tip } from '../shared/tooltip-flow.ts'
 
 const props = defineProps<{
 	/** The element the dialog opens in; the loupe's while it is open, as it lies above the page. */
@@ -142,7 +143,7 @@ const sections = (Object.keys(GROUPS) as KeymapGroup[]).map((group) => ({
 			</tbody>
 		</table>
 		<template #actions>
-			<NcButton variant="primary" @click="emit('close')">
+			<NcButton variant="primary" v-bind="tip(t('honeycomb', 'Close'))" @click="emit('close')">
 				{{ t('honeycomb', 'Close') }}
 			</NcButton>
 		</template>

@@ -11,6 +11,7 @@ import AppIcon from './AppIcon.vue'
 import LibraryRoots from './LibraryRoots.vue'
 import PageTitleRow from './PageTitleRow.vue'
 import { PLAIN_TEXT, t } from '../shared/l10n.ts'
+import { tip } from '../shared/tooltip-flow.ts'
 
 const props = defineProps<{
 	listFolders: (path: string) => Promise<Folder[]>
@@ -52,7 +53,11 @@ watch(() => roots.value.length, async (now, before) => {
 			<p class="library-setup__hint">
 				{{ t('honeycomb', 'Decisions save as you go and can be undone; deleting only moves files to the Nextcloud trash bin. Your decisions are also written to XMP sidecar files next to the photos.') }}
 			</p>
-			<NcButton variant="tertiary" :href="PRIVACY_URL" target="_blank">
+			<NcButton
+				variant="tertiary"
+				:href="PRIVACY_URL"
+				target="_blank"
+				v-bind="tip(t('honeycomb', 'Your files and privacy'), undefined, true)">
 				{{ t('honeycomb', 'Your files and privacy') }}
 				<AppIcon name="chevronRight" />
 			</NcButton>

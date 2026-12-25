@@ -13,6 +13,7 @@ import ImmichCopyNames from './ImmichCopyNames.vue'
 import ModalPanel from './ModalPanel.vue'
 import { n, t } from '../shared/l10n.ts'
 import { useMediaQuery } from '../shared/media-query.ts'
+import { tip } from '../shared/tooltip-flow.ts'
 
 const props = defineProps<{
 	flow: ImmichCopyFlow
@@ -64,10 +65,10 @@ const why = computed(() => {
 		<ImmichCopyConfirm v-else :flow="flow" />
 		<template #actions>
 			<span v-if="flow.step.value === 'destination' && why !== ''" class="immich-copy__why">{{ why }}</span>
-			<NcButton v-if="flow.step.value !== 'destination'" @click="flow.back()">
+			<NcButton v-if="flow.step.value !== 'destination'" v-bind="tip(t('honeycomb', 'Back'))" @click="flow.back()">
 				{{ t('honeycomb', 'Back') }}
 			</NcButton>
-			<NcButton @click="flow.close()">
+			<NcButton v-bind="tip(t('honeycomb', 'Cancel'))" @click="flow.close()">
 				{{ t('honeycomb', 'Cancel') }}
 			</NcButton>
 			<NcButton

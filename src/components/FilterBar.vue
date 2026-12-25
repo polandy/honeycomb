@@ -120,6 +120,7 @@ function toggle(group: ChipGroup, value: string) {
 					type="button"
 					class="filter-bar__chip"
 					:aria-pressed="pressed(group.group, chip.value)"
+					v-bind="tip(chip.label)"
 					@click="toggle(group.group, chip.value)">
 					{{ chip.label }}
 				</button>

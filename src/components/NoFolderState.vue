@@ -6,6 +6,7 @@
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcEmptyContent from '@nextcloud/vue/components/NcEmptyContent'
 import { t } from '../shared/l10n.ts'
+import { tip } from '../shared/tooltip-flow.ts'
 
 const emit = defineEmits<{
 	chooseFolder: []
@@ -17,7 +18,7 @@ const emit = defineEmits<{
 		:name="t('honeycomb', 'No folder chosen')"
 		:description="t('honeycomb', 'Pick a folder to start culling.')">
 		<template #action>
-			<NcButton variant="primary" @click="emit('chooseFolder')">
+			<NcButton variant="primary" v-bind="tip(t('honeycomb', 'Choose a folder…'))" @click="emit('chooseFolder')">
 				{{ t('honeycomb', 'Choose a folder…') }}
 			</NcButton>
 		</template>

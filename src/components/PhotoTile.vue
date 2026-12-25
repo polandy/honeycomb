@@ -348,6 +348,7 @@ onBeforeUnmount(() => {
 			data-tile-info-button
 			tabindex="-1"
 			:aria-label="t('honeycomb', 'Tile info')"
+			v-bind="tip(t('honeycomb', 'Tile info'))"
 			@pointerdown.stop
 			@click.stop="emit('info', ($event.currentTarget as HTMLElement).closest<HTMLElement>('.photo-tile')!)">
 			<AppIcon name="info" />

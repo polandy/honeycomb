@@ -7,6 +7,7 @@ import type { Settings } from '../logic/settings.ts'
 
 import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwitch'
 import { t } from '../shared/l10n.ts'
+import { tip } from '../shared/tooltip-flow.ts'
 
 defineProps<{
 	settings: Settings
@@ -23,6 +24,7 @@ const emit = defineEmits<{
 		type="switch"
 		:modelValue="settings.writeFlagsToXmp"
 		:description="t('honeycomb', 'digiKam sees them at once, and a pick or reject changed in digiKam is taken over on the next visit. Stars, colour labels and tags are written either way.')"
+		v-bind="tip(t('honeycomb', 'Write picks, rejects and Keep RAW to XMP sidecars'))"
 		@update:modelValue="emit('update', { writeFlagsToXmp: $event })">
 		{{ t('honeycomb', 'Write picks, rejects and Keep RAW to XMP sidecars') }}
 	</NcCheckboxRadioSwitch>

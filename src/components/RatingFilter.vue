@@ -73,6 +73,7 @@ function setRating(rating: number | null) {
 				type="button"
 				class="filter-bar__chip"
 				:aria-pressed="props.rating === null"
+				v-bind="tip(t('honeycomb', 'Any'))"
 				@click="emit('update', { rating: null })">
 				{{ t('honeycomb', 'Any') }}
 			</button>
@@ -83,6 +84,7 @@ function setRating(rating: number | null) {
 				class="filter-bar__chip filter-bar__star"
 				:aria-label="shown.stars(count)"
 				:aria-pressed="props.rating === count"
+				v-bind="tip(shown.stars(count))"
 				@click="setRating(count)">
 				{{ `${formatNumber(count)}★` }}
 			</button>

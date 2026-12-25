@@ -13,6 +13,7 @@ import { refusalText, rootNote } from '../folders/folders-text.ts'
 import { addLibraryRoot, removeLibraryRoot } from '../logic/library-roots.ts'
 import { PLAIN_TEXT, t } from '../shared/l10n.ts'
 import { logger } from '../shared/logger.ts'
+import { tip } from '../shared/tooltip-flow.ts'
 
 const props = defineProps<{
 	roots: readonly string[]
@@ -96,7 +97,11 @@ async function add() {
 			<li v-for="root in props.roots" :key="root" class="library-roots__root">
 				<AppIcon name="folder" />
 				<span class="library-roots__root-name" translate="no">{{ root }}</span>
-				<NcButton variant="tertiary" :aria-label="t('honeycomb', 'Remove {path}', { path: root }, undefined, PLAIN_TEXT)" @click="emit('update', removeLibraryRoot(props.roots, root))">
+				<NcButton
+					variant="tertiary"
+					:aria-label="t('honeycomb', 'Remove {path}', { path: root }, undefined, PLAIN_TEXT)"
+					v-bind="tip(t('honeycomb', 'Remove {path}', { path: root }, undefined, PLAIN_TEXT))"
+					@click="emit('update', removeLibraryRoot(props.roots, root))">
 					<template #icon>
 						<AppIcon name="close" />
 					</template>

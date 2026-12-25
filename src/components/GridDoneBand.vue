@@ -10,6 +10,7 @@ import AppIcon from './AppIcon.vue'
 import { doneText } from '../folders/folders-text.ts'
 import { allDecidedText, doneNoteText, nextFolderText } from '../folders/grid-done-text.ts'
 import { t } from '../shared/l10n.ts'
+import { tip } from '../shared/tooltip-flow.ts'
 
 const props = defineProps<{
 	/** What the grid offers for its folder; null when it may not mark it. */
@@ -36,10 +37,10 @@ const emit = defineEmits<{
 			<span class="grid-done__note">{{ t('honeycomb', 'Mark this folder done? It leaves the Suggested list. Reopen any time.') }}</span>
 		</div>
 		<div class="grid-done__actions">
-			<NcButton variant="secondary" @click="emit('notYet')">
+			<NcButton variant="secondary" v-bind="tip(t('honeycomb', 'Not yet'))" @click="emit('notYet')">
 				{{ t('honeycomb', 'Not yet') }}
 			</NcButton>
-			<NcButton variant="primary" @click="emit('markDone')">
+			<NcButton variant="primary" v-bind="tip(t('honeycomb', 'Mark done'))" @click="emit('markDone')">
 				<template #icon>
 					<AppIcon name="check" />
 				</template>
@@ -63,6 +64,7 @@ const emit = defineEmits<{
 			<NcButton
 				variant="primary"
 				:ariaLabel="t('honeycomb', 'Open next folder')"
+				v-bind="tip(t('honeycomb', 'Open next folder'))"
 				@click="emit('openNext')">
 				<template #icon>
 					<AppIcon name="move" />

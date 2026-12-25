@@ -13,6 +13,7 @@ import NcButton from '@nextcloud/vue/components/NcButton'
 import ProgressBar from './ProgressBar.vue'
 import { reasonText } from '../search/search-text.ts'
 import { formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
+import { tip } from '../shared/tooltip-flow.ts'
 
 const props = defineProps<{
 	scope: SearchScope
@@ -68,6 +69,7 @@ function choose(scope: SearchScope) {
 				type="button"
 				class="search-strip__segment"
 				:aria-pressed="props.scope === 'library'"
+				v-bind="tip(t('honeycomb', 'Library'))"
 				@click="choose('library')">
 				{{ t('honeycomb', 'Library') }}
 			</button>
@@ -108,6 +110,7 @@ function choose(scope: SearchScope) {
 				v-if="state === 'stopped'"
 				class="search-strip__action"
 				size="small"
+				v-bind="tip(t('honeycomb', 'Search the rest'))"
 				@click="emit('rest')">
 				{{ t('honeycomb', 'Search the rest') }}
 			</NcButton>
@@ -116,6 +119,7 @@ function choose(scope: SearchScope) {
 				class="search-strip__action"
 				size="small"
 				:aria-expanded="String(detailsOpen)"
+				v-bind="tip(t('honeycomb', 'Details'))"
 				@click="detailsOpen = !detailsOpen">
 				{{ t('honeycomb', 'Details') }}
 			</NcButton>
@@ -123,6 +127,7 @@ function choose(scope: SearchScope) {
 				v-if="state === 'partial' || state === 'failed'"
 				class="search-strip__action"
 				size="small"
+				v-bind="tip(t('honeycomb', 'Try again'))"
 				@click="emit('retry')">
 				{{ t('honeycomb', 'Try again') }}
 			</NcButton>
@@ -140,10 +145,15 @@ function choose(scope: SearchScope) {
 					class="search-strip__retry"
 					size="small"
 					variant="primary"
+					v-bind="tip(t('honeycomb', 'Try again'))"
 					@click="retryFromDetails">
 					{{ t('honeycomb', 'Try again') }}
 				</NcButton>
-				<NcButton class="search-strip__close" size="small" @click="detailsOpen = false">
+				<NcButton
+					class="search-strip__close"
+					size="small"
+					v-bind="tip(t('honeycomb', 'Close'))"
+					@click="detailsOpen = false">
 					{{ t('honeycomb', 'Close') }}
 				</NcButton>
 			</div>

@@ -11,7 +11,7 @@ import { MARKER_STATES } from '../logic/file-marker.ts'
 import { placeTip } from '../logic/tooltip.ts'
 import { browserSchedule } from '../shared/browser-schedule.ts'
 import { t } from '../shared/l10n.ts'
-import { TIP_ID, useTooltip } from '../shared/tooltip-flow.ts'
+import { tip, TIP_ID, useTooltip } from '../shared/tooltip-flow.ts'
 import { markerLegend } from './file-kind-words.ts'
 
 const props = withDefaults(defineProps<{
@@ -95,6 +95,7 @@ const style = computed(() => placement.value === null
 					type="button"
 					class="app-tooltip__got"
 					tabindex="-1"
+					v-bind="tip(t('honeycomb', 'Got it'))"
 					@click="hide">
 					{{ t('honeycomb', 'Got it') }}
 				</button>

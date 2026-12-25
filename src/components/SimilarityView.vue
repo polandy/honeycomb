@@ -22,6 +22,7 @@ import { etaText } from '../hashes/pass-eta.ts'
 import { libraryFolders } from '../logic/library-roots.ts'
 import { countOfText, jobStatusText } from '../shared/feedback-text.ts'
 import { t } from '../shared/l10n.ts'
+import { tip } from '../shared/tooltip-flow.ts'
 
 const props = withDefaults(defineProps<{
 	/** The Similarity run, kept by the app shell so it goes on while the view is closed (APP-001.34). */
@@ -100,7 +101,7 @@ function stateText(row: SimilarityFolderRow): string {
 		<PageTitleRow class="page-title-row--page-width">
 			{{ t('honeycomb', 'Similarity') }}
 			<template #actions>
-				<NcButton variant="tertiary" @click="emit('back')">
+				<NcButton variant="tertiary" v-bind="tip(t('honeycomb', 'Back to the cull'))" @click="emit('back')">
 					<template #icon>
 						<AppIcon name="back" />
 					</template>
@@ -112,7 +113,7 @@ function stateText(row: SimilarityFolderRow): string {
 			<p>{{ t('honeycomb', 'Compares every photo in the chosen folders and their subfolders ahead of the cull, so series show at once on any device. A series is a few shots of one scene that you compare in the cull to choose among; copies of the same shot are found by Duplicates.') }}</p>
 			<NcNoteCard v-if="run.interrupted.value !== null" type="info" data-interrupted-run>
 				<p>{{ interruptedText }}</p>
-				<NcButton variant="primary" @click="run.resumeInterrupted()">
+				<NcButton variant="primary" v-bind="tip(t('honeycomb', 'Resume run'))" @click="run.resumeInterrupted()">
 					{{ t('honeycomb', 'Resume run') }}
 				</NcButton>
 			</NcNoteCard>
@@ -138,13 +139,21 @@ function stateText(row: SimilarityFolderRow): string {
 				<NcButton v-if="going" :disabled="run.status.value === 'pausing'" @click="run.pause()">
 					{{ t('honeycomb', 'Pause') }}
 				</NcButton>
-				<NcButton v-if="run.status.value === 'paused'" variant="primary" @click="run.resume()">
+				<NcButton
+					v-if="run.status.value === 'paused'"
+					variant="primary"
+					v-bind="tip(t('honeycomb', 'Resume'))"
+					@click="run.resume()">
 					{{ t('honeycomb', 'Resume') }}
 				</NcButton>
-				<NcButton v-if="run.locked.value" @click="run.stop()">
+				<NcButton v-if="run.locked.value" v-bind="tip(t('honeycomb', 'Stop'))" @click="run.stop()">
 					{{ t('honeycomb', 'Stop') }}
 				</NcButton>
-				<NcButton v-if="run.locked.value" variant="tertiary" @click="emit('back')">
+				<NcButton
+					v-if="run.locked.value"
+					variant="tertiary"
+					v-bind="tip(t('honeycomb', 'Keep culling'))"
+					@click="emit('back')">
 					{{ t('honeycomb', 'Keep culling') }}
 				</NcButton>
 			</div>
@@ -203,7 +212,9 @@ function stateText(row: SimilarityFolderRow): string {
 					{{ t('honeycomb', 'Done: every photo of a series in the chosen folders has its sharpness.') }}
 				</NcNoteCard>
 				<details v-if="run.hashes.failedPaths.value.length > 0" class="similarity-view__failed">
-					<summary>{{ t('honeycomb', 'Photos that could not be compared') }}</summary>
+					<summary v-bind="tip(t('honeycomb', 'Photos that could not be compared'))">
+						{{ t('honeycomb', 'Photos that could not be compared') }}
+					</summary>
 					<ul>
 						<li v-for="path in run.hashes.failedPaths.value" :key="path">
 							{{ path }}

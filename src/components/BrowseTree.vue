@@ -15,7 +15,6 @@ import { percent } from '../logic/folder-row.ts'
 import { libraryTreeRows, pathsToOpen, treeMark } from '../logic/library-tree.ts'
 import { treeMove } from '../logic/tree-keys.ts'
 import { formatNumber, t } from '../shared/l10n.ts'
-import { tip } from '../shared/tooltip-flow.ts'
 
 const props = defineProps<{
 	tree: readonly FolderNode[]
@@ -125,7 +124,7 @@ function split(row: LibraryTreeRow) {
 		<NcCheckboxRadioSwitch
 			class="browse-tree__switch"
 			type="switch"
-			:disabled="props.selected === null"
+			v-bind="blockedTip(t('honeycomb', 'Include subfolders'), props.selected === null ? t('honeycomb', 'Choose a folder first.') : null)"
 			:modelValue="props.includeSubfolders"
 			@update:modelValue="(on: boolean) => emit('update:includeSubfolders', on)">
 			{{ t('honeycomb', 'Include subfolders') }}

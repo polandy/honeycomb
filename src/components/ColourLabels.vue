@@ -10,13 +10,13 @@ import { COLOUR_LABEL_SWATCHES, colourLabelName } from '../cull/colour-labels.ts
 import { COLOUR_LABELS } from '../logic/decision.ts'
 import { colourLabelKey } from '../logic/hotkeys.ts'
 import { PLAIN_TEXT, t } from '../shared/l10n.ts'
-import { tip } from '../shared/tooltip-flow.ts'
 
 const props = withDefaults(defineProps<{
 	/** The label, null for none, or undefined where a selection's labels differ. */
 	colourLabel: ColourLabel | null | undefined
-	disabled?: boolean
-}>(), { disabled: false })
+	/** Why the buttons cannot run; null when they can (APP-002.14). */
+	blocked?: string | null
+}>(), { blocked: null })
 
 const emit = defineEmits<{ choose: [colourLabel: ColourLabel | null] }>()
 
@@ -38,10 +38,9 @@ function choose(colourLabel: ColourLabel | null) {
 		<button
 			type="button"
 			class="colour-labels__opener"
-			:disabled="props.disabled"
 			:aria-expanded="open"
 			:aria-label="openerLabel"
-			v-bind="tip(t('honeycomb', 'Colour label'))"
+			v-bind="blockedTip(t('honeycomb', 'Colour label'), props.blocked)"
 			@click="open = !open">
 			<span class="colour-labels__dot" :class="{ 'colour-labels__dot--none': current === null }" :style="current === null ? undefined : { backgroundColor: COLOUR_LABEL_SWATCHES[current] }" />
 			<span class="colour-labels__text">{{ current === null ? t('honeycomb', 'Label') : colourLabelName(current) }}</span>

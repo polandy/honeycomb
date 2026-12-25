@@ -10,6 +10,7 @@ import AppIcon from './AppIcon.vue'
 import { DASH, directionLabel, filterLabel, sortLabel } from '../folders/folders-text.ts'
 import { chooseSort, defaultDirection, FOLDER_FILTERS, FOLDER_SORTS } from '../logic/folder-list.ts'
 import { formatNumber, t } from '../shared/l10n.ts'
+import { tip } from '../shared/tooltip-flow.ts'
 
 const filter = defineModel<FolderFilter>('filter', { required: true })
 
@@ -78,7 +79,7 @@ function flip() {
 		<div v-if="filter !== 'all'" class="folder-filters__sort">
 			<label class="folder-filters__sort-label">
 				<span>{{ t('honeycomb', 'Sort') }}</span>
-				<select :value="sort" @change="chooseFromMenu(($event.target as HTMLSelectElement).value as FolderSort)">
+				<select :value="sort" v-bind="tip(t('honeycomb', 'Sort'))" @change="chooseFromMenu(($event.target as HTMLSelectElement).value as FolderSort)">
 					<option v-for="each in FOLDER_SORTS" :key="each" :value="each">{{ sortLabel(each) }}</option>
 				</select>
 			</label>

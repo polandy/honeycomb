@@ -22,6 +22,7 @@ import { jobStatusText, noAnswerText } from '../shared/feedback-text.ts'
 import { isRunEnd } from '../shared/feedback.ts'
 import { formatFileSize, t } from '../shared/l10n.ts'
 import { originalsProtectedText } from '../shared/originals-protected.ts'
+import { tip } from '../shared/tooltip-flow.ts'
 import { folderText, interruptedScanText, moveEndText, moveProgressText, moveText, scanEndText, scanFactsText, scanProgressText, serverJobText, skipReason, totalText } from '../trash/orphaned-sidecars-text.ts'
 
 const props = withDefaults(defineProps<{
@@ -84,7 +85,7 @@ function choose(path: string) {
 		<PageTitleRow class="page-title-row--page-width">
 			{{ t('honeycomb', 'Orphaned sidecars') }}
 			<template #actions>
-				<NcButton variant="tertiary" @click="emit('back')">
+				<NcButton variant="tertiary" v-bind="tip(t('honeycomb', 'Back to the cull'))" @click="emit('back')">
 					<template #icon>
 						<AppIcon name="back" />
 					</template>
@@ -100,7 +101,7 @@ function choose(path: string) {
 			</p>
 			<NcNoteCard v-if="run.interrupted.value !== null && run.status.value === 'idle'" type="info" data-interrupted-scan>
 				<p>{{ interruptedText }}</p>
-				<NcButton variant="primary" @click="run.resumeInterrupted()">
+				<NcButton variant="primary" v-bind="tip(t('honeycomb', 'Resume scan'))" @click="run.resumeInterrupted()">
 					{{ t('honeycomb', 'Resume scan') }}
 				</NcButton>
 			</NcNoteCard>
@@ -139,13 +140,17 @@ function choose(path: string) {
 					{{ scanFactsText(run.scanProgress.value.size, run.scanProgress.value.folders, run.scanProgress.value.current) }}
 				</p>
 				<div class="orphaned-sidecars__actions">
-					<NcButton v-if="run.status.value === 'running'" @click="run.pause()">
+					<NcButton v-if="run.status.value === 'running'" v-bind="tip(t('honeycomb', 'Pause'))" @click="run.pause()">
 						{{ t('honeycomb', 'Pause') }}
 					</NcButton>
 					<NcButton v-if="run.status.value === 'pausing'" disabled>
 						{{ t('honeycomb', 'Pausing…') }}
 					</NcButton>
-					<NcButton v-if="run.status.value === 'paused'" variant="primary" @click="run.resume()">
+					<NcButton
+						v-if="run.status.value === 'paused'"
+						variant="primary"
+						v-bind="tip(t('honeycomb', 'Resume'))"
+						@click="run.resume()">
 						{{ t('honeycomb', 'Resume') }}
 					</NcButton>
 				</div>
@@ -167,7 +172,9 @@ function choose(path: string) {
 						{{ totalText(run.list.value.count, run.list.value.size) }}
 					</p>
 					<details v-for="folder in run.list.value.folders" :key="folder.path" class="orphaned-sidecars__folder">
-						<summary>{{ folderText(folder.path, folder.count, folder.size) }}</summary>
+						<summary v-bind="tip(folderText(folder.path, folder.count, folder.size))">
+							{{ folderText(folder.path, folder.count, folder.size) }}
+						</summary>
 						<ul>
 							<li v-for="sidecar in folder.sidecars" :key="sidecar.fileId">
 								{{ sidecar.name }} – {{ formatFileSize(sidecar.size) }}
@@ -182,6 +189,7 @@ function choose(path: string) {
 							variant="error"
 							:busyLabel="t('honeycomb', 'Moving to trash…')"
 							:busy="trashing"
+							v-bind="tip(moveText(run.list.value.count))"
 							@click="run.move()">
 							{{ moveText(run.list.value.count) }}
 						</BusyButton>
@@ -210,10 +218,14 @@ function choose(path: string) {
 					unit="sidecars"
 					:text="moveEndText(runState as 'done' | 'partial' | 'stopped' | 'failed', run.report.value, run.freed.value, moveAll)">
 					<template #actions>
-						<NcButton v-if="run.canRetry.value" variant="primary" @click="run.retry()">
+						<NcButton
+							v-if="run.canRetry.value"
+							variant="primary"
+							v-bind="tip(t('honeycomb', 'Retry'))"
+							@click="run.retry()">
 							{{ t('honeycomb', 'Retry') }}
 						</NcButton>
-						<NcButton :href="TRASH_BIN_URL">
+						<NcButton :href="TRASH_BIN_URL" v-bind="tip(t('honeycomb', 'Open trash bin'), undefined, true)">
 							{{ t('honeycomb', 'Open trash bin') }}
 						</NcButton>
 					</template>
@@ -222,7 +234,9 @@ function choose(path: string) {
 					{{ noAnswerText() }}
 				</p>
 				<details v-if="run.report.value.skipped.length > 0" class="orphaned-sidecars__skipped" open>
-					<summary>{{ t('honeycomb', 'Sidecars that stayed') }}</summary>
+					<summary v-bind="tip(t('honeycomb', 'Sidecars that stayed'))">
+						{{ t('honeycomb', 'Sidecars that stayed') }}
+					</summary>
 					<ul>
 						<li v-for="skip in run.report.value.skipped" :key="skip.path">
 							{{ skip.path }} – {{ skipReason(skip.reason) }}

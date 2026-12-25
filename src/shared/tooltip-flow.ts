@@ -4,6 +4,7 @@ import type { TipSeams } from '../logic/tooltip.ts'
 
 import { onBeforeUnmount, onMounted, shallowRef } from 'vue'
 import { tipController } from '../logic/tooltip.ts'
+import { ENTER_KEY } from './dialog-keys.ts'
 import { t } from './l10n.ts'
 
 /** The id of the one tooltip bubble, which controls point at with `aria-describedby`. */
@@ -29,8 +30,9 @@ const HOVER_ONLY = '[data-tip-hover-only]'
 /** A control that cannot run now (APP-002.14). */
 const BLOCKED = '[data-tip-reason]'
 
-/** What a switch or a label draws around its hidden input, which carries the tooltip. */
-const WRAPPER = 'label, .checkbox-radio-switch'
+/** What a switch draws around its hidden input, which carries the tooltip. */
+const SWITCH = '.checkbox-radio-switch'
+const WRAPPER = `label, ${SWITCH}`
 
 /** What takes the focus, so it is what a screen reader describes. */
 const FOCUSABLE = 'button, a[href], input, select, textarea, [tabindex]'
@@ -38,7 +40,7 @@ const FOCUSABLE = 'button, a[href], input, select, textarea, [tabindex]'
 const DESCRIBED_BY = 'aria-describedby'
 
 /** The keys that run a control. */
-const RUN_KEYS: ReadonlySet<string> = new Set(['Enter', ' '])
+const RUN_KEYS: ReadonlySet<string> = new Set([ENTER_KEY, ' '])
 
 /** The attributes that give a control its tooltip. */
 export interface TipAttributes {
@@ -46,7 +48,7 @@ export interface TipAttributes {
 	readonly 'data-tip-key'?: string
 	readonly 'data-tip-hover-only'?: ''
 	readonly 'data-tip-reason'?: string
-	readonly 'aria-disabled'?: 'true'
+	readonly 'aria-disabled'?: true
 }
 
 /** The attributes of a marker: its title, the sentence and legend of its state, and the tap and focus hooks (GRID-001.37). */
@@ -72,7 +74,7 @@ export function tip(label: string, key?: string, hoverOnly = false): TipAttribut
 export function blockedTip(label: string, reason: string | null | undefined, key?: string, hoverOnly = false): TipAttributes {
 	return reason === null || reason === undefined
 		? tip(label, key, hoverOnly)
-		: { ...tip(t('honeycomb', '{label}: {reason}', { label, reason }), undefined, hoverOnly), 'data-tip-reason': reason, 'aria-disabled': 'true' }
+		: { ...tip(t('honeycomb', '{label}: {reason}', { label, reason }), undefined, hoverOnly), 'data-tip-reason': reason, 'aria-disabled': true }
 }
 
 /** The control with a tooltip that the event target is in, or the input whose switch or label it is in, if any. */
@@ -247,7 +249,7 @@ export function useTooltip(seams: TipSeams, bubble: () => HTMLElement | null) {
 	})
 
 	/** What the bubble points at: the control as drawn, the switch around a hidden input. */
-	const drawn = (control: HTMLElement) => control.matches('input') ? control.closest('.checkbox-radio-switch') ?? control : control
+	const drawn = (control: HTMLElement) => control.closest(SWITCH) ?? control
 
 	return { anchor, drawn, tapped, hide: tips.hide }
 }

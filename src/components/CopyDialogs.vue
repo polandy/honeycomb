@@ -47,7 +47,15 @@ const confirmLabel = computed(() => {
 		: n('honeycomb', 'Copy {count} file', 'Copy {count} files', files.value, { count: formatNumber(files.value) }, PLAIN_TEXT)
 })
 /** Next only needs a target; Copy needs a probe that says writable and room, and a file to copy (MOVE-006.30). */
-const confirmDisabled = computed(() => flow.busy.value || (flow.step.value === 1 ? flow.target.value === null : !flow.ready.value))
+const confirmBlocked = computed(() => {
+	if (flow.busy.value) {
+		return t('honeycomb', 'Still running')
+	}
+	if (flow.step.value === 1) {
+		return flow.target.value === null ? t('honeycomb', 'Choose a folder first.') : null
+	}
+	return flow.ready.value ? null : t('honeycomb', 'Nothing to copy, no room, or the target is not checked yet')
+})
 
 /** The folders of the scope: the library's folders only, or every folder of the user's files. */
 async function listed(path: string): Promise<Folder[]> {
@@ -63,7 +71,7 @@ async function onCreated({ parent, path }: { parent: string, path: string }) {
 
 /** Next goes on a step, Copy starts the job on the last one. */
 function onConfirm() {
-	if (confirmDisabled.value) {
+	if (confirmBlocked.value !== null) {
 		return
 	}
 	if (flow.step.value === 1) {
@@ -94,7 +102,7 @@ function onKey(event: KeyboardEvent) {
 		v-if="flow.pictures.value !== null"
 		:title="n('honeycomb', 'Copy {count} photo', 'Copy {count} photos', photos, { count: formatNumber(photos) }, PLAIN_TEXT)"
 		:confirmLabel="confirmLabel"
-		:confirmDisabled="confirmDisabled"
+		:confirmBlocked="confirmBlocked"
 		:container="props.container"
 		:back="flow.step.value > 1 && !flow.busy.value"
 		:cancel="!flow.busy.value"
@@ -114,7 +122,7 @@ function onKey(event: KeyboardEvent) {
 						type="button"
 						class="move-steps__step"
 						:aria-current="flow.step.value === each.step ? 'step' : undefined"
-						:disabled="each.step > 1 && flow.target.value === null"
+						v-bind="blockedTip(each.label(), each.step > 1 && flow.target.value === null ? t('honeycomb', 'Choose a folder first.') : null)"
 						@click="each.step === 1 ? flow.back() : flow.next()">
 						<span class="move-steps__number">{{ each.step }}</span>{{ each.label() }}
 					</button>
@@ -132,6 +140,7 @@ function onKey(event: KeyboardEvent) {
 							type="button"
 							class="move-dialog__chip"
 							:aria-pressed="flow.target.value === chip.path"
+							v-bind="tip(folderName(chip.path), String(chip.key))"
 							@click="flow.choose(chip.path)">
 							<kbd>{{ chip.key }}</kbd>{{ chip.favourite ? '★ ' : '' }}{{ folderName(chip.path) }}<small>{{ parentName(chip.path) }}</small>
 						</button>
@@ -142,6 +151,7 @@ function onKey(event: KeyboardEvent) {
 							role="radio"
 							class="copy-dialog__option"
 							:aria-checked="flow.scope.value === COPY_SCOPE.LIBRARY"
+							v-bind="tip(t('honeycomb', 'Library'))"
 							@click="flow.scope.value = COPY_SCOPE.LIBRARY">
 							{{ t('honeycomb', 'Library') }}
 						</button>
@@ -150,6 +160,7 @@ function onKey(event: KeyboardEvent) {
 							role="radio"
 							class="copy-dialog__option"
 							:aria-checked="flow.scope.value === COPY_SCOPE.ALL"
+							v-bind="tip(t('honeycomb', 'All files'))"
 							@click="flow.scope.value = COPY_SCOPE.ALL">
 							{{ t('honeycomb', 'All files') }}
 						</button>
@@ -161,6 +172,7 @@ function onKey(event: KeyboardEvent) {
 							type="button"
 							class="move-dialog__favourite"
 							:aria-pressed="flow.favourite.value"
+							v-bind="tip(flow.favourite.value ? t('honeycomb', '★ Favourite') : t('honeycomb', '☆ Add to favourites'))"
 							@click="flow.toggleFavourite()">
 							{{ flow.favourite.value ? t('honeycomb', '★ Favourite') : t('honeycomb', '☆ Add to favourites') }}
 						</button>

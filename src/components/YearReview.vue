@@ -8,6 +8,7 @@ import type { YearReview } from '../logic/year-review.ts'
 import { computed, ref } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import { formatDay, formatDuration, formatFileSize, formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
+import { tip } from '../shared/tooltip-flow.ts'
 
 const props = defineProps<{ review: YearReview }>()
 const emit = defineEmits<{ open: [] }>()
@@ -56,7 +57,11 @@ const activeDays = computed(() => n('honeycomb', '%n active day', '%n active day
 		<p class="year-review__headline">
 			{{ headline }}
 		</p>
-		<NcButton class="year-review__toggle" :aria-expanded="open" @click="toggle">
+		<NcButton
+			class="year-review__toggle"
+			:aria-expanded="open"
+			v-bind="tip(open ? t('honeycomb', 'Hide the year in review') : t('honeycomb', 'Show the year in review'))"
+			@click="toggle">
 			{{ open ? t('honeycomb', 'Hide the year in review') : t('honeycomb', 'Show the year in review') }}
 		</NcButton>
 		<dl v-if="open" class="year-review__tiles">

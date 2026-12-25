@@ -172,7 +172,7 @@ onMounted(() => focus(FIRST_ROW))
 			<div class="copy-settings__groups" :class="{ 'copy-settings__groups--behind': opened !== null }" :inert="opened !== null">
 				<label class="copy-settings__select">
 					<span>{{ t('honeycomb', 'Select') }}</span>
-					<span class="copy-settings__menu"><select :value="chosen" @change="choose(($event.target as HTMLSelectElement).value)">
+					<span class="copy-settings__menu"><select :value="chosen" v-bind="tip(t('honeycomb', 'Presets'))" @change="choose(($event.target as HTMLSelectElement).value)">
 						<option :value="CUSTOM" disabled>{{ t('honeycomb', 'Custom') }}</option>
 						<option v-for="(label, id) in PRESETS" :key="id" :value="id">{{ label() }}</option>
 					</select><AppIcon name="chevronRight" /></span>

@@ -402,7 +402,7 @@ onMounted(() => {
 				<PickToggle
 					v-if="controls.bar"
 					:pressed="controls.pickPressed"
-					:disabled="!controls.pick"
+					:blocked="controls.pick ? null : t('honeycomb', 'No photo here to decide, or it is read only')"
 					@toggle="decisions.decide({ kind: 'flag', flag: 'picked' })" />
 			</template>
 			<template v-else-if="loupeSeries.series.value !== null" #end>

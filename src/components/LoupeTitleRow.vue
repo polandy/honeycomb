@@ -265,7 +265,11 @@ const NAME_SEPARATOR = '·'
 				@open="emit('openLookalikes')"
 				@retry="emit('retryLookalikes')" />
 		</div>
-		<NcButton v-if="props.results !== null" variant="secondary" @click="emit('showInFolder')">
+		<NcButton
+			v-if="props.results !== null"
+			variant="secondary"
+			v-bind="tip(t('honeycomb', 'Show in folder'))"
+			@click="emit('showInFolder')">
 			{{ t('honeycomb', 'Show in folder') }}
 		</NcButton>
 		<span v-if="props.series !== null" class="loupe-title-row__series-anchor">

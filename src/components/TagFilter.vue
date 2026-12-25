@@ -10,6 +10,7 @@ import AppIcon from './AppIcon.vue'
 import TagEntry from './TagEntry.vue'
 import { changedTags, sortedTags } from '../logic/tag.ts'
 import { PLAIN_TEXT, t } from '../shared/l10n.ts'
+import { tip } from '../shared/tooltip-flow.ts'
 
 const props = defineProps<{
 	/** The chosen tags; a picture needs every one. */
@@ -48,6 +49,7 @@ async function close() {
 				class="filter-bar__chip tag-filter__chip"
 				aria-pressed="true"
 				:aria-label="t('honeycomb', 'Remove {tag} from the filter', { tag }, undefined, PLAIN_TEXT)"
+				v-bind="tip(t('honeycomb', 'Remove {tag} from the filter', { tag }, undefined, PLAIN_TEXT))"
 				@click="change({ added: [], removed: [tag] })">
 				{{ tag }}
 				<AppIcon name="close" />
@@ -57,6 +59,7 @@ async function close() {
 				type="button"
 				class="filter-bar__chip"
 				:aria-expanded="picking"
+				v-bind="tip(t('honeycomb', 'Add tag'))"
 				@click="picking = true">
 				<AppIcon name="tag" />
 				{{ t('honeycomb', 'Add tag') }}

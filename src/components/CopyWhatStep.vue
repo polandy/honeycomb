@@ -47,6 +47,7 @@ const conflicted = computed(() => flow.conflicts.value.photos.length)
 				role="radio"
 				class="copy-what__choice"
 				:aria-checked="flow.what.value === choice.what"
+				v-bind="tip(choice.label())"
 				@click="flow.what.value = choice.what">
 				<strong>{{ choice.label() }}</strong>
 				<small>{{ sizeOf(choice.what) }}</small>
@@ -83,7 +84,7 @@ const conflicted = computed(() => flow.conflicts.value.photos.length)
 					{{ t('honeycomb', 'The files in the folder go to the Nextcloud trash bin and the copies take their place.') }}
 				</p>
 				<label class="copy-what__permanent">
-					<input v-model="flow.permanent.value" type="checkbox">
+					<input v-model="flow.permanent.value" type="checkbox" v-bind="tip(t('honeycomb', 'Delete a file for good where the trash bin cannot keep it'))">
 					{{ t('honeycomb', 'Delete a file for good where the trash bin cannot keep it') }}
 				</label>
 			</template>

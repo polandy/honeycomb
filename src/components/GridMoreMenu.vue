@@ -13,7 +13,7 @@ import GridViewOptions from './GridViewOptions.vue'
 import { compareSeriesLabel } from '../grid/grid-task-text.ts'
 import { keyCap } from '../shared/hotkeys-flow.ts'
 import { formatNumber, t } from '../shared/l10n.ts'
-import { tip } from '../shared/tooltip-flow.ts'
+import { blockedTip, tip } from '../shared/tooltip-flow.ts'
 
 const props = withDefaults(defineProps<{
 	/** How many folders the cull's pictures are in. */
@@ -99,6 +99,7 @@ const emit = defineEmits<{
 				variant="tertiary"
 				alignment="start"
 				wide
+				v-bind="tip(t('honeycomb', 'Mark done'))"
 				@click="emit('markDone')">
 				<template #icon>
 					<AppIcon name="check" />
@@ -112,6 +113,7 @@ const emit = defineEmits<{
 				variant="tertiary"
 				alignment="start"
 				wide
+				v-bind="tip(t('honeycomb', 'Reopen'))"
 				@click="emit('reopen')">
 				{{ t('honeycomb', 'Reopen') }}
 			</NcButton>
@@ -120,6 +122,7 @@ const emit = defineEmits<{
 				variant="tertiary"
 				alignment="start"
 				wide
+				v-bind="tip(t('honeycomb', 'Resume at {name}', { name: resumeName }))"
 				@click="emit('resume')">
 				<template #icon>
 					<AppIcon name="folder" />
@@ -147,7 +150,7 @@ const emit = defineEmits<{
 				alignment="start"
 				wide
 				:ariaLabel="compareSeriesLabel(series)"
-				:disabled="series === 0"
+				v-bind="blockedTip(t('honeycomb', 'Compare series'), series === 0 ? t('honeycomb', 'No series left to compare') : null, keyCap('compare'))"
 				@click="emit('compareSeries')">
 				<template #icon>
 					<AppIcon name="compare" />
@@ -160,8 +163,7 @@ const emit = defineEmits<{
 				variant="tertiary"
 				alignment="start"
 				wide
-				:disabled="!comparable"
-				v-bind="comparable ? {} : tip(t('honeycomb', 'Select exactly two photos'))"
+				v-bind="blockedTip(t('honeycomb', 'Compare 2 photos'), comparable ? null : t('honeycomb', 'Select exactly two photos'))"
 				@click="emit('compareTwo')">
 				<template #icon>
 					<AppIcon name="compare" />
@@ -173,7 +175,7 @@ const emit = defineEmits<{
 				variant="tertiary"
 				alignment="start"
 				wide
-				:disabled="reducible === 0"
+				v-bind="blockedTip(t('honeycomb', 'Reduce series to the sharpest…'), reducible === 0 ? t('honeycomb', 'No series to reduce') : null)"
 				@click="emit('reduceSeries')">
 				<template #icon>
 					<AppIcon name="sharp" />
@@ -189,7 +191,7 @@ const emit = defineEmits<{
 					variant="tertiary"
 					alignment="start"
 					wide
-					:disabled="rawRemovable === 0 || filesOff !== null"
+					v-bind="blockedTip(t('honeycomb', 'Remove RAWs…'), filesOff ?? (rawRemovable === 0 ? t('honeycomb', 'No photo here has a RAW to remove') : null))"
 					@click="emit('removeRaws')">
 					<template #icon>
 						<AppIcon name="trash" />
@@ -201,8 +203,7 @@ const emit = defineEmits<{
 					variant="tertiary"
 					alignment="start"
 					wide
-					:disabled="movable === 0 || moveBlocked !== null || filesOff !== null"
-					:title="moveBlocked ?? undefined"
+					v-bind="blockedTip(moveFiltered ? t('honeycomb', 'Move filtered…') : t('honeycomb', 'Move picks…'), filesOff ?? moveBlocked ?? (movable === 0 ? t('honeycomb', 'No photo to move') : null))"
 					@click="emit('move')">
 					<template #icon>
 						<AppIcon name="folder" />
@@ -214,8 +215,7 @@ const emit = defineEmits<{
 					variant="tertiary"
 					alignment="start"
 					wide
-					:disabled="allMovable === 0 || moveBlocked !== null || filesOff !== null"
-					:title="moveBlocked ?? undefined"
+					v-bind="blockedTip(t('honeycomb', 'Move all…'), filesOff ?? moveBlocked ?? (allMovable === 0 ? t('honeycomb', 'No photo to move') : null))"
 					@click="emit('moveAll')">
 					<template #icon>
 						<AppIcon name="folder" />
@@ -235,7 +235,7 @@ const emit = defineEmits<{
 					variant="tertiary"
 					alignment="start"
 					wide
-					:disabled="clearable === 0"
+					v-bind="blockedTip(t('honeycomb', 'Clear picks/rejects'), clearable === 0 ? t('honeycomb', 'No picks or rejects to clear') : null)"
 					@click="emit('clearFlags')">
 					<template #icon>
 						<AppIcon name="undo" />
@@ -247,8 +247,7 @@ const emit = defineEmits<{
 					variant="tertiary"
 					alignment="start"
 					wide
-					:disabled="xmpToWrite === 0"
-					v-bind="tip(t('honeycomb', 'Saves your picks, rejects and Keep RAW in the .xmp files next to the photos, so digiKam and darktable show them too.'))"
+					v-bind="xmpToWrite === 0 ? blockedTip(t('honeycomb', 'Write picks/rejects to XMP'), t('honeycomb', 'No picks or rejects to write')) : tip(t('honeycomb', 'Saves your picks, rejects and Keep RAW in the .xmp files next to the photos, so digiKam and darktable show them too.'))"
 					@click="emit('writeXmp')">
 					<template #icon>
 						<AppIcon name="flagPick" />
@@ -263,6 +262,7 @@ const emit = defineEmits<{
 			variant="tertiary"
 			alignment="start"
 			wide
+			v-bind="tip(t('honeycomb', 'Settings'))"
 			@click="emit('openSettings')">
 			<template #icon>
 				<AppIcon name="settings" />

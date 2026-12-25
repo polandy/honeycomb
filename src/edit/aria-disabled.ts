@@ -4,7 +4,8 @@ import type { FunctionDirective } from 'vue'
 import type { TipAttributes } from '../shared/tooltip-flow.ts'
 
 const ARIA_DISABLED = 'aria-disabled'
-const TIP_KEY = 'data-tip-key'
+/** What a tooltip carries only in one of its two states. */
+const OPTIONAL_TIP = ['data-tip-key', 'data-tip-reason']
 
 /** Marks the control inside a component that passes no attribute on to it; its own `disabled` would take the focus away. */
 export function setAriaDisabled(control: Element | null | undefined, disabled: boolean): void {
@@ -12,10 +13,9 @@ export function setAriaDisabled(control: Element | null | undefined, disabled: b
 }
 
 /** Gives the button of an NcActionButton its tooltip, which says why it cannot run, and its state. */
-export const vEntry: FunctionDirective<HTMLElement, { readonly tip: TipAttributes, readonly blocked: boolean }> = (item, { value }) => {
+export const vEntry: FunctionDirective<HTMLElement, { readonly tip: TipAttributes, readonly blocked?: boolean }> = (item, { value }) => {
 	const button = item.querySelector(':scope > button')
-	setAriaDisabled(button, value.blocked)
-	// The key of a tooltip that names only the reason now.
-	button?.removeAttribute(TIP_KEY)
-	Object.entries(value.tip).forEach(([name, text]) => button?.setAttribute(name, text))
+	setAriaDisabled(button, value.blocked ?? value.tip['data-tip-reason'] !== undefined)
+	OPTIONAL_TIP.forEach((name) => button?.removeAttribute(name))
+	Object.entries(value.tip).forEach(([name, text]) => button?.setAttribute(name, String(text)))
 }

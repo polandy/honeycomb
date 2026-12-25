@@ -12,6 +12,7 @@ import { copiesText, groupLine, savesText, tierText } from '../duplicates/duplic
 import { copyPhoto, useCachedThumbs } from '../edit/thumb-edits.ts'
 import { keeperName, leadFile, needsDecision, shownCopy } from '../logic/duplicates.ts'
 import { PLAIN_TEXT, t } from '../shared/l10n.ts'
+import { tip } from '../shared/tooltip-flow.ts'
 
 const props = defineProps<{
 	group: DuplicateGroup
@@ -71,6 +72,7 @@ const thumbOf = useCachedThumbs(() => [copyPhoto(shownCopy(props.group))].filter
 				class="duplicate-row__open"
 				data-duplicate-open
 				:aria-expanded="props.open"
+				v-bind="tip(t('honeycomb', 'Open the group'))"
 				@click="emit('open')">
 				<span class="hidden-visually">{{ t('honeycomb', 'Open the group') }}</span>
 			</button>

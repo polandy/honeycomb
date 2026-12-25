@@ -208,12 +208,20 @@ function pickActive() {
 					<NcButton variant="secondary" v-bind="tip(t('honeycomb', 'Compare the first two photos side by side, zoomed together'))" @click="emit('compareTwo')">
 						{{ t('honeycomb', 'Compare 2 photos') }}
 					</NcButton>
-					<NcButton v-if="!props.oneSeries" variant="secondary" @click="emit('skip')">
+					<NcButton
+						v-if="!props.oneSeries"
+						variant="secondary"
+						v-bind="tip(t('honeycomb', 'Skip'))"
+						@click="emit('skip')">
 						{{ t('honeycomb', 'Skip') }}
 					</NcButton>
 					<PickRestButton @pick="pickActive" />
 				</template>
-				<NcButton v-else variant="primary" @click="emit('close')">
+				<NcButton
+					v-else
+					variant="primary"
+					v-bind="tip(t('honeycomb', 'Close'))"
+					@click="emit('close')">
 					{{ t('honeycomb', 'Close') }}
 				</NcButton>
 			</div>

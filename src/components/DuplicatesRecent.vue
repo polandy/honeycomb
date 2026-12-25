@@ -32,7 +32,11 @@ const props = withDefaults(defineProps<{
 		</h3>
 		<NcNoteCard v-if="props.recent.failed.value" type="error">
 			{{ t('honeycomb', 'Could not load the recent cleanups.') }}
-			<NcButton variant="tertiary" data-recent-retry @click="props.recent.reload()">
+			<NcButton
+				variant="tertiary"
+				data-recent-retry
+				v-bind="tip(t('honeycomb', 'Try again'))"
+				@click="props.recent.reload()">
 				{{ t('honeycomb', 'Try again') }}
 			</NcButton>
 		</NcNoteCard>
@@ -47,7 +51,7 @@ const props = withDefaults(defineProps<{
 					v-if="run.left > 0"
 					:busyLabel="t('honeycomb', 'Restoring…')"
 					:busy="props.recent.restoring.value === run.run"
-					:disabled="props.originalsProtected"
+					v-bind="blockedTip(t('honeycomb', 'Restore'), props.originalsProtected ? t('honeycomb', 'The administrator protects the originals') : null)"
 					data-recent-restore
 					@click="props.recent.restore(run.run)">
 					{{ t('honeycomb', 'Restore') }}

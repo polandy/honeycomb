@@ -57,7 +57,11 @@ const copies = computed(() => props.group.copies.map((copy, index) => {
 
 <template>
 	<section class="duplicate-detail" data-duplicate-detail :aria-label="t('honeycomb', 'Group')">
-		<NcButton class="duplicate-detail__back" variant="tertiary" @click="emit('back')">
+		<NcButton
+			class="duplicate-detail__back"
+			variant="tertiary"
+			v-bind="tip(t('honeycomb', 'Duplicates'))"
+			@click="emit('back')">
 			<template #icon>
 				<AppIcon name="back" />
 			</template>
@@ -87,17 +91,21 @@ const copies = computed(() => props.group.copies.map((copy, index) => {
 				:suggested="each.suggested"
 				:why="each.why"
 				:previewUrl="props.previewUrl">
-				<NcButton v-if="each.verdict === 'keep' && !each.onlyKept" @click="emit('toggle', each.index)">
+				<NcButton v-if="each.verdict === 'keep' && !each.onlyKept" v-bind="tip(t('honeycomb', 'Remove this copy'))" @click="emit('toggle', each.index)">
 					{{ t('honeycomb', 'Remove this copy') }}
 				</NcButton>
-				<NcButton v-else-if="each.verdict === 'undecided'" variant="primary" @click="emit('keepInstead', each.index)">
+				<NcButton
+					v-else-if="each.verdict === 'undecided'"
+					variant="primary"
+					v-bind="tip(t('honeycomb', 'Keep this one'))"
+					@click="emit('keepInstead', each.index)">
 					{{ t('honeycomb', 'Keep this one') }}
 				</NcButton>
 				<template v-else-if="each.verdict === 'remove' || each.verdict === 'locked'">
-					<NcButton variant="primary" @click="emit('keepInstead', each.index)">
+					<NcButton variant="primary" v-bind="tip(t('honeycomb', 'Keep this one instead'))" @click="emit('keepInstead', each.index)">
 						{{ t('honeycomb', 'Keep this one instead') }}
 					</NcButton>
-					<NcButton @click="emit('toggle', each.index)">
+					<NcButton v-bind="tip(t('honeycomb', 'Keep this one too'))" @click="emit('toggle', each.index)">
 						{{ t('honeycomb', 'Keep this one too') }}
 					</NcButton>
 				</template>
@@ -111,14 +119,14 @@ const copies = computed(() => props.group.copies.map((copy, index) => {
 				v-else-if="removedCount > 0"
 				variant="primary"
 				data-duplicate-remove
-				:disabled="!props.removable"
+				v-bind="blockedTip(removeLabel(removedCount), props.removable ? null : t('honeycomb', 'This group cannot be cleaned up now'))"
 				@click="emit('remove')">
 				{{ removeLabel(removedCount) }}
 			</NcButton>
-			<BusyButton :busyLabel="t('honeycomb', 'Marking…')" :action="props.dismiss">
+			<BusyButton :busyLabel="t('honeycomb', 'Marking…')" :action="props.dismiss" v-bind="tip(t('honeycomb', 'Not duplicates'))">
 				{{ t('honeycomb', 'Not duplicates') }}
 			</BusyButton>
-			<NcButton @click="emit('keepAll')">
+			<NcButton v-bind="tip(t('honeycomb', 'Keep all'))" @click="emit('keepAll')">
 				{{ t('honeycomb', 'Keep all') }}
 			</NcButton>
 		</div>

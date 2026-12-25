@@ -51,20 +51,21 @@ function step(by: Step) {
 				:key="each.kind"
 				variant="tertiary"
 				:pressed="props.period.kind === each.kind"
+				v-bind="tip(each.label)"
 				@update:pressed="emit('kind', each.kind)">
 				{{ each.label }}
 			</NcButton>
 		</div>
 		<div class="statistics-period__stepper">
 			<template v-if="stepper">
-				<NcButton :disabled="current" @click="emit('anchor', null)">
+				<NcButton v-bind="blockedTip(t('honeycomb', 'Today'), current ? t('honeycomb', 'This period holds today') : null)" @click="emit('anchor', null)">
 					{{ t('honeycomb', 'Today') }}
 				</NcButton>
 				<div class="statistics-period__steps honeycomb-segment">
 					<NcButton
 						variant="tertiary"
 						:aria-label="t('honeycomb', 'Previous period')"
-						:disabled="!canStep(props.period, -1, props.bounds)"
+						v-bind="blockedTip(t('honeycomb', 'Previous period'), canStep(props.period, -1, props.bounds) ? null : t('honeycomb', 'There are no older numbers'))"
 						@click="step(-1)">
 						<template #icon>
 							<AppIcon name="chevronLeft" />
@@ -74,7 +75,7 @@ function step(by: Step) {
 					<NcButton
 						variant="tertiary"
 						:aria-label="t('honeycomb', 'Next period')"
-						:disabled="!canStep(props.period, 1, props.bounds)"
+						v-bind="blockedTip(t('honeycomb', 'Next period'), canStep(props.period, 1, props.bounds) ? null : t('honeycomb', 'It lies in the future'))"
 						@click="step(1)">
 						<template #icon>
 							<AppIcon name="chevronRight" />

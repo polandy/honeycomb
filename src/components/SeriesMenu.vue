@@ -18,6 +18,8 @@ import AppIcon from './AppIcon.vue'
 import { menuEntries } from '../logic/series-menu.ts'
 import { entryText, seriesCaption } from '../series/series-menu-text.ts'
 import { t } from '../shared/l10n.ts'
+import { blockedTip } from '../shared/tooltip-flow.ts'
+import { vEntry } from '../edit/aria-disabled.ts'
 
 const props = defineProps<{
 	/** The selection as the menu sees it. */
@@ -38,7 +40,7 @@ const entries = computed(() => menuEntries(props.offer).map((entry) => ({ ...ent
 		variant="secondary"
 		:menuName="t('honeycomb', 'Series…')"
 		:ariaLabel="t('honeycomb', 'Series…')"
-		:disabled="props.offer.selected.length === 0">
+		v-bind="blockedTip(t('honeycomb', 'Series…'), props.offer.selected.length === 0 ? t('honeycomb', 'Select photos first') : null)">
 		<template #icon>
 			<AppIcon name="series" />
 		</template>
@@ -46,8 +48,8 @@ const entries = computed(() => menuEntries(props.offer).map((entry) => ({ ...ent
 		<template v-for="entry in entries" :key="entry.edit">
 			<NcActionSeparator v-if="entry.edit === 'done'" />
 			<NcActionButton
+				v-entry="{ tip: blockedTip(entry.name, entry.blocked === null ? null : entry.description) }"
 				closeAfterClick
-				:disabled="entry.blocked !== null"
 				:description="entry.description"
 				@click="emit('edit', entry.edit)">
 				<template #icon>

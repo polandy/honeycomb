@@ -54,6 +54,7 @@ import { DEFAULT_TILE_SIZE } from '../logic/tile-size.ts'
 import { toggleBrowserFullscreen } from '../shared/fullscreen.ts'
 import { formatNumber, n, t } from '../shared/l10n.ts'
 import { useMediaQuery } from '../shared/media-query.ts'
+import { tip } from '../shared/tooltip-flow.ts'
 
 const props = withDefaults(defineProps<{
 	/** The opened connection's cull. */
@@ -296,7 +297,7 @@ defineExpose({
 					<AppIcon name="server" />
 				</template>
 				<template v-if="filtersChanged && !emptyAlbum" #action>
-					<NcButton @click="props.cull.clearFilters">
+					<NcButton v-bind="tip(t('honeycomb', 'Clear filters'))" @click="props.cull.clearFilters">
 						{{ t('honeycomb', 'Clear filters') }}
 					</NcButton>
 				</template>
@@ -334,13 +335,13 @@ defineExpose({
 				<div v-if="list.next !== 'idle'" class="immich-screen__footer">
 					<template v-if="list.next === 'failed' && albumGone">
 						<span>{{ t('honeycomb', 'This album no longer exists in Immich.') }}</span>
-						<NcButton @click="emit('leaveAlbum')">
+						<NcButton v-bind="tip(t('honeycomb', 'Back to the source list'))" @click="emit('leaveAlbum')">
 							{{ t('honeycomb', 'Back to the source list') }}
 						</NcButton>
 					</template>
 					<template v-else-if="list.next === 'failed'">
 						<span>{{ pageFailedText(list.failure) }}</span>
-						<NcButton @click="props.cull.retry">
+						<NcButton v-bind="tip(t('honeycomb', 'Try again'))" @click="props.cull.retry">
 							{{ t('honeycomb', 'Try again') }}
 						</NcButton>
 					</template>

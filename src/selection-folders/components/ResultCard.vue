@@ -6,6 +6,7 @@
 import type { ResultCard } from '../folder-state.ts'
 
 import NcButton from '@nextcloud/vue/components/NcButton'
+import { tip } from '../../shared/tooltip-flow.ts'
 import { moveIntoTripText, resolvedTitleText, resultFactsText, selectionOnlyNoteText, showStayedText } from '../selection-folders-move-text.ts'
 import { removeTagsText, scanAgainText } from '../selection-folders-text.ts'
 
@@ -47,7 +48,11 @@ const emit = defineEmits<{
 			<NcButton variant="tertiary" :disabled="props.busy" @click="emit('untag')">
 				{{ removeTagsText() }}
 			</NcButton>
-			<NcButton variant="tertiary" :pressed="props.stayedOnly" @click="emit('showStayed')">
+			<NcButton
+				variant="tertiary"
+				:pressed="props.stayedOnly"
+				v-bind="tip(showStayedText())"
+				@click="emit('showStayed')">
 				{{ showStayedText() }}
 			</NcButton>
 			<NcButton variant="tertiary" :disabled="props.busy" @click="emit('scanAgain')">

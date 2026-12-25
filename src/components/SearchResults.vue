@@ -10,6 +10,7 @@ import NcButton from '@nextcloud/vue/components/NcButton'
 import AppIcon from './AppIcon.vue'
 import { markedName, searchWords } from '../logic/search-query.ts'
 import { formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
+import { tip } from '../shared/tooltip-flow.ts'
 
 const props = withDefaults(defineProps<{
 	/** The text the results are for. */
@@ -75,10 +76,14 @@ const photosText = (count: number) => n('honeycomb', '{count} photo', '{count} p
 					: t('honeycomb', 'Search looks at folder names and file names inside “{name}”. Check the spelling or use fewer letters.', { name: props.folderScope }, undefined, PLAIN_TEXT) }}
 			</p>
 			<div class="search-results__empty-actions">
-				<NcButton v-if="props.folderScope !== null" variant="primary" @click="emit('searchLibrary')">
+				<NcButton
+					v-if="props.folderScope !== null"
+					variant="primary"
+					v-bind="tip(t('honeycomb', 'Search the whole library'))"
+					@click="emit('searchLibrary')">
 					{{ t('honeycomb', 'Search the whole library') }}
 				</NcButton>
-				<NcButton @click="emit('clear')">
+				<NcButton v-bind="tip(t('honeycomb', 'Clear search'))" @click="emit('clear')">
 					{{ t('honeycomb', 'Clear search') }}
 				</NcButton>
 			</div>
@@ -92,6 +97,7 @@ const photosText = (count: number) => n('honeycomb', '{count} photo', '{count} p
 					type="button"
 					class="search-results__folder"
 					:aria-label="t('honeycomb', 'Open {name} {parent}', { name: match.name, parent: parentText(match) }, undefined, PLAIN_TEXT)"
+					v-bind="tip(t('honeycomb', 'Open {name} {parent}', { name: match.name, parent: parentText(match) }, undefined, PLAIN_TEXT))"
 					@click="emit('open', match.path)"
 					@keydown.down.prevent="stepRow(index, 1)"
 					@keydown.up.prevent="stepRow(index, -1)">
@@ -107,6 +113,7 @@ const photosText = (count: number) => n('honeycomb', '{count} photo', '{count} p
 			v-if="props.shown.length < props.folders.length"
 			type="button"
 			class="search-results__all"
+			v-bind="tip(n('honeycomb', 'Show all {count} folder', 'Show all {count} folders', props.folders.length, { count: formatNumber(props.folders.length) }, PLAIN_TEXT))"
 			@click="emit('showAll')">
 			{{ n('honeycomb', 'Show all {count} folder', 'Show all {count} folders', props.folders.length, { count: formatNumber(props.folders.length) }, PLAIN_TEXT) }}
 		</button>

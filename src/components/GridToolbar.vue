@@ -23,7 +23,6 @@ import { compareSeriesLabel } from '../grid/grid-task-text.ts'
 import { COMPARED } from '../grid/grid-toolbar.ts'
 import { keyCap } from '../shared/hotkeys-flow.ts'
 import { formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
-import { tip } from '../shared/tooltip-flow.ts'
 
 const props = defineProps<{
 	folders: ToolbarFolders
@@ -149,6 +148,7 @@ const setName = computed(() => {
 					class="grid-toolbar__folder-button"
 					variant="tertiary"
 					:aria-label="t('honeycomb', 'Folders, current: {name}', { name: setName }, undefined, PLAIN_TEXT)"
+					v-bind="tip(t('honeycomb', 'Folders, current: {name}', { name: setName }, undefined, PLAIN_TEXT))"
 					@click="emit('openTree')">
 					<template #icon>
 						<AppIcon name="folder" />
@@ -160,6 +160,7 @@ const setName = computed(() => {
 					type="button"
 					class="grid-toolbar__set"
 					:aria-label="t('honeycomb', '{set}. Change folders: {paths}', { set: setName, paths: props.folders.set.paths.join(', ') }, undefined, PLAIN_TEXT)"
+					v-bind="tip(t('honeycomb', '{set}. Change folders: {paths}', { set: setName, paths: props.folders.set.paths.join(', ') }, undefined, PLAIN_TEXT))"
 					@click="emit('changeFolders')">
 					<span v-if="parents.length > 0" class="grid-toolbar__parents">
 						<template v-for="(segment, i) in parents" :key="i">
@@ -202,8 +203,7 @@ const setName = computed(() => {
 				class="grid-toolbar__wide"
 				variant="tertiary"
 				:ariaLabel="props.tasks.rejected > 0 ? t('honeycomb', 'Review rejects: {count}', { count: formatNumber(props.tasks.rejected) }) : t('honeycomb', 'Review rejects')"
-				v-bind="tip(t('honeycomb', 'Review rejects'), keyCap('review-rejects'))"
-				:disabled="props.tasks.rejected === 0 || props.tasks.filesOff !== null"
+				v-bind="blockedTip(t('honeycomb', 'Review rejects'), props.tasks.filesOff ?? (props.tasks.rejected === 0 ? t('honeycomb', 'Nothing is rejected') : null), keyCap('review-rejects'))"
 				@click="emit('reviewRejects')">
 				<template #icon>
 					<AppIcon name="review" />
@@ -215,8 +215,7 @@ const setName = computed(() => {
 				class="grid-toolbar__wide"
 				variant="tertiary"
 				:ariaLabel="compareSeriesLabel(props.tasks.series)"
-				v-bind="tip(t('honeycomb', 'Compare series'), keyCap('compare'))"
-				:disabled="props.tasks.series === 0"
+				v-bind="blockedTip(t('honeycomb', 'Compare series'), props.tasks.series === 0 ? t('honeycomb', 'No series left to compare') : null, keyCap('compare'))"
 				@click="emit('compareSeries')">
 				<template #icon>
 					<AppIcon name="compare" />
@@ -321,6 +320,7 @@ const setName = computed(() => {
 				v-else-if="props.done != null"
 				data-reopen
 				variant="secondary"
+				v-bind="tip(t('honeycomb', 'Reopen'))"
 				@click="emit('reopen')">
 				{{ t('honeycomb', 'Reopen') }}
 			</NcButton>

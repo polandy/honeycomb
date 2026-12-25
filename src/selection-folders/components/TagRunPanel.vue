@@ -10,6 +10,7 @@ import { computed, ref } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
 import RunProgress from '../../components/RunProgress.vue'
+import { tip } from '../../shared/tooltip-flow.ts'
 import { detailsText, removeTagsText, tagEndText, tagFailedText, tagFailureText, tagJobTitle, tagProgressText, tagsWrittenText, tryFailedAgainText, untagFailedText, untagJobTitle } from '../selection-folders-text.ts'
 
 const props = defineProps<{
@@ -57,17 +58,18 @@ const removable = computed(() => props.written > 0 && (props.state === 'idle' ||
 			stoppable
 			@stop="emit('stop')">
 			<template #actions>
-				<NcButton v-if="removable" @click="emit('remove')">
+				<NcButton v-if="removable" v-bind="tip(removeTagsText())" @click="emit('remove')">
 					{{ removeTagsText() }}
 				</NcButton>
 				<NcButton
 					v-if="failed.length > 0"
 					variant="tertiary"
 					data-tag-details
+					v-bind="tip(detailsText())"
 					@click="showDetails = !showDetails">
 					{{ detailsText() }}
 				</NcButton>
-				<NcButton v-if="props.mode === 'tag' && failed.length > 0" @click="emit('retry')">
+				<NcButton v-if="props.mode === 'tag' && failed.length > 0" v-bind="tip(tryFailedAgainText())" @click="emit('retry')">
 					{{ tryFailedAgainText() }}
 				</NcButton>
 			</template>
@@ -80,7 +82,7 @@ const removable = computed(() => props.written > 0 && (props.state === 'idle' ||
 	</div>
 	<NcNoteCard v-else-if="removable" type="success" data-tags-written>
 		<p>{{ tagsWrittenText(props.written) }}</p>
-		<NcButton @click="emit('remove')">
+		<NcButton v-bind="tip(removeTagsText())" @click="emit('remove')">
 			{{ removeTagsText() }}
 		</NcButton>
 	</NcNoteCard>

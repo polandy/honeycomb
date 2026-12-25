@@ -14,6 +14,7 @@ import StatisticsBarPlot from './StatisticsBarPlot.vue'
 import StatisticsBarTable from './StatisticsBarTable.vue'
 import { CHART_METRICS, chartParts } from '../logic/stats-chart.ts'
 import { t } from '../shared/l10n.ts'
+import { tip } from '../shared/tooltip-flow.ts'
 import { chartHeading, chartSwitchLabel, intakeLine, partLabel } from '../statistics/chart-words.ts'
 
 /** `counted` is whether the period has a counter or photos added; `intake` its intake line, null for none (STATS-001.83). */
@@ -67,6 +68,7 @@ async function drill(target: DrillTarget) {
 					:key="each"
 					variant="tertiary"
 					:pressed="chart === each"
+					v-bind="tip(chartSwitchLabel(each))"
 					@update:pressed="chart = each">
 					{{ chartSwitchLabel(each) }}
 				</NcButton>
@@ -102,7 +104,11 @@ async function drill(target: DrillTarget) {
 						<span class="statistics-bars__key statistics-bars__key--future" />{{ t('honeycomb', 'Still to come') }}
 					</span>
 				</p>
-				<NcButton class="statistics-bars__table-switch" variant="tertiary" @click="table = !table">
+				<NcButton
+					class="statistics-bars__table-switch"
+					variant="tertiary"
+					v-bind="tip(table ? t('honeycomb', 'Show as chart') : t('honeycomb', 'Show as table'))"
+					@click="table = !table">
 					{{ table ? t('honeycomb', 'Show as chart') : t('honeycomb', 'Show as table') }}
 				</NcButton>
 			</div>

@@ -18,6 +18,7 @@ import FolderTree from '../../components/FolderTree.vue'
 import FolderPlace from './FolderPlace.vue'
 import { fireAndLog } from '../../shared/fire-and-log.ts'
 import { logger } from '../../shared/logger.ts'
+import { tip } from '../../shared/tooltip-flow.ts'
 import { SCOPE_START } from '../folder-menu.ts'
 import { compareFolderPaths, matchesFolderQuery } from '../folder-place.ts'
 import { kindText } from '../selection-folders-kind-text.ts'
@@ -163,7 +164,7 @@ watch(() => props.start, (start) => {
 		</ul>
 		<NcEmptyContent v-else-if="state === 'failed'" :name="candidatesFailedText()">
 			<template #action>
-				<NcButton variant="primary" @click="load">
+				<NcButton variant="primary" v-bind="tip(tryAgainText())" @click="load">
 					{{ tryAgainText() }}
 				</NcButton>
 			</template>
@@ -182,7 +183,7 @@ watch(() => props.start, (start) => {
 					@trailingButtonClick="query = ''" />
 				<p v-if="shown.length === 0" class="scope-screen__no-match">
 					{{ noFolderMatchesText() }}
-					<NcButton variant="tertiary" @click="query = ''">
+					<NcButton variant="tertiary" v-bind="tip(clearFilterText())" @click="query = ''">
 						{{ clearFilterText() }}
 					</NcButton>
 				</p>
@@ -221,7 +222,7 @@ watch(() => props.start, (start) => {
 				single
 				@toggle="add" />
 			<div class="scope-screen__actions">
-				<NcButton :pressed="picking" @click="picking = !picking">
+				<NcButton :pressed="picking" v-bind="tip(addFolderText())" @click="picking = !picking">
 					{{ addFolderText() }}
 				</NcButton>
 				<NcButton

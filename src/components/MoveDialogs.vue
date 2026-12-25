@@ -64,7 +64,15 @@ const confirmLabel = computed(() => {
 	return n('honeycomb', 'Move {count} file', 'Move {count} files', flow.counts.value.files, { count: formatNumber(flow.counts.value.files) }, PLAIN_TEXT)
 })
 /** Move stays enabled to name what is missing; only a plan that sends nothing, a probe or a send disable it (MOVE-004.27). */
-const confirmDisabled = computed(() => flow.busy.value || (flow.step.value === 3 && (flow.probing.value || (flow.plan.value !== null && flow.counts.value.files === 0))))
+const confirmBlocked = computed(() => {
+	if (flow.busy.value) {
+		return t('honeycomb', 'Still running')
+	}
+	if (flow.step.value === 3 && flow.probing.value) {
+		return t('honeycomb', 'Checking the target…')
+	}
+	return flow.step.value === 3 && flow.plan.value !== null && flow.counts.value.files === 0 ? t('honeycomb', 'No file to move') : null
+})
 /** What the move still lacks, said after Next or Move was pressed. */
 const MISSING_TEXT: Record<MoveMissing, () => string> = {
 	target: () => t('honeycomb', 'Choose a folder first.'),
@@ -112,7 +120,7 @@ function onKey(event: KeyboardEvent) {
 		v-if="flow.pictures.value !== null"
 		:title="n('honeycomb', 'Move {count} photo', 'Move {count} photos', pictures, { count: formatNumber(pictures) }, PLAIN_TEXT)"
 		:confirmLabel="confirmLabel"
-		:confirmDisabled="confirmDisabled"
+		:confirmBlocked="confirmBlocked"
 		:container="props.container"
 		:back="flow.step.value > 1 && !flow.busy.value"
 		:cancel="!flow.busy.value"
@@ -131,7 +139,7 @@ function onKey(event: KeyboardEvent) {
 				:text="flow.runText.value"
 				stoppable
 				@stop="flow.stop()" />
-			<NcButton variant="tertiary" @click="flow.background()">
+			<NcButton variant="tertiary" v-bind="tip(t('honeycomb', 'Run in background'))" @click="flow.background()">
 				{{ t('honeycomb', 'Run in background') }}
 			</NcButton>
 		</template>
@@ -147,6 +155,7 @@ function onKey(event: KeyboardEvent) {
 						type="button"
 						class="move-steps__step"
 						:aria-current="flow.step.value === each.step ? 'step' : undefined"
+						v-bind="tip(each.label())"
 						@click="flow.go(each.step)">
 						<span class="move-steps__number">{{ each.step }}</span>{{ each.label() }}
 					</button>
@@ -175,7 +184,7 @@ function onKey(event: KeyboardEvent) {
 			? n('honeycomb', '{count} file will be replaced permanently', '{count} files will be replaced permanently', unkept, { count: formatNumber(unkept) }, PLAIN_TEXT)
 			: n('honeycomb', '{count} file cannot be replaced', '{count} files cannot be replaced', unkept, { count: formatNumber(unkept) }, PLAIN_TEXT)"
 		:confirmLabel="!props.permanentDelete ? t('honeycomb', 'Close') : flow.busy.value ? t('honeycomb', 'Replacing permanently…') : t('honeycomb', 'Replace permanently')"
-		:confirmDisabled="flow.busy.value"
+		:confirmBlocked="flow.busy.value ? t('honeycomb', 'Still running') : null"
 		:container="props.container"
 		:cancel="props.permanentDelete"
 		:danger="props.permanentDelete"
@@ -203,7 +212,7 @@ function onKey(event: KeyboardEvent) {
 		wide
 		@confirm="flow.closeReport()">
 		<template #actions>
-			<NcButton variant="secondary" @click="fireAndLog(flow.retry(), 'Could not move the failed files again')">
+			<NcButton variant="secondary" v-bind="tip(t('honeycomb', 'Retry'))" @click="fireAndLog(flow.retry(), 'Could not move the failed files again')">
 				{{ t('honeycomb', 'Retry') }}
 			</NcButton>
 		</template>

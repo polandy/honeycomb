@@ -41,7 +41,7 @@ function choose(path: string) {
 	<ConfirmDialog
 		:title="moveConfirmTitle(props.plan.photos.length)"
 		:confirmLabel="moveConfirmButton(props.plan.photos.length)"
-		:confirmDisabled="props.plan.photos.length === 0"
+		:confirmBlocked="props.plan.photos.length === 0 ? t('honeycomb', 'No photos to move') : null"
 		cancel
 		@cancel="emit('cancel')"
 		@confirm="emit('confirm')">
@@ -49,7 +49,7 @@ function choose(path: string) {
 			<li v-for="line in props.plan.lines" :key="line.folderId" data-move-line>
 				<FolderPlace class="trip-move-confirm__name" :path="line.path" />
 				<span class="trip-move-confirm__target">{{ line.target === null ? chooseAFolderText() : moveLineText(line.count, line.target) }}</span>
-				<NcButton variant="tertiary" @click="choosing = choosing === line.folderId ? null : line.folderId">
+				<NcButton variant="tertiary" v-bind="tip(chooseAnotherFolderText())" @click="choosing = choosing === line.folderId ? null : line.folderId">
 					{{ chooseAnotherFolderText() }}
 				</NcButton>
 			</li>

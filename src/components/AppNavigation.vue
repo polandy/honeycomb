@@ -34,6 +34,7 @@ import { BROWSE_VIEW, CULL_VIEW } from '../logic/browse-preset.ts'
 import { ABOUT_SECTION } from '../settings/sections.ts'
 import { readAppVersion, versionLabel } from '../shared/app-version.ts'
 import { t } from '../shared/l10n.ts'
+import { tip } from '../shared/tooltip-flow.ts'
 
 const props = withDefaults(defineProps<{
 	items: readonly RecentFolderSet[]
@@ -174,7 +175,7 @@ function openInApp(page: Page) {
 					@retry="props.albums.retry()" />
 			</template>
 			<template v-else>
-				<NcAppNavigationItem :name="t('honeycomb', 'Folders')" @click="choose($event); emit('openFolders')">
+				<NcAppNavigationItem :name="t('honeycomb', 'Folders')" v-bind="tip(t('honeycomb', 'Folders'))" @click="choose($event); emit('openFolders')">
 					<template #icon>
 						<AppIcon name="folders" />
 					</template>
@@ -185,7 +186,7 @@ function openInApp(page: Page) {
 					:name="viewEntryName(view)"
 					:title="viewEntryTitle(view)"
 					:active="props.modes.shown === view"
-					v-bind="!isMobile && props.modes.words[view] !== null ? { ariaDescription: props.modes.words[view]! } : {}"
+					v-bind="!isMobile && props.modes.words[view] !== null ? { ...tip(viewEntryTitle(view)), ariaDescription: props.modes.words[view]! } : tip(viewEntryTitle(view))"
 					@click="choose($event); emit('chooseView', view)">
 					<template #icon>
 						<AppIcon :name="VIEW_ICONS[view]" />
@@ -194,7 +195,11 @@ function openInApp(page: Page) {
 						<span class="app-navigation__target" aria-hidden="true">{{ props.modes.words[view] }}</span>
 					</template>
 				</NcAppNavigationItem>
-				<NcAppNavigationItem :name="t('honeycomb', 'Folder')" class="app-navigation__action" @click="choose($event); emit('chooseFolders')">
+				<NcAppNavigationItem
+					:name="t('honeycomb', 'Folder')"
+					class="app-navigation__action"
+					v-bind="tip(t('honeycomb', 'Folder'))"
+					@click="choose($event); emit('chooseFolders')">
 					<template #icon>
 						<AppIcon name="folder" />
 					</template>
@@ -204,7 +209,7 @@ function openInApp(page: Page) {
 				v-for="item in pageItems"
 				:key="item.page"
 				:name="item.name"
-				v-bind="props.inAppPages.includes(item.page) ? {} : { href: item.href }"
+				v-bind="props.inAppPages.includes(item.page) ? tip(item.name) : { ...tip(item.name), href: item.href }"
 				:active="item.page === props.page"
 				@click="openInApp(item.page)">
 				<template #icon>
@@ -223,11 +228,15 @@ function openInApp(page: Page) {
 				</li>
 			</template>
 			<li v-if="props.hintYear !== null" class="app-navigation__hint">
-				<a :href="statisticsHref" @click="closeOnNarrowScreen()">
+				<a :href="statisticsHref" v-bind="tip(t('honeycomb', 'See the year in review on the statistics page.'))" @click="closeOnNarrowScreen()">
 					<strong>{{ t('honeycomb', 'Your {year} in honeycomb', { year: String(props.hintYear) }) }}</strong>
 					<span>{{ t('honeycomb', 'See the year in review on the statistics page.') }}</span>
 				</a>
-				<NcButton variant="tertiary" :ariaLabel="t('honeycomb', 'Close')" @click="emit('closeHint')">
+				<NcButton
+					variant="tertiary"
+					:ariaLabel="t('honeycomb', 'Close')"
+					v-bind="tip(t('honeycomb', 'Close'))"
+					@click="emit('closeHint')">
 					<template #icon>
 						<AppIcon name="close" />
 					</template>
@@ -241,13 +250,17 @@ function openInApp(page: Page) {
 					:jobs="props.jobs"
 					:narrow="isMobile"
 					@open="openJob($event)" />
-				<NcAppNavigationItem :name="t('honeycomb', 'Settings')" @click="choose($event); emit('openSettings')">
+				<NcAppNavigationItem :name="t('honeycomb', 'Settings')" v-bind="tip(t('honeycomb', 'Settings'))" @click="choose($event); emit('openSettings')">
 					<template #icon>
 						<AppIcon name="settings" />
 					</template>
 				</NcAppNavigationItem>
 				<li v-if="version !== null" class="app-navigation__version">
-					<button type="button" :aria-label="t('honeycomb', 'About honeycomb {version}', { version: version.honeycomb })" @click="openAbout()">
+					<button
+						type="button"
+						:aria-label="t('honeycomb', 'About honeycomb {version}', { version: version.honeycomb })"
+						v-bind="tip(t('honeycomb', 'About honeycomb {version}', { version: version.honeycomb }))"
+						@click="openAbout()">
 						{{ versionLabel(version) }}
 					</button>
 				</li>

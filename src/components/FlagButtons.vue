@@ -10,17 +10,17 @@ import { FLAG_ICONS, flagLabel } from '../cull/flag-icons.ts'
 import { FLAG } from '../logic/decision.ts'
 import { keyCap } from '../shared/hotkeys-flow.ts'
 import { t } from '../shared/l10n.ts'
-import { tip } from '../shared/tooltip-flow.ts'
 
 const props = withDefaults(defineProps<{
 	/** The flag, or undefined where a selection's flags differ. */
 	flag: Flag | undefined
-	disabled?: boolean
+	/** Why the buttons cannot run; null when they can (APP-002.14). */
+	blocked?: string | null
 	/** Large buttons carry their label: a row of their own in portrait, the side edges and the bottom centre in landscape. */
 	size?: 'small' | 'large'
 	/** Whom the buttons decide, named in their labels: "Pick A" (SERIES-010.4). */
 	subject?: string | undefined
-}>(), { disabled: false, size: 'small', subject: undefined })
+}>(), { blocked: null, size: 'small', subject: undefined })
 
 const emit = defineEmits<{ flag: [flag: Flag] }>()
 
@@ -51,10 +51,9 @@ const FLAGS: readonly { flag: Flag, key: string }[] = [
 				type="button"
 				class="flag-buttons__button"
 				:class="`flag-buttons__button--${button.flag}`"
-				:disabled="props.disabled"
 				:aria-pressed="props.flag === button.flag"
 				:aria-label="labelOf(button.flag)"
-				v-bind="tip(labelOf(button.flag), keyCap(button.key), true)"
+				v-bind="blockedTip(labelOf(button.flag), props.blocked, keyCap(button.key), true)"
 				@click="emit('flag', button.flag)">
 				<AppIcon :name="FLAG_ICONS[button.flag]" />
 				<span class="flag-buttons__label" :class="{ 'flag-buttons__label--wide': props.size !== 'large' }">{{ flagLabel(button.flag) }}</span>

@@ -43,7 +43,7 @@ const title = computed(() => (allowed.value
 	<ConfirmDialog
 		:title="title"
 		:confirmLabel="allowed ? (props.busy ? t('honeycomb', 'Deleting permanently…') : t('honeycomb', 'Delete permanently')) : t('honeycomb', 'Close')"
-		:confirmDisabled="props.busy"
+		:confirmBlocked="props.busy ? t('honeycomb', 'Still running') : null"
 		:progress="props.progress"
 		:container="props.container"
 		:cancel="allowed"

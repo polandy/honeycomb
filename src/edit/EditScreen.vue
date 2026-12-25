@@ -39,6 +39,7 @@ import { t } from '../shared/l10n.ts'
 import { useLeaveGuard } from '../shared/leave-guard.ts'
 import { useMediaQuery } from '../shared/media-query.ts'
 import { observeElementSize } from '../shared/observe-size.ts'
+import { tip } from '../shared/tooltip-flow.ts'
 import { copyEntries } from './copy-entries.ts'
 import { useCropTool } from './crop-tool.ts'
 import { EDIT_SCREEN } from './edit-context.ts'
@@ -283,7 +284,11 @@ onBeforeUnmount(() => {
 					:label="loadingText()" />
 				<div v-if="isBlocked" class="edit-screen__problem" role="alert">
 					<p>{{ edit.problem.value }}</p>
-					<NcButton v-if="state === EDIT_PHASE.FAILED" variant="primary" @click="edit.retry">
+					<NcButton
+						v-if="state === EDIT_PHASE.FAILED"
+						variant="primary"
+						v-bind="tip(t('honeycomb', 'Try again'))"
+						@click="edit.retry">
 						{{ t('honeycomb', 'Try again') }}
 					</NcButton>
 				</div>

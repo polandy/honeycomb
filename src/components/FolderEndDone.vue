@@ -10,6 +10,7 @@ import NcButton from '@nextcloud/vue/components/NcButton'
 import BusyButton from './BusyButton.vue'
 import { keyCap } from '../shared/hotkeys-flow.ts'
 import { t } from '../shared/l10n.ts'
+import { tip } from '../shared/tooltip-flow.ts'
 
 const props = defineProps<{
 	/** The open folder's done state (FOLDERS-008). */
@@ -45,7 +46,7 @@ function press(action: 'markDone' | 'markDoneNext') {
 <template>
 	<template v-if="props.offer.state === 'done'">
 		<span class="folder-end-done__line">{{ props.offer.doneLine }}</span>
-		<NcButton variant="tertiary" @click="emit('reopen')">
+		<NcButton variant="tertiary" v-bind="tip(t('honeycomb', 'Reopen'))" @click="emit('reopen')">
 			{{ t('honeycomb', 'Reopen') }}
 		</NcButton>
 	</template>
@@ -63,6 +64,7 @@ function press(action: 'markDone' | 'markDoneNext') {
 			:variant="props.next ? 'secondary' : 'primary'"
 			:busyLabel="t('honeycomb', 'Marking…')"
 			:busy="props.busy && pressed === 'markDone'"
+			v-bind="tip(t('honeycomb', 'Mark done'))"
 			@click="press('markDone')">
 			{{ t('honeycomb', 'Mark done') }}
 		</BusyButton>

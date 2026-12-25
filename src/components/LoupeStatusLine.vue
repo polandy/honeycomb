@@ -6,6 +6,7 @@
 import type { LoupeStatus } from '../loupe/loupe-status.ts'
 
 import { t } from '../shared/l10n.ts'
+import { tip } from '../shared/tooltip-flow.ts'
 
 const props = defineProps<{
 	status: LoupeStatus | null
@@ -25,6 +26,7 @@ const emit = defineEmits<{ retry: [] }>()
 				v-if="props.status.failed"
 				type="button"
 				class="loupe-status-line__retry"
+				v-bind="tip(t('honeycomb', 'Try again'))"
 				@click="emit('retry')">
 				{{ t('honeycomb', 'Try again') }}
 			</button>

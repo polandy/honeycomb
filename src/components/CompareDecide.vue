@@ -52,16 +52,16 @@ const SIDES: readonly Side[] = [0, 1]
 			</div>
 		</div>
 		<div class="compare-two__actions">
-			<NcButton variant="secondary" :title="t('honeycomb', 'Swap sides (S)')" @click="emit('swap')">
+			<NcButton variant="secondary" v-bind="tip(t('honeycomb', 'Swap sides'), 'S')" @click="emit('swap')">
 				{{ t('honeycomb', 'Swap') }}
 			</NcButton>
 			<template v-if="props.winnerOn || props.next !== null">
 				<span class="compare-two__next">{{ props.next === null ? t('honeycomb', 'No candidate left') : t('honeycomb', 'Next candidate: {name} · {left} left', { name: props.next.name, left: props.next.left }) }}</span>
-				<NcButton variant="secondary" :disabled="props.next === null" @click="emit('nextCandidate')">
+				<NcButton variant="secondary" v-bind="blockedTip(t('honeycomb', 'Next candidate'), props.next === null ? t('honeycomb', 'No candidate left') : null, undefined, true)" @click="emit('nextCandidate')">
 					{{ t('honeycomb', 'Next candidate') }}
 				</NcButton>
 			</template>
-			<NcButton variant="secondary" :disabled="!props.canUndo" @click="emit('undo')">
+			<NcButton variant="secondary" v-bind="blockedTip(t('honeycomb', 'Undo'), props.canUndo ? null : t('honeycomb', 'Nothing to undo'), undefined, true)" @click="emit('undo')">
 				{{ t('honeycomb', 'Undo') }}
 			</NcButton>
 		</div>

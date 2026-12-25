@@ -8,6 +8,7 @@ import type { BarUnit, PeriodBar, PeriodKind } from '../logic/stats-period.ts'
 
 import { computed } from 'vue'
 import { barSegments, chartScale } from '../logic/stats-chart.ts'
+import { tip } from '../shared/tooltip-flow.ts'
 import { barLabel, barTick, formatChartValue, sparseTicks } from '../statistics/chart-words.ts'
 
 /** `held` is the first day of the held bar, null for none. */
@@ -46,6 +47,7 @@ function preview(event: PointerEvent, bar: PeriodBar) {
 					class="statistics-bars__columns"
 					:aria-pressed="props.held === bar.range.from"
 					:aria-label="barLabel(bar, props.unit, props.chart)"
+					v-bind="tip(barLabel(bar, props.unit, props.chart))"
 					@click="emit('toggle', bar)"
 					@pointerenter="preview($event, bar)">
 					<i

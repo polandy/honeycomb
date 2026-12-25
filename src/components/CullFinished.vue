@@ -131,6 +131,7 @@ const activeTime = computed(() => {
 				{{ rejectedText }}
 				<NcButton
 					variant="tertiary"
+					v-bind="tip(t('honeycomb', 'Delete rejected…'))"
 					@click="reviewRejects">
 					{{ t('honeycomb', 'Delete rejected…') }}
 				</NcButton>
@@ -145,11 +146,12 @@ const activeTime = computed(() => {
 					v-model="choice"
 					type="radio"
 					name="cull-finished-raws"
-					:value="each.choice">
+					:value="each.choice"
+					v-bind="tip(each.label)">
 					{{ each.label }}
 				</NcCheckboxRadioSwitch>
 			</fieldset>
-			<NcButton variant="tertiary" @click="emit('reviewRaws')">
+			<NcButton variant="tertiary" v-bind="tip(t('honeycomb', 'Review photos…'))" @click="emit('reviewRaws')">
 				{{ t('honeycomb', 'Review photos…') }}
 			</NcButton>
 		</section>
@@ -157,16 +159,20 @@ const activeTime = computed(() => {
 			{{ t('honeycomb', 'Originals are protected: RAWs stay.') }}
 		</p>
 		<template #actions>
-			<NcButton variant="tertiary" :href="pageUrl('statistics')">
+			<NcButton variant="tertiary" :href="pageUrl('statistics')" v-bind="tip(t('honeycomb', 'Statistics'), undefined, true)">
 				{{ t('honeycomb', 'Statistics') }}
 			</NcButton>
-			<NcButton v-if="rejects > 0" :variant="markable ? 'secondary' : 'primary'" @click="reviewRejects">
+			<NcButton
+				v-if="rejects > 0"
+				:variant="markable ? 'secondary' : 'primary'"
+				v-bind="tip(n('honeycomb', 'Review %n reject', 'Review %n rejects', rejects))"
+				@click="reviewRejects">
 				{{ n('honeycomb', 'Review %n reject', 'Review %n rejects', rejects) }}
 			</NcButton>
 			<NcButton
 				v-if="markable"
 				variant="primary"
-				:disabled="waiting"
+				v-bind="blockedTip(primaryLabel, waiting ? t('honeycomb', 'Still running') : null)"
 				@click="markDone">
 				{{ primaryLabel }}
 			</NcButton>

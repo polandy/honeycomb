@@ -5,6 +5,7 @@
 <script setup lang="ts">
 import NcButton from '@nextcloud/vue/components/NcButton'
 import { formatNumber, n, t } from '../shared/l10n.ts'
+import { tip } from '../shared/tooltip-flow.ts'
 
 const props = defineProps<{
 	/** How many pictures are selected. */
@@ -23,14 +24,18 @@ const emit = defineEmits<{
 <template>
 	<div class="selection-row">
 		<span class="selection-row__count">{{ n('honeycomb', '{count} selected', '{count} selected', props.selected, { count: formatNumber(props.selected) }) }}</span>
-		<NcButton variant="tertiary" :ariaLabel="props.allLabel" @click="emit('selectAll')">
+		<NcButton
+			variant="tertiary"
+			:ariaLabel="props.allLabel"
+			v-bind="tip(props.allLabel)"
+			@click="emit('selectAll')">
 			<span class="selection-row__long">{{ props.allLabel }}</span>
 			<span class="selection-row__short">{{ t('honeycomb', 'All') }}</span>
 		</NcButton>
-		<NcButton variant="tertiary" @click="emit('selectNone')">
+		<NcButton variant="tertiary" v-bind="tip(t('honeycomb', 'None'))" @click="emit('selectNone')">
 			{{ t('honeycomb', 'None') }}
 		</NcButton>
-		<NcButton variant="primary" @click="emit('done')">
+		<NcButton variant="primary" v-bind="tip(t('honeycomb', 'Done'))" @click="emit('done')">
 			{{ t('honeycomb', 'Done') }}
 		</NcButton>
 	</div>

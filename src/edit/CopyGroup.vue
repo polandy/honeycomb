@@ -39,6 +39,7 @@ const checked = computed(() => CHECKED[props.state])
 			role="checkbox"
 			class="copy-group__check"
 			:aria-checked="checked"
+		v-bind="tip(props.label)"
 			@click="emit('toggle')"
 			@keydown.enter.prevent="emit('confirm')">
 			<span class="copy-group__box" :data-state="props.state" aria-hidden="true">
@@ -52,6 +53,7 @@ const checked = computed(() => CHECKED[props.state])
 			type="button"
 			class="copy-group__open"
 			:aria-label="t('honeycomb', 'Choose the settings of {group}', { group: props.label })"
+			v-bind="tip(t('honeycomb', 'Choose the settings of {group}', { group: props.label }))"
 			@click="emit('open')">
 			<AppIcon name="chevronRight" />
 		</button>

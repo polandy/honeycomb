@@ -19,6 +19,7 @@ import { suggestedRemoval } from '../logic/duplicates-cleanup.ts'
 import { otherCopies } from '../logic/lookalike-group.ts'
 import { formatNumber, PLAIN_TEXT, t } from '../shared/l10n.ts'
 import { ROVING_ITEM, useRovingFocus } from '../shared/roving-focus.ts'
+import { tip } from '../shared/tooltip-flow.ts'
 
 const props = defineProps<{
 	copies: LookalikeCopies
@@ -84,6 +85,7 @@ function handOff(copy: LookalikeCopy): void {
 						v-if="props.removal.handOff && each.copy.folderId !== null"
 						:tabindex="copyFocus.tabindex(each.index)"
 						data-open-selection-folder
+						v-bind="tip(t('honeycomb', 'Open in Selection folders'))"
 						@click="handOff(each.copy)">
 						{{ t('honeycomb', 'Open in Selection folders') }}
 					</NcButton>

@@ -72,7 +72,11 @@ const copying = computed(() => (props.copySettings && edit !== null && edit.edit
 		<template #icon>
 			<AppIcon name="more" />
 		</template>
-		<NcActionButton v-if="edit !== null && edit.editable.value && edit.inMenu.value" closeAfterClick @click="edit.open()">
+		<NcActionButton
+			v-if="edit !== null && edit.editable.value && edit.inMenu.value"
+			closeAfterClick
+			v-bind="tip(t('honeycomb', 'Edit'))"
+			@click="edit.open()">
 			<template #icon>
 				<ActionIcon name="settings" />
 			</template>
@@ -90,13 +94,21 @@ const copying = computed(() => (props.copySettings && edit !== null && edit.edit
 			</template>
 			{{ entry.label }}
 		</NcActionButton>
-		<NcActionButton v-if="props.switchFrom !== null" closeAfterClick @click="emit('switchView')">
+		<NcActionButton
+			v-if="props.switchFrom !== null"
+			closeAfterClick
+			v-bind="tip(switchViewLabel(props.switchFrom))"
+			@click="emit('switchView')">
 			<template #icon>
 				<AppIcon name="stack" />
 			</template>
 			{{ switchViewLabel(props.switchFrom) }}
 		</NcActionButton>
-		<NcActionButton v-if="props.lookalikes" closeAfterClick @click="emit('lookalikes')">
+		<NcActionButton
+			v-if="props.lookalikes"
+			closeAfterClick
+			v-bind="tip(t('honeycomb', 'Copies and similar…'))"
+			@click="emit('lookalikes')">
 			<template #icon>
 				<ActionIcon name="duplicates" />
 			</template>
@@ -106,10 +118,15 @@ const copying = computed(() => (props.copySettings && edit !== null && edit.edit
 			v-for="(name, index) in props.compareWith"
 			:key="name"
 			closeAfterClick
+			v-bind="tip(t('honeycomb', 'Compare with {name}', { name }))"
 			@click="emit('compareWith', index)">
 			{{ t('honeycomb', 'Compare with {name}', { name }) }}
 		</NcActionButton>
-		<NcActionButton v-if="props.movable" closeAfterClick @click="emit('move')">
+		<NcActionButton
+			v-if="props.movable"
+			closeAfterClick
+			v-bind="tip(t('honeycomb', 'Move this photo'))"
+			@click="emit('move')">
 			<template #icon>
 				<ActionIcon name="move" />
 			</template>
@@ -126,29 +143,37 @@ const copying = computed(() => (props.copySettings && edit !== null && edit.edit
 			{{ props.downloadBusy ? preparingDownloadText() : t('honeycomb', 'Download this photo') }}
 		</NcActionButton>
 		<template v-if="props.rotatable">
-			<NcActionButton closeAfterClick @click="emit('rotate', 'left')">
+			<NcActionButton closeAfterClick v-bind="tip(t('honeycomb', 'Rotate left'))" @click="emit('rotate', 'left')">
 				<template #icon>
 					<ActionIcon name="rotateLeft" />
 				</template>
 				{{ t('honeycomb', 'Rotate left') }}
 			</NcActionButton>
-			<NcActionButton closeAfterClick @click="emit('rotate', 'right')">
+			<NcActionButton closeAfterClick v-bind="tip(t('honeycomb', 'Rotate right'))" @click="emit('rotate', 'right')">
 				<template #icon>
 					<ActionIcon name="rotateRight" />
 				</template>
 				{{ t('honeycomb', 'Rotate right') }}
 			</NcActionButton>
 		</template>
-		<NcActionCheckbox :modelValue="props.filmstripOpen" @update:modelValue="emit('update:filmstripOpen', $event)">
+		<NcActionCheckbox :modelValue="props.filmstripOpen" v-bind="tip(t('honeycomb', 'Filmstrip'))" @update:modelValue="emit('update:filmstripOpen', $event)">
 			{{ t('honeycomb', 'Filmstrip') }}
 		</NcActionCheckbox>
-		<NcActionCheckbox :modelValue="props.flagButtonsShown" @update:modelValue="emit('update:flagButtonsShown', $event)">
+		<NcActionCheckbox :modelValue="props.flagButtonsShown" v-bind="tip(t('honeycomb', 'Show flag buttons'))" @update:modelValue="emit('update:flagButtonsShown', $event)">
 			{{ t('honeycomb', 'Show flag buttons') }}
 		</NcActionCheckbox>
-		<NcActionCheckbox v-if="props.fullscreen !== null" :modelValue="props.fullscreen" @update:modelValue="emit('toggleFullscreen')">
+		<NcActionCheckbox
+			v-if="props.fullscreen !== null"
+			:modelValue="props.fullscreen"
+			v-bind="tip(t('honeycomb', 'Fullscreen'))"
+			@update:modelValue="emit('toggleFullscreen')">
 			{{ t('honeycomb', 'Fullscreen') }}
 		</NcActionCheckbox>
-		<NcActionCheckbox v-if="props.navigationShown !== null" :modelValue="props.navigationShown" @update:modelValue="emit('update:navigationShown', $event)">
+		<NcActionCheckbox
+			v-if="props.navigationShown !== null"
+			:modelValue="props.navigationShown"
+			v-bind="tip(t('honeycomb', 'Nextcloud navigation'))"
+			@update:modelValue="emit('update:navigationShown', $event)">
 			{{ t('honeycomb', 'Nextcloud navigation') }}
 		</NcActionCheckbox>
 	</NcActions>

@@ -11,6 +11,7 @@ import AppIcon from './AppIcon.vue'
 import ModalPanel from './ModalPanel.vue'
 import { cycleMatch, knownTag, tagChips, tagMatches, typedTag } from '../logic/tag-entry.ts'
 import { PLAIN_TEXT, t } from '../shared/l10n.ts'
+import { tip } from '../shared/tooltip-flow.ts'
 
 const props = withDefaults(defineProps<{
 	/** The tags of each picture the entry changes. */
@@ -134,6 +135,7 @@ function onKeydown(event: KeyboardEvent) {
 						type="button"
 						class="tag-entry__remove"
 						:aria-label="t('honeycomb', 'Remove {tag}', { tag: chip.tag }, undefined, PLAIN_TEXT)"
+						v-bind="tip(t('honeycomb', 'Remove {tag}', { tag: chip.tag }, undefined, PLAIN_TEXT))"
 						@click="remove(chip.tag)">
 						<AppIcon name="close" />
 					</button>
@@ -180,7 +182,7 @@ function onKeydown(event: KeyboardEvent) {
 			</ul>
 		</div>
 		<template #actions>
-			<NcButton variant="primary" @click="emit('close')">
+			<NcButton variant="primary" v-bind="tip(t('honeycomb', 'Done'))" @click="emit('close')">
 				{{ t('honeycomb', 'Done') }}
 			</NcButton>
 		</template>

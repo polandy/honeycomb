@@ -17,7 +17,8 @@ const props = defineProps<{
 	title: string
 	/** What the confirm button does, e.g. "Cull 3 folders". */
 	confirmLabel: string
-	confirmDisabled?: boolean
+	/** Why the confirm cannot run yet, said in its tooltip; null when it can (APP-002.14). */
+	confirmBlocked?: string | null
 	/** Whether the footer has *Back*. */
 	back?: boolean
 	/** Whether the footer has *Cancel*; without it the dialog cannot be closed either, e.g. during a send. */
@@ -94,20 +95,25 @@ watch(() => props.focusCancel, async (focus) => {
 			</span>
 			<!-- A further action before the dialog's own buttons, e.g. a link to another page. -->
 			<slot name="actions" />
-			<NcButton v-if="props.back" variant="tertiary" @click="emit('back')">
+			<NcButton
+				v-if="props.back"
+				variant="tertiary"
+				v-bind="tip(props.backLabel ?? t('honeycomb', 'Back'))"
+				@click="emit('back')">
 				{{ props.backLabel ?? t('honeycomb', 'Back') }}
 			</NcButton>
 			<NcButton
 				v-if="props.cancel"
 				ref="cancelButton"
 				variant="tertiary"
+				v-bind="tip(props.cancelLabel ?? t('honeycomb', 'Cancel'))"
 				@click="emit('cancel')">
 				{{ props.cancelLabel ?? t('honeycomb', 'Cancel') }}
 			</NcButton>
 			<NcButton
 				:class="{ 'confirm-dialog__confirm--danger': props.danger }"
 				:variant="props.danger ? 'error' : props.secondary ? 'secondary' : 'primary'"
-				:disabled="props.confirmDisabled"
+				v-bind="blockedTip(props.confirmLabel, props.confirmBlocked)"
 				@click="emit('confirm')">
 				{{ props.confirmLabel }}
 			</NcButton>
@@ -117,12 +123,12 @@ watch(() => props.focusCancel, async (focus) => {
 
 <style scoped>
 /* Solid, so an enabled destructive button never reads as a disabled, pale one (DELETE-002.36). */
-.confirm-dialog__confirm--danger:not(:disabled) {
+.confirm-dialog__confirm--danger:not([aria-disabled='true']) {
 	background-color: var(--color-element-error, var(--color-error));
 	color: var(--color-primary-element-text, #fff);
 }
 
-.confirm-dialog__confirm--danger:not(:disabled):hover {
+.confirm-dialog__confirm--danger:not([aria-disabled='true']):hover {
 	background-color: var(--color-error-hover, var(--color-error));
 }
 
