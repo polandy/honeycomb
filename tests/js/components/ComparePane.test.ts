@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // @vitest-environment happy-dom
 import type { Geometries, PairState, Side } from '../../../src/logic/compare-pair.ts'
+import type { ListingEntry } from '../../../src/logic/listing.ts'
+import type { Picture } from '../../../src/logic/pairing.ts'
 import type { PreviewAnalysis } from '../../../src/series/compare-analysis.ts'
 
 import { enableAutoUnmount, mount } from '@vue/test-utils'
@@ -9,8 +11,10 @@ import { afterEach, describe, expect, it } from 'vitest'
 import CompareHistogram from '../../../src/components/CompareHistogram.vue'
 import CompareNavigator from '../../../src/components/CompareNavigator.vue'
 import ComparePane from '../../../src/components/ComparePane.vue'
+import EditedPicture from '../../../src/edit/EditedPicture.vue'
 import { startPair } from '../../../src/logic/compare-pair.ts'
 import { HISTOGRAM_BINS } from '../../../src/logic/histogram.ts'
+import { writeOf } from '../edit/edit-fakes.ts'
 
 const GEOMETRY = { pane: { width: 1200, height: 800 }, image: { width: 6000, height: 4000 }, dpr: 1 }
 const GEOMETRIES: Geometries = [GEOMETRY, GEOMETRY]
@@ -22,6 +26,10 @@ const ANALYSIS: PreviewAnalysis = {
 	clipping: { width: 1, height: 1, highlights: new Uint8ClampedArray(4), shadows: new Uint8ClampedArray(4) },
 }
 
+/** A side's photo, which the pane reads only for an edited one. */
+const pictureOf = (fileId: number): Picture<ListingEntry> => ({ folder: '/f', baseName: `IMG_${fileId}`, ambiguous: false, raw: null, rendered: { fileId } as ListingEntry, sidecars: [] })
+const PICTURES = [pictureOf(1), pictureOf(2)] as const
+
 /** Pane 0 drawing `layers` of `pair`, measured at 1200 × 800. */
 function mountPane(pair: PairState = FITTED, layers: readonly Side[] = [0], extra: Record<string, unknown> = {}) {
 	return mount(ComparePane, {
@@ -31,6 +39,8 @@ function mountPane(pair: PairState = FITTED, layers: readonly Side[] = [0], extr
 			pair,
 			geometries: GEOMETRIES,
 			sources: SOURCES,
+			pictures: PICTURES,
+			edits: [null, null],
 			analyses: [ANALYSIS, null],
 			histogram: false,
 			clipping: false,
@@ -153,5 +163,50 @@ describe('ComparePane', () => {
 		expect(pane.find('.compare-two__zoom').text()).toBe('Fit · 20 %')
 		await pane.setProps({ zoomText: '200 %' })
 		expect(pane.find('.compare-two__zoom').text()).toBe('200 %')
+	})
+})
+
+describe('a compare pane of an edited photo', () => {
+	const cropped = writeOf({ values: {}, grayscale: false, crop: { cx: -150, cy: 0, w: 300, h: 400, angle: 2 } })
+
+	// spec: EDIT-007.2
+	it('draws it through EditedPicture and no unedited picture, the other side stays an image', () => {
+		const pane = mountPane(FITTED, [0, 1], { edits: [{ edit: cropped, frame: { width: 300, height: 400 } }, null] })
+
+		expect(pane.findComponent(EditedPicture).props('edit')).toBe(cropped)
+		expect(pane.findAll('.compare-two__image').filter((each) => each.element.tagName === 'IMG').map((each) => each.attributes('src'))).toEqual(['/b/1024'])
+	})
+
+	// spec: EDIT-007.2
+	it('lays the overlays of the whole original over the crop, turned with its angle', () => {
+		const pane = mountPane(FITTED, [0], { clipping: true, edits: [{ edit: cropped, frame: { width: 300, height: 400 } }, null] })
+
+		// 600 x 400 original, the crop keeps the left half.
+		expect(pane.get('.compare-two__overlays').attributes('style')).toBe('left: 0%; top: 0%; width: 200%; height: 100%; transform-origin: 25% 50%; transform: rotate(-2deg);')
+	})
+
+	// spec: EDIT-007.2
+	it('leaves the overlays in place without a crop', () => {
+		const pane = mountPane(FITTED, [0], { clipping: true, edits: [{ edit: writeOf({ values: {}, grayscale: true, crop: null }), frame: { width: 600, height: 400 } }, null] })
+
+		expect(pane.get('.compare-two__overlays').attributes('style')).toBeUndefined()
+	})
+
+	// spec: EDIT-007.2
+	it('turns the overlays with a photo the sidecar turned', () => {
+		const turned = writeOf({ values: {}, grayscale: true, crop: null }, 6)
+		const pane = mountPane(FITTED, [0], { clipping: true, edits: [{ edit: turned, frame: { width: 400, height: 600 } }, null] })
+
+		const overlays = pane.get('.compare-two__turned').element as HTMLElement
+		expect(overlays.style.transform).toBe('matrix(0, 1, -1, 0, 0, 0)')
+		expect([parseFloat(overlays.style.width), parseFloat(overlays.style.left)]).toEqual([150, -25])
+		expect(overlays.querySelector('.compare-two__clipping')).not.toBeNull()
+	})
+
+	// spec: EDIT-007.2
+	it('gives the position navigator the side\'s edit', () => {
+		const pane = mountPane({ ...FITTED, views: [AT_100, AT_100] }, [0], { edits: [{ edit: cropped, frame: { width: 300, height: 400 } }, null] })
+
+		expect(pane.findComponent(CompareNavigator).props('thumb')).toEqual({ picture: PICTURES[0], edit: cropped })
 	})
 })

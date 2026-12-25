@@ -8,6 +8,7 @@ import type { ToastAction } from '../../../src/shared/toast.ts'
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { computed, defineComponent, h, ref } from 'vue'
+import LoupeLookalikeGroup from '../../../src/components/LoupeLookalikeGroup.vue'
 import LoupeScreen from '../../../src/components/LoupeScreen.vue'
 import PhotoLoupe from '../../../src/components/PhotoLoupe.vue'
 import EditScreen from '../../../src/edit/EditScreen.vue'
@@ -58,7 +59,7 @@ async function mountScreen(index = 0, { writable = true, results = false, stored
 			screen.current = instance as InstanceType<typeof LoupeScreen> | null
 		} })
 	} })
-	const wrapper = mount(Parent, { attachTo: document.body, global: { stubs: { PhotoLoupe: Loupe, EditScreen: true }, provide: { [EDIT_CONTEXT as symbol]: edit } } })
+	const wrapper = mount(Parent, { attachTo: document.body, global: { stubs: { PhotoLoupe: Loupe, EditScreen: true, LoupeLookalikeGroup: true }, provide: { [EDIT_CONTEXT as symbol]: edit } } })
 	wrappers.push(wrapper)
 	await flushPromises()
 	const pressEdit = () => wrapper.findComponent(LoupeScreen).vm.loupe?.hotkeys.edit()
@@ -66,6 +67,16 @@ async function mountScreen(index = 0, { writable = true, results = false, stored
 }
 
 describe('Edit over the loupe', () => {
+	// spec: EDIT-007.2
+	it('hands the group of similar photos the shown photo, whose card draws its edit', async () => {
+		const { wrapper, loupe, pictures } = await mountScreen()
+
+		loupe().vm.$emit('openLookalikes', pictures[0])
+		await flushPromises()
+
+		expect(wrapper.findComponent(LoupeLookalikeGroup).props('photo').picture).toBe(pictures[0])
+	})
+
 	// spec: EDIT-004.1
 	it('opens on the shown photo by the key and keeps the loupe behind it, inert', async () => {
 		const { pressEdit, screen, loupe, pictures } = await mountScreen(1)

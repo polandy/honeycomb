@@ -31,8 +31,8 @@ use OCP\IUser;
 
 /**
  * The copies and similar photos of one photo, looked up on demand from the stored hashes, writing nothing (DUPLICATES-009, ADR 0123).
- * @psalm-type Lead = array{fileId: int, parent: int, name: string, size: int, etag: string, folder: string, members: list<int>}
- * @psalm-type Similar = array{fileId: int, name: string, folder: string, bits: int, offset: ?int, series: bool, kind: string, locked: bool, done: bool, part: string, etag: string, members: list<int>}
+ * @psalm-type Lead = array{fileId: int, parent: int, name: string, size: int, etag: string, folder: string, members: list<int>, sidecarIds: list<int>}
+ * @psalm-type Similar = array{fileId: int, name: string, folder: string, bits: int, offset: ?int, series: bool, kind: string, locked: bool, done: bool, part: string, etag: string, members: list<int>, sidecarIds: list<int>}
  * @psalm-type Answer = array{fileId: int, lead: int, copies: ?array<string, mixed>, notChecked: int, similar: list<Similar>, notCompared: int, unhashedFolders: list<string>, unreadable: int, scope: array<string, array{folders: int, photos: int}>}
  */
 final class Lookalikes {
@@ -116,16 +116,17 @@ final class Lookalikes {
 	 * @throws \OCP\DB\Exception
 	 */
 	private function leads(string $userId, array $paths): array {
-		$rows = $this->files->hashFiles(array_keys($paths));
+		$rows = [...$this->files->hashFiles(array_keys($paths)), ...$this->files->sidecarFiles(array_keys($paths))];
 		$files = array_combine(array_column($rows, 'fileId'), array_map(static fn (array $file): array => $file + ['folder' => $paths[$file['parent']]], $rows));
 		$extensions = $this->settings->pairing($userId);
 		$leads = [];
 		foreach (PictureGroups::of(array_map(static fn (array $file): string => '/' . $file['parent'] . '/' . $file['name'], $files), $extensions, null) as $picture) {
 			$draft = CopyDrafts::of($picture, $files, $extensions);
 			$photoIds = array_column(array_filter($draft, static fn (array $file): bool => $file['role'] !== DuplicateCopy::SIDECAR), 'fileId');
+			$sidecarIds = array_column(array_filter($draft, static fn (array $file): bool => $file['role'] === DuplicateCopy::SIDECAR), 'fileId');
 			if ($draft !== []) {
 				$lead = $files[$draft[0]['fileId']];
-				$leads[$lead['fileId']] = ['fileId' => $lead['fileId'], 'parent' => $lead['parent'], 'name' => $lead['name'], 'size' => $lead['size'], 'etag' => $lead['etag'], 'folder' => $lead['folder'], 'members' => $photoIds];
+				$leads[$lead['fileId']] = ['fileId' => $lead['fileId'], 'parent' => $lead['parent'], 'name' => $lead['name'], 'size' => $lead['size'], 'etag' => $lead['etag'], 'folder' => $lead['folder'], 'members' => $photoIds, 'sidecarIds' => $sidecarIds];
 			}
 		}
 		return $leads;
@@ -207,6 +208,7 @@ final class Lookalikes {
 				'part' => self::partOf($folder, $parts),
 				'etag' => $leads[$lead]['etag'],
 				'members' => $leads[$lead]['members'],
+				'sidecarIds' => $leads[$lead]['sidecarIds'],
 			];
 		}
 		return $similar;

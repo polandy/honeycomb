@@ -107,7 +107,7 @@ const groupPhoto = computed(() => {
 	}
 	const member = imageMember(picture)
 	const slash = member.path.lastIndexOf('/')
-	return { fileId: member.fileId, name: member.path.slice(slash + 1), folder: member.path.slice(0, Math.max(0, slash)).replace(/^\//, ''), preview: imageUrl(member.fileId, PREVIEW_TIER, member.mtime) }
+	return { fileId: member.fileId, name: member.path.slice(slash + 1), folder: member.path.slice(0, Math.max(0, slash)).replace(/^\//, ''), preview: imageUrl(member.fileId, PREVIEW_TIER, member.mtime), picture }
 })
 /** A closed loupe closes its group, so the next loupe opens on the photo. */
 watch(photoLoupe, (instance) => instance === null && lookalikeGroup.close())

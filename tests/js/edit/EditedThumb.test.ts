@@ -192,3 +192,15 @@ describe('EditedMark', () => {
 		expect(mountWithEdit(EditedMark, { small: true }).wrapper.classes()).toContain('edited-mark--small')
 	})
 })
+
+describe('an unedited photo', () => {
+	// spec: EDIT-007.9
+	it('is the plain image its view styles, and asks the service for nothing', () => {
+		const { context, calls } = fakeEditContext()
+		const { wrapper } = mountWithEdit(EditedThumb, { plain: '/img/1/256', class: 'mine' }, { context })
+
+		expect(wrapper.element.tagName).toBe('IMG')
+		expect(wrapper.attributes()).toMatchObject({ src: '/img/1/256', alt: '', class: 'mine' })
+		expect([calls.thumbs, calls.fetched, calls.reads]).toEqual([[], [], []])
+	})
+})

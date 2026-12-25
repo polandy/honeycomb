@@ -27,6 +27,7 @@ else
   skip "gate tests"
 fi
 step source-sizes scripts/source-sizes.sh
+step thumbnails scripts/thumbnails.sh
 step pins scripts/pins.sh
 step "playwright image" scripts/check-playwright-image.sh
 step "docker user" scripts/docker-user.sh

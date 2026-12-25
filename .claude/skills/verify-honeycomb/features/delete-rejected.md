@@ -62,6 +62,9 @@ closed (ADR 0108). The job strip and its panel mirror it (spec DELETE-005).
 Not part of this feature: *Remove RAWs…* in the selection bar acts on the selected photos only (not
 library-wide; hidden while originals are protected and on search results; DELETE-003.16–.18).
 
+- The review thumbnails of edited photos show the edit and the *Edited* mark (EDIT-007.2): not part
+  of the journey, which edits no photo, covered by `tests/e2e/edit-thumbs-views.spec.ts`
+
 ## How to get to it (user POV)
 
 Reject a photo in the Cull view (it is saved to the database), then open *Folders* in the app

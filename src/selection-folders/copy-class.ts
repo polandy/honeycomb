@@ -30,6 +30,8 @@ export interface MemberFacts {
 /** One picture: its photo files (LISTING-002). */
 export interface PictureFacts {
 	readonly members: readonly MemberFacts[]
+	/** Its sidecars, whose cached edit its thumbnail shows (EDIT-007.2). */
+	readonly sidecars?: readonly { readonly fileId: number }[]
 }
 
 /** The facts the server stores for one copy (SELFOLDERS-002, `GET …/scans/latest`). */

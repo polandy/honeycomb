@@ -105,7 +105,8 @@ Unflagged and Rejected filters (specs GRID-001, LISTING-003).
   `tests/e2e/edit-compare.spec.ts`
 - Edited photos in the grid and filmstrip (the edited look, the round *Edited* mark, the filter
   *Edited* in the group *Edit*; EDIT-007, GRID-002.19): not part of the journey, whose photos stay
-  unedited and look as before, covered by `tests/e2e/edit-thumbs.spec.ts`
+  unedited and look as before, covered by `tests/e2e/edit-thumbs.spec.ts`; the other small pictures
+  (series compare, Duplicates, rejects review) by `tests/e2e/edit-thumbs-views.spec.ts`
 - *Compare* in the selection bar (enabled for exactly two selected photos; in *More* when the row is
   short, GRID-003.22) and *Compare 2 photos* in the grid's ⋯ menu (same rule); both open the
   two-photo compare, SERIES-010.13: not part of the journey, covered by `tests/e2e/compare-two.spec.ts`

@@ -4,8 +4,10 @@
 -->
 <script setup lang="ts">
 import type { Flag } from '../logic/decision.ts'
+import type { SourceEntry } from '../logic/listing.ts'
 import type { LookalikeCopies, ScopeChoice, ScopePart, SimilarPhoto } from '../logic/lookalike-group.ts'
 import type { LookalikeAnswer } from '../logic/lookalikes.ts'
+import type { Picture } from '../logic/pairing.ts'
 import type { LookalikeState } from '../loupe/loupe-lookalikes.ts'
 import type { LookalikeRemovalView } from '../loupe/use-lookalike-cleanup.ts'
 import type { ComparePhase } from '../loupe/use-lookalike-compare.ts'
@@ -19,6 +21,7 @@ import LookalikeCopiesSection from './LookalikeCopiesSection.vue'
 import LookalikeSimilarCard from './LookalikeSimilarCard.vue'
 import ModalPanel from './ModalPanel.vue'
 import { FLAG_ICONS } from '../cull/flag-icons.ts'
+import { useCachedThumbs, useThumbEdits } from '../edit/thumb-edits.ts'
 import { intentFlag } from '../logic/decision-change.ts'
 import { FLAG } from '../logic/decision.ts'
 import { GROUP_PAGE, inScope, moreCount, otherCopies, readLookalikeGroup, SCOPE_PARTS, SIMILAR_BITS } from '../logic/lookalike-group.ts'
@@ -34,7 +37,7 @@ const props = withDefaults(defineProps<{
 	/** The loupe's look-up of the shown photo (LOUPE-005). */
 	state: LookalikeState<LookalikeAnswer>
 	/** The shown photo: its card comes first among the similar ones. */
-	photo: { readonly fileId: number, readonly name: string, readonly folder: string, readonly preview: string }
+	photo: { readonly fileId: number, readonly name: string, readonly folder: string, readonly preview: string, readonly picture?: Picture<SourceEntry> }
 	scope: ScopeChoice
 	/** The preview of a file of the answer. */
 	previewOf: (fileId: number, etag: string) => string
@@ -85,9 +88,11 @@ const cardFocus = useRovingFocus()
 
 /** The similar photos shown, of the chosen scope and the pages shown. */
 const shownSimilar = computed(() => inChosen.value.slice(0, shownCount.value))
+const thumbOf = useThumbEdits()
+const similarThumbOf = useCachedThumbs(() => shownSimilar.value.map(({ fileId, etag, folder, sidecarIds }) => ({ fileId, etag, folder, sidecarIds: sidecarIds ?? [] })))
 /** The cards: the shown photo, then the similar photos shown; a card with a photo of a free folder carries its flag. */
 const cards = computed(() => [
-	{ fileId: props.photo.fileId, photo: null, flag: null, name: props.photo.name, folder: props.photo.folder, line: t('honeycomb', 'This photo'), marks: NO_MARKS, preview: props.photo.preview },
+	{ fileId: props.photo.fileId, photo: null, flag: null, name: props.photo.name, folder: props.photo.folder, line: t('honeycomb', 'This photo'), marks: NO_MARKS, preview: props.photo.preview, thumb: props.photo.picture === undefined ? null : thumbOf(props.photo.picture) },
 	...shownSimilar.value.map((photo) => ({
 		fileId: photo.fileId,
 		photo,
@@ -97,6 +102,7 @@ const cards = computed(() => [
 		line: similarLine(photo),
 		marks: similarMarks(photo),
 		preview: props.previewOf(photo.fileId, photo.etag),
+		thumb: similarThumbOf(photo.fileId),
 	})),
 ])
 const flagsReady = computed(() => props.flags.phase === FLAGS_PHASE.READY)
@@ -235,6 +241,7 @@ useDialogHotkeys(() => ({
 							:line="card.line"
 							:marks="card.marks"
 							:preview="card.preview"
+							:thumb="card.thumb"
 							:flag="card.flag"
 							:disabled="!flagsReady"
 							:buttonTabindex="cardFocus.tabindex(index)"

@@ -7,7 +7,9 @@ import type { DuplicateFile, DuplicateGroup } from '../logic/duplicates.ts'
 
 import { computed } from 'vue'
 import AppIcon from './AppIcon.vue'
+import SmallPicture from './SmallPicture.vue'
 import { copiesText, groupLine, savesText, tierText } from '../duplicates/duplicates-text.ts'
+import { copyPhoto, useCachedThumbs } from '../edit/thumb-edits.ts'
 import { keeperName, leadFile, needsDecision, shownCopy } from '../logic/duplicates.ts'
 import { PLAIN_TEXT, t } from '../shared/l10n.ts'
 
@@ -31,6 +33,7 @@ const emit = defineEmits<{
 }>()
 
 const lead = computed(() => leadFile(shownCopy(props.group)))
+const thumbOf = useCachedThumbs(() => [copyPhoto(shownCopy(props.group))].filter((photo) => photo !== null))
 </script>
 
 <template>
@@ -44,12 +47,12 @@ const lead = computed(() => leadFile(shownCopy(props.group)))
 			:disabled="!props.batchable"
 			:aria-label="t('honeycomb', 'Select group {name}', { name: keeperName(props.group) ?? '' }, undefined, PLAIN_TEXT)"
 			@change="emit('select', ($event.target as HTMLInputElement).checked)">
-		<img
+		<SmallPicture
 			v-if="lead !== null"
 			class="duplicate-row__thumb"
+			loading="lazy"
 			:src="props.imageUrl(lead)"
-			alt=""
-			loading="lazy">
+			:thumb="thumbOf(lead.fileId)" />
 		<div class="duplicate-row__text">
 			<div class="duplicate-row__facts">
 				<span class="duplicate-row__chip" :class="`duplicate-row__chip--${props.group.tier}`">

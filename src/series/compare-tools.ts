@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import type { CropMap } from '../logic/compare-crop.ts'
 import type { Geometries, Side } from '../logic/compare-pair.ts'
 import type { CompareView } from '../logic/compare-view.ts'
 import type { JumpKind } from '../logic/face-jump.ts'
@@ -26,6 +27,8 @@ export interface CompareToolsHost {
 	readonly fullUrls: () => readonly [string, string]
 	readonly views: () => readonly [CompareView, CompareView]
 	readonly geometries: () => Geometries
+	/** How each side's edited picture lies on its preview, null where it is the preview. */
+	readonly crops: () => readonly [CropMap | null, CropMap | null]
 	readonly peakingOn: () => boolean
 	readonly hintOn: () => boolean
 	/** The zoom text of a side after a jump, as the zoom chip says it. */
@@ -42,11 +45,15 @@ export function useCompareTools(host: CompareToolsHost) {
 	function targetOf(side: Side): PeakingTarget | null {
 		const view = host.views()[side]
 		const geometry = host.geometries()[side]
-		const display = partDisplay(view, geometry)
+		const map = host.crops()[side]
+		const shown = visibleRect(view, geometry)
+		const part = map === null ? shown : map.toPreview(shown)
+		const factor = view.scale * geometry.dpr
+		const display = map === null ? partDisplay(view, geometry) : { width: Math.round(part.width * map.preview.width * factor), height: Math.round(part.height * map.preview.height * factor) }
 		if (display.width < 1 || display.height < 1) {
 			return null
 		}
-		return { url: host.fullUrls()[side], embeddedPreview: isEmbeddedPreview(host.pictures()[side]), part: visibleRect(view, geometry), display }
+		return { url: host.fullUrls()[side], embeddedPreview: isEmbeddedPreview(host.pictures()[side]), part, display }
 	}
 
 	const targets = computed((): readonly [PeakingTarget | null, PeakingTarget | null] => (host.peakingOn() || host.hintOn() ? [targetOf(0), targetOf(1)] : [null, null]))
@@ -100,7 +107,8 @@ export function useCompareTools(host: CompareToolsHost) {
 			return
 		}
 		const geometries = host.geometries()
-		host.show([boxView(next.boxes[0], geometries[0]), boxView(next.boxes[1], geometries[1])])
+		const [a, b] = ([0, 1] as const).map((side) => host.crops()[side]?.toFrame(next.boxes[side]) ?? next.boxes[side])
+		host.show([boxView(a!, geometries[0]), boxView(b!, geometries[1])])
 		const values = { number: next.number + 1, count: next.count, zoom: host.zoomText(next.only ?? 0), side: LETTERS[next.only ?? 0] }
 		const sentences = kind === 'face'
 			? [t('honeycomb', 'Face {number} of {count}, in both photos ({zoom}).', values), t('honeycomb', 'Face {number} of {count}, in photo {side} only ({zoom}).', values)]

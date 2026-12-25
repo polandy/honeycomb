@@ -109,17 +109,12 @@ watch([() => props.index, viewport], centre, { flush: 'post' })
 					:aria-current="item.index === props.index ? 'true' : undefined"
 					@click="emit('select', item.index)">
 					<EditedThumb
-						v-if="item.edited !== null"
 						:picture="item.picture"
-						:edit="item.edited.edit"
+						:edit="item.edited?.edit"
+						:plain="smallSource(item.member, props.imageUrl)"
 						:tier="GRID_TIERS[0]"
-						:visible="item.onScreen" />
-					<img
-						v-else
-						alt=""
-						draggable="false"
-						:style="turnOf(item.picture).css === '' ? undefined : { transform: turnOf(item.picture).css }"
-						:src="smallSource(item.member, props.imageUrl)">
+						:visible="item.onScreen"
+						:style="item.edited !== null || turnOf(item.picture).css === '' ? undefined : { transform: turnOf(item.picture).css }" />
 					<FileKindChip
 						v-if="props.fileKinds"
 						mini
