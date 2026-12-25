@@ -10,6 +10,7 @@ import { COLOUR_LABEL_SWATCHES, colourLabelName } from '../cull/colour-labels.ts
 import { COLOUR_LABELS } from '../logic/decision.ts'
 import { colourLabelKey } from '../logic/hotkeys.ts'
 import { PLAIN_TEXT, t } from '../shared/l10n.ts'
+import { blockedTip, tip } from '../shared/tooltip-flow.ts'
 
 const props = withDefaults(defineProps<{
 	/** The label, null for none, or undefined where a selection's labels differ. */
@@ -95,11 +96,6 @@ function choose(colourLabel: ColourLabel | null) {
 	background: var(--color-main-background);
 	color: var(--color-main-text);
 	cursor: pointer;
-}
-
-.colour-labels__opener:disabled {
-	cursor: default;
-	opacity: .5;
 }
 
 .colour-labels__dot {

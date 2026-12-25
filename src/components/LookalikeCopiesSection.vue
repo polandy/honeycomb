@@ -19,7 +19,7 @@ import { suggestedRemoval } from '../logic/duplicates-cleanup.ts'
 import { otherCopies } from '../logic/lookalike-group.ts'
 import { formatNumber, PLAIN_TEXT, t } from '../shared/l10n.ts'
 import { ROVING_ITEM, useRovingFocus } from '../shared/roving-focus.ts'
-import { tip } from '../shared/tooltip-flow.ts'
+import { blockedTip, tip } from '../shared/tooltip-flow.ts'
 
 const props = defineProps<{
 	copies: LookalikeCopies
@@ -53,6 +53,14 @@ const rows = computed(() => {
 	})
 })
 const removedCount = computed(() => suggestedRemoval(props.copies)?.removed.length ?? 0)
+
+/** Why the copies cannot be moved; null when they can. */
+const removeBlocked = computed(() => {
+	if (props.removal?.allowed !== true) {
+		return t('honeycomb', 'This group cannot be cleaned up now')
+	}
+	return removedCount.value === 0 ? t('honeycomb', 'No copy is marked Remove') : null
+})
 
 /** Hands a locked copy's folder to *Selection folders*. */
 function handOff(copy: LookalikeCopy): void {
@@ -103,7 +111,7 @@ function handOff(copy: LookalikeCopy): void {
 				<NcButton
 					variant="error"
 					data-lookalike-remove
-					:disabled="!props.removal.allowed || removedCount === 0"
+					v-bind="blockedTip(removeLabel(removedCount), removeBlocked)"
 					@click="emit('askRemove', props.copies)">
 					{{ removeLabel(removedCount) }}
 				</NcButton>

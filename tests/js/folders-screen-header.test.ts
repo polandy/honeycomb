@@ -39,7 +39,7 @@ describe('FoldersScreen header', () => {
 		await showAll(wrapper)
 
 		expect(wrapper.find('.folder-level-header .folder-breadcrumb').exists()).toBe(true)
-		expect(up(wrapper).attributes('disabled')).toBe('')
+		expect(up(wrapper).attributes('aria-disabled')).toBe('true')
 		await open(wrapper, '2024')
 		await open(wrapper, 'Iceland')
 		await showSuggested(wrapper)
@@ -49,7 +49,7 @@ describe('FoldersScreen header', () => {
 		expect(wrapper.find('[aria-pressed="true"]').text()).toContain(`${MARK}All`)
 		await up(wrapper).trigger('click')
 		expect(crumbs(wrapper)).toEqual(['Photos'])
-		expect(up(wrapper).attributes('disabled')).toBe('')
+		expect(up(wrapper).attributes('aria-disabled')).toBe('true')
 	})
 
 	// spec: FOLDERS-009.26
@@ -57,7 +57,7 @@ describe('FoldersScreen header', () => {
 		const camera = row({ fileId: 30, root: '/Camera', path: '/Camera' })
 		const wrapper = mountScreen(fakeList([...ROWS, camera]), ['/Photos', '/Camera'])
 		await showAll(wrapper)
-		expect(up(wrapper).attributes('disabled')).toBe('')
+		expect(up(wrapper).attributes('aria-disabled')).toBe('true')
 		await open(wrapper, '/Photos')
 		await up(wrapper).trigger('click')
 
@@ -89,7 +89,7 @@ describe('FoldersScreen header', () => {
 		await open(wrapper, 'Iceland')
 
 		expect(title(wrapper).text()).toBe('Iceland')
-		expect(cullLevel(wrapper).attributes('disabled')).toBe('')
+		expect(cullLevel(wrapper).attributes('aria-disabled')).toBe('true')
 	})
 
 	// spec: FOLDERS-009.25

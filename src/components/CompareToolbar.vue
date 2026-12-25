@@ -13,9 +13,9 @@ import NcActions from '@nextcloud/vue/components/NcActions'
 import NcActionText from '@nextcloud/vue/components/NcActionText'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import AppIcon from './AppIcon.vue'
+import { vEntry } from '../edit/aria-disabled.ts'
 import { t } from '../shared/l10n.ts'
 import { blockedTip, tip } from '../shared/tooltip-flow.ts'
-import { vEntry } from '../edit/aria-disabled.ts'
 
 /** Which of the toggles are on. */
 export interface ToolbarToggles {

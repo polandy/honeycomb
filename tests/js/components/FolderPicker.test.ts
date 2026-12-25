@@ -102,7 +102,7 @@ describe('FolderPicker', () => {
 		expect(picker.wrapper.text()).toContain(`${MARK}Choose one or more folders of photos to start culling.`)
 		expect(countLine(picker)).toBe(`${MARK}Tick one or more folders.`)
 		expect(confirmButton(picker).text()).toBe(`${MARK}Choose`)
-		expect(confirmButton(picker).attributes('disabled')).toBe('')
+		expect(confirmButton(picker).attributes('aria-disabled')).toBe('true')
 		expect(picker.wrapper.find('[role="dialog"]').attributes('data-no-close')).toBe('false')
 		const cancel = picker.wrapper.findAll('button').find((button) => button.text() === `${MARK}Cancel`)!
 		await cancel.trigger('click')
@@ -119,7 +119,7 @@ describe('FolderPicker', () => {
 		expect(picker.calls).toEqual(['/Trip'])
 		expect(countLine(picker)).toBe(`${MARK}2 photos in 1 folder`)
 		expect(confirmButton(picker).text()).toBe(`${MARK}${MARK}Cull 2 photos`)
-		expect(confirmButton(picker).attributes('disabled')).toBeUndefined()
+		expect(confirmButton(picker).attributes('aria-disabled')).toBeUndefined()
 	})
 
 	// spec: LISTING-003.6
@@ -172,7 +172,7 @@ describe('FolderPicker', () => {
 		await settleAll(picker)
 
 		expect(countLine(picker)).toBe(`${MARK}No photos in the ticked folders.`)
-		expect(confirmButton(picker).attributes('disabled')).toBe('')
+		expect(confirmButton(picker).attributes('aria-disabled')).toBe('true')
 	})
 
 	// spec: LISTING-003.9
@@ -224,7 +224,7 @@ describe('FolderPicker', () => {
 		await flushPromises()
 
 		expect(picker.wrapper.text()).toContain(`${MARK}Could not count the photos.`)
-		expect(confirmButton(picker).attributes('disabled')).toBe('')
+		expect(confirmButton(picker).attributes('aria-disabled')).toBe('true')
 		await tick(picker, 'Empty')
 		await settleAll(picker)
 		expect(picker.wrapper.text()).not.toContain(`${MARK}Could not count the photos.`)

@@ -11,6 +11,7 @@ import AppIcon from './AppIcon.vue'
 import { yearOf } from '../logic/days.ts'
 import { canStep, holdsToday, stepAnchor } from '../logic/stats-period.ts'
 import { formatDay, formatDayRange, PLAIN_TEXT, t } from '../shared/l10n.ts'
+import { blockedTip, tip } from '../shared/tooltip-flow.ts'
 
 const props = defineProps<{ period: Period, bounds: PeriodBounds }>()
 /** `kind` picks a granularity; `anchor` a day to show, null for today. */

@@ -10,7 +10,7 @@ import { folderName } from '../logic/move-targets.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 import { PLAIN_TEXT, t } from '../shared/l10n.ts'
 import { logger } from '../shared/logger.ts'
-import { tip } from '../shared/tooltip-flow.ts'
+import { blockedTip, tip } from '../shared/tooltip-flow.ts'
 
 const props = withDefaults(defineProps<{
 	/** The folder the new one goes into; the empty path is the root. */
@@ -117,7 +117,7 @@ async function submit() {
 				<button
 					type="button"
 					class="new-folder__create"
-					:disabled="problem !== null || busy"
+					v-bind="blockedTip(t('honeycomb', 'Create'), problem ?? (busy ? t('honeycomb', 'Still running') : null))"
 					@click="fireAndLog(submit(), 'Could not create the folder')">
 					{{ t('honeycomb', 'Create') }}
 				</button>

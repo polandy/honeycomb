@@ -52,7 +52,7 @@ enableAutoUnmount(afterEach)
 describe('blockedTip', () => {
 	// spec: APP-002.14
 	it('names the control and its reason, keeps it focusable and drops the key', () => {
-		expect(blockedTip('Paste settings', 'Copy settings first', 'V')).toEqual({ 'aria-disabled': 'true', 'data-tip': 'Paste settings: Copy settings first', 'data-tip-reason': 'Copy settings first' })
+		expect(blockedTip('Paste settings', 'Copy settings first', 'V')).toEqual({ 'aria-disabled': true, 'data-tip': 'Paste settings: Copy settings first', 'data-tip-reason': 'Copy settings first' })
 	})
 
 	// spec: APP-002.14

@@ -13,6 +13,7 @@ import { smallSource } from '../logic/image-tiers.ts'
 import { pictureKey } from '../logic/library-rejects.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 import { formatNumber, PLAIN_TEXT, t } from '../shared/l10n.ts'
+import { blockedTip } from '../shared/tooltip-flow.ts'
 
 const props = defineProps<{
 	flow: LibraryRejectsFlow
@@ -28,6 +29,11 @@ const thumbOf = useCachedThumbs(() => props.flow.choice.value.chosen.flatMap(({ 
  */
 function nameOf(picture: RejectPicture): string {
 	return picture.members[0]?.name ?? ''
+}
+
+/** The picture's name, which says when it is edited. */
+function labelOf(picture: RejectPicture): string {
+	return thumbOf(pictureKey(picture)) === null ? nameOf(picture) : t('honeycomb', '{name}, edited', { name: nameOf(picture) }, undefined, PLAIN_TEXT)
 }
 
 /**
@@ -60,9 +66,9 @@ function toggle(picture: RejectPicture): void {
 					type="button"
 					class="rejects-review__picture"
 					:class="{ 'rejects-review__picture--rescued': rescued(picture) }"
-					:aria-label="thumbOf(pictureKey(picture)) === null ? nameOf(picture) : t('honeycomb', '{name}, edited', { name: nameOf(picture) }, undefined, PLAIN_TEXT)"
+					:aria-label="labelOf(picture)"
 					:aria-pressed="rescued(picture) ? 'true' : 'false'"
-					:disabled="props.flow.saving.value"
+					v-bind="blockedTip(labelOf(picture), props.flow.saving.value ? t('honeycomb', 'Still saving') : null)"
 					@click="toggle(picture)">
 					<SmallPicture
 						class="rejects-review__thumb"

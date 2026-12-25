@@ -15,11 +15,11 @@ import NcActions from '@nextcloud/vue/components/NcActions'
 import NcActionSeparator from '@nextcloud/vue/components/NcActionSeparator'
 import ActionIcon from './ActionIcon.vue'
 import AppIcon from './AppIcon.vue'
+import { vEntry } from '../edit/aria-disabled.ts'
 import { captureTime } from '../logic/picture-order.ts'
 import { formatNumber, formatTime, PLAIN_TEXT, t } from '../shared/l10n.ts'
 import { useReportedMenu } from '../shared/reported-menu.ts'
-import { blockedTip } from '../shared/tooltip-flow.ts'
-import { vEntry } from '../edit/aria-disabled.ts'
+import { blockedTip, tip } from '../shared/tooltip-flow.ts'
 
 const props = defineProps<{
 	/** The shown series. */

@@ -18,6 +18,7 @@ import { FLAG_ICONS, flagLabel } from '../cull/flag-icons.ts'
 import { FLAG } from '../logic/decision.ts'
 import { toggledFlag } from '../logic/lookalike-flags.ts'
 import { t } from '../shared/l10n.ts'
+import { blockedTip } from '../shared/tooltip-flow.ts'
 
 const props = withDefaults(defineProps<{
 	name: string
@@ -81,7 +82,7 @@ const marked = computed(() => (props.flag === FLAG.PICKED || props.flag === FLAG
 				:key="toggle"
 				variant="secondary"
 				:tabindex="props.buttonTabindex"
-				:disabled="props.disabled"
+				v-bind="blockedTip(flagLabel(toggle), props.disabled ? t('honeycomb', 'Still loading') : null)"
 				:pressed="props.flag === toggle"
 				@update:pressed="emit('flag', toggledFlag(props.flag ?? FLAG.UNFLAGGED, toggle))">
 				<template #icon>

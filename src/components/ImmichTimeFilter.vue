@@ -11,6 +11,7 @@ import { monthLabel, timeLabel } from '../immich/immich-filter-text.ts'
 import { sameTimeOption } from '../logic/immich-filters.ts'
 import { rovingIndex } from '../logic/roving-keys.ts'
 import { formatNumber, t } from '../shared/l10n.ts'
+import { blockedTip, tip } from '../shared/tooltip-flow.ts'
 
 const props = defineProps<{
 	time: TimeOption
@@ -29,7 +30,8 @@ const years = useTemplateRef<HTMLElement>('years')
 const months = computed(() => {
 	const { year, months: counted } = props.choices
 	if (year === null) {
-		return [{ key: 'allYear', label: t('honeycomb', 'Pick a year'), count: null, pressed: false, disabled: true, option: null }, ...MONTHS.map((month) => ({ key: String(month), label: monthLabel(month), count: null, pressed: false, disabled: true, option: null }))]
+		const blocked = t('honeycomb', 'No year is chosen')
+		return [{ key: 'allYear', label: t('honeycomb', 'Pick a year'), count: null, pressed: false, blocked, option: null }, ...MONTHS.map((month) => ({ key: String(month), label: monthLabel(month), count: null, pressed: false, blocked, option: null }))]
 	}
 	return counted.map(({ option, count }, index) => {
 		const pressed = sameTimeOption(option, props.time)
@@ -38,7 +40,7 @@ const months = computed(() => {
 			label: index === 0 ? t('honeycomb', 'All of {year}', { year: String(year) }) : monthLabel(index),
 			count,
 			pressed,
-			disabled: count === 0 && !pressed,
+			blocked: count === 0 && !pressed ? t('honeycomb', 'No photos from this month') : null,
 			option,
 		}
 	})
@@ -99,6 +101,7 @@ watch(() => props.choices.year, revealChosen)
 				type="button"
 				class="filter-bar__chip"
 				:aria-pressed="yearPressed(choice)"
+				v-bind="tip(timeLabel(choice.option))"
 				@click="emit('choose', choice.option)">
 				{{ timeLabel(choice.option) }}
 				<span v-if="choice.count !== null" class="immich-time__count">{{ formatNumber(choice.count) }}</span>
@@ -115,7 +118,7 @@ watch(() => props.choices.year, revealChosen)
 				class="filter-bar__chip"
 				:class="{ 'immich-time__whole': month.key === 'allYear' }"
 				:aria-pressed="month.pressed"
-				:disabled="month.disabled"
+				v-bind="blockedTip(month.label, month.blocked)"
 				@click="month.option !== null && emit('choose', month.option)">
 				{{ month.label }}
 				<span v-if="month.count !== null" class="immich-time__count">{{ formatNumber(month.count) }}</span>

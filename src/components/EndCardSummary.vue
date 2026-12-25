@@ -11,6 +11,7 @@ import NcButton from '@nextcloud/vue/components/NcButton'
 import FlagSplitBar from './FlagSplitBar.vue'
 import { allClearText, attentionMark, attentionText, kindsText, rawStayText, sizeText, takenText } from '../loupe/end-card-text.ts'
 import { formatNumber, t } from '../shared/l10n.ts'
+import { tapTip, tip } from '../shared/tooltip-flow.ts'
 
 const props = defineProps<{
 	end: LoupeFolderEnd

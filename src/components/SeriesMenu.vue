@@ -15,11 +15,11 @@ import NcActions from '@nextcloud/vue/components/NcActions'
 import NcActionSeparator from '@nextcloud/vue/components/NcActionSeparator'
 import ActionIcon from './ActionIcon.vue'
 import AppIcon from './AppIcon.vue'
+import { vEntry } from '../edit/aria-disabled.ts'
 import { menuEntries } from '../logic/series-menu.ts'
 import { entryText, seriesCaption } from '../series/series-menu-text.ts'
 import { t } from '../shared/l10n.ts'
 import { blockedTip } from '../shared/tooltip-flow.ts'
-import { vEntry } from '../edit/aria-disabled.ts'
 
 const props = defineProps<{
 	/** The selection as the menu sees it. */

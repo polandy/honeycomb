@@ -11,6 +11,8 @@ import NcButton from '@nextcloud/vue/components/NcButton'
 import ConfirmDialog from '../../components/ConfirmDialog.vue'
 import FolderTree from '../../components/FolderTree.vue'
 import FolderPlace from './FolderPlace.vue'
+import { t } from '../../shared/l10n.ts'
+import { tip } from '../../shared/tooltip-flow.ts'
 import { chooseAFolderText, chooseAnotherFolderText, moveConfirmButton, moveConfirmTitle, moveLineText } from '../selection-folders-move-text.ts'
 
 const props = defineProps<{

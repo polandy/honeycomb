@@ -24,6 +24,7 @@ import { moveFailureReason } from '../move/move-text.ts'
 import { keyOrigin } from '../shared/dialog-keys.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 import { formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
+import { tip } from '../shared/tooltip-flow.ts'
 import { unkeptReason } from '../trash/trash-text.ts'
 
 const props = withDefaults(defineProps<{

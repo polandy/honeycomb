@@ -61,6 +61,7 @@ onBeforeUnmount(() => stop?.())
 					type="button"
 					class="immich-albums__item"
 					:aria-pressed="props.albumId === null"
+					v-bind="tip(t('honeycomb', 'Library'))"
 					@click="emit('open', null)">
 					<AppIcon name="folder" />
 					<span class="immich-albums__text">
@@ -74,6 +75,7 @@ onBeforeUnmount(() => stop?.())
 					type="button"
 					class="immich-albums__item"
 					:aria-pressed="props.albumId === row.album.albumId"
+					v-bind="tip(row.album.name)"
 					@click="emit('open', row.album.albumId)">
 					<AppIcon name="folder" />
 					<span class="immich-albums__text">

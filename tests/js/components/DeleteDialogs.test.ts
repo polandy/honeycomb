@@ -57,7 +57,7 @@ describe('RejectReview', () => {
 
 		expect(wrapper.text()).toContain('No rejected photos')
 		expect(wrapper.text()).toContain('Nothing to delete.')
-		expect(wrapper.findComponent(ConfirmDialog).props('confirmDisabled')).toBe(true)
+		expect(wrapper.findComponent(ConfirmDialog).props('confirmBlocked')).toBe('No rejected photos')
 	})
 })
 
@@ -97,7 +97,7 @@ describe('DeleteSummary', () => {
 		const wrapper = summary({ fromReview: true, busy: true })
 
 		expect(buttons(wrapper)).toEqual(['Back to review', 'Cancel', 'Checking the photos…'])
-		expect(wrapper.findComponent(ConfirmDialog).props('confirmDisabled')).toBe(true)
+		expect(wrapper.findComponent(ConfirmDialog).props('confirmBlocked')).toBe('Still running')
 		await wrapper.findAll('button')[0]!.trigger('click')
 		expect(wrapper.emitted('back')).toHaveLength(1)
 	})
@@ -168,7 +168,7 @@ describe('DeleteReport', () => {
 		expect(wrapper.findAll('.trash-files__row').map((row) => row.text())).toEqual([
 			'JPGB/IMG_2.JPGNo longer rejected1 kB',
 		])
-		expect(wrapper.findComponent(ConfirmDialog).props('confirmDisabled')).toBe(true)
+		expect(wrapper.findComponent(ConfirmDialog).props('confirmBlocked')).toBe('No file failed')
 	})
 })
 
@@ -245,7 +245,7 @@ describe('RawRemovalSummary', () => {
 		const empty = summary({ removal: removal([], []) })
 
 		expect(empty.findAll('.raw-removal__group').map((group) => group.text())).toEqual(['RAW will be removed · 0None', 'RAW stays (Keep RAW) · 0None'])
-		expect(empty.findComponent(ConfirmDialog).props('confirmDisabled')).toBe(true)
-		expect(summary({ busy: true }).findComponent(ConfirmDialog).props('confirmDisabled')).toBe(true)
+		expect(empty.findComponent(ConfirmDialog).props('confirmBlocked')).toBe('No RAW to remove')
+		expect(summary({ busy: true }).findComponent(ConfirmDialog).props('confirmBlocked')).toBe('Still running')
 	})
 })

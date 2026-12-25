@@ -54,6 +54,7 @@ const emit = defineEmits<{
 		</NcCheckboxRadioSwitch>
 		<NcCheckboxRadioSwitch
 			:modelValue="fileNames"
+			v-bind="tip(t('honeycomb', 'Show file names'), touch ? undefined : keyCap('file-names'))"
 			@update:modelValue="emit('update:fileNames', $event)">
 			{{ t('honeycomb', 'Show file names') }}
 			<kbd v-if="!touch" class="grid-view-options__key" translate="no">{{ keyCap('file-names') }}</kbd>

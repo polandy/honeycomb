@@ -29,6 +29,7 @@ import { ownPhotosMissing } from '../logic/folder-tree.ts'
 import { DEFAULT_PAIRING_SETTINGS } from '../logic/pairing.ts'
 import { PICTURE_CAP } from '../logic/picture-order.ts'
 import { formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
+import { blockedTip, tip } from '../shared/tooltip-flow.ts'
 
 const props = withDefaults(defineProps<{
 	/** The folder set of the open cull; null while none is open. */

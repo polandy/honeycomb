@@ -14,6 +14,7 @@ import FileKindChip from './FileKindChip.vue'
 import FlagButtons from './FlagButtons.vue'
 import { fileKind } from '../logic/pair-badge.ts'
 import { t } from '../shared/l10n.ts'
+import { blockedTip, tip } from '../shared/tooltip-flow.ts'
 
 const props = defineProps<{
 	pictures: readonly [Picture<ListingEntry>, Picture<ListingEntry>]

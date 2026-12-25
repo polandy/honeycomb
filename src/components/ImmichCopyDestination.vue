@@ -78,7 +78,7 @@ const problem = computed(() => (flow.parsed.value.ok ? '' : templateProblemText(
 		<p v-if="problem !== ''" class="immich-copy-destination__problem" role="alert">
 			{{ problem }}
 		</p>
-		<NcCheckboxRadioSwitch v-model="flow.keepEventTogether.value" type="switch">
+		<NcCheckboxRadioSwitch v-model="flow.keepEventTogether.value" type="switch" v-bind="tip(t('honeycomb', 'Keep the event in one folder'))">
 			{{ t('honeycomb', 'Keep the event in one folder') }}
 			<small>{{ t('honeycomb', 'Folders by the earliest photo, names by each photo’s own time') }}</small>
 		</NcCheckboxRadioSwitch>

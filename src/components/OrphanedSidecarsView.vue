@@ -17,12 +17,12 @@ import FolderTree from './FolderTree.vue'
 import PageTitleRow from './PageTitleRow.vue'
 import RunProgress from './RunProgress.vue'
 import { outsideRootsNote } from '../folders/folders-text.ts'
-import { isInsideRoots, libraryFolders } from '../logic/library-roots.ts'
+import { libraryFolders } from '../logic/library-roots.ts'
 import { jobStatusText, noAnswerText } from '../shared/feedback-text.ts'
 import { isRunEnd } from '../shared/feedback.ts'
 import { formatFileSize, t } from '../shared/l10n.ts'
 import { originalsProtectedText } from '../shared/originals-protected.ts'
-import { tip } from '../shared/tooltip-flow.ts'
+import { blockedTip, tip } from '../shared/tooltip-flow.ts'
 import { folderText, interruptedScanText, moveEndText, moveProgressText, moveText, scanEndText, scanFactsText, scanProgressText, serverJobText, skipReason, totalText } from '../trash/orphaned-sidecars-text.ts'
 
 const props = withDefaults(defineProps<{
@@ -119,10 +119,10 @@ function choose(path: string) {
 				single
 				@toggle="choose" />
 			<div v-if="!run.locked.value" class="orphaned-sidecars__actions">
-				<NcButton :pressed="chosen === WHOLE_LIBRARY" :disabled="!isInsideRoots(props.roots, WHOLE_LIBRARY)" @click="choose(WHOLE_LIBRARY)">
+				<NcButton :pressed="chosen === WHOLE_LIBRARY" v-bind="blockedTip(t('honeycomb', 'Whole library'), outsideRootsNote(props.roots, WHOLE_LIBRARY))" @click="choose(WHOLE_LIBRARY)">
 					{{ t('honeycomb', 'Whole library') }}
 				</NcButton>
-				<NcButton variant="primary" :disabled="chosen === null" @click="run.scan(chosen!)">
+				<NcButton variant="primary" v-bind="blockedTip(t('honeycomb', 'Find orphaned sidecars'), chosen === null ? t('honeycomb', 'Choose a folder first.') : null)" @click="run.scan(chosen!)">
 					{{ t('honeycomb', 'Find orphaned sidecars') }}
 				</NcButton>
 			</div>
@@ -143,7 +143,7 @@ function choose(path: string) {
 					<NcButton v-if="run.status.value === 'running'" v-bind="tip(t('honeycomb', 'Pause'))" @click="run.pause()">
 						{{ t('honeycomb', 'Pause') }}
 					</NcButton>
-					<NcButton v-if="run.status.value === 'pausing'" disabled>
+					<NcButton v-if="run.status.value === 'pausing'" v-bind="blockedTip(t('honeycomb', 'Pause'), t('honeycomb', 'The running step ends first'))">
 						{{ t('honeycomb', 'Pausing…') }}
 					</NcButton>
 					<NcButton

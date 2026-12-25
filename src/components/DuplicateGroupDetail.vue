@@ -14,6 +14,7 @@ import { removeLabel, removingOffText } from '../duplicates/cleanup-text.ts'
 import { copiesText, copyWhyText, detailSavesText, groupLine, tierText } from '../duplicates/duplicates-text.ts'
 import { goes, isSuggested, removedBytes, verdictOf } from '../logic/duplicates-choice.ts'
 import { t } from '../shared/l10n.ts'
+import { blockedTip, tip } from '../shared/tooltip-flow.ts'
 
 const props = defineProps<{
 	group: DuplicateGroup

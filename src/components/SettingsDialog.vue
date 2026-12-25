@@ -25,7 +25,7 @@ import { extensionRefusalText, shown } from '../settings/settings-text.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 import { t } from '../shared/l10n.ts'
 import { originalsProtectedText } from '../shared/originals-protected.ts'
-import { tip } from '../shared/tooltip-flow.ts'
+import { blockedTip, tip } from '../shared/tooltip-flow.ts'
 
 const props = defineProps<{
 	open: boolean
@@ -159,8 +159,7 @@ function rename(field: 'rawSubfolder' | 'renderedSubfolder', name: string) {
 							variant="tertiary-no-background"
 							size="small"
 							:aria-label="t('honeycomb', 'Remove {name}', { name: shown(extension) })"
-							v-bind="tip(t('honeycomb', 'Remove {name}', { name: shown(extension) }))"
-							:disabled="settings[list].length === 1"
+							v-bind="blockedTip(t('honeycomb', 'Remove {name}', { name: shown(extension) }), settings[list].length === 1 ? t('honeycomb', 'Keep at least one type') : null)"
 							@click="remove(list, extension)">
 							<template #icon>
 								<AppIcon name="close" />

@@ -6,6 +6,7 @@
 import { computed } from 'vue'
 import AppIcon from '../components/AppIcon.vue'
 import { t } from '../shared/l10n.ts'
+import { tip } from '../shared/tooltip-flow.ts'
 
 const props = defineProps<{
 	/** The name of the group or the setting. */
@@ -39,7 +40,7 @@ const checked = computed(() => CHECKED[props.state])
 			role="checkbox"
 			class="copy-group__check"
 			:aria-checked="checked"
-		v-bind="tip(props.label)"
+			v-bind="tip(props.label)"
 			@click="emit('toggle')"
 			@keydown.enter.prevent="emit('confirm')">
 			<span class="copy-group__box" :data-state="props.state" aria-hidden="true">

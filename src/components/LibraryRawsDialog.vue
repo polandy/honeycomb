@@ -16,6 +16,7 @@ import RawsTableStep from './RawsTableStep.vue'
 import { RAWS_SCOPE } from '../logic/library-raws.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 import { formatFileSize, formatNumber, n, t } from '../shared/l10n.ts'
+import { blockedTip, tip } from '../shared/tooltip-flow.ts'
 import { RAWS_STEP } from '../trash/library-raws-flow.ts'
 import { continueRawsText, rawsLeftOutText, removeRawsOfText } from '../trash/raws-text.ts'
 import { trashBinNote } from '../trash/trash-text.ts'
@@ -125,7 +126,7 @@ function confirm(): void {
 				@update:modelValue="props.flow.setIncludeShared">
 				{{ t('honeycomb', 'Include folders shared by you') }}
 			</NcCheckboxRadioSwitch>
-			<NcCheckboxRadioSwitch type="switch" :modelValue="true" disabled>
+			<NcCheckboxRadioSwitch type="switch" :modelValue="true" v-bind="blockedTip(t('honeycomb', 'Only folders marked done'), t('honeycomb', 'Other folders are still being culled'))">
 				{{ t('honeycomb', 'Only folders marked done') }}
 			</NcCheckboxRadioSwitch>
 			<p v-if="props.flow.truncated.value" class="raws-dialog__note">
@@ -157,7 +158,7 @@ function confirm(): void {
 			</label>
 		</div>
 		<template v-if="step === 'review' && props.flow.single.value" #actions>
-			<NcButton variant="tertiary" :disabled="props.flow.busy.value" @click="fireAndLog(props.flow.keepAll(), 'Could not keep the RAWs')">
+			<NcButton variant="tertiary" v-bind="blockedTip(t('honeycomb', 'Keep all RAWs'), props.flow.busy.value ? t('honeycomb', 'Still running') : null)" @click="fireAndLog(props.flow.keepAll(), 'Could not keep the RAWs')">
 				{{ t('honeycomb', 'Keep all RAWs') }}
 			</NcButton>
 		</template>

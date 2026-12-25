@@ -14,7 +14,7 @@ import AppIcon from '../../components/AppIcon.vue'
 import ClassBar from './ClassBar.vue'
 import FolderPlace from './FolderPlace.vue'
 import PairCard from './PairCard.vue'
-import { tip } from '../../shared/tooltip-flow.ts'
+import { blockedTip, tip } from '../../shared/tooltip-flow.ts'
 import { COPY_CLASSES } from '../copy-class.ts'
 import { chipVerdicts } from '../preview-model.ts'
 import { kindGroupText, kindText } from '../selection-folders-kind-text.ts'
@@ -105,8 +105,7 @@ function save() {
 				v-for="kind in FOLDER_KINDS"
 				:key="kind"
 				:pressed="props.preview.folder.kind === kind"
-				:disabled="props.tagFixed"
-				:title="props.tagFixed ? editTagLockedText() : undefined"
+				v-bind="blockedTip(kindText(kind), props.tagFixed ? editTagLockedText() : null)"
 				:data-kind="kind"
 				@click="switchKind(kind)">
 				{{ kindText(kind) }}
@@ -118,7 +117,7 @@ function save() {
 				:label="tripLabelText()"
 				:error="problem !== null"
 				:helperText="problem === null ? '' : tripProblemText(problem)" />
-			<NcButton type="submit" variant="primary" :disabled="problem !== null">
+			<NcButton type="submit" variant="primary" v-bind="blockedTip(saveText(), problem === null ? null : tripProblemText(problem))">
 				{{ saveText() }}
 			</NcButton>
 			<NcButton v-bind="tip(cancelText())" @click="editing = false">
@@ -129,8 +128,7 @@ function save() {
 			<span data-tag>{{ tagText(props.preview.tag) }}</span>
 			<NcButton
 				variant="tertiary"
-				:disabled="props.tagFixed"
-				:title="props.tagFixed ? editTagLockedText() : undefined"
+				v-bind="blockedTip(editTagText(), props.tagFixed ? editTagLockedText() : null)"
 				@click="edit">
 				{{ editTagText() }}
 			</NcButton>

@@ -6,6 +6,7 @@
 import AppIcon from './AppIcon.vue'
 import { keyCap } from '../shared/hotkeys-flow.ts'
 import { t } from '../shared/l10n.ts'
+import { blockedTip } from '../shared/tooltip-flow.ts'
 
 const props = defineProps<{
 	pressed: boolean
@@ -51,12 +52,7 @@ const emit = defineEmits<{ toggle: [] }>()
 	font-weight: bold;
 }
 
-.pick-toggle:hover:not(:disabled, [aria-pressed='true']) {
+.pick-toggle:hover:not([aria-disabled='true'], [aria-pressed='true']) {
 	background: var(--color-background-hover);
-}
-
-.pick-toggle:disabled {
-	cursor: default;
-	opacity: .5;
 }
 </style>

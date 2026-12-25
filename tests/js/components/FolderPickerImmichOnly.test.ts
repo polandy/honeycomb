@@ -42,7 +42,7 @@ describe('FolderPicker: I only use Immich', () => {
 
 		await onlyImmichButton(wrapper)!.trigger('click')
 
-		expect(onlyImmichButton(wrapper)!.attributes('disabled')).toBeUndefined()
+		expect(onlyImmichButton(wrapper)!.attributes('aria-disabled')).toBeUndefined()
 		expect(wrapper.emitted('immichOnly')).toEqual([[]])
 	})
 
@@ -59,7 +59,7 @@ describe('FolderPicker: I only use Immich', () => {
 
 		await onlyImmichButton(wrapper)!.trigger('click')
 
-		expect(onlyImmichButton(wrapper)!.attributes('disabled')).toBe('')
+		expect(onlyImmichButton(wrapper)!.attributes('aria-disabled')).toBe('true')
 		expect(wrapper.emitted('immichOnly')).toBeUndefined()
 		expect(wrapper.find('.folder-picker__immich-only-reason').text()).toBe(`${MARK}${reason}`)
 	})

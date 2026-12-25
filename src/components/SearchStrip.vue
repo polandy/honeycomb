@@ -13,7 +13,7 @@ import NcButton from '@nextcloud/vue/components/NcButton'
 import ProgressBar from './ProgressBar.vue'
 import { reasonText } from '../search/search-text.ts'
 import { formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
-import { tip } from '../shared/tooltip-flow.ts'
+import { blockedTip, tip } from '../shared/tooltip-flow.ts'
 
 const props = defineProps<{
 	scope: SearchScope
@@ -78,7 +78,7 @@ function choose(scope: SearchScope) {
 				class="search-strip__segment"
 				:aria-pressed="props.scope === 'folder'"
 				:aria-label="folderLabel"
-				:disabled="props.folder === null"
+				v-bind="blockedTip(folderLabel, props.folder === null ? t('honeycomb', 'Select a folder in the tree first') : null)"
 				@click="choose('folder')">
 				{{ t('honeycomb', 'This folder') }}
 			</button>
@@ -102,7 +102,7 @@ function choose(scope: SearchScope) {
 				v-if="state === 'running'"
 				class="search-strip__action"
 				size="small"
-				:title="t('honeycomb', 'Stop the search (Esc)')"
+				v-bind="tip(t('honeycomb', 'Stop the search'), t('honeycomb', 'Esc'))"
 				@click="emit('stop')">
 				{{ t('honeycomb', 'Stop') }}
 			</NcButton>
@@ -310,11 +310,6 @@ function choose(scope: SearchScope) {
 	background: var(--color-primary-element-light);
 	box-shadow: inset 0 0 0 2px var(--color-primary-element);
 	font-weight: 600;
-}
-
-.search-strip__segment:disabled {
-	color: var(--color-text-maxcontrast);
-	cursor: default;
 }
 
 .search-strip__segment:focus-visible {

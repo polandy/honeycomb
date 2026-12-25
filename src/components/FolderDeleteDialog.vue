@@ -12,6 +12,8 @@ import ConfirmDialog from './ConfirmDialog.vue'
 import { confirmTitleText, countFailedText, endSharesText, tryAgainText } from '../folders/folder-delete-text.ts'
 import { confirmButton, contentsLines } from '../folders/folder-delete.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
+import { t } from '../shared/l10n.ts'
+import { tip } from '../shared/tooltip-flow.ts'
 
 /** The confirm of *Delete folder…*: what is in the folder, the shares tick, *Cancel* focused (DELETE-007.2, .3). */
 const props = defineProps<{ flow: FolderDeleteFlow }>()

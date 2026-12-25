@@ -62,7 +62,7 @@ describe('FolderMenu: the groups', () => {
 		for (const label of ['Cull with subfolders', 'Move folder…', 'Check as selection folder…']) {
 			const button = menuButton(label)
 			expect(button.getAttribute('aria-disabled')).toBe('true')
-			expect(button.hasAttribute('disabled')).toBe(false)
+			expect(button.hasAttribute('aria-disabled')).toBe(false)
 			expect(document.getElementById(button.getAttribute('aria-describedby')!)?.textContent?.trim()).toBe('Read-only folder')
 			button.click()
 		}

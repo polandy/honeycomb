@@ -28,8 +28,9 @@ import TrashConfirm from './TrashConfirm.vue'
 import TrashRunPanel from './TrashRunPanel.vue'
 import TripMoveConfirm from './TripMoveConfirm.vue'
 import { jobStatusText } from '../../shared/feedback-text.ts'
+import { t } from '../../shared/l10n.ts'
 import { logger } from '../../shared/logger.ts'
-import { tip } from '../../shared/tooltip-flow.ts'
+import { blockedTip, tip } from '../../shared/tooltip-flow.ts'
 import { folderState, resolvedIds, resultCard } from '../folder-state.ts'
 import { previewOf, withFolder, withPairFlags } from '../preview-model.ts'
 import { backText, chooseFoldersText, interruptedText, introText, keepCullingText, latestFailedText, notSavedText, pageTitle, pauseText, pausingText, progressText, resumeText, ruleCountsText, scanAgainText, scanJobTitle, scannedText, tryAgainText } from '../selection-folders-text.ts'
@@ -261,11 +262,8 @@ function folderChange(folderId: number, changes: FolderChanges) {
 						{{ ruleCountsText(scan.scan.value.counts) }}
 					</p>
 					<div class="selection-folders__actions">
-						<NcButton v-if="scan.status.value === 'running'" v-bind="tip(pauseText())" @click="scan.pause()">
-							{{ pauseText() }}
-						</NcButton>
-						<NcButton v-if="scan.status.value === 'pausing'" disabled>
-							{{ pausingText() }}
+						<NcButton v-if="scan.status.value === 'running' || scan.status.value === 'pausing'" v-bind="scan.status.value === 'running' ? tip(pauseText()) : blockedTip(pausingText(), t('honeycomb', 'The running step ends first'))" @click="scan.pause()">
+							{{ scan.status.value === 'running' ? pauseText() : pausingText() }}
 						</NcButton>
 						<NcButton
 							v-if="scan.status.value === 'paused'"

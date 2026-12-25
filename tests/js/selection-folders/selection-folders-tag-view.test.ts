@@ -90,7 +90,7 @@ describe('the step footer and the tag confirm', () => {
 		expect(footer.text()).toContain('3 Trash copies')
 		expect(footer.find('[data-step-tag]').text()).toBe('1 · Tag 6 photos')
 		expect(footer.find('[data-step-trash]').text()).toBe('2 · Trash 2 copies')
-		expect(footer.find('[data-step-trash]').attributes('disabled')).toBeDefined()
+		expect(footer.find('[data-step-trash]').attributes('aria-disabled')).toBe('true')
 		expect(footer.find('[data-step-hint]').text()).toBe('Step 2 unlocks when the tags are written.')
 	})
 
@@ -213,7 +213,7 @@ describe('the ends of a run on the page', () => {
 		await flushPromises()
 
 		expect(wrapper.find('[data-tag-run]').text()).toContain('Tagging 0 of 6 photos…')
-		expect(wrapper.find('[data-step-tag]').attributes('disabled')).toBeDefined()
+		expect(wrapper.find('[data-step-tag]').attributes('aria-disabled')).toBe('true')
 		await wrapper.findAll('button').find((found) => found.text() === 'Stop')!.trigger('click')
 		for (let group = 0; group < 3; group++) {
 			release()

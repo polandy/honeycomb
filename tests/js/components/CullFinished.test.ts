@@ -154,7 +154,7 @@ describe('CullFinished', () => {
 			const wrapper = mount(CullFinished, { props: { numbers: NUMBERS, markable: true, raws: RAWS }, attachTo: document.body })
 
 			expect(primary()?.textContent?.trim()).toBe('Mark folder done')
-			expect(primary()?.hasAttribute('disabled')).toBe(true)
+			expect(primary()?.hasAttribute('aria-disabled')).toBe(true)
 			primary()!.click()
 			await wrapper.vm.$nextTick()
 
@@ -175,7 +175,7 @@ describe('CullFinished', () => {
 			await wrapper.vm.$nextTick()
 
 			expect(primary()?.textContent?.trim()).toBe(label)
-			expect(primary()?.hasAttribute('disabled')).toBe(false)
+			expect(primary()?.hasAttribute('aria-disabled')).toBe(false)
 			primary()!.click()
 			await wrapper.vm.$nextTick()
 			expect(wrapper.emitted('markDone')).toEqual([[sent]])
@@ -209,7 +209,7 @@ describe('CullFinished', () => {
 
 			expect(document.body.textContent).toContain('Originals are protected: RAWs stay.')
 			expect(radios()).toHaveLength(0)
-			expect(primary()?.hasAttribute('disabled')).toBe(false)
+			expect(primary()?.hasAttribute('aria-disabled')).toBe(false)
 			primary()!.click()
 			await wrapper.vm.$nextTick()
 			expect(wrapper.emitted('markDone')).toEqual([[null]])

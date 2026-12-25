@@ -26,6 +26,6 @@ describe('RatingButton', () => {
 	})
 	// spec: GRID-003.22
 	it('is disabled while nothing may be rated', () => {
-		expect(mountButton(1, true).find('.rating-button').attributes('disabled')).toBeDefined()
+		expect(mountButton(1, true).find('.rating-button').attributes('aria-disabled')).toBe('true')
 	})
 })

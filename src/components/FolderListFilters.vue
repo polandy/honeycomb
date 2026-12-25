@@ -10,7 +10,7 @@ import AppIcon from './AppIcon.vue'
 import { DASH, directionLabel, filterLabel, sortLabel } from '../folders/folders-text.ts'
 import { chooseSort, defaultDirection, FOLDER_FILTERS, FOLDER_SORTS } from '../logic/folder-list.ts'
 import { formatNumber, t } from '../shared/l10n.ts'
-import { tip } from '../shared/tooltip-flow.ts'
+import { blockedTip, tip } from '../shared/tooltip-flow.ts'
 
 const filter = defineModel<FolderFilter>('filter', { required: true })
 
@@ -61,6 +61,7 @@ function flip() {
 					type="button"
 					class="filter-bar__chip"
 					:aria-pressed="filter === each"
+					v-bind="tip(filterLabel(each))"
 					@click="filter = each">
 					{{ filterLabel(each) }}
 					<span class="folder-filters__count" translate="no">{{ props.settled === false ? DASH : formatNumber(props.counts[each]) }}</span>
@@ -69,7 +70,7 @@ function flip() {
 					type="button"
 					class="filter-bar__chip folder-filters__hide-done"
 					:aria-pressed="props.hideDone.on"
-					:disabled="props.hideDone.locked"
+					v-bind="blockedTip(t('honeycomb', 'Hide done'), props.hideDone.locked ? t('honeycomb', 'The chosen filter sets it') : null)"
 					@click="emit('update:hideDone', !props.hideDone.on)">
 					<AppIcon v-if="props.hideDone.on" name="check" />
 					{{ t('honeycomb', 'Hide done') }}
@@ -86,8 +87,8 @@ function flip() {
 			<button
 				type="button"
 				class="folder-filters__direction"
-				:disabled="fixed"
 				:aria-label="t('honeycomb', 'Sort direction: {direction}', { direction: directionText })"
+				v-bind="blockedTip(t('honeycomb', 'Sort direction'), fixed ? t('honeycomb', 'This sort has one direction') : null)"
 				@click="flip">
 				<span v-if="!fixed" aria-hidden="true">{{ direction === 'ascending' ? '↑' : '↓' }}</span>
 				{{ directionText }}
@@ -118,11 +119,6 @@ function flip() {
 
 .folder-filters__hide-done {
 	margin-inline-start: calc(2 * var(--default-grid-baseline));
-}
-
-.folder-filters__hide-done:disabled {
-	cursor: default;
-	opacity: .6;
 }
 
 .folder-filters__sort {

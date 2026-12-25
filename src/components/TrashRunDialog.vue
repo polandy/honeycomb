@@ -82,7 +82,7 @@ const facts = computed(() => [
 			<NcButton variant="tertiary" v-bind="tip(t('honeycomb', 'Run in background'))" @click="emit('background')">
 				{{ t('honeycomb', 'Run in background') }}
 			</NcButton>
-			<BusyButton :busy="true" :busyLabel="t('honeycomb', 'Moving to trash…')" />
+			<BusyButton :busy="true" :busyLabel="t('honeycomb', 'Moving to trash…')" v-bind="tip(t('honeycomb', 'Moving to trash…'))" />
 		</template>
 	</ModalPanel>
 </template>

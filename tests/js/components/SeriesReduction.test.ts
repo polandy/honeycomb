@@ -57,7 +57,7 @@ describe('SeriesReduction', () => {
 		expect(text(wrapper)).toContain('2 series are left out, for you to compare.')
 		await thumbs(wrapper)[0]!.trigger('click')
 
-		expect(confirmButton(wrapper).attributes('disabled')).toBe('')
+		expect(confirmButton(wrapper).attributes('aria-disabled')).toBe('true')
 	})
 
 	// spec: SERIES-008.5
@@ -84,6 +84,6 @@ describe('SeriesReduction', () => {
 		const wrapper = mountDialog({ reduced: [], leftOut: 3 })
 
 		expect(text(wrapper)).toContain('No series to reduce')
-		expect(confirmButton(wrapper).attributes('disabled')).toBe('')
+		expect(confirmButton(wrapper).attributes('aria-disabled')).toBe('true')
 	})
 })

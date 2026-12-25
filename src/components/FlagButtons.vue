@@ -10,6 +10,7 @@ import { FLAG_ICONS, flagLabel } from '../cull/flag-icons.ts'
 import { FLAG } from '../logic/decision.ts'
 import { keyCap } from '../shared/hotkeys-flow.ts'
 import { t } from '../shared/l10n.ts'
+import { blockedTip } from '../shared/tooltip-flow.ts'
 
 const props = withDefaults(defineProps<{
 	/** The flag, or undefined where a selection's flags differ. */
@@ -128,11 +129,6 @@ const FLAGS: readonly { flag: Flag, key: string }[] = [
 	border-color: var(--honeycomb-unflag-fill);
 	background: var(--honeycomb-unflag-fill);
 	color: #fff;
-}
-
-.flag-buttons__button:disabled {
-	cursor: default;
-	opacity: .5;
 }
 
 @media (pointer: coarse) {

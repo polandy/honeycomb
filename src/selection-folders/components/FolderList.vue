@@ -11,7 +11,7 @@ import NcButton from '@nextcloud/vue/components/NcButton'
 import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwitch'
 import ClassBar from './ClassBar.vue'
 import FolderPlace from './FolderPlace.vue'
-import { tip } from '../../shared/tooltip-flow.ts'
+import { blockedTip, tip } from '../../shared/tooltip-flow.ts'
 import { folderPlace } from '../folder-place.ts'
 import { removeEmptyFolderText, resolvedStateText } from '../selection-folders-move-text.ts'
 import { includeFolderText, notScannedText, photosText, totalsText } from '../selection-folders-text.ts'
@@ -71,7 +71,7 @@ function resolved(folderId: number) {
 					type="button"
 					class="folder-list__open"
 					:aria-current="row.folder.folderId === props.openFolderId ? 'true' : undefined"
-					:disabled="!row.folder.scanned"
+					v-bind="blockedTip(folderPlace(row.folder.path).full, row.folder.scanned ? null : notScannedText())"
 					@click="emit('open', row.folder.folderId)">
 					<FolderPlace class="folder-list__name" :path="row.folder.path" />
 					<span class="folder-list__count">{{ row.folder.scanned ? photosText(row.verdicts.length) : notScannedText() }}</span>
@@ -141,10 +141,6 @@ function resolved(folderId: number) {
 	color: inherit;
 	text-align: start;
 	cursor: pointer;
-}
-
-.folder-list__open:disabled {
-	cursor: default;
 }
 
 .folder-list__open .class-bar {

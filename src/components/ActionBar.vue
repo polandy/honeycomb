@@ -13,6 +13,7 @@ import FlagButtons from './FlagButtons.vue'
 import StarRating from './StarRating.vue'
 import { useEditEntry } from '../edit/edit-button.ts'
 import { t } from '../shared/l10n.ts'
+import { blockedTip } from '../shared/tooltip-flow.ts'
 
 const props = withDefaults(defineProps<{
 	/** What the pictures the bar acts on share. */
@@ -235,8 +236,8 @@ const blocked = computed(() => {
 }
 
 /* Nextcloud's own button hover would bring a light background into the dark loupe. */
-.action-bar__keep-raw:hover:not(:disabled, [aria-pressed='true']),
-.action-bar__tags:hover:not(:disabled) {
+.action-bar__keep-raw:hover:not([aria-disabled='true'], [aria-pressed='true']),
+.action-bar__tags:hover:not([aria-disabled='true']) {
 	background: var(--color-background-hover);
 	color: var(--color-main-text);
 }
@@ -245,12 +246,6 @@ const blocked = computed(() => {
 	border-color: var(--color-primary-element);
 	background: var(--color-primary-element);
 	color: var(--color-primary-element-text);
-}
-
-.action-bar__keep-raw:disabled,
-.action-bar__tags:disabled {
-	cursor: default;
-	opacity: .5;
 }
 
 @media (pointer: coarse) {

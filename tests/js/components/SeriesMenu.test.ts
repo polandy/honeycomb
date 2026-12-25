@@ -112,6 +112,6 @@ describe('SeriesMenu', () => {
 	it('is disabled without a selection', () => {
 		const { wrapper } = mountMenu([])
 
-		expect(wrapper.findComponent(ActionsStub).attributes('disabled')).toBe('true')
+		expect(wrapper.findComponent(ActionsStub).attributes('aria-disabled')).toBe('true')
 	})
 })

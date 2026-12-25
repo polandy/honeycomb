@@ -23,6 +23,7 @@ import { compareSeriesLabel } from '../grid/grid-task-text.ts'
 import { COMPARED } from '../grid/grid-toolbar.ts'
 import { keyCap } from '../shared/hotkeys-flow.ts'
 import { formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
+import { blockedTip, tip } from '../shared/tooltip-flow.ts'
 
 const props = defineProps<{
 	folders: ToolbarFolders

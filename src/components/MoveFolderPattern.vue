@@ -50,6 +50,7 @@ async function insert(token: string) {
 				type="radio"
 				name="move-folder-preset"
 				:checked="template.folderChosen.value === preset"
+				v-bind="tip(labelOf(preset))"
 				@change="template.chooseFolder(preset)">
 			<span class="move-folder__label">{{ labelOf(preset) }}</span>
 			<code class="move-folder__example" translate="no">{{ example }}</code>

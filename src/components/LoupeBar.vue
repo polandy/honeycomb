@@ -9,6 +9,7 @@ import { computed } from 'vue'
 import AppIcon from './AppIcon.vue'
 import { keyCap } from '../shared/hotkeys-flow.ts'
 import { t } from '../shared/l10n.ts'
+import { blockedTip } from '../shared/tooltip-flow.ts'
 
 const props = defineProps<{
 	controls: LoupeBarControls
@@ -123,13 +124,8 @@ const decisionOff = t('honeycomb', 'No photo here to decide, or it is read only'
 }
 
 /* Nextcloud's own button hover would bring a light background into the dark loupe. */
-.loupe-bar__button:hover:not(:disabled, [aria-pressed='true']) {
+.loupe-bar__button:hover:not([aria-disabled='true'], [aria-pressed='true']) {
 	background: var(--color-background-hover);
-}
-
-.loupe-bar__button:disabled {
-	cursor: default;
-	opacity: .5;
 }
 
 .loupe-bar__key {

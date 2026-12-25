@@ -8,7 +8,7 @@ import type { DecisionFilters, RatingComparison } from '../logic/picture-filter.
 import { computed } from 'vue'
 import { nextComparison } from '../logic/picture-filter.ts'
 import { formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
-import { tip } from '../shared/tooltip-flow.ts'
+import { blockedTip, tip } from '../shared/tooltip-flow.ts'
 
 const props = defineProps<{
 	rating: number | null
@@ -64,8 +64,7 @@ function setRating(rating: number | null) {
 				type="button"
 				class="filter-bar__chip filter-bar__comparison"
 				:aria-label="comparisonLabel"
-				v-bind="tip(comparisonLabel)"
-				:disabled="props.rating === null"
+				v-bind="props.rating === null ? blockedTip(t('honeycomb', 'Rating comparison'), t('honeycomb', 'Pick a star count first')) : tip(comparisonLabel)"
 				@click="emit('update', { comparison: nextComparison(props.comparison) })">
 				{{ shown.symbol }}
 			</button>

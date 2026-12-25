@@ -11,6 +11,7 @@ import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
 import NcPopover from '@nextcloud/vue/components/NcPopover'
 import JobList from './JobList.vue'
 import { formatNumber, t } from '../shared/l10n.ts'
+import { tip } from '../shared/tooltip-flow.ts'
 
 const props = withDefaults(defineProps<{
 	/** The background jobs of the app shell (APP-001.34). */
@@ -50,7 +51,8 @@ function open(kind: JobKind) {
 					wide
 					alignment="start"
 					class="jobs-indicator__head"
-					data-jobs-trigger>
+					data-jobs-trigger
+					v-bind="tip(t('honeycomb', 'Background jobs'))">
 					<template #icon>
 						<NcLoadingIcon v-if="props.jobs.running.value > 0" :size="20" />
 					</template>

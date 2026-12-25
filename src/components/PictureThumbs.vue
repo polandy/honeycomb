@@ -15,6 +15,7 @@ import { useThumbEdits } from '../edit/thumb-edits.ts'
 import { imageMember, smallSource } from '../logic/image-tiers.ts'
 import { badgeExtension, fileKind } from '../logic/pair-badge.ts'
 import { t } from '../shared/l10n.ts'
+import { tip } from '../shared/tooltip-flow.ts'
 
 const props = withDefaults(defineProps<{
 	pictures: readonly Picture<ListingEntry>[]
@@ -48,6 +49,7 @@ const failed = reactive(new Set<string>())
 				type="button"
 				class="picture-thumbs__tile"
 				:class="`picture-thumbs__tile--${props.tone}`"
+				v-bind="tip(`${props.action}: ${picture.baseName}`)"
 				@click="emit('tap', picture)">
 				<PreviewFallback
 					v-if="failed.has(smallSource(imageMember(picture), props.imageUrl))"

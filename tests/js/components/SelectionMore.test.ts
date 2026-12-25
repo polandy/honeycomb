@@ -19,7 +19,7 @@ const STUBS = {
 const ALL: BarAction[] = ['removeRaws', 'series', 'compare', 'copy', 'move', 'download', 'tags', 'keepRaw', 'label']
 
 function mountMore(props: Record<string, unknown> = {}) {
-	return mount(SelectionMore, { props: { overflow: ALL, common: COMMON, selected: 2, decisionsOff: false, moveBlocked: null, copyBlocked: null, deleteBlocked: null, rawRemovable: 1, downloadBusy: false, seriesOffer: OFFER, ...props }, global: { stubs: STUBS } })
+	return mount(SelectionMore, { props: { overflow: ALL, common: COMMON, selected: 2, decisionsBlocked: null, moveBlocked: null, copyBlocked: null, deleteBlocked: null, rawRemovable: 1, downloadBusy: false, seriesOffer: OFFER, ...props }, global: { stubs: STUBS } })
 }
 const item = (wrapper: ReturnType<typeof mountMore>, text: string) => wrapper.findAll('button').find((found) => found.text() === text)!
 
@@ -56,9 +56,9 @@ describe('SelectionMore', () => {
 		const running = mountMore({ copyBlocked: 'A copy is running' })
 		const none = mountMore({ selected: 0 })
 
-		expect(item(running, 'Copy…').attributes('disabled')).toBeDefined()
-		expect(item(none, 'Copy…').attributes('disabled')).toBeDefined()
-		expect(item(mountMore(), 'Copy…').attributes('disabled')).toBeUndefined()
+		expect(item(running, 'Copy…').attributes('aria-disabled')).toBe('true')
+		expect(item(none, 'Copy…').attributes('aria-disabled')).toBe('true')
+		expect(item(mountMore(), 'Copy…').attributes('aria-disabled')).toBeUndefined()
 	})
 	// spec: GRID-003.22
 	it('picks a colour label and lists the series edits', async () => {
@@ -72,7 +72,7 @@ describe('SelectionMore', () => {
 	// spec: GRID-003.16, GRID-003.22
 	it('greys what the selection cannot take, with the reason where there is one', () => {
 		const wrapper = mountMore({ selected: 1, decisionsOff: true, moveBlocked: 'Moving is running', rawRemovable: 0, common: { ...COMMON, canKeepRaw: false } })
-		const off = (text: string) => item(wrapper, text).attributes('disabled') !== undefined
+		const off = (text: string) => item(wrapper, text).attributes('aria-disabled') !== undefined
 
 		expect([off('Keep RAW'), off('Tags'), off('Move…'), off('Compare'), off('Remove RAWs…'), off('Download')]).toEqual([true, true, true, true, true, false])
 	})

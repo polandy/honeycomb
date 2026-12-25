@@ -6,7 +6,7 @@
 import NcButton from '@nextcloud/vue/components/NcButton'
 import AppIcon from './AppIcon.vue'
 import { formatNumber, PLAIN_TEXT, t } from '../shared/l10n.ts'
-import { tip } from '../shared/tooltip-flow.ts'
+import { blockedTip } from '../shared/tooltip-flow.ts'
 
 const props = defineProps<{
 	/** How many assets are pending; `null` while unknown (IMMICH-004.27). */
@@ -22,8 +22,7 @@ const emit = defineEmits<{
 	<NcButton
 		variant="tertiary"
 		:ariaLabel="props.pending ? t('honeycomb', 'Write to Immich: {count}', { count: formatNumber(props.pending) }, undefined, PLAIN_TEXT) : t('honeycomb', 'Write to Immich')"
-		v-bind="tip(t('honeycomb', 'Write to Immich'))"
-		:disabled="props.pending === 0"
+		v-bind="blockedTip(t('honeycomb', 'Write to Immich'), props.pending === 0 ? t('honeycomb', 'Nothing to write') : null)"
 		@click="emit('open')">
 		<template #icon>
 			<AppIcon name="upload" />

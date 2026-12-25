@@ -4,6 +4,7 @@
 -->
 <script setup lang="ts">
 import { formatNumber, n, t } from '../shared/l10n.ts'
+import { blockedTip } from '../shared/tooltip-flow.ts'
 
 const props = withDefaults(defineProps<{
 	/** The rating, or undefined where a selection's ratings differ. */

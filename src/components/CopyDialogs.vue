@@ -19,6 +19,7 @@ import { folderName, parentName } from '../logic/move-targets.ts'
 import { ENTER_KEY, keyOrigin } from '../shared/dialog-keys.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 import { formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
+import { blockedTip, tip } from '../shared/tooltip-flow.ts'
 
 const props = withDefaults(defineProps<{
 	flow: CopyFlow

@@ -54,7 +54,7 @@ import { DEFAULT_TILE_SIZE } from '../logic/tile-size.ts'
 import { toggleBrowserFullscreen } from '../shared/fullscreen.ts'
 import { formatNumber, n, t } from '../shared/l10n.ts'
 import { useMediaQuery } from '../shared/media-query.ts'
-import { tip } from '../shared/tooltip-flow.ts'
+import { blockedTip, tip } from '../shared/tooltip-flow.ts'
 
 const props = withDefaults(defineProps<{
 	/** The opened connection's cull. */
@@ -304,7 +304,7 @@ defineExpose({
 			</NcEmptyContent>
 			<template v-else>
 				<div v-if="list.previousCursor !== null" class="immich-screen__footer immich-screen__newer">
-					<NcButton :disabled="list.previous === 'loading'" @click="showNewer">
+					<NcButton v-bind="blockedTip(t('honeycomb', 'Show newer photos'), list.previous === 'loading' ? t('honeycomb', 'Still loading') : null)" @click="showNewer">
 						{{ t('honeycomb', 'Show newer photos') }}
 					</NcButton>
 				</div>
@@ -427,8 +427,7 @@ defineExpose({
 }
 
 /* The summary row lies over the grid; what heads the body keeps clear of it. */
-.immich-screen__body--summary > .immich-screen__newer,
-.immich-screen__body--summary > .immich-screen__empty {
+.immich-screen__body--summary > :is(.immich-screen__newer, .immich-screen__empty) {
 	margin-top: 44px;
 }
 

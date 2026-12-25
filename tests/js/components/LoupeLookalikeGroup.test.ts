@@ -158,7 +158,7 @@ describe('LoupeLookalikeGroup', () => {
 		expect(wrapper.emitted('compare')).toEqual([[['/Photos/a', '/Photos/b']]])
 		await wrapper.setProps({ comparing: 'queuing' })
 		expect(note().find('button').text()).toBe('Queuing…')
-		expect(note().find('button').attributes('disabled')).toBeDefined()
+		expect(note().find('button').attributes('aria-disabled')).toBe('true')
 		await wrapper.setProps({ comparing: 'running' })
 		expect(note().text()).toContain('Comparing 145 photos on the server.')
 		expect(note().find('button').exists()).toBe(false)
@@ -335,7 +335,7 @@ describe('LoupeLookalikeGroup', () => {
 
 		expect(wrapper.emitted('setFlag')).toBeUndefined()
 		expect(wrapper.emitted('pickThisRejectRest')).toBeUndefined()
-		expect(buttonNamed(wrapper, 'Pick this, reject the other 1')!.attributes('disabled')).toBeDefined()
+		expect(buttonNamed(wrapper, 'Pick this, reject the other 1')!.attributes('aria-disabled')).toBe('true')
 	})
 
 	// spec: LOUPE-005.13, LOUPE-005.14
@@ -349,14 +349,14 @@ describe('LoupeLookalikeGroup', () => {
 		expect(shown!.find('.lookalike-card__flag').exists()).toBe(false)
 		expect(locked!.find('.lookalike-card__flag').exists()).toBe(false)
 		await near!.trigger('focusin')
-		expect(buttonNamed(wrapper, 'Pick this, reject the other 0')!.attributes('disabled')).toBeDefined()
+		expect(buttonNamed(wrapper, 'Pick this, reject the other 0')!.attributes('aria-disabled')).toBe('true')
 		await shown!.trigger('focusin')
 		await wrapper.setProps({ flags: { phase: FLAGS_PHASE.READY, flagOf: () => 'unflagged' } })
 
 		expect(near!.find('.lookalike-card__flag').exists()).toBe(true)
 		expect(near!.find('.lookalike-card__flag').text()).toBe('')
 		expect(near!.find('.flag-mark').exists()).toBe(false)
-		expect(buttonNamed(wrapper, 'Reject the other 2')!.attributes('disabled')).toBeUndefined()
+		expect(buttonNamed(wrapper, 'Reject the other 2')!.attributes('aria-disabled')).toBeUndefined()
 	})
 
 	// spec: LOUPE-005.18
@@ -364,14 +364,14 @@ describe('LoupeLookalikeGroup', () => {
 		const wrapper = mountGroup(ready(), ALL, { phase: FLAGS_PHASE.READING, flagOf: () => 'unflagged' })
 		const press = (init: KeyboardEventInit) => window.dispatchEvent(new KeyboardEvent('keydown', init))
 
-		expect(cards(wrapper)[1]!.findAll('button').every((button) => button.attributes('disabled') !== undefined)).toBe(true)
-		expect(buttonNamed(wrapper, 'Reject the other 2')!.attributes('disabled')).toBeDefined()
+		expect(cards(wrapper)[1]!.findAll('button').every((button) => button.attributes('aria-disabled') !== undefined)).toBe(true)
+		expect(buttonNamed(wrapper, 'Reject the other 2')!.attributes('aria-disabled')).toBe('true')
 		press({ key: 'P', shiftKey: true })
 		expect(wrapper.emitted('pickThisRejectRest')).toBeUndefined()
 		await wrapper.setProps({ flags: { phase: FLAGS_PHASE.FAILED, flagOf: () => 'unflagged' } })
 
 		expect(wrapper.text()).toContain('The flags could not be read.')
-		expect(cards(wrapper)[1]!.findAll('button').every((button) => button.attributes('disabled') !== undefined)).toBe(true)
+		expect(cards(wrapper)[1]!.findAll('button').every((button) => button.attributes('aria-disabled') !== undefined)).toBe(true)
 	})
 
 	// spec: LOUPE-005.15

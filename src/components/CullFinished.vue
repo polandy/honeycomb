@@ -15,6 +15,7 @@ import FlagSplitBar from './FlagSplitBar.vue'
 import { pageUrl } from '../folders/navigation-items.ts'
 import { offersRaws, RAW_CHOICE, rawsChoiceMissing } from '../logic/cull-raws.ts'
 import { formatDuration, formatFileSize, formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
+import { blockedTip, tip } from '../shared/tooltip-flow.ts'
 import { cardMarkDoneText, cardRawsRejectedText, cardRawsStayText, cardRawsText } from '../trash/raws-text.ts'
 
 const props = defineProps<{

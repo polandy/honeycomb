@@ -11,6 +11,7 @@ import ModalPanel from './ModalPanel.vue'
 import ProgressBar from './ProgressBar.vue'
 import { countOfText } from '../shared/feedback-text.ts'
 import { t } from '../shared/l10n.ts'
+import { blockedTip, tip } from '../shared/tooltip-flow.ts'
 
 const props = defineProps<{
 	/** The dialog's heading. */

@@ -227,7 +227,7 @@ describe('the move', () => {
 		await buttonIn(wrapper.element, 'Move into trip folders…')!.click()
 
 		expect(document.body.querySelector('[data-move-line]')?.textContent).toContain('Choose a folder')
-		expect(buttonIn(document.body, 'Move 0 photos')?.hasAttribute('disabled')).toBe(true)
+		expect(buttonIn(document.body, 'Move 0 photos')?.hasAttribute('aria-disabled')).toBe(true)
 		await buttonIn(document.body, 'Choose another folder…')!.click()
 
 		expect(document.body.querySelector('[data-move-picker]')).not.toBeNull()

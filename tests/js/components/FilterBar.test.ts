@@ -74,7 +74,7 @@ describe('FilterBar', () => {
 		const wrapper = mountBar()
 
 		expect(chip(wrapper, 'Any').attributes('aria-pressed')).toBe('true')
-		expect(comparison(wrapper).attributes('disabled')).toBe('')
+		expect(comparison(wrapper).attributes('aria-disabled')).toBe('true')
 		expect(comparison(wrapper).text()).toBe('≥')
 		expect(comparison(wrapper).attributes('aria-label')).toBe(`${MARK}Rating comparison: pick a star count first`)
 		// spec: APP-002.9
@@ -183,7 +183,7 @@ describe('FilterBar', () => {
 
 	// spec: GRID-002.6
 	it('resets every group, the flag filter to its default, and is disabled while none is active', async () => {
-		expect(chip(mountBar({}), 'Clear filters').attributes('disabled')).toBe('')
+		expect(chip(mountBar({}), 'Clear filters').attributes('aria-disabled')).toBe('true')
 		const wrapper = mountBar({ rating: 3, flags: new Set(['picked']) })
 
 		await chip(wrapper, 'Clear filters').trigger('click')
@@ -194,7 +194,7 @@ describe('FilterBar', () => {
 	// spec: BROWSE-002.4
 	it('resets to the view\'s own defaults, disabled while the filters are at them', async () => {
 		const browse = { ...DEFAULT_FILTERS, flags: new Set<Flag>() }
-		expect(chip(mountBar({ flags: new Set() }, undefined, browse), 'Clear filters').attributes('disabled')).toBe('')
+		expect(chip(mountBar({ flags: new Set() }, undefined, browse), 'Clear filters').attributes('aria-disabled')).toBe('true')
 		const wrapper = mountBar({}, undefined, browse)
 
 		await chip(wrapper, 'Clear filters').trigger('click')

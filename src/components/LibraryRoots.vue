@@ -5,7 +5,7 @@
 <script setup lang="ts">
 import type { Folder } from '../api/index.ts'
 
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import AppIcon from './AppIcon.vue'
 import FolderTree from './FolderTree.vue'
@@ -13,7 +13,7 @@ import { refusalText, rootNote } from '../folders/folders-text.ts'
 import { addLibraryRoot, removeLibraryRoot } from '../logic/library-roots.ts'
 import { PLAIN_TEXT, t } from '../shared/l10n.ts'
 import { logger } from '../shared/logger.ts'
-import { tip } from '../shared/tooltip-flow.ts'
+import { blockedTip, tip } from '../shared/tooltip-flow.ts'
 
 const props = defineProps<{
 	roots: readonly string[]
@@ -31,6 +31,14 @@ const emit = defineEmits<{
 const chosen = ref<string | null>(null)
 const refusal = ref<string | null>(null)
 const checking = ref(false)
+
+/** Why *Add as root* cannot run; null when it can. */
+const addBlocked = computed(() => {
+	if (checking.value) {
+		return t('honeycomb', 'Still running')
+	}
+	return chosen.value === null ? t('honeycomb', 'Choose a folder first.') : null
+})
 
 /** Why a folder of the tree cannot be a root, null when it can. */
 function disabledNote(path: string): string | null {
@@ -84,7 +92,7 @@ async function add() {
 				:listFolders="props.listFolders"
 				@toggle="onToggle" />
 		</div>
-		<NcButton :disabled="chosen === null || checking" @click="add">
+		<NcButton v-bind="blockedTip(t('honeycomb', 'Add as root'), addBlocked)" @click="add">
 			<template #icon>
 				<AppIcon name="plus" />
 			</template>

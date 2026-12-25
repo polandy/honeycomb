@@ -96,7 +96,7 @@ describe('SimilarityServerRuns', () => {
 		await flushPromises()
 
 		const button = wrapper.get('[data-run-on-server]')
-		expect(button.attributes('disabled')).toBeDefined()
+		expect(button.attributes('aria-disabled')).toBe('true')
 		await button.trigger('click')
 		expect(queue).not.toHaveBeenCalled()
 	})

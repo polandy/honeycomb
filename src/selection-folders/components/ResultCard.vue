@@ -5,8 +5,10 @@
 <script setup lang="ts">
 import type { ResultCard } from '../folder-state.ts'
 
+import { computed } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
-import { tip } from '../../shared/tooltip-flow.ts'
+import { t } from '../../shared/l10n.ts'
+import { blockedTip, tip } from '../../shared/tooltip-flow.ts'
 import { moveIntoTripText, resolvedTitleText, resultFactsText, selectionOnlyNoteText, showStayedText } from '../selection-folders-move-text.ts'
 import { removeTagsText, scanAgainText } from '../selection-folders-text.ts'
 
@@ -26,6 +28,9 @@ const emit = defineEmits<{
 	showStayed: []
 	scanAgain: []
 }>()
+
+/** Why nothing may start now; null when it may. */
+const blocked = computed(() => (props.busy ? t('honeycomb', 'Still running') : null))
 </script>
 
 <template>
@@ -40,12 +45,12 @@ const emit = defineEmits<{
 			<p class="result-card__note" data-result-note>
 				{{ selectionOnlyNoteText(props.card.selectionOnly) }}
 			</p>
-			<NcButton variant="primary" :disabled="props.busy" @click="emit('move')">
+			<NcButton variant="primary" v-bind="blockedTip(moveIntoTripText(), blocked)" @click="emit('move')">
 				{{ moveIntoTripText() }}
 			</NcButton>
 		</template>
 		<div class="result-card__links">
-			<NcButton variant="tertiary" :disabled="props.busy" @click="emit('untag')">
+			<NcButton variant="tertiary" v-bind="blockedTip(removeTagsText(), blocked)" @click="emit('untag')">
 				{{ removeTagsText() }}
 			</NcButton>
 			<NcButton
@@ -55,7 +60,7 @@ const emit = defineEmits<{
 				@click="emit('showStayed')">
 				{{ showStayedText() }}
 			</NcButton>
-			<NcButton variant="tertiary" :disabled="props.busy" @click="emit('scanAgain')">
+			<NcButton variant="tertiary" v-bind="blockedTip(scanAgainText(), blocked)" @click="emit('scanAgain')">
 				{{ scanAgainText() }}
 			</NcButton>
 		</div>

@@ -36,6 +36,7 @@ import { tierCounts, visibleGroups } from '../logic/duplicates.ts'
 import { lockedSide, PAIR_STATE, pairGroups } from '../logic/folder-pairs.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 import { t } from '../shared/l10n.ts'
+import { blockedTip, tip } from '../shared/tooltip-flow.ts'
 
 const props = withDefaults(defineProps<{
 	/** The run and the groups, kept by the app shell so the run goes on while the view is closed (DUPLICATES-004). */
@@ -284,7 +285,7 @@ const loadFailed = computed(() => props.duplicates.problem.value === 'load' && !
 						role="tab"
 						class="duplicates__tab"
 						:aria-selected="tab === each.id"
-					v-bind="tip(each.name)"
+						v-bind="tip(each.name)"
 						@click="tab = each.id">
 						{{ each.name }} <span>{{ each.count }}</span>
 					</button>
@@ -299,7 +300,7 @@ const loadFailed = computed(() => props.duplicates.problem.value === 'load' && !
 							type="checkbox"
 							data-duplicate-select-all
 							:checked="allTicked"
-							:disabled="batchableIds.length === 0"
+							v-bind="blockedTip(t('honeycomb', 'Select all suggested'), batchableIds.length === 0 ? t('honeycomb', 'Every group needs your decision first') : null)"
 							@change="tickAll(($event.target as HTMLInputElement).checked)">
 						{{ t('honeycomb', 'Select all suggested') }}
 					</label>

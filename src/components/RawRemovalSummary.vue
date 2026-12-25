@@ -18,6 +18,7 @@ import TrashFileList from './TrashFileList.vue'
 import { imageUrl as apiImageUrl } from '../api/index.ts'
 import { rawFilesOf } from '../logic/raw-removal.ts'
 import { formatFileSize, formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
+import { tip } from '../shared/tooltip-flow.ts'
 import { runningText, trashBinNote } from '../trash/trash-text.ts'
 
 const props = withDefaults(defineProps<{

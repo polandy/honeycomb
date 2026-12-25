@@ -71,6 +71,7 @@ watch(filter, () => {
 				type="button"
 				class="new-names__filter"
 				:aria-pressed="filter === each"
+				v-bind="tip(filterLabel(each))"
 				@click="filter = each">
 				{{ filterLabel(each) }}<span class="new-names__count">{{ formatNumber(counts[each]) }}</span>
 			</button>

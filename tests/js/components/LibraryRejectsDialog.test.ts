@@ -124,11 +124,11 @@ describe('LibraryRejectsDialog', () => {
 		flow.toSummary()
 		await flushPromises()
 
-		expect(wrapper.findComponent(ConfirmDialog).props('confirmDisabled')).toBe(true)
+		expect(wrapper.findComponent(ConfirmDialog).props('confirmBlocked')).toBe('Type the word above first')
 		const field = wrapper.find('input[type="text"]')
 		expect([field.attributes('autocapitalize'), field.attributes('autocorrect')]).toEqual(['none', 'off'])
 		await field.setValue('Delete')
-		expect(wrapper.findComponent(ConfirmDialog).props('confirmDisabled')).toBe(false)
+		expect(wrapper.findComponent(ConfirmDialog).props('confirmBlocked')).toBeNull()
 	})
 
 	// spec: DELETE-005.11, DELETE-005.23

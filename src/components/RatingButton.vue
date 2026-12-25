@@ -7,6 +7,7 @@ import { ref } from 'vue'
 import NcPopover from '@nextcloud/vue/components/NcPopover'
 import StarRating from './StarRating.vue'
 import { formatNumber, t } from '../shared/l10n.ts'
+import { blockedTip } from '../shared/tooltip-flow.ts'
 
 const props = withDefaults(defineProps<{
 	/** The rating, or undefined where a selection's ratings differ. */
@@ -54,11 +55,6 @@ function rate(value: number) {
 	background: var(--color-main-background);
 	color: var(--color-main-text);
 	cursor: pointer;
-}
-
-.rating-button:disabled {
-	cursor: default;
-	opacity: .5;
 }
 
 .rating-button__stars {

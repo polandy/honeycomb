@@ -60,7 +60,7 @@ describe('ImmichWriteDialog', () => {
 		const { answer, text, button } = await mountDialog()
 		expect(text()).toContain('Checking 4 photos with Immich · block 1 of 1')
 		expect(document.body.querySelector('[role="progressbar"]')?.getAttribute('aria-valuemax')).toBe('4')
-		expect(button('Write 0 changes')?.disabled).toBe(true)
+		expect(button('Write 0 changes')?.getAttribute('aria-disabled')).toBe('true')
 
 		await answer()
 
@@ -69,7 +69,7 @@ describe('ImmichWriteDialog', () => {
 		}
 		expect(text()).not.toContain('no longer rejected')
 		expect(document.body.querySelector('.immich-write-plan__thumbnail')?.getAttribute('src')).toBe('/family/top/thumbnail')
-		expect(button('Write 4 changes')?.disabled).toBe(false)
+		expect(button('Write 4 changes')?.getAttribute('aria-disabled')).toBeNull()
 	})
 
 	// spec: IMMICH-004.28
@@ -119,7 +119,7 @@ describe('ImmichWriteDialog', () => {
 		await answer()
 
 		const radio = (value: string) => [...document.body.querySelectorAll('input[type="radio"]')].find((input) => input.getAttribute('value') === value) as HTMLInputElement
-		expect(radio('trash').disabled).toBe(true)
+		expect(radio('trash').getAttribute('aria-disabled')).toBe('true')
 		expect(radio('archive').checked).toBe(true)
 		expect(text()).toContain('Your API key lacks asset.delete')
 		expect(text()).toContain('They leave the Immich timeline')
@@ -145,7 +145,7 @@ describe('ImmichWriteDialog', () => {
 		await answer()
 
 		const trash = [...document.body.querySelectorAll('input[type="radio"]')].find((input) => input.getAttribute('value') === 'trash') as HTMLInputElement
-		expect(trash.disabled).toBe(false)
+		expect(trash.getAttribute('aria-disabled')).toBeNull()
 		expect(trash.checked).toBe(true)
 		expect(text()).not.toContain('Your API key lacks')
 	})
@@ -186,7 +186,7 @@ describe('ImmichWriteDialog', () => {
 		await flushPromises()
 
 		expect(text()).toContain('Immich does not answer at the moment.')
-		expect(button('Write 0 changes')?.disabled).toBe(true)
+		expect(button('Write 0 changes')?.getAttribute('aria-disabled')).toBe('true')
 		button('Cancel')!.click()
 		await flushPromises()
 		expect(document.body.textContent).not.toContain('Immich does not answer')
@@ -200,7 +200,7 @@ describe('ImmichWriteDialog', () => {
 		button('Write 4 changes')!.click()
 		await flushPromises()
 		expect(text()).toContain('Writing block 1 of 1 · 0 of 4 photos')
-		expect(button('Cancel')?.disabled).toBe(true)
+		expect(button('Cancel')?.getAttribute('aria-disabled')).toBe('true')
 		writes[0]!.answer(writes[0]!.requests.map(({ assetId }) => ({ assetId, state: assetId === 'p1' ? 'failed' : 'written' })))
 		await flushPromises()
 

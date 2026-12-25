@@ -12,6 +12,7 @@ import { neighbourName } from '../logic/end-summary.ts'
 import { MARK } from '../loupe/end-card-text.ts'
 import { keyCap } from '../shared/hotkeys-flow.ts'
 import { t } from '../shared/l10n.ts'
+import { tip } from '../shared/tooltip-flow.ts'
 
 const props = defineProps<{
 	end: LoupeFolderEnd

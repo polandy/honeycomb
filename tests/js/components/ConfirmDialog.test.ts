@@ -85,7 +85,7 @@ describe('ConfirmDialog', () => {
 	})
 
 	it('disables the confirm button on request', () => {
-		expect(mountDialog({ confirmDisabled: true }).find('button').attributes('disabled')).toBe('')
+		expect(mountDialog({ confirmDisabled: true }).find('button').attributes('aria-disabled')).toBe('true')
 	})
 
 	// spec: DELETE-002.13, MOVE-004.17

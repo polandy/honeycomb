@@ -37,6 +37,7 @@ const refused = ref(false)
 const chips = computed(() => tagChips(props.targets))
 const matched = computed(() => tagMatches(typed.value, props.known, chips.value, props.targets.length))
 const offered = computed(() => (props.filter ? { ...matched.value, create: null } : matched.value))
+const createText = computed(() => t('honeycomb', 'Create tag "{tag}"', { tag: offered.value.create ?? '' }, undefined, PLAIN_TEXT))
 const countOf = (tag: Tag) => chips.value.find((chip) => chip.tag === tag)?.count ?? 0
 const partial = (count: number) => count > 0 && count < props.targets.length
 
@@ -165,6 +166,7 @@ function onKeydown(event: KeyboardEvent) {
 					role="option"
 					class="tag-entry__match"
 					:aria-selected="index === at"
+					v-bind="tip(match)"
 					@mousedown.prevent
 					@click="assign(match)">
 					{{ match }}
@@ -175,9 +177,10 @@ function onKeydown(event: KeyboardEvent) {
 					role="option"
 					class="tag-entry__match tag-entry__match--create"
 					aria-selected="false"
+					v-bind="tip(createText)"
 					@mousedown.prevent
 					@click="assign(offered.create)">
-					{{ t('honeycomb', 'Create tag "{tag}"', { tag: offered.create }, undefined, PLAIN_TEXT) }}
+					{{ createText }}
 				</li>
 			</ul>
 		</div>

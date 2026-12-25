@@ -51,6 +51,7 @@ async function onCreated({ parent, path }: { parent: string, path: string }) {
 					type="button"
 					class="move-dialog__chip"
 					:aria-pressed="flow.target.value === chip.path"
+					v-bind="tip(`/${chip.path}`, String(chip.key))"
 					@click="flow.choose(chip.path)">
 					<kbd>{{ chip.key }}</kbd>{{ chip.favourite ? '★ ' : '' }}{{ folderName(chip.path) }}<small>{{ parentName(chip.path) }}</small>
 				</button>

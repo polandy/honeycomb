@@ -256,7 +256,7 @@ const shown = (action: BarAction) => !plan.value.overflow.includes(action)
 	cursor: pointer;
 }
 
-.selection-bar__button:hover:not(:disabled, [aria-pressed='true']) {
+.selection-bar__button:hover:not([aria-disabled='true'], [aria-pressed='true']) {
 	background: var(--color-background-hover);
 }
 
@@ -264,11 +264,6 @@ const shown = (action: BarAction) => !plan.value.overflow.includes(action)
 	border-color: var(--color-primary-element);
 	background: var(--color-primary-element);
 	color: var(--color-primary-element-text);
-}
-
-.selection-bar__button:disabled {
-	cursor: default;
-	opacity: .5;
 }
 
 @media (pointer: coarse) {

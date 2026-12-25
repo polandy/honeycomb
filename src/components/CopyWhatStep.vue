@@ -9,6 +9,7 @@ import type { CopyWhat } from '../logic/copy-plan.ts'
 import { computed } from 'vue'
 import { COPY_CONFLICT, COPY_WHAT, planCopy } from '../logic/copy-plan.ts'
 import { formatFileSize, formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
+import { tip } from '../shared/tooltip-flow.ts'
 
 const props = defineProps<{ flow: CopyFlow }>()
 const flow = props.flow

@@ -20,7 +20,7 @@ import { copyEntries } from '../edit/copy-entries.ts'
 import { COPY_OPENER } from '../edit/copy-focus.ts'
 import { useEditEntry } from '../edit/edit-button.ts'
 import { t } from '../shared/l10n.ts'
-import { tip } from '../shared/tooltip-flow.ts'
+import { blockedTip, tip } from '../shared/tooltip-flow.ts'
 
 const props = withDefaults(defineProps<{
 	/** Whether the source offers *Move* (IMMICH-002.17). */
@@ -134,7 +134,7 @@ const copying = computed(() => (props.copySettings && edit !== null && edit.edit
 		</NcActionButton>
 		<NcActionButton
 			v-if="props.downloadable"
-			:disabled="props.downloadBusy"
+			v-entry="{ tip: blockedTip(t('honeycomb', 'Download this photo'), props.downloadBusy ? preparingDownloadText() : null) }"
 			closeAfterClick
 			@click="emit('download')">
 			<template #icon>

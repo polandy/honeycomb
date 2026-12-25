@@ -12,6 +12,7 @@ import ImmichWriteStrip from './ImmichWriteStrip.vue'
 import { changesText, conflictText, countHeadings, lacksDeleteText, picksText, protectedRejectsText, ratingConflictChoices, ratingsText, rejectAsChoices, rejectAsText, restoresText, sharedConflictChoices } from '../immich/immich-write-text.ts'
 import { WRITE_BLOCK } from '../logic/immich-write-plan.ts'
 import { t } from '../shared/l10n.ts'
+import { blockedTip } from '../shared/tooltip-flow.ts'
 
 const props = defineProps<{
 	/** The planned write, with the counts and the conflicts (IMMICH-004.6). */
@@ -49,7 +50,7 @@ const strips = computed(() => props.plan.counts.assets > WRITE_BLOCK ? NO_STRIPS
 					:key="choice.value"
 					:value="choice.value"
 					:label="choice.label"
-					:disabled="choice.value === 'trash' && !props.plan.canDelete" />
+					v-bind="blockedTip(choice.label, choice.value === 'trash' && !props.plan.canDelete ? lacksDeleteText() : null)" />
 			</NcRadioGroup>
 			<p v-if="props.plan.originalsProtected">
 				{{ protectedRejectsText() }}

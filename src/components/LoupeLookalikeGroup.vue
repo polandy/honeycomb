@@ -32,7 +32,7 @@ import { FLAGS_PHASE } from '../loupe/use-lookalike-flags.ts'
 import { useCloseKey, useDialogHotkeys } from '../shared/hotkeys-flow.ts'
 import { formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
 import { ROVING_ITEM, useRovingFocus } from '../shared/roving-focus.ts'
-import { tip } from '../shared/tooltip-flow.ts'
+import { blockedTip, tip } from '../shared/tooltip-flow.ts'
 
 const props = withDefaults(defineProps<{
 	/** The loupe's look-up of the shown photo (LOUPE-005). */
@@ -124,8 +124,16 @@ function pickRest() {
 
 /** Whether the flags may change now: read, and the focus is no locked card. */
 const flaggable = computed(() => flagsReady.value && focused.value?.locked !== true)
-/** Whether *Pick this, reject the rest* would change anything now; else its button stays, disabled (design concept §5.5). */
-const restEnabled = computed(() => flaggable.value && restCount.value > 0)
+/** Why *Pick this, reject the rest* would change nothing now; null when it would (design concept §5.5). */
+const restBlocked = computed(() => {
+	if (!flagsReady.value) {
+		return t('honeycomb', 'Still loading')
+	}
+	if (!flaggable.value) {
+		return t('honeycomb', 'This photo is locked')
+	}
+	return restCount.value === 0 ? t('honeycomb', 'No other photo to reject') : null
+})
 
 /** Switches one scope part. */
 function toggle(part: ScopePart) {
@@ -142,7 +150,7 @@ useCloseKey(TOGGLE_KEY, () => emit('backToPhoto'))
 /** The flag keys act on the focused card, `Shift+P` on the rest, `Ctrl+Z` takes back (LOUPE-005.13–.15). */
 useDialogHotkeys(() => ({
 	undo: () => void emit('undoFlagStep'),
-	'pick-rest': () => (restEnabled.value ? void pickRest() : false),
+	'pick-rest': () => (restBlocked.value === null ? void pickRest() : false),
 	decide: (intent) => {
 		const flag = intentFlag(intent)
 		const photo = focused.value
@@ -250,7 +258,7 @@ useDialogHotkeys(() => ({
 							@flag="card.photo !== null && emit('setFlag', card.photo, $event)" />
 					</ul>
 					<div v-if="!noPart" class="lookalike-group__more lookalike-group__rest">
-						<NcButton variant="primary" :disabled="!restEnabled" @click="pickRest">
+						<NcButton variant="primary" v-bind="blockedTip(restText, restBlocked)" @click="pickRest">
 							<template #icon>
 								<AppIcon :name="FLAG_ICONS.picked" />
 							</template>

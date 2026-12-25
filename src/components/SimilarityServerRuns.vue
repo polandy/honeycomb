@@ -17,7 +17,7 @@ import { browserSchedule } from '../shared/browser-schedule.ts'
 import { CULL_PATH } from '../shared/cull-path.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 import { t } from '../shared/l10n.ts'
-import { tip } from '../shared/tooltip-flow.ts'
+import { blockedTip, tip } from '../shared/tooltip-flow.ts'
 
 const props = withDefaults(defineProps<{
 	/** The folders *Run on the server* queues. */
@@ -53,7 +53,7 @@ function runOnServer(): Promise<void> {
 		<BusyButton
 			data-run-on-server
 			:busyLabel="t('honeycomb', 'Queuing…')"
-			:disabled="props.chosen.length === 0"
+			v-bind="blockedTip(t('honeycomb', 'Run on the server'), props.chosen.length === 0 ? t('honeycomb', 'Choose a folder first.') : null)"
 			:action="runOnServer">
 			{{ t('honeycomb', 'Run on the server') }}
 		</BusyButton>

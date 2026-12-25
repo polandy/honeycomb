@@ -11,7 +11,7 @@ import ProgressBar from './ProgressBar.vue'
 import { copyItemText, copyReasonText } from '../immich/immich-copy-text.ts'
 import { removalItemText, removalReasonText } from '../immich/immich-remove-text.ts'
 import { n, t } from '../shared/l10n.ts'
-import { tip } from '../shared/tooltip-flow.ts'
+import { blockedTip, tip } from '../shared/tooltip-flow.ts'
 
 const props = defineProps<{
 	job: ImmichCopyJob
@@ -42,6 +42,7 @@ const tone = computed(() => (job.status.value === 'partial' || job.status.value 
 			type="button"
 			class="immich-copy-panel__strip"
 			:aria-expanded="job.panelOpen.value"
+			v-bind="tip(job.headline.value)"
 			@click="job.panelOpen.value = !job.panelOpen.value">
 			<span class="immich-copy-panel__headline" role="status">{{ job.headline.value }}</span>
 			<span class="immich-copy-panel__detail">{{ job.detail.value }}</span>
@@ -81,7 +82,7 @@ const tone = computed(() => (job.status.value === 'partial' || job.status.value 
 				</li>
 			</ul>
 			<div class="immich-copy-panel__actions">
-				<NcButton v-if="busy" :disabled="job.status.value === 'stopping'" @click="job.stop()">
+				<NcButton v-if="busy" v-bind="blockedTip(t('honeycomb', 'Stop'), job.status.value === 'stopping' ? t('honeycomb', 'The running step ends first') : null)" @click="job.stop()">
 					{{ t('honeycomb', 'Stop') }}
 				</NcButton>
 				<NcButton

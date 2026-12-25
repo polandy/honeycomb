@@ -422,7 +422,7 @@ describe('CompareTwo', () => {
 		const wrapper = mountTwo({ loadFaces })
 		await flushPromises()
 
-		expect(button(wrapper, 'Face ▸').attributes('disabled')).toBeUndefined()
+		expect(button(wrapper, 'Face ▸').attributes('aria-disabled')).toBeUndefined()
 		await press(wrapper, 'j')
 		expect(status(wrapper)).toBe('Face 1 of 1, in photo A only (53 %).')
 		expect(text(wrapper, '.compare-two__zoom')).toBe('53 %')
@@ -436,7 +436,7 @@ describe('CompareTwo', () => {
 		expect(button(wrapper, 'Face ▸').attributes('title')).toBe('Reading the face regions…')
 		await flushPromises()
 
-		expect(button(wrapper, 'Face ▸').attributes('disabled')).toBeDefined()
+		expect(button(wrapper, 'Face ▸').attributes('aria-disabled')).toBe('true')
 		expect(button(wrapper, 'Eyes ▸').attributes('title')).toBe('No face regions in these photos\' XMP.')
 		expect(status(wrapper)).toBe('The face regions of a photo could not be read.')
 		await press(wrapper, 'j')

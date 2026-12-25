@@ -10,6 +10,7 @@ import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
 import BusyButton from './BusyButton.vue'
 import { recentEndText, recentRunText, restoreResultText } from '../duplicates/cleanup-run-text.ts'
 import { formatDateTime, t } from '../shared/l10n.ts'
+import { blockedTip, tip } from '../shared/tooltip-flow.ts'
 
 const props = withDefaults(defineProps<{
 	/** The runs of the cleanup log (DUPLICATES-006.18). */

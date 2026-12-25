@@ -60,7 +60,7 @@ describe('the move to Nextcloud dialog', () => {
 		const { dialog, copy } = await mounted({}, null)
 
 		expect(dialog.find('.immich-copy__why').text()).toBe('Name the event, e.g. Zoo')
-		expect(button(dialog, 'Next: new names').attributes('disabled')).toBeDefined()
+		expect(button(dialog, 'Next: new names').attributes('aria-disabled')).toBe('true')
 		await button(dialog, 'Custom').trigger('click')
 		await dialog.find('input[aria-label="Custom pattern"]').setValue('{nope}.{ext}')
 		expect(dialog.find('.immich-copy-destination__problem').text()).not.toBe('')
@@ -109,7 +109,7 @@ describe('the move to Nextcloud dialog', () => {
 		await flushPromises()
 
 		expect(dialog.find('[role="alert"]').text()).toBe('No permission to create files in /Photos. Go back and choose another folder.')
-		expect(button(dialog, 'Next: confirm').attributes('disabled')).toBeDefined()
+		expect(button(dialog, 'Next: confirm').attributes('aria-disabled')).toBe('true')
 		await button(dialog, 'Back').trigger('click')
 		expect(dialog.find('[aria-current="step"]').text()).toBe('1 · Destination')
 	})
@@ -131,7 +131,7 @@ describe('the copy panel', () => {
 		expect(panel.find('li[data-state="failed"]').text()).toContain('Checksum differs from Immich’s. Nothing was kept. Stays in Immich.')
 		expect(panel.find('li[data-state="verified"] code').text()).toBe('/Photos/2026/07_July/Summer-trip/20260731-101500_Summer-trip_0123.jpg')
 		expect(panel.find('.immich-copy-panel__remove').text()).toContain('2 photos have a verified copy in Nextcloud. Nothing has left Immich.')
-		expect(button(panel, 'Remove 2 from Immich…').attributes('disabled')).toBeUndefined()
+		expect(button(panel, 'Remove 2 from Immich…').attributes('aria-disabled')).toBeUndefined()
 		expect(button(panel, 'Keep in Immich').exists()).toBe(true)
 
 		await button(panel, 'Open folder').trigger('click')
@@ -211,7 +211,7 @@ describe('the copy panel', () => {
 		await flushed()
 
 		expect(confirm.find('[role="alert"]').text()).toBe('Your API key lacks asset.delete; the photos stay in Immich.')
-		expect(button(confirm, 'Remove 3 from Immich').attributes('disabled')).toBeDefined()
+		expect(button(confirm, 'Remove 3 from Immich').attributes('aria-disabled')).toBe('true')
 		await button(confirm, 'Remove 3 from Immich').trigger('click')
 		expect(removals).toEqual([])
 	})

@@ -125,7 +125,7 @@ describe('FoldersScreen', () => {
 		await row_(wrapper, 'Shared copy').find(`[aria-label="${MARK}More for Shared copy"]`).trigger('click')
 		await flushPromises()
 
-		expect(dialogButton('Cull')!.disabled).toBe(true)
+		expect(dialogButton('Cull')!.getAttribute('aria-disabled')).toBe('true')
 		expect(dialogButton('Cull with subfolders')!.getAttribute('aria-disabled')).toBe('true')
 	})
 
@@ -167,7 +167,7 @@ describe('FoldersScreen', () => {
 		await chip(wrapper, 'Filter', 'All').trigger('click')
 		await row_(wrapper, 'Shared copy').find(`[aria-label="${MARK}More for Shared copy"]`).trigger('click')
 		await flushPromises()
-		expect(dialogButton('Browse')!.disabled).toBe(false)
+		expect(dialogButton('Browse')!.getAttribute('aria-disabled')).toBeNull()
 		dialogButton('Cancel')!.click()
 		await flushPromises()
 	})
@@ -264,7 +264,7 @@ describe('FoldersScreen', () => {
 		expect(names(wrapper)).toEqual(['Big', 'Small'])
 
 		await wrapper.find('select').setValue('oldest')
-		expect(direction().attributes('disabled')).toBeDefined()
+		expect(direction().attributes('aria-disabled')).toBe('true')
 		expect(untranslatedText(wrapper.element)).toEqual([])
 	})
 

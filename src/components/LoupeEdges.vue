@@ -9,6 +9,7 @@ import { computed } from 'vue'
 import AppIcon from './AppIcon.vue'
 import { keyCap } from '../shared/hotkeys-flow.ts'
 import { t } from '../shared/l10n.ts'
+import { blockedTip } from '../shared/tooltip-flow.ts'
 
 const props = defineProps<{
 	controls: LoupeBarControls
@@ -154,12 +155,7 @@ const secondary = computed(() => (props.controls.mirrored ? 'right' : 'left'))
 }
 
 /* Nextcloud's own button hover would bring a light background into the dark loupe. */
-.loupe-edges__button:hover:not(:disabled, [aria-pressed='true']) {
+.loupe-edges__button:hover:not([aria-disabled='true'], [aria-pressed='true']) {
 	background: var(--color-background-hover);
-}
-
-.loupe-edges__button:disabled {
-	cursor: default;
-	opacity: .5;
 }
 </style>

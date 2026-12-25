@@ -69,7 +69,7 @@ describe('the scope screen', () => {
 
 		expect(wrapper.text()).toContain('Found by name in your library · 4 folders')
 		expect(rowsOf(wrapper)).toEqual([['/Photos/Auswahl 2011', false, '3 photos'], ['/Photos/best-of-2014', false, '7 photos · not a selection?'], ['/Photos/Diashow Rom 2015', false, '4 photos · Slideshow'], ['/Photos/selektion-trip-a-2010', false, '12 photos']])
-		expect(button(wrapper, 'Scan 0 folders').attributes('disabled')).toBeDefined()
+		expect(button(wrapper, 'Scan 0 folders').attributes('aria-disabled')).toBe('true')
 		expect(wrapper.text()).toContain('Tick at least one folder')
 
 		wrapper.findAllComponents(NcCheckboxRadioSwitch)[1]!.vm.$emit('update:modelValue', true)
@@ -86,11 +86,11 @@ describe('the scope screen', () => {
 
 		await button(wrapper, 'Select all').trigger('click')
 		expect(rowsOf(wrapper).map((row) => row[1])).toEqual([true, true, true])
-		expect(button(wrapper, 'Scan 3 folders').attributes('disabled')).toBeUndefined()
+		expect(button(wrapper, 'Scan 3 folders').attributes('aria-disabled')).toBeUndefined()
 
 		await button(wrapper, 'Select none').trigger('click')
 		expect(rowsOf(wrapper).map((row) => row[1])).toEqual([false, false, false])
-		expect(button(wrapper, 'Scan 0 folders').attributes('disabled')).toBeDefined()
+		expect(button(wrapper, 'Scan 0 folders').attributes('aria-disabled')).toBe('true')
 	})
 
 	// spec: SELFOLDERS-001.12
@@ -211,7 +211,7 @@ describe('the scan on the page', () => {
 		expect(button(wrapper, 'Keep culling').exists()).toBe(true)
 
 		await button(wrapper, 'Pause').trigger('click')
-		expect(button(wrapper, 'Pausing…').attributes('disabled')).toBeDefined()
+		expect(button(wrapper, 'Pausing…').attributes('aria-disabled')).toBe('true')
 		release(scanStatus({ pass: 'match', done: false }))
 		await flushPromises()
 		expect(wrapper.findComponent(RunProgress).props('text')).toBe('Paused')

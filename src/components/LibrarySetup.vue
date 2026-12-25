@@ -11,7 +11,7 @@ import AppIcon from './AppIcon.vue'
 import LibraryRoots from './LibraryRoots.vue'
 import PageTitleRow from './PageTitleRow.vue'
 import { PLAIN_TEXT, t } from '../shared/l10n.ts'
-import { tip } from '../shared/tooltip-flow.ts'
+import { blockedTip, tip } from '../shared/tooltip-flow.ts'
 
 const props = defineProps<{
 	listFolders: (path: string) => Promise<Folder[]>
@@ -72,7 +72,7 @@ watch(() => roots.value.length, async (now, before) => {
 			<NcButton
 				ref="showFolders"
 				variant="primary"
-				:disabled="roots.length === 0"
+				v-bind="blockedTip(t('honeycomb', 'Show folders'), roots.length === 0 ? t('honeycomb', 'Add a folder first') : null)"
 				@click="emit('save', roots)">
 				{{ t('honeycomb', 'Show folders') }}
 			</NcButton>

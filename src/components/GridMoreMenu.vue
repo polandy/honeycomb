@@ -134,7 +134,7 @@ const emit = defineEmits<{
 				variant="tertiary"
 				alignment="start"
 				wide
-				:disabled="rejected === 0 || filesOff !== null"
+				v-bind="blockedTip(t('honeycomb', 'Review rejects'), filesOff ?? (rejected === 0 ? t('honeycomb', 'Nothing is rejected') : null), keyCap('review-rejects'))"
 				@click="emit('reviewRejects')">
 				<template #icon>
 					<AppIcon name="review" />

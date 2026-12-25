@@ -91,7 +91,7 @@ describe('ImmichScreen', () => {
 		const { wrapper } = await mountScreen(write)
 		const button = () => wrapper.find('button[data-tip="Write to Immich"]')
 		expect(button().attributes('aria-label')).toBe('Write to Immich')
-		expect(button().attributes('disabled')).toBeUndefined()
+		expect(button().attributes('aria-disabled')).toBeUndefined()
 
 		const counting = write.refreshPending()
 		loads[0]!(Array.from({ length: 1234 }, (_, at) => candidate(`r${at}`, { flag: 'rejected' })))
@@ -103,7 +103,7 @@ describe('ImmichScreen', () => {
 		loads[1]!([])
 		await empty
 		expect(button().find('.grid-toolbar__badge').exists()).toBe(false)
-		expect(button().attributes('disabled')).toBe('')
+		expect(button().attributes('aria-disabled')).toBe('true')
 	})
 
 	// spec: IMMICH-002.18

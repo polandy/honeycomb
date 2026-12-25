@@ -49,7 +49,7 @@ describe('ActionBar', () => {
 	it('greys every decision and Tags for read-only pictures and says why', () => {
 		const wrapper = mount(ActionBar, { props: { common: MIXED, readOnly: true } })
 
-		expect(wrapper.findAll('button').filter((found) => found.attributes('disabled') === undefined)).toEqual([])
+		expect(wrapper.findAll('button').filter((found) => found.attributes('aria-disabled') === undefined)).toEqual([])
 		expect(wrapper.find('.action-bar__note').text().replaceAll(MARK, '')).toBe('Read only')
 		expect(mountBar().find('.action-bar__note').exists()).toBe(false)
 	})
@@ -61,7 +61,7 @@ describe('ActionBar', () => {
 		await button(wrapper, 'Tags').trigger('click')
 
 		expect(wrapper.emitted('tag')).toEqual([[]])
-		expect(button(mountBar({}, true), 'Tags').attributes('disabled')).toBe('')
+		expect(button(mountBar({}, true), 'Tags').attributes('aria-disabled')).toBe('true')
 	})
 
 	// spec: GRID-003.6
@@ -99,14 +99,14 @@ describe('ActionBar', () => {
 	it('disables Keep RAW without a pair and says why', () => {
 		const keepRaw = button(mountBar({ canKeepRaw: false }), 'Keep RAW: only for pairs')
 
-		expect(keepRaw.attributes('disabled')).toBe('')
+		expect(keepRaw.attributes('aria-disabled')).toBe('true')
 	})
 
 	// spec: GRID-003.1
 	it('disables every control while nothing is selected, the slot stays', () => {
 		const wrapper = mountBar({}, true)
 
-		expect(wrapper.findAll('button').every((found) => found.attributes('disabled') !== undefined)).toBe(true)
+		expect(wrapper.findAll('button').every((found) => found.attributes('aria-disabled') !== undefined)).toBe(true)
 		expect(wrapper.find('.extra').text()).toBe('3 selected')
 	})
 

@@ -56,6 +56,7 @@ function press(action: 'markDone' | 'markDoneNext') {
 			variant="primary"
 			:busyLabel="t('honeycomb', 'Marking…')"
 			:busy="props.busy && pressed === 'markDoneNext'"
+			v-bind="tip(t('honeycomb', 'Mark done and open next ›'), props.keys ? keyCap('done-next-folder') : undefined)"
 			@click="press('markDoneNext')">
 			{{ t('honeycomb', 'Mark done and open next ›') }}
 			<kbd v-if="props.keys">{{ keyCap('done-next-folder') }}</kbd>

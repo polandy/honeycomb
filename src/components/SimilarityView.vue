@@ -22,7 +22,7 @@ import { etaText } from '../hashes/pass-eta.ts'
 import { libraryFolders } from '../logic/library-roots.ts'
 import { countOfText, jobStatusText } from '../shared/feedback-text.ts'
 import { t } from '../shared/l10n.ts'
-import { tip } from '../shared/tooltip-flow.ts'
+import { blockedTip, tip } from '../shared/tooltip-flow.ts'
 
 const props = withDefaults(defineProps<{
 	/** The Similarity run, kept by the app shell so it goes on while the view is closed (APP-001.34). */
@@ -79,6 +79,13 @@ const sections = computed(() => {
 	}
 	return run.measuring.value ? [hashSection, sharpnessSection] : [hashSection]
 })
+/** Why the run cannot start; null when it can. */
+const startBlocked = computed(() => {
+	if (run.startable.value) {
+		return null
+	}
+	return run.chosen.value.length === 0 ? t('honeycomb', 'Choose a folder first.') : t('honeycomb', 'Still running')
+})
 const interruptedText = computed(() => {
 	const record = run.interrupted.value
 	return record === null ? '' : t('honeycomb', 'The last run stopped when honeycomb was left, at {done} of {total} photos.', { done: record.done, total: record.total })
@@ -132,11 +139,11 @@ function stateText(row: SimilarityFolderRow): string {
 				<NcButton
 					v-if="!run.locked.value"
 					variant="primary"
-					:disabled="!run.startable.value"
+					v-bind="blockedTip(t('honeycomb', 'Start'), startBlocked)"
 					@click="run.start()">
 					{{ t('honeycomb', 'Start') }}
 				</NcButton>
-				<NcButton v-if="going" :disabled="run.status.value === 'pausing'" @click="run.pause()">
+				<NcButton v-if="going" v-bind="blockedTip(t('honeycomb', 'Pause'), run.status.value === 'pausing' ? t('honeycomb', 'The running step ends first') : null)" @click="run.pause()">
 					{{ t('honeycomb', 'Pause') }}
 				</NcButton>
 				<NcButton

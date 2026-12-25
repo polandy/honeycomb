@@ -45,7 +45,7 @@ describe('LookalikeCopiesSection', () => {
 		const wrapper = mountSection()
 		const remove = buttonNamed(wrapper, 'Move 1 copy to trash…')!
 
-		expect(remove.attributes('disabled')).toBeUndefined()
+		expect(remove.attributes('aria-disabled')).toBeUndefined()
 		await remove.trigger('click')
 
 		expect(wrapper.emitted('askRemove')).toEqual([[COPIES]])
@@ -53,11 +53,11 @@ describe('LookalikeCopiesSection', () => {
 
 	// spec: LOUPE-005.20
 	it('keeps the button in place, disabled, while removing is not allowed or nothing would go', () => {
-		expect(buttonNamed(mountSection({ ...FREE, allowed: false }), 'Move 1 copy to trash…')!.attributes('disabled')).toBeDefined()
+		expect(buttonNamed(mountSection({ ...FREE, allowed: false }), 'Move 1 copy to trash…')!.attributes('aria-disabled')).toBe('true')
 		const undecided = { ...COPIES, keeper: null, rule: null, copies: COPIES.copies.slice(0, 2) }
 		const none = mountSection(FREE, undecided)
 		expect(none.find('[data-lookalike-remove]').text()).toBe('Move 0 copies to trash…')
-		expect(none.find('[data-lookalike-remove]').attributes('disabled')).toBeDefined()
+		expect(none.find('[data-lookalike-remove]').attributes('aria-disabled')).toBe('true')
 	})
 
 	// spec: LOUPE-005.22

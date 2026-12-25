@@ -15,6 +15,7 @@ import { percent } from '../logic/folder-row.ts'
 import { libraryTreeRows, pathsToOpen, treeMark } from '../logic/library-tree.ts'
 import { treeMove } from '../logic/tree-keys.ts'
 import { formatNumber, t } from '../shared/l10n.ts'
+import { blockedTip, tip } from '../shared/tooltip-flow.ts'
 
 const props = defineProps<{
 	tree: readonly FolderNode[]
