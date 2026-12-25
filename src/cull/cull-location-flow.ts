@@ -21,6 +21,8 @@ export interface LocatedCull {
 	readonly hidden?: () => boolean
 	/** Whether the Browse tree can open the folder, so the address may name it (BROWSE-006.12). */
 	readonly browsable?: (path: string) => boolean
+	/** Whether a folder set is on its way to open (BROWSE-006.16). */
+	readonly opening?: () => boolean
 }
 
 /** What opening the place an address names does. */
@@ -47,11 +49,28 @@ function writeAddress(api: HistoryApi, hash: string) {
 export function useCullLocation(api: HistoryApi, cull: LocatedCull, restore: LocationRestore) {
 	/** The restore on its way, null while the address follows the cull. */
 	let running: symbol | null = null
+	/** The folder set open at the end of a restore whose entry is not settled yet. */
+	let unsettled: { readonly folderSet: FolderSet | null } | null = null
 
-	/** Runs `open` while the address stays the entry's; its end names in place what is open, unless a later restore took over (BROWSE-006.14, .15). */
+	/** Settles the restored entry: names in place the folder that stayed, or adds the one chosen meanwhile; waits while that one still opens (BROWSE-006.15, .16). */
+	function settle(end: { readonly folderSet: FolderSet | null }) {
+		const stayed = cull.folderSet() === end.folderSet
+		if (stayed && cull.opening?.() === true) {
+			return
+		}
+		unsettled = null
+		if (stayed) {
+			api.write(locatedHash(cull))
+		} else {
+			writeAddress(api, locatedHash(cull))
+		}
+	}
+
+	/** Runs `open` while the address stays the entry's, then settles the entry, unless a later restore took over (BROWSE-006.14). */
 	async function restoring(open: () => Promise<void>) {
 		const run = Symbol()
 		running = run
+		unsettled = null
 		try {
 			await open()
 		} finally {
@@ -59,7 +78,8 @@ export function useCullLocation(api: HistoryApi, cull: LocatedCull, restore: Loc
 			await nextTick()
 			if (running === run) {
 				running = null
-				api.write(locatedHash(cull))
+				unsettled = { folderSet: cull.folderSet() }
+				settle(unsettled)
 			}
 		}
 	}
@@ -72,7 +92,16 @@ export function useCullLocation(api: HistoryApi, cull: LocatedCull, restore: Loc
 	}
 
 	// After the render, so the view the Browse tree puts back over an opened set is written, not the Cull it reset to.
-	watch(() => locatedHash(cull), (hash) => running === null && writeAddress(api, hash), { flush: 'post' })
+	watch([() => locatedHash(cull), () => cull.opening?.() ?? false], ([hash], [previous]) => {
+		if (running !== null) {
+			return
+		}
+		if (unsettled !== null) {
+			settle(unsettled)
+		} else if (hash !== previous) {
+			writeAddress(api, hash)
+		}
+	}, { flush: 'post' })
 
 	const hash = api.read()
 	const browse = parseBrowseHash(hash)

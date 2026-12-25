@@ -28,6 +28,8 @@ export interface FolderSetOpeningCull {
 	readonly hidden?: () => boolean
 	/** Whether the Browse tree can open the folder, so the address may name it (BROWSE-006.12). */
 	readonly browsable?: (path: string) => boolean
+	/** Whether a folder set is on its way to open (BROWSE-006.16). */
+	readonly opening?: () => boolean
 	readonly open: (set: FolderSet, entries: ListingEntry[], access: ListedAccess) => void
 	/** Lists the folder set, opens its cull and then calls `opened`. */
 	readonly list: (set: FolderSet, openCull: RecentOpener['open'], opened: () => void) => Promise<void>
@@ -77,7 +79,7 @@ export function useFolderSetOpening(location: HistoryApi, cull: FolderSetOpening
 	if (target !== null) {
 		cull.choose(target)
 	}
-	const located = { folderSet: cull.folderSet, pageView: cull.pageView, shownFileId: cull.shownFileId, ...(cull.hidden === undefined ? {} : { hidden: cull.hidden }), ...(cull.browsable === undefined ? {} : { browsable: cull.browsable }) }
+	const located = { folderSet: cull.folderSet, pageView: cull.pageView, shownFileId: cull.shownFileId, ...(cull.hidden === undefined ? {} : { hidden: cull.hidden }), ...(cull.browsable === undefined ? {} : { browsable: cull.browsable }), ...(cull.opening === undefined ? {} : { opening: cull.opening }) }
 	const restoreEntry = useCullLocation(location, located, { cull: ({ folderSet, fileId }) => openAt(folderSet, fileId), browse: cull.openBrowse })
 
 	return { openFolderSet, openAt, reload, openRecent, restoreEntry }

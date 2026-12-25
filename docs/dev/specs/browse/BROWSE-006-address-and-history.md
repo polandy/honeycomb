@@ -36,7 +36,8 @@ Back and Forward walk the folders and searches the person went through.
   Until the entry's place is open, the address stays the entry's: nothing on the way there, such as
   the loupe closing, writes it or adds an entry. If another folder is open at the end (the entry's
   folder could not be listed or is gone, or the user stayed), the entry is replaced by the
-  address of that folder. A Forward or Back pressed meanwhile takes over.
+  address of that folder. A Forward or Back pressed meanwhile takes over. A folder the user chooses
+  meanwhile keeps the entry and adds its own after it.
 - **Reload and paste.** A reload, or an address pasted into the open page, opens what the address
   names as above, once the server has finished summarising the library roots, so a folder of a
   library still being counted is not taken for gone; a pending save asks first as XMP-008.23
@@ -146,6 +147,14 @@ Back and Forward walk the folders and searches the person went through.
 - **When** the user presses browser Back
 - **Then** `B` stays open and its address replaces the entry of `A`; no entry is added
 
+### BROWSE-006.16 – A folder chosen during a Back keeps the entry
+
+- **Given** `Start`, `A` and `B` opened one after the other, browser Back pressed, and the listing
+  of `A` still on its way
+- **When** the user chooses `C`, or `B` again, in the tree
+- **Then** the entries are `Start`, `A` and the chosen folder; if that folder cannot be listed
+  either, `B` stays open as in BROWSE-006.15
+
 ## Out of scope
 
 - Which position the navigation entry reopens: BROWSE-004.
@@ -160,4 +169,4 @@ Back and Forward walk the folders and searches the person went through.
 | 2026-12-08 | A folder outside the library roots keeps the cull address (BROWSE-006.12). |
 | 2026-12-08 | A navigation entry leaves the address alone (BROWSE-006.13). |
 | 2026-12-21 | Back and Forward close the open loupe when they open another folder (.4). Back, Forward, a reload and the cull address are proven on phone and tablet by e2e (.3, .4, .7, .8, .11); the search address (.2, .5, .6) waits for Search S4. |
-| 2026-12-25 | #717: Back and Forward add no entry while they open theirs, also with the loupe open (.14); an entry that cannot be opened takes the address of the folder still open (.15). |
+| 2026-12-25 | #717: Back and Forward add no entry while they open theirs, also with the loupe open (.14); an entry that cannot be opened takes the address of the folder still open (.15); a folder chosen meanwhile keeps the entry (.16). |

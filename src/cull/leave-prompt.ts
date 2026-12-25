@@ -22,6 +22,8 @@ export function useLeavePrompt(pending: () => number, writes: SwitchWrites = NO_
 	const asking = ref(false)
 	/** Whether the question follows a failed write rather than a pending one. */
 	const failed = ref(false)
+	/** The folder switches on their way, their questions included. */
+	const switching = ref(0)
 	let leave: (() => void) | null = null
 	let stay: (() => void) | null = null
 	let switches = 0
@@ -68,8 +70,18 @@ export function useLeavePrompt(pending: () => number, writes: SwitchWrites = NO_
 		endAnswer = end
 	}
 
-	/** Writes what waits at once, then runs `go`; asks only when one of those writes failed, and only the last of overlapping switches goes on. True once `go` settled, false when it asked or was overtaken. */
+	/** Switches as `switchOrAsk` does and counts as switching until the folder is open or the question over (BROWSE-006.16). */
 	async function switchFolder(go: () => Promise<void>, onStay?: () => void): Promise<boolean> {
+		switching.value++
+		try {
+			return await switchOrAsk(go, onStay)
+		} finally {
+			fireAndLog(answer.then(() => switching.value--), FOLDER_SET_NOT_SWITCHED)
+		}
+	}
+
+	/** Writes what waits at once, then runs `go`; asks only when one of those writes failed, and only the last of overlapping switches goes on. True once `go` settled, false when it asked or was overtaken. */
+	async function switchOrAsk(go: () => Promise<void>, onStay?: () => void): Promise<boolean> {
 		const switched = ++switches
 		const finishing = writes.finishOpen?.() ?? null
 		if (finishing !== null && !await finishing) {
@@ -109,6 +121,8 @@ export function useLeavePrompt(pending: () => number, writes: SwitchWrites = NO_
 		failed,
 		request,
 		switchFolder,
+		/** Whether a folder switch is on its way. */
+		switching: () => switching.value > 0,
 		/** Resolves once no question of a folder switch is open and the folder it chose is listed (BROWSE-006.14). */
 		answered: () => answer,
 		/** Leaves after the question. */
