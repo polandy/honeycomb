@@ -246,6 +246,13 @@ final class ExportServiceTest extends TestCase {
 		$this->assertSame([], $this->created);
 	}
 
+	// spec: EDIT-008.14
+	public function testNoFreeSpaceAtAllIsAFullQuotaAndNotAnUnknownOne(): void {
+		$this->free = 0;
+
+		$this->assertRefused(NoSpaceForExportException::class);
+	}
+
 	/** @return array<string, array{int|float}> */
 	public static function enoughSpace(): array {
 		return ['exactly enough' => [strlen(self::JPEG)], 'unknown' => [-2], 'unlimited' => [-3], 'not computed' => [-1]];
@@ -311,6 +318,17 @@ final class ExportServiceTest extends TestCase {
 			$this->assertSame(['IMG.jpg' => 'theirs now'], $this->contents());
 			$this->assertSame([[], []], [$this->deleted, $this->forbidden]);
 		}
+	}
+
+	// spec: EDIT-008.12
+	public function testACleanUpFindsNothingToDoWhenTheFileIsGoneAlready(): void {
+		$this->onWrite = function (): never {
+			$this->stored = [];
+			throw new GenericFileException('disk');
+		};
+
+		$this->assertRefused(GenericFileException::class);
+		$this->assertSame([[], []], [$this->deleted, $this->recorder()->lines()]);
 	}
 
 	public function testACleanUpThatFailsIsLoggedAndTheFirstFailureIsTheAnswer(): void {

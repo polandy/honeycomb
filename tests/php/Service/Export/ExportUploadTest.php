@@ -33,6 +33,7 @@ final class ExportUploadTest extends TestCase {
 			'no temporary name' => [['error' => UPLOAD_ERR_OK, 'tmp_name' => ''], '100', self::LIMIT, InvalidRequestException::class],
 			'no temporary folder' => [['error' => UPLOAD_ERR_NO_TMP_DIR, 'tmp_name' => ''], '100', self::LIMIT, GenericFileException::class],
 			'a full disk' => [['error' => UPLOAD_ERR_CANT_WRITE, 'tmp_name' => ''], '100', self::LIMIT, GenericFileException::class],
+			'stopped by an extension of PHP' => [['error' => UPLOAD_ERR_EXTENSION, 'tmp_name' => ''], '100', self::LIMIT, GenericFileException::class],
 			'an empty body above post_max_size' => [null, (string)(self::LIMIT_BYTES + 1), self::LIMIT, UploadTooLargeException::class],
 			'an empty body of exactly post_max_size' => [null, (string)self::LIMIT_BYTES, self::LIMIT, InvalidRequestException::class],
 			'an empty body' => [null, '0', self::LIMIT, InvalidRequestException::class],
