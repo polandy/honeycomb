@@ -49,6 +49,31 @@ counter.
 
 **The size.** Every size starts from the size of the picture the edit is rendered from, turned as
 it is shown, and its crop. The device's limit is the longest edge in pixels it can render.
+The sizes offered come from the picture that was loaded, so a photo of which only a preview can be
+shown gives a copy no larger than that preview. Until it is loaded, the summary takes the size of a
+JPEG from the listing.
+
+**The device's limit** is measured once per page: one pixel is drawn into the far corner of a square
+canvas and read back, at 16384 px, then 8192 px, then 4096 px, and the first size that gives the
+pixel back is the limit. WebGL's `MAX_TEXTURE_SIZE` and `MAX_VIEWPORT_DIMS` bound it as well. Where
+none of the three gives the pixel back, the limit is 4096 px. A canvas whose drawing buffer the
+browser made smaller than asked fails instead of giving a small or black copy.
+
+**The render.** One pass into a canvas outside the page, freed afterwards. A copy smaller than the
+photo is rendered from a picture reduced in halves first, so fine detail does not flicker into
+patterns. Another size or quality drops a running render's result and renders again; the location
+only rebuilds the metadata. Closing the dialog stops the load and starts no download.
+
+**The dialog.** The action is named after its target, so for *Download* it reads *Download*. After
+a failure it reads *Try again*, the dialog stays open with its choices, and nothing is downloaded.
+A wrong name shows its reason under the field. The focus starts on the name, selected, and with a
+finger on the dialog's heading, so the screen keyboard stays closed. `Enter` in the name exports
+once the copy is ready, `Esc` closes. In *Save to* only targets that work are shown.
+
+**From Edit.** The edit is saved first and stays open. That save shows no message with *Undo*, as
+*Undo* there would change the edit under the open sliders. A failed save says so and opens no
+dialog. In the loupe's title row the button's place stays free on a photo that cannot be edited, so
+no other button moves while paging.
 
 **The metadata.** The copy has one EXIF block, right after the start of the file; it replaces
 EXIF and XMP the browser's encoder wrote. It is read from the original's EXIF block: of a JPEG,
@@ -210,3 +235,4 @@ it out of a selection.
 | 2026-12-21 | The source and sizes of a RAW picture's export (ADR 0126, task T00) |
 | 2026-12-22 | Videos are out of scope (ADR 0125) |
 | 2026-12-24 | The logic of the name, the size and the metadata (task T24): .4 to .6 without the dialog, .8, and .9 as far as no copy is built; the dialog and the server's part come with T25 and T26 |
+| 2026-12-25 | The dialog with the target *Download*, the render at full size and the measured canvas limit (task T25): .1 to .4, .10, .13, .17, the dialog's part of .6 and .9; *Nextcloud folder*, the default target, comes with T26 |

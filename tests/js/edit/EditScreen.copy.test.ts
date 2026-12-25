@@ -51,7 +51,7 @@ async function openEdit({ fake = {}, pictures = [photo(1), photo(2), photo(3)], 
 		onCarried: (step: EditStep) => order.push(`carried ${step.names.join()}`),
 		onSavedEdit: (step: EditStep) => order.push(`saved ${step.names.join()}`),
 		onUndoSaved: () => order.push('undo'),
-		onExport: () => order.push('export'),
+		onExportCopy: () => order.push('export'),
 	}, { context })
 	const { wrapper } = mounted
 	const settle = async () => {

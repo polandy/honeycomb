@@ -7,7 +7,7 @@ import type { EditSettings, SourceFacts } from '../logic/edit/schema.ts'
 import type { Size } from '../logic/loupe-zoom.ts'
 import type { CopySelection } from './edit-clipboard.ts'
 
-import { computed, nextTick, onMounted, ref, shallowRef, useTemplateRef } from 'vue'
+import { computed, nextTick, ref, shallowRef, useTemplateRef } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import AppIcon from '../components/AppIcon.vue'
 import ModalPanel from '../components/ModalPanel.vue'
@@ -20,6 +20,7 @@ import { formatNumber, t } from '../shared/l10n.ts'
 import { tip } from '../shared/tooltip-flow.ts'
 import { checkedText, confirmText, copySettingsText, groupLabel, leadText, nothingCheckedText, settingLabel, settingValue } from './copy-text.ts'
 import { checkedCount } from './edit-clipboard.ts'
+import { useFirstFocus } from './first-focus.ts'
 
 const props = withDefaults(defineProps<{
 	/** The settings of the photo to copy from. */
@@ -115,20 +116,7 @@ async function back() {
 	focus(`[data-group="${id}"] .copy-group__open`)
 }
 
-/** Whether the person used the dialog yet; until then the focus belongs to the first row, wherever a closing menu or the focus trap puts it. */
-let isUsed = false
-/** From here on the focus is the person's. */
-function used() {
-	isUsed = true
-}
-/** Brings the focus back to the first row until then. */
-function onFocusIn(event: FocusEvent) {
-	const first = levels.value?.querySelector<HTMLElement>(FIRST_ROW)
-	if (!isUsed && first && event.target !== first) {
-		first.focus()
-	}
-}
-onMounted(() => focus(FIRST_ROW))
+const firstFocus = useFirstFocus(() => levels.value?.querySelector<HTMLElement>(FIRST_ROW))
 </script>
 
 <template>
@@ -138,11 +126,8 @@ onMounted(() => focus(FIRST_ROW))
 		size="normal"
 		:title="title"
 		:container="props.container"
-		@close="emit('close')"
-		@focusin="onFocusIn"
-		@keydown.capture="used"
-		@pointerdown.capture="used"
-		@click.capture="used">
+		v-bind="firstFocus"
+		@close="emit('close')">
 		<NcButton
 			v-if="opened !== null"
 			class="copy-settings__back"

@@ -26,11 +26,13 @@ const HeadedDialog = defineComponent({ name: 'HeadedDialog', setup: (_, { slots,
 /** The dialog over an export whose parts the test sets; what it asks for is recorded. */
 function mountDialog({ state = 'ready', size = LARGE, bytes = 1_258_291, problem = null, nameProblem = null, isSlow = false, progress = null, hasEdit = true, unavailable = null, touch = false, name = 'IMG_1-edited' }: { state?: State, size?: typeof LARGE | null, bytes?: number | null, problem?: string | null, nameProblem?: string | null, isSlow?: boolean, progress?: { loaded: number, total: number } | null, hasEdit?: boolean, unavailable?: string | null, touch?: boolean, name?: string } = {}) {
 	const asked: string[] = []
-	const live = { state: ref<State>(state), problem: ref(problem), nameProblem: ref(nameProblem), isSlow: ref(isSlow), progress: shallowRef(progress), summary: shallowRef({ size, bytes }) }
+	const live = { state: ref<State>(state), problem: ref(problem), isSlow: ref(isSlow), progress: shallowRef(progress) }
 	const options = reactive<Exporting['options']>({ name, size: 'original', quality: 'high', removeLocation: false })
 	const exporting: Exporting = {
 		...live,
-		picture: shallowRef(photo(1)),
+		nameProblem: computed(() => nameProblem),
+		summary: computed(() => ({ size, bytes })),
+		picture: shallowRef<Exporting['picture']['value']>(photo(1)),
 		hasEdit: computed(() => hasEdit),
 		options,
 		sizes: computed(() => offeredSizes(size ?? { width: 1000, height: 1000 }, null, 16384)),
@@ -45,12 +47,12 @@ function mountDialog({ state = 'ready', size = LARGE, bytes = 1_258_291, problem
 		},
 	}
 	const { wrapper } = mountWithEdit(ExportDialog, { exporting, container: '.photo-loupe', touch: () => touch }, { stubs: { NcDialog: HeadedDialog } })
-	const button = (label: string) => wrapper.findAll<HTMLButtonElement>('button').find((each) => each.text() === label)!
+	const button = (label: string) => wrapper.findAll<HTMLButtonElement>('button:not([role=radio])').find((each) => each.text() === label)!
 	const group = (label: string) => wrapper.get(`[role=radiogroup][aria-label="${label}"]`)
 	const radios = (label: string) => group(label).findAll<HTMLElement>('[role=radio]').map((each) => `${each.text()} ${each.attributes('aria-checked')} ${each.attributes('tabindex')}`)
 	const field = () => wrapper.get<HTMLInputElement>('input[type=text]')
 	const summary = () => wrapper.get('.export-dialog__summary')
-	return { wrapper, live, asked, button, group, radios, field, summary }
+	return { wrapper, live, options, asked, button, group, radios, field, summary }
 }
 
 describe('the export dialog', () => {
@@ -153,6 +155,21 @@ describe('the summary line', () => {
 })
 
 describe('the file name', () => {
+	it('stays selected when the read of the edit corrects it, and not once the person placed the caret', async () => {
+		const { options, field } = mountDialog({ name: 'IMG_1-export' })
+		const { element } = field()
+		element.select()
+		options.name = 'IMG_1-edited'
+		await flushPromises()
+		expect([element.value, element.selectionStart, element.selectionEnd]).toEqual(['IMG_1-edited', 0, 12])
+
+		element.setSelectionRange(3, 3)
+		options.name = 'IMG_1-export'
+		await flushPromises()
+		expect(element.value).toBe('IMG_1-export')
+		expect(element.selectionStart).toBe(element.selectionEnd)
+	})
+
 	// spec: EDIT-008.6
 	it('shows what is wrong with it and disables Download with the reason', async () => {
 		const { wrapper, field, button, asked } = mountDialog({ name: '', nameProblem: 'Enter a name.' })

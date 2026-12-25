@@ -41,7 +41,7 @@ describe('the pixels Edit works on', () => {
 	it('are the loupe\'s own tiers', () => {
 		const { photos } = sources()
 
-		expect([photos.urlOf(photo(1), 'preview'), photos.urlOf(photo(1), 'loupe'), photos.urlOf(photo(1), 'full')]).toEqual(['/1/1024', '/1/4096', '/1/0'])
+		expect([photos.urlOf(photo(1), 'preview'), photos.urlOf(photo(1), 'loupe'), photos.fullUrlOf(photo(1))]).toEqual(['/1/1024', '/1/4096', '/1/0'])
 	})
 
 	// spec: XMP-001.40

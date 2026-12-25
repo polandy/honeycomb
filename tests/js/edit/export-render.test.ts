@@ -32,8 +32,8 @@ function renderWith(faults: Faults | null = {}, encode: Encode = jpeg) {
 	})
 	const newCanvas = () => {
 		const made = Object.assign(document.createElement('canvas'), { getContext: () => ({ drawImage: (_image: unknown, _x: number, _y: number, width: number, height: number) => sizes.push(`${width}x${height}`) }) })
-		reduced.push(made as unknown as HTMLCanvasElement) // cast: only drawImage is used
-		return reduced.at(-1)!
+		reduced.push(made)
+		return made
 	}
 	const render = (source: EditSource, settings = NO_CHANGE, size = { width: source.width, height: source.height }, quality = 90) => renderExport(source, settings, size, quality, { newRenderCanvas: () => canvas, newCanvas })
 	return { fake, canvas, render, encoded, reduced, sizes }

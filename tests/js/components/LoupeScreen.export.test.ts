@@ -48,7 +48,7 @@ async function openLoupe(index = 0, readOnly: string[] = []) {
 	wrappers.push(wrapper)
 	await flushPromises()
 	const keys = () => wrapper.findComponent(LoupeScreen).vm.loupe!.hotkeys
-	return { wrapper, opening, pictures, keys, entry: controls.entry!, dialog: () => wrapper.findComponent(ExportDialog), screen: () => wrapper.findComponent(EditScreen) }
+	return { wrapper, edit, opening, pictures, keys, entry: controls.entry!, dialog: () => wrapper.findComponent(ExportDialog), screen: () => wrapper.findComponent(EditScreen) }
 }
 
 describe('Export in the loupe', () => {
@@ -92,10 +92,11 @@ describe('Export in the loupe', () => {
 
 	// spec: EDIT-008.2
 	it('opens inside Edit once that has saved, and Edit stays open behind it', async () => {
-		const { entry, screen, dialog } = await openLoupe()
+		const { entry, edit, screen, dialog } = await openLoupe()
 		entry.open()
+		edit.open.value = { finish: async () => true }
 		await flushPromises()
-		screen().vm.$emit('export')
+		screen().vm.$emit('exportCopy')
 		await flushPromises()
 
 		expect(dialog().props('container')).toBe('.edit-screen')

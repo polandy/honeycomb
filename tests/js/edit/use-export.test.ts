@@ -12,12 +12,14 @@ import { ExportRenderError } from '../../../src/edit/export-render.ts'
 import { ExportLoadError } from '../../../src/edit/export-source.ts'
 import { useExport } from '../../../src/edit/use-export.ts'
 import { EditingUnavailableError } from '../../../src/edit/webgl-support.ts'
+import { neutral } from '../../../src/logic/edit/schema.ts'
 import { logger } from '../../../src/shared/logger.ts'
 import { buildJpeg, fullJpeg, JFIF } from '../../fixtures/edit/export/originals.ts'
 import { fakeScheduler } from '../fake-scheduler.ts'
 import { listingEntry, pictureOf } from '../logic/listing-entries.ts'
 import { deferred, exposed, fakeEditContext, NO_CHANGE, photo, SIZE, writeOf } from './edit-fakes.ts'
 
+const NEUTRAL = neutral({ kind: 'rendered' })
 const LARGE: Size = { width: 6000, height: 4000 }
 const scopes: { stop: () => void }[] = []
 beforeEach(() => void vi.spyOn(logger, 'warn').mockImplementation(() => undefined))
@@ -62,7 +64,8 @@ function exporting({ fake = {}, pixels = SIZE, full = pixels, limit = 16384, ori
 			app: { ...context.app, flushWrites: async () => void order.push('flush') },
 			read: async (picture) => {
 				order.push('read')
-				return context.read(picture)
+				const answer = await context.read(picture)
+				return 'edit' in answer ? { ...answer, edit: { ...answer.edit, size: full } } : answer
 			},
 		},
 		say: (text) => void said.push(text),
@@ -91,7 +94,7 @@ function exporting({ fake = {}, pixels = SIZE, full = pixels, limit = 16384, ori
 
 describe('opening the export', () => {
 	// spec: EDIT-008.1
-	it.each([['A photo with an edit', new Map([[1, exposed(1)]]), 'IMG_1-edited'], ['one without', new Map<number, EditSettings>(), 'IMG_1-export']])('starts with the defaults: %s', async (_what, stored, name) => {
+	it.each([['A photo with an edit', new Map([[1, exposed(1)]]), 'IMG_1-edited'], ['one without', new Map<number, EditSettings>(), 'IMG_1-export'], ['one whose sidecar holds only neutral settings', new Map([[1, NEUTRAL]]), 'IMG_1-export']])('starts with the defaults: %s', async (_what, stored, name) => {
 		const { own, open } = exporting({ fake: { stored } })
 		await open()
 

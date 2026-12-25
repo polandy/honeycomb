@@ -24,14 +24,26 @@ function deviceOf({ canvas, texture = 16384, viewport = [32768, 32768], hasWebGl
 				return { data: Uint8ClampedArray.from(made.width <= canvas && painted[0] === x && painted[1] === y && x === made.width - 1 && y === made.height - 1 ? [255, 255, 255, 255] : [0, 0, 0, 0]) }
 			},
 		}
-		return Object.assign(made, { getContext: (kind: string) => (kind === '2d' ? context : hasWebGl ? gl : null) }) as unknown as HTMLCanvasElement // cast: only the parts the probe uses
+		// A canvas keeps the kind of its first context and gives no other.
+		let first: string | null = null
+		return Object.assign(made, { getContext: (kind: string) => {
+			first ??= kind
+			return first !== kind ? null : kind === '2d' ? context : hasWebGl ? gl : null
+		} })
 	}
 	const made: HTMLCanvasElement[] = []
-	return { probed, made, limit: canvasLimit(() => {
+	const tracked = () => {
 		const canvas = newCanvas()
 		made.push(canvas)
 		return canvas
-	}) }
+	}
+	/** As the app's own, whose context is asked for when it is made. */
+	const newRenderCanvas = () => {
+		const canvas = tracked()
+		canvas.getContext('webgl2')
+		return canvas
+	}
+	return { probed, made, limit: canvasLimit(newRenderCanvas, tracked) }
 }
 
 describe('the longest edge this device renders', () => {

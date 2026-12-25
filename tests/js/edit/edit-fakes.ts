@@ -141,6 +141,7 @@ export function fakeEditContext({ stored = new Map(), write, load, read, orienta
 		orientationOf: () => thumbs.orientationOf?.() ?? orientation,
 		sizeOf: async () => SIZE,
 		urlOf: (picture, tier) => `${picture.baseName}/${tier}`,
+		fullUrlOf: (picture) => `${picture.baseName}/full`,
 		load: async (picture, url) => {
 			calls.loads.push(url)
 			return load === undefined ? sourceNamed(url, calls.closed) : load(picture.baseName, url)

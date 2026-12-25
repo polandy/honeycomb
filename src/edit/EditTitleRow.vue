@@ -23,6 +23,7 @@ import { vEntry } from './aria-disabled.ts'
 import { COPY_OPENER } from './copy-focus.ts'
 import { EDIT_SCREEN } from './edit-context.ts'
 import { resetText, savingText, whatIsSavedText } from './edit-text.ts'
+import { exportText, exportTip } from './export-text.ts'
 
 const props = defineProps<{
 	picture: Picture<SourceEntry>
@@ -47,6 +48,8 @@ const emit = defineEmits<{
 	undo: []
 	redo: []
 	reset: []
+	/** Saves and opens *Export*. */
+	export: []
 	/** Opens *What is saved*. */
 	saved: []
 	done: []
@@ -127,6 +130,16 @@ const stepTip = (can: boolean, label: string, none: string, key: string) => tip(
 						<span class="edit-title-row__glyph"><EditGlyph name="reset" /></span>
 					</template>
 					{{ resetText() }}
+				</NcActionButton>
+				<NcActionButton
+					v-entry="{ tip: props.waitText === null ? tip(exportTip(), keyCap('export')) : tip(props.waitText), blocked: props.waitText !== null }"
+					:class="{ 'edit-title-row__entry--blocked': props.waitText !== null }"
+					:closeAfterClick="props.waitText === null"
+					@click="props.waitText === null && emit('export')">
+					<template #icon>
+						<span class="edit-title-row__glyph"><EditGlyph name="export" /></span>
+					</template>
+					{{ exportText() }}
 				</NcActionButton>
 				<NcActionButton v-entry="{ tip: tip(whatIsSavedText()), blocked: false }" closeAfterClick @click="emit('saved')">
 					<template #icon>
