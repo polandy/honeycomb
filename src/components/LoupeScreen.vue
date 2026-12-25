@@ -27,7 +27,7 @@ import { useLoupeExport } from '../edit/use-loupe-export.ts'
 import { useGridSubtree } from '../grid/grid-subtree.ts'
 import { BROWSE_VIEW } from '../logic/browse-preset.ts'
 import { cullFilterName } from '../logic/context-line.ts'
-import { isRejected } from '../logic/decision.ts'
+import { COUNT_STATE, isRejected } from '../logic/decision.ts'
 import { etagVersion } from '../logic/duplicates.ts'
 import { attentionOf, endFacts, unshownIndexes } from '../logic/end-summary.ts'
 import { GRID_TIERS, imageMember } from '../logic/image-tiers.ts'
@@ -63,16 +63,18 @@ const summary = computed<LoupeEndSummary | null>(() => {
 	const unshown = shown.value === null ? [] : unshownIndexes(shown.value.pictures, seen.has)
 	return { facts: facts.value, attention: attentionOf({ failed: saves.notSaved.value, pending: saves.pending.value, unshown }) }
 })
+/** The cull's progress and whether its decided count can be shown (DECISIONS-002.26). */
+const counted = computed(() => ({ ...cull.progress.value, count: cull.countState.value }))
 /** The open folder's end with its decided count and *Mark done* offer, for the end card; in *Cull* the three counts, and a folder set's own end (LOUPE-001.37, BROWSE-003.9, .18, .19). */
 const folderEnd = computed<LoupeFolderEnd | null>(() => {
 	const end = folderTree?.end.value ?? null
 	const culling = cull.preset.value.finishes
 	const flags = culling ? flagTally(cull.pictures.value, cull.decisionOf) : null
 	if (end !== null) {
-		return { ...end, ...cull.progress.value, offer: home.done.endOffer.value, busy: home.done.busy.value, flags, summary: summary.value }
+		return { ...end, ...counted.value, offer: home.done.endOffer.value, busy: home.done.busy.value, flags, summary: summary.value }
 	}
 	const folders = folderSet.value?.paths.length ?? 0
-	return culling && folders > 1 ? { folder: '', previous: null, next: null, ...cull.progress.value, offer: null, flags, folders, summary: summary.value } : null
+	return culling && folders > 1 ? { folder: '', previous: null, next: null, ...counted.value, offer: null, flags, folders, summary: summary.value } : null
 })
 /** The open folder set's rejected and picked photos, whatever the view hides (LOUPE-001.40). */
 const flagCounts = computed(() => {
@@ -94,7 +96,7 @@ const subtree = useGridSubtree({ sections, sectioned: cull.sectioned, filters: c
 /** The label of the shown view and whether ⋯ switches it; search results are Browse (BROWSE-002.18). */
 const mode = computed<LoupeMode>(() => (results.value !== null
 	? { view: BROWSE_VIEW, progress: null, switchable: false }
-	: { view: cull.pageView.value, progress: subtree.toolbar.value ?? cull.progress.value, switchable: true }))
+	: { view: cull.pageView.value, progress: cull.countState.value === COUNT_STATE.FINAL ? subtree.toolbar.value ?? cull.progress.value : null, switchable: true }))
 const photoLoupe = useTemplateRef<InstanceType<typeof PhotoLoupe>>('photoLoupe')
 /** The group view of the shown photo's copies and similar photos (LOUPE-005.6). */
 const lookalikeGroup = useLookalikeGroup<Picture<SourceEntry>>(storage)

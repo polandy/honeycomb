@@ -19,6 +19,11 @@ describe('countLineText', () => {
 		expect(countLineText(12000, 1500, 0)).toBe('12,000 photos · 1,500 decided · 0 shown')
 	})
 
+	// spec: DECISIONS-002.26
+	it('leaves the decided part out for a null label', () => {
+		expect(countLineText(10, 7, 4, false, null)).toBe('10 photos · 4 shown')
+	})
+
 	// spec: BROWSE-005.7
 	it('marks a shown count that covers only the listed sections', () => {
 		expect(countLineText(48000, 18000, 312, true)).toBe('48,000 photos · 18,000 decided · 312+ shown')

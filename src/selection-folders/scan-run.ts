@@ -17,6 +17,7 @@ export interface ScanApi {
 
 /** Where the page's load of the last scan stands. */
 export type LoadState = 'loading' | 'ready' | 'failed'
+const LOAD_FAILED: LoadState = 'failed'
 
 /** The scan job of the page: starts, runs chunk after chunk, pauses, stops and resumes a scan the server keeps (SELFOLDERS-002.14 to 002.16). */
 export function useSelectionFolderScan(api: ScanApi, onError: (error: unknown) => void) {
@@ -28,6 +29,8 @@ export function useSelectionFolderScan(api: ScanApi, onError: (error: unknown) =
 	let stopRequested = false
 	let releasePause: (() => void) | null = null
 
+	/** Whether the last scan could not be read, so the page shows no scope screen. */
+	const loadFailed = computed(() => load.value === LOAD_FAILED)
 	/** A scan the server kept unfinished and nobody stopped: left by a reload, the page offers *Resume*. */
 	const interrupted = computed(() => status.value === 'idle' && scan.value !== null && !scan.value.done)
 	/** Where the scan stands: the current pass, its photos done and their total. */
@@ -176,5 +179,5 @@ export function useSelectionFolderScan(api: ScanApi, onError: (error: unknown) =
 		resume().catch(onError)
 	}, stop, dismiss }
 
-	return { status, scan, latest, load, interrupted, place, job, reload, start, resume, pause, stop, dismiss }
+	return { status, scan, latest, load, loadFailed, interrupted, place, job, reload, start, resume, pause, stop, dismiss }
 }
