@@ -7,7 +7,7 @@ import type { LoupeCounter } from '../../../src/logic/immich-paging.ts'
 import type { Pixel } from '../fake-canvas-2d.ts'
 
 import { flushPromises } from '@vue/test-utils'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import LoupeStage from '../../../src/components/LoupeStage.vue'
 import LoupeTitleRow from '../../../src/components/LoupeTitleRow.vue'
 import { UNDECIDED } from '../../../src/logic/decision.ts'
@@ -17,6 +17,7 @@ import { mountWithEdit, withFrames } from '../edit/mount-edit.ts'
 import { useCanvas2d } from '../fake-canvas-2d.ts'
 import { listingEntry, pictureOf } from '../logic/listing-entries.ts'
 import { pointer, tap } from './loupe-pointer.ts'
+import { ActionsStub } from './stubs.ts'
 
 withFrames()
 
@@ -209,6 +210,8 @@ describe('the info overlay in the loupe', () => {
 })
 
 describe('the button in the title row', () => {
+	afterEach(() => vi.unstubAllGlobals())
+	const atWidth = (phone: boolean) => vi.stubGlobal('matchMedia', () => ({ matches: phone, addEventListener: vi.fn(), removeEventListener: vi.fn() }))
 	const ROW = { name: 'IMG_7', index: 36, count: 120, zoom: null, infoOpen: false, filmstripOpen: true, navigationShown: false, flagButtonsShown: true }
 
 	// spec: EDIT-009.2
@@ -228,7 +231,28 @@ describe('the button in the title row', () => {
 		expect(seen).toEqual([['histogram', 'true'], ['details', 'true'], ['off', 'false']])
 	})
 
-	it('is not there on a page without the editing', () => {
-		expect(mountWithEdit(LoupeTitleRow, ROW).wrapper.find('button[aria-label="Photo info overlay"]').exists()).toBe(false)
+	it('is not there on a page without the editing, nor is its entry on a phone', () => {
+		for (const phone of [false, true]) {
+			atWidth(phone)
+			const { wrapper } = mountWithEdit(LoupeTitleRow, ROW, { stubs: { NcActions: ActionsStub } })
+			expect(wrapper.find('button[aria-label="Photo info overlay"]').exists()).toBe(false)
+			expect(wrapper.get('[data-actions="More"]').text()).toContain('Filmstrip')
+			expect(wrapper.get('[data-actions="More"]').text()).not.toContain('Photo info overlay')
+		}
+	})
+
+	// spec: EDIT-009.2
+	it('is an entry of the More menu on a phone, and only there', async () => {
+		const entries = (wrapper: ReturnType<typeof mountWithEdit>['wrapper']) => wrapper.findAll('[data-actions="More"] li').filter((item) => item.text() === 'Photo info overlay')
+		atWidth(true)
+		const { context } = fakeEditContext()
+		const { wrapper } = mountWithEdit(LoupeTitleRow, ROW, { context, stubs: { NcActions: ActionsStub } })
+		expect(wrapper.find('button[aria-label="Photo info overlay"]').exists()).toBe(false)
+		expect(entries(wrapper)).toHaveLength(1)
+		await entries(wrapper)[0]!.get('button').trigger('click')
+		expect(context.infoOverlay.state.value).toBe('histogram')
+
+		atWidth(false)
+		expect(entries(mountWithEdit(LoupeTitleRow, ROW, { context, stubs: { NcActions: ActionsStub } }).wrapper)).toHaveLength(0)
 	})
 })

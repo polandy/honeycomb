@@ -223,14 +223,17 @@ test.describe('with a finger at 360 px', () => {
 	})
 
 	// spec: EDIT-009.2
-	test('in Edit the entry in the More menu steps the overlay', async ({ page }) => {
+	test('the entry in the More menu steps the overlay, in the loupe and in Edit', async ({ page }) => {
 		const { loupe } = await openTwo(page)
-		const screen = await openEdit(page, loupe)
-		await expect(screen.getByRole('button', { name: 'Photo info overlay' })).toHaveCount(0)
-		await step(page, screen, async () => {
-			await screen.getByRole('button', { name: 'More', exact: true }).click()
-			await page.getByRole('menuitem', { name: 'Photo info overlay' }).click()
-		}, 'histogram')
+		const byMenu = async (screen: Locator, to: typeof STATES[number]) => {
+			await expect(screen.getByRole('button', { name: 'Photo info overlay' })).toHaveCount(0)
+			await step(page, screen, async () => {
+				await screen.getByRole('button', { name: 'More', exact: true }).click()
+				await page.getByRole('menuitem', { name: 'Photo info overlay' }).click()
+			}, to)
+		}
+		await byMenu(loupe, 'histogram')
+		await byMenu(await openEdit(page, loupe), 'details')
 	})
 })
 
@@ -261,8 +264,8 @@ for (const viewport of SIZES) {
 					}
 				}
 			}
-			await visit(loupe, '.photo-loupe', '.loupe-stage', ['.loupe-title-row', '.loupe-stage', '.loupe-stage__slide img', 'button[aria-label="Photo info overlay"]'])
-			expect(await touchTargetFaults(loupe.getByRole('button', { name: 'Photo info overlay' }))).toEqual([])
+			await visit(loupe, '.photo-loupe', '.loupe-stage', ['.loupe-title-row', '.loupe-title-row__status', '.loupe-title-row__name', '.loupe-stage', '.loupe-stage__slide img'])
+			expect(await touchTargetFaults(loupe.locator('.loupe-title-row'))).toEqual([])
 
 			const screen = await openEdit(page, loupe)
 			await visit(screen, '.edit-screen', '.edit-stage', ['.edit-title-row', '.edit-stage', '.edit-stage__photo', '.edit-title-row__done'])
