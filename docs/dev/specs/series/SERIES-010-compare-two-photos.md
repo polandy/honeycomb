@@ -45,7 +45,8 @@ viewer.
   The zoom step button steps Fit, 100 %, 200 % like `Z` and names the active photo's step. Each
   photo's chip says "Fit · 23 %" or "100 %", "Preview 100 %" for a picture shown from the RAW's embedded
   preview. From 100 % pixels are shown unsmoothed. Fit shows the grid's large preview; the full
-  image loads once a zoom passes 150 % of Fit.
+  image loads once a zoom passes 150 % of Fit. An edited photo (EDIT-007) is drawn as in the
+  loupe, from at most the loupe's preview tier, so it never loads the full image.
 - **Linked.** At the start a zoom or pan of either photo moves both, at the same image point.
   *Unlinked* (`L`) moves only the photo under the gesture (in blink the shown one, in wipe the
   side of the pointer), to align shifted burst frames. Linking again keeps the offset; where the
@@ -331,3 +332,4 @@ series compare dialog itself: SERIES-001.
 | 2026-12-10 | .22: *Compare* is icon-only at 480 px and below. |
 | 2026-12-14 | .22 and .13: the word stays while two are selected, and ⋯ offers *Compare 2 photos* (#415, owner could not find it on a phone). |
 | 2026-12-14 | Compact header, variant B of `docs/dev/mockup/compare-header/` (owner approval): .23–.27, .14 and the head row changed. |
+| 2026-12-25 | An edited photo is drawn from the preview tiers, peaking and the face jump follow its crop and turn (EDIT-007.2). |

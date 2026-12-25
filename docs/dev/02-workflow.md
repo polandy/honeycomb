@@ -131,6 +131,13 @@ during a task becomes an issue as above.
   it; the marker counts only in a test that runs and asserts, and `scripts/specs.sh` fails on any
   other (`docs/dev/specs/README.md` rule 4).
 
+- **Thumbnails** (`scripts/thumbnails.sh`, a convention gate): no component under `src/` binds an
+  `img` source or a background picture to a preview URL, as every small picture is drawn by
+  `EditedThumb` (or `SmallPicture`, which adds the mark), which shows its edit (EDIT-007.2). Passing
+  without a list of exceptions: `EditedThumb.vue` itself, a component that also draws
+  `EditedPicture` (the large pictures of the loupe and the compare view) and an Immich picture from
+  `thumbnailUrl`. `scripts/test-thumbnails.sh` proves it fails.
+
 ## 2.4 Before opening
 
 - `scripts/mirror.sh` runs every non-Docker CI step in CI order and prints one line per step

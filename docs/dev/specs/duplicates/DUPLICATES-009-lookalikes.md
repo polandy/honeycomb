@@ -65,8 +65,10 @@ table of its own (ADR 0123). The loupe chip and the group view are later steps.
   **done** (FOLDERS-006), the scope **part** its folder belongs to (`own`, `siblings` or `parent`,
   so the group view narrows the scope without asking again, LOUPE-005), its lead's **etag** (for the
   preview's version), its photo **members** (the file ids of its JPEG and RAW, sidecars left out, so
-  the group view saves the flag of each, LOUPE-005), the **offset** of its capture time from the
-  shown photo's in seconds (null when either has none), and **series**: same camera (make and
+  the group view saves the flag of each, LOUPE-005), its **sidecarIds** (the file ids of its
+  sidecars, by which its card reads the cached edit, EDIT-007), the **offset** of its capture time
+  from the shown photo's in seconds (null when either has none), and **series**: same camera (make
+  and
   model), both capture times known and at most 30 seconds apart, the series gap of SERIES-001.
 - **Cost.** The request reads each store in a fixed number of queries, whatever the size of the
   library or the scope; the copies compare the shown picture's group against the library's hashes
@@ -83,7 +85,7 @@ table of its own (ADR 0123). The loupe chip and the group view are later steps.
    "notChecked": 0,
    "similar": [{"fileId": 15, "name": "b.jpg", "folder": "Photos/2024", "bits": 3, "offset": 4,
      "series": true, "kind": "trip", "locked": false, "done": false, "part": "own", "etag": "abc",
-     "members": [15, 16]}],
+     "members": [15, 16], "sidecarIds": [17]}],
    "notCompared": 2, "unreadable": 0,
    "scope": {"own": {"folders": 1, "photos": 1208}, "siblings": {"folders": 11, "photos": 9412},
      "parent": {"folders": 1, "photos": 37}}}

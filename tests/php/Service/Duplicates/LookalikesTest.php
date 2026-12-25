@@ -332,6 +332,18 @@ final class LookalikesTest extends TestCase {
 		$this->assertFalse($released[0]['locked']);
 	}
 
+	// spec: EDIT-007.2
+	public function testEachSimilarPhotoNamesItsSidecars(): void {
+		$this->photo(1, self::TRIP, 'IMG_1.jpg', visual: self::ZERO);
+		$this->photo(2, self::HIKE, 'IMG_2.jpg', visual: self::bitsOff(3));
+		$this->files->sidecars[] = ['fileId' => 7, 'parent' => self::HIKE, 'name' => 'IMG_2.jpg.xmp', 'size' => 10, 'etag' => 'e7'];
+
+		/** @var list<array{members: list<int>, sidecarIds: list<int>}> $similar */
+		$similar = $this->lookUp()['similar'];
+
+		$this->assertSame([[[2], [7]]], array_map(static fn (array $photo): array => [$photo['members'], $photo['sidecarIds']], $similar));
+	}
+
 	// spec: DUPLICATES-009.9
 	public function testEachSimilarPhotoNamesItsPhotoMembers(): void {
 		$this->photo(1, self::TRIP, 'IMG_1.jpg', visual: self::ZERO);

@@ -7,6 +7,7 @@ import type { FolderPreview } from '../logic/folder-row.ts'
 import type { ImageUrlFor } from '../logic/image-tiers.ts'
 
 import { computed, ref } from 'vue'
+import EditedThumb from '../edit/EditedThumb.vue'
 import AppIcon from './AppIcon.vue'
 import { smallSource } from '../logic/image-tiers.ts'
 
@@ -35,14 +36,12 @@ function fail(key: number) {
 <template>
 	<span class="folder-cover" :class="shown.length > 0 ? `folder-cover--${shown.length}` : 'folder-cover--none'" aria-hidden="true">
 		<template v-if="shown.length > 0">
-			<img
+			<EditedThumb
 				v-for="image in shown"
 				:key="image.key"
-				:src="image.url"
-				alt=""
+				:plain="image.url"
 				loading="lazy"
-				draggable="false"
-				@error="fail(image.key)">
+				@error="fail(image.key)" />
 			<span v-if="props.done" class="folder-cover__done"><AppIcon name="check" /></span>
 		</template>
 		<span v-else class="folder-cover__icon">

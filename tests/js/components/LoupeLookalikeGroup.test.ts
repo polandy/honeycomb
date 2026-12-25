@@ -6,11 +6,14 @@ import type { LookalikeAnswer } from '../../../src/logic/lookalikes.ts'
 import type { LookalikeState } from '../../../src/loupe/loupe-lookalikes.ts'
 import type { FlagsPhase } from '../../../src/loupe/use-lookalike-flags.ts'
 
-import { enableAutoUnmount, mount } from '@vue/test-utils'
+import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it } from 'vitest'
 import LoupeLookalikeGroup from '../../../src/components/LoupeLookalikeGroup.vue'
+import { XMP_LOOKUP } from '../../../src/edit/thumb-edits.ts'
 import { isLookalikeAnswer } from '../../../src/logic/lookalikes.ts'
 import { FLAGS_PHASE } from '../../../src/loupe/use-lookalike-flags.ts'
+import { exposed, fakeEditContext, photo, writeOf } from '../edit/edit-fakes.ts'
+import { mountWithEdit, withFrames } from '../edit/mount-edit.ts'
 import { DialogStub } from './stubs.ts'
 
 const FILE = { fileId: 12, name: 'IMG_1.jpg', size: 10, etag: 'e12', role: 'rendered' }
@@ -382,5 +385,27 @@ describe('LoupeLookalikeGroup', () => {
 
 		expect(wrapper.emitted('undoFlagStep')).toBeUndefined()
 		expect(wrapper.emitted('setFlag')).toBeUndefined()
+	})
+})
+
+describe('the lookalike cards of edited photos', () => {
+	withFrames()
+
+	// spec: EDIT-007.2, EDIT-007.3
+	it('show the edit of the shown photo and of a similar one, each with its mark', async () => {
+		const { context } = fakeEditContext({ stated: new Map([[1, writeOf(exposed(1))]]) })
+		const similar = { ...SIMILAR, sidecarIds: [120] }
+		const row = { fileId: 120, kind: 'sidecar', etag: 'e', reader: 4, state: 'read', reason: null, rating: null, flag: null, colourLabel: null, keepRaw: null, orientation: null, edit: JSON.stringify({ 'crs:Exposure2012': '-1.00' }), tags: null }
+		const asked: (readonly number[])[] = []
+		const lookup = async (ids: readonly number[]) => {
+			asked.push(ids)
+			return [row]
+		}
+		const { wrapper } = mountWithEdit(LoupeLookalikeGroup, { state: ready({ ...ANSWER, copies: null, similar: [similar] }), photo: { ...PHOTO, picture: photo(1) }, scope: ALL, previewOf: () => '/preview', flags: READY_FLAGS }, { context, provide: { [XMP_LOOKUP as symbol]: lookup } })
+		await flushPromises()
+
+		expect(asked).toEqual([[120]])
+		expect(wrapper.findAll('[data-edit-key]')).toHaveLength(2)
+		expect(wrapper.findAll('.edited-mark')).toHaveLength(2)
 	})
 })

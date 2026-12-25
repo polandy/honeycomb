@@ -60,10 +60,12 @@ present, a grey struck-out slot for a missing one (*RAW only*, *JPG only*), and 
 slot for a pair marked *Keep RAW*. A HEIC photo reads *HEIC*. A grid without any RAW shows no chip;
 the loupe shows the chip beside the photo's name, and its filmstrip two small squares.
 
-A photo you edited shows its edited look in the grid and in the loupe's filmstrip, with a small
-round **Edited** mark (sliders) in its top corner. **Filters → Edited** lists only those photos. A
-browser that cannot draw edits shows the original with the mark. Nextcloud Files and Photos always
-show the original.
+A photo you edited shows its edited look in the grid, in the loupe's filmstrip and in every other
+small picture (series, similar photos, Duplicates, the delete reviews, the compare view), with a
+small round **Edited** mark (sliders) in a corner. Folder covers still show the original, and
+outside the folder you culled a photo shows as edited only once honeycomb has listed its folder.
+**Filters → Edited** lists only those photos. A browser that cannot draw edits shows the original
+with the mark. Nextcloud Files and Photos always show the original.
 
 A honey **bracket** above the tiles marks every series ([similarity](similarity.md)), like the
 frame in the loupe's filmstrip: it spans the gaps between the tiles, continues onto the next row

@@ -48,6 +48,7 @@ describe('readLookalikeGroup', () => {
 		['a similar photo of an older server, without its part', { ...ANSWER, similar: [{ ...SIMILAR, part: undefined }] }],
 		['a similar photo without its members', { ...ANSWER, similar: [{ ...SIMILAR, members: [20, '21'] }] }],
 		['a similar photo of an older server, without its members', { ...ANSWER, similar: [{ ...SIMILAR, members: undefined }] }],
+		['a similar photo with a text sidecar id', { ...ANSWER, similar: [{ ...SIMILAR, sidecarIds: ['7'] }] }],
 		['a similar photo without its etag', { ...ANSWER, similar: [{ ...SIMILAR, etag: 3 }] }],
 		['a similar photo with an unknown kind', { ...ANSWER, similar: [{ ...SIMILAR, kind: 'holiday' }] }],
 		['a similar photo with a text offset', { ...ANSWER, similar: [{ ...SIMILAR, offset: '4' }] }],
