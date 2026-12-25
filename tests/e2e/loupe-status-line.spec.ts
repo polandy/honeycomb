@@ -203,17 +203,16 @@ async function expectToastClear(page: Page, loupe: Locator, toast: Locator) {
 	const { width, height } = page.viewportSize()!
 	const size = `at ${width} x ${height}`
 	const pill = loupe.locator('.loupe-status-line__pill')
-	await expect(async () => {
-		const [a, b] = [(await toast.boundingBox())!, (await pill.boundingBox())!]
-		const overlaps = a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height
-		expect(overlaps, `toast ${JSON.stringify(a)} over pill ${JSON.stringify(b)} ${size}`).toBe(false)
-		for (const box of [a, b]) {
-			expect(box.x, size).toBeGreaterThanOrEqual(0)
-			expect(box.y, size).toBeGreaterThanOrEqual(0)
-			expect(box.x + box.width, size).toBeLessThanOrEqual(width)
-			expect(box.y + box.height, size).toBeLessThanOrEqual(height)
-		}
-	}).toPass()
+	// Both places are plain CSS, which the resize has applied by the time the boxes are read.
+	const [a, b] = [(await toast.boundingBox())!, (await pill.boundingBox())!]
+	const overlaps = a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height
+	expect(overlaps, `toast ${JSON.stringify(a)} over pill ${JSON.stringify(b)} ${size}`).toBe(false)
+	for (const box of [a, b]) {
+		expect(box.x, size).toBeGreaterThanOrEqual(0)
+		expect(box.y, size).toBeGreaterThanOrEqual(0)
+		expect(box.x + box.width, size).toBeLessThanOrEqual(width)
+		expect(box.y + box.height, size).toBeLessThanOrEqual(height)
+	}
 	await toast.getByRole('button', { name: 'Undo' }).click({ trial: true })
 	expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), size).toBeLessThanOrEqual(0)
 	// Allowed past the window: the filmstrip scrolls (LOUPE-001.19) and the stage's track holds the neighbours.
