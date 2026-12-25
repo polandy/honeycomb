@@ -22,7 +22,10 @@ function opening(open: FolderSet | null = null, shown: number | null = null, has
 		folderSet: () => open,
 		shownFileId: () => shown,
 		pageView: () => 'cull',
-		openBrowse: async (address) => void steps.push(`browse ${address?.path ?? 'entry'}`),
+		openBrowse: async (address) => {
+			steps.push(`browse ${address?.path ?? 'entry'}`)
+			return null
+		},
 		open: (set) => steps.push(`open ${set.paths.join(',')}`),
 		list: async (set, openCull, opened) => {
 			steps.push(`list ${set.paths.join(',')}`)

@@ -120,13 +120,15 @@ a glance, at any size, without waiting for a sharp image of every tile.
 
 ### GRID-001.30 – The toolbar fits a phone without sideways scroll
 
-- **Given** an open cull on a touch phone of 390 px or wider, also with *Mark done* shown
+- **Given** an open cull on a touch phone of 360 px or wider, also with *Mark done* or *Resume* shown
 - **When** the toolbar shows
 - **Then** it takes at most two rows, nothing in it leaves the viewport, and *Filters*, *Select*
   and ⋯ stay reachable; only the first row keeps room for the navigation toggle; *Mark done* is
   an entry of the ⋯ menu (BROWSE-001.13); each row keeps to one line, the counter words the
   progress without "photos" ("4 of 24 decided") and wraps its text before a button or the save
   state leaves the row, and every control keeps its 44 px touch target
+- **And** *Resume* shows its icon alone, named *Continue where you left off*; below 390 px the mode
+  label is hidden while *Resume* is offered, so the folder button keeps its touch target
 
 ### GRID-001.31 – Visible tiles load ahead of the background work
 
@@ -491,3 +493,4 @@ sort (GRID-002), selection (GRID-003), the image endpoint (IMAGES-001), keyboard
 | 2026-12-21 | A video's tile: frame, play mark, duration (.41, ADR 0125) |
 | 2026-12-23 | GRID-001.31: a cull's hash or measure waiting behind the cull's own jobs holds no image request; the budget is also measured with two cores |
 | 2026-12-24 | A tile shows its photo's edit and the *Edited* mark (EDIT-007, task T18) |
+| 2026-12-25 | GRID-001.30: from 360 px, also while *Resume* is offered: its icon alone, and below 390 px without the mode label (honeycomb-717) |
