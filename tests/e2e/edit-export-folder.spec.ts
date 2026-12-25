@@ -7,6 +7,7 @@ import { createHash, randomUUID } from 'node:crypto'
 import { expectAccessible } from './a11y.ts'
 import { ADMIN } from './admin.ts'
 import { cullFolder, resetViewState, viewStateSaved } from './cull.ts'
+import { dialogOf, exportReady } from './export-dialog.ts'
 import { apiHeaders, createFolder, exists, JPEG, trashLocations, upload } from './files.ts'
 import { occ } from './server.ts'
 import { touchTargetFaults } from './touch-targets.ts'
@@ -55,7 +56,6 @@ async function openLoupe(page: Page): Promise<{ loupe: Locator, folder: string }
 	return { loupe, folder }
 }
 
-const dialogOf = (page: Page) => page.locator('.export-dialog[role=dialog]')
 const action = (page: Page, name: string) => dialogOf(page).getByRole('button', { name, exact: true })
 const stateIs = (page: Page, state: string) => expect(dialogOf(page)).toHaveAttribute('data-state', state)
 
@@ -65,7 +65,7 @@ const tileOf = (page: Page, name: string) => page.getByRole('gridcell', { name: 
 /** Opens the dialog by its key and waits for the copy. */
 async function openExport(page: Page): Promise<Locator> {
 	await page.keyboard.press('Shift+S')
-	await stateIs(page, 'ready')
+	await exportReady(page)
 	return dialogOf(page)
 }
 
@@ -90,7 +90,7 @@ async function postExport(page: Page, folder: string, name: string, bytes: Buffe
 }
 
 // spec: EDIT-008.5, EDIT-008.11
-test('a copy goes into the photo\'s folder under the reported name, and again beside it', async ({ page }) => {
+test('a copy goes into the photo\'s folder under the reported name', async ({ page }) => {
 	const { loupe, folder } = await openLoupe(page)
 	const original = await hashOf(page, `${folder}/IMG_0001.jpg`)
 	const dialog = await openExport(page)
@@ -105,14 +105,20 @@ test('a copy goes into the photo\'s folder under the reported name, and again be
 	await expect(dialog).toBeHidden()
 	await expect(loupe.locator('.loupe-stage').getByRole('img', { name: 'IMG_0001', exact: true })).toBeVisible()
 	expect(await namesIn(page, folder)).toEqual([COPY, 'IMG_0001.jpg', 'Prints'])
-	const first = await hashOf(page, `${folder}/${COPY}`)
+	expect(await hashOf(page, `${folder}/IMG_0001.jpg`)).toBe(original)
+})
 
-	await openExport(page)
+// spec: EDIT-008.5
+test('a taken name is told, and the copy is saved beside the file that has it', async ({ page }) => {
+	const { folder } = await openLoupe(page)
+	await upload(page, `${folder}/${COPY}`, JPEG)
+	const before = [await hashOf(page, `${folder}/${COPY}`), await hashOf(page, `${folder}/IMG_0001.jpg`)]
+	const dialog = await openExport(page)
 	await expect(dialog.locator('.export-options__hint')).toHaveText(`${COPY} is already there. The copy is saved as IMG_0001-export-2.jpg.`)
 	await action(page, 'Export').click()
 	await expect(page.getByText(`Exported to ${folder}/IMG_0001-export-2.jpg`)).toBeVisible()
 	expect(await namesIn(page, folder)).toEqual(['IMG_0001-export-2.jpg', COPY, 'IMG_0001.jpg', 'Prints'])
-	expect([await hashOf(page, `${folder}/${COPY}`), await hashOf(page, `${folder}/IMG_0001.jpg`)]).toEqual([first, original])
+	expect([await hashOf(page, `${folder}/${COPY}`), await hashOf(page, `${folder}/IMG_0001.jpg`)]).toEqual(before)
 })
 
 // spec: EDIT-008.7
@@ -284,28 +290,35 @@ test('Undo moves only the copy to the trash bin', async ({ page }) => {
 	expect(trash).not.toContain(`${folder}/IMG_0001.jpg`)
 })
 
+/** Exports once and expects the toast without an Undo. */
+async function exportWithoutUndo(page: Page, path: string) {
+	await openExport(page)
+	await action(page, 'Export').click()
+	await expect(page.getByText(`Exported to ${path}`)).toBeVisible()
+	await expect(page.locator('.undo-toast').getByRole('button', { name: 'Undo', exact: true })).toHaveCount(0)
+}
+
 // spec: EDIT-008.11
-test('protected originals and a server without a trash bin offer no Undo', async ({ page }) => {
+test('a server without a trash bin offers no Undo', async ({ page }) => {
 	const { folder } = await openLoupe(page)
-	const exportOnce = async (path: string) => {
-		await openExport(page)
-		await action(page, 'Export').click()
-		await expect(page.getByText(`Exported to ${path}`)).toBeVisible()
-		await expect(page.locator('.undo-toast').getByRole('button', { name: 'Undo', exact: true })).toHaveCount(0)
-	}
 	occ(['app:disable', 'files_trashbin'])
 	try {
 		await page.goto('/index.php/apps/honeycomb/')
 		await openPhoto(page, folder)
-		await exportOnce(`${folder}/${COPY}`)
+		await exportWithoutUndo(page, `${folder}/${COPY}`)
 	} finally {
 		occ(['app:enable', 'files_trashbin'])
 	}
+})
+
+// spec: EDIT-008.11
+test('protected originals offer no Undo', async ({ page }) => {
+	const { folder } = await openLoupe(page)
 	occ(['config:app:set', 'honeycomb', 'protect_originals', '--value=yes'])
 	try {
 		await page.goto('/index.php/apps/honeycomb/')
 		await openPhoto(page, folder)
-		await exportOnce(`${folder}/IMG_0001-export-2.jpg`)
+		await exportWithoutUndo(page, `${folder}/${COPY}`)
 	} finally {
 		occ(['config:app:delete', 'honeycomb', 'protect_originals'])
 	}
@@ -353,7 +366,7 @@ test.describe('with a finger', () => {
 		await upload(page, `${folder}/${LONG_NAME}.jpg`, JPEG)
 		await expect(loupe).toBeVisible()
 		await page.keyboard.press('Shift+S')
-		await stateIs(page, 'ready')
+		await exportReady(page)
 		const dialog = dialogOf(page)
 		const box = async () => (await dialog.locator('.modal-container').boundingBox())!
 		/** The elements of the dialog past the viewport; what a cut path hides is inside its own box. */

@@ -8,6 +8,7 @@ import { readFile } from 'node:fs/promises'
 import { expectAccessible } from './a11y.ts'
 import { ADMIN } from './admin.ts'
 import { cullFolder, resetViewState, viewStateSaved } from './cull.ts'
+import { dialogOf, exportReady } from './export-dialog.ts'
 import { apiHeaders, createFolder, JPEG, upload, withCaptureTime } from './files.ts'
 import { touchTargetFaults } from './touch-targets.ts'
 
@@ -66,26 +67,19 @@ async function openLoupe(page: Page, files: Readonly<Record<string, Buffer | { w
 	return { loupe, folder }
 }
 
-const dialogOf = (page: Page) => page.locator('.export-dialog[role=dialog]')
 const summaryOf = (page: Page) => dialogOf(page).locator('.export-dialog__summary')
-
-/** Waits for the dialog's own end of loading and rendering, which is software WebGL here, then checks it ended ready. */
-async function ready(page: Page): Promise<void> {
-	await page.locator('.export-dialog[role=dialog]:not([data-state="loading"], [data-state="rendering"])').waitFor()
-	await expect(dialogOf(page)).toHaveAttribute('data-state', 'ready')
-}
 
 /** Opens the dialog by its key and waits for the copy. */
 async function openExport(page: Page): Promise<Locator> {
 	await page.keyboard.press('Shift+S')
-	await ready(page)
+	await exportReady(page)
 	return dialogOf(page)
 }
 
 /** Takes *Download* as the target instead of the default, a Nextcloud folder. */
 async function chooseDownload(page: Page): Promise<void> {
 	await dialogOf(page).getByRole('radio', { name: 'Download', exact: true }).click()
-	await ready(page)
+	await exportReady(page)
 }
 
 /** Exports with the target *Download* and gives the file. */
@@ -153,7 +147,7 @@ test('a photo is downloaded as the loupe shows it, at the size the summary names
 	await expect(summaryOf(page)).toHaveText(/^JPEG · 1800 × 600 px · [\d.,]+ [kM]B$/)
 	await dialog.getByRole('radio', { name: '1600 px' }).click()
 	await expect(summaryOf(page)).toContainText('JPEG · 1600 × 533 px')
-	await ready(page)
+	await exportReady(page)
 	const { download, bytes } = await downloaded(page)
 
 	expect(download.suggestedFilename()).toBe('IMG_0001-edited.jpg')
@@ -191,7 +185,7 @@ test('Export inside Edit saves the change first and leaves Edit open', async ({ 
 	await exposure.focus()
 	await exposure.press('ArrowRight')
 	await screen.getByRole('button', { name: 'Export', exact: true }).click()
-	await ready(page)
+	await exportReady(page)
 
 	const saved = await page.request.get(`/remote.php/dav/files/${ADMIN.username}/${folder}/IMG_0001.jpg.xmp`, { headers: await apiHeaders(page) })
 	expect(await saved.text()).toMatch(/crs:Exposure2012/)
@@ -220,7 +214,7 @@ test('a broken original says so and downloads nothing', async ({ page }) => {
 	await expect(dialog.getByRole('alert')).toHaveText('No connection. Nothing was exported.')
 	await page.unroute(original)
 	await dialog.getByRole('button', { name: 'Try again' }).click()
-	await ready(page)
+	await exportReady(page)
 	expect(downloads).toEqual([])
 })
 
@@ -247,7 +241,7 @@ for (const [device, sizes] of Object.entries(SCREENS)) {
 				await dialog.getByRole('textbox', { name: 'File name' }).fill('a/b')
 				await expect(dialog.getByRole('button', { name: 'Download', exact: true })).toHaveAttribute('aria-disabled', 'true')
 				expect(await boxes()).toEqual(before)
-				await ready(page)
+				await exportReady(page)
 				expect(await boxes()).toEqual(before)
 				await dialog.getByRole('textbox', { name: 'File name' }).fill('harbour')
 			})
@@ -274,7 +268,7 @@ test('the keyboard alone exports a copy', async ({ page }) => {
 	await dialog.getByRole('radio', { name: 'High' }).press('ArrowRight')
 	await expect(dialog.getByRole('radio', { name: 'Small' })).toBeFocused()
 	await expect(dialog.getByRole('radio', { name: 'Small' })).toHaveAttribute('aria-checked', 'true')
-	await ready(page)
+	await exportReady(page)
 	const started = page.waitForEvent('download')
 	await name.press('Enter')
 
@@ -289,7 +283,7 @@ test.describe('on a phone', () => {
 		const { loupe } = await openLoupe(page, { 'IMG_0001.jpg': JPEG })
 		await loupe.getByRole('button', { name: 'More', exact: true }).press('Enter')
 		await page.getByRole('menuitem', { name: 'Export', exact: true }).press('Enter')
-		await ready(page)
+		await exportReady(page)
 		const dialog = dialogOf(page)
 
 		await expect(dialog.getByRole('heading', { name: 'Export' })).toBeFocused()
@@ -313,7 +307,7 @@ test.describe('on a tablet', () => {
 	test('the largest picture is exported at its own size from the title row', async ({ page }) => {
 		const { loupe } = await openLoupe(page, { 'IMG_0001.jpg': LARGE })
 		await loupe.getByRole('button', { name: 'Export', exact: true }).press('Enter')
-		await ready(page)
+		await exportReady(page)
 		expect(await touchTargetFaults(dialogOf(page).locator('.modal-container'))).toEqual([])
 		const { download, bytes } = await downloaded(page)
 
