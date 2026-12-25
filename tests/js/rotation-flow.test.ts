@@ -150,4 +150,18 @@ describe('useRotation', () => {
 
 		expect(flow.turnOf(PICTURE).css).toBe('matrix(-1, 0, 0, -1, 0, 0)')
 	})
+
+	// spec: EDIT-006.12
+	it('hands the write of an undone turn on as read, and no other', async () => {
+		const asked: (boolean | undefined)[] = []
+		const flow = useRotation(shallowRef(new Map()), async (_pictures, _orientationOf, asRead) => {
+			asked.push(asRead)
+			return { written: 1, failed: [] }
+		}, (picture) => picture)
+
+		await flow.set(PICTURE, 6, true)
+		await flow.rotate(PICTURE, 'right')
+
+		expect(asked).toEqual([true, undefined])
+	})
 })

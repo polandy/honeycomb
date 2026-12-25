@@ -9,9 +9,9 @@ import { logger } from '../shared/logger.ts'
 const NOT_WRITTEN: SidecarFailureReason = 'failed'
 
 /** Writes the edits and answers what failed; a write that breaks off counts as failed on the server, for every picture. */
-export async function writeEdits(write: EditContext['write'], changes: readonly PictureEdit[]): Promise<readonly SidecarFailure[]> {
+export async function writeEdits(write: EditContext['write'], changes: readonly PictureEdit[], asRead = false): Promise<readonly SidecarFailure[]> {
 	try {
-		return await write(changes)
+		return await write(changes, asRead)
 	} catch (error) {
 		logger.error('Could not write the edit', { error })
 		return changes.flatMap(({ picture }) => {

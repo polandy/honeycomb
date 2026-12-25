@@ -153,10 +153,11 @@ Tap a tile to open the **loupe**: one photo full screen.
   settings** asks which settings to take along, **Paste settings** applies them to another photo,
   and **Copy to next** carries them to the next photo at once; they are in the ⋯ menu (on a phone in
   that of *Edit*) and beside the photo in *Edit*. In the grid, *Paste settings* in the selection's
-  **More** menu applies them to all selected photos; its **Undo** leaves a photo you edited since as
-  it is. With the *Reject* and *Next* buttons, *Edit* is in the ⋯ menu. A photo you may not change,
-  a video, a search result and a photo in Immich have no *Edit*. The keys inside *Edit* are in
-  [keyboard shortcuts](keyboard-shortcuts.md#edit).
+  **More** menu applies them to all selected photos; its **Undo** leaves a photo edited since as it
+  is, also one you edited in another tab or on another device. With the *Reject* and *Next* buttons,
+  *Edit* is in the ⋯ menu. A photo you may not change, a video, a search result and a photo in
+  Immich have no *Edit*. The keys inside *Edit* are in [keyboard
+  shortcuts](keyboard-shortcuts.md#edit).
 - **Export** (`Shift+S`) saves a copy of the photo as a new JPEG, with its edit applied, in one of
   your Nextcloud folders or on your device. The button is beside *Info*, on a phone in the ⋯ menu,
   and in *Edit*, which saves your changes first. The original and its sidecar stay as they are. A
