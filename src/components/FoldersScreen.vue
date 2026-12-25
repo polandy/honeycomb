@@ -50,6 +50,7 @@ import { fireAndLog } from '../shared/fire-and-log.ts'
 import { formatNumber, t } from '../shared/l10n.ts'
 import { useMediaQuery } from '../shared/media-query.ts'
 import { observeNearEnd } from '../shared/observe-near.ts'
+import { tip } from '../shared/tooltip-flow.ts'
 
 const props = withDefaults(defineProps<{
 	folders: FolderList
@@ -303,7 +304,7 @@ function cull(row: FolderRow, subfolders: boolean) {
 			<FoldersUpdating v-if="props.folders.updating.value !== null" :updating="props.folders.updating.value" />
 			<div v-if="props.folders.updateFailed.value" class="folders-screen__notice" role="alert">
 				<span>{{ t('honeycomb', 'Could not update the folders.') }}</span>
-				<NcButton @click="props.folders.refresh">
+				<NcButton v-bind="tip(t('honeycomb', 'Try again'))" @click="props.folders.refresh">
 					{{ t('honeycomb', 'Try again') }}
 				</NcButton>
 			</div>
@@ -318,7 +319,7 @@ function cull(row: FolderRow, subfolders: boolean) {
 				@update:hideDone="emit('update:hideDone', $event)" />
 			<p v-if="props.folders.state.value === 'ready' && hidden !== 'none'" class="folders-screen__hidden">
 				<span>{{ hidden === 'all' ? t('honeycomb', 'Every folder here is done.') : hiddenDoneText(allShown.hidden) }}</span>
-				<NcButton variant="tertiary" @click="emit('update:hideDone', false)">
+				<NcButton variant="tertiary" v-bind="tip(hidden === 'all' ? t('honeycomb', 'Show done folders') : t('honeycomb', 'Show'))" @click="emit('update:hideDone', false)">
 					{{ hidden === 'all' ? t('honeycomb', 'Show done folders') : t('honeycomb', 'Show') }}
 				</NcButton>
 			</p>
@@ -328,7 +329,7 @@ function cull(row: FolderRow, subfolders: boolean) {
 			</p>
 			<div v-else-if="props.folders.state.value === 'failed'" class="folders-screen__state" role="alert">
 				<p>{{ t('honeycomb', 'Could not load the folders.') }}</p>
-				<NcButton variant="primary" @click="props.folders.refresh">
+				<NcButton variant="primary" v-bind="tip(t('honeycomb', 'Try again'))" @click="props.folders.refresh">
 					{{ t('honeycomb', 'Try again') }}
 				</NcButton>
 			</div>

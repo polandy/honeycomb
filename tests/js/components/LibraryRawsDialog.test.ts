@@ -84,9 +84,9 @@ describe('LibraryRawsDialog', () => {
 		await flushPromises()
 
 		expect(wrapper.text()).toContain('Type remove to confirm')
-		expect(button(wrapper, 'Remove RAWs of 2 photos').attributes('disabled')).toBeDefined()
+		expect(button(wrapper, 'Remove RAWs of 2 photos').attributes('aria-disabled')).toBe('true')
 		await wrapper.find('input[type="text"]').setValue('remove')
-		expect(button(wrapper, 'Remove RAWs of 2 photos').attributes('disabled')).toBeUndefined()
+		expect(button(wrapper, 'Remove RAWs of 2 photos').attributes('aria-disabled')).toBeUndefined()
 	})
 
 	// spec: DELETE-006.8, DELETE-006.10
@@ -100,7 +100,7 @@ describe('LibraryRawsDialog', () => {
 		await flushPromises()
 		expect(wrapper.text()).toContain('RAW will be removed (0)')
 		expect(wrapper.text()).toContain('None')
-		expect(button(wrapper, 'Remove RAWs of 0 photos').attributes('disabled')).toBeDefined()
+		expect(button(wrapper, 'Remove RAWs of 0 photos').attributes('aria-disabled')).toBe('true')
 		await button(wrapper, 'Keep all RAWs').trigger('click')
 		await flushPromises()
 		expect(flow.step.value).toBe('closed')

@@ -77,7 +77,7 @@ describe('FoldersScreen subtree rows', () => {
 		expect(card().text()).toContain(`${MARK}A large subtree: loading it takes a while.`)
 		await wrapper.setProps({ includeSubfolders: true })
 		expect(card().text()).toContain(`${MARK}A large subtree: loading it takes a while.`)
-		expect(card().find('button').attributes('disabled')).toBeUndefined()
+		expect(card().find('button').attributes('aria-disabled')).toBeUndefined()
 	})
 
 	it('adds no line to the title row of a small subtree', async () => {

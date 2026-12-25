@@ -54,7 +54,7 @@ async function expectFocusWraps(page: Page, picker: Locator) {
 	const close = picker.locator('.modal-container__close')
 	await expect(picker.getByRole('switch', { name: /Include subfolders/ })).toBeFocused()
 	// Stays on the ends: what lies between loads late, and a tooltip there would take the next Escape (APP-002.5).
-	for (const [key, target] of [['Shift+Tab', close], ['Shift+Tab', picker.getByRole('button', { name: 'Cancel' })], ['Tab', close]] as const) {
+	for (const [key, target] of [['Shift+Tab', close], ['Shift+Tab', picker.getByRole('button', { name: 'Choose', exact: true })], ['Tab', close]] as const) {
 		await page.keyboard.press(key)
 		await expect(target).toBeFocused()
 	}

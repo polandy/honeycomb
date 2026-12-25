@@ -13,6 +13,7 @@ import { checkCauseText, decideCauseText, keepText, mergeTotalsText, previewFigu
 import { suggestedSide } from '../logic/pair-rule.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 import { t } from '../shared/l10n.ts'
+import { tip } from '../shared/tooltip-flow.ts'
 
 const props = defineProps<{
 	/** The pair whose rule is chosen; its `keep` is the stored rule. */
@@ -55,7 +56,8 @@ onMounted(() => fireAndLog(rule.loadPreview(), PREVIEW_FAILED))
 				v-model="model"
 				type="radio"
 				:name="groupName"
-				:value="choice.side ?? DECIDE">
+				:value="choice.side ?? DECIDE"
+				v-bind="tip(groupName)">
 			{{ choice.label }}
 			<span v-if="choice.side !== null && choice.side === suggested" class="pair-rule__suggested">{{ t('honeycomb', 'Suggested') }}</span>
 		</label>
@@ -72,7 +74,7 @@ onMounted(() => fireAndLog(rule.loadPreview(), PREVIEW_FAILED))
 			</template>
 			<template v-else-if="rule.previewFailed.value">
 				<span>{{ t('honeycomb', 'Could not load the preview.') }}</span>
-				<NcButton variant="tertiary" @click="fireAndLog(rule.loadPreview(), PREVIEW_FAILED)">
+				<NcButton variant="tertiary" v-bind="tip(t('honeycomb', 'Try again'))" @click="fireAndLog(rule.loadPreview(), PREVIEW_FAILED)">
 					{{ t('honeycomb', 'Try again') }}
 				</NcButton>
 			</template>

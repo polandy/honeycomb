@@ -12,7 +12,9 @@ import ColourLabels from './ColourLabels.vue'
 import FlagButtons from './FlagButtons.vue'
 import StarRating from './StarRating.vue'
 import { useEditEntry } from '../edit/edit-button.ts'
+import { keyCap } from '../shared/hotkeys-flow.ts'
 import { t } from '../shared/l10n.ts'
+import { blockedTip } from '../shared/tooltip-flow.ts'
 
 const props = withDefaults(defineProps<{
 	/** What the pictures the bar acts on share. */
@@ -40,7 +42,13 @@ const edit = useEditEntry()
 /** Whether the loupe's *Edit* has its place here: beside the flags, or first in the row without them (EDIT-004.1). */
 const placesEdit = computed(() => loupe.value && edit !== null && edit.offered.value && !edit.inMenu.value)
 const showsEdit = computed(() => placesEdit.value && edit?.editable.value)
-const off = computed(() => props.disabled || props.readOnly)
+/** Why the decisions cannot run; null when they can. */
+const blocked = computed(() => {
+	if (props.readOnly) {
+		return t('honeycomb', 'Read only')
+	}
+	return props.disabled ? t('honeycomb', 'Select photos first') : null
+})
 </script>
 
 <template>
@@ -49,7 +57,7 @@ const off = computed(() => props.disabled || props.readOnly)
 			<FlagButtons
 				size="large"
 				:flag="props.common.flag"
-				:disabled="off"
+				:blocked="blocked"
 				@flag="emit('decide', { kind: 'flag', flag: $event })">
 				<template v-if="placesEdit" #afterUnflag>
 					<EditButton v-if="showsEdit" size="large" @click="edit?.open()" />
@@ -60,15 +68,15 @@ const off = computed(() => props.disabled || props.readOnly)
 			<EditButton v-if="showsEdit && !props.flags" size="row" @click="edit?.open()" />
 			<slot />
 			<span v-if="props.readOnly" class="action-bar__note">{{ t('honeycomb', 'Read only') }}</span>
-			<StarRating :rating="props.common.rating" :disabled="off" @rate="emit('decide', { kind: 'rating', rating: $event })" />
-			<ColourLabels :colourLabel="props.common.colourLabel" :disabled="off" @choose="emit('decide', { kind: 'colourLabel', colourLabel: $event })" />
+			<StarRating :rating="props.common.rating" :blocked="blocked" @rate="emit('decide', { kind: 'rating', rating: $event })" />
+			<ColourLabels :colourLabel="props.common.colourLabel" :blocked="blocked" @choose="emit('decide', { kind: 'colourLabel', colourLabel: $event })" />
 			<button
 				v-if="props.keepRaw"
 				type="button"
 				class="action-bar__keep-raw"
-				:disabled="off || !props.common.canKeepRaw"
 				:aria-pressed="props.common.keepRaw === true"
 				:aria-label="props.common.canKeepRaw ? t('honeycomb', 'Keep RAW') : t('honeycomb', 'Keep RAW: only for pairs')"
+				v-bind="blockedTip(t('honeycomb', 'Keep RAW'), blocked ?? (props.common.canKeepRaw ? null : t('honeycomb', 'only for pairs')), keyCap('keep-raw'), true)"
 				@click="emit('decide', { kind: 'keepRaw' })">
 				{{ t('honeycomb', 'Keep RAW') }}
 			</button>
@@ -76,8 +84,8 @@ const off = computed(() => props.disabled || props.readOnly)
 				v-if="props.tags"
 				type="button"
 				class="action-bar__tags"
-				:disabled="off"
 				:aria-label="t('honeycomb', 'Tags')"
+				v-bind="blockedTip(t('honeycomb', 'Tags'), blocked, keyCap('tag'))"
 				@click="emit('tag')">
 				<AppIcon name="tag" />
 				<span class="action-bar__tags-text">{{ t('honeycomb', 'Tags') }}</span>
@@ -89,7 +97,7 @@ const off = computed(() => props.disabled || props.readOnly)
 			<slot name="end" />
 			<FlagButtons
 				:flag="props.common.flag"
-				:disabled="off"
+				:blocked="blocked"
 				@flag="emit('decide', { kind: 'flag', flag: $event })" />
 		</div>
 	</div>
@@ -229,8 +237,8 @@ const off = computed(() => props.disabled || props.readOnly)
 }
 
 /* Nextcloud's own button hover would bring a light background into the dark loupe. */
-.action-bar__keep-raw:hover:not(:disabled, [aria-pressed='true']),
-.action-bar__tags:hover:not(:disabled) {
+.action-bar__keep-raw:hover:not([aria-disabled='true'], [aria-pressed='true']),
+.action-bar__tags:hover:not([aria-disabled='true']) {
 	background: var(--color-background-hover);
 	color: var(--color-main-text);
 }
@@ -239,12 +247,6 @@ const off = computed(() => props.disabled || props.readOnly)
 	border-color: var(--color-primary-element);
 	background: var(--color-primary-element);
 	color: var(--color-primary-element-text);
-}
-
-.action-bar__keep-raw:disabled,
-.action-bar__tags:disabled {
-	cursor: default;
-	opacity: .5;
 }
 
 @media (pointer: coarse) {

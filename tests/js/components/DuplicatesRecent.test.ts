@@ -73,7 +73,7 @@ describe('Recent cleanups', () => {
 	// spec: DUPLICATES-006.18
 	it('disables Restore while the admin protects the originals, and shows nothing without a run', async () => {
 		const { wrapper } = await mountRecent([run()], { originalsProtected: true })
-		expect(wrapper.find('[data-recent-restore]').attributes('disabled')).toBeDefined()
+		expect(wrapper.find('[data-recent-restore]').attributes('aria-disabled')).toBe('true')
 
 		const empty = await mountRecent([])
 		expect(empty.wrapper.find('[data-recent-cleanups]').exists()).toBe(false)

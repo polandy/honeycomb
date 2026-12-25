@@ -5,6 +5,7 @@
 <script setup lang="ts">
 import NcButton from '@nextcloud/vue/components/NcButton'
 import { t } from '../shared/l10n.ts'
+import { tip } from '../shared/tooltip-flow.ts'
 
 const props = defineProps<{
 	/** The placeholders of the row. */
@@ -22,7 +23,7 @@ const emit = defineEmits<{ retry: [] }>()
 <template>
 	<div v-if="props.failed && props.first" class="grid-pending__failed photo-grid__failed">
 		<span>{{ t('honeycomb', 'Could not list this folder. Its photos are not shown.') }}</span>
-		<NcButton @click="emit('retry')">
+		<NcButton v-bind="tip(t('honeycomb', 'Try again'))" @click="emit('retry')">
 			{{ t('honeycomb', 'Try again') }}
 		</NcButton>
 	</div>

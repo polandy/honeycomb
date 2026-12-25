@@ -68,7 +68,7 @@ const stats = computed(() => [
 		:title="title"
 		:confirmLabel="props.busy ? runningText(props.progress) : confirmLabel"
 		:progress="props.progress"
-		:confirmDisabled="props.busy || !failed"
+		:confirmBlocked="props.busy ? t('honeycomb', 'Still running') : failed ? null : t('honeycomb', 'No file failed')"
 		:cancelLabel="t('honeycomb', 'Close')"
 		cancel
 		wide

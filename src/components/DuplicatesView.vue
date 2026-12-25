@@ -36,6 +36,7 @@ import { tierCounts, visibleGroups } from '../logic/duplicates.ts'
 import { lockedSide, PAIR_STATE, pairGroups } from '../logic/folder-pairs.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 import { t } from '../shared/l10n.ts'
+import { blockedTip, tip } from '../shared/tooltip-flow.ts'
 
 const props = withDefaults(defineProps<{
 	/** The run and the groups, kept by the app shell so the run goes on while the view is closed (DUPLICATES-004). */
@@ -204,7 +205,7 @@ const loadFailed = computed(() => props.duplicates.problem.value === 'load' && !
 		<PageTitleRow class="page-title-row--page-width">
 			{{ t('honeycomb', 'Duplicates') }}
 			<template #actions>
-				<NcButton variant="tertiary" @click="emit('back')">
+				<NcButton variant="tertiary" v-bind="tip(t('honeycomb', 'Back to the cull'))" @click="emit('back')">
 					<template #icon>
 						<AppIcon name="back" />
 					</template>
@@ -229,6 +230,7 @@ const loadFailed = computed(() => props.duplicates.problem.value === 'load' && !
 					role="tab"
 					class="duplicates__tab"
 					:aria-selected="byFolderTab"
+					v-bind="tip(t('honeycomb', 'By folder'))"
 					@click="showFolders()">
 					{{ t('honeycomb', 'By folder') }}
 				</button>
@@ -237,11 +239,16 @@ const loadFailed = computed(() => props.duplicates.problem.value === 'load' && !
 					role="tab"
 					class="duplicates__tab"
 					:aria-selected="!byFolderTab"
+					v-bind="tip(t('honeycomb', 'By group'))"
 					@click="byFolderTab = false">
 					{{ t('honeycomb', 'By group') }}
 				</button>
 			</div>
-			<a class="duplicates__tab duplicates__link" :href="cullUrl" @click.prevent="emit('back')">
+			<a
+				class="duplicates__tab duplicates__link"
+				:href="cullUrl"
+				v-bind="tip(t('honeycomb', 'Near-duplicates and bursts: see the series in the cull'), undefined, true)"
+				@click.prevent="emit('back')">
 				{{ t('honeycomb', 'Near-duplicates and bursts: see the series in the cull') }}
 			</a>
 			<DuplicateFolderPairs
@@ -255,7 +262,11 @@ const loadFailed = computed(() => props.duplicates.problem.value === 'load' && !
 			<template v-else-if="props.duplicates.groupsLoaded.value">
 				<div v-if="openPair !== null" class="duplicates__pair" data-pair-filter>
 					<span>{{ t('honeycomb', 'Groups in {a} and {b}', { a: openPair.a.path, b: openPair.b.path }) }}</span>
-					<NcButton variant="tertiary" data-pair-filter-clear @click="pickedPair = null">
+					<NcButton
+						variant="tertiary"
+						data-pair-filter-clear
+						v-bind="tip(t('honeycomb', 'Show all groups'))"
+						@click="pickedPair = null">
 						{{ t('honeycomb', 'Show all groups') }}
 					</NcButton>
 				</div>
@@ -274,13 +285,14 @@ const loadFailed = computed(() => props.duplicates.problem.value === 'load' && !
 						role="tab"
 						class="duplicates__tab"
 						:aria-selected="tab === each.id"
+						v-bind="tip(each.name)"
 						@click="tab = each.id">
 						{{ each.name }} <span>{{ each.count }}</span>
 					</button>
 				</div>
 				<div class="duplicates__toolbar">
 					<label class="duplicates__control">
-						<input v-model="needsDecision" type="checkbox">
+						<input v-model="needsDecision" type="checkbox" v-bind="tip(t('honeycomb', 'Needs a decision'))">
 						{{ t('honeycomb', 'Needs a decision') }}
 					</label>
 					<label v-if="batching" class="duplicates__control">
@@ -288,7 +300,7 @@ const loadFailed = computed(() => props.duplicates.problem.value === 'load' && !
 							type="checkbox"
 							data-duplicate-select-all
 							:checked="allTicked"
-							:disabled="batchableIds.length === 0"
+							v-bind="blockedTip(t('honeycomb', 'Select all suggested'), batchableIds.length === 0 ? t('honeycomb', 'Every group needs your decision first') : null)"
 							@change="tickAll(($event.target as HTMLInputElement).checked)">
 						{{ t('honeycomb', 'Select all suggested') }}
 					</label>
@@ -297,7 +309,7 @@ const loadFailed = computed(() => props.duplicates.problem.value === 'load' && !
 					</p>
 					<label class="duplicates__control">
 						{{ t('honeycomb', 'Sort') }}
-						<select v-model="sort">
+						<select v-model="sort" v-bind="tip(t('honeycomb', 'Sort'))">
 							<option value="saved">{{ t('honeycomb', 'Most saved') }}</option>
 							<option value="tier">{{ t('honeycomb', 'Tier') }}</option>
 						</select>
@@ -360,7 +372,11 @@ const loadFailed = computed(() => props.duplicates.problem.value === 'load' && !
 					<strong>{{ batchHeadText(totals.groups) }}</strong>
 					<span>{{ batchTotalsText(totals) }}</span>
 				</div>
-				<NcButton variant="primary" data-duplicate-batch-go @click="askBatch()">
+				<NcButton
+					variant="primary"
+					data-duplicate-batch-go
+					v-bind="tip(t('honeycomb', 'Review and move to trash…'))"
+					@click="askBatch()">
 					{{ t('honeycomb', 'Review and move to trash…') }}
 				</NcButton>
 			</div>
@@ -369,7 +385,11 @@ const loadFailed = computed(() => props.duplicates.problem.value === 'load' && !
 					<strong>{{ pairFollowText(review.removals.length) }}</strong>
 					<span>{{ pairTotalsText(reviewTotals, review.stay) }}</span>
 				</div>
-				<NcButton variant="primary" data-pair-review-go @click="askReview()">
+				<NcButton
+					variant="primary"
+					data-pair-review-go
+					v-bind="tip(t('honeycomb', 'Review and move…'))"
+					@click="askReview()">
 					{{ t('honeycomb', 'Review and move…') }}
 				</NcButton>
 			</div>

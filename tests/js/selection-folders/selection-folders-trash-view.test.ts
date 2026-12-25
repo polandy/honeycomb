@@ -87,12 +87,12 @@ describe('step 2 in the footer', () => {
 	// spec: SELFOLDERS-005.1
 	it('stays locked with its reason before step 1 and unlocks with the logged copies after it', async () => {
 		const locked = await mountView(setup(null))
-		expect(locked.wrapper.find('[data-step-trash]').attributes('disabled')).toBeDefined()
+		expect(locked.wrapper.find('[data-step-trash]').attributes('aria-disabled')).toBe('true')
 		expect(locked.wrapper.find('[data-step-hint]').text()).toBe('Step 2 unlocks when the tags are written.')
 		locked.wrapper.unmount()
 
 		const { wrapper } = await mountView(setup(TAGGED))
-		expect(wrapper.find('[data-step-trash]').attributes('disabled')).toBeUndefined()
+		expect(wrapper.find('[data-step-trash]').attributes('aria-disabled')).toBeUndefined()
 		expect(wrapper.find('[data-step-trash]').text()).toBe('2 · Trash 2 copies')
 		expect(wrapper.find('[data-step-hint]').exists()).toBe(false)
 	})

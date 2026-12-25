@@ -5,6 +5,7 @@
 <script setup lang="ts">
 import NcButton from '@nextcloud/vue/components/NcButton'
 import { PLAIN_TEXT, t } from '../shared/l10n.ts'
+import { tip } from '../shared/tooltip-flow.ts'
 
 const props = defineProps<{
 	/** The text the results are for. */
@@ -19,7 +20,11 @@ const emit = defineEmits<{
 </script>
 
 <template>
-	<NcButton class="search-back-chip" variant="secondary" @click="emit('back')">
+	<NcButton
+		class="search-back-chip"
+		variant="secondary"
+		v-bind="tip(props.running ? t('honeycomb', '← Results “{query}” …', { query: props.query }, undefined, PLAIN_TEXT) : t('honeycomb', '← Results “{query}”', { query: props.query }, undefined, PLAIN_TEXT))"
+		@click="emit('back')">
 		{{ props.running
 			? t('honeycomb', '← Results “{query}” …', { query: props.query }, undefined, PLAIN_TEXT)
 			: t('honeycomb', '← Results “{query}”', { query: props.query }, undefined, PLAIN_TEXT) }}

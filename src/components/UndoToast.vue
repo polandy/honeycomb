@@ -101,6 +101,7 @@ onBeforeUnmount(() => {
 				v-if="props.toast.action !== null"
 				type="button"
 				class="undo-toast__action"
+				v-bind="tip(props.toast.action.label)"
 				@mousedown.prevent
 				@click="emit('act')">
 				{{ props.toast.action.label }}
@@ -109,6 +110,7 @@ onBeforeUnmount(() => {
 				v-if="props.toast.details"
 				type="button"
 				class="undo-toast__action undo-toast__details"
+				v-bind="tip(t('honeycomb', 'Details'))"
 				@mousedown.prevent
 				@click="emit('details')">
 				{{ t('honeycomb', 'Details') }}
@@ -117,6 +119,7 @@ onBeforeUnmount(() => {
 				type="button"
 				class="undo-toast__action undo-toast__close"
 				:aria-label="t('honeycomb', 'Close')"
+				v-bind="tip(t('honeycomb', 'Close'))"
 				@mousedown.prevent
 				@click="emit('close')">
 				<AppIcon name="close" />

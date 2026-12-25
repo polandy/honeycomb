@@ -9,6 +9,8 @@ import { computed } from 'vue'
 import AppIcon from './AppIcon.vue'
 import { CHIP_KIND } from '../logic/lookalikes.ts'
 import { lookalikeChipText } from '../loupe/lookalike-chip.ts'
+import { keyCap } from '../shared/hotkeys-flow.ts'
+import { tip } from '../shared/tooltip-flow.ts'
 
 const props = defineProps<{ chip: LookalikeChip }>()
 
@@ -27,6 +29,7 @@ const text = computed(() => lookalikeChipText(props.chip))
 			:class="{ 'loupe-title-row__lookalikes--failed': props.chip.kind === CHIP_KIND.FAILED }"
 			:aria-label="text.name"
 			:aria-busy="props.chip.kind === CHIP_KIND.CHECKING ? 'true' : undefined"
+			v-bind="tip(text.name, props.chip.kind === CHIP_KIND.FAILED ? undefined : keyCap('lookalikes'))"
 			@click="props.chip.kind === CHIP_KIND.FAILED ? emit('retry') : emit('open')">
 			<span v-if="props.chip.kind === CHIP_KIND.CHECKING" class="loupe-title-row__lookalikes-spinner" aria-hidden="true" />
 			<AppIcon v-else-if="props.chip.kind === CHIP_KIND.FAILED" name="warn" />

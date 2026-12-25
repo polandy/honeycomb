@@ -314,6 +314,11 @@ test('the keyboard stays in the dialog, walks row, chevron, row, and Esc gives t
 		await page.keyboard.press('Tab')
 		expect(await dialog.evaluate((element) => element.contains(document.activeElement)), `Tab ${step}`).toBe(true)
 	}
+	// The first Escape only hides the tooltip of the focused control (APP-002.5).
+	await expect(page.getByRole('tooltip')).toBeVisible()
+	await page.keyboard.press('Escape')
+	await expect(page.getByRole('tooltip')).toBeHidden()
+	await expect(dialog).toBeVisible()
 	await page.keyboard.press('Escape')
 
 	await expect(dialog).toBeHidden()

@@ -19,6 +19,7 @@ import { coverageText, kindText, moreFoldersText, PAIR_ARROW, pairDecideText, pa
 import { ALL_KINDS, FOLDER_KINDS, pairTexts, visiblePairs } from '../logic/folder-pairs.ts'
 import { formatFileSize, t } from '../shared/l10n.ts'
 import { usePathBudget } from '../shared/path-breakpoint.ts'
+import { tip } from '../shared/tooltip-flow.ts'
 
 const props = defineProps<{
 	pairs: readonly FolderPair[]
@@ -78,21 +79,23 @@ const texts = computed(() => pairTexts(shown.value, budget.value))
 					data-folder-root
 					:inputLabel="t('honeycomb', 'Library folder')"
 					:options="rootOptions"
-					:clearable="false" />
+					:clearable="false"
+					v-bind="tip(t('honeycomb', 'Library folder'))" />
 				<NcSelect
 					v-model="kindChoice"
 					class="folder-pairs__select"
 					data-folder-kind
 					:inputLabel="t('honeycomb', 'Kind')"
 					:options="kindOptions"
-					:clearable="false" />
+					:clearable="false"
+					v-bind="tip(t('honeycomb', 'Kind'))" />
 				<NcTextField
 					v-model="search"
 					class="folder-pairs__search"
 					data-folder-search
 					type="search"
 					:label="t('honeycomb', 'Search a folder')" />
-				<NcCheckboxRadioSwitch v-model="needsDecision" data-folder-needs>
+				<NcCheckboxRadioSwitch v-model="needsDecision" data-folder-needs v-bind="tip(t('honeycomb', 'Needs a decision'))">
 					{{ t('honeycomb', 'Needs a decision') }}
 				</NcCheckboxRadioSwitch>
 			</div>
@@ -110,6 +113,7 @@ const texts = computed(() => pairTexts(shown.value, budget.value))
 						class="folder-pair"
 						:data-folder-pair="pair.id"
 						:aria-label="pairName(pair)"
+						v-bind="tip(pairName(pair))"
 						@click="emit('open', pair)">
 						<span class="folder-pair__sides">
 							<span class="folder-pair__side">

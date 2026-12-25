@@ -14,6 +14,7 @@ import RatingFilter from './RatingFilter.vue'
 import { deviceLabel, kindLabel } from '../immich/immich-filter-text.ts'
 import { toggleChip } from '../logic/picture-filter.ts'
 import { formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
+import { blockedTip, tip } from '../shared/tooltip-flow.ts'
 
 const props = defineProps<{
 	filters: ImmichFilters
@@ -96,6 +97,7 @@ function update(changes: Partial<ImmichFilters>) {
 					class="filter-bar__chip"
 					:aria-label="chip.label"
 					:aria-pressed="chip.pressed"
+					v-bind="tip(chip.label)"
 					@click="chip.choose()">
 					{{ chip.label }}
 					<span v-if="chip.count !== null" class="immich-filter-bar__count">{{ formatNumber(chip.count) }}</span>
@@ -103,7 +105,7 @@ function update(changes: Partial<ImmichFilters>) {
 			</div>
 		</div>
 		<div class="filter-bar__end">
-			<NcButton :disabled="!props.changed" @click="emit('clear')">
+			<NcButton v-bind="blockedTip(t('honeycomb', 'Clear filters'), props.changed ? null : t('honeycomb', 'No filter is set'))" @click="emit('clear')">
 				{{ t('honeycomb', 'Clear filters') }}
 			</NcButton>
 		</div>

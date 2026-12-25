@@ -9,6 +9,7 @@ import NcButton from '@nextcloud/vue/components/NcButton'
 import { decidedText } from '../cull/decision-text.ts'
 import { folderSetName } from '../folders/recent-text.ts'
 import { t } from '../shared/l10n.ts'
+import { tip } from '../shared/tooltip-flow.ts'
 
 /** The card of the folder set the user culled last, with its progress and *Continue* (FOLDERS-007.26). */
 const props = defineProps<{ position: ResumePosition }>()
@@ -24,7 +25,7 @@ const emit = defineEmits<{ continue: [] }>()
 			</h2>
 			<span class="continue-card__progress">{{ decidedText(props.position.decided, props.position.total) }}</span>
 		</div>
-		<NcButton variant="primary" @click="emit('continue')">
+		<NcButton variant="primary" v-bind="tip(t('honeycomb', 'Continue'))" @click="emit('continue')">
 			{{ t('honeycomb', 'Continue') }}
 		</NcButton>
 	</section>

@@ -208,7 +208,7 @@ describe('MoveDialogs: Confirm', () => {
 		await flushPromises()
 
 		expect(wrapper.findAll('.move-confirm__row dt').map((term) => term.text())).toEqual(['Into', 'Moving', 'Not moved'])
-		expect(confirmButton(wrapper).attributes('disabled')).toBe('')
+		expect(confirmButton(wrapper).attributes('aria-disabled')).toBe('true')
 		await wrapper.findAll('.move-confirm__row button').find((button) => button.text() === 'Show')!.trigger('click')
 
 		expect(moving.step.value).toBe(2)
@@ -225,7 +225,7 @@ describe('MoveDialogs: Confirm', () => {
 		await flushPromises()
 
 		expect(confirmButton(wrapper).text()).toBe('Move 0 files')
-		expect(confirmButton(wrapper).attributes('disabled')).toBe('')
+		expect(confirmButton(wrapper).attributes('aria-disabled')).toBe('true')
 		wrapper.unmount()
 	})
 })
@@ -247,7 +247,7 @@ describe('MoveDialogs: sending', () => {
 		expect(wrapper.find('.run-progress__line').text()).toBe('Moving 0 of 1 photo to Out…')
 		expect(wrapper.find('[role="progressbar"]').attributes('aria-valuenow')).toBe('0')
 		expect(wrapper.find('.move-sending').text()).toBe('Closing or reloading the window asks first while the move runs.')
-		expect(confirmButton(wrapper).attributes('disabled')).toBeDefined()
+		expect(confirmButton(wrapper).attributes('aria-disabled')).toBe('true')
 		release()
 		await done
 		wrapper.unmount()

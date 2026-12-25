@@ -16,6 +16,7 @@ import NewFolder from './NewFolder.vue'
 import { folderName, parentName } from '../logic/move-targets.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 import { t } from '../shared/l10n.ts'
+import { tip } from '../shared/tooltip-flow.ts'
 
 const props = defineProps<{
 	flow: MoveFlow
@@ -50,6 +51,7 @@ async function onCreated({ parent, path }: { parent: string, path: string }) {
 					type="button"
 					class="move-dialog__chip"
 					:aria-pressed="flow.target.value === chip.path"
+					v-bind="tip(`/${chip.path}`, String(chip.key))"
 					@click="flow.choose(chip.path)">
 					<kbd>{{ chip.key }}</kbd>{{ chip.favourite ? '★ ' : '' }}{{ folderName(chip.path) }}<small>{{ parentName(chip.path) }}</small>
 				</button>
@@ -61,6 +63,7 @@ async function onCreated({ parent, path }: { parent: string, path: string }) {
 					type="button"
 					class="move-dialog__favourite"
 					:aria-pressed="flow.favourite.value"
+					v-bind="tip(flow.favourite.value ? t('honeycomb', '★ Favourite') : t('honeycomb', '☆ Add to favourites'))"
 					@click="flow.toggleFavourite()">
 					{{ flow.favourite.value ? t('honeycomb', '★ Favourite') : t('honeycomb', '☆ Add to favourites') }}
 				</button>

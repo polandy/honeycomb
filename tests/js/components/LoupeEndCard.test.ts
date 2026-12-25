@@ -259,7 +259,7 @@ describe('LoupeEndCard', () => {
 
 		expect(wrapper.findAll('.end-card-actions__name').map((name) => name.text())).toEqual(['… Getting ready', '… Reception'])
 		const next = button(wrapper, 'Next folder Wedding 2026 – Reception')
-		expect(next.attributes('title')).toBe('Wedding 2026 – Reception')
+		expect(next.attributes('data-tip')).toBe('Wedding 2026 – Reception')
 	})
 
 	// spec: SEARCH-003.16

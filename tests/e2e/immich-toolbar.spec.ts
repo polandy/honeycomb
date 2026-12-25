@@ -189,7 +189,7 @@ test.describe('Immich toolbar chips that do not fit', () => {
 	})
 
 	// spec: IMMICH-002.39
-	test('show icons only at 360 px when a large font leaves no room, the counts staying in name and title', async ({ page }) => {
+	test('show icons only at 360 px when a large font leaves no room, the counts staying in name and tooltip', async ({ page }) => {
 		await openFamily(page)
 		await page.addStyleTag({ content: WITHOUT_WRITE })
 		await page.setViewportSize({ width: 360, height: 740 })
@@ -200,7 +200,7 @@ test.describe('Immich toolbar chips that do not fit', () => {
 		await page.setViewportSize({ width: 361, height: 740 })
 		await expect(unflagged.locator('.flag-filter__count')).toBeHidden()
 		await expect(unflagged).toHaveAccessibleName('Unflagged 3,660')
-		await expect(unflagged).toHaveAttribute('title', 'Unflagged 3,660')
+		await expect(unflagged).toHaveAttribute('data-tip', 'Unflagged 3,660')
 		expect(await rows(toolbar)).toHaveLength(1)
 	})
 })

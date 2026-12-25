@@ -15,6 +15,7 @@ import { foldersText, markAllDoneTip, newText, photosText, splitText, subtreeSta
 import { scopeSums, subtreePreviews, subtreeState } from '../logic/folder-hierarchy.ts'
 import { percent } from '../logic/folder-row.ts'
 import { PLAIN_TEXT, t } from '../shared/l10n.ts'
+import { tip } from '../shared/tooltip-flow.ts'
 
 /** A row of a level that stands for a folder with subfolders, in the switch's scope (FOLDERS-009). */
 const props = defineProps<{
@@ -81,6 +82,7 @@ const split = computed(() => ([['picked', sums.value.picked], ['undecided', sums
 				:variant="cullable ? 'tertiary' : 'secondary'"
 				:aria-label="t('honeycomb', 'Mark all done: {name}', { name: props.label }, undefined, PLAIN_TEXT)"
 				:aria-description="cullable ? markAllDoneTip(sums.undecided) : undefined"
+				v-bind="tip(t('honeycomb', 'Mark all done: {name}', { name: props.label }, undefined, PLAIN_TEXT))"
 				@click="emit('markAllDone')">
 				{{ t('honeycomb', 'Mark all done') }}
 			</NcButton>
@@ -89,6 +91,7 @@ const split = computed(() => ([['picked', sums.value.picked], ['undecided', sums
 				class="folder-row__cull"
 				variant="secondary"
 				:aria-label="t('honeycomb', 'Cull {name}', { name: props.label }, undefined, PLAIN_TEXT)"
+				v-bind="tip(t('honeycomb', 'Cull {name}', { name: props.label }, undefined, PLAIN_TEXT))"
 				@click="emit('cull')">
 				{{ t('honeycomb', 'Cull') }}
 			</NcButton>
@@ -97,12 +100,14 @@ const split = computed(() => ([['picked', sums.value.picked], ['undecided', sums
 				class="folder-row__cull-new"
 				variant="secondary"
 				:aria-label="t('honeycomb', 'Cull new in {name}', { name: props.label }, undefined, PLAIN_TEXT)"
+				v-bind="tip(t('honeycomb', 'Cull new in {name}', { name: props.label }, undefined, PLAIN_TEXT))"
 				@click="emit('cullNew')">
 				{{ t('honeycomb', 'Cull new') }}
 			</NcButton>
 			<NcButton
 				variant="tertiary"
 				:aria-label="t('honeycomb', 'More for {name}', { name: props.label }, undefined, PLAIN_TEXT)"
+				v-bind="tip(t('honeycomb', 'More for {name}', { name: props.label }, undefined, PLAIN_TEXT))"
 				@click="emit('menu')">
 				<template #icon>
 					<AppIcon name="more" />

@@ -22,7 +22,7 @@ const tips = (wrapper: VueWrapper) => wrapper.findAll('[data-tip]').filter((foun
 /** Whether any element uses the native title. */
 const hasTitle = (wrapper: VueWrapper) => wrapper.find('[title]').exists()
 
-describe('the tooltips of the icon-only controls', () => {
+describe('the tooltips of the controls', () => {
 	// spec: APP-002.9
 	it('name the grid toolbar\'s controls and their keys', () => {
 		const wrapper = mount(GridToolbar, {
@@ -39,10 +39,14 @@ describe('the tooltips of the icon-only controls', () => {
 		expect(tips(wrapper)).toEqual([
 			['Cull view · 0 of 1 decided', null],
 			['Home', null],
+			['Trip. Change folders: /Trip', null],
 			['Select', null],
 			['Review rejects', 'Ctrl+Backspace'],
 			['Compare series', 'N'],
 			['More', null],
+			['Picked 0', null],
+			['Unflagged 0', null],
+			['Rejected 0', null],
 			['Filter', '\\'],
 		])
 		expect(hasTitle(wrapper)).toBe(false)

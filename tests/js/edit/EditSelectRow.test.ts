@@ -75,7 +75,7 @@ describe('EditSelectRow', () => {
 
 		await wrapper.setProps({ disabled: false })
 		expect(document.activeElement).toBe(box.element)
-		expect(box.attributes('aria-disabled')).toBe('false')
+		expect(box.attributes('aria-disabled')).toBeUndefined()
 	})
 
 	it.each(OPENING)('opens by the key "%s", but not while a save runs or after it', async (key, code) => {

@@ -7,6 +7,7 @@ import type { MoveFlow } from '../move/move-flow.ts'
 
 import { MAX_JOB_CODE } from '../logic/job-codes.ts'
 import { PLAIN_TEXT, t } from '../shared/l10n.ts'
+import { tip } from '../shared/tooltip-flow.ts'
 
 const props = defineProps<{
 	flow: MoveFlow
@@ -41,6 +42,7 @@ const job = props.flow.jobCode
 				class="move-job__chip"
 				:aria-pressed="job.code.value === code"
 				translate="no"
+				v-bind="tip(code)"
 				@click="job.type(code)">
 				{{ code }}
 			</button>
@@ -59,6 +61,7 @@ const job = props.flow.jobCode
 				v-if="props.flow.template.template.value !== null"
 				type="button"
 				class="move-job__add"
+				v-bind="tip(t('honeycomb', 'Add {job} to the name', { job: '{job}' }, undefined, PLAIN_TEXT))"
 				@click="props.flow.template.addJob()">
 				{{ t('honeycomb', 'Add {job} to the name', { job: '{job}' }, undefined, PLAIN_TEXT) }}
 			</button>

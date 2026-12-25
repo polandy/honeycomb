@@ -16,6 +16,7 @@ import RawsTableStep from './RawsTableStep.vue'
 import { RAWS_SCOPE } from '../logic/library-raws.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 import { formatFileSize, formatNumber, n, t } from '../shared/l10n.ts'
+import { blockedTip, tip } from '../shared/tooltip-flow.ts'
 import { RAWS_STEP } from '../trash/library-raws-flow.ts'
 import { continueRawsText, rawsLeftOutText, removeRawsOfText } from '../trash/raws-text.ts'
 import { trashBinNote } from '../trash/trash-text.ts'
@@ -49,21 +50,25 @@ const left = computed(() => props.flow.choice.value.left.map((folder) => `${fold
 const footer = computed(() => {
 	const flow = props.flow
 	const photos = summary.value.photos
+	const running = t('honeycomb', 'Still running')
+	const noRaws = t('honeycomb', 'No RAW to remove')
+	const unready = photos === 0 ? noRaws : t('honeycomb', 'Type the word above first')
+	const removeBlocked = flow.canRemove.value ? null : flow.busy.value ? running : unready
 	switch (step.value) {
 		case RAWS_STEP.failed:
 			return { confirmLabel: t('honeycomb', 'Try again'), cancel: true }
 		case RAWS_STEP.scope:
-			return { confirmLabel: t('honeycomb', 'Continue'), confirmDisabled: flow.scopePhotos(flow.scope.value) === 0, cancel: true }
+			return { confirmLabel: t('honeycomb', 'Continue'), confirmBlocked: flow.scopePhotos(flow.scope.value) === 0 ? noRaws : null, cancel: true }
 		case RAWS_STEP.table:
-			return { confirmLabel: continueRawsText(photos), confirmDisabled: photos === 0 || flow.busy.value, back: true, cancel: true, wide: true }
+			return { confirmLabel: continueRawsText(photos), confirmBlocked: flow.busy.value ? running : photos === 0 ? noRaws : null, back: true, cancel: true, wide: true }
 		case RAWS_STEP.review:
 			return flow.single.value
-				? { confirmLabel: removeRawsOfText(photos), confirmDisabled: !flow.canRemove.value, cancel: true, wide: true, danger: true, focusCancel: true }
-				: { confirmLabel: t('honeycomb', 'Back to the folders'), confirmDisabled: flow.busy.value, wide: true }
+				? { confirmLabel: removeRawsOfText(photos), confirmBlocked: removeBlocked, cancel: true, wide: true, danger: true, focusCancel: true }
+				: { confirmLabel: t('honeycomb', 'Back to the folders'), confirmBlocked: flow.busy.value ? running : null, wide: true }
 		case RAWS_STEP.summary:
-			return { confirmLabel: removeRawsOfText(photos), confirmDisabled: !flow.canRemove.value, back: true, cancel: true, danger: true, focusCancel: true }
+			return { confirmLabel: removeRawsOfText(photos), confirmBlocked: removeBlocked, back: true, cancel: true, danger: true, focusCancel: true }
 		default:
-			return { confirmLabel: t('honeycomb', 'Continue'), confirmDisabled: true, cancel: true }
+			return { confirmLabel: t('honeycomb', 'Continue'), confirmBlocked: t('honeycomb', 'Listing the RAWs…'), cancel: true }
 	}
 })
 
@@ -109,14 +114,19 @@ function confirm(): void {
 					:value="item.scope"
 					:modelValue="props.flow.scope.value"
 					:description="n('honeycomb', '{count} RAW', '{count} RAWs', props.flow.scopePhotos(item.scope), { count: formatNumber(props.flow.scopePhotos(item.scope)) })"
+					v-bind="tip(item.label)"
 					@update:modelValue="props.flow.chooseScope(item.scope)">
 					{{ item.label }}
 				</NcCheckboxRadioSwitch>
 			</fieldset>
-			<NcCheckboxRadioSwitch type="switch" :modelValue="props.flow.includeShared.value" @update:modelValue="props.flow.setIncludeShared">
+			<NcCheckboxRadioSwitch
+				type="switch"
+				:modelValue="props.flow.includeShared.value"
+				v-bind="tip(t('honeycomb', 'Include folders shared by you'))"
+				@update:modelValue="props.flow.setIncludeShared">
 				{{ t('honeycomb', 'Include folders shared by you') }}
 			</NcCheckboxRadioSwitch>
-			<NcCheckboxRadioSwitch type="switch" :modelValue="true" disabled>
+			<NcCheckboxRadioSwitch type="switch" :modelValue="true" v-bind="blockedTip(t('honeycomb', 'Only folders marked done'), t('honeycomb', 'Other folders are still being culled'))">
 				{{ t('honeycomb', 'Only folders marked done') }}
 			</NcCheckboxRadioSwitch>
 			<p v-if="props.flow.truncated.value" class="raws-dialog__note">
@@ -148,7 +158,7 @@ function confirm(): void {
 			</label>
 		</div>
 		<template v-if="step === 'review' && props.flow.single.value" #actions>
-			<NcButton variant="tertiary" :disabled="props.flow.busy.value" @click="fireAndLog(props.flow.keepAll(), 'Could not keep the RAWs')">
+			<NcButton variant="tertiary" v-bind="blockedTip(t('honeycomb', 'Keep all RAWs'), props.flow.busy.value ? t('honeycomb', 'Still running') : null)" @click="fireAndLog(props.flow.keepAll(), 'Could not keep the RAWs')">
 				{{ t('honeycomb', 'Keep all RAWs') }}
 			</NcButton>
 		</template>

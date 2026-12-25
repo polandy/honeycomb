@@ -11,6 +11,7 @@ import NcButton from '@nextcloud/vue/components/NcButton'
 import FlagSplitBar from './FlagSplitBar.vue'
 import { allClearText, attentionMark, attentionText, kindsText, rawStayText, sizeText, takenText } from '../loupe/end-card-text.ts'
 import { formatNumber, t } from '../shared/l10n.ts'
+import { tapTip, tip } from '../shared/tooltip-flow.ts'
 
 const props = defineProps<{
 	end: LoupeFolderEnd
@@ -60,6 +61,7 @@ function step(direction: 1 | -1) {
 				:aria-selected="tab === each ? 'true' : 'false'"
 				:aria-controls="`${id}-pane`"
 				:tabindex="tab === each ? 0 : -1"
+				v-bind="tip(each === 'summary' ? t('honeycomb', 'Summary') : t('honeycomb', 'Details'))"
 				@keydown.right.stop.prevent="step(1)"
 				@keydown.left.stop.prevent="step(-1)"
 				@click="tab = each">
@@ -82,7 +84,7 @@ function step(direction: 1 | -1) {
 					<span
 						class="end-card-summary__size"
 						:class="{ 'end-card-summary__size--deleting': summary.facts.deleting !== null }"
-						:title="t('honeycomb', 'Folder size now → after the rejects go, sidecars included')">{{ sizeText(summary.facts) }}</span>
+						v-bind="tapTip(t('honeycomb', 'Folder size now → after the rejects go, sidecars included'))">{{ sizeText(summary.facts) }}</span>
 				</p>
 				<div
 					class="end-card-summary__attention"
@@ -93,10 +95,15 @@ function step(direction: 1 | -1) {
 						v-if="attention.length > 1"
 						variant="tertiary"
 						:aria-label="t('honeycomb', '{count} more in Details', { count: formatNumber(attention.length - 1) })"
+						v-bind="tip(t('honeycomb', '{count} more in Details', { count: formatNumber(attention.length - 1) }))"
 						@click="tab = 'details'">
 						+{{ formatNumber(attention.length - 1) }}
 					</NcButton>
-					<NcButton v-if="first?.kind === 'notShown'" variant="tertiary" @click="emit('show', first.first)">
+					<NcButton
+						v-if="first?.kind === 'notShown'"
+						variant="tertiary"
+						v-bind="tip(t('honeycomb', 'Show'))"
+						@click="emit('show', first.first)">
 						{{ t('honeycomb', 'Show') }}
 					</NcButton>
 				</div>

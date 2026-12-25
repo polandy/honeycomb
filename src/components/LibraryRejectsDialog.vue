@@ -27,13 +27,13 @@ const footer = computed(() => {
 		case 'failed':
 			return { confirmLabel: t('honeycomb', 'Try again'), cancel: true }
 		case 'review':
-			return { confirmLabel: continueDeleteText(flow.summary.value.photos), confirmDisabled: flow.saving.value || flow.summary.value.photos === 0, back: true, cancel: true, wide: true }
+			return { confirmLabel: continueDeleteText(flow.summary.value.photos), confirmBlocked: flow.saving.value ? t('honeycomb', 'Saving…') : flow.summary.value.photos === 0 ? t('honeycomb', 'No rejected photos') : null, back: true, cancel: true, wide: true }
 		case 'summary':
-			return { confirmLabel: moveFilesText(flow.summary.value.files), confirmDisabled: !flow.canMove.value, back: true, backLabel: t('honeycomb', 'Back to review'), cancel: true, danger: true, focusCancel: true }
+			return { confirmLabel: moveFilesText(flow.summary.value.files), confirmBlocked: flow.canMove.value ? null : flow.summary.value.photos === 0 ? t('honeycomb', 'No rejected photos') : t('honeycomb', 'Type the word above first'), back: true, backLabel: t('honeycomb', 'Back to review'), cancel: true, danger: true, focusCancel: true }
 		case 'scope':
-			return { confirmLabel: t('honeycomb', 'Continue'), confirmDisabled: flow.scopePhotos(flow.scope.value) === 0, cancel: true }
+			return { confirmLabel: t('honeycomb', 'Continue'), confirmBlocked: flow.scopePhotos(flow.scope.value) === 0 ? t('honeycomb', 'No rejected photos') : null, cancel: true }
 		default:
-			return { confirmLabel: t('honeycomb', 'Continue'), confirmDisabled: true, cancel: true }
+			return { confirmLabel: t('honeycomb', 'Continue'), confirmBlocked: t('honeycomb', 'Listing the rejected photos…'), cancel: true }
 	}
 })
 

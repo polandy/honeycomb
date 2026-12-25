@@ -105,13 +105,17 @@ const reportMenu = useReportedMenu((open) => emit('menu', open))
 					<AppIcon name="more" />
 				</template>
 				<NcActionCaption :name="props.picture.baseName" />
-				<NcActionButton closeAfterClick :description="t('honeycomb', 'It stays in the folder, with its flags')" @click="emit('remove')">
+				<NcActionButton
+					closeAfterClick
+					:description="t('honeycomb', 'It stays in the folder, with its flags')"
+					v-bind="tip(t('honeycomb', 'Remove from this series'))"
+					@click="emit('remove')">
 					<template #icon>
 						<ActionIcon name="minus" />
 					</template>
 					{{ t('honeycomb', 'Remove from this series') }}
 				</NcActionButton>
-				<NcActionButton closeAfterClick @click="emit('view')">
+				<NcActionButton closeAfterClick v-bind="tip(t('honeycomb', 'View full screen'), keyCap('open'))" @click="emit('view')">
 					<template #icon>
 						<ActionIcon name="expand" />
 					</template>

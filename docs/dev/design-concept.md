@@ -281,7 +281,7 @@ this section and to the mockup in the same pull request. Raw `<button>`, `<input
 | Focus | `outline: 2px solid var(--color-primary-element); outline-offset: 2px` on `:focus-visible` | The same ring everywhere. `outline-offset: -2px` where a scroller would clip it. On a photo tile 3 px, on the stage the ring is `--honeycomb-stage-text`. Never `outline: none` on a control. A filled primary button the screen focuses itself (no `:focus-visible` after a click) takes the ring in `--color-main-text`, as the primary colour would vanish on it. |
 | Active (while pressed) | One step darker than hover | No movement, no scale. |
 | Pressed / selected | Filled with the accent (or the flag's fill), `aria-pressed` or `aria-selected` | Also carried by an icon or a check, not by colour alone. |
-| Disabled | 50 % opacity, `aria-disabled`, still in the focus order when it has a reason | Says why (tooltip or the line beside it). Disable rather than hide when the control would come back. |
+| Disabled | 50 % opacity, `aria-disabled` and never `disabled`, still in the focus order when it has a reason | Says why in its tooltip, "label: reason", written by `blockedTip(label, reason)`; a click, `Enter` or `Space` does nothing. Disable rather than hide when the control would come back. |
 | Loading | `BusyButton`: spinner and a gerund label in the first frame, `aria-busy`, repeat press blocked, width kept | Stays focusable. |
 | Error | The message beside the cause, in `--color-error-text` with an icon; the control keeps its value | Says what happened, what it means and the way out (§7). |
 
@@ -289,7 +289,7 @@ this section and to the mockup in the same pull request. Raw `<button>`, `<input
 
 | Component | Use | States beyond §4.1 |
 |---|---|---|
-| `NcButton` | Every button. `primary`: the one main action of a surface. `secondary`: other actions. `tertiary`: toolbar and row actions. `error`: the confirm of a delete, and nothing else. | Icon-only needs an `aria-label` and a tooltip. |
+| `NcButton` | Every button. `primary`: the one main action of a surface. `secondary`: other actions. `tertiary`: toolbar and row actions. `error`: the confirm of a delete, and nothing else. | Every one has a tooltip; icon-only needs an `aria-label` too. |
 | `BusyButton` | Any button whose action is not instant | Loading (F1) |
 | `FlagButtons`, `PickToggle`, `LoupeBar`, loupe edges | *Pick*, *Unflag*, *Reject*: neutral with a coloured icon; pressed fills with the flag's fill. One renderer for the flag button, four layouts. | Pressed; disabled while a save is in flight is **not** used (decisions queue) |
 | `StarRating` | 0–5, buttons or read-only stars | Pressed (the current rating), read-only |
@@ -352,7 +352,7 @@ token when modal, a 60 % maximum height and the same ways to close.
 | `SaveState`, `LoupeStatusLine` | "Saving…", "All saved", "Not saved" with *Try again* | Nothing shifts: `SaveState` keeps a fixed height, `LoupeStatusLine` floats as a pill over the photo's top edge and reserves no height (LOUPE-002.26) |
 | `StatusRegion` | The one polite live region for runs | §8 |
 | `NcNoteCard` | A standing note inside a page: info, warning, error | Not for the result of an action (that is the toast) |
-| `AppTooltip` | Name and key of a control: "Pick `P`" | Never the native `title`; shows on hover after 400 ms, on keyboard focus, on a 500 ms long press |
+| `AppTooltip` | On every control, one with a visible label too: its name and key, "Pick `P`", or why it cannot run | Never the native `title`; shows on hover after 400 ms, on keyboard focus, on a 500 ms long press, then stays 1.5 s after the lift. A control whose own gesture is a hold or a drag and a decision control show it on hover and focus only (APP-002.10, APP-002.13). |
 | Coach marks (`GestureGuide`, `SeriesHint`) | One-time help at the first use, closed with *Got it*, shown again from Settings | Follows the pointer type: keys with a fine pointer, gestures with touch |
 | Skeleton (`GridSkeleton`, `StatisticsSkeleton`) | The shape of what loads | Same size as the content it stands for |
 
@@ -387,7 +387,8 @@ says where ("Back to the grid"). The current entry is marked with the accent and
 - A press must not change the page between `touchstart` and `click`: re-render on `click`.
 - Gestures (swipe, pinch, long press, tap zones) are shortcuts. Each has a visible control that
   does the same, and the stage's tap zones are off while zoomed.
-- A long press of 480 ms on a tile enters selection; 500 ms on a control shows its tooltip.
+- A long press of 480 ms on a tile enters selection; 500 ms on a control shows its tooltip,
+  except where the hold, the drag or the decision belongs to the control (§4.2, `AppTooltip`).
 
 ### 5.2 Keyboard
 

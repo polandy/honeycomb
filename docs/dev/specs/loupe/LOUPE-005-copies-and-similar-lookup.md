@@ -311,8 +311,9 @@ id, the row reads "Selection folder: keep or remove it in Files." without a butt
 - **Given** the copy has a rating the keeper lacks
 - **When** the user confirms
 - **Then** the keeper's sidecar holds the rating, the copy is in the trash bin, the card says "Moved
-  1 copy to the trash bin." with *Restore all*, the button stays in place, disabled, and
-  `duplicates_removed_pictures` rose by 1, once
+  1 copy to the trash bin." with *Restore all*, the button stays in place, disabled,
+  with the focus, so the group does not scroll away from it, and `duplicates_removed_pictures` rose
+  by 1, once
 
 ### LOUPE-005.21 – A file that did not move is listed
 
@@ -382,3 +383,5 @@ id, the row reads "Selection folder: keep or remove it in Files." without a butt
 - 2026-12-20: copies to the trash bin from the group, with the run, *Restore* and the hand-off of
   locked copies (step L6).
 - 2026-12-21: *Compare them* queues the server hash run from the group (step L7).
+- 2026-12-25: the button keeps the focus after a run, so the group no longer jumps to its top
+  (LOUPE-005.20, honeycomb-711).

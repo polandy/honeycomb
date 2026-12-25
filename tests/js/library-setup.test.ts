@@ -42,8 +42,8 @@ describe('LibrarySetup', () => {
 		expect(wrapper.find('h2').text()).toBe(`${MARK}Where is your library?`)
 		expect(wrapper.findComponent(FolderTree).props()).toMatchObject({ ticked: [], single: true })
 		expect(wrapper.text()).toContain(`${MARK}No root chosen yet.`)
-		expect(button(wrapper, 'Add as root').attributes('disabled')).toBe('')
-		expect(button(wrapper, 'Show folders').attributes('disabled')).toBe('')
+		expect(button(wrapper, 'Add as root').attributes('aria-disabled')).toBe('true')
+		expect(button(wrapper, 'Show folders').attributes('aria-disabled')).toBe('true')
 		expect(untranslatedText(wrapper.element)).toEqual([])
 	})
 
@@ -115,12 +115,12 @@ describe('LibrarySetup', () => {
 		await add(wrapper, '/Photos')
 		expect(roots(wrapper)).toEqual(['/Photos'])
 		expect(wrapper.findComponent(FolderTree).props('ticked')).toEqual([])
-		expect(button(wrapper, 'Show folders').attributes('disabled')).toBeUndefined()
+		expect(button(wrapper, 'Show folders').attributes('aria-disabled')).toBeUndefined()
 		expect(untranslatedText(wrapper.element)).toEqual([])
 
 		await button(wrapper, 'Remove /Photos').trigger('click')
 		expect(roots(wrapper)).toEqual([])
-		expect(button(wrapper, 'Show folders').attributes('disabled')).toBe('')
+		expect(button(wrapper, 'Show folders').attributes('aria-disabled')).toBe('true')
 	})
 
 	// spec: FOLDERS-007.3

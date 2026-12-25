@@ -11,6 +11,7 @@ import AppIcon from './AppIcon.vue'
 import ModalPanel from './ModalPanel.vue'
 import { cycleMatch, knownTag, tagChips, tagMatches, typedTag } from '../logic/tag-entry.ts'
 import { PLAIN_TEXT, t } from '../shared/l10n.ts'
+import { tip } from '../shared/tooltip-flow.ts'
 
 const props = withDefaults(defineProps<{
 	/** The tags of each picture the entry changes. */
@@ -36,6 +37,7 @@ const refused = ref(false)
 const chips = computed(() => tagChips(props.targets))
 const matched = computed(() => tagMatches(typed.value, props.known, chips.value, props.targets.length))
 const offered = computed(() => (props.filter ? { ...matched.value, create: null } : matched.value))
+const createText = computed(() => t('honeycomb', 'Create tag "{tag}"', { tag: offered.value.create ?? '' }, undefined, PLAIN_TEXT))
 const countOf = (tag: Tag) => chips.value.find((chip) => chip.tag === tag)?.count ?? 0
 const partial = (count: number) => count > 0 && count < props.targets.length
 
@@ -134,6 +136,7 @@ function onKeydown(event: KeyboardEvent) {
 						type="button"
 						class="tag-entry__remove"
 						:aria-label="t('honeycomb', 'Remove {tag}', { tag: chip.tag }, undefined, PLAIN_TEXT)"
+						v-bind="tip(t('honeycomb', 'Remove {tag}', { tag: chip.tag }, undefined, PLAIN_TEXT))"
 						@click="remove(chip.tag)">
 						<AppIcon name="close" />
 					</button>
@@ -163,6 +166,7 @@ function onKeydown(event: KeyboardEvent) {
 					role="option"
 					class="tag-entry__match"
 					:aria-selected="index === at"
+					v-bind="tip(match)"
 					@mousedown.prevent
 					@click="assign(match)">
 					{{ match }}
@@ -173,14 +177,15 @@ function onKeydown(event: KeyboardEvent) {
 					role="option"
 					class="tag-entry__match tag-entry__match--create"
 					aria-selected="false"
+					v-bind="tip(createText)"
 					@mousedown.prevent
 					@click="assign(offered.create)">
-					{{ t('honeycomb', 'Create tag "{tag}"', { tag: offered.create }, undefined, PLAIN_TEXT) }}
+					{{ createText }}
 				</li>
 			</ul>
 		</div>
 		<template #actions>
-			<NcButton variant="primary" @click="emit('close')">
+			<NcButton variant="primary" v-bind="tip(t('honeycomb', 'Done'))" @click="emit('close')">
 				{{ t('honeycomb', 'Done') }}
 			</NcButton>
 		</template>

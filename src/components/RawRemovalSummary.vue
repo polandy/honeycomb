@@ -18,6 +18,7 @@ import TrashFileList from './TrashFileList.vue'
 import { imageUrl as apiImageUrl } from '../api/index.ts'
 import { rawFilesOf } from '../logic/raw-removal.ts'
 import { formatFileSize, formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
+import { tip } from '../shared/tooltip-flow.ts'
 import { runningText, trashBinNote } from '../trash/trash-text.ts'
 
 const props = withDefaults(defineProps<{
@@ -73,7 +74,7 @@ const groups = computed(() => [
 		:title="n('honeycomb', 'Remove the RAW of {count} photo', 'Remove the RAWs of {count} photos', props.removal.removed.length, { count: formatNumber(props.removal.removed.length) }, PLAIN_TEXT)"
 		:confirmLabel="props.busy ? runningText(props.progress) : n('honeycomb', 'Move {count} file to trash', 'Move {count} files to trash', files.length, { count: formatNumber(files.length) }, PLAIN_TEXT)"
 		:progress="props.progress"
-		:confirmDisabled="props.busy || files.length === 0"
+		:confirmBlocked="props.busy ? t('honeycomb', 'Still running') : files.length === 0 ? t('honeycomb', 'No RAW to remove') : null"
 		cancel
 		wide
 		danger
@@ -101,7 +102,9 @@ const groups = computed(() => [
 			</p>
 		</section>
 		<details class="raw-removal__files">
-			<summary>{{ t('honeycomb', 'Files that will be deleted') }}</summary>
+			<summary v-bind="tip(t('honeycomb', 'Files that will be deleted'))">
+				{{ t('honeycomb', 'Files that will be deleted') }}
+			</summary>
 			<TrashFileList :rows="files.map((file) => ({ file }))" :folderSet="props.folderSet" :label="t('honeycomb', 'Files that will be deleted')" />
 		</details>
 		<p class="raw-removal__hint">

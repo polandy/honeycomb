@@ -47,6 +47,7 @@ const showAllLabel = computed(() => n('honeycomb', 'Show all {count}', 'Show all
 			type="button"
 			class="picker-recent-sets__toggle"
 			:aria-expanded="expanded"
+			v-bind="tip(expanded ? t('honeycomb', 'Show fewer') : showAllLabel)"
 			@click="expanded = !expanded">
 			{{ expanded ? t('honeycomb', 'Show fewer') : showAllLabel }}
 		</button>

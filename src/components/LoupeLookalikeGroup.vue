@@ -29,9 +29,10 @@ import { scopeChipText, similarLine, similarMarks } from '../loupe/lookalike-gro
 import { LOOKALIKE_PHASE } from '../loupe/loupe-lookalikes.ts'
 import { COMPARE_PHASE } from '../loupe/use-lookalike-compare.ts'
 import { FLAGS_PHASE } from '../loupe/use-lookalike-flags.ts'
-import { useCloseKey, useDialogHotkeys } from '../shared/hotkeys-flow.ts'
+import { keyCap, useCloseKey, useDialogHotkeys } from '../shared/hotkeys-flow.ts'
 import { formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
 import { ROVING_ITEM, useRovingFocus } from '../shared/roving-focus.ts'
+import { blockedTip, tip } from '../shared/tooltip-flow.ts'
 
 const props = withDefaults(defineProps<{
 	/** The loupe's look-up of the shown photo (LOUPE-005). */
@@ -123,8 +124,16 @@ function pickRest() {
 
 /** Whether the flags may change now: read, and the focus is no locked card. */
 const flaggable = computed(() => flagsReady.value && focused.value?.locked !== true)
-/** Whether *Pick this, reject the rest* would change anything now; else its button stays, disabled (design concept §5.5). */
-const restEnabled = computed(() => flaggable.value && restCount.value > 0)
+/** Why *Pick this, reject the rest* would change nothing now; null when it would (design concept §5.5). */
+const restBlocked = computed(() => {
+	if (!flagsReady.value) {
+		return t('honeycomb', 'Still loading')
+	}
+	if (!flaggable.value) {
+		return t('honeycomb', 'This photo is locked')
+	}
+	return restCount.value === 0 ? t('honeycomb', 'No other photo to reject') : null
+})
 
 /** Switches one scope part. */
 function toggle(part: ScopePart) {
@@ -141,7 +150,7 @@ useCloseKey(TOGGLE_KEY, () => emit('backToPhoto'))
 /** The flag keys act on the focused card, `Shift+P` on the rest, `Ctrl+Z` takes back (LOUPE-005.13–.15). */
 useDialogHotkeys(() => ({
 	undo: () => void emit('undoFlagStep'),
-	'pick-rest': () => (restEnabled.value ? void pickRest() : false),
+	'pick-rest': () => (restBlocked.value === null ? void pickRest() : false),
 	decide: (intent) => {
 		const flag = intentFlag(intent)
 		const photo = focused.value
@@ -158,7 +167,7 @@ useDialogHotkeys(() => ({
 		@close="emit('backToPhoto')">
 		<div class="lookalike-group">
 			<div class="lookalike-group__head">
-				<NcButton variant="tertiary" @click="emit('backToPhoto')">
+				<NcButton variant="tertiary" v-bind="tip(t('honeycomb', 'Back to the photo'), keyCap('lookalikes'))" @click="emit('backToPhoto')">
 					<template #icon>
 						<AppIcon name="back" />
 					</template>
@@ -174,7 +183,7 @@ useDialogHotkeys(() => ({
 			</p>
 			<div v-else-if="group === null" class="lookalike-group__failed">
 				<p>{{ t('honeycomb', 'The check failed.') }}</p>
-				<NcButton v-if="props.state.phase === LOOKALIKE_PHASE.FAILED" @click="emit('retry')">
+				<NcButton v-if="props.state.phase === LOOKALIKE_PHASE.FAILED" v-bind="tip(t('honeycomb', 'Try again'))" @click="emit('retry')">
 					{{ t('honeycomb', 'Try again') }}
 				</NcButton>
 			</div>
@@ -186,6 +195,7 @@ useDialogHotkeys(() => ({
 						variant="secondary"
 						:data-scope-part="part"
 						:pressed="props.scope[part]"
+						v-bind="tip(scopeChipText(part, group.scope[part]))"
 						@update:pressed="toggle(part)">
 						{{ scopeChipText(part, group.scope[part]) }}
 					</NcButton>
@@ -248,7 +258,7 @@ useDialogHotkeys(() => ({
 							@flag="card.photo !== null && emit('setFlag', card.photo, $event)" />
 					</ul>
 					<div v-if="!noPart" class="lookalike-group__more lookalike-group__rest">
-						<NcButton variant="primary" :disabled="!restEnabled" @click="pickRest">
+						<NcButton variant="primary" v-bind="blockedTip(restText, restBlocked, keyCap('pick-rest'), true)" @click="pickRest">
 							<template #icon>
 								<AppIcon :name="FLAG_ICONS.picked" />
 							</template>
@@ -259,7 +269,7 @@ useDialogHotkeys(() => ({
 						<p class="lookalike-group__note">
 							{{ t('honeycomb', 'Narrow the scope above to see fewer.') }}
 						</p>
-						<NcButton @click="shownCount += GROUP_PAGE">
+						<NcButton v-bind="tip(t('honeycomb', 'Show {count} more', { count: formatNumber(more) }, undefined, PLAIN_TEXT))" @click="shownCount += GROUP_PAGE">
 							{{ t('honeycomb', 'Show {count} more', { count: formatNumber(more) }, undefined, PLAIN_TEXT) }}
 						</NcButton>
 					</div>

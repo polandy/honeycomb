@@ -12,6 +12,7 @@ import BusyButton from './BusyButton.vue'
 import ModalPanel from './ModalPanel.vue'
 import RunProgress from './RunProgress.vue'
 import { formatDuration, formatFileSize, formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
+import { tip } from '../shared/tooltip-flow.ts'
 import { movingLineText, movingTitleText } from '../trash/trash-text.ts'
 
 const props = defineProps<{
@@ -78,10 +79,10 @@ const facts = computed(() => [
 			{{ t('honeycomb', 'Keep this tab open until it ends') }}
 		</p>
 		<template #actions>
-			<NcButton variant="tertiary" @click="emit('background')">
+			<NcButton variant="tertiary" v-bind="tip(t('honeycomb', 'Run in background'))" @click="emit('background')">
 				{{ t('honeycomb', 'Run in background') }}
 			</NcButton>
-			<BusyButton :busy="true" :busyLabel="t('honeycomb', 'Moving to trash…')" />
+			<BusyButton :busy="true" :busyLabel="t('honeycomb', 'Moving to trash…')" v-bind="tip(t('honeycomb', 'Moving to trash…'))" />
 		</template>
 	</ModalPanel>
 </template>

@@ -15,6 +15,7 @@ import { mergeEdit } from '../logic/xmp/edit-merge.ts'
 import { editProperties } from '../logic/xmp/edit-props.ts'
 import { EMPTY_PACKET } from '../logic/xmp/model.ts'
 import { t } from '../shared/l10n.ts'
+import { tip } from '../shared/tooltip-flow.ts'
 import { whatIsSavedText } from './edit-text.ts'
 
 const props = defineProps<{
@@ -47,7 +48,7 @@ const lines = computed(() => [
 		</ul>
 		<EditChips :picture="props.picture" saved />
 		<template #actions>
-			<NcButton variant="primary" @click="emit('close')">
+			<NcButton variant="primary" v-bind="tip(t('honeycomb', 'Close'))" @click="emit('close')">
 				{{ t('honeycomb', 'Close') }}
 			</NcButton>
 		</template>

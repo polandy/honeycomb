@@ -2102,7 +2102,7 @@
   },
   "src/shared/tooltip-flow.ts": {
     "literals/no-magic-string": {
-      "count": 13
+      "count": 7
     }
   },
   "src/shared/unexpected-errors.ts": {

@@ -9,7 +9,7 @@ import { computed } from 'vue'
 import AppIcon from './AppIcon.vue'
 import { keyCap } from '../shared/hotkeys-flow.ts'
 import { t } from '../shared/l10n.ts'
-import { tip } from '../shared/tooltip-flow.ts'
+import { blockedTip } from '../shared/tooltip-flow.ts'
 
 const props = defineProps<{
 	controls: LoupeBarControls
@@ -23,6 +23,8 @@ const emit = defineEmits<{ undo: [], reject: [], next: [] }>()
 const order = computed(() => (props.controls.mirrored ? ['next', 'reject', 'undo'] as const : ['undo', 'reject', 'next'] as const))
 
 const NEXT_KEY = keyCap('space-next')
+/** Why *Reject* waits: the bar shows no photo the user may decide. */
+const decisionOff = t('honeycomb', 'No photo here to decide, or it is read only')
 </script>
 
 <template>
@@ -37,9 +39,8 @@ const NEXT_KEY = keyCap('space-next')
 				v-if="id === 'undo'"
 				type="button"
 				class="loupe-bar__button loupe-bar__undo"
-				:disabled="!props.controls.undo"
 				:aria-label="t('honeycomb', 'Undo')"
-				v-bind="tip(t('honeycomb', 'Undo'), keyCap('undo'), true)"
+				v-bind="blockedTip(t('honeycomb', 'Undo'), props.controls.undo ? null : t('honeycomb', 'Nothing to undo'), keyCap('undo'), true)"
 				@click="emit('undo')">
 				<AppIcon name="undo" />
 			</button>
@@ -47,9 +48,9 @@ const NEXT_KEY = keyCap('space-next')
 				v-else-if="id === 'reject'"
 				type="button"
 				class="loupe-bar__button loupe-bar__reject"
-				:disabled="!props.controls.reject"
 				:aria-pressed="props.controls.rejectPressed"
 				:aria-label="t('honeycomb', 'Reject')"
+				v-bind="blockedTip(t('honeycomb', 'Reject'), props.controls.reject ? null : decisionOff, keyCap('reject'), true)"
 				@click="emit('reject')">
 				<AppIcon name="flagX" />
 				<span>{{ t('honeycomb', 'Reject') }}</span>
@@ -59,8 +60,8 @@ const NEXT_KEY = keyCap('space-next')
 				v-else
 				type="button"
 				class="loupe-bar__button loupe-bar__next"
-				:disabled="!props.controls.next"
 				:aria-label="t('honeycomb', 'Next')"
+				v-bind="blockedTip(t('honeycomb', 'Next'), props.controls.next ? null : t('honeycomb', 'No photo after this one'), NEXT_KEY, true)"
 				@click="emit('next')">
 				<span>{{ t('honeycomb', 'Next') }}</span>
 				<AppIcon name="chevronRight" />
@@ -123,13 +124,8 @@ const NEXT_KEY = keyCap('space-next')
 }
 
 /* Nextcloud's own button hover would bring a light background into the dark loupe. */
-.loupe-bar__button:hover:not(:disabled, [aria-pressed='true']) {
+.loupe-bar__button:hover:not([aria-disabled='true'], [aria-pressed='true']) {
 	background: var(--color-background-hover);
-}
-
-.loupe-bar__button:disabled {
-	cursor: default;
-	opacity: .5;
 }
 
 .loupe-bar__key {

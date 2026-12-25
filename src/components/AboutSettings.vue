@@ -6,6 +6,7 @@
 import NcButton from '@nextcloud/vue/components/NcButton'
 import { ISSUES_URL, readAppVersion, releaseNotesUrl } from '../shared/app-version.ts'
 import { t } from '../shared/l10n.ts'
+import { tip } from '../shared/tooltip-flow.ts'
 
 const props = defineProps<{
 	/** Copies the versions for a bug report and tells how it went. */
@@ -24,19 +25,21 @@ const version = readAppVersion()
 			{{ t('honeycomb', 'Nextcloud {version}', { version: version.nextcloud }) }}
 		</p>
 		<div class="about-settings__actions">
-			<NcButton @click="props.copyVersion()">
+			<NcButton v-bind="tip(t('honeycomb', 'Copy version'))" @click="props.copyVersion()">
 				{{ t('honeycomb', 'Copy version') }}
 			</NcButton>
 			<a
 				class="about-settings__link"
 				:href="releaseNotesUrl(version)"
 				target="_blank"
-				rel="noopener noreferrer">{{ t('honeycomb', 'What\'s new in {version}', { version: version.honeycomb }) }}</a>
+				rel="noopener noreferrer"
+				v-bind="tip(t('honeycomb', 'What\'s new in {version}', { version: version.honeycomb }), undefined, true)">{{ t('honeycomb', 'What\'s new in {version}', { version: version.honeycomb }) }}</a>
 			<a
 				class="about-settings__link"
 				:href="ISSUES_URL"
 				target="_blank"
-				rel="noopener noreferrer">{{ t('honeycomb', 'Report a problem') }}</a>
+				rel="noopener noreferrer"
+				v-bind="tip(t('honeycomb', 'Report a problem'), undefined, true)">{{ t('honeycomb', 'Report a problem') }}</a>
 		</div>
 	</template>
 	<template v-else>
@@ -47,7 +50,8 @@ const version = readAppVersion()
 			class="about-settings__link"
 			:href="ISSUES_URL"
 			target="_blank"
-			rel="noopener noreferrer">{{ t('honeycomb', 'Report a problem') }}</a>
+			rel="noopener noreferrer"
+			v-bind="tip(t('honeycomb', 'Report a problem'), undefined, true)">{{ t('honeycomb', 'Report a problem') }}</a>
 	</template>
 </template>
 

@@ -227,6 +227,7 @@ describe('CompareTwo', () => {
 		const decide = wrapper.find('.compare-two__decide')
 
 		expect(decide.findAll('.compare-two__actions button').map((each) => each.text())).toEqual(['Swap', 'Next candidate', 'Undo'])
+		expect(decide.findAll('.compare-two__actions button').map((each) => each.attributes('data-tip-key'))).toEqual(['S', 'N', 'Ctrl+Z'])
 		await decide.findAll('.compare-two__actions button')[0]!.trigger('click')
 		expect(wrapper.emitted('swap')).toEqual([[]])
 		expect(wrapper.find('[role="toolbar"]').text()).not.toContain('Swap')
@@ -422,7 +423,7 @@ describe('CompareTwo', () => {
 		const wrapper = mountTwo({ loadFaces })
 		await flushPromises()
 
-		expect(button(wrapper, 'Face ▸').attributes('disabled')).toBeUndefined()
+		expect(button(wrapper, 'Face ▸').attributes('aria-disabled')).toBeUndefined()
 		await press(wrapper, 'j')
 		expect(status(wrapper)).toBe('Face 1 of 1, in photo A only (53 %).')
 		expect(text(wrapper, '.compare-two__zoom')).toBe('53 %')
@@ -433,11 +434,11 @@ describe('CompareTwo', () => {
 	// spec: SERIES-010.21
 	it('disables Face and Eyes without face regions and says when they could not be read', async () => {
 		const wrapper = mountTwo({ loadFaces: async () => ({ faces: [], failed: true }) })
-		expect(button(wrapper, 'Face ▸').attributes('title')).toBe('Reading the face regions…')
+		expect(button(wrapper, 'Face ▸').attributes('data-tip-reason')).toBe('Reading the face regions…')
 		await flushPromises()
 
-		expect(button(wrapper, 'Face ▸').attributes('disabled')).toBeDefined()
-		expect(button(wrapper, 'Eyes ▸').attributes('title')).toBe('No face regions in these photos\' XMP.')
+		expect(button(wrapper, 'Face ▸').attributes('aria-disabled')).toBe('true')
+		expect(button(wrapper, 'Eyes ▸').attributes('data-tip-reason')).toBe('No face regions in these photos\' XMP.')
 		expect(status(wrapper)).toBe('The face regions of a photo could not be read.')
 		await press(wrapper, 'j')
 		expect(text(wrapper, '.compare-two__zoom')).toBe('Fit · 20 %')

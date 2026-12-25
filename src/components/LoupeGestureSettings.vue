@@ -11,6 +11,7 @@ import type { Settings } from '../logic/settings.ts'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwitch'
 import { t } from '../shared/l10n.ts'
+import { tip } from '../shared/tooltip-flow.ts'
 
 const props = defineProps<{
 	settings: Settings
@@ -59,6 +60,7 @@ function setSwipe(direction: SwipeDirection, value: string) {
 			<select
 				:value="settings.swipes[direction] ?? ''"
 				:aria-label="label"
+				v-bind="tip(label)"
 				@change="setSwipe(direction, ($event.target as HTMLSelectElement).value)">
 				<option value="picked">{{ t('honeycomb', 'Pick') }}</option>
 				<option value="rejected">{{ t('honeycomb', 'Reject') }}</option>
@@ -73,6 +75,7 @@ function setSwipe(direction: SwipeDirection, value: string) {
 			<select
 				:value="settings.flagButtons"
 				:aria-label="t('honeycomb', 'Flag buttons')"
+				v-bind="tip(t('honeycomb', 'Flag buttons'))"
 				@change="emit('update', { flagButtons: ($event.target as HTMLSelectElement).value as FlagButtonsLayout })">
 				<option v-for="{ layout, label } in FLAG_BUTTONS" :key="layout" :value="layout">{{ label }}</option>
 			</select>
@@ -83,6 +86,7 @@ function setSwipe(direction: SwipeDirection, value: string) {
 			type="switch"
 			:modelValue="settings[item.key]"
 			:description="item.description"
+			v-bind="tip(item.label)"
 			@update:modelValue="emit('update', { [item.key]: $event })">
 			{{ item.label }}
 		</NcCheckboxRadioSwitch>
@@ -93,7 +97,7 @@ function setSwipe(direction: SwipeDirection, value: string) {
 					{{ gestureGuideSeen ? t('honeycomb', 'The card with the swipes, tap zones and keys from the first loupe opening') : t('honeycomb', 'Shows the next time you open the loupe') }}
 				</div>
 			</div>
-			<NcButton aria-describedby="gesture-guide-hint" @click="emit('showGestureGuide')">
+			<NcButton aria-describedby="gesture-guide-hint" v-bind="tip(t('honeycomb', 'Show the gesture guide'))" @click="emit('showGestureGuide')">
 				{{ t('honeycomb', 'Show the gesture guide') }}
 			</NcButton>
 		</div>

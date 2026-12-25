@@ -99,6 +99,16 @@ showError(error.message) // bad
 logger.error('Move failed', { error }); showError(t('honeycomb', 'Move failed')) // good
 ```
 
+## native-title
+
+Why: the browser's own tooltip shows on mouse hover only, late and without the key, and doubles the
+shared one (APP-002.15). `title` stays a prop of our own components, such as a dialog's heading.
+
+```vue
+<NcButton :title="t('honeycomb', 'Close')" /> <!-- bad -->
+<NcButton v-bind="tip(t('honeycomb', 'Close'), 'Esc')" /> <!-- good -->
+```
+
 ## double-assertion
 
 Why: `x as unknown as Y` (or `as any as Y`, or any chain) switches the compiler off for `x`; a wrong

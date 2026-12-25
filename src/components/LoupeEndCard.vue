@@ -10,7 +10,9 @@ import NcButton from '@nextcloud/vue/components/NcButton'
 import EndCardActions from './EndCardActions.vue'
 import EndCardSummary from './EndCardSummary.vue'
 import { MARK, noOpenFolderText, parentPath } from '../loupe/end-card-text.ts'
+import { keyCap } from '../shared/hotkeys-flow.ts'
 import { formatNumber, n, t } from '../shared/l10n.ts'
+import { tip } from '../shared/tooltip-flow.ts'
 
 const props = withDefaults(defineProps<{
 	end?: LoupeFolderEnd | null
@@ -69,7 +71,7 @@ onMounted(() => card.value!.focus())
 					</template>
 				</p>
 				<div class="loupe-end-card__results">
-					<NcButton variant="primary" @click="emit('grid')">
+					<NcButton variant="primary" v-bind="tip(t('honeycomb', 'Back to the results'), keyCap('grid'))" @click="emit('grid')">
 						{{ t('honeycomb', 'Back to the results') }}
 					</NcButton>
 				</div>

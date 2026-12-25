@@ -48,7 +48,7 @@ const deleting = computed(() => deleteEntry({ path: props.node.path, permissions
 	<ConfirmDialog
 		:title="props.label"
 		:confirmLabel="t('honeycomb', 'Cull')"
-		:confirmDisabled="!cullable"
+		:confirmBlocked="cullable ? null : t('honeycomb', 'No open folder with photos')"
 		cancel
 		@confirm="emit('cull')"
 		@cancel="emit('close')">

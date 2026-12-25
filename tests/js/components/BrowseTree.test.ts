@@ -110,11 +110,11 @@ describe('BrowseTree', () => {
 		const wrapper = mountTree(null)
 		const input = () => wrapper.find('.browse-tree__switch input')
 
-		expect(input().attributes('disabled')).toBeDefined()
+		expect(input().attributes('aria-disabled')).toBe('true')
 
 		await wrapper.setProps({ selected: '/Photos/2025', includeSubfolders: true })
 
-		expect(input().attributes('disabled')).toBeUndefined()
+		expect(input().attributes('aria-disabled')).toBeUndefined()
 		expect((input().element as HTMLInputElement).checked).toBe(true)
 	})
 

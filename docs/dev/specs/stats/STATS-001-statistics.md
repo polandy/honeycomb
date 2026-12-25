@@ -641,7 +641,8 @@ Replaced by STATS-001.97: the keep rate counts what stays among the decided (rej
   again releases it and the panel asks to select a bar; a mouse over another bar shows that bar
   until it leaves, then the held bar again; a bar to come says *Still to come.*, one before the
   first counted day *Before counting began.* and one without a counter *Nothing counted.*; the
-  panel is announced politely and never covers the chart; a new period releases the bar
+  panel is announced politely and never covers the chart; a bar has no tooltip, so no bubble covers
+  the chart either (APP-002.15); a new period releases the bar
 
 ### STATS-001.65 – Drill down from a month or a year
 

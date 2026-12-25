@@ -12,6 +12,7 @@ import { fireAndLog } from '../shared/fire-and-log.ts'
 import { t } from '../shared/l10n.ts'
 import { useMediaQuery } from '../shared/media-query.ts'
 import { observeElementSize } from '../shared/observe-size.ts'
+import { tip } from '../shared/tooltip-flow.ts'
 
 /** Where the shown photo comes from, inside the loupe's title row after the name (LOUPE-001.41). */
 const props = withDefaults(defineProps<{
@@ -136,6 +137,7 @@ function open(segment: ContextSegment) {
 				class="loupe-context__more"
 				:aria-label="t('honeycomb', 'Show the whole path')"
 				:aria-expanded="props.sheetOpen"
+				v-bind="tip(t('honeycomb', 'Show the whole path'))"
 				@click="emit('update:sheetOpen', !props.sheetOpen)">
 				{{ MORE_MARK }}
 			</button>
@@ -146,7 +148,7 @@ function open(segment: ContextSegment) {
 					:type="segment.to === null ? undefined : 'button'"
 					class="loupe-context__segment"
 					:class="{ 'loupe-context__segment--last': index === props.segments.length - 1 }"
-					:title="segment.label"
+					v-bind="tip(segment.label)"
 					translate="no"
 					@click="open(segment)">
 					<template v-if="index === props.segments.length - 1">
@@ -167,6 +169,7 @@ function open(segment: ContextSegment) {
 						type="button"
 						class="loupe-context__level"
 						translate="no"
+						v-bind="tip(segment.label)"
 						@click="open(segment)">
 						{{ segment.label }}
 					</button>

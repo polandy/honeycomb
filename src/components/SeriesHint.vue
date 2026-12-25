@@ -9,6 +9,7 @@ import { placeUnderAnchor } from '../logic/anchored-card.ts'
 import { WINDOW_RESIZE } from '../loupe/row-fit.ts'
 import { keyCap } from '../shared/hotkeys-flow.ts'
 import { formatNumber, PLAIN_TEXT, t } from '../shared/l10n.ts'
+import { tip } from '../shared/tooltip-flow.ts'
 
 const props = defineProps<{
 	/** The series' count. */
@@ -52,7 +53,7 @@ onUnmounted(() => window.removeEventListener(WINDOW_RESIZE, measure))
 		:aria-label="t('honeycomb', 'Series hint')"
 		:style="{ left: `${place.left}px`, '--series-hint-arrow': `${place.arrow}px` }">
 		<p>{{ t('honeycomb', 'This photo is part of a series of {count}. ⧉ or {compareKey} compares them; {pickRestKey} picks this one and rejects the rest.', { count: formatNumber(count), compareKey: keyCap('compare'), pickRestKey: keyCap('pick-rest') }, undefined, PLAIN_TEXT) }}</p>
-		<NcButton variant="primary" @click="emit('dismiss')">
+		<NcButton variant="primary" v-bind="tip(t('honeycomb', 'Got it'))" @click="emit('dismiss')">
 			{{ t('honeycomb', 'Got it') }}
 		</NcButton>
 	</div>

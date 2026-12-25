@@ -11,6 +11,7 @@ import ProgressBar from './ProgressBar.vue'
 import { copyItemText, copyReasonText } from '../immich/immich-copy-text.ts'
 import { removalItemText, removalReasonText } from '../immich/immich-remove-text.ts'
 import { n, t } from '../shared/l10n.ts'
+import { blockedTip, tip } from '../shared/tooltip-flow.ts'
 
 const props = defineProps<{
 	job: ImmichCopyJob
@@ -41,6 +42,7 @@ const tone = computed(() => (job.status.value === 'partial' || job.status.value 
 			type="button"
 			class="immich-copy-panel__strip"
 			:aria-expanded="job.panelOpen.value"
+			v-bind="tip(job.headline.value)"
 			@click="job.panelOpen.value = !job.panelOpen.value">
 			<span class="immich-copy-panel__headline" role="status">{{ job.headline.value }}</span>
 			<span class="immich-copy-panel__detail">{{ job.detail.value }}</span>
@@ -57,10 +59,10 @@ const tone = computed(() => (job.status.value === 'partial' || job.status.value 
 			<div v-if="offer" class="immich-copy-panel__remove">
 				<h3>{{ t('honeycomb', '4 · Remove from Immich') }}</h3>
 				<p>{{ n('honeycomb', '{count} photo has a verified copy in Nextcloud. Nothing has left Immich.', '{count} photos have a verified copy in Nextcloud. Nothing has left Immich.', job.progress.value.verified, { count: job.progress.value.verified }) }}</p>
-				<NcButton variant="primary" @click="props.remove?.()">
+				<NcButton variant="primary" v-bind="tip(n('honeycomb', 'Remove {count} from Immich…', 'Remove {count} from Immich…', job.progress.value.verified, { count: job.progress.value.verified }))" @click="props.remove?.()">
 					{{ n('honeycomb', 'Remove {count} from Immich…', 'Remove {count} from Immich…', job.progress.value.verified, { count: job.progress.value.verified }) }}
 				</NcButton>
-				<NcButton v-if="!job.queue.value.kept" @click="job.keep()">
+				<NcButton v-if="!job.queue.value.kept" v-bind="tip(t('honeycomb', 'Keep in Immich'))" @click="job.keep()">
 					{{ t('honeycomb', 'Keep in Immich') }}
 				</NcButton>
 			</div>
@@ -80,34 +82,46 @@ const tone = computed(() => (job.status.value === 'partial' || job.status.value 
 				</li>
 			</ul>
 			<div class="immich-copy-panel__actions">
-				<NcButton v-if="busy" :disabled="job.status.value === 'stopping'" @click="job.stop()">
+				<NcButton v-if="busy" v-bind="blockedTip(t('honeycomb', 'Stop'), job.status.value === 'stopping' ? t('honeycomb', 'The running step ends first') : null)" @click="job.stop()">
 					{{ t('honeycomb', 'Stop') }}
 				</NcButton>
-				<NcButton v-if="job.status.value === 'paused'" variant="primary" @click="job.resume()">
+				<NcButton
+					v-if="job.status.value === 'paused'"
+					variant="primary"
+					v-bind="tip(t('honeycomb', 'Resume'))"
+					@click="job.resume()">
 					{{ t('honeycomb', 'Resume') }}
 				</NcButton>
-				<NcButton v-if="job.status.value === 'paused'" @click="job.stop()">
+				<NcButton v-if="job.status.value === 'paused'" v-bind="tip(t('honeycomb', 'Stop'))" @click="job.stop()">
 					{{ t('honeycomb', 'Stop') }}
 				</NcButton>
-				<NcButton v-if="ended && job.progress.value.verified > 0" @click="props.openFolder(job.queue.value.target)">
+				<NcButton v-if="ended && job.progress.value.verified > 0" v-bind="tip(t('honeycomb', 'Open folder'))" @click="props.openFolder(job.queue.value.target)">
 					{{ t('honeycomb', 'Open folder') }}
 				</NcButton>
-				<NcButton v-if="ended && run === null && job.progress.value.failed > 0" @click="job.again('failed')">
+				<NcButton v-if="ended && run === null && job.progress.value.failed > 0" v-bind="tip(t('honeycomb', 'Try again ({count})', { count: job.progress.value.failed }))" @click="job.again('failed')">
 					{{ t('honeycomb', 'Try again ({count})', { count: job.progress.value.failed }) }}
 				</NcButton>
-				<NcButton v-if="ended && run === null && job.progress.value.notCopied > 0" @click="job.again('notCopied')">
+				<NcButton v-if="ended && run === null && job.progress.value.notCopied > 0" v-bind="tip(t('honeycomb', 'Copy the rest ({count})', { count: job.progress.value.notCopied }))" @click="job.again('notCopied')">
 					{{ t('honeycomb', 'Copy the rest ({count})', { count: job.progress.value.notCopied }) }}
 				</NcButton>
-				<NcButton v-if="ended && job.removal.value !== null && job.removal.value.kept > 0" @click="job.againRemoval('kept')">
+				<NcButton v-if="ended && job.removal.value !== null && job.removal.value.kept > 0" v-bind="tip(t('honeycomb', 'Try again ({count})', { count: job.removal.value.kept }))" @click="job.againRemoval('kept')">
 					{{ t('honeycomb', 'Try again ({count})', { count: job.removal.value.kept }) }}
 				</NcButton>
-				<NcButton v-if="ended && job.removal.value !== null && job.removal.value.notRemoved > 0" @click="job.againRemoval('notRemoved')">
+				<NcButton v-if="ended && job.removal.value !== null && job.removal.value.notRemoved > 0" v-bind="tip(t('honeycomb', 'Remove the rest ({count})', { count: job.removal.value.notRemoved }))" @click="job.againRemoval('notRemoved')">
 					{{ t('honeycomb', 'Remove the rest ({count})', { count: job.removal.value.notRemoved }) }}
 				</NcButton>
-				<NcButton v-if="ended" variant="tertiary" @click="job.dismiss()">
+				<NcButton
+					v-if="ended"
+					variant="tertiary"
+					v-bind="tip(t('honeycomb', 'Dismiss'))"
+					@click="job.dismiss()">
 					{{ t('honeycomb', 'Dismiss') }}
 				</NcButton>
-				<NcButton v-if="!ended" variant="tertiary" @click="job.panelOpen.value = false">
+				<NcButton
+					v-if="!ended"
+					variant="tertiary"
+					v-bind="tip(t('honeycomb', 'Hide'))"
+					@click="job.panelOpen.value = false">
 					{{ t('honeycomb', 'Hide') }}
 				</NcButton>
 			</div>

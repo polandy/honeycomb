@@ -28,7 +28,9 @@ import TrashConfirm from './TrashConfirm.vue'
 import TrashRunPanel from './TrashRunPanel.vue'
 import TripMoveConfirm from './TripMoveConfirm.vue'
 import { jobStatusText } from '../../shared/feedback-text.ts'
+import { t } from '../../shared/l10n.ts'
 import { logger } from '../../shared/logger.ts'
+import { blockedTip, tip } from '../../shared/tooltip-flow.ts'
 import { folderState, resolvedIds, resultCard } from '../folder-state.ts'
 import { previewOf, withFolder, withPairFlags } from '../preview-model.ts'
 import { backText, chooseFoldersText, interruptedText, introText, keepCullingText, latestFailedText, notSavedText, pageTitle, pauseText, pausingText, progressText, resumeText, ruleCountsText, scanAgainText, scanJobTitle, scannedText, tryAgainText } from '../selection-folders-text.ts'
@@ -208,7 +210,7 @@ function folderChange(folderId: number, changes: FolderChanges) {
 		<PageTitleRow ref="title" class="page-title-row--page-width" focusable>
 			{{ pageTitle() }}
 			<template #actions>
-				<NcButton variant="tertiary" @click="emit('back')">
+				<NcButton variant="tertiary" v-bind="tip(active ? keepCullingText() : backText())" @click="emit('back')">
 					<template #icon>
 						<AppIcon name="back" />
 					</template>
@@ -232,7 +234,7 @@ function folderChange(folderId: number, changes: FolderChanges) {
 			</ul>
 			<NcEmptyContent v-else-if="scan.load.value === 'failed' && !active" :name="latestFailedText()">
 				<template #action>
-					<NcButton variant="primary" @click="scan.reload()">
+					<NcButton variant="primary" v-bind="tip(tryAgainText())" @click="scan.reload()">
 						{{ tryAgainText() }}
 					</NcButton>
 				</template>
@@ -260,29 +262,30 @@ function folderChange(folderId: number, changes: FolderChanges) {
 						{{ ruleCountsText(scan.scan.value.counts) }}
 					</p>
 					<div class="selection-folders__actions">
-						<NcButton v-if="scan.status.value === 'running'" @click="scan.pause()">
-							{{ pauseText() }}
+						<NcButton v-if="scan.status.value === 'running' || scan.status.value === 'pausing'" v-bind="scan.status.value === 'running' ? tip(pauseText()) : blockedTip(pausingText(), t('honeycomb', 'The running step ends first'))" @click="scan.pause()">
+							{{ scan.status.value === 'running' ? pauseText() : pausingText() }}
 						</NcButton>
-						<NcButton v-if="scan.status.value === 'pausing'" disabled>
-							{{ pausingText() }}
-						</NcButton>
-						<NcButton v-if="scan.status.value === 'paused'" variant="primary" @click="resume">
+						<NcButton
+							v-if="scan.status.value === 'paused'"
+							variant="primary"
+							v-bind="tip(resumeText())"
+							@click="resume">
 							{{ resumeText() }}
 						</NcButton>
 					</div>
 				</template>
 				<NcNoteCard v-else-if="scan.interrupted.value && scan.scan.value !== null" type="info" data-interrupted-scan>
 					<p>{{ interruptedText(scan.scan.value.passes.match.done, scan.scan.value.copies) }}</p>
-					<NcButton variant="primary" @click="resume">
+					<NcButton variant="primary" v-bind="tip(resumeText())" @click="resume">
 						{{ resumeText() }}
 					</NcButton>
 				</NcNoteCard>
 				<div v-if="!active" class="selection-folders__scanned">
 					<span v-if="scannedLine !== null">{{ scannedLine }}</span>
-					<NcButton variant="primary" @click="scanAgain">
+					<NcButton variant="primary" v-bind="tip(scanAgainText())" @click="scanAgain">
 						{{ scanAgainText() }}
 					</NcButton>
-					<NcButton variant="tertiary" @click="choosing = true">
+					<NcButton variant="tertiary" v-bind="tip(chooseFoldersText())" @click="choosing = true">
 						{{ chooseFoldersText() }}
 					</NcButton>
 				</div>
