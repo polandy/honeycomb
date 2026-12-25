@@ -22,12 +22,18 @@ export function useLeavePrompt(pending: () => number, writes: SwitchWrites = NO_
 	const asking = ref(false)
 	/** Whether the question follows a failed write rather than a pending one. */
 	const failed = ref(false)
+	/** The folder switches on their way, their questions included. */
+	const switching = ref(0)
 	let leave: (() => void) | null = null
 	let stay: (() => void) | null = null
 	let switches = 0
+	/** Settles once the last question of a switch is over: the folder opened, Cancel, or another question. */
+	let answer: Promise<void> = Promise.resolve()
+	let endAnswer = () => {}
 
 	/** Asks before `go`; `onStay` runs on cancel. */
 	function ask(go: () => void, onStay: (() => void) | undefined, afterFailure: boolean) {
+		endAnswer()
 		leave = go
 		stay = onStay ?? null
 		failed.value = afterFailure
@@ -53,8 +59,29 @@ export function useLeavePrompt(pending: () => number, writes: SwitchWrites = NO_
 		ask(go, onStay, false)
 	}
 
-	/** Writes what waits at once, then runs `go`; asks only when one of those writes failed, and only the last of overlapping switches goes on. True once `go` settled, false when it asked or was overtaken. */
+	/** Asks before the switch `go` after a failed write. */
+	function askAfterFailure(go: () => Promise<void>, onStay: (() => void) | undefined) {
+		let end = () => {}
+		ask(() => fireAndLog(go().finally(end), FOLDER_SET_NOT_SWITCHED), () => {
+			onStay?.()
+			end()
+		}, true)
+		answer = new Promise((resolve) => (end = resolve))
+		endAnswer = end
+	}
+
+	/** Switches as `switchOrAsk` does and counts as switching until the folder is open or the question over (BROWSE-006.16). */
 	async function switchFolder(go: () => Promise<void>, onStay?: () => void): Promise<boolean> {
+		switching.value++
+		try {
+			return await switchOrAsk(go, onStay)
+		} finally {
+			fireAndLog(answer.then(() => switching.value--), FOLDER_SET_NOT_SWITCHED)
+		}
+	}
+
+	/** Writes what waits at once, then runs `go`; asks only when one of those writes failed, and only the last of overlapping switches goes on. True once `go` settled, false when it asked or was overtaken. */
+	async function switchOrAsk(go: () => Promise<void>, onStay?: () => void): Promise<boolean> {
 		const switched = ++switches
 		const finishing = writes.finishOpen?.() ?? null
 		if (finishing !== null && !await finishing) {
@@ -71,7 +98,7 @@ export function useLeavePrompt(pending: () => number, writes: SwitchWrites = NO_
 				return false
 			}
 			if (writes.failures() > before) {
-				ask(() => fireAndLog(go(), FOLDER_SET_NOT_SWITCHED), onStay, true)
+				askAfterFailure(go, onStay)
 				return false
 			}
 		}
@@ -94,6 +121,10 @@ export function useLeavePrompt(pending: () => number, writes: SwitchWrites = NO_
 		failed,
 		request,
 		switchFolder,
+		/** Whether a folder switch is on its way. */
+		switching: () => switching.value > 0,
+		/** Resolves once no question of a folder switch is open and the folder it chose is listed (BROWSE-006.14). */
+		answered: () => answer,
 		/** Leaves after the question. */
 		confirm: () => close().leave?.(),
 		/** Stays in the cull after the question. */

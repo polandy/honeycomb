@@ -4,7 +4,7 @@ import type { Page } from '@playwright/test'
 
 import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
-import { E2E_SETTINGS, putSettings, resetViewState } from './cull.ts'
+import { E2E_SETTINGS, positionSaved, putSettings, resetViewState } from './cull.ts'
 import { createFolder, JPEG, RAW, upload } from './files.ts'
 
 const PHONE = { width: 390, height: 844 }
@@ -12,6 +12,8 @@ const DESKTOP_WIDE = { width: 1440, height: 900 }
 const FOLDER = '2025-06-14 Bretagne'
 /** Controls whose centres lie closer than this share a row. */
 const ROW_TOLERANCE_PX = 12
+/** The smallest width a finger can use (GRID-001.30). */
+const TOUCH_TARGET_PX = 44
 
 /** Culls a dated folder of a new library root from *Folders*, so the toolbar offers Mark done; returns the root's name. */
 async function cullDatedFolder(page: Page): Promise<string> {
@@ -82,4 +84,30 @@ test.describe('on a touch phone', () => {
 		await expect(page.locator('[data-menu-mark-done]')).toBeVisible()
 		await page.screenshot({ path: testInfo.outputPath('toolbar-phone-390.png'), animations: 'disabled' })
 	})
+
+	for (const width of [360, 390]) {
+		// spec: GRID-001.30
+		test(`keeps the folder button and More usable at ${width} px while Resume is offered`, async ({ page }, testInfo) => {
+			await page.setViewportSize({ width, height: PHONE.height })
+			await cullDatedFolder(page)
+			const stored = positionSaved(page)
+			await page.getByRole('gridcell', { name: /^IMG_0002/ }).click()
+			const loupe = page.getByRole('dialog', { name: 'Loupe' })
+			await loupe.getByRole('dialog', { name: 'How to cull' }).getByRole('button', { name: 'Got it' }).click()
+			await stored
+			await page.keyboard.press('Escape')
+			await expect(loupe).toBeHidden()
+			await page.reload()
+
+			for (const name of ['Continue where you left off', /^Folders, current:/, 'Select', 'More']) {
+				const control = page.getByRole('button', { name, exact: true })
+				await expect(control).toBeInViewport({ ratio: 1 })
+				expect((await control.boundingBox())!.width, `width of ${name}`).toBeGreaterThanOrEqual(TOUCH_TARGET_PX)
+			}
+			await expect(page.locator('.grid-toolbar__mode')).toBeVisible({ visible: width >= 390 })
+			expect(await toolbarRows(page)).toBeLessThanOrEqual(2)
+			expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0)
+			await page.screenshot({ path: testInfo.outputPath(`toolbar-phone-resume-${width}.png`), animations: 'disabled' })
+		})
+	}
 })

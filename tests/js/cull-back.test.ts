@@ -8,7 +8,7 @@ import { locationHash } from '../../src/logic/cull-location.ts'
 const SET = { paths: ['/Trip'], subfolders: false }
 const OTHER = { paths: ['/Home', '/Party'], subfolders: true }
 
-function setup(open: boolean) {
+function setup(open: boolean, restoring = false) {
 	let hash = locationHash(SET, null)
 	let fire = () => {}
 	const stop = vi.fn()
@@ -19,7 +19,7 @@ function setup(open: boolean) {
 	useCullBack({ listen: (run) => {
 		fire = run
 		return stop
-	}, hash: () => hash, current: () => (open ? SET : null), leave, stay, enter, enterBrowse })
+	}, hash: () => hash, current: () => (open ? SET : null), restoring: () => restoring, leave, stay, enter, enterBrowse })
 	return { leave, stay, stop, enter, enterBrowse, back: (to: string) => {
 		hash = to
 		fire()
@@ -108,6 +108,18 @@ describe('useCullBack', () => {
 
 		expect(enterBrowse).not.toHaveBeenCalled()
 		expect(leave).not.toHaveBeenCalled()
+	})
+
+	// spec: BROWSE-006.14
+	it('opens the open folder again while another entry is still being restored', () => {
+		const { enterBrowse, enter, back } = setup(true, true)
+		const address = { path: '/Trip', subfolders: false, view: 'browse', fileId: null } as const
+
+		back(browseHash(address))
+		back(locationHash(SET, null))
+
+		expect(enterBrowse).toHaveBeenCalledWith(address)
+		expect(enter).toHaveBeenCalledWith({ folderSet: SET, fileId: null })
 	})
 
 	// spec: BROWSE-006.8

@@ -55,8 +55,9 @@ folder's photos on the same page, with the same grid and loupe, as the cull.
 - **Phone toolbar.** Below 600 px the toolbar keeps at most two rows: the first holds *Home* or
   *Back to folders*, the folder button, the magnifier (SEARCH-001), *Select* and the ⋯ menu; the
   second holds the flag chips, *Filters* and the count line or progress. The first row also
-  holds the mode label (BROWSE-002). *Mark done* and *Reopen* move into the ⋯ menu. Neither row
-  scrolls sideways.
+  holds the mode label (BROWSE-002) and, while it is offered, *Resume* as its icon, for which the
+  mode label gives way below 390 px (GRID-001.30). *Mark done* and *Reopen* move into the ⋯ menu.
+  Neither row scrolls sideways.
 - **Rejected photos.** A rejected photo's tile is dimmed and keeps its rejected mark, a cross, so
   the state never depends on colour or dimming alone (GRID-001.26).
 
@@ -184,3 +185,4 @@ folder's photos on the same page, with the same grid and loupe, as the cull.
 | 2026-12-12 | The switch is disabled until a folder is open, so it never shows a stale state (BROWSE-001.15). |
 | 2026-12-15 | The panel names an open folder set the tree does not hold (BROWSE-001.16, 0.12.0 acceptance). |
 | 2026-12-22 | The view switch leaves the toolbar; the mode label starts its first row (BROWSE-001.13, honeycomb-603). |
+| 2026-12-25 | *Resume* on the phone toolbar is its icon; below 390 px the mode label gives way (GRID-001.30, honeycomb-717). |

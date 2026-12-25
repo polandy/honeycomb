@@ -113,6 +113,12 @@ export function useBrowseTree(options: BrowseTreeOptions) {
 		return isSectioned(node, subfolders, options.folderMode()) ? options.openSections(node) : options.openSet(set)
 	}
 
+	/** Opens the folder and names the folder set asked for, which another open may have overtaken. */
+	async function openNamed(path: string, subfolders: boolean, view: PageView, photo: PendingPhoto | null = null): Promise<FolderSet> {
+		await open(path, subfolders, view, photo)
+		return { paths: [path], subfolders }
+	}
+
 	/** Opens the folder and logs a failure, for a caller that waits for nothing. */
 	const openAndLog = (path: string, subfolders: boolean, view: PageView, photo: PendingPhoto | null = null) => fireAndLog(open(path, subfolders, view, photo), FOLDER_NOT_OPENED)
 
@@ -181,42 +187,42 @@ export function useBrowseTree(options: BrowseTreeOptions) {
 	}
 
 	/** Opens the tree's first folder in the Browse view, with the toast when one is given, else *Folders* (BROWSE-004.5). */
-	function openFirst(gone: string | null) {
+	async function openFirst(gone: string | null): Promise<FolderSet | null> {
 		const first = firstFolder(tree.value)
 		if (first === null) {
 			options.showFolders()
-			return
+			return null
 		}
 		if (gone !== null) {
 			options.toast(gone)
 		}
-		openAndLog(first, false, 'browse')
+		return openNamed(first, false, 'browse')
 	}
 
 	/** Opens the Browse position's folder with its photo focused (BROWSE-004.1, .3, .4). */
-	async function openPosition() {
+	async function openPosition(): Promise<FolderSet | null> {
 		const position = await options.stored()
 		if (position === null) {
-			openFirst(null)
-		} else if (findLevel(tree.value, position.path) === null) {
-			openFirst(lastFolderGoneText())
-		} else {
-			openAndLog(position.path, position.subfolders, 'browse', position.fileId === null ? null : { fileId: position.fileId, loupe: false })
+			return openFirst(null)
 		}
+		if (findLevel(tree.value, position.path) === null) {
+			return openFirst(lastFolderGoneText())
+		}
+		return openNamed(position.path, position.subfolders, 'browse', position.fileId === null ? null : { fileId: position.fileId, loupe: false })
 	}
 
-	/** Opens what a Browse address names, the navigation's *Browse* for null (BROWSE-006.3, .7, .8, .10). */
-	async function openAddress(address: BrowseAddress | null) {
+	/** Opens what a Browse address names, the navigation's *Browse* for null, and resolves with the folder set asked for once it is open or cannot be (BROWSE-006.3, .7, .8, .10). */
+	async function openAddress(address: BrowseAddress | null): Promise<FolderSet | null> {
 		options.closeLoupe()
 		await whenReady()
 		if (address === null) {
-			await openPosition()
-		} else if (findLevel(tree.value, address.path) === null) {
-			openFirst(folderGoneText())
-		} else {
-			const fileId = address.fileId ?? options.focusOf(address.path)
-			openAndLog(address.path, address.subfolders, address.view, fileId === null ? null : { fileId, loupe: address.fileId !== null })
+			return openPosition()
 		}
+		if (findLevel(tree.value, address.path) === null) {
+			return openFirst(folderGoneText())
+		}
+		const fileId = address.fileId ?? options.focusOf(address.path)
+		return openNamed(address.path, address.subfolders, address.view, fileId === null ? null : { fileId, loupe: address.fileId !== null })
 	}
 
 	const search = useSearch({

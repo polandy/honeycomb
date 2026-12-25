@@ -192,7 +192,8 @@ page's preset without leaving the folder, the photo or the place in the grid.
 - **Then** the toolbar's first row and the loupe's title row each start with the label: from
   1060 px of the row "Cull · 7/10", below that the icon alone, whose bubble (hover, focus or
   tap) reads "Cull view · 7 of 10 decided"; in *Browse* the word is "Browse" and the bubble
-  "Browse view"
+  "Browse view"; on a phone below 390 px the toolbar hides it while *Resume* is offered
+  (GRID-001.30)
 
 ## Out of scope
 
@@ -206,3 +207,4 @@ page's preset without leaving the folder, the photo or the place in the grid.
 | 2026-12-08 | Created from the approved Browse and Search concept (ADR 0092). |
 | 2026-12-08 | .1: the phone switches by the ⋯ menu; .2: the grid keeps the place of the focused photo, or of the top row when the focus is out of view (#270). |
 | 2026-12-22 | The switch moves into the navigation entries *Browse* and *Cull*, with the mode label, `V` and the loupe's ⋯ entry (.1, .14–.18, ADR 0127, honeycomb-603). |
+| 2026-12-25 | Below 390 px the toolbar hides the mode label while *Resume* is offered (.18, honeycomb-717). |
