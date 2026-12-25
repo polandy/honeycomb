@@ -2,9 +2,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // @vitest-environment happy-dom
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, ref } from 'vue'
 import AppTooltip from '../../../src/components/AppTooltip.vue'
+import { TIP_DELAY_MS, TIP_WARM_MS } from '../../../src/logic/tooltip.ts'
 import { blockedTip, tip, TIP_ID } from '../../../src/shared/tooltip-flow.ts'
 import { fakeScheduler } from '../fake-scheduler.ts'
 
@@ -62,6 +63,54 @@ describe('blockedTip', () => {
 	// spec: APP-002.14
 	it('is the plain tooltip without a reason', () => {
 		expect(blockedTip('Paste settings', null, 'V')).toEqual({ 'data-tip': 'Paste settings', 'data-tip-key': 'V' })
+	})
+})
+
+describe('AppTooltip on the browser\'s clock', () => {
+	beforeEach(() => vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] }))
+	afterEach(() => {
+		vi.useRealTimers()
+		document.body.replaceChildren()
+	})
+
+	/** The tooltip as a page mounts it, without a clock of its own, beside two controls. */
+	const mountBare = () => mount(() => [h(AppTooltip), h('button', { class: 'pick', ...tip('Pick') }), h('button', { class: 'more', ...tip('More') }), h('span', { class: 'plain' })], { attachTo: document.body })
+	const control = (selector: string) => document.querySelector(selector)!
+
+	// spec: APP-002.1, APP-002.3
+	it('drops the pending tooltip on a press and shows it after the full delay', async () => {
+		mountBare()
+
+		await pointer(control('.pick'), 'pointerover')
+		await pointer(control('.pick'), 'pointerdown')
+		vi.advanceTimersByTime(TIP_DELAY_MS)
+		await flushPromises()
+		expect(isShown()).toBe(false)
+
+		await pointer(control('.pick'), 'pointerover')
+		vi.advanceTimersByTime(TIP_DELAY_MS - 1)
+		await flushPromises()
+		expect(isShown()).toBe(false)
+		vi.advanceTimersByTime(1)
+		await flushPromises()
+		expect(isShown()).toBe(true)
+	})
+
+	// spec: APP-002.1
+	it.each([
+		['at once within the warm time', TIP_WARM_MS - 1, true],
+		['after the delay once it is over', TIP_WARM_MS, false],
+	])('shows the next tooltip %s', async (_when, pause, atOnce) => {
+		mountBare()
+		await pointer(control('.pick'), 'pointerover')
+		vi.advanceTimersByTime(TIP_DELAY_MS)
+		await pointer(control('.pick'), 'pointerout', { relatedTarget: control('.plain') })
+		expect(isShown()).toBe(false)
+
+		vi.advanceTimersByTime(pause)
+		await pointer(control('.more'), 'pointerover')
+
+		expect(isShown()).toBe(atOnce)
 	})
 })
 
