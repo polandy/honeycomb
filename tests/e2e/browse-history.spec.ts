@@ -4,7 +4,7 @@ import type { Page } from '@playwright/test'
 
 import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
-import { appSettled, putSettings, resetViewState, viewStateSaved } from './cull.ts'
+import { appSettled, positionSaved, putSettings, resetViewState, viewStateSaved } from './cull.ts'
 import { createFolder, JPEG, upload } from './files.ts'
 import { deleteUser, logIn, occ } from './server.ts'
 
@@ -198,12 +198,14 @@ for (const device of [...DEVICES, DESKTOP]) {
 				await expectFolder(page, DAY_2, 1)
 				const entries = await page.evaluate(() => window.history.length)
 
+				const stored = positionSaved(page)
 				await page.getByRole('gridcell', { name: 'IMG_0001, JPG only' }).click()
 				const loupe = page.getByRole('dialog', { name: 'Loupe' })
 				await expect(loupe.getByRole('heading', { name: 'IMG_0001' })).toBeAttached()
 				const saved = viewStateSaved(page)
 				await loupe.getByRole('dialog', { name: 'How to cull' }).getByRole('button', { name: 'Got it' }).click()
 				await saved
+				await stored
 				await expect(page).toHaveURL(/Day%202\?v=1&photo=\d+$/)
 				if (loupeAtBack === 'closed') {
 					await page.keyboard.press('Escape')
@@ -217,6 +219,8 @@ for (const device of [...DEVICES, DESKTOP]) {
 				await page.goForward()
 				if (loupeAtBack === 'closed') {
 					await expectFolder(page, DAY_2, 1)
+					// The offer joins the toolbar once the positions are read; it is the widest state of the row.
+					await expect(page.getByRole('button', { name: 'Continue where you left off' })).toBeVisible()
 				} else {
 					await expect(loupe.getByRole('heading', { name: 'IMG_0001' })).toBeAttached()
 					await expect(page).toHaveURL(/Day%202\?v=1&photo=\d+$/)
