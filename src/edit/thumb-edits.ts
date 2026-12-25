@@ -35,6 +35,8 @@ export interface ThumbPhoto {
 	/** The photo file's ETag, or `mtime`, which versions its preview. */
 	readonly etag?: string | undefined
 	readonly mtime?: number | undefined
+	/** A new value reads the edit again, for a view that stays mounted. */
+	readonly version?: number | undefined
 }
 
 /** The file role and cache row kind of a sidecar, and the state of a row that was read. */
@@ -42,7 +44,7 @@ const SIDECAR = 'sidecar'
 const READ = 'read'
 
 /** A photo with the sidecars it is read by, which are read anew when they change. */
-const askedAs = ({ fileId, sidecarIds }: ThumbPhoto) => `${fileId}:${sidecarIds.join('+')}`
+const askedAs = ({ fileId, sidecarIds, version }: ThumbPhoto) => `${fileId}:${sidecarIds.join('+')}@${version ?? 0}`
 
 /** The photo a duplicate copy shows, with the sidecars among its files. */
 export function copyPhoto(copy: DuplicateCopy): ThumbPhoto | null {

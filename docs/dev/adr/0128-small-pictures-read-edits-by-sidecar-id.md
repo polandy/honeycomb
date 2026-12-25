@@ -28,4 +28,5 @@ them too.
 ## Consequences
 
 - A folder honeycomb never listed has no cache row, so its photos show unedited there.
-- Folder covers name no sidecar; they need the id in the stored folder summary, a later change.
+- Folder covers read the ids from the stored folder summary: a nullable column `preview_sidecars`
+  beside `previews`, which keeps its format and length (FOLDERS-005.35, added 2026-12-25).

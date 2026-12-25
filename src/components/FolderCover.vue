@@ -3,16 +3,17 @@
   - SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 <script setup lang="ts">
-import type { FolderPreview } from '../logic/folder-row.ts'
+import type { CoverPicture } from '../logic/folder-row.ts'
 import type { ImageUrlFor } from '../logic/image-tiers.ts'
 
 import { computed, ref } from 'vue'
 import EditedThumb from '../edit/EditedThumb.vue'
 import AppIcon from './AppIcon.vue'
+import { useCachedThumbs } from '../edit/thumb-edits.ts'
 import { smallSource } from '../logic/image-tiers.ts'
 
 const props = defineProps<{
-	previews: readonly FolderPreview[]
+	previews: readonly CoverPicture[]
 	done: boolean
 	imageUrl: ImageUrlFor
 	/** One ready-made image URL in place of the previews, as an Immich album's cover. */
@@ -22,6 +23,7 @@ const props = defineProps<{
 /** The keys of the images that failed to load; they leave the cover. */
 const failed = ref<ReadonlySet<number>>(new Set())
 const COVER_KEY = -1
+const thumbOf = useCachedThumbs(() => props.src ? [] : props.previews)
 const shown = computed(() => {
 	const images = props.src ? [{ key: COVER_KEY, url: props.src }] : props.previews.map((preview) => ({ key: preview.fileId, url: smallSource(preview, props.imageUrl) }))
 	return images.filter((image) => !failed.value.has(image.key))
@@ -40,8 +42,11 @@ function fail(key: number) {
 				v-for="image in shown"
 				:key="image.key"
 				:plain="image.url"
+				:picture="thumbOf(image.key)?.picture"
+				:edit="thumbOf(image.key)?.edit"
 				loading="lazy"
-				@error="fail(image.key)" />
+				@error="fail(image.key)"
+				@unloaded="fail(image.key)" />
 			<span v-if="props.done" class="folder-cover__done"><AppIcon name="check" /></span>
 		</template>
 		<span v-else class="folder-cover__icon">
@@ -77,7 +82,12 @@ function fail(key: number) {
 	grid-template-rows: 1fr 1fr;
 }
 
-.folder-cover--3 img:first-of-type {
+.folder-cover > :first-child:not(.folder-cover__icon) {
+	min-width: 0;
+	min-height: 0;
+}
+
+.folder-cover--3 > :first-child {
 	grid-row: 1 / 3;
 }
 

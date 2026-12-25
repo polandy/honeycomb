@@ -17,6 +17,16 @@ export interface FolderDone {
 export interface FolderPreview {
 	readonly fileId: number
 	readonly mtime: number
+	/** The sidecars whose cache rows may hold its edit (FOLDERS-005.35). */
+	readonly sidecarIds: readonly number[]
+}
+
+/** A preview with what its folder's cover reads its edit by. */
+export interface CoverPicture extends FolderPreview {
+	/** The folder it lies in, below the user's root. */
+	readonly folder: string
+	/** When its folder was last summarised: a new value reads the edit again. */
+	readonly version: number
 }
 
 /** How many of a folder's pictures were shot on one `YYYY-MM-DD` day (ADR 0062). */
@@ -47,6 +57,8 @@ export interface FolderRow {
 	readonly newest: number | null
 	readonly lastActivity: number | null
 	readonly previews: readonly FolderPreview[]
+	/** When the folder was summarised, Unix seconds. */
+	readonly scannedAt?: number
 	readonly shotDays: readonly ShotDay[]
 	readonly permissions: number
 	readonly done: FolderDone | null
@@ -87,4 +99,9 @@ export function percent(part: number, whole: number): number {
 /** The folder's own name, the last segment of its path. */
 export function folderName(row: FolderRow): string {
 	return row.path.split('/').pop()!
+}
+
+/** The folder's previews as its cover shows them. */
+export function coverPictures(row: Pick<FolderRow, 'path' | 'previews' | 'scannedAt'>): CoverPicture[] {
+	return row.previews.map((preview) => ({ ...preview, folder: row.path, version: row.scannedAt ?? 0 }))
 }

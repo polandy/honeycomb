@@ -31,6 +31,7 @@ final class FolderSummaryMapper implements FolderSummaryStore {
 		'newest' => IQueryBuilder::PARAM_INT,
 		'last_activity' => IQueryBuilder::PARAM_INT,
 		'previews' => IQueryBuilder::PARAM_STR,
+		'preview_sidecars' => IQueryBuilder::PARAM_STR,
 		'shot_days' => IQueryBuilder::PARAM_STR,
 		'scanned_at' => IQueryBuilder::PARAM_INT,
 	];
@@ -63,7 +64,7 @@ final class FolderSummaryMapper implements FolderSummaryStore {
 				self::nullableInt($row['newest']),
 				self::nullableInt($row['last_activity']),
 				(int)$row['scanned_at'],
-				self::decodePreviews($row['previews']),
+				self::decodePreviews($row['previews'], $row['preview_sidecars']),
 				$this->decodeShotDays($row['shot_days']),
 			);
 			$summaries[$summary->fileId] = $summary;
@@ -89,6 +90,7 @@ final class FolderSummaryMapper implements FolderSummaryStore {
 				'last_activity' => $summary->lastActivity,
 				'scanned_at' => $summary->scannedAt,
 				'previews' => self::encodePreviews($summary->previews),
+				'preview_sidecars' => self::encodeSidecars($summary->previews),
 				'shot_days' => self::encodeShotDays($summary->shotDays),
 			], $summaries));
 		}, $this->db);
@@ -104,22 +106,42 @@ final class FolderSummaryMapper implements FolderSummaryStore {
 		return $this->clearRows(null);
 	}
 
-	/** @param list<array{fileId: int, mtime: int}> $previews as `fileId:mtime,fileId:mtime`; null without any */
+	/** @param list<array{fileId: int, mtime: int, sidecarIds: list<int>}> $previews as `fileId:mtime,fileId:mtime`; null without any */
 	private static function encodePreviews(array $previews): ?string {
 		return $previews === [] ? null : implode(',', array_map(static fn (array $preview): string => $preview['fileId'] . ':' . $preview['mtime'], $previews));
 	}
 
-	/** @return list<array{fileId: int, mtime: int}> */
-	private static function decodePreviews(mixed $value): array {
+	/** @param list<array{fileId: int, mtime: int, sidecarIds: list<int>}> $previews one `id+id` per preview, comma separated; null without any sidecar */
+	private static function encodeSidecars(array $previews): ?string {
+		$sidecars = array_column($previews, 'sidecarIds');
+		return array_merge(...$sidecars) === [] ? null : implode(',', array_map(static fn (array $ids): string => implode('+', $ids), $sidecars));
+	}
+
+	/** @return list<array{fileId: int, mtime: int, sidecarIds: list<int>}> */
+	private static function decodePreviews(mixed $value, mixed $sidecars): array {
 		if (!is_string($value) || $value === '') {
 			return [];
 		}
-		return array_map(static function (string $pair) use ($value): array {
+		$pairs = explode(',', $value);
+		$ids = self::decodeSidecars($sidecars, count($pairs));
+		return array_map(static function (string $pair, array $sidecarIds) use ($value): array {
 			if (preg_match('/^(\d+):(\d+)$/', $pair, $parts) !== 1) {
 				throw new \UnexpectedValueException("Malformed folder previews: $value");
 			}
-			return ['fileId' => (int)$parts[1], 'mtime' => (int)$parts[2]];
-		}, explode(',', $value));
+			return ['fileId' => (int)$parts[1], 'mtime' => (int)$parts[2], 'sidecarIds' => $sidecarIds];
+		}, $pairs, $ids);
+	}
+
+	/** @return list<list<int>> */
+	private static function decodeSidecars(mixed $value, int $previews): array {
+		if (!is_string($value) || $value === '') {
+			return array_fill(0, $previews, []);
+		}
+		$lists = explode(',', $value);
+		if (count($lists) !== $previews || preg_match('/^(\d+(\+\d+)*)?(,(\d+(\+\d+)*)?)*$/', $value) !== 1) {
+			throw new \UnexpectedValueException("Malformed folder preview sidecars: $value");
+		}
+		return array_map(static fn (string $list): array => $list === '' ? [] : array_map(intval(...), explode('+', $list)), $lists);
 	}
 
 	/** @param array<string, int> $shotDays as `YYYY-MM-DD:n,YYYY-MM-DD:n` (ADR 0062); null without any */

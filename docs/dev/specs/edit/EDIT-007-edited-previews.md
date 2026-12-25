@@ -42,7 +42,7 @@ the ambiguous-name mark keep that corner, and it moves 24 px further down for ea
 filmstrip it is 16 px in the top corner at the inline end, above the flag mark at the bottom. Every
 other small picture carries the 16 px mark in its top corner at the inline end, but a series card,
 whose top corners hold its buttons, carries it in the bottom corner at the inline end. A folder's
-cover carries none.
+cover shows the edit and carries no mark.
 
 The filter *Edited* is a chip in its own group *Edit* of the filter bar (GRID-002.19).
 
@@ -56,8 +56,8 @@ So a folder honeycomb never listed shows its photos unedited there. Of several s
 one the view names that holds an edit counts, and the user's later turn is not applied. A cropped
 edit needs the photo's orientation, which the answers do not carry: its folder is listed once for it
 (LISTING-001), and the photo stays plain where that fails. The previews read for the size of edited
-photos load four at a time. A folder's cover still shows the unedited picture (follow-up,
-`TODO.md`).
+photos load four at a time. A folder's cover reads the sidecar ids from the folder's summary
+(FOLDERS-005.35) and reads the edits again once the folder was summarised anew.
 
 Every small picture is drawn by `EditedThumb`, which also draws the unedited preview.
 `scripts/thumbnails.sh` fails on any other component that binds an image source to a preview URL
@@ -89,9 +89,10 @@ original; Export (EDIT-008) is the way to get edited pixels there.
 ### EDIT-007.2 – Every other small picture shows it too
 
 - **Given** an edited photo
-- **When** it appears in a series or similar-photo group, Duplicates, Browse, a dialog or a toast
-- **Then** its thumbnail shows the edit and the mark, a folder's cover aside; a convention check
-  fails when a component other than the shared one builds a preview URL for an image
+- **When** it appears in a series or similar-photo group, Duplicates, Browse, a folder's cover, a
+  dialog or a toast
+- **Then** its thumbnail shows the edit and the mark (a folder's cover the edit only); a
+  convention check fails when a component other than the shared one builds a preview URL for an image
 
 ### EDIT-007.3 – The mark is named
 
@@ -185,3 +186,4 @@ server-side rendering (ADR 0124).
 | 2026-12-21 | The source of a RAW picture's thumbnail joins the key (ADR 0126, task T00) |
 | 2026-12-24 | Grid and filmstrip (task T18): .1, .3 to .14; the mark's corners, the tiers, the cache's bound, the tile before the cache rows are read; .2 comes with T23, the RAW source with the RAW tasks |
 | 2026-12-24 | Every other small picture and the compare view (task T23): .2, without folder covers; dialogs that show Immich pictures have no edit |
+| 2026-12-25 | Folder covers show the edit, without the mark (.2, FOLDERS-005.35) |
