@@ -70,7 +70,7 @@ const cells = (page: Page) => page.getByRole('grid', { name: 'Photos' }).getByRo
 async function expectFolder(page: Page, hash: string, photos: number) {
 	await expect(cells(page)).toHaveCount(photos)
 	await expect(page.getByRole('dialog', { name: 'Loupe' })).toBeHidden()
-	await expect.poll(() => new URL(page.url()).hash).toBe(hash)
+	await expect(page).toHaveURL((url) => url.hash === hash)
 }
 
 /** Neither the page nor an element of it reaches past the viewport's right edge. */
