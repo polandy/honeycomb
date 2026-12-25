@@ -309,7 +309,7 @@ const NAME_SEPARATOR = '·'
 				<AppIcon name="info" />
 			</template>
 		</NcButton>
-		<InfoOverlayButton />
+		<InfoOverlayButton v-if="!folded" />
 		<ExportButton v-if="!folded" />
 		<NcButton
 			v-if="fullscreen.available && !folded"
@@ -344,6 +344,7 @@ const NAME_SEPARATOR = '·'
 			:navigationShown="folded ? props.navigationShown : null"
 			:copySettings="!folded"
 			:exportCopy="folded"
+			:infoOverlay="folded"
 			:compareWith="props.compareWith"
 			:lookalikes="props.lookalikes !== null"
 			:switchFrom="props.mode?.switchable ? props.mode.view : null"
