@@ -203,6 +203,7 @@ describe('LoupeScreen', () => {
 			folderSet: SET,
 			decisionOf: context.cull.decisionOf,
 			seriesOf: context.cull.seriesOf.value,
+			seriesSettled: context.cull.seriesSettled.value,
 			tagsOf: context.cull.tags.tagsOf,
 			writabilityOf: context.cull.writabilityOf,
 			storage: context.storage,
