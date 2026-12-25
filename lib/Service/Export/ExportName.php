@@ -1,0 +1,66 @@
+<?php
+
+// SPDX-FileCopyrightText: 2026 honeycomb contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+declare(strict_types=1);
+
+namespace OCA\Honeycomb\Service\Export;
+
+use OCA\Honeycomb\Domain\InvalidRequestException;
+use OCA\Honeycomb\Domain\RelativePath;
+
+/** The file name of an exported copy, `.jpg` included; the browser checks and counts by the same rules (EDIT-008). */
+final class ExportName {
+	private const string ENDING = '.jpg';
+	private const string FORBIDDEN = '/[:*?"<>|]/';
+	private const string BAD_EDGE = '/^\.|[. ]$/D';
+	/** A counter without leading zeros and short enough to count exactly; `DSC-0412` has none. */
+	private const string COUNTER = '/^(.*)-([1-9]\d{0,14})$/Dsu';
+	private const int FIRST_COUNTER = 2;
+
+	/**
+	 * `$name` itself.
+	 * @throws InvalidExportNameException for a name not every storage can hold
+	 */
+	public static function checked(string $name): string {
+		try {
+			RelativePath::segment($name);
+		} catch (InvalidRequestException $refused) {
+			throw new InvalidExportNameException('The name is no file name', 0, $refused);
+		}
+		$stem = self::stem($name);
+		if (!str_ends_with($name, self::ENDING) || trim($stem) === '' || preg_match(self::FORBIDDEN, $stem) === 1 || preg_match(self::BAD_EDGE, $stem) === 1) {
+			throw new InvalidExportNameException('The name cannot be used for a copy');
+		}
+		return $name;
+	}
+
+	/**
+	 * The name itself, or with the next counter none of `$taken` has, ignoring case; shortened where it would be too long.
+	 * @param list<string> $taken
+	 */
+	public static function free(string $name, array $taken): string {
+		$used = array_fill_keys(array_map(self::folded(...), $taken), true);
+		$base = self::stem($name);
+		$next = self::FIRST_COUNTER;
+		if (preg_match(self::COUNTER, $base, $parts) === 1) {
+			$base = $parts[1];
+			$next = (int)$parts[2] + 1;
+		}
+		for ($free = $name; isset($used[self::folded($free)]); $next++) {
+			$suffix = "-$next" . self::ENDING;
+			$free = mb_strcut($base, 0, RelativePath::MAX_SEGMENT_BYTES - strlen($suffix), 'UTF-8') . $suffix;
+		}
+		return $free;
+	}
+
+	private static function stem(string $name): string {
+		return substr($name, 0, -strlen(self::ENDING));
+	}
+
+	/** A file name as it is compared. */
+	private static function folded(string $name): string {
+		return mb_strtolower($name, 'UTF-8');
+	}
+}

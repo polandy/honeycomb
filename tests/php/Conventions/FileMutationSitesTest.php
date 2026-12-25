@@ -17,6 +17,8 @@ final class FileMutationSitesTest extends TestCase {
 		'lib/SelectionFolders/NodeFolderTrasher.php' => ['delete'],
 		'lib/Service/Copy/CopyUndo.php' => ['delete'],
 		'lib/Service/Copy/PhotoCopier.php' => ['copy', 'delete', 'newFile', 'putContent'],
+		// Creates an empty file, writes into that one only and removes only it after a failed write.
+		'lib/Service/Export/ExportService.php' => ['delete', 'newFile', 'putContent'],
 		'lib/Service/Folder/FolderCreator.php' => ['newFolder'],
 		'lib/Service/Folder/FolderTrash.php' => ['delete'],
 		'lib/Service/ImmichCopy/PartFiles.php' => ['delete', 'move', 'newFile', 'putContent'],

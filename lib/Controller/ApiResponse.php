@@ -13,6 +13,10 @@ use OCA\Honeycomb\Service\Copy\CopyJobNotFoundException;
 use OCA\Honeycomb\Service\Copy\CopyJobRunningException;
 use OCA\Honeycomb\Service\Copy\QuotaExceededException;
 use OCA\Honeycomb\Service\Download\NothingToDownloadException;
+use OCA\Honeycomb\Service\Export\InvalidExportNameException;
+use OCA\Honeycomb\Service\Export\NoSpaceForExportException;
+use OCA\Honeycomb\Service\Export\NotAJpegException;
+use OCA\Honeycomb\Service\Export\UploadTooLargeException;
 use OCA\Honeycomb\Service\Files\FolderExistsException;
 use OCA\Honeycomb\Service\Files\FolderNotFoundException;
 use OCA\Honeycomb\Service\Files\FolderNotReadableException;
@@ -59,6 +63,10 @@ final class ApiResponse {
 		RejectsRunGoneException::class => ApiError::JobNotFound,
 		OrphanedTrashJobGoneException::class => ApiError::JobNotFound,
 		QuotaExceededException::class => ApiError::Quota,
+		NoSpaceForExportException::class => ApiError::Quota,
+		UploadTooLargeException::class => ApiError::TooLarge,
+		InvalidExportNameException::class => ApiError::Name,
+		NotAJpegException::class => ApiError::NotAJpeg,
 		FolderNotWritableException::class => ApiError::FolderNotWritable,
 		FolderExistsException::class => ApiError::FolderExists,
 		GenericFileException::class => ApiError::Storage,

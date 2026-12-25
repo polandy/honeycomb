@@ -78,7 +78,7 @@ final class ViewStateServiceTest extends TestCase {
 
 	// spec: LOUPE-003.1
 	public function testAKeyNeverStoredIsNull(): void {
-		$this->assertSame(['info_panel_open' => null, 'gesture_guide_seen' => null, 'series_hint_seen' => null, 'reject_hint_seen' => null, 'xmp_setup_seen' => null, 'year_review_hint_closed' => null, 'immich_filters' => null, 'immich_album_filters' => null, 'browse_position' => null, 'edit_copy_selection' => null, 'info_overlay' => null], $this->service()->get($this->user()));
+		$this->assertSame(['info_panel_open' => null, 'gesture_guide_seen' => null, 'series_hint_seen' => null, 'reject_hint_seen' => null, 'xmp_setup_seen' => null, 'year_review_hint_closed' => null, 'immich_filters' => null, 'immich_album_filters' => null, 'browse_position' => null, 'edit_copy_selection' => null, 'info_overlay' => null, 'export_folder' => null], $this->service()->get($this->user()));
 	}
 
 	// spec: LOUPE-003.1
@@ -86,7 +86,7 @@ final class ViewStateServiceTest extends TestCase {
 		$this->stored['alice/honeycomb/info_panel_open'] = false;
 		$this->stored['alice/honeycomb/gesture_guide_seen'] = true;
 
-		$this->assertSame(['info_panel_open' => false, 'gesture_guide_seen' => true, 'series_hint_seen' => null, 'reject_hint_seen' => null, 'xmp_setup_seen' => null, 'year_review_hint_closed' => null, 'immich_filters' => null, 'immich_album_filters' => null, 'browse_position' => null, 'edit_copy_selection' => null, 'info_overlay' => null], $this->service()->get($this->user()));
+		$this->assertSame(['info_panel_open' => false, 'gesture_guide_seen' => true, 'series_hint_seen' => null, 'reject_hint_seen' => null, 'xmp_setup_seen' => null, 'year_review_hint_closed' => null, 'immich_filters' => null, 'immich_album_filters' => null, 'browse_position' => null, 'edit_copy_selection' => null, 'info_overlay' => null, 'export_folder' => null], $this->service()->get($this->user()));
 	}
 
 	// spec: LOUPE-003.2
@@ -95,15 +95,15 @@ final class ViewStateServiceTest extends TestCase {
 
 		$answer = $this->service()->save($this->user(), ['gesture_guide_seen' => false]);
 
-		$this->assertSame(['info_panel_open' => true, 'gesture_guide_seen' => false, 'series_hint_seen' => null, 'reject_hint_seen' => null, 'xmp_setup_seen' => null, 'year_review_hint_closed' => null, 'immich_filters' => null, 'immich_album_filters' => null, 'browse_position' => null, 'edit_copy_selection' => null, 'info_overlay' => null], $answer);
+		$this->assertSame(['info_panel_open' => true, 'gesture_guide_seen' => false, 'series_hint_seen' => null, 'reject_hint_seen' => null, 'xmp_setup_seen' => null, 'year_review_hint_closed' => null, 'immich_filters' => null, 'immich_album_filters' => null, 'browse_position' => null, 'edit_copy_selection' => null, 'info_overlay' => null, 'export_folder' => null], $answer);
 		$this->assertSame(['alice/honeycomb/info_panel_open' => true, 'alice/honeycomb/gesture_guide_seen' => false], $this->stored);
 	}
 
 	// spec: LOUPE-003.2
 	public function testStoresEveryKey(): void {
-		$answer = $this->service()->save($this->user(), ['info_panel_open' => true, 'gesture_guide_seen' => true, 'series_hint_seen' => true, 'reject_hint_seen' => true, 'xmp_setup_seen' => true, 'year_review_hint_closed' => 2026, 'immich_filters' => ['phone' => ['time' => 'all']], 'immich_album_filters' => ['phone/a1b2c3d4-0000-4000-8000-000000000001' => ['time' => 'all']], 'browse_position' => ['path' => 'Photos/B', 'subfolders' => false, 'fileId' => null], 'edit_copy_selection' => ['exposure' => true, 'crop' => false], 'info_overlay' => 'details']);
+		$answer = $this->service()->save($this->user(), ['info_panel_open' => true, 'gesture_guide_seen' => true, 'series_hint_seen' => true, 'reject_hint_seen' => true, 'xmp_setup_seen' => true, 'year_review_hint_closed' => 2026, 'immich_filters' => ['phone' => ['time' => 'all']], 'immich_album_filters' => ['phone/a1b2c3d4-0000-4000-8000-000000000001' => ['time' => 'all']], 'browse_position' => ['path' => 'Photos/B', 'subfolders' => false, 'fileId' => null], 'edit_copy_selection' => ['exposure' => true, 'crop' => false], 'info_overlay' => 'details', 'export_folder' => '/Photos/Copies']);
 
-		$this->assertEquals(['info_panel_open' => true, 'gesture_guide_seen' => true, 'series_hint_seen' => true, 'reject_hint_seen' => true, 'xmp_setup_seen' => true, 'year_review_hint_closed' => 2026, 'immich_filters' => (object)['phone' => ['time' => 'all']], 'immich_album_filters' => (object)['phone/a1b2c3d4-0000-4000-8000-000000000001' => ['time' => 'all']], 'browse_position' => (object)['path' => '/Photos/B', 'subfolders' => false, 'fileId' => null], 'edit_copy_selection' => (object)['exposure' => true, 'crop' => false], 'info_overlay' => 'details'], $answer);
+		$this->assertEquals(['info_panel_open' => true, 'gesture_guide_seen' => true, 'series_hint_seen' => true, 'reject_hint_seen' => true, 'xmp_setup_seen' => true, 'year_review_hint_closed' => 2026, 'immich_filters' => (object)['phone' => ['time' => 'all']], 'immich_album_filters' => (object)['phone/a1b2c3d4-0000-4000-8000-000000000001' => ['time' => 'all']], 'browse_position' => (object)['path' => '/Photos/B', 'subfolders' => false, 'fileId' => null], 'edit_copy_selection' => (object)['exposure' => true, 'crop' => false], 'info_overlay' => 'details', 'export_folder' => '/Photos/Copies'], $answer);
 	}
 
 	// spec: LOUPE-003.1
@@ -157,6 +157,12 @@ final class ViewStateServiceTest extends TestCase {
 			'a state of the info overlay in capitals' => [['info_overlay' => 'Details']],
 			'the info overlay as a boolean' => [['info_overlay' => true]],
 			'the info overlay as null' => [['info_overlay' => null]],
+			'an export folder that is no text' => [['export_folder' => 5]],
+			'an export folder of false' => [['export_folder' => false]],
+			'an export folder as an object' => [['export_folder' => ['path' => '/Photos']]],
+			'an empty export folder' => [['export_folder' => '']],
+			'an export folder over 4096 bytes' => [['export_folder' => str_repeat('a', 4097)]],
+			'a valid key beside an export folder that is no text' => [['info_panel_open' => true, 'export_folder' => 5]],
 			'a word for a boolean key' => [['info_panel_open' => 'details']],
 			'a valid key beside an unknown state of the info overlay' => [['info_panel_open' => true, 'info_overlay' => 'curves']],
 			'a copy selection as text' => [['edit_copy_selection' => 'exposure']],
@@ -209,7 +215,19 @@ final class ViewStateServiceTest extends TestCase {
 		$this->assertSame(['alice/honeycomb/info_panel_open' => true], $this->stored);
 	}
 
-	// spec: LOUPE-003.3, LOUPE-003.12
+	// spec: LOUPE-003.14
+	public function testStoresTheLongestExportFolderAndClearsItOnNull(): void {
+		$path = '/' . str_repeat('a', 4095);
+		$answer = $this->service()->save($this->user(), ['export_folder' => $path, 'info_panel_open' => true]);
+		$this->assertSame([$path, $path], [$answer['export_folder'], $this->service()->get($this->user())['export_folder']]);
+
+		$cleared = $this->service()->save($this->user(), ['export_folder' => null]);
+
+		$this->assertNull($cleared['export_folder']);
+		$this->assertSame(['alice/honeycomb/info_panel_open' => true], $this->stored);
+	}
+
+	// spec: LOUPE-003.3, LOUPE-003.12, LOUPE-003.14
 	#[DataProvider('invalidViewStates')]
 	public function testRefusesAnythingButAnObjectOfKnownBooleans(mixed $viewState): void {
 		$service = $this->service();

@@ -72,6 +72,14 @@ beforeEach(() => {
 })
 
 describe('the edit context of the app', () => {
+	it('says an error of its dialogs in the toast that stays, with the action', () => {
+		const { context, errors } = provided()
+		const action = { label: 'Try again', run: () => undefined }
+		context.sayError('Nothing was exported.', action)
+
+		expect(errors).toEqual([{ message: 'Nothing was exported.', action }])
+	})
+
 	it('is known below the app and nowhere else', () => {
 		const { context, below } = provided()
 

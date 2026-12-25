@@ -77,8 +77,15 @@ async function openExport(page: Page): Promise<Locator> {
 	return dialogOf(page)
 }
 
-/** Presses *Download* and gives the file. */
+/** Takes *Download* as the target instead of the default, a Nextcloud folder. */
+async function chooseDownload(page: Page): Promise<void> {
+	await dialogOf(page).getByRole('radio', { name: 'Download', exact: true }).click()
+	await ready(page)
+}
+
+/** Exports with the target *Download* and gives the file. */
 async function downloaded(page: Page): Promise<{ download: Download, bytes: Buffer }> {
+	await chooseDownload(page)
 	const started = page.waitForEvent('download')
 	await dialogOf(page).getByRole('button', { name: 'Download', exact: true }).click()
 	const download = await started
@@ -218,6 +225,7 @@ for (const [device, sizes] of Object.entries(SCREENS)) {
 		const { loupe } = await openLoupe(page, { 'IMG_0001.jpg': EDITED, 'IMG_0001.jpg.xmp': sidecar(EDIT) })
 		await expect(editedPhoto(loupe)).toBeVisible()
 		const dialog = await openExport(page)
+		await chooseDownload(page)
 		const boxes = () => dialog.locator('.modal-container, .export-dialog__summary, [role=radio], input, .dialog__actions button').evaluateAll((all) => all.map((each) => {
 			const { x, y, width, height } = each.getBoundingClientRect()
 			return [x, y, width, height].map(Math.round).join()
@@ -256,6 +264,8 @@ test('the keyboard alone exports a copy', async ({ page }) => {
 	const name = dialog.getByRole('textbox', { name: 'File name' })
 	await expect(name).toBeFocused()
 	await page.keyboard.type('harbour')
+	await dialog.getByRole('radio', { name: 'Nextcloud folder' }).press('ArrowRight')
+	await expect(dialog.getByRole('radio', { name: 'Download', exact: true })).toBeFocused()
 	await dialog.getByRole('radio', { name: 'High' }).press('ArrowRight')
 	await expect(dialog.getByRole('radio', { name: 'Small' })).toBeFocused()
 	await expect(dialog.getByRole('radio', { name: 'Small' })).toHaveAttribute('aria-checked', 'true')
@@ -283,6 +293,7 @@ test.describe('on a phone', () => {
 		expect([box.x, box.width]).toEqual([0, PHONE.width])
 		expect(box.y).toBeGreaterThanOrEqual(0)
 		expect(box.y + box.height).toBeLessThanOrEqual(PHONE.height)
+		await chooseDownload(page)
 		const action = (await dialog.getByRole('button', { name: 'Download', exact: true }).boundingBox())!
 		const cancel = (await dialog.getByRole('button', { name: 'Cancel', exact: true }).boundingBox())!
 		expect(action.width).toBeGreaterThan(PHONE.width * 0.85)

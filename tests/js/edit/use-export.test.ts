@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // @vitest-environment happy-dom
+import type { storeExport } from '../../../src/api/index.ts'
 import type { EditSource } from '../../../src/edit/edit-source.ts'
 import type { EditSettings } from '../../../src/logic/edit/schema.ts'
 import type { Size } from '../../../src/logic/loupe-zoom.ts'
@@ -8,6 +9,7 @@ import type { Size } from '../../../src/logic/loupe-zoom.ts'
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { effectScope } from 'vue'
+import { ExportError } from '../../../src/api/index.ts'
 import { ExportRenderError } from '../../../src/edit/export-render.ts'
 import { ExportLoadError } from '../../../src/edit/export-source.ts'
 import { useExport } from '../../../src/edit/use-export.ts'
@@ -43,16 +45,36 @@ interface Options {
 	load?: () => Promise<{ source: EditSource, original: Uint8Array }>
 	render?: (size: Size, quality: number) => Promise<Uint8Array>
 	download?: () => void
+	/** The answer to an upload; stores under the asked name without it. */
+	store?: (copy: Copy, request: { signal?: AbortSignal, onProgress?: (share: number) => void }) => Promise<Stored>
+	/** The names each folder holds; a folder that is missing rejects as gone. */
+	folders?: Record<string, string[]>
+	/** Answers a listing in place of `folders`. */
+	list?: (path: string) => Promise<{ entries: { path: string }[] }>
+	/** Whether the exported file is in the shown folder. */
+	isListed?: (folder: string) => boolean
+	offersUndo?: boolean
+	undone?: { isGone: boolean, text: string }
 }
 
+type Copy = Parameters<typeof storeExport>[0]
+type Stored = Awaited<ReturnType<typeof storeExport>>
+const GONE = { isAxiosError: true, response: { status: 404, data: { error: 'folder-not-found' } } }
+
 /** An export over fakes that records each step in its order. */
-function exporting({ fake = {}, pixels = SIZE, full = pixels, limit = 16384, original = fullJpeg(true), load, render, download }: Options = {}) {
+function exporting({ fake = {}, pixels = SIZE, full = pixels, limit = 16384, original = fullJpeg(true), load, render, download, store, folders = { '/P': ['IMG_1.JPG'] }, list, isListed = (folder) => folder === '/P', offersUndo = true, undone = { isGone: true, text: 'undone' } }: Options = {}) {
 	const { context, calls } = fakeEditContext(fake)
 	const order: string[] = []
 	const closed: string[] = []
 	const said: string[] = []
+	const actions: ({ label: string, run: () => void } | null)[] = []
+	const sent: Copy[] = []
+	const listed: string[] = []
+	const reloads: string[] = []
+	const undid: Stored[] = []
 	const saved: { bytes: Uint8Array, name: string }[] = []
 	const signals: AbortSignal[] = []
+	const guards: (() => boolean)[] = []
 	const scheduler = fakeScheduler()
 	let report: (loaded: number, total: number | null) => void = () => undefined
 	const scope = effectScope()
@@ -61,14 +83,42 @@ function exporting({ fake = {}, pixels = SIZE, full = pixels, limit = 16384, ori
 		context: {
 			...context,
 			canvasLimit: () => limit,
-			app: { ...context.app, flushWrites: async () => void order.push('flush') },
+			app: {
+				...context.app,
+				flushWrites: async () => void order.push('flush'),
+				reloadFolder: () => void reloads.push('reload'),
+				listEntries: async (path) => {
+					listed.push(path)
+					if (list !== undefined) {
+						return await list(path) as never // cast: only the paths are read
+					}
+					const names = folders[path]
+					if (names === undefined) {
+						throw GONE
+					}
+					return { entries: names.map((name) => ({ path: `${path === '/' ? '' : path}/${name}` })), truncated: false } as never // cast: only the paths are read
+				},
+			},
 			read: async (picture) => {
 				order.push('read')
 				const answer = await context.read(picture)
 				return 'edit' in answer ? { ...answer, edit: { ...answer.edit, size: full } } : answer
 			},
 		},
-		say: (text) => void said.push(text),
+		say: (text, action = null) => {
+			said.push(text)
+			actions.push(action)
+		},
+		isListed,
+		offersUndo: () => offersUndo,
+		undo: async (stored) => {
+			undid.push(stored)
+			return undone
+		},
+		store: async (copy, request = {}) => {
+			sent.push(copy)
+			return store === undefined ? { fileId: 50, etag: 'e', path: `${copy.folder}/${copy.name}`, name: copy.name } : store(copy, request)
+		},
 		loadSource: async (_picture, options) => {
 			order.push(`load ${options.limit}`)
 			signals.push(options.signal!)
@@ -84,12 +134,14 @@ function exporting({ fake = {}, pixels = SIZE, full = pixels, limit = 16384, ori
 			saved.push({ bytes, name })
 		},
 		schedule: scheduler.schedule,
+		guardLeaving: (isActive) => void guards.push(isActive),
 	}))!
-	const open = async (picture = photo(1, { ...full })) => {
+	const open = async (picture = photo(1, { ...full }), target: 'download' | 'folder' = 'download') => {
 		own.open(picture)
+		own.setTarget(target)
 		await flushPromises()
 	}
-	return { own, open, order, closed, said, saved, signals, scheduler, calls, progress: (loaded: number, total: number | null) => report(loaded, total) }
+	return { own, isGuarded: () => guards.some((isActive) => isActive()), errors: calls.errors, open, order, closed, said, actions, sent, listed, reloads, undid, saved, signals, scheduler, calls, progress: (loaded: number, total: number | null) => report(loaded, total) }
 }
 
 describe('opening the export', () => {
@@ -448,5 +500,434 @@ describe('the wait', () => {
 		await flushPromises()
 
 		expect([own.state.value, own.isSlow.value]).toEqual(['ready', false])
+	})
+})
+
+describe('the target Nextcloud folder', () => {
+	const inFolder = async (options: Options = {}, picture = photo(1, SIZE)) => {
+		const all = exporting(options)
+		await all.open(picture, 'folder')
+		return all
+	}
+	/** An upload the test drives, which rejects once it is stopped. */
+	const heldUpload = () => {
+		const answer = deferred<Stored>()
+		let progress: (share: number) => void = () => undefined
+		const store: Options['store'] = (_copy, { signal, onProgress }) => {
+			progress = onProgress!
+			signal!.addEventListener('abort', () => answer.reject(new ExportError('aborted')))
+			return answer.promise
+		}
+		return { store, answer, progress: (share: number) => progress(share) }
+	}
+
+	// spec: EDIT-008.1, EDIT-008.15
+	it('is the default, with the photo\'s own folder the first time', async () => {
+		const { own, listed } = exporting()
+		own.open(photo(1))
+		await flushPromises()
+
+		expect([own.target.value, own.folder.value]).toEqual(['folder', '/P'])
+		expect(listed).toEqual(['/P'])
+	})
+
+	it('is the root for a photo in the root', async () => {
+		const { own } = await inFolder({ folders: { '/': [] } }, pictureOf(listingEntry(1, '/IMG_1.JPG', SIZE)))
+
+		expect([own.folder.value, own.takenNote.value]).toEqual(['/', null])
+	})
+
+	// spec: EDIT-008.15
+	it('offers the last folder, also when the server tells it after the dialog opened', async () => {
+		const { own, listed } = await inFolder({ fake: { viewState: { export_folder: '/Copies' } }, folders: { '/P': [], '/Copies': [] } })
+
+		expect(own.folder.value).toBe('/Copies')
+		expect(listed.at(-1)).toBe('/Copies')
+	})
+
+	// spec: EDIT-008.15
+	it('falls back to the photo\'s folder when the last one is gone, and not for a lost connection', async () => {
+		const viewState = { export_folder: '/Gone' }
+		const { own } = await inFolder({ fake: { viewState } })
+		expect(own.folder.value).toBe('/P')
+
+		const offline = await inFolder({ fake: { viewState }, list: () => Promise.reject(new Error('down')) })
+		expect(offline.own.folder.value).toBe('/Gone')
+	})
+
+	// spec: EDIT-008.5
+	it('says before the click that a name is taken and which one the copy gets', async () => {
+		const { own } = await inFolder({ folders: { '/P': ['IMG_1-EXPORT.jpg', 'IMG_1-export-2.jpg'], '/Other': [] } })
+		expect(own.takenNote.value).toBe('IMG_1-export.jpg is already there. The copy is saved as IMG_1-export-3.jpg.')
+		own.set({ name: 'free' })
+		expect(own.takenNote.value).toBeNull()
+		own.set({ name: 'IMG_1-export' })
+		own.setTarget('download')
+		expect(own.takenNote.value).toBeNull()
+		own.setTarget('folder')
+		own.setFolder('/Other')
+		await flushPromises()
+		expect(own.takenNote.value).toBeNull()
+	})
+
+	it('cuts long names in their middle, so the new counter is always read', async () => {
+		const name = `NIKON-Z-8-2026-12-25-harbour-at-dawn-${'x'.repeat(40)}-export`
+		const { own } = await inFolder({ folders: { '/P': [`${name}.jpg`] } })
+		own.set({ name })
+
+		expect(own.takenNote.value).toBe('NIKON-Z-8…xx-export.jpg is already there. The copy is saved as NIKON-Z-8…-export-2.jpg.')
+	})
+
+	it('says nothing about the name while the folder loads, when it fails, and for a bad name', async () => {
+		const first = deferred<{ entries: { path: string }[] }>()
+		const answers = [() => first.promise, () => Promise.reject(new Error('down'))]
+		const { own } = await inFolder({ list: () => answers.shift()!() })
+		expect(own.takenNote.value).toBeNull()
+		own.setFolder('/Other')
+		await flushPromises()
+		first.resolve({ entries: [{ path: '/P/IMG_1-export.jpg' }] })
+		await flushPromises()
+		expect(own.takenNote.value).toBeNull()
+
+		const bad = await inFolder({ folders: { '/P': ['.jpg'] } })
+		bad.own.set({ name: '' })
+		expect(bad.own.takenNote.value).toBeNull()
+	})
+
+	// spec: EDIT-008.11
+	it('uploads the copy with its progress, closes, and says where it is, with Undo', async () => {
+		const upload = heldUpload()
+		const { own, sent, said, actions, saved } = await inFolder(upload)
+		const { bytes } = own.summary.value
+		own.set({ name: 'harbour' })
+		own.run()
+		expect([own.state.value, own.uploaded.value]).toEqual(['uploading', 0])
+		upload.progress(0.4)
+		expect([own.state.value, own.uploaded.value]).toEqual(['uploading', 0.4])
+		upload.progress(1)
+		expect([own.state.value, own.uploaded.value]).toEqual(['saving', 1])
+		upload.answer.resolve({ fileId: 9, etag: 'e9', path: '/P/harbour-2.jpg', name: 'harbour-2.jpg' })
+		await flushPromises()
+
+		expect(sent.map(({ folder, name, bytes: { length } }) => [folder, name, length])).toEqual([['/P', 'harbour.jpg', bytes]])
+		expect(own.state.value).toBe('closed')
+		expect(said).toEqual(['Exported to P/harbour-2.jpg'])
+		expect(actions[0]!.label).toBe('Undo')
+		expect(saved).toEqual([])
+	})
+
+	// spec: EDIT-008.11
+	it('takes only that copy back by Undo and lists the folder again', async () => {
+		const { own, actions, undid, said, reloads } = await inFolder()
+		own.run()
+		await flushPromises()
+		expect(reloads).toEqual(['reload'])
+		actions[0]!.run()
+		await flushPromises()
+
+		expect(undid.map(({ fileId, etag }) => [fileId, etag])).toEqual([[50, 'e']])
+		expect(said.at(-1)).toBe('undone')
+		expect(reloads).toEqual(['reload', 'reload'])
+	})
+
+	it('lists nothing again for a copy that stayed or lies elsewhere', async () => {
+		const stayed = await inFolder({ undone: { isGone: false, text: 'stays' } })
+		stayed.own.run()
+		await flushPromises()
+		stayed.actions[0]!.run()
+		await flushPromises()
+		expect([stayed.reloads, stayed.said.at(-1)]).toEqual([['reload'], 'stays'])
+
+		const elsewhere = await inFolder({ isListed: () => false })
+		elsewhere.own.run()
+		await flushPromises()
+		elsewhere.actions[0]!.run()
+		await flushPromises()
+		expect(elsewhere.reloads).toEqual([])
+	})
+
+	// spec: EDIT-008.11
+	it('offers no Undo where the copy could not go to the trash bin', async () => {
+		const { own, actions, said } = await inFolder({ offersUndo: false })
+		own.run()
+		await flushPromises()
+
+		expect([said, actions]).toEqual([['Exported to P/IMG_1-export.jpg'], [null]])
+	})
+
+	// spec: EDIT-008.15
+	it('remembers the folder only once the copy is in it', async () => {
+		const patches: unknown[] = []
+		let isDown = true
+		const { own, open } = await inFolder({
+			fake: { saveViewState: async (patch) => void patches.push(patch) },
+			folders: { '/P': [], '/Copies': [] },
+			store: async ({ folder, name }) => {
+				if (isDown) {
+					throw new ExportError('storage')
+				}
+				return { fileId: 1, etag: 'e', path: `${folder}/${name}`, name }
+			},
+		})
+		own.setFolder('/Copies')
+		own.run()
+		await flushPromises()
+		expect(patches).toEqual([])
+		isDown = false
+		own.retry()
+		await flushPromises()
+		expect(patches).toEqual([{ export_folder: '/Copies' }])
+
+		await open(photo(2), 'folder')
+		expect(own.folder.value).toBe('/Copies')
+	})
+
+	// spec: EDIT-008.12
+	it('is back with its choices after Stop', async () => {
+		const upload = heldUpload()
+		const { own, said, errors } = await inFolder(upload)
+		own.set({ name: 'harbour', quality: 'small' })
+		await flushPromises()
+		own.run()
+		upload.progress(0.5)
+		own.stop()
+		await flushPromises()
+		upload.progress(0.9)
+
+		expect([own.state.value, own.problem.value, own.uploaded.value]).toEqual(['ready', null, null])
+		expect(own.options).toMatchObject({ name: 'harbour', quality: 'small' })
+		expect(own.summary.value.bytes).not.toBeNull()
+		expect([said, errors]).toEqual([[], [{ text: 'Stopped: nothing was exported', action: null }]])
+	})
+
+	it('takes no Stop once everything is sent, and no change while it uploads', async () => {
+		const upload = heldUpload()
+		const { own, sent } = await inFolder(upload)
+		own.run()
+		own.set({ name: 'late', quality: 'best' })
+		own.setFolder('/Other')
+		own.setTarget('download')
+		expect([own.options.name, own.options.quality, own.folder.value, own.target.value]).toEqual(['IMG_1-export', 'high', '/P', 'folder'])
+		upload.progress(1)
+		own.stop()
+		own.run()
+		await flushPromises()
+
+		expect(own.state.value).toBe('saving')
+		expect(sent).toHaveLength(1)
+	})
+
+	// spec: EDIT-008.12
+	it('stops the upload and says so when the dialog closes during it', async () => {
+		const upload = heldUpload()
+		const { own, said, errors } = await inFolder(upload)
+		own.run()
+		own.close()
+		await flushPromises()
+
+		expect([own.state.value, said, errors]).toEqual(['closed', [], [{ text: 'Stopped: nothing was exported', action: null }]])
+	})
+
+	// spec: EDIT-008.11
+	it('goes on in the background, says how it ended and leaves the next export alone', async () => {
+		const upload = heldUpload()
+		const { own, open, said, reloads } = await inFolder(upload)
+		own.run()
+		upload.progress(0.5)
+		own.background()
+		await open(photo(2), 'folder')
+		upload.progress(0.9)
+		expect([own.state.value, own.picture.value?.baseName, own.uploaded.value, said]).toEqual(['ready', 'IMG_2', null, []])
+		upload.answer.resolve({ fileId: 9, etag: 'e9', path: '/P/IMG_1-export.jpg', name: 'IMG_1-export.jpg' })
+		await flushPromises()
+
+		expect([said, reloads]).toEqual([['Exported to P/IMG_1-export.jpg'], ['reload']])
+		expect(own.picture.value?.baseName).toBe('IMG_2')
+	})
+
+	// spec: EDIT-008.14
+	it('keeps a failure in the background on the screen, and Try again sends the same copy', async () => {
+		const answers = [deferred<Stored>(), deferred<Stored>(), deferred<Stored>()]
+		let asked = 0
+		const { own, open, said, errors, sent, reloads } = await inFolder({ store: () => answers[asked++]!.promise })
+		own.set({ name: 'harbour' })
+		own.run()
+		own.background()
+		await open(photo(2), 'folder')
+		answers[0]!.reject(new ExportError('offline'))
+		await flushPromises()
+		expect([said, errors.map(({ text, action }) => [text, action?.label])]).toEqual([[], [['No connection. Nothing was exported.', 'Try again']]])
+		expect([own.state.value, own.problem.value]).toEqual(['ready', null])
+
+		errors[0]!.action!.run()
+		answers[1]!.reject(new ExportError('quota'))
+		await flushPromises()
+		expect(errors.map(({ text }) => text)).toEqual(['No connection. Nothing was exported.', 'Your storage is full. Nothing was exported.'])
+		errors[1]!.action!.run()
+		answers[2]!.resolve({ fileId: 9, etag: 'e9', path: '/P/harbour.jpg', name: 'harbour.jpg' })
+		await flushPromises()
+
+		expect(sent).toHaveLength(3)
+		expect(sent.every((copy) => copy.bytes === sent[0]!.bytes && copy.folder === '/P' && copy.name === 'harbour.jpg')).toBe(true)
+		expect([said, reloads]).toEqual([['Exported to P/harbour.jpg'], ['reload']])
+		expect(own.picture.value?.baseName).toBe('IMG_2')
+	})
+
+	// spec: EDIT-008.11, EDIT-008.14
+	it('lists the folder again after Try again and its Undo once the loupe is closed', async () => {
+		let isLoupeOpen = true
+		const answers = [deferred<Stored>(), deferred<Stored>(), deferred<Stored>()]
+		let asked = 0
+		const { own, errors, actions, reloads } = await inFolder({ store: () => answers[asked++]!.promise, isListed: () => isLoupeOpen })
+		own.run()
+		own.background()
+		isLoupeOpen = false
+		answers[0]!.reject(new ExportError('offline'))
+		await flushPromises()
+		errors[0]!.action!.run()
+		answers[1]!.reject(new ExportError('offline'))
+		await flushPromises()
+		expect(reloads).toEqual([])
+		errors[1]!.action!.run()
+		answers[2]!.resolve({ fileId: 9, etag: 'e9', path: '/P/IMG_1-export.jpg', name: 'IMG_1-export.jpg' })
+		await flushPromises()
+		expect(reloads).toEqual(['reload'])
+		actions[0]!.run()
+		await flushPromises()
+
+		expect(reloads).toEqual(['reload', 'reload'])
+	})
+
+	it('lists a folder again that came on the screen before Try again, and none that never was', async () => {
+		for (const [isShownLater, expected] of [[true, ['reload']], [false, []]] as const) {
+			let isShown = false
+			const answers = [() => Promise.reject(new ExportError('offline')), () => Promise.resolve({ fileId: 9, etag: 'e9', path: '/P/a.jpg', name: 'a.jpg' })]
+			const { own, errors, said, reloads } = await inFolder({ store: () => answers.shift()!(), isListed: () => isShown })
+			own.run()
+			own.background()
+			await flushPromises()
+			isShown = isShownLater
+			errors[0]!.action!.run()
+			await flushPromises()
+
+			expect([said, reloads]).toEqual([['Exported to P/a.jpg'], expected])
+		}
+	})
+
+	it('tells a failure in the open dialog only there', async () => {
+		const { own, said, errors } = await inFolder({ store: () => Promise.reject(new ExportError('quota')) })
+		own.run()
+		await flushPromises()
+
+		expect([own.problem.value, said, errors]).toEqual(['Your storage is full. Nothing was exported.', [], []])
+	})
+
+	it('asks before the page is left while an upload runs, also in the background', async () => {
+		const upload = heldUpload()
+		const { own, isGuarded } = await inFolder(upload)
+		expect(isGuarded()).toBe(false)
+		own.run()
+		expect(isGuarded()).toBe(true)
+		own.background()
+		expect(isGuarded()).toBe(true)
+		upload.answer.reject(new ExportError('storage'))
+		await flushPromises()
+
+		expect(isGuarded()).toBe(false)
+	})
+
+	it('puts nothing in the background before the upload', async () => {
+		const { own } = await inFolder()
+		own.background()
+
+		expect(own.state.value).toBe('ready')
+	})
+
+	it('still says how it ended when the dialog closed after everything was sent, and leaves the next one alone', async () => {
+		const upload = heldUpload()
+		const { own, open, said } = await inFolder(upload)
+		own.run()
+		upload.progress(1)
+		own.close()
+		await open(photo(2), 'folder')
+		upload.answer.resolve({ fileId: 9, etag: 'e9', path: '/P/IMG_1-export.jpg', name: 'IMG_1-export.jpg' })
+		await flushPromises()
+		expect(said).toEqual(['Exported to P/IMG_1-export.jpg'])
+		expect([own.state.value, own.picture.value?.baseName]).toEqual(['ready', 'IMG_2'])
+
+		const failing = heldUpload()
+		const failed = await inFolder(failing)
+		failed.own.run()
+		failing.progress(1)
+		failed.own.close()
+		failing.answer.reject(new ExportError('quota'))
+		await flushPromises()
+		expect([failed.own.state.value, failed.said, failed.errors.map(({ text }) => text)]).toEqual(['closed', [], ['Your storage is full. Nothing was exported.']])
+	})
+
+	// spec: EDIT-008.14
+	it.each([
+		['folder-not-found', 'The folder is gone. Nothing was exported. Choose another folder.'],
+		['folder-not-writable', 'You may not save files in this folder. Nothing was exported. Choose another folder.'],
+		['name', 'The server does not allow this name. Nothing was exported. Choose another name.'],
+		['too-large', 'This copy is too large for your server. Choose a smaller size or quality.'],
+		['quota', 'Your storage is full. Nothing was exported.'],
+		['request', 'The server could not save the copy. Nothing was exported.'],
+		['not-a-jpeg', 'The server could not save the copy. Nothing was exported.'],
+		['storage', 'The server could not save the copy. Nothing was exported.'],
+		['offline', 'No connection. Nothing was exported.'],
+		['unconfirmed', 'The server did not answer. The copy may be in the folder already.'],
+	] as const)('says what to do after %s, and tries the same copy again', async (reason, message) => {
+		let isDown = true
+		const { own, order, said } = await inFolder({ store: async ({ folder, name }) => {
+			if (isDown) {
+				throw new ExportError(reason)
+			}
+			return { fileId: 1, etag: 'e', path: `${folder}/${name}`, name }
+		} })
+		own.set({ name: 'mine' })
+		own.run()
+		await flushPromises()
+		expect([own.state.value, own.problem.value, own.options.name]).toEqual(['failed', message, 'mine'])
+		isDown = false
+		own.retry()
+		await flushPromises()
+
+		expect(own.state.value).toBe('closed')
+		expect(said).toEqual(['Exported to P/mine.jpg'])
+		expect(order.filter((step) => step.startsWith('render') || step.startsWith('load'))).toHaveLength(2)
+	})
+
+	it.each([
+		['another folder', (own: ReturnType<typeof useExport>) => own.setFolder('/Other')],
+		['another name', (own: ReturnType<typeof useExport>) => own.set({ name: 'other' })],
+		['the download', (own: ReturnType<typeof useExport>) => own.setTarget('download')],
+		['another place for the location', (own: ReturnType<typeof useExport>) => own.set({ removeLocation: true })],
+	])('forgets the failure for %s', async (_what, change) => {
+		const { own } = await inFolder({ folders: { '/P': [], '/Other': [] }, store: () => Promise.reject(new ExportError('folder-not-found')) })
+		own.run()
+		await flushPromises()
+		expect(own.state.value).toBe('failed')
+		change(own)
+
+		expect([own.state.value, own.problem.value]).toEqual(['ready', null])
+	})
+
+	it('reads the names again when nobody knows whether the copy is there', async () => {
+		const { own, listed } = await inFolder({ store: () => Promise.reject(new ExportError('unconfirmed')) })
+		own.run()
+		await flushPromises()
+
+		expect(listed).toEqual(['/P', '/P'])
+	})
+
+	it('does not upload a bad name or a copy that is not ready', async () => {
+		const bad = await inFolder()
+		bad.own.set({ name: 'a/b' })
+		bad.own.run()
+		const early = await inFolder({ render: () => new Promise(() => undefined) })
+		early.own.run()
+
+		expect([bad.sent, early.sent]).toEqual([[], []])
 	})
 })

@@ -86,7 +86,7 @@ during a task becomes an issue as above.
     `src/logic/` in the nightly workflow, allowed to fail and gating nothing; the job summary shows
     the score, the artifact the full report (ADR 0078).
   - **The mutation floor** (`scripts/mutation.sh safety`) runs both tools on the file-safety code
-    alone: Infection on `lib/Service/{Sidecar,Trash,Move,Safety}` (`infection-safety.json5`,
+    alone: Infection on `lib/Service/{Sidecar,Trash,Move,Safety,Export}` (`infection-safety.json5`,
     `minMsi` and `minCoveredMsi`) and StrykerJS on `src/logic/xmp/`, `save-queue.ts` and
     `picture-bundle.ts` with their own unit tests (`stryker-safety.config.json`,
     `thresholds.break`). Each floor is the score measured when it was set, rounded down to a
@@ -94,9 +94,10 @@ during a task becomes an issue as above.
     It blocks in the nightly `mutation-safety` job and, in CI, as two parallel jobs on a pull
     request that touches those paths or their tests (`scripts/ci-changes.sh`, group `safety`):
     `mutation-safety-php` runs `scripts/mutation.sh safety-php` and `mutation-safety-ts` runs
-    `safety-ts`, with the same floors and both feeding the `CI gate`. An equivalent mutant is
-    annotated with a one-line reason: `// Stryker disable next-line <mutator>: <reason>` in
-    TypeScript, an
+    `safety-ts`, with the same floors and both feeding the `CI gate`. That path
+    filter does not list `lib/Service/Export` yet, so a change there alone is measured by the
+    nightly job only. An equivalent mutant is annotated with a one-line reason:
+    `// Stryker disable next-line <mutator>: <reason>` in TypeScript, an
     `ignoreSourceCodeByRegex` entry with its comment in `infection-safety.json5` for PHP.
   - **The scale budgets** (`tests/php-db/ListingScaleTest.php`, group `scale`,
     `HONEYCOMB_DB_GROUP=scale scripts/php-db-tests.sh`) run nightly on SQLite, MariaDB and

@@ -18,6 +18,8 @@ file versions and the trash bin apply.
   all, and the move can be undone. A *Replace* goes to the trash bin; a file it would not keep is
   replaced for good only after a warning that names it. It stays on its storage: honeycomb does
   not move files out of or into a share, a group folder or external storage.
+- **Exporting** adds a new JPEG to the folder you choose and never replaces a file
+  ([exporting a copy](export.md)).
 - **XMP sidecars** (`<file>.xmp`) receive your stars, colour labels and tags, and by default the
   flag and *Keep RAW* too, so digiKam, darktable and Lightroom see them. An existing sidecar is
   merged, so what other programs wrote stays, and it is only replaced while Nextcloud's file
@@ -45,7 +47,8 @@ database:
   with its capture time and camera model;
 - per user: what honeycomb read from your photos' sidecars and embedded XMP — ratings, colour
   labels, tags, the flag and *Keep RAW* — your tag list, the position where you stopped a cull,
-  your series, settings and view state.
+  your series, settings and view state, which holds the path of the folder you last browsed and of
+  the one you last exported to.
 
 For every user who reaches a photo in a Nextcloud folder it stores the photo's visual hash and, for
 a photo in a series, its sharpness; deleting a user leaves them while the photo exists.

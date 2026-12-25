@@ -8,11 +8,13 @@ import type { useExport } from './use-export.ts'
 import { computed, nextTick, useTemplateRef, watch } from 'vue'
 import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwitch'
 import ExportChoice from './ExportChoice.vue'
+import ExportFolderRow from './ExportFolderRow.vue'
 import { ENTER_KEY } from '../shared/dialog-keys.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 import { t } from '../shared/l10n.ts'
 import { tip } from '../shared/tooltip-flow.ts'
-import { downloadText, EXPORT_ENDING, qualityLabel, qualityTip, sizeLabel, sizeTip } from './export-text.ts'
+import { EXPORT_TARGET } from './export-target.ts'
+import { downloadText, EXPORT_ENDING, nextcloudFolderText, qualityLabel, qualityTip, sizeLabel, sizeTip } from './export-text.ts'
 import { QUALITIES } from './use-export.ts'
 
 const props = defineProps<{
@@ -23,6 +25,8 @@ const props = defineProps<{
 const emit = defineEmits<{
 	/** `Enter` in the name. */
 	submit: []
+	/** The person wants another folder. */
+	chooseFolder: []
 	/** `Escape` in the name, which the dialog leaves to its text fields. */
 	dismiss: []
 }>()
@@ -31,11 +35,13 @@ const ESCAPE_KEY = 'Escape'
 const SUBMIT = 'submit'
 const DISMISS = 'dismiss'
 const HINT_ID = 'export-name-hint'
-const DOWNLOAD = 'download'
 
-const { options, sizes, nameProblem, set } = props.exporting
+const { options, sizes, target, folder, nameProblem, takenNote, set, setTarget } = props.exporting
 const nameField = useTemplateRef<HTMLInputElement>('nameField')
-const targets = computed(() => [{ id: DOWNLOAD, label: downloadText(), tip: t('honeycomb', 'Save the copy on this device'), icon: DOWNLOAD }] as const)
+const targets = [
+	{ id: EXPORT_TARGET.FOLDER, label: nextcloudFolderText(), tip: t('honeycomb', 'Save the copy in your files'), icon: 'folder' },
+	{ id: EXPORT_TARGET.DOWNLOAD, label: downloadText(), tip: t('honeycomb', 'Save the copy on this device'), icon: 'download' },
+] as const
 const sizeChoices = computed(() => sizes.value.map(({ id }) => ({ id, label: sizeLabel(id), tip: sizeTip(id) })))
 const qualities = QUALITIES.map((id) => ({ id, label: qualityLabel(id), tip: qualityTip(id) }))
 
@@ -69,7 +75,12 @@ defineExpose({ nameField })
 			class="export-options__whole"
 			:label="t('honeycomb', 'Save to')"
 			:choices="targets"
-			:chosen="DOWNLOAD" />
+			:chosen="target"
+			@update:chosen="setTarget" />
+		<template v-if="target === EXPORT_TARGET.FOLDER">
+			<span class="export-options__label">{{ t('honeycomb', 'Folder') }}</span>
+			<ExportFolderRow :folder="folder" @choose="emit('chooseFolder')" />
+		</template>
 		<label class="export-options__label" for="export-name">{{ t('honeycomb', 'File name') }}</label>
 		<span class="export-options__name">
 			<input
@@ -86,8 +97,12 @@ defineExpose({ nameField })
 				@keydown="onKeydown">
 			<span class="export-options__ending" aria-hidden="true">{{ EXPORT_ENDING }}</span>
 		</span>
-		<p :id="HINT_ID" class="export-options__hint export-options__hint--problem" aria-live="polite">
-			{{ nameProblem }}
+		<p
+			:id="HINT_ID"
+			class="export-options__hint"
+			:class="{ 'export-options__hint--problem': nameProblem !== null }"
+			aria-live="polite">
+			{{ nameProblem ?? takenNote }}
 		</p>
 		<span class="export-options__label" aria-hidden="true">{{ t('honeycomb', 'Size') }}</span>
 		<ExportChoice
@@ -156,15 +171,20 @@ defineExpose({ nameField })
 	pointer-events: none;
 }
 
-/* Its line is there without a problem too, so nothing below moves. */
+/* Its two lines are there without a text too, so nothing below moves. */
 .export-options__hint {
+	display: -webkit-box;
+	overflow: hidden;
 	grid-column: 1 / -1;
-	min-height: 1.4em;
+	height: 2.8em;
 	margin: calc(var(--default-grid-baseline) * -2) 0 0;
 	color: var(--color-text-maxcontrast);
 	font-size: var(--font-size-small);
 	line-height: 1.4;
 	text-align: end;
+	overflow-wrap: anywhere;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
 }
 
 .export-options__hint--problem {
