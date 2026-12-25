@@ -216,6 +216,16 @@
 		margin-inline-start: auto;
 	}
 
+	/* Resume keeps its icon and leaves its word's room to the folder button (GRID-001.30). */
+	.grid-toolbar [data-resume-offer] {
+		width: var(--default-clickable-area);
+		padding: 0;
+	}
+
+	.grid-toolbar [data-resume-offer] :deep(.button-vue__text) {
+		display: none;
+	}
+
 	.grid-toolbar__folder-button {
 		min-width: 0;
 		max-width: 100%;
@@ -242,6 +252,17 @@
 	.grid-toolbar__wide,
 	.grid-toolbar__parents {
 		display: none;
+	}
+}
+
+/* Under 390 px the row holds every control beside Resume only without the mode label, which is no control (GRID-001.30). */
+@media (max-width: 389px) {
+	.grid-toolbar__row--folder:has([data-resume-offer]) > .grid-toolbar__mode {
+		display: none;
+	}
+
+	.grid-toolbar__row--folder:has([data-resume-offer]) > .grid-toolbar__crumbs {
+		margin-inline-start: calc(var(--honeycomb-toggle-gutter) - 2 * var(--default-grid-baseline));
 	}
 }
 

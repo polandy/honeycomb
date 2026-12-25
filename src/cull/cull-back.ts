@@ -16,6 +16,8 @@ export interface CullBackOptions {
 	readonly hash: () => string
 	/** The folder set of the cull that covers the folders list, null when none does. */
 	readonly current: () => FolderSet | null
+	/** Whether an entry is still being restored, so the open cull is not the one the address named last (BROWSE-006.14). */
+	readonly restoring: () => boolean
 	/** Leaves the cull; `stay` puts the address back when the user cancels. */
 	readonly leave: (stay: () => void) => void
 	readonly stay: () => void
@@ -29,20 +31,21 @@ export interface CullBackOptions {
 export function useCullBack(options: CullBackOptions) {
 	const stop = options.listen(() => {
 		const current = options.current()
+		const isOpen = (set: FolderSet) => current !== null && !options.restoring() && folderSetKey(current) === folderSetKey(set)
 		const browse = parseBrowseHash(options.hash())
 		const named = parseLocation(options.hash())
 		if (browse.kind === 'ignored') {
 			options.enterBrowse(null)
 		} else if (browse.kind === 'address') {
 			const { path, subfolders } = browse.address
-			if (current === null || folderSetKey(current) !== folderSetKey({ paths: [path], subfolders })) {
+			if (!isOpen({ paths: [path], subfolders })) {
 				options.enterBrowse(browse.address)
 			}
 		} else if (named === null) {
 			if (current !== null) {
 				options.leave(options.stay)
 			}
-		} else if (current === null || folderSetKey(current) !== folderSetKey(named.folderSet)) {
+		} else if (!isOpen(named.folderSet)) {
 			options.enter(named)
 		}
 	})
