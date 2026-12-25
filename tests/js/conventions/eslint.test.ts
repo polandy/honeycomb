@@ -38,6 +38,9 @@ async function ruleIds(code: string, filePath: string): Promise<string[]> {
 	return (result?.messages ?? []).map((message) => message.ruleId ?? message.message)
 }
 
+/** A component whose template holds only the control. */
+const componentWith = (control: string) => `<script setup lang="ts">\nconst name = 'x'\n</script>\n\n<template>\n\t${control}\n</template>\n`
+
 describe('eslint conventions', { timeout: 30_000 }, () => {
 	it('accepts a documented pure logic module', async () => {
 		const code = '/** Counts the pictures that are decided. */\n'
@@ -313,5 +316,28 @@ describe('eslint conventions', { timeout: 30_000 }, () => {
 		const code = `import { readFileSync } from 'node:fs'\n\nexport const text = [${call}]\n`
 
 		expect(await ruleIds(code, file)).not.toContain('tests/no-source-read')
+	})
+
+	// spec: APP-002.15
+	it.each([
+		'<button title="Move">x</button>',
+		'<button :title="name" />',
+		'<a title="Move">x</a>',
+		'<input :title="name">',
+		'<select title="Move" />',
+		'<span role="tab" title="Move">x</span>',
+		'<NcButton :title="name" />',
+		'<NcActionButton title="Move" />',
+	])('forbids a native title on a control: %s', async (control) => {
+		expect(await ruleIds(componentWith(control), COMPONENT_FILE)).toContain('tooltips/no-native-title')
+	})
+
+	// spec: APP-002.15
+	it.each([
+		'<ModalPanel title="Move" />',
+		'<ConfirmDialog :title="name" />',
+		'<button v-bind="{ name }" />',
+	])('accepts the title prop of an own component and a control without one: %s', async (control) => {
+		expect(await ruleIds(componentWith(control), COMPONENT_FILE)).not.toContain('tooltips/no-native-title')
 	})
 })

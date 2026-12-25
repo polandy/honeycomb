@@ -5,7 +5,7 @@ import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, ref } from 'vue'
 import AppTooltip from '../../../src/components/AppTooltip.vue'
-import { tip, TIP_ID } from '../../../src/shared/tooltip-flow.ts'
+import { blockedTip, tip, TIP_ID } from '../../../src/shared/tooltip-flow.ts'
 import { fakeScheduler } from '../fake-scheduler.ts'
 
 /** A page with the tooltip, a control with a key, one without, a tile and a scrolling list. */
@@ -22,6 +22,9 @@ function mountPage() {
 			h('button', { class: 'reject', ...tip('Reject', 'X', true), onClick: () => clicks.push('reject') }, '✗'),
 			h('div', { class: 'tile', 'data-tip-hover-only': '', onClick: () => clicks.push('tile') }, [h('span', { class: 'badge', ...tip('Series of 3') }, '⧉')]),
 			h('span', { class: 'plain' }, 'text'),
+			h('button', { class: 'paste', ...blockedTip('Paste settings', 'Copy settings first'), onClick: () => clicks.push('paste'), onKeydown: () => clicks.push('key') }, '⎘'),
+			h('span', { class: 'checkbox-radio-switch' }, [h('input', { type: 'checkbox', class: 'switch', 'aria-describedby': 'hint', ...tip('Burst') }), h('span', { class: 'switch-text', onClick: () => clicks.push('switch') }, 'Burst')]),
+			h('li', { class: 'entry', ...tip('Move') }, [h('button', { class: 'entry-button', 'aria-describedby': 'hint' }, 'Move')]),
 		]),
 	})
 	const wrapper = mount(Page, { attachTo: document.body })
@@ -45,6 +48,18 @@ async function hover(page: ReturnType<typeof mountPage>, selector: string) {
 }
 
 enableAutoUnmount(afterEach)
+
+describe('blockedTip', () => {
+	// spec: APP-002.14
+	it('names the control and its reason, keeps it focusable and drops the key', () => {
+		expect(blockedTip('Paste settings', 'Copy settings first', 'V')).toEqual({ 'aria-disabled': 'true', 'data-tip': 'Paste settings: Copy settings first', 'data-tip-reason': 'Copy settings first' })
+	})
+
+	// spec: APP-002.14
+	it('is the plain tooltip without a reason', () => {
+		expect(blockedTip('Paste settings', null, 'V')).toEqual({ 'data-tip': 'Paste settings', 'data-tip-key': 'V' })
+	})
+})
 
 describe('AppTooltip', () => {
 	afterEach(() => document.body.replaceChildren())
@@ -104,8 +119,8 @@ describe('AppTooltip', () => {
 		expect(isShown()).toBe(false)
 	})
 
-	// spec: APP-002.3
-	it('shows on a long-press, hides on release and swallows the click', async () => {
+	// spec: APP-002.3, APP-002.12
+	it('shows on a long-press, stays after the lift and swallows the one click that follows', async () => {
 		const page = mountPage()
 
 		await pointer(page.control('.pick'), 'pointerdown', { pointerType: 'touch' })
@@ -114,10 +129,70 @@ describe('AppTooltip', () => {
 		expect(isShown()).toBe(true)
 		await pointer(page.control('.pick'), 'pointerup', { pointerType: 'touch' })
 		page.control('.pick').click()
+		expect(isShown()).toBe(true)
+		expect(page.clicks).toEqual([])
+		page.fire()
+		await flushPromises()
 		page.control('.pick').click()
 
 		expect(isShown()).toBe(false)
 		expect(page.clicks).toEqual(['pick'])
+	})
+
+	// spec: APP-002.14
+	it('says why a control cannot run and keeps a click, Enter and Space from it', async () => {
+		const page = mountPage()
+		const paste = page.control('.paste')
+
+		paste.focus()
+		await flushPromises()
+		expect(document.activeElement).toBe(paste)
+		const keys = ['Enter', ' '].map((key) => paste.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })))
+		paste.click()
+
+		expect(isShown()).toBe(true)
+		expect(bubble().querySelector('.app-tooltip__label')!.textContent).toBe('Paste settings: Copy settings first')
+		expect(keys).toEqual([false, false])
+		expect(page.clicks).toEqual([])
+		paste.dispatchEvent(new KeyboardEvent('keydown', { key: 'p', bubbles: true }))
+		expect(page.clicks).toEqual(['key'])
+	})
+
+	// spec: APP-002.12, APP-002.14
+	it('says why a control cannot run on a long-press', async () => {
+		const page = mountPage()
+
+		await pointer(page.control('.paste'), 'pointerdown', { pointerType: 'touch' })
+		page.fire()
+		await pointer(page.control('.paste'), 'pointerup', { pointerType: 'touch' })
+		page.control('.paste').click()
+		page.control('.paste').click()
+
+		expect(isShown()).toBe(true)
+		expect(page.clicks).toEqual([])
+	})
+
+	// spec: APP-002.15
+	it('shows the tooltip of a switch from its visible label and keeps the switch\'s own description', async () => {
+		const page = mountPage()
+
+		await hover(page, '.switch-text')
+		expect(bubble().querySelector('.app-tooltip__label')!.textContent).toBe('Burst')
+		expect(page.control('.switch').getAttribute('aria-describedby')).toBe(`hint ${TIP_ID}`)
+		await pointer(page.control('.switch-text'), 'pointerout', { relatedTarget: page.control('.plain') })
+
+		expect(isShown()).toBe(false)
+		expect(page.control('.switch').getAttribute('aria-describedby')).toBe('hint')
+	})
+
+	// spec: APP-002.7, APP-002.15
+	it('describes the button inside a menu entry, not the entry around it', async () => {
+		const page = mountPage()
+
+		await hover(page, '.entry-button')
+
+		expect(page.control('.entry-button').getAttribute('aria-describedby')).toBe(`hint ${TIP_ID}`)
+		expect(page.control('.entry').hasAttribute('aria-describedby')).toBe(false)
 	})
 
 	// spec: APP-002.3
