@@ -159,49 +159,34 @@ test('a tone curve raises the chip, and a save and a reset leave its bytes as th
 	expect(foreignParts(reset)).toEqual(KEPT)
 })
 
-const PHONE_SIZES = [{ width: 360, height: 740 }, { width: 360, height: 800 }, { width: 390, height: 844 }, { width: 427, height: 900 }]
-const WIDE_SIZES = [{ width: 744, height: 1133 }, { width: 1194, height: 834 }, { width: 1440, height: 900 }]
-const SIZES = [...PHONE_SIZES, ...WIDE_SIZES]
-
-/** Opens the loupe anew at each size, since the title row's path is fitted as it mounts, and checks the chip's row. */
-async function checkLoupeAt(page: Page, loupe: Locator, folder: string, sizes: typeof SIZES) {
-	for (const size of sizes) {
-		await page.setViewportSize(size)
-		await openLoupe(page, folder)
-		const chip = loupe.locator('.loupe-title-row .edit-chip--elsewhere')
-		await expect(chip).toBeVisible()
-		await expect(chip).toHaveText('Edited elsewhere')
-		expect(await scrollsSideways(page), `loupe ${size.width}`).toBe(false)
-		expect(await pastTheEdge(page), `loupe ${size.width}`).toEqual([])
-		await titleRowSettled(loupe)
-		expect(await faultsOf(loupe.locator('.loupe-title-row')), `loupe ${size.width}`).toEqual([])
-		expect(await smallerSide(chip), `loupe ${size.width}`).toBeGreaterThanOrEqual(44)
-	}
-}
+const SIZES = [{ width: 360, height: 740 }, { width: 360, height: 800 }, { width: 390, height: 844 }, { width: 427, height: 900 }, { width: 744, height: 1133 }, { width: 1194, height: 834 }, { width: 1440, height: 900 }]
 
 test.describe('on a touch screen', () => {
 	test.use({ viewport: SIZES[0]!, hasTouch: true })
 
 	// spec: EDIT-004.19
-	test('a tap on the chip shows the note, and the chip keeps the loupe in place and in reach on a phone', async ({ page }) => {
+	test('a tap on the chip shows the note, and the chips keep every control in place and in reach', async ({ page }) => {
 		const { loupe, folder } = await openForeign(page)
-		await checkLoupeAt(page, loupe, folder, PHONE_SIZES)
+		for (const size of SIZES) {
+			await page.setViewportSize(size)
+			// The path of the title row is fitted as the loupe mounts, so each size opens it anew.
+			await openLoupe(page, folder)
+			const chip = loupe.locator('.loupe-title-row .edit-chip--elsewhere')
+			await expect(chip).toBeVisible()
+			await expect(chip).toHaveText('Edited elsewhere')
+			expect(await scrollsSideways(page), `loupe ${size.width}`).toBe(false)
+			expect(await pastTheEdge(page), `loupe ${size.width}`).toEqual([])
+			await titleRowSettled(loupe)
+			expect(await faultsOf(loupe.locator('.loupe-title-row')), `loupe ${size.width}`).toEqual([])
+			expect(await smallerSide(chip), `loupe ${size.width}`).toBeGreaterThanOrEqual(44)
+		}
 		await page.setViewportSize(SIZES[0]!)
 		const chip = loupe.locator('.loupe-title-row .edit-chip--elsewhere')
 		await page.clock.install()
 		await press(page, chip, 50)
 		await expect(page.locator('#honeycomb-tip')).toContainText(NOTE)
 		await page.clock.resume()
-	})
 
-	test('the chip keeps the loupe in place and in reach on wider screens', async ({ page }) => {
-		const { loupe, folder } = await openForeign(page)
-		await checkLoupeAt(page, loupe, folder, WIDE_SIZES)
-	})
-
-	// spec: EDIT-004.19
-	test('the chip keeps every control of Edit in place and in reach', async ({ page }) => {
-		const { loupe } = await openForeign(page)
 		const screen = await openEdit(page, loupe)
 		const titleRow = screen.locator('.edit-title-row')
 		const buttons = [titleRow.getByRole('button', { name: 'Cancel' }), titleRow.getByRole('button', { name: 'Done' })]
