@@ -200,6 +200,38 @@ describe('useLeavePrompt: a folder switch', () => {
 		expect(await isAnswered(prompt)).toBe(true)
 	})
 
+	// spec: BROWSE-006.16
+	it('is switching from the first write until the chosen folder has opened, a question between them included', async () => {
+		const { prompt, answer } = writes()
+		let opened = () => {}
+		expect(prompt.switching()).toBe(false)
+
+		const switched = prompt.switchFolder(() => new Promise((resolve) => (opened = resolve)))
+		expect(prompt.switching()).toBe(true)
+		answer(true)
+		await switched
+		await flushPromises()
+		expect(prompt.asking.value).toBe(true)
+		expect(prompt.switching()).toBe(true)
+		prompt.confirm()
+		await flushPromises()
+		expect(prompt.switching()).toBe(true)
+		opened()
+		await flushPromises()
+
+		expect(prompt.switching()).toBe(false)
+	})
+
+	// spec: BROWSE-006.16
+	it('is no longer switching after a switch that failed', async () => {
+		const { prompt } = writes(0)
+
+		await expect(prompt.switchFolder(() => Promise.reject(new Error('gone')))).rejects.toThrow('gone')
+		await flushPromises()
+
+		expect(prompt.switching()).toBe(false)
+	})
+
 	// spec: XMP-008.26
 	it('does not ask for a failure that came before the switch', async () => {
 		const { state, prompt, answer } = writes()

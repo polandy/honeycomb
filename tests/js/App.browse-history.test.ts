@@ -179,18 +179,41 @@ describe('App: Back and Forward after a loupe', () => {
 		expect(history.pushed).toEqual([])
 	})
 
-	// spec: BROWSE-006.3
-	it('adds an entry again for a folder chosen while a Back is still listed', async () => {
+	// spec: BROWSE-006.16
+	it.each([
+		{ chosen: '/Photos/C', address: '#/browse/Photos/C?v=1' },
+		{ chosen: '/Photos/B', address: B },
+	])('keeps the entry of a Back still listed when the user chooses $chosen', async ({ chosen, address }) => {
+		const { history, held, hold, folder, select, step } = await openOnB()
+		hold()
+
+		await step('back')
+		select(chosen)
+		await flushPromises()
+		expect(history.entries).toEqual([START, A, B])
+		held.at(-1)!.answer()
+		await flushPromises()
+
+		expect(held.at(-1)!.path).toBe(chosen)
+		expect(folder()).toBe(chosen)
+		expect(history.entries).toEqual([START, A, address])
+		expect(history.shown()).toBe(address)
+		expect(history.pushed).toEqual([address])
+	})
+
+	// spec: BROWSE-006.15, BROWSE-006.16
+	it('names the folder that stayed open when neither the entry nor the folder chosen after it opens', async () => {
 		const { history, held, hold, folder, select, step } = await openOnB()
 		hold()
 
 		await step('back')
 		select('/Photos/C')
 		await flushPromises()
-		held.at(-1)!.answer()
+		held.at(-1)!.fail()
 		await flushPromises()
 
-		expect(folder()).toBe('/Photos/C')
-		expect(history.pushed).toEqual(['#/browse/Photos/C?v=1'])
+		expect(folder()).toBe('/Photos/B')
+		expect(history.entries).toEqual([START, B, B])
+		expect(history.pushed).toEqual([])
 	})
 })
