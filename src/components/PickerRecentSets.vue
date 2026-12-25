@@ -7,6 +7,7 @@ import type { RecentFolderSet } from '../logic/recent.ts'
 import type { ResumePosition } from '../logic/resume-position.ts'
 
 import { computed, ref } from 'vue'
+import DecidedCount from './DecidedCount.vue'
 import { decidedText } from '../cull/decision-text.ts'
 import { folderSetName } from '../folders/recent-text.ts'
 import { formatNumber, n, t } from '../shared/l10n.ts'
@@ -40,7 +41,11 @@ const showAllLabel = computed(() => n('honeycomb', 'Show all {count}', 'Show all
 			v-bind="tip(item.position.folderSet.paths.join(', '))"
 			@click="emit('open', item.position)">
 			<span class="picker-recent-sets__name">{{ folderSetName(item.position.folderSet) }}</span>
-			<span class="picker-recent-sets__progress">{{ decidedText(item.decided, item.total) }}</span>
+			<span class="picker-recent-sets__progress"><DecidedCount
+				:decided="item.decided"
+				:total="item.total"
+				:count="item.count"
+				:text="(label) => decidedText(item.decided, item.total, label)" /></span>
 		</button>
 		<button
 			v-if="props.items.length > COLLAPSED_ROWS"

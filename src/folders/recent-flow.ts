@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import type { CountState } from '../logic/decision.ts'
 import type { FolderSet } from '../logic/folder-set.ts'
 import type { ListingEntry } from '../logic/listing.ts'
 import type { PairingSettings } from '../logic/pairing.ts'
@@ -24,6 +25,8 @@ import { notOpenedText } from './recent-text.ts'
 export interface RecentCull {
 	readonly folderSet: () => FolderSet | null
 	readonly progress: () => { decided: number, total: number }
+	/** Whether the open cull's decided count can be shown (DECISIONS-002.26). */
+	readonly count?: () => CountState
 	readonly pairing: () => PairingSettings
 }
 
@@ -133,7 +136,7 @@ export function useRecent(api: ResumeApi, source: FolderListing, cull: RecentCul
 		end()
 	}
 
-	const items = computed(() => recentFolderSets(positions.value, cull.folderSet(), cull.progress()))
+	const items = computed(() => recentFolderSets(positions.value, cull.folderSet(), cull.progress(), cull.count?.()))
 
 	return {
 		items,
@@ -143,7 +146,7 @@ export function useRecent(api: ResumeApi, source: FolderListing, cull: RecentCul
 			return positions.value[0] ?? null
 		},
 		/** The positions with the counts *Recent* shows, which *Continue* offers (FOLDERS-007.26). */
-		counted: computed(() => items.value.map(({ position, decided, total }) => ({ ...position, decided, total }))),
+		counted: computed(() => items.value.map(({ position, decided, total, count }) => ({ ...position, decided, total, ...(count === undefined ? {} : { count }) }))),
 		refresh,
 		open,
 		openSet,

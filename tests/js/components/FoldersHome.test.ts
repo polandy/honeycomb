@@ -19,6 +19,7 @@ function fakeHome(roots: readonly string[]) {
 		rows: shallowRef([row({ path: '/Photos/Trip' })]),
 		state: ref('ready' as const),
 		settled: ref(true),
+		failed: ref(false),
 		updating: ref(null),
 		updateFailed: ref(false),
 		withoutPhotos: ref({}),

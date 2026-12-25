@@ -6,8 +6,9 @@ import { BROWSE_VIEW } from '../logic/browse-preset.ts'
 import { formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
 
 /** The Browse toolbar's count line: "10 photos · 7 decided", with " · 4 shown" while the filters hide photos, "4+ shown" while it covers only the listed sections (BROWSE-002.4, .5, BROWSE-005.7). */
-export function countLineText(total: number, decided: number, shown: number | null, partial = false): string {
-	const count = `${n('honeycomb', '{count} photo', '{count} photos', total, { count: formatNumber(total) })} · ${t('honeycomb', '{count} decided', { count: formatNumber(decided) })}`
+export function countLineText(total: number, decided: number, shown: number | null, partial = false, label: string | null = formatNumber(decided)): string {
+	const photos = n('honeycomb', '{count} photo', '{count} photos', total, { count: formatNumber(total) })
+	const count = label === null ? photos : `${photos} · ${t('honeycomb', '{count} decided', { count: label })}`
 	if (shown === null) {
 		return count
 	}

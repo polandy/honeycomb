@@ -8,7 +8,9 @@ import type { LoupeFolderEnd } from '../loupe/photo-loupe-props.ts'
 
 import { computed, ref, useId, useTemplateRef } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
+import DecidedCount from './DecidedCount.vue'
 import FlagSplitBar from './FlagSplitBar.vue'
+import { photosText } from '../folders/folders-text.ts'
 import { allClearText, attentionMark, attentionText, kindsText, rawStayText, sizeText, takenText } from '../loupe/end-card-text.ts'
 import { formatNumber, t } from '../shared/l10n.ts'
 import { tapTip, tip } from '../shared/tooltip-flow.ts'
@@ -46,6 +48,12 @@ function step(direction: 1 | -1) {
 		button.focus()
 	}
 }
+
+/** The end card's decided line with `label` for the decided number; the photos alone for null (DECISIONS-002.26). */
+function decidedLine(label: string | null): string {
+	const total = formatNumber(props.end.total)
+	return label === null ? photosText(props.end.total) : t('honeycomb', '{decided} of {total} decided.', { decided: label, total })
+}
 </script>
 
 <template>
@@ -76,7 +84,11 @@ function step(direction: 1 | -1) {
 			<template v-if="tab === 'summary'">
 				<FlagSplitBar v-if="props.end.flags" :counts="props.end.flags" rate />
 				<p v-else class="end-card-summary__line">
-					{{ t('honeycomb', '{decided} of {total} decided.', { decided: formatNumber(props.end.decided), total: formatNumber(props.end.total) }) }}
+					<DecidedCount
+						:decided="props.end.decided"
+						:total="props.end.total"
+						:count="props.end.count"
+						:text="decidedLine" />
 				</p>
 				<p v-if="summary !== null" class="end-card-summary__facts">
 					<span v-if="raw !== null" class="end-card-summary__raw">{{ raw }}</span>

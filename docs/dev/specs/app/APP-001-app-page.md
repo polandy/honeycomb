@@ -275,13 +275,16 @@ stays the same.
   position or with the settings open; the address it opened with is then replaced by the cull's
   own (DECISIONS-002.17)
 
-### APP-001.27 – The cull page marks when its start is decided
+### APP-001.27 – The cull page marks when it is settled
 
 - **Given** the cull page opening
 - **When** its stored settings and, where they ask for it, the Immich offer have answered, so the
-  start has decided between *Folders* and Immich (IMMICH-001.22)
-- **Then** its root carries `data-settled`, before that it does not; the browser tests wait for
-  it, bounded by the test's timeout, like the statistics page's own
+  start has decided between *Folders* and Immich (IMMICH-001.22); no folder set is still being
+  listed; and the decided count is final or known to stay unknown (DECISIONS-002.26): the first
+  read of the folder rows has answered or failed, and the open set's sidecars are read
+- **Then** its root carries `data-settled`, before that it does not, and it loses it again while a
+  folder set is listed or its count is read; the browser tests wait for it, bounded by the test's
+  timeout, like the statistics page's own
 
 ### APP-001.28 – A folder set that cannot be listed shows an error state
 
@@ -451,3 +454,4 @@ stays the same.
 | 2026-12-17 | The navigation footer shows the installed version (APP-001.41) |
 | 2026-12-19 | A bottom sheet no longer shifts the page behind it down on a phone (APP-001.24) |
 | 2026-12-22 | The navigation entry *Cull* beside *Browse*; both switch the view (APP-001.38, BROWSE-002, honeycomb-603) |
+| 2026-12-25 | `data-settled` waits for the listing and the final decided count (APP-001.27) |

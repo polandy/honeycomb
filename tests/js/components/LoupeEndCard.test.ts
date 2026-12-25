@@ -270,4 +270,14 @@ describe('LoupeEndCard', () => {
 		await wrapper.find('button').trigger('click')
 		expect(wrapper.emitted('grid')).toHaveLength(1)
 	})
+
+	// spec: DECISIONS-002.26
+	it.each([
+		['settling', ''],
+		['unknown', '120 photos'],
+	] as const)('names no decided number on the end card while the count is %s', (count, text) => {
+		const wrapper = mountCard({ count })
+
+		expect(wrapper.find('.end-card-summary__line').text()).toBe(text)
+	})
 })

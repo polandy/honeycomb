@@ -13,6 +13,7 @@ import NcButton from '@nextcloud/vue/components/NcButton'
 import NcPopover from '@nextcloud/vue/components/NcPopover'
 import AppIcon from './AppIcon.vue'
 import CullProgress from './CullProgress.vue'
+import DecidedCount from './DecidedCount.vue'
 import FlagFilter from './FlagFilter.vue'
 import GridMoreMenu from './GridMoreMenu.vue'
 import GridSelectionRow from './GridSelectionRow.vue'
@@ -105,6 +106,11 @@ const setName = computed(() => {
 		? n('honeycomb', '{count} folder + subfolders', '{count} folders + subfolders', paths.length, { count })
 		: n('honeycomb', '{count} folder', '{count} folders', paths.length, { count })
 })
+
+/** *Browse*'s count line with `label` for the decided number (BROWSE-002). */
+function browseCountText(label: string | null): string {
+	return countLineText(props.progress.total, props.progress.decided, props.progress.shown, props.progress.partial, label)
+}
 </script>
 
 <template>
@@ -301,8 +307,15 @@ const setName = computed(() => {
 				:decided="props.progress.decided"
 				:total="props.progress.total"
 				:shown="props.progress.shown"
-				:cut="props.progress.cut ?? false" />
-			<span v-else class="grid-toolbar__count">{{ countLineText(props.progress.total, props.progress.decided, props.progress.shown, props.progress.partial) }}</span>
+				:cut="props.progress.cut ?? false"
+				:count="props.progress.count" />
+			<span v-else class="grid-toolbar__count">
+				<DecidedCount
+					:decided="props.progress.decided"
+					:total="props.progress.total"
+					:count="props.progress.count"
+					:text="browseCountText" />
+			</span>
 			<span class="grid-toolbar__spacer" />
 			<slot name="saveState" />
 			<NcButton

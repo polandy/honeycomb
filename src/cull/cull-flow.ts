@@ -3,7 +3,6 @@
 
 import type { DecisionIntent } from '../logic/decision-change.ts'
 import type { Decision, StoredDecision } from '../logic/decision.ts'
-import type { FolderRow } from '../logic/folder-row.ts'
 import type { FolderSet } from '../logic/folder-set.ts'
 import type { ListingEntry, SourceEntry } from '../logic/listing.ts'
 import type { OpenedSource } from '../logic/opened-source.ts'
@@ -25,7 +24,7 @@ import { computed, shallowRef, watch } from 'vue'
 import { sharpnessBy } from '../hashes/quality-of.ts'
 import { warmMembers } from '../logic/cull.ts'
 import { resolveChange } from '../logic/decision-change.ts'
-import { countsAsDecided, UNDECIDED } from '../logic/decision.ts'
+import { COUNT_STATE, countsAsDecided, UNDECIDED } from '../logic/decision.ts'
 import { doneFolderDecided } from '../logic/done-folder.ts'
 import { listedPictures } from '../logic/listing.ts'
 import { folderSetOf, folderSource } from '../logic/opened-source.ts'
@@ -59,6 +58,7 @@ import { stepGone } from './cull-gone.ts'
 import { useCullTags } from './cull-tags.ts'
 import { useCullView } from './cull-view.ts'
 import { useCullWrites } from './cull-writes.ts'
+import { useFolderRows } from './folder-rows.ts'
 
 /** A step of the cull's undo history. */
 export type CullStep = UndoStep<Picture<ListingEntry>>
@@ -116,13 +116,12 @@ export function useCull(api: CullApi, storage: BrowserStorage, settings: () => S
 	const decisionOf = steps.decisionOf
 	const passes = (picture: Picture<SourceEntry>) => matchesFilters(picture, decisionOf(picture), tags.tagsOf(picture), filters.value, api.isEdited)
 	const view = useCullView({ pictures: () => pictures.value, filters: () => filters.value, sortOrder: () => sortOrder.value, grouped: () => grouped.value, compareNames, decisionOf, tagsOf: tags.tagsOf, isStepped: steps.isStepped, isEdited: api.isEdited })
-	/** The rows of *Folders*, from which the cull takes the done folders (FOLDERS-006.19). */
-	const folderRows = shallowRef<{ rows: () => readonly FolderRow[], settled: () => boolean }>({ rows: () => [], settled: () => true })
+	const folderRows = useFolderRows({ reading: () => unread.value.size > 0, open: () => folderSet.value !== null })
 	const decidedByFlagOrSeries = (picture: Picture<SourceEntry>) => countsAsDecided(decisionOf(picture), inDoneSeries(picture, storedSeries.rows.value))
 	/** The open pictures of a folder set's done folders that count as decided (FOLDERS-006.19). */
 	const doneFolders = computed(() => (folderSet.value === null
 		? new Set<PictureId>()
-		: doneFolderDecided(pictures.value, folderRows.value.rows(), {
+		: doneFolderDecided(pictures.value, folderRows.rows(), {
 				key: positionFileId,
 				folder: (picture) => picture.folder,
 				open: (picture) => !decidedByFlagOrSeries(picture),
@@ -356,14 +355,9 @@ export function useCull(api: CullApi, storage: BrowserStorage, settings: () => S
 		restoreFiles(listed)
 	}
 
-	/** Takes the rows of *Folders* to read the done folders from, and whether their first read is in (FOLDERS-006.19). */
-	function takeFolderRows(rows: () => readonly FolderRow[], settled: () => boolean = () => true) {
-		folderRows.value = { rows, settled }
-	}
-
 	return {
 		writabilityOf: access.writabilityOf,
-		takeFolderRows,
+		takeFolderRows: folderRows.take,
 		flushFlags: flags.flush,
 		flushSteps,
 		pendingFlags: flags.pending,
@@ -402,7 +396,8 @@ export function useCull(api: CullApi, storage: BrowserStorage, settings: () => S
 		isUnread,
 		sidecarsLoading: computed(() => unread.value.size > 0),
 		/** Whether the decided count is not final: sidecars or the first folder rows are still read (DECISIONS-002.24). */
-		countSettling: computed(() => unread.value.size > 0 || !folderRows.value.settled()),
+		countSettling: computed(() => folderRows.countState.value === COUNT_STATE.SETTLING),
+		countState: folderRows.countState,
 		readFirst,
 		adopt,
 		/** Shows rows saved outside the cull, by the loupe's group, without a step; no read overrides them (LOUPE-005). */
