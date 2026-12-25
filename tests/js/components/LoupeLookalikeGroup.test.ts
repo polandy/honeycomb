@@ -309,7 +309,9 @@ describe('LoupeLookalikeGroup', () => {
 		expect(wrapper.emitted('pickThisRejectRest')).toEqual([[null, [expect.objectContaining({ fileId: 20 }), expect.objectContaining({ fileId: 21 }), expect.objectContaining({ fileId: 22 })]]])
 		expect(buttonNamed(wrapper, 'Reject the other 2')).toBeDefined()
 		await cards(wrapper)[0]!.trigger('keydown', { key: 'ArrowRight' })
-		expect(buttonNamed(wrapper, 'Pick this, reject the other 1')).toBeDefined()
+		// A slow press decides, and the tooltip names the key (APP-002.10, APP-002.15).
+		expect(buttonNamed(wrapper, 'Pick this, reject the other 1')!.attributes()).toMatchObject({ 'data-tip-key': 'Shift+P', 'data-tip-hover-only': '' })
+		expect(buttonNamed(wrapper, 'Back to the photo')!.attributes('data-tip-key')).toBe('S')
 		press({ key: 'x' })
 		press({ key: 'p' })
 		press({ key: 'u' })

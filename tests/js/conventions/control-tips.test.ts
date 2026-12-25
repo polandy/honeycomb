@@ -67,7 +67,8 @@ describe('the controls of the templates', () => {
 	it('are found without a tooltip, with one and as a text field', () => {
 		const template = '<button /><NcButton v-bind="tip(name)" /><li role="option" /><input type="text"><input type="range"><NcActionButton v-entry="{ tip: entry.tip }" />'
 			+ '<label v-bind="tip(name)"><input type="range"></label><NcActions v-bind="tip(name)"><NcActionLink /></NcActions><button aria-hidden="true" />'
+			+ '<component :is="open ? \'button\' : \'span\'" /><component :is="open ? Panel : \'div\'" />'
 
-		expect(controlsWithoutTip(templateOf(`<template>${template}</template>`))).toEqual(['1 button', '1 li', '1 input', '1 NcActionLink'])
+		expect(controlsWithoutTip(templateOf(`<template>${template}</template>`))).toEqual(['1 button', '1 li', '1 input', '1 NcActionLink', '1 component'])
 	})
 })

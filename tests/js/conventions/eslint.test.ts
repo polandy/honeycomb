@@ -328,6 +328,7 @@ describe('eslint conventions', { timeout: 30_000 }, () => {
 		'<span role="tab" title="Move">x</span>',
 		'<NcButton :title="name" />',
 		'<NcActionButton title="Move" />',
+		'<component :is="name ? `button` : `span`" :title="name" />',
 	])('forbids a native title on a control: %s', async (control) => {
 		expect(await ruleIds(componentWith(control), COMPONENT_FILE)).toContain('tooltips/no-native-title')
 	})

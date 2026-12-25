@@ -227,6 +227,7 @@ describe('CompareTwo', () => {
 		const decide = wrapper.find('.compare-two__decide')
 
 		expect(decide.findAll('.compare-two__actions button').map((each) => each.text())).toEqual(['Swap', 'Next candidate', 'Undo'])
+		expect(decide.findAll('.compare-two__actions button').map((each) => each.attributes('data-tip-key'))).toEqual(['S', 'N', 'Ctrl+Z'])
 		await decide.findAll('.compare-two__actions button')[0]!.trigger('click')
 		expect(wrapper.emitted('swap')).toEqual([[]])
 		expect(wrapper.find('[role="toolbar"]').text()).not.toContain('Swap')
