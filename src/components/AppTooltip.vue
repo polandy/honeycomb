@@ -29,7 +29,7 @@ const props = withDefaults(defineProps<{
 
 const bubble = useTemplateRef<HTMLElement>('bubble')
 const safe = useTemplateRef<HTMLElement>('safe')
-const { anchor, tapped, hide } = useTooltip({ schedule: props.schedule, now: () => props.now() }, () => bubble.value)
+const { anchor, drawn, tapped, hide } = useTooltip({ schedule: props.schedule, now: () => props.now() }, () => bubble.value)
 const placement = ref<TipPlacement | null>(null)
 const label = computed(() => anchor.value?.dataset.tip ?? '')
 const key = computed(() => anchor.value?.dataset.tipKey)
@@ -61,7 +61,7 @@ watch(anchor, async (next) => {
 		return
 	}
 	const { width, height } = bubble.value.getBoundingClientRect()
-	placement.value = placeTip(boxOf(next.getBoundingClientRect()), { width, height }, frame(), photo())
+	placement.value = placeTip(boxOf(drawn(next).getBoundingClientRect()), { width, height }, frame(), photo())
 })
 
 const style = computed(() => placement.value === null
@@ -103,6 +103,9 @@ const style = computed(() => placement.value === null
 		</div>
 	</Teleport>
 </template>
+
+<!-- Unscoped: the look of every control whose tooltip says why it cannot run. -->
+<style src="../app/blocked-controls.css" />
 
 <style scoped>
 .app-tooltip__safe {

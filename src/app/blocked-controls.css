@@ -1,0 +1,15 @@
+/*
+ * SPDX-FileCopyrightText: 2026 honeycomb contributors
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+/* A control that cannot run now (APP-002.14) looks like Nextcloud's disabled ones, but keeps the focus and its tooltip. */
+[data-tip-reason][aria-disabled='true'],
+.checkbox-radio-switch:has(input[data-tip-reason]) {
+	opacity: .5;
+}
+
+[data-tip-reason][aria-disabled='true'],
+[data-tip-reason][aria-disabled='true'] *,
+.checkbox-radio-switch:has(input[data-tip-reason]) * {
+	cursor: default;
+}

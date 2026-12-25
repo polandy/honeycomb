@@ -14,6 +14,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
 import AppIcon from './AppIcon.vue'
+import AppTooltip from './AppTooltip.vue'
 import DeleteStats from './DeleteStats.vue'
 import PageLayout from './PageLayout.vue'
 import StatisticsBars from './StatisticsBars.vue'
@@ -243,6 +244,7 @@ onMounted(async () => {
 			</template>
 		</div>
 	</PageLayout>
+	<AppTooltip />
 </template>
 
 <style src="../shared/coarse-controls.css" />

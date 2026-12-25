@@ -4,6 +4,7 @@ import type { TipSeams } from '../logic/tooltip.ts'
 
 import { onBeforeUnmount, onMounted, shallowRef } from 'vue'
 import { tipController } from '../logic/tooltip.ts'
+import { t } from './l10n.ts'
 
 /** The id of the one tooltip bubble, which controls point at with `aria-describedby`. */
 export const TIP_ID = 'honeycomb-tip'
@@ -25,11 +26,27 @@ const TIPS_OFF = '[data-tips-off]'
 /** An area whose long-press means something else, so its tooltips show on mouse hover only. */
 const HOVER_ONLY = '[data-tip-hover-only]'
 
+/** A control that cannot run now (APP-002.14). */
+const BLOCKED = '[data-tip-reason]'
+
+/** What a switch or a label draws around its hidden input, which carries the tooltip. */
+const WRAPPER = 'label, .checkbox-radio-switch'
+
+/** What takes the focus, so it is what a screen reader describes. */
+const FOCUSABLE = 'button, a[href], input, select, textarea, [tabindex]'
+
+const DESCRIBED_BY = 'aria-describedby'
+
+/** The keys that run a control. */
+const RUN_KEYS: ReadonlySet<string> = new Set(['Enter', ' '])
+
 /** The attributes that give a control its tooltip. */
 export interface TipAttributes {
 	readonly 'data-tip': string
 	readonly 'data-tip-key'?: string
 	readonly 'data-tip-hover-only'?: ''
+	readonly 'data-tip-reason'?: string
+	readonly 'aria-disabled'?: 'true'
 }
 
 /** The attributes of a marker: its title, the sentence and legend of its state, and the tap and focus hooks (GRID-001.37). */
@@ -51,14 +68,40 @@ export function tip(label: string, key?: string, hoverOnly = false): TipAttribut
 	}
 }
 
-/** The control with a tooltip that the event target is in, if any. */
-const tipOf = (target: EventTarget | null) => target instanceof Element ? target.closest<HTMLElement>(TIP) : null
+/** The tooltip of a control that cannot run now: its label and why; it keeps the focus and does nothing. Without a reason, the plain tooltip (APP-002.14). */
+export function blockedTip(label: string, reason: string | null | undefined, key?: string, hoverOnly = false): TipAttributes {
+	return reason === null || reason === undefined
+		? tip(label, key, hoverOnly)
+		: { ...tip(t('honeycomb', '{label}: {reason}', { label, reason }), undefined, hoverOnly), 'data-tip-reason': reason, 'aria-disabled': 'true' }
+}
+
+/** The control with a tooltip that the event target is in, or the input whose switch or label it is in, if any. */
+function tipOf(target: EventTarget | null) {
+	if (!(target instanceof Element)) {
+		return null
+	}
+	const around = target.closest<HTMLElement>(TIP)
+	const wrapper = target.closest(WRAPPER)
+	return wrapper === null || (around !== null && wrapper.contains(around)) ? around : wrapper.querySelector<HTMLElement>(TIP) ?? around
+}
+
+/** Adds the bubble to the control's descriptions or takes it out, keeping the control's own. */
+function describe(anchor: HTMLElement, shown: boolean) {
+	const control = anchor.matches(FOCUSABLE) ? anchor : anchor.querySelector(FOCUSABLE) ?? anchor
+	const ids = (control.getAttribute(DESCRIBED_BY) ?? '').split(' ').filter((id) => id !== '' && id !== TIP_ID)
+	const described = shown ? [...ids, TIP_ID] : ids
+	if (described.length === 0) {
+		control.removeAttribute(DESCRIBED_BY)
+	} else {
+		control.setAttribute(DESCRIBED_BY, described.join(' '))
+	}
+}
 
 /** The element the event target is, if it is one. */
 const tapOf = (target: EventTarget | null) => target instanceof Element ? target : null
 
 /** The marker with a bubble that the event target is, is in, or holds, as a focused tile does. */
-const focusTipOf = (target: EventTarget | null) => target instanceof Element ? target.closest<HTMLElement>(TIP) ?? (target.matches(TILE) ? target.querySelector<HTMLElement>(FOCUS_TIP) : null) : null
+const focusTipOf = (target: EventTarget | null) => tipOf(target) ?? (target instanceof Element && target.matches(TILE) ? target.querySelector<HTMLElement>(FOCUS_TIP) : null)
 
 /** The control the event target is in, unless its area has faded out. */
 function liveTip(target: EventTarget | null) {
@@ -82,8 +125,12 @@ export function useTooltip(seams: TipSeams, bubble: () => HTMLElement | null) {
 	/** Whether the click now arriving only closed a tap-opened bubble. */
 	let closingTap = false
 	const tips = tipController<HTMLElement>(seams, (next) => {
-		anchor.value?.removeAttribute('aria-describedby')
-		next?.setAttribute('aria-describedby', TIP_ID)
+		if (anchor.value !== null) {
+			describe(anchor.value, false)
+		}
+		if (next !== null) {
+			describe(next, true)
+		}
 		anchor.value = next
 		tapped.value = false
 	})
@@ -152,7 +199,8 @@ export function useTooltip(seams: TipSeams, bubble: () => HTMLElement | null) {
 				}
 			}),
 			listen('keydown', (event) => {
-				if (event.key === 'Escape' && tips.escape()) {
+				const blocked = RUN_KEYS.has(event.key) && tipOf(event.target)?.matches(BLOCKED) === true
+				if (blocked || (event.key === 'Escape' && tips.escape())) {
 					swallow(event)
 				}
 			}),
@@ -163,7 +211,7 @@ export function useTooltip(seams: TipSeams, bubble: () => HTMLElement | null) {
 					tips.pressEnd()
 				}
 			}),
-			listen('pointercancel', tips.pressEnd),
+			listen('pointercancel', tips.pressCancel),
 			listen('click', (event) => {
 				const marker = tapOf(event.target)?.closest<HTMLElement>(TAP) ?? null
 				if (marker !== null) {
@@ -178,7 +226,7 @@ export function useTooltip(seams: TipSeams, bubble: () => HTMLElement | null) {
 				} else if (closingTap) {
 					closingTap = false
 					swallow(event)
-				} else if (tips.takeClick()) {
+				} else if (tips.takeClick() || tipOf(event.target)?.matches(BLOCKED) === true) {
 					swallow(event)
 				}
 			}),
@@ -198,5 +246,8 @@ export function useTooltip(seams: TipSeams, bubble: () => HTMLElement | null) {
 		tips.hide()
 	})
 
-	return { anchor, tapped, hide: tips.hide }
+	/** What the bubble points at: the control as drawn, the switch around a hidden input. */
+	const drawn = (control: HTMLElement) => control.matches('input') ? control.closest('.checkbox-radio-switch') ?? control : control
+
+	return { anchor, drawn, tapped, hide: tips.hide }
 }
