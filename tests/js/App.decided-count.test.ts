@@ -8,6 +8,7 @@ import type { ResumePosition } from '../../src/logic/resume-position.ts'
 
 import { enableAutoUnmount, flushPromises } from '@vue/test-utils'
 import { afterEach, describe, expect, it } from 'vitest'
+import AppLayout from '../../src/components/AppLayout.vue'
 import AppNavigation from '../../src/components/AppNavigation.vue'
 import FolderPicker from '../../src/components/FolderPicker.vue'
 import FoldersHome from '../../src/components/FoldersHome.vue'
@@ -28,16 +29,21 @@ const ASTRAY = [
 /** A position the client saved before the folder rows were read: 0 of 3 decided. */
 const STALE = { folderSet: SET, fileId: 4, decided: 0, total: 3, updatedAt: 2 }
 
-/** The app with the library root /Trip, whose rows answer once `release` runs, and a server that stores positions. */
-function openApp(rows = ROWS) {
+/** The app with the library root /Trip, whose rows answer once `release` runs and fail once `fail` runs, and a server that stores positions. */
+function openApp(rows = ROWS, stubs: Record<string, unknown> = {}) {
 	const saved: ResumePosition[] = []
 	const reads = { positions: 0, rows: 0 }
 	const waiting: (() => void)[] = []
 	const release = () => waiting.splice(0).forEach((run) => run())
+	const failing: (() => void)[] = []
+	const fail = () => failing.splice(0).forEach((run) => run())
 	const library: LibraryApi & FolderDoneApi = {
 		listLibraryFolders: () => {
 			reads.rows++
-			return new Promise<LibraryPage>((resolve) => waiting.push(() => resolve({ folders: rows, nextCursor: null, withoutPhotos: 0, scanning: null })))
+			return new Promise<LibraryPage>((resolve, reject) => {
+				waiting.push(() => resolve({ folders: rows, nextCursor: null, withoutPhotos: 0, scanning: null }))
+				failing.push(() => reject(new Error('unreadable')))
+			})
 		},
 		checkLibraryRoot: async () => undefined,
 		scanLibrary: async () => ({ done: 0, total: 0 }),
@@ -59,8 +65,8 @@ function openApp(rows = ROWS) {
 			},
 		},
 		listEntries: async () => ({ entries: ENTRIES, truncated: false, folders: [] }),
-	})
-	return { ...mounted, saved, reads, release }
+	}, [], stubs)
+	return { ...mounted, saved, reads, release, fail }
 }
 
 /** Presses a key on the page. */
@@ -71,6 +77,18 @@ async function press(key: string, fields: KeyboardEventInit = {}) {
 
 type Item = { decided: number, total: number }
 const counts = (items: readonly Item[] = []) => items.map(({ decided, total }) => `${decided} of ${total}`)
+
+/** Renders the toolbar and the navigation, which the other tests stub. */
+const RENDERED = { GridToolbar: false, AppNavigation: false }
+
+/** The count the toolbar and *Recent* read as text. */
+function said(wrapper: ReturnType<typeof mountApp>['wrapper']) {
+	return {
+		toolbar: wrapper.find('.cull-progress__count').text(),
+		recent: wrapper.findComponent(AppNavigation).find('.recent-folder-sets').text(),
+		settled: wrapper.findComponent(AppLayout).props('settled'),
+	}
+}
 
 enableAutoUnmount(afterEach)
 
@@ -133,6 +151,48 @@ describe('App: one decided count per folder set', () => {
 		expect(saved.map(({ decided, total }) => `${decided} of ${total}`)).toEqual(['2 of 3'])
 		expect(wrapper.findComponent(GridToolbar).props('progress')).toMatchObject({ decided: 2, total: 3 })
 		expect(counts(wrapper.findComponent(AppNavigation).props('items'))).toEqual(['2 of 3'])
+	})
+
+	// spec: DECISIONS-002.26, APP-001.27
+	it('shows no decided count and is not settled until the folder rows answer, then both', async () => {
+		const { wrapper, release } = openApp(ROWS, RENDERED)
+		await flushPromises()
+		wrapper.findComponent(AppNavigation).vm.$emit('openRecent', STALE)
+		await flushPromises()
+
+		const before = said(wrapper)
+		expect(before.settled).toBe(false)
+		expect(before.toolbar).not.toMatch(/\d+ of/)
+		expect(before.recent).not.toMatch(/\d+ of/)
+		expect(wrapper.find('.cull-progress [data-count-placeholder]').exists()).toBe(true)
+
+		release()
+		await flushPromises()
+
+		const after = said(wrapper)
+		expect(after.settled).toBe(true)
+		expect(after.toolbar).toBe('2 of 3 photos decided')
+		expect(after.recent).toContain('2 of 3 photos decided')
+		expect(wrapper.find('[data-count-placeholder]').exists()).toBe(false)
+	})
+
+	// spec: DECISIONS-002.26, APP-001.27
+	it('settles with the count without its decided part when the folder rows cannot be read', async () => {
+		const { wrapper, fail } = openApp(ROWS, RENDERED)
+		await flushPromises()
+		wrapper.findComponent(AppNavigation).vm.$emit('openRecent', STALE)
+		await flushPromises()
+		expect(said(wrapper).settled).toBe(false)
+
+		fail()
+		await flushPromises()
+
+		const after = said(wrapper)
+		expect(after.settled).toBe(true)
+		expect(after.toolbar).toBe('3 photos')
+		expect(after.recent).toContain('3 photos')
+		expect(after.recent).not.toContain('decided')
+		expect(wrapper.find('[data-count-placeholder]').exists()).toBe(false)
 	})
 
 	// spec: DECISIONS-002.25
