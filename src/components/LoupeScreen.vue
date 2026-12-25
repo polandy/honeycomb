@@ -27,7 +27,7 @@ import { useLoupeExport } from '../edit/use-loupe-export.ts'
 import { useGridSubtree } from '../grid/grid-subtree.ts'
 import { BROWSE_VIEW } from '../logic/browse-preset.ts'
 import { cullFilterName } from '../logic/context-line.ts'
-import { isRejected } from '../logic/decision.ts'
+import { COUNT_STATE, isRejected } from '../logic/decision.ts'
 import { etagVersion } from '../logic/duplicates.ts'
 import { attentionOf, endFacts, unshownIndexes } from '../logic/end-summary.ts'
 import { GRID_TIERS, imageMember } from '../logic/image-tiers.ts'
@@ -94,7 +94,7 @@ const subtree = useGridSubtree({ sections, sectioned: cull.sectioned, filters: c
 /** The label of the shown view and whether ⋯ switches it; search results are Browse (BROWSE-002.18). */
 const mode = computed<LoupeMode>(() => (results.value !== null
 	? { view: BROWSE_VIEW, progress: null, switchable: false }
-	: { view: cull.pageView.value, progress: subtree.toolbar.value ?? cull.progress.value, switchable: true }))
+	: { view: cull.pageView.value, progress: cull.countState.value === COUNT_STATE.FINAL ? subtree.toolbar.value ?? cull.progress.value : null, switchable: true }))
 const photoLoupe = useTemplateRef<InstanceType<typeof PhotoLoupe>>('photoLoupe')
 /** The group view of the shown photo's copies and similar photos (LOUPE-005.6). */
 const lookalikeGroup = useLookalikeGroup<Picture<SourceEntry>>(storage)

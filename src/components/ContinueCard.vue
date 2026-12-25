@@ -3,16 +3,18 @@
   - SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 <script setup lang="ts">
+import type { CountState } from '../logic/decision.ts'
 import type { ResumePosition } from '../logic/resume-position.ts'
 
 import NcButton from '@nextcloud/vue/components/NcButton'
+import DecidedCount from './DecidedCount.vue'
 import { decidedText } from '../cull/decision-text.ts'
 import { folderSetName } from '../folders/recent-text.ts'
 import { t } from '../shared/l10n.ts'
 import { tip } from '../shared/tooltip-flow.ts'
 
 /** The card of the folder set the user culled last, with its progress and *Continue* (FOLDERS-007.26). */
-const props = defineProps<{ position: ResumePosition }>()
+const props = defineProps<{ position: ResumePosition & { readonly count?: CountState } }>()
 
 const emit = defineEmits<{ continue: [] }>()
 </script>
@@ -23,7 +25,11 @@ const emit = defineEmits<{ continue: [] }>()
 			<h2 class="continue-card__name" translate="no">
 				{{ folderSetName(props.position.folderSet) }}
 			</h2>
-			<span class="continue-card__progress">{{ decidedText(props.position.decided, props.position.total) }}</span>
+			<span class="continue-card__progress"><DecidedCount
+				:decided="props.position.decided"
+				:total="props.position.total"
+				:count="props.position.count"
+				:text="(label) => decidedText(props.position.decided, props.position.total, label)" /></span>
 		</div>
 		<NcButton variant="primary" v-bind="tip(t('honeycomb', 'Continue'))" @click="emit('continue')">
 			{{ t('honeycomb', 'Continue') }}

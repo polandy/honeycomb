@@ -31,7 +31,7 @@ import { useGridPaste } from '../edit/use-grid-paste.ts'
 import { useBarOnScroll } from '../grid/bar-on-scroll.ts'
 import { useGridSubtree } from '../grid/grid-subtree.ts'
 import { BROWSE_VIEW } from '../logic/browse-preset.ts'
-import { isPicked } from '../logic/decision.ts'
+import { COUNT_STATE, isPicked } from '../logic/decision.ts'
 import { imageMember } from '../logic/image-tiers.ts'
 import { assertListedSeries, listedPicture } from '../logic/listing.ts'
 import { landingTarget } from '../logic/loupe-pictures.ts'
@@ -116,7 +116,7 @@ const subtree = useGridSubtree({ sections, sectioned: cull.sectioned, filters, l
 
 const toolbarFolders = computed<ToolbarFolders | null>(() => folderSet.value && { set: folderSet.value, count: folders.value, back: home.fromList.value, ...(folderTree === undefined ? {} : { tree: folderTree.shown.value }) })
 const toolbarView = computed<ToolbarView>(() => ({ tileSize: tileSize.value, groupByFolder: groupByFolder.value, fileNames: settings.value.showFileNames, sortOrder: sortOrder.value, flags: filters.value.flags, flagCounts: subtree.toolbar.value?.flags ?? flagCounts(pictures.value, cull.decisionOf), filtersOpen: filtersOpen.value, activeFilters: activeFilters.value, pageView: cull.pageView.value }))
-const toolbarProgress = computed<ToolbarProgress>(() => subtree.toolbar.value ?? ({ ...progress.value, shown: view.value.length < progress.value.total ? view.value.length : null, cut: capped.value !== null }))
+const toolbarProgress = computed<ToolbarProgress>(() => ({ ...(subtree.toolbar.value ?? { ...progress.value, shown: view.value.length < progress.value.total ? view.value.length : null, cut: capped.value !== null }), ...(cull.countState.value === COUNT_STATE.FINAL ? {} : { count: cull.countState.value }) }))
 const toolbarDone = computed<ToolbarDone | null>(() => {
 	const offer = home.done.offer.value
 	return offer && { state: offer.state, undecided: offer.undecided, at: offer.row.done?.at ?? null }

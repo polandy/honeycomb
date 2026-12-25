@@ -1,6 +1,7 @@
+import type { PageView } from '../logic/browse-preset.ts'
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import type { PageView } from '../logic/browse-preset.ts'
+import type { CountState } from '../logic/decision.ts'
 import type { Flag } from '../logic/decision.ts'
 import type { FolderSet } from '../logic/folder-set.ts'
 import type { GridDoneState } from '../logic/grid-done.ts'
@@ -43,6 +44,8 @@ export interface ToolbarProgress {
 	readonly shown: number | null
 	/** Whether the folder set was cut, so the numbers count the shown photos only. */
 	readonly cut?: boolean
+	/** Whether the decided count can be shown; final when absent (DECISIONS-002.26). */
+	readonly count?: CountState
 	/** Whether the shown count is a lower bound, as sections not listed are still to filter (BROWSE-005.7). */
 	readonly partial?: boolean
 }

@@ -17,7 +17,7 @@ import type { TrashPair } from './trash-plan.ts'
 import type { MovePhoto } from './trip-move-plan.ts'
 
 import { generateUrl } from '@nextcloud/router'
-import { readonly, ref, watch } from 'vue'
+import { computed, readonly, ref, watch } from 'vue'
 import { errorCodeOf } from '../api/core.ts'
 import { movePictures } from '../api/files.ts'
 import { DEFAULT_PAIRING_SETTINGS } from '../logic/pairing.ts'
@@ -221,6 +221,8 @@ export function useSelectionFolders(jobs: Jobs, listFolders: (path: string) => P
 	const scopeStart = ref<ScopeStart | null>(null)
 	/** The folder the hand-off from Duplicates opens (SELFOLDERS-001.14). */
 	const focusId = ref<number | null>(null)
+	/** Hand-offs still reading which way they go, so the page is not settled (SELFOLDERS-001.14). */
+	const handOffs = ref(0)
 	const close = () => {
 		shown.value = false
 		scopeStart.value = null
@@ -237,7 +239,12 @@ export function useSelectionFolders(jobs: Jobs, listFolders: (path: string) => P
 	async function focusOn(folder: { folderId: number, path: string }): Promise<void> {
 		scopeStart.value = null
 		focusId.value = null
-		await show()
+		handOffs.value++
+		try {
+			await show()
+		} finally {
+			handOffs.value--
+		}
 		const listed = scan.latest.value?.folders.some((each) => each.folderId === folder.folderId && each.scanned && each.included) ?? false
 		if (listed) {
 			focusId.value = folder.folderId
@@ -302,6 +309,8 @@ export function useSelectionFolders(jobs: Jobs, listFolders: (path: string) => P
 		openFolder(folder: { folderId: number, path: string }): void {
 			focusOn(folder).catch(logReadError)
 		},
+		/** Whether a hand-off has not yet said what it opens. */
+		handingOff: computed(() => handOffs.value > 0),
 		/** The folder whose detail the page opens once, read-only for the page. */
 		focusId: readonly(focusId),
 		/** Forgets the folder to open once the page opened it. */
