@@ -43,6 +43,7 @@ describe('where an edited photo\'s drawn picture lies on its preview', () => {
 	it('covers the whole shown region of a crop at an angle', () => {
 		const map = cropMap(writeOf({ values: {}, grayscale: true, crop: { cx: 0, cy: 0, w: 200, h: 200, angle: 45 } }), null)!
 
+		expect(map.preview).toEqual({ width: 600, height: 400 })
 		expectRect(map.toPreview(share(0, 0, 1, 1)), share(0.5 - Math.SQRT2 / 6, 0.5 - Math.SQRT2 / 4, Math.SQRT2 / 3, Math.SQRT2 / 2))
 	})
 
