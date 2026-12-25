@@ -173,6 +173,7 @@ export function fakeEditContext({ stored = new Map(), write, load, read, orienta
 		canvasLimit: () => 8192,
 		thumbs: fakeThumbs(calls, photos, thumbs),
 		clipboard: useEditClipboard(viewStateApi),
+		infoOverlay: useInfoOverlay({ viewState: viewStateApi }),
 		sayNotShown: () => void calls.notShown.push('said'),
 		read: readStored,
 		write: async (changes) => {
