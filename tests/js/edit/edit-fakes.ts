@@ -17,6 +17,7 @@ import type { ViewStateApi } from '../../../src/settings/view-state-flow.ts'
 
 import { shallowRef } from 'vue'
 import { useEditClipboard } from '../../../src/edit/edit-clipboard.ts'
+import { useLastExportFolder } from '../../../src/edit/export-folder.ts'
 import { usePasteJob } from '../../../src/edit/paste-job.ts'
 import { usePictureEdits } from '../../../src/edit/picture-edits.ts'
 import { createThumbService } from '../../../src/edit/thumb-service.ts'
@@ -174,6 +175,7 @@ export function fakeEditContext({ stored = new Map(), write, load, read, orienta
 		canvasLimit: () => 8192,
 		thumbs: fakeThumbs(calls, photos, thumbs),
 		clipboard: useEditClipboard(viewStateApi),
+		exportFolder: useLastExportFolder(viewStateApi),
 		infoOverlay: useInfoOverlay({ viewState: viewStateApi }),
 		sayNotShown: () => void calls.notShown.push('said'),
 		read: readStored,
