@@ -6,7 +6,7 @@ import { computed } from 'vue'
 
 /** The decided hint as the loupe's `data-series-hint` says it: it shows, or it does not. */
 export const SERIES_HINT_OPEN = 'open'
-export const SERIES_HINT_NONE = 'none'
+const SERIES_HINT_NONE = 'none'
 
 /** The view state the first-series hint reads and writes. */
 export interface SeriesHintState {
