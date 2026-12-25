@@ -42,6 +42,9 @@ const DESCRIBED_BY = 'aria-describedby'
 /** The keys that run a control. */
 const RUN_KEYS: ReadonlySet<string> = new Set([ENTER_KEY, ' '])
 
+/** The pointer type of a mouse, the one pointer that hovers. */
+const MOUSE = 'mouse'
+
 /** The keys that move the focus; after any other key the app moved it, as when `?` opens a dialog (APP-002.2). */
 const MOVE_KEYS = /^(Tab|Arrow.+|Home|End|Page.+)$/
 
@@ -131,6 +134,9 @@ export function useTooltip(seams: TipSeams, bubble: () => HTMLElement | null) {
 	let closingTap = false
 	/** Whether the user, not the app, moves the focus: the last key was one that does. */
 	let userMovesFocus = true
+	/** Where the mouse was last seen, and whether the page, not the mouse, brought the control now under it. */
+	let mouseAt: { x: number, y: number } | null = null
+	let cameUnderMouse = false
 	const tips = tipController<HTMLElement>(seams, (next) => {
 		if (anchor.value !== null) {
 			describe(anchor.value, false)
@@ -145,11 +151,27 @@ export function useTooltip(seams: TipSeams, bubble: () => HTMLElement | null) {
 	const observer = new MutationObserver(() => tips.hideIf((shown) => !shown.isConnected || shown.closest(TIPS_OFF) !== null))
 	let stops: (() => void)[] = []
 
+	/** Notes where the mouse is; returns whether it moved there since the last event. */
+	function mouseMoved({ clientX: x, clientY: y }: PointerEvent) {
+		const moved = mouseAt === null || mouseAt.x !== x || mouseAt.y !== y
+		mouseAt = { x, y }
+		return moved
+	}
+
+	/** The mouse is over a control: start its tooltip, but only once the mouse itself moved (APP-002.1). */
+	function onMouseOver(event: PointerEvent) {
+		cameUnderMouse = !mouseMoved(event)
+		const next = cameUnderMouse || inBubble(event.target) ? null : liveTip(event.target)
+		if (next !== null) {
+			tips.hover(next)
+		}
+	}
+
 	/** The mouse left a control: hide the tooltip, or let the next control take over. */
 	function onPointerOut(event: PointerEvent) {
 		const from = tipOf(event.target)
 		const to = event.relatedTarget
-		if (event.pointerType !== 'mouse' || (from === null && !inBubble(event.target)) || inBubble(to) || (from !== null && tipOf(to) === from)) {
+		if (event.pointerType !== MOUSE || (from === null && !inBubble(event.target)) || inBubble(to) || (from !== null && tipOf(to) === from)) {
 			return
 		}
 		if (liveTip(to) === null) {
@@ -163,18 +185,18 @@ export function useTooltip(seams: TipSeams, bubble: () => HTMLElement | null) {
 	function onPointerDown(event: PointerEvent) {
 		pressed = null
 		closingTap = false
-		const marker = event.pointerType === 'mouse' || !event.isPrimary ? null : tapOf(event.target)?.closest<HTMLElement>(TAP) ?? null
+		const marker = event.pointerType === MOUSE || !event.isPrimary ? null : tapOf(event.target)?.closest<HTMLElement>(TAP) ?? null
 		if (marker !== null) {
 			pressed = { marker, wasOpen: tips.anchor() === marker }
 			return
 		}
-		if (tapped.value && event.pointerType !== 'mouse') {
+		if (tapped.value && event.pointerType !== MOUSE) {
 			if (inBubble(event.target)) {
 				return
 			}
 			closingTap = true
 		}
-		const next = event.pointerType === 'mouse' || !event.isPrimary ? null : liveTip(event.target)
+		const next = event.pointerType === MOUSE || !event.isPrimary ? null : liveTip(event.target)
 		tips.pressDown(next?.closest(HOVER_ONLY) === null ? next : null, event.clientX, event.clientY)
 	}
 
@@ -187,9 +209,8 @@ export function useTooltip(seams: TipSeams, bubble: () => HTMLElement | null) {
 	onMounted(() => {
 		stops = [
 			listen('pointerover', (event) => {
-				const next = event.pointerType === 'mouse' && !inBubble(event.target) ? liveTip(event.target) : null
-				if (next !== null) {
-					tips.hover(next)
+				if (event.pointerType === MOUSE) {
+					onMouseOver(event)
 				}
 			}),
 			listen('pointerout', onPointerOut),
@@ -213,9 +234,17 @@ export function useTooltip(seams: TipSeams, bubble: () => HTMLElement | null) {
 				}
 			}),
 			listen('pointerdown', onPointerDown),
-			listen('pointermove', (event) => tips.pressMove(event.clientX, event.clientY)),
+			listen('pointermove', (event) => {
+				if (event.pointerType !== MOUSE) {
+					tips.pressMove(event.clientX, event.clientY)
+				} else if (cameUnderMouse) {
+					onMouseOver(event)
+				} else {
+					mouseMoved(event)
+				}
+			}),
 			listen('pointerup', (event) => {
-				if (event.pointerType !== 'mouse' && pressed === null && !(tapped.value && inBubble(event.target))) {
+				if (event.pointerType !== MOUSE && pressed === null && !(tapped.value && inBubble(event.target))) {
 					tips.pressEnd()
 				}
 			}),

@@ -85,7 +85,7 @@ describe('the file marker bubble', () => {
 		page.fire()
 		await flushPromises()
 
-		await pointer(page.element('.tile-jpg .file-kind-chip'), 'pointerover', { clientX: 80 })
+		await pointer(page.element('.tile-jpg .file-kind-chip'), 'pointerover', 'mouse', { clientX: 80 })
 
 		expect(bubble().querySelector('.app-tooltip__label')!.textContent).toBe('JPEG only')
 		expect(bold()).toEqual([expect.stringContaining('JPEG only')])
