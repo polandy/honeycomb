@@ -108,7 +108,7 @@ describe('Copy settings inside Edit', () => {
 	it('stands with the other two in the ⋮ menu on a phone, first', async () => {
 		const { wrapper } = await openEdit({ wide: false })
 
-		expect(wrapper.findAll('[data-actions="More"] li').map((item) => item.text())).toEqual(['Copy settings', 'Paste settings', 'Copy to next', 'Reset edit', 'Export', 'What is saved'])
+		expect(wrapper.findAll('[data-actions="More"] li').map((item) => item.text())).toEqual(['Copy settings', 'Paste settings', 'Copy to next', 'Reset edit', 'Export', 'Photo info overlay', 'What is saved'])
 	})
 })
 

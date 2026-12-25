@@ -15,6 +15,7 @@ import EditScreen from '../../../src/edit/EditScreen.vue'
 import { UNDECIDED } from '../../../src/logic/decision.ts'
 import { logger } from '../../../src/shared/logger.ts'
 import { pointer } from '../components/loupe-pointer.ts'
+import { useCanvas2d } from '../fake-canvas-2d.ts'
 import { fakeScheduler } from '../fake-scheduler.ts'
 import { deferred, exposed, failureOf, fakeEditContext, photo, sourceNamed, writeOf } from './edit-fakes.ts'
 import { fakeStageSize, mountWithEdit, runFrames, useWebGl, withFrames } from './mount-edit.ts'
@@ -633,5 +634,62 @@ describe('before and after', () => {
 		await settle()
 
 		expect(divider(wrapper).exists()).toBe(true)
+	})
+})
+
+describe('the info overlay', () => {
+	/** The screen with the stored state, its writes recorded; a 2D canvas for the histogram. */
+	async function mountInfo(state: string, setup: Setup = {}) {
+		const saved: unknown[] = []
+		const mounted = mountScreen({ ...setup, fake: { ...setup.fake, viewState: { info_overlay: state }, saveViewState: async (patch) => void saved.push(patch) } })
+		useCanvas2d()
+		await mounted.settle()
+		return { ...mounted, saved, overlay: () => mounted.wrapper.find('.info-overlay') }
+	}
+
+	// spec: EDIT-009.2, EDIT-009.7
+	it.each([[true, 'the button in the title row'], [false, 'the entry in the More menu']])('steps by Shift+I and, on a wide screen (%s), by %s, as one state', async (wide) => {
+		const { button, press, overlay, saved, wrapper } = await mountInfo('off', { wide })
+		const focused = document.activeElement
+		await press('I', { shiftKey: true })
+		expect(overlay().attributes('data-state')).toBe('histogram')
+		expect(document.activeElement).toBe(focused)
+
+		const control = button('Photo info overlay')
+		expect(control.attributes('aria-pressed')).toBe(wide ? 'true' : undefined)
+		expect(control.element.closest('[data-actions="More"]') === null).toBe(wide)
+		await control.trigger('click')
+		expect(overlay().attributes('data-state')).toBe('details')
+		await button('Photo info overlay').trigger('click')
+		expect(overlay().exists()).toBe(false)
+		expect(saved).toEqual([{ info_overlay: 'histogram' }, { info_overlay: 'details' }, { info_overlay: 'off' }])
+		expect(wrapper.findAll('button[aria-label="Photo info overlay"]')).toHaveLength(wide ? 1 : 0)
+	})
+
+	// spec: EDIT-009.6, EDIT-009.7
+	it('reads the open edit as Edited once it changes the look, and the next photo on its own', async () => {
+		const { overlay, change, live, settle, button } = await mountInfo('details', { fake: { stored: new Map([[2, exposed(0.5)]]) } })
+		expect(overlay().text()).toContain('1 of 3 | Original')
+		await change()
+		expect(overlay().text()).toContain('1 of 3 | Edited')
+		await button('Undo').trigger('click')
+		expect(overlay().text()).toContain('1 of 3 | Original')
+
+		live.index = 1
+		await settle()
+		expect(overlay().text()).toContain('2 of 3 | Edited')
+		expect(overlay().text()).toContain('IMG_2')
+	})
+
+	// spec: EDIT-009.3
+	it('steps by a two-finger tap on the photo', async () => {
+		const { overlay, wrapper } = await mountInfo('histogram')
+		const stage = wrapper.find('.edit-stage')
+		await pointer(stage, 'pointerdown', { id: 1, x: 100, time: 0 })
+		await pointer(stage, 'pointerdown', { id: 2, x: 200, time: 10 })
+		await pointer(stage, 'pointerup', { id: 1, x: 100, time: 90 })
+		await pointer(stage, 'pointerup', { id: 2, x: 200, time: 100 })
+
+		expect(overlay().attributes('data-state')).toBe('details')
 	})
 })

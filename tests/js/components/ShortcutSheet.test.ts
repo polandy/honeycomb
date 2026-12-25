@@ -105,6 +105,13 @@ describe('ShortcutSheet', () => {
 		expect(rows(mountSheet()).find(([caps]) => caps?.[0] === 'Shift+J')).toEqual([['Shift+J'], 'Grid: show or hide the file names'])
 	})
 
+	// spec: EDIT-009.1, KEYS-001.1
+	it('names Shift+I for the info overlay, apart from I for the info panel', () => {
+		const named = rows(mountSheet())
+		expect(named.find(([caps]) => caps?.[0] === 'Shift+I')).toEqual([['Shift+I'], 'Loupe and Edit: show the histogram, the details or neither over the photo'])
+		expect(named.find(([caps]) => caps?.[0] === 'I')).toEqual([['I'], 'Show or hide the info panel'])
+	})
+
 	// spec: KEYS-001.12
 	it('lays out every group in one table, so all groups share the key column', () => {
 		const wrapper = mountSheet()
