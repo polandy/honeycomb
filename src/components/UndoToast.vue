@@ -171,15 +171,15 @@ onBeforeUnmount(() => {
 	}
 }
 
-/* Below the loupe's status line, under the two-line header of a phone too (LOUPE-002.36). */
-:global(body:has(.loupe-status-line) .undo-toast) {
-	top: calc(116px + env(safe-area-inset-top, 0px));
+/* Below the status line, unless Edit covers it: a phone's 72 px header, the 28 px pill and its two 8 px gaps (LOUPE-002.36). */
+:global(body:has(.photo-loupe:not([inert]) .loupe-status-line) .undo-toast) {
+	top: calc(72px + 28px + 2 * 8px + env(safe-area-inset-top, 0px));
 	bottom: auto;
 }
 
 /* With the Nextcloud navigation shown the loupe, and so its status line, starts below it. */
-:global(body:has(.photo-loupe--below-header .loupe-status-line) .undo-toast) {
-	top: calc(var(--header-height) + 116px + env(safe-area-inset-top, 0px));
+:global(body:has(.photo-loupe--below-header:not([inert]) .loupe-status-line) .undo-toast) {
+	top: calc(var(--header-height) + 72px + 28px + 2 * 8px + env(safe-area-inset-top, 0px));
 }
 
 .undo-toast__action {

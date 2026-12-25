@@ -56,7 +56,7 @@ const thumbEditOf = useThumbEdits()
 const strip = useTemplateRef<HTMLElement>('strip')
 const viewport = ref(0)
 const offset = ref(0)
-/** The preview URLs that did not load; a changed file has another one and is asked again. */
+/** The preview URLs that did not load; a tap or a changed file asks again. */
 const failed = reactive(new Set<string>())
 const allFrames = computed(() => filmstripFrames(props.pictures, props.seriesOf, (picture) => isRejected(props.decisionOf(picture))))
 // A tab column comes before each frame only while a listener opens the compare from it.
@@ -115,7 +115,7 @@ watch([() => props.index, viewport], centre, { flush: 'post' })
 					:aria-label="item.edited === null ? item.picture.baseName : t('honeycomb', '{name}, edited', { name: item.picture.baseName }, undefined, PLAIN_TEXT)"
 					:aria-current="item.index === props.index ? 'true' : undefined"
 					v-bind="tip(item.edited === null ? item.picture.baseName : t('honeycomb', '{name}, edited', { name: item.picture.baseName }, undefined, PLAIN_TEXT))"
-					@click="emit('select', item.index)">
+					@click="failed.delete(item.plain); emit('select', item.index)">
 					<span v-if="item.missing" class="loupe-filmstrip__missing" aria-hidden="true">
 						<PreviewFallback compact :type="badgeExtension(item.member)" />
 						<VideoMark v-if="isVideoEntry(item.member)" class="loupe-filmstrip__video" />
@@ -271,9 +271,10 @@ watch([() => props.index, viewport], centre, { flush: 'post' })
 	object-fit: cover;
 }
 
+/* The fallback sits at the top, so its type ends above the flag mark. */
 .loupe-filmstrip__missing {
 	display: flex;
-	align-items: center;
+	align-items: flex-start;
 	justify-content: center;
 	width: 100%;
 	height: 100%;

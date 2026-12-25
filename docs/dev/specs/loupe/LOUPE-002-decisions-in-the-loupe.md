@@ -127,6 +127,7 @@ write of an undo is reported (XMP-003.13).
 - **Then** the toast stands below the status line's pill, also below the Nextcloud navigation where
   that shows, so both messages are readable and inside the window; its *Undo* stays reachable for
   the toast's whole time, and nothing else in the loupe moves when either one comes or goes
+- **And** while Edit covers the loupe, the toast keeps the loupe's top place
 - **And** the loupe bar's buttons stay inside a narrow window with a mouse too
 
 ## Out of scope

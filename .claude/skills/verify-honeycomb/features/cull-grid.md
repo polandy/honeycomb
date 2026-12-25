@@ -34,6 +34,9 @@ Unflagged and Rejected filters (specs GRID-001, LISTING-003).
 - *No preview* fallback tile for a photo whose preview failed to load (dimmed, file type, label
   *Preview failed to load*, a tap loads it again; GRID-001.23): not part of the journey, as the
   stand-in photos always render, covered by `tests/e2e/failed-preview.spec.ts`
+- The loupe's filmstrip shows the same fallback, compact, for a preview that cannot load, a video's
+  with the play mark (LOUPE-001.47): not part of the journey, covered by
+  `tests/e2e/filmstrip-frame.spec.ts`
 - Videos (GRID-001.41, LOUPE-001.45): a video is a single tile with a play mark and a duration
   badge, the loupe plays it with native controls and never by itself, and Pick, stars and colour
   label persist in `clip.<ext>.xmp`: not part of the journey, as the stand-in folder holds no

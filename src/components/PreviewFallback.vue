@@ -63,17 +63,18 @@ const props = withDefaults(defineProps<{
 }
 
 .preview-fallback--compact {
-	gap: 1px;
-	padding: 0;
+	justify-content: flex-start;
+	gap: 0;
+	padding: 2px 0 0;
 }
 
 .preview-fallback--compact :deep(.app-icon) {
-	width: 16px;
-	height: 16px;
+	width: 12px;
+	height: 12px;
 }
 
 .preview-fallback--compact .preview-fallback__type {
-	font-size: 9px;
-	line-height: 11px;
+	font-size: 12px;
+	line-height: 12px;
 }
 </style>

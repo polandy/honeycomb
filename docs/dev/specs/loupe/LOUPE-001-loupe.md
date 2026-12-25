@@ -590,7 +590,8 @@ IMAGES-001.
 - **Given** the filmstrip holds a photo and a video whose previews cannot be loaded
 - **When** their thumbnails fail
 - **Then** each shows the grid's fallback in the thumbnail's size, never the browser's broken-image
-  icon: the glyph and the file type, without the name and the words *No preview*; the video's also
-  has the grid's play mark, at the bottom left and without a duration. The strip's layout does not
-  move, and the file kind squares, the flag mark and the series frame stay on top. A picture that
-  loads shows no fallback, and a changed file is asked for again
+  icon: the glyph and the file type, at least 12 px and above the flag mark, without the name and
+  the words *No preview*; the video's also has the grid's play mark, at the bottom left and without
+  a duration. The strip's layout does not move, and the file kind squares, the flag mark and the
+  series frame stay on top. A picture that loads shows no fallback; a tap on the thumbnail, or a
+  changed file, asks for the preview again
