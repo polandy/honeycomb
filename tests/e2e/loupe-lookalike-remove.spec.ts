@@ -102,6 +102,8 @@ for (const device of DEVICES) {
 			const { group } = await openGroup(page, TRIP)
 			const remove = group.locator('[data-lookalike-remove]')
 			await expect(remove).toHaveText('Move 1 copy to trash…')
+			// The press itself scrolls the button into view, so its place is measured from there.
+			await remove.scrollIntoViewIfNeeded()
 			const before = await remove.boundingBox()
 
 			await remove.click()
