@@ -27,9 +27,15 @@ const DARK = sidecar('crs:Exposure2012="-2.00"')
 /** The middle 400 × 400 pixels of the 600 × 400 photo. */
 const BRIGHT_SQUARE = sidecar('crs:Exposure2012="+1.50" crs:HasCrop="True" crs:CropLeft="0.166667" crs:CropRight="0.833333" crs:CropTop="0" crs:CropBottom="1" crs:CropAngle="0"')
 
+/** Gives the blank page the session's CSRF token, so a test seeds its photos without loading the app for it. */
+async function takeToken(page: Page) {
+	const { token } = await (await page.request.get('/index.php/csrftoken')).json() as { token: string }
+	await page.evaluate((value) => document.head.setAttribute('data-requesttoken', value), token)
+}
+
 /** Culls a new folder of photos, each beside its sidecar where it has one. */
 async function cull(page: Page, sidecars: readonly (Buffer | null)[]): Promise<string> {
-	await page.goto('/index.php/apps/honeycomb/')
+	await takeToken(page)
 	await resetViewState(page)
 	const folder = `Thumbs ${randomUUID().slice(0, 8)}`
 	await createFolder(page, folder)
@@ -251,7 +257,7 @@ test('a sidecar replaced on the server shows its edit after a reload', async ({ 
 
 	// Another length than the first one: the server's ETag comes from size and time, and the uploads share their time.
 	await upload(page, `${folder}/IMG_0001.jpg.xmp`, sidecar('crs:Exposure2012="-2.00" crs:Contrast2012="-10"'))
-	await page.reload()
+	// Loads the page again.
 	await cullFolder(page, folder)
 
 	expect(await settledKey(tile(page, 1))).not.toBe(key)
