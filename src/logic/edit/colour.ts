@@ -16,9 +16,14 @@ export function clip(rgb: Rgb): Rgb {
 	return perChannel(rgb, (c) => Math.min(1, Math.max(0, c)))
 }
 
+/** One sRGB-encoded channel as linear light. */
+export function channelToLinear(c: number): number {
+	return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+}
+
 /** sRGB-encoded values as linear light. */
 export function toLinear(rgb: Rgb): Rgb {
-	return perChannel(rgb, (c) => c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)
+	return perChannel(rgb, channelToLinear)
 }
 
 /** Linear light as sRGB-encoded values, clipped to black and white. */

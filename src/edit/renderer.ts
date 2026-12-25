@@ -31,6 +31,11 @@ export function factsOf({ kind, camera }: EditSource): SourceFacts {
 	return camera === undefined ? { kind } : { kind, asShot: camera.asShot }
 }
 
+/** Four bytes per pixel, from the top row down. */
+export interface RgbaPixels extends Size {
+	readonly data: Uint8ClampedArray
+}
+
 /** Draws one picture at a time with an edit on a canvas. */
 export interface Renderer {
 	/** Whether the pixels fit this device's textures. */
@@ -39,6 +44,10 @@ export interface Renderer {
 	setSource(source: EditSource): void
 	/** In the area `split` the picture stays unedited. Throws an EditingUnavailableError while the context is away. */
 	draw(settings: EditSettings, view: View, compare?: { readonly split: CanvasArea | null }): void
+	/** Draws like `draw`, and resolves once the device has drawn it, or the context is away; the page goes on meanwhile. */
+	warmUp(settings: EditSettings, view: View): Promise<void>
+	/** The RGBA pixels of the picture just drawn, from the top row down; read in the same task as the draw. */
+	readRgba(): RgbaPixels
 	/** The last picture; a pixel outside the photo is black. */
 	readPixels(): PixelGrid
 	/** The last picture's RGBA pixels at no more than `maxEdge`, bottom row first, without the split; the canvas stays as it is. */
@@ -51,6 +60,8 @@ export interface Renderer {
 /** What a test replaces. */
 interface Seams {
 	readonly clock?: () => number
+	/** Resolves with the page's next frame. */
+	readonly nextFrame?: () => Promise<void>
 	readonly registered?: readonly Adjustment[]
 }
 
@@ -64,6 +75,13 @@ const LEVELS = 255
 const RGBA_SIZE = 4
 const RGB_SIZE = 3
 const NO_AIRLIGHT: Rgb = [0, 0, 0]
+
+/** Resolves with the page's next frame. */
+function pageFrame(): Promise<void> {
+	return new Promise((resolve) => {
+		requestAnimationFrame(() => resolve())
+	})
+}
 
 /** The unit of the texture a sample is drawn into; the picture and its maps keep theirs. */
 const SAMPLE_UNIT = 2
@@ -124,7 +142,7 @@ function gridOf(kind: InputKind, { width, height }: Size, bytes: Uint8Array): Pi
 }
 
 /** A renderer on a canvas of its own; throws an EditingUnavailableError without WebGL2. */
-export function createRenderer(canvas: RenderCanvas, { clock = () => performance.now(), registered = adjustments }: Seams = {}): Renderer {
+export function createRenderer(canvas: RenderCanvas, { clock = () => performance.now(), registered = adjustments, nextFrame = pageFrame }: Seams = {}): Renderer {
 	const gl = openContext(canvas)
 	const maxTexture = Number(gl.getParameter(gl.MAX_TEXTURE_SIZE))
 	const registry = createRegistry(registered)
@@ -221,6 +239,9 @@ export function createRenderer(canvas: RenderCanvas, { clock = () => performance
 		return bytes
 	}
 
+	/** Whether the device still works on what came before the fence; a lost context has nothing left to do. */
+	const isBusy = (fence: WebGLSync) => !isDisposed && !gl.isContextLost() && gl.getSyncParameter(fence, gl.SYNC_STATUS) !== gl.SIGNALED
+
 	canvas.addEventListener(CONTEXT_LOST, (event) => {
 		// Without this the browser never restores the context.
 		event.preventDefault()
@@ -256,6 +277,34 @@ export function createRenderer(canvas: RenderCanvas, { clock = () => performance
 			// Reading a pixel waits until the picture is drawn.
 			read({ width: 1, height: 1 })
 			ms = clock() - start
+		},
+		warmUp: async (settings, view) => {
+			assertAlive()
+			last = { settings, view, split: null }
+			paint(last)
+			const fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)
+			if (fence === null) {
+				return
+			}
+			gl.flush()
+			while (isBusy(fence)) {
+				await nextFrame()
+			}
+			gl.deleteSync(fence)
+		},
+		readRgba: () => {
+			assertAlive()
+			if (last === null) {
+				throw new Error('The renderer has drawn nothing yet.')
+			}
+			const { width, height } = last.view.canvas
+			const bytes = read({ width, height })
+			const rowSize = width * RGBA_SIZE
+			const data = new Uint8ClampedArray(bytes.length)
+			for (let row = 0; row < height; row += 1) {
+				data.set(bytes.subarray(row * rowSize, (row + 1) * rowSize), (height - 1 - row) * rowSize)
+			}
+			return { width, height, data }
 		},
 		readPixels: () => {
 			assertAlive()

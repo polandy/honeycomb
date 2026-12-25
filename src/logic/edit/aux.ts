@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { PixelContext, Rgb, SourceFacts } from './schema.ts'
 
-import { luminance, perChannel, toLinear } from './colour.ts'
+import { channelToLinear, luminance, perChannel } from './colour.ts'
 
 /** A picture as sRGB-encoded values from 0 to 1, three per pixel, row by row. */
 export interface PixelGrid {
@@ -49,68 +49,84 @@ function read(values: Float32Array | Float64Array, index: number): number {
 	return values[index] ?? 0
 }
 
-type LineChange = (line: Float64Array) => Float64Array
-
-/** The plane with rows and columns swapped. */
-function transpose({ width, height, data }: Plane): Plane {
-	return { width: height, height: width, data: data.map((_, index) => read(data, (index % height) * width + Math.floor(index / height))) }
+/** A pass over a plane along one axis: `count` lines of `length` values, `step` apart, the next line `next` further. */
+interface Axis {
+	readonly length: number
+	readonly count: number
+	readonly step: number
+	readonly next: number
 }
 
-/** The plane with every row changed; a change may alter the length of a row. */
-function mapRows({ width, height, data }: Plane, change: LineChange): Plane {
-	const rows = Array.from({ length: height }, (_, y) => change(data.subarray(y * width, (y + 1) * width)))
-	// Every plane here has at least one row.
-	const length = rows[0]?.length ?? 0
-	const out = { width: length, height, data: new Float64Array(length * height) }
-	rows.forEach((row, y) => out.data.set(row, y * length))
-	return out
-}
+const rowsOf = ({ width, height }: Plane): Axis => ({ length: width, count: height, step: 1, next: width })
+const columnsOf = ({ width, height }: Plane): Axis => ({ length: height, count: width, step: width, next: 1 })
 
-/** A change of lines applied along the rows, then along the columns. */
-function separable(plane: Plane, horizontal: LineChange, vertical: LineChange): Plane {
-	return transpose(mapRows(transpose(mapRows(plane, horizontal)), vertical))
-}
-
-/** The line at a shorter length, each value the mean of the span it covers. */
-function shrink(length: number): LineChange {
-	return (line) => {
-		const step = line.length / length
-		return Float64Array.from({ length }, (_, index) => {
-			const from = index * step
-			const to = from + step
+/** The lines at a shorter length, each value the mean of the span it covers. */
+function shrink({ data }: Plane, from: Axis, to: Axis, out: Plane) {
+	const span = from.length / to.length
+	for (let line = 0; line < from.count; line += 1) {
+		for (let index = 0; index < to.length; index += 1) {
+			const start = index * span
+			const end = start + span
 			let sum = 0
-			for (let k = Math.floor(from); k < Math.min(line.length, Math.ceil(to)); k += 1) {
-				sum += (Math.min(k + 1, to) - Math.max(k, from)) * read(line, k)
+			for (let k = Math.floor(start); k < Math.min(from.length, Math.ceil(end)); k += 1) {
+				sum += (Math.min(k + 1, end) - Math.max(k, start)) * read(data, line * from.next + k * from.step)
 			}
-			return sum / step
-		})
+			out.data[line * to.next + index * to.step] = sum / span
+		}
 	}
 }
 
+/** Fills `out` along the axis with a value made from the places around each one. */
+type Change = (from: Plane, axis: Axis, radius: number, out: Plane) => void
+
 /** A box blur whose radius may be a fraction, so that it scales with the grid; the ends repeat. */
-function box(radius: number): LineChange {
+const box: Change = ({ data }, { length, count, step, next }, radius, out) => {
 	const whole = Math.floor(radius)
 	const part = radius - whole
-	return (line) => {
-		const at = (index: number) => read(line, Math.min(line.length - 1, Math.max(0, index)))
-		return line.map((_, index) => {
-			let sum = part * (at(index - whole - 1) + at(index + whole + 1))
-			for (let k = -whole; k <= whole; k += 1) {
-				sum += at(index + k)
+	const last = length - 1
+	for (let line = 0; line < count; line += 1) {
+		const start = line * next
+		for (let index = 0; index < length; index += 1) {
+			const before = Math.max(0, index - whole - 1)
+			const after = Math.min(last, index + whole + 1)
+			let sum = part * (read(data, start + before * step) + read(data, start + after * step))
+			for (let k = index - whole; k <= index + whole; k += 1) {
+				sum += read(data, start + Math.min(last, Math.max(0, k)) * step)
 			}
-			return sum / (2 * radius + 1)
-		})
+			out.data[start + index * step] = sum / (2 * radius + 1)
+		}
 	}
 }
 
 /** The lowest value around each place; between two whole radii it is mixed, so that it scales with the grid. */
-function darkest(radius: number): LineChange {
+const darkest: Change = ({ data }, { length, count, step, next }, radius, out) => {
 	const whole = Math.floor(radius)
-	return (line) => line.map((_, index) => {
-		const lowest = (reach: number) => Math.min(...line.subarray(Math.max(0, index - reach), index + reach + 1))
-		const near = lowest(whole)
-		return near + (lowest(whole + 1) - near) * (radius - whole)
-	})
+	for (let line = 0; line < count; line += 1) {
+		const start = line * next
+		for (let index = 0; index < length; index += 1) {
+			let near = Infinity
+			for (let k = Math.max(0, index - whole); k <= Math.min(length - 1, index + whole); k += 1) {
+				near = Math.min(near, read(data, start + k * step))
+			}
+			const before = read(data, start + Math.max(0, index - whole - 1) * step)
+			const after = read(data, start + Math.min(length - 1, index + whole + 1) * step)
+			out.data[start + index * step] = near + (Math.min(near, before, after) - near) * (radius - whole)
+		}
+	}
+}
+
+/** An empty plane. */
+function planeOf(width: number, height: number): Plane {
+	return { width, height, data: new Float64Array(width * height) }
+}
+
+/** The plane changed along its rows, then along its columns. */
+function separable(plane: Plane, change: Change, radius: number): Plane {
+	const across = planeOf(plane.width, plane.height)
+	const out = planeOf(plane.width, plane.height)
+	change(plane, rowsOf(plane), radius, across)
+	change(across, columnsOf(plane), radius, out)
+	return out
 }
 
 /** The radius of a box whose width is a share of the map's long edge. */
@@ -121,15 +137,18 @@ function radiusOf({ width, height }: Plane, share: number): number {
 /** The plane smaller by a divisor, never empty. */
 function resize(plane: Plane, divisor: number): Plane {
 	const size = (edge: number) => Math.max(1, Math.round(edge / divisor))
-	return separable(plane, shrink(size(plane.width)), shrink(size(plane.height)))
+	const across = planeOf(size(plane.width), plane.height)
+	const out = planeOf(across.width, size(plane.height))
+	shrink(plane, rowsOf(plane), rowsOf(across), across)
+	shrink(across, columnsOf(across), columnsOf(out), out)
+	return out
 }
 
 /** The box blur of a map, twice, with a width as a share of its long edge. */
 function blur(plane: Plane, share: number): Plane {
-	const change = box(radiusOf(plane, share))
 	let out = plane
 	for (let pass = 0; pass < PASSES; pass += 1) {
-		out = separable(out, change, change)
+		out = separable(out, box, radiusOf(plane, share))
 	}
 	return out
 }
@@ -155,7 +174,7 @@ function combine(channels: Channels, value: (rgb: Rgb) => number): Plane {
 
 /** An encoded channel as linear light on the coarse grid. */
 function coarseLight(channel: Plane): Plane {
-	return resize({ ...channel, data: channel.data.map((value) => toLinear([value, value, value])[0]) }, COARSE)
+	return resize({ ...channel, data: channel.data.map(channelToLinear) }, COARSE)
 }
 
 /** The mean colour of the haziest pixels, those whose darkest channel is the brightest. */
@@ -171,8 +190,7 @@ function airlightOf(linear: Channels): Rgb {
 function hazeOf(linear: Channels, airlight: Rgb): Plane {
 	const [r, g, b] = airlight
 	const share = combine(linear, ([red, green, blue]) => Math.min(1, red / r, green / g, blue / b))
-	const change = darkest(radiusOf(share, DARKEST_BOX))
-	return blur(separable(share, change, change), HAZE_BOX)
+	return blur(separable(share, darkest, radiusOf(share, DARKEST_BOX)), HAZE_BOX)
 }
 
 /** The blurred luminance maps, the dark channel and the airlight of a picture; an empty picture has none. */

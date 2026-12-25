@@ -4,7 +4,7 @@ import type { EditSettings } from '../logic/edit/schema.ts'
 import type { ImageStats } from '../logic/edit/stats.ts'
 import type { Size } from '../logic/loupe-zoom.ts'
 import type { EditSource } from './edit-source.ts'
-import type { Renderer } from './renderer.ts'
+import type { Renderer, RgbaPixels } from './renderer.ts'
 
 import { viewTransform } from '../logic/edit/geometry.ts'
 import { frameOf } from '../logic/edit/reference.ts'
@@ -18,6 +18,10 @@ import { context2dOf, createCanvas, EditingUnavailableError, TextureTooLargeErro
 export interface EditPainter {
 	/** Whether this device can draw the source; a smaller preview may fit where it cannot. */
 	accepts(source: EditSource): boolean
+	/** Resolves once this device has drawn its first picture, which takes seconds on a slow one; at once from then on. */
+	prepare(source: EditSource, settings: EditSettings): Promise<void>
+	/** The pixels of the edited photo its crop keeps. */
+	pixels(source: EditSource, settings: EditSettings): RgbaPixels
 	/** Draws the edited photo on the target, as large as the pixels its crop keeps. */
 	paint(target: HTMLCanvasElement, source: EditSource, settings: EditSettings): void
 	/** The statistics of the unedited photo inside the crop (EDIT-003.1). */
@@ -40,6 +44,8 @@ export function croppedPixels(source: EditSource, settings: EditSettings): Size 
 export function createEditPainter(newCanvas: () => HTMLCanvasElement = createCanvas): EditPainter {
 	let current: { readonly canvas: HTMLCanvasElement, readonly renderer: Renderer } | null = null
 	let loaded: EditSource | null = null
+	/** The first picture of the current context, on its way or drawn. */
+	let first: Promise<void> | null = null
 
 	/** The shared canvas and its renderer, made for the first picture. */
 	function shared() {
@@ -50,14 +56,23 @@ export function createEditPainter(newCanvas: () => HTMLCanvasElement = createCan
 		return current
 	}
 
-	/** Draws on the shared canvas at the size and hands it over while it holds the picture. */
-	function draw<T>(source: EditSource, settings: EditSettings, size: Size, use: (canvas: HTMLCanvasElement, renderer: Renderer) => T): T {
+	/** The shared renderer with the source loaded. */
+	function holding(source: EditSource) {
 		const { canvas, renderer } = shared()
 		if (loaded !== source) {
 			renderer.setSource(source)
 			loaded = source
 		}
-		renderer.draw(settings, { ...viewTransform(frameOf(settings.crop, source), source, false), canvas: size })
+		return { canvas, renderer }
+	}
+
+	/** What shows of the photo on a canvas of the size. */
+	const viewOf = (source: EditSource, settings: EditSettings, size: Size) => ({ ...viewTransform(frameOf(settings.crop, source), source, false), canvas: size })
+
+	/** Draws on the shared canvas at the size and hands it over while it holds the picture. */
+	function draw<T>(source: EditSource, settings: EditSettings, size: Size, use: (canvas: HTMLCanvasElement, renderer: Renderer) => T): T {
+		const { canvas, renderer } = holding(source)
+		renderer.draw(settings, viewOf(source, settings, size))
 		return use(canvas, renderer)
 	}
 
@@ -73,11 +88,26 @@ export function createEditPainter(newCanvas: () => HTMLCanvasElement = createCan
 			current?.renderer.dispose()
 			current = null
 			loaded = null
+			first = null
 			return draw(source, settings, size, use)
 		}
 	}
 
+	/** Draws the first picture without waiting for it; what the device cannot do is left to the draw after it, which takes a new context or says so. */
+	async function drawFirst(source: EditSource, settings: EditSettings) {
+		try {
+			await holding(source).renderer.warmUp(settings, viewOf(source, settings, croppedPixels(source, settings)))
+		} catch (error) {
+			first = null
+			if (!(error instanceof EditingUnavailableError)) {
+				throw error
+			}
+		}
+	}
+
 	return {
+		prepare: (source, settings) => (first ??= drawFirst(source, settings)),
+		pixels: (source, settings) => drawn(source, settings, croppedPixels(source, settings), (_canvas, renderer) => renderer.readRgba()),
 		accepts: (source) => shared().renderer.accepts(source),
 		paint: (target, source, settings) => {
 			const size = croppedPixels(source, settings)
