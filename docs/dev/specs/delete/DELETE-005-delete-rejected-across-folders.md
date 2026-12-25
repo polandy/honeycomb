@@ -40,7 +40,8 @@ page and, with every page closed, by the cron job, until each has an answer. The
 the user leaves the view, reloads, closes the tab or the browser; the app takes it up when it opens
 again, on any device. In the tab it is one job of `useJobs()` (ADR 0086), kind *trash*, owned by
 the app shell, that mirrors the server's run. It shows in the **job strip**: on desktop a floating
-card at the bottom right of the app content, on a phone a full-width bar above the thumb zone. The
+card at the bottom right of the app content, on a phone a full-width bar above the thumb zone,
+where it never covers the grid's end row (DELETE-005.55). The
 strip shows a ring, the first line (*Moving to trash · X of N*), a bar and the second line (the
 current folder and the time left). Tapping it opens the **panel** (a popover above the strip on
 desktop, a bottom sheet on a phone): *X of N photos*, a bar, files and space moved, the time left,
@@ -504,6 +505,12 @@ Replaced by the server run of ADR 0108: closing the tab no longer stops the run,
 - **Then** the strip stands above the action bar, never over it, so every action of the bar can be
   tapped while the strip is shown (release acceptance 0.19.0: the strip covered Pick, Reject and
   Delete on 390x844 and 412x915)
+
+### DELETE-005.55 – The strip never covers the grid's end row on a phone
+
+- **Given** a phone width and a job strip over a grid
+- **When** the grid is scrolled to its end
+- **Then** the strip covers no control of the end row, as BROWSE-003.28 says
 
 ## History
 

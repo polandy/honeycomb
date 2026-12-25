@@ -3,10 +3,11 @@
 // @vitest-environment happy-dom
 import type { QueuedPicture, ServerRun } from '../../../src/logic/delete-queue.ts'
 
-import { flushPromises, mount } from '@vue/test-utils'
-import { describe, expect, it, vi } from 'vitest'
+import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import ConfirmDialog from '../../../src/components/ConfirmDialog.vue'
 import JobStrip from '../../../src/components/JobStrip.vue'
+import { STRIP_ROOM_PROPERTY } from '../../../src/shared/strip-room.ts'
 import { useDeleteJob } from '../../../src/trash/delete-job.ts'
 import { fakeRejectsRun } from '../trash/fake-rejects-run.ts'
 import { DialogStub } from './stubs.ts'
@@ -44,7 +45,40 @@ const strip = (wrapper: ReturnType<typeof setup>['wrapper']) => wrapper.find('.j
 const panel = (wrapper: ReturnType<typeof setup>['wrapper']) => wrapper.find('.job-panel')
 const buttonTexts = (wrapper: ReturnType<typeof setup>['wrapper']) => panel(wrapper).findAll('.job-panel__footer button').map((button) => button.text())
 
+const room = () => document.documentElement.style.getPropertyValue(STRIP_ROOM_PROPERTY)
+
+enableAutoUnmount(afterEach)
+
 describe('JobStrip', () => {
+	// spec: BROWSE-003.28
+	it('holds the strip\'s measured height as room on a phone, follows it and gives it back', async () => {
+		let resized = (): void => {}
+		vi.stubGlobal('ResizeObserver', class {
+			constructor(callback: () => void) {
+				resized = callback
+			}
+
+			observe(): void {}
+			disconnect(): void {}
+		})
+		const height = vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(64)
+		const { job, wrapper, release } = setup({}, { held: true, phone: true })
+		expect(room()).toBe('')
+
+		void job.start(pictures('/Alps', 3, 0), NAMES)
+		await flushPromises()
+		expect(room()).toBe('72px')
+		height.mockReturnValue(96)
+		resized()
+		expect(room()).toBe('104px')
+		wrapper.unmount()
+
+		expect(room()).toBe('')
+		release.forEach((step) => step())
+		vi.restoreAllMocks()
+		vi.unstubAllGlobals()
+	})
+
 	it('shows nothing without a run', () => {
 		const { wrapper } = setup()
 		expect(wrapper.find('.job-strip').exists()).toBe(false)
