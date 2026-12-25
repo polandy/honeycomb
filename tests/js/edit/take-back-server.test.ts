@@ -157,6 +157,21 @@ describe('takeBack against the server: saves and deletes under the undo', () => 
 	})
 })
 
+describe('takeBack against the server: a listed sidecar deleted elsewhere', () => {
+	// spec: EDIT-006.12
+	it('counts the photo as failed and writes nothing', async () => {
+		const at = server([JPG])
+		const change = await pasted(at)
+		at.drop(JPG)
+
+		const answer = await undo(at, change)
+
+		expect(answer.failed).toEqual([{ picture: LONE, path: '/P/IMG_1.JPG.xmp', reason: 'notFound' }])
+		expect(answer.left).toEqual([change])
+		expect(at.saves).toEqual([])
+	})
+})
+
 describe('a rating written in the pass of an undo', () => {
 	const rate = (at: ReturnType<typeof server>) => at.sync.write([LONE], () => ({ ...UNDECIDED, rating: 5 }), ['rating'])
 	const putBack = (at: ReturnType<typeof server>) => at.sync.writeEdit([LONE], () => writeOf(exposed(0)), true)

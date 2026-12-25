@@ -95,8 +95,8 @@ Unflagged and Rejected filters (specs GRID-001, LISTING-003).
   covered by `tests/e2e/edit-loupe.spec.ts`; its crop tool (EDIT-005) by `tests/e2e/edit-crop.spec.ts`
 - *Copy settings*, *Paste settings* and *Copy to next* (`Shift+C`, `Shift+V`; Edit's rail or ⋮
   menu, the loupe's *More* menu on a wide screen) and *Paste settings* in the selection bar's
-  *More* menu, which is therefore always there, its job's *Undo* leaving a photo edited elsewhere
-  since; EDIT-006: not part of the journey, which edits no
+  *More* menu, which is therefore always there (the job's *Undo* leaves a photo edited elsewhere
+  since the paste); EDIT-006: not part of the journey, which edits no
   photo, covered by `tests/e2e/edit-copy.spec.ts`
 - *Export* (`Shift+S`; beside *Info* in the loupe's title row, in its *More* menu on a phone, in
   Edit's rail or ⋮ menu; a dialog that downloads a JPEG copy; EDIT-008): not part of the journey,
