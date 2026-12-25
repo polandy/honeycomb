@@ -22,8 +22,8 @@ const props = withDefaults(defineProps<{
 	/** The full-screen view to show in, as the browser shows nothing outside it; the page by default. */
 	container?: string | undefined
 }>(), {
-	schedule: () => browserSchedule,
-	now: () => () => performance.now(),
+	schedule: browserSchedule,
+	now: () => performance.now(),
 	container: 'body',
 })
 
