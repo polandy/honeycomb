@@ -19,6 +19,7 @@ import { scopeSums } from '../logic/folder-hierarchy.ts'
 import { cullSet, opensLevel, singleRow } from '../logic/folder-level.ts'
 import { isRateable, leadFolder } from '../logic/folder-row.ts'
 import { PLAIN_TEXT, t } from '../shared/l10n.ts'
+import { tip } from '../shared/tooltip-flow.ts'
 
 /** The rows of *All* on a level: *Photos directly in* first, then each subfolder or chain (FOLDERS-009). */
 const props = defineProps<{
@@ -155,6 +156,7 @@ defineExpose({ focus })
 					v-if="opensLevel(entry)"
 					variant="tertiary"
 					:aria-label="t('honeycomb', 'Open {name}', { name: entry.label }, undefined, PLAIN_TEXT)"
+					v-bind="tip(t('honeycomb', 'Open {name}', { name: entry.label }, undefined, PLAIN_TEXT))"
 					@click="emit('open', entry.node.path)">
 					<template #icon>
 						<AppIcon name="chevronRight" />
@@ -175,6 +177,7 @@ defineExpose({ focus })
 				<NcButton
 					variant="tertiary"
 					:aria-label="t('honeycomb', 'Open {name}', { name: entry.label }, undefined, PLAIN_TEXT)"
+					v-bind="tip(t('honeycomb', 'Open {name}', { name: entry.label }, undefined, PLAIN_TEXT))"
 					@click="emit('open', entry.node.path)">
 					<template #icon>
 						<AppIcon name="chevronRight" />

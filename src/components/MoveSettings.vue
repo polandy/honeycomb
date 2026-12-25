@@ -84,6 +84,7 @@ function summary(collisions: number): string {
 				name="name-template-preset"
 				:value="preset"
 				:modelValue="presetOf(shown) ?? ''"
+				v-bind="tip(presetLabel(preset))"
 				@update:modelValue="choose(template)">
 				{{ presetLabel(preset) }}
 			</NcCheckboxRadioSwitch>

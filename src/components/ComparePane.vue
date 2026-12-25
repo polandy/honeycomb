@@ -26,6 +26,7 @@ import { fitScale, imageBox, visibleRect, zoomLevel } from '../logic/compare-vie
 import { imageMember } from '../logic/image-tiers.ts'
 import { paneGesture } from '../logic/pane-gesture.ts'
 import { t } from '../shared/l10n.ts'
+import { tip } from '../shared/tooltip-flow.ts'
 
 /** How a side with an edit shows: the edit, or null while it is read, and the part of the photo its crop keeps. */
 interface EditedSide {
@@ -262,6 +263,7 @@ function onWipeKey(event: KeyboardEvent) {
 				aria-valuemax="100"
 				:aria-valuenow="Math.round(props.pair.wipe * 100)"
 				:style="{ left: `${props.pair.wipe * 100}%` }"
+				v-bind="tip(t('honeycomb', 'Wipe position'), undefined, true)"
 				@pointerdown="onWipeDrag"
 				@pointermove="onWipeDrag"
 				@keydown="onWipeKey" />

@@ -93,7 +93,7 @@ describe('PhotoLoupe: the controls at the edges', () => {
 	// spec: LOUPE-002.22
 	it('disables Undo in place at the edge with nothing to take back', async () => {
 		const { wrapper } = await mountEdges(true, {}, { undoable: false })
-		expect(edgeButton(wrapper, 'Undo').attributes('disabled')).toBeDefined()
+		expect(edgeButton(wrapper, 'Undo').attributes('aria-disabled')).toBe('true')
 		expect(labels(wrapper, 'left')).toEqual(['Pick', 'Undo'])
 	})
 
@@ -115,7 +115,7 @@ describe('PhotoLoupe: the controls at the edges', () => {
 		expect(wrapper.find('.loupe-edges').exists()).toBe(false)
 		expect(wrapper.props('index')).toBe(4)
 		expect(wrapper.find('.loupe-status-line').text()).toBe('Rejected IMG_4')
-		expect(wrapper.find('.loupe-bar button[aria-label="Undo"]').attributes('disabled')).toBeUndefined()
+		expect(wrapper.find('.loupe-bar button[aria-label="Undo"]').attributes('aria-disabled')).toBeUndefined()
 
 		await turn(true)
 		expect(wrapper.find('.loupe-edges').exists()).toBe(true)

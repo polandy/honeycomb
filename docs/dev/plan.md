@@ -969,8 +969,9 @@ used.
 
 - **Show.** Mouse: after 400 ms of hover, at once when moving on from a tooltip shown less than
   300 ms ago. Keyboard: on focus when the focus ring shows (`:focus-visible`). Touch and pen: a
-  long-press of 500 ms; the release hides it and the click that follows is swallowed, so the
-  long-press never triggers the action.
+  long-press of 500 ms; the bubble stays 1.5 s after the lift and the click that follows is
+  swallowed, so the long-press never triggers the action. A decision control and a hold or drag
+  control (*Before*, a slider, a crop handle) has no long-press: `hoverOnly` keeps its own gesture.
 - **Hide.** Leaving the control (the bubble itself can be hovered, WCAG 1.4.13), blur, a click or
   tap, scrolling the control's container, the control leaving the page, the loupe's and the
   series viewer's controls fading out (`data-tips-off`), and *Escape*.
@@ -996,7 +997,9 @@ used.
   - Tile badges show their tooltip on mouse hover only; keyboard focus is on the tile, whose
     `aria-label` carries the same words.
 
-  A disabled control shows its tooltip only where the browser sends hover to it.
+  A control that cannot run is `aria-disabled`, never `disabled`, so it keeps the focus; its
+  tooltip says why, and a tap, click, *Enter* or *Space* on it does nothing (`blockedTip`,
+  APP-002.14).
 - **Accessibility.** While shown, the control has `aria-describedby="honeycomb-tip"`; the bubble
   (`role="tooltip"`) never takes focus. Every icon-only control keeps its `aria-label`. Colours
   come from `--tip-bg` and `--tip-fg`, Nextcloud's main text and background colours swapped. It

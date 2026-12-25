@@ -13,6 +13,7 @@ import ConfirmDialog from './ConfirmDialog.vue'
 import JobPanel from './JobPanel.vue'
 import ProgressBar from './ProgressBar.vue'
 import { t } from '../shared/l10n.ts'
+import { tip } from '../shared/tooltip-flow.ts'
 import { countText } from '../trash/delete-job-text.ts'
 import { permanentTitleText } from '../trash/rejects-text.ts'
 
@@ -46,6 +47,7 @@ const askingTitle = computed(() => permanentTitleText(asking.value?.length ?? 0)
 		:class="[`job-strip--${props.job.tone.value}`, { 'job-strip--phone': phone }]"
 		aria-expanded="false"
 		:aria-label="`${lines[0]}. ${lines[1]}. ${t('honeycomb', 'Show details')}`"
+		v-bind="tip(`${lines[0]}. ${lines[1]}. ${t('honeycomb', 'Show details')}`)"
 		@click="props.job.open()">
 		<span v-if="ended" class="job-strip__end" aria-hidden="true">
 			<AppIcon :name="props.job.tone.value === 'ok' ? 'check' : 'warn'" />

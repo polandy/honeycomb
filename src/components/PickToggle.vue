@@ -6,11 +6,12 @@
 import AppIcon from './AppIcon.vue'
 import { keyCap } from '../shared/hotkeys-flow.ts'
 import { t } from '../shared/l10n.ts'
-import { tip } from '../shared/tooltip-flow.ts'
+import { blockedTip } from '../shared/tooltip-flow.ts'
 
 const props = defineProps<{
 	pressed: boolean
-	disabled: boolean
+	/** Why it waits; null when it runs (APP-002.14). */
+	blocked: string | null
 }>()
 
 const emit = defineEmits<{ toggle: [] }>()
@@ -20,9 +21,8 @@ const emit = defineEmits<{ toggle: [] }>()
 	<button
 		type="button"
 		class="pick-toggle"
-		:disabled="props.disabled"
 		:aria-pressed="props.pressed"
-		v-bind="tip(t('honeycomb', 'Pick'), keyCap('pick'), true)"
+		v-bind="blockedTip(t('honeycomb', 'Pick'), props.blocked, keyCap('pick'), true)"
 		@click="emit('toggle')">
 		<AppIcon :name="props.pressed ? 'flagPick' : 'flagOutline'" />
 		<span>{{ t('honeycomb', 'Pick') }}</span>
@@ -52,12 +52,7 @@ const emit = defineEmits<{ toggle: [] }>()
 	font-weight: bold;
 }
 
-.pick-toggle:hover:not(:disabled, [aria-pressed='true']) {
+.pick-toggle:hover:not([aria-disabled='true'], [aria-pressed='true']) {
 	background: var(--color-background-hover);
-}
-
-.pick-toggle:disabled {
-	cursor: default;
-	opacity: .5;
 }
 </style>

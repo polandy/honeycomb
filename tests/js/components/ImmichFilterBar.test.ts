@@ -43,7 +43,7 @@ type Bar = ReturnType<typeof mountBar>
 
 const group = (wrapper: Bar, label: string) => wrapper.findAll('[role="group"]').find((found) => found.attributes('aria-label') === label)!
 const chips = (wrapper: Bar, label: string) => group(wrapper, label).findAll('button').map((button) => ({ label: button.attributes('aria-label'), text: button.text(), pressed: button.attributes('aria-pressed') }))
-const row = (wrapper: Bar, label: string) => group(wrapper, label).findAll('button').map((button) => ({ text: button.text(), pressed: button.attributes('aria-pressed'), disabled: button.attributes('disabled') !== undefined }))
+const row = (wrapper: Bar, label: string) => group(wrapper, label).findAll('button').map((button) => ({ text: button.text(), pressed: button.attributes('aria-pressed'), disabled: button.attributes('aria-disabled') !== undefined }))
 const chip = (wrapper: Bar, label: string) => wrapper.findAll('button').find((button) => button.attributes('aria-label') === label || button.text() === label)!
 const emitted = (wrapper: Bar) => wrapper.emitted<[ImmichFilters]>('update:filters')!.map(([filters]) => filters)
 
@@ -152,7 +152,7 @@ describe('ImmichFilterBar', () => {
 			{ text: 'Any', pressed: 'true' },
 			...['0★', '1★', '2★', '3★', '4★', '5★'].map((text) => ({ text, pressed: 'false' })),
 		])
-		expect(group(wrapper, 'Rating').find('.filter-bar__comparison').attributes('disabled')).toBe('')
+		expect(group(wrapper, 'Rating').find('.filter-bar__comparison').attributes('aria-disabled')).toBe('true')
 	})
 
 	// spec: IMMICH-002.36
@@ -191,10 +191,10 @@ describe('ImmichFilterBar', () => {
 	// spec: IMMICH-002.31
 	it('always shows Clear filters, disabled on the defaults and enabled once a filter differs', async () => {
 		const clearOf = (wrapper: Bar) => wrapper.findAll('button').find((button) => button.text() === 'Clear filters')!
-		expect(clearOf(mountBar()).attributes('disabled')).toBe('')
+		expect(clearOf(mountBar()).attributes('aria-disabled')).toBe('true')
 		const wrapper = mountBar({ kinds: new Set(['video']) }, CHOICES, true)
 
-		expect(clearOf(wrapper).attributes('disabled')).toBeUndefined()
+		expect(clearOf(wrapper).attributes('aria-disabled')).toBeUndefined()
 		await clearOf(wrapper).trigger('click')
 
 		expect(wrapper.emitted('clear')).toHaveLength(1)

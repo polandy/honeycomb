@@ -27,6 +27,7 @@ import { doubleTaps } from '../logic/double-tap.ts'
 import { imageMember } from '../logic/image-tiers.ts'
 import { SERIES_GAP_SECONDS } from '../logic/series.ts'
 import { seriesSubtitle } from '../series/series-subtitle.ts'
+import { keyCap } from '../shared/hotkeys-flow.ts'
 import { formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
 import { observeElementSize } from '../shared/observe-size.ts'
 import { tip } from '../shared/tooltip-flow.ts'
@@ -208,12 +209,20 @@ function pickActive() {
 					<NcButton variant="secondary" v-bind="tip(t('honeycomb', 'Compare the first two photos side by side, zoomed together'))" @click="emit('compareTwo')">
 						{{ t('honeycomb', 'Compare 2 photos') }}
 					</NcButton>
-					<NcButton v-if="!props.oneSeries" variant="secondary" @click="emit('skip')">
+					<NcButton
+						v-if="!props.oneSeries"
+						variant="secondary"
+						v-bind="tip(t('honeycomb', 'Skip'))"
+						@click="emit('skip')">
 						{{ t('honeycomb', 'Skip') }}
 					</NcButton>
 					<PickRestButton @pick="pickActive" />
 				</template>
-				<NcButton v-else variant="primary" @click="emit('close')">
+				<NcButton
+					v-else
+					variant="primary"
+					v-bind="tip(t('honeycomb', 'Close'), keyCap('close'))"
+					@click="emit('close')">
 					{{ t('honeycomb', 'Close') }}
 				</NcButton>
 			</div>

@@ -85,7 +85,7 @@ describe('FoldersScreen: Mark all done and Reopen all', () => {
 		const wrapper = await screen()
 		await openMenu(wrapper, 'Fresh')
 
-		expect(dialogButton('Mark all done')!.disabled).toBe(false)
+		expect(dialogButton('Mark all done')!.getAttribute('aria-disabled')).toBeNull()
 		expect(dialogButton('Reopen all')!.getAttribute('aria-disabled')).toBe('true')
 	})
 

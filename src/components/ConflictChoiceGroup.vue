@@ -6,6 +6,7 @@
 import type { ConflictChoice } from '../logic/move-plan.ts'
 
 import { t } from '../shared/l10n.ts'
+import { tip } from '../shared/tooltip-flow.ts'
 
 const props = defineProps<{
 	/** The chosen way, or null when the conflicts it sets differ. */
@@ -34,6 +35,7 @@ const CHOICES: readonly { choice: ConflictChoice, label: string }[] = [
 			role="radio"
 			class="conflict-choice__option"
 			:aria-checked="props.choice === each.choice"
+			v-bind="tip(each.label)"
 			@click="emit('choose', each.choice)">
 			{{ each.label }}
 		</button>

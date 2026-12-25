@@ -9,6 +9,7 @@ import type { TrashReport } from '../trash-run.ts'
 import { computed, ref } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import RunProgress from '../../components/RunProgress.vue'
+import { tip } from '../../shared/tooltip-flow.ts'
 import { detailsText, keptReasonText, reloadFolderText, scanAgainText, trashEndText, trashFailedText, trashJobTitle, trashProgressText, trashUnansweredText } from '../selection-folders-text.ts'
 
 const props = defineProps<{
@@ -54,13 +55,17 @@ const text = computed(() => {
 			stoppable
 			@stop="emit('stop')">
 			<template #actions>
-				<NcButton v-if="kept.length > 0" variant="tertiary" @click="showDetails = !showDetails">
+				<NcButton
+					v-if="kept.length > 0"
+					variant="tertiary"
+					v-bind="tip(detailsText())"
+					@click="showDetails = !showDetails">
 					{{ detailsText() }}
 				</NcButton>
-				<NcButton v-if="props.state === 'partial' && !props.unanswered" @click="emit('scanAgain')">
+				<NcButton v-if="props.state === 'partial' && !props.unanswered" v-bind="tip(scanAgainText())" @click="emit('scanAgain')">
 					{{ scanAgainText() }}
 				</NcButton>
-				<NcButton v-if="props.unanswered" @click="emit('reload')">
+				<NcButton v-if="props.unanswered" v-bind="tip(reloadFolderText())" @click="emit('reload')">
 					{{ reloadFolderText() }}
 				</NcButton>
 			</template>

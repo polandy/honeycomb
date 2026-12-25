@@ -104,7 +104,7 @@ describe('SimilarityView', () => {
 	it('starts once a folder is chosen', async () => {
 		const { fake } = seams()
 		const wrapper = mountPage(fake)
-		expect(button(wrapper, 'Start')!.attributes('disabled')).toBe('')
+		expect(button(wrapper, 'Start')!.attributes('aria-disabled')).toBe('true')
 
 		await startIn(wrapper)
 
@@ -359,9 +359,9 @@ describe('SimilarityView', () => {
 
 		expect(wrapper.findComponent(FolderTree).props('ticked')).toEqual(['/Photos'])
 		expect(wrapper.find('[data-chosen-folders]').text()).toContain('/Photos')
-		expect(button(wrapper, 'Start')!.attributes('disabled')).toBeUndefined()
-		expect(button(mountPage(undefined, ['/Photos', '/Archive']), 'Start')!.attributes('disabled')).toBe('')
-		expect(button(mountPage(), 'Start')!.attributes('disabled')).toBe('')
+		expect(button(wrapper, 'Start')!.attributes('aria-disabled')).toBeUndefined()
+		expect(button(mountPage(undefined, ['/Photos', '/Archive']), 'Start')!.attributes('aria-disabled')).toBe('true')
+		expect(button(mountPage(), 'Start')!.attributes('aria-disabled')).toBe('true')
 	})
 
 	// spec: SERIES-004.27
@@ -375,11 +375,11 @@ describe('SimilarityView', () => {
 		expect(wrapper.findComponent(FolderTree).props('ticked')).toEqual(['/Photos', '/Archive'])
 		await wrapper.find('[data-chosen-folders] [aria-label="Remove /Photos"]').trigger('click')
 		expect(wrapper.findComponent(FolderTree).props('ticked')).toEqual(['/Archive'])
-		expect(button(wrapper, 'Start')!.attributes('disabled')).toBeUndefined()
+		expect(button(wrapper, 'Start')!.attributes('aria-disabled')).toBeUndefined()
 		await button(wrapper, 'Clear all')!.trigger('click')
 
 		expect(wrapper.findComponent(FolderTree).props('ticked')).toEqual([])
-		expect(button(wrapper, 'Start')!.attributes('disabled')).toBe('')
+		expect(button(wrapper, 'Start')!.attributes('aria-disabled')).toBe('true')
 		expect(button(wrapper, 'Clear all')).toBeUndefined()
 	})
 

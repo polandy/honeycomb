@@ -3,7 +3,10 @@
   - SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 <script setup lang="ts">
+import { computed } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
+import { t } from '../../shared/l10n.ts'
+import { blockedTip } from '../../shared/tooltip-flow.ts'
 import { protectedStepText, step2LockedText, stepNames, stepsLabelText, tagButtonText, trashButtonText } from '../selection-folders-text.ts'
 
 const props = defineProps<{
@@ -29,6 +32,25 @@ const emit = defineEmits<{
 	/** Opens the confirm of step 2. */
 	trash: []
 }>()
+
+/** Why step 1 cannot start now; null when it can. */
+const tagBlocked = computed(() => {
+	if (props.tagDisabled) {
+		return t('honeycomb', 'Still running')
+	}
+	return props.tagCount === 0 ? t('honeycomb', 'No photo to tag') : null
+})
+
+/** Why step 2 cannot start now; null when it can. */
+const trashBlocked = computed(() => {
+	if (props.trashLocked) {
+		return step2LockedText()
+	}
+	if (props.trashDisabled) {
+		return t('honeycomb', 'Still running')
+	}
+	return props.trashCount === 0 ? t('honeycomb', 'No copy to move') : null
+})
 </script>
 
 <template>
@@ -46,7 +68,7 @@ const emit = defineEmits<{
 		<div class="step-footer__buttons">
 			<NcButton
 				variant="primary"
-				:disabled="props.tagDisabled || props.tagCount === 0"
+				v-bind="blockedTip(tagButtonText(props.tagCount), tagBlocked)"
 				data-step-tag
 				@click="emit('tag')">
 				{{ tagButtonText(props.tagCount) }}
@@ -55,7 +77,7 @@ const emit = defineEmits<{
 			<NcButton
 				v-else
 				variant="secondary"
-				:disabled="props.trashLocked || props.trashDisabled || props.trashCount === 0"
+				v-bind="blockedTip(trashButtonText(props.trashCount), trashBlocked)"
 				data-step-trash
 				@click="emit('trash')">
 				{{ trashButtonText(props.trashCount) }}

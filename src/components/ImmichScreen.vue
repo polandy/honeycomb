@@ -54,6 +54,7 @@ import { DEFAULT_TILE_SIZE } from '../logic/tile-size.ts'
 import { toggleBrowserFullscreen } from '../shared/fullscreen.ts'
 import { formatNumber, n, t } from '../shared/l10n.ts'
 import { useMediaQuery } from '../shared/media-query.ts'
+import { blockedTip, tip } from '../shared/tooltip-flow.ts'
 
 const props = withDefaults(defineProps<{
 	/** The opened connection's cull. */
@@ -296,14 +297,14 @@ defineExpose({
 					<AppIcon name="server" />
 				</template>
 				<template v-if="filtersChanged && !emptyAlbum" #action>
-					<NcButton @click="props.cull.clearFilters">
+					<NcButton v-bind="tip(t('honeycomb', 'Clear filters'))" @click="props.cull.clearFilters">
 						{{ t('honeycomb', 'Clear filters') }}
 					</NcButton>
 				</template>
 			</NcEmptyContent>
 			<template v-else>
 				<div v-if="list.previousCursor !== null" class="immich-screen__footer immich-screen__newer">
-					<NcButton :disabled="list.previous === 'loading'" @click="showNewer">
+					<NcButton v-bind="blockedTip(t('honeycomb', 'Show newer photos'), list.previous === 'loading' ? t('honeycomb', 'Still loading') : null)" @click="showNewer">
 						{{ t('honeycomb', 'Show newer photos') }}
 					</NcButton>
 				</div>
@@ -334,13 +335,13 @@ defineExpose({
 				<div v-if="list.next !== 'idle'" class="immich-screen__footer">
 					<template v-if="list.next === 'failed' && albumGone">
 						<span>{{ t('honeycomb', 'This album no longer exists in Immich.') }}</span>
-						<NcButton @click="emit('leaveAlbum')">
+						<NcButton v-bind="tip(t('honeycomb', 'Back to the source list'))" @click="emit('leaveAlbum')">
 							{{ t('honeycomb', 'Back to the source list') }}
 						</NcButton>
 					</template>
 					<template v-else-if="list.next === 'failed'">
 						<span>{{ pageFailedText(list.failure) }}</span>
-						<NcButton @click="props.cull.retry">
+						<NcButton v-bind="tip(t('honeycomb', 'Try again'))" @click="props.cull.retry">
 							{{ t('honeycomb', 'Try again') }}
 						</NcButton>
 					</template>
@@ -426,8 +427,7 @@ defineExpose({
 }
 
 /* The summary row lies over the grid; what heads the body keeps clear of it. */
-.immich-screen__body--summary > .immich-screen__newer,
-.immich-screen__body--summary > .immich-screen__empty {
+.immich-screen__body--summary > :is(.immich-screen__newer, .immich-screen__empty) {
 	margin-top: 44px;
 }
 

@@ -107,6 +107,7 @@ watch([() => props.index, viewport], centre, { flush: 'post' })
 					:style="{ left: `${item.left}px` }"
 					:aria-label="item.edited === null ? item.picture.baseName : t('honeycomb', '{name}, edited', { name: item.picture.baseName }, undefined, PLAIN_TEXT)"
 					:aria-current="item.index === props.index ? 'true' : undefined"
+					v-bind="tip(item.edited === null ? item.picture.baseName : t('honeycomb', '{name}, edited', { name: item.picture.baseName }, undefined, PLAIN_TEXT))"
 					@click="emit('select', item.index)">
 					<EditedThumb
 						:picture="item.picture"

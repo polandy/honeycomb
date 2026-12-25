@@ -10,6 +10,7 @@ import type { PeriodBar } from '../logic/stats-period.ts'
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import StatisticsBarDetail from './StatisticsBarDetail.vue'
 import { t } from '../shared/l10n.ts'
+import { tip } from '../shared/tooltip-flow.ts'
 import { calendarHint, calendarSubtitle, groupHeading, squareLabel, squareText, weekdayInitial } from '../statistics/calendar-words.ts'
 
 const props = defineProps<{ calendar: Calendar }>()
@@ -75,6 +76,7 @@ async function drill(target: DrillTarget) {
 						:aria-pressed="held === square.bar.range.from"
 						:aria-current="square.bar.today && props.calendar.unit === 'day' ? 'date' : undefined"
 						:aria-label="squareLabel(square.bar, props.calendar.unit)"
+						v-bind="tip(squareLabel(square.bar, props.calendar.unit))"
 						@click="toggle(square.bar)">
 						<span class="statistics-calendar__text">{{ squareText(square.bar, props.calendar.layout) }}</span>
 						<i class="statistics-calendar__fill" />

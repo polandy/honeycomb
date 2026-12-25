@@ -14,10 +14,12 @@ import AppIcon from './AppIcon.vue'
 import FlagMark from './FlagMark.vue'
 import PathText from './PathText.vue'
 import SmallPicture from './SmallPicture.vue'
-import { FLAG_ICONS, flagLabel } from '../cull/flag-icons.ts'
+import { FLAG_ICONS, FLAG_KEYS, flagLabel } from '../cull/flag-icons.ts'
 import { FLAG } from '../logic/decision.ts'
 import { toggledFlag } from '../logic/lookalike-flags.ts'
+import { keyCap } from '../shared/hotkeys-flow.ts'
 import { t } from '../shared/l10n.ts'
+import { blockedTip } from '../shared/tooltip-flow.ts'
 
 const props = withDefaults(defineProps<{
 	name: string
@@ -53,6 +55,8 @@ const flagWord = computed(() => {
 const label = computed(() => [props.name, props.folder, props.line, ...props.marks, flagWord.value].filter((part) => part !== '').join(', '))
 /** The two toggles: *Pick* and *Reject*, with the glossary's flag icons. */
 const TOGGLES = [FLAG.PICKED, FLAG.REJECTED] as const
+/** The key of a toggle, on the Tab stop's card only, as the flag keys act on that one (LOUPE-005.13). */
+const capOf = (toggle: Flag) => (props.buttonTabindex === 0 ? keyCap(FLAG_KEYS[toggle]) : undefined)
 /** The flag the card's mark shows, none while unflagged. */
 const marked = computed(() => (props.flag === FLAG.PICKED || props.flag === FLAG.REJECTED ? props.flag : null))
 </script>
@@ -81,7 +85,7 @@ const marked = computed(() => (props.flag === FLAG.PICKED || props.flag === FLAG
 				:key="toggle"
 				variant="secondary"
 				:tabindex="props.buttonTabindex"
-				:disabled="props.disabled"
+				v-bind="blockedTip(flagLabel(toggle), props.disabled ? t('honeycomb', 'Still loading') : null, capOf(toggle), true)"
 				:pressed="props.flag === toggle"
 				@update:pressed="emit('flag', toggledFlag(props.flag ?? FLAG.UNFLAGGED, toggle))">
 				<template #icon>

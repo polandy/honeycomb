@@ -8,6 +8,7 @@ import type { ComparePhase } from '../loupe/use-lookalike-compare.ts'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import { COMPARE_PHASE } from '../loupe/use-lookalike-compare.ts'
 import { formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
+import { blockedTip } from '../shared/tooltip-flow.ts'
 
 /** The photos not compared yet and the button that queues the server hash run for them (LOUPE-005.26, .27). */
 const props = defineProps<{
@@ -29,7 +30,7 @@ const emit = defineEmits<{ compare: [] }>()
 			<NcButton
 				v-if="props.canCompare"
 				variant="secondary"
-				:disabled="props.phase === COMPARE_PHASE.QUEUING"
+				v-bind="blockedTip(t('honeycomb', 'Compare them'), props.phase === COMPARE_PHASE.QUEUING ? t('honeycomb', 'Queuing…') : null)"
 				@click="emit('compare')">
 				{{ props.phase === COMPARE_PHASE.QUEUING ? t('honeycomb', 'Queuing…') : t('honeycomb', 'Compare them') }}
 			</NcButton>

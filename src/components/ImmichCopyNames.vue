@@ -9,6 +9,7 @@ import type { PlannedCopy } from '../logic/immich-copy-plan.ts'
 import { computed } from 'vue'
 import { copyRowText } from '../immich/immich-copy-text.ts'
 import { formatFileSize, n, t } from '../shared/l10n.ts'
+import { tip } from '../shared/tooltip-flow.ts'
 
 const props = defineProps<{
 	flow: ImmichCopyFlow
@@ -43,6 +44,7 @@ const files = (row: PlannedCopy) => [...row.extensions, ...(row.sidecar === null
 				:key="view.id"
 				type="button"
 				:aria-pressed="flow.view.value === view.id"
+				v-bind="tip(view.label)"
 				@click="flow.view.value = view.id">
 				{{ view.label }}
 			</button>
@@ -70,6 +72,7 @@ const files = (row: PlannedCopy) => [...row.extensions, ...(row.sidecar === null
 							type="button"
 							role="radio"
 							:aria-checked="flow.choiceOf(row.source.key) === 'suffix'"
+							v-bind="tip(t('honeycomb', 'Add suffix'))"
 							@click="flow.choose(row.source.key, 'suffix')">
 							{{ t('honeycomb', 'Add suffix') }}
 						</button>
@@ -77,6 +80,7 @@ const files = (row: PlannedCopy) => [...row.extensions, ...(row.sidecar === null
 							type="button"
 							role="radio"
 							:aria-checked="flow.choiceOf(row.source.key) === 'skip'"
+							v-bind="tip(t('honeycomb', 'Skip'))"
 							@click="flow.choose(row.source.key, 'skip')">
 							{{ t('honeycomb', 'Skip') }}
 						</button>

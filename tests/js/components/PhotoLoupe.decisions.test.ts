@@ -75,7 +75,7 @@ describe('PhotoLoupe: decisions', () => {
 		const { wrapper } = await mountDeciding(4, {}, {}, ['IMG_5'])
 		const stage = wrapper.find('.loupe-stage')
 
-		expect(controls.map((label) => button(wrapper, label).attributes('disabled'))).toEqual(controls.map(() => ''))
+		expect(controls.map((label) => button(wrapper, label).attributes('aria-disabled'))).toEqual(controls.map(() => 'true'))
 		await pointer(stage, 'pointerdown', { x: 500, y: 400, time: 0 })
 		await pointer(stage, 'pointermove', { x: 500, y: 100, time: 100 })
 		await pointer(stage, 'pointerup', { x: 500, y: 100, time: 100 })
@@ -83,7 +83,7 @@ describe('PhotoLoupe: decisions', () => {
 		expect(button(wrapper, 'Unflag').attributes('aria-pressed')).toBe('true')
 
 		await wrapper.setProps({ index: 5 })
-		expect(controls.map((label) => button(wrapper, label).attributes('disabled'))).toEqual(controls.map(() => undefined))
+		expect(controls.map((label) => button(wrapper, label).attributes('aria-disabled'))).toEqual(controls.map(() => undefined))
 	})
 
 	// spec: LOUPE-002.4

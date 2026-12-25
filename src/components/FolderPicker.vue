@@ -29,6 +29,7 @@ import { ownPhotosMissing } from '../logic/folder-tree.ts'
 import { DEFAULT_PAIRING_SETTINGS } from '../logic/pairing.ts'
 import { PICTURE_CAP } from '../logic/picture-order.ts'
 import { formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
+import { blockedTip, tip } from '../shared/tooltip-flow.ts'
 
 const props = withDefaults(defineProps<{
 	/** The folder set of the open cull; null while none is open. */
@@ -134,7 +135,7 @@ function onConfirm() {
 	<ConfirmDialog
 		:title="t('honeycomb', 'Choose folders')"
 		:confirmLabel="confirmLabel"
-		:confirmDisabled="!canCull"
+		:confirmBlocked="canCull ? null : failed ? t('honeycomb', 'Could not count the photos.') : summary || t('honeycomb', 'Counting photos…')"
 		cancel
 		@cancel="emit('cancel')"
 		@confirm="onConfirm">
@@ -148,6 +149,7 @@ function onConfirm() {
 			type="switch"
 			:modelValue="set.subfolders"
 			:description="t('honeycomb', 'Any depth. Hidden folders, the trash bin and preview folders are skipped.')"
+			v-bind="tip(t('honeycomb', 'Include subfolders'))"
 			@update:modelValue="onSubfolders">
 			{{ t('honeycomb', 'Include subfolders') }}
 		</NcCheckboxRadioSwitch>
@@ -177,12 +179,16 @@ function onConfirm() {
 				<p class="folder-picker__count" aria-live="polite">
 					{{ summary }}
 				</p>
-				<NcButton v-if="offersSubfolders" variant="secondary" @click="onSubfolders(true)">
+				<NcButton
+					v-if="offersSubfolders"
+					variant="secondary"
+					v-bind="tip(t('honeycomb', 'Turn on Include subfolders'))"
+					@click="onSubfolders(true)">
 					{{ t('honeycomb', 'Turn on Include subfolders') }}
 				</NcButton>
 				<span v-if="failed" class="folder-picker__failed">
 					{{ t('honeycomb', 'Could not count the photos.') }}
-					<NcButton variant="secondary" @click="retry">
+					<NcButton variant="secondary" v-bind="tip(t('honeycomb', 'Try again'))" @click="retry">
 						{{ t('honeycomb', 'Try again') }}
 					</NcButton>
 				</span>
@@ -191,7 +197,7 @@ function onConfirm() {
 				v-if="offersImmichOnly"
 				class="folder-picker__immich-only"
 				variant="tertiary"
-				:disabled="immichOnlyBlocked !== null"
+				v-bind="blockedTip(t('honeycomb', 'I only use Immich'), immichOnlyBlocked)"
 				@click="emit('immichOnly')">
 				{{ t('honeycomb', 'I only use Immich') }}
 			</NcButton>

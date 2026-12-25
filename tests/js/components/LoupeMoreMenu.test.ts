@@ -95,7 +95,7 @@ describe('LoupeMoreMenu', () => {
 		const wrapper = mountMenu({ downloadBusy: true })
 
 		expect(entries(wrapper)[1]).toBe('Preparing the download…')
-		expect(wrapper.findAll('button')[1]!.attributes('disabled')).toBe('')
+		expect(wrapper.findAll('button')[1]!.attributes('aria-disabled')).toBe('true')
 	})
 
 	// spec: SERIES-010.13

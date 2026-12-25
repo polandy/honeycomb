@@ -12,12 +12,20 @@ import ConfirmDialog from './ConfirmDialog.vue'
 import { confirmTitleText, countFailedText, endSharesText, tryAgainText } from '../folders/folder-delete-text.ts'
 import { confirmButton, contentsLines } from '../folders/folder-delete.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
+import { t } from '../shared/l10n.ts'
+import { tip } from '../shared/tooltip-flow.ts'
 
 /** The confirm of *Delete folder…*: what is in the folder, the shares tick, *Cancel* focused (DELETE-007.2, .3). */
 const props = defineProps<{ flow: FolderDeleteFlow }>()
 
 const asking = computed(() => props.flow.asking.value)
 const button = computed(() => confirmButton(asking.value?.counts ?? null, asking.value?.ticked ?? false))
+const blocked = computed(() => {
+	if (asking.value?.failed) {
+		return countFailedText()
+	}
+	return button.value.reason ?? (asking.value?.sending ? t('honeycomb', 'Still running') : null)
+})
 const lines = computed(() => (asking.value?.counts ? contentsLines(asking.value.counts) : []))
 </script>
 
@@ -26,7 +34,7 @@ const lines = computed(() => (asking.value?.counts ? contentsLines(asking.value.
 		v-if="asking !== null"
 		:title="confirmTitleText(asking.target.name)"
 		:confirmLabel="button.label"
-		:confirmDisabled="button.reason !== null || asking.sending || asking.failed"
+		:confirmBlocked="blocked"
 		cancel
 		danger
 		focusCancel
@@ -35,7 +43,7 @@ const lines = computed(() => (asking.value?.counts ? contentsLines(asking.value.
 		<div class="folder-delete">
 			<p v-if="asking.failed" class="folder-delete__failed">
 				{{ countFailedText() }}
-				<NcButton variant="tertiary" @click="fireAndLog(props.flow.countAgain(), 'Could not count what is in the folder')">
+				<NcButton variant="tertiary" v-bind="tip(tryAgainText())" @click="fireAndLog(props.flow.countAgain(), 'Could not count what is in the folder')">
 					{{ tryAgainText() }}
 				</NcButton>
 			</p>
@@ -46,6 +54,7 @@ const lines = computed(() => (asking.value?.counts ? contentsLines(asking.value.
 				<NcCheckboxRadioSwitch
 					v-if="(asking.counts?.shares ?? 0) > 0"
 					:modelValue="asking.ticked"
+					v-bind="tip(endSharesText())"
 					@update:modelValue="props.flow.tick($event)">
 					{{ endSharesText() }}
 				</NcCheckboxRadioSwitch>

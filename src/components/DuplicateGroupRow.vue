@@ -12,6 +12,7 @@ import { copiesText, groupLine, savesText, tierText } from '../duplicates/duplic
 import { copyPhoto, useCachedThumbs } from '../edit/thumb-edits.ts'
 import { keeperName, leadFile, needsDecision, shownCopy } from '../logic/duplicates.ts'
 import { PLAIN_TEXT, t } from '../shared/l10n.ts'
+import { blockedTip, tip } from '../shared/tooltip-flow.ts'
 
 const props = defineProps<{
 	group: DuplicateGroup
@@ -32,6 +33,7 @@ const emit = defineEmits<{
 	select: [ticked: boolean]
 }>()
 
+const selectLabel = computed(() => t('honeycomb', 'Select group {name}', { name: keeperName(props.group) ?? '' }, undefined, PLAIN_TEXT))
 const lead = computed(() => leadFile(shownCopy(props.group)))
 const thumbOf = useCachedThumbs(() => [copyPhoto(shownCopy(props.group))].filter((photo) => photo !== null))
 </script>
@@ -44,8 +46,8 @@ const thumbOf = useCachedThumbs(() => [copyPhoto(shownCopy(props.group))].filter
 			class="duplicate-row__select"
 			data-duplicate-select
 			:checked="props.selected"
-			:disabled="!props.batchable"
-			:aria-label="t('honeycomb', 'Select group {name}', { name: keeperName(props.group) ?? '' }, undefined, PLAIN_TEXT)"
+			v-bind="blockedTip(selectLabel, props.batchable ? null : t('honeycomb', 'This group needs your decision first'))"
+			:aria-label="selectLabel"
 			@change="emit('select', ($event.target as HTMLInputElement).checked)">
 		<SmallPicture
 			v-if="lead !== null"
@@ -71,6 +73,7 @@ const thumbOf = useCachedThumbs(() => [copyPhoto(shownCopy(props.group))].filter
 				class="duplicate-row__open"
 				data-duplicate-open
 				:aria-expanded="props.open"
+				v-bind="tip(t('honeycomb', 'Open the group'))"
 				@click="emit('open')">
 				<span class="hidden-visually">{{ t('honeycomb', 'Open the group') }}</span>
 			</button>

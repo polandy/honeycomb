@@ -17,6 +17,7 @@ import { browserSchedule } from '../shared/browser-schedule.ts'
 import { CULL_PATH } from '../shared/cull-path.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 import { t } from '../shared/l10n.ts'
+import { blockedTip, tip } from '../shared/tooltip-flow.ts'
 
 const props = withDefaults(defineProps<{
 	/** The folders *Run on the server* queues. */
@@ -52,7 +53,7 @@ function runOnServer(): Promise<void> {
 		<BusyButton
 			data-run-on-server
 			:busyLabel="t('honeycomb', 'Queuing…')"
-			:disabled="props.chosen.length === 0"
+			v-bind="blockedTip(t('honeycomb', 'Run on the server'), props.chosen.length === 0 ? t('honeycomb', 'Choose a folder first.') : null)"
 			:action="runOnServer">
 			{{ t('honeycomb', 'Run on the server') }}
 		</BusyButton>
@@ -68,7 +69,9 @@ function runOnServer(): Promise<void> {
 					{{ serverRunCoverage(run) }}
 				</p>
 				<details v-if="run.failedPaths.length > 0" class="server-runs__detail">
-					<summary>{{ serverRunFailedTitle(run.failed) }}</summary>
+					<summary v-bind="tip(serverRunFailedTitle(run.failed))">
+						{{ serverRunFailedTitle(run.failed) }}
+					</summary>
 					<ul class="server-runs__failed">
 						<li v-for="path in run.failedPaths" :key="path" translate="no">
 							{{ path }}
@@ -85,7 +88,7 @@ function runOnServer(): Promise<void> {
 			</li>
 		</ul>
 		<p v-if="anyDone" class="server-runs__intro" data-series-in-cull>
-			<a :href="cullUrl">{{ t('honeycomb', 'Series show in the cull') }}</a>
+			<a :href="cullUrl" v-bind="tip(t('honeycomb', 'Series show in the cull'), undefined, true)">{{ t('honeycomb', 'Series show in the cull') }}</a>
 		</p>
 		<NcNoteCard v-if="server.problem.value === 'load'" type="error">
 			{{ t('honeycomb', 'Could not load the server runs.') }}

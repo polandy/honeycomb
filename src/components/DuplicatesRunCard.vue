@@ -12,6 +12,7 @@ import RunProgress from './RunProgress.vue'
 import { phaseText, runLine } from '../duplicates/duplicates-text.ts'
 import { runGoesOn } from '../logic/duplicates.ts'
 import { formatNumber, t } from '../shared/l10n.ts'
+import { tip } from '../shared/tooltip-flow.ts'
 
 const props = defineProps<{
 	duplicates: DuplicatesRun
@@ -70,7 +71,8 @@ const problemText = computed(() => {
 			v-else-if="props.hasRoots && run !== null"
 			variant="primary"
 			:busyLabel="t('honeycomb', 'Starting…')"
-			:action="props.duplicates.start">
+			:action="props.duplicates.start"
+			v-bind="tip(run.done > 0 ? t('honeycomb', 'Scan again') : t('honeycomb', 'Scan library'))">
 			{{ run.done > 0 ? t('honeycomb', 'Scan again') : t('honeycomb', 'Scan library') }}
 		</BusyButton>
 	</section>

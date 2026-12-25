@@ -9,6 +9,7 @@ import type { SelectedAsset } from '../logic/immich-copy-pictures.ts'
 import { computed } from 'vue'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 import { n, t } from '../shared/l10n.ts'
+import { blockedTip } from '../shared/tooltip-flow.ts'
 
 const props = defineProps<{
 	copy: ImmichCopy
@@ -21,6 +22,10 @@ const props = defineProps<{
 
 const copied = computed(() => props.assets.filter(({ inNextcloud }) => inNextcloud))
 
+const removeLabel = computed(() => n('honeycomb', 'Remove {count} from Immich…', 'Remove {count} from Immich…', copied.value.length, { count: copied.value.length }))
+/** Why a job holds both back; null while none runs. */
+const running = computed(() => (props.copy.job.busy.value ? t('honeycomb', 'Still running') : null))
+
 /** Opens the move to Nextcloud for the selected photos (IMMICH-008.1). */
 function startCopy() {
 	fireAndLog(props.copy.flow.start(props.connectionId, props.assets.map(({ assetId, decision }) => ({ assetId, decision })), props.albumName), 'Could not open the move to Nextcloud')
@@ -30,15 +35,15 @@ function startCopy() {
 <template>
 	<button
 		type="button"
-		:disabled="props.assets.length === 0 || props.copy.job.busy.value"
+		v-bind="blockedTip(t('honeycomb', 'Move to Nextcloud…'), props.assets.length === 0 ? t('honeycomb', 'Select photos first') : running)"
 		@click="startCopy">
 		{{ t('honeycomb', 'Move to Nextcloud…') }}
 	</button>
 	<button
 		v-if="props.copy.confirm.allowed && copied.length > 0"
 		type="button"
-		:disabled="props.copy.job.busy.value"
+		v-bind="blockedTip(removeLabel, running)"
 		@click="props.copy.removeLater(props.connectionId, copied)">
-		{{ n('honeycomb', 'Remove {count} from Immich…', 'Remove {count} from Immich…', copied.length, { count: copied.length }) }}
+		{{ removeLabel }}
 	</button>
 </template>

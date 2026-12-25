@@ -10,6 +10,7 @@ import NcButton from '@nextcloud/vue/components/NcButton'
 import AppIcon from './AppIcon.vue'
 import { rawsInRows } from '../logic/library-raws.ts'
 import { t } from '../shared/l10n.ts'
+import { tip } from '../shared/tooltip-flow.ts'
 import { rawsLineText } from '../trash/raws-text.ts'
 
 const props = defineProps<{
@@ -28,7 +29,7 @@ const raws = computed(() => rawsInRows(props.rows))
 <template>
 	<div v-if="raws.photos > 0" class="raws-line">
 		<span class="raws-line__text">{{ rawsLineText(raws.photos, raws.bytes, raws.folders) }}</span>
-		<NcButton variant="secondary" @click="emit('remove')">
+		<NcButton variant="secondary" v-bind="tip(t('honeycomb', 'Remove RAWs…'))" @click="emit('remove')">
 			<template #icon>
 				<AppIcon name="trash" />
 			</template>

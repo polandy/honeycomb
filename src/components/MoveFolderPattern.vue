@@ -10,6 +10,7 @@ import { nextTick, ref } from 'vue'
 import NameTemplateProblem from './NameTemplateProblem.vue'
 import { TOKEN_CHIPS } from '../logic/name-template/edit.ts'
 import { t } from '../shared/l10n.ts'
+import { tip } from '../shared/tooltip-flow.ts'
 
 const props = defineProps<{
 	flow: MoveFlow
@@ -49,6 +50,7 @@ async function insert(token: string) {
 				type="radio"
 				name="move-folder-preset"
 				:checked="template.folderChosen.value === preset"
+				v-bind="tip(labelOf(preset))"
 				@change="template.chooseFolder(preset)">
 			<span class="move-folder__label">{{ labelOf(preset) }}</span>
 			<code class="move-folder__example" translate="no">{{ example }}</code>
@@ -60,7 +62,9 @@ async function insert(token: string) {
 			class="move-folder__advanced"
 			:open="template.folderChosen.value === 'custom'"
 			@toggle="advanced = ($event.target as HTMLDetailsElement).open">
-			<summary>{{ t('honeycomb', 'Advanced: edit the folder pattern') }}</summary>
+			<summary v-bind="tip(t('honeycomb', 'Advanced: edit the folder pattern'))">
+				{{ t('honeycomb', 'Advanced: edit the folder pattern') }}
+			</summary>
 			<template v-if="advanced">
 				<input
 					ref="field"
@@ -82,6 +86,7 @@ async function insert(token: string) {
 						type="button"
 						class="move-template__token"
 						translate="no"
+						v-bind="tip(token)"
 						@click="insert(token)">
 						{{ token }}
 					</button>

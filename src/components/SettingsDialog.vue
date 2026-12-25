@@ -25,7 +25,7 @@ import { extensionRefusalText, shown } from '../settings/settings-text.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 import { t } from '../shared/l10n.ts'
 import { originalsProtectedText } from '../shared/originals-protected.ts'
-import { tip } from '../shared/tooltip-flow.ts'
+import { blockedTip, tip } from '../shared/tooltip-flow.ts'
 
 const props = defineProps<{
 	open: boolean
@@ -159,8 +159,7 @@ function rename(field: 'rawSubfolder' | 'renderedSubfolder', name: string) {
 							variant="tertiary-no-background"
 							size="small"
 							:aria-label="t('honeycomb', 'Remove {name}', { name: shown(extension) })"
-							v-bind="tip(t('honeycomb', 'Remove {name}', { name: shown(extension) }))"
-							:disabled="settings[list].length === 1"
+							v-bind="blockedTip(t('honeycomb', 'Remove {name}', { name: shown(extension) }), settings[list].length === 1 ? t('honeycomb', 'Keep at least one type') : null)"
 							@click="remove(list, extension)">
 							<template #icon>
 								<AppIcon name="close" />
@@ -175,7 +174,7 @@ function rename(field: 'rawSubfolder' | 'renderedSubfolder', name: string) {
 							autocapitalize="characters"
 							:placeholder="t('honeycomb', 'add…')"
 							:aria-label="t('honeycomb', 'Add extension')">
-						<NcButton type="submit">
+						<NcButton type="submit" v-bind="tip(t('honeycomb', 'Add'))">
 							{{ t('honeycomb', 'Add') }}
 						</NcButton>
 					</form>
@@ -192,6 +191,7 @@ function rename(field: 'rawSubfolder' | 'renderedSubfolder', name: string) {
 					name="folder-mode"
 					value="same-folder"
 					:modelValue="settings.folderMode.kind"
+					v-bind="tip(t('honeycomb', 'Same folder'))"
 					@update:modelValue="setFolderMode('same-folder')">
 					{{ t('honeycomb', 'Same folder') }}
 				</NcCheckboxRadioSwitch>
@@ -200,6 +200,7 @@ function rename(field: 'rawSubfolder' | 'renderedSubfolder', name: string) {
 					name="folder-mode"
 					value="separate-subfolders"
 					:modelValue="settings.folderMode.kind"
+					v-bind="tip(t('honeycomb', 'Separate subfolders'))"
 					@update:modelValue="setFolderMode('separate-subfolders')">
 					{{ t('honeycomb', 'Separate subfolders') }}
 				</NcCheckboxRadioSwitch>
@@ -231,6 +232,7 @@ function rename(field: 'rawSubfolder' | 'renderedSubfolder', name: string) {
 				type="switch"
 				:modelValue="settings.showSingles"
 				:description="SWITCHES.singles.description"
+				v-bind="tip(SWITCHES.singles.label)"
 				@update:modelValue="emit('update', { showSingles: $event })">
 				{{ SWITCHES.singles.label }}
 			</NcCheckboxRadioSwitch>
@@ -257,6 +259,7 @@ function rename(field: 'rawSubfolder' | 'renderedSubfolder', name: string) {
 				type="switch"
 				:modelValue="settings.viKeys"
 				:description="SWITCHES.viKeys.description"
+				v-bind="tip(SWITCHES.viKeys.label)"
 				@update:modelValue="emit('update', { viKeys: $event })">
 				{{ SWITCHES.viKeys.label }}
 			</NcCheckboxRadioSwitch>

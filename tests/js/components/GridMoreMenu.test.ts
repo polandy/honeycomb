@@ -48,7 +48,7 @@ describe('GridMoreMenu', () => {
 		expect(removeRaws.text()).toBe('Remove RAWs… 12')
 	})
 	/** The labels of the menu's buttons, each with whether it is disabled. */
-	const buttons = (wrapper: ReturnType<typeof mountMenu>) => wrapper.findAll('button').map((each) => [each.text().replace(/\s+\d+$/, ''), each.attributes('disabled') !== undefined])
+	const buttons = (wrapper: ReturnType<typeof mountMenu>) => wrapper.findAll('button').map((each) => [each.text().replace(/\s+\d+$/, ''), each.attributes('aria-disabled') !== undefined])
 
 	// spec: SEARCH-005.6
 	it('disables the file actions in the search results with the reason, and leaves out what acts on the folder', () => {

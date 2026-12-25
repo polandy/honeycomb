@@ -10,6 +10,7 @@ import ProgressBar from './ProgressBar.vue'
 import { jobRowText } from '../shared/feedback-text.ts'
 import { isJobEnd } from '../shared/jobs.ts'
 import { t } from '../shared/l10n.ts'
+import { tip } from '../shared/tooltip-flow.ts'
 
 const props = defineProps<{
 	/** The background jobs whose rows show (APP-001.32). */
@@ -46,22 +47,39 @@ function open(kind: JobKind) {
 				:indeterminate="row.total === null" />
 			<span v-if="row.detail !== ''" class="job-list__detail">{{ row.detail }}</span>
 			<div class="job-list__actions">
-				<NcButton v-if="row.status === 'running' && row.pausable !== false && props.jobs.canPause(row.kind)" size="small" @click="props.jobs.pause(row.kind)">
+				<NcButton
+					v-if="row.status === 'running' && row.pausable !== false && props.jobs.canPause(row.kind)"
+					size="small"
+					v-bind="tip(t('honeycomb', 'Pause'))"
+					@click="props.jobs.pause(row.kind)">
 					{{ t('honeycomb', 'Pause') }}
 				</NcButton>
-				<NcButton v-if="row.status === 'paused'" size="small" @click="props.jobs.resume(row.kind)">
+				<NcButton
+					v-if="row.status === 'paused'"
+					size="small"
+					v-bind="tip(t('honeycomb', 'Resume'))"
+					@click="props.jobs.resume(row.kind)">
 					{{ t('honeycomb', 'Resume') }}
 				</NcButton>
-				<NcButton v-if="['running', 'pausing', 'paused'].includes(row.status)" size="small" @click="props.jobs.stop(row.kind)">
+				<NcButton
+					v-if="['running', 'pausing', 'paused'].includes(row.status)"
+					size="small"
+					v-bind="tip(t('honeycomb', 'Stop'))"
+					@click="props.jobs.stop(row.kind)">
 					{{ t('honeycomb', 'Stop') }}
 				</NcButton>
-				<NcButton size="small" variant="tertiary" @click="open(row.kind)">
+				<NcButton
+					size="small"
+					variant="tertiary"
+					v-bind="tip(t('honeycomb', 'Open'))"
+					@click="open(row.kind)">
 					{{ t('honeycomb', 'Open') }}
 				</NcButton>
 				<NcButton
 					v-if="isJobEnd(row.status)"
 					size="small"
 					variant="tertiary"
+					v-bind="tip(t('honeycomb', 'Dismiss'))"
 					@click="props.jobs.dismiss(row.kind)">
 					{{ t('honeycomb', 'Dismiss') }}
 				</NcButton>

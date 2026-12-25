@@ -15,6 +15,7 @@ import { smallSource } from '../logic/image-tiers.ts'
 import { keepsRaw, rawSummary } from '../logic/library-raws.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 import { formatFileSize, formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
+import { blockedTip } from '../shared/tooltip-flow.ts'
 import { trashBinNote } from '../trash/trash-text.ts'
 
 const props = defineProps<{
@@ -40,6 +41,11 @@ const stats = computed(() => [
 	{ value: formatNumber(summary.value.files), label: n('honeycomb', 'file', 'files', summary.value.files) },
 	{ value: formatFileSize(summary.value.bytes), label: t('honeycomb', 'freed later') },
 ])
+
+/** The picture's name, which says when it is edited. */
+function labelOf({ rendered }: RawPicture): string {
+	return thumbOf(rendered.fileId) === null ? rendered.name : t('honeycomb', '{name}, edited', { name: rendered.name }, undefined, PLAIN_TEXT)
+}
 
 /** Toggles *Keep RAW* on the picture, which moves it to the other group (DELETE-006.8). */
 function toggle(picture: RawPicture): void {
@@ -69,9 +75,9 @@ function toggle(picture: RawPicture): void {
 					type="button"
 					class="raws-review__picture"
 					:class="{ 'raws-review__picture--kept': group.kept }"
-					:aria-label="thumbOf(picture.rendered.fileId) === null ? picture.rendered.name : t('honeycomb', '{name}, edited', { name: picture.rendered.name }, undefined, PLAIN_TEXT)"
+					:aria-label="labelOf(picture)"
 					:aria-pressed="group.kept ? 'true' : 'false'"
-					:disabled="props.flow.busy.value"
+					v-bind="blockedTip(labelOf(picture), props.flow.busy.value ? t('honeycomb', 'Still running') : null)"
 					@click="toggle(picture)">
 					<SmallPicture
 						class="raws-review__thumb"

@@ -13,6 +13,8 @@ import SmallPicture from '../../components/SmallPicture.vue'
 import { imageUrl } from '../../api/listing.ts'
 import { useCachedThumbs } from '../../edit/thumb-edits.ts'
 import { etagVersion } from '../../logic/duplicates.ts'
+import { PLAIN_TEXT, t } from '../../shared/l10n.ts'
+import { tip } from '../../shared/tooltip-flow.ts'
 import { className, excludedText, excludeText, includeText, moreText, noneText, notACopyText, pairNamesText, pairNote, undoNotACopyText } from '../selection-folders-text.ts'
 
 const props = defineProps<{
@@ -40,6 +42,8 @@ const thumbOf = useCachedThumbs(() => {
 	return [photoOf(copy.value, props.verdict.facts.sidecars), ...(original.value === null ? [] : [photoOf(original.value, matching?.sidecars)])]
 })
 const thumbnail = (member: MemberFacts) => imageUrl(member.fileId, THUMBNAIL_SIZE, etagVersion(member.etag ?? ''))
+/** What a photo's link does: open the file in a new tab. */
+const openText = ({ path }: MemberFacts) => t('honeycomb', 'Open {name} in Files', { name: path.slice(path.lastIndexOf('/') + 1) }, undefined, PLAIN_TEXT)
 const fileUrl = (member: MemberFacts) => generateUrl('/f/{id}', { id: member.fileId })
 </script>
 
@@ -50,7 +54,11 @@ const fileUrl = (member: MemberFacts) => generateUrl('/f/{id}', { id: member.fil
 		:data-copy="props.verdict.facts.fileId"
 		:data-class="props.verdict.copyClass">
 		<div class="pair-card__photos">
-			<a :href="fileUrl(copy)" target="_blank" rel="noopener">
+			<a
+				:href="fileUrl(copy)"
+				target="_blank"
+				rel="noopener"
+				v-bind="tip(openText(copy))">
 				<SmallPicture
 					class="pair-card__thumb"
 					loading="lazy"
@@ -62,7 +70,8 @@ const fileUrl = (member: MemberFacts) => generateUrl('/f/{id}', { id: member.fil
 				v-if="original !== null && !matched"
 				:href="fileUrl(original)"
 				target="_blank"
-				rel="noopener">
+				rel="noopener"
+				v-bind="tip(openText(original))">
 				<SmallPicture
 					class="pair-card__thumb"
 					loading="lazy"
@@ -73,17 +82,21 @@ const fileUrl = (member: MemberFacts) => generateUrl('/f/{id}', { id: member.fil
 		</div>
 		<div class="pair-card__facts">
 			<span :class="`pair-card__chip pair-card__chip--${props.verdict.copyClass}`">{{ className(props.verdict.copyClass) }}</span>
-			<NcActions :aria-label="moreText()" forceMenu class="pair-card__more">
-				<NcActionButton v-if="props.verdict.facts.excluded" @click="emit('flags', { excluded: false })">
+			<NcActions
+				:aria-label="moreText()"
+				forceMenu
+				class="pair-card__more"
+				v-bind="tip(moreText())">
+				<NcActionButton v-if="props.verdict.facts.excluded" v-bind="tip(includeText())" @click="emit('flags', { excluded: false })">
 					{{ includeText() }}
 				</NcActionButton>
-				<NcActionButton v-else @click="emit('flags', { excluded: true })">
+				<NcActionButton v-else v-bind="tip(excludeText())" @click="emit('flags', { excluded: true })">
 					{{ excludeText() }}
 				</NcActionButton>
-				<NcActionButton v-if="props.verdict.facts.notACopy" @click="emit('flags', { notACopy: false })">
+				<NcActionButton v-if="props.verdict.facts.notACopy" v-bind="tip(undoNotACopyText())" @click="emit('flags', { notACopy: false })">
 					{{ undoNotACopyText() }}
 				</NcActionButton>
-				<NcActionButton v-else-if="props.verdict.original !== null" @click="emit('flags', { notACopy: true })">
+				<NcActionButton v-else-if="props.verdict.original !== null" v-bind="tip(notACopyText())" @click="emit('flags', { notACopy: true })">
 					{{ notACopyText() }}
 				</NcActionButton>
 			</NcActions>

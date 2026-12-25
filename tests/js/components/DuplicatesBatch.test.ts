@@ -66,10 +66,10 @@ describe('the batch on the duplicates page', () => {
 	it('offers a tick only on the groups a batch can take', async () => {
 		const { wrapper } = await mountView()
 
-		expect(box(wrapper, 'a').attributes('disabled')).toBeUndefined()
-		expect(box(wrapper, 'b').attributes('disabled')).toBeUndefined()
-		expect(box(wrapper, 'c').attributes('disabled')).toBeDefined()
-		expect(box(wrapper, 'd').attributes('disabled')).toBeDefined()
+		expect(box(wrapper, 'a').attributes('aria-disabled')).toBeUndefined()
+		expect(box(wrapper, 'b').attributes('aria-disabled')).toBeUndefined()
+		expect(box(wrapper, 'c').attributes('aria-disabled')).toBe('true')
+		expect(box(wrapper, 'd').attributes('aria-disabled')).toBe('true')
 		expect(wrapper.find('[data-duplicate-batch]').exists()).toBe(false)
 	})
 
@@ -154,7 +154,7 @@ describe('the batch on the duplicates page', () => {
 		await wrapper.find('[data-duplicate-group="a"] [data-duplicate-open]').trigger('click')
 		await button(wrapper, 'Keep all')!.trigger('click')
 
-		expect(box(wrapper, 'a').attributes('disabled')).toBeDefined()
+		expect(box(wrapper, 'a').attributes('aria-disabled')).toBe('true')
 		await box(wrapper, 'b').setValue(true)
 		await wrapper.find('[data-duplicate-batch-go]').trigger('click')
 		await button(wrapper, 'Move 1 copy to trash')!.trigger('click')
@@ -176,6 +176,6 @@ describe('the batch on the duplicates page', () => {
 	it('offers no select all when no group can be batched', async () => {
 		const { wrapper } = await mountView({ groups: [pair('c', 30, { status: 'check' })] })
 
-		expect(wrapper.find('input[data-duplicate-select-all]').attributes('disabled')).toBeDefined()
+		expect(wrapper.find('input[data-duplicate-select-all]').attributes('aria-disabled')).toBe('true')
 	})
 })

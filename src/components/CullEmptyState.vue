@@ -8,6 +8,7 @@ import type { EmptyReason } from '../logic/picture-filter.ts'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcEmptyContent from '@nextcloud/vue/components/NcEmptyContent'
 import { t } from '../shared/l10n.ts'
+import { tip } from '../shared/tooltip-flow.ts'
 
 const props = defineProps<{
 	reason: EmptyReason | null
@@ -31,24 +32,28 @@ const emit = defineEmits<{
 		:name="t('honeycomb', 'No photos in these folders')"
 		:description="t('honeycomb', 'If your photos use other file types, add them in Settings › File types.')">
 		<template #action>
-			<NcButton @click="emit('changeFolders')">
+			<NcButton v-bind="tip(t('honeycomb', 'Change folders'))" @click="emit('changeFolders')">
 				{{ t('honeycomb', 'Change folders') }}
 			</NcButton>
 		</template>
 	</NcEmptyContent>
 	<NcEmptyContent v-else-if="props.reason === 'no-match'" :name="t('honeycomb', 'Nothing matches these filters')">
 		<template #action>
-			<NcButton @click="emit('clearFilters')">
+			<NcButton v-bind="tip(t('honeycomb', 'Clear filters'))" @click="emit('clearFilters')">
 				{{ t('honeycomb', 'Clear filters') }}
 			</NcButton>
 		</template>
 	</NcEmptyContent>
 	<NcEmptyContent v-else :name="t('honeycomb', 'No photos left to cull')">
 		<template #action>
-			<NcButton v-if="props.rejected > 0 && !props.originalsProtected" variant="primary" @click="emit('reviewRejects')">
+			<NcButton
+				v-if="props.rejected > 0 && !props.originalsProtected"
+				variant="primary"
+				v-bind="tip(t('honeycomb', 'Review rejects'))"
+				@click="emit('reviewRejects')">
 				{{ t('honeycomb', 'Review rejects') }}
 			</NcButton>
-			<NcButton @click="emit('showAll')">
+			<NcButton v-bind="tip(t('honeycomb', 'Show all'))" @click="emit('showAll')">
 				{{ t('honeycomb', 'Show all') }}
 			</NcButton>
 		</template>

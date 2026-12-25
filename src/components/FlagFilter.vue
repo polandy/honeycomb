@@ -9,6 +9,7 @@ import AppIcon from './AppIcon.vue'
 import { FLAG_ICONS } from '../cull/flag-icons.ts'
 import { toggleChip } from '../logic/picture-filter.ts'
 import { formatNumber, t } from '../shared/l10n.ts'
+import { tip } from '../shared/tooltip-flow.ts'
 
 const props = withDefaults(defineProps<{
 	flags: ReadonlySet<Flag>
@@ -16,9 +17,7 @@ const props = withDefaults(defineProps<{
 	counts?: Readonly<Record<Flag, number>> | null
 	/** Below 1024 px the chips show icon and count, from 1024 px icon, name and count (GRID-002.13) */
 	compact?: boolean
-	/** The chips show no counts when the row has no room; the title and name keep them (IMMICH-002.39). */
-	iconsOnly?: boolean
-}>(), { counts: null, compact: false, iconsOnly: false })
+}>(), { counts: null, compact: false })
 
 const emit = defineEmits<{
 	'update:flags': [flags: ReadonlySet<Flag>]
@@ -51,7 +50,7 @@ const countText = (count: number): string => ` ${formatNumber(count)}`
 			type="button"
 			class="flag-filter__chip"
 			:aria-label="chipName(chip)"
-			:title="props.iconsOnly ? chipName(chip) : undefined"
+			v-bind="tip(chipName(chip))"
 			:aria-pressed="props.flags.has(chip.flag)"
 			@click="emit('update:flags', toggleChip(props.flags, chip.flag))">
 			<AppIcon :name="FLAG_ICONS[chip.flag]" />

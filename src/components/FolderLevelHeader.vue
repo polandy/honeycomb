@@ -16,6 +16,7 @@ import { breadcrumb, isLargeSubtree, scopeSums } from '../logic/folder-hierarchy
 import { upLevel } from '../logic/folder-level.ts'
 import { t } from '../shared/l10n.ts'
 import { useMediaQuery } from '../shared/media-query.ts'
+import { blockedTip, tip } from '../shared/tooltip-flow.ts'
 
 /** The sticky top of *Folders*: *Up*, the breadcrumb and the switch, then the title row with *Cull this folder* (FOLDERS-009). */
 const props = defineProps<{
@@ -53,11 +54,20 @@ const title = computed(() => folder.value?.name ?? progressTitle(props.root))
 const large = computed(() => props.level !== null && !props.loading && isLargeSubtree(scopeSums(props.level, true)))
 const cullable = computed(() => props.level !== null && !props.loading && scopeSums(props.level, props.includeSubfolders).photos > 0)
 
+/** Why the level cannot be culled; null when it can. */
+const cullBlocked = computed(() => {
+	if (cullable.value) {
+		return null
+	}
+	return props.loading ? t('honeycomb', 'Still loading') : t('honeycomb', 'No photos in this folder')
+})
+
 /** The switch *Include subfolders*: in the top row on a desktop, below the sticky top on a phone. */
 function SubfoldersSwitch() {
 	return h(NcCheckboxRadioSwitch, {
 		class: 'folder-level-header__subfolders',
 		type: 'switch',
+		...tip(t('honeycomb', 'Include subfolders')),
 		modelValue: props.includeSubfolders,
 		'onUpdate:modelValue': (on: boolean) => emit('update:includeSubfolders', on),
 	}, () => t('honeycomb', 'Include subfolders'))
@@ -71,7 +81,7 @@ function SubfoldersSwitch() {
 				class="folder-level-header__up"
 				variant="tertiary"
 				:aria-label="t('honeycomb', 'Up')"
-				:disabled="up === undefined"
+				v-bind="blockedTip(t('honeycomb', 'Up'), up === undefined ? t('honeycomb', 'This is the top level') : null)"
 				@click="emit('open', up ?? null)">
 				<template #icon>
 					<AppIcon :name="phone ? 'back' : 'up'" />
@@ -92,7 +102,7 @@ function SubfoldersSwitch() {
 				</template>
 			</template>
 			<template v-if="props.level !== null" #actions>
-				<NcButton variant="primary" :disabled="!cullable" @click="emit('cull')">
+				<NcButton variant="primary" v-bind="blockedTip(t('honeycomb', 'Cull this folder'), cullBlocked)" @click="emit('cull')">
 					{{ t('honeycomb', 'Cull this folder') }}
 				</NcButton>
 			</template>

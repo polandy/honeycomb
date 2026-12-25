@@ -4,10 +4,11 @@
 import type { FolderSet } from '../../../src/logic/folder-set.ts'
 import type { ImmichOnlyOffer } from '../../../src/logic/immich-only.ts'
 
-import { flushPromises, mount } from '@vue/test-utils'
+import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import FolderPicker from '../../../src/components/FolderPicker.vue'
 import { installMarkedCatalogue, TRANSLATED_MARK, uninstallMarkedCatalogue } from '../l10n/marked-catalogue.ts'
+import { mountTooltip } from './mount-tooltip.ts'
 import { DialogStub } from './stubs.ts'
 
 const MARK = TRANSLATED_MARK
@@ -18,12 +19,15 @@ async function mountPicker(immichOnly?: ImmichOnlyOffer, current: FolderSet | nu
 	const wrapper = mount(FolderPicker, {
 		props: { current, ...(immichOnly === undefined ? {} : { immichOnly }), listFolders: async () => [], listEntries: () => new Promise(() => undefined) },
 		global: { stubs: { NcDialog: DialogStub } },
+		attachTo: document.body,
 	})
 	await flushPromises()
 	return wrapper
 }
 
 const onlyImmichButton = (wrapper: Awaited<ReturnType<typeof mountPicker>>) => wrapper.findAll('button').find((button) => button.text() === ONLY_IMMICH)
+
+enableAutoUnmount(afterEach)
 
 describe('FolderPicker: I only use Immich', () => {
 	beforeEach(installMarkedCatalogue)
@@ -42,7 +46,7 @@ describe('FolderPicker: I only use Immich', () => {
 
 		await onlyImmichButton(wrapper)!.trigger('click')
 
-		expect(onlyImmichButton(wrapper)!.attributes('disabled')).toBeUndefined()
+		expect(onlyImmichButton(wrapper)!.attributes('aria-disabled')).toBeUndefined()
 		expect(wrapper.emitted('immichOnly')).toEqual([[]])
 	})
 
@@ -55,11 +59,12 @@ describe('FolderPicker: I only use Immich', () => {
 		['key', 'The Immich API key cannot be read.'],
 		['version', 'This Immich version is not supported.'],
 	] as const)('is disabled while Immich is %s and says why', async (offer, reason) => {
+		mountTooltip()
 		const wrapper = await mountPicker(offer)
 
 		await onlyImmichButton(wrapper)!.trigger('click')
 
-		expect(onlyImmichButton(wrapper)!.attributes('disabled')).toBe('')
+		expect(onlyImmichButton(wrapper)!.attributes('aria-disabled')).toBe('true')
 		expect(wrapper.emitted('immichOnly')).toBeUndefined()
 		expect(wrapper.find('.folder-picker__immich-only-reason').text()).toBe(`${MARK}${reason}`)
 	})

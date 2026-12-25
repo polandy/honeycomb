@@ -16,7 +16,7 @@ import { folderLabel } from '../logic/cull.ts'
 import { COLOUR_LABELS } from '../logic/decision.ts'
 import { activeFilterCount, DEFAULT_FILTERS, EDITED, toggleChip } from '../logic/picture-filter.ts'
 import { formatNumber, t } from '../shared/l10n.ts'
-import { tip } from '../shared/tooltip-flow.ts'
+import { blockedTip, tip } from '../shared/tooltip-flow.ts'
 
 const props = defineProps<{
 	filters: Filters
@@ -120,6 +120,7 @@ function toggle(group: ChipGroup, value: string) {
 					type="button"
 					class="filter-bar__chip"
 					:aria-pressed="pressed(group.group, chip.value)"
+					v-bind="tip(chip.label)"
 					@click="toggle(group.group, chip.value)">
 					{{ chip.label }}
 				</button>
@@ -131,7 +132,7 @@ function toggle(group: ChipGroup, value: string) {
 			<span class="filter-bar__count">
 				{{ t('honeycomb', '{shown} of {total}', { shown: formatNumber(props.shown), total: formatNumber(props.total) }) }}
 			</span>
-			<NcButton variant="tertiary" :disabled="activeFilterCount(props.filters, clearTo.flags) === 0" @click="emit('update:filters', clearTo)">
+			<NcButton variant="tertiary" v-bind="blockedTip(t('honeycomb', 'Clear filters'), activeFilterCount(props.filters, clearTo.flags) === 0 ? t('honeycomb', 'No filter is set') : null)" @click="emit('update:filters', clearTo)">
 				{{ t('honeycomb', 'Clear filters') }}
 			</NcButton>
 		</div>

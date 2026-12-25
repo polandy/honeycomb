@@ -16,6 +16,7 @@ import { joinPath } from '../logic/move-plan.ts'
 import { NEW_NAMES_PAGE, newNameCounts, newNameGroups } from '../logic/new-names.ts'
 import { moveNote } from '../move/move-text.ts'
 import { formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
+import { tip } from '../shared/tooltip-flow.ts'
 
 const props = defineProps<{
 	flow: MoveFlow
@@ -70,6 +71,7 @@ watch(filter, () => {
 				type="button"
 				class="new-names__filter"
 				:aria-pressed="filter === each"
+				v-bind="tip(filterLabel(each))"
 				@click="filter = each">
 				{{ filterLabel(each) }}<span class="new-names__count">{{ formatNumber(counts[each]) }}</span>
 			</button>
@@ -105,6 +107,7 @@ watch(filter, () => {
 			v-if="more > 0"
 			type="button"
 			class="new-names__more"
+			v-bind="tip(n('honeycomb', 'Show {count} more', 'Show {count} more', more, { count: formatNumber(more) }, PLAIN_TEXT))"
 			@click="pages++">
 			{{ n('honeycomb', 'Show {count} more', 'Show {count} more', more, { count: formatNumber(more) }, PLAIN_TEXT) }}
 		</button>

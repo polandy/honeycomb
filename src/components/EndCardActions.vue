@@ -12,6 +12,7 @@ import { neighbourName } from '../logic/end-summary.ts'
 import { MARK } from '../loupe/end-card-text.ts'
 import { keyCap } from '../shared/hotkeys-flow.ts'
 import { t } from '../shared/l10n.ts'
+import { tip } from '../shared/tooltip-flow.ts'
 
 const props = defineProps<{
 	end: LoupeFolderEnd
@@ -67,11 +68,11 @@ const nextName = computed(() => (props.end.next === null ? '' : neighbourName(pr
 
 <template>
 	<div v-if="props.end.folders" class="end-card-actions">
-		<NcButton :aria-label="t('honeycomb', 'Back to the last photo')" @click="emit('back')">
+		<NcButton :aria-label="t('honeycomb', 'Back to the last photo')" v-bind="tip(t('honeycomb', 'Back to the last photo'), keyCap('close'))" @click="emit('back')">
 			<span class="end-card-actions__long">{{ t('honeycomb', 'Back to the last photo') }}</span>
 			<span class="end-card-actions__short" aria-hidden="true">{{ t('honeycomb', 'Last photo') }}</span>
 		</NcButton>
-		<NcButton @click="emit('grid')">
+		<NcButton v-bind="tip(t('honeycomb', 'Back to the grid'), keyCap('grid'))" @click="emit('grid')">
 			{{ t('honeycomb', 'Back to the grid') }}
 		</NcButton>
 	</div>
@@ -82,6 +83,7 @@ const nextName = computed(() => (props.end.next === null ? '' : neighbourName(pr
 			variant="primary"
 			:busyLabel="t('honeycomb', 'Marking…')"
 			:busy="busy(primary)"
+			v-bind="tip(primary === 'markDone' ? t('honeycomb', 'Mark done') : t('honeycomb', 'Mark done and open next ›'), keyCap('done-next-folder'))"
 			@click="press(primary)">
 			{{ primary === 'markDone' ? t('honeycomb', 'Mark done') : t('honeycomb', 'Mark done and open next ›') }}
 			<kbd aria-hidden="true">{{ keyCap('done-next-folder') }}</kbd>
@@ -90,6 +92,7 @@ const nextName = computed(() => (props.end.next === null ? '' : neighbourName(pr
 			v-else-if="primary === 'next'"
 			class="end-card-actions__primary"
 			variant="primary"
+			v-bind="tip(t('honeycomb', 'Open next folder ›'), keyCap('next-folder'))"
 			@click="emit('next')">
 			{{ t('honeycomb', 'Open next folder ›') }}
 			<kbd aria-hidden="true">{{ keyCap('next-folder') }}</kbd>
@@ -98,6 +101,7 @@ const nextName = computed(() => (props.end.next === null ? '' : neighbourName(pr
 			v-else
 			class="end-card-actions__primary"
 			variant="primary"
+			v-bind="tip(t('honeycomb', 'Back to the grid'), keyCap('grid'))"
 			@click="emit('grid')">
 			{{ t('honeycomb', 'Back to the grid') }}
 		</NcButton>
@@ -105,24 +109,25 @@ const nextName = computed(() => (props.end.next === null ? '' : neighbourName(pr
 			v-if="second === 'markDone'"
 			:busyLabel="t('honeycomb', 'Marking…')"
 			:busy="busy('markDone')"
+			v-bind="tip(t('honeycomb', 'Mark done'))"
 			@click="press('markDone')">
 			{{ t('honeycomb', 'Mark done') }}
 		</BusyButton>
-		<NcButton v-else-if="second === 'reopen'" @click="emit('reopen')">
+		<NcButton v-else-if="second === 'reopen'" v-bind="tip(t('honeycomb', 'Reopen'))" @click="emit('reopen')">
 			{{ t('honeycomb', 'Reopen') }}
 		</NcButton>
-		<NcButton v-else-if="second === 'grid'" @click="emit('grid')">
+		<NcButton v-else-if="second === 'grid'" v-bind="tip(t('honeycomb', 'Back to the grid'), keyCap('grid'))" @click="emit('grid')">
 			{{ t('honeycomb', 'Back to the grid') }}
 		</NcButton>
 		<span v-else class="end-card-actions__slot" aria-hidden="true" />
-		<NcButton :aria-label="t('honeycomb', 'Back to the last photo')" @click="emit('back')">
+		<NcButton :aria-label="t('honeycomb', 'Back to the last photo')" v-bind="tip(t('honeycomb', 'Back to the last photo'), keyCap('close'))" @click="emit('back')">
 			<span class="end-card-actions__long">{{ t('honeycomb', 'Back to the last photo') }}</span>
 			<span class="end-card-actions__short" aria-hidden="true">{{ t('honeycomb', 'Last photo') }}</span>
 		</NcButton>
 		<NcButton
 			v-if="props.end.previous !== null"
 			class="end-card-actions__folder"
-			:title="props.end.previous"
+			v-bind="tip(props.end.previous, keyCap('previous-folder'))"
 			@click="emit('previous')">
 			<span class="end-card-actions__label">
 				<span><span aria-hidden="true">{{ `${MARK.previous} ` }}</span>{{ t('honeycomb', 'Previous folder') }}</span>
@@ -135,7 +140,7 @@ const nextName = computed(() => (props.end.next === null ? '' : neighbourName(pr
 		<NcButton
 			v-if="props.end.next !== null"
 			class="end-card-actions__folder end-card-actions__folder--next"
-			:title="props.end.next"
+			v-bind="tip(props.end.next, keyCap('next-folder'))"
 			@click="emit('next')">
 			<span class="end-card-actions__label">
 				<span>{{ t('honeycomb', 'Next folder') }}<span aria-hidden="true">{{ ` ${MARK.next}` }}</span></span>

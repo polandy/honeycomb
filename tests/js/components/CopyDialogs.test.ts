@@ -75,7 +75,7 @@ describe('CopyDialogs', () => {
 		expect(wrapper.find('[role="alert"]').text()).toContain('You may not create files')
 		flow.next()
 		await flushPromises()
-		expect(confirmButton(wrapper).attributes('disabled')).toBeDefined()
+		expect(confirmButton(wrapper).attributes('aria-disabled')).toBe('true')
 	})
 	// spec: MOVE-006.27
 	it('offers the three choices with their counts, and names the photos with nothing to copy', async () => {
@@ -98,7 +98,7 @@ describe('CopyDialogs', () => {
 		flow.next()
 		await flushPromises()
 		expect(wrapper.text()).toContain('The target folder has no room for these files.')
-		expect(confirmButton(wrapper).attributes('disabled')).toBeDefined()
+		expect(confirmButton(wrapper).attributes('aria-disabled')).toBe('true')
 
 		const none = await openDialog({ settings: { moveRecent: ['/Sorted'] } })
 		none.flow.open([SINGLE])
