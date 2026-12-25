@@ -115,7 +115,7 @@ const reportMenu = useReportedMenu((open) => emit('menu', open))
 					</template>
 					{{ t('honeycomb', 'Remove from this series') }}
 				</NcActionButton>
-				<NcActionButton closeAfterClick v-bind="tip(t('honeycomb', 'View full screen'))" @click="emit('view')">
+				<NcActionButton closeAfterClick v-bind="tip(t('honeycomb', 'View full screen'), keyCap('open'))" @click="emit('view')">
 					<template #icon>
 						<ActionIcon name="expand" />
 					</template>

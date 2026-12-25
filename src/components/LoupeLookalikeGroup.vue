@@ -29,7 +29,7 @@ import { scopeChipText, similarLine, similarMarks } from '../loupe/lookalike-gro
 import { LOOKALIKE_PHASE } from '../loupe/loupe-lookalikes.ts'
 import { COMPARE_PHASE } from '../loupe/use-lookalike-compare.ts'
 import { FLAGS_PHASE } from '../loupe/use-lookalike-flags.ts'
-import { useCloseKey, useDialogHotkeys } from '../shared/hotkeys-flow.ts'
+import { keyCap, useCloseKey, useDialogHotkeys } from '../shared/hotkeys-flow.ts'
 import { formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
 import { ROVING_ITEM, useRovingFocus } from '../shared/roving-focus.ts'
 import { blockedTip, tip } from '../shared/tooltip-flow.ts'
@@ -167,7 +167,7 @@ useDialogHotkeys(() => ({
 		@close="emit('backToPhoto')">
 		<div class="lookalike-group">
 			<div class="lookalike-group__head">
-				<NcButton variant="tertiary" v-bind="tip(t('honeycomb', 'Back to the photo'))" @click="emit('backToPhoto')">
+				<NcButton variant="tertiary" v-bind="tip(t('honeycomb', 'Back to the photo'), keyCap('lookalikes'))" @click="emit('backToPhoto')">
 					<template #icon>
 						<AppIcon name="back" />
 					</template>
@@ -258,7 +258,7 @@ useDialogHotkeys(() => ({
 							@flag="card.photo !== null && emit('setFlag', card.photo, $event)" />
 					</ul>
 					<div v-if="!noPart" class="lookalike-group__more lookalike-group__rest">
-						<NcButton variant="primary" v-bind="blockedTip(restText, restBlocked)" @click="pickRest">
+						<NcButton variant="primary" v-bind="blockedTip(restText, restBlocked, keyCap('pick-rest'), true)" @click="pickRest">
 							<template #icon>
 								<AppIcon :name="FLAG_ICONS.picked" />
 							</template>

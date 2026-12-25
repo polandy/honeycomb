@@ -133,7 +133,7 @@ const JUMPS: readonly { kind: JumpKind, label: string, title: string, key: strin
 			<NcActionText class="compare-two__origin">
 				{{ props.origin }}
 			</NcActionText>
-			<NcActionButton closeAfterClick v-bind="tip(t('honeycomb', 'Keyboard shortcuts'))" @click="emit('help')">
+			<NcActionButton closeAfterClick v-bind="tip(t('honeycomb', 'Keyboard shortcuts'), '?')" @click="emit('help')">
 				{{ t('honeycomb', 'Keyboard shortcuts') }}
 			</NcActionButton>
 			<NcActionButton

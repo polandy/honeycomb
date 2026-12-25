@@ -6,7 +6,7 @@
 import type { Flag } from '../logic/decision.ts'
 
 import AppIcon from './AppIcon.vue'
-import { FLAG_ICONS, flagLabel } from '../cull/flag-icons.ts'
+import { FLAG_ICONS, FLAG_KEYS, flagLabel } from '../cull/flag-icons.ts'
 import { FLAG } from '../logic/decision.ts'
 import { keyCap } from '../shared/hotkeys-flow.ts'
 import { t } from '../shared/l10n.ts'
@@ -34,11 +34,7 @@ defineSlots<{
 const labelOf = (flag: Flag) => props.subject === undefined ? flagLabel(flag) : t('honeycomb', '{action} {subject}', { action: flagLabel(flag), subject: props.subject })
 
 // One order everywhere, so a hand learns it once (GRID-003.15).
-const FLAGS: readonly { flag: Flag, key: string }[] = [
-	{ flag: 'picked', key: 'pick' },
-	{ flag: 'unflagged', key: 'unflag' },
-	{ flag: 'rejected', key: 'reject' },
-]
+const FLAGS: readonly Flag[] = [FLAG.PICKED, FLAG.UNFLAGGED, FLAG.REJECTED]
 </script>
 
 <template>
@@ -47,19 +43,19 @@ const FLAGS: readonly { flag: Flag, key: string }[] = [
 		:class="{ 'flag-buttons--large': props.size === 'large' }"
 		role="group"
 		:aria-label="t('honeycomb', 'Flag')">
-		<template v-for="button in FLAGS" :key="button.flag">
+		<template v-for="each in FLAGS" :key="each">
 			<button
 				type="button"
 				class="flag-buttons__button"
-				:class="`flag-buttons__button--${button.flag}`"
-				:aria-pressed="props.flag === button.flag"
-				:aria-label="labelOf(button.flag)"
-				v-bind="blockedTip(labelOf(button.flag), props.blocked, keyCap(button.key), true)"
-				@click="emit('flag', button.flag)">
-				<AppIcon :name="FLAG_ICONS[button.flag]" />
-				<span class="flag-buttons__label" :class="{ 'flag-buttons__label--wide': props.size !== 'large' }">{{ flagLabel(button.flag) }}</span>
+				:class="`flag-buttons__button--${each}`"
+				:aria-pressed="props.flag === each"
+				:aria-label="labelOf(each)"
+				v-bind="blockedTip(labelOf(each), props.blocked, keyCap(FLAG_KEYS[each]), true)"
+				@click="emit('flag', each)">
+				<AppIcon :name="FLAG_ICONS[each]" />
+				<span class="flag-buttons__label" :class="{ 'flag-buttons__label--wide': props.size !== 'large' }">{{ flagLabel(each) }}</span>
 			</button>
-			<div v-if="button.flag === FLAG.UNFLAGGED && $slots.afterUnflag" class="flag-buttons__extra">
+			<div v-if="each === FLAG.UNFLAGGED && $slots.afterUnflag" class="flag-buttons__extra">
 				<slot name="afterUnflag" />
 			</div>
 		</template>

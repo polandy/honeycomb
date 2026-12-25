@@ -7,6 +7,7 @@ import NcButton from '@nextcloud/vue/components/NcButton'
 import AppIcon from './AppIcon.vue'
 import BusyButton from './BusyButton.vue'
 import { preparingDownloadText } from '../download/download-text.ts'
+import { keyCap } from '../shared/hotkeys-flow.ts'
 import { t } from '../shared/l10n.ts'
 import { blockedTip, tip } from '../shared/tooltip-flow.ts'
 
@@ -30,7 +31,7 @@ const emit = defineEmits<{ download: [] }>()
 		v-else
 		class="download-button"
 		variant="secondary"
-		v-bind="blockedTip(t('honeycomb', 'Download'), props.blocked)"
+		v-bind="blockedTip(t('honeycomb', 'Download'), props.blocked, keyCap('download'))"
 		@click="emit('download')">
 		<template #icon>
 			<AppIcon name="download" />

@@ -130,7 +130,7 @@ function open(segment: ContextSegment) {
 					:type="segment.to === null ? undefined : 'button'"
 					class="loupe-context__segment"
 					:class="{ 'loupe-context__segment--last': index === props.segments.length - 1 }"
-					:title="segment.label"
+					v-bind="tip(segment.label)"
 					translate="no"
 					@click="open(segment)">
 					<template v-if="index === props.segments.length - 1">

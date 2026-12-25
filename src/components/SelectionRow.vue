@@ -4,6 +4,7 @@
 -->
 <script setup lang="ts">
 import NcButton from '@nextcloud/vue/components/NcButton'
+import { keyCap } from '../shared/hotkeys-flow.ts'
 import { formatNumber, n, t } from '../shared/l10n.ts'
 import { tip } from '../shared/tooltip-flow.ts'
 
@@ -27,15 +28,15 @@ const emit = defineEmits<{
 		<NcButton
 			variant="tertiary"
 			:ariaLabel="props.allLabel"
-			v-bind="tip(props.allLabel)"
+			v-bind="tip(props.allLabel, keyCap('select-all'))"
 			@click="emit('selectAll')">
 			<span class="selection-row__long">{{ props.allLabel }}</span>
 			<span class="selection-row__short">{{ t('honeycomb', 'All') }}</span>
 		</NcButton>
-		<NcButton variant="tertiary" v-bind="tip(t('honeycomb', 'None'))" @click="emit('selectNone')">
+		<NcButton variant="tertiary" v-bind="tip(t('honeycomb', 'None'), keyCap('select-none'))" @click="emit('selectNone')">
 			{{ t('honeycomb', 'None') }}
 		</NcButton>
-		<NcButton variant="primary" v-bind="tip(t('honeycomb', 'Done'))" @click="emit('done')">
+		<NcButton variant="primary" v-bind="tip(t('honeycomb', 'Done'), keyCap('close'))" @click="emit('done')">
 			{{ t('honeycomb', 'Done') }}
 		</NcButton>
 	</div>

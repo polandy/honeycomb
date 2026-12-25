@@ -5,6 +5,7 @@
 <script setup lang="ts">
 import { nextTick, useTemplateRef, watch } from 'vue'
 import AppIcon from './AppIcon.vue'
+import { keyCap } from '../shared/hotkeys-flow.ts'
 import { t } from '../shared/l10n.ts'
 import { tip } from '../shared/tooltip-flow.ts'
 
@@ -58,7 +59,7 @@ defineExpose({
 			type="button"
 			class="search-field__open"
 			:aria-label="t('honeycomb', 'Search')"
-			v-bind="tip(t('honeycomb', 'Search'))"
+			v-bind="tip(t('honeycomb', 'Search'), keyCap('search'))"
 			@click="emit('openField')">
 			<AppIcon name="search" />
 		</button>

@@ -16,7 +16,7 @@ const emit = defineEmits<{ reject: [] }>()
 		class="reject-rest-button"
 		variant="secondary"
 		wide
-		v-bind="tip(t('honeycomb', 'Reject the rest'))"
+		v-bind="tip(t('honeycomb', 'Reject the rest'), undefined, true)"
 		@click="emit('reject')">
 		<template #icon>
 			<AppIcon name="flagX" />

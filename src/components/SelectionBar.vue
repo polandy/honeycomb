@@ -22,6 +22,7 @@ import StarRating from './StarRating.vue'
 import { COMPARED } from '../grid/grid-toolbar.ts'
 import { barActions, COARSE_POINTER, planActionBar, targetFor } from '../logic/action-overflow.ts'
 import { clearBottomInset, setBottomInset } from '../shared/bottom-inset.ts'
+import { keyCap } from '../shared/hotkeys-flow.ts'
 import { t } from '../shared/l10n.ts'
 import { blockedTip, tip } from '../shared/tooltip-flow.ts'
 
@@ -122,7 +123,7 @@ const shown = (action: BarAction) => !plan.value.overflow.includes(action)
 			class="selection-bar__button"
 			:aria-pressed="props.common.keepRaw === true"
 			:aria-label="props.common.canKeepRaw ? t('honeycomb', 'Keep RAW') : t('honeycomb', 'Keep RAW: only for pairs')"
-			v-bind="blockedTip(t('honeycomb', 'Keep RAW'), off ?? (props.common.canKeepRaw ? null : t('honeycomb', 'only for pairs')), undefined, true)"
+			v-bind="blockedTip(t('honeycomb', 'Keep RAW'), off ?? (props.common.canKeepRaw ? null : t('honeycomb', 'only for pairs')), keyCap('keep-raw'), true)"
 			@click="emit('decide', { kind: 'keepRaw' })">
 			<AppIcon name="lock" />
 			<span class="selection-bar__text">{{ t('honeycomb', 'Keep RAW') }}</span>
@@ -132,7 +133,7 @@ const shown = (action: BarAction) => !plan.value.overflow.includes(action)
 			type="button"
 			class="selection-bar__button"
 			:aria-label="t('honeycomb', 'Tags')"
-			v-bind="blockedTip(t('honeycomb', 'Tags'), off)"
+			v-bind="blockedTip(t('honeycomb', 'Tags'), off, keyCap('tag'))"
 			@click="emit('tag')">
 			<AppIcon name="tag" />
 			<span class="selection-bar__text">{{ t('honeycomb', 'Tags') }}</span>
@@ -144,7 +145,7 @@ const shown = (action: BarAction) => !plan.value.overflow.includes(action)
 			@download="emit('download')" />
 		<NcButton
 			v-if="props.originalsProtected !== true && shown('move')"
-			v-bind="blockedTip(t('honeycomb', 'Move…'), none ?? props.moveBlocked)"
+			v-bind="blockedTip(t('honeycomb', 'Move…'), none ?? props.moveBlocked, keyCap('move'))"
 			@click="emit('move')">
 			<template #icon>
 				<AppIcon name="move" />
@@ -153,7 +154,7 @@ const shown = (action: BarAction) => !plan.value.overflow.includes(action)
 		</NcButton>
 		<NcButton
 			v-if="shown('copy')"
-			v-bind="blockedTip(t('honeycomb', 'Copy…'), none ?? props.copyBlocked)"
+			v-bind="blockedTip(t('honeycomb', 'Copy…'), none ?? props.copyBlocked, keyCap('copy'))"
 			@click="emit('copy')">
 			<template #icon>
 				<AppIcon name="copy" />
@@ -163,7 +164,7 @@ const shown = (action: BarAction) => !plan.value.overflow.includes(action)
 		<NcButton
 			v-if="props.originalsProtected !== true"
 			variant="error"
-			v-bind="blockedTip(t('honeycomb', 'Delete…'), none ?? props.deleteBlocked)"
+			v-bind="blockedTip(t('honeycomb', 'Delete…'), none ?? props.deleteBlocked, keyCap('delete'))"
 			@click="emit('delete')">
 			<template #icon>
 				<AppIcon name="trash" />

@@ -8,6 +8,7 @@ import NcActions from '@nextcloud/vue/components/NcActions'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import AppIcon from './AppIcon.vue'
 import { leaveModeText } from '../shared/feedback-text.ts'
+import { keyCap } from '../shared/hotkeys-flow.ts'
 import { formatNumber, n, t } from '../shared/l10n.ts'
 import { tip } from '../shared/tooltip-flow.ts'
 
@@ -35,10 +36,10 @@ const filtersLabel = () => props.activeFilters > 0 ? t('honeycomb', 'Filters ({c
 			:menuName="countText()"
 			:ariaLabel="countText()"
 			v-bind="tip(countText())">
-			<NcActionButton closeAfterClick v-bind="tip(t('honeycomb', 'Select all (filtered)'))" @click="emit('selectAll')">
+			<NcActionButton closeAfterClick v-bind="tip(t('honeycomb', 'Select all (filtered)'), keyCap('select-all'))" @click="emit('selectAll')">
 				{{ t('honeycomb', 'Select all (filtered)') }}
 			</NcActionButton>
-			<NcActionButton closeAfterClick v-bind="tip(t('honeycomb', 'None'))" @click="emit('selectNone')">
+			<NcActionButton closeAfterClick v-bind="tip(t('honeycomb', 'None'), keyCap('select-none'))" @click="emit('selectNone')">
 				{{ t('honeycomb', 'None') }}
 			</NcActionButton>
 		</NcActions>
@@ -56,7 +57,7 @@ const filtersLabel = () => props.activeFilters > 0 ? t('honeycomb', 'Filters ({c
 			{{ t('honeycomb', 'Filters') }}
 			<span v-if="props.activeFilters > 0" class="grid-selection-row__badge" aria-hidden="true">{{ formatNumber(props.activeFilters) }}</span>
 		</NcButton>
-		<NcButton variant="primary" v-bind="tip(leaveModeText())" @click="emit('done')">
+		<NcButton variant="primary" v-bind="tip(leaveModeText(), keyCap('close'))" @click="emit('done')">
 			{{ leaveModeText() }}
 		</NcButton>
 	</div>

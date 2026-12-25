@@ -79,7 +79,7 @@ const copying = computed(() => (props.copySettings && edit !== null && edit.edit
 		<NcActionButton
 			v-if="edit !== null && edit.editable.value && edit.inMenu.value"
 			closeAfterClick
-			v-bind="tip(t('honeycomb', 'Edit'))"
+			v-bind="tip(t('honeycomb', 'Edit'), keyCap('edit'))"
 			@click="edit.open()">
 			<template #icon>
 				<ActionIcon name="settings" />
@@ -111,7 +111,7 @@ const copying = computed(() => (props.copySettings && edit !== null && edit.edit
 		<NcActionButton
 			v-if="props.switchFrom !== null"
 			closeAfterClick
-			v-bind="tip(switchViewLabel(props.switchFrom))"
+			v-bind="tip(switchViewLabel(props.switchFrom), keyCap('toggle-view'))"
 			@click="emit('switchView')">
 			<template #icon>
 				<AppIcon name="stack" />
@@ -121,7 +121,7 @@ const copying = computed(() => (props.copySettings && edit !== null && edit.edit
 		<NcActionButton
 			v-if="props.lookalikes"
 			closeAfterClick
-			v-bind="tip(t('honeycomb', 'Copies and similar…'))"
+			v-bind="tip(t('honeycomb', 'Copies and similar…'), keyCap('lookalikes'))"
 			@click="emit('lookalikes')">
 			<template #icon>
 				<ActionIcon name="duplicates" />
@@ -139,7 +139,7 @@ const copying = computed(() => (props.copySettings && edit !== null && edit.edit
 		<NcActionButton
 			v-if="props.movable"
 			closeAfterClick
-			v-bind="tip(t('honeycomb', 'Move this photo'))"
+			v-bind="tip(t('honeycomb', 'Move this photo'), keyCap('move'))"
 			@click="emit('move')">
 			<template #icon>
 				<ActionIcon name="move" />
@@ -148,7 +148,7 @@ const copying = computed(() => (props.copySettings && edit !== null && edit.edit
 		</NcActionButton>
 		<NcActionButton
 			v-if="props.downloadable"
-			v-entry="{ tip: blockedTip(t('honeycomb', 'Download this photo'), props.downloadBusy ? preparingDownloadText() : null) }"
+			v-entry="{ tip: blockedTip(t('honeycomb', 'Download this photo'), props.downloadBusy ? preparingDownloadText() : null, keyCap('download')) }"
 			closeAfterClick
 			@click="emit('download')">
 			<template #icon>
@@ -157,13 +157,13 @@ const copying = computed(() => (props.copySettings && edit !== null && edit.edit
 			{{ props.downloadBusy ? preparingDownloadText() : t('honeycomb', 'Download this photo') }}
 		</NcActionButton>
 		<template v-if="props.rotatable">
-			<NcActionButton closeAfterClick v-bind="tip(t('honeycomb', 'Rotate left'))" @click="emit('rotate', 'left')">
+			<NcActionButton closeAfterClick v-bind="tip(t('honeycomb', 'Rotate left'), keyCap('rotate-left'))" @click="emit('rotate', 'left')">
 				<template #icon>
 					<ActionIcon name="rotateLeft" />
 				</template>
 				{{ t('honeycomb', 'Rotate left') }}
 			</NcActionButton>
-			<NcActionButton closeAfterClick v-bind="tip(t('honeycomb', 'Rotate right'))" @click="emit('rotate', 'right')">
+			<NcActionButton closeAfterClick v-bind="tip(t('honeycomb', 'Rotate right'), keyCap('rotate-right'))" @click="emit('rotate', 'right')">
 				<template #icon>
 					<ActionIcon name="rotateRight" />
 				</template>
@@ -173,13 +173,13 @@ const copying = computed(() => (props.copySettings && edit !== null && edit.edit
 		<NcActionCheckbox :modelValue="props.filmstripOpen" v-bind="tip(t('honeycomb', 'Filmstrip'))" @update:modelValue="emit('update:filmstripOpen', $event)">
 			{{ t('honeycomb', 'Filmstrip') }}
 		</NcActionCheckbox>
-		<NcActionCheckbox :modelValue="props.flagButtonsShown" v-bind="tip(t('honeycomb', 'Show flag buttons'))" @update:modelValue="emit('update:flagButtonsShown', $event)">
+		<NcActionCheckbox :modelValue="props.flagButtonsShown" v-bind="tip(t('honeycomb', 'Show flag buttons'), keyCap('flag-buttons'))" @update:modelValue="emit('update:flagButtonsShown', $event)">
 			{{ t('honeycomb', 'Show flag buttons') }}
 		</NcActionCheckbox>
 		<NcActionCheckbox
 			v-if="props.fullscreen !== null"
 			:modelValue="props.fullscreen"
-			v-bind="tip(t('honeycomb', 'Fullscreen'))"
+			v-bind="tip(t('honeycomb', 'Fullscreen'), keyCap('fullscreen'))"
 			@update:modelValue="emit('toggleFullscreen')">
 			{{ t('honeycomb', 'Fullscreen') }}
 		</NcActionCheckbox>

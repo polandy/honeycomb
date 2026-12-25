@@ -18,7 +18,9 @@ glossary's words, and `data-tip-key`, a key cap taken from the key map (KEYS-001
 never names a key the app does not use; `tip(label, key)` writes both. Every control opts in, one
 with a visible label too (APP-002.15); a text field keeps its visible label and gets none. The
 native `title` is not used, and the lint rule `no-native-title` fails on one. The bubble shows the
-label and the key, and an arrow that points at the control.
+label and the key, and an arrow that points at the control. The key is the one of the standard key
+map, also while the vi keys are on; a control that acts on one card of several names it only on the
+card the key acts on (LOUPE-005.13).
 
 A control that cannot run now uses `blockedTip(label, reason)`: "label: reason", `aria-disabled` and
 `data-tip-reason`, never `disabled`, so it keeps the focus. The controls of *Edit* and the copy
@@ -44,6 +46,13 @@ Controls whose tooltip names a key or needs a word of its own:
 | Grid toolbar | the mode label (BROWSE-002.18), *Home*, *Filter* (`\`), *Select*, *Review rejects* (Ctrl+Backspace), *Compare series* (`N`), *More* |
 | Folder picker | *Expand {name}*, *Collapse {name}* |
 | Loupe and series viewer title row | the loupe's mode label (BROWSE-002.18), *Close* (Esc), *Fit / 100 %* (`Z`), *Move this photo* (`M`), *Flag buttons* (`B`), *Info panel* (`I`), *Fullscreen*, *Filmstrip*, *Nextcloud navigation* |
+| Loupe's *More* menu | *Edit* (Shift+E), *Switch to … view* (`V`), *Copies and similar…* (`S`), *Move this photo* (`M`), *Download this photo* (`D`), *Rotate left* (`,`), *Rotate right* (`.`), *Show flag buttons* (`B`), *Fullscreen* (`F`) |
+| Loupe's end card | *Back to the grid* (`G`), *Back to the last photo* (Esc), *Open next folder* (Alt+`↓`), *Mark done and open next* (Alt+Shift+`↓`) |
+| Copies and similar | the chip and *Back to the photo* (`S`), *Pick* (`P`) and *Reject* (`X`) of the focused card, *Pick this, reject the other N* (Shift+P) |
+| Selection bar, its *More* menu, action bar | *Keep RAW* (`R`), *Tags* (`T`), *Download* (`D`), *Move…* (`M`), *Copy…* (`C`), *Delete…* (Delete), the colour labels as below |
+| Selection row | *Select all (filtered)* (Ctrl+A), *None* (Ctrl+D), *Done* (Esc) |
+| Two-photo compare | *Swap sides* (`S`), *Next candidate* (`N`), *Undo* (Ctrl+Z), *Keyboard shortcuts* (`?`) |
+| Browse toolbar | *Search* (`/`) |
 | Loupe and series viewer | *Previous* (`←`), *Next* (`→`) |
 | Action bar, loupe, series compare | *Pick* (`P`), *Reject* (`X`), *Unflag* (`U`), the stars (`0`–`5`), the colour swatches (`6`–`9` for the first four), *Pick this, reject the rest* (Shift+P) |
 | Series compare | the photo, *Open in the series viewer* |
@@ -127,8 +136,9 @@ Controls whose tooltip names a key or needs a word of its own:
 ### APP-002.10 – A decision control never swallows a press
 
 - **Given** *Pick*, *Reject*, *Unflag*, a star, a colour swatch, *Keep RAW*, *Pick this, reject the
-  rest*, the undo toast's *Reject the other N*, or *Undo* and *Next* among the decision buttons, on
-  a touch screen
+  rest*, *Reject the rest*, the undo toast's *Reject the other N*, *Pick*, *Reject* and *Pick this,
+  reject the other N* in *Copies and similar*, the colour labels and *Keep RAW* in the selection's
+  *More* menu, or *Undo* and *Next* among the decision buttons, on a touch screen
 - **When** a finger stays on it, however long, and lifts
 - **Then** no tooltip shows and the click is not swallowed, so the press decides; the tooltip
   shows on mouse hover and keyboard focus as before
@@ -169,7 +179,9 @@ Controls whose tooltip names a key or needs a word of its own:
   too, but no text field
 - **When** it renders
 - **Then** it has the shared tooltip with its name and its key where it has one; no interactive
-  element carries a native `title`, and a lint rule fails on one
+  element carries a native `title`, and a lint rule fails on one, also on a tag chosen at run time;
+  the one exception is a `title` that a `@nextcloud/vue` component sets itself and offers no prop
+  to turn off (the entries of the navigation, its toggle and the options of a select)
 
 ### APP-002.16 – The bubble shows above dialogs and sheets
 
@@ -193,4 +205,4 @@ Controls whose tooltip names a key or needs a word of its own:
 | 2026-12-10 | The file marker's tooltip becomes a bubble with a sentence and a legend (APP-002.11, GRID-001.37) |
 | 2026-12-21 | A tooltip on every control, the bubble kept 1.5 s after a long press, hold and drag controls, the reason of a control that cannot run (APP-002.12 to .16, gaps; photo editing step E28); the decision controls keep APP-002.10 |
 | 2026-12-22 | The mode label of the toolbar and the loupe's title row has a tooltip (BROWSE-002.18, honeycomb-603) |
-| 2026-12-25 | APP-002.12 to .16 built: every control has its tooltip, `blockedTip` says why a control cannot run, the lint rule `no-native-title`; focus the app sets after another key shows no tooltip, so one *Escape* closes a dialog (APP-002.2), and neither does a control that comes under the resting mouse (APP-002.1, honeycomb-711) |
+| 2026-12-25 | APP-002.12 to .16 built: every control has its tooltip, `blockedTip` says why a control cannot run, the lint rule `no-native-title`; focus the app sets after another key shows no tooltip, so one *Escape* closes a dialog (APP-002.2), and neither does a control that comes under the resting mouse (APP-002.1, honeycomb-711); every tooltip names its key, and the decisions of *Copies and similar*, *Reject the rest* and the *More* menu keep a slow press (APP-002.10, APP-002.15) |

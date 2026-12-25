@@ -27,6 +27,7 @@ import { doubleTaps } from '../logic/double-tap.ts'
 import { imageMember } from '../logic/image-tiers.ts'
 import { SERIES_GAP_SECONDS } from '../logic/series.ts'
 import { seriesSubtitle } from '../series/series-subtitle.ts'
+import { keyCap } from '../shared/hotkeys-flow.ts'
 import { formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
 import { observeElementSize } from '../shared/observe-size.ts'
 import { tip } from '../shared/tooltip-flow.ts'
@@ -220,7 +221,7 @@ function pickActive() {
 				<NcButton
 					v-else
 					variant="primary"
-					v-bind="tip(t('honeycomb', 'Close'))"
+					v-bind="tip(t('honeycomb', 'Close'), keyCap('close'))"
 					@click="emit('close')">
 					{{ t('honeycomb', 'Close') }}
 				</NcButton>

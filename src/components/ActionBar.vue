@@ -12,6 +12,7 @@ import ColourLabels from './ColourLabels.vue'
 import FlagButtons from './FlagButtons.vue'
 import StarRating from './StarRating.vue'
 import { useEditEntry } from '../edit/edit-button.ts'
+import { keyCap } from '../shared/hotkeys-flow.ts'
 import { t } from '../shared/l10n.ts'
 import { blockedTip } from '../shared/tooltip-flow.ts'
 
@@ -75,7 +76,7 @@ const blocked = computed(() => {
 				class="action-bar__keep-raw"
 				:aria-pressed="props.common.keepRaw === true"
 				:aria-label="props.common.canKeepRaw ? t('honeycomb', 'Keep RAW') : t('honeycomb', 'Keep RAW: only for pairs')"
-				v-bind="blockedTip(t('honeycomb', 'Keep RAW'), blocked ?? (props.common.canKeepRaw ? null : t('honeycomb', 'only for pairs')), undefined, true)"
+				v-bind="blockedTip(t('honeycomb', 'Keep RAW'), blocked ?? (props.common.canKeepRaw ? null : t('honeycomb', 'only for pairs')), keyCap('keep-raw'), true)"
 				@click="emit('decide', { kind: 'keepRaw' })">
 				{{ t('honeycomb', 'Keep RAW') }}
 			</button>
@@ -84,7 +85,7 @@ const blocked = computed(() => {
 				type="button"
 				class="action-bar__tags"
 				:aria-label="t('honeycomb', 'Tags')"
-				v-bind="blockedTip(t('honeycomb', 'Tags'), blocked)"
+				v-bind="blockedTip(t('honeycomb', 'Tags'), blocked, keyCap('tag'))"
 				@click="emit('tag')">
 				<AppIcon name="tag" />
 				<span class="action-bar__tags-text">{{ t('honeycomb', 'Tags') }}</span>

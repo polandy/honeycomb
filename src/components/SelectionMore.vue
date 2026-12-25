@@ -24,8 +24,10 @@ import { vEntry } from '../edit/aria-disabled.ts'
 import { pasteSettingsText } from '../edit/copy-text.ts'
 import { COMPARED } from '../grid/grid-toolbar.ts'
 import { COLOUR_LABELS } from '../logic/decision.ts'
+import { colourLabelKey } from '../logic/hotkeys.ts'
 import { menuEntries } from '../logic/series-menu.ts'
 import { entryText, seriesCaption } from '../series/series-menu-text.ts'
+import { keyCap } from '../shared/hotkeys-flow.ts'
 import { t } from '../shared/l10n.ts'
 import { blockedTip, tip } from '../shared/tooltip-flow.ts'
 
@@ -73,41 +75,41 @@ const entries = computed(() => menuEntries(props.seriesOffer).map((entry) => ({ 
 			<NcActionButton
 				v-for="label in COLOUR_LABELS"
 				:key="label"
-				v-entry="{ tip: blockedTip(colourLabelName(label), props.decisionsBlocked) }"
+				v-entry="{ tip: blockedTip(colourLabelName(label), props.decisionsBlocked, colourLabelKey(label), true) }"
 				closeAfterClick
 				:modelValue="props.common.colourLabel === label"
 				@click="emit('label', label)">
 				{{ colourLabelName(label) }}
 			</NcActionButton>
-			<NcActionButton v-entry="{ tip: blockedTip(t('honeycomb', 'No label'), props.decisionsBlocked) }" closeAfterClick @click="emit('label', null)">
+			<NcActionButton v-entry="{ tip: blockedTip(t('honeycomb', 'No label'), props.decisionsBlocked, undefined, true) }" closeAfterClick @click="emit('label', null)">
 				{{ t('honeycomb', 'No label') }}
 			</NcActionButton>
 			<NcActionSeparator />
 		</template>
 		<NcActionButton
 			v-if="has('keepRaw')"
-			v-entry="{ tip: blockedTip(t('honeycomb', 'Keep RAW'), keepRawBlocked) }"
+			v-entry="{ tip: blockedTip(t('honeycomb', 'Keep RAW'), keepRawBlocked, keyCap('keep-raw'), true) }"
 			closeAfterClick
 			@click="emit('keepRaw')">
 			{{ t('honeycomb', 'Keep RAW') }}
 		</NcActionButton>
 		<NcActionButton
 			v-if="has('tags')"
-			v-entry="{ tip: blockedTip(t('honeycomb', 'Tags'), props.decisionsBlocked) }"
+			v-entry="{ tip: blockedTip(t('honeycomb', 'Tags'), props.decisionsBlocked, keyCap('tag')) }"
 			closeAfterClick
 			@click="emit('tag')">
 			{{ t('honeycomb', 'Tags') }}
 		</NcActionButton>
 		<NcActionButton
 			v-if="has('download')"
-			v-entry="{ tip: blockedTip(t('honeycomb', 'Download'), none ?? (props.downloadBusy ? preparingDownloadText() : null)) }"
+			v-entry="{ tip: blockedTip(t('honeycomb', 'Download'), none ?? (props.downloadBusy ? preparingDownloadText() : null), keyCap('download')) }"
 			closeAfterClick
 			@click="emit('download')">
 			{{ t('honeycomb', 'Download') }}
 		</NcActionButton>
 		<NcActionButton
 			v-if="has('move')"
-			v-entry="{ tip: blockedTip(t('honeycomb', 'Move…'), none ?? props.moveBlocked) }"
+			v-entry="{ tip: blockedTip(t('honeycomb', 'Move…'), none ?? props.moveBlocked, keyCap('move')) }"
 			closeAfterClick
 			:description="props.moveBlocked ?? ''"
 			@click="emit('move')">
@@ -115,7 +117,7 @@ const entries = computed(() => menuEntries(props.seriesOffer).map((entry) => ({ 
 		</NcActionButton>
 		<NcActionButton
 			v-if="has('copy')"
-			v-entry="{ tip: blockedTip(t('honeycomb', 'Copy…'), none ?? props.copyBlocked) }"
+			v-entry="{ tip: blockedTip(t('honeycomb', 'Copy…'), none ?? props.copyBlocked, keyCap('copy')) }"
 			closeAfterClick
 			:description="props.copyBlocked ?? ''"
 			@click="emit('copy')">
