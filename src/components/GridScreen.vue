@@ -11,6 +11,7 @@ import type { ReductionPlan } from '../logic/series-reduction.ts'
 import type { Series } from '../logic/series.ts'
 
 import { computed, nextTick, shallowRef, useTemplateRef, watch } from 'vue'
+import GridExportDialog from '../edit/GridExportDialog.vue'
 import CullEmptyState from './CullEmptyState.vue'
 import FilterBar from './FilterBar.vue'
 import GridDoneBand from './GridDoneBand.vue'
@@ -27,6 +28,7 @@ import SelectionBar from './SelectionBar.vue'
 import SeriesReduction from './SeriesReduction.vue'
 import SimilarityStrip from './SimilarityStrip.vue'
 import { useCullContext } from '../cull/cull-context.ts'
+import { useGridExport } from '../edit/use-grid-export.ts'
 import { useGridPaste } from '../edit/use-grid-paste.ts'
 import { useBarOnScroll } from '../grid/bar-on-scroll.ts'
 import { useGridSubtree } from '../grid/grid-subtree.ts'
@@ -43,7 +45,7 @@ import { filesOffText, tailText } from '../search/search-text.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 import { useMediaQuery } from '../shared/media-query.ts'
 
-const { cull, selection, decide, clearFlags, reduceSeries, xmpExport, editSeries, deleting, moving, copying, downloading, resume, seriesCompare, tagEntry, headerShown, home, folderTree, sections, openLoupe, openSettings, loupe, unsaved, saves, settings, updateSettings, imageUrl, loads, originalsProtected } = useCullContext()
+const { cull, selection, decide, clearFlags, reduceSeries, xmpExport, editSeries, deleting, moving, copying, downloading, resume, seriesCompare, tagEntry, headerShown, home, folderTree, sections, openLoupe, openSettings, loupe, toast, unsaved, saves, settings, updateSettings, imageUrl, loads, originalsProtected } = useCullContext()
 const { folderSet, pictures, folderPaths, folders, grouped, view, progress, capped, filters, activeFilters, empty, sortOrder, filtersOpen, pickerOpen, groupByFolder, tileSize } = cull
 const search = folderTree?.search
 /** Whether search results take the grid's place, not a found folder (SEARCH-003). */
@@ -55,6 +57,7 @@ const shownSelection = computed(() => (searching.value && search !== undefined ?
 const selecting = computed(() => shownSelection.value.selecting.value)
 const selected = computed(() => shownSelection.value.selected.value)
 const pasting = useGridPaste({ selected: () => selected.value, writabilityOf: cull.writabilityOf, offers: () => !searching.value, note: cull.note })
+const exporting = useGridExport({ selected: () => selected.value, listed: () => pictures.value, isSelecting: () => selection.selecting.value, writabilityOf: cull.writabilityOf, offers: () => !searching.value, say: toast })
 
 /** The bar hides below the drawer breakpoint, where its row is dear (APP-006.7). */
 const narrow = useMediaQuery('(max-width: 1023px)')
@@ -378,6 +381,7 @@ defineExpose({ grid })
 			:originalsProtected="originalsProtected || searching"
 			:pasteOffered="pasting.offered.value"
 			:pasteBlocked="pasting.blocked.value"
+			v-bind="exporting.bar.value"
 			:downloadBusy="downloading.busy.value"
 			:rawRemovable="deleting.rawRemovableOf(selected)"
 			@decide="decide($event, selected)"
@@ -390,6 +394,7 @@ defineExpose({ grid })
 			@pasteSettings="pasting.start"
 			@removeRaws="deleting.removeRawsOf(selected)"
 			@series="editSeries($event, selected)" />
+		<GridExportDialog :exporting="exporting" />
 		<SeriesReduction
 			v-if="reduction !== null"
 			:plan="reduction"

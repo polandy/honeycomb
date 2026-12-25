@@ -68,7 +68,7 @@ export async function readSaved(context: PasteContext, picture: Picture<ListingE
 		} while (context.pending.value > 0)
 		return 'edit' in answer ? answer.edit : failure(answer.failed)
 	} catch (error) {
-		logger.warn('Could not read the edit of a photo to paste onto or take back', { error })
+		logger.warn('Could not read the saved edit of a photo', { error })
 		return failure(navigator.onLine ? FAILED : UNREACHABLE)
 	}
 }

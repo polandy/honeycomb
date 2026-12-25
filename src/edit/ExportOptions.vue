@@ -6,16 +6,14 @@
 import type { useExport } from './use-export.ts'
 
 import { computed, nextTick, useTemplateRef, watch } from 'vue'
-import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwitch'
 import ExportChoice from './ExportChoice.vue'
 import ExportFolderRow from './ExportFolderRow.vue'
+import ExportLook from './ExportLook.vue'
 import { ENTER_KEY } from '../shared/dialog-keys.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 import { t } from '../shared/l10n.ts'
-import { tip } from '../shared/tooltip-flow.ts'
 import { EXPORT_TARGET } from './export-target.ts'
-import { downloadText, EXPORT_ENDING, nextcloudFolderText, qualityLabel, qualityTip, sizeLabel, sizeTip } from './export-text.ts'
-import { QUALITIES } from './use-export.ts'
+import { downloadText, EXPORT_ENDING, nextcloudFolderText } from './export-text.ts'
 
 const props = defineProps<{
 	/** The export whose choices these are. */
@@ -42,8 +40,7 @@ const targets = [
 	{ id: EXPORT_TARGET.FOLDER, label: nextcloudFolderText(), tip: t('honeycomb', 'Save the copy in your files'), icon: 'folder' },
 	{ id: EXPORT_TARGET.DOWNLOAD, label: downloadText(), tip: t('honeycomb', 'Save the copy on this device'), icon: 'download' },
 ] as const
-const sizeChoices = computed(() => sizes.value.map(({ id }) => ({ id, label: sizeLabel(id), tip: sizeTip(id) })))
-const qualities = QUALITIES.map((id) => ({ id, label: qualityLabel(id), tip: qualityTip(id) }))
+const sizeIds = computed(() => sizes.value.map(({ id }) => id))
 
 // A default name that the edit's read corrects is as selected as the one before, so typing still replaces it.
 watch(() => options.name, (name, before) => {
@@ -104,96 +101,8 @@ defineExpose({ nameField })
 			aria-live="polite">
 			{{ nameProblem ?? takenNote }}
 		</p>
-		<span class="export-options__label" aria-hidden="true">{{ t('honeycomb', 'Size') }}</span>
-		<ExportChoice
-			class="export-options__sizes"
-			:label="t('honeycomb', 'Size')"
-			:choices="sizeChoices"
-			:chosen="options.size"
-			@update:chosen="set({ size: $event })" />
-		<span class="export-options__label" aria-hidden="true">{{ t('honeycomb', 'Quality') }}</span>
-		<ExportChoice
-			:label="t('honeycomb', 'Quality')"
-			:choices="qualities"
-			:chosen="options.quality"
-			@update:chosen="set({ quality: $event })" />
-		<NcCheckboxRadioSwitch
-			class="export-options__whole"
-			:modelValue="options.removeLocation"
-			v-bind="tip(t('honeycomb', 'Leave the place out of the copy'))"
-			@update:modelValue="set({ removeLocation: $event === true })">
-			{{ t('honeycomb', 'Remove the location from the copy') }}
-		</NcCheckboxRadioSwitch>
+		<ExportLook :options="options" :sizes="sizeIds" @change="set" />
 	</div>
 </template>
 
-<style scoped>
-.export-options {
-	display: grid;
-	align-items: center;
-	grid-template-columns: calc(var(--default-grid-baseline) * 18) minmax(0, 1fr);
-	gap: calc(var(--default-grid-baseline) * 3);
-}
-
-.export-options__whole {
-	grid-column: 1 / -1;
-}
-
-.export-options__label {
-	color: var(--color-text-maxcontrast);
-}
-
-.export-options__name {
-	position: relative;
-	display: flex;
-}
-
-/* Two classes outrank Nextcloud's margin and padding for inputs. */
-.export-options .export-options__field {
-	width: 100%;
-	min-height: var(--default-clickable-area);
-	margin: 0;
-	padding-inline-end: calc(var(--default-grid-baseline) * 12);
-}
-
-.export-options__field::selection {
-	background: var(--color-primary-element);
-	color: var(--color-primary-element-text);
-}
-
-.export-options__ending {
-	position: absolute;
-	inset-block: 0;
-	inset-inline-end: calc(var(--default-grid-baseline) * 3);
-	display: flex;
-	align-items: center;
-	color: var(--color-text-maxcontrast);
-	pointer-events: none;
-}
-
-/* Its two lines are there without a text too, so nothing below moves. */
-.export-options__hint {
-	display: -webkit-box;
-	overflow: hidden;
-	grid-column: 1 / -1;
-	height: 2.8em;
-	margin: calc(var(--default-grid-baseline) * -2) 0 0;
-	color: var(--color-text-maxcontrast);
-	font-size: var(--font-size-small);
-	line-height: 1.4;
-	text-align: end;
-	overflow-wrap: anywhere;
-	-webkit-box-orient: vertical;
-	-webkit-line-clamp: 2;
-}
-
-.export-options__hint--problem {
-	color: var(--color-error-text);
-}
-
-/* Room for every size, listed or not, so a photo that loads moves none. */
-.export-options__sizes {
-	grid-auto-flow: row;
-	grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-</style>
+<style scoped src="./export-options.css" />

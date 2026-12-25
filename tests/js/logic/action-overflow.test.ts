@@ -95,4 +95,14 @@ describe('planActionBar', () => {
 		expect(barActions(false)).not.toContain('pasteSettings')
 		expect(barActions(true, true)).toContain('pasteSettings')
 	})
+	// spec: EDIT-008.16, GRID-003.22
+	it('holds Export in More at every width, after Paste settings, and gives it no button', () => {
+		const present = barActions(false, true, true)
+
+		expect(plan(1900, present)).toEqual({ labels: true, ratingFolded: false, overflow: ['pasteSettings', 'export'] })
+		expect(plan(0, present).overflow).toEqual(['pasteSettings', 'export'])
+		expect(plan(300, present).overflow.slice(0, 3)).toEqual(['pasteSettings', 'export', 'removeRaws'])
+		expect(barActions(false, true)).not.toContain('export')
+		expect(barActions(true, false, true)).toContain('export')
+	})
 })

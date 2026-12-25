@@ -160,23 +160,22 @@ export function failedPictures({ failed }: Pick<PasteResult, 'failed'>): readonl
 }
 
 /** The first count with how many were skipped and failed beside it. */
-function withLeft(first: string, result: Pick<PasteResult | TakenBack, 'skipped' | 'failed'>): string {
-	const failed = failedPictures(result).length
+export function withLeftText(first: string, skipped: number, failed: number): string {
 	return [
 		first,
-		...(result.skipped.length === 0 ? [] : [t('honeycomb', '{count} skipped', { count: formatNumber(result.skipped.length) })]),
+		...(skipped === 0 ? [] : [t('honeycomb', '{count} skipped', { count: formatNumber(skipped) })]),
 		...(failed === 0 ? [] : [t('honeycomb', '{count} failed', { count: formatNumber(failed) })]),
 	].join(', ')
 }
 
 /** What a paste job did: "2 written, 1 skipped". */
 export function outcomeText(result: PasteResult): string {
-	return withLeft(t('honeycomb', '{count} written', { count: formatNumber(result.written.length) }), result)
+	return withLeftText(t('honeycomb', '{count} written', { count: formatNumber(result.written.length) }), result.skipped.length, failedPictures(result).length)
 }
 
 /** What the undo of a paste job did: "2 taken back, 1 skipped". */
 export function takenBackText(answer: TakenBack): string {
-	return withLeft(t('honeycomb', '{count} taken back', { count: formatNumber(answer.taken.length) }), answer)
+	return withLeftText(t('honeycomb', '{count} taken back', { count: formatNumber(answer.taken.length) }), answer.skipped.length, failedPictures(answer).length)
 }
 
 const SKIP_TEXT: Readonly<Record<SkipReason | typeof CHANGED, () => string>> = {
@@ -188,13 +187,19 @@ const SKIP_TEXT: Readonly<Record<SkipReason | typeof CHANGED, () => string>> = {
 
 type Named = { readonly picture: { readonly baseName: string } }
 
+/** The skipped photos by name with their reasons, empty without one. */
+export function skippedText(skipped: PasteResult['skipped'] | TakenBack['skipped']): string {
+	const names = skipped.map(({ picture, reason }) => t('honeycomb', '{name} ({reason})', { name: picture.baseName, reason: SKIP_TEXT[reason]() }, undefined, PLAIN_TEXT)).join(', ')
+	return names === '' ? '' : t('honeycomb', 'Skipped: {names}.', { names }, undefined, PLAIN_TEXT)
+}
+
 /** The done photos by name, in the sentence of `say`, and the skipped ones with their reasons. */
 function namedText(done: readonly Named[], skipped: PasteResult['skipped'] | TakenBack['skipped'], say: (names: string) => string): string {
 	const names = done.map(({ picture }) => picture.baseName).join(', ')
-	const left = skipped.map(({ picture, reason }) => t('honeycomb', '{name} ({reason})', { name: picture.baseName, reason: SKIP_TEXT[reason]() }, undefined, PLAIN_TEXT)).join(', ')
+	const left = skippedText(skipped)
 	return [
 		...(names === '' ? [] : [say(names)]),
-		...(left === '' ? [] : [t('honeycomb', 'Skipped: {names}.', { names: left }, undefined, PLAIN_TEXT)]),
+		...(left === '' ? [] : [left]),
 	].join(' ')
 }
 

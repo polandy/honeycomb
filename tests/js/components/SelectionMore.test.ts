@@ -55,6 +55,21 @@ describe('SelectionMore', () => {
 		expect(item(blocked, 'Paste settings').attributes('aria-disabled')).toBe('true')
 		expect(item(blocked, 'Paste settings').attributes('data-tip')).toBe('Paste settings: Copy settings first')
 	})
+	// spec: EDIT-008.16
+	it('offers Export after Paste settings, and says why it cannot run without running it', async () => {
+		mountTooltip()
+		const free = mountMore({ overflow: ['pasteSettings', 'export', 'removeRaws'] })
+		const blocked = mountMore({ overflow: ['export'], exportBlocked: 'An export is already running.' })
+		await item(free, 'Export').trigger('click')
+		await item(blocked, 'Export').trigger('click')
+
+		expect(free.findAll('button').map((found) => found.text())).toEqual(['Paste settings', 'Export', 'Remove RAWs…'])
+		expect(free.emitted('export')).toEqual([[]])
+		expect(item(free, 'Export').attributes('aria-disabled')).toBeUndefined()
+		expect(blocked.emitted('export')).toBeUndefined()
+		expect(item(blocked, 'Export').attributes('aria-disabled')).toBe('true')
+		expect(item(blocked, 'Export').attributes('data-tip')).toBe('Export: An export is already running.')
+	})
 	// spec: MOVE-006.26
 	it('greys Copy… while a copy runs and names the reason, and with no photo selected', () => {
 		const running = mountMore({ copyBlocked: 'A copy is running' })
