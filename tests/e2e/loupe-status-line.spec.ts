@@ -1,13 +1,17 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import type { Locator } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 
 import { expect, test } from '@playwright/test'
 import { BAR_SETTINGS, E2E_SETTINGS, putSettings } from './cull.ts'
-import { answerLookalikes, openFive } from './loupe-open.ts'
+import { answerLookalikes, openFive, shows } from './loupe-open.ts'
 
 const PHONES = [{ width: 390, height: 844 }, { width: 412, height: 915 }, { width: 360, height: 740 }]
 const PHONE_390 = { width: 390, height: 844 }
+const TOAST_WINDOWS = {
+	'with a mouse': [{ width: 1440, height: 900 }, { width: 1194, height: 834 }, { width: 820, height: 1180 }],
+	'on a phone': [{ width: 412, height: 915 }, { width: 390, height: 844 }, { width: 360, height: 800 }],
+}
 const IPAD_LANDSCAPE = { width: 1180, height: 820 }
 const ROW_HEIGHT = 44
 const LINE_HEIGHT = 28
@@ -176,3 +180,76 @@ test.describe('the loupe header on an iPad in landscape', () => {
 		await page.screenshot({ path: testInfo.outputPath('loupe-header-1180.png'), clip: { x: 0, y: 0, width: 1180, height: 200 } })
 	})
 })
+
+/** Rates a photo and rejects the next, the rating's toast held on screen by a press on it (APP-001.13). */
+async function rateThenReject(page: Page, loupe: Locator): Promise<Locator> {
+	// The first reject's hint is a toast of its own, which the rating's then replaces.
+	await page.keyboard.press('x')
+	await shows(loupe, 'IMG_0002')
+	await page.keyboard.press('4')
+	const toast = page.locator('.undo-toast[role="status"]')
+	await expect(toast).toContainText('Rated IMG_0002')
+	await toast.dispatchEvent('pointerdown')
+	await page.keyboard.press('ArrowRight')
+	await shows(loupe, 'IMG_0003')
+	await page.keyboard.press('x')
+	await expect(loupe.locator('.loupe-status-line__pill')).toContainText('Rejected IMG_0003')
+	await expect(toast).toContainText('Rated IMG_0002')
+	return toast
+}
+
+/** Toast and pill are apart and inside the window, *Undo* is on top, and nothing scrolls sideways. */
+async function expectToastClear(page: Page, loupe: Locator, toast: Locator) {
+	const { width, height } = page.viewportSize()!
+	const size = `at ${width} x ${height}`
+	const pill = loupe.locator('.loupe-status-line__pill')
+	await expect(async () => {
+		const [a, b] = [(await toast.boundingBox())!, (await pill.boundingBox())!]
+		const overlaps = a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height
+		expect(overlaps, `toast ${JSON.stringify(a)} over pill ${JSON.stringify(b)} ${size}`).toBe(false)
+		for (const box of [a, b]) {
+			expect(box.x, size).toBeGreaterThanOrEqual(0)
+			expect(box.y, size).toBeGreaterThanOrEqual(0)
+			expect(box.x + box.width, size).toBeLessThanOrEqual(width)
+			expect(box.y + box.height, size).toBeLessThanOrEqual(height)
+		}
+	}).toPass()
+	await toast.getByRole('button', { name: 'Undo' }).click({ trial: true })
+	expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), size).toBeLessThanOrEqual(0)
+	// Allowed past the window: the filmstrip scrolls (LOUPE-001.19) and the stage's track holds the neighbours.
+	const past = await loupe.evaluate((root) => [...root.querySelectorAll('*')]
+		.filter((element) => !element.closest('.loupe-filmstrip__strip, .loupe-stage__track') && element.getClientRects().length > 0 && element.getBoundingClientRect().right > window.innerWidth + 0.5)
+		.map((element) => `${element.tagName}.${element.getAttribute('class')}`))
+	expect(past, `elements past the viewport ${size}`).toEqual([])
+}
+
+for (const [kind, viewports] of Object.entries(TOAST_WINDOWS)) {
+	for (const filmstripPinned of [false, true]) {
+		test.describe(`the undo toast ${kind}, the filmstrip ${filmstripPinned ? 'pinned and the info panel open' : 'over the photo'}`, () => {
+			test.use({ viewport: viewports[0]!, hasTouch: kind === 'on a phone' })
+
+			// spec: LOUPE-002.36
+			test('stays clear of the status line, its Undo in reach', async ({ page }, testInfo) => {
+				await putSettings(page, { ...BAR_SETTINGS, filmstripPinned })
+				const loupe = await openFive(page, APART)
+				const toast = await rateThenReject(page, loupe)
+				if (filmstripPinned) {
+					await page.keyboard.press('i')
+					await expect(loupe.locator('.loupe-info')).toBeVisible()
+				}
+				for (const viewport of viewports) {
+					await page.setViewportSize(viewport)
+					await expectToastClear(page, loupe, toast)
+					await page.screenshot({ path: testInfo.outputPath(`toast-${viewport.width}.png`) })
+				}
+				if (kind === 'with a mouse') {
+					await page.setViewportSize(viewports[0]!)
+					// A real click would release the press that holds the toast.
+					await loupe.getByRole('button', { name: 'Toggle Nextcloud navigation' }).dispatchEvent('click')
+					await expect(loupe).toHaveClass(/photo-loupe--below-header/)
+					await expectToastClear(page, loupe, toast)
+				}
+			})
+		})
+	}
+}

@@ -3,7 +3,9 @@
 import type { Locator } from '@playwright/test'
 
 import { expect, test } from '@playwright/test'
-import { openLoupe } from './cull.ts'
+import { randomUUID } from 'node:crypto'
+import { cullFolder, E2E_SETTINGS, openLoupe, putSettings, resetViewState } from './cull.ts'
+import { CLIP, createFolder, JPEG, RAW, upload } from './files.ts'
 import { emulateIpad, IPAD_MINI } from './touch-targets.ts'
 
 /** Checks the series frame hugs the photo row: the strip, the frame and its tab are as high as the photos, the tab right before the first. */
@@ -40,4 +42,51 @@ test.describe('with a finger', () => {
 			await expectFrameHugsPhotos(await openLoupe(page))
 		})
 	}
+})
+
+// spec: LOUPE-001.47
+test('shows the video tile and the photo fallback for thumbnails that answer 404, the strip unmoved and its marks on top', async ({ page }, testInfo) => {
+	await page.route('**/api/v1/image?*', (route) => route.fulfill({ status: 404 }))
+	await page.goto('/index.php/apps/honeycomb/')
+	await resetViewState(page)
+	await putSettings(page, {})
+	const folder = `Strip ${randomUUID().slice(0, 8)}`
+	await createFolder(page, folder)
+	await upload(page, `${folder}/IMG_0001.jpg`, JPEG)
+	await upload(page, `${folder}/IMG_0001.CR3`, RAW)
+	await upload(page, `${folder}/clip.webm`, CLIP)
+	await cullFolder(page, folder)
+	const tile = page.getByRole('gridcell', { name: /^IMG_0001/ })
+	await expect(tile).toHaveClass(/photo-tile--failed/)
+	// The first click on a failed tile loads its preview again, the second opens it (GRID-001.23).
+	await tile.click()
+	await tile.click()
+	const loupe = page.getByRole('dialog', { name: 'Loupe' })
+	await loupe.getByRole('dialog', { name: 'How to cull' }).getByRole('button', { name: 'Got it' }).click()
+	await page.keyboard.press('p')
+	const strip = loupe.getByRole('navigation', { name: 'Filmstrip' })
+	const photo = strip.getByRole('button', { name: 'IMG_0001' })
+	const video = strip.getByRole('button', { name: 'clip' })
+
+	await expect(photo.locator('.preview-fallback')).toBeVisible()
+	await expect(video.locator('.preview-fallback')).toBeVisible()
+	await expect(video.locator('.video-mark')).toBeVisible()
+	await expect(photo.locator('.video-mark')).toHaveCount(0)
+	await expect(strip.locator('img')).toHaveCount(0)
+	const [first, second] = [(await photo.boundingBox())!, (await video.boundingBox())!]
+	expect([first.width, first.height, second.width, second.height]).toEqual([56, 56, 56, 56])
+	expect(Math.abs(second.x - first.x)).toBe(56)
+	for (const mark of [photo.locator('.loupe-filmstrip__kind'), photo.locator('.loupe-filmstrip__flag')]) {
+		await expect(mark).toBeVisible()
+		expect(await mark.evaluate((element) => {
+			const box = element.getBoundingClientRect()
+			// The marks take no taps, which would hide them from the hit test.
+			;(element as HTMLElement).style.pointerEvents = 'auto'
+			const hit = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2)
+			return element.contains(hit)
+		})).toBe(true)
+	}
+	await strip.screenshot({ path: testInfo.outputPath('filmstrip-no-preview.png') })
+	await page.screenshot({ path: testInfo.outputPath('loupe-filmstrip-no-preview.png') })
+	await putSettings(page, E2E_SETTINGS)
 })
