@@ -88,8 +88,8 @@ disabled, as the server stores the copy whether or not the browser still listens
 then still ends with the toast. After a failed upload *Try again* sends the same copy without
 another render, and another folder, name or target clears the message. When the answer is lost after
 everything was sent, or a gateway answers `502` or `504` in the server's place, the dialog says that
-the copy may be there. When the folder is in the listing on the screen, that is read again; the
-loupe stays on its photo.
+the copy may be there. When the folder is in the listing on the screen, that is read again, also
+after *Try again* or *Undo* on the grid once the loupe is closed; an open loupe stays on its photo.
 
 **The store.** `POST /api/v1/exports` takes the multipart fields `folder`, `name` (with `.jpg`) and
 `file` and answers `201` with `{ "fileId", "etag", "path", "name" }`. It is limited like every

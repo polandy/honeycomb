@@ -52,8 +52,10 @@ export function useExportUploads({ context, say, isListed = () => false, store =
 	}
 
 	/** Uploads the copy into its folder; a failure no dialog shows stays on the screen and offers the same upload again. */
-	return async function send(copy: Copy, request: Parameters<typeof storeExport>[1] = {}, dialog = NO_DIALOG): Promise<void> {
-		const reload = isListed(copy.folder) ? context.app.reloadFolder : () => undefined
+	return async function send(copy: Copy, request: Parameters<typeof storeExport>[1] = {}, dialog = NO_DIALOG, isOnScreen = isListed(copy.folder)): Promise<void> {
+		const reload = isOnScreen ? context.app.reloadFolder : () => undefined
+		// The loupe that knows the listing may be closed by then, so what was listed stays so.
+		const sendAgain = () => send(copy, {}, NO_DIALOG, isOnScreen || isListed(copy.folder))
 		running.value += 1
 		try {
 			const stored = await store(copy, request)
@@ -70,7 +72,7 @@ export function useExportUploads({ context, say, isListed = () => false, store =
 			if (isStopped) {
 				context.sayError(exportStoppedText())
 			} else if (!isShown) {
-				context.sayError(storeFailureText(error), { label: t('honeycomb', 'Try again'), run: () => fireAndLog(send(copy), 'upload the copy again') })
+				context.sayError(storeFailureText(error), { label: t('honeycomb', 'Try again'), run: () => fireAndLog(sendAgain(), 'upload the copy again') })
 			}
 		} finally {
 			running.value -= 1
