@@ -222,7 +222,7 @@ for (const [device, sizes] of Object.entries(SCREENS)) {
 			const { x, y, width, height } = each.getBoundingClientRect()
 			return [x, y, width, height].map(Math.round).join()
 		}))
-		for (const size of sizes) {
+		for (const [index, size] of sizes.entries()) {
 			await page.setViewportSize(size)
 			await test.step(`${size.width} x ${size.height}`, async () => {
 				expect(await pastTheEdge(page)).toEqual({ beyond: [], scrolls: false })
@@ -230,15 +230,13 @@ for (const [device, sizes] of Object.entries(SCREENS)) {
 				expect(box.y).toBeGreaterThanOrEqual(0)
 				expect(box.y + box.height).toBeLessThanOrEqual(size.height)
 				const before = await boxes()
-				await dialog.getByRole('radio', { name: '1600 px' }).click()
+				await dialog.getByRole('radio', { name: index % 2 === 0 ? '1600 px' : 'Original' }).click()
 				await dialog.getByRole('textbox', { name: 'File name' }).fill('a/b')
 				await expect(dialog.getByRole('button', { name: 'Download', exact: true })).toHaveAttribute('aria-disabled', 'true')
 				expect(await boxes()).toEqual(before)
 				await ready(page)
 				expect(await boxes()).toEqual(before)
-				await dialog.getByRole('radio', { name: 'Original' }).click()
 				await dialog.getByRole('textbox', { name: 'File name' }).fill('harbour')
-				await ready(page)
 			})
 		}
 	})
