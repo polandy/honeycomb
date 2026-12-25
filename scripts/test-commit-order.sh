@@ -37,7 +37,7 @@ fresh() {
 expect() {
   local name=$1 want=$2 text=${3-} got
   if (cd "$work" && "$repo/scripts/commit-order.sh") >"$work/out" 2>&1; then got=pass; else got=fail; fi
-  if [ "$got" != "$want" ] || ! grep -qF -- "$text" "$work/out"; then
+  if [ "$got" != "$want" ] || [[ $(<"$work/out") != *"$text"* ]]; then
     echo "FAIL $name: want $want '$text' got $got"
     cat "$work/out"
     failed=1
