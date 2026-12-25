@@ -51,12 +51,15 @@ after the current photo. Only one such export runs at a time.
 At the end the bar says how many copies are in the folder. Its details list the copies and each photo
 that failed, with the reason. When the folder is gone, your storage is full or the connection is
 lost, the export ends early. **Try again** exports the photos that have no copy yet. **Undo** moves
-the copies to the trash bin and names each one that stayed, for example because you changed it. If
-the copies are in the folder you are looking at, they appear once you leave the selection.
+the copies to the trash bin and names each one that stayed, for example because you changed it.
+
+Copies in the folder you are looking at appear once you leave the selection, also after an export
+of one selected photo.
 
 ## When it does not work
 
-With one photo the dialog tells you, with several the details of the bar do.
+With one photo the dialog tells you, with several the details of the bar do. *Download* is a way out
+only for one photo.
 
 For one photo the dialog stays open with your choices, and nothing was exported unless it says otherwise.
 
@@ -66,4 +69,6 @@ For one photo the dialog stays open with your choices, and nothing was exported 
 | Your storage is full | Free some space, or choose *Download* |
 | This copy is too large for your server | Choose a smaller size or quality. Your admin sets the limit with PHP's `upload_max_filesize` and `post_max_size` |
 | No connection | Try again once you are online |
+| This browser cannot open the photo | Try another browser, or export the photo from another device |
+| The photo's file is damaged | Open the original in another program. If it is broken there too, restore an older version in Nextcloud Files |
 | The server did not answer. The copy may be in the folder already | Look into the folder before you try again |

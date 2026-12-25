@@ -18,6 +18,8 @@ export interface UploadDeps {
 	readonly say: (text: string, action?: ToastAction | null) => void
 	/** Whether a file in the folder is in the listing on the screen, which then shows the copy. */
 	readonly isListed?: (folder: string) => boolean
+	/** Shows the listed folder as it is now; a caller may wait with it. */
+	readonly listAgain?: (folder: string) => void
 	readonly store?: typeof storeExport
 	readonly offersUndo?: typeof pageOffersUndo
 	readonly undo?: typeof undoExport
@@ -38,7 +40,7 @@ interface UploadDialog {
 const NO_DIALOG: UploadDialog = { onStored: () => undefined, onEnded: () => false }
 
 /** The uploads of finished copies, which outlive their dialog and tell how they ended (EDIT-008.11, .14). */
-export function useExportUploads({ context, say, isListed = () => false, store = storeExport, offersUndo = pageOffersUndo, undo = undoExport, guardLeaving = useLeaveGuard }: UploadDeps) {
+export function useExportUploads({ context, say, isListed = () => false, listAgain = () => context.app.reloadFolder(), store = storeExport, offersUndo = pageOffersUndo, undo = undoExport, guardLeaving = useLeaveGuard }: UploadDeps) {
 	const running = shallowRef(0)
 	guardLeaving(() => running.value > 0)
 
@@ -53,7 +55,7 @@ export function useExportUploads({ context, say, isListed = () => false, store =
 
 	/** Uploads the copy into its folder; a failure no dialog shows stays on the screen and offers the same upload again. */
 	return async function send(copy: Copy, request: Parameters<typeof storeExport>[1] = {}, dialog = NO_DIALOG, isOnScreen = isListed(copy.folder)): Promise<void> {
-		const reload = isOnScreen ? context.app.reloadFolder : () => undefined
+		const reload = isOnScreen ? () => listAgain(copy.folder) : () => undefined
 		// The loupe that knows the listing may be closed by then, so what was listed stays so.
 		const sendAgain = () => send(copy, {}, NO_DIALOG, isOnScreen || isListed(copy.folder))
 		running.value += 1

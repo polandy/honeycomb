@@ -146,8 +146,8 @@ with both targets. More than one picture opens the dialog for several photos:
 - The summary counts the photos and what is left out: "12 photos, 2 videos are left out." Left out
   are the pictures Edit is not offered for: videos, read-only photos and photos in Immich.
 - The folder starts as for one photo, with the first photo of the selection. The focus starts on
-  *Export*, so `Enter` exports. Over the grid both dialogs follow the theme, over the loupe the
-  stage.
+  *Export*, so `Enter` exports, and with a finger on the dialog's heading. Over the grid both
+  dialogs follow the theme, over the loupe the stage.
 
 *Export* closes the dialog and starts a background job (feedback concept, F3) with the strip and the
 panel of the delete job. The photos are exported in the order of the grid, one at a time: load,
@@ -168,6 +168,8 @@ One such job runs at a time: a second start is refused with "An export is alread
 one photo can still be exported in its own dialog. The run lives in the page, which asks before it
 is left meanwhile. When the folder is in the listing on the screen, that is read again after a run or
 an *Undo*, but only once the selection has ended and no edit is open, as a new listing would end both.
+Several runs in one selection, also into other folders, give one new listing. The export of one
+selected photo waits in the same way.
 
 **From Edit.** The edit is saved first and stays open. That save shows no message with *Undo*, as
 *Undo* there would change the edit under the open sliders. A failed save says so and opens no

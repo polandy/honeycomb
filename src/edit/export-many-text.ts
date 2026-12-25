@@ -6,6 +6,7 @@ import type { SkipReason } from './paste-edit.ts'
 
 import { EXPORT_FAILURE, ExportError } from '../api/index.ts'
 import { ExportMetadataError } from '../logic/edit/export-metadata.ts'
+import { EDITED_SUFFIX, UNEDITED_SUFFIX } from '../logic/edit/export-name.ts'
 import { isUnanswered } from '../logic/flag-settle.ts'
 import { UNREACHABLE } from '../logic/sidecar-sync.ts'
 import { stoppedText } from '../shared/feedback-text.ts'
@@ -107,9 +108,12 @@ export function manyLeadText(): string {
 	return t('honeycomb', 'A new JPEG of each photo with its edit applied. The originals and their sidecars stay as they are.')
 }
 
+/** The ending with a word joiner after its hyphen, so no line breaks there. */
+const unbroken = (ending: string) => ending.replace('-', '-\u2060')
+
 /** The names of the copies, which the dialog for several photos does not ask for. */
 export function manyNamesText(): string {
-	return t('honeycomb', 'Names: the photo\'s name with -edited or -export.')
+	return t('honeycomb', 'Names: the photo\'s name with {edited} or {unedited}.', { edited: unbroken(EDITED_SUFFIX), unedited: unbroken(UNEDITED_SUFFIX) })
 }
 
 /** Why a second run does not start. */

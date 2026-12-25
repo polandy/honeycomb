@@ -3,7 +3,6 @@
 import type { ListingEntry, SourceEntry } from '../logic/listing.ts'
 import type { Picture } from '../logic/pairing.ts'
 import type { Writability } from '../logic/writability.ts'
-import type { ToastAction } from '../shared/toast.ts'
 
 import { computed, watch } from 'vue'
 import { focusKeeper } from './copy-focus.ts'
@@ -19,7 +18,7 @@ const WRITABLE: Writability = 'writable'
 const SELECTION_BAR = '.selection-bar'
 
 /** The grid whose selection is exported. */
-interface ExportedGrid {
+interface ExportedGrid extends Omit<Parameters<typeof useExport>[0], 'context' | 'isListed' | 'listAgain'> {
 	/** The selected pictures in the order of the view. */
 	readonly selected: () => readonly Picture<SourceEntry>[]
 	/** The pictures of the open folder set. */
@@ -28,16 +27,16 @@ interface ExportedGrid {
 	readonly writabilityOf: (picture: Picture<SourceEntry>) => Writability
 	/** Whether the shown pictures allow editing at all. */
 	readonly offers: () => boolean
-	readonly say: (text: string, action?: ToastAction | null) => void
 }
 
 /** *Export* of the grid's selection: one photo in the ordinary dialog, several as a job (EDIT-008.16). */
-export function useGridExport({ selected, listed, isSelecting, writabilityOf, offers, say }: ExportedGrid) {
+export function useGridExport({ selected, listed, isSelecting, writabilityOf, offers, ...seams }: ExportedGrid) {
 	const context = useEditContext()
 	const mayWrite = (picture: Picture<SourceEntry>) => writabilityOf(picture) === WRITABLE
 	const isListed = (folder: string) => isListedFolder(listed(), folder)
-	const one = context === null ? null : useExport({ context, say, isListed })
-	const many = context === null ? null : useExportMany(context, { mayWrite, isListed, isSelecting })
+	const origin = { mayWrite, isListed, isSelecting }
+	const one = context === null ? null : useExport({ ...seams, context, isListed, listAgain: (folder) => context.exportJob.listAgain(folder, origin) })
+	const many = context === null ? null : useExportMany(context, origin)
 	let giveFocusBack = (): void => undefined
 
 	/** Why it cannot run, null when it can. */

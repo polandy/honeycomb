@@ -6,9 +6,10 @@ import type { Picture } from '../logic/pairing.ts'
 import type { Job, JobRow, StripJob } from '../shared/jobs.ts'
 import type { EditContext } from './edit-context.ts'
 import type { ManyResult, RunDeps, RunOptions } from './export-run.ts'
+import type { ListingOrigin } from './listing-reload.ts'
 import type { RunPhase } from './run-phase.ts'
 
-import { computed, onScopeDispose, ref, shallowRef, watch } from 'vue'
+import { computed, onScopeDispose, ref, shallowRef } from 'vue'
 import { runCounts } from '../logic/edit/export-many.ts'
 import { stoppingText } from '../shared/feedback-text.ts'
 import { EXPORT_JOB_KIND } from '../shared/jobs.ts'
@@ -19,6 +20,7 @@ import { copiesDoneText, copiesText, exportedManyText, exportingText, exportRunn
 import { runMany } from './export-run.ts'
 import { exportText } from './export-text.ts'
 import { offersUndo as pageOffersUndo, undoExport } from './export-undo.ts'
+import { useListingReload } from './listing-reload.ts'
 import { exportEnd, RUN_ACTIONS, RUN_LOOKS, RUN_PHASE } from './run-phase.ts'
 
 /** What the job reports to and exports with; a test replaces the photo's part, the server and the page. */
@@ -33,12 +35,7 @@ interface ExportJobDeps extends Pick<RunDeps, 'loadSource' | 'render' | 'store'>
 }
 
 /** The grid a run starts from. */
-export interface ExportOrigin extends Pick<RunDeps, 'mayWrite'> {
-	/** Whether a file in the folder is in the listing on the screen, which then shows the copies. */
-	readonly isListed: (folder: string) => boolean
-	/** Whether pictures are being selected, which another listing would end. */
-	readonly isSelecting: () => boolean
-}
+export interface ExportOrigin extends Pick<RunDeps, 'mayWrite'>, ListingOrigin {}
 
 /** What was started, for *Try again*. */
 interface Run extends ExportOrigin {
@@ -58,6 +55,8 @@ export interface ExportJob extends StripJob {
 	readonly job: Job
 	/** Whether it runs, so no second one starts. */
 	readonly active: Readonly<{ value: boolean }>
+	/** Reads the listing again for a changed folder once the selection has ended. */
+	readonly listAgain: ReturnType<typeof useListingReload>
 	start(pictures: readonly Picture<SourceEntry>[], options: RunOptions, origin: ExportOrigin): Promise<void>
 }
 
@@ -72,8 +71,7 @@ export function useExportJob({ context, announce, say, offersUndo = pageOffersUn
 	const expanded = ref(false)
 	const run = shallowRef<Run | null>(null)
 	const undoing = shallowRef<Undoing | null>(null)
-	/** The folder whose listing on the screen is out of date. */
-	const stale = shallowRef<{ readonly folder: string, readonly origin: ExportOrigin } | null>(null)
+	const listAgain = useListingReload(context)
 	let stopRun = new AbortController()
 
 	const active = computed(() => phase.value === RUN_PHASE.RUNNING || phase.value === RUN_PHASE.STOPPING)
@@ -81,17 +79,6 @@ export function useExportJob({ context, announce, say, offersUndo = pageOffersUn
 	const progress = computed(() => (undoing.value === null ? counts.value : { total: undoing.value.total, done: undoing.value.total - undoing.value.left.length }))
 	guardLeaving(() => active.value)
 	onScopeDispose(() => stopRun.abort())
-
-	// A new listing ends the selection and closes an edit, so it waits for both.
-	watch(() => stale.value !== null && !stale.value.origin.isSelecting() && context.open.value === null, (isDue) => {
-		if (isDue && stale.value !== null) {
-			const { folder, origin } = stale.value
-			stale.value = null
-			if (origin.isListed(folder)) {
-				context.app.reloadFolder()
-			}
-		}
-	})
 
 	const title = computed(() => {
 		if (phase.value === null) {
@@ -159,7 +146,7 @@ export function useExportJob({ context, announce, say, offersUndo = pageOffersUn
 		})
 		end(exportEnd(counts.value, result.value.stopped))
 		if (result.value.written.length > before.written.length) {
-			stale.value = { folder, origin: now }
+			listAgain(folder, now)
 		}
 	}
 
@@ -188,7 +175,7 @@ export function useExportJob({ context, announce, say, offersUndo = pageOffersUn
 			undoing.value = answer
 		}
 		if (answer.gone > 0) {
-			stale.value = { folder, origin }
+			listAgain(folder, origin)
 		}
 		if (answer.gone === answer.total) {
 			phase.value = RUN_PHASE.DONE
@@ -216,6 +203,7 @@ export function useExportJob({ context, announce, say, offersUndo = pageOffersUn
 	return {
 		job: { kind: EXPORT_JOB_KIND, row, stop, open, dismiss: close },
 		active,
+		listAgain,
 		phase: computed(() => phase.value),
 		lines: computed<[string, string]>(() => [title.value, detail.value]),
 		tone: computed(() => RUN_LOOKS[phase.value ?? RUN_PHASE.RUNNING].tone),
