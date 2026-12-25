@@ -205,7 +205,6 @@ IMAGES-001.
 | 2026-11-10 | The info panel's open state and the dismissed gesture guide moved to the server (LOUPE-003) |
 | 2026-11-10 | LOUPE-001.17 closed by a guard test; the loupe has no transition |
 | 2026-12-20 | LOUPE-001.44: the copies and similar chip, `S` and *More › Copies and similar…* (concept step L3) |
-| 2026-12-25 | LOUPE-001.46: the loupe marks when the first-series hint is decided, for the browser tests |
 | 2026-11-12 | .21 the info panel is a bottom sheet at 520 px and below (UX H4) |
 | 2026-12-04 | .21 the bottom sheet in portrait too, so the panel never takes a third of a tablet's width (review 2026-12-02 D6) |
 | 2026-12-04 | The info sheet sits above the filmstrip's series badges (.30; review 2026-12-02 U10) |
@@ -245,6 +244,7 @@ IMAGES-001.
 | 2026-12-22 | .29, .35, .40, .41: on a phone the name keeps at least 2.5 em (was 9 em), the mode label's icon joins the title row, and above 520 px the flags turn into icons when the row is short (#1004) |
 | 2026-12-24 | An edited picture is drawn with its edit, `Shift+E` opens Edit; .31: *Edit* in the More menu (EDIT-004, task T13) |
 | 2026-12-24 | The filmstrip shows edits and the *Edited* mark (EDIT-007, task T18) |
+| 2026-12-25 | LOUPE-001.46: the loupe marks when the first-series hint is decided, for the browser tests |
 
 ### LOUPE-001.18 – One photo in view
 

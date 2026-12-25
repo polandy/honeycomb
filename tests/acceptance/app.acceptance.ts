@@ -280,7 +280,8 @@ test('opens the loupe ⋯ menu and lists its entries', async ({ page }) => {
 test('offers Mark done on the end card of a folder with subfolders', async ({ page }) => {
 	const { loupe } = await openLoupe(page, (opened) => openCull(opened, acceptanceFolder()))
 	const card = await openEndCard(page, loupe)
-	// A done folder offers Reopen in place of Mark done (BROWSE-003).
+	// A done folder offers Reopen in place of Mark done (BROWSE-003); wait for either offer before looking which.
+	await expect(card.getByRole('button', { name: /^(Mark done|Reopen)/ }).first()).toBeVisible()
 	test.skip(await card.getByRole('button', { name: /^Reopen/ }).isVisible(), 'the acceptance folder is already done, so no Mark done offer')
 	// The primary is Mark done, or Mark done and open next when a next folder follows.
 	await expect(card.getByRole('button', { name: /^Mark done/ }).first()).toBeVisible()
