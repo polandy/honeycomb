@@ -7,7 +7,7 @@ import type { StripJob } from '../shared/jobs.ts'
 import type { DeleteJob } from '../trash/delete-job.ts'
 
 import { useIsMobile } from '@nextcloud/vue/composables/useIsMobile'
-import { computed, useTemplateRef } from 'vue'
+import { computed, ref } from 'vue'
 import AppIcon from './AppIcon.vue'
 import ConfirmDialog from './ConfirmDialog.vue'
 import JobPanel from './JobPanel.vue'
@@ -39,7 +39,8 @@ const percent = computed(() => (progress.value.total === 0 ? 0 : RING_LENGTH * p
 const asking = computed(() => props.job.asking.value)
 const askingTitle = computed(() => permanentTitleText(asking.value?.length ?? 0))
 
-useStripRoom(useTemplateRef<HTMLElement>('strip'), () => phone.value && phase.value !== null && !props.job.hidden.value)
+const strip = ref<HTMLElement | null>(null)
+useStripRoom(strip, () => phone.value && phase.value !== null && !props.job.hidden.value)
 </script>
 
 <template>

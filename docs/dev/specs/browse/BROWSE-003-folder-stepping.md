@@ -327,7 +327,6 @@ and .24 (FOLDERS-008.35).
   or goes, except that a grid scrolled to its very end settles by the room's height. A wider screen
   adds no room
 
-
 ## Out of scope
 
 - A "previous folder" card at the top of a folder: later.

@@ -6,7 +6,7 @@
 import type { CopyAction, CopyJobState } from '../copy/copy-job.ts'
 
 import { useIsMobile } from '@nextcloud/vue/composables/useIsMobile'
-import { computed, useTemplateRef } from 'vue'
+import { computed, ref } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import AppIcon from './AppIcon.vue'
 import BusyButton from './BusyButton.vue'
@@ -32,7 +32,8 @@ const phase = computed(() => props.job.phase.value)
 const ended = computed(() => !props.job.active.value)
 const shown = computed(() => phase.value !== null && !props.job.hidden.value)
 const lines = computed(() => props.job.lines.value)
-useStripRoom(useTemplateRef<HTMLElement>('strip'), () => phone.value && shown.value)
+const strip = ref<HTMLElement | null>(null)
+useStripRoom(strip, () => phone.value && shown.value)
 const percent = computed(() => (props.job.progress.value.total === 0 ? 0 : RING_LENGTH * props.job.progress.value.done / props.job.progress.value.total))
 
 const LABELS: Record<Exclude<CopyAction, typeof COPY_ACTION.RETRY>, () => string> = {
