@@ -8,6 +8,7 @@ import { cullFolder, putSettings, resetViewState } from './cull.ts'
 import { scanAndHash, showGroups } from './duplicates.ts'
 import { apiHeaders, createFolder, JPEG, upload, withCaptureTime } from './files.ts'
 import { deleteUser, logIn, occ } from './server.ts'
+import { SOFTWARE_WEBGL } from './software-webgl.ts'
 import { touchTargetFaults } from './touch-targets.ts'
 
 const API = '/index.php/apps/honeycomb/api/v1'
@@ -16,8 +17,7 @@ const PHONE = { width: 360, height: 740 }
 /** The sizes every touched view is held against, from the smallest phone to the desktop. */
 const SIZES = [PHONE, { width: 390, height: 844 }, { width: 427, height: 900 }, { width: 744, height: 1133 }, { width: 1194, height: 834 }, { width: 1440, height: 900 }]
 
-/** The container has no GPU, so Chromium draws WebGL2 in software. */
-test.use({ storageState: { cookies: [], origins: [] }, hasTouch: true, viewport: { width: 1194, height: 834 }, launchOptions: { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] } })
+test.use({ storageState: { cookies: [], origins: [] }, hasTouch: true, viewport: { width: 1194, height: 834 }, launchOptions: SOFTWARE_WEBGL })
 
 const BRIGHT = Buffer.from('<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description rdf:about="" xmlns:crs="http://ns.adobe.com/camera-raw-settings/1.0/" crs:HasSettings="True" crs:Exposure2012="+1.50"/></rdf:RDF></x:xmpmeta>')
 

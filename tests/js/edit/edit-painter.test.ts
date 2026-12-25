@@ -67,6 +67,86 @@ describe('the edited photo of the loupe', () => {
 	})
 })
 
+describe('the first picture of a context', () => {
+	const wait = () => new Promise<void>((resolve) => {
+		setImmediate(resolve)
+	})
+
+	/** Whether the promise has settled by now. */
+	async function isSettled(promise: Promise<unknown>) {
+		let settled = false
+		void promise.finally(() => {
+			settled = true
+		})
+		await wait()
+		return settled
+	}
+
+	// spec: EDIT-007.15
+	it('is waited for between frames and not by a read, once for everyone who asks', async () => {
+		const { painter, target, fakes: [fake] } = painterOf()
+		const source = sourceNamed('a')
+		const [first, second] = [painter.prepare(source, exposed(1)), painter.prepare(sourceNamed('b'), exposed(2))]
+
+		expect([await isSettled(first), await isSettled(second)]).toEqual([false, false])
+		expect([fake!.draws.length, fake!.reads.length]).toEqual([1, 0])
+
+		fake!.finish()
+		await Promise.all([first, second])
+		expect(fake!.fences.size).toBe(0)
+		painter.paint(target, source, exposed(1))
+		await painter.prepare(source, exposed(3))
+		expect(fake!.draws).toHaveLength(2)
+	})
+
+	it('is waited for again on a new context, and a lost one ends the wait', async () => {
+		const { painter, target, fakes: [first, second] } = painterOf([fakeWebGl(), fakeWebGl()])
+		const waiting = painter.prepare(sourceNamed('a'), exposed(1))
+		first!.loseSilently()
+		await waiting
+		painter.paint(target, sourceNamed('a'), exposed(1))
+
+		second!.finish()
+		await painter.prepare(sourceNamed('b'), exposed(1))
+		expect(second!.draws).toHaveLength(2)
+	})
+
+	it('leaves a missing context to the draw, which says so each time', async () => {
+		const { painter } = painterOf([])
+
+		for (const source of [sourceNamed('a'), sourceNamed('b')]) {
+			await painter.prepare(source, exposed(1))
+			expect(() => painter.pixels(source, exposed(1))).toThrow(EditingUnavailableError)
+		}
+	})
+
+	// spec: EDIT-002.12
+	it('is drawn on a new context when the browser took the first away before it', async () => {
+		const { painter, fakes: [first, second] } = painterOf([fakeWebGl(), fakeWebGl()])
+		painter.accepts(sourceNamed('a'))
+		first!.loseSilently()
+
+		await painter.prepare(sourceNamed('a'), exposed(1))
+		expect(painter.pixels(sourceNamed('a'), exposed(1)).width).toBe(6)
+		expect(second!.draws).toHaveLength(1)
+	})
+})
+
+describe('the pixels of an edited thumbnail', () => {
+	// spec: EDIT-007.1
+	it('are those its crop keeps, from the top row down, without a canvas between', () => {
+		const { painter, copied, fakes: [fake] } = painterOf()
+
+		const { width, height, data } = painter.pixels(sourceNamed('a'), { ...exposed(1), crop: CROP })
+
+		expect([width, height]).toEqual([3, 2])
+		// The fake numbers its rows from the bottom.
+		expect([...data]).toEqual([...Array<number>(12).fill(1), ...Array<number>(12).fill(0)])
+		expect(fake!.draws).toHaveLength(1)
+		expect(copied).toEqual([])
+	})
+})
+
 describe('the statistics Auto works on', () => {
 	// spec: EDIT-003.1
 	it('are those of the unedited photo inside the crop, at 480 px at most', () => {
