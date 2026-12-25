@@ -86,6 +86,18 @@ async function savedSettings(page: Page, path: string): Promise<Record<string, s
 	return answer.status() === 404 ? null : Object.fromEntries([...(await answer.text()).matchAll(/(?<!\/)crs:(\w+)(?:="|>)([^"<]*)/g)].map(([, name, value]) => [name, value]))
 }
 
+/** Resolves once the writes of `count` sidecars have answered, however the job packs them, so a job is waited for on its own requests. */
+function sidecarWrites(page: Page, count: number) {
+	let left = count
+	return page.waitForResponse((response) => {
+		if (!response.url().endsWith('/api/v1/sidecars') || response.request().method() !== 'PUT' || !response.ok()) {
+			return false
+		}
+		left -= (response.request().postDataJSON() as { sidecars: unknown[] }).sidecars.length
+		return left <= 0
+	})
+}
+
 /** The elements that reach past the viewport, those inside a named scroller or behind the open dialog aside. */
 function pastTheEdge(page: Page) {
 	return page.evaluate((scrollers) => [...document.querySelectorAll('.edit-screen *, .photo-loupe *, .copy-settings *')]
@@ -197,7 +209,9 @@ test('pastes onto three selected photos of which one is read only: 2 written, 1 
 	await page.keyboard.press('Escape')
 	await expect(loupe).toBeHidden()
 	await page.keyboard.press('Control+a')
+	const written = sidecarWrites(page, 2)
 	await pressBarAction(page, 'Paste settings')
+	await written
 
 	const strip = page.locator('.job-strip')
 	await expect(strip).toContainText('Settings pasted')
@@ -207,7 +221,10 @@ test('pastes onto three selected photos of which one is read only: 2 written, 1 
 	await expect(panel).toContainText('Written: IMG_0001, IMG_0002. Skipped: IMG_0003 (read only).')
 	expect(Number((await savedSettings(page, `${folder}/IMG_0002.jpg.xmp`))?.Exposure2012)).toBe(1)
 
+	// The source photo gets no write back: its settings never changed.
+	const takenBack = sidecarWrites(page, 1)
 	await panel.getByRole('button', { name: 'Undo' }).click()
+	await takenBack
 	await expect(page.getByText('Took the paste back on 2 photos')).toBeVisible()
 	await writesSettled(page)
 	expect(Number((await savedSettings(page, `${folder}/IMG_0002.jpg.xmp`))?.Exposure2012 ?? 0)).toBe(0)
@@ -224,7 +241,9 @@ test('Undo of the job keeps an edit made after the paste and takes back the othe
 	await page.keyboard.press('Escape')
 	await expect(loupe).toBeHidden()
 	await page.keyboard.press('Control+a')
+	const written = sidecarWrites(page, 3)
 	await pressBarAction(page, 'Paste settings')
+	await written
 	const strip = page.locator('.job-strip')
 	await expect(strip).toContainText('3 written')
 	await page.keyboard.press('Escape')
@@ -245,7 +264,9 @@ test('Undo of the job keeps an edit made after the paste and takes back the othe
 	await expect(loupe).toBeHidden()
 
 	await strip.click()
+	const takenBack = sidecarWrites(page, 1)
 	await page.getByRole('dialog', { name: 'Settings pasted' }).getByRole('button', { name: 'Undo' }).click()
+	await takenBack
 	const report = page.getByRole('dialog', { name: 'Took the paste back on 2 of 3 photos' })
 	await expect(report).toContainText('Taken back: IMG_0001, IMG_0003. Skipped: IMG_0002 (edited since).')
 	expect(Number((await savedSettings(page, `${folder}/IMG_0002.jpg.xmp`))?.Exposure2012)).toBeCloseTo(exposure, 2)
@@ -263,7 +284,9 @@ test('Undo of the job leaves a photo whose sidecar another device saved after th
 	await page.keyboard.press('Escape')
 	await expect(loupe).toBeHidden()
 	await page.keyboard.press('Control+a')
+	const written = sidecarWrites(page, 2)
 	await pressBarAction(page, 'Paste settings')
+	await written
 	const strip = page.locator('.job-strip')
 	await expect(strip).toContainText('2 written')
 

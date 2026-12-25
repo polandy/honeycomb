@@ -26,13 +26,19 @@ test.use({ launchOptions: { args: ['--use-angle=swiftshader', '--enable-unsafe-s
 /** Waits until the screen draws nothing, loads nothing and saves nothing. */
 const settled = (screen: Locator) => expect(screen).toHaveAttribute('data-settled', 'true')
 
-/** Opens the crop tool on the only photo of a new folder; the folder's name comes with it. */
-async function openCrop(page: Page): Promise<{ screen: Locator, loupe: Locator, folder: string }> {
+/** The middle half of the width as the app stores a crop: a portrait frame of the landscape photo. */
+const MIDDLE_CROP = Buffer.from('<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description rdf:about="" xmlns:crs="http://ns.adobe.com/camera-raw-settings/1.0/" crs:HasSettings="True" crs:ProcessVersion="15.4" crs:Version="17.0" crs:HasCrop="True" crs:CropLeft="0.25" crs:CropRight="0.75" crs:CropTop="0" crs:CropBottom="1" crs:CropAngle="0"/></rdf:RDF></x:xmpmeta>')
+
+/** Opens the crop tool on the only photo of a new folder, with its sidecar if given; the folder's name comes with it. */
+async function openCrop(page: Page, sidecar?: Buffer): Promise<{ screen: Locator, loupe: Locator, folder: string }> {
 	await page.goto('/index.php/apps/honeycomb/')
 	await resetViewState(page)
 	const folder = `Crop ${randomUUID().slice(0, 8)}`
 	await createFolder(page, folder)
 	await upload(page, `${folder}/IMG_0001.jpg`, JPEG)
+	if (sidecar !== undefined) {
+		await upload(page, `${folder}/IMG_0001.jpg.xmp`, sidecar)
+	}
 	await cullFolder(page, folder)
 	await page.getByRole('gridcell', { name: /^IMG_0001, / }).click()
 	const loupe = page.getByRole('dialog', { name: 'Loupe' })
@@ -139,18 +145,21 @@ for (const viewport of [DESKTOP, PHONE]) {
 	})
 }
 
-// spec: EDIT-001.12, EDIT-005.3, EDIT-005.5
-test('a turn and a flip are saved as the orientation, and no crop value changes', async ({ page }) => {
+// spec: EDIT-005.3
+test('a ratio and a dragged edge are saved as the crop, and no orientation', async ({ page }) => {
 	const { screen, loupe, folder } = await openCrop(page)
 	await screen.getByRole('radio', { name: '1:1' }).click()
 	await drag(page, screen.getByRole('button', { name: 'Left edge' }), 60, 0, false)
 	await settled(screen)
 	await done(page, screen, loupe)
-	const crs = await saved(page, folder, 'crs')
-	expect(crs.HasCrop).toBe('True')
+	expect((await saved(page, folder, 'crs')).HasCrop).toBe('True')
 	expect((await saved(page, folder, 'tiff')).Orientation).toBeUndefined()
+})
 
-	const again = await cropTool(page, loupe)
+// spec: EDIT-001.12, EDIT-005.5
+test('a turn and a flip are saved as the orientation, and no crop value changes', async ({ page }) => {
+	const { screen: again, loupe, folder } = await openCrop(page, MIDDLE_CROP)
+	const crs = await saved(page, folder, 'crs')
 	const before = await frameOf(again)
 	await again.getByRole('button', { name: 'Right', exact: true }).click()
 	await again.getByRole('button', { name: 'Flip' }).click()
