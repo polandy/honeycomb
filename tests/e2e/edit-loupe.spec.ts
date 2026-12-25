@@ -24,17 +24,22 @@ const SIDECAR_WRITE = '**/apps/honeycomb/api/v1/sidecars**'
 /** The one element that scrolls sideways inside Edit: the sheet's tabs, on a phone narrower than all of them. */
 const SCROLLS_SIDEWAYS = '.edit-panel__bar, .loupe-filmstrip__strip'
 
+const ONE_STOP_BRIGHTER = Buffer.from('<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description rdf:about="" xmlns:crs="http://ns.adobe.com/camera-raw-settings/1.0/" crs:HasSettings="True" crs:Exposure2012="+1.00"/></rdf:RDF></x:xmpmeta>')
+
 /** The container has no GPU, so Chromium draws WebGL2 in software. */
 test.use({ launchOptions: { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] } })
 
-/** Culls a new folder of two photos and opens the loupe on the first; the folder's name comes with it. */
-async function openTwo(page: Page): Promise<{ loupe: Locator, folder: string }> {
+/** Culls a new folder of two equal photos, the first with `sidecar` if given, and opens the loupe on the first. */
+async function openTwo(page: Page, sidecar?: Buffer): Promise<{ loupe: Locator, folder: string }> {
 	await page.goto('/index.php/apps/honeycomb/')
 	await resetViewState(page)
 	const folder = `Edit ${randomUUID().slice(0, 8)}`
 	await createFolder(page, folder)
 	await upload(page, `${folder}/IMG_0001.jpg`, JPEG)
 	await upload(page, `${folder}/IMG_0002.jpg`, JPEG)
+	if (sidecar !== undefined) {
+		await upload(page, `${folder}/IMG_0001.jpg.xmp`, sidecar)
+	}
 	return { loupe: await openFirst(page, folder), folder }
 }
 
@@ -124,34 +129,56 @@ async function saveBrighter(page: Page, loupe: Locator): Promise<number[]> {
 	return probe(page, shownPhoto(loupe))
 }
 
-// spec: EDIT-004.1, EDIT-004.13
-test('an exposure drag is saved by Done and shows in the loupe after a reload', async ({ page }) => {
+// spec: EDIT-004.1, EDIT-004.9
+test('an exposure drag is saved by Done and shows in the loupe', async ({ page }) => {
 	const { loupe, folder } = await openTwo(page)
 	const original = await probe(page, shownPhoto(loupe))
 
 	const edited = await saveBrighter(page, loupe)
+
 	expect(largestChange(original, edited)).toBeGreaterThan(VISIBLE_CHANGE)
 	expect(Number((await savedSettings(page, folder))?.Exposure2012)).toBeGreaterThan(0)
-
-	await page.reload()
-	const again = await openFirst(page, folder, false)
-	await expect(again.locator('canvas[data-painted=true]').first()).toBeVisible()
-	expect(largestChange(await probe(page, shownPhoto(again)), edited)).toBeLessThanOrEqual(1)
 })
 
 // spec: EDIT-004.9
-test('Ctrl+Z takes a saved edit back and Ctrl+Shift+Z brings it again', async ({ page }) => {
+test('an edit in the sidecar shows in the loupe when the folder is opened', async ({ page }) => {
+	const { loupe } = await openTwo(page, ONE_STOP_BRIGHTER)
+	await expect(loupe.locator('canvas[data-painted=true]').first()).toBeVisible()
+	const edited = await probe(page, shownPhoto(loupe))
+
+	await page.keyboard.press('ArrowRight')
+	const neighbour = loupe.locator('.loupe-stage img[alt="IMG_0002"]')
+	await expect(neighbour).toHaveJSProperty('complete', true)
+	await expect(neighbour).not.toHaveJSProperty('naturalWidth', 0)
+
+	const unedited = await probe(page, neighbour)
+	expect(Math.max(...edited.map((level, at) => level - unedited[at]!))).toBeGreaterThan(VISIBLE_CHANGE)
+})
+
+// spec: EDIT-004.13
+test('Ctrl+Z takes a saved edit back', async ({ page }) => {
 	const { loupe, folder } = await openTwo(page)
 	const original = await probe(page, shownPhoto(loupe))
-	const edited = await saveBrighter(page, loupe)
+	await saveBrighter(page, loupe)
 
 	await page.keyboard.press('Control+z')
+
 	await expect(loupe.locator('.loupe-stage img[alt="IMG_0001"]')).toBeVisible()
 	await writesSettled(page)
 	expect(await probe(page, shownPhoto(loupe))).toEqual(original)
 	expect((await savedSettings(page, folder))?.Exposure2012).toBeUndefined()
+})
+
+// spec: EDIT-004.13
+test('Ctrl+Shift+Z brings a saved edit again after Ctrl+Z', async ({ page }) => {
+	const { loupe, folder } = await openTwo(page)
+	const edited = await saveBrighter(page, loupe)
+	await page.keyboard.press('Control+z')
+	await expect(loupe.locator('.loupe-stage img[alt="IMG_0001"]')).toBeVisible()
+	await writesSettled(page)
 
 	await page.keyboard.press('Control+Shift+z')
+
 	await expect(loupe.locator('canvas[data-painted=true]').first()).toBeVisible()
 	await writesSettled(page)
 	expect(largestChange(await probe(page, shownPhoto(loupe)), edited)).toBeLessThanOrEqual(1)
