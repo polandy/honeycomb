@@ -7,12 +7,13 @@ import type { StripJob } from '../shared/jobs.ts'
 import type { DeleteJob } from '../trash/delete-job.ts'
 
 import { useIsMobile } from '@nextcloud/vue/composables/useIsMobile'
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import AppIcon from './AppIcon.vue'
 import ConfirmDialog from './ConfirmDialog.vue'
 import JobPanel from './JobPanel.vue'
 import ProgressBar from './ProgressBar.vue'
 import { t } from '../shared/l10n.ts'
+import { useStripRoom } from '../shared/strip-room-flow.ts'
 import { tip } from '../shared/tooltip-flow.ts'
 import { countText } from '../trash/delete-job-text.ts'
 import { permanentTitleText } from '../trash/rejects-text.ts'
@@ -37,11 +38,15 @@ const progress = computed(() => props.job.progress.value)
 const percent = computed(() => (progress.value.total === 0 ? 0 : RING_LENGTH * progress.value.done / progress.value.total))
 const asking = computed(() => props.job.asking.value)
 const askingTitle = computed(() => permanentTitleText(asking.value?.length ?? 0))
+
+const strip = ref<HTMLElement | null>(null)
+useStripRoom(strip, () => phone.value && phase.value !== null && !props.job.hidden.value)
 </script>
 
 <template>
 	<button
 		v-if="stripShown"
+		ref="strip"
 		type="button"
 		class="job-strip"
 		:class="[`job-strip--${props.job.tone.value}`, { 'job-strip--phone': phone }]"

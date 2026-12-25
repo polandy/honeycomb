@@ -422,7 +422,8 @@ the failed ones in a new job.
 - **When** the dialog opens, and a job runs
 - **Then** the dialog is a full-height sheet with 44 px buttons, and the job bar is a full-width
   bar at the foot of the screen, over the grid; at every width, while the selection bar shows, the
-  job bar stands above its row and covers none of its buttons
+  job bar stands above its row and covers none of its buttons; on a phone it never covers the
+  grid's end row either (BROWSE-003.28)
 
 ## UI decisions
 

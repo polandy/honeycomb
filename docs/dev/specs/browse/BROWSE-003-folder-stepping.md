@@ -316,6 +316,17 @@ and .24 (FOLDERS-008.35).
   folders are not read no folder is offered. Alt+Down outside the end still steps to the next
   folder of the tree, done or not.
 
+### BROWSE-003.28 – The end row stays clear of a job strip on a phone
+
+- **Given** a phone width (390 or 412 px), a grid that scrolls, and a job strip or the copy strip
+- **When** the user scrolls the grid to its end
+- **Then** every control of the end row (*Mark done*, *Next folder ›* and the others) stands above
+  the strip and takes a tap: the strip never covers the end row. The grid's content ends with room
+  of the strip's measured height and the space below it, also while its panel is open; the room goes
+  when the strip does (ended and closed, or hidden), and the photos above do not move when it comes
+  or goes, except that a grid scrolled to its very end settles by the room's height. A wider screen
+  adds no room
+
 ## Out of scope
 
 - A "previous folder" card at the top of a folder: later.
@@ -336,3 +347,4 @@ and .24 (FOLDERS-008.35).
 | 2026-12-15 | The next folder at an end skips done folders, one rule for the end card, the end row, the done band and Alt+Shift+Down; Alt+Down keeps stepping through every folder (BROWSE-003.27, honeycomb-430). |
 | 2026-12-13 | The end card summary (owner-approved concept and mockup): summary region with *Summary* and *Details*, the facts line with RAW that stay and folder size, the attention line, the five buttons in a fixed grid, *Back to the last photo* and Esc, long names (BROWSE-003.20 to .26, honeycomb-388). |
 | 2026-12-21 | The end row shows no key caps below 600 px (BROWSE-003.24, honeycomb-606). |
+| 2026-12-25 | On a phone the grid keeps room past the end row for a job strip (BROWSE-003.28, honeycomb-718). |
