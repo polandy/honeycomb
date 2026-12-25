@@ -252,3 +252,33 @@ for (const [kind, viewports] of Object.entries(TOAST_WINDOWS)) {
 		})
 	}
 }
+
+test.describe('a narrow window with a mouse', () => {
+	test.use({ viewport: { width: 412, height: 915 }, hasTouch: false })
+
+	// spec: LOUPE-002.36
+	test('keeps every button of the loupe bar inside the window', async ({ page }) => {
+		const loupe = await openFive(page, APART)
+		const buttons = loupe.locator('.loupe-bar button')
+		await expect(buttons).toHaveCount(3)
+		for (const button of await buttons.all()) {
+			const box = (await button.boundingBox())!
+			expect(box.x).toBeGreaterThanOrEqual(0)
+			expect(box.x + box.width).toBeLessThanOrEqual(412)
+		}
+	})
+})
+
+// spec: LOUPE-002.36
+test('leaves the toast at the loupe\'s top place while Edit covers the status line', async ({ page }) => {
+	await openFive(page, APART)
+	await page.keyboard.press('4')
+	const toast = page.locator('.undo-toast[role="status"]')
+	await expect(toast).toContainText('Rated IMG_0001')
+	await toast.dispatchEvent('pointerdown')
+	const below = (await toast.boundingBox())!.y
+	await page.keyboard.press('Shift+E')
+	await expect(page.locator('.edit-screen')).toBeVisible()
+	await expect(page.locator('.photo-loupe')).toHaveAttribute('inert')
+	expect((await toast.boundingBox())!.y).toBeLessThan(below)
+})

@@ -84,6 +84,18 @@ describe('LoupeFilmstrip: a thumbnail that cannot load', () => {
 	})
 
 	// spec: LOUPE-001.47
+	it('asks again when the thumbnail is tapped, and still shows that photo', async () => {
+		const wrapper = await mountStrip()
+		await thumb(wrapper, 'clip').get('img').trigger('error')
+
+		await thumb(wrapper, 'clip').trigger('click')
+
+		expect(thumb(wrapper, 'clip').find('img').exists()).toBe(true)
+		expect(thumb(wrapper, 'clip').find('.preview-fallback').exists()).toBe(false)
+		expect(wrapper.emitted('select')).toEqual([[1]])
+	})
+
+	// spec: LOUPE-001.47
 	it('asks again once the file changed', async () => {
 		const wrapper = await mountStrip()
 		await thumb(wrapper, 'IMG_01').get('img').trigger('error')

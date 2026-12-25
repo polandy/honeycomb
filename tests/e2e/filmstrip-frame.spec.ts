@@ -86,6 +86,11 @@ test('shows the video tile and the photo fallback for thumbnails that answer 404
 			return element.contains(hit)
 		})).toBe(true)
 	}
+	// The type stays readable: at least 12 px, and above the flag mark.
+	const type = photo.locator('.preview-fallback__type')
+	await expect(type).toHaveCSS('font-size', '12px')
+	const [label, flag] = [(await type.boundingBox())!, (await photo.locator('.loupe-filmstrip__flag').boundingBox())!]
+	expect(label.y + label.height).toBeLessThanOrEqual(flag.y)
 	await strip.screenshot({ path: testInfo.outputPath('filmstrip-no-preview.png') })
 	await page.screenshot({ path: testInfo.outputPath('loupe-filmstrip-no-preview.png') })
 	await putSettings(page, E2E_SETTINGS)
