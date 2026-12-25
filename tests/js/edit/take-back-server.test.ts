@@ -2,11 +2,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // @vitest-environment happy-dom
 import type { PasteContext } from '../../../src/edit/take-back.ts'
+import type { ListingEntry } from '../../../src/logic/listing.ts'
+import type { Picture } from '../../../src/logic/pairing.ts'
 import type { SidecarFailure, SidecarLookupAnswer, SidecarSaveAnswer, SidecarSaveItem } from '../../../src/logic/sidecar-sync.ts'
 import type { EditChange } from '../../../src/logic/undo.ts'
 
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { shallowRef } from 'vue'
+import { usePictureEdits } from '../../../src/edit/picture-edits.ts'
 import { takeBack } from '../../../src/edit/take-back.ts'
 import { readXmp } from '../../../src/logic/xmp/parse.ts'
 import { serializeXmp } from '../../../src/logic/xmp/serialize.ts'
@@ -37,8 +40,12 @@ function server(ids: readonly number[]) {
 	ids.forEach((fileId) => put(fileId, bytesOf('0.00')))
 	const saves: SidecarSaveItem[][] = []
 	const reported: SidecarFailure[][] = []
-	/** Runs when the next save arrives, before it is judged. */
+	/** `beforeSave` runs as a save arrives, before it is judged. */
 	const hooks: { beforeSave?: (() => void) | undefined, unreachable?: boolean } = {}
+	const beforeNextSave = (run: () => void) => (hooks.beforeSave = () => {
+		hooks.beforeSave = undefined
+		run()
+	})
 	const sync = useSidecarSync({
 		lookupXmpCache: async () => [],
 		saveXmpCache: async () => undefined,
@@ -54,7 +61,6 @@ function server(ids: readonly number[]) {
 		lookupEmbeddedXmp: async (fileIds) => fileIds.map(() => ({ result: 'none' })),
 		saveSidecars: async (items) => {
 			hooks.beforeSave?.()
-			hooks.beforeSave = undefined
 			saves.push([...items])
 			return items.map((item): SidecarSaveAnswer => {
 				if (!('fileId' in item) || held.get(Number(item.fileId))!.etag !== item.etag) {
@@ -70,14 +76,17 @@ function server(ids: readonly number[]) {
 	const context: PasteContext = {
 		read: async (picture, fresh) => {
 			const answer = await sync.readEdit(picture, SIZE, { kind: 'rendered' }, 1, fresh)
-			return 'failed' in answer ? answer : { edit: writeOf(answer.read.settings), foreign: answer.read.foreign }
+			return 'failed' in answer ? answer : { edit: writeOf(answer.read.settings, answer.orientation), foreign: answer.read.foreign }
 		},
 		write: async (changes, asRead) => (await sync.writeEdit(changes.map(({ picture }) => picture), (of) => changes.find(({ picture }) => picture === of)!.edit, asRead)).failed,
-		edits: { put: () => undefined, keep: () => undefined, takeBack: () => undefined, reload: async (picture: { baseName: string }) => void reloaded.push(picture.baseName) } as unknown as PasteContext['edits'],
+		edits: usePictureEdits<Picture<ListingEntry>>({ read: async (picture) => {
+			reloaded.push(picture.baseName)
+			return null
+		}, statedOf: () => null }),
 		flush: async () => undefined,
 		pending: shallowRef(0),
 	}
-	return { sync, context, put, hooks, saves, reported, reloaded, property }
+	return { sync, context, put, hooks, beforeNextSave, saves, reported, reloaded, property }
 }
 
 /** Pastes an exposure of 1 through the sync, so it holds the saved bytes, and answers the change to take back. */
@@ -110,7 +119,7 @@ describe('takeBack against the server', () => {
 	it('reads again when the save answers changed, and leaves the edit saved in between', async () => {
 		const at = server([JPG])
 		const change = await pasted(at)
-		at.hooks.beforeSave = () => at.put(JPG, bytesOf('+2.00'))
+		at.beforeNextSave(() => at.put(JPG, bytesOf('+2.00')))
 
 		const answer = await undo(at, change)
 
@@ -124,7 +133,7 @@ describe('takeBack against the server', () => {
 	it('takes the paste back over a change elsewhere that left the edit, and keeps that change', async () => {
 		const at = server([JPG])
 		const change = await pasted(at)
-		at.hooks.beforeSave = () => at.put(JPG, bytesOf('+1.00', { 'xmp:Rating': '4' }))
+		at.beforeNextSave(() => at.put(JPG, bytesOf('+1.00', { 'xmp:Rating': '4' })))
 
 		const answer = await undo(at, change)
 
@@ -137,7 +146,7 @@ describe('takeBack against the server', () => {
 	it('judges the sidecar of a pair that changed, not the one it has just written', async () => {
 		const at = server([JPG, CR3])
 		const change = await pasted(at, PAIR)
-		at.hooks.beforeSave = () => at.put(CR3, bytesOf('+2.00'))
+		at.beforeNextSave(() => at.put(CR3, bytesOf('+2.00')))
 
 		const answer = await undo(at, change)
 
@@ -151,13 +160,7 @@ describe('takeBack against the server', () => {
 		const at = server([JPG])
 		const change = await pasted(at)
 		let rating = 1
-		const again = () => {
-			at.put(JPG, bytesOf('+1.00', { 'xmp:Rating': String(++rating) }))
-			if (rating < 3) {
-				queueMicrotask(() => (at.hooks.beforeSave = again))
-			}
-		}
-		at.hooks.beforeSave = again
+		at.hooks.beforeSave = () => at.put(JPG, bytesOf('+1.00', { 'xmp:Rating': String(++rating) }))
 
 		const answer = await undo(at, change)
 
@@ -175,6 +178,20 @@ describe('takeBack against the server', () => {
 		const answer = await undo(at, change)
 
 		expect(answer.failed.map(({ reason }) => reason)).toEqual(['unreachable'])
+		expect(at.saves).toEqual([])
+	})
+})
+
+describe('takeBack against the server: turns', () => {
+	// spec: EDIT-006.12
+	it('leaves a turned photo that was turned again elsewhere', async () => {
+		const at = server([JPG])
+		const change = { picture: LONE, before: writeOf(exposed(0)), after: writeOf(exposed(1), 6) }
+		at.put(JPG, bytesOf('+1.00', { 'tiff:Orientation': '3' }))
+
+		const answer = await undo(at, change)
+
+		expect(answer.skipped).toEqual([{ picture: LONE, reason: 'changed' }])
 		expect(at.saves).toEqual([])
 	})
 })

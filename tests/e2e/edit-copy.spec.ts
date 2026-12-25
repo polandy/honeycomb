@@ -254,6 +254,28 @@ test('Undo of the job keeps an edit made after the paste and takes back the othe
 	await expectAccessible(page, 'the report of an undone paste')
 })
 
+// spec: EDIT-006.12
+test('Undo of the job leaves a photo whose sidecar another device saved after the paste', async ({ page }) => {
+	const folder = await cull(page, { 'IMG_0001.jpg': JPEG, 'IMG_0001.jpg.xmp': sidecar(EDITED), 'IMG_0002.jpg': JPEG, 'IMG_0002.jpg.xmp': sidecar(OWN_LOOK) })
+	const loupe = await openLoupe(page, 'IMG_0001', true)
+	await page.keyboard.press('Shift+C')
+	await confirm(dialogOf(page)).click()
+	await page.keyboard.press('Escape')
+	await expect(loupe).toBeHidden()
+	await page.keyboard.press('Control+a')
+	await pressBarAction(page, 'Paste settings')
+	const strip = page.locator('.job-strip')
+	await expect(strip).toContainText('2 written')
+
+	await upload(page, `${folder}/IMG_0002.jpg.xmp`, sidecar('crs:Exposure2012="+2.00"'))
+	await strip.click()
+	await page.getByRole('dialog', { name: 'Settings pasted' }).getByRole('button', { name: 'Undo' }).click()
+
+	const report = page.getByRole('dialog', { name: 'Took the paste back on 1 of 2 photos' })
+	await expect(report).toContainText('Taken back: IMG_0001. Skipped: IMG_0002 (edited since).')
+	expect((await savedSettings(page, `${folder}/IMG_0002.jpg.xmp`))?.Exposure2012).toBe('+2.00')
+})
+
 // spec: EDIT-006.1, LOUPE-003.12
 test('the chosen settings are checked again after a reload', async ({ page }) => {
 	const folder = await cull(page, { 'IMG_0001.jpg': JPEG })
