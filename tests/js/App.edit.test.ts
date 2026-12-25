@@ -3,8 +3,9 @@
 // @vitest-environment happy-dom
 import type { SidecarSaveItem } from '../../src/logic/sidecar-sync.ts'
 
+import axios from '@nextcloud/axios'
 import { enableAutoUnmount, flushPromises } from '@vue/test-utils'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import AppNavigation from '../../src/components/AppNavigation.vue'
 import AppTooltip from '../../src/components/AppTooltip.vue'
 import FoldersHome from '../../src/components/FoldersHome.vue'
@@ -17,6 +18,7 @@ import { ENTRIES, mountApp, openCull, SET, sidecarApi } from './app-cull.ts'
 import { deferred, exposed, writeOf } from './edit/edit-fakes.ts'
 
 enableAutoUnmount(afterEach)
+afterEach(() => vi.restoreAllMocks())
 
 const closes = () => !window.dispatchEvent(new Event('beforeunload', { cancelable: true }))
 async function press(key: string, fields: KeyboardEventInit = {}) {
@@ -154,5 +156,38 @@ describe('App: Edit', () => {
 		expect(context.edits.editOf(pictures[0]!)).toBeNull()
 		await answer()
 		expect(saves.length).toBeGreaterThan(written)
+	})
+
+	// spec: EDIT-008.16
+	it('exports the grid\'s selection in the job strip and lists it among the jobs; Shift+S does nothing in the grid', async () => {
+		const { wrapper, screen } = await openEdit()
+		const { context } = screen().props()
+		screen().vm.$emit('leave')
+		await flushPromises()
+		wrapper.findComponent(PhotoLoupe).vm.$emit('close')
+		await flushPromises()
+		await press('a', { ctrlKey: true })
+		const dialog = () => document.querySelector('.export-dialog')
+		await press('S', { shiftKey: true })
+		expect(dialog()).toBeNull()
+
+		const original = deferred<never>()
+		vi.spyOn(axios, 'get').mockReturnValue(original.promise)
+		const bar = wrapper.findComponent(SelectionBar)
+		expect(bar.props()).toMatchObject({ exportOffered: true, exportBlocked: null })
+		bar.vm.$emit('export')
+		await flushPromises()
+		expect(dialog()?.textContent).toContain('3 photos')
+		document.querySelector<HTMLElement>('.export-dialog__action')!.click()
+		expect(context.exportJob.active.value).toBe(true)
+		expect(closes()).toBe(true)
+		await flushPromises()
+		original.reject(new Error('refused'))
+		await flushPromises()
+
+		expect(context.exportJob.phase.value).toBe('failed')
+		expect(closes()).toBe(false)
+		expect(wrapper.findAll('.job-strip')).toHaveLength(1)
+		expect(wrapper.findComponent(AppNavigation).props('jobs')!.rows.value.map(({ kind }: { kind: string }) => kind)).toEqual(['export'])
 	})
 })

@@ -16,7 +16,8 @@ edit stay as they are, and no existing file is ever replaced.
 ## Behaviour
 
 Export is offered in the loupe's title row and in Edit's tool rail and menu, key `Shift+S`, for
-every photo Edit is offered for, with or without an edit. The dialog has one decision per row and
+every photo Edit is offered for, with or without an edit, and for a selection of the grid (see
+*A selection*). The dialog has one decision per row and
 a default for each, so *Export* can be pressed at once:
 
 | Row | Choices | Default |
@@ -83,13 +84,14 @@ upload too, and both say "Stopped: nothing was exported". *Run in background* ta
 is an error that stays until it is closed, with *Try again*, which sends the same copy into the same
 folder once more; a stop is told in such an error too, without *Try again*, as the person asked for
 it. While a copy is sent the browser asks before the page is left. The background upload is no row
-in the list of background jobs, as it is one request of seconds. Once every byte is sent *Stop* is
-disabled, as the server stores the copy whether or not the browser still listens; a dialog closed
-then still ends with the toast. After a failed upload *Try again* sends the same copy without
-another render, and another folder, name or target clears the message. When the answer is lost after
-everything was sent, or a gateway answers `502` or `504` in the server's place, the dialog says that
-the copy may be there. When the folder is in the listing on the screen, that is read again, also
-after *Try again* or *Undo* on the grid once the loupe is closed; an open loupe stays on its photo.
+in the list of background jobs, as it is one request of seconds; the export of a selection is one.
+Once every byte is sent *Stop* is disabled, as the server stores the copy whether or not the browser
+still listens; a dialog closed then still ends with the toast. After a failed upload *Try again*
+sends the same copy without another render, and another folder, name or target clears the message.
+When the answer is lost after everything was sent, or a gateway answers `502` or `504` in the
+server's place, the dialog says that the copy may be there. When the folder is in the listing on the
+screen, that is read again, also after *Try again* or *Undo* on the grid once the loupe is closed;
+an open loupe stays on its photo.
 
 **The store.** `POST /api/v1/exports` takes the multipart fields `folder`, `name` (with `.jpg`) and
 `file` and answers `201` with `{ "fileId", "etag", "path", "name" }`. It is limited like every
@@ -130,6 +132,44 @@ a failure it reads *Try again*, the dialog stays open with its choices, and noth
 A wrong name shows its reason under the field. The focus starts on the name, selected, and with a
 finger on the dialog's heading, so the screen keyboard stays closed. `Enter` in the name exports
 once the copy is ready, `Esc` closes. In *Save to* only targets that work are shown.
+
+**A selection.** *Export* stands in the selection bar's *More* menu at every width, after *Paste
+settings* (GRID-003.22), without a key: `Shift+S` stays unassigned in the grid. It is offered where
+the source offers Edit, so not over search results, and is disabled with its reason while nothing
+is selected or Edit is offered for no selected picture. One selected photo opens the dialog above
+with both targets. More than one picture opens the dialog for several photos:
+
+- *Nextcloud folder* is the only target, so there is no *Save to*; there is no name field, and a line
+  says "Names: the photo's name with -edited or -export."
+- All three sizes are offered. A photo smaller than the chosen one is exported at its own size, which
+  is no failure.
+- The summary counts the photos and what is left out: "12 photos, 2 videos are left out." Left out
+  are the pictures Edit is not offered for: videos, read-only photos and photos in Immich.
+- The folder starts as for one photo, with the first photo of the selection. The focus starts on
+  *Export*, so `Enter` exports, and with a finger on the dialog's heading. Over the grid both
+  dialogs follow the theme, over the loupe the stage.
+
+*Export* closes the dialog and starts a background job (feedback concept, F3) with the strip and the
+panel of the delete job. The photos are exported in the order of the grid, one at a time: load,
+render, upload, then the next. Before each, writes on their way are waited for and its edit is read;
+the pixels are freed before the upload. The job shows "3 of 11 photos" and the name of the photo in
+work. Each copy gets its photo's default name, shortened where it would be too long, with a counter
+where the run has given that name already; the report has the names the server gave.
+
+*Stop* ends the run after the photo in flight. A photo that cannot be loaded, decoded, rendered or
+stored, or whose edit or metadata cannot be read, is named with its reason and the others go on. A
+folder that is gone or not writable, a full quota, a lost connection, an answer that never came and
+a browser without WebGL2 end the run, as every further photo would fail; the report says so. *Try
+again* exports every photo without a copy, failed or not reached, with the same options. *Undo*
+moves exactly the written copies to the trash bin, one at a time and with *Stop*; it names each copy
+that stayed and is offered again for those. The strip stays until it is closed.
+
+One such job runs at a time: a second start is refused with "An export is already running.", while
+one photo can still be exported in its own dialog. The run lives in the page, which asks before it
+is left meanwhile. When the folder is in the listing on the screen, that is read again after a run or
+an *Undo*, but only once the selection has ended and no edit is open, as a new listing would end both.
+Several runs in one selection, also into other folders, give one new listing. The export of one
+selected photo waits in the same way.
 
 **From Edit.** The edit is saved first and stays open. That save shows no message with *Undo*, as
 *Undo* there would change the edit under the open sliders. A failed save says so and opens no
@@ -275,6 +315,9 @@ anywhere, and data behind a JPEG's end is no error.
 - **Then** the photos are exported in order, names that clash inside the selection get counters, a
   failure is reported by name and the others continue, *Stop* ends after the current photo, and the
   end message names the folder, the number written and each failure
+- **And** before the start the dialog counts what is left out; a failure every further photo would
+  meet ends the run; *Try again* exports the photos without a copy, and *Undo* moves only the written
+  copies to the trash bin
 
 ### EDIT-008.17 – The dialog fits a phone
 
@@ -298,3 +341,4 @@ it out of a selection.
 | 2026-12-24 | The logic of the name, the size and the metadata (task T24): .4 to .6 without the dialog, .8, and .9 as far as no copy is built; the dialog and the server's part come with T25 and T26 |
 | 2026-12-25 | The dialog with the target *Download*, the render at full size and the measured canvas limit (task T25): .1 to .4, .10, .13, .17, the dialog's part of .6 and .9; *Nextcloud folder*, the default target, comes with T26 |
 | 2026-12-25 | The default target *Nextcloud folder* with its folder tree, the upload, *Undo* and the endpoint (task T26): .5, .7, .11, .12, .14, .15; the row *Folder* named LISTING-003, but the tree for one folder is MOVE-005's |
+| 2026-12-25 | The export of a selection as a background job (task T27): .16; decided there: a read-only photo is left out like a video, *Try again* includes the failed photos, and the grid lists the copies once the selection has ended |

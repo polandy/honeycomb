@@ -300,7 +300,7 @@ useHotkeys(() => {
 		<MoveInterrupted :record="moveRecord" :folderSet="folderSet" />
 		<JobStrip :job="deleteJob" />
 		<CopyStrip :job="copy.job" />
-		<JobStrip :job="edit.pasteJob" />
+		<JobStrip v-for="strip in edit.strips" :key="strip.job.kind" :job="strip" />
 		<FoldersHome
 			v-show="immichOnly.started.value && home.shown.value && !immichShown && !pageShown"
 			:home="home"

@@ -13,7 +13,7 @@ import type { EditChange, EditStep } from '../logic/undo.ts'
 import type { EditWrite } from '../logic/xmp/edit-merge.ts'
 import type { InfoOverlayFlow } from '../loupe/use-info-overlay.ts'
 import type { ViewStateApi } from '../settings/view-state-flow.ts'
-import type { Jobs } from '../shared/jobs.ts'
+import type { Jobs, StripJob } from '../shared/jobs.ts'
 import type { ToastAction, useToast } from '../shared/toast.ts'
 import type { TurnOf } from '../shared/turn-context.ts'
 import type { FreshRead } from '../sidecars/edit-read.ts'
@@ -21,6 +21,7 @@ import type { useSidecarSync } from '../sidecars/sidecar-sync-run.ts'
 import type { EditClipboard } from './edit-clipboard.ts'
 import type { EditPainter } from './edit-painter.ts'
 import type { LastExportFolder } from './export-folder.ts'
+import type { ExportJob } from './export-job.ts'
 import type { PasteJob } from './paste-job.ts'
 import type { PhotoSources } from './photo-source.ts'
 import type { PictureEdits } from './picture-edits.ts'
@@ -41,6 +42,7 @@ import { createEditPainter } from './edit-painter.ts'
 import { writeEdits } from './edit-save.ts'
 import { notSavedText, notShownText } from './edit-text.ts'
 import { useLastExportFolder } from './export-folder.ts'
+import { useExportJob } from './export-job.ts'
 import { usePasteJob } from './paste-job.ts'
 import { photoSources } from './photo-source.ts'
 import { usePictureEdits } from './picture-edits.ts'
@@ -81,7 +83,7 @@ interface EditSeams extends EditAppSeams {
 	readonly setOrientation: (picture: Picture<ListingEntry>, orientation: number, asRead?: boolean) => Promise<void>
 	/** The page's image loads. */
 	readonly loads: LoadQueue
-	/** The background jobs, where the paste onto a selection is listed (EDIT-006.12). */
+	/** The background jobs, where the paste onto a selection and its export are listed (EDIT-006.12, EDIT-008.16). */
 	readonly jobs: Pick<Jobs, 'register'>
 }
 
@@ -105,6 +107,10 @@ export interface EditContext {
 	readonly infoOverlay: InfoOverlayFlow
 	/** The paste onto a selection. */
 	readonly pasteJob: PasteJob
+	/** The export of a selection (EDIT-008.16). */
+	readonly exportJob: ExportJob
+	/** The jobs above, each with its strip. */
+	readonly strips: readonly (StripJob & Pick<PasteJob, 'job'>)[]
 	/** Says once per page that this browser cannot show edits (EDIT-007.11). */
 	sayNotShown(): void
 	/** Says an error that stays until it is closed, for a dialog that is gone. */
@@ -209,9 +215,8 @@ export function provideEditContext({ sync, toast, imageUrl, turnOf, setOrientati
 
 	const effect: EditContext['effect'] = (step, back) => fireAndLog(apply(step.changes.map((change) => changeOf(change, back)), () => effect(step, back)), 'write the edit of an undo step')
 	const pasteJob = usePasteJob({ context: { read, write, edits, flush, pending }, announce: statusRegion.announce, say: toast.show })
-	jobs.register(pasteJob.job)
 
-	const context: EditContext = {
+	const base: Omit<EditContext, 'pasteJob' | 'exportJob' | 'strips'> = {
 		app: { ...app, createFolder },
 		edits,
 		photos,
@@ -221,7 +226,6 @@ export function provideEditContext({ sync, toast, imageUrl, turnOf, setOrientati
 		clipboard: useEditClipboard(app.viewState),
 		exportFolder: useLastExportFolder(app.viewState),
 		infoOverlay: useInfoOverlay({ viewState: app.viewState }),
-		pasteJob,
 		sayNotShown: () => {
 			if (!isNotShownSaid) {
 				isNotShownSaid = true
@@ -235,8 +239,12 @@ export function provideEditContext({ sync, toast, imageUrl, turnOf, setOrientati
 		flush,
 		effect,
 		open: shallowRef(null),
-		finishOpen: () => context.open.value?.finish() ?? null,
+		finishOpen: () => base.open.value?.finish() ?? null,
 	}
+	const exportJob = useExportJob({ context: base, announce: statusRegion.announce, say: toast.show })
+	const strips = [pasteJob, exportJob]
+	strips.forEach(({ job }) => jobs.register(job))
+	const context: EditContext = { ...base, pasteJob, exportJob, strips }
 	provide(EDIT_CONTEXT, context)
 	return context
 }

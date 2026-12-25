@@ -1,6 +1,6 @@
 # Exporting a copy
 
-An export is a new JPEG of one photo with its edit applied. Use it where honeycomb's edits are not
+An export is a new JPEG of a photo with its edit applied. Use it where honeycomb's edits are not
 read: to share a photo, to print it, or to see the edited picture in Nextcloud Files and Photos. The
 original, its sidecar and the edit stay as they are, and no file is ever replaced.
 
@@ -33,9 +33,35 @@ originals.
 
 A download has no *Undo*; delete the file on your device.
 
+## Several photos at once
+
+Select photos in the grid and choose **Export** in the selection's **More** menu. With one photo
+selected you get the choices above. With more, the copies go into one Nextcloud folder with one size
+and quality for all:
+
+- The names are given for you: the photo's name with `-edited` or `-export`, and a number where two
+  would be the same.
+- A photo smaller than the size you choose is exported as large as it is.
+- Videos and photos you may not change are left out. The dialog says how many before you start.
+
+The export runs in the background and you can go on culling; keep the page open until it is done. A
+bar at the bottom shows how far it is. Tap it for the details and for **Stop**, which ends the export
+after the current photo. Only one such export runs at a time.
+
+At the end the bar says how many copies are in the folder. Its details list the copies and each photo
+that failed, with the reason. When the folder is gone, your storage is full or the connection is
+lost, the export ends early. **Try again** exports the photos that have no copy yet. **Undo** moves
+the copies to the trash bin and names each one that stayed, for example because you changed it.
+
+Copies in the folder you are looking at appear once you leave the selection, also after an export
+of one selected photo.
+
 ## When it does not work
 
-The dialog stays open with your choices, and nothing was exported unless it says otherwise.
+With one photo the dialog tells you, with several the details of the bar do. *Download* is a way out
+only for one photo.
+
+For one photo the dialog stays open with your choices, and nothing was exported unless it says otherwise.
 
 | Message | What to do |
 |---|---|
@@ -43,4 +69,6 @@ The dialog stays open with your choices, and nothing was exported unless it says
 | Your storage is full | Free some space, or choose *Download* |
 | This copy is too large for your server | Choose a smaller size or quality. Your admin sets the limit with PHP's `upload_max_filesize` and `post_max_size` |
 | No connection | Try again once you are online |
+| This browser cannot open the photo | Try another browser, or export the photo from another device |
+| The photo's file is damaged | Open the original in another program. If it is broken there too, restore an older version in Nextcloud Files |
 | The server did not answer. The copy may be in the folder already | Look into the folder before you try again |

@@ -16,7 +16,7 @@ import { tip } from '../shared/tooltip-flow.ts'
 
 const props = defineProps<{
 	/** The export whose folder is chosen. */
-	exporting: ReturnType<typeof useExport>
+	exporting: Pick<ReturnType<typeof useExport>, 'folder' | 'folders' | 'setFolder'>
 }>()
 
 const SLASH = '/'

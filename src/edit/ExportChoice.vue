@@ -79,4 +79,9 @@ function onKeydown(event: KeyboardEvent) {
 	min-width: 0;
 	font-weight: normal;
 }
+
+/* Two classes outrank the button's own padding, so "Original" and "2560 px" are whole on a phone. */
+.export-choice .export-choice__button {
+	padding-inline: var(--default-grid-baseline);
+}
 </style>
