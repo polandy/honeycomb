@@ -14,13 +14,19 @@ import { touchTargetFaults } from './touch-targets.ts'
 const PHONE = { width: 360, height: 740 }
 const TABLET = { width: 744, height: 1133 }
 /** The sizes the dialog is held against, from the smallest phone to the desktop. */
-const SIZES = [PHONE, { width: 360, height: 800 }, { width: 390, height: 844 }, { width: 427, height: 900 }, TABLET, { width: 1194, height: 834 }, { width: 1440, height: 900 }]
+const SCREENS = {
+	phone: [PHONE, { width: 360, height: 800 }, { width: 390, height: 844 }, { width: 427, height: 900 }],
+	'tablet and desktop': [TABLET, { width: 1194, height: 834 }, { width: 1440, height: 900 }],
+}
 /** What scrolls sideways behind the dialog: the filmstrip. */
 const SCROLLS_SIDEWAYS = '.loupe-filmstrip__strip'
 /** How far a channel of the copy may lie from the loupe's: two JPEG encodings and one scaling. */
 const TOLERANCE = 3
 const EDIT = 'crs:Exposure2012="+0.50" crs:Saturation="+20"'
-const LARGE = { width: 4200, height: 2800 }
+/** Wider than the smallest canvas limit, and low, as WebGL2 in software takes seconds for a photo of full height. */
+const LARGE = { width: 4200, height: 1400 }
+/** Wider than a fixed size, so the dialog offers two. */
+const EDITED = { width: 1800, height: 600 }
 
 /** The container has no GPU, so Chromium draws WebGL2 in software. */
 test.use({ launchOptions: { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] } })
@@ -95,10 +101,13 @@ function measured(page: Page, bytes: Buffer, places: readonly (readonly [number,
 const largestChange = (from: number[], to: number[]) => Math.max(...from.map((level, at) => Math.abs(level - to[at]!)))
 const PLACES = [[0.25, 0.25], [0.75, 0.25], [0.25, 0.75], [0.75, 0.75]] as const
 
+/** The loupe's photo once its edit is drawn. */
+const editedPhoto = (loupe: Locator) => loupe.locator('canvas[data-painted=true]').first()
+
 /** The colours the loupe shows in the middle of the photo's four fields. */
 async function shownColours(page: Page, loupe: Locator): Promise<number[][]> {
-	await expect(loupe.locator('canvas[data-painted=true]').first()).toBeVisible()
-	const box = (await loupe.locator('canvas[data-painted=true]').first().boundingBox())!
+	await expect(editedPhoto(loupe)).toBeVisible()
+	const box = (await editedPhoto(loupe).boundingBox())!
 	return (await measured(page, await page.screenshot({ clip: box }), PLACES, 'image/png')).colours
 }
 
@@ -123,21 +132,21 @@ function pastTheEdge(page: Page) {
 
 // spec: EDIT-008.1, EDIT-008.3, EDIT-008.10, EDIT-008.13
 test('a photo is downloaded as the loupe shows it, at the size the summary names, and the original stays as it is', async ({ page }) => {
-	const { loupe, folder } = await openLoupe(page, { 'IMG_0001.jpg': LARGE, 'IMG_0001.jpg.xmp': sidecar(EDIT) })
+	const { loupe, folder } = await openLoupe(page, { 'IMG_0001.jpg': EDITED, 'IMG_0001.jpg.xmp': sidecar(EDIT) })
 	const shown = await shownColours(page, loupe)
 	const before = await hashOf(page, `${folder}/IMG_0001.jpg`)
 	const dialog = await openExport(page)
 
 	await expect(dialog.getByRole('textbox', { name: 'File name' })).toHaveValue('IMG_0001-edited')
-	await expect(summaryOf(page)).toHaveText(/^JPEG · 4200 × 2800 px · [\d.,]+ [kM]B$/)
+	await expect(summaryOf(page)).toHaveText(/^JPEG · 1800 × 600 px · [\d.,]+ [kM]B$/)
 	await dialog.getByRole('radio', { name: '1600 px' }).click()
-	await expect(summaryOf(page)).toContainText('JPEG · 1600 × 1067 px')
+	await expect(summaryOf(page)).toContainText('JPEG · 1600 × 533 px')
 	await ready(page)
 	const { download, bytes } = await downloaded(page)
 
 	expect(download.suggestedFilename()).toBe('IMG_0001-edited.jpg')
 	const copy = await measured(page, bytes, PLACES)
-	expect([copy.width, copy.height]).toEqual([1600, 1067])
+	expect([copy.width, copy.height]).toEqual([1600, 533])
 	copy.colours.forEach((colour, at) => expect(largestChange(colour, shown[at]!), `field ${at}: ${colour} against ${shown[at]}`).toBeLessThanOrEqual(TOLERANCE))
 	await expect(page.getByText('Download started: IMG_0001-edited.jpg')).toBeVisible()
 	await expect(page.getByRole('button', { name: 'Undo', exact: true }).filter({ hasText: 'Undo' })).toHaveCount(0)
@@ -203,34 +212,37 @@ test('a broken original says so and downloads nothing', async ({ page }) => {
 	expect(downloads).toEqual([])
 })
 
-// spec: EDIT-008.17
-test('the dialog fits every screen, and nothing in it moves with the choices', async ({ page }) => {
-	await openLoupe(page, { 'IMG_0001.jpg': LARGE, 'IMG_0001.jpg.xmp': sidecar(EDIT) })
-	const dialog = await openExport(page)
-	const boxes = () => dialog.locator('.modal-container, .export-dialog__summary, [role=radio], input, .dialog__actions button').evaluateAll((all) => all.map((each) => {
-		const { x, y, width, height } = each.getBoundingClientRect()
-		return [x, y, width, height].map(Math.round).join()
-	}))
-	for (const size of SIZES) {
-		await page.setViewportSize(size)
-		await test.step(`${size.width} x ${size.height}`, async () => {
-			expect(await pastTheEdge(page)).toEqual({ beyond: [], scrolls: false })
-			const box = (await dialog.locator('.modal-container').boundingBox())!
-			expect(box.y).toBeGreaterThanOrEqual(0)
-			expect(box.y + box.height).toBeLessThanOrEqual(size.height)
-			const before = await boxes()
-			await dialog.getByRole('radio', { name: '1600 px' }).click()
-			await dialog.getByRole('textbox', { name: 'File name' }).fill('a/b')
-			await expect(dialog.getByRole('button', { name: 'Download', exact: true })).toHaveAttribute('aria-disabled', 'true')
-			expect(await boxes()).toEqual(before)
-			await ready(page)
-			expect(await boxes()).toEqual(before)
-			await dialog.getByRole('radio', { name: 'Original' }).click()
-			await dialog.getByRole('textbox', { name: 'File name' }).fill('harbour')
-			await ready(page)
-		})
-	}
-})
+for (const [device, sizes] of Object.entries(SCREENS)) {
+	// spec: EDIT-008.17
+	test(`the dialog fits every ${device} screen, and nothing in it moves with the choices`, async ({ page }) => {
+		const { loupe } = await openLoupe(page, { 'IMG_0001.jpg': EDITED, 'IMG_0001.jpg.xmp': sidecar(EDIT) })
+		await expect(editedPhoto(loupe)).toBeVisible()
+		const dialog = await openExport(page)
+		const boxes = () => dialog.locator('.modal-container, .export-dialog__summary, [role=radio], input, .dialog__actions button').evaluateAll((all) => all.map((each) => {
+			const { x, y, width, height } = each.getBoundingClientRect()
+			return [x, y, width, height].map(Math.round).join()
+		}))
+		for (const size of sizes) {
+			await page.setViewportSize(size)
+			await test.step(`${size.width} x ${size.height}`, async () => {
+				expect(await pastTheEdge(page)).toEqual({ beyond: [], scrolls: false })
+				const box = (await dialog.locator('.modal-container').boundingBox())!
+				expect(box.y).toBeGreaterThanOrEqual(0)
+				expect(box.y + box.height).toBeLessThanOrEqual(size.height)
+				const before = await boxes()
+				await dialog.getByRole('radio', { name: '1600 px' }).click()
+				await dialog.getByRole('textbox', { name: 'File name' }).fill('a/b')
+				await expect(dialog.getByRole('button', { name: 'Download', exact: true })).toHaveAttribute('aria-disabled', 'true')
+				expect(await boxes()).toEqual(before)
+				await ready(page)
+				expect(await boxes()).toEqual(before)
+				await dialog.getByRole('radio', { name: 'Original' }).click()
+				await dialog.getByRole('textbox', { name: 'File name' }).fill('harbour')
+				await ready(page)
+			})
+		}
+	})
+}
 
 test('the dialog is accessible, ready and with a bad name', async ({ page }) => {
 	await openLoupe(page, { 'IMG_0001.jpg': JPEG })

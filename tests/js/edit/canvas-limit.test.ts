@@ -9,6 +9,7 @@ import { EditingUnavailableError } from '../../../src/edit/webgl-support.ts'
 function deviceOf({ canvas, texture = 16384, viewport = [32768, 32768], hasWebGl = true }: { canvas: number, texture?: number, viewport?: [number, number], hasWebGl?: boolean }) {
 	const probed: number[] = []
 	const left: number[] = []
+	const asked: unknown[] = []
 	const gl = { MAX_TEXTURE_SIZE: 1, MAX_VIEWPORT_DIMS: 2, getParameter: (name: number) => (name === 1 ? texture : Int32Array.from(viewport)), getExtension: () => null, isContextLost: () => false }
 	const newCanvas = () => {
 		const made = document.createElement('canvas')
@@ -26,7 +27,10 @@ function deviceOf({ canvas, texture = 16384, viewport = [32768, 32768], hasWebGl
 		}
 		// A canvas keeps the kind of its first context and gives no other.
 		let first: string | null = null
-		return Object.assign(made, { getContext: (kind: string) => {
+		return Object.assign(made, { getContext: (kind: string, options?: unknown) => {
+			if (kind === '2d') {
+				asked.push(options)
+			}
 			first ??= kind
 			return first !== kind ? null : kind === '2d' ? context : hasWebGl ? gl : null
 		} })
@@ -43,7 +47,7 @@ function deviceOf({ canvas, texture = 16384, viewport = [32768, 32768], hasWebGl
 		canvas.getContext('webgl2')
 		return canvas
 	}
-	return { probed, made, limit: canvasLimit(newRenderCanvas, tracked) }
+	return { probed, made, asked, limit: canvasLimit(newRenderCanvas, tracked) }
 }
 
 describe('the longest edge this device renders', () => {
@@ -70,6 +74,14 @@ describe('the longest edge this device renders', () => {
 
 		expect(probed).toEqual([16384, 8192])
 		expect(made.filter(({ width }) => width > 300)).toEqual([])
+	})
+
+	// spec: EDIT-008.4
+	it('is read from canvases in memory, as a read from the GPU copies the whole canvas and stops the page', () => {
+		const { limit, asked } = deviceOf({ canvas: 8192 })
+		limit()
+
+		expect(asked).toEqual([{ willReadFrequently: true }, { willReadFrequently: true }])
 	})
 
 	it('is no answer without WebGL2', () => {
