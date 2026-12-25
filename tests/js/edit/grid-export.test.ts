@@ -25,13 +25,16 @@ function setup({ withContext = true } = {}) {
 	const selected = ref([photo(1), photo(2)])
 	const readOnly = ref<string[]>([])
 	const searching = ref(false)
+	const isSelecting = ref(true)
+	const reload = vi.spyOn(context.app, 'reloadFolder')
+	const undo: (() => void)[] = []
 	let exporting: ReturnType<typeof useGridExport> | undefined
 	const Grid = defineComponent({ setup() {
-		exporting = useGridExport({ selected: () => selected.value, listed: () => selected.value, isSelecting: () => true, writabilityOf: ({ baseName }) => (readOnly.value.includes(baseName) ? 'readOnly' : 'writable'), offers: () => !searching.value, say: () => undefined })
+		exporting = useGridExport({ selected: () => selected.value, listed: () => selected.value, isSelecting: () => isSelecting.value, writabilityOf: ({ baseName }) => (readOnly.value.includes(baseName) ? 'readOnly' : 'writable'), offers: () => !searching.value, say: (_text, action) => void (action && undo.push(action.run)), store: run.seams.store, loadSource: run.seams.loadSource, render: run.seams.render, offersUndo: () => true, undo: async () => ({ isGone: true, text: 'undone' }) })
 		return () => [h('div', { class: 'selection-bar' }, h('span', { 'data-copy-opener': '' }, h('button', 'More'))), h(GridExportDialog, { exporting: exporting! })]
 	} })
 	const { wrapper } = mountWithEdit(Grid, {}, { context: withContext ? context : null })
-	return { wrapper, exporting: exporting!, bar: () => exporting!.bar.value, context, selected, readOnly, searching, gate, ...run }
+	return { wrapper, exporting: exporting!, bar: () => exporting!.bar.value, context, selected, readOnly, searching, isSelecting, reload, undo, gate, ...run }
 }
 
 describe('Export of the grid', () => {
@@ -65,6 +68,30 @@ describe('Export of the grid', () => {
 		expect(wrapper.findComponent(ExportManyDialog).exists()).toBe(false)
 		expect(wrapper.get('[aria-label="Save to"]').findAll('[role=radio]').map((each) => each.text())).toEqual(['Nextcloud folder', 'Download'])
 		expect(wrapper.find('.export-dialog--stage').exists()).toBe(false)
+	})
+
+	// spec: EDIT-008.16
+	it('lists the folder again after the export or the Undo of one photo only once the selection has ended', async () => {
+		const { wrapper, bar, selected, isSelecting, reload, undo, gate, sent } = setup()
+		selected.value = [photo(1)]
+		gate.resolve()
+		bar().onExport()
+		await flushPromises()
+		await wrapper.get('.export-dialog__action').trigger('click')
+		await flushPromises()
+		expect(sent.map(({ folder }) => folder)).toEqual(['/P'])
+		expect(reload).not.toHaveBeenCalled()
+		isSelecting.value = false
+		await flushPromises()
+		expect(reload).toHaveBeenCalledTimes(1)
+
+		isSelecting.value = true
+		undo[0]!()
+		await flushPromises()
+		expect(reload).toHaveBeenCalledTimes(1)
+		isSelecting.value = false
+		await flushPromises()
+		expect(reload).toHaveBeenCalledTimes(2)
 	})
 
 	// spec: EDIT-008.16

@@ -241,6 +241,15 @@ test.describe('with a finger', () => {
 		await onEveryScreen('the dialog', async (height) => {
 			await expectFits(frame, height)
 			expect(await dialog.locator('[role=radio] .button-vue__text').evaluateAll((labels) => labels.filter((label) => label.scrollWidth > label.clientWidth).map((label) => label.textContent.trim())), 'no choice is cut').toEqual([])
+			expect(await dialog.locator('.export-options__names').evaluate((line) => {
+				const text = line.firstChild!
+				return [...text.textContent!.matchAll(/-\u2060?(?:edited|export)/g)].map(({ index, 0: ending }) => {
+					const range = document.createRange()
+					range.setStart(text, index)
+					range.setEnd(text, index + ending.length)
+					return new Set([...range.getClientRects()].map(({ top }) => top)).size
+				})
+			}), 'no ending is broken over two lines').toEqual([1, 1])
 			const before = await frame.boundingBox()
 			await dialog.getByRole('radio', { name: '1600 px' }).click()
 			await dialog.getByRole('button', { name: 'Choose' }).click()

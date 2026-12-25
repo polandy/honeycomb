@@ -25,7 +25,7 @@ afterEach(() => {
 })
 
 /** A job over fakes; an upload whose photo is in `held` waits for `release`. */
-function setup({ held = [], offersUndo = true, stays = {}, listed = true, ...faults }: RunFaults & { held?: number[], offersUndo?: boolean, stays?: Record<string, string>, listed?: boolean } = {}) {
+function setup({ held = [], offersUndo = true, stays = {}, listed = () => true, ...faults }: RunFaults & { held?: number[], offersUndo?: boolean, stays?: Record<string, string>, listed?: (folder: string) => boolean } = {}) {
 	const gates = new Map(held.map((id) => [`IMG_${id}-export.jpg`, deferred<void>()]))
 	const run = fakeRun({ hold: async ({ name }) => gates.get(name)?.promise, ...faults })
 	const { context } = fakeEditContext()
@@ -50,7 +50,7 @@ function setup({ held = [], offersUndo = true, stays = {}, listed = true, ...fau
 		},
 		guardLeaving: (isActive) => void guards.push(isActive),
 	}))!
-	const origin = { mayWrite: () => true, isListed: () => listed, isSelecting: () => isSelecting.value }
+	const origin = { mayWrite: () => true, isListed: listed, isSelecting: () => isSelecting.value }
 	const start = (ids: number[], options = {}) => job.start(ids.map((id) => photo(id)), { ...RUN_OPTIONS, ...options }, origin)
 	const release = async (id: number) => {
 		gates.get(`IMG_${id}-export.jpg`)!.resolve()
@@ -230,7 +230,7 @@ describe('Undo of the export job', () => {
 	})
 
 	it('fails when no copy is gone', async () => {
-		const { job, start, reloads } = setup({ stays: { 'IMG_1-export.jpg': 'Could not undo the export. IMG_1-export.jpg stays.' }, listed: false })
+		const { job, start, reloads } = setup({ stays: { 'IMG_1-export.jpg': 'Could not undo the export. IMG_1-export.jpg stays.' }, listed: () => false })
 		await start([1])
 		await job.restore()
 		await flushPromises()
@@ -269,8 +269,33 @@ describe('the listing after an export', () => {
 		expect(reloads).toEqual(['reload'])
 	})
 
+	// spec: EDIT-008.16
+	it.each([
+		{ then: 'another export', undoes: false },
+		{ then: 'an Undo', undoes: true },
+	])('is read again once for a run into it that $then elsewhere followed in the same selection', async ({ undoes }) => {
+		const { job, start, isSelecting, reloads } = setup({ listed: (folder) => folder === '/P' })
+		isSelecting.value = true
+		await start([1], { folder: '/P' })
+		await start([1], { folder: '/Prints' })
+		if (undoes) {
+			await job.restore()
+		}
+		await flushPromises()
+		expect(reloads).toEqual([])
+		isSelecting.value = false
+		await flushPromises()
+		expect(reloads).toEqual(['reload'])
+
+		isSelecting.value = true
+		await start([1], { folder: '/Prints' })
+		isSelecting.value = false
+		await flushPromises()
+		expect(reloads).toEqual(['reload'])
+	})
+
 	it('stays when the folder is not in it', async () => {
-		const { job, start, reloads } = setup({ listed: false })
+		const { job, start, reloads } = setup({ listed: () => false })
 		await start([1])
 		await flushPromises()
 

@@ -41,7 +41,7 @@ describe('the export dialog for several photos', () => {
 		expect(groups).toEqual(['Size', 'Quality'])
 		expect(wrapper.find('input[type=text]').exists()).toBe(false)
 		expect(wrapper.get('[role=radiogroup][aria-label=Size]').findAll('[role=radio]').map((each) => each.text())).toEqual(['Original', '2560 px', '1600 px'])
-		expect(wrapper.get('.export-options__names').text()).toBe('Names: the photo\'s name with -edited or -export.')
+		expect(wrapper.get('.export-options__names').text()).toBe('Names: the photo\'s name with -\u2060edited or -\u2060export.')
 		expect(wrapper.get('.export-folder__path').text()).toBe('P')
 		expect(wrapper.get('.export-dialog__summary').text()).toBe('2 photos')
 		await button('Export').trigger('click')
