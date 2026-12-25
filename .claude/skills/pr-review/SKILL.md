@@ -72,9 +72,17 @@ an internal detail). A row you cannot fill is a finding, whatever the title
 says. The table itself goes into the verdict, not a claim that it was built: a pull request often
 carries a second change, and that one ships without tests.
 
-- **Test first.** `scripts/commit-order.sh` judges the commit order in CI (§2.3): do not re-check
-  it. Each new behaviour still needs its row's test; a pure refactor names the existing tests
-  that hold it.
+- **Test-first evidence.** From the `commits` list: each new behaviour's test lands in its own
+  `test:` commit before the commit that changes the source under test (§2.3). A source change with
+  no earlier test commit is a finding that blocks `ready`. A pure refactor names the existing tests
+  that hold it. CI (`scripts/commit-order.sh`) already checks the first code commit and tests
+  bundled into `feat`, `fix` or `perf`; you still judge what it passes:
+  1. a later behaviour whose test comes after its code;
+  2. an unrelated or deleting change under `tests/` standing in for the behaviour's test;
+  3. a new test bundled with new code in a `refactor:` or `chore:` commit;
+  4. a branch named `dependabot/…` or `release-please--branches--…` that the bot did not open in
+     this repository;
+  5. a commit whose tree has no `scripts/commit-order.sh`, which skips the bundling check.
 - **Failure paths.** Every row whose code enforces a rule — a path recheck, a permission, a
   conflict, deleting, pairing ambiguity, an XMP that cannot be parsed — names a failure-path case
   too, not only the happy path. Missing ones are a gate failure.
@@ -195,8 +203,7 @@ version**, a **duplicate e2e case or fixture name**, and a `TODO.md` item finish
 
 1. **Summary:** what the pull request does, in one paragraph, and the tier.
 2. **Gates:** one line each — spec in sync (✅ / ❌), CI (✅ green on `<sha>` / ❌), e2e (✅ / ❌ /
-   `n/a`, no `tests/e2e/` yet), test first (✅ CI `Convention gates`,
-   and in Full the mutation proof / ❌ /
+   `n/a`, no `tests/e2e/` yet), test first (✅ commit order, and in Full the mutation proof / ❌ /
    `n/a` Light), failure paths (✅ / ❌ / `n/a` Light), UI design concept (✅ and the sections
    checked / ❌ / `UI: not touched`).
 3. **Test table** (Standard, Full).
