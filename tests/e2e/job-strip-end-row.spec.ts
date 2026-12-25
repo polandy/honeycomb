@@ -5,7 +5,7 @@ import type { Locator, Page } from '@playwright/test'
 import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
 import { chooseCopyTarget, clearCopyJobs, copyStarted, openCopy, seedPhotos } from './copy.ts'
-import { openFolderPicker, putSettings, resetViewState } from './cull.ts'
+import { openFolderPicker, putSettings, resetViewState, seriesRead } from './cull.ts'
 import { apiHeaders, createFolder, JPEG, upload } from './files.ts'
 import { pressBarAction } from './selection-bar.ts'
 import { deleteUser, logIn, occ } from './server.ts'
@@ -57,16 +57,18 @@ async function cullAlps(page: Page) {
 	await expect(page.getByRole('grid', { name: 'Photos' })).toBeVisible()
 }
 
-/** Scrolls the grid to its very end, past whatever the virtual rows still measure. */
-async function scrollToEnd(grid: Locator) {
-	await expect(async () => {
-		const left = await grid.evaluate((element) => {
-			element.scrollTop = element.scrollHeight
-			return element.scrollHeight - element.clientHeight - element.scrollTop
-		})
-		expect(left).toBeLessThanOrEqual(1)
-		await expect(grid.locator('.grid-end-row')).toBeInViewport()
-	}).toPass()
+/** Scrolls the grid to its very end, once the series are read and the end row offers its buttons, so no row grows afterwards. */
+async function scrollToEnd(page: Page, grid: Locator) {
+	await seriesRead(page)
+	const endRow = grid.locator('.grid-end-row')
+	await expect(endRow.getByRole('button', { name: /^Next folder: Beach/ })).toBeVisible()
+	await expect(endRow.getByRole('button', { name: /^(Mark done|Reopen)$/ })).toBeVisible()
+	const left = await grid.evaluate((element) => {
+		element.scrollTop = element.scrollHeight
+		return element.scrollHeight - element.clientHeight - element.scrollTop
+	})
+	expect(left).toBeLessThanOrEqual(1)
+	await expect(endRow).toBeInViewport()
 }
 
 /** Fails where the page or the grid scrolls sideways, or an element of the grid reaches past the viewport. */
@@ -78,21 +80,19 @@ async function expectNoSidewaysScroll(page: Page, grid: Locator) {
 
 /** The button stands wholly above the strip. */
 async function expectAbove(button: Locator, strip: Locator) {
-	await expect(async () => {
-		const [buttonBox, stripBox] = [(await button.boundingBox())!, (await strip.boundingBox())!]
-		expect(buttonBox.y + buttonBox.height).toBeLessThanOrEqual(stripBox.y)
-	}).toPass()
+	const [buttonBox, stripBox] = [(await button.boundingBox())!, (await strip.boundingBox())!]
+	expect(buttonBox.y + buttonBox.height).toBeLessThanOrEqual(stripBox.y)
 }
 
 /** Uses both end row buttons of *Alps* by real taps, above the strip. */
 async function useEndRow(page: Page, strip: Locator) {
 	const grid = page.getByRole('grid', { name: 'Photos' })
-	await scrollToEnd(grid)
+	await scrollToEnd(page, grid)
 	const markDone = grid.getByRole('button', { name: 'Mark done', exact: true })
 	await expectAbove(markDone, strip)
 	await markDone.tap()
 	await expect(grid.locator('.grid-end-row').getByRole('button', { name: 'Reopen' })).toBeVisible()
-	await scrollToEnd(grid)
+	await scrollToEnd(page, grid)
 	const next = grid.getByRole('button', { name: /^Next folder: Beach/ })
 	await expectAbove(next, strip)
 	await expectNoSidewaysScroll(page, grid)
@@ -127,7 +127,7 @@ for (const viewport of PHONES) {
 			await cullAlps(page)
 			const strip = page.locator('.job-strip')
 			await expect(strip).toBeVisible()
-			await scrollToEnd(page.getByRole('grid', { name: 'Photos' }))
+			await scrollToEnd(page, page.getByRole('grid', { name: 'Photos' }))
 			await page.screenshot({ path: testInfo.outputPath(`job-strip-end-row-${viewport.width}.png`), animations: 'disabled' })
 			await useEndRow(page, strip)
 		})
@@ -148,7 +148,7 @@ for (const viewport of PHONES) {
 			await expect(strip).toBeVisible()
 			await page.getByRole('button', { name: /^Select(:|$)/ }).click()
 			await expect(page.locator('.selection-bar')).toBeHidden()
-			await scrollToEnd(page.getByRole('grid', { name: 'Photos' }))
+			await scrollToEnd(page, page.getByRole('grid', { name: 'Photos' }))
 			await page.screenshot({ path: testInfo.outputPath(`copy-strip-end-row-${viewport.width}.png`), animations: 'disabled' })
 			await useEndRow(page, strip)
 		})
@@ -167,7 +167,7 @@ for (const viewport of OTHER_SIZES) {
 			await cullAlps(page)
 			await expect(page.locator('.job-strip')).toBeVisible()
 			const grid = page.getByRole('grid', { name: 'Photos' })
-			await scrollToEnd(grid)
+			await scrollToEnd(page, grid)
 			await expectNoSidewaysScroll(page, grid)
 		})
 	})
