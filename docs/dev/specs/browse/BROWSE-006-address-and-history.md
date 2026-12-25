@@ -104,9 +104,9 @@ Back and Forward walk the folders and searches the person went through.
 ### BROWSE-006.9 – A pasted address asks before leaving unsaved decisions
 
 - **Given** *Browse* on `A` with a sidecar write waiting that fails
-- **When** the user pastes the address of `B`
+- **When** the user pastes the address of `B`, or presses browser Back to it
 - **Then** the dialog *Leave with unsaved decisions?* of XMP-008.23 shows; *Cancel* puts the
-  address of `A` back
+  address of `A` back and adds no history entry
 
 ### BROWSE-006.10 – A missing folder falls back
 
@@ -170,4 +170,4 @@ Back and Forward walk the folders and searches the person went through.
 | 2026-12-08 | A folder outside the library roots keeps the cull address (BROWSE-006.12). |
 | 2026-12-08 | A navigation entry leaves the address alone (BROWSE-006.13). |
 | 2026-12-21 | Back and Forward close the open loupe when they open another folder (.4). Back, Forward, a reload and the cull address are proven on phone and tablet by e2e (.3, .4, .7, .8, .11); the search address (.2, .5, .6) waits for Search S4. |
-| 2026-12-25 | #717: Back and Forward add no entry while they open theirs, also with the loupe open (.14); an entry that cannot be opened takes the address of the folder still open (.15); a folder chosen meanwhile keeps the entry (.16). |
+| 2026-12-25 | #717: Back and Forward add no entry while they open theirs, also with the loupe open (.14); an entry that cannot be opened takes the address of the folder still open (.15); a folder chosen meanwhile keeps the entry (.16); Cancel after a Back that asks adds none (.9). |
