@@ -201,7 +201,7 @@ describe('App: one decided count per folder set', () => {
 	it.each([
 		['held', 'settling'],
 		['unreadable', 'unknown'],
-	])('hands Continue, the picker and the loupe no decided number while the folder rows are %s', async (rows, count) => {
+	])('hands Continue, the picker, the loupe and its end card no decided number while the folder rows are %s', async (rows, count) => {
 		const { wrapper, release, fail } = openApp()
 		await flushPromises()
 		wrapper.findComponent(AppNavigation).vm.$emit('openRecent', STALE)
@@ -216,6 +216,7 @@ describe('App: one decided count per folder set', () => {
 		}
 
 		expect(wrapper.findComponent(PhotoLoupe).props('mode')?.progress).toBeNull()
+		expect(wrapper.findComponent(PhotoLoupe).props('folderEnd')).toMatchObject({ count })
 		expect(wrapper.findComponent(FoldersHome).props('home').last.value).toMatchObject({ count })
 		wrapper.findComponent(AppNavigation).vm.$emit('chooseFolders')
 		await flushPromises()
