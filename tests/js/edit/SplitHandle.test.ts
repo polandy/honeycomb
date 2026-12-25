@@ -19,11 +19,11 @@ function mountHandle(position = 0.5, x = 150) {
 }
 
 describe('SplitHandle', () => {
-	// spec: EDIT-004.16
+	// spec: EDIT-004.16, APP-002.13
 	it('is a slider over the photo with its place, named, tooltipped and in the tab order', () => {
 		const { slider } = mountHandle()
 
-		expect(slider.attributes()).toMatchObject({ 'aria-label': 'Before and after divider', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': '50', tabindex: '0', 'data-tip': 'Before and after divider' })
+		expect(slider.attributes()).toMatchObject({ 'aria-label': 'Before and after divider', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': '50', tabindex: '0', 'data-tip': 'Before and after divider', 'data-tip-hover-only': '' })
 		expect(slider.attributes('title')).toBeUndefined()
 		expect(slider.attributes('style')).toContain('left: 150px')
 		expect(slider.attributes('style')).toContain('top: 20px')

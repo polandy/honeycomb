@@ -27,14 +27,14 @@ entries of the loupe's *More* menu say the reason alone ("Saving…"), since one
 
 Mouse: it shows after 400 ms of hover, at once when moving on from a shown tooltip or from one
 hidden less than 300 ms ago; the bubble itself can be hovered. Keyboard: on focus when the focus
-ring shows. Touch and pen: a long-press of 500 ms, except on the decision controls
+ring shows and the user moved it there (APP-002.2). Touch and pen: a long-press of 500 ms, except on the decision controls
 (APP-002.10), the grid tiles (APP-002.8), the hold and drag controls (APP-002.13) and the links,
-whose long-press opens the browser's own menu; the bubble
-stays 1.5 s after the lift and the click that follows is swallowed. It hides on leaving,
-blur, a click or tap, scrolling the control's container, the control leaving the page, the
-loupe's and the series viewer's controls fading out, and *Escape*, which then goes no further. Its colours are Nextcloud's main text and background colours,
-swapped, so it follows the theme. While the loupe or the series viewer is open the bubble lives
-inside it, since the browser shows nothing outside a full-screen element. It shows and hides
+whose long-press opens the browser's own menu; the bubble stays 1.5 s after the lift and the click
+that follows is swallowed. It hides on leaving, blur, a click or tap, scrolling the control's
+container, the control leaving the page, the loupe's and the series viewer's controls fading out,
+and *Escape*, which then goes no further. Its colours are Nextcloud's main text and background
+colours, swapped, so it follows the theme. While the loupe or the series viewer is open the bubble
+lives inside it, since the browser shows nothing outside a full-screen element. It shows and hides
 without a fade, so reduced motion needs no exception.
 
 Controls whose tooltip names a key or needs a word of its own:
@@ -66,7 +66,9 @@ Controls whose tooltip names a key or needs a word of its own:
 
 - **Given** a control with a tooltip
 - **When** it gets focus and the focus ring shows
-- **Then** its tooltip shows, and hides on blur; focus by a mouse click shows none
+- **Then** its tooltip shows, and hides on blur; focus by a mouse click shows none, and so does
+  focus the app sets after a key that is not *Tab*, an arrow, *Home*, *End*, *Page Up* or
+  *Page Down*, as when `?` opens a dialog, so the first *Escape* closes that dialog
 
 ### APP-002.3 – A long-press shows it without acting
 

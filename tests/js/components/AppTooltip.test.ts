@@ -20,6 +20,7 @@ function mountPage() {
 			h('div', { class: 'list' }, shown.value ? [h('button', { class: 'pick', ...tip('Pick', 'P'), onClick: () => clicks.push('pick') }, '✓')] : []),
 			h('button', { class: 'more', ...tip('More') }, '…'),
 			h('button', { class: 'reject', ...tip('Reject', 'X', true), onClick: () => clicks.push('reject') }, '✗'),
+			h('button', { class: 'before', ...tip('Before', 'Y', true), onPointerdown: () => clicks.push('hold'), onPointerup: () => clicks.push('release') }, '◐'),
 			h('div', { class: 'tile', 'data-tip-hover-only': '', onClick: () => clicks.push('tile') }, [h('span', { class: 'badge', ...tip('Series of 3') }, '⧉')]),
 			h('span', { class: 'plain' }, 'text'),
 			h('button', { class: 'paste', ...blockedTip('Paste settings', 'Copy settings first'), onClick: () => clicks.push('paste'), onKeydown: () => clicks.push('key') }, '⎘'),
@@ -104,6 +105,22 @@ describe('AppTooltip', () => {
 
 		expect(bubble().querySelector('.app-tooltip__label')!.textContent).toBe('More')
 		expect(bubble().querySelector('kbd')).toBeNull()
+	})
+
+	// spec: APP-002.2
+	it.each([
+		['?', false],
+		['Enter', false],
+		['Tab', true],
+		['ArrowRight', true],
+	])('after the key %s, a focus with its ring shows the tooltip: %s', async (key, shows) => {
+		const page = mountPage()
+
+		page.control('.pick').dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }))
+		page.control('.more').focus()
+		await flushPromises()
+
+		expect(isShown()).toBe(shows)
 	})
 
 	// spec: APP-002.2
@@ -250,6 +267,25 @@ describe('AppTooltip', () => {
 
 		expect(page.clicks).toEqual(['reject'])
 		expect(bubble().querySelector('kbd')!.textContent).toBe('X')
+	})
+
+	// spec: APP-002.13
+	it('leaves a hold control its gesture on touch and shows its tooltip on hover and keyboard focus', async () => {
+		const page = mountPage()
+
+		await pointer(page.control('.before'), 'pointerdown', { pointerType: 'touch' })
+		expect(page.timers).toEqual([])
+		expect(isShown()).toBe(false)
+		await pointer(page.control('.before'), 'pointerup', { pointerType: 'touch' })
+		expect(page.clicks).toEqual(['hold', 'release'])
+		await hover(page, '.before')
+		expect(bubble().querySelector('.app-tooltip__label')!.textContent).toBe('Before')
+		await pointer(page.control('.before'), 'pointerout')
+		expect(isShown()).toBe(false)
+		page.control('.before').focus()
+		await flushPromises()
+
+		expect(isShown()).toBe(true)
 	})
 
 	// spec: APP-002.4
