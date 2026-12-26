@@ -27,7 +27,7 @@ use OCA\Honeycomb\Tests\Service\FakeCopyRecordStore;
 use OCA\Honeycomb\Tests\Service\FakeFlagStore;
 use OCA\Honeycomb\Tests\Service\MemoryStream;
 use OCA\Honeycomb\Tests\Service\RecordsAudit;
-use OCA\Honeycomb\Tests\Service\SpacesTrashNames;
+use OCA\Honeycomb\Tests\Service\SharesTrashNameSpacing;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\IAppConfig;
 use OCP\IUser;
@@ -37,7 +37,7 @@ trait CopiesFromImmich {
 	use RecordsAudit;
 	use FakeImmichServer;
 	use FakeCopyTree;
-	use SpacesTrashNames;
+	use SharesTrashNameSpacing;
 
 	private const string RAW = '00000000-0000-4000-8000-000000000001';
 	private const string JPEG = '00000000-0000-4000-8000-000000000002';

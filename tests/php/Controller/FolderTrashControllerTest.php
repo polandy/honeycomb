@@ -18,7 +18,7 @@ use OCA\Honeycomb\Service\Trash\TrashBinGuard;
 use OCA\Honeycomb\Tests\Service\FakeFlagStore;
 use OCA\Honeycomb\Tests\Service\FakeTrashBinItems;
 use OCA\Honeycomb\Tests\Service\Folder\FolderTreeFixture;
-use OCA\Honeycomb\Tests\Service\SpacesTrashNames;
+use OCA\Honeycomb\Tests\Service\SharesTrashNameSpacing;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Http\Response;
 use OCP\Config\IUserConfig;
@@ -31,7 +31,7 @@ use Psr\Log\LoggerInterface;
 
 final class FolderTrashControllerTest extends TestCase {
 	use FolderTreeFixture;
-	use SpacesTrashNames;
+	use SharesTrashNameSpacing;
 
 	private bool $protected = false;
 	private FakeTrashBinItems $trashItems;

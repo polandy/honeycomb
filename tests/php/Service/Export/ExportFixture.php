@@ -17,7 +17,7 @@ use OCA\Honeycomb\Tests\Service\FakeClock;
 use OCA\Honeycomb\Tests\Service\FakeFiles;
 use OCA\Honeycomb\Tests\Service\FakeLocks;
 use OCA\Honeycomb\Tests\Service\RecordsAudit;
-use OCA\Honeycomb\Tests\Service\SpacesTrashNames;
+use OCA\Honeycomb\Tests\Service\SharesTrashNameSpacing;
 use OCP\Config\IUserConfig;
 use OCP\Constants;
 use OCP\Files\File;
@@ -33,7 +33,7 @@ use PHPUnit\Framework\MockObject\Stub;
 trait ExportFixture {
 	use FakeFiles;
 	use RecordsAudit;
-	use SpacesTrashNames;
+	use SharesTrashNameSpacing;
 
 	private const string FOLDER = '/Photos';
 	private const int FOLDER_ID = 77;

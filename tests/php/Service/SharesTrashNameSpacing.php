@@ -17,7 +17,7 @@ use OCP\Files\Storage\IStorage;
 use Psr\Log\NullLogger;
 
 /** The trash-name spacing of the requests of one test, which share its clock, locks and cache as processes do. */
-trait SpacesTrashNames {
+trait SharesTrashNameSpacing {
 	private ?FakeClock $spacingClock = null;
 	private ?FakeLocks $spacingLocks = null;
 	private ?FakeCacheFactory $spacingCaches = null;

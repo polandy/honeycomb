@@ -27,7 +27,7 @@ use OCA\Honeycomb\Tests\Service\FakeTree;
 use OCA\Honeycomb\Tests\Service\FakeVisualHashStore;
 use OCA\Honeycomb\Tests\Service\FakeXmpCacheStore;
 use OCA\Honeycomb\Tests\Service\ProtectsOriginals;
-use OCA\Honeycomb\Tests\Service\SpacesTrashNames;
+use OCA\Honeycomb\Tests\Service\SharesTrashNameSpacing;
 use OCA\Honeycomb\Tests\Service\StatsFixture;
 use OCP\App\IAppManager;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -38,7 +38,7 @@ final class MoveServiceStorageTest extends TestCase {
 	use StatsFixture;
 	use ProtectsOriginals;
 	use FakeTree;
-	use SpacesTrashNames;
+	use SharesTrashNameSpacing;
 
 	private FakeFlagStore $flags;
 

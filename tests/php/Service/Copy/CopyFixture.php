@@ -25,7 +25,7 @@ use OCA\Honeycomb\Tests\Service\FakeCopyJobStore;
 use OCA\Honeycomb\Tests\Service\FakeFlagStore;
 use OCA\Honeycomb\Tests\Service\FakeTree;
 use OCA\Honeycomb\Tests\Service\ProtectsOriginals;
-use OCA\Honeycomb\Tests\Service\SpacesTrashNames;
+use OCA\Honeycomb\Tests\Service\SharesTrashNameSpacing;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\BackgroundJob\IJobList;
@@ -38,7 +38,7 @@ use Psr\Log\NullLogger;
 trait CopyFixture {
 	use ProtectsOriginals;
 	use FakeTree;
-	use SpacesTrashNames;
+	use SharesTrashNameSpacing;
 
 	private ?FakeCopyJobStore $copyStore = null;
 	private ?FakeFlagStore $copyFlags = null;

@@ -25,7 +25,7 @@ use OCA\Honeycomb\Tests\Service\FakeTree;
 use OCA\Honeycomb\Tests\Service\FakeVisualHashStore;
 use OCA\Honeycomb\Tests\Service\FakeXmpCacheStore;
 use OCA\Honeycomb\Tests\Service\ProtectsOriginals;
-use OCA\Honeycomb\Tests\Service\SpacesTrashNames;
+use OCA\Honeycomb\Tests\Service\SharesTrashNameSpacing;
 use OCA\Honeycomb\Tests\Service\StatsFixture;
 use OCP\App\IAppManager;
 use OCP\Files\NotPermittedException;
@@ -34,7 +34,7 @@ use Psr\Log\LoggerInterface;
 
 final class MoveServiceStatsTest extends TestCase {
 	use FakeTree;
-	use SpacesTrashNames;
+	use SharesTrashNameSpacing;
 	use ProtectsOriginals;
 	use StatsFixture;
 

@@ -24,7 +24,7 @@ use OCA\Honeycomb\Tests\Service\FakeCleanupLogStore;
 use OCA\Honeycomb\Tests\Service\FakeFlagStore;
 use OCA\Honeycomb\Tests\Service\FakeTrashBinItems;
 use OCA\Honeycomb\Tests\Service\Folder\FolderTreeFixture;
-use OCA\Honeycomb\Tests\Service\SpacesTrashNames;
+use OCA\Honeycomb\Tests\Service\SharesTrashNameSpacing;
 use OCA\Honeycomb\Tests\Service\StatsFixture;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Http\Response;
@@ -38,7 +38,7 @@ use Psr\Log\LoggerInterface;
 
 final class DuplicateCleanupsControllerTest extends TestCase {
 	use FolderTreeFixture;
-	use SpacesTrashNames;
+	use SharesTrashNameSpacing;
 	use StatsFixture;
 
 	private const string RUN = 'abcdefgh12345678';

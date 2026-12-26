@@ -18,7 +18,7 @@ use OCA\Honeycomb\Service\Trash\TrashBinGuard;
 use OCA\Honeycomb\Service\Trash\TrashNameSpacing;
 use OCA\Honeycomb\Tests\Service\FakeLocks;
 use OCA\Honeycomb\Tests\Service\FakeTrashBinItems;
-use OCA\Honeycomb\Tests\Service\SpacesTrashNames;
+use OCA\Honeycomb\Tests\Service\SharesTrashNameSpacing;
 use OCP\App\IAppManager;
 use OCP\Config\IUserConfig;
 use OCP\Files\NotPermittedException;
@@ -29,7 +29,7 @@ use Psr\Log\LoggerInterface;
 
 final class FolderTrashTest extends TestCase {
 	use FolderTreeFixture;
-	use SpacesTrashNames;
+	use SharesTrashNameSpacing;
 
 	private bool $protected = false;
 	private string $roots = '["/Photos"]';

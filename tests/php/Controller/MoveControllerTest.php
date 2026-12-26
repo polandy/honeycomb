@@ -28,7 +28,7 @@ use OCA\Honeycomb\Tests\Service\FakeTree;
 use OCA\Honeycomb\Tests\Service\FakeVisualHashStore;
 use OCA\Honeycomb\Tests\Service\FakeXmpCacheStore;
 use OCA\Honeycomb\Tests\Service\ProtectsOriginals;
-use OCA\Honeycomb\Tests\Service\SpacesTrashNames;
+use OCA\Honeycomb\Tests\Service\SharesTrashNameSpacing;
 use OCA\Honeycomb\Tests\Service\StatsFixture;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Http;
@@ -46,7 +46,7 @@ final class MoveControllerTest extends TestCase {
 	use StatsFixture;
 	use ProtectsOriginals;
 	use FakeTree;
-	use SpacesTrashNames;
+	use SharesTrashNameSpacing;
 
 	private function controller(bool $loggedIn = true, bool $trashBin = true): MoveController {
 		$this->addFiles([7 => '/In/A.JPG', 9 => '/Out/A.JPG']);
