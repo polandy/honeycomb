@@ -100,10 +100,13 @@ chmod +x "$work/bin/npx"
 git init -q -b main "$lint"
 git -C "$lint" config user.email t@example.com
 git -C "$lint" config user.name t
-mkdir -p "$lint/src" "$lint/docs/dev/mockup" "$lint/scripts/eslint-rules"
-for file in src/changed.ts src/unchanged.ts src/gone.ts src/Größe.vue eslint.config.mjs eslint-suppressions.json scripts/eslint-rules/rule.mjs tsconfig.json package.json package-lock.json docs/dev/lint-rules.md docs/dev/mockup/app.js docs/notes.md; do
+mkdir -p "$lint/src" "$lint/docs/dev/mockup" "$lint/scripts/eslint-rules" "$lint/appinfo"
+for file in src/changed.ts src/unchanged.ts src/gone.ts src/Größe.vue eslint.config.mjs eslint-suppressions.json scripts/eslint-rules/rule.mjs tsconfig.json package.json package-lock.json appinfo/info.xml docs/dev/lint-rules.md docs/dev/mockup/app.js docs/notes.md; do
   echo one >"$lint/$file"
 done
+cp scripts/ci-changes.sh "$lint/scripts/"
+printf '#!/bin/sh\necho ran\n' >"$lint/scripts/gate-tests.sh"
+chmod +x "$lint/scripts/gate-tests.sh"
 git -C "$lint" add -A
 git -C "$lint" commit -q -m "chore: base"
 # Runs the step in tier $1 against base $2 and prints its result lines, the exit code and the linted paths.
@@ -170,7 +173,7 @@ lint_reset
 check "an unknown base lints everything" "$(lint_run tiered no-such-ref 2>/dev/null)" "$lint_all"
 git -C "$lint" checkout -q main
 
-for input in eslint.config.mjs eslint-suppressions.json scripts/eslint-rules/rule.mjs tsconfig.json package.json package-lock.json docs/dev/lint-rules.md; do
+for input in eslint.config.mjs eslint-suppressions.json scripts/eslint-rules/rule.mjs tsconfig.json package.json package-lock.json appinfo/info.xml docs/dev/lint-rules.md; do
   echo two >>"$lint/$input"
   check "changed $input lints everything" "$(lint_run tiered)" "$lint_all"
   lint_reset
@@ -186,6 +189,25 @@ echo two >>"$lint/docs/notes.md"
 check "files eslint ignores do not count" "$(lint_run tiered)" "$lint_skipped"
 lint_reset
 
+# Runs the gate tests step in tier $1 against base $2 and prints its result line.
+gate_run() {
+  (cd "$lint" && VERIFY_CLOCK="echo 0" VERIFY_BASE=${2:-main} bash -c "
+    set -o pipefail
+    source '$root/scripts/verify-steps.sh'
+    source '$root/scripts/verify-tiers.sh'
+    gate_tests_step $1
+    verify_total" | head -n 1)
+}
+gate_ok="ok   gate tests (0s)"
+echo two >>"$lint/src/changed.ts"
+check "gate tests are skipped without a script change" "$(gate_run tiered)" "skipped (CI runs them): gate tests"
+check "--full runs the gate tests" "$(gate_run full)" "$gate_ok"
+check "an unknown base runs the gate tests" "$(gate_run tiered no-such-ref 2>/dev/null)" "$gate_ok"
+echo new >"$lint/scripts/new.sh"
+check "an untracked script runs the gate tests" "$(gate_run tiered)" "$gate_ok"
+lint_reset
+
+check "verify.sh runs the gate tests step for its tier" "$(grep -c '^gate_tests_step "$mode"$' scripts/verify.sh)" 1
 check "verify.sh runs the eslint step for its tier" "$(grep -c '^eslint_step "$mode"$' scripts/verify.sh)" 1
 check "verify.sh has no other eslint run" "$(grep -c 'npx eslint' scripts/verify.sh)" 0
 check "eslint.config.mjs still ignores the mockup" "$(grep -c "ignores: \[.*'docs/dev/mockup/\*\*'" eslint.config.mjs)" 1
