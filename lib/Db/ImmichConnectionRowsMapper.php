@@ -13,12 +13,14 @@ use OCP\AppFramework\Db\TTransactional;
 use OCP\DB\QueryBuilder\IQueryBuilder;
 use OCP\IDBConnection;
 
-/** The connections' rows in the decision, facet and position tables, and moving them to another connection (ADR 0085). */
+/** The connections with rows in the decision, facet, copy, album and position tables, and moving their decisions, facets and position to another connection (ADR 0085). */
 final class ImmichConnectionRowsMapper implements ImmichConnectionRows {
 	use TTransactional;
 
 	private const string DECISIONS = 'honeycomb_decisions';
 	private const string ASSETS = 'honeycomb_immich_assets';
+	private const string COPIES = 'honeycomb_immich_copies';
+	private const string ALBUMS_DONE = 'honeycomb_album_done';
 	private const string POSITIONS = 'honeycomb_positions';
 	private const string SOURCE = 'immich';
 	private const string KEY_PREFIX = 'immich:';
@@ -33,7 +35,7 @@ final class ImmichConnectionRowsMapper implements ImmichConnectionRows {
 	#[\Override]
 	public function connections(): array {
 		$pairs = [];
-		foreach ([self::DECISIONS, self::ASSETS] as $table) {
+		foreach ([self::DECISIONS, self::ASSETS, self::COPIES, self::ALBUMS_DONE] as $table) {
 			$query = $this->db->getQueryBuilder();
 			$query->selectDistinct(['connection_id', 'user_id'])->from($table);
 			if ($table === self::DECISIONS) {

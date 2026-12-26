@@ -365,8 +365,8 @@ built and tested, after IMMICH-004 (ADR 0077, order of work).
 
 - **Given** a connection removed from the file
 - **When** the connection sweep runs
-- **Then** its album statuses go with it, and nothing is dropped while the file is broken
-  (IMMICH-003.10, .11)
+- **Then** its album statuses go once it is gone for 30 days, also when it has nothing else stored,
+  and nothing is dropped while the file is broken (IMMICH-003.10, .11, .32)
 
 ### IMMICH-005.46 – Permissions
 
