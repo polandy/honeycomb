@@ -11,15 +11,17 @@ const props = withDefaults(defineProps<{
 	name?: string | null
 	/** The shown member's file type, such as JPG. */
 	type: string
-}>(), { name: null })
+	/** Only the glyph and the type, for a place too small for the words. */
+	compact?: boolean
+}>(), { name: null, compact: false })
 </script>
 
 <template>
-	<span class="preview-fallback">
+	<span class="preview-fallback" :class="{ 'preview-fallback--compact': props.compact }">
 		<AppIcon name="imageBroken" />
 		<span v-if="props.name !== null" class="preview-fallback__name">{{ props.name }}</span>
 		<span class="preview-fallback__type" translate="no">{{ props.type }}</span>
-		<span class="preview-fallback__note">{{ t('honeycomb', 'No preview') }}</span>
+		<span v-if="!props.compact" class="preview-fallback__note">{{ t('honeycomb', 'No preview') }}</span>
 	</span>
 </template>
 
@@ -58,5 +60,21 @@ const props = withDefaults(defineProps<{
 
 .preview-fallback__note {
 	font-size: 12px;
+}
+
+.preview-fallback--compact {
+	justify-content: flex-start;
+	gap: 0;
+	padding: 2px 0 0;
+}
+
+.preview-fallback--compact :deep(.app-icon) {
+	width: 12px;
+	height: 12px;
+}
+
+.preview-fallback--compact .preview-fallback__type {
+	font-size: 12px;
+	line-height: 12px;
 }
 </style>
