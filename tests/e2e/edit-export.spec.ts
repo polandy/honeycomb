@@ -27,6 +27,8 @@ const TOLERANCE = 3
 const EDIT = 'crs:Exposure2012="+0.50" crs:Saturation="+20"'
 /** Wider than the smallest canvas limit, and low, as WebGL2 in software takes seconds for a photo of full height. */
 const LARGE = { width: 4200, height: 1400 }
+/** Just over the 33.2 megapixels Chromium draws at once with WebGL. */
+const OVER_BUFFER = { width: 8000, height: 4200 }
 /** Wider than a fixed size, so the dialog offers two. */
 const EDITED = { width: 1800, height: 600 }
 
@@ -158,6 +160,18 @@ test('a photo is downloaded as the loupe shows it, at the size the summary names
 	await expect(page.getByRole('button', { name: 'Undo', exact: true }).filter({ hasText: 'Undo' })).toHaveCount(0)
 	await expect(dialog).toBeHidden()
 	expect(await hashOf(page, `${folder}/IMG_0001.jpg`)).toBe(before)
+})
+
+// spec: EDIT-008.4, EDIT-008.10
+test('a photo larger than the drawing buffer is exported at its own size', async ({ page }) => {
+	await openLoupe(page, { 'IMG_0001.jpg': OVER_BUFFER })
+	await openExport(page)
+	await expect(summaryOf(page)).toContainText('JPEG · 8000 × 4200 px')
+	const { bytes } = await downloaded(page)
+
+	const copy = await measured(page, bytes, PLACES)
+	expect([copy.width, copy.height]).toEqual([8000, 4200])
+	;[[0x80, 0x30, 0x20], [0x20, 0x70, 0x40], [0x30, 0x40, 0x90], [0xC0, 0xA0, 0x70]].forEach((colour, at) => expect(largestChange(copy.colours[at]!, colour), `field ${at}`).toBeLessThanOrEqual(TOLERANCE))
 })
 
 // spec: EDIT-008.8, EDIT-008.10
