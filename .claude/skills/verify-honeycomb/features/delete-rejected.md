@@ -37,9 +37,6 @@ closed (ADR 0108). The job strip and its panel mirror it (spec DELETE-005).
   with rescue, summary with the file count
 - The background run: the job strip (a floating card on a desktop, a full-width bar on a phone),
   its panel with per-folder progress, the end text, *Restore* and *Close*
-- A run the cron job finishes is recorded in Nextcloud's activity as the user's own delete
-  (DELETE-005.56): not part of the journey, covered by
-  `tests/php/BackgroundJob/TrashRejectedPicturesTest.php`
 - Restore, a listing that times out, the phone layout and a reload mid-run (the page takes the
   server run up and the strip ends at its final state): not part of the journey, covered by
   `tests/e2e/delete-rejected.spec.ts`
