@@ -224,7 +224,9 @@ user cannot list as a photo answers no row, so nobody learns the flags of files 
 
 A single file shared read only is mounted in a folder of the recipient's own, which grants every
 right, so the folder check of rules 3 and 4 let the recipient overwrite the owner's flag. A write
-now also needs UPDATE on the file itself; CREATE stays a right of the folder. The listing still
+now also needs UPDATE on the file itself; CREATE stays a right of the folder. The sidecar save asks
+the same of every image a sidecar belongs to, so a refused flag never reaches a sidecar (XMP-002.21);
+that costs one lookup per sidecar, and one folder listing per save for shared sidecars. The listing still
 carries folder permissions only, so the cull offers the step and takes it back on `notPermitted`
 (XMP-008.28). A `keep` id of a restore or a run follows rule 2: an id the user does not reach counts
 as a file without a row (DELETE-006.14).

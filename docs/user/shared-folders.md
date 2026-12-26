@@ -21,9 +21,9 @@ another server.
   honeycomb writes them there without asking.
 - **Folders you may only read.** honeycomb never writes a sidecar there, and nothing can be rated:
   *Not changed: read only*. The loupe's info panel says *Not written, read-only folder*.
-- **A single photo shared with you.** Without the *Edit* right you cannot rate it either. It lies in
-  your own folder and shows no lock, so honeycomb takes the step back and says that the photo was not
-  saved.
+- **A single photo shared with you.** Without the *Edit* right you cannot flag or rate it, or set its
+  label or tags, and honeycomb writes no sidecar for it. It lies in your own folder and shows no lock,
+  so honeycomb takes the step back and says that the photo was not saved.
 - **Folders without versions.** External storage keeps no file versions; honeycomb writes its
   sidecars all the same.
 - **A full storage.** When the storage or the quota of the folder's owner is full, the sidecar is

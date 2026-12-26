@@ -45,7 +45,7 @@ knows is never replaced. A change between the check and the write is not detecte
 | `changed` | – | Another ETag or size, changed on the storage behind Nextcloud, or a new one that exists meanwhile |
 | `tooLarge` | Over 1 MiB | – |
 | `deferred` | Left out to keep the answer within 16 MiB; ask again (XMP-002.20) | – |
-| `notPermitted` | The user may not read it | The user may not update it; for a new one, create files in its folder |
+| `notPermitted` | The user may not read it | The user may not update it or an image it belongs to (.21); for a new one, create files in its folder |
 | `locked` | Locked by another process | Locked by another process |
 | `noSpace` | – | The storage or the owner's quota is full, by its free space or the error (ADR 0040) |
 | `failed` | Any other storage error (`OCP\Files`), logged as a warning | Any other storage error (`OCP\Files`), logged as a warning |
@@ -220,6 +220,16 @@ Withdrawn by ADR 0040 (M8 PR 3); an existing sidecar is overwritten without vers
   `deferred` without bytes; the client asks for those again in its next request, and a sidecar
   `deferred` again in a request of its own answers `failed`
 
+### XMP-002.21 – An image the user may not update gets no sidecar
+
+- **Given** a photo the user may not update in a folder that allows updating and creating files, as
+  one shared alone and read only lies in, without a sidecar or with one the user may update; the
+  sidecar is named after the photo or shared with the images of its base name
+- **When** the client saves its sidecar
+- **Then** it answers `notPermitted`, no sidecar is created and an existing one keeps its bytes; a
+  shared sidecar needs the right on every image of its base name, and an existing sidecar without an
+  image is saved
+
 ## Out of scope
 
 - When the client reads and writes sidecars: [XMP-003](XMP-003-sidecars-in-the-cull.md).
@@ -241,3 +251,4 @@ Withdrawn by ADR 0040 (M8 PR 3); an existing sidecar is overwritten without vers
 | 2026-12-05 | A sidecar changed on the storage behind the file cache is noticed (.15–.17, arch review H04) |
 | 2026-12-06 | The stored size is verified after a save (.18, arch review H08, ADR 0080) |
 | 2026-12-06 | The bytes of one request are capped at 16 MiB; a lookup defers the rest (.19, .20, arch review H13) |
+| 2026-12-26 | No sidecar is written for an image the user may not update (.21, XMP-008.28) |

@@ -40,6 +40,9 @@ Unflagged and Rejected filters (specs GRID-001, LISTING-003).
   badge, the loupe plays it with native controls and never by itself, and Pick, stars and colour
   label persist in `clip.<ext>.xmp`: not part of the journey, as the stand-in folder holds no
   video, covered by `tests/e2e/video-grid.spec.ts`
+- A photo shared alone and read only (XMP-008.28): flag, stars, label and tags are taken back with a
+  toast and no sidecar is written: not part of the journey, whose photos are the user's own, covered
+  by `tests/php-db/SidecarWriterFilesTest.php` and `tests/php/Service/Decision/FlagServiceTest.php`
 - Decision filters and the "photos decided" counter
 - While sidecars or the first folder rows are read, the counter is an empty placeholder and the
   page has no `data-settled` (DECISIONS-002.26, APP-001.27): wait for `data-settled` before reading

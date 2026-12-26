@@ -212,7 +212,7 @@ it flags, moves, deletes and writes nothing.
 ### SERIES-006.23 – Only a user who may write saves a value
 
 - **Given** a photo in a folder where the user may not update and create (a read-only share,
-  or a photo shared alone and read only (XMP-008.28)
+  or a photo shared alone and read only, XMP-008.28)
 - **When** the user saves its value
 - **Then** the item is not stored and missing from `saved`; a stored value notes the user in
   `updated_by` (ADR 0046)

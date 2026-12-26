@@ -261,7 +261,7 @@ server keeps the hashes the browser computed and hands them out with the listing
 ### SERIES-003.31 – Only a user who may write saves a hash
 
 - **Given** a photo in a folder where the user may not update and create (a read-only share,
-  or a photo shared alone and read only (XMP-008.28)
+  or a photo shared alone and read only, XMP-008.28)
 - **When** the user saves its hash
 - **Then** the item is not stored and missing from `saved`; a stored hash notes the user in
   `updated_by` (ADR 0046)
