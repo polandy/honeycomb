@@ -77,7 +77,8 @@ just before, the last copy is never removed and everything can be restored.
 - **Release.** Once *Selection folders* moved a copy out of a folder (any of its tag runs logged a
   `trashed` copy for it, SELFOLDERS-006) and no copy tagged later than its last trash still waits
   for step 2, its remaining copies are not locked any more: they read *Remove* or *Keep* as any
-  copy, and the endpoint lets them go. Otherwise the folder stays locked. An *Empty* folder is a
+  copy, and the endpoint lets them go. Otherwise the folder stays locked. The next copy step 2 moves
+  out of it releases it, also when a step 2 that stopped left others waiting. An *Empty* folder is a
   resolved one with nothing left, so it holds no copy to lock. A folder that is *done* in the cull
   and receives photos stays done (FOLDERS-006); nothing here reopens it.
 - **Hand-off.** An opened pair whose state is `selection` (DUPLICATES-008) shows, in place of its

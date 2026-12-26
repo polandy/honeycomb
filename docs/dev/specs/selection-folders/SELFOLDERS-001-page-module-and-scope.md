@@ -273,7 +273,8 @@ for *Remove these tags*, bottom sheets and steps in the footer on a phone.
   trash, and that step 2 would still move, or such an original while the last scan has not matched
   the folder's copies
 - **Then** the folder is not answered until every such copy is settled: moved to the trash bin,
-  excluded, marked *Not a copy*, its tag removed, or of a class step 2 never moves
+  excluded, marked *Not a copy*, its tag removed, or of a class step 2 never moves; the next copy
+  step 2 moves out of the folder is its new last trash, so it is answered again even if others wait
 
 ## Build plan
 

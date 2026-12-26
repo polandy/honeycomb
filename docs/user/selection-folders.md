@@ -210,8 +210,9 @@ folders**. That button opens this page on the folder: its detail when the last s
 otherwise the folder list with only that folder ticked and **Scan 1 folder** ready. Once a folder
 reads *Resolved*, the copies still in it are no longer locked on *Duplicates*, also after you scan
 other folders. When step 1 runs again and copies in it wait for step 2, the folder is locked there
-until each of them is moved, excluded or marked *Not a copy*. A folder that had nothing to trash
-stays locked there.
+again. The next copy that step 2 moves out of it releases it, also when other copies still wait, for
+example after *Stop*; so does excluding every waiting copy or marking it *Not a copy*. A folder that
+had nothing to trash stays locked there.
 
 With *protect originals* switched on by your admin, neither the move nor **Remove empty folder…**
 is offered.
