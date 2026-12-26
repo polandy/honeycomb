@@ -45,8 +45,9 @@ Options for keeping two runs apart:
 - **State:** `hash_run_<sha1 of the path>` in the user's app config, JSON of `HashRunState`. A
   `done` folder keeps the etag its pass started from; while the folder's etag is unchanged the
   next run does not walk it.
-- **Lock:** `honeycomb/hash-run/<user>` exclusive in core's locking, per user, so a user's runs
-  never overlap and one user cannot hold more than one cron worker.
+- **Lock:** `honeycomb/hash-run/<hash of the user id>` exclusive in core's locking, per user, so
+  a user's runs never overlap and one user cannot hold more than one cron worker. The id is hashed
+  as core keeps a lock's key in 64 characters.
 - **Jobs:** `QueueHashRuns` (`TimedJob`, hourly) queues `ComputeVisualHashes` (`QueuedJob`,
   `{userId, path}`) for each library root of each seen user. The job queues itself again while
   the run is `running` or the lock is held. `POST /api/v1/visual-hashes/runs` queues chosen
