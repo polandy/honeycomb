@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, expect, it } from 'vitest'
-import { readEtags, savedEtags } from '../../../src/logic/sidecar-etags.ts'
+import { readEtags, savedEtags, withMembers } from '../../../src/logic/sidecar-etags.ts'
 import { XMP_READER } from '../../../src/logic/xmp-cache.ts'
 import { listingEntry, pictureOf } from './listing-entries.ts'
 
@@ -38,6 +38,29 @@ describe('savedEtags', () => {
 
 		expect(savedEtags([{ picture: pair, path: '/P/img_0001.nef.xmp', created: false, fileId: 11, etag: 'n3' }])).toEqual([{ fileId: 1, sidecarEtag: 'n3' }])
 		expect(savedEtags([])).toEqual([])
+	})
+})
+
+describe('withMembers', () => {
+	const save = (picture: ReturnType<typeof pairWith>, path: string) => ({ picture, path, item: { path, bytes: new Uint8Array() } })
+
+	// spec: XMP-003.45
+	it('names the members whose sidecar each save writes, a shared one for the member without its own', () => {
+		const pair = pairWith('/P/IMG_0001.NEF.xmp', '/P/IMG_0001.xmp')
+		const shared = pairWith('/P/IMG_0001.xmp')
+
+		expect(withMembers([save(pair, '/P/IMG_0001.NEF.xmp'), save(pair, '/P/IMG_0001.xmp')]).map(({ item }) => item.members)).toEqual([[1], [2]])
+		expect(withMembers([save(shared, '/P/IMG_0001.xmp')]).map(({ item }) => item.members)).toEqual([[1, 2]])
+	})
+
+	// spec: XMP-003.45
+	it('names a created sidecar for its member and leaves a save no member follows as it is', () => {
+		const pair = pairWith('/P/IMG_0001.NEF.xmp', '/P/IMG_0001.JPG.xmp', '/P/IMG_0001.xmp')
+		const orphan = save(pair, '/P/IMG_0001.xmp')
+
+		expect(withMembers([save(pairWith(), '/P/IMG_0001.JPG.xmp')])[0]!.item.members).toEqual([2])
+		expect(withMembers([orphan])).toEqual([orphan])
+		expect(withMembers([])).toEqual([])
 	})
 })
 
