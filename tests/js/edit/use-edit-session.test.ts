@@ -185,6 +185,25 @@ describe('Done', () => {
 		expect(edit.session.dirty.value).toBe(false)
 	})
 
+	// spec: EDIT-004.13
+	it('hands over what a failed save and the one after it did to the sidecars', async () => {
+		const picture = pairOf(1)
+		const [first, second] = ['first', 'second'].map((text) => ({ path: picture.sidecars[0]!.path, before: null, after: new TextEncoder().encode(text) }))
+		const { edit, saved } = start([picture], {
+			write: async (changes) => (changes[0]!.edit.settings?.values.exposure === 1 ? [failureOf(picture, 'locked', 1)] : []),
+			traces: (write) => new Map([[picture, [write === 1 ? first! : second!]]]),
+		})
+		await flushPromises()
+		edit.session.change('exposure', 1)
+		expect(await edit.save()).toBe(false)
+		edit.session.change('exposure', 2)
+		expect(await edit.save()).toBe(true)
+		edit.session.change('exposure', 3)
+		expect(await edit.save()).toBe(true)
+
+		expect(saved.map(({ step }) => step.changes[0]!.traces)).toEqual([[first, second], [second]])
+	})
+
 	// spec: EDIT-004.9
 	it('writes and says nothing without a change, also after one that was taken back', async () => {
 		const { edit, calls, saved, said } = start([photo(1)])
