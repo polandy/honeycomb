@@ -601,8 +601,8 @@ Withdrawn by ADR 0040 (M8 PR 6); the flag lives in the database, .34 to .38 repl
 
 - **Given** a photo rated three stars in honeycomb, whose sidecar another program then set to five
 - **When** the user undoes the rating
-- **Then** the sidecar still states five, the photo shows five, and the toast says *Could not write 1
-  sidecar.* with *Another program changed the photo since; undo keeps its value* and *Details*
+- **Then** the sidecar still states five, the photo shows five, and the toast says *Could not write
+  1 sidecar.* with *Another program changed the photo since; undo keeps its value* and *Details*
 - **And** a colour label the other program changed instead does not stop the undo, and a step waiting
   beside the undo is written; a rating given after the undo, or a redo, is written over the five
 - **And** a step undone before it was written leaves the other program's value the same way
