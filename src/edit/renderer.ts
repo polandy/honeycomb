@@ -44,8 +44,10 @@ export interface Renderer {
 	isAway(): boolean
 	/** Throws a TextureTooLargeError for pixels this device cannot take, and keeps the picture before. */
 	setSource(source: EditSource): void
-	/** In the area `split` the picture stays unedited. Throws an EditingUnavailableError while the context is away. */
-	draw(settings: EditSettings, view: View, compare?: { readonly split: CanvasArea | null }): void
+	/** In the area `split` the picture stays unedited; of the whole canvas only `area` is drawn. Throws an EditingUnavailableError while the context is away. */
+	draw(settings: EditSettings, view: View, parts?: { readonly split?: CanvasArea | null, readonly area?: CanvasArea }): void
+	/** The largest part of a canvas this device draws at once: all of it, or it halved along its longer edge until it fits. */
+	tileOf(size: Size): Size
 	/** Draws like `draw`, and resolves once the device has drawn it, or the context is away; the page goes on meanwhile. */
 	warmUp(settings: EditSettings, view: View): Promise<void>
 	/** The RGBA pixels of the picture just drawn, from the top row down; read in the same task as the draw. */
@@ -77,6 +79,12 @@ const LEVELS = 255
 const RGBA_SIZE = 4
 const RGB_SIZE = 3
 const NO_AIRLIGHT: Rgb = [0, 0, 0]
+
+/** The whole canvas of a view as an area. */
+function wholeOf({ canvas }: View): CanvasArea {
+	// Read by name, as a picture's size may be getters, which a spread drops.
+	return { left: 0, top: 0, width: canvas.width, height: canvas.height }
+}
 
 /** Resolves with the page's next frame. */
 function pageFrame(): Promise<void> {
@@ -150,7 +158,7 @@ export function createRenderer(canvas: RenderCanvas, { clock = () => performance
 	const registry = createRegistry(registered)
 	const events = new AbortController()
 	let source: EditSource | null = null
-	let last: { readonly settings: EditSettings, readonly view: View, readonly split: CanvasArea | null } | null = null
+	let last: { readonly settings: EditSettings, readonly view: View, readonly split: CanvasArea | null, readonly area: CanvasArea } | null = null
 	let program: { readonly kind: InputKind, readonly compiled: EditProgram } | null = null
 	let pictures: Pictures | null = null
 	let ms: number | null = null
@@ -212,28 +220,32 @@ export function createRenderer(canvas: RenderCanvas, { clock = () => performance
 		})
 		return { kind, facts, show }
 	}
-	const paint = ({ settings, view, split }: NonNullable<typeof last>) => {
-		const { kind, facts, show } = brush(view, settings.crop)
+	/** Sizes the canvas; over its limit WebGL draws into a smaller buffer without an error. */
+	const fits = ({ width, height }: Size) => {
 		// Setting a canvas size clears the canvas, also to the same size.
-		if (canvas.width !== view.canvas.width || canvas.height !== view.canvas.height) {
-			canvas.width = view.canvas.width
-			canvas.height = view.canvas.height
+		if (canvas.width !== width || canvas.height !== height) {
+			canvas.width = width
+			canvas.height = height
 		}
-		gl.viewport(0, 0, view.canvas.width, view.canvas.height)
-		// Over its limit WebGL draws into a smaller buffer without an error.
-		if (gl.drawingBufferWidth < view.canvas.width || gl.drawingBufferHeight < view.canvas.height) {
-			throw new TextureTooLargeError(Math.max(view.canvas.width, view.canvas.height), Math.max(gl.drawingBufferWidth, gl.drawingBufferHeight))
+		return gl.drawingBufferWidth >= width && gl.drawingBufferHeight >= height
+	}
+	const tooLarge = ({ width, height }: Size) => new TextureTooLargeError(Math.max(width, height), Math.max(gl.drawingBufferWidth, gl.drawingBufferHeight))
+	const paint = ({ settings, view, split, area }: NonNullable<typeof last>) => {
+		const { kind, facts, show } = brush(view, settings.crop)
+		if (!fits(area)) {
+			throw tooLarge(area)
 		}
+		// WebGL counts the rows from the bottom; the viewport stays the whole view's, so every tile gets the pixels of one pass.
+		gl.viewport(-area.left, area.top + area.height - view.canvas.height, view.canvas.width, view.canvas.height)
 		show(settings)
 		if (split !== null) {
 			// The unedited picture overwrites the edit there, so it goes through the same stages.
 			gl.enable(gl.SCISSOR_TEST)
-			// WebGL counts the rows from the bottom.
-			gl.scissor(split.left, view.canvas.height - split.top - split.height, split.width, split.height)
+			gl.scissor(split.left - area.left, area.top + area.height - split.top - split.height, split.width, split.height)
 			show(beforeOf(settings, facts))
 			gl.disable(gl.SCISSOR_TEST)
 		}
-		return { kind, size: view.canvas }
+		return { kind, size: area }
 	}
 	const read = ({ width, height }: Size) => {
 		const bytes = new Uint8Array(width * height * RGBA_SIZE)
@@ -272,18 +284,34 @@ export function createRenderer(canvas: RenderCanvas, { clock = () => performance
 			source = next
 			last = null
 		},
-		draw: (settings, view, compare) => {
+		draw: (settings, view, { split = null, area = wholeOf(view) } = {}) => {
 			assertAlive()
 			const start = clock()
-			last = { settings, view, split: compare?.split ?? null }
+			last = { settings, view, split, area }
 			paint(last)
 			// Reading a pixel waits until the picture is drawn.
 			read({ width: 1, height: 1 })
 			ms = clock() - start
 		},
+		tileOf: (size) => {
+			assertAlive()
+			let { width, height } = size
+			while (!fits({ width, height })) {
+				// A context that is away, or without memory, has no buffer.
+				if (gl.drawingBufferWidth === 0 || gl.drawingBufferHeight === 0) {
+					throw tooLarge({ width, height })
+				}
+				if (width >= height) {
+					width = Math.ceil(width / 2)
+				} else {
+					height = Math.ceil(height / 2)
+				}
+			}
+			return { width, height }
+		},
 		warmUp: async (settings, view) => {
 			assertAlive()
-			last = { settings, view, split: null }
+			last = { settings, view, split: null, area: wholeOf(view) }
 			paint(last)
 			const fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)
 			if (fence === null) {
@@ -300,7 +328,7 @@ export function createRenderer(canvas: RenderCanvas, { clock = () => performance
 			if (last === null) {
 				throw new Error('The renderer has drawn nothing yet.')
 			}
-			const { width, height } = last.view.canvas
+			const { width, height } = last.area
 			const bytes = read({ width, height })
 			const rowSize = width * RGBA_SIZE
 			const data = new Uint8ClampedArray(bytes.length)

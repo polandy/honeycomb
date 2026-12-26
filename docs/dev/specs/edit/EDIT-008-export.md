@@ -62,24 +62,32 @@ nothing, so it takes every name. While the folder's names load or cannot be read
 refusal is the check. The client and the server run the same vectors
 (`tests/fixtures/pairing/export-names.json`).
 
-**The size.** Every size starts from the size of the picture the edit is rendered from, turned as
-it is shown, and its crop. The device's limit is the longest edge in pixels it can render.
-The sizes offered come from the picture that was loaded, so a photo of which only a preview can be
-shown gives a copy no larger than that preview. Until it is loaded, the summary takes the size of a
-JPEG from the listing.
+**The size.** Every size starts from the size of the picture the edit is rendered from, turned as it
+is shown, and its crop. The device's limit is the longest edge and the most pixels of a canvas it
+can render. *Original* keeps the real size within both, else it is the largest size of the same
+shape that does. A photo longer than that edge, and one the user has turned that is above either, is
+reduced to the limit before its crop is taken. The sizes offered come from the picture that was
+loaded, so a photo of which only a preview can be shown gives a copy no larger than that preview.
+Until it is loaded, the summary takes the size of a JPEG from the listing.
 
 **The device's limit** is measured once per page: one pixel is drawn into the far corner of a square
-canvas and read back, at 16384 px, then 8192 px, then 4096 px, and the first size that gives the
-pixel back is the limit. The canvas is kept in memory, as a read from the GPU would copy all of it
-and stop the page, on a slow machine for seconds. WebGL's `MAX_TEXTURE_SIZE` and
-`MAX_VIEWPORT_DIMS` bound it as well. Where none of the three gives the pixel back, the limit is
-4096 px. A canvas whose drawing buffer the browser made smaller than asked fails instead of giving a
-small or black copy.
+canvas and read back, at 16384 px, then 8192 px, and the first size that gives the pixel back is the
+most pixels in all. Where neither does, that is 4096 × 4096 px, without a probe. The longest edge is
+then looked for in the same way with canvases of that many pixels, from 16384 px wide down to the
+square. The canvas is kept in memory, as a read from the GPU would copy all of it and stop the page,
+on a slow machine for seconds. WebGL's `MAX_TEXTURE_SIZE` and `MAX_VIEWPORT_DIMS` bound the edge as
+well.
 
-**The render.** One pass into a canvas outside the page, freed afterwards. A copy smaller than the
-photo is rendered from a picture reduced in halves first, so fine detail does not flicker into
-patterns. Another size or quality drops a running render's result and renders again; the location
-only rebuilds the metadata. Closing the dialog stops the load and starts no download.
+**The render.** One pass into a canvas outside the page, freed afterwards. A browser may give WebGL
+a smaller drawing buffer than the canvas asks for (Chromium at most 5760 × 5760 pixels in all),
+which is not the device's limit: the copy is then drawn in tiles, halved along the longer edge until
+one fits the buffer, and put together on a 2D canvas in memory. Every tile is drawn through the
+viewport of the whole copy, so each pixel gets the same place in the photo and in the crop as in one
+pass and the tiles join without a seam. Where the browser gives no buffer at all the export fails
+instead of giving a small or black copy. A copy smaller than the photo is rendered from a picture
+reduced in halves first, so fine detail does not flicker into patterns. Another size or quality
+drops a running render's result and renders again; the location only rebuilds the metadata. Closing
+the dialog stops the load and starts no download.
 
 **The folder.** The row shows the path without its first slash; a long one loses its start, its
 tooltip has all of it. *Choose* opens the folder tree in place of the rows, inside the same dialog
@@ -238,8 +246,9 @@ anywhere, and data behind a JPEG's end is no error.
 - **Given** a photo and its crop
 - **When** the dialog lists the sizes
 - **Then** no size larger than the cropped photo is offered, a quarter turn swaps the edges, and
-  where the device's canvas limit is below the photo's size *Original* is the largest size it can
-  render and the summary shows that size
+  where the device's canvas limit, by edge or by area, is below the photo's size *Original* is the
+  largest size it can render and the summary shows that size
+- **And** a drawing buffer smaller than the photo does not reduce *Original*
 
 ### EDIT-008.5 – A taken name gets the next counter
 
@@ -286,7 +295,8 @@ anywhere, and data behind a JPEG's end is no error.
 - **Given** an edited photo
 - **When** it is downloaded at a chosen size
 - **Then** the file is a JPEG of the summary's dimensions whose probe pixel matches the loupe's
-  within the tolerance, and the original's bytes are unchanged
+  within the tolerance, and the original's bytes are unchanged; a copy drawn in tiles has the pixels
+  of one drawn in one pass
 
 ### EDIT-008.11 – Export to a folder ends with Undo
 
@@ -367,4 +377,5 @@ it out of a selection.
 | 2026-12-25 | The dialog with the target *Download*, the render at full size and the measured canvas limit (task T25): .1 to .4, .10, .13, .17, the dialog's part of .6 and .9; *Nextcloud folder*, the default target, comes with T26 |
 | 2026-12-25 | The default target *Nextcloud folder* with its folder tree, the upload, *Undo* and the endpoint (task T26): .5, .7, .11, .12, .14, .15; the row *Folder* named LISTING-003, but the tree for one folder is MOVE-005's |
 | 2026-12-25 | The export of a selection as a background job (task T27): .16; decided there: a read-only photo is left out like a video, *Try again* includes the failed photos, and the grid lists the copies once the selection has ended |
+| 2026-12-26 | *Original* above the drawing buffer is drawn in tiles, and the device's limit has an edge and an area: .4, .10 |
 | 2026-12-26 | A copy never pairs with a RAW: .18, the code `pairs-with-raw`; decided there: it covers the subfolders of *Separate subfolders* and honeycomb's own names take a counter |

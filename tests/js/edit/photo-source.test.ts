@@ -1,13 +1,14 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // @vitest-environment happy-dom
+import type { RenderLimit } from '../../../src/logic/edit/export-size.ts'
 import type { Size } from '../../../src/logic/loupe-zoom.ts'
 import type { DisplayTurn } from '../../../src/logic/orientation.ts'
 
 import { describe, expect, it, vi } from 'vitest'
 import { photoSources, releaseSource } from '../../../src/edit/photo-source.ts'
 import { displayTurn } from '../../../src/logic/orientation.ts'
-import { photo, sourceNamed } from './edit-fakes.ts'
+import { photo, sourceNamed, squareLimit } from './edit-fakes.ts'
 
 const NO_TURN: DisplayTurn = { css: '', swapsAxes: false }
 
@@ -80,10 +81,12 @@ describe('the pixels Edit works on', () => {
 
 	// spec: EDIT-008.4
 	it.each([
-		['kept within the limit', 1, 300, []],
-		['drawn no larger than the limit', 1, 150, [{ width: 150, height: 100 }]],
-		['turned at their own size within the limit', 6, 300, [{ width: 200, height: 300 }]],
-		['turned and drawn no larger than the limit', 6, 150, [{ width: 100, height: 150 }]],
+		['kept within the limit', 1, squareLimit(300), []],
+		['kept above the area alone, as no canvas is drawn', 1, { edge: 300, area: 15000 }, []],
+		['drawn no larger than the limit', 1, squareLimit(150), [{ width: 150, height: 100 }]],
+		['turned at their own size within the limit', 6, squareLimit(300), [{ width: 200, height: 300 }]],
+		['turned and drawn no larger than the limit', 6, squareLimit(150), [{ width: 100, height: 150 }]],
+		['turned and drawn within the area', 6, { edge: 300, area: 15000 }, [{ width: 100, height: 150 }]],
 	])('are %s', async (_what, orientation, limit, expected) => {
 		const { photos, drawn } = sources({ turn: displayTurn(orientation, 1) })
 		const picture = photo(1, { width: 6000, height: 4000 })
@@ -116,7 +119,7 @@ describe('releaseSource', () => {
 
 describe('the browser\'s own loader', () => {
 	/** Loads a 300 × 200 px image through the real draw; the canvas calls are recorded. */
-	async function drawnBy(orientation: number, limit?: number) {
+	async function drawnBy(orientation: number, limit?: RenderLimit) {
 		const drawn: unknown[][] = []
 		const context = { setTransform: (...args: unknown[]) => drawn.push(args), drawImage: (...args: unknown[]) => drawn.push(args.slice(1)) }
 		const getContext = vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(context as never)
@@ -148,7 +151,7 @@ describe('the browser\'s own loader', () => {
 		['unturned', 1, { width: 150, height: 100 }, [0.5, 0, 0, 0.5, 75, 50]],
 		['turned', 6, { width: 100, height: 150 }, [0, 0.5, -0.5, 0, 50, 75]],
 	])('draws the whole picture scaled down to the limit, %s', async (_what, orientation, size, transform) => {
-		const { pixels, drawn } = await drawnBy(orientation, 150)
+		const { pixels, drawn } = await drawnBy(orientation, squareLimit(150))
 
 		expect(pixels).toMatchObject(size)
 		expect(drawn).toEqual([transform, [-150, -100]])

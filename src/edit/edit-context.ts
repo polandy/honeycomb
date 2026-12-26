@@ -3,6 +3,7 @@
 import type { InjectionKey, Ref, ShallowRef } from 'vue'
 import type { listEntries as apiListEntries, Folder } from '../api/index.ts'
 import type { Listing } from '../logic/cull.ts'
+import type { RenderLimit } from '../logic/edit/export-size.ts'
 import type { KeymapGroup } from '../logic/hotkeys.ts'
 import type { ImageUrlFor } from '../logic/image-tiers.ts'
 import type { ListingEntry } from '../logic/listing.ts'
@@ -98,7 +99,7 @@ export interface EditContext {
 	readonly photos: PhotoSources
 	readonly painter: EditPainter
 	/** The longest edge this device renders, measured at the first call; throws an EditingUnavailableError without WebGL2. */
-	readonly canvasLimit: () => number
+	readonly canvasLimit: () => RenderLimit
 	/** The edited thumbnails of the grid and the filmstrip. */
 	readonly thumbs: ThumbService
 	/** The copied settings and the remembered selection. */
