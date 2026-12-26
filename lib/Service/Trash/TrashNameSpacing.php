@@ -21,9 +21,9 @@ use Psr\Log\LoggerInterface;
 /** Keeps files of one name out of one trash bin second, since Nextcloud overwrites the earlier copy, and runs one user's deletes one at a time (ADR 0037). */
 final class TrashNameSpacing {
 	private const CACHE_PREFIX = 'honeycomb-trash-ended';
-	private const string LOCK_PREFIX = 'honeycomb/trash/';
 	private const ENDED_SECONDS = 5;
 	private const NEVER = -1;
+	private const string LOCK_PREFIX = 'honeycomb/trash/';
 	/** How long a delete waits for another request's delete of the user, or for a busy database. */
 	private const int LOCK_WAIT_SECONDS = 10;
 	/** The database errors that mean another connection holds the rows, so the lock counts as held. */
