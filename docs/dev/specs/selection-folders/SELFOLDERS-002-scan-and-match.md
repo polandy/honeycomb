@@ -97,9 +97,9 @@ needs it first; a later level and another selection folder use what was read.
 - **Errors.** A photo that cannot be read does not end the run. A chunk that throws, or whose worker
   died, is logged and tried again by a later worker; the third in a row ends the run *failed*, a
   saved chunk starts the count again. The page then reads "The scan failed at 1,240 of 2,010
-  photos." with *Resume*, the footer gives the same reason, and the job row offers *Resume* too. After three requests in a row without
-  an answer the page reads "The server does not answer. The scan may still run there." with
-  *Resume*.
+  photos." with *Resume*, the footer gives the same reason, and the job row offers *Resume* too.
+  After three requests in a row without an answer the page reads "The server does not answer. The
+  scan may still run there." with *Resume*.
 - **One run per user.** A start while a scan runs or is paused, e.g. from another device, answers
   that scan and starts nothing. A start after an ended one replaces it. While another start still
   lists the folders, the answer is `409 scan-starting`. A listing that takes longer than the lease
