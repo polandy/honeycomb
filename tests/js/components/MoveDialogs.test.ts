@@ -18,7 +18,7 @@ describe('MoveDialogs: Destination', () => {
 		expect(wrapper.find('[role="dialog"]').attributes('name')).toBe('Move 2 photos')
 		expect(wrapper.findAll('.move-dialog__chip').map((chip) => chip.text())).toEqual(['1★ Fav/', '2Old/'])
 		moving.choose('/Out')
-		window.dispatchEvent(new KeyboardEvent('keydown', { key: '1' }))
+		document.dispatchEvent(new KeyboardEvent('keydown', { key: '1' }))
 		await flushPromises()
 		expect(moving.target.value).toBe('/Out')
 

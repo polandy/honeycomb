@@ -510,7 +510,7 @@ describe('before and after', () => {
 		expect(exposureDrawn(gl)).toEqual([0])
 		expect(gl.draws).toHaveLength(draws + 1)
 
-		window.dispatchEvent(new KeyboardEvent('keyup', { key: 'Y', shiftKey: true }))
+		document.dispatchEvent(new KeyboardEvent('keyup', { key: 'Y', shiftKey: true }))
 		await settle()
 
 		expect(exposureDrawn(gl)).toEqual([1])
@@ -543,7 +543,7 @@ describe('before and after', () => {
 		expect(wrapper.get('.split-handle').classes()).toContain('split-handle--away')
 		expect(gl.scissors.at(-1)).toBeNull()
 		expect(exposureDrawn(gl)).toEqual([0])
-		window.dispatchEvent(new KeyboardEvent('keyup', { key: 'y' }))
+		document.dispatchEvent(new KeyboardEvent('keyup', { key: 'y' }))
 		await settle()
 		expect(wrapper.get('.split-handle').classes()).not.toContain('split-handle--away')
 

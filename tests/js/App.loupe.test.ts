@@ -104,7 +104,7 @@ describe('App: the loupe', () => {
 		wrapper.findComponent(PhotoGrid).vm.$emit('open', 0)
 		await flushPromises()
 
-		window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+		document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
 		await flushPromises()
 
 		expect(wrapper.findComponent(PhotoGrid).props('selecting')).toBe(true)

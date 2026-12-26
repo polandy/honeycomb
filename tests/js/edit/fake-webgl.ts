@@ -24,6 +24,12 @@ export interface FakeWebGl {
 	readonly framebuffers: ReadonlySet<object>
 	/** The area each draw was limited to, null for the whole canvas. */
 	readonly scissors: readonly (readonly number[] | null)[]
+	/** The width and height of each read of pixels, which waits for the device. */
+	readonly reads: readonly (readonly [width: number, height: number])[]
+	/** The fences not deleted yet. */
+	readonly fences: ReadonlySet<object>
+	/** The device has drawn everything it was given. */
+	finish(): void
 	/** Every uniform the compiled shaders declare. */
 	declared(): readonly string[]
 	/** Loses the context as a browser does; the event it sent is returned. */
@@ -75,6 +81,9 @@ export function fakeWebGl({ broken = 'no such word', failsToLink = false, losses
 	const viewports: number[][] = []
 	const offscreen: boolean[] = []
 	const framebuffers = new Set<object>()
+	const reads: (readonly [number, number])[] = []
+	const fences = new Set<object>()
+	let isFinished = false
 	let target: object | null = null
 	const scissors: (number[] | null)[] = []
 	let area: number[] = []
@@ -101,6 +110,7 @@ export function fakeWebGl({ broken = 'no such word', failsToLink = false, losses
 		programs.clear()
 		shaders.clear()
 		framebuffers.clear()
+		fences.clear()
 		target = null
 	}
 	const gl: Partial<Record<keyof WebGL2RenderingContext, unknown>> = {
@@ -130,6 +140,10 @@ export function fakeWebGl({ broken = 'no such word', failsToLink = false, losses
 		SCISSOR_TEST: 22,
 		FRAMEBUFFER: 23,
 		COLOR_ATTACHMENT0: 24,
+		SYNC_GPU_COMMANDS_COMPLETE: 25,
+		SYNC_STATUS: 26,
+		SIGNALED: 27,
+		UNSIGNALED: 28,
 		get drawingBufferWidth() {
 			return Math.min(maxDrawing, viewports.at(-1)?.[2] ?? 0)
 		},
@@ -197,8 +211,13 @@ export function fakeWebGl({ broken = 'no such word', failsToLink = false, losses
 			scissors.push(isScissored ? area : null)
 			offscreen.push(target !== null)
 		},
+		fenceSync: () => create(fences, {}),
+		deleteSync: (fence: object) => fences.delete(fence),
+		getSyncParameter: () => isFinished ? 27 : 28,
+		flush: () => {},
 		// Every byte of a row holds the row's number, counted from the bottom as WebGL does.
 		readPixels: (_x: number, _y: number, width: number, height: number, _format: number, _type: number, out: Uint8Array) => {
+			reads.push([width, height])
 			out.set(Array.from({ length: width * height * RGBA_SIZE }, (_, index) => Math.floor(index / (width * RGBA_SIZE))))
 		},
 	}
@@ -216,6 +235,9 @@ export function fakeWebGl({ broken = 'no such word', failsToLink = false, losses
 		scissors,
 		offscreen,
 		framebuffers,
+		reads,
+		fences,
+		finish: () => void (isFinished = true),
 		declared: () => [...new Set(compiled.flatMap(({ source }) => uniformsIn(source)))],
 		loseSilently,
 		lose: () => {

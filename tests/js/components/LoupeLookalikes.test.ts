@@ -139,7 +139,7 @@ describe('PhotoLoupe: the look-up of the shown photo', () => {
 
 		expect(lookalikesOf).toHaveBeenCalledWith(PICTURES[4]!.rendered!.fileId, expect.any(AbortSignal))
 		expect(wrapper.find(CHIP).text()).toBe('3 copies · 2 similar')
-		window.dispatchEvent(new KeyboardEvent('keydown', { key: 's' }))
+		document.dispatchEvent(new KeyboardEvent('keydown', { key: 's' }))
 		await wrapper.find(CHIP).trigger('click')
 		expect(wrapper.emitted('openLookalikes')).toHaveLength(2)
 		expect(wrapper.emitted('openLookalikes')![0]).toEqual([PICTURES[4]])

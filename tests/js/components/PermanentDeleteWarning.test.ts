@@ -65,7 +65,7 @@ describe('PermanentDeleteWarning', () => {
 
 		for (const key of ['Enter', ' ', 'Delete', 'Backspace', 'p', 'x']) {
 			await wrapper.trigger('keydown', { key })
-			window.dispatchEvent(new KeyboardEvent('keydown', { key }))
+			document.dispatchEvent(new KeyboardEvent('keydown', { key }))
 		}
 
 		expect(wrapper.emitted('confirm')).toBeUndefined()

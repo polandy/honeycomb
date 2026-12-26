@@ -215,7 +215,7 @@ describe('App: Browse and the folder tree', () => {
 		expect(wrapper.findComponent(GridEndRow).props('offer')).toMatchObject({ state: 'done' })
 		expect(listed).toEqual(['/Photos/Alps'])
 
-		window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', altKey: true, shiftKey: true }))
+		document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', altKey: true, shiftKey: true }))
 		await flushPromises()
 		expect(marked).toHaveLength(1)
 		expect(listed).toEqual(['/Photos/Alps', '/Photos/Trip'])
@@ -229,7 +229,7 @@ describe('App: Browse and the folder tree', () => {
 		await flushPromises()
 
 		expect(wrapper.findComponent(GridEndRow).props('offer')).toBeNull()
-		window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', altKey: true, shiftKey: true }))
+		document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', altKey: true, shiftKey: true }))
 		await flushPromises()
 
 		expect(marked).toEqual([])
@@ -242,7 +242,7 @@ describe('App: Browse and the folder tree', () => {
 		await flushPromises()
 		expect(wrapper.findComponent(FoldersHome).isVisible()).toBe(true)
 
-		window.dispatchEvent(new KeyboardEvent('keydown', { key: '/', cancelable: true }))
+		document.dispatchEvent(new KeyboardEvent('keydown', { key: '/', cancelable: true }))
 		await flushPromises()
 
 		expect(listed).toEqual(['/Photos/Alps'])
@@ -254,5 +254,5 @@ describe('App: Browse and the folder tree', () => {
 
 /** Presses Alt with the key on the window, as the app listens. */
 function altKey(key: string) {
-	window.dispatchEvent(new KeyboardEvent('keydown', { key, altKey: true }))
+	document.dispatchEvent(new KeyboardEvent('keydown', { key, altKey: true }))
 }

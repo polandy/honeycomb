@@ -7,9 +7,9 @@ import { randomUUID } from 'node:crypto'
 import { cullFolder, putSettings, resetViewState } from './cull.ts'
 import { createFolder, JPEG, RAW, upload } from './files.ts'
 import { deleteUser, logIn, occ } from './server.ts'
+import { SOFTWARE_WEBGL } from './software-webgl.ts'
 
-/** The container has no GPU, so Chromium draws WebGL2 in software. */
-test.use({ storageState: { cookies: [], origins: [] }, hasTouch: true, launchOptions: { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] } })
+test.use({ storageState: { cookies: [], origins: [] }, hasTouch: true, launchOptions: SOFTWARE_WEBGL })
 
 const BRIGHT = Buffer.from('<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description rdf:about="" xmlns:crs="http://ns.adobe.com/camera-raw-settings/1.0/" crs:HasSettings="True" crs:Exposure2012="+1.50"/></rdf:RDF></x:xmpmeta>')
 const SIZES = [{ width: 360, height: 800 }, { width: 390, height: 844 }, { width: 1194, height: 834 }]
