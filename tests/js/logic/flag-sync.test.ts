@@ -107,6 +107,24 @@ describe('flagSync', () => {
 	})
 
 	// spec: XMP-003.60
+	it.each([true, false])('takes over a sidecar stating only Keep RAW for an undecided pair without an ETag (write back %s)', (writeBack) => {
+		const pair = pictureOf(
+			listingEntry(1, '/P/IMG_1.NEF', { mime: 'image/x-nikon-nef', flag: 'unflagged', keepRaw: false, flagUpdated: 5, sidecarEtag: null }),
+			listingEntry(2, '/P/IMG_1.JPG', { flag: 'unflagged', keepRaw: false, flagUpdated: 5, sidecarEtag: null }),
+			listingEntry(11, '/P/IMG_1.NEF.xmp', { etag: 'e1' }),
+		)
+		const stated = new Map([[pair, { ...UNDECIDED, keepRaw: true }]])
+
+		const result = sync([pair], byId(row(11, 'e1', { keepRaw: true })), stated, new Map(), writeBack)
+
+		expect(result.takenOver).toEqual([{ picture: pair, flag: { flag: 'unflagged', keepRaw: true } }])
+		expect(result.etags).toEqual([{ fileId: 1, sidecarEtag: 'e1' }])
+		// With the setting on, only the JPEG's missing sidecar is still to be written.
+		expect(result.plan.pictures).toEqual(writeBack ? [pair] : [])
+		expect(result.plan.files).toBe(writeBack ? 1 : 0)
+	})
+
+	// spec: XMP-003.60
 	it('writes Keep RAW of an unflagged pair over a sidecar appearing without an ETag', () => {
 		const pair = pictureOf(
 			listingEntry(1, '/P/IMG_1.NEF', { mime: 'image/x-nikon-nef', flag: 'unflagged', keepRaw: true, flagUpdated: 5, sidecarEtag: null }),

@@ -100,3 +100,7 @@ synced: a reader may not change a row or a sidecar, and sees the row.
 A row that is *unflagged* without *Keep RAW* holds no decision to protect. Where its ETag is
 `null` and a sidecar states a pick or reject (on a pair also *Keep RAW*), the sidecar counts as
 changed and is taken over, instead of the row being written over it (XMP-003.60).
+
+Without an ETag the sync cannot tell whether such a sidecar is newer than the unflag. An unflag
+saved without a sidecar write therefore gives way at the next visit to a pick or reject in a
+sidecar the row never recorded.

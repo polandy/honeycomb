@@ -591,11 +591,11 @@ Withdrawn by ADR 0040 (M8 PR 6); the flag lives in the database, .34 to .38 repl
 ### XMP-003.60 – A sidecar appearing after an undecided row is taken over
 
 - **Given** an unflagged picture without *Keep RAW* whose row has no ETag, and a sidecar another
-  program created since, stating picked or rejected
+  program created since, stating picked, rejected or, on a pair, *Keep RAW*
 - **When** the cull opens
 - **Then** the picture takes over the sidecar's flag as in .47, also with the setting off (.49)
 - **And** a row with a pick, a reject or *Keep RAW* and no ETag stays, as in .48
-- **And** a new sidecar stating no flag or *Keep RAW* takes nothing over from the picture's other
+- **And** a new sidecar stating neither a flag nor *Keep RAW* takes nothing over from the picture's other
   sidecars
 
 ## Out of scope
