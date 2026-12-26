@@ -15,6 +15,7 @@ use OCA\Honeycomb\Service\Duplicates\DuplicateFinder;
 use OCA\Honeycomb\Service\Duplicates\LookalikeFolders;
 use OCA\Honeycomb\Service\Duplicates\Lookalikes;
 use OCA\Honeycomb\Service\Duplicates\PairRules;
+use OCA\Honeycomb\Service\Duplicates\PhotoCopyFinder;
 use OCA\Honeycomb\Service\Files\LibraryRoot;
 use OCA\Honeycomb\Service\Files\UserFolderResolver;
 use OCA\Honeycomb\Service\Files\UserPhotos;
@@ -30,6 +31,7 @@ use OCA\Honeycomb\Tests\Service\FakeFlagStore;
 use OCA\Honeycomb\Tests\Service\FakeFolderDoneStore;
 use OCA\Honeycomb\Tests\Service\FakeFolderKindStore;
 use OCA\Honeycomb\Tests\Service\FakeLibraryFiles;
+use OCA\Honeycomb\Tests\Service\FakeLibraryHashes;
 use OCA\Honeycomb\Tests\Service\FakePairRuleStore;
 use OCA\Honeycomb\Tests\Service\FakeReleasedFolders;
 use OCA\Honeycomb\Tests\Service\FakeVisualHashStore;
@@ -72,6 +74,8 @@ trait LookalikesFixture {
 	private FakeFolderKindStore $kinds;
 	private FakeReleasedFolders $released;
 	private FakeFolderDoneStore $done;
+	private DuplicateFinder $library;
+	private FakeLibraryHashes $libraryHashes;
 	/** @var array<int, IFilesMetadata> */
 	private array $metadata = [];
 	/** @var list<list<int>> The file ids of each metadata request. */
@@ -139,7 +143,10 @@ trait LookalikesFixture {
 		$folders = new UserFolderResolver($this->rootWith($this->nodes()));
 		$settings = new SettingsService($config);
 		$facts = new PhotoFacts($manager);
-		$finder = new DuplicateFinder($settings, new LibraryRoot($folders), $this->files, $this->contentHashes, $this->visualHashes, new FakeFlagStore(), new FakeXmpCacheStore(), $facts, $this->dismissals, $this->kinds, new PairRules(new FakePairRuleStore(), $settings, $folders, new LibraryRootsGuard($settings), $this->kinds));
+		$rules = new PairRules(new FakePairRuleStore(), $settings, $folders, new LibraryRootsGuard($settings), $this->kinds);
+		$this->library = new DuplicateFinder($settings, new LibraryRoot($folders), $this->files, $this->contentHashes, $this->visualHashes, new FakeFlagStore(), new FakeXmpCacheStore(), $facts, $this->dismissals, $this->kinds, $rules);
+		$this->libraryHashes = new FakeLibraryHashes($this->files, $this->contentHashes, $this->visualHashes);
+		$finder = new PhotoCopyFinder($this->library, $this->libraryHashes, $this->dismissals, $rules);
 		$photos = new UserPhotos($folders);
 		return new Lookalikes($finder, $this->spot(), new LookalikeFolders($photos), $this->files, $this->visualHashes, $facts, $settings, $this->kinds, new FolderLocks($this->released), $this->done);
 	}

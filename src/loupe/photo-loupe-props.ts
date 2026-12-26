@@ -112,8 +112,8 @@ export interface PhotoLoupeProps {
 	imageUrl?: ImageUrlFor
 	decode?: (src: string) => Promise<void>
 	schedule?: Schedule
-	/** Looks up the copies and similar photos of a photo, aborting with the signal (LOUPE-005). */
-	lookalikesOf?: (fileId: number, signal: AbortSignal) => Promise<LookalikeAnswer>
+	/** Looks up the copies and similar photos of a photo (LOUPE-005). */
+	lookalikesOf?: (fileId: number) => Promise<LookalikeAnswer>
 	toggleFullscreen?: (element: HTMLElement) => void
 	devicePixelRatio?: number
 	observeSize?: ObserveSize
