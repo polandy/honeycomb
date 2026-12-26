@@ -23,13 +23,16 @@ name=$(grep -A1 '^  screenshots:$' .github/workflows/pull-request-message.yml | 
 [ -n "$name" ] || { echo "FAIL job-name: no screenshots job in pull-request-message.yml"; failed=1; }
 expect same-check-name "name=$name"
 
-# Fake gh and curl: the API holds ok.png, ok.svg, photo.jxl and note.png (text) and folds odd paths to ok.png; the image host refuses every request.
+# Fake gh and curl: the API holds ok.png, ok.svg, photo.jxl and note.png (text), folds odd paths to ok.png and resolves the tag object 7d786e98 to its commit; the image host refuses every request.
 work=$(mktemp -d)
 trap 'rm -rf "${work:?}"' EXIT
 cat >"$work/gh" <<'SH'
 #!/usr/bin/env bash
 case "$*" in
-  *contents/shots/ok.png\?ref=bb49ede5*) echo a1 ;;
+  *git/commits/bb49ede5*) echo bb49ede5c38d6107a6b1900c784332b940a5c111 ;;
+  *contents/shots/ok.png\?ref=bb49ede5* | *contents/shots/ok.png\?ref=7d786e98*) echo a1 ;;
+  *contents/cut-off.png\?ref=bb49ede5*) echo e5 ;;
+  *contents/corrupt.png\?ref=bb49ede5*) echo f6 ;;
   *contents/note.png\?ref=bb49ede5*) echo b2 ;;
   *contents/ok.svg\?ref=bb49ede5* | *contents/shots/icon.svg.in\?ref=bb49ede5*) echo c3 ;;
   *contents/shots/ok.gif\?ref=bb49ede5*) echo a1 ;;
@@ -38,6 +41,8 @@ case "$*" in
   *git/blobs/a1*) echo iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4//8/AAX+Av4N70a4AAAAAElFTkSuQmCC ;;
   *git/blobs/c3*) echo PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciLz4K ;;
   *git/blobs/d4*) echo AAAADEpYTCANCocKAAAAFGZ0eXBqeGwgAAAAAGp4bCA= ;;
+  *git/blobs/e5*) echo iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4//8/AAX+Av4N70a4AAAAAElFTkSuQmCC; exit 1 ;;
+  *git/blobs/f6*) echo 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4//8/AAX+Av4N70a4AAAAAElFTkSuQmCC!' ;;
   *git/blobs/b2*) echo bm8gcGljdHVyZQo= ;;
   *) echo 'gh: Not Found (HTTP 404)' >&2; exit 1 ;;
 esac
@@ -63,6 +68,13 @@ check own-svg-the-host-serves-as-text "$own/shots/icon.svg.in" 1 "$own/shots/ico
 check own-image-under-another-extension "$own/shots/ok.gif" 1 "$own/shots/ok.gif (429 text/plain)"
 check own-svg-through-the-api "$own/ok.svg" 0 '<none>'
 check own-image-type-the-host-does-not-serve "$own/photo.jxl" 1 "$own/photo.jxl (429 text/plain)"
+# A failed or corrupt answer confirms nothing, also when an image came with it.
+check own-image-whose-blob-request-fails "$own/cut-off.png" 1 "$own/cut-off.png (429 text/plain)"
+check own-image-with-corrupt-base64 "$own/corrupt.png" 1 "$own/corrupt.png (429 text/plain)"
+# The API resolves these refs too, but only a full commit SHA counts; the image host does not know a tag object.
+tag=https://raw.githubusercontent.com/o/r/7d786e98e6a75ff5b39f2920434bf3cd75c59afb
+check own-image-at-a-tag-object "$tag/shots/ok.png" 1 "$tag/shots/ok.png (429 text/plain)"
+check own-image-at-a-short-ref "${own%/*}/bb49ede5/shots/ok.png" 1 '/bb49ede5/shots/ok.png (429 text/plain)'
 # The API folds these paths, so the image host answers for them.
 check own-path-with-a-dot-segment "$own/odd/./ok.png" 1 "$own/odd/./ok.png (429 text/plain)"
 check own-path-with-a-parent-segment "$own/odd/../ok.png" 1 "$own/odd/../ok.png (429 text/plain)"
@@ -74,5 +86,7 @@ check own-path-with-a-trailing-slash "$own/odd/ok.png/" 1 "$own/odd/ok.png/ (429
 check own-path-with-a-brace-placeholder "$own/odd/{repo}/ok.png" 1 "$own/odd/{repo}/ok.png (429 text/plain)"
 check own-path-with-a-colon-placeholder "$own/odd/:repo/ok.png" 1 "$own/odd/:repo/ok.png (429 text/plain)"
 REPOSITORY=:owner/:repo check repository-with-a-placeholder "${own/o\/r/:owner/:repo}/shots/ok.png" 1 '/shots/ok.png (429 text/plain)'
+# The same commit and path exist here, so a lookup in this repository would accept it.
+check foreign-image-at-an-own-commit "${own/o\/r/x/y}/shots/ok.png" 1 'x/y/bb49ede5c38d6107a6b1900c784332b940a5c111/shots/ok.png (429 text/plain)'
 check foreign-image-names-the-answer https://raw.githubusercontent.com/x/y/main/a.png 1 'main/a.png (429 text/plain)'
 exit $failed
