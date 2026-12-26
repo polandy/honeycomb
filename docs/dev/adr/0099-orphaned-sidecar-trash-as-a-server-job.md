@@ -41,7 +41,10 @@ needed.
   most 240 s for all users) goes on with every job, so the move ends with every page closed. A
   worker takes a lease of 300 s, renewed after each chunk of 20 sidecars; another worker leaves a
   leased job alone. A worker that died (a restart) lets the job go when its lease runs out. A
-  short per-user lock of core's locking provider guards each read and write of the file.
+  short per-user lock of core's locking provider guards each read and write of the file. Before it
+  is freed, a transaction the read or write left open is rolled back, and a busy database is waited
+  out (amended 2026-12-26, XMP-009.31: on SQLite a failed read left its transaction open, which
+  refused the release, so the job stayed locked for every later request).
 - **Saved after every chunk.** The answers of each chunk are written before the next one, so a
   restart loses at most the chunk in flight; its sidecars are sent again and the moved ones answer
   `notFound`.

@@ -310,6 +310,16 @@ without changing anything, and moves them to the trash bin only after the user c
 - **Then** it ends `failed` with the reason `protected` and moves nothing more; the page ends
   *partial* when some sidecars had moved, else *failed*
 
+### XMP-009.31 – A busy database never leaves the job locked
+
+- **Given** a read or write of the job, on SQLite with other requests writing at once
+- **When** the database is busy while the job's lock is taken or freed, or the read or write fails
+  and leaves a transaction open
+- **Then** the open transaction is rolled back before the lock is freed, unless it was open before
+  the lock was taken; a busy database is waited out as a held lock is, every 50 ms for at most
+  10 s; a lock that still cannot be freed is logged and the answer stands; the next request reads
+  the job at once. The delete-rejected run (DELETE-005) and an export share this lock
+
 ## Out of scope
 
 - Sidecars whose media file lies in another folder, such as the RAW subfolder of *Separate
@@ -328,3 +338,4 @@ without changing anything, and moves them to the trash bin only after the user c
 | 2026-12-12 | The move runs as a server job that survives a closed tab and a restart; the trash endpoint and the request sizing go; XMP-009.15 and .16 removed (XMP-009.24–.30; owner task 360, ADR 0099) |
 | 2026-12-16 | A start without an answer is sent once more (XMP-009.25; prod 0.13.0 on Safari: the start never reached the server) |
 | 2026-12-17 | A large start goes in parts of at most 16 KiB (XMP-009.25; prod 0.13.0: a large start never reached Nextcloud, DELETE-005.53) |
+| 2026-12-26 | A busy database no longer leaves the job locked, which made every later start and status answer 500 (XMP-009.31) |

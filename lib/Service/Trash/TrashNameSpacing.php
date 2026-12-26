@@ -11,7 +11,6 @@ use OCA\Honeycomb\Service\Support\LockWait;
 use OCA\Honeycomb\Service\Support\Pause;
 use OCA\Honeycomb\Service\Support\UserLockKey;
 use OCP\AppFramework\Utility\ITimeFactory;
-use OCP\DB\Exception;
 use OCP\ICache;
 use OCP\ICacheFactory;
 use OCP\Lock\ILockingProvider;
@@ -26,8 +25,6 @@ final class TrashNameSpacing {
 	private const string LOCK_PREFIX = 'honeycomb/trash/';
 	/** How long a delete waits for another request's delete of the user, or for a busy database. */
 	private const int LOCK_WAIT_SECONDS = 10;
-	/** The database errors that mean another connection holds the rows, so the lock counts as held. */
-	private const array BUSY_REASONS = [Exception::REASON_LOCK_WAIT_TIMEOUT, Exception::REASON_DEADLOCK];
 
 	/** @var array<string, int> the last second each name may have been trashed in, this request */
 	private array $lastSecond = [];
@@ -91,7 +88,7 @@ final class TrashNameSpacing {
 	private function enter(string $user, string $name): bool {
 		$key = self::lockKey($user);
 		try {
-			$this->lockWait->run($this->starved ? 0 : self::LOCK_WAIT_SECONDS, fn () => $this->busyAsLocked($key, fn () => $this->locks->acquireLock($key, ILockingProvider::LOCK_EXCLUSIVE)));
+			$this->lockWait->lock($this->starved ? 0 : self::LOCK_WAIT_SECONDS, $key, fn () => $this->locks->acquireLock($key, ILockingProvider::LOCK_EXCLUSIVE));
 		} catch (LockedException $e) {
 			$this->starved = true;
 			throw $e;
@@ -116,24 +113,9 @@ final class TrashNameSpacing {
 	private function release(string $user): void {
 		$key = self::lockKey($user);
 		try {
-			$this->lockWait->run(self::LOCK_WAIT_SECONDS, fn () => $this->busyAsLocked($key, fn () => $this->locks->releaseLock($key, ILockingProvider::LOCK_EXCLUSIVE)));
+			$this->lockWait->lock(self::LOCK_WAIT_SECONDS, $key, fn () => $this->locks->releaseLock($key, ILockingProvider::LOCK_EXCLUSIVE));
 		} catch (LockedException $e) {
 			$this->logger->error('Could not free the trash lock of a user', ['user' => $user, 'exception' => $e]);
-		}
-	}
-
-	/**
-	 * Runs `$lockAction`, turning a database another connection holds into a held lock on `$key`.
-	 * @throws LockedException
-	 */
-	private function busyAsLocked(string $key, callable $lockAction): void {
-		try {
-			$lockAction();
-		} catch (Exception $e) {
-			if (!in_array($e->getReason(), self::BUSY_REASONS, true)) {
-				throw $e;
-			}
-			throw new LockedException($key, $e);
 		}
 	}
 
