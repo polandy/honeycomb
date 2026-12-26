@@ -113,6 +113,15 @@ describe('freshCheck', () => {
 		expect(written).toEqual([])
 	})
 
+	// spec: MOVE-004.42
+	it('only checks the members without a flow, and seeds nothing', async () => {
+		const listed = picturesOf([RAW, JPEG, RAW_SIDECAR])
+		const { written, context: seeding } = context()
+
+		expect(await freshCheck(api([RAW, JPEG, RAW_SIDECAR]).seam, seeding)(listed)).toEqual({ passed: listed, skipped: [] })
+		expect(written).toEqual([])
+	})
+
 	// spec: DELETE-003.9
 	it('skips the pair whose JPEG sidecar may not or could not be seeded', async () => {
 		const listed = picturesOf([RAW, JPEG, RAW_SIDECAR])
