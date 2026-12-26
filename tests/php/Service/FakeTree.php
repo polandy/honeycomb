@@ -27,6 +27,8 @@ use PHPUnit\Framework\Assert;
 
 /** An in-memory tree of alice's files under `/alice/files` that `OCP\Files` stubs read and change. */
 trait FakeTree {
+	use SharedStorages;
+
 	private const string TREE_ROOT = '/alice/files';
 
 	/** @var array<int, string> file id → path below the user's files, with a leading `/` */
@@ -43,6 +45,8 @@ trait FakeTree {
 	private array $unreadable = [];
 	/** @var array<string, true> folder paths where another storage is mounted, as a share or a group folder */
 	private array $mounts = [];
+	/** @var array<string, true> folder paths received as a share without the download permission */
+	private array $noDownload = [];
 	/** @var array<int, \Throwable> file id → what its next move throws */
 	private array $moveFailures = [];
 	/** @var array<int, \Throwable> file id → what reading its ETag throws */
@@ -146,6 +150,7 @@ trait FakeTree {
 		$folder->method('getPath')->willReturn(rtrim(self::TREE_ROOT . $path, '/'));
 		$folder->method('getEtag')->willReturnCallback(fn (): string => 'etag-folder' . $path . (isset($this->folderChanges[$path]) ? '-' . $this->folderChanges[$path] : ''));
 		$folder->method('getMountPoint')->willReturnCallback(fn (): IMountPoint => $this->treeMount($path));
+		$folder->method('getStorage')->willReturnCallback(fn (): IStorage => $this->treeStorage($path) ?? $this->ownStorage());
 		$folder->method('getRelativePath')->willReturnCallback(static fn (string $full): ?string => match (true) {
 			$full === rtrim(self::TREE_ROOT . $path, '/') => '/',
 			str_starts_with($full, rtrim(self::TREE_ROOT . $path, '/') . '/') => substr($full, strlen(rtrim(self::TREE_ROOT . $path, '/'))),
@@ -236,8 +241,9 @@ trait FakeTree {
 		$file->method('getOwner')->willReturn($this->treeUser());
 		$file->method('getParent')->willReturnCallback(fn (): Folder => $this->treeFolder(dirname($path)));
 		$storage = $this->createStub(IStorage::class);
+		$storage->method('getId')->willReturn('home::alice');
 		$storage->method('instanceOfStorage')->willReturnCallback(fn (string $class): bool => !isset($this->noTrashBin[$id]) && $class === 'OCA\\Files_Trashbin\\Storage');
-		$file->method('getStorage')->willReturn($storage);
+		$file->method('getStorage')->willReturnCallback(fn (): IStorage => $this->treeStorage($path) ?? $storage);
 		$file->method('delete')->willReturnCallback(function () use ($id, $path): void {
 			$this->treeLock($id);
 			if (isset($this->deleteFailures[$id])) {
@@ -292,6 +298,16 @@ trait FakeTree {
 			$this->heldLocks[$id]--;
 			throw new LockedException("file $id");
 		}
+	}
+
+	/** The storage of the share without download the path lies in, else null. */
+	private function treeStorage(string $path): ?IStorage {
+		foreach (array_keys($this->noDownload) as $root) {
+			if ($path === $root || str_starts_with($path, $root . '/')) {
+				return $this->sharedStorage(download: false, id: "shared::$root");
+			}
+		}
+		return null;
 	}
 
 	/** The mount of the deepest mount root on the path; the user's home is mounted at `/alice/`. */

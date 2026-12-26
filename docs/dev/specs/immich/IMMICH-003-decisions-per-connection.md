@@ -293,7 +293,8 @@ whole decision of each asset is kept per (connection, asset id) in the decision 
 
 ### IMMICH-003.32 – A removed connection keeps its decisions for 30 days
 
-- **Given** rows and a position of a connection the valid file no longer names for their user
+- **Given** rows, a position, copy records (IMMICH-009) or album statuses (IMMICH-005) of a
+  connection the valid file no longer names for their user, any one of them alone
 - **When** the daily sweep runs
 - **Then** they stay and the sweep records when it first found the connection gone; a run 30 days
   (`RETIRED_GRACE_SECONDS`) or more after that removes them and the record; a connection back in

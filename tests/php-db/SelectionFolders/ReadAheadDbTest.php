@@ -53,7 +53,7 @@ final class ReadAheadDbTest extends DbTestCase {
 		$this->assertEquals([$changed], $this->scans()->filled('anna', [$changed]));
 	}
 
-	// spec: SELFOLDERS-002.36
+	// spec: SELFOLDERS-002.37
 	public function testAPixelHashTakenWithoutTheOrientationIsTakenAgain(): void {
 		$row = self::library(1, '/P/a.jpg');
 		$undecodable = self::library(2, '/P/b.jpg');

@@ -99,7 +99,9 @@ the download, a message says what started, for example *Downloading 12 photos ·
 browser shows the progress. This works the same on an iPad, where Safari may first ask whether to
 download the file. If the browser takes nothing within about a minute, an error says nothing was
 downloaded; try again. A file
-you may not read is left out and counted in that message. Two files with the same name get a
+you may not read, or one from a
+[share without download](shared-folders.md#shares-without-download), is left out and counted in that
+message. Two files with the same name get a
 number in the ZIP (`IMG_0001 (2).JPG`). If a file vanishes while the ZIP is sent, the ZIP ends with
 `download-problems.txt`, which names it. Downloading only reads your files, so it stays when an
 admin protects the originals; it is not offered on an Immich connection.
@@ -343,6 +345,7 @@ folder* creates one, and the folder you choose says *Library* or *Outside the li
 does not show copies outside the library, so open the folder in *Files*. A folder you may not create
 files in says *Read only* and cannot be copied to. **What to copy:** *Whole photos*, *RAW only* or
 *JPEG only*, with the number of files and their size, the photos that have no file of your choice,
+the photos a [share without download](shared-folders.md#shares-without-download) keeps back,
 and, when the folder holds a name already, *Add suffix* (`IMG_0412 (2).JPG`), *Skip* or *Replace*
 (the old file goes to the trash bin). Press *Copy N files*.
 

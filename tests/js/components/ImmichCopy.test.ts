@@ -163,7 +163,7 @@ describe('the copy panel', () => {
 		expect(panel.classes()).toContain('immich-copy-panel--ok')
 	})
 
-	// spec: IMMICH-009.3, IMMICH-009.4, IMMICH-009.10, IMMICH-009.15
+	// spec: IMMICH-009.3, IMMICH-009.21, IMMICH-009.4, IMMICH-009.10, IMMICH-009.15
 	it('confirms in red with the focus on Cancel, sends nothing on Cancel, then removes only the verified pictures whole', async () => {
 		const { dialog, panel, confirm, removals } = await mounted({
 			copy: (request) => (request.picture.name.endsWith('4402') ? { status: 'failed', folder: '', files: [], reason: 'checksum' } : { status: 'verified', folder: `Photos/${request.picture.folder}`, files: [`${request.picture.name}.jpg`] }),
@@ -180,6 +180,7 @@ describe('the copy panel', () => {
 		expect(confirm.find('[role="dialog"]').attributes('name')).toBe('Remove 2 photos from Immich?')
 		expect(confirm.text()).toContain('They go to Immich’s trash and can be restored there for 30 days.')
 		expect(confirm.text()).toContain('Pairs and live photos leave whole.')
+		expect(confirm.text()).toContain('A live photo copied without its motion part stays in Immich.')
 		expect(confirm.text()).toContain('In the shared album “Family”: they disappear there for 3 other people too.')
 		expect(document.activeElement?.textContent?.trim()).toBe('Cancel')
 		expect(button(confirm, 'Remove 2 from Immich').classes()).toContain('confirm-dialog__confirm--danger')
