@@ -36,29 +36,44 @@ fi
 image_urls() {
   sections "$1" | grep -oE '!\[[^]]*\]\([^) ]+|<img[^>]* src="[^"]+' | sed -E 's/^!\[[^]]*\]\(//; s/^.* src="//'
 }
-# Prints the content type of an image a commit of this repository holds, else the API's error; the image host refuses shared runners at times.
-own_image_type() {
+# Prints the content type the bytes of a file at a commit of this repository have, nothing without an answer.
+own_type() {
   local blob content
   # As base64: gh does not pass binary answers through unchanged.
-  blob=$(gh api "repos/$GITHUB_REPOSITORY/contents/$2?ref=$1" --jq .sha 2>&1) &&
-    content=$(gh api "repos/$GITHUB_REPOSITORY/git/blobs/$blob" --jq .content 2>&1) || { echo "${content-$blob}"; return; }
+  blob=$(gh api "repos/$GITHUB_REPOSITORY/contents/$2?ref=$1" --jq .sha 2>/dev/null) || return
+  content=$(gh api "repos/$GITHUB_REPOSITORY/git/blobs/$blob" --jq .content 2>/dev/null) || return
   base64 -d <<<"$content" | file --brief --mime-type -
 }
-# Whether the path has no `.`, `..` or empty segment, also encoded: the API folds those, so the image host answers for them.
-plain_path() { ! grep -qiE '%2[ef]|//|/\.\.?/' <<<"/$1/"; }
-# Prints the URLs that are not an image answering 200, each with the answer.
+# Whether the URL is an image at a commit of this repository, by the API, as the image host refuses shared runners at times.
+# Only for a plain path whose extension agrees with the bytes; gh fills placeholders in and the API folds dot and empty segments.
+own_image() {
+  local type own='^https://raw\.githubusercontent\.com/([A-Za-z0-9._-]+/[A-Za-z0-9._-]+)/([0-9a-f]{40})/([A-Za-z0-9._/-]+)$'
+  [[ $1 =~ $own ]] && [ "${BASH_REMATCH[1]}" = "${GITHUB_REPOSITORY-}" ] || return 1
+  local commit=${BASH_REMATCH[2]} path=${BASH_REMATCH[3]}
+  [[ /$path/ =~ //|/\.\.?/ ]] && return 1
+  case $path in
+    *.png) type=image/png ;;
+    *.jpg | *.jpeg) type=image/jpeg ;;
+    *.gif) type=image/gif ;;
+    *.webp) type=image/webp ;;
+    *.svg) type=image/svg+xml ;;
+    *) return 1 ;;
+  esac
+  [ "$(own_type "$commit" "$path")" = "$type" ]
+}
+# Prints the URLs that are not an image answering 200, each with the image host's answer.
 broken_urls() {
-  local url answer own="^https://raw\.githubusercontent\.com/${GITHUB_REPOSITORY:-/}/([0-9a-f]{40})/([^?#]+)$"
+  local url answer
   while IFS= read -r url; do
     [ -n "$url" ] || continue
+    own_image "$url" && continue
     answer='no web address'
-    if [[ $url =~ $own ]] && plain_path "${BASH_REMATCH[2]}"; then
-      answer=$(own_image_type "${BASH_REMATCH[1]}" "${BASH_REMATCH[2]}")
-      case $answer in image/png | image/jpeg | image/gif | image/webp | image/svg+xml) continue ;; esac
-    elif [[ $url =~ ^https?:// ]]; then
-      answer=$(curl -sSL --max-time 20 -o /dev/null -w '%{http_code} %{content_type}' "$url" 2>/dev/null) || answer="no answer: $answer"
-      case $answer in "200 image/"*) continue ;; esac
-    fi
+    case $url in
+      http://* | https://*)
+        answer=$(curl -sSL --max-time 20 -o /dev/null -w '%{http_code} %{content_type}' "$url" 2>/dev/null) || answer="no answer: $answer"
+        case $answer in "200 image/"*) continue ;; esac
+        ;;
+    esac
     echo "$url ($answer)"
   done
 }
