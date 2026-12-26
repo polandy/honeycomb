@@ -4,7 +4,7 @@ import type { Locator, Page } from '@playwright/test'
 
 import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
-import { cullFolder, resetViewState, viewStateSaved, writesSettled } from './cull.ts'
+import { cullFolder, resetViewState, sidecarCached, viewStateSaved, writesSettled } from './cull.ts'
 import { createFolder, JPEG, upload } from './files.ts'
 import { SOFTWARE_WEBGL } from './software-webgl.ts'
 import { touchTargetFaults } from './touch-targets.ts'
@@ -216,7 +216,7 @@ test('Reset edit takes the edit away, and undo brings it back on the tile and in
 	expect(await probe(stripPhoto(page, 1))).toEqual(original)
 	await writesSettled(page)
 
-	const cached = page.waitForResponse((response) => response.url().endsWith('/api/v1/xmp-cache') && response.request().method() === 'PUT' && response.ok())
+	const cached = sidecarCached(page)
 	await page.keyboard.press('Control+z')
 	expect(await settledKey(stripPhoto(page, 1))).toBe(key)
 	expect(await probe(stripPhoto(page, 1))).toEqual(edited)

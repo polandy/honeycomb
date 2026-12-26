@@ -12,6 +12,7 @@ use OCA\Honeycomb\SelectionFolders\CopyTrashService;
 use OCA\Honeycomb\SelectionFolders\FolderNotEmptyException;
 use OCA\Honeycomb\SelectionFolders\FolderNotTrashedException;
 use OCA\Honeycomb\SelectionFolders\FolderTrashService;
+use OCA\Honeycomb\SelectionFolders\PhotoPlaces;
 use OCA\Honeycomb\SelectionFolders\ReadAhead;
 use OCA\Honeycomb\SelectionFolders\ScanNotFoundException;
 use OCA\Honeycomb\SelectionFolders\ScanService;
@@ -49,6 +50,7 @@ final class SelectionFoldersController extends Controller {
 		private FolderTrashService $folders,
 		private ReadAhead $ahead,
 		private ScanStart $scanStart,
+		private PhotoPlaces $places,
 	) {
 		parent::__construct($appName, $request);
 	}
@@ -137,7 +139,7 @@ final class SelectionFoldersController extends Controller {
 		return $this->api->forUser(fn (IUser $user): Response => new JSONResponse($this->tagRuns->start($user, $folders)));
 	}
 
-	/** The user's latest tag run, `{run: null}` without one. */
+	/** The user's latest tag run with the open entries of every run, `{run: null}` without one (ADR 0130). */
 	#[NoAdminRequired]
 	#[FrontpageRoute(verb: 'GET', url: '/api/v1/selection-folders/tag-runs/latest')]
 	public function latestTagRun(): Response {
@@ -163,8 +165,15 @@ final class SelectionFoldersController extends Controller {
 	#[NoAdminRequired]
 	#[FrontpageRoute(verb: 'POST', url: '/api/v1/selection-folders/tag-runs/{runId}/removed')]
 	#[UserRateLimit(limit: WriteRateLimit::LIMIT, period: WriteRateLimit::PERIOD_SECONDS)]
-	public function removedTagRun(string $runId, mixed $fileIds = null): Response {
-		return $this->api->forUser(fn (IUser $user): Response => self::runAnswer(fn (): array => $this->tagRuns->removed($user, $runId, $fileIds)));
+	public function removedTagRun(string $runId, mixed $fileIds = null, mixed $folders = null): Response {
+		return $this->api->forUser(fn (IUser $user): Response => self::runAnswer(fn (): array => $this->tagRuns->removed($user, $runId, $fileIds, $folders)));
+	}
+
+	/** Where the photos lie now, by file id; a photo that is gone is left out (SELFOLDERS-004.13). */
+	#[NoAdminRequired]
+	#[FrontpageRoute(verb: 'POST', url: '/api/v1/selection-folders/places')]
+	public function places(mixed $fileIds = null): Response {
+		return $this->api->forUser(fn (IUser $user): Response => new JSONResponse(['places' => $this->places->of($user, $fileIds)]));
 	}
 
 	/** Step 2: re-checks each pair and moves the copies that pass to the trash bin (SELFOLDERS-005). */

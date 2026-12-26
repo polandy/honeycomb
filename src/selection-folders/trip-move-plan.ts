@@ -6,6 +6,7 @@ import type { FolderPreview } from './preview-model.ts'
 import type { TagRun } from './selection-folders-api.ts'
 
 import { joinPath } from '../logic/move-plan.ts'
+import { logKey, openTags } from './tag-log.ts'
 
 /** One selection-only photo the move sends: all its files and where they go, and where they came from for Undo. */
 export interface MovePhoto {
@@ -35,7 +36,6 @@ export interface MovePlan {
 }
 
 const ROOT = '/'
-const TAGGED = 'tagged'
 
 /** The folder part of each path, as names. */
 const folderNames = (path: string) => path.split(ROOT).filter((part) => part !== '').slice(0, -1)
@@ -65,11 +65,9 @@ const ownMember = (verdict: CopyVerdict) => verdict.facts.members.find((member) 
 function selectionOnly(preview: FolderPreview, logged: ReadonlySet<string>): readonly CopyVerdict[] {
 	return preview.verdicts.filter((verdict) => {
 		const own = ownMember(verdict)
-		return verdict.copyClass === 'no-original' && !verdict.facts.excluded && own !== undefined && logged.has(`${preview.folder.folderId}:${own.fileId}`)
+		return verdict.copyClass === 'no-original' && !verdict.facts.excluded && own !== undefined && logged.has(logKey(preview.folder.folderId, own.fileId))
 	})
 }
-
-const loggedTags = (run: TagRun | null) => new Set((run?.entries ?? []).filter((entry) => entry.action === TAGGED && entry.removedAt === null).map((entry) => `${entry.folderId}:${entry.fileId}`))
 
 const baseName = (path: string) => path.slice(path.lastIndexOf(ROOT) + 1)
 
@@ -78,7 +76,7 @@ const offered = (folders: readonly FolderPreview[], resolved: ReadonlySet<number
 
 /** How many selection-only photos the folders step 2 ended for hold (SELFOLDERS-006.1). */
 export function selectionOnlyCount(folders: readonly FolderPreview[], run: TagRun | null, resolved: ReadonlySet<number>): number {
-	const logged = loggedTags(run)
+	const logged = openTags(run)
 	return offered(folders, resolved).reduce((sum, preview) => sum + selectionOnly(preview, logged).length, 0)
 }
 
@@ -107,7 +105,7 @@ function photoOf(preview: FolderPreview, verdict: CopyVerdict, target: string): 
 
 /** The selection-only photos of the folders step 2 ended for, their target and their files; `targets` holds the folders the user chose (SELFOLDERS-006.2 to 006.4). */
 export function movePlan(folders: readonly FolderPreview[], run: TagRun | null, resolved: ReadonlySet<number>, targets: ReadonlyMap<number, string> = new Map()): MovePlan {
-	const logged = loggedTags(run)
+	const logged = openTags(run)
 	const lines: MoveLine[] = []
 	const photos: MovePhoto[] = []
 	for (const preview of offered(folders, resolved)) {

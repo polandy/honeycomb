@@ -27,6 +27,8 @@ photo, before `tiff:Orientation`, and `CropAngle` in degrees (EDIT-001). So a tu
 no crop value of the sidecar. The Crop tool has eight handles, moves by dragging
 inside the frame, aspect chips (Free, Original, 1:1, 4:3, 3:2, 16:9, and a swap of the
 orientation), a Straighten slider (−45° … +45° in 0.1° steps), Left, Right, Flip and Reset crop.
+In the side panel the chips wrap into a second row, so every one shows without scrolling, on a tablet
+held sideways too; in the sheet they stay one row, which scrolls (.10).
 The tool shows the whole photo and dims what lies outside the frame to 40 %, by laying the stage's
 own colour over it at 60 %; every other tool, and the loupe, show the photo cropped. A grid of
 thirds shows while a gesture runs. The whole photo at no angle is saved as no crop, and there is no
@@ -127,6 +129,12 @@ frame and never pans the photo; two fingers zoom the photo under the frame.
 - **When** the user taps the photo with two fingers
 - **Then** the info overlay does not change (EDIT-009)
 
+### EDIT-005.10 – Every aspect chip shows in the side panel
+
+- **Given** the crop tool with its side panel
+- **When** the chips do not fit in one row
+- **Then** they wrap, and all six lie inside the panel without scrolling
+
 ## Out of scope
 
 Straighten by drawing a line, auto straighten, perspective and lens corrections.
@@ -141,3 +149,4 @@ Straighten by drawing a line, auto straighten, perspective and lens corrections.
 | 2026-12-24 | The tool in Edit (T14): .1 to .6, .8, and .7 for the sidecar and the loupe; the chips, Straighten's way back, what a turn writes, the keys and the targets; the crop fractions are of the stored photo |
 | 2026-12-24 | .7: the grid tile and the filmstrip thumbnail show the crop (task T18, EDIT-007) |
 | 2026-12-25 | A two-finger tap in the crop tool leaves the info overlay as it is (.9; task T30) |
+| 2026-12-26 | The chips wrap in the side panel (.10; task 776) |

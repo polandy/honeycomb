@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // @vitest-environment happy-dom
+import type { FolderTreeRead } from '../../src/browse/browse-tree-flow.ts'
 import type { BrowsePosition } from '../../src/logic/browse-position.ts'
 import type { PageView } from '../../src/logic/browse-preset.ts'
 import type { FolderNode } from '../../src/logic/folder-hierarchy.ts'
@@ -10,7 +11,7 @@ import type { FolderSet } from '../../src/logic/folder-set.ts'
 import { flushPromises } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import { nextTick, ref, shallowRef } from 'vue'
-import { useBrowseTree } from '../../src/browse/browse-tree-flow.ts'
+import { FOLDER_TREE_READ, useBrowseTree } from '../../src/browse/browse-tree-flow.ts'
 import { doneRow, row } from './logic/folder-fixtures.ts'
 
 const ROWS = [
@@ -30,13 +31,17 @@ function flow(rows: readonly FolderRow[] = ROWS, roots: readonly string[] = ['/P
 	const showFolders = vi.fn()
 	const sectioned: FolderNode[] = []
 	const ready = ref(true)
+	const held = shallowRef(rows)
+	const read = ref<FolderTreeRead>(FOLDER_TREE_READ.READ)
+	const scanning = ref(false)
 	const toast = vi.fn()
 	const focusOf = vi.fn((_path: string): number | null => null)
 	const reveal = vi.fn((_index: number) => Promise.resolve())
 	const openLoupeAt = vi.fn()
 	const tree = useBrowseTree({
 		roots: () => roots,
-		rows: () => rows,
+		rows: () => held.value,
+		read: () => read.value,
 		folderSet: () => folderSet.value,
 		pageView: () => pageView.value,
 		setPageView: (view) => (pageView.value = view),
@@ -47,7 +52,7 @@ function flow(rows: readonly FolderRow[] = ROWS, roots: readonly string[] = ['/P
 			return opens
 		},
 		announce,
-		scanning: () => false,
+		scanning: () => scanning.value,
 		showFolders,
 		ready: () => ready.value,
 		toast,
@@ -64,7 +69,7 @@ function flow(rows: readonly FolderRow[] = ROWS, roots: readonly string[] = ['/P
 			return Promise.resolve(true)
 		},
 	})
-	return { tree, folderSet, pageView, opened, announce, showFolders, ready, toast, focusOf, reveal, openLoupeAt, sectioned }
+	return { tree, held, read, scanning, folderSet, pageView, opened, announce, showFolders, ready, toast, focusOf, reveal, openLoupeAt, sectioned }
 }
 
 describe('useBrowseTree', () => {
@@ -382,6 +387,77 @@ describe('useBrowseTree folder stepping', () => {
 		expect(tree.end.value).toBeNull()
 		expect(await tree.step(-1)).toBe(false)
 		expect(opened).toHaveLength(1)
+	})
+})
+
+describe('useBrowseTree end while the tree is read', () => {
+	const SET = { paths: ['/Photos/2026/A'], subfolders: false }
+
+	/** The flow with the folder open before the first read of the tree answered. */
+	function openEarly(set: FolderSet = SET) {
+		const early = flow([])
+		early.read.value = FOLDER_TREE_READ.READING
+		early.folderSet.value = set
+		return early
+	}
+
+	// spec: BROWSE-003.29, LOUPE-001.37
+	it('names the folder without neighbours while the first read runs, steps nowhere, and names them once it answered', async () => {
+		const { tree, held, read, opened } = openEarly()
+
+		expect(tree.end.value).toEqual({ folder: 'A', path: '/Photos/2026/A', previous: null, next: null, unread: 'reading' })
+		expect(await tree.step(1)).toBe(false)
+		expect(await tree.stepOpen()).toBe(false)
+		expect(opened).toEqual([])
+
+		held.value = ROWS
+		read.value = FOLDER_TREE_READ.READ
+		expect(tree.end.value).toEqual({ folder: 'A', path: '/Photos/2026/A', previous: 'A', next: 'B', restDone: false })
+	})
+
+	// spec: BROWSE-003.29
+	it('does not call an open library root the end of the library before the tree is read', () => {
+		const { tree, read } = openEarly({ paths: ['/Photos'], subfolders: true })
+
+		expect(tree.end.value).toEqual({ folder: 'Photos', path: '/Photos', previous: null, next: null, unread: 'reading' })
+		read.value = FOLDER_TREE_READ.READ
+		expect(tree.end.value).toMatchObject({ folder: 'Photos', restDone: false })
+		expect(tree.end.value).not.toHaveProperty('unread')
+	})
+
+	// spec: BROWSE-003.29, LOUPE-001.3
+	it('waits for a folder the scan has not reached, and has no end once the finished tree does not hold it', () => {
+		const { tree, held, read, scanning } = openEarly({ paths: ['/Photos/New'], subfolders: false })
+		held.value = ROWS
+		read.value = FOLDER_TREE_READ.READ
+		scanning.value = true
+		expect(tree.end.value).toMatchObject({ folder: 'New', next: null, unread: 'reading' })
+
+		scanning.value = false
+		expect(tree.end.value).toBeNull()
+	})
+
+	// spec: BROWSE-003.30
+	it('says that the tree could not be read after a failed read, but keeps the neighbours the tree already holds', () => {
+		const { tree, held, read } = openEarly()
+		read.value = FOLDER_TREE_READ.FAILED
+		expect(tree.end.value).toEqual({ folder: 'A', path: '/Photos/2026/A', previous: null, next: null, unread: 'failed' })
+
+		held.value = ROWS
+		expect(tree.end.value).toEqual({ folder: 'A', path: '/Photos/2026/A', previous: 'A', next: 'B', restDone: false })
+	})
+
+	// spec: LOUPE-001.3
+	it.each([
+		['several folders', { paths: ['/Photos/2025/A', '/Photos/2026/A'], subfolders: false }],
+		['a folder outside every library root', { paths: ['/PhotosOld/A'], subfolders: false }],
+	])('has no end for %s, whatever the read', (_name, set) => {
+		const { tree, read } = openEarly(set)
+
+		for (const state of Object.values(FOLDER_TREE_READ)) {
+			read.value = state
+			expect(tree.end.value).toBeNull()
+		}
 	})
 })
 

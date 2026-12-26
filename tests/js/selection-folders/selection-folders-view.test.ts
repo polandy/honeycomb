@@ -8,7 +8,6 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwitch'
 import FolderTree from '../../../src/components/FolderTree.vue'
-import RunProgress from '../../../src/components/RunProgress.vue'
 import FolderDetail from '../../../src/selection-folders/components/FolderDetail.vue'
 import { SelectionFoldersView, useSelectionFolders } from '../../../src/selection-folders/register.ts'
 import { useJobs } from '../../../src/shared/jobs.ts'
@@ -42,6 +41,7 @@ function fakeApi(overrides: Partial<SelectionFoldersApi> = {}) {
 		logTagRun: async () => ({ runId: 'run1', folders: [], startedAt: 1, entries: [] }),
 		removedTagRun: async () => ({ runId: 'run1', folders: [], startedAt: 1, entries: [] }),
 		latestTagRun: async () => null,
+		places: async () => new Map(),
 		move: async () => Promise.reject(new Error('unused')),
 		trashFolder: async () => Promise.reject(new Error('unused')),
 		emptyFolders: async () => [],
@@ -207,7 +207,9 @@ describe('the scan on the page', () => {
 		await button(wrapper, 'Scan 2 folders').trigger('click')
 		await flushPromises()
 		expect(calls).toEqual(['start 200,100'])
-		expect(wrapper.findComponent(RunProgress).props()).toMatchObject({ done: 3, total: 3, text: 'Reading the copies 3 of 3 photos…' })
+		expect(wrapper.find('[data-scan-run] [data-step-text]').text()).toBe('Reading the copies 3 of 3 photos…')
+		expect(wrapper.find('[data-scan-run] [role="progressbar"]').attributes('aria-valuetext')).toBe('3 of 3 photos')
+		expect(wrapper.find('[data-scan-run] [data-running]').exists()).toBe(true)
 		expect(wrapper.text()).toContain('DocumentID 1 · Content hash 1 · EXIF 0 · Left 1')
 		expect(button(wrapper, 'Keep culling').exists()).toBe(true)
 
@@ -215,13 +217,15 @@ describe('the scan on the page', () => {
 		expect(button(wrapper, 'Pausing…').attributes('aria-disabled')).toBe('true')
 		release(scanStatus({ pass: 'match', done: false }))
 		await flushPromises()
-		expect(wrapper.findComponent(RunProgress).props('text')).toBe('Paused')
+		expect(wrapper.find('[data-scan-run] [data-step-text]').text()).toBe('Paused')
+		expect(wrapper.find('[data-scan-run] [data-running]').exists()).toBe(false)
 		await button(wrapper, 'Resume').trigger('click')
 		await flushPromises()
 		release(scanStatus())
 		await flushPromises()
 
 		expect(module.scan.status.value).toBe('done')
+		expect(wrapper.find('[data-scan-run] [data-step-text]').text()).toBe('Scanned 3 photos')
 		expect(wrapper.find('[data-totals]').text()).toContain('2 folders · 5 photos')
 		expect(button(wrapper, 'Scan again').exists()).toBe(true)
 	})

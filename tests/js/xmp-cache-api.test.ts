@@ -1,8 +1,10 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// @vitest-environment happy-dom
 import type { XmpCacheRow } from '../../src/logic/xmp-cache.ts'
 
 import axios from '@nextcloud/axios'
+import { flushPromises } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiResponseError } from '../../src/api/index.ts'
 import { clearCache, lookupXmpCache, saveXmpCache } from '../../src/sidecars/xmp-cache-api.ts'
@@ -90,6 +92,27 @@ describe('bounded requests', () => {
 		const bodies = vi.mocked(axios.put).mock.calls.map(([, body]) => (body as { entries: XmpCacheRow[] }).entries)
 		expect(bodies.map((entries) => entries.length)).toEqual(sizes)
 		expect(bodies.flat()).toEqual(all)
+	})
+
+	// spec: XMP-006.13
+	it('looks up three packs side by side, a next one once one answered, and joins them in the order asked', async () => {
+		const answers: (() => void)[] = []
+		vi.mocked(axios.post).mockImplementation((_url, body) => new Promise((resolve) => {
+			const { fileIds } = body as { fileIds: number[] }
+			answers.push(() => resolve({ data: { entries: rows(fileIds.length, fileIds[0]) } }))
+		}))
+		const ids = Array.from({ length: 8000 }, (_, index) => index)
+
+		const found = lookupXmpCache(ids)
+		await flushPromises()
+		expect(axios.post).toHaveBeenCalledTimes(3)
+
+		answers[2]!()
+		await flushPromises()
+		expect(axios.post).toHaveBeenCalledTimes(4)
+
+		answers.forEach((answer) => answer())
+		expect((await found).map(({ fileId }) => fileId)).toEqual(ids)
 	})
 
 	// spec: XMP-006.13

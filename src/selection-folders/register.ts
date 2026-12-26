@@ -10,10 +10,11 @@ import type { MoveRunDeps } from './move-run.ts'
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { ScanApi } from './scan-run.ts'
 import type { Candidate, FolderChanges, ScanPlace, TagRun, TrashAnswer, TrashRequestPair } from './selection-folders-api.ts'
-import type { ListFolderEntries } from './tag-pictures.ts'
+import type { StepRun } from './tag-actions.ts'
+import type { FindPlaces, ListFolderEntries } from './tag-pictures.ts'
 import type { TagTarget } from './tag-plan.ts'
 import type { TagRunApi } from './tag-run.ts'
-import type { TrashPair } from './trash-plan.ts'
+import type { Step1Facts, TrashPair } from './trash-plan.ts'
 import type { MovePhoto } from './trip-move-plan.ts'
 
 import { generateUrl } from '@nextcloud/router'
@@ -26,10 +27,11 @@ import { logger } from '../shared/logger.ts'
 import { SCOPE_START, useSelectionFolderMenu } from './folder-menu.ts'
 import { useSelectionMove } from './move-run.ts'
 import { useSelectionFolderScan } from './scan-run.ts'
-import { emptyFolders, folderCandidate, latestScan, latestTagRun, listCandidates, logTagRun, readAheadPlace, removedTagRun, runScan, saveFolder, savePairFlags, startScan, startTagRun, stopScan, trashCopies, trashFolder } from './selection-folders-api.ts'
+import { emptyFolders, folderCandidate, latestScan, latestTagRun, listCandidates, logTagRun, photoPlaces, readAheadPlace, removedTagRun, runScan, saveFolder, savePairFlags, startScan, startTagRun, stopScan, trashCopies, trashFolder } from './selection-folders-api.ts'
 import { folderNotEmptyText, folderTrashedText, folderTrashFailedText, moveEndText, moveFailedText, moveReasonText, tryMoveAgainText, undoFailedText, undoneText, undoText } from './selection-folders-move-text.ts'
 import { keptReasonText, openTrashBinText, reloadFolderText, scanAgainText, tagEndText, tagFailedText, trashEndText, trashFailedText, trashUnansweredText, untagFailedText } from './selection-folders-text.ts'
-import { pictureResolver } from './tag-pictures.ts'
+import { STEP_RUN } from './tag-actions.ts'
+import { isPairable, pictureResolver } from './tag-pictures.ts'
 import { memberPaths, removalTargets } from './tag-plan.ts'
 import { useTagRun } from './tag-run.ts'
 import { useCopyTrash } from './trash-run.ts'
@@ -48,6 +50,7 @@ export interface SelectionFoldersApi extends ScanApi {
 	readonly logTagRun: TagRunApi['log']
 	readonly removedTagRun: TagRunApi['removed']
 	readonly latestTagRun: () => Promise<TagRun | null>
+	readonly places: FindPlaces
 	readonly trash: (pairs: readonly TrashRequestPair[]) => Promise<TrashAnswer>
 	readonly move: MoveRunDeps['api']['move']
 	readonly trashFolder: (folderId: number) => Promise<void>
@@ -82,7 +85,7 @@ const UNAVAILABLE = () => Promise.reject(new Error('The tag step is not wired to
 /** The tag step's seams where the shell gives none: every write fails. */
 const NO_SEAMS: TaggingSeams = { sidecars: { read: UNAVAILABLE, writeTags: UNAVAILABLE }, list: UNAVAILABLE, pairing: () => DEFAULT_PAIRING_SETTINGS, writable: () => false, toast: { show: () => {}, showError: () => {} } }
 
-const SERVER_API: SelectionFoldersApi = { start: startScan, run: runScan, stop: stopScan, latest: latestScan, candidates: listCandidates, folder: folderCandidate, readAhead: readAheadPlace, savePair: savePairFlags, saveFolder, startTagRun, logTagRun, removedTagRun, latestTagRun, trash: timedTrash, move: movePictures, trashFolder, emptyFolders }
+const SERVER_API: SelectionFoldersApi = { start: startScan, run: runScan, stop: stopScan, latest: latestScan, candidates: listCandidates, folder: folderCandidate, readAhead: readAheadPlace, savePair: savePairFlags, saveFolder, startTagRun, logTagRun, removedTagRun, latestTagRun, places: photoPlaces, trash: timedTrash, move: movePictures, trashFolder, emptyFolders }
 
 /** The module's one registration point in the app shell: its scan job, its page and whether it is shown (SELFOLDERS-001, ADR 0104). */
 export function useSelectionFolders(jobs: Jobs, listFolders: (path: string) => Promise<Folder[]>, api: SelectionFoldersApi = SERVER_API, seams: TaggingSeams | null = null) {
@@ -91,7 +94,7 @@ export function useSelectionFolders(jobs: Jobs, listFolders: (path: string) => P
 	const tagSeams = seams ?? NO_SEAMS
 	const tagging = useTagRun({
 		api: { start: api.startTagRun, log: api.logTagRun, removed: api.removedTagRun },
-		pictures: pictureResolver(tagSeams.list, tagSeams.pairing),
+		pictures: pictureResolver(api.places, tagSeams.list, tagSeams.pairing),
 		writable: tagSeams.writable,
 		read: tagSeams.sidecars.read,
 		writeTags: tagSeams.sidecars.writeTags,
@@ -101,6 +104,10 @@ export function useSelectionFolders(jobs: Jobs, listFolders: (path: string) => P
 	jobs.register(trashing.job)
 	const moving = useSelectionMove({ api: { move: api.move } }, (error: unknown) => logger.error('The selection-folder move job failed.', { error }))
 	jobs.register(moving.job)
+	/** The step the user started last, whose end the footer keeps showing (SELFOLDERS-004.14). */
+	const lastRun = ref<StepRun | null>(null)
+	/** What step 2 asks of step 1 besides the log. */
+	const facts = computed((): Step1Facts => ({ failed: new Set(tagging.failedIds.value), unreached: tagging.unreached.value, checkable: (path) => isPairable(path, tagSeams.pairing()) }))
 	const emptyIds = ref<ReadonlySet<number>>(new Set())
 	let lastPhotos: readonly MovePhoto[] = []
 	const originalsProtected = tagSeams.originalsProtected ?? pageProtectsOriginals
@@ -124,9 +131,17 @@ export function useSelectionFolders(jobs: Jobs, listFolders: (path: string) => P
 	}
 	const readRun = () => api.latestTagRun().then(tagging.load)
 	const logReadError = (error: unknown) => logger.error('Could not read the last selection-folder scan.', { error })
+	const logScanError = (error: unknown) => logger.error('The selection-folder scan failed.', { error })
+	/** Scans the folders of the last scan again, as part of another step. */
+	const rescan = () => scan.start(scan.latest.value?.folders.map((folder) => folder.folderId) ?? []).catch(logScanError)
+	/** Starts the scan the user asked for. */
+	function startScan(run: () => Promise<void>): Promise<void> {
+		lastRun.value = STEP_RUN.SCAN
+		return run()
+	}
 	/** *Scan again* over the folders of the last scan. */
-	function scanAgain(): void {
-		scan.start(scan.latest.value?.folders.map((folder) => folder.folderId) ?? []).catch((error: unknown) => logger.error('The selection-folder scan failed.', { error }))
+	const scanAgain = () => {
+		startScan(rescan).catch(logScanError)
 	}
 	/** Reads which scanned folders hold nothing, hidden files included (SELFOLDERS-006.7). */
 	function readEmpty(): Promise<void> {
@@ -195,8 +210,7 @@ export function useSelectionFolders(jobs: Jobs, listFolders: (path: string) => P
 		}
 		const text = moveEndText(status, report.moved, report.total)
 		if (status === 'partial') {
-			const again = new Set(report.kept.map((kept) => kept.leadId))
-			tagSeams.toast.showError(text, { label: tryMoveAgainText(), run: () => retry(lastPhotos.filter((photo) => again.has(photo.leadId))) }, report.kept.map((kept) => `${kept.path}: ${moveReasonText(kept.reason)}`))
+			tagSeams.toast.showError(text, { label: tryMoveAgainText(), run: () => retry(photosKept()) }, report.kept.map((kept) => `${kept.path}: ${moveReasonText(kept.reason)}`))
 		} else {
 			tagSeams.toast.show(text, status === 'done' && report.moved > 0
 				? { label: undoText(), run: () => {
@@ -207,15 +221,25 @@ export function useSelectionFolders(jobs: Jobs, listFolders: (path: string) => P
 	}
 	/** Step 3: scans again for the etags step 1 changed, moves the selection-only photos, then scans again so the scan no longer lists them (SELFOLDERS-006). */
 	async function moveSelectionOnly(photos: readonly MovePhoto[]) {
-		await scan.start(scan.latest.value?.folders.map((folder) => folder.folderId) ?? []).catch((error: unknown) => logger.error('The selection-folder scan failed.', { error }))
+		lastRun.value = STEP_RUN.MOVE
+		await rescan()
+		if (scan.status.value === 'stopped') {
+			lastRun.value = STEP_RUN.SCAN
+			return
+		}
 		lastPhotos = withFreshEtags(photos, scan.latest.value?.copies ?? [])
 		await moving.start(lastPhotos)
 		announceMove((again) => {
 			moveSelectionOnly(again).catch(logMoveError)
 		})
 		if ((moving.report.value?.undo.length ?? 0) > 0) {
-			scanAgain()
+			await rescan()
 		}
+	}
+	/** The photos of the last move that stayed. */
+	function photosKept(): readonly MovePhoto[] {
+		const kept = new Set(moving.report.value?.kept.map((photo) => photo.leadId))
+		return lastPhotos.filter((photo) => kept.has(photo.leadId))
 	}
 	const shown = ref(false)
 	/** How the page opens from a folder menu; null once a scan starts or the page closes (SELFOLDERS-001.13). */
@@ -262,15 +286,24 @@ export function useSelectionFolders(jobs: Jobs, listFolders: (path: string) => P
 		emptyIds,
 		shown,
 		originalsProtected,
+		lastRun: readonly(lastRun),
+		facts,
+		/** Scans the folders the user chose. */
+		scanFolders: (folderIds: readonly number[]) => startScan(() => scan.start(folderIds)),
+		/** Goes on with a paused scan or one a reload left. */
+		resumeScan: () => startScan(scan.resume),
 		scanAgain,
 		reload,
 		/** Step 2: moves the verified copies to the trash bin, then reads the scan and the log again (SELFOLDERS-005). */
 		async trash(pairs: readonly TrashPair[]) {
+			lastRun.value = STEP_RUN.TRASH
 			await trashing.start(pairs)
 			announceTrash()
 			await Promise.all([reload(), readRun().catch((error: unknown) => logger.error('Could not read the last tag run.', { error }))])
 		},
 		move: moveSelectionOnly,
+		/** Sends the photos of the last move that stayed again. */
+		retryMove: () => moveSelectionOnly(photosKept()),
 		undoMove: undoLastMove,
 		/** *Remove empty folder…*: moves the empty folder to the trash bin, then reads the folders again (SELFOLDERS-006.8). */
 		async removeFolder(folderId: number) {
@@ -285,6 +318,7 @@ export function useSelectionFolders(jobs: Jobs, listFolders: (path: string) => P
 		},
 		/** Step 1: tags the targets in a new run over the folders. */
 		async tag(targets: readonly TagTarget[], folderIds: readonly number[]) {
+			lastRun.value = STEP_RUN.TAG
 			await tagging.start(targets, folderIds)
 			announce()
 		},
@@ -293,13 +327,16 @@ export function useSelectionFolders(jobs: Jobs, listFolders: (path: string) => P
 			await tagging.retryFailed()
 			announce()
 		},
-		/** *Remove these tags*: takes the logged tags of the last run off (SELFOLDERS-004.7). */
+		/** *Remove these tags*: takes the logged tags of every run off for the ticked folders (SELFOLDERS-004.7). */
 		async untag() {
 			const run = tagging.run.value
-			if (run === null) {
+			const latest = scan.latest.value
+			if (run === null || latest === null) {
 				return
 			}
-			await tagging.remove(run.runId, removalTargets(run.entries, memberPaths(scan.latest.value ?? { scan: null, folders: [], copies: [] })).targets)
+			const ticked = latest.folders.filter((folder) => folder.included).map((folder) => folder.folderId)
+			lastRun.value = STEP_RUN.TAG
+			await tagging.remove(run.runId, removalTargets(run.entries, memberPaths(latest), new Set(ticked)), ticked)
 			announce()
 		},
 		/** Shows the page and reads the last scan, unless a scan runs. */
