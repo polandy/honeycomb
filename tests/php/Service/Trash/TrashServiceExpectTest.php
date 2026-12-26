@@ -272,6 +272,7 @@ final class TrashServiceExpectTest extends TestCase {
 			'in the parent of the subfolder' => [['RAW', 'JPEG'], '/alice/files/Trip', 'trashed'],
 			'in the subfolder of another folder' => [['RAW', 'JPEG'], '/alice/files/Other/JPEG', 'decisionChanged'],
 			'in a folder the mode does not name' => [['RAW', 'JPEG'], '/alice/files/Trip/Sorted', 'decisionChanged'],
+			'subfolder name in another case beyond ASCII' => [['RAW', 'übrige'], '/alice/files/Trip/ÜBRIGE', 'trashed'],
 			'sibling folder without the mode' => [null, '/alice/files/Trip/JPEG', 'decisionChanged'],
 		];
 	}
