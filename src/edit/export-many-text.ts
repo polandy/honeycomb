@@ -32,6 +32,7 @@ const LOAD_REASONS: Readonly<Record<ExportLoadError['reason'], () => string>> = 
 	[EXPORT_LOAD.OFFLINE]: offlineText,
 	[EXPORT_LOAD.NOT_LOADED]: notLoadedText,
 	[EXPORT_LOAD.NOT_DECODED]: () => t('honeycomb', 'This browser cannot open the photo'),
+	[EXPORT_LOAD.NO_DOWNLOAD]: () => t('honeycomb', 'The photo is in a share without download, or it is gone'),
 }
 
 const STORE_REASONS: Readonly<Record<ExportFailure, () => string>> = {

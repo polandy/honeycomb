@@ -54,6 +54,8 @@ from it, as the Files app does not:
 - **Copy…** leaves these photos where they are and says how many before you start. A copy into
   another folder of the same share works.
 - **Download** leaves them out and counts them in its message.
+- **Export** makes no copy of these photos, neither into a folder nor as a download, and says why. In
+  a selection the other photos are exported.
 - **The loupe at 100 %** shows Nextcloud's largest preview, so fine detail can be softer than in the
   original.
 

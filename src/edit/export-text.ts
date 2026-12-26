@@ -39,6 +39,7 @@ const LOAD_FAILURES: Readonly<Record<ExportLoadError['reason'], () => string>> =
 	[EXPORT_LOAD.OFFLINE]: () => t('honeycomb', 'No connection. Nothing was exported.'),
 	[EXPORT_LOAD.NOT_LOADED]: () => t('honeycomb', 'This photo could not be loaded. Nothing was exported.'),
 	[EXPORT_LOAD.NOT_DECODED]: () => t('honeycomb', 'This browser cannot open the photo. Nothing was exported.'),
+	[EXPORT_LOAD.NO_DOWNLOAD]: () => t('honeycomb', 'This photo is in a share without download, or it is gone. Nothing was exported.'),
 }
 
 const QUALITY_WORDS: Readonly<Record<QualityId, () => string>> = {
