@@ -1,5 +1,28 @@
 # Changelog
 
+## [0.21.1](https://github.com/polandy/honeycomb/compare/v0.21.0...v0.21.1) (2026-12-26)
+
+
+### Bug Fixes
+
+* a long user id no longer overflows the per-user lock keys ([#1089](https://github.com/polandy/honeycomb/issues/1089)) ([c81108a](https://github.com/polandy/honeycomb/commit/c81108a9907565b33a2419c68b84df0cf674df79))
+* **cull:** the library root settles without reading every sidecar again ([#1087](https://github.com/polandy/honeycomb/issues/1087)) ([f1f4d0f](https://github.com/polandy/honeycomb/commit/f1f4d0f0cb832bb1a55c5a1ba8d79ff1ecccb64d))
+* **delete:** a background delete puts every user's photos in that user's own trash bin ([#1092](https://github.com/polandy/honeycomb/issues/1092)) ([ce3fd1c](https://github.com/polandy/honeycomb/commit/ce3fd1ceb6166704b6838ce7e3146d67bc05cf4f))
+* **edit:** every crop ratio is visible on desktop, and the loupe menu lines up ([#1099](https://github.com/polandy/honeycomb/issues/1099)) ([dd2f120](https://github.com/polandy/honeycomb/commit/dd2f12072262b6e9904e8d1f5c0880e1adfa2214))
+* **edit:** Undo of a saved edit restores the sidecar ([#1090](https://github.com/polandy/honeycomb/issues/1090)) ([b4d5789](https://github.com/polandy/honeycomb/commit/b4d578979c1155e2f8e82a46906c0ab6e66ed90a))
+* **export:** an exported copy never pairs with the RAW it came from ([#1086](https://github.com/polandy/honeycomb/issues/1086)) ([72ef3ff](https://github.com/polandy/honeycomb/commit/72ef3ffc8ac60b60670b5f18f1581aacb5870b9b))
+* **folder-picker:** Choose folders stays in place while its folders load ([#1082](https://github.com/polandy/honeycomb/issues/1082)) ([873d695](https://github.com/polandy/honeycomb/commit/873d6950555e3c7a2d643b521395654ed151ac52))
+* **loupe:** paging through photos never piles up lookalike look-ups on the server ([#1081](https://github.com/polandy/honeycomb/issues/1081)) ([2a5a9b9](https://github.com/polandy/honeycomb/commit/2a5a9b9d79c228df78cb081f7df56042d98ada71))
+* **loupe:** Right past the last photo answers at once, also while the folder tree is read ([#1096](https://github.com/polandy/honeycomb/issues/1096)) ([38b63ec](https://github.com/polandy/honeycomb/commit/38b63ec384fb64a6d5cb4cc7ad746ea01e9bcf4f))
+* **selection-folders:** the steps never end in a dead end, and a running step is visible ([#1075](https://github.com/polandy/honeycomb/issues/1075)) ([d52cd5a](https://github.com/polandy/honeycomb/commit/d52cd5ab84af419b7319d7c5ab171c508c67de86))
+* **verify:** a UI push to an open PR without screenshots fails before it is pushed ([#1101](https://github.com/polandy/honeycomb/issues/1101)) ([067242f](https://github.com/polandy/honeycomb/commit/067242ff96d558e58ebf30f7979e0b4fed0b32e0))
+* **xmp:** an ambiguous single creates its own sidecar in a shared-naming folder ([#1098](https://github.com/polandy/honeycomb/issues/1098)) ([3b2d9ae](https://github.com/polandy/honeycomb/commit/3b2d9ae258f2f7f51f8db8045432701e4750b538))
+
+
+### Performance Improvements
+
+* **selection-folders:** photos are read ahead, so a scan only matches ([#1076](https://github.com/polandy/honeycomb/issues/1076)) ([f00cf3b](https://github.com/polandy/honeycomb/commit/f00cf3bdcd6d95cb8dc378fcd962694689ef8d1d))
+
 ## [0.21.0](https://github.com/polandy/honeycomb/compare/v0.20.0...v0.21.0) (2026-12-26)
 
 
