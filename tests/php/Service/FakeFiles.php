@@ -44,9 +44,9 @@ trait FakeFiles {
 		return json_decode(json_encode($listing->jsonSerialize()['entries'], JSON_THROW_ON_ERROR), true, flags: JSON_THROW_ON_ERROR);
 	}
 
-	private function user(): IUser {
+	private function user(string $userId = 'alice'): IUser {
 		$user = $this->createStub(IUser::class);
-		$user->method('getUID')->willReturn('alice');
+		$user->method('getUID')->willReturn($userId);
 		return $user;
 	}
 

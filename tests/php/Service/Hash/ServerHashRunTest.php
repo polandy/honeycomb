@@ -37,7 +37,6 @@ final class ServerHashRunTest extends TestCase {
 
 	/** Seconds each photo takes to load and hash. */
 	private const int SECONDS_PER_PHOTO = 10;
-	private const string LOCK = 'honeycomb/hash-run/alice';
 
 	private FakeVisualHashStore $store;
 	private FakeHashFailureStore $failures;
@@ -67,7 +66,7 @@ final class ServerHashRunTest extends TestCase {
 	}
 
 	/** @param array<string, \OCP\Files\Node|\Throwable> $nodes */
-	private function hashRun(array $nodes, int $pageSize = ServerHashRun::PAGE_SIZE, int $budget = ServerHashRun::BUDGET_SECONDS): ?HashRunState {
+	private function hashRun(array $nodes, int $pageSize = ServerHashRun::PAGE_SIZE, int $budget = ServerHashRun::BUDGET_SECONDS, string $userId = 'alice'): ?HashRunState {
 		$source = new class($this->load(...)) implements HashSource {
 			/** @param \Closure(int): string $load */
 			public function __construct(
@@ -92,7 +91,7 @@ final class ServerHashRunTest extends TestCase {
 			$this->warnings[] = [$message, $context];
 		});
 		$service = new ServerHashRun(new UserFolderResolver($this->rootWith($nodes)), $this->store, $this->failures, $source, $this->states, $this->locks, $time, $logger, $pageSize);
-		return $service->run($this->user(), '/Photos', $budget);
+		return $service->run($this->user($userId), '/Photos', $budget);
 	}
 
 	/** Hashes `$fileId` for the fake source, advancing the clock. */
@@ -126,7 +125,7 @@ final class ServerHashRunTest extends TestCase {
 		$this->assertSame(HashRunStatus::Done, $state->status);
 		$this->assertSame([3, 3, 0, true], [$state->found, $state->hashed, $state->failed, $state->listed]);
 		$this->assertEquals($state, $this->states->get('alice', '/Photos'));
-		$this->assertSame([self::LOCK], $this->locks->released);
+		$this->assertSame([ServerHashRun::lockKey('alice')], $this->locks->released);
 	}
 
 	// spec: SERIES-011.3
@@ -165,7 +164,7 @@ final class ServerHashRunTest extends TestCase {
 		$broken = $this->states->get('alice', '/Photos');
 		$this->assertNotNull($broken);
 		$this->assertSame([HashRunStatus::Failed, 'error', 'IMG_0002.JPG', 2], [$broken->status, $broken->reason, $broken->cursor, $broken->hashed]);
-		$this->assertSame([self::LOCK], $this->locks->released);
+		$this->assertSame([ServerHashRun::lockKey('alice')], $this->locks->released);
 
 		unset($this->failing[3]);
 		$this->loaded = [];
@@ -232,7 +231,7 @@ final class ServerHashRunTest extends TestCase {
 
 	// spec: SERIES-011.5
 	public function testDoesNothingWhileAnotherRunOfTheUserHoldsTheLock(): void {
-		$this->locks->held[self::LOCK] = 2;
+		$this->locks->held[ServerHashRun::lockKey('alice')] = 2;
 
 		$state = $this->hashRun(['/Photos' => $this->photos(3)]);
 
@@ -241,6 +240,17 @@ final class ServerHashRunTest extends TestCase {
 		$this->assertSame([], $this->store->rows);
 		$this->assertNull($this->states->get('alice', '/Photos'));
 		$this->assertSame([], $this->locks->released);
+	}
+
+	// spec: SERIES-011.5
+	public function testTheLongestUserIdTakesARunLockThatCoreCanKeep(): void {
+		$userId = str_repeat('a', 64);
+
+		$state = $this->hashRun(['/Photos' => $this->photos(1)], userId: $userId);
+
+		$this->assertSame(HashRunStatus::Done, $state?->status);
+		$this->assertSame([ServerHashRun::lockKey($userId)], $this->locks->released);
+		$this->assertNotSame(ServerHashRun::lockKey($userId), ServerHashRun::lockKey(str_repeat('a', 63) . 'b'));
 	}
 
 	// spec: SERIES-011.6
@@ -291,7 +301,7 @@ final class ServerHashRunTest extends TestCase {
 		$this->assertNotNull($state);
 		$this->assertSame([HashRunStatus::Failed, 'folder-not-found'], [$state->status, $state->reason]);
 		$this->assertEquals($state, $this->states->get('alice', '/Photos'));
-		$this->assertSame([self::LOCK], $this->locks->released);
+		$this->assertSame([ServerHashRun::lockKey('alice')], $this->locks->released);
 	}
 
 	// spec: SERIES-011.7
