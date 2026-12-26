@@ -6,10 +6,9 @@ import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
 import { cullFolder, resetViewState } from './cull.ts'
 import { apiHeaders, createFolder, etagOf, JPEG, pickLabel, RAW, trashEntry, upload } from './files.ts'
-import { occ } from './server.ts'
+import { runBackgroundJob } from './server.ts'
 
 const API = '/index.php/apps/honeycomb/api/v1'
-const CRON_JOB = 'OCA\\Honeycomb\\BackgroundJob\\TrashOrphanedSidecars'
 
 // spec: XMP-009.13, XMP-009.11, XMP-009.6, XMP-009.19, XMP-009.20
 test('opens from the navigation, lists the orphaned sidecars and moves them to the trash bin once confirmed', async ({ page }) => {
@@ -88,9 +87,7 @@ test('the move goes on with every page closed: the cron job ends it and the view
 	const context = page.context()
 	await page.close()
 
-	const jobs = JSON.parse(occ(['background-job:list', `--class=${CRON_JOB}`, '--output=json'])) as { id: number }[]
-	expect(jobs).toHaveLength(1)
-	occ(['background-job:execute', String(jobs[0]?.id), '--force-execute'])
+	runBackgroundJob('TrashOrphanedSidecars')
 
 	const reopened = await context.newPage()
 	await reopened.goto('/index.php/apps/honeycomb/')

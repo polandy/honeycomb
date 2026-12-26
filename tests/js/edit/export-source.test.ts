@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // @vitest-environment happy-dom
 import type { EditSource } from '../../../src/edit/edit-source.ts'
+import type { RenderLimit } from '../../../src/logic/edit/export-size.ts'
 import type { ListingEntry } from '../../../src/logic/listing.ts'
 
 import axios from '@nextcloud/axios'
@@ -10,7 +11,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ExportLoadError, loadExportSource } from '../../../src/edit/export-source.ts'
 import { EditingUnavailableError } from '../../../src/edit/webgl-support.ts'
 import { listingEntry, pictureOf } from '../logic/listing-entries.ts'
-import { deferred, pairOf, photo, SIZE, sourceNamed } from './edit-fakes.ts'
+import { deferred, pairOf, photo, SIZE, sourceNamed, squareLimit } from './edit-fakes.ts'
 
 const BYTES = Uint8Array.of(1, 2, 3)
 const rawOf = (path = '/P/IMG_1.CR3') => pictureOf(listingEntry(1, path, { mime: 'image/x-dcraw' }))
@@ -20,8 +21,8 @@ const imageOf = (path: string, mime: string, fields: Partial<ListingEntry> = SIZ
 function loading({ decodes = () => true, fetchBytes = async () => BYTES, decode }: { decodes?: (url: string) => boolean, fetchBytes?: () => Promise<Uint8Array<ArrayBuffer>>, decode?: () => Promise<EditSource> } = {}) {
 	const calls: string[] = []
 	const closed: string[] = []
-	const asked: { orientation: number, limit: number | undefined }[] = []
-	const load = (picture: Parameters<typeof loadExportSource>[0], options: { signal?: AbortSignal, limit?: number } = {}) => loadExportSource(picture, {
+	const asked: { orientation: number, limit: RenderLimit | undefined }[] = []
+	const load = (picture: Parameters<typeof loadExportSource>[0], options: { signal?: AbortSignal, limit?: RenderLimit } = {}) => loadExportSource(picture, {
 		photos: {
 			orientationOf: () => 6,
 			fullUrlOf: (shown) => `${shown.baseName}/full`,
@@ -56,10 +57,10 @@ describe('the picture a copy is rendered from', () => {
 		['a HEIC the browser opens', imageOf('/P/A.heic', 'image/heic'), '/P/A.heic'],
 	])('is %s, turned once as the loupe shows it, and its bytes', async (_what, picture, path) => {
 		const { load, calls, asked } = loading()
-		const { source, original } = await load(picture, { limit: 8192 })
+		const { source, original } = await load(picture, { limit: squareLimit(8192) })
 
 		expect(calls).toEqual([`fetch ${path}`, 'decode blob:1', 'revoke blob:1'])
-		expect(asked).toEqual([{ orientation: 6, limit: 8192 }])
+		expect(asked).toEqual([{ orientation: 6, limit: squareLimit(8192) }])
 		expect(source).toMatchObject({ kind: 'rendered', ...SIZE })
 		expect(original).toBe(BYTES)
 	})

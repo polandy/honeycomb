@@ -6,7 +6,9 @@ import { describe, expect, it } from 'vitest'
 import { EXPORT_QUALITIES, exportSize, offeredSizes } from '../../../../src/logic/edit/export-size.ts'
 import { orientedSize, turn } from '../../../../src/logic/edit/geometry.ts'
 
-const NO_LIMIT = Infinity
+const NO_LIMIT = { edge: Infinity, area: Infinity }
+/** A device whose largest canvas is a square of the edge. */
+const square = (edge: number) => ({ edge, area: edge ** 2 })
 const PHOTO = { width: 6000, height: 4000 }
 
 /** A crop of a size in the middle of the photo. */
@@ -44,7 +46,7 @@ describe('exportSize', () => {
 
 	// spec: EDIT-008.4
 	it.each([4096, 4096.7])('caps Original at the limit %d and keeps the aspect within a pixel', (limit) => {
-		const size = exportSize({ width: 7008, height: 4672 }, null, null, limit)
+		const size = exportSize({ width: 7008, height: 4672 }, null, null, square(limit))
 
 		expect(size.width).toBe(4096)
 		expect(Math.abs(size.height - 4096 * 4672 / 7008)).toBeLessThanOrEqual(1)
@@ -58,6 +60,29 @@ describe('exportSize', () => {
 		[{ width: 10000, height: 2 }, 1600, { width: 1600, height: 1 }],
 	])('gives %j at %s no zero edge', (source, longEdge, size) => {
 		expect(exportSize(source, null, longEdge, NO_LIMIT)).toEqual(size)
+	})
+
+	// spec: EDIT-008.4
+	it.each([
+		['by the area alone', { width: 6000, height: 4000 }, { edge: 16384, area: 6_000_000 }, { width: 3000, height: 2000 }],
+		['by the edge alone', { width: 6000, height: 1000 }, { edge: 3000, area: 6_000_000 }, { width: 3000, height: 500 }],
+		['by the tighter of both', { width: 6000, height: 4000 }, { edge: 4500, area: 6_000_000 }, { width: 3000, height: 2000 }],
+		['not at exactly the area', { width: 5760, height: 5760 }, { edge: 16384, area: 5760 ** 2 }, { width: 5760, height: 5760 }],
+	])('caps Original %s', (_case, source, limit, size) => {
+		expect(exportSize(source, null, null, limit)).toEqual(size)
+	})
+
+	// spec: EDIT-008.4
+	it.each([
+		[{ width: 7728, height: 5152 }, 4096 ** 2],
+		[{ width: 8000, height: 4200 }, 4096 ** 2],
+		[{ width: 9999, height: 7777 }, 8192 ** 2],
+		[{ width: 101, height: 99 }, 5000],
+	])('never rounds %j above an area of %d, and stays within two pixels of it', (source, area) => {
+		const { width, height } = exportSize(source, null, null, { edge: 16384, area })
+
+		expect(width * height).toBeLessThanOrEqual(area)
+		expect((width + 2) * (height + 2)).toBeGreaterThan(area)
 	})
 
 	it('gives an empty crop one pixel', () => {
@@ -81,7 +106,7 @@ describe('offeredSizes', () => {
 		['a photo of 2561', { width: 2561, height: 1707 }, null, NO_LIMIT, ['original', '2560', '1600']],
 		['a portrait photo of 1600', { width: 1000, height: 1600 }, null, NO_LIMIT, ['original']],
 		['a small crop of a large photo', PHOTO, crop(2000, 1000), NO_LIMIT, ['original', '1600']],
-		['a device that renders 2048', PHOTO, null, 2048, ['original', '1600']],
+		['a device that renders 2048', PHOTO, null, square(2048), ['original', '1600']],
 		['a photo of one pixel', { width: 1, height: 1 }, null, NO_LIMIT, ['original']],
 	])('offers %s no larger size', (_case, source, frame, limit, ids) => {
 		expect(offeredSizes(source, frame, limit).map(({ id }) => id)).toEqual(ids)
@@ -89,6 +114,6 @@ describe('offeredSizes', () => {
 
 	// spec: EDIT-008.4
 	it('shows the size the device can render as Original', () => {
-		expect(offeredSizes(PHOTO, null, 3000)[0]).toEqual({ id: 'original', size: { width: 3000, height: 2000 } })
+		expect(offeredSizes(PHOTO, null, square(3000))[0]).toEqual({ id: 'original', size: { width: 3000, height: 2000 } })
 	})
 })

@@ -10,7 +10,7 @@ namespace OCA\Honeycomb\Tests\Service;
 use OCP\Lock\ILockingProvider;
 use OCP\Lock\LockedException;
 
-/** Core's locking as another request holds it for its first attempts, and as this request takes it. */
+/** Core's locking as another request holds it for its first attempts, and as this request takes it; it refuses a key core's table cannot keep. */
 final class FakeLockingProvider implements ILockingProvider {
 	/** The length of the column `key` of core's `file_locks`. */
 	public const int KEY_LENGTH = 64;
@@ -33,6 +33,9 @@ final class FakeLockingProvider implements ILockingProvider {
 
 	#[\Override]
 	public function acquireLock(string $path, int $type, ?string $readablePath = null): void {
+		if (strlen($path) > self::KEY_LENGTH) {
+			throw new \LengthException('Lock key over ' . self::KEY_LENGTH . " characters: $path");
+		}
 		$this->attempts++;
 		if (isset($this->held[$path]) || $this->isLocked($path, $type)) {
 			throw new LockedException($path);

@@ -52,6 +52,14 @@ describe('the export of several photos', () => {
 		expect(result).toMatchObject({ failed: [], left: [], stopped: false, ended: false })
 	})
 
+	// spec: EDIT-008.4
+	it('renders each photo as large as the device can, by edge and by area', async () => {
+		const { start, order, context } = setup({ sizes: { IMG_1: { width: 7728, height: 5152 }, IMG_2: { width: 12000, height: 8000 }, IMG_3: { width: 16384, height: 1024 } } })
+		await start([photo(1, { width: 7728, height: 5152 }), photo(2, { width: 12000, height: 8000 }), photo(3, { width: 16384, height: 1024 })], {}, { context: { ...context, canvasLimit: () => ({ edge: 8192, area: 24_000_000 }) } })
+
+		expect(order.filter((step) => step.startsWith('render'))).toEqual(['render IMG_1 6000x4000 90', 'render IMG_2 6000x4000 90', 'render IMG_3 8192x512 90'])
+	})
+
 	// spec: EDIT-008.16
 	it('gives names that clash inside the selection counters, and reports the names of the server', async () => {
 		const same = (id: number, folder: string) => pictureOf(listingEntry(id, `/${folder}/IMG_1.JPG`, { width: 600, height: 400 }))

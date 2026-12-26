@@ -211,3 +211,28 @@ for (const viewport of SIZES) {
 		})
 	})
 }
+
+for (const width of [1194, 1280, 1440, 1920]) {
+	test.describe(`the aspect chips in the ${width} px side panel`, () => {
+		test.use({ viewport: { width, height: width === 1194 ? 834 : 900 } })
+
+		// spec: EDIT-005.10
+		test('all lie inside the panel without scrolling', async ({ page }, testInfo) => {
+			const { screen } = await openCrop(page)
+			const row = screen.locator('.crop-tools__chips')
+			const panel = (await screen.locator('.edit-panel').boundingBox())!
+			const chips = screen.getByRole('radiogroup', { name: 'Aspect ratio' }).getByRole('radio')
+			await expect(chips).toHaveCount(6)
+			for (const chip of await chips.all()) {
+				const box = (await chip.boundingBox())!
+				expect(box.x).toBeGreaterThanOrEqual(panel.x)
+				expect(box.x + box.width).toBeLessThanOrEqual(panel.x + panel.width)
+			}
+			expect(await row.evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0)
+			for (const scheme of ['light', 'dark'] as const) {
+				await page.emulateMedia({ colorScheme: scheme })
+				await page.screenshot({ path: testInfo.outputPath(`crop-${width}-${scheme}.png`) })
+			}
+		})
+	})
+}

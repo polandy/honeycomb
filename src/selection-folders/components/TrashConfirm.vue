@@ -7,7 +7,8 @@ import type { TrashPlan } from '../trash-plan.ts'
 
 import { computed } from 'vue'
 import ConfirmDialog from '../../components/ConfirmDialog.vue'
-import { trashConfirmButton, trashConfirmTitle, trashLineTexts, trashRecheckText } from '../selection-folders-text.ts'
+import { trashLineTexts } from '../selection-folders-step-text.ts'
+import { trashConfirmButton, trashConfirmTitle, trashRecheckText } from '../selection-folders-text.ts'
 
 const props = defineProps<{
 	plan: TrashPlan
