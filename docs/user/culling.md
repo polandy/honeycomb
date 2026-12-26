@@ -288,6 +288,9 @@ bin.
 With photos selected, **Remove RAWs…** in the selection bar does the same for the selected photos
 only; the summary says how many RAWs go and how many photos it skips (marked *Keep RAW*,
 rejected, no RAW).
+A RAW whose JPEG was deleted or moved away meanwhile stays too, because it is then the only file of
+the photo; the delete report lists it as skipped. A page left open over an update of honeycomb
+removes no RAW until you reload it.
 
 ## 7. Move the keepers
 

@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import type { CopyApi } from '../api/index.ts'
+import type { CopyApi, LeftBehind } from '../api/index.ts'
 import type { CullTagsApi } from '../cull/cull-tags.ts'
 import type { FlagApi } from '../cull/flags-api.ts'
 import type { DownloadApi } from '../download/download-flow.ts'
@@ -49,7 +49,7 @@ export interface CullSeams {
 	flags?: FlagApi
 	lookupSeries?: LookupSeries
 	saveSeries?: SaveSeries
-	trashPictures?: (pictures: readonly (readonly TrashRequestFile[])[], expect?: TrashExpectation | null) => Promise<TrashResponseFile[][]>
+	trashPictures?: (pictures: readonly (readonly TrashRequestFile[])[], expect?: TrashExpectation | null, left?: LeftBehind | null) => Promise<TrashResponseFile[][]>
 	sidecars?: SidecarFlowApi
 	move?: MoveApi
 	/** The server calls of *Copy…* (MOVE-006). */

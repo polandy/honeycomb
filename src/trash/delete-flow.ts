@@ -1,13 +1,14 @@
+import type { Ref } from 'vue'
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import type { Ref } from 'vue'
+import type { LeftBehind } from '../api/index.ts'
 import type { DecisionIntent } from '../logic/decision-change.ts'
 import type { Decision } from '../logic/decision.ts'
 import type { FolderRun } from '../logic/end-summary.ts'
 import type { DecisionFlow, SkippedPicture } from '../logic/fresh-check.ts'
 import type { ListingEntry, SourceEntry } from '../logic/listing.ts'
 import type { Schedule } from '../logic/long-press.ts'
-import type { Picture } from '../logic/pairing.ts'
+import type { FolderMode, Picture } from '../logic/pairing.ts'
 import type { ChunkLimits, SendProgress } from '../logic/request-chunks.ts'
 import type { TrashMark } from '../logic/trash-mark.ts'
 import type { TrashBatch, TrashExpectation, TrashReport, TrashRequestFile, TrashResponseFile, UnkeptFile } from '../logic/trash-report.ts'
@@ -19,7 +20,7 @@ import { computed, ref, shallowRef, toRaw } from 'vue'
 import { TrashBinOffError } from '../api/index.ts'
 import { rejectedPictures } from '../logic/delete-summary.ts'
 import { memberIds } from '../logic/pairing.ts'
-import { rawBatch, rawRemoval } from '../logic/raw-removal.ts'
+import { leftBehind, rawBatch, rawRemoval } from '../logic/raw-removal.ts'
 import { sendInChunks, stoppedResults, TRASH_CHUNK_LIMITS } from '../logic/request-chunks.ts'
 import { decisionChanges, followReplaced, mergeReports, permanentBatch, retryBatch, TRASH_STOPS, trashReport, trashRequest, unkeptFiles, wholePictures } from '../logic/trash-report.ts'
 import { browserSchedule } from '../shared/browser-schedule.ts'
@@ -76,8 +77,10 @@ export interface DeleteFlowContext {
 	readonly current: (picture: Picture<ListingEntry>) => Picture<ListingEntry>
 	/** Lists the pictures afresh and keeps those whose members are unchanged (ADR 0032, ADR 0040). */
 	readonly check: (pictures: Pictures, flow: DecisionFlow) => Promise<FreshCheck>
-	/** Sends one chunk; the server deletes a picture only while its rows say `expect`. */
-	readonly trash: (pictures: readonly (readonly TrashRequestFile[])[], expect: TrashExpectation | null) => Promise<TrashResponseFile[][]>
+	/** Sends one chunk; the server deletes a picture only while its rows say `expect`, a RAW only while the JPEG `left` names is there. */
+	readonly trash: (pictures: readonly (readonly TrashRequestFile[])[], expect: TrashExpectation | null, left: LeftBehind | null) => Promise<TrashResponseFile[][]>
+	/** Where a picture's members sit, which names the subfolders the JPEG may lie in. */
+	readonly folderMode: () => FolderMode
 	/** Takes the files out of the listing; returns what each affected picture became. */
 	readonly removeFiles: (fileIds: ReadonlySet<number>) => ReadonlyMap<Picture<ListingEntry>, Picture<ListingEntry> | null>
 	readonly loupe: Ref<LoupeSnapshot | null>
@@ -233,7 +236,7 @@ export function useDeleteFlow(context: DeleteFlowContext) {
 				const answeredChunk = trashReport(sentBatch, answer)
 				runs.answered(sentBatch, answeredChunk, takeOut(answeredChunk))
 			}
-			const sent = batch.length === 0 ? { answers: [], unanswered: [], unsent: [], failure: null } : await sendInChunks(trashRequest(batch, permanent), (pictures) => context.trash(pictures, expect), onProgress, context.chunks ?? TRASH_CHUNK_LIMITS, { answered: onAnswered, stopped: runs.stopRequested })
+			const sent = batch.length === 0 ? { answers: [], unanswered: [], unsent: [], failure: null } : await sendInChunks(trashRequest(batch, permanent), (pictures) => context.trash(pictures, expect, expect === EXPECTATIONS.raws ? leftBehind(pictures, batch, context.folderMode()) : null), onProgress, context.chunks ?? TRASH_CHUNK_LIMITS, { answered: onAnswered, stopped: runs.stopRequested })
 			if (sent.failure !== null && sent.answers.length === 0) {
 				throw sent.failure.error
 			}

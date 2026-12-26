@@ -53,9 +53,15 @@ pictures. Once every file of a picture passed step 1, the server reads the rows 
 (the files that are not sidecars) in `honeycomb_decisions`, a member without a row counting as
 unflagged without *Keep RAW*. When any of them no longer says so, every file of the picture
 answers `decisionChanged` and none is touched; checking and trashing are one request. A request
-without `expect` is not checked so. The server run of *Remove RAWs* also names the JPEG each RAW
-leaves behind, which must still lie beside it (DELETE-006.14); a request of the endpoint names none
-and is not checked so; its client reads the folder afresh when *Remove RAWs* starts.
+without `expect` is not checked so.
+
+**The JPEG a RAW leaves behind.** With `"expect": "rawRemovable"` the request also names it, in
+`keep`: one list of file ids per picture, in the order of `pictures`, as the server run of *Remove
+RAWs* does (DELETE-006.14). Right before the move each of them must be a photo in the RAW's folder,
+and before a delete for good still on its storage; in separate-subfolders mode the request carries
+`rawSubfolder` and `renderedSubfolder` too, and both folders may lie in one of those subfolders of a
+shared parent, or one in the parent itself. A picture whose JPEG is gone or elsewhere, or that names
+none or one of its own files, answers `decisionChanged` and stays: the RAW is then the photo.
 
 **The rows go with the files.** The rows of the files a request trashed or deleted are removed in
 the same request, so a restore from the trash bin brings no flag back; a file that failed keeps
@@ -277,6 +283,29 @@ Withdrawn by ADR 0040 (M8 PR 8); the rows go with the files (.15).
   a lock the database would not free is logged; every request answers, never with a server error
   (ADR 0037)
 
+### DELETE-001.26 – A RAW goes only while its JPEG is there
+
+- **Given** a *Remove RAWs* request inside a folder, and a JPEG deleted or moved away after the
+  folder was read again
+- **When** the server reaches the picture
+- **Then** every file of it answers `decisionChanged` and the delete report lists it as skipped; a
+  picture of a request that names no JPEG, or names the RAW itself, stays the same way. The client
+  names the JPEG of each pair it sends
+
+### DELETE-001.27 – The JPEG in the other subfolder
+
+- **Given** separate-subfolders mode, the RAW in `Trip/RAW` and its JPEG in `Trip/JPEG`
+- **When** the request carries the two subfolder names
+- **Then** the RAW goes; a JPEG in another pairing folder or in a subfolder the mode does not name,
+  or a request without the names, keeps it
+
+### DELETE-001.28 – A malformed `keep` touches nothing
+
+- **Given** a `keep` that is no list, has another length than `pictures` or an entry that is no list
+  of file ids, or one subfolder name without the other
+- **When** the request arrives
+- **Then** it answers 400 and nothing is touched
+
 ## Out of scope
 
 Choosing what to delete, the summary and the report: DELETE-002. Removing only RAWs: DELETE-003.
@@ -305,3 +334,4 @@ Choosing what to delete, the summary and the report: DELETE-002. Removing only R
 | 2026-12-06 | A lock per name while a delete runs and the second it ended in kept in the cache, as Nextcloud frees a request's locks when it ends (DELETE-001.22) |
 | 2026-12-08 | One user's trash deletes run one at a time with a bounded wait, so concurrent requests answer on SQLite (DELETE-001.25, #284) |
 | 2026-12-26 | The name spacing covers every delete that reaches a trash bin, folders included, and goes by the trash bin instead of the acting user (DELETE-001.22, .25; data-safety review, finding 16) |
+| 2026-12-26 | A RAW of *Remove RAWs* inside a folder stays when its JPEG is gone: the request names it (DELETE-001.26–.28, #806) |

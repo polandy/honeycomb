@@ -3,11 +3,12 @@
 import type { Decision } from './decision.ts'
 import type { PictureFile } from './delete-summary.ts'
 import type { ListingEntry } from './listing.ts'
-import type { Picture } from './pairing.ts'
+import type { FolderMode, Picture } from './pairing.ts'
 
 import { isRejected } from './decision.ts'
 import { filesOf } from './delete-summary.ts'
 import { parseFileName } from './file-name.ts'
+import { SEPARATE_SUBFOLDERS } from './pairing.ts'
 import { isOwnSidecar } from './sidecars.ts'
 
 /** What *Remove RAWs* does to a view: the pairs that lose their RAW, the marked pairs, and how many it skips. */
@@ -39,4 +40,13 @@ export function rawRemoval(pictures: readonly Picture<ListingEntry>[], decisionO
 /** Each picture's RAW with its own sidecars as one unit, so a RAW that fails keeps its sidecar (ADR 0013). */
 export function rawBatch(pictures: readonly Picture<ListingEntry>[]): PictureFile[][] {
 	return pictures.map(rawFilesOf)
+}
+
+/** What the RAWs of a request leave behind: each one's JPEG, found by the first file sent, and the subfolder names of the mode. */
+export function leftBehind(request: readonly (readonly { readonly fileId: number }[])[], batch: readonly (readonly PictureFile[])[], mode: FolderMode) {
+	const jpegs = new Map<number, number | undefined>(batch.map((files) => [files[0]!.entry.fileId, files[0]!.picture.rendered?.fileId]))
+	const keep = request.map((files) => [jpegs.get(files[0]!.fileId)].filter((fileId) => fileId !== undefined))
+	return mode.kind === SEPARATE_SUBFOLDERS
+		? { keep, rawSubfolder: mode.rawSubfolder, renderedSubfolder: mode.renderedSubfolder }
+		: { keep }
 }
