@@ -82,4 +82,7 @@ test('shows the edit on the cover of a folder, without the mark', async ({ page 
 		expect(picture.height).toBeGreaterThan(cover.height - 1)
 	}
 	await page.screenshot({ path: test.info().outputPath('edited-cover.png'), animations: 'disabled' })
+	await page.setViewportSize({ width: 390, height: 844 })
+	await expect(thumb).toHaveAttribute('data-settled', 'true')
+	await page.screenshot({ path: test.info().outputPath('edited-cover-phone.png'), animations: 'disabled' })
 })

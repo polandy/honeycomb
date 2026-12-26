@@ -245,15 +245,15 @@ describe('subtreePreviews', () => {
 	const trip = findLevel(tree, '/Photos/Trip')!
 
 	// spec: FOLDERS-009.20
+	it('spreads three pictures evenly over the previews of the subtree in its order', () => {
+		expect(subtreePreviews(trip, true).map((preview) => preview.fileId)).toEqual([21, 31, 34])
+	})
+
 	// spec: FOLDERS-005.35
 	it('names each picture\'s own folder and the version of that folder\'s summary', () => {
 		const tree2 = buildHierarchy(['/Photos'], [row({ fileId: 2, path: '/Photos/Trip/A', scannedAt: 7, previews: [shot(21)] }), row({ fileId: 3, path: '/Photos/Trip/B', scannedAt: 9, previews: [shot(31)] })])
 
 		expect(subtreePreviews(findLevel(tree2, '/Photos/Trip')!, true).map(({ folder, version }) => [folder, version])).toEqual([['/Photos/Trip/A', 7], ['/Photos/Trip/B', 9]])
-	})
-
-	it('spreads three pictures evenly over the previews of the subtree in its order', () => {
-		expect(subtreePreviews(trip, true).map((preview) => preview.fileId)).toEqual([21, 31, 34])
 	})
 
 	// spec: FOLDERS-009.20

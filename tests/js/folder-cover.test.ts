@@ -2,15 +2,22 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // @vitest-environment happy-dom
 import type { XmpCacheRow } from '../../src/logic/xmp-cache.ts'
+import type { ObserveNear } from '../../src/shared/observe-near.ts'
 
 import { flushPromises, mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import FolderCover from '../../src/components/FolderCover.vue'
 import { XMP_LOOKUP } from '../../src/edit/thumb-edits.ts'
-import { fakeEditContext } from './edit/edit-fakes.ts'
+import { deferred, fakeEditContext } from './edit/edit-fakes.ts'
 import { mountWithEdit, runFrames, withFrames } from './edit/mount-edit.ts'
 
 withFrames()
+
+/** A cover that is on screen from the start. */
+const atOnce: ObserveNear = (_target, _root, onNear) => {
+	onNear()
+	return () => undefined
+}
 
 const imageUrl = (fileId: number | string, size: number, mtime: number) => `/p/${fileId}/${size}/${mtime}`
 const PREVIEWS = [1, 2, 3].map((fileId) => ({ fileId, mtime: fileId * 11, sidecarIds: [], folder: '/Photos', version: 0 }))
@@ -81,16 +88,21 @@ describe('FolderCover with an edited photo', () => {
 	const rowOf = (fileId: number): XmpCacheRow => ({ fileId, kind: 'sidecar', etag: 'e', reader: 4, state: 'read', reason: null, rating: null, flag: null, colourLabel: null, keepRaw: null, orientation: null, edit: BRIGHT, tags: null })
 	const EDITED = [{ fileId: 1, mtime: 11, sidecarIds: [101], folder: '/Photos', version: 1 }, { fileId: 2, mtime: 22, sidecarIds: [], folder: '/Photos', version: 1 }]
 
-	function edited(done = false) {
+	function edited({ answer = async () => undefined as void, observeNear = atOnce }: { answer?: () => Promise<void>, observeNear?: ObserveNear } = {}) {
 		const asked: number[][] = []
 		const lookup = async (ids: readonly number[]) => {
 			asked.push([...ids])
+			await answer()
 			return ids.map(rowOf)
 		}
-		const { context, calls } = fakeEditContext()
-		const mounted = mountWithEdit(FolderCover, { previews: EDITED, done, imageUrl }, { context, provide: { [XMP_LOOKUP]: lookup } })
-		return { ...mounted, asked, calls }
+		const { context } = fakeEditContext()
+		const mounted = mountWithEdit(FolderCover, { previews: EDITED, done: false, imageUrl, observeNear }, { context, provide: { [XMP_LOOKUP]: lookup } })
+		return { ...mounted, asked }
 	}
+
+	const sources = (wrapper: ReturnType<typeof edited>['wrapper']) => wrapper.findAll('img').map((each) => each.attributes('src'))
+	const PLAIN = ['/p/1/256/11', '/p/2/256/22']
+	const without = (version: number) => EDITED.map((preview) => ({ ...preview, sidecarIds: [], version }))
 
 	const settle = async () => {
 		await flushPromises()
@@ -128,5 +140,49 @@ describe('FolderCover with an edited photo', () => {
 		await settle()
 
 		expect(asked).toEqual([[101], [101]])
+	})
+
+	// spec: FOLDERS-005.35
+	it('shows the plain picture once its preview lost every sidecar, and the edit again when one returns', async () => {
+		const { wrapper, live } = edited()
+		await settle()
+
+		live.previews = without(2)
+		await settle()
+		expect(sources(wrapper)).toEqual(PLAIN)
+
+		live.previews = EDITED
+		await settle()
+		expect(sources(wrapper)[0]).toMatch(/^blob:/)
+	})
+
+	// spec: FOLDERS-005.35
+	it('ignores a late answer for sidecars the preview has lost', async () => {
+		const answer = deferred<void>()
+		const { wrapper, live } = edited({ answer: () => answer.promise })
+		await settle()
+
+		live.previews = without(2)
+		await settle()
+		answer.resolve()
+		await settle()
+
+		expect(sources(wrapper)).toEqual(PLAIN)
+	})
+
+	// spec: EDIT-007.14
+	it('reads no edit before the cover comes near the view', async () => {
+		let near = (): void => undefined
+		const { wrapper, asked } = edited({ observeNear: (_target, _root, onNear) => {
+			near = onNear
+			return () => undefined
+		} })
+		await settle()
+		expect(asked).toEqual([])
+
+		near()
+		await settle()
+		expect(asked).toEqual([[101]])
+		expect(sources(wrapper)[0]).toBe('blob:1')
 	})
 })
