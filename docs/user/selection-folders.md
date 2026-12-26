@@ -58,7 +58,8 @@ visit reads "The scan stopped at … photos." with **Resume**.
 
 A copy is matched to its original by the document id Lightroom or digiKam wrote, by the same bytes,
 or by the capture time, camera serial and image number. Only photos outside the ticked folders, below
-your library roots and not in hidden or shared folders, count as originals.
+your library roots and not in hidden or shared folders, count as originals. In a Team folder with
+advanced permissions, the scan leaves out every subfolder you may not open.
 
 ## The preview
 

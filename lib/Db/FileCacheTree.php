@@ -113,7 +113,8 @@ final class FileCacheTree {
 		return $root === false || $root === null ? 0 : $root->getPermissions();
 	}
 
-	private static function aclOf(IStorage $storage): ?IStorage {
+	/** `$storage` when a Team folder's advanced permissions decide path by path, else null. */
+	public static function aclOf(IStorage $storage): ?IStorage {
 		/** @psalm-suppress ArgumentTypeCoercion the class may be absent, so it cannot be a typed constant */
 		$behindAcl = $storage->instanceOfStorage(SubtreeExactness::ACL_STORAGE);
 		return $behindAcl ? $storage : null;
@@ -143,7 +144,7 @@ final class FileCacheTree {
 		usort($rows, static fn (array $a, array $b): int => substr_count($a['path'], '/') <=> substr_count($b['path'], '/'));
 		foreach ($rows as $row) {
 			$path = $subtree->userPath($row['path']);
-			if (!isset($folders[$row['parent']]) || isset($excludedPaths[$path]) || isset($mountPoints[$path])) {
+			if (HiddenPath::below($subtree->root, $row['path']) || !isset($folders[$row['parent']]) || isset($excludedPaths[$path]) || isset($mountPoints[$path])) {
 				continue;
 			}
 			$permissions = ($subtree->acl?->getPermissions($subtree->internalPath($row['path'])) ?? $row['permissions'] & $subtree->mask) & $keep;
@@ -172,7 +173,7 @@ final class FileCacheTree {
 			->andWhere($expr->gte('size', $query->createNamedParameter(0, IQueryBuilder::PARAM_INT)));
 	}
 
-	/** Narrows `$query` to the rows below the root of `$subtree`, hidden paths left out. */
+	/** Narrows `$query` to the rows below the root of `$subtree`; the reader drops the hidden paths `notLike` misses (`HiddenPath`). */
 	public function below(IQueryBuilder $query, CacheSubtree $subtree): IQueryBuilder {
 		$expr = $query->expr();
 		$prefix = $subtree->root === '' ? '' : $this->db->escapeLikeParameter($subtree->root) . '/';
