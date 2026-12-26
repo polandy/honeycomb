@@ -67,15 +67,15 @@ export function useLookalikeFlags(context: LookalikeFlagsContext) {
 		context.show(changes.map(({ target, after }) => ({ members: target.members, state: after })))
 	}
 
+	/** The state of a target as the group shows it. */
+	const stateOf = (target: Pick<FlagTarget, 'fileId'>): FlagState => states.value.get(target.fileId) ?? CLEARED
+
 	/** Shows each change's state before it again, where no later step changed the picture. */
 	function putBack(changes: readonly FlagChange[]) {
 		const still = changes.filter(({ target, after }) => sameState(stateOf(target), after))
 		states.value = new Map([...states.value, ...still.map(({ target, before }) => [target.fileId, before] as const)])
 		context.show(changes.map(({ target, before, after }) => ({ members: target.members, state: before, instead: after })))
 	}
-
-	/** The state of a target as the group shows it. */
-	const stateOf = (target: Pick<FlagTarget, 'fileId'>): FlagState => states.value.get(target.fileId) ?? CLEARED
 
 	/** Reads the targets' flags, the cull's own for those it holds; a later read drops an older one. */
 	async function read(targets: readonly FlagTarget[]): Promise<void> {
