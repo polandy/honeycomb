@@ -73,8 +73,8 @@ export function writeSynthetic(root: string, size: Size = SYNTHETIC_SIZE): { rea
 }
 
 /** Imports the synthetic exports and compares them, in an empty folder and without a browser. */
-export async function runSynthetic(root: string): Promise<readonly LookResult[]> {
-	const { edit, exports } = writeSynthetic(root)
+export async function runSynthetic(root: string, size: Size = SYNTHETIC_SIZE): Promise<readonly LookResult[]> {
+	const { edit, exports } = writeSynthetic(root, size)
 	await importExports(SYNTHETIC_KIND, exports, edit, (bytes) => Promise.resolve(readPng(bytes)))
 	return checkLook(SYNTHETIC_KIND, edit)
 }
