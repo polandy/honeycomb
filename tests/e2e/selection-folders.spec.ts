@@ -116,30 +116,34 @@ test('ticks one folder to scan only it, and Select all ticks every row', async (
 	await expect(page.locator('.folder-list__row')).toContainText('Auswahl 2011')
 })
 
-// spec: SELFOLDERS-002.30, SELFOLDERS-002.34
-test('says that the reading ahead is not complete until the background job read everything', async ({ page }, testInfo) => {
-	const line = page.getByText('Reading ahead for a faster scan starts soon')
+// spec: SELFOLDERS-002.34
+test('says how many files are read ahead without sideways scrolling', async ({ page }, testInfo) => {
+	await page.route('**/selection-folders/read-ahead', (route) => route.fulfill({ json: { readAhead: { done: 12400, total: 50800 } } }))
 	for (const viewport of VIEWPORTS) {
 		await page.setViewportSize(viewport)
 		await page.goto('/index.php/apps/honeycomb/selection-folders')
-		await expect(line).toBeVisible()
+		await expect(page.getByText('Reading ahead for a faster scan: 12,400 of 50,800 files')).toBeVisible()
 		expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
 		const past = await page.locator('.scope-screen, .scope-screen *').evaluateAll((all) => all.filter((each) => each.getBoundingClientRect().right > window.innerWidth + 0.5).map((each) => each.className))
 		expect(past).toEqual([])
 		await screenshots(page, testInfo, `read-ahead-${viewport.width}`)
 	}
+})
 
+// spec: SELFOLDERS-002.30, SELFOLDERS-002.34
+test('drops the line once the background job read everything, and the scan finds its matches', async ({ page }) => {
+	await page.goto('/index.php/apps/honeycomb/selection-folders')
+	await expect(page.getByText('Reading ahead for a faster scan starts soon')).toBeVisible()
 	readAhead()
 	const answered = page.waitForResponse('**/selection-folders/read-ahead')
-	await page.reload()
+	await page.goto('/index.php/apps/honeycomb/selection-folders')
 	expect(await (await answered).json()).toEqual({ readAhead: null })
 	await expect(scopeRows(page)).toHaveCount(3)
 	await expect(page.locator('.scope-screen__ahead')).toHaveCount(0)
 
 	await tickScope(page)
 	await page.getByRole('button', { name: 'Scan 2 folders' }).click()
-	await expect(page.getByRole('button', { name: 'Scan again' })).toBeVisible()
-	await expect(page.locator('.folder-list__row')).toHaveCount(2)
+	await expect(page.locator('[data-totals]')).toContainText('3 identical, 1 re-encoded, 1 edited, 1 no original')
 })
 
 // spec: SELFOLDERS-001.1, SELFOLDERS-001.2, SELFOLDERS-001.4, SELFOLDERS-002.14, SELFOLDERS-002.15, SELFOLDERS-002.19, SELFOLDERS-003.1, SELFOLDERS-003.2, SELFOLDERS-003.4, SELFOLDERS-003.5, SELFOLDERS-003.7, SELFOLDERS-003.12
