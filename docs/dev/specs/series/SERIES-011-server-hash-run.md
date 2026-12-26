@@ -35,7 +35,8 @@ a hash of their current version, and without touching a photo file.
   failed preview) counts it as failed for this pass only and records nothing.
 - **One run per user at a time:** a run takes the user's run lock in core's locking; a second
   run of the same user that finds it held does nothing and is queued again. The lock ends with
-  the run, or with core's lock timeout after a crash.
+  the run, or with core's lock timeout after a crash. The lock key holds a hash of the user id,
+  so it stays within the 64 characters core's database locking keeps, for any user id.
 - **The run state** of each folder is kept per user: `pending` (queued by the user), `running`
   (a pass is under way), `done` (the pass reached the end), `failed` (the folder could not be
   walked, with the reason `folder-not-found` or `folder-not-readable`, or the run broke off,
@@ -113,6 +114,7 @@ a hash of their current version, and without touching a photo file.
 - **Given** a run of the user holding the run lock
 - **When** a second run of the same user starts
 - **Then** it loads no photo and stores nothing, and the job queues itself again
+- **And** a user with a 64-character id runs under a lock key of at most 64 characters
 
 ### SERIES-011.6 – An unchanged folder is not walked again
 
@@ -239,3 +241,4 @@ a hash of their current version, and without touching a photo file.
 | 2026-12-15 | A failed photo is recorded and not loaded again until its etag changes (.4, .18, ADR 0111) |
 | 2026-12-15 | The result and the failures on the card (SERIES-011.19) |
 | 2026-12-21 | *Compare them* in the loupe's group view (.20, LOUPE-005.26) |
+| 2026-12-26 | The run lock's key fits core's 64 characters for any user id (.5) |
