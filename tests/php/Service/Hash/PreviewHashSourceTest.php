@@ -20,6 +20,7 @@ use OCA\Honeycomb\Service\Image\ImageService;
 use OCA\Honeycomb\Tests\Fixture;
 use OCA\Honeycomb\Tests\Service\FakePreviewLock;
 use OCA\Honeycomb\Tests\Service\MemoryStream;
+use OCA\Honeycomb\Tests\Service\SharedStorages;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\Files\File;
 use OCP\Files\Folder;
@@ -34,6 +35,8 @@ use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 final class PreviewHashSourceTest extends TestCase {
+	use SharedStorages;
+
 	private const string VECTORS = __DIR__ . '/../../../fixtures/visual-hash/dhash-vectors.json';
 
 	private function user(): IUser {
@@ -49,6 +52,7 @@ final class PreviewHashSourceTest extends TestCase {
 		$file->method('getName')->willReturn("IMG_$id.jpg");
 		$file->method('getMimetype')->willReturn('image/jpeg');
 		$file->method('isReadable')->willReturn(true);
+		$file->method('getStorage')->willReturn($this->ownStorage());
 		$file->method('getEtag')->willReturn("etag-$id");
 		$file->method('getSize')->willReturn(3);
 		$file->method('fopen')->willReturnCallback($open ?? static fn (): mixed => MemoryStream::of('abc'));

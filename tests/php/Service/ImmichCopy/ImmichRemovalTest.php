@@ -127,6 +127,30 @@ final class ImmichRemovalTest extends TestCase {
 		$this->assertTrue($this->copyRecords->rows['alice/alice-phone/' . self::MOTION]->motion);
 	}
 
+	// spec: IMMICH-009.21
+	public function testALivePhotoCopiedWithoutItsMotionPartStaysInImmich(): void {
+		$this->asset(self::MOTION, 'PXL.MP4', 'motion bytes', type: 'VIDEO');
+		$this->asset(self::STILL, 'PXL.JPG', 'still bytes', motion: self::MOTION);
+		$this->assertSame('verified', $this->copyPicture([[self::STILL, 'JPG']])['status']);
+
+		$answer = $this->remove([self::STILL]);
+
+		$this->assertSame(['results' => [['assetId' => self::STILL, 'state' => 'kept', 'reason' => 'notCopied']]], $answer);
+		$this->assertSame([], $this->trashBodies());
+		$this->assertSame([], $this->copyRecords->marked);
+	}
+
+	// spec: IMMICH-009.21
+	public function testCopyingTheMotionPartLaterLetsTheLivePhotoLeave(): void {
+		$this->asset(self::MOTION, 'PXL.MP4', 'motion bytes', type: 'VIDEO');
+		$this->asset(self::STILL, 'PXL.JPG', 'still bytes', motion: self::MOTION);
+		$this->copyPicture([[self::STILL, 'JPG']]);
+		$this->copyPicture([[self::STILL, 'JPG'], [self::MOTION, 'MP4']]);
+
+		$this->assertSame([['assetId' => self::STILL, 'state' => 'removed'], ['assetId' => self::MOTION, 'state' => 'removed']], $this->remove([self::STILL])['results']);
+		$this->assertSame([['ids' => [self::STILL], 'force' => false]], $this->trashBodies());
+	}
+
 	// spec: IMMICH-009.12
 	public function testATrashCallImmichDoesNotAnswerKeepsTheWholeBlockAndMarksNothing(): void {
 		$this->copyPicture([[self::RAW, 'RAF'], [self::JPEG, 'JPG']]);
