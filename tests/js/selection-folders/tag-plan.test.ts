@@ -73,12 +73,20 @@ describe('removalTargets', () => {
 	it('takes exactly the logged tags of the entries not removed, one target per file', () => {
 		const paths = memberPaths(latest())
 
-		const targets = removalTargets([entry(10, [TAG]), entry(3, [TAG, 'Derivative']), entry(11, [TAG], 5), entry(999, [TAG]), entry(10, ['Derivative'])], paths)
+		const targets = removalTargets([entry(10, [TAG]), entry(3, [TAG, 'Derivative']), entry(11, [TAG], 5), entry(999, [TAG]), entry(10, ['Derivative'])], paths, new Set([100]))
 
-		expect(targets.targets).toEqual([
+		expect(targets).toEqual([
 			{ folderId: 100, fileId: 10, path: '/Photos/01-city-a/IMG_3107.jpg', tags: [TAG, 'Derivative'] },
 			{ folderId: 100, fileId: 3, path: '/Photos/selektion-trip-a-2010/018-IMG_3355.jpg', tags: [TAG, 'Derivative'] },
+			{ folderId: 100, fileId: 999, path: '', tags: [TAG] },
 		])
-		expect(targets.unknown).toEqual([999])
+	})
+
+	// spec: SELFOLDERS-004.7
+	it('covers the ticked folders only and leaves a tag an unticked folder still holds', () => {
+		const other = (fileId: number, tags: string[]): TagLogEntry => ({ ...entry(fileId, tags), folderId: 200 })
+		const entries = [entry(10, [TAG, 'Derivative']), other(10, ['Derivative']), other(11, [TAG]), { ...entry(12, [TAG]), action: 'skipped' }]
+
+		expect(removalTargets(entries, new Map([[10, '/a/10.jpg']]), new Set([100]))).toEqual([{ folderId: 100, fileId: 10, path: '/a/10.jpg', tags: [TAG] }])
 	})
 })
