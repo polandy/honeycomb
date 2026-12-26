@@ -17,6 +17,8 @@ import { tempFolder } from './temp-folder.ts'
 const RENDERED: InputKind = 'rendered'
 const RUNBOOK = 'docs/dev/edit-look.md'
 const TINY = { width: 24, height: 16 }
+/** One row, as each column is one colour, and just wide enough to be scaled down to 512 px. */
+const ONE_ROW = { width: 513, height: 1 }
 const fixtures = fixturesOf(registry, RENDERED)
 /** The fixtures the changed constant of the synthetic run reaches. */
 const changed = fixtures.filter(({ settings }) => 'exposure' in settings.values).map(({ id }) => id)
@@ -33,7 +35,10 @@ const referenceFile = (edit: string, id: string) => join(edit, 'reference', REND
 
 describe('the synthetic run', () => {
 	it('reports 0 for the unchanged fixtures and the known difference for the changed ones', async () => {
-		const results = await runSynthetic(tempFolder())
+		const root = tempFolder()
+		const results = await runSynthetic(root, ONE_ROW)
+
+		expect(readPng(readFileSync(referenceFile(join(root, 'edit'), 'exposure-low')))).toMatchObject({ width: 512, height: 1 })
 
 		expect(results.map(({ id }) => id)).toEqual(fixtures.map(({ id }) => id))
 		expect(changed).toEqual(expect.arrayContaining(['exposure-low', 'exposure-high']))
