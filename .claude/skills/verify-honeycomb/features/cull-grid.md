@@ -43,8 +43,8 @@ Unflagged and Rejected filters (specs GRID-001, LISTING-003).
 - Decision filters and the "photos decided" counter
 - While sidecars or the first folder rows are read, the counter is an empty placeholder and the
   page has no `data-settled` (DECISIONS-002.26, APP-001.27): wait for `data-settled` before reading
-  it; the held state is covered by `tests/e2e/recent.spec.ts`. After an update, sidecars read again for
-  their edit alone do not hold it back (XMP-006.15): covered by `tests/js/App.decided-count.test.ts`
+  it; the held state is covered by `tests/e2e/recent.spec.ts`. After an update, sidecars read
+  again for their edit alone do not hold it back (XMP-006.15, `tests/js/App.decided-count.test.ts`)
 - On a narrow window (below 1024 px) the top bar folds away while scrolling down and returns on
   scrolling up (APP-006, `tests/e2e/top-bar-scroll.spec.ts`); at desktop width it stays.
 - Search from Cull and Browse, with the results in Browse (field, scope, status strip with Stop,
