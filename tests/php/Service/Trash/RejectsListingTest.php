@@ -66,10 +66,21 @@ final class RejectsListingTest extends TestCase {
 				'pictures' => [[
 					'members' => [self::wire(101, 'IMG_1.CR2'), self::wire(102, 'IMG_1.JPG')],
 					'sidecars' => [self::wire(103, 'IMG_1.CR2.xmp')],
+					'keepRaw' => false,
 				]],
 			]],
 			'truncated' => false,
 		], $listing);
+	}
+
+	// spec: DELETE-005.4
+	public function testSaysKeepRawWhenAnyMemberOfThePictureIsMarked(): void {
+		$this->tripLibrary();
+		$this->flags->rows[101] = new FileFlag(101, Flag::Rejected, true, 1_700_000_000);
+
+		$folders = $this->service()->list($this->user(), '/Photos', '', true)['folders'];
+
+		$this->assertSame([[true], [false]], array_map(static fn (array $folder): array => array_column($folder['pictures'], 'keepRaw'), $folders));
 	}
 
 	// spec: DELETE-005.4
