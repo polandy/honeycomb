@@ -185,3 +185,24 @@ photos (48,000 in all), on the desktop (1280×800) and the phone (393×700).
   section by section, the first photos show after one folder's listing.
 - Not measured: a real library of this size (the listings are stubbed clones of one photo), and
   the series and visual-hash work on a listed section, which `tests/js/scale/` does not cover.
+
+## Copies and similar photos of one photo, measured 2026-12-26
+
+`scripts/measure-lookalikes.sh <port> <admin user> seed` builds a library of 50,000 photos in 100
+folders (10 years of 10 folders, 500 photos and 50 sidecars each) in a running `scripts/e2e-server.sh`
+and times the look-up of DUPLICATES-009 in a fresh PHP process, on SQLite. The scope of the shown photo
+is 11 folders with 5,000 photos. Peak memory is above what Nextcloud holds before the look-up.
+
+| Shown photo | Before: time, memory, queries | After: time, memory, queries |
+|---|---|---|
+| Without a copy | 954 ms, 107 MB, 116 | 188 ms, 14 MB, 24 |
+| With an exact copy | 926 ms, 107 MB, 121 | 201 ms, 14 MB, 37 |
+| With a near copy | 1,035 ms, 107 MB, 123 | 192 ms, 14 MB, 33 |
+
+- The answers are the same, compared by the hash of their JSON.
+- Before, finding the copies took nine tenths of the time and nearly all of the memory: reading and
+  pairing the names of every library folder. The scope took about 70 ms and 14 MB, and still does; it
+  is now the larger part.
+- 23 look-ups of one user sent at once to the same server: 2 to 4 computed one after another, the
+  others were turned away.
+- Not measured: MariaDB and PostgreSQL, and a production host.

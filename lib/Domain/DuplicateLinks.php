@@ -60,53 +60,6 @@ final class DuplicateLinks {
 	}
 
 	/**
-	 * The indices of the copies linked to the copy at `$start`, directly or through another, by content hash or within the same-image distance; `$start` included, in order.
-	 * @param list<DuplicateCopy> $copies
-	 * @return list<int>
-	 */
-	public static function reach(array $copies, int $start): array {
-		return self::walk($copies, $start)[0];
-	}
-
-	/**
-	 * How many copies `reach()` compares: each copy once per copy it reaches, the guard that one photo's look-up stays linear.
-	 * @param list<DuplicateCopy> $copies
-	 */
-	public static function reachCompared(array $copies, int $start): int {
-		return self::walk($copies, $start)[1];
-	}
-
-	/**
-	 * A breadth-first walk from `$start` over the candidate links, comparing every unreached copy to each reached one.
-	 * @param list<DuplicateCopy> $copies
-	 * @return array{list<int>, int}
-	 */
-	private static function walk(array $copies, int $start): array {
-		$halves = array_map(static fn (DuplicateCopy $copy): ?array => $copy->visualHash === null ? null : VisualHash::halves($copy->visualHash), $copies);
-		$reached = [$start => true];
-		$queue = [$start];
-		$compared = 0;
-		while ($queue !== []) {
-			$at = array_shift($queue);
-			foreach ($copies as $index => $copy) {
-				if (isset($reached[$index])) {
-					continue;
-				}
-				$compared++;
-				$exact = $copies[$at]->sha256 !== null && $copies[$at]->sha256 === $copy->sha256;
-				[$from, $to] = [$halves[$at], $halves[$index]];
-				if ($exact || ($from !== null && $to !== null && VisualHash::halvesApart($from, $to) <= self::SAME_IMAGE_BITS)) {
-					$reached[$index] = true;
-					$queue[] = $index;
-				}
-			}
-		}
-		$indices = array_keys($reached);
-		sort($indices);
-		return [$indices, $compared];
-	}
-
-	/**
 	 * Pairs with the same content hash, and pairs that share two bands and lie within the same-image distance; each pair once, the lower index first.
 	 * @param list<DuplicateCopy> $copies
 	 * @return list<array{int, int, bool}> the indices and whether they are exact copies
