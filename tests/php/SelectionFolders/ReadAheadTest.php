@@ -1,0 +1,375 @@
+<?php
+
+// SPDX-FileCopyrightText: 2026 honeycomb contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+declare(strict_types=1);
+
+namespace OCA\Honeycomb\Tests\SelectionFolders;
+
+use OCA\Honeycomb\SelectionFolders\DocumentIds;
+use OCA\Honeycomb\SelectionFolders\FileRow;
+use OCA\Honeycomb\SelectionFolders\ReadAhead;
+use OCA\Honeycomb\SelectionFolders\ReadAheadStates;
+use OCA\Honeycomb\SelectionFolders\ScanService;
+use OCA\Honeycomb\Tests\Service\FakeLockingProvider;
+use OCA\Honeycomb\Tests\Service\FakeUserConfigValues;
+use OCA\Honeycomb\Tests\Service\FakeVisualHashStore;
+use OCP\AppFramework\Utility\ITimeFactory;
+use OCP\IUser;
+use OCP\Security\ISecureRandom;
+use PHPUnit\Framework\TestCase;
+
+/** The reading ahead and the scan after it, on recorded reads (SELFOLDERS-002.29 to 002.34, ADR 0131). */
+final class ReadAheadTest extends TestCase {
+	use FakeUserConfigValues;
+
+	private const string TRIP = '/Trips/2019/2019-07 Sardinien';
+	/** The start of the SHA-256 of `anna` ends it. */
+	private const string LOCK = 'honeycomb/selection-read-ahead/55579b557896d0ce1764c47fed644f9b';
+	private const int BUDGET = 60;
+
+	private FakeCandidateFolders $candidates;
+	private FakeScanListing $listing;
+	private FakePhotoReader $reader;
+	private FakeReadAheadStore $ahead;
+	private FakeScanStore $scans;
+	private FakeUserWork $work;
+	private FakeLockingProvider $locks;
+	private int $now = 10_000;
+	/** Seconds each look at the clock takes. */
+	private int $tick = 0;
+	private int $scanIds = 0;
+
+	#[\Override]
+	protected function setUp(): void {
+		$this->candidates = new FakeCandidateFolders([100 => self::TRIP . '/Selektion']);
+		$this->listing = new FakeScanListing();
+		$this->reader = new FakePhotoReader();
+		$this->ahead = new FakeReadAheadStore();
+		$this->scans = new FakeScanStore($this->ahead);
+		$this->work = new FakeUserWork();
+		$this->locks = new FakeLockingProvider();
+		$this->listing->folders = [100 => self::TRIP . '/Selektion'];
+		$this->listing->addLibrary(5, '/Archive/IMG_5.jpg', 'h5');
+		$this->listing->addLibrary(20, '/Trips/2018/IMG_20.jpg', 'h20');
+		$this->listing->addLibrary(30, self::TRIP . '/Day 1/IMG_30.jpg', 'h30', ids: new DocumentIds(['did:30']), pixel: 'p30');
+		$this->listing->addLibrary(31, self::TRIP . '/Day 2/IMG_31.jpg', 'h31');
+		$this->listing->addCopy(100, 40, self::TRIP . '/Selektion/IMG_30.jpg', 'resaved', ids: new DocumentIds([], ['did:30']), pixel: 'p30');
+		$this->listing->addCopy(100, 41, self::TRIP . '/Selektion/IMG_31.jpg', 'h31');
+		$this->listing->addCopy(100, 42, self::TRIP . '/Selektion/renamed.jpg', 'lonely');
+	}
+
+	private function user(string $userId = 'anna'): IUser {
+		$user = $this->createStub(IUser::class);
+		$user->method('getUID')->willReturn($userId);
+		return $user;
+	}
+
+	private function time(): ITimeFactory {
+		$time = $this->createStub(ITimeFactory::class);
+		$time->method('getTime')->willReturnCallback(fn (): int => $this->now += $this->tick);
+		return $time;
+	}
+
+	private function readAhead(): ReadAhead {
+		return new ReadAhead($this->candidates, $this->listing, $this->reader, $this->scans, $this->ahead, new ReadAheadStates($this->userConfig()), new FakeVisualHashStore(), $this->work, $this->locks, $this->time());
+	}
+
+	/** @return array<int, array{?string, list<int>, ?string}> the rule, the originals and the pixels of each copy after a scan to its end */
+	private function scan(?FakeScanStore $store = null, int $chunk = 100): array {
+		$store ??= $this->scans;
+		$random = $this->createStub(ISecureRandom::class);
+		$random->method('generate')->willReturnCallback(fn (): string => 'scan' . ++$this->scanIds);
+		$service = new ScanService($store, $this->listing, $this->reader, $this->time(), $random, new FakeVisualHashStore(), $chunk);
+		$status = $service->start($this->user(), [100]);
+		while (!$status['done']) {
+			$status = $service->run($this->user(), $status['scanId']);
+		}
+		$found = [];
+		foreach ($store->pairs('anna') as $pair) {
+			$found[$pair->copyId] = [$pair->rule?->value, $pair->originals, $pair->pixels];
+		}
+		ksort($found);
+		return $found;
+	}
+
+	private function forgetReads(): void {
+		$this->reader->reads = [];
+		$this->reader->pixelReads = [];
+	}
+
+	private function changeLibrary(int $fileId, string $etag, int $size = 10): void {
+		$row = $this->listing->library[$fileId];
+		$this->listing->library[$fileId] = FileRow::listed($fileId, FileRow::LIBRARY, $fileId, null, $row->path, $size, $etag, FileRow::RENDERED);
+	}
+
+	// spec: SELFOLDERS-002.29
+	public function testTheCopiesAreReadFirstThenTheLibraryOutwardLevelByLevel(): void {
+		$this->readAhead()->run($this->user(), self::BUDGET);
+
+		$this->assertSame([40, 41, 42, 30, 31, 20, 5], $this->reader->reads);
+		$this->assertSame([[100]], $this->listing->excludedCalls);
+	}
+
+	// spec: SELFOLDERS-002.29
+	public function testALibraryPhotoIsHashedOnlyWhenACopyHasItsSize(): void {
+		$this->changeLibrary(5, 'e5', 11);
+		$this->readAhead()->run($this->user(), self::BUDGET);
+
+		$this->assertNull($this->ahead->all('anna')[5]->contentHash);
+		$this->assertSame('h20', $this->ahead->all('anna')[20]->contentHash);
+		$this->assertSame('resaved', $this->ahead->all('anna')[40]->contentHash);
+	}
+
+	// spec: SELFOLDERS-002.30
+	public function testAScanAfterItReadsNoFileAndFindsTheSameMatches(): void {
+		$without = $this->scan(new FakeScanStore());
+		$this->assertSame([40 => ['document-id', [30], 'equal'], 41 => ['content-hash', [31], null], 42 => [null, [], null]], $without);
+		$this->forgetReads();
+		$this->readAhead()->run($this->user(), self::BUDGET);
+		$this->assertSame([40, 30], $this->reader->pixelReads);
+		$this->forgetReads();
+
+		$this->assertSame($without, $this->scan());
+		$this->assertSame([[], []], [$this->reader->reads, $this->reader->pixelReads]);
+	}
+
+	// spec: SELFOLDERS-002.30
+	public function testAScanBegunBeforeTheReadingAheadTakesWhatItReadMeanwhile(): void {
+		$random = $this->createStub(ISecureRandom::class);
+		$random->method('generate')->willReturn('scan1');
+		$service = new ScanService($this->scans, $this->listing, $this->reader, $this->time(), $random, new FakeVisualHashStore(), 1);
+		$status = $service->start($this->user(), [100]);
+		$this->readAhead()->run($this->user(), self::BUDGET);
+		$this->forgetReads();
+		while (!$status['done']) {
+			$status = $service->run($this->user(), 'scan1');
+		}
+
+		$this->assertSame([[], []], [$this->reader->reads, $this->reader->pixelReads]);
+		$this->assertSame(['documentId' => 1, 'contentHash' => 1, 'exif' => 0, 'left' => 1], $status['counts']);
+	}
+
+	// spec: SELFOLDERS-002.30
+	public function testAScanReadsOnlyWhatIsMissing(): void {
+		$this->readAhead()->run($this->user(), self::BUDGET);
+		$this->forgetReads();
+		$this->changeLibrary(31, 'changed');
+		$this->scan();
+
+		$this->assertSame([31], $this->reader->reads);
+	}
+
+	// spec: SELFOLDERS-002.30
+	public function testAScanHashesAPhotoThatWasReadBeforeAnyCopyHadItsSize(): void {
+		$this->listing->folders[200] = '/Trips/2018/best shots';
+		$this->changeLibrary(20, 'e20', 77);
+		$this->readAhead()->run($this->user(), self::BUDGET);
+		$this->listing->addCopy(100, 43, self::TRIP . '/Selektion/IMG_20.jpg', 'h20');
+		$this->listing->copies[43] = FileRow::listed(43, FileRow::COPY, 43, 100, self::TRIP . '/Selektion/IMG_20.jpg', 77, 'e43', FileRow::RENDERED);
+		$this->forgetReads();
+
+		$this->assertSame(['content-hash', [20], null], $this->scan()[43]);
+		$this->assertSame([43, 20], $this->reader->reads);
+	}
+
+	// spec: SELFOLDERS-002.32
+	public function testAChangedEtagIsReadAgainAnUnchangedOneNotAndADeletedFileIsDropped(): void {
+		$this->readAhead()->run($this->user(), self::BUDGET);
+		$this->forgetReads();
+		$this->changeLibrary(20, 'changed');
+		$this->listing->addLibrary(21, '/Trips/2018/IMG_21.jpg', 'h21');
+		unset($this->listing->library[5]);
+		$this->readAhead()->run($this->user(), self::BUDGET);
+
+		$this->assertSame([20, 21], $this->reader->reads);
+		$this->assertSame([], $this->reader->pixelReads);
+		$this->assertSame('changed', $this->ahead->all('anna')[20]->etag);
+		$this->assertArrayNotHasKey(5, $this->ahead->all('anna'));
+	}
+
+	// spec: SELFOLDERS-002.32
+	public function testAFileAScanReadIsNotReadAhead(): void {
+		$this->scan();
+		$this->forgetReads();
+		$this->readAhead()->run($this->user(), self::BUDGET);
+
+		$this->assertSame([[], []], [$this->reader->reads, $this->reader->pixelReads]);
+		$this->assertNull($this->readAhead()->progress($this->user()));
+	}
+
+	// spec: SELFOLDERS-002.31, SELFOLDERS-002.34
+	public function testItStopsAtItsBudgetAndGoesOnFromThere(): void {
+		$this->tick = 10;
+		$this->readAhead()->run($this->user(), 40);
+		$first = $this->reader->reads;
+		$this->tick = 0;
+
+		$this->assertSame([40, 41, 42, 30], $first);
+		$this->assertSame(['done' => 4, 'total' => 7], $this->readAhead()->progress($this->user()));
+		$this->readAhead()->run($this->user(), self::BUDGET);
+		$this->assertSame([40, 41, 42, 30, 31, 20, 5], $this->reader->reads);
+		$this->assertNull($this->readAhead()->progress($this->user()));
+	}
+
+	// spec: SELFOLDERS-002.31
+	public function testARunWhoseTimeTheListingUsedUpStillReadsOneFile(): void {
+		$this->readAhead()->run($this->user(), 0);
+
+		$this->assertSame([40], $this->reader->reads);
+	}
+
+	// spec: SELFOLDERS-002.31
+	public function testItGivesWayToAWorkingRunBeforeItsFirstFileAndBetweenBatches(): void {
+		$this->work->quietFor = 0;
+		$this->readAhead()->run($this->user(), self::BUDGET);
+		$this->assertSame([0, []], [$this->candidates->listed, $this->reader->reads]);
+
+		for ($id = 500; $id < 500 + ReadAhead::BATCH; $id++) {
+			$this->listing->addLibrary($id, "/Archive/IMG_$id.jpg", "h$id");
+		}
+		$this->work->quietFor = 1;
+		$this->readAhead()->run($this->user(), self::BUDGET);
+
+		$this->assertCount(ReadAhead::BATCH, $this->reader->reads);
+		$this->assertSame($this->reader->reads, array_keys($this->ahead->all('anna')));
+		$this->assertSame(['done' => ReadAhead::BATCH, 'total' => 7 + ReadAhead::BATCH], $this->readAhead()->progress($this->user()));
+	}
+
+	// spec: SELFOLDERS-002.31
+	public function testASecondRunBesideItReadsNothingAndTheLockIsReleased(): void {
+		$this->locks->held[self::LOCK] = 1;
+		$this->readAhead()->run($this->user(), self::BUDGET);
+		$this->assertSame([], $this->reader->reads);
+
+		$this->locks->held = [];
+		$this->readAhead()->run($this->user(), self::BUDGET);
+		$this->assertSame([self::LOCK], $this->locks->released);
+	}
+
+	// spec: SELFOLDERS-002.31
+	public function testItsLockFitsCoresLockTableForTheLongestUserIdAndDiffersPerUser(): void {
+		$this->readAhead()->run($this->user(str_repeat('a', 63) . '1'), self::BUDGET);
+		$this->readAhead()->run($this->user(str_repeat('a', 63) . '2'), self::BUDGET);
+
+		$this->assertCount(2, array_unique($this->locks->released));
+		$this->assertLessThanOrEqual(FakeLockingProvider::KEY_LENGTH, max(0, ...array_map(strlen(...), $this->locks->released)));
+	}
+
+	// spec: SELFOLDERS-002.32
+	public function testAnUnreadableFileNeitherStopsItNorIsTriedAgainUntilItChanges(): void {
+		$this->reader->unreadable = [30];
+		$this->readAhead()->run($this->user(), self::BUDGET);
+		$this->assertSame([40, 41, 42, 30, 31, 20, 5], $this->reader->reads);
+		$this->readAhead()->run($this->user(), self::BUDGET);
+		$this->assertCount(7, $this->reader->reads);
+		$this->assertNull($this->readAhead()->progress($this->user()));
+
+		$this->reader->unreadable = [];
+		$this->forgetReads();
+		$this->assertSame(['document-id', [30], 'equal'], $this->scan()[40]);
+		$this->assertSame([30], $this->reader->reads);
+	}
+
+	/** A library photo a scan read before any copy had its size, and a new copy of that size. */
+	private function readBeforeItsSizeCounted(): void {
+		$this->changeLibrary(30, 'e30', 77);
+		$this->assertSame(['document-id', [30], 'equal'], $this->scan()[40]);
+		$this->listing->addCopy(100, 43, self::TRIP . '/Selektion/IMG_43.jpg', 'h30');
+		$this->listing->copies[43] = FileRow::listed(43, FileRow::COPY, 43, 100, self::TRIP . '/Selektion/IMG_43.jpg', 77, 'e43', FileRow::RENDERED);
+		$this->reader->unhashable = [30];
+		$this->forgetReads();
+	}
+
+	// spec: SELFOLDERS-002.32
+	public function testAScanWhoseLateHashFailsKeepsTheIdsReadAndTriesItOnce(): void {
+		$this->readBeforeItsSizeCounted();
+
+		$found = $this->scan(chunk: 1);
+		$this->assertSame(['document-id', [30], 'equal'], $found[40]);
+		$this->assertSame([null, [], null], $found[43]);
+		$this->assertSame([43, 30], $this->reader->reads);
+		$this->assertSame($found, $this->scan(chunk: 1));
+		$this->assertSame([43, 30], $this->reader->reads);
+	}
+
+	// spec: SELFOLDERS-002.32
+	public function testALateHashThatFailsIsTriedAheadOnceAndTheScanTriesItItself(): void {
+		$this->readBeforeItsSizeCounted();
+		$this->readAhead()->run($this->user(), self::BUDGET);
+		$this->readAhead()->run($this->user(), self::BUDGET);
+
+		$this->assertSame([43, 30], $this->reader->reads);
+		$this->assertEquals(new DocumentIds(['did:30']), $this->ahead->all('anna')[30]->documentIds);
+		$this->assertNull($this->readAhead()->progress($this->user()));
+
+		$this->reader->unhashable = [];
+		$this->forgetReads();
+		$found = $this->scan();
+		$this->assertSame([['document-id', [30], 'equal'], ['content-hash', [30], null]], [$found[40], $found[43]]);
+		$this->assertSame([30], $this->reader->reads);
+	}
+
+	// spec: SELFOLDERS-002.32
+	public function testAFileWithoutAnEtagDoesNotKeepItGoing(): void {
+		$this->changeLibrary(5, '');
+		$this->readAhead()->run($this->user(), self::BUDGET);
+
+		$this->assertNotContains(5, $this->reader->reads);
+		$this->assertNull($this->readAhead()->progress($this->user()));
+	}
+
+	// spec: SELFOLDERS-002.33
+	public function testOneUsersFilesAreNeverUsedForAnother(): void {
+		$this->readAhead()->run($this->user('bert'), self::BUDGET);
+		$this->forgetReads();
+		$this->assertSame([], $this->ahead->all('anna'));
+		$this->scan();
+
+		$this->assertContains(30, $this->reader->reads);
+	}
+
+	// spec: SELFOLDERS-002.31, SELFOLDERS-002.34
+	public function testAUserWithoutCandidatesIsOnlyLookedAtOnceAnHour(): void {
+		$this->candidates->paths = [];
+		$this->assertNull($this->readAhead()->progress($this->user()));
+		$this->assertSame(0, $this->readAhead()->dueSince('anna'));
+		$this->readAhead()->run($this->user(), self::BUDGET);
+
+		$this->assertSame([[], []], [$this->reader->reads, $this->listing->excludedCalls]);
+		$this->assertNull($this->readAhead()->dueSince('anna'));
+		$this->now += ReadAhead::IDLE_SECONDS;
+		$this->assertSame($this->now, $this->readAhead()->dueSince('anna'));
+	}
+
+	// spec: SELFOLDERS-002.32
+	public function testTheRowsGoOnceTheLastCandidateIsGone(): void {
+		$this->readAhead()->run($this->user(), self::BUDGET);
+		$this->candidates->paths = [];
+		$this->readAhead()->run($this->user(), self::BUDGET);
+
+		$this->assertSame([], $this->ahead->all('anna'));
+	}
+
+	// spec: SELFOLDERS-002.34
+	public function testAPhotoWhosePixelsAreStillToCompareCountsOnceAndAsNotRead(): void {
+		$this->tick = 10;
+		$this->readAhead()->run($this->user(), 70);
+
+		$this->assertSame([[40, 41, 42, 30, 31, 20, 5], []], [$this->reader->reads, $this->reader->pixelReads]);
+		$this->assertSame(['done' => 5, 'total' => 7], $this->readAhead()->progress($this->user()));
+	}
+
+	// spec: SELFOLDERS-002.34
+	public function testTheProgressSaysThatItHasNotBegun(): void {
+		$this->assertSame(['done' => 0, 'total' => 0], $this->readAhead()->progress($this->user()));
+	}
+
+	// spec: SELFOLDERS-002.35
+	public function testAScanChunkNeverLoadsEveryFileRow(): void {
+		$this->scan();
+		$this->assertSame(0, $this->scans->fullLoads);
+		$this->assertSame([self::TRIP], $this->scans->libraryLoads[0]);
+	}
+}

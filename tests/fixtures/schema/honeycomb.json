@@ -315,6 +315,26 @@
             "primary": "primary(id)"
         }
     },
+    "honeycomb_selfolders_ahead": {
+        "columns": {
+            "content_hash": "string(64) null",
+            "derived_ids": "string(4000) null",
+            "document_ids": "string(4000) null",
+            "etag": "string(40) notnull",
+            "exif_key": "string(255) null",
+            "exif_subsec": "string(16) null",
+            "file_id": "bigint notnull",
+            "id": "bigint notnull autoincrement",
+            "pixel_etag": "string(40) null",
+            "pixel_hash": "string(64) null",
+            "unreadable": "boolean null default false",
+            "user_id": "string(64) notnull"
+        },
+        "indexes": {
+            "honeycomb_selfolders_ahead_user_id_file_id": "unique(user_id, file_id)",
+            "primary": "primary(id)"
+        }
+    },
     "honeycomb_selfolders_files": {
         "columns": {
             "content_hash": "string(64) null",
@@ -356,7 +376,8 @@
             "started_at": "bigint notnull",
             "stopped": "boolean null default false",
             "trip": "string(255) null",
-            "user_id": "string(64) notnull"
+            "user_id": "string(64) notnull",
+            "worked_at": "bigint null"
         },
         "indexes": {
             "honeycomb_selfolders_folders_user_id_folder_id": "unique(user_id, folder_id)",

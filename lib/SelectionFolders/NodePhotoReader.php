@@ -35,6 +35,9 @@ final readonly class NodePhotoReader implements PhotoReader {
 
 	#[\Override]
 	public function read(IUser $user, FileRow $row, bool $hash): FileRow {
+		if ($row->isRead() && $hash) {
+			return $this->withContentHash($user, $row);
+		}
 		try {
 			$file = $this->file($user, $row);
 			$head = $this->head($file);
@@ -44,10 +47,21 @@ final readonly class NodePhotoReader implements PhotoReader {
 			$facts = $this->exif->read($head);
 			$packet = $facts->xmp;
 			$ids = $packet === null ? new DocumentIds() : DocumentIds::fromPacket($packet);
-			return $row->withRead($ids, $facts->key, $hash ? $this->contentHash($user, $row) : null);
+			$read = $row->withRead($ids, $facts->key, null);
 		} catch (\Throwable $failure) {
 			$this->logger->warning('A file of the selection-folders scan could not be read; it is skipped.', ['fileId' => $row->fileId, 'exception' => $failure]);
 			return $row->withRead(new DocumentIds(), null, null, true);
+		}
+		return $hash ? $this->withContentHash($user, $read) : $read;
+	}
+
+	/** The read row with its content hash; one that fails is noted beside the values read. */
+	private function withContentHash(IUser $user, FileRow $row): FileRow {
+		try {
+			return $row->withRead($row->documentIds, $row->exif, $this->contentHash($user, $row));
+		} catch (\Throwable $failure) {
+			$this->logger->warning('A photo of the selection-folders scan could not be hashed; its other values stay.', ['fileId' => $row->fileId, 'exception' => $failure]);
+			return $row->withRead($row->documentIds, $row->exif, null, true);
 		}
 	}
 
