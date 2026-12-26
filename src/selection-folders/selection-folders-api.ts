@@ -157,6 +157,19 @@ function statusOf(data: unknown): ScanStatus {
 	return data
 }
 
+/** How far the server has read ahead for the next scan, null when it is complete or has nothing to read (SELFOLDERS-002.34). */
+export async function readAheadPlace(): Promise<ScanPlace | null> {
+	const { data } = await axios.get<unknown>(generateUrl(`${BASE}/read-ahead`))
+	const place = isRecord(data) ? data.readAhead : undefined
+	if (place === null) {
+		return null
+	}
+	if (!isRecord(place) || typeof place.done !== 'number' || typeof place.total !== 'number') {
+		throw new ApiResponseError('How far the reading ahead is came without its counts; check the server\'s version.')
+	}
+	return { done: place.done, total: place.total }
+}
+
 /** The candidate folders below the library roots (SELFOLDERS-001.2). */
 export async function listCandidates(): Promise<Candidate[]> {
 	const { data } = await axios.get<unknown>(generateUrl(`${BASE}/candidates`))

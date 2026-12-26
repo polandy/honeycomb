@@ -44,6 +44,7 @@ async function page(scan: LatestScan, run: TagRun | null, calls: Partial<Selecti
 	const api: SelectionFoldersApi = {
 		candidates: async () => [],
 		folder: unused,
+		readAhead: async () => null,
 		latest: async () => {
 			reads.scan += 1
 			return scan

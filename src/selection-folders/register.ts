@@ -9,7 +9,7 @@ import type { MoveRunDeps } from './move-run.ts'
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { ScanApi } from './scan-run.ts'
-import type { Candidate, FolderChanges, TagRun, TrashAnswer, TrashRequestPair } from './selection-folders-api.ts'
+import type { Candidate, FolderChanges, ScanPlace, TagRun, TrashAnswer, TrashRequestPair } from './selection-folders-api.ts'
 import type { StepRun } from './tag-actions.ts'
 import type { FindPlaces, ListFolderEntries } from './tag-pictures.ts'
 import type { TagTarget } from './tag-plan.ts'
@@ -27,7 +27,7 @@ import { logger } from '../shared/logger.ts'
 import { SCOPE_START, useSelectionFolderMenu } from './folder-menu.ts'
 import { useSelectionMove } from './move-run.ts'
 import { useSelectionFolderScan } from './scan-run.ts'
-import { emptyFolders, folderCandidate, latestScan, latestTagRun, listCandidates, logTagRun, photoPlaces, removedTagRun, runScan, saveFolder, savePairFlags, startScan, startTagRun, stopScan, trashCopies, trashFolder } from './selection-folders-api.ts'
+import { emptyFolders, folderCandidate, latestScan, latestTagRun, listCandidates, logTagRun, photoPlaces, readAheadPlace, removedTagRun, runScan, saveFolder, savePairFlags, startScan, startTagRun, stopScan, trashCopies, trashFolder } from './selection-folders-api.ts'
 import { folderNotEmptyText, folderTrashedText, folderTrashFailedText, moveEndText, moveFailedText, moveReasonText, tryMoveAgainText, undoFailedText, undoneText, undoText } from './selection-folders-move-text.ts'
 import { keptReasonText, openTrashBinText, reloadFolderText, scanAgainText, tagEndText, tagFailedText, trashEndText, trashFailedText, trashUnansweredText, untagFailedText } from './selection-folders-text.ts'
 import { STEP_RUN } from './tag-actions.ts'
@@ -43,6 +43,7 @@ export { default as SelectionFoldersView } from './components/SelectionFoldersVi
 export interface SelectionFoldersApi extends ScanApi {
 	readonly candidates: () => Promise<Candidate[]>
 	readonly folder: (path: string) => Promise<Candidate>
+	readonly readAhead: () => Promise<ScanPlace | null>
 	readonly savePair: (copyId: number, flags: { excluded?: boolean, notACopy?: boolean }) => Promise<void>
 	readonly saveFolder: (folderId: number, changes: FolderChanges) => Promise<void>
 	readonly startTagRun: TagRunApi['start']
@@ -84,7 +85,7 @@ const UNAVAILABLE = () => Promise.reject(new Error('The tag step is not wired to
 /** The tag step's seams where the shell gives none: every write fails. */
 const NO_SEAMS: TaggingSeams = { sidecars: { read: UNAVAILABLE, writeTags: UNAVAILABLE }, list: UNAVAILABLE, pairing: () => DEFAULT_PAIRING_SETTINGS, writable: () => false, toast: { show: () => {}, showError: () => {} } }
 
-const SERVER_API: SelectionFoldersApi = { start: startScan, run: runScan, stop: stopScan, latest: latestScan, candidates: listCandidates, folder: folderCandidate, savePair: savePairFlags, saveFolder, startTagRun, logTagRun, removedTagRun, latestTagRun, places: photoPlaces, trash: timedTrash, move: movePictures, trashFolder, emptyFolders }
+const SERVER_API: SelectionFoldersApi = { start: startScan, run: runScan, stop: stopScan, latest: latestScan, candidates: listCandidates, folder: folderCandidate, readAhead: readAheadPlace, savePair: savePairFlags, saveFolder, startTagRun, logTagRun, removedTagRun, latestTagRun, places: photoPlaces, trash: timedTrash, move: movePictures, trashFolder, emptyFolders }
 
 /** The module's one registration point in the app shell: its scan job, its page and whether it is shown (SELFOLDERS-001, ADR 0104). */
 export function useSelectionFolders(jobs: Jobs, listFolders: (path: string) => Promise<Folder[]>, api: SelectionFoldersApi = SERVER_API, seams: TaggingSeams | null = null) {

@@ -22,6 +22,7 @@ function fakeApi(overrides: Partial<SelectionFoldersApi> = {}) {
 	const calls: string[] = []
 	const api: SelectionFoldersApi = {
 		candidates: async () => CANDIDATES,
+		readAhead: async () => null,
 		folder: async (path) => candidate(400, path.split('/').at(-1)!, 5, null),
 		latest: async () => NO_SCAN,
 		start: async (ids) => {

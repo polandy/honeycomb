@@ -12,7 +12,9 @@ use OCA\Honeycomb\SelectionFolders\FolderPathOrder;
 use OCA\Honeycomb\SelectionFolders\FolderRow;
 use OCA\Honeycomb\SelectionFolders\LogEntry;
 use OCA\Honeycomb\SelectionFolders\PairRow;
+use OCA\Honeycomb\SelectionFolders\ReadNeed;
 use OCA\Honeycomb\SelectionFolders\ScanStore;
+use OCA\Honeycomb\SelectionFolders\SearchLevels;
 use OCA\Honeycomb\SelectionFolders\TagRunRow;
 
 /** The module's tables in memory, as `SelectionFoldersMapper` keeps them. */
@@ -27,6 +29,15 @@ final class FakeScanStore implements ScanStore {
 	private array $runs = [];
 	/** @var array<string, array<string, list<LogEntry>>> */
 	private array $log = [];
+	/** How often every file row of a user was loaded. */
+	public int $fullLoads = 0;
+	/** @var list<list<string>> the folders of each load of library rows */
+	public array $libraryLoads = [];
+
+	public function __construct(
+		private readonly FakeReadAheadStore $ahead = new FakeReadAheadStore(),
+	) {
+	}
 
 	#[\Override]
 	public function forgetUser(string $userId): void {
@@ -45,19 +56,19 @@ final class FakeScanStore implements ScanStore {
 		$kept = [];
 		foreach ($folders as $folderId => $path) {
 			$old = $this->folders[$userId][$folderId] ?? null;
-			$kept[$folderId] = new FolderRow($folderId, $path, $old->included ?? true, $old?->trip, $scanId, 'copies', $now, null, false, $old?->kind);
+			$kept[$folderId] = new FolderRow($folderId, $path, $old->included ?? true, $old?->trip, $scanId, 'copies', $now, null, false, $old?->kind, $now);
 		}
 		$this->folders[$userId] = $kept;
 	}
 
 	#[\Override]
-	public function setPass(string $userId, string $scanId, string $pass, ?int $scannedAt): void {
-		$this->eachFolder($userId, $scanId, static fn (FolderRow $f): FolderRow => new FolderRow($f->folderId, $f->path, $f->included, $f->trip, $f->scanId, $pass, $f->startedAt, $scannedAt, $f->stopped, $f->kind));
+	public function setPass(string $userId, string $scanId, string $pass, ?int $scannedAt, int $now): void {
+		$this->eachFolder($userId, $scanId, static fn (FolderRow $f): FolderRow => new FolderRow($f->folderId, $f->path, $f->included, $f->trip, $f->scanId, $pass, $f->startedAt, $scannedAt, $f->stopped, $f->kind, $now));
 	}
 
 	#[\Override]
 	public function stop(string $userId, string $scanId): void {
-		$this->eachFolder($userId, $scanId, static fn (FolderRow $f): FolderRow => new FolderRow($f->folderId, $f->path, $f->included, $f->trip, $f->scanId, $f->pass, $f->startedAt, $f->scannedAt, true, $f->kind));
+		$this->eachFolder($userId, $scanId, static fn (FolderRow $f): FolderRow => new FolderRow($f->folderId, $f->path, $f->included, $f->trip, $f->scanId, $f->pass, $f->startedAt, $f->scannedAt, true, $f->kind, $f->workedAt));
 	}
 
 	#[\Override]
@@ -66,12 +77,18 @@ final class FakeScanStore implements ScanStore {
 		if ($f === null) {
 			return false;
 		}
-		$this->folders[$userId][$folderId] = new FolderRow($f->folderId, $f->path, $included ?? $f->included, $trip ?? $f->trip, $f->scanId, $f->pass, $f->startedAt, $f->scannedAt, $f->stopped, $kind ?? $f->kind);
+		$this->folders[$userId][$folderId] = new FolderRow($f->folderId, $f->path, $included ?? $f->included, $trip ?? $f->trip, $f->scanId, $f->pass, $f->startedAt, $f->scannedAt, $f->stopped, $kind ?? $f->kind, $f->workedAt);
 		return true;
 	}
 
 	#[\Override]
 	public function files(string $userId): array {
+		$this->fullLoads++;
+		return $this->sorted($userId);
+	}
+
+	/** @return list<FileRow> */
+	private function sorted(string $userId): array {
 		$files = $this->files[$userId] ?? [];
 		ksort($files);
 		return array_values($files);
@@ -82,9 +99,51 @@ final class FakeScanStore implements ScanStore {
 		$kept = [];
 		foreach ($rows as $row) {
 			$old = $this->files[$userId][$row->fileId] ?? null;
-			$kept[$row->fileId] = $old === null ? $row : $old->relisted($row);
+			$kept[$row->fileId] = $old === null ? $row : $row->filledFrom($old);
 		}
-		$this->files[$userId] = $kept;
+		$this->files[$userId] = [];
+		foreach ($this->filled($userId, array_values($kept)) as $row) {
+			$this->files[$userId][$row->fileId] = $row;
+		}
+	}
+
+	#[\Override]
+	public function filled(string $userId, array $rows): array {
+		$ahead = $this->ahead->all($userId);
+		return array_map(static fn (FileRow $row): FileRow => isset($ahead[$row->fileId]) ? $row->filledFrom($ahead[$row->fileId]->withoutFailures()) : $row, $rows);
+	}
+
+	#[\Override]
+	public function copies(string $userId): array {
+		return array_values(array_filter($this->sorted($userId), static fn (FileRow $row): bool => $row->kind === FileRow::COPY));
+	}
+
+	#[\Override]
+	public function rows(string $userId, array $fileIds): array {
+		return array_values(array_filter($this->sorted($userId), static fn (FileRow $row): bool => in_array($row->fileId, $fileIds, true)));
+	}
+
+	#[\Override]
+	public function pictureRows(string $userId, array $pictureIds): array {
+		return array_values(array_filter($this->sorted($userId), static fn (FileRow $row): bool => in_array($row->pictureId, $pictureIds, true)));
+	}
+
+	#[\Override]
+	public function libraryBelow(string $userId, array $folders): array {
+		$this->libraryLoads[] = $folders;
+		return SearchLevels::below($this->sorted($userId), $folders);
+	}
+
+	#[\Override]
+	public function openLibraryIds(string $userId, array $folders): array {
+		$need = new ReadNeed($this->copies($userId));
+		return array_map(static fn (FileRow $row): int => $row->fileId, array_values(array_filter(SearchLevels::below($this->sorted($userId), $folders), $need->isOpen(...))));
+	}
+
+	#[\Override]
+	public function libraryPlace(string $userId, array $folders): array {
+		$rows = SearchLevels::below($this->sorted($userId), $folders);
+		return ['done' => count(array_filter($rows, static fn (FileRow $row): bool => $row->isRead())), 'total' => count($rows)];
 	}
 
 	#[\Override]

@@ -25,6 +25,7 @@ function setup(run: TagRun | null, results: Record<number, string> = {}, protect
 	let reads = 0
 	const api: SelectionFoldersApi = {
 		candidates: async () => [],
+		readAhead: async () => null,
 		folder: async () => Promise.reject(new Error('unused')),
 		latest: async () => {
 			reads += 1

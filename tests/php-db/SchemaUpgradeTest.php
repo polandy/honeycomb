@@ -42,7 +42,7 @@ final class SchemaUpgradeTest extends TestCase {
 		$this->db = Server::get(IDBConnection::class);
 	}
 
-	/** Leaves a fresh install to the next class; every test here starts from dropped tables, so one rebuild is enough. */
+	/** Once for the class, as every test starts by dropping the tables itself: a full migration run costs seconds. */
 	#[\Override]
 	public static function tearDownAfterClass(): void {
 		self::reinstall();
@@ -107,13 +107,14 @@ final class SchemaUpgradeTest extends TestCase {
 		return self::$fresh;
 	}
 
+	/** Drops the app's tables, whatever a test left of them, and runs every migration as a fresh install does. */
 	private static function reinstall(): void {
-		self::removal()->dropTables();
+		self::dropTables();
 		self::migrate();
 	}
 
-	private static function removal(): AppRemovalMapper {
-		return new AppRemovalMapper(Server::get(IDBConnection::class), Server::get(IAppConfig::class), Server::get(IJobList::class));
+	private static function dropTables(): void {
+		(new AppRemovalMapper(Server::get(IDBConnection::class), Server::get(IAppConfig::class), Server::get(IJobList::class)))->dropTables();
 	}
 
 	private static function migrate(): void {
@@ -125,7 +126,7 @@ final class SchemaUpgradeTest extends TestCase {
 	 * @param list<string> $migrations
 	 */
 	private function installRelease(string $version, array $migrations): void {
-		self::removal()->dropTables();
+		self::dropTables();
 		$connection = Server::get(Connection::class);
 		$schema = new SchemaWrapper($connection);
 		foreach ($this->fixture(self::FIXTURES . '/honeycomb-' . $version . '.json') as $name => ['columns' => $columns, 'indexes' => $indexes]) {

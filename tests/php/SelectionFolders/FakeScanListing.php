@@ -28,6 +28,8 @@ final class FakeScanListing implements ScanListing {
 	public static array $facts = [];
 	/** @var list<list<int>> */
 	public array $excludedCalls = [];
+	/** @var ?\Closure(): void called while the library is listed */
+	public ?\Closure $whileListing = null;
 
 	public function __construct() {
 		self::$facts = [];
@@ -64,6 +66,9 @@ final class FakeScanListing implements ScanListing {
 	#[\Override]
 	public function library(IUser $user, array $excludedFolderIds): array {
 		$this->excludedCalls[] = $excludedFolderIds;
+		if ($this->whileListing !== null) {
+			($this->whileListing)();
+		}
 		return array_values($this->library);
 	}
 }

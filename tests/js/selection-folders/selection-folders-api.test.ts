@@ -4,7 +4,7 @@
 import axios from '@nextcloud/axios'
 import { afterEach, describe, expect, it } from 'vitest'
 import { ApiResponseError } from '../../../src/api/core.ts'
-import { emptyFolders, folderCandidate, latestScan, latestTagRun, listCandidates, logTagRun, photoPlaces, removedTagRun, runScan, saveFolder, savePairFlags, startScan, startTagRun, stopScan, trashCopies, trashFolder } from '../../../src/selection-folders/selection-folders-api.ts'
+import { emptyFolders, folderCandidate, latestScan, latestTagRun, listCandidates, logTagRun, photoPlaces, readAheadPlace, removedTagRun, runScan, saveFolder, savePairFlags, startScan, startTagRun, stopScan, trashCopies, trashFolder } from '../../../src/selection-folders/selection-folders-api.ts'
 import { copyFacts, scanStatus } from './selection-folders-fixtures.ts'
 
 const BASE = '//index.php/apps/honeycomb/api/v1/selection-folders'
@@ -39,6 +39,16 @@ describe('the candidates', () => {
 		expect(sent[0]).toMatchObject({ method: 'get', url: `${BASE}/candidates` })
 
 		await expect(listCandidates()).rejects.toThrow(ApiResponseError)
+	})
+
+	// spec: SELFOLDERS-002.34
+	it('reads how far the reading ahead is and refuses another shape', async () => {
+		const sent = answer({ readAhead: { done: 3, total: 9 } }, { readAhead: null }, { readAhead: { done: '3', total: 9 } }, {})
+		await expect(readAheadPlace()).resolves.toEqual({ done: 3, total: 9 })
+		expect(sent[0]).toMatchObject({ method: 'get', url: `${BASE}/read-ahead` })
+		await expect(readAheadPlace()).resolves.toBeNull()
+		await expect(readAheadPlace()).rejects.toThrow(ApiResponseError)
+		await expect(readAheadPlace()).rejects.toThrow(ApiResponseError)
 	})
 
 	// spec: SELFOLDERS-001.3

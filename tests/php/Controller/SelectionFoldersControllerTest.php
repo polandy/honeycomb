@@ -17,13 +17,20 @@ use OCA\Honeycomb\SelectionFolders\FileNow;
 use OCA\Honeycomb\SelectionFolders\FolderTrashService;
 use OCA\Honeycomb\SelectionFolders\LogEntry;
 use OCA\Honeycomb\SelectionFolders\PhotoPlaces;
+use OCA\Honeycomb\SelectionFolders\ReadAhead;
+use OCA\Honeycomb\SelectionFolders\ReadAheadStates;
 use OCA\Honeycomb\SelectionFolders\ScanService;
+use OCA\Honeycomb\SelectionFolders\ScanStart;
 use OCA\Honeycomb\SelectionFolders\TagRunService;
 use OCA\Honeycomb\Tests\SelectionFolders\FakeFolderTrasher;
 use OCA\Honeycomb\Tests\SelectionFolders\FakeOriginalReader;
 use OCA\Honeycomb\Tests\SelectionFolders\FakePhotoReader;
+use OCA\Honeycomb\Tests\SelectionFolders\FakeReadAheadStore;
 use OCA\Honeycomb\Tests\SelectionFolders\FakeScanListing;
 use OCA\Honeycomb\Tests\SelectionFolders\FakeScanStore;
+use OCA\Honeycomb\Tests\SelectionFolders\FakeUserWork;
+use OCA\Honeycomb\Tests\Service\FakeLockingProvider;
+use OCA\Honeycomb\Tests\Service\FakeUserConfigValues;
 use OCA\Honeycomb\Tests\Service\FakeVisualHashStore;
 use OCA\Honeycomb\Tests\Service\TrashServiceFixtures;
 use OCP\AppFramework\Http;
@@ -34,16 +41,19 @@ use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use OCP\Lock\ILockingProvider;
 use OCP\Security\ISecureRandom;
 use PHPUnit\Framework\TestCase;
 
 /** The endpoints of the selection-folders scan (SELFOLDERS-001, 002, 003). */
 final class SelectionFoldersControllerTest extends TestCase {
+	use FakeUserConfigValues;
 	use TrashServiceFixtures;
 
 	private FakeScanStore $store;
 	private FakeScanListing $listing;
 	private FakeOriginalReader $reader;
+	private FakeLockingProvider $locks;
 	private FakeFolderTrasher $trasher;
 	private ?IUser $user;
 
@@ -53,6 +63,7 @@ final class SelectionFoldersControllerTest extends TestCase {
 		$this->listing = new FakeScanListing();
 		$this->reader = new FakeOriginalReader();
 		$this->trasher = new FakeFolderTrasher();
+		$this->locks = new FakeLockingProvider();
 		$this->listing->folders = [100 => '/selektion-trip-a-2010'];
 		$this->listing->addCopy(100, 1, '/selektion-trip-a-2010/a.jpg', 'h1');
 		$this->user = $this->userNamed('anna');
@@ -78,6 +89,11 @@ final class SelectionFoldersControllerTest extends TestCase {
 			}
 
 			#[\Override]
+			public function paths(IUser $user): array {
+				return [100 => '/selektion-trip-a-2010'];
+			}
+
+			#[\Override]
 			public function folder(IUser $user, string $path): array {
 				if ($path !== '/Trips/favourites') {
 					throw InvalidRequestException::because(Reason::BadPath, 'no folder');
@@ -86,7 +102,7 @@ final class SelectionFoldersControllerTest extends TestCase {
 			}
 		};
 		$scans = new ScanService($this->store, $this->listing, new FakePhotoReader(), $time, $random, new FakeVisualHashStore());
-		return new SelectionFoldersController(Application::APP_ID, $this->createStub(IRequest::class), ApiResponseFixture::make($session, $this->createStub(IRequest::class)), $scans, $candidates, new TagRunService($this->store, $time, $random), new CopyTrashService($this->store, $this->reader, $this->service([]), $this->originalsGuard(), $time), new FolderTrashService($this->store, $this->trasher, $this->originalsGuard()), new PhotoPlaces($this->reader));
+		return new SelectionFoldersController(Application::APP_ID, $this->createStub(IRequest::class), ApiResponseFixture::make($session, $this->createStub(IRequest::class)), $scans, $candidates, new TagRunService($this->store, $time, $random), new CopyTrashService($this->store, $this->reader, $this->service([]), $this->originalsGuard(), $time), new FolderTrashService($this->store, $this->trasher, $this->originalsGuard()), new ReadAhead($candidates, $this->listing, new FakePhotoReader(), $this->store, new FakeReadAheadStore(), new ReadAheadStates($this->userConfig()), new FakeVisualHashStore(), new FakeUserWork(), new FakeLockingProvider(), $time), new ScanStart($scans, $this->locks), new PhotoPlaces($this->reader));
 	}
 
 	/** @return array<array-key, mixed> */
@@ -113,6 +129,17 @@ final class SelectionFoldersControllerTest extends TestCase {
 
 		$this->assertSame(Http::STATUS_OK, $response->getStatus());
 		$this->assertSame('selektion-trip-a-2010', self::at(self::body($response), 'folders', 0, 'name'));
+	}
+
+	// spec: SELFOLDERS-002.34
+	public function testAnswersHowFarTheReadingAheadIs(): void {
+		$this->assertSame(['readAhead' => ['done' => 0, 'total' => 0]], self::body($this->controller()->readAhead()));
+
+		$this->userValues['anna']['selection_read_ahead'] = '{"done":12,"total":50,"complete":false,"nextAt":0}';
+		$this->assertSame(['readAhead' => ['done' => 12, 'total' => 50]], self::body($this->controller()->readAhead()));
+
+		$this->userValues['anna']['selection_read_ahead'] = '{"done":50,"total":50,"complete":true,"nextAt":0}';
+		$this->assertSame(['readAhead' => null], self::body($this->controller()->readAhead()));
 	}
 
 	// spec: SELFOLDERS-001.3
@@ -144,6 +171,18 @@ final class SelectionFoldersControllerTest extends TestCase {
 		$this->controller()->start([100]);
 
 		$this->assertTrue(self::body($this->controller()->stop('scan1'))['stopped']);
+	}
+
+	// spec: SELFOLDERS-002.31
+	public function testAStartHoldsTheLockTheReadingAheadGivesWayToWhileItLists(): void {
+		$held = [];
+		$this->listing->whileListing = function () use (&$held): void {
+			$held = $this->locks->held;
+		};
+		$this->controller()->start([100]);
+
+		$this->assertSame([ScanStart::lockKey('anna') => ILockingProvider::LOCK_SHARED], $held);
+		$this->assertSame([], $this->locks->held);
 	}
 
 	// spec: SELFOLDERS-002.20
@@ -229,6 +268,7 @@ final class SelectionFoldersControllerTest extends TestCase {
 			'GET /api/v1/selection-folders/candidates',
 			'GET /api/v1/selection-folders/folder',
 			'GET /api/v1/selection-folders/folders/empty',
+			'GET /api/v1/selection-folders/read-ahead',
 			'GET /api/v1/selection-folders/scans/latest',
 			'GET /api/v1/selection-folders/tag-runs/latest',
 			'GET /api/v1/selection-folders/tag-runs/{runId}',

@@ -11,6 +11,7 @@ use OCA\Honeycomb\Service\Lifecycle\UserRowStores;
 use OCA\Honeycomb\Tests\Immich\FakeAlbumDoneStore;
 use OCA\Honeycomb\Tests\Immich\FakeImmichDecisionStore;
 use OCA\Honeycomb\Tests\Immich\FakeImmichRetiredStore;
+use OCA\Honeycomb\Tests\SelectionFolders\FakeReadAheadStore;
 use OCA\Honeycomb\Tests\SelectionFolders\FakeScanStore;
 use OCA\Honeycomb\Tests\Service\FakeCleanupLogStore;
 use OCA\Honeycomb\Tests\Service\FakeCopyJobStore;
@@ -50,9 +51,10 @@ final class UserRowStoresTest extends TestCase {
 		$copies = new FakeCopyRecordStore();
 		$selectionFolders = new FakeScanStore();
 		$copyJobs = new FakeCopyJobStore();
+		$readAhead = new FakeReadAheadStore();
 
-		$all = (new UserRowStores($series, $xmpCache, $tags, $positions, $stats, $immich, $done, $flags, $hashes, $quality, $retired, $albumDone, $dismissals, $copies, $selectionFolders, $copyJobs, $folderKinds, $pairRules, $cleanupLog))->all();
+		$all = (new UserRowStores($series, $xmpCache, $tags, $positions, $stats, $immich, $done, $flags, $hashes, $quality, $retired, $albumDone, $dismissals, $copies, $selectionFolders, $copyJobs, $folderKinds, $pairRules, $cleanupLog, $readAhead))->all();
 
-		$this->assertSame([$series, $xmpCache, $tags, $positions, $stats, $immich, $done, $flags, $hashes, $quality, $retired, $albumDone, $dismissals, $copies, $selectionFolders, $copyJobs, $folderKinds, $pairRules, $cleanupLog], $all);
+		$this->assertSame([$series, $xmpCache, $tags, $positions, $stats, $immich, $done, $flags, $hashes, $quality, $retired, $albumDone, $dismissals, $copies, $selectionFolders, $copyJobs, $folderKinds, $pairRules, $cleanupLog, $readAhead], $all);
 	}
 }
