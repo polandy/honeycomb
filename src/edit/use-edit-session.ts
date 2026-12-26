@@ -5,6 +5,7 @@ import type { ListingEntry } from '../logic/listing.ts'
 import type { Picture } from '../logic/pairing.ts'
 import type { EditStep } from '../logic/undo.ts'
 import type { EditWrite } from '../logic/xmp/edit-merge.ts'
+import type { SidecarTrace } from '../logic/xmp/edit-take-back.ts'
 import type { EditContext } from './edit-context.ts'
 import type { EditSource } from './edit-source.ts'
 import type { PhotoTier } from './photo-source.ts'
@@ -67,6 +68,8 @@ export function useEditSession({ context, picture, next, saved, say, sayError }:
 	/** Counts the openings, so an answer for a picture no longer shown is dropped. */
 	let opening = 0
 	let saveFailed = false
+	/** What the failed saves since the last good one did to the sidecars. */
+	let traces: readonly SidecarTrace[] = []
 	/** The save that runs. */
 	let running: Promise<boolean> | null = null
 	let closeAuto = NO_MESSAGE
@@ -118,6 +121,7 @@ export function useEditSession({ context, picture, next, saved, say, sayError }:
 		closeAuto()
 		closeError()
 		saveFailed = false
+		traces = []
 		phase.value = EDIT_PHASE.LOADING
 		problem.value = null
 		isSharpening.value = false
@@ -193,7 +197,8 @@ export function useEditSession({ context, picture, next, saved, say, sayError }:
 		closeError = NO_MESSAGE
 		phase.value = EDIT_PHASE.SAVING
 		context.edits.put(shown, after)
-		const failed = await writeEdits(context.write, [{ picture: shown, edit: after, ...(orientation === before.orientation ? {} : { orientation }) }])
+		const { failed, traces: own } = await writeEdits(context.write, [{ picture: shown, edit: after, ...(orientation === before.orientation ? {} : { orientation }) }])
+		traces = [...traces, ...(own.get(shown) ?? [])]
 		phase.value = EDIT_PHASE.READY
 		if (failed.length > 0) {
 			saveFailed = true
@@ -205,7 +210,9 @@ export function useEditSession({ context, picture, next, saved, say, sayError }:
 		stored.value = after
 		session.open(settings, after.source, orientation)
 		context.edits.keep(shown, after)
-		saved(editStep([{ picture: shown, before, after }]), stepped)
+		const step = editStep([{ picture: shown, before, after, traces }])
+		traces = []
+		saved(step, stepped)
 		return true
 	}
 
