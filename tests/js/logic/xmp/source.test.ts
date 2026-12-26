@@ -27,6 +27,13 @@ describe('scopeOf', () => {
 
 		expect(scope).toEqual(new Map([['p', 'inner'], ['q', 'x&y//<>"\'&unknown;']]))
 	})
+
+	// spec: XMP-001.41
+	it('gives the default namespace under the empty prefix, the innermost winning', () => {
+		const root = scanXml('<a xmlns="outer"><b xmlns="inner"/></a>')
+
+		expect([scopeOf([root]), scopeOf([root, root.children[0] as never])]).toEqual([new Map([['', 'outer']]), new Map([['', 'inner']])])
+	})
 })
 
 describe('names and margins', () => {

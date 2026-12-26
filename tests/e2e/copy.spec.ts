@@ -62,6 +62,31 @@ test('copies one photo into a library folder with a busy button and a toast, and
 	expect(await trashLocations(page)).toContain(`${target}`)
 })
 
+// spec: MOVE-006.37
+test('copies the sidecar of a rating given just before', async ({ page }) => {
+	await page.goto('/index.php/apps/honeycomb/')
+	const id = randomUUID().slice(0, 8)
+	const [source, target] = [`CopyRated ${id}`, `CopyRated to ${id}`]
+	await createFolder(page, source)
+	await createFolder(page, target)
+	await upload(page, `${source}/IMG_0001.jpg`, JPEG)
+	await upload(page, `${source}/IMG_0002.jpg`, JPEG)
+	await cullFolder(page, source)
+	const dialog = await openCopy(page, ['IMG_0001'], 'Copy 1 photo')
+	await page.keyboard.press('4')
+	await pressBarAction(page, 'Copy…')
+	await chooseCopyTarget(dialog, target, 'Library')
+	const started = copyStarted(page)
+	await dialog.getByRole('button', { name: /^Copy \d files?$/ }).click()
+	await started
+	runCopyJobs()
+
+	await expect(page.getByRole('status').filter({ hasText: `1 photo copied to ${target}` })).toBeVisible()
+	const copied = await page.request.get(`/remote.php/dav/files/${ADMIN.username}/${target}/IMG_0001.jpg.xmp`)
+	expect(copied.status()).toBe(200)
+	expect(await copied.text()).toMatch(/xmp:Rating(>|=")4/)
+})
+
 test.describe('with a library root', () => {
 	// A hook, not `finally`: it keeps its own time when the test ran out of it, so no later spec sees the root.
 	test.afterEach(async ({ page }) => {

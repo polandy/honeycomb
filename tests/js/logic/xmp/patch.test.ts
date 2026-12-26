@@ -439,3 +439,67 @@ describe('writeSidecar: a layout that cannot be patched', () => {
 		expect(sidecarDecision(readXmp(written), false).flag).toBe('rejected')
 	})
 })
+
+describe('writeSidecar: a property that declares its own namespace', () => {
+	const XMP = 'http://ns.adobe.com/xap/1.0/'
+	/** A sidecar whose Description has the attributes and holds the body. */
+	const sidecar = (attributes: string, body: string) => new TextEncoder().encode(`<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="${RDF}"><rdf:Description rdf:about=""${attributes}>${body}</rdf:Description></rdf:RDF></x:xmpmeta>`)
+	const rated = (bytes: Uint8Array, rating: 0 | 4 | 5) => writeSidecar(bytes, { rating }, false, CANONICAL_TIME)
+	/** The rating elements and attributes in the text, by namespace. */
+	function ratingsOf(bytes: Uint8Array): string[] {
+		const description = descriptionOf(decoder.decode(bytes))
+		const attribute = description.getAttributeNS(XMP, 'Rating')
+		return [...(attribute === null || attribute === '' ? [] : [attribute]), ...[...description.getElementsByTagNameNS(XMP, 'Rating')].map((element) => element.textContent ?? '')]
+	}
+
+	// spec: XMP-001.41
+	it.each([
+		['on the element', ' xmlns:acme="urn:acme" acme:Kept="1"', `<xmp:Rating xmlns:xmp="${XMP}">2</xmp:Rating>`],
+		['as the default namespace on the element', ' xmlns:acme="urn:acme" acme:Kept="1"', `<Rating xmlns="${XMP}">2</Rating>`],
+		['as the default namespace on the Description', ` xmlns="${XMP}" xmlns:acme="urn:acme" acme:Kept="1"`, '<Rating>2</Rating>'],
+		['under a prefix the Description gives another namespace', ' xmlns:xmp="urn:acme" xmp:Kept="1"', `<xmp:Rating xmlns:xmp="${XMP}">2</xmp:Rating>`],
+	])('replaces the one value, declared %s, on every write', (_case, attributes, body) => {
+		const once = rated(sidecar(attributes, body), 4)
+		const twice = rated(once, 5)
+
+		expect(ratingsOf(once)).toEqual(['4'])
+		expect(ratingsOf(twice)).toEqual(['5'])
+		expect(readXmp(twice).conflicts).toEqual([])
+		expect(readXmp(twice).properties.get(xmpKey('urn:acme', 'Kept'))).toEqual(text('1'))
+		expect(decoder.decode(twice)).not.toContain('MetadataDate')
+	})
+
+	// spec: XMP-001.41
+	it('leaves an element alone whose own declaration gives the prefix another namespace', () => {
+		const written = rated(sidecar(` xmlns:xmp="${XMP}" xmp:Label="Red"`, '<xmp:Rating xmlns:xmp="urn:acme">2</xmp:Rating>'), 4)
+
+		expect(ratingsOf(written)).toEqual(['4'])
+		expect(readXmp(written).properties.get(xmpKey('urn:acme', 'Rating'))).toEqual(text('2'))
+	})
+
+	// spec: XMP-001.41
+	it('keeps the name and place of an element whose prefix the Description declares too', () => {
+		const written = decoder.decode(rated(sidecar(` xmlns:xap="${XMP}" xap:Label="Red"`, `<xap:Rating xmlns:xap="${XMP}">2</xap:Rating>`), 4))
+
+		expect(written).toContain('<xap:Rating>4</xap:Rating>')
+		expect(written.match(/xmlns:/g)).toHaveLength(3)
+	})
+
+	// spec: XMP-001.41
+	it('joins the Description whose element declares the namespace itself', () => {
+		const bytes = new TextEncoder().encode(`<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="${RDF}"><rdf:Description xmlns:acme="urn:acme" acme:Kept="1"/><rdf:Description><xmp:Label xmlns:xmp="${XMP}">Red</xmp:Label></rdf:Description></rdf:RDF></x:xmpmeta>`)
+
+		const [first, second] = new DOMParser().parseFromString(decoder.decode(rated(bytes, 4)), 'text/xml').getElementsByTagNameNS(RDF, 'Description')
+
+		expect(first!.hasAttributeNS(XMP, 'Rating')).toBe(false)
+		expect(second!.getElementsByTagNameNS(XMP, 'Rating')).toHaveLength(1)
+	})
+
+	// spec: XMP-001.41
+	it('removes a property that declares its own namespace', () => {
+		const written = writeSidecar(sidecar(' xmlns:acme="urn:acme" acme:Kept="1"', `<xmpDM:pick xmlns:xmpDM="${NAMESPACE.xmpDM}">1</xmpDM:pick>`), { flag: 'unflagged' }, false, CANONICAL_TIME)
+
+		expect(decoder.decode(written)).not.toContain('pick')
+		expect(sidecarDecision(readXmp(written), false).flag).toBe('unflagged')
+	})
+})

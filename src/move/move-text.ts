@@ -3,6 +3,7 @@
 import type { MoveFailure, MoveReport } from '../logic/move-report.ts'
 
 import { errorReasonOf, isOriginalsProtected, TrashBinOffError } from '../api/index.ts'
+import { neverSent, NOT_LISTED } from '../logic/move-report.ts'
 import { folderName } from '../logic/move-targets.ts'
 import { FlagsStillSavingError, RequestTimeoutError } from '../logic/timed-request.ts'
 import { formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
@@ -27,6 +28,8 @@ export function moveFailureReason(result: MoveFailure): string {
 			return t('honeycomb', 'No answer in time: it may have moved on the server')
 		case 'notSent':
 			return t('honeycomb', 'Not sent: an earlier request failed')
+		case NOT_LISTED:
+			return t('honeycomb', 'Not sent: its folder could not be listed again')
 		case 'movedBack':
 			return t('honeycomb', 'Moved back, because another file of this photo failed')
 		case 'otherStorage':
@@ -48,7 +51,7 @@ export function movedText(report: MoveReport, target: string): string {
 	const folder = folderName(target)
 	const moved = report.moved.length
 	if (report.failed.length > 0) {
-		const unsent = report.failed.filter(({ result }) => result === 'notSent').length
+		const unsent = report.failed.filter(({ result }) => neverSent(result)).length
 		const parts = [n('honeycomb', 'Moved {count} file to {folder}', 'Moved {count} files to {folder}', moved, { count: formatNumber(moved), folder }, PLAIN_TEXT)]
 		if (report.failed.length > unsent) {
 			parts.push(failedText(report.failed.length - unsent))

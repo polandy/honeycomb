@@ -62,7 +62,7 @@ describe('freshCheck', () => {
 		const listed = picturesOf([JPEG, OTHER])
 		const { seam } = api([JPEG])
 
-		expect(await freshCheck(seam, context().context)(listed, 'rejects')).toEqual({ passed: [listed[0]], skipped: [{ picture: listed[1], reason: 'changed' }] })
+		expect(await freshCheck(seam, context().context)(listed, 'rejects')).toEqual({ passed: [listed[0]], skipped: [{ picture: listed[1], reason: 'changed', gone: true }] })
 	})
 
 	// spec: DELETE-002.27
@@ -110,6 +110,15 @@ describe('freshCheck', () => {
 
 		expect(await freshCheck(api([RAW, JPEG]).seam, seeding)(bare, 'raws')).toEqual({ passed: bare, skipped: [] })
 		expect(await freshCheck(api([RAW, JPEG, RAW_SIDECAR]).seam, seeding)(withSidecar, 'rejects')).toEqual({ passed: withSidecar, skipped: [] })
+		expect(written).toEqual([])
+	})
+
+	// spec: MOVE-004.42
+	it('only checks the members without a flow, and seeds nothing', async () => {
+		const listed = picturesOf([RAW, JPEG, RAW_SIDECAR])
+		const { written, context: seeding } = context()
+
+		expect(await freshCheck(api([RAW, JPEG, RAW_SIDECAR]).seam, seeding)(listed)).toEqual({ passed: listed, skipped: [] })
 		expect(written).toEqual([])
 	})
 

@@ -18,10 +18,15 @@ export const RAWS_FLOW: DecisionFlow = 'raws'
 /** Why a picture is skipped instead of deleted (DELETE-002.16). */
 export type SkipReason = 'changed' | 'unlisted' | 'notRejected' | 'notRemovable' | 'jpegSidecar'
 
+/** The reason of a picture whose folder could not be listed. */
+export const UNLISTED: SkipReason = 'unlisted'
+
 /** A picture the fresh check kept out of the delete, and why. */
 export interface SkippedPicture {
 	readonly picture: Picture<ListingEntry>
 	readonly reason: SkipReason
+	/** Set when its files only left their folder and no new photo file joined them. */
+	readonly gone?: true
 }
 
 const ROOT = '/'
@@ -35,12 +40,15 @@ export function freshFolders(pictures: readonly Picture<ListingEntry>[]): string
 /** Each picture with its fresh listing, matched by its members; one whose members changed is skipped. */
 export function matchFresh(pictures: readonly Picture<ListingEntry>[], fresh: readonly Picture<ListingEntry>[]) {
 	const byMembers = new Map(fresh.map((picture) => [memberIds(picture).join(), picture]))
+	const byMember = new Map(fresh.flatMap((picture) => memberIds(picture).map((id) => [id, picture] as const)))
 	const matched: { readonly picture: Picture<ListingEntry>, readonly fresh: Picture<ListingEntry> }[] = []
 	const skipped: SkippedPicture[] = []
 	for (const picture of pictures) {
 		const found = byMembers.get(memberIds(picture).join())
 		if (found === undefined) {
-			skipped.push({ picture, reason: 'changed' })
+			const known = memberIds(picture)
+			const gone = known.flatMap((id) => byMember.get(id) ?? []).every((left) => memberIds(left).every((id) => known.includes(id)))
+			skipped.push({ picture, reason: 'changed', ...(gone ? { gone } : {}) })
 		} else {
 			matched.push({ picture, fresh: found })
 		}

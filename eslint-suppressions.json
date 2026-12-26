@@ -1787,7 +1787,7 @@
   },
   "src/move/move-text.ts": {
     "literals/no-magic-string": {
-      "count": 16
+      "count": 15
     }
   },
   "src/move/name-template-text.ts": {

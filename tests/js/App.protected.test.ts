@@ -19,7 +19,7 @@ import SettingsDialog from '../../src/components/SettingsDialog.vue'
 import ShortcutSheet from '../../src/components/ShortcutSheet.vue'
 import UndoToast from '../../src/components/UndoToast.vue'
 import { logger } from '../../src/shared/logger.ts'
-import { decidedRows, mountApp, openCull, stored, toolbarProps } from './app-cull.ts'
+import { decidedRows, ENTRIES, mountApp, openCull, stored, toolbarProps } from './app-cull.ts'
 import { DialogStub } from './components/stubs.ts'
 import { fakeScheduler } from './fake-scheduler.ts'
 import { allMoved } from './move-fixtures.ts'
@@ -41,7 +41,7 @@ async function openApp(originalsProtected: boolean, decisions: StoredDecision[] 
 		return answer === null ? allMoved()(request) : answer(request)
 	}
 	const probeTargets = async (folders: readonly string[], sources: readonly string[]): Promise<Probe> => ({ folders: folders.map((path) => ({ path, storage: '/', children: [] })), sources: sources.map((path) => ({ path, storage: '/' })) })
-	const mounted = mountApp({ originalsProtected: () => originalsProtected, trashPictures, move: { probeTargets, movePictures }, schedule: fakeScheduler().schedule, loadSettings: async () => ({ moveJobCodes: ['Trip'] }) }, decisions, { NcDialog: DialogStub, ShortcutSheet: true })
+	const mounted = mountApp({ originalsProtected: () => originalsProtected, trashPictures, move: { probeTargets, movePictures }, listEntries: async () => ({ entries: ENTRIES }), schedule: fakeScheduler().schedule, loadSettings: async () => ({ moveJobCodes: ['Trip'] }) }, decisions, { NcDialog: DialogStub, ShortcutSheet: true })
 	await openCull(mounted.wrapper)
 	return { ...mounted, trashed, moved }
 }

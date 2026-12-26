@@ -148,7 +148,9 @@ first try as the one to undo to, unless the photo was edited in between. This ho
 - **Given** copied settings and a target picture with its own settings
 - **When** the user pastes (`Shift+V` or *Paste settings*)
 - **Then** every checked setting takes the copied value, also a neutral one, and every other
-  setting of the target stays as it was; the paste is one undo step and its toast says
+  setting of the target stays as it was, also one saved on another device, in another tab or by
+  another program since this page read or saved the picture: the paste reads the sidecars from the
+  server, and once more when they change under its write; the paste is one undo step and its toast says
   "Pasted N settings" with *Undo*, naming white balance or profile where they stayed; between a RAW
   and a rendered picture EDIT-012.3 narrows this
 
@@ -186,7 +188,8 @@ first try as the one to undo to, unless the photo was edited in between. This ho
   has no edit, or a photo in Immich) and the failed pictures by name; *Stop* ends after the picture
   in flight and says how many were done; a second paste is refused while it runs, *Try again* pastes
   onto the failed ones, and *Undo* takes back every photo not edited since, here, on another device
-  or in another tab, on all its sidecars.
+  or in another tab, on all its sidecars. A picture whose sidecars change again under the second
+  write, or cannot be read from the server, counts as failed and keeps what they hold.
   With no photo that can be edited *Paste settings* is dimmed with "None of the selected photos can
   be edited"
 
@@ -212,3 +215,4 @@ users.
 | 2026-12-23 | The selection and paste logic of .4, .8 and .9 (T11); the dialog, the toasts and Rotate and Flip come with T16. Noise reduction is in Detail |
 | 2026-12-24 | The dialog, the toasts, *Copy to next* and the job (T16): what is copied and where it is pasted, Rotate and Flip as they stand on the source, going on to the next photo (.10), *Try again* and *Undo* of the job, which keeps an edit made after the paste (.12) |
 | 2026-12-25 | *Undo* of the job reads the sidecars from the server and leaves a photo edited elsewhere, also when it changes under the write (.12) |
+| 2026-12-26 | A paste reads the sidecars from the server, so it keeps settings saved elsewhere (.8, .12) |

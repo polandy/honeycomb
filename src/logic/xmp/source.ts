@@ -34,6 +34,8 @@ export interface SourceElement {
 
 type Building = { -readonly [Field in keyof SourceElement]: SourceElement[Field] } & { children: SourceElement[] }
 
+/** The attribute that binds the default namespace. */
+const DEFAULT_DECLARATION = 'xmlns'
 const NAME = /[^\s/>]+/y
 const ATTRIBUTE = /(\s*)([^\s=/>]+)\s*=\s*(["'])/y
 const TAG_END = /\s*(\/?)>/y
@@ -69,12 +71,12 @@ export function scanXml(source: string): SourceElement {
 	return root as SourceElement // cast: readXmp has checked the text holds a root element
 }
 
-/** The namespace URIs the element and its ancestors bind, by prefix, the innermost winning. */
+/** The namespace URIs the element and its ancestors bind, by prefix, the default one under '', the innermost winning. */
 export function scopeOf(path: readonly SourceElement[]): Map<string, string> {
 	const scope = new Map<string, string>()
 	for (const element of path) {
 		for (const attribute of element.attributes) {
-			if (attribute.name.startsWith(DECLARATION)) {
+			if (attribute.name === DEFAULT_DECLARATION || attribute.name.startsWith(DECLARATION)) {
 				scope.set(attribute.name.slice(DECLARATION.length), decodeValue(attribute.value))
 			}
 		}

@@ -3,7 +3,7 @@
 import type { XmpFields, XmpNode, XmpPacket } from './model.ts'
 import type { SourceAttribute, SourceElement } from './source.ts'
 
-import { NAMESPACE, PREFERRED_PREFIXES, xmpKey, xmpName } from './model.ts'
+import { NAMESPACE, PREFERRED_PREFIXES, xmpName } from './model.ts'
 import { escapeAttribute, serializeProperty } from './serialize.ts'
 import { DECLARATION, localOf, marginAt, prefixOf, scanXml, scopeOf } from './source.ts'
 
@@ -126,7 +126,10 @@ function propertyEdits(source: string, key: string, node: XmpNode | null, filePr
 	}
 	const prefixes = prefixesFor(source, description, key, node, filePrefixes)
 	const margin = marginAt(source, target.start)
-	return [{ start: target.start, end: target.end, text: serializeProperty(target.name, node, margin, unitOf(source, description), prefixes.chosen) }, ...prefixes.declarations]
+	const prefix = prefixOf(target.name)
+	// The rewritten element drops its own declarations, so its prefix counts only as the description binds it.
+	const name = prefix !== '' && description.scope.get(prefix) === xmpName(key).namespace ? target.name : prefixes.name
+	return [{ start: target.start, end: target.end, text: serializeProperty(name, node, margin, unitOf(source, description), prefixes.chosen) }, ...prefixes.declarations]
 }
 
 /** The edits that add a property missing from the file: an attribute where the description has some or no children, else an element after its last child. */
@@ -162,7 +165,7 @@ function prefixesFor(source: string, description: Description, key: string, node
 	const namespaces = new Set<string>()
 	collectNamespaces(node, namespaces)
 	namespaces.delete(NAMESPACE.xml)
-	const bound = new Map([...scope].map(([prefix, namespace]) => [namespace, prefix]))
+	const bound = new Map([...scope].filter(([prefix]) => prefix !== '').map(([prefix, namespace]) => [namespace, prefix]))
 	const taken = new Set(scope.keys())
 	const declarations: Edit[] = []
 	const last = [...element.attributes].reverse().find((attribute) => attribute.name.startsWith(DECLARATION))
@@ -230,17 +233,29 @@ function isRdf(element: SourceElement, scope: ReadonlyMap<string, string>, local
 
 /** Where the property stands in a description, as attribute or as child element. */
 function occurrences(description: Description, key: string): Occurrence[] {
-	const keyOf = (name: string) => xmpKey(description.scope.get(prefixOf(name)) ?? '', localOf(name))
+	const { namespace, local } = xmpName(key)
+	const { attributes, children } = heldIn(description, namespace)
 	return [
-		...description.element.attributes.filter((attribute) => isPropertyAttribute(attribute.name) && keyOf(attribute.name) === key).map((attribute) => ({ description, attribute })),
-		...description.element.children.filter((child) => keyOf(child.name) === key).map((element) => ({ description, element })),
+		...attributes.filter(({ name }) => localOf(name) === local).map((attribute) => ({ description, attribute })),
+		...children.filter(({ name }) => localOf(name) === local).map((element) => ({ description, element })),
 	]
+}
+
+/** The property attributes and the child elements of a description in the namespace; a child's own declarations count for its name. */
+function heldIn({ element, scope }: Description, namespace: string): { readonly attributes: readonly SourceAttribute[], readonly children: readonly SourceElement[] } {
+	return {
+		attributes: element.attributes.filter(({ name }) => isPropertyAttribute(name) && scope.get(prefixOf(name)) === namespace),
+		children: element.children.filter((child) => new Map([...scope, ...scopeOf([child])]).get(prefixOf(child.name)) === namespace),
+	}
 }
 
 /** The description holding a property of the key's namespace, which a new property joins. */
 function targetOf(descriptions: readonly Description[], key: string): Description | undefined {
 	const { namespace } = xmpName(key)
-	return descriptions.find(({ element, scope }) => [...element.attributes, ...element.children].some(({ name }) => scope.get(prefixOf(name)) === namespace))
+	return descriptions.find((description) => {
+		const { attributes, children } = heldIn(description, namespace)
+		return attributes.length + children.length > 0
+	})
 }
 
 /** Whether an attribute of a description is a property, not a declaration, `rdf:` or `xml:` attribute. */
