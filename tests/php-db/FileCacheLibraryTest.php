@@ -111,7 +111,7 @@ final class FileCacheLibraryTest extends DbTestCase {
 		$this->assertSame([''], $paths('100%'));
 	}
 
-	// spec: SELFOLDERS-001.15
+	// spec: SELFOLDERS-001.15, FOLDERS-005.12
 	public function testLeavesOutAFolderAdvancedPermissionsDenyWithEverythingBelow(): void {
 		$this->files(['Team/a.jpg', 'Team/open/b.jpg', 'Team/secret/c.jpg', 'Team/secret/inner/d.jpg', 'Team/secretary/e.jpg']);
 
@@ -120,7 +120,7 @@ final class FileCacheLibraryTest extends DbTestCase {
 		$this->assertSame(['' => Constants::PERMISSION_ALL, '/open' => Constants::PERMISSION_READ, '/secretary' => Constants::PERMISSION_ALL], array_column(array_map(static fn (LibraryFolder $folder): array => [$folder->path, $folder->permissions], $folders), 1, 0));
 	}
 
-	// spec: SELFOLDERS-001.15
+	// spec: SELFOLDERS-001.15, FOLDERS-005.12
 	public function testListsNothingOfARootAdvancedPermissionsDeny(): void {
 		$this->files(['Team/a.jpg', 'Team/open/b.jpg']);
 
