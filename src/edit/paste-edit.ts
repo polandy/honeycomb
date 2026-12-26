@@ -8,6 +8,7 @@ import type { Picture } from '../logic/pairing.ts'
 import type { SidecarFailure } from '../logic/sidecar-sync.ts'
 import type { EditChange } from '../logic/undo.ts'
 import type { EditWrite } from '../logic/xmp/edit-merge.ts'
+import type { SidecarTrace } from '../logic/xmp/edit-take-back.ts'
 import type { FreshRead } from '../sidecars/edit-read.ts'
 import type { EditClip } from './edit-clipboard.ts'
 import type { PasteContext } from './take-back.ts'
@@ -103,6 +104,7 @@ function targetCount(picture: Picture<ListingEntry>): number {
 /** Pastes onto one picture and shows it at once, on what the server holds and again on the sidecars that changed under the write; `earlier` is its failed try, whose edit before stays the one to undo to. */
 async function pasteOnto(context: PasteContext, picture: Picture<ListingEntry>, clip: EditClip, earlier: TriedPaste | undefined): Promise<Pick<PasteResult, 'written' | 'failed' | 'tried'>> {
 	let kept = earlier
+	let traces: readonly SidecarTrace[] = []
 	let fresh: FreshRead = {}
 	for (let write = 1; ; write++) {
 		const current = await readSaved(context, picture, fresh)
@@ -112,16 +114,20 @@ async function pasteOnto(context: PasteContext, picture: Picture<ListingEntry>, 
 		const former = earlier === undefined ? null : formerEdit(earlier, current)
 		const before = former ?? current
 		const change = { picture, before, after: pastedEdit(before, clip) }
-		const failed = await saveEdit(context, picture, change.after, isTurned(change), true)
+		const { failed, traces: own } = await saveEdit(context, { picture, edit: change.after }, isTurned(change), true)
+		// An edit made since the failed try makes that try no part of this step.
+		traces = [...(write === 1 && former !== null ? earlier?.traces ?? [] : traces), ...own]
 		if (failed.length === 0) {
-			return { written: [change], failed, tried: [] }
+			return { written: [{ ...change, traces }], failed, tried: [] }
 		}
 		const reached = failed.length < targetCount(picture)
 		if (reached) {
 			fireAndLog(context.edits.reload(picture), 'read the edit after a paste that reached one sidecar')
 		}
 		if (kept?.reached !== true || (former === null && (reached || kept === earlier))) {
-			kept = { ...change, reached }
+			kept = { ...change, traces, reached }
+		} else if (own.length > 0) {
+			kept = { ...kept, traces }
 		}
 		const changed = failed.filter(({ reason }) => reason === CHANGED_MEANWHILE)
 		if (changed.length < failed.length || write === PASTE_WRITES) {

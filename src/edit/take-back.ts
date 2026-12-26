@@ -5,8 +5,9 @@ import type { Picture } from '../logic/pairing.ts'
 import type { SidecarFailure, SidecarFailureReason } from '../logic/sidecar-sync.ts'
 import type { EditChange } from '../logic/undo.ts'
 import type { EditWrite } from '../logic/xmp/edit-merge.ts'
+import type { SidecarTrace } from '../logic/xmp/edit-take-back.ts'
 import type { FreshRead } from '../sidecars/edit-read.ts'
-import type { EditContext } from './edit-context.ts'
+import type { EditContext, EditSaved, PictureEdit } from './edit-context.ts'
 
 import { cachedEdit } from '../logic/edit/cached-edit.ts'
 import { imageMember } from '../logic/image-tiers.ts'
@@ -45,7 +46,7 @@ const FAILED: SidecarFailureReason = 'failed'
 export const CHANGED_MEANWHILE: SidecarFailureReason = 'changed'
 
 /** The edit as a sidecar states it, so that one read back equals the one written. */
-const textOf = (edit: EditWrite) => cachedEdit(mergeEdit(EMPTY_PACKET, edit))
+export const editText = (edit: EditWrite) => cachedEdit(mergeEdit(EMPTY_PACKET, edit))
 
 /** Whether the change turned the photo. */
 export const isTurned = ({ before, after }: Omit<EditChange, 'picture'>) => before.orientation !== after.orientation
@@ -54,7 +55,7 @@ export const isTurned = ({ before, after }: Omit<EditChange, 'picture'>) => befo
 export function formerEdit(change: EditChange, current: EditWrite): EditWrite | null {
 	const states = [change.before, change.after]
 	const isTurnedBack = isTurned(change)
-	const isKnown = states.some((state) => textOf(state) === textOf(current)) && (!isTurnedBack || states.some(({ orientation }) => orientation === current.orientation))
+	const isKnown = states.some((state) => editText(state) === editText(current)) && (!isTurnedBack || states.some(({ orientation }) => orientation === current.orientation))
 	return !isKnown ? null : isTurnedBack ? change.before : inOrientation(change.before, current.orientation)
 }
 
@@ -74,16 +75,17 @@ export async function readSaved(context: PasteContext, picture: Picture<ListingE
 	}
 }
 
-/** Shows the edit at once and writes it, with the photo's orientation where it `turns`; answers the sidecars that failed. */
-export async function saveEdit(context: PasteContext, picture: Picture<ListingEntry>, edit: EditWrite, turns: boolean, asRead = false): Promise<readonly SidecarFailure[]> {
+/** Shows the edit at once and writes it, with the photo's orientation where it `turns`; answers the sidecars that failed and what it did. */
+export async function saveEdit(context: PasteContext, change: Omit<PictureEdit, 'orientation'>, turns: boolean, asRead = false): Promise<{ readonly failed: EditSaved['failed'], readonly traces: readonly SidecarTrace[] }> {
+	const { picture, edit } = change
 	context.edits.put(picture, edit)
-	const failed = await writeEdits(context.write, [{ picture, edit, ...(turns ? { orientation: edit.orientation } : {}) }], asRead)
+	const { failed, traces } = await writeEdits(context.write, [{ ...change, ...(turns ? { orientation: edit.orientation } : {}) }], asRead)
 	if (failed.length > 0) {
 		context.edits.takeBack(picture, edit)
 	} else {
 		context.edits.keep(picture, edit)
 	}
-	return failed
+	return { failed, traces: traces.get(picture) ?? [] }
 }
 
 /** Writes the edits before a paste back, one picture at a time; a picture edited since keeps that edit (EDIT-006.12). */
@@ -107,23 +109,27 @@ async function takenBack(change: EditChange, answer: TakenBack, context: PasteCo
 	const { picture } = change
 	const turns = isTurned(change)
 	let fresh: FreshRead = {}
+	let undone = change.undone ?? []
+	/** The change for another try, with what this one did already. */
+	const left = () => (undone.length === 0 ? change : { ...change, undone })
 	for (let write = 1; ; write++) {
 		const current = await readSaved(context, picture, fresh)
 		if ('reason' in current) {
-			return { ...answer, failed: [...answer.failed, current], left: [...answer.left, change] }
+			return { ...answer, failed: [...answer.failed, current], left: [...answer.left, left()] }
 		}
 		const former = formerEdit(change, current)
 		if (former === null) {
 			fireAndLog(context.edits.reload(picture), 'read the edit of a photo an undo left')
 			return { ...answer, skipped: [...answer.skipped, { picture, reason: CHANGED }] }
 		}
-		const failed = await saveEdit(context, picture, former, turns, true)
+		const { failed, traces } = await saveEdit(context, { picture, edit: former, takesBack: change.traces }, turns, true)
+		undone = [...undone, ...traces]
 		if (failed.length === 0) {
-			return { ...answer, taken: [...answer.taken, { picture, before: turns ? change.after : inOrientation(change.after, current.orientation), after: former }] }
+			return { ...answer, taken: [...answer.taken, { picture, before: turns ? change.after : inOrientation(change.after, current.orientation), after: former, traces: undone }] }
 		}
 		const changed = failed.filter(({ reason }) => reason === CHANGED_MEANWHILE)
 		if (changed.length < failed.length || write === UNDO_WRITES) {
-			return { ...answer, failed: [...answer.failed, ...failed], left: [...answer.left, change] }
+			return { ...answer, failed: [...answer.failed, ...failed], left: [...answer.left, left()] }
 		}
 		fresh = { paths: new Set(changed.map(({ path }) => path)) }
 	}

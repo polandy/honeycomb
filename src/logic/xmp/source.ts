@@ -1,6 +1,9 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+/** How the attribute that declares a prefix starts. */
+export const DECLARATION = 'xmlns:'
+
 /** An attribute where it stands in the text: its qualified name, raw value and offsets. */
 export interface SourceAttribute {
 	readonly name: string
@@ -73,8 +76,8 @@ export function scopeOf(path: readonly SourceElement[]): Map<string, string> {
 	const scope = new Map<string, string>()
 	for (const element of path) {
 		for (const attribute of element.attributes) {
-			if (attribute.name === DEFAULT_DECLARATION || attribute.name.startsWith('xmlns:')) {
-				scope.set(attribute.name.slice('xmlns:'.length), decodeValue(attribute.value))
+			if (attribute.name === DEFAULT_DECLARATION || attribute.name.startsWith(DECLARATION)) {
+				scope.set(attribute.name.slice(DECLARATION.length), decodeValue(attribute.value))
 			}
 		}
 	}
