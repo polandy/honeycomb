@@ -224,6 +224,7 @@ final class FakeScanStore implements ScanStore {
 				}
 			}
 		}
+		usort($found, static fn (LogEntry $a, LogEntry $b): int => $a->recordedAt <=> $b->recordedAt);
 		return $found;
 	}
 
