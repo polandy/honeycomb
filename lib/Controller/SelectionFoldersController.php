@@ -12,6 +12,7 @@ use OCA\Honeycomb\SelectionFolders\CopyTrashService;
 use OCA\Honeycomb\SelectionFolders\FolderNotEmptyException;
 use OCA\Honeycomb\SelectionFolders\FolderNotTrashedException;
 use OCA\Honeycomb\SelectionFolders\FolderTrashService;
+use OCA\Honeycomb\SelectionFolders\ReadAhead;
 use OCA\Honeycomb\SelectionFolders\ScanNotFoundException;
 use OCA\Honeycomb\SelectionFolders\ScanService;
 use OCA\Honeycomb\SelectionFolders\TagRunNotFoundException;
@@ -45,6 +46,7 @@ final class SelectionFoldersController extends Controller {
 		private TagRunService $tagRuns,
 		private CopyTrashService $copies,
 		private FolderTrashService $folders,
+		private ReadAhead $ahead,
 	) {
 		parent::__construct($appName, $request);
 	}
@@ -54,6 +56,13 @@ final class SelectionFoldersController extends Controller {
 	#[FrontpageRoute(verb: 'GET', url: '/api/v1/selection-folders/candidates')]
 	public function candidates(): Response {
 		return $this->api->forUser(fn (IUser $user): Response => new JSONResponse(['folders' => $this->candidates->candidates($user)]));
+	}
+
+	/** How far the reading ahead is, `{readAhead: null}` once it is complete or without a candidate (SELFOLDERS-002.34). */
+	#[NoAdminRequired]
+	#[FrontpageRoute(verb: 'GET', url: '/api/v1/selection-folders/read-ahead')]
+	public function readAhead(): Response {
+		return $this->api->forUser(fn (IUser $user): Response => new JSONResponse(['readAhead' => $this->ahead->progress($user)]));
 	}
 
 	/** A folder the user adds (SELFOLDERS-001.3). */

@@ -7,6 +7,8 @@ declare(strict_types=1);
 
 namespace OCA\Honeycomb\SelectionFolders;
 
+use OCA\Honeycomb\Db\InsertStatements;
+use OCA\Honeycomb\Db\UserRowQueries;
 use OCP\DB\QueryBuilder\IParameter;
 use OCP\DB\QueryBuilder\IQueryBuilder;
 use OCP\IDBConnection;
@@ -14,6 +16,8 @@ use OCP\IDBConnection;
 /** The module's tables `honeycomb_selfolders_*` (ADR 0104); the run log is ADR 0107. */
 final class SelectionFoldersMapper implements ScanStore {
 	use FileRowColumns;
+	use FileRowReads;
+	use UserRowQueries;
 
 	private const string FOLDERS = 'honeycomb_selfolders_folders';
 	private const string FILES = 'honeycomb_selfolders_files';
@@ -24,17 +28,18 @@ final class SelectionFoldersMapper implements ScanStore {
 	/** Ids per `IN` list, below every database's limit. */
 	private const int CHUNK = 500;
 
+	private readonly ReadAheadStore $ahead;
+
 	/** @psalm-suppress PossiblyUnusedMethod Nextcloud constructs it. */
-	public function __construct(
-		private IDBConnection $db,
-	) {
+	public function __construct(IDBConnection $db) {
+		$this->db = $db;
+		$this->ahead = new ReadAheadMapper($db);
 	}
 
 	#[\Override]
 	public function forgetUser(string $userId): void {
 		foreach ([self::FOLDERS, self::FILES, self::PAIRS, self::LOG] as $table) {
-			$query = $this->db->getQueryBuilder();
-			$query->delete($table)->where($query->expr()->eq('user_id', $query->createNamedParameter($userId)))->executeStatement();
+			$this->deleteUserRows($table, $userId);
 		}
 	}
 
@@ -42,7 +47,7 @@ final class SelectionFoldersMapper implements ScanStore {
 	public function folders(string $userId): array {
 		$folders = [];
 		foreach ($this->userRows(self::FOLDERS, $userId) as $row) {
-			$folders[] = new FolderRow((int)$row['folder_id'], (string)$row['path'], (bool)($row['included'] ?? true), self::text($row['trip']), (string)$row['scan_id'], (string)$row['scan_pass'], (int)$row['started_at'], self::integer($row['scanned_at']), (bool)$row['stopped'], self::text($row['kind']));
+			$folders[] = new FolderRow((int)$row['folder_id'], (string)$row['path'], (bool)($row['included'] ?? true), self::text($row['trip']), (string)$row['scan_id'], (string)$row['scan_pass'], (int)$row['started_at'], self::integer($row['scanned_at']), (bool)$row['stopped'], self::text($row['kind']), self::integer($row['worked_at']));
 		}
 		usort($folders, static fn (FolderRow $a, FolderRow $b): int => FolderPathOrder::compare($a->path, $b->path));
 		return $folders;
@@ -58,7 +63,7 @@ final class SelectionFoldersMapper implements ScanStore {
 			}
 			$this->deleteWhere(self::FOLDERS, $userId, 'folder_id', array_values(array_diff(array_keys($kept), array_keys($folders))));
 			foreach ($folders as $folderId => $path) {
-				$values = ['path' => $path, 'scan_id' => $scanId, 'scan_pass' => ScanService::COPIES, 'started_at' => $now, 'scanned_at' => null, 'stopped' => false];
+				$values = ['path' => $path, 'scan_id' => $scanId, 'scan_pass' => ScanService::COPIES, 'started_at' => $now, 'scanned_at' => null, 'stopped' => false, 'worked_at' => $now];
 				if (isset($kept[$folderId])) {
 					$this->update(self::FOLDERS, $userId, 'folder_id', $folderId, $values);
 				} else {
@@ -73,8 +78,8 @@ final class SelectionFoldersMapper implements ScanStore {
 	}
 
 	#[\Override]
-	public function setPass(string $userId, string $scanId, string $pass, ?int $scannedAt): void {
-		$this->update(self::FOLDERS, $userId, 'scan_id', $scanId, ['scan_pass' => $pass, 'scanned_at' => $scannedAt]);
+	public function setPass(string $userId, string $scanId, string $pass, ?int $scannedAt, int $now): void {
+		$this->update(self::FOLDERS, $userId, 'scan_id', $scanId, ['scan_pass' => $pass, 'scanned_at' => $scannedAt, 'worked_at' => $now]);
 	}
 
 	#[\Override]
@@ -100,24 +105,34 @@ final class SelectionFoldersMapper implements ScanStore {
 	}
 
 	#[\Override]
+	public function filled(string $userId, array $rows): array {
+		$ahead = $this->ahead->find($userId, array_map(static fn (FileRow $row): int => $row->fileId, $rows));
+		return array_map(static fn (FileRow $row): FileRow => isset($ahead[$row->fileId]) ? $row->filledFrom($ahead[$row->fileId]->withoutFailures()) : $row, $rows);
+	}
+
+	#[\Override]
 	public function replaceFiles(string $userId, array $rows): void {
 		$old = [];
 		foreach ($this->files($userId) as $row) {
 			$old[$row->fileId] = $row;
 		}
+		$ahead = $this->ahead->all($userId);
+		$gone = $old;
+		$changed = [];
+		foreach ($rows as $row) {
+			$before = $old[$row->fileId] ?? null;
+			$kept = $before === null ? $row : $row->filledFrom($before);
+			$kept = isset($ahead[$row->fileId]) ? $kept->filledFrom($ahead[$row->fileId]->withoutFailures()) : $kept;
+			if ($before === null || self::fileValues($kept) !== self::fileValues($before)) {
+				$changed[$row->fileId] = $kept;
+			} else {
+				unset($gone[$row->fileId]);
+			}
+		}
 		$this->db->beginTransaction();
 		try {
-			$listed = [];
-			foreach ($rows as $row) {
-				$listed[$row->fileId] = true;
-				$before = $old[$row->fileId] ?? null;
-				if ($before === null) {
-					$this->insert(self::FILES, ['user_id' => $userId, ...self::fileValues($row)]);
-				} elseif (self::fileValues($before->relisted($row)) !== self::fileValues($before)) {
-					$this->update(self::FILES, $userId, 'file_id', $row->fileId, self::fileValues($before->relisted($row)));
-				}
-			}
-			$this->deleteWhere(self::FILES, $userId, 'file_id', array_values(array_diff(array_keys($old), array_keys($listed))));
+			$this->deleteWhere(self::FILES, $userId, 'file_id', array_keys($gone));
+			$this->insertFiles($userId, array_values($changed));
 			$this->db->commit();
 		} catch (\Throwable $failure) {
 			$this->db->rollBack();
@@ -360,6 +375,17 @@ final class SelectionFoldersMapper implements ScanStore {
 			$query->setValue($column, self::parameter($query, $value));
 		}
 		$query->executeStatement();
+	}
+
+	/**
+	 * Inserts many rows with few statements: a first scan lists the whole library.
+	 * @param list<FileRow> $rows
+	 */
+	private function insertFiles(string $userId, array $rows): void {
+		$types = ['user_id' => IQueryBuilder::PARAM_STR, ...array_fill_keys(array_keys(self::fileValues(FileRow::listed(0, '', 0, null, '', 0, '', ''))), IQueryBuilder::PARAM_STR)];
+		$types = [...$types, ...array_fill_keys(['file_id', 'picture_id', 'folder_id', 'size'], IQueryBuilder::PARAM_INT), 'unreadable' => IQueryBuilder::PARAM_BOOL];
+		$values = array_map(static fn (FileRow $row): array => ['user_id' => $userId] + self::fileValues($row), $rows);
+		$this->insertRows(new InsertStatements(self::FILES, $types), $values);
 	}
 
 	private function exists(string $table, string $userId, string $keyColumn, int $key): bool {

@@ -16,7 +16,12 @@ trait FileRowColumns {
 	/** Between the `DocumentID`s and the `OriginalDocumentID`s in `document_ids`. */
 	private const string ORIGINALS = "\x1E";
 
-	/** @return array<string, mixed> the columns of the row, its user aside */
+	/** What the stored `exif_key` of a row read in the current format starts with. */
+	private static function readPrefix(): string {
+		return self::READ_FORMAT . self::FIELD;
+	}
+
+	/** @return array<string, scalar|null> the columns of the row, its user aside */
 	private static function fileValues(FileRow $row): array {
 		return [
 			'file_id' => $row->fileId,
@@ -31,7 +36,7 @@ trait FileRowColumns {
 			'unreadable' => $row->unreadable,
 			'document_ids' => self::documents($row->documentIds),
 			'derived_ids' => self::joined($row->documentIds->derived),
-			'exif_key' => $row->readEtag === null ? null : self::READ_FORMAT . self::FIELD . ($row->exif?->index() ?? ''),
+			'exif_key' => $row->readEtag === null ? null : self::readPrefix() . ($row->exif?->index() ?? ''),
 			'exif_subsec' => $row->exif?->subSec,
 			'content_hash' => $row->contentHash,
 			'pixel_hash' => $row->pixelHash,

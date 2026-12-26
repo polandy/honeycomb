@@ -29,7 +29,7 @@ final readonly class ScanReport {
 	 * @return Status
 	 */
 	public function status(string $userId, string $scanId): array {
-		return $this->statusOf($this->store->folders($userId), $this->store->files($userId), $this->scanPairs($userId, $scanId), $scanId);
+		return $this->statusOf($userId, $this->store->folders($userId), $this->store->copies($userId), $this->scanPairs($userId, $scanId), $scanId);
 	}
 
 	/** @return Latest */
@@ -39,11 +39,11 @@ final readonly class ScanReport {
 			return ['scan' => null, 'folders' => [], 'copies' => []];
 		}
 		$scanId = $folders[0]->scanId;
-		$files = $this->store->files($userId);
+		$copies = $this->store->copies($userId);
 		$pairs = $this->scanPairs($userId, $scanId);
-		$status = $this->statusOf($folders, $files, $pairs, $scanId);
-		$pictures = ScanService::pictures($files);
-		$originals = $this->taggedOriginals($userId, $files);
+		$status = $this->statusOf($userId, $folders, $copies, $pairs, $scanId);
+		$pictures = ScanService::pictures($copies) + ScanService::pictures($this->store->pictureRows($userId, array_merge(...array_map(static fn (PairRow $pair): array => $pair->originals, array_values($pairs)))));
+		$originals = $this->taggedOriginals($userId);
 		return [
 			'scan' => $status,
 			'folders' => array_map(static fn (FolderRow $folder): array => [
@@ -81,23 +81,23 @@ final readonly class ScanReport {
 
 	/**
 	 * The paths of the originals the latest tag run tagged and did not take off, by selection folder: where the trip's photos lie once the copies are gone (SELFOLDERS-006.3).
-	 * @param list<FileRow> $files
 	 * @return array<int, list<string>>
 	 */
-	private function taggedOriginals(string $userId, array $files): array {
+	private function taggedOriginals(string $userId): array {
 		$run = $this->store->latestRun($userId);
 		if ($run === null) {
 			return [];
 		}
+		$entries = array_filter($this->store->logEntries($userId, $run->runId), static fn (LogEntry $entry): bool => $entry->action === LogEntry::TAGGED && $entry->removedAt === null);
 		$paths = [];
-		foreach ($files as $row) {
+		foreach ($this->store->rows($userId, array_values(array_map(static fn (LogEntry $entry): int => $entry->fileId, $entries))) as $row) {
 			if ($row->kind === FileRow::LIBRARY && $row->isPhoto()) {
 				$paths[$row->fileId] = $row->path;
 			}
 		}
 		$byFolder = [];
-		foreach ($this->store->logEntries($userId, $run->runId) as $entry) {
-			if ($entry->action === LogEntry::TAGGED && $entry->removedAt === null && isset($paths[$entry->fileId])) {
+		foreach ($entries as $entry) {
+			if (isset($paths[$entry->fileId])) {
 				$byFolder[$entry->folderId][$paths[$entry->fileId]] = true;
 			}
 		}
@@ -122,16 +122,16 @@ final readonly class ScanReport {
 
 	/**
 	 * @param list<FolderRow> $folders
-	 * @param list<FileRow> $files
+	 * @param list<FileRow> $copyRows
 	 * @param array<int, PairRow> $pairs
 	 * @return Status
 	 */
-	private function statusOf(array $folders, array $files, array $pairs, string $scanId): array {
+	private function statusOf(string $userId, array $folders, array $copyRows, array $pairs, string $scanId): array {
 		$scan = array_values(array_filter($folders, static fn (FolderRow $folder): bool => $folder->scanId === $scanId))[0] ?? null;
 		if ($scan === null) {
 			throw new ScanNotFoundException("no scan $scanId");
 		}
-		$copies = ScanService::pictures(array_values(array_filter($files, static fn (FileRow $row): bool => $row->kind === FileRow::COPY)));
+		$copies = ScanService::pictures($copyRows);
 		$at = ScanPass::parse($scan->pass);
 		$counts = ['documentId' => 0, 'contentHash' => 0, 'exif' => 0, 'left' => 0];
 		foreach ($pairs as $pair) {
@@ -147,8 +147,8 @@ final readonly class ScanReport {
 			'done' => $scan->stopped || $at->pass === FolderRow::DONE,
 			'copies' => count($copies),
 			'passes' => [
-				ScanService::LIBRARY => self::place(self::searchedRows($at, $folders, $files, $copies, $pairs)),
-				ScanService::COPIES => self::place(array_values(array_filter($files, static fn (FileRow $row): bool => $row->kind === FileRow::COPY))),
+				ScanService::LIBRARY => $this->searchedPlace($userId, $at, $folders, $copies, $pairs),
+				ScanService::COPIES => self::place($copyRows),
 				ScanService::MATCH => ['done' => count($pairs), 'total' => count($copies)],
 			],
 			'counts' => $counts,
@@ -166,18 +166,18 @@ final readonly class ScanReport {
 	}
 
 	/**
-	 * The library rows the current level searches; once the scan is done, those it read.
+	 * The place among the library files the current level searches; once the scan is done, those it read.
 	 * @param list<FolderRow> $folders
-	 * @param list<FileRow> $files
 	 * @param array<int, list<FileRow>> $copies
 	 * @param array<int, PairRow> $pairs
-	 * @return list<FileRow>
+	 * @return array{done: int, total: int}
 	 */
-	private static function searchedRows(ScanPass $at, array $folders, array $files, array $copies, array $pairs): array {
+	private function searchedPlace(string $userId, ScanPass $at, array $folders, array $copies, array $pairs): array {
 		if ($at->pass === FolderRow::DONE) {
-			return array_values(array_filter($files, static fn (FileRow $row): bool => $row->kind === FileRow::LIBRARY && $row->isRead()));
+			$read = $this->store->libraryPlace($userId, [SearchLevels::ROOT])['done'];
+			return ['done' => $read, 'total' => $read];
 		}
-		return SearchLevels::below($files, array_values(SearchLevels::searched(self::paths($folders), SearchLevels::pending($copies, $pairs), $at->level)));
+		return $this->store->libraryPlace($userId, array_values(array_unique(SearchLevels::searched(self::paths($folders), SearchLevels::pending($copies, $pairs), $at->level))));
 	}
 
 	/**

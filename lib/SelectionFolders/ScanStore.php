@@ -20,8 +20,8 @@ interface ScanStore extends UserRowStore {
 	 */
 	public function startScan(string $userId, string $scanId, array $folders, int $now): void;
 
-	/** Moves the scan to its next pass; `$scannedAt` when it finished. */
-	public function setPass(string $userId, string $scanId, string $pass, ?int $scannedAt): void;
+	/** Moves the scan to its next pass and notes that it worked at `$now`; `$scannedAt` when it finished. */
+	public function setPass(string $userId, string $scanId, string $pass, ?int $scannedAt, int $now): void;
 
 	/** Marks the scan stopped. */
 	public function stop(string $userId, string $scanId): void;
@@ -32,8 +32,53 @@ interface ScanStore extends UserRowStore {
 	/** @return list<FileRow> every file row of the user */
 	public function files(string $userId): array;
 
+	/** @return list<FileRow> the user's copy rows, by file id */
+	public function copies(string $userId): array;
+
 	/**
-	 * Makes the rows those of the listing: keeps the values read of an unchanged etag, drops the files no longer listed.
+	 * The rows of the files, by file id.
+	 * @param list<int> $fileIds
+	 * @return list<FileRow>
+	 */
+	public function rows(string $userId, array $fileIds): array;
+
+	/**
+	 * The rows of the pictures.
+	 * @param list<int> $pictureIds
+	 * @return list<FileRow>
+	 */
+	public function pictureRows(string $userId, array $pictureIds): array;
+
+	/**
+	 * The library rows below any of the folders, by file id.
+	 * @param list<string> $folders
+	 * @return list<FileRow>
+	 */
+	public function libraryBelow(string $userId, array $folders): array;
+
+	/**
+	 * The library files below any of the folders a scan still has to read, as `ReadNeed` tells, by file id.
+	 * @param list<string> $folders
+	 * @return list<int>
+	 */
+	public function openLibraryIds(string $userId, array $folders): array;
+
+	/**
+	 * How many library files lie below any of the folders, and how many of them are read.
+	 * @param list<string> $folders
+	 * @return array{done: int, total: int}
+	 */
+	public function libraryPlace(string $userId, array $folders): array;
+
+	/**
+	 * The rows, filled with what was read ahead of their etag; a failed read ahead fills nothing (ADR 0129).
+	 * @param list<FileRow> $rows
+	 * @return list<FileRow>
+	 */
+	public function filled(string $userId, array $rows): array;
+
+	/**
+	 * Makes the rows those of the listing: keeps the values read of an unchanged etag, takes those read ahead, drops the files no longer listed.
 	 * @param list<FileRow> $rows
 	 */
 	public function replaceFiles(string $userId, array $rows): void;

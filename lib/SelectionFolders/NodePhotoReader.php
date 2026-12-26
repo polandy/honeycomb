@@ -36,6 +36,9 @@ final readonly class NodePhotoReader implements PhotoReader {
 	#[\Override]
 	public function read(IUser $user, FileRow $row, bool $hash): FileRow {
 		try {
+			if ($row->isRead() && $hash) {
+				return $row->withRead($row->documentIds, $row->exif, $this->contentHash($user, $row));
+			}
 			$file = $this->file($user, $row);
 			$head = $this->head($file);
 			if ($row->role === FileRow::SIDECAR) {
