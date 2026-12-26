@@ -16,6 +16,7 @@ import { takeBack } from '../../../src/edit/take-back.ts'
 import { UNDECIDED } from '../../../src/logic/decision.ts'
 import { createLoadQueue } from '../../../src/logic/load-queue.ts'
 import { displayTurn } from '../../../src/logic/orientation.ts'
+import { DEFAULT_PAIRING_SETTINGS } from '../../../src/logic/pairing.ts'
 import { editStep } from '../../../src/logic/undo.ts'
 import { logger } from '../../../src/shared/logger.ts'
 import { useAppRotation } from '../../../src/sidecars/rotation-flow.ts'
@@ -77,6 +78,7 @@ function app(sidecars: Readonly<Record<number, string>>) {
 			loads: createLoadQueue(async () => undefined, 1),
 			flushWrites: async () => undefined,
 			viewState: { loadViewState: async () => ({}), saveViewState: async () => undefined },
+			pairing: () => DEFAULT_PAIRING_SETTINGS,
 			listFolders: async () => [],
 			listEntries: async () => ({ entries: [] }) as never,
 			reloadFolder: () => undefined,

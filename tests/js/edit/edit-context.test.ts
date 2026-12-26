@@ -13,6 +13,7 @@ import { defineComponent, h, ref } from 'vue'
 import { provideEditContext, useEditContext } from '../../../src/edit/edit-context.ts'
 import { takeBack } from '../../../src/edit/take-back.ts'
 import { createLoadQueue } from '../../../src/logic/load-queue.ts'
+import { DEFAULT_PAIRING_SETTINGS } from '../../../src/logic/pairing.ts'
 import { editStep } from '../../../src/logic/undo.ts'
 import { logger } from '../../../src/shared/logger.ts'
 import { deferred, exposed, failureOf, NO_CHANGE, pairOf, photo, SIZE, writeOf } from './edit-fakes.ts'
@@ -61,6 +62,7 @@ function provided({ failing = () => [] as SidecarFailure[] | Promise<SidecarFail
 			flushWrites: async () => void flushed.push('app'),
 			viewState: { loadViewState: async () => ({}), saveViewState: async () => undefined },
 			listFolders: async () => [],
+			pairing: () => DEFAULT_PAIRING_SETTINGS,
 			listEntries: async () => ({ entries: [] }) as never,
 			reloadFolder: () => undefined,
 			jobs: { register: () => undefined },
