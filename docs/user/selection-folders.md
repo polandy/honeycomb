@@ -208,8 +208,10 @@ The *Duplicates* page never removes a copy in a selection or slideshow folder: i
 as **Locked: selection folder**, and a folder pair with such a folder offers **Open in Selection
 folders**. That button opens this page on the folder: its detail when the last scan covered it,
 otherwise the folder list with only that folder ticked and **Scan 1 folder** ready. Once a folder
-reads *Resolved*, the copies still in it are no longer locked on *Duplicates*, also after you run
-step 1 again or scan other folders; a folder that had nothing to trash stays locked there.
+reads *Resolved*, the copies still in it are no longer locked on *Duplicates*, also after you scan
+other folders. When step 1 runs again and copies in it wait for step 2, the folder is locked there
+until each of them is moved, excluded or marked *Not a copy*. A folder that had nothing to trash
+stays locked there.
 
 With *protect originals* switched on by your admin, neither the move nor **Remove empty folder…**
 is offered.

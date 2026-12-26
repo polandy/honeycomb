@@ -95,7 +95,8 @@ slideshow copy is removed while the slideshow copy stays. The space a group free
 locked copy, and the server refuses to move one.
 
 Once *Selection folders* marks the folder **Resolved**, the copies left in it are not locked any
-more and are treated like any other copy. Without the *Selection folders* page in your installation
+more and are treated like any other copy. If you tag new copies in it later, it is locked again
+until none of them waits for step 2. Without the *Selection folders* page in your installation
 the lock stays, and the pair reads "Selection folder: keep or remove it in Files."
 
 If you had **Preferred folders** in the settings before, they became rules: each folder still wins

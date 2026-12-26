@@ -74,11 +74,12 @@ just before, the last copy is never removed and everything can be restored.
   slideshow and backup still loses its backup copy and the locked copy stays. A kept locked copy
   stays kept. `POST /api/v1/duplicates/trash` refuses a request in which any removed copy's lead lies
   in a locked folder with `400 locked` and touches nothing of any group, as for a malformed body.
-- **Release.** Once *Selection folders* marks a folder *Resolved* (any of its tag runs logged a
-  `trashed` copy for it, SELFOLDERS-006) its remaining copies are not locked any more: they read
-  *Remove* or *Keep* as any copy, and the endpoint lets them go. An *Empty* folder is a resolved one
-  with nothing left, so it holds no copy to lock. A folder that is *done* in the cull and receives
-  photos stays done (FOLDERS-006); nothing here reopens it.
+- **Release.** Once *Selection folders* moved a copy out of a folder (any of its tag runs logged a
+  `trashed` copy for it, SELFOLDERS-006) and no copy tagged later than its last trash still waits
+  for step 2, its remaining copies are not locked any more: they read *Remove* or *Keep* as any
+  copy, and the endpoint lets them go. Otherwise the folder stays locked. An *Empty* folder is a
+  resolved one with nothing left, so it holds no copy to lock. A folder that is *done* in the cull
+  and receives photos stays done (FOLDERS-006); nothing here reopens it.
 - **Hand-off.** An opened pair whose state is `selection` (DUPLICATES-008) shows, in place of its
   rule, the note "Locked: selection folder. Copies in {folder} belong to Selection folders. It tags
   the trip first and only then moves the verified copy to the trash bin. This page never moves
@@ -228,7 +229,8 @@ just before, the last copy is never removed and everything can be restored.
 ### DUPLICATES-006.14 – A resolved selection folder releases the lock
 
 - **Given** a selection folder for which any tag run of *Selection folders* logged a
-  `trashed` copy (*Resolved*, SELFOLDERS-006.6), with one copy left in it
+  `trashed` copy (*Resolved*, SELFOLDERS-006.6), with one copy left in it that does not wait for
+  step 2 since a later run tagged its original
 - **Then** the listing marks that copy `locked: false`, and the trash endpoint moves it to the trash
   bin; without the module (ADR 0104) no folder is released
 
@@ -298,4 +300,4 @@ just before, the last copy is never removed and everything can be restored.
 | 2026-12-18 | Locked copies in selection and slideshow folders, `400 locked`, the release by a *Resolved* folder and *Open in Selection folders* (overhaul step D7) |
 | 2026-12-19 | The confirmation per source folder, the run log, *Recent cleanups* with *Restore* after a reload, *Remove empty folder…* (overhaul step D8, ADR 0122) |
 | 2026-12-20 | The report lists each file that did not move with its reason; the loupe's group view removes copies through this cleanup (LOUPE-005, loupe step L6) |
-| 2026-12-26 | A `trashed` copy of any tag run releases a selection folder, not only of the latest (DUPLICATES-006.14, ADR 0130) |
+| 2026-12-26 | A `trashed` copy of any tag run releases a selection folder, not only of the latest, unless a copy tagged since still waits for step 2 (DUPLICATES-006.14, ADR 0130) |

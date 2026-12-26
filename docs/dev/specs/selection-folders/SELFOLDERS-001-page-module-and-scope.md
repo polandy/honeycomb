@@ -269,6 +269,11 @@ for *Remove these tags*, bottom sheets and steps in the footer on a phone.
   hands a locked copy over the same way (LOUPE-005.25)
 - **Given** a tag run, the latest or an earlier one, that logged a `trashed` copy for a folder
 - **Then** `ReleasedFolders` answers that folder's id, and no other
+- **Given** a copy in it whose original step 1 tagged, or found tagged, after the folder's last
+  trash, and that step 2 would still move, or such an original while the last scan has not matched
+  the folder's copies
+- **Then** the folder is not answered until every such copy is settled: moved to the trash bin,
+  excluded, marked *Not a copy*, its tag removed, or of a class step 2 never moves
 
 ## Build plan
 

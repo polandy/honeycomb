@@ -32,8 +32,10 @@ tags* would have to mark both), or read across runs.
 - A log entry may have the action `skipped`: step 1 handled the photo and wrote nothing. The action
   column takes it, so no migration is needed. Only `tagged` counts as a tag, for the server's
   re-check as before.
-- *Duplicates* releases a folder with a `trashed` entry of **any** run. Step 2 logs it under the run
-  that tagged the original, which need not be the latest.
+- *Duplicates* releases a folder with a `trashed` entry of **any** run, unless a copy tagged later
+  than the folder's last `trashed` entry still waits for step 2. Step 2 logs the entry under the run
+  that tagged the original, which need not be the latest. Where the last scan does not know the
+  folder's copies, a later tag keeps it locked.
 - `POST …/places` answers where photos lie now by file id. It reads only the user's own files, at
   most 500 at once, and leaves out a file that is gone.
 - The runs of the steps send at most 10 photos per request, so the count rises at least that often.

@@ -58,11 +58,12 @@ selection folder that ends up empty stays until the user removes it.
   is a folder with a `trashed` entry recorded after its last entry of step 1, or with an earlier one
   and no copy left for step 2; its date is the latest such entry, and the photos left are those the
   scan still lists in it. New copies tagged after step 2 make it wait again. Duplicates releases the
-  copies of a folder by a `trashed` entry of any run (DUPLICATES-006), not by *Nothing to trash*: a
-  folder once *Resolved* stays released, also after another press of step 1 or a scan of other
-  folders. `GET /apps/honeycomb/api/v1/selection-folders/folders/empty` answers `{folderIds}`: the
-  scanned folders the scan lists no copy in and whose folder holds nothing, hidden files included.
-  The page reads it with the scan and after each scan.
+  copies of a folder by a `trashed` entry of any run (DUPLICATES-006), not by *Nothing to trash*,
+  and only while no copy tagged later than the folder's last trash waits for step 2
+  (SELFOLDERS-001.14). A folder with no such copy stays released, also after another press of step 1
+  or a scan of other folders. `GET /apps/honeycomb/api/v1/selection-folders/folders/empty` answers
+  `{folderIds}`: the scanned folders the scan lists no copy in and whose folder holds nothing,
+  hidden files included. The page reads it with the scan and after each scan.
 - **The trip folder** is taken from the paths of the originals any tag run tagged for the
   folder (`originals` of `scans/latest`, SELFOLDERS-002), which outlive the trashed copies, and from
   the originals of the copies the scan still lists. The user's choice wins over both.
