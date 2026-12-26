@@ -192,8 +192,8 @@ final class SelectionFoldersDbTest extends DbTestCase {
 		$mapper->startRun('anna', 'run2', [100], 20);
 		$mapper->logTags('anna', 'run1', [new LogEntry(100, 1, ['Selektion/a', 'Derivative'], LogEntry::TAGGED, 11, null), new LogEntry(100, 2, ['Selektion/a'], LogEntry::TAGGED, 11, null)]);
 
-		$mapper->markRemoved('anna', 'run1', [1], 30);
-		$mapper->markRemoved('anna', 'run1', [1], 40);
+		$mapper->markRemoved('anna', [100], [1], 30);
+		$mapper->markRemoved('anna', [100], [1], 40);
 
 		$this->assertEquals(new TagRunRow('run1', [100], 10), $mapper->run('anna', 'run1'));
 		$this->assertNull($mapper->run('bert', 'run1'));
@@ -211,13 +211,32 @@ final class SelectionFoldersDbTest extends DbTestCase {
 		$mapper->logTags('anna', 'run1', [new LogEntry(100, 1, ['Selektion/a'], LogEntry::TAGGED, 11, null), new LogEntry(100, 2, ['Selektion/a'], LogEntry::TAGGED, 11, null)]);
 		$mapper->logTags('anna', 'run2', [new LogEntry(200, 1, ['Selektion/b'], LogEntry::TAGGED, 21, null), new LogEntry(200, 3, [], LogEntry::TRASHED, 22, null)]);
 		$mapper->logTags('bert', 'run1', [new LogEntry(100, 1, ['Selektion/a'], LogEntry::TAGGED, 11, null)]);
-		$mapper->markRemoved('anna', 'run1', [2], 30);
+		$mapper->markRemoved('anna', [100], [2], 30);
 
 		$this->assertEquals([
 			new LogEntry(100, 1, ['Selektion/a'], LogEntry::TAGGED, 11, null, 'run1'),
 			new LogEntry(200, 1, ['Selektion/b'], LogEntry::TAGGED, 21, null, 'run2'),
 		], $mapper->taggedEntries('anna', [1, 2, 3]));
 		$this->assertSame([], $mapper->taggedEntries('anna', []));
+	}
+
+	// spec: SELFOLDERS-004.7, SELFOLDERS-005.13
+	public function testTheOpenEntriesOfAFolderComeFromEveryRunInOrderAndRemovalReachesEveryRunOfThatFolder(): void {
+		$mapper = $this->mapper();
+		$mapper->startRun('anna', 'run1', [100, 200], 10);
+		$mapper->startRun('anna', 'run2', [100], 20);
+		$mapper->logTags('anna', 'run1', [new LogEntry(100, 1, ['a'], LogEntry::TAGGED, 11, null), new LogEntry(200, 1, ['b'], LogEntry::TAGGED, 11, null), new LogEntry(100, 7, [], LogEntry::TRASHED, 12, null)]);
+		$mapper->logTags('anna', 'run2', [new LogEntry(100, 1, ['c'], LogEntry::TAGGED, 21, null), new LogEntry(100, 2, ['a'], LogEntry::SKIPPED, 21, null)]);
+		$mapper->logTags('bert', 'run1', [new LogEntry(100, 1, ['a'], LogEntry::TAGGED, 11, null)]);
+		$rows = static fn (string $user): array => array_map(static fn (LogEntry $e): array => [$e->folderId, $e->fileId, $e->action, $e->runId], $mapper->folderEntries($user, [100]));
+
+		$this->assertSame([[100, 1, 'tagged', 'run1'], [100, 7, 'trashed', 'run1'], [100, 1, 'tagged', 'run2'], [100, 2, 'skipped', 'run2']], $rows('anna'));
+		$mapper->markRemoved('anna', [100], [1, 2, 7], 30);
+
+		$this->assertSame([[100, 7, 'trashed', 'run1'], [100, 2, 'skipped', 'run2']], $rows('anna'));
+		$this->assertCount(1, $mapper->folderEntries('anna', [200]));
+		$this->assertCount(1, $mapper->folderEntries('bert', [100]));
+		$this->assertSame([], $mapper->folderEntries('anna', []));
 	}
 
 	// spec: SELFOLDERS-005.4

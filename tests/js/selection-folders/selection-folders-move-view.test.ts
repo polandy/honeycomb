@@ -26,13 +26,13 @@ function scanned(withLonely = true): LatestScan {
 
 const entry = (folderId: number, fileId: number, action: string, removedAt: number | null = null) => ({ folderId, fileId, tags: action === 'tagged' ? [TAG] : [], action, recordedAt: 1_765_700_000, removedAt })
 
-/** Step 1 tagged everything of both folders; step 2 trashed copies of both (`resolved`), or none. */
+/** Step 1 tagged everything of folder 100 and, once `resolved`, of folder 200; then step 2 trashed copies of both. */
 function runOf(resolved = true): TagRun {
 	return {
 		runId: 'run1',
 		folders: [100, 200],
 		startedAt: 1,
-		entries: [...[10, 11, 12, 13].map((fileId) => entry(100, fileId, 'tagged')), entry(200, 5, 'tagged'), ...(resolved ? [entry(100, 90, 'trashed'), entry(200, 91, 'trashed')] : [])],
+		entries: [...[10, 11, 12, 3, 13].map((fileId) => entry(100, fileId, 'tagged')), ...(resolved ? [entry(200, 5, 'tagged'), entry(100, 90, 'trashed'), entry(200, 91, 'trashed')] : [])],
 	}
 }
 
@@ -65,6 +65,7 @@ function setup(options: { run?: TagRun, scan?: LatestScan, results?: Record<numb
 		logTagRun: async () => Promise.reject(new Error('unused')),
 		removedTagRun: async () => Promise.reject(new Error('unused')),
 		latestTagRun: async () => options.run ?? runOf(),
+		places: async () => Promise.reject(new Error('unused')),
 		trash: async () => Promise.reject(new Error('unused')),
 		move: async (pictures) => {
 			moved.push(pictures.map((files) => [...files]))
@@ -117,7 +118,7 @@ describe('the result card', () => {
 		const card = wrapper.find('[data-result-card]')
 
 		expect(card.find('[data-result-title]').text()).toBe('Resolved 2 folders')
-		expect(card.find('[data-result-facts]').text()).toBe('Tagged 5 photos · moved 2 copies to trash · 5 stayed')
+		expect(card.find('[data-result-facts]').text()).toBe('Tagged 6 photos · moved 2 copies to trash · 5 stayed')
 		expect(card.find('[data-result-note]').text()).toBe('1 photo exists only in selection folders. It is tagged and safe where it is. Move it next to the trip\'s other photos?')
 		expect(buttonIn(card.element, 'Move into trip folders…')).toBeDefined()
 		expect(['Remove these tags', 'Show what stayed', 'Scan again'].map((label) => buttonIn(card.element, label) !== undefined)).toEqual([true, true, true])
@@ -148,6 +149,20 @@ describe('the result card', () => {
 		await buttonIn(wrapper.find('[data-result-card]').element, 'Show what stayed')!.click()
 
 		expect(wrapper.findAll('[data-folder]').map((row) => row.attributes('data-folder'))).toEqual(['/Photos/selektion-trip-a-2010'])
+	})
+})
+
+describe('a folder with nothing to trash', () => {
+	// spec: SELFOLDERS-006.10
+	it('reaches step 3 right after step 1 and says what stays and why', async () => {
+		const lonely = scanned()
+		const run = { ...runOf(false), entries: [entry(200, 5, 'tagged')] }
+		const { wrapper } = await mountView(setup({ run, scan: { ...lonely, folders: lonely.folders.filter((folder) => folder.folderId === 200), copies: lonely.copies.filter((copy) => copy.folderId === 200) } }))
+
+		expect(wrapper.find('[data-folder-state]').text()).toBe('No copies to trash in this folder · 1 left in folder')
+		expect(wrapper.find('[data-nothing-to-trash]').text()).toBe('No copies to trash in this folder. Stay in place: 0 edited exports, 0 copies of DNG-only originals, 1 selection-only photo.')
+		expect(wrapper.find('[data-step-hint]').text()).toBe('Next: move 1 photo into trip folders, at the end of the page')
+		expect(buttonIn(wrapper.element, 'Move into trip folders…')?.getAttribute('aria-disabled')).toBeNull()
 	})
 })
 
@@ -212,7 +227,9 @@ describe('the move', () => {
 		const toast = fixture.toasts.at(-1)!
 		expect(toast).toMatchObject({ error: true, action: { label: 'Try again' } })
 		expect(toast.details).toEqual([`${SEL}/IMG_9.jpg: name taken`])
-		expect(wrapper.find('[data-move-run]').text()).toContain('name taken')
+		await wrapper.find('[data-run-details]').trigger('click')
+		await flushPromises()
+		expect(document.body.querySelector('[data-left-photos]')!.textContent).toContain(`${SEL}/IMG_9.jpg: name taken`)
 		toast.action!.run()
 		await flushPromises()
 

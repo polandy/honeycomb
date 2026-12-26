@@ -143,13 +143,29 @@ final class FakeScanStore implements ScanStore {
 	}
 
 	#[\Override]
-	public function markRemoved(string $userId, string $runId, array $fileIds, int $now): void {
-		$this->log[$userId][$runId] = array_map(static fn (LogEntry $e): LogEntry => in_array($e->fileId, $fileIds, true) && $e->removedAt === null ? new LogEntry($e->folderId, $e->fileId, $e->tags, $e->action, $e->recordedAt, $now) : $e, $this->log[$userId][$runId] ?? []);
+	public function markRemoved(string $userId, array $folderIds, array $fileIds, int $now): void {
+		$open = static fn (LogEntry $e): bool => $e->action === LogEntry::TAGGED && $e->removedAt === null && in_array($e->folderId, $folderIds, true) && in_array($e->fileId, $fileIds, true);
+		foreach ($this->log[$userId] ?? [] as $runId => $entries) {
+			$this->log[$userId][$runId] = array_map(static fn (LogEntry $e): LogEntry => $open($e) ? new LogEntry($e->folderId, $e->fileId, $e->tags, $e->action, $e->recordedAt, $now) : $e, $entries);
+		}
 	}
 
 	#[\Override]
 	public function logEntries(string $userId, string $runId): array {
 		return $this->log[$userId][$runId] ?? [];
+	}
+
+	#[\Override]
+	public function folderEntries(string $userId, array $folderIds): array {
+		$found = [];
+		foreach ($this->log[$userId] ?? [] as $entries) {
+			foreach ($entries as $e) {
+				if ($e->removedAt === null && in_array($e->folderId, $folderIds, true)) {
+					$found[] = $e;
+				}
+			}
+		}
+		return $found;
 	}
 
 	#[\Override]
