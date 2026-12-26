@@ -36,18 +36,28 @@ fi
 image_urls() {
   sections "$1" | grep -oE '!\[[^]]*\]\([^) ]+|<img[^>]* src="[^"]+' | sed -E 's/^!\[[^]]*\]\(//; s/^.* src="//'
 }
-# Prints the URLs that are not an image answering 200.
+# Prints the content type of an image a commit of this repository holds, else the API's error; the image host refuses shared runners at times.
+own_image_type() {
+  local blob content
+  # As base64: gh does not pass binary answers through unchanged.
+  blob=$(gh api "repos/$GITHUB_REPOSITORY/contents/$2?ref=$1" --jq .sha 2>&1) &&
+    content=$(gh api "repos/$GITHUB_REPOSITORY/git/blobs/$blob" --jq .content 2>&1) || { echo "${content-$blob}"; return; }
+  base64 -d <<<"$content" | file --brief --mime-type -
+}
+# Prints the URLs that are not an image answering 200, each with the answer.
 broken_urls() {
-  local url answer
+  local url answer own="^https://raw\.githubusercontent\.com/${GITHUB_REPOSITORY:-/}/([0-9a-f]{40})/([^?#]+)$"
   while IFS= read -r url; do
     [ -n "$url" ] || continue
-    case $url in
-      http://* | https://*)
-        answer=$(curl -sSL --max-time 20 -o /dev/null -w '%{http_code} %{content_type}' "$url" 2>/dev/null) || answer=
-        case $answer in "200 image/"*) continue ;; esac
-        ;;
-    esac
-    echo "$url"
+    answer='no web address'
+    if [[ $url =~ $own ]]; then
+      answer=$(own_image_type "${BASH_REMATCH[1]}" "${BASH_REMATCH[2]}")
+      case $answer in image/*) continue ;; esac
+    elif [[ $url =~ ^https?:// ]]; then
+      answer=$(curl -sSL --max-time 20 -o /dev/null -w '%{http_code} %{content_type}' "$url" 2>/dev/null) || answer="no answer: $answer"
+      case $answer in "200 image/"*) continue ;; esac
+    fi
+    echo "$url ($answer)"
   done
 }
 if has_image "${PULL_REQUEST_BODY-}" || has_image "${SCREENSHOT_COMMENTS-}"; then
