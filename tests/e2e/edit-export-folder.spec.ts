@@ -8,7 +8,7 @@ import { expectAccessible } from './a11y.ts'
 import { ADMIN } from './admin.ts'
 import { cullFolder, resetViewState, viewStateSaved } from './cull.ts'
 import { dialogOf, exportReady } from './export-dialog.ts'
-import { apiHeaders, createFolder, exists, JPEG, trashLocations, upload } from './files.ts'
+import { apiHeaders, createFolder, exists, JPEG, RAW, trashLocations, upload } from './files.ts'
 import { occ } from './server.ts'
 import { SOFTWARE_WEBGL } from './software-webgl.ts'
 import { touchTargetFaults } from './touch-targets.ts'
@@ -23,6 +23,7 @@ const VIEW_STATE = '/index.php/apps/honeycomb/api/v1/view-state'
 const COPY = 'IMG_0001-export.jpg'
 /** As a camera with a long model name and a template give it. */
 const LONG_NAME = 'NIKON-Z-8-2026-12-25-WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW-export'
+const LONG_RAW = 'NIKON-Z-8-2026-12-25-WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW'
 
 test.use({ launchOptions: SOFTWARE_WEBGL })
 
@@ -127,6 +128,31 @@ test('a taken name is told, and the copy is saved beside the file that has it', 
 	await expect(page.getByText(`Exported to ${folder}/IMG_0001-export-2.jpg`)).toBeVisible()
 	expect(await namesIn(page, folder)).toEqual(['IMG_0001-export-2.jpg', COPY, 'IMG_0001.jpg', 'Prints'])
 	expect([await hashOf(page, `${folder}/${COPY}`), await hashOf(page, `${folder}/IMG_0001.jpg`)]).toEqual(before)
+})
+
+// spec: EDIT-008.18
+test('a name that would pair with a RAW is refused in the dialog and by the server, and another one is taken', async ({ page }) => {
+	const { folder } = await openLoupe(page)
+	await upload(page, `${folder}/DSC_7.NEF`, RAW)
+	const raw = await hashOf(page, `${folder}/DSC_7.NEF`)
+	const dialog = await openExport(page)
+	const name = dialog.getByRole('textbox', { name: 'File name' })
+	const hint = dialog.locator('.export-options__hint')
+	await name.fill('dsc_7')
+	await expect(hint).toHaveText('dsc_7.jpg would pair with the RAW of that name. Choose another name.')
+	await expect(name).toHaveAttribute('aria-invalid', 'true')
+	await expect(action(page, 'Export')).toHaveAttribute('aria-disabled', 'true')
+	await expectAccessible(page, 'the export dialog with the name of a RAW')
+	const refused = await postExport(page, folder, 'dsc_7.jpg', JPEG)
+	expect([refused.status, refused.body.error]).toEqual([409, 'pairs-with-raw'])
+	expect(await namesIn(page, folder)).toEqual(['DSC_7.NEF', 'IMG_0001.jpg', 'Prints'])
+
+	await name.fill('DSC_7-web')
+	await expect(hint).toHaveText('')
+	await action(page, 'Export').click()
+	await expect(page.getByText(`Exported to ${folder}/DSC_7-web.jpg`)).toBeVisible()
+	expect(await namesIn(page, folder)).toEqual(['DSC_7-web.jpg', 'DSC_7.NEF', 'IMG_0001.jpg', 'Prints'])
+	expect(await hashOf(page, `${folder}/DSC_7.NEF`)).toBe(raw)
 })
 
 // spec: EDIT-008.7
@@ -387,6 +413,7 @@ test.describe('with a finger', () => {
 		const { loupe, folder } = await openLoupe(page)
 		await upload(page, `${folder}/${COPY}`, JPEG)
 		await upload(page, `${folder}/${LONG_NAME}.jpg`, JPEG)
+		await upload(page, `${folder}/${LONG_RAW}.NEF`, RAW)
 		await expect(loupe).toBeVisible()
 		await page.keyboard.press('Shift+S')
 		await exportReady(page)
@@ -414,6 +441,10 @@ test.describe('with a finger', () => {
 				await dialog.getByRole('textbox', { name: 'File name' }).fill(LONG_NAME)
 				await expect(dialog.locator('.export-options__hint')).toContainText('-2.jpg.')
 				expect(await dialog.locator('.export-options__hint').evaluate((hint) => hint.scrollHeight - hint.clientHeight), 'the whole note is shown').toBeLessThanOrEqual(1)
+				expect(await box()).toEqual(before)
+				await dialog.getByRole('textbox', { name: 'File name' }).fill(LONG_RAW)
+				await expect(dialog.locator('.export-options__hint')).toContainText('would pair with the RAW')
+				expect(await dialog.locator('.export-options__hint').evaluate((hint) => hint.scrollHeight - hint.clientHeight), 'the whole reason is shown').toBeLessThanOrEqual(1)
 				expect(await box()).toEqual(before)
 				await dialog.getByRole('textbox', { name: 'File name' }).fill('IMG_0001-export')
 				await dialog.getByRole('button', { name: 'Choose' }).click()

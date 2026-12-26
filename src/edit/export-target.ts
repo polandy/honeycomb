@@ -1,17 +1,19 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import type { FolderNames } from '../logic/edit/export-name.ts'
 import type { ListingEntry } from '../logic/listing.ts'
 import type { Picture } from '../logic/pairing.ts'
 import type { EditContext } from './edit-context.ts'
 
 import { computed, ref, shallowRef, watch } from 'vue'
 import { errorCodeOf, EXPORT_FAILURE, FOLDER_NOT_READABLE } from '../api/index.ts'
-import { exportNameError, freeName } from '../logic/edit/export-name.ts'
+import { exportNameError, freeName, pairsWithRaw } from '../logic/edit/export-name.ts'
 import { splitFolder } from '../logic/file-name.ts'
 import { imageMember } from '../logic/image-tiers.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 import { logger } from '../shared/logger.ts'
-import { takenNameText } from './export-text.ts'
+import { readFolderNames } from './export-folder-names.ts'
+import { nameOfRawText, takenNameText } from './export-text.ts'
 
 /** Where a copy goes. */
 export const EXPORT_TARGET = { FOLDER: 'folder', DOWNLOAD: 'download' } as const
@@ -19,7 +21,7 @@ type ExportTarget = typeof EXPORT_TARGET[keyof typeof EXPORT_TARGET]
 
 const ROOT = '/'
 /** Follows a choice at once, so a name never shows the note of the folder before. */
-const AT_ONCE = { flush: 'sync' } as const
+export const AT_ONCE = { flush: 'sync' } as const
 /** The answers that say a folder is no target any more. */
 const UNUSABLE: ReadonlySet<string | null> = new Set([EXPORT_FAILURE.FOLDER_NOT_FOUND, FOLDER_NOT_READABLE])
 
@@ -46,7 +48,7 @@ export function useExportTarget({ app, exportFolder }: Pick<EditContext, 'app' |
 	const own = ref<string | null>(null)
 	const picked = ref<string | null>(null)
 	const isLastGone = ref(false)
-	const names = shallowRef<ReadonlySet<string> | null>(null)
+	const names = shallowRef<FolderNames | null>(null)
 	const folder = computed(() => picked.value ?? (isLastGone.value ? null : exportFolder.folder.value) ?? own.value ?? ROOT)
 	let stopLoad = new AbortController()
 
@@ -54,9 +56,9 @@ export function useExportTarget({ app, exportFolder }: Pick<EditContext, 'app' |
 	async function loadNames(path: string) {
 		const { signal } = stopLoad
 		try {
-			const { entries } = await app.listEntries(path, false, [], { signal })
+			const read = await readFolderNames(app, path, signal)
 			if (!signal.aborted) {
-				names.value = new Set(entries.map((entry) => splitFolder(entry.path).name))
+				names.value = read
 			}
 		} catch (error) {
 			if (signal.aborted) {
@@ -96,12 +98,16 @@ export function useExportTarget({ app, exportFolder }: Pick<EditContext, 'app' |
 			picked.value = path
 		},
 		refresh,
+		/** Why the name is refused in this folder, null while it is not or the names are not known (EDIT-008.18). */
+		nameProblem: (name: string): string | null => (names.value !== null && pairsWithRaw(name, names.value) ? nameOfRawText(name) : null),
+		/** The default name, with a counter where it is a RAW's. */
+		automaticName: (name: string): string => (names.value !== null && pairsWithRaw(name, names.value) ? freeName(name, names.value.taken, names.value.raws) : name),
 		/** What the dialog says when the folder holds the name already, null while it does not or is not known. */
 		takenNote: (name: string): string | null => {
-			if (names.value === null || exportNameError(name) !== null) {
+			if (names.value === null || exportNameError(name) !== null || pairsWithRaw(name, names.value)) {
 				return null
 			}
-			const free = freeName(name, names.value)
+			const free = freeName(name, names.value.taken, names.value.raws)
 			return free === name ? null : takenNameText(name, free)
 		},
 	}

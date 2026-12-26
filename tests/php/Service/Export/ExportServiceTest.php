@@ -10,6 +10,7 @@ namespace OCA\Honeycomb\Tests\Service\Export;
 use OCA\Honeycomb\Domain\InvalidRequestException;
 use OCA\Honeycomb\Domain\Reason;
 use OCA\Honeycomb\Service\Export\InvalidExportNameException;
+use OCA\Honeycomb\Service\Export\NameOfRawException;
 use OCA\Honeycomb\Service\Export\NoSpaceForExportException;
 use OCA\Honeycomb\Service\Export\NotAJpegException;
 use OCA\Honeycomb\Service\Files\FolderNotFoundException;
@@ -77,6 +78,49 @@ final class ExportServiceTest extends TestCase {
 		$this->assertSame($before, array_intersect_key($this->stored, $before));
 		$this->assertSame(self::JPEG, $this->contents()['img-3.jpg']);
 		$this->assertSame([], $this->forbidden);
+	}
+
+	/** @return array<string, array{string, string}> */
+	public static function namesOfRaws(): array {
+		return ['the original' => ['IMG_1.NEF', 'IMG_1.jpg'], 'another letter case' => ['IMG_1.nef', 'img_1.jpg'], 'an umlaut' => ['ÄHRE.CR3', 'ähre.jpg'], 'digits' => ['100.ARW', '100.jpg']];
+	}
+
+	// spec: EDIT-008.18
+	#[DataProvider('namesOfRaws')]
+	public function testANameThatWouldPairWithARawIsRefusedAndNothingIsWritten(string $raw, string $name): void {
+		$this->put('other.NEF');
+		$this->put($raw);
+
+		$this->assertRefused(NameOfRawException::class, $name);
+		$this->assertSame([], $this->created);
+	}
+
+	// spec: EDIT-008.18
+	public function testARawThatPairsByTheUsersSettingsIsFoundInTheOtherSubfolder(): void {
+		$this->settings = '{"rawExtensions":["x3f"],"renderedExtensions":["jpg"],"folderMode":{"kind":"separate-subfolders","rawSubfolder":"RAW","renderedSubfolder":"Photos"}}';
+		$root = $this->treeOf([$this->file(3, '/RAW/IMG.X3F'), $this->file(4, '/RAW/IMG_2.NEF')], '/');
+
+		$answer = $this->service(['/' => $root])->store($this->user(), self::FOLDER, 'IMG_2.jpg', $this->uploaded());
+		$this->assertSame('IMG_2.jpg', $answer->name);
+
+		$this->expectException(NameOfRawException::class);
+		$this->service(['/' => $root])->store($this->user(), self::FOLDER, 'IMG.jpg', $this->uploaded());
+	}
+
+	// spec: EDIT-008.5, EDIT-008.18
+	public function testATakenNameCountsPastTheNameOfARaw(): void {
+		$this->put('IMG.jpg');
+		$this->put('IMG.NEF');
+		$this->put('img-2.nef');
+
+		$this->assertSame('IMG-3.jpg', $this->store()['name']);
+	}
+
+	// spec: EDIT-008.18
+	public function testARawOfAnotherNameLeavesTheNameAsItWas(): void {
+		$this->put('IMG_1.NEF');
+
+		$this->assertSame('IMG_1-edited.jpg', $this->store('IMG_1-edited.jpg')['name']);
 	}
 
 	// spec: EDIT-008.7
