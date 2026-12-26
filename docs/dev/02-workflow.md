@@ -94,9 +94,8 @@ during a task becomes an issue as above.
     It blocks in the nightly `mutation-safety` job and, in CI, as two parallel jobs on a pull
     request that touches those paths or their tests (`scripts/ci-changes.sh`, group `safety`):
     `mutation-safety-php` runs `scripts/mutation.sh safety-php` and `mutation-safety-ts` runs
-    `safety-ts`, with the same floors and both feeding the `CI gate`. That path
-    filter does not list `lib/Service/Export` yet, so a change there alone is measured by the
-    nightly job only. An equivalent mutant is annotated with a one-line reason:
+    `safety-ts`, with the same floors and both feeding the `CI gate`. An equivalent mutant is
+    annotated with a one-line reason:
     `// Stryker disable next-line <mutator>: <reason>` in TypeScript, an
     `ignoreSourceCodeByRegex` entry with its comment in `infection-safety.json5` for PHP.
   - **The scale budgets** (`tests/php-db/ListingScaleTest.php`, group `scale`,
