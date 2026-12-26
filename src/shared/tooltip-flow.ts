@@ -23,6 +23,8 @@ const TILE = '[role="gridcell"]'
 
 /** An area whose controls have faded out and show no tooltip. */
 const TIPS_OFF = '[data-tips-off]'
+/** Where a control's fading is decided: a faded area, or a dialog, which stays when the view it opened over fades. */
+const FADE_SCOPE = `[role="dialog"], ${TIPS_OFF}`
 
 /** An area whose long-press means something else, so its tooltips show on mouse hover only. */
 const HOVER_ONLY = '[data-tip-hover-only]'
@@ -44,6 +46,9 @@ const RUN_KEYS: ReadonlySet<string> = new Set([ENTER_KEY, ' '])
 
 /** The pointer type of a mouse, the one pointer that hovers. */
 const MOUSE = 'mouse'
+
+/** The one pointer input that scrolls without a press. */
+const WHEEL = 'wheel' as const
 
 /** The keys that move the focus; after any other key the app moved it, as when `?` opens a dialog (APP-002.2). */
 const MOVE_KEYS = /^(Tab|Arrow.+|Home|End|Page.+)$/
@@ -111,10 +116,13 @@ const tapOf = (target: EventTarget | null) => target instanceof Element ? target
 /** The marker with a bubble that the event target is, is in, or holds, as a focused tile does. */
 const focusTipOf = (target: EventTarget | null) => tipOf(target) ?? (target instanceof Element && target.matches(TILE) ? target.querySelector<HTMLElement>(FOCUS_TIP) : null)
 
+/** Whether the control has faded out with the area it is in, up to its own dialog (APP-002.4). */
+const isFaded = (control: HTMLElement) => control.closest(FADE_SCOPE)?.matches(TIPS_OFF) === true
+
 /** The control the event target is in, unless its area has faded out. */
 function liveTip(target: EventTarget | null) {
 	const found = tipOf(target)
-	return found === null || found.closest(TIPS_OFF) !== null ? null : found
+	return found === null || isFaded(found) ? null : found
 }
 
 /** Listens on the window in the capture phase, ahead of the app's own listeners; returns the remover. */
@@ -137,6 +145,10 @@ export function useTooltip(seams: TipSeams, bubble: () => HTMLElement | null) {
 	/** Where the mouse was last seen, and whether the page, not the mouse, brought the control now under it. */
 	let mouseAt: { x: number, y: number } | null = null
 	let cameUnderMouse = false
+	/** The control that got the focus with its tooltip, until the next input that can scroll: a scroll before that came from the focus (APP-002.4). */
+	let focusedTip: HTMLElement | null = null
+	/** Counts the scrolls that moved the control under its shown tooltip. */
+	const moves = shallowRef(0)
 	const tips = tipController<HTMLElement>(seams, (next) => {
 		if (anchor.value !== null) {
 			describe(anchor.value, false)
@@ -148,7 +160,7 @@ export function useTooltip(seams: TipSeams, bubble: () => HTMLElement | null) {
 		tapped.value = false
 	})
 	const inBubble = (target: EventTarget | null) => target instanceof Node && bubble()?.contains(target) === true
-	const observer = new MutationObserver(() => tips.hideIf((shown) => !shown.isConnected || shown.closest(TIPS_OFF) !== null))
+	const observer = new MutationObserver(() => tips.hideIf((shown) => !shown.isConnected || isFaded(shown)))
 	let stops: (() => void)[] = []
 
 	/** Notes where the mouse is; returns whether it moved there since the last event. */
@@ -178,6 +190,19 @@ export function useTooltip(seams: TipSeams, bubble: () => HTMLElement | null) {
 			tips.leave()
 		} else {
 			tips.cancelPending()
+		}
+	}
+
+	/** The control's container scrolled: follow the control when its focus did that, else hide. */
+	function onScroll(event: Event) {
+		const shown = tips.anchor()
+		if (shown === null || !(event.target instanceof Node) || !event.target.contains(shown)) {
+			return
+		}
+		if (shown === focusedTip) {
+			moves.value += 1
+		} else {
+			tips.hide()
 		}
 	}
 
@@ -216,8 +241,11 @@ export function useTooltip(seams: TipSeams, bubble: () => HTMLElement | null) {
 			listen('pointerout', onPointerOut),
 			listen('focusin', (event) => {
 				const next = focusTipOf(event.target)
+				focusedTip = null
 				if (next !== null && liveTip(next) !== null) {
-					tips.focus(next, event.target instanceof Element && event.target.matches(':focus-visible') && userMovesFocus)
+					const ringShown = event.target instanceof Element && event.target.matches(':focus-visible') && userMovesFocus
+					focusedTip = ringShown ? next : null
+					tips.focus(next, ringShown)
 				}
 			}),
 			listen('focusout', (event) => {
@@ -228,6 +256,7 @@ export function useTooltip(seams: TipSeams, bubble: () => HTMLElement | null) {
 			}),
 			listen('keydown', (event) => {
 				userMovesFocus = MOVE_KEYS.test(event.key)
+				focusedTip = null
 				const blocked = RUN_KEYS.has(event.key) && tipOf(event.target)?.matches(BLOCKED) === true
 				if (blocked || (event.key === 'Escape' && tips.escape())) {
 					swallow(event)
@@ -273,7 +302,10 @@ export function useTooltip(seams: TipSeams, bubble: () => HTMLElement | null) {
 					event.preventDefault()
 				}
 			}),
-			listen('scroll', (event) => tips.hideIf((shown) => event.target instanceof Node && event.target.contains(shown))),
+			listen(WHEEL, () => {
+				focusedTip = null
+			}),
+			listen('scroll', onScroll),
 		]
 		observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-tips-off'] })
 	})
@@ -286,5 +318,5 @@ export function useTooltip(seams: TipSeams, bubble: () => HTMLElement | null) {
 	/** What the bubble points at: the control as drawn, the switch around a hidden input. */
 	const drawn = (control: HTMLElement) => control.closest(SWITCH) ?? control
 
-	return { anchor, drawn, tapped, hide: tips.hide }
+	return { anchor, moves, drawn, tapped, hide: tips.hide }
 }
