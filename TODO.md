@@ -52,7 +52,6 @@ Add items with `/todo`.
 
 ## Later
 
-- [ ] An ambiguous single in a shared-naming folder still gets `<base>.xmp` as its new sidecar (`src/logic/xmp/targets.ts`), although an ambiguous base name shares none (`docs/dev/decisions.md`), so deleting it sends a file the other singles could claim; create `<member file>.xmp` for it (2026-12-23)
 - [ ] Photo editing R12 (ADR 0124, ADR 0126; task list `docs/dev/specs/edit-tasks.md`, detail `docs/dev/specs/raw-develop.md` slice R12): Full-size export of a RAW on a computer; spec EDIT-012.7; after R11, on the owner's request; model opus
 - [ ] Photo editing R13 (ADR 0124, ADR 0126; task list `docs/dev/specs/edit-tasks.md`, detail `docs/dev/specs/raw-develop.md` slice R13): Camera look fitted from the user's own RAW and JPEG pairs; a spec first; after R07, R17, on the owner's request; model fable or opus
 - [ ] Photo editing R14 (ADR 0124, ADR 0126; task list `docs/dev/specs/edit-tasks.md`, detail `docs/dev/specs/raw-develop.md` slice R14): A lossy proxy kept on the server for phones on mobile data; an ADR and a spec first; after R06, on the owner's request or if R01's measurement asks for it; model opus
