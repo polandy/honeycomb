@@ -22,6 +22,7 @@ import { seededSidecar } from '../logic/jpeg-seed.ts'
 import { rememberSidecar } from '../logic/known-sidecars.ts'
 import { NO_OWN_SAVES, recordSaves, withOwnSaves } from '../logic/own-saves.ts'
 import { memberIds } from '../logic/pairing.ts'
+import { withMembers } from '../logic/sidecar-etags.ts'
 import { failureOf, passOf, stepResult } from '../logic/sidecar-pass.ts'
 import { applySaves, isEditAlone, planSaves, savedSidecars, writeLookups } from '../logic/sidecar-sync.ts'
 import { countedPictures, withCounts } from '../logic/stats-counts.ts'
@@ -251,7 +252,7 @@ export function useSidecarSync(api: SidecarApi, now: () => XmpTime, onFailed: (f
 		const planned = pictures.map((picture) => planSaves(picture, editOf(picture), known.value, answers, time, paths?.get(picture), embedded))
 		planned.flatMap(({ failed }) => failed).filter(({ reason }) => reason === 'selfCheck')
 			.forEach(({ picture }) => logger.error('A written sidecar does not read back as merged; it is not sent', { fileIds: memberIds(picture) }))
-		const saves = withCounts(planned.flatMap(({ saves }) => saves), countsOf)
+		const saves = withMembers(withCounts(planned.flatMap(({ saves }) => saves), countsOf))
 		const saved = await save(saves)
 		return { failed: [...planned.flatMap(({ failed }) => failed), ...saved.failed], changed: saved.changed, counted: saved.counted }
 	}

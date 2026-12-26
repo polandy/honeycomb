@@ -39,14 +39,14 @@ export type SidecarLookupAnswer
 	= | { readonly result: 'read', readonly bytes: Uint8Array, readonly etag: string, readonly size: number, readonly mtime: number }
 		| { readonly result: SidecarLookupFailure }
 
-/** One sidecar to save: an existing one with the ETag and size read and whether darktable or digiKam wrote it, or a new one by path; either may carry its picture's counts (STATS-001). */
+/** One sidecar to save: an existing one with the ETag and size read and whether darktable or digiKam wrote it, or a new one by path; either may carry its picture's counts (STATS-001) and the photos whose sidecar it is (XMP-003.45). */
 export type SidecarSaveItem
-	= | { readonly fileId: PictureId, readonly etag: string, readonly size: number, readonly bytes: Uint8Array, readonly foreign?: boolean, readonly counts?: StatsCounts }
-		| { readonly path: string, readonly bytes: Uint8Array, readonly counts?: StatsCounts }
+	= | { readonly fileId: PictureId, readonly etag: string, readonly size: number, readonly bytes: Uint8Array, readonly foreign?: boolean, readonly counts?: StatsCounts, readonly members?: readonly PictureId[] }
+		| { readonly path: string, readonly bytes: Uint8Array, readonly counts?: StatsCounts, readonly members?: readonly PictureId[] }
 
-/** The save endpoint's answer for one sidecar. */
+/** The save endpoint's answer for one sidecar; `recorded` names the members whose flag row took the new ETag. */
 export type SidecarSaveAnswer
-	= | { readonly result: 'saved', readonly fileId: PictureId, readonly etag: string, readonly size: number, readonly mtime: number }
+	= | { readonly result: 'saved', readonly fileId: PictureId, readonly etag: string, readonly size: number, readonly mtime: number, readonly recorded?: readonly PictureId[] }
 		| { readonly result: SidecarSaveFailure }
 
 /** The reason of a sidecar whose request failed. */
@@ -258,6 +258,6 @@ export function isPair(picture: Picture<ListingEntry>): boolean {
 export function savedSidecars(saves: readonly PlannedSave[], answers: readonly SidecarSaveAnswer[]): SavedSidecar[] {
 	return saves.flatMap(({ picture, path, item }, index) => {
 		const answer = answers[index]
-		return answer?.result === 'saved' ? [{ picture, path, created: !('fileId' in item), fileId: answer.fileId, etag: answer.etag }] : []
+		return answer?.result === 'saved' ? [{ picture, path, created: !('fileId' in item), fileId: answer.fileId, etag: answer.etag, ...(answer.recorded === undefined ? {} : { recorded: answer.recorded }) }] : []
 	})
 }

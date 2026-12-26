@@ -140,18 +140,19 @@ export function useCullFlags(api: FlagApi, schedule: Schedule = browserSchedule,
 		}
 	}
 
-	/** Records the sidecar ETags on their rows after the saves before, and keeps them for the session; a failure is only logged (XMP-003.45, .46). */
+	/** Keeps the sidecar ETags for the session and records those their save did not, after the flag saves before, which can add a row; a failure is only logged (XMP-003.45, .46). */
 	function record(items: readonly SidecarEtagItem[]) {
-		if (items.length === 0) {
+		items.forEach(({ fileId, sidecarEtag }) => etags.set(fileId, sidecarEtag))
+		const unrecorded = items.filter(({ recorded }) => recorded !== true || outstanding.size > 0).map(({ fileId, sidecarEtag }) => ({ fileId, sidecarEtag }))
+		if (unrecorded.length === 0) {
 			return
 		}
-		items.forEach(({ fileId, sidecarEtag }) => etags.set(fileId, sidecarEtag))
-		recording.value += items.length
-		etagTail = Promise.all([etagTail, ...outstanding]).then(() => api.saveSidecarEtags(items)).then(({ skipped }) => {
+		recording.value += unrecorded.length
+		etagTail = Promise.all([etagTail, ...outstanding]).then(() => api.saveSidecarEtags(unrecorded)).then(({ skipped }) => {
 			if (skipped.length > 0) {
 				logger.warn('The server did not record some sidecar ETags', { skipped })
 			}
-		}, (error: unknown) => logger.warn('Could not record the sidecar ETags; the next visit compares the old ones', { error })).finally(() => (recording.value -= items.length))
+		}, (error: unknown) => logger.warn('Could not record the sidecar ETags; the next visit compares the old ones', { error })).finally(() => (recording.value -= unrecorded.length))
 	}
 
 	/** The sidecar ETags recorded in this session, by file id. */
