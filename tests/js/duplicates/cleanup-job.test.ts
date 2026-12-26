@@ -8,26 +8,28 @@ import type { DuplicateGroup } from '../../../src/logic/duplicates.ts'
 import { describe, expect, it } from 'vitest'
 import { useDuplicatesCleanup } from '../../../src/duplicates/cleanup-job.ts'
 import { removalOf } from '../../../src/logic/duplicates-cleanup.ts'
-import { copy, group } from '../duplicates-fixtures.ts'
+import { copy, group, xmpOf, xmpReads } from '../duplicates-fixtures.ts'
 
 const f = (fileId: number) => ({ fileId, name: `IMG_${fileId}.jpg`, size: 100, etag: `e${fileId}`, role: 'rendered' as const })
 
-/** A group of keeper `id*10+1` and copy `id*10+2`; the copy rated 3 when `merge`. */
-function twoCopies(id: number, merge = false): DuplicateGroup {
-	return group(`g${id}`, { copies: [copy(id * 10 + 1, f(id * 10 + 1)), { ...copy(id * 10 + 2, f(id * 10 + 2)), rating: merge ? 3 : 0 }] })
+/** A group of keeper `id*10+1` and copy `id*10+2`. */
+function twoCopies(id: number): DuplicateGroup {
+	return group(`g${id}`, { copies: [copy(id * 10 + 1, f(id * 10 + 1)), copy(id * 10 + 2, f(id * 10 + 2))] })
 }
 
 const removal = (g: DuplicateGroup) => removalOf(g, [0])!
 
 const KEY = 'abcdefgh12345678'
 
+/** What the copy of group 1 holds: 3 stars, so its keeper gets a merge. */
+const RATED = { 12: xmpOf({ rating: 3 }) }
+
 /** A fake server: every group trashed unless its keeper is in `changed`; `fail` throws for the trash; the first trashed group gets the run key. */
-function fakeApi({ changed = [] as number[], fail = null as unknown, mergeFails = false, empty = [] as { folderId: number, path: string }[] } = {}) {
+function fakeApi({ changed = [] as number[], fail = null as unknown, mergeFails = false, empty = [] as { folderId: number, path: string }[], xmp = {} as Readonly<Record<number, Uint8Array>>, unreadable = [] as number[] } = {}) {
 	const calls: string[] = []
 	const api: CleanupApi = {
 		merge: {
-			lookupSidecars: async () => [],
-			lookupEmbeddedXmp: async (ids) => ids.map(() => ({ result: 'none' as const })),
+			...xmpReads(xmp, unreadable),
 			saveSidecars: async (items) => {
 				calls.push('merge')
 				return items.map(() => (mergeFails ? { result: 'locked' as const } : { result: 'saved' as const, fileId: 9, etag: 'x', size: 1, mtime: 1 }))
@@ -61,11 +63,11 @@ function fakeApi({ changed = [] as number[], fail = null as unknown, mergeFails 
 describe('useDuplicatesCleanup', () => {
 	// spec: DUPLICATES-006.5
 	it('merges into the keeper before its copies go, group by group, and reports the run', async () => {
-		const { api, calls } = fakeApi()
+		const { api, calls } = fakeApi({ xmp: RATED })
 		let ends = 0
 		const cleanup = useDuplicatesCleanup(api, () => true, () => ends++)
 
-		await cleanup.run([removal(twoCopies(1, true)), removal(twoCopies(2))])
+		await cleanup.run([removal(twoCopies(1)), removal(twoCopies(2))])
 
 		expect(calls).toEqual(['merge', 'trash 11', `trash 21 ${KEY}`, `empty ${KEY}`])
 		expect(cleanup.phase.value).toBe('done')
@@ -75,14 +77,74 @@ describe('useDuplicatesCleanup', () => {
 
 	// spec: DUPLICATES-006.3
 	it('skips a group whose merge fails whole and goes on with the next', async () => {
-		const { api, calls } = fakeApi({ mergeFails: true })
+		const { api, calls } = fakeApi({ mergeFails: true, xmp: RATED })
 		const cleanup = useDuplicatesCleanup(api, () => true, () => {})
 
-		await cleanup.run([removal(twoCopies(1, true)), removal(twoCopies(2))])
+		await cleanup.run([removal(twoCopies(1)), removal(twoCopies(2))])
 
 		expect(calls).toEqual(['merge', 'trash 21', `empty ${KEY}`])
 		expect(cleanup.phase.value).toBe('partial')
 		expect(cleanup.report.value.skipped.map((result) => [result.removal.group.id, result.outcome])).toEqual([['g1', 'mergeFailed']])
+	})
+
+	// spec: DUPLICATES-006.23
+	it('trashes nothing of a group whose removed copy cannot be read, and goes on with the next', async () => {
+		const { api, calls } = fakeApi({ unreadable: [12] })
+		const cleanup = useDuplicatesCleanup(api, () => true, () => {})
+
+		await cleanup.run([removal(twoCopies(1)), removal(twoCopies(2))])
+
+		expect(calls).toEqual(['trash 21', `empty ${KEY}`])
+		expect(cleanup.report.value.skipped.map((result) => [result.removal.group.id, result.outcome])).toEqual([['g1', 'mergeFailed']])
+	})
+
+	// spec: DUPLICATES-006.23
+	it('trashes nothing when the metadata request fails', async () => {
+		const { api, calls } = fakeApi()
+		const offline = { ...api, merge: { ...api.merge, lookupEmbeddedXmp: async () => Promise.reject(new Error('offline')) } }
+		const cleanup = useDuplicatesCleanup(offline, () => true, () => {})
+
+		await cleanup.run([removal(twoCopies(1))])
+
+		expect(calls).toEqual([])
+		expect(cleanup.report.value.skipped.map((result) => result.outcome)).toEqual(['mergeFailed'])
+	})
+
+	// spec: DUPLICATES-006.22, DUPLICATES-006.23
+	it('answers the merge of each group for the confirmation, null for one it cannot read', async () => {
+		const { api } = fakeApi({ xmp: RATED, unreadable: [22] })
+		const cleanup = useDuplicatesCleanup(api, () => true, () => {})
+
+		expect(await cleanup.readMerges([removal(twoCopies(1)), removal(twoCopies(2)), removal(twoCopies(3))], () => true)).toEqual([{ decision: { rating: 3 }, tags: [] }, null, { decision: {}, tags: [] }])
+	})
+
+	// spec: DUPLICATES-006.23
+	it('reads a large batch in parts, a failed part leaving the others known, and stops when nobody waits', async () => {
+		const { api } = fakeApi()
+		let requests = 0
+		const flaky = {
+			...api,
+			merge: {
+				...api.merge,
+				lookupEmbeddedXmp: async (ids: readonly number[]) => {
+					requests += 1
+					if (requests === 1) {
+						throw new Error('offline')
+					}
+					return api.merge.lookupEmbeddedXmp(ids)
+				},
+			},
+		}
+		const cleanup = useDuplicatesCleanup(flaky, () => true, () => {})
+		const batch = Array.from({ length: 101 }, (_, index) => removal(twoCopies(index + 1)))
+
+		const merges = await cleanup.readMerges(batch, () => true)
+
+		expect(merges).toHaveLength(101)
+		expect([merges[0], merges[99], merges[100]]).toEqual([null, null, { decision: {}, tags: [] }])
+		requests = 1
+		await cleanup.readMerges(batch, () => false)
+		expect(requests).toBe(1)
 	})
 
 	// spec: DUPLICATES-006.7
@@ -100,9 +162,9 @@ describe('useDuplicatesCleanup', () => {
 
 	// spec: DUPLICATES-006.10
 	it('runs Try again on the failed groups only', async () => {
-		const { api, calls } = fakeApi({ mergeFails: true })
+		const { api, calls } = fakeApi({ mergeFails: true, xmp: RATED })
 		const cleanup = useDuplicatesCleanup(api, () => true, () => {})
-		await cleanup.run([removal(twoCopies(1, true)), removal(twoCopies(2))])
+		await cleanup.run([removal(twoCopies(1)), removal(twoCopies(2))])
 
 		await cleanup.retry()
 

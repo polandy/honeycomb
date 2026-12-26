@@ -250,6 +250,21 @@ final class DuplicateFinderTest extends TestCase {
 		$this->assertNotContains(9, array_merge(...$this->metadataCalls));
 	}
 
+	// spec: DUPLICATES-002.20
+	public function testARawBesideTheLeadIsComparedByItsStoredHashOfTheCurrentEtag(): void {
+		$raw = str_repeat('2', 64);
+		$this->photo(1, 501, 'a.jpg', sha: self::SHA);
+		$this->photo(2, 501, 'a.cr3', 300, sha: $raw);
+		$this->photo(5, 502, 'a.jpg', sha: self::SHA);
+		$this->photo(6, 502, 'a.cr3', 300, sha: $raw);
+		$read = fn (): array => array_map(static fn (DuplicateGroup $group): array => [$group->tier->value, $group->status->value, $group->reason], $this->finder()->groups($this->user(), ''));
+
+		$this->assertSame([['exact', 'clear', null]], $read());
+
+		$this->contentHashes->rows[6] = new ContentHash(6, 'old', 300, $raw);
+		$this->assertSame([['same', 'decide', 'raw-differs']], $read());
+	}
+
 	// spec: DUPLICATES-002.11
 	public function testTheSubSecondOfTheMetadataSeparatesBurstFrames(): void {
 		$this->photo(1, 501, 'a.jpg', visual: self::HASH);

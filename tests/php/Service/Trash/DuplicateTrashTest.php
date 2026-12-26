@@ -134,6 +134,38 @@ final class DuplicateTrashTest extends TestCase {
 		$this->assertSame('keeperChanged', self::groupResults($answer)[0][0][0]['result']);
 	}
 
+	/** Group A whose copy holds the RAW 7 too. */
+	private function groupWithRaw(): array {
+		$this->nodes[7] = $this->file(7, 'IMG_1 copy.nef', 'image/x-nikon-nef');
+		return array_replace(self::groupA(), ['copies' => [self::picture(3, 7, 4)]]);
+	}
+
+	/** @return array<string, array{?ContentHash, ?ContentHash, bool}> the hash of the keeper's RAW, of the copy's RAW, and whether the copy goes */
+	public static function rawHashes(): array {
+		$raw = str_repeat('c', 64);
+		return [
+			'equal RAWs' => [new ContentHash(2, 'etag-2', 1, $raw), new ContentHash(7, 'etag-7', 1, $raw), true],
+			'other RAWs' => [new ContentHash(2, 'etag-2', 1, $raw), new ContentHash(7, 'etag-7', 1, str_repeat('d', 64)), false],
+			'the copy RAW never hashed' => [new ContentHash(2, 'etag-2', 1, $raw), null, false],
+			'the keeper RAW never hashed' => [null, new ContentHash(7, 'etag-7', 1, $raw), false],
+			'the keeper RAW hash of another etag' => [new ContentHash(2, 'etag-old', 1, $raw), new ContentHash(7, 'etag-7', 1, $raw), false],
+		];
+	}
+
+	// spec: DUPLICATES-006.24
+	#[DataProvider('rawHashes')]
+	public function testAnExactGroupNeedsEveryRemovedRawAmongTheKeeperFiles(?ContentHash $keeper, ?ContentHash $copy, bool $goes): void {
+		$group = $this->groupWithRaw();
+		foreach (array_filter([$keeper, $copy]) as $hash) {
+			$this->hashes->rows[$hash->fileId] = $hash;
+		}
+
+		$answer = $this->trash()->trash($this->user(), [$group]);
+
+		$this->assertSame($goes ? [3, 7, 4] : [], $this->trashed);
+		$this->assertSame(array_fill(0, 3, $goes ? 'trashed' : 'keeperChanged'), array_column(self::groupResults($answer)[0][0], 'result'));
+	}
+
 	// spec: DUPLICATES-006.7
 	public function testASameImageGroupChecksTheKeeperEtagOnly(): void {
 		$this->hashes->rows = [];
