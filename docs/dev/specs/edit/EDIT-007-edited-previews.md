@@ -57,8 +57,9 @@ one the view names that holds an edit counts, and the user's later turn is not a
 edit needs the photo's orientation, which the answers do not carry: its folder is listed once for it
 (LISTING-001), and the photo stays plain where that fails. The previews read for the size of edited
 photos load four at a time. A folder's cover reads the sidecar ids from the folder's summary
-(FOLDERS-005.35) and reads the edits again once the folder was summarised anew; a preview that lost its sidecars
-shows the plain picture. A cover reads and renders its edits only once it has come into view.
+(FOLDERS-005.35) and reads the edits again once the folder was summarised anew; a preview that lost
+its sidecars shows the plain picture. A cover reads and renders its edits only once it has come into
+view.
 
 Every small picture is drawn by `EditedThumb`, which also draws the unedited preview.
 `scripts/thumbnails.sh` fails on any other component that binds an image source to a preview URL
