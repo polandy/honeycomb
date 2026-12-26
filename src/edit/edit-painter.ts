@@ -76,6 +76,14 @@ export function createEditPainter(newCanvas: () => HTMLCanvasElement = createCan
 		return use(canvas, renderer)
 	}
 
+	/** Lets go of a context the browser took away; the next picture is the first of a new one. */
+	function dropContext() {
+		current?.renderer.dispose()
+		current = null
+		loaded = null
+		first = null
+	}
+
 	/** Draws, once more on a new context when the browser took the old one away. */
 	function drawn<T>(source: EditSource, settings: EditSettings, size: Size, use: (canvas: HTMLCanvasElement, renderer: Renderer) => T): T {
 		const hadContext = current !== null
@@ -85,20 +93,33 @@ export function createEditPainter(newCanvas: () => HTMLCanvasElement = createCan
 			if (!(error instanceof EditingUnavailableError) || error instanceof TextureTooLargeError || !hadContext) {
 				throw error
 			}
-			current?.renderer.dispose()
-			current = null
-			loaded = null
-			first = null
+			dropContext()
 			return draw(source, settings, size, use)
 		}
 	}
 
-	/** Draws the first picture without waiting for it; what the device cannot do is left to the draw after it, which takes a new context or says so. */
-	async function drawFirst(source: EditSource, settings: EditSettings) {
+	/** Draws the picture without blocking the page while the device works. */
+	async function warmUp(source: EditSource, settings: EditSettings) {
+		await holding(source).renderer.warmUp(settings, viewOf(source, settings, croppedPixels(source, settings)))
+	}
+
+	/** Waits for the first picture; what the device cannot do is left to the draw after it, which says so. */
+	async function prepare(source: EditSource, settings: EditSettings): Promise<void> {
+		if (current?.renderer.isAway()) {
+			dropContext()
+		}
+		const isOwn = first === null
+		const waiting = first ??= warmUp(source, settings)
 		try {
-			await holding(source).renderer.warmUp(settings, viewOf(source, settings, croppedPixels(source, settings)))
+			await waiting
 		} catch (error) {
-			first = null
+			if (first === waiting) {
+				first = null
+			}
+			if (!isOwn) {
+				// Another photo failed, which says nothing about this one.
+				return prepare(source, settings)
+			}
 			if (!(error instanceof EditingUnavailableError)) {
 				throw error
 			}
@@ -106,7 +127,7 @@ export function createEditPainter(newCanvas: () => HTMLCanvasElement = createCan
 	}
 
 	return {
-		prepare: (source, settings) => (first ??= drawFirst(source, settings)),
+		prepare,
 		pixels: (source, settings) => drawn(source, settings, croppedPixels(source, settings), (_canvas, renderer) => renderer.readRgba()),
 		accepts: (source) => shared().renderer.accepts(source),
 		paint: (target, source, settings) => {

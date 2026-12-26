@@ -29,7 +29,8 @@ cache while a thumbnail shows it is freed once none does. Thumbnails on screen a
 one per frame slot; one that left the screen leaves the queue. The first picture on a device takes
 long, seconds on a slow one, as the graphics device builds the pipeline: the page asks between
 frames whether it is drawn and never waits for it in one go, for a thumbnail as for the loupe's
-edited photo. A thumbnail is encoded in memory, not on the device.
+edited photo. A device the browser took away starts again with a first picture, and one that failed
+does not count: the next photo's is waited for. A thumbnail is encoded in memory, not on the device.
 
 The tile keeps its square: a 1:1 crop fills it, any other shape stands in it as an unedited photo of
 that shape does. Until the cache rows of a folder are read, and a changed sidecar is read again
@@ -190,6 +191,8 @@ original; Export (EDIT-008) is the way to get edited pixels there.
 - **When** the first thumbnail, or the loupe's edited photo, is rendered
 - **Then** the page asks between frames until the device has drawn it, reads no pixel before that,
   and shows the picture then; an edit or a photo chosen meanwhile is the one that shows
+- **And** when that first picture fails, only its own photo fails; the next one is waited for the
+  same way
 
 ## Out of scope
 

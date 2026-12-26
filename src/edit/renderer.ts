@@ -40,6 +40,8 @@ export interface RgbaPixels extends Size {
 export interface Renderer {
 	/** Whether the pixels fit this device's textures. */
 	accepts(source: EditSource): boolean
+	/** Whether the browser took the context away. */
+	isAway(): boolean
 	/** Throws a TextureTooLargeError for pixels this device cannot take, and keeps the picture before. */
 	setSource(source: EditSource): void
 	/** In the area `split` the picture stays unedited. Throws an EditingUnavailableError while the context is away. */
@@ -260,6 +262,7 @@ export function createRenderer(canvas: RenderCanvas, { clock = () => performance
 
 	return {
 		accepts,
+		isAway: () => gl.isContextLost(),
 		setSource: (next) => {
 			assertAlive()
 			if (!accepts(next)) {
