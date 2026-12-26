@@ -106,7 +106,7 @@ export function useSelectionFolders(jobs: Jobs, listFolders: (path: string) => P
 	/** The step the user started last, whose end the footer keeps showing (SELFOLDERS-004.14). */
 	const lastRun = ref<StepRun | null>(null)
 	/** What step 2 asks of step 1 besides the log. */
-	const facts = computed((): Step1Facts => ({ failed: new Set(tagging.failedIds.value), checkable: (path) => isPairable(path, tagSeams.pairing()) }))
+	const facts = computed((): Step1Facts => ({ failed: new Set(tagging.failedIds.value), unreached: tagging.unreached.value, checkable: (path) => isPairable(path, tagSeams.pairing()) }))
 	const emptyIds = ref<ReadonlySet<number>>(new Set())
 	let lastPhotos: readonly MovePhoto[] = []
 	const originalsProtected = tagSeams.originalsProtected ?? pageProtectsOriginals

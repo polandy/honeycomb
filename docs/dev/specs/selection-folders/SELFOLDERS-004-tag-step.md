@@ -3,7 +3,7 @@
 - Status: accepted
 - Area: selection-folders
 - Origin: owner approval of the selection-folders mockup 2026-12-14 (screen 5, *Result and the way
-  back*, the decisions on DNG-only copies and edited exports); ADR 0107, 0129
+  back*, the decisions on DNG-only copies and edited exports); ADR 0107, 0130
 - Depends on: SELFOLDERS-002, SELFOLDERS-003, XMP-002, XMP-004, XMP-008, APP-003, APP-005
 
 ## Purpose
@@ -48,11 +48,11 @@ offers that log's way back.
   unlocks when the tags are written.", "Next: step 2 moves 969 copies to trash", "Next: move 585
   photos into trip folders, at the end of the page", "No copies left to trash"); *Details* opens the
   list of photos left behind with why and the remedy. A run that had no answer in time offers
-  *Reload folder* or *Scan again* in place of *Details*. The footer keeps its size in every state:
-  long text is cut inside its lines, and the toast sits at the top of the page, clear of it. It
-  shows the run going on, else the last one the user started; a scan another step starts does not
-  replace that step's end. The scan's *Pause* and *Resume* and its counts per rule stand in the row
-  of *Scan again*.
+  *Reload folder* or *Scan again* in place of *Details*. It stays in place while the last scan is
+  read again, and keeps its size in every state: long text is cut inside its lines, and the toast
+  sits at the top of the page, clear of it. It shows the run going on, else the last one the user
+  started; a scan another step starts does not replace that step's end. The scan's *Pause* and
+  *Resume* and its counts per rule stand in the row of *Scan again*.
 - **Confirm.** *1 · Tag 2,010 photos* opens a bottom sheet on a phone, a `ConfirmDialog` elsewhere:
   title "Tag 2,010 photos?", "Adds Selektion/<trip> to the XMP of" ("Adds Diashow/<trip> to the XMP
   of" when every ticked folder is a slideshow folder, "Adds Selektion/<trip> and Diashow/<trip> to
@@ -63,8 +63,9 @@ offers that log's way back.
   strip): "Tagging 0 of 2,010 photos…" from the first frame, in groups of 10. Before each group is
   written, the run records it in the run log (ADR 0107): run id, folder, file id, and only the tags
   the picture did not have yet, as `tagged`. A picture that holds the tag already is counted done;
-  it, a gone and a read-only one are recorded once as `skipped` (ADR 0129), so the page knows after
-  a reload that step 1 handled them. `skipped` never counts as a tag.
+  it, a gone, a read-only and one in a folder that cannot be listed are recorded once as `skipped`
+  (ADR 0130), so the page knows after a reload that step 1 handled them. `skipped` never counts as a
+  tag.
 - **Ends** (feedback concept rule 11): done: toast "Tagged 2,010 photos" and the line "Tagged 2,010
   photos" in the footer; partial: an error toast that stays, "Tagged 1,990 photos · 20 failed", in
   the footer with *Details* (each file and why: *changed since it was read*, *read only*, *could not

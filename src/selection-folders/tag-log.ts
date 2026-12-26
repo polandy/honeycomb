@@ -6,8 +6,16 @@ import type { TagLogEntry, TagRun } from './selection-folders-api.ts'
 import { TAGGED, TRASHED } from './tag-actions.ts'
 import { tagPlan } from './tag-plan.ts'
 
-/** No photo failed in step 1. */
-export const NONE_FAILED: ReadonlySet<number> = new Set()
+/** What the page knows of step 1 besides the log. */
+export interface Step1Misses {
+	/** The originals whose tag failed in step 1. */
+	readonly failed: ReadonlySet<number>
+	/** The photos an error kept step 1 from handling, as `logKey`, also when the log names them already (SELFOLDERS-005.15). */
+	readonly unreached: ReadonlySet<string>
+}
+
+/** Nothing failed and nothing was left out. */
+export const NO_MISSES: Step1Misses = { failed: new Set(), unreached: new Set() }
 
 /** What the page asks of the log, by folder and file. */
 interface LogIndex {
@@ -78,13 +86,16 @@ const targetsOf = (preview: FolderPreview) => tagPlan([{ ...preview, folder: { .
 /** Whether step 1 has nothing to do for the folder: it is empty, or every pair is excluded. */
 export const nothingToTag = (preview: FolderPreview): boolean => targetsOf(preview).length === 0
 
-/** Whether step 1 ended for the folder: every photo it names was tagged, left as it was or `failed` (SELFOLDERS-005.1). */
-export function step1Ended(preview: FolderPreview, log: TagRun | null, failed: ReadonlySet<number> = NONE_FAILED): boolean {
+/** Whether step 1 ended for the folder: every photo it names was tagged, left as it was or failed, and none is behind an error (SELFOLDERS-005.1, 005.15). */
+export function step1Ended(preview: FolderPreview, log: TagRun | null, { failed, unreached }: Step1Misses = NO_MISSES): boolean {
 	const targets = targetsOf(preview)
 	const handled = handledPhotos(log)
 	return targets.length === 0
 		? indexOf(log).lastHandled.has(preview.folder.folderId)
-		: targets.every((target) => handled.has(logKey(target.folderId, target.fileId)) || failed.has(target.fileId))
+		: targets.every((target) => {
+				const key = logKey(target.folderId, target.fileId)
+				return !unreached.has(key) && (handled.has(key) || failed.has(target.fileId))
+			})
 }
 
 /** The log with the rows the server just recorded, under the run that recorded them. */

@@ -108,6 +108,8 @@ as "Tagged 2,010 photos", or "Tagged 1,990 photos · 20 failed" with **Details**
 A photo you moved or renamed since the scan is found and tagged where it lies now, TIFF and PNG
 files too. A photo that is gone reads *no longer in your files; scan again*: **Scan again** brings
 the page up to date. A failed photo never blocks the rest; only its own copy stays out of step 2.
+When the step itself breaks off, for example without a connection, step 2 stays locked until you run
+step 1 again or press **Try failed files again**.
 
 ### Remove these tags
 
@@ -194,8 +196,8 @@ The *Duplicates* page never removes a copy in a selection or slideshow folder: i
 as **Locked: selection folder**, and a folder pair with such a folder offers **Open in Selection
 folders**. That button opens this page on the folder: its detail when the last scan covered it,
 otherwise the folder list with only that folder ticked and **Scan 1 folder** ready. Once a folder
-reads *Resolved*, the copies still in it are no longer locked on *Duplicates*; a folder that had
-nothing to trash stays locked there.
+reads *Resolved*, the copies still in it are no longer locked on *Duplicates*, also after you run
+step 1 again or scan other folders; a folder that had nothing to trash stays locked there.
 
 With *protect originals* switched on by your admin, neither the move nor **Remove empty folder…**
 is offered.

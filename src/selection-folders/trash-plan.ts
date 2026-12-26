@@ -3,8 +3,9 @@
 import type { CopyVerdict } from './copy-class.ts'
 import type { FolderPreview } from './preview-model.ts'
 import type { TagRun, TrashFile, TrashRequestPair } from './selection-folders-api.ts'
+import type { Step1Misses } from './tag-log.ts'
 
-import { logKey, NONE_FAILED, nothingToTag, openTags, step1Ended } from './tag-log.ts'
+import { logKey, NO_MISSES, nothingToTag, openTags, step1Ended } from './tag-log.ts'
 
 /** One copy step 2 sends, with what the job and its report need. */
 export interface TrashPair extends TrashRequestPair {
@@ -27,15 +28,13 @@ export interface TrashLines {
 }
 
 /** What step 2 asks of step 1 besides the log. */
-export interface Step1Facts {
-	/** The originals whose tag failed in step 1. */
-	readonly failed: ReadonlySet<number>
+export interface Step1Facts extends Step1Misses {
 	/** Whether the server finds the photo's sidecar when it checks the copy (SELFOLDERS-005.14). */
 	readonly checkable: (path: string) => boolean
 }
 
 /** Nothing failed and every original can be checked. */
-export const NO_FACTS: Step1Facts = { failed: NONE_FAILED, checkable: () => true }
+export const NO_FACTS: Step1Facts = { ...NO_MISSES, checkable: () => true }
 
 /** The copies step 2 sends and the lines of its confirm. */
 export interface TrashPlan {
@@ -85,7 +84,7 @@ export function trashPlan(folders: readonly FolderPreview[], log: TagRun | null,
 }
 
 /** Whether step 2 may start: step 1 ended for every ticked folder it has photos for, and nothing runs (SELFOLDERS-005.1). */
-export function step2Unlocked(folders: readonly FolderPreview[], log: TagRun | null, busy: boolean, failed: ReadonlySet<number> = NONE_FAILED): boolean {
+export function step2Unlocked(folders: readonly FolderPreview[], log: TagRun | null, busy: boolean, misses: Step1Misses = NO_MISSES): boolean {
 	const ticked = folders.filter((preview) => preview.folder.included)
-	return !busy && ticked.some((preview) => step1Ended(preview, log, failed)) && ticked.every((preview) => nothingToTag(preview) || step1Ended(preview, log, failed))
+	return !busy && ticked.some((preview) => step1Ended(preview, log, misses)) && ticked.every((preview) => nothingToTag(preview) || step1Ended(preview, log, misses))
 }

@@ -4,7 +4,7 @@
 - Area: selection-folders
 - Origin: owner approval of the selection-folders mockup 2026-12-14 (screens 6 and 7, *Result and
   the way back*, *Errors and edge cases*, the decisions on re-encoded copies and the safety
-  re-check); ADR 0104, 0105, 0106, 0129
+  re-check); ADR 0104, 0105, 0106, 0130
 - Depends on: SELFOLDERS-002, SELFOLDERS-004, DELETE-001, DUPLICATES-001, APP-003, APP-005
 
 ## Purpose
@@ -18,9 +18,9 @@ its copy moves, because the scan may be hours old.
 - **Unlocking.** *2 · Trash 969 copies* is disabled with "Step 2 unlocks when the tags are written."
   until step 1 has ended for the ticked folders and no scan or run is busy. It ended for a folder
   when every photo it has for it was tagged or skipped in any run, or failed in the last one; photos
-  a *Stop* kept back were not reached, and a ticked folder without a photo to tag holds nothing up.
-  While locked it counts the *Identical* and *Re-encoded* copies of the ticked folders, not
-  excluded.
+  a *Stop* or an error kept back were not reached (SELFOLDERS-005.15), and a ticked folder without a
+  photo to tag holds nothing up. While locked it counts the *Identical* and *Re-encoded* copies of
+  the ticked folders, not excluded.
 - **What counts.** Once unlocked it counts those copies whose original has a `tagged` entry that is
   not removed, for that folder, in any run: what the server's re-check accepts. So a second press of
   step 1 changes nothing. A failed original keeps back only its own copy. An original whose tag was
@@ -36,7 +36,7 @@ its copy moves, because the scan may be hours old.
   preselected.
 - **The run.** The client job *Moving copies to trash* (`useJobs()`, kind `selection-folders-trash`,
   F2 in the job strip with *Stop*, *Hide*): "Moving 0 of 969 photos to trash…" from the first frame,
-  chunks of 5, then 10 copies (ADR 0129). Photos in flight are dimmed in the detail. *Stop*
+  chunks of 5, then 10 copies (ADR 0130). Photos in flight are dimmed in the detail. *Stop*
   ends after the chunk in flight.
 - **The server re-check.** `POST /apps/honeycomb/api/v1/selection-folders/trash` takes `{"pairs":
   [{"copy": [{"fileId": 4, "etag": "…"}, …], "original": {"fileId": 1, "etag": "…"}}, …]}`, the
@@ -172,6 +172,13 @@ its copy moves, because the scan may be hours old.
 - **Then** step 2 does not count it, and the confirm and the result card list it as staying without
   a checked tag on its original
 
+### SELFOLDERS-005.15 – An error does not end step 1
+
+- **Given** a step 1 whose request for the places, the listing, the sidecars or the log fails
+- **Then** the photos it did not handle count as not reached, not as failed: their folder has no
+  state and no result card, and step 2 stays locked until a retry or another press handles them;
+  photos an earlier press handled stay handled
+
 ## Out of scope
 
 - A *Restore* button: the way back is Nextcloud's trash bin (feedback concept rule 8).
@@ -183,4 +190,4 @@ its copy moves, because the scan may be hours old.
 |---|---|
 | 2026-12-14 | Written from the approved mockup and the owner decisions of 2026-12-14 |
 | 2026-12-14 | Built in phase P3: the re-check order, the answer shape, an original shared by two pairs, the count while locked, the end with mixed reasons, the `sidecars` of the latest scan |
-| 2026-12-26 | What counts and unlocks comes from the open entries of all runs; copies held back are named; chunks of at most 10 (SELFOLDERS-005.13, 005.14, ADR 0129) |
+| 2026-12-26 | What counts and unlocks comes from the open entries of all runs; copies held back are named; chunks of at most 10 (SELFOLDERS-005.13 to 005.15, ADR 0130) |

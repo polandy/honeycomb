@@ -81,6 +81,8 @@ export function useTagRun(deps: TagRunDeps, onError: (error: unknown) => void) {
 	const failures = shallowRef<readonly TagFailure[]>([])
 	/** The photos the last tagging could not tag; they stay while the next one runs. */
 	const failedIds = shallowRef<readonly number[]>([])
+	/** The photos of a group an error broke off, as `logKey`, until step 1 handles them; those an earlier press handled are not in it (SELFOLDERS-005.15). */
+	const unreached = shallowRef<ReadonlySet<string>>(new Set())
 	let stopRequested = false
 	/** The last tagging reached every photo: nothing is left that a stop kept back. */
 	let reachedAll = false
@@ -117,11 +119,11 @@ export function useTagRun(deps: TagRunDeps, onError: (error: unknown) => void) {
 		report.value = null
 	}
 
-	/** Ends the job; after an error it failed when nothing was written, else it is partial. */
-	function end(state: 'done' | 'stopped' | 'error') {
+	/** Ends the job; after an error it failed when nothing was written, else it is partial. `tried` are the failures of photos it reached. */
+	function end(state: 'done' | 'stopped' | 'error', tried: readonly TagFailure[] = failures.value) {
 		report.value = { done: done.value, failed: failures.value }
 		if (mode.value === 'tag') {
-			failedIds.value = failures.value.map((failure) => failure.fileId)
+			failedIds.value = tried.map((failure) => failure.fileId)
 		}
 		if (state === 'error') {
 			status.value = done.value === 0 ? 'failed' : 'partial'
@@ -219,9 +221,10 @@ export function useTagRun(deps: TagRunDeps, onError: (error: unknown) => void) {
 			}
 		} catch (error) {
 			onError(error)
-			const failed = new Set(failures.value.map((failure) => failure.fileId))
+			const tried = failures.value
+			const failed = new Set(tried.map((failure) => failure.fileId))
 			list.slice(at).filter((target) => !failed.has(target.fileId)).forEach((target) => fail(target, TAG_FAILURE.UNSAVED))
-			end('error')
+			end('error', tried)
 			return true
 		}
 		return at >= list.length
@@ -229,7 +232,13 @@ export function useTagRun(deps: TagRunDeps, onError: (error: unknown) => void) {
 
 	/** Tags the list in the run and ends the job, unless an error ended it. */
 	async function tagAll(runId: string, list: readonly TagTarget[], restReached: boolean) {
-		reachedAll = await walk(list, (group, found) => tagGroup(runId, group, found)) && restReached
+		reachedAll = await walk(list, async (group, found) => {
+			const handled = handledPhotos(run.value)
+			const keys = group.map((target) => logKey(target.folderId, target.fileId))
+			unreached.value = new Set([...unreached.value, ...keys.filter((key) => !handled.has(key))])
+			await tagGroup(runId, group, found)
+			unreached.value = new Set([...unreached.value].filter((key) => !keys.includes(key)))
+		}) && restReached
 		if (report.value === null) {
 			end(reachedAll ? 'done' : 'stopped')
 		}
@@ -298,5 +307,5 @@ export function useTagRun(deps: TagRunDeps, onError: (error: unknown) => void) {
 
 	const job: Job = { kind: 'selection-folders-tag', row, stop, dismiss }
 
-	return { status, mode, run, report, place, failedIds, retryable, job, load, written, start, retryFailed, remove, stop, dismiss }
+	return { status, mode, run, report, place, failedIds, unreached, retryable, job, load, written, start, retryFailed, remove, stop, dismiss }
 }

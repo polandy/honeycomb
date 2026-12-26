@@ -40,7 +40,7 @@ const trashedAt = (folderId: number, log: TagRun | null) => Math.max(...(log?.en
 /** Whether the folder is done with step 2: it moved copies since step 1 last wrote, or step 1 ended and leaves it none. */
 function isDone(preview: FolderPreview, log: TagRun | null, facts: Step1Facts): boolean {
 	return trashedSinceTagged(log, preview.folder.folderId)
-		|| (step1Ended(preview, log, facts.failed) && trashPlan([asTicked(preview)], log, facts).pairs.length === 0)
+		|| (step1Ended(preview, log, facts) && trashPlan([asTicked(preview)], log, facts).pairs.length === 0)
 }
 
 /** The state of a folder row; `emptyIds` are the folders the server found to hold nothing. */
