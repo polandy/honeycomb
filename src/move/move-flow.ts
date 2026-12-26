@@ -364,7 +364,8 @@ export function useMoveFlow(context: MoveFlowContext) {
 	}
 
 	return {
-		pictures,
+		/** The dialog's pictures; hidden, not dropped, while the move that needs them runs in the background. */
+		pictures: computed(() => (run.state.value !== null && run.background.value ? null : pictures.value)),
 		step,
 		filter,
 		target,
@@ -388,7 +389,6 @@ export function useMoveFlow(context: MoveFlowContext) {
 		background: () => {
 			if (run.state.value !== null) {
 				run.background.value = true
-				close()
 			}
 		},
 		retry,
