@@ -56,6 +56,7 @@ final class FakeExistingFiles implements ExistingFiles {
 		return array_values(array_intersect($fileIds, $this->nonPhotos));
 	}
 
+	#[\Override]
 	public function holdsAny(int $folderId): bool {
 		$this->calls[] = [$folderId];
 		if ($this->fails) {
