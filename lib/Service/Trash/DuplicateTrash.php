@@ -13,11 +13,13 @@ use OCA\Honeycomb\Domain\FileIds;
 use OCA\Honeycomb\Domain\FolderLocks;
 use OCA\Honeycomb\Domain\InvalidRequestException;
 use OCA\Honeycomb\Domain\Limits;
+use OCA\Honeycomb\Domain\PhotoFiles;
 use OCA\Honeycomb\Domain\Reason;
 use OCA\Honeycomb\Domain\Store\ContentHashStore;
 use OCA\Honeycomb\Domain\Store\FolderKindStore;
 use OCA\Honeycomb\Service\Files\UserPhotos;
 use OCA\Honeycomb\Service\Safety\OriginalsGuard;
+use OCP\Files\File;
 use OCP\Files\Folder;
 use OCP\IUser;
 
@@ -51,7 +53,7 @@ final class DuplicateTrash {
 		$this->originals->refuse();
 		$userFolder = $this->photos->userFolder($user);
 		$this->refuseLocked($user, $userFolder, $groups);
-		$hashes = $this->hashes->find(array_merge(...array_map(self::leads(...), $groups)));
+		$hashes = $this->hashes->find(array_merge(...array_map(self::fileIds(...), $groups)));
 		$pictures = [];
 		$kept = [];
 		foreach ($groups as $index => $group) {
@@ -93,7 +95,7 @@ final class DuplicateTrash {
 	}
 
 	/**
-	 * Whether every keeper file is at its listed etag and, in an exact group, the leads still share one stored hash of those etags.
+	 * Whether every keeper file is at its listed etag and, in an exact group, the leads still share one stored hash of those etags and every other removed photo file has an equal one among the keeper's files.
 	 * @param DuplicateRemoval $group
 	 * @param array<int, ContentHash> $hashes
 	 */
@@ -108,12 +110,24 @@ final class DuplicateTrash {
 		}
 		$keeper = $group['keeper'][0];
 		$sha = self::hashOf($keeper, $hashes);
+		$kept = array_filter(array_map(static fn (array $file): ?string => self::hashOf($file, $hashes), $group['keeper']), is_string(...));
 		foreach ($group['copies'] as $copy) {
 			if ($sha === null || self::hashOf($copy[0], $hashes) !== $sha) {
 				return false;
 			}
+			foreach (array_slice($copy, 1) as $file) {
+				if (!in_array(self::hashOf($file, $hashes), $kept, true) && $this->holdsPhoto($userFolder, $file['fileId'])) {
+					return false;
+				}
+			}
 		}
 		return true;
+	}
+
+	/** Whether the file exists and is no sidecar. */
+	private function holdsPhoto(Folder $userFolder, int $fileId): bool {
+		$node = $userFolder->getFirstNodeById($fileId);
+		return $node !== null && !($node instanceof File && PhotoFiles::isSidecar($node));
 	}
 
 	/**
@@ -127,12 +141,12 @@ final class DuplicateTrash {
 	}
 
 	/**
-	 * The file ids of the group's leads: the keeper's and each copy's first file.
+	 * The file ids of the keeper and the copies.
 	 * @param DuplicateRemoval $group
 	 * @return list<int>
 	 */
-	private static function leads(array $group): array {
-		return [$group['keeper'][0]['fileId'], ...array_map(static fn (array $copy): int => $copy[0]['fileId'], $group['copies'])];
+	private static function fileIds(array $group): array {
+		return array_column(array_merge($group['keeper'], ...$group['copies']), 'fileId');
 	}
 
 	/**

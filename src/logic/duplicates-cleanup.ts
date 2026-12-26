@@ -4,7 +4,7 @@ import type { DuplicateCopy, DuplicateGroup, DuplicateTier } from './duplicates.
 import type { ServerTrashFailure } from './trash-report.ts'
 
 import { goes, keptCopies } from './duplicates-choice.ts'
-import { leadFile } from './duplicates.ts'
+import { FILE_ROLE, leadFile, SAME_IMAGE } from './duplicates.ts'
 import { isServerTrashFailure } from './trash-report.ts'
 
 /** A group to clean up: the copy that takes the merge and the copies that go to the trash bin (DUPLICATES-006.4). */
@@ -95,11 +95,17 @@ function leadFirst(copy: DuplicateCopy, photosOnly: boolean): DuplicateTrashFile
 	return [...(lead === null ? [] : [lead]), ...rest].map(({ fileId, etag }) => ({ fileId, etag }))
 }
 
+/** The tier the server checks: not `exact` when the user keeps a copy without the RAW that a removed one holds (DUPLICATES-006.24). */
+function tierOf({ group, keeper, removed }: DuplicateRemoval): DuplicateTier {
+	const hasRaw = (index: number) => group.copies[index]!.files.some((file) => file.role === FILE_ROLE.RAW)
+	return !hasRaw(keeper) && removed.some(hasRaw) ? SAME_IMAGE : group.tier
+}
+
 /** The trash request of a removal: the keeper's photo files to check, each removed copy with its sidecars. */
 export function trashRequestOf(removal: DuplicateRemoval): DuplicateTrashGroup {
 	const { group } = removal
 	return {
-		tier: group.tier,
+		tier: tierOf(removal),
 		keeper: leadFirst(group.copies[removal.keeper]!, true),
 		copies: removal.removed.map((index) => leadFirst(group.copies[index]!, false)),
 	}

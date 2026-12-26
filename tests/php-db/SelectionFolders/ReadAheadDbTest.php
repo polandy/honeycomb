@@ -45,12 +45,27 @@ final class ReadAheadDbTest extends DbTestCase {
 	// spec: SELFOLDERS-002.30
 	public function testTheValuesReadAheadFillAListedRowOfTheSameEtagOnly(): void {
 		$row = self::library(1, '/P/a.jpg');
-		$read = self::read($row, str_repeat('a', 64))->withPixelHash(str_repeat('b', 64));
+		$read = self::read($row, str_repeat('a', 64))->withPixelHash('2:' . str_repeat('b', 43) . '=');
 		$this->ahead()->save('anna', [$read]);
 
 		$this->assertEquals([$read], $this->scans()->filled('anna', [$row]));
 		$changed = FileRow::listed(1, FileRow::LIBRARY, 1, null, '/P/a.jpg', 10, 'changed', FileRow::RENDERED);
 		$this->assertEquals([$changed], $this->scans()->filled('anna', [$changed]));
+	}
+
+	// spec: SELFOLDERS-002.36
+	public function testAPixelHashTakenWithoutTheOrientationIsTakenAgain(): void {
+		$row = self::library(1, '/P/a.jpg');
+		$undecodable = self::library(2, '/P/b.jpg');
+		$read = self::read($row, str_repeat('a', 64));
+		$this->ahead()->save('anna', [$read->withPixelHash(str_repeat('b', 64)), self::read($undecodable)->withPixelHash(null)]);
+		$this->scans()->replaceFiles('anna', [$row]);
+		$this->scans()->saveFiles('anna', [$read->withPixelHash(str_repeat('b', 64))]);
+
+		$stale = $this->ahead()->all('anna')[1];
+		$this->assertSame([false, null, str_repeat('a', 64)], [$stale->hasPixelHash(), $stale->pixelHash, $stale->contentHash]);
+		$this->assertTrue($this->ahead()->all('anna')[2]->hasPixelHash());
+		$this->assertEquals([$read], $this->scans()->files('anna'));
 	}
 
 	// spec: SELFOLDERS-002.30

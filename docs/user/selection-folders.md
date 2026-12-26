@@ -65,7 +65,7 @@ The top shows the ticked folders and their photos, one bar and its legend:
 
 - **Identical**: the same bytes as the original.
 - **Re-encoded**: other bytes, the same pixels (saved again).
-- **Edited**: cropped, retouched or exported differently, or the pixels could not be compared.
+- **Edited**: cropped, rotated, retouched or exported differently, or the pixels could not be compared.
 - **DNG only**: the original exists only as a RAW file.
 - **No original**: nothing matched, more than one original matched, or the file could not be read.
 

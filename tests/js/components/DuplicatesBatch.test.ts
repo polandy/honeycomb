@@ -140,6 +140,7 @@ describe('the batch on the duplicates page', () => {
 		await box(wrapper, 'a').setValue(true)
 
 		await wrapper.find('[data-duplicate-batch-go]').trigger('click')
+		await flushPromises()
 		await button(wrapper, 'Move 2 copies to trash')!.trigger('click')
 		await flushPromises()
 
@@ -157,6 +158,7 @@ describe('the batch on the duplicates page', () => {
 		expect(box(wrapper, 'a').attributes('aria-disabled')).toBe('true')
 		await box(wrapper, 'b').setValue(true)
 		await wrapper.find('[data-duplicate-batch-go]').trigger('click')
+		await flushPromises()
 		await button(wrapper, 'Move 1 copy to trash')!.trigger('click')
 		await flushPromises()
 

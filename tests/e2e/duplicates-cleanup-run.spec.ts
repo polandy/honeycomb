@@ -14,12 +14,20 @@ const APP = '/index.php/apps/honeycomb/'
 const PAGE = '/index.php/apps/honeycomb/duplicates'
 const RULE = '/index.php/apps/honeycomb/api/v1/duplicates/folders/rule'
 const TRASH = /\/apps\/honeycomb\/api\/v1\/duplicates\/trash$/
-const GROUPS = /\/apps\/honeycomb\/api\/v1\/duplicates\?offset=/
 const SIDECARS = /\/apps\/honeycomb\/api\/v1\/sidecars$/
 const VIEWPORTS = { 'desktop-1280x800': { width: 1280, height: 800 }, 'tablet-768x1024': { width: 768, height: 1024 }, 'phone-390x844': { width: 390, height: 844 } }
 const TRIP = 'Photos/2020/2020-08 Gardasee'
 const BACKUP = 'Photos/Backup'
 const SHOTS = [['IMG_0001.jpg', '2026:11:10 10:00:00'], ['IMG_0002.jpg', '2026:11:11 10:00:00']] as const
+/** The widths a page must fit without scrolling sideways. */
+const WIDTHS = [{ width: 360, height: 800 }, { width: 390, height: 844 }, { width: 1194, height: 834 }]
+
+/** A sidecar as digiKam writes it, with the rating and the red label. */
+function rated(rating: number, label = 'Red') {
+	return Buffer.from(`<?xpacket begin="\uFEFF" id="W5M0MpCehiHzreSzNTczkc9d"?>
+<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description rdf:about="" xmlns:xmp="http://ns.adobe.com/xap/1.0/" xmp:Rating="${rating}" xmp:Label="${label}"/></rdf:RDF></x:xmpmeta>
+<?xpacket end="w"?>`)
+}
 
 test.use({ storageState: { cookies: [], origins: [] } })
 
@@ -174,18 +182,47 @@ test('offers the emptied source folder and moves it to the trash bin only on con
 	expect(await exists(page, TRIP, user.username)).toBe(true)
 })
 
+// spec: DUPLICATES-006.22
+test('merges what the sidecars of never opened folders hold, and lowers no rating of the kept copy', async ({ page }, testInfo) => {
+	await upload(page, `${TRIP}/IMG_0001.jpg.xmp`, rated(5), user.username)
+	await upload(page, `${BACKUP}/IMG_0001.jpg.xmp`, rated(3, 'Blue'), user.username)
+	await upload(page, `${BACKUP}/IMG_0002.jpg.xmp`, rated(4), user.username)
+	await review(page)
+	const dialog = page.getByRole('dialog')
+	await expect(dialog.locator('[data-duplicate-merge]')).toContainText('in 1 of 2 groups')
+	for (const size of WIDTHS) {
+		await page.setViewportSize(size)
+		expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
+		expect(await dialog.locator('[data-duplicate-confirm]').evaluate((body) => [body, ...body.querySelectorAll('*')].filter((element) => element.getBoundingClientRect().right > window.innerWidth).length)).toBe(0)
+		await page.screenshot({ path: testInfo.outputPath(`duplicates-merge-${size.width}.png`), animations: 'disabled' })
+	}
+	await dialog.getByRole('button', { name: 'Move 2 copies to trash' }).click()
+	await expect(page.locator('[data-cleanup-report]')).toContainText('Cleaned 2 groups, 2 copies')
+
+	const sidecar = async (name: string) => (await page.request.get(`/remote.php/dav/files/${user.username}/${TRIP}/${name}.xmp`)).text()
+	expect(await sidecar('IMG_0001.jpg')).toBe(rated(5).toString())
+	expect(await sidecar('IMG_0002.jpg')).toMatch(/xmp:Rating(="|>)4/)
+})
+
+// spec: DUPLICATES-006.23
+test('keeps the copies of a group whose sidecar cannot be read, and says so before the move', async ({ page }, testInfo) => {
+	await upload(page, `${BACKUP}/IMG_0001.jpg.xmp`, Buffer.from('no xmp'), user.username)
+	await review(page)
+	const dialog = page.getByRole('dialog')
+	await expect(dialog.locator('[data-duplicate-unread]')).toContainText('of 1 group could not be read')
+	await expect(dialog.locator('[data-duplicate-merge]')).toHaveCount(0)
+	await page.screenshot({ path: testInfo.outputPath('duplicates-unread.png'), animations: 'disabled' })
+	await dialog.getByRole('button', { name: 'Move 2 copies to trash' }).click()
+
+	await expect(page.locator('[data-cleanup-report]')).toContainText('1 group skipped: its metadata could not be merged')
+	expect(await exists(page, `${BACKUP}/IMG_0001.jpg`, user.username)).toBe(true)
+	expect(await exists(page, `${BACKUP}/IMG_0002.jpg`, user.username)).toBe(false)
+})
+
 // spec: DUPLICATES-007.16
 test('skips a group whose merge fails and trashes nothing of it', async ({ page }) => {
-	// The listing gives the first group's removed copy a rating, so its merge writes a sidecar, which fails.
-	await page.route(GROUPS, async (route) => {
-		const response = await route.fetch()
-		const body = await response.json() as { groups: { keeper: number, copies: { rating: number }[] }[] }
-		const [first] = body.groups
-		first!.copies.forEach((copy, index) => {
-			copy.rating = index === first!.keeper ? 0 : 4
-		})
-		await route.fulfill({ response, json: body })
-	})
+	// The first photo's removed copy has a sidecar with a rating, so its merge writes a sidecar, which fails.
+	await upload(page, `${BACKUP}/IMG_0001.jpg.xmp`, rated(4), user.username)
 	await page.route(SIDECARS, (route) => (route.request().method() === 'PUT' ? route.fulfill({ status: 500, json: { error: 'internal' } }) : route.continue()))
 	await review(page)
 	await page.getByRole('dialog').getByRole('button', { name: 'Move 2 copies to trash' }).click()

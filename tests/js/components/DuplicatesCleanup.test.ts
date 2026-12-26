@@ -11,12 +11,14 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import DuplicatesView from '../../../src/components/DuplicatesView.vue'
 import { useDuplicatesCleanup } from '../../../src/duplicates/cleanup-job.ts'
 import { useDuplicatesRun } from '../../../src/duplicates/duplicates-run.ts'
-import { copy, group, pageOf } from '../duplicates-fixtures.ts'
+import { copy, group, pageOf, xmpOf, xmpReads } from '../duplicates-fixtures.ts'
 import { DialogStub } from './stubs.ts'
 
 const idle: DuplicateRun = { state: 'idle', done: 2, total: 2, phases: [] }
 const f = (fileId: number, name: string, role: 'rendered' | 'sidecar' = 'rendered', size = 1_000_000) => ({ fileId, name, size, etag: `e${fileId}`, role })
-const GROUP = group('a', { copies: [{ ...copy(1, f(1, 'IMG_1.jpg')), rating: 2 }, { ...copy(2, f(2, 'IMG_1 copy.jpg'), f(3, 'IMG_1 copy.jpg.xmp', 'sidecar', 1000)), rating: 4, tags: ['trip'] }] })
+const GROUP = group('a', { copies: [copy(1, f(1, 'IMG_1.jpg')), copy(2, f(2, 'IMG_1 copy.jpg'), f(3, 'IMG_1 copy.jpg.xmp', 'sidecar', 1000))] })
+/** What the files hold; the listing knows none of it. */
+const XMP = { 1: xmpOf({ rating: 2 }), 3: xmpOf({ rating: 4 }, ['trip']) }
 
 let wrapper: VueWrapper | null = null
 
@@ -25,12 +27,11 @@ afterEach(() => {
 	wrapper = null
 })
 
-async function mountView({ originalsProtected = false, result = 'trashed', empty = [] as { folderId: number, path: string }[], restored = { restored: 1, gone: 0, failed: 0 }, folderFails = null as unknown } = {}) {
+async function mountView({ originalsProtected = false, result = 'trashed', empty = [] as { folderId: number, path: string }[], restored = { restored: 1, gone: 0, failed: 0 }, folderFails = null as unknown, xmp = XMP as Record<number, Uint8Array>, unreadable = [] as number[] } = {}) {
 	const sent: DuplicateTrashGroup[] = []
 	const cleanupApi: CleanupApi = {
 		merge: {
-			lookupSidecars: async () => [],
-			lookupEmbeddedXmp: async (ids) => ids.map(() => ({ result: 'none' as const })),
+			...xmpReads(xmp, unreadable),
 			saveSidecars: async (items) => items.map(() => ({ result: 'saved' as const, fileId: 9, etag: 'x', size: 1, mtime: 1 })),
 			saveFlags: async () => ({ saved: [], skipped: [] }),
 			now: () => ({ epochMs: 0, offsetMinutes: 0 }),
@@ -83,11 +84,42 @@ describe('the duplicates cleanup on the page', () => {
 		expect(sent).toEqual([])
 	})
 
+	// spec: DUPLICATES-006.22
+	it('waits with the confirm until the metadata of the copies is read', async () => {
+		const { wrapper, sent } = await mountView()
+
+		await button(wrapper, 'Move 1 copy to trash…')!.trigger('click')
+
+		expect(wrapper.find('[data-duplicate-merge]').text()).toBe('Reading the ratings, labels and tags of the copies…')
+		await button(wrapper, 'Move 1 copy to trash')!.trigger('click')
+		expect(sent).toEqual([])
+		expect(wrapper.find('[data-duplicate-confirm]').exists()).toBe(true)
+		await flushPromises()
+		expect(wrapper.find('[data-duplicate-merge]').text()).toContain('rating 4 ★ (highest)')
+	})
+
+	// spec: DUPLICATES-006.23
+	it('says that a group it cannot read keeps its copies', async () => {
+		const { wrapper, sent } = await mountView({ unreadable: [3] })
+
+		await button(wrapper, 'Move 1 copy to trash…')!.trigger('click')
+		await flushPromises()
+
+		expect(wrapper.find('[data-duplicate-merge]').exists()).toBe(false)
+		expect(wrapper.find('[data-duplicate-unread]').text()).toBe('The ratings, labels and tags of 1 group could not be read. A group that still cannot be read when the cleanup reaches it keeps its copies.')
+		await button(wrapper, 'Move 1 copy to trash')!.trigger('click')
+		await flushPromises()
+
+		expect(sent).toEqual([])
+		expect(wrapper.find('[data-cleanup-report]').text()).toContain('1 group skipped: its metadata could not be merged')
+	})
+
 	// spec: DUPLICATES-006.5, DUPLICATES-006.10
 	it('runs the confirmed cleanup and reports it with Restore all', async () => {
 		const { wrapper, sent, cleanupApi } = await mountView()
 
 		await button(wrapper, 'Move 1 copy to trash…')!.trigger('click')
+		await flushPromises()
 		await button(wrapper, 'Move 1 copy to trash')!.trigger('click')
 		await flushPromises()
 
@@ -105,6 +137,7 @@ describe('the duplicates cleanup on the page', () => {
 		const { wrapper } = await mountView({ result: 'keeperChanged' })
 
 		await button(wrapper, 'Move 1 copy to trash…')!.trigger('click')
+		await flushPromises()
 		await button(wrapper, 'Move 1 copy to trash')!.trigger('click')
 		await flushPromises()
 
@@ -119,6 +152,7 @@ describe('the duplicates cleanup on the page', () => {
 		const { wrapper } = await mountView({ result: 'notPermitted' })
 
 		await button(wrapper, 'Move 1 copy to trash…')!.trigger('click')
+		await flushPromises()
 		await button(wrapper, 'Move 1 copy to trash')!.trigger('click')
 		await flushPromises()
 
@@ -147,6 +181,7 @@ describe('the duplicates cleanup on the page', () => {
 	it('names what a restore could not bring back', async () => {
 		const { wrapper } = await mountView({ restored: { restored: 38, gone: 2, failed: 1 } })
 		await button(wrapper, 'Move 1 copy to trash…')!.trigger('click')
+		await flushPromises()
 		await button(wrapper, 'Move 1 copy to trash')!.trigger('click')
 		await flushPromises()
 
@@ -160,6 +195,7 @@ describe('the duplicates cleanup on the page', () => {
 	it('offers an empty source folder after the run, asks with Cancel in focus and moves it only on confirm', async () => {
 		const { wrapper, cleanupApi } = await mountView({ empty: [{ folderId: 7, path: 'Photos/Handy-Backup 2020/DCIM/Camera' }] })
 		await button(wrapper, 'Move 1 copy to trash…')!.trigger('click')
+		await flushPromises()
 		await button(wrapper, 'Move 1 copy to trash')!.trigger('click')
 		await flushPromises()
 
@@ -184,6 +220,7 @@ describe('the duplicates cleanup on the page', () => {
 	it('says a folder that got a file meanwhile stays, and offers it no more', async () => {
 		const { wrapper } = await mountView({ empty: [{ folderId: 7, path: 'Photos/Camera' }], folderFails: Object.assign(new Error('409'), { response: { data: { error: 'notEmpty' } } }) })
 		await button(wrapper, 'Move 1 copy to trash…')!.trigger('click')
+		await flushPromises()
 		await button(wrapper, 'Move 1 copy to trash')!.trigger('click')
 		await flushPromises()
 

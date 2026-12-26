@@ -51,14 +51,22 @@ stored and nothing is changed.
     same image.
   A side without a sub-second or a counter leaves that check open.
 - Linked copies form one **duplicate group**, transitively; each copy is in at most one group. Its
-  tier is `exact` when every lead has the same content hash, else `same`.
+  tier is `exact` when every lead has the same content hash and the keeper holds every other photo
+  file of the copies that would go: each RAW or further photo file beside a removed copy's lead has
+  a file of equal content hash among the keeper's photo files. Else it is `same`. Only stored
+  hashes of the current etag count. A RAW without one is not proven equal: the library hashing
+  reads a file only while another one of its root has its size (DUPLICATES-001), so a RAW without a
+  same-size twin has no equal there. A locked copy never goes, so its RAW is not compared.
 - **Status:** `decide` (*Needs a decision*) when one copy is picked and another rejected (reason
   `flags-disagree`), or when a `same` group, joined transitively through a third copy, holds two
   copies of different content hashes that are burst frames (reason `burst-frames`), or in a
-  `same` group when no rule but the oldest separates the copies (reason `no-rule`); else `check`
-  (*Check this one*) when the folder rules would keep a copy with fewer pixels than another copy,
-  or without a RAW while another copy has one (reason `other-larger`): the rules never override
-  that, so the keeper is the one the other rules pick, as if no folder rule existed; else `check`
+  `same` group when no rule but the oldest separates the copies (reason `raw-differs` when the
+  keeper would lack a photo file beside a removed copy's lead, else `no-rule`); else `check`
+  (*Check this one*) when the keeper has fewer pixels than another copy, or no RAW while another
+  copy has one, whichever rule chose it (reason `other-larger`): the folder rules never override
+  that, so where they would, the keeper is the one the other rules pick, as if no folder rule
+  existed; else `check` when the keeper lacks a photo file beside a removed copy's lead (reason
+  `raw-differs`, in a `same` group of other leads too); else `check`
   when a `same` group has a copy without capture time (reason `no-capture-time`); else `clear`. A
   `decide` group has no keeper, whatever the folder rules say.
 - **Keeper rules**, in order; the first rule that leaves one copy names it (`rule`), a rule that
@@ -72,7 +80,8 @@ stored and nothing is changed.
      one in a folder of kind `selection` or `slideshow` (DUPLICATES-008), and a rule whose folder
      is gone takes no part. In a group in three or more folders a pair rule decides only between
      its two folders.
-  2. `pair`: the copy that holds a RAW, then the one with the most files.
+  2. `pair`: the copy that holds a RAW, then the one with the most photo files. Sidecars do not
+     count: a small export with a sidecar is no better copy than the original.
   3. `original`: not an export. An export is a copy whose EXIF `Software` names an editor, whose
      file or folder name has the word `export`, `exports` or `web`, or that has fewer pixels than
      another copy of the group.
@@ -217,7 +226,7 @@ stored and nothing is changed.
 ### DUPLICATES-002.15 – A pair rule comes before every other keeper rule
 
 - **Given** a pair rule *Keep the copies in A* between the folders A and B, and a group of a copy in
-  A and a copy in B that the rules `pair`, `original`, `metadata` or `oldest` would each decide
+  A and a copy in B that the rules `original`, `metadata` or `oldest` would each decide
   for B (B holds a RAW only when A does too, and has no more pixels)
 - **When** the keeper is suggested
 - **Then** the copy in A is the keeper with the rule `folder`; *Decide per group* on the same pair
@@ -250,6 +259,24 @@ stored and nothing is changed.
 - **Given** a rule whose folder was deleted
 - **Then** it takes no part and the other rules decide
 
+### DUPLICATES-002.19 – A sidecar never makes the smaller copy the keeper
+
+- **Given** a copy of 6000 × 4000 pixels without a sidecar and an export of it of 1200 × 800 with one
+- **When** the keeper is suggested
+- **Then** the full-size copy is the keeper by the rule `original`
+- **Given** a keeper with fewer pixels than another copy, chosen by any rule (a RAW beside a small
+  JPEG, against a full-size JPEG alone)
+- **Then** the group is `check` with reason `other-larger`
+
+### DUPLICATES-002.20 – Equal JPEGs with other RAWs are not exact
+
+- **Given** two copies whose JPEGs have one content hash and whose RAWs differ, or have no stored
+  hash of their current etag
+- **When** the groups are listed
+- **Then** the group is `same`, never `clear`: `check` with reason `raw-differs`, or `decide` with
+  that reason when only the oldest separates the copies; equal RAWs make it `exact` and `clear`, and
+  a locked copy's other RAW changes nothing
+
 ## Out of scope
 
 - digiKam versions (*Version, kept*), copies the user cannot delete and copies the trash bin
@@ -266,3 +293,4 @@ stored and nothing is changed.
 | 2026-12-15 | The camera counter is found anywhere in the name, so renamed files and prefixes with a digit (`XT2A1082`) are compared |
 | 2026-12-15 | The index keys on pairs of bands (50,000 photos: 17 s to 1 s) and the answer comes in pages with `total` (D3, ADR 0110) |
 | 2026-12-18 | Keeper rule `folder` reads the pair rules first, then the migrated `duplicateFolders`; it never keeps the smaller copy (`check`, `other-larger`) nor beats a locked copy (overhaul step D5, ADR 0121) |
+| 2026-12-26 | The rule `pair` counts photo files only; `other-larger` whichever rule chose the keeper; `exact` needs every removed photo file among the keeper's, else `raw-differs` (.19, .20) |

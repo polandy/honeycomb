@@ -24,13 +24,30 @@ final class PixelHashTest extends TestCase {
 		$this->assertNotSame(hash('sha256', $original), hash('sha256', $resaved));
 
 		$hash = (new PixelHash())->of($original);
-		$this->assertMatchesRegularExpression('/^[0-9a-f]{64}$/', (string)$hash);
+		$this->assertMatchesRegularExpression('/^2:[A-Za-z0-9+\/]{43}=$/', (string)$hash);
 		$this->assertSame($hash, (new PixelHash())->of($resaved));
 	}
 
 	// spec: SELFOLDERS-002.5
 	public function testOneOtherPixelHashesOtherwise(): void {
 		$this->assertNotSame((new PixelHash())->of(self::fixture('camera.jpg')), (new PixelHash())->of(self::fixture('edited-one-pixel.jpg')));
+	}
+
+	/** The JPEG with an Exif segment first that states the orientation. */
+	private static function turned(string $jpeg, int $orientation): string {
+		$exif = "Exif\x00\x00MM\x00*\x00\x00\x00\x08\x00\x01\x01\x12\x00\x03\x00\x00\x00\x01" . pack('n', $orientation) . "\x00\x00\x00\x00\x00\x00";
+		return substr($jpeg, 0, 2) . "\xFF\xE1" . pack('n', strlen($exif) + 2) . $exif . substr($jpeg, 2);
+	}
+
+	// spec: SELFOLDERS-002.36
+	public function testALosslessRotationHashesOtherwise(): void {
+		$photo = self::fixture('camera.jpg');
+		$upright = (new PixelHash())->of(self::turned($photo, 1));
+
+		$this->assertNotNull($upright);
+		$this->assertNotSame($upright, (new PixelHash())->of(self::turned($photo, 6)));
+		$this->assertNotSame((new PixelHash())->of(self::turned($photo, 8)), (new PixelHash())->of(self::turned($photo, 6)));
+		$this->assertSame($upright, (new PixelHash())->of($photo));
 	}
 
 	// spec: SELFOLDERS-002.6
