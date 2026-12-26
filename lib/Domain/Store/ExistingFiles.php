@@ -32,4 +32,10 @@ interface ExistingFiles {
 	 * @throws \OCP\DB\Exception
 	 */
 	public function nonPhotos(array $fileIds): array;
+
+	/**
+	 * Whether the file cache holds anything directly in the folder, hidden files and what the user may not see included.
+	 * @throws \OCP\DB\Exception
+	 */
+	public function holdsAny(int $folderId): bool;
 }

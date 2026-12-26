@@ -32,6 +32,15 @@ final class SidecarImages {
 		return array_values(array_filter($images));
 	}
 
+	/**
+	 * The images a new sidecar may be created for: none when an entry that is no image has the exact name, as `IMG` beside `IMG.NEF` (XMP-002.4).
+	 * @return list<File>
+	 */
+	public function ofNew(Folder $folder, string $sidecarName): array {
+		$withoutExtension = substr($sidecarName, 0, -strlen('.xmp'));
+		return $folder->nodeExists($withoutExtension) && self::imageOf($folder, $withoutExtension) === null ? [] : $this->of($folder, $sidecarName);
+	}
+
 	private static function imageOf(Folder $folder, string $name): ?File {
 		try {
 			$node = $folder->get($name);

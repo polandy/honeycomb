@@ -158,7 +158,7 @@ final class SidecarWriter {
 			return SidecarResult::NotFound;
 		}
 		$name = basename($path);
-		$imagesOfName = $folder instanceof Folder ? $images->of($folder, $name) : [];
+		$imagesOfName = $folder instanceof Folder ? $images->ofNew($folder, $name) : [];
 		if (!$folder instanceof Folder || $imagesOfName === []) {
 			return SidecarResult::NotFound;
 		}

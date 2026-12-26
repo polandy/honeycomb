@@ -178,7 +178,8 @@ Afterwards the page scans the folders again, so the moved photos no longer show 
 
 A folder row reads "Resolved 2026-12-14 · 3 left in folder" once step 2 moved copies out of it; **Scan
 again** covers it again. A resolved folder that holds nothing, hidden files included, offers **Remove
-empty folder…**. A folder with a hidden file such as `.nomedia` is not empty and does not offer it.
+empty folder…**. A folder with a hidden file such as `.nomedia` is not empty and does not offer
+it, nor does one that still holds something a Team folder's advanced permissions hide from you.
 
 The confirm "Move the empty folder selektion-trip-a-2010 to trash?" has **Cancel** in focus and the
 red **Move folder to trash**. The server checks again right before: if anything was added since the

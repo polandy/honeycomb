@@ -86,7 +86,8 @@ knows is never replaced. A change between the check and the write is not detecte
 - **When** the client saves bytes to the path `/Photos/IMG_0001.NEF.xmp`
 - **Then** the sidecar is created with the bytes, no other file is written, and the answer is
   `saved` with its new file id; the path `/Photos/IMG_0001.xmp` creates a shared sidecar beside
-  the image sharing that base name, and `notFound` where none does
+  the image sharing that base name, and `notFound` where none does or where a file or folder that is
+  no image has the exact name `IMG_0001`
 
 ### XMP-002.5 – A sidecar changed since it was read is not overwritten
 
@@ -251,4 +252,4 @@ Withdrawn by ADR 0040 (M8 PR 3); an existing sidecar is overwritten without vers
 | 2026-12-05 | A sidecar changed on the storage behind the file cache is noticed (.15–.17, arch review H04) |
 | 2026-12-06 | The stored size is verified after a save (.18, arch review H08, ADR 0080) |
 | 2026-12-06 | The bytes of one request are capped at 16 MiB; a lookup defers the rest (.19, .20, arch review H13) |
-| 2026-12-26 | No sidecar is written for an image the user may not update (.21, XMP-008.28) |
+| 2026-12-26 | No sidecar is written for an image the user may not update (.21, XMP-008.28); an entry named exactly like the base name refuses a new shared sidecar (.4) |
