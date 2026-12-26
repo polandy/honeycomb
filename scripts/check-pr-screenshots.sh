@@ -39,9 +39,12 @@ image_urls() {
 # Prints the content type the bytes of a file at a commit of this repository have, nothing without an answer.
 own_type() {
   local blob content
+  # The contents API also resolves a tag object, which the image host does not know.
+  gh api "repos/$GITHUB_REPOSITORY/git/commits/$1" --jq .sha >/dev/null 2>&1 || return
   # As base64: gh does not pass binary answers through unchanged.
   blob=$(gh api "repos/$GITHUB_REPOSITORY/contents/$2?ref=$1" --jq .sha 2>/dev/null) || return
   content=$(gh api "repos/$GITHUB_REPOSITORY/git/blobs/$blob" --jq .content 2>/dev/null) || return
+  base64 -d <<<"$content" >/dev/null 2>&1 || return
   base64 -d <<<"$content" | file --brief --mime-type -
 }
 # Whether the URL is an image at a commit of this repository, by the API, as the image host refuses shared runners at times.
