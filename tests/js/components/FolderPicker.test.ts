@@ -125,7 +125,7 @@ describe('FolderPicker', () => {
 		expect(confirmButton(picker).attributes('aria-disabled')).toBeUndefined()
 	})
 
-	// spec: LISTING-003.6, XMP-008.24
+	// spec: XMP-008.24
 	it('turns busy at once when confirmed, and confirms only once', async () => {
 		const picker = await mountPicker()
 		await tick(picker, 'Trip')
