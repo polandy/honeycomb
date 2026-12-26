@@ -285,7 +285,7 @@ describe('undo of an edit that created the sidecar', () => {
 describe('undo of a paste onto several photos', () => {
 	const go = { onAnswer: () => undefined, isStopped: () => false }
 
-	// spec: EDIT-004.13, EDIT-006.12
+	// spec: EDIT-004.13
 	it('gives every sidecar its bytes back, and as one step puts the paste back and takes it away again', async () => {
 		const other = photo(2)
 		const { at, save, run, context } = app({ [JPG]: RATED, [CR3]: WITH_SETTINGS })
@@ -303,7 +303,7 @@ describe('undo of a paste onto several photos', () => {
 		expect([at.text(JPG), at.text(CR3)]).toEqual([RATED, WITH_SETTINGS])
 	})
 
-	// spec: EDIT-004.13, EDIT-006.12
+	// spec: EDIT-004.13
 	it('puts both sidecars of a pair back that were taken back in two tries', async () => {
 		const { at, save, run, context } = app({ [JPG]: RATED, [CR3]: RATED })
 		const change = await save(PAIR, writeOf(null), writeOf(exposed(1)))

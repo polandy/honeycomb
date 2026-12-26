@@ -185,7 +185,7 @@ describe('Done', () => {
 		expect(edit.session.dirty.value).toBe(false)
 	})
 
-	// spec: EDIT-004.12, EDIT-004.13
+	// spec: EDIT-004.13
 	it('hands over what a failed save and the one after it did to the sidecars', async () => {
 		const picture = pairOf(1)
 		const [first, second] = ['first', 'second'].map((text) => ({ path: picture.sidecars[0]!.path, before: null, after: new TextEncoder().encode(text) }))

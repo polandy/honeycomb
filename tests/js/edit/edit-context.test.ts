@@ -214,7 +214,7 @@ describe('undo and redo of a saved edit', () => {
 		expect(context.edits.editOf(picture)).toMatchObject(after)
 	})
 
-	// spec: XMP-008.19, EDIT-004.13
+	// spec: EDIT-004.13
 	it('counts an undo as pending from the start, and writes a redo only after it', async () => {
 		const picture = photo(1)
 		const first = deferred<SidecarFailure[]>()

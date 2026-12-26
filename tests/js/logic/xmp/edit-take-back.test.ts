@@ -80,7 +80,7 @@ describe('takenBack', () => {
 		expect(back(changed(after, { 'crs:Contrast2012': '+40' }), before, after).of('crs:Contrast2012')).toBe('+40')
 	})
 
-	// spec: EDIT-001.8, EDIT-004.13
+	// spec: EDIT-004.13
 	it('leaves the marks of the settings while settings of another program came in between', () => {
 		const after = saved(RATED, write(exposed(1)))
 		const { of } = back(changed(after, { 'crs:HueAdjustmentRed': '+5' }), RATED, after)
