@@ -18,6 +18,11 @@ describe('the names of a run', () => {
 		expect(runName('a', false, taken)).toBe('a-export-10')
 	})
 
+	// spec: EDIT-008.16, EDIT-008.18
+	it('are never the name of a RAW in the folder', () => {
+		expect(runName('IMG_1', true, new Set(['IMG_1-edited-2.jpg']), new Set(['img_1-edited']))).toBe('IMG_1-edited-3')
+	})
+
 	// spec: EDIT-008.16
 	it('stay within the 250 bytes the server takes', () => {
 		const name = runName('x'.repeat(246), true, new Set())
