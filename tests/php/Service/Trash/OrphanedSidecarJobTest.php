@@ -397,6 +397,27 @@ final class OrphanedSidecarJobTest extends TestCase {
 		$this->assertArrayHasKey('alice', $this->jobStore->stored);
 	}
 
+	// spec: XMP-009.27
+	public function testAWorkerWhoseChunkOutlastsTheLeaseKeepsTheJobAndItsAnswers(): void {
+		$this->addFiles([1 => '/P/a.xmp', 2 => '/P/b.xmp', 3 => '/P/c.xmp']);
+		$this->job()->start($this->treeUser(), '/P', $this->confirmed(1, 2, 3));
+		$second = null;
+		foreach ([1, 2, 3] as $fileId) {
+			$this->afterDelete[$fileId] = function () use ($fileId, &$second): void {
+				$this->jobClock->now += 160;
+				if ($fileId === 2) {
+					$second = $this->job()->step($this->treeUser(), 10);
+				}
+			};
+		}
+
+		$first = self::jobOf($this->job()->step($this->treeUser(), 10));
+
+		$this->assertSame(['running', 0], [self::jobOf($second)['state'], self::jobOf($second)['answered']]);
+		$this->assertSame(['done', 3, []], [$first['state'], $first['trashed'], self::skips($first)]);
+		$this->assertSame([1, 2, 3], $this->trashed);
+	}
+
 	public function testTheLockFitsCoresLockTableForTheLongestUserIdAndDiffersPerUser(): void {
 		foreach (['1', '2'] as $end) {
 			$user = $this->createStub(IUser::class);

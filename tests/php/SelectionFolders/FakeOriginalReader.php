@@ -25,6 +25,8 @@ final class FakeOriginalReader implements OriginalReader {
 	public array $hashed = [];
 	/** @var list<int> the file ids whose pixel hash was computed, in order */
 	public array $decoded = [];
+	/** @var (\Closure(int): void)|null what happens right before a pixel hash is computed, given the file id */
+	public ?\Closure $beforePixelHash = null;
 
 	#[\Override]
 	public function current(IUser $user, int $fileId): ?FileNow {
@@ -40,6 +42,9 @@ final class FakeOriginalReader implements OriginalReader {
 	#[\Override]
 	public function pixelHash(IUser $user, int $fileId): ?string {
 		$this->decoded[] = $fileId;
+		if ($this->beforePixelHash !== null) {
+			($this->beforePixelHash)($fileId);
+		}
 		return $this->pixels[$fileId] ?? null;
 	}
 

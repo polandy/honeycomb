@@ -15,7 +15,7 @@ use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\IUser;
 
 /**
- * Step 2: checks each pair again right before its copy moves, then moves the copies that pass to the trash bin through the shared trash service (SELFOLDERS-005, DELETE-001).
+ * Step 2: checks each pair again and moves its copy to the trash bin before it checks the next one, through the shared trash service (SELFOLDERS-005, DELETE-001).
  * @psalm-import-type SentPair from TrashRequest
  * @psalm-type FileResult = array{fileId: int, result: string}
  * @psalm-type Answer = array{pairs: list<list<FileResult>>, freed: int}
@@ -42,39 +42,29 @@ final readonly class CopyTrashService {
 		$sent = TrashRequest::parse($pairs);
 		$this->originals->refuse();
 		$scan = ScanState::of($this->store, $user->getUID(), array_map(static fn (array $pair): int => $pair['original']['fileId'], $sent));
-		$checks = array_map(fn (array $pair): TrashCheck|PassedPair => $this->check($user, $scan, $pair), $sent);
-		$passed = array_filter($checks, static fn (TrashCheck|PassedPair $check): bool => $check instanceof PassedPair);
-		$results = $passed === [] ? [] : $this->trash->trash($user, array_map(static fn (int $index): array => $sent[$index]['copy'], array_keys($passed)));
 		$answer = [];
 		$freed = 0;
-		$gone = [];
-		foreach ($sent as $index => $pair) {
-			$check = $checks[$index];
+		foreach ($sent as $pair) {
+			$check = $this->check($user, $scan, $pair);
 			if ($check instanceof TrashCheck) {
 				$answer[] = array_map(static fn (array $file): array => ['fileId' => $file['fileId'], 'result' => $check->value], $pair['copy']);
 				continue;
 			}
-			$files = array_shift($results) ?? [];
+			$files = $this->trash->trash($user, [$pair['copy']])[0];
 			$answer[] = array_map(static fn (array $file): array => ['fileId' => $file['fileId'], 'result' => $file['result']->value], $files);
 			$trashed = array_column(array_filter($files, static fn (array $file): bool => $file['result'] === TrashResult::Trashed), 'fileId');
 			$freed += $scan->size($trashed);
 			if ($check->pair->copyPhotos !== [] && array_diff(array_map(static fn (FileRow $row): int => $row->fileId, $check->pair->copyPhotos), $trashed) === []) {
-				$gone[] = $check;
+				$this->record($user->getUID(), $check);
 			}
 		}
-		$this->record($user->getUID(), $gone);
 		return ['pairs' => $answer, 'freed' => $freed];
 	}
 
-	/**
-	 * Logs each copy moved as trashed in the run that tagged its original, and drops it from the scan.
-	 * @param list<PassedPair> $gone
-	 */
-	private function record(string $userId, array $gone): void {
-		foreach ($gone as $passed) {
-			$this->store->logTags($userId, (string)$passed->entry->runId, [new LogEntry($passed->entry->folderId, $passed->copyId, [], LogEntry::TRASHED, $this->time->getTime(), null)]);
-		}
-		$this->store->forgetCopies($userId, array_map(static fn (PassedPair $passed): int => $passed->copyId, $gone));
+	/** Logs the moved copy as trashed in the run that tagged its original, and drops it from the scan. */
+	private function record(string $userId, PassedPair $passed): void {
+		$this->store->logTags($userId, (string)$passed->entry->runId, [new LogEntry($passed->entry->folderId, $passed->copyId, [], LogEntry::TRASHED, $this->time->getTime(), null)]);
+		$this->store->forgetCopies($userId, [$passed->copyId]);
 	}
 
 	/**

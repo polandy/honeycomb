@@ -89,4 +89,14 @@ final class PictureGroupsTest extends TestCase {
 		$this->assertSame(['/P/IMG_0.NEF', '/P/IMG_0.JPG'], $groups[1]['members']);
 		$this->assertSame(['/P/IMG_5999.NEF', '/P/IMG_5999.JPG'], $groups[$count]['members']);
 	}
+
+	// spec: LISTING-002.13
+	public function testNamesCompareIgnoringCaseBeyondAscii(): void {
+		$groups = $this->groupsOf(['/P/ÜBERSEE.NEF', '/P/übersee.jpg', '/P/übersee.xmp', '/P/ÉTÉ.NEF', '/P/été.nef.xmp', '/P/été_01.nef.xmp']);
+
+		$this->assertSame([
+			['members' => ['/P/ÜBERSEE.NEF', '/P/übersee.jpg'], 'sidecars' => ['/P/übersee.xmp']],
+			['members' => ['/P/ÉTÉ.NEF'], 'sidecars' => ['/P/été.nef.xmp', '/P/été_01.nef.xmp']],
+		], $groups);
+	}
 }

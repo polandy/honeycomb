@@ -15,7 +15,10 @@ use OCA\Honeycomb\Service\Safety\OriginalsProtectedException;
 use OCA\Honeycomb\Service\Settings\SettingsService;
 use OCA\Honeycomb\Service\Trash\RestoreResult;
 use OCA\Honeycomb\Service\Trash\TrashBinGuard;
+use OCA\Honeycomb\Service\Trash\TrashNameSpacing;
+use OCA\Honeycomb\Tests\Service\FakeLocks;
 use OCA\Honeycomb\Tests\Service\FakeTrashBinItems;
+use OCA\Honeycomb\Tests\Service\SpacesTrashNames;
 use OCP\App\IAppManager;
 use OCP\Config\IUserConfig;
 use OCP\Files\NotPermittedException;
@@ -26,6 +29,7 @@ use Psr\Log\LoggerInterface;
 
 final class FolderTrashTest extends TestCase {
 	use FolderTreeFixture;
+	use SpacesTrashNames;
 
 	private bool $protected = false;
 	private string $roots = '["/Photos"]';
@@ -51,7 +55,7 @@ final class FolderTrashTest extends TestCase {
 		$apps = $this->createStub(IAppManager::class);
 		$apps->method('isEnabledForUser')->willReturnCallback(fn (string $app): bool => $app === 'files_trashbin' && $this->trashBinApp);
 		$logger = $this->createStub(LoggerInterface::class);
-		return new FolderTrash($this->resolver(), new SettingsService($userConfig), new OriginalsGuard($appConfig, $logger), new TrashBinGuard($userConfig, $appConfig), $apps, $this->trashItems, $logger);
+		return new FolderTrash($this->resolver(), new SettingsService($userConfig), new OriginalsGuard($appConfig, $logger), new TrashBinGuard($userConfig, $appConfig), $this->trashSpacing(), $apps, $this->trashItems, $logger);
 	}
 
 	private function trip(): int {
@@ -197,5 +201,24 @@ final class FolderTrashTest extends TestCase {
 
 		$this->expectException(OriginalsProtectedException::class);
 		$this->service()->restore($this->user(), $this->trip());
+	}
+
+	// spec: DELETE-001.22
+	public function testTwoFoldersOfOneNameAreTrashedInDifferentSeconds(): void {
+		$this->addFiles(10, '/Photos/2020/trip/IMG_2.JPG');
+
+		$first = $this->service()->trash($this->user(), $this->trip());
+		$second = $this->service()->trash($this->user(), $this->folderIds['/Photos/2020/trip']);
+
+		$this->assertSame([FolderTrashOutcome::Trashed, FolderTrashOutcome::Trashed], [$first->outcome, $second->outcome]);
+		$this->assertSame(['/Photos/2019/trip', '/Photos/2020/trip'], $this->deleted);
+		$this->assertSame([101], $this->spacingClock()->pauses);
+	}
+
+	// spec: DELETE-001.25
+	public function testAFolderAnswersLockedWhileAnotherRequestDeletesForTheWholeWait(): void {
+		$this->spacingLocks = new FakeLocks([TrashNameSpacing::lockKey('alice')]);
+
+		$this->assertRefused(FolderTrashOutcome::Locked, $this->trip());
 	}
 }
