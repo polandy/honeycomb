@@ -64,7 +64,7 @@ else
 fi
 step "npm ci" npm ci
 step unused-exports scripts/unused-exports.sh
-parallel_step eslint npx eslint --cache --cache-location node_modules/.cache/eslint
+eslint_step "$mode"
 parallel_step vue-tsc npx vue-tsc
 if [ "$mode" = full ]; then
   parallel_step vitest npx vitest run --coverage --exclude tests/js/conventions/eslint.test.ts

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-FileCopyrightText: 2026 honeycomb contributors
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Sourced by verify.sh: the tier (tiered or full) and the per-tree record of a green run.
+# Sourced by verify.sh: the tier (tiered or full), the files eslint reads in it and the per-tree record of a green run.
 
 # Prints "full" for --full or VERIFY_FULL=1, else "tiered".
 verify_mode() {
@@ -47,4 +47,39 @@ verify_finish() {
   [ "$(verify_key)" = "$3" ] || { echo "not recorded: the tree changed during the run"; return 0; }
   dir=$(verify_record_dir)
   mkdir -p "$dir" && : >"$dir/$3.$1"
+}
+
+# A change of one of these can turn an unchanged file red, so eslint reads the whole repository.
+ESLINT_INPUTS='^(eslint[^/]*|package[^/]*\.json|docs/dev/lint-rules\.md|scripts/eslint-rules/.*|(.*/)?tsconfig[^/]*)$'
+# The file types and the ignored folder of eslint.config.mjs.
+ESLINT_FILES='\.([cm]?[jt]s|[jt]sx|vue|jsonc?)$'
+ESLINT_IGNORED='^docs/dev/mockup/'
+
+# Prints the paths the branch changes against its base, committed or not, deleted and untracked ones included; fails without the base.
+changed_paths() {
+  git -c core.quotePath=false diff --name-only --no-renames "${VERIFY_BASE:-origin/main}" -- \
+    && git -c core.quotePath=false ls-files -o --exclude-standard
+}
+
+# Prints the paths on stdin that exist and that eslint reads.
+eslint_files() {
+  local path
+  LC_ALL=C sort -u | grep -E "$ESLINT_FILES" | grep -vE "$ESLINT_IGNORED" | while IFS= read -r path; do
+    [ -f "$path" ] && printf '%s\n' "$path"
+  done
+}
+
+# Starts eslint beside the other parallel steps: on the changed files in the tiered run, else on the whole repository.
+eslint_step() {
+  local changed files=() eslint=(npx eslint --cache --cache-location node_modules/.cache/eslint)
+  if [ "$1" = full ] || ! changed=$(changed_paths) || grep -qE "$ESLINT_INPUTS" <<<"$changed"; then
+    parallel_step "eslint (all files)" "${eslint[@]}"
+    return
+  fi
+  mapfile -t files < <(eslint_files <<<"$changed")
+  if [ "${#files[@]}" -eq 0 ]; then
+    skip "eslint (no changed file to lint)"
+  else
+    parallel_step "eslint (changed files: ${#files[@]})" "${eslint[@]}" -- "${files[@]}"
+  fi
 }

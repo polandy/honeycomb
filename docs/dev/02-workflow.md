@@ -174,7 +174,14 @@ during a task becomes an issue as above.
 - `scripts/verify.sh` is green locally (the tiered run). CI runs the same tools at the same versions
   and stays the gate. The tiered run keeps every fast check and runs only the affected tests:
   Vitest `--changed origin/main` without the coverage gate, Playwright `--only-changed=origin/main`
-  (spec files the branch touches), no `phpunit db` and no oldest-Nextcloud e2e. The tests of the
+  (spec files the branch touches), no `phpunit db` and no oldest-Nextcloud e2e. eslint reads only the
+  files that differ from `origin/main`, untracked ones included, and its line says how many
+  (`eslint (changed files: 3)`); with none it is named as skipped. It reads the whole repository
+  (`eslint (all files)`) with `--full`, without an `origin/main` to compare with, and when the branch
+  changes what the rules are built from: `eslint.config.mjs`, `eslint-suppressions.json`,
+  `scripts/eslint-rules/`, `docs/dev/lint-rules.md`, a `tsconfig*` or `package*.json`. A finding
+  the change causes in a file it does not touch (a type it no longer matches, a string it now
+  repeats) shows only with `--full` and in CI, which always lints everything. The tests of the
   scripts (`scripts/gate-tests.sh` runs every `scripts/test-*.sh`, one list for CI and verify.sh)
   run only when the branch touches `scripts/**`, the CI workflow or its actions. Its last lines name
   what it skipped (`skipped (CI runs them): ...`). `scripts/verify.sh --full` (or `VERIFY_FULL=1`)
@@ -211,6 +218,16 @@ during a task becomes an issue as above.
   1 GB in one), and a volume that outlives its container fails the run with
   `the e2e container <id> left its volume <name> behind`. The check looks only at the volumes of
   the run's own containers, never at other projects' ones.
+- **The commands.** The whole check is `scripts/verify.sh`. A single test, while working, after
+  `npm ci`, `scripts/php.sh composer install` (PHPUnit) and `npx vite build` (Playwright runs the
+  built app):
+
+  | Test | Command |
+  |---|---|
+  | Vitest | `npx vitest run tests/js/<name>.test.ts` (`-t '<case>'` for one case) |
+  | PHPUnit | `scripts/php.sh vendor/bin/phpunit tests/php/<path>Test.php` (`--filter <method>` for one case) |
+  | Playwright | `npx playwright test tests/e2e/<name>.spec.ts` (`-g '<case>'` for one case) |
+
 - CI never pulls the e2e Nextcloud image live: a stalled Docker Hub layer once ran a shard into
   Playwright's 300 s server timeout before any test ran. `scripts/e2e-image.sh` loads the pinned
   image from an Actions cache keyed by `scripts/nextcloud-images.sh`, tagged by its digest. On a
