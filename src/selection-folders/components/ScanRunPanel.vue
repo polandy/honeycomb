@@ -80,6 +80,6 @@ const broken = props.scan.broken
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
-	gap: 8px;
+	gap: calc(var(--default-grid-baseline) * 2);
 }
 </style>

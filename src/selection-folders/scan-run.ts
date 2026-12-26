@@ -2,11 +2,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { JobStatus } from '../shared/feedback.ts'
 import type { Job, JobRow } from '../shared/jobs.ts'
-import type { BreakReason } from './scan-break.ts'
+import type { BreakReason, ScanAsk, Trouble } from './scan-break.ts'
 import type { LatestScan, ScanStatus } from './selection-folders-api.ts'
 
 import { computed, ref, shallowRef } from 'vue'
-import { BREAK } from './scan-break.ts'
+import { BREAK, SCAN_ASK, TROUBLE } from './scan-break.ts'
 import { scanJobTitle } from './selection-folders-text.ts'
 
 /** The server calls the scan needs, and the wait between two of them. */
@@ -42,7 +42,7 @@ function moved(before: ScanStatus, after: ScanStatus): boolean {
 }
 
 /** The user's scan, which runs on the server: the page moves it on while open, shows it and asks it to pause, resume or stop (SELFOLDERS-002.14 to 002.16, ADR 0129). */
-export function useSelectionFolderScan(api: ScanApi, onError: (error: unknown) => void) {
+export function useSelectionFolderScan(api: ScanApi, onError: (error: unknown) => void, onUnsent: (kind: ScanAsk) => void) {
 	const scan = shallowRef<ScanStatus | null>(null)
 	const latest = shallowRef<LatestScan | null>(null)
 	const load = ref<LoadState>('loading')
@@ -50,10 +50,11 @@ export function useSelectionFolderScan(api: ScanApi, onError: (error: unknown) =
 	const listed = ref(false)
 	/** What the user asked for, shown until the server's answer says it. */
 	const asked = ref<JobStatus | null>(null)
-	/** A failure the server's state does not tell: the start did not get through, or no request does. */
-	const trouble = ref<'start' | 'lost' | null>(null)
+	const trouble = ref<Trouble | null>(null)
 	let busy = false
 	let asks = 0
+	let reads = 0
+	let newest = 0
 	let lastAsk: Promise<void> = Promise.resolve()
 	let wake: () => void = () => undefined
 
@@ -70,7 +71,7 @@ export function useSelectionFolderScan(api: ScanApi, onError: (error: unknown) =
 		if (scan.value === null || scan.value.done || isGoing()) {
 			return null
 		}
-		return trouble.value === 'lost' ? BREAK.LOST : listed.value && trouble.value === null ? BREAK.FAILED : BREAK.INTERRUPTED
+		return trouble.value === TROUBLE.LOST ? BREAK.LOST : listed.value && trouble.value === null ? BREAK.FAILED : BREAK.INTERRUPTED
 	})
 	/** Where the scan stands: the current pass, its photos done and their total. */
 	const place = computed(() => {
@@ -94,12 +95,22 @@ export function useSelectionFolderScan(api: ScanApi, onError: (error: unknown) =
 		trouble.value = null
 	}
 
+	/** Reads the last scan with its result; an answer older than one already shown is not shown. */
+	async function readLatest(): Promise<LatestScan> {
+		const read = ++reads
+		const answer = await api.latest()
+		if (read > newest) {
+			newest = read
+			latest.value = answer
+		}
+		return answer
+	}
+
 	/** Reads the last scan, and takes over a run that is on. */
 	async function reload() {
 		load.value = 'loading'
 		try {
-			const answer = await api.latest()
-			latest.value = answer
+			const answer = await readLatest()
 			load.value = 'ready'
 			if (busy) {
 				return
@@ -118,7 +129,7 @@ export function useSelectionFolderScan(api: ScanApi, onError: (error: unknown) =
 	/** Refreshes the last scan so finished folders appear while the rest runs; a failed refresh waits for the next one. */
 	async function refresh() {
 		try {
-			latest.value = await api.latest()
+			await readLatest()
 		} catch (error) {
 			onError(error)
 		}
@@ -148,7 +159,7 @@ export function useSelectionFolderScan(api: ScanApi, onError: (error: unknown) =
 				onError(error)
 				if (++failures === MAX_FAILURES) {
 					asked.value = null
-					trouble.value = 'lost'
+					trouble.value = TROUBLE.LOST
 					return
 				}
 				look = true
@@ -194,16 +205,28 @@ export function useSelectionFolderScan(api: ScanApi, onError: (error: unknown) =
 		}
 	}
 
-	/** Shows the run the server has, when the app opens (SELFOLDERS-002.16). */
+	/** Shows the run the server has, when the app opens or is shown again; one dismissed elsewhere goes (SELFOLDERS-002.16, 002.34). */
 	async function attach() {
+		if (busy || trouble.value === TROUBLE.START) {
+			return
+		}
+		const seen = asks
+		const before = scan.value
 		try {
 			const now = await api.current()
-			if (now === null || busy || status.value !== 'idle') {
+			if (busy || asks !== seen) {
+				return
+			}
+			if (now === null) {
+				listed.value = false
+				trouble.value = null
 				return
 			}
 			take(now)
 			if (isGoing()) {
 				await follow()
+			} else if (before !== null && before.scanId !== now.scanId) {
+				await refresh()
 			}
 		} catch (error) {
 			onError(error)
@@ -216,13 +239,14 @@ export function useSelectionFolderScan(api: ScanApi, onError: (error: unknown) =
 			return
 		}
 		busy = true
+		asks++
 		listed.value = true
 		trouble.value = null
 		asked.value = 'running'
 		try {
 			take(await api.start(folderIds))
 		} catch (error) {
-			trouble.value = 'start'
+			trouble.value = TROUBLE.START
 			onError(error)
 			return
 		} finally {
@@ -233,25 +257,31 @@ export function useSelectionFolderScan(api: ScanApi, onError: (error: unknown) =
 		await Promise.all([running, refresh()])
 	}
 
+	/** Tells that a request of the user did not get through. */
+	function unsent(kind: ScanAsk, error: unknown) {
+		onError(error)
+		onUnsent(kind)
+	}
+
 	/** Sends what the user asked for after the asks before it, and wakes the page to look at the outcome. */
-	function ask(shown: JobStatus, send: (scanId: string) => Promise<ScanStatus>) {
+	function ask(shown: JobStatus, kind: ScanAsk) {
 		const scanId = scan.value!.scanId
 		asks++
 		asked.value = shown
-		lastAsk = lastAsk.then(() => send(scanId)).then(() => undefined, onError)
+		lastAsk = lastAsk.then(() => api[kind](scanId)).then(() => undefined, (error: unknown) => unsent(kind, error))
 		wake()
 	}
 
 	/** Lets a paused scan go on, or one that broke, from the place the server kept. */
 	async function resume() {
 		if (status.value === 'paused') {
-			ask('running', api.resume)
+			ask('running', SCAN_ASK.RESUME)
 		} else if (broken.value !== null && !busy) {
 			busy = true
 			try {
 				take(await api.resume(scan.value!.scanId))
 			} catch (error) {
-				onError(error)
+				unsent(SCAN_ASK.RESUME, error)
 				return
 			} finally {
 				busy = false
@@ -263,20 +293,21 @@ export function useSelectionFolderScan(api: ScanApi, onError: (error: unknown) =
 	/** Asks for no further chunk until *Resume*. */
 	function pause() {
 		if (status.value === 'running' && scan.value !== null) {
-			ask('pausing', api.pause)
+			ask('pausing', SCAN_ASK.PAUSE)
 		}
 	}
 
 	/** Ends the scan after the chunk in flight. */
 	function stop() {
 		if (isGoing() && status.value !== 'stopping' && scan.value !== null) {
-			ask('stopping', api.stop)
+			ask('stopping', SCAN_ASK.STOP)
 		}
 	}
 
 	/** Takes the ended run off the job list, on every device. */
 	function dismiss() {
 		if (status.value !== 'idle' && !isGoing()) {
+			asks++
 			listed.value = false
 			trouble.value = null
 			api.dismiss().catch(onError)

@@ -3,6 +3,7 @@ import type { ListingEntry } from '../logic/listing.ts'
 import type { PairingSettings, Picture } from '../logic/pairing.ts'
 import type { SidecarWrites } from '../logic/sidecar-writes.ts'
 import type { Jobs } from '../shared/jobs.ts'
+import type { OnPageHide } from '../shared/page-hide.ts'
 import type { ToastAction } from '../shared/toast.ts'
 import type { ScopeStart } from './folder-menu.ts'
 import type { MoveRunDeps } from './move-run.ts'
@@ -17,18 +18,20 @@ import type { TrashPair } from './trash-plan.ts'
 import type { MovePhoto } from './trip-move-plan.ts'
 
 import { generateUrl } from '@nextcloud/router'
-import { computed, readonly, ref, watch } from 'vue'
+import { computed, onScopeDispose, readonly, ref, watch } from 'vue'
 import { errorCodeOf } from '../api/core.ts'
 import { movePictures } from '../api/files.ts'
 import { DEFAULT_PAIRING_SETTINGS } from '../logic/pairing.ts'
 import { waitSeconds } from '../logic/retry-after.ts'
 import { CHUNK_TIMEOUT_MS, withTimeout } from '../logic/timed-request.ts'
 import { logger } from '../shared/logger.ts'
+import { onBrowserPageShow } from '../shared/page-hide.ts'
 import { SCOPE_START, useSelectionFolderMenu } from './folder-menu.ts'
 import { useSelectionMove } from './move-run.ts'
 import { useSelectionFolderScan } from './scan-run.ts'
 import { currentScan, dismissScan, emptyFolders, folderCandidate, latestScan, latestTagRun, listCandidates, logTagRun, pauseScan, removedTagRun, resumeScan, runScan, saveFolder, savePairFlags, startScan, startTagRun, stopScan, trashCopies, trashFolder } from './selection-folders-api.ts'
 import { folderNotEmptyText, folderTrashedText, folderTrashFailedText, moveEndText, moveFailedText, moveReasonText, tryMoveAgainText, undoFailedText, undoneText, undoText } from './selection-folders-move-text.ts'
+import { askFailedText } from './selection-folders-scan-text.ts'
 import { keptReasonText, openTrashBinText, reloadFolderText, scanAgainText, tagEndText, tagFailedText, trashEndText, trashFailedText, trashUnansweredText, untagFailedText } from './selection-folders-text.ts'
 import { pictureResolver } from './tag-pictures.ts'
 import { memberPaths, removalTargets } from './tag-plan.ts'
@@ -63,6 +66,8 @@ export interface TaggingSeams {
 	readonly toast: { readonly show: (text: string, action?: ToastAction | null) => void, readonly showError: (text: string, action?: ToastAction | null, details?: readonly string[]) => void }
 	readonly openTrashBin?: () => void
 	readonly originalsProtected?: () => boolean
+	/** The page's showing again, which looks at the scan another device may have dismissed or started. */
+	readonly onShown?: OnPageHide
 }
 
 const APP_ELEMENT = 'honeycomb'
@@ -88,10 +93,15 @@ export const SELECTION_FOLDERS_API: SelectionFoldersApi = { start: startScan, ru
 /** The module's one registration point in the app shell: its scan job, its page and whether it is shown (SELFOLDERS-001, ADR 0104). */
 export function useSelectionFolders(jobs: Jobs, listFolders: (path: string) => Promise<Folder[]>, api: SelectionFoldersApi = SELECTION_FOLDERS_API, seams: TaggingSeams | null = null) {
 	const shown = ref(false)
-	const scan = useSelectionFolderScan(api, (error: unknown) => logger.error('The selection-folder scan failed.', { error }))
-	jobs.register(scan.job)
-	scan.attach().catch((error: unknown) => logger.error('The selection-folder scan failed.', { error }))
 	const tagSeams = seams ?? NO_SEAMS
+	const logScanError = (error: unknown) => logger.error('The selection-folder scan failed.', { error })
+	const scan = useSelectionFolderScan(api, logScanError, (kind) => tagSeams.toast.showError(askFailedText(kind)))
+	jobs.register(scan.job)
+	const look = () => {
+		scan.attach().catch(logScanError)
+	}
+	look()
+	onScopeDispose((tagSeams.onShown ?? onBrowserPageShow)(look), true)
 	const tagging = useTagRun({
 		api: { start: api.startTagRun, log: api.logTagRun, removed: api.removedTagRun },
 		pictures: pictureResolver(tagSeams.list, tagSeams.pairing),
@@ -129,7 +139,7 @@ export function useSelectionFolders(jobs: Jobs, listFolders: (path: string) => P
 	const logReadError = (error: unknown) => logger.error('Could not read the last selection-folder scan.', { error })
 	/** *Scan again* over the folders of the last scan. */
 	function scanAgain(): void {
-		scan.start(scan.latest.value?.folders.map((folder) => folder.folderId) ?? []).catch((error: unknown) => logger.error('The selection-folder scan failed.', { error }))
+		scan.start(scan.latest.value?.folders.map((folder) => folder.folderId) ?? []).catch(logScanError)
 	}
 	/** Reads which scanned folders hold nothing, hidden files included (SELFOLDERS-006.7). */
 	function readEmpty(): Promise<void> {
@@ -210,7 +220,7 @@ export function useSelectionFolders(jobs: Jobs, listFolders: (path: string) => P
 	}
 	/** Step 3: scans again for the etags step 1 changed, moves the selection-only photos, then scans again so the scan no longer lists them (SELFOLDERS-006). */
 	async function moveSelectionOnly(photos: readonly MovePhoto[]) {
-		await scan.start(scan.latest.value?.folders.map((folder) => folder.folderId) ?? []).catch((error: unknown) => logger.error('The selection-folder scan failed.', { error }))
+		await scan.start(scan.latest.value?.folders.map((folder) => folder.folderId) ?? []).catch(logScanError)
 		lastPhotos = withFreshEtags(photos, scan.latest.value?.copies ?? [])
 		await moving.start(lastPhotos)
 		announceMove((again) => {

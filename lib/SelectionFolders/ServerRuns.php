@@ -33,7 +33,7 @@ final readonly class ServerRuns {
 	}
 
 	/**
-	 * Starts a run of what `$prepare` answers the id of, in place of an ended one; a failed `$prepare` leaves the run there was. Prepares nothing while a run is on.
+	 * Starts a run of what `$prepare` answers the id of, in place of an ended one; a failed `$prepare` leaves the run there was, and of two at once the last to end runs. Prepares nothing while a run is on.
 	 * @param \Closure(): string $prepare
 	 */
 	public function start(string $userId, string $kind, \Closure $prepare): void {
@@ -53,14 +53,18 @@ final readonly class ServerRuns {
 		try {
 			$id = $prepare();
 		} catch (\Throwable $failure) {
-			if ($before === null || $before->isOn()) {
-				$this->forget($userId, $kind);
-			} else {
-				$this->store->save($userId, $before);
-			}
+			$this->change($userId, $kind, static fn (ServerRun $run): ?ServerRun => match (true) {
+				!$run->heldBy($token) => $run,
+				$before?->isOn() === false => $before,
+				default => null,
+			});
 			throw $failure;
 		}
-		$this->changeHeld($userId, $kind, $token, static fn (ServerRun $run): ServerRun => $run->named($id)->released());
+		$this->locked($userId, $kind, function (?ServerRun $run) use ($userId, $kind, $token, $id): void {
+			// Another worker may have forgotten or replaced the run of a listing that outlived its lease.
+			$named = $run?->heldBy($token) === true ? $run->named($id)->released() : new ServerRun($kind, $id, RunState::Running);
+			$this->store->save($userId, $named);
+		});
 	}
 
 	/** Asks the user's run to pause or stop after the chunk in flight, at once when no worker holds it. */

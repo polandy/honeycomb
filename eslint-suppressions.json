@@ -1877,12 +1877,12 @@
   },
   "src/selection-folders/register.ts": {
     "literals/no-magic-string": {
-      "count": 29
+      "count": 26
     }
   },
   "src/selection-folders/scan-run.ts": {
     "literals/no-magic-string": {
-      "count": 27
+      "count": 23
     }
   },
   "src/selection-folders/selection-folders-move-text.ts": {

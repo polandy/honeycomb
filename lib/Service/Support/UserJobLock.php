@@ -13,6 +13,8 @@ use OCP\Lock\ILockingProvider;
 final class UserJobLock {
 	/** How long a short read and write of the job waits for another one. */
 	private const int WAIT_SECONDS = 10;
+	/** The length of `oc_file_locks.key`, where core keeps a key without a memcache. */
+	private const int KEY_LENGTH = 64;
 
 	public function __construct(
 		private ILockingProvider $locks,
@@ -21,12 +23,13 @@ final class UserJobLock {
 	}
 
 	/**
-	 * Runs `$action` under the exclusive lock `$key`.
+	 * Runs `$action` under the exclusive lock `$key`, by its hash when it is too long for the database.
 	 * @template T
 	 * @param callable(): T $action
 	 * @return T
 	 */
 	public function run(string $key, callable $action): mixed {
+		$key = strlen($key) <= self::KEY_LENGTH ? $key : hash('sha256', $key);
 		$this->lockWait->run(self::WAIT_SECONDS, fn () => $this->locks->acquireLock($key, ILockingProvider::LOCK_EXCLUSIVE));
 		try {
 			return $action();
