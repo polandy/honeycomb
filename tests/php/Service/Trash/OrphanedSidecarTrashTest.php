@@ -21,6 +21,7 @@ use OCA\Honeycomb\Tests\Immich\FakeCacheFactory;
 use OCA\Honeycomb\Tests\Service\FakeClock;
 use OCA\Honeycomb\Tests\Service\FakeLocks;
 use OCA\Honeycomb\Tests\Service\FakeTree;
+use OCA\Honeycomb\Tests\Service\KeepsTrash;
 use OCA\Honeycomb\Tests\Service\RecordsAudit;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Utility\ITimeFactory;
@@ -36,6 +37,7 @@ use Psr\Log\LoggerInterface;
 
 final class OrphanedSidecarTrashTest extends TestCase {
 	use FakeTree;
+	use KeepsTrash;
 	use RecordsAudit;
 
 	private FakeClock $clock;
@@ -60,7 +62,7 @@ final class OrphanedSidecarTrashTest extends TestCase {
 		$time = $this->createStub(ITimeFactory::class);
 		$time->method('getTime')->willReturnCallback(fn (): int => $this->clock->now);
 		$spacing = new TrashNameSpacing($time, $this->clock, $this->trashLocks, new FakeCacheFactory(), new LockWait($this->clock), $this->createStub(LoggerInterface::class));
-		return new OrphanedSidecarTrash(new UserPhotos(new UserFolderResolver($this->treeRoot())), $apps, new TrashBinGuard($userConfig, $appConfig), $spacing, $logger ?? $this->createStub(LoggerInterface::class), new LockWait($this->clock), $this->fileAudit(), new OriginalsGuard($guardConfig, $this->createStub(LoggerInterface::class)));
+		return new OrphanedSidecarTrash(new UserPhotos(new UserFolderResolver($this->treeRoot())), $apps, new TrashBinGuard($userConfig, $appConfig), $spacing, $logger ?? $this->createStub(LoggerInterface::class), new LockWait($this->clock), $this->fileAudit(), new OriginalsGuard($guardConfig, $this->createStub(LoggerInterface::class)), $this->trashArrival());
 	}
 
 	/**
@@ -258,6 +260,18 @@ final class OrphanedSidecarTrashTest extends TestCase {
 
 		$this->assertSame([1 => 'trashed', 2 => 'notOrphaned', 3 => 'trashed'], self::byFile($results));
 		$this->assertSame([1, 3], $this->trashed);
+	}
+
+	// spec: XMP-009.32
+	public function testASidecarThatReachedNoTrashBinIsFailedAndLoggedAndTheOthersGoOn(): void {
+		$this->addFiles([1 => '/P/a.xmp', 2 => '/P/b.xmp']);
+		$this->notKept = [1];
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('error')->with('Nextcloud deleted an orphaned sidecar for good instead of moving it to the trash bin', ['fileId' => 1, 'user' => 'alice']);
+
+		$results = $this->service(logger: $logger)->trash($this->treeUser(), self::sidecars(1, 2));
+
+		$this->assertSame([1 => 'failed', 2 => 'trashed'], self::byFile($results));
 	}
 
 	// spec: XMP-009.17
