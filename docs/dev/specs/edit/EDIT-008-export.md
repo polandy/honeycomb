@@ -246,8 +246,9 @@ anywhere, and data behind a JPEG's end is no error.
   included
 - **When** the dialog shows the name and the user exports
 - **Then** the dialog says "… is already there. The copy is saved as …-2.jpg." before the click, the
-  copy gets the next free counter (`-2`, `-3`, `-10` after `-9`, compared case-insensitively) in a
-  name of at most 250 bytes with its ending, and the existing file's bytes are unchanged
+  copy gets the next free counter (`-2`, `-3`, `-10` after `-9`, compared case-insensitively) that is
+  not a RAW's (.18), in a name of at most 250 bytes with its ending, and the existing file's bytes
+  are unchanged
 
 ### EDIT-008.6 – A bad name disables Export
 
@@ -326,9 +327,9 @@ anywhere, and data behind a JPEG's end is no error.
 
 - **Given** a grid selection of photos
 - **When** the user exports it into one folder with one set of options
-- **Then** the photos are exported in order, names that clash inside the selection get counters, a
-  failure is reported by name and the others continue, *Stop* ends after the current photo, and the
-  end message names the folder, the number written and each failure
+- **Then** the photos are exported in order, names that clash inside the selection or
+  are a RAW's (.18) get counters, a failure is reported by name and the others continue, *Stop* ends
+  after the current photo, and the end message names the folder, the number written and each failure
 - **And** before the start the dialog counts what is left out; a failure every further photo would
   meet ends the run; *Try again* exports the photos without a copy, and *Undo* moves only the written
   copies to the trash bin
