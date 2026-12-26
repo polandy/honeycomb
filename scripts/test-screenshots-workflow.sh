@@ -23,7 +23,7 @@ name=$(grep -A1 '^  screenshots:$' .github/workflows/pull-request-message.yml | 
 [ -n "$name" ] || { echo "FAIL job-name: no screenshots job in pull-request-message.yml"; failed=1; }
 expect same-check-name "name=$name"
 
-# Fake gh and curl: the API holds ok.png, ok.svg, photo.jxl and note.png (text), folds odd paths to ok.png and resolves the tag object 7d786e98 to its commit; the image host refuses every request.
+# Fake gh and curl: the API holds ok.png, ok.svg, stub.webp (a header without a picture), photo.jxl and note.png (text), folds odd paths to ok.png and resolves the tag object 7d786e98 to its commit; the image host refuses every request.
 work=$(mktemp -d)
 trap 'rm -rf "${work:?}"' EXIT
 cat >"$work/gh" <<'SH'
@@ -36,9 +36,11 @@ case "$*" in
   *contents/note.png\?ref=bb49ede5*) echo b2 ;;
   *contents/ok.svg\?ref=bb49ede5* | *contents/shots/icon.svg.in\?ref=bb49ede5*) echo c3 ;;
   *contents/shots/ok.gif\?ref=bb49ede5*) echo a1 ;;
+  *contents/stub.webp\?ref=bb49ede5*) echo a7 ;;
   *contents/photo.jxl\?ref=bb49ede5*) echo d4 ;;
   *contents/odd/*) echo a1 ;;
   *git/blobs/a1*) echo iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4//8/AAX+Av4N70a4AAAAAElFTkSuQmCC ;;
+  *git/blobs/a7*) echo UklGRgYAAABXRUJQVlA= ;;
   *git/blobs/c3*) echo PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciLz4K ;;
   *git/blobs/d4*) echo AAAADEpYTCANCocKAAAAFGZ0eXBqeGwgAAAAAGp4bCA= ;;
   *git/blobs/e5*) echo iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4//8/AAX+Av4N70a4AAAAAElFTkSuQmCC; exit 1 ;;
@@ -66,7 +68,10 @@ check own-missing-image "$own/gone.png" 1 "$own/gone.png (429 text/plain)"
 check own-file-that-is-no-image "$own/note.png" 1 "$own/note.png (429 text/plain)"
 check own-svg-the-host-serves-as-text "$own/shots/icon.svg.in" 1 "$own/shots/icon.svg.in (429 text/plain)"
 check own-image-under-another-extension "$own/shots/ok.gif" 1 "$own/shots/ok.gif (429 text/plain)"
-check own-svg-through-the-api "$own/ok.svg" 0 '<none>'
+# The API confirms only a PNG: the first bytes do not prove that the host serves another type as an image.
+check own-svg-asks-the-image-host "$own/ok.svg" 1 "$own/ok.svg (429 text/plain)"
+check own-webp-stub-without-a-picture "$own/stub.webp" 1 "$own/stub.webp (429 text/plain)"
+check own-image-url-inside-another-address "https://example.com/?$own/shots/ok.png" 1 "https://example.com/?$own/shots/ok.png (429 text/plain)"
 check own-image-type-the-host-does-not-serve "$own/photo.jxl" 1 "$own/photo.jxl (429 text/plain)"
 # A failed or corrupt answer confirms nothing, also when an image came with it.
 check own-image-whose-blob-request-fails "$own/cut-off.png" 1 "$own/cut-off.png (429 text/plain)"
