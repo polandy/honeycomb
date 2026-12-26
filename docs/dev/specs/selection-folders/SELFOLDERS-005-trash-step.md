@@ -152,7 +152,9 @@ its copy moves, because the scan may be hours old.
 - **Given** a confirmed step 2 of 969 copies
 - **Then** the first frame shows "Moving 0 of 969 photos to trash…", a bar, *Stop* and *Hide*; done
   ends with "Moved 969 photos to trash · <size> freed" and *Open trash bin* and no *Undo*; partial
-  with *Details* and *Scan again*; *Stop* with "Stopped: moved … of 969 photos to trash"
+  with *Details* and *Scan again*; *Stop* with "Stopped: moved … of 969 photos to trash"; a failed
+  first request with "Could not move the copies to trash. Nothing was moved. Try again."; no answer
+  in time offers only *Reload folder*
 
 ### SELFOLDERS-005.12 – Never permanent
 

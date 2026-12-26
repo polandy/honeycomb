@@ -188,7 +188,7 @@ describe('the ends of step 3 in the footer', () => {
 		await requests.answer()
 	})
 
-	// spec: SELFOLDERS-006.4, SELFOLDERS-004.14
+	// spec: SELFOLDERS-004.14
 	it('says how many photos moved before Stop', async () => {
 		let stop = () => {}
 		const { module, text } = await page(manyLonely(), TAGGED_LONELY, { start, move: async (pictures) => {
@@ -201,7 +201,7 @@ describe('the ends of step 3 in the footer', () => {
 		expect(text()).toBe('Stopped: moved 5 of 6 photos')
 	})
 
-	// spec: SELFOLDERS-006.5, SELFOLDERS-004.14
+	// spec: SELFOLDERS-004.14
 	it('says that nothing moved after a failed request, and Try again under Details sends the photos again', async () => {
 		const sent: number[] = []
 		const { text } = await page(manyLonely(), TAGGED_LONELY, { start, move: async (pictures) => {
