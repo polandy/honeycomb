@@ -8,8 +8,11 @@ declare(strict_types=1);
 namespace OCA\Honeycomb\Tests\Service\Support;
 
 use OCA\Honeycomb\Service\Support\LockWait;
+use OCA\Honeycomb\Tests\Service\BusyDatabaseLocks;
 use OCA\Honeycomb\Tests\Service\FakeClock;
+use OCP\DB\Exception;
 use OCP\Lock\LockedException;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class LockWaitTest extends TestCase {
@@ -53,6 +56,25 @@ final class LockWaitTest extends TestCase {
 			$this->fail('The wait did not end');
 		} catch (LockedException $e) {
 			$this->assertSame('"held 21" is locked', $e->getMessage());
+		}
+		$this->assertSame(array_fill(0, 20, 50), $this->clock->waits);
+	}
+
+	/** @return iterable<string, array{Exception::REASON_*}> */
+	public static function busyReasons(): iterable {
+		yield 'busy' => [Exception::REASON_LOCK_WAIT_TIMEOUT];
+		yield 'deadlock' => [Exception::REASON_DEADLOCK];
+	}
+
+	/** @param Exception::REASON_* $reason */
+	// spec: DELETE-001.25, XMP-009.33
+	#[DataProvider('busyReasons')]
+	public function testABusyDatabaseCountsAsAHeldLock(int $reason): void {
+		try {
+			(new LockWait($this->clock))->lock(1, 'key', static fn () => throw BusyDatabaseLocks::error($reason));
+			$this->fail('The wait did not end');
+		} catch (LockedException $e) {
+			$this->assertSame('"key" is locked', $e->getMessage());
 		}
 		$this->assertSame(array_fill(0, 20, 50), $this->clock->waits);
 	}

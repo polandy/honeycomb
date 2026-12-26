@@ -82,6 +82,136 @@ mkdir "$nogit"
 check "unkeyable tree: no reuse" "$(cd "$nogit" && bash -c "source '$root/scripts/verify-tiers.sh'; verify_reuse tiered \"\$(verify_key)\" 2>/dev/null; echo \$?")" 1
 check "unkeyable tree: no record" "$(cd "$nogit" && bash -c "source '$root/scripts/verify-tiers.sh'; verify_finish tiered 0 \"\$(verify_key)\" 2>/dev/null; echo \$?; ls -A")" "0"
 
+# The eslint step: a faked npx records what it is asked to lint and fails on a file holding LINT_ERROR.
+lint="$work/lint"
+mkdir "$work/bin"
+cat >"$work/bin/npx" <<'NPX'
+#!/usr/bin/env bash
+printf '%s\n' "$@" >"$NPX_LOG"
+files=0
+for arg in "$@"; do
+  [ -f "$arg" ] || continue
+  files=1
+  grep -q LINT_ERROR "$arg" && { echo "lint error in $arg"; exit 1; }
+done
+[ "$files" -eq 1 ] || ! grep -rq LINT_ERROR src || { echo "lint error somewhere"; exit 1; }
+NPX
+chmod +x "$work/bin/npx"
+git init -q -b main "$lint"
+git -C "$lint" config user.email t@example.com
+git -C "$lint" config user.name t
+mkdir -p "$lint/src" "$lint/docs/dev/mockup" "$lint/scripts/eslint-rules" "$lint/appinfo"
+for file in src/changed.ts src/unchanged.ts src/gone.ts src/Größe.vue eslint.config.mjs eslint-suppressions.json scripts/eslint-rules/rule.mjs tsconfig.json package.json package-lock.json appinfo/info.xml docs/dev/lint-rules.md docs/dev/mockup/app.js docs/notes.md; do
+  echo one >"$lint/$file"
+done
+cp scripts/ci-changes.sh "$lint/scripts/"
+printf '#!/bin/sh\necho ran\n' >"$lint/scripts/gate-tests.sh"
+chmod +x "$lint/scripts/gate-tests.sh"
+git -C "$lint" add -A
+git -C "$lint" commit -q -m "chore: base"
+# Runs the step in tier $1 against base $2 and prints its result lines, the exit code and the linted paths.
+lint_run() {
+  local base=${2:-main}
+  rm -f "$work/npx.log"
+  (cd "$lint" && PATH="$work/bin:$PATH" NPX_LOG="$work/npx.log" VERIFY_CLOCK="echo 0" VERIFY_BASE=$base bash -c "
+    source '$root/scripts/verify-steps.sh'
+    source '$root/scripts/verify-tiers.sh'
+    eslint_step $1
+    parallel_wait
+    verify_total
+    echo exit \$failed")
+  if [ -f "$work/npx.log" ]; then
+    echo "linted: $(sed '1,/^--cache-location$/d' "$work/npx.log" | sed '1d;/^--$/d' | paste -sd' ')"
+  else
+    echo "npx not run"
+  fi
+}
+lint_reset() {
+  git -C "$lint" reset -q --hard
+  git -C "$lint" clean -qfd
+}
+lint_all="ok   eslint (all files) (0s)
+total 0s
+exit 0
+linted: "
+lint_skipped="skipped (CI runs them): eslint (no changed file to lint)
+total 0s
+exit 0
+npx not run"
+
+check "nothing changed: skipped, not passed" "$(lint_run tiered)" "$lint_skipped"
+check "--full lints everything" "$(lint_run full)" "$lint_all"
+echo two >>"$lint/src/changed.ts"
+check "only the changed file is linted" "$(lint_run tiered)" "ok   eslint (changed files: 1) (0s)
+total 0s
+exit 0
+linted: src/changed.ts"
+check "--full lints everything beside a changed file" "$(lint_run full)" "$lint_all"
+echo new >"$lint/src/untracked.ts"
+echo two >>"$lint/src/Größe.vue"
+echo '{}' >"$lint/data.json"
+rm "$lint/src/gone.ts"
+check "untracked, non-ASCII and JSON files are linted, a deleted one is not" "$(lint_run tiered)" "ok   eslint (changed files: 4) (0s)
+total 0s
+exit 0
+linted: data.json src/Größe.vue src/changed.ts src/untracked.ts"
+lint_reset
+
+git -C "$lint" checkout -q -b feature
+echo two >>"$lint/src/changed.ts"
+git -C "$lint" commit -qa -m "feat: x"
+check "a committed change is linted" "$(lint_run tiered | tail -n 1)" "linted: src/changed.ts"
+echo LINT_ERROR >>"$lint/src/unchanged.ts"
+check "an eslint error in a changed file makes the run red" "$(lint_run tiered)" "FAIL eslint (changed files: 2) (0s)
+lint error in src/unchanged.ts
+total 0s
+exit 1
+linted: src/changed.ts src/unchanged.ts"
+check "an eslint error makes the full run red" "$(lint_run full | grep -E '^(FAIL|exit)')" "FAIL eslint (all files) (0s)
+exit 1"
+lint_reset
+check "an unknown base lints everything" "$(lint_run tiered no-such-ref 2>/dev/null)" "$lint_all"
+git -C "$lint" checkout -q main
+
+for input in eslint.config.mjs eslint-suppressions.json scripts/eslint-rules/rule.mjs tsconfig.json package.json package-lock.json appinfo/info.xml docs/dev/lint-rules.md; do
+  echo two >>"$lint/$input"
+  check "changed $input lints everything" "$(lint_run tiered)" "$lint_all"
+  lint_reset
+done
+echo new >"$lint/tsconfig.build.json"
+check "a new tsconfig lints everything" "$(lint_run tiered)" "$lint_all"
+lint_reset
+git -C "$lint" mv scripts/eslint-rules/rule.mjs src/rule.mjs
+check "a rule moved away lints everything" "$(lint_run tiered)" "$lint_all"
+lint_reset
+echo two >>"$lint/docs/dev/mockup/app.js"
+echo two >>"$lint/docs/notes.md"
+check "files eslint ignores do not count" "$(lint_run tiered)" "$lint_skipped"
+lint_reset
+
+# Runs the gate tests step in tier $1 against base $2 and prints its result line.
+gate_run() {
+  (cd "$lint" && VERIFY_CLOCK="echo 0" VERIFY_BASE=${2:-main} bash -c "
+    set -o pipefail
+    source '$root/scripts/verify-steps.sh'
+    source '$root/scripts/verify-tiers.sh'
+    gate_tests_step $1
+    verify_total" | head -n 1)
+}
+gate_ok="ok   gate tests (0s)"
+echo two >>"$lint/src/changed.ts"
+check "gate tests are skipped without a script change" "$(gate_run tiered)" "skipped (CI runs them): gate tests"
+check "--full runs the gate tests" "$(gate_run full)" "$gate_ok"
+check "an unknown base runs the gate tests" "$(gate_run tiered no-such-ref 2>/dev/null)" "$gate_ok"
+echo new >"$lint/scripts/new.sh"
+check "an untracked script runs the gate tests" "$(gate_run tiered)" "$gate_ok"
+lint_reset
+
+check "verify.sh runs the gate tests step for its tier" "$(grep -c '^gate_tests_step "$mode"$' scripts/verify.sh)" 1
+check "verify.sh runs the eslint step for its tier" "$(grep -c '^eslint_step "$mode"$' scripts/verify.sh)" 1
+check "verify.sh has no other eslint run" "$(grep -c 'npx eslint' scripts/verify.sh)" 0
+check "eslint.config.mjs still ignores the mockup" "$(grep -c "ignores: \[.*'docs/dev/mockup/\*\*'" eslint.config.mjs)" 1
+
 # Skipped stages are named at the end of the run.
 skipped_got=$(VERIFY_CLOCK="echo 0" bash -c 'source scripts/verify-steps.sh; skip "phpunit db"; skip "e2e oldest"; verify_total')
 check "skipped list" "$skipped_got" "skipped (CI runs them): phpunit db, e2e oldest

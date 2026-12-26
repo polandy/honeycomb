@@ -16,6 +16,7 @@ use OCA\Honeycomb\Service\Support\UserJobLock;
 use OCA\Honeycomb\Tests\Service\FakeClock;
 use OCA\Honeycomb\Tests\Service\FakeFiles;
 use OCA\Honeycomb\Tests\Service\FakeLocks;
+use OCA\Honeycomb\Tests\Service\FakeTransactions;
 use OCA\Honeycomb\Tests\Service\RecordsAudit;
 use OCP\Config\IUserConfig;
 use OCP\Constants;
@@ -27,6 +28,7 @@ use OCP\Files\Node;
 use OCP\Files\NotFoundException;
 use OCP\Files\Storage\IStorage;
 use PHPUnit\Framework\MockObject\Stub;
+use Psr\Log\LoggerInterface;
 
 /** `/Photos` as the server keeps it: `newFile` on a taken name answers the file that is there, and a write to a file this request did not create fails the test. */
 trait ExportFixture {
@@ -72,7 +74,7 @@ trait ExportFixture {
 		$config = $this->createStub(IUserConfig::class);
 		$config->method('getValueString')->willReturnCallback(fn (string $userId, string $app, string $key, string $default = ''): string => $key === 'settings' ? $this->settings : $default);
 		$folders = new UserFolderResolver($this->rootWith([self::FOLDER => $this->photos(), ...$more]));
-		return new ExportService($folders, new RawNames(new SettingsService($config), $folders), new UserJobLock($this->locks(), $wait), $wait, $this->fileAudit(), $this->recorder());
+		return new ExportService($folders, new RawNames(new SettingsService($config), $folders), new UserJobLock($this->locks(), $wait, new FakeTransactions(), $this->createStub(LoggerInterface::class)), $wait, $this->fileAudit(), $this->recorder());
 	}
 
 	/** The upload's temporary file with the bytes. */

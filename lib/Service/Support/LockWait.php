@@ -7,12 +7,15 @@ declare(strict_types=1);
 
 namespace OCA\Honeycomb\Service\Support;
 
+use OCP\DB\Exception;
 use OCP\Lock\LockedException;
 
 /** Waits out a lock another request holds in core's file locking, which never waits itself (ADR 0050, MOVE-002.14). */
 final class LockWait {
 	/** The pause between two tries at a held lock. */
 	private const int RETRY_MILLISECONDS = 50;
+	/** The database errors that mean another connection holds the rows, so the lock counts as held. */
+	private const array BUSY_REASONS = [Exception::REASON_LOCK_WAIT_TIMEOUT, Exception::REASON_DEADLOCK];
 
 	public function __construct(
 		private Pause $pause,
@@ -38,5 +41,23 @@ final class LockWait {
 				$this->pause->forMilliseconds(self::RETRY_MILLISECONDS);
 			}
 		}
+	}
+
+	/**
+	 * Takes or frees the lock `$key` through `$lockAction` as `run()` does, a busy database counting as a held lock.
+	 * @param callable(): void $lockAction
+	 * @throws LockedException the last refusal, once the wait is over
+	 */
+	public function lock(int $seconds, string $key, callable $lockAction): void {
+		$this->run($seconds, static function () use ($key, $lockAction): void {
+			try {
+				$lockAction();
+			} catch (Exception $e) {
+				if (!in_array($e->getReason(), self::BUSY_REASONS, true)) {
+					throw $e;
+				}
+				throw new LockedException($key, $e);
+			}
+		});
 	}
 }
