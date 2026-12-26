@@ -18,6 +18,7 @@ use OCA\Honeycomb\SelectionFolders\FolderTrashService;
 use OCA\Honeycomb\SelectionFolders\ReadAhead;
 use OCA\Honeycomb\SelectionFolders\ReadAheadStates;
 use OCA\Honeycomb\SelectionFolders\ScanService;
+use OCA\Honeycomb\SelectionFolders\ScanStart;
 use OCA\Honeycomb\SelectionFolders\TagRunService;
 use OCA\Honeycomb\Tests\SelectionFolders\FakeFolderTrasher;
 use OCA\Honeycomb\Tests\SelectionFolders\FakeOriginalReader;
@@ -96,7 +97,7 @@ final class SelectionFoldersControllerTest extends TestCase {
 			}
 		};
 		$scans = new ScanService($this->store, $this->listing, new FakePhotoReader(), $time, $random, new FakeVisualHashStore());
-		return new SelectionFoldersController(Application::APP_ID, $this->createStub(IRequest::class), ApiResponseFixture::make($session, $this->createStub(IRequest::class)), $scans, $candidates, new TagRunService($this->store, $time, $random), new CopyTrashService($this->store, $this->reader, $this->service([]), $this->originalsGuard(), $time), new FolderTrashService($this->store, $this->trasher, $this->originalsGuard()), new ReadAhead($candidates, $this->listing, new FakePhotoReader(), $this->store, new FakeReadAheadStore(), new ReadAheadStates($this->userConfig()), new FakeVisualHashStore(), new FakeUserWork(), new FakeLockingProvider(), $time));
+		return new SelectionFoldersController(Application::APP_ID, $this->createStub(IRequest::class), ApiResponseFixture::make($session, $this->createStub(IRequest::class)), $scans, $candidates, new TagRunService($this->store, $time, $random), new CopyTrashService($this->store, $this->reader, $this->service([]), $this->originalsGuard(), $time), new FolderTrashService($this->store, $this->trasher, $this->originalsGuard()), new ReadAhead($candidates, $this->listing, new FakePhotoReader(), $this->store, new FakeReadAheadStore(), new ReadAheadStates($this->userConfig()), new FakeVisualHashStore(), new FakeUserWork(), new FakeLockingProvider(), $time), new ScanStart($scans, new FakeLockingProvider()));
 	}
 
 	/** @return array<array-key, mixed> */

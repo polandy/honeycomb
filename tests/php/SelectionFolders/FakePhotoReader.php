@@ -20,6 +20,8 @@ final class FakePhotoReader implements PhotoReader {
 	public array $pixelReads = [];
 	/** @var list<int> */
 	public array $unreadable = [];
+	/** @var list<int> the files that open, but whose content hash fails */
+	public array $unhashable = [];
 
 	#[\Override]
 	public function read(IUser $user, FileRow $row, bool $hash): FileRow {
@@ -28,7 +30,8 @@ final class FakePhotoReader implements PhotoReader {
 			return $row->withRead(new DocumentIds(), null, null, true);
 		}
 		$facts = FakeScanListing::$facts[$row->fileId];
-		return $row->withRead($facts['ids'], $facts['exif'], $hash ? $facts['hash'] : null);
+		$failed = $hash && in_array($row->fileId, $this->unhashable, true);
+		return $row->withRead($facts['ids'], $facts['exif'], $hash && !$failed ? $facts['hash'] : null, $failed);
 	}
 
 	#[\Override]

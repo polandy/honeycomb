@@ -12,12 +12,18 @@ use OCA\Honeycomb\Domain\Copy\CopyJob;
 use OCA\Honeycomb\Domain\Copy\CopyJobState;
 use OCA\Honeycomb\Domain\Copy\CopyMode;
 use OCA\Honeycomb\SelectionFolders\FolderRow;
+use OCA\Honeycomb\SelectionFolders\ScanService;
+use OCA\Honeycomb\SelectionFolders\ScanStart;
 use OCA\Honeycomb\SelectionFolders\WorkingRuns;
 use OCA\Honeycomb\Tests\Service\FakeCopyJobStore;
 use OCA\Honeycomb\Tests\Service\FakeLockingProvider;
+use OCA\Honeycomb\Tests\Service\FakeVisualHashStore;
 use OCA\Honeycomb\Tests\Service\Trash\FakeOrphanedTrashJobs;
 use OCA\Honeycomb\Tests\Service\Trash\FakeRejectsTrashRuns;
 use OCP\AppFramework\Utility\ITimeFactory;
+use OCP\IUser;
+use OCP\Lock\ILockingProvider;
+use OCP\Security\ISecureRandom;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -71,6 +77,35 @@ final class WorkingRunsTest extends TestCase {
 		$this->assertFalse($this->isWorking());
 	}
 
+	// spec: SELFOLDERS-002.31
+	public function testAScanWorksWhileItsStartStillListsTheLibrary(): void {
+		$listing = new FakeScanListing();
+		$listing->folders = [100 => '/Selektion'];
+		$listing->addCopy(100, 1, '/Selektion/a.jpg', 'h1');
+		$during = [];
+		$listing->whileListing = function () use (&$during): void {
+			$during = [$this->isWorking(), $this->isWorking('bert'), $this->scans->folders('anna')];
+		};
+		$user = $this->createStub(IUser::class);
+		$user->method('getUID')->willReturn('anna');
+		$random = $this->createStub(ISecureRandom::class);
+		$random->method('generate')->willReturn('scan1');
+		$start = new ScanStart(new ScanService($this->scans, $listing, new FakePhotoReader(), $this->createStub(ITimeFactory::class), $random, new FakeVisualHashStore()), $this->locks);
+
+		$this->assertSame('scan1', $start->start($user, [100])['scanId']);
+		$this->assertSame([true, false, []], $during);
+		$this->assertSame([], $this->locks->held);
+
+		$listing->whileListing = static fn (): never => throw new \RuntimeException('the listing broke off');
+		try {
+			$start->start($user, [100]);
+			$this->fail('The failure of the start is passed on.');
+		} catch (\RuntimeException $failure) {
+			$this->assertSame('the listing broke off', $failure->getMessage());
+		}
+		$this->assertSame([], $this->locks->held);
+	}
+
 	/** @return array<string, array{CopyJobState, bool}> */
 	public static function copyStates(): array {
 		return ['running' => [CopyJobState::Running, true], 'undoing' => [CopyJobState::Undoing, true], 'done' => [CopyJobState::Done, false], 'failed' => [CopyJobState::Failed, false]];
@@ -99,7 +134,7 @@ final class WorkingRunsTest extends TestCase {
 
 	// spec: SELFOLDERS-002.31
 	public function testASimilarityRunWorksWhileItHoldsItsLock(): void {
-		$this->locks->held['honeycomb/hash-run/anna'] = 1;
+		$this->locks->held['honeycomb/hash-run/anna'] = ILockingProvider::LOCK_EXCLUSIVE;
 
 		$this->assertTrue($this->isWorking());
 		$this->assertFalse($this->isWorking('bert'));

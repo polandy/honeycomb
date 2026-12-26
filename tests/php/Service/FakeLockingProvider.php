@@ -12,7 +12,7 @@ use OCP\Lock\LockedException;
 
 /** Core's locking as another request holds it for its first attempts, and as this request takes it. */
 final class FakeLockingProvider implements ILockingProvider {
-	/** @var array<string, int> the exclusive locks held, with their type */
+	/** @var array<string, int> the locks held, with their type */
 	public array $held = [];
 	/** @var list<string> every lock released, in order */
 	public array $released = [];
@@ -26,13 +26,13 @@ final class FakeLockingProvider implements ILockingProvider {
 
 	#[\Override]
 	public function isLocked(string $path, int $type): bool {
-		return isset($this->held[$path]) || $this->attempts <= $this->otherHoldsFor;
+		return ($this->held[$path] ?? null) === $type || $this->attempts <= $this->otherHoldsFor;
 	}
 
 	#[\Override]
 	public function acquireLock(string $path, int $type, ?string $readablePath = null): void {
 		$this->attempts++;
-		if ($this->isLocked($path, $type)) {
+		if (isset($this->held[$path]) || $this->isLocked($path, $type)) {
 			throw new LockedException($path);
 		}
 		$this->held[$path] = $type;

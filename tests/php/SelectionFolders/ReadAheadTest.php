@@ -262,6 +262,45 @@ final class ReadAheadTest extends TestCase {
 		$this->assertSame([30], $this->reader->reads);
 	}
 
+	/** A library photo a scan read before any copy had its size, and a new copy of that size. */
+	private function readBeforeItsSizeCounted(): void {
+		$this->changeLibrary(30, 'e30', 77);
+		$this->assertSame(['document-id', [30], 'equal'], $this->scan()[40]);
+		$this->listing->addCopy(100, 43, self::TRIP . '/Selektion/IMG_43.jpg', 'h30');
+		$this->listing->copies[43] = FileRow::listed(43, FileRow::COPY, 43, 100, self::TRIP . '/Selektion/IMG_43.jpg', 77, 'e43', FileRow::RENDERED);
+		$this->reader->unhashable = [30];
+		$this->forgetReads();
+	}
+
+	// spec: SELFOLDERS-002.32
+	public function testAScanWhoseLateHashFailsKeepsTheIdsReadAndTriesItOnce(): void {
+		$this->readBeforeItsSizeCounted();
+
+		$found = $this->scan(chunk: 1);
+		$this->assertSame(['document-id', [30], 'equal'], $found[40]);
+		$this->assertSame([null, [], null], $found[43]);
+		$this->assertSame([43, 30], $this->reader->reads);
+		$this->assertSame($found, $this->scan(chunk: 1));
+		$this->assertSame([43, 30], $this->reader->reads);
+	}
+
+	// spec: SELFOLDERS-002.32
+	public function testALateHashThatFailsIsTriedAheadOnceAndTheScanTriesItItself(): void {
+		$this->readBeforeItsSizeCounted();
+		$this->readAhead()->run($this->user(), self::BUDGET);
+		$this->readAhead()->run($this->user(), self::BUDGET);
+
+		$this->assertSame([43, 30], $this->reader->reads);
+		$this->assertEquals(new DocumentIds(['did:30']), $this->ahead->all('anna')[30]->documentIds);
+		$this->assertNull($this->readAhead()->progress($this->user()));
+
+		$this->reader->unhashable = [];
+		$this->forgetReads();
+		$found = $this->scan();
+		$this->assertSame([['document-id', [30], 'equal'], ['content-hash', [30], null]], [$found[40], $found[43]]);
+		$this->assertSame([30], $this->reader->reads);
+	}
+
 	// spec: SELFOLDERS-002.32
 	public function testAFileWithoutAnEtagDoesNotKeepItGoing(): void {
 		$this->changeLibrary(5, '');
@@ -301,6 +340,15 @@ final class ReadAheadTest extends TestCase {
 		$this->readAhead()->run($this->user(), self::BUDGET);
 
 		$this->assertSame([], $this->ahead->all('anna'));
+	}
+
+	// spec: SELFOLDERS-002.34
+	public function testAPhotoWhosePixelsAreStillToCompareCountsOnceAndAsNotRead(): void {
+		$this->tick = 10;
+		$this->readAhead()->run($this->user(), 70);
+
+		$this->assertSame([[40, 41, 42, 30, 31, 20, 5], []], [$this->reader->reads, $this->reader->pixelReads]);
+		$this->assertSame(['done' => 5, 'total' => 7], $this->readAhead()->progress($this->user()));
 	}
 
 	// spec: SELFOLDERS-002.34
