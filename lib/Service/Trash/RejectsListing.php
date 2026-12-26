@@ -32,7 +32,8 @@ use OCP\Share\IManager as IShareManager;
 /**
  * Lists the rejected pictures of a library scope, folder by folder, with whether each folder is shared, writable and done (DELETE-005.4–6; ADR 0090).
  * @psalm-type WireFile = array{fileId: int, name: string, size: int, etag: string}
- * @psalm-type RejectFolder = array{fileId: int, path: string, done: bool, shared: bool, writable: bool, pictures: list<array{members: list<WireFile>, sidecars: list<WireFile>}>}
+ * @psalm-type RejectPicture = array{members: list<WireFile>, sidecars: list<WireFile>, keepRaw: bool}
+ * @psalm-type RejectFolder = array{fileId: int, path: string, done: bool, shared: bool, writable: bool, pictures: list<RejectPicture>}
  */
 final class RejectsListing {
 	/** @psalm-suppress PossiblyUnusedMethod Nextcloud constructs it. */
@@ -119,7 +120,7 @@ final class RejectsListing {
 
 	/**
 	 * The pictures of the folder whose members are all rejected, paired by default in their own folder.
-	 * @return list<array{members: list<WireFile>, sidecars: list<WireFile>}>
+	 * @return list<RejectPicture>
 	 * @throws \OCP\DB\Exception
 	 */
 	private function rejectedPictures(Folder $userFolder, Folder $folder): array {
@@ -138,6 +139,7 @@ final class RejectsListing {
 				$pictures[] = [
 					'members' => array_map(self::wire(...), $members),
 					'sidecars' => array_map(static fn (int $key): array => self::wire($files[$key]), $picture['sidecars']),
+					'keepRaw' => array_filter($members, static fn (ListedFile $file): bool => ($rows[$file->fileId] ?? null)?->keepRaw === true) !== [],
 				];
 			}
 		}

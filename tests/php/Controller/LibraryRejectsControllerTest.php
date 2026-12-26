@@ -62,7 +62,7 @@ final class LibraryRejectsControllerTest extends TestCase {
 		$this->assertSame(Http::STATUS_OK, $response->getStatus());
 		$this->assertSame(['folders' => [[
 			'fileId' => 11, 'path' => '/Photos/Trip', 'done' => false, 'shared' => false, 'writable' => true,
-			'pictures' => [['members' => [['fileId' => 102, 'name' => 'IMG_1.JPG', 'size' => 1102, 'etag' => 'etag-102']], 'sidecars' => []]],
+			'pictures' => [['members' => [['fileId' => 102, 'name' => 'IMG_1.JPG', 'size' => 1102, 'etag' => 'etag-102']], 'sidecars' => [], 'keepRaw' => false]],
 		]], 'truncated' => false], json_decode($response->render(), true));
 	}
 

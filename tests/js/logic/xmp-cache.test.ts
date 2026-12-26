@@ -128,7 +128,7 @@ describe('pictureState', () => {
 	it('is undecided without a row read, and warns about the refused and disagreeing sidecars', () => {
 		const both = pictureOf(NEF, JPG, listingEntry(11, '/P/IMG_0001.NEF.xmp', { mtime: 200 }), JPEG_SIDECAR)
 
-		expect(pictureState(PAIR, new Map())).toEqual({ decision: UNDECIDED, tags: [], warnings: [], ratingOnlyReject: false, staleSidecar: false, orientation: null, edit: null })
+		expect(pictureState(PAIR, new Map())).toEqual({ decision: UNDECIDED, stated: { flag: null, keepRaw: null }, tags: [], warnings: [], ratingOnlyReject: false, staleSidecar: false, orientation: null, edit: null })
 		expect(pictureState(both, byId(row(11, { rating: 3 }), row(12, { state: 'refused', reason: 'malformed' }))).warnings).toEqual([{ fileId: 12, reason: 'malformed' }])
 		expect(pictureState(both, byId(row(11, { rating: 3 }), row(12, { rating: 1 }))).warnings).toEqual([{ fileId: 12, reason: 'disagrees' }])
 	})
@@ -162,8 +162,15 @@ describe('pictureState', () => {
 	it('unites the tags of the sidecars and the embedded XMP, the embedded XMP deciding at the JPEG\'s time', () => {
 		const rows = byId(row(11, { rating: 1, tags: ['Places/Lisbon'] }), row(2, { kind: 'embedded', rating: 4, tags: ['People/Anna'] }), row(3, { kind: 'embedded', state: 'none' }))
 
-		expect(pictureState(PAIR, rows)).toEqual({ decision: { ...UNDECIDED, rating: 1 }, tags: ['People/Anna', 'Places/Lisbon'], warnings: [{ fileId: 2, reason: 'disagrees' }], ratingOnlyReject: false, staleSidecar: false, orientation: null, edit: null })
-		expect(pictureState(ALONE, rows)).toEqual({ decision: UNDECIDED, tags: [], warnings: [], ratingOnlyReject: false, staleSidecar: false, orientation: null, edit: null })
+		expect(pictureState(PAIR, rows)).toEqual({ decision: { ...UNDECIDED, rating: 1 }, stated: { flag: null, keepRaw: null }, tags: ['People/Anna', 'Places/Lisbon'], warnings: [{ fileId: 2, reason: 'disagrees' }], ratingOnlyReject: false, staleSidecar: false, orientation: null, edit: null })
+		expect(pictureState(ALONE, rows)).toEqual({ decision: UNDECIDED, stated: { flag: null, keepRaw: null }, tags: [], warnings: [], ratingOnlyReject: false, staleSidecar: false, orientation: null, edit: null })
+	})
+
+	// spec: XMP-003.61
+	it('names the flag and Keep RAW the deciding sidecar itself states', () => {
+		const both = pictureOf(NEF, JPG, listingEntry(11, '/P/IMG_0001.NEF.xmp', { mtime: 200 }), JPEG_SIDECAR)
+
+		expect(pictureState(both, byId(row(11, { flag: 'unflagged' }), row(12, { flag: 'picked', keepRaw: true }))).stated).toEqual({ flag: 'unflagged', keepRaw: null })
 	})
 
 	// spec: TAGS-002.17

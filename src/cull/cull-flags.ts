@@ -36,6 +36,8 @@ export function useCullFlags(api: FlagApi, schedule: Schedule = browserSchedule,
 	const skippedIds = new Set<PictureId>()
 	// The state the server holds of each row a save without an answer did not store (DECISIONS-001.44).
 	const heldStates = new Map<PictureId, FlagState>()
+	// The rows whose take-over from a changed sidecar was not saved: their ETag must keep telling the change (XMP-003.62).
+	const notTakenOver = new Set<PictureId>()
 	const outstanding = new Set<Promise<unknown>>()
 	let etagTail: Promise<unknown> = Promise.resolve()
 	const queued = shallowRef(0)
@@ -121,8 +123,16 @@ export function useCullFlags(api: FlagApi, schedule: Schedule = browserSchedule,
 			return new Map(result.unsaved.map(({ fileId }) => [fileId, heldStates.get(fileId) ?? null]))
 		})
 		outstanding.add(saved)
+		fireAndLog(saved.then((unsaved) => items.filter(({ fileId }) => !unsaved.has(fileId)).forEach(({ fileId }) => notTakenOver.delete(fileId))), 'Could not note the saved flags')
 		fireAndLog(saved.finally(() => outstanding.delete(saved)), 'Could not save the flags')
 		return saved
+	}
+
+	/** Saves the flags taken over from changed sidecars and answers the file ids not saved, whose ETags are not recorded until a save of theirs succeeds (XMP-003.62). */
+	async function saveTakenOver(rows: readonly StoredDecision[]): Promise<ReadonlySet<PictureId>> {
+		const unsaved = new Set((await save(rows)).keys())
+		unsaved.forEach((fileId) => notTakenOver.add(fileId))
+		return unsaved
 	}
 
 	/** Stores the rows where their files have no row yet, each with its sidecar's ETag when known; a failure is logged and changes nothing shown (XMP-003.36, DECISIONS-001.41). */
@@ -136,14 +146,19 @@ export function useCullFlags(api: FlagApi, schedule: Schedule = browserSchedule,
 		}
 	}
 
-	/** Records the sidecar ETags on their rows after the saves before, and keeps them for the session; a failure is only logged (XMP-003.45, .46). */
+	/** Records the sidecar ETags on their rows after the saves before, and keeps them for the session, those of a take-over not saved left out; a failure is only logged (XMP-003.45, .46, .62). */
 	function record(items: readonly SidecarEtagItem[]) {
 		if (items.length === 0) {
 			return
 		}
 		items.forEach(({ fileId, sidecarEtag }) => etags.set(fileId, sidecarEtag))
 		recording.value += items.length
-		etagTail = Promise.all([etagTail, ...outstanding]).then(() => api.saveSidecarEtags(items)).then(({ skipped }) => {
+		etagTail = Promise.all([etagTail, ...outstanding]).then(async () => {
+			const held = items.filter(({ fileId }) => notTakenOver.has(fileId))
+			held.forEach(({ fileId }) => etags.delete(fileId))
+			const recorded = items.filter((item) => !held.includes(item))
+			return recorded.length === 0 ? { skipped: [] } : api.saveSidecarEtags(recorded)
+		}).then(({ skipped }) => {
 			if (skipped.length > 0) {
 				logger.warn('The server did not record some sidecar ETags', { skipped })
 			}
@@ -179,5 +194,5 @@ export function useCullFlags(api: FlagApi, schedule: Schedule = browserSchedule,
 	/** The flag rows waiting or sent: the decisions still saving (XMP-008.22). */
 	const saving = computed(() => queued.value)
 
-	return { save, takeOver, record, knownEtags, flush, hide, pending, saving }
+	return { save, saveTakenOver, takeOver, record, knownEtags, flush, hide, pending, saving }
 }

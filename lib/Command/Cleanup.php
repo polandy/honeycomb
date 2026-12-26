@@ -49,7 +49,7 @@ final class Cleanup extends Command {
 			->addOption(self::DROP, null, InputOption::VALUE_NONE, 'With --all: drop the honeycomb tables and delete its migrations, background jobs and app config, so the app can be removed or installed fresh')
 			->addOption(self::NON_PHOTOS, null, InputOption::VALUE_NONE, 'Instead remove the flags of files that are no photo, such as XMP sidecars')
 			->addOption(self::DRY_RUN, null, InputOption::VALUE_NONE, 'With --all: only print how many rows each table holds, or with --drop which tables would go; with --unflagged or --non-photos how many rows would go')
-			->addOption(self::UNFLAGGED, null, InputOption::VALUE_NONE, 'Only removes the flag rows that state unflagged without Keep RAW, which older versions stored when a pick or reject was undone; with --dry-run only prints their number')
+			->addOption(self::UNFLAGGED, null, InputOption::VALUE_NONE, 'Only removes the flag rows that state unflagged without Keep RAW, kept when a pick or reject is taken back; a photo whose sidecar still states one shows it again. With --dry-run only prints their number')
 			->addOption(DeletionConfirm::FORCE, 'f', InputOption::VALUE_NONE, 'Delete without asking; --all and --drop ask first, and need this without a terminal');
 	}
 

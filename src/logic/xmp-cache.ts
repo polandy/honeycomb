@@ -61,6 +61,8 @@ export interface XmpCacheSource {
 /** What a picture shows from its rows: its decision, its tags and the sources to warn about. */
 export interface PictureXmpState {
 	readonly decision: Decision
+	/** The flag and Keep RAW the deciding source itself states, `null` where it states none (XMP-003.61). */
+	readonly stated: Pick<SidecarValues, 'flag' | 'keepRaw'>
 	readonly tags: Tag[]
 	readonly warnings: { readonly fileId: number, readonly reason: string }[]
 	/** Whether the decision rejects only through a sidecar's `xmp:Rating` -1. */
@@ -149,7 +151,7 @@ export function pictureState(picture: Picture<ListingEntry>, rows: Rows): Pictur
 	const probe = newerJpeg(picture)
 	const probed = probe === null ? undefined : rows.get(probe.fileId)
 	const staleSidecar = probed?.state === 'read' && best !== null && !sameDecision(decisionOfValues(probed, pair), decision)
-	return { decision, tags, warnings, ratingOnlyReject: best !== null && decision.flag === 'rejected' && isRatingOnlyReject(best.row), staleSidecar, orientation: best?.row.orientation ?? null, edit: newestOf(read.filter(({ row }) => row.kind === SIDECAR))?.row.edit ?? null }
+	return { decision, stated: { flag: best?.row.flag ?? null, keepRaw: best?.row.keepRaw ?? null }, tags, warnings, ratingOnlyReject: best !== null && decision.flag === 'rejected' && isRatingOnlyReject(best.row), staleSidecar, orientation: best?.row.orientation ?? null, edit: newestOf(read.filter(({ row }) => row.kind === SIDECAR))?.row.edit ?? null }
 }
 
 /** The newest of the read sources, a tie going to the RAW member's. */

@@ -36,15 +36,17 @@ carries the ETag of its member's sidecar (`<member file>.xmp`, else the shared `
 the row knows which sidecar it came from. A later change in another program is taken over at the
 next visit by its ETag, with the setting off too (.49).
 **Syncing (ADR 0056).** Each member row holds the ETag of its sidecar as honeycomb last knew it:
-every sidecar save records the new ETag for the members whose sidecar it is, with the setting on
-or off (.45). A visit compares each rateable picture with rows with each read
-sidecar, as the export does: where they agree, it records the ETags that differ (.46); where they
-differ and a member's sidecar has another ETag than its row's non-null one, the picture takes over
-what its sidecars state by the rules of *Reading*, saves it as rows without an undo step and
-without counting it, and with the setting on writes it to the sidecars that still differ (.47);
-where they differ and no sidecar changed, or none is known, it writes the row's state to the
-sidecars that differ, with the setting on (.48). A picture with a refused sidecar, or one not
-read, and a read-only picture are not synced (.49).
+every sidecar save records the new ETag for the members whose sidecar it is, with the setting on or
+off (.45). A visit compares each rateable picture with rows with each read sidecar, as the export
+does: where a sidecar states nothing else than the row, it records the ETags that differ (.46);
+where they differ and a member's sidecar has another ETag than its row's non-null one, the picture
+takes over the flag and the *Keep RAW* its deciding sidecar states by the rules of *Reading*, each
+only when it is stated (.61), saves it as rows without an undo step and without counting it, and
+with the setting on writes it to the sidecars that still differ (.47); where they differ and no
+sidecar changed, or none is known, it writes the row's state to the sidecars that differ, with the
+setting on (.48). A take-over the server did not save records no ETag and writes no sidecar, so the
+next visit takes over again (.62). A picture with a refused sidecar, or one not read, and a
+read-only picture are not synced (.49).
 Rating, colour label and tags are not taken over: they are always read from the sidecars.
 ***Write picks/rejects to XMP* (M8 PR 7):** the grid's ⋯ entry, shown with the number of sidecars
 to write (GRID-001.21), writes the flag and *Keep RAW* of every rateable
@@ -588,6 +590,38 @@ Withdrawn by ADR 0040 (M8 PR 6); the flag lives in the database, .34 to .38 repl
 - **And** when the newest one cannot be read, the answer is its reason, never a neutral edit nor that
   of an older sidecar
 
+### XMP-003.60 – Saved bytes another program replaced are forgotten
+
+- **Given** a sidecar honeycomb saved with three stars, which another program, tab or device then
+  changes to five
+- **When** the folder is opened again without reloading the page, shows five stars, and the user
+  rates the photo three
+- **Then** the write reads the sidecar again and saves three stars; also when the visit finds the
+  change while a write is on its way
+- **And** a listing made before or after honeycomb's own save keeps the saved bytes
+
+### XMP-003.61 – Only what a changed sidecar states is taken over
+
+- **Given** a pair stored as *picked* and *Keep RAW* with the ETag `e1`, whose sidecar is now listed
+  with `e2`
+- **When** the cull opens and the deciding sidecar states no flag and no `honeycomb:KeepRaw`, only a
+  flag, or only `honeycomb:KeepRaw`
+- **Then** a value it does not state stays as the row says and a stated one is taken over; a flag
+  stated as cleared (`digiKam:PickLabel` 0) is one; `e2` is recorded when the sidecar states nothing
+  else than the row then says; with the setting on the row is written to the sidecar
+- **And** a flag cleared by removing its fields, as darktable does when a rejected photo gets a
+  rating, is not taken over: the sidecar no longer tells it from one that never stated a flag
+
+### XMP-003.62 – A take-over that was not saved is taken over again
+
+- **Given** the setting on, a pair stored as *rejected* with the ETag `e1`, whose sidecar is listed
+  with `e2` and states picked
+- **When** the cull opens and the save of the take-over fails or skips a member
+- **Then** the picture shows picked, but no sidecar is written and no ETag is recorded for its
+  members, neither `e2` nor that of a later sidecar save, until a flag of theirs is saved; the next
+  visit takes picked over again
+- **And** the sidecars of a cull left before the save answered are written at the next visit
+
 ## Out of scope
 
 - Re-reading a sidecar that another program changes while the cull is open; the next visit reads
@@ -629,3 +663,4 @@ Withdrawn by ADR 0040 (M8 PR 6); the flag lives in the database, .34 to .38 repl
 | 2026-12-07 | A delete or move also waits for a rating or label waiting for its sidecar read (.30) |
 | 2026-12-23 | A saved sidecar is remembered by its member's file id and path, not by its path alone (.57) |
 | 2026-12-23 | An edit is written and read with the other fields (.58, .59; ADR 0124, task T04) |
+| 2026-12-26 | Data-safety review: replaced bytes are forgotten, only stated values are taken over, a failed take-over records no ETag (.60–.62, .46 to .49 text) |

@@ -66,8 +66,15 @@ states (the export's comparison, `src/logic/xmp-export.ts`):
 | Sidecars state the row | A member's sidecar changed since its ETag | Then |
 |---|---|---|
 | yes | – | record the ETags that differ |
-| no | yes | **take over** the picture's state by the reading rules (newest sidecar wins), save it as rows, then write it to the sidecars that still differ |
+| no | yes | **take over** the flag and the *Keep RAW* that the newest sidecar states, each only when it is stated, save them as rows, then write them to the sidecars that still differ |
 | no | no, or never known (`null`) | **write** the row's state to the sidecars that differ |
+
+A sidecar that leaves the flag or *Keep RAW* out states nothing about it (2026-12-26, data-safety
+review): the row keeps that value, and the ETag is recorded when all it states agrees with the row.
+Otherwise a rating changed in digiKam would wipe the picks of a library with the setting off, whose
+sidecars never state a flag. The price: a flag cleared elsewhere by removing its fields, as darktable
+does, is not taken over; digiKam writes `PickLabel` 0, which is. A take-over the server did not save
+records no ETag and writes no sidecar, so the next visit repeats it (XMP-003.62).
 
 A sidecar changed since its ETag is one whose listed ETag differs from a non-null stored one. A
 take-over here is no undo step and is not counted in the statistics. When both sides changed

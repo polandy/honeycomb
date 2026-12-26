@@ -80,7 +80,7 @@ function isRejectFolder(value: unknown): value is RejectFolder {
 		&& typeof value.done === 'boolean' && typeof value.shared === 'boolean' && typeof value.writable === 'boolean'
 		&& Array.isArray(value.pictures) && value.pictures.every((picture) => isRecord(picture)
 			&& Array.isArray(picture.members) && picture.members.every(isRejectFile)
-			&& Array.isArray(picture.sidecars) && picture.sidecars.every(isRejectFile))
+			&& Array.isArray(picture.sidecars) && picture.sidecars.every(isRejectFile) && typeof picture.keepRaw === 'boolean')
 }
 
 /** Whether a value is one folder of the RAWs listing. */

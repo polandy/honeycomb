@@ -25,6 +25,8 @@ export interface RejectFile {
 export interface RejectPicture {
 	readonly members: readonly RejectFile[]
 	readonly sidecars: readonly RejectFile[]
+	/** Whether a member is marked *Keep RAW*, which a rescue keeps. */
+	readonly keepRaw: boolean
 }
 
 /** One folder of `GET /api/v1/library/rejects` (ADR 0090). */

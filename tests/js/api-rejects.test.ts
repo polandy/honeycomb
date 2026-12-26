@@ -11,7 +11,7 @@ function http(answer: { get?: () => Promise<unknown>, post?: () => Promise<unkno
 	return { get: vi.fn<RejectsHttp['get']>(answer.get ?? (async () => null)), post: vi.fn<RejectsHttp['post']>(answer.post ?? (async () => null)) }
 }
 
-const FOLDER = { fileId: 11, path: '/Photos/Trip', done: false, shared: false, writable: true, pictures: [{ members: [{ fileId: 1, name: 'A.JPG', size: 9, etag: 'e1' }], sidecars: [] }] }
+const FOLDER = { fileId: 11, path: '/Photos/Trip', done: false, shared: false, writable: true, pictures: [{ members: [{ fileId: 1, name: 'A.JPG', size: 9, etag: 'e1' }], sidecars: [], keepRaw: true }] }
 
 describe('listRejects', () => {
 	// spec: DELETE-005.4
@@ -23,10 +23,12 @@ describe('listRejects', () => {
 	})
 
 	// spec: DELETE-005.4
-	it('refuses an answer without truncated or with a malformed picture', async () => {
+	it('refuses an answer without truncated, with a malformed picture or without its Keep RAW', async () => {
 		await expect(listRejects('/Photos', '/Photos', false, http({ get: async () => ({ folders: [FOLDER] }) }))).rejects.toBeInstanceOf(ApiResponseError)
-		const malformed = { ...FOLDER, pictures: [{ members: [{ fileId: 1, name: 'A.JPG' }], sidecars: [] }] }
+		const malformed = { ...FOLDER, pictures: [{ members: [{ fileId: 1, name: 'A.JPG' }], sidecars: [], keepRaw: false }] }
 		await expect(listRejects('/Photos', '/Photos', false, http({ get: async () => ({ folders: [malformed], truncated: false }) }))).rejects.toBeInstanceOf(ApiResponseError)
+		const unmarked = { ...FOLDER, pictures: [{ members: FOLDER.pictures[0]!.members, sidecars: [] }] }
+		await expect(listRejects('/Photos', '/Photos', false, http({ get: async () => ({ folders: [unmarked], truncated: false }) }))).rejects.toBeInstanceOf(ApiResponseError)
 	})
 })
 

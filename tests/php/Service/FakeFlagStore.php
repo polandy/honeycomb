@@ -62,10 +62,6 @@ final class FakeFlagStore implements FlagStore {
 			if ($order !== null) {
 				$this->orders[$flag->fileId] = $order;
 			}
-			if ($flag->flag === Flag::Unflagged && !$flag->keepRaw) {
-				unset($this->rows[$flag->fileId]);
-				continue;
-			}
 			$this->rows[$flag->fileId] = new FileFlag($flag->fileId, $flag->flag, $flag->keepRaw, $flag->updatedAt, $flag->updatedBy, $this->rows[$flag->fileId]->sidecarEtag ?? null);
 		}
 		return $superseded;

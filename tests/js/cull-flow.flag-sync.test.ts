@@ -8,6 +8,7 @@ import { flushPromises } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import { UNDECIDED } from '../../src/logic/decision.ts'
 import { XMP_READER } from '../../src/logic/xmp-cache.ts'
+import { useLibraryRejects } from '../../src/trash/library-rejects-flow.ts'
 import { ENTRIES, SET, stored } from './app-cull.ts'
 import { access, cullWith } from './cull-sidecars-fake.ts'
 import { listingEntry } from './logic/listing-entries.ts'
@@ -22,6 +23,11 @@ const withSidecar = (etag: string) => [...ENTRIES, listingEntry(5, '/Trip/B/IMG_
 function sidecarRow(etag: string, flag: Decision['flag'], state: XmpCacheRow['state'] = 'read'): XmpCacheRow {
 	return { fileId: 5, kind: 'sidecar', etag, reader: XMP_READER, state, reason: null, rating: null, flag, colourLabel: null, keepRaw: null, orientation: null, edit: null, tags: null }
 }
+
+/** The cache row of the sidecar of IMG_10's RAW, listed as file 6. */
+const pairRow = (etag: string, values: Partial<XmpCacheRow>): XmpCacheRow => ({ ...sidecarRow(etag, 'unflagged'), fileId: 6, flag: null, ...values })
+const withPairSidecar = (etag: string) => [...ENTRIES, listingEntry(6, '/Trip/A/IMG_10.CR3.xmp', { etag })]
+const keptRow = (fileId: number, flag: Decision['flag']) => ({ ...stored(fileId, flag), keepRaw: true })
 
 describe('useCull: writing flags through to the sidecars', () => {
 	// spec: XMP-003.43
@@ -154,6 +160,95 @@ describe('useCull: syncing the flags with the sidecars on a visit', () => {
 
 		expect(cull.decisionOf(picture('IMG_2')).flag).toBe('rejected')
 		expect(flags.saves).toEqual([])
+		expect(writes).toEqual([])
+	})
+
+	// spec: DECISIONS-001.47, DELETE-005.8
+	it('shows a photo rescued in the reject review unflagged, though its sidecar still states rejected', async () => {
+		const { cull, flags, open, picture } = cullWith({ stored: [keptRow(2, 'rejected'), keptRow(3, 'rejected')], etags: { 3: 'e1' }, takenOver: Promise.resolve(new Map([['IMG_10', { ...REJECTED, keepRaw: true }]])), rows: [pairRow('e1', { flag: 'rejected', keepRaw: true })] })
+		const review = useLibraryRejects({ list: async () => ({ folders: [], truncated: false }), saveFlags: flags.api.save }, { toastError: () => {}, startDelete: () => {} })
+
+		await review.toggleRescue({ members: [2, 3].map((fileId) => ({ fileId, name: `IMG_10.${fileId}`, size: 1, etag: 'm' })), sidecars: [], keepRaw: true })
+		open(SET, withPairSidecar('e1'))
+		await flushPromises()
+
+		expect(cull.decisionOf(picture('IMG_10'))).toMatchObject({ flag: 'unflagged', keepRaw: true })
+		expect(flags.takenOver.flat().filter(({ fileId }) => fileId === 2 || fileId === 3)).toEqual([])
+		expect(flags.saves).toHaveLength(1)
+	})
+
+	// spec: XMP-003.61
+	it('keeps a pick and Keep RAW stored with the setting off when another program changes only the rating', async () => {
+		const { cull, flags, open, picture } = cullWith({ stored: [keptRow(2, 'picked'), keptRow(3, 'picked')], etags: { 3: 'e1' }, takenOver: Promise.resolve(new Map([['IMG_10', { ...UNDECIDED, rating: 4 }]])), rows: [pairRow('e2', { rating: 4 })] })
+
+		open(SET, withPairSidecar('e2'))
+		await flushPromises()
+
+		expect(cull.decisionOf(picture('IMG_10'))).toMatchObject({ rating: 4, flag: 'picked', keepRaw: true })
+		expect(flags.saves).toEqual([])
+	})
+})
+
+describe('useCull: a take-over the server did not save', () => {
+	/** A cull whose row of IMG_10 says rejected and Keep RAW under `e1`, while its sidecar was picked elsewhere (`e2`). */
+	const changedElsewhere = () => cullWith({ writeFlags: true, stored: [keptRow(2, 'rejected'), keptRow(3, 'rejected')], etags: { 3: 'e1' }, takenOver: Promise.resolve(new Map([['IMG_10', PICKED]])), rows: [pairRow('e2', { flag: 'picked' })] })
+
+	// spec: XMP-003.62
+	it('records no ETag and writes no sidecar, and the next visit takes the flag over again', async () => {
+		const { writes, flags, open } = changedElsewhere()
+		const { save } = flags.api
+		flags.api.save = async () => Promise.reject(new Error('locked'))
+
+		open(SET, withPairSidecar('e2'))
+		await flushPromises()
+		expect(flags.etagSaves).toEqual([])
+		expect(writes).toEqual([])
+
+		flags.api.save = save
+		open(SET, withPairSidecar('e2'))
+		await flushPromises()
+		expect(flags.saves).toEqual([[3, 2].map((fileId) => ({ fileId, flag: 'picked', keepRaw: true }))])
+		expect(flags.etagSaves).toEqual([[{ fileId: 3, sidecarEtag: 'e2' }]])
+	})
+
+	// spec: XMP-003.62
+	it('records no ETag for a later sidecar save either, until a flag of the photo is saved', async () => {
+		const { cull, flags, open, picture } = changedElsewhere()
+		const { save } = flags.api
+		flags.api.save = async () => Promise.reject(new Error('locked'))
+		open(SET, withPairSidecar('e2'))
+		await flushPromises()
+		const rated = [{ picture: picture('IMG_10'), path: '/Trip/A/IMG_10.CR3.xmp', created: false, fileId: 6, etag: 'e3' }]
+
+		cull.sidecarsSaved(rated)
+		await flushPromises()
+		expect(flags.etagSaves).toEqual([])
+
+		flags.api.save = save
+		cull.decide({ kind: 'flag', flag: 'rejected' }, [picture('IMG_10')])
+		cull.sidecarsSaved(rated)
+		await flushPromises()
+		expect(flags.etagSaves).toEqual([[{ fileId: 3, sidecarEtag: 'e3' }]])
+	})
+
+	// spec: XMP-003.62
+	it('writes no sidecar of a cull left while the take-over was saving', async () => {
+		const { writes, flags, open } = changedElsewhere()
+		const { save } = flags.api
+		let answer = () => {}
+		const answered = new Promise<void>((resolve) => {
+			answer = resolve
+		})
+		flags.api.save = async (items, options) => answered.then(() => save(items, options))
+		open(SET, withPairSidecar('e2'))
+		await flushPromises()
+		expect(writes).toEqual([])
+
+		open(SET, [])
+		answer()
+		await flushPromises()
+
+		expect(flags.saves).toHaveLength(1)
 		expect(writes).toEqual([])
 	})
 })

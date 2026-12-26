@@ -38,7 +38,7 @@ test('stores whole flag states, lists them with the folder and takes over only m
 	expect(await takenOver.json()).toEqual({ saved: [second], skipped: [{ fileId: first, reason: 'exists' }] })
 
 	expect((await send(page, 'PUT', '/flags', { flags: [{ fileId: first, flag: 'unflagged', keepRaw: false }] })).status()).toBe(200)
-	expect(await flagsOf(page, folder)).toEqual(new Map([[first, { flag: null, keepRaw: null, updated: false }], [second, { flag: 'rejected', keepRaw: false, updated: true }]]))
+	expect(await flagsOf(page, folder)).toEqual(new Map([[first, { flag: 'unflagged', keepRaw: false, updated: true }], [second, { flag: 'rejected', keepRaw: false, updated: true }]]))
 })
 
 // spec: DECISIONS-001.25, APP-004.5

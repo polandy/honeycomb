@@ -11,7 +11,9 @@ and a pick or reject you change in digiKam shows in honeycomb the next time you 
 Turn off *Write picks, rejects and Keep RAW to XMP sidecars* in
 [settings](settings.md#xmp-sidecars) to keep them in honeycomb alone; they then reach the sidecars
 only when you choose *Write picks/rejects to XMP* in the ⋯ menu, whose entry shows how many sidecars
-differ, and a pick or reject changed in digiKam is still taken over when you open the folder.
+differ, and a pick or reject changed in digiKam is still taken over when you open the folder. A
+sidecar that holds no pick, reject or *Keep RAW* never takes yours away, whatever else another
+program changes in it; to unflag a photo there, set digiKam's pick label to none.
 
 ## When honeycomb writes
 
