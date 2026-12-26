@@ -116,11 +116,18 @@ removal separately (step 4).
 4. **Remove from Immich:** once the copy ends, the panel offers **Remove 8 from Immich…** for the
    photos whose copy is verified (those already in Nextcloud count too), next to **Keep in
    Immich**. A red confirmation, with *Cancel* focused, says that they go to Immich's trash,
-   restorable there for 30 days, that pairs and live photos leave whole, and names each shared
-   album they disappear from for its other members. Right before each photo leaves, honeycomb
+   restorable there for 30 days, that pairs and live photos leave whole, that a live photo
+   copied without its motion part stays in Immich, and names each shared album they
+   disappear from for its other members. Right before each photo leaves, honeycomb
    checks its copy in Nextcloud again: a copy edited or deleted since stays in Immich with the
    reason. A skipped or failed photo is never removed. The removal runs in the same strip; after
    a reload it waits with **Resume**.
+
+   **Live photos you copied with an earlier version, without their motion part:** honeycomb does
+   not know yet that the motion part is missing and would remove them, and Immich trashes the
+   video with the photo. Copy them again before you remove them, with *Include the motion part of
+   live photos* on to keep the video (not with **Skip**, which changes nothing), or off to have
+   them stay in Immich.
 
 **Keep in Immich** ends as a copy. The photos then carry an *In Nextcloud* pill in the Immich
 grid; select them any time and choose **Remove N from Immich…** in the action bar for the same

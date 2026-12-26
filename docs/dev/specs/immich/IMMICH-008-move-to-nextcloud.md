@@ -105,7 +105,8 @@ the verified copy; nothing in Immich changes. The removal from Immich is phase 2
 
 - **Given** a live photo
 - **When** it is planned with the switch on, or off
-- **Then** its motion video goes along under the same name, or stays out
+- **Then** its motion video goes along under the same name, or stays out; without it the live photo
+  cannot leave Immich (IMMICH-009.21)
 
 ### IMMICH-008.10 – Collision states
 

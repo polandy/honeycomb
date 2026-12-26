@@ -430,6 +430,7 @@ describe('a failure', () => {
 	it.each([
 		['the photo is not reached', { load: () => Promise.reject(new ExportLoadError('offline')) }, 'No connection. Nothing was exported.'],
 		['the photo does not load', { load: () => Promise.reject(new ExportLoadError('not-loaded')) }, 'This photo could not be loaded. Nothing was exported.'],
+		['the share allows no download', { load: () => Promise.reject(new ExportLoadError('no-download')) }, 'This photo is in a share without download, or it is gone. Nothing was exported.'],
 		['the photo does not decode', { load: () => Promise.reject(new ExportLoadError('not-decoded')) }, 'This browser cannot open the photo. Nothing was exported.'],
 		['the metadata is broken', { original: broken() }, 'The photo\'s file is damaged. Nothing was exported.'],
 		['the browser gives no file', { render: () => Promise.reject(new ExportRenderError('no file')) }, 'This device could not create the copy. Nothing was exported. Choose a smaller size.'],

@@ -438,6 +438,13 @@ has candidates (SELFOLDERS-001.2), what a scan of all of them needs, so the scan
 - **Given** a start with 2 and with 200 library files
 - **Then** it takes the same number of queries
 
+### SELFOLDERS-002.36 – An over-long EXIF time never stops a scan
+
+- **Given** a photo whose `DateTimeOriginal` is longer than 32 bytes
+- **Then** it has no EXIF key; its document ids and content hash still match
+- **Given** a photo whose `SubSecTimeOriginal` is longer than 16 bytes
+- **Then** its first 16 bytes are kept, so every stored value fits its column and the scan goes on
+
 ## Out of scope
 
 - Name-based matching (`016-IMG_3107` to `IMG_3107`): a renamed copy without document id, equal
@@ -455,3 +462,4 @@ has candidates (SELFOLDERS-001.2), what a scan of all of them needs, so the scan
 | 2026-12-17 | The owner's task of 2026-12-16: the search goes outward from each selection folder level by level and the nearest level wins (ADR 0113, SELFOLDERS-002.21 to 002.25); the copies are read first; one head read per JPEG (002.26); an unreadable library file (002.18); the status answers `level` |
 | 2026-12-17 | The owner's task of 2026-12-17: DocumentID in four tiers, the EXIF key of capture time, make and model, the visual tie-break of several EXIF candidates (ADR 0117, SELFOLDERS-002.1, 002.3, 002.9, 002.17, 002.27, 002.28); a file read with the earlier key is read again |
 | 2026-12-26 | The owner's task of 2026-12-26: a background job reads ahead what a scan needs, the page says how far it is, and a chunk loads the rows of its pass only (ADR 0131, SELFOLDERS-002.29 to 002.35) |
+| 2026-12-26 | An over-long EXIF time gives no key, over-long subseconds are cut (002.36) |

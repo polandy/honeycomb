@@ -41,6 +41,7 @@ const blocked = computed(() => {
 			<li>{{ t('honeycomb', 'Only photos whose copy in Nextcloud is verified. Each is checked again right before it leaves.') }}</li>
 			<li>{{ t('honeycomb', 'They go to Immich’s trash and can be restored there for 30 days.') }}</li>
 			<li>{{ t('honeycomb', 'Pairs and live photos leave whole.') }}</li>
+			<li>{{ t('honeycomb', 'A live photo copied without its motion part stays in Immich.') }}</li>
 			<li v-for="album in confirm.albums.value" :key="album.name">
 				{{ n('honeycomb', 'In the shared album “{album}”: they disappear there for {count} other person too.', 'In the shared album “{album}”: they disappear there for {count} other people too.', album.others, { album: album.name, count: album.others }, PLAIN_TEXT) }}
 			</li>

@@ -45,7 +45,8 @@ the selection, without honeycomb ever changing an original.
   “ (2)”, “ (3)” … before the extension of each of its files, in the order sent, so a pair keeps
   one stem.
 - **Left out.** A file id that is missing, not the user's, not a photo (a sidecar too), or not
-  readable to the user is left out and counted. Nothing readable answers 404 `image-not-found`.
+  readable to the user is left out and counted. So is a file of a share whose sharer turned *Allow
+  download* off, as in Nextcloud's own download. Nothing readable answers 404 `image-not-found`.
 - **Read-only.** Nothing is written, moved, renamed or deleted; the files' contents and ETags stay
   as they were.
 - **Failure while streaming.** A file that vanishes or cannot be opened at its turn is left out;
@@ -203,6 +204,13 @@ the selection, without honeycomb ever changing an original.
   read."; a failure before the first byte answers 204 and the state `failed`; `unreadable`,
   `failed`, `expired` or no answer within 70 s shows the error toast, never "started"
 
+### DOWNLOAD-001.19 – A share without download
+
+- **Given** a selection with files of a share whose sharer turned *Allow download* off
+- **When** it is checked and downloaded
+- **Then** those files are left out and counted as `skipped`; a selection of only such files answers
+  404 `image-not-found` and sends nothing
+
 ## Decisions
 
 Taken for honeycomb-305 (ADR 0094):
@@ -234,3 +242,4 @@ inside the ZIP, Immich originals.
 | 2026-12-09 | Written for honeycomb-305: download one file or a streamed ZIP (ADR 0094) |
 | 2026-12-09 | The owner ruled out sidecars: one *Download* button, `D` only (.12–.16) |
 | 2026-12-15 | honeycomb-431: iPadOS saved nothing; a ticket the page opens, "started" on the server's word (.18, ADR 0109) |
+| 2026-12-26 | Files of a share without download are left out (.19) |

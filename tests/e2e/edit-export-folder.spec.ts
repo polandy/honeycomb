@@ -7,11 +7,13 @@ import { createHash, randomUUID } from 'node:crypto'
 import { expectAccessible } from './a11y.ts'
 import { ADMIN } from './admin.ts'
 import { cullFolder, resetViewState, viewStateSaved } from './cull.ts'
-import { dialogOf, exportReady } from './export-dialog.ts'
+import { dialogOf, exportEnded, exportReady } from './export-dialog.ts'
 import { apiHeaders, createFolder, exists, JPEG, RAW, trashLocations, upload } from './files.ts'
-import { occ } from './server.ts'
+import { deleteUser, occ } from './server.ts'
+import { SHARE, shareWithoutDownload } from './share-without-download.ts'
 import { SOFTWARE_WEBGL } from './software-webgl.ts'
 import { touchTargetFaults } from './touch-targets.ts'
+import { expectDialogFits } from './viewports.ts'
 
 const PHONE = { width: 360, height: 740 }
 /** The sizes the dialog is held against, from the smallest phone to the desktop. */
@@ -58,11 +60,16 @@ async function openLoupe(page: Page): Promise<{ loupe: Locator, folder: string }
 	await createFolder(page, folder)
 	await createFolder(page, `${folder}/Prints`)
 	await upload(page, `${folder}/IMG_0001.jpg`, JPEG)
+	return { loupe: await openPhotoFirstTime(page, folder), folder }
+}
+
+/** Opens the loupe on IMG_0001 and closes the help a first visit shows. */
+async function openPhotoFirstTime(page: Page, folder: string): Promise<Locator> {
 	const loupe = await openPhoto(page, folder)
 	const saved = viewStateSaved(page)
 	await loupe.getByRole('dialog', { name: 'How to cull' }).getByRole('button', { name: 'Got it' }).click()
 	await saved
-	return { loupe, folder }
+	return loupe
 }
 
 const action = (page: Page, name: string) => dialogOf(page).getByRole('button', { name, exact: true })
@@ -128,6 +135,30 @@ test('a taken name is told, and the copy is saved beside the file that has it', 
 	await expect(page.getByText(`Exported to ${folder}/IMG_0001-export-2.jpg`)).toBeVisible()
 	expect(await namesIn(page, folder)).toEqual(['IMG_0001-export-2.jpg', COPY, 'IMG_0001.jpg', 'Prints'])
 	expect([await hashOf(page, `${folder}/${COPY}`), await hashOf(page, `${folder}/IMG_0001.jpg`)]).toEqual(before)
+})
+
+// spec: EDIT-008.19
+test('a photo of a share without download is not exported, and its original is never read', async ({ page }) => {
+	await page.goto('/index.php/apps/honeycomb/')
+	await resetViewState(page)
+	await rememberFolder(page, null)
+	const { sharer, shared } = await shareWithoutDownload(randomUUID().slice(0, 8), SHARE.EDIT)
+	await openPhotoFirstTime(page, shared)
+	const originals: string[] = []
+	page.on('request', (sent) => {
+		if (sent.method() === 'GET' && sent.url().includes('/remote.php/dav/files/')) {
+			originals.push(sent.url())
+		}
+	})
+	await page.keyboard.press('Shift+S')
+	await exportEnded(page, 'failed')
+
+	const dialog = dialogOf(page)
+	await expect(dialog).toContainText('This photo is in a share without download, or it is gone. Nothing was exported.')
+	expect(originals).toEqual([])
+	expect(await namesIn(page, shared)).toEqual(['IMG_0001.jpg'])
+	await expectDialogFits(page, dialog, 'export-share-without-download')
+	await deleteUser(sharer.username, page)
 })
 
 // spec: EDIT-008.18

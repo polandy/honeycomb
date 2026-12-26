@@ -110,6 +110,27 @@ final class ImmichConnectionSweepTest extends TestCase {
 		$this->assertSame(['alice/alice-phone/a1'], array_keys($this->copies->rows));
 	}
 
+	// spec: IMMICH-009.20, IMMICH-005.45
+	public function testAConnectionGoneWithOnlyACopyRecordOrAnAlbumStatusKeepsItForTheGracePeriod(): void {
+		$this->keepOnlyThePhone();
+		unset($this->albumDone->rows['alice/alice-removed/iceland']);
+		$this->albumDone->put('alice', 'alice-old', 'iceland', new AlbumDone(1, 2));
+
+		$this->sweep()->sweep();
+		$this->now += ImmichConnectionSweep::RETIRED_GRACE_SECONDS - 1;
+		$this->sweep()->sweep();
+
+		$this->assertSame(['alice/alice-phone/a1', 'alice/alice-removed/a1'], array_keys($this->copies->rows));
+		$this->assertSame(['alice/alice-phone/iceland', 'alice/alice-old/iceland'], array_keys($this->albumDone->rows));
+		$this->now++;
+
+		$this->sweep()->sweep();
+
+		$this->assertSame(['alice/alice-phone/a1'], array_keys($this->copies->rows));
+		$this->assertSame(['alice/alice-phone/iceland'], array_keys($this->albumDone->rows));
+		$this->assertSame([], $this->retired->rows);
+	}
+
 	// spec: IMMICH-005.45
 	public function testNoAlbumStatusIsDroppedWhileTheFileIsBroken(): void {
 		$this->files->files[self::PATH] = '{broken';
@@ -182,7 +203,7 @@ final class ImmichConnectionSweepTest extends TestCase {
 	// spec: IMMICH-003.32
 	public function testARecordWithoutRowsGoes(): void {
 		$this->sweep()->sweep();
-		unset($this->store->rows['alice-removed/' . self::ASSET], $this->positions->rows['alice']['alice-removed']);
+		unset($this->store->rows['alice-removed/' . self::ASSET], $this->positions->rows['alice']['alice-removed'], $this->albumDone->rows['alice/alice-removed/iceland'], $this->copies->rows['alice/alice-removed/a1']);
 
 		$this->sweep()->sweep();
 
@@ -331,7 +352,7 @@ final class ImmichConnectionSweepTest extends TestCase {
 			$this->retired,
 			$this->albumDone,
 			$this->copies,
-			new FakeImmichConnectionRows($this->store, $this->positions),
+			new FakeImmichConnectionRows($this->store, $this->positions, $this->albumDone, $this->copies),
 			$time,
 		);
 	}

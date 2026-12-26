@@ -7,6 +7,7 @@ import { copyThree, FOLDER, NAMES, openCopy, PHONE, replaceAliceFile, selectTile
 import { ALICE, openFamily, openFamilyNarrow, tile } from './immich-grid.ts'
 import { corruptOriginals, resetStub, stubState } from './immich-stub.ts'
 import { deleteUser, logIn, occ } from './server.ts'
+import { expectDialogFits } from './viewports.ts'
 
 /** The stub's asset id of the upload at the index (`tests/e2e/upstream/immich.php`). */
 function assetId(index: number): string {
@@ -17,6 +18,33 @@ function assetId(index: number): string {
 async function trashCalls() {
 	return ((await stubState()).trashCalls ?? []).map(({ ids, force }) => ({ ids: [...(ids as string[])].sort(), force }))
 }
+
+test.describe('The confirmation on every screen', () => {
+	test.use({ storageState: { cookies: [], origins: [] } })
+
+	test.beforeEach(async ({ page }) => {
+		await resetStub()
+		occ(['user:add', '--password-from-env', ALICE.username], { OC_PASS: ALICE.password })
+		await logIn(page, ALICE)
+		await page.goto('/index.php/apps/honeycomb/')
+		await resetViewState(page)
+	})
+
+	test.afterEach(async ({ page }) => {
+		await deleteUser(ALICE.username, page)
+		await resetStub()
+	})
+
+	// spec: IMMICH-009.3
+	test('fits two phones and a tablet without scrolling sideways', async ({ page }) => {
+		const panel = await copyThree(page, await openCopy(page, false))
+		await panel.getByRole('button', { name: 'Remove 3 from Immich…' }).click()
+		const confirm = page.getByRole('dialog', { name: 'Remove 3 photos from Immich?' })
+		await expect(confirm).toContainText('A live photo copied without its motion part stays in Immich.')
+
+		await expectDialogFits(page, confirm, 'immich-remove-confirm')
+	})
+})
 
 for (const [width, viewport] of [['desktop', undefined], ['phone', PHONE]] as const) {
 	test.describe(`Remove from Immich on the ${width}`, () => {
@@ -45,6 +73,7 @@ for (const [width, viewport] of [['desktop', undefined], ['phone', PHONE]] as co
 			await panel.getByRole('button', { name: 'Remove 2 from Immich…' }).click()
 			const confirm = page.getByRole('dialog', { name: 'Remove 2 photos from Immich?' })
 			await expect(confirm).toContainText('They go to Immich’s trash and can be restored there for 30 days.')
+			await expect(confirm).toContainText('A live photo copied without its motion part stays in Immich.')
 			await expect(confirm.getByRole('button', { name: 'Cancel' })).toBeFocused()
 			await expect(confirm.getByRole('button', { name: 'Remove 2 from Immich' })).toBeEnabled()
 			await confirm.getByRole('button', { name: 'Cancel' }).click()

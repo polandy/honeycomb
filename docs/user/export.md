@@ -6,6 +6,7 @@ original, its sidecar and the edit stay as they are, and no file is ever replace
 
 Open a photo in the loupe or in *Edit* and choose **Export** (`Shift+S`). On a phone it is in the ⋯
 menu. From *Edit* your changes are saved first. A photo that has no *Edit* has no *Export*.
+A photo in a [share without download](shared-folders.md#shares-without-download) cannot be exported.
 
 ## The choices
 
@@ -74,6 +75,7 @@ For one photo the dialog stays open with your choices, and nothing was exported 
 | The copy would pair with a RAW of the same name | Choose another name |
 | Your storage is full | Free some space, or choose *Download* |
 | This copy is too large for your server | Choose a smaller size or quality. Your admin sets the limit with PHP's `upload_max_filesize` and `post_max_size` |
+| The photo is in a share without download, or it is gone | Ask the person who shares the folder to allow the download. If the photo is gone, reload the folder |
 | No connection | Try again once you are online |
 | This browser cannot open the photo | Try another browser, or export the photo from another device |
 | The photo's file is damaged | Open the original in another program. If it is broken there too, restore an older version in Nextcloud Files |

@@ -57,13 +57,16 @@ const conflicted = computed(() => flow.conflicts.value.photos.length)
 		<p v-if="nothing > 0" class="move-dialog__hint">
 			{{ n('honeycomb', '{count} photo has no file of this choice and is not copied.', '{count} photos have no file of this choice and are not copied.', nothing, { count: formatNumber(nothing) }, PLAIN_TEXT) }}
 		</p>
+		<p v-if="flow.notPermitted.value > 0" class="move-dialog__hint">
+			{{ n('honeycomb', '{count} photo is in a share without download and is not copied.', '{count} photos are in a share without download and are not copied.', flow.notPermitted.value, { count: formatNumber(flow.notPermitted.value) }, PLAIN_TEXT) }}
+		</p>
 		<p v-if="flow.plan.value.sent.length === 0" class="move-dialog__missing" role="alert">
 			{{ t('honeycomb', 'No photo has a file of this choice. Choose another one.') }}
 		</p>
 		<p v-else-if="flow.noRoom.value" class="move-dialog__missing" role="alert">
 			{{ t('honeycomb', 'The target folder has no room for these files.') }}
 		</p>
-		<p v-else-if="flow.probe.value !== null" class="copy-what__summary">
+		<p v-else-if="flow.probe.value !== null && flow.plan.value.sent.length > flow.notPermitted.value" class="copy-what__summary">
 			{{ summary }}
 		</p>
 		<section v-if="conflicted > 0" class="copy-what__conflicts">

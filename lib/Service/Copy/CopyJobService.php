@@ -66,7 +66,7 @@ final class CopyJobService {
 			throw new FolderNotWritableException($request->target->absolute());
 		}
 		$free = CopyPlanner::freeBytes($folder);
-		if ($free !== null && $this->planner->sources($userFolder, $request)['bytes'] > $free) {
+		if ($free !== null && $this->planner->sources($userFolder, $folder, $request)['bytes'] > $free) {
 			throw new QuotaExceededException($request->target->absolute());
 		}
 		$now = $this->clock->getTime();

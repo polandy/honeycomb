@@ -14,6 +14,7 @@ use OCA\Honeycomb\Service\Files\UserFolderResolver;
 use OCA\Honeycomb\Service\Files\UserPhotos;
 use OCA\Honeycomb\Service\Image\ImageService;
 use OCA\Honeycomb\Tests\Service\FakePreviewLock;
+use OCA\Honeycomb\Tests\Service\SharedStorages;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\FrontpageRoute;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
@@ -37,6 +38,7 @@ use Psr\Log\LoggerInterface;
 
 final class ImageControllerTest extends TestCase {
 	use FolderSourceFixture;
+	use SharedStorages;
 
 	private const int MTIME = 1_700_000_000;
 
@@ -69,6 +71,7 @@ final class ImageControllerTest extends TestCase {
 		$file->method('getMimetype')->willReturn($mime);
 		$file->method('getMTime')->willReturn(self::MTIME);
 		$file->method('isReadable')->willReturn($readable);
+		$file->method('getStorage')->willReturn($this->ownStorage());
 		return $file;
 	}
 
