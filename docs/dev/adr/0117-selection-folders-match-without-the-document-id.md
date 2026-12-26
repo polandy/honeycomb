@@ -38,7 +38,8 @@ on 2026-12-17.
 
   A picture's `DerivedFrom` is never a key, as before.
 - **The EXIF key** is `DateTimeOriginal`, `Make` and `Model`, all three present and equal (make and
-  model trimmed, at most 100 characters each). `SubSecTimeOriginal` takes part when both files have
+  model trimmed, at most 100 bytes each; a time over 32 bytes gives no key, subseconds keep
+  16). `SubSecTimeOriginal` takes part when both files have
   it, compared as a digit string with its trailing zeros stripped: `30` equals `3`, `03` does not.
   `BodySerialNumber` and `ImageNumber` leave the key.
 - **Several EXIF candidates** at a level are decided by the stored visual hash of ADR 0097 (method 1)
