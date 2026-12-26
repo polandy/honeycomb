@@ -405,6 +405,8 @@ final class OrphanedSidecarJobTest extends TestCase {
 		}
 
 		$this->assertCount(2, array_unique($this->jobLocks->acquired));
-		$this->assertLessThanOrEqual(FakeLockingProvider::KEY_LENGTH, max(array_map(strlen(...), $this->jobLocks->acquired)));
+		foreach ($this->jobLocks->acquired as $key) {
+			$this->assertLessThanOrEqual(FakeLockingProvider::KEY_LENGTH, strlen($key));
+		}
 	}
 }

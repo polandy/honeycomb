@@ -474,6 +474,8 @@ final class RejectsTrashJobTest extends TestCase {
 		}
 
 		$this->assertCount(2, array_unique($this->runLocks->acquired));
-		$this->assertLessThanOrEqual(FakeLockingProvider::KEY_LENGTH, max(array_map(strlen(...), $this->runLocks->acquired)));
+		foreach ($this->runLocks->acquired as $key) {
+			$this->assertLessThanOrEqual(FakeLockingProvider::KEY_LENGTH, strlen($key));
+		}
 	}
 }
