@@ -78,6 +78,13 @@ square. The canvas is kept in memory, as a read from the GPU would copy all of i
 on a slow machine for seconds. WebGL's `MAX_TEXTURE_SIZE` and `MAX_VIEWPORT_DIMS` bound the edge as
 well.
 
+**A share without download.** Core's WebDAV hands the original out although the sharer turned *Allow
+download* off, so before each load the dialog and the run ask `POST /api/v1/download/check`
+(DOWNLOAD-001.19) for the file the copy is rendered from. When it may not be downloaded nothing is
+read, neither the original nor its preview, and there is no copy: a copy would leave the share. The
+button stays, as the listing does not know the share's attribute; the dialog says why instead. The
+check answers a file that is gone the same way, so the message names both.
+
 **The render.** One pass into a canvas outside the page, freed afterwards. A browser may give WebGL
 a smaller drawing buffer than the canvas asks for (Chromium at most 5760 × 5760 pixels in all),
 which is not the device's limit: the copy is then drawn in tiles, halved along the longer edge until
@@ -360,6 +367,14 @@ anywhere, and data behind a JPEG's end is no error.
   writes nothing; a default, counted or selection's name takes the next counter instead, and a
   folder without such a RAW takes the name as it is
 
+### EDIT-008.19 – A photo of a share without download is not exported
+
+- **Given** a photo that may be edited, in a folder shared with the user with *Allow download* off
+- **When** the user opens Export on it, or exports a selection that holds it
+- **Then** no original is read; the dialog fails with "This photo is in a share without download, or
+  it is gone. Nothing was exported.", for both targets; a selection's run names the photo with "The
+  photo is in a share without download, or it is gone" and exports the others
+
 ## Out of scope
 
 WebP and AVIF, the device's share sheet, export presets, replacing the original, server-side
@@ -379,3 +394,4 @@ it out of a selection.
 | 2026-12-25 | The export of a selection as a background job (task T27): .16; decided there: a read-only photo is left out like a video, *Try again* includes the failed photos, and the grid lists the copies once the selection has ended |
 | 2026-12-26 | *Original* above the drawing buffer is drawn in tiles, and the device's limit has an edge and an area: .4, .10 |
 | 2026-12-26 | A copy never pairs with a RAW: .18, the code `pairs-with-raw`; decided there: it covers the subfolders of *Separate subfolders* and honeycomb's own names take a counter |
+| 2026-12-26 | A photo of a share without download is not exported: .19 |
