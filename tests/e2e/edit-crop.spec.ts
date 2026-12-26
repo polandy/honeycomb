@@ -88,9 +88,14 @@ async function drag(page: Page, element: Locator, x: number, y: number, isTouch:
 
 /** The properties of the photo's sidecar with the prefix, by name. */
 async function saved(page: Page, folder: string, prefix: 'crs' | 'tiff'): Promise<Record<string, string>> {
+	return Object.fromEntries([...(await sidecarText(page, folder)).matchAll(new RegExp(`(?<!/)${prefix}:(\\w+)(?:="|>)([^"<]*)`, 'g'))].map(([, name, value]) => [name, value]))
+}
+
+/** The text of the photo's sidecar. */
+async function sidecarText(page: Page, folder: string): Promise<string> {
 	const sidecar = await page.request.get(`/remote.php/dav/files/${ADMIN.username}/${folder}/IMG_0001.jpg.xmp`, { headers: await apiHeaders(page) })
 	expect(sidecar.status()).toBe(200)
-	return Object.fromEntries([...(await sidecar.text()).matchAll(new RegExp(`(?<!/)${prefix}:(\\w+)(?:="|>)([^"<]*)`, 'g'))].map(([, name, value]) => [name, value]))
+	return sidecar.text()
 }
 
 /** The frame the crop of a sidecar describes, by the convention of docs/dev/06-xmp-interop.md. */
@@ -144,8 +149,8 @@ for (const viewport of [DESKTOP, PHONE]) {
 	})
 }
 
-// spec: EDIT-001.12, EDIT-005.5
-test('a turn and a flip are saved as the orientation, and no crop value changes', async ({ page }) => {
+// spec: EDIT-001.12, EDIT-004.13, EDIT-005.5
+test('a turn and a flip are saved as the orientation, no crop value changes, and undo gives the sidecar its bytes back', async ({ page }) => {
 	const { screen, loupe, folder } = await openCrop(page, CROPPED)
 	const crs = await saved(page, folder, 'crs')
 	const before = await frameOf(screen)
@@ -162,8 +167,7 @@ test('a turn and a flip are saved as the orientation, and no crop value changes'
 
 	await page.keyboard.press('Control+z')
 	await writesSettled(page)
-	expect((await saved(page, folder, 'tiff')).Orientation).toBe('1')
-	expect(await saved(page, folder, 'crs')).toEqual(crs)
+	expect(await sidecarText(page, folder)).toBe(CROPPED.toString())
 })
 
 for (const viewport of SIZES) {
