@@ -38,4 +38,14 @@ expect release-light fail "success success skipped" pull_request false skipped t
 expect release-light-failed-job fail "success failure skipped" pull_request false skipped true "a job failed"
 expect release-dispatch-green pass "success success" workflow_dispatch true success
 
+# changes, typescript-static, typescript-tests, typescript: a red or skipped check turns the last one red (scripts/vitest-merge.sh).
+expect ts-green pass "success success success success" pull_request false skipped
+expect ts-untouched pass "success skipped skipped skipped" pull_request false skipped
+expect ts-static-failed fail "success failure success failure" pull_request false skipped
+expect ts-shard-failed fail "success success failure failure" pull_request false skipped
+expect ts-shard-cancelled fail "success success cancelled failure" pull_request false skipped
+expect ts-shards-skipped-by-mistake fail "success success skipped failure" pull_request false skipped
+expect ts-merge-failed fail "success success success failure" pull_request false skipped
+expect ts-merge-cancelled fail "success success success cancelled" pull_request false skipped
+
 exit $failed
