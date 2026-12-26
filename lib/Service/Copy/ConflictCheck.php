@@ -53,7 +53,7 @@ final class ConflictCheck {
 	}
 
 	/**
-	 * The names two files of the photo would share, ignoring case; the copy is flat, so they meet in the target (MOVE-006.39).
+	 * The names two files of the photo would share, ignoring case; the copy is flat, so they meet in the target (MOVE-006.40).
 	 * @param array<int|string, string> $wanted
 	 * @return array<int|string, string>
 	 */

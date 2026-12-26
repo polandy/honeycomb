@@ -32,7 +32,7 @@ function apiOf(answer: unknown) {
 describe('the copy api', () => {
 	// spec: MOVE-006.1
 	it('probes a target with its mode and photos', async () => {
-		const probe = { target: '/Sorted', writable: true, freeBytes: null, neededBytes: 5, fits: true, inLibrary: false, existing: ['A.RAF'] }
+		const probe = { target: '/Sorted', writable: true, freeBytes: null, neededBytes: 5, fits: true, inLibrary: false, existing: ['A.RAF'], notPermitted: 0 }
 		const { api, http } = apiOf(probe)
 
 		expect(await api.probe('/Sorted', 'whole', PICTURES)).toEqual(probe)
@@ -40,6 +40,8 @@ describe('the copy api', () => {
 	})
 	// spec: MOVE-006.1
 	it('refuses a probe answer without writable and the taken names', async () => {
+		const { notPermitted: _, ...older } = { target: '/Sorted', writable: true, freeBytes: null, neededBytes: 5, fits: true, inLibrary: false, existing: [], notPermitted: 0 }
+		await expect(apiOf(older).api.probe('/Sorted', 'whole', PICTURES)).rejects.toBeInstanceOf(ApiResponseError)
 		await expect(apiOf({ target: '/Sorted' }).api.probe('/Sorted', 'whole', PICTURES)).rejects.toBeInstanceOf(ApiResponseError)
 	})
 	// spec: MOVE-006.5
@@ -49,7 +51,7 @@ describe('the copy api', () => {
 		expect(await api.start({ ...START, conflict: 'suffix' })).toEqual(JOB)
 		expect(http.post).toHaveBeenCalledWith('/apps/honeycomb/api/v1/copy/jobs', { ...START, conflict: 'suffix', writeDecisions: false })
 	})
-	// spec: MOVE-006.40
+	// spec: MOVE-006.41
 	it('refuses a job that does not say whether a half copy is left', async () => {
 		await expect(apiOf({ ...JOB, halfCopy: undefined }).api.get(3)).rejects.toBeInstanceOf(ApiResponseError)
 	})
