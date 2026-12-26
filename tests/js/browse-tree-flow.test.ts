@@ -461,6 +461,58 @@ describe('useBrowseTree end while the tree is read', () => {
 	})
 })
 
+describe('useBrowseTree end while the scan runs', () => {
+	/** The flow with `path` open while a root is still scanned. */
+	function scanningAt(path: string, rows = ROWS) {
+		const partial = flow(rows)
+		partial.scanning.value = true
+		partial.folderSet.value = { paths: [path], subfolders: false }
+		return partial
+	}
+
+	// spec: BROWSE-003.31
+	it('does not end the library at the last folder the scan has reached, keeping the previous one, until the scan ends', async () => {
+		const { tree, scanning } = scanningAt('/Photos/2026/B')
+
+		expect(tree.end.value).toEqual({ folder: 'B', path: '/Photos/2026/B', previous: 'A', next: null, unread: 'reading' })
+		expect(await tree.stepOpen()).toBe(false)
+		scanning.value = false
+		expect(tree.end.value).toEqual({ folder: 'B', path: '/Photos/2026/B', previous: 'A', next: null, restDone: false })
+	})
+
+	// spec: BROWSE-003.31
+	it('does not end the library at a root that is not summarised yet', () => {
+		const { tree } = scanningAt('/Photos', [])
+
+		expect(tree.end.value).toEqual({ folder: 'Photos', path: '/Photos', previous: null, next: null, unread: 'reading' })
+	})
+
+	// spec: BROWSE-003.31
+	it('does not say no open folder is left while folders may still follow', () => {
+		const { tree, scanning } = scanningAt('/Photos/A', [row({ fileId: 1, path: '/Photos/A' }), doneRow({ fileId: 2, path: '/Photos/B' })])
+
+		expect(tree.end.value).toEqual({ folder: 'A', path: '/Photos/A', previous: null, next: null, unread: 'reading' })
+		scanning.value = false
+		expect(tree.end.value).toMatchObject({ next: null, restDone: true })
+	})
+
+	// spec: BROWSE-003.31
+	it('names a next folder the scan has already reached', () => {
+		const { tree } = scanningAt('/Photos/2026/A')
+
+		expect(tree.end.value).toEqual({ folder: 'A', path: '/Photos/2026/A', previous: 'A', next: 'B', restDone: false })
+	})
+
+	// spec: BROWSE-003.31, BROWSE-003.30
+	it('says the folders could not be read at the last folder a failed scan has reached', () => {
+		const { tree, read, folderSet } = flow(ROWS)
+		folderSet.value = { paths: ['/Photos/2026/B'], subfolders: false }
+		read.value = FOLDER_TREE_READ.FAILED
+
+		expect(tree.end.value).toEqual({ folder: 'B', path: '/Photos/2026/B', previous: 'A', next: null, unread: 'failed' })
+	})
+})
+
 describe('useBrowseTree next open folder', () => {
 	const A = row({ fileId: 1, path: '/Photos/A' })
 	const B = doneRow({ fileId: 2, path: '/Photos/B' })
