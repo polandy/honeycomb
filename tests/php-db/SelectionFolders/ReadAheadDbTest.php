@@ -118,6 +118,20 @@ final class ReadAheadDbTest extends DbTestCase {
 		$this->assertSame([3], self::ids($scans->pictureRows('anna', [3, 3])));
 	}
 
+	// spec: SELFOLDERS-002.30
+	public function testAStartOfMoreFilesThanOneBlockKeepsFillsAndDropsEveryRow(): void {
+		$listed = array_map(static fn (int $id): FileRow => self::library($id, "/P/IMG_$id.jpg"), range(1, 1_101));
+		$this->scans()->replaceFiles('anna', [...$listed, self::library(9_000, '/P/gone.jpg')]);
+		$scanned = self::read($listed[1_099]);
+		$this->scans()->saveFiles('anna', [$scanned]);
+		$ahead = self::read($listed[1_100]);
+		$this->ahead()->save('anna', [$ahead]);
+
+		$this->scans()->replaceFiles('anna', [...$listed, $listed[0]]);
+
+		$this->assertEquals([...array_slice($listed, 0, 1_099), $scanned, $ahead], $this->scans()->files('anna'));
+	}
+
 	// spec: SELFOLDERS-002.35
 	public function testTheQueriesOfAStartDoNotGrowWithTheLibrary(): void {
 		$counter = new QueryCounter(Server::get(IConfig::class));
