@@ -400,4 +400,58 @@ final class CopyRunnerTest extends TestCase {
 		$this->assertSame(['pending' => 1, 'copied' => 1, 'skipped' => 0, 'failed' => 0, 'undone' => 0], $job['counts']);
 		$this->assertSame([], $this->queue);
 	}
+
+	// spec: DELETE-001.22
+	public function testReplaceWaitsForTheNextSecondWhenTheNameWasJustTrashed(): void {
+		$this->pair();
+		$this->addFiles([10 => '/Out/A.JPG']);
+		$this->start([self::pairPicture()], conflict: 'replace');
+		$this->trashedElsewhere('A.JPG');
+
+		$this->runQueued();
+
+		$this->assertSame([10], $this->trashed);
+		$this->assertSame([101], $this->spacingClock()->pauses);
+	}
+
+	// spec: DELETE-001.22
+	public function testAReplaceForGoodMakesNoTrashCopyAndDoesNotWait(): void {
+		$this->pair();
+		$this->addFiles([10 => '/Out/A.JPG']);
+		$this->noTrashBin[10] = true;
+		$this->start([self::pairPicture()], conflict: 'replace', permanent: true);
+		$this->trashedElsewhere('A.JPG');
+
+		$this->runQueued();
+
+		$this->assertSame([10], $this->trashed);
+		$this->assertSame([], $this->spacingClock()->pauses);
+	}
+
+	// spec: DELETE-001.22
+	public function testTheCopiesOfAFailedPhotoWaitForTheNextSecondWhenTheirNameWasJustTrashed(): void {
+		$this->pair();
+		$this->copyFailures[2] = new GenericFileException('disk error');
+		$this->start([self::pairPicture()]);
+		$this->trashedElsewhere('A.RAF');
+
+		$this->runQueued();
+
+		$this->assertSame([5000], $this->trashed);
+		$this->assertSame([101], $this->spacingClock()->pauses);
+	}
+
+	// spec: DELETE-001.22
+	public function testUndoWaitsForTheNextSecondWhenTheNameWasJustTrashed(): void {
+		$this->pair();
+		$this->start([self::picture([[4, 'rendered']])]);
+		$this->runQueued();
+		$this->service()->undo($this->treeUser(), 1);
+		$this->trashedElsewhere('B.JPG');
+
+		$this->runQueued();
+
+		$this->assertSame([5000], $this->trashed);
+		$this->assertSame([101], $this->spacingClock()->pauses);
+	}
 }

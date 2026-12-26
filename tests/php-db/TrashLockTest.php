@@ -9,9 +9,12 @@ namespace OCA\Honeycomb\DbTests;
 
 use OCA\Honeycomb\Service\Support\LockWait;
 use OCA\Honeycomb\Service\Support\Pause;
+use OCA\Honeycomb\Service\Support\UserLockKey;
 use OCA\Honeycomb\Service\Trash\TrashNameSpacing;
 use OCA\Honeycomb\Tests\Immich\FakeCacheFactory;
 use OCP\AppFramework\Utility\ITimeFactory;
+use OCP\Files\File;
+use OCP\Files\Storage\IStorage;
 use OCP\Lock\ILockingProvider;
 use OCP\Lock\LockedException;
 use Psr\Log\LoggerInterface;
@@ -20,7 +23,6 @@ use Psr\Log\LoggerInterface;
 final class TrashLockTest extends DbTestCase {
 	use ProbesWriteLock;
 
-	private const string USER_LOCK = 'honeycomb/trash/alice';
 	// The tries after the first in the 10 s wait, one every 50 ms.
 	private const int RETRIES = 200;
 
@@ -45,9 +47,20 @@ final class TrashLockTest extends DbTestCase {
 		$this->forgetLock();
 	}
 
+	private static function userLock(): string {
+		return UserLockKey::of('honeycomb/trash/', 'alice');
+	}
+
+	private function named(string $name): File {
+		$file = $this->createStub(File::class);
+		$file->method('getName')->willReturn($name);
+		$file->method('getStorage')->willReturn($this->createStub(IStorage::class));
+		return $file;
+	}
+
 	private function forgetLock(): void {
 		$query = $this->db->getQueryBuilder();
-		$query->delete('file_locks')->where($query->expr()->eq('key', $query->createNamedParameter(self::USER_LOCK)))->executeStatement();
+		$query->delete('file_locks')->where($query->expr()->eq('key', $query->createNamedParameter(self::userLock())))->executeStatement();
 	}
 
 	/**
@@ -110,13 +123,13 @@ final class TrashLockTest extends DbTestCase {
 	// spec: DELETE-001.25
 	public function testARequestWaitsWhileAnotherDeletesAFileOfTheUserAndRunsOnceItEnds(): void {
 		$first = $this->locks();
-		$first->acquireLock(self::USER_LOCK, ILockingProvider::LOCK_EXCLUSIVE);
+		$first->acquireLock(self::userLock(), ILockingProvider::LOCK_EXCLUSIVE);
 
 		$result = $this->request($this->locks(), static function (int $waits) use ($first): void {
 			if ($waits === 3) {
-				$first->releaseLock(self::USER_LOCK, ILockingProvider::LOCK_EXCLUSIVE);
+				$first->releaseLock(self::userLock(), ILockingProvider::LOCK_EXCLUSIVE);
 			}
-		})->trash('alice', 'IMG_0002.jpg', $this->delete('second'));
+		})->trash('alice', $this->named('IMG_0002.jpg'), $this->delete('second'));
 
 		$this->assertSame('second', $result);
 		$this->assertSame([50, 50, 50], $this->waits);
@@ -124,13 +137,13 @@ final class TrashLockTest extends DbTestCase {
 
 	// spec: DELETE-001.25
 	public function testARequestWhoseUserAnotherDeletesForTheWholeWaitAnswersLocked(): void {
-		$this->locks()->acquireLock(self::USER_LOCK, ILockingProvider::LOCK_EXCLUSIVE);
+		$this->locks()->acquireLock(self::userLock(), ILockingProvider::LOCK_EXCLUSIVE);
 
 		try {
-			$this->request($this->locks())->trash('alice', 'IMG_0002.jpg', $this->delete('second'));
+			$this->request($this->locks())->trash('alice', $this->named('IMG_0002.jpg'), $this->delete('second'));
 			$this->fail('The request did not wait for the other');
 		} catch (LockedException $e) {
-			$this->assertSame('"' . self::USER_LOCK . '" is locked', $e->getMessage());
+			$this->assertSame('"' . self::userLock() . '" is locked', $e->getMessage());
 		}
 
 		$this->assertSame([], $this->ran);
@@ -147,11 +160,11 @@ final class TrashLockTest extends DbTestCase {
 			if ($waits === 2) {
 				$other->exec('COMMIT');
 			}
-		})->trash('alice', 'IMG_0001.jpg', $this->delete('first'));
+		})->trash('alice', $this->named('IMG_0001.jpg'), $this->delete('first'));
 
 		$this->assertSame('first', $result);
 		$this->assertSame([50, 50], $this->waits);
-		$this->assertSame('next', $this->request($this->locks())->trash('alice', 'IMG_0002.jpg', $this->delete('next')));
+		$this->assertSame('next', $this->request($this->locks())->trash('alice', $this->named('IMG_0002.jpg'), $this->delete('next')));
 	}
 
 	// spec: DELETE-001.25
@@ -163,14 +176,14 @@ final class TrashLockTest extends DbTestCase {
 			if ($waits === 2) {
 				$other->exec('COMMIT');
 			}
-		})->trash('alice', 'IMG_0001.jpg', function () use ($other): string {
+		})->trash('alice', $this->named('IMG_0001.jpg'), function () use ($other): string {
 			$other->exec('BEGIN IMMEDIATE');
 			return $this->delete('first')();
 		});
 
 		$this->assertSame('first', $result);
 		$this->assertSame([50, 50], $this->waits);
-		$this->assertSame('next', $this->request($this->locks())->trash('alice', 'IMG_0002.jpg', $this->delete('next')));
+		$this->assertSame('next', $this->request($this->locks())->trash('alice', $this->named('IMG_0002.jpg'), $this->delete('next')));
 		$this->assertCount(2, $this->waits);
 	}
 }

@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Honeycomb\Tests\Service\Trash;
 
+use OCA\Honeycomb\Service\Support\UserLockKey;
 use OCA\Honeycomb\Tests\Service\TrashServiceFixtures;
 use PHPUnit\Framework\TestCase;
 
@@ -48,7 +49,7 @@ final class TrashServiceLockTest extends TestCase {
 			2 => $this->file(2, 'IMG_0001.xmp', 'application/octet-stream'),
 			3 => $this->file(3, 'IMG_0003.JPG'),
 		];
-		$this->trashLocks()->held['honeycomb/trash/alice'] = true;
+		$this->trashLocks()->held[UserLockKey::of('honeycomb/trash/', 'alice')] = true;
 
 		$results = $this->service($nodes)->trash($this->user(), [self::picture(1, 2), self::picture(3)]);
 

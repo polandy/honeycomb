@@ -13,6 +13,7 @@ use OCA\Honeycomb\Service\Files\UserPhotos;
 use OCA\Honeycomb\Service\Safety\OriginalsGuard;
 use OCA\Honeycomb\Service\Safety\OriginalsProtectedException;
 use OCA\Honeycomb\Service\Support\LockWait;
+use OCA\Honeycomb\Service\Support\UserLockKey;
 use OCA\Honeycomb\Service\Trash\OrphanedSidecarTrash;
 use OCA\Honeycomb\Service\Trash\TrashBinDisabledException;
 use OCA\Honeycomb\Service\Trash\TrashBinGuard;
@@ -182,7 +183,7 @@ final class OrphanedSidecarTrashTest extends TestCase {
 	// spec: DELETE-001.25
 	public function testASidecarWhileAnotherRequestOfTheUserDeletesForTheWholeWaitIsLocked(): void {
 		$this->addFiles([1 => '/P/a.xmp', 2 => '/P/b.xmp']);
-		$this->trashLocks->held['honeycomb/trash/alice'] = true;
+		$this->trashLocks->held[UserLockKey::of('honeycomb/trash/', 'alice')] = true;
 
 		$results = $this->service()->trash($this->treeUser(), self::sidecars(1, 2));
 

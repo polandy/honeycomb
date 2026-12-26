@@ -25,13 +25,13 @@ final class PackageDependencyTest extends TestCase {
 		'Service\\Decision' => ['Domain', 'Service\\Files', 'Service\\Stats', 'Service\\Support'],
 		'Service\\Download' => ['Domain', 'Service\\Files'],
 		'Service\\Duplicates' => ['Domain', 'BackgroundJob', 'Service\\Files', 'Service\\Hash', 'Service\\Listing', 'Service\\Settings'],
-		// Export writes one file into a checked folder: its path rules, the pairing settings, its lock, its audit line.
-		'Service\\Export' => ['Domain', 'Service\\Files', 'Service\\Safety', 'Service\\Settings', 'Service\\Support'],
+		// Export writes one file into a checked folder: its path rules, the pairing settings, its lock, its audit line, the trash-name spacing (ADR 0037).
+		'Service\\Export' => ['Domain', 'Service\\Files', 'Service\\Safety', 'Service\\Settings', 'Service\\Support', 'Service\\Trash'],
 		'Service\\Files' => ['Domain'],
 		'Service\\Folder' => ['Domain', 'Service\\Files', 'Service\\Listing', 'Service\\Safety', 'Service\\Settings', 'Service\\Stats', 'Service\\Support', 'Service\\Trash'],
 		'Service\\Hash' => ['Domain', 'AppInfo', 'BackgroundJob', 'Preview', 'Service\\Files', 'Service\\Image', 'Service\\Settings', 'Service\\Support'],
 		'Service\\Image' => ['Domain', 'Service\\Files', 'Service\\Support'],
-		'Service\\ImmichCopy' => ['Domain', 'Immich', 'Service\\Files', 'Service\\Move', 'Service\\Safety', 'Service\\Sidecar'],
+		'Service\\ImmichCopy' => ['Domain', 'Immich', 'Service\\Files', 'Service\\Move', 'Service\\Safety', 'Service\\Sidecar', 'Service\\Trash'],
 		'Service\\Lifecycle' => ['Domain', 'AppInfo', 'Immich', 'SelectionFolders', 'Service\\Support'],
 		'Service\\Listing' => ['Domain', 'BackgroundJob', 'Service\\Files', 'Service\\Settings'],
 		'Service\\Move' => ['Domain', 'Service\\Files', 'Service\\Safety', 'Service\\Stats', 'Service\\Support', 'Service\\Trash'],

@@ -70,8 +70,8 @@ trait TrashServiceFixtures {
 		return $user;
 	}
 
-	/** A file of alice's that records its delete, or throws `$failure` instead, and has no id once deleted, as in Nextcloud; `$size` bytes against a trash bin size of 1000, unreadable after `$sizeReads` reads; its delete takes `$seconds`; another request holds it for the first `$heldTries` deletes; `$freshEtag` is the ETag a rescan finds; `$folder` its parent. */
-	private function file(int $id, string $name, string $mime = 'image/jpeg', bool $deletable = true, ?\Throwable $failure = null, int $size = 1, bool $trashBin = true, int $seconds = 0, int $sizeReads = PHP_INT_MAX, int $heldTries = 0, ?string $freshEtag = null, ?Folder $folder = null): File {
+	/** A file of alice's that records its delete, or throws `$failure` instead, and has no id once deleted, as in Nextcloud; `$size` bytes against a trash bin size of 1000, unreadable after `$sizeReads` reads; its delete takes `$seconds`; another request holds it for the first `$heldTries` deletes; `$freshEtag` is the ETag a rescan finds; `$folder` its parent; `$onCheck` runs at its first check, `$onDelete` in the middle of its delete. */
+	private function file(int $id, string $name, string $mime = 'image/jpeg', bool $deletable = true, ?\Throwable $failure = null, int $size = 1, bool $trashBin = true, int $seconds = 0, int $sizeReads = PHP_INT_MAX, int $heldTries = 0, ?string $freshEtag = null, ?Folder $folder = null, ?\Closure $onCheck = null, ?\Closure $onDelete = null): File {
 		$storage = $this->createStub(IStorage::class);
 		$cache = $this->createStub(ICache::class);
 		$entry = $this->createStub(ICacheEntry::class);
@@ -96,12 +96,22 @@ trait TrashServiceFixtures {
 		$file->method('getName')->willReturn($name);
 		$file->method('getMimetype')->willReturn($mime);
 		$file->method('getEtag')->willReturn("etag-$id");
-		$file->method('isDeletable')->willReturn($deletable);
-		$file->method('delete')->willReturnCallback(function () use ($id, $failure, $seconds, &$heldTries): void {
+		$file->method('isDeletable')->willReturnCallback(static function () use ($deletable, &$onCheck): bool {
+			$run = $onCheck;
+			$onCheck = null;
+			if ($run !== null) {
+				$run();
+			}
+			return $deletable;
+		});
+		$file->method('delete')->willReturnCallback(function () use ($id, $failure, $seconds, $onDelete, &$heldTries): void {
 			if ($heldTries-- > 0) {
 				throw new LockedException("file $id");
 			}
 			$this->clock()->now += $seconds;
+			if ($onDelete !== null) {
+				$onDelete();
+			}
 			if ($failure !== null) {
 				throw $failure;
 			}

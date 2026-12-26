@@ -354,4 +354,31 @@ final class CopyTrashServiceTest extends TestCase {
 		$this->assertCount(2, $this->store->pairs('alice'));
 		$this->assertCount(2, $this->store->logEntries('alice', 'run1'));
 	}
+
+	// spec: SELFOLDERS-005.4
+	public function testACopyMovesRightAfterItsOwnCheckNotAfterTheChecksOfThePairsBehindIt(): void {
+		$trashedAtSecondCheck = null;
+		$this->reader->beforePixelHash = function () use (&$trashedAtSecondCheck): void {
+			$trashedAtSecondCheck = $this->trashed;
+			unset($this->reader->files[1]);
+		};
+
+		$answer = $this->trashPairs([self::identical(), self::reencoded()]);
+
+		$this->assertSame([3, 4], $trashedAtSecondCheck);
+		$this->assertSame([['trashed', 'trashed'], ['trashed']], self::results($answer));
+		$this->assertSame(7200, $answer['freed']);
+	}
+
+	// spec: SELFOLDERS-005.5
+	public function testAnOriginalThatVanishesWhileAnEarlierPairIsCheckedKeepsItsCopy(): void {
+		$this->reader->beforePixelHash = function (): void {
+			unset($this->reader->files[1]);
+		};
+
+		$answer = $this->trashPairs([self::reencoded(), self::identical()]);
+
+		$this->assertSame([['trashed'], ['originalMissing', 'originalMissing']], self::results($answer));
+		$this->assertSame([6], $this->trashed);
+	}
 }

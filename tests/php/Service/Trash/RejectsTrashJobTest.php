@@ -463,4 +463,86 @@ final class RejectsTrashJobTest extends TestCase {
 		$this->assertNull($this->job()->status($this->user(), 0, false)['run']);
 		$this->assertSame([], $this->runs->stored);
 	}
+
+	/** @return array{id: int, folder: string, files: list<array{fileId: int, etag: string}>, bytes: int, keep: list<int>} RAW 1 whose JPEG 2 stays */
+	private static function rawOfPair(): array {
+		return ['id' => 1, 'folder' => 'P', 'files' => [['fileId' => 1, 'etag' => 'etag-1']], 'bytes' => 1, 'keep' => [2]];
+	}
+
+	// spec: DELETE-006.14
+	public function testARawWhoseJpegIsGoneStaysAsTheOnlyFileOfItsPhoto(): void {
+		$this->nodes[1] = $this->file(1, 'IMG.RAF', 'image/x-fuji-raf');
+		$this->job()->start($this->user(), [self::rawOfPair()]);
+
+		$run = self::runOf($this->job()->step($this->user(), 10));
+
+		$this->assertSame([], $this->trashed);
+		$this->assertSame(['done', [[1, ['decisionChanged']]]], [$run['state'], self::answers($run)]);
+	}
+
+	// spec: DELETE-006.14
+	public function testARawConfirmedForGoodStaysWhenItsJpegVanishedMeanwhile(): void {
+		$this->nodes[1] = $this->file(1, 'IMG.RAF', 'image/x-fuji-raf', trashBin: false);
+		$this->nodes[2] = $this->file(2, 'IMG.JPG');
+		$this->job()->start($this->user(), [self::rawOfPair()]);
+		$asked = self::runOf($this->job()->step($this->user(), 10));
+		unset($this->nodes[2]);
+
+		$this->job()->permanently($this->user(), [1], 0);
+		$run = self::runOf($this->job()->step($this->user(), 10));
+
+		$this->assertSame([[1, ['noTrashBin']]], self::answers($asked));
+		$this->assertSame([], $this->trashed);
+		$this->assertSame([1, ['decisionChanged']], array_slice(self::answers($run), -1)[0] ?? null);
+	}
+
+	// spec: DELETE-005.47
+	public function testAWorkerWhoseChunkOutlastsTheLeaseKeepsTheRunAndItsAnswers(): void {
+		$this->rejectedFiles(1, 2, 3);
+		$second = null;
+		foreach ([1, 2, 3] as $fileId) {
+			$this->nodes[$fileId] = $this->file($fileId, "IMG_$fileId.JPG", seconds: 160, onDelete: function () use ($fileId, &$second): void {
+				if ($fileId === 2) {
+					$second = $this->job()->step($this->user(), 10);
+				}
+			});
+		}
+		$this->job()->start($this->user(), self::pictures(1, 2, 3));
+
+		$run = self::runOf($this->job()->step($this->user(), 10));
+
+		$this->assertNotNull($second);
+		$this->assertSame(['running', 0], [self::runOf($second)['state'], self::runOf($second)['answered']]);
+		$this->assertSame([1, 2, 3], $this->trashed);
+		$this->assertSame(['done', [[1, ['trashed']], [2, ['trashed']], [3, ['trashed']]]], [$run['state'], self::answers($run)]);
+	}
+
+	// spec: DELETE-005.47
+	public function testALeaseThatCannotBeRenewedIsLoggedAndTheAnswersStand(): void {
+		$this->rejectedFiles(1, 2);
+		$this->nodes[1] = $this->file(1, 'IMG_1.JPG', seconds: 160, onDelete: function (): void {
+			$this->runs->savesLeft = 0;
+		});
+		$this->nodes[2] = $this->file(2, 'IMG_2.JPG', onDelete: function (): void {
+			$this->runs->savesLeft = null;
+		});
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')->with('Could not renew the lease of a trash run', $this->arrayHasKey('exception'));
+		$this->job()->start($this->user(), self::pictures(1, 2));
+
+		$run = self::runOf($this->job($logger)->step($this->user(), 10));
+
+		$this->assertSame([[1, ['trashed']], [2, ['trashed']]], self::answers($run));
+	}
+
+	// spec: DELETE-005.47
+	public function testAQuickChunkDoesNotSaveTheRunForEachPicture(): void {
+		$this->rejectedFiles(1, 2, 3);
+		$this->job()->start($this->user(), self::pictures(1, 2, 3));
+		$this->runs->savesLeft = 2;
+
+		$run = self::runOf($this->job()->step($this->user(), 10));
+
+		$this->assertSame(['done', 3], [$run['state'], $run['answered']]);
+	}
 }
