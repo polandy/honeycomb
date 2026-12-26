@@ -27,7 +27,7 @@ async function press(key: string, fields: KeyboardEventInit = {}) {
 }
 
 /** The app with the loupe on the first photo and Edit, stubbed, open over it; sidecar saves wait for `answer`. */
-async function openEdit() {
+async function openEdit(props: Record<string, unknown> = {}) {
 	const saves: SidecarSaveItem[][] = []
 	const answers: (() => void)[] = []
 	const api = sidecarApi(saves)
@@ -36,7 +36,7 @@ async function openEdit() {
 		answers.push(() => gate.resolve())
 		await gate.promise
 		return api.saveSidecars(items)
-	} } }, [], { EditScreen: true })
+	} }, ...props }, [], { EditScreen: true })
 	await openCull(wrapper, SET, ENTRIES.map((entry) => ({ ...entry, width: 600, height: 400 })))
 	wrapper.findComponent(PhotoGrid).vm.$emit('open', 0)
 	await flushPromises()
@@ -61,6 +61,14 @@ describe('App: Edit', () => {
 		context.open.value = { finish: async () => true }
 		await flushPromises()
 		expect(wrapper.findComponent(AppTooltip).props('container')).toBe('.edit-screen')
+	})
+
+	// spec: EDIT-008.18
+	it('hands Edit the user\'s own pairing settings, for the names an export must not get', async () => {
+		const folderMode = { kind: 'separate-subfolders', rawSubfolder: 'Negatives', renderedSubfolder: 'Prints' }
+		const { screen } = await openEdit({ loadSettings: async () => ({ rawExtensions: ['nef', 'xyz'], renderedExtensions: ['jpg'], folderMode }) })
+
+		expect(screen().props().context.app.pairing()).toEqual({ rawExtensions: ['nef', 'xyz'], renderedExtensions: ['jpg'], folderMode })
 	})
 
 	// spec: EDIT-004.13

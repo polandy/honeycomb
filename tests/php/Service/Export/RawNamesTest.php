@@ -78,4 +78,9 @@ final class RawNamesTest extends TestCase {
 	public function testAnUnreadableSubfolderIsLeftOutAsItsFilesNeverPair(): void {
 		$this->assertSame(['img_2'], $this->namesAround('/P/JPG', ['/P/RAW/IMG_1.NEF', '/P/IMG_2.NEF'], self::SEPARATE, ['/P/RAW']));
 	}
+
+	// spec: EDIT-008.18
+	public function testAnUnreadableFolderAboveLeavesTheCopysOwnFolder(): void {
+		$this->assertSame(['img_2'], $this->namesAround('/P/JPG', ['/P/IMG_1.NEF', '/P/JPG/IMG_2.NEF'], self::SEPARATE, ['/P']));
+	}
 }
