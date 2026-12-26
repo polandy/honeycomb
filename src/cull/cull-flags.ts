@@ -140,10 +140,10 @@ export function useCullFlags(api: FlagApi, schedule: Schedule = browserSchedule,
 		}
 	}
 
-	/** Keeps the sidecar ETags for the session and records those their save did not, after the flag saves before, which can add a row; a failure is only logged (XMP-003.45, .46). */
+	/** Keeps the sidecar ETags for the session and records those their save did not, after the flag saves and older records before, which can add a row or an older ETag; a failure is only logged (XMP-003.45, .46). */
 	function record(items: readonly SidecarEtagItem[]) {
 		items.forEach(({ fileId, sidecarEtag }) => etags.set(fileId, sidecarEtag))
-		const unrecorded = items.filter(({ recorded }) => recorded !== true || outstanding.size > 0).map(({ fileId, sidecarEtag }) => ({ fileId, sidecarEtag }))
+		const unrecorded = items.filter(({ recorded }) => recorded !== true || outstanding.size > 0 || recording.value > 0).map(({ fileId, sidecarEtag }) => ({ fileId, sidecarEtag }))
 		if (unrecorded.length === 0) {
 			return
 		}
