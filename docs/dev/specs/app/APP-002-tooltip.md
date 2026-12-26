@@ -34,10 +34,12 @@ the decision controls (APP-002.10), the grid tiles (APP-002.8), the hold and dra
 (APP-002.13) and the links, whose long-press opens the browser's own menu; the bubble stays 1.5 s
 after the lift and the click that follows is swallowed. It hides on leaving, blur, a click or tap,
 scrolling the control's container, the control leaving the page, the loupe's and the series viewer's
-controls fading out, and *Escape*, which then goes no further. Its colours are Nextcloud's main text
-and background colours, swapped, so it follows the theme. While the loupe or the series viewer is
-open the bubble lives inside it, since the browser shows nothing outside a full-screen element. It
-shows and hides without a fade, so reduced motion needs no exception.
+controls fading out (APP-002.4), and *Escape*, which then goes no further. The scroll by which *Tab*
+brings a control into view is no scroll by the user, so its tooltip stays and moves with it; a
+dialog over the loupe keeps its tooltips when the controls behind it fade. Its colours are
+Nextcloud's main text and background colours, swapped, so it follows the theme. While the loupe or
+the series viewer is open the bubble lives inside it, since the browser shows nothing outside a
+full-screen element. It shows and hides without a fade, so reduced motion needs no exception.
 
 Controls whose tooltip names a key or needs a word of its own:
 
@@ -94,7 +96,10 @@ Controls whose tooltip names a key or needs a word of its own:
 - **Given** a shown tooltip
 - **When** the user presses anywhere, scrolls the control's container, the control leaves the page
   or the loupe's or series viewer's controls fade out
-- **Then** the tooltip hides
+- **Then** the tooltip hides; two things leave the tooltip of a control with the keyboard focus:
+  the scroll that brings that control into view, which the bubble follows, until the wheel or a key
+  can scroll again; and the fading of the controls behind an open dialog, whose own controls do not
+  fade and keep showing their tooltips on hover, focus and long-press
 
 ### APP-002.5 – The first Escape only hides it
 
@@ -207,3 +212,4 @@ Controls whose tooltip names a key or needs a word of its own:
 | 2026-12-21 | A tooltip on every control, the bubble kept 1.5 s after a long press, hold and drag controls, the reason of a control that cannot run (APP-002.12 to .16, gaps; photo editing step E28); the decision controls keep APP-002.10 |
 | 2026-12-22 | The mode label of the toolbar and the loupe's title row has a tooltip (BROWSE-002.18, honeycomb-603) |
 | 2026-12-25 | APP-002.12 to .16 built: every control has its tooltip, `blockedTip` says why a control cannot run, the lint rule `no-native-title`; focus the app sets after another key shows no tooltip, so one *Escape* closes a dialog (APP-002.2), and neither does a control that comes under the resting mouse (APP-002.1, honeycomb-711); every tooltip names its key, and the decisions of *Copies and similar*, *Reject the rest* and the *More* menu keep a slow press (APP-002.10, APP-002.15); the bars of the statistics chart keep their panel and get no bubble (APP-002.15) |
+| 2026-12-26 | The focused control keeps its tooltip when its own focus scrolls it into view, and in a dialog when the loupe's controls behind it fade out (APP-002.4, honeycomb-767) |

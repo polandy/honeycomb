@@ -27,6 +27,7 @@ function mountPage() {
 			h('button', { class: 'paste', ...blockedTip('Paste settings', 'Copy settings first'), onClick: () => clicks.push('paste'), onKeydown: () => clicks.push('key') }, '⎘'),
 			h('span', { class: 'checkbox-radio-switch' }, [h('input', { type: 'checkbox', class: 'switch', 'aria-describedby': 'hint', ...tip('Burst') }), h('span', { class: 'switch-text', onClick: () => clicks.push('switch') }, 'Burst')]),
 			h('li', { class: 'entry', ...tip('Move') }, [h('button', { class: 'entry-button', 'aria-describedby': 'hint' }, 'Move')]),
+			h('div', { role: 'dialog', class: 'panel' }, [h('button', { class: 'row', ...tip('Light') }, 'Light'), h('button', { class: 'open', ...tip('Choose the settings of Light') }, '›')]),
 		]),
 	})
 	const wrapper = mount(Page, { attachTo: document.body })
@@ -416,6 +417,85 @@ describe('AppTooltip', () => {
 		await flushPromises()
 		expect(isShown()).toBe(false)
 		await hover(page, '.more')
+
+		expect(isShown()).toBe(false)
+	})
+
+	// spec: APP-002.4
+	it('keeps showing the tooltips of a dialog that opened over the faded controls', async () => {
+		const page = mountPage()
+		page.control('.row').focus()
+		await flushPromises()
+
+		page.tipsOff.value = true
+		await flushPromises()
+		expect(isShown()).toBe(true)
+		expect(bubble().textContent).toBe('Light')
+		page.control('.open').focus()
+		await flushPromises()
+
+		expect(isShown()).toBe(true)
+		expect(bubble().textContent).toBe('Choose the settings of Light')
+	})
+
+	// spec: APP-002.4
+	it('hides the tooltip of a faded control inside a dialog that faded itself', async () => {
+		const page = mountPage()
+		page.control('.row').focus()
+		await flushPromises()
+
+		page.control('.panel').setAttribute('data-tips-off', '')
+		await flushPromises()
+
+		expect(isShown()).toBe(false)
+	})
+
+	// spec: APP-002.4
+	it('keeps the tooltip through the scroll that brings the focused control into view, and moves with it', async () => {
+		const page = mountPage()
+		const row = page.control('.row')
+		const at = vi.spyOn(row, 'getBoundingClientRect').mockReturnValue(new DOMRect(100, 700, 40, 20))
+		row.focus()
+		await flushPromises()
+		const before = bubble().style.top
+
+		at.mockReturnValue(new DOMRect(100, 300, 40, 20))
+		page.control('.panel').dispatchEvent(new Event('scroll'))
+		await flushPromises()
+
+		expect(isShown()).toBe(true)
+		expect(Number.parseFloat(before) - Number.parseFloat(bubble().style.top)).toBeGreaterThan(300)
+	})
+
+	// spec: APP-002.4
+	it.each([
+		['the wheel', () => new WheelEvent('wheel', { bubbles: true, deltaY: 40 })],
+		['a key', () => new KeyboardEvent('keydown', { bubbles: true, key: 'PageDown' })],
+	])('hides the tooltip of the focused control when the user scrolls with %s', async (_input, input) => {
+		const page = mountPage()
+		page.control('.row').focus()
+		await flushPromises()
+		page.control('.panel').dispatchEvent(new Event('scroll'))
+
+		page.control('.row').dispatchEvent(input())
+		await flushPromises()
+		expect(isShown()).toBe(true)
+		page.control('.panel').dispatchEvent(new Event('scroll'))
+		await flushPromises()
+
+		expect(isShown()).toBe(false)
+	})
+
+	// spec: APP-002.4
+	it('hides the tooltip of a hovered control on a scroll while another control has the focus', async () => {
+		const page = mountPage()
+		page.control('.row').focus()
+		await flushPromises()
+		await hover(page, '.open')
+		expect(bubble().textContent).toBe('Choose the settings of Light')
+
+		page.control('.panel').dispatchEvent(new Event('scroll'))
+		await flushPromises()
 
 		expect(isShown()).toBe(false)
 	})
