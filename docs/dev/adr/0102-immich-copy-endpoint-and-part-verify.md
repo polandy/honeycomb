@@ -65,6 +65,9 @@ Two requests that copied different pictures of one name into one folder shared t
 renamed the second's bytes and recorded them as its own verified copy. The part is now
 `.<name>.<token>.honeycomb-part` with a token of 8 random characters per request. A leftover is any
 part of the name that no running request holds under the lock of ADR 0018, so a retry right after a
-broken copy still cleans up. The rename to the final name goes through the same lock and look; a name
-taken in between fails the picture. Of the review's two choices this is the first; the second, a
-comparison of file ids, would have kept two requests writing to one path.
+broken copy still cleans up; after a request the server killed, the lock keeps its parts for up to
+an hour, and a copy after that cleans up. The random token means that the target folder is listed
+once per picture to find them. A name too long for its part is cut, with a hash of the whole name.
+The rename to the final name goes through the same lock and look; a name taken in between fails the
+picture. Of the review's two choices this is the first; the second, a comparison of file ids, would
+have kept two requests writing to one path.

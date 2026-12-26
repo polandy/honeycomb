@@ -92,17 +92,18 @@ honeycomb's tables.
 
 **The job.** `{"id": 3, "state": "running", "reason": null, "target": "/Sorted", "what": "whole",
 "conflict": "suffix", "writeDecisions": false, "total": 120, "counts": {"pending": 80, "copied":
-38, "skipped": 1, "failed": 1, "undone": 0}, "photos": [{"pictureId": 7, "result": "failed",
-"files": [{"fileId": 7, "name": "A.RAF", "result": "failed", "reason": "changed"}, …]}, …],
-"createdAt": 1765800000, "updatedAt": 1765800042}`. `photos` lists the photos that are not
-`pending`, in the order sent; a copied file carries `newFileId`, `path` and `replaced`, a failed
-one `reason`.
+38, "skipped": 1, "failed": 1, "undone": 0}, "halfCopy": false, "photos": [{"pictureId": 7,
+"result": "failed", "files": [{"fileId": 7, "name": "A.RAF", "result": "failed", "reason":
+"changed"}, …]}, …], "createdAt": 1765800000, "updatedAt": 1765800042}`. `photos` lists the photos
+that are not `pending`, in the order sent; `halfCopy` says that an ended job left a photo half
+copied, which `counts` holds as `pending` (MOVE-006.40); a copied file carries `newFileId`, `path`
+and `replaced`, a failed one `reason`.
 
 | State | Meaning |
 |---|---|
 | `running` | Photos are waiting or being copied |
 | `stopping` | *Stop* was asked; ends after the photo in flight |
-| `stopped` | Stopped; the waiting photos stay `pending` |
+| `stopped` | Stopped, or an *Undo* that could not remove a half copy; the waiting photos stay `pending` |
 | `done` | Every photo has its result |
 | `failed` | The target vanished or lost its create permission (`reason` `targetGone`), or the user's account is gone (`userGone`) |
 | `undoing` | *Undo* is moving the job's copies to the trash bin |
@@ -348,7 +349,10 @@ reason (APP-004). A refused start stores nothing.
 - **Given** a job whose runner was killed after the first file of a photo was copied
 - **When** the user stops it, a runner ends the stopping job, or the target takes no more files
 - **Then** the half copy is in the trash bin and the photo is `pending`, before the job is
-  `stopped` or `failed`; a half copy that could not be removed goes to the trash bin with *Undo*
+  `stopped` or `failed`
+- **And** when the half copy could not be removed, the job says `halfCopy`; the message and the panel
+  name it and offer *Undo*, also with no photo copied; *Undo* moves it to the trash bin, or, when it
+  still cannot, ends the job `stopped` so that *Undo* can be asked again
 
 ## The dialog and the job in the UI
 
@@ -492,4 +496,4 @@ the failed ones in a new job.
 | 2026-12-15 | Server part: endpoints, the job table and the job runner (ADR 0112) |
 | 2026-12-16 | `replace` never trashes a source of the job (`source`); a job whose user is gone fails (`userGone`); the resume's crash window |
 | 2026-12-16 | The UI: *Copy…* in the bar, the two-step dialog, the job strip and panel, *Undo* and *Try again* (MOVE-006.26–.36) |
-| 2026-12-26 | A copy never overwrites a file that took its name, `replace` keeps the job's own copies, files of one name fail the photo, and a job that ends early removes a half copy (MOVE-006.37–.40) |
+| 2026-12-26 | A copy never overwrites a file that took its name, `replace` keeps the job's own copies, files of one name fail the photo, and a job that ends early removes a half copy, or names it with *Undo* (MOVE-006.37–.40) |

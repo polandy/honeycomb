@@ -96,13 +96,14 @@ final class CopyRunner {
 	private function undoNext(IUser $user, CopyJob $job): bool {
 		$next = $this->store->items($job->id, [CopyPhotoResult::Copied], 1);
 		if ($next === []) {
-			return $this->endWhole($job, $this->photos->userFolder($user), CopyJobState::Undone);
+			$whole = $this->copier->removeHalfCopy($job, $this->photos->userFolder($user));
+			return $this->end($job, $whole ? CopyJobState::Undone : CopyJobState::Stopped);
 		}
 		$this->undo->undo($job->userId, $this->photos->userFolder($user), $next[0]);
 		return true;
 	}
 
-	/** Ends the job with no photo left half copied (MOVE-006.40). */
+	/** Ends the job after removing a half copy (MOVE-006.40). */
 	private function endWhole(CopyJob $job, Folder $userFolder, CopyJobState $state, ?string $reason = null): bool {
 		$this->copier->removeHalfCopy($job, $userFolder);
 		return $this->end($job, $state, $reason);

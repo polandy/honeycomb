@@ -351,10 +351,11 @@ Nextcloud does the copying on the server, so you may close or reload the page; a
 whole or not at all, and never over a file that appears in the folder meanwhile. Fewer than 20 files
 finish while the dialog waits and a message follows; more show a bar at the foot of the screen with
 the count (tap it for **Stop** and **Hide**). A message or the panel at the end offers **Open
-folder** (in *Files*) and **Undo**, which moves the copies to the trash bin. Photos that failed are
-listed with the reason; **Try again** copies only those. When you open honeycomb again the running
-or finished copy is still there until you press **Close**. Only one copy runs at a time. If your
-administrator protects the originals, **Copy…** stays, because it leaves them alone.
+folder** (in *Files*) and **Undo**, which moves the copies to the trash bin. If a stopped copy could
+not clear away a half-copied photo, the message says so; **Undo** removes its files. Photos that
+failed are listed with the reason; **Try again** copies only those. When you open honeycomb again
+the running or finished copy is still there until you press **Close**. Only one copy runs at a time.
+If your administrator protects the originals, **Copy…** stays, because it leaves them alone.
 
 When an admin has turned moving off
 ([protect the originals](admin/apps-and-commands.md#protect-the-originals)), honeycomb shows none

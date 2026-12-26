@@ -130,7 +130,8 @@ the verified copy; nothing in Immich changes. The removal from Immich is phase 2
 - **When** the client sends `POST …/copy`
 - **Then** each member streams from `GET /assets/{id}/original` into its hidden part, its size and
   SHA-1 match Immich's, all parts are renamed together and the answer is `verified` with the final
-  names
+  names. A name too long for its part is cut there, with a hash of the whole name after it, so the
+  parts of one picture stay apart
 
 ### IMMICH-008.13 – A mismatch
 

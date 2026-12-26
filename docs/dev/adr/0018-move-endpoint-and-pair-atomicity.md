@@ -86,18 +86,21 @@ rows to a new file id (MOVE-002.10) stays for a storage that gives a new id anyw
 A data-safety review proved in a real Nextcloud that `Node::move()`, `Node::copy()` and
 `Folder::newFile()` do not refuse a taken target: core overwrites the file there, which is then in
 no trash bin and has no version. The check before the first rename was the only protection, and a
-name taken after it was lost without a word. So every step that gives a file a name — the move, the
-move back, the temporary name and the name after it, a copy (ADR 0112) and the rename of an Immich
-part (ADR 0102) — goes through one guard, `NameLock`:
+name taken after it was lost without a word. So every step of a move or a copy that gives a file a
+name — the move, the move back, the temporary name and the name after it, a copy (ADR 0112) and the
+rename of an Immich part (ADR 0102) — goes through one guard, `NameLock`:
 
 - It takes an exclusive lock in core's `ILockingProvider` on the name, looks again whether the name
-  is free, places the file and lets the lock go. Each try after a held file looks again. The wait is
-  the 10 s of MOVE-002.14; a name held for longer answers `locked`.
+  is free, places the file and lets the lock go. Each try after a held file looks again. The wait for
+  the name and the wait for a held file are the 10 s of MOVE-002.14 each; after it the answer is
+  `locked`.
 - The key is a hash of the **file id of the target folder** and the lower-cased name. The review
   proposed the owner's storage and the internal path; the folder's file id names the same place, is
   the same for the owner and everyone the folder is shared with, and needs no unwrapping of a share.
 - A taken name answers `exists`, and the picture moves back. A move back whose old path was taken
   leaves its file where it is, reported there, or under its temporary name (MOVE-002.15).
+
+A new sidecar beside a photo (`SidecarWriter`) does not take the guard yet (`TODO.md`).
 
 What stays: a program that does not take this lock (a sync client, a camera upload, another app)
 can still create the name in the milliseconds between the look and the rename, and core then

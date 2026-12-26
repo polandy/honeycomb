@@ -26,6 +26,8 @@ final class PartFiles {
 	public const int TOKEN_LENGTH = 8;
 	/** Leaves room below the 255 bytes most storages allow for a name. */
 	private const int MAX_BYTES = 250;
+	/** The digits of the whole name's hash that keep two cut names apart. */
+	private const int HASH_DIGITS = 8;
 
 	/** @var array<string, File> final name → its part */
 	private array $parts = [];
@@ -44,13 +46,17 @@ final class PartFiles {
 	) {
 	}
 
-	/** The hidden name a file has until it is verified, the name cut at a whole character to fit. */
+	/** The hidden name a file has until it is verified, a name too long cut at a whole character with its hash after it. */
 	public static function partName(string $name, string $token): string {
 		return self::partHead($name) . '.' . $token . self::SUFFIX;
 	}
 
 	private static function partHead(string $name): string {
-		return '.' . mb_strcut($name, 0, self::MAX_BYTES - self::TOKEN_LENGTH - strlen(self::SUFFIX) - 2, 'UTF-8');
+		$room = self::MAX_BYTES - self::TOKEN_LENGTH - strlen(self::SUFFIX) - 2;
+		if (strlen($name) <= $room) {
+			return '.' . $name;
+		}
+		return '.' . mb_strcut($name, 0, $room - self::HASH_DIGITS - 1, 'UTF-8') . '~' . substr(hash('sha256', $name), 0, self::HASH_DIGITS);
 	}
 
 	/**
@@ -58,7 +64,8 @@ final class PartFiles {
 	 * @param list<string> $names
 	 */
 	public function clearLeftovers(array $names): void {
-		$heads = implode('|', array_map(static fn (string $name): string => preg_quote(self::partHead($name), '/'), $names));
+		// An older version left parts of the whole name, however long.
+		$heads = implode('|', array_map(static fn (string $name): string => preg_quote(self::partHead($name), '/') . '|' . preg_quote('.' . $name, '/'), $names));
 		$pattern = '/^(?:' . $heads . ')(?:\.[A-Za-z0-9]{' . self::TOKEN_LENGTH . '})?' . preg_quote(self::SUFFIX, '/') . '$/D';
 		foreach ($this->folder->getDirectoryListing() as $node) {
 			if (preg_match($pattern, $node->getName()) === 1 && !$this->names->isHeld($this->folder, $node->getName())) {

@@ -258,7 +258,8 @@ The answer is `200` with `{"pictures": [[{"fileId": 7, "result": "moved", "repla
 - **Then** the server looks again while no other honeycomb request can take the name; the other
   file stays as it is, the picture's file is reported `exists` and the picture moves back; a file
   whose old path is taken stays `moved` at its new path, or under its temporary name
-  (MOVE-002.15), and is logged. A program that does not take honeycomb's lock keeps a window of
+  (MOVE-002.15), and is logged. The wait for the name and the wait for a held file are at most 10 s
+  each. A program that does not take honeycomb's lock keeps a window of
   milliseconds between the look and the rename (ADR 0018)
 
 ## Out of scope

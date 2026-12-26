@@ -90,12 +90,15 @@ final class PhotoCopier {
 		$this->copyFiles($job, $userFolder, $target, $this->save($item->with(CopyPhotoResult::Copying, [], [])), $sources, $files, $plan, $inLibrary);
 	}
 
-	/** Removes the half copy a killed runner left and lets its photo wait again; a file that resists stays noted for *Undo* (MOVE-006.40). */
-	public function removeHalfCopy(CopyJob $job, Folder $userFolder): void {
+	/** Removes the half copy a killed runner left and lets its photo wait again; whether none is left, as a file that resists stays noted for *Undo* (MOVE-006.40). */
+	public function removeHalfCopy(CopyJob $job, Folder $userFolder): bool {
+		$whole = true;
 		foreach ($this->store->items($job->id, [CopyPhotoResult::Copying]) as $item) {
 			$left = $this->removeCopies($job->userId, $userFolder, $item->created);
 			$this->save($item->with($left === [] ? CopyPhotoResult::Pending : CopyPhotoResult::Copying, [], $left));
+			$whole = $whole && $left === [];
 		}
+		return $whole;
 	}
 
 	/**
