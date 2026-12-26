@@ -33,7 +33,7 @@ just before, the last copy is never removed and everything can be restored.
   read it says "Reading the ratings, labels and tags of the copies…" and the destructive button is
   blocked with that reason; *Cancel* works. Groups that cannot be read are counted: "The ratings,
   labels and tags of 2 groups could not be read. A group that still cannot be read when the cleanup
-  reaches it keeps its copies."
+  reaches it keeps its copies." "Nothing to merge" is said only when every group was read.
 - **What the copies hold.** The listing knows ratings, labels and tags only from the XMP cache, which
   holds nothing of a folder never opened. So both the confirmation and the job read the sidecars of
   every copy of the group, and the embedded XMP of a JPEG without a sidecar of its own (TAGS-002),
@@ -316,8 +316,9 @@ just before, the last copy is never removed and everything can be restored.
 
 - **Given** a group in which a copy's sidecar or embedded XMP cannot be read
 - **When** the cleanup is confirmed
-- **Then** the confirmation counts the group as not readable, the cleanup trashes nothing of it and
-  reports *its metadata could not be merged*, and the other groups go
+- **Then** the confirmation counts the group as not readable and never says "Nothing to merge", the
+  cleanup trashes nothing of it and reports *its metadata could not be merged*, and the other groups
+  go
 
 ### DUPLICATES-006.24 – A removed RAW has its equal in the keeper
 

@@ -52,12 +52,12 @@ onBeforeUnmount(() => {
 
 const readable = computed(() => (merges.value ?? []).filter((each) => each !== null))
 const unread = computed(() => (merges.value ?? []).length - readable.value.length)
-/** What the merge writes, of the groups that could be read; null when none could. */
+/** What the merge writes, of the groups that could be read; null when that is nothing and a group is unread. */
 const merge = computed(() => {
 	if (merges.value === null) {
 		return readingMergeText()
 	}
-	if (readable.value.length === 0) {
+	if (unread.value > 0 && readable.value.every(mergeIsEmpty)) {
 		return null
 	}
 	return props.removals.length === 1
