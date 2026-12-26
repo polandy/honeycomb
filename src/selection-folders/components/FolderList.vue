@@ -14,6 +14,7 @@ import FolderPlace from './FolderPlace.vue'
 import { blockedTip, tip } from '../../shared/tooltip-flow.ts'
 import { folderPlace } from '../folder-place.ts'
 import { removeEmptyFolderText, resolvedStateText } from '../selection-folders-move-text.ts'
+import { nothingToTrashStateText } from '../selection-folders-step-text.ts'
 import { includeFolderText, notScannedText, photosText, totalsText } from '../selection-folders-text.ts'
 
 const props = defineProps<{
@@ -40,11 +41,16 @@ const emit = defineEmits<{
 
 const rows = computed(() => props.preview.folders.filter((row) => (!props.running || row.folder.scanned) && (props.only === null || props.only === undefined || props.only.has(row.folder.folderId))))
 
-/** The resolved state of a folder row, null for any other. */
-function resolved(folderId: number) {
-	const state = props.states?.get(folderId)
-	return state?.kind === 'resolved' ? state : null
-}
+/** What a row says once its folder is done with step 2, by folder id (SELFOLDERS-006.6, 006.10). */
+const doneRows = computed(() => {
+	const texts = new Map<number, { text: string, empty: boolean }>()
+	for (const [folderId, state] of props.states ?? []) {
+		if ('left' in state) {
+			texts.set(folderId, { text: state.kind === 'resolved' ? resolvedStateText(state.at, state.left) : nothingToTrashStateText(state.left), empty: state.empty })
+		}
+	}
+	return texts
+})
 </script>
 
 <template>
@@ -77,10 +83,10 @@ function resolved(folderId: number) {
 					<span class="folder-list__count">{{ row.folder.scanned ? photosText(row.verdicts.length) : notScannedText() }}</span>
 					<ClassBar v-if="row.folder.scanned && row.verdicts.length > 0" :counts="row.counts" />
 				</button>
-				<template v-if="resolved(row.folder.folderId) !== null">
-					<span class="folder-list__state" data-folder-state>{{ resolvedStateText(resolved(row.folder.folderId)!.at, resolved(row.folder.folderId)!.left) }}</span>
+				<template v-if="doneRows.has(row.folder.folderId)">
+					<span class="folder-list__state" data-folder-state>{{ doneRows.get(row.folder.folderId)!.text }}</span>
 					<NcButton
-						v-if="resolved(row.folder.folderId)!.empty && props.canRemove"
+						v-if="doneRows.get(row.folder.folderId)!.empty && props.canRemove"
 						class="folder-list__remove"
 						variant="tertiary"
 						v-bind="tip(removeEmptyFolderText())"

@@ -13,6 +13,7 @@ use OCA\Honeycomb\Tests\Service\FakeActor;
 use OCA\Honeycomb\Tests\Service\FakeTree;
 use OCA\Honeycomb\Tests\Service\RecordsAudit;
 use OCA\Honeycomb\Tests\Service\Trash\OrphanedJobFixture;
+use OCP\Files\ISetupManager;
 use OCP\IUser;
 use OCP\IUserManager;
 use PHPUnit\Framework\TestCase;
@@ -32,7 +33,7 @@ final class TrashOrphanedSidecarsTest extends TestCase {
 	private function cron(?LoggerInterface $logger = null): TrashOrphanedSidecars {
 		$users = $this->createStub(IUserManager::class);
 		$users->method('get')->willReturnCallback(fn (string $uid): ?IUser => $uid === 'alice' ? $this->treeUser() : null);
-		return new TrashOrphanedSidecars($this->jobTime(), $this->job(), $users, $this->actingUser(), $logger ?? $this->createStub(LoggerInterface::class));
+		return new TrashOrphanedSidecars($this->jobTime(), $this->job(), $users, $this->actingUser(), $this->createStub(ISetupManager::class), $logger ?? $this->createStub(LoggerInterface::class));
 	}
 
 	private function runCron(TrashOrphanedSidecars $cron): void {
@@ -65,6 +66,26 @@ final class TrashOrphanedSidecarsTest extends TestCase {
 		$this->assertSame([], $this->trashed);
 	}
 
+	// spec: XMP-009.31
+	public function testTheFileSystemIsTornDownBeforeEachUsersJob(): void {
+		$this->addFiles([1 => '/P/a.xmp', 2 => '/P/b.xmp']);
+		$this->job()->start($this->treeUser(), '/P', $this->confirmed(1, 2));
+		$this->jobStore->stored['bob'] = $this->jobStore->stored['alice'];
+		$bob = $this->createStub(IUser::class);
+		$bob->method('getUID')->willReturn('bob');
+		$users = $this->createStub(IUserManager::class);
+		$users->method('get')->willReturnCallback(fn (string $uid): IUser => $uid === 'alice' ? $this->treeUser() : $bob);
+		$trashedBefore = [];
+		$setup = $this->createStub(ISetupManager::class);
+		$setup->method('tearDown')->willReturnCallback(function () use (&$trashedBefore): void {
+			$trashedBefore[] = $this->trashed;
+		});
+
+		$this->runCron(new TrashOrphanedSidecars($this->jobTime(), $this->job(), $users, $this->actingUser(), $setup, $this->createStub(LoggerInterface::class)));
+
+		$this->assertSame([[], [1, 2]], $trashedBefore);
+	}
+
 	// spec: XMP-009.27
 	public function testAJobThatCannotGoOnIsLoggedAndTheRunEnds(): void {
 		$this->addFiles([1 => '/P/a.xmp']);
@@ -88,7 +109,7 @@ final class TrashOrphanedSidecarsTest extends TestCase {
 			$this->jobClock->now += TrashOrphanedSidecars::BUDGET_SECONDS;
 			return null;
 		});
-		$cron = new TrashOrphanedSidecars($this->jobTime(), $this->job(), $users, $this->actingUser(), $this->createStub(LoggerInterface::class));
+		$cron = new TrashOrphanedSidecars($this->jobTime(), $this->job(), $users, $this->actingUser(), $this->createStub(ISetupManager::class), $this->createStub(LoggerInterface::class));
 
 		$this->runCron($cron);
 
@@ -96,7 +117,7 @@ final class TrashOrphanedSidecarsTest extends TestCase {
 		$this->assertArrayHasKey('alice', $this->jobStore->stored);
 	}
 
-	// spec: XMP-009.31
+	// spec: XMP-009.33
 	public function testEachUsersSidecarsAreTrashedInThatUsersNameAndNobodyIsNamedAfter(): void {
 		$this->addFiles([1 => '/P/a.xmp', 2 => '/Q/b.xmp']);
 		$this->job()->start($this->treeUser(), '/Q', $this->confirmed(2));
@@ -114,14 +135,14 @@ final class TrashOrphanedSidecarsTest extends TestCase {
 			};
 		}
 
-		$this->runCron(new TrashOrphanedSidecars($this->jobTime(), $this->job(), $users, $this->actingUser(), $this->createStub(LoggerInterface::class)));
+		$this->runCron(new TrashOrphanedSidecars($this->jobTime(), $this->job(), $users, $this->actingUser(), $this->createStub(ISetupManager::class), $this->createStub(LoggerInterface::class)));
 
 		ksort($actors);
 		$this->assertSame([1 => 'alice', 2 => 'bob'], $actors);
 		$this->assertNull($this->actor);
 	}
 
-	// spec: XMP-009.31
+	// spec: XMP-009.33
 	public function testNobodyStaysNamedAfterAStepThatThrows(): void {
 		$this->addFiles([1 => '/P/a.xmp']);
 		$this->job()->start($this->treeUser(), '/P', $this->confirmed(1));

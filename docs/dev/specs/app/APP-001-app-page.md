@@ -281,7 +281,9 @@ stays the same.
 - **When** its stored settings and, where they ask for it, the Immich offer have answered, so the
   start has decided between *Folders* and Immich (IMMICH-001.22); no folder set is still being
   listed; and the decided count is final or known to stay unknown (DECISIONS-002.26): the first
-  read of the folder rows has answered or failed, and the open set's sidecars are read
+  read of the folder rows has answered or failed, and every sidecar and embedded XMP whose cache
+  row does not state its decision is read (XMP-006.7); a read for the edit alone does not count
+  (XMP-006.15)
 - **Then** its root carries `data-settled`, before that it does not, and it loses it again while a
   folder set is listed or its count is read; the browser tests wait for it, bounded by the test's
   timeout, like the statistics page's own
@@ -455,3 +457,4 @@ stays the same.
 | 2026-12-19 | A bottom sheet no longer shifts the page behind it down on a phone (APP-001.24) |
 | 2026-12-22 | The navigation entry *Cull* beside *Browse*; both switch the view (APP-001.38, BROWSE-002, honeycomb-603) |
 | 2026-12-25 | `data-settled` waits for the listing and the final decided count (APP-001.27) |
+| 2026-12-26 | `data-settled` does not wait for sidecars read again for their edit (APP-001.27) |

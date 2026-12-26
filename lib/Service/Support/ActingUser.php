@@ -9,7 +9,7 @@ namespace OCA\Honeycomb\Service\Support;
 
 use OCP\Activity\IManager;
 
-/** Names the user a background job works for, so Nextcloud's activity does not record a "remote account" (DELETE-005.56). */
+/** Names the user a background job works for, so Nextcloud's activity does not record a "remote account" (DELETE-005.57). */
 final class ActingUser {
 	/** @psalm-suppress PossiblyUnusedMethod Nextcloud constructs it. */
 	public function __construct(

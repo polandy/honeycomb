@@ -13,7 +13,7 @@ use PHPUnit\Framework\TestCase;
 final class ActingUserTest extends TestCase {
 	use FakeActor;
 
-	// spec: DELETE-005.56
+	// spec: DELETE-005.57
 	public function testTheUserIsTheActorDuringTheWorkAndNobodyAfter(): void {
 		$seen = $this->actingUser()->run('alice', fn (): ?string => $this->actor);
 
@@ -21,7 +21,7 @@ final class ActingUserTest extends TestCase {
 		$this->assertNull($this->actor);
 	}
 
-	// spec: DELETE-005.56
+	// spec: DELETE-005.57
 	public function testAnActorNamedBeforeIsPutBack(): void {
 		$acting = $this->actingUser();
 
@@ -33,7 +33,7 @@ final class ActingUserTest extends TestCase {
 		$this->assertSame(['alice', 'carol'], $seen);
 	}
 
-	// spec: DELETE-005.56
+	// spec: DELETE-005.57
 	public function testTheActorIsPutBackAfterWorkThatThrows(): void {
 		$failure = new \RuntimeException('boom');
 

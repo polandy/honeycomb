@@ -165,7 +165,7 @@ function onKeydown(event: KeyboardEvent) {
 	padding-block: var(--default-grid-baseline);
 }
 
-/* One row on every width; a narrow one scrolls, as in the mockup. */
+/* One row in the sheet, which scrolls, as in the mockup. */
 .crop-tools__chips {
 	display: flex;
 	gap: var(--default-grid-baseline);
@@ -186,6 +186,18 @@ function onKeydown(event: KeyboardEvent) {
 
 .crop-tools__actions {
 	flex-wrap: wrap;
+}
+
+/* The side panel shows every chip, so the row wraps (EDIT-005.10). */
+.edit-panel--panel .crop-tools__chips {
+	flex-wrap: wrap;
+	align-items: flex-start;
+}
+
+.edit-panel--panel .crop-tools__group {
+	flex: 1 1 0;
+	flex-wrap: wrap;
+	min-width: 0;
 }
 
 .crop-tools .crop-tools__button {

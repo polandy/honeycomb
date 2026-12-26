@@ -83,7 +83,9 @@ a folder offers **Delete 96 rejected…** for that folder. Both open the same di
 5. The result names what moved, the photos that stayed because someone changed them meanwhile, and
    the files that could not move, with the reason; each reason has its own words, and a delete the
    server did not take says so for the whole run. When a step of the run moves no file, the server
-   logs a warning with the count of each result, for the administrator. **Restore N** brings the
+   logs a warning with the count of each result, for the administrator. A file Nextcloud deleted
+   without keeping it in the trash bin counts as not moved, and the server logs an error with its
+   file id. **Restore N** brings the
    moved photos back from the trash bin, rejected again; the toast after **Close**
    offers *Restore* too.
    honeycomb sends a large delete, and a large move of orphaned sidecars, in parts of at most
