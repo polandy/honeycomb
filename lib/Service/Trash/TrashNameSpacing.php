@@ -101,11 +101,11 @@ final class TrashNameSpacing {
 	 * @psalm-suppress ArgumentTypeCoercion The storage class belongs to another app, which psalm does not load.
 	 */
 	private static function bins(string $user, Node $node): array {
-		$bins = [UserLockKey::of(self::LOCK_PREFIX, $user)];
+		$bins = [self::lockKey($user)];
 		try {
 			$bins[] = $node->getStorage()->instanceOfStorage(TrashBinGuard::TEAM_FOLDER_STORAGE)
 				? self::TEAM_LOCK_PREFIX . (int)$node->getMountPoint()->getNumericStorageId()
-				: UserLockKey::of(self::LOCK_PREFIX, $node->getOwner()?->getUID() ?? $user);
+				: self::lockKey($node->getOwner()?->getUID() ?? $user);
 		} catch (NotFoundException|InvalidPathException|StorageNotAvailableException) {
 			// The delete meets the same failure and reports it.
 			return $bins;
@@ -188,6 +188,11 @@ final class TrashNameSpacing {
 			}
 			throw new LockedException($key, $e);
 		}
+	}
+
+	/** The lock of a user's trash bin. */
+	public static function lockKey(string $userId): string {
+		return UserLockKey::of(self::LOCK_PREFIX, $userId);
 	}
 
 	private static function endKey(string $bin, string $name): string {

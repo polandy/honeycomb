@@ -9,7 +9,7 @@ namespace OCA\Honeycomb\Tests\SelectionFolders;
 
 use OCA\Honeycomb\SelectionFolders\NodeFolderTrasher;
 use OCA\Honeycomb\Service\Files\UserPhotos;
-use OCA\Honeycomb\Service\Support\UserLockKey;
+use OCA\Honeycomb\Service\Trash\TrashNameSpacing;
 use OCA\Honeycomb\Service\Trash\TrashResult;
 use OCA\Honeycomb\Tests\Service\FakeLocks;
 use OCA\Honeycomb\Tests\Service\Folder\FolderTreeFixture;
@@ -44,7 +44,7 @@ final class NodeFolderTrasherTest extends TestCase {
 	// spec: DELETE-001.25
 	public function testAFolderAnswersLockedWhileAnotherRequestDeletesForTheWholeWait(): void {
 		$this->addFolders('/2019/best');
-		$this->spacingLocks = new FakeLocks([UserLockKey::of('honeycomb/trash/', 'alice')]);
+		$this->spacingLocks = new FakeLocks([TrashNameSpacing::lockKey('alice')]);
 
 		$this->assertSame(TrashResult::Locked, $this->trasher()->trash($this->user(), $this->folderIds['/2019/best']));
 		$this->assertSame([], $this->deleted);

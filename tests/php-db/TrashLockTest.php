@@ -9,7 +9,6 @@ namespace OCA\Honeycomb\DbTests;
 
 use OCA\Honeycomb\Service\Support\LockWait;
 use OCA\Honeycomb\Service\Support\Pause;
-use OCA\Honeycomb\Service\Support\UserLockKey;
 use OCA\Honeycomb\Service\Trash\TrashNameSpacing;
 use OCA\Honeycomb\Tests\Immich\FakeCacheFactory;
 use OCP\AppFramework\Utility\ITimeFactory;
@@ -48,7 +47,7 @@ final class TrashLockTest extends DbTestCase {
 	}
 
 	private static function userLock(): string {
-		return UserLockKey::of('honeycomb/trash/', 'alice');
+		return TrashNameSpacing::lockKey('alice');
 	}
 
 	private function named(string $name): File {

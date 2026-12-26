@@ -37,7 +37,6 @@ final class ServerHashRunTest extends TestCase {
 
 	/** Seconds each photo takes to load and hash. */
 	private const int SECONDS_PER_PHOTO = 10;
-	private const string LOCK = 'honeycomb/hash-run/alice';
 
 	private FakeVisualHashStore $store;
 	private FakeHashFailureStore $failures;
@@ -126,7 +125,7 @@ final class ServerHashRunTest extends TestCase {
 		$this->assertSame(HashRunStatus::Done, $state->status);
 		$this->assertSame([3, 3, 0, true], [$state->found, $state->hashed, $state->failed, $state->listed]);
 		$this->assertEquals($state, $this->states->get('alice', '/Photos'));
-		$this->assertSame([self::LOCK], $this->locks->released);
+		$this->assertSame([ServerHashRun::lockKey('alice')], $this->locks->released);
 	}
 
 	// spec: SERIES-011.3
@@ -165,7 +164,7 @@ final class ServerHashRunTest extends TestCase {
 		$broken = $this->states->get('alice', '/Photos');
 		$this->assertNotNull($broken);
 		$this->assertSame([HashRunStatus::Failed, 'error', 'IMG_0002.JPG', 2], [$broken->status, $broken->reason, $broken->cursor, $broken->hashed]);
-		$this->assertSame([self::LOCK], $this->locks->released);
+		$this->assertSame([ServerHashRun::lockKey('alice')], $this->locks->released);
 
 		unset($this->failing[3]);
 		$this->loaded = [];
@@ -232,7 +231,7 @@ final class ServerHashRunTest extends TestCase {
 
 	// spec: SERIES-011.5
 	public function testDoesNothingWhileAnotherRunOfTheUserHoldsTheLock(): void {
-		$this->locks->held[self::LOCK] = 2;
+		$this->locks->held[ServerHashRun::lockKey('alice')] = 2;
 
 		$state = $this->hashRun(['/Photos' => $this->photos(3)]);
 
@@ -291,7 +290,7 @@ final class ServerHashRunTest extends TestCase {
 		$this->assertNotNull($state);
 		$this->assertSame([HashRunStatus::Failed, 'folder-not-found'], [$state->status, $state->reason]);
 		$this->assertEquals($state, $this->states->get('alice', '/Photos'));
-		$this->assertSame([self::LOCK], $this->locks->released);
+		$this->assertSame([ServerHashRun::lockKey('alice')], $this->locks->released);
 	}
 
 	// spec: SERIES-011.7

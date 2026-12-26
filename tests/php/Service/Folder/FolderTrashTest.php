@@ -13,9 +13,9 @@ use OCA\Honeycomb\Service\Folder\FolderTrashOutcome;
 use OCA\Honeycomb\Service\Safety\OriginalsGuard;
 use OCA\Honeycomb\Service\Safety\OriginalsProtectedException;
 use OCA\Honeycomb\Service\Settings\SettingsService;
-use OCA\Honeycomb\Service\Support\UserLockKey;
 use OCA\Honeycomb\Service\Trash\RestoreResult;
 use OCA\Honeycomb\Service\Trash\TrashBinGuard;
+use OCA\Honeycomb\Service\Trash\TrashNameSpacing;
 use OCA\Honeycomb\Tests\Service\FakeLocks;
 use OCA\Honeycomb\Tests\Service\FakeTrashBinItems;
 use OCA\Honeycomb\Tests\Service\SpacesTrashNames;
@@ -217,7 +217,7 @@ final class FolderTrashTest extends TestCase {
 
 	// spec: DELETE-001.25
 	public function testAFolderAnswersLockedWhileAnotherRequestDeletesForTheWholeWait(): void {
-		$this->spacingLocks = new FakeLocks([UserLockKey::of('honeycomb/trash/', 'alice')]);
+		$this->spacingLocks = new FakeLocks([TrashNameSpacing::lockKey('alice')]);
 
 		$this->assertRefused(FolderTrashOutcome::Locked, $this->trip());
 	}
