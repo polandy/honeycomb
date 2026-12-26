@@ -39,6 +39,7 @@ describe('pairPictures naming scheme', () => {
 		['both kinds, so no scheme', ['a/IMG_1.NEF', 'a/IMG_1.xmp', 'a/IMG_2.NEF', 'a/IMG_2.NEF.xmp'], [false, false]],
 		['no sidecar', ['a/IMG_1.NEF', 'a/IMG_2.NEF'], [false, false]],
 		['darktable duplicates only', ['a/IMG_1.NEF', 'a/IMG_1_01.NEF.xmp'], [false]],
+		['an ambiguous single\'s own sidecar, which says nothing about the naming', ['a/IMG_1.NEF', 'a/IMG_1.xmp', 'a/IMG_2.JPG', 'a/IMG_2.jpg', 'a/IMG_2.JPG.xmp'], [true, true, true]],
 		['another folder with shared sidecars', ['a/IMG_1.NEF', 'b/IMG_1.NEF', 'b/IMG_1.xmp'], [false, true]],
 	])('%s', (_, paths, expectedSchemes) => {
 		expect(schemeOf(paths)).toEqual(expectedSchemes)

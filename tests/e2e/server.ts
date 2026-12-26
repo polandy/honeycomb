@@ -38,6 +38,15 @@ export function occ(args: string[], env: Record<string, string> = {}): string {
 	return result.stdout
 }
 
+/** Runs honeycomb's timed background job `name` once now, as a cron run would. */
+export function runBackgroundJob(name: string): void {
+	const jobs = JSON.parse(occ(['background-job:list', `--class=OCA\\Honeycomb\\BackgroundJob\\${name}`, '--output=json'])) as { id: number }[]
+	if (jobs.length !== 1) {
+		throw new Error(`expected one background job ${name}, found ${jobs.length}`)
+	}
+	occ(['background-job:execute', String(jobs[0]!.id), '--force-execute'])
+}
+
 /** Runs a shell script in the e2e container as the web server user; a failure names the exit code and stderr. */
 export function containerShell(script: string): void {
 	const result = spawnSync('docker', ['exec', '-u', 'www-data', CONTAINER, 'sh', '-c', script], { encoding: 'utf8' })
