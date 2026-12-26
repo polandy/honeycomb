@@ -296,8 +296,8 @@ jobs:
           PART_ARGS: ${{ matrix.part == 'upgrade' && env.UPGRADE_ARGS || env.REST_ARGS }}
       - run: scripts/no-root-files.sh
 
-  typescript:
-    name: TypeScript
+  typescript-static:
+    name: TypeScript static checks
     needs: changes
     if: needs.changes.outputs.ts == 'true'
     runs-on: ubuntu-24.04
@@ -320,7 +320,74 @@ jobs:
       - run: scripts/unused-exports.sh
       - run: npx eslint
       - run: npx vue-tsc
-      - run: npx vitest run --coverage
+
+  typescript-tests:
+    name: TypeScript tests ${{ matrix.shard }}/${{ strategy.job-total }}
+    needs: changes
+    if: needs.changes.outputs.ts == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - id: modules
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: node_modules
+          key: node-modules-node24-${{ hashFiles('package-lock.json') }}
+      - if: steps.modules.outputs.cache-hit != 'true'
+        run: npm ci
+      - env:
+          SHARD: ${{ matrix.shard }}
+          SHARDS: ${{ strategy.job-total }}
+        run: npx vitest run --config tests/js/vitest.shard.config.ts --coverage --shard="$SHARD/$SHARDS" --outputFile="build/vitest-blobs/blob-$SHARD-$SHARDS.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: vitest-blob-${{ matrix.shard }}
+          path: build/vitest-blobs
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 7
+
+  typescript:
+    name: TypeScript
+    needs: [changes, typescript-static, typescript-tests]
+    # always(): the CI gate passes a skip, so a skipped upstream job must turn this one red.
+    if: always() && needs.changes.outputs.ts == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - id: modules
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: node_modules
+          key: node-modules-node24-${{ hashFiles('package-lock.json') }}
+      - if: steps.modules.outputs.cache-hit != 'true'
+        run: npm ci
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: vitest-blob-*
+          path: build/vitest-blobs
+          merge-multiple: true
+      - env:
+          RESULTS: ${{ needs.typescript-static.result }} ${{ needs.typescript-tests.result }}
+        run: scripts/vitest-merge.sh build/vitest-blobs
 
   xmp-interop:
     name: XMP read back with ExifTool and Exiv2
@@ -547,7 +614,7 @@ jobs:
 
   gate:
     name: CI gate
-    needs: [changes, markdown, workflows, reuse, conventions, php, php-coverage, php-db, typescript, xmp-interop, e2e, package-install, mutation-safety-php, mutation-safety-ts]
+    needs: [changes, markdown, workflows, reuse, conventions, php, php-coverage, php-db, typescript-static, typescript-tests, typescript, xmp-interop, e2e, package-install, mutation-safety-php, mutation-safety-ts]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5

@@ -42,5 +42,18 @@ fi
 printf '%s\n' "$files" | SPEC_MESSAGE=$messages "$dir/doc-duty.sh" ||
   fail "Before the push, add the 'Docs-Unchanged:' line to a commit body: this check does not read the description."
 
+# A push to an open pull request starts the screenshots check at once, so what it reads must be there already (§2.7).
+branch=$(git branch --show-current)
+shots() { printf '%s\n' "$files" | SPEC_HEAD_REF=$branch PULL_REQUEST_BODY=$1 SCREENSHOT_COMMENTS=$2 "$dir/check-pr-screenshots.sh"; }
+if git rev-parse -q --verify "refs/remotes/origin/$branch" >/dev/null && ! shots '' '' >/dev/null; then
+  if pr=$(gh pr list --head "$branch" --state open --json number --jq '.[0].number // empty') &&
+    { [ -z "$pr" ] || { body=$(gh pr view "$pr" --json body --jq .body) &&
+      comments=$(gh pr view "$pr" --json comments --jq '.comments[].body'); }; }; then
+    [ -z "$pr" ] || shots "$body" "$comments" || failed=1
+  else
+    fail "UI paths changed on a pushed branch, but gh could not read its pull request: the screenshots are unchecked."
+  fi
+fi
+
 [ "$failed" -eq 0 ] && echo "ok: pre-push checks"
 exit $failed
