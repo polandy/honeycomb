@@ -37,7 +37,7 @@ final class LibraryFolderService {
 	public const int MAX_LIMIT = 200;
 	private const string NUMBER = '/^\d+$/';
 	/** Goes before a summary's etag; raise it when a scan counts differently, so every summary is taken again. */
-	private const string SUMMARY_REVISION = 'v2:';
+	private const string SUMMARY_REVISION = 'v3:';
 
 	/** @psalm-suppress PossiblyUnusedMethod Nextcloud constructs it. */
 	public function __construct(
@@ -118,7 +118,12 @@ final class LibraryFolderService {
 	 */
 	private function summarise(IUser $user, array $folders, \DateTimeZone $zone): array {
 		$byFolder = [];
-		$photos = $this->files->photoFiles(array_map(static fn (LibraryFolder $folder): int => $folder->fileId, $folders));
+		$ids = array_map(static fn (LibraryFolder $folder): int => $folder->fileId, $folders);
+		$photos = $this->files->photoFiles($ids);
+		$sidecars = [];
+		foreach ($this->files->sidecarFiles($ids) as $sidecar) {
+			$sidecars[$sidecar['parent']][] = ['fileId' => $sidecar['fileId'], 'name' => $sidecar['name']];
+		}
 		$this->backfill->queueRows($user, $photos);
 		$times = $this->captureTimes->of(array_column($photos, 'fileId'));
 		foreach ($photos as $photo) {
@@ -126,9 +131,9 @@ final class LibraryFolderService {
 		}
 		$now = $this->time->getTime();
 		$extensions = PairingExtensions::defaults();
-		return array_map(static function (LibraryFolder $folder) use ($byFolder, $now, $extensions, $zone): FolderSummary {
+		return array_map(static function (LibraryFolder $folder) use ($byFolder, $sidecars, $now, $extensions, $zone): FolderSummary {
 			$tally = FolderTally::of($byFolder[$folder->fileId] ?? [], $extensions, $zone);
-			return new FolderSummary($folder->fileId, self::summaryEtag($folder), $tally['photos'], $tally['bytes'], $tally['rawBytes'], $tally['bursts'], $tally['oldest'], $tally['newest'], $tally['lastActivity'], $now, FolderPreviews::pick($byFolder[$folder->fileId] ?? [], $extensions), $tally['shotDays']);
+			return new FolderSummary($folder->fileId, self::summaryEtag($folder), $tally['photos'], $tally['bytes'], $tally['rawBytes'], $tally['bursts'], $tally['oldest'], $tally['newest'], $tally['lastActivity'], $now, FolderPreviews::pick($byFolder[$folder->fileId] ?? [], $extensions, $sidecars[$folder->fileId] ?? []), $tally['shotDays']);
 		}, $folders);
 	}
 
@@ -175,6 +180,7 @@ final class LibraryFolderService {
 			'newest' => $summary->newest,
 			'lastActivity' => $summary->lastActivity,
 			'previews' => $summary->previews,
+			'scannedAt' => $summary->scannedAt,
 			'shotDays' => array_map(static fn (string $day, int $photos): array => ['day' => $day, 'photos' => $photos], array_keys($summary->shotDays), array_values($summary->shotDays)),
 			'picked' => $decisions['picked'] ?? 0,
 			'rejected' => $decisions['rejected'] ?? 0,

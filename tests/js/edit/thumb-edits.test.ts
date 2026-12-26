@@ -84,6 +84,23 @@ describe('the edits of photos that are not in the open folder', () => {
 		expect(texts(wrapper)).toEqual(['0 cropped 800', '0 cropped 800'])
 	})
 
+	// spec: FOLDERS-005.35
+	it('list the folder again once it was summarised anew, so a photo added since is found', async () => {
+		const added = listingEntry(2, '/Trip/IMG_2.JPG', { width: 800, height: 400 })
+		const entries = [listingEntry(1, '/Trip/IMG_1.JPG', { width: 800, height: 400 })]
+		const { context } = fakeEditContext()
+		Object.assign(context.app, { listEntries: async () => ({ entries: [...entries] }) })
+		context.photos.sizeOf = async (picture) => ({ width: imageMember(picture).width ?? SIZE.width, height: imageMember(picture).height ?? SIZE.height })
+		const { wrapper, live } = mountWithEdit(View, { photos: [{ ...photoOf(1), version: 1 }] }, { context, provide: { [XMP_LOOKUP as symbol]: async (ids: readonly number[]) => ids.map((id) => row(id, LEFT_HALF)) } })
+		await flushPromises()
+
+		entries.push(added)
+		live.photos = [{ ...photoOf(1), version: 2 }, { ...photoOf(2), version: 2 }]
+		await flushPromises()
+
+		expect(texts(wrapper)).toEqual(['0 cropped 800', '0 cropped 800'])
+	})
+
 	// spec: EDIT-007.2
 	it('show the plain picture of a cropped photo the listing lacks, and log it', async () => {
 		const { wrapper } = mountViews([[photoOf(1)]], async () => [row(101, LEFT_HALF)])

@@ -34,7 +34,7 @@ const REQUEST_FOLDERS = 500
 const ROW_NUMBERS = ['fileId', 'photos', 'bytes', 'rawBytes', 'picked', 'rejected', 'undecided', 'unflagged', 'bursts', 'permissions'] as const
 const ROW_TIMES = ['oldest', 'newest', 'lastActivity'] as const
 /** The RAW counts of a row, absent from a server before them (FOLDERS-005.29). */
-const ROW_OPTIONAL_NUMBERS = ['rawRemovable', 'rawRemovableBytes'] as const
+const ROW_OPTIONAL_NUMBERS = ['rawRemovable', 'rawRemovableBytes', 'scannedAt'] as const
 
 /** The page of the folders below `root` after the folder `cursor` names, `limit` folders at most when given. */
 export async function listLibraryFolders(root: string, cursor = 0, limit?: number): Promise<LibraryPage> {
@@ -150,6 +150,7 @@ function isFolderRow(value: unknown): value is FolderRow {
 /** Whether a value is one of a folder's preview pictures. */
 function isFolderPreview(value: unknown): value is FolderPreview {
 	return isRecord(value) && typeof value.fileId === 'number' && typeof value.mtime === 'number'
+		&& Array.isArray(value.sidecarIds) && value.sidecarIds.every((id) => typeof id === 'number')
 }
 
 /** Whether a value is one of a folder's shot days. */

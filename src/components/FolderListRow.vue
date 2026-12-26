@@ -14,7 +14,7 @@ import FolderSize from './FolderSize.vue'
 import { imageUrl } from '../api/index.ts'
 import { doneText, newBadgeText, photosText, reasonText, splitText, undecidedText } from '../folders/folders-text.ts'
 import { markDoneTip } from '../folders/grid-done-text.ts'
-import { folderName, isComplete, isRateable, newCount, percent } from '../logic/folder-row.ts'
+import { coverPictures, folderName, isComplete, isRateable, newCount, percent } from '../logic/folder-row.ts'
 import { PLAIN_TEXT, t } from '../shared/l10n.ts'
 import { tip } from '../shared/tooltip-flow.ts'
 import { rawBadgeText } from '../trash/raws-text.ts'
@@ -94,7 +94,7 @@ defineExpose({ focus })
 		@click="clickCard">
 		<FolderCover
 			class="folder-row__cover"
-			:previews="props.row.previews"
+			:previews="coverPictures(props.row)"
 			:done="!open"
 			:imageUrl="imageUrl" />
 		<div class="folder-row__head">

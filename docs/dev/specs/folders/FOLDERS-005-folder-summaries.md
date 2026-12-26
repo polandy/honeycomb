@@ -37,7 +37,10 @@ done status writes, the ranking and the screen follow in their own specs.
     rendered file (a RAW alone is no candidate), taken from the candidates in capture time order
     (those without one come last, in name order) at the first, the middle and the last place
     (the first and the last of two, the one of one); empty without a candidate. The scan takes
-    them from the files it reads anyway.
+    them from the files it reads anyway. Each preview also has `sidecarIds`: the file ids of its
+    picture's sidecars in that folder (paired as LISTING-002, without subfolders), in ascending
+    order and at most 4, by which the cover reads the edit (EDIT-007.2); kept in the column
+    `preview_sidecars` (ADR 0128).
   - `shotDays`: how many of its pictures were shot on each day, `{day: "YYYY-MM-DD", photos: n}`
     in day order, empty without a photo. A picture's shot time is its earliest member's capture
     time, else its earliest member's modification time; its day is the scanning user's day in their
@@ -54,8 +57,8 @@ done status writes, the ranking and the screen follow in their own specs.
     same on every page (FOLDERS-005.25, ADR 0068); a folder not yet summarised is not counted.
   - Each row: `fileId`, `root` and `path` (paths in the user's files, `/` first), `photos`,
     `bytes`, `rawBytes`, `bursts`, `oldest`, `newest`, `lastActivity`, `picked`, `rejected`,
-    `undecided`, `unflagged`, `previews` and `shotDays` (the summary's), `permissions` (the
-    folder's Nextcloud permission bits) and `done`:
+    `undecided`, `unflagged`, `previews`, `scannedAt` and `shotDays` (the summary's),
+    `permissions` (the folder's Nextcloud permission bits) and `done`:
     `{"by": <user id>, "at": <Unix seconds>, "photos": n}` when the folder is marked done, else
     `null`.
   - `picked` and `rejected`: the folder's pictures with that flag now (DECISIONS-001; a picture
@@ -253,6 +256,14 @@ done status writes, the ranking and the screen follow in their own specs.
 - **Then** the folder is summarised again, its videos counted as pictures; until then the stored
   values are listed
 
+### FOLDERS-005.35 – Previews name their sidecars
+
+- **Given** a folder of photos with sidecars, and a summary stored before previews named them
+- **When** a scan runs and the folders are listed
+- **Then** the folder is summarised again; each preview names the sidecars of its own picture in
+  its own folder, at most 4 of them, and `[]` without any; the row carries `scannedAt`, when the
+  summary was taken, and a cover reads its edits again once that changes
+
 ### FOLDERS-005.25 – Folders without photos are counted
 
 - **Given** summaries of two folders without photos and a folder without a summary yet
@@ -324,3 +335,4 @@ done status writes, the ranking and the screen follow in their own specs.
 | 2026-12-17 | `rawRemovable`, `rawRemovableBytes` and `rawsKeptAt` in the row, for *RAWs to decide* (FOLDERS-005.29, ADR 0114). |
 | 2026-12-04 | The scan runs as a background job too (FOLDERS-005.26, .27; review 2026-12-02 A2). |
 | 2026-12-12 | A complete scan queues the root's hashing (FOLDERS-005.27, DUPLICATES-001.1, ADR 0097). |
+| 2026-12-25 | Previews name their sidecars and the row carries `scannedAt`; summaries from before are scanned again (FOLDERS-005.35, ADR 0128). |

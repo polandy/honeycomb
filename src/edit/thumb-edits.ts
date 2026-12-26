@@ -35,6 +35,8 @@ export interface ThumbPhoto {
 	/** The photo file's ETag, or `mtime`, which versions its preview. */
 	readonly etag?: string | undefined
 	readonly mtime?: number | undefined
+	/** A new value reads the edit again, for a view that stays mounted. */
+	readonly version?: number | undefined
 }
 
 /** The file role and cache row kind of a sidecar, and the state of a row that was read. */
@@ -42,7 +44,7 @@ const SIDECAR = 'sidecar'
 const READ = 'read'
 
 /** A photo with the sidecars it is read by, which are read anew when they change. */
-const askedAs = ({ fileId, sidecarIds }: ThumbPhoto) => `${fileId}:${sidecarIds.join('+')}`
+const askedAs = ({ fileId, sidecarIds, version }: ThumbPhoto) => `${fileId}:${sidecarIds.join('+')}@${version ?? 0}`
 
 /** The photo a duplicate copy shows, with the sidecars among its files. */
 export function copyPhoto(copy: DuplicateCopy): ThumbPhoto | null {
@@ -156,7 +158,8 @@ export function useCachedThumbs(photos: () => readonly ThumbPhoto[]): (fileId: n
 	const context = useEditContext()
 	const lookup = inject(XMP_LOOKUP, lookupXmpCache)
 	const found = shallowRef<ReadonlyMap<number, ThumbEdit>>(new Map())
-	const asked = new Set<string>()
+	/** What each photo's edit was last asked by; an answer for anything older is dropped. */
+	const asked = new Map<number, string>()
 	const listings = new Map<string, Promise<readonly ListingEntry[]>>()
 
 	/** Shows the thumbnail of the photo, or lets it be plain again. */
@@ -170,11 +173,21 @@ export function useCachedThumbs(photos: () => readonly ThumbPhoto[]): (fileId: n
 		found.value = next
 	}
 
+	/** Whether the photo is still shown by these sidecars. */
+	const isCurrent = (photo: ThumbPhoto) => asked.get(photo.fileId) === askedAs(photo)
+
+	/** Lets the photo be plain and forgets what it was asked by. */
+	function forget({ fileId }: ThumbPhoto) {
+		asked.delete(fileId)
+		show(fileId, null)
+	}
+
 	/** The listed photo, which states the orientation and size a crop is read on. */
-	async function listed(app: EditContext['app'], { fileId, folder }: ThumbPhoto) {
+	async function listed(app: EditContext['app'], { fileId, folder, version }: ThumbPhoto) {
 		const path = `/${folder.replace(/^\//, '')}`
-		const listing = listings.get(path) ?? app.listEntries(path, false).then(({ entries }) => entries)
-		listings.set(path, listing)
+		const key = `${version ?? 0}:${path}`
+		const listing = listings.get(key) ?? app.listEntries(path, false).then(({ entries }) => entries)
+		listings.set(key, listing)
 		const entry = (await listing).find((each) => each.fileId === fileId)
 		if (entry === undefined) {
 			throw new Error(`The listing of "${path}" has no file ${fileId}`)
@@ -189,6 +202,9 @@ export function useCachedThumbs(photos: () => readonly ThumbPhoto[]): (fileId: n
 			return
 		}
 		let picture = pictureOf(photo)
+		if (!isCurrent(photo)) {
+			return
+		}
 		show(photo.fileId, { picture, edit: null })
 		let size = await sizeInTurn(editing, picture)
 		let parsed = editOfCache(text, size, RENDERED)
@@ -199,7 +215,9 @@ export function useCachedThumbs(photos: () => readonly ThumbPhoto[]): (fileId: n
 			parsed = editOfCache(text, size, RENDERED)
 		}
 		const edit = parsed === null ? null : inOrientation({ settings: parsed.settings, size, source: RENDERED, orientation: AS_STORED }, editing.photos.orientationOf(picture))
-		show(photo.fileId, edit === null ? null : { picture, edit })
+		if (isCurrent(photo)) {
+			show(photo.fileId, edit === null ? null : { picture, edit })
+		}
 	}
 
 	/** Reads the edits of the photos, each of which stays plain where its read fails. */
@@ -208,12 +226,12 @@ export function useCachedThumbs(photos: () => readonly ThumbPhoto[]): (fileId: n
 		try {
 			rows = await rowsOf(editing, lookup, wanted.flatMap(({ sidecarIds }) => sidecarIds))
 		} catch (error) {
-			wanted.forEach((photo) => asked.delete(askedAs(photo)))
+			wanted.filter(isCurrent).forEach(forget)
 			logger.warn('Could not read the edits of thumbnails; they show the photos without them', { error })
 			return
 		}
 		const byId = new Map(rows.map((row) => [row.fileId, row]))
-		await Promise.all(wanted.map(async (photo) => {
+		await Promise.all(wanted.filter(isCurrent).map(async (photo) => {
 			show(photo.fileId, null)
 			const text = photo.sidecarIds.map((id) => byId.get(id)).find((row) => row?.kind === SIDECAR && row.state === READ && row.edit !== null)?.edit
 			if (text === null || text === undefined) {
@@ -223,7 +241,9 @@ export function useCachedThumbs(photos: () => readonly ThumbPhoto[]): (fileId: n
 				await read(editing, photo, text)
 			} catch (error) {
 				logger.warn('Could not read the edit of a thumbnail; it shows the photo without it', { error })
-				show(photo.fileId, null)
+				if (isCurrent(photo)) {
+					show(photo.fileId, null)
+				}
 			}
 		}))
 	}
@@ -232,11 +252,12 @@ export function useCachedThumbs(photos: () => readonly ThumbPhoto[]): (fileId: n
 		if (context === null) {
 			return
 		}
-		const wanted = photos().filter((photo) => photo.sidecarIds.length > 0 && !asked.has(askedAs(photo)))
+		photos().filter((photo) => photo.sidecarIds.length === 0 && asked.has(photo.fileId)).forEach(forget)
+		const wanted = photos().filter((photo) => photo.sidecarIds.length > 0 && !isCurrent(photo))
 		if (wanted.length === 0) {
 			return
 		}
-		wanted.forEach((photo) => asked.add(askedAs(photo)))
+		wanted.forEach((photo) => asked.set(photo.fileId, askedAs(photo)))
 		fireAndLog(load(context, wanted), 'read the edits of thumbnails')
 	}, { immediate: true })
 

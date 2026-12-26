@@ -18,7 +18,7 @@ describe('FoldersScreen', () => {
 
 	// spec: FOLDERS-007.18
 	it('shows each row\'s previews as its cover and the icon for a folder without', async () => {
-		const previewed = row({ fileId: 8, path: '/Photos/Alps', previews: [{ fileId: 31, mtime: 5 }, { fileId: 32, mtime: 6 }, { fileId: 33, mtime: 7 }] })
+		const previewed = row({ fileId: 8, path: '/Photos/Alps', previews: [{ fileId: 31, mtime: 5, sidecarIds: [] }, { fileId: 32, mtime: 6, sidecarIds: [] }, { fileId: 33, mtime: 7, sidecarIds: [] }] })
 		const wrapper = mountScreen(fakeList([previewed, OPEN]))
 		await showSuggested(wrapper)
 
