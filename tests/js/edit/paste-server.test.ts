@@ -140,4 +140,34 @@ describe('pasteEdit against the server', () => {
 		expect(taken).toHaveLength(1)
 		expect(look(at, JPG)).toEqual(['+0.50', '+40'])
 	})
+
+	// spec: EDIT-006.12
+	it('gives each sidecar of a pair its own bytes back after a paste that needed a second write', async () => {
+		const at = server([JPG, CR3])
+		const jpg = at.text(JPG)
+		at.beforeNextSave(() => at.put(CR3, bytesOf('0.00', SHADOWS)))
+		const { written } = await paste(at, PAIR)
+		expect([look(at, JPG), look(at, CR3)]).toEqual([['+1.00', '+40'], ['+1.00', '+40']])
+
+		const { taken } = await takeBack(written, { context: at.context, onAnswer: () => undefined, isStopped: () => false })
+
+		expect(taken).toHaveLength(1)
+		expect([at.text(JPG), at.text(CR3)]).toEqual([jpg, new TextDecoder().decode(bytesOf('0.00', SHADOWS))])
+	})
+
+	// spec: EDIT-006.12
+	it('gives each sidecar its own bytes back when a failed paste is tried again and changes under the write', async () => {
+		const at = server([JPG, CR3])
+		const jpg = at.text(JPG)
+		at.locked.add(CR3)
+		const { tried } = await paste(at, PAIR)
+		at.locked.clear()
+		at.beforeNextSave(() => at.put(CR3, bytesOf('0.00', SHADOWS)))
+		const { written } = await paste(at, PAIR, tried)
+		expect(written).toHaveLength(1)
+
+		await takeBack(written, { context: at.context, onAnswer: () => undefined, isStopped: () => false })
+
+		expect([at.text(JPG), at.text(CR3)]).toEqual([jpg, new TextDecoder().decode(bytesOf('0.00', SHADOWS))])
+	})
 })
