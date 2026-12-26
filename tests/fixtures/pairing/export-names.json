@@ -1,0 +1,29 @@
+{
+  "comment": "Whether an exported copy would pair with a RAW beside it, run through the dialog's check and the server's guard (EDIT-008.18).",
+  "cases": [
+    { "name": "a RAW of the same name", "copy": "/P/IMG_1.jpg", "files": ["/P/IMG_1.NEF"], "pairs": true },
+    { "name": "another letter case", "copy": "/P/img_1.jpg", "files": ["/P/IMG_1.nef"], "pairs": true },
+    { "name": "another letter case of an umlaut", "copy": "/P/ähre.jpg", "files": ["/P/ÄHRE.NEF"], "pairs": true },
+    { "name": "a RAW that is not the exported original", "copy": "/P/DSC_7.jpg", "files": ["/P/IMG_1.NEF", "/P/DSC_7.CR3"], "pairs": true },
+    { "name": "two RAWs of the name", "copy": "/P/IMG_1.jpg", "files": ["/P/IMG_1.NEF", "/P/IMG_1.DNG"], "pairs": true },
+    { "name": "a name with a dot", "copy": "/P/IMG.1.jpg", "files": ["/P/IMG.1.NEF"], "pairs": true },
+    { "name": "a name of digits", "copy": "/P/100.jpg", "files": ["/P/100.NEF"], "pairs": true },
+    { "name": "a RAW in the root", "copy": "/IMG_1.jpg", "files": ["/IMG_1.NEF"], "pairs": true },
+    { "name": "an empty folder", "copy": "/P/IMG_1.jpg", "files": [], "pairs": false },
+    { "name": "a RAW of another name", "copy": "/P/IMG_1-edited.jpg", "files": ["/P/IMG_1.NEF", "/P/IMG_10.NEF"], "pairs": false },
+    { "name": "a RAW whose name only starts the same", "copy": "/P/IMG.jpg", "files": ["/P/IMG.1.NEF"], "pairs": false },
+    { "name": "files of the name that are no RAW", "copy": "/P/IMG_1.jpg", "files": ["/P/IMG_1.HEIC", "/P/IMG_1.xmp", "/P/IMG_1.mp4", "/P/IMG_1"], "pairs": false },
+    { "name": "a RAW in a subfolder of the same-folder mode", "copy": "/P/IMG_1.jpg", "files": ["/P/RAW/IMG_1.NEF"], "pairs": false },
+    { "name": "an extension the user added", "copy": "/P/IMG_1.jpg", "files": ["/P/IMG_1.X3F"], "settings": { "rawExtensions": ["x3f"], "renderedExtensions": ["jpg"] }, "pairs": true },
+    { "name": "an extension the user removed", "copy": "/P/IMG_1.jpg", "files": ["/P/IMG_1.NEF"], "settings": { "rawExtensions": ["x3f"], "renderedExtensions": ["jpg"] }, "pairs": false },
+    { "name": "JPEGs that pair with nothing", "copy": "/P/IMG_1.jpg", "files": ["/P/IMG_1.NEF"], "settings": { "rawExtensions": ["nef"], "renderedExtensions": ["heic"] }, "pairs": false },
+    { "name": "separate subfolders, from JPG to RAW", "copy": "/P/JPG/IMG_1.jpg", "files": ["/P/raw/IMG_1.NEF"], "settings": { "folderMode": { "kind": "separate-subfolders", "rawSubfolder": "RAW", "renderedSubfolder": "JPG" } }, "pairs": true },
+    { "name": "separate subfolders, from the folder above", "copy": "/P/IMG_1.jpg", "files": ["/P/RAW/IMG_1.NEF"], "settings": { "folderMode": { "kind": "separate-subfolders", "rawSubfolder": "RAW", "renderedSubfolder": "JPG" } }, "pairs": true },
+    { "name": "separate subfolders, to the folder above", "copy": "/P/JPG/IMG_1.jpg", "files": ["/P/IMG_1.NEF"], "settings": { "folderMode": { "kind": "separate-subfolders", "rawSubfolder": "RAW", "renderedSubfolder": "JPG" } }, "pairs": true },
+    { "name": "separate subfolders, into RAW itself", "copy": "/P/RAW/IMG_1.jpg", "files": ["/P/RAW/IMG_1.NEF"], "settings": { "folderMode": { "kind": "separate-subfolders", "rawSubfolder": "RAW", "renderedSubfolder": "JPG" } }, "pairs": true },
+    { "name": "separate subfolders in the root", "copy": "/JPG/IMG_1.jpg", "files": ["/RAW/IMG_1.NEF"], "settings": { "folderMode": { "kind": "separate-subfolders", "rawSubfolder": "RAW", "renderedSubfolder": "JPG" } }, "pairs": true },
+    { "name": "separate subfolders of an umlaut", "copy": "/P/Übersicht/IMG_1.jpg", "files": ["/P/ÄUSSERE/IMG_1.NEF"], "settings": { "folderMode": { "kind": "separate-subfolders", "rawSubfolder": "Äussere", "renderedSubfolder": "übersicht" } }, "pairs": true },
+    { "name": "separate subfolders, a RAW in an unrelated one", "copy": "/P/JPG/IMG_1.jpg", "files": ["/P/Other/IMG_1.NEF", "/P/RAW/IMG_2.NEF", "/Q/RAW/IMG_1.NEF"], "settings": { "folderMode": { "kind": "separate-subfolders", "rawSubfolder": "RAW", "renderedSubfolder": "JPG" } }, "pairs": false },
+    { "name": "separate subfolders without names", "copy": "/P/JPG/IMG_1.jpg", "files": ["/P/RAW/IMG_1.NEF"], "settings": { "folderMode": { "kind": "separate-subfolders", "rawSubfolder": " ", "renderedSubfolder": 7 } }, "pairs": true }
+  ]
+}
