@@ -15,7 +15,7 @@ or a single, each with its sidecars. Every later step culls pictures, never file
 Pairing is pure TypeScript (`src/logic/pairing.ts`) on the entries of LISTING-001 and the
 pairing settings (SETTINGS-001). The test vectors in `tests/fixtures/pairing/vectors.json` are
 shared with framehive and run by PHPUnit too
-(`tests/php/Domain/PairingVectorsTest.php`). The default extension lists live in
+(`tests/php/Domain/PairingVectorsTest.php`). The default extension lists and subfolder names live in
 `lib/Domain/pairing-extensions.json`, read by both the TypeScript and the PHP pairing; the PHP
 counts of LISTING-003 pair per folder and ignore the folder mode (ADR 0006).
 

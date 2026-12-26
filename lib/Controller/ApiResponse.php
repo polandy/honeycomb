@@ -14,6 +14,7 @@ use OCA\Honeycomb\Service\Copy\CopyJobRunningException;
 use OCA\Honeycomb\Service\Copy\QuotaExceededException;
 use OCA\Honeycomb\Service\Download\NothingToDownloadException;
 use OCA\Honeycomb\Service\Export\InvalidExportNameException;
+use OCA\Honeycomb\Service\Export\NameOfRawException;
 use OCA\Honeycomb\Service\Export\NoSpaceForExportException;
 use OCA\Honeycomb\Service\Export\NotAJpegException;
 use OCA\Honeycomb\Service\Export\UploadTooLargeException;
@@ -67,6 +68,7 @@ final class ApiResponse {
 		UploadTooLargeException::class => ApiError::TooLarge,
 		InvalidExportNameException::class => ApiError::Name,
 		NotAJpegException::class => ApiError::NotAJpeg,
+		NameOfRawException::class => ApiError::PairsWithRaw,
 		FolderNotWritableException::class => ApiError::FolderNotWritable,
 		FolderExistsException::class => ApiError::FolderExists,
 		GenericFileException::class => ApiError::Storage,

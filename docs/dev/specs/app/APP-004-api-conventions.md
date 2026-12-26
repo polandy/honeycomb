@@ -17,7 +17,8 @@ and one paging loop.
   `image-not-found` and `job-not-found` (`404`), `folder-not-readable`, `folder-not-writable` and
   `image-not-readable` (`403`), `protected` (`403`, ADR 0079), `trash-bin-disabled`,
   `folder-exists` and `job-running` (`409`), `too-large` (`413`), `quota` (`507`, MOVE-006), and
-  for an export `name` and `not-a-jpeg` (`400`, EDIT-008), which name no `reason`. A route
+  for an export `name` and `not-a-jpeg` (`400`, EDIT-008), which name no `reason`, and
+  `pairs-with-raw` (`409`, EDIT-008.18). A route
   may add fields; the Immich routes keep their own codes (IMMICH-001) and add `scope` to a `403`.
 - A paginated route takes `cursor` and answers `nextCursor`, `null` after the last page. The
   client hands `nextCursor` back as `cursor` and never reads inside it. No `cursor` asks for the
@@ -176,3 +177,4 @@ and one paging loop.
 | 2026-12-08 | The search route pages by the same cursor (APP-004.17, ADR 0092) |
 | 2026-12-18 | The reason `locked` for a folder pair handled in *Selection folders* (ADR 0121) |
 | 2026-12-25 | `name` and `not-a-jpeg` (`400`) of the export route (EDIT-008.14, task T26) |
+| 2026-12-26 | `pairs-with-raw` (`409`) of the export route (EDIT-008.18) |

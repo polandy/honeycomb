@@ -36,7 +36,7 @@ for the sizes up to 2560 px, and *Original* is
 replaced by *Full size*, offered where the device can develop the RAW at full resolution (EDIT-012.5
 to .8). The server stores the bytes through `OCP\Files`,
 create-only, through `POST /api/v1/exports` (ADR 0124). The copy is an ordinary photo afterwards:
-its stem differs, so it does not pair with the RAW, and it has no edit of its own. In this spec
+it never pairs with a RAW (*The name of a RAW*), and it has no edit of its own. In this spec
 *copy* means the **exported copy** (glossary), never the *Copy…* action of MOVE-006.
 
 **The name.** Checked without its fixed ending. The longest name is 250 bytes in UTF-8 with
@@ -47,6 +47,19 @@ and a dot or a space at the end are refused. A taken name that ends in `-<n>` co
 before it is shortened by whole characters, so the counted name also stays within 250 bytes. A
 number with leading zeros (`DSC-0412`) or of more than 15 digits is part of the name, not a
 counter.
+
+**The name of a RAW.** A copy never becomes the JPEG half of a pair, as deleting it would then
+delete the RAW too. A name is a RAW's when the pairing (LISTING-002) would join the copy with a RAW,
+the exported original or any other: the same base name in any letter case, by the user's extension
+lists, and in the mode *Separate subfolders* also with a RAW in the folder above or in the other
+subfolder. Two RAWs of one base name count as well. A typed name that is free and a RAW's is
+refused: the dialog says "{name} would pair with the RAW of that name. Choose another name." and the
+server refuses it by itself. A name honeycomb gives is never a RAW's: a counter skips it like a
+taken one, a default name that is a RAW's starts with a counter, in the dialog as long as that folder
+is chosen and the name is not typed, and so do the names of a selection. A download pairs with
+nothing, so it takes every name. While the folder's names load or cannot be read, the server's
+refusal is the check. The client and the server run the same vectors
+(`tests/fixtures/pairing/export-names.json`).
 
 **The size.** Every size starts from the size of the picture the edit is rendered from, turned as
 it is shown, and its crop. The device's limit is the longest edge in pixels it can render.
@@ -107,16 +120,17 @@ writing route and checks everything again, in this order:
 | a folder without the permission to create a file and to write its bytes | `folder-not-writable` | 403 |
 | bytes that do not start with `FF D8 FF` | `not-a-jpeg` | 400 |
 | less free space than the copy needs, now or while it is written | `quota` | 507 |
+| a free name that is a RAW's | `pairs-with-raw` | 409 |
 | any other failure of the storage | `storage` | 500 |
 
 A share that allows new files but no changes counts as not writable: Nextcloud would create the file
 and then refuse its bytes. The exports into one folder wait for each other. Under that lock the
-server lists the folder, takes the first free name, asks once more whether it is there, and creates
-an **empty** file. On a name that was taken in that moment Nextcloud's `newFile` without content does
-not fail and leaves the bytes alone, so a file that is not empty is somebody else's and the next name
-is tried, at most 100 times. Only then are the bytes written, into the node just created. A write
-that fails or stores fewer bytes removes that node, as long as it still has its file id. The audit
-line and the log name file ids, never the folder's path.
+server lists the folder, refuses the name of a RAW, takes the first free name, asks once more
+whether it is there, and creates an **empty** file. On a name that was taken in that moment
+Nextcloud's `newFile` without content does not fail and leaves the bytes alone, so a file that is
+not empty is somebody else's and the next name is tried, at most 100 times. Only then are the bytes
+written, into the node just created. A write that fails or stores fewer bytes removes that node, as
+long as it still has its file id. The audit line and the log name file ids, never the folder's path.
 
 An upload may be as large as the smaller of `upload_max_filesize` and `post_max_size`, 512 MB each
 in Nextcloud's images. The largest *Best* export of the test pictures is 302 kB (4800 × 3200 px,
@@ -325,6 +339,15 @@ anywhere, and data behind a JPEG's end is no error.
 - **When** the dialog opens
 - **Then** it lies inside the viewport without horizontal scroll
 
+### EDIT-008.18 – A copy never pairs with a RAW
+
+- **Given** a folder with a RAW, the exported original or another one, that the pairing would join
+  with a JPEG of the chosen name, in any letter case
+- **When** the user types that name, or a client sends it
+- **Then** the dialog disables *Export* and says why, and the server answers `pairs-with-raw` and
+  writes nothing; a default, counted or selection's name takes the next counter instead, and a
+  folder without such a RAW takes the name as it is
+
 ## Out of scope
 
 WebP and AVIF, the device's share sheet, export presets, replacing the original, server-side
@@ -342,3 +365,4 @@ it out of a selection.
 | 2026-12-25 | The dialog with the target *Download*, the render at full size and the measured canvas limit (task T25): .1 to .4, .10, .13, .17, the dialog's part of .6 and .9; *Nextcloud folder*, the default target, comes with T26 |
 | 2026-12-25 | The default target *Nextcloud folder* with its folder tree, the upload, *Undo* and the endpoint (task T26): .5, .7, .11, .12, .14, .15; the row *Folder* named LISTING-003, but the tree for one folder is MOVE-005's |
 | 2026-12-25 | The export of a selection as a background job (task T27): .16; decided there: a read-only photo is left out like a video, *Try again* includes the failed photos, and the grid lists the copies once the selection has ended |
+| 2026-12-26 | A copy never pairs with a RAW: .18, the code `pairs-with-raw`; decided there: it covers the subfolders of *Separate subfolders* and honeycomb's own names take a counter |
