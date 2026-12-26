@@ -8,10 +8,14 @@ import defaultExtensions from '../../lib/Domain/pairing-extensions.json' with { 
 import { parseFileName, splitFolder } from './file-name.ts'
 import { SIDECAR_EXTENSION, sidecarOwnerFinder } from './sidecars.ts'
 
+/** The folder modes: RAW and rendered files together, or each in its own subfolder. */
+export const SAME_FOLDER = 'same-folder'
+export const SEPARATE_SUBFOLDERS = 'separate-subfolders'
+
 /** Where a picture's RAW and rendered members sit (Q16). */
 export type FolderMode
-	= | { readonly kind: 'same-folder' }
-		| { readonly kind: 'separate-subfolders', readonly rawSubfolder: string, readonly renderedSubfolder: string }
+	= | { readonly kind: typeof SAME_FOLDER }
+		| { readonly kind: typeof SEPARATE_SUBFOLDERS, readonly rawSubfolder: string, readonly renderedSubfolder: string }
 
 /** The per-user settings pairing depends on (Q15, Q16). */
 export interface PairingSettings {
@@ -24,8 +28,11 @@ export interface PairingSettings {
 export const DEFAULT_PAIRING_SETTINGS: PairingSettings = {
 	rawExtensions: defaultExtensions.raw,
 	renderedExtensions: defaultExtensions.rendered,
-	folderMode: { kind: 'same-folder' },
+	folderMode: { kind: SAME_FOLDER },
 }
+
+/** The subfolder names of the same file, for a mode without names of its own. */
+export const SHARED_SUBFOLDERS = { rawSubfolder: defaultExtensions.subfolders.raw, renderedSubfolder: defaultExtensions.subfolders.rendered }
 
 /** Any listing entry; pairing reads only its path. */
 export interface PairingEntry {
@@ -50,10 +57,12 @@ export type Picture<T> = Members<T> & {
 /** Thrown when the extension lists make a file's role undefined. */
 export class PairingSettingsError extends Error {}
 
-type Role = 'raw' | 'rendered'
+const RAW_ROLE = 'raw'
+const RENDERED_ROLE = 'rendered'
+type Role = typeof RAW_ROLE | typeof RENDERED_ROLE
 
 /** The role a video takes in a picture: its rendered member. */
-const VIDEO_ROLE: Role = 'rendered'
+const VIDEO_ROLE: Role = RENDERED_ROLE
 
 /** The video extensions no list claimed: each is a rendered single that never pairs, as its key is its whole name (ADR 0125). */
 export const VIDEO_EXTENSIONS: readonly string[] = defaultExtensions.video
@@ -133,7 +142,7 @@ function countScheme<T>(schemes: Map<string, { shared: number, named: number }>,
 /** One draft for a pair or a single; every member alone when a role has more than one (Q14). */
 function draftsOf<T>(members: readonly Member<T>[]): Draft<T>[] {
 	const count = (role: Role) => members.filter((member) => member.role === role).length
-	return count('raw') > 1 || count('rendered') > 1
+	return count(RAW_ROLE) > 1 || count(RENDERED_ROLE) > 1
 		? members.map((member) => ({ members: [member], ambiguous: true }))
 		: [{ members, ambiguous: false }]
 }
@@ -151,8 +160,8 @@ function asSidecarOwner<T>({ members, ambiguous }: Draft<T>): SidecarOwner {
 
 /** The picture of a draft, named after its RAW member when it has one. */
 function picture<T>({ members, ambiguous }: Draft<T>, sidecars: readonly T[], sharedSidecars: boolean): Picture<T> {
-	const raw = members.find((member) => member.role === 'raw')
-	const rendered = members.find((member) => member.role === 'rendered')
+	const raw = members.find((member) => member.role === RAW_ROLE)
+	const rendered = members.find((member) => member.role === RENDERED_ROLE)
 	const named = raw ?? rendered!
 	const common = { folder: named.file.folder, baseName: named.file.baseName, sidecars, ambiguous, ...(sharedSidecars ? { sharedSidecars } : {}) }
 	if (raw === undefined) {
@@ -163,21 +172,40 @@ function picture<T>({ members, ambiguous }: Draft<T>, sidecars: readonly T[], sh
 		: { ...common, raw: raw.entry, rendered: rendered.entry }
 }
 
+/** Whether a folder of this name is the RAW or the rendered subfolder, ignoring case. */
+export function isPairingSubfolder(name: string, mode: FolderMode): boolean {
+	return mode.kind === SEPARATE_SUBFOLDERS && [mode.rawSubfolder, mode.renderedSubfolder].some((subfolder) => subfolder.toLowerCase() === name.toLowerCase())
+}
+
+/** The folder the files of a folder pair in: the parent of a RAW or rendered subfolder. */
+export function pairingFolder(folder: string, mode: FolderMode): string {
+	const { parent, name } = splitFolder(folder)
+	return isPairingSubfolder(name, mode) ? parent : folder
+}
+
 /** The file with its folder replaced by the folder it pairs in. */
 function pairingFile(path: string, mode: FolderMode): FileName {
 	const file = parseFileName(path)
-	if (mode.kind === 'same-folder') {
-		return file
+	return { ...file, folder: pairingFolder(file.folder, mode) }
+}
+
+/** The lower-case base names of the RAWs among `paths` that a rendered file put at `copy` could pair with, as `RawNames.php` finds them (EDIT-008.18). */
+export function rawNamesAround(paths: readonly string[], copy: string, settings: PairingSettings): ReadonlySet<string> {
+	const { roles } = roleByExtension(settings)
+	const { folder, extension } = pairingFile(copy, settings.folderMode)
+	if (roles.get(extension) !== RENDERED_ROLE) {
+		return new Set()
 	}
-	const { parent, name } = splitFolder(file.folder)
-	const subfolders = [mode.rawSubfolder, mode.renderedSubfolder].map((subfolder) => subfolder.toLowerCase())
-	return subfolders.includes(name.toLowerCase()) ? { ...file, folder: parent } : file
+	return new Set(paths
+		.map((path) => pairingFile(path, settings.folderMode))
+		.filter((file) => file.folder === folder && roles.get(file.extension) === RAW_ROLE)
+		.map(({ baseName }) => baseName.toLowerCase()))
 }
 
 /** Each listed extension's role; an extension in both lists is an error. */
 function roleByExtension(settings: PairingSettings): { readonly roles: Map<string, Role>, readonly videos: ReadonlySet<string> } {
 	const roles = new Map<string, Role>()
-	const lists: [Role, readonly string[]][] = [['raw', settings.rawExtensions], ['rendered', settings.renderedExtensions]]
+	const lists: [Role, readonly string[]][] = [[RAW_ROLE, settings.rawExtensions], [RENDERED_ROLE, settings.renderedExtensions]]
 	for (const [role, extensions] of lists) {
 		for (const extension of extensions.map(normalizeExtension)) {
 			if (roles.has(extension) && roles.get(extension) !== role) {
