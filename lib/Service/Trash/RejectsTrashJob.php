@@ -13,6 +13,7 @@ use OCA\Honeycomb\Domain\Store\RejectsTrashRuns;
 use OCA\Honeycomb\Service\Safety\OriginalsGuard;
 use OCA\Honeycomb\Service\Safety\OriginalsProtectedException;
 use OCA\Honeycomb\Service\Support\UserJobLock;
+use OCA\Honeycomb\Service\Support\UserLockKey;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\IUser;
@@ -309,6 +310,6 @@ final class RejectsTrashJob {
 	 * @return T
 	 */
 	private function locked(string $userId, callable $action): mixed {
-		return $this->lock->run('honeycomb/rejects-trash-run/' . $userId, fn (): mixed => $action($userId));
+		return $this->lock->run(UserLockKey::of('honeycomb/rejects-trash-run/', $userId), fn (): mixed => $action($userId));
 	}
 }

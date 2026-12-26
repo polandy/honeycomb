@@ -14,6 +14,7 @@ use OCA\Honeycomb\Domain\Store\OrphanedTrashJobs;
 use OCA\Honeycomb\Service\Safety\OriginalsGuard;
 use OCA\Honeycomb\Service\Safety\OriginalsProtectedException;
 use OCA\Honeycomb\Service\Support\UserJobLock;
+use OCA\Honeycomb\Service\Support\UserLockKey;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\IUser;
@@ -242,7 +243,7 @@ final class OrphanedSidecarJob {
 	 * @return T
 	 */
 	private function locked(string $userId, callable $action): mixed {
-		return $this->lock->run('honeycomb/orphaned-trash-job/' . $userId, fn (): mixed => $action($userId));
+		return $this->lock->run(UserLockKey::of('honeycomb/orphaned-trash-job/', $userId), fn (): mixed => $action($userId));
 	}
 
 	/**
