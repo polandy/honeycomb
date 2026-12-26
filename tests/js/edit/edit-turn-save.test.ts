@@ -14,6 +14,7 @@ import { provideEditContext } from '../../../src/edit/edit-context.ts'
 import { turn } from '../../../src/logic/edit/geometry.ts'
 import { createLoadQueue } from '../../../src/logic/load-queue.ts'
 import { displayTurn } from '../../../src/logic/orientation.ts'
+import { DEFAULT_PAIRING_SETTINGS } from '../../../src/logic/pairing.ts'
 import { editStep } from '../../../src/logic/undo.ts'
 import { readXmp } from '../../../src/logic/xmp/parse.ts'
 import { serializeXmp } from '../../../src/logic/xmp/serialize.ts'
@@ -61,6 +62,7 @@ function app({ refuses = false } = {}) {
 			flushWrites: async () => undefined,
 			viewState: { loadViewState: async () => ({}), saveViewState: async () => undefined },
 			listFolders: async () => [],
+			pairing: () => DEFAULT_PAIRING_SETTINGS,
 			listEntries: async () => ({ entries: [] }) as never,
 			reloadFolder: () => undefined,
 			jobs: { register: () => undefined },
