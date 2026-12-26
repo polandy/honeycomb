@@ -11,6 +11,7 @@ use OCA\Honeycomb\BackgroundJob\TrashRejectedPictures;
 use OCA\Honeycomb\Domain\FileFlag;
 use OCA\Honeycomb\Domain\Flag;
 use OCA\Honeycomb\Service\Trash\RejectsTrashJob;
+use OCA\Honeycomb\Tests\Service\FakeActor;
 use OCA\Honeycomb\Tests\Service\Trash\RejectsRunFixture;
 use OCP\Files\ISetupManager;
 use OCP\IUser;
@@ -19,6 +20,7 @@ use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 final class TrashRejectedPicturesTest extends TestCase {
+	use FakeActor;
 	use RejectsRunFixture;
 
 	#[\Override]
@@ -29,7 +31,7 @@ final class TrashRejectedPicturesTest extends TestCase {
 	private function cron(?LoggerInterface $logger = null): TrashRejectedPictures {
 		$users = $this->createStub(IUserManager::class);
 		$users->method('get')->willReturnCallback(fn (string $uid): ?IUser => $uid === 'alice' ? $this->user() : null);
-		return new TrashRejectedPictures($this->runTime(), $this->job(), $users, $this->createStub(ISetupManager::class), $logger ?? $this->createStub(LoggerInterface::class));
+		return new TrashRejectedPictures($this->runTime(), $this->job(), $users, $this->actingUser(), $this->createStub(ISetupManager::class), $logger ?? $this->createStub(LoggerInterface::class));
 	}
 
 	private function runCron(TrashRejectedPictures $cron): void {
@@ -77,7 +79,7 @@ final class TrashRejectedPicturesTest extends TestCase {
 			$trashedBefore[] = $this->trashed;
 		});
 
-		$this->runCron(new TrashRejectedPictures($this->runTime(), $this->job(), $users, $setup, $this->createStub(LoggerInterface::class)));
+		$this->runCron(new TrashRejectedPictures($this->runTime(), $this->job(), $users, $this->actingUser(), $setup, $this->createStub(LoggerInterface::class)));
 
 		$this->assertSame([[], [1, 2]], $trashedBefore);
 	}
@@ -107,12 +109,53 @@ final class TrashRejectedPicturesTest extends TestCase {
 		$bob->method('getUID')->willReturn('bob');
 		$users = $this->createStub(IUserManager::class);
 		$users->method('get')->willReturnCallback(fn (string $uid): IUser => $uid === 'alice' ? $this->user() : $bob);
-		$cron = new TrashRejectedPictures($this->runTime(), $this->job(), $users, $this->createStub(ISetupManager::class), $this->createStub(LoggerInterface::class));
+		$cron = new TrashRejectedPictures($this->runTime(), $this->job(), $users, $this->actingUser(), $this->createStub(ISetupManager::class), $this->createStub(LoggerInterface::class));
 
 		$this->runCron($cron);
 
 		// Alice's chunk of 10 takes 130 s, past her 120 s share of 240 s for two users; alone she would go on to the last two.
 		$this->assertSame(range(1, 10), $this->trashed);
+	}
+
+	// spec: DELETE-005.57
+	public function testEachUsersFilesAreTrashedInThatUsersNameAndNobodyIsNamedAfter(): void {
+		$this->bobSharesFiles = true;
+		$this->rejectedFiles(1, 2);
+		$this->job()->start($this->user(), self::pictures(2));
+		$this->runs->stored['bob'] = $this->runs->stored['alice'];
+		unset($this->runs->stored['alice']);
+		$this->job()->start($this->user(), self::pictures(1));
+		$bob = $this->createStub(IUser::class);
+		$bob->method('getUID')->willReturn('bob');
+		$users = $this->createStub(IUserManager::class);
+		$users->method('get')->willReturnCallback(fn (string $uid): IUser => $uid === 'alice' ? $this->user() : $bob);
+		$actors = [];
+		$this->whileDeleting = function (int $id) use (&$actors): void {
+			$actors[$id] = $this->actor;
+		};
+
+		$this->runCron(new TrashRejectedPictures($this->runTime(), $this->job(), $users, $this->actingUser(), $this->createStub(ISetupManager::class), $this->createStub(LoggerInterface::class)));
+
+		ksort($actors);
+		$this->assertSame([1 => 'alice', 2 => 'bob'], $actors);
+		$this->assertNull($this->actor);
+	}
+
+	// spec: DELETE-005.57
+	public function testNobodyStaysNamedAfterAStepThatThrows(): void {
+		$this->rejectedFiles(1);
+		$this->job()->start($this->user(), self::pictures(1));
+		$this->runLocks->held[RejectsTrashJob::lockKey('alice')] = true;
+		$logger = $this->createMock(LoggerInterface::class);
+		$seen = 'unset';
+		$logger->expects($this->once())->method('error')->willReturnCallback(function () use (&$seen): void {
+			$seen = $this->actor;
+		});
+
+		$this->runCron($this->cron($logger));
+
+		$this->assertNull($seen);
+		$this->assertNull($this->actor);
 	}
 
 	// spec: DELETE-005.49

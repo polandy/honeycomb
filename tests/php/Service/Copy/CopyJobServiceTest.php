@@ -202,6 +202,57 @@ final class CopyJobServiceTest extends TestCase {
 		$this->service()->undo($this->treeUser(), 1);
 	}
 
+	// spec: MOVE-006.37
+	public function testEachUsersCopyAndUndoRunInThatUsersNameAndNobodyIsNamedAfter(): void {
+		$this->addFiles([1 => '/In/A.JPG', 2 => '/In/B.JPG']);
+		$this->addFolder('/Out');
+		$this->addFolder('/Bob');
+		$this->start([self::picture([[1, 'rendered']])]);
+		$this->service()->start($this->bob(), '/Bob', 'whole', 'suffix', false, false, [self::picture([[2, 'rendered']])]);
+		$actors = [];
+		foreach ([1, 2] as $id) {
+			$this->afterCopy[$id] = function () use ($id, &$actors): void {
+				$actors[$id] = $this->actor;
+			};
+		}
+
+		$this->runQueued();
+
+		$this->assertSame([1 => 'alice', 2 => 'bob'], $actors);
+		$this->assertNull($this->actor);
+
+		$undone = null;
+		$this->afterDelete[$this->filesIn('/Out')['/Out/A.JPG']] = function () use (&$undone): void {
+			$undone = $this->actor;
+		};
+		$this->service()->undo($this->treeUser(), 1);
+		$this->runQueued();
+
+		$this->assertSame('alice', $undone);
+		$this->assertNull($this->actor);
+	}
+
+	// spec: MOVE-006.37
+	public function testNobodyStaysNamedAfterACopyRunThatThrows(): void {
+		$this->pair();
+		$this->start([self::pairPicture()]);
+		$seen = null;
+		$this->store()->afterSave = function () use (&$seen): void {
+			$seen = $this->actor;
+			throw new \Error('boom');
+		};
+
+		try {
+			$this->runQueued();
+			$this->fail('the run throws');
+		} catch (\Error $e) {
+			$this->assertSame('boom', $e->getMessage());
+		}
+
+		$this->assertSame('alice', $seen);
+		$this->assertNull($this->actor);
+	}
+
 	// spec: MOVE-006.20
 	public function testAReopenedPageFindsTheUsersJobsNewestFirstAndNoOneElses(): void {
 		$this->store()->jobs[1] = $this->storedJob(1, 'alice', CopyJobState::Done);

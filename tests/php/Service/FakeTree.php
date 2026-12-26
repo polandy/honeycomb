@@ -64,6 +64,8 @@ trait FakeTree {
 	private array $folderChanges = [];
 	/** @var array<int, \Closure(): void> file id → what happens in the folder right after its delete */
 	private array $afterDelete = [];
+	/** @var array<int, \Closure(): void> file id → what happens right after its copy */
+	private array $afterCopy = [];
 	/** @var array<int, string> file id → its bytes where they are not `content-<id>` */
 	private array $contents = [];
 	/** @var array<int, \Throwable> file id → what its next copy throws */
@@ -83,7 +85,8 @@ trait FakeTree {
 
 	private function treeRoot(): IRootFolder {
 		$root = $this->createStub(IRootFolder::class);
-		$root->method('getUserFolder')->willReturnMap([['alice', $this->treeFolder('/')]]);
+		// bob sees the same tree, for jobs of two users.
+		$root->method('getUserFolder')->willReturnMap([['alice', $this->treeFolder('/')], ['bob', $this->treeFolder('/')]]);
 		return $root;
 	}
 
@@ -220,6 +223,8 @@ trait FakeTree {
 			$this->files[$newId] = $path;
 			$this->contents[$newId] = $this->contents[$id] ?? "content-$id";
 			$this->log[] = "copy $id $path";
+			($this->afterCopy[$id] ?? static function (): void {
+			})();
 			return $this->treeFile($newId);
 		});
 		$file->method('getMountPoint')->willReturnCallback(fn (): IMountPoint => $this->treeMount($path));
