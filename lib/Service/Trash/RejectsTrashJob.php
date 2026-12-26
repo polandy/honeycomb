@@ -28,8 +28,10 @@ final class RejectsTrashJob {
 	public const int CHUNK_PICTURES = 10;
 	/** Files one trash call carries at most. */
 	public const int CHUNK_FILES = 500;
-	/** How long a worker holds the run after its last saved chunk; a worker that died lets it go after this (DELETE-005.47). */
+	/** How long a worker holds the run after its last saved chunk or renewal; a worker that died lets it go after this (DELETE-005.47). */
 	public const int LEASE_SECONDS = 300;
+	/** How old a lease gets before a worker in the middle of a chunk renews it. */
+	private const int RENEW_AFTER_SECONDS = 60;
 
 	public function __construct(
 		private RejectsTrashRuns $store,
@@ -107,7 +109,7 @@ final class RejectsTrashJob {
 		try {
 			while ($run !== null && !$run->ended() && $run->heldBy($token)) {
 				$chunk = $run->pending(self::CHUNK_PICTURES, self::CHUNK_FILES);
-				[$answers, $reason] = $this->trashChunk($user, $chunk, $run->keeps(array_keys($chunk)));
+				[$answers, $reason] = $this->trashChunk($user, $chunk, $run->keeps(array_keys($chunk)), $this->leaseKeeper($userId, $token));
 				$run = $this->record($userId, $token, $chunk, $answers, $reason);
 				if ($answers === null || $this->time->getTime() >= $deadline) {
 					break;
@@ -209,9 +211,10 @@ final class RejectsTrashJob {
 	 * The answers of the chunk, rejected pictures with `expect: rejected` and RAW pictures with `expect: rawRemovable` and their JPEG, and the end when the server cannot go on; null answers when a trash call threw (DELETE-006.12).
 	 * @param array<int, list<array{fileId: int, etag: string, permanent?: true}>> $chunk
 	 * @param array<int, list<int>> $keeps the JPEG of each RAW picture by picture id
+	 * @param \Closure(): void $afterEach
 	 * @return array{?array<int, list<array{fileId: int, result: TrashResult}>>, ?string}
 	 */
-	private function trashChunk(IUser $user, array $chunk, array $keeps): array {
+	private function trashChunk(IUser $user, array $chunk, array $keeps, \Closure $afterEach): array {
 		if ($chunk === []) {
 			return [[], null];
 		}
@@ -219,11 +222,11 @@ final class RejectsTrashJob {
 			$answers = [];
 			$rejected = array_diff_key($chunk, $keeps);
 			if ($rejected !== []) {
-				$answers += array_combine(array_keys($rejected), $this->trash->trash($user, array_values($rejected), TrashExpectation::Rejected->value));
+				$answers += array_combine(array_keys($rejected), $this->trash->trash($user, array_values($rejected), TrashExpectation::Rejected->value, afterEach: $afterEach));
 			}
 			$raws = array_intersect_key($chunk, $keeps);
 			if ($raws !== []) {
-				$answers += array_combine(array_keys($raws), $this->trash->trash($user, array_values($raws), TrashExpectation::RawRemovable->value, array_map(static fn (int $id): array => $keeps[$id], array_keys($raws))));
+				$answers += array_combine(array_keys($raws), $this->trash->trash($user, array_values($raws), TrashExpectation::RawRemovable->value, array_map(static fn (int $id): array => $keeps[$id], array_keys($raws)), afterEach: $afterEach));
 			}
 			$this->logIfNothingMoved($user, array_values($answers));
 			$ordered = [];
@@ -277,6 +280,20 @@ final class RejectsTrashJob {
 		});
 	}
 
+	/** Renews the lease `$token` holds in the middle of a chunk; a failure is logged, so the chunk's answers stand. */
+	private function renew(string $userId, string $token): void {
+		try {
+			$this->locked($userId, function (string $userId) use ($token): void {
+				$run = $this->load($userId);
+				if ($run !== null && $run->heldBy($token)) {
+					$this->store->save($userId, $run->leased(['token' => $token, 'until' => $this->time->getTime() + self::LEASE_SECONDS])->toArray());
+				}
+			});
+		} catch (\Throwable $e) {
+			$this->logger->warning('Could not renew the lease of a trash run', ['user' => $userId, 'exception' => $e]);
+		}
+	}
+
 	/** Lets go of the run `$token` holds, so the next worker need not wait for the lease. */
 	private function release(string $userId, string $token): void {
 		$this->locked($userId, function (string $userId) use ($token): void {
@@ -285,6 +302,21 @@ final class RejectsTrashJob {
 				$this->store->save($userId, $run->leased(null)->toArray());
 			}
 		});
+	}
+
+	/**
+	 * What a chunk runs after each of its files' moves: renews the lease once it is old enough, so a slow chunk keeps the run without a save per move.
+	 * @return \Closure(): void
+	 */
+	private function leaseKeeper(string $userId, string $token): \Closure {
+		$leasedAt = $this->time->getTime();
+		return function () use ($userId, $token, &$leasedAt): void {
+			$now = $this->time->getTime();
+			if ($now - $leasedAt >= self::RENEW_AFTER_SECONDS) {
+				$leasedAt = $now;
+				$this->renew($userId, $token);
+			}
+		};
 	}
 
 	/** The user's stored run; one that cannot be read is logged and forgotten. Called only under the lock, so an unreadable file is not a save in flight. */

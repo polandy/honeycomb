@@ -18,6 +18,7 @@ use OCA\Honeycomb\Service\Trash\RestorePlace;
 use OCA\Honeycomb\Service\Trash\RestoreResult;
 use OCA\Honeycomb\Service\Trash\TrashBinDisabledException;
 use OCA\Honeycomb\Service\Trash\TrashBinGuard;
+use OCA\Honeycomb\Service\Trash\TrashNameSpacing;
 use OCP\App\IAppManager;
 use OCP\Files\File;
 use OCP\Files\Folder;
@@ -36,6 +37,7 @@ final readonly class FolderTrash {
 		private SettingsService $settings,
 		private OriginalsGuard $originals,
 		private TrashBinGuard $trashBin,
+		private TrashNameSpacing $spacing,
 		private IAppManager $apps,
 		private TrashBinItems $trashItems,
 		private LoggerInterface $logger,
@@ -57,7 +59,7 @@ final readonly class FolderTrash {
 		$before = count(self::files($home, $folder));
 		$failure = null;
 		try {
-			$folder->delete();
+			$this->spacing->trash($user->getUID(), $folder, $folder->delete(...));
 		} catch (NotPermittedException) {
 			$failure = FolderTrashOutcome::NotPermitted;
 		} catch (LockedException) {

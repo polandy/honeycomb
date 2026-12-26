@@ -117,7 +117,7 @@ final class PictureGroups {
 		$shared = [];
 		foreach ($drafts as $index => $draft) {
 			foreach ($draft['members'] as $member) {
-				$byName[$draft['folder'] . '/' . strtolower(basename($paths[$member]))][] = $index;
+				$byName[$draft['folder'] . '/' . mb_strtolower(basename($paths[$member]))][] = $index;
 			}
 			if (!$draft['ambiguous']) {
 				$shared[$draft['folder'] . '/' . $draft['base']] = $index;
@@ -125,8 +125,8 @@ final class PictureGroups {
 		}
 		/** @param ?list<int> $owners */
 		$only = static fn (?array $owners): ?int => $owners !== null && count($owners) === 1 ? $owners[0] : null;
-		return static fn (string $folder, string $stem): ?int => $only($byName[$folder . '/' . strtolower($stem)] ?? null)
-			?? $only($byName[$folder . '/' . strtolower((string)preg_replace(self::DARKTABLE_DUPLICATE, '$1$2', $stem))] ?? null)
-			?? $shared[$folder . '/' . strtolower($stem)] ?? null;
+		return static fn (string $folder, string $stem): ?int => $only($byName[$folder . '/' . mb_strtolower($stem)] ?? null)
+			?? $only($byName[$folder . '/' . mb_strtolower((string)preg_replace(self::DARKTABLE_DUPLICATE, '$1$2', $stem))] ?? null)
+			?? $shared[$folder . '/' . mb_strtolower($stem)] ?? null;
 	}
 }

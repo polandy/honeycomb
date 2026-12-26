@@ -26,6 +26,7 @@ use OCA\Honeycomb\Service\Move\CreatedFolders;
 use OCA\Honeycomb\Service\Safety\FileAudit;
 use OCA\Honeycomb\Service\Sidecar\SidecarContent;
 use OCA\Honeycomb\Service\Sidecar\SidecarLimits;
+use OCA\Honeycomb\Service\Trash\TrashNameSpacing;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\Files\File;
 use OCP\Files\Folder;
@@ -45,6 +46,7 @@ final class ImmichCopy {
 		private CopyRecordStore $records,
 		private UserFolderResolver $folders,
 		private ITimeFactory $time,
+		private TrashNameSpacing $spacing,
 		private FileAudit $audit,
 		private LoggerInterface $logger,
 	) {
@@ -107,12 +109,12 @@ final class ImmichCopy {
 			$this->record($connection, $picture, self::memberFiles($at, $picture, $suffix), $motionIds);
 			return ['status' => 'identical', 'folder' => $folder, 'files' => $picture->fileNames($suffix), 'suffix' => $suffix];
 		}
-		$created = new CreatedFolders($this->logger);
+		$created = new CreatedFolders($user->getUID(), $this->spacing, $this->logger);
 		$parts = null;
 		$done = false;
 		try {
 			$into = $created->ensure($userFolder, $folder);
-			$parts = new PartFiles($into, $user->getUID(), $this->audit, $this->logger);
+			$parts = new PartFiles($into, $user->getUID(), $this->spacing, $this->audit, $this->logger);
 			foreach ($picture->members as $member) {
 				$parts->stream($this->client->original($connection, (string)$member->assetId), $picture->fileName($member->extension, null), $member);
 			}

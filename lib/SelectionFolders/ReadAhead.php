@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Honeycomb\SelectionFolders;
 
 use OCA\Honeycomb\Domain\Store\VisualHashStore;
+use OCA\Honeycomb\Service\Support\UserLockKey;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\IUser;
 use OCP\Lock\ILockingProvider;

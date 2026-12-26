@@ -7,6 +7,8 @@ declare(strict_types=1);
 
 namespace OCA\Honeycomb\Service\Move;
 
+use OCA\Honeycomb\Service\Trash\TrashNameSpacing;
+use OCP\DB\Exception as DbException;
 use OCP\Files\AlreadyExistsException;
 use OCP\Files\Folder;
 use OCP\Files\GenericFileException;
@@ -23,6 +25,8 @@ final class CreatedFolders {
 	private array $created = [];
 
 	public function __construct(
+		private readonly string $userId,
+		private readonly TrashNameSpacing $spacing,
 		private readonly LoggerInterface $logger,
 	) {
 	}
@@ -41,9 +45,9 @@ final class CreatedFolders {
 		foreach (array_reverse($this->created) as $folder) {
 			try {
 				if ($folder->getDirectoryListing() === []) {
-					$folder->delete();
+					$this->spacing->trash($this->userId, $folder, $folder->delete(...));
 				}
-			} catch (GenericFileException|InvalidPathException|StorageNotAvailableException|NotPermittedException|LockedException|NotFoundException $e) {
+			} catch (GenericFileException|InvalidPathException|StorageNotAvailableException|NotPermittedException|LockedException|NotFoundException|DbException $e) {
 				$this->logger->warning('A folder the move created could not be removed', ['exception' => $e]);
 			}
 		}

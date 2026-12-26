@@ -21,6 +21,7 @@ use OCA\Honeycomb\Service\Stats\StatsService;
 use OCA\Honeycomb\Service\Support\LockWait;
 use OCA\Honeycomb\Service\Trash\TrashBinDisabledException;
 use OCA\Honeycomb\Service\Trash\TrashBinGuard;
+use OCA\Honeycomb\Service\Trash\TrashNameSpacing;
 use OCA\Honeycomb\Service\Trash\TrashResult;
 use OCP\App\IAppManager;
 use OCP\DB\Exception as DbException;
@@ -53,6 +54,7 @@ final class MoveService {
 		private StatsService $stats,
 		private TrashBinGuard $trashBin,
 		private LockWait $lockWait,
+		private TrashNameSpacing $spacing,
 		private OriginalsGuard $originals,
 		private FileAudit $audit,
 	) {
@@ -108,7 +110,7 @@ final class MoveService {
 		$outcomes = array_fill_keys(array_keys($moves), ['result' => MoveResult::Skipped, 'replaced' => false]);
 		/** @var array<int, Node> $moved */
 		$moved = [];
-		$created = new CreatedFolders($this->logger);
+		$created = new CreatedFolders($userId, $this->spacing, $this->logger);
 		foreach (array_diff_key($moves, $sidecars) + $sidecars as $index => $move) {
 			$replaced = false;
 			try {
@@ -179,7 +181,8 @@ final class MoveService {
 	private function replaceTarget(string $userId, File $replace, bool $forGood, bool &$replaced): void {
 		$fileId = $replace->getId();
 		try {
-			$this->lockWait->run(self::LOCK_WAIT_SECONDS, $replace->delete(...));
+			$delete = fn (): mixed => $this->lockWait->run(self::LOCK_WAIT_SECONDS, $replace->delete(...));
+			$forGood ? $delete() : $this->spacing->trash($userId, $replace, $delete);
 		} catch (\Throwable $e) {
 			$this->audit->record(AuditAction::Replace, $userId, $fileId, MoveResult::of($e)->value);
 			throw $e;

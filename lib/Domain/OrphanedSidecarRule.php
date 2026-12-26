@@ -55,7 +55,7 @@ final class OrphanedSidecarRule {
 	public static function orphanNames(array $media, array $sidecars): array {
 		$owners = [];
 		foreach ($media as $name) {
-			$name = strtolower($name);
+			$name = mb_strtolower($name);
 			$owners[$name] = true;
 			$owners[pathinfo($name, PATHINFO_FILENAME)] = true;
 		}
@@ -88,7 +88,7 @@ final class OrphanedSidecarRule {
 
 	/** @param array<string, true> $owners media file names and their names without the extension, in lower case */
 	private static function isOwned(string $sidecarName, array $owners): bool {
-		$stem = strtolower(substr($sidecarName, 0, -strlen(self::SIDECAR_SUFFIX)));
+		$stem = mb_strtolower(substr($sidecarName, 0, -strlen(self::SIDECAR_SUFFIX)));
 		return isset($owners[$stem]) || isset($owners[(string)preg_replace(self::DARKTABLE_DUPLICATE, '$1$2', $stem)]);
 	}
 }

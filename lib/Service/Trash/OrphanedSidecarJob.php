@@ -29,8 +29,10 @@ final class OrphanedSidecarJob {
 	public const int CHUNK = 20;
 	/** The most sidecars one job holds. */
 	public const int MOST = 50_000;
-	/** How long a worker holds the job after its last saved chunk; a worker that died lets it go after this (XMP-009.27). */
+	/** How long a worker holds the job after its last saved chunk or renewal; a worker that died lets it go after this (XMP-009.27). */
 	public const int LEASE_SECONDS = 300;
+	/** How old a lease gets before a worker in the middle of a chunk renews it. */
+	private const int RENEW_AFTER_SECONDS = 60;
 
 	public function __construct(
 		private OrphanedTrashJobs $store,
@@ -110,7 +112,7 @@ final class OrphanedSidecarJob {
 		$job = $this->claim($userId, $token);
 		try {
 			while ($job !== null && !$job->ended() && $job->heldBy($token)) {
-				$job = $this->record($userId, $token, ...$this->trashChunk($user, $job));
+				$job = $this->record($userId, $token, ...$this->trashChunk($user, $job, $this->leaseKeeper($userId, $token)));
 				if ($this->time->getTime() >= $deadline) {
 					break;
 				}
@@ -175,12 +177,13 @@ final class OrphanedSidecarJob {
 
 	/**
 	 * The answers of the job's next chunk, and the end when the server cannot go on; an unexpected failure answers the chunk `failed`.
+	 * @param \Closure(): void $afterEach
 	 * @return array{list<array{fileId: int, result: TrashResult}>, ?string}
 	 */
-	private function trashChunk(IUser $user, OrphanedTrashJob $job): array {
+	private function trashChunk(IUser $user, OrphanedTrashJob $job, \Closure $afterEach): array {
 		$chunk = $job->pending(self::CHUNK);
 		try {
-			return [$this->trash->trash($user, $chunk), null];
+			return [$this->trash->trash($user, $chunk, $afterEach), null];
 		} catch (OriginalsProtectedException) {
 			return [[], 'protected'];
 		} catch (TrashBinDisabledException) {
@@ -210,6 +213,20 @@ final class OrphanedSidecarJob {
 		});
 	}
 
+	/** Renews the lease `$token` holds in the middle of a chunk; a failure is logged, so the chunk's answers stand. */
+	private function renew(string $userId, string $token): void {
+		try {
+			$this->locked($userId, function (string $userId) use ($token): void {
+				$job = $this->load($userId);
+				if ($job !== null && $job->heldBy($token)) {
+					$this->store->save($userId, $job->leased(['token' => $token, 'until' => $this->time->getTime() + self::LEASE_SECONDS])->toArray());
+				}
+			});
+		} catch (\Throwable $e) {
+			$this->logger->warning('Could not renew the lease of a trash run', ['user' => $userId, 'exception' => $e]);
+		}
+	}
+
 	/** Lets go of the job `$token` holds, so the next worker need not wait for the lease. */
 	private function release(string $userId, string $token): void {
 		$this->locked($userId, function (string $userId) use ($token): void {
@@ -218,6 +235,21 @@ final class OrphanedSidecarJob {
 				$this->store->save($userId, $job->leased(null)->toArray());
 			}
 		});
+	}
+
+	/**
+	 * What a chunk runs after each of its files' moves: renews the lease once it is old enough, so a slow chunk keeps the job without a save per move.
+	 * @return \Closure(): void
+	 */
+	private function leaseKeeper(string $userId, string $token): \Closure {
+		$leasedAt = $this->time->getTime();
+		return function () use ($userId, $token, &$leasedAt): void {
+			$now = $this->time->getTime();
+			if ($now - $leasedAt >= self::RENEW_AFTER_SECONDS) {
+				$leasedAt = $now;
+				$this->renew($userId, $token);
+			}
+		};
 	}
 
 	/** The user's stored job; one that cannot be read is logged and forgotten. Called only under the lock, so an unreadable file is not a save in flight. */
