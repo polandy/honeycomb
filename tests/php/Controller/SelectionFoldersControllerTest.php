@@ -211,18 +211,20 @@ final class SelectionFoldersControllerTest extends TestCase {
 	// spec: SELFOLDERS-001.8
 	public function testEveryRouteLivesUnderTheModulesPathAndEveryWriteIsRateLimited(): void {
 		$routes = [];
+		$unlimited = [];
 		foreach ((new \ReflectionClass(SelectionFoldersController::class))->getMethods(\ReflectionMethod::IS_PUBLIC) as $method) {
 			foreach ($method->getAttributes(FrontpageRoute::class) as $attribute) {
 				/** @var array{verb: string, url: string} $route */
 				$route = $attribute->getArguments();
 				$routes[] = $route['verb'] . ' ' . $route['url'];
 				$this->assertStringStartsWith('/api/v1/selection-folders/', $route['url']);
-				if ($route['verb'] !== 'GET') {
-					$this->assertNotEmpty($method->getAttributes(UserRateLimit::class), $route['url']);
+				if ($route['verb'] !== 'GET' && $method->getAttributes(UserRateLimit::class) === []) {
+					$unlimited[] = $route['url'];
 				}
 			}
 		}
 		sort($routes);
+		$this->assertSame(['/api/v1/selection-folders/places'], $unlimited, 'only the lookup that reads has no limit (ADR 0031)');
 		$this->assertSame([
 			'GET /api/v1/selection-folders/candidates',
 			'GET /api/v1/selection-folders/folder',
