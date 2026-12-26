@@ -38,8 +38,7 @@ originals is to follow later.
   over the users becomes `UserRunRound` over the interface `UserRuns`; the orphaned-sidecar job and
   the delete-rejected run use both. Their stored form does not change.
 - **A lock key always fits.** Without a memcache Nextcloud keeps a lock's key in a column of 64
-  characters, and a long user id made the key longer. `UserJobLock` replaces such a key by its
-  SHA-256, for all three runs.
+  characters, so the key hashes the user id with `UserLockKey`, as the other locks of a user do.
 - **The page is one worker of two.** Any open honeycomb page asks for chunk after chunk; the
   background job `ScanSelectionFolders` goes on at every cron run.
 

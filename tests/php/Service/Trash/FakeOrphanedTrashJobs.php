@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Honeycomb\Tests\Service\Trash;
 
 use OCA\Honeycomb\Domain\Store\OrphanedTrashJobs;
+use OCA\Honeycomb\Service\Trash\OrphanedSidecarJob;
 use OCA\Honeycomb\Tests\Service\FakeLocks;
 use OCP\Lock\ILockingProvider;
 
@@ -22,7 +23,7 @@ final class FakeOrphanedTrashJobs implements OrphanedTrashJobs {
 
 	#[\Override]
 	public function load(string $userId): ?array {
-		if ($this->tornWithout !== null && isset($this->stored[$userId]) && !$this->tornWithout->isLocked('honeycomb/orphaned-trash-job/' . $userId, ILockingProvider::LOCK_EXCLUSIVE)) {
+		if ($this->tornWithout !== null && isset($this->stored[$userId]) && !$this->tornWithout->isLocked(OrphanedSidecarJob::lockKey($userId), ILockingProvider::LOCK_EXCLUSIVE)) {
 			return [];
 		}
 		return isset($this->stored[$userId]) ? (array)json_decode($this->stored[$userId], true, flags: JSON_THROW_ON_ERROR) : null;

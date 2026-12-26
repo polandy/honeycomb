@@ -15,6 +15,7 @@ use OCA\Honeycomb\SelectionFolders\FolderRow;
 use OCA\Honeycomb\SelectionFolders\ScanService;
 use OCA\Honeycomb\SelectionFolders\ScanStart;
 use OCA\Honeycomb\SelectionFolders\WorkingRuns;
+use OCA\Honeycomb\Service\Hash\ServerHashRun;
 use OCA\Honeycomb\Tests\Service\FakeCopyJobStore;
 use OCA\Honeycomb\Tests\Service\FakeLockingProvider;
 use OCA\Honeycomb\Tests\Service\FakeVisualHashStore;
@@ -142,7 +143,7 @@ final class WorkingRunsTest extends TestCase {
 
 	// spec: SELFOLDERS-002.31
 	public function testASimilarityRunWorksWhileItHoldsItsLock(): void {
-		$this->locks->held['honeycomb/hash-run/anna'] = ILockingProvider::LOCK_EXCLUSIVE;
+		$this->locks->held[ServerHashRun::lockKey('anna')] = ILockingProvider::LOCK_EXCLUSIVE;
 
 		$this->assertTrue($this->isWorking());
 		$this->assertFalse($this->isWorking('bert'));

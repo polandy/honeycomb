@@ -15,6 +15,7 @@ use OCA\Honeycomb\Domain\WorkerLease;
 use OCA\Honeycomb\Service\Safety\OriginalsGuard;
 use OCA\Honeycomb\Service\Safety\OriginalsProtectedException;
 use OCA\Honeycomb\Service\Support\UserJobLock;
+use OCA\Honeycomb\Service\Support\UserLockKey;
 use OCA\Honeycomb\Service\Support\UserRuns;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Utility\ITimeFactory;
@@ -27,6 +28,7 @@ use Psr\Log\LoggerInterface;
  * @psalm-import-type View from OrphanedTrashJob
  */
 final class OrphanedSidecarJob implements UserRuns {
+	private const string LOCK_PREFIX = 'honeycomb/orphaned-trash-job/';
 	/** Sidecars one trash call carries; the job is saved after each. */
 	public const int CHUNK = 20;
 	/** The most sidecars one job holds. */
@@ -240,6 +242,11 @@ final class OrphanedSidecarJob implements UserRuns {
 		}
 	}
 
+	/** The lock each read and write of the user's job holds. */
+	public static function lockKey(string $userId): string {
+		return UserLockKey::of(self::LOCK_PREFIX, $userId);
+	}
+
 	/**
 	 * Runs `$action` for the user while no other read and write of their job runs.
 	 * @template T
@@ -247,7 +254,7 @@ final class OrphanedSidecarJob implements UserRuns {
 	 * @return T
 	 */
 	private function locked(string $userId, callable $action): mixed {
-		return $this->lock->run('honeycomb/orphaned-trash-job/' . $userId, fn (): mixed => $action($userId));
+		return $this->lock->run(self::lockKey($userId), fn (): mixed => $action($userId));
 	}
 
 	/**

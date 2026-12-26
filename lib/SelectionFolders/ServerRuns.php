@@ -9,6 +9,7 @@ namespace OCA\Honeycomb\SelectionFolders;
 
 use OCA\Honeycomb\Domain\WorkerLease;
 use OCA\Honeycomb\Service\Support\UserJobLock;
+use OCA\Honeycomb\Service\Support\UserLockKey;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\Security\ISecureRandom;
 use Psr\Log\LoggerInterface;
@@ -16,6 +17,7 @@ use Psr\Log\LoggerInterface;
 /** Runs a user's work of any kind a chunk at a time, one worker at a time, whoever asks: the open page or the cron job (ADR 0129). */
 final readonly class ServerRuns {
 	private const int TOKEN_LENGTH = 16;
+	private const string LOCK_PREFIX = 'honeycomb/selection-run/';
 
 	/** @psalm-suppress PossiblyUnusedMethod Nextcloud constructs it. */
 	public function __construct(
@@ -162,6 +164,11 @@ final readonly class ServerRuns {
 		});
 	}
 
+	/** The lock each read and write of the user's run of the kind holds; a kind has at most 7 characters. */
+	public static function lockKey(string $userId, string $kind): string {
+		return UserLockKey::of(self::LOCK_PREFIX . "$kind/", $userId);
+	}
+
 	/**
 	 * Runs `$action` on the user's run while no other read and write of it runs.
 	 * @template T
@@ -169,7 +176,7 @@ final readonly class ServerRuns {
 	 * @return T
 	 */
 	private function locked(string $userId, string $kind, \Closure $action): mixed {
-		return $this->lock->run("honeycomb/selection-folders-$kind-run/$userId", fn (): mixed => $action($this->store->load($userId, $kind)));
+		return $this->lock->run(self::lockKey($userId, $kind), fn (): mixed => $action($this->store->load($userId, $kind)));
 	}
 
 	private function token(): string {
