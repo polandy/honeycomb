@@ -1,31 +1,35 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { RunEnd } from '../shared/feedback.ts'
-import type { TagFailureReason } from './tag-actions.ts'
+import type { TrashLines } from './trash-plan.ts'
 
 import { JOB_STATUS } from '../shared/feedback.ts'
 import { formatNumber, n, t } from '../shared/l10n.ts'
 import { copiesText, photosText } from './selection-folders-text.ts'
-import { TAG_FAILURE } from './tag-actions.ts'
 
 export const noTagsToRemoveText = () => t('honeycomb', 'No tags to remove')
 export const stillRunningText = () => t('honeycomb', 'Still running')
 export const noPhotosToTagText = () => t('honeycomb', 'No photo to tag in the ticked folders')
 export const allStepsDoneText = () => t('honeycomb', 'No copies left to trash')
 
-/** Why a file failed in step 1. */
-export function tagFailureText(reason: TagFailureReason): string {
-	switch (reason) {
-		case TAG_FAILURE.CHANGED:
-			return t('honeycomb', 'changed since it was read')
-		case TAG_FAILURE.READ_ONLY:
-			return t('honeycomb', 'read only')
-		case TAG_FAILURE.MISSING:
-			return t('honeycomb', 'no longer in your files; scan again')
-		case TAG_FAILURE.UNLISTED:
-			return t('honeycomb', 'its folder cannot be read')
-		default:
-			return t('honeycomb', 'could not be saved')
+/** "Stay in place: 216 edited exports, 240 copies of DNG-only originals, 585 selection-only photos.": what stays and why. */
+export function staysText(lines: TrashLines): string {
+	const values = {
+		edited: n('honeycomb', '{count} edited export', '{count} edited exports', lines.edited, { count: formatNumber(lines.edited) }),
+		dngOnly: n('honeycomb', '{count} copy of DNG-only originals', '{count} copies of DNG-only originals', lines.dngOnly, { count: formatNumber(lines.dngOnly) }),
+		selectionOnly: n('honeycomb', '{count} selection-only photo', '{count} selection-only photos', lines.noOriginal, { count: formatNumber(lines.noOriginal) }),
+		heldBack: n('honeycomb', '{count} copy without a checked tag on its original', '{count} copies without a checked tag on their original', lines.heldBack, { count: formatNumber(lines.heldBack) }),
+	}
+	return lines.heldBack === 0
+		? t('honeycomb', 'Stay in place: {edited}, {dngOnly}, {selectionOnly}.', values)
+		: t('honeycomb', 'Stay in place: {edited}, {dngOnly}, {selectionOnly}, {heldBack}.', values)
+}
+
+/** The counts per class of the confirm and what stays (SELFOLDERS-005 *Confirm*). */
+export function trashLineTexts(lines: TrashLines): { moves: string[], stays: string } {
+	return {
+		moves: [t('honeycomb', 'identical copies {count}', { count: formatNumber(lines.identical) }), t('honeycomb', 're-encoded copies {count}', { count: formatNumber(lines.reEncoded) })],
+		stays: staysText(lines),
 	}
 }
 

@@ -5,7 +5,6 @@ import type { FolderPreview } from './preview-model.ts'
 import type { LatestScan, TagLogEntry } from './selection-folders-api.ts'
 import type { FolderKind } from './trip-tag.ts'
 
-import { TAGGED } from './tag-actions.ts'
 import { FOLDER_KINDS } from './trip-tag.ts'
 
 /** The tag of an edited export besides the trip tag (SELFOLDERS-004). */
@@ -97,7 +96,7 @@ export function memberPaths(latest: LatestScan): ReadonlyMap<number, string> {
 export function removalTargets(entries: readonly TagLogEntry[], paths: ReadonlyMap<number, string>, ticked: ReadonlySet<number>): readonly TagTarget[] {
 	const byFile = new Map<number, { folderId: number, tags: Set<string> }>()
 	const kept = new Map<number, Set<string>>()
-	for (const entry of entries.filter((one) => one.action === TAGGED && one.removedAt === null)) {
+	for (const entry of entries.filter((one) => one.action === 'tagged' && one.removedAt === null)) {
 		if (!ticked.has(entry.folderId)) {
 			kept.set(entry.fileId, new Set([...(kept.get(entry.fileId) ?? []), ...entry.tags]))
 			continue

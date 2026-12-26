@@ -3,7 +3,8 @@
 import { describe, expect, it } from 'vitest'
 import { classify } from '../../../src/selection-folders/copy-class.ts'
 import { kindText, tagIntoText } from '../../../src/selection-folders/selection-folders-kind-text.ts'
-import { chipText, foundText, interruptedText, keptReasonText, legendText, noClassText, pairNamesText, pairNote, progressText, ruleCountsText, scanButtonText, staysText, totalsText, trashConfirmTitle, trashEndText, trashLineTexts, tripProblemText } from '../../../src/selection-folders/selection-folders-text.ts'
+import { staysText, trashLineTexts } from '../../../src/selection-folders/selection-folders-step-text.ts'
+import { chipText, foundText, interruptedText, keptReasonText, legendText, noClassText, pairNamesText, pairNote, progressText, ruleCountsText, scanButtonText, totalsText, trashConfirmTitle, trashEndText, tripProblemText } from '../../../src/selection-folders/selection-folders-text.ts'
 import { copyFacts, member } from './selection-folders-fixtures.ts'
 
 describe('the selection-folder texts', () => {

@@ -30,7 +30,6 @@ import { nextStepText, restingText, useFooterRun } from '../footer-status.ts'
 import { previewOf, withFolder, withPairFlags } from '../preview-model.ts'
 import { noTagsToRemoveText, stillRunningText } from '../selection-folders-step-text.ts'
 import { backText, chooseFoldersText, interruptedText, introText, keepCullingText, latestFailedText, notSavedText, pageTitle, pauseText, pausingText, removeTagsText, resumeText, ruleCountsText, scanAgainText, scannedText, tryAgainText } from '../selection-folders-text.ts'
-import { TAGGED } from '../tag-actions.ts'
 import { tagPlan } from '../tag-plan.ts'
 import { step2Unlocked, trashPlan } from '../trash-plan.ts'
 import { movePlan } from '../trip-move-plan.ts'
@@ -46,11 +45,7 @@ const emit = defineEmits<{
 	back: []
 }>()
 
-const scan = props.module.scan
-const tagging = props.module.tagging
-const trashing = props.module.trashing
-const moving = props.module.moving
-const api = props.module.api
+const { scan, tagging, trashing, moving, api, facts } = props.module
 /** The user chose the scope screen over the last scan's preview. */
 const choosing = ref(false)
 const openFolderId = ref<number | null>(null)
@@ -79,16 +74,21 @@ const targets = ref<ReadonlyMap<number, string>>(new Map())
 const active = computed(() => ['running', 'pausing', 'paused', 'stopping'].includes(scan.status.value))
 const preview = computed(() => (scan.latest.value === null ? null : previewOf(scan.latest.value)))
 const folders = computed(() => preview.value?.folders ?? [])
-const facts = props.module.facts
+const scanPaused = computed(() => scan.status.value === 'paused')
+const pauseLabel = computed(() => (scan.status.value === 'pausing' ? pausingText() : pauseText()))
+const pauseTip = computed(() => (scan.status.value === 'pausing' ? blockedTip(pausingText(), t('honeycomb', 'The running step ends first')) : tip(pauseText())))
+const showSkeleton = computed(() => scan.load.value === 'loading' && !active.value)
+const showLoadFailed = computed(() => scan.load.value === 'failed' && !active.value)
 const hasScan = computed(() => (scan.latest.value?.scan ?? null) !== null)
 const showScope = computed(() => !active.value && (choosing.value || !hasScan.value || props.module.scopeStart.value !== null))
 const scopeSettled = computed(() => !showScope.value || props.module.scopeStart.value === null || scopeStarted.value || scan.loadFailed.value)
+const settled = computed(() => scan.load.value !== 'loading' && !props.module.handingOff.value && !titleFocus.pending.value && scopeSettled.value)
 const plan = computed(() => tagPlan(folders.value))
 const taggingBusy = computed(() => tagging.status.value === 'running' || tagging.status.value === 'stopping')
 const trashBusy = computed(() => trashing.status.value === 'running' || trashing.status.value === 'stopping')
 const trashList = computed(() => trashPlan(folders.value, tagging.run.value, facts.value))
 const unlocked = computed(() => step2Unlocked(folders.value, tagging.run.value, active.value || taggingBusy.value, facts.value.failed))
-const written = computed(() => (tagging.run.value?.entries ?? []).filter((entry) => entry.action === TAGGED && entry.removedAt === null))
+const written = computed(() => (tagging.run.value?.entries ?? []).filter((entry) => entry.action === 'tagged' && entry.removedAt === null))
 const writtenPhotos = computed(() => new Set(written.value.map((entry) => entry.fileId)).size)
 const tickedIds = computed(() => new Set(folders.value.filter((one) => one.folder.included).map((one) => one.folder.folderId)))
 const removable = computed(() => written.value.some((entry) => tickedIds.value.has(entry.folderId)))
@@ -117,9 +117,7 @@ const scannedLine = computed(() => {
 	return latest === null || at === null ? null : scannedText(at, latest.folders.length)
 })
 
-/**
- *
- */
+/** Step 1 after its confirm (SELFOLDERS-004). */
 function confirmTag() {
 	confirming.value = false
 	const folderIds = [...new Set(plan.value.targets.map((target) => target.folderId))]
@@ -152,14 +150,17 @@ function chooseTarget(folderId: number, path: string) {
 	targets.value = new Map([...targets.value, [folderId, path]])
 }
 
-/**
- *
- */
+/** Scans the folders the user chose. */
 function start(folderIds: readonly number[]) {
 	choosing.value = false
 	props.module.clearStart()
 	openFolderId.value = null
-	props.module.scanFolders(folderIds)
+	props.module.scanFolders(folderIds).catch((error: unknown) => logger.error('The selection-folder scan failed.', { error }))
+}
+
+/** Goes on with a paused scan or one a reload left (SELFOLDERS-002.15). */
+function resume() {
+	props.module.resumeScan().catch((error: unknown) => logger.error('The selection-folder scan failed.', { error }))
 }
 
 /** *Scan again*: the folders of the last scan (SELFOLDERS-002.17). */
@@ -187,9 +188,7 @@ async function saved(apply: () => void, undo: () => void, save: () => Promise<vo
 	}
 }
 
-/**
- *
- */
+/** Keeps what the user said about a copy. */
 function pairFlags(copyId: number, flags: { excluded?: boolean, notACopy?: boolean }) {
 	const before = scan.latest.value
 	if (before !== null) {
@@ -197,9 +196,7 @@ function pairFlags(copyId: number, flags: { excluded?: boolean, notACopy?: boole
 	}
 }
 
-/**
- *
- */
+/** Keeps a changed trip, kind or tick of a folder. */
 function folderChange(folderId: number, changes: FolderChanges) {
 	const before = scan.latest.value
 	if (before !== null) {
@@ -209,7 +206,7 @@ function folderChange(folderId: number, changes: FolderChanges) {
 </script>
 
 <template>
-	<div class="selection-folders-page" :data-settled="(scan.load.value !== 'loading' && !props.module.handingOff.value && !titleFocus.pending.value && scopeSettled) || undefined">
+	<div class="selection-folders-page" :data-settled="settled || undefined">
 		<PageTitleRow ref="title" class="page-title-row--page-width" focusable>
 			{{ pageTitle() }}
 			<template #actions>
@@ -229,13 +226,13 @@ function folderChange(folderId: number, changes: FolderChanges) {
 				{{ notSavedText() }}
 			</NcNoteCard>
 			<ul
-				v-if="scan.load.value === 'loading' && !active"
+				v-if="showSkeleton"
 				class="selection-folders__skeleton"
 				aria-busy="true"
 				data-skeleton>
 				<li v-for="row in 4" :key="row" />
 			</ul>
-			<NcEmptyContent v-else-if="scan.load.value === 'failed' && !active" :name="latestFailedText()">
+			<NcEmptyContent v-else-if="showLoadFailed" :name="latestFailedText()">
 				<template #action>
 					<NcButton variant="primary" v-bind="tip(tryAgainText())" @click="scan.reload()">
 						{{ tryAgainText() }}
@@ -253,7 +250,7 @@ function folderChange(folderId: number, changes: FolderChanges) {
 			<template v-else>
 				<NcNoteCard v-if="!active && scan.interrupted.value && scan.scan.value !== null" type="info" data-interrupted-scan>
 					<p>{{ interruptedText(scan.scan.value.passes.match.done, scan.scan.value.copies) }}</p>
-					<NcButton variant="primary" v-bind="tip(resumeText())" @click="props.module.resumeScan()">
+					<NcButton variant="primary" v-bind="tip(resumeText())" @click="resume">
 						{{ resumeText() }}
 					</NcButton>
 				</NcNoteCard>
@@ -261,14 +258,14 @@ function folderChange(folderId: number, changes: FolderChanges) {
 					<div class="selection-folders__scanned" :class="{ 'selection-folders__idle': !active }" :inert="!active">
 						<span class="selection-folders__facts">{{ scan.scan.value === null ? '' : ruleCountsText(scan.scan.value.counts) }}</span>
 						<NcButton
-							v-if="scan.status.value === 'paused'"
+							v-if="scanPaused"
 							variant="primary"
 							v-bind="tip(resumeText())"
-							@click="props.module.resumeScan()">
+							@click="resume">
 							{{ resumeText() }}
 						</NcButton>
-						<NcButton v-else v-bind="scan.status.value === 'pausing' ? blockedTip(pausingText(), t('honeycomb', 'The running step ends first')) : tip(pauseText())" @click="scan.pause()">
-							{{ scan.status.value === 'pausing' ? pausingText() : pauseText() }}
+						<NcButton v-else v-bind="pauseTip" @click="scan.pause()">
+							{{ pauseLabel }}
 						</NcButton>
 					</div>
 					<div class="selection-folders__scanned" :class="{ 'selection-folders__idle': active }" :inert="active">

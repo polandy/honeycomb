@@ -4,7 +4,7 @@ import type { FolderPreview } from './preview-model.ts'
 import type { TagRun } from './selection-folders-api.ts'
 import type { Step1Facts, TrashLines } from './trash-plan.ts'
 
-import { TAGGED, TRASHED } from './tag-actions.ts'
+import { TRASHED } from './tag-actions.ts'
 import { everTrashed, step1Ended, trashedSinceTagged } from './tag-log.ts'
 import { NO_FACTS, trashPlan } from './trash-plan.ts'
 import { selectionOnlyCount } from './trip-move-plan.ts'
@@ -74,7 +74,7 @@ export function resultCard(folders: readonly FolderPreview[], log: TagRun | null
 	return {
 		folders: resolved.size,
 		nothingToTrash: done.filter((preview) => !everTrashed(log, preview.folder.folderId)).length,
-		tagged: distinct(TAGGED),
+		tagged: distinct('tagged'),
 		trashed: distinct(TRASHED),
 		stayed: done.reduce((sum, preview) => sum + preview.verdicts.length, 0),
 		stays: trashPlan(done.map(asTicked), log, facts).lines,

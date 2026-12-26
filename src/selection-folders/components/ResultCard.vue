@@ -9,8 +9,8 @@ import { computed } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import { blockedTip, tip } from '../../shared/tooltip-flow.ts'
 import { moveIntoTripText, resolvedTitleText, resultFactsText, selectionOnlyNoteText, showStayedText } from '../selection-folders-move-text.ts'
-import { noTagsToRemoveText, nothingToTrashText, stillRunningText } from '../selection-folders-step-text.ts'
-import { removeTagsText, scanAgainText, staysText } from '../selection-folders-text.ts'
+import { noTagsToRemoveText, nothingToTrashText, staysText, stillRunningText } from '../selection-folders-step-text.ts'
+import { removeTagsText, scanAgainText } from '../selection-folders-text.ts'
 
 const props = defineProps<{
 	card: ResultCard

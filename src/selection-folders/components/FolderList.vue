@@ -46,7 +46,7 @@ const doneRows = computed(() => {
 	const texts = new Map<number, { text: string, empty: boolean }>()
 	for (const [folderId, state] of props.states ?? []) {
 		if ('left' in state) {
-			texts.set(folderId, { text: 'at' in state ? resolvedStateText(state.at, state.left) : nothingToTrashStateText(state.left), empty: state.empty })
+			texts.set(folderId, { text: state.kind === 'resolved' ? resolvedStateText(state.at, state.left) : nothingToTrashStateText(state.left), empty: state.empty })
 		}
 	}
 	return texts

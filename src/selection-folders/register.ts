@@ -134,12 +134,14 @@ export function useSelectionFolders(jobs: Jobs, listFolders: (path: string) => P
 	/** Scans the folders of the last scan again, as part of another step. */
 	const rescan = () => scan.start(scan.latest.value?.folders.map((folder) => folder.folderId) ?? []).catch(logScanError)
 	/** Starts the scan the user asked for. */
-	function startScan(run: () => Promise<void>): void {
+	function startScan(run: () => Promise<void>): Promise<void> {
 		lastRun.value = STEP_RUN.SCAN
-		run().catch(logScanError)
+		return run()
 	}
 	/** *Scan again* over the folders of the last scan. */
-	const scanAgain = () => startScan(rescan)
+	const scanAgain = () => {
+		startScan(rescan).catch(logScanError)
+	}
 	/** Reads which scanned folders hold nothing, hidden files included (SELFOLDERS-006.7). */
 	function readEmpty(): Promise<void> {
 		return api.emptyFolders().then((ids) => {
