@@ -97,7 +97,8 @@ Preconditions: as `browse`; `IMG_0002` is rejected.
   is in the database.
 - The restore request may carry a picture as `{files, keep}` (a RAW of *Remove RAWs…*); a rejected
   picture is still a plain list and comes back rejected, so step 4's *Restore* is unchanged. A `keep`
-  file the user does not reach counts as one without a flag (DELETE-006.14).
+  file the user does not reach, or that is gone, gives the restored RAW no flag, and in a run it
+  leaves the picture in its folder (DELETE-006.14).
 - To see *RAWs to decide* by hand: mark a folder done that holds a picked RAW+JPEG pair; the chip
   then shows on Folders with count 1. Marking done from the *Cull finished* card asks about the RAWs
   first (FOLDERS-008.26): choose *Decide later*, since the primary button stays disabled until a

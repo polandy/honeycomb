@@ -133,7 +133,7 @@ final class TrashService {
 	/**
 	 * The picture's results, added to `$tally`, or null when a file to trash shares a name with one trashed in this second.
 	 * @param non-empty-list<array{fileId: int, etag: string, permanent: bool}> $picture
-	 * @param list<int> $partners one the user does not reach counts as a file without a row (DELETE-006.14)
+	 * @param list<int> $partners files that stay; one the user does not reach fails any expectation, whatever its row says (DELETE-006.14)
 	 * @return list<array{fileId: int, result: TrashResult}>|null
 	 * @throws \OCP\DB\Exception when the rows cannot be read again
 	 */
@@ -141,10 +141,11 @@ final class TrashService {
 		$checked = array_map(fn (array $file): array|TrashResult => $this->checkSafely($user, $userFolder, $file), $picture);
 		/** @var list<array{File, TrashResult}> $files */
 		$files = array_filter($checked, is_array(...));
-		$rows = $expectation === null || count($files) !== count($checked) ? [] : $this->flags->find([...array_column($picture, 'fileId'), ...$this->photos->photos($user, $partners)]);
+		$reached = $expectation === null || count($files) !== count($checked) ? [] : $this->photos->photos($user, $partners);
+		$rows = $expectation === null || count($files) !== count($checked) ? [] : $this->flags->find([...array_column($picture, 'fileId'), ...$reached]);
 		if (count($files) !== count($checked)) {
 			$results = array_map(static fn (array|TrashResult $node): TrashResult => is_array($node) ? TrashResult::Skipped : $node, $checked);
-		} elseif ($expectation !== null && !$expectation->holds([...self::memberRows($files, $picture, $rows), ...array_map(static fn (int $fileId): ?FileFlag => $rows[$fileId] ?? null, $partners)])) {
+		} elseif ($expectation !== null && (array_diff($partners, $reached) !== [] || !$expectation->holds([...self::memberRows($files, $picture, $rows), ...array_map(static fn (int $fileId): ?FileFlag => $rows[$fileId] ?? null, $partners)]))) {
 			$results = array_fill(0, count($picture), TrashResult::DecisionChanged);
 		} elseif ($this->spacing->clear(self::namesToTrash($files))) {
 			$sizes = array_map($this->size(...), array_column($files, 0));

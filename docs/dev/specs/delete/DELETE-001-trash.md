@@ -44,7 +44,7 @@ sent. `result` is one of:
 | `tooLarge` | It is at least as large as the trash bin size, so deleting it would be for good |
 | `locked` | Locked by another request for the whole wait of DELETE-001.19 or DELETE-001.25 |
 | `failed` | Any other storage error (`OCP\Files`), logged as a warning |
-| `decisionChanged` | Its picture's rows no longer say what `expect` asked |
+| `decisionChanged` | Its picture's rows no longer say what `expect` asked, or a `keep` file of a run is not reached (DELETE-006.14) |
 | `skipped` | Not tried, because another file of the picture failed |
 
 **By decision (ADR 0040).** A request may carry `"expect": "rejected"` (from *Delete rejected*)
