@@ -136,7 +136,9 @@ final class LibraryFolderServiceTest extends TestCase {
 
 		$list = $this->service()->list($this->user(), '/Photos', '', '');
 
-		$this->assertSame([[], [7]], array_map(static fn (array $row): array => $row['previews'][0]['sidecarIds'], $list['folders']));
+		/** @var list<array{previews: list<array{sidecarIds: list<int>}>}> $rows */
+		$rows = $list['folders'];
+		$this->assertSame([[], [7]], array_map(static fn (array $row): array => $row['previews'][0]['sidecarIds'], $rows));
 	}
 
 	// spec: FOLDERS-005.18
@@ -202,7 +204,7 @@ final class LibraryFolderServiceTest extends TestCase {
 		$this->service()->scan($this->user(), '/Photos');
 
 		$this->assertSame([[11]], $this->files->photoCalls);
-		$this->assertSame('v2:new-11', $this->summaries->rows[11]->etag);
+		$this->assertSame('v3:new-11', $this->summaries->rows[11]->etag);
 		$this->assertEquals($this->summary(10), $this->summaries->rows[10]);
 	}
 
