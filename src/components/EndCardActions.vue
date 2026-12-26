@@ -8,6 +8,7 @@ import type { LoupeFolderEnd } from '../loupe/photo-loupe-props.ts'
 import { computed, ref } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import BusyButton from './BusyButton.vue'
+import { FOLDER_TREE_READ } from '../browse/browse-tree-flow.ts'
 import { neighbourName } from '../logic/end-summary.ts'
 import { MARK } from '../loupe/end-card-text.ts'
 import { keyCap } from '../shared/hotkeys-flow.ts'
@@ -42,6 +43,8 @@ function press(action: 'markDone' | 'markDoneNext') {
 	}
 }
 
+/** Whether the tree is still read, so placeholders stand for every button that depends on it (BROWSE-003.29). */
+const reading = computed(() => props.end.unread === FOLDER_TREE_READ.READING)
 const offer = computed(() => props.end.offer?.state ?? null)
 /** The primary across the card, the same place for every folder (BROWSE-003.24). */
 const primary = computed<'markDoneNext' | 'markDone' | 'next' | 'grid'>(() => {
@@ -77,8 +80,13 @@ const nextName = computed(() => (props.end.next === null ? '' : neighbourName(pr
 		</NcButton>
 	</div>
 	<div v-else class="end-card-actions">
+		<span
+			v-if="reading"
+			class="end-card-actions__primary end-card-actions__placeholder"
+			data-end-placeholder
+			aria-hidden="true" />
 		<BusyButton
-			v-if="primary === 'markDoneNext' || primary === 'markDone'"
+			v-else-if="primary === 'markDoneNext' || primary === 'markDone'"
 			class="end-card-actions__primary"
 			variant="primary"
 			:busyLabel="t('honeycomb', 'Marking…')"
@@ -105,8 +113,13 @@ const nextName = computed(() => (props.end.next === null ? '' : neighbourName(pr
 			@click="emit('grid')">
 			{{ t('honeycomb', 'Back to the grid') }}
 		</NcButton>
+		<span
+			v-if="reading"
+			class="end-card-actions__slot end-card-actions__slot--button end-card-actions__placeholder"
+			data-end-placeholder
+			aria-hidden="true" />
 		<BusyButton
-			v-if="second === 'markDone'"
+			v-else-if="second === 'markDone'"
 			:busyLabel="t('honeycomb', 'Marking…')"
 			:busy="busy('markDone')"
 			v-bind="tip(t('honeycomb', 'Mark done'))"
@@ -119,7 +132,7 @@ const nextName = computed(() => (props.end.next === null ? '' : neighbourName(pr
 		<NcButton v-else-if="second === 'grid'" v-bind="tip(t('honeycomb', 'Back to the grid'), keyCap('grid'))" @click="emit('grid')">
 			{{ t('honeycomb', 'Back to the grid') }}
 		</NcButton>
-		<span v-else class="end-card-actions__slot" aria-hidden="true" />
+		<span v-else class="end-card-actions__slot end-card-actions__slot--button" aria-hidden="true" />
 		<NcButton :aria-label="t('honeycomb', 'Back to the last photo')" v-bind="tip(t('honeycomb', 'Back to the last photo'), keyCap('close'))" @click="emit('back')">
 			<span class="end-card-actions__long">{{ t('honeycomb', 'Back to the last photo') }}</span>
 			<span class="end-card-actions__short" aria-hidden="true">{{ t('honeycomb', 'Last photo') }}</span>
@@ -136,7 +149,12 @@ const nextName = computed(() => (props.end.next === null ? '' : neighbourName(pr
 			<span class="end-card-actions__name" aria-hidden="true">{{ previousName }}</span>
 			<span class="hidden-visually">{{ props.end.previous }}</span>
 		</NcButton>
-		<span v-else class="end-card-actions__slot" aria-hidden="true" />
+		<span
+			v-else
+			class="end-card-actions__slot"
+			:class="{ 'end-card-actions__placeholder': reading }"
+			:data-end-placeholder="reading || undefined"
+			aria-hidden="true" />
 		<NcButton
 			v-if="props.end.next !== null"
 			class="end-card-actions__folder end-card-actions__folder--next"
@@ -149,7 +167,12 @@ const nextName = computed(() => (props.end.next === null ? '' : neighbourName(pr
 			<span class="end-card-actions__name" aria-hidden="true">{{ nextName }}</span>
 			<span class="hidden-visually">{{ props.end.next }}</span>
 		</NcButton>
-		<span v-else class="end-card-actions__slot" aria-hidden="true" />
+		<span
+			v-else
+			class="end-card-actions__slot"
+			:class="{ 'end-card-actions__placeholder': reading }"
+			:data-end-placeholder="reading || undefined"
+			aria-hidden="true" />
 	</div>
 </template>
 
@@ -177,6 +200,16 @@ const nextName = computed(() => (props.end.next === null ? '' : neighbourName(pr
 
 .end-card-actions__slot {
 	min-height: var(--end-card-folder-height);
+}
+
+/* The slot beside *Back to the last photo* is as high as that button. */
+.end-card-actions__slot--button {
+	min-height: var(--default-clickable-area);
+}
+
+.end-card-actions__placeholder {
+	border-radius: var(--border-radius-element);
+	background-color: var(--color-background-dark);
 }
 
 .end-card-actions .end-card-actions__folder {
