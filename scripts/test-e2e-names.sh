@@ -120,8 +120,9 @@ printf '#!/bin/sh\necho "$(basename "$0") $*" >>"$DOCKER_LOG"\n' >"$work/bin/php
 cp "$work/bin/php" "$work/bin/setsid"
 chmod +x "$work/bin/php" "$work/bin/setsid"
 hook=tests/e2e/nextcloud/post-installation/upstream-stubs.sh
+# The hook starts the stub in the background; the pipe ends only when the stub has written its line too.
 PATH="$work/bin:$PATH" DOCKER_LOG="$work/hook.log" HONEYCOMB_E2E_APP="$PWD" HONEYCOMB_E2E_STUB_PORT=18181 \
-  HONEYCOMB_E2E_CONNECTIONS_FILE="$work/connections.json" sh "$hook"
+  HONEYCOMB_E2E_CONNECTIONS_FILE="$work/connections.json" sh "$hook" | cat
 check stub-listens-on-run-port 1 "$(grep -c -- "^setsid php -q -S 127.0.0.1:18181 $PWD/tests/e2e/upstream/immich.php$" "$work/hook.log")"
 check connections-file-names-stub-port 2 "$(grep -c '"url": "http://127.0.0.1:18181"' "$work/connections.json")"
 check connections-file-fully-substituted 0 "$(grep -c '\${' "$work/connections.json")"
