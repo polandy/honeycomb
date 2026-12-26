@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // @vitest-environment happy-dom
+import type { EditSource } from '../../../src/edit/edit-source.ts'
+
 import { describe, expect, it, vi } from 'vitest'
 import { createEditPainter } from '../../../src/edit/edit-painter.ts'
 import { EditingUnavailableError } from '../../../src/edit/webgl-support.ts'
@@ -120,15 +122,53 @@ describe('the first picture of a context', () => {
 		}
 	})
 
-	// spec: EDIT-002.12
-	it('is drawn on a new context when the browser took the first away before it', async () => {
-		const { painter, fakes: [first, second] } = painterOf([fakeWebGl(), fakeWebGl()])
-		painter.accepts(sourceNamed('a'))
+	/** A photo whose maps cannot be loaded. */
+	const broken = (): EditSource => ({ ...sourceNamed('broken'), get aux(): never {
+		throw new RangeError('Invalid typed array length')
+	} })
+	const tooLarge = () => ({ ...sourceNamed('large'), pixels: { width: 4, height: 7, close: () => undefined } })
+
+	// spec: EDIT-007.16
+	it.each([
+		['whose maps fail', broken, async (failed: Promise<void>) => expect(failed).rejects.toThrow(RangeError)],
+		['the device cannot take', tooLarge, async (failed: Promise<void>) => expect(failed).resolves.toBeUndefined()],
+	])('is waited for with the next photo after one %s', async (_name, bad, settles) => {
+		const { painter, fakes: [fake] } = painterOf([fakeWebGl({ maxTexture: 6 })])
+		await settles(painter.prepare(bad(), exposed(1)))
+
+		const next = painter.prepare(sourceNamed('a'), exposed(1))
+		expect(await isSettled(next)).toBe(false)
+		expect([fake!.draws.length, fake!.reads.length]).toEqual([1, 0])
+		fake!.finish()
+		await next
+		expect(painter.pixels(sourceNamed('a'), exposed(1)).width).toBe(6)
+	})
+
+	it('fails only for the photo that broke it, not for those that waited with it', async () => {
+		const { painter, fakes: [fake] } = painterOf()
+		const failed = painter.prepare(broken(), exposed(1))
+		const waiting = [painter.prepare(sourceNamed('a'), exposed(1)), painter.prepare(sourceNamed('b'), exposed(1))]
+		await expect(failed).rejects.toThrow(RangeError)
+		fake!.finish()
+
+		await expect(Promise.all(waiting)).resolves.toEqual([undefined, undefined])
+		expect(fake!.draws).toHaveLength(1)
+	})
+
+	// spec: EDIT-002.12, EDIT-007.16
+	it('is waited for on a new context when the browser took the last one away between two pictures', async () => {
+		const { painter, target, fakes: [first, second] } = painterOf([fakeWebGl(), fakeWebGl()])
+		first!.finish()
+		await painter.prepare(sourceNamed('a'), exposed(1))
+		painter.paint(target, sourceNamed('a'), exposed(1))
 		first!.loseSilently()
 
-		await painter.prepare(sourceNamed('a'), exposed(1))
-		expect(painter.pixels(sourceNamed('a'), exposed(1)).width).toBe(6)
-		expect(second!.draws).toHaveLength(1)
+		const next = painter.prepare(sourceNamed('b'), exposed(1))
+		expect(await isSettled(next)).toBe(false)
+		expect([second!.draws.length, second!.reads.length]).toEqual([1, 0])
+		second!.finish()
+		await next
+		expect(painter.pixels(sourceNamed('b'), exposed(1)).width).toBe(6)
 	})
 })
 
