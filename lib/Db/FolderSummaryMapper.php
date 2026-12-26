@@ -122,14 +122,13 @@ final class FolderSummaryMapper implements FolderSummaryStore {
 		if (!is_string($value) || $value === '') {
 			return [];
 		}
-		$pairs = explode(',', $value);
-		$ids = self::decodeSidecars($sidecars, count($pairs));
-		return array_map(static function (string $pair, array $sidecarIds) use ($value): array {
+		$pictures = array_map(static function (string $pair) use ($value): array {
 			if (preg_match('/^(\d+):(\d+)$/', $pair, $parts) !== 1) {
 				throw new \UnexpectedValueException("Malformed folder previews: $value");
 			}
-			return ['fileId' => (int)$parts[1], 'mtime' => (int)$parts[2], 'sidecarIds' => $sidecarIds];
-		}, $pairs, $ids);
+			return ['fileId' => (int)$parts[1], 'mtime' => (int)$parts[2]];
+		}, explode(',', $value));
+		return array_map(static fn (array $picture, array $sidecarIds): array => [...$picture, 'sidecarIds' => $sidecarIds], $pictures, self::decodeSidecars($sidecars, count($pictures)));
 	}
 
 	/** @return list<list<int>> */
