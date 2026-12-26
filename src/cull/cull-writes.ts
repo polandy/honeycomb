@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { Decision, DecisionField, Flag, StoredDecision } from '../logic/decision.ts'
 import type { ListingEntry } from '../logic/listing.ts'
+import type { GroupFlagAnswer, GroupFlagItem } from '../logic/lookalike-flags.ts'
 import type { Picture } from '../logic/pairing.ts'
 import type { PictureId } from '../logic/picture-id.ts'
 import type { SidecarWrites } from '../logic/sidecar-writes.ts'
@@ -83,6 +84,14 @@ export function useCullWrites(flags: ReturnType<typeof useCullFlags>, sidecars: 
 		}
 	}
 
+	/** Saves flags given outside the cull's steps, by the loupe's group, in the same queue; answers the files a failed save left and those the server skipped (XMP-008.27). */
+	async function saveFlags(items: readonly GroupFlagItem[]): Promise<GroupFlagAnswer> {
+		const notSavedIds = [...(await flags.save(items, new Map(items.flatMap(({ fileId, counts }) => (counts === undefined ? [] : [[fileId, counts] as const]))))).keys()]
+		notSaved.value = notSavedIds.length > 0
+		failures.value += notSaved.value ? 1 : 0
+		return { failed: notSavedIds.filter((fileId) => !flags.wasSkipped(fileId)), skipped: notSavedIds.filter(flags.wasSkipped) }
+	}
+
 	/** The rows of the pictures' members. */
 	function rowsOf(rows: readonly StoredDecision[], of: readonly Picture<ListingEntry>[]): StoredDecision[] {
 		const fileIds = new Set(of.flatMap(memberIds))
@@ -96,5 +105,5 @@ export function useCullWrites(flags: ReturnType<typeof useCullFlags>, sidecars: 
 		}
 	}
 
-	return { write, notSaved: readonly(notSaved), failures: readonly(failures) }
+	return { write, saveFlags, notSaved: readonly(notSaved), failures: readonly(failures) }
 }

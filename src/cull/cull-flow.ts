@@ -392,7 +392,8 @@ export function useCull(api: CullApi, storage: BrowserStorage, settings: () => S
 		countState: folderRows.countState,
 		readFirst,
 		adopt,
-		/** Shows rows saved outside the cull, by the loupe's group, without a step; no read overrides them (LOUPE-005). */
+		saveFlags: writes.saveFlags,
+		/** Shows rows given outside the cull, by the loupe's group, without a step; no read overrides them (LOUPE-005). */
 		showSaved: (rows: readonly StoredDecision[]) => void (steps.put(rows), settle(rows)),
 		decidedOf,
 		passes,

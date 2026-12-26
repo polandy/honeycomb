@@ -39,6 +39,17 @@ export interface GroupFlagItem extends FlagState {
 	readonly counts?: StatsCounts
 }
 
+/** The files of a group save that were not saved: by a failed save, or skipped by the server. */
+export interface GroupFlagAnswer {
+	readonly failed: readonly number[]
+	readonly skipped: readonly number[]
+}
+
+/** Whether both states are the same. */
+export function sameState(left: FlagState, right: FlagState): boolean {
+	return left.flag === right.flag && left.keepRaw === right.keepRaw
+}
+
 /** A picture's state as its members' latest row, the first member's of rows of the same second, unflagged without one (DECISIONS-001.28). */
 export function pictureFlag(members: readonly number[], rows: readonly HeldFlag[]): FlagState {
 	let latest: HeldFlag | null = null
