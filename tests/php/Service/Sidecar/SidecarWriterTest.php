@@ -169,6 +169,17 @@ final class SidecarWriterTest extends TestCase {
 	}
 
 	// spec: XMP-002.21
+	public function testAFileNamedLikeTheBaseNameDoesNotHideAReadOnlyImage(): void {
+		$this->disk['IMG_0001'] = 'notes';
+		$this->readOnly = ['IMG_0001.NEF'];
+
+		$results = $this->writer(nodeNamed: 'IMG_0001.xmp')->save($this->user(), [$this->existing('new')]);
+
+		$this->assertSame([SidecarResult::NotPermitted], $this->resultsOf($results));
+		$this->assertSame('old', $this->disk['IMG_0001.xmp']);
+	}
+
+	// spec: XMP-002.21
 	public function testAnExistingSidecarWithoutAnImageIsSaved(): void {
 		$this->disk = ['IMG_0001.NEF.xmp' => 'old', 'IMG_0002.JPG' => 'jpeg'];
 		$this->readOnly = ['IMG_0002.JPG'];
