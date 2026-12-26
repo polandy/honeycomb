@@ -17,19 +17,19 @@ import EmptyFolderConfirm from './EmptyFolderConfirm.vue'
 import FolderDetail from './FolderDetail.vue'
 import FolderList from './FolderList.vue'
 import ResultCard from './ResultCard.vue'
+import ScanRunPanel from './ScanRunPanel.vue'
 import ScopeScreen from './ScopeScreen.vue'
 import StepFooter from './StepFooter.vue'
 import TagConfirm from './TagConfirm.vue'
 import TrashConfirm from './TrashConfirm.vue'
 import TripMoveConfirm from './TripMoveConfirm.vue'
-import { t } from '../../shared/l10n.ts'
 import { logger } from '../../shared/logger.ts'
 import { blockedTip, tip } from '../../shared/tooltip-flow.ts'
 import { folderState, resolvedIds, resultCard } from '../folder-state.ts'
 import { nextStepText, restingText, useFooterRun } from '../footer-status.ts'
 import { previewOf, withFolder, withPairFlags } from '../preview-model.ts'
 import { noTagsToRemoveText, stillRunningText } from '../selection-folders-step-text.ts'
-import { backText, chooseFoldersText, interruptedText, introText, keepCullingText, latestFailedText, notSavedText, pageTitle, pauseText, pausingText, removeTagsText, resumeText, ruleCountsText, scanAgainText, scannedText, tryAgainText } from '../selection-folders-text.ts'
+import { backText, chooseFoldersText, introText, keepCullingText, latestFailedText, notSavedText, pageTitle, removeTagsText, scanAgainText, scannedText, tryAgainText } from '../selection-folders-text.ts'
 import { tagPlan } from '../tag-plan.ts'
 import { step2Unlocked, trashPlan } from '../trash-plan.ts'
 import { movePlan } from '../trip-move-plan.ts'
@@ -74,9 +74,6 @@ const targets = ref<ReadonlyMap<number, string>>(new Map())
 const active = computed(() => ['running', 'pausing', 'paused', 'stopping'].includes(scan.status.value))
 const preview = computed(() => (scan.latest.value === null ? null : previewOf(scan.latest.value)))
 const folders = computed(() => preview.value?.folders ?? [])
-const scanPaused = computed(() => scan.status.value === 'paused')
-const pauseLabel = computed(() => (scan.status.value === 'pausing' ? pausingText() : pauseText()))
-const pauseTip = computed(() => (scan.status.value === 'pausing' ? blockedTip(pausingText(), t('honeycomb', 'The running step ends first')) : tip(pauseText())))
 const showSkeleton = computed(() => scan.load.value === 'loading' && scan.latest.value === null && !active.value)
 const showLoadFailed = computed(() => scan.load.value === 'failed' && !active.value)
 const hasScan = computed(() => (scan.latest.value?.scan ?? null) !== null)
@@ -249,27 +246,8 @@ function folderChange(folderId: number, changes: FolderChanges) {
 				@scan="start"
 				@placed="scopeStarted = true" />
 			<template v-else>
-				<NcNoteCard v-if="!active && scan.interrupted.value && scan.scan.value !== null" type="info" data-interrupted-scan>
-					<p>{{ interruptedText(scan.scan.value.passes.match.done, scan.scan.value.copies) }}</p>
-					<NcButton variant="primary" v-bind="tip(resumeText())" @click="resume">
-						{{ resumeText() }}
-					</NcButton>
-				</NcNoteCard>
-				<div class="selection-folders__head">
-					<div class="selection-folders__scanned" :class="{ 'selection-folders__idle': !active }" :inert="!active">
-						<span class="selection-folders__facts">{{ scan.scan.value === null ? '' : ruleCountsText(scan.scan.value.counts) }}</span>
-						<NcButton
-							v-if="scanPaused"
-							variant="primary"
-							v-bind="tip(resumeText())"
-							@click="resume">
-							{{ resumeText() }}
-						</NcButton>
-						<NcButton v-else v-bind="pauseTip" @click="scan.pause()">
-							{{ pauseLabel }}
-						</NcButton>
-					</div>
-					<div class="selection-folders__scanned" :class="{ 'selection-folders__idle': active }" :inert="active">
+				<ScanRunPanel :scan="scan" :active="active" @resume="resume">
+					<div class="selection-folders__scanned">
 						<span v-if="scannedLine !== null">{{ scannedLine }}</span>
 						<NcButton variant="primary" v-bind="tip(scanAgainText())" @click="scanAgain">
 							{{ scanAgainText() }}
@@ -285,7 +263,7 @@ function folderChange(folderId: number, changes: FolderChanges) {
 							{{ removeTagsText() }}
 						</NcButton>
 					</div>
-				</div>
+				</ScanRunPanel>
 				<div v-if="preview !== null" class="selection-folders__split" :class="{ 'selection-folders__split--open': openFolder !== null }">
 					<FolderList
 						class="selection-folders__list"
@@ -380,23 +358,9 @@ function folderChange(folderId: number, changes: FolderChanges) {
 	min-width: 0;
 }
 
-.selection-folders__intro,
-.selection-folders__facts {
+.selection-folders__intro {
 	margin: 0;
 	color: var(--color-text-maxcontrast);
-}
-
-.selection-folders__head {
-	display: grid;
-}
-
-/* The two rows share a cell, so nothing below moves when a scan starts or ends. */
-.selection-folders__head > * {
-	grid-area: 1 / 1;
-}
-
-.selection-folders__idle {
-	visibility: hidden;
 }
 
 .selection-folders__scanned {

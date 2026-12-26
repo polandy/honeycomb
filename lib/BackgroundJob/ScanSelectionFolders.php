@@ -1,0 +1,40 @@
+<?php
+
+// SPDX-FileCopyrightText: 2026 honeycomb contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+declare(strict_types=1);
+
+namespace OCA\Honeycomb\BackgroundJob;
+
+use OCA\Honeycomb\SelectionFolders\ScanRuns;
+use OCA\Honeycomb\Service\Support\UserRunRound;
+use OCP\AppFramework\Utility\ITimeFactory;
+use OCP\BackgroundJob\TimedJob;
+use OCP\Files\ISetupManager;
+use OCP\IUserManager;
+use Psr\Log\LoggerInterface;
+
+/** Goes on with every user's selection-folders scan at each cron run, so a scan ends with no page open (SELFOLDERS-002.16, ADR 0129). */
+final class ScanSelectionFolders extends TimedJob {
+	/** At most one run a minute; system cron runs every five. */
+	private const int INTERVAL_SECONDS = 60;
+
+	/** @psalm-suppress PossiblyUnusedMethod Nextcloud constructs it from the job list. */
+	public function __construct(
+		private ITimeFactory $clock,
+		private ScanRuns $scans,
+		private IUserManager $users,
+		private ISetupManager $fileSystem,
+		private LoggerInterface $logger,
+	) {
+		parent::__construct($clock);
+		$this->setInterval(self::INTERVAL_SECONDS);
+	}
+
+	/** @param mixed $argument none, the job is registered by `info.xml` */
+	#[\Override]
+	protected function run($argument): void {
+		(new UserRunRound($this->clock, $this->users, $this->fileSystem, $this->logger))->make($this->scans, 'selection-folders scan');
+	}
+}

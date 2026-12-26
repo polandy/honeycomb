@@ -12,6 +12,8 @@ import { FOLDER_KINDS } from './trip-tag.ts'
 const BASE = `${API}/selection-folders`
 const PASSES = ['library', 'copies', 'match', 'done'] as const
 const PASS_VALUES: readonly unknown[] = PASSES
+const STATES = ['running', 'pausing', 'paused', 'stopping', 'stopped', 'done', 'failed'] as const
+const STATE_VALUES: readonly unknown[] = STATES
 const RULES: readonly unknown[] = ['document-id', 'content-hash', 'exif']
 const PIXELS: readonly unknown[] = ['equal', 'differ', 'not-comparable']
 const KIND_VALUES: readonly unknown[] = FOLDER_KINDS
@@ -36,9 +38,13 @@ export interface ScanPlace {
 /** The pass a scan is in; `done` once it finished. */
 export type ScanPass = typeof PASSES[number]
 
+/** The state of a scan's server run (ADR 0129). */
+export type ScanState = typeof STATES[number]
+
 /** Where a scan stands (SELFOLDERS-002 *Chunks*). */
 export interface ScanStatus {
 	readonly scanId: string
+	readonly state: ScanState
 	readonly pass: ScanPass
 	/** The search level: 1 beside the selection folders, one folder higher per level; 0 once done (SELFOLDERS-002.25). */
 	readonly level: number
@@ -99,7 +105,7 @@ function isPlace(value: unknown): value is ScanPlace {
  *
  */
 function isStatus(value: unknown): value is ScanStatus {
-	return isRecord(value) && isText(value.scanId) && PASS_VALUES.includes(value.pass) && isInt(value.level) && isInt(value.startedAt)
+	return isRecord(value) && isText(value.scanId) && STATE_VALUES.includes(value.state) && PASS_VALUES.includes(value.pass) && isInt(value.level) && isInt(value.startedAt)
 		&& isNullable(value.scannedAt, isInt) && isBool(value.stopped) && isBool(value.done) && isInt(value.copies)
 		&& isRecord(value.passes) && isPlace(value.passes.library) && isPlace(value.passes.copies) && isPlace(value.passes.match)
 		&& isRecord(value.counts) && isInt(value.counts.documentId) && isInt(value.counts.contentHash) && isInt(value.counts.exif) && isInt(value.counts.left)
@@ -152,7 +158,7 @@ function isFolder(value: unknown): value is ScannedFolder {
  */
 function statusOf(data: unknown): ScanStatus {
 	if (!isStatus(data)) {
-		throw new ApiResponseError('The selection-folder scan came without its pass, places and counts; check the server\'s version.')
+		throw new ApiResponseError('The selection-folder scan came without its state, pass, places and counts; check the server\'s version.')
 	}
 	return data
 }
@@ -188,19 +194,45 @@ export async function folderCandidate(path: string): Promise<Candidate> {
 	return data
 }
 
-/** Starts a scan of the folders. */
+/** Starts a scan of the folders, or answers the one that is on. */
 export async function startScan(folderIds: readonly number[]): Promise<ScanStatus> {
 	const { data } = await axios.post<unknown>(generateUrl(`${BASE}/scans`), { folders: folderIds })
 	return statusOf(data)
 }
 
-/** Lets the server work on the scan for one chunk. */
+/** Lets the server work on the scan for one chunk, unless another worker does. */
 export async function runScan(scanId: string): Promise<ScanStatus> {
 	const { data } = await axios.post<unknown>(generateUrl(`${BASE}/scans/${encodeURIComponent(scanId)}/run`))
 	return statusOf(data)
 }
 
-/** Stops the scan between chunks. */
+/** Pauses the scan after the chunk in flight. */
+export async function pauseScan(scanId: string): Promise<ScanStatus> {
+	const { data } = await axios.post<unknown>(generateUrl(`${BASE}/scans/${encodeURIComponent(scanId)}/pause`))
+	return statusOf(data)
+}
+
+/** Lets a paused or broken scan go on. */
+export async function resumeScan(scanId: string): Promise<ScanStatus> {
+	const { data } = await axios.post<unknown>(generateUrl(`${BASE}/scans/${encodeURIComponent(scanId)}/resume`))
+	return statusOf(data)
+}
+
+/** The user's scan run, on or ended and not dismissed; null without one. */
+export async function currentScan(): Promise<ScanStatus | null> {
+	const { data } = await axios.get<unknown>(generateUrl(`${BASE}/scans/run`))
+	if (isRecord(data) && data.scan === null) {
+		return null
+	}
+	return statusOf(isRecord(data) ? data.scan : data)
+}
+
+/** Takes the ended scan run off the job list, on every device. */
+export async function dismissScan(): Promise<void> {
+	await axios.delete(generateUrl(`${BASE}/scans/run`))
+}
+
+/** Stops the scan after the chunk in flight. */
 export async function stopScan(scanId: string): Promise<ScanStatus> {
 	const { data } = await axios.post<unknown>(generateUrl(`${BASE}/scans/${encodeURIComponent(scanId)}/stop`))
 	return statusOf(data)

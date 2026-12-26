@@ -9,7 +9,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it } from 'vitest'
 import { SelectionFoldersView, useSelectionFolders } from '../../../src/selection-folders/register.ts'
 import { useJobs } from '../../../src/shared/jobs.ts'
-import { latestWithEtags } from './selection-folders-fixtures.ts'
+import { latestWithEtags, noRunCalls } from './selection-folders-fixtures.ts'
 
 const TAG = 'Selektion/trip-a-2010'
 
@@ -34,6 +34,7 @@ function setup(run: TagRun | null, results: Record<number, string> = {}, protect
 		start: async () => Promise.reject(new Error('unused')),
 		run: async () => Promise.reject(new Error('unused')),
 		stop: async () => Promise.reject(new Error('unused')),
+		...noRunCalls(),
 		savePair: async () => {},
 		saveFolder: async () => {},
 		startTagRun: async () => Promise.reject(new Error('unused')),

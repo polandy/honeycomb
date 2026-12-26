@@ -105,8 +105,10 @@ only in the file report. "Sent" is a transport word and leaves the UI ("photos s
   (title, `ProgressBar` with counts, Pause/Resume, Stop, Dismiss when finished). Phone: the
   navigation is a drawer, so the same state shows as a spinner dot on the navigation toggle and the
   list in the drawer. The indicator is hidden when no job exists.
-- Leaving honeycomb (another Nextcloud app, reload, closing the tab) stops jobs. The next open of
-  the page offers **Resume** with the saved position ("The scan stopped at 4,200 of 9,800. Resume").
+- Leaving honeycomb (another Nextcloud app, reload, closing the tab) stops a job that runs in the
+  browser. The next open of the page offers **Resume** with the saved position ("The scan stopped at
+  4,200 of 9,800. Resume"). A job that runs on the server goes on, and its page says that the window
+  may be closed (ADR 0129).
 - The trash run is a job from its start, shown in the job strip; the *Library* delete runs on the
   server and goes on past a reload or a closed tab (ADR 0108, DELETE-005 *Background run*); its row
   says "Moving to trash". *Remove RAWs…* from the *Library* joins the same server run and strip

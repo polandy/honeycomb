@@ -7,11 +7,12 @@ declare(strict_types=1);
 
 namespace OCA\Honeycomb\Service\Trash;
 
+use OCA\Honeycomb\Domain\WorkerLease;
+
 /**
  * The state of one user's delete-rejected run: the pictures fixed at the start, each file's answer, the pictures still queued, Stop and the end (DELETE-005.44, ADR 0108).
  * @psalm-type RunFile = array{fileId: int, etag: string}
  * @psalm-type RunPicture = array{id: int, folder: string, files: list<RunFile>, bytes: int, keep?: list<int>}
- * @psalm-type Lease = array{token: string, until: int}
  * @psalm-type Answer = array{id: int, files: list<array{fileId: int, result: string}>}
  * @psalm-type View = array{id: string, state: string, total: int, answered: int, reason: ?string, answers: list<Answer>, pictures?: list<RunPicture>, queued?: list<int>}
  */
@@ -38,7 +39,7 @@ final class RejectsTrashRun {
 	 * @param list<int> $queued the ids of the pictures still to send, in order
 	 * @param list<int> $permanent the file ids the user confirmed to delete for good
 	 * @param list<int> $log the picture ids in the order their answers landed; the page reads it from a cursor
-	 * @param ?Lease $lease the worker that runs the run until `until`
+	 * @param ?WorkerLease $lease the worker that runs the run
 	 * @param int $tries how often the trash call of the next chunk threw in a row
 	 */
 	public function __construct(
@@ -51,7 +52,7 @@ final class RejectsTrashRun {
 		public readonly bool $stop = false,
 		public readonly ?string $end = null,
 		public readonly ?string $reason = null,
-		public readonly ?array $lease = null,
+		public readonly ?WorkerLease $lease = null,
 		public readonly int $tries = 0,
 	) {
 	}
@@ -71,12 +72,12 @@ final class RejectsTrashRun {
 
 	/** Whether a worker other than `$token` holds the run at `$now`. */
 	public function heldByOther(string $token, int $now): bool {
-		return $this->lease !== null && $this->lease['token'] !== $token && $this->lease['until'] > $now;
+		return $this->lease !== null && !$this->lease->heldBy($token) && $this->lease->openAt($now);
 	}
 
 	/** Whether `$token` holds the run. */
 	public function heldBy(string $token): bool {
-		return $this->lease !== null && $this->lease['token'] === $token;
+		return $this->lease?->heldBy($token) === true;
 	}
 
 	/**
@@ -229,14 +230,11 @@ final class RejectsTrashRun {
 			return $this;
 		}
 		$run = $this->with(['stop' => true]);
-		return $run->lease !== null && $run->lease['until'] > $now ? $run : $run->ending(self::STOPPED);
+		return $run->lease?->openAt($now) === true ? $run : $run->ending(self::STOPPED);
 	}
 
-	/**
-	 * The run held by `$lease`, or let go with null.
-	 * @param ?Lease $lease
-	 */
-	public function leased(?array $lease): self {
+	/** The run held by `$lease`, or let go with null. */
+	public function leased(?WorkerLease $lease): self {
 		return $this->with(['lease' => $lease]);
 	}
 
@@ -260,7 +258,7 @@ final class RejectsTrashRun {
 
 	/** @return array<string, mixed> the stored form */
 	public function toArray(): array {
-		return ['version' => self::VERSION] + $this->fields();
+		return array_merge(['version' => self::VERSION], $this->fields(), ['lease' => $this->lease?->toArray()]);
 	}
 
 	/**

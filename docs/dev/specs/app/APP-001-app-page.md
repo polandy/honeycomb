@@ -48,8 +48,10 @@ navigation shows *Background jobs* once a job has started: a spinner and the cou
 jobs while one runs, and, on desktop, a popover with a row per job: its title, photos done of
 total with a bar, a detail, *Pause* or *Resume*, *Stop*, *Open*, and *Dismiss* once it ended. A
 finished or stopped job stays until dismissed. On a phone the rows show in the drawer itself, and
-the navigation toggle has a dot while a job runs. A job runs in the browser: leaving honeycomb
-stops it, and the next open shows it as stopped with an offer to resume (SERIES-004.35).
+the navigation toggle has a dot while a job runs. A job that failed and can go on from its place
+offers *Resume* beside *Dismiss*. A job runs in the browser unless its own spec says it runs on the
+server (SELFOLDERS-002, XMP-009): leaving honeycomb stops a browser job, and the next open shows it
+as stopped with an offer to resume (SERIES-004.35); a server job goes on.
 *Statistics* is a page of its own, so going there leaves honeycomb in this sense and ends a running
 job the same way. A job's folder choice is kept in browser storage, not on the server.
 
@@ -344,6 +346,8 @@ stays the same.
 - **Then** each kind holds one job, both run at once and count as running, pause, resume and stop
   reach the job of their kind, and a job that ended stays until dismissed, while a running one
   cannot be dismissed
+- **Given** a job that failed and says it can go on from its place
+- **Then** its row offers *Resume*; the row of any other ended job does not
 
 ### APP-001.35 – An unexpected error is reported to the server once
 
@@ -457,4 +461,5 @@ stays the same.
 | 2026-12-19 | A bottom sheet no longer shifts the page behind it down on a phone (APP-001.24) |
 | 2026-12-22 | The navigation entry *Cull* beside *Browse*; both switch the view (APP-001.38, BROWSE-002, honeycomb-603) |
 | 2026-12-25 | `data-settled` waits for the listing and the final decided count (APP-001.27) |
+| 2026-12-26 | A failed job that can go on offers *Resume* in its row (APP-001.34, SELFOLDERS-002.38) |
 | 2026-12-26 | `data-settled` does not wait for sidecars read again for their edit (APP-001.27) |

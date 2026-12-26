@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Honeycomb\Tests\Service\Trash;
 
+use OCA\Honeycomb\Domain\WorkerLease;
 use OCA\Honeycomb\Service\Trash\OrphanedTrashJob;
 use OCA\Honeycomb\Service\Trash\TrashResult;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -19,7 +20,7 @@ final class OrphanedTrashJobTest extends TestCase {
 
 	// spec: XMP-009.27
 	public function testTheStoredFormReadsBackAsTheSameJob(): void {
-		$job = self::job()->answered([['fileId' => 2, 'result' => TrashResult::Locked]])->leased(['token' => 't', 'until' => 5]);
+		$job = self::job()->answered([['fileId' => 2, 'result' => TrashResult::Locked]])->leased(new WorkerLease('t', 5));
 
 		/** @var mixed $stored */
 		$stored = json_decode(json_encode($job->toArray(), JSON_THROW_ON_ERROR), true, flags: JSON_THROW_ON_ERROR);

@@ -47,13 +47,21 @@ final class ScanChunk {
 				default => $this->match($at->level),
 			};
 			if (!$finished) {
-				$this->store->setPass($userId, $this->scanId, $at->stored(), null, $this->time->getTime());
+				if (!$this->finishedMeanwhile()) {
+					$this->store->setPass($userId, $this->scanId, $at->stored(), null, $this->time->getTime());
+				}
 				return;
 			}
 			$at = $this->next($at);
 		}
 		$now = $this->time->getTime();
 		$this->store->setPass($userId, $this->scanId, FolderRow::DONE, $now, $now);
+	}
+
+	/** Whether a worker that took the run over ended the scan while this one worked (SELFOLDERS-002.37). */
+	private function finishedMeanwhile(): bool {
+		$folder = $this->store->folders($this->user->getUID())[0] ?? null;
+		return $folder !== null && $folder->scanId === $this->scanId && $folder->pass === FolderRow::DONE;
 	}
 
 	/** The pass after a finished one: the copies lead to level 1, a level's reading to its match, its match to the next level while a folder has a copy left. */

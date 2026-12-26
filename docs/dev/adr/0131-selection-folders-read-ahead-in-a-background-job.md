@@ -30,9 +30,11 @@ anyone scans. Every chunk of a scan also loaded every file row of the user.
   When only the content hash fails, the ids and the EXIF key read stay beside the note, in the scan's
   table too, and still match.
 - **Bounded and giving way.** 120 s per cron run for all users, no parallel run, one lock per user,
-  and a look at the user's own runs before the first file and after every 20. The scan is driven by
-  the page: its start holds a lock while it lists the library, and between its chunks it only notes
-  when it last worked (`worked_at`); 60 s later it counts as left alone.
+  and a look at the user's own runs before the first file and after every 20. The scan is
+  driven by a page or by its own background job
+  ([0129](0129-selection-folder-scan-as-a-server-run.md)): its start holds a lock while it lists the
+  library, and after each chunk it notes when it last worked (`worked_at`). 60 s later it counts as
+  waiting, paused or for the next cron run, and the reading ahead goes on.
   Both locks hash the user id, as core keeps a lock's key in 64 characters.
 - **How far it is** is a small user value, written after each batch, so the page asks no table.
 - **A chunk loads the rows of its pass** by queries on the path below the folders of its level.

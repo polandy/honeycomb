@@ -15,8 +15,9 @@ use OCA\Honeycomb\SelectionFolders\FolderTrashService;
 use OCA\Honeycomb\SelectionFolders\PhotoPlaces;
 use OCA\Honeycomb\SelectionFolders\ReadAhead;
 use OCA\Honeycomb\SelectionFolders\ScanNotFoundException;
+use OCA\Honeycomb\SelectionFolders\ScanRuns;
 use OCA\Honeycomb\SelectionFolders\ScanService;
-use OCA\Honeycomb\SelectionFolders\ScanStart;
+use OCA\Honeycomb\SelectionFolders\ScanStartingException;
 use OCA\Honeycomb\SelectionFolders\TagRunNotFoundException;
 use OCA\Honeycomb\SelectionFolders\TagRunService;
 use OCP\AppFramework\Controller;
@@ -35,6 +36,7 @@ use OCP\IUser;
  */
 final class SelectionFoldersController extends Controller {
 	private const string SCAN_NOT_FOUND = 'scan-not-found';
+	private const string SCAN_STARTING = 'scan-starting';
 	private const string RUN_NOT_FOUND = 'tag-run-not-found';
 	private const string NOT_EMPTY = 'notEmpty';
 
@@ -44,12 +46,12 @@ final class SelectionFoldersController extends Controller {
 		IRequest $request,
 		private ApiResponse $api,
 		private ScanService $scans,
+		private ScanRuns $runs,
 		private CandidateFolders $candidates,
 		private TagRunService $tagRuns,
 		private CopyTrashService $copies,
 		private FolderTrashService $folders,
 		private ReadAhead $ahead,
-		private ScanStart $scanStart,
 		private PhotoPlaces $places,
 	) {
 		parent::__construct($appName, $request);
@@ -76,35 +78,69 @@ final class SelectionFoldersController extends Controller {
 		return $this->api->forUser(fn (IUser $user): Response => new JSONResponse($this->candidates->folder($user, $path)));
 	}
 
-	/** Starts a scan of 1 to 200 folders (SELFOLDERS-002 *Chunks*). */
+	/** Starts a scan of 1 to 200 folders, or answers the run that is on (SELFOLDERS-002 *Chunks*). */
 	#[NoAdminRequired]
 	#[FrontpageRoute(verb: 'POST', url: '/api/v1/selection-folders/scans')]
 	#[UserRateLimit(limit: WriteRateLimit::LIMIT, period: WriteRateLimit::PERIOD_SECONDS)]
 	public function start(mixed $folders = null): Response {
-		return $this->api->forUser(fn (IUser $user): Response => new JSONResponse($this->scanStart->start($user, $folders)));
+		return $this->api->forUser(fn (IUser $user): Response => self::scanAnswer(fn (): array => $this->runs->start($user, $folders)));
 	}
 
-	/** Works on the scan for one chunk. */
+	/** Works on the scan for one chunk, unless another worker does. */
 	#[NoAdminRequired]
 	#[FrontpageRoute(verb: 'POST', url: '/api/v1/selection-folders/scans/{scanId}/run')]
 	#[UserRateLimit(limit: WriteRateLimit::LIMIT, period: WriteRateLimit::PERIOD_SECONDS)]
 	public function run(string $scanId): Response {
-		return $this->api->forUser(fn (IUser $user): Response => self::scanAnswer(fn (): array => $this->scans->run($user, $scanId)));
+		return $this->api->forUser(fn (IUser $user): Response => self::scanAnswer(fn (): array => $this->runs->run($user, $scanId)));
 	}
 
-	/** Stops the scan between chunks. */
+	/** Pauses the scan after the chunk in flight (SELFOLDERS-002.15). */
+	#[NoAdminRequired]
+	#[FrontpageRoute(verb: 'POST', url: '/api/v1/selection-folders/scans/{scanId}/pause')]
+	#[UserRateLimit(limit: WriteRateLimit::LIMIT, period: WriteRateLimit::PERIOD_SECONDS)]
+	public function pause(string $scanId): Response {
+		return $this->api->forUser(fn (IUser $user): Response => self::scanAnswer(fn (): array => $this->runs->pause($user, $scanId)));
+	}
+
+	/** Lets a paused or failed scan go on (SELFOLDERS-002.15, 002.38). */
+	#[NoAdminRequired]
+	#[FrontpageRoute(verb: 'POST', url: '/api/v1/selection-folders/scans/{scanId}/resume')]
+	#[UserRateLimit(limit: WriteRateLimit::LIMIT, period: WriteRateLimit::PERIOD_SECONDS)]
+	public function resume(string $scanId): Response {
+		return $this->api->forUser(fn (IUser $user): Response => self::scanAnswer(fn (): array => $this->runs->resume($user, $scanId)));
+	}
+
+	/** Stops the scan after the chunk in flight. */
 	#[NoAdminRequired]
 	#[FrontpageRoute(verb: 'POST', url: '/api/v1/selection-folders/scans/{scanId}/stop')]
 	#[UserRateLimit(limit: WriteRateLimit::LIMIT, period: WriteRateLimit::PERIOD_SECONDS)]
 	public function stop(string $scanId): Response {
-		return $this->api->forUser(fn (IUser $user): Response => self::scanAnswer(fn (): array => $this->scans->stop($user, $scanId)));
+		return $this->api->forUser(fn (IUser $user): Response => self::scanAnswer(fn (): array => $this->runs->stop($user, $scanId)));
+	}
+
+	/** The user's scan run, on or not dismissed yet, `{scan: null}` without one (SELFOLDERS-002.16). */
+	#[NoAdminRequired]
+	#[FrontpageRoute(verb: 'GET', url: '/api/v1/selection-folders/scans/run')]
+	public function currentRun(): Response {
+		return $this->api->forUser(fn (IUser $user): Response => new JSONResponse(['scan' => $this->runs->current($user)]));
+	}
+
+	/** Forgets the ended scan run on every device (SELFOLDERS-002.41). */
+	#[NoAdminRequired]
+	#[FrontpageRoute(verb: 'DELETE', url: '/api/v1/selection-folders/scans/run')]
+	#[UserRateLimit(limit: WriteRateLimit::LIMIT, period: WriteRateLimit::PERIOD_SECONDS)]
+	public function dismissRun(): Response {
+		return $this->api->forUser(function (IUser $user): Response {
+			$this->runs->dismiss($user);
+			return new JSONResponse([]);
+		});
 	}
 
 	/** The last scan with the facts of every copy. */
 	#[NoAdminRequired]
 	#[FrontpageRoute(verb: 'GET', url: '/api/v1/selection-folders/scans/latest')]
 	public function latest(): Response {
-		return $this->api->forUser(fn (IUser $user): Response => new JSONResponse($this->scans->latest($user)));
+		return $this->api->forUser(fn (IUser $user): Response => new JSONResponse($this->runs->latest($user)));
 	}
 
 	/** *Exclude* and *Not a copy* of one copy (SELFOLDERS-003.7, 003.8). */
@@ -222,6 +258,8 @@ final class SelectionFoldersController extends Controller {
 			return new JSONResponse($answer());
 		} catch (ScanNotFoundException) {
 			return new JSONResponse(['error' => self::SCAN_NOT_FOUND], Http::STATUS_NOT_FOUND);
+		} catch (ScanStartingException) {
+			return new JSONResponse(['error' => self::SCAN_STARTING], Http::STATUS_CONFLICT);
 		}
 	}
 }

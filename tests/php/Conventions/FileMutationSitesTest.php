@@ -44,6 +44,7 @@ final class FileMutationSitesTest extends TestCase {
 	private const NOT_FILES = [
 		'lib/Db/' => 'query builders and mappers, rows not files',
 		'lib/SelectionFolders/SelectionFoldersMapper.php' => 'the selection-folders tables, rows not files (ADR 0104)',
+		'lib/SelectionFolders/ServerRunMapper.php' => 'the selection-folders runs, rows not files (ADR 0129)',
 		'lib/Immich/ImmichClient.php' => 'HTTP client delete to the Immich API',
 		'lib/Controller/MoveController.php' => 'calls MoveService, the reviewed site',
 		'lib/Service/Trash/AppDataUserJobs.php' => 'the server jobs\' state in the app data, no user file (ADR 0099, ADR 0108)',

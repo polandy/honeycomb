@@ -114,16 +114,4 @@ final class TrashRejectedPicturesTest extends TestCase {
 		// Alice's chunk of 10 takes 130 s, past her 120 s share of 240 s for two users; alone she would go on to the last two.
 		$this->assertSame(range(1, 10), $this->trashed);
 	}
-
-	// spec: DELETE-005.49
-	public function testEveryUserGetsAnEqualShareOfWhatIsLeft(): void {
-		$this->assertSame(80, TrashRejectedPictures::sliceSeconds(240, 3));
-		$this->assertSame(120, TrashRejectedPictures::sliceSeconds(240, 2));
-		$this->assertSame(240, TrashRejectedPictures::sliceSeconds(240, 1));
-	}
-
-	// spec: DELETE-005.49
-	public function testAShareIsNeverBelowOneSecond(): void {
-		$this->assertSame(1, TrashRejectedPictures::sliceSeconds(2, 5));
-	}
 }

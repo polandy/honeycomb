@@ -10,10 +10,12 @@ namespace OCA\Honeycomb\Service\Trash;
 use OCA\Honeycomb\Domain\InvalidRequestException;
 use OCA\Honeycomb\Domain\Reason;
 use OCA\Honeycomb\Domain\Store\RejectsTrashRuns;
+use OCA\Honeycomb\Domain\WorkerLease;
 use OCA\Honeycomb\Service\Safety\OriginalsGuard;
 use OCA\Honeycomb\Service\Safety\OriginalsProtectedException;
 use OCA\Honeycomb\Service\Support\UserJobLock;
 use OCA\Honeycomb\Service\Support\UserLockKey;
+use OCA\Honeycomb\Service\Support\UserRuns;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\IUser;
@@ -24,14 +26,14 @@ use Psr\Log\LoggerInterface;
  * Runs a confirmed delete of rejected pictures as a server job of the user: started by the page, run a chunk at a time by the page or the cron job, one worker at a time (DELETE-005.44–.48, ADR 0108).
  * @psalm-import-type View from RejectsTrashRun
  */
-final class RejectsTrashJob {
+final class RejectsTrashJob implements UserRuns {
 	private const string LOCK_PREFIX = 'honeycomb/rejects-trash-run/';
 	/** Pictures one trash call carries; the run is saved after each (ADR 0093's chunk limits). */
 	public const int CHUNK_PICTURES = 10;
 	/** Files one trash call carries at most. */
 	public const int CHUNK_FILES = 500;
 	/** How long a worker holds the run after its last saved chunk; a worker that died lets it go after this (DELETE-005.47). */
-	public const int LEASE_SECONDS = 300;
+	public const int LEASE_SECONDS = WorkerLease::SECONDS;
 
 	public function __construct(
 		private RejectsTrashRuns $store,
@@ -101,6 +103,7 @@ final class RejectsTrashJob {
 	 * Moves the run's next pictures for at most `$seconds`, a chunk at a time, saving after each, then answers it from `$after`; a run another worker holds is left alone (DELETE-005.45).
 	 * @return array{run: ?View}
 	 */
+	#[\Override]
 	public function step(IUser $user, int $seconds, int $after = 0): array {
 		$userId = $user->getUID();
 		$token = $this->random->generate(16, ISecureRandom::CHAR_ALPHANUMERIC);
@@ -165,6 +168,7 @@ final class RejectsTrashJob {
 	}
 
 	/** Forgets the run of a user that no longer exists. */
+	#[\Override]
 	public function forget(string $userId): void {
 		$this->store->delete($userId);
 	}
@@ -173,6 +177,7 @@ final class RejectsTrashJob {
 	 * The users whose run may still move pictures, for the cron job.
 	 * @return list<string>
 	 */
+	#[\Override]
 	public function users(): array {
 		return $this->store->users();
 	}
@@ -201,7 +206,7 @@ final class RejectsTrashJob {
 			if ($run === null || $run->ended() || $run->heldByOther($token, $now)) {
 				return null;
 			}
-			$run = $run->stop ? $run->ending(RejectsTrashRun::STOPPED) : $run->leased(['token' => $token, 'until' => $now + self::LEASE_SECONDS]);
+			$run = $run->stop ? $run->ending(RejectsTrashRun::STOPPED) : $run->leased(WorkerLease::from($token, $now));
 			$this->store->save($userId, $run->toArray());
 			return $run;
 		});
@@ -272,7 +277,7 @@ final class RejectsTrashJob {
 				default => $run->answered($answers),
 			};
 			if (!$run->ended()) {
-				$run = $run->leased(['token' => $token, 'until' => $this->time->getTime() + self::LEASE_SECONDS]);
+				$run = $run->leased(WorkerLease::from($token, $this->time->getTime()));
 			}
 			$this->store->save($userId, $run->toArray());
 			return $run;

@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { ComputedRef } from 'vue'
-import type { RunState } from '../shared/feedback.ts'
+import type { RunEnd, RunState } from '../shared/feedback.ts'
 import type { SelectionFolders } from './register.ts'
 import type { StepRun } from './tag-actions.ts'
 
@@ -10,6 +10,7 @@ import { jobStatusText } from '../shared/feedback-text.ts'
 import { isRunEnd, JOB_STATUS } from '../shared/feedback.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 import { moveEndText, moveFailedText, moveJobTitle, moveProgressText, moveReasonText, tryMoveAgainText } from './selection-folders-move-text.ts'
+import { brokenText } from './selection-folders-scan-text.ts'
 import { allStepsDoneText, nextMoveText, nextTrashText, noPhotosToTagText, nothingToTrashText, scanEndText } from './selection-folders-step-text.ts'
 import { keptReasonText, progressText, reloadFolderText, scanAgainText, scanJobTitle, step2LockedText, tagEndText, tagFailedText, tagFailureText, tagJobTitle, tagProgressText, tagsWrittenText, trashEndText, trashFailedText, trashJobTitle, trashProgressText, trashUnansweredText, tryFailedAgainText, untagFailedText, untagJobTitle } from './selection-folders-text.ts'
 import { IDLE, STEP_RUN } from './tag-actions.ts'
@@ -94,7 +95,9 @@ export function useFooterRun(module: SelectionFolders): ComputedRef<FooterRun | 
 		const paused = status === JOB_STATUS.PAUSING || status === JOB_STATUS.PAUSED
 		const state = paused ? JOB_STATUS.RUNNING : status
 		const at = scan.place.value
-		const text = paused ? jobStatusText(status) : isRunEnd(state) ? scanEndText(state, scan.scan.value?.copies ?? 0) : at === null ? '' : progressText(at.pass, at.done, at.total, at.level)
+		const copies = scan.scan.value?.copies ?? 0
+		const endText = (end: RunEnd) => (scan.broken.value === null ? scanEndText(end, copies) : brokenText(scan.broken.value, scan.scan.value?.passes.match.done ?? 0, copies))
+		const text = paused ? jobStatusText(status) : isRunEnd(state) ? endText(state) : at === null ? '' : progressText(at.pass, at.done, at.total, at.level)
 		return { kind: STEP_RUN.SCAN, label: scanJobTitle(), state, paused: status === JOB_STATUS.PAUSED, done: at?.done ?? 0, total: at?.total ?? 0, text, stop: scan.stop, left: [], actions: [], direct: null }
 	}
 

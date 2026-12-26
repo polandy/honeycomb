@@ -3,8 +3,9 @@
 import { describe, expect, it } from 'vitest'
 import { classify } from '../../../src/selection-folders/copy-class.ts'
 import { kindText, tagIntoText } from '../../../src/selection-folders/selection-folders-kind-text.ts'
+import { brokenText } from '../../../src/selection-folders/selection-folders-scan-text.ts'
 import { staysText, trashLineTexts } from '../../../src/selection-folders/selection-folders-step-text.ts'
-import { chipText, foundText, interruptedText, keptReasonText, legendText, noClassText, pairNamesText, pairNote, progressText, ruleCountsText, scanButtonText, totalsText, trashConfirmTitle, trashEndText, tripProblemText } from '../../../src/selection-folders/selection-folders-text.ts'
+import { chipText, foundText, keptReasonText, legendText, noClassText, pairNamesText, pairNote, progressText, ruleCountsText, scanButtonText, totalsText, trashConfirmTitle, trashEndText, tripProblemText } from '../../../src/selection-folders/selection-folders-text.ts'
 import { copyFacts, member } from './selection-folders-fixtures.ts'
 
 describe('the selection-folder texts', () => {
@@ -27,11 +28,11 @@ describe('the selection-folder texts', () => {
 		expect([scanButtonText(1), scanButtonText(23)]).toEqual(['Scan 1 folder', 'Scan 23 folders'])
 	})
 
-	// spec: SELFOLDERS-002.14, SELFOLDERS-002.16, SELFOLDERS-002.25
-	it('names the pass with the level it searches, the counts per rule and a scan a reload stopped', () => {
+	// spec: SELFOLDERS-002.14, SELFOLDERS-002.16, SELFOLDERS-002.25, SELFOLDERS-002.38
+	it('names the pass with the level it searches, the counts per rule and why a scan does not go on', () => {
 		expect([progressText('copies', 1, 9, 1), progressText('library', 0, 9, 1), progressText('library', 4, 12, 2), progressText('library', 0, 20_509, 4), progressText('match', 1240, 2010, 3)]).toEqual(['Reading the copies 1 of 9 photos…', 'Searching beside the selection folders 0 of 9 photos…', 'Searching 1 folder level higher 4 of 12 photos…', 'Searching 3 folder levels higher 0 of 20,509 photos…', 'Matching 1,240 of 2,010 photos…'])
 		expect(ruleCountsText({ documentId: 900, contentHash: 300, exif: 40, left: 0 })).toBe('DocumentID 900 · Content hash 300 · EXIF 40 · Left 0')
-		expect(interruptedText(1240, 2010)).toBe('The scan stopped at 1,240 of 2,010 photos.')
+		expect((['interrupted', 'failed', 'lost'] as const).map((reason) => brokenText(reason, 1240, 2010))).toEqual(['The scan stopped at 1,240 of 2,010 photos.', 'The scan failed at 1,240 of 2,010 photos.', 'The server does not answer. The scan may still run there.'])
 	})
 
 	// spec: SELFOLDERS-003.1, SELFOLDERS-003.2

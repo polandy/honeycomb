@@ -420,6 +420,23 @@
             "primary": "primary(id)"
         }
     },
+    "honeycomb_selfolders_runs": {
+        "columns": {
+            "asked": "string(16) null",
+            "failures": "integer notnull default 0",
+            "id": "bigint notnull autoincrement",
+            "kind": "string(16) notnull",
+            "lease_token": "string(32) null",
+            "lease_until": "bigint null",
+            "run_id": "string(32) null",
+            "state": "string(16) notnull",
+            "user_id": "string(64) notnull"
+        },
+        "indexes": {
+            "honeycomb_selfolders_runs_user_id_kind": "unique(user_id, kind)",
+            "primary": "primary(id)"
+        }
+    },
     "honeycomb_series": {
         "columns": {
             "id": "bigint notnull autoincrement",

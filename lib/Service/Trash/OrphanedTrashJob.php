@@ -7,10 +7,11 @@ declare(strict_types=1);
 
 namespace OCA\Honeycomb\Service\Trash;
 
+use OCA\Honeycomb\Domain\WorkerLease;
+
 /**
  * The state of one user's move of confirmed orphaned sidecars to the trash bin: the list, each answer so far, a Stop and the end (XMP-009.25, ADR 0099).
  * @psalm-type Sidecar = array{fileId: int, etag: string, path: string, size: int}
- * @psalm-type Lease = array{token: string, until: int}
  * @psalm-type View = array{path: string, state: string, total: int, answered: int, trashed: int, freed: int, reason?: ?string, skipped?: list<array{fileId: int, etag: string, path: string, size: int, result: string}>, left?: list<Sidecar>}
  */
 final class OrphanedTrashJob {
@@ -25,7 +26,7 @@ final class OrphanedTrashJob {
 	/**
 	 * @param list<Sidecar> $sidecars
 	 * @param array<int, string> $results the answer per file id, a `TrashResult` value
-	 * @param ?Lease $lease the worker that runs the job until `until`
+	 * @param ?WorkerLease $lease the worker that runs the job
 	 */
 	public function __construct(
 		public readonly string $path,
@@ -34,7 +35,7 @@ final class OrphanedTrashJob {
 		public readonly bool $stop = false,
 		public readonly ?string $end = null,
 		public readonly ?string $reason = null,
-		public readonly ?array $lease = null,
+		public readonly ?WorkerLease $lease = null,
 	) {
 	}
 
@@ -45,12 +46,12 @@ final class OrphanedTrashJob {
 
 	/** Whether a worker other than `$token` holds the job at `$now`. */
 	public function heldByOther(string $token, int $now): bool {
-		return $this->lease !== null && $this->lease['token'] !== $token && $this->lease['until'] > $now;
+		return $this->lease !== null && !$this->lease->heldBy($token) && $this->lease->openAt($now);
 	}
 
 	/** Whether `$token` holds the job. */
 	public function heldBy(string $token): bool {
-		return $this->lease !== null && $this->lease['token'] === $token;
+		return $this->lease?->heldBy($token) === true;
 	}
 
 	/**
@@ -105,14 +106,11 @@ final class OrphanedTrashJob {
 	/** The job with a Stop asked for; one no worker holds at `$now` ends `stopped` at once. */
 	public function stopping(int $now): self {
 		$job = new self($this->path, $this->sidecars, $this->results, true, $this->end, $this->reason, $this->lease);
-		return $job->ended() || ($job->lease !== null && $job->lease['until'] > $now) ? $job : $job->ending(self::STOPPED);
+		return $job->ended() || $job->lease?->openAt($now) === true ? $job : $job->ending(self::STOPPED);
 	}
 
-	/**
-	 * The job held by `$lease`, or let go with null.
-	 * @param ?Lease $lease
-	 */
-	public function leased(?array $lease): self {
+	/** The job held by `$lease`, or let go with null. */
+	public function leased(?WorkerLease $lease): self {
 		return new self($this->path, $this->sidecars, $this->results, $this->stop, $this->end, $this->reason, $lease);
 	}
 
@@ -142,7 +140,7 @@ final class OrphanedTrashJob {
 
 	/** @return array<string, mixed> the stored form */
 	public function toArray(): array {
-		return ['version' => self::VERSION, 'path' => $this->path, 'sidecars' => $this->sidecars, 'results' => $this->results, 'stop' => $this->stop, 'end' => $this->end, 'reason' => $this->reason, 'lease' => $this->lease];
+		return ['version' => self::VERSION, 'path' => $this->path, 'sidecars' => $this->sidecars, 'results' => $this->results, 'stop' => $this->stop, 'end' => $this->end, 'reason' => $this->reason, 'lease' => $this->lease?->toArray()];
 	}
 
 	/**
@@ -158,13 +156,11 @@ final class OrphanedTrashJob {
 		$reason = $stored['reason'] ?? null;
 		/** @var mixed $stop */
 		$stop = $stored['stop'] ?? null;
-		/** @var mixed $lease */
-		$lease = $stored['lease'] ?? null;
 		if (($stored['version'] ?? null) !== self::VERSION || !is_string($path) || !is_array($sidecars) || !is_array($results) || !is_bool($stop)
 			|| !in_array($end, [null, self::DONE, self::STOPPED, self::FAILED], true) || !($reason === null || is_string($reason))) {
 			throw new \UnexpectedValueException('No stored orphaned-sidecar trash job');
 		}
-		return new self($path, self::sidecarsOf($sidecars), self::resultsOf($results), $stop, $end, $reason, self::leaseOf($lease));
+		return new self($path, self::sidecarsOf($sidecars), self::resultsOf($results), $stop, $end, $reason, WorkerLease::fromStored($stored['lease'] ?? null));
 	}
 
 	/**
@@ -206,20 +202,5 @@ final class OrphanedTrashJob {
 			$parsed[$fileId] = $result;
 		}
 		return $parsed;
-	}
-
-	/** @return ?Lease */
-	private static function leaseOf(mixed $lease): ?array {
-		if ($lease === null) {
-			return null;
-		}
-		/** @var mixed $token */
-		$token = is_array($lease) ? $lease['token'] ?? null : null;
-		/** @var mixed $until */
-		$until = is_array($lease) ? $lease['until'] ?? null : null;
-		if (!is_string($token) || !is_int($until)) {
-			throw new \UnexpectedValueException('A stored lease lacks a field');
-		}
-		return ['token' => $token, 'until' => $until];
 	}
 }

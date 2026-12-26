@@ -9,6 +9,7 @@ namespace OCA\Honeycomb\DbTests\SelectionFolders;
 
 use OCA\Honeycomb\DbTests\DbTestCase;
 use OCA\Honeycomb\DbTests\UserFiles;
+use OCA\Honeycomb\Domain\WorkerLease;
 use OCA\Honeycomb\SelectionFolders\Candidates;
 use OCA\Honeycomb\SelectionFolders\DocumentIds;
 use OCA\Honeycomb\SelectionFolders\ExifKey;
@@ -19,7 +20,10 @@ use OCA\Honeycomb\SelectionFolders\LogEntry;
 use OCA\Honeycomb\SelectionFolders\MatchRule;
 use OCA\Honeycomb\SelectionFolders\NodeOriginalReader;
 use OCA\Honeycomb\SelectionFolders\PairRow;
+use OCA\Honeycomb\SelectionFolders\RunState;
 use OCA\Honeycomb\SelectionFolders\SelectionFoldersMapper;
+use OCA\Honeycomb\SelectionFolders\ServerRun;
+use OCA\Honeycomb\SelectionFolders\ServerRunMapper;
 use OCA\Honeycomb\SelectionFolders\TagRunRow;
 use OCP\Constants;
 use OCP\IUser;
@@ -319,6 +323,26 @@ final class SelectionFoldersDbTest extends DbTestCase {
 		$this->assertNull($reader->contentHash($this->user(), 999_999_999));
 	}
 
+	// spec: SELFOLDERS-002.36, SELFOLDERS-002.39
+	public function testARunSurvivesAReadPerUserAndKindAndOnlyRunningOnesAreListed(): void {
+		$mapper = new ServerRunMapper($this->db);
+		$held = new ServerRun('scan', 'scan1', RunState::Running, RunState::Paused, 2, new WorkerLease('token', 5_000_000_000));
+		$paused = new ServerRun('scan', 'scan2', RunState::Paused);
+		$other = new ServerRun('tag', 'run1', RunState::Running);
+		$mapper->save('anna', new ServerRun('scan', '', RunState::Running));
+		$mapper->save('anna', $held);
+		$mapper->save('anna', $other);
+		$mapper->save('bert', $paused);
+
+		$this->assertEquals([$held, $other, $paused, null], [$mapper->load('anna', 'scan'), $mapper->load('anna', 'tag'), $mapper->load('bert', 'scan'), $mapper->load('bert', 'tag')]);
+		$this->assertSame(['anna'], $mapper->usersRunning('scan'));
+		$mapper->save('anna', new ServerRun('scan', 'scan1', RunState::Done));
+		$this->assertEquals(new ServerRun('scan', 'scan1', RunState::Done), $mapper->load('anna', 'scan'));
+		$this->assertSame([], $mapper->usersRunning('scan'));
+		$mapper->forget('anna', 'scan');
+		$this->assertEquals([null, $other, $paused], [$mapper->load('anna', 'scan'), $mapper->load('anna', 'tag'), $mapper->load('bert', 'scan')]);
+	}
+
 	// spec: SELFOLDERS-001.8
 	public function testForgettingAUserEmptiesEveryTableOfTheModuleForThatUserOnly(): void {
 		$mapper = $this->mapper();
@@ -327,11 +351,13 @@ final class SelectionFoldersDbTest extends DbTestCase {
 			$mapper->replaceFiles($userId, [FileRow::listed(1, FileRow::COPY, 1, 100, '/a/x.jpg', 1, 'e', FileRow::RENDERED)]);
 			$mapper->savePair($userId, new PairRow(1, 100, 'scan1', null, [], null));
 			$this->db->insertIgnoreConflict('honeycomb_selfolders_log', ['user_id' => $userId, 'run_id' => 'r', 'folder_id' => 100, 'file_id' => 1, 'tags' => 'Selektion/a', 'action' => 'tagged', 'recorded_at' => 1]);
+			(new ServerRunMapper($this->db))->save($userId, new ServerRun('scan', 'scan1', RunState::Running));
 		}
 
 		$mapper->forgetUser('anna');
+		(new ServerRunMapper($this->db))->forgetUser('anna');
 
-		foreach (['honeycomb_selfolders_folders', 'honeycomb_selfolders_files', 'honeycomb_selfolders_pairs', 'honeycomb_selfolders_log'] as $table) {
+		foreach (['honeycomb_selfolders_folders', 'honeycomb_selfolders_files', 'honeycomb_selfolders_pairs', 'honeycomb_selfolders_log', 'honeycomb_selfolders_runs'] as $table) {
 			$query = $this->db->getQueryBuilder();
 			$query->select('user_id')->from($table);
 			$result = $query->executeQuery();
