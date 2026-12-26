@@ -31,7 +31,8 @@ cat >"$work/gh" <<'SH'
 case "$*" in
   *contents/shots/ok.png\?ref=bb49ede5*) echo a1 ;;
   *contents/note.png\?ref=bb49ede5*) echo b2 ;;
-  *contents/ok.svg\?ref=bb49ede5*) echo c3 ;;
+  *contents/ok.svg\?ref=bb49ede5* | *contents/shots/icon.svg.in\?ref=bb49ede5*) echo c3 ;;
+  *contents/shots/ok.gif\?ref=bb49ede5*) echo a1 ;;
   *contents/photo.jxl\?ref=bb49ede5*) echo d4 ;;
   *contents/odd/*) echo a1 ;;
   *git/blobs/a1*) echo iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4//8/AAX+Av4N70a4AAAAAElFTkSuQmCC ;;
@@ -50,15 +51,18 @@ own=https://raw.githubusercontent.com/o/r/bb49ede5c38d6107a6b1900c784332b940a5c1
 # Runs the check on one image URL; the exit code and output must be the expected ones.
 check() {
   local name=$1 url=$2 code=$3 text=$4 out status=0
-  out=$(echo src/a.vue | PATH="$work:$PATH" GITHUB_REPOSITORY=o/r SCREENSHOT_COMMENTS='' PULL_REQUEST_BODY="## Screenshots
+  out=$(echo src/a.vue | PATH="$work:$PATH" GITHUB_REPOSITORY=${REPOSITORY:-o/r} SCREENSHOT_COMMENTS='' PULL_REQUEST_BODY="## Screenshots
 ![shot]($url)" scripts/check-pr-screenshots.sh 2>&1) || status=$?
   [ "$status" = "$code" ] && grep -qF -- "$text" <<<"${out:-<none>}" || { echo "FAIL $name: exit $status, output: $out"; failed=1; }
 }
 check own-image-through-the-api "$own/shots/ok.png" 0 '<none>'
-check own-missing-image "$own/gone.png" 1 "$own/gone.png (gh: Not Found (HTTP 404))"
-check own-file-that-is-no-image "$own/note.png" 1 "$own/note.png (text/plain)"
+# The API only confirms an image; for anything else the image host answers.
+check own-missing-image "$own/gone.png" 1 "$own/gone.png (429 text/plain)"
+check own-file-that-is-no-image "$own/note.png" 1 "$own/note.png (429 text/plain)"
+check own-svg-the-host-serves-as-text "$own/shots/icon.svg.in" 1 "$own/shots/icon.svg.in (429 text/plain)"
+check own-image-under-another-extension "$own/shots/ok.gif" 1 "$own/shots/ok.gif (429 text/plain)"
 check own-svg-through-the-api "$own/ok.svg" 0 '<none>'
-check own-image-type-the-host-does-not-serve "$own/photo.jxl" 1 "$own/photo.jxl (image/jxl)"
+check own-image-type-the-host-does-not-serve "$own/photo.jxl" 1 "$own/photo.jxl (429 text/plain)"
 # The API folds these paths, so the image host answers for them.
 check own-path-with-a-dot-segment "$own/odd/./ok.png" 1 "$own/odd/./ok.png (429 text/plain)"
 check own-path-with-a-parent-segment "$own/odd/../ok.png" 1 "$own/odd/../ok.png (429 text/plain)"
@@ -66,5 +70,9 @@ check own-path-with-an-encoded-dot-segment "$own/odd/%2e/ok.png" 1 "$own/odd/%2e
 check own-path-with-an-encoded-parent-segment "$own/odd/.%2E/ok.png" 1 "$own/odd/.%2E/ok.png (429 text/plain)"
 check own-path-with-an-empty-segment "$own/odd//ok.png" 1 "$own/odd//ok.png (429 text/plain)"
 check own-path-with-a-trailing-slash "$own/odd/ok.png/" 1 "$own/odd/ok.png/ (429 text/plain)"
+# gh fills these placeholders in, so it would ask for another path or repository.
+check own-path-with-a-brace-placeholder "$own/odd/{repo}/ok.png" 1 "$own/odd/{repo}/ok.png (429 text/plain)"
+check own-path-with-a-colon-placeholder "$own/odd/:repo/ok.png" 1 "$own/odd/:repo/ok.png (429 text/plain)"
+REPOSITORY=:owner/:repo check repository-with-a-placeholder "${own/o\/r/:owner/:repo}/shots/ok.png" 1 '/shots/ok.png (429 text/plain)'
 check foreign-image-names-the-answer https://raw.githubusercontent.com/x/y/main/a.png 1 'main/a.png (429 text/plain)'
 exit $failed
