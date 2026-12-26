@@ -14,9 +14,9 @@ const NEF_XMP = listingEntry(11, '/P/IMG_0001.NEF.xmp', { etag: 'listed', size: 
 const PAIR = pictureOf(NEF, JPG, NEF_XMP)
 
 /** A save of the listed NEF sidecar from `etag`. */
-const existing = (etag: string): PlannedSave => ({ picture: PAIR, path: NEF_XMP.path, item: { fileId: NEF_XMP.fileId, etag, size: 5, bytes: BYTES } })
+const existing = (etag: string): PlannedSave => ({ picture: PAIR, path: NEF_XMP.path, before: null, item: { fileId: NEF_XMP.fileId, etag, size: 5, bytes: BYTES } })
 /** A save that creates the JPEG's sidecar. */
-const created: PlannedSave = { picture: PAIR, path: '/P/IMG_0001.JPG.xmp', item: { path: '/P/IMG_0001.JPG.xmp', bytes: BYTES } }
+const created: PlannedSave = { picture: PAIR, path: '/P/IMG_0001.JPG.xmp', before: null, item: { path: '/P/IMG_0001.JPG.xmp', bytes: BYTES } }
 const saved = (fileId: number, etag: string) => ({ result: 'saved' as const, fileId, etag, size: 9, mtime: 200 })
 
 describe('withOwnSaves', () => {
@@ -44,8 +44,8 @@ describe('withOwnSaves', () => {
 	it('adds the one shared sidecar honeycomb created for a pair, with the state of its last save', () => {
 		const pair = { ...pictureOf(NEF, JPG), sharedSidecars: true }
 		const path = '/P/IMG_0001.xmp'
-		const made = recordSaves(NO_OWN_SAVES, [{ picture: pair, path, item: { path, bytes: BYTES } }], [saved(31, 'made')])
-		const again = recordSaves(made, [{ picture: pair, path, item: { fileId: 31, etag: 'made', size: 9, bytes: BYTES } }], [saved(31, 'again')])
+		const made = recordSaves(NO_OWN_SAVES, [{ picture: pair, path, before: null, item: { path, bytes: BYTES } }], [saved(31, 'made')])
+		const again = recordSaves(made, [{ picture: pair, path, before: null, item: { fileId: 31, etag: 'made', size: 9, bytes: BYTES } }], [saved(31, 'again')])
 
 		expect(withOwnSaves(pair, again).sidecars.map(({ fileId, path, etag }) => ({ fileId, path, etag }))).toEqual([{ fileId: 31, path, etag: 'again' }])
 		// Either member that stays keeps it; new files at both paths get none (DELETE-002.51).
@@ -63,7 +63,7 @@ describe('withOwnSaves', () => {
 		const raw = listingEntry(1, '/P/RAW/IMG_0001.NEF')
 		const jpeg = listingEntry(2, '/P/JPG/IMG_0001.JPG')
 		const path = '/P/RAW/IMG_0001.xmp'
-		const own = recordSaves(NO_OWN_SAVES, [{ picture: paired(raw, jpeg), path, item: { path, bytes: BYTES } }], [saved(31, 'made')])
+		const own = recordSaves(NO_OWN_SAVES, [{ picture: paired(raw, jpeg), path, before: null, item: { path, bytes: BYTES } }], [saved(31, 'made')])
 
 		for (const left of [paired(raw, jpeg), paired(raw), paired(jpeg)]) {
 			expect(withOwnSaves(left, own).sidecars.map((entry) => [entry.fileId, entry.path])).toEqual([[31, path]])
@@ -106,7 +106,7 @@ describe('withOwnSaves', () => {
 
 	it('leaves a created sidecar already in the listing and one of another picture out', () => {
 		const other = pictureOf(listingEntry(3, '/P/IMG_0002.JPG'))
-		const own = recordSaves(NO_OWN_SAVES, [{ ...created, path: NEF_XMP.path, item: { path: NEF_XMP.path, bytes: BYTES } }], [saved(11, 'mine')])
+		const own = recordSaves(NO_OWN_SAVES, [{ ...created, path: NEF_XMP.path, before: null, item: { path: NEF_XMP.path, bytes: BYTES } }], [saved(11, 'mine')])
 
 		expect(withOwnSaves(PAIR, own).sidecars).toEqual([NEF_XMP])
 		expect(withOwnSaves(other, own)).toEqual(other)
