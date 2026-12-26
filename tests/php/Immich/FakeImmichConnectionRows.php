@@ -10,12 +10,15 @@ namespace OCA\Honeycomb\Tests\Immich;
 use OCA\Honeycomb\Immich\Adoption;
 use OCA\Honeycomb\Immich\ImmichConnectionRows;
 use OCA\Honeycomb\Immich\ImmichPosition;
+use OCA\Honeycomb\Tests\Service\FakeCopyRecordStore;
 
-/** The connections' rows across the fake decision and position stores. */
+/** The connections' rows across the fake decision, position, album and copy stores. */
 final class FakeImmichConnectionRows implements ImmichConnectionRows {
 	public function __construct(
 		private FakeImmichDecisionStore $decisions,
 		private FakeImmichPositionStore $positions,
+		private ?FakeAlbumDoneStore $albumDone = null,
+		private ?FakeCopyRecordStore $copies = null,
 	) {
 	}
 
@@ -29,6 +32,10 @@ final class FakeImmichConnectionRows implements ImmichConnectionRows {
 			foreach (array_keys($positions) as $connectionId) {
 				$pairs[] = [$connectionId, $userId];
 			}
+		}
+		foreach ([...array_keys($this->albumDone->rows ?? []), ...array_keys($this->copies->rows ?? [])] as $key) {
+			[$userId, $connectionId] = explode('/', $key);
+			$pairs[] = [$connectionId, $userId];
 		}
 		return array_values(array_unique($pairs, SORT_REGULAR));
 	}

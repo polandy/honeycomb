@@ -37,7 +37,29 @@ final class CopyJobServiceTest extends TestCase {
 
 		$plan = $this->planner()->plan($this->treeUser(), '/Out', 'whole', [self::pairPicture(), self::picture([[4, 'rendered']])]);
 
-		$this->assertSame(['target' => '/Out', 'writable' => true, 'freeBytes' => 10_000, 'neededBytes' => 100 + 200 + 300 + 400, 'fits' => true, 'inLibrary' => true, 'existing' => ['A.RAF']], $plan);
+		$this->assertSame(['target' => '/Out', 'writable' => true, 'freeBytes' => 10_000, 'neededBytes' => 100 + 200 + 300 + 400, 'fits' => true, 'inLibrary' => true, 'existing' => ['A.RAF'], 'notPermitted' => 0], $plan);
+	}
+
+	// spec: MOVE-006.37
+	public function testTheProbeCountsThePhotosOfAShareWithoutDownloadAndLeavesThemOut(): void {
+		$this->pair();
+		$this->addFiles([10 => '/Shared/C.RAF', 11 => '/Shared/C.JPG', 12 => '/Out/C.JPG']);
+		$this->noDownload['/Shared'] = true;
+
+		$plan = $this->planner()->plan($this->treeUser(), '/Out', 'whole', [self::picture([[10, 'raw'], [11, 'rendered']]), self::picture([[4, 'rendered']])]);
+
+		$this->assertSame([1, 400, []], [$plan['notPermitted'], $plan['neededBytes'], $plan['existing']]);
+	}
+
+	// spec: MOVE-006.37
+	public function testTheProbeAllowsACopyWithinTheShareWithoutDownload(): void {
+		$this->addFiles([10 => '/Shared/C.JPG']);
+		$this->addFolder('/Shared/Sorted');
+		$this->noDownload['/Shared'] = true;
+
+		$plan = $this->planner()->plan($this->treeUser(), '/Shared/Sorted', 'whole', [self::picture([[10, 'rendered']])]);
+
+		$this->assertSame([0, 1000], [$plan['notPermitted'], $plan['neededBytes']]);
 	}
 
 	// spec: MOVE-006.1

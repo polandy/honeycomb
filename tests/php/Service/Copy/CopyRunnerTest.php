@@ -68,6 +68,35 @@ final class CopyRunnerTest extends TestCase {
 		$this->assertSame([['pictureId' => 5, 'result' => 'skipped', 'files' => [['fileId' => 5, 'name' => '', 'result' => 'skipped', 'reason' => 'nothing']]]], $this->service()->status($this->treeUser(), 1)['photos']);
 	}
 
+	// spec: MOVE-006.37
+	public function testAPhotoOfAShareWithoutDownloadIsNotPermittedAndTheNextOneStillGoes(): void {
+		$this->pair();
+		$this->addFiles([10 => '/Shared/C.RAF', 11 => '/Shared/C.JPG']);
+		$this->noDownload['/Shared'] = true;
+		$this->start([self::picture([[10, 'raw'], [11, 'rendered']]), self::picture([[4, 'rendered']])]);
+
+		$this->runQueued();
+
+		$this->assertSame(['/Out/B.JPG'], array_keys($this->filesIn('/Out')));
+		$this->assertSame([], $this->trashed);
+		$this->assertSame(['pictureId' => 10, 'result' => 'failed', 'files' => [
+			['fileId' => 10, 'name' => '', 'result' => 'failed', 'reason' => 'notPermitted'],
+			['fileId' => 11, 'name' => '', 'result' => 'failed', 'reason' => 'notPermitted'],
+		]], $this->service()->status($this->treeUser(), 1)['photos'][0]);
+	}
+
+	// spec: MOVE-006.37
+	public function testAPhotoOfAShareWithoutDownloadIsCopiedWithinTheShare(): void {
+		$this->addFiles([10 => '/Shared/C.JPG']);
+		$this->addFolder('/Shared/Sorted');
+		$this->noDownload['/Shared'] = true;
+		$this->start([self::picture([[10, 'rendered']])], '/Shared/Sorted');
+
+		$this->runQueued();
+
+		$this->assertSame(['/Shared/Sorted/C.JPG'], array_keys($this->filesIn('/Shared/Sorted')));
+	}
+
 	// spec: MOVE-006.7
 	public function testAPhotoIsCopiedAllOrNothingAndTheNextOneStillGoes(): void {
 		$this->pair();
