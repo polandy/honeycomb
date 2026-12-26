@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Honeycomb\Db;
 
+use OCP\DB\QueryBuilder\IQueryBuilder;
 use OCP\IDBConnection;
 
 /**
@@ -29,5 +30,19 @@ trait UserRowQueries {
 		$query->delete($table)
 			->where($query->expr()->eq('user_id', $query->createNamedParameter($userId)))
 			->executeStatement();
+	}
+
+	/**
+	 * Removes the user's rows of the files; 500 ids per `IN` list stay below every database's limit.
+	 * @param list<int> $fileIds
+	 */
+	private function deleteUserFileRows(string $table, string $userId, array $fileIds): void {
+		foreach (array_chunk($fileIds, 500) as $chunk) {
+			$query = $this->db->getQueryBuilder();
+			$query->delete($table)
+				->where($query->expr()->eq('user_id', $query->createNamedParameter($userId)))
+				->andWhere($query->expr()->in('file_id', $query->createNamedParameter($chunk, IQueryBuilder::PARAM_INT_ARRAY)))
+				->executeStatement();
+		}
 	}
 }
