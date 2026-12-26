@@ -47,22 +47,15 @@ own_type() {
   base64 -d <<<"$content" >/dev/null 2>&1 || return
   base64 -d <<<"$content" | file --brief --mime-type -
 }
-# Whether the URL is an image at a commit of this repository, by the API, as the image host refuses shared runners at times.
-# Only for a plain path whose extension agrees with the bytes; gh fills placeholders in and the API folds dot and empty segments.
+# Whether the URL is a PNG at a commit of this repository, by the API, as the image host refuses shared runners at times.
+# Only for a plain path, and no other type, as the first bytes do not prove what the host serves; gh fills placeholders in and the API folds dot and empty segments.
 own_image() {
-  local type own='^https://raw\.githubusercontent\.com/([A-Za-z0-9._-]+/[A-Za-z0-9._-]+)/([0-9a-f]{40})/([A-Za-z0-9._/-]+)$'
+  local own='^https://raw\.githubusercontent\.com/([A-Za-z0-9._-]+/[A-Za-z0-9._-]+)/([0-9a-f]{40})/([A-Za-z0-9._/-]+)$'
   [[ $1 =~ $own ]] && [ "${BASH_REMATCH[1]}" = "${GITHUB_REPOSITORY-}" ] || return 1
   local commit=${BASH_REMATCH[2]} path=${BASH_REMATCH[3]}
   [[ /$path/ =~ //|/\.\.?/ ]] && return 1
-  case $path in
-    *.png) type=image/png ;;
-    *.jpg | *.jpeg) type=image/jpeg ;;
-    *.gif) type=image/gif ;;
-    *.webp) type=image/webp ;;
-    *.svg) type=image/svg+xml ;;
-    *) return 1 ;;
-  esac
-  [ "$(own_type "$commit" "$path")" = "$type" ]
+  [[ $path == *.png ]] || return 1
+  [ "$(own_type "$commit" "$path")" = image/png ]
 }
 # Prints the URLs that are not an image answering 200, each with the image host's answer.
 broken_urls() {
