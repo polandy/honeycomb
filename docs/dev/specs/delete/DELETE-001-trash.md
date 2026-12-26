@@ -264,8 +264,9 @@ Withdrawn by ADR 0040 (M8 PR 8); the rows go with the files (.15).
 - **Then** each move to the trash bin waits for the other request's to end, trying every 50 ms
   for at most 10 s, and a database another connection keeps busy is waited out the same way; a
   wait in vain reports the file `locked`, the request's later files try once without waiting, and
-  a lock the database would not free is logged; every request answers, never with a server error
-  (ADR 0037)
+  a lock the database would not free is logged; every request answers, never with a server error.
+  The lock's key holds a hash of the user id, so it fits core's 64 characters for every user id
+  and differs per user (ADR 0037)
 
 ### DELETE-001.26 – A file that reached no trash bin is never reported as trashed
 
