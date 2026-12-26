@@ -17,12 +17,28 @@ table of its own (ADR 0123). The loupe chip and the group view are later steps.
 
 ## Behaviour
 
-- `GET /apps/honeycomb/api/v1/photos/{fileId}/lookalikes?scope=own,siblings,parent` answers for the
-  photo file `fileId` of the user. `scope` is a comma list of `own`, `siblings` and `parent`, each
-  at most once; without it, all three. An empty word, an unknown word or a word given twice answers
-  `400` with the reason `bad-value`. A file id that is no photo in the user's files answers `404`
-  `image-not-found`, one the user may not read `403` `image-not-readable`, no user `401` (APP-004).
-  It changes nothing: no hash and no row is written.
+- `GET /apps/honeycomb/api/v1/photos/{fileId}/lookalikes?scope=own,siblings,parent&page=<id>`
+  answers for the photo file `fileId` of the user. `scope` is a comma list of `own`, `siblings` and
+  `parent`, each at most once; without it, all three. An empty word, an unknown word or a word given
+  twice answers `400` with the reason `bad-value`. `page` names the browser page that asks, 32
+  lower-case hex digits; it may be left out, anything else answers `400` with `bad-value`. A file id
+  that is no photo in the user's files answers `404` `image-not-found`, one the user may not read
+  `403` `image-not-readable`, no user `401` (APP-004). It changes nothing: no hash and no row of
+  honeycomb's is written.
+- **One look-up at a time.** Per user, over all tabs and devices, one look-up computes and at most
+  one more waits. PHP computes on after a browser aborts, so the server keeps the bound itself, with
+  locks in Nextcloud's file locking:
+  - While one computes, the next waits for up to 2 s and then computes. A third, or one whose
+    wait is over, is turned away with `409` and `busy`; the client asks again (LOUPE-005).
+  - A waiting look-up of the same `page` means that nobody waits for the computing one any more:
+    that one ends at its next step (between two reads of the database or two files hashed) with
+    `409` and `busy`. A look-up of another page, or without `page`, never ends it, so two tabs take
+    turns.
+  - The place is free again after a failure. One whose worker was killed blocks the user's look-ups
+    for at most 10 minutes.
+  - After the page or the loupe is closed, the one look-up that computes runs to its end. An
+    instance with file locking switched off (`filelocking.enabled`) has no bound on the server,
+    only the page's own.
 - **The shown picture.** The file is one picture of LISTING-002 in its folder: its photo files and
   sidecars. Its *lead* is the rendered file, else the RAW, as in DUPLICATES-002; a RAW opened in the
   loupe looks up the picture of its pair.
@@ -70,11 +86,15 @@ table of its own (ADR 0123). The loupe chip and the group view are later steps.
   from the shown photo's in seconds (null when either has none), and **series**: same camera (make
   and
   model), both capture times known and at most 30 seconds apart, the series gap of SERIES-001.
-- **Cost.** The request reads each store in a fixed number of queries, whatever the size of the
-  library or the scope; the copies compare the shown picture's group against the library's hashes
-  once per member, and the similar photos compare each scope hash once. Nothing is cached on the
+- **Cost.** For the copies, the request reads the visual hashes of the library as numbers and looks
+  up equal sizes and content hashes in the database; it reads and pairs file names only in the
+  photo's folder and in the folders that hold a candidate. Each member of the group is compared with
+  the library's hashes once. The scope is read 20 folders at a time, and each scope hash is compared
+  once. The number of queries does not depend on the number of photos. A size many photos share
+  (uncompressed RAWs without a JPEG) makes each of their folders a candidate. Nothing is cached on the
   server; the client caches by file id and etag (ADR 0123). Measured with the PHPUnit benchmark
-  fixture at 100,000 library rows and 10,000 scope rows: both counts grow linearly.
+  fixture at 100,000 library rows and 10,000 scope rows: the counts grow linearly. On a real
+  Nextcloud with 50,000 photos: `docs/dev/performance.md`.
 - **The answer:**
 
   ```json
@@ -113,6 +133,8 @@ table of its own (ADR 0123). The loupe chip and the group view are later steps.
 - **When** the look-up runs
 - **Then** `copies` is their group of tier `same`; a group dismissed as *Not duplicates* answers
   `copies: null`
+- **And** a copy linked only through another copy is in the group: for every photo it is the group
+  the list of duplicates (DUPLICATES-002) shows
 
 ### DUPLICATES-009.3 – Copies checked on the spot, at most 8
 
@@ -152,7 +174,8 @@ table of its own (ADR 0123). The loupe chip and the group view are later steps.
 
 - **Given** two scope photos without a current visual hash, one with a hash of an old etag
 - **When** the look-up runs
-- **Then** `notCompared` counts both, the shown photo too when it has none
+- **Then** `notCompared` counts both, the shown photo too when it has none, once, also when its
+  folder is not in the scope
 
 ### DUPLICATES-009.9 – Kind, lock, done, offset and series
 
@@ -181,6 +204,8 @@ table of its own (ADR 0123). The loupe chip and the group view are later steps.
 - **When** the look-up runs
 - **Then** each store is read in the same number of queries at both sizes, and the hash comparisons
   grow no faster than the rows
+- **And** file names are read only in the folders of the scope and those that hold a candidate
+  copy, and a hash of an old etag or another method is no candidate
 
 ### DUPLICATES-009.13 – One real request
 
@@ -198,3 +223,42 @@ table of its own (ADR 0123). The loupe chip and the group view are later steps.
 - **And** a folder is listed only when it is a library root or lies inside one (any folder when no
   root is set), as the server hash run takes no other (SERIES-011.11); `notCompared` still counts
   the photos of a folder left out
+
+### DUPLICATES-009.15 – One look-up per user computes
+
+- **Given** a look-up of a user computes
+- **When** the same user, on any page or device, and another user ask for a look-up
+- **Then** the user's second one is turned away with `409` and `busy` once its wait is over, the
+  other user gets the answer, and after the first one ended the user gets an answer again
+
+### DUPLICATES-009.16 – A failure frees the place
+
+- **Given** a look-up that fails with an exception
+- **When** the user asks again
+- **Then** the look-up computes
+
+### DUPLICATES-009.17 – One more waits, a third does not
+
+- **Given** one look-up of a user computes and a second one waits
+- **When** a third is asked for, and then the first one ends
+- **Then** the third is turned away at once, without a wait, and the second computes and answers
+
+### DUPLICATES-009.18 – A newer look-up of the page ends the older
+
+- **Given** a look-up computes
+- **When** a newer one of the same page waits
+- **Then** the older one ends at its next step with `busy` and reads no further file; a waiting one
+  of another page, or without a page, does not end it
+
+### DUPLICATES-009.19 – A bad page
+
+- **Given** a `page` that is not 32 lower-case hex digits
+- **When** the look-up is asked
+- **Then** it answers `400` with the reason `bad-value`
+
+### DUPLICATES-009.20 – A killed worker does not block for long
+
+- **Given** a look-up whose worker was killed, so its locks stay behind
+- **When** the user asks again 10 minutes later
+- **Then** the look-up computes; before that, a running look-up keeps its place over the end of a
+  lock's time slot
