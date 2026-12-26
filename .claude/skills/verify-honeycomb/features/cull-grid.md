@@ -6,6 +6,8 @@ paths:
   - "src/loupe/**"
   - "src/logic/**"
   - "src/shared/**"
+  - "src/sidecars/**"
+  - "src/download/**"
   - "src/browse/**"
   - "src/components/**"
   - "src/copy/**"
@@ -65,6 +67,12 @@ Unflagged and Rejected filters (specs GRID-001, LISTING-003).
   failed with *Open folder*, *Undo*, the per-photo report and *Try again*; a reloaded page finds
   the job; the strip stands above the selection bar; MOVE-006.26–.36): not part of the journey,
   covered by `tests/e2e/copy.spec.ts` and `tests/e2e/copy-layout.spec.ts`
+- A tooltip on every control (label and key; after 400 ms hover, on keyboard focus or a long press;
+  a control that cannot run says why, keeps the focus and is `aria-disabled`; APP-002): not part of
+  the journey, covered by `tests/e2e/tooltips.spec.ts`
+- The photo info overlay in the loupe and Edit (histogram, then details, then off; `Shift+I`, the ⓘ
+  button, in the ⋮ menu on a phone, or a two-finger tap; EDIT-009): not part of the journey, covered
+  by `tests/e2e/info-overlay.spec.ts`
 - Download of the selection (selection bar, loupe *More* menu, `D`; one file as
   itself, several as one ZIP; DOWNLOAD-001): not part of the journey, covered by
   `tests/e2e/download.spec.ts`
