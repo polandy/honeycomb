@@ -14,7 +14,7 @@ use OCP\Lock\ILockingProvider;
 use OCP\Lock\LockedException;
 
 /**
- * Reads ahead, a bounded run at a time, what a scan of the user's candidate folders needs, in the order the scan searches (SELFOLDERS-002.29 to 002.34, ADR 0129).
+ * Reads ahead, a bounded run at a time, what a scan of the user's candidate folders needs, in the order the scan searches (SELFOLDERS-002.29 to 002.34, ADR 0131).
  * It writes only its own table and the shared content hashes, never a photo and never the last scan's rows.
  */
 final readonly class ReadAhead {

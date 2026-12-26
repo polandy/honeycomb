@@ -69,7 +69,7 @@ final readonly class FileRow {
 		return new self($row->fileId, $row->kind, $row->pictureId, $row->folderId, $row->path, $row->size, $row->etag, $row->role, $row->readEtag, $row->unreadable, $row->documentIds, $row->exif, $row->contentHash ?? ($stored->isRead() ? $stored->contentHash : null), $pixels->pixelHash, $pixels->pixelEtag);
 	}
 
-	/** The row without a failed read or a missing pixel hash, so a scan tries those itself (ADR 0129). */
+	/** The row without a failed read or a missing pixel hash, so a scan tries those itself (ADR 0131). */
 	public function withoutFailures(): self {
 		return new self($this->fileId, $this->kind, $this->pictureId, $this->folderId, $this->path, $this->size, $this->etag, $this->role, $this->unreadable ? null : $this->readEtag, false, $this->documentIds, $this->exif, $this->contentHash, $this->pixelHash, $this->pixelHash === null ? null : $this->pixelEtag);
 	}

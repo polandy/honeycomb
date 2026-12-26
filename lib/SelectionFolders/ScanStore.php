@@ -71,7 +71,7 @@ interface ScanStore extends UserRowStore {
 	public function libraryPlace(string $userId, array $folders): array;
 
 	/**
-	 * The rows, filled with what was read ahead of their etag; a failed read ahead fills nothing (ADR 0129).
+	 * The rows, filled with what was read ahead of their etag; a failed read ahead fills nothing (ADR 0131).
 	 * @param list<FileRow> $rows
 	 * @return list<FileRow>
 	 */

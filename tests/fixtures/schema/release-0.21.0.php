@@ -7,9 +7,9 @@ declare(strict_types=1);
 
 $previous = require __DIR__ . '/release-0.20.0.php';
 
-/** Release 0.21.0 added the columns `edit` of `honeycomb_xmp_cache` (000219) and `preview_sidecars` of `honeycomb_folder_summary` (000220), the table `honeycomb_selfolders_ahead` and the column `worked_at` of `honeycomb_selfolders_folders` (000221): the rows of its predecessor, with an edit, a preview's sidecar, a file read ahead and the time a scan last worked. */
+/** Release 0.21.0 added the columns `edit` of `honeycomb_xmp_cache` (000219) and `preview_sidecars` of `honeycomb_folder_summary` (000220), the table `honeycomb_selfolders_ahead` and the column `worked_at` of `honeycomb_selfolders_folders` (000222): the rows of its predecessor, with an edit, a preview's sidecar, a file read ahead and the time a scan last worked. */
 return [
-	'migrations' => [...$previous['migrations'], '000219Date20261224120000', '000220Date20261225120000', '000221Date20261226120000'],
+	'migrations' => [...$previous['migrations'], '000219Date20261224120000', '000220Date20261225120000', '000222Date20261226130000'],
 	'rows' => [
 		...$previous['rows'],
 		'honeycomb_xmp_cache' => [...$previous['rows']['honeycomb_xmp_cache'], 'reader' => 4, 'edit' => '{"crs:Exposure2012":"+0.65","crs:HasSettings":"True"}'],

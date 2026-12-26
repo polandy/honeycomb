@@ -10,7 +10,7 @@ namespace OCA\Honeycomb\SelectionFolders;
 use OCA\Honeycomb\AppInfo\Application;
 use OCP\Config\IUserConfig;
 
-/** Keeps each user's reading-ahead state in their app config, as the hash runs do (ADR 0098, 0129). */
+/** Keeps each user's reading-ahead state in their app config, as the hash runs do (ADR 0098, 0131). */
 final readonly class ReadAheadStates {
 	private const string KEY = 'selection_read_ahead';
 

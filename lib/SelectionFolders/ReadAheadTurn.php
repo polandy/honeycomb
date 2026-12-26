@@ -9,7 +9,7 @@ namespace OCA\Honeycomb\SelectionFolders;
 
 use OCP\AppFramework\Utility\ITimeFactory;
 
-/** One turn of the reading ahead: reads files until its time is spent or the user works, saving every batch (ADR 0129). */
+/** One turn of the reading ahead: reads files until its time is spent or the user works, saving every batch (ADR 0131). */
 final class ReadAheadTurn {
 	private int $taken = 0;
 

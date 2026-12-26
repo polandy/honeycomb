@@ -20,7 +20,7 @@ use OCA\Honeycomb\SelectionFolders\SelectionFoldersMapper;
 use OCP\IConfig;
 use OCP\Server;
 
-/** The table of what was read ahead, and the reads of a scan chunk, on a real database (SELFOLDERS-002.30 to 002.35, ADR 0129). */
+/** The table of what was read ahead, and the reads of a scan chunk, on a real database (SELFOLDERS-002.30 to 002.35, ADR 0131). */
 final class ReadAheadDbTest extends DbTestCase {
 	private function ahead(): ReadAheadMapper {
 		return new ReadAheadMapper($this->db);

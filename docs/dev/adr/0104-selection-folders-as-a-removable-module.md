@@ -51,7 +51,7 @@ Options for the state:
     SELFOLDERS-002, excluded, not a copy;
   - `log`: the run log of [ADR 0107](0107-selection-folders-run-log-for-tag-removal.md);
   - `ahead`: what the background job read ahead per user, file id and etag
-    ([ADR 0129](0129-selection-folders-read-ahead-in-a-background-job.md), migration 000221).
+    ([ADR 0131](0131-selection-folders-read-ahead-in-a-background-job.md), migration 000222).
 - **Logic in TypeScript** (ADR 0006): the classes, the tag plan, the trip tag and the trip folder are
   pure modules under `src/selection-folders/`. The server reads files, hashes, stores facts and
   re-checks before it trashes; its re-check uses facts only (hashes, etags, the log), never the

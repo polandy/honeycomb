@@ -3,7 +3,7 @@ SPDX-FileCopyrightText: 2026 honeycomb contributors
 SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 
-# 0129 – Selection folders: a background job reads ahead what a scan needs
+# 0131 – Selection folders: a background job reads ahead what a scan needs
 
 - Status: accepted
 - Date: 2026-12-26

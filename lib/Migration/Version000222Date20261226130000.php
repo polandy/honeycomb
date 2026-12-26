@@ -13,10 +13,10 @@ use OCP\Migration\IOutput;
 use OCP\Migration\SimpleMigrationStep;
 
 /**
- * What the background job read ahead for a selection-folder scan, and when a scan last worked (SELFOLDERS-002, ADR 0129).
+ * What the background job read ahead for a selection-folder scan, and when a scan last worked (SELFOLDERS-002, ADR 0131).
  * @psalm-suppress UnusedClass Nextcloud runs it by its name.
  */
-final class Version000221Date20261226120000 extends SimpleMigrationStep {
+final class Version000222Date20261226130000 extends SimpleMigrationStep {
 	private const string AHEAD = 'honeycomb_selfolders_ahead';
 	private const string FOLDERS = 'honeycomb_selfolders_folders';
 	private const string WORKED_AT = 'worked_at';

@@ -7,7 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Honeycomb\SelectionFolders;
 
-/** How far the reading ahead of a user is, and when it looks at the library again (SELFOLDERS-002.34, ADR 0129). */
+/** How far the reading ahead of a user is, and when it looks at the library again (SELFOLDERS-002.34, ADR 0131). */
 final readonly class ReadAheadState {
 	public function __construct(
 		public int $done,

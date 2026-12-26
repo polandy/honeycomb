@@ -7,7 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Honeycomb\SelectionFolders;
 
-/** Tells whether something the user waits for works on their files, which the reading ahead gives way to (ADR 0129). */
+/** Tells whether something the user waits for works on their files, which the reading ahead gives way to (ADR 0131). */
 interface UserWork {
 	/** Whether a scan or another server run of the user works now. */
 	public function isWorking(string $userId): bool;

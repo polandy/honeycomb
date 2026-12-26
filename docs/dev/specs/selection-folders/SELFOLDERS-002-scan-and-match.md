@@ -6,7 +6,7 @@
   confidence class*, *Errors and edge cases*); ADR 0104, 0105, 0106; the owner's task of 2026-12-16
   (the library pass too slow on the full library, search outward from each selection folder), ADR 0113;
   the owner's task of 2026-12-17 (find the original without the DocumentID), ADR 0117; the owner's
-  task of 2026-12-26 (photos are read ahead, so a scan only matches), ADR 0129
+  task of 2026-12-26 (photos are read ahead, so a scan only matches), ADR 0131
 - Depends on: SELFOLDERS-001, DUPLICATES-001, LISTING-002, XMP-004, XMP-005, APP-003, APP-005
 
 ## Purpose
@@ -130,7 +130,7 @@ run in chunks by the server:
   its level searches, and for the match the library rows below those folders. No chunk loads every
   file row of the user.
 
-**Reading ahead** (ADR 0129). The background job `ReadSelectionFoldersAhead` reads, for each user who
+**Reading ahead** (ADR 0131). The background job `ReadSelectionFoldersAhead` reads, for each user who
 has candidates (SELFOLDERS-001.2), what a scan of all of them needs, so the scan only matches:
 
 - **Order:** the copies in the candidate folders with their content hash, then the library outward
@@ -441,4 +441,4 @@ has candidates (SELFOLDERS-001.2), what a scan of all of them needs, so the scan
 | 2026-12-14 | P4: `GET …/scans/latest` lists each sidecar's `path` and, per folder, the `originals` the latest tag run tagged, which outlive the trashed copies |
 | 2026-12-17 | The owner's task of 2026-12-16: the search goes outward from each selection folder level by level and the nearest level wins (ADR 0113, SELFOLDERS-002.21 to 002.25); the copies are read first; one head read per JPEG (002.26); an unreadable library file (002.18); the status answers `level` |
 | 2026-12-17 | The owner's task of 2026-12-17: DocumentID in four tiers, the EXIF key of capture time, make and model, the visual tie-break of several EXIF candidates (ADR 0117, SELFOLDERS-002.1, 002.3, 002.9, 002.17, 002.27, 002.28); a file read with the earlier key is read again |
-| 2026-12-26 | The owner's task of 2026-12-26: a background job reads ahead what a scan needs, the page says how far it is, and a chunk loads the rows of its pass only (ADR 0129, SELFOLDERS-002.29 to 002.35) |
+| 2026-12-26 | The owner's task of 2026-12-26: a background job reads ahead what a scan needs, the page says how far it is, and a chunk loads the rows of its pass only (ADR 0131, SELFOLDERS-002.29 to 002.35) |

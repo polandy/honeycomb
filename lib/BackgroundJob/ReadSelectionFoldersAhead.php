@@ -14,7 +14,7 @@ use OCP\IUser;
 use OCP\IUserManager;
 use Psr\Log\LoggerInterface;
 
-/** Reads the photos a selection-folder scan needs ahead at each cron run, the user waiting longest first (SELFOLDERS-002.31, ADR 0129). */
+/** Reads the photos a selection-folder scan needs ahead at each cron run, the user waiting longest first (SELFOLDERS-002.31, ADR 0131). */
 final class ReadSelectionFoldersAhead extends TimedJob {
 	/** At most one run a minute; system cron runs every five. */
 	private const int INTERVAL_SECONDS = 60;

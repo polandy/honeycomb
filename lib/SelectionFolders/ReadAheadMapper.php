@@ -12,7 +12,7 @@ use OCA\Honeycomb\Db\UserRowQueries;
 use OCP\DB\QueryBuilder\IQueryBuilder;
 use OCP\IDBConnection;
 
-/** The table `honeycomb_selfolders_ahead` (ADR 0129). */
+/** The table `honeycomb_selfolders_ahead` (ADR 0131). */
 final readonly class ReadAheadMapper implements ReadAheadStore {
 	use FileRowColumns;
 	use UserRowQueries;

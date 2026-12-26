@@ -20,7 +20,7 @@ use OCP\IUser;
 use OCP\Security\ISecureRandom;
 use PHPUnit\Framework\TestCase;
 
-/** The reading ahead and the scan after it, on recorded reads (SELFOLDERS-002.29 to 002.34, ADR 0129). */
+/** The reading ahead and the scan after it, on recorded reads (SELFOLDERS-002.29 to 002.34, ADR 0131). */
 final class ReadAheadTest extends TestCase {
 	use FakeUserConfigValues;
 
