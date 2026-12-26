@@ -305,7 +305,7 @@ test('every edited thumbnail is drawn on one WebGL context', async ({ page }) =>
 	expect(await webGlAsked(page)).toBe(1)
 })
 
-// spec: EDIT-007.15
+// spec: EDIT-007.16
 test('the page never stands still for the first picture of the device, nor for a canvas on it', async ({ page }) => {
 	await watchWaits(page)
 	await cull(page, [BRIGHT, DARK])

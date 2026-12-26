@@ -22,10 +22,10 @@ describe('listLibraryFolders', () => {
 
 	// spec: FOLDERS-007.18
 	it('keeps a row\'s previews', async () => {
-		const previewed = row({ fileId: 8, previews: [{ fileId: 3, mtime: 9 }] })
+		const previewed = row({ fileId: 8, previews: [{ fileId: 3, mtime: 9, sidecarIds: [4] }] })
 		vi.mocked(axios.get).mockResolvedValue({ data: { folders: [previewed], nextCursor: null, withoutPhotos: 0, scanning: null } })
 
-		await expect(listLibraryFolders('/Photos')).resolves.toMatchObject({ folders: [{ previews: [{ fileId: 3, mtime: 9 }] }] })
+		await expect(listLibraryFolders('/Photos')).resolves.toMatchObject({ folders: [{ previews: [{ fileId: 3, mtime: 9, sidecarIds: [4] }] }] })
 	})
 
 	// spec: FOLDERS-005.22
@@ -45,7 +45,7 @@ describe('listLibraryFolders', () => {
 	})
 
 	it('refuses a page of the wrong shape', async () => {
-		for (const data of [null, { folders: {}, nextCursor: null, withoutPhotos: 0, scanning: null }, { folders: [{ fileId: '7' }], nextCursor: null, withoutPhotos: 0, scanning: null }, { folders: [{ ...ROW, previews: undefined }], nextCursor: null, withoutPhotos: 0, scanning: null }, { folders: [{ ...ROW, previews: [{ fileId: 1 }] }], nextCursor: null, withoutPhotos: 0, scanning: null }, { folders: [{ ...ROW, shotDays: undefined }], nextCursor: null, withoutPhotos: 0, scanning: null }, { folders: [{ ...ROW, shotDays: [{ day: '2026-11-24' }] }], nextCursor: null, withoutPhotos: 0, scanning: null }, { folders: [{ ...ROW, shotDays: [{ day: 20261124, photos: 1 }] }], nextCursor: null, withoutPhotos: 0, scanning: null }, { folders: [], nextCursor: '7', scanning: null }, { folders: [], nextCursor: null, withoutPhotos: 0, scanning: { done: 1 } }]) {
+		for (const data of [null, { folders: {}, nextCursor: null, withoutPhotos: 0, scanning: null }, { folders: [{ fileId: '7' }], nextCursor: null, withoutPhotos: 0, scanning: null }, { folders: [{ ...ROW, previews: undefined }], nextCursor: null, withoutPhotos: 0, scanning: null }, { folders: [{ ...ROW, previews: [{ fileId: 1 }] }], nextCursor: null, withoutPhotos: 0, scanning: null }, { folders: [{ ...ROW, previews: [{ fileId: 1, mtime: 2 }] }], nextCursor: null, withoutPhotos: 0, scanning: null }, { folders: [{ ...ROW, previews: [{ fileId: 1, mtime: 2, sidecarIds: ['3'] }] }], nextCursor: null, withoutPhotos: 0, scanning: null }, { folders: [{ ...ROW, shotDays: undefined }], nextCursor: null, withoutPhotos: 0, scanning: null }, { folders: [{ ...ROW, shotDays: [{ day: '2026-11-24' }] }], nextCursor: null, withoutPhotos: 0, scanning: null }, { folders: [{ ...ROW, shotDays: [{ day: 20261124, photos: 1 }] }], nextCursor: null, withoutPhotos: 0, scanning: null }, { folders: [], nextCursor: '7', scanning: null }, { folders: [], nextCursor: null, withoutPhotos: 0, scanning: { done: 1 } }]) {
 			vi.mocked(axios.get).mockResolvedValue({ data })
 			await expect(listLibraryFolders('/Photos')).rejects.toThrow(ApiResponseError)
 		}

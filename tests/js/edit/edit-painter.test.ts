@@ -82,7 +82,7 @@ describe('the first picture of a context', () => {
 		return settled
 	}
 
-	// spec: EDIT-007.15
+	// spec: EDIT-007.16
 	it('is waited for between frames and not by a read, once for everyone who asks', async () => {
 		const { painter, target, fakes: [fake] } = painterOf()
 		const source = sourceNamed('a')

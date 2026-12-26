@@ -10,7 +10,7 @@ namespace OCA\Honeycomb\Domain;
 /** What a scan found in one folder's own photo files, at the folder etag it read (FOLDERS-005). */
 final readonly class FolderSummary {
 	/**
-	 * @param list<array{fileId: int, mtime: int}> $previews the files of the pictures that stand for the folder
+	 * @param list<array{fileId: int, mtime: int, sidecarIds: list<int>}> $previews the files of the pictures that stand for the folder, with their sidecars
 	 * @param array<string, int> $shotDays the pictures shot on each `YYYY-MM-DD`, in day order (ADR 0062)
 	 */
 	public function __construct(

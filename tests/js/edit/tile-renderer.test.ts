@@ -54,7 +54,7 @@ describe('the render of an edited thumbnail', () => {
 		expect(encoded.map(([width, height]) => [width, height])).toEqual([[256, 171], [200, 133]])
 	})
 
-	// spec: EDIT-007.15
+	// spec: EDIT-007.16
 	it('waits for the device before it reads the picture, and keeps every canvas in memory', async () => {
 		const ready = deferred<void>()
 		const { renderThumb, contexts, pixels } = rendererOf({ width: 512, height: 342 }, undefined, () => ready.promise)

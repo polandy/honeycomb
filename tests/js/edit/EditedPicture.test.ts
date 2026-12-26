@@ -97,7 +97,7 @@ describe('EditedPicture', () => {
 		expect(wrapper.emitted('undrawn')).toBeUndefined()
 	})
 
-	// spec: EDIT-007.15
+	// spec: EDIT-007.16
 	it('is drawn once the device is ready, and not at all when another photo came meanwhile', async () => {
 		const ready = deferred<undefined>()
 		const closed: string[] = []
@@ -128,7 +128,7 @@ describe('EditedPicture', () => {
 		expect(closed).toEqual(['IMG_1'])
 	})
 
-	// spec: EDIT-007.15
+	// spec: EDIT-007.16
 	it('is drawn with the edit that came while the device got ready', async () => {
 		const ready = deferred<undefined>()
 		const drawn: (number | undefined)[] = []

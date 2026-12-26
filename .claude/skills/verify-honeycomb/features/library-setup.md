@@ -39,8 +39,8 @@ library root and see the Folders screen for it (specs FOLDERS-004, FOLDERS-007).
   *Selection folders* scope with only that folder ticked (SELFOLDERS-001.13)
 - The app passes whether a root is still scanning to the search (SEARCH-002.2); search itself is
   not part of this journey (see `cull-grid`)
-- A folder's cover shows the unedited picture also of an edited photo (EDIT-007, follow-up in
-  `TODO.md`)
+- A folder's cover shows the edit of an edited photo, without the *Edited* mark, once honeycomb
+  has listed that folder (EDIT-007, FOLDERS-005.35)
 
 ## How to get to it (user POV)
 
