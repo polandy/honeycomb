@@ -41,7 +41,8 @@ interface TakeBackDeps {
 }
 
 const FAILED: SidecarFailureReason = 'failed'
-const CHANGED_MEANWHILE: SidecarFailureReason = 'changed'
+/** Why a save made as read fails: the sidecar changed under it. */
+export const CHANGED_MEANWHILE: SidecarFailureReason = 'changed'
 
 /** The edit as a sidecar states it, so that one read back equals the one written. */
 const textOf = (edit: EditWrite) => cachedEdit(mergeEdit(EMPTY_PACKET, edit))
