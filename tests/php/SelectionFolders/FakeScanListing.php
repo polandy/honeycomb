@@ -28,6 +28,8 @@ final class FakeScanListing implements ScanListing {
 	public static array $facts = [];
 	/** @var list<list<int>> */
 	public array $excludedCalls = [];
+	/** What happens elsewhere during the next listing of the copies. */
+	public ?\Closure $meanwhile = null;
 
 	public function __construct() {
 		self::$facts = [];
@@ -57,6 +59,10 @@ final class FakeScanListing implements ScanListing {
 
 	#[\Override]
 	public function copies(IUser $user, array $folders): CopyListing {
+		[$meanwhile, $this->meanwhile] = [$this->meanwhile, null];
+		if ($meanwhile !== null) {
+			$meanwhile();
+		}
 		$rows = array_values(array_filter($this->copies, static fn (FileRow $row): bool => isset($folders[(int)$row->folderId])));
 		return new CopyListing($rows, array_keys($folders));
 	}

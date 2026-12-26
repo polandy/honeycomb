@@ -67,13 +67,14 @@ function fakeServer(first: ScanStatus | null = null) {
 		}),
 	}
 	const errors: unknown[] = []
-	const scan = useSelectionFolderScan(api, (error) => errors.push(error))
+	const unsent: string[] = []
+	const scan = useSelectionFolderScan(api, (error) => errors.push(error), (kind) => unsent.push(kind))
 	/** Ends the newest wait. */
 	const wake = async () => {
 		waits.at(-1)!.end()
 		await flushPromises()
 	}
-	return { api, calls, next, waits, server, scan, errors, wake, count: (call: string) => calls.filter((each) => each.startsWith(call)).length }
+	return { api, calls, next, waits, server, scan, errors, unsent, wake, count: (call: string) => calls.filter((each) => each.startsWith(call)).length }
 }
 
 const failure = new Error('offline')
@@ -176,8 +177,8 @@ describe('a scan this page started', () => {
 	})
 
 	// spec: SELFOLDERS-002.15
-	it('goes on when the Pause does not reach the server', async () => {
-		const { scan, next, errors } = fakeServer()
+	it('says so and goes on when the Pause does not reach the server', async () => {
+		const { scan, next, errors, unsent } = fakeServer()
 		const chunk = gate()
 		next.run.push(chunk.hold)
 		next.pause.push(fail)
@@ -188,7 +189,45 @@ describe('a scan this page started', () => {
 		chunk.open()
 		await running
 
-		expect([errors, scan.status.value]).toEqual([[failure], 'done'])
+		expect([errors, unsent, scan.status.value]).toEqual([[failure], ['pause'], 'done'])
+	})
+
+	// spec: SELFOLDERS-002.15
+	it('says so when a Resume or a Stop does not reach the server, and stays paused', async () => {
+		const { scan, api, server, unsent, count } = fakeServer(at(1, 'paused'))
+		Object.assign(api, { resume: fail, stop: fail })
+		scan.attach().catch(() => undefined)
+		await flushPromises()
+
+		scan.job.resume!()
+		await flushPromises()
+		scan.job.stop()
+		await flushPromises()
+
+		expect([unsent, scan.status.value, server.run?.state, count('run')]).toEqual([['resume', 'stop'], 'paused', 'paused', 0])
+	})
+
+	// spec: SELFOLDERS-002.14
+	it('keeps the newer result when an older look at it answers late', async () => {
+		const { scan, api, server } = fakeServer()
+		const late = gate()
+		const read = api.latest
+		let looks = 0
+		Object.assign(api, { latest: async () => {
+			const answer = await read()
+			if (looks++ === 0) {
+				await late.hold()
+			}
+			return answer
+		} })
+
+		const running = scan.start([100])
+		await flushPromises()
+		expect(scan.latest.value?.scan).toEqual(server.run)
+		late.open()
+		await running
+
+		expect([scan.latest.value?.scan?.state, looks > 1]).toEqual(['done', true])
 	})
 
 	// spec: SELFOLDERS-002.33
@@ -258,6 +297,58 @@ describe('a scan the server already has', () => {
 		await flushPromises()
 		running.scan.job.dismiss()
 		expect([running.scan.status.value, running.count('dismiss')]).toEqual(['running', 0])
+	})
+
+	// spec: SELFOLDERS-002.34
+	it('takes the row away at the next look once another device dismissed it', async () => {
+		const { scan, server } = fakeServer(at(4))
+		await scan.attach()
+		expect(scan.job.row()).toMatchObject({ status: 'done' })
+
+		server.run = null
+		await scan.attach()
+
+		expect([scan.job.row(), scan.status.value, scan.scan.value?.scanId]).toEqual([null, 'idle', 'scan1'])
+	})
+
+	// spec: SELFOLDERS-002.34
+	it('keeps a row dismissed here away when an older look answers late', async () => {
+		const { scan, next } = fakeServer(at(4))
+		await scan.attach()
+		const look = gate()
+		next.current.push(look.hold)
+
+		const looking = scan.attach()
+		scan.dismiss()
+		look.open()
+		await looking
+
+		expect(scan.job.row()).toBeNull()
+	})
+
+	// spec: SELFOLDERS-002.16
+	it('takes over at the next look what another device started meanwhile, with its result', async () => {
+		const { scan, server, count } = fakeServer(at(4))
+		await scan.attach()
+
+		server.run = at(4, 'done', 'scan2')
+		await scan.attach()
+		expect([scan.scan.value?.scanId, scan.latest.value?.scan?.scanId, count('run')]).toEqual(['scan2', 'scan2', 0])
+
+		server.run = at(3)
+		await scan.attach()
+		expect([scan.status.value, count('run')]).toEqual(['done', 1])
+	})
+
+	// spec: SELFOLDERS-002.33
+	it('keeps a failed start shown at the next look', async () => {
+		const { scan, next, count } = fakeServer()
+		next.start.push(fail)
+		await scan.start([100])
+
+		await scan.attach()
+
+		expect([scan.status.value, count('current')]).toEqual(['failed', 0])
 	})
 
 	// spec: SELFOLDERS-001.6
@@ -385,7 +476,7 @@ describe('a scan that broke', () => {
 
 	// spec: SELFOLDERS-001.5
 	it('reports a failed load, and stays broken when Resume fails', async () => {
-		const { scan, api, errors } = fakeServer(at(1, 'failed'))
+		const { scan, api, errors, unsent } = fakeServer(at(1, 'failed'))
 		await scan.attach()
 		Object.assign(api, { resume: fail, latest: fail })
 
@@ -393,7 +484,7 @@ describe('a scan that broke', () => {
 		await scan.reload()
 
 		expect([scan.status.value, scan.load.value, scan.loadFailed.value]).toEqual(['failed', 'failed', true])
-		expect(errors).toEqual([failure, failure])
+		expect([errors, unsent]).toEqual([[failure, failure], ['resume']])
 	})
 })
 

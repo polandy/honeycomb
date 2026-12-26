@@ -101,9 +101,13 @@ needs it first; a later level and another selection folder use what was read.
   *Resume*.
 - **One run per user.** A start while a scan runs or is paused, e.g. from another device, answers
   that scan and starts nothing. A start after an ended one replaces it. While another start still
-  lists the folders, the answer is `409 scan-starting`.
+  lists the folders, the answer is `409 scan-starting`. A listing that takes longer than the lease
+  still starts its scan; of two starts that listed at once, the one that finished last runs.
+- **A request that does not get through.** When *Pause*, *Resume* or *Stop* does not reach the server,
+  the control goes back and an error toast says so: "Could not pause the scan. Try again."
 - **Until *Dismiss*.** An ended scan stays in the job list on every device until the user dismisses
-  it on one; the preview stays. A run whose user or whose every folder is gone is forgotten.
+  it on one; the preview stays. A page that is open elsewhere looks at the run again when it is shown
+  again (the tab turns visible) and then takes the row away, or takes over a scan started meanwhile. A run whose user or whose every folder is gone is forgotten.
 
 - **Passes**, in order, each with its count from the first frame: *Reading the copies* (document ids
   and EXIF keys of every copy, and its content hash), then per level *Searching* (the same of the
@@ -261,6 +265,9 @@ needs it first; a later level and another selection folder use what was read.
 - **Then** the scan ends after the chunk in flight, and the folders not finished read "Not scanned"
 - **Given** no worker has the run
 - **Then** *Pause* and *Stop* hold at once; an ended run stays ended
+- **Given** a *Pause*, *Resume* or *Stop* that does not reach the server
+- **Then** the run stays as it was, and an error toast reads "Could not pause the scan. Try again.",
+  "Could not resume …" or "Could not stop …"
 
 ### SELFOLDERS-002.16 – The scan goes on with the page closed
 
@@ -402,6 +409,8 @@ needs it first; a later level and another selection folder use what was read.
   id answer `404` and change nothing
 - **Given** a run whose user, or whose every folder, no longer exists
 - **Then** it is forgotten
+- **Given** a user id of 64 characters, the longest Nextcloud has
+- **Then** that user's scan starts and runs like any other
 
 ### SELFOLDERS-002.33 – A start while a scan is on
 
@@ -413,12 +422,17 @@ needs it first; a later level and another selection folder use what was read.
 - **Given** a start that still lists the folders
 - **Then** a second one answers `409 scan-starting`; a start that died is forgotten once its lease ran
   out
+- **Given** a start whose listing takes longer than its lease
+- **Then** its scan starts all the same; when another start came in between, the one that finished
+  listing last runs, and one that fails leaves the other's run alone
 
 ### SELFOLDERS-002.34 – An ended scan stays until Dismiss
 
 - **Given** a scan that ended done, stopped or failed
 - **Then** it shows in the job list on every device until *Dismiss* on one of them; the preview of the
   scan stays, and a running scan cannot be dismissed
+- **Given** the ended scan's row on an open page, dismissed on another device
+- **Then** the row is gone the next time that page is shown
 
 ## Out of scope
 

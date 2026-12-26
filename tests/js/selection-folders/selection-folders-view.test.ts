@@ -1,11 +1,12 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // @vitest-environment happy-dom
-import type { SelectionFoldersApi } from '../../../src/selection-folders/register.ts'
+import type { SelectionFoldersApi, TaggingSeams } from '../../../src/selection-folders/register.ts'
 import type { Candidate, LatestScan, ScanStatus } from '../../../src/selection-folders/selection-folders-api.ts'
 
 import { flushPromises, mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
+import { effectScope } from 'vue'
 import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwitch'
 import FolderTree from '../../../src/components/FolderTree.vue'
 import RunProgress from '../../../src/components/RunProgress.vue'
@@ -399,6 +400,61 @@ describe('useSelectionFolders', () => {
 		module.view.onBack()
 		expect(module.shown.value).toBe(false)
 		expect(module.view.module.scan).toBe(module.scan)
+	})
+
+	/** The app shell's seams that keep the error toasts and hand out the page's showing. */
+	function shell() {
+		const errors: string[] = []
+		const shown = new Set<() => void>()
+		const seams: TaggingSeams = {
+			sidecars: { read: () => Promise.reject(new Error('unused')), writeTags: () => Promise.reject(new Error('unused')) },
+			list: async () => [],
+			pairing: () => ({ rawExtensions: [], renderedExtensions: ['jpg'], folderMode: { kind: 'same-folder' } }),
+			writable: () => true,
+			toast: { show: () => undefined, showError: (text) => errors.push(text) },
+			onShown: (run) => {
+				shown.add(run)
+				return () => shown.delete(run)
+			},
+		}
+		return { seams, errors, shown }
+	}
+
+	// spec: SELFOLDERS-002.15
+	it.each([
+		['pause', 'running', 'Could not pause the scan. Try again.'],
+		['resume', 'paused', 'Could not resume the scan. Try again.'],
+		['stop', 'paused', 'Could not stop the scan. Try again.'],
+	] as const)('says in an error toast that a %s did not get through', async (ask, state, text) => {
+		const { seams, errors } = shell()
+		const now = scanStatus({ state, done: false, pass: 'match' })
+		const offline = () => Promise.reject(new Error('offline'))
+		const module = useSelectionFolders(useJobs(), async () => [], fakeApi({ current: async () => now, run: async () => now, pause: offline, resume: offline, stop: offline }).api, seams)
+		await flushPromises()
+
+		await module.scan[ask]()
+		await flushPromises()
+
+		expect(errors).toEqual([text])
+	})
+
+	// spec: SELFOLDERS-002.34
+	it('looks at the run again each time the page is shown, until the app is gone', async () => {
+		const { seams, shown } = shell()
+		let run: ScanStatus | null = scanStatus()
+		const jobs = useJobs()
+		const scope = effectScope()
+		scope.run(() => useSelectionFolders(jobs, async () => [], fakeApi({ current: async () => run }).api, seams))
+		await flushPromises()
+		expect(jobs.rows.value.map((row) => row.status)).toEqual(['done'])
+
+		run = null
+		shown.forEach((look) => look())
+		await flushPromises()
+		expect(jobs.rows.value).toEqual([])
+
+		scope.stop()
+		expect(shown.size).toBe(0)
 	})
 })
 

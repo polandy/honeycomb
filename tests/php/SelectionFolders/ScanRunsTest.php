@@ -288,6 +288,61 @@ final class ScanRunsTest extends TestCase {
 	}
 
 	// spec: SELFOLDERS-002.33
+	public function testAListingLongerThanTheLeaseStillStartsItsScan(): void {
+		$this->listing->meanwhile = function (): void {
+			$this->clock->now += WorkerLease::SECONDS;
+			$this->assertNull($this->scans()->step($this->user(), 240));
+			$this->assertNull($this->runStore->load('anna', ScanRuns::KIND));
+		};
+
+		$started = $this->scans()->start($this->user(), [100]);
+
+		$this->assertSame('running', $started['state']);
+		$this->assertSame($started['scanId'], $this->runStore->load('anna', ScanRuns::KIND)?->id);
+	}
+
+	// spec: SELFOLDERS-002.33
+	public function testTheStartThatListedLastIsTheOneThatRuns(): void {
+		$this->listing->meanwhile = function (): void {
+			$this->clock->now += WorkerLease::SECONDS;
+			$this->started();
+		};
+
+		$last = $this->started();
+
+		$this->assertSame($last, $this->scans()->current($this->user())['scanId'] ?? null);
+		$this->assertSame('done', $this->scans()->step($this->user(), 240)['state'] ?? null);
+	}
+
+	// spec: SELFOLDERS-002.33
+	public function testAStartThatFailsLateLeavesTheRunOfAnotherOneAlone(): void {
+		$other = null;
+		$this->listing->meanwhile = function () use (&$other): void {
+			$this->clock->now += WorkerLease::SECONDS;
+			$other = $this->started();
+			throw new \RuntimeException('the listing broke');
+		};
+
+		try {
+			$this->started();
+			$this->fail('the broken listing started a scan');
+		} catch (\RuntimeException $failure) {
+			$this->assertSame('the listing broke', $failure->getMessage());
+		}
+
+		$this->assertSame([$other, 'running'], [$this->scans()->current($this->user())['scanId'] ?? null, $this->state()]);
+	}
+
+	// spec: SELFOLDERS-002.32
+	public function testTheLongestUserIdCanScan(): void {
+		$user = $this->user(str_repeat('a', 64));
+
+		$this->scans()->start($user, [100]);
+
+		$this->assertSame('done', $this->scans()->step($user, 240)['state'] ?? null);
+	}
+
+	// spec: SELFOLDERS-002.33
 	public function testAStartThatDiedWhileListingIsForgottenByTheNextWorker(): void {
 		$this->runStore->save('anna', new ServerRun(ScanRuns::KIND, '', RunState::Running, lease: new WorkerLease('dead', $this->clock->now)));
 

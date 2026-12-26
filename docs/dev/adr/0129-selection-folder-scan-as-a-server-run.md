@@ -28,13 +28,18 @@ originals is to follow later.
 - **A table, not a JSON file.** The row lives in `honeycomb_selfolders_runs`, unique by user and
   `kind`. ADR 0099 and 0108 keep a JSON file because the file is the whole job, its list of files
   included; here it is a few columns, the rest is in the module's tables, and the table goes with the
-  user and with the module.
+  user and with the module. With `oc_` its name has 28 characters and its index 38, one and eight more
+  than the Oracle limits of ADR 0055; it follows the names of the module's other tables, and Nextcloud
+  35 allows 63.
 - **`ServerRuns` knows no scan.** It starts, claims, saves, pauses, resumes, stops and dismisses a run
   of any kind and calls a closure for one chunk. `ScanRuns` joins it to the scan. Tagging adds a
   second kind and its own closure.
 - **Shared parts instead of copies.** The lease becomes `WorkerLease`, and the loop of the cron jobs
   over the users becomes `UserRunRound` over the interface `UserRuns`; the orphaned-sidecar job and
   the delete-rejected run use both. Their stored form does not change.
+- **A lock key always fits.** Without a memcache Nextcloud keeps a lock's key in a column of 64
+  characters, and a long user id made the key longer. `UserJobLock` replaces such a key by its
+  SHA-256, for all three runs.
 - **The page is one worker of two.** Any open honeycomb page asks for chunk after chunk; the
   background job `ScanSelectionFolders` goes on at every cron run.
 
