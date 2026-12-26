@@ -6,6 +6,7 @@ import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
 import { cullFolder, resetViewState, viewStateSaved, writesSettled } from './cull.ts'
 import { createFolder, JPEG, upload } from './files.ts'
+import { SOFTWARE_WEBGL } from './software-webgl.ts'
 import { touchTargetFaults } from './touch-targets.ts'
 
 const DESKTOP = { width: 1440, height: 900 }
@@ -17,8 +18,7 @@ const MIN_TARGET_PX = 44
 /** The one element that scrolls sideways: the filmstrip. */
 const SCROLLS_SIDEWAYS = '.loupe-filmstrip__strip'
 
-/** The container has no GPU, so Chromium draws WebGL2 in software. */
-test.use({ launchOptions: { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] } })
+test.use({ launchOptions: SOFTWARE_WEBGL })
 
 /** A sidecar with the edit properties. */
 const sidecar = (properties: string) => Buffer.from(`<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description rdf:about="" xmlns:crs="http://ns.adobe.com/camera-raw-settings/1.0/" crs:HasSettings="True" ${properties}/></rdf:RDF></x:xmpmeta>`)
@@ -27,9 +27,15 @@ const DARK = sidecar('crs:Exposure2012="-2.00"')
 /** The middle 400 × 400 pixels of the 600 × 400 photo. */
 const BRIGHT_SQUARE = sidecar('crs:Exposure2012="+1.50" crs:HasCrop="True" crs:CropLeft="0.166667" crs:CropRight="0.833333" crs:CropTop="0" crs:CropBottom="1" crs:CropAngle="0"')
 
+/** Gives the blank page the session's CSRF token, so a test seeds its photos without loading the app for it. */
+async function takeToken(page: Page) {
+	const { token } = await (await page.request.get('/index.php/csrftoken')).json() as { token: string }
+	await page.evaluate((value) => document.head.setAttribute('data-requesttoken', value), token)
+}
+
 /** Culls a new folder of photos, each beside its sidecar where it has one. */
 async function cull(page: Page, sidecars: readonly (Buffer | null)[]): Promise<string> {
-	await page.goto('/index.php/apps/honeycomb/')
+	await takeToken(page)
 	await resetViewState(page)
 	const folder = `Thumbs ${randomUUID().slice(0, 8)}`
 	await createFolder(page, folder)
@@ -62,12 +68,12 @@ async function plain(scope: Locator) {
 	await expect(scope.locator('.edited-thumb')).toHaveCount(0)
 }
 
-/** The colour of the thumbnail's own picture in its middle, whatever lies over it on the page. */
+/** The colour of the thumbnail's own picture in its middle, whatever lies over it; read in memory, as a first read from the GPU stops the page. */
 async function probe(scope: Locator): Promise<number[]> {
 	return scope.locator('img').first().evaluate(async (element) => {
 		const image = element as HTMLImageElement
 		await image.decode()
-		const context = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d')!
+		const context = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', { willReadFrequently: true })!
 		context.drawImage(image, image.naturalWidth / 2, image.naturalHeight / 2, 1, 1, 0, 0, 1, 1)
 		return [...context.getImageData(0, 0, 1, 1).data].slice(0, 3)
 	})
@@ -128,6 +134,35 @@ async function watchWebGl(page: Page, isMissing = false) {
 		} as typeof getContext
 	}, isMissing)
 }
+
+/** Records each read from a WebGL context before the page knew that its first picture is drawn, and each encoded canvas that is not in memory. */
+async function watchWaits(page: Page) {
+	await page.addInitScript(() => {
+		const waits = { reads: 0, early: 0, encoded: 0, onGpu: 0 }
+		Object.assign(window, { waitsOfTheTest: () => waits })
+		const ready = new WeakSet<WebGL2RenderingContext>()
+		const { getSyncParameter, readPixels } = WebGL2RenderingContext.prototype
+		WebGL2RenderingContext.prototype.getSyncParameter = function(this: WebGL2RenderingContext, sync, name) {
+			const value: unknown = Reflect.apply(getSyncParameter, this, [sync, name])
+			if (value === this.SIGNALED) {
+				ready.add(this)
+			}
+			return value
+		}
+		WebGL2RenderingContext.prototype.readPixels = function(this: WebGL2RenderingContext, ...args: unknown[]) {
+			waits.reads += 1
+			waits.early += Number(!ready.has(this))
+			Reflect.apply(readPixels, this, args)
+		} as typeof readPixels
+		const { toBlob } = HTMLCanvasElement.prototype
+		HTMLCanvasElement.prototype.toBlob = function(this: HTMLCanvasElement, ...args) {
+			waits.encoded += 1
+			waits.onGpu += Number(this.getContext('2d')?.getContextAttributes().willReadFrequently !== true)
+			Reflect.apply(toBlob, this, args)
+		}
+	})
+}
+const waitsOf = (page: Page) => page.evaluate('waitsOfTheTest()') as Promise<{ reads: number, early: number, encoded: number, onGpu: number }>
 const webGlAsked = (page: Page) => page.evaluate(() => Number(document.documentElement.dataset.webglAsked ?? 0))
 
 const scrollsSideways = (page: Page) => page.evaluate(() => document.scrollingElement!.scrollWidth > document.scrollingElement!.clientWidth)
@@ -148,8 +183,8 @@ function placeInBar(chip: Locator) {
 const boxesOf = (scope: Locator) => scope.evaluateAll((elements) => elements.map((element) => element.getBoundingClientRect().toJSON() as DOMRect))
 const overlaps = (a: DOMRect, b: DOMRect) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom
 
-// spec: EDIT-007.1, EDIT-007.3, EDIT-007.5, EDIT-007.6
-test('Done shows the edit on the tile and in the filmstrip, Reset edit takes it away and undo brings it back', async ({ page }) => {
+// spec: EDIT-007.1, EDIT-007.3, EDIT-007.5
+test('Done shows the edit on the tile and in the filmstrip', async ({ page }) => {
 	await cull(page, [null, null])
 	await plain(tile(page, 1))
 	const original = await probe(tile(page, 1))
@@ -157,13 +192,23 @@ test('Done shows the edit on the tile and in the filmstrip, Reset edit takes it 
 	await plain(stripPhoto(page, 1))
 
 	await edit(page, loupe, darken)
-	const key = await settledKey(stripPhoto(page, 1))
-	const edited = await probe(stripPhoto(page, 1))
-	expect(largestChange(original, edited)).toBeGreaterThan(VISIBLE_CHANGE)
+	await settledKey(stripPhoto(page, 1))
+	expect(largestChange(original, await probe(stripPhoto(page, 1)))).toBeGreaterThan(VISIBLE_CHANGE)
 	await expect(stripPhoto(page, 1)).toHaveAccessibleName('IMG_0001, edited')
 	await expect(stripPhoto(page, 1).locator('.edited-mark')).toBeVisible()
 	await expect(stripPhoto(page, 2).locator('.edited-mark')).toHaveCount(0)
 	expect(await settledKey(tile(page, 1))).toBeTruthy()
+	expect(largestChange(original, await probe(tile(page, 1)))).toBeGreaterThan(VISIBLE_CHANGE)
+})
+
+// spec: EDIT-007.3, EDIT-007.5, EDIT-007.6
+test('Reset edit takes the edit away, and undo brings it back on the tile and in the filmstrip, also once it is stored', async ({ page }) => {
+	await cull(page, [DARK, null])
+	const loupe = await openLoupe(page, 1)
+	const key = await settledKey(stripPhoto(page, 1))
+	const edited = await probe(stripPhoto(page, 1))
+	const original = await probe(stripPhoto(page, 2))
+	expect(largestChange(original, edited)).toBeGreaterThan(VISIBLE_CHANGE)
 
 	await edit(page, loupe, (screen) => screen.getByRole('button', { name: 'Reset edit' }).click())
 	await plain(stripPhoto(page, 1))
@@ -171,10 +216,14 @@ test('Done shows the edit on the tile and in the filmstrip, Reset edit takes it 
 	expect(await probe(stripPhoto(page, 1))).toEqual(original)
 	await writesSettled(page)
 
+	const cached = page.waitForResponse((response) => response.url().endsWith('/api/v1/xmp-cache') && response.request().method() === 'PUT' && response.ok())
 	await page.keyboard.press('Control+z')
 	expect(await settledKey(stripPhoto(page, 1))).toBe(key)
 	expect(await probe(stripPhoto(page, 1))).toEqual(edited)
+	await cached
 	await writesSettled(page)
+	expect(await settledKey(stripPhoto(page, 1))).toBe(key)
+	expect(await probe(stripPhoto(page, 1))).toEqual(edited)
 	await page.keyboard.press('Escape')
 	await expect(loupe).toBeHidden()
 	await settledKey(tile(page, 1))
@@ -208,7 +257,7 @@ test('a sidecar replaced on the server shows its edit after a reload', async ({ 
 
 	// Another length than the first one: the server's ETag comes from size and time, and the uploads share their time.
 	await upload(page, `${folder}/IMG_0001.jpg.xmp`, sidecar('crs:Exposure2012="-2.00" crs:Contrast2012="-10"'))
-	await page.reload()
+	// Loads the page again.
 	await cullFolder(page, folder)
 
 	expect(await settledKey(tile(page, 1))).not.toBe(key)
@@ -256,6 +305,19 @@ test('every edited thumbnail is drawn on one WebGL context', async ({ page }) =>
 	expect(await webGlAsked(page)).toBe(1)
 })
 
+// spec: EDIT-007.16
+test('the page never stands still for the first picture of the device, nor for a canvas on it', async ({ page }) => {
+	await watchWaits(page)
+	await cull(page, [BRIGHT, DARK])
+	await settledKey(tile(page, 1))
+	await settledKey(tile(page, 2))
+
+	const { reads, early, encoded, onGpu } = await waitsOf(page)
+	expect([early, onGpu]).toEqual([0, 0])
+	expect(reads).toBeGreaterThan(0)
+	expect(encoded).toBe(2)
+})
+
 // spec: EDIT-007.11
 test('without WebGL2 a tile shows the unedited preview with the mark, and the loupe says once that edits cannot be shown', async ({ page }) => {
 	await watchWebGl(page, true)
@@ -276,8 +338,8 @@ for (const viewport of SIZES) {
 		const isTouch = viewport.width < DESKTOP.width
 		test.use({ viewport, hasTouch: isTouch })
 
-		// spec: EDIT-007.1, EDIT-007.4
-		test('the marks cover no other mark, nothing moves when a photo gets its edit, and nothing scrolls sideways', async ({ page }) => {
+		// spec: EDIT-007.4
+		test('the filter Edited keeps its place in the bar when it is on, and nothing scrolls sideways', async ({ page }) => {
 			await cull(page, [BRIGHT, null])
 			await settledKey(tile(page, 1))
 			await plain(tile(page, 2))
@@ -304,6 +366,13 @@ for (const viewport of SIZES) {
 			}
 			await expect(chip).toBeHidden()
 			await expect(page.getByRole('gridcell')).toHaveCount(2)
+		})
+
+		// spec: EDIT-007.1
+		test('the marks cover no other mark, nothing moves when a photo gets its edit, and nothing scrolls sideways', async ({ page }) => {
+			await cull(page, [BRIGHT, null])
+			await settledKey(tile(page, 1))
+			await plain(tile(page, 2))
 
 			const tiles = await boxesOf(page.getByRole('gridcell'))
 			const loupe = await openLoupe(page, 2)

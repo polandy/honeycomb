@@ -95,7 +95,7 @@ describe('PhotoGrid tile info button', () => {
 		['a tap outside the grid', async () => touchEvent(document.body, 'pointerdown')],
 		['a scroll of the grid', async (touch: Touch) => touch.wrapper.find('[role="grid"]').trigger('scroll')],
 		['Esc', async () => {
-			window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+			document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
 			await flushPromises()
 		}],
 	])('closes on %s', async (_case, close) => {

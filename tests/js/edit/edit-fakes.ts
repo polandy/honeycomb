@@ -157,6 +157,8 @@ export function fakeEditContext({ stored = new Map(), write, load, read, orienta
 	}
 	const painter: EditPainter = ownPainter ?? {
 		accepts: () => true,
+		prepare: async () => undefined,
+		pixels: () => ({ width: 600, height: 400, data: new Uint8ClampedArray(600 * 400 * 4) }),
 		paint: (target, _source, settings) => {
 			calls.painted.push(JSON.stringify(settings))
 			return Object.assign(target, { width: 600, height: 400 })

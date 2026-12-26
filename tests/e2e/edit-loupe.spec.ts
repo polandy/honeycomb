@@ -8,6 +8,7 @@ import { ADMIN } from './admin.ts'
 import { BAR_SETTINGS, cullFolder, E2E_SETTINGS, putSettings, resetViewState, viewStateSaved, writesSettled } from './cull.ts'
 import { apiHeaders, createFolder, JPEG, upload } from './files.ts'
 import { deleteUser, occ, PORT } from './server.ts'
+import { SOFTWARE_WEBGL } from './software-webgl.ts'
 import { touchTargetFaults } from './touch-targets.ts'
 
 const PHONE = { width: 360, height: 740 }
@@ -26,8 +27,7 @@ const SCROLLS_SIDEWAYS = '.edit-panel__bar, .loupe-filmstrip__strip'
 
 const ONE_STOP_BRIGHTER = Buffer.from('<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description rdf:about="" xmlns:crs="http://ns.adobe.com/camera-raw-settings/1.0/" crs:HasSettings="True" crs:Exposure2012="+1.00"/></rdf:RDF></x:xmpmeta>')
 
-/** The container has no GPU, so Chromium draws WebGL2 in software. */
-test.use({ launchOptions: { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] } })
+test.use({ launchOptions: SOFTWARE_WEBGL })
 
 /** Culls a new folder of two equal photos, the first with `sidecar` if given, and opens the loupe on the first. */
 async function openTwo(page: Page, sidecar?: Buffer): Promise<{ loupe: Locator, folder: string }> {

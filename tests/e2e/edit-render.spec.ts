@@ -4,9 +4,9 @@ import type { EditSettings } from '../../src/logic/edit/schema.ts'
 
 import { expect, test } from '@playwright/test'
 import { bundleEditRender, openEditRender } from './edit-render-page.ts'
+import { SOFTWARE_WEBGL } from './software-webgl.ts'
 
-/** The container has no GPU, so Chromium draws WebGL2 in software. */
-test.use({ launchOptions: { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] } })
+test.use({ launchOptions: SOFTWARE_WEBGL })
 
 /** The largest difference of one channel of one pixel, of 255. */
 const LIMIT = 2

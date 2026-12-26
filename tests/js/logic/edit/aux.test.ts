@@ -3,7 +3,7 @@
 import type { PixelGrid } from '../../../../src/logic/edit/aux.ts'
 import type { Rgb } from '../../../../src/logic/edit/schema.ts'
 
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { buildAux } from '../../../../src/logic/edit/aux.ts'
 import { toLinear } from '../../../../src/logic/edit/colour.ts'
 
@@ -22,6 +22,8 @@ const MAPS = ['blurSmall', 'blurLarge', 'darkChannel'] as const
 function scene(width: number, height: number): PixelGrid {
 	return picture(width, height, (x, y) => ((x + 0.5) / width < 0.5 ? 0.2 : 0.8) * (y + 0.5) / height)
 }
+
+afterEach(() => void vi.unstubAllGlobals())
 
 describe('buildAux', () => {
 	it.each([[1000, 600], [97, 61], [1, 1], [3, 500]])('gives a uniform map for a uniform grid of %i x %i', (width, height) => {
@@ -128,5 +130,42 @@ describe('buildAux', () => {
 			}
 		}
 		expect(worst).toBeLessThan(limit)
+	})
+
+	// The values the maps had before they were built in place, so that no kept thumbnail or export changes.
+	it.each<[number, number, number, number, number[]]>([
+		[97, 61, 0, 0, [0.29468929043223835, 0.22612949245424746, 0.07193956958768835, 0.6033416992779654, 0.6045716063411739, 0.6219010528631603]],
+		[97, 61, 32, 30, [0.5297633270433778, 0.39927770097078613, 0.23693861705237493, 0.6033416992779654, 0.6045716063411739, 0.6219010528631603]],
+		[97, 61, 96, 60, [0.744163686348781, 0.7750937024462887, 0.9822236751179506, 0.6033416992779654, 0.6045716063411739, 0.6219010528631603]],
+		[601, 401, 0, 0, [0.20253626666713961, 0.2111225095706444, 0.056510970287240794, 0.6087945047502551, 0.6087900307769326, 0.6089733680941581]],
+		[601, 401, 200, 200, [0.4027206379411311, 0.39995661388959763, 0.20905662759825605, 0.6087945047502551, 0.6087900307769326, 0.6089733680941581]],
+		[601, 401, 600, 400, [0.7859773654870098, 0.7857736500758556, 0.944580260302069, 0.6087945047502551, 0.6087900307769326, 0.6089733680941581]],
+		[300, 500, 0, 0, [0.21662073893438677, 0.22194321654049015, 0.05975821240431336, 0.6086846792791681, 0.6083833144649646, 0.6064664267179889]],
+		[300, 500, 100, 250, [0.39618745112836923, 0.4005857747391205, 0.20538948473935292, 0.6086846792791681, 0.6083833144649646, 0.6064664267179889]],
+		[300, 500, 299, 499, [0.7844470036910809, 0.7743340463604397, 0.9044857836340665, 0.6086846792791681, 0.6083833144649646, 0.6064664267179889]],
+	])('gives a coloured picture of %i x %i the same values as ever at %i, %i', (width, height, x, y, values) => {
+		const data = Float32Array.from({ length: width * height * 3 }, (_, index) => ((index * 7919) % 256) / 255 * 0.4 + 0.6 * ((index % (width * 3)) / (width * 3)))
+		const { blurSmall, blurLarge, darkChannel, airlight } = buildAux({ source: { kind: 'rendered' }, width, height, data }).at(x, y)
+
+		;[blurSmall, blurLarge, darkChannel, ...airlight as Rgb].forEach((value, index) => expect(value).toBeCloseTo(values[index]!, 12))
+	})
+
+	it('makes as many planes for a high picture as for a low one, and none per row', () => {
+		const planesFor = (height: number) => {
+			const grid = scene(40, height)
+			let planes = 0
+			vi.stubGlobal('Float64Array', class extends Float64Array {
+				constructor(...args: ConstructorParameters<typeof Float64Array>) {
+					super(...args)
+					planes += 1
+				}
+			})
+			buildAux(grid)
+			vi.unstubAllGlobals()
+			return planes
+		}
+
+		expect(planesFor(40)).toBeGreaterThan(0)
+		expect(planesFor(160)).toBe(planesFor(40))
 	})
 })

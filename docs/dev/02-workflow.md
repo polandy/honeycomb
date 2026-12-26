@@ -138,6 +138,12 @@ during a task becomes an issue as above.
   after its first WebKit context of the job took 20.7 s. The `webkit-start` setup project therefore
   starts WebKit once before the WebKit cases, and `requestsAnswered` (`tests/e2e/server.ts`) notes
   the requests it waits for as the case's `open requests` annotation.
+- WebGL2 without a GPU (`tests/e2e/software-webgl.ts`): Chromium's software device builds each
+  pipeline on the CPU, and the page's own tiles, rasterised on it too, wait in the same queue. Under
+  load (six busy loops on two shared cores) an edited thumbnail settled after 4.6 s, and after 2.2 s
+  with the page's tiles off the device (`--disable-gpu-rasterization`). A test reads a pixel through
+  a 2D context with `willReadFrequently: true`: the first read from a canvas on the device took
+  633 ms there, against 24 ms in memory, and stopped the page for 5 s in CI.
 - An e2e case red on `main` or on unrelated branches with the same error is a race; find it in the
   log, never rerun it. Saves of one key go through `saveQueue`, one at a time: two parallel saves
   of the Immich position answered out of order on `main` (12-06) and stored the older one.

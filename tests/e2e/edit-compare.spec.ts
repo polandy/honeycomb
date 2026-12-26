@@ -6,6 +6,7 @@ import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
 import { cullFolder, resetViewState, viewStateSaved } from './cull.ts'
 import { createFolder, JPEG, upload } from './files.ts'
+import { SOFTWARE_WEBGL } from './software-webgl.ts'
 import { touchTargetFaults } from './touch-targets.ts'
 import { press } from './touch.ts'
 
@@ -16,8 +17,7 @@ const VISIBLE_CHANGE = 20
 /** The one element that scrolls sideways inside Edit: the sheet's tabs, on a phone narrower than all of them. */
 const SCROLLS_SIDEWAYS = '.edit-panel__bar, .loupe-filmstrip__strip'
 
-/** The container has no GPU, so Chromium draws WebGL2 in software. */
-test.use({ launchOptions: { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] } })
+test.use({ launchOptions: SOFTWARE_WEBGL })
 
 /** Opens Edit on the first photo of a new folder and waits until it draws nothing. */
 async function openEdit(page: Page): Promise<Locator> {
