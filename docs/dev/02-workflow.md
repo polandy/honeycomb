@@ -397,7 +397,12 @@ the norm, never left saying "Not attached". The
 `Pull request message` workflow fails a pull request that changes `*.vue`, `*.css`, `*.scss`,
 `templates/` or `css/` outside `tests/` while neither the description nor a comment has a
 `## Screenshots` section with an image, or whose linked image does not answer 200 with an image
-content type (`scripts/check-pr-screenshots.sh` fetches each URL and names the broken ones).
+content type (`scripts/check-pr-screenshots.sh` fetches each URL and names the broken ones with the
+answer; the GitHub API may confirm a PNG at a commit of this repository, because the image host
+refuses shared runners at times: only for a `.png` path of letters, digits, `.`, `_`, `-` and `/`
+without a `.`, `..` or empty segment, whose bytes are a PNG, and only at a full commit SHA, not a
+tag object. For every other link and image type, and when the API fails, the image host's answer
+counts).
 Its failure hint names the `## Screenshots` PR comment, the primary way; the check still
 accepts the description too.
 Editing the description reruns it; creating or editing a comment reruns it too (the
