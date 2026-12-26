@@ -51,6 +51,7 @@ final class TrashService {
 		private StorageFreshness $freshness,
 		private OriginalsGuard $originals,
 		private FileAudit $audit,
+		private TrashBinArrival $arrival,
 	) {
 	}
 
@@ -230,6 +231,9 @@ final class TrashService {
 			$this->lockWait->run(self::LOCK_WAIT_SECONDS, $file->delete(...));
 			if ($done === TrashResult::Deleted) {
 				$this->logger->warning('A file was deleted permanently', ['fileId' => $fileId, 'user' => $user->getUID()]);
+			} elseif (!$this->arrival->kept($fileId)) {
+				$this->logger->error('Nextcloud deleted a file for good instead of moving it to the trash bin', ['fileId' => $fileId, 'user' => $user->getUID()]);
+				return TrashResult::Failed;
 			}
 			return $done;
 		} catch (NotPermittedException) {

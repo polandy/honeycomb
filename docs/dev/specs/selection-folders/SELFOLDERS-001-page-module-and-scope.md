@@ -73,9 +73,9 @@ for *Remove these tags*, bottom sheets and steps in the footer on a phone.
   and offers *Open in Selection folders* on such a pair (DUPLICATES-006 *Locked copies*). It opens
   this page on that folder: the folder's detail when the latest scan lists it as scanned and
   ticked, else the scope screen with only that folder ticked, as *Check as selection folder…* does
-  (SELFOLDERS-001.13). A folder this tool marks *Resolved* (SELFOLDERS-006) releases the lock: the
-  module answers the core interface `ReleasedFolders` through one service alias, so *Duplicates*
-  never reads the module's tables.
+  (SELFOLDERS-001.13). A folder step 2 moved a copy out of releases the lock once no matched copy in
+  it waits (SELFOLDERS-001.14): the module answers the core interface `ReleasedFolders` through one
+  service alias, so *Duplicates* never reads the module's tables.
 - **Intro.** The page starts with one sentence: "Finds copies of photos you once collected in
   selection folders, tags the originals and moves only verified copies to the trash bin. Nothing
   moves until you confirm."
@@ -268,8 +268,16 @@ for *Remove these tags*, bottom sheets and steps in the footer on a phone.
   folder cannot be added, it settles then; again for every later start on the open page, also one
   that arrives after the candidates were read, like in SELFOLDERS-001.13; the loupe's group view
   hands a locked copy over the same way (LOUPE-005.25)
-- **Given** a tag run that logged a `trashed` copy for a folder
+- **Given** a tag run, the latest or an earlier one, that logged a `trashed` copy for a folder of the
+  last scan, and no copy in it that waits
 - **Then** `ReleasedFolders` answers that folder's id, and no other
+- **Given** a copy in it that waits: the scan lists it, matched it to an original of any class or
+  has not matched it yet, and it is neither excluded nor marked *Not a copy*
+- **Then** the folder is not answered until every such copy is in the trash bin, whatever the run
+  log says: whether step 1 did not run for it, stopped before it logged anything, sent no row for an
+  original it handled before, or skipped the original
+- **Given** a folder the last scan left out, so its copies are not known
+- **Then** it is not answered until a scan covers it again
 
 ### SELFOLDERS-001.15 – A folder advanced permissions deny stays unknown
 
@@ -315,7 +323,7 @@ request. The spec then moves to status `removed` with a *History* line; criteria
 | Database | A new migration that drops `honeycomb_selfolders_folders`, `honeycomb_selfolders_files`, `honeycomb_selfolders_pairs`, `honeycomb_selfolders_log` and `honeycomb_selfolders_ahead` when they exist (the creating migration stays, migrations are append-only, ADR 0055); a frozen schema fixture; the five names leave `AppDataMapper::TABLES` and the user-deletion list |
 | Settings and app config | The user values `selection_read_ahead` (how far the reading ahead is) go in the same migration; the module stores no setting and no app config value |
 | l10n | Every string in `src/selection-folders/selection-folders-text.ts`, `selection-folders-move-text.ts`, `selection-folders-kind-text.ts` and `read-ahead-text.ts` (the module's only text files) and the navigation name *Selection folders*; no string lives elsewhere |
-| Docs | `docs/dev/specs/selection-folders/` keeps its files with status `removed`; the index row in `docs/dev/specs/README.md` says *(removed)*; the user manual section and the *Selection folders* entry of design concept §4.8 go; glossary entries *selection folder*, *slideshow folder*, *copy class*, *selection-only photo* go; the *Selection folders* paragraph in `docs/user/choosing-folders.md`, the paragraphs in `docs/user/admin/updating.md` and `docs/user/admin/apps-and-commands.md` and the row in `docs/dev/state-matrix.md` go; ADR 0104 to 0107, 0113, 0117 and 0131 get a *Superseded* line naming the removal; the mockup stays as history |
+| Docs | `docs/dev/specs/selection-folders/` keeps its files with status `removed`; the index row in `docs/dev/specs/README.md` says *(removed)*; the user manual section and the *Selection folders* entry of design concept §4.8 go; glossary entries *selection folder*, *slideshow folder*, *copy class*, *selection-only photo* go; the *Selection folders* paragraph in `docs/user/choosing-folders.md`, the paragraphs in `docs/user/admin/updating.md` and `docs/user/admin/apps-and-commands.md` and the row in `docs/dev/state-matrix.md` go; ADR 0104 to 0107, 0113, 0117, 0130 and 0131 get a *Superseded* line naming the removal; the mockup stays as history |
 | Tags in users' files | Stay: `Selektion/<trip>`, `Diashow/<trip>` and `Derivative` are ordinary tags once written |
 
 ## Out of scope

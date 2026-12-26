@@ -34,7 +34,7 @@ function fake(results: Record<number, string> = {}, overrides: Partial<TrashRunD
 
 describe('useCopyTrash', () => {
 	// spec: SELFOLDERS-005.11
-	it('shows the run from the first frame, sends chunks of 5 doubling to 50 copies and ends done with the bytes freed', async () => {
+	it('shows the run from the first frame, sends chunks of 5 then 10 copies and ends done with the bytes freed', async () => {
 		const { deps, sent, onError } = fake()
 		const job = useCopyTrash(deps, onError)
 
@@ -44,7 +44,7 @@ describe('useCopyTrash', () => {
 		expect(job.job.row()).toMatchObject({ title: 'Moving copies to trash', status: 'running', done: 0, total: 40, pausable: false })
 		await running
 
-		expect(sent.map((chunk) => chunk.length)).toEqual([5, 10, 20, 5])
+		expect(sent.map((chunk) => chunk.length)).toEqual([5, 10, 10, 10, 5])
 		expect(job.status.value).toBe('done')
 		expect(job.report.value).toEqual({ moved: 40, total: 40, freed: 800, kept: [] })
 		expect(job.place.value).toEqual({ done: 40, total: 40 })

@@ -54,6 +54,18 @@ describe('sidecarTargets', () => {
 	})
 })
 
+describe('sidecarTargets of an ambiguous single', () => {
+	// spec: XMP-003.52
+	it('creates `<member file>.xmp` for each, in a folder whose sidecars are shared', () => {
+		const paths = ['/Trip/IMG_1.NEF', '/Trip/IMG_1.xmp', '/Trip/A.NEF', '/Trip/A.JPG', '/Trip/A.jpg']
+
+		const pictures = pairPictures(paths.map((path) => ({ path })), DEFAULT_PAIRING_SETTINGS)
+		const created = pictures.filter((picture) => picture.ambiguous).flatMap((picture) => sidecarTargets(picture).created)
+
+		expect(created.toSorted()).toEqual(['/Trip/A.JPG.xmp', '/Trip/A.NEF.xmp', '/Trip/A.jpg.xmp'])
+	})
+})
+
 describe('sidecarTargets of a video', () => {
 	// spec: XMP-001.38
 	it('creates `<file name>.xmp` for a video, even in a folder whose photos share base-named sidecars', () => {
