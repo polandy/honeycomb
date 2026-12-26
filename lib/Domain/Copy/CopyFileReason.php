@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Honeycomb\Domain\Copy;
 
+use OCP\Files\AlreadyExistsException;
 use OCP\Files\NotEnoughSpaceException;
 use OCP\Files\NotFoundException;
 use OCP\Files\NotPermittedException;
@@ -30,6 +31,7 @@ enum CopyFileReason: string {
 	/** The reason of a storage failure; anything unknown is `failed`. */
 	public static function of(\Throwable $e): self {
 		return match (true) {
+			$e instanceof AlreadyExistsException => self::Exists,
 			$e instanceof NotFoundException => self::NotFound,
 			$e instanceof NotPermittedException => self::NotPermitted,
 			$e instanceof LockedException => self::Locked,

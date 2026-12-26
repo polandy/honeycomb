@@ -42,6 +42,7 @@ final class CopyJobService {
 		private ITimeFactory $clock,
 		private OriginalsGuard $originals,
 		private IAppManager $apps,
+		private PhotoCopier $copier,
 	) {
 	}
 
@@ -100,12 +101,16 @@ final class CopyJobService {
 	 * @throws CopyJobNotFoundException for a job of another user or none
 	 */
 	public function stop(IUser $user, int $id): array {
-		$this->job($user, $id);
+		$job = $this->job($user, $id);
 		$now = $this->clock->getTime();
 		if ($this->store->setState($id, CopyJobState::Stopping, null, $now, [CopyJobState::Running, CopyJobState::Undoing])
 			&& $this->store->takeLease($id, $now, $now + CopyRunner::LEASE_SECONDS)) {
-			$this->store->setState($id, CopyJobState::Stopped, null, $now, [CopyJobState::Stopping]);
-			$this->store->releaseLease($id);
+			try {
+				$this->copier->removeHalfCopy($job, $this->photos->userFolder($user));
+				$this->store->setState($id, CopyJobState::Stopped, null, $now, [CopyJobState::Stopping]);
+			} finally {
+				$this->store->releaseLease($id);
+			}
 		}
 		return $this->answer($this->job($user, $id));
 	}

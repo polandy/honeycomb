@@ -57,3 +57,14 @@ leave a bad file under a real name, never overwrite, keep a pair whole and be sa
 - A moved or renamed copy is not found by a re-run, which then copies again under a free name;
   phase 2's record will close that gap before anything leaves Immich.
 - One picture per request keeps *Stop* and resume simple; parallel downloads can follow.
+
+## Amendment 2026-12-26
+
+Two requests that copied different pictures of one name into one folder shared the part name
+`.<name>.honeycomb-part`: the second trashed the first one's part as a leftover, and the first then
+renamed the second's bytes and recorded them as its own verified copy. The part is now
+`.<name>.<token>.honeycomb-part` with a token of 8 random characters per request. A leftover is any
+part of the name that no running request holds under the lock of ADR 0018, so a retry right after a
+broken copy still cleans up. The rename to the final name goes through the same lock and look; a name
+taken in between fails the picture. Of the review's two choices this is the first; the second, a
+comparison of file ids, would have kept two requests writing to one path.
