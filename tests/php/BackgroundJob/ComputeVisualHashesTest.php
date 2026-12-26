@@ -99,7 +99,7 @@ final class ComputeVisualHashesTest extends TestCase {
 
 	// spec: SERIES-011.5
 	public function testQueuesItselfAgainWhenAnotherRunHoldsTheLock(): void {
-		$this->locks->held['honeycomb/hash-run/alice'] = 2;
+		$this->locks->held[ServerHashRun::lockKey('alice')] = 2;
 
 		$pixels = $this->runJob(3);
 
