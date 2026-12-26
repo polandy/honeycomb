@@ -61,6 +61,11 @@ async function choosePrints(dialog: Locator, folder: string) {
 	await expect(dialog.locator('.export-folder__path')).toHaveText(`${folder}/Prints`)
 }
 
+/** Waits out the run's software renders, which take longer than an assertion, up to the mark only an ended strip has. */
+const stripEnded = (page: Page) => stripOf(page).locator('.job-strip__end').waitFor()
+/** The same for the open panel, whose *Close* comes with the end of its run. */
+const panelEnded = (page: Page) => panelButton(page, 'Close').waitFor()
+
 const start = (page: Page) => dialogOf(page).getByRole('button', { name: 'Export', exact: true }).click()
 
 /** The names in the admin's folder, sorted. */
@@ -111,6 +116,7 @@ test('two of three photos are written, the broken one is named with its reason, 
 	await saved
 
 	await expect(dialog).toBeHidden()
+	await stripEnded(page)
 	await expect(stripOf(page)).toContainText(`Exported 2 of 3 photos to ${folder}/Prints`)
 	await expect(stripOf(page)).toContainText('2 exported, 1 failed')
 	await stripOf(page).click()
@@ -157,11 +163,13 @@ test('Stop ends after the photo in flight, the grid works meanwhile, and Try aga
 	await expect(panelOf(page).getByRole('heading')).toHaveText('Stopping…')
 	expect((await panelOf(page).boundingBox())!.width).toBe(box!.width)
 	second.release()
+	await panelEnded(page)
 
 	await expect(panelOf(page).getByRole('heading')).toHaveText(`Stopped: exported 2 of 3 photos to ${folder}/Prints`)
 	await expect(panelOf(page)).toContainText('2 of 3 photos')
 	expect(await namesIn(page, `${folder}/Prints`)).toEqual(['IMG_0001-export.jpg', 'IMG_0002-export.jpg'])
 	await panelButton(page, 'Try again').click()
+	await panelEnded(page)
 	await expect(panelOf(page).getByRole('heading')).toHaveText(`Exported 3 photos to ${folder}/Prints`)
 	expect(await namesIn(page, `${folder}/Prints`)).toEqual(['IMG_0001-export.jpg', 'IMG_0002-export.jpg', 'IMG_0003-export.jpg'])
 })
@@ -179,6 +187,7 @@ test('a connection lost in the middle of a run ends it, and the copies show in t
 	const dialog = await openExport(page)
 	await expect(dialog.locator('.export-dialog__summary')).toHaveText('3 photos, 1 video is left out.')
 	await start(page)
+	await stripEnded(page)
 	await expect(stripOf(page)).toContainText(`Exported 1 of 3 photos to ${folder}`)
 	await stripOf(page).click()
 	await expect(panelOf(page)).toContainText('IMG_0002: No connection')
@@ -186,6 +195,7 @@ test('a connection lost in the middle of a run ends it, and the copies show in t
 	await expect(panelOf(page)).toContainText('Skipped: CLIP_0009 (a video).')
 	await page.unroute(UPLOAD)
 	await panelButton(page, 'Try again').click()
+	await panelEnded(page)
 	await expect(panelOf(page).getByRole('heading')).toHaveText(`Exported 3 photos to ${folder}`)
 	const copies = page.getByRole('gridcell', { name: /^IMG_000\d-export, / })
 	await expect(page.getByRole('gridcell', { selected: true })).toHaveCount(4)
@@ -267,6 +277,7 @@ test.describe('with a finger', () => {
 		await onEveryScreen('the running job', (height) => expectFits(panelOf(page), height))
 		await panelButton(page, 'Stop').tap()
 		second.release()
+		await panelEnded(page)
 		await expect(panelOf(page).getByRole('heading')).toContainText('Stopped: exported 2 of 3 photos')
 		await onEveryScreen('the report', (height) => expectFits(panelOf(page), height))
 	})

@@ -87,7 +87,7 @@ final class LibraryFolderServiceTest extends TestCase {
 	}
 
 	private function summary(int $fileId, string $etag = 'e', int $photos = 4): FolderSummary {
-		return new FolderSummary($fileId, "v2:$etag-$fileId", $photos, 100, 60, 1, 1_600_000_000, 1_600_000_100, 1_700_000_000, self::NOW - 60);
+		return new FolderSummary($fileId, "v3:$etag-$fileId", $photos, 100, 60, 1, 1_600_000_000, 1_600_000_100, 1_700_000_000, self::NOW - 60);
 	}
 
 	// spec: FOLDERS-005.1, FOLDERS-005.2, FOLDERS-005.3, FOLDERS-005.4
@@ -103,8 +103,8 @@ final class LibraryFolderServiceTest extends TestCase {
 		$this->service()->scan($this->user(), 'Photos');
 
 		$this->assertEquals([
-			10 => new FolderSummary(10, 'v2:e-10', 2, 32, 25, 1, 1_000, 1_002, 50, self::NOW, [['fileId' => 1, 'mtime' => 50], ['fileId' => 3, 'mtime' => 30]], ['1970-01-01' => 2]),
-			11 => new FolderSummary(11, 'v2:e-11', 0, 0, 0, 0, null, null, null, self::NOW),
+			10 => new FolderSummary(10, 'v3:e-10', 2, 32, 25, 1, 1_000, 1_002, 50, self::NOW, [['fileId' => 1, 'mtime' => 50, 'sidecarIds' => []], ['fileId' => 3, 'mtime' => 30, 'sidecarIds' => []]], ['1970-01-01' => 2]),
+			11 => new FolderSummary(11, 'v3:e-11', 0, 0, 0, 0, null, null, null, self::NOW),
 		], $this->summaries->rows);
 	}
 
@@ -124,6 +124,23 @@ final class LibraryFolderServiceTest extends TestCase {
 		$this->assertSame([['userId' => 'alice', 'fileIds' => [2, 4]]], $this->queued);
 	}
 
+	// spec: FOLDERS-005.35
+	public function testARowNamesTheSidecarsOfItsPreviewsFromTheirOwnFolderOnly(): void {
+		$this->files->folders = [$this->libraryFolder(10, ''), $this->libraryFolder(11, '/sub')];
+		$this->files->photos = [
+			['fileId' => 1, 'parent' => 10, 'name' => 'a.jpg', 'size' => 1, 'mtime' => 50],
+			['fileId' => 2, 'parent' => 11, 'name' => 'a.jpg', 'size' => 1, 'mtime' => 60],
+		];
+		$this->files->sidecars = [['fileId' => 7, 'parent' => 11, 'name' => 'a.jpg.xmp', 'size' => 1, 'etag' => 'x']];
+		$this->service()->scan($this->user(), '/Photos');
+
+		$list = $this->service()->list($this->user(), '/Photos', '', '');
+
+		/** @var list<array{previews: list<array{sidecarIds: list<int>}>}> $rows */
+		$rows = $list['folders'];
+		$this->assertSame([[], [7]], array_map(static fn (array $row): array => $row['previews'][0]['sidecarIds'], $rows));
+	}
+
 	// spec: FOLDERS-005.18
 	public function testARowCarriesThePreviewsItsScanStoredAlsoForARawOnlyFolder(): void {
 		$this->files->folders = [$this->libraryFolder(10, ''), $this->libraryFolder(11, '/raw')];
@@ -136,8 +153,8 @@ final class LibraryFolderServiceTest extends TestCase {
 
 		$list = $this->service()->list($this->user(), '/Photos', '', '');
 
-		$this->assertSame([[['fileId' => 1, 'mtime' => 50]]], [$list['folders'][0]['previews']]);
-		$this->assertSame([['fileId' => 2, 'mtime' => 60]], $list['folders'][1]['previews']);
+		$this->assertSame([[['fileId' => 1, 'mtime' => 50, 'sidecarIds' => []]]], [$list['folders'][0]['previews']]);
+		$this->assertSame([['fileId' => 2, 'mtime' => 60, 'sidecarIds' => []]], $list['folders'][1]['previews']);
 	}
 
 	// spec: FOLDERS-005.22
@@ -187,7 +204,7 @@ final class LibraryFolderServiceTest extends TestCase {
 		$this->service()->scan($this->user(), '/Photos');
 
 		$this->assertSame([[11]], $this->files->photoCalls);
-		$this->assertSame('v2:new-11', $this->summaries->rows[11]->etag);
+		$this->assertSame('v3:new-11', $this->summaries->rows[11]->etag);
 		$this->assertEquals($this->summary(10), $this->summaries->rows[10]);
 	}
 
@@ -235,8 +252,8 @@ final class LibraryFolderServiceTest extends TestCase {
 
 		$this->assertNull($list['scanning']);
 		$this->assertSame([
-			['fileId' => 10, 'root' => '/Photos', 'path' => '/Photos', 'photos' => 4, 'bytes' => 100, 'rawBytes' => 60, 'rawRemovable' => 0, 'rawRemovableBytes' => 0, 'bursts' => 1, 'oldest' => 1_600_000_000, 'newest' => 1_600_000_100, 'lastActivity' => 1_700_000_000, 'previews' => [], 'shotDays' => [], 'picked' => 0, 'rejected' => 0, 'undecided' => 4, 'unflagged' => 4, 'permissions' => Constants::PERMISSION_ALL, 'done' => null],
-			['fileId' => 11, 'root' => '/Photos', 'path' => '/Photos/2024', 'photos' => 4, 'bytes' => 100, 'rawBytes' => 60, 'rawRemovable' => 0, 'rawRemovableBytes' => 0, 'bursts' => 1, 'oldest' => 1_600_000_000, 'newest' => 1_600_000_100, 'lastActivity' => 1_700_000_000, 'previews' => [], 'shotDays' => [], 'picked' => 0, 'rejected' => 0, 'undecided' => 1, 'unflagged' => 4, 'permissions' => Constants::PERMISSION_READ, 'done' => ['by' => 'bob', 'at' => 1_750_000_000, 'photos' => 3, 'rawsKeptAt' => null]],
+			['fileId' => 10, 'root' => '/Photos', 'path' => '/Photos', 'photos' => 4, 'bytes' => 100, 'rawBytes' => 60, 'rawRemovable' => 0, 'rawRemovableBytes' => 0, 'bursts' => 1, 'oldest' => 1_600_000_000, 'newest' => 1_600_000_100, 'lastActivity' => 1_700_000_000, 'previews' => [], 'scannedAt' => self::NOW - 60, 'shotDays' => [], 'picked' => 0, 'rejected' => 0, 'undecided' => 4, 'unflagged' => 4, 'permissions' => Constants::PERMISSION_ALL, 'done' => null],
+			['fileId' => 11, 'root' => '/Photos', 'path' => '/Photos/2024', 'photos' => 4, 'bytes' => 100, 'rawBytes' => 60, 'rawRemovable' => 0, 'rawRemovableBytes' => 0, 'bursts' => 1, 'oldest' => 1_600_000_000, 'newest' => 1_600_000_100, 'lastActivity' => 1_700_000_000, 'previews' => [], 'scannedAt' => self::NOW - 60, 'shotDays' => [], 'picked' => 0, 'rejected' => 0, 'undecided' => 1, 'unflagged' => 4, 'permissions' => Constants::PERMISSION_READ, 'done' => ['by' => 'bob', 'at' => 1_750_000_000, 'photos' => 3, 'rawsKeptAt' => null]],
 		], $list['folders']);
 	}
 
