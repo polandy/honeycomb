@@ -43,3 +43,10 @@ own files and rows; it knows nothing of a keeper. The listing (DUPLICATES-002) s
 - Removing a duplicate needs the keeper to be unchanged since the listing; a changed group comes
   back with the next listing and is cleaned after the user looks again.
 - A cleanup interrupted by a reload is not resumed; X6 may add it if large batches need it.
+
+## Note 2026-12-26: every removed photo file
+
+In an `exact` group the server now also asks, for every photo file beside a removed copy's lead (its
+RAW), for a stored content hash that equals one of the keeper's files; before, only the leads were
+compared and a RAW that existed once could go. The merge is still computed by the client, now from
+the sidecars and embedded XMP it reads right before, not from the listing (DUPLICATES-006.22, .24).
