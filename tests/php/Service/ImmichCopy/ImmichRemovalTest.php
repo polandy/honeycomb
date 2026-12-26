@@ -156,6 +156,53 @@ final class ImmichRemovalTest extends TestCase {
 		$this->assertSame([[self::RAW, self::JPEG]], $this->copyRecords->marked);
 	}
 
+	// spec: IMMICH-009.8, IMMICH-009.9
+	public function testAnOldRecordOfALivePhotoWithoutItsMotionPartKeepsItInImmich(): void {
+		$this->copyLivePhotoAsAnOlderVersionDid();
+		$this->copySingle();
+
+		$answer = $this->remove([self::STILL, self::SINGLE]);
+
+		$this->assertSame(['results' => [['assetId' => self::STILL, 'state' => 'kept', 'reason' => 'notCopied'], ['assetId' => self::SINGLE, 'state' => 'removed']]], $answer);
+		$this->assertSame([['ids' => [self::SINGLE], 'force' => false]], $this->trashBodies());
+		$this->assertSame([[self::SINGLE]], $this->copyRecords->marked);
+		// Trashed and archived stills are seen too.
+		/** @var array{filter: mixed} $asked */
+		$asked = $this->lastImmichBody('POST /search/metadata');
+		$this->assertSame(['or' => [['id' => ['eq' => self::STILL]], ['id' => ['eq' => self::SINGLE]]]], $asked['filter']);
+	}
+
+	// spec: IMMICH-009.8
+	public function testAStillImmichNoLongerShowsIsKeptAsGoneWithoutATrashCall(): void {
+		$this->copySingle();
+		unset($this->assets[self::SINGLE]);
+
+		$this->assertSame([['assetId' => self::SINGLE, 'state' => 'kept', 'reason' => 'gone']], $this->remove([self::SINGLE])['results']);
+		$this->assertSame([], $this->trashBodies());
+		$this->assertSame([], $this->copyRecords->marked);
+	}
+
+	/** @return array<string, array{int, string}> */
+	public static function refusedSearches(): array {
+		return [
+			'server error' => [500, 'noAnswer'],
+			'an answer that does not fit' => [200, 'failed'],
+			// The delete scope's words would mislead for a refused read.
+			'no scope' => [403, 'failed'],
+		];
+	}
+
+	// spec: IMMICH-009.12
+	#[DataProvider('refusedSearches')]
+	public function testAMotionPartQuestionImmichRefusesKeepsThePictures(int $status, string $reason): void {
+		$this->copySingle();
+		$this->immichRoute('POST /search/metadata', static fn (): array => [$status, '{}', 'application/json']);
+
+		$this->assertSame([['assetId' => self::SINGLE, 'state' => 'kept', 'reason' => $reason]], $this->remove([self::SINGLE])['results']);
+		$this->assertSame([], $this->trashBodies());
+		$this->assertSame([], $this->copyRecords->marked);
+	}
+
 	// spec: IMMICH-009.13
 	public function testAPictureAlreadyRemovedAnswersRemovedWithoutACall(): void {
 		$this->copyPicture([[self::JPEG, 'JPG']]);
@@ -203,6 +250,20 @@ final class ImmichRemovalTest extends TestCase {
 			$this->assertSame($reason, $refused->reason);
 		}
 		$this->assertSame([], $this->trashBodies());
+	}
+
+	private function copySingle(): void {
+		$this->asset(self::SINGLE, 'IMG.JPG', 'single bytes');
+		$this->copier()->copyPicture($this->alice(), $this->connection(), ['target' => '/Photos', 'picture' => ['folder' => 'x', 'name' => 'img', 'files' => [['assetId' => self::SINGLE, 'extension' => 'JPG']], 'sidecar' => null], 'sidecar' => null, 'conflict' => 'suffix']);
+	}
+
+	/** A record as written before a left-out motion part was counted: one member, the still. */
+	private function copyLivePhotoAsAnOlderVersionDid(): void {
+		$this->asset(self::MOTION, 'PXL.MP4', 'motion bytes', type: 'VIDEO');
+		$this->asset(self::STILL, 'PXL.JPG', 'still bytes', motion: self::MOTION);
+		$this->copyPicture([[self::STILL, 'JPG']]);
+		$row = $this->copyRecords->rows['alice/alice-phone/' . self::STILL];
+		$this->copyRecords->rows['alice/alice-phone/' . self::STILL] = new CopyRecord($row->assetId, $row->pictureId, 1, $row->fileId, $row->size, $row->checksum, $row->etag, false);
 	}
 
 	/**
