@@ -16,16 +16,18 @@ import type { XmpTime } from '../logic/xmp/model.ts'
 import type { FreshRead } from './edit-read.ts'
 
 import { shallowRef } from 'vue'
+import { inParallel } from '../api/core.ts'
 import { DECISION_FIELDS, sameDecision, UNDECIDED } from '../logic/decision.ts'
 import { embeddedXmpSource } from '../logic/embedded-xmp.ts'
 import { seededSidecar } from '../logic/jpeg-seed.ts'
 import { rememberSidecar } from '../logic/known-sidecars.ts'
 import { NO_OWN_SAVES, recordSaves, withOwnSaves } from '../logic/own-saves.ts'
 import { memberIds } from '../logic/pairing.ts'
+import { inChunks, PACK_LIMITS } from '../logic/request-chunks.ts'
 import { failureOf, passOf, stepResult } from '../logic/sidecar-pass.ts'
 import { applySaves, isEditAlone, planSaves, savedSidecars, writeLookups } from '../logic/sidecar-sync.ts'
 import { countedPictures, withCounts } from '../logic/stats-counts.ts'
-import { embeddedRow, pictureState, sidecarRow, staleSources, xmpCacheSources } from '../logic/xmp-cache.ts'
+import { editlessSources, embeddedRow, pictureState, sidecarRow, staleSources, XMP_CACHE_KINDS, xmpCacheSources } from '../logic/xmp-cache.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 import { logger } from '../shared/logger.ts'
 import { readPictureEdit, readServerEdit } from './edit-read.ts'
@@ -52,6 +54,11 @@ interface Waiting {
 	readonly reject: (error: unknown) => void
 }
 
+/** How many batches of files are read at once, so the tiles still find a connection (XMP-006.16). */
+const READS_IN_FLIGHT = 3
+/** The batches of a read nobody waits for. */
+const READS_BEHIND = 1
+
 /** Reads decisions and tags from the sidecars through the XMP cache and writes them to the sidecars, one pass after another, creating missing ones (XMP-003, TAGS-002). */
 export function useSidecarSync(api: SidecarApi, now: () => XmpTime, onFailed: (failed: SidecarFailure[]) => void, onSaved: (saved: SavedSidecar[]) => void = () => {}) {
 	const known = shallowRef(new Map<string, KnownSidecar>())
@@ -59,8 +66,12 @@ export function useSidecarSync(api: SidecarApi, now: () => XmpTime, onFailed: (f
 	let own = NO_OWN_SAVES
 	let waiting: Waiting[] = []
 	let passing = false
+	/** The last row save asked for; each waits for the one before. */
+	let storing: Promise<void> = Promise.resolve()
+	/** The sidecars being read again for their edit. */
+	const readingEdits = new Set<number>()
 
-	/** The decision and tags of each picture from the XMP cache, reading and storing the sources without a valid row (XMP-006.7). */
+	/** The decision and tags of each picture from the XMP cache, reading and storing the sources whose row does not state them (XMP-006.7); sidecars whose row only lacks the edit are read behind the answer (XMP-006.15). */
 	async function read(pictures: Pictures) {
 		const sources = xmpCacheSources(pictures)
 		if (sources.length === 0) {
@@ -68,13 +79,11 @@ export function useSidecarSync(api: SidecarApi, now: () => XmpTime, onFailed: (f
 		}
 		const rows = await cachedRows(sources.map(({ entry }) => entry.fileId))
 		const stale = staleSources(sources, rows)
-		const fresh = await readSources(stale, pictures)
+		const fresh = await readSources(stale, pictures, READS_IN_FLIGHT, storeBehind)
 		fresh.forEach((row) => rows.set(row.fileId, row))
 		const staleIds = new Set(stale.map(({ entry }) => entry.fileId))
 		rememberRows([...[...rows.values()].filter(({ fileId }) => !staleIds.has(fileId)), ...fresh])
-		if (fresh.length > 0) {
-			await storeRows(fresh)
-		}
+		fireAndLog(readEdits(editlessSources(sources, rows), pictures), 'Could not read the edits of the sidecars')
 		const decided: { picture: Picture<ListingEntry>, decision: Decision }[] = []
 		const tagged: { picture: Picture<ListingEntry>, tags: Tag[] }[] = []
 		for (const picture of pictures) {
@@ -105,12 +114,39 @@ export function useSidecarSync(api: SidecarApi, now: () => XmpTime, onFailed: (f
 		}
 	}
 
-	/** The rows of the sources read now; a source not read has none. */
-	async function readSources(stale: readonly XmpCacheSource[], pictures: Pictures): Promise<XmpCacheRow[]> {
+	/** Reads the sidecars whose rows hold no edit yet, each once at a time; a row a save replaced meanwhile stays (XMP-006.15). */
+	async function readEdits(editless: readonly XmpCacheSource[], pictures: Pictures) {
+		const asked = editless.filter(({ entry }) => !readingEdits.has(entry.fileId))
+		const before = knownRows.value
+		asked.forEach(({ entry }) => readingEdits.add(entry.fileId))
+		try {
+			await readSources(asked, pictures, READS_BEHIND, (rows) => {
+				const unchanged = rows.filter(({ fileId }) => knownRows.value.get(fileId) === before.get(fileId))
+				rememberRows(unchanged)
+				storeBehind(unchanged)
+			})
+		} finally {
+			asked.forEach(({ entry }) => readingEdits.delete(entry.fileId))
+		}
+	}
+
+	/** The rows of the sources read now, `inFlight` batches at a time, each handed to `onBatch` as it arrives; a source not read has none (XMP-006.16). */
+	function readSources(stale: readonly XmpCacheSource[], pictures: Pictures, inFlight: number, onBatch: (rows: readonly XmpCacheRow[]) => void): Promise<XmpCacheRow[]> {
+		const batches = XMP_CACHE_KINDS.flatMap((kind) => inChunks(stale.filter((source) => source.kind === kind), PACK_LIMITS.items))
+		const sizes = sizesOf(stale.length === 0 ? [] : pictures)
+		return inParallel(batches, inFlight, async (batch) => {
+			const rows = await readBatch(batch, sizes)
+			onBatch(rows)
+			return rows
+		})
+	}
+
+	/** The rows of one batch of sources. */
+	async function readBatch(stale: readonly XmpCacheSource[], sizes: ReadonlyMap<number, number>): Promise<XmpCacheRow[]> {
 		const leftOut = (tag: string) => logger.warn('A sidecar tag cannot be stored; it is left out', { tag })
 		const sidecars = stale.filter(({ kind }) => kind === 'sidecar').map(({ entry }) => entry)
 		const jpegs = stale.filter(({ kind }) => kind === 'embedded').map(({ entry }) => entry)
-		const answers = await readOrWarn(sidecars, (ids) => api.lookupSidecars(ids, sizesOf(pictures)), 'Could not look up the sidecars; their pictures show what the cache holds')
+		const answers = await readOrWarn(sidecars, (ids) => api.lookupSidecars(ids, sizes), 'Could not look up the sidecars; their pictures show what the cache holds')
 		const embedded = await readOrWarn(jpegs, api.lookupEmbeddedXmp, 'Could not look up the embedded XMP; its pictures show no tags')
 		const rows: XmpCacheRow[] = []
 		for (const sidecar of sidecars) {
@@ -140,6 +176,14 @@ export function useSidecarSync(api: SidecarApi, now: () => XmpTime, onFailed: (f
 		} catch (error) {
 			logger.warn(failure, { error })
 			return new Map()
+		}
+	}
+
+	/** Stores the rows after the saves before them, without anyone waiting. */
+	function storeBehind(rows: readonly XmpCacheRow[]) {
+		if (rows.length > 0) {
+			storing = storing.then(() => storeRows(rows))
+			fireAndLog(storing, 'Could not store the rows of the XMP cache')
 		}
 	}
 
