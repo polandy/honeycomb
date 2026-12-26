@@ -25,8 +25,8 @@ final class ReadAheadTest extends TestCase {
 	use FakeUserConfigValues;
 
 	private const string TRIP = '/Trips/2019/2019-07 Sardinien';
-	/** The MD5 of `anna` ends it. */
-	private const string LOCK = 'honeycomb/selection-read-ahead/a70f9e38ff015afaa9ab0aacabee2e13';
+	/** The start of the SHA-256 of `anna` ends it. */
+	private const string LOCK = 'honeycomb/selection-read-ahead/55579b557896d0ce1764c47fed644f9b';
 	private const int BUDGET = 60;
 
 	private FakeCandidateFolders $candidates;
