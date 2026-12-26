@@ -12,11 +12,17 @@ use OCA\Honeycomb\Controller\LookalikesController;
 use OCA\Honeycomb\Controller\ReadRateLimit;
 use OCA\Honeycomb\Service\Files\UserFolderResolver;
 use OCA\Honeycomb\Service\Files\UserPhotos;
+use OCA\Honeycomb\Service\Support\LockWait;
+use OCA\Honeycomb\Service\Support\SlottedLock;
+use OCA\Honeycomb\Service\Support\UserTurn;
 use OCA\Honeycomb\Tests\Service\Duplicates\LookalikesFixture;
+use OCA\Honeycomb\Tests\Service\FakeClock;
+use OCA\Honeycomb\Tests\Service\FakeLocks;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\FrontpageRoute;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\AppFramework\Http\Attribute\UserRateLimit;
+use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\IRequest;
 use OCP\IUserSession;
 use PHPUnit\Framework\TestCase;
@@ -25,16 +31,25 @@ use ReflectionMethod;
 final class LookalikesControllerTest extends TestCase {
 	use LookalikesFixture;
 
+	private const string PAGE = '0123456789abcdef0123456789abcdef';
+
 	#[\Override]
 	protected function setUp(): void {
 		$this->setUpLookalikes();
+		$this->locks = new FakeLocks();
 	}
+
+	private function turn(): UserTurn {
+		return new UserTurn(new SlottedLock($this->locks, $this->createStub(ITimeFactory::class)), new LockWait(new FakeClock()));
+	}
+
+	private FakeLocks $locks;
 
 	private function controller(bool $loggedIn = true): LookalikesController {
 		$session = $this->createStub(IUserSession::class);
 		$session->method('getUser')->willReturn($loggedIn ? $this->user() : null);
 		$request = $this->createStub(IRequest::class);
-		return new LookalikesController(Application::APP_ID, $request, ApiResponseFixture::make($session, $request), $this->lookalikes(), new UserPhotos(new UserFolderResolver($this->rootWith($this->nodes()))));
+		return new LookalikesController(Application::APP_ID, $request, ApiResponseFixture::make($session, $request), $this->lookalikes(), $this->turn(), new UserPhotos(new UserFolderResolver($this->rootWith($this->nodes()))));
 	}
 
 	// spec: DUPLICATES-009.1, DUPLICATES-009.4
@@ -86,6 +101,34 @@ final class LookalikesControllerTest extends TestCase {
 
 		$this->assertSame(Http::STATUS_BAD_REQUEST, $response->getStatus());
 		$this->assertSame(['error' => 'request', 'reason' => 'bad-value'], json_decode($response->render(), true));
+	}
+
+	// spec: DUPLICATES-009.15
+	public function testAnswersBusyWhileAnotherLookUpOfTheUserComputes(): void {
+		$this->photo(1, 511, 'IMG_1.jpg', visual: self::ZERO);
+		$response = null;
+
+		$this->turn()->run('lookalikes', 'alice', null, function () use (&$response): void {
+			$response = $this->controller()->lookalikes(1, null, self::PAGE);
+		});
+
+		$this->assertNotNull($response);
+		$this->assertSame(Http::STATUS_CONFLICT, $response->getStatus());
+		$this->assertSame(['error' => 'busy'], json_decode($response->render(), true));
+		$this->assertSame(Http::STATUS_OK, $this->controller()->lookalikes(1, null, self::PAGE)->getStatus());
+		$this->assertSame([], $this->locks->held);
+	}
+
+	// spec: DUPLICATES-009.19
+	public function testABadPageAnswersBadRequest(): void {
+		$this->photo(1, 511, 'IMG_1.jpg', visual: self::ZERO);
+
+		foreach (['', 'page', self::PAGE . '0', strtoupper(self::PAGE), self::PAGE . "\n"] as $page) {
+			$response = $this->controller()->lookalikes(1, null, $page);
+
+			$this->assertSame(Http::STATUS_BAD_REQUEST, $response->getStatus());
+			$this->assertSame(['error' => 'request', 'reason' => 'bad-value'], json_decode($response->render(), true));
+		}
 	}
 
 	public function testTheRouteIsAReadForEveryUser(): void {

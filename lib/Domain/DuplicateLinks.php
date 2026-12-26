@@ -52,58 +52,31 @@ final class DuplicateLinks {
 	}
 
 	/**
+	 * The folder ids of the files within the same-image distance of one of `$hashes`, by file id, reading each file once per distinct hash.
+	 * @param list<string> $hashes
+	 * @param iterable<int, iterable<int, int>> $visuals the hashes as integers, by folder and file id
+	 * @return array<int, int>
+	 */
+	public static function near(array $hashes, iterable $visuals): array {
+		$near = [];
+		foreach (array_unique(array_map(VisualHash::toInteger(...), $hashes)) as $from) {
+			foreach ($visuals as $folderId => $files) {
+				foreach ($files as $fileId => $hash) {
+					if (VisualHash::integersApart($from, $hash) <= self::SAME_IMAGE_BITS) {
+						$near[$fileId] = $folderId;
+					}
+				}
+			}
+		}
+		return $near;
+	}
+
+	/**
 	 * How many pairs the index hands to the distance check: a few per copy for random hashes, the guard against comparing all pairs.
 	 * @param list<DuplicateCopy> $copies
 	 */
 	public static function compared(array $copies): int {
 		return self::scan($copies)[1];
-	}
-
-	/**
-	 * The indices of the copies linked to the copy at `$start`, directly or through another, by content hash or within the same-image distance; `$start` included, in order.
-	 * @param list<DuplicateCopy> $copies
-	 * @return list<int>
-	 */
-	public static function reach(array $copies, int $start): array {
-		return self::walk($copies, $start)[0];
-	}
-
-	/**
-	 * How many copies `reach()` compares: each copy once per copy it reaches, the guard that one photo's look-up stays linear.
-	 * @param list<DuplicateCopy> $copies
-	 */
-	public static function reachCompared(array $copies, int $start): int {
-		return self::walk($copies, $start)[1];
-	}
-
-	/**
-	 * A breadth-first walk from `$start` over the candidate links, comparing every unreached copy to each reached one.
-	 * @param list<DuplicateCopy> $copies
-	 * @return array{list<int>, int}
-	 */
-	private static function walk(array $copies, int $start): array {
-		$halves = array_map(static fn (DuplicateCopy $copy): ?array => $copy->visualHash === null ? null : VisualHash::halves($copy->visualHash), $copies);
-		$reached = [$start => true];
-		$queue = [$start];
-		$compared = 0;
-		while ($queue !== []) {
-			$at = array_shift($queue);
-			foreach ($copies as $index => $copy) {
-				if (isset($reached[$index])) {
-					continue;
-				}
-				$compared++;
-				$exact = $copies[$at]->sha256 !== null && $copies[$at]->sha256 === $copy->sha256;
-				[$from, $to] = [$halves[$at], $halves[$index]];
-				if ($exact || ($from !== null && $to !== null && VisualHash::halvesApart($from, $to) <= self::SAME_IMAGE_BITS)) {
-					$reached[$index] = true;
-					$queue[] = $index;
-				}
-			}
-		}
-		$indices = array_keys($reached);
-		sort($indices);
-		return [$indices, $compared];
 	}
 
 	/**

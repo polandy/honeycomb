@@ -186,7 +186,9 @@ toolbar, or `N`, shows one series at a time side by side; in the loupe the chip 
 opens the series of the shown photo. Beside it a second chip, *3 copies · 6 similar*, tells what the
 loupe found for the shown photo after it has stayed on it for a moment: copies of it anywhere in
 your library and similar photos in its folder, its sibling folders and its parent folder. It says
-*Checking…* meanwhile and *Check failed* if the look-up failed; tap it to try again. A tap on the
+*Checking…* meanwhile, a little longer when you page quickly or have honeycomb open in a second tab,
+as the server looks up one photo at a time for you, and *Check failed* if the look-up failed; tap it
+to try again. A tap on the
 chip, `S` or *More › Copies and similar…* opens the group over the photo:
 
 - **Copies** lists every copy as the *Duplicates* page does, with its folder, the folder's kind and
