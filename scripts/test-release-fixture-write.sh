@@ -43,7 +43,8 @@ new_tree() {
   manifest 0.21.0
   git -C "$tree" add -A
   git -C "$tree" -c user.email=t@t -c user.name=t commit -q -m "chore: main"
-  git -C "$tree" update-ref refs/remotes/origin/main HEAD
+  git -C "$tree" branch main
+  git -C "$tree" remote add origin "$tree"
   manifest "$1"
 }
 
@@ -167,23 +168,37 @@ pending 0.22.1 0.21.0 "$M222" "$AHEAD"
 run changelog-without-the-release pass "release-0.21.1.php"
 { step return "$M222" "$AHEAD"; } | folded 0.21.1 000222 | expect_release changelog-without-the-release 0.21.1
 
-# A checkout without origin/main, as the workflow has it, fetches main, with the token when there is one.
+# The remote says what is on main, with the token when there is one.
 new_tree 0.21.1
 migration "$M222"
 pending 0.22.1 0.21.0 "$M222" "$AHEAD"
-rm -rf "${work:?}/origin"
-git clone -q --bare "$tree" "$work/origin"
-git -C "$work/origin" branch -q main release-please--branches--main
-git -C "$tree" update-ref -d refs/remotes/origin/main
+git -C "$tree" remote set-url origin "$work/nowhere"
 refuse main-unreadable "Cannot read main"
-cp -r "$tree" "$work/token-tree"
-git -C "$tree" remote add origin "$work/origin"
-run fetches-main pass "release-0.21.1.php"
-rm -rf "${tree:?}"
-mv "$work/token-tree" "$tree"
-export GH_TOKEN=t REPO=o/r GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0="url.$work/origin.insteadOf" GIT_CONFIG_VALUE_0=https://x-access-token:t@github.com/o/r.git
+export GH_TOKEN=t REPO=o/r GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0="url.$tree.insteadOf" GIT_CONFIG_VALUE_0=https://x-access-token:t@github.com/o/r.git
 run fetches-main-with-token pass "release-0.21.1.php"
 unset GH_TOKEN REPO GIT_CONFIG_COUNT GIT_CONFIG_KEY_0 GIT_CONFIG_VALUE_0
+
+# A local origin/main from before the last release, in a full clone: main is fetched, and the clone stays full.
+new_tree 0.21.1
+git -C "$tree" -c user.email=t@t -c user.name=t commit -q --allow-empty -m "chore: second"
+git -C "$tree" branch -qf main
+rm -rf "${work:?}/origin"
+git clone -q --bare "$tree" "$work/origin"
+git -C "$tree" remote set-url origin "file://$work/origin"
+old=$(git -C "$tree" -c user.email=t@t -c user.name=t commit-tree -m "chore: old" "$(git -C "$tree" mktree </dev/null)")
+git -C "$tree" update-ref refs/remotes/origin/main "$old"
+migration "$M222"
+pending 0.22.1 0.21.0 "$M222" "$AHEAD"
+run stale-main pass "release-0.21.1.php"
+{ step return "$M222" "$AHEAD"; } | folded 0.21.1 000222 | expect_release stale-main 0.21.1
+[ "$(git -C "$tree" rev-parse --is-shallow-repository)" = false ] || fail "stale-main: the clone became shallow"
+
+# A tagged version is released, whatever main holds.
+new_tree 0.21.1
+migration "$M222"
+pending 0.22.1 0.21.0 "$M222" "$AHEAD"
+git -C "$tree" update-ref refs/tags/v0.22.1 main
+refuse pending-tagged "Version 0.22.1 is released (tag v0.22.1), but its fixtures are not on main"
 
 new_tree 0.21.1
 migration "$M222"
@@ -282,13 +297,13 @@ new_tree 0.21.1
 migration "$M221"
 migration "$M222"
 pending 0.22.1 0.21.0 "$M222" "$AHEAD"
-refuse migration-unlisted "Migration $M221 is listed in no rows file: write tests/fixtures/schema/release-0.21.1.php by hand"
+refuse migration-unlisted "lib/Migration/Version$M221.php is listed in no rows file: write tests/fixtures/schema/release-0.21.1.php by hand"
 
 # Without any pending file, and with an unchanged schema, the migration is still owed.
 new_tree 0.21.1
 schema '{"a":1}'
 migration "$M221"
-refuse migration-unlisted-alone "Migration $M221 is listed in no rows file"
+refuse migration-unlisted-alone "lib/Migration/Version$M221.php is listed in no rows file"
 
 # A commented-out migration, and one in a file no release and no pending version has, count as unlisted.
 new_tree 0.21.1
@@ -296,7 +311,7 @@ migration "$M221"
 migration "$M222"
 pending 0.22.1 0.21.0 "$M222" "$AHEAD" "// '$M221'"
 pending 0.20.5 0.21.0 "$M221" "$RUNS"
-refuse migration-listed-nowhere-real "Migration $M221 is listed in no rows file"
+refuse migration-listed-nowhere-real "lib/Migration/Version$M221.php is listed in no rows file"
 
 # Only an entry of the migrations array lists a migration, no comment and no row.
 for mention in "/** '$M221' */" "'honeycomb_runs' => ['run_id' => 2], // '$M221'" "'honeycomb_runs' => ['name' => '$M221'],"; do
@@ -304,11 +319,11 @@ for mention in "/** '$M221' */" "'honeycomb_runs' => ['run_id' => 2], // '$M221'
   migration "$M221"
   migration "$M222"
   pending 0.22.1 0.21.0 "$M222" "$AHEAD" "$mention"
-  refuse "migration-only-mentioned $mention" "Migration $M221 is listed in no rows file"
+  refuse "migration-only-mentioned $mention" "lib/Migration/Version$M221.php is listed in no rows file"
 done
 sed "s#'$M222'\]#'$M222' /* '$M221' */]#" "$fixtures/release-0.22.1.php" >"$work/short"
 cp "$work/short" "$fixtures/release-0.22.1.php"
-refuse migration-commented-in-the-array "Migration $M221 is listed in no rows file"
+refuse migration-commented-in-the-array "lib/Migration/Version$M221.php is listed in no rows file"
 
 # These three were released in no rows file; every other number is checked.
 new_tree 0.21.1
@@ -319,7 +334,7 @@ new_tree 0.21.1
 migration 000207Date20261212140000
 migration "$M222"
 pending 0.22.1 0.21.0 "$M222" "$AHEAD"
-refuse old-number-unlisted "Migration 000207Date20261212140000 is listed in no rows file"
+refuse old-number-unlisted "lib/Migration/Version000207Date20261212140000.php is listed in no rows file"
 
 # A migration that lands after a later number was released is still owed.
 new_tree 0.21.1
@@ -327,7 +342,7 @@ sed "s/'000220Date1'/'$M222'/" "$fixtures/release-0.21.0.php" >"$work/released"
 cp "$work/released" "$fixtures/release-0.21.0.php"
 migration "$M221"
 migration "$M222"
-refuse lower-number-unlisted "Migration $M221 is listed in no rows file"
+refuse lower-number-unlisted "lib/Migration/Version$M221.php is listed in no rows file"
 
 new_tree 0.22.0
 migration "$M221"
@@ -383,6 +398,34 @@ cp "$work/released" "$fixtures/release-0.21.0.php"
 migration "$M222"
 pending 0.22.1 0.21.0 "$M222" "'honeycomb_runs' => ['other' => 3],"
 refuse released-row-replaced "release-0.22.1.php: replaces the row of honeycomb_runs: extend"
+
+# Code behind a comment on the same line is code: it is refused, not skipped with its migration.
+inline="\$previous = ['migrations' => [...\$previous['migrations'], '$M221'], 'rows' => [...\$previous['rows'], 'honeycomb_runs' => ['run_id' => 2]]];"
+for comment in "/** Note. */" $'/**\n * Note.\n */'; do
+  for version in 0.21.1 0.22.1; do
+    new_tree 0.21.1
+    migration "$M221"
+    migration "$M222"
+    pending "$version" 0.21.0 "$M222" "$AHEAD"
+    awk -v line="${comment//$'\n'/\\n} $inline" '/Pending/ {print line} {print}' "$fixtures/release-$version.php" >"$work/short"
+    cp "$work/short" "$fixtures/release-$version.php"
+    refuse "code-after-comment $version" "release-$version.php: cannot fold the line: "
+  done
+done
+
+# Every PHP file of the folder but the two helper classes is a migration, whatever its name and depth.
+for file in Version000223.php sub/Version000223Date20261227120000.php Other.php; do
+  new_tree 0.21.1
+  mkdir -p "$tree/lib/Migration/sub"
+  : >"$tree/lib/Migration/ExistingTablesException.php"
+  : >"$tree/lib/Migration/ReinstallBeforeBaseline.php"
+  migration "$M222"
+  pending 0.22.1 0.21.0 "$M222" "$AHEAD"
+  : >"$tree/lib/Migration/$file"
+  refuse "unlisted-file $file" "lib/Migration/$file is listed in no rows file"
+done
+rm "$tree/lib/Migration/$file"
+run helper-classes pass "release-0.21.1.php"
 
 new_tree 0.21.1
 migration "$M221"
