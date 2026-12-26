@@ -47,6 +47,26 @@ describe('App: the save state', () => {
 	})
 
 	// spec: XMP-008.22
+	it('says Saving… while a rating waits for its sidecars to be read', async () => {
+		let answer = () => {}
+		const read = new Promise<never[]>((resolve) => (answer = () => resolve([])))
+		const scheduler = fakeScheduler()
+		const { wrapper } = mountApp({ sidecars: { ...sidecarApi(), lookupXmpCache: () => read }, schedule: scheduler.schedule }, [], { GridToolbar: ToolbarSlot })
+		await openCull(wrapper)
+		await press('ArrowRight')
+		expect(state(wrapper).text()).toContain('All saved')
+
+		await press('3')
+		expect(state(wrapper).text()).toContain('Saving…')
+
+		answer()
+		await flushPromises()
+		scheduler.fire()
+		await flushPromises()
+		expect(state(wrapper).text()).toContain('All saved')
+	})
+
+	// spec: XMP-008.22
 	it('says Not saved after a failed save was taken back, and All saved again after the next success', async () => {
 		vi.spyOn(logger, 'error').mockImplementation(() => undefined)
 		let failing = true
