@@ -120,7 +120,7 @@ describe('nextStepText', () => {
 		])
 	})
 
-	// spec: SELFOLDERS-001.7, SELFOLDERS-004.14
+	// spec: SELFOLDERS-004.10, SELFOLDERS-004.14
 	it('announces no step the admin switched off and never says that no copy is left while the originals are protected', () => {
 		const off = { ...counts, originalsProtected: true }
 		expect([
