@@ -516,6 +516,24 @@ describe('useCullFlags', () => {
 	})
 
 	// spec: XMP-003.45
+	it('sends an ETag its save recorded again while an older record of the file is still on its way', async () => {
+		const { api } = pendingApi()
+		const flags = useCullFlags(api)
+		let answer = () => {}
+		api.saveSidecarEtags.mockReturnValueOnce(new Promise((resolve) => (answer = () => resolve({ saved: [1], skipped: [] }))))
+
+		flags.record([{ fileId: 1, sidecarEtag: 'e2' }])
+		flags.record([{ fileId: 1, sidecarEtag: 'e3', recorded: true }])
+		await flushPromises()
+		answer()
+		await flushPromises()
+		flags.record([{ fileId: 1, sidecarEtag: 'e4', recorded: true }])
+		await flushPromises()
+
+		expect(api.saveSidecarEtags.mock.calls.map((call: unknown[]) => call[0])).toEqual([[{ fileId: 1, sidecarEtag: 'e2' }], [{ fileId: 1, sidecarEtag: 'e3' }]])
+	})
+
+	// spec: XMP-003.45
 	it('logs an ETag record that fails or skips and still sends the next save', async () => {
 		const { api, sent, answers } = pendingApi()
 		const flags = useCullFlags(api)

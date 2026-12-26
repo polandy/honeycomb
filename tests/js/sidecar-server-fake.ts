@@ -87,7 +87,7 @@ export function sidecarServer(first: Partial<StoredDecision>, rows: readonly Sto
 		savedListener = cull.sidecarsSaved
 		cull.open(SET, flags.listed([...ENTRIES, listingEntry(SIDECAR.fileId, SIDECAR.path, { etag: etag(), size: bytes.length, mtime: version })]), access())
 		const picture = () => cull.pictures.value.find(({ baseName }) => baseName === 'IMG_2')!
-		return { cull, sidecars, failures, picture, shown: () => cull.decisionOf(picture()) }
+		return { cull, sidecars, readEdit: sync.readEdit, failures, picture, shown: () => cull.decisionOf(picture()) }
 	}
 
 	return {

@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // @vitest-environment happy-dom
-import type { HeldFlag } from '../../src/logic/flag-settle.ts'
+import type { FlagState, HeldFlag } from '../../src/logic/flag-settle.ts'
 import type { GroupFlagItem } from '../../src/logic/lookalike-flags.ts'
 import type { LookalikeFlagsContext } from '../../src/loupe/use-lookalike-flags.ts'
 
@@ -44,6 +44,17 @@ function fakeContext(rows: HeldFlag[] = [], answer: (items: readonly GroupFlagIt
 		toastError: (message, action) => void calls.push(['toastError', message, action?.label ?? null]),
 	}
 	return { context, calls, undoOf: () => calls.findLast((call) => call[0] === 'toast' || call[0] === 'toastError') }
+}
+
+/** The open cull's state of the one picture shown to it, put back only while it still shows the one named. */
+function heldState() {
+	let state: FlagState = { flag: 'unflagged', keepRaw: false }
+	const show: LookalikeFlagsContext['show'] = (shown) => shown.forEach((next) => {
+		if (next.instead === undefined || next.instead.flag === state.flag) {
+			state = next.state
+		}
+	})
+	return { show, state: () => state }
 }
 
 const flagsOf = (flags: ReturnType<typeof useLookalikeFlags>, ...targets: (typeof A)[]) => targets.map((each) => flags.stateOf(each).flag)
@@ -256,6 +267,46 @@ describe('useLookalikeFlags', () => {
 		await flags.settled()
 
 		expect(flagsOf(flags, A)).toEqual(['unflagged'])
+	})
+
+	// spec: LOUPE-005.17
+	it.each([
+		['its undo', (flags: ReturnType<typeof useLookalikeFlags>) => flags.undo()],
+		['a pick', (flags: ReturnType<typeof useLookalikeFlags>) => flags.flag(A, 'picked')],
+	])('puts a skipped reject and %s after it back to the first state, answered in order', async (_name, second) => {
+		const answers = [deferred<{ saved: number[], skipped: { fileId: number, reason: string }[] }>(), deferred<{ saved: number[], skipped: { fileId: number, reason: string }[] }>()]
+		const skipped = { saved: [], skipped: [{ fileId: 10, reason: 'notPermitted' }, { fileId: 11, reason: 'notPermitted' }] }
+		let sent = 0
+		const { context } = fakeContext([], async () => answers[sent++]!.promise)
+		const cull = heldState()
+		const flags = useLookalikeFlags({ ...context, show: cull.show })
+		await flags.read([A])
+		void flags.flag(A, 'rejected')
+		void second(flags)
+
+		answers[0]!.resolve(skipped)
+		await flushPromises()
+		answers[1]!.resolve(skipped)
+		await flags.settled()
+
+		expect(flagsOf(flags, A)).toEqual(['unflagged'])
+		expect(cull.state().flag).toBe('unflagged')
+	})
+
+	// spec: LOUPE-005.17
+	it('goes back to a saved reject when the undo queued behind it is skipped', async () => {
+		let sent = 0
+		const { context } = fakeContext([], async (items) => (sent++ === 0 ? { saved: items.map(({ fileId }) => fileId), skipped: [] } : { saved: [], skipped: items.map(({ fileId }) => ({ fileId, reason: 'notPermitted' })) }))
+		const cull = heldState()
+		const flags = useLookalikeFlags({ ...context, show: cull.show })
+		await flags.read([A])
+
+		void flags.flag(A, 'rejected')
+		void flags.undo()
+		await flags.settled()
+
+		expect(flagsOf(flags, A)).toEqual(['rejected'])
+		expect(cull.state().flag).toBe('rejected')
 	})
 
 	// spec: LOUPE-005.17
