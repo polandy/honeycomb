@@ -14,6 +14,7 @@ final class DuplicateGroups {
 	public const string NO_CAPTURE_TIME = 'no-capture-time';
 	public const string BURST_FRAMES = 'burst-frames';
 	public const string OTHER_LARGER = 'other-larger';
+	public const string RAW_DIFFERS = 'raw-differs';
 
 	/**
 	 * The groups among `$copies`, the most saved bytes first, those without a keeper last.
@@ -46,8 +47,6 @@ final class DuplicateGroups {
 	 * @param non-empty-list<DuplicateCopy> $copies in lead order
 	 */
 	private static function group(array $copies, FolderRules $rules): DuplicateGroup {
-		$hashes = array_unique(array_map(static fn (DuplicateCopy $copy): string => $copy->sha256 ?? '', $copies));
-		$tier = count($hashes) === 1 && $hashes[0] !== '' ? DuplicateTier::Exact : DuplicateTier::Same;
 		$flags = array_map(static fn (DuplicateCopy $copy): ?Flag => $copy->facts->flag, $copies);
 		[$keeper, $rule] = KeeperRules::suggest($copies, $rules);
 		$overridden = false;
@@ -56,6 +55,11 @@ final class DuplicateGroups {
 			$overridden = $free[0] !== $keeper && KeeperRules::isSmaller($copies[$keeper], $copies);
 			[$keeper, $rule] = $overridden ? $free : [$keeper, $rule];
 		}
+		$locked = array_keys(array_filter($copies, static fn (DuplicateCopy $copy): bool => $rules->isLocked($copy->folder)));
+		$removed = array_filter($copies, static fn (DuplicateCopy $copy, int $index): bool => $index !== $keeper && !in_array($index, $locked, true), ARRAY_FILTER_USE_BOTH);
+		$held = array_filter($removed, static fn (DuplicateCopy $copy): bool => !$copies[$keeper]->holdsBesides($copy)) === [];
+		$hashes = array_unique(array_map(static fn (DuplicateCopy $copy): string => $copy->sha256 ?? '', $copies));
+		$tier = $held && count($hashes) === 1 && $hashes[0] !== '' ? DuplicateTier::Exact : DuplicateTier::Same;
 		$status = DuplicateStatus::Clear;
 		$reason = null;
 		if (in_array(Flag::Picked, $flags, true) && in_array(Flag::Rejected, $flags, true)) {
@@ -63,18 +67,18 @@ final class DuplicateGroups {
 		} elseif ($tier === DuplicateTier::Same && self::holdsBurstFrames($copies)) {
 			[$status, $reason] = [DuplicateStatus::Decide, self::BURST_FRAMES];
 		} elseif ($tier === DuplicateTier::Same && $rule === KeeperRule::Oldest) {
-			[$status, $reason] = [DuplicateStatus::Decide, self::NO_RULE];
-		} elseif ($overridden) {
+			[$status, $reason] = [DuplicateStatus::Decide, $held ? self::NO_RULE : self::RAW_DIFFERS];
+		} elseif ($overridden || KeeperRules::isSmaller($copies[$keeper], $copies)) {
 			[$status, $reason] = [DuplicateStatus::Check, self::OTHER_LARGER];
+		} elseif (!$held) {
+			[$status, $reason] = [DuplicateStatus::Check, self::RAW_DIFFERS];
 		} elseif ($tier === DuplicateTier::Same && in_array(null, array_map(static fn (DuplicateCopy $copy): ?int => $copy->facts->captureTime, $copies), true)) {
 			[$status, $reason] = [DuplicateStatus::Check, self::NO_CAPTURE_TIME];
 		}
 		if ($status === DuplicateStatus::Decide) {
 			[$keeper, $rule] = [null, null];
 		}
-		$locked = array_keys(array_filter($copies, static fn (DuplicateCopy $copy): bool => $rules->isLocked($copy->folder)));
-		$freed = array_filter($copies, static fn (DuplicateCopy $copy, int $index): bool => $index !== $keeper && !in_array($index, $locked, true), ARRAY_FILTER_USE_BOTH);
-		$saved = $keeper === null ? null : array_sum(array_map(static fn (DuplicateCopy $copy): int => $copy->bytes(), $freed));
+		$saved = $keeper === null ? null : array_sum(array_map(static fn (DuplicateCopy $copy): int => $copy->bytes(), $removed));
 		return new DuplicateGroup(self::fingerprint($copies), $tier, $status, $reason, $copies, $keeper, $rule, $saved, $locked);
 	}
 

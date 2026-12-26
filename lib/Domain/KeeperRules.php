@@ -79,7 +79,7 @@ final class KeeperRules {
 	private static function score(KeeperRule $rule, DuplicateCopy $copy, array $copies, FolderRules $rules): array {
 		return match ($rule) {
 			KeeperRule::Folder => [(int)(array_filter($copies, static fn (DuplicateCopy $other): bool => $rules->loses($copy->folder, $other->folder)) === [])],
-			KeeperRule::Pair => [(int)$copy->hasRaw(), count($copy->files)],
+			KeeperRule::Pair => [(int)$copy->hasRaw(), count($copy->photoIds())],
 			KeeperRule::Original => [(int)!self::isExport($copy, $copies)],
 			KeeperRule::Pixels => [$copy->facts->pixels() ?? 0],
 			KeeperRule::Metadata => [$copy->facts->richness()],
