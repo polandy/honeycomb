@@ -429,7 +429,7 @@ trash bin refuses (`409`, a *Replace* with the trash bin off) says the trash bin
 
 ### MOVE-004.39 – A move can run in the background
 
-- **Given** a move that is running
+- **Given** a move that is running, also while its folders are still listed again (.42)
 - **When** the user presses *Run in background*
 - **Then** the dialog closes, the move goes on as the job "Moving photos" in the shell's
   *Background jobs* with its counts, *Stop* and, once ended, *Dismiss*; a run that ended there stays
