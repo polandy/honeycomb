@@ -103,7 +103,7 @@ final class CopyRunner {
 		return true;
 	}
 
-	/** Ends the job after removing a half copy (MOVE-006.40). */
+	/** Ends the job after removing a half copy (MOVE-006.41). */
 	private function endWhole(CopyJob $job, Folder $userFolder, CopyJobState $state, ?string $reason = null): bool {
 		$this->copier->removeHalfCopy($job, $userFolder);
 		return $this->end($job, $state, $reason);

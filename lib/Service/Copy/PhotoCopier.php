@@ -16,6 +16,7 @@ use OCA\Honeycomb\Domain\Copy\CopyPhoto;
 use OCA\Honeycomb\Domain\Copy\CopyPhotoResult;
 use OCA\Honeycomb\Domain\Copy\CopySource;
 use OCA\Honeycomb\Domain\Store\CopyJobStore;
+use OCA\Honeycomb\Service\Files\ShareRights;
 use OCA\Honeycomb\Service\Files\UserPhotos;
 use OCA\Honeycomb\Service\Move\NameLock;
 use OCA\Honeycomb\Service\Safety\AuditAction;
@@ -69,6 +70,8 @@ final class PhotoCopier {
 				$refusals[$index] = CopyFileReason::NotFound;
 			} elseif ($file->getEtag() !== $source->etag) {
 				$refusals[$index] = CopyFileReason::Changed;
+			} elseif (!ShareRights::canCopyInto($file, $target)) {
+				$refusals[$index] = CopyFileReason::NotPermitted;
 			} else {
 				$files[$index] = $file;
 			}
@@ -90,7 +93,7 @@ final class PhotoCopier {
 		$this->copyFiles($job, $userFolder, $target, $this->save($item->with(CopyPhotoResult::Copying, [], [])), $sources, $files, $plan, $inLibrary);
 	}
 
-	/** Removes the half copy a killed runner left and lets its photo wait again; whether none is left, as a file that resists stays noted for *Undo* (MOVE-006.40). */
+	/** Removes the half copy a killed runner left and lets its photo wait again; whether none is left, as a file that resists stays noted for *Undo* (MOVE-006.41). */
 	public function removeHalfCopy(CopyJob $job, Folder $userFolder): bool {
 		$whole = true;
 		foreach ($this->store->items($job->id, [CopyPhotoResult::Copying]) as $item) {

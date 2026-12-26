@@ -142,7 +142,7 @@ describe('useCopyJob', () => {
 		expect(hooks.error).toHaveBeenCalledWith('0 of 4 photos copied to Sorted. The target folder is gone or no longer allows creating files', null)
 		expect(state.actions.value).toEqual(['close'])
 	})
-	// spec: MOVE-006.40
+	// spec: MOVE-006.41
 	it('offers Undo for a half copy left behind with no photo copied, and says it taken back', async () => {
 		const hooks = hooksOf([job({ state: 'undone', counts: counts({ pending: 4 }) })])
 		hooks.undo.mockResolvedValue(job({ state: 'undoing', counts: counts({ pending: 4 }) }))
@@ -160,7 +160,7 @@ describe('useCopyJob', () => {
 		expect(hooks.undo).toHaveBeenCalledWith(3)
 		expect(state.actions.value).toEqual(['close'])
 	})
-	// spec: MOVE-006.40
+	// spec: MOVE-006.41
 	it('names the half copy beside the copied photos and the reason of the end', async () => {
 		const hooks = hooksOf([])
 		const state = useCopyJob(hooks)

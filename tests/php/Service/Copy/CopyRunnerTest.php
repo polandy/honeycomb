@@ -68,6 +68,35 @@ final class CopyRunnerTest extends TestCase {
 		$this->assertSame([['pictureId' => 5, 'result' => 'skipped', 'files' => [['fileId' => 5, 'name' => '', 'result' => 'skipped', 'reason' => 'nothing']]]], $this->service()->status($this->treeUser(), 1)['photos']);
 	}
 
+	// spec: MOVE-006.37
+	public function testAPhotoOfAShareWithoutDownloadIsNotPermittedAndTheNextOneStillGoes(): void {
+		$this->pair();
+		$this->addFiles([10 => '/Shared/C.RAF', 11 => '/Shared/C.JPG']);
+		$this->noDownload['/Shared'] = true;
+		$this->start([self::picture([[10, 'raw'], [11, 'rendered']]), self::picture([[4, 'rendered']])]);
+
+		$this->runQueued();
+
+		$this->assertSame(['/Out/B.JPG'], array_keys($this->filesIn('/Out')));
+		$this->assertSame([], $this->trashed);
+		$this->assertSame(['pictureId' => 10, 'result' => 'failed', 'files' => [
+			['fileId' => 10, 'name' => '', 'result' => 'failed', 'reason' => 'notPermitted'],
+			['fileId' => 11, 'name' => '', 'result' => 'failed', 'reason' => 'notPermitted'],
+		]], $this->service()->status($this->treeUser(), 1)['photos'][0]);
+	}
+
+	// spec: MOVE-006.37
+	public function testAPhotoOfAShareWithoutDownloadIsCopiedWithinTheShare(): void {
+		$this->addFiles([10 => '/Shared/C.JPG']);
+		$this->addFolder('/Shared/Sorted');
+		$this->noDownload['/Shared'] = true;
+		$this->start([self::picture([[10, 'rendered']])], '/Shared/Sorted');
+
+		$this->runQueued();
+
+		$this->assertSame(['/Shared/Sorted/C.JPG'], array_keys($this->filesIn('/Shared/Sorted')));
+	}
+
 	// spec: MOVE-006.7
 	public function testAPhotoIsCopiedAllOrNothingAndTheNextOneStillGoes(): void {
 		$this->pair();
@@ -406,7 +435,7 @@ final class CopyRunnerTest extends TestCase {
 		return ['suffix' => ['suffix'], 'skip' => ['skip'], 'replace' => ['replace']];
 	}
 
-	// spec: MOVE-006.37
+	// spec: MOVE-006.38
 	#[DataProvider('conflictRules')]
 	public function testANameTakenWhileThePhotoIsCopiedIsNeverOverwritten(string $conflict): void {
 		$this->pair();
@@ -424,7 +453,7 @@ final class CopyRunnerTest extends TestCase {
 		$this->assertSame(['failed', ['skipped', 'exists', 'skipped']], [$photo['result'], array_column($photo['files'], 'reason')]);
 	}
 
-	// spec: MOVE-006.37
+	// spec: MOVE-006.38
 	public function testANewSidecarNeverOverwritesOneThatTookItsName(): void {
 		$this->addFiles([5 => '/In/C.NEF']);
 		$this->addFolder('/Out');
@@ -440,7 +469,7 @@ final class CopyRunnerTest extends TestCase {
 		$this->assertSame(['skipped', 'exists'], array_column($this->service()->status($this->treeUser(), 1)['photos'][0]['files'], 'reason'));
 	}
 
-	// spec: MOVE-006.38
+	// spec: MOVE-006.39
 	public function testReplaceNeverTrashesACopyTheSameJobMade(): void {
 		$this->addFiles([100 => '/100/IMG.JPG', 101 => '/101/IMG.JPG', 10 => '/Out/IMG.JPG']);
 		$this->start([self::picture([[100, 'rendered']]), self::picture([[101, 'rendered']])], conflict: 'replace');
@@ -455,7 +484,7 @@ final class CopyRunnerTest extends TestCase {
 		$this->assertSame(['fileId' => 101, 'name' => 'IMG.JPG', 'result' => 'failed', 'reason' => 'exists'], $job['photos'][1]['files'][0]);
 	}
 
-	// spec: MOVE-006.38
+	// spec: MOVE-006.39
 	public function testReplaceStillReplacesACopyAnEarlierJobMade(): void {
 		$this->addFiles([100 => '/100/IMG.JPG', 101 => '/101/IMG.JPG']);
 		$this->addFolder('/Out');
@@ -468,7 +497,7 @@ final class CopyRunnerTest extends TestCase {
 		$this->assertSame(['/Out/IMG.JPG' => 5001], $this->filesIn('/Out'));
 	}
 
-	// spec: MOVE-006.39
+	// spec: MOVE-006.40
 	#[DataProvider('conflictRules')]
 	public function testAPhotoWhoseFilesShareANameIgnoringCaseIsNotCopied(string $conflict): void {
 		$this->addFiles([1 => '/T/raw/IMG.RAF', 2 => '/T/jpg/IMG.JPG', 3 => '/T/raw/IMG.xmp', 4 => '/T/jpg/img.XMP']);
@@ -517,7 +546,7 @@ final class CopyRunnerTest extends TestCase {
 		$this->assertNull($this->store()->jobs[1]->leaseUntil);
 	}
 
-	// spec: MOVE-006.40
+	// spec: MOVE-006.41
 	public function testStopAfterAKilledRunnerRemovesTheHalfCopy(): void {
 		$this->killedAfterTheRaw();
 
@@ -526,7 +555,7 @@ final class CopyRunnerTest extends TestCase {
 		$this->assertStoppedWithNothingCopied('stopped');
 	}
 
-	// spec: MOVE-006.40
+	// spec: MOVE-006.41
 	public function testARunnerThatEndsAStoppingJobRemovesTheHalfCopy(): void {
 		$this->killedAfterTheRaw();
 		$this->store()->takeLease(1, $this->now, $this->now + 300);
@@ -539,7 +568,7 @@ final class CopyRunnerTest extends TestCase {
 		$this->assertStoppedWithNothingCopied('stopped');
 	}
 
-	// spec: MOVE-006.40
+	// spec: MOVE-006.41
 	public function testATargetThatIsGoneTakesTheHalfCopyAlong(): void {
 		$this->killedAfterTheRaw();
 		$this->readOnly['/Out'] = true;
@@ -549,7 +578,7 @@ final class CopyRunnerTest extends TestCase {
 		$this->assertStoppedWithNothingCopied('failed');
 	}
 
-	// spec: MOVE-006.40
+	// spec: MOVE-006.41
 	public function testUndoRemovesAHalfCopyTheStopCouldNot(): void {
 		$this->killedAfterTheRaw();
 		$this->deleteFailures[5000] = new GenericFileException('disk error');
@@ -565,7 +594,7 @@ final class CopyRunnerTest extends TestCase {
 		$this->assertStoppedWithNothingCopied('undone');
 	}
 
-	// spec: MOVE-006.40
+	// spec: MOVE-006.41
 	public function testAnUndoThatCannotRemoveTheHalfCopyCanBeAskedAgain(): void {
 		$this->killedAfterTheRaw();
 		$this->deleteFailures[5000] = new GenericFileException('disk error');

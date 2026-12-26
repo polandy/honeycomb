@@ -14,6 +14,7 @@ use OCA\Honeycomb\Service\Image\ImageNotFoundException;
 use OCA\Honeycomb\Service\Image\ImageNotReadableException;
 use OCA\Honeycomb\Service\Image\ImageService;
 use OCA\Honeycomb\Tests\Service\FakePreviewLock;
+use OCA\Honeycomb\Tests\Service\SharedStorages;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\Files\File;
 use OCP\Files\Folder;
@@ -21,6 +22,7 @@ use OCP\Files\IRootFolder;
 use OCP\Files\Node;
 use OCP\Files\NotFoundException;
 use OCP\Files\SimpleFS\ISimpleFile;
+use OCP\Files\Storage\IStorage;
 use OCP\IPreview;
 use OCP\IUser;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -28,18 +30,21 @@ use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 final class ImageServiceTest extends TestCase {
+	use SharedStorages;
+
 	private function user(): IUser {
 		$user = $this->createStub(IUser::class);
 		$user->method('getUID')->willReturn('alice');
 		return $user;
 	}
 
-	private function image(int $id, string $mime = 'image/jpeg', bool $readable = true, string $name = 'IMG_0001.JPG'): File {
+	private function image(int $id, string $mime = 'image/jpeg', bool $readable = true, string $name = 'IMG_0001.JPG', ?IStorage $storage = null): File {
 		$file = $this->createStub(File::class);
 		$file->method('getId')->willReturn($id);
 		$file->method('getName')->willReturn($name);
 		$file->method('getMimetype')->willReturn($mime);
 		$file->method('isReadable')->willReturn($readable);
+		$file->method('getStorage')->willReturn($storage ?? $this->ownStorage());
 		return $file;
 	}
 
@@ -225,6 +230,46 @@ final class ImageServiceTest extends TestCase {
 		$this->expectException(ImageNotFoundException::class);
 
 		$this->service([], $preview)->full($this->image(7, 'image/heic'));
+	}
+
+	// spec: IMAGES-001.27
+	public function testTheFullImageOfAShareWithoutDownloadIsItsLargestPreviewNotTheOriginal(): void {
+		$file = $this->image(7, storage: $this->sharedStorage(download: false));
+		$rendered = $this->createStub(ISimpleFile::class);
+		$preview = $this->createMock(IPreview::class);
+		$preview->expects($this->once())->method('getPreview')->with($file, -1, -1, false)->willReturn($rendered);
+
+		$this->assertSame($rendered, $this->service([], $preview)->full($file));
+	}
+
+	// spec: IMAGES-001.27
+	public function testTheFullImageOfAShareWithDownloadIsTheFileItself(): void {
+		$file = $this->image(7, storage: $this->sharedStorage(download: true));
+
+		$this->assertSame($file, $this->service([])->full($file));
+	}
+
+	// spec: IMAGES-001.27
+	#[DataProvider('previewFailures')]
+	public function testAnImageOfAShareWithoutDownloadIsNeverServedAsItselfWhereNoTierRenders(\Throwable $failure): void {
+		$preview = $this->createStub(IPreview::class);
+		$preview->method('getPreview')->willThrowException($failure);
+
+		$this->expectException(ImageNotFoundException::class);
+
+		$this->service([], $preview)->preview($this->image(7, storage: $this->sharedStorage(download: false)), 256);
+	}
+
+	// spec: IMAGES-001.27
+	public function testAnImageOfAShareWithoutDownloadOrViewingIsNotReadable(): void {
+		$viewable = $this->image(7, storage: $this->sharedStorage(download: false));
+		$hidden = $this->image(8, storage: $this->sharedStorage(download: false, view: false));
+		$service = $this->service([7 => $viewable, 8 => $hidden]);
+
+		$this->assertSame($viewable, $service->find($this->user(), 7));
+		$this->expectException(ImageNotReadableException::class);
+
+		$service->find($this->user(), 8);
 	}
 
 	// spec: IMAGES-001.10
