@@ -39,10 +39,12 @@ next visit by its ETag, with the setting off too (.49).
 every sidecar save records the new ETag for the members whose sidecar it is, with the setting on
 or off (.45). A visit compares each rateable picture with rows with each read
 sidecar, as the export does: where they agree, it records the ETags that differ (.46); where they
-differ and a member's sidecar has another ETag than its row's non-null one, the picture takes over
+differ and a member's sidecar has another ETag than its row's non-null one, or the row holds no
+decision (*unflagged* without *Keep RAW*) and a differing sidecar was never known (.60), the picture
+takes over
 what its sidecars state by the rules of *Reading*, saves it as rows without an undo step and
 without counting it, and with the setting on writes it to the sidecars that still differ (.47);
-where they differ and no sidecar changed, or none is known, it writes the row's state to the
+where they differ and neither holds, it writes the row's state to the
 sidecars that differ, with the setting on (.48). A picture with a refused sidecar, or one not
 read, and a read-only picture are not synced (.49).
 Rating, colour label and tags are not taken over: they are always read from the sidecars.
@@ -586,10 +588,20 @@ Withdrawn by ADR 0040 (M8 PR 6); the flag lives in the database, .34 to .38 repl
 - **And** when the newest one cannot be read, the answer is its reason, never a neutral edit nor that
   of an older sidecar
 
+### XMP-003.60 – A sidecar appearing after an undecided row is taken over
+
+- **Given** an unflagged picture without *Keep RAW* whose row has no ETag, and a sidecar another
+  program created since, stating picked or rejected
+- **When** the cull opens
+- **Then** the picture takes over the sidecar's flag as in .47, also with the setting off (.49)
+- **And** a row with a pick, a reject or *Keep RAW* and no ETag stays, as in .48
+- **And** a new sidecar stating no flag or *Keep RAW* takes nothing over from the picture's other
+  sidecars
+
 ## Out of scope
 
 - Re-reading a sidecar that another program changes while the cull is open; the next visit reads
-  it, by its new ETag (XMP-006.7), and takes a changed flag over (.47, .49).
+  it, by its new ETag (XMP-006.7), and takes a changed flag over (.47, .49, .60).
 - The *Storage* setting of the mockup (database, sidecars or both); the sidecars hold the decisions
   (ADR 0032).
 
@@ -627,3 +639,4 @@ Withdrawn by ADR 0040 (M8 PR 6); the flag lives in the database, .34 to .38 repl
 | 2026-12-07 | A delete or move also waits for a rating or label waiting for its sidecar read (.30) |
 | 2026-12-23 | A saved sidecar is remembered by its member's file id and path, not by its path alone (.57) |
 | 2026-12-23 | An edit is written and read with the other fields (.58, .59; ADR 0124, task T04) |
+| 2026-12-26 | A sidecar first appearing after an undecided row without ETag is taken over (.60; .48 unchanged) |

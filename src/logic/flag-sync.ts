@@ -53,7 +53,9 @@ export function flagSync(pictures: readonly Picture<ListingEntry>[], input: Flag
 		})
 		const rowState = { ...UNDECIDED, ...listed }
 		const disagrees = sidecarTargets(picture).existing.some(({ fileId }) => differs(input.rows.get(fileId)!, rowState, pair))
-		const changed = members.some(({ entry, stored }) => entry !== undefined && stored !== null && entry.etag !== stored)
+		const undecided = rowState.flag === 'unflagged' && !rowState.keepRaw
+		// A sidecar honeycomb never knew counts as changed only where it states what an undecided row does not.
+		const changed = members.some(({ entry, stored, row }) => entry !== undefined && entry.etag !== stored && (stored !== null || (undecided && differs(row!, rowState, pair))))
 		const stated = input.stated(picture)
 		const final: PictureFlag = { flag: stated.flag, keepRaw: pair ? stated.keepRaw : listed.keepRaw }
 		const takesOver = disagrees && changed && (final.flag !== listed.flag || final.keepRaw !== listed.keepRaw)

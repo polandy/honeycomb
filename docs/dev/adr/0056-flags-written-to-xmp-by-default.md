@@ -94,3 +94,9 @@ synced: a reader may not change a row or a sidecar, and sees the row.
   a sidecar changed in digiKam is taken over with the setting off too (2026-12-04, review A5;
   XMP-003.49); the limit above on a pick changed before such a save no longer applies. ADR 0032
   *Truth* 1 holds for the flag again as far as the sync goes: a sidecar changed elsewhere wins.
+
+## Amendment 2026-12-26
+
+A row that is *unflagged* without *Keep RAW* holds no decision to protect. Where its ETag is
+`null` and a sidecar states a pick or reject (on a pair also *Keep RAW*), the sidecar counts as
+changed and is taken over, instead of the row being written over it (XMP-003.60).
