@@ -15,7 +15,7 @@ import { useExportTarget } from './export-target.ts'
 import { EXPORT_DEFAULTS } from './use-export.ts'
 
 /** The sizes for several photos: those of the largest photo there can be, as a smaller one is exported at its own. */
-export const MANY_SIZES = offeredSizes({ width: Number.MAX_SAFE_INTEGER, height: Number.MAX_SAFE_INTEGER }, null, Infinity).map(({ id }) => id)
+export const MANY_SIZES = offeredSizes({ width: Number.MAX_SAFE_INTEGER, height: Number.MAX_SAFE_INTEGER }, null, { edge: Infinity, area: Infinity }).map(({ id }) => id)
 
 /** The dialog for several photos: one folder and one set of options for the job (EDIT-008.16). */
 export function useExportMany(context: Pick<EditContext, 'app' | 'exportFolder' | 'exportJob'>, origin: ExportOrigin) {
