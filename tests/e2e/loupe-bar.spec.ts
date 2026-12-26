@@ -228,14 +228,16 @@ test.describe('the loupe turned on a tablet', () => {
 })
 
 /** Each entry's row height and the left edges of its icon and label, from the open menu. */
-const menuEntries = (page: Page) => page.locator('[role=menu] [role^=menuitem]').evaluateAll((items) => items.map((item) => {
-	const row = item.closest('li') ?? item
-	const walker = document.createTreeWalker(row, NodeFilter.SHOW_TEXT, (node) => (node.textContent!.trim() === '' ? NodeFilter.FILTER_SKIP : NodeFilter.FILTER_ACCEPT))
-	const range = document.createRange()
-	range.selectNodeContents(walker.nextNode()!)
-	const icon = row.querySelector('.action-button > :first-child, .action-checkbox__icon')
-	return { name: row.textContent!.trim(), height: row.getBoundingClientRect().height, icon: icon?.getBoundingClientRect().left, iconWidth: icon?.getBoundingClientRect().width, label: range.getBoundingClientRect().left }
-}))
+function menuEntries(page: Page) {
+	return page.locator('[role=menu] [role^=menuitem]').evaluateAll((items) => items.map((item) => {
+		const row = item.closest('li') ?? item
+		const walker = document.createTreeWalker(row, NodeFilter.SHOW_TEXT, (node) => (node.textContent!.trim() === '' ? NodeFilter.FILTER_SKIP : NodeFilter.FILTER_ACCEPT))
+		const range = document.createRange()
+		range.selectNodeContents(walker.nextNode()!)
+		const icon = row.querySelector('.action-button > :first-child, .action-checkbox__icon')
+		return { name: row.textContent!.trim(), height: row.getBoundingClientRect().height, icon: icon?.getBoundingClientRect().left, iconWidth: icon?.getBoundingClientRect().width, label: range.getBoundingClientRect().left }
+	}))
+}
 
 test.describe('the loupe’s More menu on a phone', () => {
 	test.use({ viewport: PHONE, hasTouch: true })
