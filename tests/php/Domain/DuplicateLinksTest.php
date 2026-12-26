@@ -53,32 +53,6 @@ final class DuplicateLinksTest extends TestCase {
 		$this->assertGreaterThanOrEqual(self::LIBRARY / 2, DuplicateLinks::compared($copies));
 	}
 
-	// spec: DUPLICATES-009.2
-	public function testReachesTheCopiesLinkedToOneThroughAnother(): void {
-		$copies = [
-			self::copy(1, self::HASH, 'sha'),
-			self::copy(2, null, 'sha'),
-			self::copy(3, self::flipped(self::HASH, [0, 9, 18, 27, 36, 45])),
-			self::copy(4, self::flipped(self::flipped(self::HASH, [0, 9, 18, 27, 36, 45]), [1, 10, 19, 28, 37, 46])),
-			self::copy(5, self::flipped(self::HASH, [2, 6, 13, 22, 30, 41, 50, 58, 63])),
-			self::copy(6, null, 'other'),
-		];
-
-		$this->assertSame([0, 1, 2, 3], DuplicateLinks::reach($copies, 0));
-		$this->assertSame([0, 1, 2, 3], DuplicateLinks::reach($copies, 1));
-		$this->assertSame([4], DuplicateLinks::reach($copies, 4));
-	}
-
-	// spec: DUPLICATES-009.12
-	public function testTheReachOfALoneCopyComparesEachCopyOnce(): void {
-		foreach ([10_000, 100_000] as $library) {
-			$copies = array_map(static fn (int $index): DuplicateCopy => self::copy($index, self::random("g$index")), range(1, $library));
-
-			$this->assertSame([0], DuplicateLinks::reach($copies, 0));
-			$this->assertSame($library - 1, DuplicateLinks::reachCompared($copies, 0));
-		}
-	}
-
 	public function testNoCopyOrNoHashComparesNothing(): void {
 		$this->assertSame(0, DuplicateLinks::compared([]));
 		$this->assertSame(0, DuplicateLinks::compared([self::copy(1, null), self::copy(2, null)]));

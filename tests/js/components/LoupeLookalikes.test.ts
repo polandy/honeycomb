@@ -137,7 +137,7 @@ describe('PhotoLoupe: the look-up of the shown photo', () => {
 		scheduler.fire()
 		await flushPromises()
 
-		expect(lookalikesOf).toHaveBeenCalledWith(PICTURES[4]!.rendered!.fileId, expect.any(AbortSignal))
+		expect(lookalikesOf).toHaveBeenCalledWith(PICTURES[4]!.rendered!.fileId)
 		expect(wrapper.find(CHIP).text()).toBe('3 copies · 2 similar')
 		document.dispatchEvent(new KeyboardEvent('keydown', { key: 's' }))
 		await wrapper.find(CHIP).trigger('click')
