@@ -138,20 +138,26 @@ final class SidecarWriterFilesTest extends DbTestCase {
 		$this->assertSame(['IMG_0001.NEF', 'IMG_0001.NEF.xmp', self::PART, 'IMG_0002.JPG'], $this->stored($theirs));
 	}
 
+	/** @return array<string, array{int, SidecarResult, string}> */
+	public static function singleFileShares(): array {
+		return [
+			'read only' => [Constants::PERMISSION_READ, SidecarResult::NotPermitted, 'old'],
+			'with Edit' => [Constants::PERMISSION_READ | Constants::PERMISSION_UPDATE, SidecarResult::Saved, self::NEW],
+		];
+	}
+
 	// spec: XMP-002.21
-	public function testWritesNoSidecarForAPhotoSharedAloneAndReadOnly(): void {
-		$theirs = $this->photos($this->otherUid);
-		$this->share($theirs->newFile('IMG_0001.JPG', 'jpeg'), Constants::PERMISSION_READ);
-		$this->share($theirs->newFile('IMG_0002.JPG', 'jpeg'), Constants::PERMISSION_READ | Constants::PERMISSION_UPDATE);
+	#[DataProvider('singleFileShares')]
+	public function testAPhotoSharedAloneGetsASidecarOnlyWithEdit(int $permissions, SidecarResult $expected, string $bytes): void {
+		$this->share($this->photos($this->otherUid)->newFile('IMG_0001.JPG', 'jpeg'), $permissions);
 		$home = $this->home($this->uid);
 		$left = $home->newFile('IMG_0001.JPG.xmp', 'old');
-		$new = static fn (string $path): array => ['path' => $path, 'content' => base64_encode(self::FRESH)];
 
-		$results = $this->save([$new('/IMG_0001.xmp'), $this->existing($left, self::NEW), $new('/IMG_0002.JPG.xmp')]);
+		$results = $this->save([['path' => '/IMG_0001.xmp', 'content' => base64_encode(self::FRESH)], $this->existing($left, self::NEW)]);
 
-		$this->assertSame([SidecarResult::NotPermitted, SidecarResult::NotPermitted, SidecarResult::Saved], array_column($results, 'result'));
-		$this->assertFalse($home->nodeExists('IMG_0001.xmp'));
-		$this->assertSame('old', $left->getContent());
+		$this->assertSame([$expected, $expected], array_column($results, 'result'));
+		$this->assertSame($expected === SidecarResult::Saved, $home->nodeExists('IMG_0001.xmp'));
+		$this->assertSame($bytes, $left->getContent());
 	}
 
 	// spec: XMP-002.13
