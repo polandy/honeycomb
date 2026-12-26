@@ -319,7 +319,8 @@ commit body, word for word. So:
   docs or `TODO.md` touched when code changed (else a `Docs-Unchanged:` line). It also runs the
   doc-duty map against the commit messages, so a `Docs-Unchanged:` line must be in a commit body as
   well as in the pull request description. A pull request that changes the UI also has a `##
-  Screenshots` comment with images (§2.7). Start `/pr-review` only after the local verify is green
+  Screenshots` comment with images (§2.7). Once that pull request is open, the script fails a push
+  of a UI change while neither its description nor a comment has them. Start `/pr-review` only after the local verify is green
   and never while CI is pending.
 
 ## 2.6 CI and review
@@ -393,6 +394,9 @@ Its failure hint names the `## Screenshots` PR comment, the primary way; the che
 accepts the description too.
 Editing the description reruns it; creating or editing a comment reruns it too (the
 `Screenshots comment` workflow) and reports on the head commit.
+A push judges the description and comments as they are at that moment, so a push that adds the
+first UI file to an open pull request needs the images there first;
+`scripts/pre-push-check.sh` (§2.5) enforces that.
 
 ## 2.8 Keep it up to date
 
