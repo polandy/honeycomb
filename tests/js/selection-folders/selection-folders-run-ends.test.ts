@@ -94,9 +94,40 @@ afterEach(() => {
 	document.body.replaceChildren()
 })
 
+/** Holds each request until `answer` lets the oldest one go on. */
+function held() {
+	const waiting: (() => void)[] = []
+	return {
+		wait: () => new Promise<void>((resolve) => {
+			waiting.push(resolve)
+		}),
+		answer: async () => {
+			waiting.shift()!()
+			await flushPromises()
+		},
+	}
+}
+
 describe('the ends of step 2 in the footer', () => {
 	const trashSteps = ['2 · Trash 8 copies', 'Move 8 copies to trash'] as const
 	const trashed: SelectionFoldersApi['trash'] = async (pairs) => ({ pairs: pairs.map((pair) => pair.copy.map((file) => ({ fileId: file.fileId, result: 'trashed' }))), freed: 1 })
+
+	// spec: SELFOLDERS-005.11, SELFOLDERS-004.14
+	it('counts the copies from the first frame while each request is pending', async () => {
+		const requests = held()
+		const { text, footer } = await page(manyCopies(), TAGGED_MANY, { trash: async (pairs) => {
+			await requests.wait()
+			return trashed(pairs)
+		} })
+		await press(...trashSteps)
+
+		expect(text()).toBe('Moving 0 of 8 photos to trash…')
+		expect(buttonIn(footer().element, 'Stop')).toBeDefined()
+		await requests.answer()
+		expect(text()).toBe('Moving 5 of 8 photos to trash…')
+		await requests.answer()
+		expect(footer().find('[data-running]').exists()).toBe(false)
+	})
 
 	// spec: SELFOLDERS-005.11, SELFOLDERS-004.14
 	it('says how many copies moved before Stop', async () => {
@@ -141,6 +172,21 @@ describe('the ends of step 3 in the footer', () => {
 	const moveSteps = ['Move into trip folders…', 'Move 6 photos'] as const
 	const moved: SelectionFoldersApi['move'] = async (pictures) => pictures.map((files) => files.map((file) => ({ fileId: file.fileId, result: 'moved', replaced: false, path: file.path, newFileId: file.fileId + 5000, etag: 'n' })))
 	const start = async () => scanStatus({ finished: [200] })
+
+	// spec: SELFOLDERS-004.14
+	it('counts the photos from the first frame while each request is pending', async () => {
+		const requests = held()
+		const { text } = await page(manyLonely(), TAGGED_LONELY, { start, move: async (pictures) => {
+			await requests.wait()
+			return moved(pictures)
+		} })
+		await press(...moveSteps)
+
+		expect(text()).toBe('Moving 0 of 6 photos…')
+		await requests.answer()
+		expect(text()).toBe('Moving 5 of 6 photos…')
+		await requests.answer()
+	})
 
 	// spec: SELFOLDERS-006.4, SELFOLDERS-004.14
 	it('says how many photos moved before Stop', async () => {
