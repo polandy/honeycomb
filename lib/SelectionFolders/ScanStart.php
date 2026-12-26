@@ -40,6 +40,6 @@ final readonly class ScanStart {
 
 	/** The lock a start of the user's scan holds. */
 	public static function lockKey(string $userId): string {
-		return self::LOCK_PREFIX . $userId;
+		return UserLockKey::of(self::LOCK_PREFIX, $userId);
 	}
 }

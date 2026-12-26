@@ -64,7 +64,7 @@ final readonly class ReadAhead {
 		if ($this->work->isWorking($userId)) {
 			return;
 		}
-		$lock = self::LOCK_PREFIX . $userId;
+		$lock = UserLockKey::of(self::LOCK_PREFIX, $userId);
 		try {
 			$this->locks->acquireLock($lock, ILockingProvider::LOCK_EXCLUSIVE);
 		} catch (LockedException) {
