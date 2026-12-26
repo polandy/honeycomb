@@ -9,6 +9,6 @@ export default defineConfig({
 	test: {
 		...base.test,
 		reporters: ['default', 'blob'],
-		coverage: { ...base.test?.coverage, reporter: [], thresholds: undefined },
+		coverage: { ...base.test?.coverage, reporter: [], thresholds: {} },
 	},
 })
