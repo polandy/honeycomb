@@ -59,7 +59,7 @@ check own-missing-image "$own/gone.png" 1 "$own/gone.png (gh: Not Found (HTTP 40
 check own-file-that-is-no-image "$own/note.png" 1 "$own/note.png (text/plain)"
 check own-svg-through-the-api "$own/ok.svg" 0 '<none>'
 check own-image-type-the-host-does-not-serve "$own/photo.jxl" 1 "$own/photo.jxl (image/jxl)"
-# The API folds these paths, the image host does not, so the host answers for them.
+# The API folds these paths, so the image host answers for them.
 check own-path-with-a-dot-segment "$own/odd/./ok.png" 1 "$own/odd/./ok.png (429 text/plain)"
 check own-path-with-a-parent-segment "$own/odd/../ok.png" 1 "$own/odd/../ok.png (429 text/plain)"
 check own-path-with-an-encoded-dot-segment "$own/odd/%2e/ok.png" 1 "$own/odd/%2e/ok.png (429 text/plain)"

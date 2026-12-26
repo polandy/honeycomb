@@ -44,15 +44,17 @@ own_image_type() {
     content=$(gh api "repos/$GITHUB_REPOSITORY/git/blobs/$blob" --jq .content 2>&1) || { echo "${content-$blob}"; return; }
   base64 -d <<<"$content" | file --brief --mime-type -
 }
+# Whether the path has no `.`, `..` or empty segment, also encoded: the API folds those, so the image host answers for them.
+plain_path() { ! grep -qiE '%2[ef]|//|/\.\.?/' <<<"/$1/"; }
 # Prints the URLs that are not an image answering 200, each with the answer.
 broken_urls() {
   local url answer own="^https://raw\.githubusercontent\.com/${GITHUB_REPOSITORY:-/}/([0-9a-f]{40})/([^?#]+)$"
   while IFS= read -r url; do
     [ -n "$url" ] || continue
     answer='no web address'
-    if [[ $url =~ $own ]]; then
+    if [[ $url =~ $own ]] && plain_path "${BASH_REMATCH[2]}"; then
       answer=$(own_image_type "${BASH_REMATCH[1]}" "${BASH_REMATCH[2]}")
-      case $answer in image/*) continue ;; esac
+      case $answer in image/png | image/jpeg | image/gif | image/webp | image/svg+xml) continue ;; esac
     elif [[ $url =~ ^https?:// ]]; then
       answer=$(curl -sSL --max-time 20 -o /dev/null -w '%{http_code} %{content_type}' "$url" 2>/dev/null) || answer="no answer: $answer"
       case $answer in "200 image/"*) continue ;; esac

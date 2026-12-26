@@ -387,8 +387,9 @@ the norm, never left saying "Not attached". The
 `templates/` or `css/` outside `tests/` while neither the description nor a comment has a
 `## Screenshots` section with an image, or whose linked image does not answer 200 with an image
 content type (`scripts/check-pr-screenshots.sh` fetches each URL and names the broken ones with the
-answer; it reads an image at a commit of this repository through the GitHub API, because the image
-host refuses shared runners at times).
+answer; it reads a PNG, JPEG, GIF, WebP or SVG at a commit of this repository through the GitHub
+API, because the image host refuses shared runners at times; a path with a `.`, `..` or empty
+segment still goes to the image host).
 Its failure hint names the `## Screenshots` PR comment, the primary way; the check still
 accepts the description too.
 Editing the description reruns it; creating or editing a comment reruns it too (the
