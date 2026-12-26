@@ -375,6 +375,32 @@ describe('a scan the server already has', () => {
 	})
 
 	// spec: SELFOLDERS-002.34
+	it('keeps a scan started while the result of a dismissed one is still being read', async () => {
+		const { scan, api, server } = await lostPage()
+		const late = gate()
+		const read = api.latest
+		server.run = null
+		server.busy = false
+		Object.assign(api, { latest: async () => {
+			await late.hold()
+			return { ...latest(), scan: at(4) }
+		} })
+		const looking = scan.attach()
+		await flushPromises()
+
+		Object.assign(api, { latest: read, start: async () => {
+			server.run = at(0, 'running', 'scan2')
+			return server.run
+		}, run: () => new Promise(() => undefined) })
+		scan.start([100]).catch(() => undefined)
+		await flushPromises()
+		late.open()
+		await looking
+
+		expect([scan.status.value, scan.scan.value?.scanId]).toEqual(['running', 'scan2'])
+	})
+
+	// spec: SELFOLDERS-002.34
 	it('reads the result of a failed scan another device resumed to its end', async () => {
 		const { scan, server } = fakeServer(at(2, 'failed'))
 		await scan.attach()
