@@ -22,17 +22,20 @@ use Psr\Log\LoggerInterface;
 final class SidecarWriterMembersTest extends TestCase {
 	use FakeSidecarFolder;
 
+	private FakeFlagStore $flags;
+
 	#[\Override]
 	protected function setUp(): void {
-		$this->flagStore = new FakeFlagStore();
+		$this->flags = new FakeFlagStore();
+		$this->flagStore = $this->flags;
 		foreach ([self::RAW_ID, self::JPEG_ID] as $fileId) {
-			$this->flagStore->rows[$fileId] = new FileFlag($fileId, Flag::Rejected, false, 100, 'bob', 'e1');
+			$this->flags->rows[$fileId] = new FileFlag($fileId, Flag::Rejected, false, 100, 'bob', 'e1');
 		}
 	}
 
 	/** @return array<int, ?string> the recorded sidecar ETag of each row */
 	private function etags(): array {
-		return array_map(static fn (FileFlag $row): ?string => $row->sidecarEtag, $this->flagStore->rows);
+		return array_map(static fn (FileFlag $row): ?string => $row->sidecarEtag, $this->flags->rows);
 	}
 
 	// spec: XMP-002.21
@@ -44,15 +47,15 @@ final class SidecarWriterMembersTest extends TestCase {
 
 		$this->assertSame([[self::RAW_ID], [self::JPEG_ID]], array_column($results, 'recorded'));
 		$this->assertSame([self::RAW_ID => hash('xxh3', self::packet('new')), self::JPEG_ID => hash('xxh3', self::packet('fresh'))], $this->etags());
-		$this->assertEquals(new FileFlag(self::RAW_ID, Flag::Rejected, false, 100, 'bob', hash('xxh3', self::packet('new'))), $this->flagStore->rows[self::RAW_ID]);
-		$this->assertSame(1, $this->flagStore->writeCalls);
+		$this->assertEquals(new FileFlag(self::RAW_ID, Flag::Rejected, false, 100, 'bob', hash('xxh3', self::packet('new'))), $this->flags->rows[self::RAW_ID]);
+		$this->assertSame(1, $this->flags->writeCalls);
 	}
 
 	// spec: XMP-002.21
 	public function testASharedSidecarIsRecordedOnBothMembers(): void {
 		$results = $this->writer()->save($this->user(), [['members' => [self::RAW_ID, self::JPEG_ID]] + $this->existing('new')]);
 
-		$this->assertSame([self::RAW_ID, self::JPEG_ID], $results[0]['recorded']);
+		$this->assertSame([self::RAW_ID, self::JPEG_ID], $results[0]['recorded'] ?? null);
 		$this->assertSame(array_fill_keys([self::RAW_ID, self::JPEG_ID], hash('xxh3', self::packet('new'))), $this->etags());
 	}
 
@@ -62,7 +65,7 @@ final class SidecarWriterMembersTest extends TestCase {
 
 		$this->assertSame([['result' => SidecarResult::Changed]], $results);
 		$this->assertSame('e1', $this->etags()[self::RAW_ID]);
-		$this->assertSame(0, $this->flagStore->writeCalls);
+		$this->assertSame(0, $this->flags->writeCalls);
 	}
 
 	// spec: XMP-002.21
@@ -70,18 +73,18 @@ final class SidecarWriterMembersTest extends TestCase {
 		$results = $this->writer()->save($this->user(), [$this->existing('new')]);
 
 		$this->assertArrayNotHasKey('recorded', $results[0]);
-		$this->assertSame(0, $this->flagStore->writeCalls);
+		$this->assertSame(0, $this->flags->writeCalls);
 	}
 
 	// spec: XMP-002.21
 	public function testAMemberWithoutARowOrOutOfReachIsNotRecorded(): void {
-		unset($this->flagStore->rows[self::RAW_ID]);
-		$this->flagStore->rows[70] = new FileFlag(70, Flag::Picked, false, 100, 'bob', 'e1');
+		unset($this->flags->rows[self::RAW_ID]);
+		$this->flags->rows[70] = new FileFlag(70, Flag::Picked, false, 100, 'bob', 'e1');
 
 		$results = $this->writer()->save($this->user(), [['members' => [self::RAW_ID, 70]] + $this->existing('new')]);
 
 		$this->assertSame(SidecarResult::Saved, $results[0]['result']);
-		$this->assertSame([], $results[0]['recorded']);
+		$this->assertSame([], $results[0]['recorded'] ?? null);
 		$this->assertSame([self::JPEG_ID => 'e1', 70 => 'e1'], $this->etags());
 	}
 
@@ -91,13 +94,13 @@ final class SidecarWriterMembersTest extends TestCase {
 
 		$results = $this->writer()->save($this->user(), [['members' => [self::RAW_ID]] + $this->existing('new')]);
 
-		$this->assertSame([], $results[0]['recorded']);
+		$this->assertSame([], $results[0]['recorded'] ?? null);
 		$this->assertSame('e1', $this->etags()[self::RAW_ID]);
 	}
 
 	// spec: XMP-002.21
 	public function testAFailedRecordLeavesTheSaveAndLogsIt(): void {
-		$this->flagStore->failures = 1;
+		$this->flags->failures = 1;
 		$logger = $this->createMock(LoggerInterface::class);
 		$logger->expects($this->once())->method('warning')->with('Could not record the ETags of the saved sidecars', $this->arrayHasKey('exception'));
 
@@ -105,7 +108,7 @@ final class SidecarWriterMembersTest extends TestCase {
 
 		$this->assertSame(self::packet('new'), $this->disk['IMG_0001.NEF.xmp']);
 		$this->assertSame(SidecarResult::Saved, $results[0]['result']);
-		$this->assertSame([], $results[0]['recorded']);
+		$this->assertSame([], $results[0]['recorded'] ?? null);
 	}
 
 	/** @return array<string, array{mixed}> */
@@ -121,7 +124,7 @@ final class SidecarWriterMembersTest extends TestCase {
 			$this->fail('Expected InvalidRequestException');
 		} catch (InvalidRequestException) {
 			$this->assertSame('old', $this->disk['IMG_0001.NEF.xmp']);
-			$this->assertSame(0, $this->flagStore->writeCalls);
+			$this->assertSame(0, $this->flags->writeCalls);
 		}
 	}
 }

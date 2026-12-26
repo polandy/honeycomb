@@ -28,7 +28,7 @@ describe('useCull: a page closed while a sidecar is written', () => {
 		expect(server.stated().flag).toBe('rejected')
 	})
 
-	// spec: XMP-003.47
+	// spec: XMP-003.45
 	it('still takes over a flag another program changed after the lost answer', async () => {
 		const server = sidecarServer({ flag: 'rejected' }, [stored(1, 'rejected')])
 		const first = server.visit()
