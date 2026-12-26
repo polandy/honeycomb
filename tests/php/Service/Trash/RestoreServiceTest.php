@@ -23,6 +23,7 @@ use OCA\Honeycomb\Tests\Service\ProtectsOriginals;
 use OCA\Honeycomb\Tests\Service\ReasonOf;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\Constants;
+use OCP\Files\File;
 use OCP\Files\NotPermittedException;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
@@ -121,11 +122,26 @@ final class RestoreServiceTest extends TestCase {
 		$this->trashed(104, '/Photos/Trip/IMG_2.CR2');
 		$this->flags->rows[102] = new FileFlag(102, Flag::Picked, false, 1, 'bob');
 
-		$results = $this->service()->restore($this->user(), [['files' => [101, 103], 'keep' => [102]], ['files' => [104], 'keep' => [105]]]);
+		$results = $this->service(['/Photos/Trip/IMG_1.JPG' => $this->file(102, '/Photos/Trip/IMG_1.JPG')])->restore($this->user(), [['files' => [101, 103], 'keep' => [102]], ['files' => [104], 'keep' => [105]]]);
 
 		$this->assertSame([[[101, 'restored'], [103, 'restored']], [[104, 'restored']]], self::plain($results));
 		$this->assertSame([102, 101], array_keys($this->flags->rows));
 		$this->assertSame([Flag::Picked, false, self::NOW, 'alice'], [$this->flags->rows[101]->flag, $this->flags->rows[101]->keepRaw, $this->flags->rows[101]->updatedAt, $this->flags->rows[101]->updatedBy]);
+	}
+
+	// spec: DELETE-006.14
+	public function testAKeepTheUserDoesNotReachGivesNoFlag(): void {
+		$this->trashed(101, '/Photos/Trip/IMG_1.CR2');
+		$this->trashed(104, '/Photos/Trip/IMG_2.CR2');
+		$this->flags->rows[102] = new FileFlag(102, Flag::Rejected, false, 1, 'alice');
+		$this->flags->rows[157] = new FileFlag(157, Flag::Picked, true, 1, 'bob');
+
+		$results = $this->service(['/Photos/Trip/IMG_1.JPG' => $this->file(102, '/Photos/Trip/IMG_1.JPG')])->restore($this->user(), [['files' => [101], 'keep' => [157]], ['files' => [104], 'keep' => [157, 102]]]);
+
+		$this->assertSame([[[101, 'restored']], [[104, 'restored']]], self::plain($results));
+		$this->assertSame([102, 157, 104], array_keys($this->flags->rows));
+		$this->assertSame(Flag::Rejected, $this->flags->rows[104]->flag);
+		$this->assertSame([[102]], $this->flags->findCalls);
 	}
 
 	// spec: DELETE-006.13
@@ -190,8 +206,9 @@ final class RestoreServiceTest extends TestCase {
 		$this->trash->items['alice'][] = new TrashedFile($fileId, $path, $deletedAt, new \stdClass());
 	}
 
-	private function service(): RestoreService {
-		$root = $this->rootWith([
+	/** @param array<string, File> $kept the JPEGs that stayed, by path */
+	private function service(array $kept = []): RestoreService {
+		$root = $this->rootWith($kept + [
 			'/Photos/Trip' => $this->folder('/Photos/Trip', fileId: 11),
 			'/Photos/Trip/TAKEN.JPG' => $this->file(900, '/Photos/Trip/TAKEN.JPG'),
 			'/Photos/Locked' => $this->folder('/Photos/Locked', permissions: Constants::PERMISSION_READ, fileId: 12),

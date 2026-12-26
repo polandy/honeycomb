@@ -52,14 +52,14 @@ final class FlagServiceTest extends TestCase {
 		$this->store = new FakeFlagStore();
 	}
 
-	/** @param array<int, array{string, int}> $photos folder path and its permissions, by photo id */
+	/** @param array<int, array{0: string, 1: int, 2?: int}> $photos folder path, its permissions and the photo's own when they differ, by photo id */
 	private function service(array $photos): FlagService {
 		$time = $this->createStub(ITimeFactory::class);
 		$time->method('getTime')->willReturn(self::NOW);
 		return new FlagService($this->store, $this->userPhotos($photos), $time, $this->stats());
 	}
 
-	/** @param array<int, array{string, int}> $photos */
+	/** @param array<int, array{0: string, 1: int, 2?: int}> $photos */
 	private function userPhotos(array $photos): UserPhotos {
 		$folders = [];
 		foreach (array_unique(array_column($photos, 0)) as $path) {
@@ -78,6 +78,7 @@ final class FlagServiceTest extends TestCase {
 			$file->method('getId')->willReturn($id);
 			$file->method('getName')->willReturn("IMG_$id.JPG");
 			$file->method('getMimetype')->willReturn('image/jpeg');
+			$file->method('getPermissions')->willReturn($photos[$id][2] ?? $photos[$id][1]);
 			$file->method('getPath')->willReturn(self::USER_ROOT . "$path/IMG_$id.JPG");
 			$file->method('getParent')->willReturnCallback(function () use ($folders, $path): Folder {
 				++$this->folderReads;
@@ -189,6 +190,20 @@ final class FlagServiceTest extends TestCase {
 		$answer = $service->save($this->user(), [self::item(7), self::item(8)]);
 
 		$this->assertSame(['saved' => [7], 'skipped' => [['fileId' => 8, 'reason' => 'notPermitted']]], $answer->jsonSerialize());
+	}
+
+	// spec: DECISIONS-001.24, XMP-008.28
+	public function testAFileSharedReadOnlyKeepsTheOwnersRowOnEveryFlagWrite(): void {
+		$picked = new FileFlag(7, Flag::Picked, true, 100);
+		$this->store->rows[7] = $picked;
+		$service = $this->service([7 => ['', Constants::PERMISSION_ALL, Constants::PERMISSION_READ]]);
+		$refused = ['saved' => [], 'skipped' => [['fileId' => 7, 'reason' => 'notPermitted']]];
+
+		$this->assertSame($refused, $service->save($this->user(), [self::item(7, 'rejected')])->jsonSerialize());
+		$this->assertSame($refused, $service->save($this->user(), [self::item(7, 'unflagged')])->jsonSerialize());
+		$this->assertSame('notPermitted', $service->takeOver($this->user(), [self::item(7)])->jsonSerialize()['skipped'][0]['reason']);
+		$this->assertSame('notPermitted', $service->sidecarEtags($this->user(), [['fileId' => 7, 'sidecarEtag' => 'etag']])->jsonSerialize()['skipped'][0]['reason']);
+		$this->assertSame([7 => $picked], $this->store->rows);
 	}
 
 	public function testASaveOfNothingTheUserMaySetWritesNothing(): void {

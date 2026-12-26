@@ -153,6 +153,29 @@ final class TrashServiceExpectTest extends TestCase {
 		$this->assertArrayHasKey(4, $this->flags()->rows);
 	}
 
+	// spec: DELETE-006.14
+	public function testAPartnerTheUserDoesNotReachSaysNothingAboutItsRow(): void {
+		$this->flag(Flag::Rejected, false, 157);
+		$this->flag(Flag::Picked, true, 158);
+		$nodes = $this->pair(1) + $this->pair(4) + $this->pair(7);
+
+		$results = $this->service($nodes)->trash($this->user(), [self::picture(1, 2), self::picture(4, 5), self::picture(7, 8)], 'rawRemovable', [0 => [157], 1 => [158], 2 => [159]]);
+
+		$this->assertSame(array_fill(0, 3, ['trashed', 'trashed']), array_map(static fn (array $picture): array => array_column($picture, 'result'), self::results($results)));
+		$this->assertSame([157, 158], array_keys($this->flags()->rows));
+	}
+
+	// spec: DELETE-006.14
+	public function testARejectedRunAnswersAnUnreachedPartnerLikeOneWithoutARow(): void {
+		$this->flag(Flag::Rejected, false, 1, 3, 4, 6, 157);
+		$nodes = $this->pair(1) + $this->pair(4);
+
+		$results = $this->service($nodes)->trash($this->user(), [self::picture(1, 3), self::picture(4, 6)], 'rejected', [0 => [157], 1 => [158]]);
+
+		$this->assertSame(array_fill(0, 2, ['decisionChanged', 'decisionChanged']), array_map(static fn (array $picture): array => array_column($picture, 'result'), self::results($results)));
+		$this->assertSame([], $this->trashed);
+	}
+
 	// spec: DELETE-001.16
 	public function testRowsThatCannotBeReadTouchNothing(): void {
 		$this->flag(Flag::Rejected, false, 1, 2, 3);
