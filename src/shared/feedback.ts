@@ -37,6 +37,9 @@ export type RunState = 'running' | 'stopping' | RunEnd
 /** Where a job is; a job can also pause. */
 export type JobStatus = RunState | 'pausing' | 'paused'
 
+/** The names of the states a run or a job is in. */
+export const JOB_STATUS = { RUNNING: 'running', STOPPING: 'stopping', DONE: 'done', PARTIAL: 'partial', STOPPED: 'stopped', FAILED: 'failed', PAUSING: 'pausing', PAUSED: 'paused' } as const satisfies Record<string, JobStatus>
+
 /** What an action is, the input of its level: where it runs, its expected time, items and requests. */
 export interface ActionShape {
 	readonly local: boolean

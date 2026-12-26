@@ -1,7 +1,9 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import type { FolderEnd } from '../browse/browse-tree-flow.ts'
 import type { Attention, EndFacts } from '../logic/end-summary.ts'
 
+import { FOLDER_TREE_READ } from '../browse/browse-tree-flow.ts'
 import { formatCaptureDate, formatFileSize, formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
 
 /** Between the parts of a line. */
@@ -12,6 +14,22 @@ export const MARK = { clear: '✓', error: '!', warning: '▲', previous: '‹',
 /** What the end says when folders follow but every one is done (BROWSE-003.27). */
 export function noOpenFolderText(): string {
 	return t('honeycomb', 'No open folder is left.')
+}
+
+/** What the end says when the folder tree could not be read, so no neighbour is known (BROWSE-003.30). */
+function foldersUnreadText(): string {
+	return t('honeycomb', 'The folders could not be read.')
+}
+
+/** What the line under the title says of what follows; null with a next folder or while that is not known yet. */
+export function restText(end: Pick<FolderEnd, 'next' | 'restDone' | 'unread'>): string | null {
+	if (end.unread !== undefined) {
+		return end.unread === FOLDER_TREE_READ.FAILED ? foldersUnreadText() : null
+	}
+	if (end.next !== null) {
+		return null
+	}
+	return end.restDone ? noOpenFolderText() : t('honeycomb', 'End of the library.')
 }
 
 /** The mark of the attention line's first point, the check without one. */

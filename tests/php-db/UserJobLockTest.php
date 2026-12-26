@@ -16,7 +16,7 @@ use OCP\DB\Exception;
 use OCP\Lock\ILockingProvider;
 use Psr\Log\LoggerInterface;
 
-/** A job's lock in the server's database when its read fails on a stale SQLite snapshot (XMP-009.31). */
+/** A job's lock in the server's database when its read fails on a stale SQLite snapshot (XMP-009.33). */
 final class UserJobLockTest extends DbTestCase {
 	use ProbesWriteLock;
 
@@ -54,7 +54,7 @@ final class UserJobLockTest extends DbTestCase {
 		return new \OC\Lock\DBLockingProvider($this->db, $time);
 	}
 
-	// spec: XMP-009.31
+	// spec: XMP-009.33
 	public function testAReadThatFailsInAStaleTransactionLeavesTheLockFree(): void {
 		$this->requireSqlite();
 		$clock = new FakeClock();

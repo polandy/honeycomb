@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { CopyFacts, MemberFacts, PictureFacts } from './copy-class.ts'
+import type { SKIPPED } from './tag-actions.ts'
 import type { FolderKind } from './trip-tag.ts'
 
 import axios from '@nextcloud/axios'
@@ -250,11 +251,12 @@ export interface TagRun {
 	readonly entries: readonly TagLogEntry[]
 }
 
-/** The tags to log for one picture before they are written. */
+/** The tags to log for one picture before they are written; `skipped` for a picture step 1 leaves as it is. */
 export interface TagLogItem {
 	readonly folderId: number
 	readonly fileId: number
 	readonly tags: readonly string[]
+	readonly action?: typeof SKIPPED
 }
 
 /**
@@ -283,31 +285,48 @@ function runOf(data: unknown): TagRun {
 	return data
 }
 
+/** Whether the value names a photo and its path. */
+function isPlacedPhoto(value: unknown): value is { fileId: number, path: string } {
+	return isRecord(value) && isInt(value.fileId) && isText(value.path)
+}
+
 /** Starts a tag run over the folders (SELFOLDERS-004). */
 export async function startTagRun(folderIds: readonly number[]): Promise<TagRun> {
 	const { data } = await axios.post<unknown>(generateUrl(`${BASE}/tag-runs`), { folders: folderIds })
 	return runOf(data)
 }
 
-/** Records the tags a chunk adds, before they are written. */
+/** Records the tags a group adds, before they are written; answers the run with the entries just recorded. */
 export async function logTagRun(runId: string, entries: readonly TagLogItem[]): Promise<TagRun> {
 	const { data } = await axios.post<unknown>(generateUrl(`${BASE}/tag-runs/${encodeURIComponent(runId)}/log`), { entries })
 	return runOf(data)
 }
 
-/** Marks the run's entries of the files removed, after their tags came off. */
-export async function removedTagRun(runId: string, fileIds: readonly number[]): Promise<TagRun> {
-	const { data } = await axios.post<unknown>(generateUrl(`${BASE}/tag-runs/${encodeURIComponent(runId)}/removed`), { fileIds })
+/** Marks the open entries of the files for the folders removed, of any run, after their tags came off; answers those entries. */
+export async function removedTagRun(runId: string, fileIds: readonly number[], folderIds: readonly number[]): Promise<TagRun> {
+	const { data } = await axios.post<unknown>(generateUrl(`${BASE}/tag-runs/${encodeURIComponent(runId)}/removed`), { fileIds, folders: folderIds })
 	return runOf(data)
 }
 
-/** The user's latest tag run, null without one. */
+/** The user's latest tag run with the open entries of every run for the folders of the last scan, null without one. */
 export async function latestTagRun(): Promise<TagRun | null> {
 	const { data } = await axios.get<unknown>(generateUrl(`${BASE}/tag-runs/latest`))
 	if (!isRecord(data) || !(data.run === null || isRun(data.run))) {
 		throw new ApiResponseError('The latest tag run came without its log; check the server\'s version.')
 	}
 	return data.run
+}
+
+/** Where the photos lie now, by file id; a photo that is gone is left out (SELFOLDERS-004.13). */
+export async function photoPlaces(fileIds: readonly number[]): Promise<ReadonlyMap<number, string>> {
+	if (fileIds.length === 0) {
+		return new Map()
+	}
+	const { data } = await axios.post<unknown>(generateUrl(`${BASE}/places`), { fileIds })
+	if (!isRecord(data) || !Array.isArray(data.places) || !data.places.every(isPlacedPhoto)) {
+		throw new ApiResponseError('The places of the photos came without a path each; check the server\'s version.')
+	}
+	return new Map(data.places.map((place) => [place.fileId, place.path]))
 }
 
 /** A file step 2 sends, at the etag the scan listed it. */

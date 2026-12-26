@@ -60,7 +60,7 @@ final class UserJobLockTest extends TestCase {
 		};
 	}
 
-	// spec: XMP-009.31
+	// spec: XMP-009.33
 	public function testRunsTheActionUnderTheLockAndFreesIt(): void {
 		$held = $this->lock()->run(self::KEY, fn (): array => $this->locks->held);
 
@@ -69,7 +69,7 @@ final class UserJobLockTest extends TestCase {
 		$this->assertSame([], $this->clock->waits);
 	}
 
-	// spec: XMP-009.31
+	// spec: XMP-009.33
 	public function testABusyDatabaseIsWaitedOutWhileTheLockIsTaken(): void {
 		$this->assertSame('read', $this->lock(new BusyDatabaseLocks($this->locks, busyAcquires: 2))->run(self::KEY, static fn (): string => 'read'));
 
@@ -77,7 +77,7 @@ final class UserJobLockTest extends TestCase {
 		$this->assertSame([], $this->locks->held);
 	}
 
-	// spec: XMP-009.31
+	// spec: XMP-009.33
 	public function testABusyDatabaseIsWaitedOutWhileTheLockIsFreed(): void {
 		$this->assertSame('read', $this->lock(new BusyDatabaseLocks($this->locks, busyReleases: 3))->run(self::KEY, static fn (): string => 'read'));
 
@@ -86,7 +86,7 @@ final class UserJobLockTest extends TestCase {
 		$this->assertSame([], $this->errors);
 	}
 
-	// spec: XMP-009.31
+	// spec: XMP-009.33
 	public function testALockTheDatabaseWouldNotFreeIsLoggedAndTheResultStands(): void {
 		$this->assertSame('read', $this->lock(new BusyDatabaseLocks($this->locks, busyReleases: self::RETRIES + 1))->run(self::KEY, static fn (): string => 'read'));
 
@@ -96,7 +96,7 @@ final class UserJobLockTest extends TestCase {
 		$this->assertInstanceOf(LockedException::class, $this->errors[0][1]['exception']);
 	}
 
-	// spec: XMP-009.31
+	// spec: XMP-009.33
 	public function testAnotherDatabaseErrorIsNotWaitedOut(): void {
 		$locks = new BusyDatabaseLocks($this->locks, busyReleases: 1, reason: Exception::REASON_SYNTAX_ERROR);
 		try {
@@ -108,7 +108,7 @@ final class UserJobLockTest extends TestCase {
 		$this->assertSame([], $this->clock->waits);
 	}
 
-	// spec: XMP-009.31
+	// spec: XMP-009.33
 	public function testTheTransactionsAFailedActionLeftOpenAreRolledBackBeforeTheLockIsFreed(): void {
 		try {
 			$this->lock()->run(self::KEY, $this->failingInTransactions(2));
@@ -120,7 +120,7 @@ final class UserJobLockTest extends TestCase {
 		$this->assertSame([], $this->locks->held);
 	}
 
-	// spec: XMP-009.31
+	// spec: XMP-009.33
 	public function testATransactionOfTheCallerIsLeftAlone(): void {
 		$this->transactions->open = 1;
 

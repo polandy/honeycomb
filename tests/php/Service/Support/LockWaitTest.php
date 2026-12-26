@@ -67,7 +67,7 @@ final class LockWaitTest extends TestCase {
 	}
 
 	/** @param Exception::REASON_* $reason */
-	// spec: DELETE-001.25, XMP-009.31
+	// spec: DELETE-001.25, XMP-009.33
 	#[DataProvider('busyReasons')]
 	public function testABusyDatabaseCountsAsAHeldLock(int $reason): void {
 		try {
