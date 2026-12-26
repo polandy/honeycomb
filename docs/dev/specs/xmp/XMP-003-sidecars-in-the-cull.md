@@ -38,14 +38,14 @@ next visit by its ETag, with the setting off too (.49).
 **Syncing (ADR 0056).** Each member row holds the ETag of its sidecar as honeycomb last knew it:
 every sidecar save names the members whose sidecar it is, and the server records the new ETag on
 their rows in the same request (XMP-002.21), with the setting on or off (.45), so a page closed
-before the answer leaves no older ETag behind. A visit compares each rateable picture with rows with each read
-sidecar, as the export does: where they agree, it records the ETags that differ (.46); where they
-differ and a member's sidecar has another ETag than its row's non-null one, the picture takes over
-what its sidecars state by the rules of *Reading*, saves it as rows without an undo step and
-without counting it, and with the setting on writes it to the sidecars that still differ (.47);
-where they differ and no sidecar changed, or none is known, it writes the row's state to the
-sidecars that differ, with the setting on (.48). A picture with a refused sidecar, or one not
-read, and a read-only picture are not synced (.49).
+before the answer leaves no older ETag behind. A visit compares each rateable picture with rows
+with each read sidecar, as the export does: where they agree, it records the ETags that differ
+(.46); where they differ and a member's sidecar has another ETag than its row's non-null one, the
+picture takes over what its sidecars state by the rules of *Reading*, saves it as rows without an
+undo step and without counting it, and with the setting on writes it to the sidecars that still
+differ (.47); where they differ and no sidecar changed, or none is known, it writes the row's state
+to the sidecars that differ, with the setting on (.48). A picture with a refused sidecar, or one
+not read, and a read-only picture are not synced (.49).
 Rating, colour label and tags are not taken over: they are always read from the sidecars.
 ***Write picks/rejects to XMP* (M8 PR 7):** the grid's ⋯ entry, shown with the number of sidecars
 to write (GRID-001.21), writes the flag and *Keep RAW* of every rateable

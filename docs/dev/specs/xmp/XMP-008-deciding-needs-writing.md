@@ -179,12 +179,12 @@ Withdrawn by ADR 0040 (M8 PR 3); .12 and .14 replace it.
   so the repeat is harmless and the first save still answers; a failed repeat is only logged); the
   waiting rows are sent at once, newest per file, as `keepalive` requests of at most
   `KEEPALIVE_ROWS` (400) rows each, so 1,000 rows go in three, and together with the repeats they
-  carry at most `KEEPALIVE_QUOTA` (60 KiB) of body, the browsers' shared keepalive budget; rows past
-  it wait in the queue and go out with the next save; a body is measured as it is sent, each row
-  with its statistics counts and each request with its save order; the hiding runs once until the page is shown
-  again, a row waiting is never sent twice, and saves queued after it wait until its requests
-  answer; a failed request takes back its rows like XMP-008.17 when the page is shown again, and is
-  lost with the page otherwise, so the next visit shows those photos undecided
+  carry at most `KEEPALIVE_QUOTA` (60 KiB) of body, the browsers' shared keepalive budget; rows
+  past it wait in the queue and go out with the next save; a body is measured as it is sent, each
+  row with its statistics counts and each request with its save order; the hiding runs once until
+  the page is shown again, a row waiting is never sent twice, and saves queued after it wait until
+  its requests answer; a failed request takes back its rows like XMP-008.17 when the page is shown
+  again, and is lost with the page otherwise, so the next visit shows those photos undecided
 
 ### XMP-008.21 – Hiding the page starts no read
 
