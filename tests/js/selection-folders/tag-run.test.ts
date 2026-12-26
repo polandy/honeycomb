@@ -164,6 +164,44 @@ describe('useTagRun', () => {
 		expect(run.report.value?.failed.map((failure) => [failure.fileId, failure.reason])).toEqual([[11, 'unsaved'], [12, 'unsaved']])
 	})
 
+	// spec: SELFOLDERS-005.15
+	it.each(['log', 'write'] as const)('keeps the photos of a group whose %s threw as not reached, until a retry handles them', async (broken) => {
+		let down = true
+		const setup = fake()
+		const deps: TagRunDeps = {
+			...setup.deps,
+			api: { ...setup.deps.api, log: async (id, items) => (down && broken === 'log' ? Promise.reject(new Error('down')) : setup.deps.api.log(id, items)) },
+			writeTags: async (pictures, change) => (down && broken === 'write' ? Promise.reject(new Error('down')) : setup.deps.writeTags(pictures, change)),
+		}
+		const run = make({ ...setup, deps })
+		await run.start(targets(2), [100])
+
+		expect(run.status.value).toBe('failed')
+		expect(run.unreached.value).toEqual(new Set(['100:1', '100:2']))
+		expect(run.failedIds.value).toEqual([])
+
+		down = false
+		await run.retryFailed()
+		expect(run.status.value).toBe('done')
+		expect(run.unreached.value).toEqual(new Set())
+	})
+
+	// spec: SELFOLDERS-005.15
+	it('leaves the photos of an earlier press handled when a second press throws', async () => {
+		let reads = 0
+		const setup = fake()
+		const run = make({ ...setup, deps: { ...setup.deps, read: async (pictures) => {
+			reads += 1
+			return reads === 2 ? Promise.reject(new Error('down')) : setup.deps.read(pictures)
+		} } })
+		await run.start(targets(2), [100])
+		await run.start(targets(2), [100])
+
+		expect(run.status.value).toBe('failed')
+		expect(run.unreached.value).toEqual(new Set())
+		expect(run.failedIds.value).toEqual([])
+	})
+
 	// spec: SELFOLDERS-004.7
 	it('removes exactly the logged tags, keeps the others, marks the entries removed and ends done', async () => {
 		const setup = fake({}, { 1: [TAG, 'Italy'], 2: [TAG, 'Derivative'] })

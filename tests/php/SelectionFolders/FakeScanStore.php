@@ -169,6 +169,14 @@ final class FakeScanStore implements ScanStore {
 	}
 
 	#[\Override]
+	public function trashedFolders(string $userId): array {
+		$trashed = array_filter(array_merge(...array_values($this->log[$userId] ?? [])), static fn (LogEntry $e): bool => $e->action === LogEntry::TRASHED);
+		$ids = array_values(array_unique(array_map(static fn (LogEntry $e): int => $e->folderId, $trashed)));
+		sort($ids);
+		return $ids;
+	}
+
+	#[\Override]
 	public function photoFileIds(string $userId, array $fileIds): array {
 		return array_values(array_filter($fileIds, fn (int $id): bool => isset($this->files[$userId][$id])));
 	}

@@ -11,10 +11,10 @@ use OCA\Honeycomb\SelectionFolders\LogEntry;
 use OCA\Honeycomb\SelectionFolders\ResolvedFolders;
 use PHPUnit\Framework\TestCase;
 
-/** The folders the latest tag run resolved release the duplicates lock (SELFOLDERS-001.14, DUPLICATES-006.14). */
+/** The folders step 2 ever moved a copy out of release the duplicates lock (SELFOLDERS-001.14, DUPLICATES-006.14). */
 final class ResolvedFoldersTest extends TestCase {
 	// spec: SELFOLDERS-001.14
-	public function testOnlyAFolderWithATrashedCopyInTheLatestRunIsReleased(): void {
+	public function testEveryFolderWithATrashedCopyInAnyRunIsReleased(): void {
 		$store = new FakeScanStore();
 		$store->startRun('alice', 'old', [7], 1);
 		$store->logTags('alice', 'old', [new LogEntry(7, 70, [], LogEntry::TRASHED, 1, null)]);
@@ -28,7 +28,18 @@ final class ResolvedFoldersTest extends TestCase {
 		$store->startRun('bob', 'other', [11], 2);
 		$store->logTags('bob', 'other', [new LogEntry(11, 110, [], LogEntry::TRASHED, 2, null)]);
 
-		$this->assertSame([9, 10], (new ResolvedFolders($store))->released('alice'));
+		$this->assertSame([7, 9, 10], (new ResolvedFolders($store))->released('alice'));
+	}
+
+	// spec: SELFOLDERS-001.14, DUPLICATES-006.14
+	public function testACopyTrashedUnderAnOlderRunReleasesItsFolder(): void {
+		$store = new FakeScanStore();
+		$store->startRun('alice', 'first', [7], 1);
+		$store->logTags('alice', 'first', [new LogEntry(7, 1, ['Selektion/Rom'], LogEntry::TAGGED, 1, null)]);
+		$store->startRun('alice', 'second', [7], 2);
+		$store->logTags('alice', 'first', [new LogEntry(7, 70, [], LogEntry::TRASHED, 3, null)]);
+
+		$this->assertSame([7], (new ResolvedFolders($store))->released('alice'));
 	}
 
 	// spec: SELFOLDERS-001.14

@@ -112,7 +112,7 @@ describe('step2Unlocked', () => {
 
 		expect(step2Unlocked(folders, held, false)).toBe(true)
 		expect(step2Unlocked(folders, run(ALL.slice(1)), false)).toBe(false)
-		expect(step2Unlocked(folders, run(ALL.slice(1)), false, new Set([10]))).toBe(true)
+		expect(step2Unlocked(folders, run(ALL.slice(1)), false, { ...NO_FACTS, failed: new Set([10]) })).toBe(true)
 	})
 
 	// spec: SELFOLDERS-005.1

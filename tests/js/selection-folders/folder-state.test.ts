@@ -5,6 +5,7 @@ import type { TagLogEntry, TagRun } from '../../../src/selection-folders/selecti
 import { describe, expect, it } from 'vitest'
 import { folderState, resolvedIds, resultCard } from '../../../src/selection-folders/folder-state.ts'
 import { previewOf } from '../../../src/selection-folders/preview-model.ts'
+import { NO_FACTS } from '../../../src/selection-folders/trash-plan.ts'
 import { copyFacts, latest, latestWithEtags, member } from './selection-folders-fixtures.ts'
 
 /** A run that tagged the files 10, 11, 12, 3 and 13 of folder 100, not the photo of folder 200, and trashed the copies in `trashed` of folder 100. */
@@ -76,10 +77,18 @@ describe('a folder with nothing to trash', () => {
 
 	// spec: SELFOLDERS-006.10
 	it('is done when the only copies left are held back, as their originals failed or cannot be checked', () => {
-		const facts = { failed: new Set([10]), checkable: (path: string) => !path.includes('IMG_3111') }
+		const facts = { ...NO_FACTS, failed: new Set([10]), checkable: (path: string) => !path.includes('IMG_3111') }
 
 		expect(folderState(previews()[0]!, run([]), new Set(), facts)).toMatchObject({ kind: 'nothingToTrash' })
 		expect(resultCard([previews()[0]!], run([]), facts)?.stays).toMatchObject({ heldBack: 2 })
+	})
+
+	// spec: SELFOLDERS-005.15
+	it('waits while a photo was logged but an error kept step 1 from writing it', () => {
+		const ended = log(row(12), row(3), row(13), row(6))
+
+		expect(folderState(quiet(), ended, new Set(), { ...NO_FACTS, unreached: new Set(['100:13']) })).toEqual({ kind: 'waiting' })
+		expect(folderState(quiet(), ended, new Set(), { ...NO_FACTS, unreached: new Set(['200:13']) })).toMatchObject({ kind: 'nothingToTrash' })
 	})
 
 	// spec: SELFOLDERS-006.10

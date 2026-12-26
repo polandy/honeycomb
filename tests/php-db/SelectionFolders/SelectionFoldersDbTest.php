@@ -239,6 +239,20 @@ final class SelectionFoldersDbTest extends DbTestCase {
 		$this->assertSame([], $mapper->folderEntries('anna', []));
 	}
 
+	// spec: SELFOLDERS-001.14
+	public function testTheFoldersWithATrashedCopyComeFromEveryRunOfThatUserOnce(): void {
+		$mapper = $this->mapper();
+		$mapper->startRun('anna', 'run1', [100, 200, 300], 10);
+		$mapper->startRun('anna', 'run2', [300], 20);
+		$mapper->logTags('anna', 'run1', [new LogEntry(200, 7, [], LogEntry::TRASHED, 11, null), new LogEntry(200, 8, [], LogEntry::TRASHED, 11, null), new LogEntry(300, 1, ['Selektion/x'], LogEntry::TAGGED, 11, null)]);
+		$mapper->logTags('anna', 'run2', [new LogEntry(100, 9, [], LogEntry::TRASHED, 21, null)]);
+		$mapper->startRun('bert', 'run3', [400], 30);
+		$mapper->logTags('bert', 'run3', [new LogEntry(400, 7, [], LogEntry::TRASHED, 31, null)]);
+
+		$this->assertSame([100, 200], $mapper->trashedFolders('anna'));
+		$this->assertSame([], $mapper->trashedFolders('carl'));
+	}
+
 	// spec: SELFOLDERS-005.4
 	public function testForgettingCopiesDropsTheirPairsAndFilesOfThatUserOnly(): void {
 		$mapper = $this->mapper();
