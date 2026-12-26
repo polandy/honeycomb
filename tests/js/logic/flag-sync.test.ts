@@ -95,6 +95,64 @@ describe('flagSync', () => {
 		expect(result.plan.pictures).toEqual([unchanged, neverKnown])
 	})
 
+	// spec: XMP-003.60
+	it.each(['picked', 'rejected'] as const)('takes over a %s sidecar appearing after an unflagged row without an ETag', (flag) => {
+		const picture = jpeg(1, 'unflagged', null)
+
+		const result = sync([picture], byId(row(101, 'etag-101', { flag })), new Map([[picture, { ...UNDECIDED, flag }]]))
+
+		expect(result.takenOver).toEqual([{ picture, flag: { flag, keepRaw: false } }])
+		expect(result.etags).toEqual([{ fileId: 1, sidecarEtag: 'etag-101' }])
+		expect(result.plan.pictures).toEqual([])
+	})
+
+	// spec: XMP-003.60
+	it.each([true, false])('takes over a sidecar stating only Keep RAW for an undecided pair without an ETag (write back %s)', (writeBack) => {
+		const pair = pictureOf(
+			listingEntry(1, '/P/IMG_1.NEF', { mime: 'image/x-nikon-nef', flag: 'unflagged', keepRaw: false, flagUpdated: 5, sidecarEtag: null }),
+			listingEntry(2, '/P/IMG_1.JPG', { flag: 'unflagged', keepRaw: false, flagUpdated: 5, sidecarEtag: null }),
+			listingEntry(11, '/P/IMG_1.NEF.xmp', { etag: 'e1' }),
+		)
+		const stated = new Map([[pair, { ...UNDECIDED, keepRaw: true }]])
+
+		const result = sync([pair], byId(row(11, 'e1', { keepRaw: true })), stated, new Map(), writeBack)
+
+		expect(result.takenOver).toEqual([{ picture: pair, flag: { flag: 'unflagged', keepRaw: true } }])
+		expect(result.etags).toEqual([{ fileId: 1, sidecarEtag: 'e1' }])
+		// With the setting on, only the JPEG's missing sidecar is still to be written.
+		expect(result.plan.pictures).toEqual(writeBack ? [pair] : [])
+		expect(result.plan.files).toBe(writeBack ? 1 : 0)
+	})
+
+	// spec: XMP-003.60
+	it('writes Keep RAW of an unflagged pair over a sidecar appearing without an ETag', () => {
+		const pair = pictureOf(
+			listingEntry(1, '/P/IMG_1.NEF', { mime: 'image/x-nikon-nef', flag: 'unflagged', keepRaw: true, flagUpdated: 5, sidecarEtag: null }),
+			listingEntry(2, '/P/IMG_1.JPG', { flag: 'unflagged', keepRaw: true, flagUpdated: 5, sidecarEtag: null }),
+			listingEntry(11, '/P/IMG_1.NEF.xmp', { etag: 'e1' }),
+		)
+
+		const result = sync([pair], byId(row(11, 'e1', { flag: 'picked' })), new Map([[pair, PICKED]]))
+
+		expect(result.takenOver).toEqual([])
+		expect(result.plan.pictures).toEqual([pair])
+	})
+
+	// spec: XMP-003.60
+	it('keeps the unflag over an unchanged sidecar when a new one states no flag', () => {
+		const pair = pictureOf(
+			listingEntry(1, '/P/IMG_1.NEF', { mime: 'image/x-nikon-nef', flag: 'unflagged', keepRaw: false, flagUpdated: 5, sidecarEtag: 'e1' }),
+			listingEntry(2, '/P/IMG_1.JPG', { flag: 'unflagged', keepRaw: false, flagUpdated: 5, sidecarEtag: null }),
+			listingEntry(11, '/P/IMG_1.NEF.xmp', { etag: 'e1' }),
+			listingEntry(12, '/P/IMG_1.JPG.xmp', { etag: 'j1' }),
+		)
+
+		const result = sync([pair], byId(row(11, 'e1', { flag: 'picked' }), row(12, 'j1', { rating: 3 })), new Map([[pair, PICKED]]))
+
+		expect(result.takenOver).toEqual([])
+		expect(result.plan.pictures).toEqual([pair])
+	})
+
 	// spec: XMP-003.48
 	it('creates the sidecar of a flagged picture without one, not of an unflagged one', () => {
 		const flagged = jpeg(1, 'picked', null, null)

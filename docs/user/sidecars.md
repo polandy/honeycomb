@@ -64,8 +64,9 @@ scan of the folder.
 - **Between two culls.** When you open a folder set, honeycomb takes over the decisions in the
   sidecars of photos it has no decision for yet. For a photo you already decided, honeycomb
   remembers which version of each sidecar it last wrote or read. If digiKam changed the pick,
-  reject or *Keep RAW* since, honeycomb takes it over and writes it to the photo's other sidecars;
-  if not, it writes its own decision to the sidecars that differ. So when both changed, digiKam's
+  reject or *Keep RAW* since, honeycomb takes it over and writes it to the photo's other sidecars.
+  It does the same for a sidecar it never saw, where the photo is unflagged without *Keep RAW*.
+  Otherwise it writes its own decision to the sidecars that differ. So when both changed, digiKam's
   wins. With *Write picks, rejects and Keep RAW to XMP sidecars* off, honeycomb still takes over a
   change made on the desktop, but writes nothing to the sidecars; where nothing changed it keeps
   its own decision. Photos in folders you may only read are left as they are.
