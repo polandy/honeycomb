@@ -101,6 +101,19 @@ final class FileCacheLibraryTest extends DbTestCase {
 		$this->assertSame($this->folderAt('Photos/2024/Trip')->getEtag(), $folders[3]->etag);
 	}
 
+	// spec: DUPLICATES-006.14
+	public function testEveryPhotoBelowCountsHiddenAndDeniedOnesOfThisFolderOnly(): void {
+		$ids = $this->files(['My_Photos/a.jpg', 'My_Photos/.b.jpg', 'My_Photos/.sub/c.jpg', 'My_Photos/secret/d.jpg', 'My_Photos/clip.mp4', 'My_Photos/a.jpg.xmp', 'my_photos/e.jpg', 'My_Photos 2/f.jpg', 'MyXPhotos/g.jpg']);
+		$root = $this->behindAcl($this->folderAt('My_Photos'), ['secret' => 0]);
+
+		$found = array_column($this->library()->everyPhotoBelow($root), 'name', 'fileId');
+		ksort($found);
+
+		$expected = [$ids['My_Photos/a.jpg'] => 'a.jpg', $ids['My_Photos/.b.jpg'] => '.b.jpg', $ids['My_Photos/.sub/c.jpg'] => 'c.jpg', $ids['My_Photos/secret/d.jpg'] => 'd.jpg'];
+		ksort($expected);
+		$this->assertSame($expected, $found);
+	}
+
 	// spec: FOLDERS-005.12
 	public function testListsNoHiddenFolderBelowARootNamedWithAWildcard(): void {
 		$this->files(['My_Photos/a.jpg', 'My_Photos/.dtrash/x.jpg', 'My_Photos/.dtrash/Sub/y.jpg', 'My_Photos/2024/b.jpg', 'My_Photos/2024/.thumbs/z.jpg', '100%/c.jpg', '100%/.dtrash/x.jpg']);

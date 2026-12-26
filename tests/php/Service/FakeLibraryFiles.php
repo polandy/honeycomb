@@ -57,7 +57,7 @@ final class FakeLibraryFiles implements LibraryFiles {
 		return array_values(array_filter($this->sidecars, static fn (array $file): bool => in_array($file['parent'], $folderIds, true)));
 	}
 
-	/** @return list<array{fileId: int, parent: int, name: string}> */
+	#[\Override]
 	public function everyPhotoBelow(Folder $root): array {
 		return $this->everyPhoto;
 	}
