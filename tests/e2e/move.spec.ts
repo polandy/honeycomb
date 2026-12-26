@@ -86,3 +86,33 @@ test('moves the digiKam and darktable sidecars under the names those programs re
 		await putSettings(page, E2E_SETTINGS)
 	}
 })
+
+// spec: MOVE-004.42
+test('takes along a sidecar another program wrote after the folder was opened', async ({ page }) => {
+	await page.goto('/index.php/apps/honeycomb/')
+	const id = randomUUID().slice(0, 8)
+	const [folder, target] = [`Late ${id}`, `Late out ${id}`]
+	await createFolder(page, folder)
+	await createFolder(page, target)
+	await upload(page, `${folder}/IMG_0001.jpg`, JPEG)
+	await upload(page, `${folder}/IMG_0002.jpg`, JPEG)
+	await cullFolder(page, folder)
+	const grid = page.getByRole('grid', { name: 'Photos' })
+	await page.getByRole('button', { name: 'Select', exact: true }).click()
+	await grid.getByRole('gridcell', { name: 'IMG_0001' }).click()
+	await pressBarAction(page, 'Move…')
+	const dialog = page.getByRole('dialog', { name: 'Move 1 photo' })
+	await dialog.getByRole('textbox', { name: 'Job code' }).fill('Trip')
+	await chooseTarget(dialog, target)
+	await toConfirm(dialog)
+	await upload(page, `${folder}/IMG_0001.jpg.xmp`, pickLabel(0))
+
+	await dialog.getByRole('button', { name: 'Move 1 file' }).click()
+
+	const toast = page.getByRole('status').filter({ hasText: `Moved IMG_0001 to ${target}` })
+	await expect(toast).toBeVisible()
+	expect(await exists(page, `${folder}/IMG_0001.jpg.xmp`)).toBe(false)
+	await toast.getByRole('button', { name: 'Undo' }).click()
+	await expect(page.getByRole('status').filter({ hasText: 'Moved 2 files back' })).toBeVisible()
+	expect(await exists(page, `${folder}/IMG_0001.jpg.xmp`)).toBe(true)
+})
