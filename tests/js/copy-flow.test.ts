@@ -20,7 +20,7 @@ const [FULL, SECOND] = picturesOf([
 	listingEntry(4, '/In/B.JPG', { size: 20 }),
 ]) as [Picture<ListingEntry>, Picture<ListingEntry>]
 
-const PROBE: CopyProbe = { target: '/Sorted', writable: true, freeBytes: null, neededBytes: 130, fits: true, inLibrary: true, existing: [] }
+const PROBE: CopyProbe = { target: '/Sorted', writable: true, freeBytes: null, neededBytes: 130, fits: true, inLibrary: true, existing: [], notPermitted: 0 }
 const JOB: CopyJob = { id: 5, state: 'running', reason: null, target: '/Sorted', what: 'whole', conflict: 'suffix', writeDecisions: false, total: 2, counts: { pending: 2, copied: 0, skipped: 0, failed: 0, undone: 0 }, photos: [], createdAt: 1, updatedAt: 1 }
 
 /** A call that fails with the error. */
@@ -118,6 +118,21 @@ describe('useCopyFlow', () => {
 		await flushPromises()
 		expect(full.flow.noRoom.value).toBe(true)
 		expect(full.flow.ready.value).toBe(false)
+	})
+	// spec: MOVE-006.37
+	it('is ready while one photo may be copied, not when the share refuses every one', async () => {
+		const some = flowOf({ probe: vi.fn(async () => ({ ...PROBE, notPermitted: 1 })) })
+		some.flow.open([FULL, SECOND])
+		some.flow.choose('/Sorted')
+		await flushPromises()
+		expect(some.flow.notPermitted.value).toBe(1)
+		expect(some.flow.ready.value).toBe(true)
+
+		const none = flowOf({ probe: vi.fn(async () => ({ ...PROBE, notPermitted: 2 })) })
+		none.flow.open([FULL, SECOND])
+		none.flow.choose('/Sorted')
+		await flushPromises()
+		expect(none.flow.ready.value).toBe(false)
 	})
 	// spec: MOVE-006.27
 	it('is not ready, and asks nothing, for a choice that has nothing to copy', async () => {

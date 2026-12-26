@@ -7,9 +7,10 @@ import { randomUUID } from 'node:crypto'
 import { ADMIN } from './admin.ts'
 import { chooseCopyTarget, clearCopyJobs, copyStarted, copyUndone, openCopy, runCopyJobs, seedPhotos } from './copy.ts'
 import { cullFolder, putSettings } from './cull.ts'
-import { apiHeaders, createFolder, entryCount, exists, JPEG, RAW, trashLocations, upload } from './files.ts'
+import { apiHeaders, createFolder, entryCount, etagOf, exists, folderIdOf, JPEG, RAW, trashLocations, upload } from './files.ts'
 import { pressBarAction } from './selection-bar.ts'
-import { occ, PORT } from './server.ts'
+import { deleteUser, occ, PORT } from './server.ts'
+import { expectDialogFits } from './viewports.ts'
 
 // The fewest photos that make a copy a big job, which shows the strip.
 const MANY = 20
@@ -131,6 +132,65 @@ test('reports the photos a forced failure left', async ({ page }) => {
 	const panel = page.getByRole('dialog', { name: `Copied to ${target}` })
 	await expect(panel.getByRole('list', { name: 'Photos that failed' })).toContainText('IMG_0007.jpg')
 	expect(await entryCount(page, target)).toBe(MANY - 1)
+})
+
+/** A folder `ViewOnly <id>` with one JPEG that a new user shares with the admin, download off. */
+async function shareWithoutDownload(id: string) {
+	const sharer = { username: `sharer-${id}`, password: `e2e-${randomUUID()}` }
+	occ(['user:add', '--password-from-env', sharer.username], { OC_PASS: sharer.password })
+	const api: APIRequestContext = await request.newContext({ baseURL: `http://127.0.0.1:${PORT}`, httpCredentials: { ...sharer, send: 'always' }, extraHTTPHeaders: { 'OCS-APIRequest': 'true' } })
+	const shared = `ViewOnly ${id}`
+	const dav = `/remote.php/dav/files/${sharer.username}/${shared}`
+	expect((await api.fetch(dav, { method: 'MKCOL' })).status()).toBe(201)
+	expect((await api.put(`${dav}/IMG_0001.jpg`, { data: JPEG })).status()).toBeLessThan(300)
+	const attributes = JSON.stringify([{ scope: 'permissions', key: 'download', value: false }])
+	const share = await api.post('/ocs/v2.php/apps/files_sharing/api/v1/shares?format=json', { data: { path: `/${shared}`, shareWith: ADMIN.username, shareType: 0, permissions: 1, attributes } })
+	expect(share.status(), await share.text()).toBe(200)
+	await api.dispose()
+	return { sharer, shared }
+}
+
+// spec: MOVE-006.37
+test('the copy dialog names a photo of a share without download and does not copy it', async ({ page }) => {
+	const id = randomUUID().slice(0, 8)
+	const { sharer, shared } = await shareWithoutDownload(id)
+	const target = `CopyOut ${id}`
+	await page.goto('/index.php/apps/honeycomb/')
+	await createFolder(page, target)
+	await cullFolder(page, shared)
+	const dialog = await openCopy(page, ['IMG_0001'], 'Copy 1 photo')
+	await pressBarAction(page, 'Copy…')
+	await chooseCopyTarget(dialog, target, 'Library')
+
+	await expect(dialog).toContainText('1 photo is in a share without download and is not copied.')
+	await expect(dialog.getByRole('button', { name: 'Copy 1 file' })).toBeDisabled()
+	await expectDialogFits(page, dialog, 'copy-share-without-download')
+	await deleteUser(sharer.username, page)
+})
+
+// spec: MOVE-006.37, DOWNLOAD-001.19, IMAGES-001.27
+test('the server hands out no original of a share without download, by copy, download or full image', async ({ page }) => {
+	const id = randomUUID().slice(0, 8)
+	const { sharer, shared } = await shareWithoutDownload(id)
+	const [target, photo] = [`CopyOut ${id}`, `${shared}/IMG_0001.jpg`]
+	await page.goto('/index.php/apps/honeycomb/')
+	await createFolder(page, target)
+	const [headers, fileId, etag] = [await apiHeaders(page), await folderIdOf(page, photo), await etagOf(page, photo)]
+	const app = '/index.php/apps/honeycomb/api/v1'
+
+	const check = await page.request.post(`${app}/download/check`, { headers, data: { pictures: [[fileId]] } })
+	expect([check.status(), await check.json()]).toEqual([404, { error: 'image-not-found' }])
+	const full = await page.request.get(`${app}/image?fileId=${fileId}&size=0`, { headers })
+	expect(full.status()).toBe(200)
+	expect((await full.body()).equals(JPEG)).toBe(false)
+	const started = await page.request.post(`${app}/copy/jobs`, { headers, data: { target: `/${target}`, what: 'whole', conflict: 'suffix', pictures: [{ files: [{ fileId, etag, kind: 'rendered' }] }] } })
+	expect(started.status(), await started.text()).toBe(200)
+	runCopyJobs()
+	const { id: jobId } = await started.json() as { id: number }
+	const job = await page.request.get(`${app}/copy/jobs/${jobId}`, { headers })
+	expect(await job.json()).toMatchObject({ state: 'done', photos: [{ result: 'failed', files: [{ reason: 'notPermitted' }] }] })
+	expect(await entryCount(page, target)).toBe(0)
+	await deleteUser(sharer.username, page)
 })
 
 // spec: MOVE-006.30

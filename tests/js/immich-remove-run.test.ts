@@ -185,6 +185,7 @@ describe('the removal from Immich', () => {
 	it('words each state and reason of a picture', () => {
 		expect((['waiting', 'removing', 'removed', 'kept', 'notRemoved'] as const).map((state) => removalItemText({ key: 'k', label: 'l', assetIds: ['a'], state, reason: null }))).toEqual(['Waiting', 'Rechecking and moving to Immich’s trash', '✓ In Immich’s trash', 'Stays in Immich', 'Not removed'])
 		expect(removalReasonText('changed')).toBe('The copy in Nextcloud changed; kept in Immich.')
+		expect(removalReasonText('notCopied')).toBe('Not every part of it has a verified copy; kept in Immich.')
 		expect(new Set(REMOVAL_REASONS.map(removalReasonText)).size).toBe(REMOVAL_REASONS.length)
 	})
 })

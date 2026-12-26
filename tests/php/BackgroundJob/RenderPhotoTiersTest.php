@@ -15,6 +15,7 @@ use OCA\Honeycomb\Service\Lifecycle\BackgroundJobName;
 use OCA\Honeycomb\Service\Lifecycle\JobRuns;
 use OCA\Honeycomb\Tests\Service\AppConfigStub;
 use OCA\Honeycomb\Tests\Service\FakePreviewLock;
+use OCA\Honeycomb\Tests\Service\SharedStorages;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\Files\File;
 use OCP\Files\Folder;
@@ -30,6 +31,7 @@ use Psr\Log\LoggerInterface;
 
 final class RenderPhotoTiersTest extends TestCase {
 	use AppConfigStub;
+	use SharedStorages;
 
 	private ?JobRuns $runs = null;
 
@@ -44,6 +46,7 @@ final class RenderPhotoTiersTest extends TestCase {
 		$photo->method('getName')->willReturn('IMG_0001.jpg');
 		$photo->method('getMimetype')->willReturn('image/jpeg');
 		$photo->method('isReadable')->willReturn(true);
+		$photo->method('getStorage')->willReturn($this->ownStorage());
 		$userFolder = $this->createStub(Folder::class);
 		$userFolder->method('getFirstNodeById')->willReturnCallback(static fn (int $id): ?Node => $id === 7 ? $photo : null);
 		$root = $this->createStub(IRootFolder::class);
