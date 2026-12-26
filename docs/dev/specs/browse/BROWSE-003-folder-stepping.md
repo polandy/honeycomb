@@ -52,7 +52,10 @@ tap away, in the loupe and in the grid, without going back to the tree.
   done line and "End of the library." or "No open folder is left.". When the read fails, the card
   shows no next or previous folder and says "The folders could not be read."; when the tree turns
   out not to hold the folder, there is no end here and the card closes on the last photo
-  (BROWSE-003.29, .30).
+  (BROWSE-003.29, .30). A folder the tree already holds, with no next folder known while the scan
+  still runs or after it failed, ends the same way, since folders may still follow: its card and row
+  keep the previous folder, claim neither "End of the library." nor "No open folder is left.", and
+  the answer or the failure fills in as above (BROWSE-003.31).
 - **Mark done at the end.** Where the grid offers *Mark done* for the open folder (FOLDERS-008,
   the same write, toast, *Undo* and *Reopen*), the end card and the end row offer it too, so
   finishing a folder and moving on is one place:
@@ -358,6 +361,17 @@ and .24 (FOLDERS-008.35).
   next or previous folder, and says "The folders could not be read." in place of "End of the
   library."; a card opened after the failure shows the same
 
+### BROWSE-003.31 – A scan still running never ends the library
+
+- **Given** a folder the tree holds with no next folder that is not done, for example a library root
+  not summarised yet, while the scan runs
+- **When** the user reaches its end, and then the scan ends
+- **Then** the card reads "End of ⟨folder⟩." with placeholders, *Back to the last photo* and the
+  previous folder if one is known, and neither it nor the end row says "End of the library." or
+  "No open folder is left."; the finished scan fills in as in BROWSE-003.29, and a failed one as in
+  BROWSE-003.30, keeping the previous folder. A next folder the scan has already reached is offered
+  at once
+
 ## Out of scope
 
 - A "previous folder" card at the top of a folder: later.
@@ -380,3 +394,4 @@ and .24 (FOLDERS-008.35).
 | 2026-12-21 | The end row shows no key caps below 600 px (BROWSE-003.24, honeycomb-606). |
 | 2026-12-25 | On a phone the grid keeps room past the end row for a job strip (BROWSE-003.28, honeycomb-718). |
 | 2026-12-26 | The end card shows at once while the folder tree is read, and ends without a next folder when the read fails (BROWSE-003.29, .30, honeycomb-774). |
+| 2026-12-26 | While the scan runs or after it failed, an end without a next folder does not claim the library's end (BROWSE-003.31, honeycomb-802). |
