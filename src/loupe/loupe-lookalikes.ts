@@ -31,9 +31,44 @@ export type LookalikeState<T>
 /** The injected time: runs `run` after `ms` and returns the function that cancels it. */
 export interface LookalikeClock { after: (ms: number, run: () => void) => () => void }
 
+/** The places of the open requests: `LOOKALIKE_OPEN_MAX` for all look-ups that share them. */
+export interface LookalikePlaces {
+	/** Runs `run` in a place, now or once one is free; returns the function that gives up waiting. */
+	take: (run: () => void) => () => void
+	/** Gives a place back, to the one waiting longest. */
+	free: () => void
+}
+
+/** Creates the places, shared by every loupe of a page, as a closed loupe's requests run on (LOUPE-005.28). */
+export function createLookalikePlaces(): LookalikePlaces {
+	const waiting = new Set<() => void>()
+	let taken = 0
+	return {
+		take(run) {
+			if (taken < LOOKALIKE_OPEN_MAX) {
+				taken++
+				run()
+				return () => undefined
+			}
+			waiting.add(run)
+			return () => waiting.delete(run)
+		},
+		free() {
+			const [next] = waiting
+			if (next === undefined) {
+				taken--
+			} else {
+				waiting.delete(next)
+				next()
+			}
+		},
+	}
+}
+
 /** What the look-up needs from outside. */
 export interface LookalikeDeps<T> {
 	readonly clock: LookalikeClock
+	readonly places: LookalikePlaces
 	/** Asks the server; rejects on failure. Never aborted: the server computes on after an abort, and only the answer tells that it ended. */
 	readonly fetch: (fileId: number) => Promise<T>
 	/** Whether a rejection means that the server turned the look-up away for now. */
@@ -55,9 +90,8 @@ export function createLookalikeLookup<T>(deps: LookalikeDeps<T>) {
 	const open = new Set<OpenRequest>()
 	let current: LookalikeKey | null = null
 	let state: LookalikeState<T> = { phase: LOOKALIKE_PHASE.IDLE }
-	let cancelTimer: (() => void) | null = null
-	/** The shown photo is due, but the server has not ended enough requests yet. */
-	let isDue = false
+	/** Cancels the timer or the wait for a place of the photo shown. */
+	let cancelPlan: (() => void) | null = null
 
 	/** Stores the state and tells every listener. */
 	function set(next: LookalikeState<T>): void {
@@ -69,28 +103,21 @@ export function createLookalikeLookup<T>(deps: LookalikeDeps<T>) {
 
 	/** Forgets what was planned for the photo shown so far; its request runs on. */
 	function stop(): void {
-		cancelTimer?.()
-		cancelTimer = null
-		isDue = false
+		cancelPlan?.()
+		cancelPlan = null
 	}
 
 	/** Asks for `key` after `ms`. */
 	function askAfter(ms: number, key: LookalikeKey): void {
-		cancelTimer = deps.clock.after(ms, () => {
-			cancelTimer = null
-			ask(key)
-		})
+		cancelPlan = deps.clock.after(ms, () => ask(key))
 	}
 
 	/** Whether an open request will still answer for `key`. */
 	const isAsked = (key: LookalikeKey) => [...open].some((request) => !request.dropped && isSame(request.key, key))
 
-	/** Asks for the shown photo `key`, once fewer than `LOOKALIKE_OPEN_MAX` requests are open. */
+	/** Asks for the shown photo `key`, once a place is free. */
 	function ask(key: LookalikeKey): void {
-		isDue = open.size >= LOOKALIKE_OPEN_MAX
-		if (!isDue) {
-			send(key)
-		}
+		cancelPlan = deps.places.take(() => send(key))
 		if (state.phase !== LOOKALIKE_PHASE.CHECKING) {
 			set({ phase: LOOKALIKE_PHASE.CHECKING })
 		}
@@ -117,11 +144,7 @@ export function createLookalikeLookup<T>(deps: LookalikeDeps<T>) {
 			} else {
 				set({ phase: LOOKALIKE_PHASE.FAILED })
 			}
-		}).finally(() => {
-			if (isDue && current !== null) {
-				ask(current)
-			}
-		})
+		}).finally(deps.places.free)
 	}
 
 	/** Starts the look-up of `key`: from the cache, with the request already open for it, or after the dwell. */

@@ -132,7 +132,7 @@ final class PhotoCopyFinder {
 			if ($hashes !== []) {
 				$visuals ??= $this->visuals($folderIds);
 				$proceed();
-				$candidates += self::close($hashes, $visuals);
+				$candidates += DuplicateLinks::near($hashes, $visuals);
 			}
 			$candidates = array_diff_key($candidates, $reached);
 			$pictures->need($candidates);
@@ -171,25 +171,5 @@ final class PhotoCopyFinder {
 			$visuals[$row['parent']][$row['fileId']] = VisualHash::toInteger($row['hash']);
 		}
 		return $visuals;
-	}
-
-	/**
-	 * The folder ids of the files within the same-image distance of one of `$hashes`, by file id.
-	 * @param list<string> $hashes
-	 * @param array<int, array<int, int>> $visuals
-	 * @return array<int, int>
-	 */
-	private static function close(array $hashes, array $visuals): array {
-		$close = [];
-		foreach (array_unique(array_map(VisualHash::toInteger(...), $hashes)) as $from) {
-			foreach ($visuals as $folderId => $files) {
-				foreach ($files as $fileId => $hash) {
-					if (VisualHash::integersApart($from, $hash) <= DuplicateLinks::SAME_IMAGE_BITS) {
-						$close[$fileId] = $folderId;
-					}
-				}
-			}
-		}
-		return $close;
 	}
 }

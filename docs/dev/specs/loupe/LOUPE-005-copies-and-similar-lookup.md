@@ -27,10 +27,10 @@ server would compute on, and only the answer tells the page that it ended. An an
 after that is dropped and never replaces the state of the photo now shown. Paging back to a photo
 whose request is still open waits for that one.
 
-**The bound.** At most two requests are open: one the server computes and a newer one, which makes the
-server end the older (DUPLICATES-009). While both are open, the photo now shown is *checking*, and its
-request is sent as soon as one of them ends. The newest photo wins; the ones in between are never
-asked for.
+**The bound.** At most two requests of a page are open, also over closing and opening the loupe: one
+the server computes and a newer one, which makes the server end the older (DUPLICATES-009). While
+both are open, the photo now shown is *checking*, and its request is sent as soon as one of them
+ends. The newest photo wins; the ones in between are never asked for.
 
 **Turned away.** An answer `busy` (another tab or device looks up, or a newer request took the
 place) is no failure: the state stays *checking*, and the page asks again after 1 s if the photo is
@@ -386,6 +386,7 @@ id, the row reads "Selection folder: keep or remove it in Files." without a butt
 - **Then** until then two requests were sent, all naming the same page; now one more is sent, for the
   last photo, and it gets its answer; none is sent for the photos in between, and paging back to a
   photo whose request is open sends none
+- **And** the requests of a closed loupe count, so one opened again waits for a place too
 
 ### LOUPE-005.29 – A look-up turned away is asked again
 
@@ -394,6 +395,12 @@ id, the row reads "Selection folder: keep or remove it in Files." without a butt
 - **Then** the loupe never said *Check failed* but *Checking…*, and the page asks again, as often as
   needed, until the answer is there; it does not ask once another photo is shown or the loupe is
   closed
+
+### LOUPE-005.30 – A request without an answer is given up
+
+- **Given** a look-up whose connection is lost
+- **When** 2 minutes pass
+- **Then** the request ends as failed and its place is free for the next photo
 
 ## Not in the spec
 
@@ -415,4 +422,4 @@ id, the row reads "Selection folder: keep or remove it in Files." without a butt
 - 2026-12-25: the button keeps the focus after a run, so the group no longer jumps to its top
   (LOUPE-005.20, honeycomb-711).
 - 2026-12-26: at most two requests open, no abort, and a look-up turned away is asked again
-  (LOUPE-005.28, .29, honeycomb-765).
+  (LOUPE-005.28, .29, .30, honeycomb-765).

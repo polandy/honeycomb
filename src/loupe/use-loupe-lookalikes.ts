@@ -7,7 +7,10 @@ import type { LookalikeState } from './loupe-lookalikes.ts'
 import { computed, onBeforeUnmount, shallowRef, watch } from 'vue'
 import { isLookupBusy, lookupLookalikes } from '../api/lookalikes.ts'
 import { lookalikeChip } from './lookalike-chip.ts'
-import { createLookalikeLookup } from './loupe-lookalikes.ts'
+import { createLookalikeLookup, createLookalikePlaces } from './loupe-lookalikes.ts'
+
+/** The places of this page's open requests, kept while the loupe closes and opens again. */
+const PAGE_PLACES = createLookalikePlaces()
 
 /** Follows the shown photo with the look-up of its copies and similar photos, and gives the chip and the state for the group view (LOUPE-001.44, LOUPE-005.6). */
 export function useLoupeLookalikes(options: {
@@ -19,6 +22,7 @@ export function useLoupeLookalikes(options: {
 }) {
 	const lookup = createLookalikeLookup<LookalikeAnswer>({
 		clock: { after: (ms, run) => options.schedule(run, ms) },
+		places: PAGE_PLACES,
 		fetch: options.fetch ?? lookupLookalikes,
 		isBusy: isLookupBusy,
 	})

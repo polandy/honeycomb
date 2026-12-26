@@ -202,7 +202,8 @@ table of its own (ADR 0123). The loupe chip and the group view are later steps.
 
 - **Given** a library of 10,000 and of 100,000 hashed photos, and a scope of 10,000
 - **When** the look-up runs
-- **Then** each store is read in the same number of queries at both sizes
+- **Then** each store is read in the same number of queries at both sizes, and the hash comparisons
+  grow no faster than the rows
 - **And** file names are read only in the folders of the scope and those that hold a candidate
   copy, and a hash of an old etag or another method is no candidate
 

@@ -52,6 +52,26 @@ final class DuplicateLinks {
 	}
 
 	/**
+	 * The folder ids of the files within the same-image distance of one of `$hashes`, by file id, reading each file once per distinct hash.
+	 * @param list<string> $hashes
+	 * @param iterable<int, iterable<int, int>> $visuals the hashes as integers, by folder and file id
+	 * @return array<int, int>
+	 */
+	public static function near(array $hashes, iterable $visuals): array {
+		$near = [];
+		foreach (array_unique(array_map(VisualHash::toInteger(...), $hashes)) as $from) {
+			foreach ($visuals as $folderId => $files) {
+				foreach ($files as $fileId => $hash) {
+					if (VisualHash::integersApart($from, $hash) <= self::SAME_IMAGE_BITS) {
+						$near[$fileId] = $folderId;
+					}
+				}
+			}
+		}
+		return $near;
+	}
+
+	/**
 	 * How many pairs the index hands to the distance check: a few per copy for random hashes, the guard against comparing all pairs.
 	 * @param list<DuplicateCopy> $copies
 	 */
