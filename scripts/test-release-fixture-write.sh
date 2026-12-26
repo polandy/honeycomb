@@ -24,7 +24,7 @@ fail() {
 }
 
 manifest() { printf '{\n  ".": "%s"\n}\n' "$1" >"$tree/.release-please-manifest.json"; }
-migration() { : >"$tree/lib/Migration/Version$1.php"; }
+migration() { for id in "$@"; do : >"$tree/lib/Migration/Version$id.php"; done; }
 
 # The schema the fake schema-fixture.sh writes.
 schema() {
@@ -67,6 +67,13 @@ pending() {
   } >"$fixtures/release-$version.php"
 }
 
+# The state of 2026-12-26: release 0.21.1 with the migration 000222 in the pending file release-0.22.1.php.
+today_tree() {
+  new_tree 0.21.1
+  migration "$M222"
+  pending 0.22.1 0.21.0 "$M222" "$AHEAD"
+}
+
 # The rows file the fold writes for version $1 from the migrations $2; stdin holds its steps.
 folded() {
   cat <<PHP
@@ -82,6 +89,14 @@ declare(strict_types=1);
 /** Release $1 ran the migrations $2, folded from the pending rows files: the rows of its predecessor with theirs. */
 PHP
   cat
+}
+
+# Rewrites the rows file of version $1 through the filter command in the other arguments.
+rewrite() {
+  local file=$fixtures/release-$1.php
+  shift
+  "$@" "$file" >"$work/rewritten"
+  cp "$work/rewritten" "$file"
 }
 
 snapshot() { (cd "$tree" && find tests -type f -exec cksum {} + | sort -k3); }
@@ -169,9 +184,7 @@ run changelog-without-the-release pass "release-0.21.1.php"
 { step return "$M222" "$AHEAD"; } | folded 0.21.1 000222 | expect_release changelog-without-the-release 0.21.1
 
 # The remote says what is on main, with the token when there is one.
-new_tree 0.21.1
-migration "$M222"
-pending 0.22.1 0.21.0 "$M222" "$AHEAD"
+today_tree
 git -C "$tree" remote set-url origin "$work/nowhere"
 refuse main-unreadable "Cannot read main"
 export GH_TOKEN=t REPO=o/r GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0="url.$tree.insteadOf" GIT_CONFIG_VALUE_0=https://x-access-token:t@github.com/o/r.git
@@ -194,15 +207,11 @@ run stale-main pass "release-0.21.1.php"
 [ "$(git -C "$tree" rev-parse --is-shallow-repository)" = false ] || fail "stale-main: the clone became shallow"
 
 # A tagged version is released, whatever main holds.
-new_tree 0.21.1
-migration "$M222"
-pending 0.22.1 0.21.0 "$M222" "$AHEAD"
+today_tree
 git -C "$tree" update-ref refs/tags/v0.22.1 main
 refuse pending-tagged "Version 0.22.1 is released (tag v0.22.1), but its fixtures are not on main"
 
-new_tree 0.21.1
-migration "$M222"
-pending 0.22.1 0.21.0 "$M222" "$AHEAD"
+today_tree
 rm "$fixtures/release-0.21.0.php"
 refuse last-rows-missing "tests/fixtures/schema/release-0.21.0.php is missing"
 
@@ -215,9 +224,7 @@ run rows-prewritten pass "honeycomb-0.22.0.json"
 expect_release rows-prewritten 0.22.0 <"$work/own"
 
 # Today: a patch release and one pending file that guessed another version.
-new_tree 0.21.1
-migration "$M222"
-pending 0.22.1 0.21.0 "$M222" "$AHEAD"
+today_tree
 run one-pending pass "release-0.21.1.php"
 { step return "$M222" "$AHEAD"; } | folded 0.21.1 000222 | expect_release one-pending 0.21.1
 [ "$(cat "$fixtures/honeycomb-0.21.1.json")" = '{"a":2}' ] || fail "one-pending: want the schema of this release"
@@ -231,8 +238,7 @@ both_steps | folded 0.22.0 "000221, 000222" | expect_release raised 0.22.0
 
 # The same raise without any new pending file.
 new_tree 0.22.0
-migration "$M221"
-migration "$M222"
+migration "$M221" "$M222"
 { both_steps; } | folded 0.21.1 "000221, 000222" >"$fixtures/release-0.21.1.php"
 printf '{"a":2}' >"$fixtures/honeycomb-0.21.1.json"
 run raised-fold pass "release-0.22.0.php"
@@ -240,8 +246,7 @@ both_steps | folded 0.22.0 "000221, 000222" | expect_release raised-fold 0.22.0
 
 # The next release: its own rows file and a pending one, both written beside each other on 0.21.0.
 new_tree 0.22.0
-migration "$M221"
-migration "$M222"
+migration "$M221" "$M222"
 pending 0.22.0 0.21.0 "$M221" "$RUNS"
 pending 0.22.1 0.21.0 "$M222" "$AHEAD"
 printf '{"stale":1}' >"$fixtures/honeycomb-0.22.0.json"
@@ -251,8 +256,7 @@ both_steps | folded 0.22.0 "000221, 000222" | expect_release own-and-pending 0.2
 
 # The order is that of the migrations, not of the file versions, and 0.100.0 is after 0.22.1.
 new_tree 0.21.1
-migration "$M221"
-migration "$M222"
+migration "$M221" "$M222"
 pending 0.100.0 0.21.0 "$M221" "$RUNS"
 pending 0.22.1 0.21.0 "$M222" "$AHEAD"
 run migration-order pass "release-0.21.1.php"
@@ -261,8 +265,7 @@ both_steps | folded 0.21.1 "000221, 000222" | expect_release migration-order 0.2
 # A pending file that builds on another one, and extends its row, comes after it whatever its migration number is.
 extended="'honeycomb_ahead' => [...\$previous['rows']['honeycomb_ahead'], 'etag' => 'e'],"
 new_tree 0.21.1
-migration "$M221"
-migration "$M223"
+migration "$M221" "$M223"
 pending 0.23.0 0.21.0 "$M223" "$AHEAD"
 pending 0.24.0 0.23.0 "$M221" "$extended"
 run builds-on-pending pass "release-0.21.1.php"
@@ -294,8 +297,7 @@ pending 0.22.1 0.21.0 "$M222" "$RUNS"
 refuse migration-in-two-files "release-0.22.1.php: lists migration $M222, which another pending rows file lists with other rows"
 
 new_tree 0.21.1
-migration "$M221"
-migration "$M222"
+migration "$M221" "$M222"
 pending 0.22.1 0.21.0 "$M222" "$AHEAD"
 refuse migration-unlisted "lib/Migration/Version$M221.php is listed in no rows file: write tests/fixtures/schema/release-0.21.1.php by hand"
 
@@ -307,8 +309,7 @@ refuse migration-unlisted-alone "lib/Migration/Version$M221.php is listed in no 
 
 # A commented-out migration, and one in a file no release and no pending version has, count as unlisted.
 new_tree 0.21.1
-migration "$M221"
-migration "$M222"
+migration "$M221" "$M222"
 pending 0.22.1 0.21.0 "$M222" "$AHEAD" "// '$M221'"
 pending 0.20.5 0.21.0 "$M221" "$RUNS"
 refuse migration-listed-nowhere-real "lib/Migration/Version$M221.php is listed in no rows file"
@@ -316,18 +317,16 @@ refuse migration-listed-nowhere-real "lib/Migration/Version$M221.php is listed i
 # Only an entry of the migrations array lists a migration, no comment and no row.
 for mention in "/** '$M221' */" "'honeycomb_runs' => ['run_id' => 2], // '$M221'" "'honeycomb_runs' => ['name' => '$M221'],"; do
   new_tree 0.21.1
-  migration "$M221"
-  migration "$M222"
+  migration "$M221" "$M222"
   pending 0.22.1 0.21.0 "$M222" "$AHEAD" "$mention"
   refuse "migration-only-mentioned $mention" "lib/Migration/Version$M221.php is listed in no rows file"
 done
-sed "s#'$M222'\]#'$M222' /* '$M221' */]#" "$fixtures/release-0.22.1.php" >"$work/short"
-cp "$work/short" "$fixtures/release-0.22.1.php"
+rewrite 0.22.1 sed "s#'$M222'\]#'$M222' /* '$M221' */]#"
 refuse migration-commented-in-the-array "lib/Migration/Version$M221.php is listed in no rows file"
 
 # These three were released in no rows file; every other number is checked.
 new_tree 0.21.1
-for id in 000206Date20261212120000 000208Date20261213120000 000209Date20261213150000 "$M222"; do migration "$id"; done
+migration 000206Date20261212120000 000208Date20261213120000 000209Date20261213150000 "$M222"
 pending 0.22.1 0.21.0 "$M222" "$AHEAD"
 run released-unlisted pass "release-0.21.1.php"
 new_tree 0.21.1
@@ -338,24 +337,19 @@ refuse old-number-unlisted "lib/Migration/Version000207Date20261212140000.php is
 
 # A migration that lands after a later number was released is still owed.
 new_tree 0.21.1
-sed "s/'000220Date1'/'$M222'/" "$fixtures/release-0.21.0.php" >"$work/released"
-cp "$work/released" "$fixtures/release-0.21.0.php"
-migration "$M221"
-migration "$M222"
+rewrite 0.21.0 sed "s/'000220Date1'/'$M222'/"
+migration "$M221" "$M222"
 refuse lower-number-unlisted "lib/Migration/Version$M221.php is listed in no rows file"
 
 new_tree 0.22.0
-migration "$M221"
-migration "$M222"
+migration "$M221" "$M222"
 pending 0.22.0 0.21.0 "$M221" "$RUNS"
 pending 0.22.1 0.21.0 "$M222" "$AHEAD"
-sed "s/\.\.\.\$previous\['migrations'\], //" "$fixtures/release-0.22.1.php" >"$work/short"
-cp "$work/short" "$fixtures/release-0.22.1.php"
+rewrite 0.22.1 sed "s/\.\.\.\$previous\['migrations'\], //"
 refuse fewer-migrations "release-0.22.1.php: does not start from \$previous['migrations'], so the fold would lose migrations"
 
 pending 0.22.1 0.21.0 "$M222" "$AHEAD"
-grep -vF "...\$previous['rows']," "$fixtures/release-0.22.1.php" >"$work/short"
-cp "$work/short" "$fixtures/release-0.22.1.php"
+rewrite 0.22.1 grep -vF "...\$previous['rows'],"
 refuse fewer-rows "release-0.22.1.php: does not start from \$previous['rows'], so the fold would lose rows"
 
 pending 0.22.1 0.21.0 "$M222" "'honeycomb_runs' => ['other' => 3],"
@@ -372,8 +366,7 @@ echo "extra();" >>"$fixtures/release-0.22.1.php"
 refuse unknown-form "release-0.22.1.php: cannot fold the line: extra();"
 
 pending 0.22.1 0.21.0 "$M222" "$AHEAD"
-sed '$d' "$fixtures/release-0.22.1.php" >"$work/short"
-cp "$work/short" "$fixtures/release-0.22.1.php"
+rewrite 0.22.1 sed '$d'
 refuse cut-off "release-0.22.1.php: ends inside its array"
 
 # The first step is checked too, also when it is the only one or the file of this version.
@@ -381,20 +374,17 @@ for version in 0.22.1 0.21.1; do
   new_tree 0.21.1
   migration "$M222"
   pending "$version" 0.21.0 "$M222" "$AHEAD"
-  sed "s/\.\.\.\$previous\['migrations'\], //" "$fixtures/release-$version.php" >"$work/short"
-  cp "$work/short" "$fixtures/release-$version.php"
+  rewrite "$version" sed "s/\.\.\.\$previous\['migrations'\], //"
   refuse "first-step-fewer-migrations $version" "release-$version.php: does not start from \$previous['migrations'], so the fold would lose migrations"
 
   pending "$version" 0.21.0 "$M222" "$AHEAD"
-  grep -vF "...\$previous['rows']," "$fixtures/release-$version.php" >"$work/short"
-  cp "$work/short" "$fixtures/release-$version.php"
+  rewrite "$version" grep -vF "...\$previous['rows'],"
   refuse "first-step-fewer-rows $version" "release-$version.php: does not start from \$previous['rows'], so the fold would lose rows"
 done
 
 # The row of a released table is extended, not replaced.
 new_tree 0.21.1
-sed "s/'rows' => \[\]/'rows' => ['honeycomb_runs' => ['run_id' => 2]]/" "$fixtures/release-0.21.0.php" >"$work/released"
-cp "$work/released" "$fixtures/release-0.21.0.php"
+rewrite 0.21.0 sed "s/'rows' => \[\]/'rows' => ['honeycomb_runs' => ['run_id' => 2]]/"
 migration "$M222"
 pending 0.22.1 0.21.0 "$M222" "'honeycomb_runs' => ['other' => 3],"
 refuse released-row-replaced "release-0.22.1.php: replaces the row of honeycomb_runs: extend"
@@ -404,11 +394,9 @@ inline="\$previous = ['migrations' => [...\$previous['migrations'], '$M221'], 'r
 for comment in "/** Note. */" $'/**\n * Note.\n */'; do
   for version in 0.21.1 0.22.1; do
     new_tree 0.21.1
-    migration "$M221"
-    migration "$M222"
+    migration "$M221" "$M222"
     pending "$version" 0.21.0 "$M222" "$AHEAD"
-    awk -v line="${comment//$'\n'/\\n} $inline" '/Pending/ {print line} {print}' "$fixtures/release-$version.php" >"$work/short"
-    cp "$work/short" "$fixtures/release-$version.php"
+    rewrite "$version" awk -v line="${comment//$'\n'/\\n} $inline" '/Pending/ {print line} {print}'
     refuse "code-after-comment $version" "release-$version.php: cannot fold the line: "
   done
 done
@@ -428,15 +416,12 @@ rm "$tree/lib/Migration/$file"
 run helper-classes pass "release-0.21.1.php"
 
 new_tree 0.21.1
-migration "$M221"
-migration "$M222"
+migration "$M221" "$M222"
 pending 0.22.0 0.22.1 "$M221" "$RUNS"
 pending 0.22.1 0.22.0 "$M222" "$AHEAD"
 refuse cycle "The pending rows files 0.22.0 0.22.1 build on each other"
 
-new_tree 0.21.1
-migration "$M222"
-pending 0.22.1 0.21.0 "$M222" "$AHEAD"
+today_tree
 printf '#!/usr/bin/env bash\necho "no docker"\nexit 1\n' >"$tree/scripts/schema-fixture.sh"
 refuse schema-fails "no docker"
 
