@@ -106,6 +106,14 @@ final class WorkingRunsTest extends TestCase {
 		$this->assertSame([], $this->locks->held);
 	}
 
+	// spec: SELFOLDERS-002.31
+	public function testTheLockOfAStartFitsCoresLockTableForTheLongestUserIdAndDiffersPerUser(): void {
+		$keys = [ScanStart::lockKey(str_repeat('a', 63) . '1'), ScanStart::lockKey(str_repeat('a', 63) . '2')];
+
+		$this->assertCount(2, array_unique($keys));
+		$this->assertLessThanOrEqual(FakeLockingProvider::KEY_LENGTH, max(array_map(strlen(...), $keys)));
+	}
+
 	/** @return array<string, array{CopyJobState, bool}> */
 	public static function copyStates(): array {
 		return ['running' => [CopyJobState::Running, true], 'undoing' => [CopyJobState::Undoing, true], 'done' => [CopyJobState::Done, false], 'failed' => [CopyJobState::Failed, false]];

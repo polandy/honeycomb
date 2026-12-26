@@ -39,6 +39,7 @@ use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use OCP\Lock\ILockingProvider;
 use OCP\Security\ISecureRandom;
 use PHPUnit\Framework\TestCase;
 
@@ -50,6 +51,7 @@ final class SelectionFoldersControllerTest extends TestCase {
 	private FakeScanStore $store;
 	private FakeScanListing $listing;
 	private FakeOriginalReader $reader;
+	private FakeLockingProvider $locks;
 	private FakeFolderTrasher $trasher;
 	private ?IUser $user;
 
@@ -59,6 +61,7 @@ final class SelectionFoldersControllerTest extends TestCase {
 		$this->listing = new FakeScanListing();
 		$this->reader = new FakeOriginalReader();
 		$this->trasher = new FakeFolderTrasher();
+		$this->locks = new FakeLockingProvider();
 		$this->listing->folders = [100 => '/selektion-trip-a-2010'];
 		$this->listing->addCopy(100, 1, '/selektion-trip-a-2010/a.jpg', 'h1');
 		$this->user = $this->userNamed('anna');
@@ -97,7 +100,7 @@ final class SelectionFoldersControllerTest extends TestCase {
 			}
 		};
 		$scans = new ScanService($this->store, $this->listing, new FakePhotoReader(), $time, $random, new FakeVisualHashStore());
-		return new SelectionFoldersController(Application::APP_ID, $this->createStub(IRequest::class), ApiResponseFixture::make($session, $this->createStub(IRequest::class)), $scans, $candidates, new TagRunService($this->store, $time, $random), new CopyTrashService($this->store, $this->reader, $this->service([]), $this->originalsGuard(), $time), new FolderTrashService($this->store, $this->trasher, $this->originalsGuard()), new ReadAhead($candidates, $this->listing, new FakePhotoReader(), $this->store, new FakeReadAheadStore(), new ReadAheadStates($this->userConfig()), new FakeVisualHashStore(), new FakeUserWork(), new FakeLockingProvider(), $time), new ScanStart($scans, new FakeLockingProvider()));
+		return new SelectionFoldersController(Application::APP_ID, $this->createStub(IRequest::class), ApiResponseFixture::make($session, $this->createStub(IRequest::class)), $scans, $candidates, new TagRunService($this->store, $time, $random), new CopyTrashService($this->store, $this->reader, $this->service([]), $this->originalsGuard(), $time), new FolderTrashService($this->store, $this->trasher, $this->originalsGuard()), new ReadAhead($candidates, $this->listing, new FakePhotoReader(), $this->store, new FakeReadAheadStore(), new ReadAheadStates($this->userConfig()), new FakeVisualHashStore(), new FakeUserWork(), new FakeLockingProvider(), $time), new ScanStart($scans, $this->locks));
 	}
 
 	/** @return array<array-key, mixed> */
@@ -166,6 +169,18 @@ final class SelectionFoldersControllerTest extends TestCase {
 		$this->controller()->start([100]);
 
 		$this->assertTrue(self::body($this->controller()->stop('scan1'))['stopped']);
+	}
+
+	// spec: SELFOLDERS-002.31
+	public function testAStartHoldsTheLockTheReadingAheadGivesWayToWhileItLists(): void {
+		$held = [];
+		$this->listing->whileListing = function () use (&$held): void {
+			$held = $this->locks->held;
+		};
+		$this->controller()->start([100]);
+
+		$this->assertSame([ScanStart::lockKey('anna') => ILockingProvider::LOCK_SHARED], $held);
+		$this->assertSame([], $this->locks->held);
 	}
 
 	// spec: SELFOLDERS-002.20

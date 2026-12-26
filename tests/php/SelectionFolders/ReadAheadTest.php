@@ -25,7 +25,8 @@ final class ReadAheadTest extends TestCase {
 	use FakeUserConfigValues;
 
 	private const string TRIP = '/Trips/2019/2019-07 Sardinien';
-	private const string LOCK = 'honeycomb/selection-read-ahead/anna';
+	/** The MD5 of `anna` ends it. */
+	private const string LOCK = 'honeycomb/selection-read-ahead/a70f9e38ff015afaa9ab0aacabee2e13';
 	private const int BUDGET = 60;
 
 	private FakeCandidateFolders $candidates;
@@ -245,6 +246,15 @@ final class ReadAheadTest extends TestCase {
 		$this->locks->held = [];
 		$this->readAhead()->run($this->user(), self::BUDGET);
 		$this->assertSame([self::LOCK], $this->locks->released);
+	}
+
+	// spec: SELFOLDERS-002.31
+	public function testItsLockFitsCoresLockTableForTheLongestUserIdAndDiffersPerUser(): void {
+		$this->readAhead()->run($this->user(str_repeat('a', 63) . '1'), self::BUDGET);
+		$this->readAhead()->run($this->user(str_repeat('a', 63) . '2'), self::BUDGET);
+
+		$this->assertCount(2, array_unique($this->locks->released));
+		$this->assertLessThanOrEqual(FakeLockingProvider::KEY_LENGTH, max(array_map(strlen(...), $this->locks->released)));
 	}
 
 	// spec: SELFOLDERS-002.32

@@ -12,6 +12,8 @@ use OCP\Lock\LockedException;
 
 /** Core's locking as another request holds it for its first attempts, and as this request takes it. */
 final class FakeLockingProvider implements ILockingProvider {
+	/** The length of the column `key` of core's `file_locks`. */
+	public const int KEY_LENGTH = 64;
 	/** @var array<string, int> the locks held, with their type */
 	public array $held = [];
 	/** @var list<string> every lock released, in order */
