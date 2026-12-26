@@ -154,6 +154,14 @@ and the listing answers 403 `protected`. Immich is not part of it.
   JPEG has none), and the folders are under *RAWs to decide* again; `keep` that is empty or no list
   of file ids answers 400 and restores nothing
 
+### DELETE-006.14 – A `keep` file the user does not reach tells nothing
+
+- **Given** a `keep` that names a file id the user does not reach, rejected, picked or marked *Keep
+  RAW* by its owner
+- **When** a restore, a RAW removal or a delete-rejected run is sent with it
+- **Then** the file counts as one without a row, whatever its owner decided: the restored RAW takes
+  no flag from it, the RAW removal goes on and the delete-rejected run answers `decisionChanged`
+
 ## Out of scope
 
 - The RAW step in the *Cull finished* card (part 2 of the concept).
@@ -164,3 +172,4 @@ and the listing answers 403 `protected`. Immich is not part of it.
 | Date | Change |
 |---|---|
 | 2026-12-17 | Created with *RAWs to decide* and *Remove RAWs…* across folders (ADR 0114, ADR 0115). |
+| 2026-12-26 | A `keep` file the user does not reach counts as one without a row (.14) |
