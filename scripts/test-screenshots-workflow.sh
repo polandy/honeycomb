@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-FileCopyrightText: 2026 honeycomb contributors
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Lints that a pull request comment reruns scripts/check-pr-screenshots.sh and reports on the head (docs/dev/02-workflow.md §2.7).
+# Lints that a pull request comment reruns scripts/check-pr-screenshots.sh and reports on the head, and that the script reads this repository's images through the API (docs/dev/02-workflow.md §2.7).
 set -uo pipefail
 cd "$(dirname "$0")/.." || exit 1
 
@@ -22,4 +22,35 @@ expect head-sha 'head_sha=\$head_sha'
 name=$(grep -A1 '^  screenshots:$' .github/workflows/pull-request-message.yml | sed -n 's/^    name: //p')
 [ -n "$name" ] || { echo "FAIL job-name: no screenshots job in pull-request-message.yml"; failed=1; }
 expect same-check-name "name=$name"
+
+# Fake gh and curl: the API holds ok.png and note.png (text), the image host refuses every request.
+work=$(mktemp -d)
+trap 'rm -rf "${work:?}"' EXIT
+cat >"$work/gh" <<'SH'
+#!/usr/bin/env bash
+case "$*" in
+  *contents/shots/ok.png\?ref=bb49ede5*) echo a1 ;;
+  *contents/note.png\?ref=bb49ede5*) echo b2 ;;
+  *git/blobs/a1*) echo iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4//8/AAX+Av4N70a4AAAAAElFTkSuQmCC ;;
+  *git/blobs/b2*) echo bm8gcGljdHVyZQo= ;;
+  *) echo 'gh: Not Found (HTTP 404)' >&2; exit 1 ;;
+esac
+SH
+cat >"$work/curl" <<'SH'
+#!/usr/bin/env bash
+printf '429 text/plain'
+SH
+chmod +x "$work/gh" "$work/curl"
+own=https://raw.githubusercontent.com/o/r/bb49ede5c38d6107a6b1900c784332b940a5c111
+# Runs the check on one image URL; the exit code and output must be the expected ones.
+check() {
+  local name=$1 url=$2 code=$3 text=$4 out status=0
+  out=$(echo src/a.vue | PATH="$work:$PATH" GITHUB_REPOSITORY=o/r SCREENSHOT_COMMENTS='' PULL_REQUEST_BODY="## Screenshots
+![shot]($url)" scripts/check-pr-screenshots.sh 2>&1) || status=$?
+  [ "$status" = "$code" ] && grep -qF -- "$text" <<<"${out:-<none>}" || { echo "FAIL $name: exit $status, output: $out"; failed=1; }
+}
+check own-image-through-the-api "$own/shots/ok.png" 0 '<none>'
+check own-missing-image "$own/gone.png" 1 "$own/gone.png (gh: Not Found (HTTP 404))"
+check own-file-that-is-no-image "$own/note.png" 1 "$own/note.png (text/plain)"
+check foreign-image-names-the-answer https://raw.githubusercontent.com/x/y/main/a.png 1 'main/a.png (429 text/plain)'
 exit $failed
