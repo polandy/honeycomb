@@ -125,10 +125,10 @@ export function writeOrientation(existing: Uint8Array | null, orientation: numbe
 	return bytes
 }
 
-/** The merged packet written, an existing sidecar patched in place, once its bytes read back with its decision, tags and edit; otherwise `XmpSelfCheckError` (XMP-001.32). */
-export function checkedSidecar(merged: XmpPacket, isPair: boolean, time: XmpTime, existing: ReadSidecar | null = null): Uint8Array {
+/** The merged packet written, an existing sidecar patched in place, once its bytes read back with its decision, tags and edit; otherwise `XmpSelfCheckError` (XMP-001.32). The `declared` namespaces stay declared. */
+export function checkedSidecar(merged: XmpPacket, isPair: boolean, time: XmpTime, existing: ReadSidecar | null = null, declared?: ReadonlySet<string>): Uint8Array {
 	const patchable = existing !== null && (merged.conflicts ?? []).length === 0
-	const bytes = (patchable ? patchXmp(existing.bytes, existing.packet, merged) : null) ?? serializeXmp(merged, time)
+	const bytes = (patchable ? patchXmp(existing.bytes, existing.packet, merged, declared) : null) ?? serializeXmp(merged, time)
 	let read: XmpPacket
 	try {
 		read = readXmp(bytes)

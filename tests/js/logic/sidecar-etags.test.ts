@@ -42,7 +42,7 @@ describe('savedEtags', () => {
 })
 
 describe('withMembers', () => {
-	const save = (picture: ReturnType<typeof pairWith>, path: string) => ({ picture, path, item: { path, bytes: new Uint8Array() } })
+	const save = (picture: ReturnType<typeof pairWith>, path: string) => ({ picture, path, before: null, item: { path, bytes: new Uint8Array() } })
 
 	// spec: XMP-003.45
 	it('names the members whose sidecar each save writes, a shared one for the member without its own', () => {

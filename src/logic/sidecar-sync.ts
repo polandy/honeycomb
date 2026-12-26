@@ -11,6 +11,8 @@ import type { StatsCounts } from './stats-counts.ts'
 import type { TagChange } from './tag.ts'
 import type { SidecarBytes } from './xmp/decision.ts'
 import type { EditWrite } from './xmp/edit-merge.ts'
+import type { Reversal, SidecarTrace } from './xmp/edit-take-back.ts'
+import type { ReadSidecar } from './xmp/merge.ts'
 import type { XmpPacket, XmpRefusal, XmpTime } from './xmp/model.ts'
 
 import { FLAG_FIELDS, UNDECIDED } from './decision.ts'
@@ -23,9 +25,11 @@ import { holdsForeignData } from './stats-counts.ts'
 import { withoutFields } from './undo-guard.ts'
 import { pictureSidecarDecision, sidecarDecision, sidecarValues } from './xmp/decision.ts'
 import { mergeEdit } from './xmp/edit-merge.ts'
+import { takenBack } from './xmp/edit-take-back.ts'
 import { checkedSidecar, mergeDelta, mergeOrientation } from './xmp/merge.ts'
 import { EMPTY_PACKET, XmpError, XmpSelfCheckError } from './xmp/model.ts'
 import { readableXmp, readXmp } from './xmp/parse.ts'
+import { sameBytes } from './xmp/same-bytes.ts'
 import { serializeXmp } from './xmp/serialize.ts'
 import { mergeTags, pictureTags, tagWrite } from './xmp/tags.ts'
 import { sidecarTargets } from './xmp/targets.ts'
@@ -51,6 +55,9 @@ export type SidecarSaveAnswer
 	= | { readonly result: 'saved', readonly fileId: PictureId, readonly etag: string, readonly size: number, readonly mtime: number, readonly recorded?: readonly PictureId[] }
 		| { readonly result: SidecarSaveFailure }
 
+/** The answer for a sidecar the server saved. */
+const SAVED = 'saved'
+
 /** The reason of a sidecar whose request failed. */
 export const UNREACHABLE = 'unreachable'
 
@@ -71,14 +78,18 @@ export interface SidecarFailure {
 	readonly stated?: DecisionDelta
 }
 
-/** What a write changes in a picture's sidecars: at least one of a decision delta, the tag fields by a change, the orientation and the edit; `expected` holds what a sidecar must still state for an undo to reset it. */
-export type SidecarEdit = SidecarChange & { readonly expected?: DecisionDelta }
+/** What a write changes in a picture's sidecars: at least one of a decision delta, the tag fields by a change, the orientation and the edit; `expected` holds what a sidecar must still state for an undo to reset it; with `takesBack`, saves latest first, an existing sidecar has those taken back instead of the edit written. */
+export type SidecarEdit = { readonly expected?: DecisionDelta, readonly takesBack?: readonly Reversal[] } & SidecarFields
 
-type SidecarChange
+/** The fields of a write. */
+type SidecarFields
 	= | { readonly decision: DecisionDelta, readonly tags?: TagChange, readonly orientation?: number, readonly edit?: EditWrite }
 		| { readonly decision?: DecisionDelta, readonly tags: TagChange, readonly orientation?: number, readonly edit?: EditWrite }
 		| { readonly decision?: DecisionDelta, readonly tags?: TagChange, readonly orientation: number, readonly edit?: EditWrite }
 		| { readonly decision?: DecisionDelta, readonly tags?: TagChange, readonly orientation?: number, readonly edit: EditWrite }
+
+/** The fields of a write, any of them left out. */
+type ChangedFields = { readonly [K in keyof SidecarFields]?: SidecarFields[K] | undefined }
 
 /** A sidecar honeycomb knows: its file id and, while nobody else changed it, what honeycomb saved. */
 export interface KnownSidecar extends Owned {
@@ -91,6 +102,8 @@ export interface PlannedSave {
 	readonly picture: Picture<ListingEntry>
 	readonly path: string
 	readonly item: SidecarSaveItem
+	/** The bytes the write started from, null for a new sidecar. */
+	readonly before: Uint8Array | null
 }
 
 /** A sidecar a save wrote, its picture, file id and new ETag, and whether the save created it. */
@@ -120,9 +133,9 @@ export function planSaves(picture: Picture<ListingEntry>, edit: SidecarEdit, kno
 	const jpeg = embeddedXmpSource(picture, known)
 	const inJpeg = jpeg === null ? undefined : embedded.get(jpeg.fileId)
 	const inEmbedded = jpeg === null ? { packet: null } : embeddedSourceOf(inJpeg)
-	const written = targets.filter((target) => paths === undefined || paths.has(target.path))
+	const writable = targets.filter((target) => paths === undefined || paths.has(target.path))
 	if ('failure' in inEmbedded) {
-		return { saves, failed: written.map(({ path }): SidecarFailure => ({ path, picture, reason: inEmbedded.failure })) }
+		return { saves, failed: writable.map(({ path }): SidecarFailure => ({ path, picture, reason: inEmbedded.failure })) }
 	}
 	const embeddedPackets = inEmbedded.packet === null ? [] : [inEmbedded.packet]
 	const sources = targets.flatMap(({ path, source }) => (source === null ? [] : [sidecarBytes(picture, path, source)]))
@@ -132,7 +145,8 @@ export function planSaves(picture: Picture<ListingEntry>, edit: SidecarEdit, kno
 	const newest = stating.find(({ name }) => name === winner?.name)
 	const statedOrientation = newest === undefined ? null : sidecarValues(readXmp(newest.bytes)).orientation
 	const packets = [...targets.flatMap(({ source }) => (source === null ? [] : readableXmp(source.bytes) ?? [])), ...embeddedPackets]
-	const { change, creates } = editorOf(edit, isPair(picture), packets, statedOrientation)
+	const editorFor = (fields: ChangedFields) => editorOf(fields, isPair(picture), packets, statedOrientation)
+	const { change, creates } = editorFor(edit)
 	const embeddedPath = jpeg === null ? null : embeddedSidecarPath(jpeg)
 	// A JPEG sidecar without tags keeps removed embedded tags removed (TAGS-002.19).
 	const replacesEmbedded = !isEditAlone(edit) && pictureTags(embeddedPackets).length > 0 ? embeddedPath : null
@@ -140,7 +154,16 @@ export function planSaves(picture: Picture<ListingEntry>, edit: SidecarEdit, kno
 	const mayCreate = edit.edit === undefined || targets.every(({ fileId, source }) => fileId === null || source !== null)
 	const keepsDecision = edit.edit !== undefined && edit.decision === undefined
 	const baseOf = (path: string) => (path === embeddedPath && inEmbedded.packet !== null && !keepsDecision ? sidecarDecision(inEmbedded.packet, isPair(picture)) : stated)
-	for (const { path, fileId, answer, source } of written) {
+	const isTurnOfUndo = edit.takesBack?.some(({ to, turns }) => turns && to.orientation === edit.orientation) === true
+	const written = (path: string, sidecar: ReadSidecar, own: SidecarEdit): Uint8Array => {
+		if (edit.takesBack === undefined) {
+			return checkedSidecar(editorFor(own).change(sidecar.packet, null), isPair(picture), time, sidecar)
+		}
+		const undone = edit.takesBack.filter(({ trace }) => trace.path === path).reduce((current, reversal) => takenBack(current, reversal, isPair(picture), time), sidecar)
+		const { change: changeBeside } = editorFor({ ...own, edit: undefined, orientation: isTurnOfUndo ? undefined : own.orientation })
+		return checkedSidecar(changeBeside(undone.packet, null), isPair(picture), time, undone)
+	}
+	for (const { path, fileId, answer, source } of writable) {
 		if (fileId !== null && source === null) {
 			failed.push({ path, picture, reason: (answer?.result ?? 'unreachable') as SidecarFailureReason })
 			continue
@@ -159,12 +182,13 @@ export function planSaves(picture: Picture<ListingEntry>, edit: SidecarEdit, kno
 			if (spares) {
 				failed.push({ path, picture, reason: CHANGED_ELSEWHERE, stated: elsewhere })
 			}
-			const merge = spares ? editorOf({ ...edit, decision: withoutFields(edit.decision ?? {}, elsewhere) }, isPair(picture), packets, statedOrientation).change : change
-			const bytes = checkedSidecar(merge(packet, source === null ? baseOf(path) : null), isPair(picture), time, source === null ? null : { bytes: source.bytes, packet })
+			const bytes = source === null
+				? checkedSidecar(change(packet, baseOf(path)), isPair(picture), time)
+				: written(path, { bytes: source.bytes, packet }, spares ? { ...edit, decision: withoutFields(edit.decision ?? {}, elsewhere) } : edit)
 			if (source !== null && (sameBytes(bytes, source.bytes) || sameBytes(bytes, serializeXmp(packet, time)))) {
 				continue
 			}
-			saves.push({ picture, path, item: fileId === null || source === null ? { path, bytes } : { fileId, etag: source.etag, size: source.size, bytes, foreign: holdsForeignData(packet) } })
+			saves.push({ picture, path, before: source?.bytes ?? null, item: fileId === null || source === null ? { path, bytes } : { fileId, etag: source.etag, size: source.size, bytes, foreign: holdsForeignData(packet) } })
 		} catch (error) {
 			if (error instanceof XmpSelfCheckError) {
 				failed.push({ path, picture, reason: 'selfCheck' })
@@ -187,7 +211,7 @@ export function applySaves(saves: readonly PlannedSave[], answers: readonly Side
 	saves.forEach((save, index) => {
 		const answer = answers?.[index]
 		const fileId = 'fileId' in save.item ? save.item.fileId : null
-		if (answer?.result === 'saved') {
+		if (answer?.result === SAVED) {
 			rememberSidecar(known, save.picture, save.path, { fileId: answer.fileId, saved: { etag: answer.etag, size: answer.size, mtime: answer.mtime, bytes: save.item.bytes } })
 			return
 		}
@@ -218,7 +242,7 @@ export function targetsOf(picture: Picture<ListingEntry>, known: Known, paths?: 
 }
 
 /** How the write changes a sidecar, a new one (with a `base`) starting from that decision, and whether it creates missing ones: a decision does as `createsFor` says; a tag change applies to the union of the sources read, and creates them only while tags are left; an edit only while it writes a property. A sidecar created with an edit also takes the picture's tags and orientation, as the newest sidecar decides what the picture shows. */
-function editorOf(write: SidecarEdit, pair: boolean, sources: readonly XmpPacket[], statedOrientation: number | null): { change: (packet: XmpPacket, base: Decision | null) => XmpPacket, creates: boolean } {
+function editorOf(write: ChangedFields, pair: boolean, sources: readonly XmpPacket[], statedOrientation: number | null): { change: (packet: XmpPacket, base: Decision | null) => XmpPacket, creates: boolean } {
 	const { decision, tags, orientation, edit } = write
 	const changedTags = tags === undefined ? null : tagWrite(sources, tags)
 	const orientationOnly = orientation !== undefined && decision === undefined && changedTags === null && edit === undefined
@@ -237,6 +261,17 @@ function editorOf(write: SidecarEdit, pair: boolean, sources: readonly XmpPacket
 		|| orientation !== undefined
 		|| (edit !== undefined && mergeEdit(EMPTY_PACKET, edit).properties.size > 0)
 	return { change, creates }
+}
+
+/** What the saves did to each picture's sidecars; one the server refused did nothing, one without an answer may have. */
+export function sidecarTraces(saves: readonly PlannedSave[], answers: readonly SidecarSaveAnswer[] | null): ReadonlyMap<Picture<ListingEntry>, readonly SidecarTrace[]> {
+	const traces = new Map<Picture<ListingEntry>, readonly SidecarTrace[]>()
+	saves.forEach(({ picture, path, before, item }, index) => {
+		if (answers === null || answers[index]?.result === SAVED) {
+			traces.set(picture, [...(traces.get(picture) ?? []), { path, before, after: item.bytes }])
+		}
+	})
+	return traces
 }
 
 /** Whether the write changes nothing but the edit. */
@@ -266,11 +301,6 @@ function embeddedBytes(jpeg: ListingEntry, bytes: Uint8Array): SidecarBytes {
 	return { name: jpeg.path, mtime: jpeg.mtime, ofRaw: false, bytes }
 }
 
-/** Whether the two byte arrays hold the same bytes. */
-function sameBytes(left: Uint8Array, right: Uint8Array): boolean {
-	return left.length === right.length && left.every((byte, index) => byte === right[index])
-}
-
 /** Whether the picture is a pair. */
 export function isPair(picture: Picture<ListingEntry>): boolean {
 	return picture.raw !== null && picture.rendered !== null
@@ -280,6 +310,6 @@ export function isPair(picture: Picture<ListingEntry>): boolean {
 export function savedSidecars(saves: readonly PlannedSave[], answers: readonly SidecarSaveAnswer[]): SavedSidecar[] {
 	return saves.flatMap(({ picture, path, item }, index) => {
 		const answer = answers[index]
-		return answer?.result === 'saved' ? [{ picture, path, created: !('fileId' in item), fileId: answer.fileId, etag: answer.etag, ...(answer.recorded === undefined ? {} : { recorded: answer.recorded }) }] : []
+		return answer?.result === SAVED ? [{ picture, path, created: !('fileId' in item), fileId: answer.fileId, etag: answer.etag, ...(answer.recorded === undefined ? {} : { recorded: answer.recorded }) }] : []
 	})
 }
