@@ -345,7 +345,8 @@ and, when the folder holds a name already, *Add suffix* (`IMG_0412 (2).JPG`), *S
 (the old file goes to the trash bin). Press *Copy N files*.
 
 Nextcloud does the copying on the server, so you may close or reload the page; a photo is copied
-whole or not at all. Fewer than 20 files finish while the dialog waits and a message follows; more
+whole or not at all, and Nextcloud's activity lists the copies as made by you. Fewer than 20
+files finish while the dialog waits and a message follows; more
 show a bar at the foot of the screen with the count (tap it for **Stop** and **Hide**). A message or
 the panel at the end offers **Open folder** (in *Files*) and **Undo**, which moves the copies to the
 trash bin. Photos that failed are listed with the reason; **Try again** copies only those. When you

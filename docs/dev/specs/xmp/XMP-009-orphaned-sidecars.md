@@ -288,6 +288,13 @@ without changing anything, and moves them to the trash bin only after the user c
   until that worker's hold runs out, then taken over; a stored job that cannot be read is logged
   and forgotten, as is the job of a user that no longer exists
 
+### XMP-009.31 – A cron run acts in the user's name
+
+- **Given** stored jobs of two users and no page open
+- **When** the background job runs
+- **Then** Nextcloud's activity records each user's sidecars as trashed by that user; the actor is
+  named only around that user's step and put back after it, also when it throws (as DELETE-005.56)
+
 ### XMP-009.28 – Stop ends the job after the chunk in flight
 
 - **Given** a running job
@@ -328,3 +335,4 @@ without changing anything, and moves them to the trash bin only after the user c
 | 2026-12-12 | The move runs as a server job that survives a closed tab and a restart; the trash endpoint and the request sizing go; XMP-009.15 and .16 removed (XMP-009.24–.30; owner task 360, ADR 0099) |
 | 2026-12-16 | A start without an answer is sent once more (XMP-009.25; prod 0.13.0 on Safari: the start never reached the server) |
 | 2026-12-17 | A large start goes in parts of at most 16 KiB (XMP-009.25; prod 0.13.0: a large start never reached Nextcloud, DELETE-005.53) |
+| 2026-12-26 | A job the cron run goes on with is attributed to its user in Nextcloud's activity (XMP-009.31) |

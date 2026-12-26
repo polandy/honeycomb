@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Honeycomb\BackgroundJob;
 
+use OCA\Honeycomb\Service\Support\ActingUser;
 use OCA\Honeycomb\Service\Trash\RejectsTrashJob;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\BackgroundJob\TimedJob;
@@ -25,6 +26,7 @@ final class TrashRejectedPictures extends TimedJob {
 		private ITimeFactory $clock,
 		private RejectsTrashJob $jobs,
 		private IUserManager $users,
+		private ActingUser $actingUser,
 		private LoggerInterface $logger,
 	) {
 		parent::__construct($clock);
@@ -53,7 +55,7 @@ final class TrashRejectedPictures extends TimedJob {
 				continue;
 			}
 			try {
-				$this->jobs->step($user, self::sliceSeconds($left, count($userIds) - $index));
+				$this->actingUser->run($userId, fn (): array => $this->jobs->step($user, self::sliceSeconds($left, count($userIds) - $index)));
 			} catch (\Throwable $e) {
 				// One user's run must not hold up the others'; the next run tries again.
 				$this->logger->error('A delete-rejected run could not go on', ['user' => $userId, 'exception' => $e]);

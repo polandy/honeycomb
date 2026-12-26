@@ -111,7 +111,8 @@ behind. Open **Orphaned sidecars** in the navigation to find and remove such sid
    open honeycomb again, the job shows in the job strip and the view shows its count or, once it
    ended, its report. With the page open the move starts at once; with every page closed it goes
    on at the next run of Nextcloud's background jobs (cron, usually every five minutes; with the
-   *AJAX* setting only while someone uses Nextcloud). **Stop** ends it after the 20 sidecars on
+   *AJAX* setting only while someone uses Nextcloud). Nextcloud's activity lists the sidecars as
+   deleted by you. **Stop** ends it after the 20 sidecars on
    their way. Only one move runs per account; scan and move never run together: the view says
    "Locked while a job is running". The end says how many moved to the trash bin, how many the
    server skipped (each with its reason) and how many are left. **Retry** moves the ones left or

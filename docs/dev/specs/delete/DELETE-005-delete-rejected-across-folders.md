@@ -512,6 +512,17 @@ Replaced by the server run of ADR 0108: closing the tab no longer stops the run,
 - **When** the grid is scrolled to its end
 - **Then** the strip covers no control of the end row, as BROWSE-003.28 says
 
+### DELETE-005.56 – A cron run acts in the user's name
+
+- **Given** running runs of two users and no page open
+- **When** the cron job goes on with them
+- **Then** Nextcloud's activity records each user's files as trashed by that user, not by a
+  "remote account", so it sends the user no notification about their own delete
+- **Then** the job names the user (`IManager::setCurrentUserId`) only around that user's step and
+  puts the previous actor back, also when the step throws; what is deleted, and when, is unchanged,
+  other people who share the folder are notified as before, with the user's name, and
+  notifications that already exist stay
+
 ## History
 
 - 2026-12-08: written for the owner's approval of the design study, variant A.
@@ -549,3 +560,5 @@ Replaced by the server run of ADR 0108: closing the tab no longer stops the run,
   capitals, which a phone keyboard put in.
 - 2026-12-20: .54 added: the job strip stands above the selection action bar (release acceptance
   0.19.0).
+- 2026-12-26: .56 added: a delete the cron job finishes is attributed to the user (seen in
+  production: 680 files recorded as deleted by a "remote account", one notification each).
