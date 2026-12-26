@@ -90,7 +90,7 @@ final class ServerHashRunTest extends TestCase {
 		$logger->method('warning')->willReturnCallback(function (string $message, array $context = []): void {
 			$this->warnings[] = [$message, $context];
 		});
-		$service = new ServerHashRun(new UserFolderResolver($this->rootWith($nodes)), $this->store, $this->failures, $source, $this->states, $this->locks, $time, $logger, $pageSize);
+		$service = new ServerHashRun(new UserFolderResolver($this->rootWith($nodes, $userId)), $this->store, $this->failures, $source, $this->states, $this->locks, $time, $logger, $pageSize);
 		return $service->run($this->user($userId), '/Photos', $budget);
 	}
 

@@ -34,7 +34,7 @@ final class FakeLockingProvider implements ILockingProvider {
 	#[\Override]
 	public function acquireLock(string $path, int $type, ?string $readablePath = null): void {
 		if (strlen($path) > self::KEY_LENGTH) {
-			throw new \LengthException("Lock key over " . self::KEY_LENGTH . " characters: $path");
+			throw new \LengthException('Lock key over ' . self::KEY_LENGTH . " characters: $path");
 		}
 		$this->attempts++;
 		if (isset($this->held[$path]) || $this->isLocked($path, $type)) {
