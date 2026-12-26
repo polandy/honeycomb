@@ -17,7 +17,7 @@ use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\Lock\ILockingProvider;
 
 /** The scan, the copy and trash runs not ended yet, and the similarity run that holds its lock (SELFOLDERS-002.31). */
-final readonly class ServerRuns implements UserWork {
+final readonly class WorkingRuns implements UserWork {
 	/** How long after its last chunk an unfinished scan still counts as working; a page left alone stops counting. */
 	public const int SCAN_IDLE_SECONDS = 60;
 	/** The newest copy jobs looked at; an older one has ended. */

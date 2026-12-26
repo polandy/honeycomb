@@ -12,7 +12,7 @@ use OCA\Honeycomb\Domain\Copy\CopyJob;
 use OCA\Honeycomb\Domain\Copy\CopyJobState;
 use OCA\Honeycomb\Domain\Copy\CopyMode;
 use OCA\Honeycomb\SelectionFolders\FolderRow;
-use OCA\Honeycomb\SelectionFolders\ServerRuns;
+use OCA\Honeycomb\SelectionFolders\WorkingRuns;
 use OCA\Honeycomb\Tests\Service\FakeCopyJobStore;
 use OCA\Honeycomb\Tests\Service\FakeLockingProvider;
 use OCA\Honeycomb\Tests\Service\Trash\FakeOrphanedTrashJobs;
@@ -22,7 +22,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /** What the reading ahead gives way to (SELFOLDERS-002.31). */
-final class ServerRunsTest extends TestCase {
+final class WorkingRunsTest extends TestCase {
 	private FakeScanStore $scans;
 	private FakeCopyJobStore $copies;
 	private FakeRejectsTrashRuns $rejects;
@@ -42,7 +42,7 @@ final class ServerRunsTest extends TestCase {
 	private function isWorking(string $userId = 'anna'): bool {
 		$time = $this->createStub(ITimeFactory::class);
 		$time->method('getTime')->willReturnCallback(fn (): int => $this->now);
-		return (new ServerRuns($this->scans, $this->copies, $this->rejects, $this->orphans, $this->locks, $time))->isWorking($userId);
+		return (new WorkingRuns($this->scans, $this->copies, $this->rejects, $this->orphans, $this->locks, $time))->isWorking($userId);
 	}
 
 	// spec: SELFOLDERS-002.31
@@ -56,7 +56,7 @@ final class ServerRunsTest extends TestCase {
 		$this->assertTrue($this->isWorking());
 		$this->assertFalse($this->isWorking('bert'));
 
-		$this->now += ServerRuns::SCAN_IDLE_SECONDS;
+		$this->now += WorkingRuns::SCAN_IDLE_SECONDS;
 		$this->assertTrue($this->isWorking());
 		$this->now++;
 		$this->assertFalse($this->isWorking());
