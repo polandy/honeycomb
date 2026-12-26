@@ -20,7 +20,6 @@ use Psr\Log\LoggerInterface;
 final class TrashLockTest extends DbTestCase {
 	use ProbesWriteLock;
 
-	private const string USER_LOCK = 'honeycomb/trash/alice';
 	// The tries after the first in the 10 s wait, one every 50 ms.
 	private const int RETRIES = 200;
 
@@ -47,7 +46,7 @@ final class TrashLockTest extends DbTestCase {
 
 	private function forgetLock(): void {
 		$query = $this->db->getQueryBuilder();
-		$query->delete('file_locks')->where($query->expr()->eq('key', $query->createNamedParameter(self::USER_LOCK)))->executeStatement();
+		$query->delete('file_locks')->where($query->expr()->eq('key', $query->createNamedParameter(TrashNameSpacing::lockKey('alice'))))->executeStatement();
 	}
 
 	/**
@@ -110,11 +109,11 @@ final class TrashLockTest extends DbTestCase {
 	// spec: DELETE-001.25
 	public function testARequestWaitsWhileAnotherDeletesAFileOfTheUserAndRunsOnceItEnds(): void {
 		$first = $this->locks();
-		$first->acquireLock(self::USER_LOCK, ILockingProvider::LOCK_EXCLUSIVE);
+		$first->acquireLock(TrashNameSpacing::lockKey('alice'), ILockingProvider::LOCK_EXCLUSIVE);
 
 		$result = $this->request($this->locks(), static function (int $waits) use ($first): void {
 			if ($waits === 3) {
-				$first->releaseLock(self::USER_LOCK, ILockingProvider::LOCK_EXCLUSIVE);
+				$first->releaseLock(TrashNameSpacing::lockKey('alice'), ILockingProvider::LOCK_EXCLUSIVE);
 			}
 		})->trash('alice', 'IMG_0002.jpg', $this->delete('second'));
 
@@ -124,13 +123,13 @@ final class TrashLockTest extends DbTestCase {
 
 	// spec: DELETE-001.25
 	public function testARequestWhoseUserAnotherDeletesForTheWholeWaitAnswersLocked(): void {
-		$this->locks()->acquireLock(self::USER_LOCK, ILockingProvider::LOCK_EXCLUSIVE);
+		$this->locks()->acquireLock(TrashNameSpacing::lockKey('alice'), ILockingProvider::LOCK_EXCLUSIVE);
 
 		try {
 			$this->request($this->locks())->trash('alice', 'IMG_0002.jpg', $this->delete('second'));
 			$this->fail('The request did not wait for the other');
 		} catch (LockedException $e) {
-			$this->assertSame('"' . self::USER_LOCK . '" is locked', $e->getMessage());
+			$this->assertSame('"' . TrashNameSpacing::lockKey('alice') . '" is locked', $e->getMessage());
 		}
 
 		$this->assertSame([], $this->ran);
