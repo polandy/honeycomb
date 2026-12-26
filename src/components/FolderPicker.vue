@@ -222,8 +222,12 @@ function onConfirm() {
 </template>
 
 <style scoped>
-/* As high as a long list makes it, so the list moves nothing when it arrives; on a low, wide screen NcModal sets the height. */
-@media only screen and (max-width: 520px), only screen and (min-height: 401px) {
+/* As high as a long list makes it, so the list moves nothing when it arrives; NcModal's max-height caps it. */
+.folder-picker.modal-mask :deep(.modal-wrapper .modal-container) {
+	height: calc(100% - var(--modal-header-offset, 0px));
+}
+
+@media only screen and (max-width: 520px) {
 	.folder-picker.modal-mask :deep(.modal-wrapper .modal-container) {
 		height: 100%;
 	}

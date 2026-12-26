@@ -112,11 +112,12 @@ full list in place and *Show fewer* folds it. A row is 44 px high where the dial
 enough, and the tab order is the folders first, then *Recent*. The heading and list are left out
 until a folder set was culled. The navigation's *Recent* is unchanged.
 
-**Nothing moves when the folders arrive.** The dialog opens at the height a long folder list gives
+**The dialog keeps its place when the folders arrive.** It opens at the height a long folder list gives
 it, on every device, and keeps it whatever the number of folders; a short list leaves room below
 the content. *Recent*, and the reason why *I only use Immich* is not available, show once the
-folder lists asked for on opening have loaded or failed, so a tap never lands on a control that
-moved there (LISTING-003.31).
+folder lists asked for on opening have loaded or failed, so none of them moves under a tap
+(LISTING-003.31). Opened with ticked folders, the rows below a folder still move down when the
+folders inside it arrive.
 
 On the first opening it introduces the app; *Cancel*, its close button, `Esc` and the backdrop
 return to the screen it was opened from (APP-001.23). Opened from a running cull it starts from
