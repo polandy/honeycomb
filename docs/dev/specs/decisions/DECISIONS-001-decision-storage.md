@@ -40,8 +40,8 @@ ADR 0054 moved the rows into `honeycomb_decisions`, the decision table that the 
 - `PUT /apps/honeycomb/api/v1/flags` with `{"flags": [{"fileId", "flag", "keepRaw"}]}`, at most
   60,000, stores whole states in one transaction and answers `{"saved": [...], "skipped":
   [{"fileId", "reason"}]}`: `notFound` for an id the user does not reach as a photo, `notPermitted`
-  for a file whose folder lacks UPDATE or CREATE. Ids are resolved per folder, not per file
-  (ADR 0038). The last save wins.
+  for a file whose folder lacks UPDATE or CREATE or that itself lacks UPDATE, as one shared alone
+  and read only does (XMP-008.28). The last save wins.
 - The save takes any file the user reaches, also outside the open folder set: the loupe's group view
   flags similar photos in sibling and parent folders through it, each member's whole state with the
   counts, and takes a step back the same way (LOUPE-005). It writes the rows only; with
@@ -50,7 +50,7 @@ ADR 0054 moved the rows into `honeycomb_decisions`, the decision table that the 
 - `POST /apps/honeycomb/api/v1/flags/take-over` with the same body inserts a row only where the
   file id has none and never changes a row; it needs the same rights as a save: it answers the
   inserted ids under `saved`, an id that already has a row under `skipped` with `exists` and a
-  file whose folder lacks UPDATE or CREATE with `notPermitted` (.27). It reads the rows before
+  file the user may not rate with `notPermitted` (.27). It reads the rows before
   its transaction, so on SQLite it waits for another save instead of failing (.34).
 - A picture whose members' rows differ reads as the row with the latest `updatedAt` (Unix
   seconds); of rows saved in the same second the first member's wins, in the picture's member
@@ -194,7 +194,7 @@ Withdrawn by ADR 0040; `honeycomb_decisions` and its endpoints are gone (M8 PR 5
 ### DECISIONS-001.24 – A save skips what the user may not set
 
 - **Given** a save naming a file the user does not reach as a photo and one whose folder lacks
-  UPDATE or CREATE
+  UPDATE or CREATE, or that itself lacks UPDATE
 - **When** it is stored
 - **Then** the other ids are stored, those two are answered under `skipped` with `notFound` and
   `notPermitted`, and their rows are neither written nor removed
@@ -499,3 +499,4 @@ Bulk changes (GRID-003), decisions in the loupe (LOUPE-002), undo (KEYS-001), XM
 | 2026-12-06 | A save of *unflagged* removes the row; `cleanup --unflagged` removes the stored ones (.47, .48) |
 | 2026-12-17 | Release acceptance 0.16.0 S6: a flag save carries the page's save order, so a late save never overwrites a newer one of the same page (.51, ADR 0116) |
 | 2026-12-20 | The loupe's group view saves the flags of similar photos outside the open folder set (LOUPE-005.13–.18) |
+| 2026-12-26 | A save, a take-over and a sidecar ETag also need UPDATE on the file itself (.24, XMP-008.28) |

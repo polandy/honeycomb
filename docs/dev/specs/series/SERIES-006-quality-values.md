@@ -211,7 +211,8 @@ it flags, moves, deletes and writes nothing.
 
 ### SERIES-006.23 – Only a user who may write saves a value
 
-- **Given** a photo in a folder where the user may not update and create (a read-only share)
+- **Given** a photo in a folder where the user may not update and create (a read-only share,
+  or a photo shared alone and read only (XMP-008.28)
 - **When** the user saves its value
 - **Then** the item is not stored and missing from `saved`; a stored value notes the user in
   `updated_by` (ADR 0046)
@@ -232,3 +233,4 @@ it flags, moves, deletes and writes nothing.
 | 2026-12-04 | Only a user with write permission saves a value, and the row notes who (SERIES-006.23, review 2026-12-02 B6) |
 | 2026-11-24 | Quality measures registered by id, method, measure, label and slot (SERIES-006.22) |
 | 2026-11-28 | The similarity page measures the series members of a folder tree too (SERIES-004.17) |
+| 2026-12-26 | A photo shared alone and read only is not written either (.23, XMP-008.28) |
