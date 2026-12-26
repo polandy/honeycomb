@@ -5,7 +5,7 @@ import type { XmpCacheRow } from '../../src/logic/xmp-cache.ts'
 import type { ObserveNear } from '../../src/shared/observe-near.ts'
 
 import { flushPromises, mount } from '@vue/test-utils'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import FolderCover from '../../src/components/FolderCover.vue'
 import { XMP_LOOKUP } from '../../src/edit/thumb-edits.ts'
 import { deferred, fakeEditContext } from './edit/edit-fakes.ts'
@@ -88,7 +88,9 @@ describe('FolderCover with an edited photo', () => {
 	const rowOf = (fileId: number): XmpCacheRow => ({ fileId, kind: 'sidecar', etag: 'e', reader: 4, state: 'read', reason: null, rating: null, flag: null, colourLabel: null, keepRaw: null, orientation: null, edit: BRIGHT, tags: null })
 	const EDITED = [{ fileId: 1, mtime: 11, sidecarIds: [101], folder: '/Photos', version: 1 }, { fileId: 2, mtime: 22, sidecarIds: [], folder: '/Photos', version: 1 }]
 
-	function edited({ answer = async () => undefined as void, observeNear = atOnce }: { answer?: () => Promise<void>, observeNear?: ObserveNear } = {}) {
+	function edited(options: { answer?: () => Promise<void>, observeNear?: ObserveNear | undefined } = {}) {
+		const { answer = async () => undefined } = options
+		const observeNear = 'observeNear' in options ? options.observeNear : atOnce
 		const asked: number[][] = []
 		const lookup = async (ids: readonly number[]) => {
 			asked.push([...ids])
@@ -96,7 +98,7 @@ describe('FolderCover with an edited photo', () => {
 			return ids.map(rowOf)
 		}
 		const { context } = fakeEditContext()
-		const mounted = mountWithEdit(FolderCover, { previews: EDITED, done: false, imageUrl, observeNear }, { context, provide: { [XMP_LOOKUP]: lookup } })
+		const mounted = mountWithEdit(FolderCover, { previews: EDITED, done: false, imageUrl, ...(observeNear === undefined ? {} : { observeNear }) }, { context, provide: { [XMP_LOOKUP]: lookup } })
 		return { ...mounted, asked }
 	}
 
@@ -170,7 +172,61 @@ describe('FolderCover with an edited photo', () => {
 		expect(sources(wrapper)).toEqual(PLAIN)
 	})
 
-	// spec: EDIT-007.14
+	// spec: FOLDERS-005.35
+	it('shows the plain picture when reading anew fails, and still once the sidecars are gone', async () => {
+		let failing = false
+		const { wrapper, live } = edited({ answer: async () => {
+			if (failing) {
+				throw new Error('offline')
+			}
+		} })
+		await settle()
+
+		failing = true
+		live.previews = EDITED.map((preview) => ({ ...preview, version: 2 }))
+		await settle()
+		expect(sources(wrapper)).toEqual(PLAIN)
+
+		live.previews = without(3)
+		await settle()
+		expect(sources(wrapper)).toEqual(PLAIN)
+	})
+
+	// spec: EDIT-007.15
+	it('stops observing for good at the first time it is near', async () => {
+		const observers: { observed: number, connected: boolean, see: (isIntersecting: boolean) => void }[] = []
+		vi.stubGlobal('IntersectionObserver', class {
+			readonly state: typeof observers[number]
+
+			constructor(callback: (entries: { isIntersecting: boolean }[]) => void) {
+				this.state = { observed: 0, connected: false, see: (isIntersecting) => callback([{ isIntersecting }]) }
+				observers.push(this.state)
+			}
+
+			observe() {
+				this.state.observed++
+				this.state.connected = true
+			}
+
+			unobserve() {}
+
+			disconnect() {
+				this.state.connected = false
+			}
+		})
+		const { asked } = edited({ observeNear: undefined })
+		observers[0]!.see(false)
+		await settle()
+		expect([asked, observers[0]!.connected]).toEqual([[], true])
+
+		observers[0]!.see(true)
+		await settle()
+
+		expect(asked).toEqual([[101]])
+		expect(observers.map(({ observed, connected }) => [observed, connected])).toEqual([[1, false]])
+	})
+
+	// spec: EDIT-007.15
 	it('reads no edit before the cover comes near the view', async () => {
 		let near = (): void => undefined
 		const { wrapper, asked } = edited({ observeNear: (_target, _root, onNear) => {
