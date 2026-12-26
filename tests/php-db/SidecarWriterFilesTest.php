@@ -138,7 +138,7 @@ final class SidecarWriterFilesTest extends DbTestCase {
 		$this->assertSame(['IMG_0001.NEF', 'IMG_0001.NEF.xmp', self::PART, 'IMG_0002.JPG'], $this->stored($theirs));
 	}
 
-	/** @return array<string, array{int, SidecarResult, string}> */
+	/** @return array<string, array{int<0, 31>, SidecarResult, string}> */
 	public static function singleFileShares(): array {
 		return [
 			'read only' => [Constants::PERMISSION_READ, SidecarResult::NotPermitted, 'old'],
@@ -146,6 +146,7 @@ final class SidecarWriterFilesTest extends DbTestCase {
 		];
 	}
 
+	/** @param int<0, 31> $permissions */
 	// spec: XMP-002.21
 	#[DataProvider('singleFileShares')]
 	public function testAPhotoSharedAloneGetsASidecarOnlyWithEdit(int $permissions, SidecarResult $expected, string $bytes): void {
@@ -334,6 +335,7 @@ final class SidecarWriterFilesTest extends DbTestCase {
 		$this->share($folder, Constants::PERMISSION_READ);
 	}
 
+	/** @param int<0, 31> $permissions */
 	private function share(File|Folder $node, int $permissions): void {
 		$shares = Server::get(IShareManager::class);
 		$share = $shares->newShare();
