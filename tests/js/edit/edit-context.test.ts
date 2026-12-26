@@ -15,13 +15,14 @@ import { takeBack } from '../../../src/edit/take-back.ts'
 import { createLoadQueue } from '../../../src/logic/load-queue.ts'
 import { editStep } from '../../../src/logic/undo.ts'
 import { logger } from '../../../src/shared/logger.ts'
-import { deferred, exposed, failureOf, pairOf, photo, SIZE, writeOf } from './edit-fakes.ts'
+import { deferred, exposed, failureOf, NO_CHANGE, pairOf, photo, SIZE, writeOf } from './edit-fakes.ts'
 import { bytesOf, server } from './sidecar-server.ts'
 
 /** The context as App provides it, over a sidecar sync that answers as told and records what it is asked. */
 function provided({ failing = () => [] as SidecarFailure[] | Promise<SidecarFailure[]>, sync }: { failing?: () => SidecarFailure[] | Promise<SidecarFailure[]>, sync?: Parameters<typeof provideEditContext>[0]['sync'] } = {}) {
 	const writes: (readonly [string, EditWrite])[][] = []
 	const reads: unknown[][] = []
+	const held = new Map<Picture<ListingEntry>, EditWrite['settings']>()
 	const errors: { message: string, action: ToastAction | null }[] = []
 	const flushed: string[] = []
 	const turned: [string, number, boolean?][] = []
@@ -39,11 +40,14 @@ function provided({ failing = () => [] as SidecarFailure[] | Promise<SidecarFail
 				writeEdit: async (pictures: readonly Picture<ListingEntry>[], editOf: (picture: Picture<ListingEntry>) => EditWrite) => {
 					writes.push(pictures.map((picture) => [picture.baseName, editOf(picture)]))
 					const failed = await failing()
-					return { written: pictures.length - failed.length, failed }
+					if (failed.length === 0) {
+						pictures.forEach((picture) => held.set(picture, editOf(picture).settings))
+					}
+					return { written: pictures.length - failed.length, failed, traces: new Map() }
 				},
 				readEdit: async (picture, size, source, orientation) => {
 					reads.push([picture.baseName, size, source, orientation])
-					return { read: { settings: exposed(0.5), foreign: ['crs:Look'], invalid: [] } }
+					return { read: { settings: held.has(picture) ? held.get(picture) ?? NO_CHANGE : exposed(0.5), foreign: ['crs:Look'], invalid: [] } }
 				},
 			},
 			toast: { show: () => () => undefined, showError: (message: string, action: ToastAction | null = null) => {
@@ -189,7 +193,7 @@ describe('undo and redo of a saved edit', () => {
 		errors[0]!.action!.run()
 		await flushPromises()
 		expect(writes).toHaveLength(2)
-		expect(context.edits.editOf(picture)).toEqual(before)
+		expect(context.edits.editOf(picture)).toMatchObject(before)
 	})
 
 	it('keep what a later redo shows when only the undo before it failed', async () => {
@@ -207,7 +211,28 @@ describe('undo and redo of a saved edit', () => {
 		first.resolve([failureOf(picture, 'locked')])
 		await flushPromises()
 
-		expect(context.edits.editOf(picture)).toEqual(after)
+		expect(context.edits.editOf(picture)).toMatchObject(after)
+	})
+
+	// spec: XMP-008.19, EDIT-004.13
+	it('counts an undo as pending from the start, and writes a redo only after it', async () => {
+		const picture = photo(1)
+		const first = deferred<SidecarFailure[]>()
+		const answers = [first.promise, Promise.resolve([])]
+		const { context, writes } = provided({ failing: () => answers.shift()! })
+		const step = editStep([{ picture, before: writeOf(null), after: writeOf(exposed(1)) }])
+
+		context.effect(step, true)
+		context.effect(step, false)
+		expect(context.pending.value).toBe(2)
+		await flushPromises()
+		expect(context.pending.value).toBe(2)
+		expect(writes).toEqual([[['IMG_1', step.changes[0]!.before]]])
+		first.resolve([])
+		await context.flush()
+
+		expect(writes).toHaveLength(2)
+		expect(context.pending.value).toBe(0)
 	})
 })
 

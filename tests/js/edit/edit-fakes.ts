@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import type { EditContext } from '../../../src/edit/edit-context.ts'
+import type { EditContext, EditSaved } from '../../../src/edit/edit-context.ts'
 import type { EditPainter } from '../../../src/edit/edit-painter.ts'
 import type { EditSource } from '../../../src/edit/edit-source.ts'
 import type { PhotoSources } from '../../../src/edit/photo-source.ts'
@@ -121,9 +121,11 @@ export function fakeThumbs(calls: Pick<EditCalls, 'fetched' | 'thumbs' | 'urls' 
 }
 
 /** An edit context over fakes: `stored` holds each picture's saved settings, `write` and `load` may be replaced. */
-export function fakeEditContext({ stored = new Map(), write, load, read, orientation = 1, painter: ownPainter, thumbs = {}, stated = new Map(), viewState = {}, saveViewState = async () => undefined, exportSeams = {} }: {
+export function fakeEditContext({ stored = new Map(), write, traces = () => new Map(), load, read, orientation = 1, painter: ownPainter, thumbs = {}, stated = new Map(), viewState = {}, saveViewState = async () => undefined, exportSeams = {} }: {
 	stored?: Map<number, EditSettings>
 	write?: (changes: readonly { readonly picture: Picture<ListingEntry>, readonly edit: EditWrite, readonly orientation?: number }[]) => Promise<readonly SidecarFailure[]>
+	/** What the write with that number, from 1, did to the sidecars. */
+	traces?: (write: number) => EditSaved['traces']
 	load?: (picture: string, tier: string) => Promise<EditSource>
 	read?: (picture: Picture<ListingEntry>) => Promise<{ readonly edit: EditWrite, readonly foreign?: readonly string[] } | { readonly failed: SidecarFailureReason }>
 	orientation?: number
@@ -190,7 +192,8 @@ export function fakeEditContext({ stored = new Map(), write, load, read, orienta
 		read: readStored,
 		write: async (changes) => {
 			calls.writes.push(changes.map(({ picture, edit, orientation: turnedTo }) => ({ name: picture.baseName, settings: edit.settings, ...(turnedTo === undefined ? {} : { orientation: turnedTo }) })))
-			return write === undefined ? [] : write(changes)
+			const saved = traces(calls.writes.length)
+			return { failed: write === undefined ? [] : await write(changes), traces: saved }
 		},
 		pending: shallowRef(0),
 		flush: async () => undefined,
