@@ -9,8 +9,10 @@ namespace OCA\Honeycomb\SelectionFolders;
 
 /** The key of a lock per user; the hashed user id keeps it within the 64 characters of core's `file_locks`. */
 final class UserLockKey {
+	private const int HASH_LENGTH = 32;
+
 	/** @param string $prefix at most 32 characters */
 	public static function of(string $prefix, string $userId): string {
-		return $prefix . md5($userId);
+		return $prefix . substr(hash('sha256', $userId), 0, self::HASH_LENGTH);
 	}
 }
