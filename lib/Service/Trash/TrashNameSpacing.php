@@ -9,6 +9,7 @@ namespace OCA\Honeycomb\Service\Trash;
 
 use OCA\Honeycomb\Service\Support\LockWait;
 use OCA\Honeycomb\Service\Support\Pause;
+use OCA\Honeycomb\Service\Support\UserLockKey;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\DB\Exception;
 use OCP\ICache;
@@ -22,6 +23,7 @@ final class TrashNameSpacing {
 	private const CACHE_PREFIX = 'honeycomb-trash-ended';
 	private const ENDED_SECONDS = 5;
 	private const NEVER = -1;
+	private const string LOCK_PREFIX = 'honeycomb/trash/';
 	/** How long a delete waits for another request's delete of the user, or for a busy database. */
 	private const int LOCK_WAIT_SECONDS = 10;
 	/** The database errors that mean another connection holds the rows, so the lock counts as held. */
@@ -87,7 +89,7 @@ final class TrashNameSpacing {
 
 	/** Takes the user from every other request while this delete runs, unless a request ended a delete of the name in the current second. */
 	private function enter(string $user, string $name): bool {
-		$key = self::busyKey($user);
+		$key = self::lockKey($user);
 		try {
 			$this->lockWait->run($this->starved ? 0 : self::LOCK_WAIT_SECONDS, fn () => $this->busyAsLocked($key, fn () => $this->locks->acquireLock($key, ILockingProvider::LOCK_EXCLUSIVE)));
 		} catch (LockedException $e) {
@@ -112,7 +114,7 @@ final class TrashNameSpacing {
 
 	/** Frees the user, waiting out a busy database; a lock it cannot free expires with its time to live, so the delete stands. */
 	private function release(string $user): void {
-		$key = self::busyKey($user);
+		$key = self::lockKey($user);
 		try {
 			$this->lockWait->run(self::LOCK_WAIT_SECONDS, fn () => $this->busyAsLocked($key, fn () => $this->locks->releaseLock($key, ILockingProvider::LOCK_EXCLUSIVE)));
 		} catch (LockedException $e) {
@@ -135,8 +137,9 @@ final class TrashNameSpacing {
 		}
 	}
 
-	private static function busyKey(string $user): string {
-		return sprintf('honeycomb/trash/%s', $user);
+	/** The lock a delete of the user holds while it runs. */
+	public static function lockKey(string $userId): string {
+		return UserLockKey::of(self::LOCK_PREFIX, $userId);
 	}
 
 	private static function endKey(string $user, string $name): string {

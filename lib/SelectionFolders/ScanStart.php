@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Honeycomb\SelectionFolders;
 
+use OCA\Honeycomb\Service\Support\UserLockKey;
 use OCP\IUser;
 use OCP\Lock\ILockingProvider;
 

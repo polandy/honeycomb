@@ -17,6 +17,7 @@ use OCA\Honeycomb\Service\Files\FolderNotFoundException;
 use OCA\Honeycomb\Service\Files\FolderNotReadableException;
 use OCA\Honeycomb\Service\Files\UserFolderResolver;
 use OCA\Honeycomb\Service\Support\RetryOnConflict;
+use OCA\Honeycomb\Service\Support\UserLockKey;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\IUser;
 use OCP\Lock\ILockingProvider;
@@ -73,7 +74,7 @@ final class ServerHashRun {
 
 	/** The lock a run of the user holds while it works. */
 	public static function lockKey(string $userId): string {
-		return self::LOCK_PREFIX . $userId;
+		return UserLockKey::of(self::LOCK_PREFIX, $userId);
 	}
 
 	private function locked(IUser $user, string $path, int $budgetSeconds): HashRunState {
