@@ -102,6 +102,11 @@ export function takenNameText(name: string, free: string): string {
 	return t('honeycomb', '{name} is already there. The copy is saved as {free}.', { name: noteName(name), free: noteName(free) })
 }
 
+/** Why the name of a RAW is refused; without the ending (EDIT-008.18). */
+export function nameOfRawText(name: string): string {
+	return t('honeycomb', '{name} would pair with the RAW of that name. Choose another name.', { name: noteName(name) })
+}
+
 /** What a quality gives. */
 export function qualityTip(id: QualityId): string {
 	return t('honeycomb', 'JPEG quality {quality}', { quality: String(EXPORT_QUALITIES[id]) })
@@ -208,6 +213,7 @@ const STORE_FAILURES: Readonly<Record<Exclude<ExportFailure, typeof EXPORT_FAILU
 	quota: () => t('honeycomb', 'Your storage is full. Nothing was exported.'),
 	request: notStoredText,
 	'not-a-jpeg': notStoredText,
+	'pairs-with-raw': () => t('honeycomb', 'The copy would pair with a RAW of the same name. Nothing was exported. Choose another name.'),
 	storage: notStoredText,
 	offline: LOAD_FAILURES[EXPORT_LOAD.OFFLINE],
 	unconfirmed: () => t('honeycomb', 'The server did not answer. The copy may be in the folder already.'),
