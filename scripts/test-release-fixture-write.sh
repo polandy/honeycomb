@@ -65,4 +65,49 @@ elif [ ! -f "$dir/tests/fixtures/schema/honeycomb-0.7.0.json" ] || ! grep -qF "r
   failed=1
 fi
 
+# A tree at manifest version 0.6.1: released 0.6.0, schema changed, and a rows file per further argument.
+pending_tree() {
+  local version
+  dir=$work/tree
+  rm -rf "${dir:?}" && mkdir -p "$dir/tests/fixtures/schema" "$dir/scripts"
+  printf '{\n  ".": "0.6.1"\n}\n' >"$dir/.release-please-manifest.json"
+  printf '{"a":1}' >"$dir/tests/fixtures/schema/honeycomb-0.6.0.json"
+  for version in 0.6.0 "$@"; do
+    printf '<?php\nreturn ["%s"];\n' "$version" >"$dir/tests/fixtures/schema/release-$version.php"
+  done
+  printf '#!/usr/bin/env bash\nprintf %%s %s >tests/fixtures/schema/honeycomb-$1.json\n' "'{\"a\":2}'" >"$dir/scripts/schema-fixture.sh"
+  chmod +x "$dir/scripts/schema-fixture.sh"
+}
+
+# release-please chose another number than the pending file guessed: the file takes the released one.
+for guess in 0.7.1 0.10.0; do
+  pending_tree "$guess"
+  if ! out=$(cd "$dir" && "$script" 2>&1); then
+    echo "FAIL pending-$guess: want pass, got '$out'"
+    failed=1
+  elif [ -e "$dir/tests/fixtures/schema/release-$guess.php" ] || ! grep -qF "return [\"$guess\"];" "$dir/tests/fixtures/schema/release-0.6.1.php" 2>/dev/null; then
+    echo "FAIL pending-$guess: want release-$guess.php renamed to release-0.6.1.php"
+    failed=1
+  fi
+done
+
+# Rows that cannot be merged by a script: the run names every file to fold and renames none.
+expect_fold() {
+  local name=$1 file
+  shift
+  pending_tree "$@"
+  if out=$(cd "$dir" && "$script" 2>&1); then
+    echo "FAIL $name: want fail, got '$out'"
+    failed=1
+  fi
+  for file in "$@"; do
+    [ -f "$dir/tests/fixtures/schema/release-$file.php" ] || { echo "FAIL $name: release-$file.php must stay"; failed=1; }
+    [ "$file" = 0.6.1 ] || grep -qF "release-$file.php" <<<"$out" || { echo "FAIL $name: '$out' does not name release-$file.php"; failed=1; }
+  done
+  grep -qF "into tests/fixtures/schema/release-0.6.1.php" <<<"$out" || { echo "FAIL $name: '$out' does not name the target"; failed=1; }
+}
+
+expect_fold two-pending 0.7.0 0.8.0
+expect_fold pending-beside-released 0.6.1 0.7.0
+
 exit $failed
