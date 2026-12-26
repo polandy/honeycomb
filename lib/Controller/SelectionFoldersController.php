@@ -161,7 +161,6 @@ final class SelectionFoldersController extends Controller {
 	/** Where the photos lie now, by file id; a photo that is gone is left out (SELFOLDERS-004.13). */
 	#[NoAdminRequired]
 	#[FrontpageRoute(verb: 'POST', url: '/api/v1/selection-folders/places')]
-	#[UserRateLimit(limit: WriteRateLimit::LIMIT, period: WriteRateLimit::PERIOD_SECONDS)]
 	public function places(mixed $fileIds = null): Response {
 		return $this->api->forUser(fn (IUser $user): Response => new JSONResponse(['places' => $this->places->of($user, $fileIds)]));
 	}
