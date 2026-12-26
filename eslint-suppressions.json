@@ -1427,12 +1427,7 @@
   },
   "src/logic/pair-badge.ts": {
     "literals/no-magic-string": {
-      "count": 3
-    }
-  },
-  "src/logic/pairing.ts": {
-    "literals/no-magic-string": {
-      "count": 7
+      "count": 2
     }
   },
   "src/logic/pane-gesture.ts": {
@@ -1521,7 +1516,7 @@
       "count": 3
     },
     "literals/no-magic-string": {
-      "count": 17
+      "count": 13
     }
   },
   "src/logic/shake-risk.ts": {

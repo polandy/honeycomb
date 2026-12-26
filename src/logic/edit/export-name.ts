@@ -21,6 +21,16 @@ const EMPTY = 'empty'
 const TOO_LONG = 'too-long'
 const CHARACTER = 'character'
 
+/** What an export finds in its folder. */
+export interface FolderNames {
+	/** The names of its files. */
+	readonly taken: ReadonlySet<string>
+	/** The lower-case base names of the RAWs a copy there could pair with. */
+	readonly raws: ReadonlySet<string>
+}
+
+const NO_RAWS: ReadonlySet<string> = new Set()
+
 /** Why a name cannot be used. */
 type ExportNameError = typeof EMPTY | typeof TOO_LONG | typeof CHARACTER
 
@@ -40,13 +50,18 @@ export function exportNameError(name: string): ExportNameError | null {
 	return fits(name) ? null : TOO_LONG
 }
 
-/** The name itself, or with the next counter no file in `taken` has, ignoring case; shortened where it would be too long. */
-export function freeName(name: string, taken: ReadonlySet<string>): string {
+/** Whether a copy would get the name and pair with a RAW by it; a taken name gets a counter instead (EDIT-008.18). */
+export function pairsWithRaw(name: string, { taken, raws }: FolderNames): boolean {
+	return raws.has(folded(name)) && ![...taken].some((other) => folded(other) === folded(name + ENDING))
+}
+
+/** The name itself, or with the next counter that no file in `taken` has and no RAW in `raws` is named by, ignoring case; shortened where it would be too long. */
+export function freeName(name: string, taken: ReadonlySet<string>, raws = NO_RAWS): string {
 	const used = new Set([...taken].map(folded))
 	const [, base = name, counter] = COUNTER.exec(name) ?? []
 	let next = counter === undefined ? FIRST_COUNTER : Number(counter) + 1
 	let free = withSuffix(name, '')
-	while (used.has(folded(free + ENDING))) {
+	while (used.has(folded(free + ENDING)) || raws.has(folded(free))) {
 		free = withSuffix(base, `-${next}`)
 		next += 1
 	}
