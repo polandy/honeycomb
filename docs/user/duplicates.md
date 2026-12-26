@@ -94,11 +94,11 @@ selection folder**; the other copies can still go, so a backup copy beside a tri
 slideshow copy is removed while the slideshow copy stays. The space a group frees never counts a
 locked copy, and the server refuses to move one.
 
-Once *Selection folders* marks the folder **Resolved**, the copies left in it are not locked any
-more and are treated like any other copy. If you tag new copies in it later, it is locked again
-until step 2 moves the next copy out of it, also when others still wait, or until no copy waits for
-step 2. Without the *Selection folders* page in your installation the lock stays, and the pair reads
-"Selection folder: keep or remove it in Files."
+Once *Selection folders* moved copies out of the folder and no copy with an original waits in it any
+more, the copies left in it are not locked and are treated like any other copy. A new copy the scan
+finds an original for locks the folder again until it is moved to the trash bin, excluded or marked
+*Not a copy*. Without the *Selection folders* page in your installation the lock stays, and the pair
+reads "Selection folder: keep or remove it in Files."
 
 If you had **Preferred folders** in the settings before, they became rules: each folder still wins
 over every other folder, the first over the later ones. To set one aside for a pair, pick a rule or
