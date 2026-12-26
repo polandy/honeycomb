@@ -29,7 +29,7 @@ final class UserJobLockTest extends TestCase {
 		$held = (new UserJobLock($this->locks, new LockWait(new FakeClock())))->run($key, fn (): array => array_keys($this->locks->held));
 		$this->assertCount(1, $held);
 		$this->assertSame([], $this->locks->held);
-		return (string)$held[0];
+		return $held[0];
 	}
 
 	/** @return array<string, array{string}> */
