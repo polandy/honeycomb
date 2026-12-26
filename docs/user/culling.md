@@ -62,9 +62,10 @@ the loupe shows the chip beside the photo's name, and its filmstrip two small sq
 
 A photo you edited shows its edited look in the grid, in the loupe's filmstrip and in every other
 small picture (series, similar photos, Duplicates, the delete reviews, the compare view), with a
-small round **Edited** mark (sliders) in a corner. Folder covers show the edit without the mark.
-Outside the folder you culled a photo shows as edited only once honeycomb has listed its folder.
-**Filters → Edited** lists only those photos. A browser that cannot draw edits shows the original
+small round **Edited** mark (sliders) in a corner. Folder covers show the edit without the mark, but
+not one kept in a sidecar in another folder, such as a RAW subfolder. Outside the folder you culled
+a photo shows as edited only once honeycomb has listed its folder. **Filters → Edited** lists only
+those photos. A browser that cannot draw edits shows the original
 with the mark. Nextcloud Files and Photos always show the original.
 
 A honey **bracket** above the tiles marks every series ([similarity](similarity.md)), like the

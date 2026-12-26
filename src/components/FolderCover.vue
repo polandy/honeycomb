@@ -5,25 +5,39 @@
 <script setup lang="ts">
 import type { CoverPicture } from '../logic/folder-row.ts'
 import type { ImageUrlFor } from '../logic/image-tiers.ts'
+import type { ObserveNear } from '../shared/observe-near.ts'
 
-import { computed, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef } from 'vue'
 import EditedThumb from '../edit/EditedThumb.vue'
 import AppIcon from './AppIcon.vue'
 import { useCachedThumbs } from '../edit/thumb-edits.ts'
 import { smallSource } from '../logic/image-tiers.ts'
+import { observeNearEnd } from '../shared/observe-near.ts'
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
 	previews: readonly CoverPicture[]
 	done: boolean
 	imageUrl: ImageUrlFor
 	/** One ready-made image URL in place of the previews, as an Immich album's cover. */
 	src?: string | null
-}>()
+	/** Tells when the cover comes near the view; a test replaces it. */
+	observeNear?: ObserveNear
+}>(), { src: null, observeNear: observeNearEnd })
 
 /** The keys of the images that failed to load; they leave the cover. */
 const failed = ref<ReadonlySet<number>>(new Set())
 const COVER_KEY = -1
-const thumbOf = useCachedThumbs(() => props.src ? [] : props.previews)
+/** Whether the cover has come near the view: the edits are read and rendered from then on. */
+const near = ref(false)
+const cover = useTemplateRef<HTMLElement>('cover')
+let stopObserving: (() => void) | null = null
+onMounted(() => {
+	stopObserving = props.observeNear(cover.value!, null, () => {
+		near.value = true
+	})
+})
+onBeforeUnmount(() => stopObserving?.())
+const thumbOf = useCachedThumbs(() => near.value && !props.src ? props.previews : [])
 const shown = computed(() => {
 	const images = props.src ? [{ key: COVER_KEY, url: props.src }] : props.previews.map((preview) => ({ key: preview.fileId, url: smallSource(preview, props.imageUrl) }))
 	return images.filter((image) => !failed.value.has(image.key))
@@ -36,7 +50,11 @@ function fail(key: number) {
 </script>
 
 <template>
-	<span class="folder-cover" :class="shown.length > 0 ? `folder-cover--${shown.length}` : 'folder-cover--none'" aria-hidden="true">
+	<span
+		ref="cover"
+		class="folder-cover"
+		:class="shown.length > 0 ? `folder-cover--${shown.length}` : 'folder-cover--none'"
+		aria-hidden="true">
 		<template v-if="shown.length > 0">
 			<EditedThumb
 				v-for="image in shown"
