@@ -11,6 +11,8 @@ import { indices, mountLoupe, PICTURES } from './mount-loupe.ts'
 enableAutoUnmount(afterEach)
 
 const DOLOMITES = { folder: '2026-10-12 Dolomites', previous: null, next: '2026-10-13 Seiser Alm', decided: 42, total: 120 }
+/** The end of the folder while the tree is read, and after the read failed. */
+const UNREAD = { ...DOLOMITES, next: null, unread: 'reading' }
 const card = (wrapper: Awaited<ReturnType<typeof mountLoupe>>['wrapper']) => wrapper.find('.loupe-end-card')
 const cardButton = (wrapper: Awaited<ReturnType<typeof mountLoupe>>['wrapper'], text: string) => card(wrapper).findAll('button').find((each) => nameOf(each.element).startsWith(text))
 const names = (wrapper: Awaited<ReturnType<typeof mountLoupe>>['wrapper']) => card(wrapper).find('.end-card-actions').findAll('button').map((each) => nameOf(each.element))
@@ -138,6 +140,34 @@ describe('PhotoLoupe end card', () => {
 		await plain.root.trigger('keydown', { key: 'ArrowRight' })
 		expect(card(plain.wrapper).exists()).toBe(false)
 		expect(indices(plain.wrapper)).toBeUndefined()
+		expect(['previousFolder', 'nextFolder', 'markDone', 'markDoneNext', 'close', 'decide'].filter((name) => plain.wrapper.emitted(name) !== undefined)).toEqual([])
+	})
+
+	// spec: BROWSE-003.29, LOUPE-001.37
+	it('shows the card at once while the folder tree is read, and keeps it when the answer names the next folder', async () => {
+		const { wrapper, root } = await mountLoupe(9, {}, false, { folderEnd: UNREAD })
+		await root.trigger('keydown', { key: 'ArrowRight' })
+		expect(card(wrapper).find('.loupe-end-card__title').text()).toBe('End of 2026-10-12 Dolomites.')
+		expect(names(wrapper)).toEqual(['Back to the last photo'])
+
+		await wrapper.setProps({ folderEnd: DOLOMITES })
+		expect(names(wrapper)).toEqual(['Open next folder ›', 'Back to the grid', 'Back to the last photo', 'Next folder 2026-10-13 Seiser Alm'])
+		await cardButton(wrapper, 'Next folder')!.trigger('click')
+		expect(wrapper.emitted('nextFolder')).toHaveLength(1)
+		expect(indices(wrapper)).toBeUndefined()
+	})
+
+	// spec: BROWSE-003.30
+	it('keeps the card without a next folder when the read fails, and closes it when there is no end here', async () => {
+		const { wrapper, root } = await mountLoupe(9, {}, false, { folderEnd: UNREAD })
+		await root.trigger('keydown', { key: 'ArrowRight' })
+
+		await wrapper.setProps({ folderEnd: { ...UNREAD, unread: 'failed' } })
+		expect(names(wrapper)).toEqual(['Back to the grid', 'Back to the last photo'])
+
+		await wrapper.setProps({ folderEnd: null })
+		expect(card(wrapper).exists()).toBe(false)
+		expect(wrapper.find('h2').text()).toBe('IMG_10')
 	})
 
 	// spec: LOUPE-001.3

@@ -24,8 +24,8 @@ const TRIP = { paths: ['/Photos/Trip'], subfolders: false }
 /** Trip lists one pair, Alps the three of `ENTRIES`, so a loupe left on the old folder shows. */
 const TRIP_ENTRIES = [listingEntry(7, '/Photos/Trip/IMG_7.JPG')]
 
-/** The app with the root /Photos holding Alps and Trip, and the folder sets it lists. */
-function openApp(stubs: Record<string, unknown> = {}) {
+/** The app with the root /Photos holding Alps and Trip, whose rows wait for `held` and are scanned by `scanned`, and the folder sets it lists. */
+function openApp(stubs: Record<string, unknown> = {}, held: Promise<void> = Promise.resolve(), scanned: Partial<LibraryApi> = {}) {
 	const listed: string[] = []
 	const reads: string[] = []
 	const marked: string[] = []
@@ -37,8 +37,10 @@ function openApp(stubs: Record<string, unknown> = {}) {
 		},
 		listLibraryFolders: async (root) => {
 			reads.push(root)
-			return { folders: [row({ fileId: 1, path: '/Photos/Alps', photos: 12 }), row({ fileId: 2, path: '/Photos/Trip', photos: 3 })], nextCursor: null, withoutPhotos: 0, scanning: null }
+			await held
+			return { folders: [row({ fileId: 1, path: '/Photos/Alps', photos: 12 }), row({ fileId: 2, path: '/Photos/Trip', photos: 3 })], nextCursor: null, withoutPhotos: 0, scanning: scanned.scanLibrary === undefined ? null : { done: 0, total: 1 } }
 		},
+		...scanned,
 	}
 	const mounted = mountApp({
 		library,
@@ -176,6 +178,46 @@ describe('App: Browse and the folder tree', () => {
 		await flushPromises()
 		expect(wrapper.findComponent(BrowseTree).props('selected')).toBe('/Photos/Alps')
 		expect(loupe().props('index')).toBe(2)
+	})
+
+	// spec: BROWSE-003.29, BROWSE-003.30, LOUPE-001.3
+	it.each([
+		['answers', '/Photos/Alps', { unread: 'reading', next: null }, { folder: 'Alps', next: 'Trip', count: 'final' }],
+		['fails', '/Photos/Alps', { unread: 'reading', next: null }, { unread: 'failed', next: null, count: 'unknown' }],
+		['answers for a folder outside the library', '/Other/Alps', null, null],
+	])('hands the loupe the folder\'s end while the tree is read, and what is known once the read %s', async (outcome, path, before, after) => {
+		let settle = () => {}
+		const held = new Promise<void>((resolve, reject) => (settle = outcome === 'fails' ? () => reject(new Error('unreadable')) : resolve))
+		const { wrapper } = openApp({}, held)
+		await flushPromises()
+		wrapper.findComponent(FoldersHome).props('home').browse({ paths: [path], subfolders: false })
+		await flushPromises()
+		wrapper.findComponent(PhotoGrid).vm.$emit('open', 0)
+		await flushPromises()
+		const end = () => wrapper.findComponent(PhotoLoupe).props('folderEnd')
+		expect(end()).toEqual(before === null ? null : expect.objectContaining(before))
+		expect(wrapper.findComponent(GridEndRow).exists()).toBe(false)
+
+		settle()
+		await flushPromises()
+		expect(end()).toEqual(after === null ? null : expect.objectContaining(after))
+	})
+
+	// spec: BROWSE-003.29, BROWSE-003.30
+	it('ends in a card that says the folders could not be read when the scan that would add the folder fails', async () => {
+		let fail = () => {}
+		const scan = new Promise<never>((_resolve, reject) => (fail = () => reject(new Error('scan failed'))))
+		const { wrapper } = openApp({}, undefined, { scanLibrary: () => scan })
+		await flushPromises()
+		wrapper.findComponent(FoldersHome).props('home').browse({ paths: ['/Photos/New'], subfolders: false })
+		await flushPromises()
+		wrapper.findComponent(PhotoGrid).vm.$emit('open', 0)
+		await flushPromises()
+		expect(wrapper.findComponent(PhotoLoupe).props('folderEnd')).toMatchObject({ folder: 'New', unread: 'reading' })
+
+		fail()
+		await flushPromises()
+		expect(wrapper.findComponent(PhotoLoupe).props('folderEnd')).toMatchObject({ folder: 'New', previous: null, next: null, unread: 'failed' })
 	})
 
 	// spec: BROWSE-003.9
