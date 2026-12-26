@@ -10,6 +10,7 @@ import { appSettled, cullFolder, resetViewState, viewStateSaved, writesSettled }
 import { apiHeaders, createFolder, JPEG, RAW, upload } from './files.ts'
 import { pressBarAction } from './selection-bar.ts'
 import { deleteUser, occ, PORT } from './server.ts'
+import { SOFTWARE_WEBGL } from './software-webgl.ts'
 import { touchTargetFaults } from './touch-targets.ts'
 
 const PHONE = { width: 360, height: 740 }
@@ -26,8 +27,7 @@ const EDITED = 'crs:Exposure2012="+1.00" crs:Contrast2012="+20" crs:Saturation="
 /** A target's own look: the middle 400 × 400 pixels and a saturation. */
 const OWN_LOOK = 'crs:Saturation="-30" crs:HasCrop="True" crs:CropLeft="0.166667" crs:CropRight="0.833333" crs:CropTop="0" crs:CropBottom="1" crs:CropAngle="0"'
 
-/** The container has no GPU, so Chromium draws WebGL2 in software. */
-test.use({ launchOptions: { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] } })
+test.use({ launchOptions: SOFTWARE_WEBGL })
 
 const sidecar = (properties: string) => Buffer.from(`<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description rdf:about="" xmlns:crs="http://ns.adobe.com/camera-raw-settings/1.0/" crs:HasSettings="True" ${properties}/></rdf:RDF></x:xmpmeta>`)
 

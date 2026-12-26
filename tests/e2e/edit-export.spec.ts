@@ -10,6 +10,7 @@ import { ADMIN } from './admin.ts'
 import { cullFolder, resetViewState, viewStateSaved } from './cull.ts'
 import { dialogOf, exportEnded, exportReady } from './export-dialog.ts'
 import { apiHeaders, createFolder, JPEG, upload, withCaptureTime } from './files.ts'
+import { SOFTWARE_WEBGL } from './software-webgl.ts'
 import { touchTargetFaults } from './touch-targets.ts'
 
 const PHONE = { width: 360, height: 740 }
@@ -29,8 +30,7 @@ const LARGE = { width: 4200, height: 1400 }
 /** Wider than a fixed size, so the dialog offers two. */
 const EDITED = { width: 1800, height: 600 }
 
-/** The container has no GPU, so Chromium draws WebGL2 in software. */
-test.use({ launchOptions: { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] } })
+test.use({ launchOptions: SOFTWARE_WEBGL })
 
 const sidecar = (properties: string) => Buffer.from(`<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description rdf:about="" xmlns:crs="http://ns.adobe.com/camera-raw-settings/1.0/" crs:HasSettings="True" ${properties}/></rdf:RDF></x:xmpmeta>`)
 

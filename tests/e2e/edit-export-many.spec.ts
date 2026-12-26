@@ -9,6 +9,7 @@ import { ADMIN } from './admin.ts'
 import { cullFolder, resetViewState, viewStateSaved } from './cull.ts'
 import { apiHeaders, CLIP, createFolder, JPEG, trashLocations, upload } from './files.ts'
 import { pressBarAction } from './selection-bar.ts'
+import { SOFTWARE_WEBGL } from './software-webgl.ts'
 import { touchTargetFaults } from './touch-targets.ts'
 
 const PHONE = { width: 360, height: 740 }
@@ -18,8 +19,7 @@ const SCREENS = [PHONE, { width: 360, height: 800 }, { width: 390, height: 844 }
 const UPLOAD = '**/apps/honeycomb/api/v1/exports'
 const PHOTOS = ['IMG_0001.jpg', 'IMG_0002.jpg', 'IMG_0003.jpg']
 
-/** The container has no GPU, so Chromium draws WebGL2 in software. */
-test.use({ launchOptions: { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] } })
+test.use({ launchOptions: SOFTWARE_WEBGL })
 
 /** A new folder with the files and an empty Prints, open in the grid with every picture selected. */
 async function selectAll(page: Page, files: Readonly<Record<string, Buffer>> = Object.fromEntries(PHOTOS.map((name) => [name, JPEG]))): Promise<string> {
