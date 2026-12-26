@@ -55,6 +55,13 @@ export async function aliceFile(page: Page, path: string): Promise<Buffer | null
 	return response.ok() ? await response.body() : null
 }
 
+/** The names of the hidden parts in a folder of Alice's files; the folder must exist. */
+export async function partsIn(page: Page, folder: string): Promise<string[]> {
+	const response = await page.request.fetch(`/remote.php/dav/files/${ALICE.username}/${folder}`, { method: 'PROPFIND', headers: { ...await apiHeaders(page), Depth: '1' } })
+	expect(response.status()).toBe(207)
+	return [...(await response.text()).matchAll(/<d:href>([^<]*\.honeycomb-part)<\/d:href>/g)].map((match) => match[1] ?? '')
+}
+
 /** Replaces a file in Alice's files with the bytes, as an edit in Nextcloud would. */
 export async function replaceAliceFile(page: Page, path: string, bytes: Buffer): Promise<void> {
 	const response = await page.request.put(`/remote.php/dav/files/${ALICE.username}/${path}`, { headers: await apiHeaders(page), data: bytes })

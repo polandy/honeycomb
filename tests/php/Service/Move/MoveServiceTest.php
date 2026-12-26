@@ -199,4 +199,43 @@ final class MoveServiceTest extends TestCase {
 		$this->assertSame(['skipped', 'skipped', 'locked'], array_column($results[0], 'result'));
 		$this->assertSame(['/In/A.RAF', '/In/A.JPG', '/In/A.RAF.xmp'], [$this->files[1], $this->files[2], $this->files[3]]);
 	}
+
+	// spec: MOVE-002.22
+	public function testANameTakenWhileThePictureMovesIsNeverOverwritten(): void {
+		$this->addFiles([1 => '/In/x.jpg', 2 => '/In/x.jpg.xmp']);
+		$this->addFolder('/Out');
+		$this->afterMove[1] = function (): void {
+			$this->addFilesLater([50 => '/Out/x.jpg.xmp']);
+		};
+
+		$results = $this->service()->move($this->treeUser(), [[self::to(1, '/Out/x.jpg'), self::to(2, '/Out/x.jpg.xmp')]]);
+
+		$this->assertSame([[self::failedFile(1, 'movedBack'), self::failedFile(2, 'exists')]], self::results($results));
+		$this->assertSame([], $this->overwritten);
+		$this->assertSame([1 => '/In/x.jpg', 2 => '/In/x.jpg.xmp', 50 => '/Out/x.jpg.xmp'], $this->filesById());
+	}
+
+	// spec: MOVE-002.22
+	public function testAMoveBackNeverOverwritesAFileThatTookTheOldPath(): void {
+		$this->addFiles([1 => '/In/x.jpg', 2 => '/In/x.jpg.xmp']);
+		$this->addFolder('/Out');
+		$this->afterMove[1] = function (): void {
+			$this->addFilesLater([50 => '/In/x.jpg']);
+		};
+		$this->moveFailures[2] = new NotPermittedException();
+
+		$results = $this->service()->move($this->treeUser(), [[self::to(1, '/Out/x.jpg'), self::to(2, '/Out/x.jpg.xmp')]]);
+
+		$this->assertSame([[self::moved(1, '/Out/x.jpg'), self::failedFile(2, 'notPermitted')]], self::results($results));
+		$this->assertSame([], $this->overwritten);
+		$this->assertSame([1 => '/Out/x.jpg', 2 => '/In/x.jpg.xmp', 50 => '/In/x.jpg'], $this->filesById());
+		$this->assertSame(['moved', 'notPermitted', 'exists'], array_column($this->recorder()->lines(), 'result'));
+	}
+
+	/** @return array<int, string> file id → path, by id */
+	private function filesById(): array {
+		$files = $this->files;
+		ksort($files);
+		return $files;
+	}
 }

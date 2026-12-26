@@ -12,6 +12,7 @@ use OCA\Honeycomb\Domain\Reason;
 use OCA\Honeycomb\Service\Sidecar\SidecarResult;
 use OCA\Honeycomb\Tests\Service\FakeSidecarFolder;
 use OCP\Files\AlreadyExistsException;
+use OCP\Files\Folder;
 use OCP\Files\GenericFileException;
 use OCP\Files\NotFoundException;
 use OCP\Files\NotPermittedException;
@@ -88,6 +89,32 @@ final class SidecarWriterTest extends TestCase {
 		$this->assertSame([SidecarResult::Changed, SidecarResult::Changed, SidecarResult::Changed], $this->resultsOf($results));
 		$this->assertSame([], $this->events);
 		$this->assertSame('old', $this->disk['IMG_0001.NEF.xmp']);
+	}
+
+	// spec: XMP-002.21
+	public function testANewSidecarNeverReplacesOneCreatedAfterTheCheck(): void {
+		$this->afterCheck = function (): void {
+			$this->disk['IMG_0002.JPG.xmp'] = 'theirs';
+		};
+
+		$results = $this->writer()->save($this->user(), [$this->created('mine'), $this->existing('new')]);
+
+		$this->assertSame([SidecarResult::Changed, SidecarResult::Saved], $this->resultsOf($results));
+		$this->assertSame('theirs', $this->disk['IMG_0002.JPG.xmp']);
+		$this->assertSame(['put IMG_0001.NEF.xmp'], $this->events);
+		$this->assertSame([], $this->locks?->held);
+	}
+
+	// spec: XMP-002.21
+	public function testANewSidecarWhoseNameAnotherRequestHoldsAnswersLocked(): void {
+		$writer = $this->writer();
+		$this->sidecarNames()->hold($this->createStub(Folder::class), 'img_0002.jpg.xmp');
+
+		$results = $writer->save($this->user(), [$this->created('mine')]);
+
+		$this->assertSame([SidecarResult::Locked], $this->resultsOf($results));
+		$this->assertSame([], $this->events);
+		$this->assertArrayNotHasKey('IMG_0002.JPG.xmp', $this->disk);
 	}
 
 	// spec: XMP-002.6

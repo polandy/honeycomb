@@ -179,6 +179,19 @@ final class CopyJobMapper implements CopyJobStore {
 	}
 
 	#[\Override]
+	public function hasCreated(int $jobId, int $fileId): bool {
+		$query = $this->db->getQueryBuilder();
+		$query->select('created')->from(self::ITEMS)
+			->where($query->expr()->eq('job_id', $query->createNamedParameter($jobId, IQueryBuilder::PARAM_INT)))
+			->andWhere($query->expr()->like('created', $query->createNamedParameter('%' . $fileId . '%')));
+		$result = $query->executeQuery();
+		$rows = $result->fetchAll();
+		$result->closeCursor();
+		// The pattern also finds the digits within a longer id.
+		return array_filter($rows, static fn (array $row): bool => in_array($fileId, self::decoded($row['created']), true)) !== [];
+	}
+
+	#[\Override]
 	public function saveItem(CopyItem $item): void {
 		$query = $this->db->getQueryBuilder();
 		$query->update(self::ITEMS)

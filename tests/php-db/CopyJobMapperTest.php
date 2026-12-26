@@ -68,6 +68,20 @@ final class CopyJobMapperTest extends DbTestCase {
 		$this->assertSame([], $this->mapper->sourceIds($empty));
 	}
 
+	// spec: MOVE-006.38
+	public function testAFileIsCreatedByTheJobThatSavedItsWholeIdOnly(): void {
+		$id = $this->mapper->create(self::job(), self::items());
+		$other = $this->mapper->create(self::job(), self::items());
+		$this->assertFalse($this->mapper->hasCreated($id, 501), 'nothing copied yet');
+		$this->mapper->saveItem($this->mapper->items($id)[1]->with(CopyPhotoResult::Copied, [], [7, 1501]));
+		$this->mapper->saveItem($this->mapper->items($id)[0]->with(CopyPhotoResult::Copied, [], [9]));
+
+		$this->assertTrue($this->mapper->hasCreated($id, 1501));
+		$this->assertTrue($this->mapper->hasCreated($id, 9));
+		$this->assertFalse($this->mapper->hasCreated($id, 501), 'a part of another id is no match');
+		$this->assertFalse($this->mapper->hasCreated($other, 1501));
+	}
+
 	// spec: MOVE-006.18
 	public function testAPhotoSavedFileByFileReadsBackWithItsCopiesAndOutcomes(): void {
 		$id = $this->mapper->create(self::job(), self::items());

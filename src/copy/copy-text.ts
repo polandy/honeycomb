@@ -81,11 +81,14 @@ export function copyDetail(job: CopyJob): string {
 	if (undone > 0) {
 		parts.push(t('honeycomb', '{count} taken back', { count: formatNumber(undone) }))
 	}
+	if (job.halfCopy) {
+		parts.push(t('honeycomb', '1 half copied'))
+	}
 	return parts.join(SEPARATOR)
 }
 
 /** The toast of an ended copy. */
-export function copiedText(job: CopyJob): string {
+function copiedText(job: CopyJob): string {
 	const folder = folderName(job.target)
 	if (job.counts.failed > 0 || job.state !== COPY_STATE.DONE) {
 		return t('honeycomb', '{copied} of {total} photos copied to {folder}', { copied: formatNumber(job.counts.copied), total: formatNumber(job.total), folder })
@@ -93,8 +96,21 @@ export function copiedText(job: CopyJob): string {
 	return n('honeycomb', '{count} photo copied to {folder}', '{count} photos copied to {folder}', job.counts.copied, { count: formatNumber(job.counts.copied), folder }, PLAIN_TEXT)
 }
 
-/** The toast of an undone copy. */
-export function copyUndoneText(count: number): string {
+/** The message of an ended copy: its counts, why it ended early and a half copy left behind (MOVE-006.40). */
+export function copyEndText(job: CopyJob): string {
+	return [
+		copiedText(job),
+		...(job.counts.copied === 0 && job.reason !== null ? [copyReason(job.reason)] : []),
+		...(job.halfCopy ? [t('honeycomb', 'One photo is half copied; Undo removes its files')] : []),
+	].join('. ')
+}
+
+/** The toast of an undone copy; one that only had a half copy to remove counts no photo. */
+export function copyUndoneText(job: CopyJob): string {
+	const count = job.counts.undone
+	if (count === 0) {
+		return copyTitle(job, COPY_STATE.UNDONE)
+	}
 	return n('honeycomb', '{count} photo taken back to the trash bin', '{count} photos taken back to the trash bin', count, { count: formatNumber(count) }, PLAIN_TEXT)
 }
 

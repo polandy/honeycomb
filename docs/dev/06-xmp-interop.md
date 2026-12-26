@@ -267,8 +267,10 @@ new sidecar's name that only the storage knows answers `changed` too (XMP-002.15
 that reports no out-of-band change, such as object storage, behaves as before. What is still not
 detected is a change between the check and the write: honeycomb does not lock the node across
 them (`OCP\Files` offers no lock handle, and `putContent` locks only its own write), so a change in
-that window is overwritten, and the replaced bytes stay as a version. It also compares no hash of
-the bytes read, which would cost a second read of every sidecar.
+that window is overwritten, and the replaced bytes stay as a version. A new sidecar is looked up
+again under a lock on its name, so one that another honeycomb request created meanwhile answers
+`changed` (XMP-002.21). It also compares no hash of the bytes read, which would cost a second read
+of every sidecar.
 
 **Reading is tolerant.** A property that two `rdf:Description` give different values reads as
 its first value, for display; the packet then refuses writing with the conflict, so no value is

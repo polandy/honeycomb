@@ -12,8 +12,12 @@ use OCA\Honeycomb\Controller\SidecarController;
 use OCA\Honeycomb\Service\Files\StorageFreshness;
 use OCA\Honeycomb\Service\Files\UserFolderResolver;
 use OCA\Honeycomb\Service\Files\UserPhotos;
+use OCA\Honeycomb\Service\Move\NameLock;
 use OCA\Honeycomb\Service\Sidecar\SidecarReader;
 use OCA\Honeycomb\Service\Sidecar\SidecarWriter;
+use OCA\Honeycomb\Service\Support\LockWait;
+use OCA\Honeycomb\Tests\Service\FakeClock;
+use OCA\Honeycomb\Tests\Service\FakeLocks;
 use OCA\Honeycomb\Tests\Service\RecordsAudit;
 use OCA\Honeycomb\Tests\Service\StatsFixture;
 use OCP\AppFramework\Http;
@@ -33,6 +37,7 @@ use OCP\IUserSession;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
+use Psr\Log\NullLogger;
 use ReflectionMethod;
 
 final class SidecarControllerTest extends TestCase {
@@ -61,7 +66,7 @@ final class SidecarControllerTest extends TestCase {
 		$session = $this->createStub(IUserSession::class);
 		$session->method('getUser')->willReturn($loggedIn ? $user : null);
 		$logger = $this->createStub(LoggerInterface::class);
-		return new SidecarController(Application::APP_ID, $this->createStub(IRequest::class), ApiResponseFixture::make($session, $this->createStub(IRequest::class)), new SidecarReader(new UserPhotos(new UserFolderResolver($root)), $logger, new StorageFreshness()), new SidecarWriter(new UserPhotos(new UserFolderResolver($root)), $logger, $this->stats(), new StorageFreshness(), $this->fileAudit()));
+		return new SidecarController(Application::APP_ID, $this->createStub(IRequest::class), ApiResponseFixture::make($session, $this->createStub(IRequest::class)), new SidecarReader(new UserPhotos(new UserFolderResolver($root)), $logger, new StorageFreshness()), new SidecarWriter(new UserPhotos(new UserFolderResolver($root)), $logger, $this->stats(), new StorageFreshness(), $this->fileAudit(), new NameLock(new FakeLocks(), new LockWait(new FakeClock()), new NullLogger())));
 	}
 
 	/** A storage that reports no change behind the file cache. */

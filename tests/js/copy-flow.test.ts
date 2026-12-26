@@ -21,7 +21,7 @@ const [FULL, SECOND] = picturesOf([
 ]) as [Picture<ListingEntry>, Picture<ListingEntry>]
 
 const PROBE: CopyProbe = { target: '/Sorted', writable: true, freeBytes: null, neededBytes: 130, fits: true, inLibrary: true, existing: [] }
-const JOB: CopyJob = { id: 5, state: 'running', reason: null, target: '/Sorted', what: 'whole', conflict: 'suffix', writeDecisions: false, total: 2, counts: { pending: 2, copied: 0, skipped: 0, failed: 0, undone: 0 }, photos: [], createdAt: 1, updatedAt: 1 }
+const JOB: CopyJob = { id: 5, state: 'running', reason: null, target: '/Sorted', what: 'whole', conflict: 'suffix', writeDecisions: false, total: 2, counts: { pending: 2, copied: 0, skipped: 0, failed: 0, undone: 0 }, halfCopy: false, photos: [], createdAt: 1, updatedAt: 1 }
 
 /** A call that fails with the error. */
 const rejecting = (error: Error) => vi.fn(() => Promise.reject(error))

@@ -10,7 +10,9 @@ namespace OCA\Honeycomb\Tests\Service;
 use OCA\Honeycomb\Service\Files\StorageFreshness;
 use OCA\Honeycomb\Service\Files\UserFolderResolver;
 use OCA\Honeycomb\Service\Files\UserPhotos;
+use OCA\Honeycomb\Service\Move\NameLock;
 use OCA\Honeycomb\Service\Sidecar\SidecarWriter;
+use OCA\Honeycomb\Service\Support\LockWait;
 use OCP\Files\Cache\ICache;
 use OCP\Files\Cache\ICacheEntry;
 use OCP\Files\Cache\IScanner;
@@ -23,6 +25,7 @@ use OCP\Files\NotFoundException;
 use OCP\Files\Storage\IStorage;
 use OCP\IUser;
 use Psr\Log\LoggerInterface;
+use Psr\Log\NullLogger;
 
 /** A folder of sidecars on a fake disk, and the `SidecarWriter` that writes into it. */
 trait FakeSidecarFolder {
@@ -39,6 +42,9 @@ trait FakeSidecarFolder {
 	/** @var array<string, \Throwable> failures by step: `newFile`, `putContent` */
 	private array $failures = [];
 	private bool $creatable = true;
+	private ?FakeLocks $locks = null;
+	/** @var ?\Closure(): void what another request does after the check and before the write, once */
+	private ?\Closure $afterCheck = null;
 	/** Bytes the storage reports less than were sent, once something was written. */
 	private int $sizeLoss = 0;
 	private ?\Throwable $sizeFailure = null;
@@ -150,7 +156,11 @@ trait FakeSidecarFolder {
 		$folder->method('getStorage')->willReturn($this->storage());
 		$folder->method('getInternalPath')->willReturn('files/Photos');
 		$folder->method('isCreatable')->willReturnCallback(fn (): bool => $this->creatable);
-		$folder->method('getFreeSpace')->willReturnCallback(fn (): int|float => $this->freeSpace);
+		$folder->method('getFreeSpace')->willReturnCallback(function (): int|float {
+			[$meanwhile, $this->afterCheck] = [$this->afterCheck, null];
+			$meanwhile?->__invoke();
+			return $this->freeSpace;
+		});
 		$folder->method('nodeExists')->willReturnCallback(fn (string $name): bool => isset($this->disk[$name]));
 		$folder->method('newFile')->willReturnCallback(function (string $name, string $content) use ($folder): File {
 			$this->failOn('newFile');
@@ -180,7 +190,11 @@ trait FakeSidecarFolder {
 		});
 		$root = $this->createStub(IRootFolder::class);
 		$root->method('getUserFolder')->willReturnMap([['alice', $userFolder]]);
-		return new SidecarWriter(new UserPhotos(new UserFolderResolver($root)), $logger ?? $this->createStub(LoggerInterface::class), $this->stats(), new StorageFreshness(), $this->fileAudit());
+		return new SidecarWriter(new UserPhotos(new UserFolderResolver($root)), $logger ?? $this->createStub(LoggerInterface::class), $this->stats(), new StorageFreshness(), $this->fileAudit(), $this->sidecarNames());
+	}
+
+	private function sidecarNames(): NameLock {
+		return new NameLock($this->locks ??= new FakeLocks(), new LockWait(new FakeClock()), new NullLogger());
 	}
 
 	/** A valid XMP packet that differs by its `$label`. */

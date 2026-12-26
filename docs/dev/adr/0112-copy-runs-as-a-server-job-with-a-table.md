@@ -53,6 +53,7 @@ gets tables.
   they are keyed by ETag or belong to the source's series.
 - **Undo** sets the job `undoing`; the job runner moves the files the job created to the trash
   bin, photo by photo. Files a replace sent to the trash bin stay there for the user to restore.
+  A half copy that cannot be removed ends the job `stopped`, so *Undo* stays on offer (MOVE-006.40).
 
 ## Consequences
 
