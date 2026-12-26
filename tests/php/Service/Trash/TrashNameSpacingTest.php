@@ -24,8 +24,6 @@ use Psr\Log\LoggerInterface;
 final class TrashNameSpacingTest extends TestCase {
 	// The tries after the first in the 10 s wait, one every 50 ms.
 	private const int RETRIES = 200;
-	private const string USER_LOCK = 'honeycomb/trash/alice';
-
 	private FakeClock $clock;
 
 	/** @var array<string, int> the second each trash call ran in, by its label */
@@ -138,7 +136,7 @@ final class TrashNameSpacingTest extends TestCase {
 
 	// spec: DELETE-001.25
 	public function testAnyDeleteOfTheUserAnotherRequestRunsIsWaitedOutEvery50Ms(): void {
-		$locks = new FakeLocks([self::USER_LOCK]);
+		$locks = new FakeLocks([TrashNameSpacing::lockKey('alice')]);
 		$clock = $this->clock;
 		$pause = new class($clock, $locks) implements Pause {
 			public function __construct(
@@ -170,13 +168,13 @@ final class TrashNameSpacingTest extends TestCase {
 
 	// spec: DELETE-001.25
 	public function testADeleteOfTheUserRunningForTheWholeWaitThrowsLockedAndTrashesNothing(): void {
-		$spacing = $this->spacing(new FakeLocks([self::USER_LOCK]));
+		$spacing = $this->spacing(new FakeLocks([TrashNameSpacing::lockKey('alice')]));
 
 		try {
 			$spacing->trash('alice', 'IMG_0001.JPG', $this->trash('mine'));
 			$this->fail('The delete did not wait for the other request');
 		} catch (LockedException $e) {
-			$this->assertSame('"honeycomb/trash/alice" is locked', $e->getMessage());
+			$this->assertSame(sprintf('"%s" is locked', TrashNameSpacing::lockKey('alice')), $e->getMessage());
 		}
 
 		$this->assertSame([], $this->ranAt);
@@ -186,7 +184,7 @@ final class TrashNameSpacingTest extends TestCase {
 
 	// spec: DELETE-001.25
 	public function testAfterAWholeWaitInVainTheRequestTriesEachFileOnceWithoutWaiting(): void {
-		$locks = new FakeLocks([self::USER_LOCK]);
+		$locks = new FakeLocks([TrashNameSpacing::lockKey('alice')]);
 		$spacing = $this->spacing($locks);
 		$locked = 0;
 		foreach (['IMG_0001.JPG', 'IMG_0002.JPG'] as $name) {
@@ -285,7 +283,7 @@ final class TrashNameSpacingTest extends TestCase {
 	// spec: DELETE-001.25
 	public function testTheUserIsHeldWhileItsDeleteRunsAndFreeAfterAFailedOne(): void {
 		$locks = new FakeLocks();
-		$busy = self::USER_LOCK;
+		$busy = TrashNameSpacing::lockKey('alice');
 		$heldDuring = null;
 
 		try {
@@ -299,5 +297,21 @@ final class TrashNameSpacingTest extends TestCase {
 
 		$this->assertTrue($heldDuring);
 		$this->assertArrayNotHasKey($busy, $locks->held);
+	}
+
+	// spec: DELETE-001.25
+	public function testTheLockOfA64CharacterUserIdFitsCoresKeyColumnAndIsTheUsersOwn(): void {
+		$keys = [];
+		foreach ([str_repeat('u', 63) . 'a', str_repeat('u', 63) . 'b'] as $user) {
+			$locks = new FakeLocks();
+			$this->spacing($locks)->trash($user, 'IMG_0001.JPG', function () use ($locks, &$keys): void {
+				$keys = [...$keys, ...array_keys($locks->held)];
+			});
+		}
+
+		$this->assertCount(2, array_unique($keys));
+		foreach ($keys as $key) {
+			$this->assertLessThanOrEqual(64, strlen($key), $key);
+		}
 	}
 }
