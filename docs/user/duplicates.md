@@ -73,7 +73,10 @@ many need a **check**, and what the merge writes into the kept copies ("37 ratin
 A group's line then reads "Keeps IMG_2041.jpg: is in the folder your rule keeps".
 
 A rule never keeps the smaller copy: when the other copy has more pixels, or a RAW the kept one
-lacks, the group says *Check this one* and the other rules pick the keeper. A rule never removes a
+lacks, the group says *Check this one* and the other rules pick the keeper. Without a rule, too, a
+group whose suggested copy has fewer pixels than another one says *Check this one*, and so does one
+where a copy to remove has a RAW that is not the same file as the kept copy's; if nothing else tells
+such copies apart, the group **Needs a decision**. A rule never removes a
 copy in a selection or slideshow folder either; those belong to *Selection folders*.
 
 ### Clean up a pair by its rule
@@ -113,8 +116,11 @@ Open a group, choose which copies to keep (the suggested one is kept at first) a
 copies to trash…**. The dialog lists the copies, files and space, then the same per folder: "From
 Photos/Handy-Backup 2020/DCIM/Camera: 398 copies, 412 files" with its space, and the folder the
 kept copies stay in. It says what the kept copy takes over from the others: the pick or reject they
-agree on, *Keep RAW*, the highest rating, a colour label and every tag. **Cancel** has focus; only
-**Move 2 copies to trash** goes on.
+agree on, *Keep RAW*, the highest rating, a colour label and every tag. honeycomb reads these from the
+photos' sidecars, or from inside a JPEG without one, at that moment, also in folders you never opened
+in the cull; with many groups that takes a little while, and the button waits for it. If the ratings
+of a group cannot be read, the dialog says so, and the group keeps its copies. **Cancel** has focus;
+only **Move 2 copies to trash** goes on.
 
 ## Clean up many groups at once
 
@@ -135,7 +141,9 @@ The cleanup runs in the background (**Cleaning up duplicates** under **Backgroun
 group honeycomb first writes the merged rating, colour label and tags into the kept photo's XMP
 sidecar (it creates one if needed) and saves its flag, then moves the other copies, their RAWs and
 sidecars included, to the Nextcloud trash bin. Before it does, the server checks that the kept copy
-has not changed since the scan; a group whose kept copy changed is skipped and stays in the list.
+has not changed since the scan and, for exact copies, that every RAW that goes is also in the kept
+copy; a group that fails the check, or whose ratings and tags cannot be read, is skipped and stays in
+the list.
 The kept photo itself is never moved, renamed or rewritten, and the last copy is never removed.
 
 The card shows "Moving to trash: 3 of 24 groups" with a bar and **Stop**, which ends the job after

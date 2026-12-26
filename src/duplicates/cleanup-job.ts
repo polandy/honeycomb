@@ -3,6 +3,7 @@
 import type { DuplicateTrashPage } from '../api/duplicates.ts'
 import type { RunRestore } from '../logic/cleanup-runs.ts'
 import type { DuplicateRemoval, DuplicateTrashGroup, GroupResult } from '../logic/duplicates-cleanup.ts'
+import type { KeeperMerge } from '../logic/duplicates-merge.ts'
 import type { RunState } from '../shared/feedback.ts'
 import type { Job } from '../shared/jobs.ts'
 import type { EmptyFoldersApi } from './empty-folders.ts'
@@ -17,7 +18,7 @@ import { fireAndLog } from '../shared/fire-and-log.ts'
 import { t } from '../shared/l10n.ts'
 import { logger } from '../shared/logger.ts'
 import { useEmptyFolders } from './empty-folders.ts'
-import { writeKeeperMerge } from './keeper-merge.ts'
+import { MergeFailedError, readGroups, writeKeeperMerge } from './keeper-merge.ts'
 
 /** The server calls of a cleanup: the merge writes, the trash with the keeper check and the run log, the run's restore and its empty folders. */
 export interface CleanupApi extends EmptyFoldersApi {
@@ -25,6 +26,12 @@ export interface CleanupApi extends EmptyFoldersApi {
 	readonly trash: (groups: readonly DuplicateTrashGroup[], run: string | null) => Promise<DuplicateTrashPage>
 	readonly restore: (run: string) => Promise<RunRestore>
 }
+
+/** The merge of each removal from what the files hold now, null where they cannot be read; it ends early once `wanted` answers false. */
+export type ReadMerges = (removals: readonly DuplicateRemoval[], wanted: () => boolean) => Promise<(KeeperMerge | null)[]>
+
+/** The groups whose metadata one step of the confirmation reads. */
+const READ_GROUPS = 100
 
 /** Where a cleanup is: going, asked to stop, ended, or putting its copies back. */
 export type CleanupPhase = RunState | 'restoring' | typeof CLEANUP_RESTORED
@@ -47,16 +54,41 @@ export function useDuplicatesCleanup(api: CleanupApi, writeFlagsToXmp: () => boo
 	const report = computed(() => cleanupReport(results.value))
 	const going = computed(() => phase.value === 'running' || phase.value === 'stopping' || phase.value === 'restoring')
 
+	/** What the merges of the removals would write, read now, for the confirmation (DUPLICATES-006.22). */
+	const readMerges: ReadMerges = async (removals, wanted) => {
+		const merges: (KeeperMerge | null)[] = []
+		for (let from = 0; from < removals.length && wanted(); from += READ_GROUPS) {
+			const part = removals.slice(from, from + READ_GROUPS)
+			try {
+				const groups = await readGroups(api.merge, part.map((removal) => removal.group))
+				merges.push(...groups.map((group, index) => (group === null ? null : keeperMerge(group, part[index]!.keeper))))
+			} catch (error) {
+				logger.warn('Reading the metadata of duplicate groups failed', { error })
+				merges.push(...part.map(() => null))
+			}
+		}
+		return merges
+	}
+
+	/** Reads what every copy holds and writes the merge into the keeper; throws when a file cannot be read or written. */
+	async function mergeGroup({ group, keeper }: DuplicateRemoval): Promise<void> {
+		const [read] = await readGroups(api.merge, [group])
+		if (!read) {
+			throw new MergeFailedError(`The metadata of the group ${group.id} could not be read`)
+		}
+		const merge = keeperMerge(read, keeper)
+		if (!mergeIsEmpty(merge)) {
+			await writeKeeperMerge(api.merge, read.copies[keeper]!, merge, writeFlagsToXmp())
+		}
+	}
+
 	/** Writes the merge, then trashes the copies of one group; an error the run cannot go on after is thrown. */
 	async function cleanGroup(removal: DuplicateRemoval): Promise<GroupResult> {
-		const merge = keeperMerge(removal.group, removal.keeper)
-		if (!mergeIsEmpty(merge)) {
-			try {
-				await writeKeeperMerge(api.merge, removal.group.copies[removal.keeper]!, merge, writeFlagsToXmp())
-			} catch (error) {
-				logger.warn('Merging into the keeper failed, so its group keeps its copies', { error, group: removal.group.id })
-				return { removal, outcome: 'mergeFailed', copies: 0, bytes: 0, trashed: [], failed: [] }
-			}
+		try {
+			await mergeGroup(removal)
+		} catch (error) {
+			logger.warn('Merging into the keeper failed, so its group keeps its copies', { error, group: removal.group.id })
+			return { removal, outcome: 'mergeFailed', copies: 0, bytes: 0, trashed: [], failed: [] }
 		}
 		const page = await api.trash([trashRequestOf(removal)], runKey.value)
 		runKey.value = page.run ?? runKey.value
@@ -174,6 +206,7 @@ export function useDuplicatesCleanup(api: CleanupApi, writeFlagsToXmp: () => boo
 		job,
 		start: (removals: readonly DuplicateRemoval[]) => fireAndLog(start(removals), 'The duplicates cleanup failed'),
 		run: start,
+		readMerges,
 		restore,
 		retry,
 		stop,

@@ -3,8 +3,11 @@
 import type { ColourLabel, DecisionDelta } from './decision.ts'
 import type { DuplicateCopy, DuplicateGroup } from './duplicates.ts'
 import type { Tag } from './tag.ts'
+import type { XmpPacket } from './xmp/model.ts'
 
-import { COLOUR_LABELS } from './decision.ts'
+import { COLOUR_LABELS, FLAG } from './decision.ts'
+import { sidecarValues } from './xmp/decision.ts'
+import { pictureTags } from './xmp/tags.ts'
 
 /** What the keeper takes over from the group's copies: the decision fields that change and the tags it lacks (DUPLICATES-006.1). */
 export interface KeeperMerge {
@@ -13,6 +16,21 @@ export interface KeeperMerge {
 }
 
 const isColourLabel = (label: string | null): label is ColourLabel => COLOUR_LABELS.some((each) => each === label)
+
+/** The copy with what its XMP packets state, as the listing sums them up: the highest rating, the first colour label, every tag, and a reject before a pick; flag and *Keep RAW* add to those of the decision store (DUPLICATES-006.22). */
+export function statedCopy(copy: DuplicateCopy, packets: readonly XmpPacket[]): DuplicateCopy {
+	const stated = packets.map(sidecarValues)
+	const ratings = stated.flatMap(({ rating }) => (rating !== null && rating >= 0 ? [rating] : []))
+	const flags = [copy.flag, ...stated.map(({ flag }) => flag)]
+	return {
+		...copy,
+		rating: ratings.length === 0 ? null : Math.max(...ratings),
+		colourLabel: stated.map(({ colourLabel }) => colourLabel).find((label) => label !== null) ?? null,
+		tags: pictureTags(packets),
+		flag: [FLAG.REJECTED, FLAG.PICKED, FLAG.UNFLAGGED].find((flag) => flags.includes(flag)) ?? null,
+		keepRaw: copy.keepRaw || stated.some(({ keepRaw }) => keepRaw === true),
+	}
+}
 
 /** The merged flag: pick or reject when the copies agree on it, none when both are present. */
 function mergedFlag(copies: readonly DuplicateCopy[]): 'picked' | 'rejected' | null {

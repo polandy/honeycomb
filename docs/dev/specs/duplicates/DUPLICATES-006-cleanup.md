@@ -29,7 +29,19 @@ just before, the last copy is never removed and everything can be restored.
   copies that take a merge, per folder. *Cancel* has focus; the destructive button *Move 2 copies to
   trash* is not preselected. While picks and rejects are not written to sidecars (*write XMP* off) and
   the merge changes the flag, it says "Picks and rejects are merged in honeycomb only, not written to
-  sidecars."
+  sidecars." The merge it names is read from the files (*What the copies hold*, below). Until that is
+  read it says "Reading the ratings, labels and tags of the copies…" and the destructive button is
+  blocked with that reason; *Cancel* works. Groups that cannot be read are counted: "The ratings,
+  labels and tags of 2 groups could not be read. A group that still cannot be read when the cleanup
+  reaches it keeps its copies."
+- **What the copies hold.** The listing knows ratings, labels and tags only from the XMP cache, which
+  holds nothing of a folder never opened. So both the confirmation and the job read the sidecars of
+  every copy of the group, and the embedded XMP of a JPEG without a sidecar of its own (TAGS-002),
+  and compute the merge from those values; the job reads again right before it writes. A copy with
+  several sources has the highest of their ratings, the first colour label and all tags, as in the
+  listing. A pick, a reject or *Keep RAW* in them adds to the decision store's, a reject before a
+  pick. A sidecar that is gone, locked or no XMP packet, or a failed request, makes the group
+  unreadable: what it held is unknown, so the group keeps its copies.
 - **Merge,** computed from every copy of the group into the keeper, only the fields that change:
 
   | Field | Rule |
@@ -47,15 +59,16 @@ just before, the last copy is never removed and everything can be restored.
   keeper, and into the sidecars too while *write XMP* is on. No other file is written.
 - **The job.** A confirmed cleanup runs as the background job *Cleaning up duplicates* in the
   navigation's job list and as a card on the page: "Moving to trash: 3 of 24 groups", a bar and
-  *Stop*. Per group, the merge is written first; if it fails the group is skipped whole
-  (*its metadata could not be merged*) and nothing of it is trashed. Then its removed copies go in one
-  request. *Stop* ends the run between groups, never inside one.
+  *Stop*. Per group, the copies are read and the merge is written first; if either fails the group is
+  skipped whole (*its metadata could not be merged*) and nothing of it is trashed. Then its removed
+  copies go in one request. *Stop* ends the run between groups, never inside one.
 - **The server re-check.** `POST /apps/honeycomb/api/v1/duplicates/trash` takes
   `{"groups": [{"tier": "exact", "keeper": [{"fileId": 1, "etag": "…"}, …], "copies": [[{"fileId": 4,
   "etag": "…"}, …], …]}]}`: per group the keeper's photo files and each removed copy with its
   sidecars, each lead first. A group's copies are trashed (DELETE-001, without `permanent`) only while
   every keeper file is still at its etag and, in an `exact` group, the keeper's lead and every removed
-  copy's lead have one stored content hash of the etags sent; otherwise every file of the group answers
+  copy's lead have one stored content hash of the etags sent, and every other photo file of a removed
+  copy has the hash of one of the keeper's files; otherwise every file of the group answers
   `keeperChanged` and none is touched. A malformed body (no list, a group without tier `exact` or
   `same`, an empty keeper or copy, a bad file, a file sent twice, the keeper among the copies,
   more than 500 files) answers `400` and touches nothing. The answer is
@@ -63,6 +76,8 @@ just before, the last copy is never removed and everything can be restored.
   order sent, with DELETE-001's results. The body may carry `"run": "<key>"`; the answer carries
   `"run"`, the key of the run log the trashed files were written to (below), or null while nothing
   of the run was trashed yet.
+  When the user keeps a copy without a RAW and removes one that holds a RAW, the client sends the
+  tier `same`: the removed RAW has no equal by the user's own choice, so only the etags are checked.
 - **`protect_originals`** (ADR 0079): the page shows "Removing is switched off by your admin" in place
   of the button; the endpoint answers `403 protected` and touches nothing, and a run that meets it ends
   at once. The scan and the list stay.
@@ -281,6 +296,31 @@ just before, the last copy is never removed and everything can be restored.
 - **When** the user confirms *Move folder to trash*
 - **Then** the folder is in the trash bin and the card says so; *Cancel* moves nothing
 
+### DUPLICATES-006.22 – The merge comes from the files, not from the listing
+
+- **Given** a listing that knows no rating of the keeper, whose sidecar says 5 stars and red, and a
+  copy of 3 stars and blue
+- **When** the group is confirmed and cleaned
+- **Then** the confirmation says nothing is merged and the keeper stays at 5 stars and red
+- **Given** the reverse: the copy the listing knows no rating of holds the 5 stars, a label and tags,
+  in its sidecar or embedded in its JPEG
+- **Then** the confirmation names them and they are in the keeper's sidecar before the copy goes
+
+### DUPLICATES-006.23 – A copy that cannot be read keeps its group
+
+- **Given** a group in which a copy's sidecar or embedded XMP cannot be read
+- **When** the cleanup is confirmed
+- **Then** the confirmation counts the group as not readable, the cleanup trashes nothing of it and
+  reports *its metadata could not be merged*, and the other groups go
+
+### DUPLICATES-006.24 – A removed RAW has its equal in the keeper
+
+- **Given** an `exact` group whose removed copy holds a RAW
+- **Then** its files go only while the RAW's stored hash of the etag sent equals that of one of the
+  keeper's files; another hash, or none on either side, answers `keeperChanged` for the whole group
+- **Given** the user keeps the copy without the RAW instead
+- **Then** the request is sent as `same`
+
 ## Out of scope
 
 - The batch *Keep suggested* and *Select all suggested* (DUPLICATES-007).
@@ -298,3 +338,4 @@ just before, the last copy is never removed and everything can be restored.
 | 2026-12-18 | Locked copies in selection and slideshow folders, `400 locked`, the release by a *Resolved* folder and *Open in Selection folders* (overhaul step D7) |
 | 2026-12-19 | The confirmation per source folder, the run log, *Recent cleanups* with *Restore* after a reload, *Remove empty folder…* (overhaul step D8, ADR 0122) |
 | 2026-12-20 | The report lists each file that did not move with its reason; the loupe's group view removes copies through this cleanup (LOUPE-005, loupe step L6) |
+| 2026-12-26 | The merge and its confirmation are computed from the sidecars and embedded XMP read just before (.22, .23); an exact group's removed RAWs need an equal in the keeper (.24) |

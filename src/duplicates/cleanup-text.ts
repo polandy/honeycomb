@@ -70,6 +70,16 @@ export function mergeText(merge: KeeperMerge): string {
 		: t('honeycomb', 'Written to the keeper before anything is trashed: {parts}.', { parts: parts.join('; ') })
 }
 
+/** The line of the confirmation while the copies' metadata is read. */
+export function readingMergeText(): string {
+	return t('honeycomb', 'Reading the ratings, labels and tags of the copies…')
+}
+
+/** The note of the confirmation for groups whose metadata could not be read (DUPLICATES-006.23). */
+export function unreadText(groups: number): string {
+	return n('honeycomb', 'The ratings, labels and tags of {count} group could not be read. A group that still cannot be read when the cleanup reaches it keeps its copies.', 'The ratings, labels and tags of {count} groups could not be read. A group that still cannot be read when the cleanup reaches it keeps its copies.', groups, { count: formatNumber(groups) })
+}
+
 /** The note of the confirmation while picks and rejects are not written to XMP. */
 export function notInSidecarsText(): string {
 	return t('honeycomb', 'Picks and rejects are merged in honeycomb only, not written to sidecars.')

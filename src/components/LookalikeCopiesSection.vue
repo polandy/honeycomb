@@ -118,8 +118,9 @@ function handOff(copy: LookalikeCopy): void {
 			</div>
 			<DuplicatesCleanupCard v-if="props.removal.cleanup !== null" :cleanup="props.removal.cleanup" :container="props.container" />
 			<DuplicatesConfirm
-				v-if="props.removal.confirming !== null"
+				v-if="props.removal.confirming !== null && props.removal.readMerges !== null"
 				:removals="[props.removal.confirming]"
+				:readMerges="props.removal.readMerges"
 				:writeFlagsToXmp="props.removal.writeFlagsToXmp"
 				:container="props.container"
 				@cancel="emit('cancelRemove')"

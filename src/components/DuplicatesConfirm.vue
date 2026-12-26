@@ -3,20 +3,25 @@
   - SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 <script setup lang="ts">
+import type { ReadMerges } from '../duplicates/cleanup-job.ts'
 import type { DuplicateRemoval } from '../logic/duplicates-cleanup.ts'
+import type { KeeperMerge } from '../logic/duplicates-merge.ts'
 
-import { computed } from 'vue'
+import { computed, onBeforeUnmount, onMounted, shallowRef } from 'vue'
 import ConfirmDialog from './ConfirmDialog.vue'
 import { folderSumText, fromFolderText, keepersText, keptInText, stayText } from '../duplicates/cleanup-run-text.ts'
-import { batchMergeText, confirmFacts, confirmLabel, confirmTitle, mergeText, notInSidecarsText } from '../duplicates/cleanup-text.ts'
+import { batchMergeText, confirmFacts, confirmLabel, confirmTitle, mergeText, notInSidecarsText, readingMergeText, unreadText } from '../duplicates/cleanup-text.ts'
 import { batchTotals } from '../logic/duplicates-batch.ts'
-import { keeperMerge, mergeIsEmpty } from '../logic/duplicates-merge.ts'
+import { mergeIsEmpty } from '../logic/duplicates-merge.ts'
 import { folderSums, keptFolders } from '../logic/duplicates-review.ts'
+import { fireAndLog } from '../shared/fire-and-log.ts'
 import { formatFileSize, t } from '../shared/l10n.ts'
 
 const props = withDefaults(defineProps<{
 	/** The removals asked about, one group, a batch or a pair's review (DUPLICATES-006.4, DUPLICATES-007.4, DUPLICATES-007.14). */
 	removals: readonly DuplicateRemoval[]
+	/** Reads what the merges would write from the copies' files. */
+	readMerges: ReadMerges
 	/** Whether picks and rejects are written to sidecars too. */
 	writeFlagsToXmp?: boolean
 	/** The groups of a pair's review that do not follow its rule; null for a group or a batch. */
@@ -35,23 +40,44 @@ const emit = defineEmits<{
 }>()
 
 const totals = computed(() => batchTotals(props.removals))
-const merges = computed(() => props.removals.map((removal) => keeperMerge(removal.group, removal.keeper)))
-const merge = computed(() => (props.removals.length === 1
-	? mergeText(merges.value[0]!)
-	: batchMergeText(merges.value.filter((each) => !mergeIsEmpty(each)).length, props.removals.length)))
-const flagsOnlyHere = computed(() => !props.writeFlagsToXmp && merges.value.some((each) => each.decision.flag !== undefined || each.decision.keepRaw !== undefined))
+/** Each removal's merge, null for one that could not be read; null as a whole while they are read. */
+const merges = shallowRef<readonly (KeeperMerge | null)[] | null>(null)
+let mounted = true
+onMounted(() => fireAndLog((async () => {
+	merges.value = await props.readMerges(props.removals, () => mounted)
+})(), 'Reading the merges of the confirmation failed'))
+onBeforeUnmount(() => {
+	mounted = false
+})
+
+const readable = computed(() => (merges.value ?? []).filter((each) => each !== null))
+const unread = computed(() => (merges.value ?? []).length - readable.value.length)
+/** What the merge writes, of the groups that could be read; null when none could. */
+const merge = computed(() => {
+	if (merges.value === null) {
+		return readingMergeText()
+	}
+	if (readable.value.length === 0) {
+		return null
+	}
+	return props.removals.length === 1
+		? mergeText(readable.value[0]!)
+		: batchMergeText(readable.value.filter((each) => !mergeIsEmpty(each)).length, readable.value.length)
+})
+const flagsOnlyHere = computed(() => !props.writeFlagsToXmp && readable.value.some((each) => each.decision.flag !== undefined || each.decision.keepRaw !== undefined))
 </script>
 
 <template>
 	<ConfirmDialog
 		:title="confirmTitle(totals.copies)"
 		:confirmLabel="confirmLabel(totals.copies)"
+		:confirmBlocked="merges === null ? readingMergeText() : null"
 		cancel
 		danger
 		focusCancel
 		:container="props.container"
 		@cancel="emit('cancel')"
-		@confirm="emit('confirm')">
+		@confirm="merges !== null && emit('confirm')">
 		<div class="duplicates-confirm" data-duplicate-confirm>
 			<p>{{ t('honeycomb', 'Only the copies marked Remove go; the kept copy stays where it is.') }}</p>
 			<table>
@@ -77,8 +103,11 @@ const flagsOnlyHere = computed(() => !props.writeFlagsToXmp && merges.value.some
 					</tr>
 				</tbody>
 			</table>
-			<p data-duplicate-merge>
+			<p v-if="merge !== null" role="status" data-duplicate-merge>
 				{{ merge }}
+			</p>
+			<p v-if="unread > 0" data-duplicate-unread>
+				{{ unreadText(unread) }}
 			</p>
 			<p v-if="props.stay !== null && props.stay > 0" data-confirm-stay>
 				{{ stayText(props.stay) }}
