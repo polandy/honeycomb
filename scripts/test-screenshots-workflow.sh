@@ -23,7 +23,7 @@ name=$(grep -A1 '^  screenshots:$' .github/workflows/pull-request-message.yml | 
 [ -n "$name" ] || { echo "FAIL job-name: no screenshots job in pull-request-message.yml"; failed=1; }
 expect same-check-name "name=$name"
 
-# Fake gh and curl: the API holds ok.png and note.png (text), the image host refuses every request.
+# Fake gh and curl: the API holds ok.png, ok.svg, photo.jxl and note.png (text) and folds odd paths to ok.png; the image host refuses every request.
 work=$(mktemp -d)
 trap 'rm -rf "${work:?}"' EXIT
 cat >"$work/gh" <<'SH'
@@ -31,7 +31,12 @@ cat >"$work/gh" <<'SH'
 case "$*" in
   *contents/shots/ok.png\?ref=bb49ede5*) echo a1 ;;
   *contents/note.png\?ref=bb49ede5*) echo b2 ;;
+  *contents/ok.svg\?ref=bb49ede5*) echo c3 ;;
+  *contents/photo.jxl\?ref=bb49ede5*) echo d4 ;;
+  *contents/odd/*) echo a1 ;;
   *git/blobs/a1*) echo iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4//8/AAX+Av4N70a4AAAAAElFTkSuQmCC ;;
+  *git/blobs/c3*) echo PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciLz4K ;;
+  *git/blobs/d4*) echo AAAADEpYTCANCocKAAAAFGZ0eXBqeGwgAAAAAGp4bCA= ;;
   *git/blobs/b2*) echo bm8gcGljdHVyZQo= ;;
   *) echo 'gh: Not Found (HTTP 404)' >&2; exit 1 ;;
 esac
@@ -52,5 +57,14 @@ check() {
 check own-image-through-the-api "$own/shots/ok.png" 0 '<none>'
 check own-missing-image "$own/gone.png" 1 "$own/gone.png (gh: Not Found (HTTP 404))"
 check own-file-that-is-no-image "$own/note.png" 1 "$own/note.png (text/plain)"
+check own-svg-through-the-api "$own/ok.svg" 0 '<none>'
+check own-image-type-the-host-does-not-serve "$own/photo.jxl" 1 "$own/photo.jxl (image/jxl)"
+# The API folds these paths, the image host does not, so the host answers for them.
+check own-path-with-a-dot-segment "$own/odd/./ok.png" 1 "$own/odd/./ok.png (429 text/plain)"
+check own-path-with-a-parent-segment "$own/odd/../ok.png" 1 "$own/odd/../ok.png (429 text/plain)"
+check own-path-with-an-encoded-dot-segment "$own/odd/%2e/ok.png" 1 "$own/odd/%2e/ok.png (429 text/plain)"
+check own-path-with-an-encoded-parent-segment "$own/odd/.%2E/ok.png" 1 "$own/odd/.%2E/ok.png (429 text/plain)"
+check own-path-with-an-empty-segment "$own/odd//ok.png" 1 "$own/odd//ok.png (429 text/plain)"
+check own-path-with-a-trailing-slash "$own/odd/ok.png/" 1 "$own/odd/ok.png/ (429 text/plain)"
 check foreign-image-names-the-answer https://raw.githubusercontent.com/x/y/main/a.png 1 'main/a.png (429 text/plain)'
 exit $failed
