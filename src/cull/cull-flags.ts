@@ -11,9 +11,10 @@ import type { FlagAnswer, FlagApi, FlagItem } from './flags-api.ts'
 
 import { computed, shallowRef } from 'vue'
 import { isUnanswered, settledFlags } from '../logic/flag-settle.ts'
+import { flagsBody } from '../logic/flags-body.ts'
 import { PartialFlagsError } from '../logic/partial-flags-error.ts'
 import { waitSeconds } from '../logic/retry-after.ts'
-import { byFileId, PartialSaveError, saveQueue } from '../logic/save-queue.ts'
+import { byFileId, encodedBytes, PartialSaveError, saveQueue } from '../logic/save-queue.ts'
 import { summedCounts } from '../logic/stats-counts.ts'
 import { FLAG_FLUSH_TIMEOUT_MS, FlagsStillSavingError } from '../logic/timed-request.ts'
 import { browserSchedule } from '../shared/browser-schedule.ts'
@@ -41,17 +42,20 @@ export function useCullFlags(api: FlagApi, schedule: Schedule = browserSchedule,
 	const queued = shallowRef(0)
 	const recording = shallowRef(0)
 
+	/** The row with the counts it carries. */
+	function withCounts(row: FlagItem): FlagItem {
+		const own = counted.get(row.fileId)
+		return own === undefined ? row : { ...row, counts: own }
+	}
+
 	/** The rows with the counts they carry, taken from what waits; the same items again when a limited save is sent again. */
 	function itemsOf(rows: readonly FlagItem[]): FlagItem[] {
 		const known = sentItems.get(rows)
 		if (known !== undefined) {
 			return known
 		}
-		const items = rows.map((row) => {
-			const own = counted.get(row.fileId)
-			counted.delete(row.fileId)
-			return own === undefined ? row : { ...row, counts: own }
-		})
+		const items = rows.map(withCounts)
+		rows.forEach(({ fileId }) => counted.delete(fileId))
 		sentItems.set(rows, items)
 		return items
 	}
@@ -102,7 +106,7 @@ export function useCullFlags(api: FlagApi, schedule: Schedule = browserSchedule,
 		if (skipped.length > 0) {
 			logger.warn('The server did not save some flags; they are taken back', { skipped })
 		}
-	}, { key: byFileId, wait: waitSeconds(schedule), onPending: (rows) => (queued.value = rows), onResendFailed: (error) => logger.warn('Could not send a save again as the page hides; the first save still answers', { error }) })
+	}, { key: byFileId, rowBytes: (row) => encodedBytes(withCounts(row)) + 1, requestBytes: encodedBytes(flagsBody([], { session, seq: Number.MAX_SAFE_INTEGER })), wait: waitSeconds(schedule), onPending: (rows) => (queued.value = rows), onResendFailed: (error) => logger.warn('Could not send a save again as the page hides; the first save still answers', { error }) })
 
 	/** Saves the rows' flags, each with its counts by file id, one save at a time with the saves queued meanwhile coalesced; answers the file ids not saved, those no later save stored when the save fails, each with the state the server holds when known (XMP-008.17, DECISIONS-001.44, STATS-001). */
 	function save(rows: readonly StoredDecision[], counts: ReadonlyMap<PictureId, StatsCounts> = new Map()): Promise<ReadonlyMap<PictureId, FlagState | null>> {
