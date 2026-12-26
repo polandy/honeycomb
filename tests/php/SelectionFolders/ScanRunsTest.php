@@ -48,7 +48,7 @@ final class ScanRunsTest extends TestCase {
 		$this->assertSame($expected, $reads);
 	}
 
-	// spec: SELFOLDERS-002.36
+	// spec: SELFOLDERS-002.42
 	public function testAPageAndTheCronJobAtOnceDoEachChunkOnce(): void {
 		$scanId = $this->started();
 		$duringTheChunk = [];

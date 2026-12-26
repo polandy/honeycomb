@@ -323,7 +323,7 @@ final class SelectionFoldersDbTest extends DbTestCase {
 		$this->assertNull($reader->contentHash($this->user(), 999_999_999));
 	}
 
-	// spec: SELFOLDERS-002.36, SELFOLDERS-002.39
+	// spec: SELFOLDERS-002.39, SELFOLDERS-002.42
 	public function testARunSurvivesAReadPerUserAndKindAndOnlyRunningOnesAreListed(): void {
 		$mapper = new ServerRunMapper($this->db);
 		$held = new ServerRun('scan', 'scan1', RunState::Running, RunState::Paused, 2, new WorkerLease('token', 5_000_000_000));

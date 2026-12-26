@@ -485,7 +485,7 @@ describe('a scan the server already has', () => {
 		expect([none.scan.status.value, none.errors]).toEqual(['idle', [failure]])
 	})
 
-	// spec: SELFOLDERS-002.36
+	// spec: SELFOLDERS-002.42
 	it('waits while another worker holds it, then shows what that one did', async () => {
 		const { scan, server, waits, wake, count } = fakeServer(at(1))
 		server.busy = true
