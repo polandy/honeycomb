@@ -59,6 +59,8 @@ export interface CopyProbe {
 	readonly fits: boolean
 	readonly inLibrary: boolean
 	readonly existing: readonly string[]
+	/** How many photos stay because their share allows no download (MOVE-006.37). */
+	readonly notPermitted: number
 }
 
 /** The body that starts a job; *Write decisions* stays off in the dialog. */
@@ -110,9 +112,9 @@ function isJob(value: unknown): value is CopyJob {
 		&& typeof value.target === 'string' && typeof value.total === 'number' && isRecord(value.counts) && Array.isArray(value.photos)
 }
 
-/** Whether a value is a probe with writable, the needed bytes and the taken names. */
+/** Whether a value is a probe with writable, the needed bytes, the taken names and the photos not permitted. */
 function isProbe(value: unknown): value is CopyProbe {
-	return isRecord(value) && typeof value.writable === 'boolean' && Array.isArray(value.existing) && typeof value.neededBytes === 'number'
+	return isRecord(value) && typeof value.writable === 'boolean' && Array.isArray(value.existing) && typeof value.neededBytes === 'number' && typeof value.notPermitted === 'number'
 }
 
 /** The job of an answer. */

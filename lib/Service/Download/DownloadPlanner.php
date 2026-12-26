@@ -11,10 +11,11 @@ use OCA\Honeycomb\Domain\FileIds;
 use OCA\Honeycomb\Domain\InvalidRequestException;
 use OCA\Honeycomb\Domain\Limits;
 use OCA\Honeycomb\Domain\Reason;
+use OCA\Honeycomb\Service\Files\ShareRights;
 use OCA\Honeycomb\Service\Files\UserPhotos;
 use OCP\IUser;
 
-/** Rechecks the requested file ids against the user's folder and read permission (DOWNLOAD-001.4). */
+/** Rechecks the requested file ids against the user's folder, the read permission and the share's download permission (DOWNLOAD-001.4, .19). */
 final class DownloadPlanner {
 	public function __construct(
 		private UserPhotos $photos,
@@ -35,7 +36,7 @@ final class DownloadPlanner {
 			$files = [];
 			foreach ($fileIds as $fileId) {
 				$file = $found[$fileId] ?? null;
-				if ($file !== null && $file->isReadable()) {
+				if ($file !== null && $file->isReadable() && ShareRights::canDownload($file)) {
 					$files[] = $file;
 				} else {
 					$skipped++;

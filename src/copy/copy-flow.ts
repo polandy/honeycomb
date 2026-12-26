@@ -70,7 +70,9 @@ export function useCopyFlow(context: CopyFlowContext) {
 	const inLibrary = computed(() => target.value !== null && !isOutsideLibrary(roots.value, target.value))
 	const readOnly = computed(() => probe.value !== null && !probe.value.writable)
 	const noRoom = computed(() => probe.value !== null && probe.value.writable && !probe.value.fits)
-	const ready = computed(() => target.value !== null && plan.value.sent.length > 0 && probe.value !== null && probe.value.writable && probe.value.fits && !probing.value && !busy.value)
+	/** How many of the photos their share keeps from being copied (MOVE-006.37). */
+	const notPermitted = computed(() => probe.value?.notPermitted ?? 0)
+	const ready = computed(() => target.value !== null && plan.value.sent.length > notPermitted.value && probe.value !== null && probe.value.writable && probe.value.fits && !probing.value && !busy.value)
 
 	/** Asks the server about the target for the choice; the newest question wins. */
 	async function ask() {
@@ -204,6 +206,7 @@ export function useCopyFlow(context: CopyFlowContext) {
 		inLibrary,
 		readOnly,
 		noRoom,
+		notPermitted,
 		ready,
 		open,
 		choose,

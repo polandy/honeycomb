@@ -16,6 +16,7 @@ use OCA\Honeycomb\Domain\Copy\CopyPhoto;
 use OCA\Honeycomb\Domain\Copy\CopyPhotoResult;
 use OCA\Honeycomb\Domain\Copy\CopySource;
 use OCA\Honeycomb\Domain\Store\CopyJobStore;
+use OCA\Honeycomb\Service\Files\ShareRights;
 use OCA\Honeycomb\Service\Files\UserPhotos;
 use OCA\Honeycomb\Service\Safety\AuditAction;
 use OCA\Honeycomb\Service\Safety\FileAudit;
@@ -67,6 +68,8 @@ final class PhotoCopier {
 				$refusals[$index] = CopyFileReason::NotFound;
 			} elseif ($file->getEtag() !== $source->etag) {
 				$refusals[$index] = CopyFileReason::Changed;
+			} elseif (!ShareRights::canCopyInto($file, $target)) {
+				$refusals[$index] = CopyFileReason::NotPermitted;
 			} else {
 				$files[$index] = $file;
 			}

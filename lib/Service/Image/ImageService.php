@@ -9,6 +9,7 @@ namespace OCA\Honeycomb\Service\Image;
 
 use OCA\Honeycomb\Domain\FileIds;
 use OCA\Honeycomb\Domain\InvalidRequestException;
+use OCA\Honeycomb\Service\Files\ShareRights;
 use OCA\Honeycomb\Service\Files\UserPhotos;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\Files\File;
@@ -43,7 +44,7 @@ final class ImageService {
 	/**
 	 * The image file with `$fileId` in the user's files.
 	 * @throws ImageNotFoundException for a missing, foreign or non-image id
-	 * @throws ImageNotReadableException when the user may not read it
+	 * @throws ImageNotReadableException when the user may not read it, or its share allows neither download nor viewing
 	 */
 	public function find(IUser $user, int $fileId): File {
 		$node = $this->photos->photo($this->photos->userFolder($user), $fileId);
@@ -52,6 +53,9 @@ final class ImageService {
 		}
 		if (!$node->isReadable()) {
 			throw new ImageNotReadableException("Image file $fileId is not readable");
+		}
+		if (!ShareRights::canSeeContent($node)) {
+			throw new ImageNotReadableException("The share of image file $fileId allows neither download nor viewing");
 		}
 		return $node;
 	}
@@ -70,18 +74,18 @@ final class ImageService {
 				$failure ??= $e;
 			}
 		}
-		if ($orFile && in_array($file->getMimetype(), self::BROWSER_TYPES, true)) {
+		if ($orFile && self::isServedAsItself($file)) {
 			return $file;
 		}
 		throw new ImageNotFoundException("No preview of file {$file->getId()}", 0, $failure);
 	}
 
 	/**
-	 * The full image of `$file`: the file itself where browsers show it, else its largest preview.
+	 * The full image of `$file`: the file itself where browsers show it and its share allows the download, else its largest preview.
 	 * @throws ImageNotFoundException when no preview can be rendered
 	 */
 	public function full(File $file): File|ISimpleFile {
-		if (in_array($file->getMimetype(), self::BROWSER_TYPES, true)) {
+		if (self::isServedAsItself($file)) {
 			return $file;
 		}
 		try {
@@ -89,6 +93,10 @@ final class ImageService {
 		} catch (NotFoundException|\InvalidArgumentException $e) {
 			throw new ImageNotFoundException("No full preview of file {$file->getId()}", 0, $e);
 		}
+	}
+
+	private static function isServedAsItself(File $file): bool {
+		return in_array($file->getMimetype(), self::BROWSER_TYPES, true) && ShareRights::canDownload($file);
 	}
 
 	/**

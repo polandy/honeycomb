@@ -34,9 +34,16 @@ lies in one (FOLDERS-004); with no root set, every folder is.
 **Probe.** `POST /apps/honeycomb/api/v1/copy/plan` takes `{"target", "what", "pictures"}` (files
 without ETag check, `xmp` ignored) and answers `200` with `{"target": "/Sorted", "writable": true,
 "freeBytes": 12345 | null, "neededBytes": 678, "fits": true, "inLibrary": false, "existing":
-["A.RAF", …]}`: whether the user may create in the target, the free space of its storage (`null`
+["A.RAF", …], "notPermitted": 0}`: whether the user may create in the target,
+the free space of its storage (`null`
 when unknown or unlimited), the bytes the mode would copy, whether they fit, and the names of the
-files to copy that the target already holds, sorted.
+files to copy that the target already holds, sorted, and how many photos stay because their share
+allows no download; the bytes and names leave those photos out.
+
+**A share without download.** A file of a share whose sharer turned *Allow download* off is never
+copied out of that share: its photo fails `notPermitted` before anything is copied or replaced.
+Within the same share the copy is allowed, as it keeps the restriction. This is Nextcloud's own
+rule for a DAV copy.
 
 **Start.** `POST /apps/honeycomb/api/v1/copy/jobs` takes `{"target", "what", "conflict",
 "writeDecisions", "permanent", "pictures"}`; `conflict` is `suffix`, `skip` or `replace`,
@@ -105,7 +112,7 @@ one `reason`.
 | `changed` | Another ETag than at the start |
 | `exists` | Its name is taken (`skip`, or a folder under `replace`) |
 | `source` | Under `replace`, its name is taken by a source file of the job, which is never replaced |
-| `notPermitted` | The user may not create in the target or delete the file to replace |
+| `notPermitted` | The user may not create in the target or delete the file to replace, or the file's share allows no download |
 | `locked` | Locked by another request for the whole wait of MOVE-002.14 |
 | `noTrashBin`, `tooLarge` | The file to replace would not be kept by the trash bin, see *Conflicts* |
 | `quota` | The target's storage had no room left |
@@ -324,7 +331,8 @@ files), with *New folder…*. A folder carries the badge *Library* or *Outside t
 the probe says is not writable carries *Read only* and cannot be copied to. Under the tree a note
 says that a copy outside the library is not shown in honeycomb. *What to copy* offers *Whole
 photos*, *RAW only* and *JPEG only* with the counts of photos, files and bytes each gives, the
-photos with no file of the choice named, the free space of the target, and, when the probe lists
+photos with no file of the choice named, the photos in a share without download counted (with only
+those the copy cannot start), the free space of the target, and, when the probe lists
 taken names, the photos in conflict with the rule *Add suffix* (`suffix`, the default, as in
 *Move…*), *Skip* or *Replace*, and the new names of the first photo in conflict. A taken name is the
 probe's `existing`; the new names follow the server's rule of *Conflicts* (a space and the number in
@@ -425,6 +433,16 @@ the failed ones in a new job.
   job bar stands above its row and covers none of its buttons; on a phone it never covers the
   grid's end row either (BROWSE-003.28)
 
+### MOVE-006.37 – A share without download keeps its photos
+
+- **Given** a photo in a folder shared with the user with *Allow download* off, and one of their own
+- **When** the client probes a target outside the share and the job copies both
+- **Then** the probe answers `notPermitted` 1 and leaves the photo out of the bytes and names; the
+  dialog says "1 photo is in a share without download and is not copied." and, when no other photo
+  is chosen, disables *Copy* and shows no summary of what goes to the target; the job fails the
+  photo with `notPermitted` on its files, creates no file of it and copies the other one; a copy
+  into a folder of the same share is allowed
+
 ## UI decisions
 
 - **Conflict names** follow the server's rule (*IMG_1 (2).JPG*, *IMG_1 (3).JPG*), so the preview
@@ -451,3 +469,4 @@ the failed ones in a new job.
 | 2026-12-15 | Server part: endpoints, the job table and the job runner (ADR 0112) |
 | 2026-12-16 | `replace` never trashes a source of the job (`source`); a job whose user is gone fails (`userGone`); the resume's crash window |
 | 2026-12-16 | The UI: *Copy…* in the bar, the two-step dialog, the job strip and panel, *Undo* and *Try again* (MOVE-006.26–.36) |
+| 2026-12-26 | A photo of a share without download is not copied out of it (MOVE-006.37) |
