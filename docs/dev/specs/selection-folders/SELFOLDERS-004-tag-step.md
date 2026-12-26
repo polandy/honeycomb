@@ -46,8 +46,10 @@ offers that log's way back.
   rises at least every 10 photos, also while photos are only checked, and includes the ones that
   failed. At the end the status says what happened and, in a second line, the next step ("Step 2
   unlocks when the tags are written.", "Next: step 2 moves 969 copies to trash", "Next: move 585
-  photos into trip folders, at the end of the page", "No copies left to trash"); *Details* opens the
-  list of photos left behind with why and the remedy. A run that had no answer in time offers
+  photos into trip folders, at the end of the page", "No copies left to trash"). Under
+  `protect_originals` that line stays empty where it would name step 2 or 3 or say that no copy is
+  left, as the admin's switch stands below it. *Details* opens the list of photos left behind with
+  why and the remedy. A run that had no answer in time offers
   *Reload folder* or *Scan again* in place of *Details*. It stays in place while the last scan is
   read again, and keeps its size in every state: long text is cut inside its lines, and the toast
   sits at the top of the page, clear of it. It shows the run going on, else the last one the user
@@ -170,7 +172,8 @@ offers that log's way back.
 ### SELFOLDERS-004.10 – Step 1 under protected originals
 
 - **Given** `protect_originals` on
-- **Then** step 1 writes the tags as without it
+- **Then** step 1 writes the tags as without it, and the footer names no next step that is switched
+  off and does not say that no copy is left
 
 ### SELFOLDERS-004.11 – The log endpoints refuse other users and malformed bodies
 

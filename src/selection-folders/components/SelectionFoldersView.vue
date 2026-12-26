@@ -107,9 +107,10 @@ const footerRun = useFooterRun(props.module)
 const nextStep = computed(() => nextStepText({
 	locked: !unlocked.value,
 	tag: plan.value.targets.length,
-	trash: props.module.originalsProtected() ? 0 : trashList.value.pairs.length,
-	move: props.module.originalsProtected() ? 0 : card.value?.selectionOnly ?? 0,
+	trash: trashList.value.pairs.length,
+	move: card.value?.selectionOnly ?? 0,
 	nothingToTrash: card.value?.nothingToTrash ?? 0,
+	originalsProtected: props.module.originalsProtected(),
 }))
 const scannedLine = computed(() => {
 	const latest = scan.latest.value

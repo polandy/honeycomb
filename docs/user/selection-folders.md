@@ -159,8 +159,8 @@ in the folder detail. It ends as:
 - "Could not move the copies to trash. Nothing was moved. Try again."
 
 Afterwards the preview no longer counts the moved copies. When your admin has switched on *protect
-originals*, the button reads "Moving and removing is switched off by your admin" instead; the scan
-and step 1 still work.
+originals*, the button reads "Moving and removing is switched off by your admin" instead, and
+the footer names no next step; the scan and step 1 still work.
 
 ## Step 3: move the selection-only photos
 

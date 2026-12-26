@@ -55,12 +55,17 @@ export interface StepCounts {
 	readonly move: number
 	/** The folders done with step 2 that had no copy to trash. */
 	readonly nothingToTrash: number
+	/** The admin protects the originals: steps 2 and 3 are off (SELFOLDERS-001.7). */
+	readonly originalsProtected: boolean
 }
 
-/** The next step in one line (SELFOLDERS-004.14). */
+/** The next step in one line, empty where the admin switched it off (SELFOLDERS-004.14). */
 export function nextStepText(counts: StepCounts): string {
 	if (counts.locked) {
-		return counts.tag === 0 ? noPhotosToTagText() : step2LockedText()
+		return counts.tag === 0 ? noPhotosToTagText() : counts.originalsProtected ? '' : step2LockedText()
+	}
+	if (counts.originalsProtected) {
+		return counts.trash === 0 && counts.nothingToTrash > 0 ? nothingToTrashText(counts.nothingToTrash) : ''
 	}
 	if (counts.trash > 0) {
 		return nextTrashText(counts.trash)
