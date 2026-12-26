@@ -211,7 +211,7 @@ jobs:
           scripts/php-coverage.sh build/coverage/clover.xml | tee -a "$GITHUB_STEP_SUMMARY"
 
   php-db:
-    name: PHP mappers on ${{ matrix.db }}
+    name: PHP mappers on ${{ matrix.db }}, ${{ matrix.part }}
     needs: changes
     if: needs.changes.outputs.php == 'true'
     runs-on: ubuntu-24.04
@@ -220,10 +220,21 @@ jobs:
       fail-fast: false
       matrix:
         db: [sqlite, mariadb, postgres]
+        part: [upgrade, rest]
+    env:
+      UPGRADE_ARGS: --filter SchemaUpgradeTest
+      REST_ARGS: --exclude-filter SchemaUpgradeTest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # Both parts must name the same filter, else a test can fall into neither; six jobs are three databases times two parts.
+      - run: |
+          [ "$UPGRADE_ARGS" = "--filter ${REST_ARGS#--exclude-filter }" ]
+          [ "$REST_ARGS" = "--exclude-filter ${UPGRADE_ARGS#--filter }" ]
+          [ "$JOBS" = 6 ]
+        env:
+          JOBS: ${{ strategy.job-total }}
       - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with:
           php-version: '8.5'
@@ -277,9 +288,12 @@ jobs:
         with:
           path: ~/nextcloud-image-oldest
           key: ${{ steps.old-image-cache.outputs.cache-primary-key }}
-      - run: scripts/php-db-tests.sh
+      - run: |
+          read -ra args <<<"$PART_ARGS"
+          scripts/php-db-tests.sh "${args[@]}" --fail-on-empty-test-suite
         env:
           HONEYCOMB_DB: ${{ matrix.db }}
+          PART_ARGS: ${{ matrix.part == 'upgrade' && env.UPGRADE_ARGS || env.REST_ARGS }}
       - run: scripts/no-root-files.sh
 
   typescript:
