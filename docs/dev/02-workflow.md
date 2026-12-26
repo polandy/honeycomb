@@ -54,8 +54,11 @@ during a task becomes an issue as above.
     permission. The mapper SQL and the sidecar save also run against SQLite, MariaDB and PostgreSQL
     and the real files inside the newest Nextcloud image e2e runs on (`tests/php-db/`,
     `scripts/php-db-tests.sh`). `HONEYCOMB_DB=mariadb|postgres`
-    picks the engine locally (`scripts/database.sh`); `scripts/verify.sh` stays on SQLite, CI
-    runs the matrix. The raw `oc_filecache` queries of `FileCacheLibrary` are the canary of
+    picks the engine locally (`scripts/database.sh`); `scripts/verify.sh` stays on SQLite, CI runs
+    the matrix, each engine in two jobs to stay inside the job limit: `SchemaUpgradeTest`
+    (`upgrade`) and every other test (`rest`), the same filter once selecting and once excluding. A
+    job turns red when the two filters differ, when the matrix does not have six jobs or when its
+    filter selects no test. The raw `oc_filecache` queries of `FileCacheLibrary` are the canary of
     ADR 0049: `scripts/php-db-tests.sh` runs their group `canary` in the other Nextcloud image too,
     so a changed column fails on every version CI covers. Arguments go to PHPUnit: `--group bench`
     runs the measurements the default run leaves out.
