@@ -40,6 +40,7 @@ final class ExportService {
 	/** @psalm-suppress PossiblyUnusedMethod Nextcloud constructs it. */
 	public function __construct(
 		private UserFolderResolver $folders,
+		private RawNames $rawNames,
 		private UserJobLock $lock,
 		private LockWait $lockWait,
 		private FileAudit $audit,
@@ -57,6 +58,7 @@ final class ExportService {
 	 * @throws FolderNotWritableException when the user may not create files in it
 	 * @throws NotAJpegException for other bytes than a JPEG's
 	 * @throws NoSpaceForExportException when the storage has no room
+	 * @throws NameOfRawException when the copy would pair with a RAW
 	 */
 	public function store(IUser $user, string $folder, string $name, string $uploadedPath): ExportedFile {
 		$path = RelativePath::fromFolderRequest($folder);
@@ -70,7 +72,7 @@ final class ExportService {
 			if ($free >= 0 && $bytes > $free) {
 				throw new NoSpaceForExportException('The storage has no room for the copy');
 			}
-			$copy = $this->lock->run(self::LOCK_KEY . $target->getId(), fn (): File => $this->create($user, $target, $name, $stream, $bytes));
+			$copy = $this->lock->run(self::LOCK_KEY . $target->getId(), fn (): File => $this->create($user, $path, $target, $name, $stream, $bytes));
 		} finally {
 			/** @psalm-suppress RedundantConditionGivenDocblockType Nextcloud closes the stream it has written. */
 			if (is_resource($stream)) {
@@ -113,13 +115,18 @@ final class ExportService {
 	}
 
 	/**
-	 * Creates an empty file under the first free name and writes into that one only.
+	 * Creates an empty file under the first free name that no RAW has and writes into that one only.
 	 * @param resource $stream
 	 */
-	private function create(IUser $user, Folder $folder, string $name, $stream, int $bytes): File {
-		$taken = array_values(array_map(static fn (Node $node): string => $node->getName(), $folder->getDirectoryListing()));
+	private function create(IUser $user, RelativePath $path, Folder $folder, string $name, $stream, int $bytes): File {
+		$nodes = $folder->getDirectoryListing();
+		$taken = array_values(array_map(static fn (Node $node): string => $node->getName(), $nodes));
+		$raws = $this->rawNames->around($user, $path, $nodes);
+		if (ExportName::pairs($name, $raws) && !ExportName::isTaken($name, $taken)) {
+			throw new NameOfRawException('The copy would pair with a RAW');
+		}
 		for ($try = 0; $try < self::MAX_NAMES; $try++) {
-			$free = ExportName::free($name, $taken);
+			$free = ExportName::free($name, $taken, $raws);
 			$taken[] = $free;
 			if ($folder->nodeExists($free)) {
 				continue;
