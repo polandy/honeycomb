@@ -106,6 +106,20 @@ values stay readable, and the tabs and group headers still work.
   takes the focus to the sliders. Closing or reloading the page with an unsaved change asks first
   (XMP-008.19), and a running save counts as a pending write.
 
+- **Undo of a saved edit** takes back what that save changed in each sidecar, and nothing else. A
+  property, a namespace declaration or an orientation the save added is gone again, and one it
+  changed or removed has its old value. While nobody wrote to the sidecar since, it gets its old bytes
+  back. After another write, only what still stands as the save left it is taken back: a rating, a tag,
+  a turn made in the loupe or a setting changed elsewhere stays, and the loupe shows what the sidecars
+  then state. `crs:HasSettings`, `crs:ProcessVersion` and `crs:Version` stay while a setting that came
+  after the save needs them. Redo takes the undo back by the same rule. This holds for each sidecar of
+  a pair on its own, so two that differed before differ again, and the newest one decides
+  (XMP-003.59); and for a paste (EDIT-006). A step remembers what its save did until the page is
+  closed.
+- **A sidecar the save created** stays, as everywhere: undo never deletes a sidecar. It keeps the
+  decision, the tags and the orientation it was created with (EDIT-001.7) and what was written since;
+  of the edit nothing stays, and a turn of that save is turned back.
+
 A RAW picture (EDIT-010) shows the chip *RAW* and has, in Colour, a *White balance* list above Temp
 and Tint and a *Profile* list, and in Detail *Noise reduction* (EDIT-011). *White balance* offers
 *As Shot*, and *Custom* only while that is the state; the presets join it with their values
@@ -207,8 +221,9 @@ Edit.
 
 - **Given** an edit saved with *Done*
 - **When** the user presses `Ctrl+Z` in the loupe or taps the toast's *Undo*
-- **Then** the picture's sidecars return to their previous content and the loupe shows the previous
-  edit
+- **Then** each of the picture's sidecars returns to its previous content, byte for byte while
+  nobody wrote to it since, else without the edit alone, and the loupe shows the previous edit;
+  redo and another undo do the same, and a sidecar the save created stays without the edit
 
 ### EDIT-004.14 – Reset edit
 
@@ -285,3 +300,4 @@ editing a video: a video has no edit and no input kind (ADR 0125).
 | 2026-12-24 | The chips, the note and the info sheet line (task T19): .19, .20, for rendered pictures |
 | 2026-12-24 | The screen in the loupe (T13): .1, .2, .9 to .14, .17, .21 and the switch of .3; where *Edit* stands, the `Z` key, and what shows while a photo waits or fails |
 | 2026-12-24 | *Before* and the split view (T15): .15 for a rendered picture (the unedited develop of a RAW comes with R07), .16 |
+| 2026-12-26 | Undo of a saved edit takes back exactly what the save changed in each sidecar (.13) |

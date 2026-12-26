@@ -1547,7 +1547,7 @@
       "count": 3
     },
     "literals/no-magic-string": {
-      "count": 10
+      "count": 8
     }
   },
   "src/logic/similarity-folders.ts": {
@@ -1708,7 +1708,7 @@
   },
   "src/logic/xmp/patch.ts": {
     "literals/no-magic-string": {
-      "count": 19
+      "count": 16
     }
   },
   "src/logic/xmp/rdf.ts": {
@@ -1726,7 +1726,7 @@
   },
   "src/logic/xmp/source.ts": {
     "literals/no-magic-string": {
-      "count": 5
+      "count": 3
     }
   },
   "src/logic/xmp/tags.ts": {

@@ -80,7 +80,8 @@ newest sidecar decides what the picture shows. While an existing sidecar of the 
 read, what it states is unknown, so a write with an edit creates none and answers that sidecar's
 reason. An edit that writes no property, and a reset, create none. A reset of a RAW picture removes
 its white balance also while the as-shot values are not known, unlike a save (EDIT-011). Reading takes
-the newest sidecar (XMP-003.59).
+the newest sidecar (XMP-003.59). Undo of a save is no reset and no save of the edit before: it takes
+back what that save changed (EDIT-004.13), `crs:ProcessVersion` and `crs:Version` included.
 
 **The settings model.** Every numeric setting of the table and of EDIT-011 is one entry in one
 parameter table; an adjustment names the entries it renders. Adjustments of different input kinds
@@ -239,3 +240,4 @@ writing anything into the original file or into Immich (ADR 0041).
 | 2026-12-24 | The XMP cache (task T17): .16; the text, its limit and whose sidecar counts are in XMP-006; no thumbnail shows the edit before T18 |
 | 2026-12-24 | Turn and flip in Edit (task T14): .12, in the same save as the crop |
 | 2026-12-24 | Settings from other programs (task T19): .9 and .10 for a rendered picture; its absolute white balance and another program's vignette companions are foreign |
+| 2026-12-26 | Undo of a save takes back what it changed (EDIT-004.13); .2 and .11 are unchanged |

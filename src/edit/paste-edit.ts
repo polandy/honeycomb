@@ -105,18 +105,19 @@ async function pasteOnto(context: PasteContext, picture: Picture<ListingEntry>, 
 	const former = earlier === undefined ? null : formerEdit(earlier, current)
 	const before = former ?? current
 	const change = { picture, before, after: pastedEdit(before, clip) }
-	const failed = await saveEdit(context, picture, change.after, isTurned(change))
+	const { failed, traces: own } = await saveEdit(context, { picture, edit: change.after }, isTurned(change))
+	const traces = [...(former === null ? [] : earlier?.traces ?? []), ...own]
 	if (failed.length === 0) {
-		return { written: [change], failed, tried: [] }
+		return { written: [{ ...change, traces }], failed, tried: [] }
 	}
 	if (earlier?.reached && former !== null) {
-		return { written: [], failed, tried: [earlier] }
+		return { written: [], failed, tried: [own.length === 0 ? earlier : { ...earlier, traces }] }
 	}
 	const reached = failed.length < targetCount(picture)
 	if (reached) {
 		fireAndLog(context.edits.reload(picture), 'read the edit after a paste that reached one sidecar')
 	}
-	return { written: [], failed, tried: [{ ...change, reached }] }
+	return { written: [], failed, tried: [{ ...change, traces, reached }] }
 }
 
 /** Pastes the copied settings onto the pictures in their order, one at a time; a failed one never stops the rest (EDIT-006.8, .12). */
