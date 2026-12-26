@@ -42,6 +42,8 @@ needed.
   worker takes a lease of 300 s, renewed after each chunk of 20 sidecars; another worker leaves a
   leased job alone. A worker that died (a restart) lets the job go when its lease runs out. A
   short per-user lock of core's locking provider guards each read and write of the file.
+- **One user's file system at a time** (2026-12-26). The background job tears Nextcloud's file
+  system down before each user, for the reason ADR 0108 gives (XMP-009.31).
 - **Saved after every chunk.** The answers of each chunk are written before the next one, so a
   restart loses at most the chunk in flight; its sidecars are sent again and the moved ones answer
   `notFound`.
