@@ -182,7 +182,7 @@ final class OrphanedSidecarTrashTest extends TestCase {
 	// spec: DELETE-001.25
 	public function testASidecarWhileAnotherRequestOfTheUserDeletesForTheWholeWaitIsLocked(): void {
 		$this->addFiles([1 => '/P/a.xmp', 2 => '/P/b.xmp']);
-		$this->trashLocks->held['honeycomb/trash/alice'] = true;
+		$this->trashLocks->held[TrashNameSpacing::lockKey('alice')] = true;
 
 		$results = $this->service()->trash($this->treeUser(), self::sidecars(1, 2));
 
