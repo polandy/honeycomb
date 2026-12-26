@@ -28,8 +28,8 @@ const XMP_TIME = { epochMs: 1_700_000_000_000, offsetMinutes: 0 }
 
 /** The XMP a file holds that states the decision and the tags. */
 export function xmpOf(decision: DecisionDelta, tags: readonly string[] = []): Uint8Array {
-	const packet = readXmp(writeSidecar(null, decision, false, XMP_TIME))
-	return tags.length === 0 ? writeSidecar(null, decision, false, XMP_TIME) : serializeXmp(mergeTags(packet, { tags, removed: [] }), XMP_TIME)
+	const packet = readXmp(writeSidecar(null, decision, true, XMP_TIME))
+	return tags.length === 0 ? writeSidecar(null, decision, true, XMP_TIME) : serializeXmp(mergeTags(packet, { tags, removed: [] }), XMP_TIME)
 }
 
 /** The metadata reads of a fake server whose files, sidecars or JPEGs with embedded XMP, hold `xmp` by file id; `unreadable` sidecars are locked. */
