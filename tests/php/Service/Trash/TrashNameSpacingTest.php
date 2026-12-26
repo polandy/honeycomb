@@ -24,7 +24,6 @@ use Psr\Log\LoggerInterface;
 final class TrashNameSpacingTest extends TestCase {
 	// The tries after the first in the 10 s wait, one every 50 ms.
 	private const int RETRIES = 200;
-	private const string USER_LOCK = 'honeycomb/trash/alice';
 
 	private FakeClock $clock;
 
@@ -138,7 +137,7 @@ final class TrashNameSpacingTest extends TestCase {
 
 	// spec: DELETE-001.25
 	public function testAnyDeleteOfTheUserAnotherRequestRunsIsWaitedOutEvery50Ms(): void {
-		$locks = new FakeLocks([self::USER_LOCK]);
+		$locks = new FakeLocks([TrashNameSpacing::lockKey('alice')]);
 		$clock = $this->clock;
 		$pause = new class($clock, $locks) implements Pause {
 			public function __construct(
@@ -170,13 +169,13 @@ final class TrashNameSpacingTest extends TestCase {
 
 	// spec: DELETE-001.25
 	public function testADeleteOfTheUserRunningForTheWholeWaitThrowsLockedAndTrashesNothing(): void {
-		$spacing = $this->spacing(new FakeLocks([self::USER_LOCK]));
+		$spacing = $this->spacing(new FakeLocks([TrashNameSpacing::lockKey('alice')]));
 
 		try {
 			$spacing->trash('alice', 'IMG_0001.JPG', $this->trash('mine'));
 			$this->fail('The delete did not wait for the other request');
 		} catch (LockedException $e) {
-			$this->assertSame('"honeycomb/trash/alice" is locked', $e->getMessage());
+			$this->assertSame('"' . TrashNameSpacing::lockKey('alice') . '" is locked', $e->getMessage());
 		}
 
 		$this->assertSame([], $this->ranAt);
@@ -186,7 +185,7 @@ final class TrashNameSpacingTest extends TestCase {
 
 	// spec: DELETE-001.25
 	public function testAfterAWholeWaitInVainTheRequestTriesEachFileOnceWithoutWaiting(): void {
-		$locks = new FakeLocks([self::USER_LOCK]);
+		$locks = new FakeLocks([TrashNameSpacing::lockKey('alice')]);
 		$spacing = $this->spacing($locks);
 		$locked = 0;
 		foreach (['IMG_0001.JPG', 'IMG_0002.JPG'] as $name) {
@@ -285,7 +284,7 @@ final class TrashNameSpacingTest extends TestCase {
 	// spec: DELETE-001.25
 	public function testTheUserIsHeldWhileItsDeleteRunsAndFreeAfterAFailedOne(): void {
 		$locks = new FakeLocks();
-		$busy = self::USER_LOCK;
+		$busy = TrashNameSpacing::lockKey('alice');
 		$heldDuring = null;
 
 		try {
