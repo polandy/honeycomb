@@ -54,12 +54,13 @@ selection folder that ends up empty stays until the user removes it.
   `protect_originals` answers `403 protected`; both touch nothing. Done: toast "Moved the folder to
   trash" with *Open trash bin*.
 
-- **How the page knows the states.** From the log's open entries of all runs (ADR 0129). *Resolved*
+- **How the page knows the states.** From the log's open entries of all runs (ADR 0130). *Resolved*
   is a folder with a `trashed` entry recorded after its last entry of step 1, or with an earlier one
   and no copy left for step 2; its date is the latest such entry, and the photos left are those the
   scan still lists in it. New copies tagged after step 2 make it wait again. Duplicates releases the
-  copies of a folder only by a `trashed` entry of the latest run (DUPLICATES-006), not by *Nothing
-  to trash*. `GET /apps/honeycomb/api/v1/selection-folders/folders/empty` answers `{folderIds}`: the
+  copies of a folder by a `trashed` entry of any run (DUPLICATES-006), not by *Nothing to trash*: a
+  folder once *Resolved* stays released, also after another press of step 1 or a scan of other
+  folders. `GET /apps/honeycomb/api/v1/selection-folders/folders/empty` answers `{folderIds}`: the
   scanned folders the scan lists no copy in and whose folder holds nothing, hidden files included.
   The page reads it with the scan and after each scan.
 - **The trip folder** is taken from the paths of the originals any tag run tagged for the
@@ -145,6 +146,12 @@ selection folder that ends up empty stays until the user removes it.
   says what stays and why and offers *Move into trip folders…*; a folder with a copy still waiting
   for step 2 does not
 
+### SELFOLDERS-006.11 – A stopped scan moves nothing
+
+- **Given** a confirmed move whose scan is still running
+- **When** the user presses *Stop*
+- **Then** no photo moves, and the footer reads "Scan stopped"
+
 ## Out of scope
 
 - Moving *Edited* or *DNG only* copies.
@@ -156,4 +163,4 @@ selection folder that ends up empty stays until the user removes it.
 |---|---|
 | 2026-12-14 | Written from the approved mockup and the owner decisions of 2026-12-14 |
 | 2026-12-14 | Built in phase P4: the states derived from the log, the folders endpoint, the trip folder from the tagged originals, the scan after a move |
-| 2026-12-26 | A folder with nothing to trash is done with step 2 (SELFOLDERS-006.10); the states and the trip folder come from all runs |
+| 2026-12-26 | A folder with nothing to trash is done with step 2 (SELFOLDERS-006.10); the states, the trip folder and the release on *Duplicates* come from all runs; a scan stopped before a move moves nothing (SELFOLDERS-006.11) |

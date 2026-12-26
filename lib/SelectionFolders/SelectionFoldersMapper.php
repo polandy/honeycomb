@@ -269,6 +269,19 @@ final class SelectionFoldersMapper implements ScanStore {
 	}
 
 	#[\Override]
+	public function trashedFolders(string $userId): array {
+		$query = $this->db->getQueryBuilder();
+		$query->selectDistinct('folder_id')->from(self::LOG)
+			->where($query->expr()->eq('user_id', $query->createNamedParameter($userId)))
+			->andWhere($query->expr()->eq('action', $query->createNamedParameter(LogEntry::TRASHED)))
+			->orderBy('folder_id', 'ASC');
+		$result = $query->executeQuery();
+		$ids = array_map(static fn (array $row): int => (int)$row['folder_id'], array_values($result->fetchAll()));
+		$result->closeCursor();
+		return $ids;
+	}
+
+	#[\Override]
 	public function forgetCopies(string $userId, array $copyIds): void {
 		if ($copyIds === []) {
 			return;

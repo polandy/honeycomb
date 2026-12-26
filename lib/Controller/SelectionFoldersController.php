@@ -128,7 +128,7 @@ final class SelectionFoldersController extends Controller {
 		return $this->api->forUser(fn (IUser $user): Response => new JSONResponse($this->tagRuns->start($user, $folders)));
 	}
 
-	/** The user's latest tag run with the open entries of every run, `{run: null}` without one (ADR 0129). */
+	/** The user's latest tag run with the open entries of every run, `{run: null}` without one (ADR 0130). */
 	#[NoAdminRequired]
 	#[FrontpageRoute(verb: 'GET', url: '/api/v1/selection-folders/tag-runs/latest')]
 	public function latestTagRun(): Response {

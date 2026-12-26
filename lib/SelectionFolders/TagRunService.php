@@ -114,7 +114,7 @@ final readonly class TagRunService {
 	}
 
 	/**
-	 * The user's latest run with the open entries of every run for the folders of the last scan (ADR 0129), null without a run.
+	 * The user's latest run with the open entries of every run for the folders of the last scan (ADR 0130), null without a run.
 	 * @return Run|null
 	 */
 	public function latest(IUser $user): ?array {

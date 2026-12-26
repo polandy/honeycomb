@@ -118,7 +118,7 @@ run in chunks by the server:
   ids, the rule that matched, equal content hash, equal pixel hash, the reason when not
   comparable, the etags read, and each copy's sidecars with their etags and paths (`sidecars`, sent
   along by step 2, SELFOLDERS-005, and moved with their photo by step 3, SELFOLDERS-006), and per
-  folder the paths of the originals the latest tag run tagged (`originals`, the trip folder of
+  folder the paths of the originals any tag run tagged (`originals`, the trip folder of
   SELFOLDERS-006.3). Each original's picture lists its sidecars in the same shape, by which its
   thumbnail reads its cached edit (EDIT-007). The client computes the classes from these facts (ADR
   0105). - **A file that cannot be read** is logged and skipped: a library file is then no original;

@@ -3,7 +3,7 @@ SPDX-FileCopyrightText: 2026 honeycomb contributors
 SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 
-# 0129 – Selection folders: the page reads the log of all runs, and photos by file id
+# 0130 – Selection folders: the page reads the log of all runs, and photos by file id
 
 - Status: accepted
 - Date: 2026-12-26
@@ -32,6 +32,8 @@ tags* would have to mark both), or read across runs.
 - A log entry may have the action `skipped`: step 1 handled the photo and wrote nothing. The action
   column takes it, so no migration is needed. Only `tagged` counts as a tag, for the server's
   re-check as before.
+- *Duplicates* releases a folder with a `trashed` entry of **any** run. Step 2 logs it under the run
+  that tagged the original, which need not be the latest.
 - `POST …/places` answers where photos lie now by file id. It reads only the user's own files, at
   most 500 at once, and leaves out a file that is gone.
 - The runs of the steps send at most 10 photos per request, so the count rises at least that often.

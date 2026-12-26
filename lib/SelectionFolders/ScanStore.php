@@ -95,6 +95,12 @@ interface ScanStore extends UserRowStore {
 	public function folderEntries(string $userId, array $folderIds): array;
 
 	/**
+	 * The folders step 2 trashed a copy out of in any run of the user, by id.
+	 * @return list<int>
+	 */
+	public function trashedFolders(string $userId): array;
+
+	/**
 	 * The ids among the files that are photos of the user's scan.
 	 * @param list<int> $fileIds
 	 * @return list<int>
