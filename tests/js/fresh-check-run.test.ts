@@ -62,7 +62,7 @@ describe('freshCheck', () => {
 		const listed = picturesOf([JPEG, OTHER])
 		const { seam } = api([JPEG])
 
-		expect(await freshCheck(seam, context().context)(listed, 'rejects')).toEqual({ passed: [listed[0]], skipped: [{ picture: listed[1], reason: 'changed' }] })
+		expect(await freshCheck(seam, context().context)(listed, 'rejects')).toEqual({ passed: [listed[0]], skipped: [{ picture: listed[1], reason: 'changed', gone: true }] })
 	})
 
 	// spec: DELETE-002.27
