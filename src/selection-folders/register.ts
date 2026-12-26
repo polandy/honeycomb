@@ -21,12 +21,13 @@ import { computed, readonly, ref, watch } from 'vue'
 import { errorCodeOf } from '../api/core.ts'
 import { movePictures } from '../api/files.ts'
 import { DEFAULT_PAIRING_SETTINGS } from '../logic/pairing.ts'
+import { waitSeconds } from '../logic/retry-after.ts'
 import { CHUNK_TIMEOUT_MS, withTimeout } from '../logic/timed-request.ts'
 import { logger } from '../shared/logger.ts'
 import { SCOPE_START, useSelectionFolderMenu } from './folder-menu.ts'
 import { useSelectionMove } from './move-run.ts'
 import { useSelectionFolderScan } from './scan-run.ts'
-import { emptyFolders, folderCandidate, latestScan, latestTagRun, listCandidates, logTagRun, removedTagRun, runScan, saveFolder, savePairFlags, startScan, startTagRun, stopScan, trashCopies, trashFolder } from './selection-folders-api.ts'
+import { currentScan, dismissScan, emptyFolders, folderCandidate, latestScan, latestTagRun, listCandidates, logTagRun, pauseScan, removedTagRun, resumeScan, runScan, saveFolder, savePairFlags, startScan, startTagRun, stopScan, trashCopies, trashFolder } from './selection-folders-api.ts'
 import { folderNotEmptyText, folderTrashedText, folderTrashFailedText, moveEndText, moveFailedText, moveReasonText, tryMoveAgainText, undoFailedText, undoneText, undoText } from './selection-folders-move-text.ts'
 import { keptReasonText, openTrashBinText, reloadFolderText, scanAgainText, tagEndText, tagFailedText, trashEndText, trashFailedText, trashUnansweredText, untagFailedText } from './selection-folders-text.ts'
 import { pictureResolver } from './tag-pictures.ts'
@@ -81,12 +82,15 @@ const UNAVAILABLE = () => Promise.reject(new Error('The tag step is not wired to
 /** The tag step's seams where the shell gives none: every write fails. */
 const NO_SEAMS: TaggingSeams = { sidecars: { read: UNAVAILABLE, writeTags: UNAVAILABLE }, list: UNAVAILABLE, pairing: () => DEFAULT_PAIRING_SETTINGS, writable: () => false, toast: { show: () => {}, showError: () => {} } }
 
-const SERVER_API: SelectionFoldersApi = { start: startScan, run: runScan, stop: stopScan, latest: latestScan, candidates: listCandidates, folder: folderCandidate, savePair: savePairFlags, saveFolder, startTagRun, logTagRun, removedTagRun, latestTagRun, trash: timedTrash, move: movePictures, trashFolder, emptyFolders }
+/** The module's server calls in production. */
+export const SELECTION_FOLDERS_API: SelectionFoldersApi = { start: startScan, run: runScan, pause: pauseScan, resume: resumeScan, stop: stopScan, current: currentScan, dismiss: dismissScan, wait: waitSeconds(schedule), latest: latestScan, candidates: listCandidates, folder: folderCandidate, savePair: savePairFlags, saveFolder, startTagRun, logTagRun, removedTagRun, latestTagRun, trash: timedTrash, move: movePictures, trashFolder, emptyFolders }
 
 /** The module's one registration point in the app shell: its scan job, its page and whether it is shown (SELFOLDERS-001, ADR 0104). */
-export function useSelectionFolders(jobs: Jobs, listFolders: (path: string) => Promise<Folder[]>, api: SelectionFoldersApi = SERVER_API, seams: TaggingSeams | null = null) {
+export function useSelectionFolders(jobs: Jobs, listFolders: (path: string) => Promise<Folder[]>, api: SelectionFoldersApi = SELECTION_FOLDERS_API, seams: TaggingSeams | null = null) {
+	const shown = ref(false)
 	const scan = useSelectionFolderScan(api, (error: unknown) => logger.error('The selection-folder scan failed.', { error }))
 	jobs.register(scan.job)
+	scan.attach().catch((error: unknown) => logger.error('The selection-folder scan failed.', { error }))
 	const tagSeams = seams ?? NO_SEAMS
 	const tagging = useTagRun({
 		api: { start: api.startTagRun, log: api.logTagRun, removed: api.removedTagRun },
@@ -134,7 +138,7 @@ export function useSelectionFolders(jobs: Jobs, listFolders: (path: string) => P
 		}).catch((error: unknown) => logger.error('Could not read the empty selection folders.', { error }))
 	}
 	watch(scan.status, (now) => {
-		if (now === 'done' || now === 'stopped') {
+		if (shown.value && (now === 'done' || now === 'stopped')) {
 			readEmpty().catch(logReadError)
 		}
 	})
@@ -216,7 +220,6 @@ export function useSelectionFolders(jobs: Jobs, listFolders: (path: string) => P
 			scanAgain()
 		}
 	}
-	const shown = ref(false)
 	/** How the page opens from a folder menu; null once a scan starts or the page closes (SELFOLDERS-001.13). */
 	const scopeStart = ref<ScopeStart | null>(null)
 	/** The folder the hand-off from Duplicates opens (SELFOLDERS-001.14). */
@@ -227,13 +230,13 @@ export function useSelectionFolders(jobs: Jobs, listFolders: (path: string) => P
 		shown.value = false
 		scopeStart.value = null
 	}
-	/** Shows the page and reads the last scan and run, unless they run; answers once the scan is read. */
+	/** Shows the page and reads the last scan, a running one too, and the last tag run unless it runs; answers once the scan is read. */
 	function show(): Promise<void> {
 		shown.value = true
 		if (tagging.status.value === 'idle') {
 			readRun().catch((error: unknown) => logger.error('Could not read the last tag run.', { error }))
 		}
-		return scan.status.value === 'idle' ? reload() : Promise.resolve()
+		return reload()
 	}
 	/** Opens the page on a folder: its detail when the latest scan lists it, else the scope screen with only it ticked (SELFOLDERS-001.14). */
 	async function focusOn(folder: { folderId: number, path: string }): Promise<void> {
@@ -301,7 +304,7 @@ export function useSelectionFolders(jobs: Jobs, listFolders: (path: string) => P
 			await tagging.remove(run.runId, removalTargets(run.entries, memberPaths(scan.latest.value ?? { scan: null, folders: [], copies: [] })).targets)
 			announce()
 		},
-		/** Shows the page and reads the last scan, unless a scan runs. */
+		/** Shows the page and reads the last scan. */
 		open() {
 			show().catch(logReadError)
 		},

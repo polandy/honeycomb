@@ -27,6 +27,7 @@ use OCA\Honeycomb\Immich\AlbumDoneStore;
 use OCA\Honeycomb\Immich\ImmichDecisionStore;
 use OCA\Honeycomb\Immich\ImmichRetiredStore;
 use OCA\Honeycomb\SelectionFolders\ScanStore;
+use OCA\Honeycomb\SelectionFolders\ServerRunStore;
 
 /** Every table of rows that go with a user, or name one; the shared rows stay (ADR 0040, *Who shares what*). */
 final readonly class UserRowStores {
@@ -47,6 +48,7 @@ final readonly class UserRowStores {
 		private DuplicateDismissalStore $dismissals,
 		private CopyRecordStore $copies,
 		private ScanStore $selectionFolders,
+		private ServerRunStore $selectionFolderRuns,
 		private CopyJobStore $copyJobs,
 		private FolderKindStore $folderKinds,
 		private PairRuleStore $pairRules,
@@ -56,6 +58,6 @@ final readonly class UserRowStores {
 
 	/** @return list<UserRowStore> */
 	public function all(): array {
-		return [$this->series, $this->xmpCache, $this->tags, $this->positions, $this->stats, $this->immichDecisions, $this->folderDone, $this->flags, $this->hashes, $this->quality, $this->retired, $this->albumDone, $this->dismissals, $this->copies, $this->selectionFolders, $this->copyJobs, $this->folderKinds, $this->pairRules, $this->cleanupLog];
+		return [$this->series, $this->xmpCache, $this->tags, $this->positions, $this->stats, $this->immichDecisions, $this->folderDone, $this->flags, $this->hashes, $this->quality, $this->retired, $this->albumDone, $this->dismissals, $this->copies, $this->selectionFolders, $this->selectionFolderRuns, $this->copyJobs, $this->folderKinds, $this->pairRules, $this->cleanupLog];
 	}
 }

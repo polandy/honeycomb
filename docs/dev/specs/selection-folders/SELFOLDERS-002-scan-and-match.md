@@ -5,7 +5,8 @@
 - Origin: owner approval of the selection-folders mockup 2026-12-14 (screens 2 to 4, *What happens per
   confidence class*, *Errors and edge cases*); ADR 0104, 0105, 0106; the owner's task of 2026-12-16
   (the library pass too slow on the full library, search outward from each selection folder), ADR 0113;
-  the owner's task of 2026-12-17 (find the original without the DocumentID), ADR 0117
+  the owner's task of 2026-12-17 (find the original without the DocumentID), ADR 0117; the owner's
+  task of 2026-12-26 (the scan runs on the server and goes on with the page closed), ADR 0129
 - Depends on: SELFOLDERS-001, DUPLICATES-001, LISTING-002, XMP-004, XMP-005, APP-003, APP-005
 
 ## Purpose
@@ -80,8 +81,29 @@ only while a copy of it is found nowhere yet; a copy found nowhere up to the use
 original*. Each library file is read at most once per scan, whichever selection folder or level
 needs it first; a later level and another selection folder use what was read.
 
-**The scan** is the F3 job *Selection folder scan* of `useJobs()` (APP-003), driven by the page and
-run in chunks by the server:
+**The scan** is a server run per user (ADR 0129), shown as the F3 job *Selection folder scan* of
+`useJobs()` (APP-003) and worked on in chunks:
+
+- **Who works on it.** An open honeycomb page, whichever it is, asks for one chunk after the other.
+  The background job `ScanSelectionFolders` goes on with every user's running scan at each cron run,
+  for at most 240 s in all, an equal share per user. A worker takes a lease of 300 s, renewed after
+  each saved chunk; while it is open every other worker leaves the run alone, so each chunk is done
+  once. A lease that ran out is taken over at the last saved place, and the late worker neither
+  changes the run nor opens a finished scan again. While another worker has the run, a page looks
+  again every 5 s; at a paused run every 30 s.
+- **States:** *running*, *pausing*, *paused*, *stopping*, *stopped*, *done* and *failed*, the `state`
+  of every status answer.
+- **Errors.** A photo that cannot be read does not end the run. A chunk that throws, or whose worker
+  died, is logged and tried again by a later worker; the third in a row ends the run *failed*, a
+  saved chunk starts the count again. The page then reads "The scan failed at 1,240 of 2,010
+  photos." with *Resume*, and the job row offers *Resume* too. After three requests in a row without
+  an answer the page reads "The server does not answer. The scan may still run there." with
+  *Resume*.
+- **One run per user.** A start while a scan runs or is paused, e.g. from another device, answers
+  that scan and starts nothing. A start after an ended one replaces it. While another start still
+  lists the folders, the answer is `409 scan-starting`.
+- **Until *Dismiss*.** An ended scan stays in the job list on every device until the user dismisses
+  it on one; the preview stays. A run whose user or whose every folder is gone is forgotten.
 
 - **Passes**, in order, each with its count from the first frame: *Reading the copies* (document ids
   and EXIF keys of every copy, and its content hash), then per level *Searching* (the same of the
@@ -99,21 +121,27 @@ run in chunks by the server:
   folders 120 of 400 photos…", "Searching 2 folder levels higher 900 of 3,000 photos…", "Matching
   1,240 of 2,010 photos…", a bar, the running counts per rule
   (*DocumentID*, *Content hash*, *EXIF*, *Left*), *Pause*, *Stop* and *Keep culling* (which leaves
-  the page while the job runs). A folder whose copies are all matched appears in the list below
+  the page while the job runs), and "The scan runs on the server. You can close this window." while
+  it runs. A folder whose copies are all matched appears in the list below
   while the rest runs. The job row reads "Selection folder scan · 1,240 of 2,010 · Running".
-- **Pause** sends nothing further and keeps the place; *Resume* goes on from it. **Stop** ends the
-  scan between chunks; the folders done so far stay in the preview, the others read "Not scanned".
-- **Leaving honeycomb** (another app, a reload, a closed tab) stops the job; the next open of the
-  page reads "The scan stopped at 1,240 of 2,010 photos." with *Resume*, which goes on from the
-  place the server kept.
+- **Pause** and **Stop** hold after the chunk in flight, whoever works on it, and at once when no
+  worker has the run. *Resume* goes on from the kept place. After *Stop* the folders done so far
+  stay in the preview, the others read "Not scanned".
+- **Leaving honeycomb** (another app, a reload, a closed tab) does not stop the scan: the background
+  job goes on with it. The next open of honeycomb, on any device, shows the run in the job list and
+  moves it on; the page shows the run, or its result once it ended. A scan left unfinished without a
+  run (from before ADR 0129, or a failed one dismissed) reads "The scan stopped at 1,240 of 2,010
+  photos." with *Resume*, which goes on from the place the server kept.
 - **Chunks.** `POST /apps/honeycomb/api/v1/selection-folders/scans` with `{"folders": [<file id>,
   …]}` (1 to 200 folders) starts a scan and answers its id and the copy count; `POST
   …/scans/{id}/run` works for at most 10 s or 100 files, going on into the next pass when one ends
   within the chunk, stores the values it read in one transaction, keeps its place (the pass with its
   level, `library:2`, in the module's existing pass column; a scan stored before the levels, `library`
-  or `match`, resumes at the copies and reads no row twice) on the server and answers the pass, the
-  `level`, the counts and `done`; `POST …/scans/{id}/stop` stops it, and a scan id that is not the
-  user's last answers `404`;
+  or `match`, resumes at the copies and reads no row twice) on the server and answers the `state`, the
+  pass, the `level`, the counts and `done`; without a chunk of its own while another worker has the
+  run; `POST …/scans/{id}/pause`, `…/resume` and `…/stop` ask for that and answer the same, and a
+  scan id that is not the user's last answers `404`; `GET …/scans/run` answers `{"scan": …}`, the
+  user's run until it is dismissed, else null; `DELETE …/scans/run` dismisses an ended one;
   `GET …/scans/latest` answers the folders and every copy with its facts: the original's file
   ids, the rule that matched, equal content hash, equal pixel hash, the reason when not
   comparable, the etags read, and each copy's sidecars with their etags and paths (`sidecars`, sent
@@ -121,7 +149,8 @@ run in chunks by the server:
   folder the paths of the originals the latest tag run tagged (`originals`, the trip folder of
   SELFOLDERS-006.3). Each original's picture lists its sidecars in the same shape, by which its
   thumbnail reads its cached edit (EDIT-007). The client computes the classes from these facts (ADR
-  0105). - **A file that cannot be read** is logged and skipped: a library file is then no original;
+  0105).
+- **A file that cannot be read** is logged and skipped: a library file is then no original;
   a copy
   is *No original* with the reason "could not be read". The scan goes on.
 - **Writes nothing** to any photo or sidecar, and moves nothing.
@@ -224,17 +253,27 @@ run in chunks by the server:
 
 ### SELFOLDERS-002.15 – Pause, Resume and Stop
 
-- **Given** a running scan
+- **Given** a scan whose chunk is in flight, in a page or in the background job
 - **When** the user presses *Pause*, then *Resume*
-- **Then** no chunk is sent while paused, and the scan goes on from the same place; *Stop* ends it
-  after the chunk in flight, and the folders not finished read "Not scanned"
+- **Then** it reads "Pausing…" until that chunk is saved, then "Paused"; no worker does a chunk while
+  paused, the background job included, and the scan goes on from the same place
+- **When** the user presses *Stop*
+- **Then** the scan ends after the chunk in flight, and the folders not finished read "Not scanned"
+- **Given** no worker has the run
+- **Then** *Pause* and *Stop* hold at once; an ended run stays ended
 
-### SELFOLDERS-002.16 – Resume after leaving honeycomb
+### SELFOLDERS-002.16 – The scan goes on with the page closed
 
-- **Given** a scan stopped by a reload at 1,240 of 2,010 photos
-- **When** the user opens the page again
-- **Then** it reads "The scan stopped at 1,240 of 2,010 photos." with *Resume*, and *Resume* goes on
-  without reading the matched copies again
+- **Given** a running scan and no page open
+- **When** the background job runs
+- **Then** the scan goes on from its place to its end, and the next open of the page shows the result
+- **Given** a running or paused scan
+- **When** the user opens any honeycomb page on any device
+- **Then** the job list shows the scan with its state and count, and the open page moves a running
+  one on
+- **Given** a scan left at 1,240 of 2,010 photos without a run
+- **Then** the page reads "The scan stopped at 1,240 of 2,010 photos." with *Resume*, and *Resume*
+  goes on without reading the matched copies again
 
 ### SELFOLDERS-002.17 – Scan again reads only what changed
 
@@ -333,6 +372,54 @@ run in chunks by the server:
 - **Given** a copy without `DateTimeOriginal` at a visual distance of 0 bits from a library picture
 - **Then** it is *No original*: the visual hash finds nothing on its own
 
+### SELFOLDERS-002.29 – Two workers never do the same chunk
+
+- **Given** a page and the background job that work on one scan at the same time
+- **Then** the one without the lease reads no photo and leaves the run alone, and every photo is read
+  once
+
+### SELFOLDERS-002.30 – A lapsed lease is taken over
+
+- **Given** a worker that died while it had the run
+- **Then** the run is left alone for 300 s and then taken over at the last saved place
+- **Given** a worker that comes back after another one took over and finished the scan
+- **Then** the scan stays finished
+
+### SELFOLDERS-002.31 – Errors
+
+- **Given** a photo that cannot be read
+- **Then** the run goes on to its end
+- **Given** three chunks in a row that throw or whose worker died
+- **Then** the run is *failed*, the page and the job row offer *Resume*, and *Resume* goes on from the
+  last saved place; a saved chunk in between starts the count again
+- **Given** a page whose requests get no answer three times in a row
+- **Then** it reads "The server does not answer. The scan may still run there." with *Resume*
+
+### SELFOLDERS-002.32 – A run belongs to one user
+
+- **Given** a scan of one user
+- **Then** another user sees no run, and their `…/run`, `…/pause`, `…/resume` and `…/stop` with its
+  id answer `404` and change nothing
+- **Given** a run whose user, or whose every folder, no longer exists
+- **Then** it is forgotten
+
+### SELFOLDERS-002.33 – A start while a scan is on
+
+- **Given** a running or paused scan
+- **When** the user starts a scan from another page or device
+- **Then** the answer is the scan that is on, at its place, and nothing new starts
+- **Given** an ended scan
+- **Then** a start replaces it; a refused start leaves it as it was
+- **Given** a start that still lists the folders
+- **Then** a second one answers `409 scan-starting`; a start that died is forgotten once its lease ran
+  out
+
+### SELFOLDERS-002.34 – An ended scan stays until Dismiss
+
+- **Given** a scan that ended done, stopped or failed
+- **Then** it shows in the job list on every device until *Dismiss* on one of them; the preview of the
+  scan stays, and a running scan cannot be dismissed
+
 ## Out of scope
 
 - Name-based matching (`016-IMG_3107` to `IMG_3107`): a renamed copy without document id, equal
@@ -349,3 +436,4 @@ run in chunks by the server:
 | 2026-12-14 | P4: `GET …/scans/latest` lists each sidecar's `path` and, per folder, the `originals` the latest tag run tagged, which outlive the trashed copies |
 | 2026-12-17 | The owner's task of 2026-12-16: the search goes outward from each selection folder level by level and the nearest level wins (ADR 0113, SELFOLDERS-002.21 to 002.25); the copies are read first; one head read per JPEG (002.26); an unreadable library file (002.18); the status answers `level` |
 | 2026-12-17 | The owner's task of 2026-12-17: DocumentID in four tiers, the EXIF key of capture time, make and model, the visual tie-break of several EXIF candidates (ADR 0117, SELFOLDERS-002.1, 002.3, 002.9, 002.17, 002.27, 002.28); a file read with the earlier key is read again |
+| 2026-12-26 | The owner's task of 2026-12-26: the scan is a server run that goes on with the page closed (ADR 0129; SELFOLDERS-002.15 and 002.16 rewritten, 002.29 to 002.34) |

@@ -41,8 +41,16 @@ scan read the whole library once. Where a copy matches a photo nearby and anothe
 the nearby one is its original. The page shows "Matching 1,240 of 2,010 photos…" with the counts
 per rule. **Pause** waits and **Resume** goes on; **Stop** ends the scan,
 and the folders it did not finish read **Not scanned**. **Keep culling** goes back to the cull while
-the scan goes on; it shows under **Background jobs**. Leaving honeycomb stops the scan; the next
-visit reads "The scan stopped at … photos." with **Resume**.
+the scan goes on; it shows under **Background jobs** on every honeycomb page.
+
+The scan runs on the server, so you can close the window and find it finished later. With every page
+closed it goes on when Nextcloud's background jobs run: about every five minutes with system cron;
+with *AJAX* cron only while somebody uses Nextcloud. An open honeycomb page moves it on faster. You
+see the same scan, with **Pause**, **Resume** and **Stop**, on every device you sign in on. A
+finished scan stays under **Background jobs** until you press **Dismiss**; its result stays.
+
+A photo that cannot be read does not stop the scan. If the scan itself fails, the page reads "The
+scan failed at … photos." and **Resume** goes on from there.
 
 A copy is matched to its original by the document id Lightroom or digiKam wrote, by the same bytes,
 or by the capture time, camera serial and image number. Only photos outside the ticked folders, below

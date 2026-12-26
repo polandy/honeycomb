@@ -97,6 +97,8 @@ use OCA\Honeycomb\SelectionFolders\ResolvedFolders;
 use OCA\Honeycomb\SelectionFolders\ScanListing;
 use OCA\Honeycomb\SelectionFolders\ScanStore;
 use OCA\Honeycomb\SelectionFolders\SelectionFoldersMapper;
+use OCA\Honeycomb\SelectionFolders\ServerRunMapper;
+use OCA\Honeycomb\SelectionFolders\ServerRunStore;
 use OCA\Honeycomb\Service\Hash\HashSource;
 use OCA\Honeycomb\Service\Hash\PreviewHashSource;
 use OCA\Honeycomb\Service\Image\CorePreviewLock;
@@ -169,6 +171,7 @@ final class Application extends App implements IBootstrap {
 		$context->registerServiceAlias(PreviewPixels::class, GdPreviewPixels::class);
 		$context->registerServiceAlias(HashSource::class, PreviewHashSource::class);
 		$context->registerServiceAlias(ScanStore::class, SelectionFoldersMapper::class);
+		$context->registerServiceAlias(ServerRunStore::class, ServerRunMapper::class);
 		$context->registerServiceAlias(ScanListing::class, LibraryListing::class);
 		$context->registerServiceAlias(PhotoReader::class, NodePhotoReader::class);
 		$context->registerServiceAlias(CandidateFolders::class, Candidates::class);

@@ -75,11 +75,6 @@ export function ruleCountsText(counts: { readonly documentId: number, readonly c
 	)
 }
 
-/** "The scan stopped at 1,240 of 2,010 photos.". */
-export function interruptedText(done: number, total: number): string {
-	return t('honeycomb', 'The scan stopped at {done} of {total} photos.', { done: formatNumber(done), total: formatNumber(total) })
-}
-
 /** "Scanned 2026-12-14 · 23 folders". */
 export function scannedText(at: number, folders: number): string {
 	return factsText(t('honeycomb', 'Scanned {date}', { date: formatDateTime(at) }), n('honeycomb', '{count} folder', '{count} folders', folders, { count: formatNumber(folders) }))

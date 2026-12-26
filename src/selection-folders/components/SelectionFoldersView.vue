@@ -14,12 +14,12 @@ import NcEmptyContent from '@nextcloud/vue/components/NcEmptyContent'
 import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
 import AppIcon from '../../components/AppIcon.vue'
 import PageTitleRow from '../../components/PageTitleRow.vue'
-import RunProgress from '../../components/RunProgress.vue'
 import EmptyFolderConfirm from './EmptyFolderConfirm.vue'
 import FolderDetail from './FolderDetail.vue'
 import FolderList from './FolderList.vue'
 import MoveRunPanel from './MoveRunPanel.vue'
 import ResultCard from './ResultCard.vue'
+import ScanRunPanel from './ScanRunPanel.vue'
 import ScopeScreen from './ScopeScreen.vue'
 import StepFooter from './StepFooter.vue'
 import TagConfirm from './TagConfirm.vue'
@@ -28,12 +28,11 @@ import TrashConfirm from './TrashConfirm.vue'
 import TrashRunPanel from './TrashRunPanel.vue'
 import TripMoveConfirm from './TripMoveConfirm.vue'
 import { jobStatusText } from '../../shared/feedback-text.ts'
-import { t } from '../../shared/l10n.ts'
 import { logger } from '../../shared/logger.ts'
-import { blockedTip, tip } from '../../shared/tooltip-flow.ts'
+import { tip } from '../../shared/tooltip-flow.ts'
 import { folderState, resolvedIds, resultCard } from '../folder-state.ts'
 import { previewOf, withFolder, withPairFlags } from '../preview-model.ts'
-import { backText, chooseFoldersText, interruptedText, introText, keepCullingText, latestFailedText, notSavedText, pageTitle, pauseText, pausingText, progressText, resumeText, ruleCountsText, scanAgainText, scanJobTitle, scannedText, tryAgainText } from '../selection-folders-text.ts'
+import { backText, chooseFoldersText, introText, keepCullingText, latestFailedText, notSavedText, pageTitle, progressText, scanAgainText, scannedText, tryAgainText } from '../selection-folders-text.ts'
 import { tagPlan } from '../tag-plan.ts'
 import { step2Unlocked, trashPlan } from '../trash-plan.ts'
 import { movePlan } from '../trip-move-plan.ts'
@@ -248,38 +247,12 @@ function folderChange(folderId: number, changes: FolderChanges) {
 				@scan="start"
 				@placed="scopeStarted = true" />
 			<template v-else>
-				<template v-if="active && scan.scan.value !== null">
-					<RunProgress
-						:label="scanJobTitle()"
-						:state="runState"
-						:done="scan.place.value?.done ?? 0"
-						:total="scan.place.value?.total ?? null"
-						unit="photos"
-						:text="progressLine"
-						stoppable
-						@stop="scan.stop()" />
-					<p class="selection-folders__facts">
-						{{ ruleCountsText(scan.scan.value.counts) }}
-					</p>
-					<div class="selection-folders__actions">
-						<NcButton v-if="scan.status.value === 'running' || scan.status.value === 'pausing'" v-bind="scan.status.value === 'running' ? tip(pauseText()) : blockedTip(pausingText(), t('honeycomb', 'The running step ends first'))" @click="scan.pause()">
-							{{ scan.status.value === 'running' ? pauseText() : pausingText() }}
-						</NcButton>
-						<NcButton
-							v-if="scan.status.value === 'paused'"
-							variant="primary"
-							v-bind="tip(resumeText())"
-							@click="resume">
-							{{ resumeText() }}
-						</NcButton>
-					</div>
-				</template>
-				<NcNoteCard v-else-if="scan.interrupted.value && scan.scan.value !== null" type="info" data-interrupted-scan>
-					<p>{{ interruptedText(scan.scan.value.passes.match.done, scan.scan.value.copies) }}</p>
-					<NcButton variant="primary" v-bind="tip(resumeText())" @click="resume">
-						{{ resumeText() }}
-					</NcButton>
-				</NcNoteCard>
+				<ScanRunPanel
+					:scan="scan"
+					:active="active"
+					:state="runState"
+					:text="progressLine"
+					@resume="resume" />
 				<div v-if="!active" class="selection-folders__scanned">
 					<span v-if="scannedLine !== null">{{ scannedLine }}</span>
 					<NcButton variant="primary" v-bind="tip(scanAgainText())" @click="scanAgain">
@@ -393,13 +366,11 @@ function folderChange(folderId: number, changes: FolderChanges) {
 	min-width: 0;
 }
 
-.selection-folders__intro,
-.selection-folders__facts {
+.selection-folders__intro {
 	margin: 0;
 	color: var(--color-text-maxcontrast);
 }
 
-.selection-folders__actions,
 .selection-folders__scanned {
 	display: flex;
 	flex-wrap: wrap;

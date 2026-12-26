@@ -79,6 +79,11 @@ The same update adds the table `honeycomb_cleanup_log`, which notes for each use
 *Duplicates* cleanup moved to the trash bin, so **Restore** works after a reload. It starts empty and
 keeps an entry for 30 days; nothing else changes and no data moves.
 
+The update after 0.20.0 adds the table `honeycomb_selfolders_runs`, which keeps for each user the
+state of their *Selection folders* scan, so it goes on in Nextcloud's background jobs after the page
+is closed. It starts empty; a scan left unfinished before the update waits for **Resume**. Nothing
+else changes and no data moves.
+
 ## Installed before 0.2.0: install again
 
 0.2.0 replaces the migrations of 0.1.0 and of every Git checkout before 2026-11-23 with one

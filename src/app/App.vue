@@ -142,7 +142,7 @@ const grid = computed(() => gridScreen.value?.grid ?? null)
 function listCountedFolders(path: string) {
 	return props.listFolders(path, { rawExtensions: cull.pairing.value.rawExtensions, renderedExtensions: cull.pairing.value.renderedExtensions })
 }
-const selectionFolders = useSelectionFolders(jobs, listCountedFolders, undefined, { sidecars: sidecarFlow.sync, list: async (path, pairing) => (await props.listEntries(path, false, [], { pairing })).entries, pairing: () => cull.pairing.value, writable: (picture) => cull.writabilityOf(picture) === 'writable', toast })
+const selectionFolders = useSelectionFolders(jobs, listCountedFolders, props.selectionFolders, { sidecars: sidecarFlow.sync, list: async (path, pairing) => (await props.listEntries(path, false, [], { pairing })).entries, pairing: () => cull.pairing.value, writable: (picture) => cull.writabilityOf(picture) === 'writable', toast })
 const duplicates = useAppDuplicates(props.duplicates, props.schedule, jobs, props.imageUrl, { settings: () => settings.value, originalsProtected, openSelectionFolder: selectionFolders.openFolder })
 const { openPage, closePages, pageShown } = useAppPages({ similarity, 'orphaned-sidecars': orphaned, duplicates, 'selection-folders': selectionFolders })
 const loupeOpening = useLoupeOpening((index) => grid.value?.reveal(index), cull.passes)
