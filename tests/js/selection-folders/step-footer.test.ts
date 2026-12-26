@@ -99,7 +99,7 @@ describe('the run in the step footer', () => {
 })
 
 describe('nextStepText', () => {
-	const counts = { locked: false, tag: 6, trash: 0, move: 0, nothingToTrash: 0 }
+	const counts = { locked: false, tag: 6, trash: 0, move: 0, nothingToTrash: 0, originalsProtected: false }
 
 	// spec: SELFOLDERS-004.14, SELFOLDERS-006.10
 	it('names the step that has something to do, in the order of the steps', () => {
@@ -117,6 +117,28 @@ describe('nextStepText', () => {
 			'Next: move 2 photos into trip folders, at the end of the page',
 			'No copies to trash in 2 folders',
 			'No copies left to trash',
+		])
+	})
+
+	// spec: SELFOLDERS-001.7, SELFOLDERS-004.14
+	it('announces no step the admin switched off and never says that no copy is left while the originals are protected', () => {
+		const off = { ...counts, originalsProtected: true }
+		expect([
+			{ ...off, locked: true, tag: 0 },
+			{ ...off, locked: true, trash: 3 },
+			{ ...off, trash: 969 },
+			{ ...off, trash: 3, nothingToTrash: 1 },
+			{ ...off, move: 2 },
+			{ ...off, move: 2, nothingToTrash: 1 },
+			off,
+		].map(nextStepText)).toEqual([
+			'No photo to tag in the ticked folders',
+			'',
+			'',
+			'',
+			'',
+			'No copies to trash in this folder',
+			'',
 		])
 	})
 })

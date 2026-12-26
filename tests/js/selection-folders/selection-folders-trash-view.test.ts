@@ -93,8 +93,11 @@ describe('step 2 in the footer', () => {
 	})
 
 	// spec: SELFOLDERS-001.7
-	it('shows the admin\'s switch in place of the button while the originals are protected', async () => {
-		const { wrapper } = await mountView(setup(TAGGED, {}, true))
+	it.each([['before step 1', null], ['with verified copies after step 1', TAGGED]])('shows the admin\'s switch in place of the button and names no next step %s', async (_, run) => {
+		const { wrapper } = await mountView(setup(run, {}, true))
+
+		expect(wrapper.find('[data-step-tag]').text()).toBe('1 · Tag 6 photos')
+		expect(wrapper.find('[data-step-hint]').text()).toBe('')
 
 		expect(wrapper.find('[data-step-trash]').exists()).toBe(false)
 		expect(wrapper.find('[data-step-protected]').text()).toBe('Moving and removing is switched off by your admin')
