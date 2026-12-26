@@ -14,6 +14,7 @@ const JOB = {
 	writeDecisions: false,
 	total: 2,
 	counts: { pending: 1, copied: 1, skipped: 0, failed: 0, undone: 0 },
+	halfCopy: false,
 	photos: [{ pictureId: 7, result: 'copied', files: [{ fileId: 7, name: 'A.RAF', result: 'copied', newFileId: 9, path: '/Sorted/A.RAF', replaced: false }] }],
 	createdAt: 1,
 	updatedAt: 2,
@@ -47,6 +48,10 @@ describe('the copy api', () => {
 
 		expect(await api.start({ ...START, conflict: 'suffix' })).toEqual(JOB)
 		expect(http.post).toHaveBeenCalledWith('/apps/honeycomb/api/v1/copy/jobs', { ...START, conflict: 'suffix', writeDecisions: false })
+	})
+	// spec: MOVE-006.40
+	it('refuses a job that does not say whether a half copy is left', async () => {
+		await expect(apiOf({ ...JOB, halfCopy: undefined }).api.get(3)).rejects.toBeInstanceOf(ApiResponseError)
 	})
 	// spec: MOVE-006.20
 	it('lists the jobs newest first and reads one by id', async () => {

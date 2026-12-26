@@ -511,6 +511,7 @@ final class CopyRunnerTest extends TestCase {
 		$this->assertSame([5000], $this->trashed);
 		$job = $this->service()->status($this->treeUser(), 1);
 		$this->assertSame($state, $job['state']);
+		$this->assertFalse($job['halfCopy']);
 		$this->assertSame(['pending' => 1, 'copied' => 0, 'skipped' => 0, 'failed' => 0, 'undone' => 0], $job['counts']);
 		$this->assertSame([CopyPhotoResult::Pending, []], [$this->store()->items[1]->result, $this->store()->items[1]->created]);
 		$this->assertNull($this->store()->jobs[1]->leaseUntil);
@@ -552,7 +553,29 @@ final class CopyRunnerTest extends TestCase {
 	public function testUndoRemovesAHalfCopyTheStopCouldNot(): void {
 		$this->killedAfterTheRaw();
 		$this->deleteFailures[5000] = new GenericFileException('disk error');
-		$this->assertSame('stopped', $this->service()->stop($this->treeUser(), 1)['state']);
+		$this->assertFalse($this->service()->status($this->treeUser(), 1)['halfCopy'], 'a job that goes on finishes the photo');
+		$stopped = $this->service()->stop($this->treeUser(), 1);
+		$this->assertSame(['stopped', true, 0], [$stopped['state'], $stopped['halfCopy'], $stopped['counts']['copied']]);
+		$this->assertSame(['/Out/A.RAF' => 5000], $this->filesIn('/Out'));
+		unset($this->deleteFailures[5000]);
+
+		$this->service()->undo($this->treeUser(), 1);
+		$this->runQueued();
+
+		$this->assertStoppedWithNothingCopied('undone');
+	}
+
+	// spec: MOVE-006.40
+	public function testAnUndoThatCannotRemoveTheHalfCopyCanBeAskedAgain(): void {
+		$this->killedAfterTheRaw();
+		$this->deleteFailures[5000] = new GenericFileException('disk error');
+		$this->service()->stop($this->treeUser(), 1);
+
+		$this->service()->undo($this->treeUser(), 1);
+		$this->runQueued();
+
+		$job = $this->service()->status($this->treeUser(), 1);
+		$this->assertSame(['stopped', true], [$job['state'], $job['halfCopy']]);
 		$this->assertSame(['/Out/A.RAF' => 5000], $this->filesIn('/Out'));
 		unset($this->deleteFailures[5000]);
 

@@ -154,16 +154,16 @@ trait CopiesFromImmich {
 	}
 
 	/**
-	 * Copies the picture of the members, as `[assetId, extension]`, named `20260731-101500_Trip_1234` into `Photos/2026/07_Juli/Trip`.
+	 * Copies the picture of the members, as `[assetId, extension]`, named `$name` into `Photos/2026/07_Juli/Trip`.
 	 * @param list<array{0: string, 1: string}> $members
 	 * @return array<string, mixed>
 	 */
-	private function copyPicture(array $members, string $conflict = 'suffix', ?string $sidecar = null): array {
+	private function copyPicture(array $members, string $conflict = 'suffix', ?string $sidecar = null, string $name = '20260731-101500_Trip_1234'): array {
 		return $this->copier()->copyPicture($this->alice(), $this->connection(), [
 			'target' => '/Photos',
 			'picture' => [
 				'folder' => '2026/07_Juli/Trip',
-				'name' => '20260731-101500_Trip_1234',
+				'name' => $name,
 				'files' => array_map(static fn (array $member): array => ['assetId' => $member[0], 'extension' => $member[1]], $members),
 				'sidecar' => $sidecar === null ? null : $members[0][1] . '.xmp',
 			],

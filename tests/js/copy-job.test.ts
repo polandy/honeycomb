@@ -18,6 +18,7 @@ function job(fields: Partial<CopyJob> = {}): CopyJob {
 		writeDecisions: false,
 		total: 4,
 		counts: { pending: 4, copied: 0, skipped: 0, failed: 0, undone: 0 },
+		halfCopy: false,
 		photos: [],
 		createdAt: 1,
 		updatedAt: 1,
@@ -138,8 +139,37 @@ describe('useCopyJob', () => {
 
 		await state.follow(job({ state: 'failed', reason: 'targetGone' }))
 
-		expect(hooks.error).toHaveBeenCalledWith('0 of 4 photos copied to Sorted. The target folder is gone or no longer allows creating files')
+		expect(hooks.error).toHaveBeenCalledWith('0 of 4 photos copied to Sorted. The target folder is gone or no longer allows creating files', null)
 		expect(state.actions.value).toEqual(['close'])
+	})
+	// spec: MOVE-006.40
+	it('offers Undo for a half copy left behind with no photo copied, and says it taken back', async () => {
+		const hooks = hooksOf([job({ state: 'undone', counts: counts({ pending: 4 }) })])
+		hooks.undo.mockResolvedValue(job({ state: 'undoing', counts: counts({ pending: 4 }) }))
+		const state = useCopyJob(hooks)
+
+		await state.follow(job({ state: 'stopped', counts: counts({ pending: 4 }), halfCopy: true }))
+
+		expect(state.actions.value).toEqual(['open', 'undo', 'close'])
+		expect(state.lines.value[1]).toBe('0 copied · 1 half copied')
+		expect(hooks.toast).not.toHaveBeenCalled()
+		expect(hooks.error).toHaveBeenCalledWith('0 of 4 photos copied to Sorted. One photo is half copied; Undo removes its files', expect.objectContaining({ label: 'Undo' }))
+
+		hooks.error.mock.lastCall![1]!.run()
+		await vi.waitFor(() => expect(hooks.toast).toHaveBeenCalledWith('Copy to Sorted taken back'))
+		expect(hooks.undo).toHaveBeenCalledWith(3)
+		expect(state.actions.value).toEqual(['close'])
+	})
+	// spec: MOVE-006.40
+	it('names the half copy beside the copied photos and the reason of the end', async () => {
+		const hooks = hooksOf([])
+		const state = useCopyJob(hooks)
+
+		await state.follow(job({ state: 'stopped', counts: counts({ pending: 2, copied: 2 }), halfCopy: true }))
+		expect(hooks.toast).toHaveBeenCalledWith('2 of 4 photos copied to Sorted. One photo is half copied; Undo removes its files', expect.objectContaining({ label: 'Undo' }), expect.objectContaining({ label: 'Open folder' }))
+
+		await state.follow(job({ state: 'failed', reason: 'targetGone', halfCopy: true }))
+		expect(hooks.error).toHaveBeenCalledWith('0 of 4 photos copied to Sorted. The target folder is gone or no longer allows creating files. One photo is half copied; Undo removes its files', expect.objectContaining({ label: 'Undo' }))
 	})
 	// spec: MOVE-006.35
 	it('undoes through the toast, follows the undo and says the photos taken back', async () => {

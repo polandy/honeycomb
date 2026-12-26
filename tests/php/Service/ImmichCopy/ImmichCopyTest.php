@@ -375,10 +375,45 @@ final class ImmichCopyTest extends TestCase {
 		$this->assertSame([], $this->copyLocks?->held);
 	}
 
-	public function testThePartNameOfALongNameKeepsItsTokenWithinTheLimit(): void {
-		$part = PartFiles::partName(str_repeat('ä', 120) . '.JPG', 'token001');
+	// spec: IMMICH-008.12
+	#[DataProvider('longStems')]
+	public function testALongNamedPairWithItsSidecarIsCopiedWhole(string $stem): void {
+		$answer = $this->copyPicture([[self::RAW, 'RAF'], [self::JPEG, 'JPG']], sidecar: self::SIDECAR, name: $stem);
 
-		// 250 bytes leave 250 - 1 - 1 - 8 - 15 = 225 for the name: 112 whole `ä` of two bytes each.
-		$this->assertSame('.' . str_repeat('ä', 112) . '.token001.honeycomb-part', $part);
+		$this->assertSame('verified', $answer['status']);
+		$this->assertSame(["$stem.RAF", "$stem.JPG", "$stem.RAF.xmp"], $answer['files']);
+		$this->assertSame('jpeg bytes of the shot', $this->bytes[self::FOLDER . "/$stem.JPG"]);
+		$this->assertSame(self::SIDECAR, $this->bytes[self::FOLDER . "/$stem.RAF.xmp"]);
+		$this->assertCount(3, $this->filePaths());
+		$this->assertSame([], $this->copyLocks?->held);
+	}
+
+	/** @return array<string, array{string}> the stems from where a plain cut makes two parts share a name, up to 255 bytes with `.RAF.xmp` */
+	public static function longStems(): array {
+		return ['RAW and sidecar meet' => [str_repeat('a', 221)], 'RAW and JPEG meet' => [str_repeat('a', 224)], 'the longest' => [str_repeat('a', 247)], 'of two-byte characters' => [str_repeat('ä', 123)]];
+	}
+
+	// spec: IMMICH-008.15
+	#[DataProvider('partsOfALongName')]
+	public function testAPartOfALongNameLeftBehindGoesToTheTrashBin(string $part): void {
+		$this->putFile(self::FOLDER . '/' . $part, 'half of an earlier');
+
+		$this->assertSame('verified', $this->copyPicture([[self::JPEG, 'JPG']], name: str_repeat('a', 230))['status']);
+
+		$this->assertSame([self::FOLDER . '/' . $part], $this->trashBin);
+	}
+
+	/** @return array<string, array{string}> */
+	public static function partsOfALongName(): array {
+		$name = str_repeat('a', 230) . '.JPG';
+		return ['of this version' => [PartFiles::partName($name, 'killed01')], 'of an older version, uncut' => [".$name.honeycomb-part"]];
+	}
+
+	public function testThePartNameOfALongNameKeepsItsTokenWithinTheLimit(): void {
+		$name = str_repeat('ä', 120) . '.JPG';
+
+		// 250 bytes leave 250 - 1 - 1 - 8 - 15 = 225 for the name: 108 whole `ä` of two bytes, `~` and 8 digits of the name's hash.
+		$this->assertSame('.' . str_repeat('ä', 108) . '~' . substr(hash('sha256', $name), 0, 8) . '.token001.honeycomb-part', PartFiles::partName($name, 'token001'));
+		$this->assertSame('.' . str_repeat('a', 225) . '.token001.honeycomb-part', PartFiles::partName(str_repeat('a', 225), 'token001'), 'a name that fits stays whole');
 	}
 }
