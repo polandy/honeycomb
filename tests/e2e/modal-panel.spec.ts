@@ -4,7 +4,7 @@ import type { BrowserContextOptions, Locator, Page } from '@playwright/test'
 
 import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
-import { cullFolder, openFolderPicker, openLoupe, viewStateSaved } from './cull.ts'
+import { appSettled, cullFolder, openFolderPicker, openLoupe, viewStateSaved } from './cull.ts'
 import { createFolder, JPEG, upload } from './files.ts'
 import { WEBKIT } from './webkit.ts'
 
@@ -17,6 +17,9 @@ const DEVICES: Record<string, BrowserContextOptions> = {
 const CLOSE_PATHS = ['close button', 'Escape', 'backdrop'] as const
 // A point on the backdrop: clear of a centred panel and above a bottom sheet's 24 px gap.
 const BACKDROP = { x: 4, y: 4 }
+const LIST_VIEWPORTS = [{ width: 744, height: 1133 }, { width: 360, height: 800 }, { width: 390, height: 844 }, { width: 1194, height: 834 }, { width: 1440, height: 900 }, { width: 844, height: 390 }]
+// A list that leaves room in the dialog, and one that scrolls in it.
+const LIST_LENGTHS = [2, 60]
 
 /** Closes `panel` by `path`, a tap where the device has touch, and checks it is gone. */
 async function closeBy(page: Page, panel: Locator, path: typeof CLOSE_PATHS[number]) {
@@ -163,3 +166,48 @@ test.describe('on a 390 px phone', () => {
 		expect(await page.evaluate(() => [window.scrollY, document.body.getBoundingClientRect().top])).toEqual([0, 0])
 	})
 })
+
+/** The answer of the folder endpoint with `length` folders. */
+function folderList(length: number) {
+	return {
+		folders: Array.from({ length }, (_, index) => ({ fileId: index + 1, name: `Folder ${index}`, path: `/Folder ${index}`, hasSubfolders: false, pictures: 1, picturesBelow: 1, picturesBelowApproximate: false, orphanedSidecars: 0, orphanedSidecarsBelow: 0 })),
+	}
+}
+
+for (const viewport of LIST_VIEWPORTS) {
+	test.describe(`Choose folders at ${viewport.width}x${viewport.height}`, () => {
+		test.use({ viewport, isMobile: true, hasTouch: true })
+
+		for (const length of LIST_LENGTHS) {
+			// spec: LISTING-003.31
+			test(`keeps its place when a list of ${length} folders arrives, so a tap on the close button closes it`, async ({ page }) => {
+				await page.goto('/index.php/apps/honeycomb/')
+				await appSettled(page)
+				let answer = () => {}
+				const held = new Promise<void>((resolve) => {
+					answer = resolve
+				})
+				await page.route((url) => url.pathname.endsWith('/apps/honeycomb/api/v1/folders'), async (route) => {
+					await held
+					await route.fulfill({ json: folderList(length) })
+				})
+				const picker = await openFolderPicker(page)
+				// The focus trap takes the focus after the fade-in, so the boxes are final.
+				await expect(picker.getByRole('switch', { name: /Include subfolders/ })).toBeFocused()
+				await expect(picker.getByRole('tree')).toHaveAttribute('aria-busy', 'true')
+				const close = picker.locator('.modal-container__close')
+				const boxes = () => Promise.all([picker.locator('.modal-container'), close, picker.getByRole('button', { name: 'Cancel', exact: true })].map((part) => part.boundingBox()))
+				const before = await boxes()
+
+				answer()
+				await expect(picker.getByRole('treeitem')).toHaveCount(length)
+
+				expect(await boxes()).toEqual(before)
+				expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0)
+				const point = before[1]!
+				await page.touchscreen.tap(point.x + point.width / 2, point.y + point.height / 2)
+				await expect(picker).toBeHidden()
+			})
+		}
+	})
+}
