@@ -16,6 +16,7 @@ use OCA\Honeycomb\Tests\Service\FakeLibraryFiles;
 use OCP\Config\IUserConfig;
 use OCP\Files\Folder;
 use OCP\Files\IRootFolder;
+use OCP\Files\Mount\IMountPoint;
 use OCP\IUser;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -50,12 +51,30 @@ final class CandidatesTest extends TestCase {
 		$this->assertSame([], $this->files->photoCalls);
 	}
 
+	// spec: SELFOLDERS-002.31
+	public function testThePathsOfTheCandidatesAreListedInPathOrderWithoutCountingPhotos(): void {
+		$this->files->folders = [new LibraryFolder(1, '', 'e', 31), new LibraryFolder(2, '/2020/Selektion', 'e', 31), new LibraryFolder(3, '/2019/Auswahl', 'e', 31), new LibraryFolder(4, '/2019/Day 1', 'e', 31)];
+		[$candidates, $user] = $this->candidates();
+
+		$this->assertSame([3 => '/2019/Auswahl', 2 => '/2020/Selektion'], $candidates->paths($user));
+		$this->assertSame([], $this->files->hashCalls);
+	}
+
 	/** @return array{folderId: int, path: string, name: string, photos: int, kind: ?string} */
 	private function entry(): array {
+		[$candidates, $user] = $this->candidates();
+		return $candidates->folder($user, 'selektion-trip');
+	}
+
+	/** @return array{Candidates, IUser} */
+	private function candidates(): array {
 		$folder = $this->createStub(Folder::class);
 		$folder->method('getId')->willReturn(self::FOLDER);
 		$folder->method('getPath')->willReturn('/anna/files/selektion-trip');
 		$folder->method('isReadable')->willReturn(true);
+		$mount = $this->createStub(IMountPoint::class);
+		$mount->method('getMountType')->willReturn('');
+		$folder->method('getMountPoint')->willReturn($mount);
 		$home = $this->createStub(Folder::class);
 		$home->method('get')->willReturn($folder);
 		$home->method('getRelativePath')->willReturn('/selektion-trip');
@@ -65,7 +84,7 @@ final class CandidatesTest extends TestCase {
 		$user->method('getUID')->willReturn('anna');
 		$resolver = new UserFolderResolver($root);
 		$candidates = new Candidates($resolver, new LibraryRoot($resolver), $this->files, new SettingsService($this->createStub(IUserConfig::class)), $this->createStub(LoggerInterface::class));
-		return $candidates->folder($user, 'selektion-trip');
+		return [$candidates, $user];
 	}
 
 	/** @return array{fileId: int, parent: int, name: string, size: int, mtime: int} */
