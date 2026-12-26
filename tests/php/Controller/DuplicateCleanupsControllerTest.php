@@ -12,6 +12,7 @@ use OCA\Honeycomb\Controller\DuplicateCleanupsController;
 use OCA\Honeycomb\Domain\CleanupEntry;
 use OCA\Honeycomb\Domain\CleanupState;
 use OCA\Honeycomb\Domain\TrashedFile;
+use OCA\Honeycomb\Service\Files\UserPhotos;
 use OCA\Honeycomb\Service\Folder\CleanupRuns;
 use OCA\Honeycomb\Service\Folder\FolderTrash;
 use OCA\Honeycomb\Service\Safety\OriginalsGuard;
@@ -86,7 +87,7 @@ final class DuplicateCleanupsControllerTest extends TestCase {
 		$guard = new OriginalsGuard($appConfig, $logger);
 		$settings = new SettingsService($userConfig);
 		$runs = new CleanupRuns($this->log, $this->resolver(), $settings, $time);
-		$restore = new CleanupRestore($this->log, new RestoreService($this->trashItems, $this->resolver(), new FakeFlagStore(), $guard, $time, $logger), $this->stats());
+		$restore = new CleanupRestore($this->log, new RestoreService($this->trashItems, new UserPhotos($this->resolver()), new FakeFlagStore(), $guard, $time, $logger), $this->stats());
 		$folders = new FolderTrash($this->resolver(), $settings, $guard, new TrashBinGuard($userConfig, $appConfig), $apps, $this->trashItems, $logger);
 		return new DuplicateCleanupsController(Application::APP_ID, $request, ApiResponseFixture::make($session, $request), $runs, $restore, $folders);
 	}

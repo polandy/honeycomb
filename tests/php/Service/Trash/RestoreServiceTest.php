@@ -12,6 +12,7 @@ use OCA\Honeycomb\Domain\Flag;
 use OCA\Honeycomb\Domain\Reason;
 use OCA\Honeycomb\Domain\TrashedFile;
 use OCA\Honeycomb\Service\Files\UserFolderResolver;
+use OCA\Honeycomb\Service\Files\UserPhotos;
 use OCA\Honeycomb\Service\Safety\OriginalsProtectedException;
 use OCA\Honeycomb\Service\Trash\RestoreResult;
 use OCA\Honeycomb\Service\Trash\RestoreService;
@@ -215,7 +216,7 @@ final class RestoreServiceTest extends TestCase {
 		]);
 		$time = $this->createStub(ITimeFactory::class);
 		$time->method('getTime')->willReturn(self::NOW);
-		return new RestoreService($this->trash, new UserFolderResolver($root), $this->flags, $this->originalsGuard(), $time, new NullLogger());
+		return new RestoreService($this->trash, new UserPhotos(new UserFolderResolver($root)), $this->flags, $this->originalsGuard(), $time, new NullLogger());
 	}
 
 	/**
