@@ -108,17 +108,17 @@ values stay readable, and the tabs and group headers still work.
 
 - **Undo of a saved edit** takes back what that save changed in each sidecar, and nothing else. A
   property, a namespace declaration or an orientation the save added is gone again, and one it
-  changed or removed has its old value. While nobody wrote to the sidecar since, it gets its old bytes
-  back. After another write, only what still stands as the save left it is taken back: a rating, a tag,
-  a turn made in the loupe or a setting changed elsewhere stays, and the loupe shows what the sidecars
-  then state. `crs:HasSettings`, `crs:ProcessVersion` and `crs:Version` stay while a setting that came
-  after the save needs them. Redo takes the undo back by the same rule. This holds for each sidecar of
-  a pair on its own, so two that differed before differ again, and the newest one decides
-  (XMP-003.59); and for a paste (EDIT-006). A step remembers what its save did until the page is
-  closed.
+  changed or removed has its old value. While nobody wrote to the sidecar since, it gets its old
+  bytes back. After another write, only what still stands as the save left it is taken back: a
+  rating, a tag, a turn made in the loupe or a setting changed elsewhere stays, and the loupe
+  shows what the sidecars then state. `crs:HasSettings`, `crs:ProcessVersion` and `crs:Version`
+  stay while a setting that came after the save needs them. Redo takes the undo back by the same
+  rule. This holds for each sidecar of a pair on its own, so two that differed before differ
+  again, and the newest one decides (XMP-003.59); and for a paste (EDIT-006). A step remembers
+  what its save did until the page is closed.
 - **A sidecar the save created** stays, as everywhere: undo never deletes a sidecar. It keeps the
-  decision, the tags and the orientation it was created with (EDIT-001.7) and what was written since;
-  of the edit nothing stays, and a turn of that save is turned back.
+  decision, the tags and the orientation it was created with (EDIT-001.7) and what was written
+  since; of the edit nothing stays, and a turn of that save is turned back.
 
 A RAW picture (EDIT-010) shows the chip *RAW* and has, in Colour, a *White balance* list above Temp
 and Tint and a *Profile* list, and in Detail *Noise reduction* (EDIT-011). *White balance* offers
