@@ -49,13 +49,15 @@ Options for the state:
     pixel hash of that etag, whether it is a copy or a library file;
   - `pairs`: per user, scan and copy file id, the original's file ids, the rule, the facts of
     SELFOLDERS-002, excluded, not a copy;
-  - `log`: the run log of [ADR 0107](0107-selection-folders-run-log-for-tag-removal.md).
+  - `log`: the run log of [ADR 0107](0107-selection-folders-run-log-for-tag-removal.md);
+  - `ahead`: what the background job read ahead per user, file id and etag
+    ([ADR 0129](0129-selection-folders-read-ahead-in-a-background-job.md), migration 000221).
 - **Logic in TypeScript** (ADR 0006): the classes, the tag plan, the trip tag and the trip folder are
   pure modules under `src/selection-folders/`. The server reads files, hashes, stores facts and
   re-checks before it trashes; its re-check uses facts only (hashes, etags, the log), never the
   client's class.
 - **The removal** is one pull request (SELFOLDERS-001 phase P5): it deletes the folders and touch
-  points and adds a migration that drops the four tables when they exist; the creating migration
+  points and adds a migration that drops the five tables when they exist; the creating migration
   stays (append-only).
 
 ## Consequences
