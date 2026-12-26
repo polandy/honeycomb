@@ -8,6 +8,7 @@ import type { ToastAction } from '../shared/toast.ts'
 import { ref, shallowRef } from 'vue'
 import { CLEARED } from '../logic/decision-change.ts'
 import { changesNaming, flagStep, pickRestStep, pictureFlag, reversed, sameState, stepItems } from '../logic/lookalike-flags.ts'
+import { unansweredFlags } from '../logic/unanswered-flags.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 import { t } from '../shared/l10n.ts'
 import { logger } from '../shared/logger.ts'
@@ -51,6 +52,7 @@ export interface LookalikeFlagsContext {
 export function useLookalikeFlags(context: LookalikeFlagsContext) {
 	const phase = ref<FlagsPhase>(FLAGS_PHASE.READING)
 	const states = shallowRef(new Map<number, FlagState>())
+	const unanswered = unansweredFlags()
 	let reads = 0
 	let latest: Undoable | null = null
 	let work: Promise<void> = Promise.resolve()
@@ -70,7 +72,7 @@ export function useLookalikeFlags(context: LookalikeFlagsContext) {
 	/** The state of a target as the group shows it. */
 	const stateOf = (target: Pick<FlagTarget, 'fileId'>): FlagState => states.value.get(target.fileId) ?? CLEARED
 
-	/** Shows each change's state before it again, where no later step changed the picture. */
+	/** Shows each change's state before it again, where the picture still shows the one after it. */
 	function putBack(changes: readonly FlagChange[]) {
 		const still = changes.filter(({ target, after }) => sameState(stateOf(target), after))
 		states.value = new Map([...states.value, ...still.map(({ target, before }) => [target.fileId, before] as const)])
@@ -98,10 +100,12 @@ export function useLookalikeFlags(context: LookalikeFlagsContext) {
 
 	/** Saves a step already shown, queued at once; puts back what was not saved and answers the saved rest, an undo step when `undoable` is given. */
 	async function run(step: GroupFlagStep, undoable: Undoable | null): Promise<GroupFlagStep | null> {
+		const number = unanswered.sent(step.changes)
 		const { failed, skipped } = await context.save(stepItems(step))
 		const lost = changesNaming(step, [...failed, ...skipped])
-		if (lost.length > 0) {
-			putBack(lost)
+		const back = unanswered.answered(step.changes, number, lost)
+		if (back.length > 0) {
+			putBack(back)
 		}
 		const kept = step.changes.filter((change) => !lost.includes(change))
 		const done = kept.length === 0 ? null : { picked: kept.some((change) => change.target === step.picked) ? step.picked : null, changes: kept }

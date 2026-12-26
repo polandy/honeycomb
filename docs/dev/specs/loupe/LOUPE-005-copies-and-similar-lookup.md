@@ -308,7 +308,8 @@ id, the row reads "Selection folder: keep or remove it in Files." without a butt
 - **Given** a save of the flags that fails, and one in which the server skips a picture
 - **When** the user rejects a card
 - **Then** the card, and the photo in the open cull, show their state from before, and an error toast
-  says the flags were put back; two failed steps on one card end at its state before the first
+  says the flags were put back; two failed or skipped steps on one card, such as a reject and its
+  undo, end at the last state that was saved, whatever the order of the answers
 
 ### LOUPE-005.18 – The flags are read when the group shows
 
