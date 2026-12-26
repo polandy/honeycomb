@@ -330,12 +330,15 @@ test('the keyboard stays in the dialog, walks row, chevron, row, and Esc gives t
 	await expect(row(dialog, 'Light')).toBeFocused()
 	await page.keyboard.press('Space')
 	await expect(row(dialog, 'Light')).toHaveAttribute('aria-checked', 'false')
+	// The loupe's idle controls behind the dialog have faded, however fast the walk is (APP-002.4).
+	await expect(loupe).toHaveClass(/photo-loupe--idle/)
 	for (let step = 0; step < 14; step++) {
 		await page.keyboard.press('Tab')
 		expect(await dialog.evaluate((element) => element.contains(document.activeElement)), `Tab ${step}`).toBe(true)
 	}
+	await expect(row(dialog, 'Light')).toBeFocused()
 	// The first Escape only hides the tooltip of the focused control (APP-002.5).
-	await expect(page.getByRole('tooltip')).toBeVisible()
+	await expect(page.getByRole('tooltip')).toHaveText('Light')
 	await page.keyboard.press('Escape')
 	await expect(page.getByRole('tooltip')).toBeHidden()
 	await expect(dialog).toBeVisible()
@@ -344,6 +347,43 @@ test('the keyboard stays in the dialog, walks row, chevron, row, and Esc gives t
 	await expect(dialog).toBeHidden()
 	await expect(loupe).toBeVisible()
 	await expect(loupe.getByRole('button', { name: 'More', exact: true })).toBeFocused()
+})
+
+// spec: APP-002.4
+test('the tooltip stays with a control that Tab scrolls into view, and hides when the user scrolls', async ({ page }) => {
+	await page.setViewportSize({ width: DESKTOP.width, height: 360 })
+	await cull(page, { 'IMG_0001.jpg': JPEG })
+	await openLoupe(page, 'IMG_0001')
+	await page.keyboard.press('Shift+C')
+	const dialog = dialogOf(page)
+	await expect(row(dialog, 'Crop')).toBeFocused()
+	const scrolled = () => dialog.locator('.dialog__content').evaluate((element) => element.scrollTop)
+	for (const name of ['Crop', 'Light', 'Colour', 'Effects']) {
+		await expect(row(dialog, name)).toBeFocused()
+		await page.keyboard.press('Tab')
+		await expect(dialog.getByRole('button', { name: `Choose the settings of ${name}` })).toBeFocused()
+		expect(await scrolled(), `${name} needs no scroll`).toBe(0)
+		await page.keyboard.press('Tab')
+	}
+	const last = row(dialog, 'Detail')
+	await expect(last).toBeFocused()
+	// A frame sends its scroll events before its callbacks, so the second callback comes after them.
+	await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+	expect(await scrolled()).toBeGreaterThan(0)
+
+	const bubble = page.getByRole('tooltip')
+	await expect(bubble).toHaveText('Detail')
+	const gap = async () => {
+		const [tip, control] = [(await bubble.boundingBox())!, (await last.boundingBox())!]
+		return Math.max(control.y - tip.y - tip.height, tip.y - control.y - control.height, control.x - tip.x - tip.width, tip.x - control.x - control.width)
+	}
+	expect(await gap()).toBeGreaterThan(0)
+	expect(await gap()).toBeLessThan(20)
+
+	await last.hover()
+	await page.mouse.wheel(0, -200)
+	await expect(bubble).toBeHidden()
+	await expect(last).toBeFocused()
 })
 
 for (const viewport of SIZES) {
