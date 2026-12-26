@@ -15,6 +15,7 @@ const ROOT = 'Library'
 const FIRST = '2026-08-15 Summer holiday at grandmas house in Lauterbrunnen day 3 rainy afternoon at the Staubbach falls'
 const LAST = '2026-08-17 Zoo at the end of the library with a name as long as the first one, so that its title wraps too'
 const FOLDER_ROWS = '**/apps/honeycomb/api/v1/library/folders?**'
+const FOLDER_SCAN = '**/apps/honeycomb/api/v1/library/scan'
 const VIEWPORTS = {
 	'small-phone': { width: 360, height: 800 },
 	phone: { width: 390, height: 844 },
@@ -27,11 +28,12 @@ const VIEWPORTS = {
 const JUMP_WIDTHS = new Set([412, 744, 1440])
 /** What must not move or change its size when the answer comes. */
 const FIXED = ['.loupe-end-card', '.loupe-end-card__title', '.loupe-end-card__slot', '.end-card-summary', '.end-card-actions', '.end-card-actions > :nth-child(1)', '.end-card-actions > :nth-child(2)', '.end-card-actions > :nth-child(3)', '.end-card-actions > :nth-child(4)', '.end-card-actions > :nth-child(5)']
-/** Each read of the tree, and what the card then offers and says under its title. */
+/** Each read of the tree or its scan, what the card offers while it is held, and what it offers and says after. */
 const READS = [
-	{ name: 'next', folder: FIRST, answer: 'answer', buttons: ['Mark done and open next ›', 'Mark done', 'Back to the last photo', `Next folder ${LAST}`], line: '' },
-	{ name: 'library-end', folder: LAST, answer: 'answer', buttons: ['Mark done', 'Back to the grid', 'Back to the last photo', `Previous folder ${FIRST}`], line: 'End of the library.' },
-	{ name: 'failed', folder: FIRST, answer: 'fail', buttons: ['Back to the grid', 'Back to the last photo'], line: 'The folders could not be read.' },
+	{ name: 'next', hold: 'rows', held: ['Back to the last photo'], folder: FIRST, answer: 'answer', buttons: ['Mark done and open next ›', 'Mark done', 'Back to the last photo', `Next folder ${LAST}`], line: '' },
+	{ name: 'library-end', hold: 'rows', held: ['Back to the last photo'], folder: LAST, answer: 'answer', buttons: ['Mark done', 'Back to the grid', 'Back to the last photo', `Previous folder ${FIRST}`], line: 'End of the library.' },
+	{ name: 'failed', hold: 'rows', held: ['Back to the last photo'], folder: FIRST, answer: 'fail', buttons: ['Back to the grid', 'Back to the last photo'], line: 'The folders could not be read.' },
+	{ name: 'scan-library-end', hold: 'scan', held: ['Back to the last photo', `Previous folder ${FIRST}`], folder: LAST, answer: 'answer', buttons: ['Mark done', 'Back to the grid', 'Back to the last photo', `Previous folder ${FIRST}`], line: 'End of the library.' },
 ] as const
 
 test.use({ storageState: { cookies: [], origins: [] } })
@@ -73,7 +75,25 @@ async function holdFolderRows(page: Page): Promise<(answer: 'answer' | 'fail') =
 	return release
 }
 
-/** Opens the folder by its cull address and steps past its one photo while the folder rows are held. */
+/** Answers the folder rows as not yet scanned and holds the scan until the returned function answers it. */
+async function holdFolderScan(page: Page): Promise<() => void> {
+	let release: () => void = () => {}
+	const held = new Promise<void>((resolve) => (release = resolve))
+	let scanned = false
+	await page.route(FOLDER_ROWS, async (route) => {
+		const response = await route.fetch()
+		const rows = await response.json() as Record<string, unknown>
+		await route.fulfill({ response, json: scanned ? rows : { ...rows, scanning: { done: 0, total: 1 } } })
+	})
+	await page.route(FOLDER_SCAN, async (route) => {
+		await held
+		scanned = true
+		await route.fulfill({ json: { scanning: { done: 1, total: 1 } } })
+	})
+	return release
+}
+
+/** Opens the folder by its cull address and steps past its one photo while the folder tree is not complete. */
 async function openEndCard(page: Page, folder: string): Promise<Locator> {
 	// A new document, so the rows are read anew.
 	await page.goto('about:blank')
@@ -110,12 +130,13 @@ for (const [device, viewport] of Object.entries(VIEWPORTS)) {
 	test.describe(device, () => {
 		test.use({ viewport })
 
-		for (const { name, folder, answer, buttons, line } of READS.filter((read) => read.name === 'next' || JUMP_WIDTHS.has(viewport.width))) {
-			// spec: BROWSE-003.29, BROWSE-003.30, LOUPE-001.37
+		for (const { name, hold, held, folder, answer, buttons, line } of READS.filter((read) => read.name === 'next' || read.hold === 'scan' || JUMP_WIDTHS.has(viewport.width))) {
+			// spec: BROWSE-003.29, BROWSE-003.30, BROWSE-003.31, LOUPE-001.37
 			test(`shows the end card at once while the folder tree is read and moves nothing when the read ends: ${name}`, async ({ page }, testInfo) => {
-				const release = await holdFolderRows(page)
+				const release = hold === 'scan' ? await holdFolderScan(page) : await holdFolderRows(page)
 				const card = await openEndCard(page, folder)
-				expect(await endCardButtons(card)).toEqual(['Back to the last photo'])
+				// The previous folder shows as soon as the rows are in.
+				await expect.poll(() => endCardButtons(card)).toEqual(held)
 				const before = await places(card)
 				await expectInside(page, card)
 				expect(await accessibilityFaults(page, `end card while the tree is read, ${device}`)).toEqual([])
