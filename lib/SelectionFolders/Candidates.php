@@ -40,6 +40,23 @@ final readonly class Candidates implements CandidateFolders {
 	#[\Override]
 	public function candidates(IUser $user): array {
 		$found = [];
+		foreach ($this->found($user) as $folderId => [$path, $kind, $below]) {
+			$found[] = $this->entry($folderId, $path, $kind, $below);
+		}
+		usort($found, static fn (array $a, array $b): int => FolderPathOrder::compare($a['path'], $b['path']));
+		return $found;
+	}
+
+	#[\Override]
+	public function paths(IUser $user): array {
+		$paths = array_map(static fn (array $found): string => $found[0], $this->found($user));
+		uasort($paths, FolderPathOrder::compare(...));
+		return $paths;
+	}
+
+	/** @return array<int, array{string, string, list<int>}> the path, the kind and the folder ids at and below each candidate, by its id */
+	private function found(IUser $user): array {
+		$found = [];
 		foreach ($this->rootPaths($user) as $root) {
 			try {
 				$folders = $this->files->folders($this->roots->own($user, $root));
@@ -50,12 +67,10 @@ final readonly class Candidates implements CandidateFolders {
 			foreach ($folders as $folder) {
 				$kind = CandidateName::kind(basename($folder->path));
 				if ($kind !== null && $folder->path !== '') {
-					$found[$folder->fileId] = $this->entry($folder->fileId, rtrim(LibraryRoot::path($root), '/') . $folder->path, $kind, self::below($folders, $folder->path));
+					$found[$folder->fileId] = [rtrim(LibraryRoot::path($root), '/') . $folder->path, $kind, self::below($folders, $folder->path)];
 				}
 			}
 		}
-		$found = array_values($found);
-		usort($found, static fn (array $a, array $b): int => FolderPathOrder::compare($a['path'], $b['path']));
 		return $found;
 	}
 

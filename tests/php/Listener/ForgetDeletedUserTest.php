@@ -28,6 +28,7 @@ use OCA\Honeycomb\Tests\Domain\XmpCacheRowTest;
 use OCA\Honeycomb\Tests\Immich\FakeAlbumDoneStore;
 use OCA\Honeycomb\Tests\Immich\FakeImmichDecisionStore;
 use OCA\Honeycomb\Tests\Immich\FakeImmichRetiredStore;
+use OCA\Honeycomb\Tests\SelectionFolders\FakeReadAheadStore;
 use OCA\Honeycomb\Tests\SelectionFolders\FakeScanStore;
 use OCA\Honeycomb\Tests\SelectionFolders\FakeServerRunStore;
 use OCA\Honeycomb\Tests\Service\FakeCleanupLogStore;
@@ -111,7 +112,7 @@ final class ForgetDeletedUserTest extends TestCase {
 	}
 
 	private function registry(): UserRowStores {
-		return new UserRowStores($this->series, $this->xmpCache, $this->tags, $this->positions, $this->stats, $this->immich, $this->done, $this->flags, $this->hashes, $this->quality, $this->retired, $this->albumDone, $this->dismissals, $this->copies, new FakeScanStore(), new FakeServerRunStore(), new FakeCopyJobStore(), $this->folderKinds, $this->pairRules, $this->cleanupLog);
+		return new UserRowStores($this->series, $this->xmpCache, $this->tags, $this->positions, $this->stats, $this->immich, $this->done, $this->flags, $this->hashes, $this->quality, $this->retired, $this->albumDone, $this->dismissals, $this->copies, new FakeScanStore(), new FakeServerRunStore(), new FakeCopyJobStore(), $this->folderKinds, $this->pairRules, $this->cleanupLog, new FakeReadAheadStore());
 	}
 
 	private function deleted(string $userId): UserDeletedEvent {

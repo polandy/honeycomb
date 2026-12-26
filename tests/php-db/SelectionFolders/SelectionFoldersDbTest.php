@@ -82,9 +82,9 @@ final class SelectionFoldersDbTest extends DbTestCase {
 		$mapper->replaceFiles('anna', [$read]);
 		$mapper->saveFiles('anna', [$read]);
 		$mapper->savePair('anna', new PairRow(1, 100, 'scan1', MatchRule::DocumentId, [10, 11], PairRow::PIXELS_EQUAL));
-		$mapper->setPass('anna', 'scan1', FolderRow::DONE, 60);
+		$mapper->setPass('anna', 'scan1', FolderRow::DONE, 60, 60);
 
-		$this->assertEquals([new FolderRow(200, '/Auswahl', true, null, 'scan1', 'done', 50, 60, false), new FolderRow(100, '/selektion-a', true, null, 'scan1', 'done', 50, 60, false)], $mapper->folders('anna'));
+		$this->assertEquals([new FolderRow(200, '/Auswahl', true, null, 'scan1', 'done', 50, 60, false, null, 60), new FolderRow(100, '/selektion-a', true, null, 'scan1', 'done', 50, 60, false, null, 60)], $mapper->folders('anna'));
 		$this->assertEquals([$read], $mapper->files('anna'));
 		$this->assertEquals([new PairRow(1, 100, 'scan1', MatchRule::DocumentId, [10, 11], 'equal')], $mapper->pairs('anna'));
 	}
@@ -166,7 +166,7 @@ final class SelectionFoldersDbTest extends DbTestCase {
 
 		$mapper->startScan('anna', 'scan2', [100 => '/a'], 70);
 
-		$this->assertEquals([new FolderRow(100, '/a', false, 'Asia 2009', 'scan2', 'copies', 70, null, false)], $mapper->folders('anna'));
+		$this->assertEquals([new FolderRow(100, '/a', false, 'Asia 2009', 'scan2', 'copies', 70, null, false, null, 70)], $mapper->folders('anna'));
 	}
 
 	// spec: SELFOLDERS-003.13
@@ -177,7 +177,7 @@ final class SelectionFoldersDbTest extends DbTestCase {
 
 		$mapper->startScan('anna', 'scan2', [100 => '/a', 200 => '/b'], 70);
 
-		$this->assertEquals([new FolderRow(100, '/a', true, null, 'scan2', 'copies', 70, null, false, 'slideshow'), new FolderRow(200, '/b', true, null, 'scan2', 'copies', 70, null, false)], $mapper->folders('anna'));
+		$this->assertEquals([new FolderRow(100, '/a', true, null, 'scan2', 'copies', 70, null, false, 'slideshow', 70), new FolderRow(200, '/b', true, null, 'scan2', 'copies', 70, null, false, null, 70)], $mapper->folders('anna'));
 	}
 
 	// spec: SELFOLDERS-001.11
@@ -290,7 +290,7 @@ final class SelectionFoldersDbTest extends DbTestCase {
 		$this->assertNull($reader->contentHash($this->user(), 999_999_999));
 	}
 
-	// spec: SELFOLDERS-002.29, SELFOLDERS-002.32
+	// spec: SELFOLDERS-002.36, SELFOLDERS-002.39
 	public function testARunSurvivesAReadPerUserAndKindAndOnlyRunningOnesAreListed(): void {
 		$mapper = new ServerRunMapper($this->db);
 		$held = new ServerRun('scan', 'scan1', RunState::Running, RunState::Paused, 2, new WorkerLease('token', 5_000_000_000));

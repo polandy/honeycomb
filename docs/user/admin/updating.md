@@ -84,6 +84,12 @@ state of their *Selection folders* scan, so it goes on in Nextcloud's background
 is closed. It starts empty; a scan left unfinished before the update waits for **Resume**. Nothing
 else changes and no data moves.
 
+The same update adds the table `honeycomb_selfolders_ahead`, which keeps for each user what
+a background job read ahead for *Selection folders* from the photos and sidecars of their library,
+and the column `worked_at` of `honeycomb_selfolders_folders`, the time a scan last worked. Both
+start empty; the job fills the table over the next cron runs ([background
+job](apps-and-commands.md#background-job)). Nothing else changes and no data moves.
+
 ## Installed before 0.2.0: install again
 
 0.2.0 replaces the migrations of 0.1.0 and of every Git checkout before 2026-11-23 with one

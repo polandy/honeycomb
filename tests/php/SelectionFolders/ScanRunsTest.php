@@ -48,7 +48,7 @@ final class ScanRunsTest extends TestCase {
 		$this->assertSame($expected, $reads);
 	}
 
-	// spec: SELFOLDERS-002.29
+	// spec: SELFOLDERS-002.36
 	public function testAPageAndTheCronJobAtOnceDoEachChunkOnce(): void {
 		$scanId = $this->started();
 		$duringTheChunk = [];
@@ -66,7 +66,7 @@ final class ScanRunsTest extends TestCase {
 		$this->assertReadOnce([1, 2, 3, 4, 5, 10]);
 	}
 
-	// spec: SELFOLDERS-002.30
+	// spec: SELFOLDERS-002.37
 	public function testALapsedLeaseIsTakenOverAndAnOpenOneIsNot(): void {
 		$scanId = $this->started();
 		$this->runStore->save('anna', new ServerRun(ScanRuns::KIND, $scanId, RunState::Running, lease: WorkerLease::from('dead', $this->clock->now)));
@@ -80,7 +80,7 @@ final class ScanRunsTest extends TestCase {
 		$this->assertReadOnce([1, 2, 3, 4, 5, 10]);
 	}
 
-	// spec: SELFOLDERS-002.30
+	// spec: SELFOLDERS-002.37
 	public function testAWorkerThatLostItsLeaseDoesNotReopenTheFinishedScan(): void {
 		$scanId = $this->started();
 		$this->reader->onRead = function (): void {
@@ -171,7 +171,7 @@ final class ScanRunsTest extends TestCase {
 		$this->assertSame('done', $this->worked()['state']);
 	}
 
-	// spec: SELFOLDERS-002.31
+	// spec: SELFOLDERS-002.38
 	public function testAnUnreadablePhotoDoesNotEndTheRun(): void {
 		$this->started();
 		$this->reader->unreadable = [3];
@@ -182,7 +182,7 @@ final class ScanRunsTest extends TestCase {
 		$this->assertTrue(array_column($this->scans()->latest($this->user())['copies'], 'unreadable', 'fileId')[3]);
 	}
 
-	// spec: SELFOLDERS-002.31
+	// spec: SELFOLDERS-002.38
 	public function testTheThirdBrokenChunkInARowEndsTheRunAndResumeGoesOn(): void {
 		$scanId = $this->started();
 		$this->reader->onRead = static fn (): never => throw new \RuntimeException('database gone');
@@ -201,7 +201,7 @@ final class ScanRunsTest extends TestCase {
 		$this->assertReadOnce([1, 2, 3, 4, 5, 10]);
 	}
 
-	// spec: SELFOLDERS-002.31
+	// spec: SELFOLDERS-002.38
 	public function testASavedChunkStartsTheCountOfBrokenOnesAgain(): void {
 		$scanId = $this->started();
 		$break = static fn (): never => throw new \RuntimeException('database gone');
@@ -213,7 +213,7 @@ final class ScanRunsTest extends TestCase {
 		$this->assertSame('running', $this->state());
 	}
 
-	// spec: SELFOLDERS-002.31
+	// spec: SELFOLDERS-002.38
 	public function testAWorkerThatDiesOverAndOverEndsTheRun(): void {
 		$scanId = $this->started();
 		$this->runStore->save('anna', new ServerRun(ScanRuns::KIND, $scanId, RunState::Running, failures: 2, lease: new WorkerLease('dead', $this->clock->now)));
@@ -222,7 +222,7 @@ final class ScanRunsTest extends TestCase {
 		$this->assertSame([], $this->reader->reads);
 	}
 
-	// spec: SELFOLDERS-002.32
+	// spec: SELFOLDERS-002.39
 	public function testTheRunOfOneUserNeverShowsForAnother(): void {
 		$scanId = $this->started();
 		$bert = $this->user('bert');
@@ -243,7 +243,7 @@ final class ScanRunsTest extends TestCase {
 		$this->assertSame([], $this->reader->reads);
 	}
 
-	// spec: SELFOLDERS-002.33
+	// spec: SELFOLDERS-002.40
 	public function testAStartWhileARunIsOnJoinsIt(): void {
 		$scanId = $this->started();
 		$this->scans()->run($this->user(), $scanId);
@@ -253,7 +253,7 @@ final class ScanRunsTest extends TestCase {
 		$this->assertSame([$scanId, 'running', 2], [$joined['scanId'], $joined['state'], $joined['passes']['copies']['done']]);
 	}
 
-	// spec: SELFOLDERS-002.33
+	// spec: SELFOLDERS-002.40
 	public function testAStartAfterAnEndedRunReplacesItAndAMalformedOneKeepsIt(): void {
 		$scanId = $this->started();
 		$this->worked();
@@ -270,7 +270,7 @@ final class ScanRunsTest extends TestCase {
 		$this->assertSame('running', $this->state());
 	}
 
-	// spec: SELFOLDERS-002.33
+	// spec: SELFOLDERS-002.40
 	public function testAStartStillListingShowsNoRunAndRefusesASecondOneUntilItsLeaseLapsed(): void {
 		$this->runStore->save('anna', new ServerRun(ScanRuns::KIND, '', RunState::Running, lease: WorkerLease::from('listing', $this->clock->now)));
 
@@ -287,7 +287,7 @@ final class ScanRunsTest extends TestCase {
 		$this->assertSame('running', $this->state());
 	}
 
-	// spec: SELFOLDERS-002.33
+	// spec: SELFOLDERS-002.40
 	public function testAListingLongerThanTheLeaseStillStartsItsScan(): void {
 		$this->listing->meanwhile = function (): void {
 			$this->clock->now += WorkerLease::SECONDS;
@@ -301,7 +301,7 @@ final class ScanRunsTest extends TestCase {
 		$this->assertSame($started['scanId'], $this->runStore->load('anna', ScanRuns::KIND)?->id);
 	}
 
-	// spec: SELFOLDERS-002.33
+	// spec: SELFOLDERS-002.40
 	public function testTheStartThatListedLastIsTheOneThatRuns(): void {
 		$this->listing->meanwhile = function (): void {
 			$this->clock->now += WorkerLease::SECONDS;
@@ -314,7 +314,7 @@ final class ScanRunsTest extends TestCase {
 		$this->assertSame('done', $this->scans()->step($this->user(), 240)['state'] ?? null);
 	}
 
-	// spec: SELFOLDERS-002.33
+	// spec: SELFOLDERS-002.40
 	public function testAStartThatFailsLateLeavesTheRunOfAnotherOneAlone(): void {
 		$other = null;
 		$this->listing->meanwhile = function () use (&$other): void {
@@ -333,7 +333,7 @@ final class ScanRunsTest extends TestCase {
 		$this->assertSame([$other, 'running'], [$this->scans()->current($this->user())['scanId'] ?? null, $this->state()]);
 	}
 
-	// spec: SELFOLDERS-002.32
+	// spec: SELFOLDERS-002.39
 	public function testTheLongestUserIdCanScan(): void {
 		$user = $this->user(str_repeat('a', 64));
 
@@ -342,7 +342,7 @@ final class ScanRunsTest extends TestCase {
 		$this->assertSame('done', $this->scans()->step($user, 240)['state'] ?? null);
 	}
 
-	// spec: SELFOLDERS-002.33
+	// spec: SELFOLDERS-002.40
 	public function testAStartThatDiedWhileListingIsForgottenByTheNextWorker(): void {
 		$this->runStore->save('anna', new ServerRun(ScanRuns::KIND, '', RunState::Running, lease: new WorkerLease('dead', $this->clock->now)));
 
@@ -352,7 +352,7 @@ final class ScanRunsTest extends TestCase {
 		$this->assertNull($this->runStore->load('anna', ScanRuns::KIND));
 	}
 
-	// spec: SELFOLDERS-002.34
+	// spec: SELFOLDERS-002.41
 	public function testAnEndedRunStaysUntilItIsDismissedAndARunningOneCannotBe(): void {
 		$scanId = $this->started();
 		$this->scans()->dismiss($this->user());
@@ -387,7 +387,7 @@ final class ScanRunsTest extends TestCase {
 		$this->assertSame(['scan' => null, 'folders' => [], 'copies' => []], $this->scans()->latest($this->user()));
 	}
 
-	// spec: SELFOLDERS-002.32
+	// spec: SELFOLDERS-002.39
 	public function testARunWhoseEveryFolderIsGoneIsForgotten(): void {
 		$this->started();
 		$this->store->forgetFolder('anna', 100);

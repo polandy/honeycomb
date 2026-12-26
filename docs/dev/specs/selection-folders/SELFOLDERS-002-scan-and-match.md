@@ -6,7 +6,8 @@
   confidence class*, *Errors and edge cases*); ADR 0104, 0105, 0106; the owner's task of 2026-12-16
   (the library pass too slow on the full library, search outward from each selection folder), ADR 0113;
   the owner's task of 2026-12-17 (find the original without the DocumentID), ADR 0117; the owner's
-  task of 2026-12-26 (the scan runs on the server and goes on with the page closed), ADR 0129
+  task of 2026-12-26 (the scan runs on the server and goes on with the page closed), ADR 0129; the owner's
+  task of 2026-12-26 (photos are read ahead, so a scan only matches), ADR 0131
 - Depends on: SELFOLDERS-001, DUPLICATES-001, LISTING-002, XMP-004, XMP-005, APP-003, APP-005
 
 ## Purpose
@@ -157,8 +158,43 @@ needs it first; a later level and another selection folder use what was read.
   0105).
 - **A file that cannot be read** is logged and skipped: a library file is then no original;
   a copy
-  is *No original* with the reason "could not be read". The scan goes on.
+  is *No original* with the reason "could not be read". The scan goes on. When only the content hash
+  of a library photo fails, its document ids and EXIF key stay and can still match; the hash is not
+  tried again until the etag changes.
 - **Writes nothing** to any photo or sidecar, and moves nothing.
+- **A chunk loads what its pass needs:** the copies, the library rows not read yet below the folders
+  its level searches, and for the match the library rows below those folders. No chunk loads every
+  file row of the user.
+
+**Reading ahead** (ADR 0131). The background job `ReadSelectionFoldersAhead` reads, for each user who
+has candidates (SELFOLDERS-001.2), what a scan of all of them needs, so the scan only matches:
+
+- **Order:** the copies in the candidate folders with their content hash, then the library outward
+  from those folders level by level, as the scan searches, then the pixel hashes of the matched
+  pairs of other bytes. A library photo is hashed only when a copy has its size; one read before any
+  copy had its size gets its hash later, by the job or by the scan.
+- **It keeps up.** A file is read again only when its etag changed, a file no longer listed is
+  dropped, an unchanged file is never read twice, whether a scan or the job read it. A file that
+  cannot be read, or only its content hash, is noted with its etag and not tried again by the job
+  until it changes; a scan tries it itself.
+- **It is gentle.** One cron run reads for at most 120 s for all users together, an equal share per
+  user, the one waiting longest first, and at least one file per user whose turn comes. It never runs
+  twice at once. It gives way, before it starts and after every 20 files, while the user's scan works
+  (one whose start still lists the library, or an unfinished one whose last chunk is at most 60 s
+  old), a *Copy…* job, *Delete rejected* or the
+  removal of orphaned sidecars is open, or a similarity run holds its lock. A user whose files are
+  all read, or who has no candidate, is looked at again after one hour.
+- **Own table.** What it reads lies in `honeycomb_selfolders_ahead` per user, file id and etag, apart
+  from the scan's `files` table, so the facts and etags of the last scan, by which step 2 trashes,
+  never change under it. A scan takes the values of the same etag at its start and before it reads a
+  file, and reads only what is missing. Its matches are the same as without reading ahead.
+- **The page says how far it is** in one quiet line under "Found by name in your library", read once
+  when the scope screen opens: "Reading ahead for a faster scan: 12,400 of 50,800 files", or "Reading
+  ahead for a faster scan starts soon" before the first run. Photos and sidecars count, each
+  once; a photo whose pixels are still to compare counts as not read. The line is
+  gone once everything is read. `GET …/selection-folders/read-ahead` answers `{"readAhead": {"done",
+  "total"}}`, a `total` of 0 before the first run, and `null` when it is complete or there is no
+  candidate. A failure to load the line is only logged.
 
 ## Acceptance criteria
 
@@ -297,6 +333,8 @@ needs it first; a later level and another selection folder use what was read.
 - **Then** it is *No original* with "could not be read", it is logged, and the scan goes on
 - **Given** a library file beside a selection folder that cannot be read
 - **Then** it is no original, it is logged, and the search goes on to the next level
+- **Given** a library photo that opens, but whose content hash fails
+- **Then** the failure is logged and the photo still matches by its document ids and EXIF key
 
 ### SELFOLDERS-002.19 – The scan writes nothing
 
@@ -380,20 +418,87 @@ needs it first; a later level and another selection folder use what was read.
 - **Given** a copy without `DateTimeOriginal` at a visual distance of 0 bits from a library picture
 - **Then** it is *No original*: the visual hash finds nothing on its own
 
-### SELFOLDERS-002.29 – Two workers never do the same chunk
+### SELFOLDERS-002.29 – Reading ahead reads in the order of the scan
+
+- **Given** a user with a candidate folder and photos beside it, two levels up and elsewhere
+- **When** the background job runs
+- **Then** the copies are read first, then the library outward level by level, and a library photo is
+  hashed only when a copy has its size
+
+### SELFOLDERS-002.30 – A scan after reading ahead only matches
+
+- **Given** everything is read ahead
+- **When** the user scans
+- **Then** no file is read, and every copy has the same rule, originals and pixel comparison as after
+  a scan without reading ahead
+- **Given** one file changed since, or a scan that began before the job read on
+- **Then** the scan reads only what is missing
+- **Given** a library photo read before any copy had its size, and a new copy of that size
+- **Then** the scan hashes the photo and matches by content hash
+
+### SELFOLDERS-002.31 – Reading ahead is gentle
+
+- **Given** a job whose time is over before every file is read
+- **Then** it stops, and the next run goes on from there without reading a file twice; every due user
+  gets a share, the one waiting longest first, and one user's failure is logged and stops no other
+- **Given** a scan, from the listing of its start on, or another server run of the user at work, or
+  another reading ahead of the user
+- **Then** no file is read; a run that starts meanwhile is given way to after the batch in hand
+- **Given** a user without candidates, or one whose files are all read
+- **Then** the job looks at them once an hour and reads no file
+
+### SELFOLDERS-002.32 – Reading ahead keeps up
+
+- **Given** a finished reading ahead, one file changed, one new and one deleted
+- **When** the job runs again
+- **Then** only the changed and the new file are read, and the deleted one is dropped
+- **Given** a file that cannot be read
+- **Then** the job goes on with the others and tries it again only after it changed; a scan tries it
+  itself
+- **Given** a library photo read before any copy had its size, a new copy of that size, and a content
+  hash that fails
+- **Then** the scan and the job keep its document ids and EXIF key, by which it still matches, and
+  try the hash once; a scan tries again what failed for the job
+- **Given** the last candidate folder is gone
+- **Then** everything read ahead for the user is dropped
+
+### SELFOLDERS-002.33 – Reading ahead keeps users apart
+
+- **Given** two users who both see one file
+- **Then** what was read ahead for one is never used for the other, and a deleted user's rows go
+
+### SELFOLDERS-002.34 – The page says how far the reading ahead is
+
+- **Given** 12,400 of 50,800 files read ahead
+- **When** the user opens the scope screen
+- **Then** one line reads "Reading ahead for a faster scan: 12,400 of 50,800 files"; before the first
+  run it reads "Reading ahead for a faster scan starts soon"; once everything is read, and when it
+  cannot be loaded, there is no line
+- **Given** every file read and two photos whose pixels are still to compare
+- **Then** those two count as not read, and the total stays the number of files
+
+### SELFOLDERS-002.35 – A chunk loads what its pass needs
+
+- **Given** a library of many folders and a scan that finds its originals beside the selection folder
+- **Then** no chunk loads every file row of the user, only the copies and the rows below the folders
+  its level searches, whatever characters their names hold
+- **Given** a start with 2 and with 200 library files
+- **Then** it takes the same number of queries
+
+### SELFOLDERS-002.36 – Two workers never do the same chunk
 
 - **Given** a page and the background job that work on one scan at the same time
 - **Then** the one without the lease reads no photo and leaves the run alone, and every photo is read
   once
 
-### SELFOLDERS-002.30 – A lapsed lease is taken over
+### SELFOLDERS-002.37 – A lapsed lease is taken over
 
 - **Given** a worker that died while it had the run
 - **Then** the run is left alone for 300 s and then taken over at the last saved place
 - **Given** a worker that comes back after another one took over and finished the scan
 - **Then** the scan stays finished
 
-### SELFOLDERS-002.31 – Errors
+### SELFOLDERS-002.38 – Errors
 
 - **Given** a photo that cannot be read
 - **Then** the run goes on to its end
@@ -403,7 +508,7 @@ needs it first; a later level and another selection folder use what was read.
 - **Given** a page whose requests get no answer three times in a row
 - **Then** it reads "The server does not answer. The scan may still run there." with *Resume*
 
-### SELFOLDERS-002.32 – A run belongs to one user
+### SELFOLDERS-002.39 – A run belongs to one user
 
 - **Given** a scan of one user
 - **Then** another user sees no run, and their `…/run`, `…/pause`, `…/resume` and `…/stop` with its
@@ -413,7 +518,7 @@ needs it first; a later level and another selection folder use what was read.
 - **Given** a user id of 64 characters, the longest Nextcloud has
 - **Then** that user's scan starts and runs like any other
 
-### SELFOLDERS-002.33 – A start while a scan is on
+### SELFOLDERS-002.40 – A start while a scan is on
 
 - **Given** a running or paused scan
 - **When** the user starts a scan from another page or device
@@ -427,7 +532,7 @@ needs it first; a later level and another selection folder use what was read.
 - **Then** its scan starts all the same; when another start came in between, the one that finished
   listing last runs, and one that fails leaves the other's run alone
 
-### SELFOLDERS-002.34 – An ended scan stays until Dismiss
+### SELFOLDERS-002.41 – An ended scan stays until Dismiss
 
 - **Given** a scan that ended done, stopped or failed
 - **Then** it shows in the job list on every device until *Dismiss* on one of them; the preview of the
@@ -455,4 +560,5 @@ needs it first; a later level and another selection folder use what was read.
 | 2026-12-14 | P4: `GET …/scans/latest` lists each sidecar's `path` and, per folder, the `originals` the latest tag run tagged, which outlive the trashed copies |
 | 2026-12-17 | The owner's task of 2026-12-16: the search goes outward from each selection folder level by level and the nearest level wins (ADR 0113, SELFOLDERS-002.21 to 002.25); the copies are read first; one head read per JPEG (002.26); an unreadable library file (002.18); the status answers `level` |
 | 2026-12-17 | The owner's task of 2026-12-17: DocumentID in four tiers, the EXIF key of capture time, make and model, the visual tie-break of several EXIF candidates (ADR 0117, SELFOLDERS-002.1, 002.3, 002.9, 002.17, 002.27, 002.28); a file read with the earlier key is read again |
-| 2026-12-26 | The owner's task of 2026-12-26: the scan is a server run that goes on with the page closed (ADR 0129; SELFOLDERS-002.15 and 002.16 rewritten, 002.29 to 002.34) |
+| 2026-12-26 | The owner's task of 2026-12-26: a background job reads ahead what a scan needs, the page says how far it is, and a chunk loads the rows of its pass only (ADR 0131, SELFOLDERS-002.29 to 002.35) |
+| 2026-12-26 | The owner's task of 2026-12-26: the scan is a server run that goes on with the page closed (ADR 0129; SELFOLDERS-002.15 and 002.16 rewritten, 002.36 to 002.41) |

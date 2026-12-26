@@ -47,6 +47,7 @@ function setup(options: { run?: TagRun, scan?: LatestScan, results?: Record<numb
 	let reads = 0
 	const api: SelectionFoldersApi = {
 		candidates: async () => [],
+		readAhead: async () => null,
 		folder: async () => Promise.reject(new Error('unused')),
 		latest: async () => {
 			reads += 1

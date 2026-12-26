@@ -25,6 +25,7 @@ final readonly class ScanRuns implements UserRuns {
 	/** @psalm-suppress PossiblyUnusedMethod Nextcloud constructs it. */
 	public function __construct(
 		private ScanService $scans,
+		private ScanStart $starts,
 		private ServerRuns $runs,
 	) {
 	}
@@ -36,7 +37,7 @@ final readonly class ScanRuns implements UserRuns {
 	 * @throws ScanStartingException while another start still lists
 	 */
 	public function start(IUser $user, mixed $folders): array {
-		$this->runs->start($user->getUID(), self::KIND, fn (): string => $this->scans->start($user, $folders)['scanId']);
+		$this->runs->start($user->getUID(), self::KIND, fn (): string => $this->starts->start($user, $folders)['scanId']);
 		return $this->current($user) ?? throw new ScanStartingException('Another start still lists the folders');
 	}
 

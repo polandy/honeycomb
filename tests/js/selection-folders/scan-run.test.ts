@@ -230,7 +230,7 @@ describe('a scan this page started', () => {
 		expect([scan.latest.value?.scan?.state, looks > 1]).toEqual(['done', true])
 	})
 
-	// spec: SELFOLDERS-002.33
+	// spec: SELFOLDERS-002.40
 	it('starts nothing while its run is on, and lists a failed start', async () => {
 		const { scan, next, count, errors } = fakeServer()
 		const chunk = gate()
@@ -281,7 +281,7 @@ describe('a scan the server already has', () => {
 		expect(scan.job.row()).toEqual({ title: 'Selection folder scan', status, done: 3, total: 4, detail: '', pausable: true, resumable })
 	})
 
-	// spec: SELFOLDERS-002.34
+	// spec: SELFOLDERS-002.41
 	it('keeps an ended run listed until Dismiss, which the server hears; a running one stays', async () => {
 		const ended = fakeServer(at(4))
 		await ended.scan.attach()
@@ -299,7 +299,7 @@ describe('a scan the server already has', () => {
 		expect([running.scan.status.value, running.count('dismiss')]).toEqual(['running', 0])
 	})
 
-	// spec: SELFOLDERS-002.34
+	// spec: SELFOLDERS-002.41
 	it('takes the row away at the next look once another device dismissed it', async () => {
 		const { scan, server } = fakeServer(at(4))
 		await scan.attach()
@@ -311,7 +311,7 @@ describe('a scan the server already has', () => {
 		expect([scan.job.row(), scan.status.value, scan.scan.value?.scanId]).toEqual([null, 'idle', 'scan1'])
 	})
 
-	// spec: SELFOLDERS-002.34
+	// spec: SELFOLDERS-002.41
 	it('keeps a row dismissed here away when an older look answers late', async () => {
 		const { scan, next } = fakeServer(at(4))
 		await scan.attach()
@@ -353,7 +353,7 @@ describe('a scan the server already has', () => {
 		return page
 	}
 
-	// spec: SELFOLDERS-002.34
+	// spec: SELFOLDERS-002.41
 	it('reads the result of its own scan that ended elsewhere while the page had lost the server', async () => {
 		const { scan, server } = await lostPage()
 
@@ -363,7 +363,7 @@ describe('a scan the server already has', () => {
 		expect([scan.status.value, scan.broken.value, scan.latest.value?.scan]).toEqual(['done', null, at(4)])
 	})
 
-	// spec: SELFOLDERS-002.34
+	// spec: SELFOLDERS-002.41
 	it('reads the result of its own scan that ended and was dismissed elsewhere, and offers no Resume', async () => {
 		const { scan, api, server } = await lostPage()
 
@@ -374,7 +374,7 @@ describe('a scan the server already has', () => {
 		expect([scan.status.value, scan.broken.value, scan.scan.value, scan.latest.value?.scan]).toEqual(['idle', null, at(4), at(4)])
 	})
 
-	// spec: SELFOLDERS-002.34
+	// spec: SELFOLDERS-002.41
 	it('keeps a scan started while the result of a dismissed one is still being read', async () => {
 		const { scan, api, server } = await lostPage()
 		const late = gate()
@@ -400,7 +400,7 @@ describe('a scan the server already has', () => {
 		expect([scan.status.value, scan.scan.value?.scanId]).toEqual(['running', 'scan2'])
 	})
 
-	// spec: SELFOLDERS-002.34
+	// spec: SELFOLDERS-002.41
 	it('reads the result of a failed scan another device resumed to its end', async () => {
 		const { scan, server } = fakeServer(at(2, 'failed'))
 		await scan.attach()
@@ -413,7 +413,7 @@ describe('a scan the server already has', () => {
 		expect([scan.status.value, scan.broken.value, scan.latest.value?.scan]).toEqual(['done', null, at(4)])
 	})
 
-	// spec: SELFOLDERS-002.34
+	// spec: SELFOLDERS-002.41
 	it('reads the result of a scan that ended elsewhere when the page had none, and reads it once', async () => {
 		const { scan, server, count } = fakeServer()
 		await scan.reload()
@@ -427,7 +427,7 @@ describe('a scan the server already has', () => {
 		expect(count('latest')).toBe(2)
 	})
 
-	// spec: SELFOLDERS-002.33
+	// spec: SELFOLDERS-002.40
 	it('keeps a failed start shown at the next look', async () => {
 		const { scan, next, count } = fakeServer()
 		next.start.push(fail)
@@ -449,7 +449,7 @@ describe('a scan the server already has', () => {
 		expect([none.scan.status.value, none.errors]).toEqual(['idle', [failure]])
 	})
 
-	// spec: SELFOLDERS-002.29
+	// spec: SELFOLDERS-002.36
 	it('waits while another worker holds it, then shows what that one did', async () => {
 		const { scan, server, waits, wake, count } = fakeServer(at(1))
 		server.busy = true
@@ -504,7 +504,7 @@ describe('a scan the server already has', () => {
 })
 
 describe('a scan that broke', () => {
-	// spec: SELFOLDERS-002.31
+	// spec: SELFOLDERS-002.38
 	it('offers Resume after a failure the server tells, and goes on from its place', async () => {
 		const { scan, calls } = fakeServer(at(3, 'failed'))
 		await scan.attach()
@@ -528,7 +528,7 @@ describe('a scan that broke', () => {
 		expect([scan.status.value, scan.broken.value]).toEqual(['done', null])
 	})
 
-	// spec: SELFOLDERS-002.31
+	// spec: SELFOLDERS-002.38
 	it('gives up after the third request in a row without an answer, and Resume tries again', async () => {
 		const { scan, next, waits, wake, errors } = fakeServer(at(1))
 		next.run.push(fail, fail, fail)
@@ -546,7 +546,7 @@ describe('a scan that broke', () => {
 		expect(scan.status.value).toBe('done')
 	})
 
-	// spec: SELFOLDERS-002.31
+	// spec: SELFOLDERS-002.38
 	it('forgets the lost requests once a chunk comes through', async () => {
 		const { scan, next, wake } = fakeServer(at(0))
 		const pass = async () => undefined

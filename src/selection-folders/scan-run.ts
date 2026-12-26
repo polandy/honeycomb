@@ -211,7 +211,7 @@ export function useSelectionFolderScan(api: ScanApi, onError: (error: unknown) =
 		}
 	}
 
-	/** Shows the run the server has, when the app opens or is shown again; one dismissed elsewhere goes (SELFOLDERS-002.16, 002.34). */
+	/** Shows the run the server has, when the app opens or is shown again; one dismissed elsewhere goes (SELFOLDERS-002.16, 002.41). */
 	async function attach() {
 		if (busy || trouble.value === TROUBLE.START) {
 			return

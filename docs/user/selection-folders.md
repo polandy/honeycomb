@@ -30,6 +30,18 @@ folder ticked and **Scan 1 folder** ready. A folder that holds selection folders
 **Selection folders inside (2)…** instead, which opens the page filtered to that folder with
 nothing ticked.
 
+## Reading ahead
+
+A scan has to read data from every photo it compares, which takes minutes in a large library. So
+honeycomb reads it ahead in the background as soon as your library holds a folder found by name,
+even when no page is open. Under "Found by name in your library" one line says how far it is:
+"Reading ahead for a faster scan: 12,400 of 50,800 files" (photos and their sidecars), or "Reading
+ahead for a faster scan starts soon". Once everything is read the line is gone, and a scan takes
+seconds. New and changed photos are read later in the same way.
+
+You need not wait for it: a scan started earlier reads what is still missing itself and finds the
+same matches. The reading ahead pauses while you scan and never changes a photo.
+
 ## The scan
 
 The scan reads the copies first. Then it looks for their originals beside each selection folder:

@@ -36,6 +36,7 @@
 		<job>OCA\Honeycomb\BackgroundJob\TrashOrphanedSidecars</job>
 		<job>OCA\Honeycomb\BackgroundJob\TrashRejectedPictures</job>
 		<job>OCA\Honeycomb\BackgroundJob\ScanSelectionFolders</job>
+		<job>OCA\Honeycomb\BackgroundJob\ReadSelectionFoldersAhead</job>
 	</background-jobs>
 	<repair-steps>
 		<pre-migration>

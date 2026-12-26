@@ -4,7 +4,7 @@
 import axios from '@nextcloud/axios'
 import { afterEach, describe, expect, it } from 'vitest'
 import { ApiResponseError } from '../../../src/api/core.ts'
-import { currentScan, dismissScan, emptyFolders, folderCandidate, latestScan, latestTagRun, listCandidates, logTagRun, pauseScan, removedTagRun, resumeScan, runScan, saveFolder, savePairFlags, startScan, startTagRun, stopScan, trashCopies, trashFolder } from '../../../src/selection-folders/selection-folders-api.ts'
+import { currentScan, dismissScan, emptyFolders, folderCandidate, latestScan, latestTagRun, listCandidates, logTagRun, pauseScan, readAheadPlace, removedTagRun, resumeScan, runScan, saveFolder, savePairFlags, startScan, startTagRun, stopScan, trashCopies, trashFolder } from '../../../src/selection-folders/selection-folders-api.ts'
 import { copyFacts, scanStatus } from './selection-folders-fixtures.ts'
 
 const BASE = '//index.php/apps/honeycomb/api/v1/selection-folders'
@@ -41,6 +41,16 @@ describe('the candidates', () => {
 		await expect(listCandidates()).rejects.toThrow(ApiResponseError)
 	})
 
+	// spec: SELFOLDERS-002.34
+	it('reads how far the reading ahead is and refuses another shape', async () => {
+		const sent = answer({ readAhead: { done: 3, total: 9 } }, { readAhead: null }, { readAhead: { done: '3', total: 9 } }, {})
+		await expect(readAheadPlace()).resolves.toEqual({ done: 3, total: 9 })
+		expect(sent[0]).toMatchObject({ method: 'get', url: `${BASE}/read-ahead` })
+		await expect(readAheadPlace()).resolves.toBeNull()
+		await expect(readAheadPlace()).rejects.toThrow(ApiResponseError)
+		await expect(readAheadPlace()).rejects.toThrow(ApiResponseError)
+	})
+
 	// spec: SELFOLDERS-001.3
 	it('asks for an added folder by path', async () => {
 		const sent = answer({ ...CANDIDATE, kind: null }, { folderId: 'x' })
@@ -73,7 +83,7 @@ describe('the scan', () => {
 		await expect(runScan('s')).rejects.toThrow(ApiResponseError)
 	})
 
-	// spec: SELFOLDERS-002.15, SELFOLDERS-002.34
+	// spec: SELFOLDERS-002.15, SELFOLDERS-002.41
 	it('pauses, resumes, reads and dismisses the run', async () => {
 		const paused = scanStatus({ done: false, state: 'paused' })
 		const sent = answer(paused, scanStatus({ done: false }), { scan: paused }, { scan: null }, {}, [])

@@ -24,6 +24,7 @@ function fakeApi(overrides: Partial<SelectionFoldersApi> = {}) {
 	const calls: string[] = []
 	const api: SelectionFoldersApi = {
 		candidates: async () => CANDIDATES,
+		readAhead: async () => null,
 		folder: async (path) => candidate(400, path.split('/').at(-1)!, 5, null),
 		latest: async () => NO_SCAN,
 		start: async (ids) => {
@@ -264,7 +265,7 @@ describe('the scan on the page', () => {
 		expect(module.scan.status.value).toBe('done')
 	})
 
-	// spec: SELFOLDERS-002.31
+	// spec: SELFOLDERS-002.38
 	it('says that a run failed, again after a Resume that did not help', async () => {
 		const failed = scanStatus({ pass: 'match', done: false, state: 'failed', scannedAt: null, copies: 10, passes: { library: { done: 1, total: 1 }, copies: { done: 1, total: 1 }, match: { done: 4, total: 10 } } })
 		const { wrapper, module } = await mountView(fakeApi({ latest: async () => ({ ...latest(), scan: failed }), current: async () => failed, resume: async () => ({ ...failed, state: 'running' }), run: async () => Promise.reject(new Error('offline')), wait: async () => undefined }).api)
@@ -277,7 +278,7 @@ describe('the scan on the page', () => {
 		expect(wrapper.find('[data-interrupted-scan]').text()).toContain('The scan failed at 4 of 10 photos.')
 	})
 
-	// spec: SELFOLDERS-002.31
+	// spec: SELFOLDERS-002.38
 	it('says when the server does not answer', async () => {
 		const running = scanStatus({ pass: 'match', done: false })
 		const offline = async () => Promise.reject(new Error('offline'))
@@ -438,7 +439,7 @@ describe('useSelectionFolders', () => {
 		expect(errors).toEqual([text])
 	})
 
-	// spec: SELFOLDERS-002.34
+	// spec: SELFOLDERS-002.41
 	it('looks at the run again each time the page is shown, until the app is gone', async () => {
 		const { seams, shown } = shell()
 		let run: ScanStatus | null = scanStatus()

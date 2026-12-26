@@ -12,6 +12,7 @@ use OCA\Honeycomb\SelectionFolders\CopyTrashService;
 use OCA\Honeycomb\SelectionFolders\FolderNotEmptyException;
 use OCA\Honeycomb\SelectionFolders\FolderNotTrashedException;
 use OCA\Honeycomb\SelectionFolders\FolderTrashService;
+use OCA\Honeycomb\SelectionFolders\ReadAhead;
 use OCA\Honeycomb\SelectionFolders\ScanNotFoundException;
 use OCA\Honeycomb\SelectionFolders\ScanRuns;
 use OCA\Honeycomb\SelectionFolders\ScanService;
@@ -49,6 +50,7 @@ final class SelectionFoldersController extends Controller {
 		private TagRunService $tagRuns,
 		private CopyTrashService $copies,
 		private FolderTrashService $folders,
+		private ReadAhead $ahead,
 	) {
 		parent::__construct($appName, $request);
 	}
@@ -58,6 +60,13 @@ final class SelectionFoldersController extends Controller {
 	#[FrontpageRoute(verb: 'GET', url: '/api/v1/selection-folders/candidates')]
 	public function candidates(): Response {
 		return $this->api->forUser(fn (IUser $user): Response => new JSONResponse(['folders' => $this->candidates->candidates($user)]));
+	}
+
+	/** How far the reading ahead is, `{readAhead: null}` once it is complete or without a candidate (SELFOLDERS-002.34). */
+	#[NoAdminRequired]
+	#[FrontpageRoute(verb: 'GET', url: '/api/v1/selection-folders/read-ahead')]
+	public function readAhead(): Response {
+		return $this->api->forUser(fn (IUser $user): Response => new JSONResponse(['readAhead' => $this->ahead->progress($user)]));
 	}
 
 	/** A folder the user adds (SELFOLDERS-001.3). */
@@ -91,7 +100,7 @@ final class SelectionFoldersController extends Controller {
 		return $this->api->forUser(fn (IUser $user): Response => self::scanAnswer(fn (): array => $this->runs->pause($user, $scanId)));
 	}
 
-	/** Lets a paused or failed scan go on (SELFOLDERS-002.15, 002.31). */
+	/** Lets a paused or failed scan go on (SELFOLDERS-002.15, 002.38). */
 	#[NoAdminRequired]
 	#[FrontpageRoute(verb: 'POST', url: '/api/v1/selection-folders/scans/{scanId}/resume')]
 	#[UserRateLimit(limit: WriteRateLimit::LIMIT, period: WriteRateLimit::PERIOD_SECONDS)]
@@ -114,7 +123,7 @@ final class SelectionFoldersController extends Controller {
 		return $this->api->forUser(fn (IUser $user): Response => new JSONResponse(['scan' => $this->runs->current($user)]));
 	}
 
-	/** Forgets the ended scan run on every device (SELFOLDERS-002.34). */
+	/** Forgets the ended scan run on every device (SELFOLDERS-002.41). */
 	#[NoAdminRequired]
 	#[FrontpageRoute(verb: 'DELETE', url: '/api/v1/selection-folders/scans/run')]
 	#[UserRateLimit(limit: WriteRateLimit::LIMIT, period: WriteRateLimit::PERIOD_SECONDS)]

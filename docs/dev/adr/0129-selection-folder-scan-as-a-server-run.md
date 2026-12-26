@@ -9,7 +9,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 - Date: 2026-12-26
 - Extends: [0099](0099-orphaned-sidecar-trash-as-a-server-job.md) and
   [0108](0108-delete-rejected-as-a-server-run.md) (lock, lease, two workers, cron job),
-  [0104](0104-selection-folders-as-a-removable-module.md) (a fifth table of the module)
+  [0104](0104-selection-folders-as-a-removable-module.md) (one more table of the module)
 
 ## Context
 
@@ -53,8 +53,8 @@ What changes against the runs of ADR 0099 and 0108:
 | A worker that dies | Its chunk is sent again without a limit | Counts as a broken chunk, so a photo that kills PHP cannot hold the run for ever |
 | Time per user in a cron run | Equal shares in 0108, first come in 0099 | Equal shares in all three |
 
-What changes against ADR 0104: the module has a fifth table, a background job and an eighth service
-alias, all named in the *Removal* table of SELFOLDERS-001.
+What changes against ADR 0104: the module has one more table, background job and service alias,
+all named in the *Removal* table of SELFOLDERS-001.
 
 ## Consequences
 

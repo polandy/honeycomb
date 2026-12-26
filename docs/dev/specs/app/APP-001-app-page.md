@@ -459,4 +459,4 @@ stays the same.
 | 2026-12-19 | A bottom sheet no longer shifts the page behind it down on a phone (APP-001.24) |
 | 2026-12-22 | The navigation entry *Cull* beside *Browse*; both switch the view (APP-001.38, BROWSE-002, honeycomb-603) |
 | 2026-12-25 | `data-settled` waits for the listing and the final decided count (APP-001.27) |
-| 2026-12-26 | A failed job that can go on offers *Resume* in its row (APP-001.34, SELFOLDERS-002.31) |
+| 2026-12-26 | A failed job that can go on offers *Resume* in its row (APP-001.34, SELFOLDERS-002.38) |

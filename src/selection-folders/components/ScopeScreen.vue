@@ -6,7 +6,7 @@
 import type { Folder } from '../../api/index.ts'
 import type { ScopeStart } from '../folder-menu.ts'
 import type { SelectionFoldersApi } from '../register.ts'
-import type { Candidate } from '../selection-folders-api.ts'
+import type { Candidate, ScanPlace } from '../selection-folders-api.ts'
 
 import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
@@ -21,12 +21,13 @@ import { logger } from '../../shared/logger.ts'
 import { blockedTip, tip } from '../../shared/tooltip-flow.ts'
 import { SCOPE_START } from '../folder-menu.ts'
 import { compareFolderPaths, folderPlace, matchesFolderQuery } from '../folder-place.ts'
+import { readAheadText } from '../read-ahead-text.ts'
 import { kindText } from '../selection-folders-kind-text.ts'
 import { addFailedText, addFolderText, candidatesFailedText, clearFilterText, doubtfulText, filterFoldersText, foundText, noCandidatesText, noFolderMatchesText, photosText, scanButtonText, selectAllText, selectNoneText, tickOneText, tryAgainText } from '../selection-folders-text.ts'
 import { FOLDER_KIND } from '../trip-tag.ts'
 
 const props = defineProps<{
-	api: Pick<SelectionFoldersApi, 'candidates' | 'folder'>
+	api: Pick<SelectionFoldersApi, 'candidates' | 'folder' | 'readAhead'>
 	listFolders: (path: string) => Promise<Folder[]>
 	/** The folders of the last scan, ticked again. */
 	scanned: readonly number[]
@@ -46,6 +47,7 @@ const candidates = ref<Candidate[]>([])
 const ticked = ref(new Set<number>())
 const picking = ref(false)
 const addFailed = ref(false)
+const ahead = ref<ScanPlace | null>(null)
 const query = ref('')
 /** True while the scan button holds a focus set by the screen, which :focus-visible does not show after a click. */
 const ringed = ref(false)
@@ -145,7 +147,13 @@ async function restart(start: ScopeStart) {
 	}
 }
 
+/** Reads how far the reading ahead is, once; a failure is only logged (SELFOLDERS-002.34). */
+async function loadAhead() {
+	ahead.value = await props.api.readAhead()
+}
+
 onMounted(load)
+onMounted(() => fireAndLog(loadAhead(), 'load how far the reading ahead is'))
 watch(() => props.start, (start) => {
 	if (start && read) {
 		fireAndLog(restart(start), 'start the selection-folder scope')
@@ -174,6 +182,9 @@ watch(() => props.start, (start) => {
 			<template v-else>
 				<p class="scope-screen__found">
 					{{ foundText(candidates.length) }}
+				</p>
+				<p v-if="ahead" class="scope-screen__ahead">
+					{{ readAheadText(ahead) }}
 				</p>
 				<NcTextField
 					v-model="query"
@@ -295,6 +306,7 @@ watch(() => props.start, (start) => {
 .scope-screen__facts,
 .scope-screen__no-match,
 .scope-screen__found,
+.scope-screen__ahead,
 .scope-screen__reason {
 	color: var(--color-text-maxcontrast);
 }
