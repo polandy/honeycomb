@@ -26,6 +26,8 @@ count line instead of the cull progress (specs BROWSE-002, GRID-002.16).
 - While the count is read, the count line is an empty placeholder, and the photos alone after a
   failed folder-row read (DECISIONS-002.26): not part of the journey, covered by
   `tests/js/components/GridToolbar.view.test.ts`
+- The loupe's end card while the folder tree is read (BROWSE-003.29, .30): not part of the journey,
+  covered by `tests/e2e/end-card-reading.spec.ts`
 - The Browse tree, the drawer, the address and stepping between folders: not part of the journey,
   covered by `tests/e2e/browse-*.spec.ts`; Back and Forward after a loupe, which add no history
   entry (BROWSE-006.14), by `browse-history.spec.ts`

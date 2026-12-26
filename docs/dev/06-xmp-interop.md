@@ -130,7 +130,8 @@ Same as Framehive (CORE-009 "Sidecar names", LIBRARY-001 "Metadata"):
   (`metaengine_fileio.cpp:42–59`, `collectionscanner_scan.cpp:716–733`).
 - **New sidecars follow the folder's naming:** where the folder's sidecars all are shared
   (`IMG_0001.xmp`) and none is `<member file>.xmp`, honeycomb creates one shared `<base>.xmp` next
-  to the RAW (or the only member); otherwise `<member file>.xmp` (XMP-003.52).
+  to the RAW (or the only member); otherwise `<member file>.xmp` (XMP-003.52). An ambiguous single
+  always gets `<member file>.xmp`, which does not count towards the folder's naming.
 - **Writing** goes to every rateable picture, without a setting (ADR 0040, XMP-008). It goes to every
   sidecar of the picture that exists, so none is left stale. When
   a member has none, honeycomb creates `<member file>.xmp` (CORE-009.21, `original_with_extension`,

@@ -195,9 +195,13 @@ final class CopyTrashServiceTest extends TestCase {
 			}, 'originalMissing'],
 			'the original moved into a ticked selection folder' => [static fn (self $test) => $test->reader->files[1] = new FileNow('etag-1', self::FOLDER . '/sub/IMG_3107.jpg'), 'originalMissing'],
 			'the tag was taken off the sidecar by hand' => [static fn (self $test) => $test->reader->tags[1] = ['Other'], 'notTagged'],
-			'the run-log entry was removed' => [static fn (self $test) => $test->store->markRemoved('alice', 'run1', [1], 40), 'notTagged'],
+			'the run-log entry was removed' => [static fn (self $test) => $test->store->markRemoved('alice', [100], [1], 40), 'notTagged'],
+			'step 1 only skipped the original' => [static function (self $test): void {
+				$test->store->markRemoved('alice', [100], [1], 40);
+				$test->store->logTags('alice', 'run1', [new LogEntry(100, 1, ['Selektion/trip-a-2010'], LogEntry::SKIPPED, 41, null)]);
+			}, 'notTagged'],
 			'the original was logged for another folder only' => [static function (self $test): void {
-				$test->store->markRemoved('alice', 'run1', [1], 40);
+				$test->store->markRemoved('alice', [100], [1], 40);
 				$test->store->logTags('alice', 'run1', [self::tagged(1, self::OTHER_SELECTION)]);
 			}, 'notTagged'],
 		];

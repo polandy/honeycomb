@@ -219,7 +219,8 @@ Files and Photos show the original.
 - **When** the listing is loaded
 - **Then** each row of the XMP cache carries the picture's edit as short JSON in its nullable
   `edit` column, a sidecar without settings gives null, and a value longer than the column's limit
-  is stored as null and logged; rows written by an older reader version are read again
+  is stored as null and logged; a sidecar's row written by an older reader
+  version is read again, behind the picture's decision (XMP-006.15)
 
 ## Out of scope
 
