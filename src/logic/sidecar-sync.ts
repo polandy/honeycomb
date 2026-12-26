@@ -16,10 +16,11 @@ import type { XmpPacket, XmpRefusal, XmpTime } from './xmp/model.ts'
 import { FLAG_FIELDS, UNDECIDED } from './decision.ts'
 import { embeddedSidecarPath, embeddedSourceOf, embeddedXmpSource } from './embedded-xmp.ts'
 import { parseFileName } from './file-name.ts'
+import { foreignFields } from './foreign-fields.ts'
 import { knownSidecar, rememberSidecar } from './known-sidecars.ts'
 import { isMemberSidecar } from './sidecars.ts'
 import { holdsForeignData } from './stats-counts.ts'
-import { changedElsewhere, withoutFields } from './undo-guard.ts'
+import { withoutFields } from './undo-guard.ts'
 import { pictureSidecarDecision, sidecarDecision, sidecarValues } from './xmp/decision.ts'
 import { mergeEdit } from './xmp/edit-merge.ts'
 import { checkedSidecar, mergeDelta, mergeOrientation } from './xmp/merge.ts'
@@ -98,8 +99,8 @@ export interface SavedSidecar extends SavedEtag {
 }
 
 type Answers = ReadonlyMap<number, SidecarLookupAnswer>
-/** The ETag of each sidecar as honeycomb last read or saved it, by file id. */
-type KnownEtags = ReadonlyMap<number, { readonly etag: string }>
+/** The values other programs gave the sidecars. */
+type Foreign = ReturnType<typeof foreignFields>
 type Embedded = ReadonlyMap<number, EmbeddedXmpAnswer>
 type Known = KnownBy<KnownSidecar>
 
@@ -108,8 +109,8 @@ export function writeLookups(picture: Picture<ListingEntry>, known: Known, paths
 	return targetsOf(picture, known, paths).flatMap(({ fileId, saved }) => (saved === null && fileId !== null ? [fileId] : []))
 }
 
-/** The saves that write the edit to the picture's sidecars (to `paths` only, when given), and the sidecars that cannot be written; it needs the answer of the JPEG's embedded XMP while that counts, and the known ETags to tell another program's change from an undo's step. */
-export function planSaves(picture: Picture<ListingEntry>, edit: SidecarEdit, known: Known, answers: Answers, time: XmpTime, paths?: ReadonlySet<string>, embedded: Embedded = new Map(), rows: KnownEtags = new Map()) {
+/** The saves that write the edit to the picture's sidecars (to `paths` only, when given), and the sidecars that cannot be written; it needs the answer of the JPEG's embedded XMP while that counts, and `foreign` to tell another program's values from an undone step's. */
+export function planSaves(picture: Picture<ListingEntry>, edit: SidecarEdit, known: Known, answers: Answers, time: XmpTime, paths?: ReadonlySet<string>, embedded: Embedded = new Map(), foreign: Foreign = foreignFields(() => undefined)) {
 	const saves: PlannedSave[] = []
 	const failed: SidecarFailure[] = []
 	const targets = targetsOf(picture, known).map((target) => {
@@ -149,7 +150,11 @@ export function planSaves(picture: Picture<ListingEntry>, edit: SidecarEdit, kno
 		}
 		try {
 			const packet = source === null ? EMPTY_PACKET : readXmp(source.bytes)
-			const elsewhere = source !== null && source === answer && isChangedSince(source.etag, fileId, rows) ? changedElsewhere(edit.expected ?? {}, edit.decision ?? {}, sidecarDecision(packet, isPair(picture))) : {}
+			const states = sidecarDecision(packet, isPair(picture))
+			if (source !== null && fileId !== null) {
+				foreign.met(fileId, source === answer ? source.etag : null, states)
+			}
+			const elsewhere = fileId === null ? {} : foreign.spared(fileId, edit.expected ?? {}, edit.decision ?? {}, states)
 			const spares = Object.keys(elsewhere).length > 0
 			if (spares) {
 				failed.push({ path, picture, reason: CHANGED_ELSEWHERE, stated: elsewhere })
@@ -172,12 +177,6 @@ export function planSaves(picture: Picture<ListingEntry>, edit: SidecarEdit, kno
 		}
 	}
 	return { saves, failed }
-}
-
-/** Whether the sidecar just read is another version than honeycomb last read or saved. */
-function isChangedSince(etag: string, fileId: number | null, rows: KnownEtags): boolean {
-	const row = fileId === null ? undefined : rows.get(fileId)
-	return row !== undefined && etag !== row.etag
 }
 
 /** What the save answers mean: the sidecars now known, the failed ones, and the existing ones that changed meanwhile; `null` answers a failed request. */

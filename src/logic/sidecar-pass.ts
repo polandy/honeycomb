@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import type { Decision, DecisionField } from './decision.ts'
+import type { Decision, DecisionDelta, DecisionField } from './decision.ts'
 import type { ListingEntry } from './listing.ts'
 import type { Picture } from './pairing.ts'
 import type { SidecarEdit, SidecarFailure } from './sidecar-sync.ts'
@@ -20,6 +20,8 @@ type OrientationOf = (picture: Picture<ListingEntry>) => number
 type SettingsOf = (picture: Picture<ListingEntry>) => EditWrite
 /** What a write counts for each picture (STATS-001). */
 export type CountsOf = (picture: Picture<ListingEntry>) => StatsCounts
+/** What a pass counts for each picture, without the steps whose fields are all spared. */
+export type PassCountsOf = (picture: Picture<ListingEntry>, spared: DecisionDelta) => StatsCounts
 
 /** A write waiting for its pass: its pictures, the decision read when the pass starts with the fields it changed, or the tag change, the paths a picture is limited to and what it counts. */
 export interface SidecarStep {
@@ -80,9 +82,9 @@ export function passOf(steps: readonly SidecarStep[]) {
 		}
 		return orientationOf === null ? { tags: { added: [], removed: [] } } : { orientation: orientationOf(picture) }
 	}
-	/** What the steps count for the picture, added up. */
-	function countsOf(picture: Picture<ListingEntry>): StatsCounts {
-		return summedCounts(...steps.filter((step) => step.pictures.includes(picture)).map((step) => step.counts?.(picture) ?? {}))
+	/** What the steps count for the picture, added up; a step whose fields a sidecar all spared counts nothing (STATS-001.36). */
+	function countsOf(picture: Picture<ListingEntry>, spared: DecisionDelta): StatsCounts {
+		return summedCounts(...steps.filter((step) => step.pictures.includes(picture) && !isSpared(step, spared)).map((step) => step.counts?.(picture) ?? {}))
 	}
 	const asRead = new Set(steps.flatMap((step) => (step.asRead === true ? step.pictures : [])))
 	return { pictures: [...writes.keys()], paths, editOf, countsOf, asRead }
@@ -101,6 +103,12 @@ export function stepResult(step: SidecarStep, failed: readonly SidecarFailure[])
 	const own = failed.filter(({ picture, path, stated }) => step.pictures.includes(picture) && (step.paths?.get(picture)?.has(path) ?? true)
 		&& (stated === undefined || fields.some((field) => field in stated)))
 	return { written: step.pictures.filter((picture) => !own.some((failure) => failure.picture === picture)).length, failed: own }
+}
+
+/** Whether the step writes decision fields and every one of them was spared. */
+function isSpared(step: SidecarStep, spared: DecisionDelta): boolean {
+	const fields = fieldsOf(step)
+	return fields.length > 0 && fields.every((field) => field in spared)
 }
 
 /** The decision fields the step writes. */
