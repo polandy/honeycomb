@@ -62,7 +62,8 @@ Unflagged and Rejected filters (specs GRID-001, LISTING-003).
   dialog *Destination* / *What to copy*; under 20 files a busy button and a toast, from 20 files
   the copy job strip and panel with counts, *Stop* and *Hide*; ends done, partial, stopped or
   failed with *Open folder*, *Undo*, the per-photo report and *Try again*; a reloaded page finds
-  the job; the strip stands above the selection bar; MOVE-006.26–.36): not part of the journey,
+  the job; a rating given just before goes along; the strip stands above the selection bar;
+  MOVE-006.26–.37): not part of the journey,
   covered by `tests/e2e/copy.spec.ts` and `tests/e2e/copy-layout.spec.ts`
 - A tooltip on every control (label and key; after 400 ms hover, on keyboard focus or a long press;
   a control that cannot run says why, keeps the focus and is `aria-disabled`; APP-002): not part of
@@ -106,8 +107,9 @@ Unflagged and Rejected filters (specs GRID-001, LISTING-003).
   covered by `tests/e2e/edit-loupe.spec.ts`; its crop tool (EDIT-005) by `tests/e2e/edit-crop.spec.ts`
 - *Copy settings*, *Paste settings* and *Copy to next* (`Shift+C`, `Shift+V`; Edit's rail or ⋮
   menu, the loupe's *More* menu on a wide screen) and *Paste settings* in the selection bar's
-  *More* menu, which is therefore always there (the job's *Undo* leaves a photo edited elsewhere
-  since the paste); EDIT-006: not part of the journey, which edits no
+  *More* menu, which is therefore always there (a paste keeps the settings saved elsewhere, the
+  job's *Undo* leaves a photo edited elsewhere since the paste); EDIT-006: not part of the
+  journey, which edits no
   photo, covered by `tests/e2e/edit-copy.spec.ts`
 - *Export* (`Shift+S`; beside *Info* in the loupe's title row, in its *More* menu on a phone, in
   Edit's rail or ⋮ menu; a dialog that saves a JPEG copy into a Nextcloud folder, with *Stop*,

@@ -96,7 +96,8 @@ focus is in the dialog; the dialog listens itself, nothing on the window.
 with a progress bar and "Closing or reloading the window asks first while the move runs.", and
 cannot be closed.
 
-**Moving.** Confirming sends the plan's request. The files that moved leave the listing, the
+**Moving.** Confirming lists the pictures' folders again (.42, .43), then sends the plan's
+request. The files that moved leave the listing, the
 selection and the loupe; the target becomes the first recent target (5 kept). The toast says
 "Moved *{name}* to *{folder}*" or "Moved *N* photos to *{folder}*", with *Undo*; decisions follow
 the files, also to a new file id (MOVE-002.10). When a file failed, the move report lists each

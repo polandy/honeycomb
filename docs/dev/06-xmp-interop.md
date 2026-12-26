@@ -281,7 +281,9 @@ namespace is declared after the Description's last declaration under a free pref
 starting with `xml` (XMP-001.37), and a declaration nothing uses any more after a removal is
 dropped. The XML declaration, `<?xpacket?>`, comments and the order of
 everything else stay, and no `xmp:MetadataDate` is added, so a flag write and its undo give the
-original bytes (XMP-001.33, .34). A removed property that comes back is written at the end of its
+original bytes (XMP-001.33, .34). An element that declares its own namespace is found by it and
+rewritten under a prefix of its Description, never written a second time (XMP-001.41). A removed
+property that comes back is written at the end of its
 Description, so undoing a removal can move it. A sidecar that binds the RDF namespace to another
 prefix than `rdf`, states a changed property twice, or has no `rdf:Description` is written in the
 canonical form instead (XMP-001.36).
@@ -302,7 +304,8 @@ size in place of BLAKE3, and the write is no part file and rename (CORE-009.16â€
 XML 1.0's `Char` (control characters but tab, line feed and carriage return, U+FFFE, U+FFFF, a lone
 surrogate; `xmlSafe` in `serialize.ts`), as Exiv2 and ExifTool refuse a sidecar holding one, and
 with it every foreign field (XMP-001.31). **The written bytes are read back before they are sent:**
-they must parse and state the decision and the tags that were merged, or the write fails as
+they must parse, state the decision, the tags and the edit that were merged, and give no property
+two values, or the write fails as
 `selfCheck` without a save, is taken back as any failed write and is logged once with the picture's
 file ids, never with content (XMP-001.32). The bytes sent are the patch's or the serializer's,
 unchanged. Reading, the mapping and serializing are a pure TypeScript module, `src/logic/xmp/`
