@@ -46,6 +46,8 @@ expect db-test-runner "markdown=false php=true ts=false app=true scripts=true sa
 expect info-xml "markdown=false php=true ts=false app=true scripts=false safety=false" appinfo/info.xml
 expect safety-php "markdown=false php=true ts=false app=true scripts=false safety=true" lib/Service/Trash/TrashBinGuard.php
 expect safety-php-test "markdown=false php=true ts=false app=true scripts=false safety=true" tests/php/Service/Sidecar/SidecarWriterTest.php
+expect safety-export-php "markdown=false php=true ts=false app=true scripts=false safety=true" lib/Service/Export/ExportService.php
+expect safety-export-test "markdown=false php=true ts=false app=true scripts=false safety=true" tests/php/Service/Export/ExportServiceTest.php
 expect safety-xmp "markdown=false php=false ts=true app=true scripts=false safety=true" src/logic/xmp/serialize.ts
 expect safety-save-queue "markdown=false php=false ts=true app=true scripts=false safety=true" src/logic/save-queue.ts
 expect safety-ts-test "markdown=false php=false ts=true app=true scripts=false safety=true" tests/js/logic/picture-bundle.test.ts

@@ -21,8 +21,8 @@ while IFS= read -r path; do
   seen=true
   case $path in scripts/* | .github/workflows/ci.yml | .github/actions/*) scripts=true ;; esac
   case $path in
-    lib/Service/Sidecar/* | lib/Service/Trash/* | lib/Service/Move/* | lib/Service/Safety/*) safety=true ;;
-    tests/php/Service/Sidecar/* | tests/php/Service/Trash/* | tests/php/Service/Move/* | tests/php/Service/Safety/*) safety=true ;;
+    lib/Service/Sidecar/* | lib/Service/Trash/* | lib/Service/Move/* | lib/Service/Safety/* | lib/Service/Export/*) safety=true ;;
+    tests/php/Service/Sidecar/* | tests/php/Service/Trash/* | tests/php/Service/Move/* | tests/php/Service/Safety/* | tests/php/Service/Export/*) safety=true ;;
     src/logic/xmp/* | src/logic/save-queue.ts | src/logic/picture-bundle.ts) safety=true ;;
     tests/js/logic/xmp/* | tests/js/logic/save-queue.test.ts | tests/js/logic/picture-bundle.test.ts | tests/js/vitest.safety.config.ts) safety=true ;;
   esac
