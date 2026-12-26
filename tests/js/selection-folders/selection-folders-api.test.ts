@@ -4,7 +4,7 @@
 import axios from '@nextcloud/axios'
 import { afterEach, describe, expect, it } from 'vitest'
 import { ApiResponseError } from '../../../src/api/core.ts'
-import { emptyFolders, folderCandidate, latestScan, latestTagRun, listCandidates, logTagRun, removedTagRun, runScan, saveFolder, savePairFlags, startScan, startTagRun, stopScan, trashCopies, trashFolder } from '../../../src/selection-folders/selection-folders-api.ts'
+import { currentScan, dismissScan, emptyFolders, folderCandidate, latestScan, latestTagRun, listCandidates, logTagRun, pauseScan, removedTagRun, resumeScan, runScan, saveFolder, savePairFlags, startScan, startTagRun, stopScan, trashCopies, trashFolder } from '../../../src/selection-folders/selection-folders-api.ts'
 import { copyFacts, scanStatus } from './selection-folders-fixtures.ts'
 
 const BASE = '//index.php/apps/honeycomb/api/v1/selection-folders'
@@ -64,12 +64,28 @@ describe('the scan', () => {
 	})
 
 	// spec: SELFOLDERS-002.14, SELFOLDERS-002.25
-	it('refuses a status without its places or level, or with an unknown pass', async () => {
+	it('refuses a status without its places or level, or with an unknown state or pass', async () => {
 		const { level: _level, ...noLevel } = scanStatus()
-		answer({ ...scanStatus(), pass: 'other' }, { ...scanStatus(), passes: { library: { done: 1 } } }, noLevel)
+		answer({ ...scanStatus(), state: 'asleep' }, { ...scanStatus(), pass: 'other' }, { ...scanStatus(), passes: { library: { done: 1 } } }, noLevel)
 		await expect(runScan('s')).rejects.toThrow(ApiResponseError)
 		await expect(runScan('s')).rejects.toThrow(ApiResponseError)
 		await expect(runScan('s')).rejects.toThrow(ApiResponseError)
+		await expect(runScan('s')).rejects.toThrow(ApiResponseError)
+	})
+
+	// spec: SELFOLDERS-002.15, SELFOLDERS-002.34
+	it('pauses, resumes, reads and dismisses the run', async () => {
+		const paused = scanStatus({ done: false, state: 'paused' })
+		const sent = answer(paused, scanStatus({ done: false }), { scan: paused }, { scan: null }, {}, [])
+
+		await expect(pauseScan('scan 1')).resolves.toEqual(paused)
+		await expect(resumeScan('scan1')).resolves.toEqual(scanStatus({ done: false }))
+		await expect(currentScan()).resolves.toEqual(paused)
+		await expect(currentScan()).resolves.toBeNull()
+		await expect(currentScan()).rejects.toThrow(ApiResponseError)
+		await dismissScan()
+
+		expect(sent.map(({ method, url }) => [method, url])).toEqual([['post', `${BASE}/scans/scan%201/pause`], ['post', `${BASE}/scans/scan1/resume`], ['get', `${BASE}/scans/run`], ['get', `${BASE}/scans/run`], ['get', `${BASE}/scans/run`], ['delete', `${BASE}/scans/run`]])
 	})
 
 	// spec: SELFOLDERS-001.6

@@ -10,7 +10,7 @@ import FolderDetail from '../../../src/selection-folders/components/FolderDetail
 import { SelectionFoldersView, useSelectionFolders } from '../../../src/selection-folders/register.ts'
 import { memberPaths } from '../../../src/selection-folders/tag-plan.ts'
 import { useJobs } from '../../../src/shared/jobs.ts'
-import { latest } from './selection-folders-fixtures.ts'
+import { latest, noRunCalls } from './selection-folders-fixtures.ts'
 
 const TAG = 'Selektion/trip-a-2010'
 
@@ -35,6 +35,7 @@ function setup(initial: TagRun | null = null, { failing = false, gate, logFails 
 		start: async () => Promise.reject(new Error('unused')),
 		run: async () => Promise.reject(new Error('unused')),
 		stop: async () => Promise.reject(new Error('unused')),
+		...noRunCalls(),
 		savePair: async () => {},
 		saveFolder: async () => {},
 		startTagRun: async (folders) => (run = { runId: 'run1', folders, startedAt: 1, entries: [] }),

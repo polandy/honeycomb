@@ -20,10 +20,15 @@ final class FakePhotoReader implements PhotoReader {
 	public array $pixelReads = [];
 	/** @var list<int> */
 	public array $unreadable = [];
+	/** Called at the start of each read, as another process acting while the chunk runs. */
+	public ?\Closure $onRead = null;
 
 	#[\Override]
 	public function read(IUser $user, FileRow $row, bool $hash): FileRow {
 		$this->reads[] = $row->fileId;
+		if ($this->onRead !== null) {
+			($this->onRead)();
+		}
 		if (in_array($row->fileId, $this->unreadable, true)) {
 			return $row->withRead(new DocumentIds(), null, null, true);
 		}

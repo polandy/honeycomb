@@ -11,7 +11,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it } from 'vitest'
 import { SelectionFoldersView, useSelectionFolders } from '../../../src/selection-folders/register.ts'
 import { useJobs } from '../../../src/shared/jobs.ts'
-import { copyFacts, latest, member, scanStatus } from './selection-folders-fixtures.ts'
+import { copyFacts, latest, member, noRunCalls, scanStatus } from './selection-folders-fixtures.ts'
 
 const TAG = 'Selektion/trip-a-2010'
 const SEL = '/Photos/Auswahl 2011'
@@ -59,6 +59,7 @@ function setup(options: { run?: TagRun, scan?: LatestScan, results?: Record<numb
 		},
 		run: async () => Promise.reject(new Error('unused')),
 		stop: async () => Promise.reject(new Error('unused')),
+		...noRunCalls(),
 		savePair: async () => {},
 		saveFolder: async () => {},
 		startTagRun: async () => Promise.reject(new Error('unused')),

@@ -29,6 +29,7 @@ import { sameDecision, UNDECIDED } from '../../src/logic/decision.ts'
 import { FAILED_STATUS, NO_IMMICH } from '../../src/logic/immich-connections.ts'
 import { DEFAULT_PAIRING_SETTINGS, memberIds, pairPictures } from '../../src/logic/pairing.ts'
 import { NO_ACCESS } from '../../src/logic/writability.ts'
+import { SELECTION_FOLDERS_API } from '../../src/selection-folders/register.ts'
 import { useViewState } from '../../src/settings/view-state-flow.ts'
 import { listingEntry } from './logic/listing-entries.ts'
 
@@ -216,6 +217,9 @@ export const NO_REJECTS_RUN = {
 	saveFlags: async () => ({ skipped: [] }),
 }
 
+/** The *Selection folders* seam with no scan run on the server, so the app takes none up when it opens. */
+export const NO_SCAN_RUN = { ...SELECTION_FOLDERS_API, current: async () => null }
+
 export const NO_ORPHANED_JOB = {
 	scan: async () => ({ sidecars: [], nextCursor: null }),
 	startJob: async () => null,
@@ -259,6 +263,7 @@ export function mountApp(props: Record<string, unknown> = {}, decisions: StoredD
 			sidecars: sidecarApi(sidecarSaves),
 			immich: NO_IMMICH_API,
 			orphanedSidecars: NO_ORPHANED_JOB,
+			selectionFolders: NO_SCAN_RUN,
 			copy: NO_COPY,
 			rejects: NO_REJECTS_RUN,
 			duplicates: { groups: async () => ({ groups: [], total: 0 }), run: async () => ({ state: 'idle', done: 0, total: 0, phases: [] }), start: async () => ({ state: 'idle', done: 0, total: 0, phases: [] }), stop: async () => ({ state: 'idle', done: 0, total: 0, phases: [] }), dismiss: async () => {} },

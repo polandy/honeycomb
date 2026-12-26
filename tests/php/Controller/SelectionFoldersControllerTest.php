@@ -11,17 +11,27 @@ use OCA\Honeycomb\AppInfo\Application;
 use OCA\Honeycomb\Controller\SelectionFoldersController;
 use OCA\Honeycomb\Domain\InvalidRequestException;
 use OCA\Honeycomb\Domain\Reason;
+use OCA\Honeycomb\Domain\WorkerLease;
 use OCA\Honeycomb\SelectionFolders\CandidateFolders;
 use OCA\Honeycomb\SelectionFolders\CopyTrashService;
 use OCA\Honeycomb\SelectionFolders\FileNow;
 use OCA\Honeycomb\SelectionFolders\FolderTrashService;
+use OCA\Honeycomb\SelectionFolders\RunState;
+use OCA\Honeycomb\SelectionFolders\ScanRuns;
 use OCA\Honeycomb\SelectionFolders\ScanService;
+use OCA\Honeycomb\SelectionFolders\ServerRun;
+use OCA\Honeycomb\SelectionFolders\ServerRuns;
 use OCA\Honeycomb\SelectionFolders\TagRunService;
+use OCA\Honeycomb\Service\Support\LockWait;
+use OCA\Honeycomb\Service\Support\UserJobLock;
 use OCA\Honeycomb\Tests\SelectionFolders\FakeFolderTrasher;
 use OCA\Honeycomb\Tests\SelectionFolders\FakeOriginalReader;
 use OCA\Honeycomb\Tests\SelectionFolders\FakePhotoReader;
 use OCA\Honeycomb\Tests\SelectionFolders\FakeScanListing;
 use OCA\Honeycomb\Tests\SelectionFolders\FakeScanStore;
+use OCA\Honeycomb\Tests\SelectionFolders\FakeServerRunStore;
+use OCA\Honeycomb\Tests\Service\FakeClock;
+use OCA\Honeycomb\Tests\Service\FakeLocks;
 use OCA\Honeycomb\Tests\Service\FakeVisualHashStore;
 use OCA\Honeycomb\Tests\Service\TrashServiceFixtures;
 use OCP\AppFramework\Http;
@@ -34,12 +44,14 @@ use OCP\IUser;
 use OCP\IUserSession;
 use OCP\Security\ISecureRandom;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\LoggerInterface;
 
 /** The endpoints of the selection-folders scan (SELFOLDERS-001, 002, 003). */
 final class SelectionFoldersControllerTest extends TestCase {
 	use TrashServiceFixtures;
 
 	private FakeScanStore $store;
+	private FakeServerRunStore $runs;
 	private FakeScanListing $listing;
 	private FakeOriginalReader $reader;
 	private FakeFolderTrasher $trasher;
@@ -48,6 +60,7 @@ final class SelectionFoldersControllerTest extends TestCase {
 	#[\Override]
 	protected function setUp(): void {
 		$this->store = new FakeScanStore();
+		$this->runs = new FakeServerRunStore();
 		$this->listing = new FakeScanListing();
 		$this->reader = new FakeOriginalReader();
 		$this->trasher = new FakeFolderTrasher();
@@ -84,7 +97,8 @@ final class SelectionFoldersControllerTest extends TestCase {
 			}
 		};
 		$scans = new ScanService($this->store, $this->listing, new FakePhotoReader(), $time, $random, new FakeVisualHashStore());
-		return new SelectionFoldersController(Application::APP_ID, $this->createStub(IRequest::class), ApiResponseFixture::make($session, $this->createStub(IRequest::class)), $scans, $candidates, new TagRunService($this->store, $time, $random), new CopyTrashService($this->store, $this->reader, $this->service([]), $this->originalsGuard(), $time), new FolderTrashService($this->store, $this->trasher, $this->originalsGuard()));
+		$runs = new ScanRuns($scans, new ServerRuns($this->runs, new UserJobLock(new FakeLocks(), new LockWait(new FakeClock())), $time, $random, $this->createStub(LoggerInterface::class)));
+		return new SelectionFoldersController(Application::APP_ID, $this->createStub(IRequest::class), ApiResponseFixture::make($session, $this->createStub(IRequest::class)), $scans, $runs, $candidates, new TagRunService($this->store, $time, $random), new CopyTrashService($this->store, $this->reader, $this->service([]), $this->originalsGuard(), $time), new FolderTrashService($this->store, $this->trasher, $this->originalsGuard()));
 	}
 
 	/** @return array<array-key, mixed> */
@@ -144,6 +158,37 @@ final class SelectionFoldersControllerTest extends TestCase {
 		$this->assertTrue(self::body($this->controller()->stop('scan1'))['stopped']);
 	}
 
+	// spec: SELFOLDERS-002.15
+	public function testPausesAndResumesTheRunAndAnswersIt(): void {
+		$this->assertNull(self::body($this->controller()->currentRun())['scan']);
+		$this->controller()->start([100]);
+
+		$this->assertSame('paused', self::body($this->controller()->pause('scan1'))['state']);
+		$this->assertSame('paused', self::at(self::body($this->controller()->currentRun()), 'scan', 'state'));
+		$this->assertSame('running', self::body($this->controller()->resume('scan1'))['state']);
+	}
+
+	// spec: SELFOLDERS-002.34
+	public function testDismissForgetsAnEndedRun(): void {
+		$this->controller()->start([100]);
+		$this->controller()->stop('scan1');
+		$this->assertSame('stopped', self::at(self::body($this->controller()->currentRun()), 'scan', 'state'));
+
+		$this->assertSame(Http::STATUS_OK, $this->controller()->dismissRun()->getStatus());
+
+		$this->assertNull(self::body($this->controller()->currentRun())['scan']);
+	}
+
+	// spec: SELFOLDERS-002.33
+	public function testAStartWhileAnotherOneListsIsAConflict(): void {
+		$this->runs->save('anna', new ServerRun(ScanRuns::KIND, '', RunState::Running, lease: WorkerLease::from('listing', 500)));
+
+		$response = $this->controller()->start([100]);
+
+		$this->assertSame(Http::STATUS_CONFLICT, $response->getStatus());
+		$this->assertSame(['error' => 'scan-starting'], self::body($response));
+	}
+
 	// spec: SELFOLDERS-002.20
 	public function testAMalformedStartIsABadRequestAndStoresNothing(): void {
 		foreach ([null, [], [100, 100], range(1, 201), [999], ['a']] as $folders) {
@@ -158,7 +203,7 @@ final class SelectionFoldersControllerTest extends TestCase {
 		$this->controller()->start([100]);
 		$this->user = $this->userNamed('bert');
 
-		foreach ([$this->controller()->run('scan1'), $this->controller()->stop('scan1')] as $response) {
+		foreach ([$this->controller()->run('scan1'), $this->controller()->pause('scan1'), $this->controller()->resume('scan1'), $this->controller()->stop('scan1')] as $response) {
 			$this->assertSame(Http::STATUS_NOT_FOUND, $response->getStatus());
 			$this->assertSame(['error' => 'scan-not-found'], self::body($response));
 		}
@@ -222,14 +267,18 @@ final class SelectionFoldersControllerTest extends TestCase {
 		}
 		sort($routes);
 		$this->assertSame([
+			'DELETE /api/v1/selection-folders/scans/run',
 			'GET /api/v1/selection-folders/candidates',
 			'GET /api/v1/selection-folders/folder',
 			'GET /api/v1/selection-folders/folders/empty',
 			'GET /api/v1/selection-folders/scans/latest',
+			'GET /api/v1/selection-folders/scans/run',
 			'GET /api/v1/selection-folders/tag-runs/latest',
 			'GET /api/v1/selection-folders/tag-runs/{runId}',
 			'POST /api/v1/selection-folders/folders/{folderId}/trash',
 			'POST /api/v1/selection-folders/scans',
+			'POST /api/v1/selection-folders/scans/{scanId}/pause',
+			'POST /api/v1/selection-folders/scans/{scanId}/resume',
 			'POST /api/v1/selection-folders/scans/{scanId}/run',
 			'POST /api/v1/selection-folders/scans/{scanId}/stop',
 			'POST /api/v1/selection-folders/tag-runs',

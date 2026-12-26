@@ -12,7 +12,7 @@ import RunProgress from '../../../src/components/RunProgress.vue'
 import FolderDetail from '../../../src/selection-folders/components/FolderDetail.vue'
 import { SelectionFoldersView, useSelectionFolders } from '../../../src/selection-folders/register.ts'
 import { useJobs } from '../../../src/shared/jobs.ts'
-import { latest, scanStatus } from './selection-folders-fixtures.ts'
+import { latest, noRunCalls, scanStatus } from './selection-folders-fixtures.ts'
 
 const candidate = (folderId: number, name: string, photos: number, kind: Candidate['kind']): Candidate => ({ folderId, path: `/Photos/${name}`, name, photos, kind })
 const CANDIDATES = [candidate(100, 'selektion-trip-a-2010', 12, 'selection'), candidate(200, 'Auswahl 2011', 3, 'selection'), candidate(300, 'best-of-2014', 7, 'doubtful')]
@@ -31,6 +31,7 @@ function fakeApi(overrides: Partial<SelectionFoldersApi> = {}) {
 		},
 		run: async () => scanStatus(),
 		stop: async () => scanStatus({ stopped: true }),
+		...noRunCalls(),
 		savePair: async (id, flags) => {
 			calls.push(`pair ${id} ${JSON.stringify(flags)}`)
 		},
@@ -197,7 +198,9 @@ describe('the scan on the page', () => {
 	// spec: SELFOLDERS-002.14, SELFOLDERS-002.15
 	it('shows the first pass at once with Pause and Stop, and the preview when done', async () => {
 		let release!: (status: ScanStatus) => void
-		const { api, calls } = fakeApi({ run: () => new Promise((resolve) => (release = resolve)), latest: async () => (calls.length === 0 ? NO_SCAN : latest()) })
+		const paused = scanStatus({ pass: 'match', done: false, state: 'paused' })
+		let server: ScanStatus | null = null
+		const { api, calls } = fakeApi({ run: () => new Promise((resolve) => (release = resolve)), pause: async () => (server = paused), resume: async () => (server = scanStatus({ pass: 'match', done: false })), current: async () => server, latest: async () => (calls.length === 0 ? NO_SCAN : latest()) })
 		const { wrapper, module } = await mountView(api)
 
 		await button(wrapper, 'Select all').trigger('click')
@@ -209,12 +212,14 @@ describe('the scan on the page', () => {
 		expect(wrapper.findComponent(RunProgress).props()).toMatchObject({ done: 3, total: 3, text: 'Reading the copies 3 of 3 photos…' })
 		expect(wrapper.text()).toContain('DocumentID 1 · Content hash 1 · EXIF 0 · Left 1')
 		expect(button(wrapper, 'Keep culling').exists()).toBe(true)
+		expect(wrapper.find('[data-close-window]').text()).toBe('The scan runs on the server. You can close this window.')
 
 		await button(wrapper, 'Pause').trigger('click')
 		expect(button(wrapper, 'Pausing…').attributes('aria-disabled')).toBe('true')
-		release(scanStatus({ pass: 'match', done: false }))
+		release(paused)
 		await flushPromises()
 		expect(wrapper.findComponent(RunProgress).props('text')).toBe('Paused')
+		expect(wrapper.find('[data-close-window]').exists()).toBe(false)
 		await button(wrapper, 'Resume').trigger('click')
 		await flushPromises()
 		release(scanStatus())
@@ -249,13 +254,46 @@ describe('the scan on the page', () => {
 
 	// spec: SELFOLDERS-002.16
 	it('offers Resume for a scan a reload left', async () => {
-		const left = scanStatus({ pass: 'match', done: false, scannedAt: null, copies: 2010, passes: { library: { done: 1, total: 1 }, copies: { done: 1, total: 1 }, match: { done: 1240, total: 2010 } } })
-		const { wrapper, module } = await mountView(fakeApi({ latest: async () => ({ ...latest(), scan: left }) }).api)
+		const left = scanStatus({ pass: 'match', done: false, state: 'failed', scannedAt: null, copies: 2010, passes: { library: { done: 1, total: 1 }, copies: { done: 1, total: 1 }, match: { done: 1240, total: 2010 } } })
+		const { wrapper, module } = await mountView(fakeApi({ latest: async () => ({ ...latest(), scan: left }), resume: async () => ({ ...left, state: 'running' }) }).api)
 
 		expect(wrapper.find('[data-interrupted-scan]').text()).toContain('The scan stopped at 1,240 of 2,010 photos.')
 		await button(wrapper, 'Resume').trigger('click')
 		await flushPromises()
 		expect(module.scan.status.value).toBe('done')
+	})
+
+	// spec: SELFOLDERS-002.31
+	it('says that a run failed, again after a Resume that did not help', async () => {
+		const failed = scanStatus({ pass: 'match', done: false, state: 'failed', scannedAt: null, copies: 10, passes: { library: { done: 1, total: 1 }, copies: { done: 1, total: 1 }, match: { done: 4, total: 10 } } })
+		const { wrapper, module } = await mountView(fakeApi({ latest: async () => ({ ...latest(), scan: failed }), current: async () => failed, resume: async () => ({ ...failed, state: 'running' }), run: async () => Promise.reject(new Error('offline')), wait: async () => undefined }).api)
+
+		expect(wrapper.find('[data-interrupted-scan]').text()).toContain('The scan failed at 4 of 10 photos.')
+		await button(wrapper, 'Resume').trigger('click')
+		await flushPromises()
+
+		expect(module.scan.broken.value).toBe('failed')
+		expect(wrapper.find('[data-interrupted-scan]').text()).toContain('The scan failed at 4 of 10 photos.')
+	})
+
+	// spec: SELFOLDERS-002.31
+	it('says when the server does not answer', async () => {
+		const running = scanStatus({ pass: 'match', done: false })
+		const offline = async () => Promise.reject(new Error('offline'))
+		const { wrapper } = await mountView(fakeApi({ latest: async () => ({ ...latest(), scan: running }), current: offline, run: offline, wait: async () => undefined }).api)
+
+		expect(wrapper.find('[data-interrupted-scan]').text()).toContain('The server does not answer. The scan may still run there.')
+		expect(button(wrapper, 'Resume').exists()).toBe(true)
+	})
+
+	// spec: SELFOLDERS-001.6, SELFOLDERS-002.16
+	it('shows the run and not the old result when it opens during one', async () => {
+		const running = scanStatus({ pass: 'copies', done: false, scannedAt: null, passes: { library: { done: 0, total: 9 }, copies: { done: 2, total: 9 }, match: { done: 0, total: 9 } } })
+		const { wrapper } = await mountView(fakeApi({ current: async () => running, latest: async () => ({ ...latest(), scan: running }), run: () => new Promise(() => undefined) }).api)
+
+		expect(wrapper.findComponent(RunProgress).props()).toMatchObject({ done: 2, total: 9 })
+		expect(button(wrapper, 'Pause').exists()).toBe(true)
+		expect(button(wrapper, 'Scan again')).toBeUndefined()
 	})
 })
 
@@ -339,7 +377,7 @@ describe('the preview', () => {
 
 describe('useSelectionFolders', () => {
 	// spec: SELFOLDERS-001.1
-	it('registers the scan job, reads the last scan on open unless a scan runs, and closes', async () => {
+	it('registers the scan job, reads the last scan on every open, and closes', async () => {
 		let reads = 0
 		const jobs = useJobs()
 		const module = useSelectionFolders(jobs, async () => [], fakeApi({ latest: async () => {
@@ -356,7 +394,7 @@ describe('useSelectionFolders', () => {
 		module.open()
 		await flushPromises()
 
-		expect(reads).toBe(2)
+		expect(reads).toBe(3)
 		expect(jobs.rows.value.map((row) => [row.kind, row.status])).toEqual([['selection-folders-scan', 'running']])
 		module.view.onBack()
 		expect(module.shown.value).toBe(false)

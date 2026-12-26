@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import type { Page, Route, TestInfo } from '@playwright/test'
+import type { Page, TestInfo } from '@playwright/test'
 
 import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
@@ -14,6 +14,9 @@ const fixture = (name: string) => readFileSync(`${FIXTURES}/${name}`)
 const ORIGINAL = 'Library/01-city-a/IMG_3107.jpg'
 const SELECTION = 'Library/selektion-trip-a-2010'
 const PHONE = { width: 427, height: 952 }
+/** The small phone, the phone and the tablet no page may scroll sideways on. */
+const NARROW = [{ width: 360, height: 800 }, { width: 390, height: 844 }, { width: 1194, height: 834 }] as const
+const SCAN_JOB = 'OCA\\Honeycomb\\BackgroundJob\\ScanSelectionFolders'
 /** More library photos than one chunk reads (`ScanService::CHUNK`), so the scan needs a second run. */
 const FILLER_PHOTOS = 120
 
@@ -63,6 +66,22 @@ test.beforeEach(async ({ page }) => {
 function fillLibrary(): void {
 	containerShell(`mkdir -p "/var/www/html/data/${user.username}/files/Library/filler" && for n in $(seq 1 ${FILLER_PHOTOS}); do : > "/var/www/html/data/${user.username}/files/Library/filler/IMG_$n.jpg"; done`)
 	occ(['files:scan', '--path', `/${user.username}/files/Library/filler`])
+}
+
+/** Runs the scan's background job now, as cron would. */
+function runScanJob(): void {
+	const jobs = JSON.parse(occ(['background-job:list', `--class=${SCAN_JOB}`, '--output=json'])) as { id: number }[]
+	expect(jobs).toHaveLength(1)
+	occ(['background-job:execute', String(jobs[0]?.id), '--force-execute'])
+}
+
+/** Expects the page not to scroll sideways and no button of `area` to end past the viewport. */
+async function expectNoOverflow(page: Page, area: string): Promise<void> {
+	expect(await page.evaluate((selector) => {
+		const width = document.documentElement.clientWidth
+		const past = [...document.querySelectorAll(`${selector}, ${selector} button, ${selector} p`)].filter((element) => element.getBoundingClientRect().right > width + 1)
+		return { sideways: document.scrollingElement!.scrollWidth > width, past: past.map((element) => element.textContent) }
+	}, area)).toEqual({ sideways: false, past: [] })
 }
 
 test.afterEach(async ({ page }) => {
@@ -124,20 +143,23 @@ test('scans the ticked folders with Pause and Resume and shows the preview besid
 	await screenshots(page, testInfo, 'scope-desktop')
 
 	let runs = 0
-	let hold!: (route: Route) => void
-	const held = new Promise<Route>((resolve) => (hold = resolve))
+	let hold!: (answer: () => Promise<void>) => void
+	// The first chunk runs on the server; its answer waits, as if the chunk were still in flight.
+	const held = new Promise<() => Promise<void>>((resolve) => (hold = resolve))
 	await page.route('**/selection-folders/scans/*/run', async (route) => {
 		runs++
 		if (runs === 1) {
-			hold(route)
+			const response = await route.fetch()
+			hold(() => route.fulfill({ response }))
 			return
 		}
 		await route.continue()
 	})
 	await page.getByRole('button', { name: 'Scan 2 folders' }).click()
-	const first = await held
+	const answerFirst = await held
 	await page.getByRole('button', { name: 'Pause' }).click()
-	await first.continue()
+	await expect(page.getByRole('button', { name: 'Pausing…' })).toBeVisible()
+	await answerFirst()
 	await expect(page.getByRole('button', { name: 'Resume' })).toBeVisible()
 	expect(runs).toBe(1)
 	await page.getByRole('button', { name: 'Resume' }).click()
@@ -173,6 +195,107 @@ test('scans the ticked folders with Pause and Resume and shows the preview besid
 	await expect(page.locator('.folder-detail .pair-card[data-class="identical"]').filter({ hasText: 'Excluded' })).toHaveCount(1)
 
 	expect(await etagOf(page, ORIGINAL)).toBe(etag)
+})
+
+/** Starts a scan of the two selection folders whose page chunks never reach the server; answers the scan and counts the chunks. */
+async function startHeldScan(page: Page): Promise<{ scan: object, chunks: () => number }> {
+	let chunks = 0
+	await page.route('**/selection-folders/scans/*/run', () => {
+		chunks++
+	})
+	await page.goto('/index.php/apps/honeycomb/selection-folders')
+	await tickScope(page)
+	const started = page.waitForResponse((response) => response.url().endsWith('/selection-folders/scans') && response.request().method() === 'POST')
+	await page.getByRole('button', { name: 'Scan 2 folders' }).click()
+	const scan = await (await started).json() as object
+	return { scan, chunks: () => chunks }
+}
+
+/** Answers the user's run and the last scan as a run that failed at its start. */
+async function showFailed(page: Page, scan: object): Promise<void> {
+	const failed = { ...scan, state: 'failed' }
+	await page.route('**/selection-folders/scans/run', (route) => route.fulfill({ json: { scan: failed } }))
+	await page.route('**/selection-folders/scans/latest', async (route) => {
+		const answer = await route.fetch()
+		await route.fulfill({ response: answer, json: { ...await answer.json() as object, scan: failed } })
+	})
+	await page.goto('/index.php/apps/honeycomb/selection-folders')
+	await expect(page.locator('[data-interrupted-scan]')).toContainText('The scan failed at 0 of 6 photos.')
+}
+
+// spec: SELFOLDERS-001.6, SELFOLDERS-002.16
+test('the scan ends on the server with its page closed, shows on every page meanwhile and its result is there on return', async ({ page }, testInfo) => {
+	const { chunks } = await startHeldScan(page)
+	await expect(page.getByText('The scan runs on the server. You can close this window.')).toBeVisible()
+
+	await page.goto('/index.php/apps/honeycomb/')
+	await page.locator('[data-jobs-trigger]').click()
+	const row = page.locator('[data-job-row]')
+	await expect(row).toContainText('Selection folder scan')
+	await expect(row.getByRole('button', { name: 'Pause' })).toBeVisible()
+	await expect(row.getByRole('button', { name: 'Stop' })).toBeVisible()
+	await screenshots(page, testInfo, 'job-running')
+
+	await page.goto('about:blank')
+	runScanJob()
+	const before = chunks()
+	await page.goto('/index.php/apps/honeycomb/selection-folders')
+
+	await expect(page.getByRole('button', { name: 'Scan again' })).toBeVisible()
+	await expect(page.locator('[data-totals]')).toContainText('2 folders · 6 photos')
+	await expect(page.locator('[data-totals]')).toContainText('3 identical, 1 re-encoded, 1 edited, 1 no original')
+	expect(chunks()).toBe(before)
+})
+
+// spec: SELFOLDERS-002.34
+test('an ended scan leaves the job list for good on Dismiss and keeps its result', async ({ page }) => {
+	await startHeldScan(page)
+	await page.goto('about:blank')
+	runScanJob()
+	await page.goto('/index.php/apps/honeycomb/selection-folders')
+	await page.locator('[data-jobs-trigger]').click()
+	const dismissed = page.waitForResponse((response) => response.url().endsWith('/selection-folders/scans/run') && response.request().method() === 'DELETE')
+	await page.locator('[data-job-row]').getByRole('button', { name: 'Dismiss' }).click()
+	expect((await dismissed).status()).toBe(200)
+
+	const read = page.waitForResponse((response) => response.url().endsWith('/selection-folders/scans/run'))
+	await page.goto('/index.php/apps/honeycomb/selection-folders')
+	expect(await (await read).json()).toEqual({ scan: null })
+	await expect(page.locator('[data-totals]')).toBeVisible()
+	await expect(page.locator('[data-jobs-trigger]')).toHaveCount(0)
+})
+
+// spec: SELFOLDERS-002.31
+test('a scan that failed offers Resume in the job list, which ends it', async ({ page }, testInfo) => {
+	const { scan } = await startHeldScan(page)
+	await showFailed(page, scan)
+	await page.locator('[data-jobs-trigger]').click()
+	const resume = page.locator('[data-job-row]').getByRole('button', { name: 'Resume' })
+	await expect(resume).toBeVisible()
+	await screenshots(page, testInfo, 'job-failed')
+
+	await page.unrouteAll({ behavior: 'ignoreErrors' })
+	await resume.click()
+	await expect(page.getByRole('button', { name: 'Scan again' })).toBeVisible()
+	await expect(page.locator('[data-totals]')).toContainText('2 folders · 6 photos')
+	await expect(page.locator('[data-interrupted-scan]')).toHaveCount(0)
+})
+
+// spec: SELFOLDERS-002.14, SELFOLDERS-002.31
+test('a running and a failed scan fit a small phone, a phone and a tablet', async ({ page }, testInfo) => {
+	const { scan } = await startHeldScan(page)
+	await expect(page.locator('[data-close-window]')).toBeVisible()
+	for (const viewport of NARROW) {
+		await page.setViewportSize(viewport)
+		await expectNoOverflow(page, '.selection-folders')
+		await screenshots(page, testInfo, `running-${viewport.width}`)
+	}
+	await showFailed(page, scan)
+	for (const viewport of NARROW) {
+		await page.setViewportSize(viewport)
+		await expectNoOverflow(page, '.selection-folders')
+	}
+	await screenshots(page, testInfo, 'failed-1194')
 })
 
 test.describe('on a phone', () => {

@@ -63,6 +63,17 @@ describe('JobsIndicator', () => {
 		expect(wrapper.find('[data-jobs-trigger]').exists()).toBe(true)
 	})
 
+	// spec: APP-001.34
+	it('offers Resume on a failed job that can go on, and on no other ended one', async () => {
+		const { jobs, controls } = setUp({ 'selection-folders-scan': { ...row('failed'), resumable: true } })
+		const wrapper = mountIndicator(jobs)
+		await button(wrapper, 'Resume')!.trigger('click')
+		expect(controls[0]!.resume).toHaveBeenCalledOnce()
+		expect(button(wrapper, 'Dismiss')).toBeDefined()
+
+		expect(button(mountIndicator(setUp({ similarity: row('failed') }).jobs), 'Resume')).toBeUndefined()
+	})
+
 	// spec: APP-001.32
 	it('lists one row per job with its counts, state and bar', () => {
 		const wrapper = mountIndicator(setUp({ similarity: row('running', 'folder 2 of 2') }).jobs)
