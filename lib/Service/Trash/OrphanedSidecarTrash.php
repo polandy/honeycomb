@@ -43,6 +43,7 @@ final class OrphanedSidecarTrash {
 		private LockWait $lockWait,
 		private FileAudit $audit,
 		private OriginalsGuard $originals,
+		private TrashBinArrival $arrival,
 	) {
 	}
 
@@ -82,7 +83,7 @@ final class OrphanedSidecarTrash {
 	/** The sidecar's move to the trash bin, one delete of the user at a time; `Locked` when another request kept them for the whole wait (DELETE-001.25). */
 	private function trashSpaced(IUser $user, File $file): TrashResult {
 		try {
-			return $this->spacing->trash($user->getUID(), $file, fn (): TrashResult => $this->delete($file));
+			return $this->spacing->trash($user->getUID(), $file, fn (): TrashResult => $this->delete($user, $file));
 		} catch (LockedException) {
 			return TrashResult::Locked;
 		}
@@ -109,11 +110,15 @@ final class OrphanedSidecarTrash {
 	}
 
 	/** Moves the sidecar into the trash bin and returns `Trashed` or the failure. */
-	private function delete(File $file): TrashResult {
+	private function delete(IUser $user, File $file): TrashResult {
 		$fileId = $file->getId();
 		try {
 			$this->lockWait->run(self::LOCK_WAIT_SECONDS, $file->delete(...));
-			return TrashResult::Trashed;
+			if ($this->arrival->kept($fileId)) {
+				return TrashResult::Trashed;
+			}
+			$this->logger->error('Nextcloud deleted an orphaned sidecar for good instead of moving it to the trash bin', ['fileId' => $fileId, 'user' => $user->getUID()]);
+			return TrashResult::Failed;
 		} catch (NotPermittedException) {
 			return TrashResult::NotPermitted;
 		} catch (LockedException) {

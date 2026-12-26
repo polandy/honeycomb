@@ -11,7 +11,7 @@ use OCA\Honeycomb\Domain\InvalidRequestException;
 use OCA\Honeycomb\Domain\Limits;
 use OCA\Honeycomb\Domain\Reason;
 
-/** The `keep` of a trash request: per picture, in the order of `pictures`, the files its RAW leaves behind (DELETE-001.26). */
+/** The `keep` of a trash request: per picture, in the order of `pictures`, the files its RAW leaves behind (DELETE-001.27). */
 final class RawKeep {
 	/**
 	 * The kept file ids per picture index; none for a request without `keep`.

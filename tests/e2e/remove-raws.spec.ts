@@ -184,7 +184,7 @@ test('removes the RAWs of the selected photos only, skipping Keep RAW and photos
 	}
 })
 
-// spec: DELETE-001.26
+// spec: DELETE-001.27
 test('keeps the RAW of a pair whose JPEG is deleted after the folder was read again', async ({ page }) => {
 	const { folder, jpegs, raws } = await cullPairs(page, ['IMG_0001', 'IMG_0002'])
 	const gone = `/remote.php/dav/files/${ADMIN.username}/${encodeURIComponent(folder)}/IMG_0002.jpg`

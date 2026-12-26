@@ -37,6 +37,8 @@ closed (ADR 0108). The job strip and its panel mirror it (spec DELETE-005).
   with rescue, summary with the file count
 - The background run: the job strip (a floating card on a desktop, a full-width bar on a phone),
   its panel with per-folder progress, the end text, *Restore* and *Close*
+- The cron job goes on with every user's run, each user's files into that user's own trash bin
+  (DELETE-005.56): not part of the journey, covered by `tests/e2e/cron-trash-users.spec.ts`
 - Restore, a listing that times out, the phone layout and a reload mid-run (the page takes the
   server run up and the strip ends at its final state): not part of the journey, covered by
   `tests/e2e/delete-rejected.spec.ts`
@@ -61,7 +63,7 @@ closed (ADR 0108). The job strip and its panel mirror it (spec DELETE-005).
 
 Not part of this feature: *Remove RAWs…* in the selection bar acts on the selected photos only (not
 library-wide; hidden while originals are protected and on search results; DELETE-003.16–.18). A RAW
-whose JPEG is gone since the folder was read stays (DELETE-001.26): covered by
+whose JPEG is gone since the folder was read stays (DELETE-001.27): covered by
 `tests/e2e/remove-raws.spec.ts`.
 
 - The review thumbnails of edited photos show the edit and the *Edited* mark (EDIT-007.2): not part

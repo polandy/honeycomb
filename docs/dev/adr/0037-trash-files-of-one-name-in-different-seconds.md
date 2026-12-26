@@ -41,8 +41,9 @@ The options:
 
 - A bulk delete keeps every file of one name in the trash bin, each restorable to its folder.
 - A request with many files of one name takes up to a second longer per extra such file.
-- Another request: `TrashNameSpacing` takes a lock named by user while a delete runs
-  (`ILockingProvider`), waited for every 50 ms for at most 10 s, after which the file reports
+- Another request: `TrashNameSpacing` takes a lock per user while a delete runs
+  (`ILockingProvider`; the key holds a hash of the user id, as core keeps 64 characters of it),
+  waited for every 50 ms for at most 10 s, after which the file reports
   `locked` (amended 2026-12-08, #284: per name, two requests' deletes raced on SQLite, a busy
   release answered 500 and left a lock the other request waited for forever), and keeps the second
   the delete ended in for five seconds in the distributed cache (`ICacheFactory`); a file of that

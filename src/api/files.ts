@@ -17,7 +17,7 @@ export const TRASH_BIN_DISABLED = 'trash-bin-disabled'
 /** Thrown when the trash bin app is off for the user; nothing was deleted (ADR 0013). */
 export class TrashBinOffError extends Error {}
 
-/** The JPEG each RAW leaves behind, in the order of the pictures, and the subfolder names it may lie in (DELETE-001.26). */
+/** The JPEG each RAW leaves behind, in the order of the pictures, and the subfolder names it may lie in (DELETE-001.27). */
 export interface LeftBehind {
 	readonly keep: readonly (readonly number[])[]
 	readonly rawSubfolder?: string

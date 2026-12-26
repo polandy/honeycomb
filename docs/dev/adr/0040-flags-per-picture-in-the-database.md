@@ -143,7 +143,7 @@ failed request deletes nothing; the dialog *Fresh check not possible* of #274 go
 JPEG from a deleted one, so a `rawRemovable` request names in `keep` the JPEG each RAW leaves behind,
 and the server looks it up right before the move; a picture without one stays, so a page loaded
 before the change removes no RAW. The server does not derive the JPEG itself, which would list each
-folder and repeat the pairing on every move (DELETE-001.26, ADR 0115).
+folder and repeat the pairing on every move (DELETE-001.27, ADR 0115).
 
 ### Who shares what: one rule for every user of a folder
 

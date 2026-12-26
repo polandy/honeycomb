@@ -18,6 +18,15 @@ export function qualitySaved(page: Page): Promise<unknown> {
 	return page.waitForResponse((response) => response.url().endsWith('/api/v1/quality-values') && response.request().method() === 'PUT' && response.ok())
 }
 
+/** Resolves once the server stored a sidecar's row of the XMP cache; the rows of embedded XMP come in requests of their own, in any order (XMP-006.16). */
+export function sidecarCached(page: Page): Promise<unknown> {
+	return page.waitForResponse((response) => {
+		const request = response.request()
+		return response.url().endsWith('/api/v1/xmp-cache') && request.method() === 'PUT' && response.ok()
+			&& (request.postDataJSON() as { entries: { kind: string }[] }).entries.some(({ kind }) => kind === 'sidecar')
+	})
+}
+
 /** Waits until the grid's stored series have been read: the grid is busy from the render that shows the cells (SERIES-005.30). */
 export async function seriesRead(page: Page): Promise<void> {
 	await expect(page.getByRole('grid', { name: 'Photos' })).not.toHaveAttribute('aria-busy', 'true')

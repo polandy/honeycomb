@@ -43,7 +43,7 @@ sent. `result` is one of:
 | `noTrashBin` | Its storage has no trash bin, so deleting it would be for good |
 | `tooLarge` | It is at least as large as the trash bin size, so deleting it would be for good |
 | `locked` | Locked by another request for the whole wait of DELETE-001.19 or DELETE-001.25 |
-| `failed` | Any other storage error (`OCP\Files`), logged as a warning |
+| `failed` | Any other storage error (`OCP\Files`), logged as a warning, or a file that reached no trash bin (DELETE-001.26) |
 | `decisionChanged` | Its picture's rows no longer say what `expect` asked |
 | `skipped` | Not tried, because another file of the picture failed |
 
@@ -280,10 +280,22 @@ Withdrawn by ADR 0040 (M8 PR 8); the rows go with the files (.15).
 - **Then** each move to the trash bin waits for the other request's to end, trying every 50 ms
   for at most 10 s, and a database another connection keeps busy is waited out the same way; a
   wait in vain reports the file `locked`, the request's later files try once without waiting, and
-  a lock the database would not free is logged; every request answers, never with a server error
-  (ADR 0037)
+  a lock the database would not free is logged; every request answers, never with a server error.
+  The lock's key holds a hash of the user id, so it fits core's 64 characters for every user id
+  and differs per user (ADR 0037)
 
-### DELETE-001.26 – A RAW goes only while its JPEG is there
+### DELETE-001.26 – A file that reached no trash bin is never reported as trashed
+
+- **Given** a file Nextcloud deletes for good without an error although every check before the
+  delete said its trash bin keeps it
+- **When** its delete returns
+- **Then** the server looks the file's id up once more: a trashed file keeps its id in Nextcloud's
+  file cache, one deleted for good has none. Without it the file reports `failed`, not `trashed`,
+  an error with its file id and the user is logged, its picture's remaining files are `skipped`
+  and its row stays for the clean-up; a file sent with `"permanent": true` that is deleted as asked
+  is not looked up
+
+### DELETE-001.27 – A RAW goes only while its JPEG is there
 
 - **Given** a *Remove RAWs* request inside a folder, and a JPEG deleted or moved away after the
   folder was read again
@@ -292,14 +304,14 @@ Withdrawn by ADR 0040 (M8 PR 8); the rows go with the files (.15).
   picture of a request that names no JPEG, or names the RAW itself, stays the same way. The client
   names the JPEG of each pair it sends
 
-### DELETE-001.27 – The JPEG in the other subfolder
+### DELETE-001.28 – The JPEG in the other subfolder
 
 - **Given** separate-subfolders mode, the RAW in `Trip/RAW` and its JPEG in `Trip/JPEG`
 - **When** the request carries the two subfolder names
 - **Then** the RAW goes; a JPEG in another pairing folder or in a subfolder the mode does not name,
   or a request without the names, keeps it
 
-### DELETE-001.28 – A malformed `keep` touches nothing
+### DELETE-001.29 – A malformed `keep` touches nothing
 
 - **Given** a `keep` that is no list, has another length than `pictures` or an entry that is no list
   of file ids, or one subfolder name without the other
@@ -333,5 +345,6 @@ Choosing what to delete, the summary and the report: DELETE-002. Removing only R
 | 2026-12-06 | An admin switch forbids permanent deletion (DELETE-001.24, review H30) |
 | 2026-12-06 | A lock per name while a delete runs and the second it ended in kept in the cache, as Nextcloud frees a request's locks when it ends (DELETE-001.22) |
 | 2026-12-08 | One user's trash deletes run one at a time with a bounded wait, so concurrent requests answer on SQLite (DELETE-001.25, #284) |
+| 2026-12-26 | A file that reached no trash bin reports `failed` instead of `trashed` (DELETE-001.26, review of the background delete) |
 | 2026-12-26 | The name spacing covers every delete that reaches a trash bin, folders included, and goes by the trash bin instead of the acting user (DELETE-001.22, .25; data-safety review, finding 16) |
-| 2026-12-26 | A RAW of *Remove RAWs* inside a folder stays when its JPEG is gone: the request names it (DELETE-001.26–.28, #806) |
+| 2026-12-26 | A RAW of *Remove RAWs* inside a folder stays when its JPEG is gone: the request names it (DELETE-001.27–.29, #806) |

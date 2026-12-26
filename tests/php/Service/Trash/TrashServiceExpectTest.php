@@ -249,7 +249,7 @@ final class TrashServiceExpectTest extends TestCase {
 		$this->assertSame([], $this->trashed);
 	}
 
-	// spec: DELETE-001.26
+	// spec: DELETE-001.27
 	public function testARawOfARequestThatNamesNoJpegStays(): void {
 		$results = $this->service($this->pair(1))->trash($this->user(), [self::picture(1, 2)], 'rawRemovable');
 
@@ -257,7 +257,7 @@ final class TrashServiceExpectTest extends TestCase {
 		$this->assertSame([], $this->trashed);
 	}
 
-	// spec: DELETE-001.26
+	// spec: DELETE-001.27
 	public function testARawThatNamesItselfAsItsJpegStays(): void {
 		$results = $this->service($this->pair(1))->trash($this->user(), [self::picture(1, 2)], 'rawRemovable', [0 => [1]]);
 
@@ -280,7 +280,7 @@ final class TrashServiceExpectTest extends TestCase {
 	/**
 	 * @param ?array{string, string} $subfolders
 	 */
-	// spec: DELETE-001.27
+	// spec: DELETE-001.28
 	#[DataProvider('subfolderPartners')]
 	public function testInSeparateSubfoldersTheJpegLiesInThePairingFolder(?array $subfolders, string $jpegFolder, string $result): void {
 		$nodes = [

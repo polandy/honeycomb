@@ -237,7 +237,7 @@ describe('App: removing RAWs', () => {
 })
 
 describe('App: removing RAWs in separate subfolders', () => {
-	// spec: DELETE-001.26
+	// spec: DELETE-001.27
 	it('sends the JPEG each RAW leaves behind with the subfolder names of the settings', async () => {
 		const entries = [
 			listingEntry(1, '/Trip/NEF/IMG_1.CR3', { mime: 'image/x-dcraw' }),

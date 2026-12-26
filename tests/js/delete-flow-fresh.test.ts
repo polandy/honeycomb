@@ -108,7 +108,7 @@ describe('useDeleteFlow, deleting by decision', () => {
 		expect(deleting.dialog.value).toMatchObject({ kind: 'report', report: { failed: [] }, skipped: [{ picture: FRESH_PAIR, reason: 'notRemovable' }] })
 	})
 
-	// spec: DELETE-001.26
+	// spec: DELETE-001.27
 	it('names the JPEG each RAW leaves behind, per request, with the subfolder names of the mode', async () => {
 		const pairs = picturesOf([
 			listingEntry(1, '/Trip/RAW/IMG_1.CR3', { mime: 'image/x-dcraw' }),
@@ -128,7 +128,7 @@ describe('useDeleteFlow, deleting by decision', () => {
 		])
 	})
 
-	// spec: DELETE-001.26
+	// spec: DELETE-001.27
 	it('names only the JPEG in the same folder mode, and nothing when deleting rejected photos', async () => {
 		const raws = flow(allTrashed)
 		raws.pictures.value = [FRESH_PAIR]

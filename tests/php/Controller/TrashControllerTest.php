@@ -20,6 +20,7 @@ use OCA\Honeycomb\Tests\Immich\FakeCacheFactory;
 use OCA\Honeycomb\Tests\Service\FakeClock;
 use OCA\Honeycomb\Tests\Service\FakeFlagStore;
 use OCA\Honeycomb\Tests\Service\FakeLocks;
+use OCA\Honeycomb\Tests\Service\KeepsTrash;
 use OCA\Honeycomb\Tests\Service\ProtectsOriginals;
 use OCA\Honeycomb\Tests\Service\StatsFixture;
 use OCP\App\IAppManager;
@@ -45,6 +46,7 @@ use Psr\Log\LoggerInterface;
 use ReflectionMethod;
 
 final class TrashControllerTest extends TestCase {
+	use KeepsTrash;
 	use StatsFixture;
 	use ProtectsOriginals;
 
@@ -84,7 +86,7 @@ final class TrashControllerTest extends TestCase {
 		$appConfig->method('getValueString')->willReturnArgument(2);
 		$guard = new TrashBinGuard($userConfig, $appConfig);
 		$spacing = new TrashNameSpacing($this->createStub(ITimeFactory::class), new FakeClock(), new FakeLocks(), new FakeCacheFactory(), new LockWait(new FakeClock()), $this->createStub(LoggerInterface::class));
-		$trash = new TrashService(new UserPhotos(new UserFolderResolver($root)), $apps, $guard, $spacing, new FakeFlagStore(), $this->createStub(LoggerInterface::class), $this->stats(), new LockWait(new FakeClock()), new StorageFreshness(), $this->originalsGuard(), $this->fileAudit());
+		$trash = new TrashService(new UserPhotos(new UserFolderResolver($root)), $apps, $guard, $spacing, new FakeFlagStore(), $this->createStub(LoggerInterface::class), $this->stats(), new LockWait(new FakeClock()), new StorageFreshness(), $this->originalsGuard(), $this->fileAudit(), $this->trashArrival());
 		return new TrashController(Application::APP_ID, $this->createStub(IRequest::class), ApiResponseFixture::make($session, $this->createStub(IRequest::class)), $trash);
 	}
 
@@ -119,7 +121,7 @@ final class TrashControllerTest extends TestCase {
 		$this->assertSame(Http::STATUS_BAD_REQUEST, $this->controller()->trash([[['fileId' => 7, 'etag' => 'etag-7']]], ['rejected'])->getStatus());
 	}
 
-	// spec: DELETE-001.26
+	// spec: DELETE-001.27
 	public function testPassesTheKeptJpegToTheCheck(): void {
 		$picture = [[['fileId' => 7, 'etag' => 'etag-7']]];
 
@@ -141,7 +143,7 @@ final class TrashControllerTest extends TestCase {
 		];
 	}
 
-	// spec: DELETE-001.28
+	// spec: DELETE-001.29
 	#[DataProvider('malformedKeeps')]
 	public function testAMalformedKeepIsABadRequest(mixed $keep, mixed $rawSubfolder, string $reason): void {
 		$response = $this->controller()->trash([[['fileId' => 7, 'etag' => 'etag-7']]], 'rawRemovable', $keep, $rawSubfolder);

@@ -53,6 +53,7 @@ final class TrashService {
 		private StorageFreshness $freshness,
 		private OriginalsGuard $originals,
 		private FileAudit $audit,
+		private TrashBinArrival $arrival,
 	) {
 	}
 
@@ -60,7 +61,7 @@ final class TrashService {
 	 * Trashes the files of each picture whose rows, read again right before its move, still say `$expect`, removes the rows of the files deleted and reports each file, pictures and files in the order sent.
 	 * @param array<array-key, mixed> $pictures
 	 * @param bool $duplicates whether the pictures are removed duplicate copies, which the statistics also count as removed duplicates (STATS-001.101)
-	 * @param array<int, list<int>> $partners per picture index, files that stay but whose rows must say `$expect` too: a RAW's JPEG, which must also still lie beside it (DELETE-006.12, DELETE-006.14); with `rawRemovable` a picture that names none stays (DELETE-001.26)
+	 * @param array<int, list<int>> $partners per picture index, files that stay but whose rows must say `$expect` too: a RAW's JPEG, which must also still lie beside it (DELETE-006.12, DELETE-006.14); with `rawRemovable` a picture that names none stays (DELETE-001.27)
 	 * @param ?\Closure(): void $afterEach runs after each picture, so a run can keep its lease (DELETE-005.47)
 	 * @param ?PairingRules $rules the subfolders a picture pairs across, none for the same folder
 	 * @return list<list<array{fileId: int, result: TrashResult}>>
@@ -271,6 +272,9 @@ final class TrashService {
 			$this->lockWait->run(self::LOCK_WAIT_SECONDS, $file->delete(...));
 			if ($done === TrashResult::Deleted) {
 				$this->logger->warning('A file was deleted permanently', ['fileId' => $fileId, 'user' => $user->getUID()]);
+			} elseif (!$this->arrival->kept($fileId)) {
+				$this->logger->error('Nextcloud deleted a file for good instead of moving it to the trash bin', ['fileId' => $fileId, 'user' => $user->getUID()]);
+				return TrashResult::Failed;
 			}
 			return $done;
 		} catch (NotPermittedException) {

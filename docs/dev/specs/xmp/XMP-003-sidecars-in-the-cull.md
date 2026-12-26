@@ -497,10 +497,12 @@ Withdrawn by ADR 0040 (M8 PR 6); the flag lives in the database, .34 to .38 repl
 ### XMP-003.52 – A new sidecar follows the folder's naming
 
 - **Given** a folder whose sidecars all are shared (`IMG_0001.xmp`), one whose are `<member
-  file>.xmp`, and one with both or none
+  file>.xmp`, and one with both or none; an ambiguous single (LISTING-002.4) in the first
 - **When** a decision creates a sidecar for a picture without one
 - **Then** the first creates one shared `<base>.xmp` beside the RAW, the others `<member file>.xmp`
   for each member; the backend saves either path beside the image it names
+- **And** the ambiguous single creates `<member file>.xmp`, and its own sidecar does not count
+  towards the folder's naming
 - **Gap:** a new shared sidecar is not seeded from the JPEG's embedded XMP, which a new member
   sidecar of the JPEG is (`TODO.md`)
 

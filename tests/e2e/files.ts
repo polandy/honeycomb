@@ -174,9 +174,9 @@ export async function entryCount(page: Page, path: string): Promise<number> {
 	return ((await response.text()).match(/<d:response>/g) ?? []).length - 1
 }
 
-/** The original locations of the admin's trash bin. */
-export async function trashLocations(page: Page): Promise<string> {
-	const trash = await page.request.fetch(`/remote.php/dav/trashbin/${ADMIN.username}/trash`, {
+/** The original locations of the trash bin of `owner`, the admin by default. */
+export async function trashLocations(page: Page, owner = ADMIN.username): Promise<string> {
+	const trash = await page.request.fetch(`/remote.php/dav/trashbin/${owner}/trash`, {
 		method: 'PROPFIND',
 		headers: await apiHeaders(page, { Depth: '1' }),
 		data: '<d:propfind xmlns:d="DAV:" xmlns:nc="http://nextcloud.org/ns"><d:prop><nc:trashbin-original-location/></d:prop></d:propfind>',

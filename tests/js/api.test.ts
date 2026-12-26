@@ -184,7 +184,7 @@ describe('trashPictures', () => {
 		expect(axios.post).toHaveBeenCalledWith('/index.php/apps/honeycomb/api/v1/trash', { pictures, expect: 'rawRemovable' }, { signal: expect.any(AbortSignal) })
 	})
 
-	// spec: DELETE-001.26
+	// spec: DELETE-001.27
 	it('sends the JPEG each RAW leaves behind and the subfolder names', async () => {
 		vi.mocked(axios.post).mockResolvedValue({ data: { pictures: [] } })
 		const left = { keep: [[9]], rawSubfolder: 'RAW', renderedSubfolder: 'JPEG' }

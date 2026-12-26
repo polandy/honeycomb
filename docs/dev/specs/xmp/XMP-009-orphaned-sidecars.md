@@ -19,7 +19,7 @@ without changing anything, and moves them to the trash bin only after the user c
   file whose name is `<stem>` (the digiKam and darktable form, `IMG_0001.CR2.xmp`), whose name
   without its last extension is `<stem>` (the Adobe form, `IMG_0001.xmp`), or, for a darktable
   duplicate `IMG_0001_01.CR2.xmp`, whose name is `IMG_0001.CR2`. Names compare ignoring case,
-  in every alphabet, as the cull does (XMP-009.31).
+  in every alphabet, as the cull does (XMP-009.33).
 - *Orphaned sidecars* is a view of the app that opens from the navigation; the old address
   `/apps/honeycomb/orphaned-sidecars` redirects to it. It
   shows the user's folders to choose one, its subfolders always included, and offers *Whole
@@ -312,7 +312,22 @@ without changing anything, and moves them to the trash bin only after the user c
 - **Then** it ends `failed` with the reason `protected` and moves nothing more; the page ends
   *partial* when some sidecars had moved, else *failed*
 
-### XMP-009.31 – Names compare ignoring case beyond ASCII too
+### XMP-009.31 – One cron run keeps every user's sidecars in their own trash bin
+
+- **Given** two users, each with a running job and every page closed
+- **When** one execution of the background job goes on with both jobs
+- **Then** each user's sidecars lie in that user's own trash bin and both jobs end `done`; the file
+  system is torn down before each user, as in DELETE-005.56
+
+### XMP-009.32 – A sidecar that reached no trash bin is never reported as moved
+
+- **Given** a sidecar Nextcloud deletes for good without an error, although the check before the
+  move said its trash bin keeps it
+- **When** its delete returns
+- **Then** it answers `failed`, not `trashed`, an error with its file id and the user is logged, and
+  the other sidecars go on, as in DELETE-001.26
+
+### XMP-009.33 – Names compare ignoring case beyond ASCII too
 
 - **Given** a folder with `ÜBERSEE.NEF` and `übersee.xmp`, and `ÉTÉ.JPG` with `été.jpg.xmp` and the
   darktable duplicate `été_01.jpg.xmp`
@@ -337,4 +352,5 @@ without changing anything, and moves them to the trash bin only after the user c
 | 2026-12-12 | The move runs as a server job that survives a closed tab and a restart; the trash endpoint and the request sizing go; XMP-009.15 and .16 removed (XMP-009.24–.30; owner task 360, ADR 0099) |
 | 2026-12-16 | A start without an answer is sent once more (XMP-009.25; prod 0.13.0 on Safari: the start never reached the server) |
 | 2026-12-17 | A large start goes in parts of at most 16 KiB (XMP-009.25; prod 0.13.0: a large start never reached Nextcloud, DELETE-005.53) |
-| 2026-12-26 | Names compare ignoring case beyond ASCII too (XMP-009.31); a slow worker keeps its job (XMP-009.27; data-safety review, findings 29 and 30) |
+| 2026-12-26 | One cron run keeps each user's sidecars in their own trash bin, and a sidecar that reached none answers `failed` (XMP-009.31, .32) |
+| 2026-12-26 | Names compare ignoring case beyond ASCII too (XMP-009.33); a slow worker keeps its job (XMP-009.27; data-safety review, findings 29 and 30) |
