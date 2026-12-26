@@ -53,6 +53,46 @@ final class DuplicateLinksTest extends TestCase {
 		$this->assertGreaterThanOrEqual(self::LIBRARY / 2, DuplicateLinks::compared($copies));
 	}
 
+	public function testNearFindsTheHashesWithinTheSameImageDistanceOfAnyGivenOne(): void {
+		$visuals = [
+			7 => [1 => 0b0, 2 => 0b111111, 3 => 0b1111111],
+			8 => [4 => ~0b0, 5 => ~0b1111111],
+		];
+
+		$this->assertSame([1 => 7, 2 => 7], DuplicateLinks::near([str_repeat('0', 16)], $visuals));
+		$this->assertSame([1 => 7, 2 => 7, 4 => 8], DuplicateLinks::near([str_repeat('0', 16), str_repeat('f', 16)], $visuals));
+		$this->assertSame([], DuplicateLinks::near([], $visuals));
+	}
+
+	// spec: DUPLICATES-009.12
+	public function testNearReadsEachHashOfTheLibraryOncePerGivenHash(): void {
+		foreach ([10_000, 100_000] as $library) {
+			$read = 0;
+			$visuals = new /** @implements \IteratorAggregate<int, int> */ class($library, $read) implements \IteratorAggregate {
+				public function __construct(
+					private int $library,
+					private int &$read,
+				) {
+				}
+
+				#[\Override]
+				/** @return \Generator<int, int> */
+				public function getIterator(): \Generator {
+					for ($fileId = 1; $fileId <= $this->library; $fileId++) {
+						$this->read++;
+						yield $fileId => $fileId;
+					}
+				}
+			};
+
+			DuplicateLinks::near([self::HASH, self::HASH], [7 => $visuals]);
+			$this->assertSame($library, $read);
+
+			DuplicateLinks::near([self::HASH, self::random('near')], [7 => $visuals]);
+			$this->assertSame(3 * $library, $read);
+		}
+	}
+
 	public function testNoCopyOrNoHashComparesNothing(): void {
 		$this->assertSame(0, DuplicateLinks::compared([]));
 		$this->assertSame(0, DuplicateLinks::compared([self::copy(1, null), self::copy(2, null)]));

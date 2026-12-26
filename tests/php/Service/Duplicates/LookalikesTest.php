@@ -494,6 +494,40 @@ final class LookalikesTest extends TestCase {
 		$this->assertSame([1, 2], $this->spotCalls);
 	}
 
+	/** @return array<string, array{int, array{int, int, int}}> the step that ends the look-up, and the reads of the hashes, the names and the scope's hashes before it */
+	public static function stepsWithNothingToHash(): array {
+		return [
+			'before the copies are read' => [1, [1, 2, 0]],
+			'before the hashes of the library are compared' => [2, [2, 2, 1]],
+			'before the own folder is compared' => [3, [2, 4, 2]],
+			'before the other folders of the scope are read' => [4, [2, 4, 3]],
+		];
+	}
+
+	/** @param array{int, int, int} $reads */
+	// spec: DUPLICATES-009.18
+	#[\PHPUnit\Framework\Attributes\DataProvider('stepsWithNothingToHash')]
+	public function testReadsNothingFurtherAfterAnyStepWithNothingToHash(int $last, array $reads): void {
+		$this->photo(1, self::TRIP, 'IMG_1.jpg', visual: self::ZERO);
+		$this->photo(2, self::HIKE, 'IMG_2.jpg', 200, visual: 'ffffffffffffffff');
+		$steps = 0;
+		$ended = false;
+
+		try {
+			$this->lookUp(proceed: static function () use (&$steps, $last): void {
+				if (++$steps === $last) {
+					throw new TurnTakenException('no longer wanted');
+				}
+			});
+		} catch (TurnTakenException) {
+			$ended = true;
+		}
+
+		$this->assertTrue($ended);
+		$this->assertSame($reads, [$this->libraryHashes->calls, count($this->files->hashCalls), count($this->visualHashes->findCalls)]);
+		$this->assertSame([], $this->spotCalls);
+	}
+
 	// spec: DUPLICATES-009.8
 	public function testCountsTheShownPhotoOnceWhenItsFolderIsNotInTheScope(): void {
 		$this->photo(1, self::TRIP, 'IMG_1.jpg');

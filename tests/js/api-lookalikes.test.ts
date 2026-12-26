@@ -8,11 +8,12 @@ import { isLookupBusy, lookupLookalikes } from '../../src/api/lookalikes.ts'
 
 const realAdapter = axios.defaults.adapter
 
-/** Answers every request with `data` and keeps the URL. */
-function answer(data: unknown): string[] {
+/** Answers every request with `data` and keeps the URL, and the timeout where asked for. */
+function answer(data: unknown, timeouts: unknown[] = []): string[] {
 	const sent: string[] = []
 	axios.defaults.adapter = async (config) => {
 		sent.push(config.url ?? '')
+		timeouts.push(config.timeout)
 		return { data, status: 200, statusText: 'OK', headers: {}, config }
 	}
 	return sent
@@ -43,6 +44,16 @@ describe('lookupLookalikes', () => {
 		const [first, second] = sent.map((url) => new URL(url, 'https://cloud.example').searchParams.get('page'))
 		expect(first).toMatch(/^[0-9a-f]{32}$/)
 		expect(second).toBe(first)
+	})
+
+	// spec: LOUPE-005.30
+	it('gives a request without an answer up after 2 minutes', async () => {
+		const timeouts: unknown[] = []
+		answer({ copies: null, similar: [] }, timeouts)
+
+		await lookupLookalikes(42)
+
+		expect(timeouts).toEqual([120_000])
 	})
 
 	// spec: LOUPE-005.29

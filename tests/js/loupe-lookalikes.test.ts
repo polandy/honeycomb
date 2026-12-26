@@ -3,7 +3,7 @@
 import type { LookalikeClock, LookalikeState } from '../../src/loupe/loupe-lookalikes.ts'
 
 import { describe, expect, it } from 'vitest'
-import { createLookalikeLookup, LOOKALIKE_BUSY_MS, LOOKALIKE_DWELL_MS, LOOKALIKE_OPEN_MAX } from '../../src/loupe/loupe-lookalikes.ts'
+import { createLookalikeLookup, createLookalikePlaces, LOOKALIKE_BUSY_MS, LOOKALIKE_DWELL_MS, LOOKALIKE_OPEN_MAX } from '../../src/loupe/loupe-lookalikes.ts'
 
 /** A clock that runs a timer only when the test advances it. */
 function fakeClock() {
@@ -37,11 +37,12 @@ class Busy extends Error {}
 
 interface Call { fileId: number, resolve: (value: string) => void, reject: (error: Error) => void }
 
-function setup(related?: (answer: string) => readonly number[]) {
+function setup(related?: (answer: string) => readonly number[], places = createLookalikePlaces()) {
 	const time = fakeClock()
 	const calls: Call[] = []
 	const lookup = createLookalikeLookup<string>({
 		clock: time.clock,
+		places,
 		related,
 		isBusy: (error) => error instanceof Busy,
 		fetch: (fileId) => new Promise<string>((resolve, reject) => {
@@ -297,6 +298,30 @@ describe('createLookalikeLookup', () => {
 		await flush()
 		expect(t.calls).toHaveLength(2)
 		expect(t.lookup.state()).toEqual({ phase: 'idle' })
+	})
+
+	// spec: LOUPE-005.28
+	it('counts the requests of a closed loupe, so one opened again sends its own only when one of them ends', async () => {
+		const places = createLookalikePlaces()
+		const closed = setup(undefined, places)
+		for (const id of [1, 2]) {
+			closed.lookup.show({ fileId: id, etag: 'e' })
+			closed.advance(LOOKALIKE_DWELL_MS)
+		}
+		closed.lookup.hide()
+		const opened = setup(undefined, places)
+		opened.lookup.show({ fileId: 2, etag: 'e' })
+		opened.advance(LOOKALIKE_DWELL_MS)
+		expect(opened.calls).toHaveLength(0)
+		expect(opened.lookup.state()).toEqual({ phase: 'checking' })
+
+		closed.calls[0]!.reject(new Error('boom'))
+		await flush()
+		expect(opened.calls.map(({ fileId }) => fileId)).toEqual([2])
+		opened.calls[0]!.resolve('two')
+		await flush()
+		expect(opened.lookup.state()).toEqual({ phase: 'ready', answer: 'two' })
+		expect(closed.lookup.state()).toEqual({ phase: 'idle' })
 	})
 
 	// spec: LOUPE-005.28
