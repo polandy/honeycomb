@@ -58,7 +58,7 @@ final class DuplicateTrash {
 		$userFolder = $this->photos->userFolder($user);
 		$this->refuseLocked($user, $userFolder, $groups);
 		try {
-			return $this->lock->run(UserLockKey::of(self::LOCK_PREFIX, $user->getUID()), fn (): array => $this->trashChecked($user, $userFolder, $groups));
+			return $this->lock->run(self::lockKey($user->getUID()), fn (): array => $this->trashChecked($user, $userFolder, $groups));
 		} catch (LockedException) {
 			return array_map(static fn (array $group): array => self::untouched($group, TrashResult::Locked), $groups);
 		}
@@ -215,5 +215,10 @@ final class DuplicateTrash {
 			$parsed[] = ['fileId' => $fileId, 'etag' => $etag];
 		}
 		return $parsed;
+	}
+
+	/** The lock a duplicate cleanup of the user holds from the keeper check to the last move. */
+	public static function lockKey(string $userId): string {
+		return UserLockKey::of(self::LOCK_PREFIX, $userId);
 	}
 }
