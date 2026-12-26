@@ -32,7 +32,8 @@ delete for good. ADR 0102 left the record to this phase.
   grace ([ADR 0085](0085-immich-decisions-outlive-a-removed-connection.md)).
 - **The route** `POST /api/v1/immich/{connection}/remove` takes 1 to 100 asset ids. The server
   widens them to whole pictures by the record, then rechecks each picture right before the trash
-  request: every member has a row (as many rows as the recorded member count), its file still exists
+  request: every member has a row (as many rows as the recorded member count, which
+  includes a live photo's motion part the copy left out), its file still exists
   by file id with the recorded size, and an etag other than the recorded one recomputes the SHA-1. A
   picture that fails any of it stays in Immich with its reason; a member without a row keeps the
   whole picture. The pictures that pass go to Immich in one `DELETE /assets` call with `force`

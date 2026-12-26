@@ -54,7 +54,7 @@ export function removalItemText(item: RemovalItem): string {
 /** Why a picture stayed in Immich (IMMICH-009.8, .12). */
 export function removalReasonText(reason: RemovalReason): string {
 	const texts: Readonly<Record<RemovalReason, string>> = {
-		notCopied: t('honeycomb', 'No verified copy is recorded for it; kept in Immich.'),
+		notCopied: t('honeycomb', 'Not every part of it has a verified copy; kept in Immich.'),
 		changed: t('honeycomb', 'The copy in Nextcloud changed; kept in Immich.'),
 		missing: t('honeycomb', 'The copy is no longer in Nextcloud; kept in Immich.'),
 		gone: t('honeycomb', 'Immich no longer holds this photo.'),

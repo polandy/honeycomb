@@ -188,16 +188,18 @@ final class ImmichCopy {
 	}
 
 	/**
-	 * Records each member's verified copy for the removal from Immich (IMMICH-009.1).
+	 * Records each member's verified copy for the removal from Immich; a motion part left out counts as a member without a record, so the picture stays there (IMMICH-009.1, .21).
 	 * @param list<File> $files the members' files in member order
 	 * @param list<string> $motionIds
 	 */
 	private function record(Connection $connection, CopyPicture $picture, array $files, array $motionIds): void {
 		$pictureId = (string)$picture->members[0]->assetId;
+		$copied = array_map(static fn (CopyMember $member): string => (string)$member->assetId, $picture->members);
+		$members = count(array_unique([...$copied, ...$motionIds]));
 		$records = [];
 		foreach ($picture->members as $index => $member) {
 			$file = $files[$index] ?? throw new \LogicException('a verified member has no file');
-			$records[] = new CopyRecord((string)$member->assetId, $pictureId, count($picture->members), $file->getId(), $member->size, $member->checksum, $file->getEtag(), in_array($member->assetId, $motionIds, true));
+			$records[] = new CopyRecord((string)$member->assetId, $pictureId, $members, $file->getId(), $member->size, $member->checksum, $file->getEtag(), in_array($member->assetId, $motionIds, true));
 		}
 		$this->records->put($connection->user, $connection->id, $records, $this->time->getTime());
 	}

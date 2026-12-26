@@ -17,12 +17,14 @@ Immich*, and later on every *In Nextcloud* tile.
 ## Behaviour
 
 - **Copy record:** each copy answered `verified` or `identical` records every member: its picture,
-  its Nextcloud file, size, SHA-1 and etag, and whether it is a motion part (ADR 0103).
+  its Nextcloud file, size, SHA-1 and etag, and whether it is a motion part (ADR 0103). The
+  picture's member count includes a live photo's motion part that was left out (IMMICH-008.9).
 - **Offer:** when the copy ends with verified pictures, the panel's primary action is *Remove N
   from Immich…* (N counts the verified and the identical pictures), next to *Keep in Immich*.
 - **Confirm:** a red `ConfirmDialog`, the focus on *Cancel*, title *Remove N photos from Immich?*,
   the facts one per line: only photos whose copy in Nextcloud is verified; Immich's trash, restorable
-  there for 30 days; pairs and live photos leave whole; each shared album by name. The confirm
+  there for 30 days; pairs and live photos leave whole; a live photo copied without its motion part
+  stays in Immich; each shared album by name. The confirm
   button is *Remove N from Immich*.
 - **The run:** the same job and strip as the copy, *Removing X of N photos from Immich…*, in blocks
   of at most 100 asset ids that never split a picture. *Stop* ends after the block in flight; a
@@ -56,8 +58,8 @@ Immich*, and later on every *In Nextcloud* tile.
 - **Given** *Remove N from Immich…*
 - **When** the user chooses it
 - **Then** a red confirmation opens with the focus on *Cancel*, titled *Remove N photos from
-  Immich?*, naming Immich's trash, its 30 days, pairs and live photos leaving whole and each shared
-  album by name; its button says *Remove N from Immich*
+  Immich?*, naming Immich's trash, its 30 days, pairs and live photos leaving whole, a live photo copied
+  without its motion part staying, and each shared album by name; its button says *Remove N from Immich*
 
 ### IMMICH-009.4 – Cancel sends nothing
 
@@ -171,7 +173,16 @@ Immich*, and later on every *In Nextcloud* tile.
 
 - **Given** a user deleted, or a connection gone past its grace
 - **When** the cleanup runs
-- **Then** their copy records are removed
+- **Then** their copy records are removed; a connection gone for less than 30 days keeps them, also
+  when it has nothing but copy records (IMMICH-003.32)
+
+### IMMICH-009.21 – A live photo copied without its motion part stays
+
+- **Given** a live photo copied with *Include the motion part of live photos* off
+- **When** its removal is asked
+- **Then** it stays in Immich with the reason `notCopied`, *Not every part of it has a verified copy;
+  kept in Immich.*, and no trash request names it, since Immich would trash the motion part too; once
+  a later copy takes the motion part along, it leaves whole
 
 ## Out of scope
 
