@@ -210,6 +210,7 @@ test('keeps the copies of a group whose sidecar cannot be read, and says so befo
 	await review(page)
 	const dialog = page.getByRole('dialog')
 	await expect(dialog.locator('[data-duplicate-unread]')).toContainText('of 1 group could not be read')
+	await expect(dialog.locator('[data-duplicate-merge]')).toHaveCount(0)
 	await page.screenshot({ path: testInfo.outputPath('duplicates-unread.png'), animations: 'disabled' })
 	await dialog.getByRole('button', { name: 'Move 2 copies to trash' }).click()
 
