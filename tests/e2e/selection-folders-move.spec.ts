@@ -138,7 +138,8 @@ test('keeps a photo whose name is taken in the target and changes no file there'
 	await page.getByRole('button', { name: 'Move into trip folders…' }).click()
 	await page.getByRole('dialog').getByRole('button', { name: 'Move 1 photo' }).click()
 
-	await expect(page.locator('[data-move-run]')).toContainText('name taken')
+	await page.locator('[data-move-run]').getByRole('button', { name: 'Details' }).click()
+	await expect(page.locator('[data-left-photos]')).toContainText('name taken')
 	expect(await exists(page, LONELY, user.username)).toBe(true)
 	const kept = await page.request.get(`/remote.php/dav/files/${user.username}/${MOVED}`, { headers: await apiHeaders(page) })
 	expect(Buffer.from(await kept.body()).equals(JPEG)).toBe(true)

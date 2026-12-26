@@ -2,26 +2,19 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // @vitest-environment happy-dom
 import type { SelectionFoldersApi, TaggingSeams } from '../../../src/selection-folders/register.ts'
-import type { LatestScan, TagRun, TrashAnswer, TrashRequestPair } from '../../../src/selection-folders/selection-folders-api.ts'
+import type { TagRun, TrashAnswer, TrashRequestPair } from '../../../src/selection-folders/selection-folders-api.ts'
 import type { ToastAction } from '../../../src/shared/toast.ts'
 
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it } from 'vitest'
 import { SelectionFoldersView, useSelectionFolders } from '../../../src/selection-folders/register.ts'
 import { useJobs } from '../../../src/shared/jobs.ts'
-import { latest } from './selection-folders-fixtures.ts'
+import { latestWithEtags } from './selection-folders-fixtures.ts'
 
 const TAG = 'Selektion/trip-a-2010'
 
-/** The fixture scan with an etag on every photo file. */
-function scanned(): LatestScan {
-	const scan = latest()
-	const withEtag = <T extends { fileId: number }>(one: T) => ({ ...one, etag: `e${one.fileId}` })
-	return { ...scan, copies: scan.copies.map((copy) => ({ ...copy, members: copy.members.map(withEtag), originals: copy.originals.map((picture) => ({ members: picture.members.map(withEtag) })) })) }
-}
-
 /** Step 1 ended over both folders, the originals 10 and 11 tagged. */
-const TAGGED: TagRun = { runId: 'run1', folders: [100, 200], startedAt: 1, entries: [10, 11, 12, 13].map((fileId) => ({ folderId: 100, fileId, tags: [TAG], action: 'tagged', recordedAt: 2, removedAt: null })) }
+const TAGGED: TagRun = { runId: 'run1', folders: [100, 200], startedAt: 1, entries: [10, 11, 12, 3, 13, 5].map((fileId) => ({ folderId: fileId === 5 ? 200 : 100, fileId, tags: [TAG], action: 'tagged', recordedAt: 2, removedAt: null })) }
 
 interface Toasted { readonly text: string, readonly error: boolean, readonly action: ToastAction | null, readonly details: readonly string[] }
 
@@ -36,7 +29,7 @@ function setup(run: TagRun | null, results: Record<number, string> = {}, protect
 		folder: async () => Promise.reject(new Error('unused')),
 		latest: async () => {
 			reads += 1
-			return scanned()
+			return latestWithEtags()
 		},
 		start: async () => Promise.reject(new Error('unused')),
 		run: async () => Promise.reject(new Error('unused')),
@@ -47,6 +40,7 @@ function setup(run: TagRun | null, results: Record<number, string> = {}, protect
 		logTagRun: async () => Promise.reject(new Error('unused')),
 		removedTagRun: async () => Promise.reject(new Error('unused')),
 		latestTagRun: async () => run,
+		places: async () => Promise.reject(new Error('unused')),
 		move: async () => Promise.reject(new Error('unused')),
 		trashFolder: async () => Promise.reject(new Error('unused')),
 		emptyFolders: async () => [],
@@ -95,12 +89,15 @@ describe('step 2 in the footer', () => {
 		const { wrapper } = await mountView(setup(TAGGED))
 		expect(wrapper.find('[data-step-trash]').attributes('aria-disabled')).toBeUndefined()
 		expect(wrapper.find('[data-step-trash]').text()).toBe('2 · Trash 2 copies')
-		expect(wrapper.find('[data-step-hint]').exists()).toBe(false)
+		expect(wrapper.find('[data-step-hint]').text()).toBe('Next: step 2 moves 2 copies to trash')
 	})
 
 	// spec: SELFOLDERS-001.7
-	it('shows the admin\'s switch in place of the button while the originals are protected', async () => {
-		const { wrapper } = await mountView(setup(TAGGED, {}, true))
+	it.each([['before step 1', null], ['with verified copies after step 1', TAGGED]])('shows the admin\'s switch in place of the button and names no next step %s', async (_, run) => {
+		const { wrapper } = await mountView(setup(run, {}, true))
+
+		expect(wrapper.find('[data-step-tag]').text()).toBe('1 · Tag 6 photos')
+		expect(wrapper.find('[data-step-hint]').text()).toBe('')
 
 		expect(wrapper.find('[data-step-trash]').exists()).toBe(false)
 		expect(wrapper.find('[data-step-protected]').text()).toBe('Moving and removing is switched off by your admin')
@@ -168,6 +165,8 @@ describe('the trash confirm and run', () => {
 		expect(toast.details).toEqual(['/Photos/selektion-trip-a-2010/017-IMG_3111.jpg: its original changed since the scan'])
 		expect(toast.action?.label).toBe('Scan again')
 		await wrapper.find('[data-trash-run]').findAll('button').find((button) => button.text() === 'Details')!.trigger('click')
-		expect(wrapper.find('[data-trash-kept]').text()).toContain('017-IMG_3111.jpg: its original changed since the scan')
+		await flushPromises()
+		expect(document.body.querySelector('[data-left-photos]')!.textContent).toContain('017-IMG_3111.jpg: its original changed since the scan')
+		expect(buttonIn(document.body.querySelector('[role="dialog"]')!, 'Scan again')).toBeDefined()
 	})
 })

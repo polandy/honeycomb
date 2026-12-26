@@ -129,7 +129,7 @@ const copying = computed(() => (props.copySettings && edit !== null && edit.edit
 			v-bind="tip(switchViewLabel(props.switchFrom), keyCap('toggle-view'))"
 			@click="emit('switchView')">
 			<template #icon>
-				<AppIcon name="stack" />
+				<ActionIcon name="stack" />
 			</template>
 			{{ switchViewLabel(props.switchFrom) }}
 		</NcActionButton>

@@ -61,3 +61,10 @@ export function latest(): LatestScan {
 		],
 	}
 }
+
+/** The last scan as the server sends it, with the etag of every photo file. */
+export function latestWithEtags(): LatestScan {
+	const scan = latest()
+	const tagged = (one: MemberFacts) => ({ ...one, etag: `e${one.fileId}` })
+	return { ...scan, copies: scan.copies.map((copy) => ({ ...copy, members: copy.members.map(tagged), originals: copy.originals.map((picture) => ({ members: picture.members.map(tagged) })) })) }
+}

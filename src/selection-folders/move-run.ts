@@ -9,7 +9,7 @@ import type { MovePhoto } from './trip-move-plan.ts'
 
 import { computed, ref, shallowRef } from 'vue'
 import { moveFailureOf } from '../logic/move-report.ts'
-import { CHUNK_LIMITS, requestChunks } from '../logic/request-chunks.ts'
+import { COUNTED_CHUNK_LIMITS, requestChunks } from '../logic/request-chunks.ts'
 import { RequestTimeoutError } from '../logic/timed-request.ts'
 import { moveJobTitle } from './selection-folders-move-text.ts'
 
@@ -69,7 +69,7 @@ export function useSelectionMove(deps: MoveRunDeps, onError: (error: unknown) =>
 		done.value = 0
 		report.value = null
 		const byLead = new Map(photos.map((photo) => [photo.files[0]?.fileId, photo]))
-		const chunks = requestChunks(photos.map((photo) => photo.files), deps.limits ?? CHUNK_LIMITS).map((chunk) => chunk.map((files) => byLead.get(files[0]?.fileId)!))
+		const chunks = requestChunks(photos.map((photo) => photo.files), deps.limits ?? COUNTED_CHUNK_LIMITS).map((chunk) => chunk.map((files) => byLead.get(files[0]?.fileId)!))
 		const kept: MoveKept[] = []
 		const undo: MoveRequestFile[][] = []
 		let moved = 0
@@ -113,7 +113,7 @@ export function useSelectionMove(deps: MoveRunDeps, onError: (error: unknown) =>
 		const pictures = report.value?.undo ?? []
 		let back = 0
 		let failed = 0
-		for (const chunk of requestChunks(pictures, deps.limits ?? CHUNK_LIMITS)) {
+		for (const chunk of requestChunks(pictures, deps.limits ?? COUNTED_CHUNK_LIMITS)) {
 			try {
 				const answers = (await deps.api.move(chunk)).map((files) => files.every((file) => moveFailureOf(file) === null))
 				back += answers.filter(Boolean).length

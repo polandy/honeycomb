@@ -4,7 +4,7 @@ import type { XmpCacheRow } from '../../../src/logic/xmp-cache.ts'
 
 import { describe, expect, it } from 'vitest'
 import { UNDECIDED } from '../../../src/logic/decision.ts'
-import { embeddedRow, pictureState, sidecarRow, staleSources, XMP_READER, xmpCacheSources } from '../../../src/logic/xmp-cache.ts'
+import { editlessSources, embeddedRow, pictureState, sidecarRow, staleSources, XMP_READER, xmpCacheSources } from '../../../src/logic/xmp-cache.ts'
 import { serializeXmp } from '../../../src/logic/xmp/serialize.ts'
 import { listingEntry, pictureOf } from './listing-entries.ts'
 import { CANONICAL_TIME, fixtureBytes, packetOf, seq } from './xmp/xmp-builders.ts'
@@ -60,9 +60,17 @@ describe('staleSources', () => {
 	// spec: XMP-006.7
 	it('keeps the sources without a row, with another ETag or read by an older reader', () => {
 		const sources = xmpCacheSources([pictureOf(listingEntry(4, '/P/C.JPG'), listingEntry(14, '/P/C.JPG.xmp')), pictureOf(listingEntry(5, '/P/D.JPG'), listingEntry(15, '/P/D.JPG.xmp')), pictureOf(listingEntry(6, '/P/E.JPG'), listingEntry(16, '/P/E.JPG.xmp')), pictureOf(listingEntry(7, '/P/F.JPG'), listingEntry(17, '/P/F.JPG.xmp'))])
-		const rows = byId(row(14, { etag: 'old' }), row(15, { reader: XMP_READER - 1 }), row(16))
+		const rows = byId(row(14, { etag: 'old' }), row(15, { reader: 2 }), row(16))
 
 		expect(staleSources(sources, rows).map(({ entry }) => entry.fileId)).toEqual([14, 15, 17])
+	})
+
+	// spec: XMP-006.7
+	it('reads again the row of a reader newer than this page\'s', () => {
+		const sources = xmpCacheSources([pictureOf(JPG, JPEG_SIDECAR)])
+
+		expect(staleSources(sources, byId(row(12, { reader: XMP_READER + 1 }))).map(({ entry }) => entry.fileId)).toEqual([12])
+		expect(editlessSources(sources, byId(row(12, { reader: XMP_READER + 1 })))).toEqual([])
 	})
 
 	// spec: XMP-006.7
@@ -181,12 +189,24 @@ describe('the edit of a picture', () => {
 		expect(embeddedRow(JPG, { result: 'read', bytes: EDITED })).toEqual(row(2, { kind: 'embedded' }))
 	})
 
-	// spec: EDIT-001.16, XMP-006.7
-	it('makes the rows of reader 3, which held none, stale', () => {
+	// spec: EDIT-001.16, XMP-006.15
+	it('is missing from a sidecar\'s row of reader 3, whose decision counts', () => {
 		const sources = xmpCacheSources([pictureOf(JPG, JPEG_SIDECAR)])
+		const idsOf = (rows: ReadonlyMap<number, XmpCacheRow>) => [staleSources(sources, rows), editlessSources(sources, rows)].map((found) => found.map(({ entry }) => entry.fileId))
 
-		expect(staleSources(sources, byId(row(12, { reader: 3 }))).map(({ entry }) => entry.fileId)).toEqual([12])
-		expect(staleSources(sources, byId(row(12, { reader: 4 })))).toEqual([])
+		expect(idsOf(byId(row(12, { reader: 3 })))).toEqual([[], [12]])
+		expect(idsOf(byId(row(12, { reader: 4 })))).toEqual([[], []])
+		expect(idsOf(byId(row(12, { reader: 3, etag: 'old' })))).toEqual([[12], []])
+		expect(idsOf(new Map())).toEqual([[12], []])
+	})
+
+	// spec: XMP-006.15
+	it('is not missed from an embedded XMP\'s row of reader 3, which never holds one', () => {
+		const sources = xmpCacheSources([pictureOf(JPG)])
+		const rows = byId(row(2, { kind: 'embedded', reader: 3 }))
+
+		expect(staleSources(sources, rows)).toEqual([])
+		expect(editlessSources(sources, rows)).toEqual([])
 	})
 
 	// spec: EDIT-001.16
