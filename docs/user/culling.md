@@ -140,7 +140,7 @@ Tap a tile to open the **loupe**: one photo full screen.
   its flag. *Reject* waits until the photo shows, so you never reject a photo you have not seen.
   On the last photo, *Next* or a flag opens the end card over the photo, its buttons inside it.
   While honeycomb still reads your folders, the card shows at once and fills in the next folder when
-  it is known.
+  it is known. It says "End of the library." only once every folder is read.
   In *Cull* it shows one bar of the folder's rejected, unflagged and picked photos with "n of m
   photos stay"; at the end of several folders opened together it reads "End of n folders." with
   the bar and *Back to the grid*. In *Browse*, over search results and
