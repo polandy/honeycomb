@@ -7,7 +7,7 @@ import type { EmbeddedXmpAnswer } from '../logic/embedded-xmp.ts'
 import type { ListingEntry } from '../logic/listing.ts'
 import type { Size } from '../logic/loupe-zoom.ts'
 import type { Picture } from '../logic/pairing.ts'
-import type { CountsOf, SidecarStep } from '../logic/sidecar-pass.ts'
+import type { CountsOf, PassCountsOf, SidecarStep } from '../logic/sidecar-pass.ts'
 import type { KnownSidecar, PlannedSave, SavedSidecar, SidecarEdit, SidecarFailure, SidecarFailureReason, SidecarLookupAnswer, SidecarSaveAnswer, SidecarSaveItem } from '../logic/sidecar-sync.ts'
 import type { Tag, TagChange } from '../logic/tag.ts'
 import type { XmpCacheRow, XmpCacheSource } from '../logic/xmp-cache.ts'
@@ -20,15 +20,19 @@ import { shallowRef } from 'vue'
 import { inParallel } from '../api/core.ts'
 import { DECISION_FIELDS, sameDecision, UNDECIDED } from '../logic/decision.ts'
 import { embeddedXmpSource } from '../logic/embedded-xmp.ts'
+import { foreignFields } from '../logic/foreign-fields.ts'
 import { seededSidecar } from '../logic/jpeg-seed.ts'
 import { rememberSidecar } from '../logic/known-sidecars.ts'
 import { NO_OWN_SAVES, recordSaves, withOwnSaves } from '../logic/own-saves.ts'
 import { memberIds } from '../logic/pairing.ts'
 import { inChunks, PACK_LIMITS } from '../logic/request-chunks.ts'
+import { withMembers } from '../logic/sidecar-etags.ts'
 import { failureOf, passOf, stepResult } from '../logic/sidecar-pass.ts'
-import { applySaves, isEditAlone, planSaves, savedSidecars, sidecarTraces, writeLookups } from '../logic/sidecar-sync.ts'
+import { applySaves, isEditAlone, isPair, planSaves, savedSidecars, sidecarTraces, writeLookups } from '../logic/sidecar-sync.ts'
 import { countedPictures, withCounts } from '../logic/stats-counts.ts'
 import { editlessSources, embeddedRow, pictureState, sidecarRow, staleSources, XMP_CACHE_KINDS, xmpCacheSources } from '../logic/xmp-cache.ts'
+import { decisionOfValues, sidecarDecision } from '../logic/xmp/decision.ts'
+import { readableXmp } from '../logic/xmp/parse.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 import { logger } from '../shared/logger.ts'
 import { readPictureEdit, readServerEdit } from './edit-read.ts'
@@ -64,6 +68,7 @@ const READS_BEHIND = 1
 export function useSidecarSync(api: SidecarApi, now: () => XmpTime, onFailed: (failed: SidecarFailure[]) => void, onSaved: (saved: SavedSidecar[]) => void = () => {}) {
 	const known = shallowRef(new Map<string, KnownSidecar>())
 	const knownRows = shallowRef<ReadonlyMap<number, XmpCacheRow>>(new Map())
+	const foreign = foreignFields(lastKnown)
 	let own = NO_OWN_SAVES
 	let waiting: Waiting[] = []
 	let passing = false
@@ -102,6 +107,12 @@ export function useSidecarSync(api: SidecarApi, now: () => XmpTime, onFailed: (f
 			}
 		}
 		return { decided, tagged, rows }
+	}
+
+	/** The sidecar's ETag and decision as last read or saved here. */
+	function lastKnown(fileId: number) {
+		const row = knownRows.value.get(fileId)
+		return row === undefined ? undefined : { etag: row.etag, ...decisionOfValues(row, true) }
 	}
 
 	/** Keeps the rows, which the XMP export counts its sidecars by; a row an older reader made of the same file version replaces none. */
@@ -211,9 +222,9 @@ export function useSidecarSync(api: SidecarApi, now: () => XmpTime, onFailed: (f
 		}
 	}
 
-	/** Writes the fields of each picture's decision, read when the write starts, to its sidecars as a delta; `paths` limits a picture to those sidecars, `counts` rides with its saves. */
-	function write(pictures: Pictures, decisionOf: (picture: Picture<ListingEntry>) => Decision, fields: readonly DecisionField[] = DECISION_FIELDS, paths?: Paths, counts?: CountsOf) {
-		return queued({ pictures, decisionOf, fields, tags: null, paths, counts })
+	/** Writes the fields of each picture's decision, read when the write starts, to its sidecars as a delta; `paths` limits a picture to those sidecars, `counts` rides with its saves, `undoes` makes it an undo of the step that wrote those values. */
+	function write(pictures: Pictures, decisionOf: (picture: Picture<ListingEntry>) => Decision, fields: readonly DecisionField[] = DECISION_FIELDS, paths?: Paths, counts?: CountsOf, undoes?: (picture: Picture<ListingEntry>) => Decision) {
+		return queued({ pictures, decisionOf, fields, undoes, tags: null, paths, counts })
 	}
 
 	/** Writes the tag change to each picture's sidecars, applied to their tags when the write starts; `paths` limits a picture to those sidecars, `counts` rides with its saves. */
@@ -250,6 +261,10 @@ export function useSidecarSync(api: SidecarApi, now: () => XmpTime, onFailed: (f
 			next.delete(path)
 		} else {
 			rememberSidecar(next, picture, path, sidecar)
+			const packet = sidecar.saved === null ? null : readableXmp(sidecar.saved.bytes)
+			if (sidecar.saved !== null && packet !== null) {
+				foreign.met(sidecar.fileId, sidecar.saved.etag, sidecarDecision(packet, isPair(picture)))
+			}
 		}
 		known.value = next
 	}
@@ -292,12 +307,12 @@ export function useSidecarSync(api: SidecarApi, now: () => XmpTime, onFailed: (f
 		first.changed.filter(({ picture, path }) => !asRead.has(picture) || (merges(picture) && (merging.paths.get(picture)?.has(path) ?? true)))
 			.forEach(({ picture, path }) => again.set(picture, (again.get(picture) ?? new Set()).add(path)))
 		const editAgain = (picture: Picture<ListingEntry>) => (merges(picture) ? merging.editOf(picture) : editOf(picture))
-		const second = await round([...again.keys()], editAgain, (picture) => (first.counted.has(picture) ? {} : countsOf(picture)), again)
+		const second = await round([...again.keys()], editAgain, (picture, spared) => (first.counted.has(picture) ? {} : countsOf(picture, spared)), again)
 		steps.forEach(({ onTraces }) => [first, second].forEach(({ traces }) => onTraces?.(traces)))
 		const changed = (saves: readonly PlannedSave[]) => saves.map(({ path, picture }) => ({ path, picture, reason: 'changed' as const }))
 		const refused = changed(first.changed.filter(({ picture }) => asRead.has(picture)))
 		const unmerged = changed(second.changed)
-		const failed = [...first.failed, ...second.failed, ...unmerged].map((failure) => failureOf(failure, editAgain(failure.picture)))
+		const failed = [...first.failed.filter(({ picture, path }) => again.get(picture)?.has(path) !== true), ...second.failed, ...unmerged].map((failure) => failureOf(failure, editAgain(failure.picture)))
 		const reported = failed.filter(({ picture }) => (!asRead.has(picture) || merges(picture)) && !isEditAlone(editAgain(picture)))
 		if (reported.length > 0) {
 			onFailed(reported)
@@ -306,15 +321,16 @@ export function useSidecarSync(api: SidecarApi, now: () => XmpTime, onFailed: (f
 	}
 
 	/** Reads the sidecars honeycomb holds no bytes of, merges the edits and saves them with the counts in one request each. */
-	async function round(pictures: Pictures, editOf: EditOf, countsOf: CountsOf, paths?: Paths) {
+	async function round(pictures: Pictures, editOf: EditOf, countsOf: PassCountsOf, paths?: Paths) {
 		const answers = await lookUp(pictures.flatMap((picture) => writeLookups(picture, known.value, paths?.get(picture))), (ids) => api.lookupSidecars(ids, sizesOf(pictures)), 'Could not look up the sidecars to write')
 		const embeddedIds = pictures.flatMap((picture) => embeddedXmpSource(picture, known.value)?.fileId ?? [])
 		const embedded = await lookUp(embeddedIds, api.lookupEmbeddedXmp, 'Could not look up the embedded XMP to write')
 		const time = now()
-		const planned = pictures.map((picture) => planSaves(picture, editOf(picture), known.value, answers, time, paths?.get(picture), embedded))
+		const planned = pictures.map((picture) => planSaves(picture, editOf(picture), known.value, answers, time, paths?.get(picture), embedded, foreign))
 		planned.flatMap(({ failed }) => failed).filter(({ reason }) => reason === 'selfCheck')
 			.forEach(({ picture }) => logger.error('A written sidecar does not read back as merged; it is not sent', { fileIds: memberIds(picture) }))
-		const saves = withCounts(planned.flatMap(({ saves }) => saves), countsOf)
+		const spared = new Map(planned.flatMap(({ failed }) => failed).flatMap(({ picture, stated }) => (stated === undefined ? [] : [[picture, stated] as const])))
+		const saves = withMembers(withCounts(planned.flatMap(({ saves }) => saves), (picture) => countsOf(picture, spared.get(picture) ?? {})))
 		const saved = await save(saves)
 		return { failed: [...planned.flatMap(({ failed }) => failed), ...saved.failed], changed: saved.changed, counted: saved.counted, traces: saved.traces }
 	}

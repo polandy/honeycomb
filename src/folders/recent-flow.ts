@@ -28,6 +28,8 @@ export interface RecentCull {
 	/** Whether the open cull's decided count can be shown (DECISIONS-002.26). */
 	readonly count?: () => CountState
 	readonly pairing: () => PairingSettings
+	/** Decides the steps of the open cull that wait for a sidecar read, before another cull replaces it (XMP-008.24). */
+	readonly settleSteps?: () => Promise<void>
 }
 
 /** How a folder set under *Recent* opens; apart from `RecentCull`, since it needs the resume flow. */
@@ -103,6 +105,7 @@ export function useRecent(api: ResumeApi, source: FolderListing, cull: RecentCul
 			}
 			const { listings } = await source.list(folderSet, null, { pairing: cull.pairing(), signal, onListed })
 			const { entries, access } = await source.counts({ listings, pairing: cull.pairing() })
+			await cull.settleSteps?.()
 			if (!signal.aborted) {
 				openCull(folderSet, entries, access)
 				opened()

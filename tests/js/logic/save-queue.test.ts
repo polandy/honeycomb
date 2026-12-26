@@ -309,6 +309,38 @@ describe('saveQueue', () => {
 	})
 
 	// spec: XMP-008.20
+	it.each([['fill it', 0, 402], ['pass it by one byte', 1, 401]])('measures the rows and requests as they are sent when they %s', (_name, over, fitting) => {
+		const sender = fakeSender()
+		const envelope = 100
+		// 402 rows go in two requests, so two envelopes count.
+		const last = KEEPALIVE_QUOTA - 2 * envelope - 401 * 10 + over
+		const save = saveQueue(sender.send, { key: byFileId, rowBytes: ({ fileId }) => (fileId === 403 ? last : 10), requestBytes: envelope })
+
+		void save([{ fileId: 1, value: 'a' }])
+		void save(Array.from({ length: 402 }, (_, index) => ({ fileId: index + 2, value: 'w' })))
+		save.flushNow()
+
+		const [first, second, again] = sender.sent.slice(1)
+		expect([first!.length, second!.length]).toEqual([KEEPALIVE_ROWS, fitting - KEEPALIVE_ROWS])
+		expect(again).toBeUndefined()
+	})
+
+	// spec: XMP-008.20
+	it('counts the envelope of a repeated save against what the waiting rows left', () => {
+		const repeats = (requestBytes: number) => {
+			const sender = fakeSender()
+			const save = saveQueue(sender.send, { key: byFileId, rowBytes: () => KEEPALIVE_QUOTA / 4, requestBytes })
+			void save([{ fileId: 1, value: 'a' }])
+			void save([{ fileId: 2, value: 'b' }])
+			save.flushNow()
+			return sender.sent.slice(2)
+		}
+
+		expect(repeats(KEEPALIVE_QUOTA / 4)).toEqual([[{ fileId: 1, value: 'a' }]])
+		expect(repeats(KEEPALIVE_QUOTA / 4 + 1)).toEqual([])
+	})
+
+	// spec: XMP-008.20
 	it('answers a split flush with the rows of the part that failed', async () => {
 		const sender = fakeSender()
 		const save = saveQueue(sender.send, { key: byFileId })

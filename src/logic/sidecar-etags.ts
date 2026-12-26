@@ -3,16 +3,18 @@
 import type { ListingEntry } from './listing.ts'
 import type { Picture } from './pairing.ts'
 import type { PictureId } from './picture-id.ts'
+import type { PlannedSave } from './sidecar-sync.ts'
 import type { XmpCacheRow } from './xmp-cache.ts'
 
 import { parseFileName } from './file-name.ts'
 import { pictureMembers } from './pairing.ts'
 import { isMemberSidecar } from './sidecars.ts'
 
-/** A sidecar ETag to record on a member's row (ADR 0056). */
+/** A sidecar ETag to record on a member's row, or `recorded` there by the sidecar's save (ADR 0056). */
 export interface SidecarEtagItem {
 	readonly fileId: PictureId
 	readonly sidecarEtag: string | null
+	readonly recorded?: true
 }
 
 /** A sidecar a save wrote, with the picture, its file id and its new ETag. */
@@ -21,6 +23,8 @@ export interface SavedEtag {
 	readonly path: string
 	readonly fileId: PictureId
 	readonly etag: string
+	/** The members whose row the save recorded the ETag on. */
+	readonly recorded?: readonly PictureId[]
 }
 
 /** The member's sidecar among the paths: `<member file>.xmp`, else the picture's shared `<base>.xmp` (ADR 0056). */
@@ -30,17 +34,31 @@ function memberSidecar(picture: Picture<ListingEntry>, member: ListingEntry, pat
 	return (files.find(({ file }) => isMemberSidecar(file, memberName)) ?? files.find(({ file }) => isMemberSidecar(file, picture.baseName)))?.path
 }
 
-/** The ETag each member's sidecar got from the saves, in one list (XMP-003.45). */
-export function savedEtags<S extends SavedEtag>(saved: readonly S[]): SidecarEtagItem[] {
-	const pictures = [...new Set(saved.map(({ picture }) => picture))]
+/** Each member whose sidecar is among the saves, with its save (XMP-003.45). */
+function memberSaves<S extends { readonly picture: Picture<ListingEntry>, readonly path: string }>(saves: readonly S[]): { member: ListingEntry, save: S }[] {
+	const pictures = [...new Set(saves.map(({ picture }) => picture))]
 	return pictures.flatMap((picture) => {
-		const ofPicture = saved.filter((each) => each.picture === picture)
+		const ofPicture = saves.filter((each) => each.picture === picture)
 		const paths = [...picture.sidecars.map(({ path }) => path), ...ofPicture.map(({ path }) => path)]
 		return pictureMembers(picture).flatMap((member) => {
 			const path = memberSidecar(picture, member, paths)?.toLowerCase()
 			const save = ofPicture.find((each) => each.path.toLowerCase() === path)
-			return save === undefined ? [] : [{ fileId: member.fileId, sidecarEtag: save.etag }]
+			return save === undefined ? [] : [{ member, save }]
 		})
+	})
+}
+
+/** The ETag each member's sidecar got from the saves, in one list (XMP-003.45). */
+export function savedEtags<S extends SavedEtag>(saved: readonly S[]): SidecarEtagItem[] {
+	return memberSaves(saved).map(({ member: { fileId }, save: { etag, recorded } }) => ({ fileId, sidecarEtag: etag, ...(recorded?.includes(fileId) === true ? { recorded: true as const } : {}) }))
+}
+
+/** The saves, each naming the members whose sidecar it writes, so the server records the new ETag with it (XMP-003.45). */
+export function withMembers(saves: readonly PlannedSave[]): PlannedSave[] {
+	const ofMembers = memberSaves(saves)
+	return saves.map((each) => {
+		const members = ofMembers.filter(({ save }) => save === each).map(({ member }) => member.fileId)
+		return members.length === 0 ? each : { ...each, item: { ...each.item, members } }
 	})
 }
 

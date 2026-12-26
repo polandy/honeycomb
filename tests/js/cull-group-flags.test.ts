@@ -32,14 +32,29 @@ describe('cullGroupFlags', () => {
 	})
 
 	// spec: LOUPE-005.18
-	it('shows a saved flag in the cull on the JPEG and the RAW, without an undo step', async () => {
+	it('shows a flag of the group in the cull on the JPEG and the RAW, without an undo step', async () => {
 		const { cull, pair, shown, flags } = await cullWithPair()
 
-		flags.saved([{ members: [3], state: { flag: 'rejected', keepRaw: true } }, { members: [999], state: { flag: 'rejected', keepRaw: false } }])
+		flags.show([{ members: [3], state: { flag: 'rejected', keepRaw: true } }, { members: [999], state: { flag: 'rejected', keepRaw: false } }])
 
 		expect(shown.map((ids) => ids.toSorted((a, b) => a - b))).toEqual([[2, 3]])
 		expect(cull.decisionOf(pair)).toMatchObject({ flag: 'rejected', keepRaw: true })
 		expect(cull.decisionOf(cull.pictureOf(1)!).flag).toBe('unflagged')
 		expect(cull.undoable.value).toBe(false)
+	})
+	// spec: LOUPE-005.17, LOUPE-005.18
+	it('puts a flag back only while the cull still shows the one the group gave', async () => {
+		const { cull, pair, flags } = await cullWithPair()
+		const rejected = { flag: 'rejected', keepRaw: false } as const
+		const unflagged = { flag: 'unflagged', keepRaw: false } as const
+		flags.show([{ members: [3], state: rejected }])
+
+		flags.show([{ members: [3], state: unflagged, instead: { ...rejected, keepRaw: true } }])
+		expect(cull.decisionOf(pair).flag).toBe('rejected')
+		flags.show([{ members: [3], state: unflagged, instead: rejected }])
+		expect(cull.decisionOf(pair).flag).toBe('unflagged')
+		cull.decide({ kind: 'flag', flag: 'picked' }, [pair])
+		flags.show([{ members: [3], state: unflagged, instead: rejected }])
+		expect(cull.decisionOf(pair).flag).toBe('picked')
 	})
 })

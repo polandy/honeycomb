@@ -2,12 +2,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { Flag } from '../logic/decision.ts'
 import type { FlagState, HeldFlag } from '../logic/flag-settle.ts'
-import type { FlagChange, FlagTarget, GroupFlagItem, GroupFlagStep } from '../logic/lookalike-flags.ts'
+import type { FlagChange, FlagTarget, GroupFlagAnswer, GroupFlagItem, GroupFlagStep } from '../logic/lookalike-flags.ts'
 import type { ToastAction } from '../shared/toast.ts'
 
 import { ref, shallowRef } from 'vue'
 import { CLEARED } from '../logic/decision-change.ts'
-import { changesNaming, flagStep, pickRestStep, pictureFlag, reversed, stepItems } from '../logic/lookalike-flags.ts'
+import { changesNaming, flagStep, pickRestStep, pictureFlag, reversed, sameState, stepItems } from '../logic/lookalike-flags.ts'
+import { unansweredFlags } from '../logic/unanswered-flags.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 import { t } from '../shared/l10n.ts'
 import { logger } from '../shared/logger.ts'
@@ -19,22 +20,30 @@ export const FLAGS_PHASE = { READING: 'reading', READY: 'ready', FAILED: 'failed
 /** One of the phases. */
 export type FlagsPhase = typeof FLAGS_PHASE[keyof typeof FLAGS_PHASE]
 
-/** A picture's members with the state the cull now shows. */
-export interface SavedFlag {
+/** A picture's members with the state to show; `instead` limits it to a picture that still shows that state. */
+export interface ShownFlag {
 	readonly members: readonly number[]
 	readonly state: FlagState
+	readonly instead?: FlagState
+}
+
+/** A step to undo, null once nothing of it was saved, and the one before it. */
+interface Undoable {
+	step: GroupFlagStep | null
+	readonly before: Undoable | null
+	takenBack: boolean
 }
 
 /** What the group's flags read and save through, and whom they tell. */
 export interface LookalikeFlagsContext {
 	/** The flag rows the server holds of the files (DECISIONS-001.45). */
 	readonly lookup: (fileIds: readonly number[]) => Promise<HeldFlag[]>
-	/** Saves whole states, answering the saved and the skipped ids (DECISIONS-001.23). */
-	readonly save: (items: readonly GroupFlagItem[]) => Promise<{ readonly saved: readonly number[], readonly skipped: readonly { readonly fileId: number }[] }>
+	/** Queues whole states behind the saves of the cull, called at once for every step (XMP-008.27). */
+	readonly save: (items: readonly GroupFlagItem[]) => Promise<GroupFlagAnswer>
 	/** The open cull's own state of a picture it holds, else null. */
 	readonly held: (fileId: number) => FlagState | null
-	/** Shows saved states in the open cull, without a step there. */
-	readonly saved: (flags: readonly SavedFlag[]) => void
+	/** Shows states in the open cull, without a step there. */
+	readonly show: (flags: readonly ShownFlag[]) => void
 	readonly toast: (message: string, action: ToastAction | null) => void
 	readonly toastError: (message: string, action: ToastAction | null) => void
 }
@@ -43,22 +52,32 @@ export interface LookalikeFlagsContext {
 export function useLookalikeFlags(context: LookalikeFlagsContext) {
 	const phase = ref<FlagsPhase>(FLAGS_PHASE.READING)
 	const states = shallowRef(new Map<number, FlagState>())
+	const unanswered = unansweredFlags()
 	let reads = 0
-	let latest: GroupFlagStep | null = null
+	let latest: Undoable | null = null
 	let work: Promise<void> = Promise.resolve()
 
-	/** Queues work after what runs, so steps save in order. */
-	const queued = (job: () => Promise<void>): Promise<void> => (work = work.then(job))
+	/** Keeps the steps under way until they are answered. */
+	function tracked(job: Promise<void>): Promise<void> {
+		work = Promise.all([work, job]).then(() => undefined)
+		return job
+	}
 
-	/** Shows each change's state after it, or before it when `back`. */
-	function show(changes: readonly FlagChange[], back = false) {
-		const next = new Map(states.value)
-		changes.forEach((change) => next.set(change.target.fileId, back ? change.before : change.after))
-		states.value = next
+	/** Shows each change's state after it, here and in the cull. */
+	function show(changes: readonly FlagChange[]) {
+		states.value = new Map([...states.value, ...changes.map(({ target, after }) => [target.fileId, after] as const)])
+		context.show(changes.map(({ target, after }) => ({ members: target.members, state: after })))
 	}
 
 	/** The state of a target as the group shows it. */
 	const stateOf = (target: Pick<FlagTarget, 'fileId'>): FlagState => states.value.get(target.fileId) ?? CLEARED
+
+	/** Shows each change's state before it again, where the picture still shows the one after it. */
+	function putBack(changes: readonly FlagChange[]) {
+		const still = changes.filter(({ target, after }) => sameState(stateOf(target), after))
+		states.value = new Map([...states.value, ...still.map(({ target, before }) => [target.fileId, before] as const)])
+		context.show(changes.map(({ target, before, after }) => ({ members: target.members, state: before, instead: after })))
+	}
 
 	/** Reads the targets' flags, the cull's own for those it holds; a later read drops an older one. */
 	async function read(targets: readonly FlagTarget[]): Promise<void> {
@@ -79,56 +98,59 @@ export function useLookalikeFlags(context: LookalikeFlagsContext) {
 		}
 	}
 
-	/** Saves a step already shown; puts back what was not saved and answers the saved rest, an undo step when `undoable`. */
-	async function run(step: GroupFlagStep, undoable: boolean): Promise<GroupFlagStep | null> {
-		let skippedIds: number[]
-		try {
-			skippedIds = (await context.save(stepItems(step))).skipped.map((item) => item.fileId)
-		} catch (error) {
-			logger.error('Could not save the flags of the similar photos', { error })
-			show(step.changes, true)
-			context.toastError(flagsFailedText(), null)
-			return null
+	/** Saves a step already shown, queued at once; puts back what was not saved and answers the saved rest, an undo step when `undoable` is given. */
+	async function run(step: GroupFlagStep, undoable: Undoable | null): Promise<GroupFlagStep | null> {
+		const number = unanswered.sent(step.changes)
+		const { failed, skipped } = await context.save(stepItems(step))
+		const lost = changesNaming(step, [...failed, ...skipped])
+		const back = unanswered.answered(step.changes, number, lost)
+		if (back.length > 0) {
+			putBack(back)
 		}
-		const skipped = changesNaming(step, skippedIds)
-		show(skipped, true)
-		const kept = step.changes.filter((change) => !skipped.includes(change))
+		const kept = step.changes.filter((change) => !lost.includes(change))
 		const done = kept.length === 0 ? null : { picked: kept.some((change) => change.target === step.picked) ? step.picked : null, changes: kept }
-		if (done !== null) {
-			context.saved(kept.map((change) => ({ members: change.target.members, state: change.after })))
-		}
-		const undo = undoable && done !== null ? { label: t('honeycomb', 'Undo'), run: () => fireAndLog(queued(takeBack), 'take back the latest flag step of the group') } : null
-		if (skipped.length > 0) {
-			context.toastError(flagsSkippedText(skipped.length), undo)
-		} else if (done !== null) {
-			context.toast(undoable ? stepText(done) : undoneText(reversed(done)), undo)
+		const undo = undoable !== null && done !== null ? { label: t('honeycomb', 'Undo'), run: () => fireAndLog(takeBack(), 'take back the latest flag step of the group') } : null
+		if (failed.length > 0) {
+			context.toastError(flagsFailedText(), undo)
+		} else if (lost.length > 0) {
+			context.toastError(flagsSkippedText(lost.length), undo)
+		} else if (done !== null && undoable?.takenBack !== true) {
+			context.toast(undoable !== null ? stepText(done) : undoneText(reversed(done)), undo)
 		}
 		return done
 	}
 
-	/** Shows a new step at once and saves it after the steps under way; it becomes the latest to undo. */
+	/** Shows a new step and queues its save at once; it becomes the latest to undo. */
 	function start(step: GroupFlagStep | null): Promise<void> {
 		if (step === null) {
 			return work
 		}
+		const undoable: Undoable = { step, before: latest, takenBack: false }
+		latest = undoable
 		show(step.changes)
-		return queued(async () => {
-			latest = await run(step, true) ?? latest
-		})
+		return tracked(run(step, undoable).then((done) => void (undoable.step = done)))
 	}
 
-	/** Takes back the latest step once; a failed undo keeps it. */
-	async function takeBack(): Promise<void> {
-		const step = latest
+	/** Takes back the latest step once, also while its save is unanswered; a failed undo keeps it. */
+	function takeBack(): Promise<void> {
+		let undoable = latest
+		while (undoable !== null && undoable.step === null) {
+			undoable = undoable.before
+		}
 		latest = null
-		if (step === null) {
-			return
+		if (undoable === null || undoable.step === null) {
+			return work
 		}
-		const back = reversed(step)
+		const taken = undoable
+		taken.takenBack = true
+		const back = reversed(undoable.step)
 		show(back.changes)
-		if (await run(back, false) === null) {
-			latest = step
-		}
+		return tracked(run(back, null).then((done) => {
+			if (done === null) {
+				taken.takenBack = false
+				latest ??= taken
+			}
+		}))
 	}
 
 	return {
@@ -140,7 +162,7 @@ export function useLookalikeFlags(context: LookalikeFlagsContext) {
 		/** Picks the focused picture, or none, and rejects the others (LOUPE-005.14). */
 		pickRest: (focused: FlagTarget | null, others: readonly FlagTarget[]) => start(pickRestStep(focused === null ? null : { target: focused, before: stateOf(focused) }, others.map((target) => ({ target, before: stateOf(target) })))),
 		/** Takes back the latest step once (LOUPE-005.15). */
-		undo: () => queued(takeBack),
+		undo: takeBack,
 		/** Waits for the steps under way. */
 		settled: () => work,
 	}

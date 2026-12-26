@@ -17,6 +17,7 @@ final readonly class ExistingSidecar {
 	 * @param int<0, max> $size
 	 * @param list<StatsCount> $counts what the browser counts once the save succeeds (STATS-001.36)
 	 * @param bool $foreign whether it holds data of digiKam or darktable (STATS-001.38)
+	 * @param list<int> $members the photos whose sidecar it is, to record its new ETag for (ADR 0056)
 	 */
 	public function __construct(
 		public int $fileId,
@@ -25,6 +26,7 @@ final readonly class ExistingSidecar {
 		public string $bytes,
 		public array $counts = [],
 		public bool $foreign = false,
+		public array $members = [],
 	) {
 	}
 }

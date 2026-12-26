@@ -125,6 +125,20 @@ describe('FolderPicker', () => {
 		expect(confirmButton(picker).attributes('aria-disabled')).toBeUndefined()
 	})
 
+	// spec: XMP-008.24
+	it('turns busy at once when confirmed, and confirms only once', async () => {
+		const picker = await mountPicker()
+		await tick(picker, 'Trip')
+		await settleAll(picker)
+
+		await confirmButton(picker).trigger('click')
+		expect(confirmButton(picker).text()).toBe(`${MARK}Opening…`)
+		expect(confirmButton(picker).attributes('aria-busy')).toBe('true')
+		await confirmButton(picker).trigger('click')
+
+		expect(picker.wrapper.emitted('confirm')).toHaveLength(1)
+	})
+
 	// spec: LISTING-003.6
 	it('counts the photos as the pairing settings pair them', async () => {
 		const picker = await mountPicker(null, { ...DEFAULT_PAIRING_SETTINGS, rawExtensions: ['nef'], renderedExtensions: ['cr3'] })

@@ -5,7 +5,7 @@ import type { EditWrite } from '../../../src/logic/xmp/edit-merge.ts'
 
 import { describe, expect, it } from 'vitest'
 import { UNDECIDED } from '../../../src/logic/decision.ts'
-import { failureOf, passOf } from '../../../src/logic/sidecar-pass.ts'
+import { failureOf, passOf, stepResult } from '../../../src/logic/sidecar-pass.ts'
 import { listingEntry, pictureOf } from './listing-entries.ts'
 
 const PICTURE = pictureOf(listingEntry(1, '/P/A.JPG'))
@@ -70,5 +70,47 @@ describe('failureOf with an edit', () => {
 
 		expect(failureOf(failure, { edit: exposed(1) })).toEqual(failure)
 		expect(failureOf(failure, { edit: exposed(1), decision: { rating: 4 } })).toEqual({ ...failure, fields: ['rating'] })
+	})
+})
+
+describe('passOf with an undo', () => {
+	const rated = (rating: number) => () => ({ ...UNDECIDED, rating })
+	const decide = (rating: number) => step({ decisionOf: rated(rating), fields: ['rating'] })
+	const undo = (from: number, to: number) => step({ decisionOf: rated(to), fields: ['rating'], undoes: rated(from) })
+	const edit = (...steps: SidecarStep[]) => passOf(steps).editOf(PICTURE)
+
+	// spec: XMP-003.61
+	it('expects in the sidecar what the first undone step wrote, unless a decision follows', () => {
+		expect(edit(undo(3, 0))).toEqual({ decision: { rating: 0 }, expected: { rating: 3 } })
+		expect(edit(undo(4, 3), undo(3, 0))).toEqual({ decision: { rating: 0 }, expected: { rating: 4 } })
+		expect(edit(undo(3, 0), decide(2))).toEqual({ decision: { rating: 2 } })
+		expect(edit(undo(3, 0), decide(2), undo(2, 0))).toEqual({ decision: { rating: 0 }, expected: { rating: 3 } })
+	})
+
+	// spec: XMP-003.61
+	it('expects the value it goes back to when the undone step was never written', () => {
+		expect(edit(decide(3), undo(3, 0))).toEqual({ decision: { rating: 0 }, expected: { rating: 0 } })
+	})
+
+	// spec: XMP-003.61
+	it('guards each field on its own and a decision not at all', () => {
+		const label = step({ decisionOf: rated(0), fields: ['colourLabel'] })
+
+		expect(edit(undo(3, 0), label)).toEqual({ decision: { rating: 0, colourLabel: null }, expected: { rating: 3 } })
+		expect(edit(decide(2))).toEqual({ decision: { rating: 2 } })
+	})
+})
+
+describe('a field changed elsewhere', () => {
+	const failure = { path: '/P/A.JPG.xmp', picture: PICTURE, reason: 'changedElsewhere' as const, stated: { rating: 5 } }
+
+	// spec: XMP-003.61
+	it('fails the steps that wrote the field, not those beside them', () => {
+		const written = (rest: Partial<SidecarStep>) => stepResult(step(rest), [failure]).written
+
+		expect(written({ decisionOf: () => UNDECIDED, fields: ['rating'] })).toBe(0)
+		expect(written({ decisionOf: () => UNDECIDED })).toBe(0)
+		expect(written({ decisionOf: () => UNDECIDED, fields: ['colourLabel'] })).toBe(1)
+		expect(written({ tags: KIDS })).toBe(1)
 	})
 })

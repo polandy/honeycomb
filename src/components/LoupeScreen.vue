@@ -115,10 +115,10 @@ const groupPhoto = computed(() => {
 watch(photoLoupe, (instance) => instance === null && lookalikeGroup.close())
 /** The preview of a file of the look-up's answer, versioned by its etag. */
 const previewOf = (fileId: number, etag: string) => imageUrl(fileId, PREVIEW_TIER, etagVersion(etag))
-/** The flags of the group's similar photos; the open cull's own state for a photo it holds, and the cull shows what the group saved (LOUPE-005.13–.18). */
+/** The flags of the group's similar photos; the open cull's own state for a photo it holds, and the cull shows and saves what the group sets (LOUPE-005.13–.18). */
 const groupFlags = useLookalikeFlags({
 	lookup: (fileIds) => flagApi.lookup(fileIds),
-	save: (items) => flagApi.save(items),
+	save: cull.saveFlags,
 	...cullGroupFlags(cull),
 	toast: (message, action) => void toast(message, action),
 	toastError: (message, action) => void toastError(message, action),
