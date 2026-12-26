@@ -115,4 +115,50 @@ fresh
 commit 'docs: a page' docs/user/a.md
 expect 'docs-only branch' pass
 
+# A push to an open UI pull request starts the screenshots check, so the images must be there first.
+stub=$(mktemp -d)
+trap 'cleanup; rm -rf "${stub:?}"' EXIT
+cat >"$stub/gh" <<'STUB'
+#!/usr/bin/env bash
+[ -z "${GH_FAILS-}" ] || exit 1
+case "$*" in
+  'pr list '*) printf '%s\n' "${GH_PR-}" ;;
+  *'--json body '*) printf '%s\n' "${GH_BODY-}" ;;
+  *'--json comments '*) printf '%s\n' "${GH_COMMENTS-}" ;;
+  *) exit 1 ;;
+esac
+STUB
+printf '#!/usr/bin/env bash\nprintf "200 image/png"\n' >"$stub/curl"
+chmod +x "$stub/gh" "$stub/curl"
+export PATH="$stub:$PATH"
+shot=$'## Screenshots\n![a](https://example.org/a.png)'
+ui() {
+  fresh
+  commit 'test(grid): cover the thing' tests/js/a.test.ts
+  commit 'feat(grid): the thing' src/a.vue docs/user/a.md
+}
+pushed() { git_ update-ref refs/remotes/origin/topic HEAD; }
+
+ui
+GH_FAILS=1 expect 'UI branch never pushed asks no one' pass
+
+ui
+pushed
+GH_PR='' expect 'pushed UI branch without a pull request' pass
+GH_PR=7 expect 'open UI pull request without screenshots' fail
+if ! grep -qF "no '## Screenshots' section" "$work/out"; then
+  echo 'FAIL open UI pull request without screenshots: the output does not say what is missing'
+  cat "$work/out"
+  failed=1
+fi
+GH_PR=7 GH_BODY=$shot expect 'open UI pull request with screenshots in the description' pass
+GH_PR=7 GH_COMMENTS=$shot expect 'open UI pull request with screenshots in a comment' pass
+GH_FAILS=1 expect 'pushed UI branch and the pull request cannot be read' fail
+
+fresh
+commit 'test(grid): cover the thing' tests/js/a.test.ts
+commit 'feat(grid): the thing' src/a.ts docs/user/a.md
+pushed
+GH_FAILS=1 expect 'pushed branch without UI asks no one' pass
+
 exit $failed
