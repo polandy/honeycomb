@@ -155,6 +155,16 @@ describe('the export of several photos', () => {
 		expect(order).not.toContain('load IMG_3')
 	})
 
+	// spec: EDIT-008.19
+	it('names a photo of a share without download and exports the rest', async () => {
+		const { start } = setup({ load: { IMG_1: () => new ExportLoadError('no-download') } })
+		const result = await start([photo(1), photo(2)])
+
+		expect(failuresOf(result)).toEqual(['IMG_1: The photo is in a share without download, or it is gone'])
+		expect(namesOf(result)).toEqual(['IMG_2-export.jpg'])
+		expect(result.ended).toBe(false)
+	})
+
 	// spec: EDIT-008.16
 	it('ends when the edit cannot be read without a connection', async () => {
 		const { start } = setup({}, { read: async () => ({ failed: 'unreachable' }) })
