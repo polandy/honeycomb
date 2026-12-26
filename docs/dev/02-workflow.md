@@ -54,8 +54,11 @@ during a task becomes an issue as above.
     permission. The mapper SQL and the sidecar save also run against SQLite, MariaDB and PostgreSQL
     and the real files inside the newest Nextcloud image e2e runs on (`tests/php-db/`,
     `scripts/php-db-tests.sh`). `HONEYCOMB_DB=mariadb|postgres`
-    picks the engine locally (`scripts/database.sh`); `scripts/verify.sh` stays on SQLite, CI
-    runs the matrix. The raw `oc_filecache` queries of `FileCacheLibrary` are the canary of
+    picks the engine locally (`scripts/database.sh`); `scripts/verify.sh` stays on SQLite, CI runs
+    the matrix, each engine in two jobs to stay inside the job limit: `SchemaUpgradeTest`
+    (`upgrade`) and every other test (`rest`), the same filter once selecting and once excluding. A
+    job turns red when the two filters differ, when the matrix does not have six jobs or when its
+    filter selects no test. The raw `oc_filecache` queries of `FileCacheLibrary` are the canary of
     ADR 0049: `scripts/php-db-tests.sh` runs their group `canary` in the other Nextcloud image too,
     so a changed column fails on every version CI covers. Arguments go to PHPUnit: `--group bench`
     runs the measurements the default run leaves out.
@@ -94,9 +97,8 @@ during a task becomes an issue as above.
     It blocks in the nightly `mutation-safety` job and, in CI, as two parallel jobs on a pull
     request that touches those paths or their tests (`scripts/ci-changes.sh`, group `safety`):
     `mutation-safety-php` runs `scripts/mutation.sh safety-php` and `mutation-safety-ts` runs
-    `safety-ts`, with the same floors and both feeding the `CI gate`. That path
-    filter does not list `lib/Service/Export` yet, so a change there alone is measured by the
-    nightly job only. An equivalent mutant is annotated with a one-line reason:
+    `safety-ts`, with the same floors and both feeding the `CI gate`. An equivalent mutant is
+    annotated with a one-line reason:
     `// Stryker disable next-line <mutator>: <reason>` in TypeScript, an
     `ignoreSourceCodeByRegex` entry with its comment in `infection-safety.json5` for PHP.
   - **The scale budgets** (`tests/php-db/ListingScaleTest.php`, group `scale`,
