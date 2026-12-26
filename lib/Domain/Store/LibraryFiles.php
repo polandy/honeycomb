@@ -13,7 +13,7 @@ use OCP\Files\Folder;
 /** The folders of a library root, their photo files and the decisions on them, read from the file cache (FOLDERS-005). */
 interface LibraryFiles {
 	/**
-	 * The root and every folder below it on its own storage, hidden ones left out, in path order.
+	 * The root and every folder below it on its own storage, hidden ones and those a Team folder's advanced permissions deny the user left out, in path order.
 	 * @return list<LibraryFolder>
 	 */
 	public function folders(Folder $root): array;

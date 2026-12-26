@@ -138,6 +138,29 @@ final class SidecarWriterFilesTest extends DbTestCase {
 		$this->assertSame(['IMG_0001.NEF', 'IMG_0001.NEF.xmp', self::PART, 'IMG_0002.JPG'], $this->stored($theirs));
 	}
 
+	/** @return array<string, array{int<0, 31>, SidecarResult, string}> */
+	public static function singleFileShares(): array {
+		return [
+			'read only' => [Constants::PERMISSION_READ, SidecarResult::NotPermitted, 'old'],
+			'with Edit' => [Constants::PERMISSION_READ | Constants::PERMISSION_UPDATE, SidecarResult::Saved, self::NEW],
+		];
+	}
+
+	/** @param int<0, 31> $permissions */
+	// spec: XMP-002.21
+	#[DataProvider('singleFileShares')]
+	public function testAPhotoSharedAloneGetsASidecarOnlyWithEdit(int $permissions, SidecarResult $expected, string $bytes): void {
+		$this->share($this->photos($this->otherUid)->newFile('IMG_0001.JPG', 'jpeg'), $permissions);
+		$home = $this->home($this->uid);
+		$left = $home->newFile('IMG_0001.JPG.xmp', 'old');
+
+		$results = $this->save([['path' => '/IMG_0001.xmp', 'content' => base64_encode(self::FRESH)], $this->existing($left, self::NEW)]);
+
+		$this->assertSame([$expected, $expected], array_column($results, 'result'));
+		$this->assertSame($expected === SidecarResult::Saved, $home->nodeExists('IMG_0001.xmp'));
+		$this->assertSame($bytes, $left->getContent());
+	}
+
 	// spec: XMP-002.13
 	public function testReportsASidecarAnotherRequestHoldsALockOn(): void {
 		$photos = $this->photos($this->uid);
@@ -309,10 +332,15 @@ final class SidecarWriterFilesTest extends DbTestCase {
 	}
 
 	private function shareReadOnly(Folder $folder): void {
+		$this->share($folder, Constants::PERMISSION_READ);
+	}
+
+	/** @param int<0, 31> $permissions */
+	private function share(File|Folder $node, int $permissions): void {
 		$shares = Server::get(IShareManager::class);
 		$share = $shares->newShare();
-		$share->setNode($folder)->setShareType(IShare::TYPE_USER)->setSharedWith($this->uid)
-			->setSharedBy($this->otherUid)->setShareOwner($this->otherUid)->setPermissions(Constants::PERMISSION_READ);
+		$share->setNode($node)->setShareType(IShare::TYPE_USER)->setSharedWith($this->uid)
+			->setSharedBy($this->otherUid)->setShareOwner($this->otherUid)->setPermissions($permissions);
 		$shares->createShare($share);
 	}
 }

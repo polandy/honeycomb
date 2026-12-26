@@ -12,10 +12,12 @@ use OCA\Honeycomb\Domain\LibraryFolder;
 use OCA\Honeycomb\Domain\SeriesStatus;
 use OCA\Honeycomb\Domain\Store\LibraryFiles;
 use OCA\Honeycomb\Domain\UntypedRaw;
+use OCP\Constants;
 use OCP\DB\QueryBuilder\ICompositeExpression;
 use OCP\DB\QueryBuilder\IQueryBuilder;
 use OCP\Files\Folder;
 use OCP\Files\IMimeTypeLoader;
+use OCP\Files\Storage\IStorage;
 use OCP\IDBConnection;
 
 /** Reads the library folders, their photo files and the decisions on them from the file cache, one query each; storages mounted below a root stay out (ADR 0049). */
@@ -63,11 +65,34 @@ final class FileCacheLibrary implements LibraryFiles {
 		$folders = [];
 		$result = $query->executeQuery();
 		while (($row = $result->fetch()) !== false) {
-			$folders[] = new LibraryFolder((int)$row['fileid'], substr((string)$row['path'], strlen($rootPath)), (string)$row['etag'], (int)$row['permissions']);
+			if (!HiddenPath::below($rootPath, (string)$row['path'])) {
+				$folders[] = new LibraryFolder((int)$row['fileid'], substr((string)$row['path'], strlen($rootPath)), (string)$row['etag'], (int)$row['permissions']);
+			}
 		}
 		$result->closeCursor();
 		usort($folders, static fn (LibraryFolder $a, LibraryFolder $b): int => strcmp($a->path, $b->path));
-		return $folders;
+		$acl = FileCacheTree::aclOf($root->getStorage());
+		return $acl === null ? $folders : self::readable($folders, $acl, $root->getInternalPath());
+	}
+
+	/**
+	 * The folders advanced permissions let the user read, with the user's rights; one below a folder left out is left out too.
+	 * @param list<LibraryFolder> $folders in path order, so a folder comes after the one it lies in
+	 * @param string $internal the root's path inside `$acl`
+	 * @return list<LibraryFolder>
+	 */
+	private static function readable(array $folders, IStorage $acl, string $internal): array {
+		$readable = [];
+		foreach ($folders as $folder) {
+			if ($folder->path !== '' && !isset($readable[substr($folder->path, 0, (int)strrpos($folder->path, '/'))])) {
+				continue;
+			}
+			$permissions = $acl->getPermissions(ltrim($internal . $folder->path, '/'));
+			if (($permissions & Constants::PERMISSION_READ) !== 0) {
+				$readable[$folder->path] = new LibraryFolder($folder->fileId, $folder->path, $folder->etag, $permissions);
+			}
+		}
+		return array_values($readable);
 	}
 
 	#[\Override]

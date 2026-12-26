@@ -121,7 +121,8 @@ and one row serves every user of the file. Review 2026-12-02 (B6) found that any
 read a shared file could replace the row for all of them. The rule is now:
 
 - **Who may save:** only a user who may change the file's folder, the right the flags need
-  (update and create), so a read-only share never writes. The harm of a wrong value by a user
+  (update and create), and the file itself (update), so a read-only share never writes, whether of
+  the folder or of the one file (2026-12-26, XMP-008.28). The harm of a wrong value by a user
   with write permission stays what it was: a misplaced mark or series boundary, never a flag, move
   or delete. The server checks the etag, the ranges and the right, not the measurement.
 - **`updated_by`** (`string(64)`, null) on `honeycomb_hashes` and `honeycomb_quality` notes who

@@ -50,7 +50,9 @@ selection folder that ends up empty stays until the user removes it.
   with *Cancel* in focus and the red *Move folder to trash*. `POST
   /apps/honeycomb/api/v1/selection-folders/folders/{id}/trash` checks right before that the folder
   is the user's, was scanned, holds nothing (hidden files included), and that the trash bin keeps it
-  (ADR 0030); then moves it to the trash bin. A folder that is not empty answers `409 notEmpty`;
+  (ADR 0030); then moves it to the trash bin. What a Team folder's advanced permissions deny the user
+  counts too: the check also asks the file cache, so nothing goes that the user cannot see. A folder
+  that is not empty answers `409 notEmpty`;
   `protect_originals` answers `403 protected`; both touch nothing. Done: toast "Moved the folder to
   trash" with *Open trash bin*.
 
@@ -123,15 +125,18 @@ selection folder that ends up empty stays until the user removes it.
 
 ### SELFOLDERS-006.7 – Remove empty folder only when really empty
 
-- **Given** a resolved folder with no file left, and another whose only file is `.nomedia`
-- **Then** the first offers *Remove empty folder…*, the second does not
+- **Given** a resolved folder with no file left, another whose only file is `.nomedia`, and one that
+  holds only a subfolder advanced permissions deny the user
+- **Then** the first offers *Remove empty folder…*, the others do not
 
 ### SELFOLDERS-006.8 – Removing an empty folder
 
 - **Given** an empty resolved folder
 - **When** the user confirms *Move folder to trash*
 - **Then** the folder is in the trash bin and the toast offers *Open trash bin*; a file added to it
-  after the page loaded makes the endpoint answer `409 notEmpty` and the folder stays
+  after the page loaded makes the endpoint answer `409 notEmpty` and the folder stays,
+  as does one that holds only what the user may not see; a file cache that cannot be read answers
+  `404` and moves nothing
 
 ### SELFOLDERS-006.9 – Protected originals
 
@@ -164,4 +169,5 @@ selection folder that ends up empty stays until the user removes it.
 |---|---|
 | 2026-12-14 | Written from the approved mockup and the owner decisions of 2026-12-14 |
 | 2026-12-14 | Built in phase P4: the states derived from the log, the folders endpoint, the trip folder from the tagged originals, the scan after a move |
+| 2026-12-26 | What advanced permissions deny the user counts when a folder is checked for being empty (.7, .8) |
 | 2026-12-26 | A folder with nothing to trash is done with step 2 (SELFOLDERS-006.10); the states, the trip folder and the release on *Duplicates* come from all runs; a scan stopped before a move moves nothing (SELFOLDERS-006.11) |

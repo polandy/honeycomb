@@ -42,7 +42,12 @@ trait FakeSidecarFolder {
 	/** Bytes the storage reports less than were sent, once something was written. */
 	private int $sizeLoss = 0;
 	private ?\Throwable $sizeFailure = null;
-	private bool $updateable = true;
+	/** @var list<string> the files the user may not update */
+	private array $readOnly = [];
+	/** @var list<string> the names of the folders below the folder */
+	private array $subfolders = [];
+	/** How often the folder's listing was read. */
+	private int $listings = 0;
 	/** The bytes the folder's storage has left, or a negative `FileInfo::SPACE_*` when unknown. */
 	private int|float $freeSpace = FileInfo::SPACE_UNKNOWN;
 	/** @var array<string, int> modification times by name; others count up from November 2023 with each event */
@@ -64,13 +69,13 @@ trait FakeSidecarFolder {
 		return $user;
 	}
 
-	/** A file of the folder as `OCP\Files` gives it now: its ETag follows its bytes. */
-	private function node(string $name, Folder $folder): File {
+	/** A file of the folder as `OCP\Files` gives it now: its ETag follows its bytes; `$listed` from a listing, which adds UPDATE to a file shared alone. */
+	private function node(string $name, Folder $folder, bool $listed = false): File {
 		$file = $this->createStub(File::class);
 		$file->method('getId')->willReturn($name === 'IMG_0001.NEF.xmp' ? 9 : self::NEW_ID);
 		$file->method('getName')->willReturn($name);
 		$file->method('getPath')->willReturn(self::FOLDER . "/$name");
-		$file->method('getMimetype')->willReturn(str_ends_with($name, '.xmp') ? 'application/octet-stream' : 'image/jpeg');
+		$file->method('getMimetype')->willReturn(str_ends_with($name, '.xmp') || !str_contains($name, '.') ? 'application/octet-stream' : 'image/jpeg');
 		$file->method('getEtag')->willReturnCallback(fn (): string => hash('xxh3', $this->disk[$name]));
 		$file->method('getSize')->willReturnCallback(function () use ($name): int {
 			if ($this->events !== [] && $this->sizeFailure !== null) {
@@ -88,7 +93,7 @@ trait FakeSidecarFolder {
 			$this->written($name);
 			$this->events[] = "put $name";
 		});
-		$file->method('isUpdateable')->willReturn($this->updateable);
+		$file->method('isUpdateable')->willReturn($listed || !in_array($name, $this->readOnly, true));
 		$file->method('getParent')->willReturn($folder);
 		$file->method('getStorage')->willReturn($this->storage());
 		$file->method('getInternalPath')->willReturn("files/Photos/$name");
@@ -151,7 +156,7 @@ trait FakeSidecarFolder {
 		$folder->method('getInternalPath')->willReturn('files/Photos');
 		$folder->method('isCreatable')->willReturnCallback(fn (): bool => $this->creatable);
 		$folder->method('getFreeSpace')->willReturnCallback(fn (): int|float => $this->freeSpace);
-		$folder->method('nodeExists')->willReturnCallback(fn (string $name): bool => isset($this->disk[$name]));
+		$folder->method('nodeExists')->willReturnCallback(fn (string $name): bool => isset($this->disk[$name]) || in_array($name, $this->subfolders, true));
 		$folder->method('newFile')->willReturnCallback(function (string $name, string $content) use ($folder): File {
 			$this->failOn('newFile');
 			$this->disk[$name] = $content;
@@ -167,7 +172,15 @@ trait FakeSidecarFolder {
 			$this->disk[$nodeNamed] ??= $this->disk['IMG_0001.NEF.xmp'];
 			return $this->node($nodeNamed, $folder);
 		});
-		$folder->method('getDirectoryListing')->willReturnCallback(fn (): array => array_map(fn (string $name): Node => $this->node($name, $folder), array_keys($this->disk)));
+		$folder->method('getDirectoryListing')->willReturnCallback(function () use ($folder): array {
+			$this->listings++;
+			return array_map(fn (string $name): Node => $this->node($name, $folder, listed: true), array_keys($this->disk));
+		});
+		$folder->method('get')->willReturnCallback(fn (string $name): Node => match (true) {
+			isset($this->disk[$name]) => $this->node($name, $folder),
+			in_array($name, $this->subfolders, true) => $this->createStub(Folder::class),
+			default => throw new NotFoundException($name),
+		});
 		$userFolder->method('get')->willReturnCallback(function (string $path) use ($folder): Node {
 			if ($path === '/Photos') {
 				return $folder;

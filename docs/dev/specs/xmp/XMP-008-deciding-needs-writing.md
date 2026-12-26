@@ -15,14 +15,16 @@ picture with the reason.
 
 ## Behaviour
 
-**Two states (ADR 0040, M8 PR 3).** A picture is *rateable* when the folder of every member
-grants UPDATE (2) and CREATE (4) in the listing's `permissions` (LISTING-001), otherwise *read
-only*. A folder the listing does not name counts as rateable; the server checks every save again
-(XMP-002, DECISIONS-001.24). A shared folder, a folder without versions and a sidecar that cannot
-be read as XMP lock nothing. A step over pictures of which some are read only takes the rateable
-ones as one undo step, leaves the others as they are, and says in its toast how many were not
-changed, with *Details*; a step whose pictures are all read only takes nothing. The grid draws a
-lock on each read-only tile (GRID-001.20), the loupe greys its controls (LOUPE-002.18).
+**Two states (ADR 0040, M8 PR 3).** A picture is *rateable* when the folder of every member grants
+UPDATE (2) and CREATE (4) in the listing's `permissions` (LISTING-001), otherwise *read only*. A
+folder the listing does not name counts as rateable; the server checks every save again (XMP-002,
+DECISIONS-001.24), also against the file's own rights: a single file shared read only lies in a
+folder of the recipient's that grants everything, so the cull offers the step and the server skips
+its flag and refuses its sidecar (.28). A shared folder, a folder without versions and a sidecar
+that cannot be read as XMP lock nothing. A step over pictures of which some are read only takes
+the rateable ones as one undo step, leaves the others as they are, and says in its toast how many
+were not changed, with *Details*; a step whose pictures are all read only takes nothing. The grid
+draws a lock on each read-only tile (GRID-001.20), the loupe greys its controls (LOUPE-002.18).
 
 **Failed writes (ADR 0040, M8 PR 6).** A rating, colour label or tag whose sidecar write fails
 (`locked`, `notPermitted`, `changed` after the second read, `failed`, `noSpace`, or a sidecar
@@ -260,6 +262,17 @@ Withdrawn by ADR 0040 (M8 PR 3); .12 and .14 replace it.
   release walk judges S6 only on a direct login (`docs/dev/release-acceptance.md`), and the
   browser test proves the grid both with and without a route
 
+### XMP-008.28 – A single file shared read only is not rated
+
+- **Given** a photo shared alone, without *Edit*, which lies in a folder of the recipient's own that
+  grants UPDATE and CREATE
+- **When** the recipient saves, takes over or removes its flag or *Keep RAW*, sets its rating, label
+  or tags, or saves its sidecar ETag, its visual hash or its quality value
+- **Then** nothing of the owner's is changed; the flag endpoints answer `notPermitted` for it, no
+  sidecar is written for it (XMP-002.21) and the cull takes the step back (.17, XMP-003.44); a
+  file shared alone with *Edit* is rateable, and a file the user may change in a folder without
+  UPDATE or CREATE is not
+
 ## Out of scope
 
 - Moving and deleting, which check their own rights (MOVE-002, DELETE-001).
@@ -288,3 +301,4 @@ Withdrawn by ADR 0040 (M8 PR 3); .12 and .14 replace it.
 | 2026-12-17 | Release acceptance 0.16.0 S6: the grid and the loupe share the one flush, proved without a browser-test route; a save in flight that lands after the flush no longer overwrites it (DECISIONS-001.51); leaving inside the app keeps every decision too (.27) |
 | 2026-12-16 | #462: the next visit writes the sidecar of a taken-over flag at once, not after the idle time (.21) |
 | 2026-12-17 | 0.15.0 acceptance S6: leaving the page keeps every pending decision, not only the first (.27) |
+| 2026-12-26 | A single file shared read only is not rateable, whatever its folder grants (.28) |

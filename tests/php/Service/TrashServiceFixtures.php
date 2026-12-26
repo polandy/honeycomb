@@ -35,6 +35,7 @@ use Psr\Log\LoggerInterface;
 
 /** Alice's files and a `TrashService` over them, for the tests of `TrashService`. */
 trait TrashServiceFixtures {
+	use FakeFileIdSearch;
 	use KeepsTrash;
 	use StatsFixture;
 	use ProtectsOriginals;
@@ -115,7 +116,9 @@ trait TrashServiceFixtures {
 	/** @param array<int, Node> $nodes alice's nodes by file id */
 	private function service(array $nodes, bool $trashBin = true, ?LoggerInterface $logger = null): TrashService {
 		$userFolder = $this->createStub(Folder::class);
-		$userFolder->method('getFirstNodeById')->willReturnCallback(static fn (int $id): ?Node => $nodes[$id] ?? null);
+		$byId = static fn (int $id): ?Node => $nodes[$id] ?? null;
+		$userFolder->method('getFirstNodeById')->willReturnCallback($byId);
+		$userFolder->method('search')->willReturnCallback(self::fileIdSearch($byId));
 		$root = $this->createStub(IRootFolder::class);
 		$root->method('getUserFolder')->willReturnMap([['alice', $userFolder]]);
 		$apps = $this->createStub(IAppManager::class);

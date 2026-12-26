@@ -81,7 +81,8 @@ written as `xmp:Rating` −1. A write of a rating, colour label or tag leaves th
 3. **Setting**: `PUT /apps/honeycomb/api/v1/flags` with `{"flags": [{"fileId", "flag",
    "keepRaw"}]}`, at most 60,000, answers `{"saved": [ids], "skipped": [{"fileId", "reason"}]}`
    with `notFound` for an id the user does not reach as a photo and `notPermitted` for a folder
-   without UPDATE or CREATE. Ids are checked per folder, not per file (ADR 0038 batches). The last
+   without UPDATE or CREATE. Ids are checked per folder (ADR 0038 batches) and, since the amendment
+   of 2026-12-26, per file. The last
    save wins. An undo is a new save of the earlier values.
 4. **Taking over**: `POST /apps/honeycomb/api/v1/flags/take-over` with the same body inserts a row
    only for a file id that has none, and needs UPDATE and CREATE on the folder, like a save; it never
@@ -218,3 +219,15 @@ taking every row back could undo a stored flag. The client now asks first:
 `{"flags": [{"fileId", "flag", "keepRaw", "updatedAt"}]}` for the photos the user reaches that
 have a row, in the given order (DECISIONS-001.44, .45). Rule 2's reason still holds: an id the
 user cannot list as a photo answers no row, so nobody learns the flags of files they cannot list.
+
+## Amendment 2026-12-26
+
+A single file shared read only is mounted in a folder of the recipient's own, which grants every
+right, so the folder check of rules 3 and 4 let the recipient overwrite the owner's flag. A write
+now also needs UPDATE on the file itself; CREATE stays a right of the folder. The sidecar save
+asks the same of every image a sidecar belongs to, so a refused flag never reaches a sidecar
+(XMP-002.21); that costs one lookup per sidecar, and one folder listing per save for shared
+sidecars. The listing still carries folder permissions only, so the cull offers the step and takes
+it back on `notPermitted` (XMP-008.28). A `keep` id follows rule 2: for one
+the user does not reach, a restore sets no flag and a run leaves the picture where it is, whatever
+the row says (DELETE-006.14).

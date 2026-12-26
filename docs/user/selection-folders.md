@@ -57,7 +57,8 @@ visit reads "The scan stopped at … photos." with **Resume**.
 
 A copy is matched to its original by the document id Lightroom or digiKam wrote, by the same bytes,
 or by the capture time, camera serial and image number. Only photos outside the ticked folders,
-below your library roots and not in hidden or shared folders, count as originals.
+below your library roots and not in hidden or shared folders, count as originals. In a Team folder
+with advanced permissions, the scan leaves out every subfolder you may not open.
 
 ## The preview
 
@@ -195,7 +196,8 @@ A folder row reads "Resolved 2026-12-14 · 3 left in folder" once step 2 moved c
 **Scan again** covers it again. A folder that had nothing to trash reads "No copies to trash in this
 folder · 3 left in folder". A folder with either line that holds nothing, hidden files included,
 offers **Remove empty folder…**. A folder with a hidden file such as `.nomedia` is not empty and
-does not offer it.
+does not offer it, nor does one that still holds something a Team folder's advanced permissions hide
+from you.
 
 The confirm "Move the empty folder selektion-trip-a-2010 to trash?" has **Cancel** in focus and the
 red **Move folder to trash**. The server checks again right before: if anything was added since the

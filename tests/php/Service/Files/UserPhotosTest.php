@@ -11,6 +11,7 @@ use OCA\Honeycomb\Service\Files\UserFolderResolver;
 use OCA\Honeycomb\Service\Files\UserPhotos;
 use OCA\Honeycomb\Tests\Service\FakeFileIdSearch;
 use OCA\Honeycomb\Tests\Service\FakeFiles;
+use OCP\Constants;
 use OCP\Files\Folder;
 use OCP\Files\IRootFolder;
 use OCP\Files\Node;
@@ -192,5 +193,25 @@ final class UserPhotosTest extends TestCase {
 		$this->assertSame([8], $reach->nonPhotos);
 		$this->assertArrayHasKey(7, $reach->rateable);
 		$this->assertArrayNotHasKey(8, $reach->rateable);
+	}
+
+	// spec: XMP-008.28
+	public function testAFileSharedReadOnlyIsReachedButNotRateableInAFolderWithEveryRight(): void {
+		$parent = $this->folder('');
+		$photos = $this->photos(
+			$this->file(7, '/READ.JPG', parent: $parent, permissions: Constants::PERMISSION_READ),
+			$this->file(8, '/EDIT.JPG', parent: $parent, permissions: Constants::PERMISSION_READ | Constants::PERMISSION_UPDATE),
+			$this->file(9, '/ALL.JPG', parent: $parent),
+		);
+
+		$this->assertSame([7 => false, 8 => true, 9 => true], $photos->reach($this->user(), [7, 8, 9])->rateable);
+		$this->assertSame([7, 8, 9], $photos->photos($this->user(), [7, 8, 9]));
+	}
+
+	// spec: XMP-008.28
+	public function testAWritableFileInAReadOnlyFolderIsNotRateable(): void {
+		$photos = $this->photos($this->file(7, '/P/A.JPG', parent: $this->folder('/P', permissions: Constants::PERMISSION_READ)));
+
+		$this->assertSame([7 => false], $photos->rateable($this->user(), [7]));
 	}
 }

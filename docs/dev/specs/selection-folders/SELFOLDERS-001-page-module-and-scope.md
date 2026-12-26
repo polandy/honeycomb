@@ -94,7 +94,8 @@ for *Remove these tags*, bottom sheets and steps in the footer on a phone.
   the folder tree (LISTING-003) below the list and adds any folder of the user's files, ticked, of
   the kind its name gives (*selection* when its name gives none); `GET
   …/selection-folders/candidates` answers the candidates and `GET …/selection-folders/folder?path=`
-  the added folder.
+  the added folder. Below a Team folder with advanced permissions, a folder the user may not read is
+  neither scanned nor counted, with everything below it (.15).
 - **Where a folder lies.** Wherever a selection folder is shown to choose it or as a row or header
   (the candidate list, the folder list of the preview, the folder's detail, the move confirm), it
   reads as its parent path from the user root, a slash, and its name: "2019/2019-07 Sardinien /
@@ -278,6 +279,14 @@ for *Remove these tags*, bottom sheets and steps in the footer on a phone.
 - **Given** a folder the last scan left out, so its copies are not known
 - **Then** it is not answered until a scan covers it again
 
+### SELFOLDERS-001.15 – A folder advanced permissions deny stays unknown
+
+- **Given** a Team folder the user may read, with a subfolder its advanced permissions deny them,
+  also one with a folder below it that they allow again
+- **When** the user adds the Team folder and scans it
+- **Then** neither the photo count nor the scan holds a photo or sidecar of the denied subfolder or
+  of any folder below it; the other subfolders are counted and scanned
+
 ## Build plan
 
 One pull request per phase, in this order; each phase merges green on its own and leaves the app
@@ -347,3 +356,4 @@ request. The spec then moves to status `removed` with a *History* line; criteria
 | 2026-12-23 | A candidate's photo count is its image files, no videos (SELFOLDERS-001.2) |
 | 2026-12-25 | The hand-off does not settle while it still reads, and settles without focus where there is none (SELFOLDERS-001.14) |
 | 2026-12-26 | The scope screen says how far the reading ahead is (SELFOLDERS-002.34); the Removal table lists its job, table, text file and user value |
+| 2026-12-26 | A folder a Team folder's advanced permissions deny is neither scanned nor counted (.15) |

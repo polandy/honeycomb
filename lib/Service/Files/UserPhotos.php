@@ -49,7 +49,7 @@ final class UserPhotos {
 	}
 
 	/**
-	 * Whether the user may set the flag of each photo they reach, by file id; the rights are read once per folder.
+	 * Whether the user may set the flag of each photo they reach, by file id: a right on its folder, read once per folder, and on the file itself, which may be shared alone.
 	 * @param list<int> $fileIds
 	 * @return array<int, bool>
 	 */
@@ -72,7 +72,7 @@ final class UserPhotos {
 			}
 			$folder = dirname($file->getPath());
 			$folderRateable[$folder] ??= ($file->getParent()->getPermissions() & self::RATEABLE) === self::RATEABLE;
-			$rateable[$fileId] = $folderRateable[$folder];
+			$rateable[$fileId] = $folderRateable[$folder] && ($file->getPermissions() & Constants::PERMISSION_UPDATE) !== 0;
 		}
 		return new Reach($rateable, array_values(array_filter($fileIds, static fn (int $fileId): bool => isset($nonPhotos[$fileId]))));
 	}

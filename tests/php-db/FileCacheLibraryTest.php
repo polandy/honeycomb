@@ -13,6 +13,7 @@ use OCA\Honeycomb\Domain\FileFlag;
 use OCA\Honeycomb\Domain\Flag;
 use OCA\Honeycomb\Domain\LibraryFolder;
 use OCA\Honeycomb\Domain\SeriesStatus;
+use OCP\Constants;
 use OCP\DB\QueryBuilder\IQueryBuilder;
 use OCP\Files\Folder;
 use OCP\Files\IMimeTypeLoader;
@@ -24,6 +25,8 @@ use PHPUnit\Framework\Attributes\Group;
 /** The library reads from Nextcloud's file cache; the `canary` group runs these raw queries on every Nextcloud image CI covers (ADR 0049). */
 #[Group('canary')]
 final class FileCacheLibraryTest extends DbTestCase {
+	use AclFolder;
+
 	private const string USER = 'honeycomb-library';
 	private const string PASSWORD = 'honeycomb-library-Passw0rd-long!';
 
@@ -96,6 +99,32 @@ final class FileCacheLibraryTest extends DbTestCase {
 		$this->assertSame(['', '/2023', '/2024', '/2024/Trip'], array_map(static fn (LibraryFolder $folder): string => $folder->path, $folders));
 		$this->assertEquals(new LibraryFolder($root->getId(), '', $root->getEtag(), $root->getPermissions()), $folders[0]);
 		$this->assertSame($this->folderAt('Photos/2024/Trip')->getEtag(), $folders[3]->etag);
+	}
+
+	// spec: FOLDERS-005.12
+	public function testListsNoHiddenFolderBelowARootNamedWithAWildcard(): void {
+		$this->files(['My_Photos/a.jpg', 'My_Photos/.dtrash/x.jpg', 'My_Photos/.dtrash/Sub/y.jpg', 'My_Photos/2024/b.jpg', 'My_Photos/2024/.thumbs/z.jpg', '100%/c.jpg', '100%/.dtrash/x.jpg']);
+
+		$paths = fn (string $root): array => array_map(static fn (LibraryFolder $folder): string => $folder->path, $this->library()->folders($this->folderAt($root)));
+
+		$this->assertSame(['', '/2024'], $paths('My_Photos'));
+		$this->assertSame([''], $paths('100%'));
+	}
+
+	// spec: SELFOLDERS-001.15, FOLDERS-005.12
+	public function testLeavesOutAFolderAdvancedPermissionsDenyWithEverythingBelow(): void {
+		$this->files(['Team/a.jpg', 'Team/open/b.jpg', 'Team/secret/c.jpg', 'Team/secret/inner/d.jpg', 'Team/secretary/e.jpg']);
+
+		$folders = $this->library()->folders($this->behindAcl($this->folderAt('Team'), ['secret' => 0, 'open' => Constants::PERMISSION_READ]));
+
+		$this->assertSame(['' => Constants::PERMISSION_ALL, '/open' => Constants::PERMISSION_READ, '/secretary' => Constants::PERMISSION_ALL], array_column(array_map(static fn (LibraryFolder $folder): array => [$folder->path, $folder->permissions], $folders), 1, 0));
+	}
+
+	// spec: SELFOLDERS-001.15, FOLDERS-005.12
+	public function testListsNothingOfARootAdvancedPermissionsDeny(): void {
+		$this->files(['Team/a.jpg', 'Team/open/b.jpg']);
+
+		$this->assertSame([], $this->library()->folders($this->behindAcl($this->folderAt('Team'), ['' => 0])));
 	}
 
 	// spec: FOLDERS-005.1

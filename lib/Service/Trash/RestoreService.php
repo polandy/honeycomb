@@ -16,7 +16,7 @@ use OCA\Honeycomb\Domain\Reason;
 use OCA\Honeycomb\Domain\Store\FlagStore;
 use OCA\Honeycomb\Domain\Store\TrashBinItems;
 use OCA\Honeycomb\Domain\TrashedFile;
-use OCA\Honeycomb\Service\Files\UserFolderResolver;
+use OCA\Honeycomb\Service\Files\UserPhotos;
 use OCA\Honeycomb\Service\Safety\OriginalsGuard;
 use OCA\Honeycomb\Service\Safety\OriginalsProtectedException;
 use OCP\AppFramework\Utility\ITimeFactory;
@@ -31,7 +31,7 @@ final class RestoreService {
 	/** @psalm-suppress PossiblyUnusedMethod Nextcloud constructs it. */
 	public function __construct(
 		private TrashBinItems $trash,
-		private UserFolderResolver $folders,
+		private UserPhotos $photos,
 		private FlagStore $flags,
 		private OriginalsGuard $originals,
 		private ITimeFactory $time,
@@ -52,8 +52,8 @@ final class RestoreService {
 		$this->originals->refuse();
 		$pictures = self::parse($pictures);
 		$items = self::newest($this->trash->find($user, array_merge(...array_column($pictures, 'files'))));
-		$partners = $this->partnerFlags(array_merge(...array_column($pictures, 'keep')));
-		$userFolder = $this->folders->userFolder($user);
+		$partners = $this->partnerFlags($user, array_merge(...array_column($pictures, 'keep')));
+		$userFolder = $this->photos->userFolder($user);
 		$results = [];
 		$flags = [];
 		foreach ($pictures as ['files' => $picture, 'keep' => $keep]) {
@@ -99,13 +99,14 @@ final class RestoreService {
 	}
 
 	/**
-	 * The rows of the files that stayed beside a restored RAW, by file id.
+	 * The rows of the files that stayed beside a restored RAW, by file id; none for a file the user does not reach (DELETE-006.14).
 	 * @param list<int> $fileIds
 	 * @return array<int, FileFlag>
 	 */
-	private function partnerFlags(array $fileIds): array {
+	private function partnerFlags(IUser $user, array $fileIds): array {
 		$byId = [];
-		foreach ($fileIds === [] ? [] : $this->flags->find($fileIds) as $flag) {
+		$reached = $this->photos->photos($user, $fileIds);
+		foreach ($reached === [] ? [] : $this->flags->find($reached) as $flag) {
 			$byId[$flag->fileId] = $flag;
 		}
 		return $byId;

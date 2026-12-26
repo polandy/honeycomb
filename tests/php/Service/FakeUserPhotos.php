@@ -56,6 +56,7 @@ trait FakeUserPhotos {
 		$folder = $this->createStub(Folder::class);
 		$folder->method('getPermissions')->willReturn($permissions);
 		$file->method('getParent')->willReturn($folder);
+		$file->method('getPermissions')->willReturn($permissions);
 		return $file;
 	}
 }
