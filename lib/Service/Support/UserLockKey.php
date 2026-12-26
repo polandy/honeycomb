@@ -5,7 +5,7 @@
 
 declare(strict_types=1);
 
-namespace OCA\Honeycomb\SelectionFolders;
+namespace OCA\Honeycomb\Service\Support;
 
 /** The key of a lock per user; the hashed user id keeps it within the 64 characters of core's `file_locks`. */
 final class UserLockKey {
