@@ -78,13 +78,21 @@ interface ScanStore extends UserRowStore {
 	public function logTags(string $userId, string $runId, array $entries): void;
 
 	/**
-	 * Marks the run's entries of the files removed, those not removed yet.
+	 * Marks the open tag entries of the files for the folders removed, of any run.
+	 * @param list<int> $folderIds
 	 * @param list<int> $fileIds
 	 */
-	public function markRemoved(string $userId, string $runId, array $fileIds, int $now): void;
+	public function markRemoved(string $userId, array $folderIds, array $fileIds, int $now): void;
 
 	/** @return list<LogEntry> the entries of a run in the order recorded */
 	public function logEntries(string $userId, string $runId): array;
+
+	/**
+	 * The entries of every run of the user for the folders that are not removed, in the order recorded.
+	 * @param list<int> $folderIds
+	 * @return list<LogEntry>
+	 */
+	public function folderEntries(string $userId, array $folderIds): array;
 
 	/**
 	 * The ids among the files that are photos of the user's scan.

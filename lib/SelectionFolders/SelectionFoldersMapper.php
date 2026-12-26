@@ -217,12 +217,12 @@ final class SelectionFoldersMapper implements ScanStore {
 	}
 
 	#[\Override]
-	public function markRemoved(string $userId, string $runId, array $fileIds, int $now): void {
+	public function markRemoved(string $userId, array $folderIds, array $fileIds, int $now): void {
 		foreach (array_chunk($fileIds, self::CHUNK) as $chunk) {
 			$query = $this->db->getQueryBuilder();
 			$query->update(self::LOG)->set('removed_at', $query->createNamedParameter($now, IQueryBuilder::PARAM_INT))
 				->where($query->expr()->eq('user_id', $query->createNamedParameter($userId)))
-				->andWhere($query->expr()->eq('run_id', $query->createNamedParameter($runId)))
+				->andWhere($query->expr()->in('folder_id', $query->createNamedParameter($folderIds, IQueryBuilder::PARAM_INT_ARRAY)))
 				->andWhere($query->expr()->eq('action', $query->createNamedParameter(LogEntry::TAGGED)))
 				->andWhere($query->expr()->isNull('removed_at'))
 				->andWhere($query->expr()->in('file_id', $query->createNamedParameter($chunk, IQueryBuilder::PARAM_INT_ARRAY)));
@@ -260,23 +260,12 @@ final class SelectionFoldersMapper implements ScanStore {
 
 	#[\Override]
 	public function taggedEntries(string $userId, array $fileIds): array {
-		$entries = [];
-		foreach (array_chunk(array_values(array_unique($fileIds)), self::CHUNK) as $chunk) {
-			$query = $this->db->getQueryBuilder();
-			$query->select('*')->from(self::LOG)
-				->where($query->expr()->eq('user_id', $query->createNamedParameter($userId)))
-				->andWhere($query->expr()->eq('action', $query->createNamedParameter(LogEntry::TAGGED)))
-				->andWhere($query->expr()->isNull('removed_at'))
-				->andWhere($query->expr()->in('file_id', $query->createNamedParameter($chunk, IQueryBuilder::PARAM_INT_ARRAY)))
-				->orderBy('id', 'ASC');
-			$result = $query->executeQuery();
-			foreach ($result->fetchAll() as $row) {
-				$entries[(int)$row['id']] = new LogEntry((int)$row['folder_id'], (int)$row['file_id'], self::tagList($row['tags']), LogEntry::TAGGED, (int)$row['recorded_at'], null, (string)$row['run_id']);
-			}
-			$result->closeCursor();
-		}
-		ksort($entries);
-		return array_values($entries);
+		return array_values(array_filter($this->openEntries($userId, 'file_id', $fileIds), static fn (LogEntry $entry): bool => $entry->action === LogEntry::TAGGED));
+	}
+
+	#[\Override]
+	public function folderEntries(string $userId, array $folderIds): array {
+		return $this->openEntries($userId, 'folder_id', $folderIds);
 	}
 
 	#[\Override]
@@ -314,6 +303,31 @@ final class SelectionFoldersMapper implements ScanStore {
 			$this->db->rollBack();
 			throw $failure;
 		}
+	}
+
+	/**
+	 * @param 'file_id'|'folder_id' $column
+	 * @param list<int> $ids
+	 * @return list<LogEntry> the entries of any run with one of the ids that are not removed, in the order recorded
+	 */
+	private function openEntries(string $userId, string $column, array $ids): array {
+		$entries = [];
+		foreach (array_chunk(array_values(array_unique($ids)), self::CHUNK) as $chunk) {
+			$query = $this->db->getQueryBuilder();
+			$query->select('*')->from(self::LOG)
+				->where($query->expr()->eq('user_id', $query->createNamedParameter($userId)))
+				->andWhere($query->expr()->neq('action', $query->createNamedParameter(self::RUN)))
+				->andWhere($query->expr()->isNull('removed_at'))
+				->andWhere($query->expr()->in($column, $query->createNamedParameter($chunk, IQueryBuilder::PARAM_INT_ARRAY)))
+				->orderBy('id', 'ASC');
+			$result = $query->executeQuery();
+			foreach ($result->fetchAll() as $row) {
+				$entries[(int)$row['id']] = new LogEntry((int)$row['folder_id'], (int)$row['file_id'], self::tagList($row['tags']), (string)$row['action'], (int)$row['recorded_at'], null, (string)$row['run_id']);
+			}
+			$result->closeCursor();
+		}
+		ksort($entries);
+		return array_values($entries);
 	}
 
 	/** @return list<array<string, mixed>> the run's rows, its header first */

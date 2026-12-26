@@ -5,6 +5,7 @@ import type { FolderPreview } from './preview-model.ts'
 import type { LatestScan, TagLogEntry } from './selection-folders-api.ts'
 import type { FolderKind } from './trip-tag.ts'
 
+import { TAGGED } from './tag-actions.ts'
 import { FOLDER_KINDS } from './trip-tag.ts'
 
 /** The tag of an edited export besides the trip tag (SELFOLDERS-004). */
@@ -92,23 +93,18 @@ export function memberPaths(latest: LatestScan): ReadonlyMap<number, string> {
 	return paths
 }
 
-/** What *Remove these tags* takes off: the tags of each logged file whose entries are not removed, and the files the scan no longer knows (SELFOLDERS-004.7). */
-export function removalTargets(entries: readonly TagLogEntry[], paths: ReadonlyMap<number, string>): { readonly targets: readonly TagTarget[], readonly unknown: readonly number[] } {
+/** What *Remove these tags* takes off: the tags of the open entries of the ticked folders, of any run, but none an unticked folder still holds; a file the scan no longer names has an empty path (SELFOLDERS-004.7). */
+export function removalTargets(entries: readonly TagLogEntry[], paths: ReadonlyMap<number, string>, ticked: ReadonlySet<number>): readonly TagTarget[] {
 	const byFile = new Map<number, { folderId: number, tags: Set<string> }>()
-	for (const entry of entries.filter((one) => one.action === 'tagged' && one.removedAt === null)) {
+	const kept = new Map<number, Set<string>>()
+	for (const entry of entries.filter((one) => one.action === TAGGED && one.removedAt === null)) {
+		if (!ticked.has(entry.folderId)) {
+			kept.set(entry.fileId, new Set([...(kept.get(entry.fileId) ?? []), ...entry.tags]))
+			continue
+		}
 		const own = byFile.get(entry.fileId) ?? { folderId: entry.folderId, tags: new Set<string>() }
 		entry.tags.forEach((tag) => own.tags.add(tag))
 		byFile.set(entry.fileId, own)
 	}
-	const targets: TagTarget[] = []
-	const unknown: number[] = []
-	for (const [fileId, { folderId, tags }] of byFile) {
-		const path = paths.get(fileId)
-		if (path === undefined) {
-			unknown.push(fileId)
-		} else {
-			targets.push({ folderId, fileId, path, tags: [...tags] })
-		}
-	}
-	return { targets, unknown }
+	return [...byFile].map(([fileId, { folderId, tags }]) => ({ folderId, fileId, path: paths.get(fileId) ?? '', tags: [...tags].filter((tag) => kept.get(fileId)?.has(tag) !== true) }))
 }

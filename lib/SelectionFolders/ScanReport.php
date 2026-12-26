@@ -43,7 +43,7 @@ final readonly class ScanReport {
 		$pairs = $this->scanPairs($userId, $scanId);
 		$status = $this->statusOf($folders, $files, $pairs, $scanId);
 		$pictures = ScanService::pictures($files);
-		$originals = $this->taggedOriginals($userId, $files);
+		$originals = $this->taggedOriginals($userId, $folders, $files);
 		return [
 			'scan' => $status,
 			'folders' => array_map(static fn (FolderRow $folder): array => [
@@ -80,15 +80,12 @@ final readonly class ScanReport {
 	}
 
 	/**
-	 * The paths of the originals the latest tag run tagged and did not take off, by selection folder: where the trip's photos lie once the copies are gone (SELFOLDERS-006.3).
+	 * The paths of the originals step 1 tagged in any run and did not take off, by selection folder: where the trip's photos lie once the copies are gone (SELFOLDERS-006.3).
+	 * @param list<FolderRow> $folders
 	 * @param list<FileRow> $files
 	 * @return array<int, list<string>>
 	 */
-	private function taggedOriginals(string $userId, array $files): array {
-		$run = $this->store->latestRun($userId);
-		if ($run === null) {
-			return [];
-		}
+	private function taggedOriginals(string $userId, array $folders, array $files): array {
 		$paths = [];
 		foreach ($files as $row) {
 			if ($row->kind === FileRow::LIBRARY && $row->isPhoto()) {
@@ -96,8 +93,8 @@ final readonly class ScanReport {
 			}
 		}
 		$byFolder = [];
-		foreach ($this->store->logEntries($userId, $run->runId) as $entry) {
-			if ($entry->action === LogEntry::TAGGED && $entry->removedAt === null && isset($paths[$entry->fileId])) {
+		foreach ($this->store->folderEntries($userId, array_map(static fn (FolderRow $folder): int => $folder->folderId, $folders)) as $entry) {
+			if ($entry->action === LogEntry::TAGGED && isset($paths[$entry->fileId])) {
 				$byFolder[$entry->folderId][$paths[$entry->fileId]] = true;
 			}
 		}

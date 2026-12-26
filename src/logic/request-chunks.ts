@@ -19,6 +19,9 @@ export const CHUNK_LIMITS: ChunkLimits = { first: 5, pictures: 50, files: 500 }
 /** Trash requests start at 1 picture and stay at 10, 3 in flight: Nextcloud's own delete costs 50–90 ms a file, so the count moves within a second and often (ADR 0029). */
 export const TRASH_CHUNK_LIMITS: ChunkLimits = { first: 1, pictures: 10, files: 500, inFlight: 3 }
 
+/** The limits of a run whose count rises at least every ten pictures (ADR 0129). */
+export const COUNTED_CHUNK_LIMITS: ChunkLimits = { first: 5, pictures: 10, files: 500 }
+
 /** How many of the pictures of a running send were answered. */
 export interface SendProgress {
 	readonly done: number

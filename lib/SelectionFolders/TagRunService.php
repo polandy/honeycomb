@@ -49,17 +49,16 @@ final readonly class TagRunService {
 			$ids[] = $id;
 		}
 		$userId = $user->getUID();
-		$scanned = array_map(static fn (FolderRow $folder): int => $folder->folderId, $this->store->folders($userId));
-		if (array_diff($ids, $scanned) !== []) {
+		if (array_diff($ids, $this->scanned($userId)) !== []) {
 			throw InvalidRequestException::because(Reason::BadFileId, 'a folder is not one of the last scan');
 		}
 		$runId = $this->random->generate(self::RUN_ID_LENGTH, ISecureRandom::CHAR_ALPHANUMERIC);
 		$this->store->startRun($userId, $runId, $ids, $this->time->getTime());
-		return $this->answer($userId, $runId);
+		return self::answer($this->run($userId, $runId), []);
 	}
 
 	/**
-	 * Records the tags to add, before the client writes them.
+	 * Records the tags to add, before the client writes them, and the photos step 1 leaves as they are; answers the run with those entries.
 	 * @return Run
 	 * @throws TagRunNotFoundException
 	 * @throws InvalidRequestException for no entry, more than 500, an empty tag list, a folder outside the run or a file that is no photo of the user
@@ -82,24 +81,27 @@ final readonly class TagRunService {
 			}
 		}
 		$this->store->logTags($userId, $runId, $rows);
-		return $this->answer($userId, $runId);
+		return self::answer($run, $rows);
 	}
 
 	/**
-	 * Marks the run's entries of the files removed.
+	 * Marks the open tag entries of the files for the folders removed, of any run; answers the run with those entries.
 	 * @return Run
 	 * @throws TagRunNotFoundException
-	 * @throws InvalidRequestException for no file or an id that is no integer
+	 * @throws InvalidRequestException for no file, no folder or an id that is no integer
 	 */
-	public function removed(IUser $user, string $runId, mixed $fileIds): array {
+	public function removed(IUser $user, string $runId, mixed $fileIds, mixed $folders): array {
 		$userId = $user->getUID();
-		$this->run($userId, $runId);
-		$ids = self::integers($fileIds, self::MAX_ENTRIES);
-		if ($ids === null) {
-			throw InvalidRequestException::because(Reason::NotAList, 'fileIds is a list of 1 to ' . self::MAX_ENTRIES . ' integers');
+		$run = $this->run($userId, $runId);
+		$files = self::integers($fileIds, self::MAX_ENTRIES);
+		$folderIds = self::integers($folders, self::MAX_ENTRIES);
+		if ($files === null || $folderIds === null) {
+			throw InvalidRequestException::because(Reason::NotAList, 'fileIds and folders are lists of 1 to ' . self::MAX_ENTRIES . ' integers');
 		}
-		$this->store->markRemoved($userId, $runId, $ids, $this->time->getTime());
-		return $this->answer($userId, $runId);
+		$now = $this->time->getTime();
+		$open = array_filter($this->store->taggedEntries($userId, $files), static fn (LogEntry $entry): bool => in_array($entry->folderId, $folderIds, true));
+		$this->store->markRemoved($userId, $folderIds, $files, $now);
+		return self::answer($run, array_map(static fn (LogEntry $e): LogEntry => new LogEntry($e->folderId, $e->fileId, $e->tags, $e->action, $e->recordedAt, $now), array_values($open)));
 	}
 
 	/**
@@ -108,16 +110,17 @@ final readonly class TagRunService {
 	 * @throws TagRunNotFoundException
 	 */
 	public function get(IUser $user, string $runId): array {
-		return $this->answer($user->getUID(), $runId);
+		return self::answer($this->run($user->getUID(), $runId), $this->store->logEntries($user->getUID(), $runId));
 	}
 
 	/**
-	 * The user's latest run, null without one.
+	 * The user's latest run with the open entries of every run for the folders of the last scan (ADR 0129), null without a run.
 	 * @return Run|null
 	 */
 	public function latest(IUser $user): ?array {
-		$run = $this->store->latestRun($user->getUID());
-		return $run === null ? null : $this->answer($user->getUID(), $run->runId);
+		$userId = $user->getUID();
+		$run = $this->store->latestRun($userId);
+		return $run === null ? null : self::answer($run, $this->store->folderEntries($userId, $this->scanned($userId)));
 	}
 
 	/** @throws TagRunNotFoundException */
@@ -125,14 +128,21 @@ final readonly class TagRunService {
 		return $this->store->run($userId, $runId) ?? throw new TagRunNotFoundException($runId);
 	}
 
-	/** @return Run */
-	private function answer(string $userId, string $runId): array {
-		$run = $this->run($userId, $runId);
+	/** @return list<int> the folders of the user's last scan */
+	private function scanned(string $userId): array {
+		return array_map(static fn (FolderRow $folder): int => $folder->folderId, $this->store->folders($userId));
+	}
+
+	/**
+	 * @param list<LogEntry> $entries
+	 * @return Run
+	 */
+	private static function answer(TagRunRow $run, array $entries): array {
 		return [
 			'runId' => $run->runId,
 			'folders' => $run->folderIds,
 			'startedAt' => $run->startedAt,
-			'entries' => array_map(static fn (LogEntry $e): array => ['folderId' => $e->folderId, 'fileId' => $e->fileId, 'tags' => $e->tags, 'action' => $e->action, 'recordedAt' => $e->recordedAt, 'removedAt' => $e->removedAt], $this->store->logEntries($userId, $runId)),
+			'entries' => array_map(static fn (LogEntry $e): array => ['folderId' => $e->folderId, 'fileId' => $e->fileId, 'tags' => $e->tags, 'action' => $e->action, 'recordedAt' => $e->recordedAt, 'removedAt' => $e->removedAt], $entries),
 		];
 	}
 
@@ -143,13 +153,14 @@ final readonly class TagRunService {
 		$folderId = $entry['folderId'] ?? null;
 		$fileId = $entry['fileId'] ?? null;
 		$tags = self::tags($entry['tags'] ?? null);
-		if (!is_int($folderId) || !is_int($fileId) || $tags === null) {
-			throw InvalidRequestException::because(Reason::NotAnObject, 'an entry has folderId, fileId and tags');
+		$action = $entry['action'] ?? LogEntry::TAGGED;
+		if (!is_int($folderId) || !is_int($fileId) || $tags === null || ($action !== LogEntry::TAGGED && $action !== LogEntry::SKIPPED)) {
+			throw InvalidRequestException::because(Reason::NotAnObject, 'an entry has folderId, fileId and tags, and its action is tagged or skipped');
 		}
 		if (!in_array($folderId, $run->folderIds, true)) {
 			throw InvalidRequestException::because(Reason::BadFileId, 'the folder is not part of the run');
 		}
-		return new LogEntry($folderId, $fileId, $tags, LogEntry::TAGGED, $now, null);
+		return new LogEntry($folderId, $fileId, $tags, $action, $now, null);
 	}
 
 	/** @return list<int>|null the integers of a list of 1 to `$max`, null for anything else */
