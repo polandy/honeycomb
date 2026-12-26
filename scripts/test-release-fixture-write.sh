@@ -1,68 +1,338 @@
 #!/usr/bin/env bash
 # SPDX-FileCopyrightText: 2026 honeycomb contributors
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Table test for scripts/release-fixture-write.sh: it writes the fixtures of the released version, with a fake schema-fixture.sh.
+# Tests scripts/release-fixture-write.sh in a throwaway repository, with a fake schema-fixture.sh: the fixtures it writes, and the pending rows files it folds into them.
 set -uo pipefail
 cd "$(dirname "$0")" || exit 1
 script=$PWD/release-fixture-write.sh
 
 work=$(mktemp -d)
 trap 'rm -rf "${work:?}"' EXIT
+tree=$work/tree
+fixtures=$tree/tests/fixtures/schema
 failed=0
-# Runs the script in a tree at manifest version $2 whose schema is $3 and whose previous release schema is $4; checks status, message and written files.
-expect() {
-  local name=$1 version=$2 schema=$3 previous=$4 want=$5 fragment=$6 php=$7 got=pass out dir
-  dir=$work/tree
-  rm -rf "${dir:?}" && mkdir -p "$dir/tests/fixtures/schema" "$dir/scripts"
-  printf '{\n  ".": "%s"\n}\n' "$version" >"$dir/.release-please-manifest.json"
-  printf '%s' "$previous" >"$dir/tests/fixtures/schema/honeycomb-0.6.0.json"
-  printf '<?php\nreturn [];\n' >"$dir/tests/fixtures/schema/release-0.6.0.php"
-  printf '#!/usr/bin/env bash\nprintf %%s %s >tests/fixtures/schema/honeycomb-$1.json\n' "'$schema'" >"$dir/scripts/schema-fixture.sh"
-  chmod +x "$dir/scripts/schema-fixture.sh"
-  out=$(cd "$dir" && "$script" 2>&1) || got=fail
+M221=000221Date20261226120000
+M222=000222Date20261226130000
+M223=000223Date20261227120000
+AHEAD="'honeycomb_ahead' => ['file_id' => 1],"
+RUNS="'honeycomb_runs' => ['run_id' => 2],"
+
+fail() {
+  echo "FAIL $1"
+  failed=1
+}
+
+manifest() { printf '{\n  ".": "%s"\n}\n' "$1" >"$tree/.release-please-manifest.json"; }
+migration() { : >"$tree/lib/Migration/Version$1.php"; }
+
+# The schema the fake schema-fixture.sh writes.
+schema() {
+  printf '#!/usr/bin/env bash\nprintf %%s %s >tests/fixtures/schema/honeycomb-$1.json\n' "'$1'" >"$tree/scripts/schema-fixture.sh"
+  chmod +x "$tree/scripts/schema-fixture.sh"
+}
+
+# The release branch at manifest version $1, after the release 0.21.0 with schema {"a":1}.
+new_tree() {
+  rm -rf "${tree:?}"
+  mkdir -p "$fixtures" "$tree/scripts" "$tree/lib/Migration"
+  git init -q -b release-please--branches--main "$tree"
+  manifest "$1"
+  printf '# Changelog\n\n## [%s](x) (d)\n\n### Fixes\n\n## [0.21.0](x) (d)\n\n## [0.9.0](x) (d)\n\n## 0.1.0 (d)\n' "$1" >"$tree/CHANGELOG.md"
+  printf '{"a":1}' >"$fixtures/honeycomb-0.21.0.json"
+  printf "<?php\nreturn ['migrations' => ['000200Date1', '000220Date1'], 'rows' => []];\n" >"$fixtures/release-0.21.0.php"
+  schema '{"a":2}'
+}
+
+# One step of a rows file: $1 opens it (`return` or `$previous =`), $2 is the migration, the rest are its row lines.
+step() {
+  local open=$1 id=$2
+  shift 2
+  printf "%s [\n\t'migrations' => [...\$previous['migrations'], '%s'],\n\t'rows' => [\n\t\t...\$previous['rows'],\n" "$open" "$id"
+  printf '\t\t%s\n' "$@"
+  printf '\t],\n];\n'
+}
+
+# Writes the pending rows file of version $1 that builds on release $2.
+pending() {
+  local version=$1 base=$2
+  shift 2
+  {
+    printf "<?php\n\n// SPDX-License-Identifier: AGPL-3.0-or-later\n\ndeclare(strict_types=1);\n\n\$previous = require __DIR__ . '/release-%s.php';\n\n/** Pending. */\n" "$base"
+    step return "$@"
+  } >"$fixtures/release-$version.php"
+}
+
+# The rows file the fold writes for version $1 from the migrations $2; stdin holds its steps.
+folded() {
+  cat <<PHP
+<?php
+
+// SPDX-FileCopyrightText: 2026 honeycomb contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+declare(strict_types=1);
+
+\$previous = require __DIR__ . '/release-0.21.0.php';
+
+/** Release $1 ran the migrations $2, folded from the pending rows files: the rows of its predecessor with theirs. */
+PHP
+  cat
+}
+
+snapshot() { (cd "$tree" && find tests -type f -exec cksum {} + | sort -k3); }
+
+# Runs the script: $2 is pass or fail, $3 a part of its message.
+run() {
+  local name=$1 want=$2 fragment=$3 got=pass out
+  out=$(cd "$tree" && "$script" 2>&1) || got=fail
   if [ "$got" != "$want" ] || ! grep -qF -- "$fragment" <<<"$out"; then
-    echo "FAIL $name: want $want '$fragment' got $got '$out'"
-    failed=1
-  fi
-  if [ "$php" = yes ] && ! grep -qF "release-0.6.0.php" "$dir/tests/fixtures/schema/release-$version.php" 2>/dev/null; then
-    echo "FAIL $name: release-$version.php does not return its predecessor's rows"
-    failed=1
-  fi
-  if [ "$php" = no ] && [ -e "$dir/tests/fixtures/schema/release-$version.php" ]; then
-    echo "FAIL $name: release-$version.php must not be written"
-    failed=1
+    fail "$name: want $want '$fragment' got $got '$out'"
   fi
 }
 
-expect unchanged-schema 0.7.0 '{"a":1}' '{"a":1}' pass "release-0.7.0.php" yes
-expect changed-schema 0.7.0 '{"a":2}' '{"a":1}' fail "write tests/fixtures/schema/release-0.7.0.php" no
-expect manifest-missing "" '{"a":1}' '{"a":1}' fail "no version" no
+# Runs the script, which must fail with the message $2 and leave every fixture as it was.
+refuse() {
+  local before
+  before=$(snapshot)
+  run "$1" fail "$2"
+  [ "$(snapshot)" = "$before" ] || fail "$1: the fixtures changed"
+}
 
-dir=$work/tree
-rm -rf "${dir:?}" && mkdir -p "$dir/tests/fixtures/schema" "$dir/scripts"
-printf '{\n  ".": "0.6.0"\n}\n' >"$dir/.release-please-manifest.json"
-: >"$dir/tests/fixtures/schema/honeycomb-0.6.0.json"
-: >"$dir/tests/fixtures/schema/release-0.6.0.php"
-if ! (cd "$dir" && "$script" 2>&1) | grep -qF "already"; then
-  echo "FAIL both-present: want a no-op saying the fixtures already exist"
-  failed=1
-fi
+# The rows file of version $2 is stdin, byte for byte, the fixtures are the released ones plus that version's, and a second run changes nothing.
+expect_release() {
+  local name=$1 version=$2 difference files before
+  difference=$(diff - "$fixtures/release-$version.php" 2>&1) || fail "$name: release-$version.php: $difference"
+  files=$(ls "$fixtures" | tr '\n' ' ')
+  [ "$files" = "honeycomb-0.21.0.json honeycomb-$version.json release-0.21.0.php release-$version.php " ] || fail "$name: fixtures are $files"
+  before=$(snapshot)
+  run "$name-again" pass "already exist"
+  [ "$(snapshot)" = "$before" ] || fail "$name: the second run changed the fixtures"
+}
 
-# The rows file landed before the release (changed schema): the script writes the schema file and passes.
-dir=$work/tree
-rm -rf "${dir:?}" && mkdir -p "$dir/tests/fixtures/schema" "$dir/scripts"
-printf '{\n  ".": "0.7.0"\n}\n' >"$dir/.release-please-manifest.json"
-printf '{"a":1}' >"$dir/tests/fixtures/schema/honeycomb-0.6.0.json"
-printf '<?php\nreturn [];\n' >"$dir/tests/fixtures/schema/release-0.6.0.php"
-printf '<?php\nreturn [1];\n' >"$dir/tests/fixtures/schema/release-0.7.0.php"
-printf '#!/usr/bin/env bash\nprintf %%s %s >tests/fixtures/schema/honeycomb-$1.json\n' "'{\"a\":2}'" >"$dir/scripts/schema-fixture.sh"
-chmod +x "$dir/scripts/schema-fixture.sh"
-if ! out=$(cd "$dir" && "$script" 2>&1); then
-  echo "FAIL rows-prewritten: want pass, got '$out'"
-  failed=1
-elif [ ! -f "$dir/tests/fixtures/schema/honeycomb-0.7.0.json" ] || ! grep -qF "return [1];" "$dir/tests/fixtures/schema/release-0.7.0.php"; then
-  echo "FAIL rows-prewritten: want the schema written and the rows file kept"
-  failed=1
-fi
+both_steps() {
+  step "\$previous =" "$M221" "$RUNS"
+  echo
+  step return "$M222" "$AHEAD"
+}
+
+new_tree 0.22.0
+schema '{"a":1}'
+run unchanged-schema pass "release-0.22.0.php"
+expect_release unchanged-schema 0.22.0 <<'PHP'
+<?php
+
+// SPDX-FileCopyrightText: 2026 honeycomb contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+declare(strict_types=1);
+
+/** Release 0.22.0 changed no schema: the rows of its predecessor. */
+return require __DIR__ . '/release-0.21.0.php';
+PHP
+
+# release-please raised the version of a release without a schema change, whose fixtures are on the branch.
+manifest 0.23.0
+sed 's/0\.22\.0/0.23.0/' "$tree/CHANGELOG.md" >"$work/changelog"
+cp "$work/changelog" "$tree/CHANGELOG.md"
+run unchanged-schema-raised pass "release-0.23.0.php"
+sed 's/0\.22\.0/0.23.0/' "$fixtures/release-0.23.0.php" | expect_release unchanged-schema-raised 0.23.0
+grep -qF "/release-0.21.0.php" "$fixtures/release-0.23.0.php" || fail "unchanged-schema-raised: want the rows of the last release"
+
+new_tree 0.22.0
+run changed-schema fail "Release 0.22.0 changes the schema: write tests/fixtures/schema/release-0.22.0.php by hand"
+[ ! -e "$fixtures/release-0.22.0.php" ] || fail "changed-schema: release-0.22.0.php must not be written"
+
+new_tree 0.22.0
+manifest ""
+refuse manifest-missing "no version"
+
+new_tree 0.22.0
+rm "$tree/CHANGELOG.md"
+refuse changelog-missing "CHANGELOG.md: no release before 0.22.0"
+
+# A version below the newest release of the changelog is released itself.
+new_tree 0.20.0
+refuse version-released "CHANGELOG.md: no release before 0.20.0"
+
+new_tree 0.21.1
+migration "$M222"
+pending 0.22.1 0.21.0 "$M222" "$AHEAD"
+rm "$fixtures/release-0.21.0.php"
+refuse last-rows-missing "tests/fixtures/schema/release-0.21.0.php is missing"
+
+# The rows file of this version landed before the release: it is kept.
+new_tree 0.22.0
+migration "$M222"
+pending 0.22.0 0.21.0 "$M222" "$AHEAD"
+cp "$fixtures/release-0.22.0.php" "$work/own"
+run rows-prewritten pass "honeycomb-0.22.0.json"
+expect_release rows-prewritten 0.22.0 <"$work/own"
+
+# Today: a patch release and one pending file that guessed another version.
+new_tree 0.21.1
+migration "$M222"
+pending 0.22.1 0.21.0 "$M222" "$AHEAD"
+run one-pending pass "release-0.21.1.php"
+{ step return "$M222" "$AHEAD"; } | folded 0.21.1 000222 | expect_release one-pending 0.21.1
+[ "$(cat "$fixtures/honeycomb-0.21.1.json")" = '{"a":2}' ] || fail "one-pending: want the schema of this release"
+
+# release-please raises that release to 0.22.0, on a branch that has the fold of 0.21.1 and a new pending file.
+manifest 0.22.0
+sed 's/0\.21\.1/0.22.0/' "$tree/CHANGELOG.md" >"$work/changelog"
+cp "$work/changelog" "$tree/CHANGELOG.md"
+migration "$M221"
+pending 0.22.0 0.21.0 "$M221" "$RUNS"
+run raised pass "release-0.22.0.php"
+both_steps | folded 0.22.0 "000221, 000222" | expect_release raised 0.22.0
+
+# The same raise without any new pending file.
+new_tree 0.22.0
+migration "$M221"
+migration "$M222"
+{ both_steps; } | folded 0.21.1 "000221, 000222" >"$fixtures/release-0.21.1.php"
+printf '{"a":2}' >"$fixtures/honeycomb-0.21.1.json"
+run raised-fold pass "release-0.22.0.php"
+both_steps | folded 0.22.0 "000221, 000222" | expect_release raised-fold 0.22.0
+
+# The next release: its own rows file and a pending one, both written beside each other on 0.21.0.
+new_tree 0.22.0
+migration "$M221"
+migration "$M222"
+pending 0.22.0 0.21.0 "$M221" "$RUNS"
+pending 0.22.1 0.21.0 "$M222" "$AHEAD"
+printf '{"stale":1}' >"$fixtures/honeycomb-0.22.0.json"
+run own-and-pending pass "release-0.22.0.php"
+both_steps | folded 0.22.0 "000221, 000222" | expect_release own-and-pending 0.22.0
+[ "$(cat "$fixtures/honeycomb-0.22.0.json")" = '{"a":2}' ] || fail "own-and-pending: want the schema with the folded migrations"
+
+# The order is that of the migrations, not of the file versions, and 0.100.0 is after 0.22.1.
+new_tree 0.21.1
+migration "$M221"
+migration "$M222"
+pending 0.100.0 0.21.0 "$M221" "$RUNS"
+pending 0.22.1 0.21.0 "$M222" "$AHEAD"
+run migration-order pass "release-0.21.1.php"
+both_steps | folded 0.21.1 "000221, 000222" | expect_release migration-order 0.21.1
+
+# A pending file that builds on another one, and extends its row, comes after it whatever its migration number is.
+extended="'honeycomb_ahead' => [...\$previous['rows']['honeycomb_ahead'], 'etag' => 'e'],"
+new_tree 0.21.1
+migration "$M221"
+migration "$M223"
+pending 0.23.0 0.21.0 "$M223" "$AHEAD"
+pending 0.24.0 0.23.0 "$M221" "$extended"
+run builds-on-pending pass "release-0.21.1.php"
+{
+  step "\$previous =" "$M223" "$AHEAD"
+  echo
+  step return "$M221" "$extended"
+} | folded 0.21.1 "000223, 000221" | expect_release builds-on-pending 0.21.1
+
+# A pending file whose base an earlier release folded away builds on the last release.
+new_tree 0.21.1
+migration "$M222"
+pending 0.24.0 0.23.0 "$M222" "$AHEAD"
+run base-folded-before pass "release-0.21.1.php"
+{ step return "$M222" "$AHEAD"; } | folded 0.21.1 000222 | expect_release base-folded-before 0.21.1
+
+# A run that stopped before it deleted the pending file left the same step twice: it is folded once.
+new_tree 0.21.1
+migration "$M222"
+pending 0.21.1 0.21.0 "$M222" "$AHEAD"
+pending 0.22.1 0.21.0 "$M222" "$AHEAD"
+run same-step-twice pass "release-0.21.1.php"
+{ step return "$M222" "$AHEAD"; } | folded 0.21.1 000222 | expect_release same-step-twice 0.21.1
+
+new_tree 0.21.1
+migration "$M222"
+pending 0.21.1 0.21.0 "$M222" "$AHEAD"
+pending 0.22.1 0.21.0 "$M222" "$RUNS"
+refuse migration-in-two-files "release-0.22.1.php: lists migration $M222, which another pending rows file lists with other rows"
+
+new_tree 0.21.1
+migration "$M221"
+migration "$M222"
+pending 0.22.1 0.21.0 "$M222" "$AHEAD"
+refuse migration-unlisted "Migration $M221 is listed in no rows file: write tests/fixtures/schema/release-0.21.1.php by hand"
+
+# Without any pending file, and with an unchanged schema, the migration is still owed.
+new_tree 0.21.1
+schema '{"a":1}'
+migration "$M221"
+refuse migration-unlisted-alone "Migration $M221 is listed in no rows file"
+
+# A commented-out migration, and one in a file no release and no pending version has, count as unlisted.
+new_tree 0.21.1
+migration "$M221"
+migration "$M222"
+pending 0.22.1 0.21.0 "$M222" "$AHEAD" "// '$M221'"
+pending 0.20.5 0.21.0 "$M221" "$RUNS"
+refuse migration-listed-nowhere-real "Migration $M221 is listed in no rows file"
+
+# Migrations up to 000220 are older than this check.
+new_tree 0.21.1
+migration 000206Date20261212120000
+migration "$M222"
+pending 0.22.1 0.21.0 "$M222" "$AHEAD"
+run old-migration-unlisted pass "release-0.21.1.php"
+
+# A migration that lands after a later number was released is still owed.
+new_tree 0.21.1
+sed "s/'000220Date1'/'$M222'/" "$fixtures/release-0.21.0.php" >"$work/released"
+cp "$work/released" "$fixtures/release-0.21.0.php"
+migration "$M221"
+migration "$M222"
+refuse lower-number-unlisted "Migration $M221 is listed in no rows file"
+
+new_tree 0.22.0
+migration "$M221"
+migration "$M222"
+pending 0.22.0 0.21.0 "$M221" "$RUNS"
+pending 0.22.1 0.21.0 "$M222" "$AHEAD"
+sed "s/\.\.\.\$previous\['migrations'\], //" "$fixtures/release-0.22.1.php" >"$work/short"
+cp "$work/short" "$fixtures/release-0.22.1.php"
+refuse fewer-migrations "release-0.22.1.php: does not start from \$previous['migrations'], so the fold would lose migrations"
+
+pending 0.22.1 0.21.0 "$M222" "$AHEAD"
+grep -vF "...\$previous['rows']," "$fixtures/release-0.22.1.php" >"$work/short"
+cp "$work/short" "$fixtures/release-0.22.1.php"
+refuse fewer-rows "release-0.22.1.php: does not start from \$previous['rows'], so the fold would lose rows"
+
+pending 0.22.1 0.21.0 "$M222" "'honeycomb_runs' => ['other' => 3],"
+refuse row-replaced "release-0.22.1.php: replaces the row of honeycomb_runs of another pending rows file"
+
+pending 0.22.1 0.21.0 "$M222" "$AHEAD"
+echo "extra();" >>"$fixtures/release-0.22.1.php"
+refuse unknown-form "release-0.22.1.php: cannot fold the line: extra();"
+
+pending 0.22.1 0.21.0 "$M222" "$AHEAD"
+sed '$d' "$fixtures/release-0.22.1.php" >"$work/short"
+cp "$work/short" "$fixtures/release-0.22.1.php"
+refuse cut-off "release-0.22.1.php: ends inside its array"
+
+new_tree 0.21.1
+migration "$M221"
+migration "$M222"
+pending 0.22.0 0.22.1 "$M221" "$RUNS"
+pending 0.22.1 0.22.0 "$M222" "$AHEAD"
+refuse cycle "The pending rows files 0.22.0 0.22.1 build on each other"
+
+new_tree 0.21.1
+migration "$M222"
+pending 0.22.1 0.21.0 "$M222" "$AHEAD"
+printf '#!/usr/bin/env bash\necho "no docker"\nexit 1\n' >"$tree/scripts/schema-fixture.sh"
+refuse schema-fails "no docker"
+
+# On main the pending files stay: they belong to a release that has no version yet.
+new_tree 0.21.0
+git -C "$tree" symbolic-ref HEAD refs/heads/main
+migration "$M222"
+pending 0.22.1 0.21.0 "$M222" "$AHEAD"
+before=$(snapshot)
+run on-main pass "already exist"
+[ "$(snapshot)" = "$before" ] || fail "on-main: the fixtures changed"
+
+manifest 0.21.1
+refuse on-another-branch "Run this on the release pull request's branch (release-please--*), not on main"
 
 exit $failed
