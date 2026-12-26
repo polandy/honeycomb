@@ -25,6 +25,8 @@ final class FakeLibraryFiles implements LibraryFiles {
 	public array $decisions = [];
 	/** @var list<int> The folders that hold a rejected file. */
 	public array $rejected = [];
+	/** @var list<array{fileId: int, parent: int, name: string}> Every photo below any root, hidden and denied ones too. */
+	public array $everyPhoto = [];
 	/** @var list<list<int>> The folder ids of each `rejectedFolders()` call. */
 	public array $rejectedCalls = [];
 	/** @var list<list<int>> The folder ids of each `photoFiles()` call. */
@@ -53,6 +55,11 @@ final class FakeLibraryFiles implements LibraryFiles {
 	public function sidecarFiles(array $folderIds): array {
 		$this->hashCalls[] = $folderIds;
 		return array_values(array_filter($this->sidecars, static fn (array $file): bool => in_array($file['parent'], $folderIds, true)));
+	}
+
+	/** @return list<array{fileId: int, parent: int, name: string}> */
+	public function everyPhotoBelow(Folder $root): array {
+		return $this->everyPhoto;
 	}
 
 	#[\Override]
