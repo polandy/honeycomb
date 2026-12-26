@@ -184,6 +184,9 @@ Immich*, and later on every *In Nextcloud* tile.
   kept in Immich.*, and no trash request names it, since Immich would trash the motion part too; once
   a later copy takes the motion part along, it leaves whole
 
+A record written before 2026-12-26 does not count the left-out motion part, so such a live photo
+still leaves; copying it again corrects the record, and the user docs say so.
+
 ## Out of scope
 
 *Copied before* (a record of the asset at another path, step 2 of the concept), parallel downloads,

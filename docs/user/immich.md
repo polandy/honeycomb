@@ -123,6 +123,12 @@ removal separately (step 4).
    reason. A skipped or failed photo is never removed. The removal runs in the same strip; after
    a reload it waits with **Resume**.
 
+   **Live photos you copied with an earlier version, without their motion part:** honeycomb does
+   not know yet that the motion part is missing and would remove them, and Immich trashes the
+   video with the photo. Copy them again before you remove them, with *Include the motion part of
+   live photos* on to keep the video (not with **Skip**, which changes nothing), or off to have
+   them stay in Immich.
+
 **Keep in Immich** ends as a copy. The photos then carry an *In Nextcloud* pill in the Immich
 grid; select them any time and choose **Remove N from Immich…** in the action bar for the same
 confirmation and check. While your admin protects the originals, no removal is offered.
