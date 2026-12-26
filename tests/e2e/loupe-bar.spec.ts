@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import type { Locator } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 
 import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
@@ -224,5 +224,47 @@ test.describe('the loupe turned on a tablet', () => {
 		await expect(loupe.getByRole('heading', { name: 'IMG_0001' })).toBeAttached()
 		await page.setViewportSize(TABLET_LANDSCAPE)
 		await expect(loupe.locator('.loupe-edges')).toBeVisible()
+	})
+})
+
+/** Each entry's row height and the left edges of its icon and label, from the open menu. */
+function menuEntries(page: Page) {
+	return page.locator('[role=menu] [role^=menuitem]').evaluateAll((items) => items.map((item) => {
+		const row = item.closest('li') ?? item
+		const walker = document.createTreeWalker(row, NodeFilter.SHOW_TEXT, (node) => (node.textContent!.trim() === '' ? NodeFilter.FILTER_SKIP : NodeFilter.FILTER_ACCEPT))
+		const range = document.createRange()
+		range.selectNodeContents(walker.nextNode()!)
+		const icon = row.querySelector('.action-button > :first-child, .action-checkbox__icon')
+		return { name: row.textContent!.trim(), height: row.getBoundingClientRect().height, icon: icon?.getBoundingClientRect().left, iconWidth: icon?.getBoundingClientRect().width, label: range.getBoundingClientRect().left }
+	}))
+}
+
+test.describe('the loupe’s More menu on a phone', () => {
+	test.use({ viewport: PHONE, hasTouch: true })
+
+	test('lines up icon and label of every entry, in both views', async ({ page }, testInfo) => {
+		// Two photos a second apart are a series, which adds *Compare with* to the menu.
+		const loupe = await openFive(page, ['10:00:00', '10:00:01'])
+		for (const [view, other] of [['cull', 'Browse'], ['browse', 'Cull']] as const) {
+			await loupe.getByRole('button', { name: 'More', exact: true }).tap()
+			await expect(page.getByRole('menuitem', { name: `Switch to ${other} view` })).toBeVisible()
+			for (const scheme of ['light', 'dark'] as const) {
+				await page.emulateMedia({ colorScheme: scheme })
+				await page.screenshot({ path: testInfo.outputPath(`menu-${view}-${scheme}.png`) })
+			}
+			const entries = await menuEntries(page)
+			const viewSwitch = entries.find(({ name }) => name === `Switch to ${other} view`)!
+			for (const entry of entries) {
+				expect(entry, entry.name).toMatchObject({ icon: viewSwitch.icon, label: viewSwitch.label })
+			}
+			expect(new Set(entries.map(({ height }) => height)).size, JSON.stringify(entries)).toBe(1)
+			await page.keyboard.press('Escape')
+			await expect(page.getByRole('menu')).toHaveCount(0)
+			if (view === 'cull') {
+				await page.keyboard.press('v')
+				await expect(loupe.locator('.mode-label')).toHaveText('Browse')
+			}
+		}
+		await writesSettled(page)
 	})
 })

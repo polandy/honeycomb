@@ -80,8 +80,8 @@ the gesture guide was dismissed are kept per user on the server (LOUPE-003).
 - **When** the user presses an arrow key, `Home` or `End`, or *Previous* or *Next*
 - **Then** it shows the previous, next, first or last picture; on the first picture the key does
   nothing and *Previous* is not shown; on the last picture Right Arrow shows the end card when the
-  open folder is one folder of the tree (LOUPE-001.37), else it does nothing, and *Next* is not
-  shown
+  open folder is one folder of the tree, or may be one while the tree is read (LOUPE-001.37), else it
+  does nothing, and *Next* is not shown
 
 ### LOUPE-001.4 – Tap zones
 
@@ -246,6 +246,7 @@ IMAGES-001.
 | 2026-12-24 | The filmstrip shows edits and the *Edited* mark (EDIT-007, task T18) |
 | 2026-12-25 | LOUPE-001.46: the loupe marks when the first-series hint is decided, for the browser tests |
 | 2026-12-25 | LOUPE-001.47: a filmstrip thumbnail that cannot load shows the grid's fallback, a video's with its play mark |
+| 2026-12-26 | LOUPE-001.3, .37: the end card shows at once while the folder tree is read (BROWSE-003.29) |
 
 ### LOUPE-001.18 – One photo in view
 
@@ -437,7 +438,8 @@ IMAGES-001.
 - **Given** the loupe on the last picture of a folder with a next folder
 - **When** the user presses Right Arrow
 - **Then** the end card of BROWSE-003.1 shows over the picture, and stays while the loupe's
-  pictures come again unchanged, as after a sidecar read; it hides when they change
+  pictures come again unchanged, as after a sidecar read; it hides when they change; while the
+  folder tree is read it shows at once and stays when the answer comes (BROWSE-003.29)
 
 ### LOUPE-001.38 – Over search results the loupe counts results
 

@@ -5,9 +5,10 @@ import type { LibraryPage } from '../../src/api/index.ts'
 import type { FolderDoneApi } from '../../src/folders/folder-done.ts'
 import type { LibraryApi } from '../../src/folders/folders.ts'
 import type { ResumePosition } from '../../src/logic/resume-position.ts'
+import type { XmpCacheRow } from '../../src/logic/xmp-cache.ts'
 
 import { enableAutoUnmount, flushPromises } from '@vue/test-utils'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import AppLayout from '../../src/components/AppLayout.vue'
 import AppNavigation from '../../src/components/AppNavigation.vue'
 import FolderPicker from '../../src/components/FolderPicker.vue'
@@ -15,8 +16,9 @@ import FoldersHome from '../../src/components/FoldersHome.vue'
 import GridToolbar from '../../src/components/GridToolbar.vue'
 import PhotoGrid from '../../src/components/PhotoGrid.vue'
 import PhotoLoupe from '../../src/components/PhotoLoupe.vue'
-import { ENTRIES, mountApp, openCull, SET } from './app-cull.ts'
+import { ENTRIES, mountApp, openCull, SET, sidecarApi } from './app-cull.ts'
 import { doneRow, row } from './logic/folder-fixtures.ts'
+import { listingEntry } from './logic/listing-entries.ts'
 
 /** /Trip/A is done with its 2 photos, /Trip/B holds 1 undecided: the server tallies 2 of 3 decided. */
 const ROWS = [
@@ -32,7 +34,7 @@ const ASTRAY = [
 const STALE = { folderSet: SET, fileId: 4, decided: 0, total: 3, updatedAt: 2 }
 
 /** The app with the library root /Trip, whose rows answer once `release` runs and fail once `fail` runs, and a server that stores positions. */
-function openApp(rows = ROWS, stubs: Record<string, unknown> = {}, listEntries = async () => ({ entries: ENTRIES, truncated: false, folders: [] })) {
+function openApp(rows = ROWS, stubs: Record<string, unknown> = {}, listEntries = async () => ({ entries: ENTRIES, truncated: false, folders: [] }), sidecars = sidecarApi()) {
 	const saved: ResumePosition[] = []
 	const reads = { positions: 0, rows: 0 }
 	const waiting: (() => void)[] = []
@@ -67,6 +69,7 @@ function openApp(rows = ROWS, stubs: Record<string, unknown> = {}, listEntries =
 			},
 		},
 		listEntries,
+		sidecars,
 	}, [], stubs)
 	return { ...mounted, saved, reads, release, fail }
 }
@@ -176,6 +179,21 @@ describe('App: one decided count per folder set', () => {
 		expect(after.toolbar).toBe('2 of 3 photos decided')
 		expect(after.recent).toContain('2 of 3 photos decided')
 		expect(wrapper.find('[data-count-placeholder]').exists()).toBe(false)
+	})
+
+	// spec: DECISIONS-002.26, APP-001.27, XMP-006.15
+	it('settles on the rows of the version before while their sidecars are read again for the edit', async () => {
+		const entries = [...ENTRIES, listingEntry(14, '/Trip/A/IMG_9.JPG.xmp', { etag: 'e' })]
+		const picked: XmpCacheRow = { fileId: 14, kind: 'sidecar', etag: 'e', reader: 3, state: 'read', reason: null, rating: null, flag: 'picked', colourLabel: null, keepRaw: null, orientation: null, edit: null, tags: null }
+		const lookupSidecars = vi.fn(() => new Promise<never>(() => undefined))
+		const { wrapper, release } = openApp(ASTRAY, RENDERED, async () => ({ entries, truncated: false, folders: [] }), { ...sidecarApi(), lookupXmpCache: async () => [picked], lookupSidecars })
+		await flushPromises()
+		release()
+		wrapper.findComponent(AppNavigation).vm.$emit('openRecent', STALE)
+		await flushPromises()
+
+		expect(lookupSidecars).toHaveBeenCalledOnce()
+		expect(said(wrapper)).toMatchObject({ settled: true, toolbar: '1 of 3 photos decided' })
 	})
 
 	// spec: DECISIONS-002.26, APP-001.27
