@@ -43,5 +43,8 @@ Nextcloud versions all saw a rewritten file for a single click.
   can differ in order from the original (for example a pending `digiKam:PickLabel` 2).
 - An unused declaration of a removed property's namespace is dropped even when the file had it
   before honeycomb wrote; it carries no data.
+- A property element that declares its own namespace is written under a prefix of its
+  `rdf:Description`, which gets the declaration, so undoing that write restores the value but not
+  the bytes.
 - Two writers of the sidecar text now exist; `serialize.ts` stays the one for new sidecars and
   lends `patch.ts` its value writer, so a property is spelled the same in both.
