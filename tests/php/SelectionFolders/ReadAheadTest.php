@@ -254,7 +254,7 @@ final class ReadAheadTest extends TestCase {
 		$this->readAhead()->run($this->user(str_repeat('a', 63) . '2'), self::BUDGET);
 
 		$this->assertCount(2, array_unique($this->locks->released));
-		$this->assertLessThanOrEqual(FakeLockingProvider::KEY_LENGTH, max(array_map(strlen(...), $this->locks->released)));
+		$this->assertLessThanOrEqual(FakeLockingProvider::KEY_LENGTH, max(0, ...array_map(strlen(...), $this->locks->released)));
 	}
 
 	// spec: SELFOLDERS-002.32

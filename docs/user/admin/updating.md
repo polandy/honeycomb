@@ -79,7 +79,7 @@ The same update adds the table `honeycomb_cleanup_log`, which notes for each use
 *Duplicates* cleanup moved to the trash bin, so **Restore** works after a reload. It starts empty and
 keeps an entry for 30 days; nothing else changes and no data moves.
 
-The update after 0.20.0 adds the table `honeycomb_selfolders_ahead`, which keeps for each user what
+The update after 0.21.0 adds the table `honeycomb_selfolders_ahead`, which keeps for each user what
 a background job read ahead for *Selection folders* from the photos and sidecars of their library,
 and the column `worked_at` of `honeycomb_selfolders_folders`, the time a scan last worked. Both
 start empty; the job fills the table over the next cron runs ([background
