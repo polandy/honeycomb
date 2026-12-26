@@ -10,7 +10,7 @@ import { FlagsStillSavingError } from '../../src/logic/timed-request.ts'
 import { movedBackText, movedText, moveFailedText, moveFailureReason, moveNote, numberFallbackText } from '../../src/move/move-text.ts'
 import { listingEntry, pictureOf } from './logic/listing-entries.ts'
 
-const FAILURES: MoveFailure[] = ['notFound', 'changed', 'notPermitted', 'locked', 'exists', 'failed', 'skipped', 'movedBack', 'otherStorage', 'noTrashBin', 'tooLarge']
+const FAILURES: MoveFailure[] = ['notFound', 'changed', 'notPermitted', 'locked', 'exists', 'failed', 'skipped', 'movedBack', 'otherStorage', 'noTrashBin', 'tooLarge', 'notSent', 'noAnswer', 'unlisted']
 const [FILE] = filesOf(pictureOf(listingEntry(1, '/In/DSC_1.JPG')))
 const moved = { file: FILE!, from: '/In/DSC_1.JPG', path: '/Out/DSC_1.JPG', fileId: 1, etag: 'e' }
 
@@ -28,6 +28,13 @@ describe('move texts', () => {
 	// spec: MOVE-004.12
 	it('names each reason a file did not move in its own words', () => {
 		expect(new Set(FAILURES.map(moveFailureReason)).size).toBe(FAILURES.length)
+	})
+
+	// spec: MOVE-004.43
+	it('says that a folder could not be listed again, and counts its files as not sent', () => {
+		expect(moveFailureReason('unlisted')).toBe('Not sent: its folder could not be listed again')
+		const unlisted = { ...report(1, 1, 1), failed: [{ file: FILE!, result: 'unlisted' as const }, { file: FILE!, result: 'notSent' as const }] }
+		expect(movedText(unlisted, '/Out')).toBe('Moved 1 file to Out · 2 not sent')
 	})
 
 	// spec: MOVE-002.11

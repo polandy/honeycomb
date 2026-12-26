@@ -31,7 +31,17 @@ describe('matchFresh', () => {
 
 		expect(matched).toEqual([{ picture: pair, fresh: fresh[0] }])
 		expect(matched[0]!.fresh.sidecars).toEqual([JPEG_SIDECAR])
-		expect(skipped).toEqual([{ picture: single, reason: 'changed' }, { picture: gone, reason: 'changed' }])
+		expect(skipped).toEqual([{ picture: single, reason: 'changed' }, { picture: gone, reason: 'changed', gone: true }])
+	})
+
+	// spec: MOVE-004.44
+	it('says a picture is gone only when no new file stands beside what is left of it', () => {
+		const pair = pictureOf(RAW, JPEG)
+		const other = listingEntry(9, '/Trip/IMG_1.JPG')
+
+		expect(matchFresh([pair], picturesOf([RAW])).skipped).toEqual([{ picture: pair, reason: 'changed', gone: true }])
+		expect(matchFresh([pair], picturesOf([other])).skipped).toEqual([{ picture: pair, reason: 'changed', gone: true }])
+		expect(matchFresh([pair], picturesOf([RAW, other])).skipped).toEqual([{ picture: pair, reason: 'changed' }])
 	})
 })
 

@@ -116,3 +116,43 @@ test('takes along a sidecar another program wrote after the folder was opened', 
 	await expect(page.getByRole('status').filter({ hasText: 'Moved 2 files back' })).toBeVisible()
 	expect(await exists(page, `${folder}/IMG_0001.jpg.xmp`)).toBe(true)
 })
+
+// spec: MOVE-004.44
+test('counts photos as moved on Retry when the server had moved them without an answer', async ({ page }) => {
+	await page.goto('/index.php/apps/honeycomb/')
+	const id = randomUUID().slice(0, 8)
+	const [folder, target] = [`Unanswered ${id}`, `Unanswered out ${id}`]
+	await createFolder(page, folder)
+	await createFolder(page, target)
+	for (let photo = 1; photo <= 6; photo++) {
+		await upload(page, `${folder}/IMG_000${photo}.jpg`, JPEG)
+	}
+	await cullFolder(page, folder)
+	const grid = page.getByRole('grid', { name: 'Photos' })
+	await expect(grid.getByRole('gridcell')).toHaveCount(6)
+	await page.keyboard.press('Control+a')
+	await pressBarAction(page, 'Move…')
+	const dialog = page.getByRole('dialog', { name: 'Move 6 photos' })
+	await dialog.getByRole('textbox', { name: 'Job code' }).fill('Trip')
+	await chooseTarget(dialog, target)
+	await toConfirm(dialog)
+	let requests = 0
+	await page.route('**/apps/honeycomb/api/v1/move', async (route) => {
+		requests++
+		if (requests !== 2) {
+			return route.continue()
+		}
+		await route.fetch()
+		return route.abort('connectionreset')
+	})
+
+	await dialog.getByRole('button', { name: 'Move 6 files' }).click()
+	const report = page.getByRole('dialog').filter({ hasText: 'The failed files stay' })
+	await expect(report).toContainText('IMG_0006.jpg')
+	expect(await exists(page, `${target}/IMG_0006.jpg`)).toBe(true)
+	await report.getByRole('button', { name: 'Retry' }).click()
+
+	await expect(page.getByRole('status').filter({ hasText: `Moved 6 photos to ${target}` })).toBeVisible()
+	await expect(grid.getByRole('gridcell')).toHaveCount(0)
+	expect(requests).toBe(3)
+})

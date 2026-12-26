@@ -5,9 +5,11 @@ import type { ListingEntry } from '../../src/logic/listing.ts'
 import type { MoveFlowContext } from '../../src/move/move-flow-context.ts'
 
 import { flushPromises } from '@vue/test-utils'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { DEFAULT_PAIRING_SETTINGS } from '../../src/logic/pairing.ts'
+import { RequestTimeoutError } from '../../src/logic/timed-request.ts'
 import { freshCheck } from '../../src/shared/fresh-check-run.ts'
+import { logger } from '../../src/shared/logger.ts'
 import { listingEntry } from './logic/listing-entries.ts'
 import { allMoved, moveFlow } from './move-fixtures.ts'
 
@@ -121,7 +123,7 @@ describe('useMoveFlow: the listing right before the move', () => {
 
 		await flow.moving.confirm()
 		expect(flow.sent).toEqual([])
-		expect(failedOf(flow)?.map(([, result]) => result)).toEqual(['notSent', 'notSent', 'notSent'])
+		expect(failedOf(flow)?.map(([, result]) => result)).toEqual(['unlisted', 'unlisted', 'unlisted'])
 
 		held = LISTED
 		await flow.moving.retry()
@@ -173,5 +175,99 @@ describe('useMoveFlow: the listing right before the move', () => {
 
 		expect(flow.sent).toHaveLength(1)
 		expect(failedOf(flow)).toEqual([['/Trip/IMG_2.JPG', 'changed']])
+	})
+})
+
+describe('useMoveFlow: Retry after a request without an answer', () => {
+	const NO_ANSWER = new RequestTimeoutError(90_000)
+
+	afterEach(() => vi.restoreAllMocks())
+
+	/** A flow whose requests carry one photo each, answered in turn: `null` moves, an error is thrown. */
+	async function answering(held: () => readonly ListingEntry[] | null, ...outcomes: (Error | null)[]) {
+		vi.spyOn(logger, 'error').mockImplementation(() => {})
+		const flow = await opened(held, { chunks: { pictures: 1, files: 500 } }, async (request) => {
+			const outcome = outcomes.shift() ?? null
+			if (outcome !== null) {
+				throw outcome
+			}
+			return allMoved()(request)
+		})
+		await flow.moving.confirm()
+		return flow
+	}
+
+	// spec: MOVE-004.44
+	it.each([['a timeout', NO_ANSWER, 'noAnswer'], ['another failure', new Error('Bad Gateway'), 'failed']])('counts a photo the server had moved as moved after %s', async (_, error, result) => {
+		let held: readonly ListingEntry[] = LISTED
+		const flow = await answering(() => held, null, error)
+		expect(failedOf(flow)).toEqual([['/Trip/IMG_2.JPG', result]])
+
+		held = []
+		await flow.moving.retry()
+
+		expect(idsOf(flow.sent.at(-1)!)).toEqual([[4]])
+		expect(flow.sent.at(-1)).toEqual(flow.sent.at(-2))
+		expect(flow.toasts.at(-1)!.message).toBe('Moved 2 photos to Out')
+		expect(flow.moving.job.row()?.status).toBe('done')
+		expect(flow.pictures.value).toEqual([])
+	})
+
+	// spec: MOVE-004.44
+	it('also counts it as moved when it was the Retry that got no answer', async () => {
+		let held: readonly ListingEntry[] | null = null
+		const flow = await answering(() => held, NO_ANSWER)
+		held = LISTED
+		await flow.moving.retry()
+
+		held = [SECOND]
+		await flow.moving.retry()
+
+		expect(idsOf(flow.sent.flat())).toEqual([[2, 1], [2, 1], [4]])
+		expect(flow.pictures.value).toEqual([])
+	})
+
+	// spec: MOVE-004.44
+	it('leaves a photo that got no answer when another photo file joined it', async () => {
+		let held: readonly ListingEntry[] = LISTED
+		const flow = await answering(() => held, null, NO_ANSWER)
+
+		held = [SECOND, listingEntry(40, '/Trip/IMG_2.CR3')]
+		await flow.moving.retry()
+
+		expect(flow.sent).toHaveLength(2)
+		flow.moving.job.open?.()
+		expect(failedOf(flow)).toEqual([['/Trip/IMG_2.JPG', 'changed']])
+	})
+
+	// spec: MOVE-004.44
+	it('still says it may have moved when its folder cannot be listed', async () => {
+		let held: readonly ListingEntry[] | null = LISTED
+		const flow = await answering(() => held, null, NO_ANSWER)
+
+		held = null
+		await flow.moving.retry()
+
+		expect(flow.sent).toHaveLength(2)
+		flow.moving.job.open?.()
+		expect(failedOf(flow)).toEqual([['/Trip/IMG_2.JPG', 'noAnswer']])
+	})
+
+	// spec: MOVE-004.43, MOVE-004.44
+	it('leaves a photo gone before a new move, whose names were planned anew', async () => {
+		let held: readonly ListingEntry[] = LISTED
+		const flow = await answering(() => held, NO_ANSWER)
+		expect(flow.moving.report.value).toBeNull()
+
+		flow.moving.open([flow.pair, flow.single])
+		flow.moving.choose('/Out')
+		await flushPromises()
+		held = [SECOND]
+		await flow.moving.confirm()
+		await flow.moving.retry()
+
+		expect(idsOf(flow.sent.flat())).toEqual([[2, 1], [4]])
+		flow.moving.job.open?.()
+		expect(failedOf(flow)).toEqual([['/Trip/IMG_1.JPG', 'changed'], ['/Trip/IMG_1.CR3', 'changed']])
 	})
 })
