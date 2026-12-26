@@ -56,9 +56,10 @@ just before, the last copy is never removed and everything can be restored.
   sidecars, each lead first. A group's copies are trashed (DELETE-001, without `permanent`) only while
   every keeper file is still at its etag and, in an `exact` group, the keeper's lead and every removed
   copy's lead have one stored content hash of the etags sent; otherwise every file of the group answers
-  `keeperChanged` and none is touched. A malformed body (no list, a group without tier `exact` or
-  `same`, an empty keeper or copy, a bad file, a file sent twice, the keeper among the copies,
-  more than 500 files) answers `400` and touches nothing. The answer is
+  `keeperChanged` and none is touched. One request of a user is checked and trashed at a time, so
+  two cleanups at once never remove each other's keeper (.22). A malformed body (no list, a group
+  without tier `exact` or `same`, an empty keeper or copy, a bad file, a file sent twice, the keeper
+  among the copies, more than 500 files) answers `400` and touches nothing. The answer is
   `{"groups": [[[{"fileId": 4, "result": "trashed"}, …], …], …]}`, by group, copy and file in the
   order sent, with DELETE-001's results. The body may carry `"run": "<key>"`; the answer carries
   `"run"`, the key of the run log the trashed files were written to (below), or null while nothing
@@ -281,6 +282,15 @@ just before, the last copy is never removed and everything can be restored.
 - **When** the user confirms *Move folder to trash*
 - **Then** the folder is in the trash bin and the card says so; *Cancel* moves nothing
 
+### DUPLICATES-006.22 – Two cleanups at once never remove both copies
+
+- **Given** two requests of one user at about the same time, one keeping copy X and removing Y, the
+  other keeping Y and removing X
+- **When** both run
+- **Then** the second waits up to 10 s for the first to end and then checks its keeper, which is
+  gone (`keeperChanged`); when the first takes longer, every file of the second answers `locked` and
+  stays, and *Try again* sends it again
+
 ## Out of scope
 
 - The batch *Keep suggested* and *Select all suggested* (DUPLICATES-007).
@@ -298,3 +308,4 @@ just before, the last copy is never removed and everything can be restored.
 | 2026-12-18 | Locked copies in selection and slideshow folders, `400 locked`, the release by a *Resolved* folder and *Open in Selection folders* (overhaul step D7) |
 | 2026-12-19 | The confirmation per source folder, the run log, *Recent cleanups* with *Restore* after a reload, *Remove empty folder…* (overhaul step D8, ADR 0122) |
 | 2026-12-20 | The report lists each file that did not move with its reason; the loupe's group view removes copies through this cleanup (LOUPE-005, loupe step L6) |
+| 2026-12-26 | One cleanup request of a user at a time (.22; data-safety review, finding 18) |

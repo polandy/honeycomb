@@ -115,8 +115,9 @@ rejected…*.
    its RAW, and a message says how many.
 5. A photo marked *Keep RAW* never loses its RAW: the server checks *Keep RAW* again on each photo
    right before it moves its RAW, so marking it during the run, here or on another device, still
-   keeps it. The result counts it among the photos that stayed in place. **Restore N** brings the
-   RAWs back with the decision of their JPEG.
+   keeps it. A RAW whose JPEG was deleted or moved away meanwhile stays too, because it is then the
+   only file of the photo. The result counts both among the photos that stayed in place. **Restore
+   N** brings the RAWs back with the decision of their JPEG.
 
 While your admin protects the originals, none of this shows.
 

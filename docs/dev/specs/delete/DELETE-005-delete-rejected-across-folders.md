@@ -421,7 +421,10 @@ Replaced by the server run of ADR 0108: closing the tab no longer stops the run,
   still held
 - **When** another worker runs before and after the lease of 300 s ran out
 - **Then** it leaves the run alone before, and after it sends the chunk again: the files moved
-  before answer `notFound`, so no file is deleted twice, and the run ends `done`
+  before answer `notFound`, so no file is deleted twice, and the run ends `done`. A worker that is
+  alive but slow keeps the run: it renews the lease after a picture once the lease is 60 s old, so a
+  chunk that takes longer than 300 s is not taken over and every file it moved answers `trashed`; a
+  renewal that fails is logged and the answers stand
 
 ### DELETE-005.48 – A trash call that throws is sent again, then fails
 
@@ -549,3 +552,5 @@ Replaced by the server run of ADR 0108: closing the tab no longer stops the run,
   capitals, which a phone keyboard put in.
 - 2026-12-20: .54 added: the job strip stands above the selection action bar (release acceptance
   0.19.0).
+- 2026-12-26: .47: a worker renews its lease in the middle of a chunk, so a slow chunk is not taken
+  over and *Restore* offers every photo it moved (data-safety review, finding 29).

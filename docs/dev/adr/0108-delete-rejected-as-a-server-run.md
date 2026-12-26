@@ -38,8 +38,9 @@ one. Deleting stays as slow as before (about 195 ms a picture, 70 % of it Nextcl
   10 s and answers the answers that landed after the page's cursor. The `TrashRejectedPictures`
   background job (every cron run, at most 240 s for all users, shared equally, DELETE-005.49) goes
   on with every run, so the run ends with every page closed. Workers take a lease of 300 s,
-  renewed after each saved chunk, under a short per-user lock of core's locking provider
-  (`UserJobLock`, shared with ADR 0099).
+  renewed after each saved chunk and, since 2026-12-26, after a picture once the lease is 60 s old,
+  so a chunk slower than the lease is not taken over, under a short per-user lock of core's locking
+  provider (`UserJobLock`, shared with ADR 0099).
 - **Resume from the saved position.** The run is saved after every chunk. A worker that died (a
   restart, a killed process) lets the run go when its lease runs out; the next worker sends the
   chunk in flight again. Files moved before the death answer `notFound`, so nothing is deleted

@@ -39,7 +39,8 @@ needed.
 - **Two workers, one at a time.** The open page asks `POST …/job/run`, which moves sidecars for
   10 s and answers the job's state. The `TrashOrphanedSidecars` background job (every cron run, at
   most 240 s for all users) goes on with every job, so the move ends with every page closed. A
-  worker takes a lease of 300 s, renewed after each chunk of 20 sidecars; another worker leaves a
+  worker takes a lease of 300 s, renewed after each chunk of 20 sidecars and, since
+  2026-12-26, after a sidecar once it is 60 s old; another worker leaves a
   leased job alone. A worker that died (a restart) lets the job go when its lease runs out. A
   short per-user lock of core's locking provider guards each read and write of the file.
 - **Saved after every chunk.** The answers of each chunk are written before the next one, so a
