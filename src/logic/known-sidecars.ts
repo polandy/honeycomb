@@ -31,6 +31,20 @@ export function knownSidecar<T extends Owned>(picture: Picture<ListingEntry>, pa
 	return entry !== undefined && ownersOf(picture, path).some((fileId) => entry.members.includes(fileId)) ? entry : undefined
 }
 
+/** What is known with the saved bytes forgotten of each sidecar the pictures list under another ETag, as another program changed it (XMP-003.60); the same map when there is none. */
+export function withoutOutdated(known: ReadonlyMap<string, KnownSidecar>, pictures: readonly Picture<ListingEntry>[]): ReadonlyMap<string, KnownSidecar> {
+	const next = new Map(known)
+	for (const picture of pictures) {
+		for (const { path, fileId, etag } of picture.sidecars) {
+			const held = knownSidecar(picture, path, known)
+			if (held !== undefined && held.saved !== null && held.saved.etag !== etag) {
+				next.set(path, { ...held, fileId, saved: null })
+			}
+		}
+	}
+	return [...next].every(([path, entry]) => entry === known.get(path)) ? known : next
+}
+
 /** Remembers the picture's sidecar at the path; members of the same file stay its owners while away. */
 export function rememberSidecar(known: Map<string, KnownSidecar>, picture: Picture<ListingEntry>, path: string, value: Omit<KnownSidecar, 'members'>): void {
 	const before = knownSidecar(picture, path, known)?.members ?? []

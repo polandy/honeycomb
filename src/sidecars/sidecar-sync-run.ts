@@ -19,7 +19,7 @@ import { shallowRef } from 'vue'
 import { DECISION_FIELDS, sameDecision, UNDECIDED } from '../logic/decision.ts'
 import { embeddedXmpSource } from '../logic/embedded-xmp.ts'
 import { seededSidecar } from '../logic/jpeg-seed.ts'
-import { rememberSidecar } from '../logic/known-sidecars.ts'
+import { rememberSidecar, withoutOutdated } from '../logic/known-sidecars.ts'
 import { NO_OWN_SAVES, recordSaves, withOwnSaves } from '../logic/own-saves.ts'
 import { memberIds } from '../logic/pairing.ts'
 import { failureOf, passOf, stepResult } from '../logic/sidecar-pass.ts'
@@ -54,14 +54,15 @@ interface Waiting {
 
 /** Reads decisions and tags from the sidecars through the XMP cache and writes them to the sidecars, one pass after another, creating missing ones (XMP-003, TAGS-002). */
 export function useSidecarSync(api: SidecarApi, now: () => XmpTime, onFailed: (failed: SidecarFailure[]) => void, onSaved: (saved: SavedSidecar[]) => void = () => {}) {
-	const known = shallowRef(new Map<string, KnownSidecar>())
+	const known = shallowRef<ReadonlyMap<string, KnownSidecar>>(new Map())
 	const knownRows = shallowRef<ReadonlyMap<number, XmpCacheRow>>(new Map())
 	let own = NO_OWN_SAVES
 	let waiting: Waiting[] = []
 	let passing = false
 
-	/** The decision and tags of each picture from the XMP cache, reading and storing the sources without a valid row (XMP-006.7). */
+	/** The decision and tags of each picture from the XMP cache, reading and storing the sources without a valid row (XMP-006.7); saved bytes another program replaced are forgotten (XMP-003.60). */
 	async function read(pictures: Pictures) {
+		known.value = withoutOutdated(known.value, pictures.map(current))
 		const sources = xmpCacheSources(pictures)
 		if (sources.length === 0) {
 			return { decided: [], tagged: [], rows: new Map<number, XmpCacheRow>() }
@@ -244,9 +245,20 @@ export function useSidecarSync(api: SidecarApi, now: () => XmpTime, onFailed: (f
 
 	/** Reads the sidecars honeycomb holds no bytes of, merges the edits and saves them with the counts in one request each. */
 	async function round(pictures: Pictures, editOf: EditOf, countsOf: CountsOf, paths?: Paths) {
-		const answers = await lookUp(pictures.flatMap((picture) => writeLookups(picture, known.value, paths?.get(picture))), (ids) => api.lookupSidecars(ids, sizesOf(pictures)), 'Could not look up the sidecars to write')
+		const answers = new Map<number, SidecarLookupAnswer>()
+		const asked = new Set<number>()
+		const lookUpNew = async () => {
+			const ids = pictures.flatMap((picture) => writeLookups(picture, known.value, paths?.get(picture))).filter((id) => !asked.has(id))
+			ids.forEach((id) => asked.add(id))
+			const found = await lookUp(ids, (each) => api.lookupSidecars(each, sizesOf(pictures)), 'Could not look up the sidecars to write')
+			found.forEach((answer, id) => answers.set(id, answer))
+			return ids.length > 0
+		}
+		await lookUpNew()
 		const embeddedIds = pictures.flatMap((picture) => embeddedXmpSource(picture, known.value)?.fileId ?? [])
 		const embedded = await lookUp(embeddedIds, api.lookupEmbeddedXmp, 'Could not look up the embedded XMP to write')
+		// A visit may have forgotten bytes meanwhile (XMP-003.60).
+		while (await lookUpNew()) { /* until every sidecar has bytes or an answer */ }
 		const time = now()
 		const planned = pictures.map((picture) => planSaves(picture, editOf(picture), known.value, answers, time, paths?.get(picture), embedded))
 		planned.flatMap(({ failed }) => failed).filter(({ reason }) => reason === 'selfCheck')
