@@ -26,6 +26,7 @@ enum ApiError: string {
 	case Protected = 'protected';
 	case JobRunning = 'job-running';
 	case JobNotFound = 'job-not-found';
+	case Busy = 'busy';
 	case Quota = 'quota';
 	case Name = 'name';
 	case NotAJpeg = 'not-a-jpeg';
@@ -42,7 +43,7 @@ enum ApiError: string {
 			self::Request, self::Name, self::NotAJpeg => Http::STATUS_BAD_REQUEST,
 			self::FolderNotFound, self::ImageNotFound, self::JobNotFound => Http::STATUS_NOT_FOUND,
 			self::FolderNotReadable, self::ImageNotReadable, self::FolderNotWritable, self::Protected => Http::STATUS_FORBIDDEN,
-			self::TrashBinDisabled, self::FolderExists, self::JobRunning, self::PairsWithRaw => Http::STATUS_CONFLICT,
+			self::TrashBinDisabled, self::FolderExists, self::JobRunning, self::Busy, self::PairsWithRaw => Http::STATUS_CONFLICT,
 			self::TooLarge => Http::STATUS_REQUEST_ENTITY_TOO_LARGE,
 			self::Quota => Http::STATUS_INSUFFICIENT_STORAGE,
 			self::Storage, self::Internal => Http::STATUS_INTERNAL_SERVER_ERROR,

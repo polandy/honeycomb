@@ -15,7 +15,7 @@ final class SimilarPhotos {
 	public const int SERIES_GAP_SECONDS = 30;
 
 	/**
-	 * The files of `$hashes` within `BITS` of `$shown`, with their distance, the closest first, then by file id.
+	 * The files of `$hashes` within `BITS` of `$shown`, with their distance.
 	 * @param array<int, string> $hashes the visual hashes by file id
 	 * @return array<int, int> the distance by file id
 	 */
@@ -28,6 +28,15 @@ final class SimilarPhotos {
 				$close[$fileId] = $bits;
 			}
 		}
+		return $close;
+	}
+
+	/**
+	 * `$close` with the closest first, then by file id.
+	 * @param array<int, int> $close the distance by file id
+	 * @return array<int, int>
+	 */
+	public static function sorted(array $close): array {
 		uksort($close, static fn (int $a, int $b): int => [$close[$a], $a] <=> [$close[$b], $b]);
 		return $close;
 	}

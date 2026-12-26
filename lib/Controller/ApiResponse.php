@@ -27,6 +27,7 @@ use OCA\Honeycomb\Service\Image\ImageNotReadableException;
 use OCA\Honeycomb\Service\Listing\ListingTooLargeException;
 use OCA\Honeycomb\Service\Safety\OriginalsProtectedException;
 use OCA\Honeycomb\Service\Sidecar\SidecarRequestTooLargeException;
+use OCA\Honeycomb\Service\Support\TurnTakenException;
 use OCA\Honeycomb\Service\Trash\OrphanedTrashJobGoneException;
 use OCA\Honeycomb\Service\Trash\OrphanedTrashJobRunningException;
 use OCA\Honeycomb\Service\Trash\RejectsRunGoneException;
@@ -60,6 +61,7 @@ final class ApiResponse {
 		OriginalsProtectedException::class => ApiError::Protected,
 		OrphanedTrashJobRunningException::class => ApiError::JobRunning,
 		CopyJobRunningException::class => ApiError::JobRunning,
+		TurnTakenException::class => ApiError::Busy,
 		CopyJobNotFoundException::class => ApiError::JobNotFound,
 		RejectsRunGoneException::class => ApiError::JobNotFound,
 		OrphanedTrashJobGoneException::class => ApiError::JobNotFound,

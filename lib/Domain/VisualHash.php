@@ -17,6 +17,7 @@ final readonly class VisualHash {
 	public const int MAX_METHOD = 255;
 	/** The hash is read in two halves of 32 bits, each safe in a PHP integer. */
 	private const int HALF_DIGITS = 8;
+	private const int HALF_BITS = 32;
 
 	public function __construct(
 		public int $fileId,
@@ -87,6 +88,17 @@ final readonly class VisualHash {
 	 */
 	public static function halvesApart(array $a, array $b): int {
 		return substr_count(decbin($a[0] ^ $b[0]), '1') + substr_count(decbin($a[1] ^ $b[1]), '1');
+	}
+
+	/** A hash as one 64-bit integer, its sign the first bit: the smallest form for comparing a whole library. */
+	public static function toInteger(string $hash): int {
+		[$high, $low] = self::halves($hash);
+		return $high << self::HALF_BITS | $low;
+	}
+
+	/** The bits in which two hashes, each as one integer, differ. */
+	public static function integersApart(int $a, int $b): int {
+		return substr_count(decbin($a ^ $b), '1');
 	}
 
 	/**
