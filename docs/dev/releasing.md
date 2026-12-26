@@ -124,29 +124,33 @@ version of the next release, so its file may carry another version than the rele
 file of a version after the last released one is *pending*, and the script folds every pending file
 into `release-<version>.php` and deletes it:
 
-- The last released version is the newest one in `CHANGELOG.md` other than the version of this
-  release.
+- The last released version is the newest one with a `honeycomb-<version>.json` on `main`. The script
+  reads `origin/main`; the workflow's checkout has only the release branch, so there it fetches
+  `main` first, with the step's token. By hand, run `git fetch origin main` before it.
 - The arrays of the pending files become steps of one file, each on the `$previous` of the step
   before it. The steps follow the number of their first migration; a file that builds on another
   pending file comes after that one. The author's doc comments are not kept.
 - A second run changes nothing. When release-please raises the version of the open release pull
   request, the fixtures of the version it was to have count as pending and move into the new one.
-- A rows file of this version stays as it is when no other file is pending. A rows file of a
-  released version is never changed.
+- A rows file of this version stays as it is when no other file is pending. The fixtures of a version
+  that is on `main` with both files are never changed: when the manifest names such a version, the
+  script passes and writes nothing. No schema file that is on `main` is deleted.
 - The script folds only on the release pull request's branch (`release-please--*`). On any other
   branch it writes nothing: it passes when both fixtures of the manifest's version exist, else it
   fails and says where to run it.
 
 Before it writes anything, the script fails, names the cause and leaves every fixture as it was when
 
-- a migration of `lib/Migration` after 000220 is listed in no released and no pending rows file:
+- `main` cannot be read, or the manifest's version is not newer than the last release on it.
+- a migration of `lib/Migration` is in the `migrations` array of no released and no pending rows file
+  (a comment or a row that names it does not count):
   "Migration <id> is listed in no rows file: write tests/fixtures/schema/release-<version>.php by
   hand". This is the case a person writes the file: migrations and rows cannot be derived.
-  (000206, 000208 and 000209 were released unlisted, so the check starts after 000220.)
-- the fold would lose something: a later step does not start from `$previous['migrations']` and
-  `$previous['rows']`, replaces another pending file's row instead of extending
-  `$previous['rows']['<table>']`, or lists a migration that another pending file lists with other
-  rows.
+  Only 000206, 000208 and 000209 are exempt by name: they were released unlisted.
+- the fold would lose something: a step, the first included, does not start from
+  `$previous['migrations']` and `$previous['rows']`, replaces the row of a released table or of
+  another pending file instead of extending `$previous['rows']['<table>']`, or lists a migration that
+  another pending file lists with other rows.
 - a pending file is not in the form of the existing ones (`$previous = require …;`, then
   `return [` to `];` on their own lines), or pending files build on each other in a circle.
 

@@ -5,8 +5,8 @@
 set -uo pipefail
 
 FIXTURES=tests/fixtures/schema
-# Up to here three migrations were released in no rows file; every later one must be listed.
-LAST_UNCHECKED_MIGRATION=220
+# Released in no rows file, before every migration had to be listed.
+RELEASED_UNLISTED="000206Date20261212120000 000208Date20261213120000 000209Date20261213150000"
 version=$(sed -nE 's/^[[:space:]]*"\.":[[:space:]]*"([^"]+)".*/\1/p' .release-please-manifest.json 2>/dev/null | head -n 1)
 if [ -z "$version" ]; then
   echo ".release-please-manifest.json: no version for \".\""
@@ -25,10 +25,25 @@ if [[ $branch != release-please--* ]]; then
   exit 1
 fi
 
-# The changelog of the release branch names every release and this one; the newest other one is the last released version.
-last=$(sed -nE 's/^#+ \[?([0-9]+\.[0-9]+\.[0-9]+).*/\1/p' CHANGELOG.md 2>/dev/null | grep -vxF -- "$version" | sort -V | tail -n 1)
-if [ -z "$last" ] || [ "$(printf '%s\n' "$last" "$version" | sort -V | tail -n 1)" != "$version" ]; then
-  echo "CHANGELOG.md: no release before $version, or a newer one is released already."
+# What is released is what main holds; the workflow's checkout has only the release branch and fetches main.
+main=origin/main
+if ! git rev-parse --verify --quiet "$main^{commit}" >/dev/null; then
+  remote=origin
+  [ -z "${GH_TOKEN:-}" ] || [ -z "${REPO:-}" ] || remote=https://x-access-token:$GH_TOKEN@github.com/$REPO.git
+  if ! git fetch --quiet --depth=1 "$remote" main 2>/dev/null; then
+    echo "Cannot read main: fetch origin/main, its fixtures say what is released."
+    exit 1
+  fi
+  main=FETCH_HEAD
+fi
+on_main=$(git ls-tree --name-only "$main" "$FIXTURES/") || exit 1
+if grep -qxF -- "$schema" <<<"$on_main" && grep -qxF -- "$rows" <<<"$on_main"; then
+  echo "Release $version is on main already: its fixtures stay as they are."
+  exit 0
+fi
+last=$(sed -nE 's#^.*/honeycomb-([0-9.]+)\.json$#\1#p' <<<"$on_main" | sort -V | tail -n 1)
+if [ -z "$last" ] || [ "$version" = "$last" ] || [ "$(printf '%s\n' "$last" "$version" | sort -V | tail -n 1)" != "$version" ]; then
+  echo "Release $version is not newer than ${last:-any release}, the last release on main."
   exit 1
 fi
 if [ ! -f "$FIXTURES/release-$last.php" ]; then
@@ -46,8 +61,53 @@ unreleased() {
 }
 # Prints the version whose rows file the rows file of version $1 requires.
 base_of() { sed -nE "s#^.*require __DIR__ \. '/release-(.*)\.php';#\1#p" "$FIXTURES/release-$1.php" | head -n 1; }
-# Prints the migrations the rows files $@ list, comment lines left out.
-listed() { cat /dev/null "$@" | grep -vE '^[[:space:]]*//' | grep -oE "'[0-9]+Date[0-9]+'" | tr -d "'"; }
+# awk functions on the text of a rows file: without comments, and its migration ids.
+# shellcheck disable=SC2016
+AWK_LIB='
+  function uncommented(text,    i, c, two, quote, out) {
+    for (i = 1; i <= length(text); i++) {
+      c = substr(text, i, 1)
+      two = substr(text, i, 2)
+      if (quote != "") {
+        if (c == "\\") { out = out two; i++; continue }
+        if (c == quote) quote = ""
+      } else if (two == "//" || c == "#") {
+        while (i < length(text) && substr(text, i + 1, 1) != "\n") i++
+        continue
+      } else if (two == "/*") {
+        for (i += 2; i <= length(text) && substr(text, i, 2) != "*/"; i++);
+        i++
+        continue
+      } else if (c == "\047" || c == "\"") quote = c
+      out = out c
+    }
+    return out
+  }
+  # The ids of every migrations array of uncommented code, each with a space after it.
+  function migrations(code,    out, i, c, depth, list) {
+    while (match(code, /[\047"]migrations[\047"][ \t\n]*=>[ \t\n]*\[/)) {
+      code = substr(code, RSTART + RLENGTH)
+      depth = 1
+      for (i = 1; i <= length(code) && depth > 0; i++) {
+        c = substr(code, i, 1)
+        if (c == "[") depth++
+        if (c == "]") depth--
+      }
+      list = substr(code, 1, i - 1)
+      code = substr(code, i)
+      while (match(list, /[\047"][0-9]+Date[0-9]+[\047"]/)) {
+        out = out substr(list, RSTART + 1, RLENGTH - 2) " "
+        list = substr(list, RSTART + RLENGTH)
+      }
+    }
+    return out
+  }
+'
+# Prints the migrations the rows files $@ list.
+listed() {
+  local file
+  for file in "$@"; do awk "$AWK_LIB"' { text = text $0 "\n" } END { print migrations(uncommented(text)) }' "$file"; done | tr -s ' ' '\n' | grep .
+}
 
 pending=$(unreleased release- .php)
 others=$(grep -vxF -- "$version" <<<"$pending")
@@ -61,32 +121,17 @@ for file in "$FIXTURES"/release-*.php; do
   # A released version has its schema too; a rows file without one is a pending file that was left behind.
   grep -qxF -- "$v" <<<"$pending" || [ ! -f "$FIXTURES/honeycomb-$v.json" ] || released+=("$file")
 done
-known=$(listed "${released[@]}" "${sources[@]}")
+known=$(tr ' ' '\n' <<<"$RELEASED_UNLISTED"; listed "${released[@]}" "${sources[@]}")
 unlisted=0
 for file in lib/Migration/Version*Date*.php; do
+  [ -f "$file" ] || continue
   id=${file##*/Version}
   id=${id%.php}
-  number=${id%%Date*}
-  # Without any migration the glob stays unexpanded and is no number.
-  [[ $number =~ ^[0-9]+$ ]] || continue
-  ((10#$number > LAST_UNCHECKED_MIGRATION)) || continue
   grep -qxF -- "$id" <<<"$known" && continue
   echo "Migration $id is listed in no rows file: write $rows by hand (migrations and one row per table, docs/dev/releasing.md)."
   unlisted=1
 done
 [ "$unlisted" -eq 0 ] || exit 1
-
-own_base=
-[ ! -f "$rows" ] || own_base=$(base_of "$version")
-if [ -z "$others" ] && [ -f "$rows" ] && { [ -z "$own_base" ] || [ "$own_base" = "$last" ]; }; then
-  if [ -f "$schema" ]; then
-    echo "Fixtures of release $version already exist."
-    exit 0
-  fi
-  scripts/schema-fixture.sh "$version" || exit 1
-  echo "$schema"
-  exit 0
-fi
 
 # Orders the pending files by their first migration, a file after the pending one it builds on.
 remaining=$(for v in $pending; do echo "$(listed "$FIXTURES/release-$v.php" | sort | head -n 1) $v"; done | sort -k1,1 -k2,2V | sed 's/.* //')
@@ -109,37 +154,44 @@ done
 # Chains the arrays of the pending files as steps: each `return [` becomes the `$previous` of the next step, whichever file it was written on.
 : >"$work/steps"
 if [ "${#ordered[@]}" -gt 0 ]; then
-  awk -v out="$work/steps" '
+  # The tables the released files have a row of: a pending file extends that row, too.
+  tables=$(cat "${released[@]}" | grep -oE "'honeycomb_[a-z0-9_]+'[[:space:]]*=>" | grep -oE 'honeycomb_[a-z0-9_]+' | sort -u | tr '\n' ' ')
+  awk -v out="$work/steps" -v released="$tables" "$AWK_LIB"'
     function refuse(file, what) { print file ": " what; refused = 1; exit 1 }
-    function finish(file,    table, id) {
+    # Whether the array of `key` in the code without white space opens with the spread of its predecessor.
+    function spreads(flat, key,    at) {
+      at = "\047" key "\047=>[...$previous[\047" key "\047]"
+      return index(flat, at ",") || index(flat, at "]")
+    }
+    function finish(file,    code, flat, list, n, i, table) {
       if (block in blocks) return
-      if (count > 0 && !index(code, "...$previous[\047migrations\047]")) refuse(file, "does not start from $previous[\047migrations\047], so the fold would lose migrations.")
-      if (count > 0 && !index(code, "...$previous[\047rows\047],")) refuse(file, "does not start from $previous[\047rows\047], so the fold would lose rows.")
-      rest = code
-      while (match(rest, /\047[0-9]+Date[0-9]+\047/)) {
-        id = substr(rest, RSTART + 1, RLENGTH - 2)
-        rest = substr(rest, RSTART + RLENGTH)
-        if (id in ids) refuse(file, "lists migration " id ", which another pending rows file lists with other rows.")
-        ids[id] = 1
+      code = uncommented(block)
+      flat = code
+      gsub(/[ \t\n]+/, "", flat)
+      if (!spreads(flat, "migrations")) refuse(file, "does not start from $previous[\047migrations\047], so the fold would lose migrations.")
+      if (!spreads(flat, "rows")) refuse(file, "does not start from $previous[\047rows\047], so the fold would lose rows.")
+      n = split(migrations(code), list, " ")
+      for (i = 1; i <= n; i++) {
+        if (list[i] in ids) refuse(file, "lists migration " list[i] ", which another pending rows file lists with other rows.")
+        ids[list[i]] = 1
       }
-      rest = code
-      while (match(rest, /\047honeycomb_[a-z0-9_]+\047 =>/)) {
-        table = substr(rest, RSTART + 1, RLENGTH - 5)
-        rest = substr(rest, RSTART + RLENGTH)
-        if (table in tables && !index(code, "...$previous[\047rows\047][\047" table "\047]")) refuse(file, "replaces the row of " table " of another pending rows file: extend $previous[\047rows\047][\047" table "\047].")
+      while (match(flat, /[\047"]honeycomb_[a-z0-9_]+[\047"]=>/)) {
+        table = substr(flat, RSTART + 1, RLENGTH - 4)
+        flat = substr(flat, RSTART + RLENGTH)
+        if (table in tables && index(flat, "[...$previous[\047rows\047][\047" table "\047]") != 1) refuse(file, "replaces the row of " table ": extend $previous[\047rows\047][\047" table "\047].")
         tables[table] = 1
       }
       blocks[block] = 1
       steps[++count] = block
     }
+    BEGIN { n = split(released, names, " "); for (i = 1; i <= n; i++) tables[names[i]] = 1 }
     FNR == 1 { if (open) refuse(last, "ends inside its array."); last = FILENAME }
     open {
       if ($0 == "];") { open = 0; finish(FILENAME); next }
       block = block $0 "\n"
-      if ($0 !~ /^[ \t]*\/\//) code = code $0 "\n"
       next
     }
-    /^(\$previous =|return) \[$/ { open = 1; block = ""; code = ""; next }
+    /^(\$previous =|return) \[$/ { open = 1; block = ""; next }
     /^$/ || /^<\?php$/ || /^\/\// || /^\/\*\*/ || /^ \*/ || /^declare\(strict_types=1\);$/ { next }
     /^(\$previous =|return) require __DIR__ \. \047\/release-[0-9.]+\.php\047;$/ { next }
     { refuse(FILENAME, "cannot fold the line: " $0) }
@@ -149,6 +201,18 @@ if [ "${#ordered[@]}" -gt 0 ]; then
       for (i = 1; i <= count; i++) printf "%s%s [\n%s];\n", (i > 1 ? "\n" : ""), (i < count ? "$previous =" : "return"), steps[i] >out
     }
   ' "${ordered[@]}" || exit 1
+fi
+
+own_base=
+[ ! -f "$rows" ] || own_base=$(base_of "$version")
+if [ -z "$others" ] && [ -f "$rows" ] && [ "$own_base" = "$last" ]; then
+  if [ -f "$schema" ]; then
+    echo "Fixtures of release $version already exist."
+    exit 0
+  fi
+  scripts/schema-fixture.sh "$version" || exit 1
+  echo "$schema"
+  exit 0
 fi
 
 scripts/schema-fixture.sh "$version" || exit 1
@@ -180,6 +244,9 @@ fi
 
 cp "$work/rows" "$rows" || exit 1
 for v in $others; do rm "$FIXTURES/release-$v.php" || exit 1; done
-# The schema of a version this release was to have before release-please raised it.
-for v in $(unreleased honeycomb- .json | grep -vxF -- "$version"); do rm "$FIXTURES/honeycomb-$v.json" || exit 1; done
+# The schema of a version this release was to have before release-please raised it; main holds none of those.
+for v in $(unreleased honeycomb- .json | grep -vxF -- "$version"); do
+  grep -qxF -- "$FIXTURES/honeycomb-$v.json" <<<"$on_main" && continue
+  rm "$FIXTURES/honeycomb-$v.json" || exit 1
+done
 echo "$rows"
