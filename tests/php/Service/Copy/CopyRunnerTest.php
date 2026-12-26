@@ -400,4 +400,165 @@ final class CopyRunnerTest extends TestCase {
 		$this->assertSame(['pending' => 1, 'copied' => 1, 'skipped' => 0, 'failed' => 0, 'undone' => 0], $job['counts']);
 		$this->assertSame([], $this->queue);
 	}
+
+	/** @return array<string, array{string}> */
+	public static function conflictRules(): array {
+		return ['suffix' => ['suffix'], 'skip' => ['skip'], 'replace' => ['replace']];
+	}
+
+	// spec: MOVE-006.37
+	#[DataProvider('conflictRules')]
+	public function testANameTakenWhileThePhotoIsCopiedIsNeverOverwritten(string $conflict): void {
+		$this->pair();
+		$this->afterCopy[1] = function (): void {
+			$this->addFilesLater([50 => '/Out/A.JPG']);
+		};
+		$this->start([self::pairPicture()], conflict: $conflict);
+
+		$this->runQueued();
+
+		$this->assertSame([], $this->overwritten);
+		$this->assertSame(['/Out/A.JPG' => 50], $this->filesIn('/Out'));
+		$this->assertSame([5000], $this->trashed);
+		$photo = $this->service()->status($this->treeUser(), 1)['photos'][0];
+		$this->assertSame(['failed', ['skipped', 'exists', 'skipped']], [$photo['result'], array_column($photo['files'], 'reason')]);
+	}
+
+	// spec: MOVE-006.37
+	public function testANewSidecarNeverOverwritesOneThatTookItsName(): void {
+		$this->addFiles([5 => '/In/C.NEF']);
+		$this->addFolder('/Out');
+		$this->afterCopy[5] = function (): void {
+			$this->addFilesLater([50 => '/Out/C.NEF.xmp']);
+		};
+		$this->start([self::picture([[5, 'raw']], self::packet('c'))], writeDecisions: true);
+
+		$this->runQueued();
+
+		$this->assertSame([], $this->overwritten);
+		$this->assertSame(['/Out/C.NEF.xmp' => 50], $this->filesIn('/Out'));
+		$this->assertSame(['skipped', 'exists'], array_column($this->service()->status($this->treeUser(), 1)['photos'][0]['files'], 'reason'));
+	}
+
+	// spec: MOVE-006.38
+	public function testReplaceNeverTrashesACopyTheSameJobMade(): void {
+		$this->addFiles([100 => '/100/IMG.JPG', 101 => '/101/IMG.JPG', 10 => '/Out/IMG.JPG']);
+		$this->start([self::picture([[100, 'rendered']]), self::picture([[101, 'rendered']])], conflict: 'replace');
+
+		$this->runQueued();
+
+		$this->assertSame([10], $this->trashed);
+		$this->assertSame(['/Out/IMG.JPG' => 5000], $this->filesIn('/Out'));
+		$this->assertSame('content-100', $this->contents[5000]);
+		$job = $this->service()->status($this->treeUser(), 1);
+		$this->assertSame(['pending' => 0, 'copied' => 1, 'skipped' => 0, 'failed' => 1, 'undone' => 0], $job['counts']);
+		$this->assertSame(['fileId' => 101, 'name' => 'IMG.JPG', 'result' => 'failed', 'reason' => 'exists'], $job['photos'][1]['files'][0]);
+	}
+
+	// spec: MOVE-006.38
+	public function testReplaceStillReplacesACopyAnEarlierJobMade(): void {
+		$this->addFiles([100 => '/100/IMG.JPG', 101 => '/101/IMG.JPG']);
+		$this->addFolder('/Out');
+		$this->start([self::picture([[100, 'rendered']])], conflict: 'replace');
+		$this->start([self::picture([[101, 'rendered']])], conflict: 'replace');
+
+		$this->runQueued();
+
+		$this->assertSame([5000], $this->trashed);
+		$this->assertSame(['/Out/IMG.JPG' => 5001], $this->filesIn('/Out'));
+	}
+
+	// spec: MOVE-006.39
+	#[DataProvider('conflictRules')]
+	public function testAPhotoWhoseFilesShareANameIgnoringCaseIsNotCopied(string $conflict): void {
+		$this->addFiles([1 => '/T/raw/IMG.RAF', 2 => '/T/jpg/IMG.JPG', 3 => '/T/raw/IMG.xmp', 4 => '/T/jpg/img.XMP']);
+		$this->addFolder('/Out');
+		$this->start([self::picture([[1, 'raw'], [2, 'rendered'], [3, 'sidecar'], [4, 'sidecar']])], conflict: $conflict);
+
+		$this->runQueued();
+
+		$this->assertSame([[], []], [$this->filesIn('/Out'), $this->trashed]);
+		$photo = $this->service()->status($this->treeUser(), 1)['photos'][0];
+		$this->assertSame(['pictureId' => 1, 'result' => 'failed', 'files' => [
+			['fileId' => 1, 'name' => 'IMG.RAF', 'result' => 'skipped', 'reason' => 'skipped'],
+			['fileId' => 2, 'name' => 'IMG.JPG', 'result' => 'skipped', 'reason' => 'skipped'],
+			['fileId' => 3, 'name' => 'IMG.xmp', 'result' => 'failed', 'reason' => 'exists'],
+			['fileId' => 4, 'name' => 'img.XMP', 'result' => 'failed', 'reason' => 'exists'],
+		]], $photo);
+	}
+
+	/** Kills the runner after the RAW of the pair was copied; its lease has run out. */
+	private function killedAfterTheRaw(): void {
+		$this->pair();
+		$this->start([self::pairPicture()]);
+		$this->store()->afterSave = static function (CopyItem $item): void {
+			if ($item->result === CopyPhotoResult::Copying && count($item->created) === 1) {
+				throw new \RuntimeException('the runner was stopped');
+			}
+		};
+		try {
+			$this->runQueued();
+			$this->fail('The runner was not stopped');
+		} catch (\RuntimeException $e) {
+			$this->assertSame('the runner was stopped', $e->getMessage());
+		}
+		$this->store()->afterSave = null;
+		$this->assertSame(['/Out/A.RAF' => 5000], $this->filesIn('/Out'));
+	}
+
+	private function assertStoppedWithNothingCopied(string $state): void {
+		$this->assertSame([], $this->filesIn('/Out'));
+		$this->assertSame([5000], $this->trashed);
+		$job = $this->service()->status($this->treeUser(), 1);
+		$this->assertSame($state, $job['state']);
+		$this->assertSame(['pending' => 1, 'copied' => 0, 'skipped' => 0, 'failed' => 0, 'undone' => 0], $job['counts']);
+		$this->assertSame([CopyPhotoResult::Pending, []], [$this->store()->items[1]->result, $this->store()->items[1]->created]);
+		$this->assertNull($this->store()->jobs[1]->leaseUntil);
+	}
+
+	// spec: MOVE-006.40
+	public function testStopAfterAKilledRunnerRemovesTheHalfCopy(): void {
+		$this->killedAfterTheRaw();
+
+		$this->service()->stop($this->treeUser(), 1);
+
+		$this->assertStoppedWithNothingCopied('stopped');
+	}
+
+	// spec: MOVE-006.40
+	public function testARunnerThatEndsAStoppingJobRemovesTheHalfCopy(): void {
+		$this->killedAfterTheRaw();
+		$this->store()->takeLease(1, $this->now, $this->now + 300);
+		$this->assertSame('stopping', $this->service()->stop($this->treeUser(), 1)['state']);
+		$this->assertSame(['/Out/A.RAF' => 5000], $this->filesIn('/Out'), 'another runner may still hold the job');
+		$this->now += 301;
+
+		$this->runQueued();
+
+		$this->assertStoppedWithNothingCopied('stopped');
+	}
+
+	// spec: MOVE-006.40
+	public function testATargetThatIsGoneTakesTheHalfCopyAlong(): void {
+		$this->killedAfterTheRaw();
+		$this->readOnly['/Out'] = true;
+
+		$this->runQueued();
+
+		$this->assertStoppedWithNothingCopied('failed');
+	}
+
+	// spec: MOVE-006.40
+	public function testUndoRemovesAHalfCopyTheStopCouldNot(): void {
+		$this->killedAfterTheRaw();
+		$this->deleteFailures[5000] = new GenericFileException('disk error');
+		$this->assertSame('stopped', $this->service()->stop($this->treeUser(), 1)['state']);
+		$this->assertSame(['/Out/A.RAF' => 5000], $this->filesIn('/Out'));
+		unset($this->deleteFailures[5000]);
+
+		$this->service()->undo($this->treeUser(), 1);
+		$this->runQueued();
+
+		$this->assertStoppedWithNothingCopied('undone');
+	}
 }

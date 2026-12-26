@@ -7,7 +7,10 @@ declare(strict_types=1);
 
 namespace OCA\Honeycomb\Tests\Service\Move;
 
+use OCA\Honeycomb\Tests\Service\BusyDatabaseLocks;
+use OCP\DB\Exception;
 use OCP\Files\NotPermittedException;
+use OCP\Lock\ILockingProvider;
 use OCP\Lock\LockedException;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -75,5 +78,24 @@ final class MoveServiceLockTest extends TestCase {
 		$this->assertSame([[self::moved(4, '/Out/B.JPG', replaced: true)]], self::results($results));
 		$this->assertSame([9], $this->trashed);
 		$this->assertSame([50, 50], $this->moveClock()->waits);
+	}
+
+	// spec: MOVE-002.22
+	public function testALockThatFailsAtTheMoveBackLeavesTheFileMovedAndKeepsTheReport(): void {
+		$this->pair();
+		$this->moveFailures[2] = new NotPermittedException();
+		$locks = $this->createStub(ILockingProvider::class);
+		$taken = 0;
+		$locks->method('acquireLock')->willReturnCallback(static function () use (&$taken): void {
+			if (++$taken === 3) {
+				throw BusyDatabaseLocks::error(Exception::REASON_DEADLOCK);
+			}
+		});
+		$this->treeLocks = $locks;
+
+		$results = $this->service()->move($this->treeUser(), [[self::to(1, '/Out/A.RAF'), self::to(2, '/Out/A.JPG')]]);
+
+		$this->assertSame([[self::moved(1, '/Out/A.RAF'), self::failedFile(2, 'notPermitted')]], self::results($results));
+		$this->assertSame(['/Out/A.RAF', '/In/A.JPG'], [$this->files[1], $this->files[2]]);
 	}
 }

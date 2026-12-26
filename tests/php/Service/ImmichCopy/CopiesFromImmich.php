@@ -17,7 +17,9 @@ use OCA\Honeycomb\Service\ImmichCopy\ImmichCopy;
 use OCA\Honeycomb\Service\ImmichCopy\ImmichCopyCheck;
 use OCA\Honeycomb\Service\ImmichCopy\ImmichCopyFacts;
 use OCA\Honeycomb\Service\ImmichCopy\ImmichRemoval;
+use OCA\Honeycomb\Service\Move\NameLock;
 use OCA\Honeycomb\Service\Safety\OriginalsGuard;
+use OCA\Honeycomb\Service\Support\LockWait;
 use OCA\Honeycomb\Tests\Immich\FakeImmichDecisionStore;
 use OCA\Honeycomb\Tests\Immich\FakeImmichServer;
 use OCA\Honeycomb\Tests\Immich\FakeLocalFiles;
@@ -25,11 +27,13 @@ use OCA\Honeycomb\Tests\Immich\FakeLogger;
 use OCA\Honeycomb\Tests\Service\FakeClock;
 use OCA\Honeycomb\Tests\Service\FakeCopyRecordStore;
 use OCA\Honeycomb\Tests\Service\FakeFlagStore;
+use OCA\Honeycomb\Tests\Service\FakeLocks;
 use OCA\Honeycomb\Tests\Service\MemoryStream;
 use OCA\Honeycomb\Tests\Service\RecordsAudit;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\IAppConfig;
 use OCP\IUser;
+use OCP\Security\ISecureRandom;
 
 /** A copy from Alice's phone connection out of a fake Immich into her in-memory files. */
 trait CopiesFromImmich {
@@ -50,6 +54,8 @@ trait CopiesFromImmich {
 	private FakeCopyRecordStore $copyRecords;
 	/** Whether the admin's `protect_originals` is on. */
 	private bool $protect = false;
+	private ?FakeLocks $copyLocks = null;
+	private int $tokens = 0;
 
 	private function setUpCopy(): void {
 		$this->decisions = new FakeImmichDecisionStore();
@@ -106,7 +112,19 @@ trait CopiesFromImmich {
 		$client = $this->client();
 		$time = $this->createStub(ITimeFactory::class);
 		$time->method('getTime')->willReturn(self::NOW);
-		return new ImmichCopy($client, new ImmichCopyFacts($client, new ImmichSearchFilter()), $this->decisions, $this->flagRows, $this->copyRecords, $this->copyFolders(), $time, $this->fileAudit(), new FakeLogger());
+		return new ImmichCopy($client, new ImmichCopyFacts($client, new ImmichSearchFilter()), $this->decisions, $this->flagRows, $this->copyRecords, $this->copyFolders(), $time, $this->fileAudit(), new FakeLogger(), $this->copyNames(), $this->tokens());
+	}
+
+	/** The lock on names all of the test's requests share. */
+	private function copyNames(): NameLock {
+		return new NameLock($this->copyLocks ??= new FakeLocks(), new LockWait(new FakeClock()), new FakeLogger());
+	}
+
+	/** Tokens `token001`, `token002`, …, one per request. */
+	private function tokens(): ISecureRandom {
+		$random = $this->createStub(ISecureRandom::class);
+		$random->method('generate')->willReturnCallback(fn (): string => sprintf('token%03d', ++$this->tokens));
+		return $random;
 	}
 
 	private function remover(): ImmichRemoval {
