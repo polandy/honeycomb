@@ -276,7 +276,7 @@ final class SelectionFoldersMapper implements ScanStore {
 			->andWhere($query->expr()->eq('action', $query->createNamedParameter(LogEntry::TRASHED)))
 			->orderBy('folder_id', 'ASC');
 		$result = $query->executeQuery();
-		$ids = array_map(static fn (array $row): int => (int)$row['folder_id'], array_values($result->fetchAll()));
+		$ids = array_map(static fn (array $row): int => (int)$row['folder_id'], $result->fetchAll());
 		$result->closeCursor();
 		return $ids;
 	}
