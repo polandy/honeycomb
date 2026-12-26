@@ -14,9 +14,11 @@ use OCA\Honeycomb\Service\Trash\OrphanedTrashJob;
 use OCA\Honeycomb\Service\Trash\OrphanedTrashJobGoneException;
 use OCA\Honeycomb\Service\Trash\OrphanedTrashJobRunningException;
 use OCA\Honeycomb\Service\Trash\TrashBinDisabledException;
+use OCA\Honeycomb\Tests\Service\FakeLockingProvider;
 use OCA\Honeycomb\Tests\Service\FakeTree;
 use OCA\Honeycomb\Tests\Service\RecordsAudit;
 use OCP\Files\GenericFileException;
+use OCP\IUser;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
@@ -393,5 +395,16 @@ final class OrphanedSidecarJobTest extends TestCase {
 
 		$this->assertSame('done', self::jobOf($this->job()->step($this->treeUser(), 10))['state']);
 		$this->assertArrayHasKey('alice', $this->jobStore->stored);
+	}
+
+	public function testTheLockFitsCoresLockTableForTheLongestUserIdAndDiffersPerUser(): void {
+		foreach (['1', '2'] as $end) {
+			$user = $this->createStub(IUser::class);
+			$user->method('getUID')->willReturn(str_repeat('a', 63) . $end);
+			$this->job()->status($user);
+		}
+
+		$this->assertCount(2, array_unique($this->jobLocks->acquired));
+		$this->assertLessThanOrEqual(FakeLockingProvider::KEY_LENGTH, max(array_map(strlen(...), $this->jobLocks->acquired)));
 	}
 }
