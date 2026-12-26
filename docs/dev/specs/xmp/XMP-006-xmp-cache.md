@@ -53,6 +53,9 @@ cleared at any time and is rebuilt from the files; it is never the base of a wri
 - A row is valid while its `etag` equals the ETag the listing gives the file and its `reader`
   states the same decision, orientation and tags as the current version, 4: readers 3 and 4 do. The
   client reads every other listed source again and stores the new row.
+  The cull reads every picture through the cache this way (XMP-003.1), and stores the row of each
+  sidecar it saves, from the bytes saved and the new ETag. A row read before such a
+  save is not stored after it.
 - Reader 4 only added a sidecar's edit. A sidecar's row of reader 3 therefore counts at once, and
   its file is read again behind the answer for the edit (.15); an embedded XMP's row of reader 3
   misses nothing and is not read again.
@@ -61,8 +64,6 @@ cleared at any time and is rebuilt from the files; it is never the base of a wri
   embedded XMP, three batches at a time. The rows of a batch are stored as soon as it is read, one
   save after another, and the cull does not wait for a save. Last come the files read for the edit
   alone, one batch at a time.
-  The cull reads every picture through the cache this way (XMP-003.1), and stores the row of each
-  sidecar it saves, from the bytes saved and the new ETag.
 - `occ honeycomb:cache:clear [<user>]` removes the XMP cache rows of one user, or without an
   argument those of every user and every visual hash and quality value, and prints how many
   rows it removed. An unknown user fails with a message and removes nothing.

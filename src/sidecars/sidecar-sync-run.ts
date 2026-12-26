@@ -70,6 +70,9 @@ export function useSidecarSync(api: SidecarApi, now: () => XmpTime, onFailed: (f
 	let storing: Promise<void> = Promise.resolve()
 	/** The sidecars being read again for their edit. */
 	const readingEdits = new Set<number>()
+	/** How many times sidecars were saved, and the last such save of each file. */
+	let saveCount = 0
+	const savedAt = new Map<number, number>()
 
 	/** The decision and tags of each picture from the XMP cache, reading and storing the sources whose row does not state them (XMP-006.7); sidecars whose row only lacks the edit are read behind the answer (XMP-006.15). */
 	async function read(pictures: Pictures) {
@@ -79,7 +82,8 @@ export function useSidecarSync(api: SidecarApi, now: () => XmpTime, onFailed: (f
 		}
 		const rows = await cachedRows(sources.map(({ entry }) => entry.fileId))
 		const stale = staleSources(sources, rows)
-		const fresh = await readSources(stale, pictures, READS_IN_FLIGHT, storeBehind)
+		const since = saveCount
+		const fresh = await readSources(stale, pictures, READS_IN_FLIGHT, (batch) => storeBehind(batch, since))
 		fresh.forEach((row) => rows.set(row.fileId, row))
 		const staleIds = new Set(stale.map(({ entry }) => entry.fileId))
 		rememberRows([...[...rows.values()].filter(({ fileId }) => !staleIds.has(fileId)), ...fresh])
@@ -99,9 +103,13 @@ export function useSidecarSync(api: SidecarApi, now: () => XmpTime, onFailed: (f
 		return { decided, tagged, rows }
 	}
 
-	/** Keeps the rows, which the XMP export counts its sidecars by. */
+	/** Keeps the rows, which the XMP export counts its sidecars by; a row an older reader made of the same file version replaces none. */
 	function rememberRows(more: readonly XmpCacheRow[]) {
-		knownRows.value = new Map([...knownRows.value, ...more.map((row): [number, XmpCacheRow] => [row.fileId, row])])
+		const newer = more.filter((row) => {
+			const held = knownRows.value.get(row.fileId)
+			return held?.etag !== row.etag || held.reader <= row.reader
+		})
+		knownRows.value = new Map([...knownRows.value, ...newer.map((row): [number, XmpCacheRow] => [row.fileId, row])])
 	}
 
 	/** The valid and stale rows the cache holds of the files; none, logged, when its lookup failed. */
@@ -118,12 +126,13 @@ export function useSidecarSync(api: SidecarApi, now: () => XmpTime, onFailed: (f
 	async function readEdits(editless: readonly XmpCacheSource[], pictures: Pictures) {
 		const asked = editless.filter(({ entry }) => !readingEdits.has(entry.fileId))
 		const before = knownRows.value
+		const since = saveCount
 		asked.forEach(({ entry }) => readingEdits.add(entry.fileId))
 		try {
 			await readSources(asked, pictures, READS_BEHIND, (rows) => {
-				const unchanged = rows.filter(({ fileId }) => knownRows.value.get(fileId) === before.get(fileId))
+				const unchanged = rows.filter(({ fileId }) => isSameVersion(knownRows.value.get(fileId), before.get(fileId)))
 				rememberRows(unchanged)
-				storeBehind(unchanged)
+				storeBehind(unchanged, since)
 			})
 		} finally {
 			asked.forEach(({ entry }) => readingEdits.delete(entry.fileId))
@@ -179,10 +188,15 @@ export function useSidecarSync(api: SidecarApi, now: () => XmpTime, onFailed: (f
 		}
 	}
 
-	/** Stores the rows after the saves before them, without anyone waiting. */
-	function storeBehind(rows: readonly XmpCacheRow[]) {
+	/** Stores the rows after those queued before them, without anyone waiting; not the row of a file saved after the save count `since`, whose own row is newer. */
+	function storeBehind(rows: readonly XmpCacheRow[], since: number) {
 		if (rows.length > 0) {
-			storing = storing.then(() => storeRows(rows))
+			storing = storing.then(async () => {
+				const current = rows.filter(({ fileId }) => (savedAt.get(fileId) ?? 0) <= since)
+				if (current.length > 0) {
+					await storeRows(current)
+				}
+			})
 			fireAndLog(storing, 'Could not store the rows of the XMP cache')
 		}
 	}
@@ -329,6 +343,8 @@ export function useSidecarSync(api: SidecarApi, now: () => XmpTime, onFailed: (f
 			onSaved(saved)
 		}
 		const savedNow = savedRows(saves, answers ?? [])
+		saveCount++
+		savedNow.forEach(({ fileId }) => savedAt.set(fileId, saveCount))
 		rememberRows(savedNow)
 		await storeRows(savedNow)
 		return { ...applied, counted: countedPictures(saves, answers) }
@@ -359,6 +375,11 @@ export function useSidecarSync(api: SidecarApi, now: () => XmpTime, onFailed: (f
 	}
 
 	return { read, write, writeTags, writeOrientation, writeEdit, readEdit, seed, current, writesWithoutRead, known, rows: knownRows }
+}
+
+/** Whether both rows were made of the same file version by the same reader; each look-up parses new objects. */
+function isSameVersion(left: XmpCacheRow | undefined, right: XmpCacheRow | undefined): boolean {
+	return left?.etag === right?.etag && left?.reader === right?.reader
 }
 
 /** The lookup's answers by file id, without a request for no ids. */
