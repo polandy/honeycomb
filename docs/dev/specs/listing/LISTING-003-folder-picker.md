@@ -112,6 +112,12 @@ full list in place and *Show fewer* folds it. A row is 44 px high where the dial
 enough, and the tab order is the folders first, then *Recent*. The heading and list are left out
 until a folder set was culled. The navigation's *Recent* is unchanged.
 
+**Nothing moves when the folders arrive.** The dialog opens at the height a long folder list gives
+it, on every device, and keeps it whatever the number of folders; a short list leaves room below
+the content. *Recent*, and the reason why *I only use Immich* is not available, show once the
+folder lists asked for on opening have loaded or failed, so a tap never lands on a control that
+moved there (LISTING-003.31).
+
 On the first opening it introduces the app; *Cancel*, its close button, `Esc` and the backdrop
 return to the screen it was opened from (APP-001.23). Opened from a running cull it starts from
 that folder set and *Cancel* returns to it.
@@ -360,6 +366,14 @@ that folder set and *Cancel* returns to it.
 - **Then** above its skeleton tiles it names the step with the folders listed so far, "Listing
   photos: 1 of 3 folders…", and a determinate bar of the folders, with *Stop* beside it
 
+### LISTING-003.31 – The dialog keeps its place while the folders load
+
+- **Given** the picker open while its folder list is on its way, on a desktop, iPad or phone
+- **When** the list arrives, with a few folders or more than fit, or fails
+- **Then** the dialog, its close button and its footer buttons stay where they were, so a tap on
+  the close button closes it and ticks no folder; *Recent* appears below the list only then, and
+  stays while a folder expands
+
 ## Out of scope
 
 - The grid and its folder headers: GRID-001. The resume position: DECISIONS-002.
@@ -392,3 +406,4 @@ that folder set and *Cancel* returns to it.
 | 2026-12-06 | .26 *Cull n photos* and *Turn on Include subfolders*, .27 library roots first, .28 *Include subfolders* remembered like the library page (owner, #120) |
 | 2026-12-07 | .29 opening can be stopped, .30 opening shows its step (arch review H38) |
 | 2026-12-18 | Each child folder carries its `fileId`, so *Delete folder…* finds the id of a level without photos (ADR 0118) |
+| 2026-12-26 | .31 the dialog keeps its place when the folder list arrives, *Recent* shows after it (#1082) |

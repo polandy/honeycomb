@@ -105,6 +105,21 @@ const confirmLabel = computed(() => {
 /** Whether the ticked folders hold no photos and *Include subfolders* is off, so one tap may find some. */
 const offersSubfolders = computed(() => !set.value.subfolders && !counting.value && !failed.value && count.value?.pictures === 0)
 
+/** Whether the folder lists asked for on opening have answered; what follows the tree shows only then, so it never moves under a tap. */
+const listed = ref(false)
+let listsUnderway = 0
+
+/** Lists the child folders of `path` and notes when the last list underway has answered. */
+async function listAndNote(path: string): Promise<Folder[]> {
+	listsUnderway++
+	try {
+		return await props.listFolders(path)
+	} finally {
+		listsUnderway--
+		listed.value ||= listsUnderway === 0
+	}
+}
+
 /** Ticks, unticks, excludes or includes again a folder. */
 function onToggle(path: string) {
 	set.value = tapFolder(set.value, path)
@@ -133,6 +148,7 @@ function onConfirm() {
 
 <template>
 	<ConfirmDialog
+		class="folder-picker"
 		:title="t('honeycomb', 'Choose folders')"
 		:confirmLabel="confirmLabel"
 		:confirmBlocked="canCull ? null : failed ? t('honeycomb', 'Could not count the photos.') : summary || t('honeycomb', 'Counting photos…')"
@@ -157,7 +173,7 @@ function onConfirm() {
 			:ticked="set.paths"
 			:subfolders="set.subfolders"
 			:excluded="set.excluded ?? []"
-			:listFolders="props.listFolders"
+			:listFolders="listAndNote"
 			:roots="props.roots"
 			:disabledNote="(path) => outsideRootsNote(props.roots, path)"
 			@toggle="onToggle"
@@ -165,13 +181,13 @@ function onConfirm() {
 		<NcNoteCard v-if="count?.truncated" type="warning">
 			{{ t('honeycomb', 'More than {cap} photos. honeycomb shows the first {cap} by capture time; untick folders to see the rest.', { cap: formatNumber(PICTURE_CAP) }) }}
 		</NcNoteCard>
-		<section v-if="props.recent.length > 0" class="folder-picker__recent">
+		<section v-if="listed && props.recent.length > 0" class="folder-picker__recent">
 			<h3 class="folder-picker__heading">
 				{{ t('honeycomb', 'Recent') }}
 			</h3>
 			<PickerRecentSets :items="props.recent" @open="emit('openRecent', $event)" />
 		</section>
-		<p v-if="offersImmichOnly && immichOnlyBlocked !== null" class="folder-picker__immich-only-reason">
+		<p v-if="listed && offersImmichOnly && immichOnlyBlocked !== null" class="folder-picker__immich-only-reason">
 			{{ immichOnlyBlocked }}
 		</p>
 		<template #actions>
@@ -206,6 +222,13 @@ function onConfirm() {
 </template>
 
 <style scoped>
+/* As high as a long list makes it, so the list moves nothing when it arrives; on a low, wide screen NcModal sets the height. */
+@media only screen and (max-width: 520px), only screen and (min-height: 401px) {
+	.folder-picker.modal-mask :deep(.modal-wrapper .modal-container) {
+		height: 100%;
+	}
+}
+
 .folder-picker__intro {
 	margin-bottom: calc(2 * var(--default-grid-baseline));
 }
