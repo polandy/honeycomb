@@ -19,7 +19,7 @@ export const [PAIR, SINGLE] = picturesOf([
 
 export const PROBE: CopyProbe = { target: '/Sorted', writable: true, freeBytes: 5_000_000, neededBytes: 130, fits: true, inLibrary: false, existing: [] }
 export const counts = (fields: Partial<CopyJob['counts']> = {}): CopyJob['counts'] => ({ pending: 0, copied: 0, skipped: 0, failed: 0, undone: 0, ...fields })
-export const copyJobOf = (fields: Partial<CopyJob> = {}): CopyJob => ({ id: 5, state: 'running', reason: null, target: '/Sorted', what: 'whole', conflict: 'suffix', writeDecisions: false, total: 2, counts: counts({ pending: 2 }), photos: [], createdAt: 1, updatedAt: 1, ...fields })
+export const copyJobOf = (fields: Partial<CopyJob> = {}): CopyJob => ({ id: 5, state: 'running', reason: null, target: '/Sorted', what: 'whole', conflict: 'suffix', writeDecisions: false, total: 2, counts: counts({ pending: 2 }), halfCopy: false, photos: [], createdAt: 1, updatedAt: 1, ...fields })
 
 export const folderOf = (path: string): Folder => ({ name: path.split('/').pop()!, path, hasSubfolders: false, pictures: 0, picturesBelow: 0, picturesBelowApproximate: false, orphanedSidecars: 0, orphanedSidecarsBelow: 0 })
 

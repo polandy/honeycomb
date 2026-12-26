@@ -99,6 +99,11 @@ final class FakeCopyJobStore implements CopyJobStore {
 	}
 
 	#[\Override]
+	public function hasCreated(int $jobId, int $fileId): bool {
+		return array_filter($this->items($jobId), static fn (CopyItem $item): bool => in_array($fileId, $item->created, true)) !== [];
+	}
+
+	#[\Override]
 	public function saveItem(CopyItem $item): void {
 		$this->items[$item->id] = $item;
 		if ($this->afterSave !== null) {

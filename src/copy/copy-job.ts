@@ -11,7 +11,7 @@ import { fireAndLog } from '../shared/fire-and-log.ts'
 import { COPY_JOB_KIND } from '../shared/jobs.ts'
 import { t } from '../shared/l10n.ts'
 import { logger } from '../shared/logger.ts'
-import { copiedText, copyCountText, copyDetail, copyReason, copyTitle, copyUndoneText } from './copy-text.ts'
+import { copyCountText, copyDetail, copyEndText, copyReason, copyTitle, copyUndoneText } from './copy-text.ts'
 
 /** The seconds between two questions to the server about a running job. */
 const COPY_POLL_SECONDS = 2
@@ -43,7 +43,7 @@ export interface CopyJobHooks {
 	/** The id of the last job the user closed, so a reopened page does not show it again. */
 	readonly seen: { readonly get: () => number, readonly set: (id: number) => void }
 	readonly toast: (message: string, action?: ToastAction | null, offer?: ToastAction) => void
-	readonly error: (message: string) => void
+	readonly error: (message: string, action?: ToastAction | null) => void
 	/** Opens the target in Nextcloud's Files. */
 	readonly openFolder: (path: string) => void
 	/** Copies the photos again and returns when the retry job started; the photos are the ones of the failed ids. */
@@ -58,6 +58,9 @@ export interface CopyJobHooks {
 
 const ENDS: ReadonlySet<string> = new Set([COPY_STATE.DONE, COPY_STATE.STOPPED, COPY_STATE.FAILED, COPY_STATE.UNDONE])
 const ACTIVE: ReadonlySet<string> = new Set([COPY_STATE.RUNNING, COPY_STATE.STOPPING, COPY_STATE.UNDOING])
+
+/** Whether the job left files in the target: photos copied, or a half copy (MOVE-006.40). */
+const leftFiles = (job: CopyJob) => job.counts.copied > 0 || job.halfCopy
 
 /** Whether the job state is an end. */
 function copyEnded(job: CopyJob): boolean {
@@ -114,22 +117,22 @@ export function useCopyJob(hooks: CopyJobHooks) {
 		if (active.value) {
 			return current.state === COPY_STATE.RUNNING ? [COPY_ACTION.STOP, COPY_ACTION.HIDE] : [COPY_ACTION.HIDE]
 		}
-		const some = current.counts.copied > 0 && current.state !== COPY_STATE.UNDONE
+		const some = leftFiles(current) && current.state !== COPY_STATE.UNDONE
 		return [...(some ? [COPY_ACTION.OPEN, COPY_ACTION.UNDO] : []), ...(current.counts.failed > 0 && hooks.retryable(current) ? [COPY_ACTION.RETRY] : []), COPY_ACTION.CLOSE]
 	})
 
 	/** The toast of an ended job, with *Undo* and *Open folder* where there is a copy to undo or open. */
 	function say(ended: CopyJob) {
 		if (ended.state === COPY_STATE.UNDONE) {
-			hooks.toast(copyUndoneText(ended.counts.undone))
+			hooks.toast(copyUndoneText(ended))
 			return
 		}
-		const text = copiedText(ended)
-		if (ended.counts.copied === 0) {
-			hooks.error(ended.reason === null ? text : `${text}. ${copyReason(ended.reason)}`)
-			return
-		}
+		const text = copyEndText(ended)
 		const undo = { label: t('honeycomb', 'Undo'), run: () => fireAndLog(undoJob(), 'Could not undo the copy after the message') }
+		if (ended.counts.copied === 0) {
+			hooks.error(text, leftFiles(ended) ? undo : null)
+			return
+		}
 		hooks.toast(text, undo, { label: t('honeycomb', 'Open folder'), run: () => hooks.openFolder(ended.target) })
 	}
 

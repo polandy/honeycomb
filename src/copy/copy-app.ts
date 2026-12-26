@@ -24,7 +24,7 @@ export interface AppCopyDeps {
 	readonly storage: BrowserStorage
 	readonly user: string | null
 	readonly toast: (message: string, action?: ToastAction | null, offer?: ToastAction) => void
-	readonly error: (message: string) => void
+	readonly error: (message: string, action?: ToastAction | null) => void
 	readonly openFolder: (path: string) => void
 	readonly folderSet: () => FolderSet | null
 	/** Lists the open folders again, as a copy into them ended. */

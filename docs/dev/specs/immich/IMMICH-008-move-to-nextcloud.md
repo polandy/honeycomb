@@ -32,7 +32,8 @@ the verified copy; nothing in Immich changes. The removal from Immich is phase 2
   with Immich's size and SHA-1) or *conflict* with the next free suffix. A conflict takes
   *Add suffix* (default) or *Skip*; there is no replace. Two pictures of this copy with one name
   take `-2`, `-3` in order (*same name in this copy*).
-- **Copy:** one picture per request. Each member streams into a hidden `.<name>.honeycomb-part`
+- **Copy:** one picture per request. Each member streams into a hidden
+  `.<name>.<token>.honeycomb-part`, the token random per request
   (Nextcloud refuses `.part` names) with size and SHA-1 counted, then all parts of the picture are
   renamed together. A new digiKam-first sidecar `<ext>.xmp` from honeycomb's decision goes along
   for a picture with a flag, rating or colour label; the flag and *Keep RAW* also go into the flag
@@ -129,7 +130,8 @@ the verified copy; nothing in Immich changes. The removal from Immich is phase 2
 - **When** the client sends `POST …/copy`
 - **Then** each member streams from `GET /assets/{id}/original` into its hidden part, its size and
   SHA-1 match Immich's, all parts are renamed together and the answer is `verified` with the final
-  names
+  names. A name too long for its part is cut there, with a hash of the whole name after it, so the
+  parts of one picture stay apart
 
 ### IMMICH-008.13 – A mismatch
 
@@ -146,16 +148,20 @@ the verified copy; nothing in Immich changes. The removal from Immich is phase 2
 
 ### IMMICH-008.15 – A part left over
 
-- **Given** a hidden part of an earlier, broken copy at the name
+- **Given** a hidden part of an earlier, broken copy of the name, with any token or, from an older
+  version, none, and a part a running copy is writing
 - **When** the picture is copied again
-- **Then** the old part goes to the trash bin first and the copy is verified
+- **Then** the old part goes to the trash bin first, the running copy's part stays, and the copy is
+  verified. A running copy holds a lock on its parts; core frees it when the request ends, and an
+  hour later when the server killed it
 
 ### IMMICH-008.16 – A name taken meanwhile
 
 - **Given** another file placed at the name while the bytes streamed
 - **When** the parts would be renamed
 - **Then** the picture takes the next free suffix; when the file placed there is the same
-  original, the answer is `identical` and the parts go to the trash bin
+  original, the answer is `identical` and the parts go to the trash bin; a name taken between the
+  renames fails the picture with `name` and the file there stays (ADR 0018)
 
 ### IMMICH-008.17 – Sidecar and flag rows
 
@@ -224,6 +230,16 @@ the verified copy; nothing in Immich changes. The removal from Immich is phase 2
 - **Given** a key without the scope
 - **When** a picture is copied
 - **Then** the answer is the scope error naming `asset.download` and nothing is placed
+
+### IMMICH-008.27 – Two copies of one name at once
+
+- **Given** two requests that copy different pictures with the same new name into one folder, the
+  second starting while the first still streams
+- **When** both end
+- **Then** neither touches the other's parts: each file holds the bytes of its own original, one
+  picture has the name and the other the next suffix; a copy whose part is gone fails and is not
+  recorded for the removal from Immich. The removal's recheck (IMMICH-009) stays as it is: the
+  recorded etag is that of the file the request itself wrote and verified
 
 ## Out of scope
 

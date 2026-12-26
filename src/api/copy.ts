@@ -45,6 +45,8 @@ export interface CopyJob {
 	readonly writeDecisions: boolean
 	readonly total: number
 	readonly counts: { readonly pending: number, readonly copied: number, readonly skipped: number, readonly failed: number, readonly undone: number }
+	/** Whether the ended job left a photo half copied in the target; *Undo* removes it (MOVE-006.40). */
+	readonly halfCopy: boolean
 	readonly photos: readonly CopyPhotoAnswer[]
 	readonly createdAt: number
 	readonly updatedAt: number
@@ -107,7 +109,7 @@ function refusal(error: unknown): never {
 /** Whether a value is a job with its state, counts and photos. */
 function isJob(value: unknown): value is CopyJob {
 	return isRecord(value) && typeof value.id === 'number' && typeof value.state === 'string' && STATES.includes(value.state)
-		&& typeof value.target === 'string' && typeof value.total === 'number' && isRecord(value.counts) && Array.isArray(value.photos)
+		&& typeof value.target === 'string' && typeof value.total === 'number' && isRecord(value.counts) && typeof value.halfCopy === 'boolean' && Array.isArray(value.photos)
 }
 
 /** Whether a value is a probe with writable, the needed bytes and the taken names. */

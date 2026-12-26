@@ -37,6 +37,10 @@ final class ConflictCheck {
 
 	/** @param array<int|string, string> $wanted the names the copies would take, by key */
 	public function plan(CopyJob $job, Folder $target, array $wanted): NamePlan {
+		$same = self::sameNames($wanted);
+		if ($same !== []) {
+			return new NamePlan($wanted, refusals: array_fill_keys(array_keys($same), CopyFileReason::Exists));
+		}
 		$taken = array_filter($wanted, $target->nodeExists(...));
 		if ($taken === []) {
 			return new NamePlan($wanted);
@@ -46,6 +50,17 @@ final class ConflictCheck {
 			CopyConflict::Skip => new NamePlan($wanted, refusals: array_fill_keys(array_keys($taken), CopyFileReason::Exists), skip: true),
 			CopyConflict::Replace => $this->replacing($job, $target, $wanted, $taken),
 		};
+	}
+
+	/**
+	 * The names two files of the photo would share, ignoring case; the copy is flat, so they meet in the target (MOVE-006.39).
+	 * @param array<int|string, string> $wanted
+	 * @return array<int|string, string>
+	 */
+	private static function sameNames(array $wanted): array {
+		$folded = array_map(static fn (string $name): string => mb_strtolower($name, 'UTF-8'), $wanted);
+		$counts = array_count_values($folded);
+		return array_filter($folded, static fn (string $name): bool => $counts[$name] > 1);
 	}
 
 	/** @param array<int|string, string> $wanted */
@@ -73,7 +88,7 @@ final class ConflictCheck {
 			} catch (NotFoundException) {
 				continue;
 			}
-			if (!$node instanceof File) {
+			if (!$node instanceof File || $this->store->hasCreated($job->id, $node->getId())) {
 				$refusals[$key] = CopyFileReason::Exists;
 				continue;
 			}

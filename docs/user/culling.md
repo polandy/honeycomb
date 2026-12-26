@@ -317,15 +317,16 @@ photos being moved are dimmed in the grid, and actions that would collide with t
 disabled with the reason. A move that ends with failures lists them with **Retry**, which moves
 only the failed files. Closing the window asks first. A big move lists 200 photos at a time, *Show
 200 more* lists the next; the counts and *All conflicts:* cover every photo. Every file of a photo
-moves together, with its decision. The message after the move offers **Undo**, which moves the
-whole move back; `Ctrl+Z` does not undo a move. A photo stays where it is when the move would take
-it out of its share or storage. *Replace* sends the old file to the Nextcloud trash bin; when the
-trash bin would not keep it (its storage has none, or it is larger than the trash bin allows), a
-warning names it first: *Replace permanently* deletes it for good and moves the photo, which
-*Undo* cannot bring back; *Cancel* leaves the photo where it is. If your administrator turned
+moves together, with its decision. If another file takes a name while the move runs, that file
+stays, and the photo goes back and is listed as failed. The message after the move offers **Undo**,
+which moves the whole move back; `Ctrl+Z` does not undo a move. A photo stays where it is when the
+move would take it out of its share or storage. *Replace* sends the old file to the Nextcloud trash
+bin; when the trash bin would not keep it (its storage has none, or it is larger than the trash bin
+allows), a warning names it first: *Replace permanently* deletes it for good and moves the photo,
+which *Undo* cannot bring back; *Cancel* leaves the photo where it is. If your administrator turned
 permanent deletion off, the warning says so, offers only *Close*, and the photo stays where it is.
-If a replace stops half-way, for example because the server restarts, a photo can stay hidden in
-the target folder until your admin restores it.
+If a replace stops half-way, for example because the server restarts, a photo can stay hidden in the
+target folder until your admin restores it.
 
 If the page is reloaded or closed while a move runs, the next time you open honeycomb in that tab
 it says *A move was interrupted: n moved, m failed, k not started*. **Show report** lists the files
@@ -344,16 +345,19 @@ does not show copies outside the library, so open the folder in *Files*. A folde
 files in says *Read only* and cannot be copied to. **What to copy:** *Whole photos*, *RAW only* or
 *JPEG only*, with the number of files and their size, the photos that have no file of your choice,
 and, when the folder holds a name already, *Add suffix* (`IMG_0412 (2).JPG`), *Skip* or *Replace*
-(the old file goes to the trash bin). Press *Copy N files*.
+(the old file goes to the trash bin). Press *Copy N files*. With *Replace*, of two selected photos
+with the same name only the first is copied; copy the other with *Add suffix*. A photo whose RAW and
+JPEG folders each hold a sidecar of the same name is not copied and is listed as failed.
 
 Nextcloud does the copying on the server, so you may close or reload the page; a photo is copied
-whole or not at all. Fewer than 20 files finish while the dialog waits and a message follows; more
-show a bar at the foot of the screen with the count (tap it for **Stop** and **Hide**). A message or
-the panel at the end offers **Open folder** (in *Files*) and **Undo**, which moves the copies to the
-trash bin. Photos that failed are listed with the reason; **Try again** copies only those. When you
-open honeycomb again the running or finished copy is still there until you press **Close**. Only one
-copy runs at a time. If your administrator protects the originals, **Copy…** stays, because it
-leaves them alone.
+whole or not at all, and never over a file that appears in the folder meanwhile. Fewer than 20 files
+finish while the dialog waits and a message follows; more show a bar at the foot of the screen with
+the count (tap it for **Stop** and **Hide**). A message or the panel at the end offers **Open
+folder** (in *Files*) and **Undo**, which moves the copies to the trash bin. If a stopped copy could
+not clear away a half-copied photo, the message says so; **Undo** removes its files. Photos that
+failed are listed with the reason; **Try again** copies only those. When you open honeycomb again
+the running or finished copy is still there until you press **Close**. Only one copy runs at a time.
+If your administrator protects the originals, **Copy…** stays, because it leaves them alone.
 
 When an admin has turned moving off
 ([protect the originals](admin/apps-and-commands.md#protect-the-originals)), honeycomb shows none

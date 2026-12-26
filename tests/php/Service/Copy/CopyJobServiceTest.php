@@ -120,7 +120,7 @@ final class CopyJobServiceTest extends TestCase {
 		$job = $this->start([self::pairPicture(), self::picture([[4, 'rendered']])], '/Out', 'raw', 'skip', true);
 
 		$this->assertSame(['id' => 1, 'state' => 'running', 'reason' => null, 'target' => '/Out', 'what' => 'raw', 'conflict' => 'skip', 'writeDecisions' => true, 'total' => 2,
-			'counts' => ['pending' => 2, 'copied' => 0, 'skipped' => 0, 'failed' => 0, 'undone' => 0], 'photos' => [], 'createdAt' => 1_000, 'updatedAt' => 1_000], $job);
+			'counts' => ['pending' => 2, 'copied' => 0, 'skipped' => 0, 'failed' => 0, 'undone' => 0], 'halfCopy' => false, 'photos' => [], 'createdAt' => 1_000, 'updatedAt' => 1_000], $job);
 		$this->assertSame([[CopyPhotos::class, ['jobId' => 1]]], $this->queue);
 		$this->assertSame([], $this->filesIn('/Out'));
 	}

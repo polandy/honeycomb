@@ -17,6 +17,7 @@ use OCA\Honeycomb\Domain\Copy\CopyPhotoResult;
 use OCA\Honeycomb\Domain\Copy\CopySource;
 use OCA\Honeycomb\Domain\Store\CopyJobStore;
 use OCA\Honeycomb\Service\Files\UserPhotos;
+use OCA\Honeycomb\Service\Move\NameLock;
 use OCA\Honeycomb\Service\Safety\AuditAction;
 use OCA\Honeycomb\Service\Safety\FileAudit;
 use OCA\Honeycomb\Service\Support\LockWait;
@@ -42,6 +43,7 @@ final class PhotoCopier {
 		private ConflictCheck $conflicts,
 		private CopiedDecisions $decisions,
 		private LockWait $lockWait,
+		private NameLock $names,
 		private FileAudit $audit,
 		private ITimeFactory $clock,
 		private LoggerInterface $logger,
@@ -88,6 +90,17 @@ final class PhotoCopier {
 		$this->copyFiles($job, $userFolder, $target, $this->save($item->with(CopyPhotoResult::Copying, [], [])), $sources, $files, $plan, $inLibrary);
 	}
 
+	/** Removes the half copy a killed runner left and lets its photo wait again; whether none is left, as a file that resists stays noted for *Undo* (MOVE-006.40). */
+	public function removeHalfCopy(CopyJob $job, Folder $userFolder): bool {
+		$whole = true;
+		foreach ($this->store->items($job->id, [CopyPhotoResult::Copying]) as $item) {
+			$left = $this->removeCopies($job->userId, $userFolder, $item->created);
+			$this->save($item->with($left === [] ? CopyPhotoResult::Pending : CopyPhotoResult::Copying, [], $left));
+			$whole = $whole && $left === [];
+		}
+		return $whole;
+	}
+
 	/**
 	 * @param list<CopySource> $sources
 	 * @param array<int, File> $files
@@ -104,9 +117,9 @@ final class PhotoCopier {
 					$this->replace($job->userId, $plan->replace[$key], $plan->forGood[$key] ?? false);
 					$replaced = true;
 				}
-				$copy = $key === self::NEW_SIDECAR
-					? $this->lockWait->run(self::LOCK_WAIT_SECONDS, fn (): File => $target->newFile($name, (string)$item->xmp))
-					: $this->lockWait->run(self::LOCK_WAIT_SECONDS, fn (): Node => $files[$key]->copy($target->getPath() . '/' . $name));
+				$copy = $this->names->place($target, $name, fn (): Node => $key === self::NEW_SIDECAR
+					? $target->newFile($name, (string)$item->xmp)
+					: $files[$key]->copy($target->getPath() . '/' . $name));
 			} catch (\Throwable $e) {
 				$this->failed($job, $userFolder, $item, $sources, $files, $created, $key, $name, $e);
 				return;
@@ -170,8 +183,10 @@ final class PhotoCopier {
 	/**
 	 * Moves the copies made for a photo that did not finish to the trash bin; they are copies of files that stay.
 	 * @param list<int> $fileIds
+	 * @return list<int> the copies that could not be removed
 	 */
-	private function removeCopies(string $userId, Folder $userFolder, array $fileIds): void {
+	private function removeCopies(string $userId, Folder $userFolder, array $fileIds): array {
+		$left = [];
 		foreach ($fileIds as $fileId) {
 			$copy = $userFolder->getFirstNodeById($fileId);
 			if (!$copy instanceof File) {
@@ -181,10 +196,12 @@ final class PhotoCopier {
 				$this->lockWait->run(self::LOCK_WAIT_SECONDS, $copy->delete(...));
 				$this->audit->record(AuditAction::Trash, $userId, $fileId, TrashResult::Trashed->value);
 			} catch (\Throwable $e) {
+				$left[] = $fileId;
 				$this->audit->record(AuditAction::Trash, $userId, $fileId, CopyFileReason::of($e)->value);
 				$this->logger->warning('A half-made copy could not be removed', ['fileId' => $fileId, 'exception' => $e]);
 			}
 		}
+		return $left;
 	}
 
 	/** @param array<int, int> $copies */
