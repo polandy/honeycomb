@@ -1,6 +1,6 @@
-import type { Ref } from 'vue'
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import type { Ref } from 'vue'
 import type { LeftBehind } from '../api/index.ts'
 import type { DecisionIntent } from '../logic/decision-change.ts'
 import type { Decision } from '../logic/decision.ts'

@@ -60,7 +60,9 @@ closed (ADR 0108). The job strip and its panel mirror it (spec DELETE-005).
   gone, *Restore* brings RAW and chip back; no chip with `protect_originals`)
 
 Not part of this feature: *Remove RAWs…* in the selection bar acts on the selected photos only (not
-library-wide; hidden while originals are protected and on search results; DELETE-003.16–.18).
+library-wide; hidden while originals are protected and on search results; DELETE-003.16–.18). A RAW
+whose JPEG is gone since the folder was read stays (DELETE-001.26): covered by
+`tests/e2e/remove-raws.spec.ts`.
 
 - The review thumbnails of edited photos show the edit and the *Edited* mark (EDIT-007.2): not part
   of the journey, which edits no photo, covered by `tests/e2e/edit-thumbs-views.spec.ts`
