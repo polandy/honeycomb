@@ -57,7 +57,8 @@ continues on another, and *Recent* can list the last folder sets with their prog
   can become, and the progress bar is hidden but keeps its room; the loupe's mode label names no
   count and its end card holds the same placeholder. When the folder rows could not be read, the
   places show the photos alone ("867 photos"), as which folders are done is unknown. A stored count
-  of another folder set is always shown.
+  of another folder set is always shown. A cache row that states the picture's decision makes it
+  final, also a row of an older reader whose sidecar is read again for its edit (XMP-006.15).
 - The open cull saves its count once it is final: its sidecars and the first read of the folder
   rows are in, so a stored count never misses the done folders. It saves when the loupe has shown a
   picture (DECISIONS-002.10), and, for a folder set with a stored position, whenever its final count
@@ -282,6 +283,8 @@ continues on another, and *Recent* can list the last folder sets with their prog
 - **And when** the rows answer, both say the final count and `data-settled` is there
 - **And when** the rows cannot be read, both say the photos alone ("3 photos") and `data-settled`
   is there
+- **And given** a picked photo whose cache row is of reader 3, both say the final count and
+  `data-settled` is there while its sidecar is still read again for the edit
 
 ### DECISIONS-002.27 – No count replaces a stored one while it cannot be known
 
@@ -322,3 +325,4 @@ The progress of the open cull (GRID-002).
 | 2026-12-20 | A stored position whose picture is gone keeps its count in step too (DECISIONS-002.10, .24) |
 | 2026-12-25 | No decided number before it is final (DECISIONS-002.26) |
 | 2026-12-26 | A save while the count cannot be known keeps the stored count (DECISIONS-002.27) |
+| 2026-12-26 | A cache row of an older reader that states the decision makes the count final (DECISIONS-002.26) |
