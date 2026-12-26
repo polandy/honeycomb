@@ -17,7 +17,7 @@ const DEVICES: Record<string, BrowserContextOptions> = {
 const CLOSE_PATHS = ['close button', 'Escape', 'backdrop'] as const
 // A point on the backdrop: clear of a centred panel and above a bottom sheet's 24 px gap.
 const BACKDROP = { x: 4, y: 4 }
-const LIST_VIEWPORTS = [{ width: 744, height: 1133 }, { width: 360, height: 800 }, { width: 390, height: 844 }, { width: 1194, height: 834 }, { width: 1440, height: 900 }]
+const LIST_VIEWPORTS = [{ width: 744, height: 1133 }, { width: 360, height: 800 }, { width: 390, height: 844 }, { width: 1194, height: 834 }, { width: 1440, height: 900 }, { width: 844, height: 390 }]
 // A list that leaves room in the dialog, and one that scrolls in it.
 const LIST_LENGTHS = [2, 60]
 

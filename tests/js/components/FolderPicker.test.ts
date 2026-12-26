@@ -283,7 +283,7 @@ describe('FolderPicker', () => {
 		expect(picker.wrapper.text()).not.toContain(`${MARK}Folders`)
 	})
 
-	// spec: LISTING-003.31, LISTING-003.10
+	// spec: LISTING-003.31
 	it.each([
 		['has loaded', (answer: HeldList) => answer.resolve(ROOT), 3],
 		['has failed', (answer: HeldList) => answer.reject(new Error('folders')), 0],
