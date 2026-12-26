@@ -17,6 +17,9 @@ const FACTS: EndFacts = { raw: { stay: 41, total: 50 }, bytes: { now: 1.5 * GB, 
 const ALL_CLEAR: LoupeEndSummary = { facts: FACTS, attention: [] }
 const DOLOMITES: LoupeFolderEnd = { folder: '2026-10-12 Dolomites', path: '/Photos/2026/Travel/2026-10-12 Dolomites', previous: null, next: '2026-10-13 Seiser Alm', decided: 42, total: 120, summary: ALL_CLEAR }
 
+/** What the card knows while the folder tree is read. */
+const READING: Partial<LoupeFolderEnd> = { next: null, unread: 'reading', count: 'settling' }
+
 /** The end card of the Dolomites folder, mounted in the document so it can take the focus. */
 function mountCard(end: Partial<LoupeFolderEnd>) {
 	return mount(LoupeEndCard, { props: { end: { ...DOLOMITES, ...end }, count: 120 }, attachTo: document.body })
@@ -132,6 +135,49 @@ describe('LoupeEndCard', () => {
 		expect(wrapper.findAll('.end-card-actions__slot')).toHaveLength(3)
 		await primary(wrapper).trigger('click')
 		expect(wrapper.emitted('grid')).toHaveLength(1)
+	})
+
+	// spec: BROWSE-003.29
+	it('holds the room of what the folder tree still has to say with placeholders, Back to the last photo the only action', () => {
+		const wrapper = mountCard(READING)
+
+		expect(names(wrapper)).toEqual(['Back to the last photo'])
+		expect(wrapper.find('.loupe-end-card__title').text()).toBe('End of 2026-10-12 Dolomites.')
+		expect(wrapper.find('.loupe-end-card').attributes('aria-busy')).toBe('true')
+		expect(wrapper.findAll('[data-end-placeholder]')).toHaveLength(5)
+		expect(wrapper.find('.end-card-summary [data-count-placeholder]').exists()).toBe(true)
+		expect(wrapper.text()).not.toContain('End of the library')
+		expect(wrapper.text()).not.toContain('decided.')
+	})
+
+	// spec: BROWSE-003.29
+	it.each([
+		['a next folder', {}, ''],
+		['the end of the library', { next: null }, 'End of the library.'],
+		['only done folders after it', { next: null, restDone: true }, 'No open folder is left.'],
+		['a done folder at the end of the library', { next: null, offer: DONE_OFFER }, '✓ Done 2026-11-02 · by Andy End of the library.'],
+	])('fills in %s, keeping its title and the one line under it', async (_name, end, line) => {
+		const wrapper = mountCard(READING)
+		await wrapper.setProps({ end: { ...DOLOMITES, ...end } })
+
+		expect(wrapper.find('.loupe-end-card__title').text()).toBe('End of 2026-10-12 Dolomites.')
+		expect(wrapper.findAll('.loupe-end-card__head > *')).toHaveLength(3)
+		expect(wrapper.findAll('.loupe-end-card__slot > *').map((part) => part.text()).join(' ')).toBe(line)
+		expect(wrapper.findAll('[data-end-placeholder], [data-count-placeholder]')).toHaveLength(0)
+		expect(wrapper.find('.loupe-end-card').attributes('aria-busy')).toBeUndefined()
+	})
+
+	// spec: BROWSE-003.30
+	it.each([['while it was open', READING], ['before it opened', { ...READING, unread: 'failed' as const }]])('says that the folders could not be read when the read failed %s, without a next folder or a placeholder', async (_name, start) => {
+		const wrapper = mountCard(start)
+		await wrapper.setProps({ end: { ...DOLOMITES, next: null, unread: 'failed', count: 'unknown' } })
+
+		expect(names(wrapper)).toEqual(['Back to the grid', 'Back to the last photo'])
+		expect(wrapper.find('.loupe-end-card__title').text()).toBe('End of 2026-10-12 Dolomites.')
+		expect(wrapper.text()).toContain('The folders could not be read.')
+		expect(wrapper.text()).not.toContain('End of the library')
+		expect(wrapper.find('.end-card-summary__line').text()).toBe('120 photos')
+		expect(wrapper.findAll('[data-end-placeholder], [data-count-placeholder]')).toHaveLength(0)
 	})
 
 	// spec: BROWSE-003.18

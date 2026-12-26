@@ -19,11 +19,16 @@ import { readXmp } from './xmp/parse.ts'
 import { pictureTags } from './xmp/tags.ts'
 import { sidecarTargets } from './xmp/targets.ts'
 
-/** The version of the reading rules; a row read by another version is read again (ADR 0032). */
+/** The version of the reading rules, raised when a row gains a value (ADR 0032). */
 export const XMP_READER = 4
+/** The oldest reader whose rows state the same decision, orientation and tags, raised with a rule for one of them; reader 4 only added a sidecar's edit (XMP-006.15). */
+const DECIDING_READER = 3
 
 /** Whether a row holds a sidecar or a JPEG's embedded XMP. */
 export type XmpCacheKind = 'sidecar' | 'embedded'
+
+/** Every kind of row, in the order the cull reads their files. */
+export const XMP_CACHE_KINDS: readonly XmpCacheKind[] = ['sidecar', 'embedded']
 
 /** What the reader made of a source: read, refused, or no embedded XMP at all. */
 export type XmpCacheState = 'read' | 'refused' | 'none'
@@ -93,12 +98,22 @@ export function xmpCacheSources(pictures: readonly Picture<ListingEntry>[]): Xmp
 	return [...sources.values()]
 }
 
-/** The sources without a valid row: none, another kind or ETag, or another reader. */
+/** The sources without a row that states their decision: none, another kind or ETag, or a reader with other rules. */
 export function staleSources(sources: readonly XmpCacheSource[], rows: Rows): XmpCacheSource[] {
-	return sources.filter(({ kind, entry }) => {
-		const row = rows.get(entry.fileId)
-		return row === undefined || row.kind !== kind || row.etag !== entry.etag || row.reader !== XMP_READER
+	return sources.filter((source) => !isDecidedBy(source, rows.get(source.entry.fileId)))
+}
+
+/** The sidecars whose row states their decision but was read before rows held the edit (XMP-006.15). */
+export function editlessSources(sources: readonly XmpCacheSource[], rows: Rows): XmpCacheSource[] {
+	return sources.filter((source) => {
+		const row = rows.get(source.entry.fileId)
+		return source.kind === SIDECAR && isDecidedBy(source, row) && row.reader < XMP_READER
 	})
+}
+
+/** Whether the row states the source's decision in its listed version. */
+function isDecidedBy({ kind, entry }: XmpCacheSource, row: XmpCacheRow | undefined): row is XmpCacheRow {
+	return row !== undefined && row.kind === kind && row.etag === entry.etag && row.reader >= DECIDING_READER && row.reader <= XMP_READER
 }
 
 /** The row of a sidecar read with the ETag; each tag the cache cannot hold goes to `onLeftOut` (TAGS-002.5). */
