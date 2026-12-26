@@ -17,9 +17,9 @@ interface RunCounts {
 	readonly total: number
 }
 
-/** The name of a run's next copy without its ending: the photo's default, with a counter where the run gave that name already (EDIT-008.16). */
-export function runName(stem: string, hasEdit: boolean, taken: ReadonlySet<string>): string {
-	return freeName(defaultExportName(stem, hasEdit), taken)
+/** The name of a run's next copy without its ending: the photo's default, with a counter where the run gave that name already or a RAW in the folder has it (EDIT-008.16, .18). */
+export function runName(stem: string, hasEdit: boolean, taken: ReadonlySet<string>, raws?: ReadonlySet<string>): string {
+	return freeName(defaultExportName(stem, hasEdit), taken, raws)
 }
 
 /** The counts of a run, for its progress and its report. */

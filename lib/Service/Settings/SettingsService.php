@@ -11,6 +11,7 @@ use OCA\Honeycomb\AppInfo\Application;
 use OCA\Honeycomb\Domain\InvalidRequestException;
 use OCA\Honeycomb\Domain\LibraryRootPaths;
 use OCA\Honeycomb\Domain\PairingExtensions;
+use OCA\Honeycomb\Domain\PairingRules;
 use OCA\Honeycomb\Domain\Reason;
 use OCP\Config\IUserConfig;
 use OCP\IUser;
@@ -56,6 +57,11 @@ final class SettingsService {
 		} catch (InvalidRequestException) {
 			return PairingExtensions::defaults();
 		}
+	}
+
+	/** The user's pairing extension lists and folder mode (LISTING-002). */
+	public function pairingRules(string $userId): PairingRules {
+		return PairingRules::stored($this->pairing($userId), $this->storedObject($userId)->folderMode ?? null);
 	}
 
 	/**
