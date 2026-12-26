@@ -340,6 +340,67 @@ describe('a scan the server already has', () => {
 		expect([scan.status.value, count('run')]).toEqual(['done', 1])
 	})
 
+	/** A page that read the scan at one of four photos and gave up on the server after three failed requests. */
+	async function lostPage() {
+		const page = fakeServer(at(1))
+		page.server.busy = true
+		page.next.run.push(fail, fail, fail)
+		await page.scan.reload()
+		await flushPromises()
+		await page.wake()
+		await page.wake()
+		expect([page.scan.broken.value, page.scan.latest.value?.scan?.passes.match.done]).toEqual(['lost', 1])
+		return page
+	}
+
+	// spec: SELFOLDERS-002.34
+	it('reads the result of its own scan that ended elsewhere while the page had lost the server', async () => {
+		const { scan, server } = await lostPage()
+
+		server.run = at(4)
+		await scan.attach()
+
+		expect([scan.status.value, scan.broken.value, scan.latest.value?.scan]).toEqual(['done', null, at(4)])
+	})
+
+	// spec: SELFOLDERS-002.34
+	it('reads the result of its own scan that ended and was dismissed elsewhere, and offers no Resume', async () => {
+		const { scan, api, server } = await lostPage()
+
+		server.run = null
+		Object.assign(api, { latest: async () => ({ ...latest(), scan: at(4) }) })
+		await scan.attach()
+
+		expect([scan.status.value, scan.broken.value, scan.scan.value, scan.latest.value?.scan]).toEqual(['idle', null, at(4), at(4)])
+	})
+
+	// spec: SELFOLDERS-002.34
+	it('reads the result of a failed scan another device resumed to its end', async () => {
+		const { scan, server } = fakeServer(at(2, 'failed'))
+		await scan.attach()
+		await scan.reload()
+		expect(scan.broken.value).toBe('failed')
+
+		server.run = at(4)
+		await scan.attach()
+
+		expect([scan.status.value, scan.broken.value, scan.latest.value?.scan]).toEqual(['done', null, at(4)])
+	})
+
+	// spec: SELFOLDERS-002.34
+	it('reads the result of a scan that ended elsewhere when the page had none, and reads it once', async () => {
+		const { scan, server, count } = fakeServer()
+		await scan.reload()
+		expect(scan.latest.value?.scan).toBeNull()
+
+		server.run = at(4)
+		await scan.attach()
+		expect([scan.status.value, scan.latest.value?.scan]).toEqual(['done', at(4)])
+
+		await scan.attach()
+		expect(count('latest')).toBe(2)
+	})
+
 	// spec: SELFOLDERS-002.33
 	it('keeps a failed start shown at the next look', async () => {
 		const { scan, next, count } = fakeServer()

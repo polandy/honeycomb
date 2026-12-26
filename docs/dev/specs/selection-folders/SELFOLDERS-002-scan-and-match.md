@@ -434,6 +434,10 @@ needs it first; a later level and another selection folder use what was read.
   scan stays, and a running scan cannot be dismissed
 - **Given** the ended scan's row on an open page, dismissed on another device
 - **Then** the row is gone the next time that page is shown
+- **Given** an open page that shows a scan as unfinished, or none, and a scan that ended elsewhere
+- **When** that page is shown again
+- **Then** it shows the ended scan's result, not the older one, and no *Resume* for a finished scan,
+  also when the scan was dismissed elsewhere
 
 ## Out of scope
 
