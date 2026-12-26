@@ -45,7 +45,8 @@ function heldSync(cached: readonly XmpCacheRow[] = [], holdSaves = false) {
 		reads.push({ kind, ids, answer: () => resolve(ids.map(of)), fail: () => reject(new Error('offline')) })
 	})
 	const sidecars = useSidecarSync({
-		lookupXmpCache: async (ids) => ids.flatMap((id) => cache.get(id) ?? []),
+		// A fresh copy each time, as the server's JSON is.
+		lookupXmpCache: async (ids) => ids.flatMap((id) => (cache.has(id) ? [{ ...cache.get(id)! }] : [])),
 		saveXmpCache: async (rows) => {
 			stored.push(rows.map(({ fileId }) => fileId))
 			if (holdSaves) {
@@ -177,6 +178,57 @@ describe('useSidecarSync: rows without the edit', () => {
 
 		await sidecars.read([withSidecar(1)])
 		expect(reads).toHaveLength(2)
+	})
+
+	// spec: XMP-006.15
+	it('shows and stores the edit after a second read of the picture came meanwhile', async () => {
+		const { sidecars, reads, stored } = heldSync([rowBefore(1)])
+		await sidecars.read([withSidecar(1)])
+		await sidecars.read([withSidecar(1)])
+		expect(reads).toHaveLength(1)
+
+		reads[0]!.answer()
+		await flushPromises()
+
+		expect(sidecars.rows.value.get(SIDECAR + 1)).toMatchObject({ edit: EDIT, reader: 4 })
+		expect(stored).toEqual([[SIDECAR + 1]])
+	})
+
+	// spec: XMP-006.15
+	it('keeps an edit already shown when a second read still finds the old row', async () => {
+		const { sidecars, reads } = heldSync(many(1001, 1, withSidecar).map((_, index) => rowBefore(index + 1)))
+		await sidecars.read(many(1001, 1, withSidecar))
+		reads[0]!.answer()
+		await flushPromises()
+
+		await sidecars.read([withSidecar(1)])
+
+		expect(reads).toHaveLength(2)
+		expect(sidecars.rows.value.get(SIDECAR + 1)).toMatchObject({ edit: EDIT, reader: 4 })
+	})
+
+	// spec: XMP-006.10
+	it('never stores a read row after the row of a later save of the same sidecar', async () => {
+		const { sidecars, reads, stored, saves } = heldSync([], true)
+		const read = sidecars.read(many(1001, 1, withSidecar))
+		await flushPromises()
+		reads[1]!.answer()
+		await flushPromises()
+		reads[0]!.answer()
+		await read
+		const write = sidecars.write([withSidecar(1)], () => ({ ...UNDECIDED, rating: 2 }))
+		await flushPromises()
+		reads[2]!.answer()
+		await flushPromises()
+		expect(stored).toEqual([[SIDECAR + 1001], [SIDECAR + 1]])
+
+		saves.forEach((answer) => answer())
+		await write
+		await flushPromises()
+
+		expect(stored).toHaveLength(3)
+		expect(stored[2]).toHaveLength(999)
+		expect(stored[2]).not.toContain(SIDECAR + 1)
 	})
 
 	// spec: XMP-006.15
