@@ -93,7 +93,7 @@ test('rejects a photo in a sibling folder, undoes it, and the folder shows the r
 	await page.keyboard.press('Control+z')
 	await saved
 	await expect(photo).not.toContainText('Rejected')
-	expect(await flagsOf(page, sibling.folder)).toEqual({ IMG_9001: null })
+	expect(await flagsOf(page, sibling.folder)).toEqual({ IMG_9001: 'unflagged' })
 
 	saved = page.waitForResponse((response) => response.url().endsWith('/api/v1/flags') && response.request().method() === 'PUT')
 	await photo.getByRole('button', { name: 'Reject' }).click()
