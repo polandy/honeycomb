@@ -116,22 +116,53 @@ commit (with the app token, so CI runs on it):
 2. `tests/fixtures/schema/release-<version>.php` lists the migrations that release ran and one row per
    table with only the columns that release had. A release without a schema change keeps the file
    and returns its predecessor's: `return require __DIR__ . '/release-<previous>.php';`. The workflow
-   writes exactly that when the new schema file equals the previous release's.
+   writes exactly that when no rows file is pending and the new schema file equals the previous
+   release's.
 
-When the release changed the schema, the workflow commits the schema file, fails with "write
-tests/fixtures/schema/release-<version>.php by hand" and the pull request stays red until you add
-that file on its branch (the one case a person writes it: migrations and rows cannot be derived).
-A rows file that already exists (landed on `main` before the release) is kept; the workflow then
-writes only the schema file and passes.
-To run the script by hand, run `scripts/release-fixture-write.sh` on the pull request branch.
+**Pending rows files.** A pull request with a migration writes its rows before anyone knows the
+version of the next release, so its file may carry another version than the release gets. A rows
+file of a version after the last released one is *pending*, and the script folds every pending file
+into `release-<version>.php` and deletes it:
+
+- The last released version is the newest one in `CHANGELOG.md` other than the version of this
+  release.
+- The arrays of the pending files become steps of one file, each on the `$previous` of the step
+  before it. The steps follow the number of their first migration; a file that builds on another
+  pending file comes after that one. The author's doc comments are not kept.
+- A second run changes nothing. When release-please raises the version of the open release pull
+  request, the fixtures of the version it was to have count as pending and move into the new one.
+- A rows file of this version stays as it is when no other file is pending. A rows file of a
+  released version is never changed.
+- The script folds only on the release pull request's branch (`release-please--*`). On any other
+  branch it writes nothing: it passes when both fixtures of the manifest's version exist, else it
+  fails and says where to run it.
+
+Before it writes anything, the script fails, names the cause and leaves every fixture as it was when
+
+- a migration of `lib/Migration` after 000220 is listed in no released and no pending rows file:
+  "Migration <id> is listed in no rows file: write tests/fixtures/schema/release-<version>.php by
+  hand". This is the case a person writes the file: migrations and rows cannot be derived.
+  (000206, 000208 and 000209 were released unlisted, so the check starts after 000220.)
+- the fold would lose something: a later step does not start from `$previous['migrations']` and
+  `$previous['rows']`, replaces another pending file's row instead of extending
+  `$previous['rows']['<table>']`, or lists a migration that another pending file lists with other
+  rows.
+- a pending file is not in the form of the existing ones (`$previous = require …;`, then
+  `return [` to `];` on their own lines), or pending files build on each other in a circle.
+
+Fix the pending file on `main` then. When the schema changed although no migration is unlisted or
+pending, the script writes the schema file and fails with "Release <version> changes the schema:
+write tests/fixtures/schema/release-<version>.php by hand". To run the script by hand, run
+`scripts/release-fixture-write.sh` on the pull request branch.
 
 A pull request that adds or changes a migration writes that fixture itself, in the same pull
 request: `scripts/release-fixture-pr.sh` (the `Convention gates` job, pull requests only) fails
 with "write tests/fixtures/schema/release-<next>.php by hand" while no release after the manifest's
 version has a `release-<version>.php`, and while a migration of the pull request is missing from
 those files. `<next>` is the manifest's minor version plus one; a second schema pull request in the
-same release adds its migration and rows to the same file (any pending version counts, so a
-`fix` release may use a patch version). The release workflow's check above stays as the backstop.
+same release adds its migration and rows to the same file or to a pending file of its own (any
+pending version counts, whatever version the release gets). The release workflow's check above
+stays as the backstop.
 
 A fixture is never edited afterwards once its release is tagged. Run
 `scripts/php-db-tests.sh --filter SchemaUpgradeTest` (with `HONEYCOMB_DB=mariadb` or `postgres` for
