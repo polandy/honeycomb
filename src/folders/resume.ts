@@ -1,11 +1,13 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import type { CountState } from '../logic/decision.ts'
 import type { FolderSet } from '../logic/folder-set.ts'
 import type { ListingEntry } from '../logic/listing.ts'
 import type { Picture } from '../logic/pairing.ts'
 import type { ResumePosition } from '../logic/resume-position.ts'
 
 import { computed, ref, shallowRef, watch } from 'vue'
+import { COUNT_STATE } from '../logic/decision.ts'
 import { parsePositions, pictureHolding, positionFileId, positionOf, resumeIndex } from '../logic/resume-position.ts'
 import { saveQueue } from '../logic/save-queue.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
@@ -23,8 +25,8 @@ export interface ResumeCull {
 	readonly pictures: () => readonly Picture<ListingEntry>[]
 	readonly view: () => readonly Picture<ListingEntry>[]
 	readonly progress: () => { decided: number, total: number }
-	/** Whether the decided count is not final: the sidecars or the first folder rows are still being read (DECISIONS-002.24). */
-	readonly countSettling?: () => boolean
+	/** Whether the decided count is final, still read or cannot be known (DECISIONS-002.24, .27). */
+	readonly countState?: () => CountState
 	/** Whether the picture counts as decided (SERIES-005.14). */
 	readonly decidedOf: (picture: Picture<ListingEntry>) => boolean
 	/** The picture the loupe shows, null while it is closed. */
@@ -41,7 +43,7 @@ export function useResume(api: ResumeApi, cull: ResumeCull) {
 	const fileId = ref<number | null>(null)
 	const offered = ref(false)
 	let tracking = false
-	/** The count of the open set's stored position, which a decision in the grid updates (DECISIONS-002.24). */
+	/** The count stored last for the open set, read or saved, which a decision in the grid updates (DECISIONS-002.24, .27). */
 	const storedCount = shallowRef<{ decided: number, total: number } | null>(null)
 	/** The file of the open set's stored position, which a count saved without the loupe keeps, also when its picture is gone (DECISIONS-002.10). */
 	let storedFileId: number | null = null
@@ -75,8 +77,8 @@ export function useResume(api: ResumeApi, cull: ResumeCull) {
 
 	watch(() => {
 		const shown = cull.shown()
-		return [shown === null ? null : positionFileId(shown), cull.folderSet(), cull.progress().decided, cull.progress().total, cull.countSettling?.() ?? false, storedCount.value] as const
-	}, ([shownId, folderSet, decided, total, reading, stored], previous) => {
+		return [shown === null ? null : positionFileId(shown), cull.folderSet(), cull.progress().decided, cull.progress().total, cull.countState?.() ?? COUNT_STATE.FINAL, storedCount.value] as const
+	}, ([shownId, folderSet, decided, total, state, stored], previous) => {
 		if (shownId !== null) {
 			fileId.value = shownId
 			tracking = true
@@ -84,11 +86,16 @@ export function useResume(api: ResumeApi, cull: ResumeCull) {
 		if (shownId !== null || (previous !== undefined && decided !== previous[2])) {
 			dismiss()
 		}
-		counting ||= stored !== null && (decided !== stored.decided || total !== stored.total)
+		const final = state === COUNT_STATE.FINAL
+		counting ||= final && stored !== null && (decided !== stored.decided || total !== stored.total)
 		const file = fileId.value ?? storedFileId
-		const position = (tracking || counting) && !reading && folderSet !== null && file !== null ? { folderSet, fileId: file, decided, total } : null
+		// An unknown count misses the done folders, so only the stored one goes with the loupe's picture.
+		const count = final ? { decided, total } : state === COUNT_STATE.UNKNOWN ? stored : null
+		const wanted = final ? tracking || counting : tracking
+		const position = wanted && count !== null && folderSet !== null && file !== null ? { folderSet, fileId: file, ...count } : null
 		if (position !== null && JSON.stringify(position) !== sent) {
 			sent = JSON.stringify(position)
+			storedCount.value = { decided: position.decided, total: position.total }
 			save(position)
 		}
 	})
@@ -109,12 +116,13 @@ export function useResume(api: ResumeApi, cull: ResumeCull) {
 		api.loadPositions().then((answer) => {
 			const set = cull.folderSet()
 			const position = set === null ? null : positionOf(parsePositions(answer), set)
-			if (opened !== opening || tracking || position === null) {
+			if (opened !== opening || position === null) {
 				return
 			}
 			storedFileId = position.fileId
-			storedCount.value = { decided: position.decided, total: position.total }
-			if (offering && pictureHolding(cull.pictures(), position.fileId) !== null) {
+			// A count saved since the open is newer than this answer.
+			storedCount.value ??= { decided: position.decided, total: position.total }
+			if (offering && !tracking && pictureHolding(cull.pictures(), position.fileId) !== null) {
 				fileId.value = position.fileId
 				offered.value = true
 			}
