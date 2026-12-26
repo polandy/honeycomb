@@ -313,7 +313,7 @@ of N* at once and a bar that fills; **Stop** finishes the request in flight and 
 where it is, and **Run in background** closes the dialog and keeps the move in the job list. The
 photos being moved are dimmed in the grid, and actions that would collide with the move are
 disabled with the reason. A move that ends with failures lists them with **Retry**, which moves
-only the failed files. Closing the window asks first. A big move lists 200 photos at a time, *Show
+only the failed files and counts those Nextcloud had moved without an answer as moved. Closing the window asks first. A big move lists 200 photos at a time, *Show
 200 more* lists the next; the counts and *All conflicts:* cover every photo. Every file of a photo
 moves together, with its decision, also a sidecar another program added since you opened the folder.
 A photo whose files changed since then, or whose folder cannot be read again, stays and is listed.

@@ -30,7 +30,7 @@ import { t, uiLanguage } from '../shared/l10n.ts'
 import { logger } from '../shared/logger.ts'
 import { reloadAction } from '../shared/reload-action.ts'
 import { useJobCode } from './job-code.ts'
-import { freshFindings, heldAgain } from './move-fresh.ts'
+import { freshFindings, heldAgain, trackAnswers } from './move-fresh.ts'
 import { useMoveRun } from './move-run.ts'
 import { useMoveTarget } from './move-target.ts'
 import { useMoveTemplate } from './move-template.ts'
@@ -53,6 +53,7 @@ export function useMoveFlow(context: MoveFlowContext) {
 		held = null
 	} })
 	const { progress } = run
+	const sending = trackAnswers(context.move)
 	const warning = shallowRef<UnkeptReplace[] | null>(null)
 	let pending: { done: MoveReport, plan: readonly PlannedPicture[], to: string, listing: unknown } | null = null
 
@@ -153,7 +154,7 @@ export function useMoveFlow(context: MoveFlowContext) {
 
 	/** Takes in the sidecars other programs added since the listing; answers the pictures to leave (MOVE-004.42, .43). */
 	async function refreshFromServer() {
-		const { added, held } = await freshFindings(candidates.value.map(({ picture }) => latest.value.get(picture)!), context.check)
+		const { added, held } = await freshFindings(candidates.value.map(({ picture }) => latest.value.get(picture)!), context.check, sending.unanswered)
 		latest.value = new Map([...latest.value].map(([picture, now]) => [picture, added.has(now) ? { ...now, sidecars: [...now.sidecars, ...added.get(now)!] } : now]))
 		return held
 	}
@@ -204,7 +205,7 @@ export function useMoveFlow(context: MoveFlowContext) {
 		const record = context.record
 		record?.start(request.flat().map(({ fileId }) => fileId))
 		const answered = await send(request, 'move', run.tick, async (chunk) => {
-			const answers = await context.move(chunk)
+			const answers = await sending.move(chunk)
 			record?.answered(answers)
 			return answers
 		}).finally(() => record?.end())
@@ -227,6 +228,7 @@ export function useMoveFlow(context: MoveFlowContext) {
 			return
 		}
 		busy.value = true
+		sending.unanswered.clear()
 		const to = target.value!
 		const listing = context.listing?.()
 		const first = plan.value!
@@ -268,7 +270,7 @@ export function useMoveFlow(context: MoveFlowContext) {
 		busy.value = true
 		run.begin(new Set(again.flatMap((picture) => picture.files.map(({ file }) => file.picture))), again.length, to, true)
 		try {
-			finish(mergeMoveReports(done, await sendPlan(again, await heldAgain(again, context.check))), to, listing)
+			finish(mergeMoveReports(done, await sendPlan(again, await heldAgain(again, context.check, sending.unanswered))), to, listing)
 		} catch (error) {
 			logger.error('Could not move the failed files again', { error })
 			finish(done, to, listing)
@@ -290,7 +292,7 @@ export function useMoveFlow(context: MoveFlowContext) {
 		const again = permanentPlan(planned, unkept)
 		run.begin(new Set(), again.length, to)
 		try {
-			const resent = await sendPlan(again, await heldAgain(again, context.check), new Set(unkept.map(({ file }) => file.entry.fileId)))
+			const resent = await sendPlan(again, await heldAgain(again, context.check, sending.unanswered), new Set(unkept.map(({ file }) => file.entry.fileId)))
 			finish(mergeMoveReports(done, resent), to, listing)
 		} catch (error) {
 			logger.error('Could not replace the files permanently', { error })
