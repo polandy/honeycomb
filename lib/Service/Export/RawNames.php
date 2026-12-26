@@ -9,6 +9,7 @@ namespace OCA\Honeycomb\Service\Export;
 
 use OCA\Honeycomb\Domain\PairingRules;
 use OCA\Honeycomb\Domain\RelativePath;
+use OCA\Honeycomb\Service\Files\FolderNotReadableException;
 use OCA\Honeycomb\Service\Files\UserFolderResolver;
 use OCA\Honeycomb\Service\Settings\SettingsService;
 use OCP\Files\File;
@@ -53,9 +54,14 @@ final class RawNames {
 	 */
 	private function pairingNodes(IUser $user, RelativePath $path, array $nodes, PairingRules $rules): array {
 		$slash = (int)strrpos($path->absolute(), '/');
-		$home = $rules->isSubfolder(substr($path->absolute(), $slash + 1))
-			? $this->folders->folder($user, substr($path->absolute(), 0, $slash) ?: '/')->getDirectoryListing()
-			: $nodes;
+		try {
+			$home = $rules->isSubfolder(substr($path->absolute(), $slash + 1))
+				? $this->folders->folder($user, substr($path->absolute(), 0, $slash) ?: '/')->getDirectoryListing()
+				: $nodes;
+		} catch (FolderNotReadableException) {
+			// Files the user cannot list never pair, so the copy's own folder is all there is.
+			return array_values($nodes);
+		}
 		$all = array_values($home);
 		foreach ($home as $node) {
 			if ($node instanceof Folder && $rules->isSubfolder($node->getName()) && $node->isReadable()) {

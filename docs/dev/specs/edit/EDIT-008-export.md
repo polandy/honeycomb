@@ -52,7 +52,8 @@ counter.
 delete the RAW too. A name is a RAW's when the pairing (LISTING-002) would join the copy with a RAW,
 the exported original or any other: the same base name in any letter case, by the user's extension
 lists, and in the mode *Separate subfolders* also with a RAW in the folder above or in the other
-subfolder. Two RAWs of one base name count as well. A typed name that is free and a RAW's is
+subfolder. Two RAWs of one base name count as well. A folder the user cannot read is left out, as its
+files never pair. A typed name that is free and a RAW's is
 refused: the dialog says "{name} would pair with the RAW of that name. Choose another name." and the
 server refuses it by itself. A name honeycomb gives is never a RAW's: a counter skips it like a
 taken one, a default name that is a RAW's starts with a counter, in the dialog as long as that folder
