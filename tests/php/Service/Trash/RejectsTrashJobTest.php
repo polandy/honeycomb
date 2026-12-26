@@ -15,6 +15,8 @@ use OCA\Honeycomb\Service\Trash\RejectsRunGoneException;
 use OCA\Honeycomb\Service\Trash\RejectsTrashJob;
 use OCA\Honeycomb\Service\Trash\RejectsTrashRun;
 use OCA\Honeycomb\Service\Trash\TrashBinDisabledException;
+use OCA\Honeycomb\Tests\Service\FakeLockingProvider;
+use OCP\IUser;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
@@ -544,5 +546,18 @@ final class RejectsTrashJobTest extends TestCase {
 		$run = self::runOf($this->job()->step($this->user(), 10));
 
 		$this->assertSame(['done', 3], [$run['state'], $run['answered']]);
+	}
+
+	public function testTheLockFitsCoresLockTableForTheLongestUserIdAndDiffersPerUser(): void {
+		foreach (['1', '2'] as $end) {
+			$user = $this->createStub(IUser::class);
+			$user->method('getUID')->willReturn(str_repeat('a', 63) . $end);
+			$this->job()->status($user, 0, false);
+		}
+
+		$this->assertCount(2, array_unique($this->runLocks->acquired));
+		foreach ($this->runLocks->acquired as $key) {
+			$this->assertLessThanOrEqual(FakeLockingProvider::KEY_LENGTH, strlen($key));
+		}
 	}
 }

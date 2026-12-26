@@ -15,6 +15,9 @@ final class FakeLocks implements ILockingProvider {
 	/** @var array<string, true> the paths locked */
 	public array $held = [];
 
+	/** @var list<string> the paths ever acquired, released ones too */
+	public array $acquired = [];
+
 	/** @param list<string> $held paths another request holds */
 	public function __construct(array $held = []) {
 		$this->held = array_fill_keys($held, true);
@@ -31,6 +34,7 @@ final class FakeLocks implements ILockingProvider {
 			throw new LockedException($path);
 		}
 		$this->held[$path] = true;
+		$this->acquired[] = $path;
 	}
 
 	#[\Override]
