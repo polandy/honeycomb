@@ -126,6 +126,17 @@ trait FileRowReads {
 		return $rows;
 	}
 
+	/** @return list<int> */
+	private function fileIds(string $userId): array {
+		$result = $this->fileQuery($userId, 'file_id')->executeQuery();
+		$ids = [];
+		while (is_array($row = $result->fetch())) {
+			$ids[] = (int)$row['file_id'];
+		}
+		$result->closeCursor();
+		return $ids;
+	}
+
 	private function fileQuery(string $userId, string ...$columns): IQueryBuilder {
 		$query = $this->db->getQueryBuilder();
 		$query->select(...$columns)->from(self::FILES)->where($query->expr()->eq('user_id', $query->createNamedParameter($userId)));

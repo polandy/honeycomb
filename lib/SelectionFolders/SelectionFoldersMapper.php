@@ -112,32 +112,34 @@ final class SelectionFoldersMapper implements ScanStore {
 
 	#[\Override]
 	public function replaceFiles(string $userId, array $rows): void {
-		$old = [];
-		foreach ($this->files($userId) as $row) {
-			$old[$row->fileId] = $row;
-		}
-		$ahead = $this->ahead->all($userId);
-		$gone = $old;
-		$changed = [];
+		$listed = [];
 		foreach ($rows as $row) {
-			$before = $old[$row->fileId] ?? null;
-			$kept = $before === null ? $row : $row->filledFrom($before);
-			$kept = isset($ahead[$row->fileId]) ? $kept->filledFrom($ahead[$row->fileId]->withoutFailures()) : $kept;
-			if ($before === null || self::fileValues($kept) !== self::fileValues($before)) {
-				$changed[$row->fileId] = $kept;
-			} else {
-				unset($gone[$row->fileId]);
-			}
+			$listed[$row->fileId] = $row;
 		}
 		$this->db->beginTransaction();
 		try {
-			$this->deleteWhere(self::FILES, $userId, 'file_id', array_keys($gone));
-			$this->insertFiles($userId, array_values($changed));
+			$this->deleteWhere(self::FILES, $userId, 'file_id', array_values(array_filter($this->fileIds($userId), static fn (int $fileId): bool => !isset($listed[$fileId]))));
+			// In blocks, so the memory does not hold the listed, the stored and the read ahead rows of the library at once.
+			foreach (array_chunk($listed, self::CHUNK) as $chunk) {
+				$this->replaceChunk($userId, $chunk);
+			}
 			$this->db->commit();
 		} catch (\Throwable $failure) {
 			$this->db->rollBack();
 			throw $failure;
 		}
+	}
+
+	/** @param list<FileRow> $listed */
+	private function replaceChunk(string $userId, array $listed): void {
+		$old = [];
+		foreach ($this->rows($userId, array_map(static fn (FileRow $row): int => $row->fileId, $listed)) as $row) {
+			$old[$row->fileId] = $row;
+		}
+		$kept = $this->filled($userId, array_map(static fn (FileRow $row): FileRow => isset($old[$row->fileId]) ? $row->filledFrom($old[$row->fileId]) : $row, $listed));
+		$changed = array_values(array_filter($kept, static fn (FileRow $row): bool => !isset($old[$row->fileId]) || self::fileValues($row) !== self::fileValues($old[$row->fileId])));
+		$this->deleteWhere(self::FILES, $userId, 'file_id', array_values(array_intersect(array_map(static fn (FileRow $row): int => $row->fileId, $changed), array_keys($old))));
+		$this->insertFiles($userId, $changed);
 	}
 
 	#[\Override]
