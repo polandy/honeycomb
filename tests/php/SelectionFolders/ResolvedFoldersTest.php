@@ -16,11 +16,52 @@ use OCA\Honeycomb\SelectionFolders\ResolvedFolders;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-/** A folder step 2 moved a copy out of releases the duplicates lock, unless a copy tagged since still waits for step 2 (SELFOLDERS-001.14, DUPLICATES-006.14). */
+/** A folder step 2 moved a copy out of releases the duplicates lock once no copy in it waits, whatever the run log says about tags (SELFOLDERS-001.14, DUPLICATES-006.14). */
 final class ResolvedFoldersTest extends TestCase {
-	// spec: SELFOLDERS-001.14
-	public function testEveryFolderWithATrashedCopyInAnyRunIsReleased(): void {
+	private const string FOLDER = '/Library/selektion-rom';
+
+	/** The last scan covers folder 7 and lists nothing in it; run 1 tagged original 1 and step 2 trashed its copy 90. */
+	private static function trashedOnce(): FakeScanStore {
 		$store = new FakeScanStore();
+		$store->startScan('alice', 'scan', [7 => self::FOLDER], 5);
+		$store->startRun('alice', 'first', [7], 10);
+		$store->logTags('alice', 'first', [self::tagged(1, 10)]);
+		$store->logTags('alice', 'first', [new LogEntry(7, 90, [], LogEntry::TRASHED, 11, null)]);
+		return $store;
+	}
+
+	/** The scan lists the copy in folder 7 and matched it to the original, or found none. */
+	private static function matched(FakeScanStore $store, int $copyId, ?int $originalId, string $copyHash = 'aaaa'): void {
+		$store->saveFiles('alice', [self::photo($copyId, FileRow::COPY, 7, self::FOLDER . "/$copyId.jpg", $copyHash)]);
+		if ($originalId !== null) {
+			$store->saveFiles('alice', [self::photo($originalId, FileRow::LIBRARY, null, "/Library/rome/$originalId.jpg", 'aaaa')]);
+		}
+		$store->savePair('alice', new PairRow($copyId, 7, 'scan', $originalId === null ? null : MatchRule::DocumentId, $originalId === null ? [] : [$originalId], null));
+	}
+
+	private static function photo(int $id, string $kind, ?int $folder, string $path, string $hash): FileRow {
+		return FileRow::listed($id, $kind, $id, $folder, $path, 1, "etag-$id", FileRow::RENDERED)->withRead(new DocumentIds(), null, $hash);
+	}
+
+	private static function tagged(int $fileId, int $at): LogEntry {
+		return new LogEntry(7, $fileId, ['Selektion/Rom'], LogEntry::TAGGED, $at, null);
+	}
+
+	/** Step 2 moved the copy: logged in the run that tagged its original, and dropped from the scan. */
+	private static function trash(FakeScanStore $store, int $copyId, string $run, int $at): void {
+		$store->logTags('alice', $run, [new LogEntry(7, $copyId, [], LogEntry::TRASHED, $at, null)]);
+		$store->forgetCopies('alice', [$copyId]);
+	}
+
+	/** @return list<int> */
+	private static function released(FakeScanStore $store): array {
+		return (new ResolvedFolders($store))->released('alice');
+	}
+
+	// spec: SELFOLDERS-001.14
+	public function testEveryFolderWithATrashedCopyInAnyRunIsReleasedOnceNoCopyIsLeft(): void {
+		$store = new FakeScanStore();
+		$store->startScan('alice', 'scan', [7 => '/Library/a', 8 => '/Library/b', 9 => '/Library/c', 10 => '/Library/d'], 1);
 		$store->startRun('alice', 'old', [7], 1);
 		$store->logTags('alice', 'old', [new LogEntry(7, 70, [], LogEntry::TRASHED, 1, null)]);
 		$store->startRun('alice', 'new', [8, 9, 10], 2);
@@ -33,119 +74,105 @@ final class ResolvedFoldersTest extends TestCase {
 		$store->startRun('bob', 'other', [11], 2);
 		$store->logTags('bob', 'other', [new LogEntry(11, 110, [], LogEntry::TRASHED, 2, null)]);
 
-		$this->assertSame([7, 9, 10], (new ResolvedFolders($store))->released('alice'));
+		$this->assertSame([7, 9, 10], self::released($store));
 	}
 
-	// spec: SELFOLDERS-001.14, DUPLICATES-006.14
-	public function testACopyTrashedUnderAnOlderRunReleasesItsFolder(): void {
-		$store = new FakeScanStore();
-		$store->startRun('alice', 'first', [7], 1);
-		$store->logTags('alice', 'first', [new LogEntry(7, 1, ['Selektion/Rom'], LogEntry::TAGGED, 1, null)]);
-		$store->startRun('alice', 'second', [7], 2);
-		$store->logTags('alice', 'first', [new LogEntry(7, 70, [], LogEntry::TRASHED, 3, null)]);
-
-		$this->assertSame([7], (new ResolvedFolders($store))->released('alice'));
-	}
-
-	/** Folder 7: a copy trashed in run 1, then run 2 tagged original 1, whose identical copy 3 waits for step 2. */
-	private static function waiting(): FakeScanStore {
-		$store = self::scanned();
-		$store->startRun('alice', 'first', [7], 10);
-		$store->logTags('alice', 'first', [self::tagged(9, 10), new LogEntry(7, 90, [], LogEntry::TRASHED, 11, null)]);
-		$store->startRun('alice', 'second', [7], 20);
-		$store->logTags('alice', 'second', [self::tagged(1, 20)]);
-		return $store;
-	}
-
-	/** Folder 7 with copy 3, identical to original 1, matched. */
-	private static function scanned(string $copyHash = 'aaaa'): FakeScanStore {
-		$store = new FakeScanStore();
-		$store->startScan('alice', 'scan', [7 => '/Library/selektion-rom'], 5);
-		$store->saveFiles('alice', [self::photo(1, FileRow::LIBRARY, null, '/Library/rome/IMG_1.jpg', 'aaaa'), self::photo(3, FileRow::COPY, 7, '/Library/selektion-rom/01-IMG_1.jpg', $copyHash)]);
-		$store->savePair('alice', new PairRow(3, 7, 'scan', MatchRule::DocumentId, [1], null));
-		return $store;
-	}
-
-	private static function photo(int $id, string $kind, ?int $folder, string $path, string $hash): FileRow {
-		return FileRow::listed($id, $kind, $id, $folder, $path, 1, "etag-$id", FileRow::RENDERED)->withRead(new DocumentIds(), null, $hash);
-	}
-
-	private static function tagged(int $fileId, int $at): LogEntry {
-		return new LogEntry(7, $fileId, ['Selektion/Rom'], LogEntry::TAGGED, $at, null);
-	}
-
-	/** @return list<int> */
-	private static function released(FakeScanStore $store): array {
-		return (new ResolvedFolders($store))->released('alice');
-	}
-
-	// spec: SELFOLDERS-001.14, DUPLICATES-006.14
-	public function testACopyTaggedAfterTheLastTrashThatWaitsForStepTwoKeepsTheFolderLocked(): void {
-		$this->assertSame([], self::released(self::waiting()));
-	}
-
-	// spec: SELFOLDERS-001.14, DUPLICATES-006.14
-	public function testANewCopyOfAnOriginalTaggedBeforeWaitsOnceStepOneHandledItAgain(): void {
-		$store = self::scanned();
-		$store->startRun('alice', 'first', [7], 10);
-		$store->logTags('alice', 'first', [self::tagged(1, 10), new LogEntry(7, 90, [], LogEntry::TRASHED, 11, null)]);
-		$store->startRun('alice', 'second', [7], 20);
-		$store->logTags('alice', 'second', [new LogEntry(7, 1, ['Selektion/Rom'], LogEntry::SKIPPED, 20, null)]);
-
-		$this->assertSame([], self::released($store));
-	}
-
-	/** @return array<string, array{\Closure(FakeScanStore): void}> */
-	public static function settled(): array {
+	/** @return array<string, array{\Closure(FakeScanStore): void}> what step 1 sent, or not, since the first trash */
+	public static function logsOfAWaitingCopy(): array {
 		return [
-			'trashed under the older run' => [static function (FakeScanStore $store): void {
-				$store->logTags('alice', 'first', [new LogEntry(7, 3, [], LogEntry::TRASHED, 30, null)]);
-				$store->forgetCopies('alice', [3]);
+			'a new copy of the original tagged before, and step 1 pressed again sends no row' => [static function (FakeScanStore $store): void {
+				self::matched($store, 3, 1);
+				$store->startRun('alice', 'second', [7], 20);
 			}],
-			'excluded' => [static fn (FakeScanStore $store): bool => $store->setPairFlags('alice', 3, true, null)],
-			'not a copy' => [static fn (FakeScanStore $store): bool => $store->setPairFlags('alice', 3, null, true)],
-			'its tag removed' => [static fn (FakeScanStore $store) => $store->markRemoved('alice', [7], [1], 30)],
-			'its tag removed after step 1 found it tagged again' => [static function (FakeScanStore $store): void {
-				$store->logTags('alice', 'second', [new LogEntry(7, 1, ['Selektion/Rom'], LogEntry::SKIPPED, 25, null)]);
+			'the second run stopped before it logged anything' => [static function (FakeScanStore $store): void {
+				self::matched($store, 4, 2);
+				$store->startRun('alice', 'second', [7], 20);
+			}],
+			'step 1 skipped the original without a tag' => [static function (FakeScanStore $store): void {
+				self::matched($store, 4, 2);
+				$store->startRun('alice', 'second', [7], 20);
+				$store->logTags('alice', 'second', [new LogEntry(7, 2, ['Selektion/Rom'], LogEntry::SKIPPED, 20, null)]);
+			}],
+			'no second run started yet' => [static fn (FakeScanStore $store) => self::matched($store, 4, 2)],
+			'the second run tagged the original' => [static function (FakeScanStore $store): void {
+				self::matched($store, 4, 2);
+				$store->startRun('alice', 'second', [7], 20);
+				$store->logTags('alice', 'second', [self::tagged(2, 20)]);
+			}],
+			'step 2 stopped after one of two copies' => [static function (FakeScanStore $store): void {
+				self::matched($store, 3, 1);
+				self::matched($store, 4, 2);
+				$store->startRun('alice', 'second', [7], 20);
+				$store->logTags('alice', 'second', [self::tagged(2, 20)]);
+				self::trash($store, 4, 'second', 21);
+			}],
+			'its tag was removed' => [static function (FakeScanStore $store): void {
+				self::matched($store, 3, 1);
 				$store->markRemoved('alice', [7], [1], 30);
 			}],
-			'edited, which step 2 never moves' => [static fn (FakeScanStore $store) => $store->saveFiles('alice', [self::photo(3, FileRow::COPY, 7, '/Library/selektion-rom/01-IMG_1.jpg', 'bbbb')])],
-			'gone from the folder' => [static fn (FakeScanStore $store) => $store->forgetCopies('alice', [3])],
+			'the copy was edited, so step 2 does not move it' => [static fn (FakeScanStore $store) => self::matched($store, 4, 2, 'bbbb')],
 		];
 	}
 
 	// spec: SELFOLDERS-001.14, DUPLICATES-006.14
-	#[DataProvider('settled')]
-	public function testTheFolderIsReleasedOnceEveryCopyTaggedSinceIsSettled(\Closure $settle): void {
-		$store = self::waiting();
+	#[DataProvider('logsOfAWaitingCopy')]
+	public function testAFolderStaysLockedWhileAMatchedCopyWaitsWhateverTheLogSays(\Closure $log): void {
+		$store = self::trashedOnce();
+		$this->assertSame([7], self::released($store), 'released before the new copy');
+		$log($store);
+
+		$this->assertSame([], self::released($store));
+	}
+
+	// spec: SELFOLDERS-001.14, DUPLICATES-006.14
+	public function testTheFolderIsReleasedOnceEveryCopyIsTrashed(): void {
+		$store = self::trashedOnce();
+		self::matched($store, 3, 1);
+		self::matched($store, 4, 2);
+		$store->startRun('alice', 'second', [7], 20);
+		$store->logTags('alice', 'second', [self::tagged(2, 20)]);
+
+		self::trash($store, 3, 'first', 30);
+		$this->assertSame([], self::released($store), 'copy 4 still waits');
+		self::trash($store, 4, 'second', 31);
+		$this->assertSame([7], self::released($store));
+	}
+
+	/** @return array<string, array{\Closure(FakeScanStore): mixed}> */
+	public static function copiesThatDoNotWait(): array {
+		return [
+			'excluded' => [static fn (FakeScanStore $store): bool => $store->setPairFlags('alice', 3, true, null)],
+			'not a copy' => [static fn (FakeScanStore $store): bool => $store->setPairFlags('alice', 3, null, true)],
+			'without an original' => [static fn (FakeScanStore $store) => self::matched($store, 3, null)],
+		];
+	}
+
+	// spec: SELFOLDERS-001.14, DUPLICATES-006.14
+	#[DataProvider('copiesThatDoNotWait')]
+	public function testACopyTheUserSettledOrWithoutAnOriginalDoesNotLockTheFolder(\Closure $settle): void {
+		$store = self::trashedOnce();
+		self::matched($store, 3, 1);
+		$this->assertSame([], self::released($store));
 		$settle($store);
 
 		$this->assertSame([7], self::released($store));
 	}
 
 	// spec: SELFOLDERS-001.14
-	public function testOneSettledCopyDoesNotReleaseAFolderWhoseOtherCopyWaits(): void {
-		$store = self::waiting();
-		$store->saveFiles('alice', [self::photo(2, FileRow::LIBRARY, null, '/Library/rome/IMG_2.jpg', 'cccc'), self::photo(4, FileRow::COPY, 7, '/Library/selektion-rom/02-IMG_2.jpg', 'cccc')]);
-		$store->savePair('alice', new PairRow(4, 7, 'scan', MatchRule::DocumentId, [2], null));
-		$store->logTags('alice', 'second', [self::tagged(2, 21)]);
-		$store->setPairFlags('alice', 3, true, null);
+	public function testAWaitingCopyLocksOnlyItsOwnFolder(): void {
+		$store = self::trashedOnce();
+		$store->startScan('alice', 'scan', [7 => self::FOLDER, 9 => '/Library/selektion-oslo'], 5);
+		$store->logTags('alice', 'first', [new LogEntry(9, 91, [], LogEntry::TRASHED, 12, null)]);
+		self::matched($store, 3, 1);
 
-		$this->assertSame([], self::released($store));
-	}
-
-	// spec: SELFOLDERS-001.14
-	public function testACopyTaggedBeforeTheLastTrashDoesNotLockTheFolder(): void {
-		$store = self::scanned();
-		$store->startRun('alice', 'first', [7], 10);
-		$store->logTags('alice', 'first', [self::tagged(1, 10), new LogEntry(7, 90, [], LogEntry::TRASHED, 11, null)]);
-
-		$this->assertSame([7], self::released($store));
+		$this->assertSame([9], self::released($store));
 	}
 
 	// spec: SELFOLDERS-001.14, DUPLICATES-006.14
 	public function testAFolderNeverTrashedStaysLockedAlsoWithoutAWaitingCopy(): void {
-		$store = self::scanned();
+		$store = new FakeScanStore();
+		$store->startScan('alice', 'scan', [7 => self::FOLDER], 5);
+		self::matched($store, 3, 1);
 		$store->startRun('alice', 'first', [7], 10);
 		$store->logTags('alice', 'first', [self::tagged(1, 10)]);
 		$this->assertSame([], self::released($store));
@@ -155,9 +182,9 @@ final class ResolvedFoldersTest extends TestCase {
 	}
 
 	// spec: SELFOLDERS-001.14
-	public function testTheFolderStaysLockedWhileTheScanDoesNotKnowItsCopies(): void {
-		$store = self::waiting();
-		$store->keepPairs('alice', []);
+	public function testTheFolderStaysLockedWhileTheLastScanDoesNotKnowItsCopies(): void {
+		$store = self::trashedOnce();
+		$store->saveFiles('alice', [self::photo(3, FileRow::COPY, 7, self::FOLDER . '/3.jpg', 'aaaa')]);
 		$this->assertSame([], self::released($store), 'copy 3 is listed but not matched yet');
 
 		$store->startScan('alice', 'other', [8 => '/Library/selektion-oslo'], 40);
@@ -167,6 +194,6 @@ final class ResolvedFoldersTest extends TestCase {
 
 	// spec: SELFOLDERS-001.14
 	public function testNoRunReleasesNothing(): void {
-		$this->assertSame([], (new ResolvedFolders(new FakeScanStore()))->released('alice'));
+		$this->assertSame([], self::released(new FakeScanStore()));
 	}
 }
