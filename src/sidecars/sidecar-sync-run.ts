@@ -153,9 +153,9 @@ export function useSidecarSync(api: SidecarApi, now: () => XmpTime, onFailed: (f
 		}
 	}
 
-	/** Writes the fields of each picture's decision, read when the write starts, to its sidecars as a delta; `paths` limits a picture to those sidecars, `counts` rides with its saves. */
-	function write(pictures: Pictures, decisionOf: (picture: Picture<ListingEntry>) => Decision, fields: readonly DecisionField[] = DECISION_FIELDS, paths?: Paths, counts?: CountsOf) {
-		return queued({ pictures, decisionOf, fields, tags: null, paths, counts })
+	/** Writes the fields of each picture's decision, read when the write starts, to its sidecars as a delta; `paths` limits a picture to those sidecars, `counts` rides with its saves, `undoes` makes it an undo of the step that wrote those values. */
+	function write(pictures: Pictures, decisionOf: (picture: Picture<ListingEntry>) => Decision, fields: readonly DecisionField[] = DECISION_FIELDS, paths?: Paths, counts?: CountsOf, undoes?: (picture: Picture<ListingEntry>) => Decision) {
+		return queued({ pictures, decisionOf, fields, undoes, tags: null, paths, counts })
 	}
 
 	/** Writes the tag change to each picture's sidecars, applied to their tags when the write starts; `paths` limits a picture to those sidecars, `counts` rides with its saves. */
@@ -235,7 +235,7 @@ export function useSidecarSync(api: SidecarApi, now: () => XmpTime, onFailed: (f
 		const changed = (saves: readonly PlannedSave[]) => saves.map(({ path, picture }) => ({ path, picture, reason: 'changed' as const }))
 		const refused = changed(first.changed.filter(({ picture }) => asRead.has(picture)))
 		const unmerged = changed(second.changed)
-		const failed = [...first.failed, ...second.failed, ...unmerged].map((failure) => failureOf(failure, editAgain(failure.picture)))
+		const failed = [...first.failed.filter(({ picture, path }) => again.get(picture)?.has(path) !== true), ...second.failed, ...unmerged].map((failure) => failureOf(failure, editAgain(failure.picture)))
 		const reported = failed.filter(({ picture }) => (!asRead.has(picture) || merges(picture)) && !isEditAlone(editAgain(picture)))
 		if (reported.length > 0) {
 			onFailed(reported)
@@ -249,7 +249,7 @@ export function useSidecarSync(api: SidecarApi, now: () => XmpTime, onFailed: (f
 		const embeddedIds = pictures.flatMap((picture) => embeddedXmpSource(picture, known.value)?.fileId ?? [])
 		const embedded = await lookUp(embeddedIds, api.lookupEmbeddedXmp, 'Could not look up the embedded XMP to write')
 		const time = now()
-		const planned = pictures.map((picture) => planSaves(picture, editOf(picture), known.value, answers, time, paths?.get(picture), embedded))
+		const planned = pictures.map((picture) => planSaves(picture, editOf(picture), known.value, answers, time, paths?.get(picture), embedded, knownRows.value))
 		planned.flatMap(({ failed }) => failed).filter(({ reason }) => reason === 'selfCheck')
 			.forEach(({ picture }) => logger.error('A written sidecar does not read back as merged; it is not sent', { fileIds: memberIds(picture) }))
 		const saves = withMembers(withCounts(planned.flatMap(({ saves }) => saves), countsOf))

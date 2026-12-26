@@ -19,6 +19,7 @@ import { parseFileName } from './file-name.ts'
 import { knownSidecar, rememberSidecar } from './known-sidecars.ts'
 import { isMemberSidecar } from './sidecars.ts'
 import { holdsForeignData } from './stats-counts.ts'
+import { changedElsewhere, withoutFields } from './undo-guard.ts'
 import { pictureSidecarDecision, sidecarDecision, sidecarValues } from './xmp/decision.ts'
 import { mergeEdit } from './xmp/edit-merge.ts'
 import { checkedSidecar, mergeDelta, mergeOrientation } from './xmp/merge.ts'
@@ -52,8 +53,11 @@ export type SidecarSaveAnswer
 /** The reason of a sidecar whose request failed. */
 export const UNREACHABLE = 'unreachable'
 
-/** Why a sidecar was not read or written; `unreachable` when its request failed, `selfCheck` when the written bytes did not read back as merged. */
-export type SidecarFailureReason = XmpRefusal | SidecarLookupFailure | SidecarSaveFailure | typeof UNREACHABLE | 'selfCheck'
+/** The reason of a sidecar an undo leaves, as another program changed the field since. */
+export const CHANGED_ELSEWHERE = 'changedElsewhere'
+
+/** Why a sidecar was not read or written; `unreachable` when its request failed, `selfCheck` when the written bytes did not read back as merged; `changedElsewhere` when an undo met another program's value. */
+export type SidecarFailureReason = XmpRefusal | SidecarLookupFailure | SidecarSaveFailure | typeof UNREACHABLE | 'selfCheck' | typeof CHANGED_ELSEWHERE
 
 /** A sidecar that could not be written, with its picture for a retry. */
 export interface SidecarFailure {
@@ -62,10 +66,14 @@ export interface SidecarFailure {
 	readonly reason: SidecarFailureReason
 	readonly tags?: TagChange
 	readonly fields?: readonly DecisionField[]
+	/** The values the sidecar keeps, which another program gave the fields an undo would reset (XMP-003.61). */
+	readonly stated?: DecisionDelta
 }
 
-/** What a write changes in a picture's sidecars: at least one of a decision delta, the tag fields by a change, the orientation and the edit. */
-export type SidecarEdit
+/** What a write changes in a picture's sidecars: at least one of a decision delta, the tag fields by a change, the orientation and the edit; `expected` holds what a sidecar must still state for an undo to reset it. */
+export type SidecarEdit = SidecarChange & { readonly expected?: DecisionDelta }
+
+type SidecarChange
 	= | { readonly decision: DecisionDelta, readonly tags?: TagChange, readonly orientation?: number, readonly edit?: EditWrite }
 		| { readonly decision?: DecisionDelta, readonly tags: TagChange, readonly orientation?: number, readonly edit?: EditWrite }
 		| { readonly decision?: DecisionDelta, readonly tags?: TagChange, readonly orientation: number, readonly edit?: EditWrite }
@@ -90,6 +98,8 @@ export interface SavedSidecar extends SavedEtag {
 }
 
 type Answers = ReadonlyMap<number, SidecarLookupAnswer>
+/** The ETag of each sidecar as honeycomb last read or saved it, by file id. */
+type KnownEtags = ReadonlyMap<number, { readonly etag: string }>
 type Embedded = ReadonlyMap<number, EmbeddedXmpAnswer>
 type Known = KnownBy<KnownSidecar>
 
@@ -98,8 +108,8 @@ export function writeLookups(picture: Picture<ListingEntry>, known: Known, paths
 	return targetsOf(picture, known, paths).flatMap(({ fileId, saved }) => (saved === null && fileId !== null ? [fileId] : []))
 }
 
-/** The saves that write the edit to the picture's sidecars (to `paths` only, when given), and the sidecars that cannot be written; it needs the answer of the JPEG's embedded XMP while that counts. */
-export function planSaves(picture: Picture<ListingEntry>, edit: SidecarEdit, known: Known, answers: Answers, time: XmpTime, paths?: ReadonlySet<string>, embedded: Embedded = new Map()) {
+/** The saves that write the edit to the picture's sidecars (to `paths` only, when given), and the sidecars that cannot be written; it needs the answer of the JPEG's embedded XMP while that counts, and the known ETags to tell another program's change from an undo's step. */
+export function planSaves(picture: Picture<ListingEntry>, edit: SidecarEdit, known: Known, answers: Answers, time: XmpTime, paths?: ReadonlySet<string>, embedded: Embedded = new Map(), rows: KnownEtags = new Map()) {
 	const saves: PlannedSave[] = []
 	const failed: SidecarFailure[] = []
 	const targets = targetsOf(picture, known).map((target) => {
@@ -111,7 +121,7 @@ export function planSaves(picture: Picture<ListingEntry>, edit: SidecarEdit, kno
 	const inEmbedded = jpeg === null ? { packet: null } : embeddedSourceOf(inJpeg)
 	const written = targets.filter((target) => paths === undefined || paths.has(target.path))
 	if ('failure' in inEmbedded) {
-		return { saves, failed: written.map(({ path }) => ({ path, picture, reason: inEmbedded.failure })) }
+		return { saves, failed: written.map(({ path }): SidecarFailure => ({ path, picture, reason: inEmbedded.failure })) }
 	}
 	const embeddedPackets = inEmbedded.packet === null ? [] : [inEmbedded.packet]
 	const sources = targets.flatMap(({ path, source }) => (source === null ? [] : [sidecarBytes(picture, path, source)]))
@@ -120,7 +130,8 @@ export function planSaves(picture: Picture<ListingEntry>, edit: SidecarEdit, kno
 	const stated = winner?.decision ?? UNDECIDED
 	const newest = stating.find(({ name }) => name === winner?.name)
 	const statedOrientation = newest === undefined ? null : sidecarValues(readXmp(newest.bytes)).orientation
-	const { change, creates } = editorOf(edit, isPair(picture), [...targets.flatMap(({ source }) => (source === null ? [] : readableXmp(source.bytes) ?? [])), ...embeddedPackets], statedOrientation)
+	const packets = [...targets.flatMap(({ source }) => (source === null ? [] : readableXmp(source.bytes) ?? [])), ...embeddedPackets]
+	const { change, creates } = editorOf(edit, isPair(picture), packets, statedOrientation)
 	const embeddedPath = jpeg === null ? null : embeddedSidecarPath(jpeg)
 	// A JPEG sidecar without tags keeps removed embedded tags removed (TAGS-002.19).
 	const replacesEmbedded = !isEditAlone(edit) && pictureTags(embeddedPackets).length > 0 ? embeddedPath : null
@@ -138,7 +149,13 @@ export function planSaves(picture: Picture<ListingEntry>, edit: SidecarEdit, kno
 		}
 		try {
 			const packet = source === null ? EMPTY_PACKET : readXmp(source.bytes)
-			const bytes = checkedSidecar(change(packet, source === null ? baseOf(path) : null), isPair(picture), time, source === null ? null : { bytes: source.bytes, packet })
+			const elsewhere = source !== null && source === answer && isChangedSince(source.etag, fileId, rows) ? changedElsewhere(edit.expected ?? {}, edit.decision ?? {}, sidecarDecision(packet, isPair(picture))) : {}
+			const spares = Object.keys(elsewhere).length > 0
+			if (spares) {
+				failed.push({ path, picture, reason: CHANGED_ELSEWHERE, stated: elsewhere })
+			}
+			const merge = spares ? editorOf({ ...edit, decision: withoutFields(edit.decision ?? {}, elsewhere) }, isPair(picture), packets, statedOrientation).change : change
+			const bytes = checkedSidecar(merge(packet, source === null ? baseOf(path) : null), isPair(picture), time, source === null ? null : { bytes: source.bytes, packet })
 			if (source !== null && (sameBytes(bytes, source.bytes) || sameBytes(bytes, serializeXmp(packet, time)))) {
 				continue
 			}
@@ -155,6 +172,12 @@ export function planSaves(picture: Picture<ListingEntry>, edit: SidecarEdit, kno
 		}
 	}
 	return { saves, failed }
+}
+
+/** Whether the sidecar just read is another version than honeycomb last read or saved. */
+function isChangedSince(etag: string, fileId: number | null, rows: KnownEtags): boolean {
+	const row = fileId === null ? undefined : rows.get(fileId)
+	return row !== undefined && etag !== row.etag
 }
 
 /** What the save answers mean: the sidecars now known, the failed ones, and the existing ones that changed meanwhile; `null` answers a failed request. */

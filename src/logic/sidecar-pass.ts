@@ -6,11 +6,13 @@ import type { Picture } from './pairing.ts'
 import type { SidecarEdit, SidecarFailure } from './sidecar-sync.ts'
 import type { StatsCounts } from './stats-counts.ts'
 import type { TagChange } from './tag.ts'
+import type { UndoGuards } from './undo-guard.ts'
 import type { EditWrite } from './xmp/edit-merge.ts'
 
 import { DECISION_FIELDS, deltaOf } from './decision.ts'
 import { summedCounts } from './stats-counts.ts'
 import { combinedChange } from './tag.ts'
+import { expectedBy, guardedBy } from './undo-guard.ts'
 
 type Paths = ReadonlyMap<Picture<ListingEntry>, ReadonlySet<string>>
 type DecisionOf = (picture: Picture<ListingEntry>) => Decision
@@ -24,6 +26,8 @@ export interface SidecarStep {
 	readonly pictures: readonly Picture<ListingEntry>[]
 	readonly decisionOf: DecisionOf | null
 	readonly fields?: readonly DecisionField[]
+	/** What each picture showed before the undo this step is: the values the undone step wrote (XMP-003.61). */
+	readonly undoes?: DecisionOf | undefined
 	readonly tags: TagChange | null
 	/** The orientation each picture is written with, read when the pass starts (LOUPE-004.4). */
 	readonly orientationOf?: OrientationOf | undefined
@@ -38,32 +42,35 @@ export interface SidecarStep {
 interface PictureWrite {
 	readonly decisionOf: DecisionOf | null
 	readonly fields: readonly DecisionField[]
+	readonly guards: UndoGuards
 	readonly tags: TagChange | null
 	readonly orientationOf: OrientationOf | null
 	readonly settingsOf: SettingsOf | null
 	readonly paths: ReadonlySet<string> | null
 }
 
-const NO_WRITE: PictureWrite = { decisionOf: null, fields: [], tags: null, orientationOf: null, settingsOf: null, paths: null }
+const NO_WRITE: PictureWrite = { decisionOf: null, fields: [], guards: new Map(), tags: null, orientationOf: null, settingsOf: null, paths: null }
 
 /** The pass that writes the steps together (XMP-003.16): each picture once, with the fields of its steps valued by the latest decision, the tag changes in order, the latest orientation and edit, and the union of its paths. */
 export function passOf(steps: readonly SidecarStep[]) {
 	const writes = new Map<Picture<ListingEntry>, PictureWrite>()
 	for (const step of steps) {
 		for (const picture of step.pictures) {
-			writes.set(picture, joined(writes.get(picture), step, step.paths?.get(picture)))
+			writes.set(picture, joined(writes.get(picture), step, picture))
 		}
 	}
 	const paths = new Map([...writes].flatMap(([picture, write]) => (write.paths === null ? [] : [[picture, write.paths] as const])))
 	/** What the pass writes to the picture's sidecars, its decision read now. */
 	function editOf(picture: Picture<ListingEntry>): SidecarEdit {
-		const { decisionOf, fields, tags, orientationOf, settingsOf } = writes.get(picture) ?? NO_WRITE
+		const { decisionOf, fields, guards, tags, orientationOf, settingsOf } = writes.get(picture) ?? NO_WRITE
 		const orientation = orientationOf === null ? {} : { orientation: orientationOf(picture) }
 		const settings = settingsOf?.(picture)
 		const edit = settings === undefined ? {} : { edit: settings }
 		if (decisionOf !== null) {
 			const decision = deltaOf(decisionOf(picture), fields)
-			return tags === null ? { decision, ...orientation, ...edit } : { decision, tags, ...orientation, ...edit }
+			const expected = expectedBy(guards, decision)
+			const guard = Object.keys(expected).length === 0 ? {} : { expected }
+			return tags === null ? { decision, ...guard, ...orientation, ...edit } : { decision, ...guard, tags, ...orientation, ...edit }
 		}
 		if (tags !== null) {
 			return { tags, ...orientation, ...edit }
@@ -85,22 +92,31 @@ export function passOf(steps: readonly SidecarStep[]) {
 export function failureOf(failure: SidecarFailure, edit: SidecarEdit): SidecarFailure {
 	const { decision, tags } = edit
 	const withTags = tags === undefined ? failure : { ...failure, tags }
-	return decision === undefined ? withTags : { ...withTags, fields: DECISION_FIELDS.filter((field) => field in decision) }
+	return decision === undefined ? withTags : { ...withTags, fields: DECISION_FIELDS.filter((field) => field in (failure.stated ?? decision)) }
 }
 
-/** What a step's write answers: how many of its pictures were written, and the failures of its pictures and paths. */
+/** What a step's write answers: how many of its pictures were written, and the failures of its pictures, paths and fields. */
 export function stepResult(step: SidecarStep, failed: readonly SidecarFailure[]) {
-	const own = failed.filter(({ picture, path }) => step.pictures.includes(picture) && (step.paths?.get(picture)?.has(path) ?? true))
+	const fields = fieldsOf(step)
+	const own = failed.filter(({ picture, path, stated }) => step.pictures.includes(picture) && (step.paths?.get(picture)?.has(path) ?? true)
+		&& (stated === undefined || fields.some((field) => field in stated)))
 	return { written: step.pictures.filter((picture) => !own.some((failure) => failure.picture === picture)).length, failed: own }
 }
 
+/** The decision fields the step writes. */
+function fieldsOf({ decisionOf, fields }: SidecarStep): readonly DecisionField[] {
+	return decisionOf === null ? [] : (fields ?? DECISION_FIELDS)
+}
+
 /** The picture's write with the step joined: its decision, orientation and edit replace, its fields add up, its tag change follows, its paths add up and no limit wins. */
-function joined(before: PictureWrite | undefined, step: SidecarStep, own: ReadonlySet<string> | undefined): PictureWrite {
+function joined(before: PictureWrite | undefined, step: SidecarStep, picture: Picture<ListingEntry>): PictureWrite {
+	const own = step.paths?.get(picture)
 	const tags = before?.tags ?? null
-	const fields = step.decisionOf === null ? [] : (step.fields ?? DECISION_FIELDS)
+	const fields = fieldsOf(step)
 	return {
 		decisionOf: step.decisionOf ?? before?.decisionOf ?? null,
 		fields: DECISION_FIELDS.filter((field) => fields.includes(field) || before?.fields.includes(field) === true),
+		guards: guardedBy(before?.guards ?? new Map(), fields, step.undoes?.(picture) ?? null),
 		tags: step.tags === null ? tags : (tags === null ? step.tags : combinedChange(tags, step.tags)),
 		orientationOf: step.orientationOf ?? before?.orientationOf ?? null,
 		settingsOf: step.settingsOf ?? before?.settingsOf ?? null,
