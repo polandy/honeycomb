@@ -3,6 +3,7 @@
 import type { Locator, Page } from '@playwright/test'
 
 import { expect, test } from '@playwright/test'
+import { settled } from './a11y.ts'
 
 const SIZES = [{ width: 360, height: 800 }, { width: 390, height: 844 }, { width: 1194, height: 834 }] as const
 /** Rounding of a fractional box, in pixels. */
@@ -14,9 +15,10 @@ export async function expectDialogFits(page: Page, dialog: Locator, name: string
 	for (const size of SIZES) {
 		await test.step(`${size.width} x ${size.height}`, async () => {
 			await page.setViewportSize(size)
+			await settled(page)
 			await expect(dialog).toBeVisible()
-			await expect.poll(() => page.evaluate(() => document.scrollingElement!.scrollWidth - document.scrollingElement!.clientWidth)).toBeLessThanOrEqual(0)
-			await expect.poll(() => dialog.evaluate((root, rounding) => [...root.querySelectorAll('*')]
+			expect(await page.evaluate(() => document.scrollingElement!.scrollWidth - document.scrollingElement!.clientWidth)).toBeLessThanOrEqual(0)
+			expect(await dialog.evaluate((root, rounding) => [...root.querySelectorAll('*')]
 				.filter((element) => element.closest('.hidden-visually') === null)
 				.filter((element) => {
 					const { width, left, right } = element.getBoundingClientRect()

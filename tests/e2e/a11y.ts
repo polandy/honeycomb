@@ -17,7 +17,7 @@ const OUTSIDE_THE_APP = '#header'
 const KNOWN: readonly { rule: string, selector: string }[] = []
 
 /** Waits until the transitions running on the page have ended, as a dialog fading in has the contrast of its opacity. */
-async function settled(page: Page): Promise<void> {
+export async function settled(page: Page): Promise<void> {
 	await page.evaluate(async () => {
 		// Vue starts an enter transition two frames after it mounts the element.
 		await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
