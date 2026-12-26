@@ -7,7 +7,7 @@ import type { KeymapGroup } from '../logic/hotkeys.ts'
 import type { ImageUrlFor } from '../logic/image-tiers.ts'
 import type { ListingEntry } from '../logic/listing.ts'
 import type { LoadQueue } from '../logic/load-queue.ts'
-import type { Picture } from '../logic/pairing.ts'
+import type { PairingSettings, Picture } from '../logic/pairing.ts'
 import type { SidecarFailure, SidecarFailureReason } from '../logic/sidecar-sync.ts'
 import type { EditChange, EditStep } from '../logic/undo.ts'
 import type { EditWrite } from '../logic/xmp/edit-merge.ts'
@@ -70,6 +70,8 @@ interface EditAppSeams {
 	readonly listFolders: (path: string) => Promise<Folder[]>
 	readonly listEntries: (...args: Parameters<typeof apiListEntries>) => Promise<Listing>
 	readonly reloadFolder: () => void
+	/** The user's pairing settings, by which a copy must not pair (EDIT-008.18). */
+	readonly pairing: () => PairingSettings
 	readonly createFolder?: typeof apiCreateFolder
 }
 
