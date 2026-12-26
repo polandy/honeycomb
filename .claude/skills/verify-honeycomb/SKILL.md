@@ -5,8 +5,8 @@ description: Verify honeycomb, the Nextcloud photo-culling app, end to end on a 
 
 # Verify honeycomb
 
-Surface: the web UI of the Nextcloud app (Vue frontend, PHP backend), the only surface. Run
-everything from the checkout root of the head under test. Needs Docker, Node and npm. The
+Surface: the web UI of the Nextcloud app (Vue frontend, PHP backend), the surface these journeys
+drive. Run everything from the checkout root of the head under test. Needs Docker, Node and npm. The
 helpers read `EVIDENCE_DIR` (a new empty directory the run owns) from the environment and exit 1
 with a message when it is unset; fanin sets it. Call each helper on its own, as `bash <path>`, with
 no variable prefix, pipe or chained command. Read logs and evidence with the Read and Grep tools.
@@ -114,4 +114,5 @@ its files are still there afterwards.
 Not covered: series and similarity, duplicates (`src/components/DuplicatesView.vue`), search,
 move, selection folders (`src/selection-folders/`, `lib/SelectionFolders/`, its own page next to
 *Folders*), Immich writes, statistics, settings and orphaned sidecars have no feature file yet; the
-repo's own Playwright suite (`tests/e2e/`, `scripts/verify.sh`) covers them.
+repo's own Playwright suite (`tests/e2e/`, `scripts/verify.sh`) covers them. The `occ` commands
+(`<commands>` in `appinfo/info.xml`) are a second surface that no journey drives.
