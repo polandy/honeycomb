@@ -50,7 +50,7 @@ export function mergeEdit(packet: XmpPacket, edit: EditWrite): XmpPacket {
 		: writeEdit({ ...edit.settings, crop: storedCrop(edit.settings.crop, edit.orientation) }, size, source, present, foreign)
 	const properties = new Map(packet.properties)
 	for (const [name, text] of write) {
-		const key = keyOf(name)
+		const key = editKey(name)
 		if (text === null) {
 			properties.delete(key)
 		} else {
@@ -88,7 +88,7 @@ function resetEdit(size: Size, { kind }: SourceFacts, present: ReadonlySet<strin
 }
 
 /** The packet key of a property named `crs:Name` or `honeycomb:Name`. */
-function keyOf(name: string): string {
+export function editKey(name: string): string {
 	return xmpKey(name.startsWith(CRS) ? NAMESPACE.crs : NAMESPACE.honeycomb, name.slice(name.indexOf(':') + 1))
 }
 
