@@ -85,6 +85,27 @@ final class ExportNameTest extends TestCase {
 	// spec: EDIT-008.5
 	#[DataProvider('takenNames')]
 	public function testATakenNameGetsTheNextCounter(string $name, array $taken, string $free): void {
-		$this->assertSame($free, ExportName::free($name, $taken));
+		$this->assertSame($free, ExportName::free($name, $taken, []));
+	}
+
+	/** @return array<string, array{string, list<string>, list<string>, string}> */
+	public static function namesOfRaws(): array {
+		return [
+			'a counter beside a RAW' => ['IMG.jpg', ['IMG.jpg'], ['img-2'], 'IMG-3.jpg'],
+			'past nine' => ['IMG.jpg', ['IMG.jpg'], array_map(static fn (int $n): string => "img-$n", range(2, 9)), 'IMG-10.jpg'],
+			'a RAW and a file take turns' => ['IMG.jpg', ['IMG.jpg', 'IMG-3.jpg'], ['img-2', 'img-4'], 'IMG-5.jpg'],
+			'other case' => ['Ä.jpg', ['Ä.jpg'], ['ä-2'], 'Ä-3.jpg'],
+			'a RAW of another name' => ['IMG.jpg', ['IMG.jpg'], ['img-20'], 'IMG-2.jpg'],
+		];
+	}
+
+	/**
+	 * @param list<string> $taken
+	 * @param list<string> $raws
+	 */
+	// spec: EDIT-008.18
+	#[DataProvider('namesOfRaws')]
+	public function testACounterNeverGivesTheNameOfARaw(string $name, array $taken, array $raws, string $free): void {
+		$this->assertSame($free, ExportName::free($name, $taken, $raws));
 	}
 }

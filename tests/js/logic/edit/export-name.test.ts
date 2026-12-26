@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, expect, it } from 'vitest'
-import { defaultExportName, exportNameError, freeName } from '../../../../src/logic/edit/export-name.ts'
+import { defaultExportName, exportNameError, freeName, pairsWithRaw } from '../../../../src/logic/edit/export-name.ts'
 
 describe('defaultExportName', () => {
 	it('says whether the copy is edited', () => {
@@ -36,6 +36,30 @@ describe('freeName', () => {
 		['a name that is only a number', '7', '7-2'],
 	])('does not take %s for a counter', (_case, name, free) => {
 		expect(freeName(name, new Set([`${name}.jpg`]))).toBe(free)
+	})
+})
+
+describe('the name of a RAW', () => {
+	// spec: EDIT-008.18
+	it.each([
+		['free and a RAW\'s', 'IMG_1', [], true],
+		['another letter case', 'img_1', ['other.jpg'], true],
+		['an umlaut in another case', 'ähre', [], true],
+		['taken already, so the copy gets a counter', 'IMG_1', ['img_1.JPG'], false],
+		['another name', 'IMG_1-edited', [], false],
+		['a longer number', 'IMG_10', [], false],
+	])('is told for a name that is %s', (_what, name, taken, pairs) => {
+		expect(pairsWithRaw(name, { taken: new Set(taken), raws: new Set(['img_1', 'ähre']) })).toBe(pairs)
+	})
+
+	// spec: EDIT-008.18
+	it.each([
+		['the name itself', 'a', [], ['a'], 'a-2'],
+		['a counter', 'a', ['a.jpg'], ['a-2'], 'a-3'],
+		['a counter in another case, past nine', 'A', ['a.jpg'], [2, 3, 4, 5, 6, 7, 8, 9].map((n) => `a-${n}`), 'A-10'],
+		['nothing, beside a RAW of another name', 'a', [], ['b'], 'a'],
+	])('is skipped by the counter: %s', (_what, name, taken, raws, free) => {
+		expect(freeName(name, new Set(taken), new Set(raws))).toBe(free)
 	})
 })
 
