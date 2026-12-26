@@ -21,6 +21,11 @@ menu. From *Edit* your changes are saved first. A photo that has no *Edit* has n
 If the folder already holds a file of that name, the dialog says so and which name the copy gets,
 for example `a-edited-2.jpg`.
 
+A copy cannot have the name of a RAW file in its folder, for example `IMG_1` beside `IMG_1.NEF`.
+honeycomb would show the two as one photo, and deleting the copy would delete the RAW too. The
+dialog says so and *Export* waits for another name. If you keep RAW and JPEG files in separate
+subfolders, the RAW files in the other subfolder count as well.
+
 ## While it uploads
 
 The dialog shows the progress. **Stop** ends the upload, and no file is left in the folder. **Run in
@@ -40,7 +45,7 @@ selected you get the choices above. With more, the copies go into one Nextcloud 
 and quality for all:
 
 - The names are given for you: the photo's name with `-edited` or `-export`, and a number where two
-  would be the same.
+  would be the same or a RAW file in the folder has the name.
 - A photo smaller than the size you choose is exported as large as it is.
 - Videos and photos you may not change are left out. The dialog says how many before you start.
 
@@ -66,6 +71,7 @@ For one photo the dialog stays open with your choices, and nothing was exported 
 | Message | What to do |
 |---|---|
 | The folder is gone, or you may not save files in this folder | Choose another folder. A shared folder needs the permission to create and to edit files |
+| The copy would pair with a RAW of the same name | Choose another name |
 | Your storage is full | Free some space, or choose *Download* |
 | This copy is too large for your server | Choose a smaller size or quality. Your admin sets the limit with PHP's `upload_max_filesize` and `post_max_size` |
 | No connection | Try again once you are online |
