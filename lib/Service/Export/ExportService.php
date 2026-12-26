@@ -17,6 +17,7 @@ use OCA\Honeycomb\Service\Safety\AuditAction;
 use OCA\Honeycomb\Service\Safety\FileAudit;
 use OCA\Honeycomb\Service\Support\LockWait;
 use OCA\Honeycomb\Service\Support\UserJobLock;
+use OCA\Honeycomb\Service\Trash\TrashNameSpacing;
 use OCP\Constants;
 use OCP\Files\File;
 use OCP\Files\Folder;
@@ -43,6 +44,7 @@ final class ExportService {
 		private RawNames $rawNames,
 		private UserJobLock $lock,
 		private LockWait $lockWait,
+		private TrashNameSpacing $spacing,
 		private FileAudit $audit,
 		private LoggerInterface $logger,
 	) {
@@ -178,7 +180,7 @@ final class ExportService {
 			if ($file?->getId() !== $fileId) {
 				return;
 			}
-			$this->lockWait->run(self::LOCK_WAIT_SECONDS, $file->delete(...));
+			$this->spacing->trash($user->getUID(), $file, fn (): mixed => $this->lockWait->run(self::LOCK_WAIT_SECONDS, $file->delete(...)));
 			$this->audit->record(AuditAction::Trash, $user->getUID(), $fileId, 'trashed');
 		} catch (\Throwable $e) {
 			$this->audit->record(AuditAction::Trash, $user->getUID(), $fileId, 'failed');

@@ -142,6 +142,7 @@ trait FakeTree {
 		$folder = $this->createStub(Folder::class);
 		$folder->method('getId')->willReturn($this->folders[$path]);
 		$folder->method('getName')->willReturn(basename($path));
+		$folder->method('getStorage')->willReturn($this->createStub(IStorage::class));
 		$folder->method('getFreeSpace')->willReturnCallback(fn (): int|float => $this->freeSpace);
 		$folder->method('getPath')->willReturn(rtrim(self::TREE_ROOT . $path, '/'));
 		$folder->method('getEtag')->willReturnCallback(fn (): string => 'etag-folder' . $path . (isset($this->folderChanges[$path]) ? '-' . $this->folderChanges[$path] : ''));

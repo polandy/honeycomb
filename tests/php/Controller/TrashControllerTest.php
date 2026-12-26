@@ -40,6 +40,7 @@ use OCP\IAppConfig;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use ReflectionMethod;
@@ -62,8 +63,15 @@ final class TrashControllerTest extends TestCase {
 		$file->method('getMimetype')->willReturn('image/jpeg');
 		$file->method('getEtag')->willReturn('etag-7');
 		$file->method('isDeletable')->willReturn(true);
+		$jpeg = $this->createStub(File::class);
+		$jpeg->method('getMimetype')->willReturn('image/jpeg');
+		$jpeg->method('getParent')->willReturn($parent);
 		$userFolder = $this->createStub(Folder::class);
-		$userFolder->method('getFirstNodeById')->willReturnCallback(static fn (int $id): ?Node => $id === 7 ? $file : null);
+		$userFolder->method('getFirstNodeById')->willReturnCallback(static fn (int $id): ?Node => match ($id) {
+			7 => $file,
+			9 => $jpeg,
+			default => null,
+		});
 		$root = $this->createStub(IRootFolder::class);
 		$root->method('getUserFolder')->willReturnMap([['alice', $userFolder]]);
 		$apps = $this->createStub(IAppManager::class);
@@ -111,6 +119,37 @@ final class TrashControllerTest extends TestCase {
 	// spec: DELETE-001.18
 	public function testAMalformedExpectationIsABadRequest(): void {
 		$this->assertSame(Http::STATUS_BAD_REQUEST, $this->controller()->trash([[['fileId' => 7, 'etag' => 'etag-7']]], ['rejected'])->getStatus());
+	}
+
+	// spec: DELETE-001.27
+	public function testPassesTheKeptJpegToTheCheck(): void {
+		$picture = [[['fileId' => 7, 'etag' => 'etag-7']]];
+
+		$without = $this->controller()->trash($picture, 'rawRemovable');
+		$with = $this->controller()->trash($picture, 'rawRemovable', [[9]]);
+
+		$this->assertSame(['pictures' => [[['fileId' => 7, 'result' => 'decisionChanged']]]], json_decode($without->render(), true));
+		$this->assertSame(['pictures' => [[['fileId' => 7, 'result' => 'trashed']]]], json_decode($with->render(), true));
+	}
+
+	/** @return array<string, array{mixed, mixed, string}> */
+	public static function malformedKeeps(): array {
+		return [
+			'not a list' => ['9', null, 'not-a-list'],
+			'one entry too many' => [[[9], [9]], null, 'bad-value'],
+			'an entry that is no list' => [[9], null, 'bad-value'],
+			'no file id' => [[['9']], null, 'bad-value'],
+			'a subfolder name alone' => [[[9]], 'RAW', 'bad-value'],
+		];
+	}
+
+	// spec: DELETE-001.29
+	#[DataProvider('malformedKeeps')]
+	public function testAMalformedKeepIsABadRequest(mixed $keep, mixed $rawSubfolder, string $reason): void {
+		$response = $this->controller()->trash([[['fileId' => 7, 'etag' => 'etag-7']]], 'rawRemovable', $keep, $rawSubfolder);
+
+		$this->assertSame(Http::STATUS_BAD_REQUEST, $response->getStatus());
+		$this->assertSame(['error' => 'request', 'reason' => $reason], json_decode($response->render(), true));
 	}
 
 	// spec: DELETE-001.5

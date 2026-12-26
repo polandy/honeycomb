@@ -40,6 +40,7 @@ export function flow(answer: (request: { fileId: number }[][]) => Promise<TrashR
 	const decided: unknown[] = []
 	const sent: { fileId: number }[][][] = []
 	const expectations: (string | null)[] = []
+	const kept: unknown[] = []
 	const deletes: [TrashReport, TrashExpectation | null][] = []
 	const loupe = ref<{ pictures: readonly Picture<ListingEntry>[], index: number } | null>({ pictures: [PAIR!, SINGLE!], index: 0 })
 	const deleting = useDeleteFlow({
@@ -50,8 +51,10 @@ export function flow(answer: (request: { fileId: number }[][]) => Promise<TrashR
 		flush,
 		current,
 		check,
-		trash: async (request, expect) => {
+		folderMode: () => DEFAULT_PAIRING_SETTINGS.folderMode,
+		trash: async (request, expect, left) => {
 			expectations.push(expect)
+			kept.push(left)
 			sent.push(request.map((files) => [...files]))
 			return answer(request.map((files) => [...files]))
 		},
@@ -73,7 +76,7 @@ export function flow(answer: (request: { fileId: number }[][]) => Promise<TrashR
 		openTrashBin: () => {},
 		...extra,
 	})
-	return { deleting, pictures, toasts, actions, reloads, errors, decided, sent, expectations, loupe, deletes }
+	return { deleting, pictures, toasts, actions, reloads, errors, decided, sent, expectations, kept, loupe, deletes }
 }
 
 export const allTrashed = async (request: { fileId: number }[][]) => request.map((files) => files.map(({ fileId }) => ({ fileId, result: 'trashed' })))

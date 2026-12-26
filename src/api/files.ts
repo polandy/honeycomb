@@ -17,9 +17,16 @@ export const TRASH_BIN_DISABLED = 'trash-bin-disabled'
 /** Thrown when the trash bin app is off for the user; nothing was deleted (ADR 0013). */
 export class TrashBinOffError extends Error {}
 
+/** The JPEG each RAW leaves behind, in the order of the pictures, and the subfolder names it may lie in (DELETE-001.27). */
+export interface LeftBehind {
+	readonly keep: readonly (readonly number[])[]
+	readonly rawSubfolder?: string
+	readonly renderedSubfolder?: string
+}
+
 /** Moves each picture's files to the trash bin while their rows say `expect`, and returns the result of every file (ADR 0013, ADR 0040). */
-export async function trashPictures(pictures: readonly (readonly TrashRequestFile[])[], expect: TrashExpectation | null = null, schedule: Schedule = browserSchedule): Promise<TrashResponseFile[][]> {
-	const body = expect === null ? { pictures } : { pictures, expect }
+export async function trashPictures(pictures: readonly (readonly TrashRequestFile[])[], expect: TrashExpectation | null = null, left: LeftBehind | null = null, schedule: Schedule = browserSchedule): Promise<TrashResponseFile[][]> {
+	const body = expect === null ? { pictures } : { pictures, expect, ...left }
 	const data = await withTimeout((signal) => axios.post<unknown>(generateUrl(`${API}/trash`), body, { signal }), CHUNK_TIMEOUT_MS, schedule).then((response) => response.data, (error: unknown) => {
 		throw errorCodeOf(error) === TRASH_BIN_DISABLED ? new TrashBinOffError('The trash bin is off; nothing was deleted.') : error
 	})

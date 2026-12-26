@@ -408,4 +408,15 @@ final class ExportServiceTest extends TestCase {
 
 		$this->assertSame('/IMG.jpg', $answer->path);
 	}
+
+	// spec: DELETE-001.22
+	public function testTheCleanUpWaitsForTheNextSecondWhenTheNameWasJustTrashed(): void {
+		$this->onWrite = static fn (): never => throw new GenericFileException('disk');
+		$this->trashedElsewhere('IMG.jpg');
+
+		$this->assertRefused(GenericFileException::class);
+
+		$this->assertSame($this->created, $this->deleted);
+		$this->assertSame([101], $this->spacingClock()->pauses);
+	}
 }

@@ -15,6 +15,7 @@ use OCP\Files\Node;
 use OCP\Files\NotEnoughSpaceException;
 use OCP\Files\NotFoundException;
 use OCP\Files\NotPermittedException;
+use OCP\Files\Storage\IStorage;
 
 /** Alice's files with their bytes, in memory, behind `OCP\Files` stubs: what a copy creates, writes, renames and trashes. */
 trait FakeCopyTree {
@@ -77,6 +78,7 @@ trait FakeCopyTree {
 		$folder = $this->createStub(Folder::class);
 		$folder->method('getPath')->willReturn(rtrim(self::COPY_ROOT . '/' . $path, '/'));
 		$folder->method('getName')->willReturn(basename($path));
+		$folder->method('getStorage')->willReturn($this->createStub(IStorage::class));
 		$folder->method('isCreatable')->willReturnCallback(fn (): bool => !isset($this->lockedDirs[$path]));
 		$folder->method('nodeExists')->willReturnCallback(fn (string $name): bool => $this->copyNode($join($name)) !== null);
 		$folder->method('get')->willReturnCallback(fn (string $name): Node => $this->copyNode($join($name)) ?? throw new NotFoundException($name));
@@ -112,6 +114,7 @@ trait FakeCopyTree {
 		$file = $this->createStub(File::class);
 		$file->method('getId')->willReturnCallback(fn (): int => $this->ids[$path] ?? 0);
 		$file->method('getName')->willReturn(basename($path));
+		$file->method('getStorage')->willReturn($this->createStub(IStorage::class));
 		$file->method('getPath')->willReturn(self::COPY_ROOT . '/' . $path);
 		$file->method('getEtag')->willReturnCallback(fn (): string => $this->etags[$path] ?? self::etagOf($this->bytes[$path] ?? ''));
 		$file->method('getSize')->willReturnCallback(fn (): int => strlen($this->bytes[$path] ?? ''));

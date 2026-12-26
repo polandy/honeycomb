@@ -192,4 +192,28 @@ final class MoveServiceReplaceTest extends TestCase {
 
 		$this->assertSame([[self::moved(4, '/Out/B.JPG')]], self::results($results));
 	}
+
+	// spec: DELETE-001.22
+	public function testReplaceWaitsForTheNextSecondWhenTheNameWasJustTrashed(): void {
+		$this->addFiles([4 => '/In/B.JPG', 8 => '/Out/B.JPG']);
+		$this->trashedElsewhere('B.JPG');
+
+		$results = $this->service()->move($this->treeUser(), [[self::to(4, '/Out/B.JPG') + ['replace' => ['fileId' => 8, 'etag' => 'etag-8']]]]);
+
+		$this->assertSame([[self::moved(4, '/Out/B.JPG', replaced: true)]], self::results($results));
+		$this->assertSame([8], $this->trashed);
+		$this->assertSame([101], $this->spacingClock()->pauses);
+	}
+
+	// spec: DELETE-001.22
+	public function testAFolderTheFailedMoveMadeWaitsForTheNextSecondWhenItsNameWasJustTrashed(): void {
+		$this->addFiles([4 => '/In/B.JPG']);
+		$this->moveFailures[4] = new NotPermittedException();
+		$this->trashedElsewhere('DCIM');
+
+		$this->service()->move($this->treeUser(), [[self::to(4, '/DCIM/B.JPG')]]);
+
+		$this->assertContains('rmdir /DCIM', $this->log);
+		$this->assertSame([101], $this->spacingClock()->pauses);
+	}
 }

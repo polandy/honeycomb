@@ -7,6 +7,8 @@ declare(strict_types=1);
 
 namespace OCA\Honeycomb\Controller;
 
+use OCA\Honeycomb\Domain\PairingRules;
+use OCA\Honeycomb\Service\Trash\RawKeep;
 use OCA\Honeycomb\Service\Trash\TrashService;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http\Attribute\FrontpageRoute;
@@ -28,11 +30,14 @@ final class TrashController extends Controller {
 		parent::__construct($appName, $request);
 	}
 
-	/** Moves each picture's files into the trash bin while its rows say `$expect`, and reports every file (ADR 0013, ADR 0040). */
+	/** Moves each picture's files into the trash bin while its rows say `$expect`, a RAW only while the JPEG `$keep` names lies beside it, and reports every file (ADR 0013, ADR 0040). */
 	#[NoAdminRequired]
 	#[FrontpageRoute(verb: 'POST', url: '/api/v1/trash')]
 	#[UserRateLimit(limit: WriteRateLimit::LIMIT, period: WriteRateLimit::PERIOD_SECONDS)]
-	public function trash(array $pictures = [], mixed $expect = null): Response {
-		return $this->api->forUser(fn (IUser $user): Response => new JSONResponse(['pictures' => $this->trash->trash($user, $pictures, $expect)]));
+	public function trash(array $pictures = [], mixed $expect = null, mixed $keep = null, mixed $rawSubfolder = null, mixed $renderedSubfolder = null): Response {
+		return $this->api->forUser(function (IUser $user) use ($pictures, $expect, $keep, $rawSubfolder, $renderedSubfolder): Response {
+			$rules = PairingRules::fromRequest(null, null, $rawSubfolder, $renderedSubfolder);
+			return new JSONResponse(['pictures' => $this->trash->trash($user, $pictures, $expect, RawKeep::of($keep, $pictures), rules: $rules)]);
+		});
 	}
 }

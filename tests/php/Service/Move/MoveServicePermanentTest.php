@@ -26,6 +26,7 @@ use OCA\Honeycomb\Tests\Service\FakeTree;
 use OCA\Honeycomb\Tests\Service\FakeVisualHashStore;
 use OCA\Honeycomb\Tests\Service\FakeXmpCacheStore;
 use OCA\Honeycomb\Tests\Service\ProtectsOriginals;
+use OCA\Honeycomb\Tests\Service\SharesTrashNameSpacing;
 use OCA\Honeycomb\Tests\Service\StatsFixture;
 use OCP\App\IAppManager;
 use PHPUnit\Framework\TestCase;
@@ -35,6 +36,7 @@ final class MoveServicePermanentTest extends TestCase {
 	use StatsFixture;
 	use ProtectsOriginals;
 	use FakeTree;
+	use SharesTrashNameSpacing;
 
 	/** @var list<array{string, array<array-key, mixed>}> */
 	private array $warnings = [];
@@ -46,7 +48,7 @@ final class MoveServicePermanentTest extends TestCase {
 		$logger->method('warning')->willReturnCallback(function (string|\Stringable $message, array $context = []): void {
 			$this->warnings[] = [(string)$message, $context];
 		});
-		return new MoveService(new UserPhotos(new UserFolderResolver($this->treeRoot())), $apps, new FakeFileRowCarryOver(new FileRowStores(new FakeFlagStore(), new FakeVisualHashStore(), new FakeSeriesStore(), new FakeXmpCacheStore(), new FakeQualityStore(), new FakeFolderSummaryStore(), new FakeFolderDoneStore(), new FakeContentHashStore(), new FakeHashFailureStore())), $logger, $this->stats(), $this->treeTrashBin('800'), new LockWait(new FakeClock()), $this->originalsGuard(), $this->fileAudit());
+		return new MoveService(new UserPhotos(new UserFolderResolver($this->treeRoot())), $apps, new FakeFileRowCarryOver(new FileRowStores(new FakeFlagStore(), new FakeVisualHashStore(), new FakeSeriesStore(), new FakeXmpCacheStore(), new FakeQualityStore(), new FakeFolderSummaryStore(), new FakeFolderDoneStore(), new FakeContentHashStore(), new FakeHashFailureStore())), $logger, $this->stats(), $this->treeTrashBin('800'), new LockWait(new FakeClock()), $this->trashSpacing(), $this->originalsGuard(), $this->fileAudit());
 	}
 
 	/** @return array{fileId: int, etag: string, path: string, replace: array{fileId: int, etag: string, permanent: bool}} */

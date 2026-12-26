@@ -17,6 +17,7 @@ use OCA\Honeycomb\Tests\Service\FakeClock;
 use OCA\Honeycomb\Tests\Service\FakeFiles;
 use OCA\Honeycomb\Tests\Service\FakeLocks;
 use OCA\Honeycomb\Tests\Service\RecordsAudit;
+use OCA\Honeycomb\Tests\Service\SharesTrashNameSpacing;
 use OCP\Config\IUserConfig;
 use OCP\Constants;
 use OCP\Files\File;
@@ -32,6 +33,7 @@ use PHPUnit\Framework\MockObject\Stub;
 trait ExportFixture {
 	use FakeFiles;
 	use RecordsAudit;
+	use SharesTrashNameSpacing;
 
 	private const string FOLDER = '/Photos';
 	private const int FOLDER_ID = 77;
@@ -72,7 +74,7 @@ trait ExportFixture {
 		$config = $this->createStub(IUserConfig::class);
 		$config->method('getValueString')->willReturnCallback(fn (string $userId, string $app, string $key, string $default = ''): string => $key === 'settings' ? $this->settings : $default);
 		$folders = new UserFolderResolver($this->rootWith([self::FOLDER => $this->photos(), ...$more]));
-		return new ExportService($folders, new RawNames(new SettingsService($config), $folders), new UserJobLock($this->locks(), $wait), $wait, $this->fileAudit(), $this->recorder());
+		return new ExportService($folders, new RawNames(new SettingsService($config), $folders), new UserJobLock($this->locks(), $wait), $wait, $this->trashSpacing(), $this->fileAudit(), $this->recorder());
 	}
 
 	/** The upload's temporary file with the bytes. */
@@ -149,6 +151,7 @@ trait ExportFixture {
 		$file = $this->createStub(File::class);
 		$file->method('getId')->willReturn($id);
 		$file->method('getName')->willReturn($name);
+		$file->method('getStorage')->willReturn($this->createStub(IStorage::class));
 		$file->method('getPath')->willReturn(self::USER_ROOT . self::FOLDER . "/$name");
 		$file->method('getSize')->willReturnCallback(static fn (): int => strlen($now()['bytes']));
 		$file->method('getEtag')->willReturnCallback(static fn (): string => "etag-$id-" . $now()['version']);

@@ -92,7 +92,7 @@ const stats = computed(() => [
 			:folderSet="props.folderSet"
 			:label="t('honeycomb', 'Photos skipped')" />
 		<p v-if="props.skipped.length > 0">
-			{{ t('honeycomb', 'A skipped photo stays in the grid because a sidecar changed or does not say what this delete needs. Reload the folder to see its current state.') }}
+			{{ t('honeycomb', 'A skipped photo stays in the grid for the reason listed with it. Reload the folder to see its current state.') }}
 		</p>
 	</ConfirmDialog>
 </template>

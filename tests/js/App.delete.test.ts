@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // @vitest-environment happy-dom
+import type { LeftBehind } from '../../src/api/index.ts'
 import type { StoredDecision } from '../../src/logic/decision.ts'
 import type { TrashRequestFile } from '../../src/logic/trash-report.ts'
 import type { AppWrapper } from './app-cull.ts'
@@ -19,17 +20,20 @@ import UndoToast from '../../src/components/UndoToast.vue'
 import { ENTRIES, mountApp, openCull, shownNames, stored, toolbarProps } from './app-cull.ts'
 import { DialogStub } from './components/stubs.ts'
 import { fakeScheduler } from './fake-scheduler.ts'
+import { listingEntry } from './logic/listing-entries.ts'
 import { xmp } from './logic/sidecar-answers.ts'
 
 const REJECTED = [stored(1, 'rejected'), stored(2, 'rejected'), stored(3, 'rejected')]
 
 /** The app on a cull with IMG_2 and IMG_10 rejected in their JPEGs, so the grid shows IMG_9; a fresh listing answers the same files and the trash endpoint trashes every file. */
-async function openApp(decisions: StoredDecision[] = REJECTED, held: Promise<void> = Promise.resolve()) {
+async function openApp(decisions: StoredDecision[] = REJECTED, held: Promise<void> = Promise.resolve(), entries = ENTRIES, settings: object = {}) {
 	const sent: TrashRequestFile[][][] = []
 	const expectations: (string | null)[] = []
-	const trashPictures = async (request: TrashRequestFile[][], expect: string | null = null) => {
+	const kept: (LeftBehind | null)[] = []
+	const trashPictures = async (request: TrashRequestFile[][], expect: string | null = null, left: LeftBehind | null = null) => {
 		sent.push(request)
 		expectations.push(expect)
+		kept.push(left)
 		await held
 		return request.map((files) => files.map(({ fileId }) => ({ fileId, result: 'trashed' })))
 	}
@@ -42,10 +46,10 @@ async function openApp(decisions: StoredDecision[] = REJECTED, held: Promise<voi
 		saveSidecars: async (items: readonly unknown[]) => items.map((_, index) => ({ result: 'saved', fileId: 100 + index, etag: 'e', size: 1, mtime: 1 })),
 		now: () => ({ epochMs: 0, offsetMinutes: 0 }),
 	}
-	const listEntries = async () => ({ entries: ENTRIES })
-	const mounted = mountApp({ trashPictures, sidecars, listEntries, schedule: fakeScheduler().schedule }, [], { NcDialog: DialogStub })
-	await openCull(mounted.wrapper)
-	return { ...mounted, sent, expectations }
+	const listEntries = async () => ({ entries })
+	const mounted = mountApp({ trashPictures, sidecars, listEntries, schedule: fakeScheduler().schedule, loadSettings: async () => settings }, [], { NcDialog: DialogStub })
+	await openCull(mounted.wrapper, undefined, entries)
+	return { ...mounted, sent, expectations, kept }
 }
 
 async function press(key: string, fields: KeyboardEventInit = {}) {
@@ -229,6 +233,25 @@ describe('App: removing RAWs', () => {
 		await press('z', { ctrlKey: true })
 		expect(toolbarProps(raws.wrapper).rawRemovable).toBe(0)
 		expect(shownNames(raws.wrapper)).toEqual(['IMG_2', 'IMG_9', 'IMG_10'])
+	})
+})
+
+describe('App: removing RAWs in separate subfolders', () => {
+	// spec: DELETE-001.27
+	it('sends the JPEG each RAW leaves behind with the subfolder names of the settings', async () => {
+		const entries = [
+			listingEntry(1, '/Trip/NEF/IMG_1.CR3', { mime: 'image/x-dcraw' }),
+			listingEntry(2, '/Trip/JPG/IMG_1.JPG'),
+		]
+		const settings = { folderMode: { kind: 'separate-subfolders', rawSubfolder: 'NEF', renderedSubfolder: 'JPG' } }
+		const { wrapper, kept } = await openApp([], Promise.resolve(), entries, settings)
+
+		wrapper.findComponent(GridToolbar).vm.$emit('removeRaws')
+		await flushPromises()
+		wrapper.findComponent(RawRemovalSummary).vm.$emit('confirm')
+		await flushPromises()
+
+		expect(kept).toEqual([{ keep: [[2]], rawSubfolder: 'NEF', renderedSubfolder: 'JPG' }])
 	})
 })
 

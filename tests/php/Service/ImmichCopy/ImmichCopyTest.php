@@ -296,4 +296,16 @@ final class ImmichCopyTest extends TestCase {
 		}
 		$this->assertSame([], $this->filePaths());
 	}
+
+	// spec: DELETE-001.22
+	public function testAPartWaitsForTheNextSecondWhenItsNameWasJustTrashed(): void {
+		$part = '.20260731-101500_Trip_1234.JPG.honeycomb-part';
+		$this->putFile(self::FOLDER . "/$part", 'half of an earlier');
+		$this->trashedElsewhere($part);
+
+		$this->copyPicture([[self::JPEG, 'JPG']]);
+
+		$this->assertSame([self::FOLDER . "/$part"], $this->trashBin);
+		$this->assertSame([101], $this->spacingClock()->pauses);
+	}
 }

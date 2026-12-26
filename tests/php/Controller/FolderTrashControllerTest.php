@@ -18,6 +18,7 @@ use OCA\Honeycomb\Service\Trash\TrashBinGuard;
 use OCA\Honeycomb\Tests\Service\FakeFlagStore;
 use OCA\Honeycomb\Tests\Service\FakeTrashBinItems;
 use OCA\Honeycomb\Tests\Service\Folder\FolderTreeFixture;
+use OCA\Honeycomb\Tests\Service\SharesTrashNameSpacing;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Http\Response;
 use OCP\Config\IUserConfig;
@@ -30,6 +31,7 @@ use Psr\Log\LoggerInterface;
 
 final class FolderTrashControllerTest extends TestCase {
 	use FolderTreeFixture;
+	use SharesTrashNameSpacing;
 
 	private bool $protected = false;
 	private FakeTrashBinItems $trashItems;
@@ -51,7 +53,7 @@ final class FolderTrashControllerTest extends TestCase {
 		$session = $this->createStub(IUserSession::class);
 		$session->method('getUser')->willReturn($this->user());
 		$request = $this->createStub(IRequest::class);
-		$trash = new FolderTrash($this->resolver(), new SettingsService($userConfig), new OriginalsGuard($appConfig, $logger), new TrashBinGuard($userConfig, $appConfig), $apps, $this->trashItems, $logger);
+		$trash = new FolderTrash($this->resolver(), new SettingsService($userConfig), new OriginalsGuard($appConfig, $logger), new TrashBinGuard($userConfig, $appConfig), $this->trashSpacing(), $apps, $this->trashItems, $logger);
 		$contents = new FolderContents($this->resolver(), new FakeFlagStore(), $this->createStub(IShareManager::class));
 		return new FolderTrashController(Application::APP_ID, $request, ApiResponseFixture::make($session, $request), $trash, $contents);
 	}

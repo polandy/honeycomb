@@ -27,7 +27,8 @@ picture becomes a *JPEG only* single. Like deleting, it is not undone by `Ctrl+Z
 **Deleting by decision** (ADR 0040). Confirming lists the pictures' folders again and reads no
 sidecar to check: it sends each pair still neither *Keep RAW* nor rejected in the cull in requests
 with `"expect": "rawRemovable"`, and the server keeps a pair whose rows say otherwise
-(DELETE-001.17); the delete report lists it. Before a RAW sidecar goes, a JPEG without a sidecar
+(DELETE-001.17) or whose JPEG no longer lies beside the RAW (DELETE-001.27); the delete report
+lists it. Before a RAW sidecar goes, a JPEG without a sidecar
 of its own nor a shared one gets `<jpeg>.xmp` seeded from the RAW's `<raw>.xmp`, read again then
 (owner, 2026-11-20): every field of it, also those of other programs such as digiKam's labels,
 pick fields and face regions or darktable's history, but `honeycomb:KeepRaw`, which lives in the

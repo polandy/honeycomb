@@ -9,6 +9,7 @@ namespace OCA\Honeycomb\Service\ImmichCopy;
 
 use OCA\Honeycomb\Service\Safety\AuditAction;
 use OCA\Honeycomb\Service\Safety\FileAudit;
+use OCA\Honeycomb\Service\Trash\TrashNameSpacing;
 use OCP\Files\File;
 use OCP\Files\Folder;
 use OCP\Files\Node;
@@ -28,6 +29,7 @@ final class PartFiles {
 	public function __construct(
 		private Folder $folder,
 		private string $userId,
+		private TrashNameSpacing $spacing,
 		private FileAudit $audit,
 		private LoggerInterface $logger,
 	) {
@@ -116,7 +118,7 @@ final class PartFiles {
 	private function trash(Node $node): void {
 		$id = $node->getId();
 		try {
-			$node->delete();
+			$this->spacing->trash($this->userId, $node, $node->delete(...));
 			$this->audit->record(AuditAction::Trash, $this->userId, $id, 'trashed');
 		} catch (\Exception $e) {
 			$this->audit->record(AuditAction::Trash, $this->userId, $id, 'failed');
