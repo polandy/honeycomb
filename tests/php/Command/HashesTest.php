@@ -66,7 +66,7 @@ final class HashesTest extends TestCase {
 
 	// spec: SERIES-011.12
 	public function testRefusesWhileAnotherRunOfTheUserHoldsTheLock(): void {
-		$this->locks->held['honeycomb/hash-run/alice'] = 2;
+		$this->locks->held[ServerHashRun::lockKey('alice')] = 2;
 		$tester = $this->tester(2);
 
 		$this->assertSame(Command::FAILURE, $tester->execute(['user' => 'alice', 'path' => '/Photos']));

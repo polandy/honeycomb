@@ -10,7 +10,7 @@ namespace OCA\Honeycomb\Tests\BackgroundJob;
 use OCA\Honeycomb\BackgroundJob\TrashRejectedPictures;
 use OCA\Honeycomb\Domain\FileFlag;
 use OCA\Honeycomb\Domain\Flag;
-use OCA\Honeycomb\Service\Support\UserLockKey;
+use OCA\Honeycomb\Service\Trash\RejectsTrashJob;
 use OCA\Honeycomb\Tests\Service\Trash\RejectsRunFixture;
 use OCP\IUser;
 use OCP\IUserManager;
@@ -65,7 +65,7 @@ final class TrashRejectedPicturesTest extends TestCase {
 	public function testARunThatCannotGoOnIsLoggedAndTheCronRunEnds(): void {
 		$this->rejectedFiles(1);
 		$this->job()->start($this->user(), self::pictures(1));
-		$this->runLocks->held[UserLockKey::of('honeycomb/rejects-trash-run/', 'alice')] = true;
+		$this->runLocks->held[RejectsTrashJob::lockKey('alice')] = true;
 		$logger = $this->createMock(LoggerInterface::class);
 		$logger->expects($this->once())->method('error')->with('A delete-rejected run could not go on', $this->callback(static fn (array $context): bool => $context['user'] === 'alice'));
 

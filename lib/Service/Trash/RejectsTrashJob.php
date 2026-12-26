@@ -25,6 +25,7 @@ use Psr\Log\LoggerInterface;
  * @psalm-import-type View from RejectsTrashRun
  */
 final class RejectsTrashJob {
+	private const string LOCK_PREFIX = 'honeycomb/rejects-trash-run/';
 	/** Pictures one trash call carries; the run is saved after each (ADR 0093's chunk limits). */
 	public const int CHUNK_PICTURES = 10;
 	/** Files one trash call carries at most. */
@@ -303,6 +304,11 @@ final class RejectsTrashJob {
 		}
 	}
 
+	/** The lock each read and write of the user's run holds. */
+	public static function lockKey(string $userId): string {
+		return UserLockKey::of(self::LOCK_PREFIX, $userId);
+	}
+
 	/**
 	 * Runs `$action` for the user while no other read and write of their run runs.
 	 * @template T
@@ -310,6 +316,6 @@ final class RejectsTrashJob {
 	 * @return T
 	 */
 	private function locked(string $userId, callable $action): mixed {
-		return $this->lock->run(UserLockKey::of('honeycomb/rejects-trash-run/', $userId), fn (): mixed => $action($userId));
+		return $this->lock->run(self::lockKey($userId), fn (): mixed => $action($userId));
 	}
 }
