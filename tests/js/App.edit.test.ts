@@ -56,7 +56,7 @@ describe('App: Edit', () => {
 		const { context } = screen().props()
 
 		expect(screen().exists()).toBe(true)
-		expect(Object.keys(context.app).toSorted()).toEqual(['createFolder', 'flushWrites', 'listEntries', 'listFolders', 'reloadFolder', 'viewState'])
+		expect(Object.keys(context.app).toSorted()).toEqual(['createFolder', 'flushWrites', 'listEntries', 'listFolders', 'pairing', 'reloadFolder', 'viewState'])
 		expect(wrapper.findComponent(AppTooltip).props('container')).toBe('.photo-loupe')
 		context.open.value = { finish: async () => true }
 		await flushPromises()
