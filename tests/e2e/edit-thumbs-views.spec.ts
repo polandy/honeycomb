@@ -4,7 +4,7 @@ import type { Locator, Page, TestInfo } from '@playwright/test'
 
 import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
-import { cullFolder, putSettings, resetViewState } from './cull.ts'
+import { cullFolder, putSettings, resetViewState, sidecarCached } from './cull.ts'
 import { scanAndHash, showGroups } from './duplicates.ts'
 import { apiHeaders, createFolder, JPEG, upload, withCaptureTime } from './files.ts'
 import { deleteUser, logIn, occ } from './server.ts'
@@ -43,7 +43,7 @@ async function editedPhoto(page: Page, folder: string) {
 
 /** Culls `folder`: listing it reads its sidecars into the XMP cache, which the views outside it read. */
 async function cullCached(page: Page, folder: string, subfolders?: boolean) {
-	const cached = page.waitForResponse((response) => response.url().endsWith('/api/v1/xmp-cache') && response.request().method() === 'PUT' && response.ok())
+	const cached = sidecarCached(page)
 	await cullFolder(page, folder, subfolders)
 	await cached
 }

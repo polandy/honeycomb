@@ -10,6 +10,7 @@ namespace OCA\Honeycomb\BackgroundJob;
 use OCA\Honeycomb\Service\Trash\OrphanedSidecarJob;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\BackgroundJob\TimedJob;
+use OCP\Files\ISetupManager;
 use OCP\IUserManager;
 use Psr\Log\LoggerInterface;
 
@@ -25,6 +26,7 @@ final class TrashOrphanedSidecars extends TimedJob {
 		private ITimeFactory $clock,
 		private OrphanedSidecarJob $jobs,
 		private IUserManager $users,
+		private ISetupManager $fileSystem,
 		private LoggerInterface $logger,
 	) {
 		parent::__construct($clock);
@@ -47,6 +49,8 @@ final class TrashOrphanedSidecars extends TimedJob {
 				continue;
 			}
 			try {
+				// Else the first user's root stays and Nextcloud deletes the next user's files for good (ADR 0108).
+				$this->fileSystem->tearDown();
 				$this->jobs->step($user, $left);
 			} catch (\Throwable $e) {
 				// One user's job must not hold up the others'; the next run tries again.

@@ -23,6 +23,10 @@ import { folderGoneText, folderShownText, lastFolderGoneText } from './tree-text
 /** The log text when a folder does not open. */
 export const FOLDER_NOT_OPENED = 'Could not open the folder'
 
+/** How far the folder tree is read: its first read or the scan runs, it is read, or it could not be (BROWSE-003.29, .30). */
+export const FOLDER_TREE_READ = { READING: 'reading', READ: 'read', FAILED: 'failed' } as const
+export type FolderTreeRead = typeof FOLDER_TREE_READ[keyof typeof FOLDER_TREE_READ]
+
 /** The open folder and its neighbours for the end card; `next` null after the library's last folder, `previous` null before its first (BROWSE-003). */
 export interface FolderEnd {
 	readonly folder: string
@@ -33,6 +37,8 @@ export interface FolderEnd {
 	readonly next: string | null
 	/** Whether folders follow but every one is done, so the end says no open folder is left. */
 	readonly restDone?: boolean
+	/** Why the neighbours are not known, the tree still being read or the read failed; absent once they are. */
+	readonly unread?: Exclude<FolderTreeRead, 'read'>
 }
 
 /** What the Browse folder tree reads from the app and asks of it. */
@@ -41,6 +47,8 @@ export interface BrowseTreeOptions {
 	roots(): readonly string[]
 	/** The folder summaries of *Folders* (FOLDERS-005). */
 	rows(): readonly FolderRow[]
+	/** How the first read of the summaries stands, and whether a scan of them failed. */
+	read(): FolderTreeRead
 	folderSet(): FolderSet | null
 	pageView(): PageView
 	setPageView(view: PageView): void
@@ -128,9 +136,21 @@ export function useBrowseTree(options: BrowseTreeOptions) {
 	/** The next folder in tree order that is not done, null when none is left. */
 	const nextOpen = computed(() => (selected.value === null ? null : nextOpenFolder(tree.value, selected.value, includeSubfolders.value)))
 
-	const end = computed<FolderEnd | null>(() => {
-		if (selected.value === null) {
+	/** The end of an open folder the tree does not know yet; null where no root can hold it or the finished tree does not (LOUPE-001.3). */
+	function unreadEnd(): FolderEnd | null {
+		const set = options.folderSet()
+		const path = set?.paths.length === 1 ? set.paths[0]! : null
+		const read = options.read() === FOLDER_TREE_READ.READ && options.scanning() ? FOLDER_TREE_READ.READING : options.read()
+		if (path === null || read === FOLDER_TREE_READ.READ || !options.roots().some((root) => path === root || path.startsWith(`${root}/`))) {
 			return null
+		}
+		return { folder: path.slice(path.lastIndexOf('/') + 1), path, previous: null, next: null, unread: read }
+	}
+
+	const end = computed<FolderEnd | null>(() => {
+		// A root is in the tree before any folder is read.
+		if (selected.value === null || (options.read() !== FOLDER_TREE_READ.READ && options.rows().length === 0)) {
+			return unreadEnd()
 		}
 		const nameOf = (path: string | null) => (path === null ? null : findLevel(tree.value, path)!.name)
 		return { folder: findLevel(tree.value, selected.value)!.name, path: selected.value, previous: nameOf(neighbour(-1)), next: nameOf(nextOpen.value), restDone: nextOpen.value === null && neighbour(1) !== null }
