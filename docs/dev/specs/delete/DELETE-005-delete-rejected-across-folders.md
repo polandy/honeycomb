@@ -512,6 +512,15 @@ Replaced by the server run of ADR 0108: closing the tab no longer stops the run,
 - **When** the grid is scrolled to its end
 - **Then** the strip covers no control of the end row, as BROWSE-003.28 says
 
+### DELETE-005.56 – One cron run keeps every user's photos in their own trash bin
+
+- **Given** two users, each with a running run and every page closed
+- **When** one execution of the cron job goes on with both runs
+- **Then** each user's files lie in that user's own trash bin and both runs end `done`: the job
+  tears Nextcloud's file system down before each user, as it otherwise keeps the first user's root
+  for the whole process and the trash bin then deletes a later user's files for good; a file that
+  still reached no trash bin answers `failed` (DELETE-001.26)
+
 ## History
 
 - 2026-12-08: written for the owner's approval of the design study, variant A.
@@ -549,3 +558,5 @@ Replaced by the server run of ADR 0108: closing the tab no longer stops the run,
   capitals, which a phone keyboard put in.
 - 2026-12-20: .54 added: the job strip stands above the selection action bar (release acceptance
   0.19.0).
+- 2026-12-26: .56 added: the cron job tears the file system down before each user (since #857 the
+  files of every user after the first were deleted for good and reported `trashed`).
