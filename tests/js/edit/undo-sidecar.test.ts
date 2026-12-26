@@ -267,6 +267,74 @@ describe('undo of a saved edit that one sidecar refuses', () => {
 	})
 })
 
+describe('undo of a turn of several photos that one refuses', () => {
+	const other = photo(2)
+
+	/** The step that turned both photos, and what the sidecars hold after it. */
+	async function turned() {
+		const shown = app({ [JPG]: RATED, [CR3]: RATED })
+		const step = editStep([await shown.save(LONE, writeOf(null), writeOf(exposed(1), 6)), await shown.save(other, writeOf(null), writeOf(exposed(1), 6))])
+		return { ...shown, step, saved: shown.at.text(CR3) }
+	}
+
+	// spec: EDIT-004.13
+	it.each([['undo', true], ['redo', false]])('leaves the photo that is done alone on Try again of an %s step', async (_name, back) => {
+		const { at, run, errors, step, saved } = await turned()
+		const [from, to] = back ? [saved, RATED] : [RATED, saved]
+		if (!back) {
+			await run(step, true)
+		}
+		at.locked.add(CR3)
+		await run(step, back)
+		expect([at.text(JPG), at.text(CR3)]).toEqual([to, from])
+		at.locked.clear()
+
+		errors[0]!.again()
+		await flushPromises()
+
+		expect([at.text(JPG), at.text(CR3)]).toEqual([to, to])
+	})
+
+	// spec: EDIT-004.13
+	it.each([['undo', true, 6], ['redo', false, 3]])('keeps a turn the loupe made before Try again of an %s step, and shows it throughout', async (_name, back, orientation) => {
+		const { at, run, errors, step, saved, rotation } = await turned()
+		if (!back) {
+			await run(step, true)
+		}
+		at.locked.add(CR3)
+		await run(step, back)
+		at.locked.clear()
+		await rotation.rotate(LONE, 'right')
+		const inLoupe = at.text(JPG)
+		expect(at.property(JPG, 'tiff:Orientation')).toBe(String(orientation))
+
+		errors[0]!.again()
+		await Promise.resolve()
+		expect(rotation.turnOf(LONE)).toEqual(displayTurn(orientation, 1))
+		await flushPromises()
+
+		expect([at.text(JPG), at.text(CR3)]).toEqual([inLoupe, back ? RATED : saved])
+		expect(rotation.turnOf(LONE)).toEqual(displayTurn(orientation, 1))
+	})
+
+	// spec: EDIT-004.13
+	it('redoes nothing on a photo whose undo was refused, also when the loupe turned it since', async () => {
+		const { at, run, step, saved, rotation, context } = await turned()
+		at.locked.add(CR3)
+		await run(step, true)
+		at.locked.clear()
+		await rotation.rotate(other, 'right')
+		const inLoupe = at.text(CR3)
+		expect(at.property(CR3, 'tiff:Orientation')).toBe('3')
+
+		await run(step, false)
+
+		expect([at.text(JPG), at.text(CR3)]).toEqual([saved, inLoupe])
+		expect(rotation.turnOf(other)).toEqual(displayTurn(3, 1))
+		expect(context.edits.editOf(other)?.settings?.values).toMatchObject({ exposure: 1 })
+	})
+})
+
 describe('undo of an edit that created the sidecar', () => {
 	// spec: EDIT-004.13
 	it('keeps the sidecar and leaves nothing of the edit in it', async () => {

@@ -19,6 +19,9 @@ import { logger } from '../../../src/shared/logger.ts'
 import { deferred, exposed, failureOf, NO_CHANGE, pairOf, photo, SIZE, writeOf } from './edit-fakes.ts'
 import { bytesOf, server } from './sidecar-server.ts'
 
+/** What a write of the fake did to a sidecar. */
+const TRACE = { path: '/P/IMG_1.xmp', before: null, after: bytesOf('1.00') }
+
 /** The context as App provides it, over a sidecar sync that answers as told and records what it is asked. */
 function provided({ failing = () => [] as SidecarFailure[] | Promise<SidecarFailure[]>, sync }: { failing?: () => SidecarFailure[] | Promise<SidecarFailure[]>, sync?: Parameters<typeof provideEditContext>[0]['sync'] } = {}) {
 	const writes: (readonly [string, EditWrite])[][] = []
@@ -44,7 +47,7 @@ function provided({ failing = () => [] as SidecarFailure[] | Promise<SidecarFail
 					if (failed.length === 0) {
 						pictures.forEach((picture) => held.set(picture, editOf(picture).settings))
 					}
-					return { written: pictures.length - failed.length, failed, traces: new Map() }
+					return { written: pictures.length - failed.length, failed, traces: new Map(pictures.map((picture) => [picture, failed.length === 0 ? [TRACE] : []])) }
 				},
 				readEdit: async (picture, size, source, orientation) => {
 					reads.push([picture.baseName, size, source, orientation])
@@ -195,15 +198,16 @@ describe('undo and redo of a saved edit', () => {
 		errors[0]!.action!.run()
 		await flushPromises()
 		expect(writes).toHaveLength(2)
-		expect(context.edits.editOf(picture)).toMatchObject(before)
+		expect(context.edits.editOf(picture)).toEqual({ ...before, foreign: ['crs:Look'] })
 	})
 
 	it('keep what a later redo shows when only the undo before it failed', async () => {
 		const picture = photo(1)
 		const first = deferred<SidecarFailure[]>()
-		const answers = [first.promise, Promise.resolve([])]
-		const { context } = provided({ failing: () => answers.shift()! })
+		const answers = [Promise.resolve([]), first.promise]
+		const { context, writes } = provided({ failing: () => answers.shift()! })
 		const [before, after] = [writeOf(exposed(0.5)), writeOf(exposed(1))]
+		await context.write([{ picture, edit: after }])
 		context.edits.put(picture, after)
 		context.edits.keep(picture, after)
 		const step = editStep([{ picture, before, after }])
@@ -213,7 +217,8 @@ describe('undo and redo of a saved edit', () => {
 		first.resolve([failureOf(picture, 'locked')])
 		await flushPromises()
 
-		expect(context.edits.editOf(picture)).toMatchObject(after)
+		expect(writes).toHaveLength(2)
+		expect(context.edits.editOf(picture)).toEqual({ ...after, foreign: ['crs:Look'] })
 	})
 
 	// spec: EDIT-004.13
