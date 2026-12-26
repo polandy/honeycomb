@@ -217,6 +217,14 @@ on the loupe's picture, the grid's focused picture, or the selection in selectio
   too; over search results, under the loupe's group view, in an Immich grid and in the series
   compare `V` does nothing
 
+### KEYS-001.22 – Nextcloud's own keys take none from the app
+
+- **Given** a part of Nextcloud that listens for a key of the app and prevents its default, as the
+  notifications menu does with `Esc`, loaded before or after the app
+- **When** the user presses the key on a screen, in a dialog with keys of its own or in Edit
+- **Then** the app acts on it, whichever was loaded first: the app listens on the document, which
+  hears a key before the window, where Nextcloud listens
+
 ## Out of scope
 
 What each decision does to the loupe: LOUPE-002. Delete keys: DELETE-002. Selection keys
@@ -246,3 +254,4 @@ What each decision does to the loupe: LOUPE-002. Delete keys: DELETE-002. Select
 | 2026-12-24 | `Shift+C` and `Shift+V` copy and paste settings in the loupe and in Edit (EDIT-006, task T16) |
 | 2026-12-25 | `Shift+S` exports a copy from the loupe and from Edit (EDIT-008.1, task T25) |
 | 2026-12-25 | `Shift+I` steps the info overlay in the loupe and in Edit (EDIT-009, task T30) |
+| 2026-12-26 | Nextcloud's own `Esc` hotkey no longer takes the key from the app (KEYS-001.22, honeycomb-761) |

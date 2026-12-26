@@ -7,6 +7,7 @@ import { randomUUID } from 'node:crypto'
 import { ADMIN } from './admin.ts'
 import { cullFolder, resetViewState, viewStateSaved, writesSettled } from './cull.ts'
 import { apiHeaders, createFolder, JPEG, upload } from './files.ts'
+import { SOFTWARE_WEBGL } from './software-webgl.ts'
 import { touchTargetFaults } from './touch-targets.ts'
 import { press } from './touch.ts'
 
@@ -35,8 +36,7 @@ const SIDECAR = `<?xpacket begin="" id="W5M0MpCehiHzreSzNTczkc9d"?>
 </x:xmpmeta>
 <?xpacket end="w"?>`
 
-/** The container has no GPU, so Chromium draws WebGL2 in software. */
-test.use({ launchOptions: { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] } })
+test.use({ launchOptions: SOFTWARE_WEBGL })
 
 /** Culls a new folder of one photo with another program's sidecar and opens the loupe on it. */
 async function openForeign(page: Page): Promise<{ loupe: Locator, folder: string }> {

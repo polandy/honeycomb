@@ -25,7 +25,7 @@ const props = withDefaults(defineProps<{
 	api: ServerRunsApi
 	schedule?: Schedule
 }>(), {
-	schedule: () => browserSchedule,
+	schedule: browserSchedule,
 })
 
 const server = useServerHashRuns(props.api, props.schedule)

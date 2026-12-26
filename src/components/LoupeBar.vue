@@ -137,12 +137,12 @@ const decisionOff = t('honeycomb', 'No photo here to decide, or it is read only'
 
 @media (pointer: fine) {
 	.loupe-bar {
-		grid-template-columns: 56px 200px 200px;
+		grid-template-columns: 56px minmax(0, 200px) minmax(0, 200px);
 		justify-content: center;
 	}
 
 	.loupe-bar--mirrored {
-		grid-template-columns: 200px 200px 56px;
+		grid-template-columns: minmax(0, 200px) minmax(0, 200px) 56px;
 	}
 
 	.loupe-bar__key {

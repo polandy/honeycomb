@@ -6,6 +6,7 @@ import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
 import { cullFolder, resetViewState, viewStateSaved, writesSettled } from './cull.ts'
 import { apiHeaders, createFolder, JPEG, upload, withCaptureTime } from './files.ts'
+import { SOFTWARE_WEBGL } from './software-webgl.ts'
 import { touchTargetFaults } from './touch-targets.ts'
 
 const PHONE = { width: 360, height: 740 }
@@ -19,8 +20,7 @@ const LONG_NAME = 'IMG_0002 Holiday in the mountains with the whole family and t
 const ZOOMED = /scale\((1\.[2-9]|[2-9])/
 const STATES = ['histogram', 'details', 'off'] as const
 
-/** The container has no GPU, so Chromium draws WebGL2 in software. */
-test.use({ launchOptions: { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] } })
+test.use({ launchOptions: SOFTWARE_WEBGL })
 
 /** Stores the overlay as off; the view state is the admin's, shared by every test. */
 async function overlayOff(page: Page) {

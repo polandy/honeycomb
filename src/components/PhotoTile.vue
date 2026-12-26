@@ -22,6 +22,7 @@ import PreviewFallback from './PreviewFallback.vue'
 import ShakeHint from './ShakeHint.vue'
 import StarRating from './StarRating.vue'
 import TilePills from './TilePills.vue'
+import VideoMark from './VideoMark.vue'
 import { imageUrl as apiImageUrl, videoUrl as apiVideoUrl } from '../api/index.ts'
 import { COLOUR_LABEL_SWATCHES, colourLabelName } from '../cull/colour-labels.ts'
 import { useThumbEdits } from '../edit/thumb-edits.ts'
@@ -303,7 +304,9 @@ onBeforeUnmount(() => {
 				:type="badgeExtension(member)" />
 			<TilePills v-if="props.badges !== null && props.badges.pills.length > 0" :pills="props.badges.pills" />
 			<FileKindChip v-if="kindShown" class="photo-tile__kind" :kind="kind" />
-			<span v-if="isVideo" class="photo-tile__video" aria-hidden="true"><AppIcon name="play" /><span v-if="durationText !== null">{{ durationText }}</span></span>
+			<VideoMark v-if="isVideo" class="photo-tile__video">
+				<span v-if="durationText !== null">{{ durationText }}</span>
+			</VideoMark>
 			<span v-if="props.picture.ambiguous" class="photo-tile__ambiguous" aria-hidden="true">!</span>
 			<span
 				v-if="props.badges?.mark"

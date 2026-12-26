@@ -82,12 +82,20 @@ async function load(edit: EditWrite) {
 				releaseSource(pixels)
 				return
 			}
-			tier = next
 			if (next === PHOTO_TIER.LOUPE && !context.painter.accepts(pixels)) {
+				tier = next
 				releaseSource(pixels)
 				logger.warn('This device cannot take the sharp preview of the edited photo; the small one stays')
 				return
 			}
+			if (edit.settings !== null) {
+				await context.painter.prepare(pixels, edit.settings)
+			}
+			if (mine !== loading) {
+				releaseSource(pixels)
+				return
+			}
+			tier = next
 			take(pixels)
 			paint()
 		}

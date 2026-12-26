@@ -323,7 +323,7 @@ describe('CompareTwo', () => {
 		const help = wrapper.find('.compare-two__help')
 		expect(help.findAll('dt').map((term) => term.text())).toContain('Space')
 		expect(help.text()).not.toContain('phase 2')
-		window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+		document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
 		await nextTick()
 
 		expect(wrapper.find('.compare-two__help').exists()).toBe(false)

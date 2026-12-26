@@ -93,10 +93,10 @@ describe('LoupeLookalikeGroup', () => {
 	it('closes on S, but not on S with a modifier or typed into a field', async () => {
 		const wrapper = mountGroup()
 
-		window.dispatchEvent(new KeyboardEvent('keydown', { key: 's', ctrlKey: true }))
-		window.dispatchEvent(new KeyboardEvent('keydown', { key: 'p' }))
+		document.dispatchEvent(new KeyboardEvent('keydown', { key: 's', ctrlKey: true }))
+		document.dispatchEvent(new KeyboardEvent('keydown', { key: 'p' }))
 		expect(wrapper.emitted('backToPhoto')).toBeUndefined()
-		window.dispatchEvent(new KeyboardEvent('keydown', { key: 's' }))
+		document.dispatchEvent(new KeyboardEvent('keydown', { key: 's' }))
 
 		expect(wrapper.emitted('backToPhoto')).toHaveLength(1)
 	})
@@ -301,7 +301,7 @@ describe('LoupeLookalikeGroup', () => {
 	// spec: LOUPE-005.13, LOUPE-005.14, LOUPE-005.15, LOUPE-005.16
 	it('flags the focused card by P, X and U, picks it and rejects the rest by Shift+P, and undoes by Ctrl+Z', async () => {
 		const wrapper = mountGroup()
-		const press = (init: KeyboardEventInit) => window.dispatchEvent(new KeyboardEvent('keydown', { ...init, cancelable: true }))
+		const press = (init: KeyboardEventInit) => document.dispatchEvent(new KeyboardEvent('keydown', { ...init, cancelable: true }))
 
 		press({ key: 'x' })
 		press({ key: 'P', shiftKey: true })
@@ -328,7 +328,7 @@ describe('LoupeLookalikeGroup', () => {
 	// spec: LOUPE-005.16
 	it('counts no locked or rejected card in the rest, and flags nothing from a locked card', async () => {
 		const wrapper = mountGroup(ready(), ALL, { phase: FLAGS_PHASE.READY, flagOf: (fileId) => (fileId === 21 ? 'rejected' : 'unflagged') })
-		const press = (init: KeyboardEventInit) => window.dispatchEvent(new KeyboardEvent('keydown', init))
+		const press = (init: KeyboardEventInit) => document.dispatchEvent(new KeyboardEvent('keydown', init))
 
 		expect(buttonNamed(wrapper, 'Reject the other 1')).toBeDefined()
 		await cards(wrapper)[0]!.trigger('keydown', { key: 'End' })
@@ -364,7 +364,7 @@ describe('LoupeLookalikeGroup', () => {
 	// spec: LOUPE-005.18
 	it('disables the flags while they are read and says when they could not be read', async () => {
 		const wrapper = mountGroup(ready(), ALL, { phase: FLAGS_PHASE.READING, flagOf: () => 'unflagged' })
-		const press = (init: KeyboardEventInit) => window.dispatchEvent(new KeyboardEvent('keydown', init))
+		const press = (init: KeyboardEventInit) => document.dispatchEvent(new KeyboardEvent('keydown', init))
 
 		expect(cards(wrapper)[1]!.findAll('button').every((button) => button.attributes('aria-disabled') !== undefined)).toBe(true)
 		expect(buttonNamed(wrapper, 'Reject the other 2')!.attributes('aria-disabled')).toBe('true')
@@ -382,7 +382,7 @@ describe('LoupeLookalikeGroup', () => {
 		const field = document.createElement('input')
 		document.body.append(field)
 		field.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', ctrlKey: true, bubbles: true }))
-		window.dispatchEvent(new KeyboardEvent('keydown', { key: 'x', altKey: true }))
+		document.dispatchEvent(new KeyboardEvent('keydown', { key: 'x', altKey: true }))
 		field.remove()
 
 		expect(wrapper.emitted('undoFlagStep')).toBeUndefined()

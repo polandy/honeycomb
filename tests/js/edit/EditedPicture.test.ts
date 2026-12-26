@@ -81,6 +81,8 @@ describe('EditedPicture', () => {
 			},
 			painter: {
 				accepts: (source) => !names.get(source)!.endsWith('loupe'),
+				prepare: async () => undefined,
+				pixels: () => ({ width: 1, height: 1, data: new Uint8ClampedArray(4) }),
 				paint: (_target, source, settings) => void drawn.push([names.get(source)!, settings.values.exposure]),
 				measure: () => DARK_STATS,
 			},
@@ -93,6 +95,58 @@ describe('EditedPicture', () => {
 		expect(calls.loads).toEqual(['IMG_1/preview', 'IMG_1/loupe'])
 		expect(closed).toEqual(['IMG_1/loupe'])
 		expect(wrapper.emitted('undrawn')).toBeUndefined()
+	})
+
+	// spec: EDIT-007.16
+	it('is drawn once the device is ready, and not at all when another photo came meanwhile', async () => {
+		const ready = deferred<undefined>()
+		const closed: string[] = []
+		const drawn: string[] = []
+		const names = new Map<unknown, string>()
+		const { live, wrapper } = mountPicture({ current: false }, {
+			load: async (name) => {
+				const source = sourceNamed(name, closed)
+				names.set(source, name)
+				return source
+			},
+			painter: {
+				accepts: () => true,
+				prepare: () => ready.promise,
+				pixels: () => ({ width: 1, height: 1, data: new Uint8ClampedArray(4) }),
+				paint: (_target, source) => void drawn.push(names.get(source)!),
+				measure: () => DARK_STATS,
+			},
+		})
+		await flushPromises()
+		expect([wrapper.attributes('data-painted'), drawn]).toEqual(['false', []])
+
+		live.picture = photo(2)
+		await flushPromises()
+		ready.resolve(undefined)
+		await flushPromises()
+		expect(drawn).toEqual(['IMG_2'])
+		expect(closed).toEqual(['IMG_1'])
+	})
+
+	// spec: EDIT-007.16
+	it('is drawn with the edit that came while the device got ready', async () => {
+		const ready = deferred<undefined>()
+		const drawn: (number | undefined)[] = []
+		const { live, wrapper } = mountPicture({ current: false }, { painter: {
+			accepts: () => true,
+			prepare: () => ready.promise,
+			pixels: () => ({ width: 1, height: 1, data: new Uint8ClampedArray(4) }),
+			paint: (_target, _source, settings) => void drawn.push(settings.values.exposure),
+			measure: () => DARK_STATS,
+		} })
+		await flushPromises()
+		live.edit = writeOf(exposed(-1))
+		await flushPromises()
+		ready.resolve(undefined)
+		await flushPromises()
+
+		expect(drawn).toEqual([-1])
+		expect(wrapper.attributes('data-painted')).toBe('true')
 	})
 
 	it('waits blank for an edit that is not read yet', async () => {

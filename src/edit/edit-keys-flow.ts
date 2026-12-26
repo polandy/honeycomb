@@ -40,7 +40,7 @@ function isOwnKey(target: Element, key: string, action: EditKeyAction): boolean 
 /** What a key press is, whatever modifiers it has. */
 const actionOf = (event: KeyboardEvent, modified: boolean) => editKeyAction({ key: event.key, code: event.code, ctrlKey: modified && event.ctrlKey, metaKey: modified && event.metaKey, altKey: modified && event.altKey, shiftKey: modified && event.shiftKey, capsLock: false })
 
-/** The keys of the edit screen while the calling component is mounted; `released` hears a held key come up (EDIT-004). */
+/** The keys of the edit screen, on the document as in `hotkeys-flow.ts`, while the calling component is mounted; `released` hears a held key come up (EDIT-004). */
 export function useEditKeys(screen: () => Element | null, run: Readonly<Record<EditKeyAction, () => void>>, released: Partial<Readonly<Record<EditKeyAction, () => void>>> = {}): void {
 	const listener = (event: KeyboardEvent) => {
 		const target = event.target instanceof Element ? event.target : document.body
@@ -61,11 +61,11 @@ export function useEditKeys(screen: () => Element | null, run: Readonly<Record<E
 		}
 	}
 	onMounted(() => {
-		window.addEventListener(KEYDOWN, listener)
-		window.addEventListener(KEYUP, releaser)
+		document.addEventListener(KEYDOWN, listener)
+		document.addEventListener(KEYUP, releaser)
 	})
 	onBeforeUnmount(() => {
-		window.removeEventListener(KEYDOWN, listener)
-		window.removeEventListener(KEYUP, releaser)
+		document.removeEventListener(KEYDOWN, listener)
+		document.removeEventListener(KEYUP, releaser)
 	})
 }

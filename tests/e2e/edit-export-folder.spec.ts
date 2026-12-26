@@ -10,6 +10,7 @@ import { cullFolder, resetViewState, viewStateSaved } from './cull.ts'
 import { dialogOf, exportReady } from './export-dialog.ts'
 import { apiHeaders, createFolder, exists, JPEG, trashLocations, upload } from './files.ts'
 import { occ } from './server.ts'
+import { SOFTWARE_WEBGL } from './software-webgl.ts'
 import { touchTargetFaults } from './touch-targets.ts'
 
 const PHONE = { width: 360, height: 740 }
@@ -23,8 +24,7 @@ const COPY = 'IMG_0001-export.jpg'
 /** As a camera with a long model name and a template give it. */
 const LONG_NAME = 'NIKON-Z-8-2026-12-25-WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW-export'
 
-/** The container has no GPU, so Chromium draws WebGL2 in software. */
-test.use({ launchOptions: { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] } })
+test.use({ launchOptions: SOFTWARE_WEBGL })
 
 /** Sets the last export folder, which every test of the admin shares; null forgets it. */
 async function rememberFolder(page: Page, path: string | null) {

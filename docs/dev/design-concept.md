@@ -337,11 +337,13 @@ token when modal, a 60 % maximum height and the same ways to close.
 | `PhotoTile` | Thumbnail with marks: `FileKindChip` top left, series badge, flag mark, stars once rated, colour dot, on the bottom shade | Default, hover (info), focus (3 px ring), selected (check and ring), dimmed (rejected, in flight), loading (skeleton), failed preview (`PreviewFallback` with the file name) |
 | `FileKindChip` | Which files a photo has: `RAW`, `JPG`, a missing one struck through | Complete, single, missing |
 | `FlagMark`, `SharpestMark`, `TilePills` | Read-only marks on a photo | — |
+| `PreviewFallback` | In place of a preview that cannot load: glyph, file type and *No preview*, with the name where nothing else says it | Full; compact (glyph and type only, filmstrip) |
+| `VideoMark` | The play mark of a video's tile, placed by the view that shows it | With duration (grid), without (filmstrip) |
 | `EditedMark` | The *Edited* mark: a round badge with a white sliders glyph on `--honeycomb-photo-shade`, not a button. Tile: 22 px, top corner at the inline end, 24 px further down for each of lock and ambiguous-name mark. Filmstrip: 16 px, top corner at the inline end, the flag mark keeps the bottom one | — |
 | `EditedThumb` | The small picture of an edited photo, in place of the plain preview (EDIT-007) | Waiting (neutral block of the result's shape), rendered, old render until the new one is ready, no WebGL2 (unedited, the mark stays) |
 | Stage (`PhotoLoupe`, `SeriesViewer`, `CompareTwo`) | One or two photos on the dark stage with title row, filmstrip and action bar | Loading (the thumbnail, then the preview), zoomed, chrome hidden, failed preview, end card |
 | `EditScreen` | Edit of one photo on the dark stage: title row, photo, and the settings as side panel or bottom sheet (EDIT-004) | Loading, saving, failed save, photo not loaded, no WebGL2 |
-| `LoupeFilmstrip` | Neighbours of the current photo | Current (2 px ring), flag marks, *Edited* mark |
+| `LoupeFilmstrip` | Neighbours of the current photo | Current (2 px ring), flag marks, *Edited* mark, failed preview (compact `PreviewFallback`, a video's with `VideoMark`) |
 
 ### 4.6 Feedback
 
