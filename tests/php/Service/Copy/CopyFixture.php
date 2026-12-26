@@ -20,6 +20,7 @@ use OCA\Honeycomb\Service\Files\UserFolderResolver;
 use OCA\Honeycomb\Service\Files\UserPhotos;
 use OCA\Honeycomb\Service\Settings\SettingsService;
 use OCA\Honeycomb\Service\Support\LockWait;
+use OCA\Honeycomb\Tests\Service\FakeActor;
 use OCA\Honeycomb\Tests\Service\FakeClock;
 use OCA\Honeycomb\Tests\Service\FakeCopyJobStore;
 use OCA\Honeycomb\Tests\Service\FakeFlagStore;
@@ -35,6 +36,7 @@ use Psr\Log\NullLogger;
 
 /** The copy services over alice's in-memory files, a job list that only queues, and the job runner run by hand. */
 trait CopyFixture {
+	use FakeActor;
 	use ProtectsOriginals;
 	use FakeTree;
 
@@ -101,11 +103,21 @@ trait CopyFixture {
 
 	private function runner(): CopyRunner {
 		$users = $this->createStub(IUserManager::class);
-		$users->method('get')->willReturnCallback(fn (string $userId): ?IUser => $userId === 'alice' && !$this->aliceGone ? $this->treeUser() : null);
+		$users->method('get')->willReturnCallback(fn (string $userId): ?IUser => match (true) {
+			$userId === 'alice' && !$this->aliceGone => $this->treeUser(),
+			$userId === 'bob' => $this->bob(),
+			default => null,
+		});
 		$lockWait = new LockWait(new FakeClock());
 		$copier = new PhotoCopier($this->photos(), $this->store(), new ConflictCheck($this->treeTrashBin(), $this->originalsGuard(), $this->store()), new CopiedDecisions($this->flags()), $lockWait, $this->fileAudit(), $this->clock(), new NullLogger());
 		$undo = new CopyUndo($this->store(), $this->treeTrashBin(), $lockWait, $this->fileAudit(), new NullLogger());
-		return new CopyRunner($this->store(), $users, $this->photos(), $copier, $undo, $this->library(), $this->clock());
+		return new CopyRunner($this->store(), $users, $this->photos(), $copier, $undo, $this->library(), $this->clock(), $this->actingUser());
+	}
+
+	private function bob(): IUser {
+		$bob = $this->createStub(IUser::class);
+		$bob->method('getUID')->willReturn('bob');
+		return $bob;
 	}
 
 	/** Runs the queued jobs as core's job runner does: each is taken off the list, then run; until none is left. */
