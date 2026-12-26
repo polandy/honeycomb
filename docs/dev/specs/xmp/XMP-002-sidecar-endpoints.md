@@ -35,7 +35,9 @@ program writing the storage directly): `IStorage::hasUpdated()` against the cach
 `storage_mtime`, or a storage mtime older than it. When so, the file is rescanned: the lookup then
 answers the storage's bytes with the fresh ETag, size and mtime, and the save answers `changed`
 without writing. A new sidecar's name is also asked of the storage, so a file only the storage
-knows is never replaced. A change between the check and the write is not detected.
+knows is never replaced. A new sidecar is created under the lock on names that moves take (ADR
+0018), after one more look in the file cache. A change to an existing sidecar between the check and
+the write is not detected.
 
 | Result | Lookup | Save |
 |---|---|---|
@@ -46,7 +48,7 @@ knows is never replaced. A change between the check and the write is not detecte
 | `tooLarge` | Over 1 MiB | – |
 | `deferred` | Left out to keep the answer within 16 MiB; ask again (XMP-002.20) | – |
 | `notPermitted` | The user may not read it | The user may not update it; for a new one, create files in its folder |
-| `locked` | Locked by another process | Locked by another process |
+| `locked` | Locked by another process | Locked by another process; for a new one, another request still holds its name after 10 s |
 | `noSpace` | – | The storage or the owner's quota is full, by its free space or the error (ADR 0040) |
 | `failed` | Any other storage error (`OCP\Files`), logged as a warning | Any other storage error (`OCP\Files`), logged as a warning |
 
@@ -220,6 +222,14 @@ Withdrawn by ADR 0040 (M8 PR 3); an existing sidecar is overwritten without vers
   `deferred` without bytes; the client asks for those again in its next request, and a sidecar
   `deferred` again in a request of its own answers `failed`
 
+### XMP-002.21 – A new sidecar never replaces one created after the check
+
+- **Given** a new sidecar's path that was free when the save checked it
+- **When** another request creates that file before the save writes it
+- **Then** it answers `changed`, the file keeps its bytes and the other sidecars of the request are
+  saved
+- A name another request still holds after 10 s answers `locked` and nothing is created
+
 ## Out of scope
 
 - When the client reads and writes sidecars: [XMP-003](XMP-003-sidecars-in-the-cull.md).
@@ -241,3 +251,4 @@ Withdrawn by ADR 0040 (M8 PR 3); an existing sidecar is overwritten without vers
 | 2026-12-05 | A sidecar changed on the storage behind the file cache is noticed (.15–.17, arch review H04) |
 | 2026-12-06 | The stored size is verified after a save (.18, arch review H08, ADR 0080) |
 | 2026-12-06 | The bytes of one request are capped at 16 MiB; a lookup defers the rest (.19, .20, arch review H13) |
+| 2026-12-26 | A new sidecar is created under the lock on names, so one created after the check is not replaced (.21, ADR 0018) |

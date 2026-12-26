@@ -100,7 +100,9 @@ rename of an Immich part (ADR 0102) — goes through one guard, `NameLock`:
 - A taken name answers `exists`, and the picture moves back. A move back whose old path was taken
   leaves its file where it is, reported there, or under its temporary name (MOVE-002.15).
 
-A new sidecar beside a photo (`SidecarWriter`) does not take the guard yet (`TODO.md`).
+A new sidecar beside a photo (`SidecarWriter`) is created through the guard too; a taken name
+answers `changed` there
+([XMP-002.21](../specs/xmp/XMP-002-sidecar-endpoints.md#xmp-00221--a-new-sidecar-never-replaces-one-created-after-the-check)).
 
 What stays: a program that does not take this lock (a sync client, a camera upload, another app)
 can still create the name in the milliseconds between the look and the rename, and core then

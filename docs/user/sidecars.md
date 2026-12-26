@@ -57,7 +57,8 @@ scan of the folder.
 - **While honeycomb writes.** honeycomb checks that a sidecar is still the one it read just before
   it replaces it. If digiKam or a sync changed it in between, honeycomb reads it again, merges your
   change into it and saves once more, without asking. If it changed yet again, the write fails
-  with *The sidecar changed again while honeycomb wrote it*.
+  with *The sidecar changed again while honeycomb wrote it*. A sidecar honeycomb is about to create is
+  not written over one that another honeycomb tab or device created in the meantime.
 - **Between two culls.** When you open a folder set, honeycomb takes over the decisions in the
   sidecars of photos it has no decision for yet. For a photo you already decided, honeycomb
   remembers which version of each sidecar it last wrote or read. If digiKam changed the pick,
