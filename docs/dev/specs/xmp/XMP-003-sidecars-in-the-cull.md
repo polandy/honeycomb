@@ -448,8 +448,8 @@ Withdrawn by ADR 0040 (M8 PR 6); the flag lives in the database, .34 to .38 repl
 - **Then** the RAW's row records the ETag of `IMG_0001.NEF.xmp` and the JPEG's that of
   `IMG_0001.xmp`, by the save itself, so a flag given after a save whose answer never came is still
   there at the next visit; only a member the save did not record, such as one without a row yet, or
-  one with a flag save or an older ETag record still open, is recorded in a request of its own after that flag save, whose
-  failure is logged and changes nothing shown
+  one with a flag save or an older ETag record still open, is recorded in a request of its own after
+  those, whose failure is logged and changes nothing shown
 
 ### XMP-003.46 – A visit records the ETag of a sidecar that agrees
 
