@@ -40,6 +40,8 @@ function flowOf(extra: Partial<CopyFlowContext> = {}, settings = {}) {
 		job: { active: computed(() => false), follow },
 		toast: vi.fn(),
 		error: vi.fn(),
+		flush: async () => {},
+		current: (picture) => picture,
 		...extra,
 	} satisfies CopyFlowContext
 	return { flow: useCopyFlow(context), context, follow }

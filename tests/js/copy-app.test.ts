@@ -8,7 +8,10 @@ import { describe, expect, it, vi } from 'vitest'
 import { useAppCopy } from '../../src/copy/copy-app.ts'
 import { DEFAULT_SETTINGS } from '../../src/logic/settings.ts'
 import { useJobs } from '../../src/shared/jobs.ts'
-import { copyJobOf, counts, PAIR, SINGLE } from './copy-fixtures.ts'
+import { copyJobOf, counts, PAIR, PROBE, SINGLE } from './copy-fixtures.ts'
+import { listingEntry } from './logic/listing-entries.ts'
+
+const CREATED = listingEntry(14, '/In/B.JPG.xmp')
 
 /** The app's copy over fakes, its storage a plain map. */
 function appCopy(list = async () => [] as ReturnType<typeof copyJobOf>[], set: FolderSet | null = null) {
@@ -35,6 +38,8 @@ function appCopy(list = async () => [] as ReturnType<typeof copyJobOf>[], set: F
 		openFolder: vi.fn(),
 		folderSet: () => set,
 		reload: vi.fn(),
+		flush: vi.fn(async () => {}),
+		current: (picture: typeof PAIR) => (picture === SINGLE ? { ...SINGLE, sidecars: [CREATED] } : picture),
 	}
 	const jobs = useJobs()
 	return { ...useAppCopy(deps as never, jobs), deps, jobs, store }
@@ -68,6 +73,20 @@ describe('useAppCopy', () => {
 		expect(job.failed.value).toEqual([{ id: 4, name: 'B.JPG', reason: 'File is gone or no longer a photo; reload the folder' }])
 		expect(job.actions.value).toContain('retry')
 		expect(flow.retryable(job.job.value)).toBe(true)
+	})
+	// spec: MOVE-006.37
+	it('copies a photo with the sidecar honeycomb created since the folder was listed', async () => {
+		const { flow, deps } = appCopy()
+		deps.api.probe.mockResolvedValue(PROBE)
+		deps.api.start.mockResolvedValue(copyJobOf({ state: 'done' }))
+		flow.open([SINGLE])
+		flow.choose('/Sorted')
+		await flushPromises()
+
+		await flow.confirm()
+
+		expect(deps.flush).toHaveBeenCalledOnce()
+		expect(deps.api.start.mock.calls[0]![0].pictures).toEqual([{ files: [{ fileId: 4, etag: 'etag-4', kind: 'rendered' }, { fileId: 14, etag: 'etag-14', kind: 'sidecar' }] }])
 	})
 	// spec: MOVE-006.36
 	it.each([
