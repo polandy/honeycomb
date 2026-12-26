@@ -13,6 +13,19 @@ fi
 
 schema=$FIXTURES/honeycomb-$version.json
 rows=$FIXTURES/release-$version.php
+# Rows files of no released schema: written before the release had its number.
+released=$(find "$FIXTURES" -name 'honeycomb-*.json' ! -name "honeycomb-$version.json" | sed -E 's/.*honeycomb-(.*)\.json/\1/' | sort -V)
+previous=$(tail -n 1 <<<"$released")
+pending=$(find "$FIXTURES" -name 'release-*.php' ! -name "release-$version.php" | sed -E 's/.*release-(.*)\.php/\1/' | { cat; echo "$previous"; } | sort -Vu | awk -v last="$previous" 'seen {print} $0 == last {seen = 1}')
+if [ -n "$pending" ]; then
+  if [ -f "$rows" ] || [ "$(wc -l <<<"$pending")" -gt 1 ]; then
+    echo "Release $version has more than one rows file: fold $(sed "s#.*#$FIXTURES/release-&.php#" <<<"$pending" | paste -sd ' ') into $rows by hand (docs/dev/releasing.md)."
+    exit 1
+  fi
+  mv "$FIXTURES/release-$pending.php" "$rows" || exit 1
+  echo "Renamed $FIXTURES/release-$pending.php to $rows."
+fi
+
 if [ -f "$schema" ] && [ -f "$rows" ]; then
   echo "Fixtures of release $version already exist."
   exit 0
@@ -23,7 +36,6 @@ if [ -f "$rows" ]; then
   echo "$schema"
   exit 0
 fi
-previous=$(find "$FIXTURES" -name 'honeycomb-*.json' ! -name "honeycomb-$version.json" | sed -E 's/.*honeycomb-(.*)\.json/\1/' | sort -V | tail -n 1)
 if [ -z "$previous" ] || ! cmp -s "$schema" "$FIXTURES/honeycomb-$previous.json"; then
   echo "Release $version changes the schema: write $rows by hand (migrations and one row per table, docs/dev/releasing.md)."
   exit 1

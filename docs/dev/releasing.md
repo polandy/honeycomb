@@ -122,16 +122,19 @@ When the release changed the schema, the workflow commits the schema file, fails
 tests/fixtures/schema/release-<version>.php by hand" and the pull request stays red until you add
 that file on its branch (the one case a person writes it: migrations and rows cannot be derived).
 A rows file that already exists (landed on `main` before the release) is kept; the workflow then
-writes only the schema file and passes.
+writes only the schema file and passes. One named for another unreleased number (release-please chose
+a different one) is renamed to the released version. With more than one unreleased rows file the
+workflow fails and names them: fold them into `release-<version>.php` by hand.
 To run the script by hand, run `scripts/release-fixture-write.sh` on the pull request branch.
 
 A pull request that adds or changes a migration writes that fixture itself, in the same pull
 request: `scripts/release-fixture-pr.sh` (the `Convention gates` job, pull requests only) fails
 with "write tests/fixtures/schema/release-<next>.php by hand" while no release after the manifest's
 version has a `release-<version>.php`, and while a migration of the pull request is missing from
-those files. `<next>` is the manifest's minor version plus one; a second schema pull request in the
-same release adds its migration and rows to the same file (any pending version counts, so a
-`fix` release may use a patch version). The release workflow's check above stays as the backstop.
+those files. `<next>` is the manifest's minor version plus one, a provisional name: the release
+workflow renames the file to the number release-please chooses. A second schema pull request in the
+same release adds its migration and rows to the same file (any pending version counts). The release
+workflow's check above stays as the backstop.
 
 A fixture is never edited afterwards once its release is tagged. Run
 `scripts/php-db-tests.sh --filter SchemaUpgradeTest` (with `HONEYCOMB_DB=mariadb` or `postgres` for

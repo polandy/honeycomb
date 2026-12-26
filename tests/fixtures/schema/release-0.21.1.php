@@ -7,7 +7,7 @@ declare(strict_types=1);
 
 $previous = require __DIR__ . '/release-0.21.0.php';
 
-/** Pending, to be folded into the next release's file (TODO.md): added the table `honeycomb_selfolders_ahead` and the column `worked_at` of `honeycomb_selfolders_folders` (000222): the rows of its predecessor, with a file read ahead and the time a scan last worked. */
+/** Added the table `honeycomb_selfolders_ahead` and the column `worked_at` of `honeycomb_selfolders_folders` (000222): the rows of its predecessor, with a file read ahead and the time a scan last worked. */
 return [
 	'migrations' => [...$previous['migrations'], '000222Date20261226130000'],
 	'rows' => [
