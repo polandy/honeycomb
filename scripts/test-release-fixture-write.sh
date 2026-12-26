@@ -57,7 +57,7 @@ pending() {
   local version=$1 base=$2
   shift 2
   {
-    printf "<?php\n\n// SPDX-License-Identifier: AGPL-3.0-or-later\n\ndeclare(strict_types=1);\n\n\$previous = require __DIR__ . '/release-%s.php';\n\n/** Pending. */\n" "$base"
+    printf "<?php\n\n// A header line.\n\ndeclare(strict_types=1);\n\n\$previous = require __DIR__ . '/release-%s.php';\n\n/** Pending. */\n" "$base"
     step return "$@"
   } >"$fixtures/release-$version.php"
 }
