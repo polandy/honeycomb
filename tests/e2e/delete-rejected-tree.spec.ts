@@ -3,14 +3,16 @@
 import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
 import { putSettings, resetViewState } from './cull.ts'
-import { apiHeaders, createFolder, exists, JPEG, RAW, upload } from './files.ts'
+import { apiHeaders, createFolder, entryCount, JPEG, RAW, upload } from './files.ts'
 import { rejectsRunEnded } from './run-ends.ts'
 import { deleteUser, logIn, occ } from './server.ts'
 
 const API = '/index.php/apps/honeycomb/api/v1'
 const ROOT = '/Library'
-/** Pairs per folder: RAW + JPEG + XMP sidecar each, in a tree two levels deep; the last folder holds a lone JPEG. */
-const PAIRS: Record<string, number> = { Trip: 0, 'Trip/Day 1': 6, 'Trip/Day 2/Morning': 6, 'Trip/Day 3': 6 }
+/** Pairs per folder (RAW + JPEG + XMP sidecar), two levels deep; with the lone JPEG on top, more than one chunk of 10 pictures. */
+const PAIRS: Record<string, number> = { 'Trip/Day 1': 4, 'Trip/Day 2/Morning': 4, 'Trip/Day 3': 4 }
+/** What each folder still holds once every file is gone: its subfolders. */
+const LEFT: Record<string, number> = { Library: 1, 'Library/Trip': 3, 'Library/Trip/Day 1': 0, 'Library/Trip/Day 2': 1, 'Library/Trip/Day 2/Morning': 0, 'Library/Trip/Day 3': 0 }
 const SINGLE = 'Library/Top.jpg'
 const UPLOADS_AT_ONCE = 10
 
@@ -38,9 +40,10 @@ test('a delete of rejected RAW+JPEG pairs in nested folders moves every file to 
 	await createFolder(page, 'Library/Trip/Day 2/Morning', user.username)
 	await createFolder(page, 'Library/Trip/Day 3', user.username)
 	const files: [string, Buffer][] = [[SINGLE, JPEG]]
-	for (const [folder, pairs] of Object.entries(PAIRS)) {
+	for (const [at, [folder, pairs]] of Object.entries(PAIRS).entries()) {
 		for (let index = 1; index <= pairs; index++) {
-			const base = `Library/${folder}/IMG_${String(index).padStart(4, '0')}`
+			// A name of its own per folder: the server makes a second file of one name wait for the next second.
+			const base = `Library/${folder}/IMG_${at}${String(index).padStart(3, '0')}`
 			files.push([`${base}.cr3`, RAW], [`${base}.jpg`, JPEG], [`${base}.cr3.xmp`, Buffer.from('<x:xmpmeta xmlns:x="adobe:ns:meta/"/>')])
 		}
 	}
@@ -59,13 +62,13 @@ test('a delete of rejected RAW+JPEG pairs in nested folders moves every file to 
 	await list.getByRole('button', { name: 'Delete rejected…' }).click()
 	const dialog = page.getByRole('dialog', { name: 'Delete rejected photos' })
 	await dialog.getByRole('button', { name: 'Continue' }).click()
-	await dialog.getByRole('button', { name: 'Continue: delete 19' }).click()
+	await dialog.getByRole('button', { name: 'Continue: delete 13' }).click()
 	const ended = rejectsRunEnded(page)
-	await dialog.getByRole('button', { name: 'Move 55 files to trash' }).click()
+	await dialog.getByRole('button', { name: 'Move 37 files to trash' }).click()
 
 	await ended
-	await expect(page.getByRole('button', { name: /^Moved 19 photos to trash\./ })).toBeVisible()
-	for (const path of paths) {
-		expect(await exists(page, path, user.username), path).toBe(false)
+	await expect(page.getByRole('button', { name: /^Moved 13 photos to trash\./ })).toBeVisible()
+	for (const [folder, left] of Object.entries(LEFT)) {
+		expect(await entryCount(page, folder, user.username), folder).toBe(left)
 	}
 })
