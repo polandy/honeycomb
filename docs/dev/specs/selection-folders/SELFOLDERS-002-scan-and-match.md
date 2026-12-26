@@ -106,8 +106,9 @@ needs it first; a later level and another selection folder use what was read.
 - **A request that does not get through.** When *Pause*, *Resume* or *Stop* does not reach the server,
   the control goes back and an error toast says so: "Could not pause the scan. Try again."
 - **Until *Dismiss*.** An ended scan stays in the job list on every device until the user dismisses
-  it on one; the preview stays. A page that is open elsewhere looks at the run again when it is shown
-  again (the tab turns visible) and then takes the row away, or takes over a scan started meanwhile. A run whose user or whose every folder is gone is forgotten.
+  it on one; the preview stays. A page that is open elsewhere looks at the run again when it is
+  shown again (the tab turns visible) and then takes the row away, or takes over a scan started
+  meanwhile. A run whose user or whose every folder is gone is forgotten.
 
 - **Passes**, in order, each with its count from the first frame: *Reading the copies* (document ids
   and EXIF keys of every copy, and its content hash), then per level *Searching* (the same of the
