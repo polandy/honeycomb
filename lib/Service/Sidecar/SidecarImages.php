@@ -10,7 +10,6 @@ namespace OCA\Honeycomb\Service\Sidecar;
 use OCA\Honeycomb\Domain\PhotoFiles;
 use OCP\Files\File;
 use OCP\Files\Folder;
-use OCP\Files\Node;
 use OCP\Files\NotFoundException;
 
 /** The images sidecars belong to, for one save: each folder is listed at most once. */
@@ -24,24 +23,22 @@ final class SidecarImages {
 	 */
 	public function of(Folder $folder, string $sidecarName): array {
 		$withoutExtension = substr($sidecarName, 0, -strlen('.xmp'));
-		$names = $folder->nodeExists($withoutExtension) ? [$withoutExtension] : $this->namesByBaseName($folder)[strtolower($withoutExtension)] ?? [];
-		$images = [];
-		foreach ($names as $name) {
-			// Read one by one: a folder listing adds UPDATE to a file shared alone.
-			$image = self::nodeOf($folder, $name);
-			if ($image instanceof File && self::isImage($image)) {
-				$images[] = $image;
-			}
+		$named = self::imageOf($folder, $withoutExtension);
+		if ($named !== null) {
+			return [$named];
 		}
-		return $images;
+		// Read one by one: a folder listing adds UPDATE to a file shared alone.
+		$images = array_map(static fn (string $name): ?File => self::imageOf($folder, $name), $this->namesByBaseName($folder)[strtolower($withoutExtension)] ?? []);
+		return array_values(array_filter($images));
 	}
 
-	private static function nodeOf(Folder $folder, string $name): ?Node {
+	private static function imageOf(Folder $folder, string $name): ?File {
 		try {
-			return $folder->get($name);
+			$node = $folder->get($name);
 		} catch (NotFoundException) {
 			return null;
 		}
+		return $node instanceof File && self::isImage($node) ? $node : null;
 	}
 
 	/** @return array<string, list<string>> */
