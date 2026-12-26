@@ -14,10 +14,11 @@ import { COPY_CONFLICT, COPY_WHAT, copyConflicts, copyIsBig, copyRequest, planCo
 import { isOutsideLibrary } from '../logic/library-roots.ts'
 import { inViewOrder } from '../logic/move-candidates.ts'
 import { addRecent, targetChips, toggleFavourite as toggled } from '../logic/move-targets.ts'
+import { FlagsStillSavingError } from '../logic/timed-request.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
 import { logger } from '../shared/logger.ts'
 import { COPY_FOLLOW_FAILED, COPY_RETRY_FAILED } from './copy-job.ts'
-import { copyRefusedText, copyRunsText } from './copy-text.ts'
+import { copyRefusedText, copyRunsText, copyWaitsText } from './copy-text.ts'
 
 type Pictures = readonly Picture<ListingEntry>[]
 
@@ -35,6 +36,10 @@ export interface CopyFlowContext {
 	readonly job: Pick<CopyJobState, 'active' | 'follow'>
 	readonly toast: (message: string, action?: ToastAction | null) => void
 	readonly error: (message: string) => void
+	/** Writes the waiting sidecars and waits for every write in flight (XMP-003.30). */
+	readonly flush: () => Promise<void>
+	/** The picture with its sidecars as honeycomb last saved them since the listing (MOVE-006.37). */
+	readonly current: (picture: Picture<ListingEntry>) => Picture<ListingEntry>
 }
 
 /** The ids of the files of the photos that failed in a job. */
@@ -45,6 +50,7 @@ function failedIds(job: CopyJob): Set<number> {
 /** The copy dialog: the destination, what to copy, the start and the retry of failed photos (MOVE-006.26 to .36). */
 export function useCopyFlow(context: CopyFlowContext) {
 	const pictures = shallowRef<Pictures | null>(null)
+	const latest = shallowRef<Pictures>([])
 	const step = ref<1 | 2>(1)
 	const scope = ref<CopyScope>(COPY_SCOPE.LIBRARY)
 	const target = ref<string | null>(null)
@@ -58,10 +64,15 @@ export function useCopyFlow(context: CopyFlowContext) {
 
 	/** Says why the server refused or failed, in the user's words. */
 	function refused(error: unknown) {
-		context.error(copyRefusedText(error instanceof CopyRefusedError ? error : new CopyRefusedError('')))
+		context.error(error instanceof FlagsStillSavingError ? copyWaitsText() : copyRefusedText(error instanceof CopyRefusedError ? error : new CopyRefusedError('')))
 	}
 
-	const plan = computed(() => planCopy(pictures.value ?? [], what.value))
+	/** Takes in honeycomb's sidecar saves since the listing; the dialog keeps the pictures it opened on (MOVE-006.37). */
+	function refresh() {
+		latest.value = (pictures.value ?? []).map((picture) => context.current(picture))
+	}
+
+	const plan = computed(() => planCopy(latest.value, what.value))
 	const roots = computed(() => context.settings().libraryRoots)
 	const conflicts = computed(() => copyConflicts(plan.value, probe.value?.existing ?? []))
 	const chips = computed(() => targetChips(context.settings().moveFavourites, context.settings().moveRecent))
@@ -114,6 +125,7 @@ export function useCopyFlow(context: CopyFlowContext) {
 			return
 		}
 		pictures.value = inViewOrder(chosen, context.view())
+		refresh()
 		step.value = 1
 		what.value = COPY_WHAT.WHOLE
 		conflict.value = COPY_CONFLICT.SUFFIX
@@ -145,8 +157,10 @@ export function useCopyFlow(context: CopyFlowContext) {
 		}
 		busy.value = true
 		const to = target.value!
-		const big = copyIsBig(plan.value.files)
 		try {
+			await context.flush()
+			refresh()
+			const big = copyIsBig(plan.value.files)
 			const job = await context.start({ target: to, what: what.value, conflict: conflict.value, permanent: permanent.value, pictures: copyRequest(plan.value) })
 			context.updateSettings({ moveRecent: addRecent(context.settings().moveRecent, to) })
 			if (big) {
@@ -166,11 +180,13 @@ export function useCopyFlow(context: CopyFlowContext) {
 
 	/** Copies the failed photos of an ended job again, in a new job of the same target and rule (MOVE-006.34). */
 	async function retry(ended: CopyJob) {
-		const again = planCopy(retryPictures(context.view(), failedIds(ended)), ended.what)
-		if (again.sent.length === 0) {
+		const failed = retryPictures(context.view(), failedIds(ended))
+		if (planCopy(failed, ended.what).sent.length === 0) {
 			return
 		}
 		try {
+			await context.flush()
+			const again = planCopy(failed.map((picture) => context.current(picture)), ended.what)
 			const job = await context.start({ target: ended.target, what: ended.what, conflict: ended.conflict, permanent: false, pictures: copyRequest(again) })
 			fireAndLog(context.job.follow(job, { quiet: false }), COPY_FOLLOW_FAILED)
 		} catch (error) {
@@ -182,6 +198,7 @@ export function useCopyFlow(context: CopyFlowContext) {
 	/** Closes the dialog. */
 	function close() {
 		pictures.value = null
+		refresh()
 		probes++
 		probing.value = false
 	}

@@ -425,6 +425,17 @@ the failed ones in a new job.
   job bar stands above its row and covers none of its buttons; on a phone it never covers the
   grid's end row either (BROWSE-003.28)
 
+### MOVE-006.37 – honeycomb's own sidecar writes are copied too
+
+- **Given** chosen photos whose existing sidecar honeycomb saved and whose missing sidecar it
+  created since the folder was listed, the last write still waiting or its decision save still on
+  the way
+- **When** the user confirms *Copy…*, or taps *Try again* on the photos that failed
+- **Then** the waiting write lands first, each saved sidecar is sent with the ETag of its last save
+  and a created one goes with its photo, so the copies hold the ratings, labels and tags just
+  given; when the decision saves do not answer in time, nothing is copied and an error says *Your
+  flags are still saving, so nothing was copied. Try again in a moment.*
+
 ## UI decisions
 
 - **Conflict names** follow the server's rule (*IMG_1 (2).JPG*, *IMG_1 (3).JPG*), so the preview
@@ -451,3 +462,4 @@ the failed ones in a new job.
 | 2026-12-15 | Server part: endpoints, the job table and the job runner (ADR 0112) |
 | 2026-12-16 | `replace` never trashes a source of the job (`source`); a job whose user is gone fails (`userGone`); the resume's crash window |
 | 2026-12-16 | The UI: *Copy…* in the bar, the two-step dialog, the job strip and panel, *Undo* and *Try again* (MOVE-006.26–.36) |
+| 2026-12-26 | A copy waits for honeycomb's own sidecar writes and sends the sidecars as last saved or created (.37) |

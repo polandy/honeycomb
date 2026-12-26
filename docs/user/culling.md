@@ -342,7 +342,8 @@ does not show copies outside the library, so open the folder in *Files*. A folde
 files in says *Read only* and cannot be copied to. **What to copy:** *Whole photos*, *RAW only* or
 *JPEG only*, with the number of files and their size, the photos that have no file of your choice,
 and, when the folder holds a name already, *Add suffix* (`IMG_0412 (2).JPG`), *Skip* or *Replace*
-(the old file goes to the trash bin). Press *Copy N files*.
+(the old file goes to the trash bin). Press *Copy N files*. *Whole photos* and *RAW only* take the
+sidecars along, with the ratings, labels and tags you have just given.
 
 Nextcloud does the copying on the server, so you may close or reload the page; a photo is copied
 whole or not at all. Fewer than 20 files finish while the dialog waits and a message follows; more
