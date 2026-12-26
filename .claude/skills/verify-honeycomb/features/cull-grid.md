@@ -85,7 +85,7 @@ Unflagged and Rejected filters (specs GRID-001, LISTING-003).
   by `tests/e2e/edit-foreign.spec.ts`.
 - The copies and similar chip in the loupe title row (LOUPE-001.44): not part of the journey,
   covered by `tests/e2e/loupe-lookalikes.spec.ts`
-- The read-only group view the chip, `S` and *More › Copies and similar…* open (copy rows, similar
+- The group view the chip, `S` and *More › Copies and similar…* open (copy rows, similar
   cards, scope chips kept per device, 24 then *Show more*, roving focus, `Esc` back;
   LOUPE-005.6–.12), with *n photos not compared yet* and *Compare them* for photos without a hash:
   not part of the journey, covered by `tests/e2e/loupe-lookalike-group.spec.ts`
