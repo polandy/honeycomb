@@ -9,7 +9,6 @@ import { describe, expect, it, vi } from 'vitest'
 import { effectScope } from 'vue'
 import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwitch'
 import FolderTree from '../../../src/components/FolderTree.vue'
-import RunProgress from '../../../src/components/RunProgress.vue'
 import FolderDetail from '../../../src/selection-folders/components/FolderDetail.vue'
 import { SelectionFoldersView, useSelectionFolders } from '../../../src/selection-folders/register.ts'
 import { useJobs } from '../../../src/shared/jobs.ts'
@@ -44,6 +43,7 @@ function fakeApi(overrides: Partial<SelectionFoldersApi> = {}) {
 		logTagRun: async () => ({ runId: 'run1', folders: [], startedAt: 1, entries: [] }),
 		removedTagRun: async () => ({ runId: 'run1', folders: [], startedAt: 1, entries: [] }),
 		latestTagRun: async () => null,
+		places: async () => new Map(),
 		move: async () => Promise.reject(new Error('unused')),
 		trashFolder: async () => Promise.reject(new Error('unused')),
 		emptyFolders: async () => [],
@@ -211,7 +211,9 @@ describe('the scan on the page', () => {
 		await button(wrapper, 'Scan 2 folders').trigger('click')
 		await flushPromises()
 		expect(calls).toEqual(['start 200,100'])
-		expect(wrapper.findComponent(RunProgress).props()).toMatchObject({ done: 3, total: 3, text: 'Reading the copies 3 of 3 photos…' })
+		expect(wrapper.find('[data-scan-run] [data-step-text]').text()).toBe('Reading the copies 3 of 3 photos…')
+		expect(wrapper.find('[data-scan-run] [role="progressbar"]').attributes('aria-valuetext')).toBe('3 of 3 photos')
+		expect(wrapper.find('[data-scan-run] [data-running]').exists()).toBe(true)
 		expect(wrapper.text()).toContain('DocumentID 1 · Content hash 1 · EXIF 0 · Left 1')
 		expect(button(wrapper, 'Keep culling').exists()).toBe(true)
 		expect(wrapper.find('[data-close-window]').text()).toBe('The scan runs on the server. You can close this window.')
@@ -220,7 +222,8 @@ describe('the scan on the page', () => {
 		expect(button(wrapper, 'Pausing…').attributes('aria-disabled')).toBe('true')
 		release(paused)
 		await flushPromises()
-		expect(wrapper.findComponent(RunProgress).props('text')).toBe('Paused')
+		expect(wrapper.find('[data-scan-run] [data-step-text]').text()).toBe('Paused')
+		expect(wrapper.find('[data-scan-run] [data-running]').exists()).toBe(false)
 		expect(wrapper.find('[data-close-window]').exists()).toBe(false)
 		await button(wrapper, 'Resume').trigger('click')
 		await flushPromises()
@@ -228,6 +231,7 @@ describe('the scan on the page', () => {
 		await flushPromises()
 
 		expect(module.scan.status.value).toBe('done')
+		expect(wrapper.find('[data-scan-run] [data-step-text]').text()).toBe('Scanned 3 photos')
 		expect(wrapper.find('[data-totals]').text()).toContain('2 folders · 5 photos')
 		expect(button(wrapper, 'Scan again').exists()).toBe(true)
 	})
@@ -275,6 +279,7 @@ describe('the scan on the page', () => {
 		await flushPromises()
 
 		expect(module.scan.broken.value).toBe('failed')
+		expect(wrapper.find('[data-scan-run] [data-step-text]').text()).toBe('The scan failed at 4 of 10 photos.')
 		expect(wrapper.find('[data-interrupted-scan]').text()).toContain('The scan failed at 4 of 10 photos.')
 	})
 
@@ -293,9 +298,9 @@ describe('the scan on the page', () => {
 		const running = scanStatus({ pass: 'copies', done: false, scannedAt: null, passes: { library: { done: 0, total: 9 }, copies: { done: 2, total: 9 }, match: { done: 0, total: 9 } } })
 		const { wrapper } = await mountView(fakeApi({ current: async () => running, latest: async () => ({ ...latest(), scan: running }), run: () => new Promise(() => undefined) }).api)
 
-		expect(wrapper.findComponent(RunProgress).props()).toMatchObject({ done: 2, total: 9 })
-		expect(button(wrapper, 'Pause').exists()).toBe(true)
-		expect(button(wrapper, 'Scan again')).toBeUndefined()
+		expect(wrapper.find('[data-scan-run] [role="progressbar"]').attributes('aria-valuetext')).toBe('2 of 9 photos')
+		expect(button(wrapper, 'Pause').element.closest('[inert]')).toBeNull()
+		expect(button(wrapper, 'Scan again').element.closest('[inert]')).not.toBeNull()
 	})
 })
 

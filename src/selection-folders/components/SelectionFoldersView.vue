@@ -4,7 +4,6 @@
 -->
 <script setup lang="ts">
 import type { Folder } from '../../api/index.ts'
-import type { RunState } from '../../shared/feedback.ts'
 import type { SelectionFolders } from '../register.ts'
 import type { FolderChanges } from '../selection-folders-api.ts'
 
@@ -17,22 +16,20 @@ import PageTitleRow from '../../components/PageTitleRow.vue'
 import EmptyFolderConfirm from './EmptyFolderConfirm.vue'
 import FolderDetail from './FolderDetail.vue'
 import FolderList from './FolderList.vue'
-import MoveRunPanel from './MoveRunPanel.vue'
 import ResultCard from './ResultCard.vue'
 import ScanRunPanel from './ScanRunPanel.vue'
 import ScopeScreen from './ScopeScreen.vue'
 import StepFooter from './StepFooter.vue'
 import TagConfirm from './TagConfirm.vue'
-import TagRunPanel from './TagRunPanel.vue'
 import TrashConfirm from './TrashConfirm.vue'
-import TrashRunPanel from './TrashRunPanel.vue'
 import TripMoveConfirm from './TripMoveConfirm.vue'
-import { jobStatusText } from '../../shared/feedback-text.ts'
 import { logger } from '../../shared/logger.ts'
-import { tip } from '../../shared/tooltip-flow.ts'
+import { blockedTip, tip } from '../../shared/tooltip-flow.ts'
 import { folderState, resolvedIds, resultCard } from '../folder-state.ts'
+import { nextStepText, restingText, useFooterRun } from '../footer-status.ts'
 import { previewOf, withFolder, withPairFlags } from '../preview-model.ts'
-import { backText, chooseFoldersText, introText, keepCullingText, latestFailedText, notSavedText, pageTitle, progressText, scanAgainText, scannedText, tryAgainText } from '../selection-folders-text.ts'
+import { noTagsToRemoveText, stillRunningText } from '../selection-folders-step-text.ts'
+import { backText, chooseFoldersText, introText, keepCullingText, latestFailedText, notSavedText, pageTitle, removeTagsText, scanAgainText, scannedText, tryAgainText } from '../selection-folders-text.ts'
 import { tagPlan } from '../tag-plan.ts'
 import { step2Unlocked, trashPlan } from '../trash-plan.ts'
 import { movePlan } from '../trip-move-plan.ts'
@@ -48,11 +45,7 @@ const emit = defineEmits<{
 	back: []
 }>()
 
-const scan = props.module.scan
-const tagging = props.module.tagging
-const trashing = props.module.trashing
-const moving = props.module.moving
-const api = props.module.api
+const { scan, tagging, trashing, moving, api, facts } = props.module
 /** The user chose the scope screen over the last scan's preview. */
 const choosing = ref(false)
 const openFolderId = ref<number | null>(null)
@@ -80,40 +73,49 @@ const targets = ref<ReadonlyMap<number, string>>(new Map())
 
 const active = computed(() => ['running', 'pausing', 'paused', 'stopping'].includes(scan.status.value))
 const preview = computed(() => (scan.latest.value === null ? null : previewOf(scan.latest.value)))
+const folders = computed(() => preview.value?.folders ?? [])
+const showSkeleton = computed(() => scan.load.value === 'loading' && scan.latest.value === null && !active.value)
+const showLoadFailed = computed(() => scan.load.value === 'failed' && !active.value)
 const hasScan = computed(() => (scan.latest.value?.scan ?? null) !== null)
 const showScope = computed(() => !active.value && (choosing.value || !hasScan.value || props.module.scopeStart.value !== null))
 const scopeSettled = computed(() => !showScope.value || props.module.scopeStart.value === null || scopeStarted.value || scan.loadFailed.value)
-const plan = computed(() => tagPlan(preview.value?.folders ?? []))
+const settled = computed(() => scan.load.value !== 'loading' && !props.module.handingOff.value && !titleFocus.pending.value && scopeSettled.value)
+const plan = computed(() => tagPlan(folders.value))
 const taggingBusy = computed(() => tagging.status.value === 'running' || tagging.status.value === 'stopping')
 const trashBusy = computed(() => trashing.status.value === 'running' || trashing.status.value === 'stopping')
-const trashList = computed(() => trashPlan(preview.value?.folders ?? [], tagging.run.value, new Set(tagging.failedIds.value)))
-const unlocked = computed(() => step2Unlocked(preview.value?.folders ?? [], tagging.run.value, active.value || taggingBusy.value))
-const writtenPhotos = computed(() => new Set(tagging.run.value?.entries.filter((entry) => entry.action === 'tagged' && entry.removedAt === null).map((entry) => entry.fileId)).size)
-const resolved = computed(() => resolvedIds(preview.value?.folders ?? [], tagging.run.value))
-const card = computed(() => resultCard(preview.value?.folders ?? [], tagging.run.value))
-const moveList = computed(() => movePlan(preview.value?.folders ?? [], tagging.run.value, resolved.value, targets.value))
+const trashList = computed(() => trashPlan(folders.value, tagging.run.value, facts.value))
+const unlocked = computed(() => step2Unlocked(folders.value, tagging.run.value, active.value || taggingBusy.value, facts.value))
+const written = computed(() => (tagging.run.value?.entries ?? []).filter((entry) => entry.action === 'tagged' && entry.removedAt === null))
+const writtenPhotos = computed(() => new Set(written.value.map((entry) => entry.fileId)).size)
+const tickedIds = computed(() => new Set(folders.value.filter((one) => one.folder.included).map((one) => one.folder.folderId)))
+const removable = computed(() => written.value.some((entry) => tickedIds.value.has(entry.folderId)))
+const resolved = computed(() => resolvedIds(folders.value, tagging.run.value, facts.value))
+const card = computed(() => resultCard(folders.value, tagging.run.value, facts.value))
+const moveList = computed(() => movePlan(folders.value, tagging.run.value, resolved.value, targets.value))
 const moveBusy = computed(() => moving.status.value === 'running' || moving.status.value === 'stopping')
-const states = computed(() => new Map((preview.value?.folders ?? []).map((one) => [one.folder.folderId, folderState(one, tagging.run.value, props.module.emptyIds.value)])))
-const stayed = computed(() => (stayedOnly.value ? new Set((preview.value?.folders ?? []).filter((one) => resolved.value.has(one.folder.folderId) && one.verdicts.length > 0).map((one) => one.folder.folderId)) : null))
+const states = computed(() => new Map(folders.value.map((one) => [one.folder.folderId, folderState(one, tagging.run.value, props.module.emptyIds.value, facts.value)])))
+const stayed = computed(() => (stayedOnly.value ? new Set(folders.value.filter((one) => resolved.value.has(one.folder.folderId) && one.verdicts.length > 0).map((one) => one.folder.folderId)) : null))
 const removingFolder = computed(() => preview.value?.folders.find((one) => one.folder.folderId === removing.value) ?? null)
 const openFolder = computed(() => preview.value?.folders.find((folder) => folder.folder.folderId === openFolderId.value) ?? null)
-const runState = computed<RunState>(() => (scan.status.value === 'pausing' || scan.status.value === 'paused' ? 'running' : scan.status.value === 'idle' ? 'done' : scan.status.value))
-const progressLine = computed(() => {
-	const at = scan.place.value
-	if (scan.status.value === 'pausing' || scan.status.value === 'paused') {
-		return jobStatusText(scan.status.value)
-	}
-	return at === null ? '' : progressText(at.pass, at.done, at.total, at.level)
-})
+const stepBusy = computed(() => active.value || taggingBusy.value || trashBusy.value || moveBusy.value)
+/** Why *Remove these tags* cannot start; null when it can. */
+const untagBlocked = computed(() => (stepBusy.value ? stillRunningText() : removable.value ? null : noTagsToRemoveText()))
+const footerRun = useFooterRun(props.module)
+const nextStep = computed(() => nextStepText({
+	locked: !unlocked.value,
+	tag: plan.value.targets.length,
+	trash: trashList.value.pairs.length,
+	move: card.value?.selectionOnly ?? 0,
+	nothingToTrash: card.value?.nothingToTrash ?? 0,
+	originalsProtected: props.module.originalsProtected(),
+}))
 const scannedLine = computed(() => {
 	const latest = scan.latest.value
 	const at = latest?.scan?.scannedAt ?? null
 	return latest === null || at === null ? null : scannedText(at, latest.folders.length)
 })
 
-/**
- *
- */
+/** Step 1 after its confirm (SELFOLDERS-004). */
 function confirmTag() {
 	confirming.value = false
 	const folderIds = [...new Set(plan.value.targets.map((target) => target.folderId))]
@@ -146,14 +148,17 @@ function chooseTarget(folderId: number, path: string) {
 	targets.value = new Map([...targets.value, [folderId, path]])
 }
 
-/**
- *
- */
+/** Scans the folders the user chose. */
 function start(folderIds: readonly number[]) {
 	choosing.value = false
 	props.module.clearStart()
 	openFolderId.value = null
-	scan.start(folderIds).catch((error: unknown) => logger.error('The selection-folder scan failed.', { error }))
+	props.module.scanFolders(folderIds).catch((error: unknown) => logger.error('The selection-folder scan failed.', { error }))
+}
+
+/** Goes on with a paused scan or one a reload left (SELFOLDERS-002.15). */
+function resume() {
+	props.module.resumeScan().catch((error: unknown) => logger.error('The selection-folder scan failed.', { error }))
 }
 
 /** *Scan again*: the folders of the last scan (SELFOLDERS-002.17). */
@@ -161,11 +166,9 @@ function scanAgain() {
 	start(scan.latest.value?.folders.map((folder) => folder.folderId) ?? [])
 }
 
-/**
- *
- */
-function resume() {
-	scan.resume().catch((error: unknown) => logger.error('The selection-folder scan failed.', { error }))
+/** *Remove these tags* (SELFOLDERS-004.7). */
+function untag() {
+	props.module.untag().catch((error: unknown) => logger.error('The selection-folder tag run failed.', { error }))
 }
 
 const logSaveError = (error: unknown) => logger.error('Could not save the selection-folder choice.', { error })
@@ -183,9 +186,7 @@ async function saved(apply: () => void, undo: () => void, save: () => Promise<vo
 	}
 }
 
-/**
- *
- */
+/** Keeps what the user said about a copy. */
 function pairFlags(copyId: number, flags: { excluded?: boolean, notACopy?: boolean }) {
 	const before = scan.latest.value
 	if (before !== null) {
@@ -193,9 +194,7 @@ function pairFlags(copyId: number, flags: { excluded?: boolean, notACopy?: boole
 	}
 }
 
-/**
- *
- */
+/** Keeps a changed trip, kind or tick of a folder. */
 function folderChange(folderId: number, changes: FolderChanges) {
 	const before = scan.latest.value
 	if (before !== null) {
@@ -205,7 +204,7 @@ function folderChange(folderId: number, changes: FolderChanges) {
 </script>
 
 <template>
-	<div class="selection-folders-page" :data-settled="(scan.load.value !== 'loading' && !props.module.handingOff.value && !titleFocus.pending.value && scopeSettled) || undefined">
+	<div class="selection-folders-page" :data-settled="settled || undefined">
 		<PageTitleRow ref="title" class="page-title-row--page-width" focusable>
 			{{ pageTitle() }}
 			<template #actions>
@@ -225,13 +224,13 @@ function folderChange(folderId: number, changes: FolderChanges) {
 				{{ notSavedText() }}
 			</NcNoteCard>
 			<ul
-				v-if="scan.load.value === 'loading' && !active"
+				v-if="showSkeleton"
 				class="selection-folders__skeleton"
 				aria-busy="true"
 				data-skeleton>
 				<li v-for="row in 4" :key="row" />
 			</ul>
-			<NcEmptyContent v-else-if="scan.load.value === 'failed' && !active" :name="latestFailedText()">
+			<NcEmptyContent v-else-if="showLoadFailed" :name="latestFailedText()">
 				<template #action>
 					<NcButton variant="primary" v-bind="tip(tryAgainText())" @click="scan.reload()">
 						{{ tryAgainText() }}
@@ -247,57 +246,24 @@ function folderChange(folderId: number, changes: FolderChanges) {
 				@scan="start"
 				@placed="scopeStarted = true" />
 			<template v-else>
-				<ScanRunPanel
-					:scan="scan"
-					:active="active"
-					:state="runState"
-					:text="progressLine"
-					@resume="resume" />
-				<div v-if="!active" class="selection-folders__scanned">
-					<span v-if="scannedLine !== null">{{ scannedLine }}</span>
-					<NcButton variant="primary" v-bind="tip(scanAgainText())" @click="scanAgain">
-						{{ scanAgainText() }}
-					</NcButton>
-					<NcButton variant="tertiary" v-bind="tip(chooseFoldersText())" @click="choosing = true">
-						{{ chooseFoldersText() }}
-					</NcButton>
-				</div>
-				<TagRunPanel
-					:mode="tagging.mode.value"
-					:state="tagging.status.value"
-					:done="tagging.place.value?.done ?? 0"
-					:total="tagging.place.value?.total ?? 0"
-					:report="tagging.report.value"
-					:written="writtenPhotos"
-					@stop="tagging.stop()"
-					@retry="props.module.retryTags()"
-					@remove="props.module.untag()" />
-				<TrashRunPanel
-					:state="trashing.status.value"
-					:done="trashing.place.value?.done ?? 0"
-					:total="trashing.place.value?.total ?? 0"
-					:report="trashing.report.value"
-					:unanswered="trashing.unanswered.value"
-					@stop="trashing.stop()"
-					@scanAgain="scanAgain"
-					@reload="props.module.reload()" />
-				<MoveRunPanel
-					:state="moving.status.value"
-					:done="moving.place.value?.done ?? 0"
-					:total="moving.place.value?.total ?? 0"
-					:report="moving.report.value"
-					:unanswered="moving.unanswered.value"
-					@stop="moving.stop()" />
-				<ResultCard
-					v-if="card !== null && !active"
-					:card="card"
-					:originalsProtected="props.module.originalsProtected()"
-					:busy="taggingBusy || trashBusy || moveBusy"
-					:stayedOnly="stayedOnly"
-					@move="confirmingMove = true"
-					@untag="props.module.untag()"
-					@showStayed="stayedOnly = !stayedOnly"
-					@scanAgain="scanAgain" />
+				<ScanRunPanel :scan="scan" :active="active" @resume="resume">
+					<div class="selection-folders__scanned">
+						<span v-if="scannedLine !== null">{{ scannedLine }}</span>
+						<NcButton variant="primary" v-bind="tip(scanAgainText())" @click="scanAgain">
+							{{ scanAgainText() }}
+						</NcButton>
+						<NcButton variant="tertiary" v-bind="tip(chooseFoldersText())" @click="choosing = true">
+							{{ chooseFoldersText() }}
+						</NcButton>
+						<NcButton
+							variant="tertiary"
+							v-bind="blockedTip(removeTagsText(), untagBlocked)"
+							data-remove-tags
+							@click="untag">
+							{{ removeTagsText() }}
+						</NcButton>
+					</div>
+				</ScanRunPanel>
 				<div v-if="preview !== null" class="selection-folders__split" :class="{ 'selection-folders__split--open': openFolder !== null }">
 					<FolderList
 						class="selection-folders__list"
@@ -321,15 +287,28 @@ function folderChange(folderId: number, changes: FolderChanges) {
 						@trip="(trip) => folderChange(openFolder!.folder.folderId, { trip })"
 						@kind="(kind) => folderChange(openFolder!.folder.folderId, { kind })" />
 				</div>
-				<StepFooter
-					v-if="preview !== null && hasScan"
-					:tagCount="plan.targets.length"
-					:trashCount="unlocked ? trashList.pairs.length : preview.steps.trash"
-					:tagDisabled="active || taggingBusy || trashBusy"
-					:trashLocked="!unlocked"
-					:trashDisabled="trashBusy"
+				<ResultCard
+					v-if="card !== null && !active"
+					:card="card"
 					:originalsProtected="props.module.originalsProtected()"
-					:step="writtenPhotos > 0 ? 2 : 1"
+					:busy="stepBusy"
+					:removable="removable"
+					:stayedOnly="stayedOnly"
+					@move="confirmingMove = true"
+					@untag="untag"
+					@showStayed="stayedOnly = !stayedOnly"
+					@scanAgain="scanAgain" />
+				<StepFooter
+					:tagCount="plan.targets.length"
+					:trashCount="unlocked ? trashList.pairs.length : preview?.steps.trash ?? 0"
+					:tagDisabled="stepBusy"
+					:trashLocked="!unlocked"
+					:trashDisabled="stepBusy"
+					:originalsProtected="props.module.originalsProtected()"
+					:step="writtenPhotos === 0 ? 1 : 2"
+					:run="footerRun"
+					:resting="restingText(writtenPhotos)"
+					:next="nextStep"
 					@tag="confirming = true"
 					@trash="confirmingTrash = true" />
 			</template>
@@ -360,9 +339,22 @@ function folderChange(folderId: number, changes: FolderChanges) {
 </template>
 
 <style scoped>
+/* The page fills the view and the footer ends it, so the footer stays at the bottom edge however long the content is. */
+.selection-folders-page {
+	display: flex;
+	flex-direction: column;
+	min-height: 100%;
+}
+
 .selection-folders {
-	display: grid;
+	display: flex;
+	flex: 1 0 auto;
+	flex-direction: column;
 	gap: 12px;
+	padding-block-end: 0;
+}
+
+.selection-folders > * {
 	min-width: 0;
 }
 

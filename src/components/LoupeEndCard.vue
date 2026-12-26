@@ -5,11 +5,12 @@
 <script setup lang="ts">
 import type { LoupeFolderEnd, LoupeResults } from '../loupe/photo-loupe-props.ts'
 
-import { computed, onMounted, useId, useTemplateRef } from 'vue'
+import { computed, onMounted, ref, useId, useTemplateRef } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import EndCardActions from './EndCardActions.vue'
 import EndCardSummary from './EndCardSummary.vue'
-import { MARK, noOpenFolderText, parentPath } from '../loupe/end-card-text.ts'
+import { FOLDER_TREE_READ } from '../browse/browse-tree-flow.ts'
+import { MARK, parentPath, restText } from '../loupe/end-card-text.ts'
 import { keyCap } from '../shared/hotkeys-flow.ts'
 import { formatNumber, n, t } from '../shared/l10n.ts'
 import { tip } from '../shared/tooltip-flow.ts'
@@ -35,13 +36,18 @@ const emit = defineEmits<{
 
 const titleId = useId()
 const card = useTemplateRef<HTMLElement>('card')
+const reading = computed(() => props.end?.unread === FOLDER_TREE_READ.READING)
+/** Whether the card opened before the tree was read; it keeps its title and one line, so the answer moves nothing (BROWSE-003.29). */
+const early = ref(reading.value)
+const rest = computed(() => (props.end === null ? null : restText(props.end)))
+const libraryEnd = computed(() => props.end !== null && props.end.next === null && !props.end.restDone && props.end.unread === undefined)
 /** The card's title: the folder, the library's end or the folder set. */
 const title = computed(() => {
 	const end = props.end!
 	if (end.folders) {
 		return n('honeycomb', 'End of %n folder.', 'End of %n folders.', end.folders)
 	}
-	return end.next === null && !end.restDone ? t('honeycomb', 'End of the library.') : t('honeycomb', 'End of {folder}.', { folder: end.folder })
+	return libraryEnd.value && !early.value ? t('honeycomb', 'End of the library.') : t('honeycomb', 'End of {folder}.', { folder: end.folder })
 })
 const path = computed(() => parentPath(props.end?.path ?? ''))
 const doneLine = computed(() => (props.end?.offer?.state === 'done' ? props.end.offer.doneLine : null))
@@ -57,6 +63,7 @@ onMounted(() => card.value!.focus())
 			class="loupe-end-card"
 			role="dialog"
 			:aria-labelledby="titleId"
+			:aria-busy="reading || undefined"
 			tabindex="-1"
 			@keydown.space.self.prevent>
 			<template v-if="props.results !== null">
@@ -84,12 +91,23 @@ onMounted(() => card.value!.focus())
 					<h3 :id="titleId" class="loupe-end-card__title" :title="props.end.folder">
 						{{ title }}
 					</h3>
-					<p v-if="props.end.next === null && !props.end.folders" class="loupe-end-card__path">
-						{{ props.end.restDone ? noOpenFolderText() : props.end.folder }}
+					<p v-if="early" class="loupe-end-card__slot" role="status">
+						<span
+							v-if="reading"
+							class="loupe-end-card__placeholder"
+							data-end-placeholder
+							aria-hidden="true" />
+						<span v-if="doneLine !== null" class="loupe-end-card__done">{{ `${MARK.clear} ${doneLine}` }}</span>
+						<span v-if="rest !== null" class="loupe-end-card__path">{{ rest }}</span>
 					</p>
-					<p v-if="doneLine !== null" class="loupe-end-card__done">
-						{{ `${MARK.clear} ${doneLine}` }}
-					</p>
+					<template v-else>
+						<p v-if="rest !== null && !props.end.folders" class="loupe-end-card__path">
+							{{ libraryEnd ? props.end.folder : rest }}
+						</p>
+						<p v-if="doneLine !== null" class="loupe-end-card__done">
+							{{ `${MARK.clear} ${doneLine}` }}
+						</p>
+					</template>
 				</div>
 				<EndCardSummary :end="props.end" :count="props.count" @show="emit('show', $event)" />
 				<EndCardActions
@@ -171,6 +189,30 @@ onMounted(() => card.value!.focus())
 	margin: 0;
 	color: var(--color-success-text);
 	font-weight: bold;
+}
+
+/* One line, held from the first show, so what the tree says fills it and moves nothing (BROWSE-003.29). */
+.loupe-end-card__slot {
+	display: flex;
+	flex: none;
+	align-items: center;
+	gap: calc(2 * var(--default-grid-baseline));
+	height: 1.5em;
+	margin: 0;
+	white-space: nowrap;
+}
+
+.loupe-end-card__slot > * {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.loupe-end-card__placeholder {
+	width: 50%;
+	height: 1em;
+	border-radius: var(--border-radius-small);
+	background-color: var(--color-background-dark);
 }
 
 .loupe-end-card__text {

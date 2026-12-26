@@ -35,8 +35,8 @@ originals is to follow later.
   of any kind and calls a closure for one chunk. `ScanRuns` joins it to the scan. Tagging adds a
   second kind and its own closure.
 - **Shared parts instead of copies.** The lease becomes `WorkerLease`, and the loop of the cron jobs
-  over the users becomes `UserRunRound` over the interface `UserRuns`; the orphaned-sidecar job and
-  the delete-rejected run use both. Their stored form does not change.
+  over the users, with the teardown of the file system before each (0108), becomes `UserRunRound`
+  over the interface `UserRuns`; the orphaned-sidecar job and the delete-rejected run use both. Their stored form does not change.
 - **A lock key always fits.** Without a memcache Nextcloud keeps a lock's key in a column of 64
   characters, so the key hashes the user id with `UserLockKey`, as the other locks of a user do.
 - **The page is one worker of two.** Any open honeycomb page asks for chunk after chunk; the

@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Honeycomb\Service\Support;
 
 use OCP\AppFramework\Utility\ITimeFactory;
+use OCP\Files\ISetupManager;
 use OCP\IUserManager;
 use Psr\Log\LoggerInterface;
 
@@ -20,6 +21,7 @@ final readonly class UserRunRound {
 	public function __construct(
 		private ITimeFactory $clock,
 		private IUserManager $users,
+		private ISetupManager $fileSystem,
 		private LoggerInterface $logger,
 	) {
 	}
@@ -45,6 +47,8 @@ final readonly class UserRunRound {
 				continue;
 			}
 			try {
+				// Else the first user's root stays and Nextcloud deletes the next user's files for good (ADR 0108).
+				$this->fileSystem->tearDown();
 				$runs->step($user, self::sliceSeconds($left, count($userIds) - $index));
 			} catch (\Throwable $e) {
 				// One user's run must not hold up the others'; the next round tries again.

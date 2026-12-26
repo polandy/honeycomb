@@ -52,6 +52,10 @@ export function useSelectionFolderScan(api: ScanApi, onError: (error: unknown) =
 	const asked = ref<JobStatus | null>(null)
 	const trouble = ref<Trouble | null>(null)
 	let busy = false
+	/** The start request is on its way, so the scan has no id yet. */
+	let starting = false
+	/** The id the last start answered, null when it failed. */
+	let startedId: Promise<string | null> = Promise.resolve(null)
 	let asks = 0
 	let reads = 0
 	let newest = 0
@@ -253,18 +257,25 @@ export function useSelectionFolderScan(api: ScanApi, onError: (error: unknown) =
 			return
 		}
 		busy = true
-		asks++
+		starting = true
+		const seen = ++asks
 		listed.value = true
 		trouble.value = null
 		asked.value = 'running'
+		const started = api.start(folderIds)
+		startedId = started.then((now) => now.scanId, () => null)
 		try {
-			take(await api.start(folderIds))
+			take(await started)
+			if (asks === seen) {
+				asked.value = null
+			}
 		} catch (error) {
+			asked.value = null
 			trouble.value = TROUBLE.START
 			onError(error)
 			return
 		} finally {
-			asked.value = null
+			starting = false
 			busy = false
 		}
 		const running = follow()
@@ -277,12 +288,16 @@ export function useSelectionFolderScan(api: ScanApi, onError: (error: unknown) =
 		onUnsent(kind)
 	}
 
-	/** Sends what the user asked for after the asks before it, and wakes the page to look at the outcome. */
+	/** Whether there is a scan to ask something of, one being started too. */
+	const canAsk = () => starting || scan.value !== null
+
+	/** Sends what the user asked for after the asks before it, a start too, and wakes the page to look at the outcome. */
 	function ask(shown: JobStatus, kind: ScanAsk) {
-		const scanId = scan.value!.scanId
+		const scanNow = scan.value?.scanId ?? null
+		const target = starting ? () => startedId : () => scanNow
 		asks++
 		asked.value = shown
-		lastAsk = lastAsk.then(() => api[kind](scanId)).then(() => undefined, (error: unknown) => unsent(kind, error))
+		lastAsk = lastAsk.then(target).then((scanId) => (scanId === null ? undefined : api[kind](scanId))).then(() => undefined, (error: unknown) => unsent(kind, error))
 		wake()
 	}
 
@@ -306,14 +321,14 @@ export function useSelectionFolderScan(api: ScanApi, onError: (error: unknown) =
 
 	/** Asks for no further chunk until *Resume*. */
 	function pause() {
-		if (status.value === 'running' && scan.value !== null) {
+		if (status.value === 'running' && canAsk()) {
 			ask('pausing', SCAN_ASK.PAUSE)
 		}
 	}
 
 	/** Ends the scan after the chunk in flight. */
 	function stop() {
-		if (isGoing() && status.value !== 'stopping' && scan.value !== null) {
+		if (isGoing() && status.value !== 'stopping' && canAsk()) {
 			ask('stopping', SCAN_ASK.STOP)
 		}
 	}

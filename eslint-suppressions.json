@@ -1820,11 +1820,6 @@
       "count": 1
     }
   },
-  "src/selection-folders/components/MoveRunPanel.vue": {
-    "literals/no-magic-string": {
-      "count": 4
-    }
-  },
   "src/selection-folders/components/ScopeScreen.vue": {
     "literals/no-magic-string": {
       "count": 6
@@ -1832,17 +1827,7 @@
   },
   "src/selection-folders/components/SelectionFoldersView.vue": {
     "literals/no-magic-string": {
-      "count": 23
-    }
-  },
-  "src/selection-folders/components/TagRunPanel.vue": {
-    "literals/no-magic-string": {
-      "count": 13
-    }
-  },
-  "src/selection-folders/components/TrashRunPanel.vue": {
-    "literals/no-magic-string": {
-      "count": 4
+      "count": 20
     }
   },
   "src/selection-folders/components/TripMoveConfirm.vue": {

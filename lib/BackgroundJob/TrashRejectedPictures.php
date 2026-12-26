@@ -11,6 +11,7 @@ use OCA\Honeycomb\Service\Support\UserRunRound;
 use OCA\Honeycomb\Service\Trash\RejectsTrashJob;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\BackgroundJob\TimedJob;
+use OCP\Files\ISetupManager;
 use OCP\IUserManager;
 use Psr\Log\LoggerInterface;
 
@@ -24,6 +25,7 @@ final class TrashRejectedPictures extends TimedJob {
 		private ITimeFactory $clock,
 		private RejectsTrashJob $jobs,
 		private IUserManager $users,
+		private ISetupManager $fileSystem,
 		private LoggerInterface $logger,
 	) {
 		parent::__construct($clock);
@@ -33,6 +35,6 @@ final class TrashRejectedPictures extends TimedJob {
 	/** @param mixed $argument none, the job is registered by `info.xml` */
 	#[\Override]
 	protected function run($argument): void {
-		(new UserRunRound($this->clock, $this->users, $this->logger))->make($this->jobs, 'delete-rejected run');
+		(new UserRunRound($this->clock, $this->users, $this->fileSystem, $this->logger))->make($this->jobs, 'delete-rejected run');
 	}
 }

@@ -11,6 +11,7 @@ use OCA\Honeycomb\Service\Support\UserRunRound;
 use OCA\Honeycomb\Service\Support\UserRuns;
 use OCA\Honeycomb\Tests\Service\FakeClock;
 use OCP\AppFramework\Utility\ITimeFactory;
+use OCP\Files\ISetupManager;
 use OCP\IUser;
 use OCP\IUserManager;
 use PHPUnit\Framework\TestCase;
@@ -23,6 +24,8 @@ final class UserRunRoundTest extends TestCase {
 	private array $steps = [];
 	/** @var list<string> */
 	private array $forgotten = [];
+	/** @var list<int> the steps done before each tear-down of the file system */
+	private array $tornDownAfter = [];
 
 	#[\Override]
 	protected function setUp(): void {
@@ -62,7 +65,11 @@ final class UserRunRoundTest extends TestCase {
 			$user->method('getUID')->willReturn($uid);
 			return $user;
 		});
-		return new UserRunRound($time, $users, $logger ?? $this->createStub(LoggerInterface::class));
+		$setup = $this->createStub(ISetupManager::class);
+		$setup->method('tearDown')->willReturnCallback(function (): void {
+			$this->tornDownAfter[] = count($this->steps);
+		});
+		return new UserRunRound($time, $users, $setup, $logger ?? $this->createStub(LoggerInterface::class));
 	}
 
 	// spec: XMP-009.27
@@ -70,6 +77,13 @@ final class UserRunRoundTest extends TestCase {
 		$this->round()->make($this->runs(['anna', 'bert', 'carl'], 80), 'test run');
 
 		$this->assertSame([['anna', 80], ['bert', 80], ['carl', 80]], $this->steps);
+	}
+
+	// spec: DELETE-005.56, XMP-009.31
+	public function testTheFileSystemIsTornDownBeforeEachUsersStep(): void {
+		$this->round()->make($this->runs(['anna', 'bert'], 1), 'test run');
+
+		$this->assertSame([0, 1], $this->tornDownAfter);
 	}
 
 	public function testTheRoundEndsWhenItsTimeIsUsedUp(): void {

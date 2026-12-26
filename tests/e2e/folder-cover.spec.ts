@@ -4,7 +4,7 @@ import type { Locator, Page } from '@playwright/test'
 
 import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
-import { cullFolder, putSettings, resetViewState } from './cull.ts'
+import { cullFolder, putSettings, resetViewState, sidecarCached } from './cull.ts'
 import { createFolder, JPEG, RAW, upload } from './files.ts'
 import { deleteUser, logIn, occ } from './server.ts'
 import { SOFTWARE_WEBGL } from './software-webgl.ts'
@@ -62,7 +62,7 @@ test('shows the cover thumbnails of a folder, a RAW-only one by its embedded JPE
 // spec: EDIT-007.2, FOLDERS-005.35
 test('shows the edit on the cover of a folder, without the mark', async ({ page }) => {
 	await upload(page, 'Library/Photos/IMG_0001.jpg.xmp', BRIGHT, user.username)
-	const cached = page.waitForResponse((response) => response.url().endsWith('/api/v1/xmp-cache') && response.request().method() === 'PUT' && response.ok())
+	const cached = sidecarCached(page)
 	await cullFolder(page, 'Library/Photos')
 	await cached
 	await page.goto('/index.php/apps/honeycomb/')

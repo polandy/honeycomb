@@ -11,6 +11,7 @@ use OCA\Honeycomb\SelectionFolders\ScanRuns;
 use OCA\Honeycomb\Service\Support\UserRunRound;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\BackgroundJob\TimedJob;
+use OCP\Files\ISetupManager;
 use OCP\IUserManager;
 use Psr\Log\LoggerInterface;
 
@@ -24,6 +25,7 @@ final class ScanSelectionFolders extends TimedJob {
 		private ITimeFactory $clock,
 		private ScanRuns $scans,
 		private IUserManager $users,
+		private ISetupManager $fileSystem,
 		private LoggerInterface $logger,
 	) {
 		parent::__construct($clock);
@@ -33,6 +35,6 @@ final class ScanSelectionFolders extends TimedJob {
 	/** @param mixed $argument none, the job is registered by `info.xml` */
 	#[\Override]
 	protected function run($argument): void {
-		(new UserRunRound($this->clock, $this->users, $this->logger))->make($this->scans, 'selection-folders scan');
+		(new UserRunRound($this->clock, $this->users, $this->fileSystem, $this->logger))->make($this->scans, 'selection-folders scan');
 	}
 }

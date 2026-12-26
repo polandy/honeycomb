@@ -155,6 +155,42 @@ describe('a scan this page started', () => {
 	})
 
 	// spec: SELFOLDERS-002.15
+	it('sends a Stop pressed before the start answered to the scan that start made', async () => {
+		const { scan, next, calls } = fakeServer(at(TOTAL, 'done', 'old'))
+		await scan.reload()
+		const start = gate()
+		next.start.push(start.hold)
+
+		const running = scan.start([100])
+		scan.stop()
+		expect(scan.status.value).toBe('stopping')
+		start.open()
+		await running
+
+		expect(calls.filter((call) => call.startsWith('stop'))).toEqual(['stop scan1'])
+		expect(scan.status.value).toBe('stopped')
+	})
+
+	// spec: SELFOLDERS-002.15
+	it('sends a Pause pressed before the very first start answered, and none when that start failed', async () => {
+		const { scan, next, count, unsent } = fakeServer()
+		next.start.push(fail)
+		const failed = scan.start([100])
+		scan.pause()
+		await failed
+		await flushPromises()
+		expect([scan.status.value, count('pause'), unsent]).toEqual(['failed', 0, []])
+
+		const start = gate()
+		next.start.push(start.hold)
+		scan.start([100]).catch(() => undefined)
+		scan.pause()
+		start.open()
+		await flushPromises()
+		expect([scan.status.value, count('pause')]).toEqual(['paused', 1])
+	})
+
+	// spec: SELFOLDERS-002.15
 	it('sends a Stop after the Pause still on its way, and shows the later one', async () => {
 		const { scan, next, calls } = fakeServer()
 		const chunk = gate()

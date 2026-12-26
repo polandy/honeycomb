@@ -5,12 +5,12 @@ import type { SelectionFoldersApi, TaggingSeams } from '../../../src/selection-f
 import type { TagLogEntry, TagRun } from '../../../src/selection-folders/selection-folders-api.ts'
 
 import { flushPromises, mount } from '@vue/test-utils'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import FolderDetail from '../../../src/selection-folders/components/FolderDetail.vue'
 import { SelectionFoldersView, useSelectionFolders } from '../../../src/selection-folders/register.ts'
 import { memberPaths } from '../../../src/selection-folders/tag-plan.ts'
 import { useJobs } from '../../../src/shared/jobs.ts'
-import { latest, noRunCalls } from './selection-folders-fixtures.ts'
+import { latest, latestWithEtags, noRunCalls } from './selection-folders-fixtures.ts'
 
 const TAG = 'Selektion/trip-a-2010'
 
@@ -22,9 +22,11 @@ interface Options {
 	readonly gate?: () => Promise<void>
 	/** The log endpoint refuses. */
 	readonly logFails?: boolean
+	/** The files no longer in the user's files. */
+	readonly gone?: readonly number[]
 }
 
-function setup(initial: TagRun | null = null, { failing = false, gate, logFails = false }: Options = {}) {
+function setup(initial: TagRun | null = null, { failing = false, gate, logFails = false, gone = [] }: Options = {}) {
 	let run: TagRun | null = initial
 	const written: string[] = []
 	const toasts: string[] = []
@@ -32,22 +34,31 @@ function setup(initial: TagRun | null = null, { failing = false, gate, logFails 
 		candidates: async () => [],
 		readAhead: async () => null,
 		folder: async () => Promise.reject(new Error('unused')),
-		latest: async () => latest(),
+		latest: async () => latestWithEtags(),
 		start: async () => Promise.reject(new Error('unused')),
 		run: async () => Promise.reject(new Error('unused')),
 		stop: async () => Promise.reject(new Error('unused')),
 		...noRunCalls(),
 		savePair: async () => {},
 		saveFolder: async () => {},
-		startTagRun: async (folders) => (run = { runId: 'run1', folders, startedAt: 1, entries: [] }),
+		startTagRun: async (folders) => {
+			run = { runId: 'run1', folders, startedAt: 1, entries: run?.entries ?? [] }
+			return { ...run, entries: [] }
+		},
 		logTagRun: async (_id, items) => {
 			if (logFails) {
 				throw new Error('down')
 			}
-			const entries: TagLogEntry[] = [...(run?.entries ?? []), ...items.map((item) => ({ ...item, action: 'tagged', recordedAt: 1, removedAt: null }))]
-			return (run = { ...run!, entries })
+			const rows: TagLogEntry[] = items.map((item) => ({ action: 'tagged', ...item, recordedAt: 1, removedAt: null }))
+			run = { ...run!, entries: [...run!.entries, ...rows] }
+			return { ...run, entries: rows }
 		},
-		removedTagRun: async (_id, ids) => (run = { ...run!, entries: run!.entries.map((entry) => (ids.includes(entry.fileId) ? { ...entry, removedAt: 5 } : entry)) }),
+		removedTagRun: async (_id, ids, folders) => {
+			const off = run!.entries.filter((entry) => ids.includes(entry.fileId) && folders.includes(entry.folderId))
+			run = { ...run!, entries: run!.entries.filter((entry) => !off.includes(entry)) }
+			return { ...run, entries: off.map((entry) => ({ ...entry, removedAt: 5 })) }
+		},
+		places: async (ids) => new Map([...memberPaths(latest())].filter(([fileId]) => ids.includes(fileId) && !gone.includes(fileId))),
 		latestTagRun: async () => run,
 		move: async () => Promise.reject(new Error('unused')),
 		trashFolder: async () => Promise.reject(new Error('unused')),
@@ -80,6 +91,10 @@ async function mountView(fixture: ReturnType<typeof setup>) {
 }
 
 const buttonIn = (root: ParentNode, label: string) => [...root.querySelectorAll('button')].find((found) => found.textContent.trim() === label)
+
+afterEach(() => {
+	document.body.replaceChildren()
+})
 
 describe('the step footer and the tag confirm', () => {
 	// spec: SELFOLDERS-004.4
@@ -155,7 +170,7 @@ describe('the tag run on the page', () => {
 		const { wrapper } = await mountView(setup({ runId: 'run1', folders: [100], startedAt: 1, entries }))
 
 		expect(wrapper.find('[data-tags-written]').text()).toContain('Tagged 1 photo')
-		expect(wrapper.find('[data-tags-written]').text()).toContain('Remove these tags')
+		expect(wrapper.find('[data-remove-tags]').attributes('aria-disabled')).toBeUndefined()
 	})
 
 	// spec: SELFOLDERS-004.5
@@ -191,13 +206,14 @@ describe('the ends of a run on the page', () => {
 
 		expect(wrapper.find('[data-tag-run]').text()).toContain('Tagged 0 photos · 6 failed')
 		expect(fixture.toasts).toEqual(['error: Tagged 0 photos · 6 failed'])
-		expect(wrapper.find('[data-tag-failures]').exists()).toBe(false)
+		expect(document.body.querySelector('[data-left-photos]')).toBeNull()
 
-		await wrapper.find('[data-tag-details]').trigger('click')
-		expect(wrapper.findAll('[data-tag-failures] li')).toHaveLength(6)
-		expect(wrapper.find('[data-tag-failures]').text()).toContain('changed since it was read')
+		await wrapper.find('[data-run-details]').trigger('click')
+		await flushPromises()
+		expect(document.body.querySelectorAll('[data-left-photos] li')).toHaveLength(6)
+		expect(document.body.querySelector('[data-left-photos]')!.textContent).toContain('changed since it was read')
 
-		await wrapper.findAll('button').find((found) => found.text() === 'Try failed files again')!.trigger('click')
+		buttonIn(document.body, 'Try failed files again')!.click()
 		await flushPromises()
 		expect(fixture.toasts).toHaveLength(2)
 	})
@@ -223,6 +239,38 @@ describe('the ends of a run on the page', () => {
 		}
 
 		expect(wrapper.find('[data-tag-run]').text()).toContain('Tagged 6 photos')
+	})
+
+	// spec: SELFOLDERS-004.9
+	it('names a photo that is gone with Scan again, and offers no retry that cannot succeed', async () => {
+		const { wrapper } = await tagged(setup(null, { gone: [10] }))
+
+		expect(wrapper.find('[data-tag-run]').text()).toContain('Tagged 5 photos · 1 failed')
+		await wrapper.find('[data-run-details]').trigger('click')
+		await flushPromises()
+
+		expect(document.body.querySelector('[data-left-photos]')!.textContent.trim()).toBe('/Photos/01-city-a/IMG_3107.jpg: no longer in your files; scan again')
+		expect(buttonIn(document.body, 'Try failed files again')).toBeUndefined()
+		expect(document.body.querySelector('[role="dialog"]')!.textContent).toContain('Scan again')
+	})
+
+	// spec: SELFOLDERS-005.1, SELFOLDERS-005.13
+	it('unlocks step 2 with every copy after step 1, after a second press, and without only the copy of a gone original', async () => {
+		const { wrapper } = await tagged(setup())
+		expect(wrapper.find('[data-step-hint]').text()).toBe('Next: step 2 moves 2 copies to trash')
+
+		await wrapper.find('[data-step-tag]').trigger('click')
+		await flushPromises()
+		buttonIn(document.body, 'Tag 6 photos')!.click()
+		await flushPromises()
+
+		expect(wrapper.find('[data-step-trash]').text()).toBe('2 · Trash 2 copies')
+		expect(wrapper.find('[data-step-trash]').attributes('aria-disabled')).toBeUndefined()
+		wrapper.unmount()
+
+		const partial = await tagged(setup(null, { gone: [10] }))
+		expect(partial.wrapper.find('[data-step-trash]').text()).toBe('2 · Trash 1 copy')
+		expect(partial.wrapper.find('[data-step-trash]').attributes('aria-disabled')).toBeUndefined()
 	})
 
 	// spec: SELFOLDERS-004.7

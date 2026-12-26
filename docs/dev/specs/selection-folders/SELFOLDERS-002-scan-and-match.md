@@ -97,7 +97,7 @@ needs it first; a later level and another selection folder use what was read.
 - **Errors.** A photo that cannot be read does not end the run. A chunk that throws, or whose worker
   died, is logged and tried again by a later worker; the third in a row ends the run *failed*, a
   saved chunk starts the count again. The page then reads "The scan failed at 1,240 of 2,010
-  photos." with *Resume*, and the job row offers *Resume* too. After three requests in a row without
+  photos." with *Resume*, the footer gives the same reason, and the job row offers *Resume* too. After three requests in a row without
   an answer the page reads "The server does not answer. The scan may still run there." with
   *Resume*.
 - **One run per user.** A start while a scan runs or is paused, e.g. from another device, answers
@@ -152,7 +152,7 @@ needs it first; a later level and another selection folder use what was read.
   ids, the rule that matched, equal content hash, equal pixel hash, the reason when not
   comparable, the etags read, and each copy's sidecars with their etags and paths (`sidecars`, sent
   along by step 2, SELFOLDERS-005, and moved with their photo by step 3, SELFOLDERS-006), and per
-  folder the paths of the originals the latest tag run tagged (`originals`, the trip folder of
+  folder the paths of the originals any tag run tagged (`originals`, the trip folder of
   SELFOLDERS-006.3). Each original's picture lists its sidecars in the same shape, by which its
   thumbnail reads its cached edit (EDIT-007). The client computes the classes from these facts (ADR
   0105).
@@ -300,6 +300,9 @@ has candidates (SELFOLDERS-001.2), what a scan of all of them needs, so the scan
   paused, the background job included, and the scan goes on from the same place
 - **When** the user presses *Stop*
 - **Then** the scan ends after the chunk in flight, and the folders not finished read "Not scanned"
+- **Given** a start the server has not answered yet
+- **When** the user presses *Pause* or *Stop*
+- **Then** it is sent to the new scan once the start answers, and not at all when the start failed
 - **Given** no worker has the run
 - **Then** *Pause* and *Stop* hold at once; an ended run stays ended
 - **Given** a *Pause*, *Resume* or *Stop* that does not reach the server
