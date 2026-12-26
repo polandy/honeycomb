@@ -179,6 +179,26 @@ final class SidecarWriterTest extends TestCase {
 		$this->assertSame('old', $this->disk['IMG_0001.xmp']);
 	}
 
+	/** @return array<string, array{array<string, string>, list<string>}> */
+	public static function entriesNamedLikeTheBaseName(): array {
+		return [
+			'a file' => [['IMG_0001' => 'notes'], []],
+			'a folder' => [[], ['IMG_0001']],
+		];
+	}
+
+	// spec: XMP-002.4
+	#[DataProvider('entriesNamedLikeTheBaseName')]
+	public function testNoSharedSidecarIsCreatedBesideAnEntryNamedLikeTheBaseName(array $files, array $subfolders): void {
+		$this->disk += $files;
+		$this->subfolders = $subfolders;
+
+		$results = $this->writer()->save($this->user(), [$this->created('fresh', '/Photos/IMG_0001.xmp'), $this->created('fresh')]);
+
+		$this->assertSame([SidecarResult::NotFound, SidecarResult::Saved], $this->resultsOf($results));
+		$this->assertArrayNotHasKey('IMG_0001.xmp', $this->disk);
+	}
+
 	// spec: XMP-002.21
 	public function testAnExistingSidecarWithoutAnImageIsSaved(): void {
 		$this->disk = ['IMG_0001.NEF.xmp' => 'old', 'IMG_0002.JPG' => 'jpeg'];

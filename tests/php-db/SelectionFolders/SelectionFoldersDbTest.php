@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Honeycomb\DbTests\SelectionFolders;
 
 use OCA\Honeycomb\Db\FileCacheLibrary;
+use OCA\Honeycomb\Db\FileCacheLookup;
 use OCA\Honeycomb\DbTests\AclFolder;
 use OCA\Honeycomb\DbTests\DbTestCase;
 use OCA\Honeycomb\DbTests\UserFiles;
@@ -15,17 +16,23 @@ use OCA\Honeycomb\SelectionFolders\Candidates;
 use OCA\Honeycomb\SelectionFolders\DocumentIds;
 use OCA\Honeycomb\SelectionFolders\ExifKey;
 use OCA\Honeycomb\SelectionFolders\FileRow;
+use OCA\Honeycomb\SelectionFolders\FolderNotEmptyException;
 use OCA\Honeycomb\SelectionFolders\FolderRow;
+use OCA\Honeycomb\SelectionFolders\FolderTrashService;
 use OCA\Honeycomb\SelectionFolders\LibraryListing;
 use OCA\Honeycomb\SelectionFolders\LogEntry;
 use OCA\Honeycomb\SelectionFolders\MatchRule;
+use OCA\Honeycomb\SelectionFolders\NodeFolderTrasher;
 use OCA\Honeycomb\SelectionFolders\NodeOriginalReader;
 use OCA\Honeycomb\SelectionFolders\PairRow;
 use OCA\Honeycomb\SelectionFolders\SelectionFoldersMapper;
 use OCA\Honeycomb\SelectionFolders\TagRunRow;
 use OCA\Honeycomb\Service\Files\LibraryRoot;
 use OCA\Honeycomb\Service\Files\UserFolderResolver;
+use OCA\Honeycomb\Service\Files\UserPhotos;
+use OCA\Honeycomb\Service\Safety\OriginalsGuard;
 use OCA\Honeycomb\Service\Settings\SettingsService;
+use OCP\App\IAppManager;
 use OCP\Constants;
 use OCP\Files\Folder;
 use OCP\Files\IMimeTypeLoader;
@@ -352,6 +359,46 @@ final class SelectionFoldersDbTest extends DbTestCase {
 		$this->assertSame(['/Team/a.jpg', '/Team/open/b.jpg'], self::paths($copies->rows));
 		$this->assertSame([$team->getId(), $home->get('Team/open')->getId()], $copies->folderIds);
 		$this->assertSame(2, (new Candidates(...$parts))->folder($this->user(), 'Team')['photos']);
+	}
+
+	// spec: SELFOLDERS-006.8
+	public function testAFolderHoldingWhatAdvancedPermissionsDenyIsNotEmptyAndStays(): void {
+		$home = $this->files($this->uid, ['/Team/secret/c.jpg']);
+		$team = $home->get('Team');
+		assert($team instanceof Folder);
+		// The user's listing of the folder is empty: its only subfolder is denied.
+		$behind = $this->behindAcl($team, ['secret' => 0]);
+		$this->assertSame([], $behind->getDirectoryListing());
+		$trasher = $this->trasherOver($behind);
+		$this->mapper()->startScan($this->uid, 'scan1', [$team->getId() => '/Team'], 10);
+		$this->mapper()->setPass($this->uid, 'scan1', FolderRow::DONE, 20, 20);
+		$service = new FolderTrashService($this->mapper(), $trasher, Server::get(OriginalsGuard::class));
+
+		$this->assertSame([], $service->empty($this->user()));
+		try {
+			$service->trash($this->user(), $team->getId());
+			$this->fail('A folder that holds what the user may not see must stay.');
+		} catch (FolderNotEmptyException) {
+			$this->assertTrue($home->nodeExists('Team/secret/c.jpg'));
+			$this->assertCount(1, $this->mapper()->folders($this->uid));
+		}
+	}
+
+	// spec: SELFOLDERS-006.7
+	public function testAFolderTheFileCacheHoldsNothingInIsEmpty(): void {
+		$folder = $this->folderAt($this->home($this->uid), 'Team');
+
+		$this->assertTrue($this->trasherOver($this->behindAcl($folder, []))->isEmpty($this->user(), $folder->getId()));
+	}
+
+	/** The trasher of a user whose files hold `$folder`. */
+	private function trasherOver(Folder $folder): NodeFolderTrasher {
+		$userFolder = $this->createStub(Folder::class);
+		$userFolder->method('getFirstNodeById')->willReturn($folder);
+		$userFolder->method('getRelativePath')->willReturn('/Team');
+		$root = $this->createStub(IRootFolder::class);
+		$root->method('getUserFolder')->willReturn($userFolder);
+		return new NodeFolderTrasher(new UserPhotos(new UserFolderResolver($root)), Server::get(IAppManager::class), new NullLogger(), Server::get(FileCacheLookup::class));
 	}
 
 	// spec: SELFOLDERS-002.20

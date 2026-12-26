@@ -44,6 +44,8 @@ trait FakeSidecarFolder {
 	private ?\Throwable $sizeFailure = null;
 	/** @var list<string> the files the user may not update */
 	private array $readOnly = [];
+	/** @var list<string> the names of the folders below the folder */
+	private array $subfolders = [];
 	/** How often the folder's listing was read. */
 	private int $listings = 0;
 	/** The bytes the folder's storage has left, or a negative `FileInfo::SPACE_*` when unknown. */
@@ -154,7 +156,7 @@ trait FakeSidecarFolder {
 		$folder->method('getInternalPath')->willReturn('files/Photos');
 		$folder->method('isCreatable')->willReturnCallback(fn (): bool => $this->creatable);
 		$folder->method('getFreeSpace')->willReturnCallback(fn (): int|float => $this->freeSpace);
-		$folder->method('nodeExists')->willReturnCallback(fn (string $name): bool => isset($this->disk[$name]));
+		$folder->method('nodeExists')->willReturnCallback(fn (string $name): bool => isset($this->disk[$name]) || in_array($name, $this->subfolders, true));
 		$folder->method('newFile')->willReturnCallback(function (string $name, string $content) use ($folder): File {
 			$this->failOn('newFile');
 			$this->disk[$name] = $content;
@@ -174,7 +176,11 @@ trait FakeSidecarFolder {
 			$this->listings++;
 			return array_map(fn (string $name): Node => $this->node($name, $folder, listed: true), array_keys($this->disk));
 		});
-		$folder->method('get')->willReturnCallback(fn (string $name): Node => isset($this->disk[$name]) ? $this->node($name, $folder) : throw new NotFoundException($name));
+		$folder->method('get')->willReturnCallback(fn (string $name): Node => match (true) {
+			isset($this->disk[$name]) => $this->node($name, $folder),
+			in_array($name, $this->subfolders, true) => $this->createStub(Folder::class),
+			default => throw new NotFoundException($name),
+		});
 		$userFolder->method('get')->willReturnCallback(function (string $path) use ($folder): Node {
 			if ($path === '/Photos') {
 				return $folder;
