@@ -20,12 +20,7 @@ mode=$(verify_mode "${1:-}")
 key=$(verify_key) || key=
 verify_reuse "$mode" "$key" && exit 0
 
-# The gate tests only prove scripts/**; CI's changed-paths job makes the same call.
-if [ "$mode" = full ] || { { git diff --name-only "${VERIFY_BASE:-origin/main}"; git ls-files -o --exclude-standard; } | scripts/ci-changes.sh | grep -qx scripts=true; }; then
-  step "gate tests" scripts/gate-tests.sh
-else
-  skip "gate tests"
-fi
+gate_tests_step "$mode"
 step source-sizes scripts/source-sizes.sh
 step thumbnails scripts/thumbnails.sh
 step pins scripts/pins.sh

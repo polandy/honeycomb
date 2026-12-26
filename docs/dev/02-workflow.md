@@ -179,11 +179,13 @@ during a task becomes an issue as above.
   (`eslint (changed files: 3)`); with none it is named as skipped. It reads the whole repository
   (`eslint (all files)`) with `--full`, without an `origin/main` to compare with, and when the branch
   changes what the rules are built from: `eslint.config.mjs`, `eslint-suppressions.json`,
-  `scripts/eslint-rules/`, `docs/dev/lint-rules.md`, a `tsconfig*` or `package*.json`. A finding
+  `scripts/eslint-rules/`, `docs/dev/lint-rules.md`, a `tsconfig*` or `package*.json`, or
+  `appinfo/info.xml` (its `max-version` selects the removed and deprecated globals). A finding
   the change causes in a file it does not touch (a type it no longer matches, a string it now
   repeats) shows only with `--full` and in CI, which always lints everything. The tests of the
   scripts (`scripts/gate-tests.sh` runs every `scripts/test-*.sh`, one list for CI and verify.sh)
-  run only when the branch touches `scripts/**`, the CI workflow or its actions. Its last lines name
+  run only when the branch touches `scripts/**`, the CI workflow or its actions, or without an
+  `origin/main` to compare with. Its last lines name
   what it skipped (`skipped (CI runs them): ...`). `scripts/verify.sh --full` (or `VERIFY_FULL=1`)
   runs every stage CI runs; use it when a change reaches across features or CI is red for a stage
   the tiered run skips. A green run is recorded per tree hash (working tree, the `origin/main` it

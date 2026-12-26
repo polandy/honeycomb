@@ -50,7 +50,7 @@ verify_finish() {
 }
 
 # A change of one of these can turn an unchanged file red, so eslint reads the whole repository.
-ESLINT_INPUTS='^(eslint[^/]*|package[^/]*\.json|docs/dev/lint-rules\.md|scripts/eslint-rules/.*|(.*/)?tsconfig[^/]*)$'
+ESLINT_INPUTS='^(eslint[^/]*|package[^/]*\.json|appinfo/info\.xml|docs/dev/lint-rules\.md|scripts/eslint-rules/.*|(.*/)?tsconfig[^/]*)$'
 # The file types and the ignored folder of eslint.config.mjs.
 ESLINT_FILES='\.([cm]?[jt]s|[jt]sx|vue|jsonc?)$'
 ESLINT_IGNORED='^docs/dev/mockup/'
@@ -59,6 +59,16 @@ ESLINT_IGNORED='^docs/dev/mockup/'
 changed_paths() {
   git -c core.quotePath=false diff --name-only --no-renames "${VERIFY_BASE:-origin/main}" -- \
     && git -c core.quotePath=false ls-files -o --exclude-standard
+}
+
+# Runs the gate tests, which only prove scripts/**; CI's changed-paths job makes the same call.
+gate_tests_step() {
+  local changed
+  if [ "$1" = full ] || ! changed=$(changed_paths) || [[ $(scripts/ci-changes.sh <<<"$changed") == *scripts=true* ]]; then
+    step "gate tests" scripts/gate-tests.sh
+  else
+    skip "gate tests"
+  fi
 }
 
 # Prints the paths on stdin that exist and that eslint reads.
