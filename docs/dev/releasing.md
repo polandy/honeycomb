@@ -125,8 +125,8 @@ file of a version after the last released one is *pending*, and the script folds
 into `release-<version>.php` and deletes it:
 
 - The last released version is the newest one with a `honeycomb-<version>.json` on `main`. The script
-  reads `origin/main`; the workflow's checkout has only the release branch, so there it fetches
-  `main` first, with the step's token. By hand, run `git fetch origin main` before it.
+  always fetches `main` and lists the tags of the remote (in the workflow with the step's token), as
+  a local `origin/main` may be older than the last release.
 - The arrays of the pending files become steps of one file, each on the `$previous` of the step
   before it. The steps follow the number of their first migration; a file that builds on another
   pending file comes after that one. The author's doc comments are not kept.
@@ -141,18 +141,26 @@ into `release-<version>.php` and deletes it:
 
 Before it writes anything, the script fails, names the cause and leaves every fixture as it was when
 
-- `main` cannot be read, or the manifest's version is not newer than the last release on it.
-- a migration of `lib/Migration` is in the `migrations` array of no released and no pending rows file
-  (a comment or a row that names it does not count):
-  "Migration <id> is listed in no rows file: write tests/fixtures/schema/release-<version>.php by
-  hand". This is the case a person writes the file: migrations and rows cannot be derived.
-  Only 000206, 000208 and 000209 are exempt by name: they were released unlisted.
+- `main` or the tags of the remote cannot be read, or the manifest's version is not newer than the last
+  release on `main`.
+- a version it would write, fold or delete has a tag `v<version>`: it is released, although its
+  fixtures are not on `main`.
+- a PHP file under `lib/Migration`, in a subfolder too and whatever its name, is in the `migrations`
+  array of no released and no pending rows file (a comment or a row that names it does not count):
+  "<file> is listed in no rows file: write tests/fixtures/schema/release-<version>.php by hand".
+  This is the case a person writes the file: migrations and rows cannot be derived.
+  Exempt by name are only 000206, 000208 and 000209, which were released unlisted, and the helper
+  classes `ExistingTablesException` and `ReinstallBeforeBaseline`; a new helper class goes into
+  `HELPERS` of the script.
 - the fold would lose something: a step, the first included, does not start from
   `$previous['migrations']` and `$previous['rows']`, replaces the row of a released table or of
   another pending file instead of extending `$previous['rows']['<table>']`, or lists a migration that
   another pending file lists with other rows.
 - a pending file is not in the form of the existing ones (`$previous = require …;`, then
-  `return [` to `];` on their own lines), or pending files build on each other in a circle.
+  `return [` to `];` on their own lines, no code on the line of a comment outside the arrays), or
+  pending files build on each other in a circle.
+- the steps, compared as sets with the pending files, do not hold every migration and every line of
+  code of them.
 
 Fix the pending file on `main` then. When the schema changed although no migration is unlisted or
 pending, the script writes the schema file and fails with "Release <version> changes the schema:

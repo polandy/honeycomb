@@ -7,6 +7,8 @@ set -uo pipefail
 FIXTURES=tests/fixtures/schema
 # Released in no rows file, before every migration had to be listed.
 RELEASED_UNLISTED="000206Date20261212120000 000208Date20261213120000 000209Date20261213150000"
+# The classes of lib/Migration that are no migration.
+HELPERS="ExistingTablesException ReinstallBeforeBaseline"
 version=$(sed -nE 's/^[[:space:]]*"\.":[[:space:]]*"([^"]+)".*/\1/p' .release-please-manifest.json 2>/dev/null | head -n 1)
 if [ -z "$version" ]; then
   echo ".release-please-manifest.json: no version for \".\""
@@ -25,18 +27,17 @@ if [[ $branch != release-please--* ]]; then
   exit 1
 fi
 
-# What is released is what main holds; the workflow's checkout has only the release branch and fetches main.
-main=origin/main
-if ! git rev-parse --verify --quiet "$main^{commit}" >/dev/null; then
-  remote=origin
-  [ -z "${GH_TOKEN:-}" ] || [ -z "${REPO:-}" ] || remote=https://x-access-token:$GH_TOKEN@github.com/$REPO.git
-  if ! git fetch --quiet --depth=1 "$remote" main 2>/dev/null; then
-    echo "Cannot read main: fetch origin/main, its fixtures say what is released."
-    exit 1
-  fi
-  main=FETCH_HEAD
+# What is released is what the remote's main and tags say; a local origin/main may be older than the last release.
+remote=origin
+[ -z "${GH_TOKEN:-}" ] || [ -z "${REPO:-}" ] || remote=https://x-access-token:$GH_TOKEN@github.com/$REPO.git
+# A depth would turn a full clone shallow.
+depth=()
+[ "$(git rev-parse --is-shallow-repository)" != true ] || depth=(--depth=1)
+if ! git fetch --quiet --no-tags "${depth[@]}" "$remote" main 2>/dev/null || ! tags=$(git ls-remote --tags "$remote" 2>/dev/null); then
+  echo "Cannot read main and the tags of the remote: they say what is released."
+  exit 1
 fi
-on_main=$(git ls-tree --name-only "$main" "$FIXTURES/") || exit 1
+on_main=$(git ls-tree --name-only FETCH_HEAD "$FIXTURES/") || exit 1
 if grep -qxF -- "$schema" <<<"$on_main" && grep -qxF -- "$rows" <<<"$on_main"; then
   echo "Release $version is on main already: its fixtures stay as they are."
   exit 0
@@ -95,7 +96,7 @@ AWK_LIB='
       }
       list = substr(code, 1, i - 1)
       code = substr(code, i)
-      while (match(list, /[\047"][0-9]+Date[0-9]+[\047"]/)) {
+      while (match(list, /[\047"][0-9][0-9A-Za-z_]*[\047"]/)) {
         out = out substr(list, RSTART + 1, RLENGTH - 2) " "
         list = substr(list, RSTART + RLENGTH)
       }
@@ -103,6 +104,13 @@ AWK_LIB='
     return out
   }
 '
+# Prints the lines of code of the rows files $@ as a sorted set: without comments, white space, prologue and the opening word of a step.
+code_lines() {
+  local file
+  for file in "$@"; do awk "$AWK_LIB"' { text = text $0 "\n" } END { printf "%s", uncommented(text) }' "$file"; done | tr -d ' \t' |
+    sed -E "/^(\\\$previous=|return)require__DIR__\.'\/release-[0-9.]+\.php';$/d; s/^return\[$/\$previous=[/" |
+    grep -vxF -e '<?php' -e 'declare(strict_types=1);' -e '' | sort -u
+}
 # Prints the migrations the rows files $@ list.
 listed() {
   local file
@@ -114,6 +122,12 @@ others=$(grep -vxF -- "$version" <<<"$pending")
 sources=()
 for v in $pending; do sources+=("$FIXTURES/release-$v.php"); done
 
+for v in $({ echo "$version"; echo "$pending"; unreleased honeycomb- .json; } | sort -Vu); do
+  grep -qE "refs/tags/v${v//./\\.}(\^\{\})?$" <<<"$tags" || continue
+  echo "Version $v is released (tag v$v), but its fixtures are not on main: add them there by hand, nothing is folded."
+  exit 1
+done
+
 released=()
 for file in "$FIXTURES"/release-*.php; do
   v=${file##*/release-}
@@ -121,16 +135,15 @@ for file in "$FIXTURES"/release-*.php; do
   # A released version has its schema too; a rows file without one is a pending file that was left behind.
   grep -qxF -- "$v" <<<"$pending" || [ ! -f "$FIXTURES/honeycomb-$v.json" ] || released+=("$file")
 done
-known=$(tr ' ' '\n' <<<"$RELEASED_UNLISTED"; listed "${released[@]}" "${sources[@]}")
+known=$(tr ' ' '\n' <<<"$RELEASED_UNLISTED $HELPERS"; listed "${released[@]}" "${sources[@]}")
 unlisted=0
-for file in lib/Migration/Version*Date*.php; do
-  [ -f "$file" ] || continue
-  id=${file##*/Version}
-  id=${id%.php}
+while IFS= read -r file; do
+  id=$(basename "${file%.*}")
+  id=${id#Version}
   grep -qxF -- "$id" <<<"$known" && continue
-  echo "Migration $id is listed in no rows file: write $rows by hand (migrations and one row per table, docs/dev/releasing.md)."
+  echo "$file is listed in no rows file: write $rows by hand (migrations and one row per table, docs/dev/releasing.md)."
   unlisted=1
-done
+done < <(find lib/Migration -iname '*.php' | sort)
 [ "$unlisted" -eq 0 ] || exit 1
 
 # Orders the pending files by their first migration, a file after the pending one it builds on.
@@ -185,22 +198,34 @@ if [ "${#ordered[@]}" -gt 0 ]; then
       steps[++count] = block
     }
     BEGIN { n = split(released, names, " "); for (i = 1; i <= n; i++) tables[names[i]] = 1 }
-    FNR == 1 { if (open) refuse(last, "ends inside its array."); last = FILENAME }
+    FNR == 1 { if (open || comment != "") refuse(last, "ends inside its array or a comment."); last = FILENAME }
     open {
       if ($0 == "];") { open = 0; finish(FILENAME); next }
       block = block $0 "\n"
       next
     }
+    # A comment may span lines: the mark behind the text stays only when no comment is open.
+    {
+      comment = comment $0 "\n"
+      rest = uncommented(comment "\001")
+      if (rest !~ /\001$/) next
+      comment = ""
+      if (rest ~ /^[ \t\n]*\001$/) next
+    }
     /^(\$previous =|return) \[$/ { open = 1; block = ""; next }
-    /^$/ || /^<\?php$/ || /^\/\// || /^\/\*\*/ || /^ \*/ || /^declare\(strict_types=1\);$/ { next }
+    /^<\?php$/ || /^declare\(strict_types=1\);$/ { next }
     /^(\$previous =|return) require __DIR__ \. \047\/release-[0-9.]+\.php\047;$/ { next }
     { refuse(FILENAME, "cannot fold the line: " $0) }
     END {
       if (refused) exit 1
-      if (open) refuse(last, "ends inside its array.")
+      if (open || comment != "") refuse(last, "ends inside its array or a comment.")
       for (i = 1; i <= count; i++) printf "%s%s [\n%s];\n", (i > 1 ? "\n" : ""), (i < count ? "$previous =" : "return"), steps[i] >out
     }
   ' "${ordered[@]}" || exit 1
+  if [ "$(listed "${ordered[@]}" | sort -u)" != "$(listed "$work/steps" | sort -u)" ] || [ "$(code_lines "${ordered[@]}")" != "$(code_lines "$work/steps")" ]; then
+    echo "The fold of ${ordered[*]} would not hold every migration and row they list: nothing is written."
+    exit 1
+  fi
 fi
 
 own_base=
