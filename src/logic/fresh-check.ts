@@ -18,6 +18,9 @@ export const RAWS_FLOW: DecisionFlow = 'raws'
 /** Why a picture is skipped instead of deleted (DELETE-002.16). */
 export type SkipReason = 'changed' | 'unlisted' | 'notRejected' | 'notRemovable' | 'jpegSidecar'
 
+/** The reason of a picture whose folder could not be listed. */
+export const UNLISTED: SkipReason = 'unlisted'
+
 /** A picture the fresh check kept out of the delete, and why. */
 export interface SkippedPicture {
 	readonly picture: Picture<ListingEntry>

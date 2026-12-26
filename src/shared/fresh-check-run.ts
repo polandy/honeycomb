@@ -39,9 +39,9 @@ async function settled<T>(request: () => Promise<T>, message: string): Promise<T
 	}
 }
 
-/** Keeps the pictures whose members are unchanged on a fresh listing; *Remove RAWs* first seeds a JPEG sidecar from a RAW's (ADR 0040, DELETE-003.12). */
+/** Keeps the pictures whose members are unchanged on a fresh listing; *Remove RAWs* first seeds a JPEG sidecar from a RAW's (ADR 0040, DELETE-003.12); a move has no flow. */
 export function freshCheck(api: FreshCheckApi, context: FreshCheckContext) {
-	return async (pictures: readonly Picture<ListingEntry>[], flow: DecisionFlow): Promise<FreshCheckResult> => {
+	return async (pictures: readonly Picture<ListingEntry>[], flow?: DecisionFlow): Promise<FreshCheckResult> => {
 		if (pictures.length === 0) {
 			return { passed: [], skipped: [] }
 		}

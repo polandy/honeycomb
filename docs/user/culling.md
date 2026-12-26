@@ -315,8 +315,9 @@ photos being moved are dimmed in the grid, and actions that would collide with t
 disabled with the reason. A move that ends with failures lists them with **Retry**, which moves
 only the failed files. Closing the window asks first. A big move lists 200 photos at a time, *Show
 200 more* lists the next; the counts and *All conflicts:* cover every photo. Every file of a photo
-moves together, with its decision. The message after the move offers **Undo**, which moves the
-whole move back; `Ctrl+Z` does not undo a move. A photo stays where it is when the move would take
+moves together, with its decision, also a sidecar another program added since you opened the folder.
+A photo whose files changed since then, or whose folder cannot be read again, stays and is listed.
+The message after the move offers **Undo**, which moves the whole move back; `Ctrl+Z` does not undo a move. A photo stays where it is when the move would take
 it out of its share or storage. *Replace* sends the old file to the Nextcloud trash bin; when the
 trash bin would not keep it (its storage has none, or it is larger than the trash bin allows), a
 warning names it first: *Replace permanently* deletes it for good and moves the photo, which

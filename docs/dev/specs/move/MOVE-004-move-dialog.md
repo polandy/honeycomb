@@ -453,6 +453,27 @@ trash bin refuses (`409`, a *Replace* with the trash bin off) says the trash bin
   the answers, and *Move* and *Delete* are disabled with the reason "Moving is running" (*Delete* only
   for a selection that holds a photo in flight); everything else stays usable
 
+### MOVE-004.42 – A sidecar added since the listing moves along
+
+- **Given** chosen pictures, and a sidecar another program wrote beside one of them since the folder
+  was listed
+- **When** the user confirms the move
+- **Then** the folders of the pictures are listed again before anything is sent; the added sidecar
+  goes with its picture under the picture's new name, a taken name in the target counting as a
+  conflict of the whole picture; the toast's *Undo* brings it back too. A sidecar the page already
+  knew keeps its ETag, so one changed since fails as `changed`
+
+### MOVE-004.43 – A picture the listing cannot confirm stays
+
+- **Given** that listing, in which a picture has other photo files than before, or which fails for a
+  folder
+- **When** the user confirms the move, taps *Retry*, or replaces for good
+- **Then** that picture is not sent and stays whole, the others move, and the move report names its
+  files: "File changed since the folder was listed; reload the folder, then move again", or "Not
+  sent: an earlier request failed" where the folder could not be listed. *Retry* and *Replace
+  permanently* list again; a picture that got a sidecar only then stays too, as the names were
+  already checked without it. A picture of which only some files moved is retried without this check
+
 ## Out of scope
 
 The name template setting, its presets and the favourite targets list in the settings:
@@ -478,3 +499,4 @@ SETTINGS-001. The endpoints: MOVE-002. The plan, conflicts, report and undo requ
 | 2026-12-05 | Protected originals hide the move and map a `protected` answer (.31, .32, ADR 0079, arch review H02b) |
 | 2026-12-07 | Three guided steps with an inline folder tree, the last target chosen on opening, folder and file patterns split from the template, Remember in *Confirm*, a sending view and keys on the dialog only (.3–.5, .8, .24–.26, .28, .30 rewritten, .34–.37, honeycomb-226) |
 | 2026-12-07 | Feedback concept: progress from the first frame, Stop, background job, four ends with *Retry*, the grid dims photos in flight (.37–.41, honeycomb-233, ADR 0086) |
+| 2026-12-26 | The folders are listed again before a move: an added sidecar goes along, a picture that cannot be confirmed stays (.42, .43) |
