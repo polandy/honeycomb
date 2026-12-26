@@ -9,7 +9,7 @@ namespace OCA\Honeycomb\Domain;
 
 /** The RAW and rendered extension lists of the user's pairing settings (LISTING-002), lower case. */
 final readonly class PairingExtensions {
-	/** The default lists, one file read by `src/logic/pairing.ts` too (ADR 0006). */
+	/** The default lists and subfolder names, one file read by `src/logic/pairing.ts` too (ADR 0006). */
 	private const string DEFAULTS_FILE = __DIR__ . '/pairing-extensions.json';
 
 	/** An extension of letters and digits only, as the settings accept it. */
@@ -55,11 +55,16 @@ final readonly class PairingExtensions {
 		return new self($roles, $videos);
 	}
 
-	/** @return array{raw: list<string>, rendered: list<string>, video: list<string>} */
+	/** @return array{raw: string, rendered: string} the subfolder names of the separate-subfolders mode without names of its own */
+	public static function defaultSubfolders(): array {
+		return self::defaultLists()['subfolders'];
+	}
+
+	/** @return array{raw: list<string>, rendered: list<string>, video: list<string>, subfolders: array{raw: string, rendered: string}} */
 	private static function defaultLists(): array {
 		/** @psalm-suppress ForbiddenCode Reads the app's own list, not a user file. */
 		$json = (string)file_get_contents(self::DEFAULTS_FILE);
-		/** @var array{raw: list<string>, rendered: list<string>, video: list<string>} $lists */
+		/** @var array{raw: list<string>, rendered: list<string>, video: list<string>, subfolders: array{raw: string, rendered: string}} $lists */
 		$lists = json_decode($json, true, 512, JSON_THROW_ON_ERROR);
 		return $lists;
 	}
