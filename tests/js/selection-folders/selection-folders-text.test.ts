@@ -3,7 +3,8 @@
 import { describe, expect, it } from 'vitest'
 import { classify } from '../../../src/selection-folders/copy-class.ts'
 import { kindText, tagIntoText } from '../../../src/selection-folders/selection-folders-kind-text.ts'
-import { chipText, foundText, interruptedText, keptReasonText, legendText, noClassText, pairNamesText, pairNote, progressText, ruleCountsText, scanButtonText, totalsText, trashConfirmTitle, trashEndText, trashLineTexts, tripProblemText } from '../../../src/selection-folders/selection-folders-text.ts'
+import { staysText, trashLineTexts } from '../../../src/selection-folders/selection-folders-step-text.ts'
+import { chipText, foundText, interruptedText, keptReasonText, legendText, noClassText, pairNamesText, pairNote, progressText, ruleCountsText, scanButtonText, totalsText, trashConfirmTitle, trashEndText, tripProblemText } from '../../../src/selection-folders/selection-folders-text.ts'
 import { copyFacts, member } from './selection-folders-fixtures.ts'
 
 describe('the selection-folder texts', () => {
@@ -77,10 +78,11 @@ describe('the selection-folder texts', () => {
 	// spec: SELFOLDERS-005.3, SELFOLDERS-005.11
 	it('names the trash confirm, every reason a copy stayed and the ends in plural forms', () => {
 		expect([trashConfirmTitle(1), trashConfirmTitle(969)]).toEqual(['Move 1 copy to trash?', 'Move 969 copies to trash?'])
-		expect(trashLineTexts({ identical: 701, reEncoded: 268, edited: 216, dngOnly: 240, noOriginal: 585 })).toEqual({
+		expect(trashLineTexts({ identical: 701, reEncoded: 268, edited: 216, dngOnly: 240, noOriginal: 585, heldBack: 0 })).toEqual({
 			moves: ['identical copies 701', 're-encoded copies 268'],
 			stays: 'Stay in place: 216 edited exports, 240 copies of DNG-only originals, 585 selection-only photos.',
 		})
+		expect(staysText({ identical: 0, reEncoded: 0, edited: 1, dngOnly: 0, noOriginal: 2, heldBack: 1 })).toBe('Stay in place: 1 edited export, 0 copies of DNG-only originals, 2 selection-only photos, 1 copy without a checked tag on its original.')
 		expect(['originalChanged', 'originalMissing', 'notTagged', 'copyChanged', 'notInScan', 'unsent', 'notMoved'].map(keptReasonText)).toEqual([
 			'its original changed since the scan',
 			'its original is gone or in a selection folder',

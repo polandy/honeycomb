@@ -7,9 +7,9 @@ import type { ResultCard } from '../folder-state.ts'
 
 import { computed } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
-import { t } from '../../shared/l10n.ts'
 import { blockedTip, tip } from '../../shared/tooltip-flow.ts'
 import { moveIntoTripText, resolvedTitleText, resultFactsText, selectionOnlyNoteText, showStayedText } from '../selection-folders-move-text.ts'
+import { noTagsToRemoveText, nothingToTrashText, staysText, stillRunningText } from '../selection-folders-step-text.ts'
 import { removeTagsText, scanAgainText } from '../selection-folders-text.ts'
 
 const props = defineProps<{
@@ -18,6 +18,8 @@ const props = defineProps<{
 	originalsProtected: boolean
 	/** A run is busy. */
 	busy: boolean
+	/** Tags of step 1 are on photos of the ticked folders. */
+	removable: boolean
 	/** The list shows only the folders with photos left. */
 	stayedOnly: boolean
 }>()
@@ -30,7 +32,8 @@ const emit = defineEmits<{
 }>()
 
 /** Why nothing may start now; null when it may. */
-const blocked = computed(() => (props.busy ? t('honeycomb', 'Still running') : null))
+const blocked = computed(() => (props.busy ? stillRunningText() : null))
+const untagBlocked = computed(() => blocked.value ?? (props.removable ? null : noTagsToRemoveText()))
 </script>
 
 <template>
@@ -41,6 +44,9 @@ const blocked = computed(() => (props.busy ? t('honeycomb', 'Still running') : n
 		<p class="result-card__facts" data-result-facts>
 			{{ resultFactsText(props.card.tagged, props.card.trashed, props.card.stayed) }}
 		</p>
+		<p v-if="props.card.nothingToTrash > 0" class="result-card__facts" data-nothing-to-trash>
+			{{ nothingToTrashText(props.card.nothingToTrash) }}. {{ staysText(props.card.stays) }}
+		</p>
 		<template v-if="props.card.selectionOnly > 0 && !props.originalsProtected">
 			<p class="result-card__note" data-result-note>
 				{{ selectionOnlyNoteText(props.card.selectionOnly) }}
@@ -50,7 +56,7 @@ const blocked = computed(() => (props.busy ? t('honeycomb', 'Still running') : n
 			</NcButton>
 		</template>
 		<div class="result-card__links">
-			<NcButton variant="tertiary" v-bind="blockedTip(removeTagsText(), blocked)" @click="emit('untag')">
+			<NcButton variant="tertiary" v-bind="blockedTip(removeTagsText(), untagBlocked)" @click="emit('untag')">
 				{{ removeTagsText() }}
 			</NcButton>
 			<NcButton
