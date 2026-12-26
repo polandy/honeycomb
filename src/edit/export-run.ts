@@ -15,6 +15,7 @@ import { orientedSize } from '../logic/edit/geometry.ts'
 import { isListingPicture } from '../logic/listing.ts'
 import { logger } from '../shared/logger.ts'
 import { sizeOfPixels } from './edit-source.ts'
+import { readFolderNames } from './export-folder-names.ts'
 import { EditNotReadError, endsRun, manyFailureText } from './export-many-text.ts'
 import { chosenSize, croppedSizes, hasLook } from './export-pixels.ts'
 import { renderExport } from './export-render.ts'
@@ -24,6 +25,8 @@ import { skipReason } from './paste-edit.ts'
 import { releaseSource } from './photo-source.ts'
 import { NOTHING } from './session-state.ts'
 import { readSaved } from './take-back.ts'
+
+const NO_RAWS: ReadonlySet<string> = new Set()
 
 /** The options all copies of a run share. */
 export interface RunOptions {
@@ -73,13 +76,13 @@ export function sortOut(pictures: readonly Picture<SourceEntry>[], mayWrite: Run
 }
 
 /** Exports one photo under a name the run has not given; its pixels are freed before the upload, its bytes with the return. */
-async function exportOne(picture: Picture<ListingEntry>, { folder, size: wanted, quality, removeLocation }: RunOptions, taken: Set<string>, { context, loadSource = loadExportSource, render = renderExport, store = storeExport }: RunDeps): Promise<ExportedFile> {
+async function exportOne(picture: Picture<ListingEntry>, { folder, size: wanted, quality, removeLocation }: RunOptions, { taken, raws }: { readonly taken: Set<string>, readonly raws: ReadonlySet<string> }, { context, loadSource = loadExportSource, render = renderExport, store = storeExport }: RunDeps): Promise<ExportedFile> {
 	await context.app.flushWrites()
 	const edit = await readSaved(context, picture)
 	if ('reason' in edit) {
 		throw new EditNotReadError(edit.reason)
 	}
-	const name = runName(picture.baseName, hasLook(edit), taken) + EXPORT_ENDING
+	const name = runName(picture.baseName, hasLook(edit), taken, raws) + EXPORT_ENDING
 	const settings = edit.settings ?? NOTHING
 	const limit = context.canvasLimit()
 	const { source, original } = await loadSource(picture, { photos: context.photos, limit })
@@ -96,6 +99,16 @@ async function exportOne(picture: Picture<ListingEntry>, { folder, size: wanted,
 	return file
 }
 
+/** The names of the RAWs around the folder; none where it cannot be listed, as the server refuses their names itself. */
+async function rawsIn(folder: string, { context, signal }: RunDeps): Promise<ReadonlySet<string>> {
+	try {
+		return (await readFolderNames(context.app, folder, signal)).raws
+	} catch (error) {
+		logger.warn('Could not look for RAWs around the export folder; the server refuses their names', { error })
+		return NO_RAWS
+	}
+}
+
 /** Exports the photos into one folder, in their order and one at a time, so never two are in memory; a failure never stops the rest unless they would all fail (EDIT-008.16). */
 export async function runMany(pictures: readonly Picture<SourceEntry>[], options: RunOptions, deps: RunDeps): Promise<ManyResult> {
 	const { signal, mayWrite, before = { written: [], skipped: [] }, onStart = () => undefined, onAnswer = () => undefined } = deps
@@ -103,6 +116,7 @@ export async function runMany(pictures: readonly Picture<SourceEntry>[], options
 	const taken = new Set(before.written.map(({ name }) => name))
 	let result: ManyResult = { written: before.written, skipped: [...before.skipped, ...skipped], failed: [], left: photos, stopped: false, ended: false }
 	onAnswer(result)
+	const names = { taken, raws: photos.length === 0 ? NO_RAWS : await rawsIn(options.folder, deps) }
 	for (const [index, picture] of photos.entries()) {
 		if (signal.aborted) {
 			return { ...result, stopped: true }
@@ -110,7 +124,7 @@ export async function runMany(pictures: readonly Picture<SourceEntry>[], options
 		onStart(picture)
 		const left = photos.slice(index + 1)
 		try {
-			const file = await exportOne(picture, options, taken, deps)
+			const file = await exportOne(picture, options, names, deps)
 			result = { ...result, left, written: [...result.written, file] }
 		} catch (error) {
 			logger.warn('Could not export a photo of the selection', { error })

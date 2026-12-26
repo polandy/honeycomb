@@ -42,6 +42,7 @@ const STORE_REASONS: Readonly<Record<ExportFailure, () => string>> = {
 	quota: () => t('honeycomb', 'Your storage is full'),
 	request: notStoredText,
 	'not-a-jpeg': notStoredText,
+	'pairs-with-raw': () => t('honeycomb', 'The copy would pair with a RAW of the same name'),
 	storage: notStoredText,
 	aborted: notStoredText,
 	offline: offlineText,

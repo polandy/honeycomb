@@ -74,6 +74,16 @@ final class ExportControllerTest extends TestCase {
 		];
 	}
 
+	// spec: EDIT-008.18
+	public function testTheNameOfARawHasItsOwnCode(): void {
+		$this->put('IMG.NEF');
+
+		$response = $this->controller($this->upload(), $this->user())->create('/Photos', 'IMG.jpg');
+
+		$this->assertSame([409, '{"error":"pairs-with-raw"}'], [$response->getStatus(), $response->render()]);
+		$this->assertSame(['IMG.NEF' => 'theirs'], $this->contents());
+	}
+
 	/** @param \Closure(self): (array<string, mixed>|null) $prepare */
 	// spec: EDIT-008.12, EDIT-008.14
 	#[DataProvider('failures')]
