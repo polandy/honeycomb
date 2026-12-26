@@ -153,20 +153,47 @@ final class TrashServiceExpectTest extends TestCase {
 		$this->assertArrayHasKey(4, $this->flags()->rows);
 	}
 
-	// spec: DELETE-006.14
-	public function testAPartnerTheUserDoesNotReachSaysNothingAboutItsRow(): void {
-		$this->flag(Flag::Rejected, false, 157);
-		$this->flag(Flag::Picked, true, 158);
-		$nodes = $this->pair(1) + $this->pair(4) + $this->pair(7);
-
-		$results = $this->service($nodes)->trash($this->user(), [self::picture(1, 2), self::picture(4, 5), self::picture(7, 8)], 'rawRemovable', [0 => [157], 1 => [158], 2 => [159]]);
-
-		$this->assertSame(array_fill(0, 3, ['trashed', 'trashed']), array_map(static fn (array $picture): array => array_column($picture, 'result'), self::results($results)));
-		$this->assertSame([157, 158], array_keys($this->flags()->rows));
+	/** @return array<string, array{?Flag, bool}> */
+	public static function rowsOfAPartner(): array {
+		return [
+			'no row' => [null, false],
+			'unflagged' => [Flag::Unflagged, false],
+			'picked' => [Flag::Picked, false],
+			'rejected' => [Flag::Rejected, false],
+			'picked and Keep RAW' => [Flag::Picked, true],
+		];
 	}
 
 	// spec: DELETE-006.14
-	public function testARejectedRunAnswersAnUnreachedPartnerLikeOneWithoutARow(): void {
+	#[DataProvider('rowsOfAPartner')]
+	public function testAPartnerTheUserDoesNotReachKeepsTheRawWhateverItsRowSays(?Flag $flag, bool $keepRaw): void {
+		if ($flag !== null) {
+			$this->flag($flag, $keepRaw, 157);
+		}
+
+		$results = $this->service($this->pair(1) + $this->pair(4))->trash($this->user(), [self::picture(1, 2), self::picture(4, 5)], 'rawRemovable', [0 => [3, 157], 1 => [6]]);
+
+		$this->assertSame([['decisionChanged', 'decisionChanged'], ['trashed', 'trashed']], array_map(static fn (array $picture): array => array_column($picture, 'result'), self::results($results)));
+		$this->assertSame([4, 5], $this->trashed);
+	}
+
+	// spec: DELETE-006.14
+	#[DataProvider('rowsOfAPartner')]
+	public function testAJpegThatIsGoneKeepsTheRawOfItsPair(?Flag $flag, bool $keepRaw): void {
+		$nodes = $this->pair(1);
+		unset($nodes[3]);
+		if ($flag !== null) {
+			$this->flag($flag, $keepRaw, 3);
+		}
+
+		$results = $this->service($nodes)->trash($this->user(), [self::picture(1, 2)], 'rawRemovable', [0 => [3]]);
+
+		$this->assertSame(['decisionChanged', 'decisionChanged'], array_column(self::results($results)[0], 'result'));
+		$this->assertSame([], $this->trashed);
+	}
+
+	// spec: DELETE-006.14
+	public function testARejectedRunAnswersAnUnreachedPartnerTheSameWhateverItsRowSays(): void {
 		$this->flag(Flag::Rejected, false, 1, 3, 4, 6, 157);
 		$nodes = $this->pair(1) + $this->pair(4);
 
