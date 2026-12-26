@@ -10,7 +10,9 @@ import { deleteUser, logIn, occ } from './server.ts'
 
 const SELECTION = 'Library/selektion-trip-a-2010'
 const TAG = 'Selektion/trip-a-2010'
-const PHOTOS = 24
+/** Two requests of the tag run: 10 photos each, and enough for a page longer than the view. */
+const PHOTOS = 20
+const UPLOADS_AT_ONCE = 10
 const LOG = '**/selection-folders/tag-runs/*/log'
 /** The viewports the footer must hold still in, and those the page must fit without a sideways scroll. */
 const SIZES = [{ width: 1440, height: 900 }, { width: 744, height: 1133 }, { width: 412, height: 915 }]
@@ -53,8 +55,9 @@ test.afterEach(async ({ page }) => {
 
 /** Uploads photos without an original, each with its own capture time. */
 async function lonePhotos(page: Page, count: number): Promise<void> {
-	for (let at = 0; at < count; at++) {
-		await upload(page, `${SELECTION}/${String(at + 1).padStart(3, '0')}.jpg`, withCaptureTime(JPEG, `2012:03:04 05:06:${String(at).padStart(2, '0')}`), user.username)
+	const numbers = Array.from({ length: count }, (_, index) => index)
+	for (let start = 0; start < count; start += UPLOADS_AT_ONCE) {
+		await Promise.all(numbers.slice(start, start + UPLOADS_AT_ONCE).map((at) => upload(page, `${SELECTION}/${String(at + 1).padStart(3, '0')}.jpg`, withCaptureTime(JPEG, `2012:03:04 05:06:${String(at).padStart(2, '0')}`), user.username)))
 	}
 }
 
@@ -104,6 +107,7 @@ async function longPageAtItsBottom(page: Page, photos: number): Promise<void> {
 	})
 	expect(scrolled).toBeGreaterThan(0)
 }
+
 /** The footer's box in whole pixels, as a sticky element rounds to the scroll position. */
 async function footerBox(page: Page) {
 	const { x, y, width, height } = (await page.locator('[data-step-footer]').boundingBox())!
@@ -140,7 +144,7 @@ for (const size of SIZES) {
 
 		const first = await log.next()
 		const status = page.locator('[data-step-footer] [data-tag-run]')
-		await expect(status).toContainText('Tagging 0 of 24 photos…')
+		await expect(status).toContainText('Tagging 0 of 20 photos…')
 		await expect(status.locator('[data-running]')).toBeInViewport({ ratio: 1 })
 		await expect(status.locator('[data-step-text]')).toBeInViewport({ ratio: 1 })
 		await expect(status.getByRole('button', { name: 'Stop' })).toBeInViewport({ ratio: 1 })
@@ -148,14 +152,13 @@ for (const size of SIZES) {
 
 		await first.continue()
 		const second = await log.next()
-		await expect(status).toContainText('Tagging 10 of 24 photos…')
+		await expect(status).toContainText('Tagging 10 of 20 photos…')
 		await screenshot(page, testInfo, `running-${size.width}`)
 		expect(await footerBox(page)).toEqual(before)
 
 		await second.continue()
-		await (await log.next()).continue()
-		await expect(status).toContainText('Tagged 24 photos')
-		await expect(status.locator('[data-step-hint]')).toHaveText('Next: move 24 photos into trip folders, at the end of the page')
+		await expect(status).toContainText('Tagged 20 photos')
+		await expect(status.locator('[data-step-hint]')).toHaveText('Next: move 20 photos into trip folders, at the end of the page')
 		await expect(page.locator('[data-result-card]')).toContainText('No copies to trash in this folder')
 		expect(await footerBox(page)).toEqual(before)
 		const toast = (await page.locator('.undo-toast--shown').boundingBox())!
