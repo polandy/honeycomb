@@ -67,8 +67,8 @@ trait FakeSidecarFolder {
 		return $user;
 	}
 
-	/** A file of the folder as `OCP\Files` gives it now: its ETag follows its bytes. */
-	private function node(string $name, Folder $folder): File {
+	/** A file of the folder as `OCP\Files` gives it now: its ETag follows its bytes; `$listed` from a listing, which adds UPDATE to a file shared alone. */
+	private function node(string $name, Folder $folder, bool $listed = false): File {
 		$file = $this->createStub(File::class);
 		$file->method('getId')->willReturn($name === 'IMG_0001.NEF.xmp' ? 9 : self::NEW_ID);
 		$file->method('getName')->willReturn($name);
@@ -91,7 +91,7 @@ trait FakeSidecarFolder {
 			$this->written($name);
 			$this->events[] = "put $name";
 		});
-		$file->method('isUpdateable')->willReturn(!in_array($name, $this->readOnly, true));
+		$file->method('isUpdateable')->willReturn($listed || !in_array($name, $this->readOnly, true));
 		$file->method('getParent')->willReturn($folder);
 		$file->method('getStorage')->willReturn($this->storage());
 		$file->method('getInternalPath')->willReturn("files/Photos/$name");
@@ -172,7 +172,7 @@ trait FakeSidecarFolder {
 		});
 		$folder->method('getDirectoryListing')->willReturnCallback(function () use ($folder): array {
 			$this->listings++;
-			return array_map(fn (string $name): Node => $this->node($name, $folder), array_keys($this->disk));
+			return array_map(fn (string $name): Node => $this->node($name, $folder, listed: true), array_keys($this->disk));
 		});
 		$folder->method('get')->willReturnCallback(fn (string $name): Node => isset($this->disk[$name]) ? $this->node($name, $folder) : throw new NotFoundException($name));
 		$userFolder->method('get')->willReturnCallback(function (string $path) use ($folder): Node {
