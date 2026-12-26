@@ -278,6 +278,8 @@ for *Remove these tags*, bottom sheets and steps in the footer on a phone.
   original it handled before, or skipped the original
 - **Given** a folder the last scan left out, so its copies are not known
 - **Then** it is not answered until a scan covers it again
+- **Given** a hidden or denied photo in it that the scan left out (DUPLICATES-006.14)
+- **Then** it is not answered
 
 ### SELFOLDERS-001.15 – A folder advanced permissions deny stays unknown
 

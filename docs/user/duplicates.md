@@ -97,8 +97,10 @@ locked copy, and the server refuses to move one.
 Once *Selection folders* moved copies out of the folder and no copy with an original waits in it any
 more, the copies left in it are not locked and are treated like any other copy. A new copy the scan
 finds an original for locks the folder again until it is moved to the trash bin, excluded or marked
-*Not a copy*. Without the *Selection folders* page in your installation the lock stays, and the pair
-reads "Selection folder: keep or remove it in Files."
+*Not a copy*. The folder also stays locked while it holds hidden photos, or photos in a Team
+folder's subfolder you may not open, because the scan cannot tell whether they wait. Without the
+*Selection folders* page in your installation the lock stays, and the pair reads "Selection folder:
+keep or remove it in Files."
 
 If you had **Preferred folders** in the settings before, they became rules: each folder still wins
 over every other folder, the first over the later ones. To set one aside for a pair, pick a rule or

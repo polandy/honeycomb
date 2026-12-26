@@ -33,6 +33,12 @@ interface LibraryFiles {
 	public function hashFiles(array $folderIds): array;
 
 	/**
+	 * Every photo file, no videos, below the root on its own storage, also hidden ones and those the user may not see: what a scan leaves out.
+	 * @return list<array{fileId: int, parent: int, name: string}>
+	 */
+	public function everyPhotoBelow(Folder $root): array;
+
+	/**
 	 * The XMP sidecars, hidden ones left out, directly in the folders `$folderIds`, with their size and etag (DUPLICATES-002).
 	 * @param list<int> $folderIds
 	 * @return list<array{fileId: int, parent: int, name: string, size: int, etag: string}>
