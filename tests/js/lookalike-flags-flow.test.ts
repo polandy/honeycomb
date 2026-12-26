@@ -260,7 +260,7 @@ describe('useLookalikeFlags', () => {
 
 	// spec: LOUPE-005.17
 	it('leaves a card a later step changed when an earlier step fails', async () => {
-		const answers = [deferred<never>(), deferred<{ saved: number[], skipped: [] }>()]
+		const answers = [deferred<{ saved: number[], skipped: [] }>(), deferred<{ saved: number[], skipped: [] }>()]
 		let sent = 0
 		const { context } = fakeContext([], async () => answers[sent++]!.promise)
 		const flags = useLookalikeFlags(context)

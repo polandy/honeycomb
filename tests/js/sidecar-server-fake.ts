@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { StoredDecision } from '../../src/logic/decision.ts'
-import type { SidecarFailure, SidecarSaveAnswer, SidecarSaveItem } from '../../src/logic/sidecar-sync.ts'
+import type { SavedSidecar, SidecarFailure, SidecarSaveAnswer, SidecarSaveItem } from '../../src/logic/sidecar-sync.ts'
 
 import { useCull } from '../../src/cull/cull-flow.ts'
 import { DEFAULT_SETTINGS } from '../../src/logic/settings.ts'
@@ -32,6 +32,7 @@ export function sidecarServer(first: Partial<StoredDecision>, rows: readonly Sto
 	const flags = fakeFlags(rows, Object.fromEntries(rows.map(({ fileId }) => [fileId, etag()])))
 	const saves: SidecarSaveItem[][] = []
 	const state = { mode: 'answer' as SaveMode }
+	let held: Promise<SaveMode> | null = null
 	const store = (next: Uint8Array) => {
 		bytes = next
 		version += 1
@@ -40,10 +41,11 @@ export function sidecarServer(first: Partial<StoredDecision>, rows: readonly Sto
 	/** Saves IMG_2's sidecar as `PUT /sidecars` does, its ETag recorded on the rows of the members named (XMP-002.21). */
 	async function saveSidecars(items: readonly SidecarSaveItem[]): Promise<SidecarSaveAnswer[]> {
 		saves.push([...items])
-		if (state.mode === 'fail') {
+		const mode = await (held ?? state.mode)
+		if (mode === 'fail') {
 			return items.map(() => ({ result: 'failed' }))
 		}
-		const lost = state.mode === 'lose'
+		const lost = mode === 'lose'
 		const answers: SidecarSaveAnswer[] = []
 		for (const item of items) {
 			if (!('fileId' in item) || item.fileId !== SIDECAR.fileId || item.etag !== etag()) {
@@ -61,13 +63,14 @@ export function sidecarServer(first: Partial<StoredDecision>, rows: readonly Sto
 	function visit() {
 		const failures: SidecarFailure[] = []
 		const scheduler = fakeScheduler()
+		let savedListener = (_saved: SavedSidecar[]) => {}
 		const sync = useSidecarSync({
 			lookupSidecars: async (fileIds) => fileIds.map(() => ({ result: 'read', bytes, etag: etag(), size: bytes.length, mtime: version })),
 			lookupXmpCache: async () => [],
 			saveXmpCache: async () => undefined,
 			lookupEmbeddedXmp: async (fileIds) => fileIds.map(() => ({ result: 'none' as const })),
 			saveSidecars,
-		}, () => CANONICAL_TIME, (failed) => failures.push(...failed), (saved) => cull.sidecarsSaved(saved))
+		}, () => CANONICAL_TIME, (failed) => failures.push(...failed), (saved) => savedListener(saved))
 		const sidecars = useBundledSidecars(sync, scheduler.schedule, () => () => {})
 		const cull = useCull({
 			hashImage: () => new Promise(() => undefined),
@@ -81,6 +84,7 @@ export function sidecarServer(first: Partial<StoredDecision>, rows: readonly Sto
 			saveSeries: SAVED_SERIES,
 			tags: NO_TAGS,
 		}, fakeStorage(), () => DEFAULT_SETTINGS, sidecars)
+		savedListener = cull.sidecarsSaved
 		cull.open(SET, flags.listed([...ENTRIES, listingEntry(SIDECAR.fileId, SIDECAR.path, { etag: etag(), size: bytes.length, mtime: version })]), access())
 		const picture = () => cull.pictures.value.find(({ baseName }) => baseName === 'IMG_2')!
 		return { cull, sidecars, failures, picture, shown: () => cull.decisionOf(picture()) }
@@ -91,6 +95,17 @@ export function sidecarServer(first: Partial<StoredDecision>, rows: readonly Sto
 		saves,
 		flags,
 		visit,
+		/** Holds the next save until the test says what it does; the saves after it follow `state.mode`. */
+		hold() {
+			let release!: (mode: SaveMode) => void
+			held = new Promise((resolve) => {
+				release = resolve
+			})
+			return (mode: SaveMode) => {
+				held = null
+				release(mode)
+			}
+		},
 		/** What the sidecar states. */
 		stated: () => sidecarDecision(readXmp(bytes), false),
 		/** Changes the sidecar as another program does. */
