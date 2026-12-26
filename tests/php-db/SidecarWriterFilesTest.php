@@ -138,6 +138,22 @@ final class SidecarWriterFilesTest extends DbTestCase {
 		$this->assertSame(['IMG_0001.NEF', 'IMG_0001.NEF.xmp', self::PART, 'IMG_0002.JPG'], $this->stored($theirs));
 	}
 
+	// spec: XMP-002.21
+	public function testWritesNoSidecarForAPhotoSharedAloneAndReadOnly(): void {
+		$theirs = $this->photos($this->otherUid);
+		$this->share($theirs->newFile('IMG_0001.JPG', 'jpeg'), Constants::PERMISSION_READ);
+		$this->share($theirs->newFile('IMG_0002.JPG', 'jpeg'), Constants::PERMISSION_READ | Constants::PERMISSION_UPDATE);
+		$home = $this->home($this->uid);
+		$left = $home->newFile('IMG_0001.JPG.xmp', 'old');
+		$new = static fn (string $path): array => ['path' => $path, 'content' => base64_encode(self::FRESH)];
+
+		$results = $this->save([$new('/IMG_0001.xmp'), $this->existing($left, self::NEW), $new('/IMG_0002.JPG.xmp')]);
+
+		$this->assertSame([SidecarResult::NotPermitted, SidecarResult::NotPermitted, SidecarResult::Saved], array_column($results, 'result'));
+		$this->assertFalse($home->nodeExists('IMG_0001.xmp'));
+		$this->assertSame('old', $left->getContent());
+	}
+
 	// spec: XMP-002.13
 	public function testReportsASidecarAnotherRequestHoldsALockOn(): void {
 		$photos = $this->photos($this->uid);
@@ -309,10 +325,14 @@ final class SidecarWriterFilesTest extends DbTestCase {
 	}
 
 	private function shareReadOnly(Folder $folder): void {
+		$this->share($folder, Constants::PERMISSION_READ);
+	}
+
+	private function share(File|Folder $node, int $permissions): void {
 		$shares = Server::get(IShareManager::class);
 		$share = $shares->newShare();
-		$share->setNode($folder)->setShareType(IShare::TYPE_USER)->setSharedWith($this->uid)
-			->setSharedBy($this->otherUid)->setShareOwner($this->otherUid)->setPermissions(Constants::PERMISSION_READ);
+		$share->setNode($node)->setShareType(IShare::TYPE_USER)->setSharedWith($this->uid)
+			->setSharedBy($this->otherUid)->setShareOwner($this->otherUid)->setPermissions($permissions);
 		$shares->createShare($share);
 	}
 }

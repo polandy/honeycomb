@@ -114,7 +114,7 @@ final class SidecarWriterTest extends TestCase {
 
 	// spec: XMP-002.6
 	public function testWithoutPermissionNothingIsWritten(): void {
-		$this->updateable = false;
+		$this->readOnly = ['IMG_0001.NEF.xmp'];
 		$this->assertSame([SidecarResult::NotPermitted], $this->resultsOf($this->writer()->save($this->user(), [$this->existing('new')])));
 
 		$this->creatable = false;
@@ -122,6 +122,66 @@ final class SidecarWriterTest extends TestCase {
 
 		$this->assertSame([], $this->events);
 		$this->assertArrayNotHasKey('IMG_0002.JPG.xmp', $this->disk);
+	}
+
+	/** @return array<string, array{list<string>, string}> */
+	public static function newSidecarsOfReadOnlyImages(): array {
+		return [
+			'named after its image' => [['IMG_0002.JPG'], '/Photos/IMG_0002.JPG.xmp'],
+			'shared, its only image' => [['IMG_0002.JPG'], '/Photos/IMG_0002.xmp'],
+			'shared, the first of its two images' => [['IMG_0001.NEF'], '/Photos/IMG_0001.xmp'],
+			'shared, the last of its two images' => [['IMG_0001.jpg'], '/Photos/IMG_0001.xmp'],
+		];
+	}
+
+	/** @param list<string> $readOnly */
+	// spec: XMP-002.21
+	#[DataProvider('newSidecarsOfReadOnlyImages')]
+	public function testNoSidecarIsCreatedForAnImageTheUserMayNotUpdate(array $readOnly, string $path): void {
+		$this->disk['IMG_0001.jpg'] = 'jpeg';
+		$this->readOnly = $readOnly;
+
+		$results = $this->writer()->save($this->user(), [$this->created('fresh', $path), $this->existing('new')]);
+
+		$existing = $readOnly === ['IMG_0001.NEF'] ? SidecarResult::NotPermitted : SidecarResult::Saved;
+		$this->assertSame([SidecarResult::NotPermitted, $existing], $this->resultsOf($results));
+		$this->assertArrayNotHasKey(basename($path), $this->disk);
+	}
+
+	// spec: XMP-002.21
+	public function testAnExistingSidecarOfAnImageTheUserMayNotUpdateKeepsItsBytes(): void {
+		$this->readOnly = ['IMG_0001.NEF'];
+
+		$results = $this->writer()->save($this->user(), [$this->existing('new'), $this->created('fresh')]);
+
+		$this->assertSame([SidecarResult::NotPermitted, SidecarResult::Saved], $this->resultsOf($results));
+		$this->assertSame('old', $this->disk['IMG_0001.NEF.xmp']);
+	}
+
+	// spec: XMP-002.21
+	public function testAnExistingSharedSidecarOfAReadOnlyImageKeepsItsBytes(): void {
+		$this->readOnly = ['IMG_0001.NEF'];
+
+		$results = $this->writer(nodeNamed: 'IMG_0001.xmp')->save($this->user(), [$this->existing('new')]);
+
+		$this->assertSame([SidecarResult::NotPermitted], $this->resultsOf($results));
+		$this->assertSame('old', $this->disk['IMG_0001.xmp']);
+	}
+
+	// spec: XMP-002.21
+	public function testAnExistingSidecarWithoutAnImageIsSaved(): void {
+		$this->disk = ['IMG_0001.NEF.xmp' => 'old', 'IMG_0002.JPG' => 'jpeg'];
+		$this->readOnly = ['IMG_0002.JPG'];
+
+		$this->assertSame([SidecarResult::Saved], $this->resultsOf($this->writer()->save($this->user(), [$this->existing('new')])));
+	}
+
+	// spec: XMP-002.21
+	public function testAFolderIsListedOnceForAllSharedSidecarsOfASave(): void {
+		$results = $this->writer()->save($this->user(), [$this->created('a', '/Photos/IMG_0001.xmp'), $this->created('b', '/Photos/IMG_0002.xmp')]);
+
+		$this->assertSame([SidecarResult::Saved, SidecarResult::Saved], $this->resultsOf($results));
+		$this->assertSame(1, $this->listings);
 	}
 
 	/** @return array<string, array{string, \Exception, SidecarResult}> */
