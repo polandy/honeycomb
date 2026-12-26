@@ -3,7 +3,9 @@
 import type { Page } from '@playwright/test'
 import type { Rollup } from 'vite'
 import type * as editSource from '../../src/edit/edit-source.ts'
+import type * as exportTiles from '../../src/edit/export-tiles.ts'
 import type * as renderer from '../../src/edit/renderer.ts'
+import type { RgbaPixels } from '../../src/edit/renderer.ts'
 import type * as webglSupport from '../../src/edit/webgl-support.ts'
 import type * as adjustments from '../../src/logic/edit/adjustments/index.ts'
 import type * as geometry from '../../src/logic/edit/geometry.ts'
@@ -14,7 +16,7 @@ import type { Size } from '../../src/logic/loupe-zoom.ts'
 import { fileURLToPath } from 'node:url'
 import { build } from 'vite'
 
-type EditModules = typeof editSource & typeof renderer & typeof webglSupport & typeof adjustments & typeof geometry & typeof reference
+type EditModules = typeof editSource & typeof exportTiles & typeof renderer & typeof webglSupport & typeof adjustments & typeof geometry & typeof reference
 
 declare global {
 	interface Window {
@@ -33,12 +35,12 @@ interface Scale {
 /** What the spec's page functions share. */
 interface PageTools {
 	picture(size?: Size): ImageData
-	setUp(settings: EditSettings, scale?: Scale): { renderer: ReturnType<EditModules['createRenderer']>, canvas: HTMLCanvasElement, draw(): void, largestDifference(): number }
+	setUp(settings: EditSettings, scale?: Scale): { renderer: ReturnType<EditModules['createRenderer']>, canvas: HTMLCanvasElement, draw(): void, drawTiled(tile: Size): RgbaPixels, largestDifference(): number }
 }
 
 const ENTRY = 'edit-render-entry'
 const NAME = 'honeycombEdit'
-const MODULES = ['edit/edit-source.ts', 'edit/renderer.ts', 'edit/webgl-support.ts', 'logic/edit/geometry.ts', 'logic/edit/reference.ts', 'logic/edit/adjustments/index.ts']
+const MODULES = ['edit/edit-source.ts', 'edit/export-tiles.ts', 'edit/renderer.ts', 'edit/webgl-support.ts', 'logic/edit/geometry.ts', 'logic/edit/reference.ts', 'logic/edit/adjustments/index.ts']
 
 /** The renderer and the reference as one script that sets a global. */
 export async function bundleEditRender(): Promise<string> {
@@ -85,20 +87,31 @@ function definePageTools(): void {
 	window.editTest = {
 		picture,
 		setUp: (settings, scale = { canvas: 1, photo: 1 }) => {
-			const { createRenderer, fullCrop, renderReference, sourceOfImage, viewTransform } = window.honeycombEdit
+			const { createRenderer, fullCrop, renderReference, sourceOfImage, tilesOf, viewTransform } = window.honeycombEdit
 			const image = picture(scale.preview)
 			const { width, height } = image
 			const photo = { width: width * scale.photo, height: height * scale.photo }
 			const crop = settings.crop ?? fullCrop(image)
 			const enlarged: Crop = { cx: crop.cx * scale.photo, cy: crop.cy * scale.photo, w: crop.w * scale.photo, h: crop.h * scale.photo, angle: crop.angle }
 			const output = { width: Math.round(crop.w * scale.canvas), height: Math.round(crop.h * scale.canvas) }
+			const asked = { ...settings, crop: settings.crop && enlarged }
+			const view = { ...viewTransform(enlarged, photo, false), canvas: output }
 			const canvas = document.createElement('canvas')
 			const renderer = createRenderer(canvas)
 			renderer.setSource(sourceOfImage(image, photo))
 			return {
 				renderer,
 				canvas,
-				draw: () => renderer.draw({ ...settings, crop: settings.crop && enlarged }, { ...viewTransform(enlarged, photo, false), canvas: output }),
+				draw: () => renderer.draw(asked, view),
+				drawTiled: (tile) => {
+					const { width, height } = output
+					const context = Object.assign(document.createElement('canvas'), { width, height }).getContext('2d')!
+					for (const area of tilesOf(output, tile)) {
+						renderer.draw(asked, view, { area })
+						context.drawImage(canvas, area.left, area.top)
+					}
+					return context.getImageData(0, 0, width, height)
+				},
 				largestDifference: () => {
 					const drawn = renderer.readPixels()
 					const data = Float32Array.from(image.data.filter((_, index) => index % 4 !== 3), (level) => level / 255)

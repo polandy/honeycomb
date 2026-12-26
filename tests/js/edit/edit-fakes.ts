@@ -5,6 +5,7 @@ import type { EditPainter } from '../../../src/edit/edit-painter.ts'
 import type { EditSource } from '../../../src/edit/edit-source.ts'
 import type { PhotoSources } from '../../../src/edit/photo-source.ts'
 import type { RenderThumb } from '../../../src/edit/tile-renderer.ts'
+import type { RenderLimit } from '../../../src/logic/edit/export-size.ts'
 import type { Crop, EditSettings } from '../../../src/logic/edit/schema.ts'
 import type { ImageStats } from '../../../src/logic/edit/stats.ts'
 import type { ListingEntry } from '../../../src/logic/listing.ts'
@@ -31,6 +32,9 @@ import { useInfoOverlay } from '../../../src/loupe/use-info-overlay.ts'
 import { listingEntry, pictureOf } from '../logic/listing-entries.ts'
 
 export const SIZE: Size = { width: 600, height: 400 }
+
+/** The limit of a device whose largest canvas is a square of the edge. */
+export const squareLimit = (edge: number): RenderLimit => ({ edge, area: edge ** 2 })
 export const NO_CHANGE: EditSettings = { values: {}, grayscale: false, crop: null }
 
 /** Settings with the exposure. */
@@ -180,7 +184,7 @@ export function fakeEditContext({ stored = new Map(), write, load, read, orienta
 		} }),
 		photos,
 		painter,
-		canvasLimit: () => 8192,
+		canvasLimit: () => squareLimit(8192),
 		thumbs: fakeThumbs(calls, photos, thumbs),
 		clipboard: useEditClipboard(viewStateApi),
 		exportFolder: useLastExportFolder(viewStateApi),

@@ -3,6 +3,7 @@
 // @vitest-environment happy-dom
 import type { storeExport } from '../../../src/api/index.ts'
 import type { EditSource } from '../../../src/edit/edit-source.ts'
+import type { RenderLimit } from '../../../src/logic/edit/export-size.ts'
 import type { EditSettings } from '../../../src/logic/edit/schema.ts'
 import type { Size } from '../../../src/logic/loupe-zoom.ts'
 
@@ -19,7 +20,7 @@ import { logger } from '../../../src/shared/logger.ts'
 import { buildJpeg, fullJpeg, JFIF } from '../../fixtures/edit/export/originals.ts'
 import { fakeScheduler } from '../fake-scheduler.ts'
 import { listingEntry, pictureOf } from '../logic/listing-entries.ts'
-import { deferred, exposed, fakeEditContext, NO_CHANGE, photo, SIZE, writeOf } from './edit-fakes.ts'
+import { deferred, exposed, fakeEditContext, NO_CHANGE, photo, SIZE, squareLimit, writeOf } from './edit-fakes.ts'
 
 const NEUTRAL = neutral({ kind: 'rendered' })
 const LARGE: Size = { width: 6000, height: 4000 }
@@ -40,7 +41,7 @@ interface Options {
 	/** The size of the loaded pixels and of the whole photo. */
 	pixels?: Size
 	full?: Size
-	limit?: number
+	limit?: RenderLimit
 	original?: Uint8Array
 	load?: () => Promise<{ source: EditSource, original: Uint8Array }>
 	render?: (size: Size, quality: number) => Promise<Uint8Array>
@@ -62,7 +63,7 @@ type Stored = Awaited<ReturnType<typeof storeExport>>
 const GONE = { isAxiosError: true, response: { status: 404, data: { error: 'folder-not-found' } } }
 
 /** An export over fakes that records each step in its order. */
-function exporting({ fake = {}, pixels = SIZE, full = pixels, limit = 16384, original = fullJpeg(true), load, render, download, store, folders = { '/P': ['IMG_1.JPG'] }, list, isListed = (folder) => folder === '/P', offersUndo = true, undone = { isGone: true, text: 'undone' } }: Options = {}) {
+function exporting({ fake = {}, pixels = SIZE, full = pixels, limit = squareLimit(16384), original = fullJpeg(true), load, render, download, store, folders = { '/P': ['IMG_1.JPG'] }, list, isListed = (folder) => folder === '/P', offersUndo = true, undone = { isGone: true, text: 'undone' } }: Options = {}) {
 	const { context, calls } = fakeEditContext(fake)
 	const order: string[] = []
 	const closed: string[] = []
@@ -120,7 +121,7 @@ function exporting({ fake = {}, pixels = SIZE, full = pixels, limit = 16384, ori
 			return store === undefined ? { fileId: 50, etag: 'e', path: `${copy.folder}/${copy.name}`, name: copy.name } : store(copy, request)
 		},
 		loadSource: async (_picture, options) => {
-			order.push(`load ${options.limit}`)
+			order.push(`load ${options.limit?.edge}`)
 			signals.push(options.signal!)
 			report = options.onProgress!
 			return load === undefined ? { source: sourceOf(pixels, closed, full), original } : load()
@@ -156,7 +157,7 @@ describe('opening the export', () => {
 
 	// spec: EDIT-008.2
 	it('waits for the writes on their way, then reads the edit, loads the photo and renders', async () => {
-		const { open, order } = exporting({ limit: 8192 })
+		const { open, order } = exporting({ limit: squareLimit(8192) })
 		await open()
 
 		expect(order).toEqual(['flush', 'read', 'load 8192', 'render 600x400 90'])
@@ -229,11 +230,20 @@ describe('the size of the copy', () => {
 
 	// spec: EDIT-008.4
 	it('is at most what the device renders', async () => {
-		const { own, open, order } = exporting({ pixels: { width: 4096, height: 2731 }, full: LARGE, limit: 4096 })
+		const { own, open, order } = exporting({ pixels: { width: 4096, height: 2731 }, full: LARGE, limit: squareLimit(4096) })
 		await open()
 
 		expect(own.summary.value.size).toEqual({ width: 4096, height: 2731 })
 		expect(order.at(-1)).toBe('render 4096x2731 90')
+	})
+
+	// spec: EDIT-008.4
+	it('shows and renders the largest size of a device that is short of area, not of edge', async () => {
+		const { own, open, order } = exporting({ pixels: LARGE, limit: { edge: 16384, area: 6_000_000 } })
+		await open()
+
+		expect(own.summary.value.size).toEqual({ width: 3000, height: 2000 })
+		expect(order.at(-1)).toBe('render 3000x2000 90')
 	})
 
 	it('falls back to Original when the loaded picture is smaller than the chosen size', async () => {
