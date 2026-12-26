@@ -57,19 +57,29 @@ final class ImmichCopyFacts {
 	 * @return array<string, CopyAssetFacts>
 	 */
 	public function of(Connection $connection, array $assetIds): array {
-		$facts = $this->search($connection, $assetIds);
+		$facts = $this->search($connection, $assetIds, $this->filter->copyable(...));
 		$motions = array_values(array_diff(array_filter(array_map(static fn (CopyAssetFacts $each): ?string => $each->motionId, $facts)), array_keys($facts)));
-		return $motions === [] ? $facts : [...$facts, ...$this->search($connection, $motions)];
+		return $motions === [] ? $facts : [...$facts, ...$this->search($connection, $motions, $this->filter->copyable(...))];
+	}
+
+	/**
+	 * The facts of the assets Immich still holds, in its trash or archive too, by asset id (IMMICH-009.8).
+	 * @param non-empty-list<string> $assetIds
+	 * @return array<string, CopyAssetFacts>
+	 */
+	public function held(Connection $connection, array $assetIds): array {
+		return $this->search($connection, $assetIds, $this->filter->heldByIds(...));
 	}
 
 	/**
 	 * @param non-empty-list<string> $assetIds
+	 * @param \Closure(non-empty-list<string>): array<string, mixed> $filter
 	 * @return array<string, CopyAssetFacts>
 	 */
-	private function search(Connection $connection, array $assetIds): array {
+	private function search(Connection $connection, array $assetIds, \Closure $filter): array {
 		$facts = [];
 		foreach (array_chunk($assetIds, self::MAX_ASSETS) as $block) {
-			$page = $this->client->search($connection, ['filter' => $this->filter->copyable($block), 'size' => count($block), 'withExif' => true]);
+			$page = $this->client->search($connection, ['filter' => $filter($block), 'size' => count($block), 'withExif' => true]);
 			/** @var mixed $item */
 			foreach ($page['items'] as $item) {
 				$each = CopyAssetFacts::fromAsset($item);

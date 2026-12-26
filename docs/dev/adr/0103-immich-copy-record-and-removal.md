@@ -35,7 +35,10 @@ delete for good. ADR 0102 left the record to this phase.
   request: every member has a row (as many rows as the recorded member count), its file still exists
   by file id with the recorded size, and an etag other than the recorded one recomputes the SHA-1. A
   picture that fails any of it stays in Immich with its reason; a member without a row keeps the
-  whole picture. The pictures that pass go to Immich in one `DELETE /assets` call with `force`
+  whole picture. The server then asks Immich for each still: a motion part it names without a row
+  keeps the picture, since older copies did not count a part they left out, and so does a still
+  Immich no longer shows or a question it does not answer. The pictures that pass go to Immich in
+  one `DELETE /assets` call with `force`
   always `false`, the motion parts left out (Immich trashes a live photo whole). Only after Immich
   accepted the call are their rows marked removed; a picture already marked answers `removed`
   without a call, so a repeated block after a reload is safe. A call Immich refuses for an unknown

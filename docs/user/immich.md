@@ -119,7 +119,9 @@ removal separately (step 4).
    restorable there for 30 days, that pairs and live photos leave whole, and names each shared
    album they disappear from for its other members. Right before each photo leaves, honeycomb
    checks its copy in Nextcloud again: a copy edited or deleted since stays in Immich with the
-   reason. A skipped or failed photo is never removed. The removal runs in the same strip; after
+   reason. A live photo whose motion video has no verified copy stays too, however long ago it
+   was copied; copy it again with *Include the motion part of live photos* on to remove it. A
+   skipped or failed photo is never removed. The removal runs in the same strip; after
    a reload it waits with **Resume**.
 
 **Keep in Immich** ends as a copy. The photos then carry an *In Nextcloud* pill in the Immich
