@@ -43,7 +43,7 @@ sent. `result` is one of:
 | `noTrashBin` | Its storage has no trash bin, so deleting it would be for good |
 | `tooLarge` | It is at least as large as the trash bin size, so deleting it would be for good |
 | `locked` | Locked by another request for the whole wait of DELETE-001.19 or DELETE-001.25 |
-| `failed` | Any other storage error (`OCP\Files`), logged as a warning |
+| `failed` | Any other storage error (`OCP\Files`), logged as a warning, or a file that reached no trash bin (DELETE-001.26) |
 | `decisionChanged` | Its picture's rows no longer say what `expect` asked |
 | `skipped` | Not tried, because another file of the picture failed |
 
@@ -274,8 +274,20 @@ Withdrawn by ADR 0040 (M8 PR 8); the rows go with the files (.15).
 - **Then** each move to the trash bin waits for the other request's to end, trying every 50 ms
   for at most 10 s, and a database another connection keeps busy is waited out the same way; a
   wait in vain reports the file `locked`, the request's later files try once without waiting, and
-  a lock the database would not free is logged; every request answers, never with a server error
-  (ADR 0037)
+  a lock the database would not free is logged; every request answers, never with a server error.
+  The lock's key holds a hash of the user id, so it fits core's 64 characters for every user id
+  and differs per user (ADR 0037)
+
+### DELETE-001.26 – A file that reached no trash bin is never reported as trashed
+
+- **Given** a file Nextcloud deletes for good without an error although every check before the
+  delete said its trash bin keeps it
+- **When** its delete returns
+- **Then** the server looks the file's id up once more: a trashed file keeps its id in Nextcloud's
+  file cache, one deleted for good has none. Without it the file reports `failed`, not `trashed`,
+  an error with its file id and the user is logged, its picture's remaining files are `skipped`
+  and its row stays for the clean-up; a file sent with `"permanent": true` that is deleted as asked
+  is not looked up
 
 ## Out of scope
 
@@ -305,3 +317,4 @@ Choosing what to delete, the summary and the report: DELETE-002. Removing only R
 | 2026-12-06 | A lock per name while a delete runs and the second it ended in kept in the cache, as Nextcloud frees a request's locks when it ends (DELETE-001.22) |
 | 2026-12-08 | One user's trash deletes run one at a time with a bounded wait, so concurrent requests answer on SQLite (DELETE-001.25, #284) |
 | 2026-12-26 | The name spacing covers every delete that reaches a trash bin, folders included, and goes by the trash bin instead of the acting user (DELETE-001.22, .25; data-safety review, finding 16) |
+| 2026-12-26 | A file that reached no trash bin reports `failed` instead of `trashed` (DELETE-001.26, review of the background delete) |

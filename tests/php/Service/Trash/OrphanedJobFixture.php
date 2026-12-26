@@ -19,6 +19,7 @@ use OCA\Honeycomb\Service\Trash\TrashNameSpacing;
 use OCA\Honeycomb\Tests\Immich\FakeCacheFactory;
 use OCA\Honeycomb\Tests\Service\FakeClock;
 use OCA\Honeycomb\Tests\Service\FakeLocks;
+use OCA\Honeycomb\Tests\Service\KeepsTrash;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\Config\IUserConfig;
@@ -28,6 +29,8 @@ use Psr\Log\LoggerInterface;
 
 /** Builds the orphaned-sidecar trash job over a `FakeTree`, with a clock, locks, a store and switches the tests turn. */
 trait OrphanedJobFixture {
+	use KeepsTrash;
+
 	private FakeClock $jobClock;
 	private FakeLocks $jobLocks;
 	private FakeOrphanedTrashJobs $jobStore;
@@ -62,7 +65,7 @@ trait OrphanedJobFixture {
 		$lockWait = new LockWait($this->jobClock);
 		$spacing = new TrashNameSpacing($time, $this->jobClock, new FakeLocks(), new FakeCacheFactory(), $lockWait, $logger);
 		$originals = new OriginalsGuard($guardConfig, $logger);
-		$trash = new OrphanedSidecarTrash(new UserPhotos(new UserFolderResolver($this->treeRoot())), $apps, new TrashBinGuard($userConfig, $appConfig), $spacing, $logger, $lockWait, $this->fileAudit(), $originals);
+		$trash = new OrphanedSidecarTrash(new UserPhotos(new UserFolderResolver($this->treeRoot())), $apps, new TrashBinGuard($userConfig, $appConfig), $spacing, $logger, $lockWait, $this->fileAudit(), $originals, $this->trashArrival());
 		$random = $this->createStub(ISecureRandom::class);
 		$random->method('generate')->willReturnCallback(fn (): string => 'token-' . ++$this->tokens);
 		return new OrphanedSidecarJob($this->jobStore, $trash, new UserJobLock($this->jobLocks, $lockWait), $time, $random, $apps, $originals, $logger);

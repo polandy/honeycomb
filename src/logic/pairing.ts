@@ -123,8 +123,11 @@ export function pairPictures<T extends PairingEntry>(entries: readonly T[], sett
 	})
 }
 
-/** Counts a folder's sidecars named after a member file (`IMG.NEF.xmp`) and after the base name (`IMG.xmp`); darktable's duplicates say nothing. */
+/** Counts a folder's sidecars named after a member file (`IMG.NEF.xmp`) and after the base name (`IMG.xmp`); darktable's duplicates and ambiguous singles say nothing. */
 function countScheme<T>(schemes: Map<string, { shared: number, named: number }>, owner: Draft<T>, sidecar: FileName): void {
+	if (owner.ambiguous) {
+		return
+	}
 	const folder = owner.members[0]!.file.folder
 	const count = schemes.get(folder) ?? { shared: 0, named: 0 }
 	const base = sidecar.baseName.toLowerCase()

@@ -43,7 +43,7 @@ final readonly class ScanReport {
 		$pairs = $this->scanPairs($userId, $scanId);
 		$status = $this->statusOf($userId, $folders, $copies, $pairs, $scanId);
 		$pictures = ScanService::pictures($copies) + ScanService::pictures($this->store->pictureRows($userId, array_merge(...array_map(static fn (PairRow $pair): array => $pair->originals, array_values($pairs)))));
-		$originals = $this->taggedOriginals($userId);
+		$originals = $this->taggedOriginals($userId, $folders);
 		return [
 			'scan' => $status,
 			'folders' => array_map(static fn (FolderRow $folder): array => [
@@ -80,17 +80,14 @@ final readonly class ScanReport {
 	}
 
 	/**
-	 * The paths of the originals the latest tag run tagged and did not take off, by selection folder: where the trip's photos lie once the copies are gone (SELFOLDERS-006.3).
+	 * The paths of the originals step 1 tagged in any run and did not take off, by selection folder: where the trip's photos lie once the copies are gone (SELFOLDERS-006.3).
+	 * @param list<FolderRow> $folders
 	 * @return array<int, list<string>>
 	 */
-	private function taggedOriginals(string $userId): array {
-		$run = $this->store->latestRun($userId);
-		if ($run === null) {
-			return [];
-		}
-		$entries = array_filter($this->store->logEntries($userId, $run->runId), static fn (LogEntry $entry): bool => $entry->action === LogEntry::TAGGED && $entry->removedAt === null);
+	private function taggedOriginals(string $userId, array $folders): array {
+		$entries = array_filter($this->store->folderEntries($userId, array_map(static fn (FolderRow $folder): int => $folder->folderId, $folders)), static fn (LogEntry $entry): bool => $entry->action === LogEntry::TAGGED);
 		$paths = [];
-		foreach ($this->store->rows($userId, array_values(array_map(static fn (LogEntry $entry): int => $entry->fileId, $entries))) as $row) {
+		foreach ($this->store->rows($userId, array_values(array_unique(array_map(static fn (LogEntry $entry): int => $entry->fileId, $entries)))) as $row) {
 			if ($row->kind === FileRow::LIBRARY && $row->isPhoto()) {
 				$paths[$row->fileId] = $row->path;
 			}

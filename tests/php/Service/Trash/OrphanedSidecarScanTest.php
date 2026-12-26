@@ -120,7 +120,7 @@ final class OrphanedSidecarScanTest extends TestCase {
 		$this->assertSame(Reason::BadCursor, ReasonOf::call(fn () => $this->scan()->page($this->treeUser(), '/P', $cursor)));
 	}
 
-	// spec: XMP-009.31
+	// spec: XMP-009.33
 	public function testASidecarWhoseNameDiffersInTheCaseOfALetterBeyondAsciiIsNoOrphan(): void {
 		$this->addFiles([
 			1 => '/P/ÜBERSEE.NEF', 2 => '/P/übersee.xmp',

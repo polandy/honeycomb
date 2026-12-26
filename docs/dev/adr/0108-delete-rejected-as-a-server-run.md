@@ -41,6 +41,12 @@ one. Deleting stays as slow as before (about 195 ms a picture, 70 % of it Nextcl
   renewed after each saved chunk and, since 2026-12-26, after a picture once the lease is 60 s old,
   so a chunk slower than the lease is not taken over, under a short per-user lock of core's locking
   provider (`UserJobLock`, shared with ADR 0099).
+- **One user's file system at a time** (2026-12-26). The background job tears Nextcloud's file
+  system down (`OCP\Files\ISetupManager::tearDown()`) before each user. Without it the first user's
+  root stays for the whole process, the trash bin refuses a later user's file and Nextcloud
+  deletes it for good, reported as a success (DELETE-005.56). One queued job per user, as
+  `CopyPhotos` has, was rejected for now: it changes how runs are queued and shared out in time and
+  protects no better than the teardown.
 - **Resume from the saved position.** The run is saved after every chunk. A worker that died (a
   restart, a killed process) lets the run go when its lease runs out; the next worker sends the
   chunk in flight again. Files moved before the death answer `notFound`, so nothing is deleted
