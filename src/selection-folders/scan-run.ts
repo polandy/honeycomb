@@ -106,6 +106,12 @@ export function useSelectionFolderScan(api: ScanApi, onError: (error: unknown) =
 		return answer
 	}
 
+	/** Whether the result read last is the one of this answer. */
+	function hasRead(now: ScanStatus): boolean {
+		const read = latest.value?.scan ?? null
+		return read !== null && read.state === now.state && !moved(read, now)
+	}
+
 	/** Reads the last scan, and takes over a run that is on. */
 	async function reload() {
 		load.value = 'loading'
@@ -211,21 +217,29 @@ export function useSelectionFolderScan(api: ScanApi, onError: (error: unknown) =
 			return
 		}
 		const seen = asks
-		const before = scan.value
+		// A page that showed no scan yet reads the result when the user opens it.
+		const shown = scan.value !== null || latest.value !== null
 		try {
 			const now = await api.current()
 			if (busy || asks !== seen) {
 				return
 			}
 			if (now === null) {
+				const gone = listed.value || trouble.value !== null
 				listed.value = false
 				trouble.value = null
+				if (gone && latest.value !== null) {
+					const { scan: ended } = await readLatest()
+					if (!busy && asks === seen) {
+						scan.value = ended
+					}
+				}
 				return
 			}
 			take(now)
 			if (isGoing()) {
 				await follow()
-			} else if (before !== null && before.scanId !== now.scanId) {
+			} else if (shown && !hasRead(now)) {
 				await refresh()
 			}
 		} catch (error) {
