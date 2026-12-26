@@ -454,10 +454,10 @@ describe('writeSidecar: a property that declares its own namespace', () => {
 
 	// spec: XMP-001.41
 	it.each([
-		['on the element', ` xmlns:acme="urn:acme" acme:Kept="1"`, `<xmp:Rating xmlns:xmp="${XMP}">2</xmp:Rating>`],
-		['as the default namespace on the element', ` xmlns:acme="urn:acme" acme:Kept="1"`, `<Rating xmlns="${XMP}">2</Rating>`],
+		['on the element', ' xmlns:acme="urn:acme" acme:Kept="1"', `<xmp:Rating xmlns:xmp="${XMP}">2</xmp:Rating>`],
+		['as the default namespace on the element', ' xmlns:acme="urn:acme" acme:Kept="1"', `<Rating xmlns="${XMP}">2</Rating>`],
 		['as the default namespace on the Description', ` xmlns="${XMP}" xmlns:acme="urn:acme" acme:Kept="1"`, '<Rating>2</Rating>'],
-		['under a prefix the Description gives another namespace', ` xmlns:xmp="urn:acme" xmp:Kept="1"`, `<xmp:Rating xmlns:xmp="${XMP}">2</xmp:Rating>`],
+		['under a prefix the Description gives another namespace', ' xmlns:xmp="urn:acme" xmp:Kept="1"', `<xmp:Rating xmlns:xmp="${XMP}">2</xmp:Rating>`],
 	])('replaces the one value, declared %s, on every write', (_case, attributes, body) => {
 		const once = rated(sidecar(attributes, body), 4)
 		const twice = rated(once, 5)
@@ -497,7 +497,7 @@ describe('writeSidecar: a property that declares its own namespace', () => {
 
 	// spec: XMP-001.41
 	it('removes a property that declares its own namespace', () => {
-		const written = writeSidecar(sidecar(` xmlns:acme="urn:acme" acme:Kept="1"`, `<xmpDM:pick xmlns:xmpDM="${NAMESPACE.xmpDM}">1</xmpDM:pick>`), { flag: 'unflagged' }, false, CANONICAL_TIME)
+		const written = writeSidecar(sidecar(' xmlns:acme="urn:acme" acme:Kept="1"', `<xmpDM:pick xmlns:xmpDM="${NAMESPACE.xmpDM}">1</xmpDM:pick>`), { flag: 'unflagged' }, false, CANONICAL_TIME)
 
 		expect(decoder.decode(written)).not.toContain('pick')
 		expect(sidecarDecision(readXmp(written), false).flag).toBe('unflagged')
