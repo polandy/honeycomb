@@ -320,8 +320,8 @@ commit body, word for word. So:
   doc-duty map against the commit messages, so a `Docs-Unchanged:` line must be in a commit body as
   well as in the pull request description. A pull request that changes the UI also has a `##
   Screenshots` comment with images (§2.7). Once that pull request is open, the script fails a push
-  of a UI change while neither its description nor a comment has them. Start `/pr-review` only after the local verify is green
-  and never while CI is pending.
+  of a UI change while neither its description nor a comment has them. Start `/pr-review` only
+  after the local verify is green and never while CI is pending.
 
 ## 2.6 CI and review
 
