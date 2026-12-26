@@ -183,10 +183,11 @@ export function useCachedThumbs(photos: () => readonly ThumbPhoto[]): (fileId: n
 	}
 
 	/** The listed photo, which states the orientation and size a crop is read on. */
-	async function listed(app: EditContext['app'], { fileId, folder }: ThumbPhoto) {
+	async function listed(app: EditContext['app'], { fileId, folder, version }: ThumbPhoto) {
 		const path = `/${folder.replace(/^\//, '')}`
-		const listing = listings.get(path) ?? app.listEntries(path, false).then(({ entries }) => entries)
-		listings.set(path, listing)
+		const key = `${version ?? 0}:${path}`
+		const listing = listings.get(key) ?? app.listEntries(path, false).then(({ entries }) => entries)
+		listings.set(key, listing)
 		const entry = (await listing).find((each) => each.fileId === fileId)
 		if (entry === undefined) {
 			throw new Error(`The listing of "${path}" has no file ${fileId}`)
@@ -225,7 +226,7 @@ export function useCachedThumbs(photos: () => readonly ThumbPhoto[]): (fileId: n
 		try {
 			rows = await rowsOf(editing, lookup, wanted.flatMap(({ sidecarIds }) => sidecarIds))
 		} catch (error) {
-			wanted.filter(isCurrent).forEach((photo) => asked.delete(photo.fileId))
+			wanted.filter(isCurrent).forEach(forget)
 			logger.warn('Could not read the edits of thumbnails; they show the photos without them', { error })
 			return
 		}

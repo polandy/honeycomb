@@ -175,6 +175,12 @@ original; Export (EDIT-008) is the way to get edited pixels there.
 - **Then** the visible ones go first, one per frame slot, and a thumbnail that left the screen is
   dropped from the queue
 
+### EDIT-007.15 – A cover reads its edits once it is near
+
+- **Given** a folder's cover with an edited picture that has not come into view
+- **When** it comes into view
+- **Then** its edit is read and rendered then, not before, and the cover stops watching for it
+
 ## Out of scope
 
 Edited previews in Nextcloud Files or Photos, a cache that survives a reload (Later), and

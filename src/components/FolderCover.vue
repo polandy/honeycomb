@@ -12,7 +12,7 @@ import EditedThumb from '../edit/EditedThumb.vue'
 import AppIcon from './AppIcon.vue'
 import { useCachedThumbs } from '../edit/thumb-edits.ts'
 import { smallSource } from '../logic/image-tiers.ts'
-import { observeNearEnd } from '../shared/observe-near.ts'
+import { observeNearOnce } from '../shared/observe-near.ts'
 
 const props = withDefaults(defineProps<{
 	previews: readonly CoverPicture[]
@@ -22,7 +22,7 @@ const props = withDefaults(defineProps<{
 	src?: string | null
 	/** Tells when the cover comes near the view; a test replaces it. */
 	observeNear?: ObserveNear
-}>(), { src: null, observeNear: observeNearEnd })
+}>(), { src: null, observeNear: observeNearOnce })
 
 /** The keys of the images that failed to load; they leave the cover. */
 const failed = ref<ReadonlySet<number>>(new Set())
