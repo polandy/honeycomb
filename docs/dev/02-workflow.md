@@ -108,7 +108,8 @@ during a task becomes an issue as above.
   modules (`src/api/*.ts`) in every file at least 90 % lines and 85 % branches (`perFile`); Vue
   components and the glue modules (`src/<folder>/*.ts`) in every file at least 75 % lines and 75 % branches
   (`perFile`), so one weak file cannot hide behind a strong average. A pull request does not
-  lower any of them.
+  lower any of them. CI runs Vitest in shards without floors (`tests/js/vitest.shard.config.ts`) and
+  reads the floors of `vitest.config.ts` on the merged report (`scripts/vitest-merge.sh`, §2.6).
 - PHP line-coverage gate in CI (job `PHP line coverage`, PHPUnit with `pcov`, Clover report):
   `scripts/php-coverage.sh` fails when `lib/Service/Sidecar/`, `Trash/`, `Move/` or `Safety/` is
   below 95 %, or `lib/` as a whole below its measured base minus 2 points (`LIB_BASE` in the
@@ -319,8 +320,9 @@ commit body, word for word. So:
   docs or `TODO.md` touched when code changed (else a `Docs-Unchanged:` line). It also runs the
   doc-duty map against the commit messages, so a `Docs-Unchanged:` line must be in a commit body as
   well as in the pull request description. A pull request that changes the UI also has a `##
-  Screenshots` comment with images (§2.7). Start `/pr-review` only after the local verify is green
-  and never while CI is pending.
+  Screenshots` comment with images (§2.7). Once that pull request is open, the script fails a push
+  of a UI change while neither its description nor a comment has them. Start `/pr-review` only
+  after the local verify is green and never while CI is pending.
 
 ## 2.6 CI and review
 
@@ -333,6 +335,13 @@ commit body, word for word. So:
   manual run and by the full run before a release ([`releasing.md`](releasing.md)). A break only
   on the oldest Nextcloud can therefore reach `main` and show up up to a day later, with the next
   nightly run; it is fixed there with priority, before any other work (owner 2026-12-22).
+- **The TypeScript checks are three jobs**, so a slow runner stays clear of the 10-minute limit:
+  `TypeScript static checks` (unused exports, eslint, vue-tsc), `TypeScript tests <n>/3` (Vitest
+  shards, each uploading a blob report with its coverage) and `TypeScript`, which merges the reports
+  and reads the coverage floors on the whole. `TypeScript` runs even when one of the others failed
+  or was skipped, and is red unless all of them succeeded and every shard's report is there; the
+  gate alone would pass a skip. The shard count is the length of the `shard` list in `ci.yml`.
+  `scripts/test-ci-typescript.sh` checks the wiring, and that the gate needs every job.
 - `CI gate` (`scripts/ci-gate.sh`) fails when the e2e job did not succeed, except on a pull
   request that touches no app path and on a push that reuses its pull request's run.
 - **A red nightly run opens an issue.** The job `nightly run issue` (scheduled runs only, the one
@@ -388,11 +397,19 @@ the norm, never left saying "Not attached". The
 `Pull request message` workflow fails a pull request that changes `*.vue`, `*.css`, `*.scss`,
 `templates/` or `css/` outside `tests/` while neither the description nor a comment has a
 `## Screenshots` section with an image, or whose linked image does not answer 200 with an image
-content type (`scripts/check-pr-screenshots.sh` fetches each URL and names the broken ones).
+content type (`scripts/check-pr-screenshots.sh` fetches each URL and names the broken ones with the
+answer; the GitHub API may confirm a PNG at a commit of this repository, because the image host
+refuses shared runners at times: only for a `.png` path of letters, digits, `.`, `_`, `-` and `/`
+without a `.`, `..` or empty segment, whose bytes are a PNG, and only at a full commit SHA, not a
+tag object. For every other link and image type, and when the API fails, the image host's answer
+counts).
 Its failure hint names the `## Screenshots` PR comment, the primary way; the check still
 accepts the description too.
 Editing the description reruns it; creating or editing a comment reruns it too (the
 `Screenshots comment` workflow) and reports on the head commit.
+A push judges the description and comments as they are at that moment, so a push that adds the
+first UI file to an open pull request needs the images there first;
+`scripts/pre-push-check.sh` (§2.5) enforces that.
 
 ## 2.8 Keep it up to date
 

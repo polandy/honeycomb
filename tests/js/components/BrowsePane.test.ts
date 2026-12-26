@@ -19,6 +19,7 @@ function mountPane(rows = [row({ fileId: 1, path: '/Photos/2026/A', photos: 120 
 	const flow = useBrowseTree({
 		roots: () => ['/Photos'],
 		rows: () => rows,
+		read: () => 'read',
 		folderSet: () => folderSet.value,
 		pageView: () => 'browse',
 		setPageView: () => {},
