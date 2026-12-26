@@ -385,7 +385,8 @@ or the ASCII hyphen; 0 has none.
 | Crop | `crs:HasCrop` `True`, `crs:CropLeft`, `crs:CropTop`, `crs:CropRight`, `crs:CropBottom`, `crs:CropAngle` | sides with at most six decimals, angle with at most one: `0.07136`, `-1.2` | both |
 | any of the above | `crs:HasSettings` | `True` | both |
 
-`crs:ProcessVersion` and `crs:Version` are written only where the sidecar has none, and never removed.
+`crs:ProcessVersion` and `crs:Version` are written only where the sidecar has none, and removed
+only by the undo of the save that wrote them (EDIT-004.13, `src/logic/xmp/edit-take-back.ts`).
 
 - **The other kind's white balance** in a sidecar is not applied. On a RAW picture the next save
   removes the increments; on a rendered picture the absolute properties are another program's and stay.

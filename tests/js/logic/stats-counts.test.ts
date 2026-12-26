@@ -12,9 +12,9 @@ const A = pictureOf(listingEntry(1, '/P/A.NEF'), listingEntry(11, '/P/A.NEF.xmp'
 const B = pictureOf(listingEntry(2, '/P/B.NEF'), listingEntry(12, '/P/B.NEF.xmp'))
 const bytes = new Uint8Array([1])
 const SAVES: PlannedSave[] = [
-	{ picture: A, path: '/P/A.NEF.xmp', item: { fileId: 11, etag: 'e', size: 1, bytes } },
-	{ picture: A, path: '/P/A.JPG.xmp', item: { path: '/P/A.JPG.xmp', bytes } },
-	{ picture: B, path: '/P/B.NEF.xmp', item: { fileId: 12, etag: 'e', size: 1, bytes } },
+	{ picture: A, path: '/P/A.NEF.xmp', before: null, item: { fileId: 11, etag: 'e', size: 1, bytes } },
+	{ picture: A, path: '/P/A.JPG.xmp', before: null, item: { path: '/P/A.JPG.xmp', bytes } },
+	{ picture: B, path: '/P/B.NEF.xmp', before: null, item: { fileId: 12, etag: 'e', size: 1, bytes } },
 ]
 
 describe('flagCounts', () => {
