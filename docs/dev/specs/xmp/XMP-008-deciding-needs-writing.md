@@ -234,6 +234,7 @@ Withdrawn by ADR 0040 (M8 PR 3); .12 and .14 replace it.
 - **Then** the waiting step is decided once the read answered, the sidecar is written at once, `B`
   opens once it answered, and no dialog shows; with
   only viewing done in `A`, nothing is written; with `protect_originals` on it is the same
+- **And** the folder picker's button says *Opening…* until then and takes no second press
 
 ### XMP-008.25 – Opening the search writes waiting sidecars (gap)
 
