@@ -291,7 +291,8 @@ has candidates (SELFOLDERS-001.2), what a scan of all of them needs, so the scan
 - **When** the user presses *Scan 23 folders*
 - **Then** in the same frame the page shows the first pass with "0 of" its total, the bar, *Pause*
   and *Stop*; the counts per rule grow with every chunk; the job list shows the scan; a finished
-  folder appears in the list while the rest runs
+  folder appears in the list while the rest runs, and an older answer that comes late never replaces
+  a newer result
 
 ### SELFOLDERS-002.15 – Pause, Resume and Stop
 

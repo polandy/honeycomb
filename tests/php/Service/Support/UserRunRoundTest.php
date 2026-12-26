@@ -79,7 +79,6 @@ final class UserRunRoundTest extends TestCase {
 		$this->assertSame([['anna', 80], ['bert', 80], ['carl', 80]], $this->steps);
 	}
 
-	// spec: DELETE-005.56, XMP-009.31
 	public function testTheFileSystemIsTornDownBeforeEachUsersStep(): void {
 		$this->round()->make($this->runs(['anna', 'bert'], 1), 'test run');
 
