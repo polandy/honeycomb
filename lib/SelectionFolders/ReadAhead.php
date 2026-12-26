@@ -105,7 +105,7 @@ final readonly class ReadAhead {
 		}
 		$compared = $this->compared($turn->rows(), $copies->rows, $folders);
 		$pixels = array_values(array_filter($compared, static fn (int $fileId): bool => !$turn->rows()[$fileId]->hasPixelHash()));
-		$total = count($rows) + count($compared);
+		$total = count($rows);
 		if ($turn->read($pixels, fn (FileRow $row): FileRow => $this->reader->withPixelHash($user, $row), fn (int $left): mixed => $report($left, $total))) {
 			$this->put($userId, $total, $total, true);
 		}

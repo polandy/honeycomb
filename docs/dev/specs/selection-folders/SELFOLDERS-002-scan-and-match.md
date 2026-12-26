@@ -124,7 +124,9 @@ run in chunks by the server:
   thumbnail reads its cached edit (EDIT-007). The client computes the classes from these facts (ADR
   0105). - **A file that cannot be read** is logged and skipped: a library file is then no original;
   a copy
-  is *No original* with the reason "could not be read". The scan goes on.
+  is *No original* with the reason "could not be read". The scan goes on. When only the content hash
+  of a library photo fails, its document ids and EXIF key stay and can still match; the hash is not
+  tried again until the etag changes.
 - **Writes nothing** to any photo or sidecar, and moves nothing.
 - **A chunk loads what its pass needs:** the copies, the library rows not read yet below the folders
   its level searches, and for the match the library rows below those folders. No chunk loads every
@@ -139,12 +141,13 @@ has candidates (SELFOLDERS-001.2), what a scan of all of them needs, so the scan
   copy had its size gets its hash later, by the job or by the scan.
 - **It keeps up.** A file is read again only when its etag changed, a file no longer listed is
   dropped, an unchanged file is never read twice, whether a scan or the job read it. A file that
-  cannot be read is noted with its etag and not tried again by the job until it changes; a scan tries
-  it itself.
+  cannot be read, or only its content hash, is noted with its etag and not tried again by the job
+  until it changes; a scan tries it itself.
 - **It is gentle.** One cron run reads for at most 120 s for all users together, an equal share per
   user, the one waiting longest first, and at least one file per user whose turn comes. It never runs
   twice at once. It gives way, before it starts and after every 20 files, while the user's scan works
-  (an unfinished one whose last chunk is at most 60 s old), a *Copy…* job, *Delete rejected* or the
+  (one whose start still lists the library, or an unfinished one whose last chunk is at most 60 s
+  old), a *Copy…* job, *Delete rejected* or the
   removal of orphaned sidecars is open, or a similarity run holds its lock. A user whose files are
   all read, or who has no candidate, is looked at again after one hour.
 - **Own table.** What it reads lies in `honeycomb_selfolders_ahead` per user, file id and etag, apart
@@ -153,7 +156,8 @@ has candidates (SELFOLDERS-001.2), what a scan of all of them needs, so the scan
   file, and reads only what is missing. Its matches are the same as without reading ahead.
 - **The page says how far it is** in one quiet line under "Found by name in your library", read once
   when the scope screen opens: "Reading ahead for a faster scan: 12,400 of 50,800 files", or "Reading
-  ahead for a faster scan starts soon" before the first run. Photos and sidecars count. The line is
+  ahead for a faster scan starts soon" before the first run. Photos and sidecars count, each
+  once; a photo whose pixels are still to compare counts as not read. The line is
   gone once everything is read. `GET …/selection-folders/read-ahead` answers `{"readAhead": {"done",
   "total"}}`, a `total` of 0 before the first run, and `null` when it is complete or there is no
   candidate. A failure to load the line is only logged.
@@ -282,6 +286,8 @@ has candidates (SELFOLDERS-001.2), what a scan of all of them needs, so the scan
 - **Then** it is *No original* with "could not be read", it is logged, and the scan goes on
 - **Given** a library file beside a selection folder that cannot be read
 - **Then** it is no original, it is logged, and the search goes on to the next level
+- **Given** a library photo that opens, but whose content hash fails
+- **Then** the failure is logged and the photo still matches by its document ids and EXIF key
 
 ### SELFOLDERS-002.19 – The scan writes nothing
 
@@ -388,7 +394,8 @@ has candidates (SELFOLDERS-001.2), what a scan of all of them needs, so the scan
 - **Given** a job whose time is over before every file is read
 - **Then** it stops, and the next run goes on from there without reading a file twice; every due user
   gets a share, the one waiting longest first, and one user's failure is logged and stops no other
-- **Given** a scan or another server run of the user at work, or another reading ahead of the user
+- **Given** a scan, from the listing of its start on, or another server run of the user at work, or
+  another reading ahead of the user
 - **Then** no file is read; a run that starts meanwhile is given way to after the batch in hand
 - **Given** a user without candidates, or one whose files are all read
 - **Then** the job looks at them once an hour and reads no file
@@ -401,6 +408,10 @@ has candidates (SELFOLDERS-001.2), what a scan of all of them needs, so the scan
 - **Given** a file that cannot be read
 - **Then** the job goes on with the others and tries it again only after it changed; a scan tries it
   itself
+- **Given** a library photo read before any copy had its size, a new copy of that size, and a content
+  hash that fails
+- **Then** the scan and the job keep its document ids and EXIF key, by which it still matches, and
+  try the hash once; a scan tries again what failed for the job
 - **Given** the last candidate folder is gone
 - **Then** everything read ahead for the user is dropped
 
@@ -416,6 +427,8 @@ has candidates (SELFOLDERS-001.2), what a scan of all of them needs, so the scan
 - **Then** one line reads "Reading ahead for a faster scan: 12,400 of 50,800 files"; before the first
   run it reads "Reading ahead for a faster scan starts soon"; once everything is read, and when it
   cannot be loaded, there is no line
+- **Given** every file read and two photos whose pixels are still to compare
+- **Then** those two count as not read, and the total stays the number of files
 
 ### SELFOLDERS-002.35 – A chunk loads what its pass needs
 

@@ -16,7 +16,7 @@ use OCA\Honeycomb\Service\Hash\ServerHashRun;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\Lock\ILockingProvider;
 
-/** The scan, the copy and trash runs not ended yet, and the similarity run that holds its lock (SELFOLDERS-002.31). */
+/** The scan from its start on, the copy and trash runs not ended yet, and the similarity run that holds its lock (SELFOLDERS-002.31). */
 final readonly class WorkingRuns implements UserWork {
 	/** How long after its last chunk an unfinished scan still counts as working; a page left alone stops counting. */
 	public const int SCAN_IDLE_SECONDS = 60;
@@ -36,7 +36,8 @@ final readonly class WorkingRuns implements UserWork {
 
 	#[\Override]
 	public function isWorking(string $userId): bool {
-		return $this->scans($userId)
+		return $this->locks->isLocked(ScanStart::lockKey($userId), ILockingProvider::LOCK_SHARED)
+			|| $this->scans($userId)
 			|| array_filter($this->copies->jobs($userId, self::COPY_JOBS), static fn (CopyJob $job): bool => $job->state->isOpen()) !== []
 			|| self::isOpen($this->rejects, $userId)
 			|| self::isOpen($this->orphans, $userId)

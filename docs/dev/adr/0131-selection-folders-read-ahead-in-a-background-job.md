@@ -27,10 +27,12 @@ anyone scans. Every chunk of a scan also loaded every file row of the user.
   scan under step 2: a copy edited since would look as if the scan had seen it.
 - **A failed read is noted, never handed on.** The job does not try the file again until its etag
   changes, so it cannot loop; the scan tries it itself, so a passing failure costs no match.
+  When only the content hash fails, the ids and the EXIF key read stay beside the note, in the scan's
+  table too, and still match.
 - **Bounded and giving way.** 120 s per cron run for all users, no parallel run, one lock per user,
   and a look at the user's own runs before the first file and after every 20. The scan is driven by
-  the page and has no lock, so it notes when it last worked (`worked_at`); 60 s later it counts as
-  left alone.
+  the page: its start holds a lock while it lists the library, and between its chunks it only notes
+  when it last worked (`worked_at`); 60 s later it counts as left alone.
 - **How far it is** is a small user value, written after each batch, so the page asks no table.
 - **A chunk loads the rows of its pass** by queries on the path below the folders of its level.
 

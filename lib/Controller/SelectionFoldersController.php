@@ -15,6 +15,7 @@ use OCA\Honeycomb\SelectionFolders\FolderTrashService;
 use OCA\Honeycomb\SelectionFolders\ReadAhead;
 use OCA\Honeycomb\SelectionFolders\ScanNotFoundException;
 use OCA\Honeycomb\SelectionFolders\ScanService;
+use OCA\Honeycomb\SelectionFolders\ScanStart;
 use OCA\Honeycomb\SelectionFolders\TagRunNotFoundException;
 use OCA\Honeycomb\SelectionFolders\TagRunService;
 use OCP\AppFramework\Controller;
@@ -47,6 +48,7 @@ final class SelectionFoldersController extends Controller {
 		private CopyTrashService $copies,
 		private FolderTrashService $folders,
 		private ReadAhead $ahead,
+		private ScanStart $scanStart,
 	) {
 		parent::__construct($appName, $request);
 	}
@@ -77,7 +79,7 @@ final class SelectionFoldersController extends Controller {
 	#[FrontpageRoute(verb: 'POST', url: '/api/v1/selection-folders/scans')]
 	#[UserRateLimit(limit: WriteRateLimit::LIMIT, period: WriteRateLimit::PERIOD_SECONDS)]
 	public function start(mixed $folders = null): Response {
-		return $this->api->forUser(fn (IUser $user): Response => new JSONResponse($this->scans->start($user, $folders)));
+		return $this->api->forUser(fn (IUser $user): Response => new JSONResponse($this->scanStart->start($user, $folders)));
 	}
 
 	/** Works on the scan for one chunk. */

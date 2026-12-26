@@ -123,9 +123,10 @@ are still measured in the browser, only while a tab is open.
 Another job reads ahead for *Selection folders*: for each user who has folders that look like
 selection folders, it reads the photo data a scan compares, so the scan itself takes seconds. One
 cron run reads for at most two minutes for all users together, so a large library finishes over many
-cron runs; it pauses while the user scans, copies, deletes rejected photos or a similarity run works.
-It reads each file once per version, writes only honeycomb's own tables and never touches a photo
-file. A user without such folders costs one look an hour.
+cron runs; it pauses while the user scans or copies, while rejected photos are deleted or orphaned
+sidecars removed, and while a similarity run works. It reads each file once per version, writes only
+honeycomb's own tables and never touches a photo file. A user without such folders costs one look an
+hour.
 
 A daily background job removes honeycomb's rows of files that were deleted for good. Deleting a
 user removes all of their honeycomb data at once. Nextcloud's background jobs must run (cron is
