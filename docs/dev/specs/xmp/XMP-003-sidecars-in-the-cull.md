@@ -36,8 +36,9 @@ carries the ETag of its member's sidecar (`<member file>.xmp`, else the shared `
 the row knows which sidecar it came from. A later change in another program is taken over at the
 next visit by its ETag, with the setting off too (.49).
 **Syncing (ADR 0056).** Each member row holds the ETag of its sidecar as honeycomb last knew it:
-every sidecar save records the new ETag for the members whose sidecar it is, with the setting on
-or off (.45). A visit compares each rateable picture with rows with each read
+every sidecar save names the members whose sidecar it is, and the server records the new ETag on
+their rows in the same request (XMP-002.21), with the setting on or off (.45), so a page closed
+before the answer leaves no older ETag behind. A visit compares each rateable picture with rows with each read
 sidecar, as the export does: where they agree, it records the ETags that differ (.46); where they
 differ and a member's sidecar has another ETag than its row's non-null one, the picture takes over
 what its sidecars state by the rules of *Reading*, saves it as rows without an undo step and
@@ -96,6 +97,11 @@ yet* marker on its tile. The page going hidden (`visibilitychange`) or away (`pa
 the waiting picture at once, best effort; a delete, *Remove RAWs* and a move write it, and wait for
 every write in flight, before they send their first request. A step undone while it waits leaves
 the sidecars as they state, so no sidecar is saved for it (XMP-003.17).
+
+**Undo and other programs (ADR 0032).** An undo resets a field only where the sidecar still states
+what the undone step wrote. A field another program changed since stays, the other fields are
+written, and the sidecar is reported as changed elsewhere (.61). A redo is a decision like any
+other and is written.
 
 **Requests.** The client packs sidecar lookups into requests of at most 1,000 file ids and 8 MiB by
 the sizes the listing states, and saves into requests of at most 1,000 sidecars and 24 KiB of
@@ -440,7 +446,10 @@ Withdrawn by ADR 0040 (M8 PR 6); the flag lives in the database, .34 to .38 repl
 - **Given** the setting off, and a pair with `IMG_0001.NEF.xmp` and the shared `IMG_0001.xmp`
 - **When** the user rates it and the saves answer new ETags
 - **Then** the RAW's row records the ETag of `IMG_0001.NEF.xmp` and the JPEG's that of
-  `IMG_0001.xmp`, in one request; a failed request is logged and changes nothing shown
+  `IMG_0001.xmp`, by the save itself, so a flag given after a save whose answer never came is still
+  there at the next visit; only a member the save did not record, such as one without a row yet, or
+  one with a flag save still open, is recorded in a request of its own after that flag save, whose
+  failure is logged and changes nothing shown
 
 ### XMP-003.46 – A visit records the ETag of a sidecar that agrees
 
@@ -534,6 +543,8 @@ Withdrawn by ADR 0040 (M8 PR 6); the flag lives in the database, .34 to .38 repl
   rating* on the three stars writes the rating 0, it is never a no-op; flag and *Keep RAW* steps do
   not wait; the toast naming the change, with *Undo*, appears when the step is decided, not when the
   key was pressed
+- **When** the user opens another folder before the read answers
+- **Then** the step is decided and written before that folder opens (XMP-008.24)
 - **When** the loupe shows a photo whose sidecars are not read yet
 - **Then** that photo's sidecars are read ahead of the rest of the folder set
 
@@ -586,6 +597,16 @@ Withdrawn by ADR 0040 (M8 PR 6); the flag lives in the database, .34 to .38 repl
 - **And** when the newest one cannot be read, the answer is its reason, never a neutral edit nor that
   of an older sidecar
 
+### XMP-003.61 – An undo leaves what another program changed
+
+- **Given** a photo rated three stars in honeycomb, whose sidecar another program then set to five
+- **When** the user undoes the rating
+- **Then** the sidecar still states five, the photo shows five, and the toast says *Could not write 1
+  sidecar.* with *Another program changed the photo since; undo keeps its value* and *Details*
+- **And** a colour label the other program changed instead does not stop the undo, and a step waiting
+  beside the undo is written; a rating given after the undo, or a redo, is written over the five
+- **And** a step undone before it was written leaves the other program's value the same way
+
 ## Out of scope
 
 - Re-reading a sidecar that another program changes while the cull is open; the next visit reads
@@ -627,3 +648,4 @@ Withdrawn by ADR 0040 (M8 PR 6); the flag lives in the database, .34 to .38 repl
 | 2026-12-07 | A delete or move also waits for a rating or label waiting for its sidecar read (.30) |
 | 2026-12-23 | A saved sidecar is remembered by its member's file id and path, not by its path alone (.57) |
 | 2026-12-23 | An edit is written and read with the other fields (.58, .59; ADR 0124, task T04) |
+| 2026-12-26 | The save records the ETag itself (.45); a folder opens after a rating waiting for its read (.55); an undo leaves what another program changed (.61) |

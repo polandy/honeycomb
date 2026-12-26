@@ -215,7 +215,8 @@ chip, `S` or *More › Copies and similar…* opens the group over the photo:
   `Shift+P` or *Pick this, reject the other n* picks it and rejects the other cards shown. Photos in
   a selection or slideshow folder are locked and never flagged here; a done folder stays done.
   Each step can be undone once with *Undo* in its message or `Ctrl+Z`. If the flags cannot be
-  saved, the cards go back to what they showed before and a message says so.
+  saved, the cards go back to what they showed before and a message says so. Leaving the page while
+  a step is still being saved asks first, as for every other decision.
 - The arrow keys move between the copies and between the cards; *Back to the photo*, `Esc` or `S`
   closes the group. Decide the shown photo itself in the loupe.
 

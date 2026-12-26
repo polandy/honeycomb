@@ -94,3 +94,11 @@ synced: a reader may not change a row or a sidecar, and sees the row.
   a sidecar changed in digiKam is taken over with the setting off too (2026-12-04, review A5;
   XMP-003.49); the limit above on a pick changed before such a save no longer applies. ADR 0032
   *Truth* 1 holds for the flag again as far as the sync goes: a sidecar changed elsewhere wins.
+
+## Amendment 2026-12-26: the sidecar save records its ETag
+
+The client sent the new ETag in a request of its own after the save's answer. A page closed in
+between left the old ETag on the rows, so the next visit took the sidecar for changed in another
+program and put its older flag back over a newer one. `PUT /sidecars` now takes the `members` of
+each sidecar and records the ETag on their rows in the same request (XMP-002.21). The separate
+request stays for a member without a row at that moment. No table changes.

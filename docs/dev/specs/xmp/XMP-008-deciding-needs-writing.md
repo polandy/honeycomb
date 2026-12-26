@@ -30,13 +30,16 @@ that is not XMP) is taken back for that picture, and the failure toast of XMP-00
 reason; the other pictures of the step stay changed. A flag or *Keep RAW* save that fails, or that
 the server skips, is taken back the same way, logged, and a toast says how many photos were not
 saved. Only the fields that still hold what the failed write set are taken back, so a later step
-on the picture wins.
+on the picture wins. A field goes back to the last value honeycomb knows the sidecars hold, not to
+that of an earlier step whose write has not been saved (.28).
 
 **The order of reasons.** A step that leaves pictures unchanged names the reason, `readOnly`.
 The loupe's info panel says per picture why nothing is written.
 
 **Before the sidecars are read.** A step is taken while the sidecars are still looked up; a
-decision made meanwhile wins (XMP-003.3).
+decision made meanwhile wins (XMP-003.3). A rating or colour label waits for that read (XMP-003.55);
+it counts as *Saving…*, and closing the tab, leaving the cull and every way to open another folder
+wait for it or ask, as for a decision that is being saved (.19, .22, .23, .24).
 
 - **Folder switch (ADR 0092).** Opening another folder in *Browse* or *Cull*, a folder step and
   opening the search write the waiting sidecars at once, without a dialog. The dialog of
@@ -158,7 +161,8 @@ Withdrawn by ADR 0040 (M8 PR 3); .12 and .14 replace it.
 ### XMP-008.19 – Leaving with unsaved decisions asks first
 
 - **Given** a decision whose flag save waits in the save queue or is sent, whose sidecar write is
-  held for its picture or is sent, or whose sidecar ETag is not yet recorded
+  held for its picture or is sent, or whose sidecar ETag is not yet recorded, or a rating or colour
+  label still waiting for its sidecar read (XMP-003.55)
 - **When** the user closes or reloads the tab
 - **Then** the browser asks before leaving; once every such write has answered, saved, failed or
   taken back, it leaves without asking; a save waiting out a rate limit still asks, and hash and
@@ -176,7 +180,8 @@ Withdrawn by ADR 0040 (M8 PR 3); .12 and .14 replace it.
   waiting rows are sent at once, newest per file, as `keepalive` requests of at most
   `KEEPALIVE_ROWS` (400) rows each, so 1,000 rows go in three, and together with the repeats they
   carry at most `KEEPALIVE_QUOTA` (60 KiB) of body, the browsers' shared keepalive budget; rows past
-  it wait in the queue and go out with the next save; the hiding runs once until the page is shown
+  it wait in the queue and go out with the next save; a body is measured as it is sent, each row
+  with its statistics counts and each request with its save order; the hiding runs once until the page is shown
   again, a row waiting is never sent twice, and saves queued after it wait until its requests
   answer; a failed request takes back its rows like XMP-008.17 when the page is shown again, and is
   lost with the page otherwise, so the next visit shows those photos undecided
@@ -196,7 +201,8 @@ Withdrawn by ADR 0040 (M8 PR 3); .12 and .14 replace it.
 ### XMP-008.22 – The cull shows whether everything is saved
 
 - **Given** the grid toolbar or the loupe's top bar of a Nextcloud cull
-- **When** decisions are open (the count of waiting flag saves, held sidecar writes and open rotations
+- **When** decisions are open (the count of waiting flag saves, held sidecar writes, open rotations
+  and ratings and colour labels waiting for their sidecar read
   is above 0; the bookkeeping write of a visit's sidecar ETags, XMP-008.19, is no decision and does
   not count),
   all are answered, or the last write that answered failed and was taken back
@@ -220,10 +226,13 @@ Withdrawn by ADR 0040 (M8 PR 3); .12 and .14 replace it.
 
 ### XMP-008.24 – A folder switch writes waiting sidecars without asking
 
-- **Given** a decision whose sidecar waits for its 2 s write in folder `A`
-- **When** the user selects folder `B` in the tree, or switches its subfolders on or off (the
-  navigation's *Browse* only switches the view of an open folder, BROWSE-002)
-- **Then** the sidecar is written at once, `B` opens once it answered, and no dialog shows; with
+- **Given** a decision whose sidecar waits for its 2 s write in folder `A`, or a rating or colour
+  label there that still waits for its sidecar read
+- **When** the user selects folder `B` in the tree, opens it from *Recent* or the folder picker, or
+  switches its subfolders on or off (the navigation's *Browse* only switches the view of an open
+  folder, BROWSE-002)
+- **Then** the waiting step is decided once the read answered, the sidecar is written at once, `B`
+  opens once it answered, and no dialog shows; with
   only viewing done in `A`, nothing is written; with `protect_originals` on it is the same
 
 ### XMP-008.25 – Opening the search writes waiting sidecars (gap)
@@ -243,22 +252,31 @@ Withdrawn by ADR 0040 (M8 PR 3); .12 and .14 replace it.
 
 ### XMP-008.27 – Leaving the page keeps every pending decision
 
-- **Given** several decisions made in quick succession in the grid or in the loupe, such as
+- **Given** several decisions made in quick succession in the grid, in the loupe or in the loupe's
+  group of similar photos (LOUPE-005.13 to .15), such as
   *Reject* and *Pick* on one photo and *Reject* on another, while the first save is still sent and
   the cull shows *Saving…*
 - **When** the page is left, so it hides (XMP-008.20), or the cull is left for the folders inside
   the app and *Leave* is pressed (XMP-008.23)
-- **Then** the grid and the loupe hand every decision to the one flag save queue of the cull, so
-  both leave through the same flush and the next visit shows each photo with its last decision,
-  here picked and rejected, also when the save in flight reaches the database after the flush:
-  each save carries the page's save order and the server keeps the newest one per file
-  (DECISIONS-001.51, ADR 0116). On hiding, the save in flight and every waiting row are flushed
-  together; each waiting row goes out once, in one `keepalive` batch with the newest row per file;
-  when one request of the flush fails, the others are still sent and the failed rows are reported
-  as not saved when the page is shown again. On *Leave*, the folders open once the saves answered.
-  The `keepalive` requests leave the page as it unloads, outside any browser-test route: the
-  release walk judges S6 only on a direct login (`docs/dev/release-acceptance.md`), and the
-  browser test proves the grid both with and without a route
+- **Then** the grid, the loupe and its group hand every decision, and the undo of one, to the one flag
+  save queue of the cull at once, so all leave through the same flush and the next visit shows each
+  photo with its last decision, here picked and rejected, also when the save in flight reaches the
+  database after the flush: each save carries the page's save order and the server keeps the newest
+  one per file (DECISIONS-001.51, ADR 0116). On hiding, the save in flight and every waiting row
+  are flushed together; each waiting row goes out once, in one `keepalive` batch with the newest
+  row per file; when one request of the flush fails, the others are still sent and the failed rows
+  are reported as not saved when the page is shown again. On *Leave*, the folders open once the
+  saves answered. The `keepalive` requests leave the page as it unloads, outside any browser-test
+  route: the release walk judges S6 only on a direct login (`docs/dev/release-acceptance.md`), and
+  the browser test proves the grid both with and without a route
+
+### XMP-008.28 – Failed writes go back to the last value kept
+
+- **Given** a photo without a rating, rated three and then five stars, the second also while the
+  save of the first is still sent
+- **When** both sidecar writes fail
+- **Then** the photo shows no rating, not three stars; when only the second fails it shows three,
+  and when only the first fails it keeps five; every field is taken back on its own
 
 ## Out of scope
 
@@ -288,3 +306,4 @@ Withdrawn by ADR 0040 (M8 PR 3); .12 and .14 replace it.
 | 2026-12-17 | Release acceptance 0.16.0 S6: the grid and the loupe share the one flush, proved without a browser-test route; a save in flight that lands after the flush no longer overwrites it (DECISIONS-001.51); leaving inside the app keeps every decision too (.27) |
 | 2026-12-16 | #462: the next visit writes the sidecar of a taken-over flag at once, not after the idle time (.21) |
 | 2026-12-17 | 0.15.0 acceptance S6: leaving the page keeps every pending decision, not only the first (.27) |
+| 2026-12-26 | No decision is lost while a save is on its way: a rating waiting for its sidecar read counts and is waited for (.19, .22, .24); the flags sent on hiding are measured as sent (.20); the loupe's group saves through the cull's queue (.27); failed writes go back to the last value kept (.28) |

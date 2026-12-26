@@ -140,16 +140,21 @@ every member of each picture it changes, in one save (DECISIONS-001.23), and cou
 does (`pictures_rejected` and the others, STATS-001). It writes the flag rows only; with *Write
 picks, rejects and Keep RAW to XMP sidecars* on, the next visit of the folder writes them into its
 sidecars by the sync (XMP-003.48). A photo the open cull holds shows the new flag in the cull at
-once, without a step in the cull's undo history.
+once, without a step in the cull's undo history. The step goes through the cull's flag save queue,
+also while an earlier one is unanswered, so it counts as *Saving…*, is asked about on leaving and is
+sent when the page hides (XMP-008.19, .20, .22, .27).
 
 **Undo.** A step shows a toast that names it ("Rejected IMG_48213.JPG", "Picked IMG_48213.JPG,
 rejected 4") with *Undo*; *Undo* and `Ctrl+Z` in the group take back the latest group step once,
-saving each picture's state from before the step. The cull's own undo history is not touched.
+saving each picture's state from before the step. It does so also while
+the step is still being saved. The cull's own undo history is not touched.
 
-**Failure.** The card shows the new flag at once. A save that fails puts every card of the step
-back and shows the error toast "Could not save the flags. They were put back."; a picture the
-server skips (no right to change it) is put back and named in the toast "{n} photos could not be
-flagged and were put back.". A failed undo leaves the cards as they are and shows the error toast.
+**Failure.** The card, and the photo in the open cull, show the new flag at once. A save that fails
+puts every card of the step back and shows the error toast "Could not save the flags. They were put
+back."; a picture the server skips (no right to change it) is put back and named in the toast "{n}
+photos could not be flagged and were put back.". A failed undo puts the cards back to what they
+showed before it, keeps the step to undo and shows the error toast. A card or photo that a later
+step changed keeps that flag.
 
 ## Copies to the trash bin
 
@@ -302,15 +307,16 @@ id, the row reads "Selection folder: keep or remove it in Files." without a butt
 
 - **Given** a save of the flags that fails, and one in which the server skips a picture
 - **When** the user rejects a card
-- **Then** the card shows its state from before, and an error toast says the flags were put back
+- **Then** the card, and the photo in the open cull, show their state from before, and an error toast
+  says the flags were put back; two failed steps on one card end at its state before the first
 
 ### LOUPE-005.18 – The flags are read when the group shows
 
 - **Given** a group whose similar photos have flag rows, one held by the open cull
 - **When** the group shows, and when the flags cannot be read
 - **Then** each card says its flag, the cull's state for the photo it holds; then "The flags could
-  not be read." and the flag buttons are disabled; a flag saved for a photo the cull holds shows
-  in the cull on its JPEG and RAW, with no step in the cull's undo history
+  not be read." and the flag buttons are disabled; a flag given to a photo the cull holds shows
+  in the cull at once on its JPEG and RAW, with no step in the cull's undo history
 
 ### LOUPE-005.19 – The confirmation starts on Cancel
 
@@ -423,3 +429,5 @@ id, the row reads "Selection folder: keep or remove it in Files." without a butt
   (LOUPE-005.20, honeycomb-711).
 - 2026-12-26: at most two requests open, no abort, and a look-up turned away is asked again
   (LOUPE-005.28, .29, .30, honeycomb-765).
+- 2026-12-26: the group's flags go through the cull's flag save queue, show in the cull at once and
+  are taken back there too (LOUPE-005.17, .18, honeycomb-792).
