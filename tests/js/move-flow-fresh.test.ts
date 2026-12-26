@@ -140,7 +140,7 @@ describe('useMoveFlow: the listing right before the move', () => {
 		await flow.moving.retry()
 
 		expect(idsOf(flow.sent.flat())).toEqual([[4]])
-		flow.moving.job.open()
+		flow.moving.job.open?.()
 		expect(failedOf(flow)).toEqual([['/Trip/IMG_1.JPG', 'changed'], ['/Trip/IMG_1.CR3', 'changed']])
 	})
 
