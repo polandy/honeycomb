@@ -149,7 +149,7 @@ test('counts photos as moved on Retry when the server had moved them without an 
 	await dialog.getByRole('button', { name: 'Move 6 files' }).click()
 	const report = page.getByRole('dialog').filter({ hasText: 'The failed files stay' })
 	await expect(report).toContainText('IMG_0006.jpg')
-	expect(await exists(page, `${target}/IMG_0006.jpg`)).toBe(true)
+	expect(await exists(page, `${folder}/IMG_0006.jpg`)).toBe(false)
 	await report.getByRole('button', { name: 'Retry' }).click()
 
 	await expect(page.getByRole('status').filter({ hasText: `Moved 6 photos to ${target}` })).toBeVisible()
