@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Honeycomb\Tests\BackgroundJob;
 
 use OCA\Honeycomb\BackgroundJob\TrashOrphanedSidecars;
+use OCA\Honeycomb\Service\Trash\OrphanedSidecarJob;
 use OCA\Honeycomb\Tests\Service\FakeTree;
 use OCA\Honeycomb\Tests\Service\RecordsAudit;
 use OCA\Honeycomb\Tests\Service\Trash\OrphanedJobFixture;
@@ -87,7 +88,7 @@ final class TrashOrphanedSidecarsTest extends TestCase {
 	public function testAJobThatCannotGoOnIsLoggedAndTheRunEnds(): void {
 		$this->addFiles([1 => '/P/a.xmp']);
 		$this->job()->start($this->treeUser(), '/P', $this->confirmed(1));
-		$this->jobLocks->held['honeycomb/orphaned-trash-job/alice'] = true;
+		$this->jobLocks->held[OrphanedSidecarJob::lockKey('alice')] = true;
 		$logger = $this->createMock(LoggerInterface::class);
 		$logger->expects($this->once())->method('error')->with('An orphaned-sidecar trash job could not go on', $this->callback(static fn (array $context): bool => $context['user'] === 'alice'));
 
