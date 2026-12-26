@@ -18,43 +18,51 @@ selection folder that ends up empty stays until the user removes it.
   969 copies to trash · 1,041 stayed", a note "585 photos exist only in selection folders. They are
   tagged and safe where they are. Move them next to the trip's other photos?" with *Move into trip
   folders…*, and the links *Remove these tags*, *Show what stayed* (the list filtered to the classes
-  that stayed) and *Scan again*.
-- **Selection-only photos** are the *No original* copies (marked *Not a copy* included) of the ticked
-  folders, not excluded, whose tag step 1 wrote or found. *Move into trip folders…* is offered only
-  after step 2 ended for their folder, and is never preselected.
+  that stayed) and *Scan again*. It stands between the list and the footer. For folders that had
+  nothing to trash it adds "No copies to trash in this folder." ("No copies to trash in 3 folders.")
+  with what stays and why ("Stay in place: 216 edited exports, …").
+- **Selection-only photos** are the *No original* copies (marked *Not a copy* included) of the
+  ticked folders, not excluded, whose tag step 1 wrote or found. *Move into trip folders…* is
+  offered only once their folder is done with step 2, and is never preselected.
 - **The trip folder** of a selection folder is the deepest folder that holds all of its matched
   originals; with no matched original there is none, and the sheet asks for one through the folder
   picker (LISTING-003).
 - **Confirm.** A bottom sheet on a phone, a dialog elsewhere: "Move 585 photos into their trip
-  folders?", one line per selection folder with its count and target ("96 into Trips/2009 Asia"), and
-  *Choose another folder…* per line; *Cancel* and the primary *Move 585 photos*.
+  folders?", one line per selection folder with its count and target ("96 into Trips/2009 Asia"),
+  and *Choose another folder…* per line; *Cancel* and the primary *Move 585 photos*.
 - **The run** calls the move endpoint as it is (`POST /api/v1/move`, MOVE-002) in chunks, each photo
   with its sidecars, as the client job *Moving photos* (F2, *Stop*). A name already taken in the
-  target is not replaced: that photo stays and is reported *name taken*. Ends: done: toast "Moved 585
-  photos into their trip folders" with *Undo*, which moves them back the same way (design concept
-  §5.6); partial: an error toast that stays with *Details* and *Try again*; stopped: "Stopped: moved
-  200 of 585 photos".
+  target is not replaced: that photo stays and is reported *name taken*. Ends: done: toast "Moved
+  585 photos into their trip folders" with *Undo*, which moves them back the same way (design
+  concept §5.6); partial: an error toast that stays with *Details* and *Try again*; stopped:
+  "Stopped: moved 200 of 585 photos".
 - **Folder states,** on each folder row:
   - "Not scanned" before a scan covered it;
   - none, while it has copies waiting for a step;
-  - **Resolved:** after step 2 ended for it: "Resolved 2026-12-14 · 3 left in folder" (the photo files
-    still in it); it can be scanned again;
-  - **Empty:** a resolved folder with no file or folder left in it, hidden ones included, shows
-    *Remove empty folder…*. Never automatic.
+  - **Resolved:** after step 2 ended for it: "Resolved 2026-12-14 · 3 left in folder" (the photo
+    files still in it); it can be scanned again;
+  - **Nothing to trash:** step 1 ended for it (SELFOLDERS-005 *Unlocking*) and leaves step 2 no
+    copy, as all its photos are edited, DNG only, without an original, excluded or held back: "No
+    copies to trash in this folder · 3 left in folder". It is done with step 2 like a resolved one;
+  - **Empty:** a folder done with step 2 with no file or folder left in it, hidden ones included,
+    shows *Remove empty folder…*. Never automatic.
 - **Remove empty folder…** opens a confirm "Move the empty folder selektion-trip-a-2010 to trash?"
   with *Cancel* in focus and the red *Move folder to trash*. `POST
-  /apps/honeycomb/api/v1/selection-folders/folders/{id}/trash` checks right before that the folder is
-  the user's, was scanned, holds nothing (hidden files included), and that the trash bin keeps it
+  /apps/honeycomb/api/v1/selection-folders/folders/{id}/trash` checks right before that the folder
+  is the user's, was scanned, holds nothing (hidden files included), and that the trash bin keeps it
   (ADR 0030); then moves it to the trash bin. A folder that is not empty answers `409 notEmpty`;
   `protect_originals` answers `403 protected`; both touch nothing. Done: toast "Moved the folder to
   trash" with *Open trash bin*.
 
-- **How the page knows the states.** *Resolved* is a folder the latest tag run logged a `trashed`
-  copy for; its date is the latest such entry, and the photos left are those the scan still lists in
-  it. `GET /apps/honeycomb/api/v1/selection-folders/folders/empty` answers `{folderIds}`: the
+- **How the page knows the states.** From the log's open entries of all runs (ADR 0129). *Resolved*
+  is a folder with a `trashed` entry recorded after its last entry of step 1, or with an earlier one
+  and no copy left for step 2; its date is the latest such entry, and the photos left are those the
+  scan still lists in it. New copies tagged after step 2 make it wait again. Duplicates releases the
+  copies of a folder only by a `trashed` entry of the latest run (DUPLICATES-006), not by *Nothing
+  to trash*. `GET /apps/honeycomb/api/v1/selection-folders/folders/empty` answers `{folderIds}`: the
   scanned folders the scan lists no copy in and whose folder holds nothing, hidden files included.
   The page reads it with the scan and after each scan.
-- **The trip folder** is taken from the paths of the originals the latest tag run tagged for the
+- **The trip folder** is taken from the paths of the originals any tag run tagged for the
   folder (`originals` of `scans/latest`, SELFOLDERS-002), which outlive the trashed copies, and from
   the originals of the copies the scan still lists. The user's choice wins over both.
 - **The folder endpoint** answers `404 folder-not-found` for a folder that is not a scanned
@@ -65,10 +73,12 @@ selection folder that ends up empty stays until the user removes it.
 - **Before a move** the page scans the folders again, because step 1 wrote the sidecars after the
   scan read them, and sends the etags of that scan; the move endpoint answers `changed` for a
   stale one.
+- **A scan stopped before a move** ends the step: nothing moves, and the footer shows the stopped
+  scan.
 - **After a move or Undo** the page scans the folders again, because the server does not know a
   photo moved, so the scan would list it in the selection folder and offer it again.
-- **A partial move** lists each photo that stayed in the run panel with its reason (*name taken*,
-  *could not be moved*, *it was not sent*); *Try again* sends those photos again.
+- **A partial move** lists each photo that stayed under *Details* in the footer with its reason
+  (*name taken*, *could not be moved*, *it was not sent*); *Try again* sends those photos again.
 
 ## Acceptance criteria
 
@@ -89,8 +99,8 @@ selection folder that ends up empty stays until the user removes it.
 
 - **Given** a selection folder whose originals lie in `Trips/2009 Asia/01-city-a` and `Trips/2009
   Asia/06-city-f`, and another without any matched original
-- **Then** the first's target is `Trips/2009 Asia`; the second's line asks to choose a folder and its
-  move waits for that choice
+- **Then** the first's target is `Trips/2009 Asia`; the second's line asks to choose a folder and
+  its move waits for that choice
 
 ### SELFOLDERS-006.4 – The move and its Undo
 
@@ -127,6 +137,14 @@ selection folder that ends up empty stays until the user removes it.
 - **Then** neither the move nor *Remove empty folder…* is offered, and the folder endpoint answers
   `403 protected`
 
+### SELFOLDERS-006.10 – A folder with nothing to trash reaches step 3
+
+- **Given** a folder whose photos are all edited, DNG only or without an original
+- **When** step 1 ended for it
+- **Then** its row reads "No copies to trash in this folder · … left in folder", and the result card
+  says what stays and why and offers *Move into trip folders…*; a folder with a copy still waiting
+  for step 2 does not
+
 ## Out of scope
 
 - Moving *Edited* or *DNG only* copies.
@@ -138,3 +156,4 @@ selection folder that ends up empty stays until the user removes it.
 |---|---|
 | 2026-12-14 | Written from the approved mockup and the owner decisions of 2026-12-14 |
 | 2026-12-14 | Built in phase P4: the states derived from the log, the folders endpoint, the trip folder from the tagged originals, the scan after a move |
+| 2026-12-26 | A folder with nothing to trash is done with step 2 (SELFOLDERS-006.10); the states and the trip folder come from all runs |
