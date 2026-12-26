@@ -76,7 +76,7 @@ describe('PhotoLoupe on a video', () => {
 		const { wrapper, lookalikesOf } = await mountLookup(0)
 		pressLookalikes()
 
-		expect(lookalikesOf).toHaveBeenCalledExactlyOnceWith(1, expect.any(AbortSignal))
+		expect(lookalikesOf).toHaveBeenCalledExactlyOnceWith(1)
 		expect(wrapper.find(CHIP).exists()).toBe(true)
 		expect(wrapper.emitted('openLookalikes')).toEqual([[PICTURES[0]]])
 		expect(menuItem(wrapper, MENU_ENTRY).exists()).toBe(true)
