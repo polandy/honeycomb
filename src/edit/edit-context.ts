@@ -11,6 +11,7 @@ import type { PairingSettings, Picture } from '../logic/pairing.ts'
 import type { SidecarFailure, SidecarFailureReason } from '../logic/sidecar-sync.ts'
 import type { EditChange, EditStep } from '../logic/undo.ts'
 import type { EditWrite } from '../logic/xmp/edit-merge.ts'
+import type { Reversal, SidecarTrace } from '../logic/xmp/edit-take-back.ts'
 import type { InfoOverlayFlow } from '../loupe/use-info-overlay.ts'
 import type { ViewStateApi } from '../settings/view-state-flow.ts'
 import type { Jobs, StripJob } from '../shared/jobs.ts'
@@ -46,6 +47,8 @@ import { useExportJob } from './export-job.ts'
 import { usePasteJob } from './paste-job.ts'
 import { photoSources } from './photo-source.ts'
 import { usePictureEdits } from './picture-edits.ts'
+import { stepTraces } from './step-traces.ts'
+import { editText } from './take-back.ts'
 import { createThumbService } from './thumb-service.ts'
 import { createTileRenderer } from './tile-renderer.ts'
 
@@ -55,6 +58,14 @@ export interface PictureEdit {
 	readonly edit: EditWrite
 	/** The orientation written with it; absent where the edit did not turn the photo. */
 	readonly orientation?: number
+	/** What earlier saves did to the sidecars, to take back instead of writing the edit whole. */
+	readonly takesBack?: readonly SidecarTrace[] | undefined
+}
+
+/** What a write of edits answers: the sidecars that failed, and what it did to each picture's sidecars, in order. */
+export interface EditSaved {
+	readonly failed: readonly SidecarFailure[]
+	readonly traces: ReadonlyMap<Picture<ListingEntry>, readonly SidecarTrace[]>
 }
 
 /** The edit screen while it is open, for whoever leaves it. */
@@ -119,8 +130,8 @@ export interface EditContext {
 	sayError(text: string, action?: ToastAction | null): void
 	/** The saved edit of the picture, or why its sidecar cannot be read; `fresh` asks the server. */
 	read(picture: Picture<ListingEntry>, fresh?: FreshRead): Promise<{ readonly edit: EditWrite, readonly foreign?: readonly string[] } | { readonly failed: SidecarFailureReason }>
-	/** Writes the edits, each with its turn in one save per sidecar, and answers the sidecars that failed. */
-	write(changes: readonly PictureEdit[], asRead?: boolean): Promise<readonly SidecarFailure[]>
+	/** Writes the edits, each with its turn in one save per sidecar, and answers the sidecars that failed and what it did. */
+	write(changes: readonly PictureEdit[], asRead?: boolean): Promise<EditSaved>
 	/** How many writes run. */
 	readonly pending: Readonly<Ref<number>>
 	/** Resolves once no write runs. */
@@ -147,9 +158,14 @@ export function withoutEditKeys(hidden: ReadonlySet<string>): ReadonlySet<string
 export const EDIT_CONTEXT: InjectionKey<EditContext> = Symbol('honeycomb edit context')
 
 /** What puts a saved change into effect again, or takes it back; it turns the photo only where the change did. */
-function changeOf({ picture, before, after }: EditChange, back: boolean): PictureEdit {
+function changeOf({ picture, before, after }: EditChange, back: boolean, takesBack: readonly SidecarTrace[] | undefined): PictureEdit {
 	const edit = back ? before : after
-	return before.orientation === after.orientation ? { picture, edit } : { picture, edit, orientation: edit.orientation }
+	return { picture, edit, takesBack, ...(before.orientation === after.orientation ? {} : { orientation: edit.orientation }) }
+}
+
+/** The saves the write takes back, latest first; null for an edit to write whole. */
+export function reversalsOf({ edit, orientation, takesBack }: PictureEdit): readonly Reversal[] | null {
+	return takesBack === undefined ? null : [...takesBack].reverse().map((trace) => ({ trace, to: edit, turns: orientation !== undefined }))
 }
 
 /** Sets the editing up over the app's sidecar sync and provides it to every screen below. */
@@ -159,6 +175,7 @@ export function provideEditContext({ sync, toast, imageUrl, turnOf, setOrientati
 	const pending = shallowRef(0)
 	let isNotShownSaid = false
 	const running = new Set<Promise<unknown>>()
+	const traces = stepTraces()
 
 	const read: EditContext['read'] = async (picture, fresh) => {
 		const [size, orientation] = [await photos.sizeOf(picture), photos.orientationOf(picture)]
@@ -166,6 +183,7 @@ export function provideEditContext({ sync, toast, imageUrl, turnOf, setOrientati
 		const answer = await sync.readEdit(picture, size, source, orientation, fresh)
 		return 'failed' in answer ? answer : { edit: { settings: answer.read.settings, size, source, orientation: answer.orientation ?? orientation }, foreign: answer.read.foreign }
 	}
+	const statedOf = useCachedEdits({ rows: () => sync.rows.value, current: sync.current, orientationOf: photos.orientationOf })
 	const edits = usePictureEdits<Picture<ListingEntry>>({
 		read: async (picture) => {
 			try {
@@ -176,27 +194,37 @@ export function provideEditContext({ sync, toast, imageUrl, turnOf, setOrientati
 				return null
 			}
 		},
-		statedOf: useCachedEdits({ rows: () => sync.rows.value, current: sync.current, orientationOf: photos.orientationOf }),
+		statedOf,
 	})
 
-	const write: EditContext['write'] = async (changes, asRead) => {
-		const editOf = new Map(changes.map(({ picture, edit }) => [picture, edit]))
+	/** Counts the work as a running write until it ends. */
+	async function counted<T>(work: Promise<T>): Promise<T> {
+		running.add(work)
+		pending.value = running.size
+		try {
+			return await work
+		} finally {
+			running.delete(work)
+			pending.value = running.size
+		}
+	}
+
+	/** Writes the edits, each with its turn; a picture with nothing left to take back stays as it is (EDIT-004.13). */
+	const send: EditContext['write'] = async (all, asRead) => {
+		const changes = all.filter(({ takesBack }) => takesBack?.length !== 0)
+		if (changes.length === 0) {
+			return { failed: [], traces: new Map() }
+		}
+		const changeFor = new Map(changes.map((change) => [change.picture, change]))
 		// Asked for before the edit and without a wait between, so one pass writes both.
 		changes.forEach(({ picture, orientation }) => {
 			if (orientation !== undefined) {
 				fireAndLog(setOrientation(picture, orientation, asRead), 'write the turn of an edit')
 			}
 		})
-		const writing = sync.writeEdit([...editOf.keys()], (picture) => editOf.get(picture)!, asRead)
-		running.add(writing)
-		pending.value = running.size
-		try {
-			return (await writing).failed
-		} finally {
-			running.delete(writing)
-			pending.value = running.size
-		}
+		return sync.writeEdit([...changeFor.keys()], (picture) => changeFor.get(picture)!.edit, asRead, (picture) => reversalsOf(changeFor.get(picture)!))
 	}
+	const write: EditContext['write'] = (changes, asRead) => counted(send(changes, asRead))
 
 	const flush: EditContext['flush'] = async () => {
 		while (running.size > 0) {
@@ -204,18 +232,31 @@ export function provideEditContext({ sync, toast, imageUrl, turnOf, setOrientati
 		}
 	}
 
-	/** Shows the edits at once and writes them; takes a failed one back and says why. */
-	async function apply(changes: readonly PictureEdit[], again: () => void) {
-		changes.forEach(({ picture, edit }) => edits.put(picture, edit))
-		const failed = await writeEdits(write, changes)
+	/** Shows the edits of a step at once and writes them after the `earlier` writes, whose result it takes back; takes a failed one back and says why, with another try for those alone. */
+	async function apply(step: EditStep, back: boolean, earlier: readonly Promise<unknown>[], again: (left: EditStep) => void) {
+		step.changes.forEach(({ picture, before, after }) => edits.put(picture, back ? before : after))
+		await Promise.allSettled(earlier)
+		const changes = step.changes.map((change) => changeOf(change, back, traces.toTakeBack(change, back)))
+		const { failed, traces: done } = await writeEdits(send, changes)
 		const failedPictures = new Set(failed.map(({ picture }) => picture))
-		changes.forEach(({ picture, edit }) => (failedPictures.has(picture) ? edits.takeBack(picture, edit) : edits.keep(picture, edit)))
+		step.changes.forEach((change) => traces.note(change, back, done.get(change.picture) ?? [], !failedPictures.has(change.picture)))
+		for (const { picture, edit } of changes) {
+			if (failedPictures.has(picture)) {
+				edits.takeBack(picture, edit)
+				continue
+			}
+			edits.keep(picture, edit)
+			// A setting written since stays, so the sidecars may state another edit.
+			if ((statedOf(picture)?.text ?? null) !== editText(edit)) {
+				fireAndLog(edits.reload(picture), 'read the edit an undo left')
+			}
+		}
 		if (failed.length > 0) {
-			toast.showError(notSavedText(failed), { label: t('honeycomb', 'Try again'), run: again })
+			toast.showError(notSavedText(failed), { label: t('honeycomb', 'Try again'), run: () => again({ ...step, changes: step.changes.filter(({ picture }) => failedPictures.has(picture)) }) })
 		}
 	}
 
-	const effect: EditContext['effect'] = (step, back) => fireAndLog(apply(step.changes.map((change) => changeOf(change, back)), () => effect(step, back)), 'write the edit of an undo step')
+	const effect: EditContext['effect'] = (step, back) => fireAndLog(counted(apply(step, back, [...running], (left) => effect(left, back))), 'write the edit of an undo step')
 	const pasteJob = usePasteJob({ context: { read, write, edits, flush, pending }, announce: statusRegion.announce, say: toast.show })
 
 	const base: Omit<EditContext, 'pasteJob' | 'exportJob' | 'strips'> = {

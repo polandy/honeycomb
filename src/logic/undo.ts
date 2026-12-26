@@ -7,6 +7,7 @@ import type { Picture } from './pairing.ts'
 import type { SeriesChange, SeriesEdit } from './series-edit.ts'
 import type { Tag, TagChange } from './tag.ts'
 import type { EditWrite } from './xmp/edit-merge.ts'
+import type { SidecarTrace } from './xmp/edit-take-back.ts'
 
 import { changedRows, CLEARED, isPair } from './decision-change.ts'
 import { imageMember } from './image-tiers.ts'
@@ -23,6 +24,10 @@ export interface EditChange {
 	readonly picture: Picture<ListingEntry>
 	readonly before: EditWrite
 	readonly after: EditWrite
+	/** What the save did to the sidecars, in order, which undo takes back; without it undo writes `before` whole. */
+	readonly traces?: readonly SidecarTrace[]
+	/** What an undo that broke off has done to them since. */
+	readonly undone?: readonly SidecarTrace[]
 }
 
 /** What each kind of undo step changed, by its kind. */

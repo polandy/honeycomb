@@ -6,6 +6,7 @@ import type { Picture } from '../../../src/logic/pairing.ts'
 import type { SidecarFailure, SidecarLookupAnswer, SidecarSaveAnswer, SidecarSaveItem } from '../../../src/logic/sidecar-sync.ts'
 
 import { shallowRef } from 'vue'
+import { reversalsOf } from '../../../src/edit/edit-context.ts'
 import { usePictureEdits } from '../../../src/edit/picture-edits.ts'
 import { readXmp } from '../../../src/logic/xmp/parse.ts'
 import { serializeXmp } from '../../../src/logic/xmp/serialize.ts'
@@ -29,6 +30,8 @@ export function server(ids: readonly number[]) {
 	const reported: SidecarFailure[][] = []
 	/** `beforeSave` runs as a save arrives, before it is judged; `duringLookup` once, after the next lookup has read and before it answers. */
 	const hooks: { beforeSave?: (() => void) | undefined, duringLookup?: (() => Promise<unknown>) | undefined, unreachable?: boolean } = {}
+	/** The sidecars another process is writing to. */
+	const locked = new Set<number>()
 	const beforeNextSave = (run: () => void) => (hooks.beforeSave = () => {
 		hooks.beforeSave = undefined
 		run()
@@ -59,6 +62,9 @@ export function server(ids: readonly number[]) {
 			saves.push([...items])
 			return items.map((item): SidecarSaveAnswer => {
 				const fileId = 'fileId' in item ? Number(item.fileId) : CREATED
+				if (locked.has(fileId)) {
+					return { result: 'locked' }
+				}
 				if ('fileId' in item ? held.get(fileId)?.etag !== item.etag : held.has(fileId)) {
 					return { result: 'changed' }
 				}
@@ -70,13 +76,18 @@ export function server(ids: readonly number[]) {
 	/** As another device deleting the sidecar. */
 	const drop = (fileId: number) => void held.delete(fileId)
 	const property = (fileId: number, name: string) => textOf(readXmp(held.get(fileId)!.bytes), name)
+	/** The sidecar's text as the server holds it. */
+	const text = (fileId: number) => new TextDecoder().decode(held.get(fileId)!.bytes)
 	const reloaded: string[] = []
 	const context: PasteContext = {
 		read: async (picture, fresh) => {
 			const answer = await sync.readEdit(picture, SIZE, { kind: 'rendered' }, 1, fresh)
 			return 'failed' in answer ? answer : { edit: writeOf(answer.read.settings, answer.orientation), foreign: answer.read.foreign }
 		},
-		write: async (changes, asRead) => (await sync.writeEdit(changes.map(({ picture }) => picture), (of) => changes.find(({ picture }) => picture === of)!.edit, asRead)).failed,
+		write: async (changes, asRead) => {
+			const changeOf = (of: Picture<ListingEntry>) => changes.find(({ picture }) => picture === of)!
+			return sync.writeEdit(changes.map(({ picture }) => picture), (of) => changeOf(of).edit, asRead, (of) => reversalsOf(changeOf(of)))
+		},
 		edits: usePictureEdits<Picture<ListingEntry>>({ read: async (picture) => {
 			reloaded.push(picture.baseName)
 			return null
@@ -84,5 +95,5 @@ export function server(ids: readonly number[]) {
 		flush: async () => undefined,
 		pending: shallowRef(0),
 	}
-	return { sync, context, put, drop, hooks, beforeNextSave, saves, reported, reloaded, property }
+	return { sync, context, put, drop, locked, hooks, beforeNextSave, saves, reported, reloaded, property, text }
 }

@@ -64,8 +64,11 @@ export const TOOL_DEFAULTS: ReadonlyMap<string, number> = new Map([['crs:Sharpne
 /** What honeycomb renders on a RAW only; on a rendered picture it is another program's. */
 const RAW_ONLY: ReadonlySet<string> = new Set([NOISE_REDUCTION, ...BALANCE_NAMES, ...Object.values(AS_SHOT_NOTE)])
 
+/** What a save writes beside its settings, to say that there are any and how to read them. */
+export const SETTINGS_MARKS: ReadonlySet<string> = new Set([VERSION_NAME, PROCESS_VERSION_NAME, HAS_SETTINGS])
+
 /** Properties about the settings, which are no setting. */
-const BOOKKEEPING: ReadonlySet<string> = new Set([VERSION_NAME, PROCESS_VERSION_NAME, HAS_SETTINGS, HAS_CROP, 'crs:AlreadyApplied', 'crs:RawFileName'])
+const BOOKKEEPING: ReadonlySet<string> = new Set([...SETTINGS_MARKS, HAS_CROP, 'crs:AlreadyApplied', 'crs:RawFileName'])
 
 /** Reads the edit of a picture; `size` is the photo the crop's corners are fractions of. */
 export function readEdit(props: ReadonlyMap<string, string>, size: Size, source: SourceFacts): EditRead {

@@ -17,15 +17,15 @@ describe('writeEdits', () => {
 	})
 
 	// spec: EDIT-004.12
-	it('answers the failures of the write', async () => {
-		const failure = failureOf(pair, 'locked')
+	it('answers the failures of the write and what it did', async () => {
+		const answer = { failed: [failureOf(pair, 'locked')], traces: new Map([[pair, []]]) }
 
-		expect(await writeEdits(async () => [failure], [{ picture: pair, edit }])).toEqual([failure])
+		expect(await writeEdits(async () => answer, [{ picture: pair, edit }])).toEqual(answer)
 	})
 
 	// spec: EDIT-004.12
 	it('counts a write that breaks off as failed for every sidecar, and names the photo where there is none yet', async () => {
-		const failed = await writeEdits(async () => Promise.reject(new Error('ECONNRESET')), [{ picture: pair, edit }, { picture: withoutSidecar, edit }])
+		const { failed } = await writeEdits(async () => Promise.reject(new Error('ECONNRESET')), [{ picture: pair, edit }, { picture: withoutSidecar, edit }])
 
 		expect(failed.map(({ path, reason }) => [path, reason])).toEqual([['/P/IMG_1.JPG.xmp', 'failed'], ['/P/IMG_1.CR3.xmp', 'failed'], ['/P/IMG_5.JPG', 'failed']])
 	})

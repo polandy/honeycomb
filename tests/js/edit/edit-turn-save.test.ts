@@ -83,7 +83,7 @@ describe('saving a turn with a crop', () => {
 
 		const writing = context.write([{ picture: PAIR, edit: AFTER, orientation: 6 }])
 		expect(rotation.turnOf(PAIR)).toEqual(displayTurn(6, 1))
-		expect(await writing).toEqual([])
+		expect((await writing).failed).toEqual([])
 
 		expect(saves).toHaveLength(1)
 		expect(saves[0]!.map(stated)).toEqual([
@@ -97,7 +97,7 @@ describe('saving a turn with a crop', () => {
 	it('shows the photo as before when the only sidecars were refused', async () => {
 		const { context, rotation } = app({ refuses: true })
 
-		const failed = await context.write([{ picture: PAIR, edit: AFTER, orientation: 6 }])
+		const { failed } = await context.write([{ picture: PAIR, edit: AFTER, orientation: 6 }])
 
 		expect(failed.map(({ reason }) => reason)).toEqual(['locked', 'locked'])
 		expect(rotation.turnOf(PAIR)).toEqual({ css: '', swapsAxes: false })
@@ -106,8 +106,8 @@ describe('saving a turn with a crop', () => {
 	// spec: EDIT-004.13
 	it('is undone and redone as one step, the turn with the crop', async () => {
 		const { context, rotation, saves } = app()
-		await context.write([{ picture: PAIR, edit: AFTER, orientation: 6 }])
-		const step = editStep([{ picture: PAIR, before: BEFORE, after: AFTER }])
+		const { traces } = await context.write([{ picture: PAIR, edit: AFTER, orientation: 6 }])
+		const step = editStep([{ picture: PAIR, before: BEFORE, after: AFTER, traces: traces.get(PAIR)! }])
 
 		context.effect(step, true)
 		await flushPromises()
@@ -117,7 +117,7 @@ describe('saving a turn with a crop', () => {
 
 		expect(rotation.turnOf(PAIR)).toEqual(displayTurn(6, 1))
 		expect(saves.slice(1).map((items) => stated(items[0]!))).toEqual([
-			['1', undefined, undefined, undefined, undefined, undefined],
+			[undefined, undefined, undefined, undefined, undefined, undefined],
 			['6', 'True', '0.25', '0.25', '0.75', '0.75'],
 		])
 	})
@@ -126,10 +126,10 @@ describe('saving a turn with a crop', () => {
 	it('leaves a later turn of the loupe alone when an edit without a turn is undone', async () => {
 		const { context, rotation } = app()
 		const plain = writeOf(cropped(CROP))
-		await context.write([{ picture: PAIR, edit: plain }])
+		const { traces } = await context.write([{ picture: PAIR, edit: plain }])
 		await rotation.rotate(PAIR, 'right')
 
-		context.effect(editStep([{ picture: PAIR, before: BEFORE, after: plain }]), true)
+		context.effect(editStep([{ picture: PAIR, before: BEFORE, after: plain, traces: traces.get(PAIR)! }]), true)
 		await flushPromises()
 
 		expect(rotation.turnOf(PAIR)).toEqual(displayTurn(6, 1))

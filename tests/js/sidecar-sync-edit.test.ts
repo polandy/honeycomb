@@ -60,11 +60,36 @@ beforeEach(() => {
 })
 
 describe('useSidecarSync: writeEdit', () => {
+	// spec: EDIT-004.13
+	it('answers what it did to each sidecar, one the server refused left out', async () => {
+		const newer = serializeXmp(packetOf({ 'xmp:Rating': '5' }), CANONICAL_TIME)
+		const { sidecars, saves } = sync({
+			lookup: (_fileId, request) => (request === 1 ? read(RATED, 'old') : read(newer, 'new')),
+			answer: (item, request) => ('fileId' in item && item.fileId === 11 ? { result: 'locked' } : request === 1 ? { result: 'changed' } : saved(12)),
+		})
+
+		const { traces } = await sidecars.writeEdit([PAIR, BARE], exposed(1))
+
+		expect(saves).toHaveLength(2)
+		expect(traces.get(PAIR)).toEqual([{ path: '/P/IMG_0001.JPG.xmp', before: newer, after: saves[1]![0]!.bytes }])
+	})
+
+	// spec: EDIT-004.13
+	it('answers also what a request without an answer may have done', async () => {
+		const { sidecars, saves } = sync({ answer: () => {
+			throw new Error('offline')
+		} })
+
+		const { traces } = await sidecars.writeEdit([LONE], exposed(1))
+
+		expect(traces.get(LONE)).toEqual([{ path: '/P/B.JPG.xmp', before: RATED, after: saves[0]![0]!.bytes }])
+	})
+
 	// spec: EDIT-001.6, XMP-003.58
 	it('saves the edit into every sidecar of the picture in one request, and into no original', async () => {
 		const { sidecars, saves } = sync()
 
-		expect(await sidecars.writeEdit([PAIR], exposed(1))).toEqual({ written: 1, failed: [] })
+		expect(await sidecars.writeEdit([PAIR], exposed(1))).toMatchObject({ written: 1, failed: [] })
 
 		expect(saves.map((items) => items.map(idOf))).toEqual([[11, 12]])
 		expect(saves[0]!.map(exposureOf)).toEqual(['+1.00', '+1.00'])
@@ -75,7 +100,7 @@ describe('useSidecarSync: writeEdit', () => {
 		const { sidecars, saves } = sync()
 		await sidecars.writeEdit([LONE], exposed(1))
 
-		expect(await sidecars.writeEdit([LONE, BARE], () => editWrite(null))).toEqual({ written: 2, failed: [] })
+		expect(await sidecars.writeEdit([LONE, BARE], () => editWrite(null))).toMatchObject({ written: 2, failed: [] })
 
 		expect(saves.map((items) => items.map(idOf))).toEqual([[13], [13]])
 		expect([exposureOf(saves[1]![0]!), textOf(readXmp(saves[1]![0]!.bytes), 'xmp:Rating')]).toEqual([undefined, '3'])
@@ -101,7 +126,7 @@ describe('useSidecarSync: writeEdit', () => {
 	it.each(['notPermitted', 'locked', 'noSpace'] as const)('returns a sidecar the server answers %s for, writes the pair\'s other one and reports nothing itself', async (reason) => {
 		const { sidecars, saves, reported } = sync({ answer: (item) => ('fileId' in item && item.fileId === 11 ? { result: reason } : saved(12)) })
 
-		expect(await sidecars.writeEdit([PAIR], exposed(1))).toEqual({ written: 0, failed: [{ path: '/P/IMG_0001.NEF.xmp', picture: PAIR, reason }] })
+		expect(await sidecars.writeEdit([PAIR], exposed(1))).toMatchObject({ written: 0, failed: [{ path: '/P/IMG_0001.NEF.xmp', picture: PAIR, reason }] })
 
 		expect(saves.map((items) => items.map(idOf))).toEqual([[11, 12]])
 		expect(sidecars.current(PAIR).sidecars.map(({ etag }) => etag)).toEqual(['etag-11', 'saved-12'])
@@ -113,7 +138,7 @@ describe('useSidecarSync: writeEdit', () => {
 		const newer = serializeXmp(packetOf({ 'xmp:Rating': '5', 'crs:HueAdjustmentRed': '+5' }), CANONICAL_TIME)
 		const { sidecars, lookups, saves } = sync({ lookup: (_fileId, request) => (request === 1 ? read(RATED, 'old') : read(newer, 'new')), answer: (_item, request) => (request === 1 ? { result: 'changed' } : saved(13)) })
 
-		expect(await sidecars.writeEdit([LONE], exposed(1))).toEqual({ written: 1, failed: [] })
+		expect(await sidecars.writeEdit([LONE], exposed(1))).toMatchObject({ written: 1, failed: [] })
 
 		expect(lookups).toEqual([[13], [13]])
 		expect(saves.map((items) => items.map((item) => ('etag' in item ? item.etag : null)))).toEqual([['old'], ['new']])
@@ -125,7 +150,7 @@ describe('useSidecarSync: writeEdit', () => {
 	it('reports a sidecar that changed a second time as changed', async () => {
 		const { sidecars, saves, reported } = sync({ answer: () => ({ result: 'changed' }) })
 
-		expect(await sidecars.writeEdit([LONE], exposed(1))).toEqual({ written: 0, failed: [{ path: '/P/B.JPG.xmp', picture: LONE, reason: 'changed' }] })
+		expect(await sidecars.writeEdit([LONE], exposed(1))).toMatchObject({ written: 0, failed: [{ path: '/P/B.JPG.xmp', picture: LONE, reason: 'changed' }] })
 
 		expect(saves).toHaveLength(2)
 		expect(reported).toEqual([])
@@ -137,7 +162,7 @@ describe('useSidecarSync: writeEdit', () => {
 			throw new Error('offline')
 		} })
 
-		expect(await sidecars.writeEdit([LONE], exposed(1))).toEqual({ written: 0, failed: [{ path: '/P/B.JPG.xmp', picture: LONE, reason: 'unreachable' }] })
+		expect(await sidecars.writeEdit([LONE], exposed(1))).toMatchObject({ written: 0, failed: [{ path: '/P/B.JPG.xmp', picture: LONE, reason: 'unreachable' }] })
 		expect(saves).toHaveLength(1)
 	})
 
@@ -148,7 +173,7 @@ describe('useSidecarSync: writeEdit', () => {
 	] as const)('reports %s with its reason and saves the pair\'s other sidecar', async (_name, first, reason) => {
 		const { sidecars, saves } = sync({ lookup: (fileId) => (fileId === 11 ? first() : read(RATED)) })
 
-		expect(await sidecars.writeEdit([PAIR], exposed(1))).toEqual({ written: 0, failed: [{ path: '/P/IMG_0001.NEF.xmp', picture: PAIR, reason }] })
+		expect(await sidecars.writeEdit([PAIR], exposed(1))).toMatchObject({ written: 0, failed: [{ path: '/P/IMG_0001.NEF.xmp', picture: PAIR, reason }] })
 		expect(saves.map((items) => items.map(idOf))).toEqual([[12]])
 	})
 
@@ -159,7 +184,7 @@ describe('useSidecarSync: writeEdit', () => {
 
 		const [edit] = await Promise.all([sidecars.writeEdit([LONE], exposed(1)), sidecars.writeTags([LONE], failure.tags)])
 
-		expect(edit).toEqual({ written: 0, failed: [failure] })
+		expect(edit).toMatchObject({ written: 0, failed: [failure] })
 		expect(saves).toEqual([])
 	})
 

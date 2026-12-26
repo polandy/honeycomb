@@ -12,6 +12,7 @@ import type { KnownSidecar, PlannedSave, SavedSidecar, SidecarEdit, SidecarFailu
 import type { Tag, TagChange } from '../logic/tag.ts'
 import type { XmpCacheRow, XmpCacheSource } from '../logic/xmp-cache.ts'
 import type { EditWrite } from '../logic/xmp/edit-merge.ts'
+import type { Reversal, SidecarTrace } from '../logic/xmp/edit-take-back.ts'
 import type { XmpTime } from '../logic/xmp/model.ts'
 import type { FreshRead } from './edit-read.ts'
 
@@ -25,7 +26,7 @@ import { NO_OWN_SAVES, recordSaves, withOwnSaves } from '../logic/own-saves.ts'
 import { memberIds } from '../logic/pairing.ts'
 import { inChunks, PACK_LIMITS } from '../logic/request-chunks.ts'
 import { failureOf, passOf, stepResult } from '../logic/sidecar-pass.ts'
-import { applySaves, isEditAlone, planSaves, savedSidecars, writeLookups } from '../logic/sidecar-sync.ts'
+import { applySaves, isEditAlone, planSaves, savedSidecars, sidecarTraces, writeLookups } from '../logic/sidecar-sync.ts'
 import { countedPictures, withCounts } from '../logic/stats-counts.ts'
 import { editlessSources, embeddedRow, pictureState, sidecarRow, staleSources, XMP_CACHE_KINDS, xmpCacheSources } from '../logic/xmp-cache.ts'
 import { fireAndLog } from '../shared/fire-and-log.ts'
@@ -225,9 +226,12 @@ export function useSidecarSync(api: SidecarApi, now: () => XmpTime, onFailed: (f
 		return queued({ pictures, decisionOf: null, tags: null, orientationOf, asRead })
 	}
 
-	/** Writes each picture's edit, read when the write starts, to its sidecars; the caller shows a failure of an edit alone, `onFailed` does not get it (XMP-003.58). `asRead` never merges over a sidecar changed meanwhile. */
-	function writeEdit(pictures: Pictures, editOf: (picture: Picture<ListingEntry>) => EditWrite, asRead = false) {
-		return queued({ pictures, decisionOf: null, tags: null, settingsOf: editOf, asRead })
+	/** Writes each picture's edit, read when the write starts, to its sidecars; the caller shows a failure of an edit alone, `onFailed` does not get it (XMP-003.58). `asRead` never merges over a sidecar changed meanwhile. Where `reversalsOf` names saves, they are taken back instead (EDIT-004.13). Answers also what it did to the sidecars. */
+	async function writeEdit(pictures: Pictures, editOf: (picture: Picture<ListingEntry>) => EditWrite, asRead = false, reversalsOf?: (picture: Picture<ListingEntry>) => readonly Reversal[] | null) {
+		const traces = new Map<Picture<ListingEntry>, readonly SidecarTrace[]>()
+		const onTraces: SidecarStep['onTraces'] = (more) => pictures.forEach((picture) => traces.set(picture, [...(traces.get(picture) ?? []), ...(more.get(picture) ?? [])]))
+		const answer = await queued({ pictures, decisionOf: null, tags: null, settingsOf: editOf, reversalsOf, onTraces, asRead })
+		return { ...answer, traces }
 	}
 
 	/** The edit the picture's newest sidecar states, its crop on the photo as shown in the orientation; `size` is the stored photo's (XMP-003.59). `fresh` reads it from the server. */
@@ -270,7 +274,7 @@ export function useSidecarSync(api: SidecarApi, now: () => XmpTime, onFailed: (f
 			const pass = passOf(steps.map(({ step }) => step))
 			const merging = passOf(steps.map(({ step }) => step).filter(({ asRead }) => asRead !== true))
 			try {
-				const { failed, refused } = await writeNow(pass, merging)
+				const { failed, refused } = await writeNow(pass, merging, steps.map(({ step }) => step))
 				const own = [...failed.filter((failure) => !refused.some((each) => samePath(each, failure))), ...refused]
 				steps.forEach(({ step, resolve }) => resolve(stepResult(step, step.asRead === true ? own : failed)))
 			} catch (error) {
@@ -281,7 +285,7 @@ export function useSidecarSync(api: SidecarApi, now: () => XmpTime, onFailed: (f
 	}
 
 	/** One pass: a round, and one more for the sidecars that changed meanwhile, which carries the counts no saved save carried; a failure carries a tag change for a retry. A changed sidecar `refused` the writes made as read, and only the `merging` ones are merged over it. */
-	async function writeNow({ pictures, editOf, paths, countsOf, asRead }: Pass, merging: Pass) {
+	async function writeNow({ pictures, editOf, paths, countsOf, asRead }: Pass, merging: Pass, steps: readonly SidecarStep[]) {
 		const first = await round(pictures, editOf, countsOf, paths)
 		const merges = (picture: Picture<ListingEntry>) => merging.pictures.includes(picture)
 		const again = new Map<Picture<ListingEntry>, Set<string>>()
@@ -289,6 +293,7 @@ export function useSidecarSync(api: SidecarApi, now: () => XmpTime, onFailed: (f
 			.forEach(({ picture, path }) => again.set(picture, (again.get(picture) ?? new Set()).add(path)))
 		const editAgain = (picture: Picture<ListingEntry>) => (merges(picture) ? merging.editOf(picture) : editOf(picture))
 		const second = await round([...again.keys()], editAgain, (picture) => (first.counted.has(picture) ? {} : countsOf(picture)), again)
+		steps.forEach(({ onTraces }) => [first, second].forEach(({ traces }) => onTraces?.(traces)))
 		const changed = (saves: readonly PlannedSave[]) => saves.map(({ path, picture }) => ({ path, picture, reason: 'changed' as const }))
 		const refused = changed(first.changed.filter(({ picture }) => asRead.has(picture)))
 		const unmerged = changed(second.changed)
@@ -311,7 +316,7 @@ export function useSidecarSync(api: SidecarApi, now: () => XmpTime, onFailed: (f
 			.forEach(({ picture }) => logger.error('A written sidecar does not read back as merged; it is not sent', { fileIds: memberIds(picture) }))
 		const saves = withCounts(planned.flatMap(({ saves }) => saves), countsOf)
 		const saved = await save(saves)
-		return { failed: [...planned.flatMap(({ failed }) => failed), ...saved.failed], changed: saved.changed, counted: saved.counted }
+		return { failed: [...planned.flatMap(({ failed }) => failed), ...saved.failed], changed: saved.changed, counted: saved.counted, traces: saved.traces }
 	}
 
 	/** The lookup's answers by file id; none, logged, when the request failed. */
@@ -327,7 +332,7 @@ export function useSidecarSync(api: SidecarApi, now: () => XmpTime, onFailed: (f
 	/** Saves the sidecars and remembers what was saved; `counted` names the pictures whose counts were saved. */
 	async function save(saves: PlannedSave[]) {
 		if (saves.length === 0) {
-			return { failed: [], changed: [], counted: new Set<Picture<ListingEntry>>() }
+			return { failed: [], changed: [], counted: new Set<Picture<ListingEntry>>(), traces: sidecarTraces([], null) }
 		}
 		let answers: SidecarSaveAnswer[] | null = null
 		try {
@@ -347,7 +352,7 @@ export function useSidecarSync(api: SidecarApi, now: () => XmpTime, onFailed: (f
 		savedNow.forEach(({ fileId }) => savedAt.set(fileId, saveCount))
 		rememberRows(savedNow)
 		await storeRows(savedNow)
-		return { ...applied, counted: countedPictures(saves, answers) }
+		return { ...applied, counted: countedPictures(saves, answers), traces: sidecarTraces(saves, answers) }
 	}
 
 	/** Creates the sidecar at the path seeded from the source sidecar read again, before *Remove RAWs* (DELETE-003.12); true when saved or nothing was to seed. */
@@ -357,7 +362,7 @@ export function useSidecarSync(api: SidecarApi, now: () => XmpTime, onFailed: (f
 		if (seeded === null) {
 			return true
 		}
-		const reason = 'reason' in seeded ? seeded.reason : (await save([{ picture, path, item: { path, bytes: seeded.bytes } }])).failed[0]?.reason
+		const reason = 'reason' in seeded ? seeded.reason : (await save([{ picture, path, before: null, item: { path, bytes: seeded.bytes } }])).failed[0]?.reason
 		if (reason !== undefined) {
 			logger.warn('Could not seed the JPEG sidecar; the RAW stays', { fileId: source.fileId, reason })
 		}

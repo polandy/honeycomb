@@ -7,6 +7,7 @@ import type { SidecarEdit, SidecarFailure } from './sidecar-sync.ts'
 import type { StatsCounts } from './stats-counts.ts'
 import type { TagChange } from './tag.ts'
 import type { EditWrite } from './xmp/edit-merge.ts'
+import type { Reversal, SidecarTrace } from './xmp/edit-take-back.ts'
 
 import { DECISION_FIELDS, deltaOf } from './decision.ts'
 import { summedCounts } from './stats-counts.ts'
@@ -15,6 +16,7 @@ import { combinedChange } from './tag.ts'
 type Paths = ReadonlyMap<Picture<ListingEntry>, ReadonlySet<string>>
 type DecisionOf = (picture: Picture<ListingEntry>) => Decision
 type OrientationOf = (picture: Picture<ListingEntry>) => number
+type ReversalsOf = (picture: Picture<ListingEntry>) => readonly Reversal[] | null
 type SettingsOf = (picture: Picture<ListingEntry>) => EditWrite
 /** What a write counts for each picture (STATS-001). */
 export type CountsOf = (picture: Picture<ListingEntry>) => StatsCounts
@@ -29,6 +31,10 @@ export interface SidecarStep {
 	readonly orientationOf?: OrientationOf | undefined
 	/** The edit each picture is written with, read when the pass starts (EDIT-001.6). */
 	readonly settingsOf?: SettingsOf | undefined
+	/** The saves an undo takes back instead of writing the edit whole; null where none is known (EDIT-004.13). */
+	readonly reversalsOf?: ReversalsOf | undefined
+	/** Hears what the pass did to each picture's sidecars. */
+	readonly onTraces?: ((traces: ReadonlyMap<Picture<ListingEntry>, readonly SidecarTrace[]>) => void) | undefined
 	readonly paths?: Paths | undefined
 	readonly counts?: CountsOf | undefined
 	/** Whether a sidecar changed since it was read fails the write instead of being merged over (EDIT-006.12). */
@@ -41,10 +47,12 @@ interface PictureWrite {
 	readonly tags: TagChange | null
 	readonly orientationOf: OrientationOf | null
 	readonly settingsOf: SettingsOf | null
+	/** Of the step that gives `settingsOf`. */
+	readonly reversalsOf: ReversalsOf | null
 	readonly paths: ReadonlySet<string> | null
 }
 
-const NO_WRITE: PictureWrite = { decisionOf: null, fields: [], tags: null, orientationOf: null, settingsOf: null, paths: null }
+const NO_WRITE: PictureWrite = { decisionOf: null, fields: [], tags: null, orientationOf: null, settingsOf: null, reversalsOf: null, paths: null }
 
 /** The pass that writes the steps together (XMP-003.16): each picture once, with the fields of its steps valued by the latest decision, the tag changes in order, the latest orientation and edit, and the union of its paths. */
 export function passOf(steps: readonly SidecarStep[]) {
@@ -57,10 +65,11 @@ export function passOf(steps: readonly SidecarStep[]) {
 	const paths = new Map([...writes].flatMap(([picture, write]) => (write.paths === null ? [] : [[picture, write.paths] as const])))
 	/** What the pass writes to the picture's sidecars, its decision read now. */
 	function editOf(picture: Picture<ListingEntry>): SidecarEdit {
-		const { decisionOf, fields, tags, orientationOf, settingsOf } = writes.get(picture) ?? NO_WRITE
+		const { decisionOf, fields, tags, orientationOf, settingsOf, reversalsOf } = writes.get(picture) ?? NO_WRITE
 		const orientation = orientationOf === null ? {} : { orientation: orientationOf(picture) }
 		const settings = settingsOf?.(picture)
-		const edit = settings === undefined ? {} : { edit: settings }
+		const takesBack = reversalsOf?.(picture) ?? null
+		const edit = settings === undefined ? {} : { edit: settings, ...(takesBack === null ? {} : { takesBack }) }
 		if (decisionOf !== null) {
 			const decision = deltaOf(decisionOf(picture), fields)
 			return tags === null ? { decision, ...orientation, ...edit } : { decision, tags, ...orientation, ...edit }
@@ -69,7 +78,7 @@ export function passOf(steps: readonly SidecarStep[]) {
 			return { tags, ...orientation, ...edit }
 		}
 		if (settings !== undefined) {
-			return { ...orientation, edit: settings }
+			return { ...orientation, ...edit, edit: settings }
 		}
 		return orientationOf === null ? { tags: { added: [], removed: [] } } : { orientation: orientationOf(picture) }
 	}
@@ -104,6 +113,7 @@ function joined(before: PictureWrite | undefined, step: SidecarStep, own: Readon
 		tags: step.tags === null ? tags : (tags === null ? step.tags : combinedChange(tags, step.tags)),
 		orientationOf: step.orientationOf ?? before?.orientationOf ?? null,
 		settingsOf: step.settingsOf ?? before?.settingsOf ?? null,
+		reversalsOf: (step.settingsOf === undefined ? before?.reversalsOf : step.reversalsOf) ?? null,
 		paths: own === undefined || before?.paths === null ? null : new Set([...(before?.paths ?? []), ...own]),
 	}
 }

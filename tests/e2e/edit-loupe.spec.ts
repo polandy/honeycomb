@@ -26,6 +26,8 @@ const SIDECAR_WRITE = '**/apps/honeycomb/api/v1/sidecars**'
 const SCROLLS_SIDEWAYS = '.edit-panel__bar, .loupe-filmstrip__strip'
 
 const ONE_STOP_BRIGHTER = Buffer.from('<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description rdf:about="" xmlns:crs="http://ns.adobe.com/camera-raw-settings/1.0/" crs:HasSettings="True" crs:Exposure2012="+1.00"/></rdf:RDF></x:xmpmeta>')
+/** A sidecar with a rating and no edit. */
+const RATED = Buffer.from('<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description rdf:about="" xmlns:xmp="http://ns.adobe.com/xap/1.0/" xmp:Rating="3"/></rdf:RDF></x:xmpmeta>')
 
 test.use({ launchOptions: SOFTWARE_WEBGL })
 
@@ -99,10 +101,16 @@ async function probe(page: Page, element: Locator): Promise<number[]> {
 	}, png.toString('base64'))
 }
 
+/** The text of the photo's sidecar, null without one. */
+async function sidecarText(page: Page, folder: string): Promise<string | null> {
+	const sidecar = await page.request.get(`/remote.php/dav/files/${ADMIN.username}/${folder}/IMG_0001.jpg.xmp`, { headers: await apiHeaders(page) })
+	return sidecar.status() === 404 ? null : sidecar.text()
+}
+
 /** The `crs:` settings of the photo's sidecar by name, null without a sidecar. */
 async function savedSettings(page: Page, folder: string): Promise<Record<string, string> | null> {
-	const sidecar = await page.request.get(`/remote.php/dav/files/${ADMIN.username}/${folder}/IMG_0001.jpg.xmp`, { headers: await apiHeaders(page) })
-	return sidecar.status() === 404 ? null : Object.fromEntries([...(await sidecar.text()).matchAll(/(?<!\/)crs:(\w+)(?:="|>)([^"<]*)/g)].map(([, name, value]) => [name, value]))
+	const text = await sidecarText(page, folder)
+	return text === null ? null : Object.fromEntries([...text.matchAll(/(?<!\/)crs:(\w+)(?:="|>)([^"<]*)/g)].map(([, name, value]) => [name, value]))
 }
 
 const shownPhoto = (loupe: Locator) => loupe.locator('.loupe-stage').getByRole('img', { name: 'IMG_0001' })
@@ -167,6 +175,28 @@ test('Ctrl+Z takes a saved edit back', async ({ page }) => {
 	await writesSettled(page)
 	expect(await probe(page, shownPhoto(loupe))).toEqual(original)
 	expect((await savedSettings(page, folder))?.Exposure2012).toBeUndefined()
+})
+
+// spec: EDIT-004.13
+test('Ctrl+Z gives the sidecar its bytes back and Ctrl+Shift+Z the edit', async ({ page }) => {
+	const { loupe, folder } = await openTwo(page, RATED)
+	const screen = await openEdit(page, loupe)
+	await drag(page, screen, 'Exposure')
+	await screen.getByRole('button', { name: 'Done' }).click()
+	await expect(screen).toBeHidden()
+	await writesSettled(page)
+	const saved = await sidecarText(page, folder)
+	expect(saved).toContain('crs:ProcessVersion')
+
+	await page.keyboard.press('Control+z')
+	await expect(loupe.locator('.loupe-stage img[alt="IMG_0001"]')).toBeVisible()
+	await writesSettled(page)
+	expect(await sidecarText(page, folder)).toBe(RATED.toString())
+
+	await page.keyboard.press('Control+Shift+z')
+	await expect(loupe.locator('canvas[data-painted=true]').first()).toBeVisible()
+	await writesSettled(page)
+	expect(await sidecarText(page, folder)).toBe(saved)
 })
 
 // spec: EDIT-004.13

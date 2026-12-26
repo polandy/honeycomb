@@ -184,6 +184,26 @@ describe('pasteEdit', () => {
 		expect(third.tried).toEqual([])
 	})
 
+	// spec: EDIT-004.13
+	it('gives the step what every try did to the sidecars, and only its own try after an edit in between', async () => {
+		const pair = pairOf(1)
+		const store = sidecarStore()
+		const { context } = fakeEditContext({ ...store, traces: (write) => new Map([[pair, [{ path: `try ${write}`, before: null, after: new Uint8Array() }]]]) })
+		const tracesOf = (changes: readonly { readonly traces?: readonly { readonly path: string }[] }[]) => changes.map(({ traces }) => traces?.map(({ path }) => path))
+		store.failing.add(pair.sidecars[1]!.path)
+		const first = await pasteEdit([pair], clip(exposed(1)), { context, mayWrite: every })
+		expect(tracesOf(first.tried)).toEqual([['try 1']])
+		const second = await pasteEdit([pair], clip(exposed(1)), { context, mayWrite: every, tried: first.tried })
+		expect(tracesOf(second.tried)).toEqual([['try 1', 'try 2']])
+		store.failing.clear()
+
+		const third = await pasteEdit([pair], clip(exposed(1)), { context, mayWrite: every, tried: second.tried })
+		expect(tracesOf(third.written)).toEqual([['try 1', 'try 2', 'try 3']])
+		await store.write([{ picture: pair, edit: writeOf(exposed(3)) }])
+		const after = await pasteEdit([pair], clip(exposed(1)), { context, mayWrite: every, tried: second.tried })
+		expect(tracesOf(after.written)).toEqual([['try 4']])
+	})
+
 	it('tries again from an edit made since the failed try', async () => {
 		const pair = pairOf(1)
 		const store = sidecarStore()
