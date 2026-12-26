@@ -595,8 +595,8 @@ Withdrawn by ADR 0040 (M8 PR 6); the flag lives in the database, .34 to .38 repl
 - **When** the cull opens
 - **Then** the picture takes over the sidecar's flag as in .47, also with the setting off (.49)
 - **And** a row with a pick, a reject or *Keep RAW* and no ETag stays, as in .48
-- **And** a new sidecar stating neither a flag nor *Keep RAW* takes nothing over from the picture's other
-  sidecars
+- **And** a new sidecar stating neither a flag nor *Keep RAW* takes nothing over
+  from the picture's other sidecars
 
 ## Out of scope
 
