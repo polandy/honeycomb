@@ -97,14 +97,14 @@ final class UserRunRoundTest extends TestCase {
 		$this->assertSame(['bert'], array_column($this->steps, 0));
 	}
 
-	// spec: DELETE-005.49
+	// spec: XMP-009.27
 	public function testEveryUserGetsAnEqualShareOfWhatIsLeft(): void {
 		$this->assertSame(80, UserRunRound::sliceSeconds(240, 3));
 		$this->assertSame(120, UserRunRound::sliceSeconds(240, 2));
 		$this->assertSame(240, UserRunRound::sliceSeconds(240, 1));
 	}
 
-	// spec: DELETE-005.49
+	// spec: XMP-009.27
 	public function testAShareIsNeverBelowOneSecond(): void {
 		$this->assertSame(1, UserRunRound::sliceSeconds(2, 5));
 	}

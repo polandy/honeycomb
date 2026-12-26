@@ -281,7 +281,7 @@ test('a scan that failed offers Resume in the job list, which ends it', async ({
 	await expect(page.locator('[data-interrupted-scan]')).toHaveCount(0)
 })
 
-// spec: SELFOLDERS-002.14, SELFOLDERS-002.31
+// spec: SELFOLDERS-002.16, SELFOLDERS-002.31
 test('a running and a failed scan fit a small phone, a phone and a tablet', async ({ page }, testInfo) => {
 	const { scan } = await startHeldScan(page)
 	await expect(page.locator('[data-close-window]')).toBeVisible()
