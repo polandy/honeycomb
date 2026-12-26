@@ -29,7 +29,7 @@ async function mountLookup(index: number, pictures = PICTURES) {
 }
 
 function pressLookalikes() {
-	window.dispatchEvent(new KeyboardEvent('keydown', { key: 's' }))
+	document.dispatchEvent(new KeyboardEvent('keydown', { key: 's' }))
 }
 
 describe('PhotoLoupe on a video', () => {

@@ -88,12 +88,12 @@ describe('App: the view entries of the navigation', () => {
 		expect(view()).toBe('browse')
 		expect(document.body.textContent).toContain('Browse view: every photo, stays on the photo')
 		expect(navigation(wrapper).props('modes')).toMatchObject({ shown: 'browse', words: { browse: null, cull: 'switch here' } })
-		window.dispatchEvent(new KeyboardEvent('keydown', { key: 'v', bubbles: true }))
+		document.dispatchEvent(new KeyboardEvent('keydown', { key: 'v', bubbles: true }))
 		await flushPromises()
 		expect(view()).toBe('cull')
 		wrapper.findComponent(PhotoGrid).vm.$emit('open', 0)
 		await flushPromises()
-		window.dispatchEvent(new KeyboardEvent('keydown', { key: 'v', bubbles: true }))
+		document.dispatchEvent(new KeyboardEvent('keydown', { key: 'v', bubbles: true }))
 		await flushPromises()
 
 		expect(view()).toBe('browse')
@@ -140,7 +140,7 @@ describe('App: a view switch in the loupe and an open from Recent', () => {
 		const loupe = await open()
 		expect(loupe.props('pictures')).toHaveLength(1)
 
-		window.dispatchEvent(new KeyboardEvent('keydown', { key: 'v', bubbles: true }))
+		document.dispatchEvent(new KeyboardEvent('keydown', { key: 'v', bubbles: true }))
 		await flushPromises()
 
 		expect(loupe.props('pictures')).toHaveLength(3)

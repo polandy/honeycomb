@@ -64,7 +64,7 @@ async function mountViewer(index = 1, settings: Partial<Settings> = {}, pictures
 	})
 	const listener = hotkeyListener(() => wrapper.vm.hotkeys, () => false)
 	listeners.push(listener)
-	window.addEventListener('keydown', listener)
+	document.addEventListener('keydown', listener)
 	await flushPromises()
 	const root = wrapper.find('.series-viewer')
 	const press = (key: string, fields: KeyboardEventInit = {}) => root.trigger('keydown', { key, ...fields })
@@ -82,7 +82,7 @@ describe('SeriesViewer', () => {
 	beforeEach(installMarkedCatalogue)
 	afterEach(() => {
 		uninstallMarkedCatalogue()
-		listeners.splice(0).forEach((listener) => window.removeEventListener('keydown', listener))
+		listeners.splice(0).forEach((listener) => document.removeEventListener('keydown', listener))
 	})
 
 	// spec: SERIES-002.1

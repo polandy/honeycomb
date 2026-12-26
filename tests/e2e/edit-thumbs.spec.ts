@@ -338,8 +338,8 @@ for (const viewport of SIZES) {
 		const isTouch = viewport.width < DESKTOP.width
 		test.use({ viewport, hasTouch: isTouch })
 
-		// spec: EDIT-007.1, EDIT-007.4
-		test('the marks cover no other mark, nothing moves when a photo gets its edit, and nothing scrolls sideways', async ({ page }) => {
+		// spec: EDIT-007.4
+		test('the filter Edited keeps its place in the bar when it is on, and nothing scrolls sideways', async ({ page }) => {
 			await cull(page, [BRIGHT, null])
 			await settledKey(tile(page, 1))
 			await plain(tile(page, 2))
@@ -366,6 +366,13 @@ for (const viewport of SIZES) {
 			}
 			await expect(chip).toBeHidden()
 			await expect(page.getByRole('gridcell')).toHaveCount(2)
+		})
+
+		// spec: EDIT-007.1
+		test('the marks cover no other mark, nothing moves when a photo gets its edit, and nothing scrolls sideways', async ({ page }) => {
+			await cull(page, [BRIGHT, null])
+			await settledKey(tile(page, 1))
+			await plain(tile(page, 2))
 
 			const tiles = await boxesOf(page.getByRole('gridcell'))
 			const loupe = await openLoupe(page, 2)

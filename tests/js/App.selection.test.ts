@@ -22,7 +22,7 @@ async function select(wrapper: AppWrapper, ids: number[]) {
 
 const selectedIds = (wrapper: AppWrapper) => [...wrapper.findComponent(PhotoGrid).props('selection')!.ids]
 async function press(key: string, fields: KeyboardEventInit = {}) {
-	window.dispatchEvent(new KeyboardEvent('keydown', { key, ...fields }))
+	document.dispatchEvent(new KeyboardEvent('keydown', { key, ...fields }))
 	await flushPromises()
 }
 
@@ -226,7 +226,7 @@ describe('App: selection mode and bulk decisions', () => {
 	})
 
 	it('removes its key listener when unmounted', async () => {
-		const remove = vi.spyOn(window, 'removeEventListener')
+		const remove = vi.spyOn(document, 'removeEventListener')
 		const { wrapper } = mountApp()
 
 		wrapper.unmount()
