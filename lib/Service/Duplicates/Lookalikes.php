@@ -36,9 +36,12 @@ use OCP\IUser;
  * @psalm-type Answer = array{fileId: int, lead: int, copies: ?array<string, mixed>, notChecked: int, similar: list<Similar>, notCompared: int, unhashedFolders: list<string>, unreadable: int, scope: array<string, array{folders: int, photos: int}>}
  */
 final class Lookalikes {
+	/** The scope folders whose names are read at a time, so the memory follows a few folders, not the scope. */
+	private const int FOLDERS_AT_ONCE = 20;
+
 	/** @psalm-suppress PossiblyUnusedMethod Nextcloud constructs it. */
 	public function __construct(
-		private DuplicateFinder $finder,
+		private PhotoCopyFinder $finder,
 		private HashSource $spot,
 		private LookalikeFolders $folders,
 		private LibraryFiles $files,
@@ -53,58 +56,80 @@ final class Lookalikes {
 
 	/**
 	 * The copies of `$photo` from every library root and its similar photos in `$scope`.
+	 * @param \Closure(): void $proceed called between the steps; what it throws ends the look-up
 	 * @return Answer
 	 * @throws \OCP\Files\NotFoundException when a folder vanished while it was read
 	 * @throws \OCP\DB\Exception
 	 */
-	public function of(IUser $user, File $photo, LookalikeScope $scope): array {
+	public function of(IUser $user, File $photo, LookalikeScope $scope, \Closure $proceed): array {
 		$fileId = $photo->getId();
 		$overrides = $this->kinds->overrides($user->getUID());
-		$copies = $this->finder->groupOf($user, $fileId, $this->spot, $overrides);
+		$copies = $this->finder->groupOf($user, $photo, $this->spot, $overrides, $proceed);
 		$scopeFolders = $this->folders->of($user, $photo, $scope);
+		$parts = $scopeFolders['parts'];
+		$inScope = array_replace([], ...array_values($parts));
 		$ownId = $photo->getParent()->getId();
-		$paths = array_replace([$ownId => ''], ...array_values($scopeFolders['parts']));
-		$leads = $this->leads($user->getUID(), $paths);
+		$leads = $this->leads($user->getUID(), [$ownId => $inScope[$ownId] ?? '']);
 		$shown = self::leadOf($leads, $fileId);
-		$hashes = array_map(static fn (VisualHash $hash): string => $hash->hash, array_filter(
-			$this->visualHashes->find(array_keys($leads)),
-			static fn (VisualHash $hash): bool => $hash->etag === $leads[$hash->fileId]['etag'] && $hash->method === DifferenceHash::METHOD,
-		));
-		$scoped = array_filter($leads, static fn (array $lead): bool => self::inParts($lead['parent'], $scopeFolders['parts']));
+		$shownHash = $this->hashes(array_intersect_key($leads, [$shown => true]))[$shown] ?? null;
 		$excluded = array_flip([$shown, ...array_map(static fn (DuplicateCopy $copy): int => $copy->lead, $copies->group->copies ?? [])]);
-		$candidates = array_diff_key(array_intersect_key($hashes, $scoped), $excluded);
-		$close = isset($hashes[$shown]) ? SimilarPhotos::of($hashes[$shown], $candidates) : [];
-		$unhashed = array_diff_key($scoped + [$shown => true], $hashes);
+		$photos = [];
+		$bits = [];
+		$close = [];
+		$notCompared = $shownHash === null && !isset($inScope[$ownId], $leads[$shown]) ? 1 : 0;
+		$unhashedFolders = [];
+		$rest = array_chunk(array_diff_key($inScope, [$ownId => '']), self::FOLDERS_AT_ONCE, true);
+		foreach (isset($inScope[$ownId]) ? [[$ownId => $inScope[$ownId]], ...$rest] : $rest as $folders) {
+			$proceed();
+			$leads = isset($folders[$ownId]) ? $leads : $this->leads($user->getUID(), $folders);
+			$hashes = $this->hashes($leads);
+			$found = $shownHash === null ? [] : SimilarPhotos::of($shownHash, array_diff_key($hashes, $excluded));
+			$bits += $found;
+			$close += array_intersect_key($leads, $found);
+			foreach ($leads as $lead => $file) {
+				$photos[$file['parent']] = ($photos[$file['parent']] ?? 0) + 1;
+				if (!isset($hashes[$lead])) {
+					$notCompared++;
+					$unhashedFolders[$file['parent']] = $folders[$file['parent']];
+				}
+			}
+			$leads = [];
+		}
 		return [
 			'fileId' => $fileId,
 			'lead' => $shown,
 			'copies' => $this->listedCopies($copies, $overrides),
 			'notChecked' => $copies->notChecked,
-			'similar' => $this->similar($user->getUID(), $shown, $close, $leads, $paths, $overrides, $scopeFolders['parts']),
-			'notCompared' => count($unhashed),
-			'unhashedFolders' => $this->runnableFolders($user, $unhashed, $leads, array_replace([], ...array_values($scopeFolders['parts']))),
+			'similar' => $this->similar($user->getUID(), $shown, SimilarPhotos::sorted($bits), $close, $inScope, $overrides, $parts),
+			'notCompared' => $notCompared,
+			'unhashedFolders' => $this->runnableFolders($user, $unhashedFolders),
 			'unreadable' => $scopeFolders['unreadable'],
-			'scope' => array_map(static fn (array $part): array => ['folders' => count($part), 'photos' => count(array_filter($scoped, static fn (array $lead): bool => isset($part[$lead['parent']])))], $scopeFolders['parts']),
+			'scope' => array_map(static fn (array $part): array => ['folders' => count($part), 'photos' => array_sum(array_intersect_key($photos, $part))], $parts),
 		];
 	}
 
 	/**
-	 * The paths of the folders of the pictures without a hash, sorted, those inside a library root only.
-	 * @param array<int, mixed> $unhashed the leads by file id
+	 * The current visual hashes of `$leads` by file id.
 	 * @param array<int, Lead> $leads
-	 * @param array<int, string> $real the scope's folders by id
+	 * @return array<int, string>
+	 * @throws \OCP\DB\Exception
+	 */
+	private function hashes(array $leads): array {
+		return array_map(static fn (VisualHash $hash): string => $hash->hash, array_filter(
+			$this->visualHashes->find(array_keys($leads)),
+			static fn (VisualHash $hash): bool => $hash->etag === $leads[$hash->fileId]['etag'] && $hash->method === DifferenceHash::METHOD,
+		));
+	}
+
+	/**
+	 * The folders among `$folders` that lie inside a library root, sorted.
+	 * @param array<int, string> $folders the paths below the user's files by id
 	 * @return list<string>
 	 */
-	private function runnableFolders(IUser $user, array $unhashed, array $leads, array $real): array {
+	private function runnableFolders(IUser $user, array $folders): array {
 		/** @var mixed $roots */
 		$roots = $this->settings->get($user)->libraryRoots ?? [];
-		$folders = [];
-		foreach (array_intersect_key($leads, $unhashed) as $lead) {
-			if (isset($real[$lead['parent']])) {
-				$folders['/' . $real[$lead['parent']]] = true;
-			}
-		}
-		$inside = array_filter(array_keys($folders), fn (string $path): bool => LibraryRootPaths::insideAny($path, $roots));
+		$inside = array_values(array_filter(array_map(static fn (string $path): string => "/$path", $folders), static fn (string $path): bool => LibraryRootPaths::insideAny($path, $roots)));
 		sort($inside);
 		return $inside;
 	}
@@ -143,16 +168,6 @@ final class Lookalikes {
 			}
 		}
 		return $fileId;
-	}
-
-	/** @param array<string, array<int, string>> $parts */
-	private static function inParts(int $folderId, array $parts): bool {
-		foreach ($parts as $part) {
-			if (isset($part[$folderId])) {
-				return true;
-			}
-		}
-		return false;
 	}
 
 	/**

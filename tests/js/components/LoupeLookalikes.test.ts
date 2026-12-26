@@ -137,7 +137,7 @@ describe('PhotoLoupe: the look-up of the shown photo', () => {
 		scheduler.fire()
 		await flushPromises()
 
-		expect(lookalikesOf).toHaveBeenCalledWith(PICTURES[4]!.rendered!.fileId, expect.any(AbortSignal))
+		expect(lookalikesOf).toHaveBeenCalledWith(PICTURES[4]!.rendered!.fileId)
 		expect(wrapper.find(CHIP).text()).toBe('3 copies · 2 similar')
 		document.dispatchEvent(new KeyboardEvent('keydown', { key: 's' }))
 		await wrapper.find(CHIP).trigger('click')
@@ -158,6 +158,33 @@ describe('PhotoLoupe: the look-up of the shown photo', () => {
 
 		expect(lookalikesOf).toHaveBeenCalledTimes(2)
 		expect(wrapper.find(CHIP).text()).toBe('3 copies · 2 similar')
+	})
+
+	// spec: LOUPE-005.28
+	it('keeps the bound of two open requests over closing and opening the loupe', async () => {
+		const answers: ((given: LookalikeAnswer) => void)[] = []
+		const lookalikesOf = vi.fn(() => new Promise<LookalikeAnswer>((resolve) => {
+			answers.push(resolve)
+		}))
+		for (const index of [1, 2, 4]) {
+			const { wrapper, scheduler } = await mountLoupe(index, {}, false, { lookalikesOf })
+			scheduler.fire()
+			await flushPromises()
+			if (index !== 4) {
+				wrapper.unmount()
+			}
+		}
+		expect(lookalikesOf).toHaveBeenCalledTimes(2)
+
+		answers[0]!(answer)
+		await flushPromises()
+
+		expect(lookalikesOf).toHaveBeenCalledTimes(3)
+		expect(lookalikesOf).toHaveBeenLastCalledWith(PICTURES[4]!.rendered!.fileId)
+		for (const resolve of answers) {
+			resolve(answer)
+		}
+		await flushPromises()
 	})
 
 	// spec: LOUPE-001.44

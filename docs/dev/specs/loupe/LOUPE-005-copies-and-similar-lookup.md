@@ -22,8 +22,19 @@ module is pure TypeScript; the clock and the request are injected, so a test adv
 **Dwell.** A photo is looked up only after it has been shown for 400 ms. Showing another photo
 before then restarts the wait and sends nothing.
 
-**Abort.** Showing another photo, or closing the loupe, aborts the request under way. An answer
-that arrives after that is dropped and never replaces the state of the photo now shown.
+**Paging on.** Showing another photo, or closing the loupe, does not abort the request under way: the
+server would compute on, and only the answer tells the page that it ended. An answer that arrives
+after that is dropped and never replaces the state of the photo now shown. Paging back to a photo
+whose request is still open waits for that one.
+
+**The bound.** At most two requests of a page are open, also over closing and opening the loupe: one
+the server computes and a newer one, which makes the server end the older (DUPLICATES-009). While
+both are open, the photo now shown is *checking*, and its request is sent as soon as one of them
+ends. The newest photo wins; the ones in between are never asked for.
+
+**Turned away.** An answer `busy` (another tab or device looks up, or a newer request took the
+place) is no failure: the state stays *checking*, and the page asks again after 1 s if the photo is
+still shown. A request without an answer after 2 minutes failed.
 
 **Cache.** An answer is kept for the session by file id and etag. Showing a photo with a cached
 answer of the same etag is *ready* at once, with no wait and no request. A changed etag is a new
@@ -34,7 +45,8 @@ without the dwell; paging on starts the next photo's look-up as usual.
 
 **Invalidation.** When photos are trashed, moved or flagged, the cache forgets the entry of each
 and every entry whose answer names one of them. If the shown photo is touched, it is looked up
-again from the dwell, and a request under way for it is aborted.
+again from the dwell. The answer of a request under way for it, or for a photo paged away from, is
+dropped.
 
 ## The group view
 
@@ -187,7 +199,7 @@ id, the row reads "Selection folder: keep or remove it in Files." without a butt
 
 - **Given** the request of a photo is under way
 - **When** another photo is shown and the first answer arrives afterwards
-- **Then** the request was aborted and the late answer changes nothing
+- **Then** the late answer changes nothing
 
 ### LOUPE-005.3 – A seen photo answers from the cache
 
@@ -205,7 +217,8 @@ id, the row reads "Selection folder: keep or remove it in Files." without a butt
 
 - **Given** a photo's answer is cached
 - **When** that photo, or one its answer names, is trashed, moved or flagged
-- **Then** the entry is gone and the shown photo is looked up again
+- **Then** the entry is gone and the shown photo is looked up again; an answer asked for before the
+  change is never shown
 
 ### LOUPE-005.6 – The group opens on the stage and goes back
 
@@ -366,6 +379,29 @@ id, the row reads "Selection folder: keep or remove it in Files." without a butt
 - **Then** the group says "Could not start the comparison. Try again.", queues nothing more and
   keeps the button
 
+### LOUPE-005.28 – Paging never piles up requests
+
+- **Given** the user pages through 30 photos, each shown longer than the dwell, and no answer arrives
+- **When** the first request ends
+- **Then** until then two requests were sent, all naming the same page; now one more is sent, for the
+  last photo, and it gets its answer; none is sent for the photos in between, and paging back to a
+  photo whose request is open sends none
+- **And** the requests of a closed loupe count, so one opened again waits for a place too
+
+### LOUPE-005.29 – A look-up turned away is asked again
+
+- **Given** the server answers the look-up of the shown photo with `busy`
+- **When** 1 s passes
+- **Then** the loupe never said *Check failed* but *Checking…*, and the page asks again, as often as
+  needed, until the answer is there; it does not ask once another photo is shown or the loupe is
+  closed
+
+### LOUPE-005.30 – A request without an answer is given up
+
+- **Given** a look-up whose connection is lost
+- **When** 2 minutes pass
+- **Then** the request ends as failed and its place is free for the next photo
+
 ## Not in the spec
 
 - The chip and the keys: LOUPE-001.44.
@@ -385,3 +421,5 @@ id, the row reads "Selection folder: keep or remove it in Files." without a butt
 - 2026-12-21: *Compare them* queues the server hash run from the group (step L7).
 - 2026-12-25: the button keeps the focus after a run, so the group no longer jumps to its top
   (LOUPE-005.20, honeycomb-711).
+- 2026-12-26: at most two requests open, no abort, and a look-up turned away is asked again
+  (LOUPE-005.28, .29, .30, honeycomb-765).
