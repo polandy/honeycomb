@@ -209,8 +209,12 @@ export function provideEditContext({ sync, toast, imageUrl, turnOf, setOrientati
 		}
 	}
 
-	/** Writes the edits, each with its turn. */
-	const send: EditContext['write'] = async (changes, asRead) => {
+	/** Writes the edits, each with its turn; a picture with nothing left to take back stays as it is (EDIT-004.13). */
+	const send: EditContext['write'] = async (all, asRead) => {
+		const changes = all.filter(({ takesBack }) => takesBack?.length !== 0)
+		if (changes.length === 0) {
+			return { failed: [], traces: new Map() }
+		}
 		const changeFor = new Map(changes.map((change) => [change.picture, change]))
 		// Asked for before the edit and without a wait between, so one pass writes both.
 		changes.forEach(({ picture, orientation }) => {
@@ -228,8 +232,8 @@ export function provideEditContext({ sync, toast, imageUrl, turnOf, setOrientati
 		}
 	}
 
-	/** Shows the edits of a step at once and writes them after the `earlier` writes, whose result it takes back; takes a failed one back and says why. */
-	async function apply(step: EditStep, back: boolean, earlier: readonly Promise<unknown>[], again: () => void) {
+	/** Shows the edits of a step at once and writes them after the `earlier` writes, whose result it takes back; takes a failed one back and says why, with another try for those alone. */
+	async function apply(step: EditStep, back: boolean, earlier: readonly Promise<unknown>[], again: (left: EditStep) => void) {
 		step.changes.forEach(({ picture, before, after }) => edits.put(picture, back ? before : after))
 		await Promise.allSettled(earlier)
 		const changes = step.changes.map((change) => changeOf(change, back, traces.toTakeBack(change, back)))
@@ -248,11 +252,11 @@ export function provideEditContext({ sync, toast, imageUrl, turnOf, setOrientati
 			}
 		}
 		if (failed.length > 0) {
-			toast.showError(notSavedText(failed), { label: t('honeycomb', 'Try again'), run: again })
+			toast.showError(notSavedText(failed), { label: t('honeycomb', 'Try again'), run: () => again({ ...step, changes: step.changes.filter(({ picture }) => failedPictures.has(picture)) }) })
 		}
 	}
 
-	const effect: EditContext['effect'] = (step, back) => fireAndLog(counted(apply(step, back, [...running], () => effect(step, back))), 'write the edit of an undo step')
+	const effect: EditContext['effect'] = (step, back) => fireAndLog(counted(apply(step, back, [...running], (left) => effect(left, back))), 'write the edit of an undo step')
 	const pasteJob = usePasteJob({ context: { read, write, edits, flush, pending }, announce: statusRegion.announce, say: toast.show })
 
 	const base: Omit<EditContext, 'pasteJob' | 'exportJob' | 'strips'> = {

@@ -114,8 +114,10 @@ values stay readable, and the tabs and group headers still work.
   shows what the sidecars then state. `crs:HasSettings`, `crs:ProcessVersion` and `crs:Version`
   stay while a setting that came after the save needs them. Redo takes the undo back by the same
   rule. This holds for each sidecar of a pair on its own, so two that differed before differ
-  again, and the newest one decides (XMP-003.59); and for a paste (EDIT-006). A step remembers
-  what its save did until the page is closed.
+  again, and the newest one decides (XMP-003.59); and for a paste (EDIT-006). When some photos of
+  a step fail, *Try again* goes to those alone, and a redo leaves a photo alone whose undo changed
+  nothing: neither its sidecars nor its turn are touched. A step remembers what its save did until
+  the page is closed.
 - **A sidecar the save created** stays, as everywhere: undo never deletes a sidecar. It keeps the
   decision, the tags and the orientation it was created with (EDIT-001.7) and what was written
   since; of the edit nothing stays, and a turn of that save is turned back.
