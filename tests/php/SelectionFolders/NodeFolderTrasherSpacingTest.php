@@ -18,8 +18,8 @@ use OCP\App\IAppManager;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 
-/** An empty selection folder on its way to the trash bin. */
-final class NodeFolderTrasherTest extends TestCase {
+/** An empty selection folder waits for its turn in the trash bin (DELETE-001). */
+final class NodeFolderTrasherSpacingTest extends TestCase {
 	use FolderTreeFixture;
 	use SpacesTrashNames;
 
