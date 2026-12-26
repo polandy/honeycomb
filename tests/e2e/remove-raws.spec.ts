@@ -183,3 +183,22 @@ test('removes the RAWs of the selected photos only, skipping Keep RAW and photos
 		expect(locations).not.toContain(`${folder}/${file}<`)
 	}
 })
+
+// spec: DELETE-001.26
+test('keeps the RAW of a pair whose JPEG is deleted after the folder was read again', async ({ page }) => {
+	const { folder, jpegs } = await cullPairs(page, ['IMG_0001', 'IMG_0002'])
+	const gone = `/remote.php/dav/files/${ADMIN.username}/${encodeURIComponent(folder)}/IMG_0002.jpg`
+	await page.route('**/api/v1/trash', async (route) => {
+		expect(route.request().postDataJSON()).toMatchObject({ keep: jpegs.map((fileId) => [fileId]) })
+		const deleted = await page.request.fetch(gone, { method: 'DELETE', headers: await apiHeaders(page, {}) })
+		expect(deleted.ok()).toBe(true)
+		await route.continue()
+	})
+
+	await removeRaws(page)
+
+	await expect(page.getByRole('status').filter({ hasText: 'Removed the RAWs of 1 photo · 2 files · 1 photo skipped' })).toBeVisible()
+	const locations = await trashLocations(page)
+	expect(locations).toContain(`${folder}/IMG_0001.NEF<`)
+	expect(locations).not.toContain(`${folder}/IMG_0002.NEF<`)
+})

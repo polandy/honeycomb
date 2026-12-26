@@ -214,6 +214,7 @@ describe('useDeleteFlow: Remove RAWs', () => {
 			flush: async () => {},
 			current: (picture) => picture,
 			check: allPass,
+			folderMode: () => DEFAULT_PAIRING_SETTINGS.folderMode,
 			trash: async (request) => {
 				sent.push(request.map((files) => [...files]))
 				return answer(request.map((files) => [...files]))

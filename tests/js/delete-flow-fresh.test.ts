@@ -7,9 +7,12 @@ import type { Picture } from '../../src/logic/pairing.ts'
 import type { FreshCheck } from '../../src/trash/delete-flow.ts'
 
 import { describe, expect, it } from 'vitest'
+import { DEFAULT_PAIRING_SETTINGS, SEPARATE_SUBFOLDERS } from '../../src/logic/pairing.ts'
 import { skipReason } from '../../src/trash/trash-text.ts'
 import { allTrashed, flow, ONE_REQUEST, OTHER, PAIR } from './delete-fixtures.ts'
-import { listingEntry, pictureOf } from './logic/listing-entries.ts'
+import { listingEntry, pictureOf, picturesOf } from './logic/listing-entries.ts'
+
+const SUBFOLDERS = { ...DEFAULT_PAIRING_SETTINGS, folderMode: { kind: SEPARATE_SUBFOLDERS, rawSubfolder: 'RAW', renderedSubfolder: 'JPEG' } } as const
 
 const FRESH_PAIR = pictureOf(...[PAIR!.raw!, PAIR!.rendered!], listingEntry(3, '/Trip/IMG_1.CR3.xmp', { size: 100 }))
 
@@ -103,6 +106,40 @@ describe('useDeleteFlow, deleting by decision', () => {
 		expect(expectations).toEqual(['rawRemovable'])
 		expect(pictures.value).toEqual([FRESH_PAIR])
 		expect(deleting.dialog.value).toMatchObject({ kind: 'report', report: { failed: [] }, skipped: [{ picture: FRESH_PAIR, reason: 'notRemovable' }] })
+	})
+
+	// spec: DELETE-001.26
+	it('names the JPEG each RAW leaves behind, per request, with the subfolder names of the mode', async () => {
+		const pairs = picturesOf([
+			listingEntry(1, '/Trip/RAW/IMG_1.CR3', { mime: 'image/x-dcraw' }),
+			listingEntry(2, '/Trip/JPEG/IMG_1.JPG'),
+			listingEntry(6, '/Trip/RAW/IMG_2.CR3', { mime: 'image/x-dcraw' }),
+			listingEntry(7, '/Trip/JPEG/IMG_2.JPG'),
+		], SUBFOLDERS)
+		const { deleting, pictures, kept } = flow(allTrashed, { pictures: 1, files: 500 }, undefined, undefined, undefined, { folderMode: () => SUBFOLDERS.folderMode })
+		pictures.value = pairs
+
+		deleting.removeRaws()
+		await deleting.confirm()
+
+		expect(kept).toEqual([
+			{ keep: [[2]], rawSubfolder: 'RAW', renderedSubfolder: 'JPEG' },
+			{ keep: [[7]], rawSubfolder: 'RAW', renderedSubfolder: 'JPEG' },
+		])
+	})
+
+	// spec: DELETE-001.26
+	it('names only the JPEG in the same folder mode, and nothing when deleting rejected photos', async () => {
+		const raws = flow(allTrashed)
+		raws.pictures.value = [FRESH_PAIR]
+		raws.deleting.removeRaws()
+		await raws.deleting.confirm()
+		const rejects = flow(allTrashed, ONE_REQUEST)
+		rejects.deleting.continueToSummary()
+		await rejects.deleting.confirm()
+
+		expect(raws.kept).toEqual([{ keep: [[2]] }])
+		expect(rejects.kept).toEqual([null])
 	})
 
 	// spec: DELETE-002.26

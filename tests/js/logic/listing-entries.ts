@@ -31,8 +31,8 @@ export function listingEntry(fileId: number, path: string, fields: Partial<Listi
 }
 
 /** The pictures of the entries under the default pairing settings. */
-export function picturesOf(entries: readonly ListingEntry[]): Picture<ListingEntry>[] {
-	return pairPictures(entries, DEFAULT_PAIRING_SETTINGS)
+export function picturesOf(entries: readonly ListingEntry[], settings = DEFAULT_PAIRING_SETTINGS): Picture<ListingEntry>[] {
+	return pairPictures(entries, settings)
 }
 
 /** The one picture of the entries. */
