@@ -75,6 +75,33 @@ describe('useMoveFlow: the listing right before the move', () => {
 		expect(flow.sent[0]![0]).toContainEqual({ fileId: 11, etag: 'known', path: '/Out/IMG_1.CR3.xmp' })
 	})
 
+	// spec: MOVE-004.39
+	it('moves on when it goes to the background while the folder is still listed', async () => {
+		let answer = () => {}
+		const flow = moveFlow(allMoved(), { listed: LISTED, check: async (pictures) => {
+			await new Promise<void>((resolve) => {
+				answer = resolve
+			})
+			return { passed: pictures, skipped: [] }
+		} })
+		flow.moving.open([flow.pair, flow.single])
+		flow.moving.choose('/Out')
+		await flushPromises()
+		const confirming = flow.moving.confirm()
+		await flushPromises()
+
+		flow.moving.background()
+		expect(flow.moving.pictures.value).toBeNull()
+		answer()
+		await confirming
+
+		expect(flow.errors).toEqual([])
+		expect(idsOf(flow.sent.flat())).toEqual([[2, 1], [4]])
+		expect(flow.moving.job.row()?.status).toBe('done')
+		flow.moving.open([flow.pair])
+		expect(flow.moving.pictures.value).toEqual([flow.pair])
+	})
+
 	// spec: MOVE-004.43
 	it('leaves a picture whose files changed, names it in the report and moves the others', async () => {
 		const flow = await opened(() => [RAW, SECOND])
