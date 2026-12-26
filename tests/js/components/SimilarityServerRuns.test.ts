@@ -136,6 +136,23 @@ describe('SimilarityServerRuns', () => {
 		expect(timer.live()).toHaveLength(1)
 	})
 
+	// spec: SERIES-011.14
+	it('asks again on the browser timer when it is mounted without a schedule', async () => {
+		vi.useFakeTimers()
+		try {
+			const list = vi.fn(async () => [run('/Photos', { status: 'running' })])
+			mount(SimilarityServerRuns, { props: { chosen: [], api: { list, queue: vi.fn() } } })
+			await vi.advanceTimersByTimeAsync(0)
+			expect(list).toHaveBeenCalledTimes(1)
+
+			await vi.advanceTimersByTimeAsync(SERVER_RUNS_POLL_MS)
+
+			expect(list).toHaveBeenCalledTimes(2)
+		} finally {
+			vi.useRealTimers()
+		}
+	})
+
 	it('stops asking once the card is gone', async () => {
 		const { wrapper, timer } = mountCard({ list: vi.fn(async () => [run('/Photos', { status: 'running' })]), queue: vi.fn() })
 		await flushPromises()
