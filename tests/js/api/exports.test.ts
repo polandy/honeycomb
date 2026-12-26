@@ -78,6 +78,7 @@ describe('storeExport', () => {
 		['request', 400],
 		['name', 400],
 		['not-a-jpeg', 400],
+		['pairs-with-raw', 409],
 		['too-large', 413],
 		['quota', 507],
 		['storage', 500],

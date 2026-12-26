@@ -10,7 +10,7 @@ import type { Crop, EditSettings } from '../../../src/logic/edit/schema.ts'
 import type { ImageStats } from '../../../src/logic/edit/stats.ts'
 import type { ListingEntry } from '../../../src/logic/listing.ts'
 import type { Size } from '../../../src/logic/loupe-zoom.ts'
-import type { Picture } from '../../../src/logic/pairing.ts'
+import type { PairingSettings, Picture } from '../../../src/logic/pairing.ts'
 import type { SidecarFailure, SidecarFailureReason } from '../../../src/logic/sidecar-sync.ts'
 import type { EditStep } from '../../../src/logic/undo.ts'
 import type { EditWrite } from '../../../src/logic/xmp/edit-merge.ts'
@@ -28,6 +28,7 @@ import { buildAux } from '../../../src/logic/edit/aux.ts'
 import { imageStats } from '../../../src/logic/edit/stats.ts'
 import { imageMember } from '../../../src/logic/image-tiers.ts'
 import { createLoadQueue } from '../../../src/logic/load-queue.ts'
+import { DEFAULT_PAIRING_SETTINGS } from '../../../src/logic/pairing.ts'
 import { useInfoOverlay } from '../../../src/loupe/use-info-overlay.ts'
 import { listingEntry, pictureOf } from '../logic/listing-entries.ts'
 
@@ -125,7 +126,7 @@ export function fakeThumbs(calls: Pick<EditCalls, 'fetched' | 'thumbs' | 'urls' 
 }
 
 /** An edit context over fakes: `stored` holds each picture's saved settings, `write` and `load` may be replaced. */
-export function fakeEditContext({ stored = new Map(), write, load, read, orientation = 1, painter: ownPainter, thumbs = {}, stated = new Map(), viewState = {}, saveViewState = async () => undefined, exportSeams = {} }: {
+export function fakeEditContext({ stored = new Map(), write, load, read, orientation = 1, painter: ownPainter, thumbs = {}, stated = new Map(), viewState = {}, saveViewState = async () => undefined, pairing = DEFAULT_PAIRING_SETTINGS, subfolders = {}, exportSeams = {} }: {
 	stored?: Map<number, EditSettings>
 	write?: (changes: readonly { readonly picture: Picture<ListingEntry>, readonly edit: EditWrite, readonly orientation?: number }[]) => Promise<readonly SidecarFailure[]>
 	load?: (picture: string, tier: string) => Promise<EditSource>
@@ -139,6 +140,10 @@ export function fakeEditContext({ stored = new Map(), write, load, read, orienta
 	/** The view state the server holds, and what a save of it does. */
 	viewState?: unknown
 	saveViewState?: ViewStateApi['saveViewState']
+	/** The user's pairing settings. */
+	pairing?: PairingSettings
+	/** The names of the folders in a folder. */
+	subfolders?: Readonly<Record<string, readonly string[]>>
 	/** The photo's part, the server and the page of the export job. */
 	exportSeams?: Omit<Parameters<typeof useExportJob>[0], 'context' | 'announce' | 'say'>
 } = {}) {
@@ -174,7 +179,7 @@ export function fakeEditContext({ stored = new Map(), write, load, read, orienta
 	}
 	const viewStateApi: ViewStateApi = { loadViewState: async () => viewState, saveViewState }
 	const context: Omit<EditContext, 'pasteJob' | 'exportJob' | 'strips'> = {
-		app: { flushWrites: async () => undefined, viewState: viewStateApi, listFolders: async () => [], listEntries: async () => ({ entries: [] }) as never, reloadFolder: () => undefined, createFolder: async (_parent, name) => ({ name, path: name }) },
+		app: { flushWrites: async () => undefined, viewState: viewStateApi, pairing: () => pairing, listFolders: async (path) => (subfolders[path] ?? []).map((name) => ({ name, path: `${path === '/' ? '' : path}/${name}` })) as never, listEntries: async () => ({ entries: [] }) as never, reloadFolder: () => undefined, createFolder: async (_parent, name) => ({ name, path: name }) },
 		edits: usePictureEdits({ read: async (picture) => {
 			const answer = await readStored(picture)
 			return 'edit' in answer ? { ...answer.edit, foreign: answer.foreign ?? [] } : null

@@ -16,6 +16,7 @@ import { ExportLoadError } from '../../../src/edit/export-source.ts'
 import { useExport } from '../../../src/edit/use-export.ts'
 import { EditingUnavailableError } from '../../../src/edit/webgl-support.ts'
 import { neutral } from '../../../src/logic/edit/schema.ts'
+import { DEFAULT_PAIRING_SETTINGS } from '../../../src/logic/pairing.ts'
 import { logger } from '../../../src/shared/logger.ts'
 import { buildJpeg, fullJpeg, JFIF } from '../../fixtures/edit/export/originals.ts'
 import { fakeScheduler } from '../fake-scheduler.ts'
@@ -23,6 +24,7 @@ import { listingEntry, pictureOf } from '../logic/listing-entries.ts'
 import { deferred, exposed, fakeEditContext, NO_CHANGE, photo, SIZE, squareLimit, writeOf } from './edit-fakes.ts'
 
 const NEUTRAL = neutral({ kind: 'rendered' })
+const SEPARATE = { ...DEFAULT_PAIRING_SETTINGS, folderMode: { kind: 'separate-subfolders', rawSubfolder: 'RAW', renderedSubfolder: 'JPG' } } as const
 const LARGE: Size = { width: 6000, height: 4000 }
 const scopes: { stop: () => void }[] = []
 beforeEach(() => void vi.spyOn(logger, 'warn').mockImplementation(() => undefined))
@@ -893,6 +895,7 @@ describe('the target Nextcloud folder', () => {
 		['folder-not-found', 'The folder is gone. Nothing was exported. Choose another folder.'],
 		['folder-not-writable', 'You may not save files in this folder. Nothing was exported. Choose another folder.'],
 		['name', 'The server does not allow this name. Nothing was exported. Choose another name.'],
+		['pairs-with-raw', 'The copy would pair with a RAW of the same name. Nothing was exported. Choose another name.'],
 		['too-large', 'This copy is too large for your server. Choose a smaller size or quality.'],
 		['quota', 'Your storage is full. Nothing was exported.'],
 		['request', 'The server could not save the copy. Nothing was exported.'],
@@ -942,6 +945,81 @@ describe('the target Nextcloud folder', () => {
 		await flushPromises()
 
 		expect(listed).toEqual(['/P', '/P'])
+	})
+
+	// spec: EDIT-008.18
+	it('refuses a name that would pair with a RAW and says why, before anything is sent', async () => {
+		const { own, sent } = await inFolder({ folders: { '/P': ['IMG_1.NEF'], '/Other': [] } })
+		expect(own.nameProblem.value).toBeNull()
+		own.set({ name: 'img_1' })
+		expect([own.nameProblem.value, own.takenNote.value]).toEqual(['img_1.jpg would pair with the RAW of that name. Choose another name.', null])
+		own.run()
+		await flushPromises()
+		expect([own.state.value, sent]).toEqual(['ready', []])
+
+		own.setFolder('/Other')
+		await flushPromises()
+		expect(own.nameProblem.value).toBeNull()
+		own.run()
+		await flushPromises()
+		expect(sent.map(({ folder, name }) => `${folder}/${name}`)).toEqual(['/Other/img_1.jpg'])
+	})
+
+	// spec: EDIT-008.18
+	it('downloads under the name of a RAW, as a download pairs with nothing', async () => {
+		const { own, saved } = await inFolder({ folders: { '/P': ['IMG_1.NEF'] } })
+		own.set({ name: 'IMG_1' })
+		own.setTarget('download')
+		own.run()
+
+		expect(saved.map(({ name }) => name)).toEqual(['IMG_1.jpg'])
+	})
+
+	// spec: EDIT-008.5, EDIT-008.18
+	it('counts on from a taken name past the name of a RAW', async () => {
+		const { own } = await inFolder({ folders: { '/P': ['IMG_1.JPG', 'IMG_1.NEF', 'IMG_1-2.NEF'] } })
+		own.set({ name: 'IMG_1' })
+
+		expect([own.nameProblem.value, own.takenNote.value]).toEqual([null, 'IMG_1.jpg is already there. The copy is saved as IMG_1-3.jpg.'])
+	})
+
+	// spec: EDIT-008.18
+	it('starts with a counter where the default name is a RAW\'s, and only as long as the folder has it', async () => {
+		const { own, sent } = await inFolder({ folders: { '/P': ['IMG_1-export.NEF'], '/Other': [] } })
+		expect([own.options.name, own.nameProblem.value, own.takenNote.value]).toEqual(['IMG_1-export-2', null, null])
+		own.setFolder('/Other')
+		await flushPromises()
+		expect(own.options.name).toBe('IMG_1-export')
+		own.setFolder('/P')
+		await flushPromises()
+		own.run()
+		await flushPromises()
+
+		expect(sent.map(({ name }) => name)).toEqual(['IMG_1-export-2.jpg'])
+	})
+
+	// spec: EDIT-008.18
+	it('finds the RAW in the other subfolder when RAW and JPEG lie apart', async () => {
+		const { own, listed } = await inFolder({
+			fake: { pairing: SEPARATE, subfolders: { '/P': ['raw', 'JPG', 'Other'] } },
+			folders: { '/P/JPG': [], '/P': [], '/P/raw': ['IMG_1.NEF'] },
+		}, pictureOf(listingEntry(1, '/P/JPG/IMG_1.JPG', SIZE)))
+		own.set({ name: 'IMG_1' })
+
+		expect(own.nameProblem.value).toBe('IMG_1.jpg would pair with the RAW of that name. Choose another name.')
+		expect([...listed].sort()).toEqual(['/P', '/P/JPG', '/P/raw'])
+	})
+
+	// spec: EDIT-008.5, EDIT-008.18
+	it('still knows the folder\'s own names when the other subfolder cannot be read', async () => {
+		const { own } = await inFolder({
+			fake: { pairing: SEPARATE, subfolders: { '/P': ['RAW', 'JPG'] } },
+			folders: { '/P/JPG': ['IMG_1-export.jpg', 'IMG_2.NEF'], '/P': [] },
+		}, pictureOf(listingEntry(1, '/P/JPG/IMG_1.JPG', SIZE)))
+		expect(own.takenNote.value).toBe('IMG_1-export.jpg is already there. The copy is saved as IMG_1-export-2.jpg.')
+		own.set({ name: 'IMG_2' })
+
+		expect([own.folder.value, own.nameProblem.value]).toEqual(['/P/JPG', 'IMG_2.jpg would pair with the RAW of that name. Choose another name.'])
 	})
 
 	it('does not upload a bad name or a copy that is not ready', async () => {

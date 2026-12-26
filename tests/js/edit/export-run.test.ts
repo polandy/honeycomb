@@ -70,6 +70,29 @@ describe('the export of several photos', () => {
 		expect(namesOf(result)).toEqual(['IMG_1-export-2.jpg', 'IMG_1-export-3.jpg', 'IMG_1-export-4.jpg'])
 	})
 
+	/** A run into a folder whose listing is answered as told. */
+	const intoFolder = (listEntries: () => Promise<unknown>, faults: RunFaults = {}) => {
+		const all = setup(faults)
+		const context = { ...all.context, app: { ...all.context.app, listEntries: listEntries as never } } // cast: only the paths are read
+		return { ...all, start: () => all.start([photo(1), photo(2)], {}, { context }) }
+	}
+
+	// spec: EDIT-008.16, EDIT-008.18
+	it('never gives a copy the name of a RAW in the folder', async () => {
+		const { start } = intoFolder(async () => ({ entries: [{ path: '/Prints/img_1-EXPORT.nef' }, { path: '/Prints/IMG_2.NEF' }] }))
+
+		expect(namesOf(await start())).toEqual(['IMG_1-export-2.jpg', 'IMG_2-export.jpg'])
+	})
+
+	// spec: EDIT-008.16, EDIT-008.18
+	it('goes on when the folder cannot be listed, and names a photo the server refuses beside a RAW', async () => {
+		const { start } = intoFolder(() => Promise.reject(new Error('down')), { store: { 'IMG_1-export.jpg': () => new ExportError('pairs-with-raw') } })
+		const result = await start()
+
+		expect(failuresOf(result)).toEqual(['IMG_1: The copy would pair with a RAW of the same name'])
+		expect([namesOf(result), result.ended]).toEqual([['IMG_2-export.jpg'], false])
+	})
+
 	// spec: EDIT-008.16
 	it('ends after the photo in flight once it is stopped', async () => {
 		const gate = deferred<void>()

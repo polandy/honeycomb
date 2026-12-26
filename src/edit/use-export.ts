@@ -8,7 +8,7 @@ import type { Picture } from '../logic/pairing.ts'
 import type { EditWrite } from '../logic/xmp/edit-merge.ts'
 import type { UploadDeps } from './export-upload.ts'
 
-import { computed, onScopeDispose, reactive, ref, shallowRef } from 'vue'
+import { computed, onScopeDispose, reactive, ref, shallowRef, watch } from 'vue'
 import { startBlobDownload } from '../download/blob-download.ts'
 import { downloadFailedText } from '../download/download-text.ts'
 import { withMetadata } from '../logic/edit/export-metadata.ts'
@@ -25,7 +25,7 @@ import { sizeOfPixels } from './edit-source.ts'
 import { chosenSize, croppedSizes, hasLook, listedPixels } from './export-pixels.ts'
 import { ExportRenderError, renderExport } from './export-render.ts'
 import { loadExportSource } from './export-source.ts'
-import { EXPORT_TARGET, useExportTarget } from './export-target.ts'
+import { AT_ONCE, EXPORT_TARGET, useExportTarget } from './export-target.ts'
 import { editNotReadText, EXPORT_ENDING, exportFailureText, exportStartedText, nameProblemText, storeFailureText } from './export-text.ts'
 import { useExportUploads } from './export-upload.ts'
 import { releaseSource } from './photo-source.ts'
@@ -95,6 +95,15 @@ export function useExport({ context, say, loadSource = loadExportSource, render 
 	let stopWaiting = (): void => undefined
 
 	const hasEdit = computed(() => (edit.value !== null ? hasLook(edit.value) : picture.value !== null && context.edits.isEdited(picture.value)))
+	/** The name honeycomb gives: the default, with a counter where that is the name of a RAW (EDIT-008.18). */
+	const automaticName = computed(() => (picture.value === null ? null : place.automaticName(defaultExportName(picture.value.baseName, hasEdit.value))))
+	// Follows the edit and the folder until the person types a name.
+	watch(automaticName, (name, before) => {
+		if (name !== null && options.name === before) {
+			options.name = name
+		}
+	}, AT_ONCE)
+	const nameProblem = computed(() => nameProblemText(options.name) ?? place.nameProblem(options.name))
 	const settings = computed(() => edit.value?.settings ?? NO_EDIT)
 
 	/** The size of the turned photo in the crop's pixels, null before the edit is read. */
@@ -205,11 +214,7 @@ export function useExport({ context, say, loadSource = loadExportSource, render 
 				settle(EXPORT_STATE.FAILED, editNotReadText(answer.failed))
 				return
 			}
-			const isNamed = options.name !== defaultExportName(shown.baseName, hasEdit.value)
 			edit.value = answer.edit
-			if (!isNamed) {
-				options.name = defaultExportName(shown.baseName, hasEdit.value)
-			}
 			limit.value = context.canvasLimit()
 			const { signal } = stopLoad
 			const source = await loadSource(shown, {
@@ -281,7 +286,7 @@ export function useExport({ context, say, loadSource = loadExportSource, render 
 
 	/** Exports the finished copy to its target. */
 	function run() {
-		if (state.value !== EXPORT_STATE.READY || copy.value === null || nameProblemText(options.name) !== null) {
+		if (state.value !== EXPORT_STATE.READY || copy.value === null || nameProblem.value !== null) {
 			return
 		}
 		if (place.target.value === EXPORT_TARGET.FOLDER) {
@@ -337,7 +342,7 @@ export function useExport({ context, say, loadSource = loadExportSource, render 
 		summary: computed(() => ({ size: chosen.value.size, bytes: copy.value?.length ?? null })),
 		/** Why there is no copy, null while there may be one. */
 		problem,
-		nameProblem: computed(() => nameProblemText(options.name)),
+		nameProblem,
 		/** Whether the copy goes into a folder or to the browser, and into which folder (EDIT-008.15). */
 		target: place.target,
 		folder: place.folder,
@@ -356,7 +361,7 @@ export function useExport({ context, say, loadSource = loadExportSource, render 
 			if (state.value === EXPORT_STATE.CLOSED) {
 				picture.value = shown
 				place.start(shown)
-				Object.assign(options, { ...EXPORT_DEFAULTS, name: defaultExportName(shown.baseName, hasEdit.value) })
+				Object.assign(options, { ...EXPORT_DEFAULTS, name: automaticName.value! })
 				fireAndLog(load(shown), 'load the photo to export')
 			}
 		},

@@ -8,13 +8,16 @@ declare(strict_types=1);
 namespace OCA\Honeycomb\Tests\Service\Export;
 
 use OCA\Honeycomb\Service\Export\ExportService;
+use OCA\Honeycomb\Service\Export\RawNames;
 use OCA\Honeycomb\Service\Files\UserFolderResolver;
+use OCA\Honeycomb\Service\Settings\SettingsService;
 use OCA\Honeycomb\Service\Support\LockWait;
 use OCA\Honeycomb\Service\Support\UserJobLock;
 use OCA\Honeycomb\Tests\Service\FakeClock;
 use OCA\Honeycomb\Tests\Service\FakeFiles;
 use OCA\Honeycomb\Tests\Service\FakeLocks;
 use OCA\Honeycomb\Tests\Service\RecordsAudit;
+use OCP\Config\IUserConfig;
 use OCP\Constants;
 use OCP\Files\File;
 use OCP\Files\FileInfo;
@@ -54,6 +57,8 @@ trait ExportFixture {
 	private int $nextId = 500;
 	private ?string $refusedName = null;
 	private ?FakeLocks $locks = null;
+	/** The user's stored settings. */
+	private string $settings = '{}';
 	/** @var list<string> the uploads to remove */
 	private array $uploads = [];
 
@@ -64,7 +69,10 @@ trait ExportFixture {
 	/** @param array<string, Node|\Throwable> $more other nodes of the user's files */
 	private function service(array $more = []): ExportService {
 		$wait = new LockWait(new FakeClock());
-		return new ExportService(new UserFolderResolver($this->rootWith([self::FOLDER => $this->photos(), ...$more])), new UserJobLock($this->locks(), $wait), $wait, $this->fileAudit(), $this->recorder());
+		$config = $this->createStub(IUserConfig::class);
+		$config->method('getValueString')->willReturnCallback(fn (string $userId, string $app, string $key, string $default = ''): string => $key === 'settings' ? $this->settings : $default);
+		$folders = new UserFolderResolver($this->rootWith([self::FOLDER => $this->photos(), ...$more]));
+		return new ExportService($folders, new RawNames(new SettingsService($config), $folders), new UserJobLock($this->locks(), $wait), $wait, $this->fileAudit(), $this->recorder());
 	}
 
 	/** The upload's temporary file with the bytes. */
