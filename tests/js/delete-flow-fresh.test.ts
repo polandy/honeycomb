@@ -177,7 +177,7 @@ describe('skipReason', () => {
 		['changed', 'Its files changed since the folder was listed; reload the folder'],
 		['unlisted', 'Its folder could not be listed again'],
 		['notRejected', 'No longer rejected'],
-		['notRemovable', 'Now rejected or kept with Keep RAW'],
+		['notRemovable', 'Now rejected, kept with Keep RAW or without its JPEG'],
 		['jpegSidecar', 'The JPEG sidecar could not be written, so the RAW stays'],
 	] as const)('words %s', (reason, text) => {
 		expect(skipReason(reason)).toBe(text)

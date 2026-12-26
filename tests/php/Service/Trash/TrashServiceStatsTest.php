@@ -68,7 +68,7 @@ final class TrashServiceStatsTest extends TestCase {
 	public function testRemoveRawsCountsTheRawFilesAndTheirBytesOnly(): void {
 		$nodes = $this->pair(1) + $this->pair(4);
 
-		$this->service($nodes)->trash($this->user(), [self::picture(1, 2), self::picture(4, 5)], 'rawRemovable');
+		$this->service($nodes)->trash($this->user(), [self::picture(1, 2), self::picture(4, 5)], 'rawRemovable', [0 => [3], 1 => [6]]);
 
 		$this->assertSame(['raws_removed' => 2, 'raws_removed_bytes' => 600], $this->counted());
 	}
