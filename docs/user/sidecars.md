@@ -21,8 +21,11 @@ nothing can be rated ([shared folders and permissions](shared-folders.md)).
 
 ## What honeycomb writes
 
-- **Names.** honeycomb reads `IMG_0001.NEF.xmp` and `IMG_0001.xmp`. It creates only the first
-  form, one per file: a pair without sidecars gets `IMG_0001.NEF.xmp` and `IMG_0001.JPG.xmp`.
+- **Names.** honeycomb reads `IMG_0001.NEF.xmp` and `IMG_0001.xmp`. It creates the first form,
+  one per file: a pair without sidecars gets `IMG_0001.NEF.xmp` and `IMG_0001.JPG.xmp`. In a
+  folder whose sidecars are all named like `IMG_0001.xmp`, it creates one shared sidecar of that
+  form instead. Files with an ambiguous name, such as `A.JPG` next to `A.jpg`, always get their
+  own, such as `A.JPG.xmp`.
   darktable's duplicates such as `IMG_0001_01.NEF.xmp` are neither read nor written, but are
   deleted with the photo.
 - **Merging.** Only the fields you changed are written; everything else another program stored

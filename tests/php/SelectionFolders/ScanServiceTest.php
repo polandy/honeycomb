@@ -155,7 +155,7 @@ final class ScanServiceTest extends TestCase {
 	}
 
 	// spec: SELFOLDERS-006.3
-	public function testLatestListsThePathsOfTheOriginalsTheLatestRunTaggedPerFolder(): void {
+	public function testLatestListsThePathsOfTheOriginalsAnyRunTaggedPerFolder(): void {
 		$service = $this->service();
 		$service->start($this->user(), [100, 200]);
 		$this->runToEnd($service, 'scan0000000000000001');
@@ -166,6 +166,8 @@ final class ScanServiceTest extends TestCase {
 			new LogEntry(100, 3, ['Selektion/a'], LogEntry::TAGGED, 601, null),
 			new LogEntry(100, 10, [], LogEntry::TRASHED, 602, null),
 		]);
+		$this->store->startRun('anna', 'run2', [100], 700);
+		$this->store->logTags('anna', 'run2', [new LogEntry(100, 11, ['Selektion/a'], LogEntry::SKIPPED, 701, null)]);
 
 		$folders = array_column($service->latest($this->user())['folders'], 'originals', 'folderId');
 

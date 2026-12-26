@@ -153,7 +153,7 @@ test('ends partial when a sidecar changed since it was read, lists the file and 
 	await page.getByRole('dialog').getByRole('button', { name: 'Tag 3 photos' }).click()
 	await expect(page.locator('[data-tag-run]')).toContainText('failed')
 	await page.getByRole('button', { name: 'Details' }).click()
-	await expect(page.locator('[data-tag-failures]')).toContainText('changed since it was read')
+	await expect(page.locator('[data-left-photos]')).toContainText('changed since it was read')
 	await screenshots(page, testInfo, 'partial')
 
 	refuse = false
