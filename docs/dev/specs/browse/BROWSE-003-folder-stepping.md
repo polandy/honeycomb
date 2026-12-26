@@ -43,6 +43,16 @@ tap away, in the loupe and in the grid, without going back to the tree.
   *Details* lists every warning, the photos with their kinds ("⟨n⟩ · ⟨p⟩ RAW+JPEG · ⟨r⟩ RAW only ·
   ⟨j⟩ JPEG only") and the capture range (BROWSE-003.26). The figures come from the photos the
   loupe already holds; none needs a request.
+- **While the folder tree is read.** The card shows at once, also before the first read of the tree
+  has answered: the path, "End of ⟨folder⟩.", the summary and *Back to the last photo*. A quiet
+  placeholder holds the room of the line under the title, the decided count, the primary, *Mark
+  done* and the two folder buttons, so no button acts on a folder that is not known yet and
+  Alt+Down, Alt+Up and Alt+Shift+Down do nothing. The answer fills the room and moves nothing:
+  such a card keeps its title, and the one line under it, which otherwise stays empty, holds the
+  done line and "End of the library." or "No open folder is left.". When the read fails, the card
+  shows no next or previous folder and says "The folders could not be read."; when the tree turns
+  out not to hold the folder, there is no end here and the card closes on the last photo
+  (BROWSE-003.29, .30).
 - **Mark done at the end.** Where the grid offers *Mark done* for the open folder (FOLDERS-008,
   the same write, toast, *Undo* and *Reopen*), the end card and the end row offer it too, so
   finishing a folder and moving on is one place:
@@ -313,7 +323,8 @@ and .24 (FOLDERS-008.35).
   subfolders when they are included) with photos of its own that is not done; a folder marked done
   in this session counts at once. When every later folder is done the card and the row name no
   next folder and say "No open folder is left." in place of "End of the library."; while the
-  folders are not read no folder is offered. Alt+Down outside the end still steps to the next
+  folders are not read no folder is offered (BROWSE-003.29).
+  Alt+Down outside the end still steps to the next
   folder of the tree, done or not.
 
 ### BROWSE-003.28 – The end row stays clear of a job strip on a phone
@@ -326,6 +337,26 @@ and .24 (FOLDERS-008.35).
   when the strip does (ended and closed, or hidden), and the photos above do not move when it comes
   or goes, except that a grid scrolled to its very end settles by the room's height. A wider screen
   adds no room
+
+### BROWSE-003.29 – The end card shows while the folder tree is read
+
+- **Given** the loupe on the last photo of `2026-10-12 Dolomites`, a folder below a library root,
+  while the first read of the folder tree has not answered, or its scan has not reached the folder,
+  on 412, 744 and 1440 px
+- **When** the user presses Right Arrow, and then the tree is read
+- **Then** the card reads "End of 2026-10-12 Dolomites." at once with *Back to the last photo* as its
+  only action and placeholders for the rest; the answer fills in the count, the primary and the
+  neighbours, and neither the card, its title, the summary nor a button changes its place or size,
+  with a next folder and at the end of the library, where the line under the kept title says "End of
+  the library."
+
+### BROWSE-003.30 – A failed read of the folder tree ends in a card without a next folder
+
+- **Given** the end card with its placeholders
+- **When** the read of the folder tree, or the scan that would add the folder, fails
+- **Then** no placeholder stays, the card offers *Back to the grid* and *Back to the last photo*, no
+  next or previous folder, and says "The folders could not be read." in place of "End of the
+  library."; a card opened after the failure shows the same
 
 ## Out of scope
 
@@ -348,3 +379,4 @@ and .24 (FOLDERS-008.35).
 | 2026-12-13 | The end card summary (owner-approved concept and mockup): summary region with *Summary* and *Details*, the facts line with RAW that stay and folder size, the attention line, the five buttons in a fixed grid, *Back to the last photo* and Esc, long names (BROWSE-003.20 to .26, honeycomb-388). |
 | 2026-12-21 | The end row shows no key caps below 600 px (BROWSE-003.24, honeycomb-606). |
 | 2026-12-25 | On a phone the grid keeps room past the end row for a job strip (BROWSE-003.28, honeycomb-718). |
+| 2026-12-26 | The end card shows at once while the folder tree is read, and ends without a next folder when the read fails (BROWSE-003.29, .30, honeycomb-774). |
