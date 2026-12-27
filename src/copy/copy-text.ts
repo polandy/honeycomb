@@ -43,7 +43,7 @@ export function copyRefusedText(error: CopyRefusedError): string {
 	return (REFUSALS[error.code] ?? (() => t('honeycomb', 'The copy was refused')))()
 }
 
-/** Why a copy did not start: the flag saves before it did not answer in time (MOVE-006.38). */
+/** Why a copy did not start: the flag saves before it did not answer in time (MOVE-006.39). */
 export function copyWaitsText(): string {
 	return t('honeycomb', 'Your flags are still saving, so nothing was copied. Try again in a moment.')
 }

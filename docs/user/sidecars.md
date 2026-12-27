@@ -61,6 +61,9 @@ scan of the folder.
   it replaces it. If digiKam or a sync changed it in between, honeycomb reads it again, merges your
   change into it and saves once more, without asking. If it changed yet again, the write fails
   with *The sidecar changed again while honeycomb wrote it*.
+- **Before you undo.** *Undo* takes back only what honeycomb wrote. If another program gave the photo
+  another rating, label or flag since, its sidecar keeps that value and the message says *Another
+  program changed the photo since; undo keeps its value*.
 - **Between two culls.** When you open a folder set, honeycomb takes over the decisions in the
   sidecars of photos it has no decision for yet. For a photo you already decided, honeycomb
   remembers which version of each sidecar it last wrote or read. If digiKam changed the pick,
@@ -114,7 +117,8 @@ behind. Open **Orphaned sidecars** in the navigation to find and remove such sid
    open honeycomb again, the job shows in the job strip and the view shows its count or, once it
    ended, its report. With the page open the move starts at once; with every page closed it goes
    on at the next run of Nextcloud's background jobs (cron, usually every five minutes; with the
-   *AJAX* setting only while someone uses Nextcloud). **Stop** ends it after the 20 sidecars on
+   *AJAX* setting only while someone uses Nextcloud). Nextcloud's activity lists the sidecars as
+   deleted by you. **Stop** ends it after the 20 sidecars on
    their way. Only one move runs per account; scan and move never run together: the view says
    "Locked while a job is running". The end says how many moved to the trash bin, how many the
    server skipped (each with its reason) and how many are left. **Retry** moves the ones left or

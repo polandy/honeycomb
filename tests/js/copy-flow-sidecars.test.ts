@@ -44,7 +44,7 @@ function flowWith(sidecars: ListingEntry[], flush: (land: (saved: ListingEntry[]
 }
 
 describe('useCopyFlow: honeycomb\'s own sidecar saves', () => {
-	// spec: MOVE-006.38
+	// spec: MOVE-006.39
 	it('counts and probes the sidecars as honeycomb last saved them when the dialog opens', async () => {
 		const { flow, context, opened } = flowWith([SAVED, CREATED], async () => {})
 
@@ -54,7 +54,7 @@ describe('useCopyFlow: honeycomb\'s own sidecar saves', () => {
 		expect(context.probe).toHaveBeenCalledWith('/Sorted', 'whole', WITH_SAVES)
 	})
 
-	// spec: MOVE-006.38
+	// spec: MOVE-006.39
 	it('waits for the saves in flight, then sends what they wrote', async () => {
 		let land = () => {}
 		const { flow, start, opened } = flowWith([LISTED], (saved) => new Promise((resolve) => {
@@ -75,7 +75,7 @@ describe('useCopyFlow: honeycomb\'s own sidecar saves', () => {
 		expect(start.mock.calls[0]![0].pictures).toEqual(WITH_SAVES)
 	})
 
-	// spec: MOVE-006.38
+	// spec: MOVE-006.39
 	it('tries the failed photos again with what honeycomb saved since', async () => {
 		const { flow, start } = flowWith([LISTED], async (saved) => saved([SAVED, CREATED]))
 
@@ -84,7 +84,7 @@ describe('useCopyFlow: honeycomb\'s own sidecar saves', () => {
 		expect(start.mock.calls[0]![0].pictures).toEqual(WITH_SAVES)
 	})
 
-	// spec: MOVE-006.38
+	// spec: MOVE-006.39
 	it.each(['confirm', 'retry'] as const)('starts nothing on %s and says the flags are still saving when the wait runs out', async (action) => {
 		const { flow, start, context, opened } = flowWith([LISTED], () => Promise.reject(new FlagsStillSavingError()))
 		await opened()

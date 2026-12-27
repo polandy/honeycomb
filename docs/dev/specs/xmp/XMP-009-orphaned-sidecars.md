@@ -325,6 +325,13 @@ without changing anything, and moves them to the trash bin only after the user c
 - **Then** it answers `failed`, not `trashed`, an error with its file id and the user is logged, and
   the other sidecars go on, as in DELETE-001.26
 
+### XMP-009.33 – A cron run acts in the user's name
+
+- **Given** stored jobs of two users and no page open
+- **When** the background job runs
+- **Then** Nextcloud's activity records each user's sidecars as trashed by that user; the actor is
+  named only around that user's step and put back after it, also when it throws (as DELETE-005.57)
+
 ## Out of scope
 
 - Sidecars whose media file lies in another folder, such as the RAW subfolder of *Separate
@@ -344,3 +351,4 @@ without changing anything, and moves them to the trash bin only after the user c
 | 2026-12-16 | A start without an answer is sent once more (XMP-009.25; prod 0.13.0 on Safari: the start never reached the server) |
 | 2026-12-17 | A large start goes in parts of at most 16 KiB (XMP-009.25; prod 0.13.0: a large start never reached Nextcloud, DELETE-005.53) |
 | 2026-12-26 | One cron run keeps each user's sidecars in their own trash bin, and a sidecar that reached none answers `failed` (XMP-009.31, .32) |
+| 2026-12-26 | A job the cron run goes on with is attributed to its user in Nextcloud's activity (XMP-009.33) |

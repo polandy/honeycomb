@@ -12,6 +12,7 @@ import axios from '@nextcloud/axios'
 import { generateUrl } from '@nextcloud/router'
 import { API, ApiResponseError, inPacks, isRecord, requestJson } from '../api/index.ts'
 import { FLAGS } from '../logic/decision.ts'
+import { flagsBody } from '../logic/flags-body.ts'
 import { PartialFlagsError } from '../logic/partial-flags-error.ts'
 import { inChunks, ROWS_PER_REQUEST } from '../logic/request-chunks.ts'
 import { asRateLimited, sendLimited, waitSeconds } from '../logic/retry-after.ts'
@@ -70,7 +71,7 @@ async function sentInChunks<T>(items: readonly T[], send: (chunk: readonly T[]) 
 
 /** Saves whole states of the files, waiting out a limited request and sending only it again; the server skips those the user may not set (DECISIONS-001.23, .24); `keepalive` sends through `fetch` so a hiding page still sends it, without a retry (XMP-008.20); `order` lets the server keep the page's newest save (DECISIONS-001.51). */
 export async function saveFlags(items: readonly FlagItem[], schedule: Schedule = browserSchedule, { keepalive = false, order }: FlagSaveOptions = {}): Promise<FlagAnswer> {
-	const body = (flags: readonly FlagItem[]) => order === undefined ? { flags } : { flags, order }
+	const body = (flags: readonly FlagItem[]) => flagsBody(flags, order)
 	if (keepalive) {
 		return sentInChunks(items, async (flags) => answerOf(await withTimeout((signal) => requestJson('PUT', generateUrl(`${API}/flags`), body(flags), { keepalive, signal }), FLAG_SAVE_TIMEOUT_MS, schedule)))
 	}

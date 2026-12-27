@@ -316,6 +316,14 @@ reason (APP-004). A refused start stores nothing.
 - **When** the job runner runs
 - **Then** the job is `failed` with `userGone`, nothing is copied, and the job leaves the queue
 
+### MOVE-006.38 – The job runner acts in the user's name
+
+- **Given** started copy jobs of two users
+- **When** the job runner copies, and later undoes
+- **Then** Nextcloud's activity records each job's files as created or trashed by its user, not by a
+  "remote account"; the actor is named only around that job's work and put back after it, also when
+  it throws (as DELETE-005.57)
+
 ## The dialog and the job in the UI
 
 **The action.** *Copy…* stands in the grid's selection bar right after *Move…* and falls into *More*
@@ -443,7 +451,7 @@ the failed ones in a new job.
   photo with `notPermitted` on its files, creates no file of it and copies the other one; a copy
   into a folder of the same share is allowed
 
-### MOVE-006.38 – honeycomb's own sidecar writes are copied too
+### MOVE-006.39 – honeycomb's own sidecar writes are copied too
 
 - **Given** chosen photos whose existing sidecar honeycomb saved and whose missing sidecar it
   created since the folder was listed, the last write still waiting or its decision save still on
@@ -481,4 +489,5 @@ the failed ones in a new job.
 | 2026-12-16 | `replace` never trashes a source of the job (`source`); a job whose user is gone fails (`userGone`); the resume's crash window |
 | 2026-12-16 | The UI: *Copy…* in the bar, the two-step dialog, the job strip and panel, *Undo* and *Try again* (MOVE-006.26–.36) |
 | 2026-12-26 | A photo of a share without download is not copied out of it (MOVE-006.37) |
-| 2026-12-26 | A copy waits for honeycomb's own sidecar writes and sends the sidecars as last saved or created (.38) |
+| 2026-12-26 | The job runner's copies and undos are attributed to the job's user in Nextcloud's activity (MOVE-006.38) |
+| 2026-12-26 | A copy waits for honeycomb's own sidecar writes and sends the sidecars as last saved or created (.39) |
