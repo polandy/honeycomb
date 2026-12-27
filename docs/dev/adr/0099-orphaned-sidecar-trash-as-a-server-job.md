@@ -42,7 +42,14 @@ needed.
   worker takes a lease of 300 s, renewed after each chunk of 20 sidecars and, since
   2026-12-26, after a sidecar once it is 60 s old; another worker leaves a
   leased job alone. A worker that died (a restart) lets the job go when its lease runs out. A
-  short per-user lock of core's locking provider guards each read and write of the file.
+  short per-user lock of core's locking provider guards each read and write of the file. Before it
+  is freed, a transaction the read or write left open is rolled back, and a busy database is waited
+  out (amended 2026-12-26, XMP-009.35: on SQLite a failed read left its transaction open, which
+  refused the release, so the job stayed locked for every later request). Only a save creates the
+  folder of the jobs; a read never writes (amended 2026-12-27, XMP-009.36: creating it makes core
+  scan the parent folder in a transaction, and two reads at the first open of the app collided).
+  A read looks the folder up through `IRootFolder`, since `IAppData` remembers a missing folder for
+  the life of the process and would hide a later job from a long-running background worker.
 - **One user's file system at a time** (2026-12-26). The background job tears Nextcloud's file
   system down before each user, for the reason ADR 0108 gives (XMP-009.31).
 - **Saved after every chunk.** The answers of each chunk are written before the next one, so a

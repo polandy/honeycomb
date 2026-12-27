@@ -13,6 +13,7 @@ use OCA\Honeycomb\Service\Support\LockWait;
 use OCA\Honeycomb\Service\Support\UserJobLock;
 use OCA\Honeycomb\Service\Trash\RejectsTrashJob;
 use OCA\Honeycomb\Tests\Service\FakeLocks;
+use OCA\Honeycomb\Tests\Service\FakeTransactions;
 use OCA\Honeycomb\Tests\Service\TrashServiceFixtures;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Utility\ITimeFactory;
@@ -57,7 +58,7 @@ trait RejectsRunFixture {
 		$random = $this->createStub(ISecureRandom::class);
 		$random->method('generate')->willReturnCallback(fn (): string => 'token-' . ++$this->tokens);
 		$logger ??= $this->createStub(LoggerInterface::class);
-		return new RejectsTrashJob($this->runs, $this->service($this->nodes, logger: $logger), new UserJobLock($this->runLocks, new LockWait($this->clock())), $this->runTime(), $random, $apps, $this->originalsGuard(), $logger);
+		return new RejectsTrashJob($this->runs, $this->service($this->nodes, logger: $logger), new UserJobLock($this->runLocks, new LockWait($this->clock()), new FakeTransactions(), $logger), $this->runTime(), $random, $apps, $this->originalsGuard(), $logger);
 	}
 
 	/**
