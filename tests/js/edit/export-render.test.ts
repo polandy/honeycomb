@@ -22,21 +22,30 @@ function renderWith(faults: Faults | null = {}, encode: Encode = jpeg) {
 	const encoded: unknown[][] = []
 	const reduced: HTMLCanvasElement[] = []
 	const sizes: string[] = []
+	const joined: (readonly [left: number, top: number, width: number, height: number])[] = []
 	const { canvas } = fake
-	Object.assign(canvas, {
-		...(faults === null ? { getContext: () => null } : {}),
-		toBlob: (done: (blob: Blob | null) => void, type: string, quality: number) => {
-			encoded.push([canvas.width, canvas.height, type, quality])
-			void encode(type, quality).then(done)
-		},
-	})
+	const encoder = (of: HTMLCanvasElement) => (done: (blob: Blob | null) => void, type: string, quality: number) => {
+		encoded.push([of.width, of.height, type, quality])
+		void encode(type, quality).then(done)
+	}
+	Object.assign(canvas, { ...(faults === null ? { getContext: () => null } : {}), toBlob: encoder(canvas) })
 	const newCanvas = () => {
-		const made = Object.assign(document.createElement('canvas'), { getContext: () => ({ drawImage: (_image: unknown, _x: number, _y: number, width: number, height: number) => sizes.push(`${width}x${height}`) }) })
+		const made = document.createElement('canvas')
+		Object.assign(made, {
+			toBlob: encoder(made),
+			getContext: () => ({ drawImage: (image: unknown, x: number, y: number, width: number, height: number) => {
+				if (image === canvas) {
+					joined.push([x, y, canvas.width, canvas.height])
+				} else {
+					sizes.push(`${width}x${height}`)
+				}
+			} }),
+		})
 		reduced.push(made)
 		return made
 	}
 	const render = (source: EditSource, settings = NO_CHANGE, size = { width: source.width, height: source.height }, quality = 90) => renderExport(source, settings, size, quality, { newRenderCanvas: () => canvas, newCanvas })
-	return { fake, canvas, render, encoded, reduced, sizes }
+	return { fake, canvas, render, encoded, reduced, sizes, joined }
 }
 
 describe('the render of the exported copy', () => {
@@ -59,6 +68,29 @@ describe('the render of the exported copy', () => {
 		expect(fake.uploads[0]!.pixels).toBe(reduced.at(-1))
 	})
 
+	// spec: EDIT-008.4, EDIT-008.10
+	it('exports 40 megapixels at full size where the drawing buffer is capped by its area', async () => {
+		const { fake, canvas, render, encoded, joined, reduced } = renderWith({ maxDrawingArea: 5760 ** 2 })
+
+		expect(await render(greySource({ width: 7728, height: 5152 }), exposed(1))).toEqual(Uint8Array.of(1, 2, 3))
+
+		expect(encoded).toEqual([[7728, 5152, 'image/jpeg', 0.9]])
+		expect(joined).toEqual([[0, 0, 3864, 5152], [3864, 0, 3864, 5152]])
+		expect(fake.viewports).toEqual([[0, 0, 7728, 5152], [-3864, 0, 7728, 5152]])
+		expect(fake.draws).toHaveLength(2)
+		expect([canvas, ...reduced].map(({ width, height }) => width * height)).toEqual([0, 0])
+	})
+
+	// spec: EDIT-008.4
+	it('covers an odd size with tiles that neither overlap nor leave a gap', async () => {
+		const { fake, render, encoded, joined } = renderWith({ maxDrawing: 4 })
+		await render(greySource({ width: 7, height: 5 }))
+
+		expect(encoded).toEqual([[7, 5, 'image/jpeg', 0.9]])
+		expect(joined).toEqual([[0, 0, 4, 3], [4, 0, 3, 3], [0, 3, 4, 2], [4, 3, 3, 2]])
+		expect(fake.viewports).toEqual([[0, -2, 7, 5], [-4, -2, 7, 5], [0, 0, 7, 5], [-4, 0, 7, 5]])
+	})
+
 	it('reduces by what the crop keeps, not by the whole photo', async () => {
 		const { render, sizes } = renderWith()
 		await render(greySource({ width: 6000, height: 4000 }), { ...NO_CHANGE, crop: { cx: 750, cy: 500, w: 1500, h: 1000, angle: 0 } }, { width: 1200, height: 800 })
@@ -79,7 +111,7 @@ describe('the render of the exported copy', () => {
 	it.each([
 		['gives no file', {}, async () => null as never],
 		['gives a file of another kind', {}, async () => new Blob([], { type: 'image/png' })],
-		['draws smaller than it was asked to', { maxDrawing: 300 }, jpeg],
+		['draws no pixel', { maxDrawing: 0 }, jpeg],
 		['loses its context while it draws', { lossesInCompile: 1 }, jpeg],
 	])('fails by its typed error when the browser %s', async (_what, faults: Faults, encode: Encode) => {
 		const { render } = renderWith(faults, encode)

@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import type { offeredSizes } from '../logic/edit/export-size.ts'
+import type { offeredSizes, RenderLimit } from '../logic/edit/export-size.ts'
 import type { ListingEntry } from '../logic/listing.ts'
 import type { Schedule } from '../logic/long-press.ts'
 import type { Size } from '../logic/loupe-zoom.ts'
@@ -67,7 +67,7 @@ const MIDDLE_QUALITY = QUALITIES[1]!
 export const EXPORT_DEFAULTS = { size: 'original', quality: MIDDLE_QUALITY, removeLocation: false } as const
 const NO_EDIT = neutral(RENDERED)
 /** Stands in for the limit until it is measured. */
-const NO_LIMIT = Infinity
+const NO_LIMIT: RenderLimit = { edge: Infinity, area: Infinity }
 
 /** The export of one photo at a time: loads its largest picture, renders the copy for the chosen options and hands it over (EDIT-008). */
 export function useExport({ context, say, loadSource = loadExportSource, render = renderExport, download = (bytes, name) => startBlobDownload(bytes, name, JPEG_TYPE), schedule = browserSchedule, ...uploads }: ExportDeps) {
@@ -78,7 +78,7 @@ export function useExport({ context, say, loadSource = loadExportSource, render 
 	const progress = shallowRef<{ readonly loaded: number, readonly total: number } | null>(null)
 	const options = reactive<{ -readonly [K in keyof ExportOptions]: ExportOptions[K] }>({ name: '', ...EXPORT_DEFAULTS })
 	const edit = shallowRef<EditWrite | null>(null)
-	const limit = ref(NO_LIMIT)
+	const limit = shallowRef(NO_LIMIT)
 	const loaded = shallowRef<LoadedSource | null>(null)
 	const copy = shallowRef<Uint8Array | null>(null)
 	/** The share of the copy that is sent, null while nothing is. */

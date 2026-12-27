@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import type { RenderLimit } from '../logic/edit/export-size.ts'
 import type { ListingEntry } from '../logic/listing.ts'
 import type { Picture } from '../logic/pairing.ts'
 import type { EditSource } from './edit-source.ts'
@@ -38,8 +39,8 @@ interface LoadOptions {
 /** What a load needs; a test replaces the browser's part. */
 interface ExportSourceDeps extends LoadOptions {
 	readonly photos: Pick<PhotoSources, 'orientationOf' | 'fullUrlOf' | 'load'>
-	/** The longest edge the device renders. */
-	readonly limit?: number
+	/** The largest canvas the device renders. */
+	readonly limit?: RenderLimit
 	/** Rejects when the original may not be downloaded, which WebDAV does not check. */
 	readonly check?: (pictures: readonly (readonly number[])[]) => Promise<unknown>
 	readonly fetchBytes?: (path: string, options: LoadOptions) => Promise<Uint8Array<ArrayBuffer>>
