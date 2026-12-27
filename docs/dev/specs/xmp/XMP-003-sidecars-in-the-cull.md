@@ -41,13 +41,14 @@ their rows in the same request (XMP-002.21), with the setting on or off (.45), s
 before the answer leaves no older ETag behind. A visit compares each rateable picture with rows
 with each read sidecar, as the export does: where a sidecar states nothing else than the row, it
 records the ETags that differ (.46); where they differ and a member's sidecar has another ETag than
-its row's non-null one, the picture takes over the flag and the *Keep RAW* its deciding sidecar
-states by the rules of *Reading*, each only when it is stated (.63), saves it as rows without an
-undo step and without counting it, and with the setting on writes it to the sidecars that still
-differ (.47); where they differ and no sidecar changed, or none is known, it writes the row's state
-to the sidecars that differ, with the setting on (.48). A take-over the server did not save records
-no ETag and writes no sidecar, so the next visit takes over again (.62). A picture with a refused
-sidecar, or one not read, and a read-only picture are not synced (.49).
+its row's non-null one, or the row holds no decision (*unflagged* without *Keep RAW*) and a differing
+sidecar was never known (.64), the picture takes over the flag and the *Keep RAW* its deciding
+sidecar states by the rules of *Reading*, each only when it is stated (.63), saves it as rows without
+an undo step and without counting it, and with the setting on writes it to the sidecars that still
+differ (.47); where they differ and neither holds, it writes the row's state to the sidecars that
+differ, with the setting on (.48). A take-over the server did not save records no ETag and writes no
+sidecar, so the next visit takes over again (.62). A picture with a refused sidecar, or one not read,
+and a read-only picture are not synced (.49).
 Rating, colour label and tags are not taken over: they are always read from the sidecars.
 ***Write picks/rejects to XMP* (M8 PR 7):** the grid's ⋯ entry, shown with the number of sidecars
 to write (GRID-001.21), writes the flag and *Keep RAW* of every rateable
@@ -646,10 +647,20 @@ Withdrawn by ADR 0040 (M8 PR 6); the flag lives in the database, .34 to .38 repl
 - **And** a flag cleared by removing its fields, as darktable does when a rejected photo gets a
   rating, is not taken over: the sidecar no longer tells it from one that never stated a flag
 
+### XMP-003.64 – A sidecar appearing after an undecided row is taken over
+
+- **Given** an unflagged picture without *Keep RAW* whose row has no ETag, and a sidecar another
+  program created since, stating picked, rejected or, on a pair, *Keep RAW*
+- **When** the cull opens
+- **Then** the picture takes over the sidecar's flag as in .47, also with the setting off (.49)
+- **And** a row with a pick, a reject or *Keep RAW* and no ETag stays, as in .48
+- **And** a new sidecar stating neither a flag nor *Keep RAW* takes nothing over
+  from the picture's other sidecars
+
 ## Out of scope
 
 - Re-reading a sidecar that another program changes while the cull is open; the next visit reads
-  it, by its new ETag (XMP-006.7), and takes a changed flag over (.47, .49).
+  it, by its new ETag (XMP-006.7), and takes a changed flag over (.47, .49, .64).
 - The *Storage* setting of the mockup (database, sidecars or both); the sidecars hold the decisions
   (ADR 0032).
 
@@ -689,3 +700,4 @@ Withdrawn by ADR 0040 (M8 PR 6); the flag lives in the database, .34 to .38 repl
 | 2026-12-23 | An edit is written and read with the other fields (.58, .59; ADR 0124, task T04) |
 | 2026-12-26 | The save records the ETag itself (.45); a folder opens after a rating waiting for its read (.55); an undo leaves what another program changed (.61) |
 | 2026-12-26 | Data-safety review: replaced bytes are forgotten, only stated values are taken over, a failed take-over records no ETag (.60, .62, .63, .46 to .49 text) |
+| 2026-12-26 | A sidecar first appearing after an undecided row without ETag is taken over (.64; .48 unchanged) |
