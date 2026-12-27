@@ -30,7 +30,7 @@ interface Request {
 }
 
 /** The recent flow over a scripted fake server: listings and counts answer only when the test says, an aborted listing rejects as axios does. */
-function scripted() {
+function scripted(settle?: () => Promise<void>) {
 	const requests: Request[] = []
 	const counted: (() => void)[] = []
 	const opened: FolderSet[] = []
@@ -47,6 +47,7 @@ function scripted() {
 		folderSet: () => null,
 		progress: () => ({ decided: 0, total: 0 }),
 		pairing: () => DEFAULT_PAIRING_SETTINGS,
+		...(settle === undefined ? {} : { settleSteps: settle }),
 	}, (message) => toasts.push(message))
 	const open = (set: FolderSet) => recent.list(set, (shown) => opened.push(shown), () => undefined)
 	return { recent, requests, counted, opened, toasts, open }
@@ -56,6 +57,29 @@ function scripted() {
 function leftBehind({ recent, opened, toasts }: ReturnType<typeof scripted>) {
 	return { opened, toasts, listing: recent.listing.value, failed: recent.failed.value, progress: recent.openProgress.value }
 }
+
+describe('useRecent: the open cull settles its waiting steps first', () => {
+	// spec: XMP-008.24
+	it.each([['opens the listed folder set only then', false, [OTHER]], ['opens nothing when stopped meanwhile', true, []]])('%s', async (_name, stopped, opened) => {
+		let settled: () => void = () => undefined
+		const run = scripted(() => new Promise((resolve) => (settled = resolve)))
+		void run.open(OTHER)
+		run.requests[0]!.answer()
+		await flushPromises()
+		run.counted[0]!()
+		await flushPromises()
+		expect(run.opened).toEqual([])
+		expect(run.recent.listing.value).toBe(true)
+
+		if (stopped) {
+			run.recent.cancel()
+		}
+		settled()
+		await flushPromises()
+
+		expect(leftBehind(run)).toEqual({ opened, toasts: [], listing: false, failed: null, progress: null })
+	})
+})
 
 describe('useRecent: an open can be stopped', () => {
 	// spec: LISTING-003.29, LISTING-003.30
