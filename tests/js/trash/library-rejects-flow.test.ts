@@ -12,7 +12,7 @@ const MB = 1024 * 1024
 
 /** A folder of single JPEG rejects with ids from `first`. */
 function folder(fileId: number, path: string, count: number, first: number, overrides: Partial<RejectFolder> = {}): RejectFolder {
-	const pictures = Array.from({ length: count }, (_, index) => ({ members: [{ fileId: first + index, name: `IMG_${first + index}.JPG`, size: MB, etag: `e${first + index}` }], sidecars: [] }))
+	const pictures = Array.from({ length: count }, (_, index) => ({ members: [{ fileId: first + index, name: `IMG_${first + index}.JPG`, size: MB, etag: `e${first + index}` }], sidecars: [], keepRaw: false }))
 	return { fileId, path, done: false, shared: false, writable: true, pictures, ...overrides }
 }
 
@@ -96,6 +96,19 @@ describe('useLibraryRejects', () => {
 		await flow.toggleRescue(picture)
 		expect(api.saveFlags).toHaveBeenLastCalledWith([{ fileId: 100, flag: 'rejected', keepRaw: false }])
 		expect(flow.summary.value.photos).toBe(3)
+	})
+
+	// spec: DELETE-005.8
+	it('keeps the Keep RAW of a pair through the rescue and the second tap', async () => {
+		const pair = { members: [101, 102].map((fileId) => ({ fileId, name: `IMG_1.${fileId}`, size: MB, etag: `e${fileId}` })), sidecars: [], keepRaw: true }
+		const { flow, api } = setup({ list: async () => ({ folders: [folder(11, '/Photos/Alps', 0, 0, { pictures: [pair] })], truncated: false }) })
+		await flow.start({ ...LEVEL_START, roots: ['/Photos'] })
+
+		await flow.toggleRescue(pair)
+		expect(api.saveFlags).toHaveBeenLastCalledWith([101, 102].map((fileId) => ({ fileId, flag: 'unflagged', keepRaw: true })))
+
+		await flow.toggleRescue(pair)
+		expect(api.saveFlags).toHaveBeenLastCalledWith([101, 102].map((fileId) => ({ fileId, flag: 'rejected', keepRaw: true })))
 	})
 
 	// spec: DELETE-005.8

@@ -4,7 +4,7 @@ import type { Locator, Page, TestInfo } from '@playwright/test'
 
 import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
-import { cullFolder, putSettings, resetViewState, sidecarCached } from './cull.ts'
+import { compareMeasured, cullFolder, putSettings, resetViewState, sidecarCached } from './cull.ts'
 import { scanAndHash, showGroups } from './duplicates.ts'
 import { apiHeaders, createFolder, JPEG, upload, withCaptureTime } from './files.ts'
 import { deleteUser, logIn, occ } from './server.ts'
@@ -65,17 +65,18 @@ async function expectEdited(scope: Locator) {
 	await expect(scope.getByRole('img', { name: 'Edited' })).toBeVisible()
 }
 
-/** No size scrolls sideways or has a control too small for a finger. */
-async function holds(page: Page, scope: Locator, testInfo: TestInfo, name: string) {
+/** No size scrolls sideways or has a control too small for a finger; `laidOut` waits for a layout made by script. */
+async function holds(page: Page, scope: Locator, testInfo: TestInfo, name: string, laidOut?: () => Promise<void>) {
 	for (const size of SIZES) {
 		await page.setViewportSize(size)
+		await laidOut?.()
 		await expectEdited(scope)
 		expect(await page.evaluate(() => document.scrollingElement!.scrollWidth <= innerWidth), `no sideways scroll at ${size.width}`).toBe(true)
 		await page.screenshot({ path: testInfo.outputPath(`${name}-${size.width}.png`), animations: 'disabled' })
 	}
 }
 
-// spec: EDIT-007.2
+// spec: EDIT-007.2, SERIES-001.27
 test('shows the edit and the mark in Browse and the series compare', async ({ page }, testInfo) => {
 	await editedPhoto(page, 'Photos/A')
 	await upload(page, 'Photos/A/IMG_0002.jpg', withCaptureTime(JPEG, '2026:11:10 10:00:01'), user.username)
@@ -89,9 +90,11 @@ test('shows the edit and the mark in Browse and the series compare', async ({ pa
 	const compare = page.getByRole('dialog', { name: 'Compare series 1 of 1' })
 	const card = compare.locator('.series-compare__card').first()
 	await expectEdited(card)
+	await compareMeasured(compare)
 	const before = await card.locator('.series-compare__image').boundingBox()
-	await holds(page, card, testInfo, 'series')
+	await holds(page, card, testInfo, 'series', () => compareMeasured(compare))
 	await page.setViewportSize({ width: 1194, height: 834 })
+	await compareMeasured(compare)
 	expect(await card.locator('.series-compare__image').boundingBox()).toEqual(before)
 	expect(await touchTargetFaults(card)).toEqual([])
 })
