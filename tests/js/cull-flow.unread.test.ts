@@ -5,6 +5,7 @@ import type { Decision } from '../../src/logic/decision.ts'
 
 import { flushPromises } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
+import { useLeavePrompt } from '../../src/cull/leave-prompt.ts'
 import { logger } from '../../src/shared/logger.ts'
 import { ENTRIES, SET } from './app-cull.ts'
 import { cullWith, THREE_REJECTED } from './cull-sidecars-fake.ts'
@@ -141,6 +142,31 @@ describe('useCull: a photo whose sidecars are not read yet', () => {
 		await flushing
 
 		expect(writes.map((write) => write.map(({ name, decision }) => [name, decision.rating]))).toEqual([[['IMG_10', 2]]])
+	})
+
+	// spec: XMP-008.19, XMP-008.24
+	it('counts a waiting rating as pending and writes it before a folder switch opens the other folder', async () => {
+		const { cull, open, picture, answer, writes } = pendingCull()
+		open(SET, ENTRIES)
+		await flushPromises()
+		expect(cull.waitingSteps.value).toBe(0)
+		cull.decide({ kind: 'rating', rating: 5 }, [picture('IMG_2')])
+		expect(cull.waitingSteps.value).toBe(1)
+
+		const order: unknown[] = []
+		const prompt = useLeavePrompt(() => cull.waitingSteps.value, { flush: cull.flushSteps, failures: () => cull.writesFailed.value })
+		const switched = prompt.switchFolder(async () => {
+			order.push(writes.map((write) => write.map(({ name, decision }) => [name, decision.rating])))
+			open(SET, ENTRIES)
+		})
+		await flushPromises()
+		expect(order).toEqual([])
+		answer(new Map())
+		await switched
+
+		expect(order).toEqual([[[['IMG_2', 5]]]])
+		expect(prompt.asking.value).toBe(false)
+		expect(cull.waitingSteps.value).toBe(0)
 	})
 
 	// spec: XMP-003.30
