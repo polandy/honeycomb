@@ -192,4 +192,31 @@ final class MoveServiceReplaceTest extends TestCase {
 
 		$this->assertSame([[self::moved(4, '/Out/B.JPG')]], self::results($results));
 	}
+
+	// spec: MOVE-002.22
+	public function testANameTakenAgainAfterTheReplacedFileWentIsNotOverwritten(): void {
+		$this->pair();
+		$this->addFiles([8 => '/Out/B.JPG']);
+		$this->afterDelete[8] = function (): void {
+			$this->addFilesLater([50 => '/Out/B.JPG']);
+		};
+
+		$results = $this->service()->move($this->treeUser(), [[self::to(4, '/Out/B.JPG') + ['replace' => ['fileId' => 8, 'etag' => 'etag-8']]]]);
+
+		$this->assertSame([[self::failedFile(4, 'exists', replaced: true)]], self::results($results));
+		$this->assertSame([], $this->overwritten);
+		$this->assertSame(['/In/B.JPG', '/Out/B.JPG'], [$this->files[4], $this->files[50]]);
+	}
+
+	// spec: MOVE-002.22
+	public function testATemporaryNameThatIsTakenLeavesBothFilesAndTheFileToReplace(): void {
+		$this->pair();
+		$this->addFiles([8 => '/Out/B.JPG', 50 => '/Out/.honeycomb-4-B.JPG']);
+
+		$results = $this->service()->move($this->treeUser(), [[self::to(4, '/Out/B.JPG') + ['replace' => ['fileId' => 8, 'etag' => 'etag-8']]]]);
+
+		$this->assertSame([[self::failedFile(4, 'exists')]], self::results($results));
+		$this->assertSame([[], []], [$this->overwritten, $this->trashed]);
+		$this->assertSame(['/In/B.JPG', '/Out/B.JPG', '/Out/.honeycomb-4-B.JPG'], [$this->files[4], $this->files[8], $this->files[50]]);
+	}
 }
