@@ -3,7 +3,7 @@
 
 import type { PictureId } from './picture-id.ts'
 
-import { KEEPALIVE_QUOTA, KEEPALIVE_ROWS, packRequests } from './request-chunks.ts'
+import { inChunks, KEEPALIVE_QUOTA, KEEPALIVE_ROWS } from './request-chunks.ts'
 import { MAX_RETRY_AFTER_SECONDS, RateLimitedError } from './retry-after.ts'
 
 /** How a queued save ended; `unsaved` are its rows that no later save stored. */
@@ -19,6 +19,10 @@ export interface SaveQueueOptions<Row, Key> {
 	readonly onPending?: (rows: number) => void
 	/** Hears why a repeat of a save in flight, sent as the page hides, failed. */
 	readonly onResendFailed?: (error: unknown) => void
+	/** The bytes a row takes in a request as sent, its separator included; the row's own JSON without it. */
+	readonly rowBytes?: (row: Row) => number
+	/** The bytes a request takes beside its rows. */
+	readonly requestBytes?: number
 }
 
 /** Queues rows to save; `pending()` counts the rows waiting or sent, coalesced per key; `flushNow()` sends the waiting rows at once as `keepalive` for a hiding page. */
@@ -53,13 +57,13 @@ interface Failed<Row> {
 
 const encoder = new TextEncoder()
 
-/** The bytes a row takes in a request body. */
-function encodedBytes(row: unknown): number {
+/** The bytes a value takes in a request body. */
+export function encodedBytes(row: unknown): number {
 	return encoder.encode(JSON.stringify(row)).length
 }
 
 /** Sends saves one at a time, coalescing rows newest per key; failures answer newest first so putting them back restores the server (DECISIONS-001.14, .15); a flush now sends what waits beside the save in flight, in `keepalive` requests of `KEEPALIVE_ROWS` within `KEEPALIVE_QUOTA` bytes together, the rest waits (XMP-008.20). */
-export function saveQueue<Row, Key>(send: (rows: readonly Row[], keepalive: boolean) => Promise<void>, { key, wait, onPending = () => {}, onResendFailed = () => {} }: SaveQueueOptions<Row, Key>): SaveQueue<Row> {
+export function saveQueue<Row, Key>(send: (rows: readonly Row[], keepalive: boolean) => Promise<void>, { key, wait, onPending = () => {}, onResendFailed = () => {}, rowBytes = encodedBytes, requestBytes = 0 }: SaveQueueOptions<Row, Key>): SaveQueue<Row> {
 	let inFlight = 0
 	let sent = 0
 	let waiting: Waiting<Row>[] = []
@@ -157,11 +161,9 @@ export function saveQueue<Row, Key>(send: (rows: readonly Row[], keepalive: bool
 		}
 		const { batch, rows } = takeWaiting()
 		const all = [...rows.values()]
-		let bytes = 0
-		const fits = all.filter((row) => (bytes += encodedBytes(row)) <= KEEPALIVE_QUOTA)
-		const limits = { items: KEEPALIVE_ROWS, bytes: KEEPALIVE_QUOTA }
+		const { fits, bytes } = fitting(all, KEEPALIVE_QUOTA)
 		if (fits.length === all.length) {
-			dispatch(batch, rows, packRequests(fits, encodedBytes, limits), true)
+			dispatch(batch, rows, inChunks(fits, KEEPALIVE_ROWS), true)
 		} else {
 			const sentKeys = new Set(fits.map(key))
 			const leftover = all.filter((row) => !sentKeys.has(key(row)))
@@ -172,11 +174,18 @@ export function saveQueue<Row, Key>(send: (rows: readonly Row[], keepalive: bool
 					batch.forEach(({ rows: own, answer }) => answer(combined(own, parts)))
 				}
 			}
-			dispatch([{ rows: fits, answer: settle }], new Map(fits.map((row) => [key(row), row] as const)), packRequests(fits, encodedBytes, limits), true)
+			dispatch([{ rows: fits, answer: settle }], new Map(fits.map((row) => [key(row), row] as const)), inChunks(fits, KEEPALIVE_ROWS), true)
 			waiting.push({ rows: leftover, answer: settle })
 		}
 		onPending(pending())
 		return Math.min(bytes, KEEPALIVE_QUOTA)
+	}
+
+	/** The first rows whose requests of `KEEPALIVE_ROWS` stay within the quota together, and the bytes of all rows. */
+	function fitting(rows: readonly Row[], quota: number) {
+		let bytes = 0
+		const fits = rows.filter((row, at) => (bytes += rowBytes(row) + (at % KEEPALIVE_ROWS === 0 ? requestBytes : 0)) <= quota)
+		return { fits, bytes }
 	}
 
 	/** The rows of saves in flight with no newer row waiting, once; a leaving page cancels a plain request (XMP-008.20). */
@@ -190,9 +199,8 @@ export function saveQueue<Row, Key>(send: (rows: readonly Row[], keepalive: bool
 
 	/** Sends rows again as `keepalive` within the quota left; whole states, so the repeat is harmless and the original save answers; a failed repeat is only reported to `onResendFailed`. */
 	function sendAgain(all: readonly Row[], quota: number) {
-		let bytes = 0
-		const fits = all.filter((row) => (bytes += encodedBytes(row)) <= quota)
-		Promise.all(packRequests(fits, encodedBytes, { items: KEEPALIVE_ROWS, bytes: quota }).map((request) => sendWaiting(request, true))).catch(onResendFailed)
+		const { fits } = fitting(all, quota)
+		Promise.all(inChunks(fits, KEEPALIVE_ROWS).map((request) => sendWaiting(request, true))).catch(onResendFailed)
 	}
 
 	/** One entry's result over both parts of a split flush: ok, or the first error with the entry's rows no part stored. */
