@@ -94,15 +94,20 @@ for arg in "$@"; do
   files=1
   grep -q LINT_ERROR "$arg" && { echo "lint error in $arg"; exit 1; }
 done
-[ "$files" -eq 1 ] || ! grep -rq LINT_ERROR src || { echo "lint error somewhere"; exit 1; }
+[ "$files" -eq 1 ] || ! grep -rq LINT_ERROR src tests || { echo "lint error somewhere"; exit 1; }
 NPX
 chmod +x "$work/bin/npx"
 git init -q -b main "$lint"
 git -C "$lint" config user.email t@example.com
 git -C "$lint" config user.name t
-mkdir -p "$lint/src" "$lint/docs/dev/mockup" "$lint/scripts/eslint-rules" "$lint/appinfo"
-for file in src/changed.ts src/unchanged.ts src/gone.ts src/Größe.vue eslint.config.mjs eslint-suppressions.json scripts/eslint-rules/rule.mjs tsconfig.json package.json package-lock.json appinfo/info.xml docs/dev/lint-rules.md docs/dev/mockup/app.js docs/notes.md; do
+mkdir -p "$lint/src" "$lint/tests/e2e" "$lint/docs/dev/mockup" "$lint/scripts/eslint-rules" "$lint/appinfo"
+for file in src/store.ts src/View.vue src/data.json tests/helper.ts .gitignore eslint.config.mjs eslint-suppressions.json scripts/eslint-rules/rule.mjs tsconfig.json package.json package-lock.json appinfo/info.xml docs/dev/lint-rules.md docs/dev/mockup/app.js docs/notes.md; do
   echo one >"$lint/$file"
+done
+# A test file is a module, so its names stay its own.
+test_code="import { test } from 'vitest'"
+for file in tests/changed.test.ts tests/unchanged.test.ts tests/gone.test.ts tests/e2e/Größe.spec.ts; do
+  echo "$test_code" >"$lint/$file"
 done
 cp scripts/ci-changes.sh "$lint/scripts/"
 printf '#!/bin/sh\necho ran\n' >"$lint/scripts/gate-tests.sh"
@@ -141,39 +146,38 @@ npx not run"
 
 check "nothing changed: skipped, not passed" "$(lint_run tiered)" "$lint_skipped"
 check "--full lints everything" "$(lint_run full)" "$lint_all"
-echo two >>"$lint/src/changed.ts"
-check "only the changed file is linted" "$(lint_run tiered)" "ok   eslint (changed files: 1) (0s)
+echo two >>"$lint/tests/changed.test.ts"
+check "only the changed test file is linted" "$(lint_run tiered)" "ok   eslint (changed files: 1) (0s)
 total 0s
 exit 0
-linted: src/changed.ts"
+linted: tests/changed.test.ts"
 check "--full lints everything beside a changed file" "$(lint_run full)" "$lint_all"
-echo new >"$lint/src/untracked.ts"
-echo two >>"$lint/src/Größe.vue"
-echo '{}' >"$lint/data.json"
-rm "$lint/src/gone.ts"
-check "untracked, non-ASCII and JSON files are linted, a deleted one is not" "$(lint_run tiered)" "ok   eslint (changed files: 4) (0s)
+echo "$test_code" >"$lint/tests/untracked.test.ts"
+echo two >>"$lint/tests/e2e/Größe.spec.ts"
+rm "$lint/tests/gone.test.ts"
+check "untracked and non-ASCII test files are linted, a deleted one is not" "$(lint_run tiered)" "ok   eslint (changed files: 3) (0s)
 total 0s
 exit 0
-linted: data.json src/Größe.vue src/changed.ts src/untracked.ts"
+linted: tests/changed.test.ts tests/e2e/Größe.spec.ts tests/untracked.test.ts"
 lint_reset
 
 git -C "$lint" checkout -q -b feature
-echo two >>"$lint/src/changed.ts"
+echo two >>"$lint/tests/changed.test.ts"
 git -C "$lint" commit -qa -m "feat: x"
-check "a committed change is linted" "$(lint_run tiered | tail -n 1)" "linted: src/changed.ts"
-echo LINT_ERROR >>"$lint/src/unchanged.ts"
+check "a committed change is linted" "$(lint_run tiered | tail -n 1)" "linted: tests/changed.test.ts"
+echo LINT_ERROR >>"$lint/tests/unchanged.test.ts"
 check "an eslint error in a changed file makes the run red" "$(lint_run tiered)" "FAIL eslint (changed files: 2) (0s)
-lint error in src/unchanged.ts
+lint error in tests/unchanged.test.ts
 total 0s
 exit 1
-linted: src/changed.ts src/unchanged.ts"
+linted: tests/changed.test.ts tests/unchanged.test.ts"
 check "an eslint error makes the full run red" "$(lint_run full | grep -E '^(FAIL|exit)')" "FAIL eslint (all files) (0s)
 exit 1"
 lint_reset
 check "an unknown base lints everything" "$(lint_run tiered no-such-ref 2>/dev/null)" "$lint_all"
 git -C "$lint" checkout -q main
 
-for input in eslint.config.mjs eslint-suppressions.json scripts/eslint-rules/rule.mjs tsconfig.json package.json package-lock.json appinfo/info.xml docs/dev/lint-rules.md; do
+for input in .gitignore eslint.config.mjs eslint-suppressions.json scripts/eslint-rules/rule.mjs tsconfig.json package.json package-lock.json appinfo/info.xml docs/dev/lint-rules.md; do
   echo two >>"$lint/$input"
   check "changed $input lints everything" "$(lint_run tiered)" "$lint_all"
   lint_reset
@@ -181,8 +185,56 @@ done
 echo new >"$lint/tsconfig.build.json"
 check "a new tsconfig lints everything" "$(lint_run tiered)" "$lint_all"
 lint_reset
-git -C "$lint" mv scripts/eslint-rules/rule.mjs src/rule.mjs
+git -C "$lint" mv scripts/eslint-rules/rule.mjs docs/rule.txt
 check "a rule moved away lints everything" "$(lint_run tiered)" "$lint_all"
+lint_reset
+
+# A type-aware rule can turn an unchanged file red, so only a test file nothing else can see is linted alone.
+for shared in src/store.ts src/View.vue src/data.json tests/helper.ts; do
+  echo two >>"$lint/$shared"
+  echo two >>"$lint/tests/changed.test.ts"
+  check "changed $shared lints everything" "$(lint_run tiered)" "$lint_all"
+  lint_reset
+  rm "$lint/$shared"
+  check "deleted $shared lints everything" "$(lint_run tiered)" "$lint_all"
+  lint_reset
+done
+for new in src/new.ts src/New.vue src/new.d.ts tests/new.setup.ts tests/new.mjs tests/test.ts; do
+  echo "$test_code" >"$lint/$new"
+  check "new $new lints everything" "$(lint_run tiered)" "$lint_all"
+  lint_reset
+done
+echo LINT_ERROR >>"$lint/tests/helper.ts"
+git -C "$lint" commit -qam "chore: a file only the change breaks"
+echo two >>"$lint/src/store.ts"
+check "an error in an unchanged file makes the run red" "$(lint_run tiered | grep -E '^(FAIL|lint|exit)')" "FAIL eslint (all files) (0s)
+lint error somewhere
+exit 1
+linted: "
+git -C "$lint" reset -q --hard HEAD~1
+for import in "'./changed.test.ts'" "'../tests/changed.test'" '"./changed.test.js"'; do
+  echo "import { x } from $import" >"$lint/tests/helper.ts"
+  git -C "$lint" commit -qam "chore: import a test file"
+  echo two >>"$lint/tests/changed.test.ts"
+  check "a changed test file imported as $import lints everything" "$(lint_run tiered)" "$lint_all"
+  rm "$lint/tests/changed.test.ts"
+  check "a deleted test file imported as $import lints everything" "$(lint_run tiered)" "$lint_all"
+  git -C "$lint" reset -q --hard HEAD~1
+done
+echo "import './new.test.ts'" >"$lint/tests/other.test.ts"
+echo "$test_code" >"$lint/tests/new.test.ts"
+check "an untracked test file another one imports lints everything" "$(lint_run tiered)" "$lint_all"
+lint_reset
+for global in 'declare global { interface Window { x: number } }' "declare module 'vue' {}" '/// <reference types="node" />'; do
+  echo "$global" >>"$lint/tests/changed.test.ts"
+  check "a test file with $global lints everything" "$(lint_run tiered)" "$lint_all"
+  git -C "$lint" commit -qam "chore: global type"
+  echo "$test_code" >"$lint/tests/changed.test.ts"
+  check "a test file that drops $global lints everything" "$(lint_run tiered)" "$lint_all"
+  git -C "$lint" reset -q --hard HEAD~1
+done
+echo 'interface Window { x: number }' >"$lint/tests/changed.test.ts"
+check "a test file that is no module lints everything" "$(lint_run tiered)" "$lint_all"
 lint_reset
 echo two >>"$lint/docs/dev/mockup/app.js"
 echo two >>"$lint/docs/notes.md"
@@ -190,21 +242,21 @@ check "files eslint ignores do not count" "$(lint_run tiered)" "$lint_skipped"
 lint_reset
 # Git prints these names in quotes, so their type and folder cannot be read from the list.
 for name in 'a"b' 'a\b' $'a\tb'; do
-  echo new >"$lint/docs/dev/$name.mjs"
-  check "an untracked $name.mjs lints everything" "$(lint_run tiered)" "$lint_all"
+  echo "$test_code" >"$lint/docs/dev/$name.test.ts"
+  check "an untracked $name.test.ts lints everything" "$(lint_run tiered)" "$lint_all"
   git -C "$lint" add -A
-  check "a tracked $name.mjs lints everything" "$(lint_run tiered)" "$lint_all"
+  check "a tracked $name.test.ts lints everything" "$(lint_run tiered)" "$lint_all"
   lint_reset
 done
 # Git prints a byte that is not UTF-8 as it is, and in a UTF-8 locale grep reads such a path as binary.
-echo LINT_ERROR >"$lint/docs/dev/"$'LICENSE-\xff.mjs'
+printf '%s\n' "$test_code" LINT_ERROR >"$lint/docs/dev/"$'LICENSE-\xff.test.ts'
 check "a name with a non-UTF-8 byte is linted" "$(LC_ALL=C.UTF-8 lint_run tiered)" "FAIL eslint (changed files: 1) (0s)
-lint error in docs/dev/"$'LICENSE-\xff.mjs'"
+lint error in docs/dev/"$'LICENSE-\xff.test.ts'"
 total 0s
 exit 1
-linted: docs/dev/"$'LICENSE-\xff.mjs'
-echo two >>"$lint/src/changed.ts"
-check "a name with a non-UTF-8 byte hides no other file" "$(LC_ALL=C.UTF-8 lint_run tiered | tail -n 1)" "linted: docs/dev/"$'LICENSE-\xff.mjs'" src/changed.ts"
+linted: docs/dev/"$'LICENSE-\xff.test.ts'
+echo two >>"$lint/tests/changed.test.ts"
+check "a name with a non-UTF-8 byte hides no other file" "$(LC_ALL=C.UTF-8 lint_run tiered | tail -n 1)" "linted: docs/dev/"$'LICENSE-\xff.test.ts'" tests/changed.test.ts"
 lint_reset
 mkdir "$lint/docs/dev/"$'a\xffb'
 echo new >"$lint/docs/dev/"$'a\xffb/tsconfig.json'
@@ -225,7 +277,7 @@ gate_run() {
     verify_total" | head -n 1)
 }
 gate_ok="ok   gate tests (0s)"
-echo two >>"$lint/src/changed.ts"
+echo two >>"$lint/src/store.ts"
 check "gate tests are skipped without a script change" "$(gate_run tiered)" "skipped (CI runs them): gate tests"
 check "--full runs the gate tests" "$(gate_run full)" "$gate_ok"
 check "an unknown base runs the gate tests" "$(gate_run tiered no-such-ref 2>/dev/null)" "$gate_ok"
