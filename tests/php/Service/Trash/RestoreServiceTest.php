@@ -130,7 +130,7 @@ final class RestoreServiceTest extends TestCase {
 		$this->assertSame([Flag::Picked, false, self::NOW, 'alice'], [$this->flags->rows[101]->flag, $this->flags->rows[101]->keepRaw, $this->flags->rows[101]->updatedAt, $this->flags->rows[101]->updatedBy]);
 	}
 
-	// spec: DELETE-006.14
+	// spec: DELETE-006.15
 	public function testAKeepTheUserDoesNotReachGivesNoFlag(): void {
 		$this->trashed(101, '/Photos/Trip/IMG_1.CR2');
 		$this->trashed(104, '/Photos/Trip/IMG_2.CR2');

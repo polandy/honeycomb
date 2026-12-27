@@ -9,6 +9,7 @@ namespace OCA\Honeycomb\SelectionFolders;
 
 use OCA\Honeycomb\Domain\Store\ExistingFiles;
 use OCA\Honeycomb\Service\Files\UserPhotos;
+use OCA\Honeycomb\Service\Trash\TrashNameSpacing;
 use OCA\Honeycomb\Service\Trash\TrashResult;
 use OCP\App\IAppManager;
 use OCP\Files\Folder;
@@ -28,6 +29,7 @@ final readonly class NodeFolderTrasher implements FolderTrasher {
 	public function __construct(
 		private UserPhotos $photos,
 		private IAppManager $apps,
+		private TrashNameSpacing $spacing,
 		private LoggerInterface $logger,
 		private ExistingFiles $files,
 	) {
@@ -56,7 +58,7 @@ final readonly class NodeFolderTrasher implements FolderTrasher {
 			if (!$this->apps->isEnabledForUser(self::TRASH_BIN_APP, $user) || !$folder->getStorage()->instanceOfStorage(self::TRASH_BIN_STORAGE)) {
 				return TrashResult::NoTrashBin;
 			}
-			$folder->delete();
+			$this->spacing->trash($user->getUID(), $folder, $folder->delete(...));
 			return TrashResult::Trashed;
 		} catch (NotPermittedException) {
 			return TrashResult::NotPermitted;

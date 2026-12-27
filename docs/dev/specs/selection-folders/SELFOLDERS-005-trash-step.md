@@ -58,12 +58,13 @@ its copy moves, because the scan may be hours old.
   A pair that fails answers per file `originalChanged` (5), `originalMissing` (4, gone or moved into
   a ticked folder), `notTagged` (4, entry or tag missing), `copyChanged` (2, also a copy gone) or
   `notInScan` (1, 3) and is not touched; the hashes are computed only for a pair that passed 1 to 4.
-  The pairs that pass go through the existing trash service in one call (DELETE-001, never
-  `permanent`), so sidecars, locks and the trash-bin guard (ADR 0030) stay one code path; their
-  results are DELETE-001's. The answer is `{"pairs": [[{"fileId", "result"}, …], …], "freed":
-  <bytes>}`, each copy file in the order sent and the bytes of the files trashed. Each copy whose
-  photo files were all trashed is added as `trashed` to the run that tagged its original and leaves
-  the scan.
+  The server takes one pair after the other: it checks a pair and moves its copy before it checks
+  the next, so no check is older than its own copy's move. A pair that passes goes through the
+  existing trash service (DELETE-001, never `permanent`), so sidecars, locks and the trash-bin guard
+  (ADR 0030) stay one code path; their results are DELETE-001's. The answer is `{"pairs":
+  [[{"fileId", "result"}, …], …], "freed": <bytes>}`, each copy file in the order sent and the bytes
+  of the files trashed. Each copy whose photo files were all trashed is added as `trashed` to the
+  run that tagged its original and leaves the scan.
 - **Refusals.** A malformed body (no pairs, a pair without copy or original, an original among the
   copy files of any pair, a copy file sent twice, more than 500 copy files) answers `400`;
   `protect_originals` answers `403 protected`; both touch nothing. Two copies of one original send
@@ -109,14 +110,16 @@ its copy moves, because the scan may be hours old.
 - **Given** an identical copy `016-IMG_3107.jpg` with a sidecar, its original tagged and unchanged
 - **When** step 2 runs
 - **Then** the copy and its sidecar are in the user's trash bin, the original and its sidecar are
-  untouched, and Nextcloud's restore puts the copy back into its selection folder
+  untouched, and Nextcloud's restore puts the copy back into its selection folder; in a request of
+  several pairs each copy moves right after its own check, before the next pair is checked
 
 ### SELFOLDERS-005.5 – An original changed after the scan keeps its copy
 
 - **Given** an identical pair whose original was rewritten after the scan with other bytes
 - **When** step 2 runs
 - **Then** the copy answers `originalChanged`, stays in place, and the end lists it under "kept …
-  their original changed since the scan"
+  their original changed since the scan"; an original that goes while an earlier pair of the request
+  is checked keeps its copy too (`originalMissing`)
 
 ### SELFOLDERS-005.6 – The hash is computed again even at the same etag
 
@@ -192,4 +195,5 @@ its copy moves, because the scan may be hours old.
 |---|---|
 | 2026-12-14 | Written from the approved mockup and the owner decisions of 2026-12-14 |
 | 2026-12-14 | Built in phase P3: the re-check order, the answer shape, an original shared by two pairs, the count while locked, the end with mixed reasons, the `sidecars` of the latest scan |
+| 2026-12-26 | Each pair is checked and moved before the next one is checked (.4, .5; data-safety review, finding 17) |
 | 2026-12-26 | What counts and unlocks comes from the open entries of all runs; copies held back are named; chunks of at most 10 (SELFOLDERS-005.13 to 005.15, ADR 0130) |

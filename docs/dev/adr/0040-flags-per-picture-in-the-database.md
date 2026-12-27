@@ -230,4 +230,4 @@ asks the same of every image a sidecar belongs to, so a refused flag never reach
 sidecars. The listing still carries folder permissions only, so the cull offers the step and takes
 it back on `notPermitted` (XMP-008.29). A `keep` id follows rule 2: for one
 the user does not reach, a restore sets no flag and a run leaves the picture where it is, whatever
-the row says (DELETE-006.14).
+the row says (DELETE-006.15).

@@ -99,7 +99,7 @@ final class RestoreService {
 	}
 
 	/**
-	 * The rows of the files that stayed beside a restored RAW, by file id; none for a file the user does not reach (DELETE-006.14).
+	 * The rows of the files that stayed beside a restored RAW, by file id; none for a file the user does not reach (DELETE-006.15).
 	 * @param list<int> $fileIds
 	 * @return array<int, FileFlag>
 	 */

@@ -37,7 +37,8 @@ The pictures come from `GET /api/v1/library/raws` (ADR 0115): done folders of th
 pair that needs one from its RAW sidecar (DELETE-003.12); a pair whose seed fails keeps its RAW and
 a toast names the count. Each run picture is the RAW and its own sidecars with `keep` naming its
 JPEG; the server moves it with `expect: rawRemovable`, reading the decisions of the RAW and its JPEG
-again right before the move.
+again right before the move and looking the JPEG up as a file: without it the RAW is the photo and
+stays (DELETE-006.14).
 
 **Owner rule (2026-12-16).** A picture marked *Keep RAW* never loses its RAW, at every layer: the
 client leaves it out of the run, the listing marks it `keepRaw`, and the server checks *Keep RAW*
@@ -154,14 +155,24 @@ and the listing answers 403 `protected`. Immich is not part of it.
   JPEG has none), and the folders are under *RAWs to decide* again; `keep` that is empty or no list
   of file ids answers 400 and restores nothing
 
-### DELETE-006.14 – A `keep` file the user does not reach keeps the RAW and tells nothing
+### DELETE-006.14 – A RAW whose JPEG is gone stays
 
-- **Given** a `keep` that names a file id the user does not reach, or a JPEG that no longer exists,
-  with any row or none
-- **When** a RAW removal, a delete-rejected run or a restore is sent with it
+- **Given** a run with a RAW picture whose JPEG was deleted or moved to another folder after the
+  start, also between the answer `noTrashBin` and the confirmed permanent delete
+- **When** the server reaches the picture
+- **Then** every file of it answers `decisionChanged`, the RAW stays in its folder and the end
+  counts it under *stayed in place*; a picture that names no JPEG stays the same way; before a
+  delete for good the JPEG is looked for on its storage again; a JPEG that cannot be checked keeps
+  the RAW as `failed`, so *Try again* takes it up. A JPEG whose content changed but that still lies
+  there does not stop the run: the run holds its file id, not its ETag
+
+### DELETE-006.15 – A `keep` file the user does not reach keeps the RAW and tells nothing
+
+- **Given** a `keep` that names a file id the user does not reach, with any row or none
+- **When** a RAW removal or a restore is sent with it
 - **Then** the run answers `decisionChanged` for the picture and moves none of its files, whatever
   the row says, so *Keep RAW* holds and nothing about another user's flag shows; the restored RAW
-  takes no flag from it, as from a file without a row
+  takes no flag from it, nor from a JPEG that is gone, as from a file without a row
 
 ## Out of scope
 
@@ -173,4 +184,5 @@ and the listing answers 403 `protected`. Immich is not part of it.
 | Date | Change |
 |---|---|
 | 2026-12-17 | Created with *RAWs to decide* and *Remove RAWs…* across folders (ADR 0114, ADR 0115). |
-| 2026-12-26 | A `keep` file the user does not reach, or that is gone, keeps the RAW; a restore takes no flag from it (.14) |
+| 2026-12-26 | A RAW whose JPEG is gone stays, at every step of the run (.14; data-safety review, finding 2) |
+| 2026-12-26 | A `keep` file the user does not reach keeps the RAW; a restore takes no flag from it, nor from one that is gone (.15) |
