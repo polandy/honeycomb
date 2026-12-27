@@ -32,6 +32,18 @@ export async function seriesRead(page: Page): Promise<void> {
 	await expect(page.getByRole('grid', { name: 'Photos' })).not.toHaveAttribute('aria-busy', 'true')
 }
 
+/** Waits until the series compare's photo sizes are those of its grid's current size (SERIES-001.27). */
+export async function compareMeasured(compare: Locator): Promise<void> {
+	const grid = compare.locator('ul.series-compare')
+	await expect.poll(() => grid.evaluate((element) => new Promise<boolean>((resolve) => {
+		const observer = new ResizeObserver(([entry]) => {
+			observer.disconnect()
+			resolve((element as HTMLElement).dataset.measured === `${entry!.contentRect.width}x${entry!.contentRect.height}`)
+		})
+		observer.observe(element)
+	}))).toBe(true)
+}
+
 /** Waits until every flag save and sidecar write sent so far has answered, as the save state marks it (XMP-008.22). */
 export async function writesSettled(page: Page): Promise<void> {
 	await expect(page.locator('.grid-toolbar .save-state')).toHaveAttribute('data-settled', 'true')
