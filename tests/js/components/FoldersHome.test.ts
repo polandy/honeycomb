@@ -22,6 +22,7 @@ function fakeHome(roots: readonly string[]) {
 		failed: ref(false),
 		updating: ref(null),
 		updateFailed: ref(false),
+		scanState: ref('done' as const),
 		withoutPhotos: ref({}),
 		shown: ref(true),
 		fromList: ref(false),

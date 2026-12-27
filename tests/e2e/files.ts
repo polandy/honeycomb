@@ -167,9 +167,9 @@ export async function exists(page: Page, path: string, owner?: string): Promise<
 	return response.status() !== 404
 }
 
-/** How many files and folders the admin's folder at `path` holds. */
-export async function entryCount(page: Page, path: string): Promise<number> {
-	const response = await page.request.fetch(`/remote.php/dav/files/${ADMIN.username}/${path}/`, { method: 'PROPFIND', headers: await apiHeaders(page, { Depth: '1' }) })
+/** How many files and folders `owner`'s folder at `path` holds, the admin's by default. */
+export async function entryCount(page: Page, path: string, owner = ADMIN.username): Promise<number> {
+	const response = await page.request.fetch(`/remote.php/dav/files/${owner}/${path}/`, { method: 'PROPFIND', headers: await apiHeaders(page, { Depth: '1' }) })
 	expect(response.status(), await response.text()).toBe(207)
 	return ((await response.text()).match(/<d:response>/g) ?? []).length - 1
 }
