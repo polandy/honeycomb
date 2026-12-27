@@ -237,6 +237,11 @@ during a task becomes an issue as above.
   miss it pulls once, saves the archive and loads it back, so the server starts from what the
   cache holds; `scripts/e2e-server.sh` runs that tag with `--pull never`
   (`scripts/test-e2e-image.sh`). Local runs keep pulling the pinned image.
+- Playwright's Nextcloud keeps its data directory, with the SQLite database, in memory
+  (`HONEYCOMB_E2E_DATA_IN_MEMORY=1`, set in `playwright.config.ts`). On disk the two large delete
+  cases made 558,000 writes (6.9 GB), in memory 14,000, and the delete of 640 pictures took 38 s
+  instead of 96 s; on a runner with a slow disk a shard ran into the job limit. A server started by
+  hand keeps its data on disk, so the numbers of `scripts/measure-*.sh` stay comparable.
 - The MariaDB and PostgreSQL images of the php-db job are pinned in `scripts/database-images.sh` and
   cached the same way (`scripts/database-image.sh`, keyed by that file); a pull in
   `scripts/database.sh` has 3 attempts of 120 s and exits 75 naming the image
