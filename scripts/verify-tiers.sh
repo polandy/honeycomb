@@ -55,10 +55,13 @@ ESLINT_INPUTS='^(eslint[^/]*|package[^/]*\.json|appinfo/info\.xml|docs/dev/lint-
 ESLINT_FILES='\.([cm]?[jt]s|[jt]sx|vue|jsonc?)$'
 ESLINT_IGNORED='^docs/dev/mockup/'
 
-# Prints the paths the branch changes against its base, committed or not, deleted and untracked ones included; fails without the base.
+# Prints the paths the branch changes against its base, committed or not, deleted and untracked ones included; fails, for the full check, without the base or for a name git quotes (", \, control characters).
 changed_paths() {
-  git -c core.quotePath=false diff --name-only --no-renames "${VERIFY_BASE:-origin/main}" -- \
-    && git -c core.quotePath=false ls-files -o --exclude-standard
+  local paths
+  paths=$(git -c core.quotePath=false diff --name-only --no-renames "${VERIFY_BASE:-origin/main}" -- \
+    && git -c core.quotePath=false ls-files -o --exclude-standard) || return 1
+  if LC_ALL=C grep -q '^"' <<<"$paths"; then return 1; fi
+  printf '%s\n' "$paths"
 }
 
 # Runs the gate tests, which only prove scripts/**; CI's changed-paths job makes the same call.
