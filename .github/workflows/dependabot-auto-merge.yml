@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 honeycomb contributors
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-# Turns on auto-merge for a Dependabot patch or minor update; the merge waits for every required check, and only while main requires the CI gate (ADR 0066).
+# Turns on auto-merge for a Dependabot patch or minor update; the merge waits for every required check, and only while main requires the CI gate, with FULL_AT_TURN=true the full set too (ADR 0066).
 name: dependabot-auto-merge
 
 on: pull_request

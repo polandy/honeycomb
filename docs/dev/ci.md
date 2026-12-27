@@ -63,6 +63,11 @@ a newer push cancels the older one. GitHub gives a fork's run no repository vari
   request's head, so a skipped one would hide a red or unfinished one of the pull request run.
   `Convention gates` runs its pull request steps there too, against `main`. `commit-order.sh` sees the
   branch name `fanin/full` there, so a Dependabot head has no exemption from it.
+- **What is tested.** Both refs test the pushed commit as it is; a pull request run tests its merge
+  with `main`. So the head must contain the current `main` at its turn; otherwise the merged tree
+  was not tested before the merge, and `main` runs everything.
+- **`fanin/train` takes joined commits only**, never the head of a single pull request: the pull
+  request steps of `Convention gates` do not run there, so its check would replace a stricter one.
 - **Nextcloud versions.** Both refs run the e2e on the oldest and the newest Nextcloud.
 
 ### The two summary checks
@@ -88,7 +93,7 @@ fails when a check named `full set` is green or skipped without the jobs behind 
 Main reuse (`scripts/ci-tree-reuse.sh`) and the release gate (`scripts/release-gate.sh`) accept a
 commit only with a green `CI gate` **and** a green `full set`. Dependabot auto-merge
 (`scripts/main-requires-gate.sh`) needs a rule on `main` for `CI gate` and, with `true`, for `full set`
-too; without them it stays off.
+too; without them it stays off. The nightly run opens its issue when either check is not green.
 
 ## CI images
 

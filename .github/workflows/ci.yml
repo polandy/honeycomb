@@ -669,7 +669,7 @@ jobs:
 
   nightly-issue:
     name: nightly run issue
-    needs: [gate]
+    needs: [gate, full-set]
     if: always() && github.event_name == 'schedule'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -689,5 +689,6 @@ jobs:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           COMMIT_SHA: ${{ github.sha }}
           EVENT: ${{ github.event_name }}
-          GATE: ${{ needs.gate.result }}
+          # The first of `CI gate` and `full set` that did not succeed, else success.
+          GATE: ${{ needs.gate.result == 'success' && needs.full-set.result || needs.gate.result }}
         run: scripts/nightly-issue.sh "$EVENT" "$GATE"

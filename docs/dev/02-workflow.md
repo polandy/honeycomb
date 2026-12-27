@@ -333,8 +333,9 @@ commit body, word for word. So:
   `true` the costly jobs run on a push to `fanin/full` or `fanin/train` instead of a pull request run,
   and the merge needs both checks. The values and the order to switch on: [`ci.md`](ci.md).
 - Jobs whose paths a pull request does not touch are skipped (`scripts/ci-changes.sh`); the
-  required check is `CI gate`, which treats a skip as passed. Every PHP path, tests and
-  config included, runs the full e2e matrix (owner 2026-12-07). Decisions: `adr/README.md`.
+  required check is `CI gate`, which treats a skip as passed, and `full set` once the ruleset asks
+  for it ([`ci.md`](ci.md)). Every PHP path, tests and config included, runs the full
+  e2e matrix (owner 2026-12-07). Decisions: `adr/README.md`.
 - **Which Nextcloud runs where.** A pull request runs the e2e shards on the newest supported
   Nextcloud only. The oldest is tested by the nightly scheduled run (`ci.yml`, 02:47 UTC, both
   versions, everything), by every push to `main` that cannot reuse an earlier run, by a push to
@@ -354,11 +355,11 @@ commit body, word for word. So:
   `fanin/full` that touches no app path, and in a pull request run that leaves the costly jobs to
   the merge turn ([`ci.md`](ci.md)).
 - **A red nightly run opens an issue.** The job `nightly run issue` (scheduled runs only, the one
-  job with `issues: write`) runs `scripts/nightly-issue.sh`: when `CI gate` did not succeed it
-  opens the issue *Nightly CI run failed* (label `nightly-red`), or comments on the open one, with
-  the run link, the commit and the failed jobs; the next green nightly run comments and closes it.
-  A `gh` error turns the job red. The nightly run has its own concurrency group, so a push to
-  `main` cannot cancel it while it waits.
+  job with `issues: write`) runs `scripts/nightly-issue.sh`: when `CI gate` or `full set` did not
+  succeed it opens the issue *Nightly CI run failed* (label `nightly-red`), or comments on the open
+  one, with the run link, the commit and the failed jobs; the next green nightly run comments and
+  closes it. A `gh` error turns the job red. The nightly run has its own concurrency group, so a
+  push to `main` cannot cancel it while it waits.
 - **The release pull request can run light.** With `FULL_AT_TURN` set to `release` or `true`, the first
   attempt of its `pull_request` run has only the cheap jobs, and `CI gate` and `full set` are red; the
   full set runs by `gh run rerun <run id>` of that run when a release is wanted
