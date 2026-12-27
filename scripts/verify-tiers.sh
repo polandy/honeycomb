@@ -67,7 +67,7 @@ changed_paths() {
 # Runs the gate tests, which only prove scripts/**; CI's changed-paths job makes the same call.
 gate_tests_step() {
   local changed
-  if [ "$1" = full ] || ! changed=$(changed_paths) || [[ $(scripts/ci-changes.sh <<<"$changed") == *scripts=true* ]]; then
+  if [ "$1" = full ] || ! changed=$(changed_paths) || [[ $(LC_ALL=C scripts/ci-changes.sh <<<"$changed") == *scripts=true* ]]; then
     step "gate tests" scripts/gate-tests.sh
   else
     skip "gate tests"
@@ -90,7 +90,7 @@ eslint_step() {
     parallel_step "eslint (all files)" "${eslint[@]}"
     return
   fi
-  mapfile -t files < <(eslint_files <<<"$changed")
+  LC_ALL=C mapfile -t files < <(eslint_files <<<"$changed")
   if [ "${#files[@]}" -eq 0 ]; then
     skip "eslint (no changed file to lint)"
   else
