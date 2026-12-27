@@ -35,13 +35,14 @@ final class SidecarWriter {
 		private StatsService $stats,
 		private StorageFreshness $freshness,
 		private FileAudit $audit,
+		private MemberEtags $memberEtags,
 	) {
 	}
 
 	/**
-	 * Saves each sidecar, counts the saves and reports each, in the order sent.
+	 * Saves each sidecar, records its ETag for its members, counts the saves and reports each, in the order sent.
 	 * @param array<array-key, mixed> $sidecars
-	 * @return list<array{result: SidecarResult, fileId?: int, etag?: string, size?: int|float, mtime?: int}>
+	 * @return list<array{result: SidecarResult, fileId?: int, etag?: string, size?: int|float, mtime?: int, recorded?: list<int>}>
 	 * @throws InvalidRequestException for a malformed request; nothing is written
 	 */
 	public function save(IUser $user, array $sidecars): array {
@@ -53,8 +54,28 @@ final class SidecarWriter {
 		$results = array_map(function (ExistingSidecar|NewSidecar $sidecar) use ($user, $userFolder, $images, &$written, &$counts): array {
 			return $this->saveOne($user->getUID(), $userFolder, $images, $sidecar, $written, $counts);
 		}, $sidecars);
+		$results = $this->recorded($user, $sidecars, $results);
 		$this->stats->countSidecars($user, $written, ...$counts);
 		return $results;
+	}
+
+	/**
+	 * The results after recording the new ETags; a saved sidecar with members names those recorded (XMP-002.21).
+	 * @param list<ExistingSidecar|NewSidecar> $sidecars
+	 * @param list<array{result: SidecarResult, fileId?: int, etag?: string, size?: int|float, mtime?: int}> $results
+	 * @return list<array{result: SidecarResult, fileId?: int, etag?: string, size?: int|float, mtime?: int, recorded?: list<int>}>
+	 */
+	private function recorded(IUser $user, array $sidecars, array $results): array {
+		$etags = [];
+		foreach ($results as $index => $result) {
+			if (isset($result['etag'])) {
+				$etags = array_fill_keys($sidecars[$index]->members, $result['etag']) + $etags;
+			}
+		}
+		$recorded = $this->memberEtags->record($user, $etags);
+		return array_map(static fn (array $result, ExistingSidecar|NewSidecar $sidecar): array => isset($result['etag']) && $sidecar->members !== []
+			? $result + ['recorded' => array_values(array_intersect($sidecar->members, $recorded))]
+			: $result, $results, $sidecars);
 	}
 
 	/**
@@ -173,7 +194,7 @@ final class SidecarWriter {
 	}
 
 	/**
-	 * Whether the user may update every image of a sidecar, as one shared alone and read only denies (XMP-002.21).
+	 * Whether the user may update every image of a sidecar, as one shared alone and read only denies (XMP-002.22).
 	 * @param list<File> $images
 	 */
 	private static function allUpdateable(array $images): bool {

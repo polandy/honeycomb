@@ -10,7 +10,9 @@ namespace OCA\Honeycomb\Tests\Service;
 use OCA\Honeycomb\Service\Files\StorageFreshness;
 use OCA\Honeycomb\Service\Files\UserFolderResolver;
 use OCA\Honeycomb\Service\Files\UserPhotos;
+use OCA\Honeycomb\Service\Sidecar\MemberEtags;
 use OCA\Honeycomb\Service\Sidecar\SidecarWriter;
+use OCP\Constants;
 use OCP\Files\Cache\ICache;
 use OCP\Files\Cache\ICacheEntry;
 use OCP\Files\Cache\IScanner;
@@ -28,9 +30,12 @@ use Psr\Log\LoggerInterface;
 trait FakeSidecarFolder {
 	use StatsFixture;
 	use RecordsAudit;
+	use FakeFileIdSearch;
 
 	private const string FOLDER = '/alice/files/Photos';
 	private const int NEW_ID = 99;
+	private const int RAW_ID = 1;
+	private const int JPEG_ID = 2;
 
 	/** @var array<string, string> bytes by name in the folder */
 	private array $disk = ['IMG_0001.NEF' => 'raw', 'IMG_0001.NEF.xmp' => 'old', 'IMG_0002.JPG' => 'jpeg'];
@@ -60,6 +65,10 @@ trait FakeSidecarFolder {
 	private array $behindCache = [];
 	/** What asking the storage whether a file changed throws. */
 	private ?\Throwable $storageFailure = null;
+	/** The flag rows a save records its sidecars' ETags on. */
+	private ?FakeFlagStore $flagStore = null;
+	/** What the members' folder permits. */
+	private int $folderPermissions = Constants::PERMISSION_ALL;
 	/** @var list<string> the internal paths the storage rescanned */
 	private array $scans = [];
 
@@ -72,7 +81,7 @@ trait FakeSidecarFolder {
 	/** A file of the folder as `OCP\Files` gives it now: its ETag follows its bytes; `$listed` from a listing, which adds UPDATE to a file shared alone. */
 	private function node(string $name, Folder $folder, bool $listed = false): File {
 		$file = $this->createStub(File::class);
-		$file->method('getId')->willReturn($name === 'IMG_0001.NEF.xmp' ? 9 : self::NEW_ID);
+		$file->method('getId')->willReturn(['IMG_0001.NEF.xmp' => 9, 'IMG_0001.NEF' => self::RAW_ID, 'IMG_0002.JPG' => self::JPEG_ID][$name] ?? self::NEW_ID);
 		$file->method('getName')->willReturn($name);
 		$file->method('getPath')->willReturn(self::FOLDER . "/$name");
 		$file->method('getMimetype')->willReturn(str_ends_with($name, '.xmp') || !str_contains($name, '.') ? 'application/octet-stream' : 'image/jpeg');
@@ -93,7 +102,9 @@ trait FakeSidecarFolder {
 			$this->written($name);
 			$this->events[] = "put $name";
 		});
-		$file->method('isUpdateable')->willReturn($listed || !in_array($name, $this->readOnly, true));
+		$updateable = $listed || !in_array($name, $this->readOnly, true);
+		$file->method('isUpdateable')->willReturn($updateable);
+		$file->method('getPermissions')->willReturn($updateable ? Constants::PERMISSION_ALL : Constants::PERMISSION_READ);
 		$file->method('getParent')->willReturn($folder);
 		$file->method('getStorage')->willReturn($this->storage());
 		$file->method('getInternalPath')->willReturn("files/Photos/$name");
@@ -152,6 +163,7 @@ trait FakeSidecarFolder {
 	private function writer(?LoggerInterface $logger = null, string $nodeNamed = 'IMG_0001.NEF.xmp'): SidecarWriter {
 		$folder = $this->createStub(Folder::class);
 		$folder->method('getPath')->willReturn(self::FOLDER);
+		$folder->method('getPermissions')->willReturnCallback(fn (): int => $this->folderPermissions);
 		$folder->method('getStorage')->willReturn($this->storage());
 		$folder->method('getInternalPath')->willReturn('files/Photos');
 		$folder->method('isCreatable')->willReturnCallback(fn (): bool => $this->creatable);
@@ -191,9 +203,18 @@ trait FakeSidecarFolder {
 			}
 			return $this->node($name, $folder);
 		});
+		$members = fn (int $id): ?Node => match ($id) {
+			self::RAW_ID => $this->node('IMG_0001.NEF', $folder),
+			self::JPEG_ID => $this->node('IMG_0002.JPG', $folder),
+			default => null,
+		};
+		$userFolder->method('search')->willReturnCallback(self::fileIdSearch($members));
 		$root = $this->createStub(IRootFolder::class);
 		$root->method('getUserFolder')->willReturnMap([['alice', $userFolder]]);
-		return new SidecarWriter(new UserPhotos(new UserFolderResolver($root)), $logger ?? $this->createStub(LoggerInterface::class), $this->stats(), new StorageFreshness(), $this->fileAudit());
+		$photos = new UserPhotos(new UserFolderResolver($root));
+		$logger ??= $this->createStub(LoggerInterface::class);
+		$this->flagStore ??= new FakeFlagStore();
+		return new SidecarWriter($photos, $logger, $this->stats(), new StorageFreshness(), $this->fileAudit(), new MemberEtags($this->flagStore, $photos, $logger));
 	}
 
 	/** A valid XMP packet that differs by its `$label`. */

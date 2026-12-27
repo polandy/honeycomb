@@ -41,7 +41,7 @@ ADR 0054 moved the rows into `honeycomb_decisions`, the decision table that the 
   60,000, stores whole states in one transaction and answers `{"saved": [...], "skipped":
   [{"fileId", "reason"}]}`: `notFound` for an id the user does not reach as a photo, `notPermitted`
   for a file whose folder lacks UPDATE or CREATE or that itself lacks UPDATE, as one shared alone
-  and read only does (XMP-008.28). The last save wins.
+  and read only does (XMP-008.29). The last save wins.
 - The save takes any file the user reaches, also outside the open folder set: the loupe's group view
   flags similar photos in sibling and parent folders through it, each member's whole state with the
   counts, and takes a step back the same way (LOUPE-005). It writes the rows only; with
@@ -499,4 +499,4 @@ Bulk changes (GRID-003), decisions in the loupe (LOUPE-002), undo (KEYS-001), XM
 | 2026-12-06 | A save of *unflagged* removes the row; `cleanup --unflagged` removes the stored ones (.47, .48) |
 | 2026-12-17 | Release acceptance 0.16.0 S6: a flag save carries the page's save order, so a late save never overwrites a newer one of the same page (.51, ADR 0116) |
 | 2026-12-20 | The loupe's group view saves the flags of similar photos outside the open folder set (LOUPE-005.13–.18) |
-| 2026-12-26 | A save, a take-over and a sidecar ETag also need UPDATE on the file itself (.24, XMP-008.28) |
+| 2026-12-26 | A save, a take-over and a sidecar ETag also need UPDATE on the file itself (.24, XMP-008.29) |

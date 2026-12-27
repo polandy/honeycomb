@@ -195,7 +195,7 @@ final class UserPhotosTest extends TestCase {
 		$this->assertArrayNotHasKey(8, $reach->rateable);
 	}
 
-	// spec: XMP-008.28
+	// spec: XMP-008.29
 	public function testAFileSharedReadOnlyIsReachedButNotRateableInAFolderWithEveryRight(): void {
 		$parent = $this->folder('');
 		$photos = $this->photos(
@@ -208,7 +208,7 @@ final class UserPhotosTest extends TestCase {
 		$this->assertSame([7, 8, 9], $photos->photos($this->user(), [7, 8, 9]));
 	}
 
-	// spec: XMP-008.28
+	// spec: XMP-008.29
 	public function testAWritableFileInAReadOnlyFolderIsNotRateable(): void {
 		$photos = $this->photos($this->file(7, '/P/A.JPG', parent: $this->folder('/P', permissions: Constants::PERMISSION_READ)));
 

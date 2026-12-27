@@ -192,7 +192,7 @@ final class FlagServiceTest extends TestCase {
 		$this->assertSame(['saved' => [7], 'skipped' => [['fileId' => 8, 'reason' => 'notPermitted']]], $answer->jsonSerialize());
 	}
 
-	// spec: DECISIONS-001.24, XMP-008.28
+	// spec: DECISIONS-001.24, XMP-008.29
 	public function testAFileSharedReadOnlyKeepsTheOwnersRowOnEveryFlagWrite(): void {
 		$picked = new FileFlag(7, Flag::Picked, true, 100);
 		$this->store->rows[7] = $picked;

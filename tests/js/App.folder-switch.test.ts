@@ -26,8 +26,8 @@ const ALPS_ENTRIES = [listingEntry(11, '/Photos/Alps/IMG_5.JPG'), listingEntry(1
 /** How the sidecar save answers: saved, refused by the server, or not reaching it. */
 type Answer = 'saved' | 'failed' | 'gone'
 
-/** The app on /Photos with Alps and Trip in the tree, Trip open in the cull, and sidecar saves answered as `answer` says. */
-async function openTrip(answer: Answer = 'saved', props: Record<string, unknown> = {}) {
+/** The app on /Photos with Alps and Trip in the tree, Trip open in the cull, sidecar saves answered as `answer` says and no sidecar read before `read`. */
+async function openTrip(answer: Answer = 'saved', props: Record<string, unknown> = {}, read: Promise<void> = Promise.resolve()) {
 	const saves: SidecarSaveItem[][] = []
 	const listed: string[] = []
 	const scheduler = fakeScheduler()
@@ -46,6 +46,10 @@ async function openTrip(answer: Answer = 'saved', props: Record<string, unknown>
 		schedule: scheduler.schedule,
 		sidecars: {
 			...saved,
+			lookupXmpCache: async () => {
+				await read
+				return []
+			},
 			saveSidecars: async (items: readonly SidecarSaveItem[]): Promise<SidecarSaveAnswer[]> => {
 				saves.push([...items])
 				if (answer === 'gone') {
@@ -75,6 +79,9 @@ async function select(wrapper: App, path: string) {
 	wrapper.findComponent(BrowseTree).vm.$emit('select', path)
 	await flushPromises()
 }
+
+/** Whether the browser would ask before the page is left. */
+const asksToLeave = () => !window.dispatchEvent(new Event('beforeunload', { cancelable: true }))
 
 /** Each save's sidecars, by path for a new one and by file ID for an existing one. */
 const written = (saves: SidecarSaveItem[][]) => saves.map((items) => items.map((item) => 'path' in item ? item.path : item.fileId))
@@ -112,6 +119,44 @@ describe('App: a folder switch writes waiting sidecars', () => {
 		expect(dialog(wrapper).exists()).toBe(false)
 		expect(listed).toEqual(['/Photos/Alps'])
 		expect(openSet(wrapper)).toEqual(ALPS)
+	})
+
+	// spec: XMP-008.19, XMP-008.24
+	it('writes a rating given before the sidecars were read, then opens the other folder', async () => {
+		let answer: () => void = () => undefined
+		const { wrapper, saves, listed } = await openTrip('saved', {}, new Promise<void>((resolve) => (answer = resolve)))
+		await press('ArrowRight')
+		expect(asksToLeave()).toBe(false)
+		await press('5')
+		expect(asksToLeave()).toBe(true)
+
+		await select(wrapper, '/Photos/Alps')
+		expect(listed).toEqual([])
+		answer()
+		await flushPromises()
+
+		expect(written(saves)).toEqual([['/Trip/B/IMG_2.JPG.xmp']])
+		expect(dialog(wrapper).exists()).toBe(false)
+		expect(openSet(wrapper)).toEqual(ALPS)
+		expect(asksToLeave()).toBe(false)
+	})
+
+	// spec: XMP-008.24
+	it('writes a rating given before the sidecars were read when the folder picker opens another folder set', async () => {
+		let answer: () => void = () => undefined
+		const { wrapper, saves } = await openTrip('saved', {}, new Promise<void>((resolve) => (answer = resolve)))
+		await press('ArrowRight')
+		await press('5')
+
+		await openCull(wrapper, ALPS, ALPS_ENTRIES)
+		expect(openSet(wrapper)).toEqual(TRIP)
+		answer()
+		await flushPromises()
+		expect(openSet(wrapper)).toEqual(ALPS)
+		await press('ArrowRight')
+		await press('3')
+
+		expect(written(saves)).toEqual([['/Trip/B/IMG_2.JPG.xmp']])
 	})
 
 	// spec: XMP-008.24

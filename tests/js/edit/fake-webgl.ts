@@ -68,10 +68,12 @@ export interface Faults {
 	readonly maxTexture?: number
 	/** The longest edge of the picture the device draws, whatever the canvas is set to. */
 	readonly maxDrawing?: number
+	/** The most pixels of that picture; a larger one keeps its shape, as in Chromium. */
+	readonly maxDrawingArea?: number
 }
 
 /** A canvas with a WebGL2 context that draws nothing and records everything. */
-export function fakeWebGl({ broken = 'no such word', failsToLink = false, lossesInCompile = 0, maxTexture = 8192, maxDrawing = Infinity }: Faults = {}): FakeWebGl {
+export function fakeWebGl({ broken = 'no such word', failsToLink = false, lossesInCompile = 0, maxTexture = 8192, maxDrawing = Infinity, maxDrawingArea = Infinity }: Faults = {}): FakeWebGl {
 	const canvas = document.createElement('canvas')
 	const textures = new Set<object>()
 	const programs = new Map<object, Shader[]>()
@@ -113,6 +115,8 @@ export function fakeWebGl({ broken = 'no such word', failsToLink = false, losses
 		fences.clear()
 		target = null
 	}
+	/** An edge of the buffer the device draws into; the browser cuts it without an error. */
+	const bufferEdge = (edge: number) => Math.min(maxDrawing, maxDrawingArea === Infinity ? Infinity : Math.floor(edge * Math.min(1, Math.sqrt(maxDrawingArea / (canvas.width * canvas.height)))))
 	const gl: Partial<Record<keyof WebGL2RenderingContext, unknown>> = {
 		TEXTURE_2D: 1,
 		TEXTURE0: 100,
@@ -145,10 +149,10 @@ export function fakeWebGl({ broken = 'no such word', failsToLink = false, losses
 		SIGNALED: 27,
 		UNSIGNALED: 28,
 		get drawingBufferWidth() {
-			return Math.min(maxDrawing, viewports.at(-1)?.[2] ?? 0)
+			return bufferEdge(canvas.width)
 		},
 		get drawingBufferHeight() {
-			return Math.min(maxDrawing, viewports.at(-1)?.[3] ?? 0)
+			return bufferEdge(canvas.height)
 		},
 		enable: (capability: number) => void (isScissored ||= capability === 22),
 		disable: (capability: number) => void (isScissored &&= capability !== 22),
@@ -205,7 +209,8 @@ export function fakeWebGl({ broken = 'no such word', failsToLink = false, losses
 		uniform1i: set,
 		uniform2f: set,
 		uniform3f: set,
-		viewport: (...area: number[]) => viewports.push(area),
+		// Adding 0 turns -0, which WebGL does not know, into 0.
+		viewport: (...area: number[]) => viewports.push(area.map((value) => value + 0)),
 		drawArrays: () => {
 			draws.push(new Map(uniforms))
 			scissors.push(isScissored ? area : null)

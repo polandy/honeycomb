@@ -226,8 +226,8 @@ A single file shared read only is mounted in a folder of the recipient's own, wh
 right, so the folder check of rules 3 and 4 let the recipient overwrite the owner's flag. A write
 now also needs UPDATE on the file itself; CREATE stays a right of the folder. The sidecar save
 asks the same of every image a sidecar belongs to, so a refused flag never reaches a sidecar
-(XMP-002.21); that costs one lookup per sidecar, and one folder listing per save for shared
+(XMP-002.22); that costs one lookup per sidecar, and one folder listing per save for shared
 sidecars. The listing still carries folder permissions only, so the cull offers the step and takes
-it back on `notPermitted` (XMP-008.28). A `keep` id follows rule 2: for one
+it back on `notPermitted` (XMP-008.29). A `keep` id follows rule 2: for one
 the user does not reach, a restore sets no flag and a run leaves the picture where it is, whatever
 the row says (DELETE-006.14).

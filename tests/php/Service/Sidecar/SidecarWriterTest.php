@@ -135,7 +135,7 @@ final class SidecarWriterTest extends TestCase {
 	}
 
 	/** @param list<string> $readOnly */
-	// spec: XMP-002.21
+	// spec: XMP-002.22
 	#[DataProvider('newSidecarsOfReadOnlyImages')]
 	public function testNoSidecarIsCreatedForAnImageTheUserMayNotUpdate(array $readOnly, string $path): void {
 		$this->disk['IMG_0001.jpg'] = 'jpeg';
@@ -148,7 +148,7 @@ final class SidecarWriterTest extends TestCase {
 		$this->assertArrayNotHasKey(basename($path), $this->disk);
 	}
 
-	// spec: XMP-002.21
+	// spec: XMP-002.22
 	public function testAnExistingSidecarOfAnImageTheUserMayNotUpdateKeepsItsBytes(): void {
 		$this->readOnly = ['IMG_0001.NEF'];
 
@@ -158,7 +158,7 @@ final class SidecarWriterTest extends TestCase {
 		$this->assertSame('old', $this->disk['IMG_0001.NEF.xmp']);
 	}
 
-	// spec: XMP-002.21
+	// spec: XMP-002.22
 	public function testAnExistingSharedSidecarOfAReadOnlyImageKeepsItsBytes(): void {
 		$this->readOnly = ['IMG_0001.NEF'];
 
@@ -168,7 +168,7 @@ final class SidecarWriterTest extends TestCase {
 		$this->assertSame('old', $this->disk['IMG_0001.xmp']);
 	}
 
-	// spec: XMP-002.21
+	// spec: XMP-002.22
 	public function testAFileNamedLikeTheBaseNameDoesNotHideAReadOnlyImage(): void {
 		$this->disk['IMG_0001'] = 'notes';
 		$this->readOnly = ['IMG_0001.NEF'];
@@ -199,7 +199,7 @@ final class SidecarWriterTest extends TestCase {
 		$this->assertArrayNotHasKey('IMG_0001.xmp', $this->disk);
 	}
 
-	// spec: XMP-002.21
+	// spec: XMP-002.22
 	public function testAnExistingSidecarWithoutAnImageIsSaved(): void {
 		$this->disk = ['IMG_0001.NEF.xmp' => 'old', 'IMG_0002.JPG' => 'jpeg'];
 		$this->readOnly = ['IMG_0002.JPG'];
@@ -207,7 +207,7 @@ final class SidecarWriterTest extends TestCase {
 		$this->assertSame([SidecarResult::Saved], $this->resultsOf($this->writer()->save($this->user(), [$this->existing('new')])));
 	}
 
-	// spec: XMP-002.21
+	// spec: XMP-002.22
 	public function testAFolderIsListedOnceForAllSharedSidecarsOfASave(): void {
 		$results = $this->writer()->save($this->user(), [$this->created('a', '/Photos/IMG_0001.xmp'), $this->created('b', '/Photos/IMG_0002.xmp')]);
 

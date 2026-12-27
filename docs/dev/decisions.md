@@ -2443,3 +2443,9 @@ these changes; a changed line below is marked *(changed by the owner review)*.
   write-back to sidecars stays tied to the setting. No delete or rename listeners: the file id
   survives a rename and the daily sweep handles deletions (`docs/dev/state-matrix.md`, review
   2026-12-02 A5, owner decision 4).
+- 2026-12-27: No transaction reads before its first write. On SQLite one that read first fails at
+  once with "database is locked", without the busy wait, when another request wrote in between; one
+  that starts with a write waits. Ways out: update and insert only what matched nothing, delete by
+  a condition instead of by ids read before, or start with a delete the change needs anyway, then
+  read. No retry, no longer timeout. The start of a selection folders scan does this
+  (SELFOLDERS-002.37); `ProbesWriteLock` tests it.

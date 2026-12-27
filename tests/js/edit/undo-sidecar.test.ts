@@ -193,6 +193,25 @@ describe('undo of a saved edit after another write', () => {
 		expect(at.text(JPG)).toBe(rated(RATED))
 	})
 
+	// spec: EDIT-004.13, XMP-003.61
+	it('leaves another program\'s rating when a rating is undone in the same save', async () => {
+		const { at, put, save, context, rate } = app({ [JPG]: RATED })
+		await rate(LONE, 4)
+		const { before, traces } = await save(LONE, writeOf(null), writeOf(exposed(1)))
+		const savesBefore = at.saves.length
+		at.beforeNextSave(() => put(JPG, at.text(JPG).replace('xmp:Rating="4"', 'xmp:Rating="5"')))
+
+		const [undone] = await Promise.all([
+			at.sync.write([LONE], () => ({ ...UNDECIDED, rating: 3 }), ['rating'], undefined, undefined, () => ({ ...UNDECIDED, rating: 4 })),
+			context.write([{ picture: LONE, edit: before, takesBack: traces }]),
+		])
+
+		// The refused save and the one merged over the other program's.
+		expect(at.saves).toHaveLength(savesBefore + 2)
+		expect(at.text(JPG)).toBe(rated(RATED))
+		expect(undone).toMatchObject({ written: 0, failed: [{ stated: { rating: 5 } }] })
+	})
+
 	// spec: EDIT-004.13
 	it('keeps a setting changed elsewhere, shows it, and keeps it through redo', async () => {
 		const { at, put, save, run, context } = app({ [JPG]: RATED })
