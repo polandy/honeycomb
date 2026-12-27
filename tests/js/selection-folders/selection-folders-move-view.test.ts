@@ -9,6 +9,7 @@ import type { ToastAction } from '../../../src/shared/toast.ts'
 
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it } from 'vitest'
+import { defineComponent } from 'vue'
 import { SelectionFoldersView, useSelectionFolders } from '../../../src/selection-folders/register.ts'
 import { useJobs } from '../../../src/shared/jobs.ts'
 import { copyFacts, latest, member, scanStatus } from './selection-folders-fixtures.ts'
@@ -38,7 +39,7 @@ function runOf(resolved = true, copies = false): TagRun {
 
 interface Toasted { readonly text: string, readonly error: boolean, readonly action: ToastAction | null, readonly details: readonly string[] }
 
-function setup(options: { run?: TagRun, scan?: LatestScan, results?: Record<number, string>, empty?: number[], protectedOriginals?: boolean, folderFails?: unknown, rewritten?: boolean, listed?: Record<string, readonly string[]> } = {}) {
+function setup(options: { run?: TagRun, scan?: LatestScan, results?: Record<number, string>, empty?: number[], protectedOriginals?: boolean, folderFails?: unknown, rewritten?: boolean, listed?: Record<string, readonly string[]>, truncated?: boolean } = {}) {
 	const moved: MoveRequestFile[][][] = []
 	const trashed: number[] = []
 	const toasts: Toasted[] = []
@@ -85,7 +86,7 @@ function setup(options: { run?: TagRun, scan?: LatestScan, results?: Record<numb
 	}
 	const seams: TaggingSeams = {
 		sidecars: { read: async () => Promise.reject(new Error('unused')), writeTags: async () => Promise.reject(new Error('unused')) },
-		list: async (path) => (options.listed?.[path] ?? []).map((name, at) => ({ fileId: 900 + at, path: `${path}/${name}`, mtime: 1, mime: 'image/jpeg', size: 1, etag: 'e' })) as never,
+		list: async (path) => ({ truncated: options.truncated ?? false, entries: (options.listed?.[path] ?? []).map((name, at) => ({ fileId: 900 + at, path: `${path}/${name}`, mtime: 1, mime: 'image/jpeg', size: 1, etag: 'e' })) as never }),
 		pairing: () => ({ rawExtensions: ['dng'], renderedExtensions: ['jpg'], folderMode: { kind: 'same-folder' } }),
 		writable: () => true,
 		toast: {
@@ -98,10 +99,16 @@ function setup(options: { run?: TagRun, scan?: LatestScan, results?: Record<numb
 	return { api, seams, moved, trashed, toasts, opened, started, reads: () => reads }
 }
 
+/** A folder tree that offers one folder, `/Trips/Chosen`, to choose. */
+const FolderTreeStub = defineComponent({
+	emits: ['toggle'],
+	template: '<button type="button" @click="$emit(\'toggle\', \'/Trips/Chosen\')">pick</button>',
+})
+
 async function mountView(fixture: ReturnType<typeof setup>) {
 	const module = useSelectionFolders(useJobs(), async () => [], fixture.api, fixture.seams)
 	module.open()
-	const wrapper = mount(SelectionFoldersView, { props: { module, listFolders: async () => [] }, attachTo: document.body })
+	const wrapper = mount(SelectionFoldersView, { props: { module, listFolders: async () => [] }, global: { stubs: { FolderTree: FolderTreeStub } }, attachTo: document.body })
 	await flushPromises()
 	return { wrapper, module }
 }
@@ -253,6 +260,23 @@ describe('the move', () => {
 		expect(document.body.querySelector('[data-move-picker]')).not.toBeNull()
 		expect(fixture.moved).toEqual([])
 	})
+
+	// spec: SELFOLDERS-006.14
+	it('says nothing on taken names while no line has a target, and checks them after the choice', async () => {
+		const noOriginals = scanned()
+		const { wrapper } = await mountView(setup({ scan: { ...noOriginals, folders: noOriginals.folders.map((folder) => ({ ...folder, originals: [] })) }, listed: { '/Trips/Chosen': ['IMG_9.jpg'] } }))
+		await buttonIn(wrapper.element, 'Move into trip folders…')!.click()
+		await flushPromises()
+		const names = () => document.body.querySelector('[data-move-names]')!.textContent.trim()
+
+		expect(names()).toBe('')
+		await buttonIn(document.body, 'Choose another folder…')!.click()
+		await flushPromises()
+		await buttonIn(document.body, 'pick')!.click()
+		await flushPromises()
+
+		expect(names()).toBe('1 name is already taken in the trip folders. That photo stays where it is.')
+	})
 })
 
 describe('the move of edited and DNG only copies', () => {
@@ -343,6 +367,39 @@ describe('the move of edited and DNG only copies', () => {
 		expect(names()).toBe('2 names are already taken in the trip folders. Those photos stay where they are.')
 		await tick('[data-move-copy="3"]')
 		expect(names()).toBe('1 name is already taken in the trip folders. That photo stays where it is.')
+	})
+
+	// spec: SELFOLDERS-006.14
+	it('reads the names again in the folder the user chooses instead', async () => {
+		await confirming({ listed: { '/Trips/Chosen': ['018-IMG_3355.jpg', '019-IMG_3410.jpg'] } })
+		expect(names()).toBe('No name is taken in the trip folders.')
+
+		await press('Choose another folder…')
+		await press('pick')
+
+		expect(document.body.querySelector('[data-move-line]')!.textContent).toContain('2 into Trips/Chosen')
+		expect(names()).toBe('2 names are already taken in the trip folders. Those photos stay where they are.')
+	})
+
+	// spec: SELFOLDERS-006.14
+	it('says it could not check when the listing of a target folder was cut short', async () => {
+		await confirming({ truncated: true })
+
+		expect(names()).toBe('Could not check the names in the trip folders. A photo whose name is taken stays where it is.')
+	})
+
+	// spec: SELFOLDERS-006.15
+	it('keeps the room of the counts with every copy ticked while a tick lowers them', async () => {
+		await confirming()
+		const reserved = () => [...document.body.querySelectorAll('[role="dialog"] [data-widest]')].map((part) => part.getAttribute('data-widest'))
+		const all = ['2 into Photos', '1 into Trips/2009 Asia', 'Move 3 photos']
+		expect(reserved()).toEqual(all)
+
+		await tick('[data-move-class="edited"]')
+		await tick('[data-move-class="dng-only"]')
+
+		expect(buttonIn(document.body, 'Move 1 photo')).toBeDefined()
+		expect(reserved()).toEqual(all)
 	})
 
 	// spec: SELFOLDERS-006.5

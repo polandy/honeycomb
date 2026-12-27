@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import type { FolderNames } from '../../../src/selection-folders/taken-names.ts'
 import type { MovePhoto } from '../../../src/selection-folders/trip-move-plan.ts'
 
 import { describe, expect, it } from 'vitest'
@@ -41,7 +42,7 @@ describe('useTakenNames', () => {
 		const asked: string[] = []
 		const names = useTakenNames(async (folder) => {
 			asked.push(folder)
-			return [`${folder}/a.jpg`]
+			return { names: [`${folder}/a.jpg`], complete: true }
 		}, () => {})
 
 		const reading = names.read(['/Trips', '/Trips', '/Other'])
@@ -57,7 +58,7 @@ describe('useTakenNames', () => {
 	it('keeps the names of the folders it could read and says when one could not be read', async () => {
 		const failure = new Error('403')
 		const errors: unknown[] = []
-		const names = useTakenNames(async (folder) => (folder === '/Other' ? Promise.reject(failure) : [`${folder}/a.jpg`]), (error) => errors.push(error))
+		const names = useTakenNames(async (folder) => (folder === '/Other' ? Promise.reject(failure) : { names: [`${folder}/a.jpg`], complete: true }), (error) => errors.push(error))
 
 		await names.read(['/Trips', '/Other'])
 
@@ -67,15 +68,27 @@ describe('useTakenNames', () => {
 	})
 
 	// spec: SELFOLDERS-006.14
+	it('does not claim to know the names of a folder whose listing was cut short, but keeps those it got', async () => {
+		const errors: unknown[] = []
+		const names = useTakenNames(async (folder) => ({ names: [`${folder}/a.jpg`], complete: folder !== '/Huge' }), (error) => errors.push(error))
+
+		await names.read(['/Trips', '/Huge'])
+
+		expect(names.state.value).toBe('unknown')
+		expect(names.listed.value).toEqual(new Set(['/Trips/a.jpg', '/Huge/a.jpg']))
+		expect(errors).toEqual([])
+	})
+
+	// spec: SELFOLDERS-006.14
 	it('ignores the late answer for a target the user has changed', async () => {
-		const answers = new Map<string, (names: string[]) => void>()
+		const answers = new Map<string, (names: FolderNames) => void>()
 		const names = useTakenNames((folder) => new Promise((resolve) => answers.set(folder, resolve)), () => {})
 
 		const first = names.read(['/Old'])
 		const second = names.read(['/New'])
-		answers.get('/New')!(['/New/a.jpg'])
+		answers.get('/New')!({ names: ['/New/a.jpg'], complete: true })
 		await second
-		answers.get('/Old')!(['/Old/a.jpg'])
+		answers.get('/Old')!({ names: ['/Old/a.jpg'], complete: true })
 		await first
 
 		expect(names.state.value).toBe('known')

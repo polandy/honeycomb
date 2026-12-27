@@ -5,6 +5,7 @@ import type { Locator, Page, TestInfo } from '@playwright/test'
 import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
 import { readFileSync } from 'node:fs'
+import { settled } from './a11y.ts'
 import { resetViewState } from './cull.ts'
 import { apiHeaders, createFolder, exists, JPEG, pickLabel, upload, withCaptureTime } from './files.ts'
 import { deleteUser, logIn, occ } from './server.ts'
@@ -18,6 +19,8 @@ const LONELY = `${SELECTION}/099-LONELY.jpg`
 const MOVED = `${TRIP}/099-LONELY.jpg`
 /** Two edited copies of the first original, by their names in the selection folder. */
 const EDITED = ['030-IMG_3107.jpg', '031-IMG_3107.jpg'] as const
+/** Narrow enough that the text on a taken name takes two lines. */
+const NARROW = { width: 390, height: 844 }
 const PHONE = { width: 427, height: 952 }
 const SECOND = withCaptureTime(JPEG, '2010:01:01 10:00:00')
 
@@ -151,7 +154,10 @@ test('keeps a photo whose name is taken in the target and changes no file there'
 })
 
 /** Where the parts of the confirm lie that a changed count must not move. */
-const boxes = (dialog: Locator) => Promise.all([dialog.getByRole('button', { name: 'Cancel' }), dialog.locator('[data-move-names]'), dialog.locator('[data-move-copy]').last()].map((part) => part.boundingBox()))
+async function boxes(page: Page, dialog: Locator) {
+	await settled(page)
+	return Promise.all([dialog.getByRole('button', { name: 'Cancel' }), dialog.locator('[data-move-names]'), dialog.locator('[data-move-copy]').last()].map((part) => part.boundingBox()))
+}
 
 test.describe('on an iPad in portrait', () => {
 	test.use({ hasTouch: true, isMobile: true, viewport: IPAD_MINI.portrait })
@@ -172,11 +178,23 @@ test.describe('on an iPad in portrait', () => {
 		await expect(dialog.getByRole('checkbox', { checked: true })).toHaveCount(3)
 		await expect(dialog.locator('[data-move-names]')).toHaveText('1 name is already taken in the trip folders. That photo stays where it is.')
 		await expect(dialog.getByRole('button', { name: 'Move 3 photos' })).toBeVisible()
-		const before = await boxes(dialog)
+		const before = await boxes(page, dialog)
 		await dialog.locator('[data-move-copy]', { hasText: EDITED[0] }).click()
 		await expect(dialog.getByRole('button', { name: 'Move 2 photos' })).toBeVisible()
 		await expect(dialog.locator('[data-move-names]')).toHaveText('No name is taken in the trip folders.')
-		expect(await boxes(dialog)).toEqual(before)
+		expect(await boxes(page, dialog)).toEqual(before)
+		await dialog.locator('[data-move-copy]', { hasText: EDITED[1] }).click()
+		await expect(dialog.getByRole('button', { name: 'Move 1 photo', exact: true })).toBeVisible()
+		expect(await boxes(page, dialog), 'the shorter label "Move 1 photo"').toEqual(before)
+		await dialog.locator('[data-move-copy]', { hasText: EDITED[1] }).click()
+		await page.setViewportSize(NARROW)
+		const narrow = await boxes(page, dialog)
+		await dialog.locator('[data-move-copy]', { hasText: EDITED[0] }).click()
+		await expect(dialog.locator('[data-move-names]')).toHaveText('1 name is already taken in the trip folders. That photo stays where it is.')
+		expect(await boxes(page, dialog), 'the two lines on a taken name').toEqual(narrow)
+		await dialog.locator('[data-move-copy]', { hasText: EDITED[0] }).click()
+		await page.setViewportSize(IPAD_MINI.portrait)
+		await expect(dialog.getByRole('button', { name: 'Move 2 photos' })).toBeVisible()
 		expect(await page.evaluate(() => document.scrollingElement!.scrollWidth - document.scrollingElement!.clientWidth)).toBeLessThanOrEqual(0)
 		await screenshots(page, testInfo, 'ipad-copies')
 		await expectDialogFits(page, dialog, 'selection-folders-move-copies')
