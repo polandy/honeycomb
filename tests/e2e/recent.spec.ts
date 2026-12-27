@@ -89,7 +89,10 @@ for (const [device, viewport] of Object.entries(VIEWPORTS)) {
 		await putSettings(page, { libraryRoots: [`/${folder}`] })
 		let release = () => {}
 		const held = new Promise<void>((resolve) => (release = resolve))
+		let ask = () => {}
+		const asked = new Promise<void>((resolve) => (ask = resolve))
 		await page.route('**/apps/honeycomb/api/v1/library/folders**', async (route) => {
+			ask()
 			await held
 			await route.continue()
 		})
@@ -100,8 +103,14 @@ for (const [device, viewport] of Object.entries(VIEWPORTS)) {
 			expect(beyond).toBe(0)
 		}
 
+		// A goto that differs in the hash only would not boot the app again, which would never ask for the rows.
+		await page.goto('about:blank')
+		// A new file's sidecar read ends in this request, so after it only the folder rows hold the count.
+		const sidecarsRead = page.waitForResponse((response) => response.url().endsWith('/api/v1/flags/take-over'))
 		await page.goto(`/index.php/apps/honeycomb/#cull=${encodeURIComponent(JSON.stringify({ v: 1, paths: [`/${folder}`], subfolders: false }))}`)
 		const count = page.locator('.cull-progress [data-count-placeholder]').filter({ visible: true })
+		await asked
+		await sidecarsRead
 		await expect(count).toHaveText('')
 		await expect(page.locator('#content-vue[data-settled]')).toHaveCount(0)
 		const before = (await count.boundingBox())!
