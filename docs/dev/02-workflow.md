@@ -175,15 +175,16 @@ during a task becomes an issue as above.
 - `scripts/verify.sh` is green locally (the tiered run). CI runs the same tools at the same versions
   and stays the gate. The tiered run keeps every fast check and runs only the affected tests:
   Vitest `--changed origin/main` without the coverage gate, Playwright `--only-changed=origin/main`
-  (spec files the branch touches), no `phpunit db` and no oldest-Nextcloud e2e. eslint reads only the
-  files that differ from `origin/main`, untracked ones included, and its line says how many
-  (`eslint (changed files: 3)`); with none it is named as skipped. It reads the whole repository
-  (`eslint (all files)`) with `--full`, without an `origin/main` to compare with, and when the branch
-  changes what the rules are built from: `eslint.config.mjs`, `eslint-suppressions.json`,
-  `scripts/eslint-rules/`, `docs/dev/lint-rules.md`, a `tsconfig*` or `package*.json`, or
-  `appinfo/info.xml` (its `max-version` selects the removed and deprecated globals). A finding
-  the change causes in a file it does not touch (a type it no longer matches, a string it now
-  repeats) shows only with `--full` and in CI, which always lints everything. The tests of the
+  (spec files the branch touches), no `phpunit db` and no oldest-Nextcloud e2e. eslint reads the
+  whole repository (`eslint (all files)`), because its type-aware rules can turn an unchanged file
+  red. Only when every changed file it reads is a test file (`*.spec.ts`, `*.test.ts`) that no other
+  file imports and that declares no global types, now or on `origin/main`, does it read those alone,
+  untracked ones included (`eslint (changed test files: 3)`); with no changed file to read it is named
+  as skipped. It also reads everything with `--full`, without an `origin/main` to compare with, and
+  when the branch changes what the rules are built from: `eslint.config.mjs`,
+  `eslint-suppressions.json`, `scripts/eslint-rules/`, `docs/dev/lint-rules.md`, a `.gitignore`, a
+  `tsconfig*` or `package*.json`, or `appinfo/info.xml` (its `max-version` selects the removed and
+  deprecated globals). The tests of the
   scripts (`scripts/gate-tests.sh` runs every `scripts/test-*.sh`, one list for CI and verify.sh)
   run only when the branch touches `scripts/**`, the CI workflow or its actions, or without an
   `origin/main` to compare with. Its last lines name

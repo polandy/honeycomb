@@ -147,7 +147,7 @@ npx not run"
 check "nothing changed: skipped, not passed" "$(lint_run tiered)" "$lint_skipped"
 check "--full lints everything" "$(lint_run full)" "$lint_all"
 echo two >>"$lint/tests/changed.test.ts"
-check "only the changed test file is linted" "$(lint_run tiered)" "ok   eslint (changed files: 1) (0s)
+check "only the changed test file is linted" "$(lint_run tiered)" "ok   eslint (changed test files: 1) (0s)
 total 0s
 exit 0
 linted: tests/changed.test.ts"
@@ -155,7 +155,7 @@ check "--full lints everything beside a changed file" "$(lint_run full)" "$lint_
 echo "$test_code" >"$lint/tests/untracked.test.ts"
 echo two >>"$lint/tests/e2e/Größe.spec.ts"
 rm "$lint/tests/gone.test.ts"
-check "untracked and non-ASCII test files are linted, a deleted one is not" "$(lint_run tiered)" "ok   eslint (changed files: 3) (0s)
+check "untracked and non-ASCII test files are linted, a deleted one is not" "$(lint_run tiered)" "ok   eslint (changed test files: 3) (0s)
 total 0s
 exit 0
 linted: tests/changed.test.ts tests/e2e/Größe.spec.ts tests/untracked.test.ts"
@@ -166,7 +166,7 @@ echo two >>"$lint/tests/changed.test.ts"
 git -C "$lint" commit -qa -m "feat: x"
 check "a committed change is linted" "$(lint_run tiered | tail -n 1)" "linted: tests/changed.test.ts"
 echo LINT_ERROR >>"$lint/tests/unchanged.test.ts"
-check "an eslint error in a changed file makes the run red" "$(lint_run tiered)" "FAIL eslint (changed files: 2) (0s)
+check "an eslint error in a changed file makes the run red" "$(lint_run tiered)" "FAIL eslint (changed test files: 2) (0s)
 lint error in tests/unchanged.test.ts
 total 0s
 exit 1
@@ -250,7 +250,7 @@ for name in 'a"b' 'a\b' $'a\tb'; do
 done
 # Git prints a byte that is not UTF-8 as it is, and in a UTF-8 locale grep reads such a path as binary.
 printf '%s\n' "$test_code" LINT_ERROR >"$lint/docs/dev/"$'LICENSE-\xff.test.ts'
-check "a name with a non-UTF-8 byte is linted" "$(LC_ALL=C.UTF-8 lint_run tiered)" "FAIL eslint (changed files: 1) (0s)
+check "a name with a non-UTF-8 byte is linted" "$(LC_ALL=C.UTF-8 lint_run tiered)" "FAIL eslint (changed test files: 1) (0s)
 lint error in docs/dev/"$'LICENSE-\xff.test.ts'"
 total 0s
 exit 1
