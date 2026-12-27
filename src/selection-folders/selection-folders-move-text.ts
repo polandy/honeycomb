@@ -1,8 +1,12 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import type { CopyVerdict } from './copy-class.ts'
+import type { NamesState } from './taken-names.ts'
+
 import { factsText } from '../shared/feedback-text.ts'
-import { formatNumber, n, t } from '../shared/l10n.ts'
-import { photosText } from './selection-folders-text.ts'
+import { formatNumber, n, PLAIN_TEXT, t } from '../shared/l10n.ts'
+import { photosText, reasonText } from './selection-folders-text.ts'
+import { NAMES_STATE } from './taken-names.ts'
 
 /** The job title of step 3. */
 export const moveJobTitle = () => t('honeycomb', 'Moving photos')
@@ -81,6 +85,35 @@ export function resultFactsText(tagged: number, trashed: number, stayed: number)
 /** The note on the selection-only photos of the result card. */
 export function selectionOnlyNoteText(count: number): string {
 	return n('honeycomb', '{count} photo exists only in selection folders. It is tagged and safe where it is. Move it next to the trip\'s other photos?', '{count} photos exist only in selection folders. They are tagged and safe where they are. Move them next to the trip\'s other photos?', count, { count: formatNumber(count) })
+}
+
+/** The note on the edited and DNG only copies of the result card. */
+export function copiesNoteText(count: number): string {
+	return n('honeycomb', '{count} copy is edited or has only a DNG original. You can move it into its trip folder.', '{count} copies are edited or have only a DNG original. You can move them into their trip folders.', count, { count: formatNumber(count) })
+}
+
+/** Why an edited or DNG only copy stayed in its selection folder. */
+export function stayedReasonText(verdict: CopyVerdict): string {
+	return reasonText(verdict) ?? t('honeycomb', 'the original is only a DNG')
+}
+
+/** The tooltip and name of a copy's tick. */
+export const copyTickText = (name: string) => t('honeycomb', 'Move {name}', { name }, undefined, PLAIN_TEXT)
+
+/** What the confirm knows of the names in the target folders (SELFOLDERS-006.14). */
+export function namesText(state: NamesState, taken: number): string {
+	const count = { count: formatNumber(taken) }
+	if (state === NAMES_STATE.CHECKING) {
+		return t('honeycomb', 'Checking the names in the trip folders…')
+	}
+	if (state === NAMES_STATE.UNKNOWN) {
+		return taken === 0
+			? t('honeycomb', 'Could not check the names in the trip folders. A photo whose name is taken stays where it is.')
+			: n('honeycomb', 'At least {count} name is already taken in the trip folders. That photo stays where it is.', 'At least {count} names are already taken in the trip folders. Those photos stay where they are.', taken, count)
+	}
+	return taken === 0
+		? t('honeycomb', 'No name is taken in the trip folders.')
+		: n('honeycomb', '{count} name is already taken in the trip folders. That photo stays where it is.', '{count} names are already taken in the trip folders. Those photos stay where they are.', taken, count)
 }
 
 /** "Resolved 2026-12-14 · 3 left in folder", the state of a resolved folder row; `at` is in seconds. */

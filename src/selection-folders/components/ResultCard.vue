@@ -8,7 +8,7 @@ import type { ResultCard } from '../folder-state.ts'
 import { computed } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import { blockedTip, tip } from '../../shared/tooltip-flow.ts'
-import { moveIntoTripText, resolvedTitleText, resultFactsText, selectionOnlyNoteText, showStayedText } from '../selection-folders-move-text.ts'
+import { copiesNoteText, moveIntoTripText, resolvedTitleText, resultFactsText, selectionOnlyNoteText, showStayedText } from '../selection-folders-move-text.ts'
 import { noTagsToRemoveText, nothingToTrashText, staysText, stillRunningText } from '../selection-folders-step-text.ts'
 import { removeTagsText, scanAgainText } from '../selection-folders-text.ts'
 
@@ -47,9 +47,12 @@ const untagBlocked = computed(() => blocked.value ?? (props.removable ? null : n
 		<p v-if="props.card.nothingToTrash > 0" class="result-card__facts" data-nothing-to-trash>
 			{{ nothingToTrashText(props.card.nothingToTrash) }}. {{ staysText(props.card.stays) }}
 		</p>
-		<template v-if="props.card.selectionOnly > 0 && !props.originalsProtected">
-			<p class="result-card__note" data-result-note>
+		<template v-if="props.card.selectionOnly + props.card.copies > 0 && !props.originalsProtected">
+			<p v-if="props.card.selectionOnly > 0" class="result-card__note" data-result-note>
 				{{ selectionOnlyNoteText(props.card.selectionOnly) }}
+			</p>
+			<p v-if="props.card.copies > 0" class="result-card__note" data-copies-note>
+				{{ copiesNoteText(props.card.copies) }}
 			</p>
 			<NcButton variant="primary" v-bind="blockedTip(moveIntoTripText(), blocked)" @click="emit('move')">
 				{{ moveIntoTripText() }}
