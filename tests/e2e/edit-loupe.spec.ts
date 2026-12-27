@@ -90,7 +90,9 @@ async function drag(page: Page, screen: Locator, name: string) {
 /** The colour the page shows in the middle of the element. */
 async function probe(page: Page, element: Locator): Promise<number[]> {
 	// An <img> has its box before its pixels, so the dark stage would be read.
-	await expect.poll(() => element.evaluate((shown) => !(shown instanceof HTMLImageElement) || (shown.complete && shown.naturalWidth > 0))).toBe(true)
+	// Negated, as a canvas has neither property.
+	await expect(element).not.toHaveJSProperty('complete', false)
+	await expect(element).not.toHaveJSProperty('naturalWidth', 0)
 	const box = (await element.boundingBox())!
 	const png = await page.screenshot({ clip: { x: Math.round(box.x + box.width / 2), y: Math.round(box.y + box.height / 2), width: 1, height: 1 } })
 	return page.evaluate(async (base64) => {
