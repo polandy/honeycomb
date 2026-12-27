@@ -4,6 +4,7 @@
 import type { Decision, DecisionField } from './decision.ts'
 import type { ListingEntry } from './listing.ts'
 import type { Picture } from './pairing.ts'
+import type { PictureId } from './picture-id.ts'
 import type { CountsOf } from './sidecar-pass.ts'
 import type { SidecarFailure } from './sidecar-sync.ts'
 import type { Tag, TagChange } from './tag.ts'
@@ -21,4 +22,6 @@ export interface SidecarWrites {
 	/** Like `write`, but starts at once: the next visit's write of a flag no step is still adding to (XMP-008.21). */
 	readonly writeNow?: SidecarWrites['write']
 	readonly writeTags: (pictures: readonly Picture<ListingEntry>[], change: TagChange, paths?: Paths, counts?: CountsOf) => Written
+	/** Asks before each save whose sidecar ETag the server must not record (XMP-003.62). */
+	readonly withholdEtags?: (isWithheld: (fileId: PictureId) => boolean) => void
 }

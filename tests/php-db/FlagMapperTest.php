@@ -60,32 +60,25 @@ final class FlagMapperTest extends DbTestCase {
 	}
 
 	// spec: DECISIONS-001.47
-	public function testUnflaggingWithoutKeepRawRemovesTheRowAndKeepsTheOthers(): void {
+	public function testUnflaggingKeepsTheRowStatingUnflaggedWithItsSidecarEtag(): void {
 		$this->flags->save([self::flag(7, Flag::Rejected, true), self::flag(8), self::flag(9, Flag::Picked, true)]);
-		$before = count($this->sourceRows());
+		$this->flags->setSidecarEtags([7 => 'e1']);
 
 		$this->flags->save([self::flag(7, Flag::Unflagged, false, 200), self::flag(9, Flag::Unflagged, true, 200)]);
 
-		$this->assertSame(3, $before);
-		$this->assertCount(2, $this->sourceRows());
-		$this->assertEquals([8 => self::flag(8), 9 => self::flag(9, Flag::Unflagged, true, 200)], $this->flags->find([7, 8, 9]));
+		$this->assertEquals([
+			7 => new FileFlag(7, Flag::Unflagged, false, 200, null, 'e1'),
+			8 => self::flag(8),
+			9 => self::flag(9, Flag::Unflagged, true, 200),
+		], $this->flags->find([7, 8, 9]));
 	}
 
 	// spec: DECISIONS-001.47
-	public function testUnflaggingAFileWithoutARowStoresNone(): void {
+	public function testUnflaggingAFileWithoutARowStoresOneThatNoTakeOverReplaces(): void {
 		$this->flags->save([self::flag(7, Flag::Unflagged)]);
 
-		$this->assertSame([], $this->sourceRows());
-	}
-
-	// spec: DECISIONS-001.47
-	public function testAnOldUnflaggedRowReadsAsUnflaggedAndAMissingRowAsNone(): void {
-		$this->flags->takeOver([self::flag(7, Flag::Unflagged)]);
-
+		$this->assertSame([], $this->flags->takeOver([self::flag(7, Flag::Rejected, false, 200)]));
 		$this->assertEquals([7 => self::flag(7, Flag::Unflagged)], $this->flags->find([7, 8]));
-		$this->flags->save([self::flag(7, Flag::Picked, false, 200)]);
-		$this->flags->save([self::flag(7, Flag::Unflagged, false, 300)]);
-		$this->assertSame([], $this->flags->find([7]));
 	}
 
 	// spec: DECISIONS-001.51
@@ -99,12 +92,12 @@ final class FlagMapperTest extends DbTestCase {
 	}
 
 	// spec: DECISIONS-001.51
-	public function testALateSaveOfThePageDoesNotBringBackARowTheNewerSaveRemoved(): void {
+	public function testALateSaveOfThePageDoesNotBringBackAFlagTheNewerSaveCleared(): void {
 		$this->flags->save([self::flag(7, Flag::Unflagged, false, 200)], new SaveOrder('page-a', 2, 200));
 
 		$this->assertSame([7], $this->flags->save([self::flag(7, Flag::Rejected, false, 300)], new SaveOrder('page-a', 1, 300)));
 
-		$this->assertSame([], $this->flags->find([7]));
+		$this->assertEquals([7 => self::flag(7, Flag::Unflagged, false, 200)], $this->flags->find([7]));
 	}
 
 	// spec: DECISIONS-001.51
