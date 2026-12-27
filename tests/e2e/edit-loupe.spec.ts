@@ -5,7 +5,7 @@ import type { Locator, Page } from '@playwright/test'
 import { expect, request, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
 import { ADMIN } from './admin.ts'
-import { BAR_SETTINGS, cullFolder, E2E_SETTINGS, putSettings, resetViewState, viewStateSaved, writesSettled } from './cull.ts'
+import { BAR_SETTINGS, closeByEscape, cullFolder, E2E_SETTINGS, putSettings, resetViewState, viewStateSaved, writesSettled } from './cull.ts'
 import { apiHeaders, createFolder, JPEG, upload } from './files.ts'
 import { deleteUser, occ, PORT } from './server.ts'
 import { SOFTWARE_WEBGL } from './software-webgl.ts'
@@ -89,6 +89,8 @@ async function drag(page: Page, screen: Locator, name: string) {
 
 /** The colour the page shows in the middle of the element. */
 async function probe(page: Page, element: Locator): Promise<number[]> {
+	// An <img> has its box before its pixels, so the dark stage would be read.
+	await expect.poll(() => element.evaluate((shown) => !(shown instanceof HTMLImageElement) || (shown.complete && shown.naturalWidth > 0))).toBe(true)
 	const box = (await element.boundingBox())!
 	const png = await page.screenshot({ clip: { x: Math.round(box.x + box.width / 2), y: Math.round(box.y + box.height / 2), width: 1, height: 1 } })
 	return page.evaluate(async (base64) => {
@@ -408,8 +410,7 @@ test('Auto moves the sliders as one step, and What is saved lists the lines of t
 	await settled(page)
 	await screen.getByRole('button', { name: 'What is saved' }).click()
 	await expect(dialog.getByRole('listitem').filter({ hasText: 'crs:Contrast2012=' })).toHaveCount(1)
-	await page.keyboard.press('Escape')
-	await expect(dialog).toBeHidden()
+	await closeByEscape(page, dialog)
 	await expect(screen).toBeVisible()
 
 	await screen.getByRole('button', { name: 'Undo', exact: true }).first().click()
