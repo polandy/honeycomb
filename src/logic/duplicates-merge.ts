@@ -17,7 +17,7 @@ export interface KeeperMerge {
 
 const isColourLabel = (label: string | null): label is ColourLabel => COLOUR_LABELS.some((each) => each === label)
 
-/** The copy with what its XMP packets state, as the listing sums them up: the highest rating, the first colour label, every tag, and a reject before a pick; flag and *Keep RAW* add to those of the decision store (DUPLICATES-006.22). */
+/** The copy with what its XMP packets state, as the listing sums them up: the highest rating, the first colour label, every tag, and a reject before a pick; flag and *Keep RAW* add to those of the decision store (DUPLICATES-006.23). */
 export function statedCopy(copy: DuplicateCopy, packets: readonly XmpPacket[]): DuplicateCopy {
 	const stated = packets.map(sidecarValues)
 	const ratings = stated.flatMap(({ rating }) => (rating !== null && rating >= 0 ? [rating] : []))

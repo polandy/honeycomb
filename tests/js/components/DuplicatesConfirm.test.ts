@@ -28,7 +28,7 @@ async function linesOf(merges: (KeeperMerge | null)[]) {
 }
 
 describe('the merge line of the confirmation', () => {
-	// spec: DUPLICATES-006.23
+	// spec: DUPLICATES-006.24
 	it('never says that there is nothing to merge while a group could not be read', async () => {
 		const { merge, unread } = await linesOf([NOTHING, null])
 
@@ -36,7 +36,7 @@ describe('the merge line of the confirmation', () => {
 		expect(unread).toContain('of 1 group could not be read')
 	})
 
-	// spec: DUPLICATES-006.23
+	// spec: DUPLICATES-006.24
 	it('still names the merges of the groups it could read', async () => {
 		const { merge, unread } = await linesOf([RATED, null])
 
@@ -44,7 +44,7 @@ describe('the merge line of the confirmation', () => {
 		expect(unread).toContain('of 1 group could not be read')
 	})
 
-	// spec: DUPLICATES-006.22
+	// spec: DUPLICATES-006.23
 	it('says that there is nothing to merge once every group was read', async () => {
 		expect(await linesOf([NOTHING, NOTHING])).toEqual({ merge: 'Nothing to merge: the kept copies already have every rating, flag and tag.', unread: null })
 	})

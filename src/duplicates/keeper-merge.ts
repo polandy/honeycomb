@@ -101,7 +101,7 @@ function packetsOf(copy: DuplicateCopy, { sidecars, embedded }: MetadataAnswers)
 	return source.packet === null ? packets : [...packets, source.packet]
 }
 
-/** The groups with what the files of every copy state now in place of what the listing knew; null for a group with a file that cannot be read (DUPLICATES-006.22, .23). */
+/** The groups with what the files of every copy state now in place of what the listing knew; null for a group with a file that cannot be read (DUPLICATES-006.23, .24). */
 export async function readGroups(api: Pick<KeeperMergeApi, 'lookupSidecars' | 'lookupEmbeddedXmp'>, groups: readonly DuplicateGroup[]): Promise<(DuplicateGroup | null)[]> {
 	const copies = groups.flatMap((group) => group.copies).filter((copy) => copy.files.some((file) => file.role !== FILE_ROLE.SIDECAR))
 	const jpegs = copies.map((copy) => embeddedXmpSource(keeperPicture(copy))).filter((jpeg) => jpeg !== null)

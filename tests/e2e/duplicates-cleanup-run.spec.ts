@@ -182,7 +182,7 @@ test('offers the emptied source folder and moves it to the trash bin only on con
 	expect(await exists(page, TRIP, user.username)).toBe(true)
 })
 
-// spec: DUPLICATES-006.22
+// spec: DUPLICATES-006.23
 test('merges what the sidecars of never opened folders hold, and lowers no rating of the kept copy', async ({ page }, testInfo) => {
 	await upload(page, `${TRIP}/IMG_0001.jpg.xmp`, rated(5), user.username)
 	await upload(page, `${BACKUP}/IMG_0001.jpg.xmp`, rated(3, 'Blue'), user.username)
@@ -204,7 +204,7 @@ test('merges what the sidecars of never opened folders hold, and lowers no ratin
 	expect(await sidecar('IMG_0002.jpg')).toMatch(/xmp:Rating(="|>)4/)
 })
 
-// spec: DUPLICATES-006.23
+// spec: DUPLICATES-006.24
 test('keeps the copies of a group whose sidecar cannot be read, and says so before the move', async ({ page }, testInfo) => {
 	await upload(page, `${BACKUP}/IMG_0001.jpg.xmp`, Buffer.from('no xmp'), user.username)
 	await review(page)

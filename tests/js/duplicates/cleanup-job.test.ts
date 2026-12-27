@@ -87,7 +87,7 @@ describe('useDuplicatesCleanup', () => {
 		expect(cleanup.report.value.skipped.map((result) => [result.removal.group.id, result.outcome])).toEqual([['g1', 'mergeFailed']])
 	})
 
-	// spec: DUPLICATES-006.23
+	// spec: DUPLICATES-006.24
 	it('trashes nothing of a group whose removed copy cannot be read, and goes on with the next', async () => {
 		const { api, calls } = fakeApi({ unreadable: [12] })
 		const cleanup = useDuplicatesCleanup(api, () => true, () => {})
@@ -98,7 +98,7 @@ describe('useDuplicatesCleanup', () => {
 		expect(cleanup.report.value.skipped.map((result) => [result.removal.group.id, result.outcome])).toEqual([['g1', 'mergeFailed']])
 	})
 
-	// spec: DUPLICATES-006.23
+	// spec: DUPLICATES-006.24
 	it('trashes nothing when the metadata request fails', async () => {
 		const { api, calls } = fakeApi()
 		const offline = { ...api, merge: { ...api.merge, lookupEmbeddedXmp: async () => Promise.reject(new Error('offline')) } }
@@ -110,7 +110,7 @@ describe('useDuplicatesCleanup', () => {
 		expect(cleanup.report.value.skipped.map((result) => result.outcome)).toEqual(['mergeFailed'])
 	})
 
-	// spec: DUPLICATES-006.22, DUPLICATES-006.23
+	// spec: DUPLICATES-006.23, DUPLICATES-006.24
 	it('answers the merge of each group for the confirmation, null for one it cannot read', async () => {
 		const { api } = fakeApi({ xmp: RATED, unreadable: [22] })
 		const cleanup = useDuplicatesCleanup(api, () => true, () => {})
@@ -118,7 +118,7 @@ describe('useDuplicatesCleanup', () => {
 		expect(await cleanup.readMerges([removal(twoCopies(1)), removal(twoCopies(2)), removal(twoCopies(3))], () => true)).toEqual([{ decision: { rating: 3 }, tags: [] }, null, { decision: {}, tags: [] }])
 	})
 
-	// spec: DUPLICATES-006.23
+	// spec: DUPLICATES-006.24
 	it('reads a large batch in parts, a failed part leaving the others known, and stops when nobody waits', async () => {
 		const { api } = fakeApi()
 		let requests = 0

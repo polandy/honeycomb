@@ -54,7 +54,7 @@ export function useDuplicatesCleanup(api: CleanupApi, writeFlagsToXmp: () => boo
 	const report = computed(() => cleanupReport(results.value))
 	const going = computed(() => phase.value === 'running' || phase.value === 'stopping' || phase.value === 'restoring')
 
-	/** What the merges of the removals would write, read now, for the confirmation (DUPLICATES-006.22). */
+	/** What the merges of the removals would write, read now, for the confirmation (DUPLICATES-006.23). */
 	const readMerges: ReadMerges = async (removals, wanted) => {
 		const merges: (KeeperMerge | null)[] = []
 		for (let from = 0; from < removals.length && wanted(); from += READ_GROUPS) {

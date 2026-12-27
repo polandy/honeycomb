@@ -95,7 +95,7 @@ function leadFirst(copy: DuplicateCopy, photosOnly: boolean): DuplicateTrashFile
 	return [...(lead === null ? [] : [lead]), ...rest].map(({ fileId, etag }) => ({ fileId, etag }))
 }
 
-/** The tier the server checks: not `exact` when the user keeps a copy without the RAW that a removed one holds (DUPLICATES-006.24). */
+/** The tier the server checks: not `exact` when the user keeps a copy without the RAW that a removed one holds (DUPLICATES-006.25). */
 function tierOf({ group, keeper, removed }: DuplicateRemoval): DuplicateTier {
 	const hasRaw = (index: number) => group.copies[index]!.files.some((file) => file.role === FILE_ROLE.RAW)
 	return !hasRaw(keeper) && removed.some(hasRaw) ? SAME_IMAGE : group.tier

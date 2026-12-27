@@ -75,7 +75,7 @@ export function readingMergeText(): string {
 	return t('honeycomb', 'Reading the ratings, labels and tags of the copies…')
 }
 
-/** The note of the confirmation for groups whose metadata could not be read (DUPLICATES-006.23). */
+/** The note of the confirmation for groups whose metadata could not be read (DUPLICATES-006.24). */
 export function unreadText(groups: number): string {
 	return n('honeycomb', 'The ratings, labels and tags of {count} group could not be read. A group that still cannot be read when the cleanup reaches it keeps its copies.', 'The ratings, labels and tags of {count} groups could not be read. A group that still cannot be read when the cleanup reaches it keeps its copies.', groups, { count: formatNumber(groups) })
 }

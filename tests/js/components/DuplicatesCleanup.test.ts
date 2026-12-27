@@ -84,7 +84,7 @@ describe('the duplicates cleanup on the page', () => {
 		expect(sent).toEqual([])
 	})
 
-	// spec: DUPLICATES-006.22
+	// spec: DUPLICATES-006.23
 	it('waits with the confirm until the metadata of the copies is read', async () => {
 		const { wrapper, sent } = await mountView()
 
@@ -98,7 +98,7 @@ describe('the duplicates cleanup on the page', () => {
 		expect(wrapper.find('[data-duplicate-merge]').text()).toContain('rating 4 ★ (highest)')
 	})
 
-	// spec: DUPLICATES-006.23
+	// spec: DUPLICATES-006.24
 	it('says that a group it cannot read keeps its copies', async () => {
 		const { wrapper, sent } = await mountView({ unreadable: [3] })
 

@@ -52,7 +52,7 @@ describe('trashRequestOf', () => {
 })
 
 describe('the tier of the trash request', () => {
-	// spec: DUPLICATES-006.24
+	// spec: DUPLICATES-006.25
 	it('is not exact when the user keeps a copy without the RAW that a removed copy holds', () => {
 		expect(trashRequestOf({ group: three, keeper: 1, removed: [0] }).tier).toBe('same')
 		expect(trashRequestOf({ group: three, keeper: 1, removed: [2] }).tier).toBe('exact')
