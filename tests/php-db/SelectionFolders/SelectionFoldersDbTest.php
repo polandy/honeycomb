@@ -37,6 +37,7 @@ use OCA\Honeycomb\Service\Files\UserPhotos;
 use OCA\Honeycomb\Service\Safety\OriginalsGuard;
 use OCA\Honeycomb\Service\Settings\SettingsService;
 use OCA\Honeycomb\Service\Trash\DuplicateTrash;
+use OCA\Honeycomb\Service\Trash\TrashNameSpacing;
 use OCA\Honeycomb\Tests\Fixture;
 use OCP\App\IAppManager;
 use OCP\Constants;
@@ -653,7 +654,7 @@ final class SelectionFoldersDbTest extends DbTestCase {
 		$userFolder->method('getRelativePath')->willReturn('/Team');
 		$root = $this->createStub(IRootFolder::class);
 		$root->method('getUserFolder')->willReturn($userFolder);
-		return new NodeFolderTrasher(new UserPhotos(new UserFolderResolver($root)), Server::get(IAppManager::class), new NullLogger(), Server::get(FileCacheLookup::class));
+		return new NodeFolderTrasher(new UserPhotos(new UserFolderResolver($root)), Server::get(IAppManager::class), Server::get(TrashNameSpacing::class), new NullLogger(), Server::get(FileCacheLookup::class));
 	}
 
 	// spec: SELFOLDERS-002.20

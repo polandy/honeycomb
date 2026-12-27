@@ -39,18 +39,19 @@ trash step SELFOLDERS-005, the move step and the folder states SELFOLDERS-006.
    these tags off again (SELFOLDERS-004).
 5. **Step 2, trash:** unlocks only when step 1 finished; after a separate confirm the identical and
    re-encoded copies go to the trash bin, each original checked again right before (SELFOLDERS-005).
-6. **Step 3, move (optional):** the selection-only photos move into the trip folder; never on by
-   default. A folder left empty offers *Remove empty folder* (SELFOLDERS-006).
+6. **Step 3, move (optional):** the selection-only photos and the ticked *Edited* and *DNG only*
+   copies move into the trip folder; never on by default. A folder left empty offers *Remove
+   empty folder* (SELFOLDERS-006).
 
-## Owner decisions (2026-12-14, binding)
+## Owner decisions (2026-12-14, two rows amended 2026-12-26, binding)
 
 | Question | Decision |
 |---|---|
 | Where the tool lives | Its own navigation page *Selection folders*, beside *Orphaned sidecars*; not in Settings |
 | Preview layout | Variant A, one row per selection folder |
 | Tag | `Selektion/<trip>`, `<trip>` taken from the folder name, editable per folder before step 1 |
-| Copies whose original exists only as a RAW (DNG) | The copy stays; the RAW gets the tag in its sidecar |
-| Edited exports | Stay in place; the original and the export get the tag, the export also `Derivative` |
+| Copies whose original exists only as a RAW (DNG) | The RAW gets the tag in its sidecar; the copy is never trashed and step 3 can move it (2026-12-26) |
+| Edited exports | Never trashed; the original and the export get the tag, the export also `Derivative`; step 3 can move the export (2026-12-26) |
 | Selection-only photos | Never trashed; tagged; an optional move into the trip folder as step 3, never on by default |
 | Empty selection folders afterwards | Stay; *Remove empty folder* only when the folder is really empty |
 | Re-encoded copies | Go to the trash bin with the identical ones (pixels equal after decode, ADR 0106) |
@@ -360,3 +361,4 @@ request. The spec then moves to status `removed` with a *History* line; criteria
 | 2026-12-25 | The hand-off does not settle while it still reads, and settles without focus where there is none (SELFOLDERS-001.14) |
 | 2026-12-26 | The scope screen says how far the reading ahead is (SELFOLDERS-002.34); the Removal table lists its job, table, text file and user value |
 | 2026-12-26 | A folder a Team folder's advanced permissions deny is neither scanned nor counted (.15) |
+| 2026-12-26 | Step 3 also moves the ticked *Edited* and *DNG only* copies (SELFOLDERS-006.12) |
