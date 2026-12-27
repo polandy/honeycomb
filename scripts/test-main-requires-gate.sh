@@ -81,4 +81,10 @@ rc=1' "$(run)"
 RULES='[{"type":"required_status_checks","parameters":{"required_status_checks":[{"context":"CI gate"},{"context":"full set"}]}}]'
 check switch-on-with-both 'rc=0' "$(run)"
 
+# The auto-merge workflow hands the variable to the script; without it a pull request with only the quick jobs would do.
+gate_step=$(awk '/^      - / { on = 0 } $0 == "      - id: gate" { on = 1 } on' .github/workflows/dependabot-auto-merge.yml)
+# shellcheck disable=SC2016
+grep -qxF '          FULL_AT_TURN: ${{ vars.FULL_AT_TURN }}' <<<"$gate_step" || { echo "FAIL auto-merge-passes-the-switch: the gate step does not pass vars.FULL_AT_TURN"; failed=1; }
+grep -qF 'if scripts/main-requires-gate.sh; then' <<<"$gate_step" || { echo "FAIL auto-merge-asks-the-script: the gate step does not run main-requires-gate.sh"; failed=1; }
+
 exit $failed

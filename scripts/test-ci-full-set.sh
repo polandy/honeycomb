@@ -98,6 +98,7 @@ grep -qxF '    branches: [main, fanin/full, fanin/train]' "$WORKFLOW" || fail "c
     grep -qF "if: github.event_name == 'pull_request' || github.ref == 'refs/heads/fanin/full'" <<<"$step" || fail "conventions: $script.sh does not run on fanin/full"
     grep -qF "BASE_REF: origin/\${{ github.base_ref || 'main' }}" <<<"$step" || fail "conventions: $script.sh has no base on fanin/full"
   done
+  job changes | grep -qxF '      actions: read' || fail "changes may not list the runs of fanin/train"
   job changes | grep -qxF '          REF: ${{ github.ref }}' || fail "changes does not read the ref"
 }
 
@@ -258,5 +259,23 @@ done
 for result in failure cancelled; do
   run "changed-paths-$result" "costly: none; quick: workflows reuse; CI gate: red; full set: red" SWITCH=true "BROKEN=changes=$result"
 done
+
+# The nightly issue hears of either summary check that is not green.
+[ "${NEEDS[nightly-issue]}" = "gate full-set" ] || fail "nightly-issue needs '${NEEDS[nightly-issue]}', want gate and full-set"
+nightly_gate=$(job nightly-issue | sed -nE 's/^          GATE: (.*)$/\1/p')
+OUT=()
+while read -r gate full want; do
+  RESULT=([gate]=$gate [full-set]=$full)
+  got=$(EVENT=schedule REF=$MAIN_REF value "$nightly_gate")
+  [ "$got" = "$want" ] || fail "nightly issue with gate $gate and full set $full: want $want got $got"
+done <<'ROWS'
+success success success
+success failure failure
+success cancelled cancelled
+success skipped skipped
+failure success failure
+cancelled success cancelled
+failure failure failure
+ROWS
 
 exit $failed
