@@ -6,7 +6,7 @@ set -uo pipefail
 cd "$(dirname "$0")/.." || exit 1
 
 WORKFLOW=.github/workflows/ci.yml
-TS_IF="    if: needs.changes.outputs.quick == 'true' && needs.changes.outputs.ts == 'true'"
+TS_IF="    if: needs.changes.outputs.ts == 'true'"
 MAX_MINUTES=10
 
 failed=0
@@ -33,7 +33,7 @@ shards=$(job typescript-tests | sed -nE 's/^ +shard: \[(.*)\]$/\1/p')
 [ "$shards" = "$(seq -s ', ' 1 "$(wc -w <<<"$shards")")" ] && [ -n "$shards" ] || fail "typescript-tests: the shards are '$shards', want 1, 2, ... n"
 
 # always(): a skipped or cancelled upstream job must turn this one red, not skip it.
-has typescript "    if: always() && needs.changes.outputs.quick == 'true' && needs.changes.outputs.ts == 'true'"
+has typescript "    if: always() && needs.changes.outputs.ts == 'true'"
 has typescript "    needs: [changes, typescript-static, typescript-tests]"
 # shellcheck disable=SC2016
 has typescript '          RESULTS: ${{ needs.typescript-static.result }} ${{ needs.typescript-tests.result }}'
