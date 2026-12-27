@@ -55,7 +55,10 @@ tap away, in the loupe and in the grid, without going back to the tree.
   (BROWSE-003.29, .30). A folder the tree already holds, with no next folder known while the scan
   still runs or after it failed, ends the same way, since folders may still follow: its card and row
   keep the previous folder, claim neither "End of the library." nor "No open folder is left.", and
-  the answer or the failure fills in as above (BROWSE-003.31).
+  the answer or the failure fills in as above (BROWSE-003.31). The scan counts as running also
+  while a re-read that shows no scan (the page shows again, the folder picker, a delete) takes it
+  over. Until the scan ends, such a card shows a placeholder where
+  *Mark done* goes, while the end row and Alt+Shift+Down still mark the folder done.
 - **Mark done at the end.** Where the grid offers *Mark done* for the open folder (FOLDERS-008,
   the same write, toast, *Undo* and *Reopen*), the end card and the end row offer it too, so
   finishing a folder and moving on is one place:
@@ -370,7 +373,7 @@ and .24 (FOLDERS-008.35).
   previous folder if one is known, and neither it nor the end row says "End of the library." or
   "No open folder is left."; the finished scan fills in as in BROWSE-003.29, and a failed one as in
   BROWSE-003.30, keeping the previous folder. A next folder the scan has already reached is offered
-  at once
+  at once; a re-read that shows no scan (the page shows again) changes none of this
 
 ## Out of scope
 
