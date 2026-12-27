@@ -131,7 +131,7 @@ default. A selection folder that ends up empty stays until the user removes it.
 - **Given** a selection folder whose originals lie in `Trips/2009 Asia/01-city-a` and `Trips/2009
   Asia/06-city-f`, and another without any matched original
 - **Then** the first's target is `Trips/2009 Asia`; the second's line asks to choose a folder and
-  its move waits for that choice
+  its move waits for that choice; *Choose another folder…* opens the picker under its own line
 
 ### SELFOLDERS-006.4 – The move and its Undo
 
