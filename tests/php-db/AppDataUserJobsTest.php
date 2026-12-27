@@ -8,22 +8,27 @@ declare(strict_types=1);
 namespace OCA\Honeycomb\DbTests;
 
 use OCA\Honeycomb\Service\Trash\AppDataUserJobs;
-use OCP\Files\AppData\IAppDataFactory;
 use OCP\Files\IAppData;
+use OCP\Files\IRootFolder;
 use OCP\Files\NotFoundException;
+use OCP\Files\NotPermittedException;
+use OCP\Files\StorageNotAvailableException;
+use OCP\IConfig;
 use OCP\Server;
+use PHPUnit\Framework\Attributes\DataProvider;
 
-/** A read of a user's job in the server's own app data while another request writes to the database (XMP-009.34). */
+/** A read of a user's job in the server's own app data: beside another request's write, after another process's save, in a broken folder (XMP-009.34). */
 final class AppDataUserJobsTest extends DbTestCase {
 	use ProbesWriteLock;
 
 	private const string FOLDER = 'user-jobs-test';
-	private IAppData $appData;
+	private IRootFolder $root;
 
 	#[\Override]
 	protected function setUp(): void {
 		parent::setUp();
-		$this->appData = Server::get(IAppDataFactory::class)->get('honeycomb');
+		$this->root = Server::get(IRootFolder::class);
+		$this->forgetAppFolder();
 	}
 
 	#[\Override]
@@ -31,20 +36,38 @@ final class AppDataUserJobsTest extends DbTestCase {
 		while ($this->db->inTransaction()) {
 			$this->db->rollBack();
 		}
+		$this->forgetAppFolder();
+	}
+
+	private function appPath(): string {
+		return $this->root->getAppDataDirectoryName() . '/honeycomb';
+	}
+
+	/** Removes the app's own folder too, as before the first open of the app. */
+	private function forgetAppFolder(): void {
 		try {
-			$this->appData->getFolder(self::FOLDER)->delete();
+			$this->root->get($this->appPath())->delete();
 		} catch (NotFoundException) {
-			// The read created no folder.
+			// No test stored a job.
 		}
 	}
 
+	/**
+	 * The app's data as another process has it, which shares nothing the server remembers per process.
+	 * @psalm-suppress UndefinedClass, MixedInferredReturnType, MixedReturnStatement, MixedMethodCall the server's own class, which the OCP stubs leave out
+	 */
+	private function appDataOfANewProcess(): IAppData {
+		return (new \OC\Files\AppData\Factory($this->root, Server::get(\OC\SystemConfig::class)))->get('honeycomb');
+	}
+
 	private function store(): AppDataUserJobs {
-		return new class($this->appData, self::FOLDER) extends AppDataUserJobs {
+		return new class($this->appDataOfANewProcess(), $this->root, self::FOLDER) extends AppDataUserJobs {
 			public function __construct(
 				IAppData $appData,
+				IRootFolder $root,
 				private string $folder,
 			) {
-				parent::__construct($appData);
+				parent::__construct($appData, $root);
 			}
 
 			#[\Override]
@@ -76,5 +99,71 @@ final class AppDataUserJobsTest extends DbTestCase {
 			$other->exec('ROLLBACK');
 			$this->busyTimeout($wait);
 		}
+	}
+
+	// spec: XMP-009.34
+	public function testAReadBeforeTheFirstJobDoesNotHideAJobAnotherProcessStoresLater(): void {
+		$worker = $this->store();
+		$this->assertNull($worker->load('alice'));
+		$this->assertSame([], $worker->users());
+		$worker->delete('alice');
+
+		$this->store()->save('alice', ['state' => 'running']);
+
+		$this->assertSame(['alice'], $worker->users());
+		$this->assertSame(['userId' => 'alice', 'state' => 'running'], $worker->load('alice'));
+		$worker->delete('alice');
+		$this->assertNull($this->store()->load('alice'));
+	}
+
+	/** @return iterable<string, array{string, int, array<string, class-string>}> the folder below the app's, its mode, the error of each read */
+	public static function brokenFolders(): iterable {
+		$refused = NotPermittedException::class;
+		yield 'the app folder, not readable' => ['', 0o000, ['load' => $refused, 'users' => $refused, 'delete' => $refused]];
+		yield 'the app folder, readable but not to enter' => ['', 0o400, ['load' => $refused, 'users' => $refused, 'delete' => $refused]];
+		$unlisted = StorageNotAvailableException::class;
+		yield 'the folder of the jobs, not readable' => ['/' . self::FOLDER, 0o000, ['load' => $unlisted, 'users' => $unlisted, 'delete' => $unlisted]];
+		yield 'the folder of the jobs, readable but not to enter' => ['/' . self::FOLDER, 0o400, ['load' => $refused, 'delete' => $refused]];
+	}
+
+	/**
+	 * With the file cache's rows lost too, core answers "not found" for most of these.
+	 * @param array<string, class-string> $errors
+	 */
+	// spec: XMP-009.34
+	#[DataProvider('brokenFolders')]
+	public function testAStoreThatCannotBeReadIsAnErrorAndNotNoJob(string $folder, int $mode, array $errors): void {
+		$this->store()->save('alice', ['state' => 'running']);
+		$appFolder = $this->root->get($this->appPath());
+		$cache = $appFolder->getStorage()->getCache();
+		$broken = Server::get(IConfig::class)->getSystemValueString('datadirectory') . '/' . $this->appPath() . $folder;
+		$reads = [
+			'load' => fn (): ?array => $this->store()->load('alice'),
+			'users' => fn (): array => $this->store()->users(),
+			'delete' => function (): void {
+				$this->store()->delete('alice');
+			},
+		];
+		$answers = [];
+		chmod($broken, $mode);
+
+		try {
+			foreach (array_keys($errors) as $name) {
+				$cache->remove($appFolder->getInternalPath() . '/' . self::FOLDER);
+				try {
+					$answers[$name] = $reads[$name]();
+				} catch (NotPermittedException|StorageNotAvailableException $e) {
+					$answers[$name] = $e::class;
+				}
+				while ($this->db->inTransaction()) {
+					$this->db->rollBack();
+				}
+			}
+		} finally {
+			chmod($broken, 0o750);
+		}
+
+		$this->assertSame($errors, $answers);
+		$this->assertSame(['userId' => 'alice', 'state' => 'running'], $this->store()->load('alice'));
 	}
 }

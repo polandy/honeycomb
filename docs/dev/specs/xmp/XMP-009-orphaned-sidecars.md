@@ -341,8 +341,10 @@ without changing anything, and moves them to the trash bin only after the user c
 - **When** the page asks for the job's status, a job is forgotten, or the background job looks for
   users with a job
 - **Then** the answer is no job, without creating the folder of the jobs, so it does not fail while
-  another request writes to the database; the first save creates the folder. The delete-rejected
-  run (DELETE-005) is stored the same way
+  another request writes to the database; the first save creates the folder. A process that read
+  before the first save, such as a long-running background worker, finds the job on its next read.
+  A folder that cannot be read is an error, never no job. The delete-rejected run (DELETE-005) is
+  stored the same way
 
 ## Out of scope
 
