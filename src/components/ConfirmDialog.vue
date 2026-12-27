@@ -19,6 +19,8 @@ const props = defineProps<{
 	title: string
 	/** What the confirm button does, e.g. "Cull 3 folders". */
 	confirmLabel: string
+	/** The widest label the confirm button can take; it reserves the room, so a changed count moves nothing. */
+	confirmWidest?: string | undefined
 	/** Why the confirm cannot run yet, said in its tooltip; null when it can (APP-002.14). */
 	confirmBlocked?: string | null
 	/** The confirm's gerund label while its work runs; it is busy and takes no press then (APP-005.2). */
@@ -126,13 +128,26 @@ watch(() => props.focusCancel, async (focus) => {
 				<template v-if="isBusy" #icon>
 					<NcLoadingIcon :size="20" />
 				</template>
-				{{ shownLabel }}
+				<span class="confirm-dialog__label" :data-widest="props.confirmWidest">{{ shownLabel }}</span>
 			</NcButton>
 		</template>
 	</ModalPanel>
 </template>
 
 <style scoped>
+.confirm-dialog__label {
+	display: inline-grid;
+	justify-items: center;
+	font-variant-numeric: tabular-nums;
+}
+
+.confirm-dialog__label::after {
+	content: attr(data-widest);
+	height: 0;
+	overflow: hidden;
+	visibility: hidden;
+}
+
 /* Solid, so an enabled destructive button never reads as a disabled, pale one (DELETE-002.36). */
 .confirm-dialog__confirm--danger:not([aria-disabled='true']) {
 	background-color: var(--color-element-error, var(--color-error));

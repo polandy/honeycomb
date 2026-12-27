@@ -1,38 +1,61 @@
-# SELFOLDERS-006 – Step 3: move the selection-only photos, the result and the folder states
+# SELFOLDERS-006 – Step 3: move the photos that stayed, the result and the folder states
 
 - Status: accepted
 - Area: selection-folders
 - Origin: owner approval of the selection-folders mockup 2026-12-14 (screen 7, *Result and the way
-  back*, the decisions on selection-only photos and empty folders); ADR 0104
+  back*, the decisions on selection-only photos and empty folders); ADR 0104; owner decision
+  2026-12-26 (edited and DNG only copies move too)
 - Depends on: SELFOLDERS-003, SELFOLDERS-004, SELFOLDERS-005, MOVE-002, LISTING-003, DELETE-001
 
 ## Purpose
 
 Photos that exist only in a selection folder are never trashed. Once they carry their tag the user
-may move them next to the trip's other photos; this step is optional and never on by default. A
-selection folder that ends up empty stays until the user removes it.
+may move them next to the trip's other photos, together with the *Edited* and *DNG only* copies step
+2 leaves behind, so the selection folder can end up empty. This step is optional and never on by
+default. A selection folder that ends up empty stays until the user removes it.
 
 ## Behaviour
 
 - **The result card** after step 2 (screen 7): "Resolved 23 folders", "Tagged 2,010 photos · moved
   969 copies to trash · 1,041 stayed", a note "585 photos exist only in selection folders. They are
   tagged and safe where they are. Move them next to the trip's other photos?" with *Move into trip
-  folders…*, and the links *Remove these tags*, *Show what stayed* (the list filtered to the classes
-  that stayed) and *Scan again*. It stands between the list and the footer. For folders that had
-  nothing to trash it adds "No copies to trash in this folder." ("No copies to trash in 3 folders.")
-  with what stays and why ("Stay in place: 216 edited exports, …").
+  folders…*, a second note "456 copies are edited or have only a DNG original. You can move them
+  into their trip folders." when there are such copies, and the links *Remove these tags*, *Show
+  what stayed* (the list filtered to the classes that stayed) and *Scan again*. It stands between
+  the list and the footer. For folders that had nothing to trash it adds "No copies to trash in
+  this folder." ("No copies to trash in 3 folders.") with what stays and why ("Stay in place: 216
+  edited exports, …").
 - **Selection-only photos** are the *No original* copies (marked *Not a copy* included) of the
   ticked folders, not excluded, whose tag step 1 wrote or found. *Move into trip folders…* is
   offered only once their folder is done with step 2, and is never preselected.
+- **Edited and DNG only copies** of the ticked folders that are done with step 2 are offered by the
+  same button, when they are not excluded and step 1 wrote their tag. An edited copy carries the tag
+  itself; the tag of a *DNG only* copy is the one step 1 wrote on its original, as the copy gets none
+  (SELFOLDERS-004.3).
 - **The trip folder** of a selection folder is the deepest folder that holds all of its matched
   originals; with no matched original there is none, and the sheet asks for one through the folder
   picker (LISTING-003).
 - **Confirm.** A bottom sheet on a phone, a dialog elsewhere: "Move 585 photos into their trip
   folders?", one line per selection folder with its count and target ("96 into Trips/2009 Asia"),
   and *Choose another folder…* per line; *Cancel* and the primary *Move 585 photos*.
+  - Below its line each folder lists its *Edited* and *DNG only* copies, by class: the picture, the
+    name, why it stayed ("pixels differ", "could not compare the pixels", "the RAW differs", "the
+    original is only a DNG") and a tick box. One more tick box per class ticks all of its copies or
+    none. Every copy is ticked each time the confirm opens. The photos without an original have no
+    tick box and always go along.
+  - The title, the count of each line and the button follow the ticks; with no photo left to move the
+    button is blocked, "No photos to move". A changed count moves nothing in the sheet.
+  - One line says how many of the photos to move meet a taken name: "2 names are already taken in the
+    trip folders. Those photos stay where they are.", or "No name is taken in the trip folders." The
+    page lists the target folders when the confirm opens and when a target changes ("Checking the
+    names in the trip folders…"), and adds the originals the scan names. Of two photos of the run
+    that want one name the second counts as taken. When a folder cannot be listed the line says so
+    ("Could not check the names …", "At least 2 names …"). The move never waits for this line; the
+    server checks each name again.
 - **The run** calls the move endpoint as it is (`POST /api/v1/move`, MOVE-002) in chunks, each photo
   with its sidecars, as the client job *Moving photos* (F2, *Stop*). A name already taken in the
-  target is not replaced: that photo stays and is reported *name taken*. Ends: done: toast "Moved
+  target, of the photo or of one of its sidecars, is not replaced and no file is renamed: that photo
+  stays with its sidecars and is reported *name taken*. Ends: done: toast "Moved
   585 photos into their trip folders" with *Undo*, which moves them back the same way (design
   concept §5.6); partial: an error toast that stays with *Details* and *Try again*; stopped:
   "Stopped: moved 200 of 585 photos".
@@ -88,7 +111,8 @@ selection folder that ends up empty stays until the user removes it.
 
 - **Given** a finished step 2 over 23 folders
 - **Then** the card reads "Resolved 23 folders", the tagged, trashed and stayed counts, the note on
-  the selection-only photos with *Move into trip folders…*, and the links *Remove these tags*, *Show
+  the selection-only photos and the one on the edited and DNG only copies with *Move into trip
+  folders…*, and the links *Remove these tags*, *Show
   what stayed* and *Scan again*
 
 ### SELFOLDERS-006.2 – The move is offered only after step 2 and never by default
@@ -112,7 +136,7 @@ selection folder that ends up empty stays until the user removes it.
 
 ### SELFOLDERS-006.5 – A taken name is not replaced
 
-- **Given** a selection-only photo whose name exists in the target
+- **Given** a photo whose name, or the name of one of its sidecars, exists in the target
 - **Then** it stays in its selection folder, the run ends partial with *Details* naming it *name
   taken*, and no file in the target changes
 
@@ -153,9 +177,38 @@ selection folder that ends up empty stays until the user removes it.
 - **When** the user presses *Stop*
 - **Then** no photo moves, and the footer reads "Scan stopped"
 
+### SELFOLDERS-006.12 – Edited and DNG only copies are offered, ticked
+
+- **Given** a folder done with step 2 that holds tagged *Edited* and *DNG only* copies
+- **When** the user presses *Move into trip folders…*
+- **Then** the confirm lists each of them with its picture, its name and why it stayed, all ticked;
+  a copy that is excluded, has no tag of step 1 or lies in a folder step 2 has not ended for is not
+  listed
+
+### SELFOLDERS-006.13 – The ticks say what moves
+
+- **Given** the confirm with every copy ticked
+- **When** the user takes the tick from one copy, or from a whole class
+- **Then** the title, the line's count and the button leave exactly those copies out, the move leaves
+  them in the selection folder and *Undo* puts back the ones that moved; with every tick taken out
+  only the photos without an original move
+
+### SELFOLDERS-006.14 – The confirm says how many names are taken
+
+- **Given** an edited copy whose name exists in the target folder
+- **Then** the confirm says before the run that 1 name is taken and that the photo stays; it also says
+  when it is still checking and when a target folder could not be read
+
+### SELFOLDERS-006.15 – The confirm does not jump or scroll sideways
+
+- **Given** the confirm with ticked copies on 744 × 1133
+- **When** a tick changes the counts
+- **Then** the buttons, the line on taken names and the copies stay where they are, and neither the
+  page nor the sheet scrolls sideways
+
 ## Out of scope
 
-- Moving *Edited* or *DNG only* copies.
+- Renaming a copy whose name is taken.
 - Removing an empty folder without a confirm, or removing a folder that is not empty.
 
 ## History
@@ -165,3 +218,4 @@ selection folder that ends up empty stays until the user removes it.
 | 2026-12-14 | Written from the approved mockup and the owner decisions of 2026-12-14 |
 | 2026-12-14 | Built in phase P4: the states derived from the log, the folders endpoint, the trip folder from the tagged originals, the scan after a move |
 | 2026-12-26 | A folder with nothing to trash is done with step 2 (SELFOLDERS-006.10); the states, the trip folder and the release on *Duplicates* come from all runs; a scan stopped before a move moves nothing (SELFOLDERS-006.11) |
+| 2026-12-26 | Owner decision: *Edited* and *DNG only* copies move too, each with a tick (SELFOLDERS-006.12 to 006.15); a taken sidecar name is reported as *name taken* |

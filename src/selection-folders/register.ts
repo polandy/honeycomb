@@ -219,8 +219,8 @@ export function useSelectionFolders(jobs: Jobs, listFolders: (path: string) => P
 				: null)
 		}
 	}
-	/** Step 3: scans again for the etags step 1 changed, moves the selection-only photos, then scans again so the scan no longer lists them (SELFOLDERS-006). */
-	async function moveSelectionOnly(photos: readonly MovePhoto[]) {
+	/** Step 3: scans again for the etags step 1 changed, moves the photos, then scans again so the scan no longer lists them (SELFOLDERS-006). */
+	async function movePhotos(photos: readonly MovePhoto[]) {
 		lastRun.value = STEP_RUN.MOVE
 		await rescan()
 		if (scan.status.value === 'stopped') {
@@ -230,7 +230,7 @@ export function useSelectionFolders(jobs: Jobs, listFolders: (path: string) => P
 		lastPhotos = withFreshEtags(photos, scan.latest.value?.copies ?? [])
 		await moving.start(lastPhotos)
 		announceMove((again) => {
-			moveSelectionOnly(again).catch(logMoveError)
+			movePhotos(again).catch(logMoveError)
 		})
 		if ((moving.report.value?.undo.length ?? 0) > 0) {
 			await rescan()
@@ -301,9 +301,11 @@ export function useSelectionFolders(jobs: Jobs, listFolders: (path: string) => P
 			announceTrash()
 			await Promise.all([reload(), readRun().catch((error: unknown) => logger.error('Could not read the last tag run.', { error }))])
 		},
-		move: moveSelectionOnly,
+		move: movePhotos,
+		/** The paths of the photos and sidecars in a folder, for the names a move meets there (SELFOLDERS-006.14). */
+		listNames: (folder: string) => tagSeams.list(folder, tagSeams.pairing()).then((entries) => entries.map((entry) => entry.path)),
 		/** Sends the photos of the last move that stayed again. */
-		retryMove: () => moveSelectionOnly(photosKept()),
+		retryMove: () => movePhotos(photosKept()),
 		undoMove: undoLastMove,
 		/** *Remove empty folder…*: moves the empty folder to the trash bin, then reads the folders again (SELFOLDERS-006.8). */
 		async removeFolder(folderId: number) {
