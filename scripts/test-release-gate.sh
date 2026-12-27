@@ -18,8 +18,9 @@ case "$*" in
   *git/commits/*) sha=${2##*git/commits/}; var=FAKE_TREE_$sha; echo "{\"sha\":\"$sha\",\"tree\":{\"sha\":\"${!var:-tree-of-$sha}\"}}"; exit 0 ;;
   *commits/def456/check-runs*) echo "$FAKE_PR_RUNS"; exit 0 ;;
 esac
-n=$(($(cat "$FAKE_GH_COUNT" 2>/dev/null || echo 0) + 1))
-echo "$n" >"$FAKE_GH_COUNT"
+# A poll asks for both checks and gets one answer; the first of them, the gate, starts the poll.
+n=$(cat "$FAKE_GH_COUNT" 2>/dev/null || echo 0)
+case "$*" in *check_name=CI%20gate*) n=$((n + 1)); echo "$n" >"$FAKE_GH_COUNT" ;; esac
 if [ -f "$FAKE_GH_ANSWER.$n" ]; then cat "$FAKE_GH_ANSWER.$n"; else cat "$FAKE_GH_ANSWER"; fi
 FAKE
 chmod +x "$work/bin/gh"
@@ -46,18 +47,27 @@ expect() {
 }
 
 run() { echo "{\"id\":$1,\"name\":\"$2\",\"status\":\"$3\",\"conclusion\":$4}"; }
+# Both checks with the same status and conclusion.
+both() { echo "$(run "$1" 'CI gate' "$2" "$3"),$(run "$1" 'full set' "$2" "$3")"; }
 answer() { local IFS=,; echo "{\"total_count\":$#,\"check_runs\":[$*]}"; }
 
-expect success "$(answer "$(run 1 'CI gate' completed '"success"')")" pass "CI gate passed"
+expect success "$(answer "$(both 1 completed '"success"')")" pass "CI gate and full set passed"
 expect missing "$(answer "$(run 1 'other job' completed '"success"')")" fail "no CI gate check run"
 expect empty "$(answer)" fail "no CI gate check run"
-expect failed "$(answer "$(run 1 'CI gate' completed '"failure"')")" fail "CI gate did not succeed (failure)"
-expect cancelled "$(answer "$(run 1 'CI gate' completed '"cancelled"')")" fail "CI gate did not succeed (cancelled)"
-expect pending "$(answer "$(run 1 'CI gate' in_progress null)")" fail "CI gate did not finish"
-expect queued "$(answer "$(run 1 'CI gate' queued null)")" fail "CI gate did not finish"
-expect newest-green-after-red "$(answer "$(run 1 'CI gate' completed '"failure"')" "$(run 2 'CI gate' completed '"success"')")" pass "CI gate passed"
-expect newest-red-after-green "$(answer "$(run 2 'CI gate' completed '"failure"')" "$(run 1 'CI gate' completed '"success"')")" fail "CI gate did not succeed (failure)"
-expect newest-pending-after-green "$(answer "$(run 1 'CI gate' completed '"success"')" "$(run 2 'CI gate' in_progress null)")" fail "CI gate did not finish"
+expect failed "$(answer "$(both 1 completed '"failure"')")" fail "CI gate did not succeed (failure)"
+expect cancelled "$(answer "$(both 1 completed '"cancelled"')")" fail "CI gate did not succeed (cancelled)"
+expect pending "$(answer "$(both 1 in_progress null)")" fail "CI gate did not finish"
+expect queued "$(answer "$(both 1 queued null)")" fail "CI gate did not finish"
+expect newest-green-after-red "$(answer "$(both 1 completed '"failure"')" "$(both 2 completed '"success"')")" pass "CI gate and full set passed"
+expect newest-red-after-green "$(answer "$(both 2 completed '"failure"')" "$(both 1 completed '"success"')")" fail "CI gate did not succeed (failure)"
+expect newest-pending-after-green "$(answer "$(both 1 completed '"success"')" "$(both 2 in_progress null)")" fail "CI gate did not finish"
+# The gate alone proves only the quick jobs.
+expect full-set-missing "$(answer "$(run 1 'CI gate' completed '"success"')")" fail "no full set check run on abc123"
+expect full-set-failed "$(answer "$(run 1 'CI gate' completed '"success"')" "$(run 2 'full set' completed '"failure"')")" fail "full set did not succeed (failure)"
+expect full-set-skipped "$(answer "$(run 1 'CI gate' completed '"success"')" "$(run 2 'full set' completed '"skipped"')")" fail "full set did not succeed (skipped)"
+expect full-set-pending "$(answer "$(run 1 'CI gate' completed '"success"')" "$(run 2 'full set' queued null)")" fail "full set did not finish"
+expect full-set-without-gate "$(answer "$(run 1 'full set' completed '"success"')")" fail "no CI gate check run on abc123"
+expect gate-failed-full-set-green "$(answer "$(run 1 'CI gate' completed '"failure"')" "$(run 2 'full set' completed '"success"')")" fail "CI gate did not succeed (failure)"
 # Waiting: answers 1..n come in order, the last one repeats; a pause is 7 s and at most POLLS-1 pauses happen.
 sequence() { # $1.. = answers for call 1..n
   local i=1
@@ -77,14 +87,16 @@ expect_sequence() { # name want fragment sleeps answers...
   fi
 }
 none=$(answer)
-queued=$(answer "$(run 1 'CI gate' queued null)")
-green=$(answer "$(run 1 'CI gate' completed '"success"')")
-red=$(answer "$(run 1 'CI gate' completed '"failure"')")
-expect_sequence late-green pass "CI gate passed" 2 "$none" "$queued" "$green"
+queued=$(answer "$(both 1 queued null)")
+green=$(answer "$(both 1 completed '"success"')")
+red=$(answer "$(both 1 completed '"failure"')")
+expect_sequence late-green pass "CI gate and full set passed" 2 "$none" "$queued" "$green"
 expect_sequence late-red fail "CI gate did not succeed (failure)" 1 "$queued" "$red"
+expect_sequence full-set-late-green pass "CI gate and full set passed" 1 "$(answer "$(run 1 'CI gate' completed '"success"')" "$(run 2 'full set' in_progress null)")" "$green"
+expect_sequence full-set-red-while-gate-pending fail "full set did not succeed (failure)" 0 "$(answer "$(run 1 'CI gate' in_progress null)" "$(run 2 'full set' completed '"failure"')")"
 expect_sequence never-appears fail "no CI gate check run" 2 "$none"
 expect_sequence never-finishes fail "CI gate did not finish" 2 "$queued"
-expect_sequence already-green pass "CI gate passed" 0 "$green"
+expect_sequence already-green pass "CI gate and full set passed" 0 "$green"
 
 expect malformed-answer 'not json' fail "could not read"
 
@@ -107,14 +119,15 @@ expect_release() { # name pulls released-tree pr-runs want fragment pauses
     failed=1
   fi
 }
-expect_release tree-match-green-pr "[$merged]" same-tree "$green" pass "CI gate passed on the release pull request #770 (def456)" 0
+expect_release tree-match-green-pr "[$merged]" same-tree "$green" pass "CI gate and full set passed on the release pull request #770 (def456)" 0
 grep -q "commits/abc123/check-runs" "$work/log" && { echo "FAIL tree-match-green-pr: still read the released commit's gate"; failed=1; }
 expect_release tree-mismatch "[$merged]" other-tree "$green" fail "CI gate did not finish on abc123" 2
 expect_release pr-gate-red "[$merged]" same-tree "$red" fail "CI gate did not finish on abc123" 2
 expect_release pr-gate-pending "[$merged]" same-tree "$queued" fail "CI gate did not finish on abc123" 2
 expect_release pr-gate-missing "[$merged]" same-tree "$none" fail "CI gate did not finish on abc123" 2
-expect_release pr-newest-gate-red "[$merged]" same-tree "$(answer "$(run 1 'CI gate' completed '"success"')" "$(run 2 'CI gate' completed '"failure"')")" fail "CI gate did not finish on abc123" 2
-expect_release pr-newest-is-red-light-run "[$merged]" same-tree "$(answer "$(run 7 'CI gate' completed '"success"')" "$(run 8 'CI gate' completed '"failure"')")" fail "CI gate did not finish on abc123" 2
+expect_release pr-newest-gate-red "[$merged]" same-tree "$(answer "$(both 1 completed '"success"')" "$(both 2 completed '"failure"')")" fail "CI gate did not finish on abc123" 2
+expect_release pr-newest-is-red-light-run "[$merged]" same-tree "$(answer "$(both 7 completed '"success"')" "$(both 8 completed '"failure"')")" fail "CI gate did not finish on abc123" 2
+expect_release pr-without-full-set "[$merged]" same-tree "$(answer "$(run 1 'CI gate' completed '"success"')")" fail "CI gate did not finish on abc123" 2
 expect_release no-pr "[]" same-tree "$green" fail "CI gate did not finish on abc123" 2
 expect_release pr-not-merged "[$(pull 770 null "$release_ref")]" same-tree "$green" fail "CI gate did not finish on abc123" 2
 expect_release not-a-release-pr "[$(pull 771 '"2026-12-12T10:00:00Z"' feat/x)]" same-tree "$green" fail "CI gate did not finish on abc123" 2
@@ -124,6 +137,6 @@ printf '%s' "$green" >"$FAKE_GH_ANSWER"
 rm -f "$FAKE_GH_COUNT" "$FAKE_SLEEP_LOG" "$FAKE_GH_ANSWER".[0-9]*
 out=$(FAKE_PULLS="[$merged]" FAKE_TREE_abc123=other-tree FAKE_TREE_def456=same-tree FAKE_PR_RUNS="$green" \
   GH_REPO=polandy/honeycomb RELEASE_SHA=abc123 ./release-gate.sh 2>&1) || out="FAILED $out"
-[ "$out" = "CI gate passed on abc123" ] || { echo "FAIL tree-mismatch-commit-gate-green: got '$out'"; failed=1; }
+[ "$out" = "CI gate and full set passed on abc123" ] || { echo "FAIL tree-mismatch-commit-gate-green: got '$out'"; failed=1; }
 
 exit $failed

@@ -496,6 +496,17 @@ the failed ones in a new job.
   photo with `notPermitted` on its files, creates no file of it and copies the other one; a copy
   into a folder of the same share is allowed
 
+### MOVE-006.43 – honeycomb's own sidecar writes are copied too
+
+- **Given** chosen photos whose existing sidecar honeycomb saved and whose missing sidecar it
+  created since the folder was listed, the last write still waiting or its decision save still on
+  the way
+- **When** the user confirms *Copy…*, or taps *Try again* on the photos that failed
+- **Then** the waiting write lands first, each saved sidecar is sent with the ETag of its last save
+  and a created one goes with its photo, so the copies hold the ratings, labels and tags just
+  given; when the decision saves do not answer in time, nothing is copied and an error says *Your
+  flags are still saving, so nothing was copied. Try again in a moment.*
+
 ## UI decisions
 
 - **Conflict names** follow the server's rule (*IMG_1 (2).JPG*, *IMG_1 (3).JPG*), so the preview
@@ -525,3 +536,4 @@ the failed ones in a new job.
 | 2026-12-26 | A photo of a share without download is not copied out of it (MOVE-006.37) |
 | 2026-12-26 | The job runner's copies and undos are attributed to the job's user in Nextcloud's activity (MOVE-006.38) |
 | 2026-12-26 | A copy never overwrites a file that took its name, `replace` keeps the job's own copies, files of one name fail the photo, and a job that ends early removes a half copy, or names it with *Undo* (MOVE-006.39–.42) |
+| 2026-12-26 | A copy waits for honeycomb's own sidecar writes and sends the sidecars as last saved or created (.43) |

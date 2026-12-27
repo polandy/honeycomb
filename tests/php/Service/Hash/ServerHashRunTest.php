@@ -66,7 +66,7 @@ final class ServerHashRunTest extends TestCase {
 	}
 
 	/** @param array<string, \OCP\Files\Node|\Throwable> $nodes */
-	private function hashRun(array $nodes, int $pageSize = ServerHashRun::PAGE_SIZE, int $budget = ServerHashRun::BUDGET_SECONDS): ?HashRunState {
+	private function hashRun(array $nodes, int $pageSize = ServerHashRun::PAGE_SIZE, int $budget = ServerHashRun::BUDGET_SECONDS, string $userId = 'alice'): ?HashRunState {
 		$source = new class($this->load(...)) implements HashSource {
 			/** @param \Closure(int): string $load */
 			public function __construct(
@@ -90,8 +90,8 @@ final class ServerHashRunTest extends TestCase {
 		$logger->method('warning')->willReturnCallback(function (string $message, array $context = []): void {
 			$this->warnings[] = [$message, $context];
 		});
-		$service = new ServerHashRun(new UserFolderResolver($this->rootWith($nodes)), $this->store, $this->failures, $source, $this->states, $this->locks, $time, $logger, $pageSize);
-		return $service->run($this->user(), '/Photos', $budget);
+		$service = new ServerHashRun(new UserFolderResolver($this->rootWith($nodes, $userId)), $this->store, $this->failures, $source, $this->states, $this->locks, $time, $logger, $pageSize);
+		return $service->run($this->user($userId), '/Photos', $budget);
 	}
 
 	/** Hashes `$fileId` for the fake source, advancing the clock. */
@@ -240,6 +240,17 @@ final class ServerHashRunTest extends TestCase {
 		$this->assertSame([], $this->store->rows);
 		$this->assertNull($this->states->get('alice', '/Photos'));
 		$this->assertSame([], $this->locks->released);
+	}
+
+	// spec: SERIES-011.5
+	public function testTheLongestUserIdTakesARunLockThatCoreCanKeep(): void {
+		$userId = str_repeat('a', 64);
+
+		$state = $this->hashRun(['/Photos' => $this->photos(1)], userId: $userId);
+
+		$this->assertSame(HashRunStatus::Done, $state?->status);
+		$this->assertSame([ServerHashRun::lockKey($userId)], $this->locks->released);
+		$this->assertNotSame(ServerHashRun::lockKey($userId), ServerHashRun::lockKey(str_repeat('a', 63) . 'b'));
 	}
 
 	// spec: SERIES-011.6
