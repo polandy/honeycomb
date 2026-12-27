@@ -25,6 +25,12 @@ describe('parseWhatsNew', () => {
 	})
 
 	// spec: APP-007.1
+	it('skips blank and comment lines', () => {
+		const text = `# What's new\n\n<!-- markdownlint-disable-file MD013 -->\n\n${HEADER.slice(HEADER.indexOf('languages'))}\n## 0.22.0\n\n### en\n\n${point(1)}\n`
+		expect(parseWhatsNew(text).sections[0]?.points.en).toHaveLength(1)
+	})
+
+	// spec: APP-007.1
 	it('reads every language of the header, with CRLF line ends', () => {
 		const text = section(`### de\n${point(1)}\n### en\n${point(2)}`).replace('languages: en', 'languages: de, en').replaceAll('\n', '\r\n')
 		expect(Object.keys(parseWhatsNew(text).sections[0]?.points ?? {})).toEqual(['de', 'en'])
