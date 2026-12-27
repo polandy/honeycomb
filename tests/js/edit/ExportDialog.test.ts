@@ -52,7 +52,7 @@ function mountDialog({ state = 'ready', size = LARGE, bytes = 1_258_291, problem
 		picture: shallowRef<Exporting['picture']['value']>(photo(1)),
 		hasEdit: computed(() => hasEdit),
 		options,
-		sizes: computed(() => offeredSizes(size ?? { width: 1000, height: 1000 }, null, 16384)),
+		sizes: computed(() => offeredSizes(size ?? { width: 1000, height: 1000 }, null, { edge: 16384, area: 16384 ** 2 })),
 		open: () => void asked.push('open'),
 		close: () => void asked.push('close'),
 		retry: () => void asked.push('retry'),

@@ -19,20 +19,34 @@ interface OfferedSize {
 	readonly size: Size
 }
 
+/** The largest canvas a device renders and encodes. */
+export interface RenderLimit {
+	/** The longest edge in pixels. */
+	readonly edge: number
+	/** The most pixels in all. */
+	readonly area: number
+}
+
 /** Undoes the rounding error of a crop computed from fractions. */
 const EPSILON = 1e-6
 
-/** The copy's pixels: the cropped source, no longer than `longEdge` and the device's `limit`, never enlarged. */
-export function exportSize(source: Size, crop: Crop | null, longEdge: number | null, limit: number): Size {
+/** The copy's pixels: the cropped source, no longer than `longEdge`, within the device's `limit`, never enlarged. */
+export function exportSize(source: Size, crop: Crop | null, longEdge: number | null, limit: RenderLimit): Size {
 	const { width, height } = crop === null ? source : { width: crop.w, height: crop.h }
 	const longest = Math.max(width, height)
-	const target = Math.min(longest, longEdge ?? longest, Math.floor(limit))
+	const target = Math.min(longest, longEdge ?? longest, Math.floor(limit.edge))
 	const scale = longest > 0 ? target / longest : 1
-	return { width: scaled(width, scale), height: scaled(height, scale) }
+	const size = { width: scaled(width, scale), height: scaled(height, scale) }
+	if (size.width * size.height <= limit.area) {
+		return size
+	}
+	// Rounded down, as rounding up could pass the area again.
+	const fitting = Math.sqrt(limit.area / (width * height))
+	return { width: Math.max(1, Math.floor(width * fitting)), height: Math.max(1, Math.floor(height * fitting)) }
 }
 
 /** The sizes of the dialog: Original as far as the device renders it, and each fixed size below that. */
-export function offeredSizes(source: Size, crop: Crop | null, limit: number): readonly OfferedSize[] {
+export function offeredSizes(source: Size, crop: Crop | null, limit: RenderLimit): readonly OfferedSize[] {
 	const original = exportSize(source, crop, null, limit)
 	const longest = Math.max(original.width, original.height)
 	const smaller = (['2560', '1600'] as const).filter((id) => LONG_EDGES[id] < longest)
