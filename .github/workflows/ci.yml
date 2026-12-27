@@ -6,7 +6,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, fanin/full, fanin/train]
   pull_request:
   schedule:
     - cron: '47 2 * * *'
@@ -19,7 +19,7 @@ permissions:
 concurrency:
   # The nightly run has its own group: a later push would cancel it while it waits in main's.
   group: ci-${{ github.ref }}${{ github.event_name == 'schedule' && '-nightly' || '' }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || github.ref == 'refs/heads/fanin/full' || github.ref == 'refs/heads/fanin/train' }}
 
 jobs:
   changes:
@@ -27,10 +27,13 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
+      # The runs of fanin/train name the commits main may reuse.
+      actions: read
       contents: read
       pull-requests: read
       checks: read
     outputs:
+      costly: ${{ steps.groups.outputs.costly }}
       reuse: ${{ steps.groups.outputs.reuse }}
       markdown: ${{ steps.groups.outputs.markdown }}
       php: ${{ steps.groups.outputs.php }}
@@ -48,23 +51,30 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.number }}
-          # A release-please--* head lists no files, so all groups run; ci-changes.sh makes this repository's own light on the first attempt (docs/dev/releasing.md).
+          # A release-please--* head lists no files, so all groups run; with FULL_AT_TURN ci-changes.sh makes the real one light on the first attempt (docs/dev/releasing.md).
           RELEASE_PR: ${{ startsWith(github.head_ref, 'release-please--') }}
           EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+          # Unset runs everything; `release` and `true` are described in docs/dev/ci.md.
+          FULL_AT_TURN: ${{ vars.FULL_AT_TURN }}
           HEAD_BRANCH: ${{ github.head_ref }}
           HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          HEAD_AUTHOR: ${{ github.event.pull_request.user.login }}
           GH_REPO: ${{ github.repository }}
           RUN_ATTEMPT: ${{ github.run_attempt }}
           COMMIT_SHA: ${{ github.sha }}
         run: |
           # A push to main whose tree passed as the merged PR head runs no e2e (docs/dev/02-workflow.md §2.6).
-          if [ "$EVENT" = push ] && scripts/ci-tree-reuse.sh; then
+          scripts/ci-turn.sh mode >> "$GITHUB_OUTPUT"
+          if [ "$EVENT" = push ] && [ "$REF" = refs/heads/main ] && scripts/ci-tree-reuse.sh; then
             echo "reuse=true"
             printf '%s\n' markdown=false php=false ts=false app=false scripts=false safety=false
           else
             echo "reuse=false"
             if [ -n "$PR" ] && [ "$RELEASE_PR" != true ]; then
               gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --jq '.[].filename'
+            else
+              scripts/ci-turn.sh paths
             fi | scripts/ci-changes.sh
           fi >> "$GITHUB_OUTPUT"
 
@@ -129,22 +139,23 @@ jobs:
       - run: scripts/specs.sh
       - run: scripts/unique-lines.sh
       - run: scripts/adr-numbers.sh
-      - if: github.event_name == 'pull_request'
+      # On fanin/full this check replaces the one of the pull request run, so it runs the same steps.
+      - if: github.event_name == 'pull_request' || github.ref == 'refs/heads/fanin/full'
         run: scripts/assertion-baseline.sh
         env:
-          BASE_REF: origin/${{ github.base_ref }}
-      - if: github.event_name == 'pull_request'
+          BASE_REF: origin/${{ github.base_ref || 'main' }}
+      - if: github.event_name == 'pull_request' || github.ref == 'refs/heads/fanin/full'
         run: scripts/commit-order.sh
         env:
-          BASE_REF: origin/${{ github.base_ref }}
+          BASE_REF: origin/${{ github.base_ref || 'main' }}
           SPEC_HEAD_REF: ${{ github.head_ref }}
       - run: scripts/nextcloud-versions.sh
       - run: scripts/release-version.sh
       - run: scripts/release-fixture.sh
-      - if: github.event_name == 'pull_request'
+      - if: github.event_name == 'pull_request' || github.ref == 'refs/heads/fanin/full'
         run: scripts/release-fixture-pr.sh
         env:
-          BASE_REF: origin/${{ github.base_ref }}
+          BASE_REF: origin/${{ github.base_ref || 'main' }}
       - run: scripts/audit.sh
 
   php:
@@ -213,7 +224,7 @@ jobs:
   php-db:
     name: PHP mappers on ${{ matrix.db }}, ${{ matrix.part }}
     needs: changes
-    if: needs.changes.outputs.php == 'true'
+    if: needs.changes.outputs.costly == 'true' && needs.changes.outputs.php == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     strategy:
@@ -426,13 +437,13 @@ jobs:
   e2e:
     name: Build and e2e on the ${{ matrix.nextcloud }} Nextcloud, runner ${{ matrix.runner }}
     needs: changes
-    if: needs.changes.outputs.app == 'true'
+    if: needs.changes.outputs.costly == 'true' && needs.changes.outputs.app == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        # Pull requests run the newest Nextcloud only; main, a release-please--* head (this repository's on a re-run), nightly and manual runs add the oldest.
+        # Pull requests run the newest Nextcloud only; main, fanin/full, fanin/train, a release-please--* head (this repository's on a re-run), nightly and manual runs add the oldest.
         nextcloud: ${{ fromJSON(github.event_name == 'pull_request' && !startsWith(github.head_ref, 'release-please--') && '["newest"]' || '["oldest", "newest"]') }}
         # Each runner runs two shards side by side, each with its own Nextcloud (scripts/e2e-runner.sh).
         runner: [1/8, 2/8, 3/8, 4/8, 5/8, 6/8, 7/8, 8/8]
@@ -528,7 +539,7 @@ jobs:
   package-install:
     name: Release tarball installs into a clean Nextcloud
     needs: changes
-    if: needs.changes.outputs.app == 'true'
+    if: needs.changes.outputs.costly == 'true' && needs.changes.outputs.app == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -570,7 +581,7 @@ jobs:
   mutation-safety-php:
     name: Mutation floor, file-safety PHP code
     needs: changes
-    if: needs.changes.outputs.safety == 'true'
+    if: needs.changes.outputs.costly == 'true' && needs.changes.outputs.safety == 'true'
     runs-on: ubuntu-24.04
     # Both tools took about 6 minutes in one job (2026-12-07); one job each runs in parallel on pull requests that touch its paths.
     timeout-minutes: 30
@@ -591,7 +602,7 @@ jobs:
   mutation-safety-ts:
     name: Mutation floor, file-safety TypeScript code
     needs: changes
-    if: needs.changes.outputs.safety == 'true'
+    if: needs.changes.outputs.costly == 'true' && needs.changes.outputs.safety == 'true'
     runs-on: ubuntu-24.04
     # Both tools took about 6 minutes in one job (2026-12-07); one job each runs in parallel on pull requests that touch its paths.
     timeout-minutes: 30
@@ -629,15 +640,36 @@ jobs:
           APP: ${{ needs.changes.outputs.app }}
           E2E: ${{ needs.e2e.result }}
           REUSE: ${{ needs.changes.outputs.reuse }}
+          REF: ${{ github.ref }}
+          COSTLY: ${{ needs.changes.outputs.costly }}
           LIGHT: ${{ needs.changes.outputs.light }}
           RUN_ID: ${{ github.run_id }}
         run: |
           echo "results: $RESULTS"
           scripts/ci-gate.sh
 
+  full-set:
+    # A run that puts the costly jobs off must not answer for the required check `full set`.
+    name: ${{ needs.changes.outputs.costly == 'false' && 'full set (at the merge turn)' || 'full set' }}
+    needs: [changes, markdown, workflows, reuse, conventions, php, php-coverage, php-db, typescript-static, typescript-tests, typescript, xmp-interop, e2e, package-install, mutation-safety-php, mutation-safety-ts]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts
+      - env:
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+          RUN_ID: ${{ github.run_id }}
+          NEEDS: ${{ toJSON(needs) }}
+        run: scripts/ci-full-set.sh
+
   nightly-issue:
     name: nightly run issue
-    needs: [gate]
+    needs: [gate, full-set]
     if: always() && github.event_name == 'schedule'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -657,5 +689,6 @@ jobs:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           COMMIT_SHA: ${{ github.sha }}
           EVENT: ${{ github.event_name }}
-          GATE: ${{ needs.gate.result }}
+          # The first of `CI gate` and `full set` that did not succeed, else success.
+          GATE: ${{ needs.gate.result == 'success' && needs.full-set.result || needs.gate.result }}
         run: scripts/nightly-issue.sh "$EVENT" "$GATE"

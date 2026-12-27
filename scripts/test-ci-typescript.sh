@@ -45,8 +45,8 @@ for name in typescript-static typescript-tests typescript; do
   ! job "$name" | grep -q 'continue-on-error' || fail "$name has continue-on-error"
 done
 
-# Every job but the gate and the job that reads the gate is needed by the gate.
-jobs=$(sed '1,/^jobs:$/d' "$WORKFLOW" | sed -nE 's/^  ([a-z0-9-]+):$/\1/p' | grep -vxE 'gate|nightly-issue' | sort)
+# Every job but the two summaries (scripts/test-ci-full-set.sh checks the other one) and the job that reads the gate is needed by the gate.
+jobs=$(sed '1,/^jobs:$/d' "$WORKFLOW" | sed -nE 's/^  ([a-z0-9-]+):$/\1/p' | grep -vxE 'gate|full-set|nightly-issue' | sort)
 needed=$(job gate | sed -nE 's/^    needs: \[(.*)\]$/\1/p' | tr -d ' ' | tr ',' '\n' | sort)
 [ -n "$jobs" ] && [ "$jobs" = "$needed" ] || fail "gate needs differ from the jobs: $(diff <(echo "$jobs") <(echo "$needed"))"
 
