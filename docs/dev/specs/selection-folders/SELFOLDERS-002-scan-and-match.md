@@ -24,8 +24,8 @@ not proven unedited stays.
 |---|---|---|---|
 | *Identical* | The copy's content hash equals its original's (the same bytes) | `Selektion/<trip>` on the original | The copy goes, after the confirm |
 | *Re-encoded* | Matched by DocumentID or EXIF, other bytes, equal decoded pixels and EXIF orientation (ADR 0106) | `Selektion/<trip>` on the original | The copy goes, after the confirm |
-| *Edited* | Matched by DocumentID or EXIF, pixels differ or not comparable | The tag on the original and on the copy, `Derivative` on the copy | Stays |
-| *DNG only* | Matched by DocumentID or EXIF; the original picture has no rendered member (a DNG or another RAW only) | The tag on the original's RAW (its sidecar) | Stays: it is the only rendered JPEG |
+| *Edited* | Matched by DocumentID or EXIF, pixels differ or not comparable | The tag on the original and on the copy, `Derivative` on the copy | Stays; optional move (SELFOLDERS-006) |
+| *DNG only* | Matched by DocumentID or EXIF; the original picture has no rendered member (a DNG or another RAW only) | The tag on the original's RAW (its sidecar) | Stays, as it is the only rendered JPEG; optional move (SELFOLDERS-006) |
 | *No original* | No match, or an ambiguous one | The tag on the copy itself | Never trashed; optional move (SELFOLDERS-006) |
 
 A copy whose original is gone, unreadable or matched more than once is never *Identical* or
