@@ -503,7 +503,7 @@ describe('useBrowseTree end while the scan runs', () => {
 		expect(tree.end.value).toEqual({ folder: 'A', path: '/Photos/2026/A', previous: 'A', next: 'B', restDone: false })
 	})
 
-	// spec: BROWSE-003.31, BROWSE-003.30
+	// spec: BROWSE-003.31
 	it('says the folders could not be read at the last folder a failed scan has reached', () => {
 		const { tree, read, folderSet } = flow(ROWS)
 		folderSet.value = { paths: ['/Photos/2026/B'], subfolders: false }

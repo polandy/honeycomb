@@ -136,7 +136,8 @@ for (const [device, viewport] of Object.entries(VIEWPORTS)) {
 				const release = hold === 'scan' ? await holdFolderScan(page) : await holdFolderRows(page)
 				const card = await openEndCard(page, folder)
 				// The previous folder shows as soon as the rows are in.
-				await expect.poll(() => endCardButtons(card)).toEqual(held)
+				await expect(card.locator('.end-card-actions button')).toHaveCount(held.length)
+				expect(await endCardButtons(card)).toEqual(held)
 				const before = await places(card)
 				await expectInside(page, card)
 				expect(await accessibilityFaults(page, `end card while the tree is read, ${device}`)).toEqual([])
