@@ -45,6 +45,25 @@ for (const [name, settings] of EDITS) {
 	})
 }
 
+for (const [name, settings] of EDITS) {
+	// spec: EDIT-008.10
+	test(`tiles of ${name} join without a seam`, async ({ page }) => {
+		const result = await page.evaluate((asked) => {
+			// Two pixels of canvas per pixel of the picture, as a tile's border may then lie inside one.
+			const { renderer, draw, drawTiled } = window.editTest.setUp(asked, { canvas: 2, photo: 1 })
+			draw()
+			const whole = renderer.readRgba()
+			const tiled = drawTiled({ width: 101, height: 67 })
+			const differences = Array.from(whole.data, (level, index) => Math.abs(level - (tiled.data[index] ?? Number.NaN)))
+			return { sizes: [[whole.width, whole.height], [tiled.width, tiled.height]], isDrawn: new Set(whole.data).size > 10, largest: differences.reduce((most, each) => Math.max(most, each), 0) }
+		}, settings)
+
+		expect(result.sizes[1]).toEqual(result.sizes[0])
+		expect(result.isDrawn).toBe(true)
+		expect(result.largest, 'largest difference of 255').toBe(0)
+	})
+}
+
 // spec: EDIT-002.1
 test('neutral settings draw the picture as it is, from pixels and from a bitmap', async ({ page }) => {
 	const changed = await page.evaluate(async () => {
