@@ -40,6 +40,10 @@ trait TrashServiceFixtures {
 	use StatsFixture;
 	use ProtectsOriginals;
 
+	/** Whether bob sees alice's files too, for runs of two users. */
+	private bool $bobSharesFiles = false;
+	/** What a test looks at while a file is deleted, given its id. */
+	private ?\Closure $whileDeleting = null;
 	/** @var list<int> file ids in the order they were trashed */
 	private array $trashed = [];
 
@@ -107,6 +111,9 @@ trait TrashServiceFixtures {
 			if ($failure !== null) {
 				throw $failure;
 			}
+			if ($this->whileDeleting !== null) {
+				($this->whileDeleting)($id);
+			}
 			$this->trashed[] = $id;
 			$this->trashedAt[$id] = $this->clock()->now;
 		});
@@ -120,7 +127,7 @@ trait TrashServiceFixtures {
 		$userFolder->method('getFirstNodeById')->willReturnCallback($byId);
 		$userFolder->method('search')->willReturnCallback(self::fileIdSearch($byId));
 		$root = $this->createStub(IRootFolder::class);
-		$root->method('getUserFolder')->willReturnMap([['alice', $userFolder]]);
+		$root->method('getUserFolder')->willReturnMap([['alice', $userFolder], ...($this->bobSharesFiles ? [['bob', $userFolder]] : [])]);
 		$apps = $this->createStub(IAppManager::class);
 		$apps->method('isEnabledForUser')->willReturnCallback(static fn (string $app): bool => $app === 'files_trashbin' && $trashBin);
 		$userConfig = $this->createStub(IUserConfig::class);
