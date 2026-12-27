@@ -114,7 +114,7 @@ trait CopiesFromImmich {
 		$config->method('getValueString')->willReturnCallback(fn (string $app, string $key, string $default = ''): string => $key === OriginalsGuard::KEY ? ($this->protect ? OriginalsGuard::ON : OriginalsGuard::OFF) : $default);
 		$time = $this->createStub(ITimeFactory::class);
 		$time->method('getTime')->willReturn(self::NOW);
-		return new ImmichRemoval($this->client(), $this->copyRecords, $this->copyFolders(), new OriginalsGuard($config, new FakeLogger()), $time, new FakeLogger());
+		return new ImmichRemoval($this->client(), $this->facts(), $this->copyRecords, $this->copyFolders(), new OriginalsGuard($config, new FakeLogger()), $time, new FakeLogger());
 	}
 
 	private function checker(): ImmichCopyCheck {

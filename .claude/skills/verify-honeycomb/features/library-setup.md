@@ -66,6 +66,8 @@ first". *Cancel* closes it.
 
 ## Gotchas
 
+- The motion-part question before an Immich removal (IMMICH-009.8) is server code under
+  `lib/Service/ImmichCopy/`; this journey removes nothing from Immich, so it stays true.
 - Every run of the journey is a new user, so it sees the first-use screen on any instance; the
   library question also lists the skeleton folders (*Documents*, *Photos*, *Templates*).
 - Hidden folders are left out of counts and rows, also below a folder named with `_` or `%`
