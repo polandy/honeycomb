@@ -42,6 +42,8 @@ trait FakeCopyTree {
 	/** Bytes a part takes before the storage is full; null for no limit. */
 	private ?int $freeBytes = null;
 	private int $nextId = 500;
+	/** @var list<int> file ids lost because a rename took their path, as core does it */
+	private array $lost = [];
 
 	private function putFile(string $path, string $bytes): void {
 		$this->bytes[$path] = $bytes;
@@ -136,6 +138,12 @@ trait FakeCopyTree {
 			})();
 			if (isset($this->renameFailures[$target])) {
 				throw $this->renameFailures[$target];
+			}
+			if (!isset($this->bytes[$path])) {
+				throw new NotFoundException($path);
+			}
+			if (isset($this->ids[$target])) {
+				$this->lost[] = $this->ids[$target];
 			}
 			$this->bytes[$target] = $this->bytes[$path];
 			$this->ids[$target] = $this->ids[$path];

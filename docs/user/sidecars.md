@@ -11,7 +11,9 @@ and a pick or reject you change in digiKam shows in honeycomb the next time you 
 Turn off *Write picks, rejects and Keep RAW to XMP sidecars* in
 [settings](settings.md#xmp-sidecars) to keep them in honeycomb alone; they then reach the sidecars
 only when you choose *Write picks/rejects to XMP* in the ⋯ menu, whose entry shows how many sidecars
-differ, and a pick or reject changed in digiKam is still taken over when you open the folder.
+differ, and a pick or reject changed in digiKam is still taken over when you open the folder. A
+sidecar that holds no pick, reject or *Keep RAW* never takes yours away, whatever else another
+program changes in it; to unflag a photo there, set digiKam's pick label to none.
 
 ## When honeycomb writes
 
@@ -60,7 +62,8 @@ scan of the folder.
 - **While honeycomb writes.** honeycomb checks that a sidecar is still the one it read just before
   it replaces it. If digiKam or a sync changed it in between, honeycomb reads it again, merges your
   change into it and saves once more, without asking. If it changed yet again, the write fails
-  with *The sidecar changed again while honeycomb wrote it*.
+  with *The sidecar changed again while honeycomb wrote it*. A sidecar honeycomb is about to
+  create is not written over one that another honeycomb tab or device created in the meantime.
 - **Before you undo.** *Undo* takes back only what honeycomb wrote. If another program gave the photo
   another rating, label or flag since, its sidecar keeps that value and the message says *Another
   program changed the photo since; undo keeps its value*.
