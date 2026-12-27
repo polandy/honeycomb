@@ -132,6 +132,22 @@ final class ReadAheadDbTest extends DbTestCase {
 		$this->assertEquals([...array_slice($listed, 0, 1_099), $scanned, $ahead], $this->scans()->files('anna'));
 	}
 
+	// spec: SELFOLDERS-002.17
+	public function testAListingDropsTheUnlistedFilesWhereverTheirIdsLieOfThatUserOnly(): void {
+		$stored = array_map(static fn (int $id): FileRow => self::library($id, "/P/IMG_$id.jpg"), range(1, 1_103));
+		$this->scans()->replaceFiles('anna', $stored);
+		$this->scans()->replaceFiles('bert', [$stored[0]]);
+		$gone = [1, 2, 300, 502, 503, 504, 1_102, 1_103];
+		$listed = array_values(array_filter($stored, static fn (FileRow $row): bool => !in_array($row->fileId, $gone, true)));
+
+		$this->scans()->replaceFiles('anna', array_reverse($listed));
+		$this->assertEquals($listed, $this->scans()->files('anna'));
+
+		$this->scans()->replaceFiles('anna', []);
+		$this->assertSame([], $this->scans()->files('anna'));
+		$this->assertEquals([$stored[0]], $this->scans()->files('bert'));
+	}
+
 	// spec: SELFOLDERS-002.35
 	public function testTheQueriesOfAStartDoNotGrowWithTheLibrary(): void {
 		$counter = new QueryCounter(Server::get(IConfig::class));
