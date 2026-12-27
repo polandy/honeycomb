@@ -5,6 +5,7 @@ import type { FolderSetOpeningCull } from '../../src/app/app-source.ts'
 import type { FolderSet } from '../../src/logic/folder-set.ts'
 import type { HistoryApi } from '../../src/shared/browser-location.ts'
 
+import { flushPromises } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import { useFolderSetOpening } from '../../src/app/app-source.ts'
 import { pageHash } from '../../src/logic/browse-address.ts'
@@ -38,6 +39,7 @@ function opening(open: FolderSet | null = null, shown: number | null = null, has
 			opener.resumeAt(position.fileId)
 			opener.resumeOpen()
 		},
+		settleSteps: async () => void steps.push('settle'),
 		offer: () => steps.push('offer'),
 		resumeAt: (fileId) => steps.push(`resume at ${fileId}`),
 		resume: () => steps.push('resume'),
@@ -49,12 +51,15 @@ function opening(open: FolderSet | null = null, shown: number | null = null, has
 }
 
 describe('useFolderSetOpening', () => {
-	it('opens a confirmed folder set and offers its resume position', () => {
+	// spec: XMP-008.24
+	it('opens a confirmed folder set once the waiting steps are decided, and offers its resume position', async () => {
 		const { steps, source } = opening()
 
-		source.openFolderSet(TRIP, [], NO_ACCESS)
+		source.confirm(TRIP, [], NO_ACCESS)
+		expect(steps).toEqual(['settle'])
+		await flushPromises()
 
-		expect(steps).toEqual(['open /Trip', 'offer'])
+		expect(steps).toEqual(['settle', 'open /Trip', 'offer'])
 	})
 
 	it('opens a listed folder set with the resume offer when no picture is named', async () => {

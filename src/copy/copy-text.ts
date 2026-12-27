@@ -96,7 +96,7 @@ function copiedText(job: CopyJob): string {
 	return n('honeycomb', '{count} photo copied to {folder}', '{count} photos copied to {folder}', job.counts.copied, { count: formatNumber(job.counts.copied), folder }, PLAIN_TEXT)
 }
 
-/** The message of an ended copy: its counts, why it ended early and a half copy left behind (MOVE-006.41). */
+/** The message of an ended copy: its counts, why it ended early and a half copy left behind (MOVE-006.42). */
 export function copyEndText(job: CopyJob): string {
 	return [
 		copiedText(job),

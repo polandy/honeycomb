@@ -219,7 +219,8 @@ chip, `S` or *More › Copies and similar…* opens the group over the photo:
   `Shift+P` or *Pick this, reject the other n* picks it and rejects the other cards shown. Photos in
   a selection or slideshow folder are locked and never flagged here; a done folder stays done.
   Each step can be undone once with *Undo* in its message or `Ctrl+Z`. If the flags cannot be
-  saved, the cards go back to what they showed before and a message says so.
+  saved, the cards go back to what they showed before and a message says so. Leaving the page while
+  a step is still being saved asks first, as for every other decision.
 - The arrow keys move between the copies and between the cards; *Back to the photo*, `Esc` or `S`
   closes the group. Decide the shown photo itself in the loupe.
 
@@ -353,14 +354,15 @@ with the same name only the first is copied; copy the other with *Add suffix*. A
 JPEG folders each hold a sidecar of the same name is not copied and is listed as failed.
 
 Nextcloud does the copying on the server, so you may close or reload the page; a photo is copied
-whole or not at all, and never over a file that appears in the folder meanwhile. Fewer than 20 files
-finish while the dialog waits and a message follows; more show a bar at the foot of the screen with
-the count (tap it for **Stop** and **Hide**). A message or the panel at the end offers **Open
-folder** (in *Files*) and **Undo**, which moves the copies to the trash bin. If a stopped copy could
-not clear away a half-copied photo, the message says so; **Undo** removes its files. Photos that
-failed are listed with the reason; **Try again** copies only those. When you open honeycomb again
-the running or finished copy is still there until you press **Close**. Only one copy runs at a time.
-If your administrator protects the originals, **Copy…** stays, because it leaves them alone.
+whole or not at all, and never over a file that appears in the folder meanwhile. Nextcloud's
+activity lists the copies as made by you. Fewer than 20 files finish while the dialog waits and a
+message follows; more show a bar at the foot of the screen with the count (tap it for **Stop** and
+**Hide**). A message or the panel at the end offers **Open folder** (in *Files*) and **Undo**, which
+moves the copies to the trash bin. If a stopped copy could not clear away a half-copied photo, the
+message says so; **Undo** removes its files. Photos that failed are listed with the reason; **Try
+again** copies only those. When you open honeycomb again the running or finished copy is still there
+until you press **Close**. Only one copy runs at a time. If your administrator protects the
+originals, **Copy…** stays, because it leaves them alone.
 
 When an admin has turned moving off
 ([protect the originals](admin/apps-and-commands.md#protect-the-originals)), honeycomb shows none

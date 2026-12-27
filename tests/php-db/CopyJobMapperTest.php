@@ -68,7 +68,7 @@ final class CopyJobMapperTest extends DbTestCase {
 		$this->assertSame([], $this->mapper->sourceIds($empty));
 	}
 
-	// spec: MOVE-006.39
+	// spec: MOVE-006.40
 	public function testAFileIsCreatedByTheJobThatSavedItsWholeIdOnly(): void {
 		$id = $this->mapper->create(self::job(), self::items());
 		$other = $this->mapper->create(self::job(), self::items());

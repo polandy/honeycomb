@@ -91,7 +91,7 @@ final class SidecarWriterTest extends TestCase {
 		$this->assertSame('old', $this->disk['IMG_0001.NEF.xmp']);
 	}
 
-	// spec: XMP-002.21
+	// spec: XMP-002.22
 	public function testANewSidecarNeverReplacesOneCreatedAfterTheCheck(): void {
 		$this->afterCheck = function (): void {
 			$this->disk['IMG_0002.JPG.xmp'] = 'theirs';
@@ -105,7 +105,7 @@ final class SidecarWriterTest extends TestCase {
 		$this->assertSame([], $this->locks?->held);
 	}
 
-	// spec: XMP-002.21
+	// spec: XMP-002.22
 	public function testANewSidecarWhoseNameAnotherRequestHoldsAnswersLocked(): void {
 		$writer = $this->writer();
 		$this->sidecarNames()->hold($this->createStub(Folder::class), 'img_0002.jpg.xmp');

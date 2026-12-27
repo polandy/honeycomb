@@ -102,7 +102,7 @@ rename of an Immich part (ADR 0102) — goes through one guard, `NameLock`:
 
 A new sidecar beside a photo (`SidecarWriter`) is created through the guard too; a taken name
 answers `changed` there
-([XMP-002.21](../specs/xmp/XMP-002-sidecar-endpoints.md#xmp-00221--a-new-sidecar-never-replaces-one-created-after-the-check)).
+([XMP-002.22](../specs/xmp/XMP-002-sidecar-endpoints.md#xmp-00222--a-new-sidecar-never-replaces-one-created-after-the-check)).
 
 What stays: a program that does not take this lock (a sync client, a camera upload, another app)
 can still create the name in the milliseconds between the look and the rename, and core then

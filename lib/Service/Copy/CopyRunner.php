@@ -12,6 +12,7 @@ use OCA\Honeycomb\Domain\Copy\CopyJobState;
 use OCA\Honeycomb\Domain\Copy\CopyPhotoResult;
 use OCA\Honeycomb\Domain\Store\CopyJobStore;
 use OCA\Honeycomb\Service\Files\UserPhotos;
+use OCA\Honeycomb\Service\Support\ActingUser;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\Files\Folder;
 use OCP\IUser;
@@ -35,6 +36,7 @@ final class CopyRunner {
 		private CopyUndo $undo,
 		private LibraryScope $library,
 		private ITimeFactory $clock,
+		private ActingUser $actingUser,
 	) {
 	}
 
@@ -57,11 +59,16 @@ final class CopyRunner {
 				$this->end($job, CopyJobState::Failed, self::USER_GONE);
 				return;
 			}
-			while ($this->step($user, $id) && $this->clock->getTime() < $deadline) {
-				$this->store->renewLease($id, $this->clock->getTime() + self::LEASE_SECONDS);
-			}
+			$this->actingUser->run($job->userId, fn () => $this->work($user, $id, $deadline));
 		} finally {
 			$this->store->releaseLease($id);
+		}
+	}
+
+	/** Photo after photo until the job ends or the time is up. */
+	private function work(IUser $user, int $id, int $deadline): void {
+		while ($this->step($user, $id) && $this->clock->getTime() < $deadline) {
+			$this->store->renewLease($id, $this->clock->getTime() + self::LEASE_SECONDS);
 		}
 	}
 
@@ -103,7 +110,7 @@ final class CopyRunner {
 		return true;
 	}
 
-	/** Ends the job after removing a half copy (MOVE-006.41). */
+	/** Ends the job after removing a half copy (MOVE-006.42). */
 	private function endWhole(CopyJob $job, Folder $userFolder, CopyJobState $state, ?string $reason = null): bool {
 		$this->copier->removeHalfCopy($job, $userFolder);
 		return $this->end($job, $state, $reason);

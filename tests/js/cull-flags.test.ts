@@ -9,6 +9,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useCullFlags } from '../../src/cull/cull-flags.ts'
 import { UNDECIDED } from '../../src/logic/decision.ts'
 import { PartialFlagsError } from '../../src/logic/partial-flags-error.ts'
+import { KEEPALIVE_QUOTA } from '../../src/logic/request-chunks.ts'
 import { RateLimitedError } from '../../src/logic/retry-after.ts'
 import { FLAG_FLUSH_TIMEOUT_MS, FLAG_SAVE_TIMEOUT_MS, FlagsStillSavingError, RequestTimeoutError } from '../../src/logic/timed-request.ts'
 import { logger } from '../../src/shared/logger.ts'
@@ -68,6 +69,29 @@ describe('useCullFlags', () => {
 		await expect(waiting).resolves.toEqual(new Map())
 		expect(sent).toHaveLength(3)
 		expect(flags.pending.value).toBe(0)
+	})
+
+	// spec: XMP-008.20
+	it('keeps the bodies sent on hiding, with counts and save order, within the keepalive quota and sends the rest later', async () => {
+		const { api, sent, keepalive, orders, answers } = pendingApi()
+		const flags = useCullFlags(api)
+		const rows = Array.from({ length: 1000 }, (_, index) => row(1_000_000 + index))
+		const counts = { pictures_decided: 1, pictures_picked: 1 }
+		void flags.save([row(1)])
+		void flags.save(rows, new Map(rows.map(({ fileId }) => [fileId, counts])))
+
+		flags.hide()
+		const bodies = sent.map((items, at) => new TextEncoder().encode(JSON.stringify({ flags: items, order: orders[at] })).length).filter((_, at) => keepalive[at])
+		expect(bodies.length).toBeGreaterThan(0)
+		const total = bodies.reduce((sum, bytes) => sum + bytes, 0)
+		expect(total).toBeLessThanOrEqual(KEEPALIVE_QUOTA)
+		expect(total).toBeGreaterThan(KEEPALIVE_QUOTA - 200)
+
+		const flushed = sent.length
+		answers.forEach((answer) => answer(SAVED))
+		await flushPromises()
+		expect(sent.slice(flushed).map(({ length }) => length)).toEqual([1000 - sent.slice(1, flushed).flat().length])
+		expect(sent.slice(1).flat()).toEqual(rows.map(({ fileId }) => ({ fileId, flag: 'picked', keepRaw: false, counts })))
 	})
 
 	// spec: XMP-008.20
@@ -489,6 +513,24 @@ describe('useCullFlags', () => {
 		expect(api.saveSidecarEtags).toHaveBeenCalledWith([{ fileId: 1, sidecarEtag: 'e2' }])
 		expect(flags.knownEtags().get(1)).toBe('e2')
 		expect(flags.knownEtags().get(2)).toBeUndefined()
+	})
+
+	// spec: XMP-003.45
+	it('sends an ETag its save recorded again while an older record of the file is still on its way', async () => {
+		const { api } = pendingApi()
+		const flags = useCullFlags(api)
+		let answer = () => {}
+		api.saveSidecarEtags.mockReturnValueOnce(new Promise((resolve) => (answer = () => resolve({ saved: [1], skipped: [] }))))
+
+		flags.record([{ fileId: 1, sidecarEtag: 'e2' }])
+		flags.record([{ fileId: 1, sidecarEtag: 'e3', recorded: true }])
+		await flushPromises()
+		answer()
+		await flushPromises()
+		flags.record([{ fileId: 1, sidecarEtag: 'e4', recorded: true }])
+		await flushPromises()
+
+		expect(api.saveSidecarEtags.mock.calls.map((call: unknown[]) => call[0])).toEqual([[{ fileId: 1, sidecarEtag: 'e2' }], [{ fileId: 1, sidecarEtag: 'e3' }]])
 	})
 
 	// spec: XMP-003.45

@@ -59,7 +59,7 @@ export interface CopyJobHooks {
 const ENDS: ReadonlySet<string> = new Set([COPY_STATE.DONE, COPY_STATE.STOPPED, COPY_STATE.FAILED, COPY_STATE.UNDONE])
 const ACTIVE: ReadonlySet<string> = new Set([COPY_STATE.RUNNING, COPY_STATE.STOPPING, COPY_STATE.UNDOING])
 
-/** Whether the job left files in the target: photos copied, or a half copy (MOVE-006.41). */
+/** Whether the job left files in the target: photos copied, or a half copy (MOVE-006.42). */
 const leftFiles = (job: CopyJob) => job.counts.copied > 0 || job.halfCopy
 
 /** Whether the job state is an end. */

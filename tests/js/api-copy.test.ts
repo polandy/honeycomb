@@ -51,7 +51,7 @@ describe('the copy api', () => {
 		expect(await api.start({ ...START, conflict: 'suffix' })).toEqual(JOB)
 		expect(http.post).toHaveBeenCalledWith('/apps/honeycomb/api/v1/copy/jobs', { ...START, conflict: 'suffix', writeDecisions: false })
 	})
-	// spec: MOVE-006.41
+	// spec: MOVE-006.42
 	it('refuses a job that does not say whether a half copy is left', async () => {
 		await expect(apiOf({ ...JOB, halfCopy: undefined }).api.get(3)).rejects.toBeInstanceOf(ApiResponseError)
 	})

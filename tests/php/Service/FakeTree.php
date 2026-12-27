@@ -98,7 +98,8 @@ trait FakeTree {
 
 	private function treeRoot(): IRootFolder {
 		$root = $this->createStub(IRootFolder::class);
-		$root->method('getUserFolder')->willReturnMap([['alice', $this->treeFolder('/')]]);
+		// bob sees the same tree, for jobs of two users.
+		$root->method('getUserFolder')->willReturnMap([['alice', $this->treeFolder('/')], ['bob', $this->treeFolder('/')]]);
 		return $root;
 	}
 
