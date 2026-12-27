@@ -15,6 +15,7 @@ use OCP\Files\NotFoundException;
 use OCP\Files\NotPermittedException;
 use OCP\Files\SimpleFS\ISimpleFolder;
 use OCP\Files\Storage\IStorage;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class AppDataUserJobsTest extends TestCase {
@@ -32,6 +33,14 @@ final class AppDataUserJobsTest extends TestCase {
 		return $root;
 	}
 
+	/** A storage without the app data; its data directory lists other names, or cannot be read at all. */
+	private function storage(bool $readable = true): IStorage {
+		$storage = $this->createStub(IStorage::class);
+		$storage->method('file_exists')->willReturn(false);
+		$storage->method('opendir')->willReturnCallback(static fn (string $path) => $readable && $path === '' ? opendir(__DIR__) : false);
+		return $storage;
+	}
+
 	/** The app's data, which remembers "not there" once it is asked for a missing folder, so no test lets it be asked. */
 	private function appData(int $creations, ?ISimpleFolder $created = null): IAppData {
 		$appData = $this->createMock(IAppData::class);
@@ -43,7 +52,7 @@ final class AppDataUserJobsTest extends TestCase {
 
 	// spec: XMP-009.35
 	public function testReadingOrForgettingAJobCreatesNoFolder(): void {
-		$store = new AppDataRejectsTrashRuns($this->appData(0), $this->emptyRoot($this->createStub(IStorage::class)));
+		$store = new AppDataRejectsTrashRuns($this->appData(0), $this->emptyRoot($this->storage()));
 
 		$this->assertNull($store->load('alice'));
 		$this->assertSame([], $store->users());
@@ -56,7 +65,7 @@ final class AppDataUserJobsTest extends TestCase {
 		$folder->method('fileExists')->willReturn(false);
 		$folder->expects($this->once())->method('newFile')->with(hash('sha256', 'alice') . '.json', '{"userId":"alice","state":"running"}');
 
-		(new AppDataRejectsTrashRuns($this->appData(1, $folder), $this->emptyRoot($this->createStub(IStorage::class))))->save('alice', ['state' => 'running']);
+		(new AppDataRejectsTrashRuns($this->appData(1, $folder), $this->emptyRoot($this->storage())))->save('alice', ['state' => 'running']);
 	}
 
 	// spec: XMP-009.35
@@ -65,5 +74,24 @@ final class AppDataUserJobsTest extends TestCase {
 
 		$this->expectException(NotPermittedException::class);
 		$store->load('alice');
+	}
+
+	/** @return iterable<string, array{\Closure(AppDataRejectsTrashRuns): mixed}> */
+	public static function reads(): iterable {
+		yield 'load' => [static fn (AppDataRejectsTrashRuns $store): ?array => $store->load('alice')];
+		yield 'users' => [static fn (AppDataRejectsTrashRuns $store): array => $store->users()];
+		yield 'delete' => [static function (AppDataRejectsTrashRuns $store): void {
+			$store->delete('alice');
+		}];
+	}
+
+	/** @param \Closure(AppDataRejectsTrashRuns): mixed $read */
+	// spec: XMP-009.35
+	#[DataProvider('reads')]
+	public function testADataDirectoryThatCannotBeReadIsAnErrorAndNotNoJob(\Closure $read): void {
+		$store = new AppDataRejectsTrashRuns($this->appData(0), $this->emptyRoot($this->storage(readable: false)));
+
+		$this->expectException(NotPermittedException::class);
+		$read($store);
 	}
 }

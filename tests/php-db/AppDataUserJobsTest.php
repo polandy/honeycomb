@@ -22,6 +22,8 @@ final class AppDataUserJobsTest extends DbTestCase {
 	use ProbesWriteLock;
 
 	private const string FOLDER = 'user-jobs-test';
+	/** The data directory itself, seen from the app's folder. */
+	private const string DATA = '/../..';
 	private IRootFolder $root;
 
 	#[\Override]
@@ -116,9 +118,11 @@ final class AppDataUserJobsTest extends DbTestCase {
 		$this->assertNull($this->store()->load('alice'));
 	}
 
-	/** @return iterable<string, array{string, int, array<string, class-string>}> the folder below the app's, its mode, the error of each read */
+	/** @return iterable<string, array{string, int, array<string, class-string>}> the folder seen from the app's, its mode, the error of each read */
 	public static function brokenFolders(): iterable {
 		$refused = NotPermittedException::class;
+		yield 'the data directory, not readable' => [self::DATA, 0o000, ['load' => $refused, 'users' => $refused, 'delete' => $refused]];
+		yield 'the data directory, readable but not to enter' => [self::DATA, 0o400, ['load' => $refused, 'users' => $refused, 'delete' => $refused]];
 		yield 'the app folder, not readable' => ['', 0o000, ['load' => $refused, 'users' => $refused, 'delete' => $refused]];
 		yield 'the app folder, readable but not to enter' => ['', 0o400, ['load' => $refused, 'users' => $refused, 'delete' => $refused]];
 		$unlisted = StorageNotAvailableException::class;
@@ -136,7 +140,8 @@ final class AppDataUserJobsTest extends DbTestCase {
 		$this->store()->save('alice', ['state' => 'running']);
 		$appFolder = $this->root->get($this->appPath());
 		$cache = $appFolder->getStorage()->getCache();
-		$broken = Server::get(IConfig::class)->getSystemValueString('datadirectory') . '/' . $this->appPath() . $folder;
+		// Resolved now: the mode is given back while the folder cannot be entered.
+		$broken = (string)realpath(Server::get(IConfig::class)->getSystemValueString('datadirectory') . '/' . $this->appPath() . $folder);
 		$reads = [
 			'load' => fn (): ?array => $this->store()->load('alice'),
 			'users' => fn (): array => $this->store()->users(),
@@ -144,6 +149,10 @@ final class AppDataUserJobsTest extends DbTestCase {
 				$this->store()->delete('alice');
 			},
 		];
+		if ($folder === self::DATA && $mode === 0o000) {
+			// The server's log file lies in the data directory, so its warning goes to PHP's error log.
+			$this->expectErrorLog();
+		}
 		$answers = [];
 		chmod($broken, $mode);
 

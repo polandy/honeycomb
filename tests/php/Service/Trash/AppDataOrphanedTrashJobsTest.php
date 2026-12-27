@@ -38,8 +38,11 @@ final class AppDataOrphanedTrashJobsTest extends TestCase {
 			$this->folderExists = true;
 			return $folder;
 		});
+		$storage = $this->createStub(IStorage::class);
+		// A readable data directory without the app data.
+		$storage->method('opendir')->willReturnCallback(static fn () => opendir(__DIR__));
 		$mount = $this->createStub(IMountPoint::class);
-		$mount->method('getStorage')->willReturn($this->createStub(IStorage::class));
+		$mount->method('getStorage')->willReturn($storage);
 		$mount->method('getInternalPath')->willReturnArgument(0);
 		$root = $this->createStub(IRootFolder::class);
 		$root->method('get')->willReturnCallback(fn (): Folder => $this->folderExists ? $this->createStub(Folder::class) : throw new NotFoundException('orphaned-trash-jobs'));
