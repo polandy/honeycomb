@@ -497,12 +497,12 @@ has candidates (SELFOLDERS-001.2), what a scan of all of them needs, so the scan
 - **Given** a photo whose `SubSecTimeOriginal` is longer than 16 bytes
 - **Then** its first 16 bytes are kept, so every stored value fits its column and the scan goes on
 
-### SELFOLDERS-002.37 – A lapsed lease is taken over
+### SELFOLDERS-002.37 – A scan beside another write
 
-- **Given** a worker that died while it had the run
-- **Then** the run is left alone for 300 s and then taken over at the last saved place
-- **Given** a worker that comes back after another one took over and finished the scan
-- **Then** the scan stays finished
+- **Given** a scan that starts, or stores what it read, while another request writes on SQLite
+- **Then** it waits for that write instead of failing with "database is locked": the first statement
+  of every transaction on the module's tables is a write
+- **And** an unchanged file keeps its read values, a folder scanned before its tick, trip tag and kind
 
 ### SELFOLDERS-002.38 – Errors
 
@@ -556,6 +556,13 @@ has candidates (SELFOLDERS-001.2), what a scan of all of them needs, so the scan
 - **Then** the one without the lease reads no photo and leaves the run alone, and every photo is read
   once
 
+### SELFOLDERS-002.43 – A lapsed lease is taken over
+
+- **Given** a worker that died while it had the run
+- **Then** the run is left alone for 300 s and then taken over at the last saved place
+- **Given** a worker that comes back after another one took over and finished the scan
+- **Then** the scan stays finished
+
 ## Out of scope
 
 - Name-based matching (`016-IMG_3107` to `IMG_3107`): a renamed copy without document id, equal
@@ -573,5 +580,6 @@ has candidates (SELFOLDERS-001.2), what a scan of all of them needs, so the scan
 | 2026-12-17 | The owner's task of 2026-12-16: the search goes outward from each selection folder level by level and the nearest level wins (ADR 0113, SELFOLDERS-002.21 to 002.25); the copies are read first; one head read per JPEG (002.26); an unreadable library file (002.18); the status answers `level` |
 | 2026-12-17 | The owner's task of 2026-12-17: DocumentID in four tiers, the EXIF key of capture time, make and model, the visual tie-break of several EXIF candidates (ADR 0117, SELFOLDERS-002.1, 002.3, 002.9, 002.17, 002.27, 002.28); a file read with the earlier key is read again |
 | 2026-12-26 | The owner's task of 2026-12-26: a background job reads ahead what a scan needs, the page says how far it is, and a chunk loads the rows of its pass only (ADR 0131, SELFOLDERS-002.29 to 002.35) |
-| 2026-12-26 | The owner's task of 2026-12-26: the scan is a server run that goes on with the page closed (ADR 0129; SELFOLDERS-002.15 and 002.16 rewritten, 002.37 to 002.42) |
+| 2026-12-26 | The owner's task of 2026-12-26: the scan is a server run that goes on with the page closed (ADR 0129; SELFOLDERS-002.15 and 002.16 rewritten, 002.38 to 002.43) |
 | 2026-12-26 | An over-long EXIF time gives no key, over-long subseconds are cut (002.36) |
+| 2026-12-27 | A scan waits for another request's write instead of failing (002.37) |

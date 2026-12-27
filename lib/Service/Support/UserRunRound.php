@@ -21,6 +21,7 @@ final readonly class UserRunRound {
 	public function __construct(
 		private ITimeFactory $clock,
 		private IUserManager $users,
+		private ActingUser $actingUser,
 		private ISetupManager $fileSystem,
 		private LoggerInterface $logger,
 	) {
@@ -49,7 +50,7 @@ final readonly class UserRunRound {
 			try {
 				// Else the first user's root stays and Nextcloud deletes the next user's files for good (ADR 0108).
 				$this->fileSystem->tearDown();
-				$runs->step($user, self::sliceSeconds($left, count($userIds) - $index));
+				$this->actingUser->run($userId, static fn (): ?array => $runs->step($user, self::sliceSeconds($left, count($userIds) - $index)));
 			} catch (\Throwable $e) {
 				// One user's run must not hold up the others'; the next round tries again.
 				$article = str_contains(self::VOWELS, $name[0] ?? '') ? 'An' : 'A';

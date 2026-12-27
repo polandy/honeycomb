@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Honeycomb\BackgroundJob;
 
+use OCA\Honeycomb\Service\Support\ActingUser;
 use OCA\Honeycomb\Service\Support\UserRunRound;
 use OCA\Honeycomb\Service\Trash\OrphanedSidecarJob;
 use OCP\AppFramework\Utility\ITimeFactory;
@@ -27,6 +28,7 @@ final class TrashOrphanedSidecars extends TimedJob {
 		private ITimeFactory $clock,
 		private OrphanedSidecarJob $jobs,
 		private IUserManager $users,
+		private ActingUser $actingUser,
 		private ISetupManager $fileSystem,
 		private LoggerInterface $logger,
 	) {
@@ -37,6 +39,6 @@ final class TrashOrphanedSidecars extends TimedJob {
 	/** @param mixed $argument none, the job is registered by `info.xml` */
 	#[\Override]
 	protected function run($argument): void {
-		(new UserRunRound($this->clock, $this->users, $this->fileSystem, $this->logger))->make($this->jobs, 'orphaned-sidecar trash job');
+		(new UserRunRound($this->clock, $this->users, $this->actingUser, $this->fileSystem, $this->logger))->make($this->jobs, 'orphaned-sidecar trash job');
 	}
 }

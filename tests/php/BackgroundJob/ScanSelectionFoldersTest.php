@@ -10,6 +10,7 @@ namespace OCA\Honeycomb\Tests\BackgroundJob;
 use OCA\Honeycomb\BackgroundJob\ScanSelectionFolders;
 use OCA\Honeycomb\SelectionFolders\ScanRuns;
 use OCA\Honeycomb\Tests\SelectionFolders\ScanRunsFixture;
+use OCA\Honeycomb\Tests\Service\FakeActor;
 use OCP\Files\ISetupManager;
 use OCP\IUser;
 use OCP\IUserManager;
@@ -17,6 +18,7 @@ use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 final class ScanSelectionFoldersTest extends TestCase {
+	use FakeActor;
 	use ScanRunsFixture;
 
 	#[\Override]
@@ -27,7 +29,7 @@ final class ScanSelectionFoldersTest extends TestCase {
 	private function runCron(?LoggerInterface $logger = null): void {
 		$users = $this->createStub(IUserManager::class);
 		$users->method('get')->willReturnCallback(fn (string $uid): ?IUser => $uid === 'gone' ? null : $this->user($uid));
-		$cron = new ScanSelectionFolders($this->runTime(), $this->scans(), $users, $this->createStub(ISetupManager::class), $logger ?? $this->createStub(LoggerInterface::class));
+		$cron = new ScanSelectionFolders($this->runTime(), $this->scans(), $users, $this->actingUser(), $this->createStub(ISetupManager::class), $logger ?? $this->createStub(LoggerInterface::class));
 		(new \ReflectionMethod($cron, 'run'))->invoke($cron, null);
 	}
 

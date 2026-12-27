@@ -66,7 +66,7 @@ final class ScanRunsTest extends TestCase {
 		$this->assertReadOnce([1, 2, 3, 4, 5, 10]);
 	}
 
-	// spec: SELFOLDERS-002.37
+	// spec: SELFOLDERS-002.43
 	public function testALapsedLeaseIsTakenOverAndAnOpenOneIsNot(): void {
 		$scanId = $this->started();
 		$this->runStore->save('anna', new ServerRun(ScanRuns::KIND, $scanId, RunState::Running, lease: WorkerLease::from('dead', $this->clock->now)));
@@ -80,7 +80,7 @@ final class ScanRunsTest extends TestCase {
 		$this->assertReadOnce([1, 2, 3, 4, 5, 10]);
 	}
 
-	// spec: SELFOLDERS-002.37
+	// spec: SELFOLDERS-002.43
 	public function testAWorkerThatLostItsLeaseDoesNotReopenTheFinishedScan(): void {
 		$scanId = $this->started();
 		$this->reader->onRead = function (): void {

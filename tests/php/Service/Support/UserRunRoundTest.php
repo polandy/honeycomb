@@ -9,6 +9,7 @@ namespace OCA\Honeycomb\Tests\Service\Support;
 
 use OCA\Honeycomb\Service\Support\UserRunRound;
 use OCA\Honeycomb\Service\Support\UserRuns;
+use OCA\Honeycomb\Tests\Service\FakeActor;
 use OCA\Honeycomb\Tests\Service\FakeClock;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\Files\ISetupManager;
@@ -19,9 +20,13 @@ use Psr\Log\LoggerInterface;
 
 /** The round a cron job makes over the users' server runs (ADR 0129). */
 final class UserRunRoundTest extends TestCase {
+	use FakeActor;
+
 	private FakeClock $clock;
 	/** @var list<array{string, int}> the user and seconds of each step */
 	private array $steps = [];
+	/** @var list<?string> who Nextcloud took for the actor in each step */
+	private array $actors = [];
 	/** @var list<string> */
 	private array $forgotten = [];
 	/** @var list<int> the steps done before each tear-down of the file system */
@@ -41,6 +46,7 @@ final class UserRunRoundTest extends TestCase {
 		$runs->method('users')->willReturn($userIds);
 		$runs->method('step')->willReturnCallback(function (IUser $user, int $seconds) use ($takes, $throwsFor): array {
 			$this->steps[] = [$user->getUID(), $seconds];
+			$this->actors[] = $this->actor;
 			$this->clock->now += $takes;
 			if ($user->getUID() === $throwsFor) {
 				throw new \RuntimeException('broken');
@@ -69,7 +75,7 @@ final class UserRunRoundTest extends TestCase {
 		$setup->method('tearDown')->willReturnCallback(function (): void {
 			$this->tornDownAfter[] = count($this->steps);
 		});
-		return new UserRunRound($time, $users, $setup, $logger ?? $this->createStub(LoggerInterface::class));
+		return new UserRunRound($time, $users, $this->actingUser(), $setup, $logger ?? $this->createStub(LoggerInterface::class));
 	}
 
 	// spec: XMP-009.27
@@ -83,6 +89,23 @@ final class UserRunRoundTest extends TestCase {
 		$this->round()->make($this->runs(['anna', 'bert'], 1), 'test run');
 
 		$this->assertSame([0, 1], $this->tornDownAfter);
+	}
+
+	public function testEachStepRunsInItsUsersNameAndNobodyIsNamedAfterAlsoWhenTheLastThrows(): void {
+		$this->round()->make($this->runs(['anna', 'bert'], 1, 'bert'), 'test run');
+
+		$this->assertSame(['anna', 'bert'], $this->actors);
+		$this->assertNull($this->actor);
+	}
+
+	public function testAUserWithoutARunIsNoError(): void {
+		$runs = $this->createStub(UserRuns::class);
+		$runs->method('users')->willReturn(['anna']);
+		$runs->method('step')->willReturn(null);
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->never())->method('error');
+
+		$this->round($logger)->make($runs, 'test run');
 	}
 
 	public function testTheRoundEndsWhenItsTimeIsUsedUp(): void {
