@@ -18,7 +18,7 @@ use OCP\IUserManager;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
-/** The round a cron job makes over the users' server runs (ADR 0129). */
+/** The round a cron job makes over the users' server runs (ADR 0133). */
 final class UserRunRoundTest extends TestCase {
 	use FakeActor;
 

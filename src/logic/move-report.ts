@@ -5,11 +5,19 @@ import type { ListingEntry } from './listing.ts'
 import type { MoveRequestFile } from './move-plan.ts'
 import type { PictureId } from './picture-id.ts'
 
-/** Why the move endpoint left a file where it was, or put it back (ADR 0018). */
-export type MoveFailure = 'noAnswer' | 'notSent' | 'notFound' | 'changed' | 'notPermitted' | 'locked' | 'exists' | 'failed' | 'skipped' | 'movedBack' | 'otherStorage' | 'noTrashBin' | 'tooLarge'
+/** Why a file stayed where it was, or was put back: as the move endpoint answers (ADR 0018), or as the page found before it. */
+export type MoveFailure = 'noAnswer' | 'notSent' | 'unlisted' | 'notFound' | 'changed' | 'notPermitted' | 'locked' | 'exists' | 'failed' | 'skipped' | 'movedBack' | 'otherStorage' | 'noTrashBin' | 'tooLarge'
 
 /** The reasons a move names for a file its request left without an answer. */
 export const MOVE_STOPS = { noAnswer: 'noAnswer', notSent: 'notSent', failed: 'failed' } as const
+
+/** The reason of a file whose folder could not be listed again right before the move (MOVE-004.43). */
+export const NOT_LISTED = 'unlisted' satisfies MoveFailure
+
+/** Whether the file never went to the server. */
+export function neverSent(result: MoveFailure): boolean {
+	return result === MOVE_STOPS.notSent || result === NOT_LISTED
+}
 
 /** One file of the move response; `result` is checked here. */
 export interface MoveResponseFile {
@@ -44,7 +52,7 @@ export interface MoveReport {
 	readonly replaced: number
 }
 
-const FAILURES: ReadonlySet<string> = new Set<Exclude<MoveFailure, 'noAnswer' | 'notSent'>>(['notFound', 'changed', 'notPermitted', 'locked', 'exists', 'failed', 'skipped', 'movedBack', 'otherStorage', 'noTrashBin', 'tooLarge'])
+const FAILURES: ReadonlySet<string> = new Set<Exclude<MoveFailure, 'noAnswer' | 'notSent' | 'unlisted'>>(['notFound', 'changed', 'notPermitted', 'locked', 'exists', 'failed', 'skipped', 'movedBack', 'otherStorage', 'noTrashBin', 'tooLarge'])
 
 /** Whether the text is a result the move endpoint names a failure by. */
 export function isMoveFailure(result: string): result is MoveFailure {

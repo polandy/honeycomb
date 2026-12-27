@@ -69,7 +69,7 @@ test('lists at most three recent folder sets under the folder tree on a phone an
 
 	await picker.getByRole('button', { name: /^Show all/ }).click()
 	await expect(rows.nth(3)).toBeVisible()
-	const longRow = picker.locator('.picker-recent-sets__row', { hasText: 'with a very long name' })
+	const longRow = picker.locator('.picker-recent-sets__row', { hasText: folders[3]! })
 	await expect(longRow.locator('.picker-recent-sets__progress')).toBeVisible()
 	const box = (await longRow.boundingBox())!
 	expect(box.x + box.width).toBeLessThanOrEqual(390)
@@ -100,8 +100,15 @@ for (const [device, viewport] of Object.entries(VIEWPORTS)) {
 			expect(beyond).toBe(0)
 		}
 
+		// A new document, so the rows are read anew.
+		await page.goto('about:blank')
+		const asked = page.waitForRequest('**/apps/honeycomb/api/v1/library/folders**')
+		// A new file's sidecar read ends in this request, so after it only the folder rows hold the count.
+		const sidecarsRead = page.waitForResponse((response) => response.url().endsWith('/api/v1/flags/take-over'))
 		await page.goto(`/index.php/apps/honeycomb/#cull=${encodeURIComponent(JSON.stringify({ v: 1, paths: [`/${folder}`], subfolders: false }))}`)
 		const count = page.locator('.cull-progress [data-count-placeholder]').filter({ visible: true })
+		await asked
+		await sidecarsRead
 		await expect(count).toHaveText('')
 		await expect(page.locator('#content-vue[data-settled]')).toHaveCount(0)
 		const before = (await count.boundingBox())!

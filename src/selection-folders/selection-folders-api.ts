@@ -38,7 +38,7 @@ export interface ScanPlace {
 /** The pass a scan is in; `done` once it finished. */
 export type ScanPass = typeof PASSES[number]
 
-/** The state of a scan's server run (ADR 0129). */
+/** The state of a scan's server run (ADR 0133). */
 export type ScanState = typeof STATES[number]
 
 /** Where a scan stands (SELFOLDERS-002 *Chunks*). */

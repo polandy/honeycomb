@@ -93,14 +93,14 @@ during a task becomes an issue as above.
     `minMsi` and `minCoveredMsi`) and StrykerJS on `src/logic/xmp/`, `save-queue.ts` and
     `picture-bundle.ts` with their own unit tests (`stryker-safety.config.json`,
     `thresholds.break`). Each floor is the score measured when it was set, rounded down to a
-    multiple of 5 and never below 80; raise it when the score climbs, never lower it (ADR 0088).
-    It blocks in the nightly `mutation-safety` job and, in CI, as two parallel jobs on a pull
-    request that touches those paths or their tests (`scripts/ci-changes.sh`, group `safety`):
+    multiple of 5 and never below 80; raise it when the score climbs, never lower it (ADR 0088). It
+    blocks in the nightly `mutation-safety` job and, in CI, as two parallel jobs on a pull request
+    that touches those paths or their tests (`scripts/ci-changes.sh`, group `safety`):
     `mutation-safety-php` runs `scripts/mutation.sh safety-php` and `mutation-safety-ts` runs
-    `safety-ts`, with the same floors and both feeding the `CI gate`. An equivalent mutant is
-    annotated with a one-line reason:
-    `// Stryker disable next-line <mutator>: <reason>` in TypeScript, an
-    `ignoreSourceCodeByRegex` entry with its comment in `infection-safety.json5` for PHP.
+    `safety-ts`, with the same floors and both feeding the `CI gate` and `full set`. An equivalent
+    mutant is annotated with a one-line reason: `// Stryker disable next-line <mutator>: <reason>`
+    in TypeScript, an `ignoreSourceCodeByRegex` entry with its comment in `infection-safety.json5`
+    for PHP.
   - **The scale budgets** (`tests/php-db/ListingScaleTest.php`, group `scale`,
     `HONEYCOMB_DB_GROUP=scale scripts/php-db-tests.sh`) run nightly on SQLite, MariaDB and
     PostgreSQL, blocking: queries and peak memory over 50,000 files (`docs/dev/performance.md`).
@@ -175,9 +175,19 @@ during a task becomes an issue as above.
 - `scripts/verify.sh` is green locally (the tiered run). CI runs the same tools at the same versions
   and stays the gate. The tiered run keeps every fast check and runs only the affected tests:
   Vitest `--changed origin/main` without the coverage gate, Playwright `--only-changed=origin/main`
-  (spec files the branch touches), no `phpunit db` and no oldest-Nextcloud e2e. The tests of the
+  (spec files the branch touches), no `phpunit db` and no oldest-Nextcloud e2e. eslint reads the
+  whole repository (`eslint (all files)`), because its type-aware rules can turn an unchanged file
+  red. Only when every changed file it reads is a test file (`*.spec.ts`, `*.test.ts`) that no other
+  file imports and that declares no global types, now or on `origin/main`, does it read those alone,
+  untracked ones included (`eslint (changed test files: 3)`); with no changed file to read it is named
+  as skipped. It also reads everything with `--full`, without an `origin/main` to compare with, and
+  when the branch changes what the rules are built from: `eslint.config.mjs`,
+  `eslint-suppressions.json`, `scripts/eslint-rules/`, `docs/dev/lint-rules.md`, a `.gitignore`, a
+  `tsconfig*` or `package*.json`, or `appinfo/info.xml` (its `max-version` selects the removed and
+  deprecated globals). The tests of the
   scripts (`scripts/gate-tests.sh` runs every `scripts/test-*.sh`, one list for CI and verify.sh)
-  run only when the branch touches `scripts/**`, the CI workflow or its actions. Its last lines name
+  run only when the branch touches `scripts/**`, the CI workflow or its actions, or without an
+  `origin/main` to compare with. Its last lines name
   what it skipped (`skipped (CI runs them): ...`). `scripts/verify.sh --full` (or `VERIFY_FULL=1`)
   runs every stage CI runs; use it when a change reaches across features or CI is red for a stage
   the tiered run skips. A green run is recorded per tree hash (working tree, the `origin/main` it
@@ -212,12 +222,27 @@ during a task becomes an issue as above.
   1 GB in one), and a volume that outlives its container fails the run with
   `the e2e container <id> left its volume <name> behind`. The check looks only at the volumes of
   the run's own containers, never at other projects' ones.
+- **The commands.** The whole check is `scripts/verify.sh`. A single test, while working, after
+  `npm ci`, `scripts/php.sh composer install` (PHPUnit) and `npx vite build` (Playwright runs the
+  built app):
+
+  | Test | Command |
+  |---|---|
+  | Vitest | `npx vitest run tests/js/<name>.test.ts` (`-t '<case>'` for one case) |
+  | PHPUnit | `scripts/php.sh vendor/bin/phpunit tests/php/<path>Test.php` (`--filter <method>` for one case) |
+  | Playwright | `npx playwright test tests/e2e/<name>.spec.ts` (`-g '<case>'` for one case) |
+
 - CI never pulls the e2e Nextcloud image live: a stalled Docker Hub layer once ran a shard into
   Playwright's 300 s server timeout before any test ran. `scripts/e2e-image.sh` loads the pinned
   image from an Actions cache keyed by `scripts/nextcloud-images.sh`, tagged by its digest. On a
   miss it pulls once, saves the archive and loads it back, so the server starts from what the
   cache holds; `scripts/e2e-server.sh` runs that tag with `--pull never`
   (`scripts/test-e2e-image.sh`). Local runs keep pulling the pinned image.
+- Playwright's Nextcloud keeps its data directory, with the SQLite database, in memory
+  (`HONEYCOMB_E2E_DATA_IN_MEMORY=1`, set in `playwright.config.ts`). On disk the two large delete
+  cases made 558,000 writes (6.9 GB), in memory 14,000, and the delete of 640 pictures took 38 s
+  instead of 96 s; on a runner with a slow disk a shard ran into the job limit. A server started by
+  hand keeps its data on disk, so the numbers of `scripts/measure-*.sh` stay comparable.
 - The MariaDB and PostgreSQL images of the php-db job are pinned in `scripts/database-images.sh` and
   cached the same way (`scripts/database-image.sh`, keyed by that file); a pull in
   `scripts/database.sh` has 3 attempts of 120 s and exits 75 naming the image
@@ -304,9 +329,13 @@ commit body, word for word. So:
   The description must say what and why (trailers alone do not count); a `## Screenshots`
   section is allowed (§2.7).
   `scripts/check-pr-body.sh` checks it; release-please and Dependabot pull requests are exempt.
-- **Dependabot auto-merge needs the gate.** The workflow turns it on for a patch or minor update only
-  while `main` requires the `CI gate` check (`scripts/main-requires-gate.sh`); otherwise it skips
-  with a notice and the pull request waits for a human (ADR 0066).
+- **What's new** (APP-007): a `feat` pull request changes `whatsnew.md` (skill `whatsnew`) or its
+  description says `Whats-New: none (<reason>)`. `scripts/check-pr-body.sh` checks it, and checks a
+  changed `whatsnew.md` with `scripts/whatsnew-check.sh`.
+- **Dependabot auto-merge needs the gate.** The workflow turns it on for a patch or minor update
+  only while `main` requires the `CI gate` check, and `full set` too once the costly jobs run at the
+  merge turn ([`ci.md`](ci.md)) (`scripts/main-requires-gate.sh`); otherwise it skips with a notice
+  and the pull request waits for a human (ADR 0066).
 - Notes for the reviewer, open questions and test evidence go into a comment, not into the
   description.
 - No `Co-Authored-By` or "Generated with" lines (checked by `scripts/check-pr-body.sh`).
@@ -326,15 +355,22 @@ commit body, word for word. So:
 
 ## 2.6 CI and review
 
+- **The costly jobs can wait for the merge turn.** Every run ends in two checks: `CI gate` and
+  `full set`, which proves every quick and costly job (e2e, `php-db`, `package-install`, the two
+  mutation floors). While the repository variable `FULL_AT_TURN` is unset, every run is full. With
+  `true` the costly jobs run on a push to `fanin/full` or `fanin/train` instead of a pull request run,
+  and the merge needs both checks. The values and the order to switch on: [`ci.md`](ci.md).
 - Jobs whose paths a pull request does not touch are skipped (`scripts/ci-changes.sh`); the
-  required check is `CI gate`, which treats a skip as passed. Every PHP path, tests and
-  config included, runs the full e2e matrix (owner 2026-12-07). Decisions: `adr/README.md`.
+  required check is `CI gate`, which treats a skip as passed, and `full set` once the ruleset asks
+  for it ([`ci.md`](ci.md)). Every PHP path, tests and config included, runs the full
+  e2e matrix (owner 2026-12-07). Decisions: `adr/README.md`.
 - **Which Nextcloud runs where.** A pull request runs the e2e shards on the newest supported
   Nextcloud only. The oldest is tested by the nightly scheduled run (`ci.yml`, 02:47 UTC, both
-  versions, everything), by every push to `main` that cannot reuse its pull request's run, by a
-  manual run and by the full run before a release ([`releasing.md`](releasing.md)). A break only
-  on the oldest Nextcloud can therefore reach `main` and show up up to a day later, with the next
-  nightly run; it is fixed there with priority, before any other work (owner 2026-12-22).
+  versions, everything), by every push to `main` that cannot reuse an earlier run, by a push to
+  `fanin/full` or `fanin/train`, by a manual run and by the full run before a release
+  ([`releasing.md`](releasing.md)). A break only on the oldest Nextcloud can therefore reach `main`
+  and show up up to a day later, with the next nightly run; it is fixed there with priority, before
+  any other work (owner 2026-12-22).
 - **The TypeScript checks are three jobs**, so a slow runner stays clear of the 10-minute limit:
   `TypeScript static checks` (unused exports, eslint, vue-tsc), `TypeScript tests <n>/3` (Vitest
   shards, each uploading a blob report with its coverage) and `TypeScript`, which merges the reports
@@ -343,24 +379,32 @@ commit body, word for word. So:
   gate alone would pass a skip. The shard count is the length of the `shard` list in `ci.yml`.
   `scripts/test-ci-typescript.sh` checks the wiring, and that the gate needs every job.
 - `CI gate` (`scripts/ci-gate.sh`) fails when the e2e job did not succeed, except on a pull
-  request that touches no app path and on a push that reuses its pull request's run.
+  request that touches no app path, on a push to `main` that reuses an earlier run, on a push to
+  `fanin/full` that touches no app path, and in a pull request run that leaves the costly jobs to
+  the merge turn ([`ci.md`](ci.md)).
 - **A red nightly run opens an issue.** The job `nightly run issue` (scheduled runs only, the one
-  job with `issues: write`) runs `scripts/nightly-issue.sh`: when `CI gate` did not succeed it
-  opens the issue *Nightly CI run failed* (label `nightly-red`), or comments on the open one, with
-  the run link, the commit and the failed jobs; the next green nightly run comments and closes it.
-  A `gh` error turns the job red. The nightly run has its own concurrency group, so a push to
-  `main` cannot cancel it while it waits.
-- **The release pull request runs light.** On the first attempt of its `pull_request` run only the
-  cheap jobs run and `CI gate` is red; the full set runs by `gh run rerun <run id>` of that run when
-  a release is wanted ([`releasing.md`](releasing.md)).
-- **A push to `main` reuses its pull request's run** when `scripts/ci-tree-reuse.sh` finds that
-  the merged pull request's head has the commit's exact tree and a green `CI gate`, and the
-  parent commit's `CI gate` on `main` is green (it proves the paths the pull request skipped;
-  `main` runs one at a time, so the parent's run has finished). Then only the jobs that always
-  run do (changed paths, workflow lint, REUSE lint, Convention gates, `CI gate`): no e2e. Any
-  other case runs everything as before, on both Nextcloud versions: a tree mismatch (a merge
-  commit that differs, a direct push, a squash onto a moved base), a red, pending or missing gate
-  on the head or the parent, no merged pull request, or any doubt from the GitHub API.
+  job with `issues: write`) runs `scripts/nightly-issue.sh`: when `CI gate` or `full set` did not
+  succeed it opens the issue *Nightly CI run failed* (label `nightly-red`), or comments on the open
+  one, with the run link, the commit and the failed jobs; the next green nightly run comments and
+  closes it. A `gh` error turns the job red. The nightly run has its own concurrency group, so a
+  push to `main` cannot cancel it while it waits.
+- **The release pull request can run light.** With `FULL_AT_TURN` set to `release` or `true`, the first
+  attempt of its `pull_request` run has only the cheap jobs, and `CI gate` and `full set` are red; the
+  full set runs by `gh run rerun <run id>` of that run when a release is wanted
+  ([`releasing.md`](releasing.md)). While the variable is unset, every attempt is full.
+- **A push to `main` reuses its pull request's run** when `scripts/ci-tree-reuse.sh` finds that the
+  merged pull request's head, or else the train, has the commit's exact tree with a green `CI gate`
+  and a green `full set`, and the parent commit on `main` has both green too (they prove the paths
+  the pull request skipped; `main` runs one at a time, so the parent's run has finished). Then only
+  the jobs that always run do (changed paths, workflow lint, REUSE lint, Convention gates,
+  `CI gate`, `full set`): no e2e. Any other case runs everything as before, on both Nextcloud versions:
+  a tree mismatch (a merge commit that differs, a direct push, a squash onto a moved base), a red,
+  pending or missing check on the head or the parent, no such commit, or any doubt from the GitHub
+  API. Of the train the newest push run of that tree decides, among the last 100 runs on
+  `fanin/train`: it must have succeeded, and every other run of that tree must have finished. The
+  newest is the one that started last, so a re-run counts as new. The train is not asked when a pull
+  request head of the same tree has a red, unfinished or unreadable check, or a CI run that is still
+  going, or when its newest CI run did not succeed or something about it cannot be read.
 - 2026-12-14: `changed paths` was red on `main` at `a7c213d3`: `ci-tree-reuse.sh` printed its
   message to stdout, which `ci.yml` appends to `GITHUB_OUTPUT` ("Invalid format"). The script now
   writes only to stderr; `scripts/test-ci-tree-reuse.sh` checks it.

@@ -32,7 +32,7 @@ anyone scans. Every chunk of a scan also loaded every file row of the user.
 - **Bounded and giving way.** 120 s per cron run for all users, no parallel run, one lock per user,
   and a look at the user's own runs before the first file and after every 20. The scan is
   driven by a page or by its own background job
-  ([0129](0129-selection-folder-scan-as-a-server-run.md)): its start holds a lock while it lists the
+  ([0133](0133-selection-folder-scan-as-a-server-run.md)): its start holds a lock while it lists the
   library, and after each chunk it notes when it last worked (`worked_at`). 60 s later it counts as
   waiting, paused or for the next cron run, and the reading ahead goes on.
   Both locks hash the user id, as core keeps a lock's key in 64 characters.

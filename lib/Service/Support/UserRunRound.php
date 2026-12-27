@@ -12,7 +12,7 @@ use OCP\Files\ISetupManager;
 use OCP\IUserManager;
 use Psr\Log\LoggerInterface;
 
-/** The round a cron job makes over the users' server runs of one kind, so a run ends with no page open (ADR 0129). */
+/** The round a cron job makes over the users' server runs of one kind, so a run ends with no page open (ADR 0133). */
 final readonly class UserRunRound {
 	/** The seconds one round works, for all users together, so other jobs get their turn. */
 	public const int BUDGET_SECONDS = 240;

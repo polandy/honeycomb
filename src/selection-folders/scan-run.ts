@@ -41,7 +41,7 @@ function moved(before: ScanStatus, after: ScanStatus): boolean {
 	return before.scanId !== after.scanId || before.pass !== after.pass || before.level !== after.level || JSON.stringify(before.passes) !== JSON.stringify(after.passes)
 }
 
-/** The user's scan, which runs on the server: the page moves it on while open, shows it and asks it to pause, resume or stop (SELFOLDERS-002.14 to 002.16, ADR 0129). */
+/** The user's scan, which runs on the server: the page moves it on while open, shows it and asks it to pause, resume or stop (SELFOLDERS-002.14 to 002.16, ADR 0133). */
 export function useSelectionFolderScan(api: ScanApi, onError: (error: unknown) => void, onUnsent: (kind: ScanAsk) => void) {
 	const scan = shallowRef<ScanStatus | null>(null)
 	const latest = shallowRef<LatestScan | null>(null)
@@ -215,7 +215,7 @@ export function useSelectionFolderScan(api: ScanApi, onError: (error: unknown) =
 		}
 	}
 
-	/** Shows the run the server has, when the app opens or is shown again; one dismissed elsewhere goes (SELFOLDERS-002.16, 002.41). */
+	/** Shows the run the server has, when the app opens or is shown again; one dismissed elsewhere goes (SELFOLDERS-002.16, 002.42). */
 	async function attach() {
 		if (busy || trouble.value === TROUBLE.START) {
 			return

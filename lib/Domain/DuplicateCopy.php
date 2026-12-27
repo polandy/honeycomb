@@ -23,6 +23,7 @@ final readonly class DuplicateCopy {
 	 * @param non-empty-list<CopyFile> $files the lead first
 	 * @param ?string $sha256 the lead's current content hash
 	 * @param ?string $visualHash the lead's current visual hash of method 1
+	 * @param array<int, string> $besides the current content hashes of the photo files beside the lead, by file id
 	 */
 	public function __construct(
 		public int $lead,
@@ -31,12 +32,27 @@ final readonly class DuplicateCopy {
 		public ?string $sha256 = null,
 		public ?string $visualHash = null,
 		public CopyFacts $facts = new CopyFacts(),
+		public array $besides = [],
 	) {
 	}
 
-	/** The copy with `$facts`. */
-	public function withFacts(CopyFacts $facts): self {
-		return new self($this->lead, $this->folder, $this->files, $this->sha256, $this->visualHash, $facts);
+	/**
+	 * The copy with `$facts` and the current content hashes of its photo files beside the lead.
+	 * @param array<int, string> $besides by file id
+	 */
+	public function withFacts(CopyFacts $facts, array $besides): self {
+		return new self($this->lead, $this->folder, $this->files, $this->sha256, $this->visualHash, $facts, $besides);
+	}
+
+	/** Whether every photo file beside `$other`'s lead has a file of equal content here; one without a hash has none. */
+	public function holdsBesides(self $other): bool {
+		$own = array_filter([$this->sha256, ...$this->besides], is_string(...));
+		foreach ($other->photoIds() as $fileId) {
+			if ($fileId !== $other->lead && !in_array($other->besides[$fileId] ?? null, $own, true)) {
+				return false;
+			}
+		}
+		return true;
 	}
 
 	/** Whether one of its files is a RAW. */

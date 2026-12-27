@@ -58,7 +58,7 @@ final class ScanChunk {
 		$this->store->setPass($userId, $this->scanId, FolderRow::DONE, $now, $now);
 	}
 
-	/** Whether a worker that took the run over ended the scan while this one worked (SELFOLDERS-002.43). */
+	/** Whether a worker that took the run over ended the scan while this one worked (SELFOLDERS-002.44). */
 	private function finishedMeanwhile(): bool {
 		$folder = $this->store->folders($this->user->getUID())[0] ?? null;
 		return $folder !== null && $folder->scanId === $this->scanId && $folder->pass === FolderRow::DONE;

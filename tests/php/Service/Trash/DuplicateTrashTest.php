@@ -15,10 +15,15 @@ use OCA\Honeycomb\Domain\Reason;
 use OCA\Honeycomb\Service\Files\UserFolderResolver;
 use OCA\Honeycomb\Service\Files\UserPhotos;
 use OCA\Honeycomb\Service\Safety\OriginalsProtectedException;
+use OCA\Honeycomb\Service\Support\LockWait;
+use OCA\Honeycomb\Service\Support\UserJobLock;
 use OCA\Honeycomb\Service\Trash\DuplicateTrash;
+use OCA\Honeycomb\Service\Trash\TrashBinDisabledException;
 use OCA\Honeycomb\Tests\Service\FakeContentHashStore;
 use OCA\Honeycomb\Tests\Service\FakeFolderKindStore;
+use OCA\Honeycomb\Tests\Service\FakeLocks;
 use OCA\Honeycomb\Tests\Service\FakeReleasedFolders;
+use OCA\Honeycomb\Tests\Service\FakeTransactions;
 use OCA\Honeycomb\Tests\Service\TrashServiceFixtures;
 use OCP\Files\FileInfo;
 use OCP\Files\Folder;
@@ -26,6 +31,7 @@ use OCP\Files\IRootFolder;
 use OCP\Files\Node;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\LoggerInterface;
 
 final class DuplicateTrashTest extends TestCase {
 	use TrashServiceFixtures;
@@ -35,6 +41,8 @@ final class DuplicateTrashTest extends TestCase {
 	private FakeContentHashStore $hashes;
 	private FakeFolderKindStore $kinds;
 	private FakeReleasedFolders $released;
+	private FakeLocks $cleanupLocks;
+	private bool $trashBinOff = false;
 
 	/** @var array<int, Node> */
 	private array $nodes = [];
@@ -44,6 +52,7 @@ final class DuplicateTrashTest extends TestCase {
 		$this->hashes = new FakeContentHashStore();
 		$this->kinds = new FakeFolderKindStore();
 		$this->released = new FakeReleasedFolders();
+		$this->cleanupLocks = new FakeLocks();
 		// Group A: keeper 1 (a RAW 2 with it), copy 3 with its sidecar 4. Group B: keeper 5, copy 6.
 		$this->nodes = [
 			1 => $this->file(1, 'IMG_1.jpg'), 2 => $this->file(2, 'IMG_1.cr3', 'image/x-canon-cr3'),
@@ -62,7 +71,7 @@ final class DuplicateTrashTest extends TestCase {
 		$userFolder->method('getRelativePath')->willReturnCallback(static fn (?string $path): ?string => $path !== null && str_starts_with($path, '/alice/files/') ? substr($path, strlen('/alice/files')) : null);
 		$root = $this->createStub(IRootFolder::class);
 		$root->method('getUserFolder')->willReturnMap([['alice', $userFolder]]);
-		return new DuplicateTrash($this->service($nodes), new UserPhotos(new UserFolderResolver($root)), $this->hashes, $this->originalsGuard(), $this->kinds, new FolderLocks($this->released));
+		return new DuplicateTrash($this->service($nodes, trashBin: !$this->trashBinOff), new UserPhotos(new UserFolderResolver($root)), $this->hashes, $this->originalsGuard(), $this->kinds, new FolderLocks($this->released), new UserJobLock($this->cleanupLocks, new LockWait($this->clock()), new FakeTransactions(), $this->createStub(LoggerInterface::class)));
 	}
 
 	/** @return array{tier: string, keeper: list<array{fileId: int, etag: string}>, copies: list<list<array{fileId: int, etag: string}>>} */
@@ -132,6 +141,38 @@ final class DuplicateTrashTest extends TestCase {
 
 		$this->assertSame([], $this->trashed);
 		$this->assertSame('keeperChanged', self::groupResults($answer)[0][0][0]['result']);
+	}
+
+	/** Group A whose copy holds the RAW 7 too. */
+	private function groupWithRaw(): array {
+		$this->nodes[7] = $this->file(7, 'IMG_1 copy.nef', 'image/x-nikon-nef');
+		return array_replace(self::groupA(), ['copies' => [self::picture(3, 7, 4)]]);
+	}
+
+	/** @return array<string, array{?ContentHash, ?ContentHash, bool}> the hash of the keeper's RAW, of the copy's RAW, and whether the copy goes */
+	public static function rawHashes(): array {
+		$raw = str_repeat('c', 64);
+		return [
+			'equal RAWs' => [new ContentHash(2, 'etag-2', 1, $raw), new ContentHash(7, 'etag-7', 1, $raw), true],
+			'other RAWs' => [new ContentHash(2, 'etag-2', 1, $raw), new ContentHash(7, 'etag-7', 1, str_repeat('d', 64)), false],
+			'the copy RAW never hashed' => [new ContentHash(2, 'etag-2', 1, $raw), null, false],
+			'the keeper RAW never hashed' => [null, new ContentHash(7, 'etag-7', 1, $raw), false],
+			'the keeper RAW hash of another etag' => [new ContentHash(2, 'etag-old', 1, $raw), new ContentHash(7, 'etag-7', 1, $raw), false],
+		];
+	}
+
+	// spec: DUPLICATES-006.25
+	#[DataProvider('rawHashes')]
+	public function testAnExactGroupNeedsEveryRemovedRawAmongTheKeeperFiles(?ContentHash $keeper, ?ContentHash $copy, bool $goes): void {
+		$group = $this->groupWithRaw();
+		foreach (array_filter([$keeper, $copy]) as $hash) {
+			$this->hashes->rows[$hash->fileId] = $hash;
+		}
+
+		$answer = $this->trash()->trash($this->user(), [$group]);
+
+		$this->assertSame($goes ? [3, 7, 4] : [], $this->trashed);
+		$this->assertSame(array_fill(0, 3, $goes ? 'trashed' : 'keeperChanged'), array_column(self::groupResults($answer)[0][0], 'result'));
 	}
 
 	// spec: DUPLICATES-006.7
@@ -251,5 +292,34 @@ final class DuplicateTrashTest extends TestCase {
 		$this->trash()->trash($this->user(), [self::groupA(), self::groupB()]);
 
 		$this->assertSame([3, 4, 6], $this->trashed);
+	}
+
+	// spec: DUPLICATES-006.22
+	public function testACleanupThatKeepsTheOtherCopyMeanwhileMovesNothing(): void {
+		$other = null;
+		$this->nodes[6] = $this->file(6, 'IMG_5 copy.jpg', onCheck: function () use (&$other): void {
+			$other = $this->trash()->trash($this->user(), [['tier' => 'exact', 'keeper' => self::picture(6), 'copies' => [self::picture(5)]]]);
+		});
+
+		$answer = $this->trash()->trash($this->user(), [self::groupB()]);
+
+		$this->assertSame([6], $this->trashed);
+		$this->assertSame([[[['fileId' => 6, 'result' => 'trashed']]]], self::groupResults($answer));
+		$this->assertNotNull($other);
+		$this->assertSame([[[['fileId' => 5, 'result' => 'locked']]]], self::groupResults($other));
+	}
+
+	// spec: DUPLICATES-006.22
+	public function testTheLockIsFreeAgainAfterACleanupAndAfterAFailedOne(): void {
+		$this->trash()->trash($this->user(), [self::groupB()]);
+		$this->assertSame([], $this->cleanupLocks->held);
+
+		$this->trashBinOff = true;
+		try {
+			$this->trash()->trash($this->user(), [self::groupA()]);
+			$this->fail('The disabled trash bin did not refuse');
+		} catch (TrashBinDisabledException) {
+			$this->assertSame([], $this->cleanupLocks->held);
+		}
 	}
 }

@@ -1,7 +1,7 @@
 # Architecture decision records
 
 One line per topic with the ADR that governs it today; read that one first, it names the ADRs it
-extends or amends. Numbers are never reused (the next free one is 0130). An accepted ADR is not
+extends or amends. Numbers are never reused (the next free one is 0134). An accepted ADR is not
 rewritten (ADR 0001): a later ADR amends or supersedes it, and the header of both says so.
 
 **Numbers are unique**, `superseded/` included; `scripts/adr-numbers.sh` fails CI on a clash and
@@ -57,6 +57,7 @@ ADR moves to [`superseded/`](superseded/) and stays there for the history.
 | A switch that protects the originals from trash and move | [0079](0079-protect-originals-switch.md) |
 | What a sidecar save guarantees and what it does not | [0080](0080-sidecar-write-guarantees.md) |
 | Feedback for actions that take time | [0086](0086-one-feedback-concept-for-actions-that-take-time.md) |
+| What's new after an update | [0132](0132-release-text-in-whatsnew-md.md) |
 | Browser errors in the server log | [0087](0087-report-browser-errors-to-the-server-log.md) |
 | Delete rejected across folders: rejects listing, restore from the trash bin | [0090](0090-rejects-listing-across-library-folders.md), [0091](0091-restore-after-delete-rejected.md) |
 | Delete runs in the background | [0093](0093-delete-runs-as-a-client-background-job.md), [0108](0108-delete-rejected-as-a-server-run.md) (on the server, past a closed tab) |
@@ -78,7 +79,7 @@ ADR moves to [`superseded/`](superseded/) and stays there for the history.
 | The duplicates cleanup: keeper re-check endpoint and client job | [0101](0101-duplicates-cleanup-keeper-recheck-and-client-job.md) |
 | Move to Nextcloud: copy endpoint and verified hidden parts; copy record and the rechecked removal from Immich | [0102](0102-immich-copy-endpoint-and-part-verify.md), [0103](0103-immich-copy-record-and-removal.md) |
 | Selection folders (temporary): the removable module, the match order, re-encoded as equal pixels, the run log, the search outward by level, the match without the DocumentID, the log across runs and photos by file id, the reading ahead | [0104](0104-selection-folders-as-a-removable-module.md), [0105](0105-selection-folders-match-order.md), [0106](0106-selection-folders-re-encoded-means-equal-decoded-pixels.md), [0107](0107-selection-folders-run-log-for-tag-removal.md), [0113](0113-selection-folders-search-outward-by-level.md), [0117](0117-selection-folders-match-without-the-document-id.md), [0130](0130-selection-folders-log-across-runs.md), [0131](0131-selection-folders-read-ahead-in-a-background-job.md) |
-| The selection-folder scan as a server run: the stored run, its lease, pause and end; shared parts of the server runs | [0129](0129-selection-folder-scan-as-a-server-run.md) |
+| The selection-folder scan as a server run: the stored run, its lease, pause and end; shared parts of the server runs | [0133](0133-selection-folder-scan-as-a-server-run.md) |
 | Edited thumbnails outside the open folder: sidecar ids in the answers | [0128](0128-small-pictures-read-edits-by-sidecar-id.md) |
 
 Superseded: [0005](superseded/0005-decisions-in-database-and-xmp-sidecars.md),

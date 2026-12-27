@@ -32,6 +32,21 @@ export async function seriesRead(page: Page): Promise<void> {
 	await expect(page.getByRole('grid', { name: 'Photos' })).not.toHaveAttribute('aria-busy', 'true')
 }
 
+/** Waits until the series compare's photo sizes are those of its grid's current size (SERIES-001.27). */
+export async function compareMeasured(compare: Locator): Promise<void> {
+	const grid = compare.locator('ul.series-compare')
+	// Before the first measurement the cards have their fallback size, which may still move the grid's.
+	await expect(grid).toHaveAttribute('data-measured', /x/)
+	const size = await grid.evaluate((element) => new Promise<string>((resolve) => {
+		const observer = new ResizeObserver(([entry]) => {
+			observer.disconnect()
+			resolve(`${entry!.contentRect.width}x${entry!.contentRect.height}`)
+		})
+		observer.observe(element)
+	}))
+	await expect(grid).toHaveAttribute('data-measured', size)
+}
+
 /** Waits until every flag save and sidecar write sent so far has answered, as the save state marks it (XMP-008.22). */
 export async function writesSettled(page: Page): Promise<void> {
 	await expect(page.locator('.grid-toolbar .save-state')).toHaveAttribute('data-settled', 'true')
@@ -117,6 +132,11 @@ export async function resetViewState(page: Page, seriesHintSeen = true): Promise
 /** Resolves once the app has stored the view state, so no write is in flight when a test ends and a later reset is not overwritten. */
 export function viewStateSaved(page: Page) {
 	return page.waitForResponse((response) => response.url().endsWith('/api/v1/view-state') && response.request().method() === 'PUT' && response.ok())
+}
+
+/** Resolves once the server has answered a delete, however long it took to move the files. */
+export function trashAnswered(page: Page) {
+	return page.waitForResponse((response) => response.url().endsWith('/api/v1/trash') && response.request().method() === 'POST' && response.ok())
 }
 
 /** Resolves once the app has stored a resume position, which the next visit of the folder offers. */

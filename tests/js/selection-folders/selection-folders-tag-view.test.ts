@@ -74,7 +74,7 @@ function setup(initial: TagRun | null = null, { failing = false, gate, logFails 
 				return failing ? { written: 0, failed: pictures.map((picture) => ({ path: '/p', picture, reason: 'changed' as const })) } : { written: pictures.length, failed: [] }
 			},
 		},
-		list: async (path) => [...memberPaths(latest())].filter(([, member]) => member.slice(0, member.lastIndexOf('/')) === path).map(([fileId, member]) => ({ fileId, path: member, mtime: 1, mime: 'image/jpeg', size: 1, etag: 'e' })) as never,
+		list: async (path) => ({ truncated: false, entries: [...memberPaths(latest())].filter(([, member]) => member.slice(0, member.lastIndexOf('/')) === path).map(([fileId, member]) => ({ fileId, path: member, mtime: 1, mime: 'image/jpeg', size: 1, etag: 'e' })) as never }),
 		pairing: () => ({ rawExtensions: ['dng'], renderedExtensions: ['jpg'], folderMode: { kind: 'same-folder' } }),
 		writable: () => true,
 		toast: { show: (text) => toasts.push(text), showError: (text) => toasts.push(`error: ${text}`) },

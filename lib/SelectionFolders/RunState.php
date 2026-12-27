@@ -7,7 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Honeycomb\SelectionFolders;
 
-/** Where a server run stands (ADR 0129). */
+/** Where a server run stands (ADR 0133). */
 enum RunState: string {
 	case Running = 'running';
 	case Paused = 'paused';

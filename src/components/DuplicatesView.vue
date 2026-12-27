@@ -394,8 +394,9 @@ const loadFailed = computed(() => props.duplicates.problem.value === 'load' && !
 				</NcButton>
 			</div>
 			<DuplicatesConfirm
-				v-if="confirming.length > 0"
+				v-if="confirming.length > 0 && props.cleanup !== null"
 				:removals="confirming"
+				:readMerges="props.cleanup.readMerges"
 				:writeFlagsToXmp="props.writeFlagsToXmp"
 				:stay="confirmStay"
 				@cancel="confirming = []"

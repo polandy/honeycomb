@@ -52,6 +52,7 @@ both|assertion-baseline|scripts/assertion-baseline.sh
 both|nextcloud-versions|scripts/nextcloud-versions.sh
 both|release-version|scripts/release-version.sh
 both|release-fixture|scripts/release-fixture.sh
+both|whatsnew|scripts/whatsnew-check.sh --base $BASE
 both|release-fixture-pr|scripts/release-fixture-pr.sh
 both|audit|scripts/audit.sh
 both|pull-request-message|scripts/check-pr-message.sh

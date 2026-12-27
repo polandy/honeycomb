@@ -9,7 +9,7 @@ namespace OCA\Honeycomb\SelectionFolders;
 
 use OCA\Honeycomb\Domain\Store\UserRowStore;
 
-/** Keeps one server run per user and kind (ADR 0129). */
+/** Keeps one server run per user and kind (ADR 0133). */
 interface ServerRunStore extends UserRowStore {
 	/** The user's run of the kind, null without one. */
 	public function load(string $userId, string $kind): ?ServerRun;

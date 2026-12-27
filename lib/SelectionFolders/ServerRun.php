@@ -9,7 +9,7 @@ namespace OCA\Honeycomb\SelectionFolders;
 
 use OCA\Honeycomb\Domain\WorkerLease;
 
-/** One user's server run of a kind: its state, a Pause or Stop not held yet and its worker; the work's own place is kept by the work (ADR 0129). */
+/** One user's server run of a kind: its state, a Pause or Stop not held yet and its worker; the work's own place is kept by the work (ADR 0133). */
 final readonly class ServerRun {
 	/** Chunks that break in a row before the run ends. */
 	private const int MAX_FAILURES = 3;

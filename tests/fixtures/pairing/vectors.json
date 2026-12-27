@@ -288,6 +288,16 @@
         { "folder": "", "raw": null, "rendered": "IMG_1.HEIC", "sidecars": [], "ambiguous": false },
         { "folder": "", "raw": null, "rendered": "clip.mp4", "sidecars": ["clip.mp4.xmp"], "ambiguous": false }
       ]
+    },
+    {
+      "name": "names compare ignoring case in letters beyond ASCII too",
+      "source": "LISTING-002.13",
+      "sharedWithFramehive": false,
+      "files": ["ÜBERSEE.NEF", "übersee.jpg", "übersee.xmp", "ÉTÉ.NEF", "été.nef.xmp"],
+      "pictures": [
+        { "folder": "", "raw": "ÜBERSEE.NEF", "rendered": "übersee.jpg", "sidecars": ["übersee.xmp"], "ambiguous": false },
+        { "folder": "", "raw": "ÉTÉ.NEF", "rendered": null, "sidecars": ["été.nef.xmp"], "ambiguous": false }
+      ]
     }
   ]
 }

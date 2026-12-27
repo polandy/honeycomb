@@ -14,7 +14,7 @@ use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\Security\ISecureRandom;
 use Psr\Log\LoggerInterface;
 
-/** Runs a user's work of any kind a chunk at a time, one worker at a time, whoever asks: the open page or the cron job (ADR 0129). */
+/** Runs a user's work of any kind a chunk at a time, one worker at a time, whoever asks: the open page or the cron job (ADR 0133). */
 final readonly class ServerRuns {
 	private const int TOKEN_LENGTH = 16;
 	private const string LOCK_PREFIX = 'honeycomb/selection-run/';

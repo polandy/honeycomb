@@ -38,13 +38,15 @@ final class FileMutationSitesTest extends TestCase {
 		'lib/SelectionFolders/NodeFolderTrasher.php' => 'moves one empty folder to the trash bin; a folder has no file id to audit',
 	];
 
+	private const SPACED_DELETE = '/->\s*spacing\s*->\s*trash\s*\(/';
+
 	private const AUDIT_CALL = '/->\s*audit\s*->\s*record\s*\(/';
 
 	/** Files and folders (trailing slash) whose same-named calls are not on files. */
 	private const NOT_FILES = [
 		'lib/Db/' => 'query builders and mappers, rows not files',
 		'lib/SelectionFolders/SelectionFoldersMapper.php' => 'the selection-folders tables, rows not files (ADR 0104)',
-		'lib/SelectionFolders/ServerRunMapper.php' => 'the selection-folders runs, rows not files (ADR 0129)',
+		'lib/SelectionFolders/ServerRunMapper.php' => 'the selection-folders runs, rows not files (ADR 0133)',
 		'lib/Immich/ImmichClient.php' => 'HTTP client delete to the Immich API',
 		'lib/Controller/MoveController.php' => 'calls MoveService, the reviewed site',
 		'lib/Service/Trash/AppDataUserJobs.php' => 'the server jobs\' state in the app data, no user file (ADR 0099, ADR 0108)',
@@ -86,6 +88,25 @@ final class FileMutationSitesTest extends TestCase {
 		}
 
 		$this->assertSame([], $unaudited, 'These file-mutating sites record no audit line (FileAudit)');
+	}
+
+	// spec: DELETE-001.22
+	public function testEveryReviewedDeleteKeepsTrashedNamesApart(): void {
+		$sources = $this->sources();
+		$unspaced = [];
+		foreach (self::ALLOWED as $file => $methods) {
+			if (in_array('delete', $methods, true) && !$this->spaces($sources[$file])) {
+				$unspaced[] = $file;
+			}
+		}
+
+		$this->assertSame([], $unspaced, 'These sites delete without TrashNameSpacing (ADR 0037)');
+	}
+
+	public function testASpacedDeleteIsFoundAndAMentionOfItIsNot(): void {
+		$this->assertTrue($this->spaces("\$this->spacing\n\t->trash('alice', \$node, \$delete);"));
+		$this->assertFalse($this->spaces('// $this->spacing->trash(...) later'));
+		$this->assertFalse($this->spaces('$this->trash->trash($user, $pictures);'));
 	}
 
 	public function testEveryUnauditedFileIsAReviewedSite(): void {
@@ -217,6 +238,10 @@ final class FileMutationSitesTest extends TestCase {
 	#[DataProvider('readingFunctionSnippets')]
 	public function testAReadingFunctionIsAccepted(string $code): void {
 		$this->assertSame([], $this->writingFunctions($code));
+	}
+
+	private function spaces(string $code): bool {
+		return preg_match(self::SPACED_DELETE, $this->withoutComments($code)) === 1;
 	}
 
 	private function audits(string $code): bool {

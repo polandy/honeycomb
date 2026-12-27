@@ -39,18 +39,19 @@ trash step SELFOLDERS-005, the move step and the folder states SELFOLDERS-006.
    these tags off again (SELFOLDERS-004).
 5. **Step 2, trash:** unlocks only when step 1 finished; after a separate confirm the identical and
    re-encoded copies go to the trash bin, each original checked again right before (SELFOLDERS-005).
-6. **Step 3, move (optional):** the selection-only photos move into the trip folder; never on by
-   default. A folder left empty offers *Remove empty folder* (SELFOLDERS-006).
+6. **Step 3, move (optional):** the selection-only photos and the ticked *Edited* and *DNG only*
+   copies move into the trip folder; never on by default. A folder left empty offers *Remove
+   empty folder* (SELFOLDERS-006).
 
-## Owner decisions (2026-12-14, binding)
+## Owner decisions (2026-12-14, two rows amended 2026-12-26, binding)
 
 | Question | Decision |
 |---|---|
 | Where the tool lives | Its own navigation page *Selection folders*, beside *Orphaned sidecars*; not in Settings |
 | Preview layout | Variant A, one row per selection folder |
 | Tag | `Selektion/<trip>`, `<trip>` taken from the folder name, editable per folder before step 1 |
-| Copies whose original exists only as a RAW (DNG) | The copy stays; the RAW gets the tag in its sidecar |
-| Edited exports | Stay in place; the original and the export get the tag, the export also `Derivative` |
+| Copies whose original exists only as a RAW (DNG) | The RAW gets the tag in its sidecar; the copy is never trashed and step 3 can move it (2026-12-26) |
+| Edited exports | Never trashed; the original and the export get the tag, the export also `Derivative`; step 3 can move the export (2026-12-26) |
 | Selection-only photos | Never trashed; tagged; an optional move into the trip folder as step 3, never on by default |
 | Empty selection folders afterwards | Stay; *Remove empty folder* only when the folder is really empty |
 | Re-encoded copies | Go to the trash bin with the identical ones (pixels equal after decode, ADR 0106) |
@@ -130,7 +131,7 @@ for *Remove these tags*, bottom sheets and steps in the footer on a phone.
   candidate shows `NcEmptyContent` "No selection folders found by name" with *Add a folder…*; a
   failed load shows `ListFailedState` with *Try again*.
 - **Leaving honeycomb** does not stop a scan: it runs on the server and goes on with the page closed
-  (SELFOLDERS-002, ADR 0129). Opening the page during a scan shows the scan, not an old result.
+  (SELFOLDERS-002, ADR 0133). Opening the page during a scan shows the scan, not an old result.
 - **Remembered.** The page remembers the ticked folders, the last scan and the folder states of
   SELFOLDERS-006 on the server (ADR 0104); opening it again shows the preview of the last scan with
   "Scanned 2026-12-14 · 23 folders" and *Scan again*.
@@ -319,7 +320,7 @@ request. The spec then moves to status `removed` with a *History* line; criteria
 | Database | A new migration that drops `honeycomb_selfolders_folders`, `honeycomb_selfolders_files`, `honeycomb_selfolders_pairs`, `honeycomb_selfolders_log`, `honeycomb_selfolders_ahead` and `honeycomb_selfolders_runs` when they exist (the creating migrations stay, migrations are append-only, ADR 0055); a frozen schema fixture; the six names leave `AppDataMapper::TABLES` and the user-deletion list |
 | Settings and app config | The user values `selection_read_ahead` (how far the reading ahead is) go in the same migration; the module stores no setting and no app config value |
 | l10n | Every string in `src/selection-folders/selection-folders-text.ts`, `selection-folders-scan-text.ts`, `selection-folders-move-text.ts`, `selection-folders-kind-text.ts`, `selection-folders-step-text.ts` and `read-ahead-text.ts` (the module's only text files) and the navigation name *Selection folders*; no string lives elsewhere |
-| Docs | `docs/dev/specs/selection-folders/` keeps its files with status `removed`; the index row in `docs/dev/specs/README.md` says *(removed)*; the user manual section and the *Selection folders* entry of design concept §4.8 go; glossary entries *selection folder*, *slideshow folder*, *copy class*, *selection-only photo* go; the *Selection folders* paragraph in `docs/user/choosing-folders.md`, the paragraphs in `docs/user/admin/updating.md` and `docs/user/admin/apps-and-commands.md` and the row in `docs/dev/state-matrix.md` go; ADR 0104 to 0107, 0113, 0117, 0129, 0130 and 0131 get a *Superseded* line naming the removal; the mockup stays as history |
+| Docs | `docs/dev/specs/selection-folders/` keeps its files with status `removed`; the index row in `docs/dev/specs/README.md` says *(removed)*; the user manual section and the *Selection folders* entry of design concept §4.8 go; glossary entries *selection folder*, *slideshow folder*, *copy class*, *selection-only photo* go; the *Selection folders* paragraph in `docs/user/choosing-folders.md`, the paragraphs in `docs/user/admin/updating.md` and `docs/user/admin/apps-and-commands.md` and the row in `docs/dev/state-matrix.md` go; ADR 0104 to 0107, 0113, 0117, 0133, 0130 and 0131 get a *Superseded* line naming the removal; the mockup stays as history |
 | Tags in users' files | Stay: `Selektion/<trip>`, `Diashow/<trip>` and `Derivative` are ordinary tags once written |
 
 ## Out of scope
@@ -351,5 +352,6 @@ request. The spec then moves to status `removed` with a *History* line; criteria
 | 2026-12-19 | *Scan 1 folder* focused by the screen shows a class-styled 2 px ring in `--color-main-text` until it blurs, not `focus({focusVisible:true})` (SELFOLDERS-001.13) |
 | 2026-12-23 | A candidate's photo count is its image files, no videos (SELFOLDERS-001.2) |
 | 2026-12-25 | The hand-off does not settle while it still reads, and settles without focus where there is none (SELFOLDERS-001.14) |
-| 2026-12-26 | The scan goes on with the page closed, and the page opened during one shows it (SELFOLDERS-001.6, ADR 0129); the Removal table lists the background job, the eighth alias and the table `honeycomb_selfolders_runs` |
+| 2026-12-26 | The scan goes on with the page closed, and the page opened during one shows it (SELFOLDERS-001.6, ADR 0133); the Removal table lists the background job, the eighth alias and the table `honeycomb_selfolders_runs` |
 | 2026-12-26 | The scope screen says how far the reading ahead is (SELFOLDERS-002.34); the Removal table lists its job, table, text file and user value |
+| 2026-12-26 | Step 3 also moves the ticked *Edited* and *DNG only* copies (SELFOLDERS-006.12) |

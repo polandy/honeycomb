@@ -269,7 +269,7 @@ describe('the scan on the page', () => {
 		expect(module.scan.status.value).toBe('done')
 	})
 
-	// spec: SELFOLDERS-002.38
+	// spec: SELFOLDERS-002.39
 	it('says that a run failed, again after a Resume that did not help', async () => {
 		const failed = scanStatus({ pass: 'match', done: false, state: 'failed', scannedAt: null, copies: 10, passes: { library: { done: 1, total: 1 }, copies: { done: 1, total: 1 }, match: { done: 4, total: 10 } } })
 		const { wrapper, module } = await mountView(fakeApi({ latest: async () => ({ ...latest(), scan: failed }), current: async () => failed, resume: async () => ({ ...failed, state: 'running' }), run: async () => Promise.reject(new Error('offline')), wait: async () => undefined }).api)
@@ -283,7 +283,7 @@ describe('the scan on the page', () => {
 		expect(wrapper.find('[data-interrupted-scan]').text()).toContain('The scan failed at 4 of 10 photos.')
 	})
 
-	// spec: SELFOLDERS-002.38
+	// spec: SELFOLDERS-002.39
 	it('says when the server does not answer', async () => {
 		const running = scanStatus({ pass: 'match', done: false })
 		const offline = async () => Promise.reject(new Error('offline'))
@@ -414,7 +414,7 @@ describe('useSelectionFolders', () => {
 		const shown = new Set<() => void>()
 		const seams: TaggingSeams = {
 			sidecars: { read: () => Promise.reject(new Error('unused')), writeTags: () => Promise.reject(new Error('unused')) },
-			list: async () => [],
+			list: async () => ({ entries: [], truncated: false }),
 			pairing: () => ({ rawExtensions: [], renderedExtensions: ['jpg'], folderMode: { kind: 'same-folder' } }),
 			writable: () => true,
 			toast: { show: () => undefined, showError: (text) => errors.push(text) },
@@ -444,7 +444,7 @@ describe('useSelectionFolders', () => {
 		expect(errors).toEqual([text])
 	})
 
-	// spec: SELFOLDERS-002.41
+	// spec: SELFOLDERS-002.42
 	it('looks at the run again each time the page is shown, until the app is gone', async () => {
 		const { seams, shown } = shell()
 		let run: ScanStatus | null = scanStatus()

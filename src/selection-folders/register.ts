@@ -1,4 +1,5 @@
 import type { Folder } from '../api/index.ts'
+import type { Listing } from '../logic/cull.ts'
 import type { ListingEntry } from '../logic/listing.ts'
 import type { PairingSettings, Picture } from '../logic/pairing.ts'
 import type { SidecarWrites } from '../logic/sidecar-writes.ts'
@@ -15,6 +16,7 @@ import type { StepRun } from './tag-actions.ts'
 import type { FindPlaces, ListFolderEntries } from './tag-pictures.ts'
 import type { TagTarget } from './tag-plan.ts'
 import type { TagRunApi } from './tag-run.ts'
+import type { FolderNames } from './taken-names.ts'
 import type { Step1Facts, TrashPair } from './trash-plan.ts'
 import type { MovePhoto } from './trip-move-plan.ts'
 
@@ -65,7 +67,7 @@ export interface SelectionFoldersApi extends ScanApi {
 /** What the tag, trash and move steps take from the app shell: the sidecar writer, the folder listing, the toasts, the trash bin and the admin's switch (SELFOLDERS-004, 005). */
 export interface TaggingSeams {
 	readonly sidecars: Pick<SidecarWrites, 'read' | 'writeTags'>
-	readonly list: ListFolderEntries
+	readonly list: (...request: Parameters<ListFolderEntries>) => Promise<Listing>
 	readonly pairing: () => PairingSettings
 	readonly writable: (picture: Picture<ListingEntry>) => boolean
 	readonly toast: { readonly show: (text: string, action?: ToastAction | null) => void, readonly showError: (text: string, action?: ToastAction | null, details?: readonly string[]) => void }
@@ -109,7 +111,7 @@ export function useSelectionFolders(jobs: Jobs, listFolders: (path: string) => P
 	onScopeDispose((tagSeams.onShown ?? onBrowserPageShow)(look), true)
 	const tagging = useTagRun({
 		api: { start: api.startTagRun, log: api.logTagRun, removed: api.removedTagRun },
-		pictures: pictureResolver(api.places, tagSeams.list, tagSeams.pairing),
+		pictures: pictureResolver(api.places, async (path, pairing) => (await tagSeams.list(path, pairing)).entries, tagSeams.pairing),
 		writable: tagSeams.writable,
 		read: tagSeams.sidecars.read,
 		writeTags: tagSeams.sidecars.writeTags,
@@ -233,8 +235,8 @@ export function useSelectionFolders(jobs: Jobs, listFolders: (path: string) => P
 				: null)
 		}
 	}
-	/** Step 3: scans again for the etags step 1 changed, moves the selection-only photos, then scans again so the scan no longer lists them (SELFOLDERS-006). */
-	async function moveSelectionOnly(photos: readonly MovePhoto[]) {
+	/** Step 3: scans again for the etags step 1 changed, moves the photos, then scans again so the scan no longer lists them (SELFOLDERS-006). */
+	async function movePhotos(photos: readonly MovePhoto[]) {
 		lastRun.value = STEP_RUN.MOVE
 		await rescan()
 		if (scan.status.value === JOB_STATUS.STOPPED) {
@@ -244,7 +246,7 @@ export function useSelectionFolders(jobs: Jobs, listFolders: (path: string) => P
 		lastPhotos = withFreshEtags(photos, scan.latest.value?.copies ?? [])
 		await moving.start(lastPhotos)
 		announceMove((again) => {
-			moveSelectionOnly(again).catch(logMoveError)
+			movePhotos(again).catch(logMoveError)
 		})
 		if ((moving.report.value?.undo.length ?? 0) > 0) {
 			await rescan()
@@ -314,9 +316,14 @@ export function useSelectionFolders(jobs: Jobs, listFolders: (path: string) => P
 			announceTrash()
 			await Promise.all([reload(), readRun().catch((error: unknown) => logger.error('Could not read the last tag run.', { error }))])
 		},
-		move: moveSelectionOnly,
+		move: movePhotos,
+		/** The paths of the photos and sidecars in a folder, for the names a move meets there (SELFOLDERS-006.14). */
+		async listNames(folder: string): Promise<FolderNames> {
+			const { entries, truncated } = await tagSeams.list(folder, tagSeams.pairing())
+			return { names: entries.map((entry) => entry.path), complete: !truncated }
+		},
 		/** Sends the photos of the last move that stayed again. */
-		retryMove: () => moveSelectionOnly(photosKept()),
+		retryMove: () => movePhotos(photosKept()),
 		undoMove: undoLastMove,
 		/** *Remove empty folder…*: moves the empty folder to the trash bin, then reads the folders again (SELFOLDERS-006.8). */
 		async removeFolder(folderId: number) {

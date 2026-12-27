@@ -6,7 +6,7 @@
   confidence class*, *Errors and edge cases*); ADR 0104, 0105, 0106; the owner's task of 2026-12-16
   (the library pass too slow on the full library, search outward from each selection folder), ADR 0113;
   the owner's task of 2026-12-17 (find the original without the DocumentID), ADR 0117; the owner's
-  task of 2026-12-26 (the scan runs on the server and goes on with the page closed), ADR 0129; the owner's
+  task of 2026-12-26 (the scan runs on the server and goes on with the page closed), ADR 0133; the owner's
   task of 2026-12-26 (photos are read ahead, so a scan only matches), ADR 0131
 - Depends on: SELFOLDERS-001, DUPLICATES-001, LISTING-002, XMP-004, XMP-005, APP-003, APP-005
 
@@ -24,9 +24,9 @@ not proven unedited stays.
 | Class | Recognised by | Step 1, tag | Step 2, trash |
 |---|---|---|---|
 | *Identical* | The copy's content hash equals its original's (the same bytes) | `Selektion/<trip>` on the original | The copy goes, after the confirm |
-| *Re-encoded* | Matched by DocumentID or EXIF, other bytes, equal decoded pixels (ADR 0106) | `Selektion/<trip>` on the original | The copy goes, after the confirm |
-| *Edited* | Matched by DocumentID or EXIF, pixels differ or not comparable | The tag on the original and on the copy, `Derivative` on the copy | Stays |
-| *DNG only* | Matched by DocumentID or EXIF; the original picture has no rendered member (a DNG or another RAW only) | The tag on the original's RAW (its sidecar) | Stays: it is the only rendered JPEG |
+| *Re-encoded* | Matched by DocumentID or EXIF, other bytes, equal decoded pixels and EXIF orientation (ADR 0106) | `Selektion/<trip>` on the original | The copy goes, after the confirm |
+| *Edited* | Matched by DocumentID or EXIF, pixels differ or not comparable | The tag on the original and on the copy, `Derivative` on the copy | Stays; optional move (SELFOLDERS-006) |
+| *DNG only* | Matched by DocumentID or EXIF; the original picture has no rendered member (a DNG or another RAW only) | The tag on the original's RAW (its sidecar) | Stays, as it is the only rendered JPEG; optional move (SELFOLDERS-006) |
 | *No original* | No match, or an ambiguous one | The tag on the copy itself | Never trashed; optional move (SELFOLDERS-006) |
 
 A copy whose original is gone, unreadable or matched more than once is never *Identical* or
@@ -82,7 +82,7 @@ only while a copy of it is found nowhere yet; a copy found nowhere up to the use
 original*. Each library file is read at most once per scan, whichever selection folder or level
 needs it first; a later level and another selection folder use what was read.
 
-**The scan** is a server run per user (ADR 0129), shown as the F3 job *Selection folder scan* of
+**The scan** is a server run per user (ADR 0133), shown as the F3 job *Selection folder scan* of
 `useJobs()` (APP-003) and worked on in chunks:
 
 - **Who works on it.** An open honeycomb page, whichever it is, asks for one chunk after the other.
@@ -137,7 +137,7 @@ needs it first; a later level and another selection folder use what was read.
 - **Leaving honeycomb** (another app, a reload, a closed tab) does not stop the scan: the background
   job goes on with it. The next open of honeycomb, on any device, shows the run in the job list and
   moves it on; the page shows the run, or its result once it ended. A scan left unfinished without a
-  run (from before ADR 0129, or a failed one dismissed) reads "The scan stopped at 1,240 of 2,010
+  run (from before ADR 0133, or a failed one dismissed) reads "The scan stopped at 1,240 of 2,010
   photos." with *Resume*, which goes on from the place the server kept.
 - **Chunks.** `POST /apps/honeycomb/api/v1/selection-folders/scans` with `{"folders": [<file id>,
   …]}` (1 to 200 folders) starts a scan and answers its id and the copy count; `POST
@@ -504,7 +504,15 @@ has candidates (SELFOLDERS-001.2), what a scan of all of them needs, so the scan
   of every transaction on the module's tables is a write
 - **And** an unchanged file keeps its read values, a folder scanned before its tick, trip tag and kind
 
-### SELFOLDERS-002.38 – Errors
+### SELFOLDERS-002.38 – A rotated copy is edited
+
+- **Given** a copy whose image data equals its original's and whose EXIF orientation differs, as after
+  a lossless rotation
+- **Then** the copy is *Edited*; no or an invalid orientation counts as upright (1)
+- **Given** a pixel hash stored before the orientation took part
+- **Then** it counts as missing: a scan takes it again, and the trash step keeps the copy until then
+
+### SELFOLDERS-002.39 – Errors
 
 - **Given** a photo that cannot be read
 - **Then** the run goes on to its end
@@ -514,7 +522,7 @@ has candidates (SELFOLDERS-001.2), what a scan of all of them needs, so the scan
 - **Given** a page whose requests get no answer three times in a row
 - **Then** it reads "The server does not answer. The scan may still run there." with *Resume*
 
-### SELFOLDERS-002.39 – A run belongs to one user
+### SELFOLDERS-002.40 – A run belongs to one user
 
 - **Given** a scan of one user
 - **Then** another user sees no run, and their `…/run`, `…/pause`, `…/resume` and `…/stop` with its
@@ -524,7 +532,7 @@ has candidates (SELFOLDERS-001.2), what a scan of all of them needs, so the scan
 - **Given** a user id of 64 characters, the longest Nextcloud has
 - **Then** that user's scan starts and runs like any other
 
-### SELFOLDERS-002.40 – A start while a scan is on
+### SELFOLDERS-002.41 – A start while a scan is on
 
 - **Given** a running or paused scan
 - **When** the user starts a scan from another page or device
@@ -538,7 +546,7 @@ has candidates (SELFOLDERS-001.2), what a scan of all of them needs, so the scan
 - **Then** its scan starts all the same; when another start came in between, the one that finished
   listing last runs, and one that fails leaves the other's run alone
 
-### SELFOLDERS-002.41 – An ended scan stays until Dismiss
+### SELFOLDERS-002.42 – An ended scan stays until Dismiss
 
 - **Given** a scan that ended done, stopped or failed
 - **Then** it shows in the job list on every device until *Dismiss* on one of them; the preview of the
@@ -550,13 +558,13 @@ has candidates (SELFOLDERS-001.2), what a scan of all of them needs, so the scan
 - **Then** it shows the ended scan's result, not the older one, and no *Resume* for a finished scan,
   also when the scan was dismissed elsewhere
 
-### SELFOLDERS-002.42 – Two workers never do the same chunk
+### SELFOLDERS-002.43 – Two workers never do the same chunk
 
 - **Given** a page and the background job that work on one scan at the same time
 - **Then** the one without the lease reads no photo and leaves the run alone, and every photo is read
   once
 
-### SELFOLDERS-002.43 – A lapsed lease is taken over
+### SELFOLDERS-002.44 – A lapsed lease is taken over
 
 - **Given** a worker that died while it had the run
 - **Then** the run is left alone for 300 s and then taken over at the last saved place
@@ -580,6 +588,7 @@ has candidates (SELFOLDERS-001.2), what a scan of all of them needs, so the scan
 | 2026-12-17 | The owner's task of 2026-12-16: the search goes outward from each selection folder level by level and the nearest level wins (ADR 0113, SELFOLDERS-002.21 to 002.25); the copies are read first; one head read per JPEG (002.26); an unreadable library file (002.18); the status answers `level` |
 | 2026-12-17 | The owner's task of 2026-12-17: DocumentID in four tiers, the EXIF key of capture time, make and model, the visual tie-break of several EXIF candidates (ADR 0117, SELFOLDERS-002.1, 002.3, 002.9, 002.17, 002.27, 002.28); a file read with the earlier key is read again |
 | 2026-12-26 | The owner's task of 2026-12-26: a background job reads ahead what a scan needs, the page says how far it is, and a chunk loads the rows of its pass only (ADR 0131, SELFOLDERS-002.29 to 002.35) |
-| 2026-12-26 | The owner's task of 2026-12-26: the scan is a server run that goes on with the page closed (ADR 0129; SELFOLDERS-002.15 and 002.16 rewritten, 002.38 to 002.43) |
+| 2026-12-26 | The owner's task of 2026-12-26: the scan is a server run that goes on with the page closed (ADR 0133; SELFOLDERS-002.15 and 002.16 rewritten, 002.39 to 002.44) |
 | 2026-12-26 | An over-long EXIF time gives no key, over-long subseconds are cut (002.36) |
 | 2026-12-27 | A scan waits for another request's write instead of failing (002.37) |
+| 2026-12-26 | The pixel hash takes the EXIF orientation in, so a copy rotated by its orientation tag is *Edited*; earlier pixel hashes are taken again (.38, ADR 0106) |

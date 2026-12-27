@@ -110,6 +110,8 @@ use OCA\Honeycomb\Service\Hash\PreviewHashSource;
 use OCA\Honeycomb\Service\Image\CorePreviewLock;
 use OCA\Honeycomb\Service\Image\PreviewLock;
 use OCA\Honeycomb\Service\Stats\ImmichWriteStats;
+use OCA\Honeycomb\Service\Support\DatabaseTransactions;
+use OCA\Honeycomb\Service\Support\OpenTransactions;
 use OCA\Honeycomb\Service\Support\Pause;
 use OCA\Honeycomb\Service\Support\SystemPause;
 use OCA\Honeycomb\Service\Trash\AppDataOrphanedTrashJobs;
@@ -159,6 +161,7 @@ final class Application extends App implements IBootstrap {
 		$context->registerServiceAlias(ListedFiles::class, FileCacheListing::class);
 		$context->registerServiceAlias(SearchRows::class, FileCacheSearch::class);
 		$context->registerServiceAlias(Pause::class, SystemPause::class);
+		$context->registerServiceAlias(OpenTransactions::class, DatabaseTransactions::class);
 		$context->registerServiceAlias(PreviewLock::class, CorePreviewLock::class);
 		$context->registerServiceAlias(LocalFiles::class, PhpLocalFiles::class);
 		$context->registerServiceAlias(WriteCounter::class, ImmichWriteStats::class);

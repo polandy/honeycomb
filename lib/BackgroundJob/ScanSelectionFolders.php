@@ -16,7 +16,7 @@ use OCP\Files\ISetupManager;
 use OCP\IUserManager;
 use Psr\Log\LoggerInterface;
 
-/** Goes on with every user's selection-folders scan at each cron run, so a scan ends with no page open (SELFOLDERS-002.16, ADR 0129). */
+/** Goes on with every user's selection-folders scan at each cron run, so a scan ends with no page open (SELFOLDERS-002.16, ADR 0133). */
 final class ScanSelectionFolders extends TimedJob {
 	/** At most one run a minute; system cron runs every five. */
 	private const int INTERVAL_SECONDS = 60;

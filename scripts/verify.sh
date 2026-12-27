@@ -20,12 +20,7 @@ mode=$(verify_mode "${1:-}")
 key=$(verify_key) || key=
 verify_reuse "$mode" "$key" && exit 0
 
-# The gate tests only prove scripts/**; CI's changed-paths job makes the same call.
-if [ "$mode" = full ] || { { git diff --name-only "${VERIFY_BASE:-origin/main}"; git ls-files -o --exclude-standard; } | scripts/ci-changes.sh | grep -qx scripts=true; }; then
-  step "gate tests" scripts/gate-tests.sh
-else
-  skip "gate tests"
-fi
+gate_tests_step "$mode"
 step source-sizes scripts/source-sizes.sh
 step thumbnails scripts/thumbnails.sh
 step pins scripts/pins.sh
@@ -43,6 +38,7 @@ step "assertion baseline" scripts/assertion-baseline.sh
 step "nextcloud versions" scripts/nextcloud-versions.sh
 step "release version" scripts/release-version.sh
 step "release fixture" scripts/release-fixture.sh
+step "whats new" scripts/whatsnew-check.sh --base "${VERIFY_BASE:-origin/main}"
 step "release fixture of the pull request" scripts/release-fixture-pr.sh
 step audit scripts/audit.sh
 # The branch's commits stand in for the PR title and description CI judges (docs/dev/02-workflow.md §2.5).
@@ -64,7 +60,7 @@ else
 fi
 step "npm ci" npm ci
 step unused-exports scripts/unused-exports.sh
-parallel_step eslint npx eslint --cache --cache-location node_modules/.cache/eslint
+eslint_step "$mode"
 parallel_step vue-tsc npx vue-tsc
 if [ "$mode" = full ]; then
   parallel_step vitest npx vitest run --coverage --exclude tests/js/conventions/eslint.test.ts

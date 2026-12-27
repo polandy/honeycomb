@@ -142,7 +142,7 @@ Tap a tile to open the **loupe**: one photo full screen.
   its flag. *Reject* waits until the photo shows, so you never reject a photo you have not seen.
   On the last photo, *Next* or a flag opens the end card over the photo, its buttons inside it.
   While honeycomb still reads your folders, the card shows at once and fills in the next folder when
-  it is known.
+  it is known. It says "End of the library." only once every folder is read.
   In *Cull* it shows one bar of the folder's rejected, unflagged and picked photos with "n of m
   photos stay"; at the end of several folders opened together it reads "End of n folders." with
   the bar and *Back to the grid*. In *Browse*, over search results and
@@ -293,6 +293,9 @@ bin.
 With photos selected, **Remove RAWs…** in the selection bar does the same for the selected photos
 only; the summary says how many RAWs go and how many photos it skips (marked *Keep RAW*,
 rejected, no RAW).
+A RAW whose JPEG was deleted or moved away meanwhile stays too, because it is then the only file of
+the photo; the delete report lists it as skipped. A page left open over an update of honeycomb
+removes no RAW until you reload it.
 
 ## 7. Move the keepers
 
@@ -316,20 +319,22 @@ on, the patterns become your setting. *Next* and *Move* tell you what is still m
 *Enter a job code first.*, and `Enter` presses them. While the photos are sent the dialog shows *0
 of N* at once and a bar that fills; **Stop** finishes the request in flight and leaves the rest
 where it is, and **Run in background** closes the dialog and keeps the move in the job list. The
-photos being moved are dimmed in the grid, and actions that would collide with the move are
-disabled with the reason. A move that ends with failures lists them with **Retry**, which moves
-only the failed files. Closing the window asks first. A big move lists 200 photos at a time, *Show
-200 more* lists the next; the counts and *All conflicts:* cover every photo. Every file of a photo
-moves together, with its decision. If another file takes a name while the move runs, that file
-stays, and the photo goes back and is listed as failed. The message after the move offers **Undo**,
-which moves the whole move back; `Ctrl+Z` does not undo a move. A photo stays where it is when the
-move would take it out of its share or storage. *Replace* sends the old file to the Nextcloud trash
-bin; when the trash bin would not keep it (its storage has none, or it is larger than the trash bin
-allows), a warning names it first: *Replace permanently* deletes it for good and moves the photo,
-which *Undo* cannot bring back; *Cancel* leaves the photo where it is. If your administrator turned
-permanent deletion off, the warning says so, offers only *Close*, and the photo stays where it is.
-If a replace stops half-way, for example because the server restarts, a photo can stay hidden in the
-target folder until your admin restores it.
+photos being moved are dimmed in the grid, and actions that would collide with the move are disabled
+with the reason. A move that ends with failures lists them with **Retry**, which moves only the
+failed files and counts those Nextcloud had moved without an answer as moved. Closing the window
+asks first. A big move lists 200 photos at a time, *Show 200 more* lists the next; the counts and
+*All conflicts:* cover every photo. Every file of a photo moves together, with its decision, also a
+sidecar another program added since you opened the folder. A photo whose files changed since then,
+or whose folder cannot be read again, stays and is listed. If another file takes a name while the
+move runs, that file stays, and the photo goes back and is listed as failed. The message after the
+move offers **Undo**, which moves the whole move back; `Ctrl+Z` does not undo a move. A photo stays
+where it is when the move would take it out of its share or storage. *Replace* sends the old file to
+the Nextcloud trash bin; when the trash bin would not keep it (its storage has none, or it is larger
+than the trash bin allows), a warning names it first: *Replace permanently* deletes it for good and
+moves the photo, which *Undo* cannot bring back; *Cancel* leaves the photo where it is. If your
+administrator turned permanent deletion off, the warning says so, offers only *Close*, and the photo
+stays where it is. If a replace stops half-way, for example because the server restarts, a photo can
+stay hidden in the target folder until your admin restores it.
 
 If the page is reloaded or closed while a move runs, the next time you open honeycomb in that tab
 it says *A move was interrupted: n moved, m failed, k not started*. **Show report** lists the files
@@ -349,9 +354,11 @@ files in says *Read only* and cannot be copied to. **What to copy:** *Whole phot
 *JPEG only*, with the number of files and their size, the photos that have no file of your choice,
 the photos a [share without download](shared-folders.md#shares-without-download) keeps back,
 and, when the folder holds a name already, *Add suffix* (`IMG_0412 (2).JPG`), *Skip* or *Replace*
-(the old file goes to the trash bin). Press *Copy N files*. With *Replace*, of two selected photos
-with the same name only the first is copied; copy the other with *Add suffix*. A photo whose RAW and
-JPEG folders each hold a sidecar of the same name is not copied and is listed as failed.
+(the old file goes to the trash bin). Press *Copy N files*. *Whole photos* and *RAW only* take the
+sidecars along, with the ratings, labels and tags you have just given. With *Replace*, of two
+selected photos with the same name only the first is copied; copy the other with *Add suffix*. A
+photo whose RAW and JPEG folders each hold a sidecar of the same name is not copied and is listed as
+failed.
 
 Nextcloud does the copying on the server, so you may close or reload the page; a photo is copied
 whole or not at all, and never over a file that appears in the folder meanwhile. Nextcloud's

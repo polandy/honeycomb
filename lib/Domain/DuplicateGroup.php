@@ -16,7 +16,7 @@ final readonly class DuplicateGroup implements \JsonSerializable {
 	 * @param string $id the SHA-256 of the sorted `fileId:etag` list of all its files, comma-separated (ADR 0097)
 	 * @param non-empty-list<DuplicateCopy> $copies in lead file id order
 	 * @param ?int $keeper the index of the suggested copy, null without one
-	 * @param ?string $reason why the group is not clear: `flags-disagree`, `burst-frames`, `no-rule` or `no-capture-time`
+	 * @param ?string $reason why the group is not clear: `flags-disagree`, `burst-frames`, `raw-differs`, `no-rule`, `other-larger` or `no-capture-time`
 	 * @param ?int $savedBytes the bytes of every copy but the keeper and the locked ones, null without a keeper
 	 * @param list<int> $locked the indices of the copies in a locked folder (DUPLICATES-006)
 	 */

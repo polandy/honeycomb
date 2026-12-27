@@ -197,7 +197,7 @@ final class SelectionFoldersControllerTest extends TestCase {
 		$this->assertSame('running', self::body($this->controller()->resume('scan1'))['state']);
 	}
 
-	// spec: SELFOLDERS-002.41
+	// spec: SELFOLDERS-002.42
 	public function testDismissForgetsAnEndedRun(): void {
 		$this->controller()->start([100]);
 		$this->controller()->stop('scan1');
@@ -208,7 +208,7 @@ final class SelectionFoldersControllerTest extends TestCase {
 		$this->assertNull(self::body($this->controller()->currentRun())['scan']);
 	}
 
-	// spec: SELFOLDERS-002.40
+	// spec: SELFOLDERS-002.41
 	public function testAStartWhileAnotherOneListsIsAConflict(): void {
 		$this->runs->save('anna', new ServerRun(ScanRuns::KIND, '', RunState::Running, lease: WorkerLease::from('listing', 500)));
 

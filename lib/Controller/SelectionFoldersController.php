@@ -102,7 +102,7 @@ final class SelectionFoldersController extends Controller {
 		return $this->api->forUser(fn (IUser $user): Response => self::scanAnswer(fn (): array => $this->runs->pause($user, $scanId)));
 	}
 
-	/** Lets a paused or failed scan go on (SELFOLDERS-002.15, 002.38). */
+	/** Lets a paused or failed scan go on (SELFOLDERS-002.15, 002.39). */
 	#[NoAdminRequired]
 	#[FrontpageRoute(verb: 'POST', url: '/api/v1/selection-folders/scans/{scanId}/resume')]
 	#[UserRateLimit(limit: WriteRateLimit::LIMIT, period: WriteRateLimit::PERIOD_SECONDS)]
@@ -125,7 +125,7 @@ final class SelectionFoldersController extends Controller {
 		return $this->api->forUser(fn (IUser $user): Response => new JSONResponse(['scan' => $this->runs->current($user)]));
 	}
 
-	/** Forgets the ended scan run on every device (SELFOLDERS-002.41). */
+	/** Forgets the ended scan run on every device (SELFOLDERS-002.42). */
 	#[NoAdminRequired]
 	#[FrontpageRoute(verb: 'DELETE', url: '/api/v1/selection-folders/scans/run')]
 	#[UserRateLimit(limit: WriteRateLimit::LIMIT, period: WriteRateLimit::PERIOD_SECONDS)]

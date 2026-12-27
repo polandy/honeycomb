@@ -35,4 +35,21 @@ check stats-one "n=1 min=7 p50=7 p90=7 max=7" "$(stats 7)"
 check stats-ten "n=10 min=1 p50=5 p90=9 max=10" "$(stats 10 9 8 7 6 5 4 3 2 1)"
 check stats-none "n=0" "$(stats)"
 
+# The two summary jobs are red because another job is, so they add no cause of their own.
+work=$(mktemp -d)
+trap 'rm -rf "${work:?}"' EXIT
+cat >"$work/gh" <<'FAKE'
+#!/usr/bin/env bash
+case "$*" in
+  "repo view"*) echo o/r ;;
+  "run list"*) echo '[{"databaseId":5,"conclusion":"failure"}]' ;;
+  *runs/5/jobs*)
+    jq -r "${*: -1}" <<<'{"jobs":[{"name":"PHP 8.3","conclusion":"failure","steps":[{"name":"Run npm ci","conclusion":"failure"}]},
+      {"name":"CI gate","conclusion":"failure","steps":[{"name":"Run echo","conclusion":"failure"}]},
+      {"name":"full set","conclusion":"failure","steps":[{"name":"Run scripts/ci-full-set.sh","conclusion":"failure"}]}]}' ;;
+esac
+FAKE
+chmod +x "$work/gh"
+check summary-jobs-are-no-cause "  dependency-install: 1 run(s)" "$(PATH="$work:$PATH" ./ci-report.sh 1 | grep 'run(s)')"
+
 exit "$failed"

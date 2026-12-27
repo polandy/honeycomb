@@ -32,7 +32,7 @@ import { noTagsToRemoveText, stillRunningText } from '../selection-folders-step-
 import { backText, chooseFoldersText, introText, keepCullingText, latestFailedText, notSavedText, pageTitle, removeTagsText, scanAgainText, scannedText, tryAgainText } from '../selection-folders-text.ts'
 import { tagPlan } from '../tag-plan.ts'
 import { step2Unlocked, trashPlan } from '../trash-plan.ts'
-import { movePlan } from '../trip-move-plan.ts'
+import { useTripMove } from '../trip-move-flow.ts'
 import { useTitleFocus } from '../use-title-focus.ts'
 
 const props = defineProps<{
@@ -64,12 +64,9 @@ watch(() => props.module.scopeStart.value, () => (scopeStarted.value = false))
 const notSaved = ref(false)
 const confirming = ref(false)
 const confirmingTrash = ref(false)
-const confirmingMove = ref(false)
 const stayedOnly = ref(false)
 /** The folder the user is asked to move to the trash bin, empty. */
 const removing = ref<number | null>(null)
-/** The target folders the user chose, by selection folder. */
-const targets = ref<ReadonlyMap<number, string>>(new Map())
 
 const active = computed(() => ['running', 'pausing', 'paused', 'stopping'].includes(scan.status.value))
 const preview = computed(() => (scan.latest.value === null ? null : previewOf(scan.latest.value)))
@@ -91,7 +88,7 @@ const tickedIds = computed(() => new Set(folders.value.filter((one) => one.folde
 const removable = computed(() => written.value.some((entry) => tickedIds.value.has(entry.folderId)))
 const resolved = computed(() => resolvedIds(folders.value, tagging.run.value, facts.value))
 const card = computed(() => resultCard(folders.value, tagging.run.value, facts.value))
-const moveList = computed(() => movePlan(folders.value, tagging.run.value, resolved.value, targets.value))
+const tripMove = useTripMove({ folders, run: tagging.run, resolved, listNames: props.module.listNames, move: props.module.move })
 const moveBusy = computed(() => moving.status.value === 'running' || moving.status.value === 'stopping')
 const states = computed(() => new Map(folders.value.map((one) => [one.folder.folderId, folderState(one, tagging.run.value, props.module.emptyIds.value, facts.value)])))
 const stayed = computed(() => (stayedOnly.value ? new Set(folders.value.filter((one) => resolved.value.has(one.folder.folderId) && one.verdicts.length > 0).map((one) => one.folder.folderId)) : null))
@@ -105,7 +102,7 @@ const nextStep = computed(() => nextStepText({
 	locked: !unlocked.value,
 	tag: plan.value.targets.length,
 	trash: trashList.value.pairs.length,
-	move: card.value?.selectionOnly ?? 0,
+	move: (card.value?.selectionOnly ?? 0) + (card.value?.copies ?? 0),
 	nothingToTrash: card.value?.nothingToTrash ?? 0,
 	originalsProtected: props.module.originalsProtected(),
 }))
@@ -128,12 +125,6 @@ function confirmTrash() {
 	props.module.trash(trashList.value.pairs).catch((error: unknown) => logger.error('The selection-folder trash step failed.', { error }))
 }
 
-/** Step 3 after its confirm (SELFOLDERS-006). */
-function confirmMove() {
-	confirmingMove.value = false
-	props.module.move(moveList.value.photos).catch((error: unknown) => logger.error('The selection-folder move step failed.', { error }))
-}
-
 /** *Remove empty folder…* after its confirm (SELFOLDERS-006.8). */
 function confirmRemove() {
 	const folderId = removing.value
@@ -141,11 +132,6 @@ function confirmRemove() {
 	if (folderId !== null) {
 		props.module.removeFolder(folderId).catch((error: unknown) => logger.error('The selection folder could not be removed.', { error }))
 	}
-}
-
-/** Takes the folder the user chose for a selection folder's photos. */
-function chooseTarget(folderId: number, path: string) {
-	targets.value = new Map([...targets.value, [folderId, path]])
 }
 
 /** Scans the folders the user chose. */
@@ -294,7 +280,7 @@ function folderChange(folderId: number, changes: FolderChanges) {
 					:busy="stepBusy"
 					:removable="removable"
 					:stayedOnly="stayedOnly"
-					@move="confirmingMove = true"
+					@move="tripMove.open"
 					@untag="untag"
 					@showStayed="stayedOnly = !stayedOnly"
 					@scanAgain="scanAgain" />
@@ -319,12 +305,14 @@ function folderChange(folderId: number, changes: FolderChanges) {
 			@cancel="confirming = false"
 			@confirm="confirmTag" />
 		<TripMoveConfirm
-			v-if="confirmingMove"
-			:plan="moveList"
+			v-if="tripMove.confirming.value"
+			:plan="tripMove.plan.value"
+			:names="tripMove.names.value"
 			:listFolders="props.listFolders"
-			@cancel="confirmingMove = false"
-			@confirm="confirmMove"
-			@target="chooseTarget" />
+			@cancel="tripMove.cancel"
+			@confirm="tripMove.confirm"
+			@target="tripMove.chooseTarget"
+			@tick="tripMove.tick" />
 		<EmptyFolderConfirm
 			v-if="removingFolder !== null"
 			:path="removingFolder.folder.path"

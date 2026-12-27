@@ -52,7 +52,7 @@ function setup(run: TagRun | null, results: Record<number, string> = {}, protect
 	}
 	const seams: TaggingSeams = {
 		sidecars: { read: async () => Promise.reject(new Error('unused')), writeTags: async () => Promise.reject(new Error('unused')) },
-		list: async () => [],
+		list: async () => ({ entries: [], truncated: false }),
 		pairing: () => ({ rawExtensions: ['dng'], renderedExtensions: ['jpg'], folderMode: { kind: 'same-folder' } }),
 		writable: () => true,
 		toast: {

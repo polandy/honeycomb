@@ -45,7 +45,7 @@ final class ScanSelectionFoldersTest extends TestCase {
 		$this->assertSame([true], array_column($latest['folders'], 'scanned'));
 	}
 
-	// spec: SELFOLDERS-002.16, SELFOLDERS-002.39
+	// spec: SELFOLDERS-002.16, SELFOLDERS-002.40
 	public function testACronRunGoesOnWithEveryUsersScan(): void {
 		$this->scans()->start($this->user(), [100]);
 		$this->scans()->start($this->user('bert'), [100]);
@@ -66,7 +66,7 @@ final class ScanSelectionFoldersTest extends TestCase {
 		$this->assertSame([], $this->reader->reads);
 	}
 
-	// spec: SELFOLDERS-002.39
+	// spec: SELFOLDERS-002.40
 	public function testTheRunOfAUserThatIsGoneIsForgotten(): void {
 		$this->scans()->start($this->user('gone'), [100]);
 		$logger = $this->createMock(LoggerInterface::class);

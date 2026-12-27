@@ -9,7 +9,7 @@ namespace OCA\Honeycomb\Service\Support;
 
 use OCP\IUser;
 
-/** One kind of server run, at most one per user, that a cron job goes on with (ADR 0129). */
+/** One kind of server run, at most one per user, that a cron job goes on with (ADR 0133). */
 interface UserRuns {
 	/** @return list<string> the users whose run may have work left */
 	public function users(): array;

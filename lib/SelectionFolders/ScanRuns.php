@@ -12,7 +12,7 @@ use OCA\Honeycomb\Service\Support\UserRuns;
 use OCP\IUser;
 
 /**
- * The scan as the user's server run: it goes on with the page closed, one worker at a time (SELFOLDERS-002, ADR 0129).
+ * The scan as the user's server run: it goes on with the page closed, one worker at a time (SELFOLDERS-002, ADR 0133).
  * @psalm-import-type Status from ScanReport
  * @psalm-import-type Folder from ScanReport
  * @psalm-import-type Copy from ScanReport

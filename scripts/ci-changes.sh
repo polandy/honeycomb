@@ -2,12 +2,16 @@
 # SPDX-FileCopyrightText: 2026 honeycomb contributors
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Reads changed paths on stdin and prints which CI job groups run (scripts: the gate tests, safety: the scoped mutation floor);
-# an unknown path or empty input runs all. The release pull request's first pull_request attempt is light, a re-run is not (docs/dev/releasing.md).
+# an unknown path or empty input runs all. With FULL_AT_TURN release or true the first pull_request attempt of the release pull request is light, a re-run is not (docs/dev/releasing.md).
 set -uo pipefail
 
-# Only a same-repository branch is the release pull request, so a fork cannot borrow the name.
-if [ "${EVENT:-}" = pull_request ] && [[ ${HEAD_BRANCH:-} == release-please--* ]] && [ "${HEAD_REPO:-}" = "${GH_REPO:-}" ] \
-  && [ "${RUN_ATTEMPT:-1}" = 1 ]; then
+RELEASE_BRANCH=release-please--branches--main--components--honeycomb
+RELEASE_AUTHOR='polandy-release[bot]'
+
+# Only this repository's exact branch, opened by the release app, is the release pull request; a name alone can be borrowed.
+if [[ ${FULL_AT_TURN:-} == release || ${FULL_AT_TURN:-} == true ]] && [ "${EVENT:-}" = pull_request ] \
+  && [ "${HEAD_BRANCH:-}" = "$RELEASE_BRANCH" ] && [ "${HEAD_AUTHOR:-}" = "$RELEASE_AUTHOR" ] \
+  && [ "${HEAD_REPO:-}" = "${GH_REPO:-}" ] && [ "${RUN_ATTEMPT:-1}" = 1 ]; then
   printf '%s\n' markdown=true php=false ts=false app=false scripts=false safety=false light=true
   exit 0
 fi

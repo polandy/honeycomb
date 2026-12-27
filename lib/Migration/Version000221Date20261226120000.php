@@ -13,7 +13,7 @@ use OCP\Migration\IOutput;
 use OCP\Migration\SimpleMigrationStep;
 
 /**
- * The server runs of the selection folders, one per user and kind (SELFOLDERS-002, ADR 0129).
+ * The server runs of the selection folders, one per user and kind (SELFOLDERS-002, ADR 0133).
  * @psalm-suppress UnusedClass Nextcloud runs it by its name.
  */
 final class Version000221Date20261226120000 extends SimpleMigrationStep {

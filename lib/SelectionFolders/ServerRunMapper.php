@@ -12,7 +12,7 @@ use OCP\DB\QueryBuilder\ICompositeExpression;
 use OCP\DB\QueryBuilder\IQueryBuilder;
 use OCP\IDBConnection;
 
-/** The server runs in `honeycomb_selfolders_runs`, one row per user and kind (ADR 0129). */
+/** The server runs in `honeycomb_selfolders_runs`, one row per user and kind (ADR 0133). */
 final readonly class ServerRunMapper implements ServerRunStore {
 	private const string TABLE = 'honeycomb_selfolders_runs';
 

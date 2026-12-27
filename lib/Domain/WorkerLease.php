@@ -7,7 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Honeycomb\Domain;
 
-/** The hold of one worker on a server run; a worker that died lets go when it runs out (ADR 0099, ADR 0129). */
+/** The hold of one worker on a server run; a worker that died lets go when it runs out (ADR 0099, ADR 0133). */
 final readonly class WorkerLease {
 	/** How long a worker holds the run after its last saved chunk. */
 	public const int SECONDS = 300;

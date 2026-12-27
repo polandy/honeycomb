@@ -67,4 +67,24 @@ PROTECTION='{"contexts":["CI gate"]}' PROTECTION_RC=1
 check classic-protection-api-error 'main requires no "CI gate" check, auto-merge stays off
 rc=1' "$(run)"
 
+# With the switch on the gate proves only the quick jobs, so main must require the full set too.
+check full-set-name-from-workflow 'full set' "$FULL_CHECK"
+FULL_AT_TURN=true
+RULES='[{"type":"required_status_checks","parameters":{"required_status_checks":[{"context":"CI gate"}]}}]' PROTECTION='' PROTECTION_RC=0
+check switch-on-without-full-set 'main requires no "full set" check, auto-merge stays off
+rc=1' "$(run)"
+
+RULES='[{"type":"required_status_checks","parameters":{"required_status_checks":[{"context":"full set"}]}}]'
+check switch-on-without-gate 'main requires no "CI gate" check, auto-merge stays off
+rc=1' "$(run)"
+
+RULES='[{"type":"required_status_checks","parameters":{"required_status_checks":[{"context":"CI gate"},{"context":"full set"}]}}]'
+check switch-on-with-both 'rc=0' "$(run)"
+
+# The auto-merge workflow hands the variable to the script; without it a pull request with only the quick jobs would do.
+gate_step=$(awk '/^      - / { on = 0 } $0 == "      - id: gate" { on = 1 } on' .github/workflows/dependabot-auto-merge.yml)
+# shellcheck disable=SC2016
+grep -qxF '          FULL_AT_TURN: ${{ vars.FULL_AT_TURN }}' <<<"$gate_step" || { echo "FAIL auto-merge-passes-the-switch: the gate step does not pass vars.FULL_AT_TURN"; failed=1; }
+grep -qF 'if scripts/main-requires-gate.sh; then' <<<"$gate_step" || { echo "FAIL auto-merge-asks-the-script: the gate step does not run main-requires-gate.sh"; failed=1; }
+
 exit $failed

@@ -53,3 +53,12 @@ Options:
 - Decoding two full JPEGs costs about a second and up to a few hundred MB of memory per pair on
   the server; the scan runs it per chunk, so the request time stays bounded (SELFOLDERS-002).
 - The same server and the same GD decode both files, so the result does not depend on the browser.
+
+## Note 2026-12-26: the orientation
+
+GD decodes a JPEG without applying its EXIF orientation, so a copy rotated losslessly (only the
+orientation tag changed) had the pixel hash of its original and went to the trash bin as
+*re-encoded*. The pixel hash now takes the EXIF orientation (none or an invalid one counts as 1) in
+with the pixels. It is stored as `2:` and the Base64 of the SHA-256. A stored hash without that
+start left the orientation out: it is read as missing, so the next scan takes it again, and the
+trash re-check keeps a copy whose pixel hash is missing. No migration is needed.

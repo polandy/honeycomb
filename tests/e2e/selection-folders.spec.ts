@@ -285,7 +285,7 @@ test('the scan ends on the server with its page closed, shows on every page mean
 	expect(chunks()).toBe(before)
 })
 
-// spec: SELFOLDERS-002.41
+// spec: SELFOLDERS-002.42
 test('an ended scan leaves the job list for good on Dismiss and keeps its result', async ({ page }) => {
 	await startHeldScan(page)
 	await page.goto('about:blank')
@@ -303,7 +303,7 @@ test('an ended scan leaves the job list for good on Dismiss and keeps its result
 	await expect(page.locator('[data-jobs-trigger]')).toHaveCount(0)
 })
 
-// spec: SELFOLDERS-002.38
+// spec: SELFOLDERS-002.39
 test('a scan that failed offers Resume in the job list, which ends it', async ({ page }, testInfo) => {
 	const { scan } = await startHeldScan(page)
 	await showFailed(page, scan)
@@ -319,7 +319,7 @@ test('a scan that failed offers Resume in the job list, which ends it', async ({
 	await expect(page.locator('[data-interrupted-scan]')).toHaveCount(0)
 })
 
-// spec: SELFOLDERS-002.16, SELFOLDERS-002.38
+// spec: SELFOLDERS-002.16, SELFOLDERS-002.39
 test('a running and a failed scan fit a small phone, a phone and a tablet', async ({ page }, testInfo) => {
 	const { scan } = await startHeldScan(page)
 	await expect(page.locator('[data-close-window]')).toBeVisible()

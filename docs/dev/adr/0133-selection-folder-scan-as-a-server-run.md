@@ -3,7 +3,7 @@ SPDX-FileCopyrightText: 2026 honeycomb contributors
 SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 
-# 0129 – The selection-folder scan is a server run
+# 0133 – The selection-folder scan is a server run
 
 - Status: accepted
 - Date: 2026-12-26

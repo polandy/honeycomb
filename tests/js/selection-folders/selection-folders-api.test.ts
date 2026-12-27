@@ -83,7 +83,7 @@ describe('the scan', () => {
 		await expect(runScan('s')).rejects.toThrow(ApiResponseError)
 	})
 
-	// spec: SELFOLDERS-002.15, SELFOLDERS-002.41
+	// spec: SELFOLDERS-002.15, SELFOLDERS-002.42
 	it('pauses, resumes, reads and dismisses the run', async () => {
 		const paused = scanStatus({ done: false, state: 'paused' })
 		const sent = answer(paused, scanStatus({ done: false }), { scan: paused }, { scan: null }, {}, [])

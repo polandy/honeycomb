@@ -10,7 +10,12 @@ namespace OCA\Honeycomb\Tests\Service\Trash;
 use OCA\Honeycomb\Domain\FileFlag;
 use OCA\Honeycomb\Domain\Flag;
 use OCA\Honeycomb\Domain\InvalidRequestException;
+use OCA\Honeycomb\Domain\PairingRules;
 use OCA\Honeycomb\Tests\Service\TrashServiceFixtures;
+use OCP\Files\File;
+use OCP\Files\FileInfo;
+use OCP\Files\Folder;
+use OCP\Files\GenericFileException;
 use OCP\Files\Node;
 use OCP\Lock\LockedException;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -115,7 +120,7 @@ final class TrashServiceExpectTest extends TestCase {
 		$this->flag(Flag::Rejected, false, 7);
 		$nodes = $this->pair(1) + $this->pair(4) + $this->pair(7) + $this->pair(10);
 
-		$results = $this->service($nodes)->trash($this->user(), [self::picture(1, 2), self::picture(4, 5), self::picture(7, 8), self::picture(10, 11)], 'rawRemovable');
+		$results = $this->service($nodes)->trash($this->user(), [self::picture(1, 2), self::picture(4, 5), self::picture(7, 8), self::picture(10, 11)], 'rawRemovable', [0 => [3], 1 => [6], 2 => [9], 3 => [12]]);
 
 		$this->assertSame(
 			[['trashed', 'trashed'], ['decisionChanged', 'decisionChanged'], ['decisionChanged', 'decisionChanged'], ['trashed', 'trashed']],
@@ -134,7 +139,7 @@ final class TrashServiceExpectTest extends TestCase {
 		};
 		$nodes = $this->pair(1) + $this->pair(4);
 
-		$results = $this->service($nodes)->trash($this->user(), [self::picture(1, 2), self::picture(4, 5)], 'rawRemovable');
+		$results = $this->service($nodes)->trash($this->user(), [self::picture(1, 2), self::picture(4, 5)], 'rawRemovable', [0 => [3], 1 => [6]]);
 
 		$this->assertSame([['trashed', 'trashed'], ['decisionChanged', 'decisionChanged']], array_map(static fn (array $picture): array => array_column($picture, 'result'), self::results($results)));
 		$this->assertSame([1, 2], $this->trashed);
@@ -186,5 +191,106 @@ final class TrashServiceExpectTest extends TestCase {
 		} finally {
 			$this->assertSame([], $this->trashed);
 		}
+	}
+
+	/** A folder with this file id at this path. */
+	private function folderNumbered(int $id, string $path = '/alice/files/Trip'): Folder {
+		$folder = $this->createStub(Folder::class);
+		$folder->method('getId')->willReturn($id);
+		$folder->method('getPath')->willReturn($path);
+		$folder->method('getFreeSpace')->willReturn(FileInfo::SPACE_UNLIMITED);
+		return $folder;
+	}
+
+	/** @return array<string, array{string}> */
+	public static function lostPartners(): array {
+		return ['gone' => ['gone'], 'in another folder' => ['moved'], 'no photo' => ['sidecar'], 'none named' => ['none']];
+	}
+
+	// spec: DELETE-006.14
+	#[DataProvider('lostPartners')]
+	public function testARawWhoseJpegIsNoLongerBesideItStays(string $jpeg): void {
+		$folder = $this->folderNumbered(7);
+		$nodes = [1 => $this->file(1, 'IMG_0001.CR3', 'image/x-canon-cr3', folder: $folder), 2 => $this->file(2, 'IMG_0001.CR3.xmp', 'application/octet-stream', folder: $folder)];
+		if ($jpeg === 'moved') {
+			$nodes[3] = $this->file(3, 'IMG_0001.JPG', folder: $this->folderNumbered(8));
+		} elseif ($jpeg === 'sidecar') {
+			$nodes[3] = $this->file(3, 'IMG_0001.JPG.xmp', 'application/octet-stream', folder: $folder);
+		}
+
+		$results = $this->service($nodes)->trash($this->user(), [self::picture(1, 2)], 'rawRemovable', [0 => $jpeg === 'none' ? [] : [3]]);
+
+		$this->assertSame(['decisionChanged', 'decisionChanged'], array_column(self::results($results)[0], 'result'));
+		$this->assertSame([], $this->trashed);
+	}
+
+	// spec: DELETE-006.14
+	public function testARawIsNotDeletedForGoodWhenARescanFindsItsJpegGone(): void {
+		$nodes = [1 => $this->file(1, 'IMG_0001.CR3', 'image/x-canon-cr3', trashBin: false), 3 => $this->file(3, 'IMG_0001.JPG', trashBin: false, freshEtag: '')];
+
+		$results = $this->service($nodes)->trash($this->user(), [[['fileId' => 1, 'etag' => 'etag-1', 'permanent' => true]]], 'rawRemovable', [0 => [3]]);
+
+		$this->assertSame([[['fileId' => 1, 'result' => 'decisionChanged']]], self::results($results));
+		$this->assertSame([], $this->trashed);
+	}
+
+	// spec: DELETE-006.14
+	public function testARawWhoseJpegCannotBeReadStaysAsFailedAndIsLogged(): void {
+		$jpeg = $this->createStub(File::class);
+		$jpeg->method('getMimetype')->willThrowException(new GenericFileException('offline'));
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')->with('The file a RAW leaves behind could not be checked', $this->callback(
+			static fn (array $context): bool => $context['fileId'] === 1 && $context['exception'] instanceof GenericFileException,
+		));
+
+		$results = $this->service([1 => $this->file(1, 'IMG_0001.CR3', 'image/x-canon-cr3'), 3 => $jpeg], logger: $logger)->trash($this->user(), [self::picture(1)], 'rawRemovable', [0 => [3]]);
+
+		$this->assertSame([[['fileId' => 1, 'result' => 'failed']]], self::results($results));
+		$this->assertSame([], $this->trashed);
+	}
+
+	// spec: DELETE-001.27
+	public function testARawOfARequestThatNamesNoJpegStays(): void {
+		$results = $this->service($this->pair(1))->trash($this->user(), [self::picture(1, 2)], 'rawRemovable');
+
+		$this->assertSame(['decisionChanged', 'decisionChanged'], array_column(self::results($results)[0], 'result'));
+		$this->assertSame([], $this->trashed);
+	}
+
+	// spec: DELETE-001.27
+	public function testARawThatNamesItselfAsItsJpegStays(): void {
+		$results = $this->service($this->pair(1))->trash($this->user(), [self::picture(1, 2)], 'rawRemovable', [0 => [1]]);
+
+		$this->assertSame(['decisionChanged', 'decisionChanged'], array_column(self::results($results)[0], 'result'));
+		$this->assertSame([], $this->trashed);
+	}
+
+	/** @return array<string, array{?array{string, string}, string, string}> the subfolder names, the JPEG's folder and the result */
+	public static function subfolderPartners(): array {
+		return [
+			'in the sibling subfolder' => [['RAW', 'JPEG'], '/alice/files/Trip/JPEG', 'trashed'],
+			'in the parent of the subfolder' => [['RAW', 'JPEG'], '/alice/files/Trip', 'trashed'],
+			'in the subfolder of another folder' => [['RAW', 'JPEG'], '/alice/files/Other/JPEG', 'decisionChanged'],
+			'in a folder the mode does not name' => [['RAW', 'JPEG'], '/alice/files/Trip/Sorted', 'decisionChanged'],
+			'subfolder name in another case beyond ASCII' => [['RAW', 'übrige'], '/alice/files/Trip/ÜBRIGE', 'trashed'],
+			'sibling folder without the mode' => [null, '/alice/files/Trip/JPEG', 'decisionChanged'],
+		];
+	}
+
+	/**
+	 * @param ?array{string, string} $subfolders
+	 */
+	// spec: DELETE-001.28
+	#[DataProvider('subfolderPartners')]
+	public function testInSeparateSubfoldersTheJpegLiesInThePairingFolder(?array $subfolders, string $jpegFolder, string $result): void {
+		$nodes = [
+			1 => $this->file(1, 'IMG_0001.CR3', 'image/x-canon-cr3', folder: $this->folderNumbered(7, '/alice/files/Trip/RAW')),
+			3 => $this->file(3, 'IMG_0001.JPG', folder: $this->folderNumbered(8, $jpegFolder)),
+		];
+		$rules = $subfolders === null ? null : PairingRules::fromRequest(null, null, ...$subfolders);
+
+		$results = $this->service($nodes)->trash($this->user(), [self::picture(1)], 'rawRemovable', [0 => [3]], rules: $rules);
+
+		$this->assertSame([[['fileId' => 1, 'result' => $result]]], self::results($results));
 	}
 }
