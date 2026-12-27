@@ -92,6 +92,7 @@ export function useCull(api: CullApi, storage: BrowserStorage, settings: () => S
 	const waitingSteps = useWaitingSteps()
 	const access = useCullAccess()
 	const flags = useCullFlags(api.flags)
+	sidecars.withholdEtags?.(flags.isTakeOverUnsaved)
 	let opening = 0
 	const storedSeries = useStoredSeries(api, () => opening)
 	const steps = useCullSteps<TagStep<Picture<ListingEntry>> | SeriesStep | EditStep>({
@@ -204,7 +205,7 @@ export function useCull(api: CullApi, storage: BrowserStorage, settings: () => S
 			const unlisted = fresh.filter((picture) => pictureFlag(picture) === null)
 			const unlistedIds = new Set(unlisted.flatMap(memberIds))
 			flags.takeOver(rows.filter(({ fileId }) => unlistedIds.has(fileId)), new Map(unlisted.flatMap((picture) => [...readEtags(picture, fromSidecars.rows)])))
-			syncFlags(fresh, fromSidecars, flags, sidecars, { decisions: steps, writesThrough, writeBack: settings().writeFlagsToXmp })
+			fireAndLog(syncFlags(fresh, fromSidecars.rows, flags, sidecars, { decisions: steps, writesThrough, writeBack: settings().writeFlagsToXmp, isOpen: () => opening === cull }), 'Could not sync the flags with the sidecars')
 		}).catch((error: unknown) => logger.error('Could not read the sidecars; the photos show the listing\'s flags', { error })).finally(() => {
 			if (opening === cull) {
 				const done = new Set(waiting)

@@ -14,6 +14,7 @@ use OCA\Honeycomb\Domain\Store\CopyJobStore;
 use OCA\Honeycomb\Service\Files\UserPhotos;
 use OCA\Honeycomb\Service\Support\ActingUser;
 use OCP\AppFramework\Utility\ITimeFactory;
+use OCP\Files\Folder;
 use OCP\IUser;
 use OCP\IUserManager;
 
@@ -80,7 +81,7 @@ final class CopyRunner {
 		return match ($job->state) {
 			CopyJobState::Running => $this->copyNext($user, $job),
 			CopyJobState::Undoing => $this->undoNext($user, $job),
-			CopyJobState::Stopping => $this->end($job, CopyJobState::Stopped),
+			CopyJobState::Stopping => $this->endWhole($job, $this->photos->userFolder($user), CopyJobState::Stopped),
 			default => false,
 		};
 	}
@@ -93,7 +94,7 @@ final class CopyRunner {
 		$userFolder = $this->photos->userFolder($user);
 		$target = CopyTarget::atTurn($userFolder, $job);
 		if ($target === null) {
-			return $this->end($job, CopyJobState::Failed, self::TARGET_GONE);
+			return $this->endWhole($job, $userFolder, CopyJobState::Failed, self::TARGET_GONE);
 		}
 		$this->copier->copyPhoto($job, $userFolder, $target, $next[0], $this->library->contains($user, $job->target));
 		return true;
@@ -102,10 +103,17 @@ final class CopyRunner {
 	private function undoNext(IUser $user, CopyJob $job): bool {
 		$next = $this->store->items($job->id, [CopyPhotoResult::Copied], 1);
 		if ($next === []) {
-			return $this->end($job, CopyJobState::Undone);
+			$whole = $this->copier->removeHalfCopy($job, $this->photos->userFolder($user));
+			return $this->end($job, $whole ? CopyJobState::Undone : CopyJobState::Stopped);
 		}
 		$this->undo->undo($job->userId, $this->photos->userFolder($user), $next[0]);
 		return true;
+	}
+
+	/** Ends the job after removing a half copy (MOVE-006.42). */
+	private function endWhole(CopyJob $job, Folder $userFolder, CopyJobState $state, ?string $reason = null): bool {
+		$this->copier->removeHalfCopy($job, $userFolder);
+		return $this->end($job, $state, $reason);
 	}
 
 	private function end(CopyJob $job, CopyJobState $state, ?string $reason = null): bool {
