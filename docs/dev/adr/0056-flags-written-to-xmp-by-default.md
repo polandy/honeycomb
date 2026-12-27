@@ -110,3 +110,13 @@ program and put its older flag back over a newer one. `PUT /sidecars` now takes 
 each sidecar and records the ETag on their rows in the same request (XMP-002.21). The separate
 request stays for a member without a row at that moment. A member whose take-over is not saved is
 not named, so its row keeps the older ETag (XMP-003.62). No table changes.
+
+## Amendment 2026-12-26: a sidecar appearing after an undecided row
+
+A row that is *unflagged* without *Keep RAW* holds no decision to protect. Where its ETag is
+`null` and a sidecar states a pick or reject (on a pair also *Keep RAW*), the sidecar counts as
+changed and is taken over, instead of the row being written over it (XMP-003.64).
+
+Without an ETag the sync cannot tell whether such a sidecar is newer than the unflag. An unflag
+saved without a sidecar write therefore gives way at the next visit to a pick or reject in a
+sidecar the row never recorded.
