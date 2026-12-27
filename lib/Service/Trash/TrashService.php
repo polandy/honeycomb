@@ -59,14 +59,15 @@ final class TrashService {
 	 * Trashes the files of each picture whose rows, read again right before its move, still say `$expect`, removes the rows of the files deleted and reports each file, pictures and files in the order sent.
 	 * @param array<array-key, mixed> $pictures
 	 * @param bool $duplicates whether the pictures are removed duplicate copies, which the statistics also count as removed duplicates (STATS-001.101)
-	 * @param array<int, list<int>> $partners per picture index, files that stay but whose rows must say `$expect` too: a RAW's JPEG (DELETE-006.12)
+	 * @param array<int, list<int>> $partners per picture index, files that stay but whose rows must say `$expect` too: a RAW's JPEG, which must also still lie beside it (DELETE-006.12, DELETE-006.14); a picture without an entry is not checked so
+	 * @param ?\Closure(): void $afterEach runs after each picture, so a run can keep its lease (DELETE-005.47)
 	 * @return list<list<array{fileId: int, result: TrashResult}>>
 	 * @throws InvalidRequestException for a malformed request; nothing is touched
 	 * @throws OriginalsProtectedException while the admin protects the originals; nothing is touched
 	 * @throws TrashBinDisabledException when deleting would not be restorable; nothing is touched
 	 * @throws \OCP\DB\Exception when the rows cannot be read; nothing is touched
 	 */
-	public function trash(IUser $user, array $pictures, mixed $expect = null, array $partners = [], bool $duplicates = false): array {
+	public function trash(IUser $user, array $pictures, mixed $expect = null, array $partners = [], bool $duplicates = false, ?\Closure $afterEach = null): array {
 		$pictures = $this->parse($pictures);
 		$expectation = self::expectation($expect);
 		$this->originals->refuse();
@@ -83,10 +84,13 @@ final class TrashService {
 		try {
 			while (true) {
 				foreach ($pictures as $index => $picture) {
-					$result = $this->trashPicture($user, $userFolder, $picture, $expectation, $partners[$index] ?? [], $tally);
+					$result = $this->trashPicture($user, $userFolder, $picture, $expectation, $partners[$index] ?? null, $tally);
 					if ($result !== null) {
 						$results[$index] = $result;
 						unset($pictures[$index]);
+						if ($afterEach !== null) {
+							$afterEach();
+						}
 					}
 				}
 				if ($pictures === []) {
@@ -134,19 +138,21 @@ final class TrashService {
 	/**
 	 * The picture's results, added to `$tally`, or null when a file to trash shares a name with one trashed in this second.
 	 * @param non-empty-list<array{fileId: int, etag: string, permanent: bool}> $picture
-	 * @param list<int> $partners
+	 * @param ?list<int> $partners null when the request names none
 	 * @return list<array{fileId: int, result: TrashResult}>|null
 	 * @throws \OCP\DB\Exception when the rows cannot be read again
 	 */
-	private function trashPicture(IUser $user, Folder $userFolder, array $picture, ?TrashExpectation $expectation, array $partners, TrashTally $tally): ?array {
+	private function trashPicture(IUser $user, Folder $userFolder, array $picture, ?TrashExpectation $expectation, ?array $partners, TrashTally $tally): ?array {
 		$checked = array_map(fn (array $file): array|TrashResult => $this->checkSafely($user, $userFolder, $file), $picture);
 		/** @var list<array{File, TrashResult}> $files */
 		$files = array_filter($checked, is_array(...));
-		$rows = $expectation === null || count($files) !== count($checked) ? [] : $this->flags->find([...array_column($picture, 'fileId'), ...$partners]);
+		$rows = $expectation === null || count($files) !== count($checked) ? [] : $this->flags->find([...array_column($picture, 'fileId'), ...($partners ?? [])]);
 		if (count($files) !== count($checked)) {
 			$results = array_map(static fn (array|TrashResult $node): TrashResult => is_array($node) ? TrashResult::Skipped : $node, $checked);
-		} elseif ($expectation !== null && !$expectation->holds([...self::memberRows($files, $picture, $rows), ...array_map(static fn (int $fileId): ?FileFlag => $rows[$fileId] ?? null, $partners)])) {
+		} elseif ($expectation !== null && !$expectation->holds([...self::memberRows($files, $picture, $rows), ...array_map(static fn (int $fileId): ?FileFlag => $rows[$fileId] ?? null, $partners ?? [])])) {
 			$results = array_fill(0, count($picture), TrashResult::DecisionChanged);
+		} elseif ($expectation === TrashExpectation::RawRemovable && $partners !== null && ($refusal = $this->partnerRefusal($userFolder, $files, $partners)) !== null) {
+			$results = array_fill(0, count($picture), $refusal);
 		} elseif ($this->spacing->clear(self::namesToTrash($files))) {
 			$sizes = array_map($this->size(...), array_column($files, 0));
 			$results = $this->trashInOrder($user, $files);
@@ -155,6 +161,29 @@ final class TrashService {
 			return null;
 		}
 		return array_map(static fn (array $file, TrashResult $result): array => ['fileId' => $file['fileId'], 'result' => $result], $picture, $results);
+	}
+
+	/**
+	 * Why a RAW must stay for the files it leaves behind: one of `$partners` is no photo beside it any more, so the RAW is the photo; null when all are.
+	 * @param array<int, array{File, TrashResult}> $files the RAW first
+	 * @param list<int> $partners
+	 */
+	private function partnerRefusal(Folder $userFolder, array $files, array $partners): ?TrashResult {
+		$raw = array_values($files)[0][0];
+		$forGood = in_array(TrashResult::Deleted, array_column($files, 1), true);
+		try {
+			$folderId = $raw->getParent()->getId();
+			foreach ($partners as $fileId) {
+				$partner = $this->photos->photo($userFolder, $fileId);
+				if ($partner === null || $partner->getParent()->getId() !== $folderId || ($forGood && $this->freshness->rescan($partner) === '')) {
+					return TrashResult::DecisionChanged;
+				}
+			}
+		} catch (\Throwable $e) {
+			$this->logger->warning('The file a RAW leaves behind could not be checked', ['fileId' => $raw->getId(), 'exception' => $e]);
+			return TrashResult::Failed;
+		}
+		return $partners === [] ? TrashResult::DecisionChanged : null;
 	}
 
 	/**
@@ -218,7 +247,7 @@ final class TrashService {
 	/** The move to the trash bin, one delete of the user at a time; `Locked` when another request kept them for the whole wait (DELETE-001.25). */
 	private function trashSpaced(IUser $user, File $file, int $fileId): TrashResult {
 		try {
-			return $this->spacing->trash($user->getUID(), $file->getName(), fn (): TrashResult => $this->tryDelete($user, $file, $fileId, TrashResult::Trashed));
+			return $this->spacing->trash($user->getUID(), $file, fn (): TrashResult => $this->tryDelete($user, $file, $fileId, TrashResult::Trashed));
 		} catch (LockedException) {
 			return TrashResult::Locked;
 		}

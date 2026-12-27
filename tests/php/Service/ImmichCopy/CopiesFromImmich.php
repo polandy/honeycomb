@@ -30,6 +30,7 @@ use OCA\Honeycomb\Tests\Service\FakeFlagStore;
 use OCA\Honeycomb\Tests\Service\FakeLocks;
 use OCA\Honeycomb\Tests\Service\MemoryStream;
 use OCA\Honeycomb\Tests\Service\RecordsAudit;
+use OCA\Honeycomb\Tests\Service\SpacesTrashNames;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\IAppConfig;
 use OCP\IUser;
@@ -40,6 +41,7 @@ trait CopiesFromImmich {
 	use RecordsAudit;
 	use FakeImmichServer;
 	use FakeCopyTree;
+	use SpacesTrashNames;
 
 	private const string RAW = '00000000-0000-4000-8000-000000000001';
 	private const string JPEG = '00000000-0000-4000-8000-000000000002';
@@ -112,7 +114,7 @@ trait CopiesFromImmich {
 		$client = $this->client();
 		$time = $this->createStub(ITimeFactory::class);
 		$time->method('getTime')->willReturn(self::NOW);
-		return new ImmichCopy($client, new ImmichCopyFacts($client, new ImmichSearchFilter()), $this->decisions, $this->flagRows, $this->copyRecords, $this->copyFolders(), $time, $this->fileAudit(), new FakeLogger(), $this->copyNames(), $this->tokens());
+		return new ImmichCopy($client, new ImmichCopyFacts($client, new ImmichSearchFilter()), $this->decisions, $this->flagRows, $this->copyRecords, $this->copyFolders(), $time, $this->trashSpacing(), $this->fileAudit(), new FakeLogger(), $this->copyNames(), $this->tokens());
 	}
 
 	/** The lock on names all of the test's requests share. */

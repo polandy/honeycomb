@@ -26,6 +26,7 @@ use OCA\Honeycomb\Tests\Service\FakeCopyJobStore;
 use OCA\Honeycomb\Tests\Service\FakeFlagStore;
 use OCA\Honeycomb\Tests\Service\FakeTree;
 use OCA\Honeycomb\Tests\Service\ProtectsOriginals;
+use OCA\Honeycomb\Tests\Service\SpacesTrashNames;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\BackgroundJob\IJobList;
@@ -39,6 +40,7 @@ trait CopyFixture {
 	use FakeActor;
 	use ProtectsOriginals;
 	use FakeTree;
+	use SpacesTrashNames;
 
 	private ?FakeCopyJobStore $copyStore = null;
 	private ?FakeFlagStore $copyFlags = null;
@@ -102,7 +104,7 @@ trait CopyFixture {
 	}
 
 	private function copier(LockWait $lockWait): PhotoCopier {
-		return new PhotoCopier($this->photos(), $this->store(), new ConflictCheck($this->treeTrashBin(), $this->originalsGuard(), $this->store()), new CopiedDecisions($this->flags()), $lockWait, $this->nameLock(), $this->fileAudit(), $this->clock(), new NullLogger());
+		return new PhotoCopier($this->photos(), $this->store(), new ConflictCheck($this->treeTrashBin(), $this->originalsGuard(), $this->store()), new CopiedDecisions($this->flags()), $lockWait, $this->trashSpacing(), $this->nameLock(), $this->fileAudit(), $this->clock(), new NullLogger());
 	}
 
 	private function runner(): CopyRunner {
@@ -113,7 +115,7 @@ trait CopyFixture {
 			default => null,
 		});
 		$lockWait = new LockWait(new FakeClock());
-		$undo = new CopyUndo($this->store(), $this->treeTrashBin(), $lockWait, $this->fileAudit(), new NullLogger());
+		$undo = new CopyUndo($this->store(), $this->treeTrashBin(), $lockWait, $this->trashSpacing(), $this->fileAudit(), new NullLogger());
 		return new CopyRunner($this->store(), $users, $this->photos(), $this->copier($lockWait), $undo, $this->library(), $this->clock(), $this->actingUser());
 	}
 

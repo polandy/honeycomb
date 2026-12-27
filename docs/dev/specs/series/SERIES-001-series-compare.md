@@ -269,6 +269,14 @@ phone *Pick this, reject the rest* wraps its label to two balanced lines instead
   rest queued for winner mode, and closing it returns to the dialog; the *100 % crop* is gone, its
   linked 100 % being that view's
 
+### SERIES-001.27 – The grid says which size its photos are laid out for
+
+- **Given** the series compare dialog shows a series
+- **When** the photos have been sized for the grid, at opening or after the window changes size
+- **Then** the grid carries that size as `data-measured="<width>x<height>"`, set together with the
+  photo sizes, and no mark before the first measurement, so the end-to-end tests know when the
+  photos have their final size
+
 ## Out of scope
 
 The fullscreen series viewer and the series badge on the tiles: SERIES-002. The capture time and
@@ -296,3 +304,4 @@ camera come from LISTING-001.
 | 2026-12-05 | Photo frames stretch to the row's height and a coupled *100 % crop* shows the same spot in all photos (review 2026-12-02 D7, SERIES-001.25, .26). |
 | 2026-12-10 | *Compare 2 photos* opens the two-photo compare, which replaces the *100 % crop* (owner decision, SERIES-010, SERIES-001.26). |
 | 2026-12-15 | The bar's buttons show whole on a 390 px phone, the bar taking two lines (SERIES-001.13, 0.12.0 acceptance). |
+| 2026-12-27 | SERIES-001.27: the grid marks the size its photos are laid out for, a signal that a resize has been applied. |

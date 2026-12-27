@@ -44,9 +44,9 @@ trait FakeFiles {
 		return json_decode(json_encode($listing->jsonSerialize()['entries'], JSON_THROW_ON_ERROR), true, flags: JSON_THROW_ON_ERROR);
 	}
 
-	private function user(): IUser {
+	private function user(string $userId = 'alice'): IUser {
 		$user = $this->createStub(IUser::class);
-		$user->method('getUID')->willReturn('alice');
+		$user->method('getUID')->willReturn($userId);
 		return $user;
 	}
 
@@ -95,7 +95,7 @@ trait FakeFiles {
 	 * A root folder whose user folder resolves `$nodes` by their path below the user's files.
 	 * @param array<string, \OCP\Files\Node|\Throwable> $nodes
 	 */
-	private function rootWith(array $nodes): IRootFolder {
+	private function rootWith(array $nodes, string $userId = 'alice'): IRootFolder {
 		$userFolder = $this->folder('');
 		$userFolder->method('get')->willReturnCallback(
 			static function (string $path) use ($nodes): \OCP\Files\Node {
@@ -113,7 +113,7 @@ trait FakeFiles {
 			static fn (int $fileId): ?\OCP\Files\Node => array_values(array_filter($nodes, static fn ($node): bool => $node instanceof \OCP\Files\Node && $node->getId() === $fileId))[0] ?? null,
 		);
 		$root = $this->createStub(IRootFolder::class);
-		$root->method('getUserFolder')->willReturnMap([['alice', $userFolder]]);
+		$root->method('getUserFolder')->willReturnMap([[$userId, $userFolder]]);
 		return $root;
 	}
 
