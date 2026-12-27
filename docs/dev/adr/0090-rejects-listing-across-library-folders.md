@@ -23,8 +23,9 @@ sidecars, and per folder whether it may be touched.
   of the user's files inside the root, the root by default: a level of the *Library* screen need
   not hold photos of its own, so it has no row and no file id there. The scope is that folder, and
   with `subfolders=1` every library folder below it too. *Whole library* is one call per root.
-- **Answer.** `{folders: [{fileId, path, done, shared, writable, pictures: [{members, sidecars}]}],
-  truncated}`; every file is `{fileId, name, size, etag}`. Only folders with at least one rejected
+- **Answer.** `{folders: [{fileId, path, done, shared, writable, pictures: [{members, sidecars,
+  keepRaw}]}], truncated}`; every file is `{fileId, name, size, etag}`, `keepRaw` is true when any
+  member is marked. Only folders with at least one rejected
   picture are in it, in path order; `path` is the path of the user's files, as in the library list.
 - **What counts as rejected.** The files of each folder are paired like the library counts
   (default pairing, the picture's own folder). A picture is rejected when every member's flag row
@@ -43,7 +44,8 @@ sidecars, and per folder whether it may be touched.
 - **The delete itself** stays the trash endpoint with `expect: rejected`, chunked by ADR 0029, so
   a picture rescued or decided elsewhere after the listing is `decisionChanged` and stays.
   *Rescue* in the review is an ordinary flag save to unflagged, database only, as *Clear
-  picks/rejects* does.
+  picks/rejects* does. It keeps the picture's *Keep RAW*, and the row stays, stating *unflagged*
+  (DECISIONS-001.47), so a sidecar that still says rejected is not taken over again.
 
 ## Consequences
 

@@ -53,11 +53,11 @@ export function savedEtags<S extends SavedEtag>(saved: readonly S[]): SidecarEta
 	return memberSaves(saved).map(({ member: { fileId }, save: { etag, recorded } }) => ({ fileId, sidecarEtag: etag, ...(recorded?.includes(fileId) === true ? { recorded: true as const } : {}) }))
 }
 
-/** The saves, each naming the members whose sidecar it writes, so the server records the new ETag with it (XMP-003.45). */
-export function withMembers(saves: readonly PlannedSave[]): PlannedSave[] {
+/** The saves, each naming the members whose sidecar it writes, so the server records the new ETag with it, but for those whose ETag is withheld (XMP-003.45, .62). */
+export function withMembers(saves: readonly PlannedSave[], isWithheld: (fileId: PictureId) => boolean = () => false): PlannedSave[] {
 	const ofMembers = memberSaves(saves)
 	return saves.map((each) => {
-		const members = ofMembers.filter(({ save }) => save === each).map(({ member }) => member.fileId)
+		const members = ofMembers.filter(({ member, save }) => save === each && !isWithheld(member.fileId)).map(({ member }) => member.fileId)
 		return members.length === 0 ? each : { ...each, item: { ...each.item, members } }
 	})
 }
