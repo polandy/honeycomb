@@ -26,7 +26,7 @@ use OCP\IUser;
 
 /**
  * Starts, lists, stops and undoes the user's copy jobs; the job runner does the copying (MOVE-006, ADR 0112).
- * @psalm-type JobAnswer = array{id: int, state: string, reason: ?string, target: string, what: string, conflict: string, writeDecisions: bool, total: int, counts: array<string, int>, photos: list<array{pictureId: int, result: string, files: list<array<string, mixed>>}>, createdAt: int, updatedAt: int}
+ * @psalm-type JobAnswer = array{id: int, state: string, reason: ?string, target: string, what: string, conflict: string, writeDecisions: bool, total: int, counts: array<string, int>, halfCopy: bool, photos: list<array{pictureId: int, result: string, files: list<array<string, mixed>>}>, createdAt: int, updatedAt: int}
  */
 final class CopyJobService {
 	/** How many of the user's newest jobs the list answers. */
@@ -42,6 +42,7 @@ final class CopyJobService {
 		private ITimeFactory $clock,
 		private OriginalsGuard $originals,
 		private IAppManager $apps,
+		private PhotoCopier $copier,
 	) {
 	}
 
@@ -100,12 +101,16 @@ final class CopyJobService {
 	 * @throws CopyJobNotFoundException for a job of another user or none
 	 */
 	public function stop(IUser $user, int $id): array {
-		$this->job($user, $id);
+		$job = $this->job($user, $id);
 		$now = $this->clock->getTime();
 		if ($this->store->setState($id, CopyJobState::Stopping, null, $now, [CopyJobState::Running, CopyJobState::Undoing])
 			&& $this->store->takeLease($id, $now, $now + CopyRunner::LEASE_SECONDS)) {
-			$this->store->setState($id, CopyJobState::Stopped, null, $now, [CopyJobState::Stopping]);
-			$this->store->releaseLease($id);
+			try {
+				$this->copier->removeHalfCopy($job, $this->photos->userFolder($user));
+				$this->store->setState($id, CopyJobState::Stopped, null, $now, [CopyJobState::Stopping]);
+			} finally {
+				$this->store->releaseLease($id);
+			}
 		}
 		return $this->answer($this->job($user, $id));
 	}
@@ -144,7 +149,8 @@ final class CopyJobService {
 	/** @return JobAnswer */
 	private function answer(CopyJob $job): array {
 		$counts = array_fill_keys(['pending', 'copied', 'skipped', 'failed', 'undone'], 0);
-		foreach ($this->store->counts($job->id) as $result => $count) {
+		$stored = $this->store->counts($job->id);
+		foreach ($stored as $result => $count) {
 			$key = $result === CopyPhotoResult::Copying->value ? CopyPhotoResult::Pending->value : $result;
 			$counts[$key] = ($counts[$key] ?? 0) + $count;
 		}
@@ -159,6 +165,7 @@ final class CopyJobService {
 			'writeDecisions' => $job->writeDecisions,
 			'total' => $job->total,
 			'counts' => $counts,
+			'halfCopy' => !$job->state->isOpen() && ($stored[CopyPhotoResult::Copying->value] ?? 0) > 0,
 			'photos' => array_map(static fn (CopyItem $item): array => $item->answer(), $this->store->items($job->id, $done)),
 			'createdAt' => $job->createdAt,
 			'updatedAt' => $job->updatedAt,

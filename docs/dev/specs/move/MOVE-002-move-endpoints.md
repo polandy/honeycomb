@@ -39,8 +39,11 @@ For each picture:
 2. The files then move in order, sidecars (`.xmp`) after the members. Missing folders are created;
    a replaced file goes to the trash bin just before its file takes its place, or, marked
    `permanent` and not kept by the trash bin, is deleted for good, logged without its path.
+   Right before each file takes a name, the server looks again that the name is free, under a lock
+   no other honeycomb request passes (MOVE-002.22, ADR 0018).
 3. If a move fails, the picture's files already moved go back to their old paths, last first, and
-   its remaining files are `skipped`. One picture's failure does not stop the others.
+   its remaining files are `skipped`. A file whose old path was taken meanwhile stays at its new
+   path and is reported there. One picture's failure does not stop the others.
 4. A file that gets a new file id anyway takes its flag row (DECISIONS-001) and every other row of
    the file along to the new id, every user's, also when it moves back: in a shared folder the file
    id is the same for all its users. The rows move in one transaction: when one cannot be carried
@@ -56,8 +59,8 @@ The answer is `200` with `{"pictures": [[{"fileId": 7, "result": "moved", "repla
 | `notFound` | Vanished, foreign, a folder or not a type the listing lists |
 | `changed` | Another ETag than the listing's |
 | `notPermitted` | The user may not move it or create in the target folder |
-| `locked` | Locked by another request for the whole wait of MOVE-002.14 |
-| `exists` | The target path is taken, and not by the file `replace` names with its ETag |
+| `locked` | The file or its new name locked by another request for the whole wait of MOVE-002.14 |
+| `exists` | The target path is taken, at the check or since, and not by the file `replace` names with its ETag |
 | `failed` | Any other storage error (`OCP\Files`) |
 | `skipped` | Not tried, because another file of the picture failed |
 | `movedBack` | Moved, then moved back because another file of the picture failed |
@@ -246,6 +249,19 @@ The answer is `200` with `{"pictures": [[{"fileId": 7, "result": "moved", "repla
 - **Then** that file is answered as without the flag (`tooLarge` or `noTrashBin`), nothing is
   moved and no file is deleted for good
 
+### MOVE-002.22 – A name taken after the check is never overwritten
+
+- **Given** a picture that passed its check, and another request or program that creates a file at
+  a path the picture still needs: a target, the target of a replace once the replaced file went to
+  the trash bin, a temporary name, or the old path of a file that has to go back
+- **When** the move reaches that path
+- **Then** the server looks again while no other honeycomb request can take the name; the other
+  file stays as it is, the picture's file is reported `exists` and the picture moves back; a file
+  whose old path is taken stays `moved` at its new path, or under its temporary name
+  (MOVE-002.15), and is logged. The wait for the name and the wait for a held file are at most 10 s
+  each. A program that does not take honeycomb's lock keeps a window of
+  milliseconds between the look and the rename (ADR 0018)
+
 ## Out of scope
 
 The name template is MOVE-001; the move plan, conflict choices, report and undo are MOVE-003; the
@@ -269,3 +285,4 @@ over.
 | 2026-12-02 | An unexpected error fails its file, not the request (MOVE-002.3, .4) |
 | 2026-12-05 | Protected originals refuse the move, the probe still answers (MOVE-002.16, .17, ADR 0079) |
 | 2026-12-06 | The temporary name keeps the file's name; `occ honeycomb:move:recover` restores a stranded file (MOVE-002.18, .19, .20, ADR 0081) |
+| 2026-12-26 | A name taken after the check answers `exists` instead of being overwritten, also on the way back (MOVE-002.22, ADR 0018) |
