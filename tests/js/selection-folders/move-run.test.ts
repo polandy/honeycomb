@@ -87,6 +87,16 @@ describe('useSelectionMove', () => {
 	})
 
 	// spec: SELFOLDERS-006.5
+	it('names a taken name when only the sidecar meets one and the photo itself was skipped', async () => {
+		const { deps, onError } = fake({}, { move: async (chunk) => chunk.map((files) => [{ fileId: files[0]!.fileId, result: 'skipped', replaced: false }, { fileId: files[1]!.fileId, result: 'exists', replaced: false }]) })
+		const job = useSelectionMove(deps, onError)
+
+		await job.start(photos(1))
+
+		expect(job.report.value).toMatchObject({ moved: 0, kept: [{ leadId: 1, path: '/sel/1.jpg', reason: 'nameTaken' }], undo: [] })
+	})
+
+	// spec: SELFOLDERS-006.5
 	it('counts a photo as moved only when all its files moved', async () => {
 		const { deps, onError } = fake({}, { move: async (chunk) => chunk.map((files) => [{ fileId: files[0]!.fileId, result: 'moved', replaced: false, path: files[0]!.path, newFileId: 7000, etag: 'n' }, { fileId: files[1]!.fileId, result: 'exists', replaced: false }]) })
 		const job = useSelectionMove(deps, onError)
