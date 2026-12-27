@@ -304,6 +304,9 @@ commit body, word for word. So:
   The description must say what and why (trailers alone do not count); a `## Screenshots`
   section is allowed (§2.7).
   `scripts/check-pr-body.sh` checks it; release-please and Dependabot pull requests are exempt.
+- **What's new** (APP-007): a `feat` pull request changes `whatsnew.md` (skill `whatsnew`) or its
+  description says `Whats-New: none (<reason>)`. `scripts/check-pr-body.sh` checks it, and checks a
+  changed `whatsnew.md` with `scripts/whatsnew-check.sh`.
 - **Dependabot auto-merge needs the gate.** The workflow turns it on for a patch or minor update
   only while `main` requires the `CI gate` check, and `full set` too once the costly jobs run at the
   merge turn ([`ci.md`](ci.md)) (`scripts/main-requires-gate.sh`); otherwise it skips with a notice

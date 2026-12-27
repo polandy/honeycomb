@@ -92,6 +92,7 @@ mkdir "$repo/src"
 touch "$repo/src/a.ts"
 record add src
 record commit -qm 'feat: from the branch'
+touch "$repo/whatsnew.md"
 derived() {
   local name=$1 want=$2 got
   shift 2
@@ -105,6 +106,8 @@ derived event-without-merge-commit fail GITHUB_EVENT_PATH="$repo/.git-event.json
 record checkout -q main
 record merge -q --no-ff topic -m 'chore: merge'
 derived event-merge-without fail GITHUB_EVENT_PATH="$repo/.git-event.json" GITHUB_SHA="$(git -C "$repo" rev-parse HEAD)"
+rm "$repo/whatsnew.md"
+derived repository-without-the-file pass BASE_REF=main
 rm -rf "${repo:?}"
 
 shots no-ui pass '' src/logic/cull.ts lib/Service/Trash/TrashService.php docs/dev/plan.md

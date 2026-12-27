@@ -106,6 +106,14 @@ honeycomb and the app page would answer 404.
 Never bump `appinfo/info.xml` by hand; the release pull request does, and
 `scripts/release-version.sh` guards it.
 
+## The text people read after the update
+
+`whatsnew.md` holds it ([APP-007](specs/app/APP-007-whats-new.md)). A release with Features and no
+section for its version makes the full run of the release pull request red in *Convention gates*.
+Then run `/whatsnew release`: it adds the section through a
+`docs(whatsnew):` pull request to `main`, never onto the release branch, and release-please rebuilds
+the release pull request.
+
 ## The schema fixture of a release
 
 `SchemaUpgradeTest` upgrades from the schema of every release since 0.2.0, with one row per table,

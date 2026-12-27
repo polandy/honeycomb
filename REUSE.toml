@@ -14,6 +14,7 @@ path = [
     "README.md",
     "SECURITY.md",
     "TODO.md",
+    "whatsnew.md",
     ".markdownlint-cli2.jsonc",
     ".release-please-manifest.json",
     "release-please-config.json",

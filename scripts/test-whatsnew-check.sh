@@ -100,7 +100,7 @@ repo() {
   tree "$@"
   git -C "$work" add -A
   commit base
-  git -C "$work" tag -f base >/dev/null
+  git -C "$work" branch -f base
 }
 repo 0.10.0 '0.10.0 0.9.0' "$(text 0.11.0)" "$(text 0.10.0)" "$(text 0.9.0)"
 base() { tree 0.10.0 '0.10.0 0.9.0' "$@"; }
