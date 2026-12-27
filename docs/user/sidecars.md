@@ -62,7 +62,8 @@ scan of the folder.
 - **While honeycomb writes.** honeycomb checks that a sidecar is still the one it read just before
   it replaces it. If digiKam or a sync changed it in between, honeycomb reads it again, merges your
   change into it and saves once more, without asking. If it changed yet again, the write fails
-  with *The sidecar changed again while honeycomb wrote it*.
+  with *The sidecar changed again while honeycomb wrote it*. A sidecar honeycomb is about to
+  create is not written over one that another honeycomb tab or device created in the meantime.
 - **Before you undo.** *Undo* takes back only what honeycomb wrote. If another program gave the photo
   another rating, label or flag since, its sidecar keeps that value and the message says *Another
   program changed the photo since; undo keeps its value*.
