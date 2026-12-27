@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Honeycomb\BackgroundJob;
 
+use OCA\Honeycomb\Service\Support\ActingUser;
 use OCA\Honeycomb\Service\Trash\RejectsTrashJob;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\BackgroundJob\TimedJob;
@@ -26,6 +27,7 @@ final class TrashRejectedPictures extends TimedJob {
 		private ITimeFactory $clock,
 		private RejectsTrashJob $jobs,
 		private IUserManager $users,
+		private ActingUser $actingUser,
 		private ISetupManager $fileSystem,
 		private LoggerInterface $logger,
 	) {
@@ -57,7 +59,7 @@ final class TrashRejectedPictures extends TimedJob {
 			try {
 				// Else the first user's root stays and Nextcloud deletes the next user's files for good (ADR 0108).
 				$this->fileSystem->tearDown();
-				$this->jobs->step($user, self::sliceSeconds($left, count($userIds) - $index));
+				$this->actingUser->run($userId, fn (): array => $this->jobs->step($user, self::sliceSeconds($left, count($userIds) - $index)));
 			} catch (\Throwable $e) {
 				// One user's run must not hold up the others'; the next run tries again.
 				$this->logger->error('A delete-rejected run could not go on', ['user' => $userId, 'exception' => $e]);

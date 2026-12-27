@@ -7,6 +7,7 @@ import type { SendProgress } from '../logic/request-chunks.ts'
 
 import { computed, nextTick, onMounted, useTemplateRef, watch } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
+import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
 import ModalPanel from './ModalPanel.vue'
 import ProgressBar from './ProgressBar.vue'
 import { countOfText } from '../shared/feedback-text.ts'
@@ -20,6 +21,8 @@ const props = defineProps<{
 	confirmLabel: string
 	/** Why the confirm cannot run yet, said in its tooltip; null when it can (APP-002.14). */
 	confirmBlocked?: string | null
+	/** The confirm's gerund label while its work runs; it is busy and takes no press then (APP-005.2). */
+	busyLabel?: string | undefined
 	/** Whether the footer has *Back*. */
 	back?: boolean
 	/** Whether the footer has *Cancel*; without it the dialog cannot be closed either, e.g. during a send. */
@@ -52,6 +55,9 @@ const emit = defineEmits<{
 
 /** "50 of 120 photos": done of all (APP-005.7). */
 const progressText = computed(() => (props.progress ? countOfText(props.progress.done, props.progress.total, 'photos') : ''))
+
+const isBusy = computed(() => props.busyLabel !== undefined)
+const shownLabel = computed(() => props.busyLabel ?? props.confirmLabel)
 
 const cancelButton = useTemplateRef<InstanceType<typeof NcButton>>('cancelButton')
 
@@ -114,9 +120,13 @@ watch(() => props.focusCancel, async (focus) => {
 			<NcButton
 				:class="{ 'confirm-dialog__confirm--danger': props.danger }"
 				:variant="props.danger ? 'error' : props.secondary ? 'secondary' : 'primary'"
-				v-bind="blockedTip(props.confirmLabel, props.confirmBlocked)"
-				@click="emit('confirm')">
-				{{ props.confirmLabel }}
+				v-bind="blockedTip(shownLabel, props.confirmBlocked)"
+				:aria-busy="isBusy || undefined"
+				@click="isBusy || emit('confirm')">
+				<template v-if="isBusy" #icon>
+					<NcLoadingIcon :size="20" />
+				</template>
+				{{ shownLabel }}
 			</NcButton>
 		</template>
 	</ModalPanel>

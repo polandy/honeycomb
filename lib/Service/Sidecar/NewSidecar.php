@@ -14,11 +14,13 @@ final readonly class NewSidecar {
 	/**
 	 * @param non-empty-string $path
 	 * @param list<StatsCount> $counts what the browser counts once the save succeeds (STATS-001.36)
+	 * @param list<int> $members the photos whose sidecar it is, to record its new ETag for (ADR 0056)
 	 */
 	public function __construct(
 		public string $path,
 		public string $bytes,
 		public array $counts = [],
+		public array $members = [],
 	) {
 	}
 }
