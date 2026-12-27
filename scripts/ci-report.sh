@@ -41,7 +41,7 @@ echo "runs: $(jq 'length' <<< "$runs"), red: $(jq '[.[] | select(.conclusion == 
 echo "red runs by root cause (first failed step of each failed job):"
 for id in $(jq -r '.[] | select(.conclusion == "failure") | .databaseId' <<< "$runs"); do
   gh api "repos/$repo/actions/runs/$id/jobs" --paginate \
-    --jq '.jobs[] | select(.conclusion == "failure" and .name != "CI gate") | ([.steps[] | select(.conclusion == "failure") | .name][0] // "")' |
+    --jq '.jobs[] | select(.conclusion == "failure" and (.name | test("^(CI gate|full set)") | not)) | ([.steps[] | select(.conclusion == "failure") | .name][0] // "")' |
     while IFS= read -r step; do echo "$id $(label_step "$step")"; done
 done | sort -u | awk '{ n[$2]++ } END { for (k in n) printf "  %s: %d run(s)\n", k, n[k] }' | sort
 

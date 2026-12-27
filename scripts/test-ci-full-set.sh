@@ -92,7 +92,14 @@ FAKE
 chmod +x "$work/gh"
 job changes | sed '1,/^        run: |$/d' | sed 's/^          //' >"$work/changes.sh"
 
-declare -A OUT RESULT
+# Every play reads the same lines, so they are read once.
+declare -A OUT RESULT IF ENV_LINES NEEDS NAME
+for name in $jobs; do IF[$name]=$(field "$name" if); done
+for name in gate full-set; do
+  NAME[$name]=$(field "$name" name) NEEDS[$name]=$(field "$name" needs | tr -d '[],')
+  ENV_LINES[$name]=$(job "$name" | sed -nE 's/^          ([A-Z_0-9]+: .*)$/\1/p')
+done
+quick_jobs=$(grep -vxE "changes|gate|full-set|nightly-issue|${COSTLY// /|}" <<<"$jobs")
 # Replaces the contexts in an expression by their quoted values.
 expand() {
   local text=$1 key
@@ -102,7 +109,8 @@ expand() {
   text=${text//github.event_name/$q$EVENT$q}
   text=${text//github.ref/$q$REF$q}
   text=${text//github.run_id/${q}4242$q}
-  sed -E "s/needs\.changes\.outputs\.[a-z]+/$q$q/g" <<<"$text"
+  while [[ $text =~ needs\.changes\.outputs\.[a-z]+ ]]; do text=${text/"${BASH_REMATCH[0]}"/$q$q}; done
+  echo "$text"
 }
 # The value of a plain text, `${{ value }}` or `${{ condition && 'a' || 'b' }}`.
 value() {
@@ -120,15 +128,15 @@ value() {
 summary() {
   local -a vars=()
   local line all="" name
-  for name in $(field "$1" needs | tr -d '[],'); do all+="${RESULT[$name]} "; done
+  for name in ${NEEDS[$1]}; do all+="${RESULT[$name]} "; done
   while IFS= read -r line; do
     case $line in *'join(needs.*.result'*) vars+=("${line%%:*}=$all") ;; *) vars+=("${line%%:*}=$(value "${line#*: }")") ;; esac
-  done < <(job "$1" | sed -nE 's/^          ([A-Z_0-9]+: .*)$/\1/p')
+  done <<<"${ENV_LINES[$1]}"
   env -i PATH="$PATH" "${vars[@]}" "$2" >"$work/$1.out" 2>&1 && echo green || echo red
 }
 # Plays a run; $BROKEN is `<job>=<result>`. Prints the costly and quick jobs that ran and every summary check with its result.
 play() {
-  local name condition ran_costly="" ran_quick="" count_costly=0 count_quick=0 quick
+  local name condition ran_costly="" ran_quick="" count_costly=0 count_quick=0
   OUT=() RESULT=()
   : >"$work/output"
   if PATH="$work:$PATH" GITHUB_OUTPUT="$work/output" GITHUB_REPOSITORY=polandy/honeycomb GH_REPO=polandy/honeycomb COMMIT_SHA=c1 \
@@ -137,18 +145,17 @@ play() {
     FAKE_PATH=$CHANGED FAKE_REUSE=$REUSABLE bash -e "$work/changes.sh" 2>"$work/log"; then RESULT[changes]=success; else RESULT[changes]=failure; fi
   while IFS='=' read -r name condition; do OUT[$name]=$condition; done <"$work/output"
   [ "${BROKEN%%=*}" != changes ] || { RESULT[changes]=${BROKEN#*=}; OUT=(); }
-  quick=$(grep -vxE "changes|gate|full-set|nightly-issue|${COSTLY// /|}" <<<"$jobs")
-  for name in $quick $COSTLY; do
-    condition=$(field "$name" if)
+  for name in $quick_jobs $COSTLY; do
+    condition=${IF[$name]}
     RESULT[$name]=skipped
     if [[ $condition == *'always()'* || ${RESULT[changes]} = success ]] && { [ -z "$condition" ] || eval "[[ $(expand "$condition") ]]"; }; then RESULT[$name]=success; fi
     [ "${BROKEN%%=*}" != "$name" ] || RESULT[$name]=${BROKEN#*=}
   done
-  for name in $quick; do [ "${RESULT[$name]}" = skipped ] || { ran_quick+=" $name"; count_quick=$((count_quick + 1)); }; done
+  for name in $quick_jobs; do [ "${RESULT[$name]}" = skipped ] || { ran_quick+=" $name"; count_quick=$((count_quick + 1)); }; done
   for name in $COSTLY; do [ "${RESULT[$name]}" = skipped ] || { ran_costly+=" $name"; count_costly=$((count_costly + 1)); }; done
   [ "$count_costly" != 5 ] || ran_costly=" all"
-  [ "$count_quick" != "$(wc -w <<<"$quick")" ] || ran_quick=" all"
-  echo "costly:${ran_costly:- none}; quick:${ran_quick:- none}; $(value "$(field gate name)"): $(summary gate scripts/ci-gate.sh); $(value "$(field full-set name)"): $(summary full-set scripts/ci-full-set.sh)"
+  [ "$count_quick" != "$(wc -w <<<"$quick_jobs")" ] || ran_quick=" all"
+  echo "costly:${ran_costly:- none}; quick:${ran_quick:- none}; $(value "${NAME[gate]}"): $(summary gate scripts/ci-gate.sh); $(value "${NAME[full-set]}"): $(summary full-set scripts/ci-full-set.sh)"
 }
 # name, wanted line, then the settings that differ from an ordinary pull request that changes ci.yml with the switch off.
 run() {

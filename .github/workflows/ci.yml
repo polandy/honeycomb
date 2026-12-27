@@ -6,7 +6,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, fanin/full, fanin/train]
   pull_request:
   schedule:
     - cron: '47 2 * * *'
@@ -19,7 +19,7 @@ permissions:
 concurrency:
   # The nightly run has its own group: a later push would cancel it while it waits in main's.
   group: ci-${{ github.ref }}${{ github.event_name == 'schedule' && '-nightly' || '' }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || github.ref == 'refs/heads/fanin/full' || github.ref == 'refs/heads/fanin/train' }}
 
 jobs:
   changes:
@@ -27,10 +27,14 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
+      # The runs of fanin/train name the commits main may reuse.
+      actions: read
       contents: read
       pull-requests: read
       checks: read
     outputs:
+      quick: ${{ steps.groups.outputs.quick }}
+      costly: ${{ steps.groups.outputs.costly }}
       reuse: ${{ steps.groups.outputs.reuse }}
       markdown: ${{ steps.groups.outputs.markdown }}
       php: ${{ steps.groups.outputs.php }}
@@ -51,6 +55,9 @@ jobs:
           # A release-please--* head lists no files, so all groups run; ci-changes.sh makes this repository's own light on the first attempt (docs/dev/releasing.md).
           RELEASE_PR: ${{ startsWith(github.head_ref, 'release-please--') }}
           EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+          # Only `true` moves the costly jobs to the merge turn (docs/dev/ci.md).
+          FULL_AT_TURN: ${{ vars.FULL_AT_TURN }}
           HEAD_BRANCH: ${{ github.head_ref }}
           HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
           GH_REPO: ${{ github.repository }}
@@ -58,20 +65,23 @@ jobs:
           COMMIT_SHA: ${{ github.sha }}
         run: |
           # A push to main whose tree passed as the merged PR head runs no e2e (docs/dev/02-workflow.md §2.6).
-          if [ "$EVENT" = push ] && scripts/ci-tree-reuse.sh; then
+          scripts/ci-turn.sh mode >> "$GITHUB_OUTPUT"
+          if [ "$EVENT" = push ] && [ "$REF" = refs/heads/main ] && scripts/ci-tree-reuse.sh; then
             echo "reuse=true"
             printf '%s\n' markdown=false php=false ts=false app=false scripts=false safety=false
           else
             echo "reuse=false"
             if [ -n "$PR" ] && [ "$RELEASE_PR" != true ]; then
               gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --jq '.[].filename'
+            else
+              scripts/ci-turn.sh paths
             fi | scripts/ci-changes.sh
           fi >> "$GITHUB_OUTPUT"
 
   markdown:
     name: markdownlint
     needs: changes
-    if: needs.changes.outputs.markdown == 'true'
+    if: needs.changes.outputs.quick == 'true' && needs.changes.outputs.markdown == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -84,6 +94,8 @@ jobs:
 
   workflows:
     name: workflow lint
+    needs: changes
+    if: needs.changes.outputs.quick == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -95,6 +107,8 @@ jobs:
 
   reuse:
     name: REUSE lint
+    needs: changes
+    if: needs.changes.outputs.quick == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -107,6 +121,7 @@ jobs:
   conventions:
     name: Convention gates
     needs: changes
+    if: needs.changes.outputs.quick == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -150,7 +165,7 @@ jobs:
   php:
     name: PHP ${{ matrix.php }}
     needs: changes
-    if: needs.changes.outputs.php == 'true'
+    if: needs.changes.outputs.quick == 'true' && needs.changes.outputs.php == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     strategy:
@@ -183,7 +198,7 @@ jobs:
   php-coverage:
     name: PHP line coverage
     needs: changes
-    if: needs.changes.outputs.php == 'true'
+    if: needs.changes.outputs.quick == 'true' && needs.changes.outputs.php == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -213,7 +228,7 @@ jobs:
   php-db:
     name: PHP mappers on ${{ matrix.db }}, ${{ matrix.part }}
     needs: changes
-    if: needs.changes.outputs.php == 'true'
+    if: needs.changes.outputs.costly == 'true' && needs.changes.outputs.php == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     strategy:
@@ -299,7 +314,7 @@ jobs:
   typescript-static:
     name: TypeScript static checks
     needs: changes
-    if: needs.changes.outputs.ts == 'true'
+    if: needs.changes.outputs.quick == 'true' && needs.changes.outputs.ts == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -324,7 +339,7 @@ jobs:
   typescript-tests:
     name: TypeScript tests ${{ matrix.shard }}/${{ strategy.job-total }}
     needs: changes
-    if: needs.changes.outputs.ts == 'true'
+    if: needs.changes.outputs.quick == 'true' && needs.changes.outputs.ts == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     strategy:
@@ -362,7 +377,7 @@ jobs:
     name: TypeScript
     needs: [changes, typescript-static, typescript-tests]
     # always(): the CI gate passes a skip, so a skipped upstream job must turn this one red.
-    if: always() && needs.changes.outputs.ts == 'true'
+    if: always() && needs.changes.outputs.quick == 'true' && needs.changes.outputs.ts == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -392,7 +407,7 @@ jobs:
   xmp-interop:
     name: XMP read back with ExifTool and Exiv2
     needs: changes
-    if: needs.changes.outputs.ts == 'true'
+    if: needs.changes.outputs.quick == 'true' && needs.changes.outputs.ts == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -426,13 +441,13 @@ jobs:
   e2e:
     name: Build and e2e on the ${{ matrix.nextcloud }} Nextcloud, runner ${{ matrix.runner }}
     needs: changes
-    if: needs.changes.outputs.app == 'true'
+    if: needs.changes.outputs.costly == 'true' && needs.changes.outputs.app == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        # Pull requests run the newest Nextcloud only; main, a release-please--* head (this repository's on a re-run), nightly and manual runs add the oldest.
+        # Pull requests run the newest Nextcloud only; main, fanin/full, fanin/train, a release-please--* head (this repository's on a re-run), nightly and manual runs add the oldest.
         nextcloud: ${{ fromJSON(github.event_name == 'pull_request' && !startsWith(github.head_ref, 'release-please--') && '["newest"]' || '["oldest", "newest"]') }}
         # Each runner runs two shards side by side, each with its own Nextcloud (scripts/e2e-runner.sh).
         runner: [1/8, 2/8, 3/8, 4/8, 5/8, 6/8, 7/8, 8/8]
@@ -528,7 +543,7 @@ jobs:
   package-install:
     name: Release tarball installs into a clean Nextcloud
     needs: changes
-    if: needs.changes.outputs.app == 'true'
+    if: needs.changes.outputs.costly == 'true' && needs.changes.outputs.app == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -570,7 +585,7 @@ jobs:
   mutation-safety-php:
     name: Mutation floor, file-safety PHP code
     needs: changes
-    if: needs.changes.outputs.safety == 'true'
+    if: needs.changes.outputs.costly == 'true' && needs.changes.outputs.safety == 'true'
     runs-on: ubuntu-24.04
     # Both tools took about 6 minutes in one job (2026-12-07); one job each runs in parallel on pull requests that touch its paths.
     timeout-minutes: 30
@@ -591,7 +606,7 @@ jobs:
   mutation-safety-ts:
     name: Mutation floor, file-safety TypeScript code
     needs: changes
-    if: needs.changes.outputs.safety == 'true'
+    if: needs.changes.outputs.costly == 'true' && needs.changes.outputs.safety == 'true'
     runs-on: ubuntu-24.04
     # Both tools took about 6 minutes in one job (2026-12-07); one job each runs in parallel on pull requests that touch its paths.
     timeout-minutes: 30
@@ -613,7 +628,8 @@ jobs:
       - run: scripts/mutation.sh safety-ts
 
   gate:
-    name: CI gate
+    # A run without the quick jobs must not answer for the required check `CI gate`.
+    name: ${{ needs.changes.outputs.quick == 'false' && 'CI gate (quick jobs not run)' || 'CI gate' }}
     needs: [changes, markdown, workflows, reuse, conventions, php, php-coverage, php-db, typescript-static, typescript-tests, typescript, xmp-interop, e2e, package-install, mutation-safety-php, mutation-safety-ts]
     if: always()
     runs-on: ubuntu-24.04
@@ -629,11 +645,43 @@ jobs:
           APP: ${{ needs.changes.outputs.app }}
           E2E: ${{ needs.e2e.result }}
           REUSE: ${{ needs.changes.outputs.reuse }}
+          QUICK: ${{ needs.changes.outputs.quick }}
+          COSTLY: ${{ needs.changes.outputs.costly }}
           LIGHT: ${{ needs.changes.outputs.light }}
           RUN_ID: ${{ github.run_id }}
         run: |
           echo "results: $RESULTS"
           scripts/ci-gate.sh
+
+  full-set:
+    # A run that puts the costly jobs off must not answer for the required check `full set`.
+    name: ${{ needs.changes.outputs.costly == 'false' && 'full set (at the merge turn)' || 'full set' }}
+    needs: [changes, php-db, e2e, package-install, mutation-safety-php, mutation-safety-ts]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts
+      - env:
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+          RUN_ID: ${{ github.run_id }}
+          CHANGES: ${{ needs.changes.result }}
+          COSTLY: ${{ needs.changes.outputs.costly }}
+          LIGHT: ${{ needs.changes.outputs.light }}
+          REUSE: ${{ needs.changes.outputs.reuse }}
+          APP: ${{ needs.changes.outputs.app }}
+          PHP: ${{ needs.changes.outputs.php }}
+          SAFETY: ${{ needs.changes.outputs.safety }}
+          E2E: ${{ needs.e2e.result }}
+          PACKAGE_INSTALL: ${{ needs.package-install.result }}
+          PHP_DB: ${{ needs.php-db.result }}
+          MUTATION_SAFETY_PHP: ${{ needs.mutation-safety-php.result }}
+          MUTATION_SAFETY_TS: ${{ needs.mutation-safety-ts.result }}
+        run: scripts/ci-full-set.sh
 
   nightly-issue:
     name: nightly run issue

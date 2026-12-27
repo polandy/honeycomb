@@ -1,11 +1,14 @@
 #!/usr/bin/env bash
 # SPDX-FileCopyrightText: 2026 honeycomb contributors
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Exits 0 when main commit COMMIT_SHA may reuse its merged pull request's CI: the PR head has the same tree and a green `CI gate`,
-# and the parent's `CI gate` on main is green; exits 1 (full run) otherwise, and on any API doubt (docs/dev/02-workflow.md §2.6).
+# Exits 0 when main commit COMMIT_SHA may reuse its merged pull request's CI: the PR head, or a commit pushed to fanin/train,
+# has the same tree and a green `CI gate` and `full set`, and so has the parent on main; exits 1 (full run) otherwise, and on any API doubt (docs/dev/02-workflow.md §2.6).
 set -uo pipefail
 
-GATE_NAME="CI gate"
+# Each check proves only half of the jobs once the costly ones run at the merge turn.
+CHECKS=("CI gate" "full set")
+CHECK_NAMES="CI gate and full set"
+TRAIN_BRANCH=fanin/train
 BASE_BRANCH=main
 repo=${GH_REPO:?}
 sha=${COMMIT_SHA:?}
@@ -15,11 +18,17 @@ full() {
   exit 1
 }
 
-# Prints "done <conclusion>", "pending" or "none" for the newest gate run of commit $1; fails on any API doubt.
-gate_of() {
-  gh api "repos/$repo/commits/$1/check-runs?per_page=100" 2>/dev/null | jq -er --arg name "$GATE_NAME" '
+# Prints "done <conclusion>", "pending" or "none" for the newest run of check $2 on commit $1; fails on any API doubt.
+check_of() {
+  gh api "repos/$repo/commits/$1/check-runs?check_name=${2// /%20}&per_page=100" 2>/dev/null | jq -er --arg name "$2" '
     [.check_runs[] | select(.name == $name)] | sort_by(.id) | last
     | if . == null then "none" elif .status != "completed" then "pending" else "done \(.conclusion)" end' 2>/dev/null
+}
+
+# Passes when the newest run of every check on commit $1 succeeded.
+checks_green() {
+  local name
+  for name in "${CHECKS[@]}"; do [ "$(check_of "$1" "$name")" = "done success" ] || return 1; done
 }
 
 # Prints the commit object of $1; fails on any API doubt.
@@ -34,15 +43,24 @@ pulls=$(gh api "repos/$repo/commits/$sha/pulls?per_page=100" 2>/dev/null | jq -r
   .[] | select(.merged_at != null and .merge_commit_sha == $sha and .base.ref == $base) | "\(.number) \(.head.sha)"' 2>/dev/null)
 [ $? -eq 0 ] || full "could not read the pull requests of $sha"
 
-# The parent's green gate on main proves the paths the pull request did not touch, which its own CI skipped.
-[ -n "$parent" ] && [ "$(gate_of "$parent")" = "done success" ] || full "the $GATE_NAME of the parent ${parent:-(none)} is not green"
+# The parent's green checks on main prove the paths the pull request did not touch, which its own CI skipped.
+[ -n "$parent" ] && checks_green "$parent" || full "$CHECK_NAMES of the parent ${parent:-(none)} are not both green"
 
 while read -r number head; do
   [ -n "$head" ] || continue
   [ "$(commit_of "$head" | jq -r '.tree.sha' 2>/dev/null)" = "$tree" ] || continue
-  [ "$(gate_of "$head")" = "done success" ] || continue
-  echo "$GATE_NAME passed on pull request #$number ($head), whose head has the tree of $sha" >&2
+  checks_green "$head" || continue
+  echo "$CHECK_NAMES passed on pull request #$number ($head), whose head has the tree of $sha" >&2
   exit 0
 done <<<"$pulls"
 
-full "no merged pull request of $sha has its tree and a green $GATE_NAME"
+# The runs name the commits pushed to the train even after the branch moved on; a fork cannot start a push run here.
+trains=$(gh api "repos/$repo/actions/workflows/ci.yml/runs?branch=$TRAIN_BRANCH&event=push&per_page=20" 2>/dev/null | jq -r --arg tree "$tree" --arg branch "$TRAIN_BRANCH" '
+  .workflow_runs[] | select(.event == "push" and .head_branch == $branch and .head_commit.tree_id == $tree) | .head_sha' 2>/dev/null)
+while read -r head; do
+  [ -n "$head" ] && checks_green "$head" || continue
+  echo "$CHECK_NAMES passed on the $TRAIN_BRANCH commit $head, which has the tree of $sha" >&2
+  exit 0
+done <<<"$trains"
+
+full "no merged pull request of $sha has its tree and a green $CHECK_NAMES, and no $TRAIN_BRANCH commit has"

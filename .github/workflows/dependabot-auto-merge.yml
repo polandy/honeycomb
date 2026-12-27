@@ -24,11 +24,12 @@ jobs:
       - id: gate
         env:
           GH_TOKEN: ${{ github.token }}
+          FULL_AT_TURN: ${{ vars.FULL_AT_TURN }}
         run: |
           if scripts/main-requires-gate.sh; then
             echo "required=true" >> "$GITHUB_OUTPUT"
           else
-            echo "::notice::auto-merge skipped: main does not require the CI gate"
+            echo "::notice::auto-merge skipped: main does not require every check of CI"
           fi
       - id: metadata
         uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
