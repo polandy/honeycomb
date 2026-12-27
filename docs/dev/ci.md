@@ -57,8 +57,8 @@ a newer push cancels the older one. GitHub gives a fork's run no repository vari
   starts with `release-please--` runs everything, on both Nextcloud versions.
 - **Changed paths.** With `true`, a push to `fanin/full` skips a job whose paths did not change since
   the merge base with `main`, as a pull request run does. The list comes from the compare API; an
-  error, an empty list or 300 files (the most the API lists) runs everything. `fanin/train` never
-  skips by path.
+  error, an empty list, 300 files (the most the API lists) or a list with
+  `.release-please-manifest.json` (a release) runs everything. `fanin/train` never skips by path.
 - **The quick jobs run again on `fanin/full`.** Its checks are the newest of their name on the pull
   request's head, so a skipped one would hide a red or unfinished one of the pull request run.
   `Convention gates` runs its pull request steps there too, against `main`. `commit-order.sh` sees the

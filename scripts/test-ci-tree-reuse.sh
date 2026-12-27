@@ -104,7 +104,7 @@ expect train-api-fails full "no fanin/train commit" "${no_pr[@]}" FAKE_FAILS=act
   FAKE_TRAIN="$(trains "$(train w1 t1 push fanin/train)")"
 # Only the newest train run of the tree counts, whatever an older one proved and in whatever order the API lists them.
 older=$(train w1 t1 push fanin/train 1)
-for state in 'completed "failure"' 'completed "cancelled"' 'completed "skipped"' 'completed null' 'in_progress null' 'queued null'; do
+for state in 'completed "failure"' 'completed "cancelled"' 'completed "skipped"' 'completed null' 'in_progress null' 'in_progress "success"' 'queued null'; do
   newer=$(train w2 t1 push fanin/train 2 "${state% *}" "${state#* }")
   expect "train-newer-commit-$state" full "no fanin/train commit" "${no_pr[@]}" FAKE_RUNS_w1="$green" FAKE_RUNS_w2="$unfinished" \
     FAKE_TRAIN="$(trains "$newer" "$older")"

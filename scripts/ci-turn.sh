@@ -9,6 +9,8 @@ FULL_REF=refs/heads/fanin/full
 BASE_BRANCH=main
 # The compare API lists at most this many files, so a list this long may be cut off.
 MAX_FILES=300
+# A release changes this file, and a release never skips a job group.
+RELEASE_MANIFEST=.release-please-manifest.json
 event=${EVENT:?} ref=${REF:?} repo=${GH_REPO:?}
 
 costly=true turn=false
@@ -23,7 +25,8 @@ case "${1:-}" in
   paths)
     [ "$turn" = true ] || exit 0
     answer=$(gh api "repos/$repo/compare/$BASE_BRANCH...${COMMIT_SHA:?}") || exit 0
-    jq -r --argjson max "$MAX_FILES" '.files | arrays | select(length < $max) | .[] | .filename, (.previous_filename // empty)' <<<"$answer" || exit 0
+    jq -r --argjson max "$MAX_FILES" --arg manifest "$RELEASE_MANIFEST" '.files | arrays | select(length < $max)
+      | [.[] | .filename, (.previous_filename // empty)] | select(index($manifest) == null) | .[]' <<<"$answer" || exit 0
     ;;
   *) echo "usage: ci-turn.sh mode | paths" >&2; exit 1 ;;
 esac

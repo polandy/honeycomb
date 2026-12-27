@@ -31,6 +31,12 @@ checks_green() {
   for name in "${CHECKS[@]}"; do [ "$(check_of "$1" "$name")" = "done success" ] || return 1; done
 }
 
+# Passes when no check on commit $1 speaks against its tree: each is green or missing, never red, unfinished or unreadable.
+checks_silent() {
+  local name
+  for name in "${CHECKS[@]}"; do case $(check_of "$1" "$name") in "done success" | none) ;; *) return 1 ;; esac; done
+}
+
 # Prints the commit object of $1; fails on any API doubt.
 commit_of() {
   gh api "repos/$repo/git/commits/$1" 2>/dev/null | jq -ec 'select(.tree.sha | strings)' 2>/dev/null
@@ -46,21 +52,29 @@ pulls=$(gh api "repos/$repo/commits/$sha/pulls?per_page=100" 2>/dev/null | jq -r
 # The parent's green checks on main prove the paths the pull request did not touch, which its own CI skipped.
 [ -n "$parent" ] && checks_green "$parent" || full "$CHECK_NAMES of the parent ${parent:-(none)} are not both green"
 
+train_allowed=true
 while read -r number head; do
   [ -n "$head" ] || continue
-  [ "$(commit_of "$head" | jq -r '.tree.sha' 2>/dev/null)" = "$tree" ] || continue
-  checks_green "$head" || continue
+  head_tree=$(commit_of "$head" | jq -r '.tree.sha' 2>/dev/null)
+  [ -n "$head_tree" ] || train_allowed=false
+  [ "$head_tree" = "$tree" ] || continue
+  if ! checks_green "$head"; then
+    checks_silent "$head" || train_allowed=false
+    continue
+  fi
   echo "$CHECK_NAMES passed on pull request #$number ($head), whose head has the tree of $sha" >&2
   exit 0
 done <<<"$pulls"
 
-# The runs name the commits pushed to the train even after the branch moved on; a fork cannot start a push run here.
-trains=$(gh api "repos/$repo/actions/workflows/ci.yml/runs?branch=$TRAIN_BRANCH&event=push&per_page=20" 2>/dev/null | jq -r --arg tree "$tree" --arg branch "$TRAIN_BRANCH" '
-  .workflow_runs[] | select(.event == "push" and .head_branch == $branch and .head_commit.tree_id == $tree) | .head_sha' 2>/dev/null)
-while read -r head; do
-  [ -n "$head" ] && checks_green "$head" || continue
-  echo "$CHECK_NAMES passed on the $TRAIN_BRANCH commit $head, which has the tree of $sha" >&2
-  exit 0
-done <<<"$trains"
+# The newest push run of this tree on the train decides alone, even after the branch moved on; a fork cannot start a push run here.
+if [ "$train_allowed" = true ]; then
+  head=$(gh api "repos/$repo/actions/workflows/ci.yml/runs?branch=$TRAIN_BRANCH&event=push&per_page=20" 2>/dev/null | jq -r --arg tree "$tree" --arg branch "$TRAIN_BRANCH" '
+    [.workflow_runs[] | select(.event == "push" and .head_branch == $branch and .head_commit.tree_id == $tree)] | max_by(.id)
+    | select(.status == "completed" and .conclusion == "success") | .head_sha' 2>/dev/null)
+  if [ -n "$head" ] && checks_green "$head"; then
+    echo "$CHECK_NAMES passed on the $TRAIN_BRANCH commit $head, which has the tree of $sha" >&2
+    exit 0
+  fi
+fi
 
 full "no merged pull request of $sha has its tree and a green $CHECK_NAMES, and no $TRAIN_BRANCH commit has"

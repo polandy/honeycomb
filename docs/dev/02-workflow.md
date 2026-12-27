@@ -365,14 +365,17 @@ commit body, word for word. So:
   full set runs by `gh run rerun <run id>` of that run when a release is wanted
   ([`releasing.md`](releasing.md)). While the variable is unset, every attempt is full.
 - **A push to `main` reuses its pull request's run** when `scripts/ci-tree-reuse.sh` finds that the
-  merged pull request's head, or one of the last 20 commits pushed to `fanin/train`, has the
-  commit's exact tree with a green `CI gate` and a green `full set`, and the parent commit on `main`
-  has both green too (they prove the paths the pull request skipped; `main` runs one at a time, so
-  the parent's run has finished). Then only the jobs that always run do (changed paths, workflow
-  lint, REUSE lint, Convention gates, `CI gate`, `full set`): no e2e. Any other case runs everything
-  as before, on both Nextcloud versions: a tree mismatch (a merge commit that differs, a direct
-  push, a squash onto a moved base), a red, pending or missing check on the head or the parent, no
-  such commit, or any doubt from the GitHub API.
+  merged pull request's head, or else the train, has the commit's exact tree with a green `CI gate`
+  and a green `full set`, and the parent commit on `main` has both green too (they prove the paths
+  the pull request skipped; `main` runs one at a time, so the parent's run has finished). Then only
+  the jobs that always run do (changed paths, workflow lint, REUSE lint, Convention gates,
+  `CI gate`, `full set`): no e2e. Any other case runs everything as before, on both Nextcloud versions:
+  a tree mismatch (a merge commit that differs, a direct push, a squash onto a moved base), a red,
+  pending or missing check on the head or the parent, no such commit, or any doubt from the GitHub
+  API. Of the train only the newest push run of that tree counts, among the last 20 runs on
+  `fanin/train`: it must have finished with success. The train is not asked when a pull request head
+  of the same tree has a red, unfinished or unreadable check, or when the tree of a head cannot be
+  read.
 - 2026-12-14: `changed paths` was red on `main` at `a7c213d3`: `ci-tree-reuse.sh` printed its
   message to stdout, which `ci.yml` appends to `GITHUB_OUTPUT` ("Invalid format"). The script now
   writes only to stderr; `scripts/test-ci-tree-reuse.sh` checks it.
