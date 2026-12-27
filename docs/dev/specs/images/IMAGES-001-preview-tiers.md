@@ -17,8 +17,8 @@ and renders the tiers in the background before they are asked for.
 `<img>` sends none). The older `GET /apps/honeycomb/api/v1/images/{fileId}?size=<tier>&v=<mtime>`
 answers the same for one more release (ADR 0084).
 Tiers are `256`, `1024` and `4096` px on the long edge, core's preview sizes, never upscaled or
-cropped; `0` is the full image (the file itself when the browser shows its type, else the largest
-preview). Another or a missing size is `400`.
+cropped; `0` is the full image (the file itself when the browser shows its type and its share allows
+the download, else the largest preview; IMAGES-001.27). Another or a missing size is `400`.
 
 | Request | Answer |
 |---|---|
@@ -26,7 +26,7 @@ preview). Another or a missing size is `400`.
 | `v` is stale | the current tier with `Cache-Control: private, no-cache` |
 | `If-None-Match` matches | `304`, no body |
 | Not a file below the user's files, not an image, no preview | `404` |
-| An image the user may not read | `403` |
+| An image the user may not read, or whose share allows neither download nor viewing | `403` |
 | No user | `401` |
 
 A picture shows its rendered member, else its RAW. For a RAW (`image/x-dcraw`, or a `.cr3` or
@@ -239,6 +239,14 @@ core's own previews do.
 - **Then** the answer is the file itself, not `404`, so a grid tile shows it; a RAW or other type with
   no preview still answers `404` as in IMAGES-001.7
 
+### IMAGES-001.27 – A share without download never hands out the original
+
+- **Given** a JPEG, PNG, WebP or GIF of a share whose sharer turned *Allow download* off
+- **When** the full image (`0`), or a tier that cannot be rendered, is asked for
+- **Then** the full image is the largest preview, and the tier is `404`, never the file itself; while
+  the admin forbids viewing without download (`shareapi_allow_view_without_download` off), every
+  size answers `403` and the warm-up renders nothing
+
 ## Out of scope
 
 - Which tier a tile or the loupe loads, and prefetch: GRID-001, LOUPE-001.
@@ -264,3 +272,4 @@ core's own previews do.
 | 2026-12-06 | Every image is served on one fixed path with the file id as a query parameter (IMAGES-001.24, ADR 0084) |
 | 2026-12-15 | A tier that cannot be rendered answers the next larger one (IMAGES-001.25, 0.12.0 acceptance) |
 | 2026-12-17 | A browser image no tier can render is served as itself (IMAGES-001.26, 0.15.0 acceptance) |
+| 2026-12-26 | The original of a share without download is not served (IMAGES-001.27) |
