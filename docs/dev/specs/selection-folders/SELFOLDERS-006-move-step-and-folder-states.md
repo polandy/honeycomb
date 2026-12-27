@@ -26,12 +26,16 @@ default. A selection folder that ends up empty stays until the user removes it.
   this folder." ("No copies to trash in 3 folders.") with what stays and why ("Stay in place: 216
   edited exports, …").
 - **Selection-only photos** are the *No original* copies (marked *Not a copy* included) of the
-  ticked folders, not excluded, whose tag step 1 wrote or found. *Move into trip folders…* is
+  ticked folders, not excluded, whose tag step 1 wrote. *Move into trip folders…* is
   offered only once their folder is done with step 2, and is never preselected.
 - **Edited and DNG only copies** of the ticked folders that are done with step 2 are offered by the
   same button, when they are not excluded and step 1 wrote their tag. An edited copy carries the tag
   itself; the tag of a *DNG only* copy is the one step 1 wrote on its original, as the copy gets none
   (SELFOLDERS-004.3).
+- **A photo that held the tag before step 1** is not offered: the log has it as left as it was, the
+  same as a photo that could not be written, so it does not prove the tag.
+- **A DNG only copy that lands beside its DNG** under the same base name becomes one pair with it,
+  as in any folder: the two are rated, tagged and deleted as one.
 - **The trip folder** of a selection folder is the deepest folder that holds all of its matched
   originals; with no matched original there is none, and the sheet asks for one through the folder
   picker (LISTING-003).
@@ -49,9 +53,10 @@ default. A selection folder that ends up empty stays until the user removes it.
     trip folders. Those photos stay where they are.", or "No name is taken in the trip folders." The
     page lists the target folders when the confirm opens and when a target changes ("Checking the
     names in the trip folders…"), and adds the originals the scan names. Of two photos of the run
-    that want one name the second counts as taken. When a folder cannot be listed the line says so
-    ("Could not check the names …", "At least 2 names …"). The move never waits for this line; the
-    server checks each name again.
+    that want one name the second counts as taken. When a folder cannot be listed, or its listing is
+    cut short at the picture limit, the line says so ("Could not check the names …", "At least 2
+    names …"). While no line has a target the line stays empty. The move never waits for this
+    line; the server checks each name again.
 - **The run** calls the move endpoint as it is (`POST /api/v1/move`, MOVE-002) in chunks, each photo
   with its sidecars, as the client job *Moving photos* (F2, *Stop*). A name already taken in the
   target, of the photo or of one of its sidecars, is not replaced and no file is renamed: that photo
@@ -197,7 +202,8 @@ default. A selection folder that ends up empty stays until the user removes it.
 
 - **Given** an edited copy whose name exists in the target folder
 - **Then** the confirm says before the run that 1 name is taken and that the photo stays; it also says
-  when it is still checking and when a target folder could not be read
+  when it is still checking and when a target folder could not be read in full; choosing another
+  folder checks the names there
 
 ### SELFOLDERS-006.15 – The confirm does not jump or scroll sideways
 

@@ -1,4 +1,5 @@
 import type { Folder } from '../api/index.ts'
+import type { Listing } from '../logic/cull.ts'
 import type { ListingEntry } from '../logic/listing.ts'
 import type { PairingSettings, Picture } from '../logic/pairing.ts'
 import type { SidecarWrites } from '../logic/sidecar-writes.ts'
@@ -14,6 +15,7 @@ import type { StepRun } from './tag-actions.ts'
 import type { FindPlaces, ListFolderEntries } from './tag-pictures.ts'
 import type { TagTarget } from './tag-plan.ts'
 import type { TagRunApi } from './tag-run.ts'
+import type { FolderNames } from './taken-names.ts'
 import type { Step1Facts, TrashPair } from './trash-plan.ts'
 import type { MovePhoto } from './trip-move-plan.ts'
 
@@ -60,7 +62,7 @@ export interface SelectionFoldersApi extends ScanApi {
 /** What the tag, trash and move steps take from the app shell: the sidecar writer, the folder listing, the toasts, the trash bin and the admin's switch (SELFOLDERS-004, 005). */
 export interface TaggingSeams {
 	readonly sidecars: Pick<SidecarWrites, 'read' | 'writeTags'>
-	readonly list: ListFolderEntries
+	readonly list: (...request: Parameters<ListFolderEntries>) => Promise<Listing>
 	readonly pairing: () => PairingSettings
 	readonly writable: (picture: Picture<ListingEntry>) => boolean
 	readonly toast: { readonly show: (text: string, action?: ToastAction | null) => void, readonly showError: (text: string, action?: ToastAction | null, details?: readonly string[]) => void }
@@ -94,7 +96,7 @@ export function useSelectionFolders(jobs: Jobs, listFolders: (path: string) => P
 	const tagSeams = seams ?? NO_SEAMS
 	const tagging = useTagRun({
 		api: { start: api.startTagRun, log: api.logTagRun, removed: api.removedTagRun },
-		pictures: pictureResolver(api.places, tagSeams.list, tagSeams.pairing),
+		pictures: pictureResolver(api.places, async (path, pairing) => (await tagSeams.list(path, pairing)).entries, tagSeams.pairing),
 		writable: tagSeams.writable,
 		read: tagSeams.sidecars.read,
 		writeTags: tagSeams.sidecars.writeTags,
@@ -303,7 +305,10 @@ export function useSelectionFolders(jobs: Jobs, listFolders: (path: string) => P
 		},
 		move: movePhotos,
 		/** The paths of the photos and sidecars in a folder, for the names a move meets there (SELFOLDERS-006.14). */
-		listNames: (folder: string) => tagSeams.list(folder, tagSeams.pairing()).then((entries) => entries.map((entry) => entry.path)),
+		async listNames(folder: string): Promise<FolderNames> {
+			const { entries, truncated } = await tagSeams.list(folder, tagSeams.pairing())
+			return { names: entries.map((entry) => entry.path), complete: !truncated }
+		},
 		/** Sends the photos of the last move that stayed again. */
 		retryMove: () => movePhotos(photosKept()),
 		undoMove: undoLastMove,

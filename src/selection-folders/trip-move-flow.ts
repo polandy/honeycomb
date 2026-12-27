@@ -3,6 +3,7 @@
 import type { Ref } from 'vue'
 import type { FolderPreview } from './preview-model.ts'
 import type { TagRun } from './selection-folders-api.ts'
+import type { FolderNames } from './taken-names.ts'
 import type { MovePhoto } from './trip-move-plan.ts'
 
 import { computed, ref } from 'vue'
@@ -18,7 +19,7 @@ interface TripMoveDeps {
 	readonly run: Readonly<Ref<TagRun | null>>
 	/** The folders step 2 ended for. */
 	readonly resolved: Readonly<Ref<ReadonlySet<number>>>
-	readonly listNames: (folder: string) => Promise<readonly string[]>
+	readonly listNames: (folder: string) => Promise<FolderNames>
 	readonly move: (photos: readonly MovePhoto[]) => Promise<void>
 }
 
@@ -30,7 +31,8 @@ export function useTripMove(deps: TripMoveDeps) {
 	const unticked = ref<ReadonlySet<number>>(new Set())
 	const plan = computed(() => movePlan(deps.folders.value, deps.run.value, deps.resolved.value, targets.value, unticked.value))
 	const taken = useTakenNames(deps.listNames, (error) => logger.error('Could not list a target folder of the selection-folder move.', { error }))
-	const names = computed(() => namesText(taken.state.value, takenCount(plan.value.photos, new Set([...scannedNames(deps.folders.value), ...taken.listed.value]))))
+	/** Empty while no line has a target, as there is no folder to check. */
+	const names = computed(() => (plan.value.lines.every((line) => line.target === null) ? '' : namesText(taken.state.value, takenCount(plan.value.photos, new Set([...scannedNames(deps.folders.value), ...taken.listed.value])))))
 
 	/** Reads the names in every target folder of the plan. */
 	function readNames() {

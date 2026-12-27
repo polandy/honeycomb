@@ -186,6 +186,11 @@ Photos without an original always go along; **Exclude** one in the preview to ke
 An edited copy often has the name of its original. The confirm says how many names are already taken
 in the trip folders; those photos stay where they are. honeycomb renames nothing.
 
+A **DNG only** copy that lands in the same folder as its DNG, with the same name before the
+extension, becomes one pair with it: from then on you rate, tag and delete the two as one photo.
+
+A photo that already had the tag before step 1 is not offered, as honeycomb did not write that tag.
+
 The step runs as the job **Moving photos** with **Stop**, each photo with its sidecars. A name
 already taken in the target is never replaced: that photo stays and is reported "name taken". The
 originals are not touched and nothing is deleted. It ends as:
