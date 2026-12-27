@@ -71,7 +71,7 @@ final class HeaderReadersTest extends TestCase {
 		$this->assertSame([self::CAMERA_ORIGINAL], $ids->original);
 	}
 
-	// spec: SELFOLDERS-002.37
+	// spec: SELFOLDERS-002.38
 	public function testReadsTheOrientationAndTakesNoneOrAnInvalidOneAsUpright(): void {
 		$reader = new ExifReader();
 		$tiff = static fn (int $value): string => "II*\x00\x08\x00\x00\x00\x01\x00\x12\x01\x03\x00\x01\x00\x00\x00" . pack('v', $value) . "\x00\x00\x00\x00\x00\x00";

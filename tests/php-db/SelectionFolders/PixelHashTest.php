@@ -39,7 +39,7 @@ final class PixelHashTest extends TestCase {
 		return substr($jpeg, 0, 2) . "\xFF\xE1" . pack('n', strlen($exif) + 2) . $exif . substr($jpeg, 2);
 	}
 
-	// spec: SELFOLDERS-002.37
+	// spec: SELFOLDERS-002.38
 	public function testALosslessRotationHashesOtherwise(): void {
 		$photo = self::fixture('camera.jpg');
 		$upright = (new PixelHash())->of(self::turned($photo, 1));

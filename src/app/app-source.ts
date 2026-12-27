@@ -34,6 +34,8 @@ export interface FolderSetOpeningCull {
 	/** Lists the folder set, opens its cull and then calls `opened`. */
 	readonly list: (set: FolderSet, openCull: RecentOpener['open'], opened: () => void) => Promise<void>
 	readonly openPosition: (position: ResumePosition, opener: RecentOpener) => Promise<void>
+	/** Decides the steps of the open cull that wait for a sidecar read, before another cull replaces it (XMP-008.24). */
+	readonly settleSteps: () => Promise<void>
 	readonly offer: () => void
 	readonly resumeAt: (fileId: PictureId) => void
 	readonly resume: () => void
@@ -51,6 +53,11 @@ export function useFolderSetOpening(location: HistoryApi, cull: FolderSetOpening
 	function openFolderSet(set: FolderSet, entries: ListingEntry[], access: ListedAccess) {
 		cull.open(set, entries, access)
 		cull.offer()
+	}
+
+	/** Opens the folder set confirmed in the picker once the steps of the open cull are decided. */
+	function confirm(set: FolderSet, entries: ListingEntry[], access: ListedAccess) {
+		fireAndLog(cull.settleSteps().then(() => openFolderSet(set, entries, access)), 'Could not open the confirmed folder set')
 	}
 
 	/** Lists the folder set and opens it, the loupe at the picture when one is given and still there (DECISIONS-002.17, .18). */
@@ -82,5 +89,5 @@ export function useFolderSetOpening(location: HistoryApi, cull: FolderSetOpening
 	const located = { folderSet: cull.folderSet, pageView: cull.pageView, shownFileId: cull.shownFileId, ...(cull.hidden === undefined ? {} : { hidden: cull.hidden }), ...(cull.browsable === undefined ? {} : { browsable: cull.browsable }), ...(cull.opening === undefined ? {} : { opening: cull.opening }) }
 	const restoreEntry = useCullLocation(location, located, { cull: ({ folderSet, fileId }) => openAt(folderSet, fileId), browse: cull.openBrowse })
 
-	return { openFolderSet, openAt, reload, openRecent, restoreEntry }
+	return { confirm, openAt, reload, openRecent, restoreEntry }
 }
