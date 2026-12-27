@@ -27,9 +27,8 @@ ADR 0054 moved the rows into `honeycomb_decisions`, the decision table that the 
   notes in `updated_by` who saved or took it over last, for information only: nothing reads it to
   decide what a user sees, and deleting that user empties it and keeps the row (.37). The flags
   never read, change, carry or sweep a row of another source (.36). A save of *unflagged* without
-  *Keep RAW*, the default, removes the row instead of storing it (.47); a take-over still stores an
-  *unflagged* row (XMP-003.34), and a row stating *unflagged* from an older version reads like a
-  missing one.
+  *Keep RAW* stores a row like any other (.47), as a take-over does (XMP-003.34): only a row tells
+  that the user cleared a flag a sidecar still states.
 - The listing carries each entry's `flag`, `keepRaw`, `flagUpdated` and `sidecarEtag`, `null`
   without a row (LISTING-001.18). There is no lookup of arbitrary file ids.
 - `sidecar_etag` is the ETag of the member's sidecar as honeycomb last knew it (ADR 0056). A save
@@ -402,7 +401,7 @@ Withdrawn by ADR 0040; `honeycomb_decisions` and its endpoints are gone (M8 PR 5
   first is in flight, XMP-008.27)
 - **Then** `7` stays *picked* and `8` *rejected*; the first save answers `7` as saved, writes
   nothing of it and still counts what it carries (STATS-001); the same holds when the second save
-  turned `7` back to the default and removed its row (.47). A save of another session, or one
+  turned `7` back to *unflagged* (.47). A save of another session, or one
   without `order`, writes as before, the last to commit winning (ADR 0116). A save sent again
   after a rate limit keeps its number and writes again. `session` is 1 to 32 letters, digits or
   `-`, `seq` a positive integer; another `order` answers `400` before any write
@@ -441,17 +440,18 @@ Withdrawn by ADR 0040; `honeycomb_decisions` and its endpoints are gone (M8 PR 5
   it deletes without asking, and `--dry-run` never asks; `occ honeycomb:stats:reset` asks
   through the same class (STATS-001.3)
 
-### DECISIONS-001.47 – Unflagging removes the row
+### DECISIONS-001.47 – Unflagging keeps a row that says so (changed)
 
-- **Given** rows for a rejected file with *Keep RAW*, a picked file and a picked file with *Keep RAW*
-- **When** the user saves *unflagged* without *Keep RAW* for the first, and *unflagged* with
-  *Keep RAW* for the third
-- **Then** the first row is gone, the second stays, the third keeps its row stating *unflagged* and
-  *Keep RAW*; saving it for a file without a row stores none; a row stating *unflagged* that an older
-  version stored reads as *unflagged*, the same as a missing row. The sidecar writer is unchanged
-  (XMP-003.40): *unflagged* removes the flag fields from the sidecar. With the setting off or a
-  failed sidecar write the sidecar keeps its pick, which the cull takes over again as long as the
-  file has no row (XMP-003.34)
+- **Given** rows for a rejected file with *Keep RAW* and a sidecar ETag, a picked file and a picked
+  file with *Keep RAW*, and a file without a row
+- **When** the user saves *unflagged* without *Keep RAW* for the first and the last, and
+  *unflagged* with *Keep RAW* for the third
+- **Then** the first row states *unflagged* and keeps its sidecar ETag, the second stays, the third
+  states *unflagged* and *Keep RAW*, and the last file gets a row stating *unflagged*. The row holds
+  against a sidecar that still states the old flag: a photo rescued in the reject review
+  (DELETE-005.8), unflagged in the loupe's group view or unflagged with the setting off or a failed
+  sidecar write is not taken over again (XMP-003.34), and with the setting on the next visit writes
+  the row into the sidecar (XMP-003.48)
 
 ### DECISIONS-001.48 – Cleaning up the stored unflagged rows
 
@@ -459,7 +459,9 @@ Withdrawn by ADR 0040; `honeycomb_decisions` and its endpoints are gone (M8 PR 5
   picked, and an Immich row stating *unflagged*
 - **When** an admin runs `occ honeycomb:cleanup --unflagged --dry-run`, then without `--dry-run`
 - **Then** the dry run prints how many rows would go and removes none; the real run removes the
-  first kind only and prints how many it removed; no migration or job does this
+  first kind only and prints how many it removed; no migration or job does this.
+  A photo whose sidecar still states a pick or reject takes it over again at its next visit, as it
+  has no row any more (XMP-003.34); the option's help and the admin docs say so
 - **Given** `--unflagged` together with `--all` or `--drop`, or `--dry-run` alone
 - **When** an admin runs the command
 - **Then** it fails naming the rule (*--unflagged cannot go with --all or --drop.*, *--dry-run needs
@@ -499,3 +501,4 @@ Bulk changes (GRID-003), decisions in the loupe (LOUPE-002), undo (KEYS-001), XM
 | 2026-12-06 | A save of *unflagged* removes the row; `cleanup --unflagged` removes the stored ones (.47, .48) |
 | 2026-12-17 | Release acceptance 0.16.0 S6: a flag save carries the page's save order, so a late save never overwrites a newer one of the same page (.51, ADR 0116) |
 | 2026-12-20 | The loupe's group view saves the flags of similar photos outside the open folder set (LOUPE-005.13–.18) |
+| 2026-12-26 | A save of *unflagged* keeps the row, so a rescued photo is not rejected again by its sidecar (.47 changed, .48 warns, data-safety review) |

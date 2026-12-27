@@ -29,8 +29,8 @@ the save in flight, `rejected`, took 72 ms and committed after the flush, `picke
   one, harmless since it carries the same states and only files no newer row waits for.
 - **Table.** `honeycomb_save_order` (`file_id` unique, `session` `string(32)`, `seq` `bigint`,
   `seen_at` `bigint`, index on `seen_at`) holds the last order that wrote each file. It is its own
-  table because a save back to the default removes the decision row (DECISIONS-001.47), and the
-  order must outlive that.
+  table because the decision row may go (a clean-up; until 2026-12-26 also a save back to
+  *unflagged*, DECISIONS-001.47), and the order must outlive that.
 - **Claim.** In the save's transaction, before any decision row is written, an `UPDATE` sets the
   order of the save's files where the stored one is of another session or not newer
   (`session <> :s OR seq <= :q`), then the rows are read back and the missing ones inserted. The
