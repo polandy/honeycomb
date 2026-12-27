@@ -249,6 +249,8 @@ has candidates (SELFOLDERS-001.2), what a scan of all of them needs, so the scan
 - **Given** a photo equal to a copy that lies in another ticked selection folder, in a hidden folder,
   or in a shared folder
 - **Then** it is not taken as the original; the same photo in the library root's own folder is
+- A hidden original with the same DocumentID or EXIF match does not count, so it does not make the
+  pair ambiguous for step 2 (SELFOLDERS-005)
 
 ### SELFOLDERS-002.14 – The scan job, its counts and passes
 
@@ -471,3 +473,4 @@ has candidates (SELFOLDERS-001.2), what a scan of all of them needs, so the scan
 | 2026-12-26 | The owner's task of 2026-12-26: a background job reads ahead what a scan needs, the page says how far it is, and a chunk loads the rows of its pass only (ADR 0131, SELFOLDERS-002.29 to 002.35) |
 | 2026-12-26 | An over-long EXIF time gives no key, over-long subseconds are cut (002.36) |
 | 2026-12-27 | A scan waits for another request's write instead of failing (002.37) |
+| 2026-12-27 | A hidden original never makes a pair ambiguous, stated as the owner accepted it (002.13) |
