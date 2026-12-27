@@ -181,7 +181,7 @@ final class TrashServiceExpectTest extends TestCase {
 		$this->assertSame([4, 5], $this->trashed);
 	}
 
-	// spec: DELETE-006.14
+	// spec: DELETE-006.15
 	#[DataProvider('rowsOfAPartner')]
 	public function testAJpegThatIsGoneKeepsTheRawOfItsPair(?Flag $flag, bool $keepRaw): void {
 		$nodes = $this->pair(1);
