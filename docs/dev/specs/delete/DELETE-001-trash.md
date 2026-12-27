@@ -53,9 +53,7 @@ pictures. Once every file of a picture passed step 1, the server reads the rows 
 (the files that are not sidecars) in `honeycomb_decisions`, a member without a row counting as
 unflagged without *Keep RAW*. When any of them no longer says so, every file of the picture
 answers `decisionChanged` and none is touched; checking and trashing are one request. A request
-without `expect` is not checked so. The server run of *Remove RAWs* also names the JPEG each RAW
-leaves behind, which must still lie beside it (DELETE-006.14); a request of the endpoint names none
-and is not checked so; its client reads the folder afresh when *Remove RAWs* starts.
+without `expect` is not checked so.
 
 **The JPEG a RAW leaves behind.** With `"expect": "rawRemovable"` the request also names it, in
 `keep`: one list of file ids per picture, in the order of `pictures`, as the server run of *Remove
