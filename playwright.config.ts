@@ -44,6 +44,7 @@ export default defineConfig({
 	],
 	webServer: {
 		command: `scripts/e2e-server.sh ${PORT} ${ADMIN.username} ${ADMIN.password}`,
+		env: { HONEYCOMB_E2E_DATA_IN_MEMORY: '1' },
 		url: `${BASE_URL}/status.php`,
 		timeout: NEXTCLOUD_INSTALL_TIMEOUT_MS,
 		// A server already on the port may serve another worktree's checkout.

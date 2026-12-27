@@ -341,6 +341,27 @@ without changing anything, and moves them to the trash bin only after the user c
 - **When** the user scans the folder
 - **Then** none of these sidecars is listed; `ubersee.xmp`, another name, is
 
+### XMP-009.35 – A busy database never leaves the job locked
+
+- **Given** a read or write of the job, on SQLite with other requests writing at once
+- **When** the database is busy while the job's lock is taken or freed, or the read or write fails
+  and leaves a transaction open
+- **Then** the open transaction is rolled back before the lock is freed, unless it was open before
+  the lock was taken; a busy database is waited out as a held lock is, every 50 ms for at most
+  10 s; a lock that still cannot be freed is logged and the answer stands; the next request reads
+  the job at once. The delete-rejected run (DELETE-005) and an export share this lock
+
+### XMP-009.36 – Reading a job writes nothing
+
+- **Given** no job of any user was ever stored, as at the first open of the app
+- **When** the page asks for the job's status, a job is forgotten, or the background job looks for
+  users with a job
+- **Then** the answer is no job, without creating the folder of the jobs, so it does not fail while
+  another request writes to the database; the first save creates the folder. A process that read
+  before the first save, such as a long-running background worker, finds the job on its next read.
+  A folder that cannot be read, the data directory itself included, is an error, never no job. The
+  delete-rejected run (DELETE-005) is stored the same way
+
 ## Out of scope
 
 - Sidecars whose media file lies in another folder, such as the RAW subfolder of *Separate
@@ -362,3 +383,5 @@ without changing anything, and moves them to the trash bin only after the user c
 | 2026-12-26 | One cron run keeps each user's sidecars in their own trash bin, and a sidecar that reached none answers `failed` (XMP-009.31, .32) |
 | 2026-12-26 | A job the cron run goes on with is attributed to its user in Nextcloud's activity (XMP-009.33) |
 | 2026-12-26 | Names compare ignoring case beyond ASCII too (XMP-009.34); a slow worker keeps its job (XMP-009.27; data-safety review, findings 29 and 30) |
+| 2026-12-26 | A busy database no longer leaves the job locked, which made every later start and status answer 500 (XMP-009.35) |
+| 2026-12-27 | Reading a job no longer creates its folder; on SQLite two such reads at the first open of the app could answer 500 `database is locked` (XMP-009.36) |
