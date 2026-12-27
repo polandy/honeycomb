@@ -12,7 +12,7 @@ const REASONS: Record<string, () => string> = {
 	changed: () => t('honeycomb', 'File changed since the folder was listed'),
 	exists: () => t('honeycomb', 'A file with this name is in the target folder'),
 	source: () => t('honeycomb', 'The name is taken by a photo of this copy, which is never replaced'),
-	notPermitted: () => t('honeycomb', 'You may not create files in the target folder or replace the file'),
+	notPermitted: () => t('honeycomb', 'The photo’s share allows no download, or you may not create or replace files in the target folder'),
 	locked: () => t('honeycomb', 'File is locked (another process is writing to it)'),
 	noTrashBin: () => t('honeycomb', 'The file it would replace has no trash bin on its storage'),
 	tooLarge: () => t('honeycomb', 'The file it would replace is larger than the trash bin allows'),
@@ -43,7 +43,7 @@ export function copyRefusedText(error: CopyRefusedError): string {
 	return (REFUSALS[error.code] ?? (() => t('honeycomb', 'The copy was refused')))()
 }
 
-/** Why a copy did not start: the flag saves before it did not answer in time (MOVE-006.37). */
+/** Why a copy did not start: the flag saves before it did not answer in time (MOVE-006.38). */
 export function copyWaitsText(): string {
 	return t('honeycomb', 'Your flags are still saving, so nothing was copied. Try again in a moment.')
 }

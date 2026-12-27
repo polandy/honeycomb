@@ -74,7 +74,7 @@ describe('useAppCopy', () => {
 		expect(job.actions.value).toContain('retry')
 		expect(flow.retryable(job.job.value)).toBe(true)
 	})
-	// spec: MOVE-006.37
+	// spec: MOVE-006.38
 	it('copies a photo with the sidecar honeycomb created since the folder was listed', async () => {
 		const { flow, deps } = appCopy()
 		deps.api.probe.mockResolvedValue(PROBE)
