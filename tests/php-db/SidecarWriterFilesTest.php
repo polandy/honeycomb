@@ -227,7 +227,7 @@ final class SidecarWriterFilesTest extends DbTestCase {
 
 	/**
 	 * @param list<array<string, mixed>> $sidecars
-	 * @return list<array{result: SidecarResult, fileId?: int, etag?: string, size?: int|float, mtime?: int}>
+	 * @return list<array{result: SidecarResult, fileId?: int, etag?: string, size?: int|float, mtime?: int, recorded?: list<int>}>
 	 */
 	private function save(array $sidecars): array {
 		$user = $this->users->get($this->uid);
