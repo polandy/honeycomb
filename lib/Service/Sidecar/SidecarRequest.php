@@ -18,6 +18,8 @@ use OCA\Honeycomb\Service\Stats\StatsItemCounts;
 final class SidecarRequest {
 	/** The counts a sidecar item may carry (STATS-001.36). */
 	private const array COUNTS = [StatsMetric::RatingsSet, StatsMetric::ColourLabelsSet, StatsMetric::TagsSet];
+	/** The most photos a sidecar belongs to: the RAW and the JPEG of a pair. */
+	private const int MAX_MEMBERS = 2;
 
 	/**
 	 * @param array<array-key, mixed> $fileIds
@@ -59,17 +61,29 @@ final class SidecarRequest {
 		}
 		$bytes = self::bytes($sidecar['content'] ?? null);
 		$counts = StatsItemCounts::parse($sidecar['counts'] ?? null, self::COUNTS);
+		$members = self::members($sidecar['members'] ?? []);
 		if (isset($sidecar['fileId']) === isset($sidecar['path'])) {
 			throw InvalidRequestException::because(Reason::Conflict, 'Each sidecar names either a file id or a path');
 		}
 		if (isset($sidecar['path'])) {
-			return new NewSidecar(self::path($sidecar['path']), $bytes, $counts);
+			return new NewSidecar(self::path($sidecar['path']), $bytes, $counts, $members);
 		}
 		['fileId' => $fileId, 'etag' => $etag, 'size' => $size, 'foreign' => $foreign] = $sidecar + ['etag' => null, 'size' => null, 'foreign' => false];
 		if (!is_int($fileId) || $fileId < 1 || !is_string($etag) || $etag === '' || !is_int($size) || $size < 0 || !is_bool($foreign)) {
 			throw InvalidRequestException::because(Reason::BadValue, 'An existing sidecar needs its file id, ETag and size, and foreign is true or false');
 		}
-		return new ExistingSidecar($fileId, $etag, $size, $bytes, $counts, $foreign);
+		return new ExistingSidecar($fileId, $etag, $size, $bytes, $counts, $foreign, $members);
+	}
+
+	/**
+	 * @return list<int>
+	 * @throws InvalidRequestException
+	 */
+	private static function members(mixed $members): array {
+		if (!is_array($members)) {
+			throw InvalidRequestException::because(Reason::NotAList, 'The members must be a list of file ids');
+		}
+		return FileIds::eachOnce(FileIds::parse($members, self::MAX_MEMBERS));
 	}
 
 	/** @throws InvalidRequestException */

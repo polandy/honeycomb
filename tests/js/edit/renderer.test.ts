@@ -356,6 +356,47 @@ describe('a device with a small drawing buffer', () => {
 	})
 })
 
+describe('an area of the picture', () => {
+	const AREA = { left: 1, top: 0, width: 2, height: 1 }
+
+	// spec: EDIT-008.10
+	it('is drawn on a canvas of its own size, through the viewport of the whole picture', () => {
+		const { fake, renderer } = rendererWith()
+		renderer.setSource(sourceOf())
+		renderer.draw(EXPOSED, viewOf())
+		renderer.draw(EXPOSED, viewOf(), { area: AREA })
+
+		expect([fake.canvas.width, fake.canvas.height]).toEqual([2, 1])
+		expect(fake.viewports).toEqual([[0, 0, 4, 2], [-1, -1, 4, 2]])
+		expect(fake.draws[1]).toEqual(fake.draws[0])
+		expect(renderer.readRgba()).toMatchObject({ width: 2, height: 1 })
+		expect(renderer.readPixels()).toMatchObject({ width: 2, height: 1 })
+	})
+
+	it('keeps the unedited part of the split where it is on the whole picture', () => {
+		const { fake, renderer } = rendererWith()
+		renderer.setSource(sourceOf())
+		renderer.draw(EXPOSED, viewOf(), { area: AREA, split: { left: 2, top: 0, width: 2, height: 2 } })
+
+		expect(fake.scissors).toEqual([null, [1, -1, 2, 2]])
+	})
+
+	// spec: EDIT-008.4
+	it.each([
+		['whole where it fits', {}, { width: 7728, height: 5152 }],
+		['halved along its longer edge under an area cap', { maxDrawingArea: 5760 ** 2 }, { width: 3864, height: 5152 }],
+		['halved until both edges fit', { maxDrawing: 3000 }, { width: 1932, height: 2576 }],
+	])('is %s', (_what, faults, tile) => {
+		const { renderer } = rendererWith(faults)
+
+		expect(renderer.tileOf({ width: 7728, height: 5152 })).toEqual(tile)
+	})
+
+	it('fails loud where the device draws no pixel at all', () => {
+		expect(() => rendererWith({ maxDrawing: 0 }).renderer.tileOf(PHOTO)).toThrow(TextureTooLargeError)
+	})
+})
+
 describe('dispose', () => {
 	it('leaves nothing alive after 50 renderers', () => {
 		for (let round = 0; round < 50; round += 1) {
@@ -476,6 +517,47 @@ describe('a device with small textures', () => {
 		expect([...fake.textures]).toEqual(textures)
 		renderer.draw(NEUTRAL, viewOf())
 		expect(fake.draws).toHaveLength(1)
+	})
+})
+
+describe('an area of the picture', () => {
+	const AREA = { left: 1, top: 0, width: 2, height: 1 }
+
+	// spec: EDIT-008.10
+	it('is drawn on a canvas of its own size, through the viewport of the whole picture', () => {
+		const { fake, renderer } = rendererWith()
+		renderer.setSource(sourceOf())
+		renderer.draw(EXPOSED, viewOf())
+		renderer.draw(EXPOSED, viewOf(), { area: AREA })
+
+		expect([fake.canvas.width, fake.canvas.height]).toEqual([2, 1])
+		expect(fake.viewports).toEqual([[0, 0, 4, 2], [-1, -1, 4, 2]])
+		expect(fake.draws[1]).toEqual(fake.draws[0])
+		expect(renderer.readRgba()).toMatchObject({ width: 2, height: 1 })
+		expect(renderer.readPixels()).toMatchObject({ width: 2, height: 1 })
+	})
+
+	it('keeps the unedited part of the split where it is on the whole picture', () => {
+		const { fake, renderer } = rendererWith()
+		renderer.setSource(sourceOf())
+		renderer.draw(EXPOSED, viewOf(), { area: AREA, split: { left: 2, top: 0, width: 2, height: 2 } })
+
+		expect(fake.scissors).toEqual([null, [1, -1, 2, 2]])
+	})
+
+	// spec: EDIT-008.4
+	it.each([
+		['whole where it fits', {}, { width: 7728, height: 5152 }],
+		['halved along its longer edge under an area cap', { maxDrawingArea: 5760 ** 2 }, { width: 3864, height: 5152 }],
+		['halved until both edges fit', { maxDrawing: 3000 }, { width: 1932, height: 2576 }],
+	])('is %s', (_what, faults, tile) => {
+		const { renderer } = rendererWith(faults)
+
+		expect(renderer.tileOf({ width: 7728, height: 5152 })).toEqual(tile)
+	})
+
+	it('fails loud where the device draws no pixel at all', () => {
+		expect(() => rendererWith({ maxDrawing: 0 }).renderer.tileOf(PHOTO)).toThrow(TextureTooLargeError)
 	})
 })
 
