@@ -168,6 +168,7 @@ describe('DeleteReport', () => {
 		expect(wrapper.findAll('.trash-files__row').map((row) => row.text())).toEqual([
 			'JPGB/IMG_2.JPGNo longer rejected1 kB',
 		])
+		expect(wrapper.text()).toContain('A skipped photo stays in the grid for the reason listed with it. Reload the folder to see its current state.')
 		expect(wrapper.findComponent(ConfirmDialog).props('confirmBlocked')).toBe('No file failed')
 	})
 })

@@ -316,3 +316,4 @@ just before, the last copy is never removed and everything can be restored.
 | 2026-12-20 | The report lists each file that did not move with its reason; the loupe's group view removes copies through this cleanup (LOUPE-005, loupe step L6) |
 | 2026-12-26 | One cleanup request of a user at a time (.22; data-safety review, finding 18) |
 | 2026-12-26 | A `trashed` copy of any tag run releases a selection folder, not only of the latest, and only once no matched copy in it waits (DUPLICATES-006.14, ADR 0130) |
+| 2026-12-26 | One cleanup request of a user at a time (.22; data-safety review, finding 18) |
