@@ -23,7 +23,9 @@ The order matters, because GitHub merges a pull request without a check that is 
 3. Only then set `FULL_AT_TURN`, to `release` or to `true`.
 
 With `true`, check on the first pull request that `full set` from the push to `fanin/full` satisfies
-the required check. If it does not, delete the variable: every run is full again.
+the required check. If it does not, delete the variable: every run is full again. On the way back from
+`true`, keep `full set` required after the variable is deleted until the open pull requests have run
+again.
 
 ### The costly jobs
 

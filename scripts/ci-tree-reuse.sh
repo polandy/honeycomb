@@ -37,6 +37,16 @@ checks_silent() {
   for name in "${CHECKS[@]}"; do case $(check_of "$1" "$name") in "done success" | none) ;; *) return 1 ;; esac; done
 }
 
+# jq: the newest of a list of runs, only when every one finished and the newest succeeded; a re-run keeps its id, so the start decides.
+NEWEST_SUCCESS='def newest_success: if all(.[]; .status == "completed" and (.run_started_at | type) == "string")
+  then max_by([.run_started_at, .id]) | select(.conclusion == "success") else empty end;'
+
+# Passes when every CI run of commit $1 finished and the newest succeeded: a run still going lists neither check yet.
+runs_succeeded() {
+  gh api "repos/$repo/actions/workflows/ci.yml/runs?head_sha=$1&per_page=100" 2>/dev/null | jq -e "$NEWEST_SUCCESS"'
+    select(.total_count == (.workflow_runs | length)) | .workflow_runs | newest_success' >/dev/null 2>&1
+}
+
 # Prints the commit object of $1; fails on any API doubt.
 commit_of() {
   gh api "repos/$repo/git/commits/$1" 2>/dev/null | jq -ec 'select(.tree.sha | strings)' 2>/dev/null
@@ -59,7 +69,7 @@ while read -r number head; do
   [ -n "$head_tree" ] || train_allowed=false
   [ "$head_tree" = "$tree" ] || continue
   if ! checks_green "$head"; then
-    checks_silent "$head" || train_allowed=false
+    checks_silent "$head" && runs_succeeded "$head" || train_allowed=false
     continue
   fi
   echo "$CHECK_NAMES passed on pull request #$number ($head), whose head has the tree of $sha" >&2
@@ -68,9 +78,9 @@ done <<<"$pulls"
 
 # The newest push run of this tree on the train decides alone, even after the branch moved on; a fork cannot start a push run here.
 if [ "$train_allowed" = true ]; then
-  head=$(gh api "repos/$repo/actions/workflows/ci.yml/runs?branch=$TRAIN_BRANCH&event=push&per_page=20" 2>/dev/null | jq -r --arg tree "$tree" --arg branch "$TRAIN_BRANCH" '
-    [.workflow_runs[] | select(.event == "push" and .head_branch == $branch and .head_commit.tree_id == $tree)] | max_by(.id)
-    | select(.status == "completed" and .conclusion == "success") | .head_sha' 2>/dev/null)
+  head=$(gh api "repos/$repo/actions/workflows/ci.yml/runs?branch=$TRAIN_BRANCH&event=push&per_page=100" 2>/dev/null | jq -r --arg tree "$tree" --arg branch "$TRAIN_BRANCH" "$NEWEST_SUCCESS"'
+    [.workflow_runs[] | select(.event == "push" and .head_branch == $branch and .head_commit.tree_id == $tree)]
+    | newest_success | .head_sha // empty' 2>/dev/null)
   if [ -n "$head" ] && checks_green "$head"; then
     echo "$CHECK_NAMES passed on the $TRAIN_BRANCH commit $head, which has the tree of $sha" >&2
     exit 0

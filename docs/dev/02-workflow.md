@@ -372,10 +372,11 @@ commit body, word for word. So:
   `CI gate`, `full set`): no e2e. Any other case runs everything as before, on both Nextcloud versions:
   a tree mismatch (a merge commit that differs, a direct push, a squash onto a moved base), a red,
   pending or missing check on the head or the parent, no such commit, or any doubt from the GitHub
-  API. Of the train only the newest push run of that tree counts, among the last 20 runs on
-  `fanin/train`: it must have finished with success. The train is not asked when a pull request head
-  of the same tree has a red, unfinished or unreadable check, or when the tree of a head cannot be
-  read.
+  API. Of the train the newest push run of that tree decides, among the last 100 runs on
+  `fanin/train`: it must have succeeded, and every other run of that tree must have finished. The
+  newest is the one that started last, so a re-run counts as new. The train is not asked when a pull
+  request head of the same tree has a red, unfinished or unreadable check, or a CI run that is still
+  going, or when its newest CI run did not succeed or something about it cannot be read.
 - 2026-12-14: `changed paths` was red on `main` at `a7c213d3`: `ci-tree-reuse.sh` printed its
   message to stdout, which `ci.yml` appends to `GITHUB_OUTPUT` ("Invalid format"). The script now
   writes only to stderr; `scripts/test-ci-tree-reuse.sh` checks it.
