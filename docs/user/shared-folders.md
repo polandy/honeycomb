@@ -46,6 +46,22 @@ A move stays on the storage the photo is on: honeycomb does not move files out o
 shared with you, a group folder or external storage. Such a photo stays where it is with *Not
 moved: the target is outside the shared folder or storage the file is on*.
 
+## Shares without download
+
+When the person who shares a folder has turned *Allow download* off, honeycomb hands out no original
+from it, as the Files app does not:
+
+- **Copy…** leaves these photos where they are and says how many before you start. A copy into
+  another folder of the same share works.
+- **Download** leaves them out and counts them in its message.
+- **Export** makes no copy of these photos, neither into a folder nor as a download, and says why. In
+  a selection the other photos are exported.
+- **The loupe at 100 %** shows Nextcloud's largest preview, so fine detail can be softer than in the
+  original.
+
+If your administrator also forbids viewing without download, honeycomb shows no pictures of such a
+folder.
+
 ## Similarity
 
 Computing the similarity of a folder ahead of the cull ([similarity](similarity.md)) takes only
