@@ -5,8 +5,25 @@ When the costly jobs run, then how CI gets its container images.
 ## The merge turn
 
 The CI workflow (`.github/workflows/ci.yml`) has quick and costly jobs. The repository variable
-`FULL_AT_TURN` decides when the costly ones run. **Until it is exactly `true`, every run starts both
-halves**, as if the variable did not exist: unset, empty, `TRUE` or `1` all count as off.
+`FULL_AT_TURN` decides when the costly ones run:
+
+| Value | Effect |
+|---|---|
+| unset, or anything not listed here (`TRUE`, `1`, ...) | every run is full, the release pull request too |
+| `release` | only the release pull request runs light; every other run is full |
+| `true` | an ordinary pull request runs the quick jobs only, the costly ones run on a push to `fanin/full` or `fanin/train`; the release pull request runs light |
+
+### Switch it on
+
+The order matters, because GitHub merges a pull request without a check that is not required:
+
+1. Merge the change that adds `full set`. The variable is unset, so nothing runs less than before.
+2. Require `full set` next to `CI gate` in the ruleset of `main`. Every full run reports both. The name
+   `full set (at the merge turn)` never belongs in the ruleset.
+3. Only then set `FULL_AT_TURN`, to `release` or to `true`.
+
+With `true`, check on the first pull request that `full set` from the push to `fanin/full` satisfies
+the required check. If it does not, delete the variable: every run is full again.
 
 ### The costly jobs
 
@@ -21,58 +38,57 @@ Every other job is quick and stays on every push.
 
 ### Which run starts what
 
-| Run | Switch off | Switch on |
-|---|---|---|
-| Pull request of this repository | quick and costly | quick |
-| Pull request of a fork | quick and costly | quick and costly |
-| Release pull request | light, all on a re-run ([`releasing.md`](releasing.md)) | the same |
-| Push to `fanin/full` | quick and costly | costly |
-| Push to `fanin/train` | quick and costly | quick and costly |
-| Push to `main`, nightly, manual | quick and costly, or reuse on `main` ([§2.6](02-workflow.md)) | the same |
+| Run | unset | `release` | `true` |
+|---|---|---|---|
+| Pull request of this repository | full | full | quick jobs |
+| Pull request of a fork | full | full | full |
+| Release pull request, first attempt | full | light | light |
+| Release pull request, re-run | full | full | full |
+| Push to `fanin/full` or `fanin/train` | full | full | full |
+| Push to `main`, nightly, manual | full, or reuse on `main` ([§2.6](02-workflow.md)) | the same | the same |
 
-`fanin/full` takes the head of one pull request at its merge turn, `fanin/train` a commit that joins
-several. Each ref has one run at a time; a newer push cancels the older one. GitHub gives a fork's run
-no repository variables, and `scripts/ci-turn.sh` also checks that the head is from this repository.
+"Full" is every quick and costly job whose paths changed. `fanin/full` takes the head of one pull
+request at its merge turn, `fanin/train` a commit that joins several. Each ref has one run at a time;
+a newer push cancels the older one. GitHub gives a fork's run no repository variables, and
+`scripts/ci-turn.sh` also checks that the head is from this repository.
 
-- **Changed paths.** With the switch on, a push to `fanin/full` skips a costly job whose paths did not
-  change since the merge base with `main`, as a pull request run does. The list comes from the
-  compare API; an error, an empty list or 300 files (the most the API lists) runs everything.
-  `fanin/train` never skips by path.
+- **The release pull request** is only the branch `release-please--branches--main--components--honeycomb`
+  of this repository, opened by `polandy-release[bot]`. Any other pull request from a branch that
+  starts with `release-please--` runs everything, on both Nextcloud versions.
+- **Changed paths.** With `true`, a push to `fanin/full` skips a job whose paths did not change since
+  the merge base with `main`, as a pull request run does. The list comes from the compare API; an
+  error, an empty list or 300 files (the most the API lists) runs everything. `fanin/train` never
+  skips by path.
+- **The quick jobs run again on `fanin/full`.** Its checks are the newest of their name on the pull
+  request's head, so a skipped one would hide a red or unfinished one of the pull request run.
+  `Convention gates` runs its pull request steps there too, against `main`. `commit-order.sh` sees the
+  branch name `fanin/full` there, so a Dependabot head has no exemption from it.
 - **Nextcloud versions.** Both refs run the e2e on the oldest and the newest Nextcloud.
 
 ### The two summary checks
 
-- **`CI gate`** judges the jobs of its run. In a pull request run with the switch on these are the
-  quick jobs, and its output says that the full set did not run.
-- **`full set`** (`scripts/ci-full-set.sh`) needs every costly job and always runs. It is green only
-  when each one succeeded on this commit, or was skipped for a reason the script checks: the run
-  reads changed paths and none of that job changed, or `main` reuses a proven tree. Anything else is
-  red: a failed, cancelled or unexplained skipped job, failed changed paths, the light release run.
+- **`CI gate`** judges the jobs of its run. When a pull request run leaves the costly jobs out, its
+  output says that the full set did not run.
+- **`full set`** (`scripts/ci-full-set.sh`) needs every other job, quick and costly, and always runs.
+  It is green only when each one succeeded on this commit, or was skipped for a reason the script
+  checks: the run reads changed paths and none of that job changed, or `main` reuses a proven tree.
+  Workflow lint, REUSE lint and Convention gates may never be skipped. Anything else is red: a
+  failed, cancelled or unexplained skipped job, failed changed paths, the light release run.
 
 GitHub counts a skipped required check as passed, and a red check can keep a pull request blocked
-after a green one of the same name (release pull request #973). So a run that leaves out one half
-reports under another name: `full set (at the merge turn)` in a pull request run with the switch
-on, and `CI gate (quick jobs not run)` on `fanin/full`. The real name is then missing on the
-commit, and a required check that is missing blocks the merge until the merge turn reports it.
+after a green one of the same name (release pull request #973). So a pull request run that leaves out
+the costly jobs reports as `full set (at the merge turn)`. The name `full set` is then missing on the
+commit, and a missing required check blocks the merge until the merge turn reports it.
 
-`scripts/test-ci-full-set.sh` plays whole runs of `ci.yml` with its own conditions and names, and fails
-when a check named `full set` is green or skipped without the costly jobs.
+`scripts/test-ci-full-set.sh` plays whole runs of `ci.yml` with its own conditions and names, and
+fails when a check named `full set` is green or skipped without the jobs behind it.
 
 ### Who reads the checks
 
 Main reuse (`scripts/ci-tree-reuse.sh`) and the release gate (`scripts/release-gate.sh`) accept a
 commit only with a green `CI gate` **and** a green `full set`. Dependabot auto-merge
-(`scripts/main-requires-gate.sh`) needs a rule on `main` for `CI gate` and, with the switch on, for
-`full set` too.
-
-### Switch it on
-
-1. Require both `CI gate` and `full set` in the ruleset of `main`. With the switch off every pull
-   request run reports both. The names in brackets above never belong in the ruleset.
-2. Set the variable `FULL_AT_TURN` to `true`.
-3. On the first pull request, check that `full set` from the push to `fanin/full` satisfies the
-   required check of the pull request. If it does not, delete the variable: everything runs on every
-   push again.
+(`scripts/main-requires-gate.sh`) needs a rule on `main` for `CI gate` and, with `true`, for `full set`
+too; without them it stays off.
 
 ## CI images
 

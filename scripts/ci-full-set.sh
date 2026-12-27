@@ -1,19 +1,33 @@
 #!/usr/bin/env bash
 # SPDX-FileCopyrightText: 2026 honeycomb contributors
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Verdict of the check `full set`: passes only when every costly job succeeded, or was skipped for a reason checked here (docs/dev/ci.md).
+# Verdict of the check `full set` from NEEDS, the `needs` context as JSON: passes only when every job, quick and costly,
+# succeeded, or was skipped for a reason checked here (docs/dev/ci.md).
 set -uo pipefail
 
 FULL_REF=refs/heads/fanin/full
 MAIN_REF=refs/heads/main
 : "${EVENT:?}" "${REF:?}"
 
+# Job -> the group of changed paths it belongs to; `always` has none and may never be skipped.
+declare -A GROUP=(
+  [workflows]=always [reuse]=always [conventions]=always [markdown]=markdown
+  [php]=php [php-coverage]=php [php-db]=php
+  [typescript-static]=ts [typescript-tests]=ts [typescript]=ts [xmp-interop]=ts
+  [e2e]=app [package-install]=app [mutation-safety-php]=safety [mutation-safety-ts]=safety
+)
+
 red() { echo "$1"; exit 1; }
 
-[ "${CHANGES:-}" = success ] || red "the job changed paths is '${CHANGES:-}', so nothing says which costly jobs are needed"
-[ "${LIGHT:-}" != true ] || red "the full set did not run; start it with: gh run rerun ${RUN_ID:?}"
+declare -A result=() output=()
+while read -r kind key value; do
+  case $kind in result) result[$key]=$value ;; output) output[$key]=$value ;; esac
+done < <(jq -r '(to_entries[] | "result \(.key) \(.value.result)"), (.changes.outputs // {} | to_entries[] | "output \(.key) \(.value)")' <<<"${NEEDS:-}")
 
-case "${COSTLY:-}" in
+[ "${result[changes]:-}" = success ] || red "the job changed paths is '${result[changes]:-}', so nothing says which jobs are needed"
+[ "${output[light]:-}" != true ] || red "the full set did not run; start it with: gh run rerun ${RUN_ID:?}"
+
+case "${output[costly]:-}" in
   true) ;;
   false)
     [ "$EVENT" = pull_request ] || red "only a pull request may put the costly jobs off, not $EVENT"
@@ -24,26 +38,23 @@ case "${COSTLY:-}" in
   *) red "nothing says whether the costly jobs run" ;;
 esac
 
-if [ "$EVENT" = push ] && [ "$REF" = "$MAIN_REF" ] && [ "${REUSE:-}" = true ]; then
-  echo "reused: the same tree passed the full set before"
-  exit 0
-fi
-
-# Only these runs read changed paths; every other one needs every costly job.
-by_paths=false
-if [ "$EVENT" = pull_request ] || { [ "$EVENT" = push ] && [ "$REF" = "$FULL_REF" ]; }; then by_paths=true; fi
+# Only these runs read changed paths; every other one needs every job, unless main reuses a proven tree.
+by_paths=false reused=false
+case "$EVENT $REF" in
+  "pull_request "* | "push $FULL_REF") by_paths=true ;;
+  "push $MAIN_REF") [ "${output[reuse]:-}" != true ] || reused=true ;;
+esac
 
 failed=0
-# judge <job> <result> <whether its paths changed>
-judge() {
-  if [ "$2" = success ]; then echo "$1: success"
-  elif [ "$2" = skipped ] && [ "$by_paths" = true ] && [ "$3" = false ]; then echo "$1: not needed, no path of it changed"
-  else echo "$1 is '$2', want 'success'"; failed=1; fi
-}
-judge e2e "${E2E:-}" "${APP:-}"
-judge package-install "${PACKAGE_INSTALL:-}" "${APP:-}"
-judge php-db "${PHP_DB:-}" "${PHP:-}"
-judge mutation-safety-php "${MUTATION_SAFETY_PHP:-}" "${SAFETY:-}"
-judge mutation-safety-ts "${MUTATION_SAFETY_TS:-}" "${SAFETY:-}"
+for job in "${!result[@]}"; do
+  [ "$job" = changes ] || [ -n "${GROUP[$job]:-}" ] || { echo "$job has no group in this script"; failed=1; }
+done
+for job in "${!GROUP[@]}"; do
+  group=${GROUP[$job]} got=${result[$job]:-}
+  if [ "$got" = success ]; then echo "$job: success"
+  elif [ "$got" = skipped ] && [ "$group" != always ] && [ "$reused" = true ]; then echo "$job: reused, the same tree passed before"
+  elif [ "$got" = skipped ] && [ "$by_paths" = true ] && [ "${output[$group]:-}" = false ]; then echo "$job: not needed, no path of it changed"
+  else echo "$job is '$got', want 'success'"; failed=1; fi
+done
 [ "$failed" = 0 ] || red "the full set is not complete"
-echo "every costly job succeeded or was not needed"
+echo "every job of the full set succeeded or was not needed"

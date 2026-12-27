@@ -123,9 +123,9 @@ job changes | sed '1,/^        run: |$/d' | sed 's/^          //' >"$work/change
 
 # Every play reads the same lines, so they are read once.
 declare -A OUT RESULT IF ENV_LINES NEEDS NAME
-for name in $jobs; do IF[$name]=$(field "$name" if); done
+for name in $jobs; do IF[$name]=$(field "$name" if) NEEDS[$name]=$(field "$name" needs | tr -d '[],'); done
 for name in gate full-set; do
-  NAME[$name]=$(field "$name" name) NEEDS[$name]=$(field "$name" needs | tr -d '[],')
+  NAME[$name]=$(field "$name" name)
   ENV_LINES[$name]=$(job "$name" | sed -nE 's/^          ([A-Z_0-9]+: .*)$/\1/p')
 done
 quick_jobs=$(grep -vxE "changes|gate|full-set|nightly-issue|${COSTLY// /|}" <<<"$jobs")
@@ -186,7 +186,7 @@ play() {
   for name in $quick_jobs $COSTLY; do
     condition=${IF[$name]}
     RESULT[$name]=skipped
-    if [[ $condition == *'always()'* || ${RESULT[changes]} = success ]] && { [ -z "$condition" ] || eval "[[ $(expand "$condition") ]]"; }; then RESULT[$name]=success; fi
+    if [[ $condition == *'always()'* || ${RESULT[changes]} = success || -z ${NEEDS[$name]} ]] && { [ -z "$condition" ] || eval "[[ $(expand "$condition") ]]"; }; then RESULT[$name]=success; fi
     [ "${BROKEN%%=*}" != "$name" ] || RESULT[$name]=${BROKEN#*=}
   done
   for name in $quick_jobs; do [ "${RESULT[$name]}" = skipped ] || { ran_quick+=" $name"; count_quick=$((count_quick + 1)); }; done

@@ -327,10 +327,11 @@ commit body, word for word. So:
 
 ## 2.6 CI and review
 
-- **The costly jobs can wait for the merge turn.** The e2e, `php-db`, `package-install` and the two
-  mutation floors end in the check `full set`. While the repository variable `FULL_AT_TURN` is not
-  `true`, they run on every push; with `true` they run on a push to `fanin/full` or `fanin/train`
-  instead of a pull request run, and the merge needs `CI gate` and `full set` ([`ci.md`](ci.md)).
+- **The costly jobs can wait for the merge turn.** Every run ends in two checks: `CI gate` and
+  `full set`, which proves every quick and costly job (e2e, `php-db`, `package-install`, the two
+  mutation floors). While the repository variable `FULL_AT_TURN` is unset, every run is full. With
+  `true` the costly jobs run on a push to `fanin/full` or `fanin/train` instead of a pull request run,
+  and the merge needs both checks. The values and the order to switch on: [`ci.md`](ci.md).
 - Jobs whose paths a pull request does not touch are skipped (`scripts/ci-changes.sh`); the
   required check is `CI gate`, which treats a skip as passed. Every PHP path, tests and
   config included, runs the full e2e matrix (owner 2026-12-07). Decisions: `adr/README.md`.
@@ -349,17 +350,19 @@ commit body, word for word. So:
   gate alone would pass a skip. The shard count is the length of the `shard` list in `ci.yml`.
   `scripts/test-ci-typescript.sh` checks the wiring, and that the gate needs every job.
 - `CI gate` (`scripts/ci-gate.sh`) fails when the e2e job did not succeed, except on a pull
-  request that touches no app path, on a push to `main` that reuses an earlier run, and in a run
-  that starts only one half of the jobs ([`ci.md`](ci.md)).
+  request that touches no app path, on a push to `main` that reuses an earlier run, on a push to
+  `fanin/full` that touches no app path, and in a pull request run that leaves the costly jobs to
+  the merge turn ([`ci.md`](ci.md)).
 - **A red nightly run opens an issue.** The job `nightly run issue` (scheduled runs only, the one
   job with `issues: write`) runs `scripts/nightly-issue.sh`: when `CI gate` did not succeed it
   opens the issue *Nightly CI run failed* (label `nightly-red`), or comments on the open one, with
   the run link, the commit and the failed jobs; the next green nightly run comments and closes it.
   A `gh` error turns the job red. The nightly run has its own concurrency group, so a push to
   `main` cannot cancel it while it waits.
-- **The release pull request runs light.** On the first attempt of its `pull_request` run only the
-  cheap jobs run and `CI gate` and `full set` are red; the full set runs by `gh run rerun <run id>`
-  of that run when a release is wanted ([`releasing.md`](releasing.md)).
+- **The release pull request can run light.** With `FULL_AT_TURN` set to `release` or `true`, the first
+  attempt of its `pull_request` run has only the cheap jobs, and `CI gate` and `full set` are red; the
+  full set runs by `gh run rerun <run id>` of that run when a release is wanted
+  ([`releasing.md`](releasing.md)). While the variable is unset, every attempt is full.
 - **A push to `main` reuses its pull request's run** when `scripts/ci-tree-reuse.sh` finds that the
   merged pull request's head, or one of the last 20 commits pushed to `fanin/train`, has the
   commit's exact tree with a green `CI gate` and a green `full set`, and the parent commit on `main`

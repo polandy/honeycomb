@@ -4,12 +4,15 @@ For the maintainer. How a release becomes a tarball on GitHub and in the Nextclo
 
 ## The full run of the release pull request
 
-The release pull request is rebuilt after every merge to `main`, so the first attempt of its
-`pull_request` run is light: changed paths, workflow lint, REUSE lint, markdownlint, Convention
-gates, `CI gate` and `full set`. Both checks are then **red** on purpose ("the full set did not
-run"): a green `full set` always means that every costly job ran or was not needed
-([`ci.md`](ci.md)). Only a `release-please--` branch of this repository runs light; a fork's branch
-of that name runs every job group on both Nextcloud versions.
+The release pull request is rebuilt after every merge to `main`. The repository variable
+`FULL_AT_TURN` decides what its `pull_request` run does ([`ci.md`](ci.md)): while it is unset, every
+attempt runs every job group on both Nextcloud versions. With `release` or `true` the first attempt
+is light: changed paths, workflow lint, REUSE lint, markdownlint, Convention gates, `CI gate` and
+`full set`. Both checks are then **red** on purpose ("the full set did not run"): a green `full set`
+always means that every job ran or was not needed. Only the branch
+`release-please--branches--main--components--honeycomb` of this repository, opened by
+`polandy-release[bot]`, runs light; any other branch that starts with `release-please--`, a fork's
+included, runs every job group on both Nextcloud versions.
 
 When a release is wanted, re-run the light run, all jobs, and merge once it is green. The red
 `CI gate` names the command with the run id, and this finds it too:
@@ -21,8 +24,8 @@ gh run rerun <run id>
 ```
 
 A second or later attempt runs every job group on both the oldest and the newest Nextcloud, and its
-`CI gate` and `full set` replace the red ones on the pull request. This is the same with
-`FULL_AT_TURN` on: the release pull request never waits for the merge turn. Do not pass `--failed`:
+`CI gate` and `full set` replace the red ones on the pull request. The release pull request
+never waits for the merge turn, with `true` neither. Do not pass `--failed`:
 it keeps the light result of `changed paths`, so both checks stay red. A later merge to `main` moves
 the branch: the new head has only the red light checks, so re-run its run. A problem that only the
 version-bump tree has (changelog, version files, release fixture) shows in this run, not after each
