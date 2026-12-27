@@ -335,6 +335,15 @@ without changing anything, and moves them to the trash bin only after the user c
   10 s; a lock that still cannot be freed is logged and the answer stands; the next request reads
   the job at once. The delete-rejected run (DELETE-005) and an export share this lock
 
+### XMP-009.34 – Reading a job writes nothing
+
+- **Given** no job of any user was ever stored, as at the first open of the app
+- **When** the page asks for the job's status, a job is forgotten, or the background job looks for
+  users with a job
+- **Then** the answer is no job, without creating the folder of the jobs, so it does not fail while
+  another request writes to the database; the first save creates the folder. The delete-rejected
+  run (DELETE-005) is stored the same way
+
 ## Out of scope
 
 - Sidecars whose media file lies in another folder, such as the RAW subfolder of *Separate
@@ -355,3 +364,4 @@ without changing anything, and moves them to the trash bin only after the user c
 | 2026-12-17 | A large start goes in parts of at most 16 KiB (XMP-009.25; prod 0.13.0: a large start never reached Nextcloud, DELETE-005.53) |
 | 2026-12-26 | One cron run keeps each user's sidecars in their own trash bin, and a sidecar that reached none answers `failed` (XMP-009.31, .32) |
 | 2026-12-26 | A busy database no longer leaves the job locked, which made every later start and status answer 500 (XMP-009.33) |
+| 2026-12-27 | Reading a job no longer creates its folder; on SQLite two such reads at the first open of the app could answer 500 `database is locked` (XMP-009.34) |
