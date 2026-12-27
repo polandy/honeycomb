@@ -55,6 +55,12 @@ paths one-file true "$full" "$one" docs/a.md
 paths renamed-file true "$full" '{"files":[{"filename":"docs/a.md","previous_filename":"lib/A.php"}]}' $'docs/a.md\nlib/A.php'
 paths most-files-the-api-tells-apart true "$full" "$(files 299)" "$(seq -f 'docs/%g.md' 0 298)"
 paths list-at-the-api-limit true "$full" "$(files 300)" ""
+# The release version changed: a release head never skips a group.
+manifest='{"filename":".release-please-manifest.json"}'
+paths release-manifest true "$full" "{\"files\":[{\"filename\":\"docs/a.md\"},$manifest]}" ""
+paths release-manifest-alone true "$full" "{\"files\":[$manifest]}" ""
+paths release-manifest-renamed true "$full" '{"files":[{"filename":"docs/a.json","previous_filename":".release-please-manifest.json"}]}' ""
+paths release-config-is-no-release true "$full" '{"files":[{"filename":"release-please-config.json"}]}' release-please-config.json
 paths no-files true "$full" '{"files":[]}' ""
 paths no-file-list true "$full" '{"message":"Not Found"}' ""
 paths garbage true "$full" 'not json' ""
