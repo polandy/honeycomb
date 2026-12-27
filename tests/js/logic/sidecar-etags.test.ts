@@ -62,6 +62,14 @@ describe('withMembers', () => {
 		expect(withMembers([orphan])).toEqual([orphan])
 		expect(withMembers([])).toEqual([])
 	})
+
+	// spec: XMP-003.62
+	it('leaves out a member whose ETag is withheld, and names none when all are', () => {
+		const shared = save(pairWith('/P/IMG_0001.xmp'), '/P/IMG_0001.xmp')
+
+		expect(withMembers([shared], (fileId) => fileId === 1)[0]!.item.members).toEqual([2])
+		expect(withMembers([shared], () => true)).toEqual([shared])
+	})
 })
 
 describe('readEtags', () => {

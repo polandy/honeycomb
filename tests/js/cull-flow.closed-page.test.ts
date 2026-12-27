@@ -62,3 +62,76 @@ describe('useCull: a page closed while a sidecar is written', () => {
 		expect(cull.pendingFlags.value).toBe(0)
 	})
 })
+
+describe('useCull: a sidecar written after a take-over the server did not save', () => {
+	// spec: XMP-003.62
+	it('keeps the pick made elsewhere at the next visit when the photo was rated after the failure', async () => {
+		const server = sidecarServer({ flag: 'rejected' }, [stored(1, 'rejected')])
+		const { save } = server.flags.api
+		server.changeElsewhere({ flag: 'picked' })
+		server.flags.api.save = async () => Promise.reject(new Error('locked'))
+		const first = server.visit()
+		await flushPromises()
+
+		first.cull.decide({ kind: 'rating', rating: 2 }, [first.picture()])
+		await first.sidecars.flush()
+		await flushPromises()
+		expect(server.stated()).toMatchObject({ flag: 'picked', rating: 2 })
+		expect(server.flags.etagSaves.flat()).toEqual([])
+
+		server.flags.api.save = save
+		const second = server.visit()
+		await flushPromises()
+
+		expect(second.shown()).toMatchObject({ flag: 'picked', rating: 2 })
+		expect(server.stated().flag).toBe('picked')
+	})
+
+	// spec: XMP-003.62
+	it('keeps the pick made elsewhere when the photo was rated before the take-over failed', async () => {
+		const server = sidecarServer({ flag: 'rejected' }, [stored(1, 'rejected')])
+		const { save } = server.flags.api
+		server.changeElsewhere({ flag: 'picked' })
+		let fail = () => {}
+		server.flags.api.save = () => new Promise((_, reject) => {
+			fail = () => reject(new Error('locked'))
+		})
+		const first = server.visit()
+		await flushPromises()
+
+		first.cull.decide({ kind: 'rating', rating: 2 }, [first.picture()])
+		await first.sidecars.flush()
+		fail()
+		await flushPromises()
+		expect(server.stated()).toMatchObject({ flag: 'picked', rating: 2 })
+
+		server.flags.api.save = save
+		const second = server.visit()
+		await flushPromises()
+
+		expect(second.shown()).toMatchObject({ flag: 'picked', rating: 2 })
+		expect(server.stated().flag).toBe('picked')
+	})
+
+	// spec: XMP-003.45, XMP-003.62
+	it('names the member again once a flag of the photo was saved', async () => {
+		const server = sidecarServer({ flag: 'rejected' }, [stored(1, 'rejected')])
+		const { save } = server.flags.api
+		server.changeElsewhere({ flag: 'picked' })
+		let locked = true
+		server.flags.api.save = async (items, options) => (locked ? Promise.reject(new Error('locked')) : save(items, options))
+		const { cull, sidecars, picture } = server.visit()
+		await flushPromises()
+		locked = false
+
+		cull.decide({ kind: 'flag', flag: 'unflagged' }, [picture()])
+		await sidecars.flush()
+		await flushPromises()
+		cull.decide({ kind: 'rating', rating: 2 }, [picture()])
+		await sidecars.flush()
+		await flushPromises()
+
+		expect(server.saves.at(-1)!.map(({ members }) => members)).toEqual([[1]])
+		expect(server.flags.etagSaves.at(-1)).toEqual([{ fileId: 1, sidecarEtag: 'E4' }])
+	})
+})
