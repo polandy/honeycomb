@@ -381,6 +381,7 @@ without changing anything, and moves them to the trash bin only after the user c
 | 2026-12-16 | A start without an answer is sent once more (XMP-009.25; prod 0.13.0 on Safari: the start never reached the server) |
 | 2026-12-17 | A large start goes in parts of at most 16 KiB (XMP-009.25; prod 0.13.0: a large start never reached Nextcloud, DELETE-005.53) |
 | 2026-12-26 | One cron run keeps each user's sidecars in their own trash bin, and a sidecar that reached none answers `failed` (XMP-009.31, .32) |
+| 2026-12-26 | Names compare ignoring case beyond ASCII too (XMP-009.34); a slow worker keeps its job (XMP-009.27; data-safety review, findings 29 and 30) |
 | 2026-12-26 | A job the cron run goes on with is attributed to its user in Nextcloud's activity (XMP-009.33) |
 | 2026-12-26 | Names compare ignoring case beyond ASCII too (XMP-009.34); a slow worker keeps its job (XMP-009.27; data-safety review, findings 29 and 30) |
 | 2026-12-26 | A busy database no longer leaves the job locked, which made every later start and status answer 500 (XMP-009.35) |
