@@ -35,13 +35,16 @@ export async function seriesRead(page: Page): Promise<void> {
 /** Waits until the series compare's photo sizes are those of its grid's current size (SERIES-001.27). */
 export async function compareMeasured(compare: Locator): Promise<void> {
 	const grid = compare.locator('ul.series-compare')
-	await expect.poll(() => grid.evaluate((element) => new Promise<boolean>((resolve) => {
+	// Before the first measurement the cards have their fallback size, which may still move the grid's.
+	await expect(grid).toHaveAttribute('data-measured', /x/)
+	const size = await grid.evaluate((element) => new Promise<string>((resolve) => {
 		const observer = new ResizeObserver(([entry]) => {
 			observer.disconnect()
-			resolve((element as HTMLElement).dataset.measured === `${entry!.contentRect.width}x${entry!.contentRect.height}`)
+			resolve(`${entry!.contentRect.width}x${entry!.contentRect.height}`)
 		})
 		observer.observe(element)
-	}))).toBe(true)
+	}))
+	await expect(grid).toHaveAttribute('data-measured', size)
 }
 
 /** Waits until every flag save and sidecar write sent so far has answered, as the save state marks it (XMP-008.22). */
