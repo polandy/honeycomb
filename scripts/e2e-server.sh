@@ -4,7 +4,7 @@
 # Runs a fresh Nextcloud with this checkout as the honeycomb app, in the foreground for Playwright.
 # It runs on the host network, Apache bound to 127.0.0.1:<port>, so no container joins Docker's bridge (docs/dev/02-workflow.md §2.4).
 # Usage: scripts/e2e-server.sh <port> <admin user> <admin password>
-# Env: HONEYCOMB_E2E_NEXTCLOUD=oldest|newest; HONEYCOMB_E2E_IMAGE (CI) runs a tag from scripts/e2e-image.sh without pulling; HONEYCOMB_E2E_KEEP=1 keeps the container; HONEYCOMB_E2E_PRETTY_URLS=1 serves URLs without /index.php.
+# Env: HONEYCOMB_E2E_NEXTCLOUD=oldest|newest; HONEYCOMB_E2E_IMAGE (CI) runs a tag from scripts/e2e-image.sh without pulling; HONEYCOMB_E2E_KEEP=1 keeps the container; HONEYCOMB_E2E_PRETTY_URLS=1 serves URLs without /index.php; HONEYCOMB_E2E_DATA_IN_MEMORY=1 keeps the data directory in memory.
 set -euo pipefail
 cd "$(dirname "$0")/.." || exit 1
 
@@ -51,6 +51,9 @@ fi
 docker rm --force --volumes "$CONTAINER" >/dev/null 2>&1 || true
 KEEP=()
 [ "${HONEYCOMB_E2E_KEEP:-}" = 1 ] && KEEP=(--sig-proxy=false)
+# Each trashed file commits to SQLite several times, so on disk the tests are as slow as the machine's disk (docs/dev/02-workflow.md §2.4).
+DATA=()
+[ "${HONEYCOMB_E2E_DATA_IN_MEMORY:-}" = 1 ] && DATA=(--tmpfs /var/www/html/data:uid=33,gid=33,mode=0770)
 # docker-user-exempt: Nextcloud needs root inside and every checkout mount is :ro
 exec docker run --rm "${KEEP[@]}" --name "$CONTAINER" --network host -e HONEYCOMB_E2E_PORT="$1" -e HONEYCOMB_E2E_STUB_PORT="$(e2e_stub_port "$1")" --label "$(e2e_owner_label)" \
   -e HONEYCOMB_E2E_PRETTY_URLS="${HONEYCOMB_E2E_PRETTY_URLS:-}" -e SQLITE_DATABASE=nextcloud -e NEXTCLOUD_ADMIN_USER="$2" -e NEXTCLOUD_ADMIN_PASSWORD="$3" \
@@ -60,4 +63,4 @@ exec docker run --rm "${KEEP[@]}" --name "$CONTAINER" --network host -e HONEYCOM
   -v "$PWD/tests/e2e/nextcloud/apache/request-timing.conf:/etc/apache2/conf-enabled/honeycomb-request-timing.conf:ro" \
   -v "$PWD/tests/e2e/nextcloud/apache/ports.conf:/etc/apache2/ports.conf:ro" \
   -v "$PWD/tests/e2e/nextcloud/apache/000-default.conf:/etc/apache2/sites-available/000-default.conf:ro" \
-  "${NEXTCLOUD[@]}"
+  "${DATA[@]}" "${NEXTCLOUD[@]}"
