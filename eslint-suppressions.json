@@ -1820,11 +1820,6 @@
       "count": 1
     }
   },
-  "src/selection-folders/components/MoveRunPanel.vue": {
-    "literals/no-magic-string": {
-      "count": 4
-    }
-  },
   "src/selection-folders/components/ScopeScreen.vue": {
     "literals/no-magic-string": {
       "count": 6
@@ -1832,17 +1827,7 @@
   },
   "src/selection-folders/components/SelectionFoldersView.vue": {
     "literals/no-magic-string": {
-      "count": 23
-    }
-  },
-  "src/selection-folders/components/TagRunPanel.vue": {
-    "literals/no-magic-string": {
-      "count": 13
-    }
-  },
-  "src/selection-folders/components/TrashRunPanel.vue": {
-    "literals/no-magic-string": {
-      "count": 4
+      "count": 22
     }
   },
   "src/selection-folders/components/TripMoveConfirm.vue": {
@@ -1872,7 +1857,7 @@
   },
   "src/selection-folders/register.ts": {
     "literals/no-magic-string": {
-      "count": 29
+      "count": 28
     }
   },
   "src/selection-folders/scan-run.ts": {
@@ -1908,11 +1893,6 @@
   "src/selection-folders/trash-run.ts": {
     "literals/no-magic-string": {
       "count": 15
-    }
-  },
-  "src/selection-folders/trip-move-plan.ts": {
-    "literals/no-magic-string": {
-      "count": 1
     }
   },
   "src/selection-folders/trip-tag.ts": {

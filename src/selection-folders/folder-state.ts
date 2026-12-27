@@ -7,7 +7,7 @@ import type { Step1Facts, TrashLines } from './trash-plan.ts'
 import { TRASHED } from './tag-actions.ts'
 import { everTrashed, step1Ended, trashedSinceTagged } from './tag-log.ts'
 import { NO_FACTS, trashPlan } from './trash-plan.ts'
-import { selectionOnlyCount } from './trip-move-plan.ts'
+import { offeredCounts } from './trip-move-plan.ts'
 
 /** What a folder row says besides its photos (SELFOLDERS-006 *Folder states*). */
 export type FolderState
@@ -29,6 +29,8 @@ export interface ResultCard {
 	/** What stays in the folders, by why it stays. */
 	readonly stays: TrashLines
 	readonly selectionOnly: number
+	/** The edited and DNG only copies the move offers. */
+	readonly copies: number
 }
 
 /** The folder as if it were ticked: its state does not depend on the tick. */
@@ -78,6 +80,6 @@ export function resultCard(folders: readonly FolderPreview[], log: TagRun | null
 		trashed: distinct(TRASHED),
 		stayed: done.reduce((sum, preview) => sum + preview.verdicts.length, 0),
 		stays: trashPlan(done.map(asTicked), log, facts).lines,
-		selectionOnly: selectionOnlyCount(folders, log, resolved),
+		...offeredCounts(folders, log, resolved),
 	}
 }

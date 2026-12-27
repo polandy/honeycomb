@@ -162,24 +162,38 @@ Afterwards the preview no longer counts the moved copies. When your admin has sw
 originals*, the button reads "Moving and removing is switched off by your admin" instead, and
 the footer names no next step; the scan and step 1 still work.
 
-## Step 3: move the selection-only photos
+## Step 3: move the photos that stayed
 
 Once step 2 ended for a folder, the result card above the footer reads "Resolved 23 folders" with
 what was tagged, moved to trash and what stayed. A folder whose photos are all edited, DNG only or
 without an original has nothing to trash: it gets there right after step 1, and the card reads "No
 copies to trash in this folder." with what stays and why. Photos that exist only in a selection
 folder (*No original*, also the ones you marked *Not a copy*) are never trashed. If they carry their
-tag, the card offers **Move into trip folders…**. Nothing moves until you confirm, and the move is
-never on by default.
+tag, the card offers **Move into trip folders…**. The edited copies and the copies whose original is
+only a DNG are offered with them, so the selection folder can end up empty. Nothing moves until you
+confirm, and the move is never on by default.
 
 The confirm, a sheet from the bottom on a phone, lists each selection folder with its photos and
 where they go: "96 into Trips/2009 Asia". The target is the deepest folder that holds all of the
 folder's matched originals. A folder without a matched original asks you to **Choose a folder**;
 its photos wait for that choice. **Choose another folder…** changes any line.
 
+Below its line each folder lists its edited and DNG only copies with the picture, the name and why
+the copy stayed. All are ticked; take the tick from a copy to leave it in the selection folder, or
+use the tick beside **Edited** or **DNG only** for all of them. The counts and the button follow.
+Photos without an original always go along; **Exclude** one in the preview to keep it where it is.
+
+An edited copy often has the name of its original. The confirm says how many names are already taken
+in the trip folders; those photos stay where they are. honeycomb renames nothing.
+
+A **DNG only** copy that lands in the same folder as its DNG, with the same name before the
+extension, becomes one pair with it: from then on you rate, tag and delete the two as one photo.
+
+A photo that already had the tag before step 1 is not offered, as honeycomb did not write that tag.
+
 The step runs as the job **Moving photos** with **Stop**, each photo with its sidecars. A name
-already taken in the target is never replaced: that photo stays and is reported "name taken". It
-ends as:
+already taken in the target is never replaced: that photo stays and is reported "name taken". The
+originals are not touched and nothing is deleted. It ends as:
 
 - "Moved 585 photos into their trip folders" with **Undo**, which puts them back where they were;
 - "Moved 580 of 585 photos into their trip folders · 5 stayed", which stays until closed, with the
