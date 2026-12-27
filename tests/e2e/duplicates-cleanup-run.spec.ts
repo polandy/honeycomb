@@ -7,7 +7,7 @@ import { randomUUID } from 'node:crypto'
 import { putSettings, resetViewState } from './cull.ts'
 import { scanAndHash } from './duplicates.ts'
 import { apiHeaders, createFolder, exists, JPEG, upload, withCaptureTime } from './files.ts'
-import { deleteUser, logIn, occ } from './server.ts'
+import { deleteUser, logIn, occ, withoutSampleFiles } from './server.ts'
 import { expectTouchTargets } from './touch-targets.ts'
 
 const APP = '/index.php/apps/honeycomb/'
@@ -30,15 +30,15 @@ function rated(rating: number, label = 'Red') {
 }
 
 test.use({ storageState: { cookies: [], origins: [] } })
+withoutSampleFiles()
 
 let user = { username: '', password: '' }
 test.beforeEach(async ({ page }) => {
 	user = { username: `cleanup-${randomUUID().slice(0, 8)}`, password: `e2e-${randomUUID()}` }
 	occ(['user:add', '--password-from-env', user.username], { OC_PASS: user.password })
-	await logIn(page, user)
-	await page.goto(APP)
+	await logIn(page, user, APP)
 	await resetViewState(page)
-	for (const folder of ['Photos/2020', TRIP, BACKUP]) {
+	for (const folder of ['Photos', 'Photos/2020', TRIP, BACKUP]) {
 		await createFolder(page, folder, user.username)
 	}
 	for (const [name, time] of SHOTS) {

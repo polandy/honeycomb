@@ -8,10 +8,14 @@ declare(strict_types=1);
 namespace OCA\Honeycomb\Tests\Service\Trash;
 
 use OCA\Honeycomb\Service\Trash\AppDataOrphanedTrashJobs;
+use OCP\Files\Folder;
 use OCP\Files\IAppData;
+use OCP\Files\IRootFolder;
+use OCP\Files\Mount\IMountPoint;
 use OCP\Files\NotFoundException;
 use OCP\Files\SimpleFS\ISimpleFile;
 use OCP\Files\SimpleFS\ISimpleFolder;
+use OCP\Files\Storage\IStorage;
 use PHPUnit\Framework\TestCase;
 
 final class AppDataOrphanedTrashJobsTest extends TestCase {
@@ -34,7 +38,16 @@ final class AppDataOrphanedTrashJobsTest extends TestCase {
 			$this->folderExists = true;
 			return $folder;
 		});
-		return new AppDataOrphanedTrashJobs($appData);
+		$storage = $this->createStub(IStorage::class);
+		// A readable data directory without the app data.
+		$storage->method('opendir')->willReturnCallback(static fn () => opendir(__DIR__));
+		$mount = $this->createStub(IMountPoint::class);
+		$mount->method('getStorage')->willReturn($storage);
+		$mount->method('getInternalPath')->willReturnArgument(0);
+		$root = $this->createStub(IRootFolder::class);
+		$root->method('get')->willReturnCallback(fn (): Folder => $this->folderExists ? $this->createStub(Folder::class) : throw new NotFoundException('orphaned-trash-jobs'));
+		$root->method('getMount')->willReturn($mount);
+		return new AppDataOrphanedTrashJobs($appData, $root);
 	}
 
 	private function file(string $name): ISimpleFile {
