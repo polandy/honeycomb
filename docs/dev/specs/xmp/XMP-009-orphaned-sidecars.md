@@ -286,9 +286,10 @@ without changing anything, and moves them to the trash bin only after the user c
 - **Given** a stored job and no page open, or a worker that died while it held the job
 - **When** the background job runs
 - **Then** it moves the job to its end within its time, which the users with a job share equally
-  (`UserRunRound`, DELETE-005.49); a job another worker holds is left alone until that worker's hold runs out, then taken over; a worker that is alive but slow renews its
-  hold after a sidecar once it is 60 s old, so its job is not taken over; a stored job that cannot
-  be read is logged and forgotten, as is the job of a user that no longer exists
+  (`UserRunRound`, DELETE-005.49); a job another worker holds is left alone until that worker's
+  hold runs out, then taken over; a worker that is alive but slow renews its hold after a sidecar
+  once it is 60 s old, so its job is not taken over; a stored job that cannot be read is logged and
+  forgotten, as is the job of a user that no longer exists
 
 ### XMP-009.28 – Stop ends the job after the chunk in flight
 
