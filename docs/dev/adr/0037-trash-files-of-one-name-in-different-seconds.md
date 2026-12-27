@@ -1,7 +1,7 @@
 # 0037 – Trash files of one name in different seconds
 
 - Status: accepted
-- Date: 2026-11-18
+- Date: 2026-11-18, amended 2026-12-06, 2026-12-08 and 2026-12-26
 
 ## Context
 
@@ -51,8 +51,18 @@ The options:
   and may stamp the trash copy later than the request claimed, e.g. on a starved host, so locks
   keyed by the second protected only requests that overlapped (amended 2026-12-06, review 2026-12-02
   B7).
-- Not covered: a file of the same name trashed in the same second in Files, or by the replace of
-  a move (MOVE-002); looking into the trash bin can be added behind `TrashNameSpacing` later.
+- **By trash bin, for every delete** (amended 2026-12-26, data-safety review, finding 16). The lock
+  and the last second are kept per trash bin, not per acting user. Core's `move2trash` puts a file
+  deleted by a share recipient into its owner's trash bin and a copy of the same second into the
+  recipient's, so such a delete takes both, in one order for every request. A Team folder's
+  trash bin belongs to no user; its lock goes by the numeric id of the storage, which several Team
+  folders may share, so they may wait for each other without need. Every delete of honeycomb that
+  reaches a trash bin goes through `TrashNameSpacing`: photos, sidecars, whole folders, the replace
+  of a move or a copy, undone and half-made copies, Immich parts, a half-written export and the
+  empty folders of a failed move; `FileMutationSitesTest` checks each reviewed site. The user id in
+  a lock key is hashed, as core's lock table holds 64 characters.
+- Not covered: a file of the same name trashed in the same second in Files or by another app;
+  looking into the trash bin can be added behind `TrashNameSpacing` later.
 - An upstream fix (a free name instead of the unlink) would let `TrashNameSpacing` go.
 - Without a distributed cache Nextcloud falls back to the local one, shared by one host's PHP
   processes; without any cache only overlapping requests are kept apart.

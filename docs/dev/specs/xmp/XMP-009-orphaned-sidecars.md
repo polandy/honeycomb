@@ -18,7 +18,8 @@ without changing anything, and moves them to the trash bin only after the user c
   video (a `video/` type). Hidden files count as well. The sidecar `<stem>.xmp` belongs to a media
   file whose name is `<stem>` (the digiKam and darktable form, `IMG_0001.CR2.xmp`), whose name
   without its last extension is `<stem>` (the Adobe form, `IMG_0001.xmp`), or, for a darktable
-  duplicate `IMG_0001_01.CR2.xmp`, whose name is `IMG_0001.CR2`. Names compare ignoring case.
+  duplicate `IMG_0001_01.CR2.xmp`, whose name is `IMG_0001.CR2`. Names compare ignoring case,
+  in every alphabet, as the cull does (XMP-009.34).
 - *Orphaned sidecars* is a view of the app that opens from the navigation; the old address
   `/apps/honeycomb/orphaned-sidecars` redirects to it. It
   shows the user's folders to choose one, its subfolders always included, and offers *Whole
@@ -285,8 +286,9 @@ without changing anything, and moves them to the trash bin only after the user c
 - **Given** a stored job and no page open, or a worker that died while it held the job
 - **When** the background job runs
 - **Then** it moves the job to its end within its time; a job another worker holds is left alone
-  until that worker's hold runs out, then taken over; a stored job that cannot be read is logged
-  and forgotten, as is the job of a user that no longer exists
+  until that worker's hold runs out, then taken over; a worker that is alive but slow renews its
+  hold after a sidecar once it is 60 s old, so its job is not taken over; a stored job that cannot
+  be read is logged and forgotten, as is the job of a user that no longer exists
 
 ### XMP-009.28 – Stop ends the job after the chunk in flight
 
@@ -332,6 +334,13 @@ without changing anything, and moves them to the trash bin only after the user c
 - **Then** Nextcloud's activity records each user's sidecars as trashed by that user; the actor is
   named only around that user's step and put back after it, also when it throws (as DELETE-005.57)
 
+### XMP-009.34 – Names compare ignoring case beyond ASCII too
+
+- **Given** a folder with `ÜBERSEE.NEF` and `übersee.xmp`, and `ÉTÉ.JPG` with `été.jpg.xmp` and the
+  darktable duplicate `été_01.jpg.xmp`
+- **When** the user scans the folder
+- **Then** none of these sidecars is listed; `ubersee.xmp`, another name, is
+
 ## Out of scope
 
 - Sidecars whose media file lies in another folder, such as the RAW subfolder of *Separate
@@ -352,3 +361,4 @@ without changing anything, and moves them to the trash bin only after the user c
 | 2026-12-17 | A large start goes in parts of at most 16 KiB (XMP-009.25; prod 0.13.0: a large start never reached Nextcloud, DELETE-005.53) |
 | 2026-12-26 | One cron run keeps each user's sidecars in their own trash bin, and a sidecar that reached none answers `failed` (XMP-009.31, .32) |
 | 2026-12-26 | A job the cron run goes on with is attributed to its user in Nextcloud's activity (XMP-009.33) |
+| 2026-12-26 | Names compare ignoring case beyond ASCII too (XMP-009.34); a slow worker keeps its job (XMP-009.27; data-safety review, findings 29 and 30) |
