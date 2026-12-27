@@ -69,7 +69,7 @@ test('lists at most three recent folder sets under the folder tree on a phone an
 
 	await picker.getByRole('button', { name: /^Show all/ }).click()
 	await expect(rows.nth(3)).toBeVisible()
-	const longRow = picker.locator('.picker-recent-sets__row', { hasText: 'with a very long name' })
+	const longRow = picker.locator('.picker-recent-sets__row', { hasText: folders[3]! })
 	await expect(longRow.locator('.picker-recent-sets__progress')).toBeVisible()
 	const box = (await longRow.boundingBox())!
 	expect(box.x + box.width).toBeLessThanOrEqual(390)
