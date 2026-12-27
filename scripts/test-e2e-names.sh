@@ -63,6 +63,14 @@ PATH="$work/bin:$PATH" DOCKER_LOG="$work/docker-keep.log" XDG_CACHE_HOME="$work/
   scripts/e2e-server.sh 8580 admin secret
 check outlives-playwright 1 "$(grep -c -- "--sig-proxy=false .*--name honeycomb-e2e-8580" "$work/docker-keep.log")"
 
+# Playwright's server keeps its data in memory, so no test waits for the machine's disk; one started by hand, as for the measure scripts, keeps it on disk.
+data_in_memory='--tmpfs /var/www/html/data:uid=33,gid=33,mode=0770'
+check data-on-disk-by-hand 0 "$(grep -c -- '--tmpfs' "$work/docker-8180.log")"
+PATH="$work/bin:$PATH" DOCKER_LOG="$work/docker-memory.log" XDG_CACHE_HOME="$work/cache" HONEYCOMB_E2E_DATA_IN_MEMORY=1 \
+  scripts/e2e-server.sh 8680 admin secret
+check data-in-memory 1 "$(grep -c -- "^run .*$data_in_memory " "$work/docker-memory.log")"
+check playwright-asks-for-memory 1 "$(grep -cE "^\s+env: \{ HONEYCOMB_E2E_DATA_IN_MEMORY: '1' \}," playwright.config.ts)"
+
 # Without a verify.sh run as owner, the script's own process owns the container, which exec keeps.
 PATH="$work/bin:$PATH" DOCKER_LOG="$work/docker-own.log" XDG_CACHE_HOME="$work/cache" \
   env -u HONEYCOMB_E2E_OWNER bash -c 'echo "pid $$" >>"$DOCKER_LOG"; exec scripts/e2e-server.sh 8480 admin secret'
@@ -120,8 +128,9 @@ printf '#!/bin/sh\necho "$(basename "$0") $*" >>"$DOCKER_LOG"\n' >"$work/bin/php
 cp "$work/bin/php" "$work/bin/setsid"
 chmod +x "$work/bin/php" "$work/bin/setsid"
 hook=tests/e2e/nextcloud/post-installation/upstream-stubs.sh
+# The hook starts the stub in the background; the pipe ends only when the stub has written its line too.
 PATH="$work/bin:$PATH" DOCKER_LOG="$work/hook.log" HONEYCOMB_E2E_APP="$PWD" HONEYCOMB_E2E_STUB_PORT=18181 \
-  HONEYCOMB_E2E_CONNECTIONS_FILE="$work/connections.json" sh "$hook"
+  HONEYCOMB_E2E_CONNECTIONS_FILE="$work/connections.json" sh "$hook" | cat
 check stub-listens-on-run-port 1 "$(grep -c -- "^setsid php -q -S 127.0.0.1:18181 $PWD/tests/e2e/upstream/immich.php$" "$work/hook.log")"
 check connections-file-names-stub-port 2 "$(grep -c '"url": "http://127.0.0.1:18181"' "$work/connections.json")"
 check connections-file-fully-substituted 0 "$(grep -c '\${' "$work/connections.json")"

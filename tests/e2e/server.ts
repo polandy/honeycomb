@@ -81,9 +81,19 @@ export function sql(statement: string, params: (number | string)[] = []): void {
 	nextcloudPhp('\\OCP\\Server::get(\\OCP\\IDBConnection::class)->executeStatement($argv[1], json_decode($argv[2]));', [statement, JSON.stringify(params)])
 }
 
-/** Logs `user` in through the login form. */
-export async function logIn(page: Page, user: { username: string, password: string }): Promise<void> {
-	await page.goto('/index.php/login')
+/** Gives the users a spec file creates an empty home, without the 63 MB of sample files Nextcloud copies at the first login; those take seconds and are scanned too. */
+export function withoutSampleFiles(): void {
+	test.beforeAll(() => {
+		occ(['config:system:set', 'skeletondirectory', '--value='])
+	})
+	test.afterAll(() => {
+		occ(['config:system:delete', 'skeletondirectory'])
+	})
+}
+
+/** Logs `user` in through the login form, which opens Nextcloud's default app or the page at the path `landing`. */
+export async function logIn(page: Page, user: { username: string, password: string }, landing?: string): Promise<void> {
+	await page.goto(landing === undefined ? '/index.php/login' : `/index.php/login?redirect_url=${encodeURIComponent(landing)}`)
 	await page.getByLabel('Account name or email').fill(user.username)
 	await page.getByLabel('Password', { exact: true }).fill(user.password)
 	await page.getByRole('button', { name: 'Log in', exact: true }).click()

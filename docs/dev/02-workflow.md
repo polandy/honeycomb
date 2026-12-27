@@ -175,9 +175,19 @@ during a task becomes an issue as above.
 - `scripts/verify.sh` is green locally (the tiered run). CI runs the same tools at the same versions
   and stays the gate. The tiered run keeps every fast check and runs only the affected tests:
   Vitest `--changed origin/main` without the coverage gate, Playwright `--only-changed=origin/main`
-  (spec files the branch touches), no `phpunit db` and no oldest-Nextcloud e2e. The tests of the
+  (spec files the branch touches), no `phpunit db` and no oldest-Nextcloud e2e. eslint reads the
+  whole repository (`eslint (all files)`), because its type-aware rules can turn an unchanged file
+  red. Only when every changed file it reads is a test file (`*.spec.ts`, `*.test.ts`) that no other
+  file imports and that declares no global types, now or on `origin/main`, does it read those alone,
+  untracked ones included (`eslint (changed test files: 3)`); with no changed file to read it is named
+  as skipped. It also reads everything with `--full`, without an `origin/main` to compare with, and
+  when the branch changes what the rules are built from: `eslint.config.mjs`,
+  `eslint-suppressions.json`, `scripts/eslint-rules/`, `docs/dev/lint-rules.md`, a `.gitignore`, a
+  `tsconfig*` or `package*.json`, or `appinfo/info.xml` (its `max-version` selects the removed and
+  deprecated globals). The tests of the
   scripts (`scripts/gate-tests.sh` runs every `scripts/test-*.sh`, one list for CI and verify.sh)
-  run only when the branch touches `scripts/**`, the CI workflow or its actions. Its last lines name
+  run only when the branch touches `scripts/**`, the CI workflow or its actions, or without an
+  `origin/main` to compare with. Its last lines name
   what it skipped (`skipped (CI runs them): ...`). `scripts/verify.sh --full` (or `VERIFY_FULL=1`)
   runs every stage CI runs; use it when a change reaches across features or CI is red for a stage
   the tiered run skips. A green run is recorded per tree hash (working tree, the `origin/main` it
@@ -212,12 +222,27 @@ during a task becomes an issue as above.
   1 GB in one), and a volume that outlives its container fails the run with
   `the e2e container <id> left its volume <name> behind`. The check looks only at the volumes of
   the run's own containers, never at other projects' ones.
+- **The commands.** The whole check is `scripts/verify.sh`. A single test, while working, after
+  `npm ci`, `scripts/php.sh composer install` (PHPUnit) and `npx vite build` (Playwright runs the
+  built app):
+
+  | Test | Command |
+  |---|---|
+  | Vitest | `npx vitest run tests/js/<name>.test.ts` (`-t '<case>'` for one case) |
+  | PHPUnit | `scripts/php.sh vendor/bin/phpunit tests/php/<path>Test.php` (`--filter <method>` for one case) |
+  | Playwright | `npx playwright test tests/e2e/<name>.spec.ts` (`-g '<case>'` for one case) |
+
 - CI never pulls the e2e Nextcloud image live: a stalled Docker Hub layer once ran a shard into
   Playwright's 300 s server timeout before any test ran. `scripts/e2e-image.sh` loads the pinned
   image from an Actions cache keyed by `scripts/nextcloud-images.sh`, tagged by its digest. On a
   miss it pulls once, saves the archive and loads it back, so the server starts from what the
   cache holds; `scripts/e2e-server.sh` runs that tag with `--pull never`
   (`scripts/test-e2e-image.sh`). Local runs keep pulling the pinned image.
+- Playwright's Nextcloud keeps its data directory, with the SQLite database, in memory
+  (`HONEYCOMB_E2E_DATA_IN_MEMORY=1`, set in `playwright.config.ts`). On disk the two large delete
+  cases made 558,000 writes (6.9 GB), in memory 14,000, and the delete of 640 pictures took 38 s
+  instead of 96 s; on a runner with a slow disk a shard ran into the job limit. A server started by
+  hand keeps its data on disk, so the numbers of `scripts/measure-*.sh` stay comparable.
 - The MariaDB and PostgreSQL images of the php-db job are pinned in `scripts/database-images.sh` and
   cached the same way (`scripts/database-image.sh`, keyed by that file); a pull in
   `scripts/database.sh` has 3 attempts of 120 s and exits 75 naming the image
