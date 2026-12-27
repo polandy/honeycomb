@@ -29,4 +29,5 @@ words of the commits, not of the people who use the app.
 
 - A pull request that changes what a person sees adds or rewrites a point.
 - A release with Features and no section is refused, until a `docs(whatsnew):` pull request adds it.
-- The check needs a `node` that runs TypeScript (22.18 or newer).
+- The check asks `node` to strip the types (`--experimental-strip-types`), so it runs on every
+  version `package.json` allows.

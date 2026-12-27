@@ -57,6 +57,9 @@ skill `whatsnew`.
 
 A release with only fixes or dependency updates needs no text.
 
+`scripts/test-whatsnew-check.sh` proves each rule and `scripts/test-check-pr-body.sh` the
+description job's demands. The criteria below cover the app, whose tests can carry their markers.
+
 It runs in `scripts/verify.sh` and `scripts/mirror.sh` with R5. In CI, *Convention gates* runs it on
 the repository through `scripts/gate-tests.sh` whenever scripts or unknown paths changed, which is
 every full run of the release pull request (R1 to R4). The *description* job runs it with R5 on a

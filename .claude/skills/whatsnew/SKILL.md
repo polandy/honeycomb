@@ -7,7 +7,7 @@ argument-hint: feature | release
 # What's new
 
 honeycomb shows each person once, after an update, what is new in that release. The text is
-`whatsnew.md` at the repo root; it ships inside the release. You write it for the photographers who
+`whatsnew.md` at the repo root. You write it for the photographers who
 use the app, in English. Format and rules: `docs/dev/specs/app/APP-007-whats-new.md`. The check is
 `scripts/whatsnew-check.sh` (part of `scripts/verify.sh` and `scripts/mirror.sh`).
 
@@ -51,8 +51,9 @@ Then:
 The release PR is open and its whatsnew check is red, or the owner asked for the text.
 
 1. Read the release PR: `gh pr list --head release-please--branches--main--components--honeycomb
-   --json number,title`, then its changelog section (`gh pr diff <number> -- CHANGELOG.md`). The
-   title names the version that will be released.
+   --json number,title`; the title names the version that will be released. Read its changelog section
+   after `git fetch origin`:
+   `git diff origin/main...origin/release-please--branches--main--components--honeycomb -- CHANGELOG.md`.
 2. Work in a fresh branch from `origin/main`, never on the release branch (it is rebuilt after every
    merge and your commit would be lost).
 3. Make the pending section's heading the version from the release PR title.

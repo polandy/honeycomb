@@ -16,7 +16,7 @@ parser="$(cd "$(dirname "$0")/.." && pwd)/src/whatsnew/whatsnew.ts"
 root=${WHATSNEW_ROOT:-$(dirname "$parser")/../..}
 cd "$root" || exit 1
 
-WHATSNEW_PARSER=$parser WHATSNEW_BASE=$base node --input-type=module -e '
+WHATSNEW_PARSER=$parser WHATSNEW_BASE=$base node --experimental-strip-types --input-type=module -e '
 import { execFileSync } from "node:child_process"
 import { readFileSync } from "node:fs"
 import { pathToFileURL } from "node:url"
