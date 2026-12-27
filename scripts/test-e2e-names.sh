@@ -81,7 +81,8 @@ check labels-own-process 1 "$(grep -c -- "--label honeycomb.e2e.owner=$own_pid@$
 noimage_got=$(PATH="$work/bin:$PATH" DOCKER_LOG="$work/docker-noimage.log" XDG_CACHE_HOME="$work/cache" DOCKER_NO_IMAGE=1 \
   HONEYCOMB_E2E_OWNER="7@test-host" scripts/e2e-server.sh 8180 admin secret 2>&1)
 check no-image-fails no "$([ $? -eq 0 ] && echo yes || echo no)"
-check no-image-names-registries yes "$(echo "$noimage_got" | grep -q 'did not serve' && echo yes || echo no)"
+# No pipe: grep -q stops at its match, and under pipefail the writer's broken pipe would turn the match into a "no".
+check no-image-names-registries yes "$(grep -q 'did not serve' <<<"$noimage_got" && echo yes || echo no)"
 check no-image-starts-nothing 0 "$(grep -c '^run ' "$work/docker-noimage.log")"
 dead=$(bash -c 'echo $$')
 while ps -p "$dead" >/dev/null 2>&1; do dead=$(bash -c 'echo $$'); done
