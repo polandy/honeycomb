@@ -7,35 +7,71 @@ declare(strict_types=1);
 
 namespace OCA\Honeycomb\Service\ImmichCopy;
 
+use OCA\Honeycomb\Service\Move\NameLock;
 use OCA\Honeycomb\Service\Safety\AuditAction;
 use OCA\Honeycomb\Service\Safety\FileAudit;
+use OCP\Files\AlreadyExistsException;
 use OCP\Files\File;
 use OCP\Files\Folder;
 use OCP\Files\Node;
 use OCP\Files\NotEnoughSpaceException;
+use OCP\Lock\LockedException;
 use Psr\Log\LoggerInterface;
 
-/** The hidden `.<name>.honeycomb-part` files of one picture's copy: streamed and verified, renamed together, or all moved to the trash bin (IMMICH-008.12). */
+/** The hidden `.<name>.<token>.honeycomb-part` files of one picture's copy: streamed and verified, renamed together, or all moved to the trash bin (IMMICH-008.12). */
 final class PartFiles {
 	/** Ends a part's name; Nextcloud refuses names ending in `.part` (`forbidden_filename_extensions`). */
 	public const SUFFIX = '.honeycomb-part';
+	/** The length of the random token that keeps two requests' parts of one name apart. */
+	public const int TOKEN_LENGTH = 8;
+	/** Leaves room below the 255 bytes most storages allow for a name. */
+	private const int MAX_BYTES = 250;
+	/** The digits of the whole name's hash that keep two cut names apart. */
+	private const int HASH_DIGITS = 8;
 
 	/** @var array<string, File> final name → its part */
 	private array $parts = [];
 	/** @var list<File> the files already renamed to their final name */
 	private array $renamed = [];
+	/** @var list<string> the part names this request holds, so no other takes them for leftovers */
+	private array $held = [];
 
 	public function __construct(
 		private Folder $folder,
 		private string $userId,
 		private FileAudit $audit,
 		private LoggerInterface $logger,
+		private NameLock $names,
+		private string $token,
 	) {
 	}
 
-	/** The hidden name a file has until it is verified. */
-	public static function partName(string $name): string {
-		return '.' . $name . self::SUFFIX;
+	/** The hidden name a file has until it is verified, a name too long cut at a whole character with its hash after it. */
+	public static function partName(string $name, string $token): string {
+		return self::partHead($name) . '.' . $token . self::SUFFIX;
+	}
+
+	private static function partHead(string $name): string {
+		$room = self::MAX_BYTES - self::TOKEN_LENGTH - strlen(self::SUFFIX) - 2;
+		if (strlen($name) <= $room) {
+			return '.' . $name;
+		}
+		return '.' . mb_strcut($name, 0, $room - self::HASH_DIGITS - 1, 'UTF-8') . '~' . substr(hash('sha256', $name), 0, self::HASH_DIGITS);
+	}
+
+	/**
+	 * Moves the parts broken earlier copies of these names left behind to the trash bin; a part a running request holds stays (IMMICH-008.15).
+	 * @param list<string> $names
+	 */
+	public function clearLeftovers(array $names): void {
+		// An older version left parts of the whole name, however long.
+		$heads = implode('|', array_map(static fn (string $name): string => preg_quote(self::partHead($name), '/') . '|' . preg_quote('.' . $name, '/'), $names));
+		$pattern = '/^(?:' . $heads . ')(?:\.[A-Za-z0-9]{' . self::TOKEN_LENGTH . '})?' . preg_quote(self::SUFFIX, '/') . '$/D';
+		foreach ($this->folder->getDirectoryListing() as $node) {
+			if (preg_match($pattern, $node->getName()) === 1 && !$this->names->isHeld($this->folder, $node->getName())) {
+				$this->trash($node);
+			}
+		}
 	}
 
 	/**
@@ -74,10 +110,16 @@ final class PartFiles {
 	 * Gives every part its name at the suffix; one that fails puts the picture's renamed files in the trash bin too.
 	 * @param \Closure(string): string $nameAt the final name of a file by its name without suffix
 	 * @return list<File> the named files in the order they were written
+	 * @throws CopyFailedException when another file took a name meanwhile
 	 */
 	public function name(\Closure $nameAt): array {
 		foreach ($this->parts as $name => $part) {
-			$file = $part->move($this->folder->getPath() . '/' . $nameAt($name));
+			$final = $nameAt($name);
+			try {
+				$file = $this->names->place($this->folder, $final, fn (): Node => $part->move($this->folder->getPath() . '/' . $final));
+			} catch (AlreadyExistsException|LockedException $taken) {
+				throw new CopyFailedException(CopyFailure::Name, "$final was taken meanwhile", $taken);
+			}
 			unset($this->parts[$name]);
 			if (!$file instanceof File) {
 				throw new CopyFailedException(CopyFailure::NoPermission, "$name is no file after its rename");
@@ -87,6 +129,7 @@ final class PartFiles {
 		}
 		$renamed = $this->renamed;
 		$this->renamed = [];
+		$this->letGo();
 		return $renamed;
 	}
 
@@ -97,14 +140,21 @@ final class PartFiles {
 		}
 		$this->parts = [];
 		$this->renamed = [];
+		$this->letGo();
 	}
 
-	/** A new part for `$name`; a part a broken earlier copy left behind goes to the trash bin first (IMMICH-008.15). */
-	private function create(string $name, string $bytes): File {
-		$partName = self::partName($name);
-		if ($this->folder->nodeExists($partName)) {
-			$this->trash($this->folder->get($partName));
+	private function letGo(): void {
+		foreach ($this->held as $partName) {
+			$this->names->release($this->folder, $partName);
 		}
+		$this->held = [];
+	}
+
+	/** A new part for `$name`, held until it has its name or is gone. */
+	private function create(string $name, string $bytes): File {
+		$partName = self::partName($name, $this->token);
+		$this->names->hold($this->folder, $partName);
+		$this->held[] = $partName;
 		try {
 			return $this->parts[$name] = $this->folder->newFile($partName, $bytes);
 		} catch (NotEnoughSpaceException $full) {
