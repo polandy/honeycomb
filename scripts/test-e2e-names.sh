@@ -63,6 +63,14 @@ PATH="$work/bin:$PATH" DOCKER_LOG="$work/docker-keep.log" XDG_CACHE_HOME="$work/
   scripts/e2e-server.sh 8580 admin secret
 check outlives-playwright 1 "$(grep -c -- "--sig-proxy=false .*--name honeycomb-e2e-8580" "$work/docker-keep.log")"
 
+# Playwright's server keeps its data in memory, so no test waits for the machine's disk; one started by hand, as for the measure scripts, keeps it on disk.
+data_in_memory='--tmpfs /var/www/html/data:uid=33,gid=33,mode=0770'
+check data-on-disk-by-hand 0 "$(grep -c -- '--tmpfs' "$work/docker-8180.log")"
+PATH="$work/bin:$PATH" DOCKER_LOG="$work/docker-memory.log" XDG_CACHE_HOME="$work/cache" HONEYCOMB_E2E_DATA_IN_MEMORY=1 \
+  scripts/e2e-server.sh 8680 admin secret
+check data-in-memory 1 "$(grep -c -- "^run .*$data_in_memory " "$work/docker-memory.log")"
+check playwright-asks-for-memory 1 "$(grep -cE "^\s+env: \{ HONEYCOMB_E2E_DATA_IN_MEMORY: '1' \}," playwright.config.ts)"
+
 # Without a verify.sh run as owner, the script's own process owns the container, which exec keeps.
 PATH="$work/bin:$PATH" DOCKER_LOG="$work/docker-own.log" XDG_CACHE_HOME="$work/cache" \
   env -u HONEYCOMB_E2E_OWNER bash -c 'echo "pid $$" >>"$DOCKER_LOG"; exec scripts/e2e-server.sh 8480 admin secret'
