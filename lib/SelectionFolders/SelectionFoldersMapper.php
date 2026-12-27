@@ -58,16 +58,11 @@ final class SelectionFoldersMapper implements ScanStore {
 	public function startScan(string $userId, string $scanId, array $folders, int $now): void {
 		$this->db->beginTransaction();
 		try {
-			$kept = [];
-			foreach ($this->folders($userId) as $folder) {
-				$kept[$folder->folderId] = $folder;
-			}
-			$this->deleteWhere(self::FOLDERS, $userId, 'folder_id', array_values(array_diff(array_keys($kept), array_keys($folders))));
+			// Only writes, so SQLite takes the write lock at once rather than failing after another request commits.
+			$this->deleteUnlisted(self::FOLDERS, $userId, 'folder_id', array_keys($folders));
 			foreach ($folders as $folderId => $path) {
 				$values = ['path' => $path, 'scan_id' => $scanId, 'scan_pass' => ScanService::COPIES, 'started_at' => $now, 'scanned_at' => null, 'stopped' => false, 'worked_at' => $now];
-				if (isset($kept[$folderId])) {
-					$this->update(self::FOLDERS, $userId, 'folder_id', $folderId, $values);
-				} else {
+				if ($this->update(self::FOLDERS, $userId, 'folder_id', $folderId, $values) === 0) {
 					$this->insert(self::FOLDERS, ['user_id' => $userId, 'folder_id' => $folderId, 'included' => true, ...$values]);
 				}
 			}
@@ -117,13 +112,20 @@ final class SelectionFoldersMapper implements ScanStore {
 		foreach ($rows as $row) {
 			$listed[$row->fileId] = $row;
 		}
+		ksort($listed);
 		$this->db->beginTransaction();
 		try {
-			$this->deleteWhere(self::FILES, $userId, 'file_id', array_values(array_filter($this->fileIds($userId), static fn (int $fileId): bool => !isset($listed[$fileId]))));
+			$after = 0;
 			// In blocks, so the memory does not hold the listed, the stored and the read ahead rows of the library at once.
 			foreach (array_chunk($listed, self::CHUNK) as $chunk) {
+				$fileIds = array_map(static fn (FileRow $row): int => $row->fileId, $chunk);
+				$last = max($fileIds);
+				// A write before the first read, so SQLite takes the write lock at once rather than failing after another request commits.
+				$this->deleteUnlisted(self::FILES, $userId, 'file_id', $fileIds, $after, $last);
 				$this->replaceChunk($userId, $chunk);
+				$after = $last;
 			}
+			$this->deleteUnlisted(self::FILES, $userId, 'file_id', [], $after);
 			$this->db->commit();
 		} catch (\Throwable $failure) {
 			$this->db->rollBack();
@@ -325,8 +327,11 @@ final class SelectionFoldersMapper implements ScanStore {
 		return $found;
 	}
 
-	/** @param array<string, mixed> $values */
-	private function update(string $table, string $userId, string $keyColumn, int|string $key, array $values): void {
+	/**
+	 * Answers the number of rows it matched, changed or not.
+	 * @param array<string, mixed> $values
+	 */
+	private function update(string $table, string $userId, string $keyColumn, int|string $key, array $values): int {
 		$query = $this->db->getQueryBuilder();
 		$query->update($table);
 		/** @var mixed $value */
@@ -335,6 +340,24 @@ final class SelectionFoldersMapper implements ScanStore {
 		}
 		$query->where($query->expr()->eq('user_id', $query->createNamedParameter($userId)))
 			->andWhere($query->expr()->eq($keyColumn, $query->createNamedParameter($key, is_int($key) ? IQueryBuilder::PARAM_INT : IQueryBuilder::PARAM_STR)));
+		return $query->executeStatement();
+	}
+
+	/**
+	 * Deletes the user's rows whose key is above `$after`, up to `$last`, and not one of `$keys`, at most `CHUNK` of them.
+	 * @param list<int> $keys
+	 */
+	private function deleteUnlisted(string $table, string $userId, string $keyColumn, array $keys, int $after = 0, ?int $last = null): void {
+		$query = $this->db->getQueryBuilder();
+		$query->delete($table)
+			->where($query->expr()->eq('user_id', $query->createNamedParameter($userId)))
+			->andWhere($query->expr()->gt($keyColumn, $query->createNamedParameter($after, IQueryBuilder::PARAM_INT)));
+		if ($last !== null) {
+			$query->andWhere($query->expr()->lte($keyColumn, $query->createNamedParameter($last, IQueryBuilder::PARAM_INT)));
+		}
+		if ($keys !== []) {
+			$query->andWhere($query->expr()->notIn($keyColumn, $query->createNamedParameter($keys, IQueryBuilder::PARAM_INT_ARRAY)));
+		}
 		$query->executeStatement();
 	}
 

@@ -27,6 +27,10 @@ file id and the replaced bytes become a version; no file is written beside it. T
 `{"sidecars": [{"result": "saved", "fileId": 9, "etag": "…", "size": 830, "mtime": …}, …]}` in
 the order sent.
 
+An item may name `"members": [1, 2]`, the photos whose sidecar it is, at most two. Once it is saved,
+the server records its new ETag on their rows in `honeycomb_decisions` (ADR 0056) and answers the
+ones recorded as `"recorded": [1, 2]`.
+
 An existing sidecar is overwritten whether or not its folder keeps versions (ADR 0040): honeycomb
 changes only its own fields and keeps the rest of the sidecar (`06-xmp-interop.md` Writing).
 
@@ -52,7 +56,7 @@ knows is never replaced. A change between the check and the write is not detecte
 
 | Case | Answer |
 |---|---|
-| A malformed body, an id or path given twice, a path with `..` or not ending in `.xmp`, content not base64, over 1 MiB or not an XMP packet, more than 1,000 items | `400` `{"error": "request", "reason": "<reason>"}`, nothing read or written |
+| A malformed body, an id or path given twice, a path with `..` or not ending in `.xmp`, content not base64, over 1 MiB or not an XMP packet, `members` not a list of at most two different file ids, more than 1,000 items | `400` `{"error": "request", "reason": "<reason>"}`, nothing read or written |
 | No logged-in user | `401` |
 
 ## Acceptance criteria
@@ -220,6 +224,16 @@ Withdrawn by ADR 0040 (M8 PR 3); an existing sidecar is overwritten without vers
   `deferred` without bytes; the client asks for those again in its next request, and a sidecar
   `deferred` again in a request of its own answers `failed`
 
+### XMP-002.21 – A save records the ETag for its members
+
+- **Given** a save whose sidecar names the photos it belongs to
+- **When** the server saved it
+- **Then** the rows of those photos hold the new ETag, their flags are unchanged, and the answer
+  names them in `recorded`; a photo without a row, out of the user's reach or in a folder the user
+  may not flag in is left out; a sidecar not saved records nothing, and an item without `members`
+  answers no `recorded`
+- **And** a database error is logged as a warning and leaves the answer `saved`
+
 ## Out of scope
 
 - When the client reads and writes sidecars: [XMP-003](XMP-003-sidecars-in-the-cull.md).
@@ -241,3 +255,4 @@ Withdrawn by ADR 0040 (M8 PR 3); an existing sidecar is overwritten without vers
 | 2026-12-05 | A sidecar changed on the storage behind the file cache is noticed (.15–.17, arch review H04) |
 | 2026-12-06 | The stored size is verified after a save (.18, arch review H08, ADR 0080) |
 | 2026-12-06 | The bytes of one request are capped at 16 MiB; a lookup defers the rest (.19, .20, arch review H13) |
+| 2026-12-26 | A save records the new ETag on the rows of the photos it names (.21) |

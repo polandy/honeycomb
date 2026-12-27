@@ -177,7 +177,7 @@ describe('useCull: syncing the flags with the sidecars on a visit', () => {
 		expect(flags.saves).toHaveLength(1)
 	})
 
-	// spec: XMP-003.61
+	// spec: XMP-003.63
 	it('keeps a pick and Keep RAW stored with the setting off when another program changes only the rating', async () => {
 		const { cull, flags, open, picture } = cullWith({ stored: [keptRow(2, 'picked'), keptRow(3, 'picked')], etags: { 3: 'e1' }, takenOver: Promise.resolve(new Map([['IMG_10', { ...UNDECIDED, rating: 4 }]])), rows: [pairRow('e2', { rating: 4 })] })
 

@@ -166,7 +166,7 @@ describe('pictureState', () => {
 		expect(pictureState(ALONE, rows)).toEqual({ decision: UNDECIDED, stated: { flag: null, keepRaw: null }, tags: [], warnings: [], ratingOnlyReject: false, staleSidecar: false, orientation: null, edit: null })
 	})
 
-	// spec: XMP-003.61
+	// spec: XMP-003.63
 	it('names the flag and Keep RAW the deciding sidecar itself states', () => {
 		const both = pictureOf(NEF, JPG, listingEntry(11, '/P/IMG_0001.NEF.xmp', { mtime: 200 }), JPEG_SIDECAR)
 

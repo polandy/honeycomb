@@ -2,26 +2,29 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // @vitest-environment happy-dom
 import type { EditSource } from '../../../src/edit/edit-source.ts'
+import type { RenderLimit } from '../../../src/logic/edit/export-size.ts'
 import type { ListingEntry } from '../../../src/logic/listing.ts'
 
 import axios from '@nextcloud/axios'
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { NothingToDownloadError } from '../../../src/api/index.ts'
 import { ExportLoadError, loadExportSource } from '../../../src/edit/export-source.ts'
 import { EditingUnavailableError } from '../../../src/edit/webgl-support.ts'
 import { listingEntry, pictureOf } from '../logic/listing-entries.ts'
-import { deferred, pairOf, photo, SIZE, sourceNamed } from './edit-fakes.ts'
+import { deferred, pairOf, photo, SIZE, sourceNamed, squareLimit } from './edit-fakes.ts'
 
 const BYTES = Uint8Array.of(1, 2, 3)
 const rawOf = (path = '/P/IMG_1.CR3') => pictureOf(listingEntry(1, path, { mime: 'image/x-dcraw' }))
 const imageOf = (path: string, mime: string, fields: Partial<ListingEntry> = SIZE) => pictureOf(listingEntry(1, path, { mime, ...fields }))
 
 /** The load over fakes; `decodes` says which URLs the browser opens. */
-function loading({ decodes = () => true, fetchBytes = async () => BYTES, decode }: { decodes?: (url: string) => boolean, fetchBytes?: () => Promise<Uint8Array<ArrayBuffer>>, decode?: () => Promise<EditSource> } = {}) {
+function loading({ decodes = () => true, fetchBytes = async () => BYTES, decode, check = async () => undefined }: { decodes?: (url: string) => boolean, fetchBytes?: () => Promise<Uint8Array<ArrayBuffer>>, decode?: () => Promise<EditSource>, check?: () => Promise<unknown> } = {}) {
+	const checked: unknown[] = []
 	const calls: string[] = []
 	const closed: string[] = []
-	const asked: { orientation: number, limit: number | undefined }[] = []
-	const load = (picture: Parameters<typeof loadExportSource>[0], options: { signal?: AbortSignal, limit?: number } = {}) => loadExportSource(picture, {
+	const asked: { orientation: number, limit: RenderLimit | undefined }[] = []
+	const load = (picture: Parameters<typeof loadExportSource>[0], options: { signal?: AbortSignal, limit?: RenderLimit } = {}) => loadExportSource(picture, {
 		photos: {
 			orientationOf: () => 6,
 			fullUrlOf: (shown) => `${shown.baseName}/full`,
@@ -38,11 +41,15 @@ function loading({ decodes = () => true, fetchBytes = async () => BYTES, decode 
 			calls.push(`fetch ${path}`)
 			return fetchBytes()
 		},
+		check: async (pictures) => {
+			checked.push(pictures)
+			return check()
+		},
 		createUrl: () => 'blob:1',
 		revokeUrl: (url) => void calls.push(`revoke ${url}`),
 		...options,
 	})
-	return { load, calls, closed, asked }
+	return { load, calls, closed, asked, checked }
 }
 afterEach(() => void vi.restoreAllMocks())
 const nothing = () => false
@@ -56,10 +63,10 @@ describe('the picture a copy is rendered from', () => {
 		['a HEIC the browser opens', imageOf('/P/A.heic', 'image/heic'), '/P/A.heic'],
 	])('is %s, turned once as the loupe shows it, and its bytes', async (_what, picture, path) => {
 		const { load, calls, asked } = loading()
-		const { source, original } = await load(picture, { limit: 8192 })
+		const { source, original } = await load(picture, { limit: squareLimit(8192) })
 
 		expect(calls).toEqual([`fetch ${path}`, 'decode blob:1', 'revoke blob:1'])
-		expect(asked).toEqual([{ orientation: 6, limit: 8192 }])
+		expect(asked).toEqual([{ orientation: 6, limit: squareLimit(8192) }])
 		expect(source).toMatchObject({ kind: 'rendered', ...SIZE })
 		expect(original).toBe(BYTES)
 	})
@@ -88,6 +95,40 @@ describe('the picture a copy is rendered from', () => {
 		expect(await reasonOf(loading(options).load(picture))).toBe(reason)
 	})
 
+	// spec: EDIT-008.19
+	it.each([
+		['a JPEG', photo(1), 1],
+		['a RAW', rawOf(), 1],
+	])('reads neither the original nor the preview of %s whose original may not be taken out', async (_what, picture, fileId) => {
+		const { load, calls, checked } = loading({ check: () => Promise.reject(new NothingToDownloadError('none')) })
+
+		expect(await reasonOf(load(picture))).toBe('no-download')
+		expect(checked).toEqual([[[fileId]]])
+		expect(calls).toEqual([])
+	})
+
+	it('reads no original once it was stopped during the check', async () => {
+		const answer = deferred<unknown>()
+		const stop = new AbortController()
+		const { load, calls } = loading({ check: () => answer.promise })
+		const stopped = reasonOf(load(photo(1), { signal: stop.signal }))
+		stop.abort()
+		answer.resolve(undefined)
+		await stopped
+		expect(calls).toEqual([])
+	})
+
+	// spec: EDIT-008.19
+	it.each([
+		['offline', 'without an answer', Object.assign(new Error('down'), { isAxiosError: true })],
+		['not-loaded', 'when the server fails', Object.assign(new Error('500'), { isAxiosError: true, response: { status: 500 } })],
+	])('fails as %s and reads no original when the check ends %s', async (reason, _what, error) => {
+		const { load, calls } = loading({ check: () => Promise.reject(error) })
+
+		expect(await reasonOf(load(photo(1)))).toBe(reason)
+		expect(calls).toEqual([])
+	})
+
 	it('passes on that the browser has no canvas to turn it on', async () => {
 		const { load } = loading({ decode: () => Promise.reject(new EditingUnavailableError('no 2D context')) })
 
@@ -99,6 +140,7 @@ describe('the picture a copy is rendered from', () => {
 		const early = new AbortController()
 		const first = loading({ fetchBytes: () => bytes.promise })
 		const stopped = reasonOf(first.load(photo(1), { signal: early.signal }))
+		await flushPromises()
 		early.abort()
 		bytes.resolve(BYTES)
 		await stopped
@@ -126,7 +168,7 @@ describe('the original from the server', () => {
 			return 'blob:own'
 		})
 		vi.spyOn(URL, 'revokeObjectURL').mockImplementation((url) => void revoked.push(url))
-		const work = loadExportSource(photo(1), { photos: { orientationOf: () => 1, fullUrlOf: () => 'full', load: async (_picture, url) => sourceNamed(url) }, ...options })
+		const work = loadExportSource(photo(1), { check: async () => undefined, photos: { orientationOf: () => 1, fullUrlOf: () => 'full', load: async (_picture, url) => sourceNamed(url) }, ...options })
 		return { work, blobs, revoked }
 	}
 

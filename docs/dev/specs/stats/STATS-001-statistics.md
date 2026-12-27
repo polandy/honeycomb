@@ -342,6 +342,8 @@ while the period holds a removed copy; it is no part of the bar and no row of th
 - **When** it ends
 - **Then** only the saved items' counts count; a sidecar saved in the second round carries the
   counts again
+- **And** an undo that leaves another program's value (XMP-003.61) counts nothing, also when another
+  step on the photo is written with it
 
 ### STATS-001.37 – Ratings, colour labels and tags count each change
 
@@ -1031,3 +1033,4 @@ Replaced by STATS-001.97: the keep rate counts what stays among the decided (rej
 | 2026-12-12 | Reject-first: the bar of rejected, unflagged and picked, the keep rate of what stays, the reject rate, done folders count their unflagged photos (STATS-001.96–.99, gaps; .97 replaces .60 once built; `docs/dev/plans/reject-first-concept.md`) |
 | 2026-12-12 | Built: *Mark done* and *Reopen* change `pictures_decided` by the folder's unflagged photos (STATS-001.99, reject-first R1) |
 | 2026-12-13 | Built: the bar of rejected, unflagged and picked with *Review n rejects* on *Cull finished*, the keep rate of what stays, the reject rate in the hero; .60 removed, replaced by .97 (STATS-001.96–.98, reject-first R6) |
+| 2026-12-26 | An undo that leaves another program's value counts nothing (.36) |

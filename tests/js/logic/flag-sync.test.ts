@@ -119,14 +119,14 @@ describe('flagSync', () => {
 		listingEntry(11, '/P/IMG_0001.NEF.xmp', { etag: 'e2' }),
 	)
 
-	// spec: XMP-003.61
+	// spec: XMP-003.63
 	it('takes nothing over from a changed sidecar that states no flag and no Keep RAW, and records its ETag', () => {
 		const result = sync([changedPair('picked', true)], byId(row(11, 'e2', { rating: 4 })), new Map(), false)
 
 		expect(result).toEqual({ takenOver: [], etags: [{ fileId: 1, sidecarEtag: 'e2' }], plan: { pictures: [], paths: new Map(), files: 0 } })
 	})
 
-	// spec: XMP-003.61
+	// spec: XMP-003.63
 	it('with the setting on writes the row to a changed sidecar that states no flag', () => {
 		const pair = changedPair('picked', true)
 
@@ -136,7 +136,7 @@ describe('flagSync', () => {
 		expect(result.plan.pictures).toEqual([pair])
 	})
 
-	// spec: XMP-003.61
+	// spec: XMP-003.63
 	it('takes over only the field the sidecar states', () => {
 		const flagged = changedPair('rejected', true)
 		const kept = changedPair('picked', false)
@@ -145,7 +145,7 @@ describe('flagSync', () => {
 		expect(sync([kept], byId(row(11, 'e2', { keepRaw: true })), new Map(), false)).toMatchObject({ takenOver: [{ flag: { flag: 'picked', keepRaw: true } }], etags: [{ fileId: 1, sidecarEtag: 'e2' }] })
 	})
 
-	// spec: XMP-003.61
+	// spec: XMP-003.63
 	it('takes over a flag and a Keep RAW the sidecar states as cleared', () => {
 		const result = sync([changedPair('picked', true)], byId(row(11, 'e2', { flag: 'unflagged', keepRaw: false })), new Map(), false)
 

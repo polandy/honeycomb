@@ -61,7 +61,7 @@ export interface XmpCacheSource {
 /** What a picture shows from its rows: its decision, its tags and the sources to warn about. */
 export interface PictureXmpState {
 	readonly decision: Decision
-	/** The flag and Keep RAW the deciding source itself states, `null` where it states none (XMP-003.61). */
+	/** The flag and Keep RAW the deciding source itself states, `null` where it states none (XMP-003.63). */
 	readonly stated: Pick<SidecarValues, 'flag' | 'keepRaw'>
 	readonly tags: Tag[]
 	readonly warnings: { readonly fileId: number, readonly reason: string }[]

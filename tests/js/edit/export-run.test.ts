@@ -52,6 +52,14 @@ describe('the export of several photos', () => {
 		expect(result).toMatchObject({ failed: [], left: [], stopped: false, ended: false })
 	})
 
+	// spec: EDIT-008.4
+	it('renders each photo as large as the device can, by edge and by area', async () => {
+		const { start, order, context } = setup({ sizes: { IMG_1: { width: 7728, height: 5152 }, IMG_2: { width: 12000, height: 8000 }, IMG_3: { width: 16384, height: 1024 } } })
+		await start([photo(1, { width: 7728, height: 5152 }), photo(2, { width: 12000, height: 8000 }), photo(3, { width: 16384, height: 1024 })], {}, { context: { ...context, canvasLimit: () => ({ edge: 8192, area: 24_000_000 }) } })
+
+		expect(order.filter((step) => step.startsWith('render'))).toEqual(['render IMG_1 6000x4000 90', 'render IMG_2 6000x4000 90', 'render IMG_3 8192x512 90'])
+	})
+
 	// spec: EDIT-008.16
 	it('gives names that clash inside the selection counters, and reports the names of the server', async () => {
 		const same = (id: number, folder: string) => pictureOf(listingEntry(id, `/${folder}/IMG_1.JPG`, { width: 600, height: 400 }))
@@ -153,6 +161,16 @@ describe('the export of several photos', () => {
 		expect(failuresOf(result)).toEqual([`IMG_2: ${reason}`])
 		expect(result).toMatchObject({ ended: true, stopped: false, left: [{ baseName: 'IMG_3' }, { baseName: 'IMG_4' }] })
 		expect(order).not.toContain('load IMG_3')
+	})
+
+	// spec: EDIT-008.19
+	it('names a photo of a share without download and exports the rest', async () => {
+		const { start } = setup({ load: { IMG_1: () => new ExportLoadError('no-download') } })
+		const result = await start([photo(1), photo(2)])
+
+		expect(failuresOf(result)).toEqual(['IMG_1: The photo is in a share without download, or it is gone'])
+		expect(namesOf(result)).toEqual(['IMG_2-export.jpg'])
+		expect(result.ended).toBe(false)
 	})
 
 	// spec: EDIT-008.16
