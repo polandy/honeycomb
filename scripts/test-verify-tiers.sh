@@ -188,6 +188,14 @@ echo two >>"$lint/docs/dev/mockup/app.js"
 echo two >>"$lint/docs/notes.md"
 check "files eslint ignores do not count" "$(lint_run tiered)" "$lint_skipped"
 lint_reset
+# Git prints these names in quotes, so their type and folder cannot be read from the list.
+for name in 'a"b' 'a\b' $'a\tb'; do
+  echo new >"$lint/docs/dev/$name.mjs"
+  check "an untracked $name.mjs lints everything" "$(lint_run tiered)" "$lint_all"
+  git -C "$lint" add -A
+  check "a tracked $name.mjs lints everything" "$(lint_run tiered)" "$lint_all"
+  lint_reset
+done
 
 # Runs the gate tests step in tier $1 against base $2 and prints its result line.
 gate_run() {
