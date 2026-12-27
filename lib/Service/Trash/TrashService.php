@@ -150,10 +150,10 @@ final class TrashService {
 		$checked = array_map(fn (array $file): array|TrashResult => $this->checkSafely($user, $userFolder, $file), $picture);
 		/** @var list<array{File, TrashResult}> $files */
 		$files = array_filter($checked, is_array(...));
-		$rows = $expectation === null || count($files) !== count($checked) ? [] : $this->flags->find([...array_column($picture, 'fileId'), ...$partners]);
+		$rows = $expectation === null || count($files) !== count($checked) ? [] : $this->flags->find([...array_column($picture, 'fileId'), ...($partners ?? [])]);
 		if (count($files) !== count($checked)) {
 			$results = array_map(static fn (array|TrashResult $node): TrashResult => is_array($node) ? TrashResult::Skipped : $node, $checked);
-		} elseif ($expectation !== null && !$expectation->holds([...self::memberRows($files, $picture, $rows), ...array_map(static fn (int $fileId): ?FileFlag => $rows[$fileId] ?? null, $partners)])) {
+		} elseif ($expectation !== null && !$expectation->holds([...self::memberRows($files, $picture, $rows), ...array_map(static fn (int $fileId): ?FileFlag => $rows[$fileId] ?? null, $partners ?? [])])) {
 			$results = array_fill(0, count($picture), TrashResult::DecisionChanged);
 		} elseif ($expectation === TrashExpectation::RawRemovable && ($refusal = $this->partnerRefusal($userFolder, $files, $partners, $subfolders)) !== null) {
 			$results = array_fill(0, count($picture), $refusal);

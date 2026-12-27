@@ -576,6 +576,8 @@ Replaced by the server run of ADR 0108: closing the tab no longer stops the run,
   capitals, which a phone keyboard put in.
 - 2026-12-20: .54 added: the job strip stands above the selection action bar (release acceptance
   0.19.0).
+- 2026-12-26: .47: a worker renews its lease in the middle of a chunk, so a slow chunk is not taken
+  over and *Restore* offers every photo it moved (data-safety review, finding 29).
 - 2026-12-26: a rescue keeps *Keep RAW* (.4, .8) and holds against a sidecar that still states
   rejected (data-safety review).
 - 2026-12-26: .56 added: the cron job tears the file system down before each user (since #857 the

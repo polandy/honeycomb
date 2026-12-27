@@ -182,7 +182,8 @@ function pickActive() {
 			v-if="props.series !== null"
 			ref="grid"
 			class="series-compare"
-			:style="gridStyle">
+			:style="gridStyle"
+			:data-measured="area === null ? undefined : `${area.width}x${area.height}`">
 			<SeriesCompareCard
 				v-for="(picture, index) in props.series.members"
 				:key="imageMember(picture).fileId"

@@ -53,7 +53,9 @@ pictures. Once every file of a picture passed step 1, the server reads the rows 
 (the files that are not sidecars) in `honeycomb_decisions`, a member without a row counting as
 unflagged without *Keep RAW*. When any of them no longer says so, every file of the picture
 answers `decisionChanged` and none is touched; checking and trashing are one request. A request
-without `expect` is not checked so.
+without `expect` is not checked so. The server run of *Remove RAWs* also names the JPEG each RAW
+leaves behind, which must still lie beside it (DELETE-006.14); a request of the endpoint names none
+and is not checked so; its client reads the folder afresh when *Remove RAWs* starts.
 
 **The JPEG a RAW leaves behind.** With `"expect": "rawRemovable"` the request also names it, in
 `keep`: one list of file ids per picture, in the order of `pictures`, as the server run of *Remove
@@ -345,6 +347,7 @@ Choosing what to delete, the summary and the report: DELETE-002. Removing only R
 | 2026-12-06 | An admin switch forbids permanent deletion (DELETE-001.24, review H30) |
 | 2026-12-06 | A lock per name while a delete runs and the second it ended in kept in the cache, as Nextcloud frees a request's locks when it ends (DELETE-001.22) |
 | 2026-12-08 | One user's trash deletes run one at a time with a bounded wait, so concurrent requests answer on SQLite (DELETE-001.25, #284) |
+| 2026-12-26 | The name spacing covers every delete that reaches a trash bin, folders included, and goes by the trash bin instead of the acting user (DELETE-001.22, .25; data-safety review, finding 16) |
 | 2026-12-26 | A file that reached no trash bin reports `failed` instead of `trashed` (DELETE-001.26, review of the background delete) |
 | 2026-12-26 | The name spacing covers every delete that reaches a trash bin, folders included, and goes by the trash bin instead of the acting user (DELETE-001.22, .25; data-safety review, finding 16) |
 | 2026-12-26 | A RAW of *Remove RAWs* inside a folder stays when its JPEG is gone: the request names it (DELETE-001.27–.29, #806) |

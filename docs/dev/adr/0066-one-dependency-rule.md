@@ -37,3 +37,8 @@ at once. `scripts/main-requires-gate.sh` reads the active rules of `main` (a rul
 does not count; a classic branch protection counts when the token may read it), and the workflow
 skips the merge with a notice when the gate is not required. It stays off until the `TODO.md` ruleset
 item is done.
+
+## Note 2026-12-27
+
+With the repository variable `FULL_AT_TURN` set to `true`, `CI gate` judges only the quick jobs of a
+pull request. The script then also asks for a rule that requires `full set` ([CI](../ci.md)).
