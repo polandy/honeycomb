@@ -30,7 +30,7 @@ abstract class AppDataUserJobs implements UserJobs {
 	public function load(string $userId): ?array {
 		try {
 			/** @var mixed $stored */
-			$stored = json_decode($this->folder()->getFile(self::name($userId))->getContent(), true, flags: JSON_THROW_ON_ERROR);
+			$stored = json_decode($this->storedFolder()->getFile(self::name($userId))->getContent(), true, flags: JSON_THROW_ON_ERROR);
 		} catch (NotFoundException) {
 			return null;
 		} catch (\JsonException) {
@@ -41,7 +41,7 @@ abstract class AppDataUserJobs implements UserJobs {
 
 	#[\Override]
 	public function save(string $userId, array $job): void {
-		$folder = $this->folder();
+		$folder = $this->folderToSaveIn();
 		$name = self::name($userId);
 		$content = json_encode([self::USER_KEY => $userId] + $job, JSON_THROW_ON_ERROR);
 		$folder->fileExists($name) ? $folder->getFile($name)->putContent($content) : $folder->newFile($name, $content);
@@ -50,7 +50,7 @@ abstract class AppDataUserJobs implements UserJobs {
 	#[\Override]
 	public function delete(string $userId): void {
 		try {
-			$this->folder()->getFile(self::name($userId))->delete();
+			$this->storedFolder()->getFile(self::name($userId))->delete();
 		} catch (NotFoundException) {
 			// Nothing stored: nothing to forget.
 		}
@@ -58,8 +58,13 @@ abstract class AppDataUserJobs implements UserJobs {
 
 	#[\Override]
 	public function users(): array {
+		try {
+			$files = $this->storedFolder()->getDirectoryListing();
+		} catch (NotFoundException) {
+			return [];
+		}
 		$users = [];
-		foreach ($this->folder()->getDirectoryListing() as $file) {
+		foreach ($files as $file) {
 			$userId = self::userOf($file);
 			if ($userId !== null) {
 				$users[] = $userId;
@@ -81,9 +86,18 @@ abstract class AppDataUserJobs implements UserJobs {
 		return is_string($userId) ? $userId : null;
 	}
 
-	private function folder(): ISimpleFolder {
+	/**
+	 * The folder of the jobs for a read, which must not create it: that writes to the file cache, and two first reads at once then fail on SQLite.
+	 * @throws NotFoundException when no job was ever saved
+	 */
+	private function storedFolder(): ISimpleFolder {
+		return $this->appData->getFolder($this->folderName());
+	}
+
+	/** The folder of the jobs, created by the first save. */
+	private function folderToSaveIn(): ISimpleFolder {
 		try {
-			return $this->appData->getFolder($this->folderName());
+			return $this->storedFolder();
 		} catch (NotFoundException) {
 			return $this->appData->newFolder($this->folderName());
 		}

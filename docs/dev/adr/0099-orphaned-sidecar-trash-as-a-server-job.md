@@ -44,7 +44,9 @@ needed.
   short per-user lock of core's locking provider guards each read and write of the file. Before it
   is freed, a transaction the read or write left open is rolled back, and a busy database is waited
   out (amended 2026-12-26, XMP-009.33: on SQLite a failed read left its transaction open, which
-  refused the release, so the job stayed locked for every later request).
+  refused the release, so the job stayed locked for every later request). Only a save creates the
+  folder of the jobs; a read never writes (amended 2026-12-27, XMP-009.34: creating it makes core
+  scan the parent folder in a transaction, and two reads at the first open of the app collided).
 - **One user's file system at a time** (2026-12-26). The background job tears Nextcloud's file
   system down before each user, for the reason ADR 0108 gives (XMP-009.31).
 - **Saved after every chunk.** The answers of each chunk are written before the next one, so a
