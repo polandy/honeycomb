@@ -93,6 +93,16 @@ function sidecarWrites(page: Page, count: number) {
 	})
 }
 
+/** Resolves once a paste has written its sidecars and then their cache rows, which the toast follows. */
+function pasteStored(page: Page) {
+	let written = false
+	return page.waitForResponse((response) => {
+		const call = `${response.request().method()} ${new URL(response.url()).pathname.split('/api/v1/')[1]}`
+		written ||= call === 'PUT sidecars'
+		return written && call === 'PUT xmp-cache'
+	})
+}
+
 /** The elements that reach past the viewport, those inside a named scroller or behind the open dialog aside. */
 function pastTheEdge(page: Page) {
 	return page.evaluate((scrollers) => [...document.querySelectorAll('.edit-screen *, .photo-loupe *, .copy-settings *')]
@@ -119,7 +129,9 @@ test('copies only Light and pastes it onto a photo that keeps its own crop and s
 
 	await page.keyboard.press('ArrowRight')
 	await expect(title(loupe, 'IMG_0002')).toBeVisible()
+	const stored = pasteStored(page)
 	await page.keyboard.press('Shift+V')
+	await stored
 	await expect(page.getByText('Pasted 6 settings', { exact: true })).toBeVisible()
 	await writesSettled(page)
 	const pasted = (await savedSettings(page, `${folder}/IMG_0002.jpg.xmp`))!
@@ -136,7 +148,9 @@ test('copies only Light and pastes it onto a photo that keeps its own crop and s
 test('Copy to next writes both sidecars of the next pair without a dialog and shows that pair', async ({ page }) => {
 	const folder = await cull(page, { 'IMG_0001.jpg': JPEG, 'IMG_0001.jpg.xmp': sidecar(EDITED), 'IMG_0002.jpg': JPEG, 'IMG_0002.cr2': RAW, 'IMG_0002.jpg.xmp': sidecar(''), 'IMG_0002.cr2.xmp': sidecar('') })
 	const loupe = await openLoupe(page, 'IMG_0001')
+	const stored = pasteStored(page)
 	await chooseMore(page, loupe, 'Copy to next')
+	await stored
 
 	await expect(page.getByText('Pasted 16 settings', { exact: true })).toBeVisible()
 	await expect(title(loupe, 'IMG_0002')).toBeVisible()
