@@ -11,6 +11,7 @@ use OCA\Honeycomb\SelectionFolders\NodeFolderTrasher;
 use OCA\Honeycomb\Service\Files\UserFolderResolver;
 use OCA\Honeycomb\Service\Files\UserPhotos;
 use OCA\Honeycomb\Tests\Service\FakeExistingFiles;
+use OCA\Honeycomb\Tests\Service\SpacesTrashNames;
 use OCP\App\IAppManager;
 use OCP\Files\File;
 use OCP\Files\Folder;
@@ -21,6 +22,8 @@ use Psr\Log\NullLogger;
 
 /** A folder is empty only when neither the user's listing nor the file cache holds anything in it (SELFOLDERS-006). */
 final class NodeFolderTrasherTest extends TestCase {
+	use SpacesTrashNames;
+
 	private const int FOLDER = 100;
 
 	private FakeExistingFiles $cache;
@@ -40,7 +43,7 @@ final class NodeFolderTrasherTest extends TestCase {
 		$home->method('getRelativePath')->willReturn('/Team');
 		$root = $this->createStub(IRootFolder::class);
 		$root->method('getUserFolder')->willReturn($home);
-		$trasher = new NodeFolderTrasher(new UserPhotos(new UserFolderResolver($root)), $this->createStub(IAppManager::class), new NullLogger(), $this->cache);
+		$trasher = new NodeFolderTrasher(new UserPhotos(new UserFolderResolver($root)), $this->createStub(IAppManager::class), $this->trashSpacing(), new NullLogger(), $this->cache);
 		return $trasher->isEmpty($this->createStub(IUser::class), self::FOLDER);
 	}
 

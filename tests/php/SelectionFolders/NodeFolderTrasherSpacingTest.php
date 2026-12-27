@@ -11,6 +11,7 @@ use OCA\Honeycomb\SelectionFolders\NodeFolderTrasher;
 use OCA\Honeycomb\Service\Files\UserPhotos;
 use OCA\Honeycomb\Service\Trash\TrashNameSpacing;
 use OCA\Honeycomb\Service\Trash\TrashResult;
+use OCA\Honeycomb\Tests\Service\FakeExistingFiles;
 use OCA\Honeycomb\Tests\Service\FakeLocks;
 use OCA\Honeycomb\Tests\Service\Folder\FolderTreeFixture;
 use OCA\Honeycomb\Tests\Service\SpacesTrashNames;
@@ -26,7 +27,7 @@ final class NodeFolderTrasherSpacingTest extends TestCase {
 	private function trasher(): NodeFolderTrasher {
 		$apps = $this->createStub(IAppManager::class);
 		$apps->method('isEnabledForUser')->willReturn(true);
-		return new NodeFolderTrasher(new UserPhotos($this->resolver()), $apps, $this->trashSpacing(), new NullLogger());
+		return new NodeFolderTrasher(new UserPhotos($this->resolver()), $apps, $this->trashSpacing(), new NullLogger(), new FakeExistingFiles());
 	}
 
 	// spec: DELETE-001.22
