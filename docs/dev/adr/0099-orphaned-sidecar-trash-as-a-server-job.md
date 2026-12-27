@@ -43,9 +43,9 @@ needed.
   leased job alone. A worker that died (a restart) lets the job go when its lease runs out. A
   short per-user lock of core's locking provider guards each read and write of the file. Before it
   is freed, a transaction the read or write left open is rolled back, and a busy database is waited
-  out (amended 2026-12-26, XMP-009.33: on SQLite a failed read left its transaction open, which
+  out (amended 2026-12-26, XMP-009.34: on SQLite a failed read left its transaction open, which
   refused the release, so the job stayed locked for every later request). Only a save creates the
-  folder of the jobs; a read never writes (amended 2026-12-27, XMP-009.34: creating it makes core
+  folder of the jobs; a read never writes (amended 2026-12-27, XMP-009.35: creating it makes core
   scan the parent folder in a transaction, and two reads at the first open of the app collided).
   A read looks the folder up through `IRootFolder`, since `IAppData` remembers a missing folder for
   the life of the process and would hide a later job from a long-running background worker.
