@@ -111,7 +111,7 @@ describe('resolvedIds', () => {
 describe('resultCard', () => {
 	// spec: SELFOLDERS-006.1
 	it('counts the resolved folders, the photos tagged, the copies trashed and the ones that stayed', () => {
-		expect(resultCard(previews(), run([1, 2]))).toEqual({ folders: 1, nothingToTrash: 0, tagged: 5, trashed: 2, stayed: 4, stays: { identical: 1, reEncoded: 1, edited: 1, dngOnly: 1, noOriginal: 0, heldBack: 0 }, selectionOnly: 0 })
+		expect(resultCard(previews(), run([1, 2]))).toEqual({ folders: 1, nothingToTrash: 0, tagged: 5, trashed: 2, stayed: 4, stays: { identical: 1, reEncoded: 1, edited: 1, dngOnly: 1, noOriginal: 0, heldBack: 0 }, selectionOnly: 0, copies: 2 })
 	})
 
 	// spec: SELFOLDERS-006.1
