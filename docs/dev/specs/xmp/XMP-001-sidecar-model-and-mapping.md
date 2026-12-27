@@ -280,7 +280,7 @@ targets of a picture are every sidecar it has, else one new `<member file>.xmp` 
 ### XMP-001.32 – A sidecar that does not read back as merged is not sent
 
 - **Given** a merged sidecar whose written bytes do not parse, or read back with another decision,
-  other tags or another edit than were merged
+  other tags or another edit than were merged, or give a property two values
 - **When** it is written
 - **Then** it fails as `XmpSelfCheckError` with no file name or content, nothing is saved, the write
   reports it failed and is taken back as any failed write, and the failure is logged once with the
@@ -326,6 +326,15 @@ targets of a picture are every sidecar it has, else one new `<member file>.xmp` 
   from 1 while that prefix is taken; a prefix starting with `xml`, which XML keeps for itself,
   becomes `ns`, and `xml:lang` declares nothing
 
+### XMP-001.41 – A property that declares its own namespace is replaced
+
+- **Given** a sidecar whose property element binds its own prefix or a default namespace
+  (`<xmp:Rating xmlns:xmp="…">2</xmp:Rating>`), or whose `rdf:Description` binds the default one
+- **When** that property is written twice, or removed
+- **Then** the element itself is replaced or removed, so the sidecar holds one value and the second
+  write succeeds; its prefix is declared on the `rdf:Description` where that does not bind it yet,
+  and an element whose own declaration gives a known prefix another namespace stays as it is
+
 ### XMP-001.39 – An edit is one more field of the write
 
 - **Given** a sidecar written by digiKam or by darktable
@@ -370,3 +379,4 @@ targets of a picture are every sidecar it has, else one new `<member file>.xmp` 
 | 2026-12-08 | A new namespace never takes a prefix starting with `xml` (.37) |
 | 2026-12-21 | A video's sidecar is `<file name>.xmp` (.38, ADR 0125) |
 | 2026-12-23 | An edit is one more field of the write, its crop on the stored photo; the self-check compares the edit too (.32, .39, .40; ADR 0124) |
+| 2026-12-26 | A property that declares its own namespace is replaced in place (.41); the self-check refuses two values of a property (.32) |

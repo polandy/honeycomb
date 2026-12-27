@@ -52,6 +52,8 @@ export function copyFixture(options: { probe?: Partial<CopyProbe>, started?: Cop
 		job,
 		toast: hooks.toast,
 		error: hooks.error,
+		flush: async () => {},
+		current: (picture: Picture<ListingEntry>) => picture,
 	}
 	return { flow: useCopyFlow(context), job, hooks, context }
 }
