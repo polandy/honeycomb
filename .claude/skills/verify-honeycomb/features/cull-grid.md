@@ -172,6 +172,8 @@ Preconditions: as `library-setup`; the journey continues from its step 3.
 
 ## Gotchas
 
+- The motion-part question before an Immich removal (IMMICH-009.8) is server code under
+  `lib/Service/ImmichCopy/`; this journey removes nothing from Immich, so it stays true.
 - The stand-in RAW is a TIFF header around the JPEG, as in `tests/e2e/files.ts`: its tile shows the
   embedded preview, not a real RAW decode.
 - Thumbnails may still be loading in the screenshot; the assertion is on the tiles, not the pixels.

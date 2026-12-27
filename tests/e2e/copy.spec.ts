@@ -64,7 +64,7 @@ test('copies one photo into a library folder with a busy button and a toast, and
 	expect(await trashLocations(page)).toContain(`${target}`)
 })
 
-// spec: MOVE-006.39
+// spec: MOVE-006.43
 test('copies the sidecar of a rating given just before', async ({ page }) => {
 	await page.goto('/index.php/apps/honeycomb/')
 	const id = randomUUID().slice(0, 8)

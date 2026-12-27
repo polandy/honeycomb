@@ -38,7 +38,7 @@ export interface CopyFlowContext {
 	readonly error: (message: string) => void
 	/** Writes the waiting sidecars and waits for every write in flight (XMP-003.30). */
 	readonly flush: () => Promise<void>
-	/** The picture with its sidecars as honeycomb last saved them since the listing (MOVE-006.39). */
+	/** The picture with its sidecars as honeycomb last saved them since the listing (MOVE-006.43). */
 	readonly current: (picture: Picture<ListingEntry>) => Picture<ListingEntry>
 }
 
@@ -67,7 +67,7 @@ export function useCopyFlow(context: CopyFlowContext) {
 		context.error(error instanceof FlagsStillSavingError ? copyWaitsText() : copyRefusedText(error instanceof CopyRefusedError ? error : new CopyRefusedError('')))
 	}
 
-	/** Takes in honeycomb's sidecar saves since the listing; the dialog keeps the pictures it opened on (MOVE-006.39). */
+	/** Takes in honeycomb's sidecar saves since the listing; the dialog keeps the pictures it opened on (MOVE-006.43). */
 	function refresh() {
 		latest.value = (pictures.value ?? []).map((picture) => context.current(picture))
 	}
