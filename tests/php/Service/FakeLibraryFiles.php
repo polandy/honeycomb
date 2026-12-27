@@ -25,7 +25,7 @@ final class FakeLibraryFiles implements LibraryFiles {
 	public array $decisions = [];
 	/** @var list<int> The folders that hold a rejected file. */
 	public array $rejected = [];
-	/** @var list<array{fileId: int, parent: int, name: string}> Every photo below any root, hidden and denied ones too. */
+	/** @var list<int> Every photo below any root, hidden and denied ones too. */
 	public array $everyPhoto = [];
 	/** @var list<list<int>> The folder ids of each `rejectedFolders()` call. */
 	public array $rejectedCalls = [];

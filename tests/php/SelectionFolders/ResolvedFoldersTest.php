@@ -7,7 +7,6 @@ declare(strict_types=1);
 
 namespace OCA\Honeycomb\Tests\SelectionFolders;
 
-use OCA\Honeycomb\Domain\LibraryFolder;
 use OCA\Honeycomb\SelectionFolders\DocumentIds;
 use OCA\Honeycomb\SelectionFolders\FileRow;
 use OCA\Honeycomb\SelectionFolders\LogEntry;
@@ -15,9 +14,10 @@ use OCA\Honeycomb\SelectionFolders\MatchRule;
 use OCA\Honeycomb\SelectionFolders\PairRow;
 use OCA\Honeycomb\SelectionFolders\ResolvedFolders;
 use OCA\Honeycomb\Tests\Service\FakeLibraryFiles;
-use OCP\Constants;
+use OCP\Files\File;
 use OCP\Files\Folder;
 use OCP\Files\IRootFolder;
+use OCP\Files\Node;
 use OCP\Files\NotPermittedException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -60,46 +60,77 @@ final class ResolvedFoldersTest extends TestCase {
 		$store->forgetCopies('alice', [$copyId]);
 	}
 
-	/** @return list<int> the released folders, every scanned one being in alice's files unless `$node` answers another */
-	private function released(FakeScanStore $store, ?FakeLibraryFiles $files = null, ?\Closure $node = null, ?LoggerInterface $logger = null): array {
+	/**
+	 * The released folders; `$below` are the photos in the folder now, and every file but the scanned folders is a visible photo unless `$node` answers another.
+	 * @param list<int> $below
+	 * @param (\Closure(int): ?Node)|null $node
+	 * @return list<int>
+	 */
+	private function released(FakeScanStore $store, array $below = [], ?\Closure $node = null, ?LoggerInterface $logger = null): array {
 		$home = $this->createStub(Folder::class);
-		$home->method('getFirstNodeById')->willReturnCallback($node ?? fn (): Folder => $this->createStub(Folder::class));
+		$home->method('getFirstNodeById')->willReturnCallback(fn (int $id): Node => ($node === null ? null : $node($id)) ?? ($id >= 7 && $id <= 10 ? $this->createStub(Folder::class) : $this->original("/Library/rome/$id.jpg")));
+		$home->method('getRelativePath')->willReturnCallback(static fn (string $path): string => substr($path, strlen('/alice/files')));
 		$root = $this->createStub(IRootFolder::class);
 		$root->method('getUserFolder')->willReturnMap([['alice', $home]]);
-		return (new ResolvedFolders($store, $root, $files ?? new FakeLibraryFiles(), $logger ?? $this->createStub(LoggerInterface::class)))->released('alice');
-	}
-
-	/** The file cache holds photo 5 in folder 70, which the user sees or not. */
-	private static function holding(string $name, bool $visible): FakeLibraryFiles {
 		$files = new FakeLibraryFiles();
-		$files->folders = [new LibraryFolder(7, '', 'e', Constants::PERMISSION_ALL)];
-		if ($visible) {
-			$files->folders[] = new LibraryFolder(70, '/sub', 'e', Constants::PERMISSION_ALL);
-		}
-		$files->everyPhoto = [['fileId' => 5, 'parent' => 70, 'name' => $name]];
-		return $files;
+		$files->everyPhoto = $below;
+		return (new ResolvedFolders($store, $root, $files, $logger ?? $this->createStub(LoggerInterface::class)))->released('alice');
 	}
 
-	// spec: DUPLICATES-006.14
-	public function testAPhotoTheScanLeftOutAsHiddenOrDeniedKeepsTheFolderLocked(): void {
-		$this->assertSame([7], $this->released(self::trashedOnce(), self::holding('x.jpg', true)), 'a photo added after the scan');
-
-		$this->assertSame([], $this->released(self::trashedOnce(), self::holding('x.jpg', false)), 'in a folder the user does not see');
-		$this->assertSame([], $this->released(self::trashedOnce(), self::holding('.x.jpg', true)), 'a hidden file');
+	private function original(string $path, bool $readable = true): File {
+		$file = $this->createStub(File::class);
+		$file->method('getPath')->willReturn('/alice/files' . $path);
+		$file->method('isReadable')->willReturn($readable);
+		return $file;
 	}
 
-	// spec: DUPLICATES-006.14
-	public function testAPhotoTheScanKnowsAndTheUserSettledDoesNotLockOnceItIsDenied(): void {
+	/** Copy 5 matched to original 1, and the user excluded it. */
+	private static function settled(): FakeScanStore {
 		$store = self::trashedOnce();
 		self::matched($store, 5, 1);
 		$store->setPairFlags('alice', 5, true, null);
+		return $store;
+	}
 
-		$this->assertSame([7], $this->released($store, self::holding('5.jpg', false)));
+	// spec: DUPLICATES-006.14
+	public function testAPhotoTheScanDoesNotKnowKeepsTheFolderLockedWhereverItLies(): void {
+		$this->assertSame([7], $this->released(self::settled(), [5]), 'an ordinary folder whose every photo is scanned and settled');
+
+		$this->assertSame([], $this->released(self::settled(), [5, 6]));
+	}
+
+	// spec: DUPLICATES-006.14
+	public function testACopyWithoutAnOriginalKeepsTheFolderLockedAlsoOnceItIsExcluded(): void {
+		$store = self::trashedOnce();
+		self::matched($store, 5, null);
+		$this->assertSame([], $this->released($store, [5]));
+
+		$store->setPairFlags('alice', 5, true, true);
+		$this->assertSame([], $this->released($store, [5]));
+		$this->assertSame([7], $this->released($store, []), 'the photo was moved out of the folder');
+	}
+
+	/** @return array<string, array{\Closure(self): ?Node}> */
+	public static function originalsNotShown(): array {
+		return [
+			'in a hidden folder' => [static fn (self $test): Node => $test->original('/Library/.private/1.jpg')],
+			'a hidden file' => [static fn (self $test): Node => $test->original('/Library/.1.jpg')],
+			'not readable' => [static fn (self $test): Node => $test->original('/Library/1.jpg', readable: false)],
+			'no file any more' => [static fn (self $test): Node => $test->createStub(Folder::class)],
+		];
+	}
+
+	// spec: DUPLICATES-006.14
+	#[DataProvider('originalsNotShown')]
+	public function testASettledCopyWhoseOriginalCannotBeShownNowKeepsTheFolderLocked(\Closure $original): void {
+		$node = fn (int $id): ?Node => $id === 1 ? $original($this) : null;
+
+		$this->assertSame([], $this->released(self::settled(), [5], $node));
 	}
 
 	// spec: DUPLICATES-006.14
 	public function testAFolderThatCannotBeReadStaysLocked(): void {
-		$this->assertSame([], $this->released(self::trashedOnce(), node: static fn (): ?Folder => null), 'gone or denied');
+		$this->assertSame([], $this->released(self::trashedOnce(), node: fn (): Node => $this->original('/Library/selektion-rom')), 'no folder any more');
 
 		$logger = $this->createMock(LoggerInterface::class);
 		$logger->expects($this->once())->method('warning')->with('A selection folder could not be read, so its copies stay locked.', $this->callback(static fn (array $context): bool => $context['folderId'] === 7 && $context['exception'] instanceof NotPermittedException));
@@ -191,19 +222,18 @@ final class ResolvedFoldersTest extends TestCase {
 		return [
 			'excluded' => [static fn (FakeScanStore $store): bool => $store->setPairFlags('alice', 3, true, null)],
 			'not a copy' => [static fn (FakeScanStore $store): bool => $store->setPairFlags('alice', 3, null, true)],
-			'without an original' => [static fn (FakeScanStore $store) => self::matched($store, 3, null)],
 		];
 	}
 
 	// spec: SELFOLDERS-001.14, DUPLICATES-006.14
 	#[DataProvider('copiesThatDoNotWait')]
-	public function testACopyTheUserSettledOrWithoutAnOriginalDoesNotLockTheFolder(\Closure $settle): void {
+	public function testACopyTheUserSettledDoesNotLockTheFolder(\Closure $settle): void {
 		$store = self::trashedOnce();
 		self::matched($store, 3, 1);
-		$this->assertSame([], $this->released($store));
+		$this->assertSame([], $this->released($store, [3]));
 		$settle($store);
 
-		$this->assertSame([7], $this->released($store));
+		$this->assertSame([7], $this->released($store, [3]));
 	}
 
 	// spec: SELFOLDERS-001.14

@@ -106,11 +106,11 @@ final class FileCacheLibraryTest extends DbTestCase {
 		$ids = $this->files(['My_Photos/a.jpg', 'My_Photos/.b.jpg', 'My_Photos/.sub/c.jpg', 'My_Photos/secret/d.jpg', 'My_Photos/clip.mp4', 'My_Photos/a.jpg.xmp', 'my_photos/e.jpg', 'My_Photos 2/f.jpg', 'MyXPhotos/g.jpg']);
 		$root = $this->behindAcl($this->folderAt('My_Photos'), ['secret' => 0]);
 
-		$found = array_column($this->library()->everyPhotoBelow($root), 'name', 'fileId');
-		ksort($found);
+		$found = $this->library()->everyPhotoBelow($root);
+		sort($found);
 
-		$expected = [$ids['My_Photos/a.jpg'] => 'a.jpg', $ids['My_Photos/.b.jpg'] => '.b.jpg', $ids['My_Photos/.sub/c.jpg'] => 'c.jpg', $ids['My_Photos/secret/d.jpg'] => 'd.jpg'];
-		ksort($expected);
+		$expected = [$ids['My_Photos/a.jpg'], $ids['My_Photos/.b.jpg'], $ids['My_Photos/.sub/c.jpg'], $ids['My_Photos/secret/d.jpg']];
+		sort($expected);
 		$this->assertSame($expected, $found);
 	}
 
