@@ -22,7 +22,10 @@ fi
 
 # Whats-New (spec APP-007): a feat PR changes whatsnew.md or says why not; a changed whatsnew.md is checked.
 event_title=
-[ -z "${GITHUB_EVENT_PATH-}" ] || event_title=$(jq -r '.pull_request.title // empty' "$GITHUB_EVENT_PATH" 2>/dev/null)
+# The CI event speaks only for its own checkout; fixture repositories inherit its variables.
+if [ -n "${GITHUB_EVENT_PATH-}" ] && [ "$(git rev-parse HEAD 2>/dev/null)" = "${GITHUB_SHA-}" ]; then
+  event_title=$(jq -r '.pull_request.title // empty' "$GITHUB_EVENT_PATH" 2>/dev/null)
+fi
 base=${BASE_REF:-origin/main}
 # A head named by the caller but not checked out has no local title or files; CI judges it.
 local_head=true
