@@ -15,13 +15,13 @@ import { pictureMembers } from './pairing.ts'
 import { pictureFlag } from './picture-flag.ts'
 import { isReadNow, memberSidecarEntry } from './sidecar-etags.ts'
 import { isPair } from './sidecar-sync.ts'
-import { differs, exportPlan } from './xmp-export.ts'
+import { pictureState } from './xmp-cache.ts'
+import { contradicts, differs, exportPlan } from './xmp-export.ts'
 import { sidecarTargets } from './xmp/targets.ts'
 
-/** What a visit's sync compares: the read rows, what the sidecars state, the ETags recorded this session and the sidecars honeycomb created. */
+/** What a visit's sync compares: the read rows, the ETags recorded this session and the sidecars honeycomb created. */
 export interface FlagSyncInput {
 	readonly rows: ReadonlyMap<number, XmpCacheRow>
-	readonly stated: (picture: Picture<ListingEntry>) => Decision
 	readonly knownEtags: ReadonlyMap<PictureId, string | null>
 	readonly known: KnownBy<Owned & { readonly fileId: PictureId }>
 	/** Whether the row is written to the sidecars that differ (the setting); off, only a changed sidecar is taken over. */
@@ -35,7 +35,7 @@ export interface FlagSync {
 	readonly plan: ExportPlan
 }
 
-/** Compares each listed picture that has rows and whose sidecars were all read in their listed version with those sidecars, taking over a flag changed elsewhere and writing the row otherwise (XMP-003.46 to .49). */
+/** Compares each listed picture that has rows and whose sidecars were all read in their listed version with those sidecars, taking over the fields a sidecar changed elsewhere states and writing the row otherwise (XMP-003.46 to .49, .61). */
 export function flagSync(pictures: readonly Picture<ListingEntry>[], input: FlagSyncInput): FlagSync {
 	const takenOver: FlagSync['takenOver'] = []
 	const etags: SidecarEtagItem[] = []
@@ -54,15 +54,15 @@ export function flagSync(pictures: readonly Picture<ListingEntry>[], input: Flag
 		const rowState = { ...UNDECIDED, ...listed }
 		const disagrees = sidecarTargets(picture).existing.some(({ fileId }) => differs(input.rows.get(fileId)!, rowState, pair))
 		const changed = members.some(({ entry, stored }) => entry !== undefined && stored !== null && entry.etag !== stored)
-		const stated = input.stated(picture)
-		const final: PictureFlag = { flag: stated.flag, keepRaw: pair ? stated.keepRaw : listed.keepRaw }
+		const { stated } = pictureState(picture, input.rows)
+		const final: PictureFlag = { flag: stated.flag ?? listed.flag, keepRaw: (pair ? stated.keepRaw : null) ?? listed.keepRaw }
 		const takesOver = disagrees && changed && (final.flag !== listed.flag || final.keepRaw !== listed.keepRaw)
 		const decision = { ...UNDECIDED, ...(takesOver ? final : listed) }
 		if (takesOver) {
 			takenOver.push({ picture, flag: final })
 		}
 		finals.set(picture, decision)
-		etags.push(...members.flatMap(({ member, entry, stored, row }) => (entry !== undefined && row !== undefined && entry.etag !== stored && !differs(row, decision, pair) ? [{ fileId: member.fileId, sidecarEtag: entry.etag }] : [])))
+		etags.push(...members.flatMap(({ member, entry, stored, row }) => (entry !== undefined && row !== undefined && entry.etag !== stored && !contradicts(row, decision, pair) ? [{ fileId: member.fileId, sidecarEtag: entry.etag }] : [])))
 	}
 	const plan = input.writeBack ? exportPlan([...finals.keys()], (picture) => finals.get(picture)!, input.rows, input.known) : { pictures: [], paths: new Map(), files: 0 }
 	return { takenOver, etags, plan }
