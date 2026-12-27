@@ -12,10 +12,10 @@ const FolderTreeStub = defineComponent({
 	template: '<button data-pick type="button" @click="$emit(\'toggle\', \'/Trips/Chosen\')">pick</button>',
 })
 
-const plan = { lines: [{ folderId: 200, path: '/Photos/Auswahl 2011', count: 2, target: null }], photos: [], waiting: 2 }
+const plan = { lines: [{ folderId: 200, path: '/Photos/Auswahl 2011', count: 2, most: 2, target: null, copies: [] }], photos: [], waiting: 2 }
 
 function mountConfirm() {
-	return mount(TripMoveConfirm, { props: { plan, listFolders: async () => [] }, global: { stubs: { FolderTree: FolderTreeStub } }, attachTo: document.body })
+	return mount(TripMoveConfirm, { props: { plan, names: '', listFolders: async () => [] }, global: { stubs: { FolderTree: FolderTreeStub } }, attachTo: document.body })
 }
 
 const choose = () => [...document.body.querySelectorAll('button')].find((button) => button.textContent.trim() === 'Choose another folder…')!

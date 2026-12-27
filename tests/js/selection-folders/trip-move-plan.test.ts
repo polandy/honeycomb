@@ -4,7 +4,7 @@ import type { LatestScan, TagRun } from '../../../src/selection-folders/selectio
 
 import { describe, expect, it } from 'vitest'
 import { previewOf, withFolder, withPairFlags } from '../../../src/selection-folders/preview-model.ts'
-import { movePlan, tripFolderOf, withFreshEtags } from '../../../src/selection-folders/trip-move-plan.ts'
+import { movePlan, offeredCounts, tripFolderOf, withFreshEtags } from '../../../src/selection-folders/trip-move-plan.ts'
 import { copyFacts, latest, member, scannedFolder } from './selection-folders-fixtures.ts'
 
 const TAG = 'Selektion/trip-a-2010'
@@ -64,7 +64,7 @@ describe('movePlan', () => {
 	it('offers the tagged selection-only photos of a resolved folder with all their files and their target paths', () => {
 		const plan = movePlan(folders(), run([5, 6]), new Set([200]))
 
-		expect(plan.lines).toEqual([{ folderId: 200, path: SEL, count: 2, target: '/Trips/2009 Asia' }])
+		expect(plan.lines).toEqual([{ folderId: 200, path: SEL, count: 2, most: 2, target: '/Trips/2009 Asia', copies: [] }])
 		expect(plan.photos).toEqual([
 			{
 				folderId: 200,
@@ -92,8 +92,8 @@ describe('movePlan', () => {
 	})
 
 	// spec: SELFOLDERS-006.2
-	it('leaves out photos that are not tagged, whose tag was removed, that are excluded or that are another class', () => {
-		const plan = movePlan(folders((one) => withPairFlags(one, 6, { excluded: true })), run([5, 6, 1, 2, 3, 4], [5]), new Set([100, 200]))
+	it('leaves out photos that are not tagged, whose tag was removed, that are excluded or that step 2 trashes', () => {
+		const plan = movePlan(folders((one) => withPairFlags(one, 6, { excluded: true })), run([5, 6, 1, 2, 10, 11], [5]), new Set([100, 200]))
 
 		expect(plan.photos).toEqual([])
 		expect(plan.lines).toEqual([])
@@ -116,7 +116,7 @@ describe('movePlan', () => {
 		const waiting = movePlan(none, run([5, 6]), new Set([200]))
 		const chosen = movePlan(none, run([5, 6]), new Set([200]), new Map([[200, '/Trips/Chosen']]))
 
-		expect(waiting.lines).toEqual([{ folderId: 200, path: SEL, count: 2, target: null }])
+		expect(waiting.lines).toEqual([{ folderId: 200, path: SEL, count: 2, most: 2, target: null, copies: [] }])
 		expect(waiting.photos).toEqual([])
 		expect(waiting.waiting).toBe(2)
 		expect(chosen.lines[0]?.target).toBe('/Trips/Chosen')
@@ -143,6 +143,79 @@ describe('movePlan', () => {
 
 		expect(plan.photos.map((photo) => photo.leadId)).toEqual([5])
 		expect(plan.lines[0]?.count).toBe(1)
+	})
+})
+
+describe('movePlan with edited and DNG only copies', () => {
+	const DONE = new Set([100, 200])
+	/** Step 1 tags an edited copy itself (3) and the original of a DNG only copy (13). */
+	const TAGGED = [5, 6, 3, 13]
+	const EDITED = '/Photos/selektion-trip-a-2010/018-IMG_3355.jpg'
+	const withSidecar = () => folders((one) => ({ ...one, copies: one.copies.map((copy) => (copy.fileId === 3 ? { ...copy, sidecars: [{ fileId: 33, etag: 'e33', path: `${EDITED}.xmp` }] } : copy)) }))
+	const leads = (plan: ReturnType<typeof movePlan>) => plan.photos.map((photo) => photo.leadId)
+
+	// spec: SELFOLDERS-006.12
+	it('holds every edited and DNG only copy with its sidecars at the start, ticked', () => {
+		const plan = movePlan(withSidecar(), run(TAGGED), DONE)
+
+		expect(leads(plan)).toEqual([3, 4, 5, 6])
+		expect(plan.photos[0]).toEqual({
+			folderId: 100,
+			leadId: 3,
+			path: EDITED,
+			files: [{ fileId: 3, etag: 'e3', path: '/Photos/018-IMG_3355.jpg' }, { fileId: 33, etag: 'e33', path: '/Photos/018-IMG_3355.jpg.xmp' }],
+			from: [EDITED, `${EDITED}.xmp`],
+		})
+		expect(plan.lines.map(({ folderId, count, most, target }) => ({ folderId, count, most, target }))).toEqual([
+			{ folderId: 100, count: 2, most: 2, target: '/Photos' },
+			{ folderId: 200, count: 2, most: 2, target: '/Trips/2009 Asia' },
+		])
+		expect(plan.lines[0]!.copies.map(({ leadId, ticked, verdict }) => [leadId, ticked, verdict.copyClass])).toEqual([[3, true, 'edited'], [4, true, 'dng-only']])
+	})
+
+	// spec: SELFOLDERS-006.13
+	it('sends only the photos without an original with every tick taken out, and still lists the copies', () => {
+		const plan = movePlan(folders(), run(TAGGED), DONE, new Map(), new Set([3, 4]))
+		const without = movePlan(folders(), run([5, 6]), DONE)
+
+		expect(plan.photos).toEqual(without.photos)
+		expect(plan.waiting).toBe(without.waiting)
+		expect(plan.lines[1]).toEqual(without.lines[0])
+		expect(plan.lines[0]).toMatchObject({ folderId: 100, count: 0, most: 2 })
+		expect(plan.lines[0]!.copies.map((copy) => copy.ticked)).toEqual([false, false])
+	})
+
+	// spec: SELFOLDERS-006.13
+	it('leaves out exactly the photo whose tick is taken out', () => {
+		const plan = movePlan(folders(), run(TAGGED), DONE, new Map(), new Set([3]))
+
+		expect(leads(plan)).toEqual([4, 5, 6])
+		expect(plan.lines[0]!.count).toBe(1)
+	})
+
+	// spec: SELFOLDERS-006.12
+	it('never offers a copy that is excluded, untagged or in a folder step 2 has not ended for', () => {
+		const excluded = movePlan(folders((one) => withPairFlags(one, 3, { excluded: true })), run(TAGGED), DONE)
+		const untagged = movePlan(folders(), run([12, 4, 13], [13]), DONE)
+		const waiting = movePlan(folders(), run(TAGGED), new Set([200]))
+
+		expect(leads(excluded)).toEqual([4, 5, 6])
+		expect(excluded.lines[0]!.copies.map((copy) => copy.leadId)).toEqual([4])
+		expect(untagged).toEqual({ lines: [], photos: [], waiting: 0 })
+		expect(waiting.lines.map((line) => line.folderId)).toEqual([200])
+	})
+
+	// spec: SELFOLDERS-006.12
+	it('offers no copy with a file the scan listed without an etag', () => {
+		const plan = movePlan(folders((one) => ({ ...one, copies: one.copies.map((copy) => (copy.fileId === 3 ? { ...copy, members: copy.members.map(({ etag: _etag, ...rest }) => rest) } : copy)) })), run(TAGGED), DONE)
+
+		expect(plan.lines[0]!.copies.map((copy) => copy.leadId)).toEqual([4])
+	})
+
+	// spec: SELFOLDERS-006.1
+	it('counts the photos without an original apart from the edited and DNG only copies', () => {
+		expect(offeredCounts(folders(), run(TAGGED), DONE)).toEqual({ selectionOnly: 2, copies: 2 })
+		expect(offeredCounts(folders(), run(TAGGED), new Set())).toEqual({ selectionOnly: 0, copies: 0 })
 	})
 })
 

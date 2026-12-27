@@ -26,19 +26,19 @@ function scanned(withLonely = true): LatestScan {
 
 const entry = (folderId: number, fileId: number, action: string, removedAt: number | null = null) => ({ folderId, fileId, tags: action === 'tagged' ? [TAG] : [], action, recordedAt: 1_765_700_000, removedAt })
 
-/** Step 1 tagged everything of folder 100 and, once `resolved`, of folder 200; then step 2 trashed copies of both. */
-function runOf(resolved = true): TagRun {
+/** Step 1 tagged the originals of folder 100, with `copies` also its edited and DNG only copy, and, once `resolved`, folder 200; then step 2 trashed copies of both. */
+function runOf(resolved = true, copies = false): TagRun {
 	return {
 		runId: 'run1',
 		folders: [100, 200],
 		startedAt: 1,
-		entries: [...[10, 11, 12, 3, 13].map((fileId) => entry(100, fileId, 'tagged')), ...(resolved ? [entry(200, 5, 'tagged'), entry(100, 90, 'trashed'), entry(200, 91, 'trashed')] : [])],
+		entries: [...[10, 11, 12, ...(copies ? [3, 13] : [])].map((fileId) => entry(100, fileId, 'tagged')), ...(resolved ? [entry(200, 5, 'tagged'), entry(100, 90, 'trashed'), entry(200, 91, 'trashed')] : [])],
 	}
 }
 
 interface Toasted { readonly text: string, readonly error: boolean, readonly action: ToastAction | null, readonly details: readonly string[] }
 
-function setup(options: { run?: TagRun, scan?: LatestScan, results?: Record<number, string>, empty?: number[], protectedOriginals?: boolean, folderFails?: unknown, rewritten?: boolean } = {}) {
+function setup(options: { run?: TagRun, scan?: LatestScan, results?: Record<number, string>, empty?: number[], protectedOriginals?: boolean, folderFails?: unknown, rewritten?: boolean, listed?: Record<string, readonly string[]> } = {}) {
 	const moved: MoveRequestFile[][][] = []
 	const trashed: number[] = []
 	const toasts: Toasted[] = []
@@ -85,7 +85,7 @@ function setup(options: { run?: TagRun, scan?: LatestScan, results?: Record<numb
 	}
 	const seams: TaggingSeams = {
 		sidecars: { read: async () => Promise.reject(new Error('unused')), writeTags: async () => Promise.reject(new Error('unused')) },
-		list: async () => [],
+		list: async (path) => (options.listed?.[path] ?? []).map((name, at) => ({ fileId: 900 + at, path: `${path}/${name}`, mtime: 1, mime: 'image/jpeg', size: 1, etag: 'e' })) as never,
 		pairing: () => ({ rawExtensions: ['dng'], renderedExtensions: ['jpg'], folderMode: { kind: 'same-folder' } }),
 		writable: () => true,
 		toast: {
@@ -115,12 +115,14 @@ afterEach(() => {
 describe('the result card', () => {
 	// spec: SELFOLDERS-006.1
 	it('reads the resolved folders, the counts and the note on selection-only photos, with the links', async () => {
-		const { wrapper } = await mountView(setup())
+		const { wrapper } = await mountView(setup({ run: runOf(true, true) }))
 		const card = wrapper.find('[data-result-card]')
 
 		expect(card.find('[data-result-title]').text()).toBe('Resolved 2 folders')
 		expect(card.find('[data-result-facts]').text()).toBe('Tagged 6 photos · moved 2 copies to trash · 5 stayed')
 		expect(card.find('[data-result-note]').text()).toBe('1 photo exists only in selection folders. It is tagged and safe where it is. Move it next to the trip\'s other photos?')
+		expect(card.find('[data-copies-note]').text()).toBe('2 copies are edited or have only a DNG original. You can move them into their trip folders.')
+		expect(wrapper.find('[data-step-hint]').text()).toBe('Next: step 2 moves 2 copies to trash')
 		expect(buttonIn(card.element, 'Move into trip folders…')).toBeDefined()
 		expect(['Remove these tags', 'Show what stayed', 'Scan again'].map((label) => buttonIn(card.element, label) !== undefined)).toEqual([true, true, true])
 	})
@@ -250,6 +252,105 @@ describe('the move', () => {
 
 		expect(document.body.querySelector('[data-move-picker]')).not.toBeNull()
 		expect(fixture.moved).toEqual([])
+	})
+})
+
+describe('the move of edited and DNG only copies', () => {
+	const row = (leadId: number) => document.body.querySelector<HTMLElement>(`[data-move-copy="${leadId}"]`)!
+	const tickOf = (selector: string) => document.body.querySelector<HTMLInputElement>(`${selector} input`)!
+	const ticks = () => [3, 4].map((leadId) => tickOf(`[data-move-copy="${leadId}"]`).checked)
+	const title = () => document.body.querySelector('[role="dialog"] h2')!.textContent.trim()
+	const names = () => document.body.querySelector('[data-move-names]')!.textContent.trim()
+
+	/** Opens the confirm of a page whose edited copy 3 and DNG only copy 4 are tagged. */
+	async function confirming(options: Parameters<typeof setup>[0] = {}) {
+		const fixture = setup({ run: runOf(true, true), ...options })
+		const { wrapper } = await mountView(fixture)
+		const open = async () => {
+			buttonIn(wrapper.element, 'Move into trip folders…')!.click()
+			await flushPromises()
+		}
+		await open()
+		return { fixture, wrapper, open }
+	}
+	const press = async (label: string) => {
+		buttonIn(document.body, label)!.click()
+		await flushPromises()
+	}
+	const tick = async (selector: string) => {
+		tickOf(selector).click()
+		await flushPromises()
+	}
+
+	// spec: SELFOLDERS-006.12
+	it('lists each copy ticked, with its picture, its name and why it stayed', async () => {
+		await confirming()
+
+		expect(title()).toBe('Move 3 photos into their trip folders?')
+		expect(ticks()).toEqual([true, true])
+		expect(row(3).textContent).toContain('018-IMG_3355.jpg')
+		expect(row(3).textContent).toContain('pixels differ')
+		expect(row(4).textContent).toContain('019-IMG_3410.jpg')
+		expect(row(4).textContent).toContain('the original is only a DNG')
+		expect([3, 4].map((leadId) => row(leadId).querySelector('img')?.getAttribute('src')?.includes(`fileId=${leadId}&`))).toEqual([true, true])
+	})
+
+	// spec: SELFOLDERS-006.13
+	it('follows a tick in the title, the line and the button, moves the ticked photos only and Undo puts them back', async () => {
+		const { fixture } = await confirming()
+
+		await tick('[data-move-copy="3"]')
+		expect(title()).toBe('Move 2 photos into their trip folders?')
+		expect(document.body.querySelector('[data-move-line]')!.textContent).toContain('1 into Photos')
+		await press('Move 2 photos')
+
+		expect(fixture.moved.flat().map((files) => files.map((file) => file.path))).toEqual([['/Photos/019-IMG_3410.jpg'], ['/Trips/2009 Asia/IMG_9.jpg']])
+		fixture.toasts.at(-1)!.action!.run()
+		await flushPromises()
+		expect(fixture.moved.at(-1)!.flat().map(({ fileId, path }) => [fileId, path])).toEqual([[5004, '/Photos/selektion-trip-a-2010/019-IMG_3410.jpg'], [5005, `${SEL}/IMG_9.jpg`]])
+	})
+
+	// spec: SELFOLDERS-006.13
+	it('takes a whole class out and in again with one tick, and starts with every tick set on the next opening', async () => {
+		const { open } = await confirming()
+
+		await tick('[data-move-class="edited"]')
+		expect(ticks()).toEqual([false, true])
+		await tick('[data-move-class="edited"]')
+		expect(ticks()).toEqual([true, true])
+		await tick('[data-move-copy="4"]')
+		await press('Cancel')
+		await open()
+
+		expect(ticks()).toEqual([true, true])
+	})
+
+	// spec: SELFOLDERS-006.13
+	it('blocks the move while nothing is ticked, and the copies can be ticked again', async () => {
+		await confirming({ scan: scanned(false) })
+		await tick('[data-move-copy="3"]')
+		await tick('[data-move-copy="4"]')
+
+		expect(buttonIn(document.body, 'Move 0 photos')?.getAttribute('aria-disabled')).toBe('true')
+		await tick('[data-move-copy="4"]')
+		expect(buttonIn(document.body, 'Move 1 photo')?.getAttribute('aria-disabled')).toBeNull()
+	})
+
+	// spec: SELFOLDERS-006.14
+	it('says before the run how many of the ticked photos meet a taken name in the target', async () => {
+		await confirming({ listed: { '/Photos': ['018-IMG_3355.jpg'], '/Trips/2009 Asia': ['IMG_9.jpg'] } })
+
+		expect(names()).toBe('2 names are already taken in the trip folders. Those photos stay where they are.')
+		await tick('[data-move-copy="3"]')
+		expect(names()).toBe('1 name is already taken in the trip folders. That photo stays where it is.')
+	})
+
+	// spec: SELFOLDERS-006.5
+	it('leaves an edited copy whose name is taken in place and names it in the report', async () => {
+		const { fixture } = await confirming({ results: { 3: 'exists' } })
+		await press('Move 3 photos')
+
+		expect(fixture.toasts.at(-1)).toMatchObject({ text: 'Moved 2 of 3 photos into their trip folders · 1 stayed', error: true, details: ['/Photos/selektion-trip-a-2010/018-IMG_3355.jpg: name taken'] })
 	})
 })
 
