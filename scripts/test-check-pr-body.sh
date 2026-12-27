@@ -102,12 +102,41 @@ derived() {
 }
 derived branch-feat-without fail BASE_REF=main
 derived no-base pass BASE_REF=nowhere
-derived event-without-merge-commit fail GITHUB_EVENT_PATH="$repo/.git-event.json" GITHUB_SHA=0000000000000000000000000000000000000000
+# An event of another checkout (a fixture repository inside a CI run) is not read.
+foreign=0000000000000000000000000000000000000000
+derived foreign-event-ignored pass BASE_REF=nowhere GITHUB_EVENT_PATH="$repo/.git-event.json" GITHUB_SHA=$foreign
+derived foreign-event-branch-judged fail BASE_REF=main GITHUB_EVENT_PATH="$repo/.git-event.json" GITHUB_SHA=$foreign
+shallow=$(mktemp -d)
+git clone -q --depth=1 "file://$repo" "$shallow/clone"
+git -C "$shallow/clone" remote remove origin
+touch "$shallow/clone/whatsnew.md"
+repo=$shallow/clone derived event-without-merge-commit fail GITHUB_EVENT_PATH="$repo/.git-event.json" GITHUB_SHA="$(git -C "$shallow/clone" rev-parse HEAD)"
+rm -rf "${shallow:?}"
 record checkout -q main
 record merge -q --no-ff topic -m 'chore: merge'
 derived event-merge-without fail GITHUB_EVENT_PATH="$repo/.git-event.json" GITHUB_SHA="$(git -C "$repo" rev-parse HEAD)"
 rm "$repo/whatsnew.md"
 derived repository-without-the-file pass BASE_REF=main
+
+# A changed whatsnew.md is checked against the base (R5), on the branch and on CI's merge commit.
+printf '#!/usr/bin/env bash\nprintf %%s "$*" >"${0%%/*}/args"\n' >"$curlstub/record-args"
+chmod +x "$curlstub/record-args"
+based() {
+  local name=$1 want=$2
+  shift 2
+  : >"$curlstub/args"
+  derived "$name" pass WHATSNEW_CHECK="$curlstub/record-args" "$@"
+  check "arguments $name" "$want" "$(cat "$curlstub/args")"
+}
+record checkout -qb news
+touch "$repo/whatsnew.md"
+record add whatsnew.md
+record commit -qm 'docs: the release text'
+based branch-base '--base main' BASE_REF=main
+record checkout -q main
+record merge -q --no-ff news -m 'chore: merge news'
+merge=$(git -C "$repo" rev-parse HEAD)
+based merge-commit-base "--base $merge^1" GITHUB_EVENT_PATH="$repo/.git-event.json" GITHUB_SHA="$merge"
 rm -rf "${repo:?}"
 
 shots no-ui pass '' src/logic/cull.ts lib/Service/Trash/TrashService.php docs/dev/plan.md
