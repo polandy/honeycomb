@@ -8,6 +8,7 @@ import type { Settings } from '../logic/settings.ts'
 import type { BrowserStorage } from '../shared/browser-storage.ts'
 import type { Jobs } from '../shared/jobs.ts'
 import type { ToastAction } from '../shared/toast.ts'
+import type { CopyFlowContext } from './copy-flow.ts'
 
 import { fireAndLog } from '../shared/fire-and-log.ts'
 import { loggedStorage } from '../shared/logged-storage.ts'
@@ -29,6 +30,8 @@ export interface AppCopyDeps {
 	readonly folderSet: () => FolderSet | null
 	/** Lists the open folders again, as a copy into them ended. */
 	readonly reload: () => void
+	readonly flush: CopyFlowContext['flush']
+	readonly current: CopyFlowContext['current']
 }
 
 /** The copy of the app: its dialog, the job it follows, and the job's row in the navigation; takes up a job the page finds on opening (MOVE-006.33). */
@@ -55,7 +58,7 @@ export function useAppCopy(deps: AppCopyDeps, jobs: Pick<Jobs, 'register'>) {
 		copied: (ended) => copiedInto(ended.target),
 		nameOf: (fileId) => deps.view().flatMap((picture) => [picture.raw, picture.rendered, ...picture.sidecars]).find((entry) => entry?.fileId === fileId)?.path.split('/').pop() ?? null,
 	})
-	state.flow = useCopyFlow({ view: deps.view, settings: deps.settings, updateSettings: deps.updateSettings, probe: deps.api.probe, start: deps.api.start, job, toast: deps.toast, error: deps.error })
+	state.flow = useCopyFlow({ view: deps.view, settings: deps.settings, updateSettings: deps.updateSettings, probe: deps.api.probe, start: deps.api.start, job, toast: deps.toast, error: deps.error, flush: deps.flush, current: deps.current })
 	jobs.register(job.asJob)
 	fireAndLog(job.adopt(), 'Could not look for a copy job')
 	return { flow: state.flow, job }
