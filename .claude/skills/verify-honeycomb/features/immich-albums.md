@@ -33,7 +33,9 @@ the navigation and culls one album (spec IMMICH-005).
   an identical file is skipped, a different one gets a suffix. The job runs in the job strip and
   ends done, partial or stopped. Its panel then offers *Remove N from Immich…* (spec IMMICH-009):
   a red confirmation with *Cancel* focused, each picture rechecked in Nextcloud before Immich's
-  trash, never `force`; *Keep in Immich* leaves *In Nextcloud* tiles to remove later. Not part of
+  trash, never `force`, and a live photo whose motion part has no record stays
+  (`tests/php/Service/ImmichCopy/ImmichRemovalTest.php`);
+  *Keep in Immich* leaves *In Nextcloud* tiles to remove later. Not part of
   the journey, covered by `tests/e2e/immich-copy.spec.ts` and `tests/e2e/immich-remove.spec.ts` at
   desktop and phone width
 - Writing decisions to Immich, the filter pills, keys and resume: not part of the journey, covered by

@@ -111,13 +111,13 @@ export function useLibraryRejects(api: LibraryRejectsApi, options: LibraryReject
 		await load()
 	}
 
-	/** Rescues a picture by saving its members unflagged, or rejects it again (DELETE-005.8). */
+	/** Rescues a picture by saving its members unflagged, or rejects it again, its Keep RAW unchanged (DELETE-005.8). */
 	async function toggleRescue(picture: RejectPicture): Promise<void> {
 		const key = pictureKey(picture)
 		const rescue = !rescued.value.has(key)
 		saving.value = true
 		try {
-			const answer = await api.saveFlags(picture.members.map((member) => ({ fileId: member.fileId, flag: rescue ? 'unflagged' : 'rejected', keepRaw: false })))
+			const answer = await api.saveFlags(picture.members.map((member) => ({ fileId: member.fileId, flag: rescue ? 'unflagged' : 'rejected', keepRaw: picture.keepRaw })))
 			if (answer.skipped.length > 0) {
 				throw new RescueSkippedError(`The server skipped ${answer.skipped.length} members of the rescue`)
 			}

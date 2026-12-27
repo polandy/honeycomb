@@ -100,7 +100,11 @@ trait CopyFixture {
 	private function service(): CopyJobService {
 		$apps = $this->createStub(IAppManager::class);
 		$apps->method('isEnabledForUser')->willReturnCallback(fn (string $app): bool => $app === 'files_trashbin' && $this->trashBinOn);
-		return new CopyJobService($this->photos(), $this->planner(), $this->store(), $this->jobList(), $this->clock(), $this->originalsGuard(), $apps);
+		return new CopyJobService($this->photos(), $this->planner(), $this->store(), $this->jobList(), $this->clock(), $this->originalsGuard(), $apps, $this->copier(new LockWait(new FakeClock())));
+	}
+
+	private function copier(LockWait $lockWait): PhotoCopier {
+		return new PhotoCopier($this->photos(), $this->store(), new ConflictCheck($this->treeTrashBin(), $this->originalsGuard(), $this->store()), new CopiedDecisions($this->flags()), $lockWait, $this->trashSpacing(), $this->nameLock(), $this->fileAudit(), $this->clock(), new NullLogger());
 	}
 
 	private function runner(): CopyRunner {
@@ -111,9 +115,8 @@ trait CopyFixture {
 			default => null,
 		});
 		$lockWait = new LockWait(new FakeClock());
-		$copier = new PhotoCopier($this->photos(), $this->store(), new ConflictCheck($this->treeTrashBin(), $this->originalsGuard(), $this->store()), new CopiedDecisions($this->flags()), $lockWait, $this->trashSpacing(), $this->fileAudit(), $this->clock(), new NullLogger());
 		$undo = new CopyUndo($this->store(), $this->treeTrashBin(), $lockWait, $this->trashSpacing(), $this->fileAudit(), new NullLogger());
-		return new CopyRunner($this->store(), $users, $this->photos(), $copier, $undo, $this->library(), $this->clock(), $this->actingUser());
+		return new CopyRunner($this->store(), $users, $this->photos(), $this->copier($lockWait), $undo, $this->library(), $this->clock(), $this->actingUser());
 	}
 
 	private function bob(): IUser {
