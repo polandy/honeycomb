@@ -25,7 +25,7 @@ const COPIES: LookalikeCopies = {
 		{ ...COPY, lead: 14, folder: 'Photos/Best of Italy', files: [{ ...FILE, fileId: 14 }], kind: 'selection', locked: true, folderId: 7 },
 	],
 }
-const FREE: LookalikeRemovalView = { originalsProtected: false, allowed: true, confirming: null, cleanup: null, writeFlagsToXmp: true, handOff: true }
+const FREE: LookalikeRemovalView = { originalsProtected: false, allowed: true, confirming: null, cleanup: null, writeFlagsToXmp: true, handOff: true, readMerges: async (removals) => removals.map(() => ({ decision: { rating: 4 }, tags: [] })) }
 
 function mountSection(removal: LookalikeRemovalView | null = FREE, copies: LookalikeCopies = COPIES) {
 	return mount(LookalikeCopiesSection, {

@@ -88,6 +88,7 @@ describe('Review and move… on a pair', () => {
 		expect(sent).toEqual([])
 
 		await wrapper.find('[data-pair-review-go]').trigger('click')
+		await flushPromises()
 		await button(wrapper, 'Move 1 copy to trash')!.trigger('click')
 		await flushPromises()
 
