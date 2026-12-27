@@ -7,14 +7,18 @@ declare(strict_types=1);
 
 namespace OCA\Honeycomb\DbTests;
 
+use OCA\Honeycomb\Db\AlbumDoneMapper;
 use OCA\Honeycomb\Db\ImmichConnectionRowsMapper;
+use OCA\Honeycomb\Db\ImmichCopyMapper;
 use OCA\Honeycomb\Db\ImmichDecisionMapper;
 use OCA\Honeycomb\Db\ImmichPositionMapper;
 use OCA\Honeycomb\Db\PositionMapper;
+use OCA\Honeycomb\Domain\CopyRecord;
 use OCA\Honeycomb\Domain\Flag;
 use OCA\Honeycomb\Domain\FolderSet;
 use OCA\Honeycomb\Domain\ResumePosition;
 use OCA\Honeycomb\Immich\Adoption;
+use OCA\Honeycomb\Immich\AlbumDone;
 use OCA\Honeycomb\Immich\AssetDecision;
 use OCA\Honeycomb\Immich\AssetKind;
 use OCA\Honeycomb\Immich\ImmichPosition;
@@ -48,6 +52,14 @@ final class ImmichConnectionRowsMapperTest extends DbTestCase {
 		$pairs = $this->rows->connections();
 
 		$this->assertEqualsCanonicalizing([['alice-phone', 'alice'], ['alice-phone', 'bob'], ['alice-camera', 'alice']], $pairs);
+	}
+
+	// spec: IMMICH-003.32, IMMICH-005.45, IMMICH-009.20
+	public function testListsAConnectionThatHasOnlyACopyRecordOrAnAlbumStatus(): void {
+		(new ImmichCopyMapper($this->db))->put('alice', 'copies-only', [new CopyRecord(self::id(1), self::id(1), 1, 7, 3, 'checksum', 'etag', false)], 100);
+		(new AlbumDoneMapper($this->db))->put('bob', 'albums-only', 'iceland', new AlbumDone(100, 2));
+
+		$this->assertEqualsCanonicalizing([['copies-only', 'alice'], ['albums-only', 'bob']], $this->rows->connections());
 	}
 
 	// spec: IMMICH-003.33
