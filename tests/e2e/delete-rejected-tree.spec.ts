@@ -7,7 +7,7 @@ import { randomUUID } from 'node:crypto'
 import { putSettings, resetViewState } from './cull.ts'
 import { apiHeaders } from './files.ts'
 import { rejectsRunEnded } from './run-ends.ts'
-import { containerShell, deleteUser, logIn, occ } from './server.ts'
+import { containerShell, deleteUser, logIn, occ, withoutSampleFiles } from './server.ts'
 
 const API = '/index.php/apps/honeycomb/api/v1'
 const ROOT = '/Library'
@@ -20,13 +20,13 @@ const SIDECAR = '<x:xmpmeta xmlns:x="adobe:ns:meta/"/>'
 const PICTURES = 1 + FOLDERS.length * (1 + LONE.length)
 
 test.use({ storageState: { cookies: [], origins: [] } })
+withoutSampleFiles()
 
 let user = { username: '', password: '' }
 test.beforeEach(async ({ page }) => {
 	user = { username: `tree-${randomUUID().slice(0, 8)}`, password: `e2e-${randomUUID()}` }
 	occ(['user:add', '--password-from-env', user.username], { OC_PASS: user.password })
-	await logIn(page, user)
-	await page.goto('/index.php/apps/honeycomb/')
+	await logIn(page, user, '/index.php/apps/honeycomb/')
 	await resetViewState(page)
 })
 
