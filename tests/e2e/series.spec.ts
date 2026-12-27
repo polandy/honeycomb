@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
-import { cullFolder, seriesRead, seriesSaved } from './cull.ts'
+import { compareMeasured, cullFolder, seriesRead, seriesSaved } from './cull.ts'
 import { createFolder, JPEG, upload, withCaptureTime } from './files.ts'
 
 const PHONE = { width: 320, height: 640 }
@@ -101,6 +101,7 @@ test('fills the screen with the compare and keeps the flag buttons level beside 
 	const tops = async (selector: string) => dialog.locator(selector).evaluateAll((elements) => elements.map((element) => Math.round(element.getBoundingClientRect().top)))
 	expect(new Set(await tops('.flag-buttons')).size).toBe(1)
 	await expect(dialog.locator('.pick-rest-button')).toHaveCount(1)
+	await compareMeasured(dialog)
 	const photo = await dialog.locator('.series-compare__photo img').first().boundingBox()
 	expect(photo!.width).toBeGreaterThanOrEqual(DESKTOP.width * 0.4)
 	const container = await page.locator('.series-compare-dialog .modal-container').boundingBox()
