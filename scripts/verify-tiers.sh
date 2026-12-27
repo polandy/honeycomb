@@ -74,10 +74,11 @@ gate_tests_step() {
   fi
 }
 
-# Prints the paths on stdin that exist and that eslint reads.
+# Prints the paths on stdin that exist and that eslint reads; compares bytes, since a path need not be UTF-8.
 eslint_files() {
   local path
-  LC_ALL=C sort -u | grep -E "$ESLINT_FILES" | grep -vE "$ESLINT_IGNORED" | while IFS= read -r path; do
+  local -x LC_ALL=C
+  sort -u | grep -E "$ESLINT_FILES" | grep -vE "$ESLINT_IGNORED" | while IFS= read -r path; do
     [ -f "$path" ] && printf '%s\n' "$path"
   done
 }
@@ -85,7 +86,7 @@ eslint_files() {
 # Starts eslint beside the other parallel steps: on the changed files in the tiered run, else on the whole repository.
 eslint_step() {
   local changed files=() eslint=(npx eslint --cache --cache-location node_modules/.cache/eslint)
-  if [ "$1" = full ] || ! changed=$(changed_paths) || grep -qE "$ESLINT_INPUTS" <<<"$changed"; then
+  if [ "$1" = full ] || ! changed=$(changed_paths) || LC_ALL=C grep -qE "$ESLINT_INPUTS" <<<"$changed"; then
     parallel_step "eslint (all files)" "${eslint[@]}"
     return
   fi
