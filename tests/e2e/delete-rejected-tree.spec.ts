@@ -1,18 +1,23 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import type { Page } from '@playwright/test'
+
 import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
 import { putSettings, resetViewState } from './cull.ts'
-import { apiHeaders, createFolder, exists, JPEG, RAW, upload } from './files.ts'
+import { apiHeaders } from './files.ts'
 import { rejectsRunEnded } from './run-ends.ts'
-import { deleteUser, logIn, occ } from './server.ts'
+import { containerShell, deleteUser, logIn, occ } from './server.ts'
 
 const API = '/index.php/apps/honeycomb/api/v1'
 const ROOT = '/Library'
-/** Pairs per folder: RAW + JPEG + XMP sidecar each, in a tree two levels deep; the last folder holds a lone JPEG. */
-const PAIRS: Record<string, number> = { Trip: 0, 'Trip/Day 1': 6, 'Trip/Day 2/Morning': 6, 'Trip/Day 3': 6 }
-const SINGLE = 'Library/Top.jpg'
-const UPLOADS_AT_ONCE = 10
+/** Below `Library/Trip`, two levels deep; each holds one RAW + JPEG + XMP sidecar and some lone JPEGs. */
+const FOLDERS = ['Trip/Day 1', 'Trip/Day 2/Morning', 'Trip/Day 3']
+const PAIR = ['IMG_0001.cr3', 'IMG_0001.jpg', 'IMG_0001.cr3.xmp']
+/** Lone JPEGs make the pictures that fill a second server chunk without the files of more pairs. */
+const LONE = ['IMG_0002.jpg', 'IMG_0003.jpg', 'IMG_0004.jpg']
+const SIDECAR = '<x:xmpmeta xmlns:x="adobe:ns:meta/"/>'
+const PICTURES = 1 + FOLDERS.length * (1 + LONE.length)
 
 test.use({ storageState: { cookies: [], origins: [] } })
 
@@ -29,29 +34,40 @@ test.afterEach(async ({ page }) => {
 	await deleteUser(user.username, page)
 })
 
+/** Each folder of the tree, the root first, with the files it holds itself. */
+const TREE: [string, string[]][] = [['Library', ['Top.jpg']], ['Library/Trip', []], ...FOLDERS.map((folder): [string, string[]] => [`Library/${folder}`, [...PAIR, ...LONE]])]
+const PATHS = TREE.flatMap(([folder, names]) => names.map((name) => `${folder}/${name}`))
+
+/** Writes the tree into the user's files in the container, so seeding it costs none of the case's requests, and rejects every photo. */
+async function rejectedTree(page: Page) {
+	const writes = PATHS.map((path) => path.endsWith('.xmp') ? `printf '%s' '${SIDECAR}' > '${path}'` : `printf '%s' '${path}' > '${path}'`)
+	containerShell(['set -e', `mkdir -p /var/www/html/data/${user.username}/files && cd /var/www/html/data/${user.username}/files`, ...TREE.map(([folder]) => `mkdir -p '${folder}'`), ...writes].join('\n'))
+	occ(['files:scan', user.username])
+	const headers = await apiHeaders(page)
+	const fileIds: number[] = []
+	for (const [folder] of TREE) {
+		const listing = await page.request.get(`${API}/entries`, { params: { path: `/${folder}` }, headers })
+		const { entries } = await listing.json() as { entries: { fileId: number, path: string }[] }
+		fileIds.push(...entries.filter(({ path }) => !path.endsWith('.xmp')).map(({ fileId }) => fileId))
+	}
+	expect(fileIds).toHaveLength(PATHS.filter((path) => !path.endsWith('.xmp')).length)
+	const saved = await page.request.put(`${API}/flags`, { data: { flags: fileIds.map((fileId) => ({ fileId, flag: 'rejected', keepRaw: false })) }, headers })
+	expect(saved.status()).toBe(200)
+}
+
+/** The original locations of the user's trash bin entries. */
+async function trashed(page: Page): Promise<string[]> {
+	const trash = await page.request.fetch(`/remote.php/dav/trashbin/${user.username}/trash`, {
+		method: 'PROPFIND',
+		headers: await apiHeaders(page, { Depth: '1' }),
+		data: '<d:propfind xmlns:d="DAV:" xmlns:nc="http://nextcloud.org/ns"><d:prop><nc:trashbin-original-location/></d:prop></d:propfind>',
+	})
+	return [...(await trash.text()).matchAll(/<nc:trashbin-original-location>([^<]+)<\/nc:trashbin-original-location>/g)].map(([, path]) => path!).sort()
+}
+
 // spec: DELETE-005.11, DELETE-005.44
 test('a delete of rejected RAW+JPEG pairs in nested folders moves every file to the trash bin', async ({ page }) => {
-	await createFolder(page, 'Library', user.username)
-	await createFolder(page, 'Library/Trip', user.username)
-	await createFolder(page, 'Library/Trip/Day 1', user.username)
-	await createFolder(page, 'Library/Trip/Day 2', user.username)
-	await createFolder(page, 'Library/Trip/Day 2/Morning', user.username)
-	await createFolder(page, 'Library/Trip/Day 3', user.username)
-	const files: [string, Buffer][] = [[SINGLE, JPEG]]
-	for (const [folder, pairs] of Object.entries(PAIRS)) {
-		for (let index = 1; index <= pairs; index++) {
-			const base = `Library/${folder}/IMG_${String(index).padStart(4, '0')}`
-			files.push([`${base}.cr3`, RAW], [`${base}.jpg`, JPEG], [`${base}.cr3.xmp`, Buffer.from('<x:xmpmeta xmlns:x="adobe:ns:meta/"/>')])
-		}
-	}
-	const paths = files.map(([path]) => path)
-	const ids: number[] = []
-	for (let start = 0; start < files.length; start += UPLOADS_AT_ONCE) {
-		ids.push(...await Promise.all(files.slice(start, start + UPLOADS_AT_ONCE).map(([path, content]) => upload(page, path, content, user.username))))
-	}
-	const rejected = ids.filter((_, index) => !paths[index]!.endsWith('.xmp'))
-	const saved = await page.request.put(`${API}/flags`, { data: { flags: rejected.map((fileId) => ({ fileId, flag: 'rejected', keepRaw: false })) }, headers: await apiHeaders(page) })
-	expect(saved.status()).toBe(200)
+	await rejectedTree(page)
 
 	await putSettings(page, { libraryRoots: [ROOT] })
 	await page.goto('/index.php/apps/honeycomb/')
@@ -59,13 +75,11 @@ test('a delete of rejected RAW+JPEG pairs in nested folders moves every file to 
 	await list.getByRole('button', { name: 'Delete rejected…' }).click()
 	const dialog = page.getByRole('dialog', { name: 'Delete rejected photos' })
 	await dialog.getByRole('button', { name: 'Continue' }).click()
-	await dialog.getByRole('button', { name: 'Continue: delete 19' }).click()
+	await dialog.getByRole('button', { name: `Continue: delete ${PICTURES}` }).click()
 	const ended = rejectsRunEnded(page)
-	await dialog.getByRole('button', { name: 'Move 55 files to trash' }).click()
+	await dialog.getByRole('button', { name: `Move ${PATHS.length} files to trash` }).click()
 
 	await ended
-	await expect(page.getByRole('button', { name: /^Moved 19 photos to trash\./ })).toBeVisible()
-	for (const path of paths) {
-		expect(await exists(page, path, user.username), path).toBe(false)
-	}
+	await expect(page.getByRole('button', { name: new RegExp(`^Moved ${PICTURES} photos to trash\\.`) })).toBeVisible()
+	expect(await trashed(page)).toEqual([...PATHS].sort())
 })

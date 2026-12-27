@@ -32,6 +32,7 @@ final class ImmichRemoval {
 	/** @psalm-suppress PossiblyUnusedMethod Nextcloud constructs it through DI. */
 	public function __construct(
 		private ImmichClient $client,
+		private ImmichCopyFacts $facts,
 		private CopyRecordStore $records,
 		private UserFolderResolver $folders,
 		private OriginalsGuard $originals,
@@ -70,6 +71,12 @@ final class ImmichRemoval {
 			foreach ($members as $member) {
 				$results[$member->assetId] = $outcome;
 			}
+		}
+		foreach ($this->heldBack($connection, $send) as $pictureId => $reason) {
+			foreach ($send[$pictureId] as $member) {
+				$results[$member->assetId] = $reason;
+			}
+			unset($send[$pictureId]);
 		}
 		foreach ($this->trash($connection, $send) as $id => $outcome) {
 			$results[$id] = $outcome;
@@ -121,6 +128,41 @@ final class ImmichRemoval {
 			}
 		}
 		return null;
+	}
+
+	/**
+	 * Why Immich's own answer keeps a picture, by picture id: a still it no longer shows, or a motion part without a record, which older copies did not count (IMMICH-009.8).
+	 * @param array<string, list<CopyRecord>> $send by picture id
+	 * @return array<string, RemovalReason>
+	 */
+	private function heldBack(Connection $connection, array $send): array {
+		$stills = array_values(array_map(static fn (CopyRecord $record): string => $record->assetId, array_filter(array_merge(...array_values($send)), static fn (CopyRecord $record): bool => !$record->motion)));
+		if ($stills === []) {
+			return [];
+		}
+		try {
+			$facts = $this->facts->held($connection, $stills);
+		} catch (ImmichException $failed) {
+			$this->logger->warning('Immich did not name the motion parts: {error}', ['error' => $failed->error->value, 'assets' => implode(',', $stills)]);
+			// A refused read must not be worded as the missing delete scope.
+			return array_fill_keys(array_keys($send), $failed->error === ImmichError::Scope ? RemovalReason::Failed : RemovalReason::ofImmich($failed->error));
+		}
+		$kept = [];
+		foreach ($send as $pictureId => $members) {
+			$recorded = array_map(static fn (CopyRecord $record): string => $record->assetId, $members);
+			foreach ($members as $record) {
+				if ($record->motion) {
+					continue;
+				}
+				$still = $facts[$record->assetId] ?? null;
+				if ($still === null) {
+					$kept[$pictureId] = RemovalReason::Gone;
+				} elseif ($still->motionId !== null && !in_array($still->motionId, $recorded, true)) {
+					$kept[$pictureId] = RemovalReason::NotCopied;
+				}
+			}
+		}
+		return $kept;
 	}
 
 	/**

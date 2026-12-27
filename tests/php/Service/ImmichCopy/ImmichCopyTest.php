@@ -12,6 +12,9 @@ use OCA\Honeycomb\Domain\InvalidRequestException;
 use OCA\Honeycomb\Domain\Reason;
 use OCA\Honeycomb\Immich\ImmichError;
 use OCA\Honeycomb\Immich\ImmichException;
+use OCA\Honeycomb\Service\ImmichCopy\PartFiles;
+use OCP\Files\Folder;
+use OCP\Files\NotFoundException;
 use OCP\Files\NotPermittedException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -38,8 +41,8 @@ final class ImmichCopyTest extends TestCase {
 		$this->assertSame([self::NAME . '.JPG', self::NAME . '.RAF'], $this->filePaths());
 		$this->assertSame('raw bytes of the shot', $this->bytes[self::NAME . '.RAF']);
 		$this->assertSame([
-			'rename ' . self::FOLDER . '/.20260731-101500_Trip_1234.RAF.honeycomb-part ' . self::NAME . '.RAF',
-			'rename ' . self::FOLDER . '/.20260731-101500_Trip_1234.JPG.honeycomb-part ' . self::NAME . '.JPG',
+			'rename ' . self::FOLDER . '/.20260731-101500_Trip_1234.RAF.token001.honeycomb-part ' . self::NAME . '.RAF',
+			'rename ' . self::FOLDER . '/.20260731-101500_Trip_1234.JPG.token001.honeycomb-part ' . self::NAME . '.JPG',
 		], $this->renames);
 		$this->assertSame([], $this->trashBin);
 		$this->assertSame(['immich-copy', 'immich-copy'], array_column($this->recorder()->lines(), 'action'));
@@ -55,7 +58,7 @@ final class ImmichCopyTest extends TestCase {
 
 		$this->assertSame(['status' => 'failed', 'folder' => self::FOLDER, 'files' => [], 'suffix' => null, 'reason' => 'size'], $answer);
 		$this->assertSame([], $this->filePaths());
-		$this->assertSame([self::FOLDER . '/.20260731-101500_Trip_1234.JPG.honeycomb-part'], $this->trashBin);
+		$this->assertSame([self::FOLDER . '/.20260731-101500_Trip_1234.JPG.token001.honeycomb-part'], $this->trashBin);
 		$this->assertArrayNotHasKey(self::FOLDER, $this->dirs, 'the folders the copy created are removed again');
 		$this->assertSame([['trash', 'trashed']], array_map(static fn (array $line): array => [$line['action'], $line['result']], $this->recorder()->lines()));
 	}
@@ -68,7 +71,7 @@ final class ImmichCopyTest extends TestCase {
 
 		$this->assertSame('checksum', $answer['reason'] ?? null);
 		$this->assertSame([], $this->filePaths());
-		$this->assertSame([self::FOLDER . '/.20260731-101500_Trip_1234.JPG.honeycomb-part'], $this->trashBin);
+		$this->assertSame([self::FOLDER . '/.20260731-101500_Trip_1234.JPG.token001.honeycomb-part'], $this->trashBin);
 	}
 
 	// spec: IMMICH-008.14
@@ -80,7 +83,7 @@ final class ImmichCopyTest extends TestCase {
 		$this->assertSame('checksum', $answer['reason'] ?? null);
 		$this->assertSame([], $this->filePaths());
 		$this->assertSame([], $this->renames, 'no member got its name');
-		$this->assertSame([self::FOLDER . '/.20260731-101500_Trip_1234.RAF.honeycomb-part', self::FOLDER . '/.20260731-101500_Trip_1234.JPG.honeycomb-part'], $this->trashBin);
+		$this->assertSame([self::FOLDER . '/.20260731-101500_Trip_1234.RAF.token001.honeycomb-part', self::FOLDER . '/.20260731-101500_Trip_1234.JPG.token001.honeycomb-part'], $this->trashBin);
 	}
 
 	// spec: IMMICH-008.14
@@ -91,7 +94,7 @@ final class ImmichCopyTest extends TestCase {
 
 		$this->assertSame('noPermission', $answer['reason'] ?? null);
 		$this->assertSame([], $this->filePaths());
-		$this->assertSame([self::FOLDER . '/.20260731-101500_Trip_1234.JPG.honeycomb-part', self::NAME . '.RAF'], $this->trashBin);
+		$this->assertSame([self::FOLDER . '/.20260731-101500_Trip_1234.JPG.token001.honeycomb-part', self::NAME . '.RAF'], $this->trashBin);
 	}
 
 	// spec: IMMICH-008.15
@@ -174,7 +177,7 @@ final class ImmichCopyTest extends TestCase {
 		$answer = $this->copyPicture([[self::JPEG, 'JPG']]);
 
 		$this->assertSame(['status' => 'identical', 'folder' => self::FOLDER, 'files' => ['20260731-101500_Trip_1234.JPG'], 'suffix' => null], $answer);
-		$this->assertSame([self::FOLDER . '/.20260731-101500_Trip_1234.JPG.honeycomb-part'], $this->trashBin);
+		$this->assertSame([self::FOLDER . '/.20260731-101500_Trip_1234.JPG.token001.honeycomb-part'], $this->trashBin);
 		$this->assertSame([], $this->renames);
 	}
 
@@ -226,7 +229,7 @@ final class ImmichCopyTest extends TestCase {
 
 		$this->assertSame('noAnswer', $answer['reason'] ?? null);
 		$this->assertSame([], $this->filePaths());
-		$this->assertSame([self::FOLDER . '/.20260731-101500_Trip_1234.RAF.honeycomb-part'], $this->trashBin);
+		$this->assertSame([self::FOLDER . '/.20260731-101500_Trip_1234.RAF.token001.honeycomb-part'], $this->trashBin);
 	}
 
 	// spec: IMMICH-008.19
@@ -295,5 +298,122 @@ final class ImmichCopyTest extends TestCase {
 			$this->assertSame($reason, $refused->reason);
 		}
 		$this->assertSame([], $this->filePaths());
+	}
+
+	// spec: IMMICH-008.27
+	public function testTwoCopiesOfOneNameAtOnceEachKeepTheirOwnBytes(): void {
+		$this->asset(self::STILL, 'DSCF1234.RAF', 'BBB bytes of the shot');
+		$this->asset(self::MOTION, 'DSCF1234.JPG', 'BBBB bytes of the shot');
+		$other = new \Fiber(fn (): array => $this->copyPicture([[self::STILL, 'RAF'], [self::MOTION, 'JPG']]));
+		$this->immichRoute('GET /assets/' . self::MOTION . '/original', static function (): array {
+			/** @psalm-suppress UnusedMethodCall the pause is its effect */
+			\Fiber::suspend();
+			return [200, self::stream('BBBB bytes of the shot'), 'application/octet-stream'];
+		});
+		$this->immichRoute('GET /assets/' . self::JPEG . '/original', static function () use ($other): array {
+			$other->start();
+			return [200, self::stream('jpeg bytes of the shot'), 'application/octet-stream'];
+		});
+
+		$first = $this->copyPicture([[self::RAW, 'RAF'], [self::JPEG, 'JPG']]);
+		$other->resume();
+
+		$this->assertSame(['verified', null], [$first['status'], $first['suffix']]);
+		$second = $other->getReturn();
+		$this->assertIsArray($second);
+		$this->assertSame(['verified', 2], [$second['status'], $second['suffix']]);
+		$this->assertSame(['raw bytes of the shot', 'jpeg bytes of the shot'], [$this->bytes[self::NAME . '.RAF'], $this->bytes[self::NAME . '.JPG']]);
+		$this->assertSame(['BBB bytes of the shot', 'BBBB bytes of the shot'], [$this->bytes[self::NAME . '-2.RAF'], $this->bytes[self::NAME . '-2.JPG']]);
+		$this->assertSame([], $this->trashBin, 'neither copy took the other\'s part for a leftover');
+	}
+
+	// spec: IMMICH-008.16
+	public function testANameTakenBetweenTheRenamesFailsThePictureAndKeepsTheOtherFile(): void {
+		$this->beforeRename[self::NAME . '.RAF'] = function (): void {
+			$this->putFile(self::NAME . '.JPG', 'uploaded meanwhile');
+		};
+
+		$answer = $this->copyPicture([[self::RAW, 'RAF'], [self::JPEG, 'JPG']]);
+
+		$this->assertSame('name', $answer['reason'] ?? null);
+		$this->assertSame([], $this->lost);
+		$this->assertSame([self::NAME . '.JPG'], $this->filePaths());
+		$this->assertSame('uploaded meanwhile', $this->bytes[self::NAME . '.JPG']);
+	}
+
+	// spec: IMMICH-008.15
+	public function testOnlyPartsOfTheNameThatNoRunningCopyHoldsAreLeftovers(): void {
+		$part = self::FOLDER . '/.20260731-101500_Trip_1234';
+		$other = self::FOLDER . '/.20260731-101500_Trip_12345.JPG.killed01.honeycomb-part';
+		foreach (["$part.JPG.killed01.honeycomb-part", "$part.JPG.running1.honeycomb-part", $other, "$part.JPG.notes"] as $path) {
+			$this->putFile($path, 'bytes');
+		}
+		$folder = $this->copyNode(self::FOLDER);
+		$this->assertInstanceOf(Folder::class, $folder);
+		$this->copyNames()->hold($folder, '.20260731-101500_Trip_1234.JPG.running1.honeycomb-part');
+
+		$this->assertSame('verified', $this->copyPicture([[self::JPEG, 'JPG']])['status']);
+
+		$this->assertSame(["$part.JPG.killed01.honeycomb-part"], $this->trashBin);
+		$this->assertCount(1, $this->copyLocks->held ?? [], 'the copy let its own names go');
+	}
+
+	// spec: IMMICH-008.27
+	public function testAPartThatIsGoneFailsThePictureAndRecordsNoCopy(): void {
+		$this->beforeRename[self::NAME . '.JPG'] = function (): void {
+			unset($this->bytes[self::FOLDER . '/.20260731-101500_Trip_1234.JPG.token001.honeycomb-part']);
+		};
+
+		try {
+			$this->copyPicture([[self::JPEG, 'JPG']]);
+			$this->fail('A copy without its part was not refused');
+		} catch (NotFoundException) {
+			$this->assertSame([], $this->filePaths());
+		}
+
+		$this->assertSame([], $this->copyRecords->rows);
+		$this->assertSame([], $this->copyLocks?->held);
+	}
+
+	// spec: IMMICH-008.12
+	#[DataProvider('longStems')]
+	public function testALongNamedPairWithItsSidecarIsCopiedWhole(string $stem): void {
+		$answer = $this->copyPicture([[self::RAW, 'RAF'], [self::JPEG, 'JPG']], sidecar: self::SIDECAR, name: $stem);
+
+		$this->assertSame('verified', $answer['status']);
+		$this->assertSame(["$stem.RAF", "$stem.JPG", "$stem.RAF.xmp"], $answer['files']);
+		$this->assertSame('jpeg bytes of the shot', $this->bytes[self::FOLDER . "/$stem.JPG"]);
+		$this->assertSame(self::SIDECAR, $this->bytes[self::FOLDER . "/$stem.RAF.xmp"]);
+		$this->assertCount(3, $this->filePaths());
+		$this->assertSame([], $this->copyLocks?->held);
+	}
+
+	/** @return array<string, array{string}> the stems from where a plain cut makes two parts share a name, up to 255 bytes with `.RAF.xmp` */
+	public static function longStems(): array {
+		return ['RAW and sidecar meet' => [str_repeat('a', 221)], 'RAW and JPEG meet' => [str_repeat('a', 224)], 'the longest' => [str_repeat('a', 247)], 'of two-byte characters' => [str_repeat('ä', 123)]];
+	}
+
+	// spec: IMMICH-008.15
+	#[DataProvider('partsOfALongName')]
+	public function testAPartOfALongNameLeftBehindGoesToTheTrashBin(string $part): void {
+		$this->putFile(self::FOLDER . '/' . $part, 'half of an earlier');
+
+		$this->assertSame('verified', $this->copyPicture([[self::JPEG, 'JPG']], name: str_repeat('a', 230))['status']);
+
+		$this->assertSame([self::FOLDER . '/' . $part], $this->trashBin);
+	}
+
+	/** @return array<string, array{string}> */
+	public static function partsOfALongName(): array {
+		$name = str_repeat('a', 230) . '.JPG';
+		return ['of this version' => [PartFiles::partName($name, 'killed01')], 'of an older version, uncut' => [".$name.honeycomb-part"]];
+	}
+
+	public function testThePartNameOfALongNameKeepsItsTokenWithinTheLimit(): void {
+		$name = str_repeat('ä', 120) . '.JPG';
+
+		// 250 bytes leave 250 - 1 - 1 - 8 - 15 = 225 for the name: 108 whole `ä` of two bytes, `~` and 8 digits of the name's hash.
+		$this->assertSame('.' . str_repeat('ä', 108) . '~' . substr(hash('sha256', $name), 0, 8) . '.token001.honeycomb-part', PartFiles::partName($name, 'token001'));
+		$this->assertSame('.' . str_repeat('a', 225) . '.token001.honeycomb-part', PartFiles::partName(str_repeat('a', 225), 'token001'), 'a name that fits stays whole');
 	}
 }

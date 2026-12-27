@@ -33,6 +33,9 @@ Immich*, and later on every *In Nextcloud* tile.
   has a record, its file exists by id with the recorded size, and a changed etag recomputes the
   SHA-1. A picture that fails stays in Immich with *The copy in Nextcloud changed; kept in Immich*
   or *The copy is no longer in Nextcloud; kept in Immich*.
+- **The motion part:** the recheck then asks Immich for each still. A live photo whose motion part
+  has no record stays with *No verified copy is recorded for it; kept in Immich*, also when an
+  earlier version wrote the record. A still Immich no longer shows stays as `gone`.
 - **Never for good:** `DELETE /assets` with `force: false`, motion parts left out.
 - **`protect_originals`:** while it is on, no removal shows and the server refuses it.
 
@@ -95,6 +98,9 @@ Immich*, and later on every *In Nextcloud* tile.
 - **When** its removal request arrives
 - **Then** it stays in Immich with the reason `changed` or `missing`, no trash request names it,
   and a file with a new etag but the recorded SHA-1 passes
+- **And** a picture whose still Immich names a motion part for, without a record of that part, stays
+  with `notCopied`, whichever version wrote its records; a still Immich no longer shows, in its
+  trash and archive too, stays with `gone`; neither is named in a trash request
 
 ### IMMICH-009.9 – A pair leaves whole
 
@@ -121,7 +127,9 @@ Immich*, and later on every *In Nextcloud* tile.
 - **Given** a block whose trash call Immich does not answer or refuses
 - **When** the removal runs
 - **Then** every picture of the block stays in Immich with its reason, no record is marked removed,
-  the earlier blocks stay removed, and an unknown asset repeats the call per picture
+  the earlier blocks stay removed, and an unknown asset repeats the call per picture. When Immich
+  does not answer the question for the motion parts, the pictures that passed the recheck stay too,
+  with `noAnswer` or `failed`, and no trash request follows
 
 ### IMMICH-009.13 – Repeated safely
 
@@ -184,8 +192,8 @@ Immich*, and later on every *In Nextcloud* tile.
   kept in Immich.*, and no trash request names it, since Immich would trash the motion part too; once
   a later copy takes the motion part along, it leaves whole
 
-A record written before 2026-12-26 does not count the left-out motion part, so such a live photo
-still leaves; copying it again corrects the record, and the user docs say so.
+A record written before 2026-12-26 does not count the left-out motion part; the question to Immich
+of IMMICH-009.8 keeps such a live photo too.
 
 ## Out of scope
 

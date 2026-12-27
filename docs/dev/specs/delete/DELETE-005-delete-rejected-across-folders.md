@@ -96,7 +96,8 @@ every device. Restore and the strip's states after the end live in the tab only.
   rejected pair with an XMP sidecar, and a picture whose JPEG is rejected but whose RAW is not
 - **When** `GET /api/v1/library/rejects` runs for the folder with and without `subfolders=1`
 - **Then** it returns only the folders of the scope that hold a rejected picture, each picture with
-  its members and its sidecars as `{fileId, name, size, etag}`; the picked, undecided and half
+  its members and its sidecars as `{fileId, name, size, etag}` and `keepRaw`, true when any member
+  is marked *Keep RAW*; the picked, undecided and half
   rejected pictures are not in it
 
 ### DELETE-005.5 – The listing classifies shared, read-only and done folders
@@ -129,7 +130,10 @@ every device. Restore and the strip's states after the end live in the tab only.
 - **Given** the reject review of 3 folders
 - **When** the user taps a picture, then taps it again, then taps another
 - **Then** the first tap saves the picture's members as unflagged and shows it *Rescued*, the
-  second saves them rejected again, and *Continue: delete N* counts without the rescued one
+  second saves them rejected again, and *Continue: delete N* counts without the rescued one; both
+  saves keep the picture's *Keep RAW*
+- **And** the rescued picture's folder shows it unflagged when it is opened next, also while its
+  sidecar still states rejected (DECISIONS-001.47)
 
 ### DELETE-005.9 – The summary says what moves and what stays
 
@@ -521,6 +525,17 @@ Replaced by the server run of ADR 0108: closing the tab no longer stops the run,
   for the whole process and the trash bin then deletes a later user's files for good; a file that
   still reached no trash bin answers `failed` (DELETE-001.26)
 
+### DELETE-005.57 – A cron run acts in the user's name
+
+- **Given** running runs of two users and no page open
+- **When** the cron job goes on with them
+- **Then** Nextcloud's activity records each user's files as trashed by that user, not by a
+  "remote account", so it sends the user no notification about their own delete
+- **Then** the job names the user (`IManager::setCurrentUserId`) only around that user's step and
+  puts the previous actor back, also when the step throws; what is deleted, and when, is unchanged,
+  other people who share the folder are notified as before, with the user's name, and
+  notifications that already exist stay
+
 ## History
 
 - 2026-12-08: written for the owner's approval of the design study, variant A.
@@ -558,5 +573,9 @@ Replaced by the server run of ADR 0108: closing the tab no longer stops the run,
   capitals, which a phone keyboard put in.
 - 2026-12-20: .54 added: the job strip stands above the selection action bar (release acceptance
   0.19.0).
+- 2026-12-26: a rescue keeps *Keep RAW* (.4, .8) and holds against a sidecar that still states
+  rejected (data-safety review).
 - 2026-12-26: .56 added: the cron job tears the file system down before each user (since #857 the
   files of every user after the first were deleted for good and reported `trashed`).
+- 2026-12-26: .57 added: a delete the cron job finishes is attributed to the user (seen in
+  production: 680 files recorded as deleted by a "remote account", one notification each).

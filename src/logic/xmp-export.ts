@@ -28,6 +28,11 @@ export function differs(row: XmpCacheRow, decision: Decision, pair: boolean): bo
 	return flagDiffers || (pair && (row.keepRaw === true) !== decision.keepRaw)
 }
 
+/** Whether the sidecar's row states a flag or, for a pair, a Keep RAW other than the decision; what it leaves out contradicts nothing. */
+export function contradicts(row: XmpCacheRow, decision: Decision, pair: boolean): boolean {
+	return (row.flag !== null && row.flag !== decision.flag) || (pair && row.keepRaw !== null && row.keepRaw !== decision.keepRaw)
+}
+
 /** The pictures whose sidecars differ from their flags and the number of XMP files that would be written; a sidecar is created only for a picture that is flagged or keeps its RAW (XMP-003.41). */
 export function exportPlan(pictures: readonly Picture<ListingEntry>[], decisionOf: (picture: Picture<ListingEntry>) => Decision, rows: Rows, known: Known): ExportPlan {
 	const plan: ExportPlan = { pictures: [], paths: new Map(), files: 0 }

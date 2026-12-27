@@ -63,9 +63,6 @@ final class FlagMapper implements FlagStore {
 		return $this->atomic(function () use ($flags, $order): array {
 			$superseded = $order === null ? [] : $this->orders->claim($order, array_map(static fn (FileFlag $flag): int => $flag->fileId, $flags));
 			$flags = array_values(array_filter($flags, static fn (FileFlag $flag): bool => !in_array($flag->fileId, $superseded, true)));
-			$cleared = array_values(array_filter($flags, self::isDefault(...)));
-			$flags = array_values(array_filter($flags, static fn (FileFlag $flag): bool => !self::isDefault($flag)));
-			$this->deleteFileRows(null, array_map(static fn (FileFlag $flag): int => $flag->fileId, $cleared));
 			$this->updateFlags($flags);
 			$existing = $this->find(array_map(static fn (FileFlag $flag): int => $flag->fileId, $flags));
 			$this->insert(array_values(array_filter($flags, static fn (FileFlag $flag): bool => !isset($existing[$flag->fileId]))));
@@ -94,11 +91,6 @@ final class FlagMapper implements FlagStore {
 		$query->where($query->expr()->eq('source', $query->createNamedParameter(self::SOURCE)))
 			->andWhere($query->expr()->eq('flag', $query->createNamedParameter(Flag::Unflagged->value)))
 			->andWhere($query->expr()->eq('keep_raw', $query->createNamedParameter(false, IQueryBuilder::PARAM_BOOL)));
-	}
-
-	/** Whether the state is the default, which has no row. */
-	private static function isDefault(FileFlag $flag): bool {
-		return $flag->flag === Flag::Unflagged && !$flag->keepRaw;
 	}
 
 	#[\Override]
