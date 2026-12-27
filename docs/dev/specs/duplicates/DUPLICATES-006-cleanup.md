@@ -79,9 +79,13 @@ just before, the last copy is never removed and everything can be restored.
   not locked: they read *Remove* or *Keep* as any copy, and the endpoint lets them go. A copy waits
   while the last scan matched it to an original and it is neither in the trash bin, nor excluded,
   nor marked *Not a copy*, whatever the run log says about tags (SELFOLDERS-001.14). While one copy
-  waits, the whole folder stays locked. A photo the scan left out because it is hidden or a Team
-  folder's advanced permissions deny it to the user counts as waiting, as nobody knows whether it
-  has an original; so does a folder that cannot be read. An *Empty* folder is a resolved one with
+  waits, the whole folder stays locked. It also stays locked while it is in doubt: for any photo
+  file in it, seen by the user or not, that the last scan does not list, or whose original the
+  user cannot be shown. That is a copy for which the scan found no original, also an excluded one,
+  as the original may lie where the scan does not look, and a copy whose original is by now gone,
+  hidden or denied. A folder that cannot be read is in doubt too. The page never says which photo
+  keeps the lock, nor that hidden ones exist: it shows the same lock as for any selection folder. An
+  *Empty* folder is a resolved one with
   nothing left, so it holds no copy to lock. A folder that is *done* in the cull and receives
   photos stays done (FOLDERS-006); nothing here reopens it.
 - **Hand-off.** An opened pair whose state is `selection` (DUPLICATES-008) shows, in place of its
@@ -233,20 +237,22 @@ just before, the last copy is never removed and everything can be restored.
 ### DUPLICATES-006.14 – A resolved selection folder releases the lock
 
 - **Given** a selection folder for which any tag run of *Selection folders* logged a `trashed` copy,
-  with one copy left in it that does not wait: it has no original, is excluded or is marked *Not a
-  copy*
+  scanned in full, with one copy left in it that is excluded or marked *Not a copy* and whose
+  original the user can open
 - **Then** the listing marks that copy `locked: false`, and the trash endpoint moves it to the trash
   bin; without the module (ADR 0104) no folder is released
 - **Given** a matched copy in it that is not trashed yet
 - **Then** every copy of the folder stays `locked: true`, whether or not step 1 ran for it
-- **Given** a photo below it that the last scan does not list because it is hidden (its name or a
-  folder above it starts with a dot) or lies in a subfolder the user is denied, also one denied
-  after a scan had matched it
+- **Given** a photo below it that the last scan does not list: hidden (its name or a folder above it
+  starts with a dot) or in a subfolder denied to the user, at the scan or now, also one that is
+  visible by now, or one added since
 - **Then** every copy of the folder stays `locked: true` and the trash endpoint answers `400
-  locked`, until the photo is gone or a scan lists it; a hidden file that is no photo does not lock
-- **Given** a photo the user sees now that the last scan does not list, added or opened to the user
-  since
-- **Then** it does not lock the folder until the next scan
+  locked`, until the photo is gone or a scan lists it and the user settles it; a hidden file that is
+  no photo does not lock
+- **Given** a copy in it, excluded or not, for which the scan found no original, as when the only one
+  lies in a hidden library folder, or whose original is by now gone, hidden or denied
+- **Then** the folder stays locked the same way, until that copy left the folder or a scan finds an
+  original the user can open
 
 ### DUPLICATES-006.15 – *Open in Selection folders*
 
@@ -315,4 +321,4 @@ just before, the last copy is never removed and everything can be restored.
 | 2026-12-19 | The confirmation per source folder, the run log, *Recent cleanups* with *Restore* after a reload, *Remove empty folder…* (overhaul step D8, ADR 0122) |
 | 2026-12-20 | The report lists each file that did not move with its reason; the loupe's group view removes copies through this cleanup (LOUPE-005, loupe step L6) |
 | 2026-12-26 | A `trashed` copy of any tag run releases a selection folder, not only of the latest, and only once no matched copy in it waits (DUPLICATES-006.14, ADR 0130) |
-| 2026-12-27 | A hidden or denied photo the scan left out keeps the folder locked (DUPLICATES-006.14) |
+| 2026-12-27 | Any photo the scan does not list, and any copy without an original the user can be shown, keeps the folder locked (DUPLICATES-006.14) |

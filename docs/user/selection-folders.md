@@ -213,8 +213,9 @@ otherwise the folder list with only that folder ticked and **Scan 1 folder** rea
 moved copies out of a folder and none waits in it any more, the copies still in it are no longer
 locked on *Duplicates*. A copy waits as long as the scan found an original for it and it is still in
 the folder, also an edited one; **Exclude** or **Not a copy** settles it. A folder that had nothing
-to trash, or that your last scan left out, stays locked there. So does a folder that holds a photo the
-scan does not list: a hidden one, or one in a Team folder's subfolder you may not open.
+to trash, or that your last scan left out, stays locked there. So does a folder with a photo your
+last scan does not know, or with a copy without an original you can open: scan the folder again, or
+move the photos that have no original into their trip folder.
 
 With *protect originals* switched on by your admin, neither the move nor **Remove empty folder…**
 is offered.

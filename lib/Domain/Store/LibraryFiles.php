@@ -33,8 +33,8 @@ interface LibraryFiles {
 	public function hashFiles(array $folderIds): array;
 
 	/**
-	 * Every photo file, no videos, below the root on its own storage, also hidden ones and those the user may not see: what a scan leaves out.
-	 * @return list<array{fileId: int, parent: int, name: string}>
+	 * The id of every photo file, no videos, below the root on its own storage, also of hidden ones and those the user may not see, which a scan leaves out.
+	 * @return list<int>
 	 */
 	public function everyPhotoBelow(Folder $root): array;
 

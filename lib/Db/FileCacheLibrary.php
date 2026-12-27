@@ -127,21 +127,21 @@ final class FileCacheLibrary implements LibraryFiles {
 		}
 		$prefix = $location['path'] . '/';
 		$query = $this->db->getQueryBuilder();
-		$query->select('fileid', 'parent', 'name', 'path')
+		$query->select('fileid', 'path')
 			->from('filecache')
 			->where($query->expr()->eq('storage', $query->createNamedParameter($location['storage'], IQueryBuilder::PARAM_INT)))
 			->andWhere($query->expr()->like('path', $query->createNamedParameter($this->db->escapeLikeParameter($prefix) . '%')))
 			->andWhere($this->isMedia($query, ['image']));
-		$files = [];
+		$fileIds = [];
 		$result = $query->executeQuery();
 		while (($row = $result->fetch()) !== false) {
 			// SQLite's `LIKE` ignores the case, so it also finds a sibling folder of the same letters.
 			if (str_starts_with((string)$row['path'], $prefix)) {
-				$files[] = ['fileId' => (int)$row['fileid'], 'parent' => (int)$row['parent'], 'name' => (string)$row['name']];
+				$fileIds[] = (int)$row['fileid'];
 			}
 		}
 		$result->closeCursor();
-		return $files;
+		return $fileIds;
 	}
 
 	#[\Override]
