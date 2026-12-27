@@ -1,19 +1,26 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import type { Page, TestInfo } from '@playwright/test'
+import type { Locator, Page, TestInfo } from '@playwright/test'
 
 import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
 import { readFileSync } from 'node:fs'
+import { settled } from './a11y.ts'
 import { resetViewState } from './cull.ts'
 import { apiHeaders, createFolder, exists, JPEG, pickLabel, upload, withCaptureTime } from './files.ts'
 import { deleteUser, logIn, occ } from './server.ts'
+import { IPAD_MINI } from './touch-targets.ts'
+import { expectDialogFits } from './viewports.ts'
 
 const FIXTURES = 'tests/fixtures/selection-folders'
 const TRIP = 'Library/Trips/2009 Asia'
 const SELECTION = 'Library/selektion-trip-a-2010'
 const LONELY = `${SELECTION}/099-LONELY.jpg`
 const MOVED = `${TRIP}/099-LONELY.jpg`
+/** Two edited copies of the first original, by their names in the selection folder. */
+const EDITED = ['030-IMG_3107.jpg', '031-IMG_3107.jpg'] as const
+/** Narrow enough that the text on a taken name takes two lines. */
+const NARROW = { width: 390, height: 844 }
 const PHONE = { width: 427, height: 952 }
 const SECOND = withCaptureTime(JPEG, '2010:01:01 10:00:00')
 
@@ -68,14 +75,14 @@ async function trashedLocations(page: Page): Promise<string[]> {
 }
 
 /** Scans, tags and trashes the verified copies, so the folder is resolved. */
-async function resolved(page: Page): Promise<void> {
+async function resolved(page: Page, tagged = 3): Promise<void> {
 	await page.goto('/index.php/apps/honeycomb/selection-folders')
 	await page.getByRole('button', { name: 'Select all' }).click()
 	await page.getByRole('button', { name: 'Scan 1 folder' }).click()
 	await expect(page.getByRole('button', { name: 'Scan again' })).toBeVisible()
 	await page.locator('[data-step-tag]').click()
 	await page.getByRole('dialog').getByRole('button', { name: /^Tag \d+ photos$/ }).click()
-	await expect(page.locator('[data-tag-run]')).toContainText('Tagged 3 photos')
+	await expect(page.locator('[data-tag-run]')).toContainText(`Tagged ${tagged} photos`)
 	await expect(page.locator('[data-step-trash]')).toBeEnabled()
 	await page.locator('[data-step-trash]').click()
 	await page.getByRole('dialog').getByRole('button', { name: 'Move 2 copies to trash' }).click()
@@ -136,6 +143,7 @@ test('keeps a photo whose name is taken in the target and changes no file there'
 	await resolved(page)
 
 	await page.getByRole('button', { name: 'Move into trip folders…' }).click()
+	await expect(page.locator('[data-move-names]')).toHaveText('1 name is already taken in the trip folders. That photo stays where it is.')
 	await page.getByRole('dialog').getByRole('button', { name: 'Move 1 photo' }).click()
 
 	await page.locator('[data-move-run]').getByRole('button', { name: 'Details' }).click()
@@ -143,6 +151,67 @@ test('keeps a photo whose name is taken in the target and changes no file there'
 	expect(await exists(page, LONELY, user.username)).toBe(true)
 	const kept = await page.request.get(`/remote.php/dav/files/${user.username}/${MOVED}`, { headers: await apiHeaders(page) })
 	expect(Buffer.from(await kept.body()).equals(JPEG)).toBe(true)
+})
+
+/** Where the parts of the confirm lie that a changed count must not move. */
+async function boxes(page: Page, dialog: Locator) {
+	await settled(page)
+	return Promise.all([dialog.getByRole('button', { name: 'Cancel' }), dialog.locator('[data-move-names]'), dialog.locator('[data-move-copy]').last()].map((part) => part.boundingBox()))
+}
+
+test.describe('on an iPad in portrait', () => {
+	test.use({ hasTouch: true, isMobile: true, viewport: IPAD_MINI.portrait })
+
+	// spec: SELFOLDERS-006.12, SELFOLDERS-006.13, SELFOLDERS-006.15
+	test('moves the ticked edited copy, keeps the unticked one and the original, and the confirm does not jump', async ({ page }, testInfo) => {
+		const edited = readFileSync(`${FIXTURES}/edited-one-pixel.jpg`)
+		for (const name of EDITED) {
+			await upload(page, `${SELECTION}/${name}`, edited, user.username)
+		}
+		const taken = `${TRIP}/${EDITED[0]}`
+		await upload(page, taken, JPEG, user.username)
+		await resolved(page, 5)
+		await expect(page.locator('[data-copies-note]')).toContainText('2 copies are edited')
+
+		await page.getByRole('button', { name: 'Move into trip folders…' }).click()
+		const dialog = page.getByRole('dialog')
+		await expect(dialog.getByRole('checkbox', { checked: true })).toHaveCount(3)
+		await expect(dialog.locator('[data-move-names]')).toHaveText('1 name is already taken in the trip folders. That photo stays where it is.')
+		await expect(dialog.getByRole('button', { name: 'Move 3 photos' })).toBeVisible()
+		const before = await boxes(page, dialog)
+		await dialog.locator('[data-move-copy]', { hasText: EDITED[0] }).click()
+		await expect(dialog.getByRole('button', { name: 'Move 2 photos' })).toBeVisible()
+		await expect(dialog.locator('[data-move-names]')).toHaveText('No name is taken in the trip folders.')
+		expect(await boxes(page, dialog)).toEqual(before)
+		await dialog.locator('[data-move-copy]', { hasText: EDITED[1] }).click()
+		await expect(dialog.getByRole('button', { name: 'Move 1 photo', exact: true })).toBeVisible()
+		expect(await boxes(page, dialog), 'the shorter label "Move 1 photo"').toEqual(before)
+		await dialog.locator('[data-move-copy]', { hasText: EDITED[1] }).click()
+		await page.setViewportSize(NARROW)
+		const narrow = await boxes(page, dialog)
+		await dialog.locator('[data-move-copy]', { hasText: EDITED[0] }).click()
+		await expect(dialog.locator('[data-move-names]')).toHaveText('1 name is already taken in the trip folders. That photo stays where it is.')
+		expect(await boxes(page, dialog), 'the two lines on a taken name').toEqual(narrow)
+		await dialog.locator('[data-move-copy]', { hasText: EDITED[0] }).click()
+		await page.setViewportSize(IPAD_MINI.portrait)
+		await expect(dialog.getByRole('button', { name: 'Move 2 photos' })).toBeVisible()
+		expect(await page.evaluate(() => document.scrollingElement!.scrollWidth - document.scrollingElement!.clientWidth)).toBeLessThanOrEqual(0)
+		await screenshots(page, testInfo, 'ipad-copies')
+		await expectDialogFits(page, dialog, 'selection-folders-move-copies')
+
+		const answered = page.waitForResponse((response) => response.url().endsWith('/api/v1/move') && response.request().method() === 'POST')
+		await dialog.getByRole('button', { name: 'Move 2 photos' }).click()
+		expect((await answered).status()).toBe(200)
+		await expect(page.getByText('Moved 2 photos into their trip folders').last()).toBeVisible()
+
+		expect(await exists(page, `${SELECTION}/${EDITED[0]}`, user.username)).toBe(true)
+		expect(await exists(page, `${SELECTION}/${EDITED[1]}`, user.username)).toBe(false)
+		expect(await exists(page, `${TRIP}/${EDITED[1]}`, user.username)).toBe(true)
+		for (const [path, content] of [FILES[0]!, [taken, JPEG]] as const) {
+			const kept = await page.request.get(`/remote.php/dav/files/${user.username}/${path}`, { headers: await apiHeaders(page) })
+			expect(Buffer.from(await kept.body()).equals(content), path).toBe(true)
+		}
+	})
 })
 
 // spec: SELFOLDERS-006.7, SELFOLDERS-006.8
