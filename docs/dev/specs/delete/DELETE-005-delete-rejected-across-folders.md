@@ -582,5 +582,7 @@ Replaced by the server run of ADR 0108: closing the tab no longer stops the run,
   rejected (data-safety review).
 - 2026-12-26: .56 added: the cron job tears the file system down before each user (since #857 the
   files of every user after the first were deleted for good and reported `trashed`).
+- 2026-12-26: .47: a worker renews its lease in the middle of a chunk, so a slow chunk is not taken
+  over and *Restore* offers every photo it moved (data-safety review, finding 29).
 - 2026-12-26: .57 added: a delete the cron job finishes is attributed to the user (seen in
   production: 680 files recorded as deleted by a "remote account", one notification each).

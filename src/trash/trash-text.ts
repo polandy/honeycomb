@@ -122,7 +122,7 @@ export function skipReason(reason: SkipReason): string {
 		case 'notRejected':
 			return t('honeycomb', 'No longer rejected')
 		case 'notRemovable':
-			return t('honeycomb', 'Now rejected or kept with Keep RAW')
+			return t('honeycomb', 'Now rejected, kept with Keep RAW or without its JPEG')
 		default:
 			return t('honeycomb', 'The JPEG sidecar could not be written, so the RAW stays')
 	}

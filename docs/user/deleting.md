@@ -123,6 +123,9 @@ rejected…*.
    only file of the photo. The result counts both among the photos that stayed in place. **Restore
    N** brings the RAWs back with the decision of their JPEG.
 
+**⋯ → Remove RAWs…** inside a folder keeps such a RAW too
+([Culling photos](culling.md)), and the delete report lists it as skipped.
+
 While your admin protects the originals, none of this shows.
 
 ## Files the trash bin would not keep
