@@ -22,7 +22,7 @@ import { DECISION_FIELDS, sameDecision, UNDECIDED } from '../logic/decision.ts'
 import { embeddedXmpSource } from '../logic/embedded-xmp.ts'
 import { foreignFields } from '../logic/foreign-fields.ts'
 import { seededSidecar } from '../logic/jpeg-seed.ts'
-import { rememberSidecar } from '../logic/known-sidecars.ts'
+import { rememberSidecar, withoutOutdated } from '../logic/known-sidecars.ts'
 import { NO_OWN_SAVES, recordSaves, withOwnSaves } from '../logic/own-saves.ts'
 import { memberIds } from '../logic/pairing.ts'
 import { inChunks, PACK_LIMITS } from '../logic/request-chunks.ts'
@@ -66,10 +66,11 @@ const READS_BEHIND = 1
 
 /** Reads decisions and tags from the sidecars through the XMP cache and writes them to the sidecars, one pass after another, creating missing ones (XMP-003, TAGS-002). */
 export function useSidecarSync(api: SidecarApi, now: () => XmpTime, onFailed: (failed: SidecarFailure[]) => void, onSaved: (saved: SavedSidecar[]) => void = () => {}) {
-	const known = shallowRef(new Map<string, KnownSidecar>())
+	const known = shallowRef<ReadonlyMap<string, KnownSidecar>>(new Map())
 	const knownRows = shallowRef<ReadonlyMap<number, XmpCacheRow>>(new Map())
 	const foreign = foreignFields(lastKnown)
 	let own = NO_OWN_SAVES
+	let isWithheld: (fileId: number) => boolean = () => false
 	let waiting: Waiting[] = []
 	let passing = false
 	/** The last row save asked for; each waits for the one before. */
@@ -80,8 +81,9 @@ export function useSidecarSync(api: SidecarApi, now: () => XmpTime, onFailed: (f
 	let saveCount = 0
 	const savedAt = new Map<number, number>()
 
-	/** The decision and tags of each picture from the XMP cache, reading and storing the sources whose row does not state them (XMP-006.7); sidecars whose row only lacks the edit are read behind the answer (XMP-006.15). */
+	/** The decision and tags of each picture from the XMP cache, reading and storing the sources whose row does not state them (XMP-006.7); sidecars whose row only lacks the edit are read behind the answer (XMP-006.15), and saved bytes another program replaced are forgotten (XMP-003.60). */
 	async function read(pictures: Pictures) {
+		known.value = withoutOutdated(known.value, pictures.map(current))
 		const sources = xmpCacheSources(pictures)
 		if (sources.length === 0) {
 			return { decided: [], tagged: [], rows: new Map<number, XmpCacheRow>() }
@@ -322,15 +324,26 @@ export function useSidecarSync(api: SidecarApi, now: () => XmpTime, onFailed: (f
 
 	/** Reads the sidecars honeycomb holds no bytes of, merges the edits and saves them with the counts in one request each. */
 	async function round(pictures: Pictures, editOf: EditOf, countsOf: PassCountsOf, paths?: Paths) {
-		const answers = await lookUp(pictures.flatMap((picture) => writeLookups(picture, known.value, paths?.get(picture))), (ids) => api.lookupSidecars(ids, sizesOf(pictures)), 'Could not look up the sidecars to write')
+		const answers = new Map<number, SidecarLookupAnswer>()
+		const asked = new Set<number>()
+		const lookUpNew = async () => {
+			const ids = pictures.flatMap((picture) => writeLookups(picture, known.value, paths?.get(picture))).filter((id) => !asked.has(id))
+			ids.forEach((id) => asked.add(id))
+			const found = await lookUp(ids, (each) => api.lookupSidecars(each, sizesOf(pictures)), 'Could not look up the sidecars to write')
+			found.forEach((answer, id) => answers.set(id, answer))
+			return ids.length > 0
+		}
+		await lookUpNew()
 		const embeddedIds = pictures.flatMap((picture) => embeddedXmpSource(picture, known.value)?.fileId ?? [])
 		const embedded = await lookUp(embeddedIds, api.lookupEmbeddedXmp, 'Could not look up the embedded XMP to write')
+		// A visit may have forgotten bytes meanwhile (XMP-003.60).
+		while (await lookUpNew()) { /* until every sidecar has bytes or an answer */ }
 		const time = now()
 		const planned = pictures.map((picture) => planSaves(picture, editOf(picture), known.value, answers, time, paths?.get(picture), embedded, foreign))
 		planned.flatMap(({ failed }) => failed).filter(({ reason }) => reason === 'selfCheck')
 			.forEach(({ picture }) => logger.error('A written sidecar does not read back as merged; it is not sent', { fileIds: memberIds(picture) }))
 		const spared = new Map(planned.flatMap(({ failed }) => failed).flatMap(({ picture, stated }) => (stated === undefined ? [] : [[picture, stated] as const])))
-		const saves = withMembers(withCounts(planned.flatMap(({ saves }) => saves), (picture) => countsOf(picture, spared.get(picture) ?? {})))
+		const saves = withMembers(withCounts(planned.flatMap(({ saves }) => saves), (picture) => countsOf(picture, spared.get(picture) ?? {})), isWithheld)
 		const saved = await save(saves)
 		return { failed: [...planned.flatMap(({ failed }) => failed), ...saved.failed], changed: saved.changed, counted: saved.counted, traces: saved.traces }
 	}
@@ -395,7 +408,8 @@ export function useSidecarSync(api: SidecarApi, now: () => XmpTime, onFailed: (f
 		return withOwnSaves(picture, own)
 	}
 
-	return { read, write, writeTags, writeOrientation, writeEdit, readEdit, seed, current, writesWithoutRead, known, rows: knownRows }
+	const withholdEtags = (withheld: typeof isWithheld) => void (isWithheld = withheld)
+	return { read, withholdEtags, write, writeTags, writeOrientation, writeEdit, readEdit, seed, current, writesWithoutRead, known, rows: knownRows }
 }
 
 /** Whether both rows were made of the same file version by the same reader; each look-up parses new objects. */

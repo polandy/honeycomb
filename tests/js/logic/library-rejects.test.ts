@@ -14,11 +14,11 @@ function file(fileId: number, name: string, size = MB): RejectFile {
 }
 
 function pair(id: number, sidecar = false): RejectPicture {
-	return { members: [file(id, `IMG_${id}.CR2`, 4 * MB), file(id + 1, `IMG_${id}.JPG`)], sidecars: sidecar ? [file(id + 2, `IMG_${id}.CR2.xmp`, 0)] : [] }
+	return { members: [file(id, `IMG_${id}.CR2`, 4 * MB), file(id + 1, `IMG_${id}.JPG`)], sidecars: sidecar ? [file(id + 2, `IMG_${id}.CR2.xmp`, 0)] : [], keepRaw: false }
 }
 
 function single(id: number): RejectPicture {
-	return { members: [file(id, `IMG_${id}.JPG`)], sidecars: [] }
+	return { members: [file(id, `IMG_${id}.JPG`)], sidecars: [], keepRaw: false }
 }
 
 function folder(fileId: number, path: string, pictures: RejectPicture[], overrides: Partial<RejectFolder> = {}): RejectFolder {
