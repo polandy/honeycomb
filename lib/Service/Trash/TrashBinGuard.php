@@ -19,7 +19,7 @@ final class TrashBinGuard {
 	private const QUOTA_BASED = '-1';
 	// Class names of other apps' storages; not part of OCP, so named, not imported.
 	private const TRASH_BIN_STORAGE = 'OCA\Files_Trashbin\Storage';
-	private const TEAM_FOLDER_STORAGE = 'OCA\GroupFolders\Mount\GroupFolderStorage';
+	public const TEAM_FOLDER_STORAGE = 'OCA\GroupFolders\Mount\GroupFolderStorage';
 
 	public function __construct(
 		private IUserConfig $userConfig,

@@ -53,7 +53,9 @@ pictures. Once every file of a picture passed step 1, the server reads the rows 
 (the files that are not sidecars) in `honeycomb_decisions`, a member without a row counting as
 unflagged without *Keep RAW*. When any of them no longer says so, every file of the picture
 answers `decisionChanged` and none is touched; checking and trashing are one request. A request
-without `expect` is not checked so.
+without `expect` is not checked so. The server run of *Remove RAWs* also names the JPEG each RAW
+leaves behind, which must still lie beside it (DELETE-006.14); a request of the endpoint names none
+and is not checked so; its client reads the folder afresh when *Remove RAWs* starts.
 
 **The rows go with the files.** The rows of the files a request trashed or deleted are removed in
 the same request, so a restore from the trash bin brings no flag back; a file that failed keeps
@@ -72,7 +74,11 @@ file of the same name trashed in the same second, e.g. `IMG_0001.jpg` from two f
 folder set. So within a request two files of one name are never trashed in the same second: a
 picture whose file shares a name with one trashed in the current second waits while the other
 pictures go first, and the request pauses for the next second only when every remaining picture
-waits (ADR 0037).
+waits (ADR 0037). The same holds between requests and for everything honeycomb sends to a trash bin:
+photos, sidecars, folders, a file a move or a copy replaces, the copies an undo or a failed copy
+removes, the parts of an Immich copy, a half-written export and the empty folders of a failed move.
+What counts is the trash bin a delete reaches, not who deletes: a file shared with the user goes to
+its owner's trash bin and, as a copy, to the user's own; Team folders have trash bins of their own.
 
 ## Acceptance criteria
 
@@ -237,8 +243,12 @@ Withdrawn by ADR 0040 (M8 PR 8); the rows go with the files (.15).
   same second
 - **When** both run
 - **Then** the later one waits for the next second, so both files stay in the trash bin and can
-  be restored; the same name of another user does not wait; a request that already ended
-  its delete in the current second counts too, as does one still running (ADR 0037)
+  be restored; a request that already ended its delete in the current second counts too, as does
+  one still running (ADR 0037). It holds for files and for whole folders, for every delete that
+  reaches a trash bin, and for two users whose deletes reach one trash bin: the owner of a share and
+  its recipient, or two members of a Team folder. A recipient's delete also keeps clear of the
+  recipient's own trash bin, which gets a copy. The same name of another user whose delete reaches
+  another trash bin does not wait
 
 ### DELETE-001.23 – Protected originals refuse the trash
 
@@ -256,10 +266,10 @@ Withdrawn by ADR 0040 (M8 PR 8); the rows go with the files (.15).
   no file is deleted for good; files the trash bin keeps are trashed as before. With
   `protect_originals` on too, DELETE-001.23 wins: `403` before anything
 
-### DELETE-001.25 – One user's trash deletes run one at a time
+### DELETE-001.25 – The deletes into one trash bin run one at a time
 
-- **Given** two requests that trash files of one user at once, e.g. a Stop that releases the held
-  requests together on SQLite
+- **Given** two requests that trash files of one user, or into one trash bin, at once, e.g. a Stop
+  that releases the held requests together on SQLite
 - **When** both run
 - **Then** each move to the trash bin waits for the other request's to end, trying every 50 ms
   for at most 10 s, and a database another connection keeps busy is waited out the same way; a
@@ -306,4 +316,5 @@ Choosing what to delete, the summary and the report: DELETE-002. Removing only R
 | 2026-12-06 | An admin switch forbids permanent deletion (DELETE-001.24, review H30) |
 | 2026-12-06 | A lock per name while a delete runs and the second it ended in kept in the cache, as Nextcloud frees a request's locks when it ends (DELETE-001.22) |
 | 2026-12-08 | One user's trash deletes run one at a time with a bounded wait, so concurrent requests answer on SQLite (DELETE-001.25, #284) |
+| 2026-12-26 | The name spacing covers every delete that reaches a trash bin, folders included, and goes by the trash bin instead of the acting user (DELETE-001.22, .25; data-safety review, finding 16) |
 | 2026-12-26 | A file that reached no trash bin reports `failed` instead of `trashed` (DELETE-001.26, review of the background delete) |

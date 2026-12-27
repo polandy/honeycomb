@@ -22,6 +22,7 @@ use OCA\Honeycomb\Service\Move\NameLock;
 use OCA\Honeycomb\Service\Safety\AuditAction;
 use OCA\Honeycomb\Service\Safety\FileAudit;
 use OCA\Honeycomb\Service\Support\LockWait;
+use OCA\Honeycomb\Service\Trash\TrashNameSpacing;
 use OCA\Honeycomb\Service\Trash\TrashResult;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\DB\Exception as DbException;
@@ -44,6 +45,7 @@ final class PhotoCopier {
 		private ConflictCheck $conflicts,
 		private CopiedDecisions $decisions,
 		private LockWait $lockWait,
+		private TrashNameSpacing $spacing,
 		private NameLock $names,
 		private FileAudit $audit,
 		private ITimeFactory $clock,
@@ -172,7 +174,8 @@ final class PhotoCopier {
 	private function replace(string $userId, File $taken, bool $forGood): void {
 		$fileId = $taken->getId();
 		try {
-			$this->lockWait->run(self::LOCK_WAIT_SECONDS, $taken->delete(...));
+			$delete = fn (): mixed => $this->lockWait->run(self::LOCK_WAIT_SECONDS, $taken->delete(...));
+			$forGood ? $delete() : $this->spacing->trash($userId, $taken, $delete);
 		} catch (\Throwable $e) {
 			$this->audit->record(AuditAction::Replace, $userId, $fileId, CopyFileReason::of($e)->value);
 			throw $e;
@@ -196,7 +199,7 @@ final class PhotoCopier {
 				continue;
 			}
 			try {
-				$this->lockWait->run(self::LOCK_WAIT_SECONDS, $copy->delete(...));
+				$this->spacing->trash($userId, $copy, fn (): mixed => $this->lockWait->run(self::LOCK_WAIT_SECONDS, $copy->delete(...)));
 				$this->audit->record(AuditAction::Trash, $userId, $fileId, TrashResult::Trashed->value);
 			} catch (\Throwable $e) {
 				$left[] = $fileId;

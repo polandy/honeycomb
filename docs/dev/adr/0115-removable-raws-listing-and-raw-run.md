@@ -42,6 +42,12 @@ session.
   request. A *Keep RAW* or a reject set after the listing, the review or the start still wins:
   every file of the picture answers `decisionChanged`, stays in place, and the end reports it as
   kept.
+- **The JPEG must still be there** (amended 2026-12-26, data-safety review, finding 2). A missing
+  decision row does not tell an undecided JPEG from a deleted one, so right before each move the
+  trash path also looks up every `keep` file as a photo in the RAW's folder, and on its storage
+  before a delete for good. One that is gone or elsewhere, or an empty `keep`, answers
+  `decisionChanged`: the RAW is the photo and stays. The ETag of a `keep` file is not compared,
+  because the run does not hold it.
 - **JPEG sidecar first.** The browser seeds the JPEG's sidecar from the RAW's (DELETE-003.12)
   before the start, for the pairs that need it; a pair whose seed fails is not started and is
   named in a toast.
