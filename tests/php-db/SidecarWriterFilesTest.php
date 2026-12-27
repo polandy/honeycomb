@@ -147,7 +147,7 @@ final class SidecarWriterFilesTest extends DbTestCase {
 	}
 
 	/** @param int<0, 31> $permissions */
-	// spec: XMP-002.22
+	// spec: XMP-002.23
 	#[DataProvider('singleFileShares')]
 	public function testAPhotoSharedAloneGetsASidecarOnlyWithEdit(int $permissions, SidecarResult $expected, string $bytes): void {
 		$this->share($this->photos($this->otherUid)->newFile('IMG_0001.JPG', 'jpeg'), $permissions);

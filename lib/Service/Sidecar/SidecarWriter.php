@@ -10,6 +10,7 @@ namespace OCA\Honeycomb\Service\Sidecar;
 use OCA\Honeycomb\Domain\InvalidRequestException;
 use OCA\Honeycomb\Service\Files\StorageFreshness;
 use OCA\Honeycomb\Service\Files\UserPhotos;
+use OCA\Honeycomb\Service\Move\NameLock;
 use OCA\Honeycomb\Service\Safety\AuditAction;
 use OCA\Honeycomb\Service\Safety\FileAudit;
 use OCA\Honeycomb\Service\Stats\StatsCount;
@@ -35,6 +36,7 @@ final class SidecarWriter {
 		private StatsService $stats,
 		private StorageFreshness $freshness,
 		private FileAudit $audit,
+		private NameLock $names,
 		private MemberEtags $memberEtags,
 	) {
 	}
@@ -95,7 +97,7 @@ final class SidecarWriter {
 		$previous = $this->previousMTime($existing);
 		$action = $existing === null ? AuditAction::SidecarCreate : AuditAction::SidecarReplace;
 		try {
-			$saved = $existing === null ? $folder->newFile($name, $sidecar->bytes) : $this->replace($existing, $sidecar->bytes);
+			$saved = $existing === null ? $this->create($folder, $name, $sidecar->bytes) : $this->replace($existing, $sidecar->bytes);
 			$size = $this->storedSize($saved, strlen($sidecar->bytes));
 			if ($size instanceof SidecarResult) {
 				$this->audit->record($action, $userId, $saved->getId(), $size->value);
@@ -194,7 +196,7 @@ final class SidecarWriter {
 	}
 
 	/**
-	 * Whether the user may update every image of a sidecar, as one shared alone and read only denies (XMP-002.22).
+	 * Whether the user may update every image of a sidecar, as one shared alone and read only denies (XMP-002.23).
 	 * @param list<File> $images
 	 */
 	private static function allUpdateable(array $images): bool {
@@ -205,6 +207,11 @@ final class SidecarWriter {
 	private function fits(Folder $folder, string $bytes, ?File $existing): bool {
 		$free = $folder->getFreeSpace();
 		return $free < 0 || strlen($bytes) - (int)($existing?->getSize() ?? 0) <= $free;
+	}
+
+	/** Creates under the lock on the name, since core's new file overwrites a taken one (ADR 0018). */
+	private function create(Folder $folder, string $name, string $bytes): File {
+		return $this->names->place($folder, $name, static fn (): File => $folder->newFile($name, $bytes));
 	}
 
 	/** Writes in place, so the sidecar keeps its file id and its replaced bytes become a version (XMP-002.11). */

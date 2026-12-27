@@ -23,6 +23,7 @@ use OCA\Honeycomb\Immich\ImmichError;
 use OCA\Honeycomb\Immich\ImmichException;
 use OCA\Honeycomb\Service\Files\UserFolderResolver;
 use OCA\Honeycomb\Service\Move\CreatedFolders;
+use OCA\Honeycomb\Service\Move\NameLock;
 use OCA\Honeycomb\Service\Safety\FileAudit;
 use OCA\Honeycomb\Service\Sidecar\SidecarContent;
 use OCA\Honeycomb\Service\Sidecar\SidecarLimits;
@@ -32,6 +33,7 @@ use OCP\Files\Folder;
 use OCP\Files\NotEnoughSpaceException;
 use OCP\Files\NotPermittedException;
 use OCP\IUser;
+use OCP\Security\ISecureRandom;
 use Psr\Log\LoggerInterface;
 
 /** Copies one Immich picture into the user's files, verified before it gets its name, all members or none, and records the verified copy; nothing in Immich changes (IMMICH-008.12, IMMICH-009.1). */
@@ -47,6 +49,8 @@ final class ImmichCopy {
 		private ITimeFactory $time,
 		private FileAudit $audit,
 		private LoggerInterface $logger,
+		private NameLock $names,
+		private ISecureRandom $random,
 	) {
 	}
 
@@ -112,7 +116,8 @@ final class ImmichCopy {
 		$done = false;
 		try {
 			$into = $created->ensure($userFolder, $folder);
-			$parts = new PartFiles($into, $user->getUID(), $this->audit, $this->logger);
+			$parts = new PartFiles($into, $user->getUID(), $this->audit, $this->logger, $this->names, $this->random->generate(PartFiles::TOKEN_LENGTH, ISecureRandom::CHAR_ALPHANUMERIC));
+			$parts->clearLeftovers($picture->fileNames(null));
 			foreach ($picture->members as $member) {
 				$parts->stream($this->client->original($connection, (string)$member->assetId), $picture->fileName($member->extension, null), $member);
 			}

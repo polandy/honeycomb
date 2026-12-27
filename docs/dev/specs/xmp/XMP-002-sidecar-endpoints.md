@@ -39,7 +39,9 @@ program writing the storage directly): `IStorage::hasUpdated()` against the cach
 `storage_mtime`, or a storage mtime older than it. When so, the file is rescanned: the lookup then
 answers the storage's bytes with the fresh ETag, size and mtime, and the save answers `changed`
 without writing. A new sidecar's name is also asked of the storage, so a file only the storage
-knows is never replaced. A change between the check and the write is not detected.
+knows is never replaced. A new sidecar is created under the lock on names that moves take (ADR
+0018), after one more look in the file cache. A change to an existing sidecar between the check and
+the write is not detected.
 
 | Result | Lookup | Save |
 |---|---|---|
@@ -49,8 +51,8 @@ knows is never replaced. A change between the check and the write is not detecte
 | `changed` | – | Another ETag or size, changed on the storage behind Nextcloud, or a new one that exists meanwhile |
 | `tooLarge` | Over 1 MiB | – |
 | `deferred` | Left out to keep the answer within 16 MiB; ask again (XMP-002.20) | – |
-| `notPermitted` | The user may not read it | The user may not update it or an image it belongs to (.22); for a new one, create files in its folder |
-| `locked` | Locked by another process | Locked by another process |
+| `notPermitted` | The user may not read it | The user may not update it or an image it belongs to (.23); for a new one, create files in its folder |
+| `locked` | Locked by another process | Locked by another process; for a new one, another request still holds its name after 10 s |
 | `noSpace` | – | The storage or the owner's quota is full, by its free space or the error (ADR 0040) |
 | `failed` | Any other storage error (`OCP\Files`), logged as a warning | Any other storage error (`OCP\Files`), logged as a warning |
 
@@ -235,7 +237,15 @@ Withdrawn by ADR 0040 (M8 PR 3); an existing sidecar is overwritten without vers
   answers no `recorded`
 - **And** a database error is logged as a warning and leaves the answer `saved`
 
-### XMP-002.22 – An image the user may not update gets no sidecar
+### XMP-002.22 – A new sidecar never replaces one created after the check
+
+- **Given** a new sidecar's path that was free when the save checked it
+- **When** another request creates that file before the save writes it
+- **Then** it answers `changed`, the file keeps its bytes and the other sidecars of the request are
+  saved
+- A name another request still holds after 10 s answers `locked` and nothing is created
+
+### XMP-002.23 – An image the user may not update gets no sidecar
 
 - **Given** a photo the user may not update in a folder that allows updating and creating files, as
   one shared alone and read only lies in, without a sidecar or with one the user may update; the
@@ -267,4 +277,5 @@ Withdrawn by ADR 0040 (M8 PR 3); an existing sidecar is overwritten without vers
 | 2026-12-06 | The stored size is verified after a save (.18, arch review H08, ADR 0080) |
 | 2026-12-06 | The bytes of one request are capped at 16 MiB; a lookup defers the rest (.19, .20, arch review H13) |
 | 2026-12-26 | A save records the new ETag on the rows of the photos it names (.21) |
-| 2026-12-26 | No sidecar is written for an image the user may not update (.22, XMP-008.29); an entry named exactly like the base name refuses a new shared sidecar (.4) |
+| 2026-12-26 | A new sidecar is created under the lock on names, so one created after the check is not replaced (.22, ADR 0018) |
+| 2026-12-26 | No sidecar is written for an image the user may not update (.23, XMP-008.29); an entry named exactly like the base name refuses a new shared sidecar (.4) |

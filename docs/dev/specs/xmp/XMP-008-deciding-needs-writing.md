@@ -288,7 +288,7 @@ Withdrawn by ADR 0040 (M8 PR 3); .12 and .14 replace it.
 - **When** the recipient saves, takes over or removes its flag or *Keep RAW*, sets its rating, label
   or tags, or saves its sidecar ETag, its visual hash or its quality value
 - **Then** nothing of the owner's is changed; the flag endpoints answer `notPermitted` for it, no
-  sidecar is written for it (XMP-002.22) and the cull takes the step back (.17, XMP-003.44); a
+  sidecar is written for it (XMP-002.23) and the cull takes the step back (.17, XMP-003.44); a
   file shared alone with *Edit* is rateable, and a file the user may change in a folder without
   UPDATE or CREATE is not
 
