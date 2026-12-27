@@ -14,6 +14,7 @@ cat >"$work/bin/gh" <<'FAKE'
 [ -z "${FAKE_FAILS:-}" ] || case "$*" in *$FAKE_FAILS*) echo "HTTP 502" >&2; exit 1 ;; esac
 case "$*" in
   *commits/m1/pulls*) echo "${FAKE_PULLS:-[]}" ;;
+  *actions/workflows/ci.yml/runs*branch=fanin/train*) echo "${FAKE_TRAIN:-$FAKE_NO_TRAIN}" ;;
   *git/commits/*)
     sha=${2##*git/commits/} tree=FAKE_TREE_${2##*git/commits/}
     echo "{\"sha\":\"$sha\",\"tree\":{\"sha\":\"${!tree:-tree-of-$sha}\"},\"parents\":[{\"sha\":\"p1\"}]}" ;;
@@ -22,13 +23,20 @@ case "$*" in
 esac
 FAKE
 chmod +x "$work/bin/gh"
-export PATH="$work/bin:$PATH" FAKE_NO_RUNS='{"check_runs":[]}'
+export PATH="$work/bin:$PATH" FAKE_NO_RUNS='{"check_runs":[]}' FAKE_NO_TRAIN='{"workflow_runs":[]}'
 
 run() { echo "{\"id\":$1,\"name\":\"$2\",\"status\":\"$3\",\"conclusion\":$4}"; }
 runs() { local IFS=,; echo "{\"check_runs\":[$*]}"; }
 pull() { echo "{\"number\":$1,\"merged_at\":$2,\"merge_commit_sha\":\"$3\",\"base\":{\"ref\":\"$4\"},\"head\":{\"sha\":\"$5\"}}"; }
-green=$(runs "$(run 1 'CI gate' completed '"success"')")
-red=$(runs "$(run 1 'CI gate' completed '"failure"')")
+# Both checks with the same status and conclusion.
+both() { echo "$(run "$1" 'CI gate' "$2" "$3"),$(run "$1" 'full set' "$2" "$3")"; }
+green=$(runs "$(both 1 completed '"success"')")
+red=$(runs "$(both 1 completed '"failure"')")
+gate_only=$(runs "$(run 1 'CI gate' completed '"success"')")
+set_only=$(runs "$(run 1 'full set' completed '"success"')")
+# A run of the train: commit, tree, event, branch.
+train() { echo "{\"event\":\"$3\",\"head_branch\":\"$4\",\"head_sha\":\"$1\",\"head_commit\":{\"id\":\"$1\",\"tree_id\":\"$2\"}}"; }
+trains() { local IFS=,; echo "{\"workflow_runs\":[$*]}"; }
 merged=$(pull 7 '"2026-12-13T10:00:00Z"' m1 main h1)
 
 failed=0
@@ -44,31 +52,58 @@ expect() {
   fi
 }
 
-expect match-and-green reuse "CI gate passed on pull request #7 (h1), whose head has the tree of m1"
-expect tree-mismatch full "no merged pull request of m1 has its tree and a green CI gate" FAKE_TREE_h1=t2
+expect match-and-green reuse "CI gate and full set passed on pull request #7 (h1), whose head has the tree of m1"
+expect tree-mismatch full "no merged pull request of m1 has its tree and a green CI gate and full set" FAKE_TREE_h1=t2
 expect pr-gate-red full "no merged pull request" FAKE_RUNS_h1="$red"
 expect pr-gate-missing full "no merged pull request" FAKE_RUNS_h1="$(runs "$(run 1 'other job' completed '"success"')")"
-expect pr-gate-pending full "no merged pull request" FAKE_RUNS_h1="$(runs "$(run 1 'CI gate' in_progress null)")"
+expect pr-gate-pending full "no merged pull request" FAKE_RUNS_h1="$(runs "$(both 1 in_progress null)")"
 expect pr-gate-newest-red full "no merged pull request" \
-  FAKE_RUNS_h1="$(runs "$(run 1 'CI gate' completed '"success"')" "$(run 2 'CI gate' completed '"failure"')")"
+  FAKE_RUNS_h1="$(runs "$(both 1 completed '"success"')" "$(both 2 completed '"failure"')")"
 expect pr-newest-is-red-light-run full "no merged pull request" \
-  FAKE_RUNS_h1="$(runs "$(run 1 'CI gate' completed '"success"')" "$(run 2 'CI gate' completed '"failure"')")"
-expect pr-gate-newest-green reuse "CI gate passed on pull request #7" \
-  FAKE_RUNS_h1="$(runs "$(run 2 'CI gate' completed '"success"')" "$(run 1 'CI gate' completed '"failure"')")"
+  FAKE_RUNS_h1="$(runs "$(both 1 completed '"success"')" "$(both 2 completed '"failure"')")"
+expect pr-gate-newest-green reuse "CI gate and full set passed on pull request #7" \
+  FAKE_RUNS_h1="$(runs "$(both 2 completed '"success"')" "$(both 1 completed '"failure"')")"
 expect no-pr full "no merged pull request" FAKE_PULLS="[]"
 expect pr-not-merged full "no merged pull request" FAKE_PULLS="[$(pull 7 null m1 main h1)]"
 expect pr-merged-as-other-commit full "no merged pull request" FAKE_PULLS="[$(pull 7 '"2026-12-13T10:00:00Z"' x9 main h1)]"
 expect pr-into-other-branch full "no merged pull request" FAKE_PULLS="[$(pull 7 '"2026-12-13T10:00:00Z"' m1 next h1)]"
 expect second-pr-matches reuse "pull request #8 (h2)" FAKE_TREE_h2=t1 FAKE_RUNS_h2="$green" \
   FAKE_PULLS="[$(pull 7 '"2026-12-13T10:00:00Z"' m1 main h3),$(pull 8 '"2026-12-13T10:00:00Z"' m1 main h2)]"
-expect parent-red full "CI gate of the parent p1 is not green" FAKE_RUNS_p1="$red"
-expect parent-missing full "CI gate of the parent p1 is not green" FAKE_RUNS_p1="$(runs)"
-expect parent-pending full "CI gate of the parent p1 is not green" FAKE_RUNS_p1="$(runs "$(run 1 'CI gate' queued null)")"
+expect parent-red full "CI gate and full set of the parent p1 are not both green" FAKE_RUNS_p1="$red"
+expect parent-missing full "CI gate and full set of the parent p1 are not both green" FAKE_RUNS_p1="$(runs)"
+expect parent-pending full "CI gate and full set of the parent p1 are not both green" FAKE_RUNS_p1="$(runs "$(both 1 queued null)")"
+# One green check of the two proves only half of the jobs.
+expect pr-without-full-set full "no merged pull request" FAKE_RUNS_h1="$gate_only"
+expect pr-without-gate full "no merged pull request" FAKE_RUNS_h1="$set_only"
+for state in 'completed "failure"' 'completed "cancelled"' 'completed "skipped"' 'in_progress null'; do
+  expect "pr-full-set-$state" full "no merged pull request" \
+    FAKE_RUNS_h1="$(runs "$(run 1 'CI gate' completed '"success"')" "$(run 2 'full set' "${state% *}" "${state#* }")")"
+done
+expect pr-full-set-put-off full "no merged pull request" \
+  FAKE_RUNS_h1="$(runs "$(run 1 'CI gate' completed '"success"')" "$(run 2 'full set (at the merge turn)' completed '"success"')")"
+expect parent-without-full-set full "of the parent p1 are not both green" FAKE_RUNS_p1="$gate_only"
+expect parent-without-gate full "of the parent p1 are not both green" FAKE_RUNS_p1="$set_only"
+# The commit pushed to fanin/train counts like a pull request head.
+no_pr=(FAKE_TREE_h1=t2)
+expect train-matches reuse "CI gate and full set passed on the fanin/train commit w1, which has the tree of m1" "${no_pr[@]}" \
+  FAKE_RUNS_w1="$green" FAKE_TRAIN="$(trains "$(train w1 t1 push fanin/train)")"
+expect older-train-matches reuse "fanin/train commit w1" "${no_pr[@]}" \
+  FAKE_RUNS_w1="$green" FAKE_RUNS_w2="$green" FAKE_TRAIN="$(trains "$(train w2 t9 push fanin/train)" "$(train w1 t1 push fanin/train)")"
+expect train-other-tree full "no fanin/train commit" "${no_pr[@]}" FAKE_RUNS_w1="$green" FAKE_TRAIN="$(trains "$(train w1 t9 push fanin/train)")"
+expect train-red full "no fanin/train commit" "${no_pr[@]}" FAKE_RUNS_w1="$red" FAKE_TRAIN="$(trains "$(train w1 t1 push fanin/train)")"
+expect train-without-full-set full "no fanin/train commit" "${no_pr[@]}" FAKE_RUNS_w1="$gate_only" FAKE_TRAIN="$(trains "$(train w1 t1 push fanin/train)")"
+expect train-named-by-a-fork full "no fanin/train commit" "${no_pr[@]}" FAKE_RUNS_w1="$green" FAKE_TRAIN="$(trains "$(train w1 t1 pull_request fanin/train)")"
+expect other-branch full "no fanin/train commit" "${no_pr[@]}" FAKE_RUNS_w1="$green" FAKE_TRAIN="$(trains "$(train w1 t1 push fanin/full)")"
+expect train-parent-red full "of the parent p1 are not both green" "${no_pr[@]}" FAKE_RUNS_p1="$red" FAKE_RUNS_w1="$green" \
+  FAKE_TRAIN="$(trains "$(train w1 t1 push fanin/train)")"
+expect train-api-fails full "no fanin/train commit" "${no_pr[@]}" FAKE_FAILS=actions/workflows FAKE_RUNS_w1="$green" \
+  FAKE_TRAIN="$(trains "$(train w1 t1 push fanin/train)")"
+expect train-garbage full "no fanin/train commit" "${no_pr[@]}" FAKE_TRAIN="not json"
 expect pulls-api-fails full "could not read" FAKE_FAILS=pulls
 expect commit-api-fails full "could not read" FAKE_FAILS=git/commits/m1
 expect head-tree-api-fails full "no merged pull request" FAKE_FAILS=git/commits/h1
 expect check-runs-api-fails full "no merged pull request" FAKE_FAILS=h1/check-runs
-expect parent-check-runs-api-fails full "CI gate of the parent p1 is not green" FAKE_FAILS=p1/check-runs
+expect parent-check-runs-api-fails full "CI gate and full set of the parent p1 are not both green" FAKE_FAILS=p1/check-runs
 expect garbage-answer full "could not read" FAKE_PULLS="not json"
 expect no-commit full "COMMIT_SHA" COMMIT_SHA=
 
