@@ -117,13 +117,14 @@ abstract class AppDataUserJobs implements UserJobs {
 		$mount = $this->root->getMount($this->folderPath());
 		$storage = $mount->getStorage() ?? throw new NotPermittedException(self::UNREADABLE);
 		$path = '';
-		$parent = null;
+		// The storage's root: an unreadable data directory is refused like any folder below it.
+		$parent = '';
 		foreach (explode('/', ltrim($this->folderPath() . $file, '/')) as $name) {
 			$path .= '/' . $name;
 			$inside = $mount->getInternalPath($path);
 			if (!$storage->file_exists($inside)) {
 				// The second look keeps out a file another request creates just now.
-				if ($parent !== null && self::lists($storage, $parent, $name) && !$storage->file_exists($inside)) {
+				if (self::lists($storage, $parent, $name) && !$storage->file_exists($inside)) {
 					throw new NotPermittedException(self::UNREADABLE);
 				}
 				return;
