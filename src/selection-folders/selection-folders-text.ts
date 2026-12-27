@@ -194,10 +194,8 @@ function ruleText(verdict: CopyVerdict): string {
 	}
 }
 
-/**
- *
- */
-function reasonText(verdict: CopyVerdict): string | null {
+/** Why a copy is *Edited* or has no original; null for any other. */
+export function reasonText(verdict: CopyVerdict): string | null {
 	switch (verdict.reason) {
 		case 'pixels-differ':
 			return t('honeycomb', 'pixels differ')

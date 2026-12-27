@@ -81,15 +81,14 @@ export function useSelectionMove(deps: MoveRunDeps, onError: (error: unknown) =>
 				const answers = new Map((await deps.api.move(chunk.map((photo) => photo.files))).flat().map((answer) => [answer.fileId, answer]))
 				for (const photo of chunk) {
 					const failures = photo.files.map((file) => (answers.has(file.fileId) ? moveFailureOf(answers.get(file.fileId)!) : 'failed'))
-					const failure = failures.find((one) => one !== null)
 					const back = undoFiles(photo, answers)
 					if (back.length > 0) {
 						undo.push(back)
 					}
-					if (failure === undefined) {
+					if (failures.every((one) => one === null)) {
 						moved += 1
 					} else {
-						kept.push({ leadId: photo.leadId, path: photo.path, reason: failure === TAKEN ? 'nameTaken' : 'failed' })
+						kept.push({ leadId: photo.leadId, path: photo.path, reason: failures.includes(TAKEN) ? 'nameTaken' : 'failed' })
 					}
 				}
 				done.value += chunk.length

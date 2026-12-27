@@ -33,6 +33,14 @@ describe('ConfirmDialog', () => {
 		expect(wrapper.findAll('button').map((button) => button.text())).toEqual(['Cull 2 folders'])
 	})
 
+	// spec: SELFOLDERS-006.15
+	it('reserves the room of the widest label, and none without one', () => {
+		const reserved = (props = {}) => mountDialog(props).find('.confirm-dialog__label').attributes('data-widest')
+
+		expect(reserved({ confirmWidest: 'Cull 12 folders' })).toBe('Cull 12 folders')
+		expect(reserved()).toBeUndefined()
+	})
+
 	it('orders the footer Back, Cancel, then the confirm button', () => {
 		const wrapper = mountDialog({ back: true, cancel: true })
 

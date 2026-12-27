@@ -4,6 +4,9 @@
 /** The copy classes in the order of the bars and the legend (SELFOLDERS-002). */
 export const COPY_CLASSES = ['identical', 're-encoded', 'edited', 'dng-only', 'no-original'] as const
 
+/** The classes whose copies step 2 leaves in their folder. */
+export const LEFT_CLASS = { EDITED: 'edited', DNG_ONLY: 'dng-only', NO_ORIGINAL: 'no-original' } as const
+
 /** What the scan found for one photo of a selection folder. */
 export type CopyClass = typeof COPY_CLASSES[number]
 
