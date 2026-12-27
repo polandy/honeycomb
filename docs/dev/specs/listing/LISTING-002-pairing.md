@@ -125,6 +125,13 @@ counts of LISTING-003 pair per folder and ignore the folder mode (ADR 0006).
   `mp4 m4v mov 3gp webm mkv avi mpg mpeg` (ADR 0125); an extension the user listed as RAW or
   rendered keeps that role; `clip.mp4.xmp` is the sidecar of `clip.mp4` (XMP-001.38)
 
+### LISTING-002.13 – Names compare ignoring case beyond ASCII
+
+- **Given** `ÜBERSEE.NEF`, `übersee.jpg` and `übersee.xmp`, and `ÉTÉ.NEF` with `été.nef.xmp`
+- **When** the entries are paired, in TypeScript and in PHP
+- **Then** the first three are one pair with its sidecar, and the other two a single with its
+  sidecar
+
 ## Out of scope
 
 - The settings that change the extension lists and the folder mode: SETTINGS-001.
@@ -139,3 +146,4 @@ counts of LISTING-003 pair per folder and ignore the folder mode (ADR 0006).
 | 2026-12-06 | Ambiguous-name notices fold into one banner with a collapsed list |
 | 2026-12-21 | Videos are singles that never pair (.12, ADR 0125) |
 | 2026-12-26 | The server reads the stored folder mode too (.9), for the names of exported copies (EDIT-008.18) |
+| 2026-12-26 | The server compares names ignoring case beyond ASCII too, as the client does (.13) |

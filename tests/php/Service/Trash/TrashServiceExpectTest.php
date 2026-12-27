@@ -11,6 +11,10 @@ use OCA\Honeycomb\Domain\FileFlag;
 use OCA\Honeycomb\Domain\Flag;
 use OCA\Honeycomb\Domain\InvalidRequestException;
 use OCA\Honeycomb\Tests\Service\TrashServiceFixtures;
+use OCP\Files\File;
+use OCP\Files\FileInfo;
+use OCP\Files\Folder;
+use OCP\Files\GenericFileException;
 use OCP\Files\Node;
 use OCP\Lock\LockedException;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -186,5 +190,60 @@ final class TrashServiceExpectTest extends TestCase {
 		} finally {
 			$this->assertSame([], $this->trashed);
 		}
+	}
+
+	/** A folder with this file id. */
+	private function folderNumbered(int $id): Folder {
+		$folder = $this->createStub(Folder::class);
+		$folder->method('getId')->willReturn($id);
+		$folder->method('getFreeSpace')->willReturn(FileInfo::SPACE_UNLIMITED);
+		return $folder;
+	}
+
+	/** @return array<string, array{string}> */
+	public static function lostPartners(): array {
+		return ['gone' => ['gone'], 'in another folder' => ['moved'], 'no photo' => ['sidecar'], 'none named' => ['none']];
+	}
+
+	// spec: DELETE-006.14
+	#[DataProvider('lostPartners')]
+	public function testARawWhoseJpegIsNoLongerBesideItStays(string $jpeg): void {
+		$folder = $this->folderNumbered(7);
+		$nodes = [1 => $this->file(1, 'IMG_0001.CR3', 'image/x-canon-cr3', folder: $folder), 2 => $this->file(2, 'IMG_0001.CR3.xmp', 'application/octet-stream', folder: $folder)];
+		if ($jpeg === 'moved') {
+			$nodes[3] = $this->file(3, 'IMG_0001.JPG', folder: $this->folderNumbered(8));
+		} elseif ($jpeg === 'sidecar') {
+			$nodes[3] = $this->file(3, 'IMG_0001.JPG.xmp', 'application/octet-stream', folder: $folder);
+		}
+
+		$results = $this->service($nodes)->trash($this->user(), [self::picture(1, 2)], 'rawRemovable', [0 => $jpeg === 'none' ? [] : [3]]);
+
+		$this->assertSame(['decisionChanged', 'decisionChanged'], array_column(self::results($results)[0], 'result'));
+		$this->assertSame([], $this->trashed);
+	}
+
+	// spec: DELETE-006.14
+	public function testARawIsNotDeletedForGoodWhenARescanFindsItsJpegGone(): void {
+		$nodes = [1 => $this->file(1, 'IMG_0001.CR3', 'image/x-canon-cr3', trashBin: false), 3 => $this->file(3, 'IMG_0001.JPG', trashBin: false, freshEtag: '')];
+
+		$results = $this->service($nodes)->trash($this->user(), [[['fileId' => 1, 'etag' => 'etag-1', 'permanent' => true]]], 'rawRemovable', [0 => [3]]);
+
+		$this->assertSame([[['fileId' => 1, 'result' => 'decisionChanged']]], self::results($results));
+		$this->assertSame([], $this->trashed);
+	}
+
+	// spec: DELETE-006.14
+	public function testARawWhoseJpegCannotBeReadStaysAsFailedAndIsLogged(): void {
+		$jpeg = $this->createStub(File::class);
+		$jpeg->method('getMimetype')->willThrowException(new GenericFileException('offline'));
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')->with('The file a RAW leaves behind could not be checked', $this->callback(
+			static fn (array $context): bool => $context['fileId'] === 1 && $context['exception'] instanceof GenericFileException,
+		));
+
+		$results = $this->service([1 => $this->file(1, 'IMG_0001.CR3', 'image/x-canon-cr3'), 3 => $jpeg], logger: $logger)->trash($this->user(), [self::picture(1)], 'rawRemovable', [0 => [3]]);
+
+		$this->assertSame([[['fileId' => 1, 'result' => 'failed']]], self::results($results));
+		$this->assertSame([], $this->trashed);
 	}
 }
