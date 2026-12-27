@@ -20,6 +20,8 @@ esac
 STUB
 chmod +x "$curlstub/curl"
 export PATH="$curlstub:$PATH"
+# Empty title and files: the Whats-New rule reads neither the repository nor the CI event unless a case sets them.
+export PULL_REQUEST_TITLE= PULL_REQUEST_FILES= GITHUB_EVENT_PATH=
 
 failed=0
 check() {
@@ -56,6 +58,54 @@ body screenshots-section pass $'Pairs files.\n\n## Screenshots\n\n![shot](https:
 HEAD_REF=release-please--branches--main--components--honeycomb body release-exempt pass ''
 HEAD_REF=dependabot/npm_and_yarn/vite-7 body dependabot-exempt pass ''
 HEAD_REF=feat/release-please--branches-- body other-branch-enforced fail ''
+
+# name, want, title, changed files, description.
+news() {
+  local name=$1 want=$2 title=$3 files=$4 text=$5 got
+  if PULL_REQUEST_BODY=$text PULL_REQUEST_TITLE=$title PULL_REQUEST_FILES=$files SPEC_HEAD_REF=${HEAD_REF-} WHATSNEW_CHECK=${CHECK-true} \
+    ./check-pr-body.sh >/dev/null 2>&1; then got=pass; else got=fail; fi
+  check "whats-new $name" "$want" "$got"
+}
+news feat-without fail 'feat(edit): a slider' src/edit/a.ts 'Why.'
+news feat-bang fail 'feat!: a slider' src/edit/a.ts 'Why.'
+news feat-with-file pass 'feat(edit): a slider' $'src/edit/a.ts\nwhatsnew.md' 'Why.'
+news feat-other-file fail 'feat: a slider' docs/whatsnew.md 'Why.'
+news feat-with-line pass 'feat: a slider' src/edit/a.ts $'Why.\n\nWhats-New: none (internals only)'
+news feat-line-crlf pass 'feat: a slider' src/edit/a.ts $'Why.\r\nWhats-New: none (internals only)\r'
+news feat-line-without-reason fail 'feat: a slider' src/edit/a.ts $'Why.\nWhats-New: none'
+news feat-line-empty-reason fail 'feat: a slider' src/edit/a.ts $'Why.\nWhats-New: none ()'
+news feat-line-only fail 'feat: a slider' whatsnew.md 'Whats-New: none (internals)'
+news fix-without pass 'fix: a slider' src/edit/a.ts 'Why.'
+news feature-word pass 'chore: feat: not the type' src/edit/a.ts 'Why.'
+CHECK=false news invalid-file fail 'docs(whatsnew): the text' whatsnew.md 'Why.'
+CHECK=false news invalid-file-untouched pass 'fix: a slider' src/edit/a.ts 'Why.'
+HEAD_REF=release-please--branches--main--components--honeycomb news release-exempt pass 'feat: x' src/a.ts ''
+
+# Without the seams the title and files come from the CI event and the merge commit, else from the branch.
+repo=$(mktemp -d)
+printf '{"pull_request":{"title":"feat: from the event"}}' >"$repo/.git-event.json"
+git -C "$repo" init -q -b main
+record() { git -C "$repo" -c user.name=t -c user.email=t@example.org -c commit.gpgsign=false "$@"; }
+record commit -qm 'chore: base' --allow-empty
+record checkout -qb topic
+mkdir "$repo/src"
+touch "$repo/src/a.ts"
+record add src
+record commit -qm 'feat: from the branch'
+derived() {
+  local name=$1 want=$2 got
+  shift 2
+  if (cd "$repo" && env -u PULL_REQUEST_TITLE -u PULL_REQUEST_FILES PULL_REQUEST_BODY='Why.' SPEC_HEAD_REF= WHATSNEW_CHECK=true "$@" "$OLDPWD/check-pr-body.sh") >/dev/null 2>&1
+  then got=pass; else got=fail; fi
+  check "derived $name" "$want" "$got"
+}
+derived branch-feat-without fail BASE_REF=main
+derived no-base pass BASE_REF=nowhere
+derived event-without-merge-commit fail GITHUB_EVENT_PATH="$repo/.git-event.json" GITHUB_SHA=0000000000000000000000000000000000000000
+record checkout -q main
+record merge -q --no-ff topic -m 'chore: merge'
+derived event-merge-without fail GITHUB_EVENT_PATH="$repo/.git-event.json" GITHUB_SHA="$(git -C "$repo" rev-parse HEAD)"
+rm -rf "${repo:?}"
 
 shots no-ui pass '' src/logic/cull.ts lib/Service/Trash/TrashService.php docs/dev/plan.md
 shots ui-without-comment fail '' src/components/Grid.vue
