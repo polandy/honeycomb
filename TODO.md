@@ -52,7 +52,6 @@ Add items with `/todo`.
 
 ## Later
 
-- [ ] A new sidecar is looked up and then written without the lock on names (`lib/Service/Sidecar/SidecarWriter.php`), so one another request creates in between is overwritten; use `NameLock` as the move does (ADR 0018)
 - [ ] `occ honeycomb:move:recover` looks for a free name and then renames without the lock on names (`lib/Service/Move/StrandedMoves.php`), so a file that takes the name in between is overwritten; use `NameLock` as the move does (ADR 0018, MOVE-002.20)
 - [ ] An ambiguous single in a shared-naming folder still gets `<base>.xmp` as its new sidecar (`src/logic/xmp/targets.ts`), although an ambiguous base name shares none (`docs/dev/decisions.md`), so deleting it sends a file the other singles could claim; create `<member file>.xmp` for it (2026-12-23)
 - [ ] Photo editing R12 (ADR 0124, ADR 0126; task list `docs/dev/specs/edit-tasks.md`, detail `docs/dev/specs/raw-develop.md` slice R12): Full-size export of a RAW on a computer; spec EDIT-012.7; after R11, on the owner's request; model opus

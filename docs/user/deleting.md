@@ -66,7 +66,8 @@ a folder offers **Delete 96 rejected…** for that folder. Both open the same di
    and says how many photos would stay with it on. A folder you may not delete in is skipped and
    named. Rejects saved only in XMP sidecars are not included.
 2. **Review the rejected photos**, grouped by folder. Tap a photo to rescue it: it is saved as
-   unflagged at once and stays. **Continue: delete N** counts without the rescued ones.
+   unflagged at once and stays, also when its sidecar still says rejected, and it keeps its *Keep
+   RAW*. **Continue: delete N** counts without the rescued ones.
 3. The summary says how many photos and files go, how much space is freed once the trash bin is
    emptied, how many pairs, singles and XMP sidecars, from which folders, and what is not touched.
    *Cancel* has the focus, so Enter deletes nothing. The whole library, or more than 1,000 photos,
@@ -77,7 +78,8 @@ a folder offers **Delete 96 rejected…** for that folder. Both open the same di
    when you leave the view, reload, close the tab or the browser; when honeycomb opens again, on
    this or another device, the strip shows the run or how it ended. With every honeycomb page closed
    it goes on at the next background job run (within five minutes with system cron; with *AJAX* cron
-   only while someone uses Nextcloud). **Stop** ends the run after the photos in progress; what
+   only while someone uses Nextcloud). Nextcloud's activity lists these files as deleted by you,
+   as it does with the page open. **Stop** ends the run after the photos in progress; what
    moved stays in the trash bin. A photo you rescue meanwhile stays where it is.
 5. The result names what moved, the photos that stayed because someone changed them meanwhile, and
    the files that could not move, with the reason; each reason has its own words, and a delete the

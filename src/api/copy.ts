@@ -45,7 +45,7 @@ export interface CopyJob {
 	readonly writeDecisions: boolean
 	readonly total: number
 	readonly counts: { readonly pending: number, readonly copied: number, readonly skipped: number, readonly failed: number, readonly undone: number }
-	/** Whether the ended job left a photo half copied in the target; *Undo* removes it (MOVE-006.41). */
+	/** Whether the ended job left a photo half copied in the target; *Undo* removes it (MOVE-006.42). */
 	readonly halfCopy: boolean
 	readonly photos: readonly CopyPhotoAnswer[]
 	readonly createdAt: number

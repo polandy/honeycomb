@@ -103,7 +103,7 @@ honeycomb's tables.
 "result": "failed", "files": [{"fileId": 7, "name": "A.RAF", "result": "failed", "reason":
 "changed"}, …]}, …], "createdAt": 1765800000, "updatedAt": 1765800042}`. `photos` lists the photos
 that are not `pending`, in the order sent; `halfCopy` says that an ended job left a photo half
-copied, which `counts` holds as `pending` (MOVE-006.41); a copied file carries `newFileId`, `path`
+copied, which `counts` holds as `pending` (MOVE-006.42); a copied file carries `newFileId`, `path`
 and `replaced`, a failed one `reason`.
 
 | State | Meaning |
@@ -328,7 +328,15 @@ reason (APP-004). A refused start stores nothing.
 - **When** the job runner runs
 - **Then** the job is `failed` with `userGone`, nothing is copied, and the job leaves the queue
 
-### MOVE-006.38 – A copy never overwrites a file that took its name
+### MOVE-006.38 – The job runner acts in the user's name
+
+- **Given** started copy jobs of two users
+- **When** the job runner copies, and later undoes
+- **Then** Nextcloud's activity records each job's files as created or trashed by its user, not by a
+  "remote account"; the actor is named only around that job's work and put back after it, also when
+  it throws (as DELETE-005.57)
+
+### MOVE-006.39 – A copy never overwrites a file that took its name
 
 - **Given** a photo whose names were free at its turn, and another request or program that creates
   a file at one of them while the photo's earlier files are copied
@@ -336,14 +344,14 @@ reason (APP-004). A refused start stores nothing.
 - **Then** the other file stays as it is, the photo is `failed` with `exists` on that file, and its
   copies so far go to the trash bin, under every conflict rule
 
-### MOVE-006.39 – `replace` never trashes a copy of its own job
+### MOVE-006.40 – `replace` never trashes a copy of its own job
 
 - **Given** two photos `100/IMG.JPG` and `101/IMG.JPG` and a target that holds `IMG.JPG`
 - **When** they are copied with `replace`
 - **Then** only the old `IMG.JPG` is in the trash bin, the first photo's copy has the name and the
   second photo is `failed` with `exists`; a copy made by an earlier job is replaced
 
-### MOVE-006.40 – Files of one photo with the same name are not copied
+### MOVE-006.41 – Files of one photo with the same name are not copied
 
 - **Given** a photo of `raw/IMG.RAF`, `jpg/IMG.JPG`, `raw/IMG.xmp` and `jpg/IMG.xmp`, or one whose
   names differ in case only
@@ -351,7 +359,7 @@ reason (APP-004). A refused start stores nothing.
 - **Then** nothing of it is copied or replaced, the photo is `failed`, and the files that share a
   name carry `exists`
 
-### MOVE-006.41 – A job that ends early leaves no half copy
+### MOVE-006.42 – A job that ends early leaves no half copy
 
 - **Given** a job whose runner was killed after the first file of a photo was copied
 - **When** the user stops it, a runner ends the stopping job, or the target takes no more files
@@ -488,6 +496,17 @@ the failed ones in a new job.
   photo with `notPermitted` on its files, creates no file of it and copies the other one; a copy
   into a folder of the same share is allowed
 
+### MOVE-006.43 – honeycomb's own sidecar writes are copied too
+
+- **Given** chosen photos whose existing sidecar honeycomb saved and whose missing sidecar it
+  created since the folder was listed, the last write still waiting or its decision save still on
+  the way
+- **When** the user confirms *Copy…*, or taps *Try again* on the photos that failed
+- **Then** the waiting write lands first, each saved sidecar is sent with the ETag of its last save
+  and a created one goes with its photo, so the copies hold the ratings, labels and tags just
+  given; when the decision saves do not answer in time, nothing is copied and an error says *Your
+  flags are still saving, so nothing was copied. Try again in a moment.*
+
 ## UI decisions
 
 - **Conflict names** follow the server's rule (*IMG_1 (2).JPG*, *IMG_1 (3).JPG*), so the preview
@@ -514,5 +533,7 @@ the failed ones in a new job.
 | 2026-12-15 | Server part: endpoints, the job table and the job runner (ADR 0112) |
 | 2026-12-16 | `replace` never trashes a source of the job (`source`); a job whose user is gone fails (`userGone`); the resume's crash window |
 | 2026-12-16 | The UI: *Copy…* in the bar, the two-step dialog, the job strip and panel, *Undo* and *Try again* (MOVE-006.26–.36) |
-| 2026-12-26 | A copy never overwrites a file that took its name, `replace` keeps the job's own copies, files of one name fail the photo, and a job that ends early removes a half copy, or names it with *Undo* (MOVE-006.38–.41) |
 | 2026-12-26 | A photo of a share without download is not copied out of it (MOVE-006.37) |
+| 2026-12-26 | The job runner's copies and undos are attributed to the job's user in Nextcloud's activity (MOVE-006.38) |
+| 2026-12-26 | A copy never overwrites a file that took its name, `replace` keeps the job's own copies, files of one name fail the photo, and a job that ends early removes a half copy, or names it with *Undo* (MOVE-006.39–.42) |
+| 2026-12-26 | A copy waits for honeycomb's own sidecar writes and sends the sidecars as last saved or created (.43) |

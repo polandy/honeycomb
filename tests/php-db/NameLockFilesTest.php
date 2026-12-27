@@ -61,7 +61,7 @@ final class NameLockFilesTest extends DbTestCase {
 		$this->assertNull(Server::get(IRootFolder::class)->getUserFolder($this->user->getUID())->getFirstNodeById($lost));
 	}
 
-	// spec: MOVE-002.22, MOVE-006.38
+	// spec: MOVE-002.22, MOVE-006.39
 	public function testATakenNameKeepsItsFileAndAFreeOneIsHeldWhileItIsTaken(): void {
 		$photos = $this->photos();
 		$names = Server::get(NameLock::class);

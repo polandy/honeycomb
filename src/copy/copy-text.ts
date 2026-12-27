@@ -43,6 +43,11 @@ export function copyRefusedText(error: CopyRefusedError): string {
 	return (REFUSALS[error.code] ?? (() => t('honeycomb', 'The copy was refused')))()
 }
 
+/** Why a copy did not start: the flag saves before it did not answer in time (MOVE-006.43). */
+export function copyWaitsText(): string {
+	return t('honeycomb', 'Your flags are still saving, so nothing was copied. Try again in a moment.')
+}
+
 /** The count of photos: `5 of 40 photos`. */
 export function copyCountText(done: number, total: number): string {
 	return n('honeycomb', '{done} of {count} photo', '{done} of {count} photos', total, { done: formatNumber(done), count: formatNumber(total) }, PLAIN_TEXT)
@@ -96,7 +101,7 @@ function copiedText(job: CopyJob): string {
 	return n('honeycomb', '{count} photo copied to {folder}', '{count} photos copied to {folder}', job.counts.copied, { count: formatNumber(job.counts.copied), folder }, PLAIN_TEXT)
 }
 
-/** The message of an ended copy: its counts, why it ended early and a half copy left behind (MOVE-006.41). */
+/** The message of an ended copy: its counts, why it ended early and a half copy left behind (MOVE-006.42). */
 export function copyEndText(job: CopyJob): string {
 	return [
 		copiedText(job),

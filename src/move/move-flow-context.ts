@@ -9,6 +9,7 @@ import type { Picture } from '../logic/pairing.ts'
 import type { PictureId } from '../logic/picture-id.ts'
 import type { ChunkLimits } from '../logic/request-chunks.ts'
 import type { Settings } from '../logic/settings.ts'
+import type { FreshCheckResult } from '../shared/fresh-check-run.ts'
 import type { ToastAction } from '../shared/toast.ts'
 import type { LoupeSnapshot } from '../trash/delete-flow.ts'
 
@@ -33,6 +34,8 @@ export interface MoveFlowContext {
 	readonly flush: () => Promise<void>
 	/** The picture with its sidecars as honeycomb last saved them since the listing (MOVE-004.19). */
 	readonly current: (picture: Picture<ListingEntry>) => Picture<ListingEntry>
+	/** Lists the pictures afresh and keeps those whose members are unchanged (MOVE-004.42). */
+	readonly check: (pictures: Pictures) => Promise<FreshCheckResult>
 	/** Takes the files out of the listing; returns what each affected picture became. */
 	readonly removeFiles: (fileIds: ReadonlySet<number>) => ReadonlyMap<Picture<ListingEntry>, Picture<ListingEntry> | null>
 	readonly restoreFiles: (entries: readonly ListingEntry[]) => void
