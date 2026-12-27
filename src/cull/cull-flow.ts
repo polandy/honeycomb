@@ -92,6 +92,7 @@ export function useCull(api: CullApi, storage: BrowserStorage, settings: () => S
 	const waitingSteps = useWaitingSteps()
 	const access = useCullAccess()
 	const flags = useCullFlags(api.flags)
+	sidecars.withholdEtags?.(flags.isTakeOverUnsaved)
 	let opening = 0
 	const storedSeries = useStoredSeries(api, () => opening)
 	const steps = useCullSteps<TagStep<Picture<ListingEntry>> | SeriesStep | EditStep>({

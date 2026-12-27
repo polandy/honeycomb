@@ -108,4 +108,5 @@ The client sent the new ETag in a request of its own after the save's answer. A 
 between left the old ETag on the rows, so the next visit took the sidecar for changed in another
 program and put its older flag back over a newer one. `PUT /sidecars` now takes the `members` of
 each sidecar and records the ETag on their rows in the same request (XMP-002.21). The separate
-request stays for a member without a row at that moment. No table changes.
+request stays for a member without a row at that moment. A member whose take-over is not saved is
+not named, so its row keeps the older ETag (XMP-003.62). No table changes.

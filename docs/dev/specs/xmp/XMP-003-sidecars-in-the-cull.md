@@ -629,8 +629,9 @@ Withdrawn by ADR 0040 (M8 PR 6); the flag lives in the database, .34 to .38 repl
   with `e2` and states picked
 - **When** the cull opens and the save of the take-over fails or skips a member
 - **Then** the picture shows picked, but no sidecar is written and no ETag is recorded for its
-  members, neither `e2` nor that of a later sidecar save, until a flag of theirs is saved; the next
-  visit takes picked over again
+  members, neither `e2` nor that of a sidecar save made while the take-over is on its way or later,
+  which does not name them (XMP-002.21), until a flag of theirs is saved; the next visit takes
+  picked over again
 - **And** the sidecars of a cull left before the save answered are written at the next visit
 
 ### XMP-003.63 – Only what a changed sidecar states is taken over

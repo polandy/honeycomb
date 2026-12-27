@@ -37,7 +37,7 @@ export function useCullFlags(api: FlagApi, schedule: Schedule = browserSchedule,
 	const skippedIds = new Set<PictureId>()
 	// The state the server holds of each row a save without an answer did not store (DECISIONS-001.44).
 	const heldStates = new Map<PictureId, FlagState>()
-	// The rows whose take-over from a changed sidecar was not saved: their ETag must keep telling the change (XMP-003.62).
+	// The rows whose take-over from a changed sidecar is not saved: their ETag must keep telling the change (XMP-003.62).
 	const notTakenOver = new Set<PictureId>()
 	const outstanding = new Set<Promise<unknown>>()
 	let etagTail: Promise<unknown> = Promise.resolve()
@@ -132,8 +132,9 @@ export function useCullFlags(api: FlagApi, schedule: Schedule = browserSchedule,
 		return saved
 	}
 
-	/** Saves the flags taken over from changed sidecars and answers the file ids not saved, whose ETags are not recorded until a save of theirs succeeds (XMP-003.62). */
+	/** Saves the flags taken over from changed sidecars and answers the file ids not saved; no ETag is recorded for a file until a save of its flag succeeds (XMP-003.62). */
 	async function saveTakenOver(rows: readonly StoredDecision[]): Promise<ReadonlySet<PictureId>> {
+		rows.forEach(({ fileId }) => notTakenOver.add(fileId))
 		const unsaved = new Set((await save(rows)).keys())
 		unsaved.forEach((fileId) => notTakenOver.add(fileId))
 		return unsaved
@@ -202,5 +203,8 @@ export function useCullFlags(api: FlagApi, schedule: Schedule = browserSchedule,
 	/** Whether the server skipped the file in the save that answered last. */
 	const wasSkipped = (fileId: PictureId) => skippedIds.has(fileId)
 
-	return { save, saveTakenOver, wasSkipped, takeOver, record, knownEtags, flush, hide, pending, saving }
+	/** Whether the file's take-over is not saved, so its sidecar's ETag must not be recorded (XMP-003.62). */
+	const isTakeOverUnsaved = (fileId: PictureId) => notTakenOver.has(fileId)
+
+	return { save, saveTakenOver, isTakeOverUnsaved, wasSkipped, takeOver, record, knownEtags, flush, hide, pending, saving }
 }

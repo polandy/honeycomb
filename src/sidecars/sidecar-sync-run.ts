@@ -70,6 +70,7 @@ export function useSidecarSync(api: SidecarApi, now: () => XmpTime, onFailed: (f
 	const knownRows = shallowRef<ReadonlyMap<number, XmpCacheRow>>(new Map())
 	const foreign = foreignFields(lastKnown)
 	let own = NO_OWN_SAVES
+	let isWithheld: (fileId: number) => boolean = () => false
 	let waiting: Waiting[] = []
 	let passing = false
 	/** The last row save asked for; each waits for the one before. */
@@ -342,7 +343,7 @@ export function useSidecarSync(api: SidecarApi, now: () => XmpTime, onFailed: (f
 		planned.flatMap(({ failed }) => failed).filter(({ reason }) => reason === 'selfCheck')
 			.forEach(({ picture }) => logger.error('A written sidecar does not read back as merged; it is not sent', { fileIds: memberIds(picture) }))
 		const spared = new Map(planned.flatMap(({ failed }) => failed).flatMap(({ picture, stated }) => (stated === undefined ? [] : [[picture, stated] as const])))
-		const saves = withMembers(withCounts(planned.flatMap(({ saves }) => saves), (picture) => countsOf(picture, spared.get(picture) ?? {})))
+		const saves = withMembers(withCounts(planned.flatMap(({ saves }) => saves), (picture) => countsOf(picture, spared.get(picture) ?? {})), isWithheld)
 		const saved = await save(saves)
 		return { failed: [...planned.flatMap(({ failed }) => failed), ...saved.failed], changed: saved.changed, counted: saved.counted, traces: saved.traces }
 	}
@@ -407,7 +408,8 @@ export function useSidecarSync(api: SidecarApi, now: () => XmpTime, onFailed: (f
 		return withOwnSaves(picture, own)
 	}
 
-	return { read, write, writeTags, writeOrientation, writeEdit, readEdit, seed, current, writesWithoutRead, known, rows: knownRows }
+	const withholdEtags = (withheld: typeof isWithheld) => void (isWithheld = withheld)
+	return { read, withholdEtags, write, writeTags, writeOrientation, writeEdit, readEdit, seed, current, writesWithoutRead, known, rows: knownRows }
 }
 
 /** Whether both rows were made of the same file version by the same reader; each look-up parses new objects. */
