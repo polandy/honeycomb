@@ -89,10 +89,7 @@ for (const [device, viewport] of Object.entries(VIEWPORTS)) {
 		await putSettings(page, { libraryRoots: [`/${folder}`] })
 		let release = () => {}
 		const held = new Promise<void>((resolve) => (release = resolve))
-		let ask = () => {}
-		const asked = new Promise<void>((resolve) => (ask = resolve))
 		await page.route('**/apps/honeycomb/api/v1/library/folders**', async (route) => {
-			ask()
 			await held
 			await route.continue()
 		})
@@ -103,8 +100,9 @@ for (const [device, viewport] of Object.entries(VIEWPORTS)) {
 			expect(beyond).toBe(0)
 		}
 
-		// A goto that differs in the hash only would not boot the app again, which would never ask for the rows.
+		// A new document, so the rows are read anew.
 		await page.goto('about:blank')
+		const asked = page.waitForRequest('**/apps/honeycomb/api/v1/library/folders**')
 		// A new file's sidecar read ends in this request, so after it only the folder rows hold the count.
 		const sidecarsRead = page.waitForResponse((response) => response.url().endsWith('/api/v1/flags/take-over'))
 		await page.goto(`/index.php/apps/honeycomb/#cull=${encodeURIComponent(JSON.stringify({ v: 1, paths: [`/${folder}`], subfolders: false }))}`)

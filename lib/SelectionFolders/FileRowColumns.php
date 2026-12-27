@@ -7,7 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Honeycomb\SelectionFolders;
 
-/** A file row to and from the columns of `honeycomb_selfolders_files`; a row read in another format counts as unread (ADR 0117). */
+/** A file row to and from the columns of `honeycomb_selfolders_files`; a row read, or a pixel hash taken, in another format counts as missing (ADR 0117, ADR 0106). */
 trait FileRowColumns {
 	/** The read format the stored `exif_key` of a read row starts with; a row of another one is read again. */
 	private const string READ_FORMAT = '2';
@@ -48,6 +48,8 @@ trait FileRowColumns {
 	private static function fileRow(array $row): FileRow {
 		[$format, $index] = explode(self::FIELD, self::text($row['exif_key']) ?? '', 2) + ['', ''];
 		$current = $format === self::READ_FORMAT;
+		$pixelHash = self::text($row['pixel_hash']);
+		$pixelsCurrent = $pixelHash === null || PixelHash::isCurrent($pixelHash);
 		[$documents, $originals] = explode(self::ORIGINALS, self::text($row['document_ids']) ?? '', 2) + ['', ''];
 		return new FileRow(
 			(int)$row['file_id'],
@@ -63,8 +65,8 @@ trait FileRowColumns {
 			$current ? new DocumentIds(self::split($documents), self::split($row['derived_ids']), self::split($originals)) : new DocumentIds(),
 			$current && $index !== '' ? ExifKey::fromIndex($index, self::text($row['exif_subsec'])) : null,
 			$current ? self::text($row['content_hash']) : null,
-			self::text($row['pixel_hash']),
-			self::text($row['pixel_etag']),
+			$pixelsCurrent ? $pixelHash : null,
+			$pixelsCurrent ? self::text($row['pixel_etag']) : null,
 		);
 	}
 

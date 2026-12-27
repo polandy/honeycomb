@@ -189,7 +189,7 @@ final class DuplicateFinder {
 	}
 
 	/**
-	 * The copies with their lead's metadata, their photo files' flags and their files' current XMP cache rows.
+	 * The copies with their lead's metadata, their photo files' flags, their files' current XMP cache rows and the current content hashes of the photo files beside their leads.
 	 * @param list<DuplicateCopy> $copies
 	 * @return list<DuplicateCopy>
 	 * @throws \OCP\DB\Exception
@@ -207,10 +207,24 @@ final class DuplicateFinder {
 			}
 		}
 		$rows = array_filter($this->xmp->find($userId, array_keys($etags)), static fn (XmpCacheRow $row): bool => $row->state === XmpReadState::Read && $row->etag === $etags[$row->fileId]);
+		$besides = $this->besides($copies, $etags);
 		return array_map(static fn (DuplicateCopy $copy): DuplicateCopy => $copy->withFacts(CopyFacts::of(
 			$facts[$copy->lead],
 			array_values(array_intersect_key($flags, array_flip($copy->photoIds()))),
 			array_values(array_intersect_key($rows, array_flip(array_column($copy->files, 'fileId')))),
-		)), $copies);
+		), array_intersect_key($besides, array_flip($copy->photoIds()))), $copies);
+	}
+
+	/**
+	 * The stored content hashes of the current etag of the copies' photo files beside their leads, by file id.
+	 * @param non-empty-list<DuplicateCopy> $copies
+	 * @param array<int, string> $etags
+	 * @return array<int, string>
+	 * @throws \OCP\DB\Exception
+	 */
+	private function besides(array $copies, array $etags): array {
+		$fileIds = array_merge(...array_map(static fn (DuplicateCopy $copy): array => array_values(array_diff($copy->photoIds(), [$copy->lead])), $copies));
+		$hashes = $fileIds === [] ? [] : $this->contentHashes->find($fileIds);
+		return array_map(static fn (ContentHash $hash): string => $hash->sha256, array_filter($hashes, static fn (ContentHash $hash): bool => $hash->etag === $etags[$hash->fileId]));
 	}
 }

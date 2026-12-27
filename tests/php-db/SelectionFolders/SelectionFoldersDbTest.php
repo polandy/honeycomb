@@ -74,7 +74,7 @@ final class SelectionFoldersDbTest extends DbTestCase {
 		$mapper->startScan('anna', 'scan1', [100 => '/selektion-a', 200 => '/Auswahl'], 50);
 		$read = FileRow::listed(1, FileRow::COPY, 1, 100, '/selektion-a/a.jpg', 10, 'e1', FileRow::RENDERED)
 			->withRead(new DocumentIds(['did:a', 'did:b'], ['did:c'], ['did:o']), new ExifKey('2009:05:01 10:00:00', '12', 'Maker', 'Body One'), str_repeat('a', 64))
-			->withPixelHash(str_repeat('b', 64));
+			->withPixelHash('2:' . str_repeat('b', 43) . '=');
 		$mapper->replaceFiles('anna', [$read]);
 		$mapper->saveFiles('anna', [$read]);
 		$mapper->savePair('anna', new PairRow(1, 100, 'scan1', MatchRule::DocumentId, [10, 11], PairRow::PIXELS_EQUAL));
@@ -117,7 +117,7 @@ final class SelectionFoldersDbTest extends DbTestCase {
 	public function testARowOfTheEarlierReadFormatIsReadAgain(): void {
 		$mapper = $this->mapper();
 		$listed = FileRow::listed(1, FileRow::LIBRARY, 1, null, '/P/a.jpg', 10, 'e1', FileRow::RENDERED);
-		$mapper->replaceFiles('anna', [$listed->withPixelHash(str_repeat('b', 64))]);
+		$mapper->replaceFiles('anna', [$listed->withPixelHash('2:' . str_repeat('b', 43) . '=')]);
 		$update = $this->db->getQueryBuilder();
 		$update->update('honeycomb_selfolders_files')
 			->set('read_etag', $update->createNamedParameter('e1'))

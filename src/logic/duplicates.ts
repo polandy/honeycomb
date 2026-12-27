@@ -4,6 +4,12 @@
 /** How alike the copies of a group are (DUPLICATES-002). */
 export type DuplicateTier = 'exact' | 'same'
 
+/** The tier of copies that are not proven equal file by file. */
+export const SAME_IMAGE = 'same' satisfies DuplicateTier
+
+/** What a file of a copy is. */
+export const FILE_ROLE = { RAW: 'raw', RENDERED: 'rendered', SIDECAR: 'sidecar' } as const satisfies Record<string, DuplicateFile['role']>
+
 /** Whether a group is clear, needs a look (`check`) or has no keeper (`decide`). */
 export type DuplicateStatus = 'clear' | 'check' | 'decide'
 

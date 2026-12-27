@@ -168,6 +168,60 @@ describe('useFolders', () => {
 		expect(folders.rows.value).toEqual([A, B])
 	})
 
+	// spec: BROWSE-003.31
+	it('keeps the scan running for the end card while a quiet re-read supersedes it, until that one has scanned', async () => {
+		const pages = { '/Photos': { 0: page([A], null, { done: 7, total: 12 }) } }
+		const { api } = fakeLibrary(pages)
+		const answers: ((value: LibraryScanning) => void)[] = []
+		api.scanLibrary = () => new Promise((resolve) => answers.push(resolve))
+		const { folders } = mountFolders(api)
+		await flushPromises()
+		expect(folders.scanState.value).toBe('running')
+
+		const quiet = folders.refreshQuietly()
+		expect(folders.scanState.value).toBe('running')
+		await flushPromises()
+		answers.shift()!({ done: 12, total: 12 })
+		await flushPromises()
+		expect(folders.scanState.value).toBe('running')
+		answers.shift()!({ done: 12, total: 12 })
+		await quiet
+
+		expect(folders.scanState.value).toBe('done')
+		expect(folders.updating.value).toBeNull()
+	})
+
+	// spec: BROWSE-003.31
+	it('keeps a failed scan failed until a re-read says what is left to scan', async () => {
+		vi.spyOn(logger, 'error').mockImplementation(() => undefined)
+		const pages: Record<string, Record<number, LibraryPage>> = { '/Photos': { 0: page([A], null, { done: 7, total: 12 }) } }
+		const { folders } = mountFolders(fakeLibrary(pages).api)
+		await flushPromises()
+		expect(folders.scanState.value).toBe('failed')
+
+		pages['/Photos']![0] = page([A])
+		const quiet = folders.refreshQuietly()
+		expect(folders.scanState.value).toBe('failed')
+		await quiet
+
+		expect(folders.scanState.value).toBe('done')
+	})
+
+	// spec: BROWSE-003.31
+	it('takes a scan for failed when the re-read that superseded it cannot read the list', async () => {
+		vi.spyOn(logger, 'error').mockImplementation(() => undefined)
+		const pages: Record<string, Record<number, LibraryPage>> = { '/Photos': { 0: page([A], null, { done: 7, total: 12 }) } }
+		const { api } = fakeLibrary(pages)
+		api.scanLibrary = () => new Promise(() => undefined)
+		const { folders } = mountFolders(api)
+		await flushPromises()
+
+		delete pages['/Photos']
+		await folders.refreshQuietly()
+
+		expect(folders.scanState.value).toBe('failed')
+	})
+
 	// spec: FOLDERS-007.7
 	it('scans a stale root until every folder is fresh, then reads it again', async () => {
 		const pages = { '/Photos': { 0: page([A], null, { done: 7, total: 12 }) } }
