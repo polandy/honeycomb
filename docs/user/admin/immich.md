@@ -62,7 +62,8 @@ sudo -u www-data php /var/www/nextcloud/occ config:app:set honeycomb connections
 ## Changing a connection
 
 When a connection `id` leaves the file, or the file names it for another user, the daily sweep
-keeps the decisions and the position stored under it for **30 days**, counted from the first run
+keeps the decisions, the position, the *In Nextcloud* marks and the albums marked done stored
+under it for **30 days**, counted from the first run
 that found it gone, then removes them. Put the connection back within that time and nothing is
 lost.
 

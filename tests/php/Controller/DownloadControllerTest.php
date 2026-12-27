@@ -19,6 +19,7 @@ use OCA\Honeycomb\Tests\Service\Download\MemorySession;
 use OCA\Honeycomb\Tests\Service\Download\ZipEntries;
 use OCA\Honeycomb\Tests\Service\FakeFileIdSearch;
 use OCA\Honeycomb\Tests\Service\MemoryStream;
+use OCA\Honeycomb\Tests\Service\SharedStorages;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\FrontpageRoute;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
@@ -43,6 +44,7 @@ use ReflectionMethod;
 
 final class DownloadControllerTest extends TestCase {
 	use FakeFileIdSearch;
+	use SharedStorages;
 
 	private const int NOW = 1_796_810_400;
 	private const array CONTENTS = [
@@ -112,6 +114,7 @@ final class DownloadControllerTest extends TestCase {
 		$file->method('getSize')->willReturn(strlen(self::CONTENTS[$id]));
 		$file->method('getMTime')->willReturn(self::NOW);
 		$file->method('isReadable')->willReturn($id !== 4);
+		$file->method('getStorage')->willReturn($this->ownStorage());
 		$file->method('fopen')->willReturnCallback(function (string $mode) use ($id) {
 			$this->opened[] = "$id:$mode";
 			return $this->unopenable ? false : MemoryStream::of(self::CONTENTS[$id]);
