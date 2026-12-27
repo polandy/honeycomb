@@ -196,6 +196,24 @@ for name in 'a"b' 'a\b' $'a\tb'; do
   check "a tracked $name.mjs lints everything" "$(lint_run tiered)" "$lint_all"
   lint_reset
 done
+# Git prints a byte that is not UTF-8 as it is, and in a UTF-8 locale grep reads such a path as binary.
+echo LINT_ERROR >"$lint/docs/dev/"$'LICENSE-\xff.mjs'
+check "a name with a non-UTF-8 byte is linted" "$(LC_ALL=C.UTF-8 lint_run tiered)" "FAIL eslint (changed files: 1) (0s)
+lint error in docs/dev/"$'LICENSE-\xff.mjs'"
+total 0s
+exit 1
+linted: docs/dev/"$'LICENSE-\xff.mjs'
+echo two >>"$lint/src/changed.ts"
+check "a name with a non-UTF-8 byte hides no other file" "$(LC_ALL=C.UTF-8 lint_run tiered | tail -n 1)" "linted: docs/dev/"$'LICENSE-\xff.mjs'" src/changed.ts"
+lint_reset
+mkdir "$lint/docs/dev/"$'a\xffb'
+echo new >"$lint/docs/dev/"$'a\xffb/tsconfig.json'
+check "a tsconfig in a folder with a non-UTF-8 byte lints everything" "$(LC_ALL=C.UTF-8 lint_run tiered)" "$lint_all"
+lint_reset
+mkdir "$lint/docs/dev/mockup/"$'a\xffb'
+echo new >"$lint/docs/dev/mockup/"$'a\xffb/app.js'
+check "the mockup stays ignored with a non-UTF-8 byte" "$(LC_ALL=C.UTF-8 lint_run tiered)" "$lint_skipped"
+lint_reset
 
 # Runs the gate tests step in tier $1 against base $2 and prints its result line.
 gate_run() {
