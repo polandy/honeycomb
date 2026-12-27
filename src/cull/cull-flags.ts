@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type { StoredDecision } from '../logic/decision.ts'
-import type { FlagState } from '../logic/flag-settle.ts'
+import type { FlagState, SentFlag } from '../logic/flag-settle.ts'
 import type { Schedule } from '../logic/long-press.ts'
 import type { PictureId } from '../logic/picture-id.ts'
 import type { SidecarEtagItem } from '../logic/sidecar-etags.ts'
@@ -11,9 +11,10 @@ import type { FlagAnswer, FlagApi, FlagItem } from './flags-api.ts'
 
 import { computed, shallowRef } from 'vue'
 import { isUnanswered, settledFlags } from '../logic/flag-settle.ts'
+import { flagsBody } from '../logic/flags-body.ts'
 import { PartialFlagsError } from '../logic/partial-flags-error.ts'
 import { waitSeconds } from '../logic/retry-after.ts'
-import { byFileId, PartialSaveError, saveQueue } from '../logic/save-queue.ts'
+import { byFileId, encodedBytes, PartialSaveError, saveQueue } from '../logic/save-queue.ts'
 import { summedCounts } from '../logic/stats-counts.ts'
 import { FLAG_FLUSH_TIMEOUT_MS, FlagsStillSavingError } from '../logic/timed-request.ts'
 import { browserSchedule } from '../shared/browser-schedule.ts'
@@ -22,7 +23,7 @@ import { logger } from '../shared/logger.ts'
 import { pageSession } from '../shared/page-session.ts'
 
 /** The flag fields of a row, as the endpoints take them. */
-const itemOf = ({ fileId, flag, keepRaw }: StoredDecision): FlagItem => ({ fileId, flag, keepRaw })
+const itemOf = ({ fileId, flag, keepRaw }: SentFlag): FlagItem => ({ fileId, flag, keepRaw })
 
 /** The cull's flag saves, numbered in the page's save order, and sidecar ETag records, and the take-over of pictures seen for the first time (XMP-003.34, .38, .45, DECISIONS-001.51). */
 export function useCullFlags(api: FlagApi, schedule: Schedule = browserSchedule, session: string = pageSession()) {
@@ -41,17 +42,20 @@ export function useCullFlags(api: FlagApi, schedule: Schedule = browserSchedule,
 	const queued = shallowRef(0)
 	const recording = shallowRef(0)
 
+	/** The row with the counts it carries. */
+	function withCounts(row: FlagItem): FlagItem {
+		const own = counted.get(row.fileId)
+		return own === undefined ? row : { ...row, counts: own }
+	}
+
 	/** The rows with the counts they carry, taken from what waits; the same items again when a limited save is sent again. */
 	function itemsOf(rows: readonly FlagItem[]): FlagItem[] {
 		const known = sentItems.get(rows)
 		if (known !== undefined) {
 			return known
 		}
-		const items = rows.map((row) => {
-			const own = counted.get(row.fileId)
-			counted.delete(row.fileId)
-			return own === undefined ? row : { ...row, counts: own }
-		})
+		const items = rows.map(withCounts)
+		rows.forEach(({ fileId }) => counted.delete(fileId))
 		sentItems.set(rows, items)
 		return items
 	}
@@ -102,10 +106,10 @@ export function useCullFlags(api: FlagApi, schedule: Schedule = browserSchedule,
 		if (skipped.length > 0) {
 			logger.warn('The server did not save some flags; they are taken back', { skipped })
 		}
-	}, { key: byFileId, wait: waitSeconds(schedule), onPending: (rows) => (queued.value = rows), onResendFailed: (error) => logger.warn('Could not send a save again as the page hides; the first save still answers', { error }) })
+	}, { key: byFileId, rowBytes: (row) => encodedBytes(withCounts(row)) + 1, requestBytes: encodedBytes(flagsBody([], { session, seq: Number.MAX_SAFE_INTEGER })), wait: waitSeconds(schedule), onPending: (rows) => (queued.value = rows), onResendFailed: (error) => logger.warn('Could not send a save again as the page hides; the first save still answers', { error }) })
 
 	/** Saves the rows' flags, each with its counts by file id, one save at a time with the saves queued meanwhile coalesced; answers the file ids not saved, those no later save stored when the save fails, each with the state the server holds when known (XMP-008.17, DECISIONS-001.44, STATS-001). */
-	function save(rows: readonly StoredDecision[], counts: ReadonlyMap<PictureId, StatsCounts> = new Map()): Promise<ReadonlyMap<PictureId, FlagState | null>> {
+	function save(rows: readonly SentFlag[], counts: ReadonlyMap<PictureId, StatsCounts> = new Map()): Promise<ReadonlyMap<PictureId, FlagState | null>> {
 		const items = rows.map(itemOf)
 		items.forEach(({ fileId }) => {
 			const own = counts.get(fileId)
@@ -136,18 +140,19 @@ export function useCullFlags(api: FlagApi, schedule: Schedule = browserSchedule,
 		}
 	}
 
-	/** Records the sidecar ETags on their rows after the saves before, and keeps them for the session; a failure is only logged (XMP-003.45, .46). */
+	/** Keeps the sidecar ETags for the session and records those their save did not, after the flag saves and older records before, which can add a row or an older ETag; a failure is only logged (XMP-003.45, .46). */
 	function record(items: readonly SidecarEtagItem[]) {
-		if (items.length === 0) {
+		items.forEach(({ fileId, sidecarEtag }) => etags.set(fileId, sidecarEtag))
+		const unrecorded = items.filter(({ recorded }) => recorded !== true || outstanding.size > 0 || recording.value > 0).map(({ fileId, sidecarEtag }) => ({ fileId, sidecarEtag }))
+		if (unrecorded.length === 0) {
 			return
 		}
-		items.forEach(({ fileId, sidecarEtag }) => etags.set(fileId, sidecarEtag))
-		recording.value += items.length
-		etagTail = Promise.all([etagTail, ...outstanding]).then(() => api.saveSidecarEtags(items)).then(({ skipped }) => {
+		recording.value += unrecorded.length
+		etagTail = Promise.all([etagTail, ...outstanding]).then(() => api.saveSidecarEtags(unrecorded)).then(({ skipped }) => {
 			if (skipped.length > 0) {
 				logger.warn('The server did not record some sidecar ETags', { skipped })
 			}
-		}, (error: unknown) => logger.warn('Could not record the sidecar ETags; the next visit compares the old ones', { error })).finally(() => (recording.value -= items.length))
+		}, (error: unknown) => logger.warn('Could not record the sidecar ETags; the next visit compares the old ones', { error })).finally(() => (recording.value -= unrecorded.length))
 	}
 
 	/** The sidecar ETags recorded in this session, by file id. */
@@ -179,5 +184,8 @@ export function useCullFlags(api: FlagApi, schedule: Schedule = browserSchedule,
 	/** The flag rows waiting or sent: the decisions still saving (XMP-008.22). */
 	const saving = computed(() => queued.value)
 
-	return { save, takeOver, record, knownEtags, flush, hide, pending, saving }
+	/** Whether the server skipped the file in the save that answered last. */
+	const wasSkipped = (fileId: PictureId) => skippedIds.has(fileId)
+
+	return { save, wasSkipped, takeOver, record, knownEtags, flush, hide, pending, saving }
 }

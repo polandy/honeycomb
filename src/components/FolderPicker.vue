@@ -138,9 +138,13 @@ function onPick(folder: Folder) {
 	}
 }
 
+/** Whether the cull was confirmed; the picker stays until the open cull's waiting steps are decided (XMP-008.24). */
+const opening = ref(false)
+
 /** Starts the cull of the counted folders. */
 function onConfirm() {
 	if (canCull.value) {
+		opening.value = true
 		emit('confirm', set.value, count.value!.entries, count.value!.access)
 	}
 }
@@ -152,7 +156,8 @@ function onConfirm() {
 		:title="t('honeycomb', 'Choose folders')"
 		:confirmLabel="confirmLabel"
 		:confirmBlocked="canCull ? null : failed ? t('honeycomb', 'Could not count the photos.') : summary || t('honeycomb', 'Counting photos…')"
-		cancel
+		:busyLabel="opening ? t('honeycomb', 'Opening…') : undefined"
+		:cancel="!opening"
 		@cancel="emit('cancel')"
 		@confirm="onConfirm">
 		<p v-if="props.current === null" class="folder-picker__intro">
