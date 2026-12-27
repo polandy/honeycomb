@@ -17,21 +17,22 @@ import SelectionBar from '../../src/components/SelectionBar.vue'
 import UndoToast from '../../src/components/UndoToast.vue'
 import { TrashBinOffError } from '../../src/api/index.ts'
 import { DEFAULT_FILTERS } from '../../src/logic/picture-filter.ts'
-import { decidedRows, mountApp, openCull, shownNames, stored, toolbarProps } from './app-cull.ts'
+import { decidedRows, ENTRIES, mountApp, openCull, shownNames, stored, toolbarProps } from './app-cull.ts'
 import { DialogStub } from './components/stubs.ts'
 import { fakeScheduler } from './fake-scheduler.ts'
+import { listingEntry } from './logic/listing-entries.ts'
 import { allMoved } from './move-fixtures.ts'
 
 type Move = (request: MoveRequestFile[][]) => Promise<unknown>
 
-/** The app on the cull with the stored settings, its probe finding `/Out` empty and its move endpoint answering `move`. */
-async function openApp(decisions: StoredDecision[] = [], move: Move = allMoved(), probeTargets = async (folders: readonly string[], sources: readonly string[]): Promise<Probe> => ({ folders: folders.map((path) => ({ path, storage: '/', children: [] })), sources: sources.map((path) => ({ path, storage: '/' })) }), settings: object = { moveJobCodes: ['Trip'] }) {
+/** The app on the cull with the stored settings, its probe finding `/Out` empty, a listing before the move answering `relisted` and its move endpoint answering `move`. */
+async function openApp(decisions: StoredDecision[] = [], move: Move = allMoved(), probeTargets = async (folders: readonly string[], sources: readonly string[]): Promise<Probe> => ({ folders: folders.map((path) => ({ path, storage: '/', children: [] })), sources: sources.map((path) => ({ path, storage: '/' })) }), settings: object = { moveJobCodes: ['Trip'] }, relisted = ENTRIES) {
 	const sent: MoveRequestFile[][][] = []
 	const movePictures = async (request: MoveRequestFile[][]) => {
 		sent.push(request)
 		return move(request)
 	}
-	const mounted = mountApp({ move: { probeTargets, movePictures }, schedule: fakeScheduler().schedule, loadSettings: async () => settings }, decisions, { NcDialog: DialogStub })
+	const mounted = mountApp({ move: { probeTargets, movePictures }, listEntries: async () => ({ entries: relisted }), schedule: fakeScheduler().schedule, loadSettings: async () => settings }, decisions, { NcDialog: DialogStub })
 	await openCull(mounted.wrapper)
 	return { ...mounted, sent }
 }
@@ -165,6 +166,15 @@ describe('App: the move', () => {
 		await press('z', { ctrlKey: true })
 		expect(decidedRows(wrapper).map((row) => row.flag)).toEqual(['picked'])
 		expect(shownNames(wrapper)).toEqual(['IMG_9', 'IMG_10'])
+	})
+
+	// spec: MOVE-004.42
+	it('sends a sidecar that the folder holds only since it was opened', async () => {
+		const { wrapper, sent } = await openApp([], allMoved(), undefined, undefined, [...ENTRIES, listingEntry(40, '/Trip/B/IMG_2.JPG.xmp')])
+		await press('m')
+		await moveToOut(wrapper)
+
+		expect(sent[0]!.flat().map(({ fileId }) => fileId)).toEqual([1, 40])
 	})
 
 	// spec: MOVE-004.11

@@ -60,6 +60,16 @@ describe('writeSidecar: the self-check', () => {
 	})
 
 	// spec: XMP-001.32
+	it('throws XmpSelfCheckError when the bytes give a property a second value', () => {
+		stub.written = (packet, time) => {
+			const description = '<rdf:Description xmlns:xmp="http://ns.adobe.com/xap/1.0/" xmp:Rating="1"/>'
+			return new TextEncoder().encode(new TextDecoder().decode(realSerialize(packet, time)).replace('</rdf:RDF>', `${description}</rdf:RDF>`))
+		}
+
+		expect(() => writeSidecar(null, { rating: 4 }, false, CANONICAL_TIME)).toThrow(XmpSelfCheckError)
+	})
+
+	// spec: XMP-001.32
 	it('throws XmpSelfCheckError, not the parser\'s error, when the bytes do not parse', () => {
 		stub.written = () => new TextEncoder().encode('<x:xmpmeta xmlns:x="adobe:ns:meta/">\u0001</x:xmpmeta>')
 
