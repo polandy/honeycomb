@@ -100,7 +100,11 @@ for (const [device, viewport] of Object.entries(VIEWPORTS)) {
 			expect(beyond).toBe(0)
 		}
 
+		// Leaves the page, as a new hash alone keeps the app that has not read the root.
+		await page.goto('about:blank')
+		const asked = page.waitForRequest('**/apps/honeycomb/api/v1/library/folders**')
 		await page.goto(`/index.php/apps/honeycomb/#cull=${encodeURIComponent(JSON.stringify({ v: 1, paths: [`/${folder}`], subfolders: false }))}`)
+		await asked
 		const count = page.locator('.cull-progress [data-count-placeholder]').filter({ visible: true })
 		await expect(count).toHaveText('')
 		await expect(page.locator('#content-vue[data-settled]')).toHaveCount(0)
