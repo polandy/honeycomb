@@ -232,6 +232,15 @@ check "an unknown base runs the gate tests" "$(gate_run tiered no-such-ref 2>/de
 echo new >"$lint/scripts/new.sh"
 check "an untracked script runs the gate tests" "$(gate_run tiered)" "$gate_ok"
 lint_reset
+# In a UTF-8 locale bash 5.2 reads a path ending in a cut-off character together with the next line; red there only.
+echo new >"$lint/docs/dev/"$'LICENSE-\xe2'
+echo new >"$lint/scripts/new.sh"
+check "a cut-off character hides no script from the gate tests" "$(LC_ALL=C.UTF-8 gate_run tiered)" "$gate_ok"
+lint_reset
+# Red on any bash: the stub names a script change only when it reads the paths as bytes.
+printf '#!/bin/sh\n[ "$LC_ALL" = C ] && echo scripts=true || echo scripts=false\n' >"$lint/scripts/ci-changes.sh"
+check "ci-changes.sh reads the paths as bytes" "$(LC_ALL=C.UTF-8 gate_run tiered)" "$gate_ok"
+lint_reset
 
 check "verify.sh runs the gate tests step for its tier" "$(grep -c '^gate_tests_step "$mode"$' scripts/verify.sh)" 1
 check "verify.sh runs the eslint step for its tier" "$(grep -c '^eslint_step "$mode"$' scripts/verify.sh)" 1
