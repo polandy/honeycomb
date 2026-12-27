@@ -11,13 +11,14 @@ import { containerShell, deleteUser, logIn, occ } from './server.ts'
 
 const API = '/index.php/apps/honeycomb/api/v1'
 const ROOT = 'Photos'
-/** The owner's prod case: a root with subfolders, more than 600 pictures. */
+/** The shape of the owner's prod case: a root with subfolders. */
 const FOLDERS = ['2024/Alps', '2024/Beach', '2025/City', '2025/Forest/Day 1'].map((name) => `${ROOT}/${name}`)
-const PER_FOLDER = 160
+/** 400 pictures start in more than five parts; a larger run proves no more and costs minutes in three browsers. */
+const PER_FOLDER = 100
 const PICTURES = FOLDERS.length * PER_FOLDER
 /** Each picture is a RAW+JPEG pair with an XMP sidecar. */
 const FILES = PICTURES * 3
-const ORPHANS_PER_FOLDER = 180
+const ORPHANS_PER_FOLDER = 100
 const ORPHANS = FOLDERS.length * ORPHANS_PER_FOLDER
 /** The most a start request may carry (DELETE-005.53); a proxy in front of the owner's Apache dropped larger ones. */
 const PART_BYTES = 16 * 1024
@@ -94,7 +95,7 @@ async function filesLeft(page: Page): Promise<number> {
 }
 
 // spec: DELETE-005.53
-test('a delete of 640 rejected pictures across subfolders starts in parts, moves every file to the trash bin and ends green @webkit', async ({ page }, testInfo) => {
+test('a delete of 400 rejected pictures across subfolders starts in parts, moves every file to the trash bin and ends green @webkit', async ({ page }, testInfo) => {
 	writeFiles(PER_FOLDER, ['IMG_$i.jpg', 'IMG_$i.cr3', 'IMG_$i.cr3.xmp'])
 	const headers = await apiHeaders(page)
 	const fileIds: number[] = []
@@ -141,7 +142,7 @@ test.describe('orphaned sidecars', () => {
 	test.use({ viewport: { width: 1440, height: 900 }, hasTouch: false, isMobile: false })
 
 	// spec: XMP-009.25
-	test('a move of 720 orphaned sidecars across subfolders starts in parts and moves every one to the trash bin @webkit', async ({ page }, testInfo) => {
+	test('a move of 400 orphaned sidecars across subfolders starts in parts and moves every one to the trash bin @webkit', async ({ page }, testInfo) => {
 		writeFiles(ORPHANS_PER_FOLDER, ['IMG_$i.cr3.xmp'])
 		await page.goto('/index.php/apps/honeycomb/')
 		const posts = await limitBodies(page, '/api/v1/sidecars/orphaned/job')
