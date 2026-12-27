@@ -50,7 +50,7 @@ final class AppDataUserJobsTest extends TestCase {
 		return $appData;
 	}
 
-	// spec: XMP-009.35
+	// spec: XMP-009.36
 	public function testReadingOrForgettingAJobCreatesNoFolder(): void {
 		$store = new AppDataRejectsTrashRuns($this->appData(0), $this->emptyRoot($this->storage()));
 
@@ -59,7 +59,7 @@ final class AppDataUserJobsTest extends TestCase {
 		$store->delete('alice');
 	}
 
-	// spec: XMP-009.35
+	// spec: XMP-009.36
 	public function testTheFirstSaveCreatesTheFolder(): void {
 		$folder = $this->createMock(ISimpleFolder::class);
 		$folder->method('fileExists')->willReturn(false);
@@ -68,7 +68,7 @@ final class AppDataUserJobsTest extends TestCase {
 		(new AppDataRejectsTrashRuns($this->appData(1, $folder), $this->emptyRoot($this->storage())))->save('alice', ['state' => 'running']);
 	}
 
-	// spec: XMP-009.35
+	// spec: XMP-009.36
 	public function testAStorageThatIsNotAvailableIsAnErrorAndNotNoJob(): void {
 		$store = new AppDataRejectsTrashRuns($this->appData(0), $this->emptyRoot(null));
 
@@ -86,7 +86,7 @@ final class AppDataUserJobsTest extends TestCase {
 	}
 
 	/** @param \Closure(AppDataRejectsTrashRuns): mixed $read */
-	// spec: XMP-009.35
+	// spec: XMP-009.36
 	#[DataProvider('reads')]
 	public function testADataDirectoryThatCannotBeReadIsAnErrorAndNotNoJob(\Closure $read): void {
 		$store = new AppDataRejectsTrashRuns($this->appData(0), $this->emptyRoot($this->storage(readable: false)));

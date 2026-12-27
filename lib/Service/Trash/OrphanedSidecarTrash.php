@@ -51,11 +51,12 @@ final class OrphanedSidecarTrash {
 	 * Trashes each sidecar that is still unchanged and orphaned, and reports each in the order sent.
 	 * @param array<array-key, mixed> $sidecars
 	 * @return list<array{fileId: int, result: TrashResult}>
+	 * @param ?\Closure(): void $afterEach runs after each sidecar, so a job can keep its lease
 	 * @throws OriginalsProtectedException while the admin protects the originals; nothing is touched
 	 * @throws InvalidRequestException for a malformed request; nothing is touched
 	 * @throws TrashBinDisabledException when deleting would not be restorable; nothing is touched
 	 */
-	public function trash(IUser $user, array $sidecars): array {
+	public function trash(IUser $user, array $sidecars, ?\Closure $afterEach = null): array {
 		$this->originals->refuse();
 		$sidecars = self::parse($sidecars);
 		if (!$this->appManager->isEnabledForUser('files_trashbin', $user)) {
@@ -72,6 +73,9 @@ final class OrphanedSidecarTrash {
 				$this->audit->record(AuditAction::SidecarTrash, $user->getUID(), $fileId, $result->value);
 			}
 			$results[] = ['fileId' => $sidecar['fileId'], 'result' => $result];
+			if ($afterEach !== null) {
+				$afterEach();
+			}
 		}
 		return $results;
 	}
@@ -79,7 +83,7 @@ final class OrphanedSidecarTrash {
 	/** The sidecar's move to the trash bin, one delete of the user at a time; `Locked` when another request kept them for the whole wait (DELETE-001.25). */
 	private function trashSpaced(IUser $user, File $file): TrashResult {
 		try {
-			return $this->spacing->trash($user->getUID(), $file->getName(), fn (): TrashResult => $this->delete($user, $file));
+			return $this->spacing->trash($user->getUID(), $file, fn (): TrashResult => $this->delete($user, $file));
 		} catch (LockedException) {
 			return TrashResult::Locked;
 		}

@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Honeycomb\Tests\Service\Support;
 
 use OCA\Honeycomb\Service\Hash\ServerHashRun;
+use OCA\Honeycomb\Service\Trash\DuplicateTrash;
 use OCA\Honeycomb\Service\Trash\OrphanedSidecarJob;
 use OCA\Honeycomb\Service\Trash\RejectsTrashJob;
 use OCA\Honeycomb\Service\Trash\TrashNameSpacing;
@@ -23,6 +24,7 @@ final class UserLockKeyTest extends TestCase {
 			'hash run' => [ServerHashRun::lockKey(...)],
 			'delete-rejected run' => [RejectsTrashJob::lockKey(...)],
 			'orphaned-sidecar job' => [OrphanedSidecarJob::lockKey(...)],
+			'duplicate cleanup' => [DuplicateTrash::lockKey(...)],
 			'trash delete' => [TrashNameSpacing::lockKey(...)],
 		];
 	}

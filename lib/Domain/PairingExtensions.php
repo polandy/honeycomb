@@ -77,7 +77,7 @@ final readonly class PairingExtensions {
 	/** The key a file pairs under within its folder: its lower-case base name, a video's whole name so it never pairs. */
 	public function pairingBase(string $fileName): string {
 		$extension = strtolower(pathinfo($fileName, PATHINFO_EXTENSION));
-		return strtolower(isset($this->videos[$extension]) ? $fileName : pathinfo($fileName, PATHINFO_FILENAME));
+		return mb_strtolower(isset($this->videos[$extension]) ? $fileName : pathinfo($fileName, PATHINFO_FILENAME));
 	}
 
 	/**

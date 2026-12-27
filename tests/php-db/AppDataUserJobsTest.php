@@ -17,7 +17,7 @@ use OCP\IConfig;
 use OCP\Server;
 use PHPUnit\Framework\Attributes\DataProvider;
 
-/** A read of a user's job in the server's own app data: beside another request's write, after another process's save, in a broken folder (XMP-009.35). */
+/** A read of a user's job in the server's own app data: beside another request's write, after another process's save, in a broken folder (XMP-009.36). */
 final class AppDataUserJobsTest extends DbTestCase {
 	use ProbesWriteLock;
 
@@ -86,7 +86,7 @@ final class AppDataUserJobsTest extends DbTestCase {
 		return $before;
 	}
 
-	// spec: XMP-009.35
+	// spec: XMP-009.36
 	public function testAFirstReadSucceedsWhileAnotherRequestWrites(): void {
 		$this->requireSqlite();
 		$other = self::otherConnection();
@@ -103,7 +103,7 @@ final class AppDataUserJobsTest extends DbTestCase {
 		}
 	}
 
-	// spec: XMP-009.35
+	// spec: XMP-009.36
 	public function testAReadBeforeTheFirstJobDoesNotHideAJobAnotherProcessStoresLater(): void {
 		$worker = $this->store();
 		$this->assertNull($worker->load('alice'));
@@ -134,7 +134,7 @@ final class AppDataUserJobsTest extends DbTestCase {
 	 * With the file cache's rows lost too, core answers "not found" for most of these.
 	 * @param array<string, class-string> $errors
 	 */
-	// spec: XMP-009.35
+	// spec: XMP-009.36
 	#[DataProvider('brokenFolders')]
 	public function testAStoreThatCannotBeReadIsAnErrorAndNotNoJob(string $folder, int $mode, array $errors): void {
 		$this->store()->save('alice', ['state' => 'running']);
