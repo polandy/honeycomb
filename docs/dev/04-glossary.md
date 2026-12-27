@@ -4,6 +4,7 @@ Binding terms. Code, UI strings and docs use these words and no synonyms.
 
 | Term | Meaning |
 |---|---|
+| **release text** | What `whatsnew.md` says about one release: up to five **points**, or `nothing visible` (APP-007). |
 | **picture** | What the user sees and decides on: one pair or one single. In code: `Picture`. |
 | **pair** | A RAW file and a rendered file with the same base name that belong together. |
 | **single** | A picture with only one image file: *JPEG only* or *RAW only*. |

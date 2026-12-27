@@ -26,6 +26,7 @@ only. **Don't grow it**: move detail into `docs/` and keep a pointer here.
 - Open work: `TODO.md`. `/todo` adds, `/next` plans, `/status` and `/review` check, skill
   `pr-review` reviews a PR. Subagents: `honeycomb-implementer` (one task),
   `honeycomb-reviewer` (one change). Red CI: `gh run view <run> --log-failed`.
+- What people read after an update: `whatsnew.md`, written with skill `whatsnew` (spec APP-007).
 - The interactive mockup: open `docs/dev/mockup/index.html` in a browser; no build.
 
 ## Read first

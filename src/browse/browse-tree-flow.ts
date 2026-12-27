@@ -37,7 +37,7 @@ export interface FolderEnd {
 	readonly next: string | null
 	/** Whether folders follow but every one is done, so the end says no open folder is left. */
 	readonly restDone?: boolean
-	/** Why the neighbours are not known, the tree still being read or the read failed; absent once they are. */
+	/** Why a neighbour may be missing, the tree still being read or the read failed; absent once they are known. */
 	readonly unread?: Exclude<FolderTreeRead, 'read'>
 }
 
@@ -136,11 +136,14 @@ export function useBrowseTree(options: BrowseTreeOptions) {
 	/** The next folder in tree order that is not done, null when none is left. */
 	const nextOpen = computed(() => (selected.value === null ? null : nextOpenFolder(tree.value, selected.value, includeSubfolders.value)))
 
+	/** How far the tree can still grow: a running scan counts as reading. */
+	const treeRead = (): FolderTreeRead => (options.read() === FOLDER_TREE_READ.READ && options.scanning() ? FOLDER_TREE_READ.READING : options.read())
+
 	/** The end of an open folder the tree does not know yet; null where no root can hold it or the finished tree does not (LOUPE-001.3). */
 	function unreadEnd(): FolderEnd | null {
 		const set = options.folderSet()
 		const path = set?.paths.length === 1 ? set.paths[0]! : null
-		const read = options.read() === FOLDER_TREE_READ.READ && options.scanning() ? FOLDER_TREE_READ.READING : options.read()
+		const read = treeRead()
 		if (path === null || read === FOLDER_TREE_READ.READ || !options.roots().some((root) => path === root || path.startsWith(`${root}/`))) {
 			return null
 		}
@@ -153,7 +156,13 @@ export function useBrowseTree(options: BrowseTreeOptions) {
 			return unreadEnd()
 		}
 		const nameOf = (path: string | null) => (path === null ? null : findLevel(tree.value, path)!.name)
-		return { folder: findLevel(tree.value, selected.value)!.name, path: selected.value, previous: nameOf(neighbour(-1)), next: nameOf(nextOpen.value), restDone: nextOpen.value === null && neighbour(1) !== null }
+		const known = { folder: findLevel(tree.value, selected.value)!.name, path: selected.value, previous: nameOf(neighbour(-1)), next: nameOf(nextOpen.value) }
+		const read = treeRead()
+		// Folders the scan has not reached may follow, so a partial tree has no last folder (BROWSE-003.31).
+		if (known.next === null && read !== FOLDER_TREE_READ.READ) {
+			return { ...known, unread: read }
+		}
+		return { ...known, restDone: known.next === null && neighbour(1) !== null }
 	})
 
 	// The open resets the view; the one the page was in goes back on once the folder shows.

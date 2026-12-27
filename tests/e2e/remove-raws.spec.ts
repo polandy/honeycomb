@@ -116,7 +116,7 @@ test('keeps the RAW another user marked Keep RAW after the summary opened, and r
 	await removeRaws(page)
 
 	const report = page.getByRole('dialog', { name: 'Some photos were skipped' })
-	await expect(report.getByRole('list', { name: 'Photos skipped' })).toContainText('Now rejected or kept with Keep RAW')
+	await expect(report.getByRole('list', { name: 'Photos skipped' })).toContainText('Now rejected, kept with Keep RAW or without its JPEG')
 	const locations = await trashLocations(page)
 	for (const file of ['IMG_0001.NEF', 'IMG_0003.NEF']) {
 		expect(locations).toContain(`${folder}/${file}<`)
@@ -182,4 +182,28 @@ test('removes the RAWs of the selected photos only, skipping Keep RAW and photos
 	for (const file of ['IMG_0001.jpg', 'IMG_0002.NEF', 'IMG_0003.jpg', 'IMG_0004.NEF']) {
 		expect(locations).not.toContain(`${folder}/${file}<`)
 	}
+})
+
+// spec: DELETE-001.27
+test('keeps the RAW of a pair whose JPEG is deleted after the folder was read again', async ({ page }) => {
+	const { folder, jpegs, raws } = await cullPairs(page, ['IMG_0001', 'IMG_0002'])
+	const gone = `/remote.php/dav/files/${ADMIN.username}/${encodeURIComponent(folder)}/IMG_0002.jpg`
+	await page.route('**/api/v1/trash', async (route) => {
+		const { pictures, keep } = route.request().postDataJSON() as { pictures: { fileId: number }[][], keep: number[][] }
+		const sent = pictures.map((files) => files[0]!.fileId)
+		expect(keep).toEqual(sent.map((fileId) => [jpegs[raws.indexOf(fileId)]]))
+		if (sent.includes(raws[1]!)) {
+			const deleted = await page.request.fetch(gone, { method: 'DELETE', headers: await apiHeaders(page, {}) })
+			expect(deleted.ok()).toBe(true)
+		}
+		await route.continue()
+	})
+
+	await removeRaws(page)
+
+	const report = page.getByRole('dialog', { name: 'Some photos were skipped' })
+	await expect(report.getByRole('list', { name: 'Photos skipped' })).toContainText('Now rejected, kept with Keep RAW or without its JPEG')
+	const locations = await trashLocations(page)
+	expect(locations).toContain(`${folder}/IMG_0001.NEF<`)
+	expect(locations).not.toContain(`${folder}/IMG_0002.NEF<`)
 })

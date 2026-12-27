@@ -79,7 +79,8 @@ final class PictureGroups {
 
 	/** The folder a picture pairs in: the parent of a RAW or rendered subfolder. */
 	public static function pairingFolder(string $folder, ?array $subfolders): string {
-		return $subfolders !== null && in_array(strtolower(basename($folder)), array_map(strtolower(...), $subfolders), true) ? dirname($folder) : $folder;
+		$fold = static fn (string $name): string => mb_strtolower($name, 'UTF-8');
+		return $subfolders !== null && in_array($fold(basename($folder)), array_map($fold, $subfolders), true) ? dirname($folder) : $folder;
 	}
 
 	/**

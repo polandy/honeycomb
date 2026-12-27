@@ -197,3 +197,4 @@ its copy moves, because the scan may be hours old.
 | 2026-12-14 | Built in phase P3: the re-check order, the answer shape, an original shared by two pairs, the count while locked, the end with mixed reasons, the `sidecars` of the latest scan |
 | 2026-12-26 | Each pair is checked and moved before the next one is checked (.4, .5; data-safety review, finding 17) |
 | 2026-12-26 | What counts and unlocks comes from the open entries of all runs; copies held back are named; chunks of at most 10 (SELFOLDERS-005.13 to 005.15, ADR 0130) |
+| 2026-12-26 | Each pair is checked and moved before the next one is checked (.4, .5; data-safety review, finding 17) |

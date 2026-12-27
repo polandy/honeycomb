@@ -358,3 +358,4 @@ just before, the last copy is never removed and everything can be restored.
 | 2026-12-26 | One cleanup request of a user at a time (.22; data-safety review, finding 18) |
 | 2026-12-26 | The merge and its confirmation are computed from the sidecars and embedded XMP read just before (.23, .24); an exact group's removed RAWs need an equal in the keeper (.25) |
 | 2026-12-26 | A `trashed` copy of any tag run releases a selection folder, not only of the latest, and only once no matched copy in it waits (DUPLICATES-006.14, ADR 0130) |
+| 2026-12-26 | One cleanup request of a user at a time (.22; data-safety review, finding 18) |
