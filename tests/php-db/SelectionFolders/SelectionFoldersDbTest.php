@@ -14,6 +14,7 @@ use OCA\Honeycomb\DbTests\DbTestCase;
 use OCA\Honeycomb\DbTests\UserFiles;
 use OCA\Honeycomb\Domain\InvalidRequestException;
 use OCA\Honeycomb\SelectionFolders\Candidates;
+use OCA\Honeycomb\SelectionFolders\CopyTrashService;
 use OCA\Honeycomb\SelectionFolders\DocumentIds;
 use OCA\Honeycomb\SelectionFolders\ExifKey;
 use OCA\Honeycomb\SelectionFolders\FileRow;
@@ -36,6 +37,7 @@ use OCA\Honeycomb\Service\Files\UserPhotos;
 use OCA\Honeycomb\Service\Safety\OriginalsGuard;
 use OCA\Honeycomb\Service\Settings\SettingsService;
 use OCA\Honeycomb\Service\Trash\DuplicateTrash;
+use OCA\Honeycomb\Tests\Fixture;
 use OCP\App\IAppManager;
 use OCP\Constants;
 use OCP\Files\Folder;
@@ -382,6 +384,49 @@ final class SelectionFoldersDbTest extends DbTestCase {
 		$this->assertSame(['/Photos/trip/IMG_1.dng' => 'raw:jpg', '/Photos/trip/IMG_1.jpg' => 'rendered:jpg', '/Photos/trip/IMG_1.xmp' => 'sidecar:jpg'], $roles);
 	}
 
+	/** @return array<string, array{string, string, MatchRule}> the fixtures of the original and its copy, and the rule that matches them */
+	public static function hiddenOriginals(): array {
+		return [
+			'the same DocumentID' => ['lightroom-original.jpg', 'lightroom-original.jpg', MatchRule::DocumentId],
+			'the same EXIF key' => ['camera.jpg', 'camera-zero-serial.jpg', MatchRule::Exif],
+		];
+	}
+
+	// spec: SELFOLDERS-002.13
+	#[DataProvider('hiddenOriginals')]
+	public function testAHiddenOriginalDoesNotMakeThePairAmbiguousForStepTwo(string $originalFixture, string $copyFixture, MatchRule $rule): void {
+		Server::get(ISetupManager::class)->tearDown();
+		Server::get(ISetupManager::class)->setupForUser($this->user());
+		$bytes = static fn (string $name): string => Fixture::read(__DIR__ . '/../../fixtures/selection-folders/' . $name);
+		$home = $this->home($this->uid);
+		$original = $this->folderAt($home, 'Photos')->newFile('a.jpg', $bytes($originalFixture));
+		// A trailing byte gives the second original its own content hash; its ids and EXIF stay.
+		$second = $this->folderAt($home, 'Photos/second')->newFile('b.jpg', $bytes($originalFixture) . 'x');
+		$folder = $this->folderAt($home, 'selektion_a');
+		$copy = $folder->newFile('c.jpg', $bytes($copyFixture));
+		$pair = [['copy' => [['fileId' => $copy->getId(), 'etag' => $copy->getEtag()]], 'original' => ['fileId' => $original->getId(), 'etag' => $original->getEtag()]]];
+		$this->mapper()->startRun($this->uid, 'run', [$folder->getId()], 20);
+		$this->mapper()->logTags($this->uid, 'run', [new LogEntry($folder->getId(), $original->getId(), [], LogEntry::TAGGED, 21, null)]);
+
+		$this->assertSame([$rule, [$original->getId(), $second->getId()]], $this->matchOf($folder), 'both visible');
+		$this->assertSame('notInScan', Server::get(CopyTrashService::class)->trash($this->user(), $pair)['pairs'][0][0]['result'], 'ambiguous while both are visible');
+		$this->assertTrue($home->nodeExists('selektion_a/c.jpg'));
+
+		$this->folderAt($home, 'Photos/second')->move($home->getPath() . '/Photos/.second');
+		$this->assertSame([$rule, [$original->getId()]], $this->matchOf($folder), 'the second is hidden');
+		$this->assertSame('trashed', Server::get(CopyTrashService::class)->trash($this->user(), $pair)['pairs'][0][0]['result']);
+		$this->assertFalse($home->nodeExists('selektion_a/c.jpg'));
+		$this->assertTrue($home->nodeExists('Photos/a.jpg'));
+	}
+
+	/** @return array{?MatchRule, list<int>} the rule and originals a new scan finds for the folder's one copy */
+	private function matchOf(Folder $folder): array {
+		$this->scanToEnd($folder);
+		$pairs = $this->mapper()->pairs($this->uid);
+		$this->assertCount(1, $pairs);
+		return [$pairs[0]->rule, $pairs[0]->originals];
+	}
+
 	// spec: SELFOLDERS-001.15
 	public function testAScanAndACountLeaveOutWhatAdvancedPermissionsDeny(): void {
 		$home = $this->files($this->uid, ['/Team/a.jpg', '/Team/open/b.jpg', '/Team/secret/c.jpg', '/Team/secret/c.xmp', '/Team/secret/inner/d.jpg']);
@@ -502,17 +547,22 @@ final class SelectionFoldersDbTest extends DbTestCase {
 		$this->assertSame([], $this->released($open), 'opened to the user since the scan');
 	}
 
-	/**
-	 * Scans the folder as the page does, lets the user exclude every copy and logs that step 2 moved a copy out of it.
-	 * @return array<int, ?MatchRule> what the scan found per copy
-	 */
-	private function scanAndExclude(Folder $folder): array {
+	private function scanToEnd(Folder $folder): void {
 		$scans = Server::get(ScanService::class);
 		$status = $scans->start($this->user(), [$folder->getId()]);
 		for ($chunk = 0; $chunk < 20 && !$status['done']; $chunk++) {
 			$status = $scans->run($this->user(), $status['scanId']);
 		}
 		$this->assertTrue($status['done']);
+	}
+
+	/**
+	 * Scans the folder as the page does, lets the user exclude every copy and logs that step 2 moved a copy out of it.
+	 * @return array<int, ?MatchRule> what the scan found per copy
+	 */
+	private function scanAndExclude(Folder $folder): array {
+		$scans = Server::get(ScanService::class);
+		$this->scanToEnd($folder);
 		$rules = [];
 		foreach ($this->mapper()->pairs($this->uid) as $pair) {
 			$rules[$pair->copyId] = $pair->rule;
