@@ -15,7 +15,7 @@ use OCP\IUser;
 use OCP\Security\ISecureRandom;
 
 /**
- * The scan job: starts a scan, runs it a bounded chunk at a time in passes, stops it, and keeps the user's choices (SELFOLDERS-002, 003).
+ * The scan's work: starts a scan, runs a bounded chunk of it in passes, stops it, and keeps the user's choices (SELFOLDERS-002, 003); `ScanRuns` says who works on it when.
  * @psalm-import-type Status from ScanReport
  * @psalm-import-type Latest from ScanReport
  */
@@ -60,6 +60,15 @@ final readonly class ScanService {
 		$this->store->keepPairs($userId, array_keys(self::pictures($copies->rows)));
 		$this->store->startScan($userId, $scanId, $paths, $this->time->getTime());
 		return $this->report()->status($userId, $scanId);
+	}
+
+	/**
+	 * Where the scan stands.
+	 * @return Status
+	 * @throws ScanNotFoundException for a scan that is not the user's last
+	 */
+	public function status(IUser $user, string $scanId): array {
+		return $this->report()->status($user->getUID(), $scanId);
 	}
 
 	/**
@@ -146,8 +155,11 @@ final readonly class ScanService {
 		return new ScanReport($this->store);
 	}
 
-	/** @throws ScanNotFoundException */
-	private function scan(string $userId, string $scanId): FolderRow {
+	/**
+	 * A folder of the user's last scan, which holds its pass.
+	 * @throws ScanNotFoundException for any other scan id
+	 */
+	public function scan(string $userId, string $scanId): FolderRow {
 		foreach ($this->store->folders($userId) as $folder) {
 			if ($folder->scanId === $scanId) {
 				return $folder;

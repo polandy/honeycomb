@@ -7,6 +7,8 @@ declare(strict_types=1);
 
 namespace OCA\Honeycomb\Tests\Service\Support;
 
+use OCA\Honeycomb\SelectionFolders\ScanRuns;
+use OCA\Honeycomb\SelectionFolders\ServerRuns;
 use OCA\Honeycomb\Service\Hash\ServerHashRun;
 use OCA\Honeycomb\Service\Trash\DuplicateTrash;
 use OCA\Honeycomb\Service\Trash\OrphanedSidecarJob;
@@ -24,6 +26,7 @@ final class UserLockKeyTest extends TestCase {
 			'hash run' => [ServerHashRun::lockKey(...)],
 			'delete-rejected run' => [RejectsTrashJob::lockKey(...)],
 			'orphaned-sidecar job' => [OrphanedSidecarJob::lockKey(...)],
+			'selection-folder scan' => [static fn (string $userId): string => ServerRuns::lockKey($userId, ScanRuns::KIND)],
 			'duplicate cleanup' => [DuplicateTrash::lockKey(...)],
 			'trash delete' => [TrashNameSpacing::lockKey(...)],
 		];

@@ -55,7 +55,7 @@ function open(kind: JobKind) {
 					{{ t('honeycomb', 'Pause') }}
 				</NcButton>
 				<NcButton
-					v-if="row.status === 'paused'"
+					v-if="row.status === 'paused' || row.resumable === true"
 					size="small"
 					v-bind="tip(t('honeycomb', 'Resume'))"
 					@click="props.jobs.resume(row.kind)">

@@ -11,11 +11,11 @@ use OCA\Honeycomb\Domain\FileIds;
 use OCA\Honeycomb\Domain\InvalidRequestException;
 use OCA\Honeycomb\Domain\Limits;
 use OCA\Honeycomb\Domain\Reason;
+use OCA\Honeycomb\Domain\WorkerLease;
 
 /**
  * Reads the pictures of a delete-rejected run from a request and a run from its stored form (ADR 0108).
  * @psalm-import-type RunPicture from RejectsTrashRun
- * @psalm-import-type Lease from RejectsTrashRun
  */
 final class RejectsTrashRunForm {
 	/**
@@ -69,7 +69,7 @@ final class RejectsTrashRunForm {
 			throw new \UnexpectedValueException('No stored delete-rejected run');
 		}
 		/** @var ?string $end */
-		return new RejectsTrashRun($id, array_values(array_map(self::picture(...), $pictures)), self::results($results), self::ints($stored['queued'] ?? null), self::ints($stored['permanent'] ?? null), self::ints($stored['log'] ?? null), $stop, $end, $reason, self::lease($stored['lease'] ?? null), $tries);
+		return new RejectsTrashRun($id, array_values(array_map(self::picture(...), $pictures)), self::results($results), self::ints($stored['queued'] ?? null), self::ints($stored['permanent'] ?? null), self::ints($stored['log'] ?? null), $stop, $end, $reason, WorkerLease::fromStored($stored['lease'] ?? null), $tries);
 	}
 
 	/**
@@ -149,20 +149,5 @@ final class RejectsTrashRunForm {
 		}
 		/** @var list<int> $values */
 		return $values;
-	}
-
-	/** @return ?Lease */
-	private static function lease(mixed $lease): ?array {
-		if ($lease === null) {
-			return null;
-		}
-		/** @var mixed $token */
-		$token = is_array($lease) ? $lease['token'] ?? null : null;
-		/** @var mixed $until */
-		$until = is_array($lease) ? $lease['until'] ?? null : null;
-		if (!is_string($token) || !is_int($until)) {
-			throw new \UnexpectedValueException('A stored lease lacks a field');
-		}
-		return ['token' => $token, 'until' => $until];
 	}
 }

@@ -1,11 +1,20 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { CopyFacts, MemberFacts } from '../../../src/selection-folders/copy-class.ts'
+import type { ScanApi } from '../../../src/selection-folders/scan-run.ts'
 import type { LatestScan, ScannedFolder, ScanStatus } from '../../../src/selection-folders/selection-folders-api.ts'
 
-/** A finished scan of `copies` copies. */
+/** The calls of a server without a scan run; a wait never ends. */
+export function noRunCalls(): Pick<ScanApi, 'pause' | 'resume' | 'current' | 'dismiss' | 'wait'> {
+	const unused = async () => Promise.reject(new Error('unused'))
+	return { pause: unused, resume: unused, current: async () => null, dismiss: async () => undefined, wait: () => new Promise(() => undefined) }
+}
+
+/** A finished scan of `copies` copies; its run's state follows its end unless given. */
 export function scanStatus(overrides: Partial<ScanStatus> = {}): ScanStatus {
+	const ended = overrides.stopped === true ? 'stopped' : 'done'
 	return {
+		state: overrides.done === false ? 'running' : ended,
 		scanId: 'scan1',
 		pass: 'done',
 		startedAt: 1_765_700_000,

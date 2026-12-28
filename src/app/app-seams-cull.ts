@@ -11,6 +11,7 @@ import type { HashImage, SaveVisualHashes } from '../hashes/visual-hashes.ts'
 import type { ImageUrlFor } from '../logic/image-tiers.ts'
 import type { TrashExpectation, TrashRequestFile, TrashResponseFile } from '../logic/trash-report.ts'
 import type { MoveApi } from '../move/move-flow-context.ts'
+import type { SelectionFoldersApi } from '../selection-folders/register.ts'
 import type { LookupSeries, SaveSeries } from '../series/stored-series-run.ts'
 import type { WarmPreviews } from '../shared/preview-warmer.ts'
 import type { SidecarFlowApi } from '../sidecars/sidecar-flow.ts'
@@ -23,6 +24,7 @@ import { browserHashWorkers } from '../hashes/hash-workers-run.ts'
 import { measureInWorkers } from '../hashes/quality-values.ts'
 import { hashInWorkers } from '../hashes/visual-hashes.ts'
 import { waitSeconds } from '../logic/retry-after.ts'
+import { SELECTION_FOLDERS_API } from '../selection-folders/register.ts'
 import { lookupSeries, saveSeries } from '../series/series-api.ts'
 import { browserSchedule } from '../shared/browser-schedule.ts'
 import { browserNow } from '../sidecars/sidecar-flow.ts'
@@ -46,6 +48,8 @@ export interface CullSeams {
 	duplicates?: DuplicatesApi
 	/** The server calls of the orphaned sidecars scan and trash (XMP-009). */
 	orphanedSidecars?: OrphanedSidecarApi
+	/** The server calls of the *Selection folders* module (ADR 0104). */
+	selectionFolders?: SelectionFoldersApi
 	flags?: FlagApi
 	lookupSeries?: LookupSeries
 	saveSeries?: SaveSeries
@@ -85,6 +89,7 @@ export const CULL_SEAMS = {
 		},
 		recentCleanups: { list: listCleanups, restore: restoreCleanup },
 	}),
+	selectionFolders: (): SelectionFoldersApi => SELECTION_FOLDERS_API,
 	flags: (): FlagApi => ({ save: (items, options) => saveFlags(items, browserSchedule, options), lookup: (fileIds) => lookupFlags(fileIds, browserSchedule), takeOver: takeOverFlags, saveSidecarEtags }),
 	lookupSeries,
 	saveSeries,
