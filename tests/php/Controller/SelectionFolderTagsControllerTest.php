@@ -71,7 +71,7 @@ final class SelectionFolderTagsControllerTest extends TestCase {
 		$this->assertSame(['run' => null], self::body($this->controller()->current()));
 	}
 
-	// spec: SELFOLDERS-004.8, SELFOLDERS-004.9
+	// spec: SELFOLDERS-004.5, SELFOLDERS-004.9
 	public function testStopsARunAndTriesFailedPhotosAgain(): void {
 		$this->assertSame('stopped', self::body($this->controller()->stop($this->started(1)))['state']);
 

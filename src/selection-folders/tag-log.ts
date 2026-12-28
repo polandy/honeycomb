@@ -68,7 +68,7 @@ function indexOf(log: TagRun | null): LogIndex {
 export const openTags = (log: TagRun | null): ReadonlySet<string> => indexOf(log).tagged
 
 /** The photos step 1 tagged or left as they were, as `logKey`. */
-export const handledPhotos = (log: TagRun | null): ReadonlySet<string> => indexOf(log).handled
+const handledPhotos = (log: TagRun | null): ReadonlySet<string> => indexOf(log).handled
 
 /** Whether step 2 moved a copy out of the folder after step 1 last wrote for it. */
 export function trashedSinceTagged(log: TagRun | null, folderId: number): boolean {
