@@ -121,6 +121,30 @@ final class MoveServiceTest extends TestCase {
 		$this->assertSame(['mkdir /Out', 'mkdir /Out/2026', 'move 1 /Out/2026/X.RAF', 'move 1 /In/A.RAF', 'rmdir /Out/2026', 'rmdir /Out'], $this->log);
 	}
 
+	// spec: MOVE-002.23
+	public function testAFailedMoveKeepsACreatedFolderThatHoldsWhatTheUserCannotSee(): void {
+		$this->pair();
+		$this->moveFailures[2] = new NotPermittedException();
+		// The fake tree numbers new folders from here: first /Out, then /Out/2026.
+		$this->folderCache()->holding = [2000 + count($this->folders) + 1];
+
+		$this->service()->move($this->treeUser(), [self::request()[0]]);
+
+		$this->assertSame(['mkdir /Out', 'mkdir /Out/2026', 'move 1 /Out/2026/X.RAF', 'move 1 /In/A.RAF'], $this->log);
+	}
+
+	// spec: MOVE-002.23
+	public function testAFailedMoveKeepsTheCreatedFoldersWhenTheirContentCannotBeRead(): void {
+		$this->pair();
+		$this->moveFailures[2] = new NotPermittedException();
+		$this->folderCache()->fails = true;
+
+		$results = $this->service()->move($this->treeUser(), [self::request()[0]]);
+
+		$this->assertSame([[self::failedFile(3, 'skipped'), self::failedFile(1, 'movedBack'), self::failedFile(2, 'notPermitted')]], self::results($results));
+		$this->assertSame(['mkdir /Out', 'mkdir /Out/2026', 'move 1 /Out/2026/X.RAF', 'move 1 /In/A.RAF'], $this->log);
+	}
+
 	// spec: MOVE-002.4
 	public function testAFailedMoveKeepsAFolderThatExistedBefore(): void {
 		$this->pair();

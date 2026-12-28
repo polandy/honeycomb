@@ -11,6 +11,7 @@ use OCA\Honeycomb\Domain\InvalidRequestException;
 use OCA\Honeycomb\Domain\PhotoFiles;
 use OCA\Honeycomb\Domain\StatsMetric;
 use OCA\Honeycomb\Domain\Store\FileRowCarryOver;
+use OCA\Honeycomb\Service\Files\FolderContents;
 use OCA\Honeycomb\Service\Files\UserPhotos;
 use OCA\Honeycomb\Service\Safety\AuditAction;
 use OCA\Honeycomb\Service\Safety\FileAudit;
@@ -58,6 +59,7 @@ final class MoveService {
 		private NameLock $names,
 		private OriginalsGuard $originals,
 		private FileAudit $audit,
+		private FolderContents $contents,
 	) {
 	}
 
@@ -111,7 +113,7 @@ final class MoveService {
 		$outcomes = array_fill_keys(array_keys($moves), ['result' => MoveResult::Skipped, 'replaced' => false]);
 		/** @var array<int, Node> $moved */
 		$moved = [];
-		$created = new CreatedFolders($userId, $this->spacing, $this->logger);
+		$created = new CreatedFolders($userId, $this->spacing, $this->logger, $this->contents);
 		foreach (array_diff_key($moves, $sidecars) + $sidecars as $index => $move) {
 			$replaced = false;
 			try {

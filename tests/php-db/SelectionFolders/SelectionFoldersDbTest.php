@@ -8,7 +8,6 @@ declare(strict_types=1);
 namespace OCA\Honeycomb\DbTests\SelectionFolders;
 
 use OCA\Honeycomb\Db\FileCacheLibrary;
-use OCA\Honeycomb\Db\FileCacheLookup;
 use OCA\Honeycomb\DbTests\AclFolder;
 use OCA\Honeycomb\DbTests\DbTestCase;
 use OCA\Honeycomb\DbTests\UserFiles;
@@ -37,6 +36,7 @@ use OCA\Honeycomb\SelectionFolders\ServerRun;
 use OCA\Honeycomb\SelectionFolders\ServerRunMapper;
 use OCA\Honeycomb\SelectionFolders\TagQueueMapper;
 use OCA\Honeycomb\SelectionFolders\TagRunRow;
+use OCA\Honeycomb\Service\Files\FolderContents;
 use OCA\Honeycomb\Service\Files\LibraryRoot;
 use OCA\Honeycomb\Service\Files\UserFolderResolver;
 use OCA\Honeycomb\Service\Files\UserPhotos;
@@ -698,7 +698,7 @@ final class SelectionFoldersDbTest extends DbTestCase {
 		$userFolder->method('getRelativePath')->willReturn('/Team');
 		$root = $this->createStub(IRootFolder::class);
 		$root->method('getUserFolder')->willReturn($userFolder);
-		return new NodeFolderTrasher(new UserPhotos(new UserFolderResolver($root)), Server::get(IAppManager::class), Server::get(TrashNameSpacing::class), new NullLogger(), Server::get(FileCacheLookup::class));
+		return new NodeFolderTrasher(new UserPhotos(new UserFolderResolver($root)), Server::get(IAppManager::class), Server::get(TrashNameSpacing::class), new NullLogger(), Server::get(FolderContents::class));
 	}
 
 	// spec: SELFOLDERS-002.20

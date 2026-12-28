@@ -11,6 +11,7 @@ use OCA\Honeycomb\Domain\CleanupEntry;
 use OCA\Honeycomb\Domain\CleanupState;
 use OCA\Honeycomb\Domain\LibraryRootPaths;
 use OCA\Honeycomb\Domain\Store\CleanupLogStore;
+use OCA\Honeycomb\Service\Files\FolderContents;
 use OCA\Honeycomb\Service\Files\UserFolderResolver;
 use OCA\Honeycomb\Service\Settings\SettingsService;
 use OCA\Honeycomb\Service\Trash\CleanupRunNotFoundException;
@@ -27,9 +28,10 @@ use OCP\IUser;
 final readonly class CleanupRuns {
 	/** The most runs *Recent cleanups* lists. */
 	public const int MAX_RUNS = 10;
-	/** Why a folder may not go: not one of the run's, or no longer empty. */
+	/** Why a folder may not go: not one of the run's, not empty, or not readable, so it may hold something. */
 	public const string NOT_FOUND = 'notFound';
 	public const string NOT_EMPTY = 'notEmpty';
+	public const string UNREADABLE = 'unreadable';
 
 	/** @psalm-suppress PossiblyUnusedMethod Nextcloud constructs it. */
 	public function __construct(
@@ -37,6 +39,7 @@ final readonly class CleanupRuns {
 		private UserFolderResolver $folders,
 		private SettingsService $settings,
 		private ITimeFactory $time,
+		private FolderContents $contents,
 	) {
 	}
 
@@ -54,7 +57,7 @@ final readonly class CleanupRuns {
 	}
 
 	/**
-	 * The run's folders that still exist below the user's files and hold nothing, hidden files included; never the home or a library root.
+	 * The run's folders that still exist below the user's files and hold nothing, hidden files and what the user may not see included; never the home or a library root.
 	 * @return list<array{folderId: int, path: string}>
 	 * @throws CleanupRunNotFoundException
 	 * @throws \OCP\DB\Exception
@@ -63,7 +66,7 @@ final readonly class CleanupRuns {
 		$home = $this->folders->userFolder($user);
 		$empty = [];
 		foreach ($this->runFolders($user, $run) as $folderId => $path) {
-			if ($this->isRemovable($user, $home, $folderId)) {
+			if ($this->obstacle($user, $home, $folderId) === null) {
 				$empty[] = ['folderId' => $folderId, 'path' => $path];
 			}
 		}
@@ -72,7 +75,7 @@ final readonly class CleanupRuns {
 
 	/**
 	 * Why the folder may not go now, or null when it is an empty folder of the run.
-	 * @return self::NOT_FOUND|self::NOT_EMPTY|null
+	 * @return self::NOT_FOUND|self::NOT_EMPTY|self::UNREADABLE|null
 	 * @throws \OCP\DB\Exception
 	 */
 	public function refusal(IUser $user, string $run, int $folderId): ?string {
@@ -84,7 +87,7 @@ final readonly class CleanupRuns {
 		if (!isset($folders[$folderId])) {
 			return self::NOT_FOUND;
 		}
-		return $this->isRemovable($user, $this->folders->userFolder($user), $folderId) ? null : self::NOT_EMPTY;
+		return $this->obstacle($user, $this->folders->userFolder($user), $folderId);
 	}
 
 	/**
@@ -104,11 +107,21 @@ final readonly class CleanupRuns {
 		return $folders;
 	}
 
-	private function isRemovable(IUser $user, Folder $home, int $folderId): bool {
+	/**
+	 * What keeps a folder of the run, or null when it may go; the home and a library root count as not empty.
+	 * @return self::NOT_EMPTY|self::UNREADABLE|null
+	 */
+	private function obstacle(IUser $user, Folder $home, int $folderId): ?string {
 		$folder = $home->getFirstNodeById($folderId);
 		$path = $folder instanceof Folder ? $home->getRelativePath($folder->getPath()) : null;
-		return $folder instanceof Folder && $path !== null && $folder->getId() !== $home->getId()
-			&& !$this->holdsRoot($user, $path) && $folder->getDirectoryListing() === [];
+		if (!$folder instanceof Folder || $path === null || $folder->getId() === $home->getId() || $this->holdsRoot($user, $path)) {
+			return self::NOT_EMPTY;
+		}
+		return match ($this->contents->isEmpty($folder)) {
+			true => null,
+			false => self::NOT_EMPTY,
+			null => self::UNREADABLE,
+		};
 	}
 
 	/** Whether the path is a library root of the user or lies above one. */

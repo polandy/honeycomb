@@ -151,10 +151,12 @@ just before, the last copy is never removed and everything can be restored.
 - **Remove empty folder…** After a run, the report offers *Remove empty folder {name}…* for each
   source folder of the run that is now empty (`GET …/cleanups/{run}/empty` answers `{"folders":
   [{"folderId", "path"}]}`: the run's folders that still exist and hold nothing, hidden files
-  included; never the user's root or a library root). Never automatic. It opens a confirm "Move the
-  empty folder {path} to the trash bin?" with *Cancel* in focus and the red *Move folder to trash*.
+  and what the user may not see included; never the user's root or a library root). Never automatic.
+  It opens a confirm "Move the empty folder {path} to the trash bin?" with *Cancel* in focus and the
+  red *Move folder to trash*.
   `POST …/cleanups/{run}/folders/{folderId}/trash` checks right before that the folder is one of the
-  run's and holds nothing (`409 notEmpty`, `404 notFound`), then moves it through *Delete folder*
+  run's and holds nothing (`409 notEmpty`, `404 notFound`; `409 unreadable` when its content cannot
+  be read, .26), then moves it through *Delete folder*
   (DELETE-007, ADR 0118) with its answers (`403 protected`, `409 libraryRoot`, `409 noTrashBin`, …).
   Done: the button goes and the card says "Moved the folder {name} to the trash bin."; a refusal
   says "Could not move the folder: it is not empty any more." or "Could not move the folder. Try
@@ -354,6 +356,16 @@ just before, the last copy is never removed and everything can be restored.
 - **Given** the user keeps the copy without the RAW instead
 - **Then** the request is sent as `same`
 
+### DUPLICATES-006.26 – What the user cannot see keeps the folder
+
+- **Given** a source folder of a run that looks empty to the user, but holds something a Team
+  folder's advanced permissions hide from them, or a file Nextcloud has not scanned yet
+- **Then** it is not offered, the folder route answers `409 notEmpty`, and the folder stays with its
+  content
+- **Given** a source folder whose content cannot be read
+- **Then** it is not offered, the folder route answers `409 unreadable`, the folder stays, the card
+  says "Could not move the folder. Try again.", and the run's other empty folders are still offered
+
 ## Out of scope
 
 - The batch *Keep suggested* and *Select all suggested* (DUPLICATES-007).
@@ -375,3 +387,4 @@ just before, the last copy is never removed and everything can be restored.
 | 2026-12-26 | The merge and its confirmation are computed from the sidecars and embedded XMP read just before (.23, .24); an exact group's removed RAWs need an equal in the keeper (.25) |
 | 2026-12-26 | A `trashed` copy of any tag run releases a selection folder, not only of the latest, and only once no matched copy in it waits (DUPLICATES-006.14, ADR 0130) |
 | 2026-12-27 | Any photo the scan does not list, and any copy without an original the user can be shown, keeps the folder locked (DUPLICATES-006.14) |
+| 2026-12-28 | A folder that holds what the user cannot see, or that cannot be read, is not removed as empty (.26) |

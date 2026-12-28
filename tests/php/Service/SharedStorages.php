@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Honeycomb\Tests\Service;
 
+use OCP\Files\Cache\IScanner;
 use OCP\Files\Storage\ISharedStorage;
 use OCP\Files\Storage\IStorage;
 use OCP\Share\IShare;
@@ -17,6 +18,7 @@ trait SharedStorages {
 	private function ownStorage(string $id = 'home::alice'): IStorage {
 		$storage = $this->createStub(IStorage::class);
 		$storage->method('getId')->willReturn($id);
+		$storage->method('getScanner')->willReturn($this->createStub(IScanner::class));
 		$storage->method('instanceOfStorage')->willReturn(false);
 		return $storage;
 	}
@@ -28,6 +30,7 @@ trait SharedStorages {
 		$share->method('canSeeContent')->willReturn($download || $view);
 		$storage = $this->createStub(ISharedStorage::class);
 		$storage->method('getId')->willReturn($id);
+		$storage->method('getScanner')->willReturn($this->createStub(IScanner::class));
 		$storage->method('instanceOfStorage')->willReturnCallback(static fn (string $class): bool => $class === ISharedStorage::class);
 		$storage->method('getShare')->willReturn($share);
 		return $storage;

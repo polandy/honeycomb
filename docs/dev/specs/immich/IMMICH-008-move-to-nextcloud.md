@@ -139,7 +139,8 @@ the verified copy; nothing in Immich changes. The removal from Immich is phase 2
 - **Given** an original whose size or SHA-1 differs from Immich's
 - **When** it is copied
 - **Then** the answer is `failed` with `size` or `checksum`, the part goes to the trash bin, the
-  folders the copy created are removed and nothing gets the name
+  folders the copy created are removed when they are really empty (as MOVE-002.23) and nothing gets
+  the name
 
 ### IMMICH-008.14 – A pair all or nothing
 
