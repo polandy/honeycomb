@@ -23,7 +23,7 @@ not proven unedited stays.
 | Class | Recognised by | Step 1, tag | Step 2, trash |
 |---|---|---|---|
 | *Identical* | The copy's content hash equals its original's (the same bytes) | `Selektion/<trip>` on the original | The copy goes, after the confirm |
-| *Re-encoded* | Matched by DocumentID or EXIF, other bytes, equal decoded pixels (ADR 0106) | `Selektion/<trip>` on the original | The copy goes, after the confirm |
+| *Re-encoded* | Matched by DocumentID or EXIF, other bytes, equal decoded pixels and EXIF orientation (ADR 0106) | `Selektion/<trip>` on the original | The copy goes, after the confirm |
 | *Edited* | Matched by DocumentID or EXIF, pixels differ or not comparable | The tag on the original and on the copy, `Derivative` on the copy | Stays; optional move (SELFOLDERS-006) |
 | *DNG only* | Matched by DocumentID or EXIF; the original picture has no rendered member (a DNG or another RAW only) | The tag on the original's RAW (its sidecar) | Stays, as it is the only rendered JPEG; optional move (SELFOLDERS-006) |
 | *No original* | No match, or an ambiguous one | The tag on the copy itself | Never trashed; optional move (SELFOLDERS-006) |
@@ -454,6 +454,14 @@ has candidates (SELFOLDERS-001.2), what a scan of all of them needs, so the scan
   of every transaction on the module's tables is a write
 - **And** an unchanged file keeps its read values, a folder scanned before its tick, trip tag and kind
 
+### SELFOLDERS-002.38 – A rotated copy is edited
+
+- **Given** a copy whose image data equals its original's and whose EXIF orientation differs, as after
+  a lossless rotation
+- **Then** the copy is *Edited*; no or an invalid orientation counts as upright (1)
+- **Given** a pixel hash stored before the orientation took part
+- **Then** it counts as missing: a scan takes it again, and the trash step keeps the copy until then
+
 ## Out of scope
 
 - Name-based matching (`016-IMG_3107` to `IMG_3107`): a renamed copy without document id, equal
@@ -473,4 +481,5 @@ has candidates (SELFOLDERS-001.2), what a scan of all of them needs, so the scan
 | 2026-12-26 | The owner's task of 2026-12-26: a background job reads ahead what a scan needs, the page says how far it is, and a chunk loads the rows of its pass only (ADR 0131, SELFOLDERS-002.29 to 002.35) |
 | 2026-12-26 | An over-long EXIF time gives no key, over-long subseconds are cut (002.36) |
 | 2026-12-27 | A scan waits for another request's write instead of failing (002.37) |
+| 2026-12-26 | The pixel hash takes the EXIF orientation in, so a copy rotated by its orientation tag is *Edited*; earlier pixel hashes are taken again (.38, ADR 0106) |
 | 2026-12-27 | A hidden original never makes a pair ambiguous, stated as the owner accepted it (002.13) |

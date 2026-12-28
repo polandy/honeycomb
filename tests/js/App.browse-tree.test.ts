@@ -25,7 +25,7 @@ const TRIP = { paths: ['/Photos/Trip'], subfolders: false }
 const TRIP_ENTRIES = [listingEntry(7, '/Photos/Trip/IMG_7.JPG')]
 
 /** The app with the root /Photos holding Alps and Trip, whose rows wait for `held` and are scanned by `scanned`, and the folder sets it lists. */
-function openApp(stubs: Record<string, unknown> = {}, held: Promise<void> = Promise.resolve(), scanned: Partial<LibraryApi> = {}) {
+function openApp(stubs: Record<string, unknown> = {}, held: Promise<void> = Promise.resolve(), scanned: Partial<LibraryApi> = {}, seams: Record<string, unknown> = {}) {
 	const listed: string[] = []
 	const reads: string[] = []
 	const marked: string[] = []
@@ -49,6 +49,7 @@ function openApp(stubs: Record<string, unknown> = {}, held: Promise<void> = Prom
 			listed.push(`${path}${subfolders ? ' +' : ''}`)
 			return { entries: path === TRIP.paths[0] ? TRIP_ENTRIES : ENTRIES, truncated: false, folders: [] }
 		},
+		...seams,
 	}, [], stubs)
 	return { ...mounted, listed, reads, marked }
 }
@@ -218,6 +219,29 @@ describe('App: Browse and the folder tree', () => {
 		fail()
 		await flushPromises()
 		expect(wrapper.findComponent(PhotoLoupe).props('folderEnd')).toMatchObject({ folder: 'New', previous: null, next: null, unread: 'failed' })
+	})
+
+	// spec: BROWSE-003.31
+	it('does not end the library while a scan runs on unseen after the page showed again', async () => {
+		let showAgain = () => {}
+		const onPageShow = (run: () => void) => {
+			showAgain = run
+			return () => undefined
+		}
+		const { wrapper, reads } = openApp({}, undefined, { scanLibrary: () => new Promise(() => undefined) }, { onPageShow })
+		await flushPromises()
+		wrapper.findComponent(FoldersHome).props('home').browse(TRIP)
+		await flushPromises()
+		wrapper.findComponent(PhotoGrid).vm.$emit('open', 0)
+		await flushPromises()
+		const end = () => wrapper.findComponent(PhotoLoupe).props('folderEnd')
+		expect(end()).toMatchObject({ folder: 'Trip', next: null, unread: 'reading' })
+
+		showAgain()
+		await flushPromises()
+
+		expect(reads).toEqual(['/Photos', '/Photos'])
+		expect(end()).toMatchObject({ folder: 'Trip', next: null, unread: 'reading' })
 	})
 
 	// spec: BROWSE-003.9

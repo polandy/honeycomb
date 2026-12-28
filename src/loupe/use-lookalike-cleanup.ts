@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import type { DuplicatesCleanup } from '../duplicates/cleanup-job.ts'
+import type { DuplicatesCleanup, ReadMerges } from '../duplicates/cleanup-job.ts'
 import type { DuplicateRemoval } from '../logic/duplicates-cleanup.ts'
 import type { LookalikeCopies } from '../logic/lookalike-group.ts'
 
@@ -17,6 +17,8 @@ export interface LookalikeRemovalView {
 	/** The cleanup whose card the group shows: a run started from this opening of the group; null for none. */
 	readonly cleanup: DuplicatesCleanup | null
 	readonly writeFlagsToXmp: boolean
+	/** Reads what the confirmation says the merge writes; null without a cleanup. */
+	readonly readMerges: ReadMerges | null
 	/** Whether a locked copy can be handed to *Selection folders*. */
 	readonly handOff: boolean
 }
@@ -84,6 +86,7 @@ export function useLookalikeCleanup(context: LookalikeCleanupContext) {
 		confirming: confirming.value,
 		cleanup: cardShown.value ? cleanup : null,
 		writeFlagsToXmp: context.writeFlagsToXmp(),
+		readMerges: cleanup?.readMerges ?? null,
 		handOff: context.handOff,
 	}))
 
