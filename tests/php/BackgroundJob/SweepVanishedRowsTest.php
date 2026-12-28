@@ -31,7 +31,9 @@ use OCA\Honeycomb\Service\Lifecycle\BackgroundJobName;
 use OCA\Honeycomb\Service\Lifecycle\EmptySeriesSweep;
 use OCA\Honeycomb\Service\Lifecycle\JobRuns;
 use OCA\Honeycomb\Service\Lifecycle\VanishedFileSweep;
+use OCA\Honeycomb\Service\Move\NameLock;
 use OCA\Honeycomb\Service\Move\StrandedMoves;
+use OCA\Honeycomb\Service\Support\LockWait;
 use OCA\Honeycomb\Tests\Domain\XmpCacheRowTest;
 use OCA\Honeycomb\Tests\Immich\FakeAlbumDoneStore;
 use OCA\Honeycomb\Tests\Immich\FakeImmichConnectionRows;
@@ -51,6 +53,7 @@ use OCA\Honeycomb\Tests\Service\FakeFlagStore;
 use OCA\Honeycomb\Tests\Service\FakeFolderDoneStore;
 use OCA\Honeycomb\Tests\Service\FakeFolderSummaryStore;
 use OCA\Honeycomb\Tests\Service\FakeHashFailureStore;
+use OCA\Honeycomb\Tests\Service\FakeLocks;
 use OCA\Honeycomb\Tests\Service\FakeQualityStore;
 use OCA\Honeycomb\Tests\Service\FakeSeriesStore;
 use OCA\Honeycomb\Tests\Service\FakeVisualHashStore;
@@ -68,6 +71,7 @@ use OCP\IUser;
 use OCP\IUserManager;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
+use Psr\Log\NullLogger;
 
 final class SweepVanishedRowsTest extends TestCase {
 	use AppConfigStub;
@@ -147,7 +151,7 @@ final class SweepVanishedRowsTest extends TestCase {
 		});
 		$config = $this->createStub(IUserConfig::class);
 		$config->method('searchUsersByValueBool')->willReturnCallback(static fn (): \Generator => yield from $visitors);
-		return [new StrandedMoves(new UserFolderResolver($root), $this->createStub(IMimeTypeDetector::class), $this->fileAudit()), new AppVisits($config), $users];
+		return [new StrandedMoves(new UserFolderResolver($root), $this->createStub(IMimeTypeDetector::class), $this->fileAudit(), new NameLock(new FakeLocks(), new LockWait(new FakeClock()), new NullLogger())), new AppVisits($config), $users];
 	}
 
 	private function runJob(SweepVanishedRows $job): void {
