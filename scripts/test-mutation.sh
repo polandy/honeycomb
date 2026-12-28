@@ -36,7 +36,7 @@ logged() {
 }
 
 check ts-passes 0 ./mutation.sh ts
-logged ts-install '^npm install --no-save --no-package-lock @stryker-mutator/core@[0-9.]+ @stryker-mutator/vitest-runner@[0-9.]+$'
+logged ts-install '^npm install --no-save @stryker-mutator/core@[0-9.]+ @stryker-mutator/vitest-runner@[0-9.]+$'
 logged ts-run '^npx stryker run'
 
 # A shard runs a disjoint slice of src/logic/; together the shards cover every file once.
@@ -84,7 +84,7 @@ logged safety-php-allow-plugin '^composer global config --no-plugins allow-plugi
 logged safety-php-install '^composer global require .*infection/infection:[0-9.]+$'
 logged safety-php-run '^composer global exec infection -- .*--configuration=.*/infection-safety\.json5$'
 logged safety-php-no-time-limit '^timeout=0 global exec infection -- '
-logged safety-ts-install '^npm install --no-save --no-package-lock @stryker-mutator/core@[0-9.]+ @stryker-mutator/vitest-runner@[0-9.]+$'
+logged safety-ts-install '^npm install --no-save @stryker-mutator/core@[0-9.]+ @stryker-mutator/vitest-runner@[0-9.]+$'
 logged safety-ts-run '^npx stryker run stryker-safety\.config\.json$'
 FAKE_EXIT_composer=1 check safety-php-below-floor 1 ./mutation.sh safety
 logged safety-ts-runs-after-php-failure '^npx stryker run stryker-safety\.config\.json$'
