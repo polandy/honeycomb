@@ -166,7 +166,8 @@ The text is built into the app; nothing is fetched. The notice is a quiet card a
 - **Given** news to show
 - **When** *Folders* is still loading, failed or without a library root, another page shows, a dialog
   or the shortcuts are open, a job shows its strip, or a message or an interrupted move waits
-- **Then** the notice does not show and nothing is stored; it shows once that is over
+- **Then** the notice does not show and nothing is stored; it shows once that is over. A folder's ⋯ menu
+  does not hide it: the menu stands over it and takes Escape first
 
 ### APP-007.13 – Escape, focus and small screens
 
