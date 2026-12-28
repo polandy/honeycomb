@@ -43,6 +43,13 @@ describe('WhatsNewCard', () => {
 		expect(region.findAll('h3')).toHaveLength(0)
 	})
 
+	// spec: APP-007.10
+	it('names no place for a point that is everywhere', () => {
+		const { wrapper } = mountCard([{ version: '0.23.0', points: [{ title: 'Tips.', text: 'Hover a control.', place: 'everywhere' }] }])
+
+		expect(wrapper.find('li').text()).toBe('TipsHover a control.')
+	})
+
 	// spec: APP-007.5
 	it('heads each of several releases with its version, the older ones without their sentences', () => {
 		const { wrapper } = mountCard([section('0.23.0', 'Crop'), section('0.22.0', 'Scan')])
