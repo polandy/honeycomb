@@ -58,14 +58,22 @@ final class ListingCursorsTest extends TestCase {
 		}
 	}
 
-	private function cursors(): ListingCursors {
+	// spec: IMMICH-002.5
+	public function testACursorSignedWithAnotherInstanceSecretIsABadRequest(): void {
+		$filters = new ListingFilters([]);
+		$cursor = $this->cursors('another secret')->issue('alice-phone', $filters, null, self::RECEIVED_BEFORE);
+
+		$this->assertFailsWith(ImmichError::Request, fn () => $this->cursors()->open($cursor, 'alice-phone', $filters));
+	}
+
+	private function cursors(string $secret = 'instance secret'): ListingCursors {
 		$crypto = $this->createStub(ICrypto::class);
-		$crypto->method('calculateHMAC')->willReturnCallback(fn (string $message): string => $this->sign($message));
+		$crypto->method('calculateHMAC')->willReturnCallback(fn (string $message): string => $this->sign($message, $secret));
 		return new ListingCursors($crypto);
 	}
 
 	/** Raw bytes, as Nextcloud's `ICrypto::calculateHMAC` answers. */
-	private function sign(string $message): string {
-		return FakeHmac::of($message, 'instance secret', true);
+	private function sign(string $message, string $secret = 'instance secret'): string {
+		return FakeHmac::of($message, $secret, true);
 	}
 }

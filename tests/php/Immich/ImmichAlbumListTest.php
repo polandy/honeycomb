@@ -101,6 +101,18 @@ final class ImmichAlbumListTest extends TestCase {
 		$this->assertFailsWith(ImmichError::Request, fn () => $this->albums()->page($this->connection(), 42, 1));
 	}
 
+	// spec: IMMICH-005.3
+	public function testAnotherPayloadUnderASignedCursorsSignatureIsABadRequestThatAsksNothing(): void {
+		$cursor = $this->albums()->page($this->connection(), null, 1)['nextCursor'];
+		$this->assertIsString($cursor);
+		[, $signature] = explode('.', $cursor);
+		$forged = rtrim(strtr(base64_encode((string)json_encode(['c' => 'alice-phone', 'u' => 0, 'a' => self::ICELAND])), '+/', '-_'), '=');
+		$this->immichRequests = [];
+
+		$this->assertFailsWith(ImmichError::Request, fn () => $this->albums()->page($this->connection(), "$forged.$signature", 1));
+		$this->assertSame([], $this->immichRequests);
+	}
+
 	// spec: IMMICH-005.20
 	public function testAnAlbumDeletedBetweenPagesIsNotListedAndNoneRepeats(): void {
 		$cursor = $this->albums()->page($this->connection(), null, 1)['nextCursor'];
