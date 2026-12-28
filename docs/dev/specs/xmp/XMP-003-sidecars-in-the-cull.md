@@ -184,6 +184,8 @@ Withdrawn by ADR 0040 (M8 PR 6); the flag lives in the database, .34 to .38 repl
 - **And** a new sidecar is treated the same, read from the file the answer names as holding its
   path (XMP-002.24); where it names none, it is reported as changed (XMP-003.13); the seed before
   *Remove RAWs* does not merge, and the RAW stays (DELETE-003.9)
+- **And** a named file that a later lookup does not find, and that the folder never listed, is
+  forgotten, so that write creates the sidecar
 
 ### XMP-003.9 – Writes run in order with the current decision
 

@@ -43,7 +43,10 @@ export function recordSaves(own: OwnSaves, saves: readonly PlannedSave[], answer
 		const state = { fileId: answer.fileId, etag: answer.etag, size: answer.size, mtime: answer.mtime }
 		if ('fileId' in item) {
 			replaced.set(keyOf(item.fileId, item.etag), state)
-			return
+			// An unlisted one is added like a created one, so a delete sends it.
+			if (picture.sidecars.some((entry) => entry.path === path)) {
+				return
+			}
 		}
 		// A new sidecar that is no member's own is the shared one, which belongs to every member.
 		const members = pictureMembers(picture)

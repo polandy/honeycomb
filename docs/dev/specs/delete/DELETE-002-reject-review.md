@@ -180,7 +180,8 @@ Withdrawn by ADR 0040 (M8 PR 8); the server checks the flag (.26).
 - **When** the user confirms *Delete…*
 - **Then** the waiting write lands first, each saved sidecar is sent with the ETag of its last
   save, the created sidecar, `<member file>.xmp` or the pair's shared `<base>.xmp`, goes with its
-  picture, and every picture moves to the trash bin. A shared sidecar belongs to every file of
+  picture, and every picture moves to the trash bin. A sidecar honeycomb merged into where it
+  would have created one (XMP-003.8) goes the same way. A shared sidecar belongs to every file of
   the pair, so it still goes with the one that is left at its path
 
 ### DELETE-002.18 – Another program's change still holds the picture
@@ -480,3 +481,4 @@ The endpoint and its checks: DELETE-001. Removing only RAWs: DELETE-003.
 | 2026-12-23 | A sidecar honeycomb created belongs to the file it was created for, not to the path (.51) |
 | 2026-12-23 | *Delete…* also sends a shared `<base>.xmp` honeycomb created, with whichever file of the pair is left, in one folder or in subfolders (DELETE-002.17) |
 | 2026-12-26 | The delete report's note on skipped photos points to the listed reasons (.16) |
+| 2026-12-28 | A sidecar merged where one would have been created goes with its picture (.17) |

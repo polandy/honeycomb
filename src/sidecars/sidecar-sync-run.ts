@@ -22,7 +22,7 @@ import { DECISION_FIELDS, sameDecision, UNDECIDED } from '../logic/decision.ts'
 import { embeddedXmpSource } from '../logic/embedded-xmp.ts'
 import { foreignFields } from '../logic/foreign-fields.ts'
 import { seededSidecar } from '../logic/jpeg-seed.ts'
-import { rememberSidecar, withoutOutdated } from '../logic/known-sidecars.ts'
+import { rememberSidecar, withoutOutdated, withoutVanished } from '../logic/known-sidecars.ts'
 import { NO_OWN_SAVES, recordSaves, withOwnSaves } from '../logic/own-saves.ts'
 import { memberIds } from '../logic/pairing.ts'
 import { inChunks, PACK_LIMITS } from '../logic/request-chunks.ts'
@@ -334,6 +334,8 @@ export function useSidecarSync(api: SidecarApi, now: () => XmpTime, onFailed: (f
 			return ids.length > 0
 		}
 		await lookUpNew()
+		// Before the embedded XMP, which counts again once a JPEG sidecar is forgotten.
+		known.value = withoutVanished(known.value, pictures, answers)
 		const embeddedIds = pictures.flatMap((picture) => embeddedXmpSource(picture, known.value)?.fileId ?? [])
 		const embedded = await lookUp(embeddedIds, api.lookupEmbeddedXmp, 'Could not look up the embedded XMP to write')
 		// A visit may have forgotten bytes meanwhile (XMP-003.60).
