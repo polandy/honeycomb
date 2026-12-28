@@ -420,6 +420,24 @@
             "primary": "primary(id)"
         }
     },
+    "honeycomb_selfolders_queue": {
+        "columns": {
+            "file_id": "bigint notnull",
+            "folder_id": "bigint notnull",
+            "id": "bigint notnull autoincrement",
+            "path": "string(4000) null",
+            "reason": "string(16) null",
+            "removing": "boolean null default false",
+            "run_id": "string(32) notnull",
+            "state": "string(16) notnull",
+            "tags": "string(4000) notnull",
+            "user_id": "string(64) notnull"
+        },
+        "indexes": {
+            "honeycomb_selfolders_queue_user_id_state": "index(user_id, state)",
+            "primary": "primary(id)"
+        }
+    },
     "honeycomb_selfolders_runs": {
         "columns": {
             "asked": "string(16) null",

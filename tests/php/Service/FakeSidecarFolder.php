@@ -36,6 +36,7 @@ trait FakeSidecarFolder {
 	use FakeFileIdSearch;
 
 	private const string FOLDER = '/alice/files/Photos';
+	private const int FOLDER_ID = 500;
 	private const int NEW_ID = 99;
 	private const int RAW_ID = 1;
 	private const int JPEG_ID = 2;
@@ -47,6 +48,10 @@ trait FakeSidecarFolder {
 	/** @var array<string, \Throwable> failures by step: `newFile`, `putContent` */
 	private array $failures = [];
 	private bool $creatable = true;
+	/** @var array<string, int> file ids by name; any other name has `NEW_ID` */
+	private array $ids = ['IMG_0001.NEF.xmp' => 9, 'IMG_0001.NEF' => self::RAW_ID, 'IMG_0002.JPG' => self::JPEG_ID];
+	/** @var ?\Closure(): void what another program does right after a file was read, once */
+	private ?\Closure $afterRead = null;
 	private ?FakeLocks $locks = null;
 	/** @var ?\Closure(): void what another request does after the check and before the write, once */
 	private ?\Closure $afterCheck = null;
@@ -87,7 +92,7 @@ trait FakeSidecarFolder {
 	/** A file of the folder as `OCP\Files` gives it now: its ETag follows its bytes; `$listed` from a listing, which adds UPDATE to a file shared alone. */
 	private function node(string $name, Folder $folder, bool $listed = false): File {
 		$file = $this->createStub(File::class);
-		$file->method('getId')->willReturn(['IMG_0001.NEF.xmp' => 9, 'IMG_0001.NEF' => self::RAW_ID, 'IMG_0002.JPG' => self::JPEG_ID][$name] ?? self::NEW_ID);
+		$file->method('getId')->willReturn($this->ids[$name] ?? self::NEW_ID);
 		$file->method('getName')->willReturn($name);
 		$file->method('getPath')->willReturn(self::FOLDER . "/$name");
 		$file->method('getMimetype')->willReturn(str_ends_with($name, '.xmp') || !str_contains($name, '.') ? 'application/octet-stream' : 'image/jpeg');
@@ -108,6 +113,14 @@ trait FakeSidecarFolder {
 			$this->written($name);
 			$this->events[] = "put $name";
 		});
+		$file->method('isReadable')->willReturn(true);
+		$file->method('getContent')->willReturnCallback(function () use ($name): string {
+			$bytes = $this->disk[$name];
+			[$meanwhile, $this->afterRead] = [$this->afterRead, null];
+			$meanwhile?->__invoke();
+			return $bytes;
+		});
+		$file->method('fopen')->willReturnCallback(fn () => MemoryStream::of($this->disk[$name]));
 		$updateable = $listed || !in_array($name, $this->readOnly, true);
 		$file->method('isUpdateable')->willReturn($updateable);
 		$file->method('getPermissions')->willReturn($updateable ? Constants::PERMISSION_ALL : Constants::PERMISSION_READ);
@@ -167,8 +180,18 @@ trait FakeSidecarFolder {
 
 	/** @param string $nodeNamed the name file id 9 resolves to */
 	private function writer(?LoggerInterface $logger = null, string $nodeNamed = 'IMG_0001.NEF.xmp'): SidecarWriter {
+		$photos = $this->userPhotos($nodeNamed);
+		$logger ??= $this->createStub(LoggerInterface::class);
+		$this->flagStore ??= new FakeFlagStore();
+		return new SidecarWriter($photos, $logger, $this->stats(), new StorageFreshness(), $this->fileAudit(), $this->sidecarNames(), new MemberEtags($this->flagStore, $photos, $logger));
+	}
+
+	/** Alice's files on the fake disk. */
+	private function userPhotos(string $nodeNamed = 'IMG_0001.NEF.xmp'): UserPhotos {
 		$folder = $this->createStub(Folder::class);
 		$folder->method('getPath')->willReturn(self::FOLDER);
+		$folder->method('getId')->willReturn(self::FOLDER_ID);
+		$folder->method('isReadable')->willReturn(true);
 		$folder->method('getPermissions')->willReturnCallback(fn (): int => $this->folderPermissions);
 		$folder->method('getStorage')->willReturn($this->storage());
 		$folder->method('getInternalPath')->willReturn('files/Photos');
@@ -188,7 +211,11 @@ trait FakeSidecarFolder {
 		});
 		$userFolder = $this->createStub(Folder::class);
 		$userFolder->method('getFirstNodeById')->willReturnCallback(function (int $id) use ($folder, $nodeNamed): ?Node {
-			if ($id !== 9 || !isset($this->disk['IMG_0001.NEF.xmp'])) {
+			if ($id !== 9) {
+				$name = array_search($id, $this->ids + ['IMG_0002.JPG.xmp' => self::NEW_ID], true);
+				return $name !== false && isset($this->disk[$name]) ? $this->node($name, $folder) : null;
+			}
+			if (!isset($this->disk['IMG_0001.NEF.xmp'])) {
 				return null;
 			}
 			$this->disk[$nodeNamed] ??= $this->disk['IMG_0001.NEF.xmp'];
@@ -203,6 +230,7 @@ trait FakeSidecarFolder {
 			in_array($name, $this->subfolders, true) => $this->createStub(Folder::class),
 			default => throw new NotFoundException($name),
 		});
+		$userFolder->method('getRelativePath')->willReturnCallback(static fn (string $path): string => substr($path, strlen('/alice/files')));
 		$userFolder->method('get')->willReturnCallback(function (string $path) use ($folder): Node {
 			if ($path === '/Photos') {
 				return $folder;
@@ -221,10 +249,7 @@ trait FakeSidecarFolder {
 		$userFolder->method('search')->willReturnCallback(self::fileIdSearch($members));
 		$root = $this->createStub(IRootFolder::class);
 		$root->method('getUserFolder')->willReturnMap([['alice', $userFolder]]);
-		$photos = new UserPhotos(new UserFolderResolver($root));
-		$logger ??= $this->createStub(LoggerInterface::class);
-		$this->flagStore ??= new FakeFlagStore();
-		return new SidecarWriter($photos, $logger, $this->stats(), new StorageFreshness(), $this->fileAudit(), $this->sidecarNames(), new MemberEtags($this->flagStore, $photos, $logger));
+		return new UserPhotos(new UserFolderResolver($root));
 	}
 
 	private function sidecarNames(): NameLock {

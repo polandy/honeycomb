@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Honeycomb\Tests\SelectionFolders;
 
+use OCA\Honeycomb\SelectionFolders\RunGuard;
 use OCA\Honeycomb\SelectionFolders\ScanRuns;
 use OCA\Honeycomb\SelectionFolders\ScanService;
 use OCA\Honeycomb\SelectionFolders\ScanStart;
@@ -55,12 +56,23 @@ trait ScanRunsFixture {
 	}
 
 	private function scans(?LoggerInterface $logger = null): ScanRuns {
-		$logger ??= $this->createStub(LoggerInterface::class);
+		$service = $this->scanService();
+		$runs = $this->serverRuns($logger ?? $this->createStub(LoggerInterface::class));
+		return new ScanRuns($service, new ScanStart($service, new FakeLockingProvider()), $runs, new RunGuard($runs));
+	}
+
+	private function scanService(): ScanService {
+		return new ScanService($this->store, $this->listing, $this->reader, $this->runTime(), $this->random(), new FakeVisualHashStore(), 2);
+	}
+
+	private function serverRuns(LoggerInterface $logger): ServerRuns {
+		return new ServerRuns($this->runStore, new UserJobLock($this->locks, new LockWait($this->clock), new FakeTransactions(), $logger), $this->runTime(), $this->random(), $logger);
+	}
+
+	private function random(): ISecureRandom {
 		$random = $this->createStub(ISecureRandom::class);
 		$random->method('generate')->willReturnCallback(fn (): string => 'id-' . ++$this->ids);
-		$time = $this->runTime();
-		$service = new ScanService($this->store, $this->listing, $this->reader, $time, $random, new FakeVisualHashStore(), 2);
-		return new ScanRuns($service, new ScanStart($service, new FakeLockingProvider()), new ServerRuns($this->runStore, new UserJobLock($this->locks, new LockWait($this->clock), new FakeTransactions(), $logger), $time, $random, $logger));
+		return $random;
 	}
 
 	private function user(string $uid = 'anna'): IUser {
