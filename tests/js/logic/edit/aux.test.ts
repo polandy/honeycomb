@@ -144,6 +144,8 @@ describe('buildAux', () => {
 		[60, 500, 0, 0, [0.2421459843577384, 0.31314780114400353, 0.07947488700860454, 0.6159313899136143, 0.6225458747189386, 0.627196467782221]],
 		[60, 500, 20, 250, [0.40157090341127116, 0.4177266060513763, 0.17573486654011153, 0.6159313899136143, 0.6225458747189386, 0.627196467782221]],
 		[60, 500, 59, 499, [0.8178684796281998, 0.6906154901831733, 0.6883723350605531, 0.6159313899136143, 0.6225458747189386, 0.627196467782221]],
+		// Large in both directions: both edges above 100, and more than 20 haziest pixels for the airlight.
+		[600, 120, 300, 60, [0.4986696465077954, 0.500263329681469, 0.3344904263549347, 0.6056159879251131, 0.6070371148667171, 0.6064712664274632]],
 	])('gives a coloured picture of %i x %i the same values as ever at %i, %i', (width, height, x, y, values) => {
 		const data = Float32Array.from({ length: width * height * 3 }, (_, index) => ((index * 7919) % 256) / 255 * 0.4 + 0.6 * ((index % (width * 3)) / (width * 3)))
 		const { blurSmall, blurLarge, darkChannel, airlight } = buildAux({ source: { kind: 'rendered' }, width, height, data }).at(x, y)
