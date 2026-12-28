@@ -69,11 +69,11 @@ your admin has switched removing off.
 
 Below the rule, a preview counts what it does: how many groups **follow the rule**, how many still
 need a **decision** (a pick and a reject, burst frames, or nothing tells the copies apart) and how
-many need a **check**, and what the merge writes into the kept copies ("37 ratings, 12 tag sets"). These merge counts can be
-incomplete or wrong, since the preview reads no files: a folder you never opened has ratings and tags
-honeycomb has not read yet. The confirmation before anything moves reads the files and names what is
-really merged.
-A group's line then reads "Keeps IMG_2041.jpg: is in the folder your rule keeps".
+many need a **check**, and what the merge writes into the kept copies ("37 ratings, 12 tag sets").
+These merge counts can be incomplete or wrong, since the preview reads no files: a folder you never
+opened has ratings and tags honeycomb has not read yet. The confirmation before anything moves reads
+the files and names what is really merged. A group's line then reads "Keeps IMG_2041.jpg: is in the
+folder your rule keeps".
 
 A rule never keeps the smaller copy: when the other copy has more pixels, or a RAW the kept one
 lacks, the group says *Check this one* and the other rules pick the keeper. Without a rule, too, a

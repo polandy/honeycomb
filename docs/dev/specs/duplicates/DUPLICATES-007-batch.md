@@ -81,8 +81,8 @@ A **pair rule** says which of two folders keeps its copies, with a preview of wh
   ratings, 12 tag sets, 5 flags." (or "nothing"); without one, "Pick a rule to see what it would
   do. Nothing changes until you review." While a group follows the rule, a line below the merge
   says "These counts can be incomplete or wrong: they hold only what honeycomb has read so far.
-  Before anything moves, the confirmation reads the files." A failed preview says "Could not load the preview." with
-  *Try again*.
+  Before anything moves, the confirmation reads the files." A failed preview says "Could not load
+  the preview." with *Try again*.
 - **Review and move… on a pair.** While an opened pair has a stored rule (*Keep the copies in A* or
   *in B*) and a group of the pair **follows** it (clear, its suggested keeper in the kept folder, a
   copy to remove as its *Keep* marks stand), and no group is ticked, a bar reads "{n} groups follow
