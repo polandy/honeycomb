@@ -88,14 +88,21 @@ async function seenOf(page: Page): Promise<string | null> {
 	return (await (await page.request.get(VIEW_STATE, { headers: await apiHeaders(page) })).json()).viewState.whats_new_seen
 }
 
+/** Runs `action` and answers the seen version the server holds once the app's write of it is through. */
+async function storedBy(page: Page, action: () => Promise<void>): Promise<string | null> {
+	const saved = page.waitForResponse((response) => response.url().endsWith('/api/v1/view-state') && response.request().method() === 'PUT' && response.request().postData()?.includes('whats_new_seen') === true)
+	await action()
+	expect((await saved).status()).toBe(200)
+	return seenOf(page)
+}
+
 const notice = (page: Page): Locator => page.getByRole('region', { name: 'What\'s new' })
 /** What a screen reader hears from the app's one status region. */
 const heard = (page: Page): Locator => page.getByRole('status').filter({ hasText: 'What\'s new in honeycomb' })
 
 // spec: APP-007.4, APP-007.5, APP-007.10
 test('first use shows nothing; the update shows the news once', async ({ page }) => {
-	await openAs(page, '9.3.0')
-	await expect.poll(() => seenOf(page)).toBe('9.3.0')
+	expect(await storedBy(page, () => openAs(page, '9.3.0'))).toBe('9.3.0')
 	await expect(notice(page)).toHaveCount(0)
 
 	await openAs(page, '9.4.0')
@@ -104,9 +111,8 @@ test('first use shows nothing; the update shows the news once', async ({ page })
 	await expect(heard(page)).toHaveCount(1)
 	expect(await seenOf(page)).toBe('9.3.0')
 
-	await notice(page).getByRole('button', { name: 'Got it' }).click()
+	expect(await storedBy(page, () => notice(page).getByRole('button', { name: 'Got it' }).click())).toBe('9.4.0')
 	await expect(notice(page)).toHaveCount(0)
-	await expect.poll(() => seenOf(page)).toBe('9.4.0')
 
 	await openAs(page, '9.4.0')
 	await expect(notice(page)).toHaveCount(0)
@@ -118,7 +124,7 @@ test('skipped versions show newest first, at most three; About has them all', as
 	await openAs(page, '9.4.0')
 
 	await expect(notice(page).getByRole('heading', { level: 3 })).toHaveText(['9.4.0', '9.3.0', '9.2.0'])
-	await notice(page).getByRole('button', { name: 'More in About' }).click()
+	expect(await storedBy(page, () => notice(page).getByRole('button', { name: 'More in About' }).click())).toBe('9.4.0')
 
 	const dialog = page.getByRole('dialog', { name: 'Settings' })
 	await focusTaken(dialog)
@@ -128,7 +134,6 @@ test('skipped versions show newest first, at most three; About has them all', as
 	await dialog.getByRole('button', { name: 'What\'s new in 9.1.0' }).click()
 	await expect(dialog.getByText('The photos you decided, month by month.')).toBeVisible()
 	await expect(notice(page)).toHaveCount(0)
-	await expect.poll(() => seenOf(page)).toBe('9.4.0')
 })
 
 // spec: APP-007.6
@@ -173,12 +178,11 @@ test('it moves nothing and takes no focus; Escape closes it and gives the focus 
 	await page.keyboard.press('Escape')
 	await expect(tooltip).toBeHidden()
 	await expect(notice(page)).toBeVisible()
-	await page.keyboard.press('Escape')
+	expect(await storedBy(page, () => page.keyboard.press('Escape'))).toBe('9.4.0')
 
 	await expect(notice(page)).toHaveCount(0)
 	expect(await row.boundingBox()).toEqual(before)
 	expect(await page.evaluate(() => document.activeElement?.classList.contains('folders-screen'))).toBe(true)
-	await expect.poll(() => seenOf(page)).toBe('9.4.0')
 })
 
 for (const scheme of SCHEMES) {
