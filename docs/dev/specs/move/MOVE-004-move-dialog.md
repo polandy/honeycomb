@@ -482,7 +482,8 @@ trash bin refuses (`409`, a *Replace* with the trash bin off) says the trash bin
 - **When** the user taps *Retry* and the new listing no longer holds its photo files, or only some
   of them with no new photo file beside them
 - **Then** it is sent again to the same names: the server finds each file by its id and answers
-  `moved` for one already in place (MOVE-002.6), so it counts as moved and leaves the grid; a photo
+  `moved` for one already in place (MOVE-002.6), so it is reported as moved and leaves the grid, while
+  the statistics count it no second time (STATS-001.102); a photo
   file that is really gone is answered `notFound`. Beside a new photo file the picture stays as
   `changed` (.43); where the folder cannot be listed it keeps "No answer in time: it may have moved
   on the server". A new move plans its names anew and does not send such a picture (.43)

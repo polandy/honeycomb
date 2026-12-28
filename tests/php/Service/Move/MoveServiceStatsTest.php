@@ -71,6 +71,28 @@ final class MoveServiceStatsTest extends TestCase {
 		$this->assertSame(['pictures_moved' => 2], $this->counted());
 	}
 
+	// spec: STATS-001.102
+	public function testSendingAMovedPictureAgainCountsNothing(): void {
+		$service = $this->service();
+		$picture = [[self::to(1, '/Out/A.RAF'), self::to(2, '/Out/A.JPG')]];
+		$service->move($this->treeUser(), $picture);
+
+		$results = $service->move($this->treeUser(), $picture);
+
+		$this->assertSame(['moved', 'moved'], array_map(static fn (array $outcome): string => $outcome['result']->value, $results[0]));
+		$this->assertSame(['pictures_moved' => 1], $this->counted());
+	}
+
+	// spec: STATS-001.102
+	public function testCountsAPictureWithOnlySomeFilesAlreadyInPlace(): void {
+		$service = $this->service();
+		$service->move($this->treeUser(), [[self::to(4, '/Out/C.RAF')]]);
+
+		$service->move($this->treeUser(), [[self::to(4, '/Out/C.RAF'), self::to(5, '/Out/C.JPG')]]);
+
+		$this->assertSame(['pictures_moved' => 2], $this->counted());
+	}
+
 	// spec: STATS-001.7
 	public function testAFailedCountLeavesTheMoveAndItsAnswerAsTheyAre(): void {
 		$service = $this->service();
