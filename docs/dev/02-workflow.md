@@ -291,10 +291,11 @@ during a task becomes an issue as above.
   dependency-bump lockfile conflict, one Psalm. Green e2e jobs on 5 shards (eight
   since 2026-12-14, to shorten the PR gate): median 7.8 min,
   p90 11.9 min, max 17.1 min against the 20 min limit (3 shards: median 12.2 min, max 19.9 min).
-  The limit and the shard count change only from this measured runtime, never to cover a red
-  test. On main (both Nextcloud versions) eight shards ran 16 to 18 min; shard 6 of the newest
-  one hit the 20 min limit on 2026-12-21, so the e2e ran on ten shards (about 680 s of specs each),
-  and since 2026-12-22 on 16 (about 430 s each), two per runner.
+  The limit, since 2026-12-28 on the test step ([`ci.md`](ci.md)), and the shard count change only
+  from this measured runtime, never to cover a red test. On main (both Nextcloud versions) eight
+  shards ran 16 to 18 min; shard 6 of the newest one hit the 20 min limit on 2026-12-21, so the e2e
+  ran on ten shards (about 680 s of specs each), and since 2026-12-22 on 16 (about 430 s each), two
+  per runner.
 - No container leaves a root-owned file in a worktree, which no one but root could delete. A
   `docker run` that mounts the checkout passes `--user "$(id -u):$(id -g)"`, or carries a
   `# docker-user-exempt: <why>` line when it needs root inside (Nextcloud) and mounts read-only
