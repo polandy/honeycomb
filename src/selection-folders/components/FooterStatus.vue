@@ -72,7 +72,7 @@ watch(running, () => (showDetails.value = false))
 		</div>
 		<div class="footer-status__action">
 			<BusyButton
-				v-if="running"
+				v-if="running && !(props.run!.paused && props.run!.direct !== null)"
 				:busyLabel="stoppingText()"
 				:busy="props.run!.state === 'stopping'"
 				v-bind="tip(t('honeycomb', 'Stop'))"

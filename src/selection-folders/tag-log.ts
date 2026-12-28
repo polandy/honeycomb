@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { FolderPreview } from './preview-model.ts'
-import type { TagLogEntry, TagRun } from './selection-folders-api.ts'
+import type { TagRun } from './tag-run-api.ts'
 
 import { TAGGED, TRASHED } from './tag-actions.ts'
 import { tagPlan } from './tag-plan.ts'
@@ -10,7 +10,7 @@ import { tagPlan } from './tag-plan.ts'
 export interface Step1Misses {
 	/** The originals whose tag failed in step 1. */
 	readonly failed: ReadonlySet<number>
-	/** The photos an error kept step 1 from handling, as `logKey`, also when the log names them already (SELFOLDERS-005.15). */
+	/** The photos step 1 logged but did not write, as `logKey` (SELFOLDERS-005.15). */
 	readonly unreached: ReadonlySet<string>
 }
 
@@ -98,14 +98,7 @@ export function step1Ended(preview: FolderPreview, log: TagRun | null, { failed,
 			})
 }
 
-/** The log with the rows the server just recorded, under the run that recorded them. */
-export function withRecorded(log: TagRun | null, answer: TagRun): TagRun {
-	return { ...answer, entries: [...(log?.entries ?? []), ...answer.entries] }
-}
-
-/** The log without the tag entries the server just marked removed. */
-export function withoutRemoved(log: TagRun | null, answer: TagRun): TagRun {
-	const removed = new Set(answer.entries.map((entry) => logKey(entry.folderId, entry.fileId)))
-	const stays = (entry: TagLogEntry) => entry.action !== TAGGED || !removed.has(logKey(entry.folderId, entry.fileId))
-	return { ...answer, entries: (log?.entries ?? []).filter(stays) }
+/** The photos *Remove these tags* takes tags off: those with an open tag entry of a ticked folder (SELFOLDERS-004.7). */
+export function removablePhotos(log: TagRun | null, ticked: ReadonlySet<number>): number {
+	return new Set((log?.entries ?? []).filter((entry) => entry.action === TAGGED && entry.removedAt === null && ticked.has(entry.folderId)).map((entry) => entry.fileId)).size
 }

@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 honeycomb contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { FolderPreview } from './preview-model.ts'
-import type { TagRun } from './selection-folders-api.ts'
+import type { TagRun } from './tag-run-api.ts'
 import type { Step1Facts, TrashLines } from './trash-plan.ts'
 
 import { TRASHED } from './tag-actions.ts'

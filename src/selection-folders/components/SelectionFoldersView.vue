@@ -23,14 +23,17 @@ import StepFooter from './StepFooter.vue'
 import TagConfirm from './TagConfirm.vue'
 import TrashConfirm from './TrashConfirm.vue'
 import TripMoveConfirm from './TripMoveConfirm.vue'
+import { errorCodeOf } from '../../api/core.ts'
 import { logger } from '../../shared/logger.ts'
 import { blockedTip, tip } from '../../shared/tooltip-flow.ts'
 import { folderState, resolvedIds, resultCard } from '../folder-state.ts'
 import { nextStepText, restingText, useFooterRun } from '../footer-status.ts'
 import { previewOf, withFolder, withPairFlags } from '../preview-model.ts'
 import { noTagsToRemoveText, stillRunningText } from '../selection-folders-step-text.ts'
+import { tagDuringTagRunText } from '../selection-folders-tag-run-text.ts'
 import { backText, chooseFoldersText, introText, keepCullingText, latestFailedText, notSavedText, pageTitle, removeTagsText, scanAgainText, scannedText, tryAgainText } from '../selection-folders-text.ts'
 import { tagPlan } from '../tag-plan.ts'
+import { TAG_RUN_ON } from '../tag-run-api.ts'
 import { step2Unlocked, trashPlan } from '../trash-plan.ts'
 import { useTripMove } from '../trip-move-flow.ts'
 import { useTitleFocus } from '../use-title-focus.ts'
@@ -61,14 +64,17 @@ watch(() => props.module.focusId.value, (id) => {
 /** The scope screen has read its candidates and placed the focus of a start. */
 const scopeStarted = ref(false)
 watch(() => props.module.scopeStart.value, () => (scopeStarted.value = false))
-const notSaved = ref(false)
+/** Why the last change was not kept, null when it was. */
+const notSaved = ref<string | null>(null)
 const confirming = ref(false)
 const confirmingTrash = ref(false)
 const stayedOnly = ref(false)
 /** The folder the user is asked to move to the trash bin, empty. */
 const removing = ref<number | null>(null)
 
-const active = computed(() => ['running', 'pausing', 'paused', 'stopping'].includes(scan.status.value))
+/** The states of a server run that is on, paused included. */
+const GOING: readonly string[] = ['running', 'pausing', 'paused', 'stopping']
+const active = computed(() => GOING.includes(scan.status.value))
 const preview = computed(() => (scan.latest.value === null ? null : previewOf(scan.latest.value)))
 const folders = computed(() => preview.value?.folders ?? [])
 const showSkeleton = computed(() => scan.load.value === 'loading' && scan.latest.value === null && !active.value)
@@ -78,7 +84,7 @@ const showScope = computed(() => !active.value && (choosing.value || !hasScan.va
 const scopeSettled = computed(() => !showScope.value || props.module.scopeStart.value === null || scopeStarted.value || scan.loadFailed.value)
 const settled = computed(() => scan.load.value !== 'loading' && !props.module.handingOff.value && !titleFocus.pending.value && scopeSettled.value)
 const plan = computed(() => tagPlan(folders.value))
-const taggingBusy = computed(() => tagging.status.value === 'running' || tagging.status.value === 'stopping')
+const taggingBusy = computed(() => GOING.includes(tagging.status.value))
 const trashBusy = computed(() => trashing.status.value === 'running' || trashing.status.value === 'stopping')
 const trashList = computed(() => trashPlan(folders.value, tagging.run.value, facts.value))
 const unlocked = computed(() => step2Unlocked(folders.value, tagging.run.value, active.value || taggingBusy.value, facts.value))
@@ -161,14 +167,14 @@ const logSaveError = (error: unknown) => logger.error('Could not save the select
 
 /** Shows a change at once and keeps it on the server; a failed save takes it back (F0). */
 async function saved(apply: () => void, undo: () => void, save: () => Promise<void>) {
-	notSaved.value = false
+	notSaved.value = null
 	apply()
 	try {
 		await save()
 	} catch (error) {
 		logSaveError(error)
 		undo()
-		notSaved.value = true
+		notSaved.value = errorCodeOf(error) === TAG_RUN_ON ? tagDuringTagRunText() : notSavedText()
 	}
 }
 
@@ -206,8 +212,8 @@ function folderChange(folderId: number, changes: FolderChanges) {
 			<p class="selection-folders__intro">
 				{{ introText() }}
 			</p>
-			<NcNoteCard v-if="notSaved" type="error">
-				{{ notSavedText() }}
+			<NcNoteCard v-if="notSaved !== null" type="error">
+				{{ notSaved }}
 			</NcNoteCard>
 			<ul
 				v-if="showSkeleton"

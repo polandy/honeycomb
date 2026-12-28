@@ -25,7 +25,7 @@ function moved(before: ScanStatus, after: ScanStatus): boolean {
 }
 
 /** The user's scan, which runs on the server, with its result (SELFOLDERS-002.14 to 002.16, ADR 0133). */
-export function useSelectionFolderScan(api: ScanApi, onError: (error: unknown) => void, onUnsent: (kind: RunAsk) => void, onRefused: (error: unknown) => void = () => undefined) {
+export function useSelectionFolderScan(api: ScanApi, onError: (error: unknown) => void, onUnsent: (kind: RunAsk, error: unknown) => void, onRefused: (error: unknown) => boolean = () => false) {
 	const latest = shallowRef<LatestScan | null>(null)
 	const load = ref<LoadState>('loading')
 	let reads = 0
@@ -39,7 +39,7 @@ export function useSelectionFolderScan(api: ScanApi, onError: (error: unknown) =
 		ended: (scan) => (scan === null ? reload() : refresh()),
 		// A page that showed no scan yet reads the result when the user opens it.
 		found: (now, before) => ((before !== null || latest.value !== null) && !hasRead(now) ? refresh() : Promise.resolve()),
-		gone: async (): Promise<ScanStatus | null> => (latest.value === null ? scan.value : (await readLatest()).scan),
+		gone: async (): Promise<ScanStatus | null> => (latest.value === null ? run.current.value : (await readLatest()).scan),
 	}, onError, onUnsent)
 	const { current: scan, status, broken } = run
 
@@ -94,7 +94,7 @@ export function useSelectionFolderScan(api: ScanApi, onError: (error: unknown) =
 		}
 	}
 
-	/** Starts a scan of the folders; while one runs the page stays with it. */
+	/** Starts a scan of the folders; while one runs the page stays with it. Answers false when the server refused it and the user was told why. */
 	const start = (folderIds: readonly number[]) => run.start(() => api.start(folderIds), refresh, onRefused)
 
 	/** The run in the job list, null without one. */

@@ -358,6 +358,8 @@ export function tagFailureText(reason: TagFailureReason): string {
 			return t('honeycomb', 'no longer in your files; scan again')
 		case TAG_FAILURE.UNLISTED:
 			return t('honeycomb', 'its folder cannot be read')
+		case TAG_FAILURE.UNSAFE:
+			return t('honeycomb', 'its sidecar cannot be changed safely')
 		default:
 			return t('honeycomb', 'could not be saved')
 	}

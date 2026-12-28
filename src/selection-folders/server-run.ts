@@ -7,6 +7,7 @@ import type { BreakReason, RunAsk, Trouble } from './scan-break.ts'
 import { computed, ref, shallowRef } from 'vue'
 import { JOB_STATUS } from '../shared/feedback.ts'
 import { BREAK, RUN_ASK, TROUBLE } from './scan-break.ts'
+import { IDLE } from './tag-actions.ts'
 
 /** The server calls that move a run on and steer it, and the wait between two of them. */
 export interface ServerRunApi<Run> {
@@ -47,7 +48,7 @@ const MAX_FAILURES = 3
 const GOING: readonly JobStatus[] = ['running', 'pausing', 'paused', 'stopping']
 
 /** A run that works on the server: the page moves it on while open, shows it and asks it to pause, resume or stop (ADR 0133). */
-export function useServerRun<Run extends { readonly state: JobStatus }>(api: ServerRunApi<Run>, kind: ServerRunKind<Run>, onError: (error: unknown) => void, onUnsent: (ask: RunAsk) => void) {
+export function useServerRun<Run extends { readonly state: JobStatus }>(api: ServerRunApi<Run>, kind: ServerRunKind<Run>, onError: (error: unknown) => void, onUnsent: (ask: RunAsk, error: unknown) => void) {
 	const current = shallowRef<Run | null>(null)
 	/** Whether the run has its row in the job list; an ended one until *Dismiss*. */
 	const listed = ref(false)
@@ -63,11 +64,11 @@ export function useServerRun<Run extends { readonly state: JobStatus }>(api: Ser
 	let lastAsk: Promise<void> = Promise.resolve()
 	let wake: () => void = () => undefined
 
-	const status = computed<'idle' | JobStatus>(() => {
+	const status = computed<typeof IDLE | JobStatus>(() => {
 		if (trouble.value !== null) {
 			return JOB_STATUS.FAILED
 		}
-		return listed.value ? asked.value ?? current.value?.state ?? 'idle' : 'idle'
+		return listed.value ? asked.value ?? current.value?.state ?? IDLE : IDLE
 	})
 	/** Why an unfinished run does not go on, so the page offers *Resume*; null while it runs or once it ended. */
 	const broken = computed<BreakReason | null>(() => {
@@ -79,7 +80,7 @@ export function useServerRun<Run extends { readonly state: JobStatus }>(api: Ser
 
 	/** Whether the run is on, paused included. */
 	function isGoing(): boolean {
-		return status.value !== 'idle' && GOING.includes(status.value)
+		return status.value !== IDLE && GOING.includes(status.value)
 	}
 
 	/** Shows what the server says of the run. */
@@ -202,11 +203,12 @@ export function useServerRun<Run extends { readonly state: JobStatus }>(api: Ser
 		}
 	}
 
-	/** Sends a start and goes along with the run it answers to its end; `begun` runs once it is on. Does nothing while the page is at one; a start that fails is told by `refused`. */
-	async function start(send: () => Promise<Run>, begun: () => Promise<void> = async () => undefined, refused: (error: unknown) => void = () => undefined) {
+	/** Sends a start and goes along with the run it answers to its end; `begun` runs once it is on. Does nothing while the page is at one; a start that fails shows as failed, unless `refused` told the user why; it answers false then. */
+	async function start(send: () => Promise<Run>, begun: () => Promise<void> = async () => undefined, refused: (error: unknown) => boolean = () => false): Promise<boolean> {
 		if (busy) {
-			return
+			return true
 		}
+		const before = { listed: listed.value, trouble: trouble.value }
 		busy = true
 		starting = true
 		const seen = ++asks
@@ -224,20 +226,25 @@ export function useServerRun<Run extends { readonly state: JobStatus }>(api: Ser
 			asked.value = null
 			trouble.value = TROUBLE.START
 			onError(error)
-			refused(error)
-			return
+			const told = refused(error)
+			if (told) {
+				listed.value = before.listed
+				trouble.value = before.trouble
+			}
+			return !told
 		} finally {
 			starting = false
 			busy = false
 		}
 		const running = follow()
 		await Promise.all([running, begun()])
+		return true
 	}
 
 	/** Tells that a request of the user did not get through. */
 	function unsent(ask: RunAsk, error: unknown) {
 		onError(error)
-		onUnsent(ask)
+		onUnsent(ask, error)
 	}
 
 	/** Whether there is a run to ask something of, one being started too. */
@@ -287,7 +294,7 @@ export function useServerRun<Run extends { readonly state: JobStatus }>(api: Ser
 
 	/** Takes the ended run off the job list, on every device. */
 	function dismiss() {
-		if (status.value !== 'idle' && !isGoing()) {
+		if (status.value !== IDLE && !isGoing()) {
 			asks++
 			listed.value = false
 			trouble.value = null

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { Ref } from 'vue'
 import type { FolderPreview } from './preview-model.ts'
-import type { TagRun } from './selection-folders-api.ts'
+import type { TagRun } from './tag-run-api.ts'
 import type { FolderNames } from './taken-names.ts'
 import type { MovePhoto } from './trip-move-plan.ts'
 
