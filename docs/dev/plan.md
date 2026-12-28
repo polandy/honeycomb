@@ -24,7 +24,7 @@ The answers go into ADRs and into this file; the question markers disappear from
 2026-11-10, and the mockup follows the answers. From here the mockup is frozen (ADR 0003); a UI
 change that departs from it needs an owner decision.
 
-Brand assets (proposal B, see `TODO.md`) are made alongside, because M1 needs the app icon.
+Brand assets (proposal B) are made alongside, because M1 needs the app icon.
 
 ### M1 – App skeleton, thin listing backend, pairing in TypeScript
 
@@ -148,8 +148,8 @@ model and the pull request order are in ADR 0032.
 sidecars, while the flag and *Keep RAW* live per picture in `honeycomb_decisions`, the same for every
 user, and reach the sidecars only through *Write picks/rejects to XMP*. A picture is rateable or
 read only, by the folder's UPDATE and CREATE; the switch, the shared-folder confirmation, the
-migration XMP-007 and the legacy tables go. Eight pull requests, ordered in ADR 0040 and
-`TODO.md`; PR 5 to 8 ship in one release.
+migration XMP-007 and the legacy tables go. Eight pull requests, ordered in ADR 0040;
+PR 5 to 8 ship in one release.
 
 ### M9 – Statistics
 
@@ -180,19 +180,22 @@ behaviour is in the specs IMMICH-001 to IMMICH-004.
 read-only keys.
 
 **Roadmap (accepted 2026-12-05, ADR 0077).** The owner decided on
-2026-12-02 that Immich is a growing source. Order: the open Immich UI work (`TODO.md`), then
+2026-12-02 that Immich is a growing source. Order: the open Immich UI work, then
 Phase 2 write (IMMICH-004), then Immich albums (scope, list and *Folders* rows, a per-user
 done status in a new table), then the kinds *Screenshots* and *Messenger images* by a server-side
 classification job.
 
 **Immich growth plan (2026-12-05).** The sequence, with what each step waits for:
 
-1. **PR 10c UI** (`TODO.md`) and **the Phase 1 hand test** (passed 2026-12-07, owner): first;
+1. **PR 10c UI** and **the Phase 1 hand test** (passed 2026-12-07, owner): first;
    nothing below changes their screens.
 2. **Phase 2 write** (IMMICH-004, PR 13): second; it works per asset, so albums come after it.
-3. **Growth 1 to 4** (`TODO.md`): `albumId` through the code, the album list and picker, album
+3. **Growth 1 to 4**: `albumId` through the code, the album list and picker, album
    rows in *Folders* with `honeycomb_album_done`, then the classification job and the two kinds.
    One pull request each, in this order.
+
+Still open of this plan (`TODO.md`): growth 4, and *Mark done* / *Reopen* with the albums-done
+count in the Immich source list.
 
 The owner signed off the list below on 2026-12-07: ADR 0077, IMMICH-005 (albums), IMMICH-006
 (kinds), the mockup `docs/dev/mockup/immich/index.html` and the amendment of ADR 0044. The growth
@@ -857,7 +860,7 @@ and the loupe's title row, on the key `M` (dialog and summary: MOVE-004).
    *Move filtered* while a filter is on). Always the whole picture: RAW member, rendered member
    and sidecars. All files of a picture get the same new base name. *Move all* moves every
    picture of the folder set, and a `{job}` token names the shoot with a job code typed when the
-   move starts (ADR 0063, MOVE-005, steps in `TODO.md`).
+   move starts (ADR 0063, MOVE-005).
 2. **Where to.** A target folder chosen with a folder picker. Favourite targets (★, set by the
    user) and the 5 most recent targets are one-tap chips, and keys `1`–`9` in the dialog.
 3. **On the server.** The move runs through `OCP\Files` (`Node::move()`). On the same storage it
