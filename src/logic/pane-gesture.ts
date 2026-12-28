@@ -8,10 +8,10 @@ import { doubleTaps } from './double-tap.ts'
 const CLICK_SLOP = 4
 
 /** What a pointer gesture on a compare pane does. */
-export type PaneAction
-	= | { readonly kind: 'toggle', readonly point: Point }
-		| { readonly kind: 'pan', readonly dx: number, readonly dy: number }
-		| { readonly kind: 'pinch', readonly centre: Point, readonly factor: number, readonly dx: number, readonly dy: number }
+export type PaneAction =
+	| { readonly kind: 'toggle', readonly point: Point }
+	| { readonly kind: 'pan', readonly dx: number, readonly dy: number }
+	| { readonly kind: 'pinch', readonly centre: Point, readonly factor: number, readonly dx: number, readonly dy: number }
 
 /** A pointer that is down: where it went down, where it last moved, and whether it dragged. */
 interface Tracked {

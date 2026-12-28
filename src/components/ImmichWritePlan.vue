@@ -43,7 +43,7 @@ const strips = computed(() => props.plan.counts.assets > WRITE_BLOCK ? NO_STRIPS
 			<h3>{{ countHeadings.rejects(props.plan.counts.rejects) }}</h3>
 			<NcRadioGroup
 				:label="t('honeycomb', 'Rejected photos become')"
-				labelHidden
+				hideLabel
 				:modelValue="props.plan.rejectAs"
 				@update:modelValue="emit('rejectAs', $event as RejectAs)">
 				<NcRadioGroupButton
@@ -86,7 +86,7 @@ const strips = computed(() => props.plan.counts.assets > WRITE_BLOCK ? NO_STRIPS
 					<NcRadioGroup
 						v-if="conflict.kind === 'rating'"
 						:label="t('honeycomb', 'Which rating to keep')"
-						labelHidden
+						hideLabel
 						:modelValue="props.ratingChoices.get(conflict.assetId) ?? 'honeycomb'"
 						@update:modelValue="emit('rating', conflict.assetId, $event as RatingChoice)">
 						<NcRadioGroupButton
@@ -99,7 +99,7 @@ const strips = computed(() => props.plan.counts.assets > WRITE_BLOCK ? NO_STRIPS
 					<NcRadioGroup
 						v-else-if="conflict.kind === 'shared'"
 						:label="t('honeycomb', 'What the shared photo becomes')"
-						labelHidden
+						hideLabel
 						:modelValue="props.sharedChoices.get(conflict.assetId) ?? 'trash'"
 						@update:modelValue="emit('shared', conflict.assetId, $event as SharedChoice)">
 						<NcRadioGroupButton

@@ -6,11 +6,11 @@ import type { Filters, RatingComparison } from './picture-filter.ts'
 import { activeFilterCount, isDefaultFlags } from './picture-filter.ts'
 
 /** Where a tap on a segment of the loupe's context line leads (LOUPE-001.41). */
-export type ContextTarget
-	= | { readonly kind: 'folder', readonly path: string }
-		| { readonly kind: 'library' }
-		| { readonly kind: 'grid' }
-		| { readonly kind: 'year', readonly year: number }
+export type ContextTarget =
+	| { readonly kind: 'folder', readonly path: string }
+	| { readonly kind: 'library' }
+	| { readonly kind: 'grid' }
+	| { readonly kind: 'year', readonly year: number }
 
 /** One segment of the context line; `to` is null where a tap leads nowhere. */
 export interface ContextSegment {
@@ -31,10 +31,10 @@ export interface MiddleCut {
 }
 
 /** The cull's active filter as the line names it: the flags, the rating, or how many filters. */
-export type CullFilterName
-	= | { readonly kind: 'flags', readonly flags: readonly Flag[] }
-		| { readonly kind: 'rating', readonly rating: number, readonly comparison: RatingComparison }
-		| { readonly kind: 'count', readonly count: number }
+export type CullFilterName =
+	| { readonly kind: 'flags', readonly flags: readonly Flag[] }
+	| { readonly kind: 'rating', readonly rating: number, readonly comparison: RatingComparison }
+	| { readonly kind: 'count', readonly count: number }
 
 /** The flags in the flag filter's order. */
 const FLAG_ORDER: readonly Flag[] = ['picked', 'unflagged', 'rejected']

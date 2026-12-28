@@ -58,20 +58,20 @@ export const DEFAULT_SWIPES: SwipeSetting = { up: 'picked', down: 'rejected' }
 export const NO_SWIPES: SwipeSetting = { up: null, down: null }
 
 /** What a gesture asks the loupe to do. */
-export type GestureAction
-	= | { readonly kind: 'page', readonly step: -1 | 1 }
-		| { readonly kind: 'overlays' }
-		| { readonly kind: 'chrome-free' }
-		| { readonly kind: 'drag', readonly dx: number }
-		| { readonly kind: 'settle' }
-		| { readonly kind: 'lift', readonly dy: number, readonly swipe: SwipeDirection | null }
-		| { readonly kind: 'swipe', readonly direction: SwipeDirection }
-		| { readonly kind: 'pan-start' }
-		| { readonly kind: 'pan', readonly dx: number, readonly dy: number }
-		| { readonly kind: 'pinch-start', readonly centre: PinchCentre }
-		| { readonly kind: 'pinch', readonly centre: PinchCentre }
-		| { readonly kind: 'pinch-end' }
-		| { readonly kind: 'two-finger-tap' }
+export type GestureAction =
+	| { readonly kind: 'page', readonly step: -1 | 1 }
+	| { readonly kind: 'overlays' }
+	| { readonly kind: 'chrome-free' }
+	| { readonly kind: 'drag', readonly dx: number }
+	| { readonly kind: 'settle' }
+	| { readonly kind: 'lift', readonly dy: number, readonly swipe: SwipeDirection | null }
+	| { readonly kind: 'swipe', readonly direction: SwipeDirection }
+	| { readonly kind: 'pan-start' }
+	| { readonly kind: 'pan', readonly dx: number, readonly dy: number }
+	| { readonly kind: 'pinch-start', readonly centre: PinchCentre }
+	| { readonly kind: 'pinch', readonly centre: PinchCentre }
+	| { readonly kind: 'pinch-end' }
+	| { readonly kind: 'two-finger-tap' }
 
 /** The zone a tap at `fraction` of the stage width falls in: previous, middle or next. */
 export function tapZone(fraction: number, zoomed: boolean, type: GesturePointer['type']): -1 | 0 | 1 {

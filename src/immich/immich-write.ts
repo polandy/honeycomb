@@ -24,13 +24,13 @@ export interface ImmichWriteApi {
 }
 
 /** Where the dialog is: closed, checking, Immich not answering, ready, writing or showing the result. */
-export type WriteStep
-	= | { readonly kind: 'closed' }
-		| { readonly kind: 'checking', readonly progress: SendProgress | null }
-		| { readonly kind: 'down' }
-		| { readonly kind: 'ready' }
-		| { readonly kind: 'writing', readonly progress: SendProgress }
-		| { readonly kind: 'finished', readonly tally: WriteTally }
+export type WriteStep =
+	| { readonly kind: 'closed' }
+	| { readonly kind: 'checking', readonly progress: SendProgress | null }
+	| { readonly kind: 'down' }
+	| { readonly kind: 'ready' }
+	| { readonly kind: 'writing', readonly progress: SendProgress }
+	| { readonly kind: 'finished', readonly tally: WriteTally }
 
 const CLOSED: WriteStep = { kind: 'closed' }
 // The error of a result whose request met Immich's 403, the key lacking the scope.

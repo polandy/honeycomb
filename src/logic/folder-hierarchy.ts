@@ -45,9 +45,9 @@ export interface Level {
 }
 
 /** One crumb: a level, or the gap "…" standing for the levels between. */
-export type Crumb
-	= | ({ readonly kind: 'level' } & Level)
-		| { readonly kind: 'gap', readonly levels: readonly Level[] }
+export type Crumb =
+	| ({ readonly kind: 'level' } & Level)
+	| { readonly kind: 'gap', readonly levels: readonly Level[] }
 
 /** How many pictures stand for a row, as on the server (FOLDERS-005.18). */
 const PREVIEW_COUNT = 3

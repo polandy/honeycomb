@@ -24,17 +24,17 @@ export interface HotkeyState {
 export type HotkeyIntent = DecisionIntent | { readonly kind: 'ratingStep', readonly step: 1 | -1 }
 
 /** The keys that act without deciding. */
-export type HotkeyCommand
-	= | 'previous' | 'next' | 'up' | 'down' | 'first' | 'last'
-		| 'grid' | 'loupe' | 'zoom' | 'zoom-in' | 'zoom-out' | 'fullscreen' | 'header' | 'info' | 'close' | 'flag-buttons'
-		| 'filter-bar' | 'filters-off' | 'search' | 'select-all' | 'select-none'
-		| 'toggle-view' | 'undo' | 'redo' | 'shortcuts' | 'delete' | 'move' | 'copy' | 'download' | 'review-rejects' | 'compare' | 'lookalikes' | 'pick-rest' | 'tag' | 'file-names'
-		| 'rotate-left' | 'rotate-right' | 'previous-series' | 'next-series' | 'previous-folder' | 'next-folder' | 'done-next-folder' | 'edit' | 'copy-settings' | 'paste-settings' | 'export' | 'info-overlay'
+export type HotkeyCommand =
+	| 'previous' | 'next' | 'up' | 'down' | 'first' | 'last'
+	| 'grid' | 'loupe' | 'zoom' | 'zoom-in' | 'zoom-out' | 'fullscreen' | 'header' | 'info' | 'close' | 'flag-buttons'
+	| 'filter-bar' | 'filters-off' | 'search' | 'select-all' | 'select-none'
+	| 'toggle-view' | 'undo' | 'redo' | 'shortcuts' | 'delete' | 'move' | 'copy' | 'download' | 'review-rejects' | 'compare' | 'lookalikes' | 'pick-rest' | 'tag' | 'file-names'
+	| 'rotate-left' | 'rotate-right' | 'previous-series' | 'next-series' | 'previous-folder' | 'next-folder' | 'done-next-folder' | 'edit' | 'copy-settings' | 'paste-settings' | 'export' | 'info-overlay'
 
 /** What a key does: decide (and maybe go to the next photo) or run a command. */
-export type HotkeyAction
-	= | { readonly kind: 'decide', readonly intent: HotkeyIntent, readonly advance: boolean }
-		| { readonly kind: HotkeyCommand }
+export type HotkeyAction =
+	| { readonly kind: 'decide', readonly intent: HotkeyIntent, readonly advance: boolean }
+	| { readonly kind: HotkeyCommand }
 
 /** The groups of the shortcut sheet, in its order. */
 export type KeymapGroup = 'flags' | 'rating' | 'views' | 'edit' | 'filter' | 'undo' | 'vi'

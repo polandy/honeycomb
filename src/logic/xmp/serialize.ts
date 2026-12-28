@@ -6,10 +6,10 @@ import { PROPERTY } from './fields.ts'
 import { NAMESPACE, PREFERRED_PREFIXES, textNode, XmpError, xmpKey, xmpName } from './model.ts'
 
 /** A start tag; `End` closes the latest open one, and a start directly followed by it is written empty. */
-type XmlEvent
-	= | { readonly kind: 'start', readonly name: string, readonly attributes: readonly (readonly [string, string])[] }
-		| { readonly kind: 'end' }
-		| { readonly kind: 'text', readonly text: string }
+type XmlEvent =
+	| { readonly kind: 'start', readonly name: string, readonly attributes: readonly (readonly [string, string])[] }
+	| { readonly kind: 'end' }
+	| { readonly kind: 'text', readonly text: string }
 
 const INDENT = '  '
 const STRUCTURE_PREFIXES = ['x', 'rdf']

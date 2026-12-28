@@ -65,11 +65,11 @@ export interface WriteChoices {
 }
 
 /** What the dialog lists before writing (IMMICH-004.7, .8, .9 and the stack top). */
-export type WriteConflict
-	= | { readonly kind: 'rating', readonly assetId: string, readonly immichRating: number | null, readonly honeycombRating: number }
-		| { readonly kind: 'shared', readonly assetId: string, readonly album: SharedAlbum }
-		| { readonly kind: 'trashed', readonly assetId: string }
-		| { readonly kind: 'stack', readonly assetId: string, readonly stackSize: number }
+export type WriteConflict =
+	| { readonly kind: 'rating', readonly assetId: string, readonly immichRating: number | null, readonly honeycombRating: number }
+	| { readonly kind: 'shared', readonly assetId: string, readonly album: SharedAlbum }
+	| { readonly kind: 'trashed', readonly assetId: string }
+	| { readonly kind: 'stack', readonly assetId: string, readonly stackSize: number }
 
 /** The fields one asset's write sets in Immich; `restore` takes it out of the trash bin. */
 export interface AssetChange {

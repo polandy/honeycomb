@@ -3,19 +3,19 @@
 import { isAllowedCharacter } from './sanitise.ts'
 
 /** Why a name template is refused; the settings word it. */
-export type TemplateProblem
-	= | 'whitespace' | 'character' | 'unclosed-token' | 'unknown-token' | 'modifier' | 'number-digits' | 'date-format'
-		| 'leading-slash' | 'empty-folder' | 'dot-folder' | 'no-extension' | 'empty-name'
+export type TemplateProblem =
+	| 'whitespace' | 'character' | 'unclosed-token' | 'unknown-token' | 'modifier' | 'number-digits' | 'date-format'
+	| 'leading-slash' | 'empty-folder' | 'dot-folder' | 'no-extension' | 'empty-name'
 
 /** How a token's value is cased after sanitising. */
 export type LetterCase = 'as-is' | 'lower' | 'upper'
 
 /** Literal text or one token of a folder or file name. */
-export type TemplatePart
-	= | { readonly kind: 'literal', readonly text: string }
-		| { readonly kind: 'date', readonly format: string, readonly letterCase: LetterCase }
-		| { readonly kind: 'number' | 'seq', readonly digits: number | null }
-		| { readonly kind: 'name' | 'ext' | 'camera' | 'make' | 'job', readonly letterCase: LetterCase }
+export type TemplatePart =
+	| { readonly kind: 'literal', readonly text: string }
+	| { readonly kind: 'date', readonly format: string, readonly letterCase: LetterCase }
+	| { readonly kind: 'number' | 'seq', readonly digits: number | null }
+	| { readonly kind: 'name' | 'ext' | 'camera' | 'make' | 'job', readonly letterCase: LetterCase }
 
 /** A valid template: its folders, the file name before the final `.{ext}` and that extension's case. */
 export interface NameTemplate {
@@ -25,9 +25,9 @@ export interface NameTemplate {
 }
 
 /** A template, or its first problem and that problem's column (from 1). */
-export type ParsedTemplate
-	= | { readonly ok: true, readonly template: NameTemplate }
-		| { readonly ok: false, readonly problem: TemplateProblem, readonly column: number }
+export type ParsedTemplate =
+	| { readonly ok: true, readonly template: NameTemplate }
+	| { readonly ok: false, readonly problem: TemplateProblem, readonly column: number }
 
 type Refusal = Extract<ParsedTemplate, { ok: false }>
 

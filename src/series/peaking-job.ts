@@ -20,10 +20,10 @@ export interface PeakingRequest {
 }
 
 /** The worker's answer: the edge mask and sharpness, a skip with the preview's pixels, or the error, for the log. */
-export type PeakingAnswer
-	= | { readonly id: number, readonly result: 'measured', readonly mask: EdgeMask, readonly sharpness: number }
-		| { readonly id: number, readonly result: 'skipped', readonly pixels: number }
-		| { readonly id: number, readonly result: 'failed', readonly error: unknown }
+export type PeakingAnswer =
+	| { readonly id: number, readonly result: 'measured', readonly mask: EdgeMask, readonly sharpness: number }
+	| { readonly id: number, readonly result: 'skipped', readonly pixels: number }
+	| { readonly id: number, readonly result: 'failed', readonly error: unknown }
 
 /** A decoded photo the worker draws from and closes once it is no longer kept. */
 export interface PeakingBitmap {

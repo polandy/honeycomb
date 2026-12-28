@@ -18,10 +18,10 @@ export interface GridLayoutInput {
 }
 
 /** A group's header, one row of its square tiles, each with its name bar, or one of its placeholders; `first` counts pictures across groups. */
-export type GridRow
-	= | { readonly kind: 'header', readonly group: number, readonly top: number, readonly height: number }
-		| { readonly kind: 'tiles', readonly group: number, readonly first: number, readonly count: number, readonly top: number, readonly height: number }
-		| { readonly kind: 'pending', readonly group: number, readonly first: number, readonly count: number, readonly top: number, readonly height: number }
+export type GridRow =
+	| { readonly kind: 'header', readonly group: number, readonly top: number, readonly height: number }
+	| { readonly kind: 'tiles', readonly group: number, readonly first: number, readonly count: number, readonly top: number, readonly height: number }
+	| { readonly kind: 'pending', readonly group: number, readonly first: number, readonly count: number, readonly top: number, readonly height: number }
 
 /** The rows of a virtual-scrolling grid, ordered by `top`. */
 export interface GridLayout {

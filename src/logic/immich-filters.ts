@@ -7,11 +7,11 @@ import type { DecisionFilters, RatingComparison } from './picture-filter.ts'
 import { DEFAULT_FILTERS } from './picture-filter.ts'
 
 /** A choice of the time filter; `month` counts from 1. */
-export type TimeOption
-	= | { readonly kind: 'last-7-days' }
-		| { readonly kind: 'year', readonly year: number }
-		| { readonly kind: 'month', readonly year: number, readonly month: number }
-		| { readonly kind: 'all' }
+export type TimeOption =
+	| { readonly kind: 'last-7-days' }
+	| { readonly kind: 'year', readonly year: number }
+	| { readonly kind: 'month', readonly year: number, readonly month: number }
+	| { readonly kind: 'all' }
 
 /** The calendar months are read in; injected so the browser's time zone stays out of the logic. */
 export interface Calendar {

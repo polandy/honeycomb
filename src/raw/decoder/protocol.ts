@@ -45,10 +45,10 @@ export interface ErrorAnswer {
 }
 
 /** What the worker sends: `progress` twice, then one `result` or `error`; the mosaic's buffer is transferred. */
-export type DecoderAnswer
-	= | { readonly kind: typeof PROGRESS, readonly id: number, readonly phase: DecodePhase }
-		| { readonly kind: 'result', readonly id: number } & RawPicture
-		| ErrorAnswer
+export type DecoderAnswer =
+	| { readonly kind: typeof PROGRESS, readonly id: number, readonly phase: DecodePhase }
+	| { readonly kind: 'result', readonly id: number } & RawPicture
+	| ErrorAnswer
 
 /** An open that gave no picture; `cause` is for the log. */
 export class DecoderError extends Error {

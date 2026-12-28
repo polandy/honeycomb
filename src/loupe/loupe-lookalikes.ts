@@ -21,12 +21,12 @@ export const LOOKALIKE_PHASE = {
 } as const
 
 /** The look-up of the photo shown: nothing, waiting out the dwell, asking, answered or failed. */
-export type LookalikeState<T>
-	= | { readonly phase: 'idle' }
-		| { readonly phase: 'waiting' }
-		| { readonly phase: 'checking' }
-		| { readonly phase: 'ready', readonly answer: T }
-		| { readonly phase: 'failed' }
+export type LookalikeState<T> =
+	| { readonly phase: 'idle' }
+	| { readonly phase: 'waiting' }
+	| { readonly phase: 'checking' }
+	| { readonly phase: 'ready', readonly answer: T }
+	| { readonly phase: 'failed' }
 
 /** The injected time: runs `run` after `ms` and returns the function that cancels it. */
 export interface LookalikeClock { after: (ms: number, run: () => void) => () => void }

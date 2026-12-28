@@ -8,9 +8,9 @@ export interface LookalikeAnswer {
 }
 
 /** What the title row's chip shows (LOUPE-001.44). */
-export type LookalikeChip
-	= | { readonly kind: 'waiting' | 'checking' | 'failed' | 'none' }
-		| { readonly kind: 'counts', readonly copies: number, readonly similar: number }
+export type LookalikeChip =
+	| { readonly kind: 'waiting' | 'checking' | 'failed' | 'none' }
+	| { readonly kind: 'counts', readonly copies: number, readonly similar: number }
 
 /** The kinds of the chip. */
 export const CHIP_KIND = { WAITING: 'waiting', CHECKING: 'checking', FAILED: 'failed', NONE: 'none', FOUND: 'counts' } as const

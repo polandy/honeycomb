@@ -26,10 +26,10 @@ export interface EndFacts {
 }
 
 /** One open point of the attention line, most urgent first (BROWSE-003.22). */
-export type Attention
-	= | { readonly kind: 'notSaved' }
-		| { readonly kind: 'saving', readonly count: number }
-		| { readonly kind: 'notShown', readonly count: number, readonly first: number }
+export type Attention =
+	| { readonly kind: 'notSaved' }
+	| { readonly kind: 'saving', readonly count: number }
+	| { readonly kind: 'notShown', readonly count: number, readonly first: number }
 
 /** What the attention line reads from: the save state and the photos not shown yet. */
 export interface AttentionState {

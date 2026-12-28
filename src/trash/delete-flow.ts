@@ -45,12 +45,12 @@ type Plan = () => Promise<{ readonly batch: TrashBatch, readonly skipped: readon
 type Done = (report: TrashReport) => string
 
 /** The open step of a delete: the reject review, the delete summary, the *Remove RAWs* summary of a view, the warning before deleting for good or the report of failed and skipped files. */
-export type DeleteDialog
-	= | { readonly kind: 'review' }
-		| { readonly kind: 'summary', readonly pictures: Pictures, readonly fromReview: boolean }
-		| { readonly kind: 'raws', readonly pictures: Pictures }
-		| { readonly kind: 'permanent', readonly files: readonly UnkeptFile[], readonly report: TrashReport, readonly skipped: readonly SkippedPicture[], readonly done: Done, readonly expect: TrashExpectation | null }
-		| { readonly kind: 'report', readonly report: TrashReport, readonly skipped: readonly SkippedPicture[], readonly expect: TrashExpectation | null, readonly stopped?: StoppedRun }
+export type DeleteDialog =
+	| { readonly kind: 'review' }
+	| { readonly kind: 'summary', readonly pictures: Pictures, readonly fromReview: boolean }
+	| { readonly kind: 'raws', readonly pictures: Pictures }
+	| { readonly kind: 'permanent', readonly files: readonly UnkeptFile[], readonly report: TrashReport, readonly skipped: readonly SkippedPicture[], readonly done: Done, readonly expect: TrashExpectation | null }
+	| { readonly kind: 'report', readonly report: TrashReport, readonly skipped: readonly SkippedPicture[], readonly expect: TrashExpectation | null, readonly stopped?: StoppedRun }
 
 /** How far a stopped run got: the photos moved of those it was to move. */
 export interface StoppedRun {

@@ -13,9 +13,9 @@ export const SAME_FOLDER = 'same-folder'
 export const SEPARATE_SUBFOLDERS = 'separate-subfolders'
 
 /** Where a picture's RAW and rendered members sit (Q16). */
-export type FolderMode
-	= | { readonly kind: typeof SAME_FOLDER }
-		| { readonly kind: typeof SEPARATE_SUBFOLDERS, readonly rawSubfolder: string, readonly renderedSubfolder: string }
+export type FolderMode =
+	| { readonly kind: typeof SAME_FOLDER }
+	| { readonly kind: typeof SEPARATE_SUBFOLDERS, readonly rawSubfolder: string, readonly renderedSubfolder: string }
 
 /** The per-user settings pairing depends on (Q15, Q16). */
 export interface PairingSettings {
@@ -39,10 +39,10 @@ export interface PairingEntry {
 	readonly path: string
 }
 
-type Members<T>
-	= | { readonly raw: T, readonly rendered: T }
-		| { readonly raw: T, readonly rendered: null }
-		| { readonly raw: null, readonly rendered: T }
+type Members<T> =
+	| { readonly raw: T, readonly rendered: T }
+	| { readonly raw: T, readonly rendered: null }
+	| { readonly raw: null, readonly rendered: T }
 
 /** One pair or one single with its sidecars; `ambiguous` singles share a base name (Q14). */
 export type Picture<T> = Members<T> & {

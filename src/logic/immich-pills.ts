@@ -3,10 +3,10 @@
 import type { ImmichEntry } from './immich-asset.ts'
 
 /** A pill on an Immich tile (IMMICH-002.37); components word them. */
-export type AssetPill
-	= | { readonly kind: 'live' }
-		| { readonly kind: 'video', readonly duration: number | null }
-		| { readonly kind: 'stack', readonly size: number }
+export type AssetPill =
+	| { readonly kind: 'live' }
+	| { readonly kind: 'video', readonly duration: number | null }
+	| { readonly kind: 'stack', readonly size: number }
 
 const SECONDS_PER_MINUTE = 60
 const SECONDS_PER_HOUR = 3600
