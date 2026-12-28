@@ -27,6 +27,7 @@ final readonly class ScanRuns implements UserRuns {
 		private ScanService $scans,
 		private ScanStart $starts,
 		private ServerRuns $runs,
+		private RunGuard $guard,
 	) {
 	}
 
@@ -35,9 +36,13 @@ final readonly class ScanRuns implements UserRuns {
 	 * @return RunStatus
 	 * @throws InvalidRequestException for folders `ScanService::start` refuses; the run there was stays
 	 * @throws ScanStartingException while another start still lists
+	 * @throws TagRunOnException during a tag run
 	 */
 	public function start(IUser $user, mixed $folders): array {
-		$this->runs->start($user->getUID(), self::KIND, fn (): string => $this->starts->start($user, $folders)['scanId']);
+		$this->runs->start($user->getUID(), self::KIND, function () use ($user, $folders): string {
+			$this->guard->ensureNoTagRun($user->getUID());
+			return $this->starts->start($user, $folders)['scanId'];
+		});
 		return $this->current($user) ?? throw new ScanStartingException('Another start still lists the folders');
 	}
 
@@ -80,10 +85,12 @@ final readonly class ScanRuns implements UserRuns {
 	 * Lets a paused or failed scan go on from its place, also one left without a run.
 	 * @return RunStatus
 	 * @throws ScanNotFoundException
+	 * @throws TagRunOnException during a tag run
 	 */
 	public function resume(IUser $user, string $scanId): array {
 		$userId = $user->getUID();
 		if ($this->scans->status($user, $scanId)['done'] === false) {
+			$this->guard->ensureNoTagRun($userId);
 			$this->runs->adopt($userId, self::KIND, $scanId);
 			$this->runs->resume($userId, self::KIND);
 		}

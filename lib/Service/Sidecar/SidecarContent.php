@@ -7,7 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Honeycomb\Service\Sidecar;
 
-/** Byte checks that refuse what cannot be an XMP packet; the XMP itself is parsed in TypeScript only (ADR 0006, ADR 0016). */
+/** Byte checks that refuse what cannot be an XMP packet; the XMP itself is parsed in TypeScript (ADR 0006, ADR 0016) and by the tag runs of the selection folders (ADR 0134). */
 final class SidecarContent {
 	private const string BYTE_ORDER_MARK = "\xEF\xBB\xBF";
 	private const string ENCODING = 'UTF-8';

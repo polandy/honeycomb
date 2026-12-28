@@ -34,6 +34,17 @@ final readonly class ServerRuns {
 		return $this->store->load($userId, $kind);
 	}
 
+	/** Whether the user's run of the kind works or is paused; one its start abandoned is not on. */
+	public function isOn(string $userId, string $kind): bool {
+		$run = $this->find($userId, $kind);
+		return $run?->isOn() === true && !$run->isAbandoned($this->time->getTime());
+	}
+
+	/** Whether a worker holds the user's run of the kind now. */
+	public function isHeld(string $userId, string $kind): bool {
+		return $this->find($userId, $kind)?->lease?->openAt($this->time->getTime()) === true;
+	}
+
 	/**
 	 * Starts a run of what `$prepare` answers the id of, in place of an ended one; a failed `$prepare` leaves the run there was, and of two at once the last to end runs. Prepares nothing while a run is on.
 	 * @param \Closure(): string $prepare
