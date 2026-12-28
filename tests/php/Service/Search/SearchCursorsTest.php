@@ -65,6 +65,14 @@ final class SearchCursorsTest extends TestCase {
 		$this->assertBadCursor(fn () => $this->cursors()->open($cursor . '0', 'dolo'));
 	}
 
+	// spec: SEARCH-004.8
+	public function testAnotherPositionUnderASignedCursorsSignatureIsABadCursor(): void {
+		[, $signature] = explode('.', $this->cursors()->issue(new SearchPosition(0, '/Photos'), 'run'));
+		[$other] = explode('.', $this->cursors()->issue(new SearchPosition(1, '/Private'), 'run'));
+
+		$this->assertBadCursor(fn () => $this->cursors()->open("$other.$signature", 'run'));
+	}
+
 	private function assertBadCursor(\Closure $open): void {
 		try {
 			$open();

@@ -115,7 +115,8 @@ what is on screen is loaded, and every number comes from the server.
 ### IMMICH-002.5 – Malformed request
 
 - **Given** a `size` outside 1 to 250, an unknown kind or flag, a rating op other than *atLeast*,
-  *atMost* or *exactly*, a cursor of other filters or another connection, or more than 20 devices
+  *atMost* or *exactly*, a cursor of other filters or another connection or one the server did
+  not sign, or more than 20 devices
 - **When** the listing is asked
 - **Then** the answer is `400` `request`
 
