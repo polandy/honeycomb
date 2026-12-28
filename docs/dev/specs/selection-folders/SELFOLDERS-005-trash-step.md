@@ -179,8 +179,9 @@ its copy moves, because the scan may be hours old.
 
 ### SELFOLDERS-005.15 – An error does not end step 1
 
-- **Given** a step 1 whose request for the places, the listing, the sidecars or the log fails
-- **Then** the photos it did not handle count as not reached, not as failed: their folder has no
+- **Given** a step 1 that did not start, or that stopped or broke off before its last photo
+- **Then** the photos it did not handle, also one it logged but did not write, count as not reached,
+  not as failed: their folder has no
   state and no result card, and step 2 stays locked until a retry or another press handles them;
   photos an earlier press handled stay handled
 
@@ -198,3 +199,4 @@ its copy moves, because the scan may be hours old.
 | 2026-12-26 | Each pair is checked and moved before the next one is checked (.4, .5; data-safety review, finding 17) |
 | 2026-12-26 | What counts and unlocks comes from the open entries of all runs; copies held back are named; chunks of at most 10 (SELFOLDERS-005.13 to 005.15, ADR 0130) |
 | 2026-12-26 | Each pair is checked and moved before the next one is checked (.4, .5; data-safety review, finding 17) |
+| 2026-12-28 | Step 1 runs on the server (ADR 0134): what counts as not reached is said for that run (SELFOLDERS-005.15) |

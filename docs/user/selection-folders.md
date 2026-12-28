@@ -74,7 +74,8 @@ The top shows the ticked folders and their photos, one bar and its legend:
 
 - **Identical**: the same bytes as the original.
 - **Re-encoded**: other bytes, the same pixels (saved again).
-- **Edited**: cropped, rotated, retouched or exported differently, or the pixels could not be compared.
+- **Edited**: cropped, rotated, retouched or exported differently, or the pixels could not be
+  compared.
 - **DNG only**: the original exists only as a RAW file.
 - **No original**: nothing matched, more than one original matched, or the file could not be read.
 
@@ -120,23 +121,36 @@ tag into `digiKam:TagsList`, `lr:hierarchicalSubject` and `dc:subject` of each p
 creates a missing sidecar beside the photo; the JPEG itself is not changed. It also works with
 *protect originals* on.
 
-The step runs as the job **Tagging photos** with **Stop**; the first frame already reads "Tagging 0
-of 2,010 photos…". A photo that has the tag already counts as done and is not tagged again. It ends
-as "Tagged 2,010 photos", or "Tagged 1,990 photos · 20 failed" with **Details** (each file and why:
-*changed since it was read*, *read only*, *could not be saved*, *its folder cannot be read*) and
-**Try failed files again**, or "Stopped: tagged 400 of 2,010 photos".
+The step runs on the server as the job **Tagging photos**; the first frame already reads "Tagging 0
+of 2,010 photos…". You can close the window and find the tags written later. As with the scan, an
+open honeycomb page moves it on faster, and with every page closed it goes on when Nextcloud's
+background jobs run. **Background jobs** shows it with **Pause**, **Resume** and **Stop** on every
+device you sign in on; a paused run also has **Resume** in the footer. Which photo gets which tag is
+fixed when you start.
+
+A photo that has the tag already counts as done and is not tagged again. It ends as "Tagged 2,010
+photos", or "Tagged 1,990 photos · 20 failed" with **Details** (each file and why: *changed since it
+was read*, *read only*, *could not be saved*, *its folder cannot be read*, *its sidecar cannot be
+changed safely*) and **Try failed files again**, or "Stopped: tagged 400 of 2,010 photos".
 
 A photo you moved or renamed since the scan is found and tagged where it lies now, TIFF and PNG
 files too. A photo that is gone reads *no longer in your files; scan again*: **Scan again** brings
-the page up to date. A failed photo never blocks the rest; only its own copy stays out of step 2.
-When the step itself breaks off, for example without a connection, step 2 stays locked until you run
-step 1 again or press **Try failed files again**.
+the page up to date. A failed photo never blocks the rest; only its own copy stays out of step 2. A
+sidecar that is damaged or is no XMP is left exactly as it is; repair or remove it, then try again.
+
+If the step itself fails, the footer reads "Tagging failed at … photos." and **Resume** goes on from
+there. Step 2 stays locked until step 1 reached every photo of the ticked folders; after **Stop**
+press step 1 again to tag the rest.
+
+While the tags are written or the run is paused, no scan starts and a folder's trip and kind stay as
+they are; the page says so. In the same way step 1 waits until a scan has ended.
 
 ### Remove these tags
 
 **Remove these tags** stands beside **Scan again** at the top of the page and on the result card. It
 takes off exactly the tags step 1 added for the ticked folders, however often you ran it, from
-exactly those files; tags a photo had before stay, and a tag you removed meanwhile is skipped. Until
+exactly those files; tags a photo had before stay, and a tag you removed meanwhile is skipped. It
+runs on the server like step 1, so you can close the window. Until
 you press it, the folder's **Edit tag** is disabled ("Remove these tags first to change the tag").
 
 ## Step 2: move the verified copies to the trash bin
@@ -235,8 +249,8 @@ otherwise the folder list with only that folder ticked and **Scan 1 folder** rea
 moved copies out of a folder and none waits in it any more, the copies still in it are no longer
 locked on *Duplicates*. A copy waits as long as the scan found an original for it and it is still in
 the folder, also an edited one; **Exclude** or **Not a copy** settles it. A folder that had nothing
-to trash, or that your last scan left out, stays locked there. These photos keep a folder locked too,
-each with its own way out:
+to trash, or that your last scan left out, stays locked there. These photos keep a folder locked
+too, each with its own way out:
 
 - **A photo your last scan does not list although a scan can,** such as one added since: scan the
   folder again and settle the photo.
