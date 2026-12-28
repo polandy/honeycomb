@@ -240,7 +240,11 @@ The answer is `200` with `{"pictures": [[{"fileId": 7, "result": "moved", "repla
   name in one folder
 - **When** the admin command restores them
 - **Then** a file whose name is taken gets `<base> (recovered <file id>).<extension>` instead, so
-  every file keeps a name of its own and no file is overwritten
+  every file keeps a name of its own and no file is overwritten. The command looks and renames
+  while no other honeycomb request can take the name (MOVE-002.22); a name another request holds
+  for the whole wait of 10 s leaves the file under its temporary name, reported `locked`, also
+  when the recovered name would be free. A program that does not take honeycomb's lock keeps a
+  window of milliseconds between the look and the rename (ADR 0018)
 
 ### MOVE-002.21 – An admin switch forbids a permanent replace
 
@@ -295,3 +299,4 @@ over.
 | 2026-12-06 | The temporary name keeps the file's name; `occ honeycomb:move:recover` restores a stranded file (MOVE-002.18, .19, .20, ADR 0081) |
 | 2026-12-26 | A name taken after the check answers `exists` instead of being overwritten, also on the way back (MOVE-002.22, ADR 0018) |
 | 2026-12-28 | A folder a failed move created stays when it holds what the user cannot see or cannot be read (MOVE-002.23) |
+| 2026-12-28 | `occ honeycomb:move:recover` renames only while it holds the name (MOVE-002.20) |

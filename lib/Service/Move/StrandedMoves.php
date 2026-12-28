@@ -16,6 +16,7 @@ use OCP\Files\AlreadyExistsException;
 use OCP\Files\File;
 use OCP\Files\Folder;
 use OCP\Files\IMimeTypeDetector;
+use OCP\Files\Node;
 use OCP\IUser;
 
 /** Files a replacing move left under its temporary name when its process ended between the steps, found and renamed back in their folder; never deleted (MOVE-002.19, .20, ADR 0081). */
@@ -29,6 +30,7 @@ final class StrandedMoves {
 		private UserFolderResolver $folders,
 		private IMimeTypeDetector $mimeTypes,
 		private FileAudit $audit,
+		private NameLock $names,
 	) {
 	}
 
@@ -48,18 +50,19 @@ final class StrandedMoves {
 	}
 
 	/**
-	 * Renames the file in its folder to the name it had, or to its recovered name when that is taken.
+	 * Renames the file in its folder to the name it had, or to its recovered name when that is taken, holding the name meanwhile.
 	 * @return string the name it got
 	 * @throws AlreadyExistsException when both names are taken; the file keeps its name
 	 * @throws \OCP\Files\NotPermittedException|\OCP\Lock\LockedException|\OCP\Files\InvalidPathException|\OCP\Files\NotFoundException from the move; the file keeps its name
 	 */
 	public function restore(File $file): string {
 		$folder = $file->getParent();
-		$name = $this->freeName($folder, $file);
 		$fileId = $file->getId();
 		$owner = $file->getOwner()?->getUID() ?? '';
 		try {
-			$file->move($folder->getPath() . '/' . $name);
+			$name = $this->renameToFreeName($folder, $file);
+		} catch (AlreadyExistsException $e) {
+			throw $e;
 		} catch (\Throwable $e) {
 			$this->audit->record(AuditAction::Move, $owner, $fileId, MoveResult::of($e)->value);
 			throw $e;
@@ -68,18 +71,21 @@ final class StrandedMoves {
 		return $name;
 	}
 
-	/** The first free one of the name it had and its recovered name. */
-	private function freeName(Folder $folder, File $file): string {
+	/** Renames to the first free one of the name it had and its recovered name. */
+	private function renameToFreeName(Folder $folder, File $file): string {
 		$name = TemporaryName::original($file->getName()) ?? self::RECOVERED . $file->getId() . $this->extensionOf($file->getMimetype());
-		if (!$folder->nodeExists($name)) {
-			return $name;
+		try {
+			return $this->placeAs($folder, $file, $name);
+		} catch (AlreadyExistsException) {
+			$extension = TemporaryName::extension($name);
+			return $this->placeAs($folder, $file, substr($name, 0, strlen($name) - strlen($extension)) . ' (recovered ' . $file->getId() . ')' . $extension);
 		}
-		$extension = TemporaryName::extension($name);
-		$recovered = substr($name, 0, strlen($name) - strlen($extension)) . ' (recovered ' . $file->getId() . ')' . $extension;
-		if ($folder->nodeExists($recovered)) {
-			throw new AlreadyExistsException($recovered);
-		}
-		return $recovered;
+	}
+
+	/** @throws AlreadyExistsException when the name is taken; nothing is renamed */
+	private function placeAs(Folder $folder, File $file, string $name): string {
+		$this->names->place($folder, $name, static fn (): Node => $file->move($folder->getPath() . '/' . $name));
+		return $name;
 	}
 
 	/** The first extension Nextcloud maps to the MIME type, with its dot, or `''`. */
