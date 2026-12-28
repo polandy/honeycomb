@@ -42,7 +42,6 @@ Add items with `/todo`.
 
 ## Later
 
-- [ ] CI time limit: move it from the job to the test step, so a slow setup does not eat the tests' budget (2026-12-28)
 - [ ] Radio options: the tooltip of a chosen option can lie over the next option (2026-12-28)
 - [ ] The verify-honeycomb map needs its upkeep pass (2026-12-28)
 - [ ] Other scripts under `pipefail` still pipe into `grep -q`, which stops at its match, so a writer with more to write gets a broken pipe and the match reads as a miss: `pre-push-check.sh` (the docs check is skipped), `check-pr-screenshots.sh`, `verify.sh` (pcov) and the gate tests; feed `grep -q` from a here-string and let a gate test refuse the pipe (2026-12-27)
