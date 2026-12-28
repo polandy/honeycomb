@@ -66,6 +66,18 @@ describe('useSidecarSync: seed', () => {
 		expect(saves).toEqual([])
 	})
 
+	// spec: XMP-003.8
+	it('says no, so the RAW stays, when another file holds the JPEG sidecar by now', async () => {
+		const warn = vi.spyOn(logger, 'warn').mockImplementation(() => undefined)
+		const { sidecars, saves } = sync(read(xmp({ 'xmp:Rating': '3' })), { result: 'changed', fileId: 30 })
+
+		expect(await sidecars.seed(PAIR, JPEG_SIDECAR, RAW_SIDECAR)).toBe(false)
+
+		expect(saves).toHaveLength(1)
+		expect(warn).toHaveBeenCalledWith('Could not seed the JPEG sidecar; the RAW stays', { fileId: 11, reason: 'changed' })
+		warn.mockRestore()
+	})
+
 	// spec: DELETE-003.9
 	it('says no, logged, when the RAW sidecar cannot be read again or the JPEG sidecar not saved', async () => {
 		const warn = vi.spyOn(logger, 'warn').mockImplementation(() => undefined)

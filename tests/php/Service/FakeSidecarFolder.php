@@ -236,6 +236,9 @@ trait FakeSidecarFolder {
 				return $folder;
 			}
 			$name = substr($path, strlen('/Photos/'));
+			if (in_array($name, $this->subfolders, true)) {
+				return $this->createStub(Folder::class);
+			}
 			if (dirname($path) !== '/Photos' || !isset($this->disk[$name])) {
 				throw new NotFoundException($path);
 			}
