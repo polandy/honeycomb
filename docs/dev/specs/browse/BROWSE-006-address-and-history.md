@@ -40,7 +40,8 @@ Back and Forward walk the folders and searches the person went through.
   meanwhile keeps the entry and adds its own after it.
 - **Reload and paste.** A reload, or an address pasted into the open page, opens what the address
   names as above, once the server has finished summarising the library roots, so a folder of a
-  library still being counted is not taken for gone; a pending save asks first as XMP-008.23
+  library still being counted is not taken for gone (the same holds for a quiet re-read and for
+  Back and Forward, BROWSE-004.10); a pending save asks first as XMP-008.23
   does. A folder that does not exist
   opens the first folder of the tree with the toast "This folder is no longer there"; a malformed
   address opens *Browse* as the navigation entry does (BROWSE-004).
@@ -112,7 +113,8 @@ Back and Forward walk the folders and searches the person went through.
 
 - **Given** the hash `#/browse/Photos/gone?v=1`
 - **When** the page loads
-- **Then** the first folder of the tree opens and the toast reads "This folder is no longer there"
+- **Then** the first folder of the tree opens, once no running scan can still add the folder
+  (BROWSE-004.10), and the toast reads "This folder is no longer there"
 
 ### BROWSE-006.11 – A cull address still opens
 
@@ -154,7 +156,8 @@ Back and Forward walk the folders and searches the person went through.
 - **When** the user chooses `C`, `B` again, or a large subtree that opens at once (BROWSE-005) in the
   tree
 - **Then** the entries are `Start`, `A` and the chosen folder; if that folder cannot be listed
-  either, `B` stays open as in BROWSE-006.15
+  either, `B` stays open as in BROWSE-006.15. A folder chosen while the address still waits for a
+  scan (BROWSE-004.10) stays open the same way
 
 ## Out of scope
 
@@ -171,3 +174,4 @@ Back and Forward walk the folders and searches the person went through.
 | 2026-12-08 | A navigation entry leaves the address alone (BROWSE-006.13). |
 | 2026-12-21 | Back and Forward close the open loupe when they open another folder (.4). Back, Forward, a reload and the cull address are proven on phone and tablet by e2e (.3, .4, .7, .8, .11); the search address (.2, .5, .6) waits for Search S4. |
 | 2026-12-25 | #717: Back and Forward add no entry while they open theirs, also with the loupe open (.14); an entry that cannot be opened takes the address of the folder still open (.15); a folder chosen meanwhile keeps the entry (.16); Cancel after a Back that asks adds none (.9). |
+| 2026-12-28 | An addressed folder is not reported gone while any scan runs (honeycomb-829). |

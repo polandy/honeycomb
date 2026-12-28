@@ -35,6 +35,8 @@ function flow(rows: readonly FolderRow[] = ROWS, roots: readonly string[] = ['/P
 	const read = ref<FolderTreeRead>(FOLDER_TREE_READ.READ)
 	const scanning = ref(false)
 	const toast = vi.fn()
+	const opening = ref(false)
+	const position = vi.fn(() => Promise.resolve(stored))
 	const focusOf = vi.fn((_path: string): number | null => null)
 	const reveal = vi.fn((_index: number) => Promise.resolve())
 	const openLoupeAt = vi.fn()
@@ -56,7 +58,8 @@ function flow(rows: readonly FolderRow[] = ROWS, roots: readonly string[] = ['/P
 		showFolders,
 		ready: () => ready.value,
 		toast,
-		stored: () => Promise.resolve(stored),
+		stored: position,
+		opening: () => opening.value,
 		focusOf,
 		pictures: () => PICTURES,
 		reveal,
@@ -69,7 +72,7 @@ function flow(rows: readonly FolderRow[] = ROWS, roots: readonly string[] = ['/P
 			return Promise.resolve(true)
 		},
 	})
-	return { tree, held, read, scanning, folderSet, pageView, opened, announce, showFolders, ready, toast, focusOf, reveal, openLoupeAt, sectioned }
+	return { tree, held, read, scanning, folderSet, pageView, opened, announce, showFolders, ready, toast, opening, position, focusOf, reveal, openLoupeAt, sectioned }
 }
 
 describe('useBrowseTree', () => {
@@ -254,6 +257,129 @@ describe('useBrowseTree', () => {
 
 		expect(opened).toEqual([{ paths: ['/Photos/2025/A'], subfolders: false }])
 		expect(toast.mock.calls).toEqual([['This folder is no longer there']])
+	})
+
+	// spec: BROWSE-004.10, BROWSE-006.10
+	it.each([
+		['the Browse position', null, 'The last folder is no longer there'],
+		['an address', { path: '/Photos/2026/Gone', subfolders: false, view: 'browse' as const, fileId: null }, 'This folder is no longer there'],
+	])('reports the folder of %s gone only once the running scan has ended', async (_case, address, gone) => {
+		const { tree, opened, toast, scanning } = flow(ROWS, ['/Photos'], { path: '/Photos/2026/Gone', subfolders: false, fileId: null })
+		scanning.value = true
+
+		const opening = tree.openAddress(address)
+		await flushPromises()
+		expect(opened).toEqual([])
+		expect(toast).not.toHaveBeenCalled()
+		scanning.value = false
+		await opening
+
+		expect(opened).toEqual([{ paths: ['/Photos/2025/A'], subfolders: false }])
+		expect(toast.mock.calls).toEqual([[gone]])
+	})
+
+	// spec: BROWSE-004.10
+	it('opens the Browse position\'s folder as soon as the running scan adds it, without a toast', async () => {
+		const { tree, held, opened, toast, scanning } = flow(ROWS, ['/Photos'], { path: '/Photos/2026/C', subfolders: false, fileId: null })
+		scanning.value = true
+
+		tree.browse()
+		await flushPromises()
+		expect(opened).toEqual([])
+		held.value = [...ROWS, row({ fileId: 4, path: '/Photos/2026/C', photos: 5 })]
+		await flushPromises()
+
+		expect(opened).toEqual([{ paths: ['/Photos/2026/C'], subfolders: false }])
+		expect(toast).not.toHaveBeenCalled()
+	})
+
+	// spec: BROWSE-004.10
+	it('opens a folder the partial tree holds without waiting for the scan', async () => {
+		const { tree, opened, scanning } = flow(ROWS, ['/Photos'], { path: '/Photos/2026/B', subfolders: false, fileId: null })
+		scanning.value = true
+
+		tree.browse()
+		await flushPromises()
+
+		expect(opened).toEqual([{ paths: ['/Photos/2026/B'], subfolders: false }])
+	})
+
+	// spec: BROWSE-004.10, BROWSE-006.16
+	it.each([
+		['in the tree', (early: ReturnType<typeof flow>) => early.tree.select('/Photos/2026/A')],
+		['elsewhere in the page', (early: ReturnType<typeof flow>) => (early.folderSet.value = { paths: ['/Photos/2026/A'], subfolders: false })],
+	])('leaves a folder chosen %s while it waits for the scan', async (_where, choose) => {
+		const early = flow(ROWS, ['/Photos'], { path: '/Photos/2026/Gone', subfolders: false, fileId: null })
+		early.scanning.value = true
+
+		const opening = early.tree.openAddress(null)
+		await flushPromises()
+		choose(early)
+
+		// The scan still runs: the choice itself ends the wait.
+		expect(await opening).toBeNull()
+		expect(early.folderSet.value).toEqual({ paths: ['/Photos/2026/A'], subfolders: false })
+		expect(early.toast).not.toHaveBeenCalled()
+	})
+
+	// spec: BROWSE-004.10, BROWSE-006.16
+	it.each([
+		['the Browse position', null],
+		['an address', { path: '/Photos/2026/B', subfolders: false, view: 'browse' as const, fileId: null }],
+	])('leaves a folder chosen while %s waits for the tree to be ready', async (_case, address) => {
+		const early = flow(ROWS, ['/Photos'], { path: '/Photos/2026/B', subfolders: false, fileId: null })
+		early.ready.value = false
+
+		const opening = early.tree.openAddress(address)
+		await flushPromises()
+		early.tree.select('/Photos/2026/A')
+
+		expect(await opening).toBeNull()
+		expect(early.opened).toEqual([{ paths: ['/Photos/2026/A'], subfolders: false }])
+	})
+
+	// spec: BROWSE-004.10, BROWSE-006.16
+	it('leaves a folder chosen while the Browse position is read, also without a stored one', async () => {
+		const early = flow()
+		let answer = (_position: BrowsePosition | null) => {}
+		early.position.mockReturnValue(new Promise((resolve) => (answer = resolve)))
+
+		const opening = early.tree.openAddress(null)
+		await flushPromises()
+		early.tree.select('/Photos/2026/A')
+		answer(null)
+
+		expect(await opening).toBeNull()
+		expect(early.opened).toEqual([{ paths: ['/Photos/2026/A'], subfolders: false }])
+	})
+
+	// spec: BROWSE-004.10
+	it('gives up the wait for the scan once a folder from elsewhere in the page is on its way', async () => {
+		const { tree, opened, toast, scanning, opening } = flow(ROWS, ['/Photos'], { path: '/Photos/2026/Gone', subfolders: false, fileId: null })
+		scanning.value = true
+
+		const waiting = tree.openAddress(null)
+		await flushPromises()
+		opening.value = true
+
+		expect(await waiting).toBeNull()
+		expect(opened).toEqual([])
+		expect(toast).not.toHaveBeenCalled()
+	})
+
+	// spec: BROWSE-004.10
+	it('waits on when a folder was already on its way as Browse was asked for', async () => {
+		const { tree, opened, scanning, opening } = flow(ROWS, ['/Photos'], { path: '/Photos/2026/Gone', subfolders: false, fileId: null })
+		scanning.value = true
+		opening.value = true
+
+		const waiting = tree.openAddress(null)
+		await flushPromises()
+		opening.value = false
+		scanning.value = false
+		await waiting
+
+		expect(opened).toEqual([{ paths: ['/Photos/2025/A'], subfolders: false }])
 	})
 
 	// spec: BROWSE-006.8

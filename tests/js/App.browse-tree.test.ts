@@ -244,6 +244,50 @@ describe('App: Browse and the folder tree', () => {
 		expect(end()).toMatchObject({ folder: 'Trip', next: null, unread: 'reading' })
 	})
 
+	// spec: BROWSE-004.10
+	it('opens only the folder chosen in Folders when a quiet scan ends while that folder is still listing', async () => {
+		let showAgain = () => {}
+		const onPageShow = (run: () => void) => {
+			showAgain = run
+			return () => undefined
+		}
+		let finishScan = () => {}
+		const scan = new Promise<{ done: number, total: number }>((resolve) => (finishScan = () => resolve({ done: 1, total: 1 })))
+		let finishListing = () => {}
+		const listing = new Promise<void>((resolve) => (finishListing = resolve))
+		let reads = 0
+		const listed: string[] = []
+		const { wrapper } = openApp({}, undefined, {
+			// The first read is complete; the one after the page showed again has a folder to scan.
+			listLibraryFolders: async () => ({ folders: [row({ fileId: 1, path: '/Photos/Alps', photos: 12 }), row({ fileId: 2, path: '/Photos/Trip', photos: 3 })], nextCursor: null, withoutPhotos: 0, scanning: ++reads === 2 ? { done: 0, total: 1 } : null }),
+			scanLibrary: () => scan,
+		}, {
+			onPageShow,
+			viewState: { loadViewState: async () => ({ browse_position: { path: '/Photos/Gone', subfolders: false, fileId: null } }), saveViewState: async () => undefined },
+			listEntries: async (path: string) => {
+				listed.push(path)
+				await listing
+				return { entries: TRIP_ENTRIES, truncated: false, folders: [] }
+			},
+		})
+		await flushPromises()
+		showAgain()
+		await flushPromises()
+		wrapper.findComponent(AppNavigation).vm.$emit('chooseView', 'browse')
+		await flushPromises()
+		expect(listed).toEqual([])
+
+		wrapper.findComponent(FoldersHome).props('home').browse(TRIP)
+		await flushPromises()
+		finishScan()
+		await flushPromises()
+		finishListing()
+		await flushPromises()
+
+		expect(listed).toEqual(['/Photos/Trip'])
+		expect(wrapper.findComponent(BrowseTree).props('selected')).toBe('/Photos/Trip')
+	})
+
 	// spec: BROWSE-003.9
 	it('marks the folder done and opens the next at its first photo from the loupe\'s end card', async () => {
 		const { wrapper, marked } = openApp()
