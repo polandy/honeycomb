@@ -78,7 +78,7 @@ final class ViewStateServiceTest extends TestCase {
 
 	// spec: LOUPE-003.1
 	public function testAKeyNeverStoredIsNull(): void {
-		$this->assertSame(['info_panel_open' => null, 'gesture_guide_seen' => null, 'series_hint_seen' => null, 'reject_hint_seen' => null, 'xmp_setup_seen' => null, 'year_review_hint_closed' => null, 'immich_filters' => null, 'immich_album_filters' => null, 'browse_position' => null, 'edit_copy_selection' => null, 'info_overlay' => null, 'export_folder' => null], $this->service()->get($this->user()));
+		$this->assertSame(['info_panel_open' => null, 'gesture_guide_seen' => null, 'series_hint_seen' => null, 'reject_hint_seen' => null, 'xmp_setup_seen' => null, 'year_review_hint_closed' => null, 'immich_filters' => null, 'immich_album_filters' => null, 'browse_position' => null, 'edit_copy_selection' => null, 'info_overlay' => null, 'export_folder' => null, 'whats_new_seen' => null], $this->service()->get($this->user()));
 	}
 
 	// spec: LOUPE-003.1
@@ -86,7 +86,7 @@ final class ViewStateServiceTest extends TestCase {
 		$this->stored['alice/honeycomb/info_panel_open'] = false;
 		$this->stored['alice/honeycomb/gesture_guide_seen'] = true;
 
-		$this->assertSame(['info_panel_open' => false, 'gesture_guide_seen' => true, 'series_hint_seen' => null, 'reject_hint_seen' => null, 'xmp_setup_seen' => null, 'year_review_hint_closed' => null, 'immich_filters' => null, 'immich_album_filters' => null, 'browse_position' => null, 'edit_copy_selection' => null, 'info_overlay' => null, 'export_folder' => null], $this->service()->get($this->user()));
+		$this->assertSame(['info_panel_open' => false, 'gesture_guide_seen' => true, 'series_hint_seen' => null, 'reject_hint_seen' => null, 'xmp_setup_seen' => null, 'year_review_hint_closed' => null, 'immich_filters' => null, 'immich_album_filters' => null, 'browse_position' => null, 'edit_copy_selection' => null, 'info_overlay' => null, 'export_folder' => null, 'whats_new_seen' => null], $this->service()->get($this->user()));
 	}
 
 	// spec: LOUPE-003.2
@@ -95,15 +95,15 @@ final class ViewStateServiceTest extends TestCase {
 
 		$answer = $this->service()->save($this->user(), ['gesture_guide_seen' => false]);
 
-		$this->assertSame(['info_panel_open' => true, 'gesture_guide_seen' => false, 'series_hint_seen' => null, 'reject_hint_seen' => null, 'xmp_setup_seen' => null, 'year_review_hint_closed' => null, 'immich_filters' => null, 'immich_album_filters' => null, 'browse_position' => null, 'edit_copy_selection' => null, 'info_overlay' => null, 'export_folder' => null], $answer);
+		$this->assertSame(['info_panel_open' => true, 'gesture_guide_seen' => false, 'series_hint_seen' => null, 'reject_hint_seen' => null, 'xmp_setup_seen' => null, 'year_review_hint_closed' => null, 'immich_filters' => null, 'immich_album_filters' => null, 'browse_position' => null, 'edit_copy_selection' => null, 'info_overlay' => null, 'export_folder' => null, 'whats_new_seen' => null], $answer);
 		$this->assertSame(['alice/honeycomb/info_panel_open' => true, 'alice/honeycomb/gesture_guide_seen' => false], $this->stored);
 	}
 
 	// spec: LOUPE-003.2
 	public function testStoresEveryKey(): void {
-		$answer = $this->service()->save($this->user(), ['info_panel_open' => true, 'gesture_guide_seen' => true, 'series_hint_seen' => true, 'reject_hint_seen' => true, 'xmp_setup_seen' => true, 'year_review_hint_closed' => 2026, 'immich_filters' => ['phone' => ['time' => 'all']], 'immich_album_filters' => ['phone/a1b2c3d4-0000-4000-8000-000000000001' => ['time' => 'all']], 'browse_position' => ['path' => 'Photos/B', 'subfolders' => false, 'fileId' => null], 'edit_copy_selection' => ['exposure' => true, 'crop' => false], 'info_overlay' => 'details', 'export_folder' => '/Photos/Copies']);
+		$answer = $this->service()->save($this->user(), ['info_panel_open' => true, 'gesture_guide_seen' => true, 'series_hint_seen' => true, 'reject_hint_seen' => true, 'xmp_setup_seen' => true, 'year_review_hint_closed' => 2026, 'immich_filters' => ['phone' => ['time' => 'all']], 'immich_album_filters' => ['phone/a1b2c3d4-0000-4000-8000-000000000001' => ['time' => 'all']], 'browse_position' => ['path' => 'Photos/B', 'subfolders' => false, 'fileId' => null], 'edit_copy_selection' => ['exposure' => true, 'crop' => false], 'info_overlay' => 'details', 'export_folder' => '/Photos/Copies', 'whats_new_seen' => '0.22.0']);
 
-		$this->assertEquals(['info_panel_open' => true, 'gesture_guide_seen' => true, 'series_hint_seen' => true, 'reject_hint_seen' => true, 'xmp_setup_seen' => true, 'year_review_hint_closed' => 2026, 'immich_filters' => (object)['phone' => ['time' => 'all']], 'immich_album_filters' => (object)['phone/a1b2c3d4-0000-4000-8000-000000000001' => ['time' => 'all']], 'browse_position' => (object)['path' => '/Photos/B', 'subfolders' => false, 'fileId' => null], 'edit_copy_selection' => (object)['exposure' => true, 'crop' => false], 'info_overlay' => 'details', 'export_folder' => '/Photos/Copies'], $answer);
+		$this->assertEquals(['info_panel_open' => true, 'gesture_guide_seen' => true, 'series_hint_seen' => true, 'reject_hint_seen' => true, 'xmp_setup_seen' => true, 'year_review_hint_closed' => 2026, 'immich_filters' => (object)['phone' => ['time' => 'all']], 'immich_album_filters' => (object)['phone/a1b2c3d4-0000-4000-8000-000000000001' => ['time' => 'all']], 'browse_position' => (object)['path' => '/Photos/B', 'subfolders' => false, 'fileId' => null], 'edit_copy_selection' => (object)['exposure' => true, 'crop' => false], 'info_overlay' => 'details', 'export_folder' => '/Photos/Copies', 'whats_new_seen' => '0.22.0'], $answer);
 	}
 
 	// spec: LOUPE-003.1
@@ -128,6 +128,14 @@ final class ViewStateServiceTest extends TestCase {
 			'a year as text' => [['year_review_hint_closed' => '2026']],
 			'a year before 1970' => [['year_review_hint_closed' => 1969]],
 			'a year after 9999' => [['year_review_hint_closed' => 10000]],
+			'a seen version of two numbers' => [['whats_new_seen' => '0.22']],
+			'a seen version with a suffix' => [['whats_new_seen' => '0.22.0-beta.1']],
+			'a seen version with a line break' => [['whats_new_seen' => "0.22.0\n"]],
+			'a seen version with a leading zero' => [['whats_new_seen' => '0.022.0']],
+			'a seen version of too many digits' => [['whats_new_seen' => '0.1234567.0']],
+			'a seen version as a number' => [['whats_new_seen' => 22]],
+			'an empty seen version' => [['whats_new_seen' => '']],
+			'a cleared seen version' => [['whats_new_seen' => null]],
 			'a flag with a year' => [['info_panel_open' => 2026]],
 			'Immich filters of a connection id outside the connections file\'s' => [['immich_filters' => ['Phone 1' => ['time' => 'all']]]],
 			'Immich filters without a connection' => [['immich_filters' => []]],
@@ -227,7 +235,17 @@ final class ViewStateServiceTest extends TestCase {
 		$this->assertSame(['alice/honeycomb/info_panel_open' => true], $this->stored);
 	}
 
-	// spec: LOUPE-003.3, LOUPE-003.12, LOUPE-003.14
+	// spec: LOUPE-003.15
+	public function testStoresTheSeenVersionBesideTheOtherKeysAndReplacesIt(): void {
+		$this->service()->save($this->user(), ['info_panel_open' => true, 'whats_new_seen' => '0.9.0']);
+
+		$answer = $this->service()->save($this->user(), ['whats_new_seen' => '10.21.304']);
+
+		$this->assertSame(['10.21.304', true], [$answer['whats_new_seen'], $answer['info_panel_open']]);
+		$this->assertSame('10.21.304', $this->service()->get($this->user())['whats_new_seen']);
+	}
+
+	// spec: LOUPE-003.3, LOUPE-003.12, LOUPE-003.14, LOUPE-003.15
 	#[DataProvider('invalidViewStates')]
 	public function testRefusesAnythingButAnObjectOfKnownBooleans(mixed $viewState): void {
 		$service = $this->service();

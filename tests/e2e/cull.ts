@@ -52,9 +52,14 @@ export async function writesSettled(page: Page): Promise<void> {
 	await expect(page.locator('.grid-toolbar .save-state')).toHaveAttribute('data-settled', 'true')
 }
 
+/** Waits until a modal's focus trap has taken the focus, which it does after the fade-in and which scrolls the modal to its top. */
+export async function focusTaken(dialog: Locator): Promise<void> {
+	await expect.poll(() => dialog.evaluate((element) => element.contains(document.activeElement))).toBe(true)
+}
+
 /** Closes a modal by Escape once its focus trap has taken the focus: the modal closes on Escape only from then on, after its fade-in. */
 export async function closeByEscape(page: Page, dialog: Locator): Promise<void> {
-	await expect.poll(() => dialog.evaluate((element) => element.contains(document.activeElement))).toBe(true)
+	await focusTaken(dialog)
 	await page.keyboard.press('Escape')
 	await expect(dialog).toBeHidden()
 }
@@ -98,6 +103,12 @@ export async function dismissXmpSetup(page: Page): Promise<void> {
 	expect(stored.status(), await stored.text()).toBe(200)
 }
 
+/** Stores a seen version above every release, so the admin's first visit of a run writes none of its own and no notice covers a test (APP-007.6). */
+export async function dismissWhatsNew(page: Page): Promise<void> {
+	const stored = await page.request.put('/index.php/apps/honeycomb/api/v1/view-state', { data: { viewState: { whats_new_seen: '999.0.0' } }, headers: await apiHeaders(page) })
+	expect(stored.status(), await stored.text()).toBe(200)
+}
+
 /** Opens the app and culls `folder` from the folder picker (with its subfolders on or off when given), a nested one (levels joined by "/") by opening each level above it; the navigation is left as the app started it. */
 export async function cullFolder(page: Page, folder: string, subfolders?: boolean): Promise<void> {
 	await page.goto('/index.php/apps/honeycomb/')
@@ -129,9 +140,9 @@ export async function resetViewState(page: Page, seriesHintSeen = true): Promise
 	expect(reset.status(), await reset.text()).toBe(200)
 }
 
-/** Resolves once the app has stored the view state, so no write is in flight when a test ends and a later reset is not overwritten. */
+/** Resolves once the app has stored the view state, so no write is in flight when a test ends and a later reset is not overwritten; the seen version a first visit stores by itself does not count (APP-007.4). */
 export function viewStateSaved(page: Page) {
-	return page.waitForResponse((response) => response.url().endsWith('/api/v1/view-state') && response.request().method() === 'PUT' && response.ok())
+	return page.waitForResponse((response) => response.url().endsWith('/api/v1/view-state') && response.request().method() === 'PUT' && response.request().postData()?.includes('whats_new_seen') !== true && response.ok())
 }
 
 /** Resolves once the server has answered a delete, however long it took to move the files. */
