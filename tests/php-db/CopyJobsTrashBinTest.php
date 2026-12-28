@@ -128,7 +128,7 @@ final class CopyJobsTrashBinTest extends DbTestCase {
 		assert($folder instanceof Folder);
 		return array_values(array_map(static function (mixed $file): string {
 			assert($file instanceof File);
-			return (string)$file->getContent();
+			return $file->getContent();
 		}, $folder->getDirectoryListing()));
 	}
 }
