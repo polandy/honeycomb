@@ -105,7 +105,10 @@ final class DuplicatePairRuleControllerTest extends TestCase {
 		return [$controller, $finder, new FolderPairFinder($finder)];
 	}
 
-	/** @return array<string, mixed> */
+	/**
+	 * @return array<string, mixed>
+	 * @param Http\Response<*, *> $response
+	 */
 	private static function body(Http\Response $response): array {
 		/** @var array<string, mixed> */
 		return json_decode($response->render(), true);

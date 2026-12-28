@@ -127,7 +127,10 @@ final class SelectionFoldersControllerTest extends TestCase {
 		return new SelectionFoldersController(Application::APP_ID, $this->createStub(IRequest::class), ApiResponseFixture::make($session, $this->createStub(IRequest::class)), $scans, $runs, $candidates, $tagRuns, new CopyTrashService($this->store, $this->reader, $this->service([]), $this->originalsGuard(), $time), new FolderTrashService($this->store, $this->trasher, $this->originalsGuard()), new ReadAhead($candidates, $this->listing, new FakePhotoReader(), $this->store, new FakeReadAheadStore(), new ReadAheadStates($this->userConfig()), new FakeVisualHashStore(), new FakeUserWork(), new FakeLockingProvider(), $time));
 	}
 
-	/** @return array<array-key, mixed> */
+	/**
+	 * @return array<array-key, mixed>
+	 * @param Response<*, *> $response
+	 */
 	private static function body(Response $response): array {
 		/** @var mixed $body */
 		$body = json_decode($response->render(), true);

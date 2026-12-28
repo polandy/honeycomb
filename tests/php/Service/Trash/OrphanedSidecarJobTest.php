@@ -373,7 +373,7 @@ final class OrphanedSidecarJobTest extends TestCase {
 		$logger->expects($this->once())->method('error')->with('Forgot an orphaned-sidecar trash job that could not be read', $this->anything());
 
 		$this->assertSame(['job' => null], $this->job($logger)->status($this->treeUser()));
-		$this->assertSame([], $this->jobStore->stored);
+		$this->assertSame([], $this->jobStore->stored());
 	}
 
 	// spec: XMP-009.27

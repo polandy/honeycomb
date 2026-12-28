@@ -46,7 +46,10 @@ final class QualityServiceTest extends TestCase {
 		return new QualityService($this->store, new UserPhotos(new UserFolderResolver($root)));
 	}
 
-	/** @param array<string, mixed> $fields */
+	/**
+	 * @param int|string $fileId
+	 * @param array<string, mixed> $fields
+	 */
 	private static function item(mixed $fileId, array $fields = []): array {
 		return [...['fileId' => $fileId, 'etag' => "etag-$fileId", 'method' => 1, 'sharpness' => 812.4, 'focusTile' => 27], ...$fields];
 	}

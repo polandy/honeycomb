@@ -58,7 +58,10 @@ final class FolderTrashControllerTest extends TestCase {
 		return new FolderTrashController(Application::APP_ID, $request, ApiResponseFixture::make($session, $request), $trash, $contents);
 	}
 
-	/** @return array{int, mixed} the status and the decoded body */
+	/**
+	 * @return array{int, mixed} the status and the decoded body
+	 * @param Response<*, *> $response
+	 */
 	private static function answer(Response $response): array {
 		return [$response->getStatus(), json_decode($response->render(), true, flags: JSON_THROW_ON_ERROR)];
 	}

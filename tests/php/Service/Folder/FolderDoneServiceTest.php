@@ -88,7 +88,7 @@ final class FolderDoneServiceTest extends TestCase {
 		$this->service()->reopen($this->user(), 10);
 		$this->service()->reopen($this->user(), 10);
 
-		$this->assertSame([], $this->store->rows);
+		$this->assertSame([], $this->store->rows());
 	}
 
 	// spec: FOLDERS-006.20
@@ -135,7 +135,7 @@ final class FolderDoneServiceTest extends TestCase {
 		$this->assertEquals(new FolderDone(10, 'bob', 5, 400, self::NOW), $kept);
 		$this->assertEquals([10 => $kept], $this->store->rows);
 		$this->service()->reopen($this->user(), 10);
-		$this->assertSame([], $this->store->rows);
+		$this->assertSame([], $this->store->rows());
 	}
 
 	// spec: FOLDERS-006.21

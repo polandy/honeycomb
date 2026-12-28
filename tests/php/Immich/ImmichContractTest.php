@@ -21,6 +21,7 @@ use OCA\Honeycomb\Immich\ImmichStatus;
 use OCA\Honeycomb\Immich\ImmichWrite;
 use OCA\Honeycomb\Immich\ImmichWriteCheck;
 use OCA\Honeycomb\Immich\ListingCursors;
+use OCA\Honeycomb\Tests\FakeHmac;
 use OCA\Honeycomb\Tests\Fixture;
 use OCA\Honeycomb\Tests\Service\FakeClock;
 use OCA\Honeycomb\Tests\Service\FakeCopyRecordStore;
@@ -175,7 +176,7 @@ final class ImmichContractTest extends TestCase {
 
 	private function listing(FakeImmichDecisionStore $decisions = new FakeImmichDecisionStore()): ImmichListing {
 		$crypto = $this->createStub(ICrypto::class);
-		$crypto->method('calculateHMAC')->willReturnCallback(static fn (string $message): string => hash_hmac('sha256', $message, 'secret'));
+		$crypto->method('calculateHMAC')->willReturnCallback(static fn (string $message): string => FakeHmac::of($message));
 		$cursors = new ListingCursors($crypto);
 		return new ImmichListing($this->client(), new ImmichSearchFilter(), $cursors, new AssetEntries(new FakeCopyRecordStore()), $this->time(), $decisions, new DecidedPages($this->client(), new ImmichSearchFilter(), $cursors, new AssetEntries(new FakeCopyRecordStore()), $decisions));
 	}

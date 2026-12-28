@@ -14,6 +14,7 @@ use OCA\Honeycomb\Service\Search\SearchCursors;
 use OCA\Honeycomb\Service\Search\SearchScope;
 use OCA\Honeycomb\Service\Search\SearchService;
 use OCA\Honeycomb\Service\Settings\SettingsService;
+use OCA\Honeycomb\Tests\FakeHmac;
 use OCA\Honeycomb\Tests\Service\FakeFiles;
 use OCA\Honeycomb\Tests\Service\FakeFlagStore;
 use OCA\Honeycomb\Tests\Service\Search\FakeSearchRows;
@@ -40,7 +41,7 @@ final class SearchControllerTest extends TestCase {
 			static fn (string $userId, string $app, string $key, string $default = ''): string => $key === 'library_roots' ? '["/Photos"]' : $default,
 		);
 		$crypto = $this->createStub(ICrypto::class);
-		$crypto->method('calculateHMAC')->willReturnCallback(static fn (string $message): string => hash_hmac('sha256', $message, 'secret', true));
+		$crypto->method('calculateHMAC')->willReturnCallback(static fn (string $message): string => FakeHmac::of($message, binary: true));
 		$more = array_map(static fn (int $number): string => sprintf('IMG_%04d.JPG', $number), $extra === 0 ? [] : range(1000, 999 + $extra));
 		$rows = (new FakeSearchRows())->add('/Photos', ['IMG_0042.JPG', 'IMG_0042.CR3', 'IMG_0043.JPG', ...$more]);
 		$settings = new SettingsService($config);
@@ -48,7 +49,10 @@ final class SearchControllerTest extends TestCase {
 		return new SearchController(Application::APP_ID, $this->createStub(IRequest::class), ApiResponseFixture::make($session, $this->createStub(IRequest::class)), $service);
 	}
 
-	/** @return array{int, array<string, mixed>} the status and the decoded body of `$response` */
+	/**
+	 * @return array{int, array<string, mixed>} the status and the decoded body of `$response`
+	 * @param Response<*, *> $response
+	 */
 	private static function answer(Response $response): array {
 		/** @var array<string, mixed> $body */
 		$body = json_decode($response->render(), true, flags: JSON_THROW_ON_ERROR);

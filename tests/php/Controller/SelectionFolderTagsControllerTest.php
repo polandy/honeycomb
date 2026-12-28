@@ -46,7 +46,10 @@ final class SelectionFolderTagsControllerTest extends TestCase {
 		return new SelectionFolderTagsController(Application::APP_ID, $request, ApiResponseFixture::make($session, $request), new TagRunService($this->store, $this->queue, $this->runTime(), $this->createStub(ISecureRandom::class)), $this->tagRuns());
 	}
 
-	/** @return array<array-key, mixed> */
+	/**
+	 * @return array<array-key, mixed>
+	 * @param Response<*, *> $response
+	 */
 	private static function body(Response $response): array {
 		/** @var mixed $body */
 		$body = json_decode($response->render(), true);

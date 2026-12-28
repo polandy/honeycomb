@@ -60,7 +60,7 @@ final class TrashRejectedPicturesTest extends TestCase {
 
 		$this->runCron($this->cron($logger));
 
-		$this->assertSame([], $this->runs->stored);
+		$this->assertSame([], $this->runs->stored());
 		$this->assertSame([], $this->trashed);
 	}
 

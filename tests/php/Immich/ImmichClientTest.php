@@ -304,7 +304,7 @@ final class ImmichClientTest extends TestCase {
 	#[DataProvider('busyStatuses')]
 	public function testABusyImmichIsAskedAgainAfterAShortPauseAndTheThirdAnswerCounts(int $status): void {
 		$answers = [$status, $status, 200];
-		$this->immichRoute('POST /search/metadata', static function () use (&$answers): array {
+		$this->immichRoute('POST /search/metadata', /** @return array{int, string, string} */ static function () use (&$answers): array {
 			return [(int)array_shift($answers), '{"assets":{"items":[],"nextCursor":null}}', 'application/json'];
 		});
 

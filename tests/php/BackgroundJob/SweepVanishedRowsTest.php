@@ -245,7 +245,7 @@ final class SweepVanishedRowsTest extends TestCase {
 
 		$this->runJob($job);
 
-		$this->assertSame([], $hashes->rows);
+		$this->assertSame([], $hashes->rows());
 	}
 
 	// spec: FOLDERS-006.12
@@ -287,7 +287,7 @@ final class SweepVanishedRowsTest extends TestCase {
 		$logger->expects($this->once())->method('info')->with($this->stringContains('1 visual hash row'));
 		$job = new SweepVanishedRows($this->createStub(ITimeFactory::class), new FileRowStores(new FakeFlagStore(), $hashes, $series, new FakeXmpCacheStore(), new FakeQualityStore(), new FakeFolderSummaryStore(), new FakeFolderDoneStore(), new FakeContentHashStore(), new FakeHashFailureStore()), $this->sweep(), $this->emptySeries($series), $this->connectionSweep(), $logger, $this->runs(), ...$this->strandedCheck());
 		$this->runJob($job);
-		$this->assertSame([], $hashes->rows);
+		$this->assertSame([], $hashes->rows());
 	}
 
 	// spec: IMMICH-003.10
@@ -341,7 +341,7 @@ final class SweepVanishedRowsTest extends TestCase {
 		$status = $this->runs()->status(BackgroundJobName::Sweep);
 		$this->assertTrue($status->failed);
 		$this->assertSame(FakeDbException::class, $status->lastError);
-		$this->assertSame([], $hashes->rows);
+		$this->assertSame([], $hashes->rows());
 	}
 
 	// spec: MOVE-002.19

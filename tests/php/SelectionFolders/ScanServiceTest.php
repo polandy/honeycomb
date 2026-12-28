@@ -254,7 +254,7 @@ final class ScanServiceTest extends TestCase {
 		$this->runToEnd($service, 'scan0000000000000002');
 
 		$this->assertSame(['library' => ['done' => 3, 'total' => 3], 'copies' => ['done' => 2, 'total' => 3], 'match' => ['done' => 0, 'total' => 3]], $status['passes']);
-		$this->assertSame([2], $this->reader->reads);
+		$this->assertSame([2], $this->reader->reads());
 	}
 
 	// spec: SELFOLDERS-002.18

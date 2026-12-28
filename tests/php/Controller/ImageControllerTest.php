@@ -86,7 +86,10 @@ final class ImageControllerTest extends TestCase {
 		return $preview;
 	}
 
-	/** @return array<string, mixed> the headers the controller set, without the framework's defaults */
+	/**
+	 * @return array<string, mixed> the headers the controller set, without the framework's defaults
+	 * @param Response<*, *> $response
+	 */
 	private function headersOf(Response $response): array {
 		/** @var array<string, mixed> */
 		return (new \ReflectionProperty(Response::class, 'headers'))->getValue($response);

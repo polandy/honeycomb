@@ -62,7 +62,7 @@ final class TrashOrphanedSidecarsTest extends TestCase {
 
 		$this->runCron($this->cron($logger));
 
-		$this->assertSame([], $this->jobStore->stored);
+		$this->assertSame([], $this->jobStore->stored());
 		$this->assertSame([], $this->trashed);
 	}
 

@@ -217,7 +217,7 @@ final class SidecarReaderTest extends TestCase {
 
 		$results = $reader->lookup($this->user(), range(1, 1000));
 
-		$this->assertSame(163, $fits);
+		$this->assertSame(163, intdiv(SidecarLimits::MAX_REQUEST_BYTES, $size));
 		$this->assertSame(range(1, 1000), array_column($results, 'fileId'));
 		$this->assertSame(array_fill(0, $fits, SidecarResult::Read), array_column(array_slice($results, 0, $fits), 'result'));
 		$this->assertSame(array_fill(0, 1000 - $fits, SidecarResult::Deferred), array_column(array_slice($results, $fits), 'result'));

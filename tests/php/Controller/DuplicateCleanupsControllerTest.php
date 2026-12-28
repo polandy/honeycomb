@@ -97,7 +97,10 @@ final class DuplicateCleanupsControllerTest extends TestCase {
 		return new DuplicateCleanupsController(Application::APP_ID, $request, ApiResponseFixture::make($session, $request), $runs, $restore, $folders);
 	}
 
-	/** @return array{int, mixed} the status and the decoded body */
+	/**
+	 * @return array{int, mixed} the status and the decoded body
+	 * @param Response<*, *> $response
+	 */
 	private static function answer(Response $response): array {
 		return [$response->getStatus(), json_decode($response->render(), true, flags: JSON_THROW_ON_ERROR)];
 	}

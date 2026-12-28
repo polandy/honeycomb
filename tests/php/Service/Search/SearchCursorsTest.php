@@ -11,6 +11,7 @@ use OCA\Honeycomb\Domain\InvalidRequestException;
 use OCA\Honeycomb\Domain\Reason;
 use OCA\Honeycomb\Domain\SearchPosition;
 use OCA\Honeycomb\Service\Search\SearchCursors;
+use OCA\Honeycomb\Tests\FakeHmac;
 use OCP\Security\ICrypto;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -18,14 +19,14 @@ use PHPUnit\Framework\TestCase;
 final class SearchCursorsTest extends TestCase {
 	private function cursors(string $secret = 'secret'): SearchCursors {
 		$crypto = $this->createStub(ICrypto::class);
-		$crypto->method('calculateHMAC')->willReturnCallback(static fn (string $message): string => hash_hmac('sha256', $message, $secret, true));
+		$crypto->method('calculateHMAC')->willReturnCallback(static fn (string $message): string => FakeHmac::of($message, $secret, true));
 		return new SearchCursors($crypto);
 	}
 
 	/** A cursor signed as the route signs it, around `$payload`. */
 	private static function signed(string $payload): string {
 		$encoded = rtrim(strtr(base64_encode($payload), '+/', '-_'), '=');
-		return $encoded . '.' . hash_hmac('sha256', $encoded, 'secret');
+		return $encoded . '.' . FakeHmac::of($encoded);
 	}
 
 	// spec: SEARCH-004.2

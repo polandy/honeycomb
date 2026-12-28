@@ -161,7 +161,7 @@ final class FolderDoneBatchTest extends TestCase {
 
 		$this->service()->reopenAll($this->user(), [10, 11, 13]);
 
-		$this->assertSame([], $this->store->rows);
+		$this->assertSame([], $this->store->rows());
 		$this->assertSame(['pictures_decided' => 0], $this->counted());
 	}
 

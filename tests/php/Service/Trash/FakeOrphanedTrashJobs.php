@@ -44,4 +44,13 @@ final class FakeOrphanedTrashJobs implements OrphanedTrashJobs {
 	public function users(): array {
 		return array_map(strval(...), array_keys($this->stored));
 	}
+
+	/**
+	 * Read through a method, so psalm does not keep what a test last assigned.
+	 *
+	 * @return array<string, string>
+	 */
+	public function stored(): array {
+		return $this->stored;
+	}
 }

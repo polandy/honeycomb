@@ -34,7 +34,10 @@ final class CopyControllerTest extends TestCase {
 		return ['target' => $target, 'what' => 'whole', 'conflict' => 'suffix', 'pictures' => [self::pairPicture()]];
 	}
 
-	/** @return array{int, mixed} */
+	/**
+	 * @param \OCP\AppFramework\Http\Response<*, *> $response
+	 * @return array{int, mixed}
+	 */
 	private static function answer(\OCP\AppFramework\Http\Response $response): array {
 		self::assertInstanceOf(JSONResponse::class, $response);
 		return [$response->getStatus(), $response->getData()];

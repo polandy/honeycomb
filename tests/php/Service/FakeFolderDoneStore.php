@@ -45,4 +45,13 @@ final class FakeFolderDoneStore implements FolderDoneStore {
 	private static function movedTo(FolderDone $row, int $fileId): FolderDone {
 		return new FolderDone($fileId, $row->userId, $row->doneAt, $row->photos);
 	}
+
+	/**
+	 * Read through a method, so psalm does not keep what a test last assigned.
+	 *
+	 * @return array<int, FolderDone>
+	 */
+	public function rows(): array {
+		return $this->rows;
+	}
 }

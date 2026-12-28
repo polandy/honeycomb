@@ -24,6 +24,15 @@ use Psr\Log\LoggerInterface;
 final class RejectsTrashJobTest extends TestCase {
 	use RejectsRunFixture;
 
+	/**
+	 * Read through a method, so psalm does not keep what an earlier assertion saw.
+	 *
+	 * @return list<int>
+	 */
+	private function trashed(): array {
+		return $this->trashed;
+	}
+
 	#[\Override]
 	protected function setUp(): void {
 		$this->setUpRun();
@@ -209,7 +218,7 @@ final class RejectsTrashJobTest extends TestCase {
 		$this->clock()->now += 60;
 		$this->job()->step($this->user(), 10);
 
-		$this->assertSame([1], $this->trashed);
+		$this->assertSame([1], $this->trashed());
 	}
 
 	// spec: DELETE-005.48
@@ -229,7 +238,7 @@ final class RejectsTrashJobTest extends TestCase {
 		$retried = self::runOf($this->job()->retry($this->user(), 2));
 		$this->assertSame('running', $retried['state']);
 		$this->job()->step($this->user(), 10);
-		$this->assertSame([1, 2], $this->trashed);
+		$this->assertSame([1, 2], $this->trashed());
 	}
 
 	// spec: DELETE-005.48
@@ -454,7 +463,7 @@ final class RejectsTrashJobTest extends TestCase {
 		$this->assertSame('running', self::runOf($this->job()->permanently($this->user(), [1], 1))['state']);
 		$run = self::runOf($this->job()->step($this->user(), 10, 1));
 
-		$this->assertSame([1], $this->trashed);
+		$this->assertSame([1], $this->trashed());
 		$this->assertSame(['done', [[1, ['deleted']]]], [$run['state'], self::answers($run)]);
 	}
 
@@ -463,7 +472,7 @@ final class RejectsTrashJobTest extends TestCase {
 		$this->runs->stored['alice'] = json_encode(['version' => 99], JSON_THROW_ON_ERROR);
 
 		$this->assertNull($this->job()->status($this->user(), 0, false)['run']);
-		$this->assertSame([], $this->runs->stored);
+		$this->assertSame([], $this->runs->stored());
 	}
 
 	/** @return array{id: int, folder: string, files: list<array{fileId: int, etag: string}>, bytes: int, keep: list<int>} RAW 1 whose JPEG 2 stays */

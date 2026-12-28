@@ -64,4 +64,13 @@ final class FakeXmpCacheStore implements XmpCacheStore {
 	public function forgetUser(string $userId): void {
 		unset($this->rows[$userId]);
 	}
+
+	/**
+	 * Read through a method, so psalm does not keep what a test last assigned.
+	 *
+	 * @return array<string, array<int, XmpCacheRow>>
+	 */
+	public function rows(): array {
+		return $this->rows;
+	}
 }

@@ -48,7 +48,10 @@ final class VisualHashServiceTest extends TestCase {
 		return new VisualHashService($this->store, new UserPhotos(new UserFolderResolver($root)));
 	}
 
-	/** @return array{fileId: mixed, etag: mixed, method: mixed, hash: mixed} */
+	/**
+	 * @param int|string $fileId
+	 * @return array{fileId: mixed, etag: mixed, method: mixed, hash: mixed}
+	 */
 	private static function item(mixed $fileId, mixed $etag = null, mixed $hash = self::HASH, mixed $method = 1): array {
 		return ['fileId' => $fileId, 'etag' => $etag ?? "etag-$fileId", 'method' => $method, 'hash' => $hash];
 	}
