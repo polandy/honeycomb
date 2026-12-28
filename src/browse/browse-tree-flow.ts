@@ -79,7 +79,7 @@ export interface BrowseTreeOptions {
 	/** Opens a subtree over the picture limit by section (BROWSE-005); false when the switch asked instead. */
 	openSections(node: FolderNode): Promise<boolean>
 	/** Whether a folder set chosen elsewhere in the page is on its way to open. */
-	opening?(): boolean
+	opening(): boolean
 	/** How the found files pair into pictures, the open cull's. */
 	pairing?(): PairingSettings
 }
@@ -228,10 +228,9 @@ export function useBrowseTree(options: BrowseTreeOptions) {
 
 	/** A check for a folder chosen from now on, whether already open or still on its way. */
 	function watchChoice(): () => boolean {
-		const opening = () => options.opening?.() ?? false
 		const before = choice()
-		const wasOpening = opening()
-		return () => choice() !== before || (!wasOpening && opening())
+		const wasOpening = options.opening()
+		return () => choice() !== before || (!wasOpening && options.opening())
 	}
 
 	/** Resolves once `holds` answers true or a folder is chosen; false in that case. */
