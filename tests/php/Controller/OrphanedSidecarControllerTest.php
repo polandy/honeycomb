@@ -48,6 +48,7 @@ final class OrphanedSidecarControllerTest extends TestCase {
 	/**
 	 * The answer's job, failing without one.
 	 * @return array<array-key, mixed>
+	 * @param \OCP\AppFramework\Http\Response<*, *> $response
 	 */
 	private static function jobIn(\OCP\AppFramework\Http\Response $response): array {
 		$job = self::body($response)['job'] ?? null;
@@ -55,7 +56,10 @@ final class OrphanedSidecarControllerTest extends TestCase {
 		return $job;
 	}
 
-	/** @return array<array-key, mixed> */
+	/**
+	 * @return array<array-key, mixed>
+	 * @param \OCP\AppFramework\Http\Response<*, *> $response
+	 */
 	private static function body(\OCP\AppFramework\Http\Response $response): array {
 		/** @var mixed $body */
 		$body = json_decode($response->render(), true);

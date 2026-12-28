@@ -33,7 +33,11 @@ final class CopyController extends Controller {
 		parent::__construct($appName, $request);
 	}
 
-	/** Whether the target is writable, has room and holds the names already (MOVE-006.1). */
+	/**
+	 * Whether the target is writable, has room and holds the names already (MOVE-006.1).
+	 *
+	 * @return Response<*, *>
+	 */
 	#[NoAdminRequired]
 	#[FrontpageRoute(verb: 'POST', url: '/api/v1/copy/plan')]
 	#[UserRateLimit(limit: ReadRateLimit::LIMIT, period: ReadRateLimit::PERIOD_SECONDS)]
@@ -41,7 +45,11 @@ final class CopyController extends Controller {
 		return $this->api->forUser(fn (IUser $user): Response => new JSONResponse($this->planner->plan($user, $this->param('target'), $this->param('what'), $this->param('pictures'))));
 	}
 
-	/** Starts a copy job the job runner carries on with the page closed (MOVE-006.5). */
+	/**
+	 * Starts a copy job the job runner carries on with the page closed (MOVE-006.5).
+	 *
+	 * @return Response<*, *>
+	 */
 	#[NoAdminRequired]
 	#[FrontpageRoute(verb: 'POST', url: '/api/v1/copy/jobs')]
 	#[UserRateLimit(limit: WriteRateLimit::LIMIT, period: WriteRateLimit::PERIOD_SECONDS)]
@@ -49,7 +57,11 @@ final class CopyController extends Controller {
 		return $this->api->forUser(fn (IUser $user): Response => new JSONResponse($this->jobs->start($user, $this->param('target'), $this->param('what'), $this->param('conflict'), $this->param('writeDecisions'), $this->param('permanent'), $this->param('pictures'))));
 	}
 
-	/** The user's newest copy jobs, so a reopened page finds them (MOVE-006.20). */
+	/**
+	 * The user's newest copy jobs, so a reopened page finds them (MOVE-006.20).
+	 *
+	 * @return Response<*, *>
+	 */
 	#[NoAdminRequired]
 	#[FrontpageRoute(verb: 'GET', url: '/api/v1/copy/jobs')]
 	#[UserRateLimit(limit: ReadRateLimit::LIMIT, period: ReadRateLimit::PERIOD_SECONDS)]
@@ -57,7 +69,11 @@ final class CopyController extends Controller {
 		return $this->api->forUser(fn (IUser $user): Response => new JSONResponse(['jobs' => $this->jobs->jobs($user)]));
 	}
 
-	/** One copy job of the user (MOVE-006.20). */
+	/**
+	 * One copy job of the user (MOVE-006.20).
+	 *
+	 * @return Response<*, *>
+	 */
 	#[NoAdminRequired]
 	#[FrontpageRoute(verb: 'GET', url: '/api/v1/copy/jobs/{id}')]
 	#[UserRateLimit(limit: ReadRateLimit::LIMIT, period: ReadRateLimit::PERIOD_SECONDS)]
@@ -65,7 +81,11 @@ final class CopyController extends Controller {
 		return $this->api->forUser(fn (IUser $user): Response => new JSONResponse($this->jobs->status($user, $id)));
 	}
 
-	/** Stops the job after the photo in flight (MOVE-006.16). */
+	/**
+	 * Stops the job after the photo in flight (MOVE-006.16).
+	 *
+	 * @return Response<*, *>
+	 */
 	#[NoAdminRequired]
 	#[FrontpageRoute(verb: 'POST', url: '/api/v1/copy/jobs/{id}/stop')]
 	#[UserRateLimit(limit: WriteRateLimit::LIMIT, period: WriteRateLimit::PERIOD_SECONDS)]
@@ -73,7 +93,11 @@ final class CopyController extends Controller {
 		return $this->api->forUser(fn (IUser $user): Response => new JSONResponse($this->jobs->stop($user, $id)));
 	}
 
-	/** Moves the files the job created to the trash bin (MOVE-006.17). */
+	/**
+	 * Moves the files the job created to the trash bin (MOVE-006.17).
+	 *
+	 * @return Response<*, *>
+	 */
 	#[NoAdminRequired]
 	#[FrontpageRoute(verb: 'POST', url: '/api/v1/copy/jobs/{id}/undo')]
 	#[UserRateLimit(limit: WriteRateLimit::LIMIT, period: WriteRateLimit::PERIOD_SECONDS)]

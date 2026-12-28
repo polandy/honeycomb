@@ -32,7 +32,11 @@ final class DuplicateFolderPairsController extends Controller {
 		parent::__construct($appName, $request);
 	}
 
-	/** One page of the folder pairs of the library roots, or of the copies at or below `$path`, changing nothing (DUPLICATES-008). */
+	/**
+	 * One page of the folder pairs of the library roots, or of the copies at or below `$path`, changing nothing (DUPLICATES-008).
+	 *
+	 * @return Response<*, *>
+	 */
 	#[NoAdminRequired]
 	#[UserRateLimit(limit: ReadRateLimit::LIMIT, period: ReadRateLimit::PERIOD_SECONDS)]
 	#[FrontpageRoute(verb: 'GET', url: '/api/v1/duplicates/folders')]

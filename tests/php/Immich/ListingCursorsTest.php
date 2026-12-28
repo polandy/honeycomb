@@ -11,6 +11,7 @@ use OCA\Honeycomb\Immich\ImmichError;
 use OCA\Honeycomb\Immich\ListingAnchor;
 use OCA\Honeycomb\Immich\ListingCursors;
 use OCA\Honeycomb\Immich\ListingFilters;
+use OCA\Honeycomb\Tests\FakeHmac;
 use OCP\Security\ICrypto;
 use PHPUnit\Framework\TestCase;
 
@@ -65,6 +66,6 @@ final class ListingCursorsTest extends TestCase {
 
 	/** Raw bytes, as Nextcloud's `ICrypto::calculateHMAC` answers. */
 	private function sign(string $message): string {
-		return hash_hmac('sha256', $message, 'instance secret', true);
+		return FakeHmac::of($message, 'instance secret', true);
 	}
 }

@@ -30,14 +30,22 @@ final class HashRunController extends Controller {
 		parent::__construct($appName, $request);
 	}
 
-	/** The user's server hash runs (SERIES-011.10). */
+	/**
+	 * The user's server hash runs (SERIES-011.10).
+	 *
+	 * @return Response<*, *>
+	 */
 	#[NoAdminRequired]
 	#[FrontpageRoute(verb: 'GET', url: '/api/v1/visual-hashes/runs')]
 	public function runs(): Response {
 		return $this->api->forUser(fn (IUser $user): Response => new JSONResponse(['runs' => $this->runs->list($user)]));
 	}
 
-	/** Queues a server hash run of each folder and answers the runs (SERIES-011.11). */
+	/**
+	 * Queues a server hash run of each folder and answers the runs (SERIES-011.11).
+	 *
+	 * @return Response<*, *>
+	 */
 	#[NoAdminRequired]
 	#[FrontpageRoute(verb: 'POST', url: '/api/v1/visual-hashes/runs')]
 	#[UserRateLimit(limit: WriteRateLimit::LIMIT, period: WriteRateLimit::PERIOD_SECONDS)]

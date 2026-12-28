@@ -40,4 +40,13 @@ final class FakeHashSource implements HashSource {
 			throw new HashFailedException("No hash of file $fileId");
 		}
 	}
+
+	/**
+	 * Read through a method, so psalm does not keep what a test last assigned.
+	 *
+	 * @return list<string>
+	 */
+	public function calls(): array {
+		return $this->calls;
+	}
 }

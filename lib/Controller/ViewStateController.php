@@ -28,14 +28,22 @@ final class ViewStateController extends Controller {
 		parent::__construct($appName, $request);
 	}
 
-	/** The user's view state, null for a key never stored (ADR 0019). */
+	/**
+	 * The user's view state, null for a key never stored (ADR 0019).
+	 *
+	 * @return Response<*, *>
+	 */
 	#[NoAdminRequired]
 	#[FrontpageRoute(verb: 'GET', url: '/api/v1/view-state')]
 	public function index(): Response {
 		return $this->api->forUser(fn (IUser $user): Response => new JSONResponse(['viewState' => $this->viewState->get($user)]));
 	}
 
-	/** Stores the keys of the view state given (ADR 0019). */
+	/**
+	 * Stores the keys of the view state given (ADR 0019).
+	 *
+	 * @return Response<*, *>
+	 */
 	#[NoAdminRequired]
 	#[FrontpageRoute(verb: 'PUT', url: '/api/v1/view-state')]
 	#[UserRateLimit(limit: WriteRateLimit::LIMIT, period: WriteRateLimit::PERIOD_SECONDS)]

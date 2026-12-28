@@ -37,7 +37,11 @@ final class DuplicateCleanupsController extends Controller {
 		parent::__construct($appName, $request);
 	}
 
-	/** The user's recent cleanup runs, newest first (DUPLICATES-006). */
+	/**
+	 * The user's recent cleanup runs, newest first (DUPLICATES-006).
+	 *
+	 * @return Response<*, *>
+	 */
 	#[NoAdminRequired]
 	#[UserRateLimit(limit: ReadRateLimit::LIMIT, period: ReadRateLimit::PERIOD_SECONDS)]
 	#[FrontpageRoute(verb: 'GET', url: '/api/v1/duplicates/cleanups')]
@@ -45,7 +49,11 @@ final class DuplicateCleanupsController extends Controller {
 		return $this->api->forUser(fn (IUser $user): Response => new JSONResponse(['runs' => $this->runs->runs($user)]));
 	}
 
-	/** Brings the run's copies still in the trash bin back and counts them (DUPLICATES-006.18). */
+	/**
+	 * Brings the run's copies still in the trash bin back and counts them (DUPLICATES-006.18).
+	 *
+	 * @return Response<*, *>
+	 */
 	#[NoAdminRequired]
 	#[UserRateLimit(limit: WriteRateLimit::LIMIT, period: WriteRateLimit::PERIOD_SECONDS)]
 	#[FrontpageRoute(verb: 'POST', url: '/api/v1/duplicates/cleanups/{run}/restore')]
@@ -53,7 +61,11 @@ final class DuplicateCleanupsController extends Controller {
 		return $this->api->forUser(fn (IUser $user): Response => self::ofRun(fn (): array => $this->restore->restore($user, $run)));
 	}
 
-	/** The run's source folders that are empty now (DUPLICATES-006.20). */
+	/**
+	 * The run's source folders that are empty now (DUPLICATES-006.20).
+	 *
+	 * @return Response<*, *>
+	 */
 	#[NoAdminRequired]
 	#[UserRateLimit(limit: ReadRateLimit::LIMIT, period: ReadRateLimit::PERIOD_SECONDS)]
 	#[FrontpageRoute(verb: 'GET', url: '/api/v1/duplicates/cleanups/{run}/empty')]
@@ -61,7 +73,11 @@ final class DuplicateCleanupsController extends Controller {
 		return $this->api->forUser(fn (IUser $user): Response => self::ofRun(fn (): array => ['folders' => $this->runs->emptyFolders($user, $run)]));
 	}
 
-	/** *Remove empty folder…*: moves one empty source folder of the run to the trash bin (DUPLICATES-006.21). */
+	/**
+	 * *Remove empty folder…*: moves one empty source folder of the run to the trash bin (DUPLICATES-006.21).
+	 *
+	 * @return Response<*, *>
+	 */
 	#[NoAdminRequired]
 	#[UserRateLimit(limit: WriteRateLimit::LIMIT, period: WriteRateLimit::PERIOD_SECONDS)]
 	#[FrontpageRoute(verb: 'POST', url: '/api/v1/duplicates/cleanups/{run}/folders/{folderId}/trash')]
@@ -76,7 +92,10 @@ final class DuplicateCleanupsController extends Controller {
 		});
 	}
 
-	/** @param \Closure(): array<string, mixed> $answer */
+	/**
+	 * @param \Closure(): array<string, mixed> $answer
+	 * @return Response<*, *>
+	 */
 	private static function ofRun(\Closure $answer): Response {
 		try {
 			return new JSONResponse($answer());

@@ -103,11 +103,11 @@ final class XmpCacheControllerTest extends TestCase {
 		$response = $this->controller()->clear();
 
 		$this->assertSame(Http::STATUS_NO_CONTENT, $response->getStatus());
-		$this->assertSame([], $this->store->rows);
+		$this->assertSame([], $this->store->rows());
 		$this->assertSame([7], array_keys($this->visualHashes->rows));
 	}
 
-	/** @return array<string, array{\Closure(XmpCacheController): \OCP\AppFramework\Http\Response}> */
+	/** @return array<string, array{\Closure(XmpCacheController): \OCP\AppFramework\Http\Response<*, *>}> */
 	public static function routes(): array {
 		return [
 			'lookup' => [static fn (XmpCacheController $c) => $c->lookup([9])],
@@ -117,7 +117,7 @@ final class XmpCacheControllerTest extends TestCase {
 	}
 
 	// spec: XMP-006.4
-	/** @param \Closure(XmpCacheController): Response $call */
+	/** @param \Closure(XmpCacheController): Response<*, *> $call */
 	#[DataProvider('routes')]
 	public function testAnswersUnauthorizedWithoutAUser(\Closure $call): void {
 		$this->assertSame(Http::STATUS_UNAUTHORIZED, $call($this->controller(false))->getStatus());

@@ -242,7 +242,7 @@ final class ScanLevelsTest extends TestCase {
 			$status = $service->run($this->user(), 'scan0000000000000002');
 		} while ($status['done'] !== true);
 
-		$this->assertSame([30], $this->reader->reads);
+		$this->assertSame([30], $this->reader->reads());
 		$this->assertSame(['document-id', [30]], $this->pairsFound()[4]);
 	}
 }

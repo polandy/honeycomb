@@ -53,4 +53,13 @@ final class FakeVisualHashStore implements VisualHashStore {
 	private static function movedTo(VisualHash $row, int $fileId): VisualHash {
 		return new VisualHash($fileId, $row->etag, $row->method, $row->hash, $row->updatedBy);
 	}
+
+	/**
+	 * Read through a method, so psalm does not keep what a test last assigned.
+	 *
+	 * @return array<int, VisualHash>
+	 */
+	public function rows(): array {
+		return $this->rows;
+	}
 }

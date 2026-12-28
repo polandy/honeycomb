@@ -132,9 +132,7 @@ final class NameLockTest extends TestCase {
 		$logger = $this->createMock(LoggerInterface::class);
 		$logger->expects($this->once())->method('error')->with('Could not free the lock of a file name');
 
-		$placed = $this->lock(new BusyDatabaseLocks(busyReleases: 1), $logger)->place($this->folder(), 'A.JPG', static fn (): string => strrev('ko'));
-
-		$this->assertSame('ok', $placed);
+		$this->assertSame('ok', $this->lock(new BusyDatabaseLocks(busyReleases: 1), $logger)->place($this->folder(), 'A.JPG', static fn (): string => 'ok'));
 	}
 
 	public function testTheKeyFitsCoresColumnForTheLongestName(): void {

@@ -62,7 +62,7 @@ trait FakeImmichServer {
 		$response->method('getBody')->willReturn($body);
 		$response->method('getHeader')->willReturnCallback(static fn (string $name): string => match (strtolower($name)) {
 			'content-type' => $type,
-			'content-length' => (string)$length,
+			'content-length' => $length,
 			default => '',
 		});
 		return $response;

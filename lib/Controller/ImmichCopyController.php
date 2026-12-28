@@ -38,7 +38,11 @@ final class ImmichCopyController extends Controller {
 		parent::__construct($appName, $request);
 	}
 
-	/** What a copy needs of up to 100 assets, their live photos' motion parts with them (IMMICH-008.2). */
+	/**
+	 * What a copy needs of up to 100 assets, their live photos' motion parts with them (IMMICH-008.2).
+	 *
+	 * @return Response<*, *>
+	 */
 	#[NoAdminRequired]
 	#[UserRateLimit(limit: ReadRateLimit::LIMIT, period: ReadRateLimit::PERIOD_SECONDS)]
 	#[FrontpageRoute(verb: 'POST', url: '/api/v1/immich/{connectionId}/copy/facts')]
@@ -49,7 +53,11 @@ final class ImmichCopyController extends Controller {
 		))]));
 	}
 
-	/** What the target folder holds at the pictures' new names (IMMICH-008.11). */
+	/**
+	 * What the target folder holds at the pictures' new names (IMMICH-008.11).
+	 *
+	 * @return Response<*, *>
+	 */
 	#[NoAdminRequired]
 	#[UserRateLimit(limit: ReadRateLimit::LIMIT, period: ReadRateLimit::PERIOD_SECONDS)]
 	#[FrontpageRoute(verb: 'POST', url: '/api/v1/immich/{connectionId}/copy/check')]
@@ -60,7 +68,11 @@ final class ImmichCopyController extends Controller {
 		});
 	}
 
-	/** Copies one picture into the target folder, verified against Immich before it gets its name (IMMICH-008.12). */
+	/**
+	 * Copies one picture into the target folder, verified against Immich before it gets its name (IMMICH-008.12).
+	 *
+	 * @return Response<*, *>
+	 */
 	#[NoAdminRequired]
 	#[UserRateLimit(limit: WriteRateLimit::LIMIT, period: WriteRateLimit::PERIOD_SECONDS)]
 	#[FrontpageRoute(verb: 'POST', url: '/api/v1/immich/{connectionId}/copy')]
@@ -72,7 +84,11 @@ final class ImmichCopyController extends Controller {
 		)));
 	}
 
-	/** Moves up to 100 assets whose copy is verified to Immich's trash, each picture rechecked and whole (IMMICH-009). */
+	/**
+	 * Moves up to 100 assets whose copy is verified to Immich's trash, each picture rechecked and whole (IMMICH-009).
+	 *
+	 * @return Response<*, *>
+	 */
 	#[NoAdminRequired]
 	#[UserRateLimit(limit: WriteRateLimit::LIMIT, period: WriteRateLimit::PERIOD_SECONDS)]
 	#[FrontpageRoute(verb: 'POST', url: '/api/v1/immich/{connectionId}/remove')]

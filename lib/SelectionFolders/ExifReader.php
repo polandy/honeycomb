@@ -157,6 +157,6 @@ final readonly class ExifReader {
 	private static function long(string $tiff, string $order, int $at): int {
 		$bytes = substr($tiff, $at, 4);
 		$value = strlen($bytes) === 4 ? unpack($order === 'v' ? 'V' : 'N', $bytes) : false;
-		return $value === false ? -1 : (int)$value[1];
+		return $value === false ? -1 : $value[1];
 	}
 }

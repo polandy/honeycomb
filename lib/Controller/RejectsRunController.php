@@ -34,7 +34,11 @@ final class RejectsRunController extends Controller {
 		parent::__construct($appName, $request);
 	}
 
-	/** Starts the confirmed delete as the user's run, or adds it to the run that is on, answering it in full; with `$runId` a later part joins that run, answered without pictures (DELETE-005.44, .53). */
+	/**
+	 * Starts the confirmed delete as the user's run, or adds it to the run that is on, answering it in full; with `$runId` a later part joins that run, answered without pictures (DELETE-005.44, .53).
+	 *
+	 * @return Response<*, *>
+	 */
 	#[NoAdminRequired]
 	#[FrontpageRoute(verb: 'POST', url: '/api/v1/library/rejects/run')]
 	#[UserRateLimit(limit: WriteRateLimit::LIMIT, period: WriteRateLimit::PERIOD_SECONDS)]
@@ -42,7 +46,11 @@ final class RejectsRunController extends Controller {
 		return $this->api->forUser(fn (IUser $user): Response => new JSONResponse($runId === '' ? $this->job->start($user, $pictures) : $this->job->add($user, $runId, $pictures)));
 	}
 
-	/** The user's run with the answers after `$after`, in full with `$full=1`, or null (DELETE-005.46). */
+	/**
+	 * The user's run with the answers after `$after`, in full with `$full=1`, or null (DELETE-005.46).
+	 *
+	 * @return Response<*, *>
+	 */
 	#[NoAdminRequired]
 	#[FrontpageRoute(verb: 'GET', url: '/api/v1/library/rejects/run')]
 	#[UserRateLimit(limit: ReadRateLimit::LIMIT, period: ReadRateLimit::PERIOD_SECONDS)]
@@ -50,7 +58,11 @@ final class RejectsRunController extends Controller {
 		return $this->api->forUser(fn (IUser $user): Response => new JSONResponse($this->job->status($user, $after, $full === '1')));
 	}
 
-	/** Moves the run's next pictures for a few seconds while a page is open, then answers it after `$after` (DELETE-005.45). */
+	/**
+	 * Moves the run's next pictures for a few seconds while a page is open, then answers it after `$after` (DELETE-005.45).
+	 *
+	 * @return Response<*, *>
+	 */
 	#[NoAdminRequired]
 	#[FrontpageRoute(verb: 'POST', url: '/api/v1/library/rejects/run/step')]
 	#[UserRateLimit(limit: WriteRateLimit::LIMIT, period: WriteRateLimit::PERIOD_SECONDS)]
@@ -58,7 +70,11 @@ final class RejectsRunController extends Controller {
 		return $this->api->forUser(fn (IUser $user): Response => new JSONResponse($this->job->step($user, self::STEP_SECONDS, $after)));
 	}
 
-	/** Stops the run after the chunk in flight (DELETE-005.12). */
+	/**
+	 * Stops the run after the chunk in flight (DELETE-005.12).
+	 *
+	 * @return Response<*, *>
+	 */
 	#[NoAdminRequired]
 	#[FrontpageRoute(verb: 'POST', url: '/api/v1/library/rejects/run/stop')]
 	#[UserRateLimit(limit: WriteRateLimit::LIMIT, period: WriteRateLimit::PERIOD_SECONDS)]
@@ -66,7 +82,11 @@ final class RejectsRunController extends Controller {
 		return $this->api->forUser(fn (IUser $user): Response => new JSONResponse($this->job->stop($user, $after)));
 	}
 
-	/** *Try again*: queues the failed pictures again (DELETE-005.29). */
+	/**
+	 * *Try again*: queues the failed pictures again (DELETE-005.29).
+	 *
+	 * @return Response<*, *>
+	 */
 	#[NoAdminRequired]
 	#[FrontpageRoute(verb: 'POST', url: '/api/v1/library/rejects/run/retry')]
 	#[UserRateLimit(limit: WriteRateLimit::LIMIT, period: WriteRateLimit::PERIOD_SECONDS)]
@@ -74,7 +94,11 @@ final class RejectsRunController extends Controller {
 		return $this->api->forUser(fn (IUser $user): Response => new JSONResponse($this->job->retry($user, $after)));
 	}
 
-	/** Queues the confirmed files the trash bin would not keep, to be deleted for good (DELETE-005.14). */
+	/**
+	 * Queues the confirmed files the trash bin would not keep, to be deleted for good (DELETE-005.14).
+	 *
+	 * @return Response<*, *>
+	 */
 	#[NoAdminRequired]
 	#[FrontpageRoute(verb: 'POST', url: '/api/v1/library/rejects/run/permanent')]
 	#[UserRateLimit(limit: WriteRateLimit::LIMIT, period: WriteRateLimit::PERIOD_SECONDS)]
@@ -82,7 +106,11 @@ final class RejectsRunController extends Controller {
 		return $this->api->forUser(fn (IUser $user): Response => new JSONResponse($this->job->permanently($user, $fileIds, $after)));
 	}
 
-	/** Forgets the user's ended run, so its end leaves the strip (DELETE-005.15). */
+	/**
+	 * Forgets the user's ended run, so its end leaves the strip (DELETE-005.15).
+	 *
+	 * @return Response<*, *>
+	 */
 	#[NoAdminRequired]
 	#[FrontpageRoute(verb: 'DELETE', url: '/api/v1/library/rejects/run')]
 	#[UserRateLimit(limit: WriteRateLimit::LIMIT, period: WriteRateLimit::PERIOD_SECONDS)]

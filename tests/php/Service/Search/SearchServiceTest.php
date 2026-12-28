@@ -19,6 +19,7 @@ use OCA\Honeycomb\Service\Search\SearchCursors;
 use OCA\Honeycomb\Service\Search\SearchScope;
 use OCA\Honeycomb\Service\Search\SearchService;
 use OCA\Honeycomb\Service\Settings\SettingsService;
+use OCA\Honeycomb\Tests\FakeHmac;
 use OCA\Honeycomb\Tests\Service\FakeFiles;
 use OCA\Honeycomb\Tests\Service\FakeFlagStore;
 use OCP\Config\IUserConfig;
@@ -53,7 +54,7 @@ final class SearchServiceTest extends TestCase {
 			static fn (string $userId, string $app, string $key, string $default = ''): string => $key === 'library_roots' && $roots !== [] ? json_encode($roots, JSON_THROW_ON_ERROR) : $default,
 		);
 		$crypto = $this->createStub(ICrypto::class);
-		$crypto->method('calculateHMAC')->willReturnCallback(static fn (string $message): string => hash_hmac('sha256', $message, 'secret', true));
+		$crypto->method('calculateHMAC')->willReturnCallback(static fn (string $message): string => FakeHmac::of($message, binary: true));
 		$settings = new SettingsService($config);
 		return new SearchService(new UserFolderResolver($this->rootWith($nodes)), $this->rows, new SearchCursors($crypto), new SearchScope($settings), $settings, $this->flags);
 	}

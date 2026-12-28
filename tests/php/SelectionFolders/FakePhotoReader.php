@@ -44,4 +44,13 @@ final class FakePhotoReader implements PhotoReader {
 		$this->pixelReads[] = $row->fileId;
 		return $row->withPixelHash(FakeScanListing::$facts[$row->fileId]['pixel']);
 	}
+
+	/**
+	 * Read through a method, so psalm does not keep what a test last assigned.
+	 *
+	 * @return list<int>
+	 */
+	public function reads(): array {
+		return $this->reads;
+	}
 }

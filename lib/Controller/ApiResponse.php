@@ -100,7 +100,8 @@ final class ApiResponse {
 
 	/**
 	 * The handler's answer for the user; the status of a known failure, 401 without a user, or 500 `{"error": "internal", "ref"}` for an unknown one, with the body `{"error": code}`.
-	 * @param \Closure(IUser): Response $handle
+	 * @param \Closure(IUser): Response<*, *> $handle
+	 * @return Response<*, *>
 	 */
 	public function forUser(\Closure $handle): Response {
 		$user = $this->userSession->getUser();
@@ -118,7 +119,11 @@ final class ApiResponse {
 		}
 	}
 
-	/** The body is `{"error": code}`, with the missing `scope` for a 403. */
+	/**
+	 * The body is `{"error": code}`, with the missing `scope` for a 403.
+	 *
+	 * @return Response<*, *>
+	 */
 	private function immichResponse(ImmichException $failure): Response {
 		$body = ['error' => $failure->error->value];
 		if ($failure->scope !== null) {
@@ -127,7 +132,11 @@ final class ApiResponse {
 		return new JSONResponse($body, $failure->error->status());
 	}
 
-	/** The answer of a known failure; Nextcloud's control flow is rethrown, anything else is `internal`. */
+	/**
+	 * The answer of a known failure; Nextcloud's control flow is rethrown, anything else is `internal`.
+	 *
+	 * @return Response<*, *>
+	 */
 	private function errorOf(\Throwable $failure): Response {
 		foreach (self::PASS_THROUGH as $class) {
 			if ($failure instanceof $class) {
@@ -145,7 +154,11 @@ final class ApiResponse {
 		return $this->internalResponse($failure);
 	}
 
-	/** Logs the failure under a fresh reference and answers only the code and the reference. */
+	/**
+	 * Logs the failure under a fresh reference and answers only the code and the reference.
+	 *
+	 * @return Response<*, *>
+	 */
 	private function internalResponse(\Throwable $failure): Response {
 		$reference = $this->random->generate(self::REFERENCE_LENGTH, self::REFERENCE_CHARACTERS);
 		try {

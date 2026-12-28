@@ -30,7 +30,11 @@ final class LibraryRejectsController extends Controller {
 		parent::__construct($appName, $request);
 	}
 
-	/** The rejected pictures of `$folder`, the root by default, and with `$subfolders=1` of every library folder below it (DELETE-005.4; ADR 0090). */
+	/**
+	 * The rejected pictures of `$folder`, the root by default, and with `$subfolders=1` of every library folder below it (DELETE-005.4; ADR 0090).
+	 *
+	 * @return Response<*, *>
+	 */
 	#[NoAdminRequired]
 	#[UserRateLimit(limit: ReadRateLimit::LIMIT, period: ReadRateLimit::PERIOD_SECONDS)]
 	#[FrontpageRoute(verb: 'GET', url: '/api/v1/library/rejects')]

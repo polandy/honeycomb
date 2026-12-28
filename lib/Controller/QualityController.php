@@ -33,7 +33,11 @@ final class QualityController extends Controller {
 		parent::__construct($appName, $request);
 	}
 
-	/** Stores the quality values the browser measured and answers the file ids stored (ADR 0046). */
+	/**
+	 * Stores the quality values the browser measured and answers the file ids stored (ADR 0046).
+	 *
+	 * @return Response<*, *>
+	 */
 	#[NoAdminRequired]
 	#[FrontpageRoute(verb: 'PUT', url: '/api/v1/quality-values')]
 	#[UserRateLimit(limit: self::SAVES_PER_PERIOD, period: self::SAVE_PERIOD_SECONDS)]

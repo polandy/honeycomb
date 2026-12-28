@@ -35,7 +35,11 @@ final class OrphanedSidecarController extends Controller {
 		parent::__construct($appName, $request);
 	}
 
-	/** The next page of the orphaned sidecars below `$path`, changing nothing (XMP-009). */
+	/**
+	 * The next page of the orphaned sidecars below `$path`, changing nothing (XMP-009).
+	 *
+	 * @return Response<*, *>
+	 */
 	#[NoAdminRequired]
 	#[FrontpageRoute(verb: 'GET', url: '/api/v1/sidecars/orphaned')]
 	public function orphaned(string $path = '', string $cursor = ''): Response {
@@ -45,7 +49,11 @@ final class OrphanedSidecarController extends Controller {
 		});
 	}
 
-	/** Starts the move of the confirmed sidecars to the trash bin as the user's server job, `409` while one runs; with `$part` adds a later part to the job of `$path` (XMP-009.25). */
+	/**
+	 * Starts the move of the confirmed sidecars to the trash bin as the user's server job, `409` while one runs; with `$part` adds a later part to the job of `$path` (XMP-009.25).
+	 *
+	 * @return Response<*, *>
+	 */
 	#[NoAdminRequired]
 	#[FrontpageRoute(verb: 'POST', url: '/api/v1/sidecars/orphaned/job')]
 	#[UserRateLimit(limit: WriteRateLimit::LIMIT, period: WriteRateLimit::PERIOD_SECONDS)]
@@ -53,14 +61,22 @@ final class OrphanedSidecarController extends Controller {
 		return $this->api->forUser(fn (IUser $user): Response => new JSONResponse($part ? $this->job->add($user, $path, $sidecars) : $this->job->start($user, $path, $sidecars)));
 	}
 
-	/** The user's job: its counts while it runs, its report once it ended, or null (XMP-009.29). */
+	/**
+	 * The user's job: its counts while it runs, its report once it ended, or null (XMP-009.29).
+	 *
+	 * @return Response<*, *>
+	 */
 	#[NoAdminRequired]
 	#[FrontpageRoute(verb: 'GET', url: '/api/v1/sidecars/orphaned/job')]
 	public function status(): Response {
 		return $this->api->forUser(fn (IUser $user): Response => new JSONResponse($this->job->status($user)));
 	}
 
-	/** Moves the job's next sidecars for a few seconds while the page is open, then answers its status (XMP-009.26). */
+	/**
+	 * Moves the job's next sidecars for a few seconds while the page is open, then answers its status (XMP-009.26).
+	 *
+	 * @return Response<*, *>
+	 */
 	#[NoAdminRequired]
 	#[FrontpageRoute(verb: 'POST', url: '/api/v1/sidecars/orphaned/job/run')]
 	#[UserRateLimit(limit: WriteRateLimit::LIMIT, period: WriteRateLimit::PERIOD_SECONDS)]
@@ -68,7 +84,11 @@ final class OrphanedSidecarController extends Controller {
 		return $this->api->forUser(fn (IUser $user): Response => new JSONResponse($this->job->step($user, self::RUN_SECONDS)));
 	}
 
-	/** Stops the job after the chunk in flight (XMP-009.28). */
+	/**
+	 * Stops the job after the chunk in flight (XMP-009.28).
+	 *
+	 * @return Response<*, *>
+	 */
 	#[NoAdminRequired]
 	#[FrontpageRoute(verb: 'POST', url: '/api/v1/sidecars/orphaned/job/stop')]
 	#[UserRateLimit(limit: WriteRateLimit::LIMIT, period: WriteRateLimit::PERIOD_SECONDS)]
@@ -76,7 +96,11 @@ final class OrphanedSidecarController extends Controller {
 		return $this->api->forUser(fn (IUser $user): Response => new JSONResponse($this->job->stop($user)));
 	}
 
-	/** Forgets the user's ended job and its report (XMP-009.29). */
+	/**
+	 * Forgets the user's ended job and its report (XMP-009.29).
+	 *
+	 * @return Response<*, *>
+	 */
 	#[NoAdminRequired]
 	#[FrontpageRoute(verb: 'DELETE', url: '/api/v1/sidecars/orphaned/job')]
 	#[UserRateLimit(limit: WriteRateLimit::LIMIT, period: WriteRateLimit::PERIOD_SECONDS)]

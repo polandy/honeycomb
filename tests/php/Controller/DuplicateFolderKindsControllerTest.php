@@ -61,7 +61,10 @@ final class DuplicateFolderKindsControllerTest extends TestCase {
 		return new DuplicateFolderKindsController(Application::APP_ID, $request, ApiResponseFixture::make($session, $request), $kinds);
 	}
 
-	/** @return array<string, mixed> */
+	/**
+	 * @return array<string, mixed>
+	 * @param Http\Response<*, *> $response
+	 */
 	private function body(Http\Response $response): array {
 		/** @var array<string, mixed> */
 		return json_decode($response->render(), true);

@@ -29,7 +29,11 @@ final class StatsController extends Controller {
 		parent::__construct($appName, $request);
 	}
 
-	/** The user's daily counters of the days from `from` to `to`, both included, the first counted day and what began before the counting (STATS-001). */
+	/**
+	 * The user's daily counters of the days from `from` to `to`, both included, the first counted day and what began before the counting (STATS-001).
+	 *
+	 * @return Response<*, *>
+	 */
 	#[NoAdminRequired]
 	#[FrontpageRoute(verb: 'GET', url: '/api/v1/stats')]
 	public function index(?string $from = null, ?string $to = null): Response {

@@ -55,28 +55,44 @@ final class SelectionFoldersController extends Controller {
 		parent::__construct($appName, $request);
 	}
 
-	/** The candidate folders below the library roots (SELFOLDERS-001.2). */
+	/**
+	 * The candidate folders below the library roots (SELFOLDERS-001.2).
+	 *
+	 * @return Response<*, *>
+	 */
 	#[NoAdminRequired]
 	#[FrontpageRoute(verb: 'GET', url: '/api/v1/selection-folders/candidates')]
 	public function candidates(): Response {
 		return $this->api->forUser(fn (IUser $user): Response => new JSONResponse(['folders' => $this->candidates->candidates($user)]));
 	}
 
-	/** How far the reading ahead is, `{readAhead: null}` once it is complete or without a candidate (SELFOLDERS-002.34). */
+	/**
+	 * How far the reading ahead is, `{readAhead: null}` once it is complete or without a candidate (SELFOLDERS-002.34).
+	 *
+	 * @return Response<*, *>
+	 */
 	#[NoAdminRequired]
 	#[FrontpageRoute(verb: 'GET', url: '/api/v1/selection-folders/read-ahead')]
 	public function readAhead(): Response {
 		return $this->api->forUser(fn (IUser $user): Response => new JSONResponse(['readAhead' => $this->ahead->progress($user)]));
 	}
 
-	/** A folder the user adds (SELFOLDERS-001.3). */
+	/**
+	 * A folder the user adds (SELFOLDERS-001.3).
+	 *
+	 * @return Response<*, *>
+	 */
 	#[NoAdminRequired]
 	#[FrontpageRoute(verb: 'GET', url: '/api/v1/selection-folders/folder')]
 	public function folder(string $path = ''): Response {
 		return $this->api->forUser(fn (IUser $user): Response => new JSONResponse($this->candidates->folder($user, $path)));
 	}
 
-	/** Starts a scan of 1 to 200 folders, or answers the run that is on (SELFOLDERS-002 *Chunks*). */
+	/**
+	 * Starts a scan of 1 to 200 folders, or answers the run that is on (SELFOLDERS-002 *Chunks*).
+	 *
+	 * @return Response<*, *>
+	 */
 	#[NoAdminRequired]
 	#[FrontpageRoute(verb: 'POST', url: '/api/v1/selection-folders/scans')]
 	#[UserRateLimit(limit: WriteRateLimit::LIMIT, period: WriteRateLimit::PERIOD_SECONDS)]
@@ -84,7 +100,11 @@ final class SelectionFoldersController extends Controller {
 		return $this->api->forUser(fn (IUser $user): Response => self::scanAnswer(fn (): array => $this->runs->start($user, $folders)));
 	}
 
-	/** Works on the scan for one chunk, unless another worker does. */
+	/**
+	 * Works on the scan for one chunk, unless another worker does.
+	 *
+	 * @return Response<*, *>
+	 */
 	#[NoAdminRequired]
 	#[FrontpageRoute(verb: 'POST', url: '/api/v1/selection-folders/scans/{scanId}/run')]
 	#[UserRateLimit(limit: WriteRateLimit::LIMIT, period: WriteRateLimit::PERIOD_SECONDS)]
@@ -92,7 +112,11 @@ final class SelectionFoldersController extends Controller {
 		return $this->api->forUser(fn (IUser $user): Response => self::scanAnswer(fn (): array => $this->runs->run($user, $scanId)));
 	}
 
-	/** Pauses the scan after the chunk in flight (SELFOLDERS-002.15). */
+	/**
+	 * Pauses the scan after the chunk in flight (SELFOLDERS-002.15).
+	 *
+	 * @return Response<*, *>
+	 */
 	#[NoAdminRequired]
 	#[FrontpageRoute(verb: 'POST', url: '/api/v1/selection-folders/scans/{scanId}/pause')]
 	#[UserRateLimit(limit: WriteRateLimit::LIMIT, period: WriteRateLimit::PERIOD_SECONDS)]
@@ -100,7 +124,11 @@ final class SelectionFoldersController extends Controller {
 		return $this->api->forUser(fn (IUser $user): Response => self::scanAnswer(fn (): array => $this->runs->pause($user, $scanId)));
 	}
 
-	/** Lets a paused or failed scan go on (SELFOLDERS-002.15, 002.39). */
+	/**
+	 * Lets a paused or failed scan go on (SELFOLDERS-002.15, 002.39).
+	 *
+	 * @return Response<*, *>
+	 */
 	#[NoAdminRequired]
 	#[FrontpageRoute(verb: 'POST', url: '/api/v1/selection-folders/scans/{scanId}/resume')]
 	#[UserRateLimit(limit: WriteRateLimit::LIMIT, period: WriteRateLimit::PERIOD_SECONDS)]
@@ -108,7 +136,11 @@ final class SelectionFoldersController extends Controller {
 		return $this->api->forUser(fn (IUser $user): Response => self::scanAnswer(fn (): array => $this->runs->resume($user, $scanId)));
 	}
 
-	/** Stops the scan after the chunk in flight. */
+	/**
+	 * Stops the scan after the chunk in flight.
+	 *
+	 * @return Response<*, *>
+	 */
 	#[NoAdminRequired]
 	#[FrontpageRoute(verb: 'POST', url: '/api/v1/selection-folders/scans/{scanId}/stop')]
 	#[UserRateLimit(limit: WriteRateLimit::LIMIT, period: WriteRateLimit::PERIOD_SECONDS)]
@@ -116,14 +148,22 @@ final class SelectionFoldersController extends Controller {
 		return $this->api->forUser(fn (IUser $user): Response => self::scanAnswer(fn (): array => $this->runs->stop($user, $scanId)));
 	}
 
-	/** The user's scan run, on or not dismissed yet, `{scan: null}` without one (SELFOLDERS-002.16). */
+	/**
+	 * The user's scan run, on or not dismissed yet, `{scan: null}` without one (SELFOLDERS-002.16).
+	 *
+	 * @return Response<*, *>
+	 */
 	#[NoAdminRequired]
 	#[FrontpageRoute(verb: 'GET', url: '/api/v1/selection-folders/scans/run')]
 	public function currentRun(): Response {
 		return $this->api->forUser(fn (IUser $user): Response => new JSONResponse(['scan' => $this->runs->current($user)]));
 	}
 
-	/** Forgets the ended scan run on every device (SELFOLDERS-002.42). */
+	/**
+	 * Forgets the ended scan run on every device (SELFOLDERS-002.42).
+	 *
+	 * @return Response<*, *>
+	 */
 	#[NoAdminRequired]
 	#[FrontpageRoute(verb: 'DELETE', url: '/api/v1/selection-folders/scans/run')]
 	#[UserRateLimit(limit: WriteRateLimit::LIMIT, period: WriteRateLimit::PERIOD_SECONDS)]
@@ -134,14 +174,22 @@ final class SelectionFoldersController extends Controller {
 		});
 	}
 
-	/** The last scan with the facts of every copy. */
+	/**
+	 * The last scan with the facts of every copy.
+	 *
+	 * @return Response<*, *>
+	 */
 	#[NoAdminRequired]
 	#[FrontpageRoute(verb: 'GET', url: '/api/v1/selection-folders/scans/latest')]
 	public function latest(): Response {
 		return $this->api->forUser(fn (IUser $user): Response => new JSONResponse($this->runs->latest($user)));
 	}
 
-	/** *Exclude* and *Not a copy* of one copy (SELFOLDERS-003.7, 003.8). */
+	/**
+	 * *Exclude* and *Not a copy* of one copy (SELFOLDERS-003.7, 003.8).
+	 *
+	 * @return Response<*, *>
+	 */
 	#[NoAdminRequired]
 	#[FrontpageRoute(verb: 'PUT', url: '/api/v1/selection-folders/pairs/{copyId}')]
 	#[UserRateLimit(limit: WriteRateLimit::LIMIT, period: WriteRateLimit::PERIOD_SECONDS)]
@@ -153,7 +201,11 @@ final class SelectionFoldersController extends Controller {
 		});
 	}
 
-	/** A folder's tick, trip and kind (SELFOLDERS-003.3, 003.10, 003.13). */
+	/**
+	 * A folder's tick, trip and kind (SELFOLDERS-003.3, 003.10, 003.13).
+	 *
+	 * @return Response<*, *>
+	 */
 	#[NoAdminRequired]
 	#[FrontpageRoute(verb: 'PUT', url: '/api/v1/selection-folders/folders/{folderId}')]
 	#[UserRateLimit(limit: WriteRateLimit::LIMIT, period: WriteRateLimit::PERIOD_SECONDS)]
@@ -167,7 +219,11 @@ final class SelectionFoldersController extends Controller {
 		});
 	}
 
-	/** Step 2: re-checks each pair and moves the copies that pass to the trash bin (SELFOLDERS-005). */
+	/**
+	 * Step 2: re-checks each pair and moves the copies that pass to the trash bin (SELFOLDERS-005).
+	 *
+	 * @return Response<*, *>
+	 */
 	#[NoAdminRequired]
 	#[FrontpageRoute(verb: 'POST', url: '/api/v1/selection-folders/trash')]
 	#[UserRateLimit(limit: WriteRateLimit::LIMIT, period: WriteRateLimit::PERIOD_SECONDS)]
@@ -175,14 +231,22 @@ final class SelectionFoldersController extends Controller {
 		return $this->api->forUser(fn (IUser $user): Response => new JSONResponse($this->copies->trash($user, $pairs)));
 	}
 
-	/** The scanned folders that hold nothing right now, hidden files included (SELFOLDERS-006.7). */
+	/**
+	 * The scanned folders that hold nothing right now, hidden files included (SELFOLDERS-006.7).
+	 *
+	 * @return Response<*, *>
+	 */
 	#[NoAdminRequired]
 	#[FrontpageRoute(verb: 'GET', url: '/api/v1/selection-folders/folders/empty')]
 	public function emptyFolders(): Response {
 		return $this->api->forUser(fn (IUser $user): Response => new JSONResponse(['folderIds' => $this->folders->empty($user)]));
 	}
 
-	/** *Remove empty folder…*: moves one empty scanned folder to the trash bin (SELFOLDERS-006.8). */
+	/**
+	 * *Remove empty folder…*: moves one empty scanned folder to the trash bin (SELFOLDERS-006.8).
+	 *
+	 * @return Response<*, *>
+	 */
 	#[NoAdminRequired]
 	#[FrontpageRoute(verb: 'POST', url: '/api/v1/selection-folders/folders/{folderId}/trash')]
 	#[UserRateLimit(limit: WriteRateLimit::LIMIT, period: WriteRateLimit::PERIOD_SECONDS)]
@@ -198,7 +262,10 @@ final class SelectionFoldersController extends Controller {
 		});
 	}
 
-	/** @param \Closure(): array<string, mixed> $answer */
+	/**
+	 * @param \Closure(): array<string, mixed> $answer
+	 * @return Response<*, *>
+	 */
 	private static function scanAnswer(\Closure $answer): Response {
 		try {
 			return new JSONResponse($answer());

@@ -94,7 +94,11 @@ final class DownloadControllerTest extends TestCase {
 		return $answer['ticket'];
 	}
 
-	/** What the browser gets when it opens the check's ticket for `$pictures`. */
+	/**
+	 * What the browser gets when it opens the check's ticket for `$pictures`.
+	 *
+	 * @return Response<*, *>
+	 */
 	private function download(mixed $pictures): Response {
 		return $this->controller()->download($this->ticket($pictures));
 	}
@@ -307,12 +311,16 @@ final class DownloadControllerTest extends TestCase {
 		$this->assertCount(0, $method->getAttributes(NoCSRFRequired::class));
 	}
 
-	/** @return array<string, string> the headers set, without the server's defaults */
+	/**
+	 * @return array<string, string> the headers set, without the server's defaults
+	 * @param Response<*, *> $response
+	 */
 	private function headers(Response $response): array {
 		/** @var array<string, string> */
 		return (new \ReflectionProperty(Response::class, 'headers'))->getValue($response);
 	}
 
+	/** @param Response<*, *> $response */
 	private function body(Response $response): string {
 		$this->assertInstanceOf(StreamTraversableResponse::class, $response);
 		$body = '';

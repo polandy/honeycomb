@@ -35,7 +35,7 @@ final class RemovableRaws {
 				'rendered' => $rendered[0],
 				'sidecars' => $picture['sidecars'],
 				'keepRaw' => array_filter($memberRows, static fn (?FileFlag $row): bool => $row?->keepRaw === true) !== [],
-				'flag' => ($rows[$rendered[0]] ?? null)?->flag ?? Flag::Unflagged,
+				'flag' => ($rows[$rendered[0]] ?? null)->flag ?? Flag::Unflagged,
 			];
 		}
 		return $pairs;

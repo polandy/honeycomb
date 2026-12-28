@@ -21,7 +21,10 @@ use OCP\IUser;
 use OCP\Lock\LockedException;
 use Psr\Log\LoggerInterface;
 
-/** Hands the client the bytes of listed sidecars (ADR 0017). */
+/**
+ * Hands the client the bytes of listed sidecars (ADR 0017).
+ * @psalm-type Lookup = array{fileId: int, result: SidecarResult, content?: string, etag?: string, size?: int|float, mtime?: int}
+ */
 final class SidecarReader {
 	public function __construct(
 		private UserPhotos $photos,
@@ -33,7 +36,7 @@ final class SidecarReader {
 	/**
 	 * Reads each sidecar and reports each, in the order sent.
 	 * @param array<array-key, mixed> $fileIds
-	 * @return list<array{fileId: int, result: SidecarResult, content?: string, etag?: string, size?: int|float, mtime?: int}>
+	 * @return list<Lookup>
 	 * @throws InvalidRequestException for a malformed request; nothing is read
 	 */
 	public function lookup(IUser $user, array $fileIds): array {
@@ -41,7 +44,7 @@ final class SidecarReader {
 		$userFolder = $this->photos->userFolder($user);
 		$room = SidecarLimits::MAX_REQUEST_BYTES;
 		$deferring = false;
-		return array_map(function (int $fileId) use ($userFolder, &$room, &$deferring): array {
+		return array_map(/** @return Lookup */ function (int $fileId) use ($userFolder, &$room, &$deferring): array {
 			$answer = $deferring ? ['result' => SidecarResult::Deferred] : $this->read($userFolder, $fileId, $room);
 			$deferring = $answer['result'] === SidecarResult::Deferred;
 			return ['fileId' => $fileId, ...$answer];

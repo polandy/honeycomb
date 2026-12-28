@@ -268,7 +268,7 @@ final class ImmichListingTest extends TestCase {
 		$this->decide(1, Flag::Picked);
 		$this->decide(2, Flag::Picked);
 		$asked = 0;
-		$this->immichRoute('POST /search/metadata', function (array $options) use (&$asked): array {
+		$this->immichRoute('POST /search/metadata', /** @return array{int, string, string}|array{int, string, string, string} */ function (array $options) use (&$asked): array {
 			return ++$asked === 1 ? $this->library->search($options) : [500, '{}', 'application/json'];
 		});
 

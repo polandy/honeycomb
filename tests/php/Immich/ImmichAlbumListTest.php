@@ -12,6 +12,7 @@ use OCA\Honeycomb\Immich\Connection;
 use OCA\Honeycomb\Immich\ImmichAlbums;
 use OCA\Honeycomb\Immich\ImmichClient;
 use OCA\Honeycomb\Immich\ImmichError;
+use OCA\Honeycomb\Tests\FakeHmac;
 use OCA\Honeycomb\Tests\Service\FakeClock;
 use OCP\Security\ICrypto;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -135,7 +136,7 @@ final class ImmichAlbumListTest extends TestCase {
 		$files = new FakeLocalFiles();
 		$files->files['/keys/alice-phone.key'] = 'key';
 		$crypto = $this->createStub(ICrypto::class);
-		$crypto->method('calculateHMAC')->willReturnCallback(static fn (string $message): string => hash_hmac('sha256', $message, 'secret'));
+		$crypto->method('calculateHMAC')->willReturnCallback(static fn (string $message): string => FakeHmac::of($message));
 		return new ImmichAlbums(new ImmichClient($this->immichClients(), $files, new FakeLogger(), new FakeClock()), new AlbumCursors($crypto));
 	}
 

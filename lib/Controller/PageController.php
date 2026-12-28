@@ -26,7 +26,11 @@ use OCP\IURLGenerator;
 use OCP\IUserSession;
 use OCP\ServerVersion;
 
-/** @psalm-suppress UnusedClass Routed by its attributes. */
+/**
+ * @psalm-suppress UnusedClass Routed by its attributes.
+ * @psalm-type PageResponse = TemplateResponse<200, array<string, mixed>>
+ * @psalm-type ViewRedirect = RedirectResponse<303, array<string, mixed>>
+ */
 final class PageController extends Controller {
 	public function __construct(
 		string $appName,
@@ -44,7 +48,11 @@ final class PageController extends Controller {
 		parent::__construct($appName, $request);
 	}
 
-	/** The app page, its hashed script (APP-001.10) and whether the user is an admin (SETTINGS-001.27) the originals are protected (APP-001.29) and permanent deletion is allowed (DELETE-002.39), and whether to report browser errors (APP-001.37); records the visit (IMAGES-001.16). */
+	/**
+	 * The app page, its hashed script (APP-001.10) and whether the user is an admin (SETTINGS-001.27) the originals are protected (APP-001.29) and permanent deletion is allowed (DELETE-002.39), and whether to report browser errors (APP-001.37); records the visit (IMAGES-001.16).
+	 *
+	 * @return PageResponse
+	 */
 	#[NoAdminRequired]
 	#[NoCSRFRequired]
 	#[FrontpageRoute(verb: 'GET', url: '/')]
@@ -62,7 +70,11 @@ final class PageController extends Controller {
 		]));
 	}
 
-	/** The old address of the Similarity page leads to its view inside the app (SERIES-004.36). */
+	/**
+	 * The old address of the Similarity page leads to its view inside the app (SERIES-004.36).
+	 *
+	 * @return ViewRedirect
+	 */
 	#[NoAdminRequired]
 	#[NoCSRFRequired]
 	#[FrontpageRoute(verb: 'GET', url: '/similarity')]
@@ -70,7 +82,11 @@ final class PageController extends Controller {
 		return new RedirectResponse($this->urls->linkToRoute('honeycomb.page.index') . '#open=similarity');
 	}
 
-	/** The statistics page of the user's culling (STATS-001.40) and whether to report browser errors (APP-001.37). */
+	/**
+	 * The statistics page of the user's culling (STATS-001.40) and whether to report browser errors (APP-001.37).
+	 *
+	 * @return PageResponse
+	 */
 	#[NoAdminRequired]
 	#[NoCSRFRequired]
 	#[FrontpageRoute(verb: 'GET', url: '/statistics')]
@@ -81,7 +97,11 @@ final class PageController extends Controller {
 		]);
 	}
 
-	/** The old address of the Orphaned sidecars page leads to its view inside the app (XMP-009.19). */
+	/**
+	 * The old address of the Orphaned sidecars page leads to its view inside the app (XMP-009.19).
+	 *
+	 * @return ViewRedirect
+	 */
 	#[NoAdminRequired]
 	#[NoCSRFRequired]
 	#[FrontpageRoute(verb: 'GET', url: '/orphaned-sidecars')]
@@ -89,7 +109,11 @@ final class PageController extends Controller {
 		return new RedirectResponse($this->urls->linkToRoute('honeycomb.page.index') . '#open=orphaned-sidecars');
 	}
 
-	/** The address of the Duplicates page leads to its view inside the app (DUPLICATES-004.1). */
+	/**
+	 * The address of the Duplicates page leads to its view inside the app (DUPLICATES-004.1).
+	 *
+	 * @return ViewRedirect
+	 */
 	#[NoAdminRequired]
 	#[NoCSRFRequired]
 	#[FrontpageRoute(verb: 'GET', url: '/duplicates')]
@@ -97,7 +121,11 @@ final class PageController extends Controller {
 		return new RedirectResponse($this->urls->linkToRoute('honeycomb.page.index') . '#open=duplicates');
 	}
 
-	/** The address of the temporary Selection folders page leads to its view inside the app (SELFOLDERS-001.1). */
+	/**
+	 * The address of the temporary Selection folders page leads to its view inside the app (SELFOLDERS-001.1).
+	 *
+	 * @return ViewRedirect
+	 */
 	#[NoAdminRequired]
 	#[NoCSRFRequired]
 	#[FrontpageRoute(verb: 'GET', url: '/selection-folders')]
@@ -115,7 +143,12 @@ final class PageController extends Controller {
 		return $user !== null && $this->groups->isAdmin($user->getUID());
 	}
 
-	/** Lets the page start the hash workers of its own origin (SERIES-003.26, SERIES-004.13). */
+	/**
+	 * Lets the page start the hash workers of its own origin (SERIES-003.26, SERIES-004.13).
+	 *
+	 * @param PageResponse $response
+	 * @return PageResponse
+	 */
 	private function withHashWorkers(TemplateResponse $response): TemplateResponse {
 		$policy = new ContentSecurityPolicy();
 		$policy->addAllowedWorkerSrcDomain("'self'");

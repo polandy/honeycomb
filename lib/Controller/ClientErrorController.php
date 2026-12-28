@@ -29,7 +29,11 @@ final class ClientErrorController extends Controller {
 		parent::__construct($appName, $request);
 	}
 
-	/** Writes one unexpected browser error to the server log, scrubbed; nothing is stored (ADR 0087, APP-004.13–.16). */
+	/**
+	 * Writes one unexpected browser error to the server log, scrubbed; nothing is stored (ADR 0087, APP-004.13–.16).
+	 *
+	 * @return Response<*, *>
+	 */
 	#[NoAdminRequired]
 	#[FrontpageRoute(verb: 'POST', url: '/api/v1/client-errors')]
 	#[UserRateLimit(limit: WriteRateLimit::CLIENT_ERROR_LIMIT, period: WriteRateLimit::PERIOD_SECONDS)]

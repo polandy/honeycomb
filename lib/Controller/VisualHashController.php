@@ -37,7 +37,11 @@ final class VisualHashController extends Controller {
 		parent::__construct($appName, $request);
 	}
 
-	/** Stores the visual hashes the browser computed and answers the file ids stored (ADR 0024). */
+	/**
+	 * Stores the visual hashes the browser computed and answers the file ids stored (ADR 0024).
+	 *
+	 * @return Response<*, *>
+	 */
 	#[NoAdminRequired]
 	#[FrontpageRoute(verb: 'PUT', url: '/api/v1/visual-hashes')]
 	#[UserRateLimit(limit: self::SAVES_PER_PERIOD, period: self::SAVE_PERIOD_SECONDS)]
@@ -45,7 +49,11 @@ final class VisualHashController extends Controller {
 		return $this->api->forUser(fn (IUser $user): Response => new JSONResponse(['saved' => $this->service->save($user, $hashes)]));
 	}
 
-	/** The next page of the user's photos below `$path` without a hash of their current etag and `$method` (ADR 0025). */
+	/**
+	 * The next page of the user's photos below `$path` without a hash of their current etag and `$method` (ADR 0025).
+	 *
+	 * @return Response<*, *>
+	 */
 	#[NoAdminRequired]
 	#[FrontpageRoute(verb: 'GET', url: '/api/v1/visual-hashes/missing')]
 	public function missing(string $path = '', string $cursor = '', int $method = 0): Response {

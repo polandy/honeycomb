@@ -27,7 +27,11 @@ final class EmbeddedXmpController extends Controller {
 		parent::__construct($appName, $request);
 	}
 
-	/** Answers the XMP packet each listed JPEG embeds (ADR 0023). */
+	/**
+	 * Answers the XMP packet each listed JPEG embeds (ADR 0023).
+	 *
+	 * @return Response<*, *>
+	 */
 	#[NoAdminRequired]
 	#[FrontpageRoute(verb: 'POST', url: '/api/v1/embedded-xmp/lookup')]
 	public function lookup(array $fileIds = []): Response {

@@ -28,7 +28,11 @@ final class TrashRestoreController extends Controller {
 		parent::__construct($appName, $request);
 	}
 
-	/** Brings whole pictures back from the user's trash bin and reports every file (DELETE-005.16; ADR 0091). */
+	/**
+	 * Brings whole pictures back from the user's trash bin and reports every file (DELETE-005.16; ADR 0091).
+	 *
+	 * @return Response<*, *>
+	 */
 	#[NoAdminRequired]
 	#[FrontpageRoute(verb: 'POST', url: '/api/v1/trash/restore')]
 	#[UserRateLimit(limit: WriteRateLimit::LIMIT, period: WriteRateLimit::PERIOD_SECONDS)]

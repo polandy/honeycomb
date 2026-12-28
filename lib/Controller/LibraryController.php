@@ -35,7 +35,11 @@ final class LibraryController extends Controller {
 		parent::__construct($appName, $request);
 	}
 
-	/** One page of the summarised folders below `$root`, with the user's live decisions (FOLDERS-005). */
+	/**
+	 * One page of the summarised folders below `$root`, with the user's live decisions (FOLDERS-005).
+	 *
+	 * @return Response<*, *>
+	 */
 	#[NoAdminRequired]
 	#[FrontpageRoute(verb: 'GET', url: '/api/v1/library/folders')]
 	public function folders(string $root, string $cursor = '', string $limit = ''): Response {
@@ -45,7 +49,11 @@ final class LibraryController extends Controller {
 		});
 	}
 
-	/** Whether `$root` can be a library root: a folder of the user's own storage (FOLDERS-005.21). */
+	/**
+	 * Whether `$root` can be a library root: a folder of the user's own storage (FOLDERS-005.21).
+	 *
+	 * @return Response<*, *>
+	 */
 	#[NoAdminRequired]
 	#[FrontpageRoute(verb: 'GET', url: '/api/v1/library/root')]
 	public function checkRoot(string $root): Response {
@@ -55,7 +63,11 @@ final class LibraryController extends Controller {
 		});
 	}
 
-	/** Summarises the next batch of folders below `$root` that changed since their last scan (FOLDERS-005.5). */
+	/**
+	 * Summarises the next batch of folders below `$root` that changed since their last scan (FOLDERS-005.5).
+	 *
+	 * @return Response<*, *>
+	 */
 	#[NoAdminRequired]
 	#[UserRateLimit(limit: WriteRateLimit::LIMIT, period: WriteRateLimit::PERIOD_SECONDS)]
 	#[FrontpageRoute(verb: 'POST', url: '/api/v1/library/scan')]
@@ -66,7 +78,11 @@ final class LibraryController extends Controller {
 		});
 	}
 
-	/** Marks the folder done by the user, as of `$photos` photos (FOLDERS-006.1). */
+	/**
+	 * Marks the folder done by the user, as of `$photos` photos (FOLDERS-006.1).
+	 *
+	 * @return Response<*, *>
+	 */
 	#[NoAdminRequired]
 	#[UserRateLimit(limit: WriteRateLimit::LIMIT, period: WriteRateLimit::PERIOD_SECONDS)]
 	#[FrontpageRoute(verb: 'PUT', url: '/api/v1/library/folders/{fileId}/done')]
@@ -76,7 +92,11 @@ final class LibraryController extends Controller {
 		});
 	}
 
-	/** Keeps every RAW of a folder already done (FOLDERS-006.23, ADR 0114). */
+	/**
+	 * Keeps every RAW of a folder already done (FOLDERS-006.23, ADR 0114).
+	 *
+	 * @return Response<*, *>
+	 */
 	#[NoAdminRequired]
 	#[UserRateLimit(limit: WriteRateLimit::LIMIT, period: WriteRateLimit::PERIOD_SECONDS)]
 	#[FrontpageRoute(verb: 'PUT', url: '/api/v1/library/folders/{fileId}/done/raws-kept')]
@@ -86,7 +106,11 @@ final class LibraryController extends Controller {
 		});
 	}
 
-	/** Reopens the folder, also when it is not done (FOLDERS-006.3). */
+	/**
+	 * Reopens the folder, also when it is not done (FOLDERS-006.3).
+	 *
+	 * @return Response<*, *>
+	 */
 	#[NoAdminRequired]
 	#[UserRateLimit(limit: WriteRateLimit::LIMIT, period: WriteRateLimit::PERIOD_SECONDS)]
 	#[FrontpageRoute(verb: 'DELETE', url: '/api/v1/library/folders/{fileId}/done')]
@@ -97,7 +121,11 @@ final class LibraryController extends Controller {
 		});
 	}
 
-	/** Marks each rateable folder of `$folders` done that is not, skipping the others with the reason (FOLDERS-006.15). */
+	/**
+	 * Marks each rateable folder of `$folders` done that is not, skipping the others with the reason (FOLDERS-006.15).
+	 *
+	 * @return Response<*, *>
+	 */
 	#[NoAdminRequired]
 	#[UserRateLimit(limit: WriteRateLimit::LIMIT, period: WriteRateLimit::PERIOD_SECONDS)]
 	#[FrontpageRoute(verb: 'PUT', url: '/api/v1/library/done')]
@@ -111,7 +139,11 @@ final class LibraryController extends Controller {
 		});
 	}
 
-	/** Reopens each folder of `$fileIds`, also one that is not done (FOLDERS-006.18). */
+	/**
+	 * Reopens each folder of `$fileIds`, also one that is not done (FOLDERS-006.18).
+	 *
+	 * @return Response<*, *>
+	 */
 	#[NoAdminRequired]
 	#[UserRateLimit(limit: WriteRateLimit::LIMIT, period: WriteRateLimit::PERIOD_SECONDS)]
 	#[FrontpageRoute(verb: 'DELETE', url: '/api/v1/library/done')]

@@ -27,6 +27,7 @@ use OCA\Honeycomb\Immich\ImmichWrite;
 use OCA\Honeycomb\Immich\ImmichWriteCandidates;
 use OCA\Honeycomb\Immich\ImmichWriteCheck;
 use OCA\Honeycomb\Immich\ListingCursors;
+use OCA\Honeycomb\Tests\FakeHmac;
 use OCA\Honeycomb\Tests\Immich\FakeAlbumDoneStore;
 use OCA\Honeycomb\Tests\Immich\FakeCacheFactory;
 use OCA\Honeycomb\Tests\Immich\FakeImmichDecisionStore;
@@ -323,6 +324,7 @@ final class ImmichControllerTest extends TestCase {
 		$this->assertSame('private, max-age=31536000, immutable', $this->cacheControl($this->controller()->image('alice-phone', self::ASSET, 'thumbnail', str_repeat('v', 128))));
 	}
 
+	/** @param Response<*, *> $answer */
 	private function cacheControl(Response $answer): string {
 		/** @var array<string, string> $headers */
 		$headers = (new \ReflectionProperty(Response::class, 'headers'))->getValue($answer);
@@ -403,7 +405,10 @@ final class ImmichControllerTest extends TestCase {
 		return ['assetId' => self::ASSET, 'rating' => 3, 'colourLabel' => null, 'flag' => 'picked', 'keepRaw' => false, 'takenAt' => 1_794_990_000, 'cameraModel' => null, 'kind' => 'photo', 'assetUpdatedAt' => '2026-11-19T08:00:00.000Z'];
 	}
 
-	/** @param array<string, mixed> $body */
+	/**
+	 * @param array<string, mixed> $body
+	 * @param Response<*, *> $answer
+	 */
 	private function assertAnswer(int $status, array $body, Response $answer): void {
 		$this->assertInstanceOf(JSONResponse::class, $answer);
 		$this->assertSame([$status, $body], [$answer->getStatus(), $answer->getData()]);
@@ -417,7 +422,7 @@ final class ImmichControllerTest extends TestCase {
 		$time = $this->createStub(ITimeFactory::class);
 		$time->method('getTime')->willReturn(1_795_000_000);
 		$crypto = $this->createStub(ICrypto::class);
-		$crypto->method('calculateHMAC')->willReturnCallback(static fn (string $message): string => hash_hmac('sha256', $message, 'secret'));
+		$crypto->method('calculateHMAC')->willReturnCallback(static fn (string $message): string => FakeHmac::of($message));
 		$logger = new FakeLogger();
 		$client = new ImmichClient($this->immichClients(), $this->files, $logger, new FakeClock());
 		$filter = new ImmichSearchFilter();

@@ -124,7 +124,7 @@ final class LibraryHashingTest extends TestCase {
 
 		$this->source->calls = [];
 		$this->assertFalse($this->hashOnce());
-		$this->assertSame(array_map(static fn (int $id): string => "visual $id", range(LibraryHashing::SLICE + 1, LibraryHashing::SLICE + 50)), $this->source->calls);
+		$this->assertSame(array_map(static fn (int $id): string => "visual $id", range(LibraryHashing::SLICE + 1, LibraryHashing::SLICE + 50)), $this->source->calls());
 	}
 
 	// spec: DUPLICATES-001.6
@@ -139,7 +139,7 @@ final class LibraryHashingTest extends TestCase {
 
 		$this->source->calls = [];
 		$this->assertFalse($this->hashOnce());
-		$this->assertSame(['visual ' . (LibraryHashing::SLICE + 1)], $this->source->calls);
+		$this->assertSame(['visual ' . (LibraryHashing::SLICE + 1)], $this->source->calls());
 	}
 
 	// spec: DUPLICATES-001.6
@@ -155,7 +155,7 @@ final class LibraryHashingTest extends TestCase {
 		$this->source->calls = [];
 		$this->times = [2_000];
 		$this->assertFalse($this->hashOnce());
-		$this->assertSame(['visual 4', 'visual 5'], $this->source->calls);
+		$this->assertSame(['visual 4', 'visual 5'], $this->source->calls());
 	}
 
 	// spec: DUPLICATES-001.7
@@ -185,7 +185,7 @@ final class LibraryHashingTest extends TestCase {
 		$this->source->calls = [];
 		$this->contentHashes->rows = [];
 		$this->assertFalse($this->hashOnce());
-		$this->assertSame(['content 2'], $this->source->calls);
+		$this->assertSame(['content 2'], $this->source->calls());
 	}
 
 	// spec: DUPLICATES-001.10

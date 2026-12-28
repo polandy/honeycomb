@@ -213,7 +213,7 @@ final readonly class TagRuns implements UserRuns {
 	}
 
 	private function scannedPath(string $userId, int $fileId): string {
-		return ($this->store->rows($userId, [$fileId])[0] ?? null)?->path ?? '';
+		return ($this->store->rows($userId, [$fileId])[0] ?? null)->path ?? '';
 	}
 
 	/** @return list<array{folderId: int, fileId: int}> the photos an ended run logged but did not write (SELFOLDERS-005.15) */

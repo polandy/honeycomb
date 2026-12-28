@@ -26,7 +26,11 @@ final class CleanupController extends Controller {
 		parent::__construct($appName, $request);
 	}
 
-	/** Removes the orphaned flags of every user; an admin only, as `occ honeycomb:cleanup` does (ADR 0040). */
+	/**
+	 * Removes the orphaned flags of every user; an admin only, as `occ honeycomb:cleanup` does (ADR 0040).
+	 *
+	 * @return Response<*, *>
+	 */
 	#[FrontpageRoute(verb: 'POST', url: '/api/v1/cleanup')]
 	#[UserRateLimit(limit: WriteRateLimit::LIMIT, period: WriteRateLimit::PERIOD_SECONDS)]
 	public function cleanup(): Response {
