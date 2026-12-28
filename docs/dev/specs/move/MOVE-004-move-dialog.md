@@ -475,7 +475,8 @@ trash bin refuses (`409`, a *Replace* with the trash bin off) says the trash bin
   files: "File changed since the folder was listed; reload the folder, then move again", or "Not
   sent: its folder could not be listed again" where the folder could not be listed. *Retry* and *Replace
   permanently* list again; a picture that got a sidecar only then stays too, as the names were
-  already checked without it. A picture of which only some files moved is retried without this check
+  already checked without it. A picture of which only some files left their path is retried without
+  this check; a file that was already in place does not count
 
 ### MOVE-004.44 – *Retry* confirms a photo the server moved without an answer
 
@@ -517,3 +518,4 @@ SETTINGS-001. The endpoints: MOVE-002. The plan, conflicts, report and undo requ
 | 2026-12-07 | Feedback concept: progress from the first frame, Stop, background job, four ends with *Retry*, the grid dims photos in flight (.37–.41, honeycomb-233, ADR 0086) |
 | 2026-12-26 | The folders are listed again before a move: an added sidecar goes along, a picture that cannot be confirmed stays, *Retry* confirms one moved without an answer (.42–.44) |
 | 2026-12-28 | No *Undo* when no file left its path (.11) |
+| 2026-12-28 | A file already in place does not spare its picture the listing check on *Retry* (.43) |
