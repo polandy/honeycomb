@@ -40,7 +40,7 @@ use OCP\Lock\LockedException;
 use Psr\Log\LoggerInterface;
 
 /**
- * Moves whole pictures, each checked whole first, to the client's paths in their storage, back when one file fails; a replaced file goes to the trash bin or, once confirmed, for good (ADR 0018, ADR 0036, ADR 0048, MOVE-002.10, .14, STATS-001.31).
+ * Moves whole pictures, each checked whole first, to the client's paths in their storage, back when one file fails; a replaced file goes to the trash bin or, once confirmed, for good (ADR 0018, ADR 0036, ADR 0048, MOVE-002.10, .14, STATS-001.31, .102).
  * @psalm-type Outcome = array{fileId: int, result: MoveResult, replaced: bool, path?: string, newFileId?: int, etag?: string}
  */
 final class MoveService {
@@ -79,20 +79,27 @@ final class MoveService {
 			throw new TrashBinDisabledException('The trash bin is disabled for the user');
 		}
 		$userFolder = $this->photos->userFolder($user);
-		$results = array_map(fn (array $picture): array => $this->movePicture($user->getUID(), $userFolder, $picture), $pictures);
-		$moved = array_filter($results, static fn (array $outcomes): bool => array_filter($outcomes, static fn (array $outcome): bool => $outcome['result'] !== MoveResult::Moved) === []);
-		$this->stats->count($user, new StatsCount(StatsMetric::PicturesMoved, count($moved)));
+		$results = [];
+		$count = 0;
+		foreach ($pictures as $picture) {
+			$relocated = false;
+			$results[] = $this->movePicture($user->getUID(), $userFolder, $picture, $relocated);
+			$count += $relocated ? 1 : 0;
+		}
+		$this->stats->count($user, new StatsCount(StatsMetric::PicturesMoved, $count));
 		return $results;
 	}
 
 	/**
 	 * @param non-empty-list<MoveFile> $picture
+	 * @param-out bool $relocated whether every file is `Moved` and at least one was not already in place
 	 * @return list<Outcome>
 	 */
-	private function movePicture(string $userId, Folder $userFolder, array $picture): array {
+	private function movePicture(string $userId, Folder $userFolder, array $picture, bool &$relocated): array {
 		$checked = array_map(fn (MoveFile $file): CheckedMove|MoveResult => $this->checkSafely($userId, $userFolder, $file), $picture);
 		$moves = array_filter($checked, static fn (CheckedMove|MoveResult $move): bool => $move instanceof CheckedMove);
 		if (count($moves) !== count($checked)) {
+			$relocated = false;
 			return array_map(static fn (MoveFile $file, CheckedMove|MoveResult $move): array => [
 				'fileId' => $file->fileId,
 				'result' => $move instanceof MoveResult ? $move : MoveResult::Skipped,
@@ -100,6 +107,8 @@ final class MoveService {
 			], $picture, $checked);
 		}
 		$outcomes = $this->moveInOrder($userId, $userFolder, $moves);
+		$relocated = array_filter($moves, static fn (CheckedMove $move): bool => !$move->stays) !== []
+			&& array_filter($outcomes, static fn (array $outcome): bool => $outcome['result'] !== MoveResult::Moved) === [];
 		return array_map(static fn (MoveFile $file, array $outcome): array => ['fileId' => $file->fileId] + $outcome, $picture, $outcomes);
 	}
 
