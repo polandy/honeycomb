@@ -190,6 +190,30 @@ jobs:
           path: reports/mutation
           retention-days: 30
 
+  mutation-issue:
+    name: nightly mutation report issue
+    needs: [mutation-php, mutation-ts, mutation-ts-merge]
+    if: always() && github.event_name == 'schedule'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          COMMIT_SHA: ${{ github.sha }}
+          EVENT: ${{ github.event_name }}
+        run: scripts/nightly-issue.sh "$EVENT" --mutation-report
+
   mutation-safety:
     name: Mutation floor, file-safety code (Infection and StrykerJS)
     runs-on: ubuntu-24.04

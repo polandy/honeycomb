@@ -388,6 +388,10 @@ commit body, word for word. So:
   one, with the run link, the commit and the failed jobs; the next green nightly run comments and
   closes it. A `gh` error turns the job red. The nightly run has its own concurrency group, so a
   push to `main` cannot cancel it while it waits.
+- **A red mutation report opens an issue too.** Its jobs in `nightly.yml` may fail without failing the
+  run, so the job `nightly mutation report issue` there (scheduled runs only) reads them from the run:
+  while a `Mutation report` job did not succeed, the same script opens or comments on the issue
+  *Nightly mutation report failed*, and closes it once all succeeded.
 - **The release pull request can run light.** With `FULL_AT_TURN` set to `release` or `true`, the first
   attempt of its `pull_request` run has only the cheap jobs, and `CI gate` and `full set` are red; the
   full set runs by `gh run rerun <run id>` of that run when a release is wanted
