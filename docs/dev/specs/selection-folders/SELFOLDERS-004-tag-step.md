@@ -81,7 +81,7 @@ offers that log's way back.
   photos." with *Resume*; without an answer three times in a row "The server does not answer. The
   tag run may still go on there.".
 - **The page opened during or after a run** shows it: one that is on goes on there, an ended one
-  shows its end with *Details* until *Dismiss* or the next start, on every device.
+  shows its end with *Details*, without a toast, until *Dismiss* or the next start, on every device.
 - **A scan and a tag run keep each other back,** paused ones too. The server refuses with `409`, and
   an error toast says why: "The tag run has not ended yet. Scan once it has." or "The scan has not
   ended yet. Tag the photos or remove the tags once it has."; the footer then shows the run that is
