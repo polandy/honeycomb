@@ -95,7 +95,9 @@ fails when a check named `full set` is green or skipped without the jobs behind 
 Main reuse (`scripts/ci-tree-reuse.sh`) and the release gate (`scripts/release-gate.sh`) accept a
 commit only with a green `CI gate` **and** a green `full set`. Dependabot auto-merge
 (`scripts/main-requires-gate.sh`) needs a rule on `main` for `CI gate` and, with `true`, for `full set`
-too; without them it stays off. The nightly run opens its issue when either check is not green.
+too; without them it stays off. The nightly run
+(`scripts/nightly-issue.sh`) reads both checks from its jobs, opens its issue when either is not
+green or is missing, and names both results.
 
 ## CI images
 
