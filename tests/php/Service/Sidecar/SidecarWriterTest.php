@@ -107,6 +107,19 @@ final class SidecarWriterTest extends TestCase {
 		$this->assertSame([['result' => SidecarResult::Changed]], $results);
 	}
 
+	// spec: XMP-002.24
+	public function testAFileThatCannotBeNamedAnswersChangedWithoutAnIdAndIsLogged(): void {
+		$this->failures['get'] = new NotPermittedException('no');
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')->with($this->anything(), $this->callback(
+			static fn (array $context): bool => $context['exception'] instanceof NotPermittedException,
+		));
+
+		$results = $this->writer($logger)->save($this->user(), [$this->created('fresh', '/Photos/IMG_0001.NEF.xmp')]);
+
+		$this->assertSame([['result' => SidecarResult::Changed]], $results);
+	}
+
 	// spec: XMP-002.22, XMP-002.24
 	public function testANewSidecarNeverReplacesOneCreatedAfterTheCheck(): void {
 		$this->afterCheck = function (): void {

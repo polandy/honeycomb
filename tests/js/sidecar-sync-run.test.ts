@@ -156,6 +156,23 @@ describe('useSidecarSync: write', () => {
 		expect(saves).toHaveLength(1)
 	})
 
+	// spec: XMP-003.8
+	it('creates the sidecar at a path whose named file is gone at the next write', async () => {
+		const { sidecars, saves, lookupAnswer } = sync((item, call) => {
+			if (call === 1 && 'path' in item) {
+				return { result: 'changed', fileId: 30 }
+			}
+			return call === 2 ? { result: 'changed' } : saved('fileId' in item ? item.fileId : 40)
+		})
+		await sidecars.write([PAIR], decisionOf({ ...UNDECIDED, rating: 2 }))
+		lookupAnswer.current = (fileId) => (fileId === 30 ? { result: 'notFound' } : { result: 'read', bytes: BYTES, etag: 'etag-11', size: BYTES.length, mtime: 100 })
+
+		const { failed } = await sidecars.write([PAIR], decisionOf({ ...UNDECIDED, rating: 4 }))
+
+		expect(failed).toEqual([])
+		expect(saves.at(-1)!.map((item) => ('path' in item ? item.path : item.fileId))).toEqual([11, '/P/IMG_0001.JPG.xmp'])
+	})
+
 	// spec: XMP-003.56
 	it('reads a sidecar again after a timed-out save before it writes it once more, over the bytes that landed', async () => {
 		const landed = serializeXmp(packetOf({ 'xmp:Rating': '4', 'xmp:Label': 'Red' }), CANONICAL_TIME)
