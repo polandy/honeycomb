@@ -28,10 +28,10 @@ export interface ConnectionStatus {
 }
 
 /** Whether the user has Immich: not configured, a broken connections file, or their connections. */
-export type ImmichAvailability
-	= | { readonly kind: 'none' }
-		| { readonly kind: 'broken' }
-		| { readonly kind: 'connections', readonly connections: readonly ImmichConnection[] }
+export type ImmichAvailability =
+	| { readonly kind: 'none' }
+	| { readonly kind: 'broken' }
+	| { readonly kind: 'connections', readonly connections: readonly ImmichConnection[] }
 
 /** Immich not configured. */
 export const NO_IMMICH: ImmichAvailability = { kind: 'none' }

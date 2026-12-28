@@ -32,10 +32,10 @@ export interface TreeFolder {
 }
 
 /** What the tree knows of one folder's child folders. */
-export type Branch
-	= | { readonly state: 'loading' }
-		| { readonly state: 'failed' }
-		| { readonly state: 'loaded', readonly folders: readonly TreeFolder[] }
+export type Branch =
+	| { readonly state: 'loading' }
+	| { readonly state: 'failed' }
+	| { readonly state: 'loaded', readonly folders: readonly TreeFolder[] }
 
 /** Why a note row stands in for the children of an expanded folder. */
 export type TreeNote = 'loading' | 'failed' | 'empty'
@@ -47,10 +47,10 @@ export interface OutsideGroup {
 }
 
 /** One shown row: a folder, the group of folders outside the roots, or a note under an expanded folder; the root's rows are level 1. */
-export type TreeRow
-	= | { readonly kind: 'group', readonly count: number, readonly open: boolean, readonly level: 1, readonly parent: string }
-		| { readonly kind: 'folder', readonly folder: TreeFolder, readonly level: number, readonly expanded: boolean, readonly parent: string }
-		| { readonly kind: 'note', readonly note: TreeNote, readonly level: number, readonly parent: string }
+export type TreeRow =
+	| { readonly kind: 'group', readonly count: number, readonly open: boolean, readonly level: 1, readonly parent: string }
+	| { readonly kind: 'folder', readonly folder: TreeFolder, readonly level: number, readonly expanded: boolean, readonly parent: string }
+	| { readonly kind: 'note', readonly note: TreeNote, readonly level: number, readonly parent: string }
 
 /** The rows shown, depth first: each expanded folder's children, or a note, right below it. */
 export function visibleRows(branches: ReadonlyMap<string, Branch>, expanded: ReadonlySet<string>, outside?: OutsideGroup): TreeRow[] {

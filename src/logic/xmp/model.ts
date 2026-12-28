@@ -60,11 +60,11 @@ export const PREFERRED_PREFIXES: ReadonlyMap<string, string> = new Map([
 export type ArrayKind = 'Bag' | 'Seq' | 'Alt'
 
 /** The value of a property, struct field, array item or qualifier (ISO 16684-1). */
-export type XmpValue
-	= | { readonly kind: 'text', readonly text: string }
-		| { readonly kind: 'uri', readonly uri: string }
-		| { readonly kind: 'struct', readonly fields: XmpFields }
-		| { readonly kind: 'array', readonly array: ArrayKind, readonly items: readonly XmpNode[] }
+export type XmpValue =
+	| { readonly kind: 'text', readonly text: string }
+	| { readonly kind: 'uri', readonly uri: string }
+	| { readonly kind: 'struct', readonly fields: XmpFields }
+	| { readonly kind: 'array', readonly array: ArrayKind, readonly items: readonly XmpNode[] }
 
 /** A value with its qualifiers; `xml:lang` is a qualifier too. */
 export interface XmpNode {

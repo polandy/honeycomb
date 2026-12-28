@@ -41,19 +41,19 @@ export type SidecarLookupFailure = 'notFound' | 'tooLarge' | 'notPermitted' | 'l
 export type SidecarSaveFailure = 'notFound' | 'changed' | 'noSpace' | 'notPermitted' | 'locked' | 'failed'
 
 /** The lookup endpoint's answer for one sidecar. */
-export type SidecarLookupAnswer
-	= | { readonly result: 'read', readonly bytes: Uint8Array, readonly etag: string, readonly size: number, readonly mtime: number }
-		| { readonly result: SidecarLookupFailure }
+export type SidecarLookupAnswer =
+	| { readonly result: 'read', readonly bytes: Uint8Array, readonly etag: string, readonly size: number, readonly mtime: number }
+	| { readonly result: SidecarLookupFailure }
 
 /** One sidecar to save: an existing one with the ETag and size read and whether darktable or digiKam wrote it, or a new one by path; either may carry its picture's counts (STATS-001) and the photos whose sidecar it is (XMP-003.45). */
-export type SidecarSaveItem
-	= | { readonly fileId: PictureId, readonly etag: string, readonly size: number, readonly bytes: Uint8Array, readonly foreign?: boolean, readonly counts?: StatsCounts, readonly members?: readonly PictureId[] }
-		| { readonly path: string, readonly bytes: Uint8Array, readonly counts?: StatsCounts, readonly members?: readonly PictureId[] }
+export type SidecarSaveItem =
+	| { readonly fileId: PictureId, readonly etag: string, readonly size: number, readonly bytes: Uint8Array, readonly foreign?: boolean, readonly counts?: StatsCounts, readonly members?: readonly PictureId[] }
+	| { readonly path: string, readonly bytes: Uint8Array, readonly counts?: StatsCounts, readonly members?: readonly PictureId[] }
 
 /** The save endpoint's answer for one sidecar; `recorded` names the members whose flag row took the new ETag, and `changed` for a new sidecar the file that holds its path. */
-export type SidecarSaveAnswer
-	= | { readonly result: 'saved', readonly fileId: PictureId, readonly etag: string, readonly size: number, readonly mtime: number, readonly recorded?: readonly PictureId[] }
-		| { readonly result: SidecarSaveFailure, readonly fileId?: PictureId }
+export type SidecarSaveAnswer =
+	| { readonly result: 'saved', readonly fileId: PictureId, readonly etag: string, readonly size: number, readonly mtime: number, readonly recorded?: readonly PictureId[] }
+	| { readonly result: SidecarSaveFailure, readonly fileId?: PictureId }
 
 /** The answer for a sidecar the server saved. */
 export const SAVED = 'saved'
@@ -85,11 +85,11 @@ export interface SidecarFailure {
 export type SidecarEdit = { readonly expected?: DecisionDelta, readonly takesBack?: readonly Reversal[] } & SidecarFields
 
 /** The fields of a write. */
-type SidecarFields
-	= | { readonly decision: DecisionDelta, readonly tags?: TagChange, readonly orientation?: number, readonly edit?: EditWrite }
-		| { readonly decision?: DecisionDelta, readonly tags: TagChange, readonly orientation?: number, readonly edit?: EditWrite }
-		| { readonly decision?: DecisionDelta, readonly tags?: TagChange, readonly orientation: number, readonly edit?: EditWrite }
-		| { readonly decision?: DecisionDelta, readonly tags?: TagChange, readonly orientation?: number, readonly edit: EditWrite }
+type SidecarFields =
+	| { readonly decision: DecisionDelta, readonly tags?: TagChange, readonly orientation?: number, readonly edit?: EditWrite }
+	| { readonly decision?: DecisionDelta, readonly tags: TagChange, readonly orientation?: number, readonly edit?: EditWrite }
+	| { readonly decision?: DecisionDelta, readonly tags?: TagChange, readonly orientation: number, readonly edit?: EditWrite }
+	| { readonly decision?: DecisionDelta, readonly tags?: TagChange, readonly orientation?: number, readonly edit: EditWrite }
 
 /** The fields of a write, any of them left out. */
 type ChangedFields = { readonly [K in keyof SidecarFields]?: SidecarFields[K] | undefined }

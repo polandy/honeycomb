@@ -13,22 +13,22 @@ export interface Decided {
 }
 
 /** What a control of the action bar asks for, before the toggle rules apply. */
-export type DecisionIntent
-	= | { readonly kind: 'rating', readonly rating: number }
-		| { readonly kind: 'colourLabel', readonly colourLabel: ColourLabel | null }
-		| { readonly kind: 'flag', readonly flag: Flag }
-		| { readonly kind: 'keepRaw' }
+export type DecisionIntent =
+	| { readonly kind: 'rating', readonly rating: number }
+	| { readonly kind: 'colourLabel', readonly colourLabel: ColourLabel | null }
+	| { readonly kind: 'flag', readonly flag: Flag }
+	| { readonly kind: 'keepRaw' }
 
 /** The flag an intent sets, null for an intent of another field. */
 export const intentFlag = (intent: DecisionIntent | { readonly kind: string }): Flag | null => ('flag' in intent ? intent.flag : null)
 
 /** One field of a decision set to a value. */
-export type DecisionChange
-	= | { readonly rating: number }
-		| { readonly colourLabel: ColourLabel | null }
-		| { readonly flag: Flag }
-		| { readonly keepRaw: boolean }
-		| typeof CLEARED
+export type DecisionChange =
+	| { readonly rating: number }
+	| { readonly colourLabel: ColourLabel | null }
+	| { readonly flag: Flag }
+	| { readonly keepRaw: boolean }
+	| typeof CLEARED
 
 /** Each value the pictures share, undefined where they differ; Keep RAW over the pairs only. */
 export interface CommonDecision {

@@ -16,12 +16,12 @@ export const CROP_TAB = 'crop'
 export type PanelTab = GroupId | typeof CROP_TAB
 
 /** One row of a group. */
-type EditRow
-	= | { readonly type: 'slider', readonly spec: ParamSpec }
-		| { readonly type: 'profileList', readonly spec: ParamSpec }
-		| { readonly type: 'whiteBalanceList' }
-		| { readonly type: 'grayscaleSwitch' }
-		| { readonly type: 'planned', readonly id: string }
+type EditRow =
+	| { readonly type: 'slider', readonly spec: ParamSpec }
+	| { readonly type: 'profileList', readonly spec: ParamSpec }
+	| { readonly type: 'whiteBalanceList' }
+	| { readonly type: 'grayscaleSwitch' }
+	| { readonly type: 'planned', readonly id: string }
 
 /** The events every part of the panel passes up. */
 export const CHANGE = 'change'

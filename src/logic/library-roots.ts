@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 /** Why a root is refused; `other` names the listed root it clashes with. */
-export type LibraryRootRefusal
-	= | { readonly reason: 'empty' | 'invalid', readonly path: string }
-		| { readonly reason: 'duplicate' | 'inside' | 'contains', readonly path: string, readonly other: string }
+export type LibraryRootRefusal =
+	| { readonly reason: 'empty' | 'invalid', readonly path: string }
+	| { readonly reason: 'duplicate' | 'inside' | 'contains', readonly path: string, readonly other: string }
 
 const DOT_SEGMENTS = new Set(['.', '..'])
 

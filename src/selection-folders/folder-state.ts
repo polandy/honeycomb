@@ -10,13 +10,13 @@ import { NO_FACTS, trashPlan } from './trash-plan.ts'
 import { offeredCounts } from './trip-move-plan.ts'
 
 /** What a folder row says besides its photos (SELFOLDERS-006 *Folder states*). */
-export type FolderState
-	= | { readonly kind: 'notScanned' }
-		| { readonly kind: 'waiting' }
+export type FolderState =
+	| { readonly kind: 'notScanned' }
+	| { readonly kind: 'waiting' }
 	/** Step 2 ended for the folder at `at` (seconds); `left` photos are still in it. */
-		| { readonly kind: 'resolved', readonly at: number, readonly left: number, readonly empty: boolean }
+	| { readonly kind: 'resolved', readonly at: number, readonly left: number, readonly empty: boolean }
 	/** Step 1 ended for the folder and step 2 never had a copy to move (SELFOLDERS-006.10). */
-		| { readonly kind: 'nothingToTrash', readonly left: number, readonly empty: boolean }
+	| { readonly kind: 'nothingToTrash', readonly left: number, readonly empty: boolean }
 
 /** What the result card counts once step 2 ended for a folder (SELFOLDERS-006.1). */
 export interface ResultCard {

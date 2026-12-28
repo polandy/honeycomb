@@ -24,9 +24,9 @@ export interface PreviewRow {
 }
 
 /** The samples as one move would name them, or the template's first problem. */
-export type TemplatePreview
-	= | { readonly ok: true, readonly rows: readonly PreviewRow[], readonly collisions: number }
-		| { readonly ok: false, readonly problem: TemplateProblem, readonly column: number }
+export type TemplatePreview =
+	| { readonly ok: true, readonly rows: readonly PreviewRow[], readonly collisions: number }
+	| { readonly ok: false, readonly problem: TemplateProblem, readonly column: number }
 
 /** What the preview shows for `{job}` (MOVE-005.4). */
 const SAMPLE_JOB_CODE = 'Job'

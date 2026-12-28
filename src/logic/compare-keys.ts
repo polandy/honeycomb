@@ -12,11 +12,11 @@ export interface KeyPress {
 }
 
 /** What a key does in the two-photo compare. */
-export type CompareCommand
-	= | { readonly kind: 'blink' | 'next-view' | 'escape' | 'swap' | 'link' | 'tab' | 'zoom-cycle' | 'winner' | 'next-candidate' | 'info' | 'histogram' | 'clipping' | 'help' | 'undo' | 'peaking' | 'face' | 'eyes' }
-		| { readonly kind: 'zoom', readonly factor: number }
-		| { readonly kind: 'pan', readonly dx: number, readonly dy: number }
-		| { readonly kind: 'flag', readonly flag: Flag }
+export type CompareCommand =
+	| { readonly kind: 'blink' | 'next-view' | 'escape' | 'swap' | 'link' | 'tab' | 'zoom-cycle' | 'winner' | 'next-candidate' | 'info' | 'histogram' | 'clipping' | 'help' | 'undo' | 'peaking' | 'face' | 'eyes' }
+	| { readonly kind: 'zoom', readonly factor: number }
+	| { readonly kind: 'pan', readonly dx: number, readonly dy: number }
+	| { readonly kind: 'flag', readonly flag: Flag }
 
 /** How far an arrow key pans, in CSS pixels, and with Shift. */
 export const PAN_STEP = 80

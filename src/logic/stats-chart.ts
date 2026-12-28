@@ -17,10 +17,10 @@ export interface BarSegment {
 }
 
 /** What the detail panel shows of one bar, with its photos added unless it is to come (STATS-001.64, STATS-001.82). */
-export type BarDetail
-	= | { readonly state: 'future' }
-		| { readonly state: 'beforeFirst' | 'empty', readonly added: number }
-		| { readonly state: 'counted', readonly decided: number, readonly picked: number, readonly rejected: number, readonly freedBytes: number, readonly activeSeconds: number, readonly added: number }
+export type BarDetail =
+	| { readonly state: 'future' }
+	| { readonly state: 'beforeFirst' | 'empty', readonly added: number }
+	| { readonly state: 'counted', readonly decided: number, readonly picked: number, readonly rejected: number, readonly freedBytes: number, readonly activeSeconds: number, readonly added: number }
 
 /** The period a drill-down opens. */
 export interface DrillTarget {

@@ -77,9 +77,9 @@ export function albumsFailed(list: AlbumList, failure: AlbumsFailure): AlbumList
 }
 
 /** What an album's row says: counting, failed, empty, or its numbers. */
-export type AlbumRow
-	= | { readonly kind: 'counting' | 'failed' | 'empty' }
-		| { readonly kind: 'counted', readonly count: number, readonly undecided: number, readonly newestAt: number, readonly complete: boolean, readonly done: AlbumDone | null, readonly added: number }
+export type AlbumRow =
+	| { readonly kind: 'counting' | 'failed' | 'empty' }
+	| { readonly kind: 'counted', readonly count: number, readonly undecided: number, readonly newestAt: number, readonly complete: boolean, readonly done: AlbumDone | null, readonly added: number }
 
 /** The row of an album from its summary, `failed` when it could not be counted, none while asked (IMMICH-005.8, .10, .11). */
 export function albumRow(summary: AlbumSummary | 'failed' | undefined): AlbumRow {
