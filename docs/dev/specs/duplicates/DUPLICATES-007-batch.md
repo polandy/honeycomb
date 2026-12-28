@@ -176,7 +176,8 @@ A **pair rule** says which of two folders keeps its copies, with a preview of wh
 - **Given** a pair's groups open in *By group*
 - **When** the user tabs into *Rule for this pair* and presses the arrow keys
 - **Then** the next radio is picked and saved, the preview shows its numbers in the live region,
-  and *Decide per group* shows "Pick a rule to see what it would do"; at 390, 768 and 1280 px
+  and *Decide per group* shows "Pick a rule to see what it would do"; each choice's tooltip (APP-002)
+  says that choice's words; at 390, 768 and 1280 px
 
 ### DUPLICATES-007.12 – A failed save is not shown as saved
 
@@ -235,3 +236,4 @@ A **pair rule** says which of two folders keeps its copies, with a preview of wh
 | 2026-12-18 | The folder priority becomes the pair rule with its preview; the list migrates into rules (overhaul step D5, ADR 0121) |
 | 2026-12-19 | *Review and move…* on a pair for the groups that follow its rule and how a pair run ends (overhaul step D8) |
 | 2026-12-28 | The preview says its merge counts can be incomplete (.17) |
+| 2026-12-28 | A choice's tooltip says the choice instead of the radio group's internal name (.11, honeycomb-833) |

@@ -66,6 +66,7 @@ test.describe('with a mocked pair', () => {
 				await expect(preview(page)).toContainText('These counts can be incomplete or wrong: they hold only what honeycomb has read so far.')
 				await expect(preview(page)).toHaveAttribute('aria-live', 'polite')
 				expect(JSON.parse(saved[0]!)).toEqual({ a: TRIP, b: PAIR.b.path, keep: PAIR.b.path })
+				await expect(page.getByRole('tooltip')).toHaveText('Keep the copies in Camera')
 
 				const second = page.waitForRequest((request) => RULE.test(request.url()) && request.method() === 'PUT')
 				await page.keyboard.press('ArrowUp')
@@ -79,6 +80,16 @@ test.describe('with a mocked pair', () => {
 			})
 		})
 	}
+
+	// spec: DUPLICATES-007.11
+	test('names the choice under the pointer in its tooltip', async ({ page }) => {
+		await openMockedPair(page)
+
+		await fieldset(page).getByText('Decide per group', { exact: true }).hover()
+		await expect(page.getByRole('tooltip')).toHaveText('Decide per group')
+		await fieldset(page).getByText('Keep the copies in Camera', { exact: true }).hover()
+		await expect(page.getByRole('tooltip')).toHaveText('Keep the copies in Camera')
+	})
 
 	// spec: DUPLICATES-007.12
 	test('keeps the stored rule and says a save failed', async ({ page }) => {
