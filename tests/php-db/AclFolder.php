@@ -27,6 +27,7 @@ trait AclFolder {
 		$storage = $this->createStub(IStorage::class);
 		$storage->method('instanceOfStorage')->willReturnCallback(static fn (string $class): bool => $class === SubtreeExactness::ACL_STORAGE);
 		$storage->method('getPermissions')->willReturnCallback(static fn (string $path): int => $byPath[$path] ?? Constants::PERMISSION_ALL);
+		$storage->method('getScanner')->willReturn($folder->getStorage()->getScanner());
 		$behind = $this->createStub(Folder::class);
 		$behind->method('getId')->willReturn($folder->getId());
 		$behind->method('getPath')->willReturn($folder->getPath());

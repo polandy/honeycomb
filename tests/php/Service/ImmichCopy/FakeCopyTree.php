@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Honeycomb\Tests\Service\ImmichCopy;
 
 use OCA\Honeycomb\Service\Files\UserFolderResolver;
+use OCP\Files\Cache\IScanner;
 use OCP\Files\File;
 use OCP\Files\Folder;
 use OCP\Files\IRootFolder;
@@ -75,12 +76,19 @@ trait FakeCopyTree {
 		return isset($this->dirs[$path]) ? $this->copyFolder($path) : (isset($this->bytes[$path]) ? $this->copyFile($path) : null);
 	}
 
+	private static function folderId(string $path): int {
+		return crc32($path);
+	}
+
 	private function copyFolder(string $path): Folder {
 		$join = static fn (string $name): string => ltrim($path . '/' . trim($name, '/'), '/');
 		$folder = $this->createStub(Folder::class);
+		$folder->method('getId')->willReturnCallback(static fn (): int => self::folderId($path));
 		$folder->method('getPath')->willReturn(rtrim(self::COPY_ROOT . '/' . $path, '/'));
 		$folder->method('getName')->willReturn(basename($path));
-		$folder->method('getStorage')->willReturn($this->createStub(IStorage::class));
+		$storage = $this->createStub(IStorage::class);
+		$storage->method('getScanner')->willReturn($this->createStub(IScanner::class));
+		$folder->method('getStorage')->willReturn($storage);
 		$folder->method('isCreatable')->willReturnCallback(fn (): bool => !isset($this->lockedDirs[$path]));
 		$folder->method('nodeExists')->willReturnCallback(fn (string $name): bool => $this->copyNode($join($name)) !== null);
 		$folder->method('get')->willReturnCallback(fn (string $name): Node => $this->copyNode($join($name)) ?? throw new NotFoundException($name));

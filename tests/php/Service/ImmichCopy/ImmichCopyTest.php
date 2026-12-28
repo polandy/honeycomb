@@ -64,6 +64,17 @@ final class ImmichCopyTest extends TestCase {
 	}
 
 	// spec: IMMICH-008.13
+	public function testAFailedCopyKeepsACreatedFolderThatHoldsWhatTheUserCannotSee(): void {
+		$this->asset(self::JPEG, 'DSCF1234.JPG', 'jpeg bytes of the shot', size: 4096);
+		$this->folderCache()->holding = [self::folderId(self::FOLDER)];
+
+		$answer = $this->copyPicture([[self::JPEG, 'JPG']]);
+
+		$this->assertSame('size', $answer['reason'] ?? null);
+		$this->assertArrayHasKey(self::FOLDER, $this->dirs);
+	}
+
+	// spec: IMMICH-008.13
 	public function testAChecksumOtherThanImmichsFailsThePictureAsChecksum(): void {
 		$this->asset(self::JPEG, 'DSCF1234.JPG', 'jpeg bytes of the shot', checksum: self::checksumOf('other bytes'));
 

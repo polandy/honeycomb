@@ -25,6 +25,7 @@ use OCA\Honeycomb\Tests\Service\FakeTree;
 use OCA\Honeycomb\Tests\Service\FakeVisualHashStore;
 use OCA\Honeycomb\Tests\Service\FakeXmpCacheStore;
 use OCA\Honeycomb\Tests\Service\ProtectsOriginals;
+use OCA\Honeycomb\Tests\Service\ReadsFolderContents;
 use OCA\Honeycomb\Tests\Service\SpacesTrashNames;
 use OCA\Honeycomb\Tests\Service\StatsFixture;
 use OCP\App\IAppManager;
@@ -34,6 +35,7 @@ use Psr\Log\LoggerInterface;
 
 final class MoveServiceStatsTest extends TestCase {
 	use FakeTree;
+	use ReadsFolderContents;
 	use SpacesTrashNames;
 	use ProtectsOriginals;
 	use StatsFixture;
@@ -42,7 +44,7 @@ final class MoveServiceStatsTest extends TestCase {
 		$apps = $this->createStub(IAppManager::class);
 		$apps->method('isEnabledForUser')->willReturn(true);
 		$this->addFiles([1 => '/In/A.RAF', 2 => '/In/A.JPG', 3 => '/In/B.JPG', 4 => '/In/C.RAF', 5 => '/In/C.JPG']);
-		return new MoveService(new UserPhotos(new UserFolderResolver($this->treeRoot())), $apps, new FakeFileRowCarryOver(new FileRowStores(new FakeFlagStore(), new FakeVisualHashStore(), new FakeSeriesStore(), new FakeXmpCacheStore(), new FakeQualityStore(), new FakeFolderSummaryStore(), new FakeFolderDoneStore(), new FakeContentHashStore(), new FakeHashFailureStore())), $this->createStub(LoggerInterface::class), $this->stats(), $this->treeTrashBin(), new LockWait(new FakeClock()), $this->trashSpacing(), $this->nameLock(), $this->originalsGuard(), $this->fileAudit());
+		return new MoveService(new UserPhotos(new UserFolderResolver($this->treeRoot())), $apps, new FakeFileRowCarryOver(new FileRowStores(new FakeFlagStore(), new FakeVisualHashStore(), new FakeSeriesStore(), new FakeXmpCacheStore(), new FakeQualityStore(), new FakeFolderSummaryStore(), new FakeFolderDoneStore(), new FakeContentHashStore(), new FakeHashFailureStore())), $this->createStub(LoggerInterface::class), $this->stats(), $this->treeTrashBin(), new LockWait(new FakeClock()), $this->trashSpacing(), $this->nameLock(), $this->originalsGuard(), $this->fileAudit(), $this->folderContents());
 	}
 
 	/** @return array{fileId: int, etag: string, path: string} */
