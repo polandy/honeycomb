@@ -147,6 +147,12 @@ report workflow_dispatch FAKE_JOBS="$(reports failure failure)"
 check dispatched-report 0 ""
 [ ! -s "$GH_LOG" ] || fail dispatched-report "gh was called"
 
+# The issue job waits for every report job, so none is read while it still runs.
+nightly=../.github/workflows/nightly.yml
+report_jobs=$(awk '/^  [a-z0-9-]+:$/ { id = substr($1, 1, length($1) - 1) } /^    name: Mutation report/ { print id }' "$nightly" | sort | paste -sd' ' -)
+needed=$(sed -n '/^  mutation-issue:$/,/^    needs:/s/^    needs: \[\(.*\)\]$/\1/p' "$nightly" | tr -d ' ' | tr , '\n' | sort | paste -sd' ' -)
+[ -n "$report_jobs" ] && [ "$needed" = "$report_jobs" ] || fail report-needs "mutation-issue needs '$needed', want '$report_jobs'"
+
 for event in push pull_request workflow_dispatch; do
   run "$event" failure FAKE_OPEN="$open"
   check "$event-red" 0 ""
